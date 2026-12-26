@@ -1,0 +1,63 @@
+fn msg_info(u:mutbuf,c:mutbuf,id:u64,cmd:u64,arg:u64,current:u64,mode:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,id:u64,cmd:u64,arg:u64,current:u64,mode:u64)
+  ipc_info:u64 = const() {"value":3}
+  msg_info_nr:u64 = const() {"value":12}
+  config:bool = compare.eq(cmd,ipc_info)
+  use:bool = compare.eq(cmd,msg_info_nr)
+  query:bool = bool.or(config,use)
+  branch query report(u,c,id,arg,current,mode,use) other(u,c,id,cmd,arg,current,mode)
+block other(ou:mutbuf,oc:mutbuf,oi:u64,ot:u64,oa:u64,oid:u64,om:u64)
+  result:u64 = call(ou,oc,oi,ot,oa,oid,om) {"function":"msg_ctl"}
+  ret(result)
+block report(ru:mutbuf,rc:mutbuf,ri:u64,ra:u64,rid:u64,rm:u64,rs:bool)
+  top:u64 = const() {"value":2147483647}
+  positive:bool = compare.le(ri,top)
+  branch positive pointer(ru,rc,ra,rid,rm,rs) invalid()
+block pointer(pu:mutbuf,pc:mutbuf,pa:u64,pi:u64,pm:u64,ps:bool)
+  base:u64 = const() {"value":6291456}
+  limit:u64 = const() {"value":4064}
+  delta:u64 = int.sub.wrap(pa,base)
+  mapped:bool = compare.le(delta,limit)
+  pos:usize = int.cast(delta) {"mode":"wrap"}
+  branch mapped output(pu,pc,pos,pi,pm,ps) fault()
+block output(xu:mutbuf,xc:mutbuf,xp:usize,xi:u64,xm:u64,xs:bool)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  mask:u64 = const() {"value":32767}
+  active:bool = compare.ne(xm,zero)
+  used:u64 = select(active,one,zero)
+  current_index:u64 = bit.and(xi,mask)
+  last:u64 = select(active,current_index,zero)
+  size_at:usize = const() {"value":122313}
+  marker:u8 = buffer.load(xc,size_at)
+  stored:u64 = int.cast(marker) {"mode":"wrap"}
+  full:bool = compare.ne(stored,zero)
+  count:u64 = select(full,one,zero)
+  bytes:u64 = int.sub.wrap(stored,count)
+  scale:u64 = const() {"value":4294967296}
+  shifted:u64 = int.mul.wrap(count,scale)
+  totals:u64 = bit.or(used,shifted)
+  defaults:u64 = const() {"value":70368744689664}
+  first:u64 = select(xs,totals,defaults)
+  sizes:u64 = const() {"value":68719476752}
+  slots:u64 = const() {"value":68719476737}
+  headers:u64 = const() {"value":16384}
+  quantity:u64 = select(xs,bytes,headers)
+  segments:u64 = const() {"value":281470681743360}
+  fourth:u64 = bit.or(quantity,segments)
+  width:usize = const() {"value":8}
+  offset2:usize = int.add.wrap(xp,width)
+  offset3:usize = int.add.wrap(offset2,width)
+  offset4:usize = int.add.wrap(offset3,width)
+  saved1:u64 = call(xu,xp,width,first) {"function":"mount_put"}
+  saved2:u64 = call(xu,offset2,width,sizes) {"function":"mount_put"}
+  saved3:u64 = call(xu,offset3,width,slots) {"function":"mount_put"}
+  saved4:u64 = call(xu,offset4,width,fourth) {"function":"mount_put"}
+  ret(last)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
