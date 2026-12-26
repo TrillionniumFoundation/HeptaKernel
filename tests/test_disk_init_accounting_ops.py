@@ -67,7 +67,7 @@ def source_checks():
 
 
 def abi_checks(output, directory=None, metadata_object=None, process_object=None,
-               accounting_object=None):
+               accounting_object=None, *, path_lookup=False):
     directory = directory or output / "native-objects"
     core = directory / "102-file-ops.o"
     extra = metadata_object or directory / "103-metadata-ops.o"
@@ -83,11 +83,12 @@ def abi_checks(output, directory=None, metadata_object=None, process_object=None
     binding = contract.linked_binding(front, executable, **specs)
     inner = dict(metadata.INNER, file_fd=([7, 1], 1, 10, 3)) | TASKS
     process_imports = process.LOOKUP | ACCOUNTING
+    lookups = process.LOOKUP if path_lookup else LOOKUP
     reports = {}
     for key, path, exports, imports in (
             ("files", core, split.BOUNDARY | metadata.INNER, split.OPEN),
             ("metadata", extra, dispatch, inner), ("process", processes, TASKS, process_imports),
-            ("accounting", accounting, ACCOUNTING, LOOKUP)):
+            ("accounting", accounting, ACCOUNTING, lookups)):
         raw = path.read_bytes()
         reports[key] = metadata.ordinary(raw, linked, exports, imports)
         reports[key]["rejected"] = metadata.negative_checks(raw, linked, exports, imports)
@@ -102,7 +103,7 @@ def abi_checks(output, directory=None, metadata_object=None, process_object=None
     task_calls = contract.bind_ordinary_providers({"records": tasks}, files + usage)
     usage_calls = contract.bind_ordinary_providers({"records": usage}, files)
     for calls, names in ((users, direct), (outer, inner.keys()), (task_calls, process_imports.keys()),
-                         (usage_calls, LOOKUP.keys())):
+                         (usage_calls, lookups.keys())):
         require(len(calls) == len(names) and {x["name"] for x in calls} == names,
                 "incomplete process provider binding")
     return dict(linked=binding, bindings=len(users), metadata_bindings=len(outer),

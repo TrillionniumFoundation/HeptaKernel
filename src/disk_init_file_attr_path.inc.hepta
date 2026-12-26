@@ -1,0 +1,9 @@
+import hardlink_lookup(mutbuf,mutbuf,u64,usize) -> (u64) effects(read,trap)
+  branch blank accept(fc,ff,fe) named(fu,fc,ff,fp)
+block named(nu:mutbuf,nc:mutbuf,nf:u64,np:usize)
+  inode:u64 = call(nu,nc,nf,np) {"function":"hardlink_lookup"}
+  denied:u64 = const() {"value":18446744073709551615}
+  unsupported_path:u64 = const() {"value":18446744073709551521}
+  directory:bool = compare.eq(inode,denied)
+  result:u64 = select(directory,unsupported_path,inode)
+  ret(result)
