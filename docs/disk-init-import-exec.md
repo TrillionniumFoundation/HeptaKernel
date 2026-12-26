@@ -95,3 +95,31 @@ request even if import fails. The two call graphs have the same
 The constructor profile passes 349 host cases, including a stale
 byte at every offset. The 18 guest boots and replay check 412 calls,
 with 422 negative controls.
+
+## Reduce the boot import stack
+
+Pass `--import-block-size` to the same builder and host test. The
+option requires `--import-compiler` and works with either request
+initializer. Only object 025 in this boot link changes. The ordinary
+ext2 source and archived object stay unchanged. Both the disjoint
+and compact compilers reproduce the archived bytes in subviews mode
+before compiling the same boot variant. Its private `block_size`
+reads all four bytes at 1048 using the existing little-endian loop
+and computes the same checked shift without a nested `r32` call.
+
+The builder checks that the ordinary ABI records stay identical and
+that both objects have zero relocations. It admits the new digest
+with the compact caller, verifies the actual importer text in both
+kernel images and reruns the four whole-image stack proofs. The
+combined boot peak decreases from 20,432 to 20,176 bytes, leaving
+912 bytes after the 64,624-byte requirement. The assembly and
+external call counts stay the same.
+
+The host test uses a separate link of archived object 025 for the
+reference. It compares both private readers against all 64 defined
+shift counts with a guarded extent ending at byte 1052. Seven invalid
+superblock encodings exercise import refusal with unchanged state.
+There are 448 checks with HIA request initialization and 346 with
+the immutable request. With both options, PC and Q35 pass 18 fresh
+boots and replay of 412 calls. Negative controls include a false
+claim that the new kernel contains the archived importer.

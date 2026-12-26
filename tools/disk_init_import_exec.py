@@ -44,7 +44,7 @@ def request():
     return struct.pack("<2Q", *(len(row) for row in rows)) + b"".join(rows)
 
 
-def compile_owner(output, compiler, disjoint, core, objects, baseline, *, initialize=False):
+def compile_owner(output, compiler, disjoint, core, objects, baseline, *, initialize=False, block_size=False):
     compiler = compiler.resolve(strict=True)
     require(digest(compiler) == COMPILER, "wrong compact compiler")
     data = source(initialize)
@@ -62,8 +62,13 @@ def compile_owner(output, compiler, disjoint, core, objects, baseline, *, initia
     (output / "import-exec.hepta").write_bytes(data)
     obj = output / "import-exec.o"
     obj.write_bytes(raw)
-    paths = [obj, *(objects[i] for i in OBJECT_INDICES)]
     pins = [expected, *(baseline["sealed_inputs"]["object_sha256"][i] for i in OBJECT_INDICES)]
+    if block_size:
+        import disk_init_import_block_size as reader
+        require(pins[1] == reader.ARCHIVED, "wrong archived importer")
+        objects[25] = reader.compile_importer(output, disjoint, compiler, objects[25])
+        pins[1] = reader.OBJECT
+    paths = [obj, *(objects[i] for i in OBJECT_INDICES)]
     directory = output / "import-exec-admission"
     directory.mkdir()
     (directory / "frames.json").write_text(json.dumps(comparison, sort_keys=True, indent=2) + "\n")
@@ -79,6 +84,8 @@ def compile_owner(output, compiler, disjoint, core, objects, baseline, *, initia
                 compiler_sha256=COMPILER, core_sha256=digest(core), admitted_object_sha256=pins,
                 admitted_records=13, admitted_relocations=7, legacy_sha256=sha256(legacy).hexdigest(),
                 imports_vfs=True, request_sha256=sha256(request()).hexdigest())
+    if block_size:
+        info["block_size"] = reader.evidence()
     if initialize:
         info["initializes_request"] = True
     return obj, graph, info

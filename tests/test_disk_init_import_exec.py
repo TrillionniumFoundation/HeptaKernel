@@ -23,6 +23,10 @@ LENGTHS = (4194304, 83120, 66792)
 
 def roots(case, counter):
     payload, runtime, late = initial(stimulus(case), counter)
+    if case.startswith("log-"):
+        changed = bytearray(payload)
+        struct.pack_into("<I", changed, 1048, int(case[4:]))
+        payload = bytes(changed)
     if case == "blank":
         payload = bytes(len(payload))
     if case == "missing-beta":
@@ -94,14 +98,63 @@ def check_stale(fn):
         disk.close()
 
 
+def reference_importer(output, args, archived):
+    import disk_init_import_block_size as reader
+    directory = output / "reference-importer"
+    directory.mkdir()
+    graph = owner.execute.admission.admit_and_link(
+        args.core_compiler.resolve(), directory, [archived], exported=owner.IMPORT,
+        expected_object_sha256=[reader.ARCHIVED])
+    return graph["linked"]["path"]
+
+
+def check_block_size(output, args):
+    import disk_init_import_block_size as reader
+    from disk_init_boot_observe import digest, run
+
+    original = reader.ORIGINAL.read_bytes()
+
+    def extract(name):
+        start = original.index(b"fn " + name + b"(")
+        return original[start:original.index(b"\nend\n", start) + 5]
+
+    header = original.split(b"\n", 1)[0] + b"\nexports(block_size)\n"
+    functions = []
+    for name, body in (("reference", extract(b"block_size") + extract(b"r32")),
+                       ("specialized", reader.HELPER.read_bytes())):
+        directory = output / name
+        directory.mkdir()
+        path = directory / "block.o"
+        path.write_bytes(run(args.exec_compiler.resolve(), input=header + body, cwd=output, env={"PATH": ""}))
+        graph = owner.execute.admission.admit_and_link(
+            args.core_compiler.resolve(), directory, [path], exported="block_size",
+            expected_object_sha256=[digest(path)])
+        fn = C.CDLL(str(graph["linked"]["path"])).block_size
+        fn.argtypes, fn.restype = [C.c_void_p, C.c_size_t], C.c_uint64
+        functions.append(fn)
+    for log in range(64):
+        data = b"\xa5" * 1048 + struct.pack("<I", log)
+        view = GuardedView(data, readonly=True, guard_end=True)
+        try:
+            for fn in functions:
+                require(fn(view.address, view.length) == (1024 << log) & MASK, "private block size differs")
+                view.check(data)
+        finally:
+            view.close()
+    return 64
+
+
 def suite(output, args):
     base, objects, _ = inputs(output)
     _, previous, _ = owner.execute.compile_exec(output, args.exec_compiler, args.core_compiler, objects, base)
+    archived = objects[25]
     _, current, info = owner.compile_owner(output, args.import_compiler, args.exec_compiler,
-                                           args.core_compiler, objects, base, initialize=args.import_request)
+                                           args.core_compiler, objects, base, initialize=args.import_request,
+                                           block_size=args.import_block_size)
     old = function(previous["linked"]["path"])
     new = function(current["linked"]["path"])
-    importer = getattr(C.CDLL(str(current["linked"]["path"])), owner.IMPORT)
+    reference = reference_importer(output, args, archived) if args.import_block_size else current["linked"]["path"]
+    importer = getattr(C.CDLL(str(reference)), owner.IMPORT)
     importer.argtypes = [C.c_void_p, C.c_size_t] * 3
     importer.restype = C.c_uint64
     cases = {"exit": (0, "success"), "ud2": (0, "success"), "bad-magic": (2, "exec"),
@@ -109,6 +162,9 @@ def suite(output, args):
              "missing-beta": (ENOENT, "import"), "blank": (None, "import"),
              "busy-first": (MASK - 15, "import"), "busy-last": (MASK - 15, "import"),
              "bad-request": (EINVAL, "import")}
+    if args.import_block_size:
+        for log in (3, 63, 64, 256, 65536, 16777216, 2**32 - 1):
+            cases[f"log-{log}"] = (MASK - 94, "import")
     if args.import_request:
         del cases["bad-request"]
     counts = {"success": 0, "exec": 0, "import": 0}
@@ -133,6 +189,9 @@ def suite(output, args):
                   shape_refusals=192, total=192 + stale + sum(counts.values()))
     if stale:
         result["stale_refusals"] = stale
+    if args.import_block_size:
+        result["block_size_cases"] = check_block_size(output, args)
+        result["total"] += result["block_size_cases"]
     return result
 
 
@@ -140,6 +199,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("import", "exec", "core"):
         parser.add_argument(f"--{name}-compiler", type=Path, required=True)
+    parser.add_argument("--import-block-size", action="store_true")
     parser.add_argument("--import-request", action="store_true")
     with tempfile.TemporaryDirectory() as tmp:
         print(json.dumps(suite(Path(tmp), parser.parse_args()), sort_keys=True))

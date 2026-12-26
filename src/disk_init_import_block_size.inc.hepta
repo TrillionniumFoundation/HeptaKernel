@@ -1,0 +1,27 @@
+fn block_size(im:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(im:readbuf)
+  at:u64 = const() {"value":1048}
+  v0:u64 = const() {"value":0}
+  v1:u64 = const() {"value":0}
+  jump loop(im,at,v0,v1)
+block loop(loop_im:readbuf,loop_at:u64,loop_i:u64,loop_acc:u64)
+  v2:u64 = const() {"value":4}
+  v3:bool = compare.lt(loop_i,v2)
+  branch v3 byte(loop_im,loop_at,loop_i,loop_acc) done(loop_acc)
+block byte(byte_im:readbuf,byte_at:u64,byte_i:u64,byte_acc:u64)
+  v4:u64 = int.add.wrap(byte_at,byte_i)
+  v5:usize = int.cast(v4) {"mode":"wrap"}
+  v6:u8 = buffer.load(byte_im,v5)
+  v7:u64 = int.cast(v6) {"mode":"wrap"}
+  v8:u64 = const() {"value":8}
+  v9:u64 = int.mul.wrap(byte_i,v8)
+  v10:u64 = int.shl.checked(v7,v9)
+  v11:u64 = bit.or(byte_acc,v10)
+  v12:u64 = const() {"value":1}
+  v13:u64 = int.add.wrap(byte_i,v12)
+  jump loop(byte_im,byte_at,v13,v11)
+block done(done_val:u64)
+  unit:u64 = const() {"value":1024}
+  size:u64 = int.shl.checked(unit,done_val)
+  ret(size)
+end

@@ -1008,9 +1008,10 @@ def checked_symbols(build):
             import disk_init_import_exec as execute
             obj = build / "import-exec.o"
             expected = execute.INITIALIZED_OBJECT if initialize else execute.OBJECT
-            require(digest(obj) == expected and component["compiler_sha256"] == execute.COMPILER
-                    and component["admitted_object_sha256"][1] == digest(build / "native/025-importer.o"),
-                    "compact caller or importer differs")
+            require(digest(obj) == expected and component["compiler_sha256"] == execute.COMPILER,
+                    "compact caller differs")
+            import disk_init_import_block_size as reader
+            reader.bind(build, elf(kernel.read_bytes()), symbols, component)
         else:
             import disk_init_exec_result as execute
             obj = build / "exec-result.o"

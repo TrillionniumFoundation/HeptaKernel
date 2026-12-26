@@ -352,6 +352,32 @@ def controls(args):
                     with self.assertRaises(ValueError):
                         guest.import_observations(read, s, guest.SHORT)
 
+        def test_importer_binding(self):
+            if not self.imported:
+                return
+            import disk_init_import_block_size as reader
+            s = self.symbols
+            component = json.loads((args.build / "report.json").read_text())["exec_result"]
+            reader.bind(args.build, self.image, s, component)
+            specialized = "block_size" in component
+            with self.assertRaises(ValueError):
+                reader.bind(args.build, self.image, {**s, guest.IMPORT: s[guest.IMPORT] + 1}, component)
+            wrong = deepcopy(component)
+            wrong["admitted_object_sha256"][1] = reader.ARCHIVED if specialized else reader.OBJECT
+            with self.assertRaises(ValueError):
+                reader.bind(args.build, self.image, s, wrong)
+            if specialized:
+                # Dropping the profile and claiming the archived object must still fail on loaded text.
+                del wrong["block_size"]
+                with self.assertRaises(ValueError):
+                    reader.bind(args.build, self.image, s, wrong)
+                for field in reader.evidence():
+                    with self.subTest(importer_evidence=field):
+                        wrong = deepcopy(component)
+                        wrong["block_size"][field] = "0" * 64
+                        with self.assertRaises(ValueError):
+                            reader.bind(args.build, self.image, s, wrong)
+
         def test_import_exec(self):
             if not self.imported:
                 return
