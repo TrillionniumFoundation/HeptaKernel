@@ -1,0 +1,52 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_callback_exit)
+import native_disk_init_callback_dispatch(readbuf,mutbuf,u64,u64) -> (u64) effects(read,write,trap)
+import native_disk_init_exit_publish(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_disk_init_callback_exit(frame:readbuf,work:mutbuf,address:u64,status:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(frame:readbuf,work:mutbuf,address:u64,status:u64)
+  length:usize = buffer.len(frame)
+  need:usize = const() {"value":160}
+  frame_ok:bool = compare.eq(length,need)
+  available:usize = buffer.len(work)
+  span:usize = const() {"value":83296}
+  work_ok:bool = compare.eq(available,span)
+  valid:bool = bool.and(frame_ok,work_ok)
+  branch valid dispatch(frame,work,address,status) invalid()
+block dispatch(input:readbuf,storage:mutbuf,location:u64,bridge:u64)
+  at:usize = const() {"value":0}
+  bytes:usize = const() {"value":512}
+  runtime:mutbuf = borrow.mut_range(storage,at,bytes)
+  action:u64 = call(input,runtime,location,bridge) {"function":"native_disk_init_callback_dispatch"}
+  _ = loan.end(runtime)
+  terminal:u64 = const() {"value":16}
+  exiting:bool = compare.eq(action,terminal)
+  branch exiting publish(storage) finish(action)
+block publish(records:mutbuf)
+  process_at:usize = const() {"value":83264}
+  process_bytes:usize = const() {"value":32}
+  runtime_at:usize = const() {"value":0}
+  runtime_bytes:usize = const() {"value":512}
+  process:readbuf = borrow.read_range(records,process_at,process_bytes)
+  output:mutbuf = borrow.mut_range(records,runtime_at,runtime_bytes)
+  result:u64 = call(process,output) {"function":"native_disk_init_exit_publish"}
+  _ = loan.end(output)
+  _ = loan.end(process)
+  zero:u64 = const() {"value":0}
+  published:bool = compare.eq(result,zero)
+  branch published halt() refusal(result)
+block refusal(reason:u64)
+  reserved:u64 = const() {"value":16}
+  collision:bool = compare.eq(reason,reserved)
+  branch collision protocol() finish(reason)
+block protocol()
+  eproto:u64 = const() {"value":18446744073709551545}
+  ret(eproto)
+block halt()
+  exit_action:u64 = const() {"value":16}
+  ret(exit_action)
+block finish(final_status:u64)
+  ret(final_status)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end

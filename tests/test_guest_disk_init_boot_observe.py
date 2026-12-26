@@ -37,6 +37,13 @@ ENOENT = 2**64 - 2
 ADMIT = "native_disk_init_memory_admit"
 CAPTURE = "native_disk_init_capture_admit"
 FAULT_CAPTURE = "native_disk_init_fault_capture"
+CALLBACK_EXIT = "native_disk_init_callback_exit"
+DISPATCH = "native_disk_init_callback_dispatch"
+PUBLISH_EXIT = "native_disk_init_exit_publish"
+FINISH = "native_disk_init_callback_finish"
+RESUME = "getpid-exit"
+EXIT_CASES = ("exit", RESUME)
+USER_CASES = (*EXIT_CASES, "ud2")
 PHASE = "boot_resources_owns_phase"
 HANDOFF = "native_disk_init_timer_handoff"
 LAUNCH = "launch_arguments_site"
@@ -79,6 +86,10 @@ EXPECTED = {"exit": (16, 0), "ud2": (15, 6 << 32), "bad-magic": (7, 2), "dynamic
 def stimulus(case):
     # exit(42), followed by UD2 if the guest ever returns.
     code = bytes.fromhex("0f0b" if case == "ud2" else "bf 2a000000 b8 3c000000 0f05 0f0b")
+    if case == RESUME:
+        # getpid(), then exit(42) iff the restored userspace frame carries PID 1.
+        # Any other result skips the 12-byte exit sequence and reaches UD2.
+        code = bytes.fromhex("b8 27000000 0f05 4883f801 750c") + code
     program = bytearray(init_elf(code))
     if case == "bad-magic":
         program[0] = 0
@@ -445,7 +456,41 @@ def terminal_status(case):
         return 5, ENOENT
     if case == MISSING_VFS:
         return 4, ENOENT
-    return EXPECTED[case]
+    return EXPECTED["exit" if case == RESUME else case]
+
+
+def callback_resume_trace(s):
+    frame = s["syscall_top"] - 160
+    caller = s["syscall_top"] - 224
+    owner = caller - 1360
+    dispatch = owner - 1120
+    cpu = dict(CR3=s["pml4"], EFER=0xD01)
+    common = dict(RDI=frame, RSI=160, RDX=s["runtime_state"], R8=frame, **cpu)
+    return [
+        (CALLBACK_EXIT, dict(RIP=s[CALLBACK_EXIT], RSP=caller - 8, RCX=83296, R9=0, **common)),
+        (DISPATCH, dict(RIP=s[DISPATCH], RSP=owner - 8, RCX=512, R9=0, **common)),
+        (FINISH, dict(RIP=s[FINISH], RSP=dispatch - 8, RCX=512, **common)),
+        ("", dict(RIP=s["exit_finish_return"], RSP=dispatch, RAX=0, **cpu)),
+        ("", dict(RIP=s["exit_dispatch_return"], RSP=owner, RAX=0, **cpu)),
+        ("", dict(RIP=s["callback_dispatch_call_return"], RSP=caller, RAX=0, **cpu)),
+    ]
+
+
+def callback_exit_trace(s):
+    frame = s["syscall_top"] - 160
+    caller = s["syscall_top"] - 224
+    owner = caller - 1360
+    cpu = dict(CR3=s["pml4"], EFER=0xD01)
+    common = dict(RDI=frame, RSI=160, RDX=s["runtime_state"], R8=frame, R9=16, **cpu)
+    return [
+        (CALLBACK_EXIT, dict(RIP=s[CALLBACK_EXIT], RSP=caller - 8, RCX=83296, **common)),
+        (DISPATCH, dict(RIP=s[DISPATCH], RSP=owner - 8, RCX=512, **common)),
+        ("", dict(RIP=s["exit_dispatch_return"], RSP=owner, RAX=16, **cpu)),
+        (PUBLISH_EXIT, dict(RIP=s[PUBLISH_EXIT], RSP=owner - 8, RDI=s["process_state"], RSI=32,
+                            RDX=s["runtime_state"], RCX=512, **cpu)),
+        ("", dict(RIP=s["exit_publication_return"], RSP=owner, RAX=0, **cpu)),
+        ("", dict(RIP=s["callback_dispatch_call_return"], RSP=caller, RAX=16, **cpu)),
+    ]
 
 
 def fault_trace(s):
@@ -492,6 +537,9 @@ def trace_points(symbols, case=None):
     for event, owner in zip(EVENTS, (CAPTURE, PHASE, HANDOFF, OUTCOME, EXEC), strict=True):
         if owner not in symbols:
             points.append(symbols["boot_observe_" + event + "_return"])
+    if CALLBACK_EXIT in symbols:
+        points.extend(dict.fromkeys(expected["RIP"] for _, expected in
+                                    callback_resume_trace(symbols) + callback_exit_trace(symbols)))
     if FAULT_CAPTURE in symbols:
         # The frame and control copies use the same private entry.
         points.extend(dict.fromkeys(expected["RIP"] for _, expected in fault_trace(symbols)))
@@ -521,7 +569,7 @@ def trace_points(symbols, case=None):
 
 def check_trace(text, symbols, case, *, stack_page=None):
     matches = list(TRACE.finditer(text))
-    events = (0, 1, 2 if case in ("exit", "ud2") else 4)
+    events = (0, 1, 2 if case in USER_CASES else 4)
     if case in LOW_MEMORY:
         require(RESOURCES in symbols, "low-memory cases require the resource profile")
         events = (0,) if case == "low-admit" else (0, 1)
@@ -570,9 +618,13 @@ def check_trace(text, symbols, case, *, stack_page=None):
                 boundaries.extend(snapshot_trace(symbols, case == SHORT))
             if EXEC in symbols and case not in LOW_MEMORY and case != SHORT:
                 boundaries.extend(exec_trace(symbols, case))
+    if CALLBACK_EXIT in symbols and case in EXIT_CASES:
+        if case == RESUME:
+            boundaries.extend(callback_resume_trace(symbols))
+        boundaries.extend(callback_exit_trace(symbols))
     if FAULT_CAPTURE in symbols and case == "ud2":
         boundaries.extend(fault_trace(symbols))
-    if OUTCOME in symbols and case != "exit":
+    if OUTCOME in symbols and case not in EXIT_CASES:
         boundaries.extend(stop_trace(symbols, case))
     require(len(matches) == len(boundaries) == len(re.findall(r"^\s*Trace\b", text, re.M | re.I)),
             "trace count")
@@ -598,11 +650,11 @@ def check_snapshot(case, state, cpu, symbols, record):
     require(case != MISSING or EXEC in symbols, "missing-init requires the exec profile")
     require(case != MISSING_VFS or IMPORT_COPY in symbols, "missing-vfs requires import + exec")
     phase, diagnostic = terminal_status(case)
-    entered = case in ("exit", "ud2")
+    entered = case in USER_CASES
     require(state[:4] == [int.from_bytes(b"HDKINIT1", "little"), 1, phase, diagnostic],
             f"wrong terminal state {state[:4]}")
     require(state[13] == int(entered) and state[29] == symbols["boot_top"] and
-            state[15] == int(case != "exit"), "entry count, caller stack or stop differs")
+            state[15] == int(case not in EXIT_CASES), "entry count, caller stack or stop differs")
     admission = [1, ENOMEM if case == "low-admit" else 0, int(case not in LOW_MEMORY)]
     require(state[16:19] == admission, "memory admission observations differ")
     if (SNAPSHOT in symbols or SNAPSHOT_VIEWS in symbols):
@@ -610,12 +662,17 @@ def check_snapshot(case, state, cpu, symbols, record):
     if EXEC in symbols:
         counts = [0, 0] if case in LOW_MEMORY or case in (SHORT, MISSING_VFS) else [1, 0] if case == MISSING else [2, 1]
         require(state[8:10] == counts and state[20] == (4352 if counts[1] else 0), "exec receipt differs")
-    require(state[27:29] == ([42, 60] if case == "exit" else [0, 0]), "exit record differs")
+    require(state[27:29] == ([42, 60] if case in EXIT_CASES else [0, 0]), "exit record differs")
+    if CALLBACK_EXIT in symbols and case in EXIT_CASES:
+        resumed = int(case == RESUME)
+        require(state[4:6] == [1 + resumed, resumed] and state[14] == resumed and
+                state[23:26] == [symbols["syscall_top"] - 224, symbols["syscall_top"] - 160,
+                                 symbols["syscall_top"] - 160 if resumed else 0], "callback publication differs")
     if case == "ud2":
         require(record[15:19] == [6, 0, ENTRY, 0x43], "guest fault was not a CPL3 UD2")
     else:
         require(record == [0] * 32, "unexpected fault record")
-    halt = symbols["process_halt"] + 1 if case == "exit" else symbols["halt_forever"] + 2
+    halt = symbols["process_halt"] + 1 if case in EXIT_CASES else symbols["halt_forever"] + 2
     require("HLT=1" in cpu and "CPL=0" in cpu and "SMM=0" in cpu and
             re.findall(r"\bRIP=([0-9a-f]+)", cpu, re.I) == [f"{halt:016x}"], "unexpected halt")
 
@@ -644,11 +701,12 @@ def replay(row, qemu, kernel, symbols, output, board, case):
                             row["started_ns"], row["finished_ns"])
     tx = journal["transactions"]
     terminal_commands = 6 + (ACTIVATE in symbols) + 2 * (RESOURCES in symbols) + (case in LOW_MEMORY)
+    terminal_commands += CALLBACK_EXIT in symbols and case in EXIT_CASES
     terminal_commands += FAULT_CAPTURE in symbols and case == "ud2"
     terminal_commands += HANDOFF in symbols
     terminal_commands += 2 * (DESCRIPTOR in symbols)
     terminal_commands += (SNAPSHOT in symbols or SNAPSHOT_VIEWS in symbols)
-    entered = case in ("exit", "ud2")
+    entered = case in USER_CASES
     anon_reads = (5 if entered else 2) if ANON in symbols else 0
     anon_reads += 4 * (CONTEXT_COPY in symbols) + 2 * (PAGES_LOADER in symbols)
     anon_reads += (1 + entered) * (LOADER in symbols or PAGES_LOADER in symbols)
@@ -689,6 +747,11 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     fault_read = f"xp /32gx 0x{symbols['fault_record']:x}"
     state = physical_words(poll, monitor(runtime, poll))
     record = physical_words(fault_read, monitor(fault, fault_read))
+    if CALLBACK_EXIT in symbols and case in EXIT_CASES:
+        read = f"xp /4gx 0x{symbols['process_state']:x}"
+        require(physical_words(read, monitor(activation[-1], read))[1:3] == state[27:29] == [42, 60],
+                "terminal publication differs from process root")
+        activation = activation[:-1]
     if FAULT_CAPTURE in symbols and case == "ud2":
         read = f"xp /22gx 0x{symbols['fault_top'] - 176:x}"
         check_fault_record(symbols, physical_words(read, monitor(activation[-1], read)), record)
@@ -709,7 +772,7 @@ def replay(row, qemu, kernel, symbols, output, board, case):
                 "unexpected paging receipt after memory refusal")
     if OUTCOME in symbols:
         reads = f"xp /2gx 0x{symbols['stop_report_state']:x}"
-        require(physical_words(reads, monitor(activation.pop(), reads)) == [int(case != "exit"), 0],
+        require(physical_words(reads, monitor(activation.pop(), reads)) == [int(case not in EXIT_CASES), 0],
                 "stop reporter receipt differs")
     stack_page = None
     if anon_reads:
@@ -748,7 +811,7 @@ def replay(row, qemu, kernel, symbols, output, board, case):
         activation = activation[:-2]
     if HANDOFF in symbols:
         reads = f"xp /2gx 0x{symbols['timer_start_state']:x}"
-        require(physical_words(reads, monitor(activation[-1], reads)) == [int(case in ("exit", "ud2")), 0],
+        require(physical_words(reads, monitor(activation[-1], reads)) == [int(case in USER_CASES), 0],
                 "unexpected timer activation count or status")
     check_snapshot(case, state, monitor(cpu, "info registers"), symbols, record)
     trace = folder / "trace.log"
@@ -778,7 +841,7 @@ def guest(qemu, kernel, symbols, output, board, case):
         child.close()
         monitor = QMP(parent, folder / "qmp.jsonl")
         deadline = time.monotonic() + 120
-        final_event = "handoff" if case in ("exit", "ud2") else "refusal"
+        final_event = "handoff" if case in USER_CASES else "refusal"
         if case in LOW_MEMORY:
             last = symbols["memory_call_return" if case == "low-admit" else "boot_resources_call_return"]
         elif case == SHORT:
@@ -829,9 +892,11 @@ def guest(qemu, kernel, symbols, output, board, case):
             import_observations(monitor.physical, symbols, case)
         stack_page = None
         if ANON in symbols:
-            stack_page = anon_observations(monitor.physical, symbols, state, case in ("exit", "ud2"))
+            stack_page = anon_observations(monitor.physical, symbols, state, case in USER_CASES)
         if OUTCOME in symbols:
             monitor.physical(symbols["stop_report_state"], 2)
+        if CALLBACK_EXIT in symbols and case in EXIT_CASES:
+            monitor.physical(symbols["process_state"], 4)
         if FAULT_CAPTURE in symbols and case == "ud2":
             monitor.physical(symbols["fault_top"] - 176, 22)
         monitor.command("quit")
@@ -882,7 +947,8 @@ def checked_symbols(build):
     require(not (combined and (coordinated or activated)), "conflicting resource profiles")
     require(type(linked) is bool, "invalid observer selection")
     expected_objects = 102 + linked + coordinated + activated + combined + timer + descriptor + snapshot
-    expected_objects += anon + captured + executed + loader + pages + ("fault_capture" in report)
+    expected_objects += anon + captured + executed + loader + pages
+    expected_objects += ("fault_capture" in report) + ("callback_exit" in report)
     if "file_operations" in report:
         import disk_init_signal_files as files
         expected_objects += 1
@@ -903,6 +969,25 @@ def checked_symbols(build):
         require(report["helper_sha256"] == digest(build / "boot-observe.o") and
                 report["source_sha256"] == digest(SOURCE), "expected an unchanged observer build")
     symbols = {k: r["value"] for k, r in elf(kernel.read_bytes())["symbols"].items()}
+    require((CALLBACK_EXIT in symbols) == ("callback_exit" in report), "callback exit profile mismatch")
+    if CALLBACK_EXIT in symbols:
+        import disk_init_callback_exit as completion
+        component = report["callback_exit"]
+        require(component["object_sha256"] == completion.OBJECT and
+                component["source_sha256"] == digest(completion.SOURCE) == completion.SOURCE_SHA and
+                component["compiler_sha256"] == completion.PROFILE[1] and
+                component["core_sha256"] == completion.CORE[1] and
+                component["admitted_object_sha256"] == list(completion.PINS), "callback exit inputs differ")
+        raw = (build / "callback-exit.o").read_bytes()
+        returns = completion.bind_object([elf(kernel.read_bytes())], symbols, raw)
+        symbols["exit_dispatch_return"], symbols["exit_publication_return"] = returns
+        dispatch = build / "native/100-callback-dispatch.o"
+        require(digest(dispatch) == completion.PINS[1], "dispatch object differs")
+        body = elf(dispatch.read_bytes())
+        origin = symbols[DISPATCH] - body["symbols"][DISPATCH]["value"]
+        offset, _, addend = struct.unpack("<QQq", body["sections"][".rela.text"]["data"])
+        require(addend == -4, "finish relocation differs")
+        symbols["exit_finish_return"] = origin + offset + 4
     require((FAULT_CAPTURE in symbols) == ("fault_capture" in report), "fault profile mismatch")
     if FAULT_CAPTURE in symbols:
         import disk_init_fault_capture as fault
@@ -1192,6 +1277,8 @@ def main():
     qemu = args.qemu.resolve(strict=True)
     kernel, report, symbols = checked_symbols(build)
     cases = [(board, case) for case in EXPECTED for board in ("pc", "q35")]
+    if CALLBACK_EXIT in symbols:
+        cases += [(board, RESUME) for board in ("pc", "q35")]
     if args.resource_refusals:
         require(RESOURCES in symbols, "resource refusals require --resource-compiler")
         cases += [(board, case) for case in LOW_MEMORY for board in ("pc", "q35")]

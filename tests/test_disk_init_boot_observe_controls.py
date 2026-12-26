@@ -50,7 +50,8 @@ def controls(args):
                              exec_result=cls.executed, stop_outcome=cls.stopped, anon_context=cls.context,
                              loader_context=cls.loader, timer_roots=cls.fixed, pages_loader=cls.pages,
                              snapcall=cls.snapcall, import_exec=cls.imported, import_request=cls.initialized,
-                             launch=guest.LAUNCH in cls.symbols, fault_capture=guest.FAULT_CAPTURE in cls.symbols)
+                             launch=guest.LAUNCH in cls.symbols, fault_capture=guest.FAULT_CAPTURE in cls.symbols,
+                             callback_exit=guest.CALLBACK_EXIT in cls.symbols)
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
             if digest(ARCHIVE) != ARCHIVE_SHA:
@@ -119,6 +120,90 @@ def controls(args):
                         changed[field] += 8
                         with self.assertRaises(ValueError):
                             bind_transport(self.image, changed, self.base, True, **self.flags)
+
+        def test_callback_resume(self):
+            if guest.CALLBACK_EXIT not in self.symbols:
+                return
+            s = self.symbols
+            trace = (args.output / f"pc-{guest.RESUME}/trace.log").read_text()
+            guest.check_trace(trace, s, guest.RESUME, stack_page=self.stack_page)
+            start = next(m.start() for m in guest.TRACE.finditer(trace) if m[6] == guest.CALLBACK_EXIT)
+            offsets = [m.start() for m in guest.TRACE.finditer(trace, start)] + [len(trace)]
+            normal = guest.callback_resume_trace(s)
+            terminal = guest.callback_exit_trace(s)
+            self.assertEqual(len(offsets), len(normal) + len(terminal) + 1)
+            resume_end = offsets[len(normal)]
+            changes = [
+                trace[:start] + trace[resume_end:],
+                trace[:resume_end],
+                trace[:start] + trace[resume_end:] + trace[start:resume_end],
+                trace.replace(guest.FINISH, guest.PUBLISH_EXIT, 1),
+                trace.replace(guest.PUBLISH_EXIT, guest.FINISH, 1),
+            ]
+            for i, (_, expected) in enumerate(normal):
+                a, b = offsets[i:i + 2]
+                changes.append(trace[:a] + trace[b:])
+                for field, value in expected.items():
+                    if field == "RIP":
+                        continue
+                    old = f"{field:<3}={value:016x}"
+                    new = f"{field:<3}={value ^ (1 << 32):016x}"
+                    changes.append(trace[:a] + trace[a:b].replace(old, new, 1) + trace[b:])
+            for index, changed in enumerate(changes):
+                with self.subTest(callback_resume=index):
+                    self.assertNotEqual(changed, trace)
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(changed, s, guest.RESUME, stack_page=self.stack_page)
+
+        def test_callback_exit(self):
+            if guest.CALLBACK_EXIT not in self.symbols:
+                return
+            import disk_init_callback_exit as completion
+            s = self.symbols
+            for field in (completion.SYMBOL, "process_state", "runtime_state", "exec_fetch_context",
+                          "callback_dispatch_call_site", "callback_dispatch_call_return", "process_halt"):
+                with self.subTest(callback_root=field):
+                    changed = dict(s)
+                    changed[field] += 8
+                    with self.assertRaises(ValueError):
+                        completion.bind(self.image, changed)
+            obj = (args.build / "callback-exit.o").read_bytes()
+            returned = completion.bind_object([self.image], s, obj)
+            self.assertEqual(returned, [s["exit_dispatch_return"], s["exit_publication_return"]])
+            for name in (completion.DISPATCH, completion.PUBLISH):
+                with self.subTest(callback_target=name):
+                    changed = dict(s)
+                    changed[name] += 8
+                    with self.assertRaises(ValueError):
+                        completion.bind_object([self.image], changed, obj)
+            for at in [s["process_exit"], s["callback_dispatch_call_site"], *(end - 4 for end in returned)]:
+                with self.subTest(callback_code=at):
+                    image = deepcopy(self.image)
+                    section = image["sections"][".text"]
+                    data = bytearray(section["data"])
+                    data[at - section["address"]] ^= 1
+                    section["data"] = bytes(data)
+                    with self.assertRaises(ValueError):
+                        completion.bind_object([image], s, obj)
+            trace = (args.output / "pc-exit/trace.log").read_text()
+            guest.check_trace(trace, s, "exit", stack_page=self.stack_page)
+            start = next(m.start() for m in guest.TRACE.finditer(trace) if m[6] == guest.CALLBACK_EXIT)
+            offsets = [m.start() for m in guest.TRACE.finditer(trace, start)] + [len(trace)]
+            for i, (_, expected) in enumerate(guest.callback_exit_trace(s)):
+                a, b = offsets[i:i + 2]
+                with self.subTest(callback_entry=i):
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(trace[:a] + trace[b:], s, "exit", stack_page=self.stack_page)
+                for field, value in expected.items():
+                    if field == "RIP":
+                        continue
+                    with self.subTest(callback_entry=i, register=field):
+                        old = f"{field:<3}={value:016x}"
+                        new = f"{field:<3}={value ^ (1 << 32):016x}"
+                        changed = trace[:a] + trace[a:b].replace(old, new, 1) + trace[b:]
+                        self.assertNotEqual(changed, trace)
+                        with self.assertRaises(ValueError):
+                            guest.check_trace(changed, s, "exit", stack_page=self.stack_page)
 
         def test_fault_capture(self):
             if guest.FAULT_CAPTURE not in self.symbols:
@@ -233,6 +318,8 @@ def controls(args):
             trace = (args.output / "pc-exit/trace.log").read_text()
             guest.check_trace(trace, self.symbols, "exit", stack_page=self.stack_page)
             markers = [m.start() for m in guest.TRACE.finditer(trace)]
+            if guest.CALLBACK_EXIT in self.symbols:
+                markers = markers[:-len(guest.callback_exit_trace(self.symbols))]
             count = len(guest.handoff_trace(self.symbols))
             entry, start, done, end = markers[-count], *markers[-3:]
             mutations = [
