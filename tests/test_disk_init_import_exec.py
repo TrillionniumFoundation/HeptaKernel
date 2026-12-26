@@ -51,8 +51,12 @@ def separate(importer, execute, before):
     return status, (disk.raw, early.raw, late.raw), stage
 
 
-def check_shapes(fn):
+def check_shapes(fn, initialize):
     before = roots("exit", MASK)
+    if initialize:
+        storage = bytearray(before[1])
+        storage[608:715] = bytes(107)
+        before = (before[0], bytes(storage), before[2])
     views = [GuardedView(data, readonly=i == 0, guard_end=True) for i, data in enumerate(before)]
     try:
         args = [word for v in views for word in (v.address, v.length)]
@@ -68,11 +72,33 @@ def check_shapes(fn):
             view.close()
 
 
+def check_stale(fn):
+    payload, storage, late = roots("exit", 0)
+    disk = GuardedView(payload, readonly=True, guard_end=True)
+    try:
+        for i in range(107):
+            early = bytearray(storage)
+            early[608:715] = bytes(107)
+            early[608 + i] = 1 << (i % 8)
+            views = [GuardedView(data, guard_end=True) for data in (bytes(early), late)]
+            try:
+                arguments = [word for v in (disk, *views) for word in (v.address, v.length)]
+                require(fn(*arguments) == EINVAL, "nonempty request slot accepted")
+                views[0].check(bytes(early))
+                views[1].check(late)
+            finally:
+                for view in views:
+                    view.close()
+        disk.check(payload)
+    finally:
+        disk.close()
+
+
 def suite(output, args):
     base, objects, _ = inputs(output)
     _, previous, _ = owner.execute.compile_exec(output, args.exec_compiler, args.core_compiler, objects, base)
     _, current, info = owner.compile_owner(output, args.import_compiler, args.exec_compiler,
-                                           args.core_compiler, objects, base)
+                                           args.core_compiler, objects, base, initialize=args.import_request)
     old = function(previous["linked"]["path"])
     new = function(current["linked"]["path"])
     importer = getattr(C.CDLL(str(current["linked"]["path"])), owner.IMPORT)
@@ -83,7 +109,9 @@ def suite(output, args):
              "missing-beta": (ENOENT, "import"), "blank": (None, "import"),
              "busy-first": (MASK - 15, "import"), "busy-last": (MASK - 15, "import"),
              "bad-request": (EINVAL, "import")}
-    counts = dict(success=0, exec=0, **{"import": 0})
+    if args.import_request:
+        del cases["bad-request"]
+    counts = {"success": 0, "exec": 0, "import": 0}
     for case, (expected, step) in cases.items():
         for count in (0, 1, 2**32 - 1, MASK - 1, MASK):
             before = roots(case, count)
@@ -91,16 +119,27 @@ def suite(output, args):
             require(stage == step and (expected is None or status == expected), f"unexpected reference {case}")
             if stage == "import":
                 require(before == after and status != 0, "import refusal mutated an aggregate")
+            if args.import_request:
+                storage = bytearray(before[1])
+                storage[608:715] = bytes(107)
+                before = (before[0], bytes(storage), before[2])
             check_call(new, before, status, after)
             counts[stage] += 1
-    check_shapes(new)
-    return dict(status="PASS", object_sha256=info["object_sha256"], cases=counts,
-                shape_refusals=192, total=192 + sum(counts.values()))
+    check_shapes(new, args.import_request)
+    if args.import_request:
+        check_stale(new)
+    stale = 107 if args.import_request else 0
+    result = dict(status="PASS", object_sha256=info["object_sha256"], cases=counts,
+                  shape_refusals=192, total=192 + stale + sum(counts.values()))
+    if stale:
+        result["stale_refusals"] = stale
+    return result
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("import", "exec", "core"):
         parser.add_argument(f"--{name}-compiler", type=Path, required=True)
+    parser.add_argument("--import-request", action="store_true")
     with tempfile.TemporaryDirectory() as tmp:
         print(json.dumps(suite(Path(tmp), parser.parse_args()), sort_keys=True))

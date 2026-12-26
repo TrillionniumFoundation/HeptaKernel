@@ -74,3 +74,24 @@ and verify a phase-4 ENOENT without entering fetch. The 390 negative
 checks include wrong import roots and lengths, failed-import traces
 with an extra fetch and changes to every observed VFS word. The
 default boot configuration and full Linux acceptance are unchanged.
+
+## Construct the import request at run time
+
+Add `--import-request` to the compact build and to
+`tests/test_disk_init_import_exec.py` to give HIA ownership of the
+request initializer. With this option the assembly image reserves
+a zero-filled slot. The caller checks all 107 bytes before writing
+anything. A nonzero byte returns EINVAL without starting import.
+After checking the three outer extents, HIA fills the two record
+lengths, versions, path lengths and the paths `/vfs/alpha.bin` and
+`/vfs/beta.bin`. The original read-only assembly request stays
+available as an independent reference.
+
+The guest checks each private constructor entry and return. On
+admission, allocation or short-disk refusal the slot remains zero.
+Once the constructor runs, the contents must match the immutable
+request even if import fails. The two call graphs have the same
+20,432-byte boot peak and the same external and assembly counts.
+The constructor profile passes 349 host cases, including a stale
+byte at every offset. The 18 guest boots and replay check 412 calls,
+with 422 negative controls.

@@ -32,6 +32,7 @@ ELF_PREPARE = "native_disk_init_exec_prepare"
 MISSING = "missing-init"
 MISSING_VFS = "missing-vfs"
 IMPORT_COPY = "import_request_copy"
+IMPORT_SLOT = "import_request_slot"
 ENOENT = 2**64 - 2
 ADMIT = "native_disk_init_memory_admit"
 CAPTURE = "native_disk_init_capture_admit"
@@ -346,7 +347,9 @@ def capture_trace(s, low=False):
 def import_observations(read, s, case):
     from disk_init_import_exec import request
     copied = struct.pack("<14Q", *read(s[IMPORT_COPY], 14))
-    require(copied == request().ljust(112, b"\0"), "import request bytes changed")
+    early = case in LOW_MEMORY or case == SHORT
+    wanted = bytes(112) if early and IMPORT_SLOT in s else request().ljust(112, b"\0")
+    require(copied == wanted, "import request bytes changed")
     success = case not in LOW_MEMORY and case not in (SHORT, MISSING_VFS)
     for offset, content in ((768, b"Alpha\n" * 37), (4880, b"Beta\n" * 41)):
         expected = [1, len(content), int.from_bytes(content[:8], "little")]
@@ -354,6 +357,25 @@ def import_observations(read, s, case):
                 "VFS file generation, size or prefix differs")
     require(read(s["state"] + 8992, 2) == ([3544385981132393288, 1] if success else [0, 0]),
             "VFS pin or epoch differs")
+
+
+def request_trace(s):
+    owner = s["boot_top"] - 448
+    caller = owner - 272
+    records = caller - 592
+
+    def entry(name, before):
+        return "", dict(RIP=s[name], RSP=before - 8, RDI=before, RSI=before + 64)
+
+    def returned(name, before):
+        return "", dict(RIP=s[name + "_return"], RSP=before)
+
+    return [
+        entry("exec_initial_request", owner), entry("import_request_initialize", caller),
+        entry("import_request_alpha", records), returned("import_request_alpha", records),
+        entry("import_request_beta", records), returned("import_request_beta", records),
+        returned("import_request_initialize", caller), returned("exec_initial_request", owner),
+    ]
 
 
 def exec_trace(s, case=None):
@@ -367,6 +389,8 @@ def exec_trace(s, case=None):
     shared = dict(RDX=runtime, RCX=512)
     rows = [(EXEC, dict(RIP=s[EXEC], RSP=top - 8, RDI=s["DISK"], RSI=4194304,
                         RDX=runtime, RCX=83120 if imported else 512, R8=s["startup"], R9=66792))]
+    if IMPORT_SLOT in s:
+        rows.extend(request_trace(s))
     if imported:
         result = ENOENT if case == MISSING_VFS else 0
         rows.extend([
@@ -976,24 +1000,36 @@ def checked_symbols(build):
     if executed:
         component = report["exec_result"]
         imported = IMPORT_COPY in symbols
-        require(component.get("imports_vfs", False) is imported and ("import_call_site" in symbols) != imported,
+        initialize = IMPORT_SLOT in symbols
+        require(component.get("initializes_request", False) is initialize and (not initialize or imported) and
+                component.get("imports_vfs", False) is imported and ("import_call_site" in symbols) != imported,
                 "VFS import profile differs")
         if imported:
             import disk_init_import_exec as execute
             obj = build / "import-exec.o"
-            require(digest(obj) == execute.OBJECT and component["compiler_sha256"] == execute.COMPILER
+            expected = execute.INITIALIZED_OBJECT if initialize else execute.OBJECT
+            require(digest(obj) == expected and component["compiler_sha256"] == execute.COMPILER
                     and component["admitted_object_sha256"][1] == digest(build / "native/025-importer.o"),
                     "compact caller or importer differs")
         else:
             import disk_init_exec_result as execute
             obj = build / "exec-result.o"
-        require(component["source_sha256"] == sha256(execute.source()).hexdigest() and
+        data = execute.source(initialize) if imported else execute.source()
+        require(component["source_sha256"] == sha256(data).hexdigest() and
                 component["object_sha256"] == component["admitted_object_sha256"][0] == digest(obj),
                 "exec source or object changed")
         body = elf(obj.read_bytes())
         origin = symbols[EXEC] - body["symbols"][EXEC]["value"]
         calls = list(struct.iter_unpack("<QQq", body["sections"][".rela.text"]["data"]))
         require(len(calls) == 2 + imported and all(row[2] == -4 for row in calls), "exec displacements differ")
+        if initialize:
+            frames = execute.compact_frames.inspect(obj.read_bytes(), data, compact=True)
+            for name in ("exec_initial_request", "import_request_initialize", "import_request_alpha",
+                         "import_request_beta"):
+                matches = [call for call in frames["direct_calls"] if call["target"] == name]
+                require(len(matches) == 1 and matches[0]["kind"] == "private", "request binding differs")
+                symbols[name] = origin + matches[0]["target_at"]
+                symbols[name + "_return"] = origin + matches[0]["at"] + 5
         if imported:
             symbols["exec_import_return"] = origin + calls.pop(0)[0] + 4
         symbols["exec_fetch_return"], symbols["exec_prepare_return"] = [origin + row[0] + 4 for row in calls]

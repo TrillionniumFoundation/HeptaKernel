@@ -114,7 +114,8 @@ def rows_for(images, objects, symbols):
 def bind_transport(image, s, base, observe, coordinated=False, activation=False, resources=False,
                    resource_phase=False, timer_handoff=False, descriptor=False, snapshot=False, anon_stack=False,
                    capture_admit=False, exec_result=False, stop_outcome=False, anon_context=False, loader_context=False,
-                   timer_roots=False, pages_loader=False, snapcall=False, import_exec=False):
+                   timer_roots=False, pages_loader=False, snapcall=False, import_exec=False,
+                   import_request=False):
     def rel(opcode, target):
         return opcode + struct.pack("<i", target - (start + len(code) + len(opcode) + 4))
 
@@ -169,7 +170,7 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
         execute.bind(image, s, imported=import_exec)
     if import_exec:
         import disk_init_import_exec as importer
-        importer.bind(image, s)
+        importer.bind(image, s, initialize=import_request)
     if stop_outcome:
         import disk_init_stop_outcome as stop
         stop.bind(image, s)
@@ -217,7 +218,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           descriptor_compiler=None, snapshot_compiler=None, anon_compiler=None, capture_compiler=None,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
-          snapcall_compiler=None, import_compiler=None):
+          snapcall_compiler=None, import_compiler=None, import_request=False):
     require(file_ops_compiler is not None or file_profile == "mknod", "missing split provider")
     require(file_ops_compiler is None or usercopy == "signal-wait", "file operations require signal-wait")
     timer_handoff = timer_compiler is not None
@@ -235,6 +236,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     require(not loader_context or anon_context, "loader context transfer requires --anon-context")
     exec_result = exec_compiler is not None
     import_exec = import_compiler is not None
+    require(type(import_request) is bool and (not import_request or import_exec),
+            "HIA request construction requires --import-compiler")
     require(not import_exec or exec_result, "the compact import path requires --exec-compiler")
     stop_outcome = stop_compiler is not None
     if usercopy is not None:
@@ -328,7 +331,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         import disk_init_import_exec as importer
         prior_exec = exec_info
         exec_object, exec_graph, exec_info = importer.compile_owner(
-            output, import_compiler, exec_compiler, core_compiler, objects, base)
+            output, import_compiler, exec_compiler, core_compiler, objects, base, initialize=import_request)
         exec_info.update(previous_sha256=prior_exec["object_sha256"], disjoint_sha256=prior_exec["compiler_sha256"])
     stop_info = None
     if stop_outcome:
@@ -344,7 +347,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         caller = pages.compose(caller)
         pages_object, pages_info = pages.compile_owner(output, pages_compiler, objects, loader_object)
     if import_exec:
-        caller = importer.compose(caller)
+        caller = importer.compose(caller, initialize=import_request)
     source.write_text(caller)
     if frame_bridge is not None:
         require(objects[26].name == "026-frame-bridge.o", "frame bridge index differs")
@@ -429,7 +432,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 "ELF symbols differ")
         bind_transport(parsed, symbols, base, observe, coordinated, activation, resources,
                        resource_phase, timer_handoff, descriptor, snapshot, anon_stack, capture_admit, exec_result,
-                       stop_outcome, anon_context, loader_context, timer_roots, pages_loader, snapcall, import_exec)
+                       stop_outcome, anon_context, loader_context, timer_roots, pages_loader, snapcall, import_exec,
+                       import_request)
     if timer_handoff:
         timer_info = timer.metadata(objects, pinned, images, timer_object, fixed=timer_roots)
         if timer_roots:
@@ -655,7 +659,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             require(digest(exec_compiler) == exec_info["disjoint_sha256"] and
                     digest(output / "exec-result.o") == exec_info["previous_sha256"], "exec predecessor changed")
         entry = output / ("import-exec.hepta" if import_exec else "exec-result.hepta")
-        require(sha256(graph_owner.source()).hexdigest() == digest(entry) == exec_info["source_sha256"] and
+        body = importer.source(import_request) if import_exec else execute.source()
+        require(sha256(body).hexdigest() == digest(entry) == exec_info["source_sha256"] and
                 digest(import_compiler if import_exec else exec_compiler) == exec_info["compiler_sha256"] and
                 digest(core_compiler) == exec_info["core_sha256"] and
                 digest(exec_object) == exec_info["object_sha256"], "exec inputs changed")
@@ -713,6 +718,7 @@ if __name__ == "__main__":
     parser.add_argument("--pages-compiler", type=Path, help="retire loader aliases only after HIA page success")
     parser.add_argument("--snapcall-compiler", type=Path, help="read a snapshot under the HIA resource caller")
     parser.add_argument("--import-compiler", type=Path, help="sequence ext2 import and exec in compact HIA")
+    parser.add_argument("--import-request", action="store_true", help="construct the ext2 import request in HIA")
     args = parser.parse_args()
     print(json.dumps(build(args.output, args.compiler, args.frame_bridge, args.frame_sha256,
                            memory_compiler=args.memory_compiler, core_compiler=args.core_compiler,
@@ -725,4 +731,4 @@ if __name__ == "__main__":
                            stop_compiler=args.stop_compiler, anon_context=args.anon_context,
                            loader_compiler=args.loader_compiler, timer_roots=args.timer_roots,
                            pages_compiler=args.pages_compiler, snapcall_compiler=args.snapcall_compiler,
-                           import_compiler=args.import_compiler), sort_keys=True))
+                           import_compiler=args.import_compiler, import_request=args.import_request), sort_keys=True))

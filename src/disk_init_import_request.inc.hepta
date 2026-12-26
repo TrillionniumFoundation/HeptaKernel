@@ -1,0 +1,140 @@
+fn exec_initial_request(disk:readbuf,early:mutbuf,late:mutbuf) -> (bool) effects(read,write,trap) entry(start)
+block start(disk:readbuf,early:mutbuf,late:mutbuf)
+  valid:bool = call(disk,early,late) {"function":"exec_start_shape"}
+  branch valid request(early) refused()
+block request(storage:mutbuf)
+  offset:usize = const() {"value":608}
+  size:usize = const() {"value":107}
+  target:mutbuf = borrow.mut_range(storage,offset,size)
+  ready:bool = call(target) {"function":"import_request_initialize"}
+  _ = loan.end(target)
+  ret(ready)
+block refused()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn import_request_initialize(request:mutbuf) -> (bool) effects(read,write,trap) entry(start)
+block start(request:mutbuf)
+  first:usize = const() {"value":0}
+  jump check(request,first)
+block check(input:mutbuf,at:usize)
+  count:usize = buffer.len(input)
+  more:bool = compare.lt(at,count)
+  branch more byte(input,at) header(input)
+block byte(bytes:mutbuf,index:usize)
+  saved:u8 = buffer.load(bytes,index)
+  zero:u8 = const() {"value":0}
+  clear:bool = compare.eq(saved,zero)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(index,one)
+  branch clear check(bytes,next) stale()
+block header(output:mutbuf)
+  first_at:usize = const() {"value":0}
+  next_at:usize = const() {"value":8}
+  alpha_size:u64 = const() {"value":46}
+  beta_size:u64 = const() {"value":45}
+  first_written:u32 = call(output,first_at,alpha_size) {"function":"exec_start_write_word"}
+  next_written:u32 = call(output,next_at,beta_size) {"function":"exec_start_write_word"}
+  alpha_at:usize = const() {"value":16}
+  alpha_bytes:usize = const() {"value":46}
+  beta_at:usize = const() {"value":62}
+  beta_bytes:usize = const() {"value":45}
+  alpha:mutbuf = borrow.mut_range(output,alpha_at,alpha_bytes)
+  first_record:u32 = call(alpha) {"function":"import_request_alpha"}
+  _ = loan.end(alpha)
+  beta:mutbuf = borrow.mut_range(output,beta_at,beta_bytes)
+  second_record:u32 = call(beta) {"function":"import_request_beta"}
+  _ = loan.end(beta)
+  ready:bool = const() {"value":true}
+  ret(ready)
+block stale()
+  busy:bool = const() {"value":false}
+  ret(busy)
+end
+fn import_request_path(record:mutbuf,length:u64) -> (u32) effects(write,trap) entry(start)
+block start(record:mutbuf,length:u64)
+  start_at:usize = const() {"value":0}
+  version:u64 = const() {"value":1}
+  version_written:u32 = call(record,start_at,version) {"function":"exec_start_write_word"}
+  length_at:usize = const() {"value":24}
+  length_written:u32 = call(record,length_at,length) {"function":"exec_start_write_word"}
+  at32:usize = const() {"value":32}
+  byte32:u8 = const() {"value":47}
+  _ = buffer.store(record,at32,byte32)
+  at33:usize = const() {"value":33}
+  byte33:u8 = const() {"value":118}
+  _ = buffer.store(record,at33,byte33)
+  at34:usize = const() {"value":34}
+  byte34:u8 = const() {"value":102}
+  _ = buffer.store(record,at34,byte34)
+  at35:usize = const() {"value":35}
+  byte35:u8 = const() {"value":115}
+  _ = buffer.store(record,at35,byte35)
+  at36:usize = const() {"value":36}
+  byte36:u8 = const() {"value":47}
+  _ = buffer.store(record,at36,byte36)
+  ret(length_written)
+end
+fn import_request_alpha(record:mutbuf) -> (u32) effects(write,trap) entry(start)
+block start(record:mutbuf)
+  length:u64 = const() {"value":14}
+  prefix:u32 = call(record,length) {"function":"import_request_path"}
+  at37:usize = const() {"value":37}
+  byte37:u8 = const() {"value":97}
+  _ = buffer.store(record,at37,byte37)
+  at38:usize = const() {"value":38}
+  byte38:u8 = const() {"value":108}
+  _ = buffer.store(record,at38,byte38)
+  at39:usize = const() {"value":39}
+  byte39:u8 = const() {"value":112}
+  _ = buffer.store(record,at39,byte39)
+  at40:usize = const() {"value":40}
+  byte40:u8 = const() {"value":104}
+  _ = buffer.store(record,at40,byte40)
+  at41:usize = const() {"value":41}
+  byte41:u8 = const() {"value":97}
+  _ = buffer.store(record,at41,byte41)
+  at42:usize = const() {"value":42}
+  byte42:u8 = const() {"value":46}
+  _ = buffer.store(record,at42,byte42)
+  at43:usize = const() {"value":43}
+  byte43:u8 = const() {"value":98}
+  _ = buffer.store(record,at43,byte43)
+  at44:usize = const() {"value":44}
+  byte44:u8 = const() {"value":105}
+  _ = buffer.store(record,at44,byte44)
+  at45:usize = const() {"value":45}
+  byte45:u8 = const() {"value":110}
+  _ = buffer.store(record,at45,byte45)
+  ret(prefix)
+end
+fn import_request_beta(record:mutbuf) -> (u32) effects(write,trap) entry(start)
+block start(record:mutbuf)
+  length:u64 = const() {"value":13}
+  prefix:u32 = call(record,length) {"function":"import_request_path"}
+  at37:usize = const() {"value":37}
+  byte37:u8 = const() {"value":98}
+  _ = buffer.store(record,at37,byte37)
+  at38:usize = const() {"value":38}
+  byte38:u8 = const() {"value":101}
+  _ = buffer.store(record,at38,byte38)
+  at39:usize = const() {"value":39}
+  byte39:u8 = const() {"value":116}
+  _ = buffer.store(record,at39,byte39)
+  at40:usize = const() {"value":40}
+  byte40:u8 = const() {"value":97}
+  _ = buffer.store(record,at40,byte40)
+  at41:usize = const() {"value":41}
+  byte41:u8 = const() {"value":46}
+  _ = buffer.store(record,at41,byte41)
+  at42:usize = const() {"value":42}
+  byte42:u8 = const() {"value":98}
+  _ = buffer.store(record,at42,byte42)
+  at43:usize = const() {"value":43}
+  byte43:u8 = const() {"value":105}
+  _ = buffer.store(record,at43,byte43)
+  at44:usize = const() {"value":44}
+  byte44:u8 = const() {"value":110}
+  _ = buffer.store(record,at44,byte44)
+  ret(prefix)
+end

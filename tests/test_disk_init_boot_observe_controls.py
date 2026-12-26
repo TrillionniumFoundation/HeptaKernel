@@ -35,6 +35,7 @@ def controls(args):
             cls.capture = guest.CAPTURE in cls.symbols
             cls.executed = guest.EXEC in cls.symbols
             cls.imported = guest.IMPORT_COPY in cls.symbols
+            cls.initialized = guest.IMPORT_SLOT in cls.symbols
             cls.stopped = guest.OUTCOME in cls.symbols
             cls.context = guest.CONTEXT_COPY in cls.symbols
             cls.pages = guest.PAGES_LOADER in cls.symbols
@@ -48,7 +49,7 @@ def controls(args):
                              snapshot=cls.snapshot, anon_stack=cls.anon, capture_admit=cls.capture,
                              exec_result=cls.executed, stop_outcome=cls.stopped, anon_context=cls.context,
                              loader_context=cls.loader, timer_roots=cls.fixed, pages_loader=cls.pages,
-                             snapcall=cls.snapcall, import_exec=cls.imported)
+                             snapcall=cls.snapcall, import_exec=cls.imported, import_request=cls.initialized)
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
             if digest(ARCHIVE) != ARCHIVE_SHA:
@@ -315,6 +316,42 @@ def controls(args):
                     with self.assertRaises(ValueError):
                         guest.check_trace(changed, self.symbols, "dynamic")
 
+        def test_import_request(self):
+            if not self.initialized:
+                return
+            s = self.symbols
+            for key in (guest.IMPORT_COPY, guest.IMPORT_SLOT):
+                with self.subTest(key=key):
+                    changed = dict(s)
+                    changed[key] += 8
+                    with self.assertRaises(ValueError):
+                        bind_transport(self.image, changed, self.base, True, **self.flags)
+            start = next(m.start() for m in guest.TRACE.finditer(self.trace) if m[6] == guest.EXEC)
+            offsets = [m.start() for m in guest.TRACE.finditer(self.trace, start)][1:10]
+            changed = [self.trace[:a] + self.trace[b:] for a, b in zip(offsets, offsets[1:])]
+            for i, (_, expected) in enumerate(guest.request_trace(s)):
+                if "RDI" not in expected:
+                    continue
+                a, b = offsets[i:i + 2]
+                for name in ("RDI", "RSI"):
+                    old = f"{name}={expected[name]:016x}"
+                    new = f"{name}={expected[name] + 8:016x}"
+                    changed.append(self.trace[:a] + self.trace[a:b].replace(old, new, 1) + self.trace[b:])
+            for i, text in enumerate(changed):
+                with self.subTest(request=i):
+                    self.assertTrue(text != self.trace, "unchanged request trace")
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(text, s, "dynamic")
+            for i in range(14):
+                def read(address, words):
+                    values = [0] * words
+                    if address == s[guest.IMPORT_COPY]:
+                        values[i] = 1
+                    return values
+                with self.subTest(early_word=i):
+                    with self.assertRaises(ValueError):
+                        guest.import_observations(read, s, guest.SHORT)
+
         def test_import_exec(self):
             if not self.imported:
                 return
@@ -329,7 +366,8 @@ def controls(args):
             missing = (args.output / "pc-missing-vfs/trace.log").read_text()
             guest.check_trace(missing, s, guest.MISSING_VFS)
             start = next(m.start() for m in guest.TRACE.finditer(missing) if m[6] == guest.EXEC)
-            rows = ([m.start() for m in guest.TRACE.finditer(missing, start)] + [len(missing)])[:5]
+            markers = [m.start() for m in guest.TRACE.finditer(missing, start)] + [len(missing)]
+            rows = [markers[0], *markers[9:13]] if self.initialized else markers[:5]
             changes = [missing[:a] + missing[b:] for a, b in zip(rows, rows[1:])]
             for i, name, value in ((0, "RCX", 83120), (1, "RDX", s[guest.IMPORT_COPY]), (1, "RCX", 107),
                                    (1, "R8 ", s["state"]), (1, "R9 ", 9024), (2, "RAX", guest.ENOENT),
@@ -384,7 +422,7 @@ def controls(args):
             guest.check_trace(missing, self.symbols, guest.MISSING)
             start = next(m.start() for m in guest.TRACE.finditer(trace) if m[6] == guest.EXEC)
             index = next(m.start() for m in guest.TRACE.finditer(missing) if m[6] == guest.EXEC)
-            skip = 2 if self.imported else 0
+            skip = 10 if self.initialized else 2 if self.imported else 0
             entry = start
             fetch, done, prepare, finished, end = [m.start() for m in guest.TRACE.finditer(trace, start)][1 + skip:6 + skip]
             failed, left = [m.start() for m in guest.TRACE.finditer(missing, index)][2 + skip:4 + skip]
