@@ -1,0 +1,43 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sparc64_compat_rusage_be_values_v1)
+fn native_linux_sparc64_compat_rusage_be_values_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":144}
+  so:usize = const() {"value":72}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid project(input,output) invalid()
+block project(pi:readbuf,po:mutbuf)
+  zero:u64 = const() {"value":0}
+  jump loop(pi,po,zero)
+block loop(li:readbuf,lo:mutbuf,ln:u64)
+  cap:u64 = const() {"value":72}
+  more:bool = compare.lt(ln,cap)
+  branch more project_field(li,lo,ln) done()
+block project_field(fi:readbuf,fo:mutbuf,findex:u64)
+  two:u64 = const() {"value":2}
+  eight:u64 = const() {"value":8}
+  three:u64 = const() {"value":3}
+  base:u64 = const() {"value":4}
+  field_index:u64 = int.shr.checked(findex,two)
+  byte_index:u64 = bit.and(findex,three)
+  inpos:u64 = int.mul.wrap(field_index,eight)
+  offp:u64 = int.add.wrap(inpos,base)
+  full:u64 = int.add.wrap(offp,byte_index)
+  ia:usize = int.cast(full) {"mode":"wrap"}
+  oa:usize = int.cast(findex) {"mode":"wrap"}
+  v:u8 = buffer.load(fi,ia)
+  _ = buffer.store(fo,oa,v)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(findex,one)
+  jump loop(fi,fo,advanced)
+block done()
+  result:u64 = const() {"value":0}
+  ret(result)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end

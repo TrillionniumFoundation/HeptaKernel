@@ -1,0 +1,52 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_statfs_sparc64_compat64_values_v1)
+import native_linux_statfs_s390x_values_v1(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_linux_statfs_sparc64_compat64_values_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":120}
+  so:usize = const() {"value":88}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid check(input,output) invalid()
+block check(ci:readbuf,co:mutbuf)
+  bsize:u64 = const() {"value":12}
+  frsize:u64 = const() {"value":76}
+  hi_b:u64 = call(ci,bsize) {"function":"sc_high"}
+  hi_f:u64 = call(ci,frsize) {"function":"sc_high"}
+  both:u64 = bit.or(hi_b,hi_f)
+  zero:u64 = const() {"value":0}
+  fits:bool = compare.eq(both,zero)
+  branch fits project(ci,co) overflow()
+block project(pi:readbuf,po:mutbuf)
+  status:u64 = call(pi,po) {"function":"native_linux_statfs_s390x_values_v1"}
+  ret(status)
+block overflow()
+  err:u64 = const() {"value":18446744073709551541}
+  ret(err)
+block invalid()
+  err_invalid:u64 = const() {"value":18446744073709551594}
+  ret(err_invalid)
+end
+fn sc_high(input:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  jump loop(input,offset,first,first)
+block loop(li:readbuf,lo:u64,ln:u64,lv:u64)
+  limit:u64 = const() {"value":4}
+  more:bool = compare.lt(ln,limit)
+  branch more read_byte(li,lo,ln,lv) done(lv)
+block read_byte(bi:readbuf,bo:u64,bn:u64,bv:u64)
+  pos:u64 = int.add.wrap(bo,bn)
+  address:usize = int.cast(pos) {"mode":"wrap"}
+  octet:u8 = buffer.load(bi,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  combined:u64 = bit.or(bv,widened)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(bn,one)
+  jump loop(bi,bo,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
