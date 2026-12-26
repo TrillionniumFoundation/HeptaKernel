@@ -39,6 +39,7 @@ ADMIT = "native_disk_init_memory_admit"
 CAPTURE = "native_disk_init_capture_admit"
 FAULT_CAPTURE = "native_disk_init_fault_capture"
 FAULTCALL = "faultcall_arguments_site"
+STOPVECTOR = "stopvector_site"
 CALLBACK_EXIT = "native_disk_init_callback_exit"
 FRAMECALL = "native_disk_init_callback_frame"
 INGRESS = "callback_ingress_arguments_site"
@@ -863,6 +864,8 @@ def boot_record_samples(s, *, entered=False):
     if FRAMEVECTOR in s:
         import disk_init_entry_vectors as vectors
         yield s[vectors.FRAME], vectors.values(s)
+        if STOPVECTOR in s:
+            yield s[vectors.STOP], vectors.stop_values(s)
     if BOOT_ARGUMENTS in s:
         import disk_init_boot_arguments as arguments
         words = list(struct.unpack_from("<16Q", arguments.expected(s)))
@@ -1003,7 +1006,7 @@ def trap_trace(s):
 
 def fault_trace(s):
     frame = s["fault_top"] - 208
-    before = frame - (16 + 624 if FAULTCALL in s else 0)
+    before = frame - (624 if STOPVECTOR in s else 640 if FAULTCALL in s else 0)
     owner = before - 1376
     origin = s["fault_capture_origin"]
     controls = dict(CR0=0x80010011, CR2=0, CR3=s["pml4"], CR4=0x20)
@@ -1030,17 +1033,28 @@ def check_fault_record(s, frame, record):
 def stop_trace(s, case):
     phase, diagnostic = terminal_status(case)
     # The shared route retains the 32-byte control prefix until halt.
-    # Both routes reserve 16 bytes for R12 and call alignment.
+    # The vector convention has aligned callers and needs no R12 save.
+    vector = STOPVECTOR in s
     shared = FAULTCALL in s
     frame = s["fault_top"] - (208 if shared else 176)
     tag = frame if shared and case == "ud2" else 0
-    before = (frame if case == "ud2" else s["boot_top"]) - 16
+    before = (frame if case == "ud2" else s["boot_top"]) - (0 if vector else 16)
     report = before - (1024 if shared else 1216)
+    private, returned = [], []
+    if vector:
+        arguments = dict(RDI=s["stop_words"], RSI=0 if tag else diagnostic, RDX=tag)
+        private = [("", dict(RIP=s[STOP] - 0x121e, RSP=before - 152, RBP=before - 16,
+                             RDI=before - 144, RSI=before - 80, RAX=tag))]
+        returned = [(STOP, dict(RIP=s[STOP] + 0x6a, RSP=before - 144, RBP=before - 16, RAX=0))]
+    else:
+        arguments = dict(RDI=s["runtime_state"], RSI=512, RDX=s["stop_report_state"], RCX=16,
+                         R8=0 if tag else diagnostic, R9=tag)
     return [
-        (STOP, dict(RIP=s[STOP], RSP=before - 8, RDI=s["runtime_state"], RSI=512,
-                    RDX=s["stop_report_state"], RCX=16, R8=0 if tag else diagnostic, R9=tag)),
+        (STOP, dict(RIP=s[STOP], RSP=before - 8, **arguments)),
+        *private,
         (REPORT, dict(RIP=s[REPORT], RSP=report - 8, RDI=phase, RSI=diagnostic)),
         ("", dict(RIP=s["stop_reporter_return"], RSP=report, RAX=0)),
+        *returned,
         ("", dict(RIP=s["stop_report_call_return"], RSP=before, RAX=0)),
     ]
 
@@ -1182,8 +1196,9 @@ def check_trace(text, symbols, case, *, stack_page=None, board="pc"):
     if TRAP_STUBS in symbols and case == "ud2":
         boundaries.extend(trap_trace(symbols))
     if FAULTCALL in symbols and case == "ud2":
-        initial, *rest = stop_trace(symbols, case)
-        boundaries.extend([initial, *fault_trace(symbols), *rest])
+        stops = stop_trace(symbols, case)
+        split = 2 if STOPVECTOR in symbols else 1
+        boundaries.extend([*stops[:split], *fault_trace(symbols), *stops[split:]])
     else:
         if FAULT_CAPTURE in symbols and case == "ud2":
             boundaries.extend(fault_trace(symbols))
@@ -1741,6 +1756,14 @@ def checked_symbols(build):
         require(BOOT_RECORDS in symbols and FRAMECALL in symbols and INGRESS not in symbols and
                 report["entry_vectors"] == vectors.metadata(build) and
                 vectors.bind(parsed, symbols) == report["entry_vectors"]["data_sha256"], "callback words changed")
+    stopvector = STOPVECTOR in symbols
+    require(stopvector == ("stop_words" in symbols) == ("stop_vector" in report) ==
+            (build / "stopvector.hepta").is_file() == (build / "stop-vector.bin").is_file() ==
+            (build / "stop-vector.o").is_file(), "stop vector profile differs")
+    if stopvector:
+        require(framevector and BOOTVECTOR in symbols and FAULTCALL in symbols and
+                report["stop_vector"] == vectors.stop_metadata(build) and
+                vectors.bind_stop(parsed, symbols) == report["stop_vector"]["data_sha256"], "stop words differ")
     if FRAMECALL in symbols:
         import disk_init_callback_frame as delivery
         component = report["callback_frame"]
@@ -2152,7 +2175,7 @@ def checked_symbols(build):
         if FAULTCALL in symbols:
             replacement = build / "fault-stop.o"
             require(report["faultcall"] == shared.metadata(build, replacement, build / "fault-capture.o",
-                                                           build / "native/041-named.o"),
+                                                           build / "native/041-named.o", vector=stopvector),
                     "fault-call input or report differs")
             returns = shared.contract.bind_images([parsed], symbols, replacement.read_bytes())
             symbols["nested_capture_return"], symbols["stop_reporter_return"] = returns
@@ -2220,6 +2243,9 @@ def checked_symbols(build):
         if "trap_stubs" in report and "vector_words" not in report.get("bootflow", {}):
             # Disk completion timing can move the refill to another loader return.
             symbols["_trace_one_instruction"] = (*EXPECTED, MISSING, MISSING_VFS, SHORT, RESUME)
+    if "stop_vector" in report and report.get("file_operations", {}).get("profile") == "memlock_limit":
+        # The Q35 exit path can cross a TCG refill at callback return.
+        symbols["_trace_one_instruction"] = ("exit",)
     if "trap_stubs" in report and report.get("file_operations", {}).get("profile") == "home_node":
         symbols["_trace_one_instruction"] = (*EXPECTED, MISSING, MISSING_VFS, SHORT, RESUME)
     if initialized and report.get("file_operations", {}).get("profile") == "process_vm":

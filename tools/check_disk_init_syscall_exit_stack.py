@@ -103,7 +103,8 @@ def source_paths(*,callback_kind='legacy',launch=False,callback_exit=False,frame
                 paths.add(delivery.INGRESS)
             if framevector:
                 import disk_init_entry_vectors as vectors
-                paths.update(vectors.source_paths())
+                import disk_init_fault_stop as nested
+                paths.update(vectors.source_paths() | nested.source_paths())
                 paths.add(delivery.VECTOR_LOCK)
     return paths
 
@@ -1020,10 +1021,17 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     require(image_binding.section_bytes(images[0],s['fatal_status'],1)==b'\xfa' and
             image_binding.section_bytes(images[0],s['halt_forever'],4)==bytes.fromhex('fa f4 eb fc'),
             'same-stack fail-stop envelope changed')
+    stopvector='stopvector_site' in s
+    if stopvector:
+        import disk_init_fault_stop as nested
+        require(framevector and debt==224 and spills==0 and s['syscall_top']%16==0,
+                'unaligned callback stop convention')
+        for image in images:
+            nested.bind(image,s)
     fatal=analyzer.function(s['fatal_status'],'boot')
     require(fatal['return_sites']==0 and len(fatal['calls'])==1 and
             fatal['calls'][0]['address']==s['stop_report_call_site'] and
-            fatal['calls'][0]['caller_debt']==16, 'same-stack stop-report envelope changed')
+            fatal['calls'][0]['caller_debt']==(0 if stopvector else 16), 'same-stack stop-report envelope changed')
     stop_target=fatal['calls'][0]['target']
     require(names.get(stop_target) in ('native_disk_init_stop_report','native_disk_init_stop_start'),
             'same-stack refusal calls an unqualified stop target')

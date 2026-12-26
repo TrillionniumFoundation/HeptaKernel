@@ -84,19 +84,38 @@ def bind(image, s):
     start = s["fatal_status"]
     require(start == s["fault_publish_restore_return"] == s["stop_outcome_fatal"] - 1 and
             start + 4 == target, "unexpected fatal tag site")
-    code = bytearray(b"\xfa\x45\x31\xc9\x41\x54\x49\x89\xe4\x48\x83\xe4\xf0\x49\x89\xc0")
+    vector = "stopvector_site" in s
+    require(vector == ("stopvector_site" in image["symbols"]) == ("stop_words" in s) ==
+            ("stop_words" in image["symbols"]), "stop vector selection differs")
+    if vector:
+        import disk_init_entry_vectors as vectors
+        require(target == s["stopvector_site"] and all(
+                image["symbols"][name]["value"] == s[name] and
+                image["symbols"][name]["section"] == image["sections"][".text"]["index"]
+                for name in ("stopvector_site", "bootvector_site", "callback_framevector_site",
+                             "faultcall_arguments_site")), "stop vector profile differs")
+        vectors.bind_stop(image, s)
+        require(binding.section_bytes(image, s["halt_forever"], 4) == bytes.fromhex("fa f4 eb fc"),
+                "lost stop return halt")
+        code = bytearray(bytes.fromhex("fa 45 31 c9 48 89 c6 4c 89 ca"))
+    else:
+        code = bytearray(b"\xfa\x45\x31\xc9\x41\x54\x49\x89\xe4\x48\x83\xe4\xf0\x49\x89\xc0")
 
     def rel(prefix, name):
         code.extend(prefix)
         code.extend(struct.pack("<i", s[name] - start - len(code) - 4))
 
-    rel(b"\x48\x8d\x3d", "exec_fetch_context")
-    code.extend(b"\xbe" + struct.pack("<I", 512))
-    rel(b"\x48\x8d\x15", "stop_report_state")
-    code.extend(b"\xb9" + struct.pack("<I", 16))
+    if vector:
+        rel(bytes.fromhex("48 8d 3d"), "stop_words")
+    else:
+        rel(b"\x48\x8d\x3d", "exec_fetch_context")
+        code.extend(b"\xbe" + struct.pack("<I", 512))
+        rel(b"\x48\x8d\x15", "stop_report_state")
+        code.extend(b"\xb9" + struct.pack("<I", 16))
     require(start + len(code) == s["stop_report_call_site"], "stop argument transport differs")
     rel(b"\xe8", SYMBOL)
     require(start + len(code) == s["stop_report_call_return"], "stop call differs")
-    code.extend(b"\x4c\x89\xe4\x41\x5c")
+    if not vector:
+        code.extend(b"\x4c\x89\xe4\x41\x5c")
     require(start + len(code) == s["stop_report_restore_return"] == s["halt_forever"] and
             binding.section_bytes(image, start, len(code)) == code, "stop transport differs")

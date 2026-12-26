@@ -184,7 +184,7 @@ def bind_capture_prefix(images, symbols, capture_kind):
     return prefix
 
 
-def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[2]):
+def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[2], stopvector=False):
     """Low-level static proof; first verify the original baseline runtime.
 
     Negative controls call this layer with copied images and fresh image/native
@@ -200,6 +200,9 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[2
     require(identity(Path(original.__file__).resolve())['sha256'] == ORIGINAL_CHECKER_SHA256,
             'original fault-stack checker identity changed')
     symbols = physical_binding['symbols']
+    require(type(stopvector) is bool and stopvector == ('stopvector_site' in symbols) and
+            (not stopvector or (shared and retained == 208 and symbols['fault_top'] % 16 == 0)),
+            'stop vector fault stack differs')
     required_symbols = {'_start', '__kernel_start', '__kernel_end', 'fatal_trap', 'fatal_status',
                         'halt_forever', 'fault_stack', 'fault_top'}
     require(required_symbols <= set(symbols), 'missing fault proof entry symbols')
@@ -226,7 +229,7 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[2
     require(not analyzer.handoff_sites, 'fault path reaches an external stack handoff')
     require(root['return_sites'] == 0, 'fault path returns to the interrupted context')
     require(len(root['calls']) == 1 and root['calls'][0]['address'] == symbols['stop_report_call_site'] and
-            root['calls'][0]['caller_debt'] == 16, 'fault stop envelope has an unexpected direct call')
+            root['calls'][0]['caller_debt'] == (0 if stopvector else 16), 'fault stop envelope has an unexpected direct call')
     call = root['calls'][0]
     require(instructions[call['address']].following == symbols['stop_report_call_return'],
             'fault stop call-return label changed')
@@ -270,9 +273,11 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[2
         require(direct_name == nested.contract.SYMBOL, 'wrong shared stop entry')
         matches = [row for row in native_rows if direct_name in row['exports']]
         reports = [row for row in native_rows if nested.stop.REPORTER in row['exports']]
+        obj = nested.contract.VECTOR_OBJECT if stopvector else nested.contract.OBJECT
+        src = nested.owner.VECTOR_SHA if stopvector else nested.owner.SOURCE_SHA
         require(len(matches) == len(reports) == 1 and reports[0]['object_sha256'] == nested.stop.PROVIDER and
-                matches[0]['object_sha256'] == nested.contract.OBJECT and
-                sha(nested.owner.source()) == nested.owner.SOURCE_SHA, 'shared stop inputs differ')
+                matches[0]['object_sha256'] == obj and
+                sha(nested.owner.source(stopvector)) == src, 'shared stop inputs differ')
         returns = nested.contract.bind_images(images, symbols, Path(matches[0]['path']).read_bytes())
         debt = nested.bind_stack(analyzer, symbols, *returns)
         before = retained + call['caller_debt'] + debt

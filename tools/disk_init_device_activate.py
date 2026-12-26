@@ -53,7 +53,8 @@ def compile_activation(output, compiler, device):
 
 
 def bind_metadata(objects, pinned, images, report=None, activation_object=None, *,
-                  imports=IMPORTS, exports=EXPORTS, descriptor=None, stop=None, faultcall=False):
+                  imports=IMPORTS, exports=EXPORTS, descriptor=None, stop=None, faultcall=False, stopvector=False):
+    require(not stopvector or faultcall, "stop vector requires the nested capture")
     specs = [
         (91, {"native_disk_init_stop_report": ([1, 1], 1, 24, 1)},
          {"native_disk_init_stop_start": ([7, 7, 1], 1, 30, 0)}),
@@ -64,7 +65,8 @@ def bind_metadata(objects, pinned, images, report=None, activation_object=None, 
     ]
     if faultcall:
         import disk_init_fault_stop as shared
-        require(stop is not None and pinned[91] == shared.contract.OBJECT and
+        expected = shared.contract.VECTOR_OBJECT if stopvector else shared.contract.OBJECT
+        require(stop is not None and pinned[91] == expected and
                 pinned[41] == shared.stop.PROVIDER == stop["reporter_sha256"] and
                 stop["object_sha256"] == shared.owner.PREVIOUS and stop["previous_sha256"] == shared.stop.PARENT,
                 "fault-call stop metadata differs")

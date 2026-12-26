@@ -14,7 +14,8 @@ REPORT_DEBT = 1024
 
 
 def source_paths():
-    return {Path(__file__).resolve(), Path(owner.__file__).resolve(), Path(contract.__file__).resolve(),
+    import disk_init_entry_vectors as vectors
+    return vectors.source_paths() | {owner.VECTOR_LOCK, Path(__file__).resolve(), Path(owner.__file__).resolve(), Path(contract.__file__).resolve(),
             Path(stop.__file__).resolve(), owner.SOURCE, stop.SOURCE, stop.PRIOR,
             ROOT / "compatibility/hia-faultcall/toolchain-lock.json"}
 
@@ -50,6 +51,47 @@ fault_publish_arguments_site:
         require(assembly.count(label) == 1, "lost stop call boundary")
         assembly = assembly.replace(label, "fault_publish_" + suffix + "\n" + label)
     return assembly
+
+
+def compose_vector(assembly):
+    prior = """stop_report_arguments_site:
+    pushq %r12
+    movq %rsp,%r12
+    andq $-16,%rsp
+    /* Native HIA publishes the original status and observes its reporter. */
+    movq %rax,%r8
+    leaq exec_fetch_context(%rip),%rdi
+    movl $512,%esi
+    leaq stop_report_state(%rip),%rdx
+    movl $16,%ecx
+fault_publish_call_site:
+stop_report_call_site:
+    call native_disk_init_stop_start
+fault_publish_call_return:
+stop_report_call_return:
+    movq %r12,%rsp
+    popq %r12
+stop_report_restore_return:
+halt_forever:
+"""
+    words = 'callback_words: .incbin "entry-vectors.bin",0,40\n'
+    require(assembly.count(prior) == assembly.count(words) == 1, "wrong stop or callback convention")
+    assembly = assembly.replace(words, words + 'stop_words: .incbin "stop-vector.bin",0,32\n')
+    # Every incoming path has a separately checked, 16-byte aligned
+    # boundary. The public HIA export loads all four fixed view words.
+    return assembly.replace(prior, """stop_report_arguments_site:
+stopvector_site:
+    movq %rax,%rsi
+    movq %r9,%rdx
+    leaq stop_words(%rip),%rdi
+fault_publish_call_site:
+stop_report_call_site:
+    call native_disk_init_stop_start
+fault_publish_call_return:
+stop_report_call_return:
+stop_report_restore_return:
+halt_forever:
+""")
 
 
 def prefix(s):
@@ -104,11 +146,16 @@ def bind_stack(analyzer, s, capture_return, reporter_return):
     return capture_debt
 
 
-def metadata(output, obj, capture_obj, reporter):
-    require(digest(output / "native/091-stop-start.o") == owner.PREVIOUS and digest(obj) == contract.OBJECT
+def metadata(output, obj, capture_obj, reporter, *, vector=False):
+    expected = contract.VECTOR_OBJECT if vector else contract.OBJECT
+    compiler = contract.VECTOR_COMPILER if vector else contract.COMPILER
+    data = owner.source(vector)
+    if vector:
+        require((output / "stopvector.hepta").read_bytes() == data, "wrong stop vector unit")
+    require(digest(output / "native/091-stop-start.o") == owner.PREVIOUS and digest(obj) == expected
             and digest(reporter) == stop.PROVIDER and digest(capture_obj) == capture.OBJECT,
             "fault or stop provider changed")
-    return dict(source_sha256=sha256(owner.source()).hexdigest(), object_sha256=contract.OBJECT,
-                previous_sha256=owner.PREVIOUS, compiler_sha256=contract.COMPILER, capture_sha256=capture.OBJECT,
-                reporter_sha256=stop.PROVIDER, metadata_sha256=sha256(contract.metadata()).hexdigest(),
+    return dict(source_sha256=sha256(data).hexdigest(), object_sha256=expected,
+                previous_sha256=owner.PREVIOUS, compiler_sha256=compiler, capture_sha256=capture.OBJECT,
+                reporter_sha256=stop.PROVIDER, metadata_sha256=sha256(contract.metadata(vector)).hexdigest(),
                 capture_frame_bytes=208, capture_debt_bytes=CAPTURE_DEBT, reporter_debt_bytes=REPORT_DEBT)

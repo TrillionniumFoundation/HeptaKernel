@@ -66,7 +66,8 @@ def controls(args):
                              boot_arguments=guest.BOOT_ARGUMENTS in cls.symbols,
                              trap_stubs=guest.TRAP_STUBS in cls.symbols,
                              bootvector=guest.BOOTVECTOR in cls.symbols,
-                             framevector=guest.FRAMEVECTOR in cls.symbols)
+                             framevector=guest.FRAMEVECTOR in cls.symbols,
+                             stopvector=guest.STOPVECTOR in cls.symbols)
             cls.callback_start = guest.FRAMECALL if cls.flags["framecall"] else guest.CALLBACK_EXIT
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
@@ -621,9 +622,10 @@ def controls(args):
                         shared.contract.bind_images([self.image], changed, raw)
             # Check both rel32 calls including every byte of their displacement,
             # the following instruction and the corresponding signatures.
+            abi = shared.contract.VECTOR_SECTION if self.flags["stopvector"] else shared.contract.SECTION
             for section, offsets in (
                     (".text", [address + i for address in returns for i in range(-5, 2)]),
-                    (shared.contract.SECTION, [0, 16, 24, *(32 + 320 * r + i for r in range(3)
+                    (abi, [0, 16, 24, *(32 + 320 * r + i for r in range(3)
                                                            for i in (0, 16, 32, 40, 168, 296, 304, 312))])):
                 for at in offsets:
                     with self.subTest(section=section, offset=at):
@@ -1615,6 +1617,54 @@ def controls(args):
                     with self.assertRaises(ValueError):
                         guest.check_trace(changed, self.symbols, guest.MISSING)
 
+        def test_stop_vector(self):
+            if not self.flags["stopvector"]:
+                return
+            import disk_init_entry_vectors as vectors
+            import disk_init_fault_stop as shared
+            s = self.symbols
+            for flag in ("stopvector", "bootvector", "framevector", "faultcall"):
+                with self.subTest(stop_selector=flag), self.assertRaises(ValueError):
+                    bind_transport(self.image, s, self.base, True, **{**self.flags, flag: False})
+            for name in (vectors.STOP, vectors.FRAME, guest.STOPVECTOR, "stop_report_state", "exec_fetch_context"):
+                with self.subTest(stop_root=name), self.assertRaises(ValueError):
+                    shared.bind(self.image, {**s, name: s[name] + 8})
+            self.assertEqual(vectors.bind_stop(self.image, s), vectors.STOP_DATA_SHA)
+            self.assertEqual(s["stop_report_call_return"], s["halt_forever"])
+            raw = (args.build / "fault-stop.o").read_bytes()
+            with self.assertRaises(ValueError):
+                shared.contract.inspect_object(raw)
+            image = deepcopy(self.image)
+            for section, first, end in ((".rodata", s[vectors.STOP], s[vectors.STOP] + vectors.STOP_EXTENT),
+                                        (".text", s[guest.STOPVECTOR], s["halt_forever"] + 4),
+                                        (".text", s[guest.STOP], s[guest.STOP] + 0x73)):
+                row = image["sections"][section]
+                data = bytearray(row["data"])
+                for address in range(first, end):
+                    index = address - row["address"]
+                    data[index] ^= 1
+                    row["data"] = bytes(data)
+                    with self.subTest(stop_byte=address), self.assertRaises(ValueError):
+                        if first == s[guest.STOP]:
+                            shared.contract.bind_images([image], s, raw)
+                        else:
+                            shared.bind(image, s)
+                    data[index] ^= 1
+            for case in ("dynamic", "ud2"):
+                trace = (args.output / ("pc-" + case) / "trace.log").read_text()
+                for _, expected in guest.stop_trace(s, case):
+                    at, = [m.start() for m in guest.TRACE.finditer(trace) if int(m[3], 16) == expected["RIP"]]
+                    after = next(guest.TRACE.finditer(trace, at + 1), None)
+                    end = after.start() if after else len(trace)
+                    for field, value in expected.items():
+                        if field == "RIP":
+                            continue
+                        old, new = f"{field:<3}={value:016x}", f"{field:<3}={value ^ 1:016x}"
+                        changed = trace[:at] + trace[at:end].replace(old, new, 1) + trace[end:]
+                        self.assertNotEqual(changed, trace)
+                        with self.subTest(stop_boundary=at, register=field, case=case), self.assertRaises(ValueError):
+                            guest.check_trace(changed, s, case, stack_page=self.stack_page)
+
         def test_stop_outcome(self):
             if not self.stopped:
                 return
@@ -1626,14 +1676,20 @@ def controls(args):
                     with self.assertRaises(ValueError):
                         bind_transport(self.image, changed, self.base, True, **self.flags)
             trace = self.trace
-            start, reporter, done, end = [m.start() for m in guest.TRACE.finditer(trace)][-4:]
+            points = [m.start() for m in guest.TRACE.finditer(trace)]
+            if self.flags["stopvector"]:
+                start, _, reporter, done, _, end = points[-6:]
+                tag, status = "RDX", "RSI"
+            else:
+                start, reporter, done, end = points[-4:]
+                tag, status = "R9 ", "R8 "
             changes = [
                 trace[:start],
                 trace[:reporter] + trace[end:],
                 trace[:end],
                 trace.replace(guest.STOP, guest.REPORT, 1),
-                trace[:start] + trace[start:].replace("R9 =0000000000000000", "R9 =0000000000000001", 1),
-                trace[:start] + trace[start:].replace("R8 =fffffffffffffff8", "R8 =00000000fffffff8", 1),
+                trace[:start] + trace[start:].replace(tag + "=0000000000000000", tag + "=0000000000000001", 1),
+                trace[:start] + trace[start:].replace(status + "=fffffffffffffff8", status + "=00000000fffffff8", 1),
                 trace[:reporter] + trace[reporter:].replace("RDI=0000000000000007", "RDI=000000000000000e", 1),
                 trace[:done] + trace[done:].replace("RAX=0000000000000000", "RAX=0000000100000000", 1),
                 trace[:end] + trace[end:].replace("RAX=0000000000000000", "RAX=0000000000000001", 1),

@@ -489,6 +489,11 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
     if boot_arguments:
         import disk_init_boot_arguments as arguments
         profile_sources.update({path: identity(path) for path in arguments.source_paths()})
+    stopvector = 'stopvector_site' in symbols
+    if stopvector:
+        import disk_init_fault_stop as shared_stop
+        require(bootvector and 'callback_framevector_site' in symbols, 'wrong boot stop convention')
+        profile_sources.update({path: identity(path) for path in shared_stop.source_paths()})
     require(type(entrycall) is bool, 'invalid handoff profile')
     if entrycall:
         import disk_init_user_entry as entry
@@ -626,6 +631,12 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
             argument_sites[owner + offset] = (owner, depth, disp)
     analyzer = Analyzer(instructions, spans, symbols, terminal, wanted, argument_sites=argument_sites)
     root = analyzer.function(start + len(long_prefix), 'boot')
+    if stopvector:
+        for image in parsed_images:
+            shared_stop.bind(image, symbols)
+        stops = [c for c in root['calls'] if c['target'] == symbols[shared_stop.contract.SYMBOL]]
+        require(len(stops) == 1 and stops[0]['address'] == symbols['stop_report_call_site'] and
+                stops[0]['caller_debt'] == 0, 'boot stop alignment changed')
     if boot_arguments:
         require(symbols['bootflow_arguments_site'] == start + len(long_prefix),
                 'boot arguments must follow the bootstrap prefix')
