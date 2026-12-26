@@ -21,9 +21,10 @@ RECORDS = (
 )
 
 
-def bind(output):
-    driver, built = contract.bind(output, profile='result', text=TEXT, providers=stack.RESULT_PROVIDERS,
-                                  layout=result_gate.layout, extra_modules=('result',))
+def bind(output, *, profile='result', text=TEXT, providers=stack.RESULT_PROVIDERS,
+         layout=result_gate.layout, extra_modules=()):
+    driver, built = contract.bind(output, profile=profile, text=text, providers=providers,
+                                  layout=layout, extra_modules=('result', *extra_modules))
     data = built['binding']
     names = data['symbols']
     reader = driver.evidence

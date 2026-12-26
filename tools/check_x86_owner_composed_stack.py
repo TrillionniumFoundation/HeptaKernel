@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Synchronous linked stack bounds for fourteen opt-in RF IRQ compositions."""
+"""Synchronous linked stack bounds for fifteen opt-in RF IRQ compositions."""
 import argparse
 from hashlib import sha256
 import json
@@ -10,6 +10,7 @@ import struct
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_x86_owner_quarantine as quarantine_gate
 import build_x86_owner_irq_result as result_gate
 import build_x86_owner_frame_contract as contract
 import build_x86_owner_apic_prepare as apic
@@ -26,7 +27,26 @@ import check_x86_owner_current_frame_linked_stack as linked
 import inspect_x86_owner_current_frame_stack as inspector
 from build_x86_owner_deferred_observe import ROOT, checked, require
 
+REFUSAL_TEXT = {
+    'normal': '3e68b461f95c71c466458d5d655687e97d5ad1f0614631ca0ea4b74ee34d3b4e',
+    'selection': '06185520dfafce3997831913b473259339bf3026a964f3a9eb4a75c730e4e8c3',
+    'eoi': '52e29ccbc2d2a6ad9c377103020f6fc47ba9bfb805cac65e8aee5207d5f3b03e',
+    'recapture': '10c803d479bbc306dcb4ab509f63d07ff242c86c8e39f93fe6b040be8d980daf',
+    'release': 'f71fa87eae77a7515e7be9b0bc974ae25261a2c37d97159142a9d6ad35534257',
+    'job0': 'c0e241445c29ae3ab8d47417fc85c0917921613db0c6c7474892e80b93258a6d',
+    'job1': '9fd621464aa1d3272e955d947eca8d7fee78827de5207c2fb99ddab1898f5c6d',
+}
+REFUSAL_CALLERS = {
+    'normal': 'a94f922b3122dc6930cfdb286b03ac20fff203ad1def6c0156f1912fe1138d46',
+    'selection': 'a947b3f757d6f43844db12596f2316ca6108e5e3cb783b0d81450a5358daa506',
+    'eoi': 'facb0d117be92d0d6d5cf45dad9e1660aa960955e2ea1641354ebf68db0005df',
+    'recapture': 'cd6f7bc407b2d7d620bfd20b932a8d5eba39ab169f09a42f9e5c1d78ad459d4d',
+    'release': 'bfb9c23fe2e2e3add0d9a6106731e6d4a7aec9ecfd6a3b3f90cd1f834a287f4f',
+    'job0': '4d38b5db0a40e6312bc7e18d88fa6b330b50dd1c6ef7ea8947be4b4896dae105',
+    'job1': 'd0fbf1e2fe73b56c2405fdd1c5877bde13e43bbe6f5077c3e81f28858c075920',
+}
 PROFILES = {
+    **{text: 'quarantine' for text in REFUSAL_TEXT.values()},
     'a80955dbfeddad5253dd5f83cbabacf7db0fa72e0e8a6e70c9b7c402d7f3e7d1': 'result',
     '81e0fd62258e1cf393558a3ebff6dcb7157de98d2b3d39369a859096723fd6bd': 'contract',
     'e1e1c608ea727ba47c5639d2ec56a193a6d4e56d6e0263aeb07075dbbd3ee4e3': 'apic',
@@ -86,6 +106,7 @@ APIC_PROVIDERS = {
 }
 CONTRACT_PROVIDERS = {**APIC_PROVIDERS, 'contract': '998ff31a490a37d60dd0073eeedb6df37aee0a952b12605d9e215fe7d1524704'}
 RESULT_PROVIDERS = {**CONTRACT_PROVIDERS, 'result': '7d42741485b42afe79f696c57e362713411f6bb633a16f46638a11e4a2d95175'}
+QUARANTINE_PROVIDERS = {**RESULT_PROVIDERS, 'quarantine': 'c35345b872defcc8c5a1d64c8e22f4e836254d005cb39647a551f3d7058d58e9'}
 
 
 def terminal_paths(base, symbols, assembly, analyzer, native):
@@ -126,7 +147,16 @@ def terminal_paths(base, symbols, assembly, analyzer, native):
     require(release.operation == 'jmp' and base.direct_target(release) == symbols['hia_owner_lease_step'],
             'release tail transfer')
     quarantine = analyzer.function(symbols['owner_lease_quarantine'], 0, False)
-    require(quarantine['bytes'] == 0 and quarantine['halt_sites'], 'terminal failure path')
+    failure = 0
+    if 'hia_owner_quarantine' in symbols:
+        target = symbols['hia_owner_quarantine']
+        failure = 8 + native.function(target)['bytes']
+        site, = quarantine['calls']
+        require(site['caller_debt'] == 0 and site['target'] == target and
+                assembly[symbols['owner_lease_quarantine']].raw == b'\xfa' and
+                quarantine['halt_sites'] == [dict(address=symbols['owner_lease_quarantine_halt'],
+                                                  live_stack_bytes=0)], 'native refusal path')
+    require(quarantine['bytes'] == failure and quarantine['halt_sites'], 'terminal failure path')
     pos, calls = control, []
     end = symbols.get('owner_reuse_begin', symbols['owner_terminal_halt'])
     while pos < end:
@@ -156,7 +186,10 @@ def terminal_paths(base, symbols, assembly, analyzer, native):
     require(assembly[pos].raw == b'\xf4' and
             retry.address == pos + 1 and retry.operation == 'jmp' and base.direct_target(retry) == pos,
             'terminal HLT loop')
-    return peak, dict(zip(expected, (size for _, size in calls), strict=True))
+    bounds = dict(zip(expected, (size for _, size in calls), strict=True))
+    if failure:
+        bounds['hia_owner_quarantine'] = failure
+    return peak, bounds
 
 
 def fresh_paths(base, names, assembly, native):
@@ -189,6 +222,7 @@ def fresh_paths(base, names, assembly, native):
         job_exports.update(('hia_owner_live_arm', 'hia_owner_live_scrub'))
         samples = {names['owner_live_' + key]: role for key, role in
                    (('before', 'job'), ('sample', 'temporary'), ('after', 'job'))}
+    failure_stacks = set()
     page_sites = set()
     live = [(names['owner_reuse_begin'], 'control')]
     seen, calls = {}, {'control': {}, 'job': {}}
@@ -223,12 +257,15 @@ def fresh_paths(base, names, assembly, native):
         elif op in (*base.CONDITIONAL, 'jmp'):
             target = base.direct_target(ins)
             if target == names['owner_lease_quarantine']:
-                # The shared, CLI-guarded halt path has zero stack debt.
-                pass
+                # The fail-stop prefix uses the current stack. Never enter
+                # from the temporary page or leave any stack switched.
+                failure_stacks.add(stack)
             else:
                 live.append((target, stack))
             if op == 'jmp':
                 continue
+        elif 'hia_owner_quarantine' in names and ins.raw == bytes.fromhex('4883e105'):
+            require(stack == 'job', 'job1 token refusal site')
         elif pos in samples:
             # PUSHFQ and POP RCX are adjacent, with an eight-byte transient
             # charge fully discharged before the next native call.
@@ -267,6 +304,10 @@ def fresh_paths(base, names, assembly, native):
         require(page_sites == expected_sites, 'allocator job call sites')
     # Job RSP starts below the previous raw160 frame. Both job entries
     # execute with IF clear and a stopped timer.
+    if 'hia_owner_quarantine' in names:
+        require(failure_stacks == {'control', 'job'}, 'unsafe fresh-work refusal context')
+        for stack in failure_stacks:
+            calls[stack]['hia_owner_quarantine'] = 8 + native.function(names['hia_owner_quarantine'])['bytes']
     peak = max(calls['job'].values()) + 160
     require(peak <= 16384 and max(calls['control'].values()) <= 8192, 'accounting stack limit')
     result = {'calls': calls, 'task_peak_including_retained_frame': peak,
@@ -297,21 +338,25 @@ def prove(folder):
     digest = sha256(code['data']).hexdigest()
     require(digest in PROFILES, 'unknown linked code')
     profile = PROFILES[digest]
-    count = {'observer': 5, 'publication': 6, 'terminal': 7, 'reuse': 8, 'transition': 9, 'pmm': 11, 'discovery': 14, 'context': 15, 'registers': 16, 'live': 17, 'idt': 20, 'apic': 22, 'contract': 23, 'result': 24}[profile]
+    mode = next((name for name, value in REFUSAL_TEXT.items() if digest == value), 'normal')
+    count = {'observer': 5, 'publication': 6, 'terminal': 7, 'reuse': 8, 'transition': 9, 'pmm': 11, 'discovery': 14, 'context': 15, 'registers': 16, 'live': 17, 'idt': 20, 'apic': 22, 'contract': 23, 'result': 24, 'quarantine': 25}[profile]
     publish = terminal.publish
     observer = publish.parent
     expected = {'observer': observer.replace_span(observer.frozen_caller()),
                 'publication': publish.caller(), 'terminal': terminal.caller(),
                 'reuse': reuse.caller(), 'transition': transition.caller(),
                 'pmm': pmm.caller(), 'discovery': discovery.caller(),
-                'context': context.caller(), 'registers': registers.caller(), 'live': temporary.caller(), 'idt': idt.caller(), 'apic': apic.caller(), 'contract': contract.caller(), 'result': result_gate.caller()}[profile]
+                'context': context.caller(), 'registers': registers.caller(), 'live': temporary.caller(), 'idt': idt.caller(), 'apic': apic.caller(), 'contract': contract.caller(), 'result': result_gate.caller(),
+                'quarantine': quarantine_gate.caller(mode)}[profile]
     require((folder / 'caller.S').read_text() == expected, 'caller source')
     {'observer': observer.check_layout, 'publication': publish.layout,
      'terminal': terminal.layout, 'reuse': reuse.layout, 'transition': transition.layout,
-     'pmm': pmm.layout, 'discovery': discovery.layout, 'context': context.layout, 'registers': registers.layout, 'live': temporary.layout, 'idt': idt.layout, 'apic': apic.layout, 'contract': contract.layout, 'result': result_gate.layout}[profile](names)
+     'pmm': pmm.layout, 'discovery': discovery.layout, 'context': context.layout, 'registers': registers.layout, 'live': temporary.layout, 'idt': idt.layout, 'apic': apic.layout, 'contract': contract.layout, 'result': result_gate.layout,
+     'quarantine': quarantine_gate.layout}[profile](names)
     # Relocations overwrite their input bytes. Bind those bytes as well as
     # replaying every relocation against each loaded image.
     caller_pin = {
+        'quarantine': REFUSAL_CALLERS[mode],
         'result': 'ef4e64b43cb909133359e9a2a516bfefbbd90b62a8cc4617e3762fc903a39d5d',
         'contract': '81c948773b416a5f0fbbf2468f307decfae9c80904a40feb5696fc112d528437',
         'apic': '4611794b786096031ba323c63db9e7656cbdb917182a6d63729f1d5bd56e9932',
@@ -348,7 +393,8 @@ def prove(folder):
     native_code, exports, spans = {}, set(), []
     starts = {}
     providers = {'discovery': DISCOVERY_PROVIDERS, 'context': CONTEXT_PROVIDERS,
-                 'registers': REGISTER_PROVIDERS, 'live': LIVE_PROVIDERS, 'idt': IDT_PROVIDERS, 'apic': APIC_PROVIDERS, 'contract': CONTRACT_PROVIDERS, 'result': RESULT_PROVIDERS}.get(profile, PROVIDERS)
+                 'registers': REGISTER_PROVIDERS, 'live': LIVE_PROVIDERS, 'idt': IDT_PROVIDERS, 'apic': APIC_PROVIDERS, 'contract': CONTRACT_PROVIDERS, 'result': RESULT_PROVIDERS,
+                 'quarantine': QUARANTINE_PROVIDERS}.get(profile, PROVIDERS)
     for key, pin in list(providers.items())[:count]:
         path = folder / (key + '.o')
         checked(path, pin)
@@ -391,19 +437,19 @@ def prove(folder):
             'unbound 32-bit or 64-bit setup')
     lo, hi = names['long64'], spans[0][0]
     assembly = base.decode(linked.bytes_at(images[0], lo, hi - lo), lo, decoder)
-    if profile in ('discovery', 'context', 'registers', 'live', 'idt', 'apic', 'contract', 'result'):
+    if profile in ('discovery', 'context', 'registers', 'live', 'idt', 'apic', 'contract', 'result', 'quarantine'):
         capture = assembly[lo + len(setup)]
         require(capture.raw == b'\x89\x1d' + struct.pack(
             '<i', names['owner_boot_meta'] - capture.following), 'Multiboot EBX capture')
     caller = linked.CallerAnalyzer(base, assembly, lo, hi, native, exports, names)
     boot = caller.function(lo + len(setup), 0, False)
     initial_calls = {}
-    if profile in ('context', 'registers', 'live', 'idt', 'apic', 'contract', 'result'):
+    if profile in ('context', 'registers', 'live', 'idt', 'apic', 'contract', 'result', 'quarantine'):
         for key in ('hia_owner_boot_prepare', 'hia_owner_lease_initialize', 'hia_owner_boot_commit'):
             site, = [call for call in boot['calls'] if call['target'] == names[key]]
             require(site['caller_debt'] == 0, 'boot ownership stack')
             initial_calls[key] = 8 + native.function(names[key])['bytes']
-    if profile in ('idt', 'apic', 'contract', 'result'):
+    if profile in ('idt', 'apic', 'contract', 'result', 'quarantine'):
         for key, count_sites in (('hia_owner_idt_gate', 2), ('hia_owner_idt_publish', 1),
                                  ('hia_owner_idt_load', 1), ('hia_owner_idt_gs', 1)):
             sites = [call for call in boot['calls'] if call['target'] == names[key]]
@@ -412,7 +458,7 @@ def prove(folder):
             initial_calls[key] = 8 + native.function(names[key])['bytes']
         require(all(inst.operation not in ('lidt', 'wrmsr') for ip, inst in assembly.items()
                     if lo <= ip < names['owner_boot_prepared']), 'unexpected boot assembly publication')
-    if profile in ('apic', 'contract', 'result'):
+    if profile in ('apic', 'contract', 'result', 'quarantine'):
         for key in ('hia_owner_apic_snapshot', 'hia_owner_mask_pic', 'hia_owner_apic_prepare'):
             site, = [call for call in boot['calls'] if call['target'] == names[key]]
             require(site['caller_debt'] == 0, 'APIC setup stack')
@@ -427,7 +473,7 @@ def prove(folder):
         expected_calls.add(publish.EXPORT)
     if count > 8:
         expected_calls.update(set(transition.EXPORTS) - {'hia_owner_release_close'})
-    if profile in ('contract', 'result'):
+    if profile in ('contract', 'result', 'quarantine'):
         expected_calls.add('hia_owner_irq_contract')
         expected_records = b''.join(struct.pack('<4Q', names[f'task{i}_stack_top'], names[f'task{i}_loop'],
                                                 names[f'task{i}_end'], i) for i in (0, 1))
@@ -436,8 +482,10 @@ def prove(folder):
             start = names['owner_frame_contracts'] - rodata['address']
             require(start >= 0 and rodata['data'][start:start+64] == expected_records,
                     'current-frame contract table differs')
-    if profile == 'result':
+    if profile in ('result', 'quarantine'):
         expected_calls.update(result_gate.EXPORTS)
+    if profile == 'quarantine':
+        expected_calls.add('hia_owner_quarantine')
     calls = callback['calls']
     require(len(calls) == len(expected_calls) and {c['target'] for c in calls} ==
             {names[key] for key in expected_calls} and all(c['caller_debt'] == 24 for c in calls),

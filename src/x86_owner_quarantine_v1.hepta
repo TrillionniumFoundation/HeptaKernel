@@ -1,0 +1,102 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0,f1)
+fn f0(slots:u64,stack:u64,flags:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slots:u64,stack:u64,flags:u64)
+  zero:u64 = const() {"value":0}
+  high:u64 = const() {"value":1073740640}
+  low:u64 = const() {"value":1118552}
+  mask:u64 = const() {"value":4095}
+  expected:u64 = const() {"value":344}
+  flagmask:u64 = const() {"value":1538}
+  off:u64 = const() {"value":2}
+  mode:u64 = bit.and(flags,flagmask)
+  residue:u64 = bit.and(slots,mask)
+  above:bool = compare.gt(slots,low)
+  below:bool = compare.le(slots,high)
+  aligned:bool = compare.eq(residue,expected)
+  quiet:bool = compare.eq(mode,off)
+  bounds:bool = bool.and(above,below)
+  local:bool = bool.and(aligned,quiet)
+  valid:bool = bool.and(bounds,local)
+  branch valid classify(slots,stack,zero) fail()
+block classify(s:u64,p:u64,z:u64)
+  delta:u64 = int.sub.wrap(s,p)
+  tag:u64 = call(delta) {"function":"f2"}
+  known:bool = compare.ne(tag,z)
+  branch known check(s,p,z,tag) fail()
+block check(s1:u64,p1:u64,z1:u64,t1:u64)
+  phaseidx:u64 = const() {"value":352}
+  failureidx:u64 = const() {"value":360}
+  spidx:u64 = const() {"value":1168}
+  sourceidx:u64 = const() {"value":1176}
+  stopped:u64 = const() {"value":4}
+  phaseptr:u64 = int.add.wrap(s1,phaseidx)
+  oldptr:u64 = int.add.wrap(s1,failureidx)
+  spptr:u64 = int.add.wrap(s1,spidx)
+  tagptr:u64 = int.add.wrap(s1,sourceidx)
+  phase:u64 = x86.atomic.cmpxchg64(phaseptr,z1,z1)
+  prior:u64 = x86.atomic.cmpxchg64(oldptr,z1,z1)
+  sp:u64 = x86.atomic.cmpxchg64(spptr,z1,z1)
+  source:u64 = x86.atomic.cmpxchg64(tagptr,z1,z1)
+  saved:u64 = bit.or(sp,source)
+  bits:u64 = bit.or(prior,saved)
+  fresh:bool = compare.eq(bits,z1)
+  active:bool = compare.ne(phase,stopped)
+  ready:bool = bool.and(fresh,active)
+  branch ready record(phaseptr,oldptr,spptr,tagptr,phase,p1,t1,z1,stopped) fail()
+block record(a:u64,b:u64,c:u64,d:u64,m:u64,r:u64,k:u64,n:u64,endphase:u64)
+  oldphase:u64 = x86.atomic.cmpxchg64(b,n,m)
+  oldstack:u64 = x86.atomic.cmpxchg64(c,n,r)
+  oldtag:u64 = x86.atomic.cmpxchg64(d,n,k)
+  pair:u64 = bit.or(oldphase,oldstack)
+  errors:u64 = bit.or(pair,oldtag)
+  stored:bool = compare.eq(errors,n)
+  branch stored commit(a,m,endphase,k) fail()
+block commit(ptr:u64,before:u64,after:u64,code:u64)
+  seen:u64 = x86.atomic.cmpxchg64(ptr,before,after)
+  done:bool = compare.eq(seen,before)
+  branch done success(code) fail()
+block success(result:u64)
+  ret(result)
+block fail()
+  none:u64 = const() {"value":0}
+  ret(none)
+end
+fn f1(slots:u64,stack:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slots:u64,stack:u64)
+  flags:u64 = x86.rflags.read()
+  result:u64 = call(slots,stack,flags) {"function":"f0"}
+  ret(result)
+end
+fn f2(delta:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(delta:u64)
+  offset0:u64 = const() {"value":33112}
+  code0:u64 = const() {"value":1}
+  valid0:bool = compare.eq(delta,offset0)
+  branch valid0 success(code0) check1(delta)
+block check1(d1:u64)
+  offset1:u64 = const() {"value":16776}
+  code1:u64 = const() {"value":2}
+  valid1:bool = compare.eq(d1,offset1)
+  branch valid1 success(code1) check2(d1)
+block check2(d2:u64)
+  offset2:u64 = const() {"value":376}
+  code2:u64 = const() {"value":3}
+  valid2:bool = compare.eq(d2,offset2)
+  branch valid2 success(code2) check3(d2)
+block check3(d3:u64)
+  offset3:u64 = const() {"value":16744}
+  code3:u64 = const() {"value":4}
+  valid3:bool = compare.eq(d3,offset3)
+  branch valid3 success(code3) check4(d3)
+block check4(d4:u64)
+  offset4:u64 = const() {"value":344}
+  code4:u64 = const() {"value":5}
+  valid4:bool = compare.eq(d4,offset4)
+  branch valid4 success(code4) fail()
+block success(result:u64)
+  ret(result)
+block fail()
+  none:u64 = const() {"value":0}
+  ret(none)
+end
