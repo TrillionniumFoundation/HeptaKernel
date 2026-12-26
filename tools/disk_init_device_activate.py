@@ -53,7 +53,7 @@ def compile_activation(output, compiler, device):
 
 
 def bind_metadata(objects, pinned, images, report=None, activation_object=None, *,
-                  imports=IMPORTS, exports=EXPORTS, descriptor=None, stop=None):
+                  imports=IMPORTS, exports=EXPORTS, descriptor=None, stop=None, faultcall=False):
     specs = [
         (91, {"native_disk_init_stop_report": ([1, 1], 1, 24, 1)},
          {"native_disk_init_stop_start": ([7, 7, 1], 1, 30, 0)}),
@@ -62,7 +62,16 @@ def bind_metadata(objects, pinned, images, report=None, activation_object=None, 
          {"native_disk_init_activation_start": ([7, 1, 10], 1, 30, 0)}),
         (93, PAGING_IMPORTS, {INNER: ([7, 1, 1, 1], 1, 30, 0)}),
     ]
-    if stop is not None:
+    if faultcall:
+        import disk_init_fault_stop as shared
+        require(stop is not None and pinned[91] == shared.contract.OBJECT and
+                pinned[41] == shared.stop.PROVIDER == stop["reporter_sha256"] and
+                stop["object_sha256"] == shared.owner.PREVIOUS and stop["previous_sha256"] == shared.stop.PARENT,
+                "fault-call stop metadata differs")
+        # Slot 91 uses its own contract and is checked in both linked images.
+        # Its former Boot-call metadata must no longer contribute records.
+        specs.pop(0)
+    elif stop is not None:
         import disk_init_stop_outcome as outcome
         require(pinned[91] == stop["object_sha256"] and pinned[41] == stop["reporter_sha256"] == outcome.PROVIDER
                 and stop["previous_sha256"] == outcome.PARENT, "tagged stop metadata differs")

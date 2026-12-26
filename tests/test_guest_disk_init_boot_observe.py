@@ -38,6 +38,7 @@ ENOENT = 2**64 - 2
 ADMIT = "native_disk_init_memory_admit"
 CAPTURE = "native_disk_init_capture_admit"
 FAULT_CAPTURE = "native_disk_init_fault_capture"
+FAULTCALL = "faultcall_arguments_site"
 CALLBACK_EXIT = "native_disk_init_callback_exit"
 FRAMECALL = "native_disk_init_callback_frame"
 BRIDGE = "native_disk_init_usercopy_frame"
@@ -788,12 +789,13 @@ def callback_exit_trace(s):
 
 def fault_trace(s):
     frame = s["fault_top"] - 208
-    owner = frame - 1376
+    before = frame - (16 + 624 if FAULTCALL in s else 0)
+    owner = before - 1376
     origin = s["fault_capture_origin"]
     controls = dict(CR0=0x80010011, CR2=0, CR3=s["pml4"], CR4=0x20)
     private = dict(RSP=owner - 8, RDI=owner, RSI=owner + 512, **controls)
     return [
-        (FAULT_CAPTURE, dict(RIP=s[FAULT_CAPTURE], RSP=frame - 8, RDI=frame, RSI=s["fault_stack"],
+        (FAULT_CAPTURE, dict(RIP=s[FAULT_CAPTURE], RSP=before - 8, RDI=frame, RSI=s["fault_stack"],
                              RDX=s["fault_top"], **controls)),
         ("", dict(RIP=origin + 0x749, **private)),
         ("", dict(RIP=origin + 0x165, RSP=owner, RAX=0, **controls)),
@@ -801,7 +803,8 @@ def fault_trace(s):
         ("", dict(RIP=origin + 0x27C, RSP=owner, RAX=176, **controls)),
         ("", dict(RIP=origin + 0x4AC, **private)),
         ("", dict(RIP=origin + 0x2DF, RSP=owner, RAX=32, **controls)),
-        ("", dict(RIP=s["fault_capture_call_return"], RSP=frame, RAX=6 << 32, **controls)),
+        ("", dict(RIP=s["nested_capture_return" if FAULTCALL in s else "fault_capture_call_return"],
+                  RSP=before, RAX=6 << 32, **controls)),
     ]
 
 
@@ -812,13 +815,16 @@ def check_fault_record(s, frame, record):
 
 def stop_trace(s, case):
     phase, diagnostic = terminal_status(case)
-    # The fault handoff keeps the 176-byte normalized exception frame.
+    # The shared route retains the 32-byte control prefix until halt.
     # Both routes reserve 16 bytes for R12 and call alignment.
-    before = (s["fault_top"] - 176 if case == "ud2" else s["boot_top"]) - 16
-    report = before - 1216
+    shared = FAULTCALL in s
+    frame = s["fault_top"] - (208 if shared else 176)
+    tag = frame if shared and case == "ud2" else 0
+    before = (frame if case == "ud2" else s["boot_top"]) - 16
+    report = before - (1024 if shared else 1216)
     return [
         (STOP, dict(RIP=s[STOP], RSP=before - 8, RDI=s["runtime_state"], RSI=512,
-                    RDX=s["stop_report_state"], RCX=16, R8=diagnostic, R9=0)),
+                    RDX=s["stop_report_state"], RCX=16, R8=0 if tag else diagnostic, R9=tag)),
         (REPORT, dict(RIP=s[REPORT], RSP=report - 8, RDI=phase, RSI=diagnostic)),
         ("", dict(RIP=s["stop_reporter_return"], RSP=report, RAX=0)),
         ("", dict(RIP=s["stop_report_call_return"], RSP=before, RAX=0)),
@@ -933,10 +939,14 @@ def check_trace(text, symbols, case, *, stack_page=None):
         if case == RESUME:
             boundaries.extend(callback_resume_trace(symbols))
         boundaries.extend(callback_exit_trace(symbols))
-    if FAULT_CAPTURE in symbols and case == "ud2":
-        boundaries.extend(fault_trace(symbols))
-    if OUTCOME in symbols and case not in EXIT_CASES:
-        boundaries.extend(stop_trace(symbols, case))
+    if FAULTCALL in symbols and case == "ud2":
+        initial, *rest = stop_trace(symbols, case)
+        boundaries.extend([initial, *fault_trace(symbols), *rest])
+    else:
+        if FAULT_CAPTURE in symbols and case == "ud2":
+            boundaries.extend(fault_trace(symbols))
+        if OUTCOME in symbols and case not in EXIT_CASES:
+            boundaries.extend(stop_trace(symbols, case))
     require(len(matches) == len(boundaries) == len(re.findall(r"^\s*Trace\b", text, re.M | re.I)),
             "trace count")
     observed = []
@@ -1003,7 +1013,11 @@ def command(qemu, board, kernel, folder, symbols, fd, case=None):
              "-d", "exec,cpu,nochain", "-dfilter", ",".join(f"0x{x:x}+1" for x in trace_points(symbols, case)),
              "-D", str(folder / "trace.log")]
     if any(name in symbols for name in (RESOURCES, DESCRIPTOR, SNAPSHOT, ANON, CAPTURE, EXEC, OUTCOME)):
-        args += ["-icount", "shift=0,align=off,sleep=on"]
+        # The shared-stop image puts a long disk block on the Q35 timer
+        # boundary at one ns/instruction. Use a fixed two ns per instruction
+        # for this image. Keep every recorded translation block in the trace.
+        shift = 1 if FAULTCALL in symbols or symbols.get("_trace_two_ns") else 0
+        args += ["-icount", f"shift={shift},align=off,sleep=on"]
     return args
 
 
@@ -1404,11 +1418,17 @@ def checked_symbols(build):
         require(addend == -4, "finish relocation differs")
         symbols["exit_finish_return"] = origin + offset + 4
     require((FAULT_CAPTURE in symbols) == ("fault_capture" in report), "fault profile mismatch")
+    require((FAULTCALL in symbols) == ("faultcall" in report) and
+            (FAULTCALL not in symbols or (stopped and FAULT_CAPTURE in symbols)), "shared stop profile mismatch")
     if FAULT_CAPTURE in symbols:
         import disk_init_fault_capture as fault
         component = report["fault_capture"]
         parsed = elf(kernel.read_bytes())
-        fault.bind(parsed, symbols)
+        if FAULTCALL in symbols:
+            import disk_init_fault_stop as shared
+            shared.bind(parsed, symbols)
+        else:
+            fault.bind(parsed, symbols)
         raw = (build / "fault-capture.o").read_bytes()
         require(component["source_sha256"] == sha256(fault.source()).hexdigest() ==
                 digest(build / "fault-capture.hepta") and component["object_sha256"] == fault.OBJECT and
@@ -1736,7 +1756,15 @@ def checked_symbols(build):
         raw = obj.read_bytes()
         origin = symbols[STOP] - elf(raw)["symbols"][STOP]["value"]
         observed = stop.contract.inspect_object(raw, imports=stop.IMPORTS, exports=stop.EXPORTS)
-        symbols["stop_reporter_return"] = origin + observed["relocations"][0]["offset"] + 4
+        if FAULTCALL in symbols:
+            replacement = build / "fault-stop.o"
+            require(report["faultcall"] == shared.metadata(build, replacement, build / "fault-capture.o",
+                                                           build / "native/041-named.o"),
+                    "fault-call input or report differs")
+            returns = shared.contract.bind_images([parsed], symbols, replacement.read_bytes())
+            symbols["nested_capture_return"], symbols["stop_reporter_return"] = returns
+        else:
+            symbols["stop_reporter_return"] = origin + observed["relocations"][0]["offset"] + 4
     require((LOADER in symbols) == (loader and not pages) and
             ("loader_alias_retire_call_site" in symbols) != loader and
             (PAGES_LOADER in symbols) == (VIEWS_LOADER in symbols) == pages and (not pages or loader),
@@ -1770,6 +1798,10 @@ def checked_symbols(build):
         origin = symbols[terminal] - elf(obj.read_bytes())["symbols"][terminal]["value"]
         symbols["loader_private"] = origin + binding["retire_offset"]
         symbols["loader_private_return"] = origin + binding["retire_return"]
+    require("_trace_two_ns" not in symbols, "reserved clock setting")
+    if "bootflow" in report and report.get("file_operations", {}).get("profile") == "process_vm":
+        # The larger metadata object also shifts this layout across a TCG refill.
+        symbols["_trace_two_ns"] = True
     require("_trace_one_instruction" not in symbols, "reserved trace setting")
     if report.get("file_operations", {}).get("profile") == "ram_advice" and CALLBACK_EXIT in symbols:
         symbols["_trace_one_instruction"] = ("exit",)

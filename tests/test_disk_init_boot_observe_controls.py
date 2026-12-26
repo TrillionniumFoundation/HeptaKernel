@@ -59,7 +59,7 @@ def controls(args):
                              frame_observe="callback_recovery_slot" in cls.symbols, prepared=guest.READY in cls.symbols,
                              descriptor_admit=guest.EARLY in cls.symbols, entrycall=guest.ENTRYCALL in cls.symbols,
                              imagecall=cls.imagecall, earlycall=guest.EARLY_START in cls.symbols, pipeline=cls.pipeline,
-                             bootflow=cls.bootflow)
+                             bootflow=cls.bootflow, faultcall=guest.FAULTCALL in cls.symbols)
             cls.callback_start = guest.FRAMECALL if cls.flags["framecall"] else guest.CALLBACK_EXIT
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
@@ -296,16 +296,24 @@ def controls(args):
                 return
             import disk_init_fault_capture as fault
             s = self.symbols
-            for field in (*fault.LABELS, fault.SYMBOL, "fault_top", "fault_stack", "runtime_state",
+            if guest.FAULTCALL in s:
+                import disk_init_fault_stop as transport
+            else:
+                transport = fault
+            for field in (*transport.LABELS, fault.SYMBOL, "fault_top", "fault_stack", "runtime_state",
                           "fault_record", "fault_publish_restore_return"):
                 with self.subTest(fault_root=field):
                     changed = dict(s)
                     changed[field] += 8
                     with self.assertRaises(ValueError):
-                        fault.bind(self.image, changed)
+                        transport.bind(self.image, changed)
             raw = (args.build / "fault-capture.o").read_bytes()
             origin = fault.bind_object([self.image], s, raw)
-            for address in (origin, s["fault_capture_call_site"], s["fault_capture_call_return"]):
+            if guest.FAULTCALL in s:
+                sites = range(s["fatal_trap"], s["fatal_status"])
+            else:
+                sites = (s["fault_capture_call_site"], s["fault_capture_call_return"])
+            for address in (origin, *sites):
                 with self.subTest(fault_text=address):
                     image = deepcopy(self.image)
                     section = image["sections"][".text"]
@@ -313,7 +321,7 @@ def controls(args):
                     data[address - section["address"]] ^= 1
                     section["data"] = bytes(data)
                     with self.assertRaises(ValueError):
-                        fault.bind(image, s)
+                        transport.bind(image, s)
                         fault.bind_object([image], s, raw)
             frame = list(range(22))
             record = frame + [0, s["pml4"], 0x80010011, 0x20] + [0] * 6
@@ -344,6 +352,52 @@ def controls(args):
                         self.assertNotEqual(changed, trace)
                         with self.assertRaises(ValueError):
                             guest.check_trace(changed, s, "ud2", stack_page=self.stack_page)
+
+        def test_nested_fault_stop(self):
+            s = self.symbols
+            if guest.FAULTCALL not in s:
+                return
+            import disk_init_fault_stop as shared
+            raw = (args.build / "fault-stop.o").read_bytes()
+            returns = shared.contract.bind_images([self.image], s, raw)
+            self.assertEqual(returns, [s["nested_capture_return"], s["stop_reporter_return"]])
+            for field in (guest.STOP, guest.FAULT_CAPTURE, guest.REPORT):
+                with self.subTest(owner=field):
+                    changed = dict(s)
+                    changed[field] += 1
+                    with self.assertRaises(ValueError):
+                        shared.contract.bind_images([self.image], changed, raw)
+            # Check both rel32 calls including every byte of their displacement,
+            # the following instruction and the corresponding signatures.
+            for section, offsets in (
+                    (".text", [address + i for address in returns for i in range(-5, 2)]),
+                    (shared.contract.SECTION, [0, 16, 24, *(32 + 320 * r + i for r in range(3)
+                                                           for i in (0, 16, 32, 40, 168, 296, 304, 312))])):
+                for at in offsets:
+                    with self.subTest(section=section, offset=at):
+                        image = deepcopy(self.image)
+                        row = image["sections"][section]
+                        data = bytearray(row["data"])
+                        data[at - row["address"]] ^= 1
+                        row["data"] = bytes(data)
+                        with self.assertRaises(ValueError):
+                            shared.contract.bind_images([image], s, raw)
+            trace = (args.output / "pc-ud2/trace.log").read_text()
+            first = next(m.start() for m in guest.TRACE.finditer(trace) if m[6] == guest.STOP)
+            capture = next(m.start() for m in guest.TRACE.finditer(trace) if m[6] == guest.FAULT_CAPTURE)
+            self.assertLess(first, capture)
+            for field, value in guest.stop_trace(s, "ud2")[0][1].items():
+                if field == "RIP":
+                    continue
+                with self.subTest(stop_argument=field):
+                    old = f"{field:<3}={value:016x}"
+                    new = f"{field:<3}={value ^ 1:016x}"
+                    changed = trace[:first] + trace[first:capture].replace(old, new, 1) + trace[capture:]
+                    self.assertNotEqual(changed, trace)
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(changed, s, "ud2", stack_page=self.stack_page)
+            with self.assertRaises(ValueError):
+                guest.check_trace(trace[:first] + trace[capture:], s, "ud2", stack_page=self.stack_page)
 
         def test_launch_binding(self):
             if guest.LAUNCH not in self.symbols:

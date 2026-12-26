@@ -1,0 +1,114 @@
+# SPDX-License-Identifier: GPL-2.0-only
+"""Branch with a live IST1 frame into the existing tagged HIA stop transport."""
+from hashlib import sha256
+from pathlib import Path
+
+from disk_init_boot_observe import ROOT, digest, require
+import disk_init_faultcall as owner
+from disk_init_faultcall import binding, capture, contract, stop
+
+LABELS = ("faultcall_arguments_site", "fault_capture_arguments_site", "fault_publish_arguments_site",
+          "fault_publish_call_site", "fault_publish_call_return", "fault_publish_restore_return")
+CAPTURE_DEBT = 624
+REPORT_DEBT = 1024
+
+
+def source_paths():
+    return {Path(__file__).resolve(), Path(owner.__file__).resolve(), Path(contract.__file__).resolve(),
+            Path(stop.__file__).resolve(), owner.SOURCE, stop.SOURCE, stop.PRIOR,
+            ROOT / "compatibility/hia-faultcall/toolchain-lock.json"}
+
+
+def compose(assembly):
+    prior = """fault_capture_arguments_site:
+fault_publish_arguments_site:
+    subq $32,%rsp
+    movq %rsp,%rdi
+    leaq fault_stack(%rip),%rsi
+    leaq fault_top(%rip),%rdx
+fault_capture_call_site:
+fault_publish_call_site:
+    call native_disk_init_fault_capture
+fault_capture_call_return:
+fault_publish_call_return:
+    addq $32,%rsp
+"""
+    require(assembly.count(prior) == 1, "lost previous capture transport")
+    assembly = assembly.replace(prior, """faultcall_arguments_site:
+fault_capture_arguments_site:
+fault_publish_arguments_site:
+    cli
+    subq $32,%rsp
+    movq %rsp,%r9
+    xorl %eax,%eax
+    jmp stop_report_arguments_site
+""")
+    # The original physical inventory names the outer call and its return.
+    # The nested HIA capture call is bound separately from its relocation.
+    for suffix in ("call_site:", "call_return:"):
+        label = "stop_report_" + suffix
+        require(assembly.count(label) == 1, "lost stop call boundary")
+        assembly = assembly.replace(label, "fault_publish_" + suffix + "\n" + label)
+    return assembly
+
+
+def prefix(s):
+    require(s["fault_stack"] == 0x43D000 and s["fault_top"] == 0x441000 and
+            s["fault_record"] == 0x4C10D0 and s["runtime_state"] == s["exec_fetch_context"] == 0x400070,
+            "fault and stop roots differ")
+    require(not any(name.startswith(("fault_controls_", "fault_capture_call_")) for name in s),
+            "obsolete direct fault transport")
+    start = s["fatal_trap"]
+    pushes = bytes.fromhex("50 53 51 52 56 57 55 41 50 41 51 41 52 41 53 41 54 41 55 41 56 41 57 fc")
+    require(start + len(pushes) == s[LABELS[0]] == s[LABELS[1]] == s[LABELS[2]], "fault entry differs")
+    code = pushes + bytes.fromhex("fa 48 83 ec 20 49 89 e1 31 c0 eb 04")
+    require(start + len(code) == s["fatal_status"] == s[LABELS[5]] == s["stop_report_arguments_site"] - 4
+            and s[LABELS[3]] == s["stop_report_call_site"] and s[LABELS[4]] == s["stop_report_call_return"],
+            "exception continuation differs")
+    return dict(site=start, end=start + len(code), bytes=len(code), hex=code.hex(),
+                sha256=sha256(code).hexdigest(), stack_bytes=152, temporary_control_bytes=32, capture_bytes=208,
+                machine_argument_words=3, capture_offsets=dict(cr2=0, cr3=8, cr0=16, cr4=24, frame=32),
+                record_bytes_written=208, snapshot_bytes=176, full_u64_diagnostic_preserved=True,
+                assembly_fault_control_reads=False, assembly_fault_state_publications=False,
+                capture_nested_in_stop=True, retained_frame_bytes=208, shared_stop_site=s["stop_report_arguments_site"])
+
+
+def bind(image, s):
+    receipt = prefix(s)
+    require(binding.section_bytes(image, receipt["site"], receipt["bytes"]) == bytes.fromhex(receipt["hex"]),
+            "shared stop prefix differs")
+    stop.bind(image, s)
+    for name in (capture.SYMBOL, stop.SYMBOL, stop.REPORTER, *LABELS):
+        actual = image["symbols"][name]
+        require(actual["value"] == s[name] and actual["section"] == image["sections"][".text"]["index"],
+                "fault or stop symbol differs")
+    return receipt
+
+
+def bind_stack(analyzer, s, capture_return, reporter_return):
+    """Verify both complete call chains including each live return word."""
+    def edge(address, target, debt, after=None):
+        parent = analyzer.functions[(address, "native")]
+        sites = [call for call in parent["calls"] if call["target"] == target]
+        require(len(sites) == 1 and sites[0]["caller_debt"] == debt and
+                (after is None or sites[0]["address"] + 5 == after), "nested stop call stack differs")
+        # Include the word pushed by the incoming call to this parent.
+        return debt + 8
+
+    private = s[stop.SYMBOL] - 0x121e
+    wrapper = edge(s[stop.SYMBOL], private, 136)
+    capture_debt = wrapper + edge(private, s[capture.SYMBOL], 472, capture_return)
+    publish = private + 0x81f
+    report_debt = wrapper + edge(private, publish, 472) + edge(publish, s[stop.REPORTER], 392, reporter_return)
+    require(capture_debt == CAPTURE_DEBT and report_debt == REPORT_DEBT, "nested stop debt differs")
+    return capture_debt
+
+
+def metadata(output, obj, capture_obj, reporter):
+    require(digest(output / "native/091-stop-start.o") == owner.PREVIOUS and digest(obj) == contract.OBJECT
+            and digest(reporter) == stop.PROVIDER and digest(capture_obj) == capture.OBJECT,
+            "fault or stop provider changed")
+    return dict(source_sha256=sha256(owner.source()).hexdigest(), object_sha256=contract.OBJECT,
+                previous_sha256=owner.PREVIOUS, compiler_sha256=contract.COMPILER, capture_sha256=capture.OBJECT,
+                reporter_sha256=stop.PROVIDER, metadata_sha256=sha256(contract.metadata()).hexdigest(),
+                capture_frame_bytes=208, capture_debt_bytes=CAPTURE_DEBT, reporter_debt_bytes=REPORT_DEBT)

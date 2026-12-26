@@ -117,7 +117,9 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
                    timer_roots=False, pages_loader=False, snapcall=False, import_exec=False,
                    import_request=False, launch=False, fault_capture=False, callback_exit=False, framecall=False,
                    frame_observe=False, prepared=False, descriptor_admit=False, entrycall=False, imagecall=False, earlycall=False,
-                   pipeline=False, bootflow=False):
+                   pipeline=False, bootflow=False, faultcall=False):
+    require(faultcall == ("faultcall_arguments_site" in s) and (not faultcall or (fault_capture and stop_outcome)),
+            "shared fault and stop profile differs")
     require(bootflow == ("native_disk_init_bootflow" in s) and
             (not bootflow or (entrycall and earlycall and imagecall and not pipeline)), "bootflow profile differs")
     require(pipeline == ("native_disk_init_pipeline" in s) and (not pipeline or (imagecall and earlycall)),
@@ -212,7 +214,10 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
     elif callback_exit:
         import disk_init_callback_exit as completion
         completion.bind(image, s)
-    if fault_capture:
+    if faultcall:
+        import disk_init_fault_stop as nested
+        nested.bind(image, s)
+    elif fault_capture:
         import disk_init_fault_capture as trap
         trap.bind(image, s)
     for name, call in base["physical_transport"]["all_actual_direct_calls"].items():
@@ -266,7 +271,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
           snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, compact_fetch=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False,
-          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None):
+          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None):
     require(file_ops_compiler is not None or file_profile == "mknod", "missing split provider")
     require(file_ops_compiler is None or usercopy == "signal-wait", "file operations require signal-wait")
     timer_handoff = timer_compiler is not None
@@ -305,6 +310,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             "compact fetch requires --import-compiler")
     require(not import_exec or exec_result, "the compact import path requires --exec-compiler")
     stop_outcome = stop_compiler is not None
+    faultcall = faultcall_compiler is not None
+    require(not faultcall or (fault_capture and stop_outcome),
+            "nested fault transport requires --stop-compiler and --fault-compiler")
     imagecall = image_compiler is not None
     require(not imagecall or (import_request and import_block_size and compact_fetch and pages_loader),
             "image preparation requires --import-request, --import-block-size, --compact-fetch and --pages-compiler")
@@ -450,6 +458,11 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         import disk_init_stop_outcome as stop
         caller = stop.compose(caller)
         stop_info = stop.compile_stop(output, stop_compiler, objects)
+    if faultcall:
+        import disk_init_fault_stop as nested
+        caller = nested.compose(caller)
+        require(stop_info["object_sha256"] == nested.owner.PREVIOUS, "tagged stop predecessor changed")
+        objects[91] = nested.owner.compile_owner(output, faultcall_compiler)
     if loader_context:
         import disk_init_loader_context as loader
         caller = loader.compose(caller)
@@ -582,7 +595,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         if index == 77 and compact_fetch:
             expected = exec_info["compact_fetch"]["object_sha256"]
         if index == 91 and stop_outcome:
-            expected = stop_info["object_sha256"]
+            expected = nested.contract.OBJECT if faultcall else stop_info["object_sha256"]
         if index == 75 and task_compiler is not None:
             expected = sha256(task_raw).hexdigest()
         require(pinned[index] == expected, "input object differs from selected provider")
@@ -605,7 +618,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         bind_transport(parsed, symbols, base, observe, coordinated, activation, resources,
                        resource_phase, timer_handoff, descriptor, snapshot, anon_stack, capture_admit, exec_result,
                        stop_outcome, anon_context, loader_context, timer_roots, pages_loader, snapcall, import_exec,
-                       import_request, launch, fault_capture, callback_exit, framecall, frame_observe, prepared, descriptor_admit, entrycall, imagecall, earlycall, pipeline, bootflow)
+                       import_request, launch, fault_capture, callback_exit, framecall, frame_observe, prepared, descriptor_admit, entrycall, imagecall, earlycall, pipeline, bootflow, faultcall)
     if timer_handoff:
         if launch:
             timer_info = setup.metadata(objects, pinned, images, symbols, timer_object)
@@ -617,7 +630,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         anon_info.update(anon.metadata(objects, pinned, images, anon_object, context=anon_context))
     if activation or (resources and not snapcall) or descriptor or stop_outcome:
         from disk_init_device_activate import bind_metadata
-        parts = dict(descriptor=descriptor_part, stop=stop_info)
+        parts = dict(descriptor=descriptor_part, stop=stop_info, faultcall=faultcall)
         if activation:
             metadata = bind_metadata(objects, pinned, images, activated, activation_object, **parts)
         elif resources and not snapcall:
@@ -714,7 +727,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 and [pinned[index], *(pinned[i] for i in graph_owner.OBJECT_INDICES)] ==
                 exec_graph["prelink"]["admitted_object_sha256"], "exec closure differs")
     if stop_outcome:
-        require([call["target"] for call in rows[91]["relocations"]] == [stop.REPORTER]
+        stop_targets = [trap.SYMBOL, stop.REPORTER] if faultcall else [stop.REPORTER]
+        require([call["target"] for call in rows[91]["relocations"]] == stop_targets
                 and not any(call["target"] == stop.SYMBOL for row in rows for call in row["relocations"]),
                 "unexpected caller of the tagged stop ABI")
         require((SYMBOL not in symbols) == (not observe or folded), "observer link profile differs")
@@ -722,7 +736,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         require(calls == 130 + 2 * coordinated + 3 * activation + 5 * resources + timer_handoff + launch + snapcall + import_exec +
                 3 * descriptor + 2 * anon_stack + capture_admit + 2 * exec_result + anon_context + 2 * pages_loader +
                 2 * callback_exit + 2 * framecall + frame_observe + 2 * prepared + 2 * descriptor_admit + 2 * entrycall + 2 * imagecall +
-                2 * earlycall + 2 * pipeline + 3 * bootflow, "original call inventory differs")
+                2 * earlycall + 2 * pipeline + 3 * bootflow + faultcall, "original call inventory differs")
     bindings = [dict(bits=parsed["bits"], native=rows) for parsed in images]
     executable = dict(linked=boot.identity(linked), image=boot.identity(image),
                       executable_binding=dict(images=bindings))
@@ -753,7 +767,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     proofs = dict(boot=boot.prove(executable, symbols, entrycall=entrycall, imagecall=imagecall, earlycall=earlycall,
                                  pipeline=pipeline, bootflow=bootflow),
                   fault=fault.prove(executable, physical, expected_capture_kind=(
-                      fault.COMBINED_KIND if fault_capture else fault.CAPTURE_KINDS[2])),
+                      fault.SHARED_KIND if faultcall else fault.COMBINED_KIND if fault_capture else fault.CAPTURE_KINDS[2])),
                   syscall=syscall.prove(executable, physical, callback_kind="native-dispatch",
                                         launch=launch, callback_exit=callback_exit,
                                         frame_observe=frame_observe, prepared=prepared, entrycall=entrycall, usercopy_sha256=pinned[75] if framecall else None),
@@ -776,7 +790,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                   assembly_calls=(31 if observe else 26) - coordinated - activation - 3 * resources
                   - (observe and resource_phase) - (observe and timer_handoff) - (observe and capture_admit)
                   - (observe and exec_result) - (observe and stop_outcome) - descriptor - snapshot
-                  - anon_stack - anon_context - pages_loader - snapcall - import_exec - launch - fault_capture - callback_exit - framecall - frame_observe - prepared - descriptor_admit - entrycall - imagecall - earlycall - pipeline - 2 * bootflow,
+                  - anon_stack - anon_context - pages_loader - snapcall - import_exec - launch - fault_capture - faultcall - callback_exit - framecall - frame_observe - prepared - descriptor_admit - entrycall - imagecall - earlycall - pipeline - 2 * bootflow,
                   caller_sha256=digest(source),
                   frame_bridge_sha256=pinned[26], replaced_frame_bridge=frame_bridge is not None,
                   source_sha256=digest(SOURCE) if observe else None,
@@ -875,7 +889,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if fault_capture:
         captured = proofs["fault"]
         functions = {row["name"]: row["bytes"] for row in captured["functions"]}
-        require(captured["capture_path_kind"] == fault.COMBINED_KIND and trap.SYMBOL in functions and
+        expected_kind = fault.SHARED_KIND if faultcall else fault.COMBINED_KIND
+        require(captured["capture_path_kind"] == expected_kind and trap.SYMBOL in functions and
                 fault.CONTROLS_EXPORT not in functions and fault.PUBLISH_EXPORT not in functions and
                 pinned[87] == trap.PUBLISH_OBJECT and pinned[101] == trap.PREVIOUS and
                 digest(fault_compiler) == trap.COMPILER and digest(fault_object) == trap.OBJECT and
@@ -1039,7 +1054,11 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         require(sha256(stop.source()).hexdigest() == stop_info["source_sha256"] and
                 digest(output / "stop-outcome.hepta") == stop_info["source_sha256"] and
                 digest(stop_compiler) == stop_info["compiler_sha256"] and
-                digest(objects[91]) == stop_info["object_sha256"], "stop inputs changed")
+                digest(output / "native/091-stop-start.o") == stop_info["object_sha256"], "stop inputs changed")
+        if faultcall:
+            require(digest(faultcall_compiler) == nested.contract.COMPILER, "nested stop compiler changed")
+            nested.contract.bind_images(images, symbols, objects[91].read_bytes())
+            report["faultcall"] = nested.metadata(output, objects[91], fault_object, objects[41])
         report["stop_outcome"] = dict(stop_info, bytes_including_call=functions[stop.SYMBOL] + 8,
             observer_linked=SYMBOL in symbols, metadata_sha256=metadata["metadata_sha256"],
             bootcall_records=metadata["metadata_records"], bootcall_relocations=metadata["external_call_sites"])
@@ -1089,6 +1108,7 @@ if __name__ == "__main__":
     parser.add_argument("--frame-observe", action="store_true", help="publish frame observations inside HIA")
     parser.add_argument("--framecall-compiler", type=Path, help="call usercopy and callback exit from HIA")
     parser.add_argument("--callback-compiler", type=Path, help="dispatch and publish exit from one disjoint HIA call")
+    parser.add_argument("--faultcall-compiler", type=Path, help="carry the fault frame through the tagged stop entry")
     parser.add_argument("--fault-compiler", type=Path, help="capture and publish a fault in one kernel-tlb entry")
     parser.add_argument("--bootflow-compiler", type=Path, help="bind startup through initial HIA user entry")
     parser.add_argument("--pipeline-compiler", type=Path, help="combine early startup and image preparation")
@@ -1120,6 +1140,7 @@ if __name__ == "__main__":
                            import_compiler=args.import_compiler, import_request=args.import_request,
                            import_block_size=args.import_block_size, compact_fetch=args.compact_fetch,
                            launch_compiler=args.launch_compiler, fault_compiler=args.fault_compiler,
+                           faultcall_compiler=args.faultcall_compiler,
                            ready_compiler=args.ready_compiler, entry_compiler=args.entry_compiler,
                            image_compiler=args.image_compiler, early_compiler=args.early_compiler,
                            pipeline_compiler=args.pipeline_compiler, bootflow_compiler=args.bootflow_compiler,
