@@ -96,7 +96,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "statmount": (6628, 330),
                "listns": (11797, 318),
                "file_handle": (11031, 534),
-               "ustat": (7193, 130)}
+               "ustat": (7193, 130),
+               "memory_seal": (17075, 278)}
 
 
 def extra_programs(selection):

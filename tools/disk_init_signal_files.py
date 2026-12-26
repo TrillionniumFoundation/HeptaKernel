@@ -218,6 +218,11 @@ OBJECTS = {
                     "f8776fc75721294fd8c8d123b65cfbd620021ffb9356cbb0ddd3316abb258650",
                     "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
                     "095db79d8596b9c56b8cc08e424a9df881c538afd028d95a09582316fc3bb5af"),
+    "memory_seal": ("9430c49dee67b3b8e784d32c3f39296446527808685b481e53cb1c4b7d7b0847",
+                    "9d4577ebd0345fb1c76b8ff3edb65fe842e66d7f7c4fe61d01c75b182015e870",
+                    "f8776fc75721294fd8c8d123b65cfbd620021ffb9356cbb0ddd3316abb258650",
+                    "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
+                    "d03c763cb2bb57f3193e23182d6bf4ce4891f5a3a7360b0e5e444619d31c2157"),
 }
 
 
@@ -406,6 +411,9 @@ def source(profile="mknod"):
     if stage >= 59:
         import build_disk_init_ustat as ustat
         pair = ustat.augment(*pair)
+    if stage >= 60:
+        import build_disk_init_memory_seal as memory_seal
+        pair = memory_seal.augment(*pair)
     if stage >= 55:
         original = b"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\n"
         dense = b"hia-asm.v1 hepta.hia.program.edge.v1 selfhost_elf\n"
