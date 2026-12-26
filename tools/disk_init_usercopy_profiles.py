@@ -21,6 +21,7 @@ import build_disk_init_file_rename as file_rename
 import build_disk_init_file_lifetime as lifetime
 import build_disk_init_file_create as create
 import build_disk_init_statfs as statfs
+import disk_init_sigmask as sigmask
 import build_disk_init_flock as flock
 import build_disk_init_credential_queries as base
 from build_disk_init_credential_queries import digest, require
@@ -70,6 +71,8 @@ PROFILES = {
                       "b13aea088851239bd64b68b7a477a0a7cdec4565ac78e610942f9ae583f5b02d"),
     "flock": Profile(flock.compose_flock, flock.compile_flock,
                      "f1d1bbe6aa31a8f8d146c9cfcf64ef623f786225121163a11b895f1c9c819019"),
+    "sigmask": Profile(sigmask.compose, sigmask.compile_signal,
+                       "11367c44daa8e6d88facb270d246be949730c77250d7fc3a4058103e3ebd56ea"),
 }
 
 
