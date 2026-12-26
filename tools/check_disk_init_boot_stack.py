@@ -437,7 +437,8 @@ def bootstrap_prefix(symbols, *, bootstrap=False):
 
 
 def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imagecall=False, earlycall=False, pipeline=False,
-          bootflow=False, bootstrap=False):
+          bootflow=False, bootstrap=False, boot_records=False):
+    require(type(boot_records) is bool and (not boot_records or bootstrap), 'boot records require initialized tables')
     require(type(bootstrap) is bool and bootstrap == ('boot_tables_ready' in symbols),
             'inconsistent boot table profile')
     require(type(imagecall) is bool, 'invalid image transport profile')
@@ -472,6 +473,9 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
     if bootstrap:
         import disk_init_boot_tables as initial_tables
         profile_sources.update({path: identity(path) for path in initial_tables.source_paths()})
+    if boot_records:
+        import disk_init_boot_records as records
+        profile_sources.update({path: identity(path) for path in records.source_paths()})
     require(type(entrycall) is bool, 'invalid handoff profile')
     if entrycall:
         import disk_init_user_entry as entry
@@ -542,6 +546,9 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
     if bootstrap:
         for image in parsed_images:
             initial_tables.bind(image, symbols)
+    if boot_records:
+        digests = [records.bind(image, symbols) for image in parsed_images]
+        require(digests[0] == digests[1], 'initialized system records differ')
     prefix = bootstrap_prefix(symbols, bootstrap=bootstrap)
     require(take(symbols['_start'], len(prefix)) == prefix, 'unmodeled 32-bit bootstrap')
     long_prefix = bytes.fromhex('66 b8 10 00 8e d8 8e c0 8e d0 48 8d 25')
@@ -707,6 +714,7 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         interrupt_flag_cannot_be_enabled_before_handoff=True,
         **argument_proof,
         bootstrap_32bit_stack_accesses=0, bootstrap_prefix_sha256=sha(prefix),
+        **(dict(boot_records_sha256=digests[0], boot_vector_count=256) if boot_records else {}),
         **(dict(bootstrap_table_sha256=initial_tables.TABLE_SHA,
                 bootstrap_initialized_pages=3, bootstrap_assembly_page_stores=0) if bootstrap else {}),
         enter_user_handoff=dict(address=terminal, complete_object_text_sha256=ENTER_TEXT_SHA256,

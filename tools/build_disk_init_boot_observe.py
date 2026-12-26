@@ -117,7 +117,11 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
                    timer_roots=False, pages_loader=False, snapcall=False, import_exec=False,
                    import_request=False, launch=False, fault_capture=False, callback_exit=False, framecall=False,
                    frame_observe=False, prepared=False, descriptor_admit=False, entrycall=False, imagecall=False, earlycall=False,
-                   pipeline=False, bootflow=False, faultcall=False, ingress=False, bootstrap=False):
+                   pipeline=False, bootflow=False, faultcall=False, ingress=False, bootstrap=False, boot_records=False):
+    if boot_records:
+        import disk_init_boot_records as records
+        require(bootstrap, "missing initialized tables")
+        records.bind(image, s)
     require(bootstrap == ("boot_tables_ready" in s), "initialized boot table profile differs")
     if bootstrap:
         import disk_init_boot_tables as initial_tables
@@ -279,10 +283,12 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
           snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, compact_fetch=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False,
-          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None):
+          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False):
     require(file_ops_compiler is not None or file_profile == "mknod", "missing split provider")
     require(file_ops_compiler is None or usercopy == "signal-wait", "file operations require signal-wait")
     bootstrap = bootstrap_compiler is not None
+    require(type(boot_records) is bool and (not boot_records or bootstrap),
+            "boot records require --bootstrap-compiler")
     timer_handoff = timer_compiler is not None
     require(type(timer_roots) is bool and (not timer_roots or timer_handoff),
             "fixed timer roots require --timer-compiler")
@@ -521,6 +527,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         import disk_init_boot_tables as initial_tables
         initial_tables.materialize(output, bootstrap_compiler)
         caller = initial_tables.compose(caller)
+    if boot_records:
+        import disk_init_boot_records as records
+        caller = records.compose(caller)
     source.write_text(caller)
     if frame_bridge is not None:
         require(objects[26].name == "026-frame-bridge.o", "frame bridge index differs")
@@ -618,10 +627,20 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             expected = sha256(task_raw).hexdigest()
         require(pinned[index] == expected, "input object differs from selected provider")
     start, linked, image = output / "runtime.o", output / "guest.elf", output / "guest32.elf"
-    run("cc", "-m64", "-c", "-nostdlib", "-fno-pie", source, "-o", start,
-        **({"cwd": output} if bootstrap else {}))
-    run("ld", "-nostdlib", "-z", "noexecstack", "-z", "max-page-size=0x1000",
-        "-T", linker, "-o", linked, start, *objects)
+    def link(target):
+        run("cc", "-m64", "-c", "-nostdlib", "-fno-pie", source, "-o", start,
+            **({"cwd": output} if bootstrap else {}))
+        run("ld", "-nostdlib", "-z", "noexecstack", "-z", "max-page-size=0x1000",
+            "-T", linker, "-o", target, start, *objects)
+
+    if boot_records:
+        # Resolve addresses with same-size blank slots. This preliminary
+        # link never boots. The final link must retain every input address.
+        (output / "boot-records.bin").write_bytes(bytes(records.EXTENT))
+        preliminary = output / "boot-record-layout.elf"
+        link(preliminary)
+        records.materialize(output, bootstrap_compiler, boot.elf(preliminary.read_bytes()))
+    link(linked)
     require(not run("nm", "-u", linked).strip(), "unresolved kernel imports")
     run("objcopy", "-O", "elf32-i386", linked, image)
     images = [boot.elf(p.read_bytes()) for p in (linked, image)]
@@ -637,7 +656,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         bind_transport(parsed, symbols, base, observe, coordinated, activation, resources,
                        resource_phase, timer_handoff, descriptor, snapshot, anon_stack, capture_admit, exec_result,
                        stop_outcome, anon_context, loader_context, timer_roots, pages_loader, snapcall, import_exec,
-                       import_request, launch, fault_capture, callback_exit, framecall, frame_observe, prepared, descriptor_admit, entrycall, imagecall, earlycall, pipeline, bootflow, faultcall, ingress, bootstrap)
+                       import_request, launch, fault_capture, callback_exit, framecall, frame_observe, prepared, descriptor_admit, entrycall, imagecall, earlycall, pipeline, bootflow, faultcall, ingress, bootstrap, boot_records)
     if timer_handoff:
         if launch:
             timer_info = setup.metadata(objects, pinned, images, symbols, timer_object)
@@ -784,7 +803,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     physical = dict(symbols=symbols, resident_roots=roots,
                     allocated_load_segments=[r for r in images[0]["segments"] if r["type"] == 1])
     proofs = dict(boot=boot.prove(executable, symbols, entrycall=entrycall, imagecall=imagecall, earlycall=earlycall,
-                                 pipeline=pipeline, bootflow=bootflow, bootstrap=bootstrap),
+                                 pipeline=pipeline, bootflow=bootflow, bootstrap=bootstrap, boot_records=boot_records),
                   fault=fault.prove(executable, physical, expected_capture_kind=(
                       fault.SHARED_KIND if faultcall else fault.COMBINED_KIND if fault_capture else fault.CAPTURE_KINDS[2])),
                   syscall=syscall.prove(executable, physical, callback_kind="native-dispatch",
@@ -823,6 +842,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 proofs["boot"]["bootstrap_table_sha256"] == initial_tables.TABLE_SHA,
                 "boot table image or compiler changed")
         report["boot_tables"] = initial_tables.metadata(output)
+    if boot_records:
+        report["boot_records"] = records.metadata(output, symbols)
+        require(proofs["boot"]["boot_records_sha256"] == report["boot_records"]["data_sha256"],
+                "generated records differ from loaded bytes")
     if task_compiler is not None:
         require(digest(task_compiler) == task.COMPILER and compose_task() == task_input,
                 "changed task compiler or source")
@@ -1137,6 +1160,7 @@ if __name__ == "__main__":
     parser.add_argument("--anon-context", action="store_true", help="build the user context after the stack in HIA")
     parser.add_argument("--loader-compiler", type=Path, help="transfer the context request after HIA alias retirement")
     parser.add_argument("--frame-observe", action="store_true", help="publish frame observations inside HIA")
+    parser.add_argument("--boot-records", action="store_true", help="resolve HIA-generated boot records at link time")
     parser.add_argument("--bootstrap-compiler", type=Path, help="generate initialized boot page tables using HIA")
     parser.add_argument("--ingress-compiler", type=Path, help="pass live callback inputs to HIA as scalar arguments")
     parser.add_argument("--framecall-compiler", type=Path, help="call usercopy and callback exit from HIA")
@@ -1177,6 +1201,6 @@ if __name__ == "__main__":
                            ready_compiler=args.ready_compiler, entry_compiler=args.entry_compiler,
                            image_compiler=args.image_compiler, early_compiler=args.early_compiler,
                            pipeline_compiler=args.pipeline_compiler, bootflow_compiler=args.bootflow_compiler,
-                           bootstrap_compiler=args.bootstrap_compiler,
+                           bootstrap_compiler=args.bootstrap_compiler, boot_records=args.boot_records,
                            callback_compiler=args.callback_compiler, ingress_compiler=args.ingress_compiler,
                            framecall_compiler=args.framecall_compiler, frame_observe=args.frame_observe), sort_keys=True))

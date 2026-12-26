@@ -43,6 +43,7 @@ CALLBACK_EXIT = "native_disk_init_callback_exit"
 FRAMECALL = "native_disk_init_callback_frame"
 INGRESS = "callback_ingress_arguments_site"
 BOOT_TABLES = "boot_tables_ready"
+BOOT_RECORDS = "boot_records_verified"
 BRIDGE = "native_disk_init_usercopy_frame"
 FRAME_OBSERVER = "native_disk_init_callback_observe"
 DISPATCH = "native_disk_init_callback_dispatch"
@@ -728,6 +729,19 @@ def frame_stack(s):
     return 1712 if "callback_recovery_slot" in s else 1408
 
 
+def boot_record_samples(s):
+    magic = 0x1badb002
+    yield s["__kernel_start"], [magic | (3 << 32), -(magic + 3) & 0xffffffff]
+    for first in range(0, 256, 32):
+        values = [s["native_disk_init_irq_user" if i == 32 else f"trap_{i}"] for i in range(first, first + 32)]
+        yield s["trap_table"] + 8 * first, values
+
+
+def check_boot_record_samples(read, s):
+    for address, expected in boot_record_samples(s):
+        require(read(address, len(expected)) == expected, f"physical boot record changed at {address:#x}")
+
+
 def initial_table_samples(s):
     # The processor can set Accessed in any walked level and Dirty on a leaf.
     return ((s["pml4"], 0x420007, 0x20), (s["pml4"] + 0x800, 0x420003, 0x20),
@@ -1058,6 +1072,8 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     terminal_commands += CALLBACK_EXIT in symbols and case in EXIT_CASES
     terminal_commands += "callback_recovery_slot" in symbols
     terminal_commands += READY in symbols
+    if BOOT_RECORDS in symbols:
+        terminal_commands += len(list(boot_record_samples(symbols)))
     if BOOT_TABLES in symbols:
         terminal_commands += len(initial_table_samples(symbols))
     terminal_commands += FAULT_CAPTURE in symbols and case == "ud2"
@@ -1105,6 +1121,16 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     fault_read = f"xp /32gx 0x{symbols['fault_record']:x}"
     state = physical_words(poll, monitor(runtime, poll))
     record = physical_words(fault_read, monitor(fault, fault_read))
+    if BOOT_RECORDS in symbols:
+        count = len(list(boot_record_samples(symbols)))
+        samples = iter(activation[-count:])
+
+        def record_read(address, words):
+            command = f"xp /{words}gx 0x{address:x}"
+            return physical_words(command, monitor(next(samples), command))
+
+        check_boot_record_samples(record_read, symbols)
+        activation = activation[:-count]
     if BOOT_TABLES in symbols:
         count = len(initial_table_samples(symbols))
         observations = iter(activation[-count:])
@@ -1286,6 +1312,8 @@ def guest(qemu, kernel, symbols, output, board, case):
             check_ready_slots(symbols, monitor.physical(symbols["prepare_callback"], 2))
         if BOOT_TABLES in symbols:
             check_initial_table_samples(monitor.physical, symbols)
+        if BOOT_RECORDS in symbols:
+            check_boot_record_samples(monitor.physical, symbols)
         monitor.command("quit")
         require(proc.wait(timeout=10) == 0, "QEMU quit failed")
     finally:
@@ -1369,6 +1397,14 @@ def checked_symbols(build):
         first = symbols["_start"] - parsed["sections"][".text"]["address"]
         require(parsed["sections"][".text"]["data"][first:first + len(prefix)] == prefix,
                 "unexpected table activation path")
+    require(("boot_records" in report) == (build / "boot-records.bin").is_file(), "boot records profile mismatch")
+    if "boot_records" in report:
+        import disk_init_boot_records as records
+        require(BOOT_TABLES in symbols and BOOT_RECORDS not in symbols and
+                report["boot_records"] == records.metadata(build, symbols) and
+                records.bind(parsed, symbols) == report["boot_records"]["data_sha256"],
+                "linked system record inputs changed")
+        symbols[BOOT_RECORDS] = 1
     require((BOOTFLOW in symbols) == ("bootflow" in report), "bootflow profile mismatch")
     if BOOTFLOW in symbols:
         import disk_init_bootflow as flow

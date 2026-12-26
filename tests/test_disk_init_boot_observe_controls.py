@@ -60,7 +60,8 @@ def controls(args):
                              descriptor_admit=guest.EARLY in cls.symbols, entrycall=guest.ENTRYCALL in cls.symbols,
                              imagecall=cls.imagecall, earlycall=guest.EARLY_START in cls.symbols, pipeline=cls.pipeline,
                              bootflow=cls.bootflow, faultcall=guest.FAULTCALL in cls.symbols,
-                             ingress=guest.INGRESS in cls.symbols, bootstrap=guest.BOOT_TABLES in cls.symbols)
+                             ingress=guest.INGRESS in cls.symbols, bootstrap=guest.BOOT_TABLES in cls.symbols,
+                             boot_records=guest.BOOT_RECORDS in cls.symbols)
             cls.callback_start = guest.FRAMECALL if cls.flags["framecall"] else guest.CALLBACK_EXIT
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
@@ -138,6 +139,51 @@ def controls(args):
                         changed[field] += 8
                         with self.assertRaises(ValueError):
                             bind_transport(self.image, changed, self.base, True, **self.flags)
+
+        def test_initialized_boot_records(self):
+            if not self.flags["boot_records"]:
+                return
+            import disk_init_boot_records as records
+            s = self.symbols
+            records.bind(self.image, s)
+            for field in records.NAMES + records.VECTORS:
+                with self.subTest(boot_link=field):
+                    changed = dict(s)
+                    changed[field] += 1
+                    with self.assertRaises(ValueError):
+                        records.bind(self.image, changed)
+            fields = [(".multiboot", "__kernel_start", 12), (".rodata", "gdt_ptr", 10),
+                      (".rodata", "idt_ptr", 10), (".rodata", "descriptor_request", 2128),
+                      (".rodata", "user_context_request", 80), (".data", "gdt", 72),
+                      (".data", "boot_request", 32)]
+            if "descriptor_idtr_address" in s:
+                fields.append((".rodata", "descriptor_idtr_address", 8))
+            for section, name, extent in fields:
+                image = deepcopy(self.image)
+                row = image["sections"][section]
+                raw = bytearray(row["data"])
+                for i in range(extent):
+                    with self.subTest(record=name, byte=i):
+                        offset = s[name] - row["address"] + i
+                        raw[offset] ^= 1
+                        row["data"] = bytes(raw)
+                        with self.assertRaises(ValueError):
+                            records.bind(image, s)
+                        raw[offset] ^= 1
+            observed = dict(guest.boot_record_samples(s))
+
+            def read(address, size):
+                self.assertEqual(size, len(observed[address]))
+                return observed[address]
+
+            guest.check_boot_record_samples(read, s)
+            for address, values in observed.items():
+                for index in range(len(values)):
+                    with self.subTest(record_physical=address, word=index):
+                        values[index] ^= 1 << 31
+                        with self.assertRaises(ValueError):
+                            guest.check_boot_record_samples(read, s)
+                        values[index] ^= 1 << 31
 
         def test_initialized_tables(self):
             if not self.flags["bootstrap"]:
