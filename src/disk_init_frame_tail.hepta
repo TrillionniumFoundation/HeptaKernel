@@ -1,0 +1,105 @@
+hia-asm.v1 hepta.hia.program.frametail.v1 selfhost_elf
+exports(native_disk_init_callback_frame)
+import native_disk_init_callback_observe(mutbuf,mutbuf,u64,u64) -> (u64) effects(read,write,trap)
+import native_disk_init_usercopy_frame(mutbuf,mutbuf,mutbuf) -> (u32) effects(privilege,read,write,trap)
+import native_disk_init_callback_exit(readbuf,mutbuf,u64,u64) -> (u64) effects(read,write,trap)
+import native_disk_init_stop_start(mutbuf,mutbuf,u64,u64) -> () effects(privilege,read,write,trap)
+failto native_disk_init_stop_start
+fn native_disk_init_callback_frame(frame:mutbuf,user:mutbuf,work:mutbuf,frame_input:u64,stack_input:u64) -> (u64,u64) effects(privilege,read,write,trap) entry(start)
+block start(frame:mutbuf,user:mutbuf,work:mutbuf,frame_input:u64,stack_input:u64)
+  frame_length:usize = buffer.len(frame)
+  frame_bytes:usize = const() {"value":160}
+  frame_valid:bool = compare.eq(frame_length,frame_bytes)
+  user_length:usize = buffer.len(user)
+  user_bytes:usize = const() {"value":4096}
+  user_valid:bool = compare.eq(user_length,user_bytes)
+  work_length:usize = buffer.len(work)
+  work_bytes:usize = const() {"value":126864}
+  work_valid:bool = compare.eq(work_length,work_bytes)
+  pair:bool = bool.and(frame_valid,user_valid)
+  valid:bool = bool.and(pair,work_valid)
+  expected_frame:u64 = const() {"value":4722528}
+  frame_ok:bool = compare.eq(frame_input,expected_frame)
+  expected_rsp:u64 = const() {"value":4722512}
+  rsp_ok:bool = compare.eq(stack_input,expected_rsp)
+  both:bool = bool.and(frame_ok,rsp_ok)
+  admitted:bool = bool.and(valid,both)
+  branch admitted publish(frame,user,work,frame_input,stack_input) invalid()
+block publish(raw:mutbuf,user_data:mutbuf,memory:mutbuf,capture:u64,current_rsp:u64)
+  frame_at:usize = const() {"value":720}
+  frame_saved:u32 = call(memory,frame_at,capture) {"function":"callback_save"}
+  rsp_at:usize = const() {"value":728}
+  rsp_saved:u32 = call(memory,rsp_at,current_rsp) {"function":"callback_save"}
+  root:usize = const() {"value":0}
+  runtime_bytes:usize = const() {"value":512}
+  slot_at:usize = const() {"value":736}
+  slot_bytes:usize = const() {"value":8}
+  runtime:mutbuf = borrow.mut_range(memory,root,runtime_bytes)
+  slot:mutbuf = borrow.mut_range(memory,slot_at,slot_bytes)
+  observation:u64 = call(runtime,slot,capture,current_rsp) {"function":"native_disk_init_callback_observe"}
+  _ = loan.end(slot)
+  _ = loan.end(runtime)
+  ok:u64 = const() {"value":0}
+  accepted:bool = compare.eq(observation,ok)
+  branch accepted bridge(raw,user_data,memory,capture) refuse(observation)
+block refuse(error:u64)
+  exit_action:u64 = const() {"value":16}
+  ambiguous:bool = compare.eq(error,exit_action)
+  branch ambiguous protocol_error() diagnose(error)
+block protocol_error()
+  eproto:u64 = const() {"value":18446744073709551545}
+  ret(eproto,eproto)
+block diagnose(diagnostic:u64)
+  ret(diagnostic,diagnostic)
+block bridge(packet:mutbuf,payload:mutbuf,area:mutbuf,observed:u64)
+  context_at:usize = const() {"value":3984}
+  context_size:usize = const() {"value":122880}
+  context:mutbuf = borrow.mut_range(area,context_at,context_size)
+  result:u32 = call(packet,payload,context) {"function":"native_disk_init_usercopy_frame"}
+  _ = loan.end(context)
+  status:u64 = int.cast(result) {"mode":"wrap"}
+  first:usize = const() {"value":0}
+  extent:usize = const() {"value":83296}
+  size:usize = const() {"value":160}
+  readonly:readbuf = borrow.read_range(packet,first,size)
+  records:mutbuf = borrow.mut_range(area,first,extent)
+  action:u64 = call(readonly,records,observed,status) {"function":"native_disk_init_callback_exit"}
+  _ = loan.end(records)
+  _ = loan.end(readonly)
+  terminal:u64 = const() {"value":16}
+  done:bool = compare.eq(action,terminal)
+  branch done stopped() complete(observed,action)
+block stopped()
+  trap halt
+block complete(frame_address:u64,code:u64)
+  resume_action:u64 = const() {"value":0}
+  resume_ok:bool = compare.eq(code,resume_action)
+  recovery:u64 = select(resume_ok,frame_address,code)
+  ret(recovery,code)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval,einval)
+end
+fn callback_save(data:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(data:mutbuf,at:usize,value:u64)
+  first:usize = const() {"value":0}
+  jump loop(data,at,value,first)
+block loop(output:mutbuf,offset:usize,word:u64,index:usize)
+  count:usize = const() {"value":8}
+  more:bool = compare.lt(index,count)
+  branch more byte(output,offset,word,index) done()
+block byte(target:mutbuf,base:usize,number:u64,i:usize)
+  position:usize = int.add.wrap(base,i)
+  width:usize = const() {"value":8}
+  bits:usize = int.mul.wrap(i,width)
+  shift:u64 = int.cast(bits) {"mode":"wrap"}
+  shifted:u64 = int.shr.checked(number,shift)
+  b:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(target,position,b)
+  one:usize = const() {"value":1}
+  following:usize = int.add.wrap(i,one)
+  jump loop(target,base,number,following)
+block done()
+  saved:u32 = const() {"value":0}
+  ret(saved)
+end

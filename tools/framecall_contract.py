@@ -10,6 +10,11 @@ from hia_link_scalar_support import elf
 SECTION = ".hia.fabi"
 PAIR = "callback_framepair_site"
 HALT = "callback_halt_site"
+TAIL = "callback_transfer_site"
+TAIL_SECTION = ".hia.7abi"
+TAIL_COMPILER = "e533fe041b7c5688ed7574694a1d0b88e7e484adf208e2f7775f3f6d49d47913"
+TAIL_OBJECT = "248f2b08c1a618e6ad3011a273a23bc0437a0ec2d56dbec9e0a4012ce6b4c644"
+STOP = "native_disk_init_stop_start"
 HALT_SECTION = ".hia.4abi"
 HALT_COMPILER = "0d13dc6a1902c363a489df18d6705c0b9b394618cdce84f3db79e820d3bd6c4e"
 HALT_OBJECT = "179b7b045470331c4df678e94548ba19f1b423a3af3059f8f78ea9a6fef556a2"
@@ -40,7 +45,10 @@ OBSERVED_OBJECT = "1004f09fd356f6ac059fc033db306697b15f0341f44b8394a006c6ba9c7c5
 OBSERVED_RECORDS = (RECORDS[0], (OBSERVER, [7, 7, 1, 1], 1, 14), *RECORDS[1:])
 
 
-def records(observe, ingress=False):
+def records(observe, ingress=False, *, tail=False):
+    if tail:
+        require(observe and ingress, "callback transfer requires a live frame")
+        return (*records(True, True), (STOP, [7, 7, 1, 1], 0, 30))
     if ingress:
         require(observe, "callback ingress requires observation")
         return ((SYMBOL, [7, 7, 7, 1, 1], 1, 30), *OBSERVED_RECORDS[1:])
@@ -57,12 +65,13 @@ def halt_site(symbols):
     return halt_origin(symbols) + HALT_INSTRUCTION
 
 
-def object_sha(observe, ingress=False, *, vector=False, pair=False, direct=False, halt=False):
+def object_sha(observe, ingress=False, *, vector=False, pair=False, direct=False, halt=False, tail=False):
+    require(not tail or halt, "callback transfer requires the terminal callback")
     require(not halt or direct, "terminal callback requires direct frame")
     if direct:
         import disk_init_direct_frame as leaf
         require(pair and vector and observe and not ingress, "direct frame requires the paired ABI")
-        return HALT_OBJECT if halt else leaf.OBJECT
+        return TAIL_OBJECT if tail else HALT_OBJECT if halt else leaf.OBJECT
     if vector:
         require(observe and not ingress, "vector callback requires the dedicated observation ABI")
         return PAIR_OBJECT if pair else VECTOR_OBJECT
@@ -80,8 +89,8 @@ def record(signature, index, contract):
                        effects, *slots, name.encode(), index, int(index != 2), contract)
 
 
-def metadata(*, observe=False, ingress=False, vector=False, pair=False, halt=False):
-    signatures = records(observe, ingress or vector)
+def metadata(*, observe=False, ingress=False, vector=False, pair=False, halt=False, tail=False):
+    signatures = records(observe, ingress or vector, tail=tail)
     magic, contract = (b"HIAIGW01", 23) if ingress else (b"HIAFRW01", 14)
     if vector:
         require(not ingress, "mixed callback argument conventions")
@@ -94,6 +103,9 @@ def metadata(*, observe=False, ingress=False, vector=False, pair=False, halt=Fal
     if halt:
         require(pair, "halt requires paired return ABI")
         magic, contract = b"HIAHFW01", 29
+    if tail:
+        require(halt, "callback transfer requires the halt terminator")
+        magic, contract = b"HIAFTW01", 32
     data = bytearray(struct.pack("<8s3Q", magic, 1, len(signatures), 320))
     for index, shape in enumerate(signatures, 2):
         data.extend(record(shape, index, contract))
@@ -119,20 +131,37 @@ def providers(bridge, completion, *, observer=None):
                 symbol["info"] == 18, "callback provider export differs")
 
 
-def abi_section(ingress, vector, pair, halt):
+def abi_section(ingress, vector, pair, halt, *, tail=False):
+    if tail:
+        return TAIL_SECTION
     return HALT_SECTION if halt else PAIR_SECTION if pair else VECTOR_SECTION if vector else INGRESS_SECTION if ingress else SECTION
 
 
-def inspect_object(raw, *, observe=False, ingress=False, vector=False, pair=False, direct=False, halt=False):
-    section_name = abi_section(ingress, vector, pair, halt)
-    signatures = records(observe, ingress or vector)
+def tail_wrapper():
+    wrapper = bytearray(bytes.fromhex("55 48 89 e5 48 81 ec 80 00 00 00"))
+    wrapper += bytes.fromhex("48 8d 86 28 00 00 00 48 89 85 f8 ff ff ff")
+    frame = bytes.fromhex("48 89 f8")
+    inputs = [frame, *(b"\x48\x8b\x86" + struct.pack("<i", i * 8) for i in range(5)),
+              frame, bytes.fromhex("48 89 e8")]
+    for src, slot in zip(inputs, (0, 8, 16, 24, 32, 40, 48, 64), strict=True):
+        wrapper += src + b"\x48\x89\x85" + struct.pack("<i", slot - 128)
+    wrapper += bytes.fromhex("48 8d bd 80 ff ff ff 48 8d b5 d0 ff ff ff e8")
+    wrapper += struct.pack("<i", -(HALT_OFFSET + 0x90))
+    wrapper += bytes.fromhex("48 8b 85 d0 ff ff ff 48 8b 95 e0 ff ff ff 48 85 d2 75 02 c9 c3")
+    wrapper += bytes.fromhex("fa 31 d2 48 8b bd f8 ff ff ff c9 48 81 ec 08 00 00 00 e9 00 00 00 00")
+    return bytes(wrapper)
+
+
+def inspect_object(raw, *, observe=False, ingress=False, vector=False, pair=False, direct=False, halt=False, tail=False):
+    section_name = abi_section(ingress, vector, pair, halt, tail=tail)
+    signatures = records(observe, ingress or vector, tail=tail)
     parsed = elf(raw)
     sections = parsed["sections"]
     require(set(sections) == {"", ".text", ".symtab", ".strtab", ".shstrtab",
                               ".note.GNU-stack", ".rela.text", section_name}, "Frame-call section set changed")
     section = sections[section_name]
     require((section["type"], section["flags"], section["alignment"]) == (1, 0, 8) and
-            section["data"] == metadata(observe=observe, ingress=ingress, vector=vector, pair=pair, halt=halt), "Frame-call metadata differs")
+            section["data"] == metadata(observe=observe, ingress=ingress, vector=vector, pair=pair, halt=halt, tail=tail), "Frame-call metadata differs")
     symbols = parsed["records"]
     require([row["name"] for row in symbols[2:]] == [row[0] for row in signatures]
             and all((row["info"], row["other"]) == (18, 0) for row in symbols[2:])
@@ -145,10 +174,16 @@ def inspect_object(raw, *, observe=False, ingress=False, vector=False, pair=Fals
     text = sections[".text"]["data"]
     calls = []
     for n, (at, info, addend) in zip(order, struct.iter_unpack("<QQq", rel["data"]), strict=True):
+        transfer = tail and n == 6
+        opcode = b"\xe9" if transfer else b"\xe8"
         require(info == ((n << 32) | 4) and addend == -4 and 1 <= at <= len(text) - 4 and
-                text[at - 1:at + 4] == b"\xe8" + bytes(4), "unexpected Frame-call relocation")
+                text[at - 1:at + 4] == opcode + bytes(4), "unexpected Frame-call relocation")
         calls.append(dict(target=symbols[n]["name"], offset=at))
-    require(sha256(raw).hexdigest() == object_sha(observe, ingress, vector=vector, pair=pair, direct=direct, halt=halt), "callback frame implementation differs")
+        if transfer:
+            require(at == 0xe2c and symbols[n]["name"] == STOP and symbols[2]["value"] == HALT_OFFSET and
+                    text[HALT_OFFSET:] == tail_wrapper(), "callback return or stop branch changed")
+            calls[-1]["kind"] = "tail"
+    require(sha256(raw).hexdigest() == object_sha(observe, ingress, vector=vector, pair=pair, direct=direct, halt=halt, tail=tail), "callback frame implementation differs")
     return dict(relocations=calls, metadata_sha256=sha256(section["data"]).hexdigest())
 
 

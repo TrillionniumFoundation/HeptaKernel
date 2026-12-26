@@ -17,6 +17,10 @@ EXTENT = 126864
 OBSERVE = ROOT / "src/disk_init_callback_observe_frame.inc.hepta"
 INGRESS = ROOT / "src/disk_init_callback_ingress.hepta"
 INGRESS_SHA = "73ed5c5a34ba601fbcf40ecdeb05b33a90d10f04820b920c539c8a4bf051d631"
+TAIL_SOURCE = ROOT / "src/disk_init_frame_tail.hepta"
+TAIL_LOCK = ROOT / "compatibility/hia-frametail/toolchain-lock.json"
+TAIL_SHA = "7cb31e51a8b671b2c7633da30a292dd50b58699791d88af1d41419766ac95f37"
+TAIL_LOCK_SHA = "3937df21808b76c2c714d31a740940ca8d136f63ef5e4594bcf980a59af5f901"
 HALT_SOURCE = ROOT / "src/disk_init_halt_frame.hepta"
 HALT_LOCK = ROOT / "compatibility/hia-haltframe/toolchain-lock.json"
 HALT_SHA = "6fbf3a94943f77ea09c6f13107113c3328a1f98a85a2324df463e4b05ede767f"
@@ -35,7 +39,15 @@ OBSERVED_SHA = "1d2b91d5b17d6d07b560e2d918753a5b5f8b78b3ccfe4cabf481f034802c2671
 SLOTS = ("callback_frame_input", "callback_stack_input", "callback_recovery_slot")
 
 
-def owner_source(observe, ingress=False, *, vector=False, pair=False, direct=False, halt=False):
+def owner_source(observe, ingress=False, *, vector=False, pair=False, direct=False, halt=False, tail=False):
+    if tail:
+        require(halt and digest(TAIL_LOCK) == TAIL_LOCK_SHA, "invalid frame transfer selection")
+        prior = owner_source(observe, ingress, vector=vector, pair=pair, direct=direct, halt=True)
+        data = TAIL_SOURCE.read_bytes()
+        start = b"fn native_disk_init_callback_frame("
+        require(sha256(data).hexdigest() == TAIL_SHA and data[data.index(start):] == prior[prior.index(start):],
+                "terminal callback body changed")
+        return data
     if halt:
         require(direct and digest(HALT_LOCK) == HALT_LOCK_SHA, "invalid terminal frame selection")
         prior = owner_source(observe, ingress, vector=vector, pair=pair, direct=True)
