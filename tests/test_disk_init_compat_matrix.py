@@ -80,7 +80,13 @@ def verify(build):
                 "timer identity")
     require(len(objects) == len(report["providers"]) == link["native_objects"] and
             {p.name: matrix.hash_file(p) for p in objects} == report["providers"], "provider inventory")
-    require((build / "bridge.hepta").read_bytes() == compat.compose()
+    source = compat.compose
+    if "poll" in report:
+        import disk_init_poll
+        require(report["poll"] is True and link["frame_bridge_sha256"] ==
+                "3819edc00e781dbb8b9fbcb75eb2681cf4ea331797c0207d2ac5770711c0920f", "poll frame identity")
+        source = disk_init_poll.compose
+    require((build / "bridge.hepta").read_bytes() == source()
             and matrix.hash_file(build / "bridge.hepta") == report["source"]
             and matrix.hash_file(objects[26]) == link["frame_bridge_sha256"] == matrix.hash_file(build / "frame.o"),
             "frame identity")
@@ -161,6 +167,15 @@ def campaign(build, output, wrapper, replay, volume=None):
     extra = extra_programs(selection)
     checks = host(build / "providers.so", extra, volume or output)
     families = FAMILIES | extra
+    if manifest.get("poll"):
+        import test_disk_init_poll as poll
+        library = build / "providers.so"
+        frames, refs = poll.host_checks(library), poll.linux_checks(library)
+        require((frames, refs) == (4334, 1024), "instant poll coverage")
+        checks["frame_cases"]["poll"] = frames
+        checks["linux_checks"]["poll"] = refs
+        checks["total_frames"] += frames
+        families["poll"] = poll
     rows = matrix.programs(build, output, wrapper, replay, families, manifest["link"])
     require(verify(build) == manifest and len(rows) == len(families)*2, "image drift or incomplete matrix")
     result = dict(status="PASS", full_linux_acceptance="HOLD", image_sha256=manifest["link"]["image_sha256"],

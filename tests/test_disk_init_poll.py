@@ -111,6 +111,62 @@ def linux_checks(library):
     return cases
 
 
+def workload():
+    page = bytearray(frames.PAGE)
+    code = ["cld", "movl $4096,%ecx", "movl $0x600000,%edi", "movb $0xa5,%al", "rep stosb"]
+    calls = 0
+
+    def put(at, raw):
+        require(len(raw) % 8 == 0, "initializer width")
+        page[at:at+len(raw)] = raw
+        for i in range(0, len(raw), 8):
+            n = int.from_bytes(raw[i:i+8], "little")
+            code.extend([f"movabs ${n:#x},%rax", f"movq %rax,{BASE+at+i:#x}"])
+
+    def issue(answer, *args):
+        nonlocal calls
+        for reg, value in zip(("rax", "rdi", "rsi", "rdx", "r10", "r8", "r9"), args):
+            code.append(f"movabs ${value:#x},%{reg}")
+        at = 2048 + 8*calls
+        code.extend(["syscall", f"movq %rax,{BASE+at:#x}"])
+        struct.pack_into("<q", page, at, answer)
+        calls += 1
+
+    put(0, b"alpha".ljust(8,b"\0") + b"beta".ljust(8,b"\0"))
+    put(16, bytes(16))
+    put(32, struct.pack("<qq", 0, 1000000000))
+    put(48, struct.pack("<qq", 1, 0))
+    issue(0, 7, 0, 0, 0)
+    issue(-22, 7, 0, 9, 0)
+    issue(-14, 7, BASE+4089, 1, 0)
+    issue(-95, 7, BASE, 1, MASK)
+    issue(-22, 271, BASE, 1, BASE+32, 0, 8)
+    issue(-95, 271, BASE, 1, BASE+48, 0, 8)
+    issue(-95, 271, BASE, 1, BASE+16, BASE+32, 8)
+    issue(-14, 271, BASE, 1, MASK, 0, 8)
+    issue(0, 2, BASE, 0)
+    issue(1, 2, BASE+8, 1)
+    issue(2, 32, 0)
+    entries = ((0, 0xffff), (1, 1), (1, 4), (2, 0x140), (2, 0), (-1, 7), (3, 1), (0, 0x80))
+    for iteration, live in enumerate(((0, 1, 2), (1, 2), (2,), ())):
+        at = (65, 199, 321, 4032)[iteration]
+        start, end, count = model(entries, live)
+        put(at, start)
+        issue(count, TAG | 7, BASE+at, TAG | 8, TAG)
+        page[at:at+64] = end
+        # Reuse the first result as the input to another readiness scan.
+        put(560+iteration*64, start)
+        issue(count, 271, BASE+560+iteration*64, 8, BASE+16, 0, 8)
+        page[560+iteration*64:624+iteration*64] = end
+        if live:
+            issue(0, 3, live[0])
+            _, after, ready = model(entries, live[1:])
+            issue(ready, 7, BASE+at, 8, 0)
+            page[at:at+64] = after
+    code.extend(["movl $60,%eax", "movl $42,%edi", "syscall", "ud2"])
+    return "\n".join(code) + "\n", page, calls
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--library", type=Path, required=True)
