@@ -1,0 +1,29 @@
+  branch cwd_selected getcwd(cwd_raw,cwd_user,cwd_context) transfer_number(cwd_raw,cwd_user,cwd_context,cwd_number)
+block transfer_number(tn_raw:mutbuf,tn_user:mutbuf,tn_context:mutbuf,tn_number:u64)
+  sendfile_nr:u64 = const() {"value":40}
+  range_nr:u64 = const() {"value":326}
+  is_sendfile:bool = compare.eq(tn_number,sendfile_nr)
+  is_range:bool = compare.eq(tn_number,range_nr)
+  transfer:bool = bool.or(is_sendfile,is_range)
+  branch transfer transfer_call(tn_raw,tn_user,tn_context,tn_number) dispatch(tn_raw,tn_user,tn_context)
+block transfer_call(tc_raw:mutbuf,tc_user:mutbuf,tc_context:mutbuf,tc_number:u64)
+  tc_number_at:usize = const() {"value":13536}
+  tc_original:u64 = call(tc_context,tc_number_at) {"function":"read_frame"}
+  tc_normalized:u32 = call(tc_context,tc_number_at,tc_number) {"function":"write_word"}
+  tc_saved_at:usize = const() {"value":13536}
+  tc_saved_size:usize = const() {"value":128}
+  tc_state_at:usize = const() {"value":4512}
+  tc_state_size:usize = const() {"value":9024}
+  tc_saved:readbuf = borrow.read_range(tc_context,tc_saved_at,tc_saved_size)
+  tc_state:mutbuf = borrow.mut_range(tc_context,tc_state_at,tc_state_size)
+  tc_status:u32 = call(tc_saved,tc_user,tc_state) {"function":"vfs_transfer_syscalls"}
+  _ = loan.end(tc_state)
+  _ = loan.end(tc_saved)
+  tc_restored:u32 = call(tc_context,tc_number_at,tc_original) {"function":"write_word"}
+  tc_wide:u64 = int.cast(tc_status) {"mode":"wrap"}
+  tc_sign:u32 = const() {"value":2147483648}
+  tc_negative:bool = compare.ge(tc_status,tc_sign)
+  tc_upper:u64 = const() {"value":18446744069414584320}
+  tc_extended:u64 = bit.or(tc_wide,tc_upper)
+  tc_result:u64 = select(tc_negative,tc_extended,tc_wide)
+  jump prepare_result(tc_raw,tc_context,tc_result)
