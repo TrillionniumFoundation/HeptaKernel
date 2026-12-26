@@ -1,0 +1,7 @@
+# Independent hosted AArch64 Direct neutral align32 data byte emitter
+
+This separate anonymous fixture does not change the original fixed-256 profile, native data syntax, prelink, or actual kernel symbols. It extends the exact old structural template by changing e_machine to AArch64, the section and symbol size to 17, and section alignment to 32; the object remains 824 bytes, with explicit zero padding. Actual HIA uses the existing v8 borrowed-byte API and exact 17 input/824 output guards before writing. Four payloads are the first 17 bytes of the prior anonymous256 patterns whose full hashes are verified before truncation.
+
+Two independent current hosted Direct cold machine emissions use the previously authenticated Alpine static QEMU, with actual O0/O2 A64 C ordinary callers. 16 HIA artifact captures, 36 no-write local canary guards, three invalid manifest refusals per cold, and 16 external A64 C reader executions comparing 272 bytes pass. Every reader checks runtime object address modulo 32, as well as actual payload bytes. Wrong payload controls exit 2 in both cold runs. Actual .rodata is 17 bytes, align32, A/no W/X, GLOBAL OBJECT size17, no relocation or executable section. The two complete cold output trees and receipts are byte-identical.
+
+The complete counted stage before receipt peaks at 11,365,327 bytes under the unchanged 15 MiB budget. This is user-mode emulation of neutral data output, not physical target HIA, native data/weak grammar, actual prelink admission, or kernel use; all old HOLDs remain unchanged.

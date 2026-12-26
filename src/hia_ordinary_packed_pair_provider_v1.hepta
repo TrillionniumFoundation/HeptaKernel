@@ -1,0 +1,62 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_hia_ordinary_packed_pair_v1)
+fn native_hia_ordinary_packed_pair_v1(input:readbuf,out:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,out:mutbuf)
+  s0:u64 = const() {"value":0}
+  s64:usize = const() {"value":64}
+  s16:usize = const() {"value":16}
+  sil:usize = buffer.len(input)
+  sol:usize = buffer.len(out)
+  si:bool = compare.eq(sil,s64)
+  so:bool = compare.eq(sol,s16)
+  sok:bool = bool.and(si,so)
+  branch sok word(input,out,s0,s0,s0) invalid()
+block word(wi:readbuf,wo:mutbuf,wj:u64,ws:u64,wm:u64)
+  w0:u64 = const() {"value":0}
+  jump read(wi,wo,wj,ws,wm,w0,w0)
+block read(ri:readbuf,ro:mutbuf,rj:u64,rs:u64,rm:u64,rk:u64,rv:u64)
+  r1:u64 = const() {"value":1}
+  r8:u64 = const() {"value":8}
+  rbase:u64 = int.mul.wrap(rj,r8)
+  rpos:u64 = int.add.wrap(rbase,rk)
+  ridx:usize = int.cast(rpos) {"mode":"wrap"}
+  rb:u8 = buffer.load(ri,ridx)
+  rb64:u64 = int.cast(rb) {"mode":"wrap"}
+  rshift:u64 = int.mul.wrap(rk,r8)
+  rpart:u64 = int.shl.checked(rb64,rshift)
+  rnew:u64 = bit.or(rv,rpart)
+  rnext:u64 = int.add.wrap(rk,r1)
+  rmore:bool = compare.lt(rnext,r8)
+  branch rmore read(ri,ro,rj,rs,rm,rnext,rnew) add(ri,ro,rj,rs,rm,rnew)
+block add(ai:readbuf,ao:mutbuf,aj:u64,as_:u64,am:u64,av:u64)
+  a0:u64 = const() {"value":0}
+  a1:u64 = const() {"value":1}
+  a8:u64 = const() {"value":8}
+  anext:u64 = int.add.wrap(aj,a1)
+  asum:u64 = int.add.wrap(as_,av)
+  aproduct:u64 = int.mul.wrap(av,anext)
+  amix:u64 = bit.xor(am,aproduct)
+  amore:bool = compare.lt(anext,a8)
+  branch amore word(ai,ao,anext,asum,amix) write(ao,asum,amix,a0)
+block write(oo:mutbuf,os:u64,om:u64,oi:u64)
+  o1:u64 = const() {"value":1}
+  o7:u64 = const() {"value":7}
+  o8:u64 = const() {"value":8}
+  o16:u64 = const() {"value":16}
+  ofirst:bool = compare.lt(oi,o8)
+  oval:u64 = select(ofirst,os,om)
+  obit:u64 = bit.and(oi,o7)
+  oshift:u64 = int.mul.wrap(obit,o8)
+  opart:u64 = int.shr.checked(oval,oshift)
+  obyte:u8 = int.cast(opart) {"mode":"wrap"}
+  oidx:usize = int.cast(oi) {"mode":"wrap"}
+  _ = buffer.store(oo,oidx,obyte)
+  onext:u64 = int.add.wrap(oi,o1)
+  omore:bool = compare.lt(onext,o16)
+  branch omore write(oo,os,om,onext) done(o16)
+block done(result:u64)
+  ret(result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
