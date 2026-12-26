@@ -1,0 +1,189 @@
+fn f54(region:u64,cpu:u64,prior:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(region:u64,cpu:u64,prior:u64)
+  pool:u64 = const() {"value":4681728}
+  clock:u64 = call(pool,cpu) {"function":"f56"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  third:u64 = const() {"value":3}
+  boot:bool = compare.eq(cpu,zero)
+  remote:bool = compare.eq(cpu,third)
+  timer:bool = bool.or(boot,remote)
+  branch timer inspect(region,cpu,prior,clock,one) read(clock,zero)
+block read(addr:u64,z:u64)
+  now:u64 = x86.atomic.cmpxchg64(addr,z,z)
+  ret(now)
+block inspect(p:u64,c:u64,r:u64,ticks:u64,unit:u64)
+  lvt:u64 = const() {"value":4276093728}
+  initial:u64 = const() {"value":4276093824}
+  current:u64 = const() {"value":4276093840}
+  divide:u64 = const() {"value":4276093920}
+  start:u64 = const() {"value":48}
+  stopped:u32 = const() {"value":0}
+  by16:u32 = const() {"value":3}
+  disable:u32 = const() {"value":65536}
+  expected:u64 = int.add.wrap(start,c)
+  observed:u32 = x86.mmio.read32(lvt)
+  configured:u32 = x86.mmio.read32(initial)
+  count:u32 = x86.mmio.read32(current)
+  division:u32 = x86.mmio.read32(divide)
+  vector:u64 = int.cast(observed) {"mode":"wrap"}
+  exact:bool = compare.eq(vector,expected)
+  elapsed:bool = compare.eq(count,stopped)
+  programmed:bool = compare.ne(configured,stopped)
+  scale:bool = compare.eq(division,by16)
+  expired:bool = bool.and(elapsed,programmed)
+  correct:bool = bool.and(exact,scale)
+  fired:bool = bool.and(expired,correct)
+  masked:u32 = bit.or(observed,disable)
+  _ = x86.mmio.write32(lvt,masked)
+  verify:u32 = x86.mmio.read32(lvt)
+  off:bool = compare.eq(verify,masked)
+  valid:bool = bool.and(fired,off)
+  branch valid tick(p,r,ticks,unit,vector,configured,count,division,verify) fail()
+block tick(base:u64,round:u64,address:u64,step:u64,v:u64,init:u32,n:u32,factor:u32,masked_value:u32)
+  z_tick:u64 = const() {"value":0}
+  limit:u64 = const() {"value":64}
+  prior_value:u64 = x86.atomic.cmpxchg64(address,z_tick,z_tick)
+  room:bool = compare.lt(prior_value,limit)
+  recent:bool = compare.ge(prior_value,round)
+  enough:bool = bool.and(room,recent)
+  branch enough advance(base,address,prior_value,step,v,init,masked_value) fail()
+block advance(root:u64,ptr:u64,prior_clock:u64,increment:u64,observed_lvt:u64,raw_count:u32,final_lvt:u32)
+  next:u64 = int.add.wrap(prior_clock,increment)
+  old:u64 = x86.atomic.cmpxchg64(ptr,prior_clock,next)
+  won:bool = compare.eq(old,prior_clock)
+  branch won record(root,prior_clock,next,observed_lvt,raw_count,final_lvt) fail()
+block record(origin:u64,index:u64,goal:u64,before:u64,raw:u32,lvt_after:u32)
+  location:u64 = const() {"value":4608}
+  stride:u64 = const() {"value":32}
+  nil:u64 = const() {"value":0}
+  area:u64 = int.add.wrap(origin,location)
+  delta:u64 = int.mul.wrap(index,stride)
+  row:u64 = int.add.wrap(area,delta)
+  init_value:u64 = int.cast(raw) {"mode":"wrap"}
+  after:u64 = int.cast(lvt_after) {"mode":"wrap"}
+  word:u64 = const() {"value":8}
+  two_words:u64 = const() {"value":16}
+  three_words:u64 = const() {"value":24}
+  second:u64 = int.add.wrap(row,word)
+  third_word:u64 = int.add.wrap(row,two_words)
+  fourth:u64 = int.add.wrap(row,three_words)
+  old0:u64 = x86.atomic.cmpxchg64(row,nil,goal)
+  old1:u64 = x86.atomic.cmpxchg64(second,nil,init_value)
+  old2:u64 = x86.atomic.cmpxchg64(third_word,nil,before)
+  old3:u64 = x86.atomic.cmpxchg64(fourth,nil,after)
+  old_bits1:u64 = bit.or(old0,old1)
+  old_bits2:u64 = bit.or(old2,old3)
+  old_bits3:u64 = bit.or(old_bits1,old_bits2)
+  clean:bool = compare.eq(old_bits3,nil)
+  result:u64 = select(clean,goal,nil)
+  ret(result)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
+fn f55(region:u64,cpu:u64,frame:u64,ticket:u64,result:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(region:u64,cpu:u64,frame:u64,ticket:u64,result:u64)
+  pool:u64 = const() {"value":4681728}
+  address:u64 = call(pool,cpu) {"function":"f56"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  limit:u64 = const() {"value":64}
+  last_off:u64 = const() {"value":24}
+  last_addr:u64 = int.add.wrap(region,last_off)
+  last:u64 = x86.atomic.cmpxchg64(last_addr,zero,zero)
+  now:u64 = x86.atomic.cmpxchg64(address,zero,zero)
+  elapsed:u64 = int.sub.wrap(now,last)
+  current:bool = compare.gt(now,last)
+  in_range:bool = compare.le(now,limit)
+  bounded:bool = compare.le(elapsed,three)
+  fresh:bool = bool.and(current,bounded)
+  valid:bool = bool.and(fresh,in_range)
+  branch valid inspect(cpu,frame,ticket,result,now,last_addr,last,elapsed,one,two,three,zero) fail()
+block inspect(c:u64,f:u64,k:u64,out:u64,t:u64,ptr:u64,prior:u64,shots:u64,unit:u64,second:u64,max:u64,z:u64)
+  delivered:u64 = bit.or(k,unit)
+  expired:u64 = bit.or(k,second)
+  signal:bool = compare.eq(out,delivered)
+  timeout:bool = compare.eq(out,expired)
+  complete:bool = bool.or(signal,timeout)
+  branch complete finish(c,f,out,t,ptr,prior) pending(c,f,k,out,t,shots,second,max,z)
+block finish(core:u64,fp:u64,r:u64,n:u64,p:u64,previous:u64)
+  old:u64 = x86.atomic.cmpxchg64(p,previous,n)
+  advanced:bool = compare.eq(old,previous)
+  branch advanced record(core,fp,r,n) fail()
+block pending(cp:u64,fr:u64,key:u64,res:u64,tick:u64,attempts:u64,slots:u64,maximum:u64,nil:u64)
+  shift:u64 = const() {"value":8}
+  byte:u64 = const() {"value":255}
+  high:u64 = int.shr.checked(key,shift)
+  id:u64 = bit.and(high,byte)
+  waiting:bool = compare.eq(res,nil)
+  inside:bool = compare.le(id,slots)
+  positive:bool = compare.gt(id,nil)
+  capacity:bool = compare.lt(attempts,maximum)
+  known:bool = bool.and(inside,positive)
+  room:bool = bool.and(waiting,capacity)
+  retry:bool = bool.and(known,room)
+  branch retry parked(cp,fr,key,tick,id,nil) fail()
+block parked(pc:u64,pf:u64,token:u64,clock:u64,task:u64,blank:u64)
+  first:u64 = const() {"value":4685824}
+  step:u64 = const() {"value":1}
+  word:u64 = const() {"value":8}
+  base_ready:u64 = const() {"value":56}
+  waiter_off:u64 = const() {"value":16}
+  due_off:u64 = const() {"value":24}
+  stride:u64 = const() {"value":32768}
+  remove_owner:u64 = const() {"value":18446744073692839935}
+  slot:u64 = int.sub.wrap(task,step)
+  delta:u64 = int.mul.wrap(slot,stride)
+  page:u64 = int.add.wrap(first,delta)
+  entry:u64 = int.mul.wrap(task,word)
+  ready_off:u64 = int.add.wrap(base_ready,entry)
+  idle:u64 = bit.and(token,remove_owner)
+  expected:u64 = bit.or(idle,step)
+  registered:u64 = call(page,waiter_off) {"function":"f16"}
+  due:u64 = call(page,due_off) {"function":"f16"}
+  active:u64 = call(page,ready_off) {"function":"f16"}
+  same:bool = compare.eq(registered,token)
+  early:bool = compare.lt(clock,due)
+  held:bool = compare.eq(active,expected)
+  matching:bool = bool.and(same,held)
+  allowed:bool = bool.and(early,matching)
+  branch allowed record(pc,pf,blank,clock) fail()
+block record(actor:u64,interrupted:u64,answer:u64,instant:u64)
+  head:u64 = const() {"value":4227072}
+  half:u64 = const() {"value":2048}
+  size:u64 = const() {"value":32}
+  none0:u64 = const() {"value":0}
+  single:u64 = const() {"value":1}
+  off1:u64 = const() {"value":8}
+  off2:u64 = const() {"value":16}
+  off3:u64 = const() {"value":24}
+  remote:u64 = int.add.wrap(head,half)
+  local:bool = compare.eq(actor,none0)
+  start:u64 = select(local,head,remote)
+  index:u64 = int.sub.wrap(instant,single)
+  offset:u64 = int.mul.wrap(index,size)
+  ptr0:u64 = int.add.wrap(start,offset)
+  ptr1:u64 = int.add.wrap(ptr0,off1)
+  ptr2:u64 = int.add.wrap(ptr0,off2)
+  ptr3:u64 = int.add.wrap(ptr0,off3)
+  pc_off:u64 = const() {"value":120}
+  fl_off:u64 = const() {"value":136}
+  ip:u64 = call(interrupted,pc_off) {"function":"f16"}
+  flags:u64 = call(interrupted,fl_off) {"function":"f16"}
+  old0:u64 = x86.atomic.cmpxchg64(ptr0,none0,answer)
+  old1:u64 = x86.atomic.cmpxchg64(ptr1,none0,interrupted)
+  old2:u64 = x86.atomic.cmpxchg64(ptr2,none0,ip)
+  old3:u64 = x86.atomic.cmpxchg64(ptr3,none0,flags)
+  pair0:u64 = bit.or(old0,old1)
+  pair1:u64 = bit.or(old2,old3)
+  occupied:u64 = bit.or(pair0,pair1)
+  clean:bool = compare.eq(occupied,none0)
+  status:u64 = select(clean,single,none0)
+  ret(status)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end

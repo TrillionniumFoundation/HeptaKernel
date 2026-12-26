@@ -1,0 +1,34 @@
+block clock(ga:u64,gc:u64,gf:u64,gr:u64,gb:u64,gn:u64,go:u64,gi:u64,gt:u64)
+  current:u64 = call(ga,gc,gr) {"function":"f54"}
+  count_limit:u64 = const() {"value":64}
+  within:bool = compare.le(current,count_limit)
+  at_least:bool = compare.ge(current,gt)
+  synced:bool = bool.and(within,at_least)
+  branch synced task(ga,gc,gf,gr,gb,gn,go,gi) fail()
+block arbitrate(aa:u64,ac:u64,af:u64,ar:u64,ab:u64,an:u64,at:u64,ai:u64)
+  expired:u64 = const() {"value":2}
+  signaled:u64 = const() {"value":1}
+  result:u64 = call(ab,an,ac,at,at,af) {"function":"f10"}
+  wanted:u64 = bit.or(at,expired)
+  completion:u64 = bit.or(at,signaled)
+  due:bool = compare.eq(result,wanted)
+  posted:bool = compare.eq(result,completion)
+  woke:bool = bool.or(due,posted)
+  recorded:u64 = call(aa,ac,af,at,result) {"function":"f55"}
+  event_ok:bool = compare.eq(recorded,signaled)
+  branch event_ok decide(aa,ac,af,ar,at,result,ai,woke) fail()
+block decide(da:u64,dc:u64,df:u64,dr:u64,dk:u64,dv:u64,di:u64,resolved:bool)
+  branch resolved record(da,dc,df,dr,dk,dv,di) retry(da,dr,df)
+block retry(local_region:u64,prior_round:u64,interrupt_fp:u64)
+  end_irq:u64 = const() {"value":4276093104}
+  service:u64 = const() {"value":4276093200}
+  empty:u32 = const() {"value":0}
+  _ = x86.mmio.write32(end_irq,empty)
+  pending:u32 = x86.mmio.read32(service)
+  reset:bool = compare.eq(pending,empty)
+  branch reset arm(local_region,prior_round,interrupt_fp) fail()
+block arm(adapter:u64,round_id:u64,interrupted:u64)
+  started:u64 = call(adapter,round_id) {"function":"f53"}
+  exact_one:u64 = const() {"value":1}
+  accepted:bool = compare.eq(started,exact_one)
+  branch accepted finish(interrupted) fail()

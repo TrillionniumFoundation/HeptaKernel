@@ -1,0 +1,11 @@
+fn f0(pool:u64,cpu:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(pool:u64,cpu:u64)
+  first:u64 = const() {"value":16}
+  width:u64 = const() {"value":8}
+  shift:u64 = const() {"value":1}
+  pair:u64 = int.shr.checked(cpu,shift)
+  offset:u64 = int.mul.wrap(pair,width)
+  base:u64 = int.add.wrap(pool,first)
+  location:u64 = int.add.wrap(base,offset)
+  ret(location)
+end
