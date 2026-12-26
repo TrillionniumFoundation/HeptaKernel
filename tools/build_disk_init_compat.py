@@ -55,8 +55,9 @@ def compose():
     return bridge + lookup + patch[cut:]
 
 
-def build(output, kernel, disjoint, core, resource, task, extended=False, *, timer=None, usercopy=None):
-    require(not (usercopy or timer) or extended, "timer and usercopy profiles require --extended")
+def build(output, kernel, disjoint, core, resource, task, extended=False, *, timer=None, usercopy=None,
+          descriptor=None):
+    require(not (usercopy or timer or descriptor) or extended, "extra providers require --extended")
     require(usercopy not in ("task", "directories", "rename"), "need the paired statx usercopy layout")
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=False)
@@ -70,9 +71,11 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
     link = boot.build(image, kernel, frame, digest(frame.read_bytes()), core_compiler=core,
                       resource_compiler=resource, task_compiler=task, directory_rename=usercopy is None,
                       resource_phase=extended, directory_statx=extended and usercopy is None,
-                      timer_compiler=timer, usercopy=usercopy)
-    count = 104 + int(timer is not None)
-    require(link["native_objects"] == count and link["assembly_calls"] == 28 - int(extended) - int(timer is not None)
+                      timer_compiler=timer, usercopy=usercopy, descriptor_compiler=descriptor)
+    extras = int(timer is not None) + int(descriptor is not None)
+    count = 104 + extras
+    require(link["native_objects"] == count and link["assembly_calls"] == 28 - int(extended) - extras
+            and ("descriptor_activation" in link) == (descriptor is not None)
             and ("timer_handoff" in link) == (timer is not None)
             and link["task_controls"].get("profile") == usercopy
             and ("directory_statx" in link["task_controls"]) == extended
@@ -81,6 +84,8 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
             "provider profile")
     objects = [*sorted((image / "native").glob("*.o")), image / "boot-observe.o",
                image / "boot-resources.o"]
+    if descriptor is not None:
+        objects.insert(-1, image / "descriptor-activate.o")
     if timer is not None:
         objects.insert(-1, image / "timer-handoff.o")
     require(len(objects) == count and objects[26].read_bytes() == frame.read_bytes()
@@ -101,8 +106,10 @@ if __name__ == "__main__":
         parser.add_argument("--" + profile + "-compiler", required=True, type=Path)
     parser.add_argument("--extended", action="store_true", help="include live statx and native phase 2")
     parser.add_argument("--timer-compiler", type=Path, help="also fold in the native timer handoff")
+    parser.add_argument("--descriptor-compiler", type=Path, help="construct and activate IDT/TSS from HIA")
     parser.add_argument("--usercopy", help="paired usercopy profile from disk_init_usercopy_profiles")
     args = parser.parse_args()
     print(json.dumps(build(args.output, args.kernel_compiler, args.disjoint_compiler, args.core_compiler,
                            args.resource_compiler, args.task_compiler, args.extended,
-                           timer=args.timer_compiler, usercopy=args.usercopy)["link"], sort_keys=True))
+                           timer=args.timer_compiler, usercopy=args.usercopy,
+                           descriptor=args.descriptor_compiler)["link"], sort_keys=True))
