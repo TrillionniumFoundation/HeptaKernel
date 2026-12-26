@@ -115,6 +115,8 @@ def apply(ctx, page, nr, args, metadata=None):
 def frame_check(ns, nr, args, page, expected, ctx, rc):
     frame = frames.registers(TAG | nr, args[:3])
     frame[5] = args[3]
+    if len(args) == 5:
+        frame[7] = args[4]
     roots = [struct.pack("<20Q", *frame), bytes(page), bytes(ns.ctx)]
     buffers = [C.create_string_buffer(frames.CANARY + data + frames.CANARY, len(data) + 128)
                for data in roots]
