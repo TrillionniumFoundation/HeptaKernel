@@ -1,0 +1,28 @@
+fn f41(table:u64,slot:u64,key:u64,old:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(table:u64,slot:u64,key:u64,old:u64)
+  zero:u64 = const() {"value":0}
+  pristine:bool = compare.eq(old,zero)
+  branch pristine done(key) previous(table,slot,key,old)
+block previous(root:u64,sp:u64,next:u64,prior_word:u64)
+  tag:u64 = const() {"value":4}
+  one:u64 = const() {"value":1}
+  prior:u64 = int.sub.wrap(prior_word,tag)
+  shift:u64 = const() {"value":16}
+  bits:u64 = const() {"value":255}
+  serial:u64 = const() {"value":24}
+  high:u64 = int.shr.checked(prior,shift)
+  owner:u64 = bit.and(high,bits)
+  cpu_id:u64 = int.sub.wrap(owner,one)
+  address:u64 = call(root,cpu_id,prior) {"function":"f42"}
+  before:u64 = int.shr.checked(prior,serial)
+  after:u64 = int.shr.checked(next,serial)
+  same:bool = compare.eq(address,sp)
+  newer:bool = compare.gt(after,before)
+  fresh:bool = bool.and(same,newer)
+  branch fresh done(next) fail()
+block done(value:u64)
+  ret(value)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
