@@ -10,6 +10,8 @@ import check_disk_init_fault_stack as binding
 from virtio_blk_legacy_support import elf
 
 SYMBOL = "native_disk_init_snapshot_import"
+VIEWS = "native_disk_init_snapshot_views"
+VIEW_ENTRY = ROOT / "src/disk_init_snapshot_views.inc.hepta"
 SNAPSHOT = "native_vfs_snapshot"
 PREPARE = "native_disk_init_import_prepare"
 SOURCE = ROOT / "src/disk_init_snapshot_import.inc.hepta"
@@ -26,9 +28,14 @@ def predecessor():
     return data
 
 
-def source():
+def source(views=False):
     body = predecessor()[len(HEADER):].replace(b"fn f0(", b"fn disk_init_read_snapshot(", 1)
-    return HEADER + SOURCE.read_bytes() + body
+    caller = SOURCE.read_bytes()
+    if views:
+        marker = b"block snapshot(base:u64)"
+        require(caller.count(marker) == 1, "lost snapshot entry")
+        caller = VIEW_ENTRY.read_bytes() + caller[caller.index(marker):]
+    return HEADER + caller + body
 
 
 def alias(output, data, stem, symbol):
@@ -44,11 +51,11 @@ def alias(output, data, stem, symbol):
     return obj
 
 
-def private_binding(original, obj):
+def private_binding(original, obj, *, views=False):
     require(digest(original) == PARENT, "unexpected snapshot object")
     prior, new = elf(original.read_bytes()), elf(obj.read_bytes())
     old_wrapper = prior["symbols"][SNAPSHOT]["value"]
-    new_wrapper = new["symbols"][SYMBOL]["value"]
+    new_wrapper = new["symbols"][VIEWS if views else SYMBOL]["value"]
     first = new_wrapper - old_wrapper
     old = prior["sections"][".text"]["data"][:old_wrapper]
     text = new["sections"][".text"]["data"]
@@ -60,7 +67,7 @@ def private_binding(original, obj):
                 snapshot_offset=first, snapshot_return=calls[0] + 5)
 
 
-def compile_snapshot(output, compiler, objects):
+def compile_snapshot(output, compiler, objects, *, views=False):
     compiler = compiler.resolve(strict=True)
     lock = json.loads((ROOT / "compatibility/hia-kernel-toolchain-lock.json").read_bytes())
     require(digest(compiler) == lock["compiler_sha256"] == COMPILER and digest(objects[96]) == OLD_PREPARE,
@@ -68,15 +75,15 @@ def compile_snapshot(output, compiler, objects):
     prior = run(compiler, input=predecessor(), cwd=output, env={"PATH": ""})
     prior_object = alias(output, prior, "snapshot-original", SNAPSHOT)
     require(digest(prior_object) == digest(objects[36]) == PARENT, "could not reproduce original snapshot")
-    data = source()
+    data = source(views)
     raw = run(compiler, input=data, cwd=output, env={"PATH": ""})
     require(raw and raw == run(compiler, input=data, cwd=output, env={"PATH": ""}) and
-            digest(compiler) == COMPILER and source() == data, "unstable snapshot compilation")
-    obj = alias(output, raw, "snapshot-import", SYMBOL)
+            digest(compiler) == COMPILER and source(views) == data, "unstable snapshot compilation")
+    obj = alias(output, raw, "snapshot-import", VIEWS if views else SYMBOL)
     (output / "snapshot-import.hepta").write_bytes(data)
     return obj, dict(source_sha256=sha256(data).hexdigest(), object_sha256=digest(obj),
                      compiler_sha256=COMPILER, previous_sha256=PARENT, prepare_sha256=OLD_PREPARE,
-                     **private_binding(objects[36], obj))
+                     **private_binding(objects[36], obj, views=views))
 
 
 def compose(assembly):
@@ -96,7 +103,7 @@ snapshot_import_call_return:
 """ + assembly[right:]
 
 
-def bind(image, s):
+def bind(image, s, *, combined=False):
     require(s["exec_fetch_context"] == s["runtime_state"] == 0x400070 and
             s["exec_fetch_context_end"] == 0x400270 and s["__kernel_end"] <= 0x5DF000 and
             s["DMA"] == 0x5E0000 and s["CTX"] == 0x5F0000 and
@@ -112,13 +119,17 @@ def bind(image, s):
         code.extend(prefix)
         code.extend(struct.pack("<i", s[name] - start - len(code) - 4))
 
-    rel(b"\x48\x8d\x3d", "exec_fetch_context")
-    code.extend(b"\xbe" + struct.pack("<I", 512))
-    require(start + len(code) == s["snapshot_import_call_site"], "snapshot setup differs")
-    rel(b"\xe8", SYMBOL)
-    require(start + len(code) == s["snapshot_import_call_return"], "snapshot call differs")
-    code.extend(b"\x48\x85\xc0")
-    rel(b"\x0f\x85", "fatal_status")
+    if combined:
+        require("snapshot_import_call_site" not in s and SYMBOL not in s and VIEWS in s and
+                start == s["snapshot_resources_guard_return"], "old snapshot transport retained")
+    else:
+        rel(b"\x48\x8d\x3d", "exec_fetch_context")
+        code.extend(b"\xbe" + struct.pack("<I", 512))
+        require(start + len(code) == s["snapshot_import_call_site"], "snapshot setup differs")
+        rel(b"\xe8", SYMBOL)
+        require(start + len(code) == s["snapshot_import_call_return"], "snapshot call differs")
+        code.extend(b"\x48\x85\xc0")
+        rel(b"\x0f\x85", "fatal_status")
     require(start + len(code) == s["import_arguments_site"], "snapshot guard differs")
     code.extend(b"\xbf" + struct.pack("<I", s["DISK"]))
     code.extend(b"\xbe" + struct.pack("<I", s["DISK_BYTES"]))

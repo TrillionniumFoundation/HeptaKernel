@@ -114,7 +114,7 @@ def rows_for(images, objects, symbols):
 def bind_transport(image, s, base, observe, coordinated=False, activation=False, resources=False,
                    resource_phase=False, timer_handoff=False, descriptor=False, snapshot=False, anon_stack=False,
                    capture_admit=False, exec_result=False, stop_outcome=False, anon_context=False, loader_context=False,
-                   timer_roots=False, pages_loader=False):
+                   timer_roots=False, pages_loader=False, snapcall=False):
     def rel(opcode, target):
         return opcode + struct.pack("<i", target - (start + len(code) + len(opcode) + 4))
 
@@ -157,7 +157,7 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
         tables.bind(image, s)
     if snapshot:
         import disk_init_snapshot_import as reader
-        reader.bind(image, s)
+        reader.bind(image, s, combined=snapcall)
     if anon_stack:
         import disk_init_anon_stack as anon
         anon.bind(image, s, context=anon_context, loader=loader_context)
@@ -211,7 +211,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           directory_rename=False, directory_statx=False, timer_compiler=None, usercopy=None,
           descriptor_compiler=None, snapshot_compiler=None, anon_compiler=None, capture_compiler=None,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
-          timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod"):
+          timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
+          snapcall_compiler=None):
     require(file_ops_compiler is not None or file_profile == "mknod", "missing split provider")
     require(file_ops_compiler is None or usercopy == "signal-wait", "file operations require signal-wait")
     timer_handoff = timer_compiler is not None
@@ -236,6 +237,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         directory_rename = usercopy not in ("task", "directories")
         directory_statx = directory_rename and usercopy != "rename"
     resources = resource_compiler is not None
+    snapcall = snapcall_compiler is not None
+    require(not snapcall or (resources and snapshot),
+            "Snap-call requires --resource-compiler and --snapshot-compiler")
     require(type(resource_phase) is bool and (not resource_phase or resources),
             "HIA phase publication requires the resource profile")
     require(not directory_statx or (directory_rename and frame_bridge is not None and
@@ -293,7 +297,12 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if snapshot:
         import disk_init_snapshot_import as reader
         caller = reader.compose(caller)
-        snapshot_object, reader_info = reader.compile_snapshot(output, snapshot_compiler, objects)
+        snapshot_object, reader_info = reader.compile_snapshot(output, snapshot_compiler, objects, views=snapcall)
+    if snapcall:
+        import disk_init_resource_snapshot as io
+        caller = io.compose(caller)
+        resource_object, startup = io.compile_owner(output, snapcall_compiler, objects, resource_object,
+                                                    startup, snapshot_object, phase=resource_phase)
     if anon_stack:
         import disk_init_anon_stack as anon
         caller = anon.compose(caller, context=anon_context)
@@ -405,19 +414,19 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 "ELF symbols differ")
         bind_transport(parsed, symbols, base, observe, coordinated, activation, resources,
                        resource_phase, timer_handoff, descriptor, snapshot, anon_stack, capture_admit, exec_result,
-                       stop_outcome, anon_context, loader_context, timer_roots, pages_loader)
+                       stop_outcome, anon_context, loader_context, timer_roots, pages_loader, snapcall)
     if timer_handoff:
         timer_info = timer.metadata(objects, pinned, images, timer_object, fixed=timer_roots)
         if timer_roots:
             timer_info["fixed_roots"] = True
     if anon_stack:
         anon_info.update(anon.metadata(objects, pinned, images, anon_object, context=anon_context))
-    if activation or resources or descriptor or stop_outcome:
+    if activation or (resources and not snapcall) or descriptor or stop_outcome:
         from disk_init_device_activate import bind_metadata
         parts = dict(descriptor=descriptor_part, stop=stop_info)
         if activation:
             metadata = bind_metadata(objects, pinned, images, activated, activation_object, **parts)
-        elif resources:
+        elif resources and not snapcall:
             metadata = bind_metadata(objects, pinned, images, startup, resource_object,
                                      imports=resource.IMPORTS, exports=resource.EXPORTS, **parts)
         else:
@@ -435,6 +444,13 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 and pinned[index] == pages.contract.OBJECT and pinned[84] == pages.contract.PAGE_OBJECT
                 and pinned[objects.index(loader_object)] == pages.contract.VIEW_OBJECT,
                 "Load-call object binding differs")
+    if snapcall:
+        io.contract.bind_images(images)
+        index = objects.index(resource_object)
+        expected = [io.contract.RECORDS[n - 2][0] for n in io.contract.ORDER]
+        require([call["target"] for call in rows[index]["relocations"]] == expected and
+                pinned[index] == io.contract.OBJECTS[resource_phase] and
+                pinned[objects.index(snapshot_object)] == io.contract.TERMINAL, "Snap-call binding differs")
     calls = sum(len(r["relocations"]) for r in rows)
     if coordinated:
         require([call["target"] for call in rows[-1]["relocations"]] == list(memory.PROVIDERS)
@@ -456,7 +472,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 "unexpected caller of the tagged stop ABI")
         require((SYMBOL not in symbols) == (not observe or folded), "observer link profile differs")
     if frame_bridge is None:
-        require(calls == 130 + 2 * coordinated + 3 * activation + 5 * resources + timer_handoff +
+        require(calls == 130 + 2 * coordinated + 3 * activation + 5 * resources + timer_handoff + snapcall +
                 3 * descriptor + 2 * anon_stack + capture_admit + 2 * exec_result + anon_context + 2 * pages_loader,
                 "original call inventory differs")
     bindings = [dict(bits=parsed["bits"], native=rows) for parsed in images]
@@ -500,7 +516,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                   assembly_calls=(31 if observe else 26) - coordinated - activation - 3 * resources
                   - (observe and resource_phase) - (observe and timer_handoff) - (observe and capture_admit)
                   - (observe and exec_result) - (observe and stop_outcome) - descriptor - snapshot
-                  - anon_stack - anon_context - pages_loader,
+                  - anon_stack - anon_context - pages_loader - snapcall,
                   caller_sha256=digest(source),
                   frame_bridge_sha256=pinned[26], replaced_frame_bridge=frame_bridge is not None,
                   source_sha256=digest(SOURCE) if observe else None,
@@ -544,12 +560,22 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         functions = {row["name"]: row["bytes"] for row in proofs["boot"]["functions"]}
         require(all(name in functions for name in (*resource.IMPORTS, resource.SYMBOL)) and
                 resource.device.INNER not in functions, "startup reachability differs")
-        require(sha256(resource.source(resource_phase)).hexdigest() == startup["source_sha256"] and
-                digest(resource_compiler) == startup["compiler_sha256"] and
-                digest(core_compiler) == startup["core_sha256"], "startup inputs changed during proof")
-        report["boot_resources"] = dict(startup, bytes_including_call=functions[resource.SYMBOL] + 8,
-            metadata_sha256=metadata["metadata_sha256"], bootcall_records=metadata["metadata_records"],
-            bootcall_relocations=metadata["external_call_sites"])
+        if snapcall:
+            require(sha256(io.source(resource_phase)).hexdigest() == startup["source_sha256"] and
+                    digest(output / "resource-snapshot.hepta") == startup["source_sha256"] and
+                    digest(output / "boot-resources.o") == startup["previous_sha256"] and
+                    digest(resource_compiler) == startup["previous_compiler_sha256"] and
+                    digest(snapcall_compiler) == startup["compiler_sha256"] and
+                    digest(core_compiler) == startup["core_sha256"] and
+                    digest(resource_object) == startup["object_sha256"], "Snap-call inputs changed")
+            report["boot_resources"] = dict(startup, bytes_including_call=functions[resource.SYMBOL] + 8)
+        else:
+            require(sha256(resource.source(resource_phase)).hexdigest() == startup["source_sha256"] and
+                    digest(resource_compiler) == startup["compiler_sha256"] and
+                    digest(core_compiler) == startup["core_sha256"], "startup inputs changed during proof")
+            report["boot_resources"] = dict(startup, bytes_including_call=functions[resource.SYMBOL] + 8,
+                metadata_sha256=metadata["metadata_sha256"], bootcall_records=metadata["metadata_records"],
+                bootcall_relocations=metadata["external_call_sites"])
         if resource_phase:
             report["boot_resources"]["publishes_phase"] = True
     if timer_handoff:
@@ -574,14 +600,15 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             bootcall_relocations=metadata["external_call_sites"])
     if snapshot:
         functions = {row["name"]: row["bytes"] for row in proofs["boot"]["functions"]}
-        require(reader.SYMBOL in functions and reader.SNAPSHOT not in functions and
+        reader_symbol = reader.VIEWS if snapcall else reader.SYMBOL
+        require(reader_symbol in functions and reader.SNAPSHOT not in functions and
                 reader.PREPARE not in functions and "ext2_vfs_import" in functions,
                 "snapshot reachability differs")
-        require(sha256(reader.source()).hexdigest() == reader_info["source_sha256"] and
+        require(sha256(reader.source(snapcall)).hexdigest() == reader_info["source_sha256"] and
                 digest(output / "snapshot-import.hepta") == reader_info["source_sha256"] and
                 digest(snapshot_compiler) == reader_info["compiler_sha256"] and
                 digest(snapshot_object) == reader_info["object_sha256"], "snapshot inputs changed during proof")
-        report["snapshot_import"] = dict(reader_info, bytes_including_call=functions[reader.SYMBOL] + 8)
+        report["snapshot_import"] = dict(reader_info, bytes_including_call=functions[reader_symbol] + 8)
     if anon_stack:
         functions = {row["name"]: row["bytes"] for row in proofs["boot"]["functions"]}
         require(all(k in functions for k in (anon.SYMBOL, anon.INIT, anon.STACK, anon.PROVIDER)) and
@@ -662,6 +689,7 @@ if __name__ == "__main__":
     parser.add_argument("--loader-compiler", type=Path, help="transfer the context request after HIA alias retirement")
     parser.add_argument("--timer-roots", action="store_true", help="bind IRQ and GS addresses in Timer-call HIA")
     parser.add_argument("--pages-compiler", type=Path, help="retire loader aliases only after HIA page success")
+    parser.add_argument("--snapcall-compiler", type=Path, help="read a snapshot under the HIA resource caller")
     args = parser.parse_args()
     print(json.dumps(build(args.output, args.compiler, args.frame_bridge, args.frame_sha256,
                            memory_compiler=args.memory_compiler, core_compiler=args.core_compiler,
@@ -673,4 +701,4 @@ if __name__ == "__main__":
                            capture_compiler=args.capture_compiler, exec_compiler=args.exec_compiler,
                            stop_compiler=args.stop_compiler, anon_context=args.anon_context,
                            loader_compiler=args.loader_compiler, timer_roots=args.timer_roots,
-                           pages_compiler=args.pages_compiler), sort_keys=True))
+                           pages_compiler=args.pages_compiler, snapcall_compiler=args.snapcall_compiler), sort_keys=True))

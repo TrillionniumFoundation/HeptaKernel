@@ -6,7 +6,17 @@
 #include <string.h>
 #include <sys/mman.h>
 
+#if VIEWS
+extern uint64_t native_disk_init_snapshot_views(uint64_t, uint64_t, uint64_t, uint64_t);
+
+static uint64_t invoke(uint64_t runtime, uint64_t bytes)
+{
+    return native_disk_init_snapshot_views(runtime, bytes, 0x5f0000, 256);
+}
+#else
 extern uint64_t native_disk_init_snapshot_import(uint64_t, uint64_t);
+#define invoke native_disk_init_snapshot_import
+#endif
 
 static int reserve(uintptr_t at, size_t bytes)
 {
@@ -31,8 +41,13 @@ int main(void)
         return 1;
     for (unsigned bit = 0; bit < 64; bit++) {
         uint64_t flip = (uint64_t)1 << bit;
-        if (native_disk_init_snapshot_import(runtime ^ flip, 512) != (uint64_t)-22 ||
-            native_disk_init_snapshot_import(runtime, 512 ^ flip) != (uint64_t)-22)
+#if VIEWS
+        if (native_disk_init_snapshot_views(runtime, 512, 0x5f0000 ^ flip, 256) != (uint64_t)-22 ||
+            native_disk_init_snapshot_views(runtime, 512, 0x5f0000, 256 ^ flip) != (uint64_t)-22)
+            return 10;
+#endif
+        if (invoke(runtime ^ flip, 512) != (uint64_t)-22 ||
+            invoke(runtime, 512 ^ flip) != (uint64_t)-22)
             return 2;
     }
     if (mprotect(page, 4096, rw) || mprotect(ctx, 4096, rw) ||
@@ -63,7 +78,7 @@ int main(void)
         memset(disk, 0xa5, size);
         if (!completed && (mprotect(disk, size, PROT_NONE) || mprotect(page, 4096, PROT_NONE)))
             return 5;
-        uint64_t result = native_disk_init_snapshot_import(runtime, 512);
+        uint64_t result = invoke(runtime, 512);
         if (!completed && (mprotect(page, 4096, rw) || mprotect(disk, size, rw)))
             return 6;
         if (completed) {

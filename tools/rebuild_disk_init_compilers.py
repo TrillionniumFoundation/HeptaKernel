@@ -30,6 +30,14 @@ PROFILES = {
     "loadcall": ("compatibility/hia-loadcall/toolchain-lock.json", "tools/hia_loadcall_overlay.py",
                  "src/disk_init_pages_loader.hepta",
                  "3cbafcfa2e05ac14faa31302d070accbc62601c8ae732f3c87d93f2accb87f8f"),
+    "snapcall": ("compatibility/hia-snapcall/toolchain-lock.json", "tools/hia_snapcall_overlay.py",
+                 "tests/fixtures/disk_init_snapcall_probe.hepta",
+                 "3ea2204a87d0f04005cb0c417aa8aac67bd670dcc0646022376b6404e5361127"),
+}
+SNAPSHOT_INPUTS = {
+    "compatibility/hia-snapcall/toolchain-lock.json": "80822d7dd58e9c517350842c19610ce546ed4b53795a79ccf2c4cba75068c011",
+    "tools/hia_snapcall_overlay.py": "4b5ed6edb5cb869c80977dc7a3828550c13167984dd69a852eff98f9d06c08c9",
+    "tests/fixtures/disk_init_snapcall_probe.hepta": "fe1e26659941812ac4c7c98bc3560e76cf2a28eccfa4bfccca4f2c7efc4a6848",
 }
 LOADER_INPUTS = {
     "compatibility/hia-loadcall/toolchain-lock.json": "4fd9860e3211f6b76cf930692ed247e4284e342352b81f970740c48dc767b3a1",
@@ -65,7 +73,7 @@ def checked(path, expected):
     return data
 
 
-def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loader=False):
+def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loader=False, with_snapcall=False):
     manifest = json.loads(checked(MANIFEST, MANIFEST_SHA))
     if with_timer:
         manifest["kernel"].update(TIMER_INPUTS)
@@ -73,6 +81,8 @@ def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loa
         manifest["kernel"].update(ANON_INPUTS)
     if with_loader:
         manifest["kernel"].update(LOADER_INPUTS)
+    if with_snapcall:
+        manifest["kernel"].update(SNAPSHOT_INPUTS)
     roots = {"hepta": root, "kernel": ROOT}
     # Only these exact bytes are copied to the isolated authoring tree.
     files = {f"{key}/{path}": checked(base / path, digest)
@@ -86,7 +96,7 @@ def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loa
     locks = {}
     for name, (lock_path, *_) in PROFILES.items():
         if ((name == "timercall" and not with_timer) or (name == "anoncall" and not with_anon)
-                or (name == "loadcall" and not with_loader)):
+                or (name == "loadcall" and not with_loader) or (name == "snapcall" and not with_snapcall)):
             continue
         lock = locks[name] = json.loads(files["kernel/" + lock_path])
         require(lock["core_authoring_commit"] == core["commit"] and
@@ -179,10 +189,10 @@ def check_tree(output, locks):
     return profiles
 
 
-def restore(root, kernel_compiler, output, verify=False, *, with_timer=False, with_anon=False, with_loader=False):
+def restore(root, kernel_compiler, output, verify=False, *, with_timer=False, with_anon=False, with_loader=False, with_snapcall=False):
     require(not output.is_symlink(), "linked compiler root")
     output = output.resolve()
-    options = dict(with_timer=with_timer, with_anon=with_anon, with_loader=with_loader)
+    options = dict(with_timer=with_timer, with_anon=with_anon, with_loader=with_loader, with_snapcall=with_snapcall)
     files, producer, locks = inputs(root, kernel_compiler, **options)
     if not verify:
         if output.exists():
@@ -222,6 +232,8 @@ if __name__ == "__main__":
     parser.add_argument("--with-timer", action="store_true", help="also reproduce the Timer-call compiler")
     parser.add_argument("--with-anon", action="store_true", help="also reproduce the Anon-call compiler")
     parser.add_argument("--with-loader", action="store_true", help="also reproduce the Load-call compiler")
+    parser.add_argument("--with-snapcall", action="store_true", help="also reproduce the Snap-call compiler")
     args = parser.parse_args()
     print(json.dumps(restore(args.root, args.kernel_compiler, args.output, args.verify,
-                             with_timer=args.with_timer, with_anon=args.with_anon, with_loader=args.with_loader), sort_keys=True))
+                             with_timer=args.with_timer, with_anon=args.with_anon,
+                             with_loader=args.with_loader, with_snapcall=args.with_snapcall), sort_keys=True))

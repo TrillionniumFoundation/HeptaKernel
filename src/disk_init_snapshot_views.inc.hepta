@@ -1,0 +1,14 @@
+fn f0(runtime:u64,length:u64,control:u64,extent:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(runtime:u64,length:u64,control:u64,extent:u64)
+  expected:u64 = const() {"value":4194416}
+  required:u64 = const() {"value":512}
+  context:u64 = const() {"value":6225920}
+  context_bytes:u64 = const() {"value":256}
+  address_ok:bool = compare.eq(runtime,expected)
+  size_ok:bool = compare.eq(length,required)
+  context_ok:bool = compare.eq(control,context)
+  extent_ok:bool = compare.eq(extent,context_bytes)
+  valid_runtime:bool = bool.and(address_ok,size_ok)
+  valid_control:bool = bool.and(context_ok,extent_ok)
+  valid:bool = bool.and(valid_runtime,valid_control)
+  branch valid snapshot(runtime) invalid()

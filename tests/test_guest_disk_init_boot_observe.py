@@ -42,6 +42,7 @@ TABLES = "native_disk_init_descriptor_tables"
 IDT = "native_disk_init_idt_activate"
 TSS = "native_disk_init_tss_activate"
 SNAPSHOT = "native_disk_init_snapshot_import"
+SNAPSHOT_VIEWS = "native_disk_init_snapshot_views"
 IMPORT = "ext2_vfs_import"
 SHORT = "short-disk"
 EINVAL = 2**64 - 22
@@ -84,7 +85,7 @@ def stimulus(case):
     return image[:-512] if case == SHORT else image
 
 
-def startup_trace(s):
+def startup_trace(s, *, memory_refusal=False):
     top = s["boot_top"]
     combined = RESOURCES in s
     owner_bytes = 1552 if PHASE in s else 1504
@@ -113,9 +114,8 @@ def startup_trace(s):
                                     RSI=32, RDX=s["exec_fetch_context"], RCX=512, R8=0x5F0000, R9=256)))
     if ACTIVATE in s or combined:
         root = s["pml4"]
-        # The private activation body consumes 1040 bytes. Its CR3/PIC
-        # helper consumes 1120 more before calling the two terminals.
-        outer = top - (owner_bytes if combined else 128) - 1040
+        # The Snap-call body also holds the two views through the disk read.
+        outer = top - (owner_bytes if combined else 128) - (1120 if SNAPSHOT_VIEWS in s else 1040)
         inner = outer - 1120
         returned = "boot_resources_call_return" if combined else "device_activate_call_return"
         rows.extend([
@@ -126,8 +126,9 @@ def startup_trace(s):
             (PREPARE, dict(RIP=s[PREPARE], RSP=outer - 8, RDI=s["exec_fetch_context"],
                            RSI=512, RDX=0x5F0000, RCX=256, CR3=root)),
             ("", dict(RIP=s["prepare_return"], RSP=outer, RAX=0)),
-            ("", dict(RIP=s[returned], RSP=top, RAX=0)),
         ])
+        if SNAPSHOT_VIEWS not in s or memory_refusal:
+            rows.append(("", dict(RIP=s[returned], RSP=top, RAX=0)))
     return rows
 
 
@@ -181,14 +182,21 @@ def check_descriptor_registers(block, symbols, index):
 def snapshot_trace(s, short=False):
     top = s["boot_top"]
     # kernel-tlb uses separate argument and result areas for its private calls.
-    before = top - 1152
+    views = SNAPSHOT_VIEWS in s
+    name = SNAPSHOT_VIEWS if views else SNAPSHOT
+    root = top - (1552 if PHASE in s else 1504) - 1120 if views else top
+    before = root - (1312 if views else 1152)
+    device = dict(RDX=0x5F0000, RCX=256, CR3=s["pml4"]) if views else {}
     result = EINVAL if short else 0
     calls = [
-        (SNAPSHOT, dict(RIP=s[SNAPSHOT], RSP=top - 8, RDI=s["runtime_state"], RSI=512)),
+        (name, dict(RIP=s[name], RSP=root - 8, RDI=s["runtime_state"], RSI=512, **device)),
         ("", dict(RIP=s["snapshot_private"], RSP=before - 8, RDI=before, RSI=before + 512)),
         ("", dict(RIP=s["snapshot_private_return"], RSP=before, RAX=result)),
-        ("", dict(RIP=s["snapshot_import_call_return"], RSP=top, RAX=result)),
     ]
+    if views:
+        calls.append(("", dict(RIP=s["snapshot_views_return"], RSP=root, RAX=result, CR3=s["pml4"])))
+    end = "boot_resources_call_return" if views else "snapshot_import_call_return"
+    calls.append(("", dict(RIP=s[end], RSP=top, RAX=result)))
     if not short:
         calls.extend([
             (IMPORT, dict(RIP=s[IMPORT], RSP=top - 8, RDI=s["DISK"], RSI=4194304,
@@ -396,7 +404,7 @@ def trace_points(symbols, case=None):
         points.extend(expected["RIP"] for _, expected in handoff_trace(symbols))
     if DESCRIPTOR in symbols:
         points.extend(expected["RIP"] for _, expected in descriptor_trace(symbols))
-    if SNAPSHOT in symbols:
+    if (SNAPSHOT in symbols or SNAPSHOT_VIEWS in symbols):
         points.extend(expected["RIP"] for _, expected in snapshot_trace(symbols))
     if EXEC in symbols:
         points.extend(expected["RIP"] for _, expected in exec_trace(symbols))
@@ -415,7 +423,7 @@ def check_trace(text, symbols, case, *, stack_page=None):
         require(RESOURCES in symbols, "low-memory cases require the resource profile")
         events = (0,) if case == "low-admit" else (0, 1)
     if case == SHORT:
-        require(SNAPSHOT in symbols, "short disk requires snapshot ownership")
+        require((SNAPSHOT in symbols or SNAPSHOT_VIEWS in symbols), "short disk requires snapshot ownership")
         events = (0, 1)
     points = trace_points(symbols, case)
     top = symbols["boot_top"]
@@ -448,14 +456,14 @@ def check_trace(text, symbols, case, *, stack_page=None):
                           RAX=ENOMEM if case == "low-admit" else 0)),
             ])
         if event == 1:
-            startup = startup_trace(symbols)
+            startup = startup_trace(symbols, memory_refusal=case in LOW_MEMORY)
             if case == "low-claim":
                 # Return directly from first claim. Keep all subsequent
                 # provider entries in the trace filter to detect execution.
                 startup = [*startup[:3], startup[-1]]
                 startup[2][1]["RAX"] = startup[3][1]["RAX"] = ENOMEM
             boundaries.extend(startup)
-            if SNAPSHOT in symbols and case not in LOW_MEMORY:
+            if (SNAPSHOT in symbols or SNAPSHOT_VIEWS in symbols) and case not in LOW_MEMORY:
                 boundaries.extend(snapshot_trace(symbols, case == SHORT))
             if EXEC in symbols and case not in LOW_MEMORY and case != SHORT:
                 boundaries.extend(exec_trace(symbols, case))
@@ -491,7 +499,7 @@ def check_snapshot(case, state, cpu, symbols, record):
             state[15] == int(case != "exit"), "entry count, caller stack or stop differs")
     admission = [1, ENOMEM if case == "low-admit" else 0, int(case not in LOW_MEMORY)]
     require(state[16:19] == admission, "memory admission observations differ")
-    if SNAPSHOT in symbols:
+    if (SNAPSHOT in symbols or SNAPSHOT_VIEWS in symbols):
         require(state[7] == int(case not in LOW_MEMORY and case != SHORT), "import count differs")
     if EXEC in symbols:
         counts = [0, 0] if case in LOW_MEMORY or case == SHORT else [1, 0] if case == MISSING else [2, 1]
@@ -532,7 +540,7 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     terminal_commands = 6 + (ACTIVATE in symbols) + 2 * (RESOURCES in symbols) + (case in LOW_MEMORY)
     terminal_commands += HANDOFF in symbols
     terminal_commands += 2 * (DESCRIPTOR in symbols)
-    terminal_commands += SNAPSHOT in symbols
+    terminal_commands += (SNAPSHOT in symbols or SNAPSHOT_VIEWS in symbols)
     entered = case in ("exit", "ud2")
     anon_reads = (5 if entered else 2) if ANON in symbols else 0
     anon_reads += 4 * (CONTEXT_COPY in symbols) + 2 * (PAGES_LOADER in symbols)
@@ -603,7 +611,7 @@ def replay(row, qemu, kernel, symbols, output, board, case):
         stack_page = anon_observations(read, symbols, state, entered)
         require(next(anon_tx, None) is None, "unexpected stack observations")
         activation = activation[:-anon_reads]
-    if SNAPSHOT in symbols:
+    if (SNAPSHOT in symbols or SNAPSHOT_VIEWS in symbols):
         reads = f"xp /1gx 0x{symbols['CTX'] + 80:x}"
         expected = 0 if case in LOW_MEMORY else (8191 if case == SHORT else 8192)
         require(physical_words(reads, monitor(activation[-1], reads)) == [expected],
@@ -653,7 +661,7 @@ def guest(qemu, kernel, symbols, output, board, case):
         if case in LOW_MEMORY:
             last = symbols["memory_call_return" if case == "low-admit" else "boot_resources_call_return"]
         elif case == SHORT:
-            last = symbols["snapshot_import_call_return"]
+            last = symbols["boot_resources_call_return" if SNAPSHOT_VIEWS in symbols else "snapshot_import_call_return"]
         elif final_event == "handoff" and HANDOFF in symbols:
             last = symbols["timer_handoff_call_return"]
         elif final_event == "refusal" and EXEC in symbols:
@@ -694,7 +702,7 @@ def guest(qemu, kernel, symbols, output, board, case):
         if DESCRIPTOR in symbols:
             monitor.physical(symbols["descriptor_state"], 6)
             monitor.physical(symbols["activation_state"], 4)
-        if SNAPSHOT in symbols:
+        if (SNAPSHOT in symbols or SNAPSHOT_VIEWS in symbols):
             monitor.physical(symbols["CTX"] + 80, 1)
         stack_page = None
         if ANON in symbols:
@@ -738,6 +746,7 @@ def checked_symbols(build):
     timer = "timer_handoff" in report
     descriptor = "descriptor_activation" in report
     snapshot = "snapshot_import" in report
+    snapcall = report.get("boot_resources", {}).get("reads_snapshot", False)
     anon = "anon_stack" in report
     captured = "capture_admit" in report
     executed = "exec_result" in report
@@ -788,8 +797,13 @@ def checked_symbols(build):
         import bootcall_contract
         returns = {RELOAD: "reload_return", PIC: "pic_return", PREPARE: "prepare_return"}
         if combined:
-            import disk_init_boot_resources as owner
-            obj = build / "boot-resources.o"
+            if snapcall:
+                import disk_init_resource_snapshot as owner
+                obj = build / "resource-snapshot.o"
+                returns[SNAPSHOT_VIEWS] = "snapshot_views_return"
+            else:
+                import disk_init_boot_resources as owner
+                obj = build / "boot-resources.o"
             component = report["boot_resources"]
             returns.update({ALLOCATE: "allocate_return", PUBLISH: "publish_return"})
         else:
@@ -801,7 +815,13 @@ def checked_symbols(build):
                 component["object_sha256"] == digest(obj), "bootcall source or object changed")
         raw = obj.read_bytes()
         origin = symbols[owner.SYMBOL] - elf(raw)["symbols"][owner.SYMBOL]["value"]
-        observed = bootcall_contract.inspect_object(raw, imports=owner.IMPORTS, exports=owner.EXPORTS)
+        if snapcall:
+            observed = owner.contract.inspect_object(raw, phase)
+            require(component["metadata_sha256"] == observed["metadata_sha256"] and
+                    component["snapshot_sha256"] == digest(build / "snapshot-import.o") == owner.contract.TERMINAL and
+                    component["compiler_sha256"] == owner.contract.COMPILER, "Snap-call evidence differs")
+        else:
+            observed = bootcall_contract.inspect_object(raw, imports=owner.IMPORTS, exports=owner.EXPORTS)
         for call in observed["relocations"]:
             symbols[returns[call["target"]]] = origin + call["offset"] + 4
     require((HANDOFF in symbols) == timer and ("boot_observe_handoff_call" in symbols) != timer,
@@ -842,17 +862,20 @@ def checked_symbols(build):
         offset, _, addend = struct.unpack("<QQq", body["sections"][".rela.text"]["data"])
         require(addend == -4, "descriptor constructor displacement differs")
         symbols["descriptor_tables_return"] = origin + offset + 4
-    require((SNAPSHOT in symbols) == snapshot and ("snapshot_call_site" in symbols) != snapshot,
+    require(type(snapcall) is bool and (not snapcall or (snapshot and combined)) and
+            (SNAPSHOT in symbols) == (snapshot and not snapcall) and (SNAPSHOT_VIEWS in symbols) == snapcall and
+            ("snapshot_call_site" in symbols) != snapshot,
             "snapshot import profile mismatch")
     if snapshot:
         import disk_init_snapshot_import as reader
         obj = build / "snapshot-import.o"
         component = report["snapshot_import"]
-        require(component["source_sha256"] == sha256(reader.source()).hexdigest() and
+        require(component["source_sha256"] == sha256(reader.source(snapcall)).hexdigest() and
                 component["object_sha256"] == digest(obj), "snapshot source or object changed")
-        prior = reader.private_binding(build / "native/036-named.o", obj)
+        prior = reader.private_binding(build / "native/036-named.o", obj, views=snapcall)
         require(all(component[key] == value for key, value in prior.items()), "snapshot body differs")
-        origin = symbols[SNAPSHOT] - elf(obj.read_bytes())["symbols"][SNAPSHOT]["value"]
+        name = SNAPSHOT_VIEWS if snapcall else SNAPSHOT
+        origin = symbols[name] - elf(obj.read_bytes())["symbols"][name]["value"]
         symbols["snapshot_private"] = origin + prior["snapshot_offset"]
         symbols["snapshot_private_return"] = origin + prior["snapshot_return"]
     require((ANON in symbols) == anon and ("anon_init_call_site" in symbols) != anon,
@@ -987,7 +1010,7 @@ def main():
     if args.resource_refusals:
         require(RESOURCES in symbols, "resource refusals require --resource-compiler")
         cases += [(board, case) for case in LOW_MEMORY for board in ("pc", "q35")]
-    if SNAPSHOT in symbols:
+    if (SNAPSHOT in symbols or SNAPSHOT_VIEWS in symbols):
         cases += [(board, SHORT) for board in ("pc", "q35")]
     if EXEC in symbols:
         cases += [(board, MISSING) for board in ("pc", "q35")]

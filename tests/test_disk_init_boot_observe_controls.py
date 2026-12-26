@@ -28,7 +28,8 @@ def controls(args):
             cls.timer = guest.HANDOFF in cls.symbols
             cls.fixed = "timer_fixed_roots" in cls.symbols
             cls.descriptor = guest.DESCRIPTOR in cls.symbols
-            cls.snapshot = guest.SNAPSHOT in cls.symbols
+            cls.snapcall = guest.SNAPSHOT_VIEWS in cls.symbols
+            cls.snapshot = guest.SNAPSHOT in cls.symbols or cls.snapcall
             cls.anon = guest.ANON in cls.symbols
             cls.capture = guest.CAPTURE in cls.symbols
             cls.executed = guest.EXEC in cls.symbols
@@ -44,7 +45,8 @@ def controls(args):
                              resource_phase=cls.phase, timer_handoff=cls.timer, descriptor=cls.descriptor,
                              snapshot=cls.snapshot, anon_stack=cls.anon, capture_admit=cls.capture,
                              exec_result=cls.executed, stop_outcome=cls.stopped, anon_context=cls.context,
-                             loader_context=cls.loader, timer_roots=cls.fixed, pages_loader=cls.pages)
+                             loader_context=cls.loader, timer_roots=cls.fixed, pages_loader=cls.pages,
+                             snapcall=cls.snapcall)
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
             if digest(ARCHIVE) != ARCHIVE_SHA:
@@ -88,7 +90,9 @@ def controls(args):
             if self.descriptor:
                 sites += ["descriptor_activate_arguments_site", "descriptor_activate_call_site",
                           "descriptor_activate_call_return"]
-            if self.snapshot:
+            if self.snapcall:
+                sites += ["snapshot_arguments_site", "snapshot_resources_guard_return", "import_arguments_site"]
+            elif self.snapshot:
                 sites += ["snapshot_arguments_site", "snapshot_import_call_site",
                           "snapshot_import_call_return", "import_arguments_site"]
             if self.anon:
@@ -212,17 +216,32 @@ def controls(args):
             normal = list(guest.TRACE.finditer(self.trace))
             start = next(i for i, row in enumerate(normal) if row[6] == guest.IMPORT)
             extra = self.trace[normal[start].start():normal[start + 2].start()]
+            reader = guest.SNAPSHOT_VIEWS if self.snapcall else guest.SNAPSHOT
+            before = guest.snapshot_trace(self.symbols)[1][1]["RDI"]
+            at = next(row.start() for row in normal if row[6] == reader)
             changes = [
                 (guest.SHORT, short.replace(status, "RAX=00000000ffffffea", 1)),
                 (guest.SHORT, short.replace(status, "RAX=0000000000000000")),
                 (guest.SHORT, short + extra),
-                ("dynamic", self.trace.replace(guest.SNAPSHOT, guest.IMPORT, 1)),
-                ("dynamic", self.trace.replace(guest.IMPORT, guest.SNAPSHOT, 1)),
-                ("dynamic", self.trace.replace("RDI=000000000043cb80", "RDI=000000000043cb88", 1)),
+                ("dynamic", self.trace.replace(reader, guest.IMPORT, 1)),
+                ("dynamic", self.trace.replace(guest.IMPORT, reader, 1)),
+                ("dynamic", self.trace[:at] + self.trace[at:].replace(f"RDI={before:016x}", f"RDI={before + 8:016x}", 1)),
                 ("dynamic", self.trace.replace("RDI=0000000000800000", "RDI=0000000000800100", 1)),
                 ("dynamic", self.trace.replace("RCX=000000000000006b", "RCX=000000000000006a", 1)),
                 ("dynamic", self.trace.replace(extra, "")),
             ]
+            if self.snapcall:
+                offsets = [m.start() for m in guest.TRACE.finditer(self.trace, at)][:6]
+                for first, last in zip(offsets, offsets[1:]):
+                    changes.append(("dynamic", self.trace[:first] + self.trace[last:]))
+                for name, value in (("RDX", 0x5F0000), ("RCX", 256), ("CR3", 0x41F000)):
+                    orig = f"{name}={value:016x}"
+                    altered = f"{name}={value + 8:016x}"
+                    changes.append(("dynamic", self.trace[:at] + self.trace[at:].replace(orig, altered, 1)))
+                for index in (3, 4):
+                    first, last = offsets[index:index + 2]
+                    changed = self.trace[first:last].replace("RAX=0000000000000000", "RAX=0000000100000000", 1)
+                    changes.append(("dynamic", self.trace[:first] + changed + self.trace[last:]))
             for i, (case, changed) in enumerate(changes):
                 with self.subTest(snapshot=i):
                     self.assertTrue(changed != (short if case == guest.SHORT else self.trace),
