@@ -331,6 +331,11 @@ def verify(build):
         info = link["callback_frame"]
         objects.insert(-1, image / "callback-frame.o")
         framevector = "vector_words" in info
+        pair = "action_register" in info
+        require(pair == ("value_register" in info) and (not pair or framevector), "callback result shape")
+        if pair:
+            require((info["value_register"], info["action_register"]) == ("rax", "rdx"),
+                    "callback result registers")
         ingress = "stack_argument_bytes" in info and not framevector
         require((ingress or framevector) == ("previous_sha256" in info)
                 and (not (ingress or framevector) or observed), "observer ingress profile")
@@ -341,25 +346,27 @@ def verify(build):
                     and link["entry_vectors"] == vectors.metadata(image)
                     and info["previous_sha256"] == matrix.hash_file(image / "callback-frame.original.o")
                     == delivery.contract.OBSERVED_OBJECT
-                    and matrix.hash_file(image / "callback-vector.hepta") == delivery.VECTOR_SHA,
+                    and matrix.hash_file(image / ("callback-pair.hepta" if pair else "callback-vector.hepta"))
+                    == (delivery.PAIR_SHA if pair else delivery.VECTOR_SHA),
                     "callback vector identity")
         if ingress:
             require(info["stack_argument_bytes"] == 16 and info["previous_sha256"] ==
                     matrix.hash_file(image / "callback-frame.original.o") == delivery.contract.OBSERVED_OBJECT
                     and matrix.hash_file(image / "callback-ingress.hepta") == delivery.INGRESS_SHA,
                     "callback ingress identity")
-        delivery.contract.inspect_object(objects[-2].read_bytes(), observe=observed, ingress=ingress, vector=framevector)
+        delivery.contract.inspect_object(objects[-2].read_bytes(), observe=observed, ingress=ingress, vector=framevector, pair=pair)
         if observed:
             require(matrix.hash_file(objects[89]) == info["observer_sha256"] == delivery.contract.OBSERVER_SHA
                     and matrix.hash_file(image / "callback-frame.hepta") == delivery.OBSERVED_SHA,
                     "observer identity")
-        require(callback and matrix.hash_file(objects[-2]) == info["object_sha256"] == delivery.contract.object_sha(observed, ingress, vector=framevector)
-                and digest(delivery.owner_source(observed, ingress, vector=framevector)) == info["source_sha256"]
+        require(callback and matrix.hash_file(objects[-2]) == info["object_sha256"] == delivery.contract.object_sha(observed, ingress, vector=framevector, pair=pair)
+                and digest(delivery.owner_source(observed, ingress, vector=framevector, pair=pair)) == info["source_sha256"]
                 and matrix.hash_file(objects[75]) == info["bridge_sha256"]
                 and matrix.hash_file(objects[-3]) == info["prior_sha256"] == completion.OBJECT
-                and info["compiler_sha256"] == (delivery.contract.VECTOR_COMPILER if framevector else
+                and info["compiler_sha256"] == (delivery.contract.PAIR_COMPILER if pair else
+                                                delivery.contract.VECTOR_COMPILER if framevector else
                                                 delivery.contract.INGRESS_COMPILER if ingress else delivery.contract.COMPILER)
-                and info["metadata_sha256"] == digest(delivery.contract.metadata(observe=observed, ingress=ingress, vector=framevector)), "callback frame identity")
+                and info["metadata_sha256"] == digest(delivery.contract.metadata(observe=observed, ingress=ingress, vector=framevector, pair=pair)), "callback frame identity")
     if fault:
         import disk_init_fault_capture as trap
         info = link["fault_capture"]
