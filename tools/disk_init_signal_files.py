@@ -40,6 +40,9 @@ OBJECTS = {
     "nonblock_open": ("d4de0f87fabd20cd1d2a7819d274f3ec8bae0fd907a02cc143d8e92d62d1b457",
                     "e8e9aa2589e133b93985ee2b1e0f71400df4125d95dc01653cd09b10c4a2c6cb",
                     "0026805d5d962fa35a7a54599241db59425c79cb61a08a701aa7a06c4b301e74"),
+    "fd_queries": ("d110eea2122c3a51023adf20cd7dde9685e3085d6b38f892ffcdc85494d5ac57",
+                    "97938a5e6e0ac1fad895c70eae48660d209e374bb74a112d1707e71b8f240ea1",
+                    "cc0ee21e5cfea050d32c82f39613499f3bf2fd9a35da2e6cd813f9af50969929"),
 }
 
 
@@ -87,6 +90,9 @@ def source(profile="mknod"):
     if stage >= 12:
         import build_disk_init_nonblock_open as nonblock
         pair = nonblock.augment(*pair)
+    if stage >= 13:
+        import build_disk_init_fd_queries as queries
+        pair = queries.augment(*pair)
     return pair
 
 

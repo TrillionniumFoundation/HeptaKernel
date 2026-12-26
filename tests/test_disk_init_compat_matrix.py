@@ -49,7 +49,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "xattr": (5208, 1134), "xattrat": (2810, 1053), "ofd_locks": (4180, 923),
                "posix_locks": (2684, 1443), "fcntl_owner": (3402, 330),
                "file_status": (3655, 540),
-               "nonblock_open": (1631, 1056)}
+               "nonblock_open": (1631, 1056),
+               "fd_queries": (3700, 1782)}
 
 
 def extra_programs(selection):
@@ -363,6 +364,9 @@ def verify(build):
 
 
 def host(library, extra, volume, file_profile=None):
+    added = list(FILE_COUNTS)
+    stages = added[:added.index(file_profile)+1] if file_profile else []
+    created = "fd_queries" in stages
     checks = matrix.host(library, True)
     if extra:
         files = "file-rename" in extra
@@ -371,15 +375,16 @@ def host(library, extra, volume, file_profile=None):
             if "sigmask" in extra:
                 nested = host_checks(library, file_profile or "flock")
                 if file_profile:
-                    added = list(FILE_COUNTS)
-                    for name in reversed(added[:added.index(file_profile)+1]):
+                    for name in reversed(stages):
                         require(nested["frames"] == FILE_COUNTS[name][0], "file frame coverage differs")
                         checks["frame_cases"][name] = nested["frames"]
                         nested = nested["retained"]
                         module = importlib.import_module("test_disk_init_" + name)
                         option = "--linux-child"
-                        if name == "tmpfile" and "linkat" in added[:added.index(file_profile)+1]:
+                        if name == "tmpfile" and "linkat" in stages:
                             option = "--linux-child-linkat"
+                        if name == "nonblock_open" and created:
+                            option = "--linux-child-created"
                         refs = int(subprocess.check_output([sys.executable, "-I", "-S", "-B", module.__file__,
                                                             option, library], timeout=150))
                         require(refs == FILE_COUNTS[name][1], "file Linux coverage differs")
@@ -399,7 +404,8 @@ def host(library, extra, volume, file_profile=None):
                 combined = extra["access"].host_checks(library, file_modes=True, files=files)
                 require(combined["retained"]["retained"] == nested, "divergent truncate regression")
                 nested = combined
-            cmd = [sys.executable, "-I", "-S", "-B", extra[name].__file__, "--linux-child", library]
+            option = "--linux-child-created" if created and name == "file-create" else "--linux-child"
+            cmd = [sys.executable, "-I", "-S", "-B", extra[name].__file__, option, library]
             if name == "fallocate":
                 outcome = strict_json(subprocess.check_output([*cmd, volume], timeout=60))
                 require(outcome["matches"] == (770 if outcome["zero_range"] else 550), "fallocate oracle")
