@@ -22,6 +22,15 @@ LAUNCH = {
     "observe": ("file_status", 20, 74, 532, 2186),
     "prepare": ("nonblock_open", 20, 76, 538, 2254),
     "fdquery": ("fd_queries", 20, 78, 538, 2340),
+    "ram": ("ram_advice", 20, 80, 538, 2418),
+    "admit": ("ram_advice", 20, 80, 558, 2418),
+    "route": ("metadata_route", 20, 80, 558, 2418),
+    "shrink": ("memfd_shrink", 20, 82, 558, 2500),
+    "entry": ("memfd_shrink", 20, 82, 570, 2500),
+    "write": ("memfd_write", 20, 84, 570, 2574),
+    "fetch": ("memfd_write", 20, 84, 592, 2574),
+    "grow": ("memfd_grow", 20, 86, 592, 2656),
+    "image": ("memfd_grow", 20, 86, 606, 2656),
 }
 
 
@@ -89,6 +98,12 @@ def main():
         inputs.append("--with-framecall")
     if uses("prepare"):
         inputs.append("--with-readycall")
+    if uses("admit"):
+        inputs.append("--with-admitcall")
+    if uses("entry"):
+        inputs.append("--with-entrycall")
+    if uses("image"):
+        inputs.append("--with-imagecall")
     invoke("tools/rebuild_disk_init_compilers.py", *inputs)
     invoke("tools/rebuild_disk_init_compilers.py", *inputs, "--verify")
     common = ["--output", image, "--kernel-compiler", kernel,
@@ -159,6 +174,14 @@ def main():
                 opts.append("--frame-observe")
             if uses("prepare"):
                 opts.extend(["--ready-compiler", profiles / "readycall/compiler-rebuilt-2"])
+            if uses("admit"):
+                opts.extend(["--admit-compiler", profiles / "admitcall/compiler-rebuilt-2"])
+            if uses("entry"):
+                opts.extend(["--entry-compiler", profiles / "entrycall/compiler-rebuilt-2"])
+            if uses("fetch"):
+                opts.append("--compact-fetch")
+            if uses("image"):
+                opts.extend(["--image-compiler", profiles / "imagecall/compiler-rebuilt-2"])
         invoke("tools/build_disk_init_compat.py", *common, *opts)
         invoke("tests/replay_disk_init_compat.py", "--build", image, "--qemu", qemu,
                "--profile", profile, *oracle)
