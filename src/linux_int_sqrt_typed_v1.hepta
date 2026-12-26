@@ -1,0 +1,17 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_int_sqrt_u32_typed_v1,native_linux_int_sqrt64_typed_v1)
+import native_linux_int_sqrt32_v1(u64) -> (u64) effects(trap)
+import native_linux_int_sqrt64_v1(u64) -> (u64) effects(trap)
+fn native_linux_int_sqrt_u32_typed_v1(n:u32) -> (u32) effects(trap) entry(start)
+block start(n:u32)
+  wide:u64 = int.cast(n) {"mode":"wrap"}
+  r:u64 = call(wide) {"function":"native_linux_int_sqrt32_v1"}
+  out:u32 = int.cast(r) {"mode":"wrap"}
+  ret(out)
+end
+fn native_linux_int_sqrt64_typed_v1(n:u64) -> (u32) effects(trap) entry(start)
+block start(n:u64)
+  r:u64 = call(n) {"function":"native_linux_int_sqrt64_v1"}
+  out:u32 = int.cast(r) {"mode":"wrap"}
+  ret(out)
+end

@@ -1,0 +1,19 @@
+{
+  "schema":"heptakernel.native-linux-math-abs-frac-v1",
+  "provider":"src/linux_mult_frac_scalar_v1.hepta",
+  "adapter":"src/linux_math_abs_frac_values_v1.hepta",
+  "source_lock":"compatibility/native-linux-math-abs-frac-v1-linux-source-lock.json",
+  "target":"x86_64 ordinary SysV LP64 uniform typed numerical instantiations",
+  "provider_exports":[
+    {"symbol":"native_linux_mult_frac_u64_scalar_v1","signature":"(u64,u64,u64)->u64","precondition":"nonzero divisor; unsigned intermediate wrap exactly original."},
+    {"symbol":"native_linux_mult_frac_i64_wrap_scalar_v1","signature":"(i64,i64,i64)->i64","precondition":"both original divisions C-defined; kernel signed wrap projection."},
+    {"symbol":"native_linux_mult_frac_i64_strict_ok_v1","signature":"(i64,i64,i64)->bool","semantics":"checks both divisions and every signed intermediate multiplication/addition representable."},
+    {"symbol":"native_linux_mult_frac_i64_domain_ok_v1","signature":"(i64,i64,i64)->bool","semantics":"checks divisions remain C-defined under signed wrap products."}
+  ],
+  "provider_effects":["trap"],
+  "buffer":{"symbol":"native_linux_math_abs_frac_values_v1","input_bytes":32,"input_layout":"four little endian u64: mode,x,n,d (signed modes are i64 bit patterns). Abs modes3/4 require n=d=0; abs_diff modes5/6/7 require d=0.","output_bytes":8,"output_layout":"little endian u64 result bits","returns":{"0":"success","18446744073709551594":"EINVAL malformed or original arithmetic outside selected defined domain; unchanged output"}},
+  "modes":{"0":"mult_frac u64","1":"mult_frac i64 strict","2":"mult_frac i64 kernel wrap","3":"abs i64 strict","4":"abs i64 kernel wrap","5":"abs_diff u64","6":"abs_diff i64 strict","7":"abs_diff i64 kernel wrap"},
+  "domain_note":"Uniform LP64 typed inputs only; signed strict excludes all overflow and invalid divisions. Kernel signed wrap excludes invalid divisions but preserves original signed overflow bit patterns. abs(MIN) and signed abs_diff>MAX are strict UB; wire guard is new explicit policy.",
+  "host_contract":"valid non-overlapping accessible buffers",
+  "production_integration":false
+}

@@ -1,0 +1,17 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_mul_u64_long_add_u64_lo16_value_v1,native_linux_mul_u64_long_add_u64_hi16_value_v1)
+import native_linux_wide_product_low_v1(u64,u64,u64) -> (u64) effects()
+import native_linux_wide_product_high_v1(u64,u64,u64) -> (u64) effects(trap)
+fn native_linux_mul_u64_long_add_u64_lo16_value_v1(a:u64,b:u32,c:u64) -> (u64) effects() entry(start)
+block start(a:u64,b:u32,c:u64)
+  wide:u64 = int.cast(b) {"mode":"wrap"}
+  low:u64 = call(a,wide,c) {"function":"native_linux_wide_product_low_v1"}
+  ret(low)
+end
+fn native_linux_mul_u64_long_add_u64_hi16_value_v1(a:u64,b:u32,c:u64) -> (u32) effects(trap) entry(start)
+block start(a:u64,b:u32,c:u64)
+  wide:u64 = int.cast(b) {"mode":"wrap"}
+  high:u64 = call(a,wide,c) {"function":"native_linux_wide_product_high_v1"}
+  result:u32 = int.cast(high) {"mode":"wrap"}
+  ret(result)
+end

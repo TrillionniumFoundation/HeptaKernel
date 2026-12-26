@@ -1,0 +1,62 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_u128_shl_check_flags_v1,native_linux_u128_shl_check_low_v1)
+fn native_linux_u128_shl_check_flags_v1(kind:u64,s:u64,ah:u64,al:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64,s:u64,ah:u64,al:u64)
+  one:u64 = const() {"value":1}
+  ok:bool = compare.le(kind,one)
+  branch ok check(kind,s,ah,al) invalid()
+block invalid()
+  bad:u64 = const() {"value":1}
+  ret(bad)
+block check(ck:u64,cs:u64,ca:u64,cl:u64)
+  one2:u64 = const() {"value":1}
+  signed:bool = compare.eq(ck,one2)
+  highbit:u64 = const() {"value":9223372036854775808}
+  neg:bool = compare.le(highbit,cs)
+  negative:bool = bool.and(signed,neg)
+  max:u64 = const() {"value":127}
+  high:bool = compare.lt(max,cs)
+  outside:bool = bool.or(negative,high)
+  branch outside invalidcount() bound(cs,ca,cl)
+block invalidcount()
+  badcount:u64 = const() {"value":12}
+  ret(badcount)
+block bound(bs:u64,ba:u64,bl:u64)
+  sixtyfour:u64 = const() {"value":64}
+  undef:bool = compare.le(sixtyfour,bs)
+  branch undef undefinedshift() shift(bs,ba,bl)
+block undefinedshift()
+  ub:u64 = const() {"value":2}
+  ret(ub)
+block shift(ss:u64,sa:u64,sl:u64)
+  r:u64 = int.shl.checked(sl,ss)
+  recovered:u64 = int.shr.checked(r,ss)
+  lostlow:bool = compare.ne(recovered,sl)
+  z:u64 = const() {"value":0}
+  losthigh:bool = compare.ne(sa,z)
+  lost:bool = bool.or(lostlow,losthigh)
+  eight:u64 = const() {"value":8}
+  branch lost done(eight) done(z)
+block done(rf:u64)
+  ret(rf)
+end
+fn native_linux_u128_shl_check_low_v1(kind:u64,s:u64,ah:u64,al:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64,s:u64,ah:u64,al:u64)
+  flags:u64 = call(kind,s,ah,al) {"function":"native_linux_u128_shl_check_flags_v1"}
+  three:u64 = const() {"value":3}
+  bad:u64 = bit.and(flags,three)
+  z:u64 = const() {"value":0}
+  refused:bool = compare.ne(bad,z)
+  branch refused done(z) count(flags,s,al)
+block count(cf:u64,cs:u64,cl:u64)
+  four:u64 = const() {"value":4}
+  invalidcount:u64 = bit.and(cf,four)
+  zero:u64 = const() {"value":0}
+  outside:bool = compare.ne(invalidcount,zero)
+  branch outside done(cl) shift(cs,cl)
+block shift(ss:u64,sl:u64)
+  r:u64 = int.shl.checked(sl,ss)
+  ret(r)
+block done(out:u64)
+  ret(out)
+end

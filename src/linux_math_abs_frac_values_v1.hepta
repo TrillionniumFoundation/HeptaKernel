@@ -1,0 +1,168 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_math_abs_frac_values_v1)
+import native_linux_mult_frac_u64_scalar_v1(u64,u64,u64) -> (u64) effects(trap)
+import native_linux_mult_frac_i64_wrap_scalar_v1(i64,i64,i64) -> (i64) effects(trap)
+import native_linux_mult_frac_i64_strict_ok_v1(i64,i64,i64) -> (bool) effects(trap)
+import native_linux_mult_frac_i64_domain_ok_v1(i64,i64,i64) -> (bool) effects(trap)
+fn native_linux_math_abs_frac_values_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  wanti:usize = const() {"value":32}
+  wanto:usize = const() {"value":8}
+  iok:bool = compare.eq(il,wanti)
+  ook:bool = compare.eq(ol,wanto)
+  good:bool = bool.and(iok,ook)
+  branch good parse(input,output) invalid()
+block parse(pi:readbuf,po:mutbuf)
+  p0:u64 = const() {"value":0}
+  p8:u64 = const() {"value":8}
+  p16:u64 = const() {"value":16}
+  p24:u64 = const() {"value":24}
+  mode:u64 = call(pi,p0) {"function":"af_read"}
+  x:u64 = call(pi,p8) {"function":"af_read"}
+  n:u64 = call(pi,p16) {"function":"af_read"}
+  d:u64 = call(pi,p24) {"function":"af_read"}
+  maxmode:u64 = const() {"value":7}
+  known:bool = compare.le(mode,maxmode)
+  branch known dispatch(po,mode,x,n,d) invalid()
+block dispatch(do:mutbuf,dk:u64,dx:u64,dn:u64,dd:u64)
+  two:u64 = const() {"value":2}
+  fraction:bool = compare.le(dk,two)
+  branch fraction frac_guard(do,dk,dx,dn,dd) abs_guard(do,dk,dx,dn,dd)
+block frac_guard(fo:mutbuf,fk:u64,fx:u64,fn:u64,fd:u64)
+  z:u64 = const() {"value":0}
+  nz:bool = compare.ne(fd,z)
+  unsigned:bool = compare.eq(fk,z)
+  branch nz frac_select(fo,unsigned,fk,fx,fn,fd) invalid()
+block frac_select(so:mutbuf,su:bool,sk:u64,sx:u64,sn:u64,sd:u64)
+  branch su frac_unsigned(so,sx,sn,sd) frac_signed(so,sk,sx,sn,sd)
+block frac_unsigned(uo:mutbuf,ux:u64,un:u64,ud:u64)
+  result:u64 = call(ux,un,ud) {"function":"native_linux_mult_frac_u64_scalar_v1"}
+  jump write(uo,result)
+block frac_signed(io:mutbuf,ik:u64,ix:u64,in:u64,id:u64)
+  xi:i64 = int.cast(ix) {"mode":"wrap"}
+  ni:i64 = int.cast(in) {"mode":"wrap"}
+  di:i64 = int.cast(id) {"mode":"wrap"}
+  one:u64 = const() {"value":1}
+  strict:bool = compare.eq(ik,one)
+  branch strict frac_strict(io,xi,ni,di) frac_kernel(io,xi,ni,di)
+block frac_strict(to:mutbuf,tx:i64,tn:i64,td:i64)
+  defined:bool = call(tx,tn,td) {"function":"native_linux_mult_frac_i64_strict_ok_v1"}
+  branch defined frac_value(to,tx,tn,td) invalid()
+block frac_kernel(ko:mutbuf,kx:i64,kn:i64,kd:i64)
+  domain:bool = call(kx,kn,kd) {"function":"native_linux_mult_frac_i64_domain_ok_v1"}
+  branch domain frac_value(ko,kx,kn,kd) invalid()
+block frac_value(vo:mutbuf,vx:i64,vn:i64,vd:i64)
+  signed_result:i64 = call(vx,vn,vd) {"function":"native_linux_mult_frac_i64_wrap_scalar_v1"}
+  result_bits:u64 = int.cast(signed_result) {"mode":"wrap"}
+  jump write(vo,result_bits)
+block abs_guard(ao:mutbuf,ak:u64,ax:u64,an:u64,ad:u64)
+  az:u64 = const() {"value":0}
+  reserved:bool = compare.eq(ad,az)
+  branch reserved abs_select(ao,ak,ax,an) invalid()
+block abs_select(bo:mutbuf,bk:u64,bx:u64,bn:u64)
+  four:u64 = const() {"value":4}
+  isabs:bool = compare.le(bk,four)
+  branch isabs abs_width(bo,bk,bx,bn) diff_select(bo,bk,bx,bn)
+block abs_width(wo:mutbuf,wk:u64,wx:u64,wn:u64)
+  zero:u64 = const() {"value":0}
+  nzero:bool = compare.eq(wn,zero)
+  branch nzero abs_value(wo,wk,wx) invalid()
+block abs_value(eo:mutbuf,ek:u64,ex:u64)
+  three:u64 = const() {"value":3}
+  strictabs:bool = compare.eq(ek,three)
+  min:u64 = const() {"value":9223372036854775808}
+  xmin:bool = compare.eq(ex,min)
+  ub:bool = bool.and(strictabs,xmin)
+  branch ub invalid() abs_eval(eo,ex)
+block abs_eval(aeo:mutbuf,aex:u64)
+  signed:i64 = int.cast(aex) {"mode":"wrap"}
+  zsi:i64 = const() {"value":0}
+  negative:bool = compare.lt(signed,zsi)
+  branch negative abs_neg(aeo,aex) write(aeo,aex)
+block abs_neg(ano:mutbuf,anx:u64)
+  znu:u64 = const() {"value":0}
+  mag:u64 = int.sub.wrap(znu,anx)
+  jump write(ano,mag)
+block diff_select(dso:mutbuf,dsk:u64,dsx:u64,dsn:u64)
+  five:u64 = const() {"value":5}
+  u:bool = compare.eq(dsk,five)
+  branch u diff_unsigned(dso,dsx,dsn) diff_signed(dso,dsk,dsx,dsn)
+block diff_unsigned(duo:mutbuf,dux:u64,dun:u64)
+  less:bool = compare.lt(dux,dun)
+  branch less diff_u_sub(duo,dun,dux) diff_u_sub(duo,dux,dun)
+block diff_u_sub(uso:mutbuf,usa:u64,usb:u64)
+  diff:u64 = int.sub.wrap(usa,usb)
+  jump write(uso,diff)
+block diff_signed(sdo:mutbuf,sdk:u64,sdx:u64,sdn:u64)
+  sx_i:i64 = int.cast(sdx) {"mode":"wrap"}
+  sn_i:i64 = int.cast(sdn) {"mode":"wrap"}
+  signed_less:bool = compare.lt(sx_i,sn_i)
+  branch signed_less diff_s_sub(sdo,sdk,sn_i,sx_i) diff_s_sub(sdo,sdk,sx_i,sn_i)
+block diff_s_sub(dss:mutbuf,dsk2:u64,dsa:i64,dsb:i64)
+  delta:i64 = int.sub.wrap(dsa,dsb)
+  zss:i64 = const() {"value":0}
+  negdiff:bool = compare.lt(delta,zss)
+  six:u64 = const() {"value":6}
+  strictdiff:bool = compare.eq(dsk2,six)
+  diffub:bool = bool.and(negdiff,strictdiff)
+  branch diffub invalid() signwrite(dss,delta)
+block signwrite(swo:mutbuf,swv:i64)
+  bits:u64 = int.cast(swv) {"mode":"wrap"}
+  jump write(swo,bits)
+block write(out:mutbuf,value:u64)
+  offset:u64 = const() {"value":0}
+  stored:u32 = call(out,offset,value) {"function":"af_write"}
+  ret(offset)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn af_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn af_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end

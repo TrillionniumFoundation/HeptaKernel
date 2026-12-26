@@ -1,0 +1,16 @@
+{
+  "schema":"heptakernel.native-linux-wide-mul-div-v1",
+  "provider":"src/linux_wide_mul_div_scalar_v1.hepta",
+  "adapter":"src/linux_wide_mul_div_values_v1.hepta",
+  "source_lock":"compatibility/native-linux-wide-mul-div-v1-linux-source-lock.json",
+  "target":"x86_64 ordinary SysV LP64",
+  "provider_exports":[
+    {"symbol":"native_linux_mul_u64_add_u64_div_u64_generic_scalar_v1","arguments":["u64 a","u64 b","u64 c","u64 d"],"returns":"u64 quotient; generic U64_MAX overflow sentinel","precondition":"d != 0"},
+    {"symbol":"native_linux_mul_u64_u64_div_u64_scalar_v1","arguments":["u64 a","u64 b","u64 d"],"returns":"u64 quotient","precondition":"d != 0 and floor(a*b/d) <= U64_MAX when used as x86 original caller. Outside representable domain generic sentinel is returned, not x86 arithmetic exception."},
+    {"symbol":"native_linux_mul_u64_add_u64_div_u64_fit_scalar_v1","arguments":["u64 a","u64 b","u64 c","u64 d"],"returns":"bool true iff d>0 and quotient fits u64"}
+  ],
+  "scalar_effects":["trap"],
+  "buffer":{"symbol":"native_linux_wide_mul_div_values_v1","input_bytes":40,"input_layout":"five little endian u64: mode, a, b, c, d. Mode0 generic sentinel, mode1 x86-defined projection.","output_bytes":16,"output_layout":"little endian u64 quotient and u64 overflow flag (0 fitting, 1 generic overflow)","returns":{"0":"success","18446744073709551594":"EINVAL invalid mode/size, zero divisor or mode1 unrepresentable quotient; unchanged output"}},
+  "host_contract":"valid non-overlapping accessible buffers",
+  "production_integration":false
+}

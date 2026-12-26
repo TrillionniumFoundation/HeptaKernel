@@ -1,0 +1,13 @@
+{
+  "schema":"heptakernel.native-linux-cordic-v1",
+  "provider":"src/linux_cordic_scalar_v1.hepta",
+  "adapter":"src/linux_cordic_values_v1.hepta",
+  "source_lock":"compatibility/native-linux-cordic-v1-linux-source-lock.json",
+  "target":"x86_64 ordinary SysV LP64",
+  "scalar":{"symbol":"native_linux_cordic_iq_packed_v1","arguments":["i32 angle in degrees"],"returns":"u64 low 32 bits I signed Q16, high 32 bits Q signed Q16","effects":["trap"],"semantics":"GCC Linux -fno-strict-overflow profile signed32 pre-normalization wrap and arithmetic right shifts; not a claim of ISO C defined behavior for all i32 input."},
+  "strict_c_defined_input":"0 <= theta <= 32587 (negative initial signed shift and excessively large positive shifts/normalization additions are outside ISO C-defined arithmetic; implementation-defined signed right shift uses ordinary x86 GCC arithmetic behavior).",
+  "buffer":{"symbol":"native_linux_cordic_values_v1","input_bytes":8,"input_layout":"little endian i64 sign-extension of i32 theta","output_bytes":16,"output_layout":"two little endian i64 sign-extended signed Q16 I,Q results","returns":{"0":"success under numerical GCC Linux profile","18446744073709551594":"EINVAL malformed size or not i32 sign-extension; output unchanged"}},
+  "host_contract":"valid non-overlapping accessible buffers",
+  "signal_generation_or_device_interaction":false,
+  "production_integration":false
+}

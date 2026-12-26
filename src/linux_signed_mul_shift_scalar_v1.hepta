@@ -1,0 +1,19 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_mul_s64_u64_shr_scalar_v1)
+import native_linux_mul_u64_u64_shr_scalar_v1(u64,u64,u32) -> (u64) effects(trap)
+fn native_linux_mul_s64_u64_shr_scalar_v1(a:i64,b:u64,s:u32) -> (u64) effects(trap) entry(start)
+block start(a:i64,b:u64,s:u32)
+  za:i64 = const() {"value":0}
+  negative:bool = compare.lt(a,za)
+  bits:u64 = int.cast(a) {"mode":"wrap"}
+  branch negative negate_input(bits,b,s) positive(bits,b,s)
+block negate_input(na:u64,nb:u64,ns:u32)
+  z:u64 = const() {"value":0}
+  mag:u64 = int.sub.wrap(z,na)
+  res:u64 = call(mag,nb,ns) {"function":"native_linux_mul_u64_u64_shr_scalar_v1"}
+  negated:u64 = int.sub.wrap(z,res)
+  ret(negated)
+block positive(pa:u64,pb:u64,ps:u32)
+  value:u64 = call(pa,pb,ps) {"function":"native_linux_mul_u64_u64_shr_scalar_v1"}
+  ret(value)
+end

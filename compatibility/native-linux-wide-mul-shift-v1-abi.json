@@ -1,0 +1,22 @@
+{
+  "schema":"heptakernel.native-linux-wide-mul-shift-v1",
+  "product_provider":"src/linux_wide_product_scalar_v1.hepta",
+  "shift_provider":"src/linux_wide_mul_shift_scalar_v1.hepta",
+  "adapter":"src/linux_wide_mul_shift_values_v1.hepta",
+  "source_lock":"compatibility/native-linux-wide-mul-shift-v1-linux-source-lock.json",
+  "target":"x86_64 ordinary SysV LP64",
+  "product_exports":[
+    {"symbol":"native_linux_wide_product_low_v1","signature":"(u64,u64,u64)->u64","effects":[]},
+    {"symbol":"native_linux_wide_product_high_v1","signature":"(u64,u64,u64)->u64","effects":["trap"]}
+  ],
+  "shift_exports":[
+    {"symbol":"native_linux_mul_u64_u64_shr_scalar_v1","signature":"(u64,u64,u32)->u64"},
+    {"symbol":"native_linux_mul_u64_u32_shr_scalar_v1","signature":"(u64,u32,u32)->u64"},
+    {"symbol":"native_linux_mul_u64_u32_add_u64_shr_scalar_v1","signature":"(u64,u32,u64,u32)->u64"}
+  ],
+  "shift_scalar_contract":"effects(trap), shift <=127; quotient projection low u64 of exact unsigned 128-bit value shifted right.",
+  "buffer":{"symbol":"native_linux_wide_mul_shift_values_v1","input_bytes":40,"input_layout":"five little endian u64: mode,a,b,c,shift. Mode 0/1 u64*u64 native128/fallback. Mode 2/3 u64*u32 native128/fallback. Mode 4/5 u64*u32+c native128/fallback. c=0 in modes0..3; b<=UINT32_MAX in modes2..5, shift<=UINT32_MAX.","output_bytes":8,"output_layout":"little endian u64 value","returns":{"0":"success under selected defined profile","18446744073709551594":"EINVAL malformed or undefined shift domain; unchanged output"}},
+  "domain_note":"Native128 modes require shift<=127. Original wide fallback mode1 defines all u32 shifts: shift>=64 uses high>>(shift&63), including >=128, not mathematical zero. Narrow fallback modes3/5 require shift<=63 and (a>>32==0 or shift<=32).",
+  "host_contract":"valid non-overlapping accessible buffers",
+  "production_integration":false
+}

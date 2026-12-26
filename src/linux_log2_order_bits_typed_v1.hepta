@@ -1,0 +1,168 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_log2_order_bits_typed_flags_v1,native_linux_log2_order_bits_typed_kernel_value_v1)
+import native_linux_integer_normalize_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_integer_common_kind_v1(u64,u64) -> (u64) effects()
+import native_linux_integer_addsub_signed_overflow_v1(u64,u64,u64,u64,u64,bool) -> (bool) effects()
+import native_linux_bool_to_u64_v1(bool) -> (u64) effects()
+import native_linux_order_base_2_v1(u64) -> (i32) effects(trap)
+import native_linux_order_base_2_32_v1(u32) -> (i32) effects(trap)
+import native_linux_bits_per_v1(u64) -> (i32) effects(trap)
+import native_linux_bits_per_32_v1(u32) -> (i32) effects(trap)
+import native_linux_ilog2_typed_projection_v1(u64,u64,u64) -> (i32) effects(trap)
+fn order_norm(k:u64,v:u64) -> (u64) effects(trap) entry(start)
+block start(k:u64,v:u64)
+  eight:u64 = const() {"value":8}
+  boolean:bool = compare.eq(k,eight)
+  branch boolean bnorm(v) inorm(k,v)
+block bnorm(bv:u64)
+  z:u64 = const() {"value":0}
+  nonzero:bool = compare.ne(bv,z)
+  r:u64 = call(nonzero) {"function":"native_linux_bool_to_u64_v1"}
+  ret(r)
+block inorm(ik:u64,iv:u64)
+  i:u64 = call(ik,iv) {"function":"native_linux_integer_normalize_v1"}
+  ret(i)
+end
+fn native_linux_log2_order_bits_typed_flags_v1(op:u64,profile:u64,mode:u64,k:u64,x:u64) -> (u64) effects(trap) entry(start)
+block start(op:u64,profile:u64,mode:u64,k:u64,x:u64)
+  one:u64 = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  ook:bool = compare.le(op,one)
+  pok:bool = compare.le(profile,one)
+  mok:bool = compare.le(mode,one)
+  kok:bool = compare.le(k,eight)
+  op2:bool = bool.and(ook,pok)
+  mk:bool = bool.and(mok,kok)
+  good:bool = bool.and(op2,mk)
+  branch good check(op,profile,mode,k,x) invalid()
+block invalid()
+  bad:u64 = const() {"value":1}
+  ret(bad)
+block check(co:u64,cp:u64,cm:u64,ck:u64,cx:u64)
+  n:u64 = call(ck,cx) {"function":"order_norm"}
+  z:u64 = const() {"value":0}
+  dynamic:bool = compare.eq(cm,z)
+  branch dynamic runtime(cp,n) literal(co,ck,n)
+block runtime(rp:u64,rn:u64)
+  one2:u64 = const() {"value":1}
+  narrow:bool = compare.eq(rp,one2)
+  branch narrow truncation(rn) goodflag()
+block truncation(tn:u64)
+  mask:u64 = const() {"value":4294967295}
+  low:u64 = bit.and(tn,mask)
+  changed:bool = compare.ne(tn,low)
+  four:u64 = const() {"value":4}
+  z2:u64 = const() {"value":0}
+  branch changed done(four) done(z2)
+block literal(lo:u64,lk:u64,ln:u64)
+  z3:u64 = const() {"value":0}
+  isorder:bool = compare.eq(lo,z3)
+  branch isorder order(lk,ln) goodflag()
+block order(ok:u64,on:u64)
+  one3:u64 = const() {"value":1}
+  z4:u64 = const() {"value":0}
+  zero:bool = compare.eq(on,z4)
+  small:bool = compare.eq(on,one3)
+  either:bool = bool.or(small,zero)
+  branch either goodflag() decrem(ok,on)
+block decrem(dk:u64,dn:u64)
+  six:u64 = const() {"value":6}
+  pk:u64 = call(dk,six) {"function":"native_linux_integer_common_kind_v1"}
+  pn:u64 = call(pk,dn) {"function":"native_linux_integer_normalize_v1"}
+  one4:u64 = const() {"value":1}
+  raw:u64 = int.sub.wrap(pn,one4)
+  norm:u64 = call(pk,raw) {"function":"native_linux_integer_normalize_v1"}
+  subtract:bool = const() {"value":false}
+  ov:bool = call(pk,pn,one4,raw,norm,subtract) {"function":"native_linux_integer_addsub_signed_overflow_v1"}
+  two:u64 = const() {"value":2}
+  zero5:u64 = const() {"value":0}
+  branch ov done(two) done(zero5)
+block goodflag()
+  zero6:u64 = const() {"value":0}
+  ret(zero6)
+block done(r:u64)
+  ret(r)
+end
+fn native_linux_log2_order_bits_typed_kernel_value_v1(op:u64,profile:u64,mode:u64,k:u64,x:u64) -> (i32) effects(trap) entry(start)
+block start(op:u64,profile:u64,mode:u64,k:u64,x:u64)
+  flags:u64 = call(op,profile,mode,k,x) {"function":"native_linux_log2_order_bits_typed_flags_v1"}
+  one:u64 = const() {"value":1}
+  bad:u64 = bit.and(flags,one)
+  z:u64 = const() {"value":0}
+  ok:bool = compare.eq(bad,z)
+  branch ok calculate(op,profile,mode,k,x) invalid()
+block invalid()
+  badval:i32 = const() {"value":-2}
+  ret(badval)
+block calculate(co:u64,cp:u64,cm:u64,ck:u64,cx:u64)
+  n:u64 = call(ck,cx) {"function":"order_norm"}
+  zero:u64 = const() {"value":0}
+  dynamic:bool = compare.eq(cm,zero)
+  branch dynamic runtime(co,cp,n) literal(co,ck,n)
+block runtime(ro:u64,rp:u64,rn:u64)
+  rzero:u64 = const() {"value":0}
+  wide:bool = compare.eq(rp,rzero)
+  branch wide widecalc(ro,rn) narrowcalc(ro,rn)
+block widecalc(wo:u64,wn:u64)
+  wz:u64 = const() {"value":0}
+  order64:bool = compare.eq(wo,wz)
+  branch order64 orderw(wn) bitsw(wn)
+block orderw(own:u64)
+  wr:i32 = call(own) {"function":"native_linux_order_base_2_v1"}
+  ret(wr)
+block bitsw(bwn:u64)
+  wb:i32 = call(bwn) {"function":"native_linux_bits_per_v1"}
+  ret(wb)
+block narrowcalc(no:u64,nn:u64)
+  low:u32 = int.cast(nn) {"mode":"wrap"}
+  nz:u64 = const() {"value":0}
+  order32:bool = compare.eq(no,nz)
+  branch order32 ordern(low) bitsn(low)
+block ordern(onn:u32)
+  or32:i32 = call(onn) {"function":"native_linux_order_base_2_32_v1"}
+  ret(or32)
+block bitsn(bnn:u32)
+  br32:i32 = call(bnn) {"function":"native_linux_bits_per_32_v1"}
+  ret(br32)
+block literal(lo:u64,lk:u64,ln:u64)
+  lz:u64 = const() {"value":0}
+  order:bool = compare.eq(lo,lz)
+  branch order litorder(lk,ln) litbits(lk,ln)
+block litorder(ok2:u64,on:u64)
+  one2:u64 = const() {"value":1}
+  zero2:u64 = const() {"value":0}
+  small:bool = compare.eq(on,one2)
+  zil:bool = compare.eq(on,zero2)
+  both:bool = bool.or(small,zil)
+  branch both lit_zero() decrem(ok2,on)
+block lit_zero()
+  zr:i32 = const() {"value":0}
+  ret(zr)
+block decrem(dk:u64,dn:u64)
+  six:u64 = const() {"value":6}
+  pk:u64 = call(dk,six) {"function":"native_linux_integer_common_kind_v1"}
+  pn:u64 = call(pk,dn) {"function":"native_linux_integer_normalize_v1"}
+  one3:u64 = const() {"value":1}
+  raw:u64 = int.sub.wrap(pn,one3)
+  norm:u64 = call(pk,raw) {"function":"native_linux_integer_normalize_v1"}
+  lr:i32 = call(one3,pk,norm) {"function":"native_linux_ilog2_typed_projection_v1"}
+  jump plusone(lr)
+block litbits(bk:u64,bn:u64)
+  one4:u64 = const() {"value":1}
+  zero3:u64 = const() {"value":0}
+  zflag:bool = compare.eq(bn,zero3)
+  oflag:bool = compare.eq(bn,one4)
+  small2:bool = bool.or(zflag,oflag)
+  branch small2 lit_one() blit(bk,bn)
+block lit_one()
+  or:i32 = const() {"value":1}
+  ret(or)
+block blit(bk2:u64,bn2:u64)
+  one5:u64 = const() {"value":1}
+  br:i32 = call(one5,bk2,bn2) {"function":"native_linux_ilog2_typed_projection_v1"}
+  jump plusone(br)
+block plusone(pr:i32)
+  onei:i32 = const() {"value":1}
+  r:i32 = int.add.wrap(pr,onei)
+  ret(r)
+end

@@ -1,0 +1,165 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_narrow_abs_scalar_v1,native_linux_narrow_abs_diff_scalar_v1,native_linux_narrow_abs_strict_ok_v1,native_linux_narrow_abs_diff_strict_ok_v1)
+fn native_linux_narrow_abs_scalar_v1(kind:u64,bits:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64,bits:u64)
+  w:u64 = call(kind) {"function":"narrow_abs_width"}
+  x:u64 = call(bits,w) {"function":"narrow_abs_signed"}
+  sx:i64 = int.cast(x) {"mode":"wrap"}
+  z:i64 = const() {"value":0}
+  negative:bool = compare.lt(sx,z)
+  branch negative negate(kind,x) finish(kind,x)
+block negate(nk:u64,nx:u64)
+  uz:u64 = const() {"value":0}
+  m:u64 = int.sub.wrap(uz,nx)
+  jump finish(nk,m)
+block finish(fk:u64,fv:u64)
+  six:u64 = const() {"value":6}
+  seven:u64 = const() {"value":7}
+  four:u64 = const() {"value":4}
+  five:u64 = const() {"value":5}
+  schar:bool = compare.eq(fk,six)
+  uchar:bool = compare.eq(fk,seven)
+  si:bool = compare.eq(fk,four)
+  ui:bool = compare.eq(fk,five)
+  intkind:bool = bool.or(si,ui)
+  branch schar signedchar(fv) other(fv,uchar,intkind)
+block signedchar(cv:u64)
+  eight:u64 = const() {"value":8}
+  r:u64 = call(cv,eight) {"function":"narrow_abs_signed"}
+  ret(r)
+block other(ov:u64,ouc:bool,oi:bool)
+  branch ouc unsignedchar(ov) nonchar(ov,oi)
+block unsignedchar(uv:u64)
+  mask:u64 = const() {"value":255}
+  ur:u64 = bit.and(uv,mask)
+  ret(ur)
+block nonchar(iv:u64,ii:bool)
+  branch ii intresult(iv) done(iv)
+block intresult(tv:u64)
+  width32:u64 = const() {"value":32}
+  tr:u64 = call(tv,width32) {"function":"narrow_abs_signed"}
+  ret(tr)
+block done(dv:u64)
+  ret(dv)
+end
+fn native_linux_narrow_abs_diff_scalar_v1(kind:u64,a:u64,b:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64,a:u64,b:u64)
+  w:u64 = call(kind) {"function":"narrow_abs_width"}
+  signed:bool = call(kind) {"function":"narrow_abs_kind_signed"}
+  branch signed signed_input(a,b,w) unsigned_input(a,b,w)
+block signed_input(sa:u64,sb:u64,sw:u64)
+  x:u64 = call(sa,sw) {"function":"narrow_abs_signed"}
+  y:u64 = call(sb,sw) {"function":"narrow_abs_signed"}
+  xx:i64 = int.cast(x) {"mode":"wrap"}
+  yy:i64 = int.cast(y) {"mode":"wrap"}
+  greater:bool = compare.gt(xx,yy)
+  branch greater signedsub(x,y,sw) signedsub(y,x,sw)
+block signedsub(sl:u64,ss:u64,ws:u64)
+  d:u64 = int.sub.wrap(sl,ss)
+  thirtytwo:u64 = const() {"value":32}
+  full:bool = compare.eq(ws,thirtytwo)
+  branch full signresult(d) finish(d)
+block signresult(sr:u64)
+  w32:u64 = const() {"value":32}
+  out:u64 = call(sr,w32) {"function":"narrow_abs_signed"}
+  ret(out)
+block unsigned_input(ua:u64,ub:u64,uw:u64)
+  one:u64 = const() {"value":1}
+  pow:u64 = int.shl.checked(one,uw)
+  mask:u64 = int.sub.wrap(pow,one)
+  ux:u64 = bit.and(ua,mask)
+  uy:u64 = bit.and(ub,mask)
+  ug:bool = compare.gt(ux,uy)
+  branch ug unsignedsub(ux,uy) unsignedsub(uy,ux)
+block unsignedsub(ul:u64,us:u64)
+  ud:u64 = int.sub.wrap(ul,us)
+  ret(ud)
+block finish(f:u64)
+  ret(f)
+end
+fn native_linux_narrow_abs_strict_ok_v1(kind:u64,bits:u64) -> (bool) effects(trap) entry(start)
+block start(kind:u64,bits:u64)
+  w:u64 = call(kind) {"function":"narrow_abs_width"}
+  one:u64 = const() {"value":1}
+  signshift:u64 = int.sub.wrap(w,one)
+  signbit:u64 = int.shl.checked(one,signshift)
+  pow:u64 = int.shl.checked(one,w)
+  mask:u64 = int.sub.wrap(pow,one)
+  low:u64 = bit.and(bits,mask)
+  w32:u64 = const() {"value":32}
+  full:bool = compare.eq(w,w32)
+  extremum:bool = compare.eq(low,signbit)
+  bad:bool = bool.and(full,extremum)
+  good:bool = bool.not(bad)
+  ret(good)
+end
+fn native_linux_narrow_abs_diff_strict_ok_v1(kind:u64,a:u64,b:u64) -> (bool) effects(trap) entry(start)
+block start(kind:u64,a:u64,b:u64)
+  signedint:u64 = const() {"value":4}
+  strict_needed:bool = compare.eq(kind,signedint)
+  branch strict_needed check(a,b) valid()
+block check(ca:u64,cb:u64)
+  w32:u64 = const() {"value":32}
+  x:u64 = call(ca,w32) {"function":"narrow_abs_signed"}
+  y:u64 = call(cb,w32) {"function":"narrow_abs_signed"}
+  xx:i64 = int.cast(x) {"mode":"wrap"}
+  yy:i64 = int.cast(y) {"mode":"wrap"}
+  order:bool = compare.lt(xx,yy)
+  branch order difference(y,x) difference(x,y)
+block difference(dl:u64,ds:u64)
+  delta:u64 = int.sub.wrap(dl,ds)
+  max:u64 = const() {"value":2147483647}
+  okay:bool = compare.le(delta,max)
+  ret(okay)
+block valid()
+  yes:bool = const() {"value":true}
+  ret(yes)
+end
+fn narrow_abs_width(kind:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64)
+  two:u64 = const() {"value":2}
+  four:u64 = const() {"value":4}
+  six:u64 = const() {"value":6}
+  atleast:bool = compare.le(two,kind)
+  less:bool = compare.lt(kind,four)
+  short:bool = bool.and(atleast,less)
+  branch short width16() other(kind,four,six)
+block other(k:u64,f:u64,s:u64)
+  ge:bool = compare.le(f,k)
+  lt:bool = compare.lt(k,s)
+  intkind:bool = bool.and(ge,lt)
+  branch intkind width32() width8()
+block width8()
+  a:u64 = const() {"value":8}
+  ret(a)
+block width16()
+  b:u64 = const() {"value":16}
+  ret(b)
+block width32()
+  c:u64 = const() {"value":32}
+  ret(c)
+end
+fn narrow_abs_signed(bits:u64,w:u64) -> (u64) effects(trap) entry(start)
+block start(bits:u64,w:u64)
+  one:u64 = const() {"value":1}
+  pow:u64 = int.shl.checked(one,w)
+  mask:u64 = int.sub.wrap(pow,one)
+  low:u64 = bit.and(bits,mask)
+  shift:u64 = int.sub.wrap(w,one)
+  sign:u64 = int.shl.checked(one,shift)
+  neg:bool = compare.le(sign,low)
+  branch neg extend(low,pow) positive(low)
+block extend(el:u64,ep:u64)
+  r:u64 = int.sub.wrap(el,ep)
+  ret(r)
+block positive(p:u64)
+  ret(p)
+end
+fn narrow_abs_kind_signed(kind:u64) -> (bool) effects() entry(start)
+block start(kind:u64)
+  one:u64 = const() {"value":1}
+  bit:u64 = bit.and(kind,one)
+  zero:u64 = const() {"value":0}
+  signed:bool = compare.eq(bit,zero)
+  ret(signed)
+end

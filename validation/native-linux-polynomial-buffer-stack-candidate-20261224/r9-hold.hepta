@@ -1,0 +1,390 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_polynomial_calc_v1)
+fn native_linux_polynomial_calc_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  ol:usize = buffer.len(output)
+  valid_shape:bool = call(input,ol) {"function":"poly_full_shape"}
+  branch valid_shape begin(input,output) malformed()
+block begin(bi:readbuf,bo:mutbuf)
+  okay:bool = call(bi) {"function":"poly_terms_valid"}
+  branch okay sumcheck(bi,bo) arithmetic()
+block sumcheck(si:readbuf,so:mutbuf)
+  sum_ok:bool = call(si) {"function":"poly_validate"}
+  branch sum_ok write(si,so) arithmetic()
+block write(wi:readbuf,wo:mutbuf)
+  status:u64 = call(wi,wo) {"function":"poly_eval_write"}
+  ret(status)
+block malformed()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+block arithmetic()
+  erange:u64 = const() {"value":18446744073709551582}
+  ret(erange)
+end
+fn poly_eval_write(wi:readbuf,wo:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(wi:readbuf,wo:mutbuf)
+  result_i:i64 = call(wi) {"function":"poly_eval"}
+  result_u:u64 = int.cast(result_i) {"mode":"wrap"}
+  offset:u64 = const() {"value":0}
+  wrote:u32 = call(wo,offset,result_u) {"function":"poly_write"}
+  ret(offset)
+end
+fn poly_full_shape(input:readbuf,ol:usize) -> (bool) effects(read,trap) entry(start)
+block start(input:readbuf,ol:usize)
+  il:usize = buffer.len(input)
+  len:u64 = int.cast(il) {"mode":"wrap"}
+  wanto:usize = const() {"value":8}
+  minlen:u64 = const() {"value":48}
+  maxlen:u64 = const() {"value":2064}
+  lo:bool = compare.le(minlen,len)
+  hi:bool = compare.le(len,maxlen)
+  ook:bool = compare.eq(ol,wanto)
+  mask:u64 = const() {"value":31}
+  low:u64 = bit.and(len,mask)
+  sixteen:u64 = const() {"value":16}
+  aligned:bool = compare.eq(low,sixteen)
+  q0:bool = bool.and(lo,hi)
+  q1:bool = bool.and(ook,aligned)
+  valid:bool = bool.and(q0,q1)
+  branch valid check(input,len) no()
+block check(ci:readbuf,cl:u64)
+  ok:bool = call(ci,cl) {"function":"poly_shape_ok"}
+  ret(ok)
+block no()
+  f:bool = const() {"value":false}
+  ret(f)
+end
+fn poly_shape_ok(input:readbuf,len:u64) -> (bool) effects(read,trap) entry(start)
+block start(input:readbuf,len:u64)
+  sixteen:u64 = const() {"value":16}
+  jump loop(input,len,sixteen)
+block loop(li:readbuf,ll:u64,lp:u64)
+  degree:u64 = call(li,lp) {"function":"poly_read"}
+  limit:u64 = const() {"value":64}
+  deg_ok:bool = compare.le(degree,limit)
+  width:u64 = const() {"value":32}
+  next:u64 = int.add.wrap(lp,width)
+  final:bool = compare.eq(next,ll)
+  zero:u64 = const() {"value":0}
+  term_zero:bool = compare.eq(degree,zero)
+  agree:bool = compare.eq(final,term_zero)
+  ok:bool = bool.and(deg_ok,agree)
+  branch ok advance(li,ll,next,final) invalid()
+block advance(ai:readbuf,al:u64,ap:u64,af:bool)
+  branch af done() loop(ai,al,ap)
+block done()
+  t:bool = const() {"value":true}
+  ret(t)
+block invalid()
+  f:bool = const() {"value":false}
+  ret(f)
+end
+fn poly_rest_ok(ri:readbuf,rp:u64,rv:i64) -> (bool) effects(read,trap) entry(start)
+block start(ri:readbuf,rp:u64,rv:i64)
+  p24:u64 = const() {"value":24}
+  restpos:u64 = int.add.wrap(rp,p24)
+  restbits:u64 = call(ri,restpos) {"function":"poly_read"}
+  rest:i64 = int.cast(restbits) {"mode":"wrap"}
+  ok:bool = call(rv,rest) {"function":"poly_div_ok"}
+  ret(ok)
+end
+fn poly_terms_valid(input:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(input:readbuf)
+  p:u64 = const() {"value":16}
+  jump term(input,p)
+block term(ti:readbuf,tp:u64)
+  deg:u64 = call(ti,tp) {"function":"poly_read"}
+  p8:u64 = const() {"value":8}
+  oc:u64 = int.add.wrap(tp,p8)
+  cb:u64 = call(ti,oc) {"function":"poly_read"}
+  cv:i64 = int.cast(cb) {"mode":"wrap"}
+  jump degrees(ti,tp,deg,cv)
+block degrees(di:readbuf,dp:u64,dk:u64,dv:i64)
+  z:u64 = const() {"value":0}
+  complete:bool = compare.eq(dk,z)
+  branch complete term_div(di,dp,dv) check(di,dp,dk,dv)
+block check(ki:readbuf,kp:u64,kk:u64,kv:i64)
+  zero:u64 = const() {"value":0}
+  p16:u64 = const() {"value":16}
+  kdpos:u64 = int.add.wrap(kp,p16)
+  xbits:u64 = call(ki,zero) {"function":"poly_read"}
+  dbits:u64 = call(ki,kdpos) {"function":"poly_read"}
+  xval:i64 = int.cast(xbits) {"mode":"wrap"}
+  dval:i64 = int.cast(dbits) {"mode":"wrap"}
+  mvalid:bool = call(kv,xval,dval) {"function":"poly_pair_mul_ok"}
+  acheck:bool = call(kv,xval,dval) {"function":"poly_pair_add_ok"}
+  allowed:bool = bool.and(mvalid,acheck)
+  branch allowed step(ki,kp,kk,kv,xval,dval) bad()
+block step(ei:readbuf,ep:u64,ek:u64,ev:i64,ex:i64,ed:i64)
+  result:i64 = call(ev,ex,ed) {"function":"poly_frac_value"}
+  one:u64 = const() {"value":1}
+  smaller:u64 = int.sub.wrap(ek,one)
+  jump degrees(ei,ep,smaller,result)
+block term_div(ri:readbuf,rp:u64,rv:i64)
+  ok:bool = call(ri,rp,rv) {"function":"poly_rest_ok"}
+  branch ok advance(ri,rp) bad()
+block advance(ni:readbuf,np:u64)
+  bytes32:u64 = const() {"value":32}
+  npnext:u64 = int.add.wrap(np,bytes32)
+  final:u64 = call(ni,np) {"function":"poly_read"}
+  uz:u64 = const() {"value":0}
+  last:bool = compare.eq(final,uz)
+  branch last yes() term(ni,npnext)
+block yes()
+  t:bool = const() {"value":true}
+  ret(t)
+block bad()
+  f:bool = const() {"value":false}
+  ret(f)
+end
+fn poly_validate(input:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(input:readbuf)
+  p:u64 = const() {"value":16}
+  zero:i64 = const() {"value":0}
+  jump term(input,p,zero)
+block term(ti:readbuf,tp:u64,ts:i64)
+  deg:u64 = call(ti,tp) {"function":"poly_read"}
+  p8:u64 = const() {"value":8}
+  oc:u64 = int.add.wrap(tp,p8)
+  cb:u64 = call(ti,oc) {"function":"poly_read"}
+  cv:i64 = int.cast(cb) {"mode":"wrap"}
+  jump degrees(ti,tp,ts,deg,cv)
+block degrees(di:readbuf,dp:u64,ds:i64,dk:u64,dv:i64)
+  z:u64 = const() {"value":0}
+  complete:bool = compare.eq(dk,z)
+  branch complete term_div(di,dp,ds,dv) step(di,dp,ds,dk,dv)
+block step(ei:readbuf,ep:u64,es:i64,ek:u64,ev:i64)
+  ez:u64 = const() {"value":0}
+  ep16:u64 = const() {"value":16}
+  edpos:u64 = int.add.wrap(ep,ep16)
+  exb:u64 = call(ei,ez) {"function":"poly_read"}
+  edb:u64 = call(ei,edpos) {"function":"poly_read"}
+  ex:i64 = int.cast(exb) {"mode":"wrap"}
+  ed:i64 = int.cast(edb) {"mode":"wrap"}
+  result:i64 = call(ev,ex,ed) {"function":"poly_frac_value"}
+  one:u64 = const() {"value":1}
+  smaller:u64 = int.sub.wrap(ek,one)
+  jump degrees(ei,ep,es,smaller,result)
+block term_div(ri:readbuf,rp:u64,rs:i64,rv:i64)
+  p24:u64 = const() {"value":24}
+  restpos:u64 = int.add.wrap(rp,p24)
+  restbits:u64 = call(ri,restpos) {"function":"poly_read"}
+  rest:i64 = int.cast(restbits) {"mode":"wrap"}
+  jump add_term(ri,rp,rs,rv,rest)
+block add_term(ai:readbuf,ap:u64,as:i64,av:i64,al:i64)
+  part:i64 = int.div.checked(av,al)
+  avalid:bool = call(as,part) {"function":"poly_add_ok"}
+  branch avalid advance(ai,ap,as,part) bad()
+block advance(ni:readbuf,np:u64,ns:i64,nv:i64)
+  sum:i64 = int.add.wrap(ns,nv)
+  bytes32:u64 = const() {"value":32}
+  npnext:u64 = int.add.wrap(np,bytes32)
+  final:u64 = call(ni,np) {"function":"poly_read"}
+  uz:u64 = const() {"value":0}
+  last:bool = compare.eq(final,uz)
+  branch last final_div(ni,sum) term(ni,npnext,sum)
+block final_div(fi:readbuf,fs:i64)
+  eight:u64 = const() {"value":8}
+  div0:u64 = call(fi,eight) {"function":"poly_read"}
+  divider:i64 = int.cast(div0) {"mode":"wrap"}
+  izero:i64 = const() {"value":0}
+  empty:bool = compare.eq(divider,izero)
+  branch empty yes() finish(fs,divider)
+block finish(xs:i64,xd:i64)
+  allowed_final:bool = call(xs,xd) {"function":"poly_div_ok"}
+  ret(allowed_final)
+block yes()
+  t:bool = const() {"value":true}
+  ret(t)
+block bad()
+  f:bool = const() {"value":false}
+  ret(f)
+end
+fn poly_eval(input:readbuf) -> (i64) effects(read,trap) entry(start)
+block start(input:readbuf)
+  p:u64 = const() {"value":16}
+  zero:i64 = const() {"value":0}
+  jump term(input,p,zero)
+block term(ti:readbuf,tp:u64,ts:i64)
+  deg:u64 = call(ti,tp) {"function":"poly_read"}
+  p8:u64 = const() {"value":8}
+  oc:u64 = int.add.wrap(tp,p8)
+  cb:u64 = call(ti,oc) {"function":"poly_read"}
+  cv:i64 = int.cast(cb) {"mode":"wrap"}
+  jump degrees(ti,tp,ts,deg,cv)
+block degrees(di:readbuf,dp:u64,ds:i64,dk:u64,dv:i64)
+  z:u64 = const() {"value":0}
+  complete:bool = compare.eq(dk,z)
+  branch complete term_div(di,dp,ds,dv) step(di,dp,ds,dk,dv)
+block step(ei:readbuf,ep:u64,es:i64,ek:u64,ev:i64)
+  ez:u64 = const() {"value":0}
+  ep16:u64 = const() {"value":16}
+  edpos:u64 = int.add.wrap(ep,ep16)
+  exb:u64 = call(ei,ez) {"function":"poly_read"}
+  edb:u64 = call(ei,edpos) {"function":"poly_read"}
+  ex:i64 = int.cast(exb) {"mode":"wrap"}
+  ed:i64 = int.cast(edb) {"mode":"wrap"}
+  result:i64 = call(ev,ex,ed) {"function":"poly_frac_value"}
+  one:u64 = const() {"value":1}
+  smaller:u64 = int.sub.wrap(ek,one)
+  jump degrees(ei,ep,es,smaller,result)
+block term_div(ri:readbuf,rp:u64,rs:i64,rv:i64)
+  p24:u64 = const() {"value":24}
+  restpos:u64 = int.add.wrap(rp,p24)
+  restbits:u64 = call(ri,restpos) {"function":"poly_read"}
+  rest:i64 = int.cast(restbits) {"mode":"wrap"}
+  jump add_term(ri,rp,rs,rv,rest)
+block add_term(ai:readbuf,ap:u64,as:i64,av:i64,al:i64)
+  part:i64 = int.div.checked(av,al)
+  jump advance(ai,ap,as,part)
+block advance(ni:readbuf,np:u64,ns:i64,nv:i64)
+  sum:i64 = int.add.wrap(ns,nv)
+  bytes32:u64 = const() {"value":32}
+  npnext:u64 = int.add.wrap(np,bytes32)
+  final:u64 = call(ni,np) {"function":"poly_read"}
+  uz:u64 = const() {"value":0}
+  last:bool = compare.eq(final,uz)
+  branch last final_div(ni,sum) term(ni,npnext,sum)
+block final_div(fi:readbuf,fs:i64)
+  eight:u64 = const() {"value":8}
+  div0:u64 = call(fi,eight) {"function":"poly_read"}
+  divider:i64 = int.cast(div0) {"mode":"wrap"}
+  izero:i64 = const() {"value":0}
+  empty:bool = compare.eq(divider,izero)
+  one_i:i64 = const() {"value":1}
+  branch empty finish(fs,one_i) finish(fs,divider)
+block finish(xs:i64,xd:i64)
+  value:i64 = int.div.checked(xs,xd)
+  ret(value)
+end
+fn poly_pair_mul_ok(a:i64,x:i64,d:i64) -> (bool) effects(trap) entry(start)
+block start(a:i64,x:i64,d:i64)
+  dvalid:bool = call(a,d) {"function":"poly_div_ok"}
+  one:i64 = const() {"value":1}
+  safe_d:i64 = select(dvalid,d,one)
+  q:i64 = int.div.checked(a,safe_d)
+  prod:i64 = int.mul.wrap(q,safe_d)
+  r:i64 = int.sub.wrap(a,prod)
+  o1:bool = call(q,x) {"function":"poly_mul_ok"}
+  o2:bool = call(r,x) {"function":"poly_mul_ok"}
+  both:bool = bool.and(o1,o2)
+  result:bool = bool.and(dvalid,both)
+  ret(result)
+end
+fn poly_pair_add_ok(a:i64,x:i64,d:i64) -> (bool) effects(trap) entry(start)
+block start(a:i64,x:i64,d:i64)
+  dvalid:bool = call(a,d) {"function":"poly_div_ok"}
+  one:i64 = const() {"value":1}
+  safe_d:i64 = select(dvalid,d,one)
+  q:i64 = int.div.checked(a,safe_d)
+  prod:i64 = int.mul.wrap(q,safe_d)
+  r:i64 = int.sub.wrap(a,prod)
+  qprod:i64 = int.mul.wrap(q,x)
+  rprod:i64 = int.mul.wrap(r,x)
+  valid:bool = call(rprod,d) {"function":"poly_div_ok"}
+  safe_second:i64 = select(valid,d,one)
+  next:i64 = int.div.checked(rprod,safe_second)
+  addition:bool = call(qprod,next) {"function":"poly_add_ok"}
+  both:bool = bool.and(dvalid,valid)
+  result:bool = bool.and(both,addition)
+  ret(result)
+end
+fn poly_div_ok(a:i64,b:i64) -> (bool) effects() entry(start)
+block start(a:i64,b:i64)
+  z:i64 = const() {"value":0}
+  min_i:i64 = const() {"value":-9223372036854775808}
+  neg_i:i64 = const() {"value":-1}
+  nz:bool = compare.ne(b,z)
+  is_min:bool = compare.eq(a,min_i)
+  is_neg1:bool = compare.eq(b,neg_i)
+  danger:bool = bool.and(is_min,is_neg1)
+  safe:bool = bool.not(danger)
+  res:bool = bool.and(nz,safe)
+  ret(res)
+end
+fn poly_add_ok(a:i64,b:i64) -> (bool) effects() entry(start)
+block start(a:i64,b:i64)
+  sum:i64 = int.add.wrap(a,b)
+  z:i64 = const() {"value":0}
+  nonneg:bool = compare.le(z,b)
+  up:bool = compare.le(a,sum)
+  down:bool = compare.le(sum,a)
+  valid:bool = select(nonneg,up,down)
+  ret(valid)
+end
+fn poly_mul_ok(a:i64,b:i64) -> (bool) effects(trap) entry(start)
+block start(a:i64,b:i64)
+  zero:i64 = const() {"value":0}
+  neg:i64 = const() {"value":-1}
+  one:i64 = const() {"value":1}
+  minval:i64 = const() {"value":-9223372036854775808}
+  empty:bool = compare.eq(b,zero)
+  minus:bool = compare.eq(b,neg)
+  special:bool = bool.or(empty,minus)
+  safe_b:i64 = select(special,one,b)
+  prod:i64 = int.mul.wrap(a,b)
+  q:i64 = int.div.checked(prod,safe_b)
+  normal:bool = compare.eq(q,a)
+  notmin:bool = compare.ne(a,minval)
+  special_ok:bool = bool.or(empty,notmin)
+  valid:bool = select(special,special_ok,normal)
+  ret(valid)
+end
+fn poly_frac_value(a:i64,x:i64,d:i64) -> (i64) effects(trap) entry(start)
+block start(a:i64,x:i64,d:i64)
+  q:i64 = int.div.checked(a,d)
+  prod:i64 = int.mul.wrap(q,d)
+  r:i64 = int.sub.wrap(a,prod)
+  qprod:i64 = int.mul.wrap(q,x)
+  rprod:i64 = int.mul.wrap(r,x)
+  frac:i64 = int.div.checked(rprod,d)
+  res:i64 = int.add.wrap(qprod,frac)
+  ret(res)
+end
+fn poly_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn poly_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end

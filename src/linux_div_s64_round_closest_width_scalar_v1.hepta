@@ -1,0 +1,86 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_div_s64_round_closest_width_flags_v1,native_linux_div_s64_round_closest_width_kernel_value_v1)
+import native_linux_integer_normalize_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_integer_addsub_wrap_v1(u64,u64,bool) -> (u64) effects()
+import native_linux_integer_addsub_signed_overflow_v1(u64,u64,u64,u64,u64,bool) -> (bool) effects()
+import native_linux_bool_to_u64_v1(bool) -> (u64) effects()
+import native_linux_div64_s64_scalar_v1(i64,i64) -> (i64) effects(trap)
+import native_linux_div64_alias_flags_v1(u64,u64,u64) -> (u64) effects(trap)
+import native_linux_div64_alias_kernel_value_v1(u64,u64,u64) -> (u64) effects(trap)
+fn ds64_close_add(n:u64,d:u64) -> (bool) effects() entry(start)
+block start(n:u64,d:u64)
+  ni:i64 = int.cast(n) {"mode":"wrap"}
+  di:i64 = int.cast(d) {"mode":"wrap"}
+  zero:i64 = const() {"value":0}
+  np:bool = compare.lt(zero,ni)
+  dp:bool = compare.lt(zero,di)
+  same:bool = compare.eq(np,dp)
+  ret(same)
+end
+fn ds64_close_half(d:u64) -> (u64) effects(trap) entry(start)
+block start(d:u64)
+  di:i64 = int.cast(d) {"mode":"wrap"}
+  two:i64 = const() {"value":2}
+  h:i64 = call(di,two) {"function":"native_linux_div64_s64_scalar_v1"}
+  r:u64 = int.cast(h) {"mode":"wrap"}
+  ret(r)
+end
+fn native_linux_div_s64_round_closest_width_flags_v1(profile:u64,x:u64,d:u64) -> (u64) effects(trap) entry(start)
+block start(profile:u64,x:u64,d:u64)
+  one:u64 = const() {"value":1}
+  valid:bool = compare.le(profile,one)
+  branch valid check(profile,x,d) invalid()
+block invalid()
+  bad:u64 = const() {"value":1}
+  ret(bad)
+block check(cp:u64,cx:u64,cd:u64)
+  six:u64 = const() {"value":6}
+  dd:u64 = call(six,cd) {"function":"native_linux_integer_normalize_v1"}
+  changed:bool = compare.ne(dd,cd)
+  cw:u64 = call(changed) {"function":"native_linux_bool_to_u64_v1"}
+  five:u64 = const() {"value":5}
+  castf:u64 = int.shl.checked(cw,five)
+  zero:u64 = const() {"value":0}
+  dz:bool = compare.eq(dd,zero)
+  branch dz zeroresult(castf) calculate(cp,cx,dd,castf)
+block zeroresult(zf:u64)
+  two:u64 = const() {"value":2}
+  rz:u64 = bit.or(zf,two)
+  ret(rz)
+block calculate(ap:u64,ax:u64,ad:u64,af:u64)
+  half:u64 = call(ad) {"function":"ds64_close_half"}
+  add:bool = call(ax,ad) {"function":"ds64_close_add"}
+  rounded:u64 = call(ax,half,add) {"function":"native_linux_integer_addsub_wrap_v1"}
+  seven:u64 = const() {"value":7}
+  ov:bool = call(seven,ax,half,rounded,rounded,add) {"function":"native_linux_integer_addsub_signed_overflow_v1"}
+  ow:u64 = call(ov) {"function":"native_linux_bool_to_u64_v1"}
+  shift2:u64 = const() {"value":2}
+  of:u64 = int.shl.checked(ow,shift2)
+  divflags:u64 = call(ap,rounded,ad) {"function":"native_linux_div64_alias_flags_v1"}
+  mask:u64 = const() {"value":12}
+  dg:u64 = bit.and(divflags,mask)
+  shift1:u64 = const() {"value":1}
+  df:u64 = int.shl.checked(dg,shift1)
+  both:u64 = bit.or(of,df)
+  result:u64 = bit.or(both,af)
+  ret(result)
+end
+fn native_linux_div_s64_round_closest_width_kernel_value_v1(profile:u64,x:u64,d:u64) -> (u64) effects(trap) entry(start)
+block start(profile:u64,x:u64,d:u64)
+  flags:u64 = call(profile,x,d) {"function":"native_linux_div_s64_round_closest_width_flags_v1"}
+  mask:u64 = const() {"value":11}
+  bad:u64 = bit.and(flags,mask)
+  z:u64 = const() {"value":0}
+  ok:bool = compare.eq(bad,z)
+  branch ok calc(profile,x,d) refuse(z)
+block refuse(rz:u64)
+  ret(rz)
+block calc(cp:u64,cx:u64,cd:u64)
+  six:u64 = const() {"value":6}
+  dd:u64 = call(six,cd) {"function":"native_linux_integer_normalize_v1"}
+  half:u64 = call(dd) {"function":"ds64_close_half"}
+  add:bool = call(cx,dd) {"function":"ds64_close_add"}
+  rounded:u64 = call(cx,half,add) {"function":"native_linux_integer_addsub_wrap_v1"}
+  r:u64 = call(cp,rounded,dd) {"function":"native_linux_div64_alias_kernel_value_v1"}
+  ret(r)
+end
