@@ -30,13 +30,15 @@ def controls(args):
             cls.snapshot = guest.SNAPSHOT in cls.symbols
             cls.anon = guest.ANON in cls.symbols
             cls.capture = guest.CAPTURE in cls.symbols
+            cls.executed = guest.EXEC in cls.symbols
             cls.stack_page = None
             if cls.anon:
                 saved = json.loads((args.output / "pc-exit/result.json").read_text())
                 cls.stack_page, = [row["R8"] for row in saved["boundaries"] if row["RIP"] == cls.symbols[guest.ANON]]
             cls.flags = dict(coordinated=cls.coordinated, activation=cls.activated, resources=cls.combined,
                              resource_phase=cls.phase, timer_handoff=cls.timer, descriptor=cls.descriptor,
-                             snapshot=cls.snapshot, anon_stack=cls.anon, capture_admit=cls.capture)
+                             snapshot=cls.snapshot, anon_stack=cls.anon, capture_admit=cls.capture,
+                             exec_result=cls.executed)
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
             if digest(ARCHIVE) != ARCHIVE_SHA:
@@ -47,9 +49,11 @@ def controls(args):
 
         def test_machine_transport(self):
             sites = [f"boot_observe_{event}_{suffix}" for event in guest.EVENTS
-                     if (event != "capture" or not self.capture) and
+                     if (event != "refusal" or not self.executed) and (event != "capture" or not self.capture) and
                      (event != "admitted" or not self.phase) and (event != "handoff" or not self.timer)
                      for suffix in ("arguments", "call", "return")]
+            if self.executed:
+                sites += ["exec_result_arguments_site", "exec_result_call_site", "exec_result_call_return"]
             if self.capture:
                 sites += ["capture_admit_arguments_site", "capture_admit_call_site"]
             if self.phase or self.capture:
@@ -255,6 +259,51 @@ def controls(args):
                     self.assertTrue(changed != trace, "mutation did not change capture trace")
                     with self.assertRaises(ValueError):
                         guest.check_trace(changed, self.symbols, "dynamic")
+
+        def test_exec_result(self):
+            if not self.executed:
+                return
+            for field in ("DISK", "DISK_BYTES", "exec_fetch_context", "exec_fetch_context_end", "startup",
+                          "exec_prepare_startup_end", "elf_file", "elf_envelope", "import_guard_return"):
+                with self.subTest(root=field):
+                    changed = dict(self.symbols)
+                    changed[field] += 8
+                    with self.assertRaises(ValueError):
+                        bind_transport(self.image, changed, self.base, True, **self.flags)
+            trace = self.trace
+            missing = (args.output / "pc-missing-init/trace.log").read_text()
+            guest.check_trace(missing, self.symbols, guest.MISSING)
+            entry, fetch, done, prepare, finished, end = [m.start() for m in guest.TRACE.finditer(trace)][-6:]
+            _, _, failed, left = [m.start() for m in guest.TRACE.finditer(missing)][-4:]
+            changes = [
+                trace[:entry] + trace[fetch:],
+                trace[:fetch] + trace[prepare:],
+                trace[:prepare] + trace[end:],
+                trace[:finished] + trace[end:],
+                trace.replace(guest.EXEC, guest.FETCH, 1),
+                trace.replace(guest.FETCH, guest.ELF_PREPARE, 1),
+                trace[:entry] + trace[entry:].replace("R9 =00000000000104e8", "R9 =00000000000104e7", 1),
+                trace[:fetch] + trace[fetch:].replace("R9 =0000000000010000", "R9 =000000000000ffff", 1),
+                trace[:done] + trace[done:].replace("RAX=0000000000000000", "RAX=0000000000000003", 1),
+                trace[:prepare] + trace[prepare:].replace("RSI=0000000000001100", "RSI=0000000000001101", 1),
+                trace[:finished] + trace[finished:].replace("RAX=fffffffffffffff8", "RAX=00000000fffffff8", 1),
+                trace[:end] + trace[end:].replace("RAX=fffffffffffffff8", "RAX=0000000000000000", 1),
+            ]
+            for index, changed in enumerate(changes):
+                with self.subTest(exec_result=index):
+                    self.assertTrue(changed != trace, "mutation did not change exec trace")
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(changed, self.symbols, "dynamic")
+            changes = [
+                missing[:left] + trace[prepare:end] + missing[left:],
+                missing[:failed] + missing[failed:].replace("RAX=0000000000000003", "RAX=0000000000000000", 1),
+                missing[:left] + missing[left:].replace("RAX=fffffffffffffffe", "RAX=00000000fffffffe", 1),
+            ]
+            for index, changed in enumerate(changes):
+                with self.subTest(missing=index):
+                    self.assertTrue(changed != missing, "mutation did not change missing-init trace")
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(changed, self.symbols, guest.MISSING)
 
         def test_cpu_and_order(self):
             first, second, *_ = guest.TRACE.finditer(self.trace)

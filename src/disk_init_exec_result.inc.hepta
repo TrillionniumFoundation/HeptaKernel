@@ -1,0 +1,55 @@
+fn native_disk_init_exec_result(disk:readbuf,runtime:mutbuf,late:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(disk:readbuf,runtime:mutbuf,late:mutbuf)
+  valid:bool = call(disk,runtime,late) {"function":"exec_start_shape"}
+  branch valid fetch(disk,runtime,late) bad_shape()
+block fetch(fetch_disk:readbuf,fetch_runtime:mutbuf,fetch_late:mutbuf)
+  image_at:usize = const() {"value":1256}
+  image_bytes:usize = const() {"value":65536}
+  image:mutbuf = borrow.mut_range(fetch_late,image_at,image_bytes)
+  fetched:u32 = call(fetch_disk,fetch_runtime,image) {"function":"native_disk_init_exec_fetch"}
+  _ = loan.end(image)
+  zero:u32 = const() {"value":0}
+  okay:bool = compare.eq(fetched,zero)
+  branch okay prepare(fetch_runtime,fetch_late) fetch_failed(fetch_runtime)
+block prepare(prepare_runtime:mutbuf,prepare_late:mutbuf)
+  prepared:u64 = call(prepare_runtime,prepare_late) {"function":"exec_result_prepare"}
+  ret(prepared)
+block fetch_failed(failed_runtime:mutbuf)
+  refused:u64 = call(failed_runtime) {"function":"exec_result_fetch_failure"}
+  ret(refused)
+block bad_shape()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
+fn exec_result_prepare(runtime:mutbuf,late:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(runtime:mutbuf,late:mutbuf)
+  prepared:u32 = call(runtime,late) {"function":"exec_start_prepare"}
+  zero:u32 = const() {"value":0}
+  ready:bool = compare.eq(prepared,zero)
+  branch ready success() refusal(runtime)
+block success()
+  result:u64 = const() {"value":0}
+  ret(result)
+block refusal(log:mutbuf)
+  diagnostic:u64 = call(log) {"function":"exec_result_failure"}
+  ret(diagnostic)
+end
+fn exec_result_fetch_failure(runtime:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(runtime:mutbuf)
+  refused:u32 = call(runtime) {"function":"exec_start_fetch_failure"}
+  diagnostic:u64 = call(runtime) {"function":"exec_result_failure"}
+  ret(diagnostic)
+end
+fn exec_result_failure(runtime:mutbuf) -> (u64) effects(read,trap) entry(start)
+block start(runtime:mutbuf)
+  failure_at:usize = const() {"value":24}
+  diagnostic:u64 = call(runtime,failure_at) {"function":"exec_start_read_word"}
+  none:u64 = const() {"value":0}
+  present:bool = compare.ne(diagnostic,none)
+  branch present failed(diagnostic) absent()
+block failed(status:u64)
+  ret(status)
+block absent()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end

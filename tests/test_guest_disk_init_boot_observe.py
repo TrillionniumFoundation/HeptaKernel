@@ -23,6 +23,11 @@ from virtio_blk_legacy_support import elf
 
 LOW_MEMORY = {"low-admit": "12288K", "low-claim": "12440K"}
 ENOMEM = 2**64 - 12
+EXEC = "native_disk_init_exec_result"
+FETCH = "native_disk_init_exec_fetch"
+ELF_PREPARE = "native_disk_init_exec_prepare"
+MISSING = "missing-init"
+ENOENT = 2**64 - 2
 ADMIT = "native_disk_init_memory_admit"
 CAPTURE = "native_disk_init_capture_admit"
 PHASE = "boot_resources_owns_phase"
@@ -63,6 +68,9 @@ def stimulus(case):
     elif case == "dynamic":
         struct.pack_into("<H", program, 16, 3)
     image = disk(program)
+    if case == MISSING:
+        require(image.count(b"init") == 1, "init directory entry is ambiguous")
+        return image.replace(b"init", b"none", 1)
     return image[:-512] if case == SHORT else image
 
 
@@ -230,9 +238,34 @@ def capture_trace(s, low=False):
     ]
 
 
+def exec_trace(s, case=None):
+    top, runtime = s["boot_top"], s["runtime_state"]
+    fetch = top - 1040
+    prepare = fetch - 736 - 928 - 736
+    missing = case == MISSING
+    status = ENOENT if missing else (EXPECTED[case][1] if case in ("bad-magic", "dynamic") else 0)
+    shared = dict(RDX=runtime, RCX=512)
+    rows = [
+        (EXEC, dict(RIP=s[EXEC], RSP=top - 8, RDI=s["DISK"], RSI=4194304,
+                    R8=s["startup"], R9=66792, **shared)),
+        (FETCH, dict(RIP=s[FETCH], RSP=fetch - 8, RDI=s["DISK"], RSI=4194304,
+                     R8=s["elf_file"], R9=65536, **shared)),
+        ("", dict(RIP=s["exec_fetch_return"], RSP=fetch, RAX=3 if missing else 0)),
+    ]
+    if not missing:
+        rows.extend([
+            (ELF_PREPARE, dict(RIP=s[ELF_PREPARE], RSP=prepare - 8, RDI=s["elf_file"], RSI=4352,
+                               R8=s["startup"], R9=152, **shared)),
+            ("", dict(RIP=s["exec_prepare_return"], RSP=prepare, RAX=status)),
+        ])
+    rows.append(("", dict(RIP=s["exec_result_call_return"], RSP=top, RAX=status)))
+    return rows
+
+
 def trace_points(symbols, case=None):
     points = [symbols[SYMBOL], *(symbols["boot_observe_" + event + "_return"] for event in EVENTS
-                                  if (event != "capture" or CAPTURE not in symbols) and
+                                  if (event != "refusal" or EXEC not in symbols) and
+                                  (event != "capture" or CAPTURE not in symbols) and
                                   (event != "admitted" or PHASE not in symbols) and
                                   (event != "handoff" or HANDOFF not in symbols))]
     points.extend(expected["RIP"] for _, expected in startup_trace(symbols))
@@ -246,6 +279,8 @@ def trace_points(symbols, case=None):
         points.extend(expected["RIP"] for _, expected in descriptor_trace(symbols))
     if SNAPSHOT in symbols:
         points.extend(expected["RIP"] for _, expected in snapshot_trace(symbols))
+    if EXEC in symbols:
+        points.extend(expected["RIP"] for _, expected in exec_trace(symbols))
     if ANON in symbols:
         points.extend(expected["RIP"] for _, expected in anon_trace(symbols, None))
     require(len(points) == len(set(points)), "trace points overlap")
@@ -265,6 +300,8 @@ def check_trace(text, symbols, case, *, stack_page=None):
     top = symbols["boot_top"]
     boundaries = descriptor_trace(symbols) if DESCRIPTOR in symbols else []
     for event in events:
+        if event == 4 and EXEC in symbols:
+            continue
         if event == 0 and CAPTURE in symbols:
             boundaries.extend(capture_trace(symbols, case == "low-admit"))
             continue
@@ -297,6 +334,8 @@ def check_trace(text, symbols, case, *, stack_page=None):
             boundaries.extend(startup)
             if SNAPSHOT in symbols and case not in LOW_MEMORY:
                 boundaries.extend(snapshot_trace(symbols, case == SHORT))
+            if EXEC in symbols and case not in LOW_MEMORY and case != SHORT:
+                boundaries.extend(exec_trace(symbols, case))
     require(len(matches) == len(boundaries) == len(re.findall(r"^\s*Trace\b", text, re.M | re.I)),
             "trace count")
     observed = []
@@ -320,6 +359,9 @@ def check_trace(text, symbols, case, *, stack_page=None):
 def check_snapshot(case, state, cpu, symbols, record):
     if case in LOW_MEMORY:
         phase, diagnostic = (1 if case == "low-admit" else 2), ENOMEM
+    elif case == MISSING:
+        require(EXEC in symbols, "missing-init requires the exec profile")
+        phase, diagnostic = 5, ENOENT
     elif case == SHORT:
         phase, diagnostic = 3, EINVAL
     else:
@@ -333,6 +375,9 @@ def check_snapshot(case, state, cpu, symbols, record):
     require(state[16:19] == admission, "memory admission observations differ")
     if SNAPSHOT in symbols:
         require(state[7] == int(case not in LOW_MEMORY and case != SHORT), "import count differs")
+    if EXEC in symbols:
+        counts = [0, 0] if case in LOW_MEMORY or case == SHORT else [1, 0] if case == MISSING else [2, 1]
+        require(state[8:10] == counts and state[20] == (4352 if counts[1] else 0), "exec receipt differs")
     require(state[27:29] == ([42, 60] if case == "exit" else [0, 0]), "exit record differs")
     if case == "ud2":
         require(record[15:19] == [6, 0, ENTRY, 0x43], "guest fault was not a CPL3 UD2")
@@ -350,7 +395,7 @@ def command(qemu, board, kernel, folder, symbols, fd, case=None):
     args += ["-chardev", "socket,id=qmp,fd=" + str(fd), "-mon", "chardev=qmp,mode=control",
              "-d", "exec,cpu,nochain", "-dfilter", ",".join(f"0x{x:x}+1" for x in trace_points(symbols, case)),
              "-D", str(folder / "trace.log")]
-    if any(name in symbols for name in (RESOURCES, DESCRIPTOR, SNAPSHOT, ANON, CAPTURE)):
+    if any(name in symbols for name in (RESOURCES, DESCRIPTOR, SNAPSHOT, ANON, CAPTURE, EXEC)):
         args += ["-icount", "shift=0,align=off,sleep=on"]
     return args
 
@@ -481,12 +526,16 @@ def guest(qemu, kernel, symbols, output, board, case):
         monitor = QMP(parent, folder / "qmp.jsonl")
         deadline = time.monotonic() + 120
         final_event = "handoff" if case in ("exit", "ud2") else "refusal"
-        last = (symbols["timer_handoff_call_return"] if final_event == "handoff" and HANDOFF in symbols
-                else symbols["boot_observe_" + final_event + "_return"])
         if case in LOW_MEMORY:
             last = symbols["memory_call_return" if case == "low-admit" else "boot_resources_call_return"]
-        if case == SHORT:
+        elif case == SHORT:
             last = symbols["snapshot_import_call_return"]
+        elif final_event == "handoff" and HANDOFF in symbols:
+            last = symbols["timer_handoff_call_return"]
+        elif final_event == "refusal" and EXEC in symbols:
+            last = symbols["exec_result_call_return"]
+        else:
+            last = symbols["boot_observe_" + final_event + "_return"]
         marker = f"/{last:016x}/".encode()
         # Avoid interrupting a filtered TCG block with a monitor request.
         # The trace is only a scheduling hint. The stopped QMP snapshot and
@@ -565,8 +614,9 @@ def checked_symbols(build):
     snapshot = "snapshot_import" in report
     anon = "anon_stack" in report
     captured = "capture_admit" in report
+    executed = "exec_result" in report
     require(not (combined and (coordinated or activated)), "conflicting resource profiles")
-    expected_objects = 103 + coordinated + activated + combined + timer + descriptor + snapshot + anon + captured
+    expected_objects = 103 + coordinated + activated + combined + timer + descriptor + snapshot + anon + captured + executed
     require(report["status"] == "PASS" and report["native_objects"] == expected_objects and
             report["helper_sha256"] == digest(build / "boot-observe.o") and
             report["source_sha256"] == digest(SOURCE) and report["image_sha256"] == digest(kernel),
@@ -692,6 +742,20 @@ def checked_symbols(build):
         offset, _, addend = struct.unpack("<QQq", body["sections"][".rela.text"]["data"])
         require(addend == -4, "admission displacement differs")
         symbols["capture_provider_return"] = origin + offset + 4
+    require((EXEC in symbols) == executed and ("boot_observe_refusal_call" in symbols) != executed,
+            "exec profile mismatch")
+    if executed:
+        import disk_init_exec_result as execute
+        obj = build / "exec-result.o"
+        component = report["exec_result"]
+        require(component["source_sha256"] == sha256(execute.source()).hexdigest() and
+                component["object_sha256"] == component["admitted_object_sha256"][0] == digest(obj),
+                "exec source or object changed")
+        body = elf(obj.read_bytes())
+        origin = symbols[EXEC] - body["symbols"][EXEC]["value"]
+        calls = list(struct.iter_unpack("<QQq", body["sections"][".rela.text"]["data"]))
+        require(len(calls) == 2 and all(row[2] == -4 for row in calls), "exec displacements differ")
+        symbols["exec_fetch_return"], symbols["exec_prepare_return"] = [origin + row[0] + 4 for row in calls]
     return kernel, report, symbols
 
 
@@ -714,6 +778,8 @@ def main():
         cases += [(board, case) for case in LOW_MEMORY for board in ("pc", "q35")]
     if SNAPSHOT in symbols:
         cases += [(board, SHORT) for board in ("pc", "q35")]
+    if EXEC in symbols:
+        cases += [(board, MISSING) for board in ("pc", "q35")]
     if args.replay:
         saved = strict_json((output / "report.json").read_bytes())
         rows = [replay(row, qemu, kernel, symbols, output, board, case)
