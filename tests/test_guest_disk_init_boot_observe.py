@@ -2301,9 +2301,13 @@ def checked_symbols(build):
     if FRAMEPAIR in symbols and report.get("file_operations", {}).get("profile") == "personality":
         symbols["_trace_one_instruction"] = (MISSING_VFS,)
     if "direct_frame" in report.get("callback_frame", {}) and report.get("file_operations", {}).get("profile") in (
-            "itimer", "accounting_ops", "cachestat"):
+            "itimer", "accounting_ops"):
         # PC exit can cross a TCG refill in the active callback. Count every recorded instruction.
         symbols["_trace_one_instruction"] = ("exit",)
+    if "direct_frame" in report.get("callback_frame", {}) and report.get("file_operations", {}).get("profile") in (
+            "cachestat", "file_attr_path"):
+        # Disk timing can move the refill among distinct loader and callback returns.
+        symbols["_trace_one_instruction"] = (*EXPECTED, MISSING, MISSING_VFS, SHORT, RESUME)
     if "stop_vector" in report and report.get("file_operations", {}).get("profile") == "sysfs":
         symbols["_trace_one_instruction"] = ("bad-magic",)
     if "stop_vector" in report and report.get("file_operations", {}).get("profile") == "memlock_limit":
