@@ -124,6 +124,10 @@ OBJECTS = {
                     "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
                     "a2d5bcd779b8cf660aecec7d1e1cf61b6e35f010b3f134e5c9c50c0c73f4570d",
                     "b650b2b72c6669588e9f942f03403e236141530dde3443eb0fc037915805b09d"),
+    "mempolicy": ("9430c49dee67b3b8e784d32c3f39296446527808685b481e53cb1c4b7d7b0847",
+                    "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
+                    "a2d5bcd779b8cf660aecec7d1e1cf61b6e35f010b3f134e5c9c50c0c73f4570d",
+                    "2e833c0fe082978bf819097530826738adb78f2e96bb10c835d732871267f7d8"),
 }
 
 
@@ -249,6 +253,9 @@ def source(profile="mknod"):
     if stage >= 38:
         import build_disk_init_page_locks as page_locks
         pair = page_locks.augment(*pair)
+    if stage >= 39:
+        import build_disk_init_mempolicy as mempolicy
+        pair = mempolicy.augment(*pair)
     return pair
 
 
