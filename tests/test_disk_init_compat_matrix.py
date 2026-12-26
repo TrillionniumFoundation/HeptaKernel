@@ -46,7 +46,7 @@ EXTRA = {
 
 FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 888),
                "linkat": (1930, 372), "hardlinks": (2029, 372), "utimes": (2632, 512),
-               "xattr": (5208, 1134)}
+               "xattr": (5208, 1134), "xattrat": (2810, 1053)}
 
 
 def extra_programs(selection):
@@ -74,6 +74,7 @@ def verify(build):
     transfer = "loader_context" in link
     context = "context_sha256" in link.get("anon_stack", {})
     timer = "timer_handoff" in link
+    launch = link.get("timer_handoff", {}).get("launch", False)
     stop = "stop_outcome" in link
     omit_observer = stop and admit and execute and timer
     descriptor = "descriptor_activation" in link
@@ -81,7 +82,7 @@ def verify(build):
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
             and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + pages
-            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported, "profile mismatch")
+            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported - launch, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
     matrix.verify_images(image, link)
@@ -197,7 +198,22 @@ def verify(build):
                 and info["pages_sha256"] == matrix.hash_file(objects[84]) == startup.contract.PAGE_OBJECT
                 and info["views_sha256"] == matrix.hash_file(objects[-3]) == startup.contract.VIEW_OBJECT
                 and all(info[k] == v for k, v in record.items()), "page loader identity")
-    if timer:
+    if launch:
+        import disk_init_launch as setup
+        info = link["timer_handoff"]
+        objects.insert(-1, image / "launch.o")
+        setup.contract.inspect_object(objects[-2].read_bytes())
+        require(info["fixed_roots"] and matrix.hash_file(objects[-2]) == info["object_sha256"] == setup.contract.OBJECT
+                and digest(setup.source()) == info["source_sha256"] == matrix.hash_file(image / "launch.hepta")
+                and info["compiler_sha256"] == setup.contract.COMPILER
+                and info["syscall_sha256"] == matrix.hash_file(objects[97]) == setup.contract.SYSCALL_OBJECT
+                and info["original_sha256"] == matrix.hash_file(objects[98]) == setup.timer.PARENT
+                and info["provider_sha256"] == matrix.hash_file(objects[43]) == setup.timer.PROVIDER
+                and info["metadata_sha256"] == digest(setup.contract.metadata())
+                and (info["metadata_records"], info["relocations"]) == (3, 2)
+                and info["previous_sha256"] == matrix.hash_file(image / "timer-handoff.o") == setup.contract.PREVIOUS,
+                "syscall and timer launch identity")
+    elif timer:
         import disk_init_timer_handoff as handoff
         objects.insert(-1, image / "timer-handoff.o")
         info = link["timer_handoff"]

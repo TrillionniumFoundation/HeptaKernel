@@ -58,7 +58,7 @@ def compose():
 def build(output, kernel, disjoint, core, resource, task, extended=False, *, timer=None, usercopy=None,
           descriptor=None, poll=False, snapshot=False, select=False, anon=None, capture=False, exec_result=False,
           stop=False, anon_context=False, loader_context=False, timer_roots=False, file_ops=False,
-          pages=None, file_profile="mknod", snapcall=None, importer=None, import_request=False, import_block_size=False):
+          pages=None, file_profile="mknod", snapcall=None, importer=None, import_request=False, import_block_size=False, launch=None):
     require(importer is None or exec_result, "combined import needs --exec-result")
     require(snapcall is None or (snapshot and descriptor and extended),
             "Snap-call requires the extended snapshot and descriptor profile")
@@ -101,12 +101,13 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
                       loader_compiler=kernel if loader_context else None, timer_roots=timer_roots,
                       file_ops_compiler=disjoint if file_ops else None, pages_compiler=pages,
                       file_profile=file_profile, snapcall_compiler=snapcall, import_compiler=importer, import_request=import_request,
-                      import_block_size=import_block_size)
+                      import_block_size=import_block_size, launch_compiler=launch)
     extras = int(timer is not None) + int(descriptor is not None) + int(snapshot) + int(anon is not None)
     extras += int(capture) + int(exec_result)
     omit_observer = stop and capture and exec_result and timer is not None
     count = 104 + extras - omit_observer + loader_context + file_ops + (pages is not None)
-    require(link["native_objects"] == count and link["assembly_calls"] == 28 - int(extended) - extras - stop - anon_context - (pages is not None) - (snapcall is not None) - (importer is not None)
+    require(link["native_objects"] == count and link["assembly_calls"] == 28 - int(extended) - extras - stop - anon_context - (pages is not None) - (snapcall is not None) - (importer is not None) - (launch is not None)
+            and link.get("timer_handoff", {}).get("launch", False) == (launch is not None)
             and ("block_size" in link.get("exec_result", {})) == import_block_size
             and link.get("exec_result", {}).get("initializes_request", False) == import_request
             and link.get("exec_result", {}).get("imports_vfs", False) == (importer is not None)
@@ -151,7 +152,7 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
     if pages is not None:
         objects.insert(-1, image / "pages-loader.o")
     if timer is not None:
-        objects.insert(-1, image / "timer-handoff.o")
+        objects.insert(-1, image / ("launch.o" if launch else "timer-handoff.o"))
     require(len(objects) == count and objects[26].read_bytes() == frame.read_bytes()
             and frame_source() == source, "source or inventory drift")
     library = output / "providers.so"
@@ -176,12 +177,13 @@ if __name__ == "__main__":
     parser.add_argument("--timer-compiler", type=Path, help="also fold in the native timer handoff")
     parser.add_argument("--descriptor-compiler", type=Path, help="construct and activate IDT/TSS from HIA")
     parser.add_argument("--snapshot", action="store_true", help="combine snapshot transfer and import preparation")
+    parser.add_argument("--launch-compiler", type=Path, help="enter syscall setup from the fixed timer coordinator")
     parser.add_argument("--import-block-size", action="store_true", help="use the smaller boot-only block size helper")
     parser.add_argument("--import-request", action="store_true", help="initialize the VFS request in native HIA")
     parser.add_argument("--import-compiler", type=Path, help="join the VFS import and exec paths")
     parser.add_argument("--snapcall-compiler", type=Path, help="install the resource to snapshot handoff")
     parser.add_argument("--pages-compiler", type=Path, help="join page startup to the loader through Load-call")
-    parser.add_argument("--file-profile", choices=("mknod", "memfd", "tmpfile", "linkat", "hardlinks", "utimes", "xattr"), default="mknod")
+    parser.add_argument("--file-profile", choices=("mknod", "memfd", "tmpfile", "linkat", "hardlinks", "utimes", "xattr", "xattrat"), default="mknod")
     parser.add_argument("--file-ops", action="store_true", help="split file operations and add mknod to signal-wait")
     parser.add_argument("--timer-roots", action="store_true", help="use fixed timer hardware roots")
     parser.add_argument("--loader-context", action="store_true", help="transfer the context during alias retirement")
@@ -203,4 +205,5 @@ if __name__ == "__main__":
                            anon_context=args.anon_context, loader_context=args.loader_context,
                            timer_roots=args.timer_roots, file_ops=args.file_ops, pages=args.pages_compiler,
                            file_profile=args.file_profile, snapcall=args.snapcall_compiler, importer=args.import_compiler,
-                           import_request=args.import_request, import_block_size=args.import_block_size)["link"], sort_keys=True))
+                           import_request=args.import_request, import_block_size=args.import_block_size,
+                           launch=args.launch_compiler)["link"], sort_keys=True))

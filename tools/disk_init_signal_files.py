@@ -23,6 +23,8 @@ OBJECTS = {
                "c1316deb4f937599897280eb8db677bf50fa44ece1e0e1174ccf51d7b3dd454b"),
     "xattr": ("32ecfe112b7b3621878dc99bd1e995e088a56fdec6c919145a0108ec12f6925d",
               "ee3039f471cadbfd31e39f59a4a0c8a192ccce8080a1a310580c258d695dfe8d"),
+    "xattrat": ("5667e07dc75525b8245e91503a7b5c69b8c92a13b19b7e21b2566fbcc299e674",
+                "891d93797055bdd209215e8876ef93018509cfee018ed1b5ad99e851502f61d5"),
 }
 
 
@@ -51,6 +53,9 @@ def source(profile="mknod"):
     if stage >= 6:
         import build_disk_init_xattr as xattr
         pair = xattr.augment(*pair)
+    if stage >= 7:
+        import build_disk_init_xattrat as at
+        pair = at.augment(*pair)
     return pair
 
 
