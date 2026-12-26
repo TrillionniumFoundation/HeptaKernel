@@ -13,7 +13,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "compatibility/disk-init-compiler-inputs.json"
 MANIFEST_SHA = "a739b9fbb22bf140ccf6d97194ad44a618f6d95c9e38d929da3d25be77c25236"
-# The smoke objects are the archived runtime102 objects 093, 075 and optionally 098 and 085.
+# Prior smoke objects come from the archived runtime102. Load-call has its own pinned coordinator.
 PROFILES = {
     "bootcall": ("compatibility/hia-bootcall/toolchain-lock.json", "tools/hia_bootcall_overlay.py",
                  "src/disk_init_paging_activate.hepta",
@@ -27,6 +27,14 @@ PROFILES = {
     "anoncall": ("compatibility/hia-anoncall/toolchain-lock.json", "tools/hia_anoncall_overlay.py",
                  "src/disk_init_anon_start.hepta",
                  "adb76bbaf54e8971ee735cff6a1858a94dfe190c734035a258ea4fd4d433bd9e"),
+    "loadcall": ("compatibility/hia-loadcall/toolchain-lock.json", "tools/hia_loadcall_overlay.py",
+                 "src/disk_init_pages_loader.hepta",
+                 "3cbafcfa2e05ac14faa31302d070accbc62601c8ae732f3c87d93f2accb87f8f"),
+}
+LOADER_INPUTS = {
+    "compatibility/hia-loadcall/toolchain-lock.json": "4fd9860e3211f6b76cf930692ed247e4284e342352b81f970740c48dc767b3a1",
+    "tools/hia_loadcall_overlay.py": "5c1d77901c5bb344edf87da10824be0723525a52422737815dac4f49a81fe583",
+    "src/disk_init_pages_loader.hepta": "afbad8d9bf40d6dea72787d6f9c603cc9390b4368a6c0e4412ed81e593cb6cc8",
 }
 ANON_INPUTS = {
     "compatibility/hia-anoncall/toolchain-lock.json": "aafaee84b1a9e4a7a5563a53c70d785ba025df04f554de03ba1c8728b46e41e8",
@@ -57,12 +65,14 @@ def checked(path, expected):
     return data
 
 
-def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False):
+def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loader=False):
     manifest = json.loads(checked(MANIFEST, MANIFEST_SHA))
     if with_timer:
         manifest["kernel"].update(TIMER_INPUTS)
     if with_anon:
         manifest["kernel"].update(ANON_INPUTS)
+    if with_loader:
+        manifest["kernel"].update(LOADER_INPUTS)
     roots = {"hepta": root, "kernel": ROOT}
     # Only these exact bytes are copied to the isolated authoring tree.
     files = {f"{key}/{path}": checked(base / path, digest)
@@ -75,7 +85,8 @@ def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False):
     producer = checked(kernel_compiler, kernel["compiler_sha256"])
     locks = {}
     for name, (lock_path, *_) in PROFILES.items():
-        if (name == "timercall" and not with_timer) or (name == "anoncall" and not with_anon):
+        if ((name == "timercall" and not with_timer) or (name == "anoncall" and not with_anon)
+                or (name == "loadcall" and not with_loader)):
             continue
         lock = locks[name] = json.loads(files["kernel/" + lock_path])
         require(lock["core_authoring_commit"] == core["commit"] and
@@ -168,10 +179,11 @@ def check_tree(output, locks):
     return profiles
 
 
-def restore(root, kernel_compiler, output, verify=False, *, with_timer=False, with_anon=False):
+def restore(root, kernel_compiler, output, verify=False, *, with_timer=False, with_anon=False, with_loader=False):
     require(not output.is_symlink(), "linked compiler root")
     output = output.resolve()
-    files, producer, locks = inputs(root, kernel_compiler, with_timer=with_timer, with_anon=with_anon)
+    options = dict(with_timer=with_timer, with_anon=with_anon, with_loader=with_loader)
+    files, producer, locks = inputs(root, kernel_compiler, **options)
     if not verify:
         if output.exists():
             raise FileExistsError(output)
@@ -193,7 +205,7 @@ def restore(root, kernel_compiler, output, verify=False, *, with_timer=False, wi
                           full_toolchain_requalification=False, full_linux_acceptance="HOLD")
             (builds / "report.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
             check_tree(builds, locks)
-            require(inputs(root, kernel_compiler, with_timer=with_timer, with_anon=with_anon) == (files, producer, locks), "inputs changed during build")
+            require(inputs(root, kernel_compiler, **options) == (files, producer, locks), "inputs changed during build")
             builds.rename(output)
     profiles = check_tree(output, locks)
     return dict(status="PASS", compiler_sha256={k: v["compiler_sha256"] for k, v in profiles.items()},
@@ -209,6 +221,7 @@ if __name__ == "__main__":
     parser.add_argument("--verify", action="store_true", help="verify saved sources, binaries and receipt only")
     parser.add_argument("--with-timer", action="store_true", help="also reproduce the Timer-call compiler")
     parser.add_argument("--with-anon", action="store_true", help="also reproduce the Anon-call compiler")
+    parser.add_argument("--with-loader", action="store_true", help="also reproduce the Load-call compiler")
     args = parser.parse_args()
     print(json.dumps(restore(args.root, args.kernel_compiler, args.output, args.verify,
-                             with_timer=args.with_timer, with_anon=args.with_anon), sort_keys=True))
+                             with_timer=args.with_timer, with_anon=args.with_anon, with_loader=args.with_loader), sort_keys=True))

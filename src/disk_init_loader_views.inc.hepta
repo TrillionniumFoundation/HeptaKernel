@@ -1,0 +1,24 @@
+fn f0(early:u64,early_size:u64,late:u64,late_size:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(early:u64,early_size:u64,late:u64,late_size:u64)
+  early_root:u64 = const() {"value":4194416}
+  early_extent:u64 = const() {"value":600}
+  late_root:u64 = const() {"value":4985296}
+  late_extent:u64 = const() {"value":66792}
+  first:bool = compare.eq(early,early_root)
+  second:bool = compare.eq(early_size,early_extent)
+  third:bool = compare.eq(late,late_root)
+  fourth:bool = compare.eq(late_size,late_extent)
+  early_ok:bool = bool.and(first,second)
+  late_ok:bool = bool.and(third,fourth)
+  valid:bool = bool.and(early_ok,late_ok)
+  branch valid retire(early) invalid()
+block retire(storage:u64)
+  at:u64 = const() {"value":592}
+  request:u64 = call(storage,at) {"function":"las_retire_load64"}
+  size:u64 = const() {"value":80}
+  status:u64 = call(request,size) {"function":"loader_context_copy"}
+  ret(status)
+block invalid()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+end

@@ -46,6 +46,9 @@ IMPORT = "ext2_vfs_import"
 SHORT = "short-disk"
 EINVAL = 2**64 - 22
 LOADER = "native_disk_init_loader_context"
+PAGES_LOADER = "native_disk_init_pages_loader"
+PAGES = "native_disk_init_pages_start"
+VIEWS_LOADER = "native_disk_init_loader_views"
 CONTEXT_COPY = "context_request_copy"
 CONTEXT = "native_disk_init_context_start"
 USER_CONTEXT = "native_disk_init_user_context"
@@ -195,7 +198,27 @@ def snapshot_trace(s, short=False):
     return calls
 
 
+def pages_loader_trace(s):
+    top, cr3 = s["boot_top"], s["pml4"]
+    owner = top - 1184
+    before = owner - 2272
+    views = dict(RDI=s["runtime_state"], RDX=s["startup"], RCX=66792, CR3=cr3)
+    aliases = dict(R8=s["USER_LOAD"], R9=20480)
+    return [
+        (PAGES_LOADER, dict(RIP=s[PAGES_LOADER], RSP=top - 8, RSI=600, **views, **aliases)),
+        (PAGES, dict(RIP=s[PAGES], RSP=owner - 8, RSI=512, **views, **aliases)),
+        ("", dict(RIP=s["load_pages_return"], RSP=owner, RAX=0, CR3=cr3)),
+        (VIEWS_LOADER, dict(RIP=s[VIEWS_LOADER], RSP=owner - 8, RSI=600, **views)),
+        ("", dict(RIP=s["loader_private"], RSP=before - 8, RDI=before, RSI=before + 512, CR3=cr3)),
+        ("", dict(RIP=s["loader_private_return"], RSP=before, RAX=0, CR3=cr3)),
+        ("", dict(RIP=s["load_views_return"], RSP=owner, RAX=0, CR3=cr3)),
+        ("", dict(RIP=s["pages_loader_call_return"], RSP=top, RAX=0, CR3=cr3)),
+    ]
+
+
 def loader_trace(s):
+    if PAGES_LOADER in s:
+        return pages_loader_trace(s)
     top, cr3 = s["boot_top"], s["pml4"]
     before = top - 1296
     return [
@@ -261,8 +284,19 @@ def context_observations(read, s, entered):
             "GS descriptor or initial user frame differs")
 
 
+def page_observations(read, symbols, state, entered):
+    require(read(symbols["loader_request_address"], 1) == [symbols["user_context_request"]],
+            "unexpected request pointer")
+    require(read(symbols["elf_pages_state"], 2) == [int(entered), 0], "page publication receipt differs")
+    expected = 5 * int(entered)
+    require(state[10:12] == [expected, expected] and state[26] == expected,
+            "page plans, fills or final index differ")
+
+
 def anon_observations(read, symbols, state, entered):
-    if LOADER in symbols:
+    if PAGES_LOADER in symbols:
+        page_observations(read, symbols, state, entered)
+    if LOADER in symbols or PAGES_LOADER in symbols:
         loader_observations(read, symbols, entered)
     if CONTEXT_COPY in symbols:
         context_observations(read, symbols, entered)
@@ -366,7 +400,7 @@ def trace_points(symbols, case=None):
         points.extend(expected["RIP"] for _, expected in snapshot_trace(symbols))
     if EXEC in symbols:
         points.extend(expected["RIP"] for _, expected in exec_trace(symbols))
-    if LOADER in symbols:
+    if LOADER in symbols or PAGES_LOADER in symbols:
         points.extend(expected["RIP"] for _, expected in loader_trace(symbols))
     if ANON in symbols:
         points.extend(expected["RIP"] for _, expected in anon_trace(symbols, None))
@@ -392,7 +426,7 @@ def check_trace(text, symbols, case, *, stack_page=None):
         if event == 0 and CAPTURE in symbols:
             boundaries.extend(capture_trace(symbols, case == "low-admit"))
             continue
-        if event == 2 and LOADER in symbols:
+        if event == 2 and (LOADER in symbols or PAGES_LOADER in symbols):
             boundaries.extend(loader_trace(symbols))
         if event == 2 and ANON in symbols:
             require(stack_page is not None, "missing physical stack binding")
@@ -501,7 +535,8 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     terminal_commands += SNAPSHOT in symbols
     entered = case in ("exit", "ud2")
     anon_reads = (5 if entered else 2) if ANON in symbols else 0
-    anon_reads += 4 * (CONTEXT_COPY in symbols) + (1 + entered) * (LOADER in symbols)
+    anon_reads += 4 * (CONTEXT_COPY in symbols) + 2 * (PAGES_LOADER in symbols)
+    anon_reads += (1 + entered) * (LOADER in symbols or PAGES_LOADER in symbols)
     terminal_commands += anon_reads + (OUTCOME in symbols)
     require(len(tx) >= terminal_commands + 2 and tx[0]["request"]["execute"] == "qmp_capabilities", "QMP startup differs")
     poll = f"xp /32gx 0x{symbols['runtime_state']:x}"
@@ -708,11 +743,12 @@ def checked_symbols(build):
     executed = "exec_result" in report
     stopped = "stop_outcome" in report
     loader = "loader_context" in report
+    pages = "pages_loader" in report
     linked = report.get("stop_outcome", {}).get("observer_linked", True)
     require(not (combined and (coordinated or activated)), "conflicting resource profiles")
     require(type(linked) is bool, "invalid observer selection")
     expected_objects = 102 + linked + coordinated + activated + combined + timer + descriptor + snapshot
-    expected_objects += anon + captured + executed + loader
+    expected_objects += anon + captured + executed + loader + pages
     if "file_operations" in report:
         import disk_init_signal_files as files
         expected_objects += 1
@@ -896,19 +932,37 @@ def checked_symbols(build):
         origin = symbols[STOP] - elf(raw)["symbols"][STOP]["value"]
         observed = stop.contract.inspect_object(raw, imports=stop.IMPORTS, exports=stop.EXPORTS)
         symbols["stop_reporter_return"] = origin + observed["relocations"][0]["offset"] + 4
-    require((LOADER in symbols) == loader and ("loader_alias_retire_call_site" in symbols) != loader,
+    require((LOADER in symbols) == (loader and not pages) and
+            ("loader_alias_retire_call_site" in symbols) != loader and
+            (PAGES_LOADER in symbols) == (VIEWS_LOADER in symbols) == pages and (not pages or loader),
             "loader profile mismatch")
+    if pages:
+        import disk_init_pages_loader as owner
+        obj = build / "pages-loader.o"
+        component = report["pages_loader"]
+        require(component["source_sha256"] == digest(owner.SOURCE) and
+                component["compiler_sha256"] == owner.contract.COMPILER and
+                component["object_sha256"] == digest(obj) == owner.contract.OBJECT and
+                component["pages_sha256"] == digest(build / "native/084-pages-start.o") == owner.contract.PAGE_OBJECT and
+                component["views_sha256"] == digest(build / "loader-context.o") == owner.contract.VIEW_OBJECT,
+                "Load-call object or source changed")
+        binding = owner.contract.inspect_object(obj.read_bytes())
+        require(all(component[k] == v for k, v in binding.items()), "Load-call metadata differs")
+        origin = symbols[PAGES_LOADER] - elf(obj.read_bytes())["symbols"][PAGES_LOADER]["value"]
+        symbols["load_pages_return"] = origin + binding["pages_return"]
+        symbols["load_views_return"] = origin + binding["loader_return"]
     if loader:
         import disk_init_loader_context as transport
         require(CONTEXT_COPY in symbols and "context_request_copy_site" not in symbols,
                 "loader transfer requires the extended context entry")
         obj = build / "loader-context.o"
         component = report["loader_context"]
-        require(component["source_sha256"] == sha256(transport.source()).hexdigest() and
+        require(component["source_sha256"] == sha256(transport.source(pages)).hexdigest() and
                 component["object_sha256"] == digest(obj), "loader source or object changed")
-        binding = transport.private_binding(build / "native/099-loader-alias-start.o", obj)
+        binding = transport.private_binding(build / "native/099-loader-alias-start.o", obj, views=pages)
         require(all(component[key] == value for key, value in binding.items()), "retirement body differs")
-        origin = symbols[LOADER] - elf(obj.read_bytes())["symbols"][LOADER]["value"]
+        terminal = VIEWS_LOADER if pages else LOADER
+        origin = symbols[terminal] - elf(obj.read_bytes())["symbols"][terminal]["value"]
         symbols["loader_private"] = origin + binding["retire_offset"]
         symbols["loader_private_return"] = origin + binding["retire_return"]
     return kernel, report, symbols

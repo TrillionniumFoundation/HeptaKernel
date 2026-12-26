@@ -114,7 +114,7 @@ def rows_for(images, objects, symbols):
 def bind_transport(image, s, base, observe, coordinated=False, activation=False, resources=False,
                    resource_phase=False, timer_handoff=False, descriptor=False, snapshot=False, anon_stack=False,
                    capture_admit=False, exec_result=False, stop_outcome=False, anon_context=False, loader_context=False,
-                   timer_roots=False):
+                   timer_roots=False, pages_loader=False):
     def rel(opcode, target):
         return opcode + struct.pack("<i", target - (start + len(code) + len(opcode) + 4))
 
@@ -170,13 +170,18 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
     if stop_outcome:
         import disk_init_stop_outcome as stop
         stop.bind(image, s)
-    if loader_context:
+    if pages_loader:
+        import disk_init_pages_loader as pages
+        pages.bind(image, s)
+    elif loader_context:
         import disk_init_loader_context as loader
         loader.bind(image, s)
     for name, call in base["physical_transport"]["all_actual_direct_calls"].items():
         if exec_result and name == "exec_start":
             continue
         if capture_admit and name == "memory":
+            continue
+        if pages_loader and name == "pages":
             continue
         if loader_context and name == "loader_alias_retire":
             continue
@@ -206,7 +211,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           directory_rename=False, directory_statx=False, timer_compiler=None, usercopy=None,
           descriptor_compiler=None, snapshot_compiler=None, anon_compiler=None, capture_compiler=None,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
-          timer_roots=False, file_ops_compiler=None):
+          timer_roots=False, file_ops_compiler=None, pages_compiler=None):
     require(file_ops_compiler is None or usercopy == "signal-wait", "file operations require signal-wait")
     timer_handoff = timer_compiler is not None
     require(type(timer_roots) is bool and (not timer_roots or timer_handoff),
@@ -218,6 +223,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             "user context startup requires an Anon-call compiler")
     capture_admit = capture_compiler is not None
     loader_context = loader_compiler is not None
+    pages_loader = pages_compiler is not None
+    require(not pages_loader or loader_context, "Load-call requires --loader-compiler")
     require(not loader_context or anon_context, "loader context transfer requires --anon-context")
     exec_result = exec_compiler is not None
     stop_outcome = stop_compiler is not None
@@ -308,7 +315,11 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if loader_context:
         import disk_init_loader_context as loader
         caller = loader.compose(caller)
-        loader_object, loader_info = loader.compile_loader(output, loader_compiler, objects)
+        loader_object, loader_info = loader.compile_loader(output, loader_compiler, objects, views=pages_loader)
+    if pages_loader:
+        import disk_init_pages_loader as pages
+        caller = pages.compose(caller)
+        pages_object, pages_info = pages.compile_owner(output, pages_compiler, objects, loader_object)
     source.write_text(caller)
     if frame_bridge is not None:
         require(objects[26].name == "026-frame-bridge.o", "frame bridge index differs")
@@ -355,6 +366,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         objects.append(exec_object)
     if loader_context:
         objects.append(loader_object)
+    if pages_loader:
+        objects.append(pages_object)
     if timer_handoff:
         objects.append(timer_object)
     if activation:
@@ -390,7 +403,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 "ELF symbols differ")
         bind_transport(parsed, symbols, base, observe, coordinated, activation, resources,
                        resource_phase, timer_handoff, descriptor, snapshot, anon_stack, capture_admit, exec_result,
-                       stop_outcome, anon_context, loader_context, timer_roots)
+                       stop_outcome, anon_context, loader_context, timer_roots, pages_loader)
     if timer_handoff:
         timer_info = timer.metadata(objects, pinned, images, timer_object, fixed=timer_roots)
         if timer_roots:
@@ -413,6 +426,13 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     original = base["executable"]["executable_binding"]["images"][0]["native"]
     require(all(set(r["exports"]) == set(rows[i]["exports"]) for i, r in enumerate(original)),
             "replacement changed the existing provider ABI")
+    if pages_loader:
+        pages.contract.bind_images(images)
+        index = objects.index(pages_object)
+        require([call["target"] for call in rows[index]["relocations"]] == [pages.PAGES, pages.VIEWS]
+                and pinned[index] == pages.contract.OBJECT and pinned[84] == pages.contract.PAGE_OBJECT
+                and pinned[objects.index(loader_object)] == pages.contract.VIEW_OBJECT,
+                "Load-call object binding differs")
     calls = sum(len(r["relocations"]) for r in rows)
     if coordinated:
         require([call["target"] for call in rows[-1]["relocations"]] == list(memory.PROVIDERS)
@@ -435,7 +455,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         require((SYMBOL not in symbols) == (not observe or folded), "observer link profile differs")
     if frame_bridge is None:
         require(calls == 130 + 2 * coordinated + 3 * activation + 5 * resources + timer_handoff +
-                3 * descriptor + 2 * anon_stack + capture_admit + 2 * exec_result + anon_context,
+                3 * descriptor + 2 * anon_stack + capture_admit + 2 * exec_result + anon_context + 2 * pages_loader,
                 "original call inventory differs")
     bindings = [dict(bits=parsed["bits"], native=rows) for parsed in images]
     executable = dict(linked=boot.identity(linked), image=boot.identity(image),
@@ -448,6 +468,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if anon_context:
         address = symbols["context_request_copy"]
         roots.append(dict(name="context_request_copy", start=address, end=address + 80, bytes=80, kind="mutable"))
+    if pages_loader:
+        address = symbols["loader_request_address"]
+        roots.append(dict(name="loader_request_address", start=address, end=address + 8, bytes=8, kind="mutable"))
     if descriptor:
         for name, size, kind in tables.ROOTS:
             address = symbols[name]
@@ -475,7 +498,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                   assembly_calls=(31 if observe else 26) - coordinated - activation - 3 * resources
                   - (observe and resource_phase) - (observe and timer_handoff) - (observe and capture_admit)
                   - (observe and exec_result) - (observe and stop_outcome) - descriptor - snapshot
-                  - anon_stack - anon_context,
+                  - anon_stack - anon_context - pages_loader,
                   caller_sha256=digest(source),
                   frame_bridge_sha256=pinned[26], replaced_frame_bridge=frame_bridge is not None,
                   source_sha256=digest(SOURCE) if observe else None,
@@ -598,12 +621,19 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             bootcall_records=metadata["metadata_records"], bootcall_relocations=metadata["external_call_sites"])
     if loader_context:
         functions = {row["name"]: row["bytes"] for row in proofs["boot"]["functions"]}
-        require(loader.SYMBOL in functions and loader.PREVIOUS not in functions, "loader reachability differs")
-        require(sha256(loader.source()).hexdigest() == loader_info["source_sha256"] and
+        loader_symbol = loader.VIEWS if pages_loader else loader.SYMBOL
+        require(loader_symbol in functions and loader.PREVIOUS not in functions, "loader reachability differs")
+        require(sha256(loader.source(pages_loader)).hexdigest() == loader_info["source_sha256"] and
                 digest(output / "loader-context.hepta") == loader_info["source_sha256"] and
                 digest(loader_compiler) == loader_info["compiler_sha256"] and
                 digest(loader_object) == loader_info["object_sha256"], "loader inputs changed")
-        report["loader_context"] = dict(loader_info, bytes_including_call=functions[loader.SYMBOL] + 8)
+        report["loader_context"] = dict(loader_info, bytes_including_call=functions[loader_symbol] + 8)
+    if pages_loader:
+        require(pages.SYMBOL in functions and pages.PAGES in functions and loader.SYMBOL not in functions,
+                "Load-call reachability differs")
+        require(digest(pages.SOURCE) == pages_info["source_sha256"] and digest(pages_object) == pages.contract.OBJECT
+                and digest(pages_compiler) == pages.contract.COMPILER, "Load-call inputs changed during proof")
+        report["pages_loader"] = dict(pages_info, bytes_including_call=functions[pages.SYMBOL] + 8)
     (output / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     return report
 
@@ -629,6 +659,7 @@ if __name__ == "__main__":
     parser.add_argument("--anon-context", action="store_true", help="build the user context after the stack in HIA")
     parser.add_argument("--loader-compiler", type=Path, help="transfer the context request after HIA alias retirement")
     parser.add_argument("--timer-roots", action="store_true", help="bind IRQ and GS addresses in Timer-call HIA")
+    parser.add_argument("--pages-compiler", type=Path, help="retire loader aliases only after HIA page success")
     args = parser.parse_args()
     print(json.dumps(build(args.output, args.compiler, args.frame_bridge, args.frame_sha256,
                            memory_compiler=args.memory_compiler, core_compiler=args.core_compiler,
@@ -639,4 +670,5 @@ if __name__ == "__main__":
                            snapshot_compiler=args.snapshot_compiler, anon_compiler=args.anon_compiler,
                            capture_compiler=args.capture_compiler, exec_compiler=args.exec_compiler,
                            stop_compiler=args.stop_compiler, anon_context=args.anon_context,
-                           loader_compiler=args.loader_compiler, timer_roots=args.timer_roots), sort_keys=True))
+                           loader_compiler=args.loader_compiler, timer_roots=args.timer_roots,
+                           pages_compiler=args.pages_compiler), sort_keys=True))
