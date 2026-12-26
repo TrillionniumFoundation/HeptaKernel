@@ -29,6 +29,7 @@ POLICY = original.POLICY
 GPRS, INITIAL_BYTES, CONTROL_BYTES = original.GPRS, original.INITIAL_BYTES, original.CONTROL_BYTES
 PUBLISH_EXPORT, PUBLISH_LABELS = original.PUBLISH_EXPORT, original.PUBLISH_LABELS
 CAPTURE_KINDS = (*original.CAPTURE_KINDS, 'hia-fault-controls-v1')
+COMBINED_KIND = 'hia-fault-capture-v1'
 CONTROLS_EXPORT = 'native_disk_init_fault_controls'
 CONTROLS_LABELS = ('fault_controls_arguments_site', 'fault_controls_call_site',
                    'fault_controls_call_return', 'fault_controls_refused')
@@ -39,8 +40,12 @@ bind_stubs, bind_native = original.bind_stubs, original.bind_native
 fatal_prefix, native_fatal_prefix = original.fatal_prefix, original.native_fatal_prefix
 
 
-def source_paths():
-    return original.source_paths() | {
+def source_paths(*, combined=False):
+    extra = set()
+    if combined:
+        import disk_init_fault_capture as capture
+        extra = capture.source_paths()
+    return extra | original.source_paths() | {
         Path(__file__).resolve(), ROOT / 'src/disk_init_fault_controls.hepta',
         ROOT / 'arch/x86_64/disk_init_fault_controls_candidate_boot.S',
         ROOT / 'compatibility/disk-init-fault-controls-source-candidate-v1.json',
@@ -48,6 +53,14 @@ def source_paths():
 
 
 def bind_symbols(images, physical, capture_kind):
+    if capture_kind == COMBINED_KIND:
+        import disk_init_fault_capture as capture
+        bound = original.bind_symbols(images, physical, original.CAPTURE_KINDS[1])
+        symbols = physical['symbols']
+        for image in images:
+            capture.bind(image, symbols)
+        bound.update({name: symbols[name] for name in (capture.SYMBOL, *capture.LABELS)})
+        return bound
     require(capture_kind == CAPTURE_KINDS[2], 'controls symbol binding requires HIA controls capture')
     bound = original.bind_symbols(images, physical, original.CAPTURE_KINDS[1])
     symbols = physical['symbols']
@@ -137,10 +150,14 @@ def controls_fatal_prefix(symbols):
 
 def bind_capture_prefix(images, symbols, capture_kind):
     """Bind the exact selected caller, terminal and labels in both loaded images."""
-    require(capture_kind in CAPTURE_KINDS, 'unsupported fault capture selection')
+    require(capture_kind in (*CAPTURE_KINDS, COMBINED_KIND), 'unsupported fault capture selection')
     require(len(images) == 2, 'fault prefix requires both loaded images')
-    prefix = {CAPTURE_KINDS[0]: fatal_prefix, CAPTURE_KINDS[1]: native_fatal_prefix,
-              CAPTURE_KINDS[2]: controls_fatal_prefix}[capture_kind](symbols)
+    if capture_kind == COMBINED_KIND:
+        import disk_init_fault_capture as capture
+        prefix = capture.prefix(symbols)
+    else:
+        prefix = {CAPTURE_KINDS[0]: fatal_prefix, CAPTURE_KINDS[1]: native_fatal_prefix,
+                  CAPTURE_KINDS[2]: controls_fatal_prefix}[capture_kind](symbols)
     for image in images:
         require(section_bytes(image, prefix['site'], prefix['bytes']) == bytes.fromhex(prefix['hex']),
                 'fatal capture prefix byte binding failed')
@@ -157,10 +174,11 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[2
     Negative controls call this layer with copied images and fresh image/native
     hashes. They never bypass baseline verification or execute a changed image.
     """
+    combined = expected_capture_kind == COMBINED_KIND
     source_before = {str(path.resolve()): identity(path)
-                     for path in sorted(source_paths())}
+                     for path in sorted(source_paths(combined=combined))}
     policy = load_policy()
-    require(expected_capture_kind == CAPTURE_KINDS[2], 'controls proof requires HIA controls capture')
+    require(combined or expected_capture_kind == CAPTURE_KINDS[2], 'controls proof requires HIA controls capture')
     require(identity(Path(original.__file__).resolve())['sha256'] == ORIGINAL_CHECKER_SHA256,
             'original fault-stack checker identity changed')
     symbols = physical_binding['symbols']
@@ -205,17 +223,25 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[2
     # function peaks and never omit the caller's hardware/saved frame debt.
     publisher, capture_call, controls, controls_call = None, None, None, None
     publication_maximum = controls_maximum = INITIAL_BYTES
-    if expected_capture_kind in CAPTURE_KINDS[1:]:
-        require(names.get(symbols[PUBLISH_EXPORT]) == PUBLISH_EXPORT,
-                'original native fault publisher missing from complete inventory')
-        publisher = analyzer.function(symbols[PUBLISH_EXPORT], 'native')
+    publish_export = PUBLISH_EXPORT
+    if combined:
+        import disk_init_fault_capture as capture
+        publish_export = capture.SYMBOL
+        matches = [row for row in native_rows if publish_export in row['exports']]
+        require(len(matches) == 1 and matches[0]['object_sha256'] == capture.OBJECT and
+                sha(capture.source()) == capture.SOURCE_SHA, 'fault capture binding changed')
+        capture.bind_object(images, symbols, Path(matches[0]['path']).read_bytes())
+    if combined or expected_capture_kind in CAPTURE_KINDS[1:]:
+        require(names.get(symbols[publish_export]) == publish_export,
+                'selected native fault publisher missing from complete inventory')
+        publisher = analyzer.function(symbols[publish_export], 'native')
         require(publisher['return_sites'] > 0 and not analyzer.handoff_sites,
                 'native fault publisher does not return through the bound caller')
         require((INITIAL_BYTES + CONTROL_BYTES) % 16 == 0,
                 'native fault publisher call is unaligned')
         publication_maximum = INITIAL_BYTES + CONTROL_BYTES + 8 + publisher['bytes']
         capture_call = dict(address=symbols['fault_publish_call_site'],
-            target=symbols[PUBLISH_EXPORT], target_name=PUBLISH_EXPORT,
+            target=symbols[publish_export], target_name=publish_export,
             return_address=symbols['fault_publish_call_return'],
             caller_debt=INITIAL_BYTES + CONTROL_BYTES,
             return_address_bytes=8, native_transitive_bound_bytes=publisher['bytes'],
@@ -250,7 +276,7 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[2
     require(identity(objdump) == decoder_before and identity(Path(sys.executable).resolve()) == python_before,
             'fault proof decoder or interpreter identity changed')
     require({str(path.resolve()) for path in
-             source_paths()} == set(source_before),
+             source_paths(combined=combined)} == set(source_before),
             'fault proof source inventory changed')
     for source_path, receipt in source_before.items():
         require(identity(Path(source_path)) == receipt, 'fault checker/source/policy changed during proof')

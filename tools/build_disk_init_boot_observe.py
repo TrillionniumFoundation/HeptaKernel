@@ -115,7 +115,7 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
                    resource_phase=False, timer_handoff=False, descriptor=False, snapshot=False, anon_stack=False,
                    capture_admit=False, exec_result=False, stop_outcome=False, anon_context=False, loader_context=False,
                    timer_roots=False, pages_loader=False, snapcall=False, import_exec=False,
-                   import_request=False, launch=False):
+                   import_request=False, launch=False, fault_capture=False):
     def rel(opcode, target):
         return opcode + struct.pack("<i", target - (start + len(code) + len(opcode) + 4))
 
@@ -184,7 +184,12 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
     elif loader_context:
         import disk_init_loader_context as loader
         loader.bind(image, s)
+    if fault_capture:
+        import disk_init_fault_capture as trap
+        trap.bind(image, s)
     for name, call in base["physical_transport"]["all_actual_direct_calls"].items():
+        if fault_capture and name in ("fault_controls", "fault_publish"):
+            continue
         if import_exec and name == "import":
             continue
         if exec_result and name == "exec_start":
@@ -224,12 +229,13 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           descriptor_compiler=None, snapshot_compiler=None, anon_compiler=None, capture_compiler=None,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
-          snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, launch_compiler=None):
+          snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, launch_compiler=None, fault_compiler=None):
     require(file_ops_compiler is not None or file_profile == "mknod", "missing split provider")
     require(file_ops_compiler is None or usercopy == "signal-wait", "file operations require signal-wait")
     timer_handoff = timer_compiler is not None
     require(type(timer_roots) is bool and (not timer_roots or timer_handoff),
             "fixed timer roots require --timer-compiler")
+    fault_capture = fault_compiler is not None
     launch = launch_compiler is not None
     require(not launch or timer_roots, "the launch coordinator requires --timer-roots")
     descriptor = descriptor_compiler is not None
@@ -276,7 +282,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     observe = compiler is not None
     folded = capture_admit and resource_phase and timer_handoff and exec_result and stop_outcome
     require(observe or frame_bridge is not None or coordinated or activation or resources or
-            timer_handoff or descriptor or snapshot or anon_stack or capture_admit or exec_result or stop_outcome,
+            timer_handoff or descriptor or snapshot or anon_stack or capture_admit or exec_result or stop_outcome or
+            fault_capture,
             "select a candidate profile")
     require((frame_bridge is None) == (frame_sha256 is None), "explicit frame object and SHA-256 required")
     if frame_bridge is not None:
@@ -310,6 +317,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         caller = resource.compose(caller)
         resource_object, startup = resource.compile_resources(output, resource_compiler, core_compiler,
                                                                objects, base, resource_phase=resource_phase)
+    if fault_capture:
+        import disk_init_fault_capture as trap
+        caller = trap.compose(caller)
+        fault_object = trap.compile_owner(output, fault_compiler, objects)
     if timer_handoff:
         import disk_init_timer_handoff as timer
         caller = timer.compose(caller, observe, fixed=timer_roots)
@@ -412,6 +423,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         objects.append(loader_object)
     if pages_loader:
         objects.append(pages_object)
+    if fault_capture:
+        objects.append(fault_object)
     if timer_handoff:
         objects.append(timer_object)
     if activation:
@@ -450,7 +463,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         bind_transport(parsed, symbols, base, observe, coordinated, activation, resources,
                        resource_phase, timer_handoff, descriptor, snapshot, anon_stack, capture_admit, exec_result,
                        stop_outcome, anon_context, loader_context, timer_roots, pages_loader, snapcall, import_exec,
-                       import_request, launch)
+                       import_request, launch, fault_capture)
     if timer_handoff:
         if launch:
             timer_info = setup.metadata(objects, pinned, images, symbols, timer_object)
@@ -539,7 +552,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     physical = dict(symbols=symbols, resident_roots=roots,
                     allocated_load_segments=[r for r in images[0]["segments"] if r["type"] == 1])
     proofs = dict(boot=boot.prove(executable, symbols),
-                  fault=fault.prove(executable, physical),
+                  fault=fault.prove(executable, physical, expected_capture_kind=(
+                      fault.COMBINED_KIND if fault_capture else fault.CAPTURE_KINDS[2])),
                   syscall=syscall.prove(executable, physical, callback_kind="native-dispatch", launch=launch),
                   callback=callback.prove(executable, physical, launch=launch))
     summary = {}
@@ -559,7 +573,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                   assembly_calls=(31 if observe else 26) - coordinated - activation - 3 * resources
                   - (observe and resource_phase) - (observe and timer_handoff) - (observe and capture_admit)
                   - (observe and exec_result) - (observe and stop_outcome) - descriptor - snapshot
-                  - anon_stack - anon_context - pages_loader - snapcall - import_exec - launch,
+                  - anon_stack - anon_context - pages_loader - snapcall - import_exec - launch - fault_capture,
                   caller_sha256=digest(source),
                   frame_bridge_sha256=pinned[26], replaced_frame_bridge=frame_bridge is not None,
                   source_sha256=digest(SOURCE) if observe else None,
@@ -621,6 +635,17 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 bootcall_relocations=metadata["external_call_sites"])
         if resource_phase:
             report["boot_resources"]["publishes_phase"] = True
+    if fault_capture:
+        captured = proofs["fault"]
+        functions = {row["name"]: row["bytes"] for row in captured["functions"]}
+        require(captured["capture_path_kind"] == fault.COMBINED_KIND and trap.SYMBOL in functions and
+                fault.CONTROLS_EXPORT not in functions and fault.PUBLISH_EXPORT not in functions and
+                pinned[87] == trap.PUBLISH_OBJECT and pinned[101] == trap.PREVIOUS and
+                digest(fault_compiler) == trap.COMPILER and digest(fault_object) == trap.OBJECT and
+                (output / "fault-capture.hepta").read_bytes() == trap.source(), "fault capture inputs changed")
+        report["fault_capture"] = dict(source_sha256=trap.SOURCE_SHA, object_sha256=trap.OBJECT,
+                                       compiler_sha256=trap.COMPILER, previous_sha256=pinned[101],
+                                       publisher_sha256=pinned[87], bytes_including_call=functions[trap.SYMBOL] + 8)
     if timer_handoff:
         functions = {row["name"]: row["bytes"] for row in proofs["boot"]["functions"]}
         require(timer.SYMBOL in functions and timer.TIMER in functions and timer.INNER not in functions,
@@ -745,6 +770,7 @@ if __name__ == "__main__":
     parser.add_argument("--stop-compiler", type=Path, help="tag unexpected user returns in the HIA stop caller")
     parser.add_argument("--anon-context", action="store_true", help="build the user context after the stack in HIA")
     parser.add_argument("--loader-compiler", type=Path, help="transfer the context request after HIA alias retirement")
+    parser.add_argument("--fault-compiler", type=Path, help="capture and publish a fault in one kernel-tlb entry")
     parser.add_argument("--launch-compiler", type=Path, help="start syscall setup and timer from one HIA entry")
     parser.add_argument("--timer-roots", action="store_true", help="bind IRQ and GS addresses in Timer-call HIA")
     parser.add_argument("--pages-compiler", type=Path, help="retire loader aliases only after HIA page success")
@@ -766,4 +792,4 @@ if __name__ == "__main__":
                            pages_compiler=args.pages_compiler, snapcall_compiler=args.snapcall_compiler,
                            import_compiler=args.import_compiler, import_request=args.import_request,
                            import_block_size=args.import_block_size,
-                           launch_compiler=args.launch_compiler), sort_keys=True))
+                           launch_compiler=args.launch_compiler, fault_compiler=args.fault_compiler), sort_keys=True))

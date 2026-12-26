@@ -36,6 +36,7 @@ IMPORT_SLOT = "import_request_slot"
 ENOENT = 2**64 - 2
 ADMIT = "native_disk_init_memory_admit"
 CAPTURE = "native_disk_init_capture_admit"
+FAULT_CAPTURE = "native_disk_init_fault_capture"
 PHASE = "boot_resources_owns_phase"
 HANDOFF = "native_disk_init_timer_handoff"
 LAUNCH = "launch_arguments_site"
@@ -447,6 +448,30 @@ def terminal_status(case):
     return EXPECTED[case]
 
 
+def fault_trace(s):
+    frame = s["fault_top"] - 208
+    owner = frame - 1376
+    origin = s["fault_capture_origin"]
+    controls = dict(CR0=0x80010011, CR2=0, CR3=s["pml4"], CR4=0x20)
+    private = dict(RSP=owner - 8, RDI=owner, RSI=owner + 512, **controls)
+    return [
+        (FAULT_CAPTURE, dict(RIP=s[FAULT_CAPTURE], RSP=frame - 8, RDI=frame, RSI=s["fault_stack"],
+                             RDX=s["fault_top"], **controls)),
+        ("", dict(RIP=origin + 0x749, **private)),
+        ("", dict(RIP=origin + 0x165, RSP=owner, RAX=0, **controls)),
+        ("", dict(RIP=origin + 0x4AC, **private)),
+        ("", dict(RIP=origin + 0x27C, RSP=owner, RAX=176, **controls)),
+        ("", dict(RIP=origin + 0x4AC, **private)),
+        ("", dict(RIP=origin + 0x2DF, RSP=owner, RAX=32, **controls)),
+        ("", dict(RIP=s["fault_capture_call_return"], RSP=frame, RAX=6 << 32, **controls)),
+    ]
+
+
+def check_fault_record(s, frame, record):
+    require(len(frame) == 22 and record[:22] == frame and
+            record[22:] == [0, s["pml4"], 0x80010011, 0x20] + [0] * 6, "fault publication differs")
+
+
 def stop_trace(s, case):
     phase, diagnostic = terminal_status(case)
     # The fault handoff keeps the 176-byte normalized exception frame.
@@ -467,6 +492,9 @@ def trace_points(symbols, case=None):
     for event, owner in zip(EVENTS, (CAPTURE, PHASE, HANDOFF, OUTCOME, EXEC), strict=True):
         if owner not in symbols:
             points.append(symbols["boot_observe_" + event + "_return"])
+    if FAULT_CAPTURE in symbols:
+        # The frame and control copies use the same private entry.
+        points.extend(dict.fromkeys(expected["RIP"] for _, expected in fault_trace(symbols)))
     if OUTCOME in symbols:
         points.append(symbols[OUTCOME])
         points.extend(expected["RIP"] for _, expected in stop_trace(symbols, "dynamic"))
@@ -542,6 +570,8 @@ def check_trace(text, symbols, case, *, stack_page=None):
                 boundaries.extend(snapshot_trace(symbols, case == SHORT))
             if EXEC in symbols and case not in LOW_MEMORY and case != SHORT:
                 boundaries.extend(exec_trace(symbols, case))
+    if FAULT_CAPTURE in symbols and case == "ud2":
+        boundaries.extend(fault_trace(symbols))
     if OUTCOME in symbols and case != "exit":
         boundaries.extend(stop_trace(symbols, case))
     require(len(matches) == len(boundaries) == len(re.findall(r"^\s*Trace\b", text, re.M | re.I)),
@@ -614,6 +644,7 @@ def replay(row, qemu, kernel, symbols, output, board, case):
                             row["started_ns"], row["finished_ns"])
     tx = journal["transactions"]
     terminal_commands = 6 + (ACTIVATE in symbols) + 2 * (RESOURCES in symbols) + (case in LOW_MEMORY)
+    terminal_commands += FAULT_CAPTURE in symbols and case == "ud2"
     terminal_commands += HANDOFF in symbols
     terminal_commands += 2 * (DESCRIPTOR in symbols)
     terminal_commands += (SNAPSHOT in symbols or SNAPSHOT_VIEWS in symbols)
@@ -658,6 +689,10 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     fault_read = f"xp /32gx 0x{symbols['fault_record']:x}"
     state = physical_words(poll, monitor(runtime, poll))
     record = physical_words(fault_read, monitor(fault, fault_read))
+    if FAULT_CAPTURE in symbols and case == "ud2":
+        read = f"xp /22gx 0x{symbols['fault_top'] - 176:x}"
+        check_fault_record(symbols, physical_words(read, monitor(activation[-1], read)), record)
+        activation = activation[:-1]
     if ACTIVATE in symbols or RESOURCES in symbols:
         reads = f"xp /4gx 0x{symbols['paging_reload_state']:x}"
         wanted = [0] * 4 if case in LOW_MEMORY else [1, 0, 1, 0]
@@ -797,6 +832,8 @@ def guest(qemu, kernel, symbols, output, board, case):
             stack_page = anon_observations(monitor.physical, symbols, state, case in ("exit", "ud2"))
         if OUTCOME in symbols:
             monitor.physical(symbols["stop_report_state"], 2)
+        if FAULT_CAPTURE in symbols and case == "ud2":
+            monitor.physical(symbols["fault_top"] - 176, 22)
         monitor.command("quit")
         require(proc.wait(timeout=10) == 0, "QEMU quit failed")
     finally:
@@ -845,7 +882,7 @@ def checked_symbols(build):
     require(not (combined and (coordinated or activated)), "conflicting resource profiles")
     require(type(linked) is bool, "invalid observer selection")
     expected_objects = 102 + linked + coordinated + activated + combined + timer + descriptor + snapshot
-    expected_objects += anon + captured + executed + loader + pages
+    expected_objects += anon + captured + executed + loader + pages + ("fault_capture" in report)
     if "file_operations" in report:
         import disk_init_signal_files as files
         expected_objects += 1
@@ -864,6 +901,20 @@ def checked_symbols(build):
         require(report["helper_sha256"] == digest(build / "boot-observe.o") and
                 report["source_sha256"] == digest(SOURCE), "expected an unchanged observer build")
     symbols = {k: r["value"] for k, r in elf(kernel.read_bytes())["symbols"].items()}
+    require((FAULT_CAPTURE in symbols) == ("fault_capture" in report), "fault profile mismatch")
+    if FAULT_CAPTURE in symbols:
+        import disk_init_fault_capture as fault
+        component = report["fault_capture"]
+        parsed = elf(kernel.read_bytes())
+        fault.bind(parsed, symbols)
+        raw = (build / "fault-capture.o").read_bytes()
+        require(component["source_sha256"] == sha256(fault.source()).hexdigest() ==
+                digest(build / "fault-capture.hepta") and component["object_sha256"] == fault.OBJECT and
+                component["compiler_sha256"] == fault.COMPILER and
+                component["previous_sha256"] == digest(build / "native/101-fault-controls.o") == fault.PREVIOUS and
+                component["publisher_sha256"] == digest(build / "native/087-fault-publish.o") ==
+                fault.PUBLISH_OBJECT, "fault capture profile changed")
+        symbols["fault_capture_origin"] = fault.bind_object([parsed], symbols, raw)
     require((MEMORY in symbols) == coordinated, "memory profile mismatch")
     if coordinated:
         from disk_init_memory_paging import SOURCE as coordinator

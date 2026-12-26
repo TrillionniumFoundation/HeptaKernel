@@ -50,7 +50,7 @@ def controls(args):
                              exec_result=cls.executed, stop_outcome=cls.stopped, anon_context=cls.context,
                              loader_context=cls.loader, timer_roots=cls.fixed, pages_loader=cls.pages,
                              snapcall=cls.snapcall, import_exec=cls.imported, import_request=cls.initialized,
-                             launch=guest.LAUNCH in cls.symbols)
+                             launch=guest.LAUNCH in cls.symbols, fault_capture=guest.FAULT_CAPTURE in cls.symbols)
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
             if digest(ARCHIVE) != ARCHIVE_SHA:
@@ -119,6 +119,60 @@ def controls(args):
                         changed[field] += 8
                         with self.assertRaises(ValueError):
                             bind_transport(self.image, changed, self.base, True, **self.flags)
+
+        def test_fault_capture(self):
+            if guest.FAULT_CAPTURE not in self.symbols:
+                return
+            import disk_init_fault_capture as fault
+            s = self.symbols
+            for field in (*fault.LABELS, fault.SYMBOL, "fault_top", "fault_stack", "runtime_state",
+                          "fault_record", "fault_publish_restore_return"):
+                with self.subTest(fault_root=field):
+                    changed = dict(s)
+                    changed[field] += 8
+                    with self.assertRaises(ValueError):
+                        fault.bind(self.image, changed)
+            raw = (args.build / "fault-capture.o").read_bytes()
+            origin = fault.bind_object([self.image], s, raw)
+            for address in (origin, s["fault_capture_call_site"], s["fault_capture_call_return"]):
+                with self.subTest(fault_text=address):
+                    image = deepcopy(self.image)
+                    section = image["sections"][".text"]
+                    data = bytearray(section["data"])
+                    data[address - section["address"]] ^= 1
+                    section["data"] = bytes(data)
+                    with self.assertRaises(ValueError):
+                        fault.bind(image, s)
+                        fault.bind_object([image], s, raw)
+            frame = list(range(22))
+            record = frame + [0, s["pml4"], 0x80010011, 0x20] + [0] * 6
+            guest.check_fault_record(s, frame, record)
+            for position in range(32):
+                with self.subTest(fault_word=position):
+                    wrong = list(record)
+                    wrong[position] ^= 1 << 32
+                    with self.assertRaises(ValueError):
+                        guest.check_fault_record(s, frame, wrong)
+            trace = (args.output / "pc-ud2/trace.log").read_text()
+            guest.check_trace(trace, s, "ud2", stack_page=self.stack_page)
+            start = next(m.start() for m in guest.TRACE.finditer(trace) if m[6] == guest.FAULT_CAPTURE)
+            offsets = [m.start() for m in guest.TRACE.finditer(trace, start)] + [len(trace)]
+            for i, (_, expected) in enumerate(guest.fault_trace(s)):
+                a, b = offsets[i:i + 2]
+                with self.subTest(fault_entry=i):
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(trace[:a] + trace[b:], s, "ud2", stack_page=self.stack_page)
+                for field, value in expected.items():
+                    if field == "RIP":
+                        continue
+                    with self.subTest(fault_entry=i, field=field):
+                        width = 8 if field in ("CR0", "CR4") else 16
+                        old = f"{field}={value:0{width}x}"
+                        new = f"{field}={value ^ 1:0{width}x}"
+                        changed = trace[:a] + trace[a:b].replace(old, new, 1) + trace[b:]
+                        self.assertNotEqual(changed, trace)
+                        with self.assertRaises(ValueError):
+                            guest.check_trace(changed, s, "ud2", stack_page=self.stack_page)
 
         def test_launch_binding(self):
             if guest.LAUNCH not in self.symbols:

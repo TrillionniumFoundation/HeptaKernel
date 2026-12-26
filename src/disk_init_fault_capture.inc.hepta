@@ -1,0 +1,66 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(frame:u64,stack:u64,top:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(frame:u64,stack:u64,top:u64)
+  bottom:u64 = const() {"value":4444160}
+  upper:u64 = const() {"value":4460544}
+  stack_ok:bool = compare.eq(stack,bottom)
+  top_ok:bool = compare.eq(top,upper)
+  roots:bool = bool.and(stack_ok,top_ok)
+  branch roots capture(frame,stack,top) invalid()
+block capture(address:u64,low:u64,high:u64)
+  saved:u64 = call(address,low,high) {"function":"fault_controls"}
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.eq(saved,zero)
+  branch ready publish(address) refused(saved)
+block publish(source:u64)
+  record:u64 = const() {"value":4985040}
+  skip:u64 = const() {"value":32}
+  first:u64 = int.add.wrap(source,skip)
+  frame_bytes:u64 = const() {"value":176}
+  copied:u64 = call(first,record,frame_bytes) {"function":"copy_words"}
+  control_record:u64 = int.add.wrap(record,frame_bytes)
+  appended:u64 = call(source,control_record,skip) {"function":"copy_words"}
+  phase_low:u64 = const() {"value":4194432}
+  phase_high:u64 = const() {"value":4194436}
+  phase:u32 = const() {"value":15}
+  clear:u32 = const() {"value":0}
+  _ = x86.mmio.write32(phase_low,phase)
+  _ = x86.mmio.write32(phase_high,clear)
+  vector_address:u64 = const() {"value":4985160}
+  error_low:u64 = const() {"value":4985168}
+  error_high:u64 = const() {"value":4985172}
+  vector:u32 = x86.mmio.read32(vector_address)
+  lo:u32 = x86.mmio.read32(error_low)
+  hi:u32 = x86.mmio.read32(error_high)
+  upper_bits:u32 = bit.or(vector,hi)
+  upper_word:u64 = int.cast(upper_bits) {"mode":"wrap"}
+  lower_word:u64 = int.cast(lo) {"mode":"wrap"}
+  shift:u64 = const() {"value":32}
+  shifted:u64 = int.shl.checked(upper_word,shift)
+  diagnostic:u64 = bit.or(shifted,lower_word)
+  ret(diagnostic)
+block refused(status:u64)
+  ret(status)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
+fn copy_words(input:u64,output:u64,bytes:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(input:u64,output:u64,bytes:u64)
+  initial:u64 = const() {"value":0}
+  jump loop(input,output,bytes,initial)
+block loop(src:u64,dst:u64,length:u64,index:u64)
+  more:bool = compare.lt(index,length)
+  branch more word(src,dst,length,index) done(index)
+block word(base:u64,target:u64,limit:u64,offset:u64)
+  at:u64 = int.add.wrap(base,offset)
+  to:u64 = int.add.wrap(target,offset)
+  data:u32 = x86.mmio.read32(at)
+  _ = x86.mmio.write32(to,data)
+  step:u64 = const() {"value":4}
+  next:u64 = int.add.wrap(offset,step)
+  jump loop(base,target,limit,next)
+block done(count:u64)
+  ret(count)
+end
