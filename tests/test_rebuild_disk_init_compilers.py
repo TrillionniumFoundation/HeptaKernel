@@ -33,7 +33,7 @@ def suite(args):
             result = rebuild.restore(self.root, self.kernel, self.output, verify=True, with_timer=args.with_timer, with_anon=args.with_anon,
                             with_loader=args.with_loader, with_snapcall=args.with_snapcall,
                             with_launchcall=args.with_launchcall, with_framecall=args.with_framecall,
-                            with_readycall=args.with_readycall)
+                            with_readycall=args.with_readycall, with_admitcall=args.with_admitcall)
             self.assertEqual(result["fresh_native_runs"], 0)
             profiles = {"bootcall", "userviews"}
             if args.with_timer:
@@ -50,13 +50,15 @@ def suite(args):
                 profiles.add("framecall")
             if args.with_readycall:
                 profiles.add("readycall")
+            if args.with_admitcall:
+                profiles.add("admitcall")
             self.assertEqual(set(result["compiler_sha256"]), profiles)
 
         def test_inputs_and_stages(self):
             files = [self.kernel]
             for root in (self.root, self.output):
                 files.extend(sorted(p for p in root.rglob("*") if p.is_file()))
-            self.assertEqual(len(files), 58 + 11 * (args.with_timer + args.with_anon + args.with_loader + args.with_snapcall + args.with_launchcall + args.with_framecall + args.with_readycall))
+            self.assertEqual(len(files), 58 + 11 * (args.with_timer + args.with_anon + args.with_loader + args.with_snapcall + args.with_launchcall + args.with_framecall + args.with_readycall + args.with_admitcall))
             for path in files:
                 with self.subTest(path=path):
                     original = path.read_bytes()
@@ -89,7 +91,7 @@ def suite(args):
                 rebuild.restore(self.root, self.kernel, self.output, with_timer=args.with_timer, with_anon=args.with_anon,
                             with_loader=args.with_loader, with_snapcall=args.with_snapcall,
                             with_launchcall=args.with_launchcall, with_framecall=args.with_framecall,
-                            with_readycall=args.with_readycall)
+                            with_readycall=args.with_readycall, with_admitcall=args.with_admitcall)
             self.verify()
 
     return unittest.defaultTestLoader.loadTestsFromTestCase(CompilerTests)
@@ -107,5 +109,6 @@ if __name__ == "__main__":
     parser.add_argument("--with-launchcall", action="store_true")
     parser.add_argument("--with-framecall", action="store_true")
     parser.add_argument("--with-readycall", action="store_true")
+    parser.add_argument("--with-admitcall", action="store_true")
     if not unittest.TextTestRunner().run(suite(parser.parse_args())).wasSuccessful():
         raise SystemExit(1)
