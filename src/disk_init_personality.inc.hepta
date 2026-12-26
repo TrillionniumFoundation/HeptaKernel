@@ -1,0 +1,98 @@
+  persona_ops:bool = call(n) {"function":"persona_call"}
+  before_persona:bool = bool.or(before_sysfs,sysfs_ops)
+  claim:bool = bool.or(before_persona,persona_ops)
+  branch sysfs_request sysfs(sft_u,sft_c,sft_o) persona_test(sft_u,sft_c,sft_n,sft_o,sft_a)
+block persona_test(pet_u:mutbuf,pet_c:mutbuf,pet_n:u64,pet_o:u64,pet_a:u64)
+  persona_request:bool = call(pet_n) {"function":"persona_call"}
+  branch persona_request persona(pet_u,pet_c,pet_n,pet_a) family_test(pet_u,pet_c,pet_n,pet_o,pet_a)
+block persona(pe_u:mutbuf,pe_c:mutbuf,pe_n:u64,pe_arg:u64)
+  persona_result:u64 = call(pe_u,pe_c,pe_n,pe_arg) {"function":"persona_apply"}
+  ret(persona_result)
+fn persona_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  persona:u64 = const() {"value":135}
+  uname:u64 = const() {"value":63}
+  mode:bool = compare.eq(n,persona)
+  uts:bool = compare.eq(n,uname)
+  selected:bool = bool.or(mode,uts)
+  ret(selected)
+end
+fn persona_apply(u:mutbuf,c:mutbuf,n:u64,arg:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64,arg:u64)
+  at:usize = const() {"value":122784}
+  flags:u64 = const() {"value":131080}
+  old:u64 = call(c,at) {"function":"uc_frame_read_frame"}
+  selected:u64 = bit.and(old,flags)
+  valid:bool = compare.eq(old,selected)
+  uname:u64 = const() {"value":63}
+  identify:bool = compare.eq(n,uname)
+  branch valid route(u,c,arg,old,at,identify) corrupt()
+block route(ru:mutbuf,rc:mutbuf,ra:u64,rv:u64,rt:usize,ri:bool)
+  branch ri identity(ru,ra,rv) update(rc,ra,rv,rt)
+block update(uc:mutbuf,ua:u64,uv:u64,ut:usize)
+  mask:u64 = const() {"value":4294967295}
+  raw:u64 = bit.and(ua,mask)
+  query:bool = compare.eq(raw,mask)
+  allowed:u64 = const() {"value":131080}
+  mode:u64 = bit.and(raw,allowed)
+  supported:bool = compare.eq(raw,mode)
+  branch query done(uv) check(uc,ut,uv,mode,supported)
+block check(xc:mutbuf,xt:usize,xv:u64,xm:u64,xs:bool)
+  branch xs commit(xc,xt,xv,xm) unsupported()
+block commit(wc:mutbuf,wt:usize,wv:u64,wm:u64)
+  changed:u32 = call(wc,wt,wm) {"function":"uc_frame_write_word"}
+  jump done(wv)
+block identity(iu:mutbuf,ia:u64,iv:u64)
+  user:u64 = const() {"value":6291456}
+  last:u64 = const() {"value":3706}
+  offset:u64 = int.sub.wrap(ia,user)
+  inside:bool = compare.le(offset,last)
+  pos:usize = int.cast(offset) {"mode":"wrap"}
+  branch inside publish(iu,pos,iv) fault()
+block publish(pu:mutbuf,pa:usize,pv:u64)
+  size:usize = const() {"value":390}
+  uts:mutbuf = borrow.mut_range(pu,pa,size)
+  copied:u32 = call(uts) {"function":"process_uts_snapshot"}
+  updated:u64 = call(uts,pv) {"function":"persona_override"}
+  _ = loan.end(uts)
+  ret(updated)
+block done(result:u64)
+  ret(result)
+block unsupported()
+  enotsupp:u64 = const() {"value":18446744073709551521}
+  ret(enotsupp)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
+fn persona_override(uts:mutbuf,mode:u64) -> (u64) effects(write,trap) entry(start)
+block start(uts:mutbuf,mode:u64)
+  uname26:u64 = const() {"value":131072}
+  linux32:u64 = const() {"value":8}
+  kernel:u64 = bit.and(mode,uname26)
+  arch:u64 = bit.and(mode,linux32)
+  earlier:bool = compare.eq(kernel,uname26)
+  compat:bool = compare.eq(arch,linux32)
+  branch earlier release(uts,compat) architecture(uts,compat)
+block release(ru:mutbuf,rc:bool)
+  head_at:usize = const() {"value":130}
+  head:u64 = const() {"value":7506712461693038130}
+  prefix:u32 = call(ru,head_at,head) {"function":"uc_frame_write_word"}
+  suffix_at:usize = const() {"value":138}
+  suffix:u64 = const() {"value":1635020901}
+  tail:u32 = call(ru,suffix_at,suffix) {"function":"uc_frame_write_word"}
+  jump architecture(ru,rc)
+block architecture(au:mutbuf,ac:bool)
+  branch ac machine(au) done()
+block machine(mu:mutbuf)
+  at:usize = const() {"value":260}
+  i686:u64 = const() {"value":909653609}
+  replaced:u32 = call(mu,at,i686) {"function":"uc_frame_write_word"}
+  jump done()
+block done()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+end
