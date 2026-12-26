@@ -58,7 +58,7 @@ def compose():
 def build(output, kernel, disjoint, core, resource, task, extended=False, *, timer=None, usercopy=None,
           descriptor=None, poll=False, snapshot=False, select=False, anon=None, capture=False, exec_result=False,
           stop=False, anon_context=False, loader_context=False, timer_roots=False, file_ops=False,
-          pages=None, file_profile="mknod", snapcall=None, importer=None, import_request=False, import_block_size=False, launch=None, fault=None, callback=False, framecall=None, frame_observe=False, ready=None, early=None, entry=None, compact_fetch=False, imagecall=None, memory=None, early_start=None, wide=None, pipeline=None, deep=None, flow=None, faultcall=None, ingress=None, bootstrap=None, records=False, initialize=False, spans=False, pmm=False, arguments=False, stubs=False, vector=None, framevector=None, stopvector=None, framepair=None):
+          pages=None, file_profile="mknod", snapcall=None, importer=None, import_request=False, import_block_size=False, launch=None, fault=None, callback=False, framecall=None, frame_observe=False, ready=None, early=None, entry=None, compact_fetch=False, imagecall=None, memory=None, early_start=None, wide=None, pipeline=None, deep=None, flow=None, faultcall=None, ingress=None, bootstrap=None, records=False, initialize=False, spans=False, pmm=False, arguments=False, stubs=False, vector=None, framevector=None, stopvector=None, framepair=None, direct=False):
     require(importer is None or exec_result, "combined import needs --exec-result")
     require(snapcall is None or (snapshot and descriptor and extended),
             "Snap-call requires the extended snapshot and descriptor profile")
@@ -102,7 +102,7 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
                       file_ops_compiler=disjoint if file_ops else None, pages_compiler=pages,
                       file_profile=file_profile, snapcall_compiler=snapcall, import_compiler=importer, import_request=import_request,
                       import_block_size=import_block_size, compact_fetch=compact_fetch, launch_compiler=launch, fault_compiler=fault, faultcall_compiler=faultcall, stopvector_compiler=stopvector,
-                      callback_compiler=disjoint if callback else None, ingress_compiler=ingress, framevector_compiler=framevector, framepair_compiler=framepair, bootstrap_compiler=bootstrap, boot_records=records, early_records=initialize, ownership_spans=spans, compact_pmm=pmm, boot_arguments=arguments, trap_stubs=stubs, framecall_compiler=framecall,
+                      callback_compiler=disjoint if callback else None, ingress_compiler=ingress, framevector_compiler=framevector, framepair_compiler=framepair, direct_frame=direct, bootstrap_compiler=bootstrap, boot_records=records, early_records=initialize, ownership_spans=spans, compact_pmm=pmm, boot_arguments=arguments, trap_stubs=stubs, framecall_compiler=framecall,
                       frame_observe=frame_observe, ready_compiler=ready, admit_compiler=early,
                       entry_compiler=entry, image_compiler=imagecall, compact_memory_compiler=memory, early_compiler=early_start, compact12_compiler=wide, pipeline_compiler=pipeline, compact14_compiler=deep, bootflow_compiler=flow, bootvector_compiler=vector)
     extras = int(timer is not None) + int(descriptor is not None) + int(snapshot) + int(anon is not None)
@@ -128,6 +128,7 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
             and ("observer_sha256" in link.get("callback_frame", {})) == frame_observe
             and ("stack_argument_bytes" in link.get("callback_frame", {})) == (ingress is not None or framevector is not None or framepair is not None)
             and ("entry_vectors" in link) == ("vector_words" in link.get("callback_frame", {})) == (framevector is not None or framepair is not None)
+            and ("direct_frame" in link.get("callback_frame", {})) == direct
             and ("action_register" in link.get("callback_frame", {})) == (framepair is not None)
             and ("initialized_bytes" in link.get("early_start", {})) == initialize
             and ("scan_sha256" in link.get("anon_stack", {}).get("compact14_ownership", {})) == spans
@@ -277,6 +278,7 @@ if __name__ == "__main__":
     parser.add_argument("--early-records", action="store_true", help="construct live contexts at early HIA entry")
     parser.add_argument("--boot-records", action="store_true", help="write HIA-generated boot records using linked addresses")
     parser.add_argument("--bootstrap-compiler", type=Path, help="construct the long-mode page tables with a HIA build tool")
+    parser.add_argument("--direct-frame", action="store_true", help="validate the HIA callback directly on the captured stack")
     parser.add_argument("--framepair-compiler", type=Path, help="return the captured frame and action as a checked pair")
     parser.add_argument("--framevector-compiler", type=Path, help="pass static callback views through the HIA vector")
     parser.add_argument("--ingress-compiler", type=Path, help="pass live scalar arguments through callback ingress")
@@ -315,5 +317,5 @@ if __name__ == "__main__":
                            file_profile=args.file_profile, snapcall=args.snapcall_compiler, importer=args.import_compiler,
                            import_request=args.import_request, import_block_size=args.import_block_size,
                            launch=args.launch_compiler, fault=args.fault_compiler, faultcall=args.faultcall_compiler, stopvector=args.stopvector_compiler, callback=args.callback_exit,
-                           initialize=args.early_records, spans=args.ownership_spans, pmm=args.compact_pmm, arguments=args.boot_arguments, stubs=args.trap_stubs, vector=args.bootvector_compiler, records=args.boot_records, bootstrap=args.bootstrap_compiler, ingress=args.ingress_compiler, framevector=args.framevector_compiler, framepair=args.framepair_compiler, framecall=args.framecall_compiler, frame_observe=args.frame_observe, ready=args.ready_compiler,
+                           initialize=args.early_records, spans=args.ownership_spans, pmm=args.compact_pmm, arguments=args.boot_arguments, stubs=args.trap_stubs, vector=args.bootvector_compiler, records=args.boot_records, bootstrap=args.bootstrap_compiler, ingress=args.ingress_compiler, framevector=args.framevector_compiler, framepair=args.framepair_compiler, direct=args.direct_frame, framecall=args.framecall_compiler, frame_observe=args.frame_observe, ready=args.ready_compiler,
                            early=args.admit_compiler, entry=args.entry_compiler, compact_fetch=args.compact_fetch, imagecall=args.image_compiler, memory=args.compact_memory_compiler, early_start=args.early_compiler, wide=args.compact12_compiler, pipeline=args.pipeline_compiler, deep=args.compact14_compiler, flow=args.bootflow_compiler)["link"], sort_keys=True))

@@ -333,6 +333,10 @@ def verify(build):
         objects.insert(-1, image / "callback-frame.o")
         framevector = "vector_words" in info
         pair = "action_register" in info
+        direct = "direct_frame" in info
+        if direct:
+            import disk_init_direct_frame as leaf
+            require(pair and info["object_sha256"] == leaf.OBJECT, "direct capture provider")
         require(pair == ("value_register" in info) and (not pair or framevector), "callback result shape")
         if pair:
             require((info["value_register"], info["action_register"]) == ("rax", "rdx"),
@@ -348,20 +352,20 @@ def verify(build):
                     and info["previous_sha256"] == matrix.hash_file(image / "callback-frame.original.o")
                     == delivery.contract.OBSERVED_OBJECT
                     and matrix.hash_file(image / ("callback-pair.hepta" if pair else "callback-vector.hepta"))
-                    == (delivery.PAIR_SHA if pair else delivery.VECTOR_SHA),
+                    == (leaf.SOURCE if direct else delivery.PAIR_SHA if pair else delivery.VECTOR_SHA),
                     "callback vector identity")
         if ingress:
             require(info["stack_argument_bytes"] == 16 and info["previous_sha256"] ==
                     matrix.hash_file(image / "callback-frame.original.o") == delivery.contract.OBSERVED_OBJECT
                     and matrix.hash_file(image / "callback-ingress.hepta") == delivery.INGRESS_SHA,
                     "callback ingress identity")
-        delivery.contract.inspect_object(objects[-2].read_bytes(), observe=observed, ingress=ingress, vector=framevector, pair=pair)
+        delivery.contract.inspect_object(objects[-2].read_bytes(), observe=observed, ingress=ingress, vector=framevector, pair=pair, direct=direct)
         if observed:
             require(matrix.hash_file(objects[89]) == info["observer_sha256"] == delivery.contract.OBSERVER_SHA
                     and matrix.hash_file(image / "callback-frame.hepta") == delivery.OBSERVED_SHA,
                     "observer identity")
-        require(callback and matrix.hash_file(objects[-2]) == info["object_sha256"] == delivery.contract.object_sha(observed, ingress, vector=framevector, pair=pair)
-                and digest(delivery.owner_source(observed, ingress, vector=framevector, pair=pair)) == info["source_sha256"]
+        require(callback and matrix.hash_file(objects[-2]) == info["object_sha256"] == delivery.contract.object_sha(observed, ingress, vector=framevector, pair=pair, direct=direct)
+                and digest(delivery.owner_source(observed, ingress, vector=framevector, pair=pair, direct=direct)) == info["source_sha256"]
                 and matrix.hash_file(objects[75]) == info["bridge_sha256"]
                 and matrix.hash_file(objects[-3]) == info["prior_sha256"] == completion.OBJECT
                 and info["compiler_sha256"] == (delivery.contract.PAIR_COMPILER if pair else
