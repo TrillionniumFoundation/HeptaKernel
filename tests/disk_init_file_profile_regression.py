@@ -19,7 +19,8 @@ PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
             "ofd_locks", "posix_locks", "fcntl_owner", "file_status", "nonblock_open",
             "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow",
             "memfd_exec", "open_status", "priorities", "scheduler_policy",
-            "scheduler_attr", "scheduler_cpu", "thread_addresses", "futex_words")
+            "scheduler_attr", "scheduler_cpu", "thread_addresses", "futex_words",
+            "futex_vector")
 
 
 def workloads(profile="file-create"):
@@ -117,6 +118,9 @@ def workloads(profile="file-create"):
     if stage >= 31:
         import test_disk_init_futex_words as futex
         result["futex_words"] = futex.workload
+    if stage >= 32:
+        import test_disk_init_futex_vector as vectors
+        result["futex_vector"] = vectors.workload
     return result
 
 
@@ -243,4 +247,7 @@ def _host_checks(library, stage):
     if stage >= 31:
         import test_disk_init_futex_words as futex
         nested = dict(frames=futex.host_checks(library)["frames"], retained=nested)
+    if stage >= 32:
+        import test_disk_init_futex_vector as vectors
+        nested = dict(frames=vectors.host_checks(library)["frames"], retained=nested)
     return nested

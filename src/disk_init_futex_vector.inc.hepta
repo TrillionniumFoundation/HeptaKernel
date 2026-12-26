@@ -1,0 +1,232 @@
+  wait_many:u64 = const() {"value":449}
+  requeue:u64 = const() {"value":456}
+  vector:bool = compare.eq(n,wait_many)
+  move:bool = compare.eq(n,requeue)
+  new_calls:bool = bool.or(vector,move)
+  previous:bool = bool.or(legacy,modern)
+  claimed:bool = bool.or(previous,new_calls)
+  fv_wait:u64 = const() {"value":449}
+  fv_move:u64 = const() {"value":456}
+  fv_input:bool = compare.eq(n,fv_wait)
+  fv_pair:bool = compare.eq(n,fv_move)
+  fv_selected:bool = bool.or(fv_input,fv_pair)
+  branch fv_selected array(u,ptr,second,third,fourth,fifth,fv_pair) scalar(u,ptr,second,third,fourth,fifth,sixth,n)
+block array(au:mutbuf,ap:u64,asize:u64,at:u64,af:u64,av:u64,am:bool)
+  array_result:u64 = call(au,ap,asize,at,af,av,am) {"function":"futex_vector"}
+  ret(array_result)
+block scalar(su:mutbuf,sp:u64,ss:u64,st:u64,sf:u64,sv:u64,sx:u64,sn:u64)
+  old:u64 = const() {"value":202}
+  legacy:bool = compare.eq(sn,old)
+  branch legacy classic(su,sp,ss,st,sf,sv,sx) modern(su,sp,ss,st,sf,sv,sx,sn)
+  fv_code:u64 = const() {"value":4294967167}
+  fv_cmd:u64 = bit.and(operation,fv_code)
+  fv_plain:u64 = const() {"value":3}
+  fv_check:u64 = const() {"value":4}
+  fv_direct:bool = compare.eq(fv_cmd,fv_plain)
+  fv_cond:bool = compare.eq(fv_cmd,fv_check)
+  fv_handle:bool = bool.or(fv_direct,fv_cond)
+  fv_priv:u64 = const() {"value":128}
+  fv_bits:u64 = bit.and(operation,fv_priv)
+  fv_local:bool = compare.eq(fv_bits,fv_priv)
+  fv_absent:u64 = const() {"value":4294967296}
+  fv_expected:u64 = select(fv_cond,extra,fv_absent)
+  fv_count:u64 = bit.and(cf,low)
+  branch fv_handle move(cu,cp,cv,fv_local,arg,fv_count,fv_expected) ordinary(cu,cp,operation,arg,cf,cv,extra)
+block move(ru:mutbuf,rp:u64,ro:u64,rl:bool,rw:u64,rm:u64,rcmp:u64)
+  moved:u64 = call(ru,rp,ro,rl,rw,rm,rcmp) {"function":"futex_move"}
+  ret(moved)
+block ordinary(ou:mutbuf,optr:u64,oc:u64,oa:u64,ot:u64,ov:u64,ox:u64)
+  rc:u64 = call(ou,optr,oc,oa,ot,ov,ox) {"function":"futex_legacy"}
+fn futex_move(u:mutbuf,ptr:u64,dst:u64,local:bool,wake:u64,move:u64,expected:u64) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,ptr:u64,dst:u64,local:bool,wake:u64,move:u64,expected:u64)
+  sign:u64 = const() {"value":2147483648}
+  counts:u64 = bit.or(wake,move)
+  legal:bool = compare.lt(counts,sign)
+  zero:u64 = const() {"value":0}
+  first:u64 = call(ptr,local) {"function":"futex_key"}
+  second:u64 = call(dst,local) {"function":"futex_key"}
+  valid:bool = compare.eq(first,zero)
+  keys:u64 = select(valid,second,first)
+  einval:u64 = const() {"value":18446744073709551594}
+  status:u64 = select(legal,keys,einval)
+  ready:bool = compare.eq(status,zero)
+  max:u64 = const() {"value":4294967295}
+  compare_first:bool = compare.le(expected,max)
+  check:bool = bool.and(ready,compare_first)
+  branch check read(u,ptr,expected) result(status)
+block read(ru:mutbuf,rp:u64,re:u64)
+  old:u64 = call(ru,rp) {"function":"futex_read"}
+  low:u64 = const() {"value":4294967295}
+  readable:bool = compare.le(old,low)
+  same:bool = compare.eq(old,re)
+  eagain:u64 = const() {"value":18446744073709551605}
+  ok:u64 = const() {"value":0}
+  tested:u64 = select(same,ok,eagain)
+  value:u64 = select(readable,tested,old)
+  ret(value)
+block result(code:u64)
+  ret(code)
+end
+fn futex_vector(u:mutbuf,ptr:u64,arg2:u64,arg3:u64,arg4:u64,arg5:u64,pair:bool) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,ptr:u64,arg2:u64,arg3:u64,arg4:u64,arg5:u64,pair:bool)
+  low:u64 = const() {"value":4294967295}
+  second:u64 = bit.and(arg2,low)
+  third:u64 = bit.and(arg3,low)
+  fourth:u64 = bit.and(arg4,low)
+  clock:u64 = bit.and(arg5,low)
+  two:u64 = const() {"value":2}
+  count:u64 = select(pair,two,second)
+  flags:u64 = select(pair,second,third)
+  zero:u64 = const() {"value":0}
+  limit:u64 = const() {"value":128}
+  clean:bool = compare.eq(flags,zero)
+  inside:bool = compare.le(count,limit)
+  nonempty:bool = compare.ne(count,zero)
+  present:bool = compare.ne(ptr,zero)
+  sized:bool = bool.and(inside,nonempty)
+  legal:bool = bool.and(clean,present)
+  valid:bool = bool.and(legal,sized)
+  timeout:u64 = select(pair,zero,arg4)
+  base:u64 = const() {"value":6291456}
+  off:u64 = int.sub.wrap(ptr,base)
+  at:usize = int.cast(off) {"mode":"wrap"}
+  number:usize = int.cast(count) {"mode":"wrap"}
+  branch valid check(u,at,number,third,fourth,pair,timeout,clock) invalid()
+block check(cu:mutbuf,ca:usize,cn:usize,cw:u64,cm:u64,cp:bool,ct:u64,cc:u64)
+  timer:u64 = call(cu,ct,cc) {"function":"futex_timeout"}
+  one:u64 = const() {"value":1}
+  good:bool = compare.le(timer,one)
+  expired:bool = compare.eq(timer,one)
+  branch good parse(cu,ca,cn,cw,cm,cp,expired) error(timer)
+block parse(pu:mutbuf,pa:usize,pn:usize,pw:u64,pm:u64,pp:bool,pe:bool)
+  rc:u64 = call(pu,pa,pn) {"function":"futex_parse"}
+  none:u64 = const() {"value":0}
+  accepted:bool = compare.eq(rc,none)
+  branch accepted choice(pu,pa,pn,pw,pm,pp,pe) error(rc)
+block choice(ku:mutbuf,ka:usize,kn:usize,kw:u64,km:u64,kp:bool,ke:bool)
+  branch kp move(ku,ka,kw,km) keys(ku,ka,kn,ke)
+block move(mu:mutbuf,ma:usize,mw:u64,mm:u64)
+  result:u64 = call(mu,ma,mw,mm) {"function":"futex_pair"}
+  ret(result)
+block keys(hu:mutbuf,ha:usize,hn:usize,he:bool)
+  first:bool = const() {"value":true}
+  status:u64 = call(hu,ha,hn,first) {"function":"futex_scan"}
+  success:u64 = const() {"value":0}
+  mapped:bool = compare.eq(status,success)
+  branch mapped compare(hu,ha,hn,he) error(status)
+block compare(wu:mutbuf,wa:usize,wn:usize,we:bool)
+  values:bool = const() {"value":false}
+  outcome:u64 = call(wu,wa,wn,values) {"function":"futex_scan"}
+  ok:u64 = const() {"value":0}
+  match:bool = compare.eq(outcome,ok)
+  unavailable:u64 = const() {"value":18446744073709551521}
+  timedout:u64 = const() {"value":18446744073709551506}
+  waiting:u64 = select(we,timedout,unavailable)
+  answer:u64 = select(match,waiting,outcome)
+  ret(answer)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block error(code:u64)
+  ret(code)
+end
+fn futex_parse(u:mutbuf,at:usize,count:usize) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,at:usize,count:usize)
+  jump loop(u,at,count)
+block loop(lu:mutbuf,la:usize,ln:usize)
+  last:usize = const() {"value":4072}
+  full:bool = compare.le(la,last)
+  branch full read(lu,la,ln) fault()
+block read(ru:mutbuf,ra:usize,rn:usize)
+  flags_off:usize = const() {"value":16}
+  field:usize = int.add.wrap(ra,flags_off)
+  expected:u64 = call(ru,ra) {"function":"uc_frame_read_frame"}
+  combined:u64 = call(ru,field) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  word:bool = compare.le(expected,low)
+  permitted:bool = call(combined) {"function":"futex_word_flags"}
+  valid:bool = bool.and(word,permitted)
+  branch valid step(ru,ra,rn) invalid()
+block step(su:mutbuf,sa:usize,sn:usize)
+  width:usize = const() {"value":24}
+  next:usize = int.add.wrap(sa,width)
+  one:usize = const() {"value":1}
+  rest:usize = int.sub.wrap(sn,one)
+  more:bool = compare.gt(sn,one)
+  branch more loop(su,next,rest) done()
+block done()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
+fn futex_pair(u:mutbuf,at:usize,wake:u64,move:u64) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,at:usize,wake:u64,move:u64)
+  first_addr:usize = const() {"value":8}
+  first_flags:usize = const() {"value":16}
+  second_addr:usize = const() {"value":32}
+  second_flags:usize = const() {"value":40}
+  src_at:usize = int.add.wrap(at,first_addr)
+  old_at:usize = int.add.wrap(at,first_flags)
+  dst_at:usize = int.add.wrap(at,second_addr)
+  new_at:usize = int.add.wrap(at,second_flags)
+  src:u64 = call(u,src_at) {"function":"uc_frame_read_frame"}
+  old:u64 = call(u,old_at) {"function":"uc_frame_read_frame"}
+  dst:u64 = call(u,dst_at) {"function":"uc_frame_read_frame"}
+  next:u64 = call(u,new_at) {"function":"uc_frame_read_frame"}
+  value:u64 = call(u,at) {"function":"uc_frame_read_frame"}
+  same:bool = compare.eq(old,next)
+  private:u64 = const() {"value":130}
+  local:bool = compare.eq(old,private)
+  branch same requeue(u,src,dst,local,wake,move,value) invalid()
+block requeue(ru:mutbuf,rs:u64,rd:u64,rl:bool,rw:u64,rm:u64,rv:u64)
+  answer:u64 = call(ru,rs,rd,rl,rw,rm,rv) {"function":"futex_move"}
+  ret(answer)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
+fn futex_scan(u:mutbuf,at:usize,count:usize,keys:bool) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,at:usize,count:usize,keys:bool)
+  jump loop(u,at,count,keys)
+block loop(lu:mutbuf,la:usize,ln:usize,lk:bool)
+  addr_off:usize = const() {"value":8}
+  addr_at:usize = int.add.wrap(la,addr_off)
+  ptr:u64 = call(lu,addr_at) {"function":"uc_frame_read_frame"}
+  branch lk key(lu,la,ln,lk,ptr) read(lu,la,ln,lk,ptr)
+block key(ku:mutbuf,ka:usize,kn:usize,kk:bool,kp:u64)
+  flags_off:usize = const() {"value":16}
+  flags_at:usize = int.add.wrap(ka,flags_off)
+  flags:u64 = call(ku,flags_at) {"function":"uc_frame_read_frame"}
+  private:u64 = const() {"value":130}
+  local:bool = compare.eq(flags,private)
+  status:u64 = call(kp,local) {"function":"futex_key"}
+  jump decide(ku,ka,kn,kk,status)
+block read(ru:mutbuf,ra:usize,rn:usize,rk:bool,rp:u64)
+  expected:u64 = call(ru,ra) {"function":"uc_frame_read_frame"}
+  value:u64 = call(ru,rp) {"function":"futex_read"}
+  matched:bool = compare.eq(value,expected)
+  low:u64 = const() {"value":4294967295}
+  readable:bool = compare.le(value,low)
+  zero:u64 = const() {"value":0}
+  mismatch:u64 = const() {"value":18446744073709551605}
+  checked:u64 = select(matched,zero,mismatch)
+  outcome:u64 = select(readable,checked,value)
+  jump decide(ru,ra,rn,rk,outcome)
+block decide(du:mutbuf,da:usize,dn:usize,dk:bool,ds:u64)
+  success:u64 = const() {"value":0}
+  accepted:bool = compare.eq(ds,success)
+  one:usize = const() {"value":1}
+  more:bool = compare.gt(dn,one)
+  advance:bool = bool.and(accepted,more)
+  width:usize = const() {"value":24}
+  next:usize = int.add.wrap(da,width)
+  rest:usize = int.sub.wrap(dn,one)
+  branch advance loop(du,next,rest,dk) result(ds)
+block result(rc:u64)
+  ret(rc)
+end
