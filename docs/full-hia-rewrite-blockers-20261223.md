@@ -1727,3 +1727,9 @@ Root matched all1,550 author and3,638 independent checks. All63 inputs remain; t
 Terminal checks, pops and IRET still follow callback RET. Completion, lease release, physical lifetime, sustained scheduling and default adoption remain open. Kernel selectors are not user selectors. No execution or full Linux gate credit is claimed.
 
 Evidence: [row map](../validation/x86-owner-lease-caller-v1/checkpoint-248/row-map.json), [root result](../validation/x86-owner-lease-caller-v1/checkpoint-248/root-result.json), [replay guide](../validation/x86-owner-lease-caller-v1/checkpoint-248/REPLAY.md).
+
+## Checkpoint 249 — Deferred observer source closure
+
+The six-span candidate adds a current-IRQ observer to the registered caller while preserving all BSS and the existing HIA link contract. Root completed the corrected 800-check author review and independent 1,175-check review, with complete canonical-result equality. The latter covers 307 finite cases (139 admit, 168 reject), both parity directions, held3 persistence, full-u64 generation boundaries, and permanent quarantine for every nonzero f25 status. The old odd-POP address table is retained as superseded; its replacement applies long-mode 16-byte alignment before the 160-byte capture. Source bytes and all other expected fields are unchanged.
+
+This closes the isolated deferred-observer source/geometry review. Actual IRQ admission, successful IRET, ownership/lifetime authority, unrestricted scheduling, final release, reclamation and default adoption remain open. Global gates, syscall coverage and source-family coverage are unchanged. See `validation/x86-owner-lease-deferred-observer-v1/checkpoint-249/` for the full artifact map and root results.

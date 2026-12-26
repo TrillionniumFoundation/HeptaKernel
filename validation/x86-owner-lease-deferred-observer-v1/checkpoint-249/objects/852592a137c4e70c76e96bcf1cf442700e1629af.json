@@ -1,0 +1,185 @@
+{
+  "candidate_identity": {
+    "bytes": 31541,
+    "git_blob": "75071e90b7a52b2e518175b5cd31d858d0cf5b00",
+    "mode": 420,
+    "sha256": "14fe6c28a01d117e32aa28f86474474bca97ae517fdbe39eed1647d42be6e355"
+  },
+  "candidate_path": "tests/fixtures/x86_owner_lease_deferred_observer_v1.S",
+  "complete_parent_edits": [
+    {
+      "after": "/* ISOLATED SOURCE CANDIDATE: deferred observation on the next real IRQ.\n * Complete parent: 78fabab52426d99c9718299436224f2d55c41bc1.\n * Fixed BSP, two unchanged stack-top task loops, unchanged raw kernel gate.\n * Keep the single exact held3 CPU lease across every callback RET/IRET.\n * A later ordinary timer IRQ must capture the previously selected task on\n * its real stack, with exact owner successor and parked/active slot tuple.\n * Current RIP/flags may advance; no historical frame-byte equality is used.\n * This is no final release, no reclamation, no NMI/SMP/default integration.\n * No build, executable harness, compiler or runtime qualification is added. */\n",
+      "after_identity": {
+        "bytes": 28972,
+        "git_blob": "44b3f43a9a7a1a9e6fdfec6b309de990885d81bf",
+        "mode": 420,
+        "sha256": "d7e0db95d86ecd6ee393e1aa1987f71c2725e7bba7422207827e6df2537efc9e"
+      },
+      "before": "/* ISOLATED SOURCE CANDIDATE: one cooperating owner handoff, not a runtime test.\n * Derived from the complete boot-owned x86_native_owner_dispatch.S fixture.\n * Initialize actual R80/E8; acquire exact token; select old-parity slot;\n * mutate only through frozen f25. Retain the token across callback return.\n * There is no terminal completion hook. Any next callback quarantines.\n * No A1960/Q producer, user-frame claim, lease release, or reclamation.\n * No build, default, workflow, or legacy harness is connected to this file. */\n",
+      "before_identity": {
+        "bytes": 28835,
+        "git_blob": "78fabab52426d99c9718299436224f2d55c41bc1",
+        "mode": 420,
+        "sha256": "96216e070a9252dd561b8ea22a654fbb622190c08ba010c87b512f1996582487"
+      },
+      "label": "independent_scope_header",
+      "offset_code_units": 0,
+      "offset_utf8_bytes": 0
+    },
+    {
+      "after": "    /* Only this unchanged raw gate supplies RDI. The bootstrap free2\n     * latch is retained as provenance, never used to acquire again. */\n    cmpq $2,owner_lease_free_expected(%rip)\n    jne owner_lease_quarantine\n    testl $VBIT,0x120(%r12)\n    jz owner_lease_quarantine\n    testl $0x10000,0x320(%r12)\n    jnz owner_lease_quarantine\n    movl 0x20(%r12),%eax\n    testl $0xff000000,%eax\n    jnz owner_lease_quarantine\n    cmpq $1,owner_lease_phase(%rip)\n    je owner_lease_initial_acquire\n    cmpq $3,owner_lease_phase(%rip)\n    jne owner_lease_quarantine\n    jmp owner_lease_observe_next_irq\n\nowner_lease_initial_acquire:\n    leaq owner_registration(%rip),%rdi\n    movq owner_lease_free_expected(%rip),%rsi\n    xorl %edx,%edx\n    call hia_owner_lease_step\n    movq %rax,owner_lease_last_status(%rip)\n    cmpq $3,%rax\n    jne owner_lease_quarantine\n    movq %rax,owner_lease_held(%rip)\n    jmp owner_lease_enter_held\n\nowner_lease_observe_next_irq:\n    /* This branch never calls f21, releases, or exposes an even epoch.\n     * Actual ordinary IRQ admission after IRET is the external CPU\n     * semantics used here; matching arbitrary memory is not that event. */\n    cmpq $3,owner_lease_held(%rip)\n    jne owner_lease_quarantine\n    cmpq $3,owner_epoch(%rip)\n    jne owner_lease_quarantine\n    cmpq $0x31415926,owner_registration_guard_lo(%rip)\n    jne owner_lease_quarantine\n    cmpq $0x27182818,owner_registration_guard_hi(%rip)\n    jne owner_lease_quarantine\n    cmpq $0x16180339,owner_epoch_guard_lo(%rip)\n    jne owner_lease_quarantine\n    cmpq $0x14142135,owner_epoch_guard_hi(%rip)\n    jne owner_lease_quarantine\n    /* Prior f25 success admitted prior <= U64_MAX-2. Adding one cannot\n     * wrap. A successor U64_MAX-1 is observed but its next f25 refuses. */\n    movq owner_lease_prior(%rip),%rax\n    movabsq $18446744073709551613,%rdx\n    cmpq %rdx,%rax\n    ja owner_lease_quarantine\n    addq $1,%rax\n    cmpq %rax,active_task(%rip)\n    jne owner_lease_quarantine\n    movq owner_lease_selected_frame(%rip),%rax\n    cmpq %rax,%rbp\n    jne owner_lease_quarantine\n    /* A real next capture can overwrite the consumed selected frame.\n     * Check addresses/slots, never compare that frame to old saved bytes. */\n    testq $1,owner_lease_prior(%rip)\n    jnz owner_lease_observe_selected0\n    leaq task1_frame(%rip),%rax\n    cmpq %rax,owner_lease_selected_cell(%rip)\n    jne owner_lease_quarantine\n    cmpq $0,task1_frame(%rip)\n    jne owner_lease_quarantine\n    leaq task0_stack_top-160(%rip),%rax\n    cmpq %rax,task0_frame(%rip)\n    jne owner_lease_quarantine\n    jmp owner_lease_enter_held\n\nowner_lease_observe_selected0:\n    leaq task0_frame(%rip),%rax\n    cmpq %rax,owner_lease_selected_cell(%rip)\n    jne owner_lease_quarantine\n    cmpq $0,task0_frame(%rip)\n    jne owner_lease_quarantine\n    leaq task1_stack_top-160(%rip),%rax\n    cmpq %rax,task1_frame(%rip)\n    jne owner_lease_quarantine\n\nowner_lease_enter_held:\n    /* Existing current-task checks below still precede f4/f25.\n     * Phase2 is not a stored IRET-completion or physical-ownership proof. */\n    movq $2,owner_lease_phase(%rip)\n    incq interrupt_count(%rip)\n    movq active_task(%rip),%rax\n    movq %rax,owner_lease_prior(%rip)\n",
+      "after_identity": {
+        "bytes": 31230,
+        "git_blob": "56b30e94fa902f42b4ff2b50d08affb27d3c0ad5",
+        "mode": 420,
+        "sha256": "e4e1d2bcb1937b4bfb49cdff8fc22319df06304b25f4bdde13b5734dfafa63d8"
+      },
+      "before": "    /* This state is a latch, not a physical-completion receipt.\n     * A later entry must not release/reacquire or touch the owner triad. */\n    cmpq $1,owner_lease_phase(%rip)\n    jne owner_lease_quarantine\n    cmpq $2,owner_lease_free_expected(%rip)\n    jne owner_lease_quarantine\n    testl $VBIT,0x120(%r12)\n    jz owner_lease_quarantine\n    testl $0x10000,0x320(%r12)\n    jnz owner_lease_quarantine\n    leaq owner_registration(%rip),%rdi\n    movq owner_lease_free_expected(%rip),%rsi\n    xorl %edx,%edx\n    call hia_owner_lease_step\n    movq %rax,owner_lease_last_status(%rip)\n    cmpq $3,%rax\n    jne owner_lease_quarantine\n    movq %rax,owner_lease_held(%rip)\n    movq $2,owner_lease_phase(%rip)\n    incq interrupt_count(%rip)\n    /* One old-generation snapshot under the held cooperative protocol.\n     * This ordinary load is not an atomic multi-address snapshot proof. */\n    movq active_task(%rip),%rax\n    movq %rax,owner_lease_prior(%rip)\n",
+      "before_identity": {
+        "bytes": 28972,
+        "git_blob": "44b3f43a9a7a1a9e6fdfec6b309de990885d81bf",
+        "mode": 420,
+        "sha256": "d7e0db95d86ecd6ee393e1aa1987f71c2725e7bba7422207827e6df2537efc9e"
+      },
+      "label": "actual_next_irq_deferred_observer",
+      "offset_code_units": 19067,
+      "offset_utf8_bytes": 19067
+    },
+    {
+      "after": "    cmpq $task0_stack_top,144(%rbp)\n    jne owner_lease_quarantine\n    leaq task0_stack_top-160(%rip),%rdx\n    cmpq %rdx,%rbp\n    jne owner_lease_quarantine\n    jmp checked_frame\n",
+      "after_identity": {
+        "bytes": 31320,
+        "git_blob": "77129aa7c62c7bfbca8038b141855126046b69d5",
+        "mode": 420,
+        "sha256": "8c78bb2a6e82ac1c995902cb1f0ca922617bca61e9bb28a73db38a7c566a676c"
+      },
+      "before": "    cmpq $task0_stack_top,144(%rbp)\n    jne owner_lease_quarantine\n    jmp checked_frame\n",
+      "before_identity": {
+        "bytes": 31230,
+        "git_blob": "56b30e94fa902f42b4ff2b50d08affb27d3c0ad5",
+        "mode": 420,
+        "sha256": "e4e1d2bcb1937b4bfb49cdff8fc22319df06304b25f4bdde13b5734dfafa63d8"
+      },
+      "label": "current_task0_exact_capture_address",
+      "offset_code_units": 22549,
+      "offset_utf8_bytes": 22549
+    },
+    {
+      "after": "    cmpq $task1_stack_top,144(%rbp)\n    jne owner_lease_quarantine\n    leaq task1_stack_top-160(%rip),%rdx\n    cmpq %rdx,%rbp\n    jne owner_lease_quarantine\nchecked_frame:\n",
+      "after_identity": {
+        "bytes": 31410,
+        "git_blob": "5e9d58a944167b39d2787ff75e76aaa65efa955c",
+        "mode": 420,
+        "sha256": "11fa052bdf71ee8fd68674ac0fb3936a9a53439061b5161a031561787c3162f2"
+      },
+      "before": "    cmpq $task1_stack_top,144(%rbp)\n    jne owner_lease_quarantine\nchecked_frame:\n",
+      "before_identity": {
+        "bytes": 31320,
+        "git_blob": "77129aa7c62c7bfbca8038b141855126046b69d5",
+        "mode": 420,
+        "sha256": "8c78bb2a6e82ac1c995902cb1f0ca922617bca61e9bb28a73db38a7c566a676c"
+      },
+      "label": "current_task1_exact_capture_address",
+      "offset_code_units": 22944,
+      "offset_utf8_bytes": 22944
+    },
+    {
+      "after": "    /* PENDING is only a local handoff latch. A later real timer entry\n     * must pass the deferred observer and all current-task checks.\n     * A trap, stale tuple, partial mutation or bad phase quarantines. */\n",
+      "after_identity": {
+        "bytes": 31472,
+        "git_blob": "a5d251798b39990e2fd5ade9258e97882e402063",
+        "mode": 420,
+        "sha256": "6baa783af60ff2ac01e72d32f17e8d8cca8a1867bf228317d62528e22f3b3277"
+      },
+      "before": "    /* PENDING persists even if the downstream terminal traps or returns.\n     * Its only local successor is permanent quarantine on another entry. */\n",
+      "before_identity": {
+        "bytes": 31410,
+        "git_blob": "5e9d58a944167b39d2787ff75e76aaa65efa955c",
+        "mode": 420,
+        "sha256": "11fa052bdf71ee8fd68674ac0fb3936a9a53439061b5161a031561787c3162f2"
+      },
+      "label": "pending_lifetime_comment",
+      "offset_code_units": 26775,
+      "offset_utf8_bytes": 26775
+    },
+    {
+      "after": "    /* Kernel CS24/SS16 checks, fifteen POPs and IRET are still downstream.\n     * Exact held3 remains owned by this BSP caller through that lifetime.\n     * No release or reclamation is authorized by this return. */\n",
+      "after_identity": {
+        "bytes": 31541,
+        "git_blob": "75071e90b7a52b2e518175b5cd31d858d0cf5b00",
+        "mode": 420,
+        "sha256": "14fe6c28a01d117e32aa28f86474474bca97ae517fdbe39eed1647d42be6e355"
+      },
+      "before": "    /* Kernel CS24/SS16 terminal checks and IRET occur after this return.\n     * Keep exact held token; do not claim a release-to-IRET solution. */\n",
+      "before_identity": {
+        "bytes": 31472,
+        "git_blob": "a5d251798b39990e2fd5ade9258e97882e402063",
+        "mode": 420,
+        "sha256": "6baa783af60ff2ac01e72d32f17e8d8cca8a1867bf228317d62528e22f3b3277"
+      },
+      "label": "ret_lifetime_comment",
+      "offset_code_units": 27331,
+      "offset_utf8_bytes": 27331
+    }
+  ],
+  "contract": {
+    "HIA_blocks": 8192,
+    "HIA_frames": 4,
+    "HIA_instructions": 65536,
+    "HIA_physical_parameters": 16,
+    "current_frame_derivation": "Saved RSP is the unchanged task top; no-error-code hardware frame 5 words plus unchanged SAVE 15 pushes gives top-160; both branches enforce that address",
+    "final_release_and_reclamation": "UNIMPLEMENTED; retaining a permanent CPU lease is not a release proof",
+    "frozen_parent_unchanged": true,
+    "held_epoch": "3 remains held; no release, re-acquire, epoch reset, or new terminal hook",
+    "historical_frame_bytes_compared": false,
+    "observer": "Next actual vector-0x51 raw-gate capture, previous owner+1, current pointer=last selected pointer, selected cell empty, old cell parked at old top-160; existing current RIP/RSP/GPR/CS/SS/IF predicates remain",
+    "owner_successor_max": "18446744073709551614; next f25 refuses this as prior before mutation",
+    "required_external_premises": [
+      "Unchanged raw IRQ source is actually linked to the sole descriptor/IDT path and CPU behaves according to its interrupt/IRET contract",
+      "Fixed caller owns both permanently allocated stacks, registration, epoch and triad; no migration or freeing",
+      "Every participating writer cooperates; NMI/SMI/DMA and legacy arbitrary writers are not excluded by data checks",
+      "No general stack-capacity or physical mapping proof, native compilation, linking, execution or default integration is claimed"
+    ],
+    "source_profile": "GNU assembly fixed BSP/two unchanged kernel task loops; not an ordinary SOURCE VM input"
+  },
+  "parent_identity": {
+    "bytes": 28835,
+    "git_blob": "78fabab52426d99c9718299436224f2d55c41bc1",
+    "mode": 420,
+    "sha256": "96216e070a9252dd561b8ea22a654fbb622190c08ba010c87b512f1996582487"
+  },
+  "schema": "heptakernel.owner-lease-deferred-observer.whole-parent-inverse.v1",
+  "status": "SOURCE_ONLY_UNEXECUTED",
+  "unchanged_dependencies": {
+    "abi": {
+      "bytes": 19808,
+      "git_blob": "0918c35b81b430b7bf143401de2d52dfc56cd311",
+      "mode": 420,
+      "sha256": "593ecbee1bfa3cebb76fe64125fe8108ed5c1a372820b4720ad8c7d737f4fc35"
+    },
+    "caller_index": {
+      "bytes": 6992,
+      "git_blob": "6776f83325373067fc834b9b25161389d76915ee",
+      "mode": 420,
+      "sha256": "b3015bc2e92d515a8934047f84df279b8655397761a273540092088bda0cc165"
+    },
+    "frame_encoding": {
+      "bytes": 7250,
+      "git_blob": "1c877753070d215408c7f58d588f58abe39e5a45",
+      "mode": 420,
+      "sha256": "7a504a2099c37b7cd0c6a5a63f6d170a005db36e5069a9037a4b97a8ce3daff5"
+    },
+    "irq_emitter": {
+      "bytes": 6686,
+      "git_blob": "10e9cff18b718ac3fd6a2ecb053b66b9694d6fbe",
+      "mode": 420,
+      "sha256": "505a55cf5a6dcc5241cb8b9bb1f95669a662b21dbd17eafe474413c176ae0b19"
+    },
+    "protocol": {
+      "bytes": 80191,
+      "git_blob": "727763b5328ddfd92fbb1a9892d16e03154e43e4",
+      "mode": 420,
+      "sha256": "3ff3e187925fafd4daccae1e89aadb32baecf1afdd5b825c015c81f16f7093fd"
+    }
+  }
+}

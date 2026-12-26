@@ -12,6 +12,12 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 249 — Deferred IRQ observer and exact restore geometry
+
+Added a source-level deferred observer to the registered caller. Later PENDING callbacks validate the current IRQ frame and retained held3 lease before another handoff. The complete parent inverse preserves the 66,280-byte BSS. Root reproduced the corrected 800-check author result and the independent 1,175-check result in full. The review fixes 16 odd-POP alignment addresses while preserving the assembly source and all other result fields. Every nonzero f25 outcome permanently quarantines; real IRQ/IRET qualification, safe final release, stack reclamation and default integration remain open.
+
+Evidence: [source contract](docs/X86_OWNER_LEASE_DEFERRED_OBSERVER_V1.md), [root review](validation/x86-owner-lease-deferred-observer-v1/checkpoint-249/root-result.json), [complete artifact map](validation/x86-owner-lease-deferred-observer-v1/checkpoint-249/row-map.json).
+
 ## Checkpoint 248 — Actual caller registration and single handoff
 
 An isolated copy of the real boot/IRQ caller now binds HIA registration, exact initial lease and cooperating mutation to concrete BSS and stack symbols. It retains the held token across callback return and quarantines later transactions while terminal lifetime remains open.
