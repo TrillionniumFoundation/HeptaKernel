@@ -2249,11 +2249,25 @@
     },
     {
       "acceptance": "Run selected then complete applicable kselftest and LTP manifests and subsystem suites on reference Linux and HeptaKernel. Preserve all expected IDs, failures, skips, unsupported and timeouts separately.",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-compat-20261226/summary.json",
+          "sha256": "d46c6467b277fe76a0b163892f1a4152763c31955ecb677a841eb6264dfda50d"
+        },
+        {
+          "path": "validation/disk-init-compat-20261226/observations.json.xz",
+          "sha256": "d976ef767d68614453386adec1f27a67600a48e638c13582bf60ca0fbc1ab1e7"
+        }
+      ],
       "id": "upstream-test-compatibility",
-      "implementation_paths": [],
-      "status": "NOT_IMPLEMENTED",
-      "title": "Pinned upstream acceptance suites"
+      "implementation_paths": [
+        "tests/test_disk_init_nolibc_cases.py",
+        "tests/linux_reference/nolibc_disk_init/runner.c",
+        "tests/linux_reference/nolibc_disk_init/cases.inc"
+      ],
+      "status": "IN_PROGRESS",
+      "title": "Pinned upstream acceptance suites",
+      "verified_subset": "20 pinned Linux nolibc test expressions run in a freestanding adapter. The same five ELF files ran on host Linux and both PC and Q35. Upstream harness, pinned reference boot, full manifests, timeout accounting, LTP and subsystem acceptance remain open."
     },
     {
       "acceptance": "Boot a userspace distribution, run unmodified executables and development workloads, exercise persistence/networking/reboot and collect resource/performance/long-duration evidence.",
@@ -6169,6 +6183,20 @@
         }
       ],
       "scope": "Opt-in 105-object disk-init image. PC and Q35, one BSP, 8 boot and refusal cases plus 12 user-program boots. 272 syscall entries in the latter, 28974 full host frames. Fourteen partial x86-64 routes. No new verified scope, no gate closure or default change."
+    },
+    {
+      "commit": "ddbfa6936688851bd29f922acd36271485111592",
+      "evidence": [
+        {
+          "path": "validation/disk-init-compat-20261226/summary.json",
+          "sha256": "d46c6467b277fe76a0b163892f1a4152763c31955ecb677a841eb6264dfda50d"
+        },
+        {
+          "path": "validation/disk-init-compat-20261226/observations.json.xz",
+          "sha256": "d976ef767d68614453386adec1f27a67600a48e638c13582bf60ca0fbc1ab1e7"
+        }
+      ],
+      "scope": "Native resource phase, directory metadata, statx and initial process queries. 42 boots of a single 104-object image with 27 assembly calls. Selected nolibc expressions only. No verified scope or gate closure."
     }
   ],
   "schema": "heptakernel.linux-coverage.v1",
@@ -12718,17 +12746,26 @@
         {
           "path": "validation/native-disk-init-path-stat-20261212.json",
           "sha256": "920d399f8bf4b475aeab4bc390fe091a45bc91e3441e82f111fb962b65a80ee0"
+        },
+        {
+          "path": "validation/disk-init-compat-20261226/summary.json",
+          "sha256": "d46c6467b277fe76a0b163892f1a4152763c31955ecb677a841eb6264dfda50d"
+        },
+        {
+          "path": "validation/disk-init-compat-20261226/observations.json.xz",
+          "sha256": "d976ef767d68614453386adec1f27a67600a48e638c13582bf60ca0fbc1ab1e7"
         }
       ],
       "extra": [],
       "implementation_paths": [
         "src/x86_vfs_path_stat.hepta",
-        "src/x86_vfs_frame_bridge.hepta"
+        "src/x86_vfs_frame_bridge.hepta",
+        "src/disk_init_directories.inc.hepta"
       ],
       "name": "stat",
       "number": 4,
       "status": "IN_PROGRESS",
-      "verified_subset": "Bounded native x86-64 stat syscall4 in the default single-process disk runtime. The low32 selector reaches the ordinary HIA owner through saved128+namespace96 packet construction; full-width pathname/output pointers remain inside the fixed4096-byte user window. Two resident regular files, an optional single leading slash and the documented64-byte scan are supported. Success publishes a complete144-byte stat while preserving descriptor references, cursors, generations and file data; pathname/output overlap and full FD tables are qualified. Actual image qualification includes869 host frame entries and26 fresh PC/Q35 boots; the focused four boots execute54 stat/lstat requests with36 successes and18 expected errno results. Metadata follows the deterministic resident-copy policy, not original ext2 inode metadata. General path traversal, symlinks, directory semantics, mounts, timestamp/permission/ownership changes, faultable arbitrary user buffers and other ABIs remain open. Full Linux acceptance remains HOLD."
+      "verified_subset": "Bounded native x86-64 stat syscall4 in the default single-process disk runtime. The low32 selector reaches the ordinary HIA owner through saved128+namespace96 packet construction; full-width pathname/output pointers remain inside the fixed4096-byte user window. Two resident regular files, an optional single leading slash and the documented64-byte scan are supported. Success publishes a complete144-byte stat while preserving descriptor references, cursors, generations and file data; pathname/output overlap and full FD tables are qualified. Actual image qualification includes869 host frame entries and26 fresh PC/Q35 boots; the focused four boots execute54 stat/lstat requests with36 successes and18 expected errno results. Metadata follows the deterministic resident-copy policy, not original ext2 inode metadata. General path traversal, symlinks, directory semantics, mounts, timestamp/permission/ownership changes, faultable arbitrary user buffers and other ABIs remain open. Full Linux acceptance remains HOLD. The opt-in resource-phase image also reads metadata for single-component live directories."
     },
     {
       "abi": "common",
@@ -12789,17 +12826,26 @@
         {
           "path": "validation/native-disk-init-path-stat-20261212.json",
           "sha256": "920d399f8bf4b475aeab4bc390fe091a45bc91e3441e82f111fb962b65a80ee0"
+        },
+        {
+          "path": "validation/disk-init-compat-20261226/summary.json",
+          "sha256": "d46c6467b277fe76a0b163892f1a4152763c31955ecb677a841eb6264dfda50d"
+        },
+        {
+          "path": "validation/disk-init-compat-20261226/observations.json.xz",
+          "sha256": "d976ef767d68614453386adec1f27a67600a48e638c13582bf60ca0fbc1ab1e7"
         }
       ],
       "extra": [],
       "implementation_paths": [
         "src/x86_vfs_path_stat.hepta",
-        "src/x86_vfs_frame_bridge.hepta"
+        "src/x86_vfs_frame_bridge.hepta",
+        "src/disk_init_directories.inc.hepta"
       ],
       "name": "lstat",
       "number": 6,
       "status": "IN_PROGRESS",
-      "verified_subset": "Bounded native x86-64 lstat syscall6 in the default single-process disk runtime. The low32 selector reaches the ordinary HIA owner through saved128+namespace96 packet construction; full-width pathname/output pointers remain inside the fixed4096-byte user window. Two resident regular files, an optional single leading slash and the documented64-byte scan are supported. Success publishes a complete144-byte stat while preserving descriptor references, cursors, generations and file data; pathname/output overlap and full FD tables are qualified. Actual image qualification includes869 host frame entries and26 fresh PC/Q35 boots; the focused four boots execute54 stat/lstat requests with36 successes and18 expected errno results. Metadata follows the deterministic resident-copy policy, not original ext2 inode metadata. General path traversal, symlinks, directory semantics, mounts, timestamp/permission/ownership changes, faultable arbitrary user buffers and other ABIs remain open. Full Linux acceptance remains HOLD."
+      "verified_subset": "Bounded native x86-64 lstat syscall6 in the default single-process disk runtime. The low32 selector reaches the ordinary HIA owner through saved128+namespace96 packet construction; full-width pathname/output pointers remain inside the fixed4096-byte user window. Two resident regular files, an optional single leading slash and the documented64-byte scan are supported. Success publishes a complete144-byte stat while preserving descriptor references, cursors, generations and file data; pathname/output overlap and full FD tables are qualified. Actual image qualification includes869 host frame entries and26 fresh PC/Q35 boots; the focused four boots execute54 stat/lstat requests with36 successes and18 expected errno results. Metadata follows the deterministic resident-copy policy, not original ext2 inode metadata. General path traversal, symlinks, directory semantics, mounts, timestamp/permission/ownership changes, faultable arbitrary user buffers and other ABIs remain open. Full Linux acceptance remains HOLD. The opt-in resource-phase image also reads metadata for single-component live directories."
     },
     {
       "abi": "common",
@@ -13326,12 +13372,24 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_sched_yield",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-compat-20261226/summary.json",
+          "sha256": "d46c6467b277fe76a0b163892f1a4152763c31955ecb677a841eb6264dfda50d"
+        },
+        {
+          "path": "validation/disk-init-compat-20261226/observations.json.xz",
+          "sha256": "d976ef767d68614453386adec1f27a67600a48e638c13582bf60ca0fbc1ab1e7"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_process_queries.inc.hepta"
+      ],
       "name": "sched_yield",
       "number": 24,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Opt-in one-BSP resource-phase x86-64 guest. One runnable init task yields to itself. No competing run queues or SMP semantics."
     },
     {
       "abi": "common",
@@ -14109,45 +14167,95 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_fchdir",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-compat-20261226/summary.json",
+          "sha256": "d46c6467b277fe76a0b163892f1a4152763c31955ecb677a841eb6264dfda50d"
+        },
+        {
+          "path": "validation/disk-init-compat-20261226/observations.json.xz",
+          "sha256": "d976ef767d68614453386adec1f27a67600a48e638c13582bf60ca0fbc1ab1e7"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_process_queries.inc.hepta"
+      ],
       "name": "fchdir",
       "number": 81,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Opt-in one-BSP resource-phase x86-64 guest. Return EBADF for absent descriptors and ENOTDIR for live regular files. No directory descriptors or cwd changes."
     },
     {
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_rename",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-compat-20261226/summary.json",
+          "sha256": "d46c6467b277fe76a0b163892f1a4152763c31955ecb677a841eb6264dfda50d"
+        },
+        {
+          "path": "validation/disk-init-compat-20261226/observations.json.xz",
+          "sha256": "d976ef767d68614453386adec1f27a67600a48e638c13582bf60ca0fbc1ab1e7"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_directory_rename.inc.hepta",
+        "src/disk_init_directories.inc.hepta"
+      ],
       "name": "rename",
       "number": 82,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Opt-in one-BSP resource-phase x86-64 guest. Rename or replace a live root-level directory while retaining its inode and mode."
     },
     {
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_mkdir",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-compat-20261226/summary.json",
+          "sha256": "d46c6467b277fe76a0b163892f1a4152763c31955ecb677a841eb6264dfda50d"
+        },
+        {
+          "path": "validation/disk-init-compat-20261226/observations.json.xz",
+          "sha256": "d976ef767d68614453386adec1f27a67600a48e638c13582bf60ca0fbc1ab1e7"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_directories.inc.hepta",
+        "src/disk_init_task_controls.inc.hepta"
+      ],
       "name": "mkdir",
       "number": 83,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Opt-in one-BSP resource-phase x86-64 guest. Create a root-level directory with the task mask. Eight volatile slots."
     },
     {
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_rmdir",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-compat-20261226/summary.json",
+          "sha256": "d46c6467b277fe76a0b163892f1a4152763c31955ecb677a841eb6264dfda50d"
+        },
+        {
+          "path": "validation/disk-init-compat-20261226/observations.json.xz",
+          "sha256": "d976ef767d68614453386adec1f27a67600a48e638c13582bf60ca0fbc1ab1e7"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_directories.inc.hepta"
+      ],
       "name": "rmdir",
       "number": 84,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Opt-in one-BSP resource-phase x86-64 guest. Remove a live empty directory in the volatile root table."
     },
     {
       "abi": "common",
@@ -14545,12 +14653,24 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_getpgrp",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-compat-20261226/summary.json",
+          "sha256": "d46c6467b277fe76a0b163892f1a4152763c31955ecb677a841eb6264dfda50d"
+        },
+        {
+          "path": "validation/disk-init-compat-20261226/observations.json.xz",
+          "sha256": "d976ef767d68614453386adec1f27a67600a48e638c13582bf60ca0fbc1ab1e7"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_process_queries.inc.hepta"
+      ],
       "name": "getpgrp",
       "number": 111,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Opt-in one-BSP resource-phase x86-64 guest. Initial group 1 for the only runnable task."
     },
     {
       "abi": "common",
@@ -14691,12 +14811,24 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_getpgid",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-compat-20261226/summary.json",
+          "sha256": "d46c6467b277fe76a0b163892f1a4152763c31955ecb677a841eb6264dfda50d"
+        },
+        {
+          "path": "validation/disk-init-compat-20261226/observations.json.xz",
+          "sha256": "d976ef767d68614453386adec1f27a67600a48e638c13582bf60ca0fbc1ab1e7"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_process_queries.inc.hepta"
+      ],
       "name": "getpgid",
       "number": 121,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Opt-in one-BSP resource-phase x86-64 guest. Initial group 1 for self or PID 1. ESRCH for other PIDs."
     },
     {
       "abi": "common",
@@ -14724,12 +14856,24 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_getsid",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-compat-20261226/summary.json",
+          "sha256": "d46c6467b277fe76a0b163892f1a4152763c31955ecb677a841eb6264dfda50d"
+        },
+        {
+          "path": "validation/disk-init-compat-20261226/observations.json.xz",
+          "sha256": "d976ef767d68614453386adec1f27a67600a48e638c13582bf60ca0fbc1ab1e7"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_process_queries.inc.hepta"
+      ],
       "name": "getsid",
       "number": 124,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Opt-in one-BSP resource-phase x86-64 guest. Initial session 1 for self or PID 1. ESRCH for other PIDs."
     },
     {
       "abi": "common",
@@ -16430,12 +16574,25 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_mkdirat",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-compat-20261226/summary.json",
+          "sha256": "d46c6467b277fe76a0b163892f1a4152763c31955ecb677a841eb6264dfda50d"
+        },
+        {
+          "path": "validation/disk-init-compat-20261226/observations.json.xz",
+          "sha256": "d976ef767d68614453386adec1f27a67600a48e638c13582bf60ca0fbc1ab1e7"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_directories.inc.hepta",
+        "src/disk_init_task_controls.inc.hepta"
+      ],
       "name": "mkdirat",
       "number": 258,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Opt-in one-BSP resource-phase x86-64 guest. Bounded absolute or AT_FDCWD creation. No directory descriptors or nested paths."
     },
     {
       "abi": "common",
@@ -16478,39 +16635,73 @@
         {
           "path": "validation/native-disk-init-newfstatat-20261212.json",
           "sha256": "6688e95b3516894697e8f7d196324346694777d2a03a1e0d5433af8004bbe425"
+        },
+        {
+          "path": "validation/disk-init-compat-20261226/summary.json",
+          "sha256": "d46c6467b277fe76a0b163892f1a4152763c31955ecb677a841eb6264dfda50d"
+        },
+        {
+          "path": "validation/disk-init-compat-20261226/observations.json.xz",
+          "sha256": "d976ef767d68614453386adec1f27a67600a48e638c13582bf60ca0fbc1ab1e7"
         }
       ],
       "extra": [],
       "implementation_paths": [
         "src/x86_vfs_newfstatat.hepta",
-        "src/x86_vfs_frame_bridge.hepta"
+        "src/x86_vfs_frame_bridge.hepta",
+        "src/disk_init_directories.inc.hepta"
       ],
       "name": "newfstatat",
       "number": 262,
       "status": "IN_PROGRESS",
-      "verified_subset": "Bounded native x86-64 newfstatat 262 in the default single-init disk runtime. The low32 selector reaches the complete ordinary HIA owner through the saved 128 + namespace 96 packet. Dirfd uses signed low32, flags use low32, and pathname/output retain full64 widths within the fixed 4096-byte user window. Two resident regular files support bounded named lookup and AT_EMPTY_PATH regular-FD metadata, including the documented empty/nonnegative-FD flags bypass and normal allowed-flags ordering. Success publishes a full 144-byte stat while preserving FD/OFD references, positions, generations and file data. Current-image qualification includes 2182 native frame entries and 30 final PC/Q35 boots; the focused four boots execute 92 newfstatat requests with 48 successes and 44 expected errno. Metadata follows the deterministic resident-copy policy. General directory traversal, symlinks, mounts, directory FD metadata, original ext2 inode metadata, arbitrary faultable user buffers, concurrent updates and other ABIs remain open. Full Linux acceptance is HOLD."
+      "verified_subset": "Bounded native x86-64 newfstatat 262 in the default single-init disk runtime. The low32 selector reaches the complete ordinary HIA owner through the saved 128 + namespace 96 packet. Dirfd uses signed low32, flags use low32, and pathname/output retain full64 widths within the fixed 4096-byte user window. Two resident regular files support bounded named lookup and AT_EMPTY_PATH regular-FD metadata, including the documented empty/nonnegative-FD flags bypass and normal allowed-flags ordering. Success publishes a full 144-byte stat while preserving FD/OFD references, positions, generations and file data. Current-image qualification includes 2182 native frame entries and 30 final PC/Q35 boots; the focused four boots execute 92 newfstatat requests with 48 successes and 44 expected errno. Metadata follows the deterministic resident-copy policy. General directory traversal, symlinks, mounts, directory FD metadata, original ext2 inode metadata, arbitrary faultable user buffers, concurrent updates and other ABIs remain open. Full Linux acceptance is HOLD. The opt-in resource-phase image also reads metadata for single-component live directories."
     },
     {
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_unlinkat",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-compat-20261226/summary.json",
+          "sha256": "d46c6467b277fe76a0b163892f1a4152763c31955ecb677a841eb6264dfda50d"
+        },
+        {
+          "path": "validation/disk-init-compat-20261226/observations.json.xz",
+          "sha256": "d976ef767d68614453386adec1f27a67600a48e638c13582bf60ca0fbc1ab1e7"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_directories.inc.hepta"
+      ],
       "name": "unlinkat",
       "number": 263,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Opt-in one-BSP resource-phase x86-64 guest. Only AT_REMOVEDIR for root-level volatile directories."
     },
     {
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_renameat",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-compat-20261226/summary.json",
+          "sha256": "d46c6467b277fe76a0b163892f1a4152763c31955ecb677a841eb6264dfda50d"
+        },
+        {
+          "path": "validation/disk-init-compat-20261226/observations.json.xz",
+          "sha256": "d976ef767d68614453386adec1f27a67600a48e638c13582bf60ca0fbc1ab1e7"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_directory_rename.inc.hepta",
+        "src/disk_init_directories.inc.hepta"
+      ],
       "name": "renameat",
       "number": 264,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Opt-in one-BSP resource-phase x86-64 guest. Single-root rename with bounded path resolution. No arbitrary directory descriptors."
     },
     {
       "abi": "common",
@@ -17224,12 +17415,25 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_renameat2",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-compat-20261226/summary.json",
+          "sha256": "d46c6467b277fe76a0b163892f1a4152763c31955ecb677a841eb6264dfda50d"
+        },
+        {
+          "path": "validation/disk-init-compat-20261226/observations.json.xz",
+          "sha256": "d976ef767d68614453386adec1f27a67600a48e638c13582bf60ca0fbc1ab1e7"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_directory_rename.inc.hepta",
+        "src/disk_init_directories.inc.hepta"
+      ],
       "name": "renameat2",
       "number": 316,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Opt-in one-BSP resource-phase x86-64 guest. Bounded root-level rename, no-replace and exchange with preserved identities."
     },
     {
       "abi": "common",
@@ -17471,12 +17675,26 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_statx",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-compat-20261226/summary.json",
+          "sha256": "d46c6467b277fe76a0b163892f1a4152763c31955ecb677a841eb6264dfda50d"
+        },
+        {
+          "path": "validation/disk-init-compat-20261226/observations.json.xz",
+          "sha256": "d976ef767d68614453386adec1f27a67600a48e638c13582bf60ca0fbc1ab1e7"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_statx.inc.hepta",
+        "src/disk_init_directory_statx.inc.hepta",
+        "src/x86_vfs_frame_bridge.hepta"
+      ],
       "name": "statx",
       "number": 332,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Opt-in one-BSP resource-phase x86-64 guest. 256-byte basic fixed metadata, two resident files, regular-file AT_EMPTY_PATH and live directories. No mount or extended attribute support."
     },
     {
       "abi": "common",
