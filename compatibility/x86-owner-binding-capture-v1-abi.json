@@ -1,0 +1,389 @@
+{
+  "admission": {
+    "actual_reads": "Existing f4 performs its exact hardware and owner-generation CAS guard and yields a cell. The new source loads that cell's real value and verifies the active cell is0. Epoch is actually sampled. The sequence is repeated before publication.",
+    "generation": "prior <=18446744073709551613, epoch nonzero. Old generation selects parity; successor=prior+1 remains below U64_MAX. Old f3 MAX-1->MAX behavior is retained and not treated as ordinary admissible capture.",
+    "geometry": "R/Q/out and all4 epoch/owner/slot cells are pairwise disjoint, outside both complete stack windows. Cells are8-aligned complete words. Two windows [top-16376,top) are disjoint, top8-aligned>16376 and<=1GiB. Both current and selected frames are16-aligned complete160-byte images inside their respective windows.",
+    "hardware": "The unchanged parent APIC base/CPU0/active periodic IRQ predicates are used. They do not check every live IRQ return condition.",
+    "mapping": "R48/R56 form a0/1 bijection. Target physical slot is1-(prior&1); Q selected slot equals its registered logical slot. Q magic/version and two reserved words are checked; remaining identity is copied, not independently authenticated.",
+    "pointer_ranges": "R80,Q304,out624 and current160 are complete nonzero8-aligned ranges below1GiB; all arithmetic is checked by subtraction before address use."
+  },
+  "atomic_access": {
+    "exclusion": "No multiword lock or transaction is acquired by this source. Numeric bounds do not establish allocation provenance or mapping. A trusted actual owner must provide exclusive stable registration/Q/frames and private output, and retain ownership through independent plan/gate/IRQ checks and real handoff.",
+    "output_primitive": "CAS(expected0,replacementvalue) at each fresh output word; mfence before and after final marker publication.",
+    "read_primitive": "x86.atomic.cmpxchg64(address,0,0), not a new load opcode.",
+    "source_permissions": "All addressed cells, registration words, request words and physical frame words must be genuinely mapped RW memory owned by the caller. CAS0->0 is an RMW with write effect and may issue a write cycle even when the value is unchanged. It is not legal to supply read-protected pages merely because the algorithm is logically read-only."
+  },
+  "callers": {
+    "exact_old_site": {
+      "alias_map": {
+        "bytes": 17705,
+        "git_blob": "601f81ccb19e5516617312efaae2ba6eaca1a3a5",
+        "mode": 420,
+        "sha256": "ae6f37abbf75717f6336b61c43b0696a55709702e0446c77fc017d0a52cc1f65"
+      },
+      "location": "Existing fixture hia_select_parked_slot call and following movq(%rax),%r13; no fixture or default code is patched or executed.",
+      "order": "old-generation f4 -> load chosen cell into cached frame -> f2 park/take with rollback -> f3 owner-generation publication -> terminal revalidation/return",
+      "source": {
+        "bytes": 38083,
+        "git_blob": "e0186c31a62bdd4698a7b7db7b11160d94a7f8d4",
+        "mode": 420,
+        "sha256": "38a26b6ca414752178a4d03ed2dc9ac6c7a832b87577b4ddfbd13fd2788fcd26"
+      }
+    },
+    "new_source_connection": "After a real owner has built the stable aggregate and its Q304, f17 can replace the capture gap using owned registration and actual IRQ current-frame address. It must be an independent call. On success call frozen plan(A,B,Qverified), gate(A,Qverified), and IRQ eligibility(B,Qverified,raw) as independent entries under the same owner exclusion. Revalidate actual selected cell against the captured physical frame before original f2/f3. Do not nest the four-frame plan/gate in a wrapper.",
+    "still_missing": [
+      "Real owner registration initialization and nonrecycled epoch issuance tied to full task/context identities.",
+      "Authentic stable1960-byte aggregate creation with retained parent-before-child accounting history; it cannot be derived from1408-byte TLS alone.",
+      "Actual current-frame origin, stack allocations, CR3/TLS/TSS/context ownership and frame/aggregate lifetime guarantees.",
+      "The single serialized physical transaction spanning capture, independent plan/gate/IRQ validation, old park/take rollback/poison path, owner CAS and terminal live checks.",
+      "A deliberate production owner/default callsite integration. Current main243 default_runtime_connected is false and the pinned owner assembly is a kernel-task test fixture, not the CPL3 default path."
+    ]
+  },
+  "exports": [
+    "f0",
+    "f1",
+    "f2",
+    "f3",
+    "f4",
+    "f17"
+  ],
+  "failure": {
+    "atomicity_counterexamples": "The finite model explicitly allows publication when an external actor changes owner generation or frame memory after the last revalidation. These are demonstrations of the required exclusion/stability premise, not accepted physical executions.",
+    "early": "Shape/hardware/registration/geometry/state/request-header/occupied-output refusals occur before body value changes; CAS read probes can still be RMW operations.",
+    "late": "A frame mismatch, late state change, output CAS failure or trap can leave a partial private payload. With an initially-zero exclusively-owned output, no accepted publication marker is written until all steps succeed. Discard the complete output on return0 or exception.",
+    "preexisting_or_external_output": "An output that was already nonzero is not cleared. A racing actor can also change its marker. Therefore a failure is not claimed to erase every preexisting or externally-written marker. Only the return plus fresh private-output ownership admits a new result."
+  },
+  "interface": {
+    "effects": [
+      "privilege",
+      "atomic",
+      "read",
+      "write",
+      "trap"
+    ],
+    "entry": "f17",
+    "parameters": [
+      [
+        "r",
+        "u64",
+        "actual address of80-byte immutable owner registration"
+      ],
+      [
+        "prior",
+        "u64",
+        "expected OLD owner generation"
+      ],
+      [
+        "epoch",
+        "u64",
+        "expected nonzero binding epoch"
+      ],
+      [
+        "current",
+        "u64",
+        "actual current IRQ frame address passed by authentic IRQ owner"
+      ],
+      [
+        "q",
+        "u64",
+        "actual address of frozen304-byte logical request from the same stable aggregate"
+      ],
+      [
+        "out",
+        "u64",
+        "actual address of fresh private624-byte all-zero output"
+      ]
+    ],
+    "physical_words": 6,
+    "result": "u64:0 on ordinary refusal; otherwise selected physical-frame address. This differs from legacy f0/f1/f2/f3 status returns.",
+    "suggested_link_name": "hia_capture_owner_selected_binding_v1",
+    "word_encoding": "All words are complete little-endian u64. No Number conversion, low32 truncation, implicit pointer conversion, or redefinition of logical Q80 as a physical address."
+  },
+  "internal_helpers": "f5..f16 are not exports; a caller must never bypass f17 admission.",
+  "limits": {
+    "compiler_parameter_limit": 16,
+    "existing_block_budget": 8192,
+    "existing_instruction_budget": 65536,
+    "frame_budget": 4,
+    "maximum_block_parameter_words": 9,
+    "new_block_instruction_max": 50,
+    "new_entry_depth": 3,
+    "new_entry_expanded_structural_bound": {
+      "blocks": 1457,
+      "depth": 3,
+      "instructions": 5528
+    },
+    "ordinary_VM": "770481 remains unchanged and cannot execute privileged kernel-tlb operations. No ordinary SOURCE request, compiler invocation, native/guest/default/lease/allocator harness or alternative execution route is supplied.",
+    "source_bytes_limit": 131072,
+    "unchanged_parent_f2_block": {
+      "block": "start",
+      "function": "f2",
+      "instructions": 66,
+      "ordinary_VM_compatibility_claimed": false,
+      "reachable_from_new_entry": false
+    }
+  },
+  "output": {
+    "binding_fields": [
+      [
+        0,
+        "HOSPLAN1 publication marker written last"
+      ],
+      [
+        8,
+        "1"
+      ],
+      [
+        16,
+        "prior"
+      ],
+      [
+        24,
+        "observed owner matched prior"
+      ],
+      [
+        32,
+        "expected epoch"
+      ],
+      [
+        40,
+        "observed epoch matched expected"
+      ],
+      [
+        48,
+        "R24 owner cell"
+      ],
+      [
+        56,
+        "R32 slot0 cell"
+      ],
+      [
+        64,
+        "R40 slot1 cell"
+      ],
+      [
+        72,
+        "R48 logical slot0"
+      ],
+      [
+        80,
+        "R56 logical slot1"
+      ],
+      [
+        88,
+        "slot0 frame: current if active0, otherwise actual selected-cell value"
+      ],
+      [
+        96,
+        "slot1 frame: current if active1, otherwise actual selected-cell value"
+      ],
+      [
+        104,
+        "R64 physical top0"
+      ],
+      [
+        112,
+        "R72 physical top1"
+      ],
+      [
+        120,
+        "observed slot0: verified0 if active0, otherwise selected frame"
+      ],
+      [
+        128,
+        "observed slot1: verified0 if active1, otherwise selected frame"
+      ],
+      [
+        136,
+        "prior+1 without wrap"
+      ],
+      [
+        144,
+        "0"
+      ],
+      [
+        152,
+        "0"
+      ],
+      [
+        160,
+        "complete Q304 unchanged"
+      ]
+    ],
+    "bytes": 624,
+    "parts": [
+      {
+        "bytes": 464,
+        "meaning": "Exact frozen HOSPLAN1 binding B",
+        "offset": 0
+      },
+      {
+        "bytes": 160,
+        "meaning": "Full raw frame captured by numeric physical address",
+        "offset": 464
+      }
+    ],
+    "raw_relation": "Each physical frame u64 is compared to the already-copied B request frame at out+304+8*i, then copied to out+464+8*i. On accepted stable inputs, raw160 equals B[304:464] and the supplied Q[144:304].",
+    "writes": "19 binding words at8..152,38 request words at160..456,20 raw words at464..616, then one publication word at0.78 value-setting CAS attempts on success; no byte-store trace is claimed."
+  },
+  "parent_inverse": {
+    "bytes": 41568,
+    "git_blob": "e0e7eab07047f75d21e454a228c5fc89a1ac57af",
+    "mode": 420,
+    "sha256": "390f7c28060242a1b33f506995ee5faccc9ec4a1b1e4038bc987647fe1f9e18a"
+  },
+  "parent_source": {
+    "bytes": 16548,
+    "git_blob": "12d96b77abf8df12e00cde4ab5b653dda228024f",
+    "mode": 420,
+    "sha256": "79eec0bc89d6a3b2371d81ba6f9f4400f9df658ebb3863c24024771172183194"
+  },
+  "profile": "hepta.hia.program.kernel-tlb.v1",
+  "provenance": {
+    "callback_abi": {
+      "bytes": 10426,
+      "git_blob": "bffa82a054cd89e3b5fa1e4db0ed0e87a7a74d10",
+      "mode": 420,
+      "sha256": "a030dbfb4df003b278e4f725bb9efef679415ec8d99ddc71921a6189fb49b698"
+    },
+    "callback_source": {
+      "bytes": 14668,
+      "git_blob": "c1a448474b78e9d351e0aa87875950b305f4095f",
+      "mode": 420,
+      "sha256": "1b3d21f8a76e0d9cf08fa5938addab882bfceb2303f3f495c41005808bb22c11"
+    },
+    "main": "2c7622721625343f0e5d19c7bde706ea6e68d98f",
+    "owner_plan": {
+      "bytes": 129820,
+      "git_blob": "6f56daa113db592d98b91c9c7f231cd2f74d6fdb",
+      "mode": 420,
+      "sha256": "79e76a22eed19a51afc67d8ee67410c0f78aad9a910a8296151df681d2c3bf7d"
+    },
+    "owner_plan_abi": {
+      "bytes": 16191,
+      "git_blob": "777e2ebde728dbf5ac8c202004c4c65090555d00",
+      "mode": 420,
+      "sha256": "0d09ad3a93dbc91e50a920508ed1326a9ac65512319e2d026037a2eeceb28cc6"
+    },
+    "parent_owner": {
+      "bytes": 16548,
+      "git_blob": "12d96b77abf8df12e00cde4ab5b653dda228024f",
+      "mode": 420,
+      "sha256": "79eec0bc89d6a3b2371d81ba6f9f4400f9df658ebb3863c24024771172183194"
+    },
+    "physical_frame_content_same_profile": {
+      "bytes": 83554,
+      "git_blob": "83834ae93d357f7c41b4fa9289798373a21b6cf1",
+      "mode": 420,
+      "sha256": "3b8190e40322c72e00e8baf6c867e32c4201550a117a99a7d716ef883743b334"
+    }
+  },
+  "qualification": {
+    "Git_static_only": true,
+    "HIA_execution": 0,
+    "H_calls": 0,
+    "Python_execution": 0,
+    "VM_execution": 0,
+    "compiler_execution": 0,
+    "default_runtime_changes": 0,
+    "guest_execution": 0,
+    "main_writes": 0,
+    "native_execution": 0,
+    "physical_execution_or_atomic_transaction_proved": false,
+    "producer_starts": 0
+  },
+  "reference": {
+    "case_builder": {
+      "bytes": 6269,
+      "git_blob": "d200c92becefc5ceecc02302739d20b97b31df1c",
+      "mode": 420,
+      "sha256": "7aa2441a4142deb425483040c283d325d16c045bc7d7d382d51124336e306a7c"
+    },
+    "cases": {
+      "bytes": 641244,
+      "git_blob": "dd1c7bb31b4a70516335cc5d2bdd1c65c40c5fa6",
+      "mode": 420,
+      "sha256": "de1804ca5b5f2216e6c114ad993ae9b617caa3cd367a6d373a60acb27ca890fa"
+    },
+    "counts": {
+      "cases": 161,
+      "external_assumption_counterexamples": 2,
+      "late_or_output_races": 5,
+      "retained_plan_successes": 71,
+      "stable": 154
+    },
+    "event_model": {
+      "bytes": 8676,
+      "git_blob": "5a48aaf50c48a58492d11157cc36baea6107a92f",
+      "mode": 420,
+      "sha256": "bafbb95c542e3b3262b15f2456d74f6f30b3f3fce93649ad7ecbfc4d495d7cda"
+    },
+    "independent_stable_specification": {
+      "bytes": 2034,
+      "git_blob": "e4bfaa1067f851cd2633ab72cc96f1d9ab3ddd02",
+      "mode": 420,
+      "sha256": "8e9816165e6df6d5242986bf0bc388d3863f78250be7e6de742bfe768d609c5e"
+    },
+    "interpretation": "Pure finite mathematics only. Event reference coalesces immutable registration reads; it is not a complete HIA instruction trace or actual hardware observation."
+  },
+  "registration": {
+    "bytes": 80,
+    "epoch_namespace": "The epoch identifies the owner's retained full slot/task/context association, including PID/incarnation and TLS/context resource identity. It is independent of aggregate revision, registry epoch, dispatch generation and TLS generation. All such mappings must remain valid under one epoch; invalidate/change the actual epoch under owner exclusion when the association changes. Never recycle an epoch while old tickets remain. This source samples but does not issue/increment the epoch.",
+    "fields": [
+      [
+        0,
+        "magic"
+      ],
+      [
+        8,
+        "version",
+        1
+      ],
+      [
+        16,
+        "binding_epoch_cell_address"
+      ],
+      [
+        24,
+        "owner_generation_cell_address"
+      ],
+      [
+        32,
+        "slot0_cell_address"
+      ],
+      [
+        40,
+        "slot1_cell_address"
+      ],
+      [
+        48,
+        "slot0_logical_slot"
+      ],
+      [
+        56,
+        "slot1_logical_slot"
+      ],
+      [
+        64,
+        "slot0_physical_stack_top"
+      ],
+      [
+        72,
+        "slot1_physical_stack_top"
+      ]
+    ],
+    "magic_ascii": "HOSREG01",
+    "magic_decimal": "3544411269800087368",
+    "producer_obligation": "The actual owner must initialize this mapping from owned allocation/slot identities and publish a fresh epoch under its real exclusion mechanism. No current main243 callback or old owner field produces this registration automatically. The old syscall/IRQ tops are not substituted for these two task tops."
+  },
+  "schema": "heptakernel.x86-owner-binding-capture-v1-abi.v1",
+  "source": "src/x86_owner_binding_capture_v1.hepta",
+  "source_identity": {
+    "bytes": 55206,
+    "git_blob": "7e45859998da3e1a2ae8106f4c6dc5a3f9cb71d0",
+    "mode": 420,
+    "sha256": "98594d442b028a14ff91eafb1565ccda0f6b74c223721c23406af59f73c470d3"
+  },
+  "status": "STATIC_SOURCE_CANDIDATE_UNEXECUTED",
+  "version": 1
+}

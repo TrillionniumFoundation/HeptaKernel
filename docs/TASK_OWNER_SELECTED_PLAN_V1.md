@@ -1,6 +1,6 @@
 # Versioned owner-facing selected-return data plan
 
-Status: **candidate, subject not executed; default runtime is not connected**.
+Status: **ordinary SOURCE and complete original raw review passed; physical integration remains open**.
 
 This independent component consumes a1960-byte aggregate and a464-byte owner
 binding, produces the unchanged304-byte selected-return request, and returns a
@@ -160,6 +160,14 @@ The frozen component and driver passed one ordinary SOURCE execution with three 
 
 The run recorded21,584 byte stores, exactly304 for each success, and427 balanced loans. All25 observer mutation controls were rejected. Root verified1,084 report checks,24 process-original checks, all five input files, four critical outputs, thirteen durable process files, and exact original wide-integer lexemes. The producer was started once and was not retried.
 
-Both raw streams have original identities and metadata. Their complete independent data review is pending; it will consume this run without repeating SOURCE. Physical binding provenance, live owner transactions, native/guest qualification and default-runtime integration remain open.
+Complete independent review of both original raw streams has passed: 37,267,376 bytes and 818 rows from the existing SOURCE run. The reader verified all 338 plans, 71 successful plans, 262 ordinary refusals, 5 admission refusals and 71 retained-gate postconditions. Physical binding provenance, live owner transactions, native/guest qualification and default-runtime integration remain open.
 
 See [the canonical SOURCE qualification](../compatibility/task-owner-selected-plan-v1-source-qualification.json) and [the runnable SOURCE driver](../tests/task_owner_selected_plan_source_v1.py).
+
+## Complete original raw review — checkpoint 245
+
+The full reader passed 1,365 checks. Root receipt acceptance passed 1,491 checks, restoring 20 original Git operations and 40 serialized request/response strings. It verified 14 callback GETs, 12 binary CREATE acknowledgements and 64 original captured pages. Receipt acceptance performed no second decompression or raw semantic run.
+
+The first reader attempt stopped before any callback or raw consumption because a metadata schema literal differed from the recorded capsule. A one-literal correction with a complete parent inverse enabled one successful full replay. Both attempts and the separate archive-status transport recovery remain in the record. Observations has 11 actually created compressed parts and a computed whole identity; checks has one actually created part.
+
+Complete inputs and original records are mapped in [checkpoint 245](../validation/x86-owner-binding-capture-v1/checkpoint-245/row-map.json); see its [replay instructions](../validation/x86-owner-binding-capture-v1/checkpoint-245/REPLAY.md).

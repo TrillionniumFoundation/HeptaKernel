@@ -12,6 +12,14 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 245 — Physical owner capture source and complete owner raw review
+
+The new HIA capture candidate reads the selected physical slot frame, constructs the 624-byte binding/frame output and publishes its marker last. Its full source passed author and independent static reviews: 5,162 checks plus 9,824 source-shape checks, and 29,500 independent checks. The candidate requires genuine registration and stable owner resources; it has not executed in a native or VM context.
+
+The existing owner-plan SOURCE run now has complete independent raw review: 37,267,376 bytes and 818 rows. The full reader passed 1,365 checks; root receipt acceptance passed 1,491, covering the original 14 Git callback reads, 12 binary CREATE acknowledgements and 64 captured pages. SOURCE and archive producers were not restarted.
+
+See [capture documentation](docs/X86_OWNER_BINDING_CAPTURE_V1.md), [owner-plan qualification](compatibility/task-owner-selected-plan-v1-source-qualification.json), and [complete replay material](validation/x86-owner-binding-capture-v1/checkpoint-245/REPLAY.md). Physical owner transactions, frame lifetime and default integration remain the next implementation obligations.
+
 ## Checkpoint 244 — HIA owner IRQ eligibility with original SOURCE evidence
 
 The new three-readonly-view HIA component checks the complete owner binding B464, selected request Q304 and captured IRQ frame160. It derives the selected geometry from the old generation and explicit slot mapping, compares the full304/160-byte ranges, and applies the actual IRQ saved-register predicate. Its u32 result is a data status.

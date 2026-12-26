@@ -1687,3 +1687,13 @@ ordinary-host campaigns retain their original zero-guest attribution. Actual
 guest/image qualification is now executable work. Disk-pressure failures are
 retained separately from successful runs. Neither elapsed time nor scheduled
 follow-up tasks changes these acceptance boundaries.
+
+## Checkpoint 245 — Physical capture candidate and original owner raw closure
+
+The new 18-function HIA capture source derives the selected frame from the actual slot cell, builds B464 plus raw160 in a private 624-byte output, then publishes the marker. Static author, source-shape and independent reviews pass 5,162, 9,824 and 29,500 checks. Five late/output-race refusals and two external-exclusion counterexamples remain in its data. The whole source retains the old 66-instruction block and is not claimed ordinary-VM compatible or physically executed.
+
+Complete owner-plan raw semantics are now reviewed: 37,267,376 bytes, 818 rows, 338 plan attempts, 71 successful plans, 262 ordinary refusals, 5 admission refusals and 71 gate postconditions. The original full reader passed 1,365 checks. Root accepted its original receipts with 1,491 checks, 40 restored request/response strings, 14 callback GETs, 12 binary CREATE acknowledgements and 64 captured pages. This used the completed SOURCE and archive, with no reruns.
+
+Next: real registration/epoch allocation, cooperating owner writers, transaction stability, frame lifetime and terminal handoff; then physical qualification and default integration. IRQ complete raw consumption is in progress separately. Existing Linux gate, syscall, family and inventory states remain unchanged.
+
+Evidence: [row map](../validation/x86-owner-binding-capture-v1/checkpoint-245/row-map.json), [root result](../validation/x86-owner-binding-capture-v1/checkpoint-245/root-result.json), [replay guide](../validation/x86-owner-binding-capture-v1/checkpoint-245/REPLAY.md).
