@@ -1,0 +1,243 @@
+  branch route_v95 ioctl_process(ucb_ioctl_select_io_raw,ucb_ioctl_select_io_user,ucb_ioctl_select_io_context) task_select(ucb_ioctl_select_io_raw,ucb_ioctl_select_io_user,ucb_ioctl_select_io_context,route_v93)
+block task_select(ts_raw:mutbuf,ts_user:mutbuf,ts_context:mutbuf,ts_nr:u64)
+  ts_umask:u64 = const() {"value":95}
+  ts_prctl:u64 = const() {"value":157}
+  ts_rdi:usize = const() {"value":72}
+  ts_arg:u64 = call(ts_raw,ts_rdi) {"function":"uc_frame_read_frame"}
+  ts_mask:u64 = const() {"value":4294967295}
+  ts_option:u64 = bit.and(ts_arg,ts_mask)
+  ts_set:u64 = const() {"value":15}
+  ts_get:u64 = const() {"value":16}
+  ts_changing:bool = compare.eq(ts_option,ts_set)
+  ts_query:bool = compare.eq(ts_option,ts_get)
+  ts_name:bool = bool.or(ts_changing,ts_query)
+  ts_is_prctl:bool = compare.eq(ts_nr,ts_prctl)
+  ts_is_name:bool = bool.and(ts_is_prctl,ts_name)
+  ts_is_mask:bool = compare.eq(ts_nr,ts_umask)
+  ts_selected:bool = bool.or(ts_is_mask,ts_is_name)
+  branch ts_selected task_process(ts_raw,ts_user,ts_context) legacy(ts_raw,ts_user,ts_context)
+block task_process(tp_raw:mutbuf,tp_user:mutbuf,tp_ctx:mutbuf)
+  tp_state_at:usize = const() {"value":79280}
+  tp_status_at:usize = const() {"value":79288}
+  tp_nr_at:usize = const() {"value":79296}
+  tp_cleanup_at:usize = const() {"value":79304}
+  tp_state:u64 = call(tp_ctx,tp_state_at) {"function":"uc_frame_read_frame"}
+  tp_status:u64 = call(tp_ctx,tp_status_at) {"function":"uc_frame_read_frame"}
+  tp_nr:u64 = call(tp_ctx,tp_nr_at) {"function":"uc_frame_read_frame"}
+  tp_cleanup:u64 = call(tp_ctx,tp_cleanup_at) {"function":"uc_frame_read_frame"}
+  tp_left:u64 = bit.or(tp_state,tp_status)
+  tp_right:u64 = bit.or(tp_nr,tp_cleanup)
+  tp_all:u64 = bit.or(tp_left,tp_right)
+  tp_zero:u64 = const() {"value":0}
+  tp_live:bool = compare.eq(tp_all,tp_zero)
+  branch tp_live task_capture(tp_raw,tp_user,tp_ctx) stopped()
+block task_capture(tc_raw:mutbuf,tc_user:mutbuf,tc_ctx:mutbuf)
+  tc_zero:u64 = const() {"value":0}
+  tc_request:usize = const() {"value":79264}
+  tc_reply:usize = const() {"value":79272}
+  tc_clear_op:u32 = call(tc_ctx,tc_request,tc_zero) {"function":"uc_frame_write_word"}
+  tc_clear_rc:u32 = call(tc_ctx,tc_reply,tc_zero) {"function":"uc_frame_write_word"}
+  tc_status:u32 = call(tc_raw,tc_ctx) {"function":"uc_frame_adapter_apply"}
+  tc_ok:u32 = const() {"value":0}
+  tc_captured:bool = compare.eq(tc_status,tc_ok)
+  branch tc_captured task_run(tc_raw,tc_user,tc_ctx) returned(tc_status)
+block task_run(tr_raw:mutbuf,tr_user:mutbuf,tr_ctx:mutbuf)
+  tr_saved_at:usize = const() {"value":79136}
+  tr_saved_size:usize = const() {"value":128}
+  tr_state_at:usize = const() {"value":119040}
+  tr_state_size:usize = const() {"value":32}
+  tr_saved:readbuf = borrow.read_range(tr_ctx,tr_saved_at,tr_saved_size)
+  tr_state:mutbuf = borrow.mut_range(tr_ctx,tr_state_at,tr_state_size)
+  tr_result:u64 = call(tr_saved,tr_user,tr_state) {"function":"task_control"}
+  _ = loan.end(tr_state)
+  _ = loan.end(tr_saved)
+  jump result(tr_raw,tr_ctx,tr_result)
+fn task_control(saved:readbuf,user:mutbuf,state:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(saved:readbuf,user:mutbuf,state:mutbuf)
+  zero:usize = const() {"value":0}
+  eight:usize = const() {"value":8}
+  magic:u64 = call(state,zero) {"function":"uc_frame_read_frame"}
+  mask:u64 = call(state,eight) {"function":"uc_frame_read_frame"}
+  empty:u64 = const() {"value":0}
+  fresh:bool = compare.eq(magic,empty)
+  branch fresh initial(saved,user,state,mask) verify(saved,user,state,magic,mask)
+block initial(iq:readbuf,iu:mutbuf,is:mutbuf,im:u64)
+  first:usize = const() {"value":16}
+  second:usize = const() {"value":24}
+  a:u64 = call(is,first) {"function":"uc_frame_read_frame"}
+  b:u64 = call(is,second) {"function":"uc_frame_read_frame"}
+  name:u64 = bit.or(a,b)
+  all:u64 = bit.or(name,im)
+  z:u64 = const() {"value":0}
+  blank:bool = compare.eq(all,z)
+  pristine:bool = const() {"value":true}
+  branch blank decode(iq,iu,is,pristine) bad()
+block verify(vq:readbuf,vu:mutbuf,vs:mutbuf,vmagic:u64,vmask:u64)
+  tag:u64 = const() {"value":3544415727690992456}
+  bits:u64 = const() {"value":511}
+  known:bool = compare.eq(vmagic,tag)
+  bounded:bool = compare.le(vmask,bits)
+  header:bool = bool.and(known,bounded)
+  canonical:bool = call(vs) {"function":"task_name_valid"}
+  valid:bool = bool.and(header,canonical)
+  existing:bool = const() {"value":false}
+  branch valid decode(vq,vu,vs,existing) bad()
+block decode(dq:readbuf,du:mutbuf,ds:mutbuf,df:bool)
+  nr_at:usize = const() {"value":0}
+  rdi:usize = const() {"value":24}
+  rsi:usize = const() {"value":32}
+  nr_raw:u64 = call(dq,nr_at) {"function":"uc_frame_read_req"}
+  arg_raw:u64 = call(dq,rdi) {"function":"uc_frame_read_req"}
+  address:u64 = call(dq,rsi) {"function":"uc_frame_read_req"}
+  low:u64 = const() {"value":4294967295}
+  nr:u64 = bit.and(nr_raw,low)
+  arg:u64 = bit.and(arg_raw,low)
+  umask:u64 = const() {"value":95}
+  change:bool = compare.eq(nr,umask)
+  branch change exchange(ds,df,arg) named(du,ds,df,arg,address)
+block exchange(es:mutbuf,ef:bool,ea:u64)
+  ready:u32 = call(es,ef) {"function":"task_init"}
+  mask_at:usize = const() {"value":8}
+  before:u64 = call(es,mask_at) {"function":"uc_frame_read_frame"}
+  perms:u64 = const() {"value":511}
+  after:u64 = bit.and(ea,perms)
+  updated:u32 = call(es,mask_at,after) {"function":"uc_frame_write_word"}
+  ret(before)
+block named(nu:mutbuf,ns:mutbuf,nf:bool,na:u64,np:u64)
+  set:u64 = const() {"value":15}
+  updating:bool = compare.eq(na,set)
+  base:u64 = const() {"value":6291456}
+  offset:u64 = int.sub.wrap(np,base)
+  at:usize = int.cast(offset) {"mode":"wrap"}
+  branch updating scan(nu,ns,nf,at) get(nu,ns,nf,at)
+block scan(su:mutbuf,ss:mutbuf,sf:bool,sa:usize)
+  bytes:usize = call(su,sa) {"function":"task_name_length"}
+  max:usize = const() {"value":15}
+  fits:bool = compare.le(bytes,max)
+  branch fits write(su,ss,sf,sa,bytes) fault()
+block write(wu:mutbuf,ws:mutbuf,wf:bool,wa:usize,wn:usize)
+  w_init:u32 = call(ws,wf) {"function":"task_init"}
+  w_done:u32 = call(wu,ws,wa,wn) {"function":"task_name_write"}
+  w_rc:u64 = const() {"value":0}
+  ret(w_rc)
+block get(gu:mutbuf,gs:mutbuf,gf:bool,ga:usize)
+  last:usize = const() {"value":4080}
+  room:bool = compare.le(ga,last)
+  branch room publish(gu,gs,gf,ga) fault()
+block publish(pu:mutbuf,ps:mutbuf,pf:bool,pa:usize)
+  p_init:u32 = call(ps,pf) {"function":"task_init"}
+  p_first:usize = const() {"value":16}
+  p_second:usize = const() {"value":24}
+  p_eight:usize = const() {"value":8}
+  p_next:usize = int.add.wrap(pa,p_eight)
+  p_a:u64 = call(ps,p_first) {"function":"uc_frame_read_frame"}
+  p_b:u64 = call(ps,p_second) {"function":"uc_frame_read_frame"}
+  p_word0:u32 = call(pu,pa,p_a) {"function":"uc_frame_write_word"}
+  p_word1:u32 = call(pu,p_next,p_b) {"function":"uc_frame_write_word"}
+  p_rc:u64 = const() {"value":0}
+  ret(p_rc)
+block bad()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
+fn task_init(state:mutbuf,fresh:bool) -> (u32) effects(write,trap) entry(start)
+block start(state:mutbuf,fresh:bool)
+  branch fresh initialize(state) done()
+block initialize(s:mutbuf)
+  zero:usize = const() {"value":0}
+  eight:usize = const() {"value":8}
+  sixteen:usize = const() {"value":16}
+  magic:u64 = const() {"value":3544415727690992456}
+  initial_mask:u64 = const() {"value":18}
+  init:u64 = const() {"value":1953066601}
+  put_mask:u32 = call(s,eight,initial_mask) {"function":"uc_frame_write_word"}
+  put_name:u32 = call(s,sixteen,init) {"function":"uc_frame_write_word"}
+  put_magic:u32 = call(s,zero,magic) {"function":"uc_frame_write_word"}
+  jump done()
+block done()
+  okay:u32 = const() {"value":0}
+  ret(okay)
+end
+fn task_name_valid(state:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(state:mutbuf)
+  start_at:usize = const() {"value":16}
+  pending:bool = const() {"value":false}
+  jump loop(state,start_at,pending)
+block loop(ls:mutbuf,li:usize,lseen:bool)
+  limit:usize = const() {"value":32}
+  more:bool = compare.lt(li,limit)
+  branch more inspect(ls,li,lseen) done(lseen)
+block inspect(is:mutbuf,ii:usize,iseen:bool)
+  byte:u8 = buffer.load(is,ii)
+  zero:u8 = const() {"value":0}
+  end_of_name:bool = compare.eq(byte,zero)
+  nonzero:bool = compare.ne(byte,zero)
+  invalid:bool = bool.and(iseen,nonzero)
+  seen:bool = bool.or(iseen,end_of_name)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(ii,one)
+  branch invalid bad() loop(is,next,seen)
+block done(ok:bool)
+  ret(ok)
+block bad()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn task_name_length(user:mutbuf,start_at:usize) -> (usize) effects(read,trap) entry(start)
+block start(user:mutbuf,start_at:usize)
+  first:usize = const() {"value":0}
+  jump loop(user,start_at,first)
+block loop(lu:mutbuf,la:usize,li:usize)
+  limit:usize = const() {"value":15}
+  more:bool = compare.lt(li,limit)
+  branch more range(lu,la,li) done(li)
+block range(ru:mutbuf,ra:usize,ri:usize)
+  page:usize = const() {"value":4096}
+  inside:bool = compare.lt(ra,page)
+  branch inside inspect(ru,ra,ri) fault()
+block inspect(iu:mutbuf,ia:usize,ii:usize)
+  octet:u8 = buffer.load(iu,ia)
+  zero:u8 = const() {"value":0}
+  terminated:bool = compare.eq(octet,zero)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(ii,one)
+  address:usize = int.add.wrap(ia,one)
+  branch terminated done(ii) loop(iu,address,next)
+block done(n:usize)
+  ret(n)
+block fault()
+  too_long:usize = const() {"value":16}
+  ret(too_long)
+end
+fn task_name_write(user:mutbuf,state:mutbuf,at:usize,count:usize) -> (u32) effects(read,write,trap) entry(start)
+block start(user:mutbuf,state:mutbuf,at:usize,count:usize)
+  first:usize = const() {"value":0}
+  jump loop(user,state,at,count,first)
+block loop(lu:mutbuf,ls:mutbuf,la:usize,ln:usize,li:usize)
+  limit:usize = const() {"value":16}
+  more:bool = compare.lt(li,limit)
+  branch more choose(lu,ls,la,ln,li) done()
+block choose(cu:mutbuf,cs:mutbuf,ca:usize,cn:usize,ci:usize)
+  payload:bool = compare.lt(ci,cn)
+  branch payload read(cu,cs,ca,cn,ci) pad(cu,cs,ca,cn,ci)
+block read(ru:mutbuf,rs:mutbuf,ra:usize,rn:usize,ri:usize)
+  source:usize = int.add.wrap(ra,ri)
+  byte:u8 = buffer.load(ru,source)
+  jump store(ru,rs,ra,rn,ri,byte)
+block pad(pu:mutbuf,ps:mutbuf,pa:usize,pn:usize,pi:usize)
+  zero:u8 = const() {"value":0}
+  jump store(pu,ps,pa,pn,pi,zero)
+block store(su:mutbuf,ss:mutbuf,sa:usize,sn:usize,si:usize,sv:u8)
+  header:usize = const() {"value":16}
+  target:usize = int.add.wrap(header,si)
+  _ = buffer.store(ss,target,sv)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(si,one)
+  jump loop(su,ss,sa,sn,next)
+block done()
+  okay:u32 = const() {"value":0}
+  ret(okay)
+end
