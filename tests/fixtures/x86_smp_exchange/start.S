@@ -97,6 +97,17 @@ enter64:
     .ifdef wrong_role
     xor $1,%edx
     .endif
+    .ifdef preempt_irq
+    mov $irq_enter,%ecx
+    mov $f10,%r8d
+    lea second_start(%rip),%r9
+    call f9
+    mov %rax,bsp_return(%rip)
+    jmp dump
+second_start:
+    call f11
+    ud2
+    .endif
     .ifdef deadline_irq
     mov $irq_enter,%ecx
     mov $f10,%r8d
