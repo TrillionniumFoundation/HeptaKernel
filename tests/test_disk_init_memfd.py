@@ -34,15 +34,18 @@ FLAGS = (0, 1, 2, 3, 16, 17, 18, 19)
 
 EXPECT_SHRINK = ContextVar("expect_shrink", default=False)
 EXPECT_GROW = ContextVar("expect_grow", default=False)
+EXPECT_EXEC = ContextVar("expect_exec", default=False)
 
 
 @contextmanager
-def shrink_expectations(enabled, *, grow=False):
+def shrink_expectations(enabled, *, grow=False, exec_seal=False):
     token = EXPECT_SHRINK.set(enabled)
     growth = EXPECT_GROW.set(grow)
+    execution = EXPECT_EXEC.set(exec_seal)
     try:
         yield
     finally:
+        EXPECT_EXEC.reset(execution)
         EXPECT_GROW.reset(growth)
         EXPECT_SHRINK.reset(token)
 
@@ -93,8 +96,9 @@ def verify(ns, nr, args, rc, *, name=None, pos=9, inode=1, marker=None):
         base = GRAPH + 768 + 4112 * (inode - 1)
         generation, = struct.unpack_from("<Q", ctx, base)
         struct.pack_into("<2Q4096x", ctx, base, generation + 1, 0)
-        struct.pack_into("<Q", ctx, create.modes.MODES + 8 * (inode - 1), 0o100777)
-        marker = 1 if flags & 2 else 2
+        mode = 0o100666 if flags & 8 else 0o100777
+        struct.pack_into("<Q", ctx, create.modes.MODES + 8 * (inode - 1), mode)
+        marker = 33 if flags & 8 else 1 if flags & 2 else 2
     if marker is not None:
         struct.pack_into("<Q", ctx, STATE + 8 * (inode - 1), marker)
     for i, (buf, data) in enumerate(zip(buffers, (struct.pack("<20Q", *frame), page, ctx),
@@ -142,7 +146,7 @@ def host_checks(path):
         make(ns, 32, -22, address=address)
     make(ns, 0, -14, name=None, address=BASE + 4095)
     for flags in (4, 8, 12, 20, 4 | (21 << 26)):
-        make(ns, flags, -95)
+        make(ns, flags, 0 if flags == 8 and EXPECT_EXEC.get() else -95)
     for flags in (24, 31, 32, 1 << 26, 1 << 31):
         make(ns, flags, -22)
     prepare(ns, free=())
@@ -168,7 +172,8 @@ def host_checks(path):
         make(ns, 0, -5)
     prepare(ns)
     make(ns, 2)
-    ns.ctx[STATE] = 33 if EXPECT_GROW.get() else 5 if EXPECT_SHRINK.get() else 3
+    invalid = 33 if EXPECT_GROW.get() else 5 if EXPECT_SHRINK.get() else 3
+    ns.ctx[STATE] = 65 if EXPECT_EXEC.get() else invalid
     seal(ns, GET, 0, -5)
     return dict(frames=ns.calls, mknod=node.host_checks(path), flock=flock.host_checks(path))
 

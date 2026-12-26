@@ -1,0 +1,58 @@
+  supported:u64 = const() {"value":63}
+  mask:u64 = const() {"value":27}
+  no_execute:u64 = const() {"value":8}
+  no_bits:u64 = bit.and(af,no_execute)
+  noexec:bool = compare.eq(no_bits,no_execute)
+  normal_mode:u64 = const() {"value":33279}
+  noexec_mode:u64 = const() {"value":33206}
+  default_mode:u64 = select(noexec,noexec_mode,normal_mode)
+  basic:u64 = select(mutable,bit,allow)
+  no_flag:u64 = const() {"value":8}
+  no_marker:u64 = const() {"value":33}
+  no_selected:u64 = bit.and(pf,no_flag)
+  mode_locked:bool = compare.eq(no_selected,no_flag)
+  seal:u64 = select(mode_locked,no_marker,basic)
+  first_at:usize = const() {"value":119592}
+  left:bool = compare.eq(ba,first_at)
+  two_files:u64 = const() {"value":2}
+  file_id:u64 = select(left,one_bit,two_files)
+  mode:u64 = call(bc,file_id) {"function":"file_get"}
+  ceiling:u64 = const() {"value":33791}
+  valid_mode:bool = compare.le(mode,ceiling)
+  execute:u64 = const() {"value":73}
+  seal_execute:u64 = const() {"value":32}
+  execution:u64 = bit.and(mode,execute)
+  seal_requested:u64 = bit.and(br,seal_execute)
+  blank:u64 = const() {"value":0}
+  executable:bool = compare.ne(execution,blank)
+  freezing:bool = compare.eq(seal_requested,seal_execute)
+  immutable:bool = bool.and(executable,freezing)
+  implied:u64 = const() {"value":30}
+  additional:u64 = select(immutable,implied,blank)
+  requested:u64 = bit.or(br,additional)
+  combined:u64 = bit.or(bm,requested)
+  next:u64 = int.add.wrap(combined,one_bit)
+  branch valid_mode supported(bc,ba,next,available) internal()
+block supported(uc:mutbuf,ua:usize,un:u64,uv:bool)
+  branch uv install(uc,ua,un) unsupported()
+  branch supported permission(cc,ci,cm) unsupported()
+block permission(ec:mutbuf,ei:u64,em:u64)
+  location:usize = call(ei) {"function":"memfd_position"}
+  marker:u64 = call(ec,location) {"function":"uc_frame_read_frame"}
+  anonymous:bool = call(marker) {"function":"seal_marker"}
+  step:u64 = const() {"value":1}
+  seals:u64 = int.sub.wrap(marker,step)
+  seal_exec:u64 = const() {"value":32}
+  seal_bit:u64 = bit.and(seals,seal_exec)
+  set:bool = compare.eq(seal_bit,seal_exec)
+  fixed:bool = bool.and(anonymous,set)
+  existing:u64 = call(ec,ei) {"function":"file_get"}
+  exec:u64 = const() {"value":73}
+  before:u64 = bit.and(existing,exec)
+  after:u64 = bit.and(em,exec)
+  different:bool = compare.ne(before,after)
+  restricted:bool = bool.and(fixed,different)
+  branch restricted denied() publish(ec,ei,em)
+block denied()
+  eperm:u64 = const() {"value":18446744073709551615}
+  ret(eperm)
