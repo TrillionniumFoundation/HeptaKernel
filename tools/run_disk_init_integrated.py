@@ -29,9 +29,14 @@ def main():
     mode.add_argument("--pages-profile", action="store_true", help="check 86 boots with HIA page installation and split files")
     mode.add_argument("--snapcall-profile", action="store_true", help="check 90 boots with HIA resource to snapshot handoff")
     mode.add_argument("--request-profile", action="store_true", help="check 96 boots with compact import and inode aliases")
+    mode.add_argument("--utimes-profile", action="store_true", help="check 98 boots with explicit file timestamps")
+    mode.add_argument("--xattr-profile", action="store_true", help="check 100 boots with user extended attributes")
+    mode.add_argument("--launch-profile", action="store_true", help="check 102 boots with HIA launch and xattrat")
     parser.add_argument("--linux-volume", type=Path, help="directory on a ZERO_RANGE-capable Linux filesystem")
     args = parser.parse_args()
-    uses_snapshot_call = args.snapcall_profile or args.request_profile
+    uses_block_size = args.utimes_profile or args.xattr_profile or args.launch_profile
+    uses_request = args.request_profile or uses_block_size
+    uses_snapshot_call = args.snapcall_profile or uses_request
     uses_pages = args.pages_profile or uses_snapshot_call
     uses_loader = args.loader_profile or uses_pages
     uses_anon = args.exec_profile or uses_loader
@@ -58,6 +63,8 @@ def main():
         inputs.append("--with-loader")
     if uses_snapshot_call:
         inputs.append("--with-snapcall")
+    if args.launch_profile:
+        inputs.append("--with-launchcall")
     invoke("tools/rebuild_disk_init_compilers.py", *inputs)
     invoke("tools/rebuild_disk_init_compilers.py", *inputs, "--verify")
     common = ["--output", image, "--kernel-compiler", kernel,
@@ -92,11 +99,13 @@ def main():
             profile = "pages"
             nboot, nqueries, ncalls, nsys = 16, 52, 326, 1426
         if uses_snapshot_call:
-            opts.extend(["--snapcall-compiler", profiles / "snapcall/compiler-rebuilt-2", "--file-profile",
-                         "hardlinks" if args.request_profile else "tmpfile"])
+            file_profile = ("xattrat" if args.launch_profile else "xattr" if args.xattr_profile else
+                            "utimes" if args.utimes_profile else "hardlinks" if args.request_profile else "tmpfile")
+            opts.extend(["--snapcall-compiler", profiles / "snapcall/compiler-rebuilt-2",
+                         "--file-profile", file_profile])
             profile = "snapcall"
             nboot, nqueries, ncalls, nsys = 16, 56, 326, 1588
-        if args.request_profile:
+        if uses_request:
             directory = out / "compact"
             compact = ["--root", hepta, "--output", directory, "--disjoint-compiler",
                        tools / "qualified-tools/disjoint/compiler-rebuilt-2"]
@@ -105,6 +114,17 @@ def main():
             opts.extend(["--import-compiler", directory / "compiler-rebuilt-2", "--import-request"])
             profile = "request"
             nboot, nqueries, ncalls, nsys = 18, 60, 412, 1734
+        if uses_block_size:
+            opts.append("--import-block-size")
+            profile = "utimes"
+            nboot, nqueries, ncalls, nsys = 18, 62, 412, 1788
+        if args.xattr_profile:
+            profile = "xattr"
+            nboot, nqueries, ncalls, nsys = 18, 64, 412, 1862
+        if args.launch_profile:
+            opts.extend(["--launch-compiler", profiles / "launchcall/compiler-rebuilt-2"])
+            profile = "launch"
+            nboot, nqueries, ncalls, nsys = 18, 66, 416, 1912
         invoke("tools/build_disk_init_compat.py", *common, *opts)
         invoke("tests/replay_disk_init_compat.py", "--build", image, "--qemu", qemu,
                "--profile", profile, *oracle)
