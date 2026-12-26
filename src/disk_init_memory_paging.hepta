@@ -1,0 +1,40 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_memory_paging)
+import native_disk_init_memory_start(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_disk_init_paging_start(mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_disk_init_memory_paging(startup:mutbuf,counters:mutbuf,receipt:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(startup:mutbuf,counters:mutbuf,receipt:mutbuf)
+  startup_size:usize = buffer.len(startup)
+  counters_size:usize = buffer.len(counters)
+  receipt_size:usize = buffer.len(receipt)
+  startup_want:usize = const() {"value":184240}
+  counters_want:usize = const() {"value":32}
+  receipt_want:usize = const() {"value":32}
+  startup_ok:bool = compare.eq(startup_size,startup_want)
+  counters_ok:bool = compare.eq(counters_size,counters_want)
+  receipt_ok:bool = compare.eq(receipt_size,receipt_want)
+  late_ok:bool = bool.and(counters_ok,receipt_ok)
+  shapes_ok:bool = bool.and(startup_ok,late_ok)
+  branch shapes_ok allocate(startup,counters,receipt) invalid()
+block allocate(work:mutbuf,observations:mutbuf,pending:mutbuf)
+  boot_at:usize = const() {"value":167856}
+  boot_bytes:usize = const() {"value":16384}
+  memory_at:usize = const() {"value":8112}
+  memory_bytes:usize = const() {"value":61504}
+  boot:readbuf = borrow.read_range(work,boot_at,boot_bytes)
+  memory:mutbuf = borrow.mut_range(work,memory_at,memory_bytes)
+  memory_status:u64 = call(boot,memory,observations) {"function":"native_disk_init_memory_start"}
+  _ = loan.end(memory)
+  _ = loan.end(boot)
+  zero:u64 = const() {"value":0}
+  success:bool = compare.eq(memory_status,zero)
+  branch success publish(work,pending) failed(memory_status)
+block publish(ready:mutbuf,publication:mutbuf)
+  paging_status:u64 = call(ready,publication) {"function":"native_disk_init_paging_start"}
+  ret(paging_status)
+block failed(status:u64)
+  ret(status)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
