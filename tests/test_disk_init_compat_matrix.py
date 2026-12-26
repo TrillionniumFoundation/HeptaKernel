@@ -106,6 +106,10 @@ def verify(build):
                 and "block_size" in link["exec_result"], "incomplete compact profile")
     pipeline = "pipeline" in link
     bootflow = "bootflow" in link
+    if "boot_records" in link:
+        from test_guest_disk_init_boot_observe import checked_symbols
+        _, boot_report, boot_symbols = checked_symbols(image)
+        require("boot_tables" in link and boot_report == link and boot_symbols, "linked boot records differ")
     if "boot_tables" in link:
         import disk_init_boot_tables as boot_pages
         require(link["boot_tables"] == boot_pages.metadata(image), "boot page tables changed")
