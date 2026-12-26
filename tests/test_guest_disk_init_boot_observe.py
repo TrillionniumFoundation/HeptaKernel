@@ -36,6 +36,11 @@ SNAPSHOT = "native_disk_init_snapshot_import"
 IMPORT = "ext2_vfs_import"
 SHORT = "short-disk"
 EINVAL = 2**64 - 22
+ANON = "native_disk_init_anon_stack"
+INIT = "native_disk_init_anon_init"
+STACK = "native_disk_init_stack_start"
+STACK_PAGE = "native_disk_exec_stack"
+USER_RSP = 0x40002F40
 RESOURCES = "native_disk_init_boot_resources"
 MEMORY = "native_disk_init_memory_paging"
 ALLOCATE = "native_disk_init_memory_start"
@@ -172,6 +177,44 @@ def snapshot_trace(s, short=False):
     return calls
 
 
+def anon_trace(s, page):
+    top = s["boot_top"]
+    owner = top - 1328
+    vm = owner - 1104
+    provider = owner - 1536
+    return [
+        (ANON, dict(RIP=s[ANON], RSP=top - 8, RDI=s["runtime_state"], RSI=69584,
+                    RDX=s["startup"], RCX=1216, R8=page, R9=4096)),
+        (INIT, dict(RIP=s[INIT], RSP=vm - 8, RDI=s["pmm_work"], RSI=12288,
+                    RDX=s["user_memory_work"], RCX=12288, R8=s["system_context"], R9=40960)),
+        ("", dict(RIP=s["anon_initializer_return"], RSP=vm, RAX=0)),
+        (STACK, dict(RIP=s[STACK], RSP=owner - 8, RDI=s["runtime_state"], RSI=512,
+                     RDX=s["startup"], RCX=88, R8=page, R9=4096)),
+        (STACK_PAGE, dict(RIP=s[STACK_PAGE], RSP=provider - 8, RDI=s["stack_request"], RSI=40,
+                          RDX=page, RCX=4096, R8=s["stack_receipt"], R9=16)),
+        ("", dict(RIP=s["stack_page_return"], RSP=provider, RAX=0)),
+        ("", dict(RIP=s["anon_stack_provider_return"], RSP=owner, RAX=0)),
+        ("", dict(RIP=s["anon_stack_call_return"], RSP=top, RAX=0)),
+    ]
+
+
+def anon_observations(read, symbols, state, entered):
+    require(read(symbols["anon_init_state"], 2) == [int(entered), 0], "anonymous initializer receipt differs")
+    require(read(symbols["stack_receipt"], 2) == ([USER_RSP, 192] if entered else [0, 0]),
+            "stack receipt differs")
+    require(state[12] == int(entered) and state[22] == (USER_RSP if entered else 0), "initial stack differs")
+    if not entered:
+        return None
+    page, = read(symbols["user_memory_work"] + 128, 1)
+    require(0xC01000 <= page < 0x4000000 and page % 4096 == 0, "stack frame outside allocator window")
+    pte, = read(symbols["user_pt"] + 16, 1)
+    require(pte & ~0x60 == (1 << 63) | page | 7, "stack frame and user mapping differ")
+    expected = [1, 0x40002FC0, 0, 0, 3, 0x40000040, 4, 56, 5, 2, 6, 4096, 9, ENTRY, 0, 0]
+    expected += list(struct.unpack("<8Q", b"/bin/init".ljust(64, b"\0")))
+    require(read(page + 3904, 24) == expected, "argv or auxiliary vector differs")
+    return page
+
+
 def trace_points(symbols, case=None):
     points = [symbols[SYMBOL], *(symbols["boot_observe_" + event + "_return"] for event in EVENTS
                                   if (event != "admitted" or PHASE not in symbols) and
@@ -185,11 +228,13 @@ def trace_points(symbols, case=None):
         points.extend(expected["RIP"] for _, expected in descriptor_trace(symbols))
     if SNAPSHOT in symbols:
         points.extend(expected["RIP"] for _, expected in snapshot_trace(symbols))
+    if ANON in symbols:
+        points.extend(expected["RIP"] for _, expected in anon_trace(symbols, None))
     require(len(points) == len(set(points)), "trace points overlap")
     return points
 
 
-def check_trace(text, symbols, case):
+def check_trace(text, symbols, case, *, stack_page=None):
     matches = list(TRACE.finditer(text))
     events = (0, 1, 2 if case in ("exit", "ud2") else 4)
     if case in LOW_MEMORY:
@@ -202,6 +247,9 @@ def check_trace(text, symbols, case):
     top = symbols["boot_top"]
     boundaries = descriptor_trace(symbols) if DESCRIPTOR in symbols else []
     for event in events:
+        if event == 2 and ANON in symbols:
+            require(stack_page is not None, "missing physical stack binding")
+            boundaries.extend(anon_trace(symbols, stack_page))
         if event == 2 and HANDOFF in symbols:
             boundaries.extend(handoff_trace(symbols))
         elif event != 1 or PHASE not in symbols:
@@ -281,7 +329,7 @@ def command(qemu, board, kernel, folder, symbols, fd, case=None):
     args += ["-chardev", "socket,id=qmp,fd=" + str(fd), "-mon", "chardev=qmp,mode=control",
              "-d", "exec,cpu,nochain", "-dfilter", ",".join(f"0x{x:x}+1" for x in trace_points(symbols, case)),
              "-D", str(folder / "trace.log")]
-    if RESOURCES in symbols or DESCRIPTOR in symbols or SNAPSHOT in symbols:
+    if RESOURCES in symbols or DESCRIPTOR in symbols or SNAPSHOT in symbols or ANON in symbols:
         args += ["-icount", "shift=0,align=off,sleep=on"]
     return args
 
@@ -301,6 +349,9 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     terminal_commands += HANDOFF in symbols
     terminal_commands += 2 * (DESCRIPTOR in symbols)
     terminal_commands += SNAPSHOT in symbols
+    entered = case in ("exit", "ud2")
+    anon_reads = (5 if entered else 2) if ANON in symbols else 0
+    terminal_commands += anon_reads
     require(len(tx) >= terminal_commands + 2 and tx[0]["request"]["execute"] == "qmp_capabilities", "QMP startup differs")
     poll = f"xp /32gx 0x{symbols['runtime_state']:x}"
 
@@ -351,6 +402,17 @@ def replay(row, qemu, kernel, symbols, output, board, case):
         reads = f"xp /4gx 0x{symbols['paging_receipt']:x}"
         require(physical_words(reads, monitor(activation[2], reads)) == [0] * 4,
                 "unexpected paging receipt after memory refusal")
+    stack_page = None
+    if anon_reads:
+        anon_tx = iter(activation[-anon_reads:])
+
+        def read(address, count):
+            command = f"xp /{count}gx 0x{address:x}"
+            return physical_words(command, monitor(next(anon_tx), command))
+
+        stack_page = anon_observations(read, symbols, state, entered)
+        require(next(anon_tx, None) is None, "unexpected stack observations")
+        activation = activation[:-anon_reads]
     if SNAPSHOT in symbols:
         reads = f"xp /1gx 0x{symbols['CTX'] + 80:x}"
         expected = 0 if case in LOW_MEMORY else (8191 if case == SHORT else 8192)
@@ -374,7 +436,8 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     expected = dict(board=board, case=case, started_ns=row["started_ns"], finished_ns=row["finished_ns"],
                     phase=state[2], diagnostic=state[3], entry_count=state[13], stack_pointer=state[29],
                     disk_sha256=digest(image), trace_sha256=digest(trace),
-                    boundaries=check_trace(trace.read_text(), symbols, case), requests=len(tx), status="PASS")
+                    boundaries=check_trace(trace.read_text(), symbols, case, stack_page=stack_page),
+                    requests=len(tx), status="PASS")
     require(row == expected == strict_json((folder / "result.json").read_bytes()), "saved case differs")
     return expected
 
@@ -439,6 +502,9 @@ def guest(qemu, kernel, symbols, output, board, case):
             monitor.physical(symbols["activation_state"], 4)
         if SNAPSHOT in symbols:
             monitor.physical(symbols["CTX"] + 80, 1)
+        stack_page = None
+        if ANON in symbols:
+            stack_page = anon_observations(monitor.physical, symbols, state, case in ("exit", "ud2"))
         monitor.command("quit")
         require(proc.wait(timeout=10) == 0, "QEMU quit failed")
     finally:
@@ -458,7 +524,7 @@ def guest(qemu, kernel, symbols, output, board, case):
                             started, finished)
     require(digest(image) == initial, "read-only disk changed")
     check_snapshot(case, state, cpu, symbols, record)
-    boundaries = check_trace(trace.read_text(), symbols, case)
+    boundaries = check_trace(trace.read_text(), symbols, case, stack_page=stack_page)
     row = dict(board=board, case=case, started_ns=started, finished_ns=finished, phase=state[2],
                diagnostic=state[3], entry_count=state[13], stack_pointer=state[29],
                disk_sha256=initial, trace_sha256=digest(trace), boundaries=boundaries,
@@ -476,8 +542,9 @@ def checked_symbols(build):
     timer = "timer_handoff" in report
     descriptor = "descriptor_activation" in report
     snapshot = "snapshot_import" in report
+    anon = "anon_stack" in report
     require(not (combined and (coordinated or activated)), "conflicting resource profiles")
-    expected_objects = 103 + coordinated + activated + combined + timer + descriptor + snapshot
+    expected_objects = 103 + coordinated + activated + combined + timer + descriptor + snapshot + anon
     require(report["status"] == "PASS" and report["native_objects"] == expected_objects and
             report["helper_sha256"] == digest(build / "boot-observe.o") and
             report["source_sha256"] == digest(SOURCE) and report["image_sha256"] == digest(kernel),
@@ -568,6 +635,27 @@ def checked_symbols(build):
         origin = symbols[SNAPSHOT] - elf(obj.read_bytes())["symbols"][SNAPSHOT]["value"]
         symbols["snapshot_private"] = origin + prior["snapshot_offset"]
         symbols["snapshot_private_return"] = origin + prior["snapshot_return"]
+    require((ANON in symbols) == anon and ("anon_init_call_site" in symbols) != anon,
+            "anonymous initialization profile mismatch")
+    if anon:
+        import disk_init_anon_stack as owner
+        obj = build / "anon-stack.o"
+        component = report["anon_stack"]
+        require(component["source_sha256"] == sha256(owner.source()).hexdigest() and
+                component["object_sha256"] == digest(obj), "anonymous stack source or object changed")
+        raw = obj.read_bytes()
+        origin = symbols[ANON] - elf(raw)["symbols"][ANON]["value"]
+        observed = owner.contract.inspect_object(raw, imports=owner.IMPORTS, exports=owner.EXPORTS)
+        returns = {STACK: "anon_stack_provider_return", INIT: "anon_initializer_return"}
+        for call in observed["relocations"]:
+            symbols[returns[call["target"]]] = origin + call["offset"] + 4
+        original = build / "native/082-stack-start.o"
+        require(digest(original) == component["stack_sha256"] == owner.PINNED[82], "stack provider changed")
+        body = elf(original.read_bytes())
+        origin = symbols[STACK] - body["symbols"][STACK]["value"]
+        offset, _, addend = struct.unpack("<QQq", body["sections"][".rela.text"]["data"])
+        require(addend == -4, "stack constructor displacement differs")
+        symbols["stack_page_return"] = origin + offset + 4
     return kernel, report, symbols
 
 

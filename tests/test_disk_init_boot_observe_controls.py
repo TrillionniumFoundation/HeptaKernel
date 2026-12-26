@@ -28,14 +28,21 @@ def controls(args):
             cls.timer = guest.HANDOFF in cls.symbols
             cls.descriptor = guest.DESCRIPTOR in cls.symbols
             cls.snapshot = guest.SNAPSHOT in cls.symbols
+            cls.anon = guest.ANON in cls.symbols
+            cls.stack_page = None
+            if cls.anon:
+                saved = json.loads((args.output / "pc-exit/result.json").read_text())
+                cls.stack_page, = [row["R8"] for row in saved["boundaries"] if row["RIP"] == cls.symbols[guest.ANON]]
+            cls.flags = dict(coordinated=cls.coordinated, activation=cls.activated, resources=cls.combined,
+                             resource_phase=cls.phase, timer_handoff=cls.timer, descriptor=cls.descriptor,
+                             snapshot=cls.snapshot, anon_stack=cls.anon)
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
             if digest(ARCHIVE) != ARCHIVE_SHA:
                 raise ValueError("unexpected baseline")
             with tarfile.open(ARCHIVE) as archive:
                 cls.base = json.loads(archive.extractfile("candidate-build/report.json").read())
-            bind_transport(cls.image, cls.symbols, cls.base, True, cls.coordinated, cls.activated,
-                           cls.combined, cls.phase, cls.timer, cls.descriptor, cls.snapshot)
+            bind_transport(cls.image, cls.symbols, cls.base, True, **cls.flags)
 
         def test_machine_transport(self):
             sites = [f"boot_observe_{event}_{suffix}" for event in guest.EVENTS
@@ -60,6 +67,8 @@ def controls(args):
             if self.snapshot:
                 sites += ["snapshot_arguments_site", "snapshot_import_call_site",
                           "snapshot_import_call_return", "import_arguments_site"]
+            if self.anon:
+                sites += ["anon_stack_arguments_site", "anon_stack_call_site", "anon_stack_call_return"]
             for site in sites:
                 with self.subTest(boundary=site):
                     image = deepcopy(self.image)
@@ -69,8 +78,7 @@ def controls(args):
                     raw[at] ^= 1
                     text["data"] = bytes(raw)
                     with self.assertRaises(ValueError):
-                        bind_transport(image, self.symbols, self.base, True, self.coordinated,
-                                       self.activated, self.combined, self.phase, self.timer, self.descriptor, self.snapshot)
+                        bind_transport(image, self.symbols, self.base, True, **self.flags)
             if self.combined:
                 for field in ("memory_start_counters_end", "pmm_metadata", "boot_work", "paging_receipt",
                               "pic_mask_state", "CTX"):
@@ -78,9 +86,7 @@ def controls(args):
                         changed = dict(self.symbols)
                         changed[field] += 8
                         with self.assertRaises(ValueError):
-                            bind_transport(self.image, changed, self.base, True, resources=True,
-                                           resource_phase=self.phase, timer_handoff=self.timer,
-                                           descriptor=self.descriptor, snapshot=self.snapshot)
+                            bind_transport(self.image, changed, self.base, True, **self.flags)
 
         def test_timer_handoff(self):
             if not self.timer:
@@ -91,10 +97,9 @@ def controls(args):
                     changed = dict(self.symbols)
                     changed[field] += 8
                     with self.assertRaises(ValueError):
-                        bind_transport(self.image, changed, self.base, True, self.coordinated,
-                                       self.activated, self.combined, self.phase, self.timer, self.descriptor, self.snapshot)
+                        bind_transport(self.image, changed, self.base, True, **self.flags)
             trace = (args.output / "pc-exit/trace.log").read_text()
-            guest.check_trace(trace, self.symbols, "exit")
+            guest.check_trace(trace, self.symbols, "exit", stack_page=self.stack_page)
             entry, start, done, end = [m.start() for m in guest.TRACE.finditer(trace)][-4:]
             mutations = [
                 trace[:entry],
@@ -111,7 +116,7 @@ def controls(args):
                 with self.subTest(timer=index):
                     self.assertTrue(changed != trace, "mutation did not change the trace")
                     with self.assertRaises(ValueError):
-                        guest.check_trace(changed, self.symbols, "exit")
+                        guest.check_trace(changed, self.symbols, "exit", stack_page=self.stack_page)
 
         def test_descriptor_activation(self):
             if not self.descriptor:
@@ -122,16 +127,14 @@ def controls(args):
                     changed = dict(self.symbols)
                     changed[field] += 8
                     with self.assertRaises(ValueError):
-                        bind_transport(self.image, changed, self.base, True, self.coordinated,
-                                       self.activated, self.combined, self.phase, self.timer, self.descriptor, self.snapshot)
+                        bind_transport(self.image, changed, self.base, True, **self.flags)
             image = deepcopy(self.image)
             rodata = image["sections"][".rodata"]
             data = bytearray(rodata["data"])
             data[self.symbols["descriptor_idtr_address"] - rodata["address"]] ^= 1
             rodata["data"] = bytes(data)
             with self.assertRaises(ValueError):
-                bind_transport(image, self.symbols, self.base, True, self.coordinated,
-                               self.activated, self.combined, self.phase, self.timer, self.descriptor, self.snapshot)
+                bind_transport(image, self.symbols, self.base, True, **self.flags)
             changes = [
                 (guest.DESCRIPTOR, guest.DESCRIPTOR_START),
                 (guest.DESCRIPTOR_START, guest.TABLES),
@@ -161,9 +164,7 @@ def controls(args):
                     changed = dict(self.symbols)
                     changed[field] += 8
                     with self.assertRaises(ValueError):
-                        bind_transport(self.image, changed, self.base, True, self.coordinated,
-                                       self.activated, self.combined, self.phase, self.timer,
-                                       self.descriptor, self.snapshot)
+                        bind_transport(self.image, changed, self.base, True, **self.flags)
             short = (args.output / "pc-short-disk/trace.log").read_text()
             guest.check_trace(short, self.symbols, guest.SHORT)
             status = f"RAX={guest.EINVAL:016x}"
@@ -187,6 +188,39 @@ def controls(args):
                                     "mutation did not change trace")
                     with self.assertRaises(ValueError):
                         guest.check_trace(changed, self.symbols, case)
+
+        def test_anon_stack(self):
+            if not self.anon:
+                return
+            for field in ("system_context", "pmm_work", "paging_request", "user_memory_work",
+                          "user_memory_work_end", "anon_init_state", "stack_receipt", "elf_envelope"):
+                with self.subTest(root=field):
+                    changed = dict(self.symbols)
+                    changed[field] += 8
+                    with self.assertRaises(ValueError):
+                        bind_transport(self.image, changed, self.base, True, **self.flags)
+            trace = (args.output / "pc-exit/trace.log").read_text()
+            guest.check_trace(trace, self.symbols, "exit", stack_page=self.stack_page)
+            with self.assertRaises(ValueError):
+                guest.check_trace(trace, self.symbols, "exit", stack_page=self.stack_page + 4096)
+            owner = next(m.start() for m in guest.TRACE.finditer(trace) if m[6] == guest.ANON)
+            changes = [
+                (guest.ANON, guest.STACK),
+                (guest.INIT, guest.ANON),
+                (guest.STACK, guest.INIT),
+                (guest.STACK_PAGE, guest.STACK),
+                ("RSI=0000000000010fd0", "RSI=0000000000010fcf"),
+                ("RCX=00000000000004c0", "RCX=00000000000004bf"),
+                ("RDX=000000000040e040", "RDX=000000000040e048"),
+                (f"RDX={self.stack_page:016x}", f"RDX={self.stack_page + 8:016x}"),
+                ("RAX=0000000000000000", "RAX=0000000100000000"),
+            ]
+            for old, replacement in changes:
+                with self.subTest(trace=old):
+                    changed = trace[:owner] + trace[owner:].replace(old, replacement)
+                    self.assertTrue(changed != trace, "mutation did not change anonymous stack trace")
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(changed, self.symbols, "exit", stack_page=self.stack_page)
 
         def test_cpu_and_order(self):
             first, second, *_ = guest.TRACE.finditer(self.trace)
