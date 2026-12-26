@@ -1,0 +1,111 @@
+fn f1(cpu:u64,round:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(cpu:u64,round:u64)
+  region:u64 = call(cpu) {"function":"f7"}
+  zero:u64 = const() {"value":0}
+  limit:u64 = const() {"value":24}
+  valid:bool = compare.ne(region,zero)
+  allowed:bool = compare.lt(round,limit)
+  ready:bool = bool.and(valid,allowed)
+  branch ready enter(region,round,zero) fail()
+block enter(base:u64,prior:u64,z:u64)
+  one:u64 = const() {"value":1}
+  budget:u64 = const() {"value":10000000}
+  goal:u64 = int.add.wrap(prior,one)
+  observed:u64 = x86.atomic.cmpxchg64(base,z,z)
+  fresh:bool = compare.eq(observed,prior)
+  branch fresh select_delay(base,goal,one,z,budget,prior) fail()
+block select_delay(rptr:u64,next_count:u64,one_count:u64,zero_count:u64,ticks:u64,prev_count:u64)
+  timer_a:u64 = const() {"value":4195840}
+  timer_b:u64 = const() {"value":4220416}
+  first_a:bool = compare.eq(rptr,timer_a)
+  first_b:bool = compare.eq(rptr,timer_b)
+  is_timer:bool = bool.or(first_a,first_b)
+  initial:bool = compare.eq(prev_count,zero_count)
+  wait_first:bool = bool.and(initial,is_timer)
+  branch wait_first delay_setup(rptr,next_count,one_count,zero_count,ticks,first_a) arm(rptr,next_count,one_count,zero_count,ticks,prev_count)
+block delay_setup(active:u64,total:u64,step1:u64,origin:u64,cycle:u64,from_bsp:bool)
+  marker_a:u64 = const() {"value":4204448}
+  marker_b:u64 = const() {"value":4212640}
+  second_limit:u64 = const() {"value":2}
+  attempts:u64 = const() {"value":80000000}
+  pair:u64 = select(from_bsp,marker_a,marker_b)
+  expected:u64 = select(from_bsp,step1,second_limit)
+  jump delay(active,total,step1,origin,cycle,pair,expected,attempts)
+block delay(sender:u64,after:u64,by:u64,none:u64,threshold:u64,at:u64,need:u64,remain:u64)
+  claim:u64 = x86.atomic.cmpxchg64(at,need,sender)
+  claimed:bool = compare.eq(claim,need)
+  rest:u64 = int.sub.wrap(remain,by)
+  branch claimed arm(sender,after,by,none,threshold,none) retry(sender,after,by,none,threshold,at,need,rest,claim)
+block retry(handle:u64,later:u64,plus:u64,off:u64,quantum:u64,cell:u64,marker_expected:u64,tries:u64,readback:u64)
+  not_yet:bool = compare.eq(readback,off)
+  time_left:bool = compare.ne(tries,off)
+  keep:bool = bool.and(not_yet,time_left)
+  branch keep delay(handle,later,plus,off,quantum,cell,marker_expected,tries) fail()
+block arm(region_ptr:u64,finish_count:u64,ms:u64,empty:u64,cycles:u64,before:u64)
+  outcome:u64 = call(region_ptr,before) {"function":"f53"}
+  started:bool = compare.eq(outcome,ms)
+  branch started enable(region_ptr,finish_count,ms,empty,cycles) fail()
+block enable(p:u64,n:u64,o:u64,a:u64,m:u64)
+  limit_windows:u64 = const() {"value":8}
+  expected_old:u64 = int.sub.wrap(n,o)
+  _ = x86.irq.enable()
+  jump spin(p,n,o,a,o,expected_old,m,a,limit_windows)
+block spin(ptr:u64,target:u64,unit:u64,nil:u64,left:u64,prior_count:u64,window:u64,used:u64,cap:u64)
+  now:u64 = x86.atomic.cmpxchg64(ptr,nil,nil)
+  next:u64 = int.sub.wrap(left,unit)
+  early:bool = compare.eq(now,prior_count)
+  more:bool = compare.ne(next,nil)
+  again:bool = bool.and(early,more)
+  branch again spin(ptr,target,unit,nil,next,prior_count,window,used,cap) decide(ptr,target,unit,nil,prior_count,window,used,cap,early)
+block decide(d:u64,t:u64,inc:u64,empty_count:u64,last:u64,span:u64,index:u64,windows:u64,waiting:bool)
+  room:bool = compare.lt(index,windows)
+  repeat:bool = bool.and(room,waiting)
+  following:u64 = int.add.wrap(index,inc)
+  branch repeat notice(d,t,inc,empty_count,span,last,following,windows,index) close(d,t,last,index,empty_count)
+block notice(home:u64,finish:u64,amount:u64,empty_word:u64,interval:u64,original:u64,ordinal:u64,allowed_windows:u64,completed:u64)
+  job_a:u64 = const() {"value":4204032}
+  job_b:u64 = const() {"value":4212224}
+  pair_count:u64 = const() {"value":2}
+  on_a:bool = compare.eq(home,job_a)
+  on_b:bool = compare.eq(home,job_b)
+  worker:bool = bool.or(on_a,on_b)
+  threshold_count:u64 = select(on_a,amount,pair_count)
+  due:bool = compare.eq(completed,threshold_count)
+  round_zero:bool = compare.eq(original,empty_word)
+  first_due:bool = bool.and(round_zero,due)
+  publish:bool = bool.and(first_due,worker)
+  branch publish notify(home,finish,amount,empty_word,interval,original,ordinal,allowed_windows,completed) spin(home,finish,amount,empty_word,interval,original,interval,ordinal,allowed_windows)
+block notify(group:u64,bound:u64,delta:u64,blank_word:u64,window_ticks:u64,start_count:u64,passes:u64,max_count:u64,completed_count:u64)
+  offset:u64 = const() {"value":416}
+  address:u64 = int.add.wrap(group,offset)
+  replaced:u64 = x86.atomic.cmpxchg64(address,blank_word,completed_count)
+  first_writer:bool = compare.eq(replaced,blank_word)
+  refused_count:u64 = int.add.wrap(bound,delta)
+  branch first_writer spin(group,bound,delta,blank_word,window_ticks,start_count,window_ticks,passes,max_count) close(group,refused_count,start_count,passes,blank_word)
+block close(location:u64,wanted:u64,this_round:u64,periods:u64,blank:u64)
+  _ = x86.irq.disable()
+  count:u64 = x86.atomic.cmpxchg64(location,blank,blank)
+  stride:u64 = const() {"value":16}
+  begin:u64 = const() {"value":32}
+  word:u64 = const() {"value":8}
+  step:u64 = const() {"value":1}
+  positions:u64 = int.mul.wrap(this_round,stride)
+  site:u64 = int.add.wrap(location,begin)
+  first:u64 = int.add.wrap(site,positions)
+  second:u64 = int.add.wrap(first,word)
+  elapsed:u64 = int.add.wrap(periods,step)
+  marker:u64 = int.mul.wrap(wanted,stride)
+  check:u64 = int.sub.wrap(marker,elapsed)
+  prior0:u64 = x86.atomic.cmpxchg64(first,blank,elapsed)
+  prior1:u64 = x86.atomic.cmpxchg64(second,blank,check)
+  bits:u64 = bit.or(prior0,prior1)
+  clean:bool = compare.eq(bits,blank)
+  complete:bool = compare.eq(count,wanted)
+  exact:bool = bool.and(clean,complete)
+  branch exact done(count) fail()
+block done(value:u64)
+  ret(value)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
