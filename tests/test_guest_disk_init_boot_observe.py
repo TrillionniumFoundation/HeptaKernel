@@ -45,6 +45,7 @@ SNAPSHOT = "native_disk_init_snapshot_import"
 IMPORT = "ext2_vfs_import"
 SHORT = "short-disk"
 EINVAL = 2**64 - 22
+LOADER = "native_disk_init_loader_context"
 CONTEXT_COPY = "context_request_copy"
 CONTEXT = "native_disk_init_context_start"
 USER_CONTEXT = "native_disk_init_user_context"
@@ -192,6 +193,26 @@ def snapshot_trace(s, short=False):
     return calls
 
 
+def loader_trace(s):
+    top, cr3 = s["boot_top"], s["pml4"]
+    before = top - 1296
+    return [
+        (LOADER, dict(RIP=s[LOADER], RSP=top - 8, RDI=s["user_context_request"], RSI=80, CR3=cr3)),
+        ("", dict(RIP=s["loader_private"], RSP=before - 8, RDI=before, RSI=before + 512, CR3=cr3)),
+        ("", dict(RIP=s["loader_private_return"], RSP=before, RAX=0, CR3=cr3)),
+        ("", dict(RIP=s["loader_context_call_return"], RSP=top, RAX=0, CR3=cr3)),
+    ]
+
+
+def loader_observations(read, s, entered):
+    cr3 = s["pml4"]
+    expected = [1, 0, int.from_bytes(b"HKLDR001", "little"), 1, cr3, 0x610000, 5, cr3, cr3, 0]
+    require(read(s["loader_alias_retire_state"], 10) == (expected if entered else [0] * 10),
+            "loader retirement state or receipt differs")
+    if entered:
+        require(read(cr3 + 12416, 5) == [0] * 5, "loader aliases remain mapped")
+
+
 def anon_trace(s, page):
     top = s["boot_top"]
     context = CONTEXT_COPY in s
@@ -239,6 +260,8 @@ def context_observations(read, s, entered):
 
 
 def anon_observations(read, symbols, state, entered):
+    if LOADER in symbols:
+        loader_observations(read, symbols, entered)
     if CONTEXT_COPY in symbols:
         context_observations(read, symbols, entered)
     require(read(symbols["anon_init_state"], 2) == [int(entered), 0], "anonymous initializer receipt differs")
@@ -341,6 +364,8 @@ def trace_points(symbols, case=None):
         points.extend(expected["RIP"] for _, expected in snapshot_trace(symbols))
     if EXEC in symbols:
         points.extend(expected["RIP"] for _, expected in exec_trace(symbols))
+    if LOADER in symbols:
+        points.extend(expected["RIP"] for _, expected in loader_trace(symbols))
     if ANON in symbols:
         points.extend(expected["RIP"] for _, expected in anon_trace(symbols, None))
     require(len(points) == len(set(points)), "trace points overlap")
@@ -365,6 +390,8 @@ def check_trace(text, symbols, case, *, stack_page=None):
         if event == 0 and CAPTURE in symbols:
             boundaries.extend(capture_trace(symbols, case == "low-admit"))
             continue
+        if event == 2 and LOADER in symbols:
+            boundaries.extend(loader_trace(symbols))
         if event == 2 and ANON in symbols:
             require(stack_page is not None, "missing physical stack binding")
             boundaries.extend(anon_trace(symbols, stack_page))
@@ -472,7 +499,7 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     terminal_commands += SNAPSHOT in symbols
     entered = case in ("exit", "ud2")
     anon_reads = (5 if entered else 2) if ANON in symbols else 0
-    anon_reads += 4 * (CONTEXT_COPY in symbols)
+    anon_reads += 4 * (CONTEXT_COPY in symbols) + (1 + entered) * (LOADER in symbols)
     terminal_commands += anon_reads + (OUTCOME in symbols)
     require(len(tx) >= terminal_commands + 2 and tx[0]["request"]["execute"] == "qmp_capabilities", "QMP startup differs")
     poll = f"xp /32gx 0x{symbols['runtime_state']:x}"
@@ -678,11 +705,12 @@ def checked_symbols(build):
     captured = "capture_admit" in report
     executed = "exec_result" in report
     stopped = "stop_outcome" in report
+    loader = "loader_context" in report
     linked = report.get("stop_outcome", {}).get("observer_linked", True)
     require(not (combined and (coordinated or activated)), "conflicting resource profiles")
     require(type(linked) is bool, "invalid observer selection")
     expected_objects = 102 + linked + coordinated + activated + combined + timer + descriptor + snapshot
-    expected_objects += anon + captured + executed
+    expected_objects += anon + captured + executed + loader
     require(report["status"] == "PASS" and report["native_objects"] == expected_objects and
             report["image_sha256"] == digest(kernel), "expected an unchanged kernel")
     if linked or report["helper_sha256"] is not None:
@@ -853,6 +881,21 @@ def checked_symbols(build):
         origin = symbols[STOP] - elf(raw)["symbols"][STOP]["value"]
         observed = stop.contract.inspect_object(raw, imports=stop.IMPORTS, exports=stop.EXPORTS)
         symbols["stop_reporter_return"] = origin + observed["relocations"][0]["offset"] + 4
+    require((LOADER in symbols) == loader and ("loader_alias_retire_call_site" in symbols) != loader,
+            "loader profile mismatch")
+    if loader:
+        import disk_init_loader_context as transport
+        require(CONTEXT_COPY in symbols and "context_request_copy_site" not in symbols,
+                "loader transfer requires the extended context entry")
+        obj = build / "loader-context.o"
+        component = report["loader_context"]
+        require(component["source_sha256"] == sha256(transport.source()).hexdigest() and
+                component["object_sha256"] == digest(obj), "loader source or object changed")
+        binding = transport.private_binding(build / "native/099-loader-alias-start.o", obj)
+        require(all(component[key] == value for key, value in binding.items()), "retirement body differs")
+        origin = symbols[LOADER] - elf(obj.read_bytes())["symbols"][LOADER]["value"]
+        symbols["loader_private"] = origin + binding["retire_offset"]
+        symbols["loader_private_return"] = origin + binding["retire_return"]
     return kernel, report, symbols
 
 

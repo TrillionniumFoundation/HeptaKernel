@@ -1,0 +1,45 @@
+fn f0(source:u64,bytes:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(source:u64,bytes:u64)
+  first:u64 = const() {"value":1048576}
+  last:u64 = const() {"value":4194224}
+  mask:u64 = const() {"value":7}
+  zero:u64 = const() {"value":0}
+  length:u64 = const() {"value":80}
+  above:bool = compare.ge(source,first)
+  below:bool = compare.le(source,last)
+  bits:u64 = bit.and(source,mask)
+  aligned:bool = compare.eq(bits,zero)
+  exact:bool = compare.eq(bytes,length)
+  within:bool = bool.and(above,below)
+  shape:bool = bool.and(aligned,exact)
+  valid:bool = bool.and(within,shape)
+  branch valid retire(source) invalid()
+block retire(request:u64)
+  paging:u64 = const() {"value":4251648}
+  root:u64 = const() {"value":4321280}
+  receipt:u64 = const() {"value":4986432}
+  state:u64 = const() {"value":4986416}
+  status:u64 = call(paging,root,receipt,state) {"function":"loader_context_retire"}
+  none:u64 = const() {"value":0}
+  ready:bool = compare.eq(status,none)
+  branch ready copy(request,none) failed(status)
+block copy(input:u64,offset:u64)
+  target:u64 = const() {"value":4194928}
+  current:u64 = int.add.wrap(input,offset)
+  output:u64 = int.add.wrap(target,offset)
+  value:u32 = x86.mmio.read32(current)
+  _ = x86.mmio.write32(output,value)
+  width:u64 = const() {"value":4}
+  next:u64 = int.add.wrap(offset,width)
+  total:u64 = const() {"value":80}
+  more:bool = compare.lt(next,total)
+  branch more copy(input,next) done()
+block done()
+  success:u64 = const() {"value":0}
+  ret(success)
+block failed(reason:u64)
+  ret(reason)
+block invalid()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+end

@@ -146,7 +146,7 @@ anon_stack_call_return:
 """ + assembly[right:]
 
 
-def bind(image, s, *, context=False):
+def bind(image, s, *, context=False, loader=False):
     early, late = s["runtime_state"], s["startup"]
     require(early == 0x400070 and early + 3984 == s["system_context"] and
             early + 44944 == s["anon_context_end"] == s["pmm_work"] and
@@ -157,7 +157,7 @@ def bind(image, s, *, context=False):
             s["stack_receipt"] == late + 72 and s["startup_end"] == late + 88 and
             s["anon_init_state"] == late + 1200 and late + 1216 == s["elf_envelope"] and
             "anon_init_call_site" not in s and "stack_call_site" not in s, "late observation layout differs")
-    start = s["context_request_copy_site" if context else "anon_stack_arguments_site"]
+    start = s["context_request_copy_site" if context and not loader else "anon_stack_arguments_site"]
     require(start == s["loader_alias_retire_guard_return"], "unexpected pre-initialization code")
     code = bytearray()
 
@@ -177,6 +177,7 @@ def bind(image, s, *, context=False):
         require(binding.section_bytes(image, s["user_context_request"], 80, section=".rodata") == expected and
                 binding.section_bytes(image, s["context_request_copy"], 80, section=".data") == bytes(80),
                 "context request or destination differs")
+    if context and not loader:
         code.extend(b"\xfc")
         rel(b"\x48\x8d\x35", "user_context_request")
         rel(b"\x48\x8d\x3d", "context_request_copy")

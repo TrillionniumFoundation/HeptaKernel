@@ -33,6 +33,7 @@ def controls(args):
             cls.executed = guest.EXEC in cls.symbols
             cls.stopped = guest.OUTCOME in cls.symbols
             cls.context = guest.CONTEXT_COPY in cls.symbols
+            cls.loader = guest.LOADER in cls.symbols
             cls.stack_page = None
             if cls.anon:
                 saved = json.loads((args.output / "pc-exit/result.json").read_text())
@@ -40,7 +41,8 @@ def controls(args):
             cls.flags = dict(coordinated=cls.coordinated, activation=cls.activated, resources=cls.combined,
                              resource_phase=cls.phase, timer_handoff=cls.timer, descriptor=cls.descriptor,
                              snapshot=cls.snapshot, anon_stack=cls.anon, capture_admit=cls.capture,
-                             exec_result=cls.executed, stop_outcome=cls.stopped, anon_context=cls.context)
+                             exec_result=cls.executed, stop_outcome=cls.stopped, anon_context=cls.context,
+                             loader_context=cls.loader)
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
             if digest(ARCHIVE) != ARCHIVE_SHA:
@@ -55,7 +57,9 @@ def controls(args):
                      (event != "refusal" or not self.executed) and (event != "capture" or not self.capture) and
                      (event != "admitted" or not self.phase) and (event != "handoff" or not self.timer)
                      for suffix in ("arguments", "call", "return")]
-            if self.context:
+            if self.loader:
+                sites += ["loader_context_arguments_site", "loader_context_call_site", "loader_context_call_return"]
+            elif self.context:
                 sites += ["context_request_copy_site"]
             if self.stopped:
                 sites += ["stop_outcome_returned", "stop_outcome_fatal", "stop_report_arguments_site",
@@ -398,6 +402,52 @@ def controls(args):
                         values[i] ^= 1
                         with self.assertRaises(ValueError):
                             guest.context_observations(read, s, True)
+                        values[i] ^= 1
+
+        def test_loader_context(self):
+            if not self.loader:
+                return
+            for field in ("paging_request", "pml4", "loader_alias_retire_state", "loader_alias_retire_receipt",
+                          "elf_pages_guard_return", "loader_alias_retire_guard_return", guest.LOADER, "fatal_status"):
+                with self.subTest(root=field):
+                    changed = dict(self.symbols)
+                    changed[field] += 8
+                    with self.assertRaises(ValueError):
+                        bind_transport(self.image, changed, self.base, True, **self.flags)
+            trace = (args.output / "pc-exit/trace.log").read_text()
+            index = next(m.start() for m in guest.TRACE.finditer(trace) if m[6] == guest.LOADER)
+            start, called, done, end = [m.start() for m in guest.TRACE.finditer(trace, index)][:4]
+            changes = [
+                trace[:start] + trace[called:],
+                trace[:called] + trace[end:],
+                trace[:done] + trace[end:],
+                trace.replace(guest.LOADER, guest.ANON, 1),
+                trace[:start] + trace[start:].replace("RSI=0000000000000050", "RSI=000000000000004f", 1),
+                trace[:called] + trace[called:].replace("CR3=000000000041f000", "CR3=000000000041f018", 1),
+                trace[:done] + trace[done:].replace("RAX=0000000000000000", "RAX=0000000100000000", 1),
+                trace[:end] + trace[end:].replace("RAX=0000000000000000", "RAX=0000000000000001", 1),
+            ]
+            for i, changed in enumerate(changes):
+                with self.subTest(loader=i):
+                    self.assertTrue(changed != trace, "mutation did not change loader trace")
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(changed, self.symbols, "exit", stack_page=self.stack_page)
+            s = self.symbols
+            cr3 = s["pml4"]
+            receipt = [1, 0, 0x31303052444C4B48, 1, cr3, 0x610000, 5, cr3, cr3, 0]
+            roots = {s["loader_alias_retire_state"]: receipt, cr3 + 12416: [0] * 5}
+
+            def read(address, size):
+                self.assertEqual(len(roots[address]), size)
+                return roots[address]
+
+            guest.loader_observations(read, s, True)
+            for address, values in roots.items():
+                for i in range(len(values)):
+                    with self.subTest(address=address, word=i):
+                        values[i] ^= 1
+                        with self.assertRaises(ValueError):
+                            guest.loader_observations(read, s, True)
                         values[i] ^= 1
 
         def test_cpu_and_order(self):
