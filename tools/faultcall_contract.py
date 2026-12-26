@@ -8,6 +8,14 @@ import check_disk_init_fault_stack as binding
 from hia_link_scalar_support import elf
 
 SECTION = ".hia.qabi"
+TRANSFER = "stop_transfer_site"
+TRANSFER_END = "stop_transfer_end"
+HALT_SECTION = ".hia.5abi"
+HALT_COMPILER = "8d7f245d4f6afa30bb681c3fc3e5ff43667a866f509456976030481adbe3d461"
+HALT_OBJECT = "a797f01a13c70b53e58ca0452de21be87b107f8b2f76d13168a9e5e5a6e00e46"
+PRIVATE_OFFSET = 0x11e8
+JUMP_OFFSET = 0x5f
+HALT_OFFSET = 0x496
 VECTOR = "stopvector_site"
 VECTOR_SECTION = ".hia.habi"
 VECTOR_COMPILER = "8ed18ad29e978e0881f889a11b1a8e3a686e9d4d26b9e0cfd74f4452e58ef3df"
@@ -32,22 +40,35 @@ def record(signature, index, contract):
                        effects, *slots, name.encode(), index, int(index != 2), contract)
 
 
-def metadata(vector=False):
-    data = bytearray(struct.pack("<8s3Q", b"HIASVW01" if vector else b"HIAFTW01", 1, len(RECORDS), 320))
+def private(s):
+    require(TRANSFER in s and VECTOR in s and "bootpair_site" in s, "stop transfer requires the two-word boot ABI")
+    return s[SYMBOL] - PRIVATE_OFFSET
+
+
+def terminal(s):
+    return private(s) + HALT_OFFSET
+
+
+def metadata(vector=False, *, halt=False):
+    require(not halt or vector, "stop transfer needs the view vector")
+    magic = b"HIAHSW01" if halt else b"HIASVW01" if vector else b"HIAFTW01"
+    data = bytearray(struct.pack("<8s3Q", magic, 1, len(RECORDS), 320))
     for index, shape in enumerate(RECORDS, 2):
-        data.extend(record(shape, index, 26 if vector else 22))
+        if halt and index == 2:
+            shape = (SYMBOL, [7, 7, 1, 1], 0, 30)
+        data.extend(record(shape, index, 30 if halt else 26 if vector else 22))
     return bytes(data)
 
 
-def inspect_object(raw, *, vector=False):
-    abi = VECTOR_SECTION if vector else SECTION
+def inspect_object(raw, *, vector=False, halt=False):
+    abi = HALT_SECTION if halt else VECTOR_SECTION if vector else SECTION
     parsed = elf(raw)
     sections = parsed["sections"]
     require(set(sections) == {"", ".text", ".symtab", ".strtab", ".shstrtab",
                               ".note.GNU-stack", ".rela.text", abi}, "Fault-call section set changed")
     section = sections[abi]
     require((section["type"], section["flags"], section["alignment"]) == (1, 0, 8) and
-            section["data"] == metadata(vector), "Fault-call metadata differs")
+            section["data"] == metadata(vector, halt=halt), "Fault-call metadata differs")
     symbols = parsed["records"]
     require([row["name"] for row in symbols[2:]] == [row[0] for row in RECORDS]
             and all((row["info"], row["other"]) == (18, 0) for row in symbols[2:])
@@ -62,13 +83,14 @@ def inspect_object(raw, *, vector=False):
         require(info == ((n << 32) | 4) and addend == -4 and 1 <= at <= len(text) - 4 and
                 text[at - 1:at + 4] == b"\xe8" + bytes(4), "unexpected Fault-call relocation")
         calls.append(dict(target=symbols[n]["name"], offset=at))
-    require(sha256(raw).hexdigest() == (VECTOR_OBJECT if vector else OBJECT), "fault-call implementation differs")
+    require(sha256(raw).hexdigest() == (HALT_OBJECT if halt else VECTOR_OBJECT if vector else OBJECT), "fault-call implementation differs")
     return dict(relocations=calls, metadata_sha256=sha256(section["data"]).hexdigest())
 
 
 def bind_images(images, symbols, raw):
     vector = VECTOR in symbols
-    observed = inspect_object(raw, vector=vector)
+    halt = TRANSFER in symbols
+    observed = inspect_object(raw, vector=vector, halt=halt)
     parsed = elf(raw)
     origin = symbols[SYMBOL] - parsed["symbols"][SYMBOL]["value"]
     wanted = bytearray(parsed["sections"][".text"]["data"])
@@ -79,14 +101,20 @@ def bind_images(images, symbols, raw):
         returns.append(after)
         struct.pack_into("<i", wanted, offset, symbols[relocation["target"]] - after)
     for image in images:
-        abi = VECTOR_SECTION if vector else SECTION
-        require(abi in image["sections"] and (VECTOR in image["symbols"]) == vector,
+        abi = HALT_SECTION if halt else VECTOR_SECTION if vector else SECTION
+        require(abi in image["sections"] and (VECTOR in image["symbols"]) == vector and
+                (TRANSFER in image["symbols"]) == halt,
                 "wrong linked stop convention")
         section = image["sections"][abi]
         require((section["type"], section["flags"], section["alignment"]) == (1, 0, 8)
-                and section["data"] == metadata(vector), "linked Fault-call metadata differs")
+                and section["data"] == metadata(vector, halt=halt), "linked Fault-call metadata differs")
         require(binding.section_bytes(image, origin, len(wanted)) == wanted, "linked fault-call body differs")
-        if vector:
+        if halt:
+            require(origin == private(symbols) and returns == [origin + 0x392, origin + 0xa7d] and
+                    wanted[0x491:0x49a] == bytes.fromhex("e9 00 00 00 00 fa f4 eb fd"),
+                    "unexpected stop termination or provider return")
+            require(wanted[PRIVATE_OFFSET:] == transfer_wrapper(), "stop transfer export changed")
+        elif vector:
             code = bytearray(bytes.fromhex("55 48 89 e5 48 81 ec 80 00 00 00"))
             lanes = [b"\x48\x8b\x87" + struct.pack("<i", i * 8) for i in range(4)]
             lanes.extend((bytes.fromhex("48 89 f0"), bytes.fromhex("48 89 d0")))
@@ -97,3 +125,17 @@ def bind_images(images, symbols, raw):
             code += bytes.fromhex("48 8b 85 c0 ff ff ff c9 c3")
             require(wanted[0x121e:] == code and origin + 0x121e == symbols[SYMBOL], "stop vector export differs")
     return returns
+
+
+def transfer_wrapper():
+    # This export accepts an aligned stack with no return address. The
+    # two live u64 values arrive in RAX and RDX, before RAX is reused.
+    code = bytearray(bytes.fromhex("55 48 89 e5 48 81 ec 90 00 00 00"))
+    code += bytes.fromhex("48 89 85 98 ff ff ff 48 89 95 a8 ff ff ff")
+    for i in range(4):
+        code += bytes.fromhex("48 8b 87") + struct.pack("<i", i * 8)
+        code += bytes.fromhex("48 89 85") + struct.pack("<i", i * 8 - 136)
+    code += bytes.fromhex("48 8d bd 78 ff ff ff 48 8d b5 b8 ff ff ff")
+    require(len(code) == JUMP_OFFSET, "tail branch offset changed")
+    code += b"\xe9" + struct.pack("<i", -(PRIVATE_OFFSET + JUMP_OFFSET + 5))
+    return bytes(code)
