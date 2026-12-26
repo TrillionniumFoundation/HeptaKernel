@@ -21,6 +21,10 @@ from disk_init_fault_controls_guest_evidence import TRACE
 from disk_init_strict_qmp_transport import QMP, bound_journal, physical_words, strict_json
 from virtio_blk_legacy_support import elf
 
+LOW_MEMORY = {"low-admit": "12288K", "low-claim": "12440K"}
+ENOMEM = 2**64 - 12
+ADMIT = "native_disk_init_memory_admit"
+RESOURCES = "native_disk_init_boot_resources"
 MEMORY = "native_disk_init_memory_paging"
 ALLOCATE = "native_disk_init_memory_start"
 PUBLISH = "native_disk_init_paging_start"
@@ -43,14 +47,57 @@ def stimulus(case):
     return disk(program)
 
 
-def trace_points(symbols):
+def startup_trace(s):
+    top = s["boot_top"]
+    combined = RESOURCES in s
+    rows = []
+    if combined:
+        rows.append((RESOURCES, dict(RIP=s[RESOURCES], RSP=top - 8, RDI=s["boot_request"], RSI=184240,
+                                     RDX=s["paging_receipt"], RCX=464, R8=0x5F0000, R9=256)))
+    if MEMORY in s:
+        rows.append((MEMORY, dict(RIP=s[MEMORY], RSP=top - 8, RDI=s["boot_request"], RSI=184240,
+                                  RDX=s["pmm_init_state"], RCX=32, R8=s["paging_receipt"], R9=32)))
+    if MEMORY in s or combined:
+        # The export and coordinator consume 128 + (1376 or 1104) bytes.
+        before = top - (1504 if combined else 1232)
+        rows.extend([
+            (ALLOCATE, dict(RIP=s[ALLOCATE], RSP=before - 8, RDI=s["boot_work"], RSI=16384,
+                            RDX=s["pmm_metadata"], RCX=61504, R8=s["pmm_init_state"], R9=32)),
+            ("", dict(RIP=s["allocate_return"], RSP=before, RAX=0)),
+            (PUBLISH, dict(RIP=s[PUBLISH], RSP=before - 8, RDI=s["boot_request"], RSI=184240,
+                           RDX=s["paging_receipt"], RCX=32)),
+            ("", dict(RIP=s["publish_return"], RSP=before, RAX=0)),
+        ])
+    if MEMORY in s:
+        rows.append(("", dict(RIP=s["memory_paging_call_return"], RSP=top, RAX=0)))
+    if ACTIVATE in s:
+        rows.append((ACTIVATE, dict(RIP=s[ACTIVATE], RSP=top - 8, RDI=s["paging_reload_state"],
+                                    RSI=32, RDX=s["exec_fetch_context"], RCX=512, R8=0x5F0000, R9=256)))
+    if ACTIVATE in s or combined:
+        root = s["pml4"]
+        # The private activation body consumes 1040 bytes. Its CR3/PIC
+        # helper consumes 1120 more before calling the two terminals.
+        outer = top - (1504 if combined else 128) - 1040
+        inner = outer - 1120
+        returned = "boot_resources_call_return" if combined else "device_activate_call_return"
+        rows.extend([
+            (RELOAD, dict(RIP=s[RELOAD], RSP=inner - 8, RDI=root, RSI=root, RDX=32, CR3=root)),
+            ("", dict(RIP=s["reload_return"], RSP=inner, RAX=0, CR3=root)),
+            (PIC, dict(RIP=s[PIC], RSP=inner - 8, CR3=root)),
+            ("", dict(RIP=s["pic_return"], RSP=inner, RAX=0, CR3=root)),
+            (PREPARE, dict(RIP=s[PREPARE], RSP=outer - 8, RDI=s["exec_fetch_context"],
+                           RSI=512, RDX=0x5F0000, RCX=256, CR3=root)),
+            ("", dict(RIP=s["prepare_return"], RSP=outer, RAX=0)),
+            ("", dict(RIP=s[returned], RSP=top, RAX=0)),
+        ])
+    return rows
+
+
+def trace_points(symbols, case=None):
     points = [symbols[SYMBOL], *(symbols["boot_observe_" + event + "_return"] for event in EVENTS)]
-    if MEMORY in symbols:
-        points.extend(symbols[name] for name in (MEMORY, ALLOCATE, "allocate_return",
-                                                  PUBLISH, "publish_return", "memory_paging_call_return"))
-    if ACTIVATE in symbols:
-        points.extend(symbols[name] for name in (ACTIVATE, RELOAD, "reload_return", PIC, "pic_return",
-                                                PREPARE, "prepare_return", "device_activate_call_return"))
+    points.extend(expected["RIP"] for _, expected in startup_trace(symbols))
+    if case in LOW_MEMORY:
+        points.extend((symbols[ADMIT], symbols["memory_call_return"]))
     require(len(points) == len(set(points)), "trace points overlap")
     return points
 
@@ -58,7 +105,10 @@ def trace_points(symbols):
 def check_trace(text, symbols, case):
     matches = list(TRACE.finditer(text))
     events = (0, 1, 2 if case in ("exit", "ud2") else 4)
-    points = trace_points(symbols)
+    if case in LOW_MEMORY:
+        require(RESOURCES in symbols, "low-memory cases require the resource profile")
+        events = (0,) if case == "low-admit" else (0, 1)
+    points = trace_points(symbols, case)
     top = symbols["boot_top"]
     boundaries = []
     for event in events:
@@ -66,39 +116,22 @@ def check_trace(text, symbols, case):
                                         RSI=512, RDX=event, RCX=top if event == 0 else 0)))
         boundaries.append(("", dict(RIP=points[event + 1], RSP=top,
                                     RAX=EXPECTED[case][1] if event == 4 else 0)))
-        if event == 1 and MEMORY in symbols:
-            # Two native prologues and returns consume 8 + 120 + 8 + 1096
-            # bytes before the inner call pushes its own return address.
-            pre_call = top - 1232
+        if event == 0 and case in LOW_MEMORY:
+            end = symbols["__kernel_end"]
             boundaries.extend([
-                (MEMORY, dict(RIP=points[6], RSP=top - 8, RDI=symbols["boot_request"], RSI=184240,
-                              RDX=symbols["pmm_init_state"], RCX=32, R8=symbols["paging_receipt"], R9=32)),
-                (ALLOCATE, dict(RIP=points[7], RSP=pre_call - 8, RDI=symbols["boot_work"], RSI=16384,
-                                RDX=symbols["pmm_metadata"], RCX=61504, R8=symbols["pmm_init_state"], R9=32)),
-                ("", dict(RIP=points[8], RSP=pre_call, RAX=0)),
-                (PUBLISH, dict(RIP=points[9], RSP=pre_call - 8, RDI=symbols["boot_request"], RSI=184240,
-                               RDX=symbols["paging_receipt"], RCX=32)),
-                ("", dict(RIP=points[10], RSP=pre_call, RAX=0)),
-                ("", dict(RIP=points[11], RSP=top, RAX=0)),
+                (ADMIT, dict(RIP=symbols[ADMIT], RSP=top - 8, RDI=0, RSI=1048576, RDX=end,
+                             RCX=0x5DF000 - end, R8=symbols["boot_request"], R9=184240)),
+                ("", dict(RIP=symbols["memory_call_return"], RSP=top,
+                          RAX=ENOMEM if case == "low-admit" else 0)),
             ])
-        if event == 1 and ACTIVATE in symbols:
-            root = symbols["pml4"]
-            # Export and owner frames consume 128 + 1040 bytes. The private
-            # activation body uses 1120 more before CR3 and PIC calls.
-            outer = top - 1168
-            inner = outer - 1120
-            boundaries.extend([
-                (ACTIVATE, dict(RIP=symbols[ACTIVATE], RSP=top - 8, RDI=symbols["paging_reload_state"],
-                                RSI=32, RDX=symbols["exec_fetch_context"], RCX=512, R8=0x5F0000, R9=256)),
-                (RELOAD, dict(RIP=symbols[RELOAD], RSP=inner - 8, RDI=root, RSI=root, RDX=32, CR3=root)),
-                ("", dict(RIP=symbols["reload_return"], RSP=inner, RAX=0, CR3=root)),
-                (PIC, dict(RIP=symbols[PIC], RSP=inner - 8, CR3=root)),
-                ("", dict(RIP=symbols["pic_return"], RSP=inner, RAX=0, CR3=root)),
-                (PREPARE, dict(RIP=symbols[PREPARE], RSP=outer - 8, RDI=symbols["exec_fetch_context"],
-                               RSI=512, RDX=0x5F0000, RCX=256, CR3=root)),
-                ("", dict(RIP=symbols["prepare_return"], RSP=outer, RAX=0)),
-                ("", dict(RIP=symbols["device_activate_call_return"], RSP=top, RAX=0)),
-            ])
+        if event == 1:
+            startup = startup_trace(symbols)
+            if case == "low-claim":
+                # Return directly from first claim. Keep all subsequent
+                # provider entries in the trace filter to detect execution.
+                startup = [*startup[:3], startup[-1]]
+                startup[2][1]["RAX"] = startup[3][1]["RAX"] = ENOMEM
+            boundaries.extend(startup)
     require(len(matches) == len(boundaries) == len(re.findall(r"^\s*Trace\b", text, re.M | re.I)),
             "trace count")
     observed = []
@@ -118,13 +151,17 @@ def check_trace(text, symbols, case):
 
 
 def check_snapshot(case, state, cpu, symbols, record):
-    phase, diagnostic = EXPECTED[case]
+    if case in LOW_MEMORY:
+        phase, diagnostic = (1 if case == "low-admit" else 2), ENOMEM
+    else:
+        phase, diagnostic = EXPECTED[case]
     entered = case in ("exit", "ud2")
     require(state[:4] == [int.from_bytes(b"HDKINIT1", "little"), 1, phase, diagnostic],
             f"wrong terminal state {state[:4]}")
     require(state[13] == int(entered) and state[29] == symbols["boot_top"] and
             state[15] == int(case != "exit"), "entry count, caller stack or stop differs")
-    require(state[16:19] == [1, 0, 1], "memory admission failed")
+    admission = [1, ENOMEM if case == "low-admit" else 0, int(case not in LOW_MEMORY)]
+    require(state[16:19] == admission, "memory admission observations differ")
     require(state[27:29] == ([42, 60] if case == "exit" else [0, 0]), "exit record differs")
     if case == "ud2":
         require(record[15:19] == [6, 0, ENTRY, 0x43], "guest fault was not a CPL3 UD2")
@@ -135,11 +172,15 @@ def check_snapshot(case, state, cpu, symbols, record):
             re.findall(r"\bRIP=([0-9a-f]+)", cpu, re.I) == [f"{halt:016x}"], "unexpected halt")
 
 
-def command(qemu, board, kernel, folder, symbols, fd):
+def command(qemu, board, kernel, folder, symbols, fd, case=None):
     args = qemu_args(qemu, board, kernel, folder / "ext2.img")
+    if case in LOW_MEMORY:
+        args[args.index("-m") + 1] = LOW_MEMORY[case]
     args += ["-chardev", "socket,id=qmp,fd=" + str(fd), "-mon", "chardev=qmp,mode=control",
-             "-d", "exec,cpu,nochain", "-dfilter", ",".join(f"0x{x:x}+1" for x in trace_points(symbols)),
+             "-d", "exec,cpu,nochain", "-dfilter", ",".join(f"0x{x:x}+1" for x in trace_points(symbols, case)),
              "-D", str(folder / "trace.log")]
+    if RESOURCES in symbols:
+        args += ["-icount", "shift=0,align=off,sleep=on"]
     return args
 
 
@@ -147,14 +188,14 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     folder = output / (board + "-" + case)
     args = strict_json((folder / "command.json").read_bytes())
     fd = re.fullmatch(r"socket,id=qmp,fd=(\d+)", args[args.index("-chardev") + 1])
-    require(fd and args == command(qemu, board, kernel, folder, symbols, int(fd[1])), "command differs")
+    require(fd and args == command(qemu, board, kernel, folder, symbols, int(fd[1]), case), "command differs")
     image = folder / "ext2.img"
     require(image.read_bytes() == stimulus(case), "case disk differs")
     require(not (folder / "qemu.log").read_bytes(), "unexpected emulator diagnostics")
     journal = bound_journal((folder / "qmp.jsonl").read_bytes(), (folder / "qmp-wire.jsonl").read_bytes(),
                             row["started_ns"], row["finished_ns"])
     tx = journal["transactions"]
-    terminal_commands = 6 + (ACTIVATE in symbols)
+    terminal_commands = 6 + (ACTIVATE in symbols) + 2 * (RESOURCES in symbols) + (case in LOW_MEMORY)
     require(len(tx) >= terminal_commands + 2 and tx[0]["request"]["execute"] == "qmp_capabilities", "QMP startup differs")
     poll = f"xp /32gx 0x{symbols['runtime_state']:x}"
 
@@ -193,8 +234,18 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     record = physical_words(fault_read, monitor(fault, fault_read))
     if activation:
         reads = f"xp /4gx 0x{symbols['paging_reload_state']:x}"
-        require(physical_words(reads, monitor(activation[0], reads)) == [1, 0, 1, 0] and
-                state[6] == state[18] == 1, "activation status or device count differs")
+        wanted = [0] * 4 if case in LOW_MEMORY else [1, 0, 1, 0]
+        require(physical_words(reads, monitor(activation[0], reads)) == wanted and
+                state[6] == state[18] == int(case not in LOW_MEMORY), "activation or device count differs")
+    if RESOURCES in symbols:
+        reads = f"xp /4gx 0x{symbols['pmm_init_state']:x}"
+        wanted = [0] * 4 if case == "low-admit" else [1, 0, 1, ENOMEM if case == "low-claim" else 0]
+        require(physical_words(reads, monitor(activation[1], reads)) == wanted,
+                "PMM or first-claim observation differs")
+    if case in LOW_MEMORY:
+        reads = f"xp /4gx 0x{symbols['paging_receipt']:x}"
+        require(physical_words(reads, monitor(activation[2], reads)) == [0] * 4,
+                "unexpected paging receipt after memory refusal")
     check_snapshot(case, state, monitor(cpu, "info registers"), symbols, record)
     trace = folder / "trace.log"
     expected = dict(board=board, case=case, started_ns=row["started_ns"], finished_ns=row["finished_ns"],
@@ -212,7 +263,7 @@ def guest(qemu, kernel, symbols, output, board, case):
     image.write_bytes(stimulus(case))
     initial = digest(image)
     parent, child = socket.socketpair()
-    args = command(qemu, board, kernel, folder, symbols, child.fileno())
+    args = command(qemu, board, kernel, folder, symbols, child.fileno(), case)
     (folder / "command.json").write_text(json.dumps(args, indent=2) + "\n")
     started = time.monotonic_ns()
     proc = monitor = None
@@ -222,6 +273,18 @@ def guest(qemu, kernel, symbols, output, board, case):
         child.close()
         monitor = QMP(parent, folder / "qmp.jsonl")
         deadline = time.monotonic() + 120
+        final_event = "handoff" if case in ("exit", "ud2") else "refusal"
+        last = symbols["boot_observe_" + final_event + "_return"]
+        if case in LOW_MEMORY:
+            last = symbols["memory_call_return" if case == "low-admit" else "boot_resources_call_return"]
+        marker = f"/{last:016x}/".encode()
+        # Avoid interrupting a filtered TCG block with a monitor request.
+        # The trace is only a scheduling hint. The stopped QMP snapshot and
+        # the full ordered CPU record are still mandatory on every launch.
+        while time.monotonic() < deadline - 90:
+            if proc.poll() is not None or (trace.exists() and marker in trace.read_bytes()):
+                break
+            time.sleep(0.1)
         while time.monotonic() < deadline:
             time.sleep(0.1)
             state = monitor.physical(symbols["runtime_state"], 32)
@@ -237,8 +300,12 @@ def guest(qemu, kernel, symbols, output, board, case):
         require(monitor.command("query-status")["running"] is False, "guest resumed")
         state = monitor.physical(symbols["runtime_state"], 32)
         record = monitor.physical(symbols["fault_record"], 32)
-        if ACTIVATE in symbols:
+        if ACTIVATE in symbols or RESOURCES in symbols:
             monitor.physical(symbols["paging_reload_state"], 4)
+        if RESOURCES in symbols:
+            monitor.physical(symbols["pmm_init_state"], 4)
+        if case in LOW_MEMORY:
+            monitor.physical(symbols["paging_receipt"], 4)
         monitor.command("quit")
         require(proc.wait(timeout=10) == 0, "QEMU quit failed")
     finally:
@@ -272,7 +339,9 @@ def checked_symbols(build):
     report = strict_json((build / "report.json").read_bytes())
     coordinated = "memory_paging" in report
     activated = "device_activation" in report
-    require(report["status"] == "PASS" and report["native_objects"] == 103 + coordinated + activated and
+    combined = "boot_resources" in report
+    require(not (combined and (coordinated or activated)), "conflicting resource profiles")
+    require(report["status"] == "PASS" and report["native_objects"] == 103 + coordinated + activated + combined and
             report["helper_sha256"] == digest(build / "boot-observe.o") and
             report["source_sha256"] == digest(SOURCE) and report["image_sha256"] == digest(kernel),
             "expected an unchanged observer build")
@@ -290,16 +359,24 @@ def checked_symbols(build):
         require(len(calls) == 2, "expected two provider calls")
         symbols["allocate_return"], symbols["publish_return"] = [origin + row[0] + 4 for row in calls]
     require((ACTIVATE in symbols) == activated, "activation profile mismatch")
-    if activated:
-        import disk_init_device_activate as activation
-        obj = build / "device-activate.o"
-        component = report["device_activation"]
-        require(component["source_sha256"] == sha256(activation.source()).hexdigest() and
-                component["object_sha256"] == digest(obj), "activation changed")
-        raw = obj.read_bytes()
-        origin = symbols[ACTIVATE] - elf(raw)["symbols"][ACTIVATE]["value"]
-        observed = activation.contract.inspect_object(raw, imports=activation.IMPORTS, exports=activation.EXPORTS)
+    require((RESOURCES in symbols) == combined, "resource profile mismatch")
+    if activated or combined:
+        import bootcall_contract
         returns = {RELOAD: "reload_return", PIC: "pic_return", PREPARE: "prepare_return"}
+        if combined:
+            import disk_init_boot_resources as owner
+            obj = build / "boot-resources.o"
+            component = report["boot_resources"]
+            returns.update({ALLOCATE: "allocate_return", PUBLISH: "publish_return"})
+        else:
+            import disk_init_device_activate as owner
+            obj = build / "device-activate.o"
+            component = report["device_activation"]
+        require(component["source_sha256"] == sha256(owner.source()).hexdigest() and
+                component["object_sha256"] == digest(obj), "bootcall source or object changed")
+        raw = obj.read_bytes()
+        origin = symbols[owner.SYMBOL] - elf(raw)["symbols"][owner.SYMBOL]["value"]
+        observed = bootcall_contract.inspect_object(raw, imports=owner.IMPORTS, exports=owner.EXPORTS)
         for call in observed["relocations"]:
             symbols[returns[call["target"]]] = origin + call["offset"] + 4
     return kernel, report, symbols
@@ -311,12 +388,17 @@ def main():
     parser.add_argument("--qemu", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--replay", action="store_true", help="check saved files without launching guests")
+    parser.add_argument("--resource-refusals", action="store_true",
+                        help="also boot with insufficient admission and first-claim RAM")
     args = parser.parse_args()
     output = args.output.resolve()
     build = args.build.resolve()
     qemu = args.qemu.resolve(strict=True)
     kernel, report, symbols = checked_symbols(build)
     cases = [(board, case) for case in EXPECTED for board in ("pc", "q35")]
+    if args.resource_refusals:
+        require(RESOURCES in symbols, "resource refusals require --resource-compiler")
+        cases += [(board, case) for case in LOW_MEMORY for board in ("pc", "q35")]
     if args.replay:
         saved = strict_json((output / "report.json").read_bytes())
         rows = [replay(row, qemu, kernel, symbols, output, board, case)

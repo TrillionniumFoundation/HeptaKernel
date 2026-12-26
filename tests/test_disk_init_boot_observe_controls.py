@@ -23,13 +23,14 @@ def controls(args):
             _, _, cls.symbols = guest.checked_symbols(args.build)
             cls.coordinated = guest.MEMORY in cls.symbols
             cls.activated = guest.ACTIVATE in cls.symbols
+            cls.combined = guest.RESOURCES in cls.symbols
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
             if digest(ARCHIVE) != ARCHIVE_SHA:
                 raise ValueError("unexpected baseline")
             with tarfile.open(ARCHIVE) as archive:
                 cls.base = json.loads(archive.extractfile("candidate-build/report.json").read())
-            bind_transport(cls.image, cls.symbols, cls.base, True, cls.coordinated, cls.activated)
+            bind_transport(cls.image, cls.symbols, cls.base, True, cls.coordinated, cls.activated, cls.combined)
 
         def test_machine_transport(self):
             sites = [f"boot_observe_{event}_{suffix}" for event in guest.EVENTS
@@ -40,6 +41,9 @@ def controls(args):
             if self.activated:
                 sites += ["device_activate_arguments_site", "device_activate_call_site",
                           "device_activate_call_return"]
+            if self.combined:
+                sites += ["boot_resources_arguments_site", "boot_resources_call_site",
+                          "boot_resources_call_return"]
             for site in sites:
                 with self.subTest(boundary=site):
                     image = deepcopy(self.image)
@@ -49,7 +53,16 @@ def controls(args):
                     raw[at] ^= 1
                     text["data"] = bytes(raw)
                     with self.assertRaises(ValueError):
-                        bind_transport(image, self.symbols, self.base, True, self.coordinated, self.activated)
+                        bind_transport(image, self.symbols, self.base, True, self.coordinated,
+                                       self.activated, self.combined)
+            if self.combined:
+                for field in ("memory_start_counters_end", "pmm_metadata", "boot_work", "paging_receipt",
+                              "pic_mask_state", "CTX"):
+                    with self.subTest(root=field):
+                        changed = dict(self.symbols)
+                        changed[field] += 8
+                        with self.assertRaises(ValueError):
+                            bind_transport(self.image, changed, self.base, True, resources=True)
 
         def test_cpu_and_order(self):
             first, second, *_ = guest.TRACE.finditer(self.trace)
@@ -61,16 +74,19 @@ def controls(args):
                 self.trace.replace("RCX=000000000043d000", "RCX=000000000043cff8", 1),
                 self.trace.replace("RAX=fffffffffffffff8", "RAX=00000000fffffff8"),
             ]
-            if self.coordinated:
+            if self.coordinated or self.combined:
                 changes += [self.trace.replace("RSI=000000000002cfb0", "RSI=000000000002cfaf", 1),
                             self.trace.replace("RDI=0000000000429000", "RDI=0000000000428ff8", 1),
                             self.trace.replace(guest.PUBLISH, guest.ALLOCATE, 1)]
-            if self.activated:
+            if self.activated or self.combined:
                 changes += [self.trace.replace(guest.PIC, guest.RELOAD, 1),
                             self.trace.replace(guest.PREPARE, guest.PIC, 1),
                             self.trace.replace("RDI=000000000041f000", "RDI=000000000041f008", 1),
                             self.trace.replace("CR3=000000000041f000", "CR3=000000000041f018"),
                             self.trace.replace("RDX=00000000005f0000", "RDX=00000000005f0001")]
+            if self.combined:
+                changes += [self.trace.replace("RCX=00000000000001d0", "RCX=00000000000001cf", 1),
+                            self.trace.replace("RDX=00000000004c1460", "RDX=00000000004c1468", 1)]
             for i, changed in enumerate(changes):
                 with self.subTest(change=i):
                     self.assertTrue(changed != self.trace, "mutation did not change the trace")
@@ -78,6 +94,32 @@ def controls(args):
                         guest.check_trace(changed, self.symbols, "dynamic")
             with self.assertRaises(ValueError):
                 guest.check_trace(self.trace, self.symbols, "bad-magic")
+
+        def test_refusal_traces(self):
+            if not self.combined or not (args.output / "pc-low-admit").exists():
+                return
+            traces = {name: (args.output / f"pc-{name}/trace.log").read_text()
+                      for name in guest.LOW_MEMORY}
+            for name, trace in traces.items():
+                guest.check_trace(trace, self.symbols, name)
+            admit, claim = traces["low-admit"], traces["low-claim"]
+            status = f"RAX={guest.ENOMEM:016x}"
+            normal = list(guest.TRACE.finditer(self.trace))
+            publish = next(i for i, row in enumerate(normal) if row[6] == guest.PUBLISH)
+            extra = self.trace[normal[publish].start():normal[publish + 1].start()]
+            changes = [
+                ("low-admit", admit.replace(status, "RAX=0000000000000000")),
+                ("low-admit", claim),
+                ("low-claim", claim.replace(status, "RAX=00000000fffffff4", 1)),
+                ("low-claim", claim.replace(status, "RAX=0000000000000000")),
+                ("low-claim", claim + extra),
+                ("low-claim", admit),
+            ]
+            for index, (case, trace) in enumerate(changes):
+                with self.subTest(refusal=index):
+                    self.assertTrue(trace != traces[case], "refusal mutation did not change trace")
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(trace, self.symbols, case)
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(Controls)
     if not unittest.TextTestRunner().run(suite).wasSuccessful():
         raise SystemExit(1)
