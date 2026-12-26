@@ -433,16 +433,27 @@ def bootstrap_prefix(symbols):
     return bytes(value)
 
 
-def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imagecall=False, earlycall=False, pipeline=False):
+def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imagecall=False, earlycall=False, pipeline=False,
+          bootflow=False):
     require(type(imagecall) is bool, 'invalid image transport profile')
     require(type(earlycall) is bool, 'invalid early startup transport profile')
     require(type(pipeline) is bool and pipeline == ('native_disk_init_pipeline' in symbols) and
             (not pipeline or (imagecall and earlycall)), 'incomplete pipeline transport')
+    require(type(bootflow) is bool and bootflow == ('native_disk_init_bootflow' in symbols) and
+            (not bootflow or (imagecall and earlycall and entrycall and not pipeline)),
+            'incomplete boot flow transport')
     profiles = {}
     nested = {}
+    if bootflow:
+        import disk_init_bootflow as coordinator
+        profiles['bootflow'] = (coordinator, 80, 200)
+        nested = coordinator.contract.STACK_EDGES
+        origin = coordinator.contract.private_address(symbols)
+        native_frames = {coordinator.contract.EARLY: 928, coordinator.contract.IMAGE: 352}
     if pipeline:
         import disk_init_pipeline as coordinator
         profiles['pipeline'] = (coordinator, 64, 184)
+        native_frames = {coordinator.contract.EARLY: 656, coordinator.contract.IMAGE: 656}
         nested = coordinator.contract.STACK_EDGES
         origin = coordinator.contract.private_address(symbols)
     if imagecall:
@@ -609,11 +620,11 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
                  if lo <= call['target'] < hi and not lo <= call['address'] < hi]
         if profile.contract.SYMBOL in nested:
             first, call, lanes = nested[profile.contract.SYMBOL]
-            # The pipeline's saved frame pointer and 656-byte private frame
+            # The saved frame pointer and the caller's private frame
             # precede this provider's arguments. Require each push and the
             # immediate cleanup to be reached by the decoded call graph.
             site = origin + call
-            debt = 8 + 656 + stack_bytes
+            debt = 8 + native_frames[profile.contract.SYMBOL] + stack_bytes
             required_sites = [origin + first + 8 * i + 7 for i in range(len(lanes))] + [site, site + 5]
             require(8 * len(lanes) == stack_bytes, 'wrong nested argument stack size')
         else:
@@ -628,6 +639,19 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         argument_proof[key + '_argument_reads'] = [owner + offset for offset, _ in profile.READS]
         argument_proof[key + '_call_site'] = sites[0]['address']
         argument_proof[key + '_call_debt'] = debt
+    if bootflow:
+        target = symbols[entry.contract.SYMBOL]
+        lo, hi = analyzer._span(target)
+        calls = [call for row in analyzer.functions.values() for call in row['calls']
+                 if lo <= call['target'] < hi and not lo <= call['address'] < hi]
+        require(len(calls) == 1 and calls[0]['target'] == target and calls[0]['address'] == origin + 0x9a9
+                and calls[0]['caller_debt'] == 936, 'unbound user entry caller')
+        require(not any(ins.operation in ('jmp', *CONDITIONAL) and
+                        origin + 0x96d < direct_target(ins) <= origin + 0x9a9
+                        for ins in (instructions[at] for at in analyzer.decoded_reachable)),
+                'user entry call bypasses its arguments')
+        argument_proof['user_entry_call_site'] = calls[0]['address']
+        argument_proof['user_entry_call_debt'] = calls[0]['caller_debt']
     require(all(identity(path) == receipt for path, receipt in profile_sources.items()), 'stack profiles changed')
     enter_calls = [call for row in analyzer.functions.values() for call in row['calls']
                    if enter_region[0] <= call['target'] < enter_region[1] and

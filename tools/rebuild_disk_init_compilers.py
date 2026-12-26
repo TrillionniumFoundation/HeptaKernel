@@ -57,6 +57,16 @@ PROFILES = {
     "pipeline": ("compatibility/hia-pipeline/toolchain-lock.json", "tools/hia_pipeline_overlay.py",
                  "src/disk_init_pipeline.hepta",
                  "6182e95ef808f68c0a7ca7a4e95f28b055d09a296c693ee5ca48ec1321c1a9d3"),
+    "bootflow": ("compatibility/hia-bootflow/toolchain-lock.json", "tools/hia_bootflow_overlay.py",
+                 "src/disk_init_bootflow.hepta",
+                 "f7f42f01b6552a576a992af70c5ca47cb733554363ea98094df0dc28aa155ff9"),
+}
+BOOTFLOW_INPUTS = {
+    "compatibility/hia-bootflow/toolchain-lock.json": "4a7142bfdf2d55163fbc2fa10df8890e69ab4616419e24e5779aeb0f52c4a61d",
+    "tools/hia_bootflow_overlay.py": "4a96420295cddd1670d6f15aadf542d3539cbc58457735d5bb4998c235b99850",
+    "src/disk_init_bootflow.hepta": "a694fc502c8f7b15c80931b899ab204898c944abd88a33df23474a8929537cf8",
+    "tools/hia_imagecall_overlay.py": "146f5c68aadab5e4b4f1211bcd790551084972606ac6ff3d60665708a72ac8c7",
+    "tools/hia_pipeline_overlay.py": "752be07f3a79d2f77263623cfb39ba69513e0c884b3d0fb5a3a0565db0f2e0c3",
 }
 PIPELINE_INPUTS = {
     "compatibility/hia-pipeline/toolchain-lock.json": "8aaa6ee0cac9e3a5761d755e05b6a4b14855fbdd888643233757f40256e42dfb",
@@ -141,7 +151,7 @@ def checked(path, expected):
 
 def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loader=False,
            with_snapcall=False, with_launchcall=False, with_framecall=False, with_readycall=False, with_admitcall=False, with_entrycall=False,
-           with_imagecall=False, with_earlycall=False, with_pipeline=False):
+           with_imagecall=False, with_earlycall=False, with_pipeline=False, with_bootflow=False):
     manifest = json.loads(checked(MANIFEST, MANIFEST_SHA))
     if with_timer:
         manifest["kernel"].update(TIMER_INPUTS)
@@ -159,6 +169,8 @@ def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loa
         manifest["kernel"].update(READY_INPUTS)
     if with_admitcall:
         manifest["kernel"].update(ADMIT_INPUTS)
+    if with_bootflow:
+        manifest["kernel"].update(BOOTFLOW_INPUTS)
     if with_pipeline:
         manifest["kernel"].update(PIPELINE_INPUTS)
     if with_earlycall:
@@ -184,7 +196,8 @@ def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loa
                 or (name == "launchcall" and not with_launchcall) or (name == "framecall" and not with_framecall)
                 or (name == "readycall" and not with_readycall) or (name == "admitcall" and not with_admitcall)
                 or (name == "entrycall" and not with_entrycall) or (name == "imagecall" and not with_imagecall)
-                or (name == "earlycall" and not with_earlycall) or (name == "pipeline" and not with_pipeline)):
+                or (name == "earlycall" and not with_earlycall) or (name == "pipeline" and not with_pipeline)
+                or (name == "bootflow" and not with_bootflow)):
             continue
         lock = locks[name] = json.loads(files["kernel/" + lock_path])
         require(lock["core_authoring_commit"] == core["commit"] and
@@ -279,14 +292,14 @@ def check_tree(output, locks):
 
 def restore(root, kernel_compiler, output, verify=False, *, with_timer=False, with_anon=False, with_loader=False,
            with_snapcall=False, with_launchcall=False, with_framecall=False, with_readycall=False, with_admitcall=False, with_entrycall=False,
-           with_imagecall=False, with_earlycall=False, with_pipeline=False):
+           with_imagecall=False, with_earlycall=False, with_pipeline=False, with_bootflow=False):
     require(not output.is_symlink(), "linked compiler root")
     output = output.resolve()
     options = dict(with_timer=with_timer, with_anon=with_anon, with_loader=with_loader,
                    with_snapcall=with_snapcall, with_launchcall=with_launchcall, with_framecall=with_framecall,
                    with_readycall=with_readycall, with_admitcall=with_admitcall,
                    with_entrycall=with_entrycall, with_imagecall=with_imagecall, with_earlycall=with_earlycall,
-                   with_pipeline=with_pipeline)
+                   with_pipeline=with_pipeline, with_bootflow=with_bootflow)
     files, producer, locks = inputs(root, kernel_compiler, **options)
     if not verify:
         if output.exists():
@@ -328,6 +341,7 @@ if __name__ == "__main__":
     parser.add_argument("--with-loader", action="store_true", help="also reproduce the Load-call compiler")
     parser.add_argument("--with-snapcall", action="store_true", help="also reproduce the Snap-call compiler")
     parser.add_argument("--with-launchcall", action="store_true", help="also reproduce the Launch-call compiler")
+    parser.add_argument("--with-bootflow", action="store_true", help="also reproduce the eight-view boot compiler")
     parser.add_argument("--with-pipeline", action="store_true", help="also reproduce the boot pipeline compiler")
     parser.add_argument("--with-earlycall", action="store_true", help="also reproduce the Early-call compiler")
     parser.add_argument("--with-imagecall", action="store_true", help="also reproduce the Image-call compiler")
@@ -343,4 +357,4 @@ if __name__ == "__main__":
                              with_framecall=args.with_framecall, with_readycall=args.with_readycall,
                               with_admitcall=args.with_admitcall, with_entrycall=args.with_entrycall,
                               with_imagecall=args.with_imagecall, with_earlycall=args.with_earlycall,
-                              with_pipeline=args.with_pipeline), sort_keys=True))
+                              with_pipeline=args.with_pipeline, with_bootflow=args.with_bootflow), sort_keys=True))

@@ -192,6 +192,10 @@ def bind(image, s, *, context=False, loader=False, prepared=False, entrycall=Fal
         require(binding.section_bytes(image, s["user_context_request"], 80, section=".rodata") == expected and
                 binding.section_bytes(image, s["context_request_copy"], 80, section=".data") == bytes(80),
                 "context request or destination differs")
+    if "native_disk_init_bootflow" in s:
+        from disk_init_bootflow import bind as bind_bootflow
+        require(context and loader and prepared and entrycall, "incomplete bootflow context")
+        return bind_bootflow(image, s)
     if context and not loader:
         code.extend(b"\xfc")
         rel(b"\x48\x8d\x35", "user_context_request")

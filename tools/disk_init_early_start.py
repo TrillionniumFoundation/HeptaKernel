@@ -86,6 +86,9 @@ boot_resources_owns_phase:
 
 
 def bind(image, s):
+    if "native_disk_init_bootflow" in s:
+        from disk_init_bootflow import bind as bind_bootflow
+        return bind_bootflow(image, s)
     if "native_disk_init_pipeline" in s:
         from disk_init_pipeline import bind as bind_pipeline
         return bind_pipeline(image, s)

@@ -60,6 +60,7 @@ DESCRIPTOR = "native_disk_init_descriptor_activate"
 EARLY = "native_disk_init_descriptor_admit"
 EARLY_START = "native_disk_init_early_start"
 PIPELINE = "native_disk_init_pipeline"
+BOOTFLOW = "native_disk_init_bootflow"
 DESCRIPTOR_START = "native_disk_init_descriptor_start"
 TABLES = "native_disk_init_descriptor_tables"
 IDT = "native_disk_init_idt_activate"
@@ -154,7 +155,33 @@ def allocation_trace(s, before, refusal):
     ]
 
 
+def bootflow_top(s):
+    return s["boot_top"] - (80 + 208 + 944 if BOOTFLOW in s else 0)
+
+
+def bootflow_trace(s):
+    top, end = s["boot_top"] - 80, s["__kernel_end"]
+    return [
+        (BOOTFLOW, dict(RIP=s[BOOTFLOW], RSP=top - 8, RDI=0, RSI=s["user_context_request"],
+                        RDX=end, RCX=0x5DF000 - end, R8=s["gdt"], R9=184320, R10=s["user_context"],
+                        CR3=s["pml4"], EFER=0xD00)),
+        ("", dict(RIP=s["bootflow_private"], RSP=top - 216, RBP=top - 16, RDI=top - 208,
+                  RSI=top - 80, RAX=54521856, CR3=s["pml4"], EFER=0xD00)),
+    ]
+
+
+def bootflow_return(s, status):
+    top = s["boot_top"] - 80
+    return [
+        (BOOTFLOW, dict(RIP=s["bootflow_private_return"], RSP=top - 208, RBP=top - 16,
+                        RAX=status, CR3=s["pml4"])),
+        ("", dict(RIP=s["bootflow_call_return"], RSP=top, RAX=status, CR3=s["pml4"])),
+    ]
+
+
 def pipeline_top(s):
+    if BOOTFLOW in s:
+        return bootflow_top(s)
     # Eight stack words, a 176-byte public export, a 656-byte private
     # frame and the two return addresses and saved frame pointers.
     return s["boot_top"] - (64 + 192 + 672 if PIPELINE in s else 0)
@@ -173,6 +200,8 @@ def pipeline_trace(s):
 
 
 def pipeline_return(s, status):
+    if BOOTFLOW in s:
+        return bootflow_return(s, status) if status else []
     top = s["boot_top"] - 64
     return [
         (PIPELINE, dict(RIP=s["pipeline_private_return"], RSP=top - 192, RBP=top - 16,
@@ -245,7 +274,7 @@ def check_ready_slots(s, words):
 
 
 def handoff_trace(s):
-    top = s["boot_top"] - (2384 if READY in s else 0) - (816 if ENTRYCALL in s else 0)
+    top = bootflow_top(s) - (2384 if READY in s else 0) - (816 if ENTRYCALL in s else 0)
     fixed = "timer_fixed_roots" in s
     if LAUNCH in s:
         # Include the ABI wrapper and every private frame above each terminal.
@@ -267,7 +296,7 @@ def handoff_trace(s):
                       RSP=top, RAX=0, **after)),
         ]
         if ENTRYCALL in s:
-            prepared = s["boot_top"] - 816
+            prepared = bootflow_top(s) - 816
             entry = prepared - 720
             registers = {name: 0 for name in ("RAX", "RBX", "RCX", "RDX", "RSI", "RDI", "RBP",
                                                "R8", "R9", "R10", "R11", "R12", "R13", "R14", "R15")}
@@ -323,6 +352,8 @@ def descriptor_trace(s):
         caller = pipeline_top(s) - 32
         end = s["__kernel_end"]
         last = dict(RAX=256, RBP=pipeline_top(s) + 656) if PIPELINE in s else dict(R10=s["paging_receipt"])
+        if BOOTFLOW in s:
+            last = dict(RAX=256, RBP=bootflow_top(s) + 928)
         rows[:0] = [
             (EARLY_START, dict(RIP=s[EARLY_START], RSP=caller - 8, RDI=0, RSI=s["user_context_request"],
                                RDX=end, RCX=0x5DF000 - end, R8=s["gdt"], R9=184320, **last,
@@ -330,11 +361,13 @@ def descriptor_trace(s):
             ("", dict(RIP=s["early_start_private"], RSP=caller - 168, RBP=caller - 16, RDI=caller - 160,
                       RSI=caller - 80, RAX=256, CR3=s["pml4"], EFER=0xD00)),
         ]
+    if BOOTFLOW in s:
+        return bootflow_trace(s) + rows
     return pipeline_trace(s) + rows if PIPELINE in s else rows
 
 
 def check_descriptor_registers(block, symbols, index):
-    index -= int(EARLY in symbols) + 2 * (EARLY_START in symbols) + 2 * (PIPELINE in symbols)
+    index -= int(EARLY in symbols) + 2 * (EARLY_START in symbols) + 2 * (PIPELINE in symbols or BOOTFLOW in symbols)
     expected_idt = (symbols["idt"], 4095) if index >= 6 else (0, 1023)
     expected_tr = (32, symbols["tss"], 103) if index >= 8 else (0, 0, 65535)
     for name, expected in (("GDT", (symbols["gdt"], 71)), ("IDT", expected_idt), ("TR", expected_tr)):
@@ -372,9 +405,21 @@ def snapshot_trace(s, short=False):
     return calls
 
 
+def image_top(s):
+    return pipeline_top(s) - (368 if BOOTFLOW in s else 0)
+
+
 def image_return(s, status):
-    rows = [("", dict(RIP=s["image_prepare_call_return"], RSP=pipeline_top(s) - 16,
+    rows = [("", dict(RIP=s["image_prepare_call_return"], RSP=image_top(s) - 16,
                       RAX=status, CR3=s["pml4"]))] if IMAGE_PREPARE in s else []
+    if BOOTFLOW in s:
+        top = bootflow_top(s)
+        rows.extend([
+            ("", dict(RIP=s["bootflow_image_return"], RSP=top, RBP=top + 928, RAX=status)),
+            ("", dict(RIP=s["bootflow_offset"], RSP=top - 8, RBP=top + 928, RDI=top, RSI=top + 128)),
+            ("", dict(RIP=s["bootflow_offset_return"], RSP=top, RBP=top + 928)),
+            ("", dict(RIP=s["bootflow_check_return"], RSP=top, RBP=top + 928, RAX=status)),
+        ])
     return rows + pipeline_return(s, status)
 
 
@@ -420,7 +465,7 @@ def loader_observations(read, s, entered):
 
 
 def anon_trace(s, page):
-    top = s["boot_top"] - (816 if ENTRYCALL in s else 0)
+    top = bootflow_top(s) - (816 if ENTRYCALL in s else 0)
     context = CONTEXT_COPY in s
     if READY in s:
         top -= 816
@@ -467,8 +512,10 @@ def anon_trace(s, page):
         rows.insert(0, (READY, dict(RIP=s[READY], RSP=top + 816 - 8, RDI=s["runtime_state"], RSI=69584,
                                     RDX=root, RCX=1680, R8=page, R9=4096, CR3=s["pml4"], EFER=0xD00)))
     if ENTRYCALL in s:
-        rows.insert(0, (ENTRYCALL, dict(RIP=s[ENTRYCALL], RSP=s["boot_top"] - 8, RDI=s["runtime_state"], RSI=69584,
+        rows.insert(0, (ENTRYCALL, dict(RIP=s[ENTRYCALL], RSP=bootflow_top(s) - 8, RDI=s["runtime_state"], RSI=69584,
                                         RDX=root, RCX=1680, R8=page, R9=4096, CR3=s["pml4"], EFER=0xD00)))
+        if BOOTFLOW in s:
+            rows[0][1].update(RAX=4096, RBP=bootflow_top(s) + 928)
     rows.append(("", dict(RIP=s["ready_anon_return" if READY in s else "anon_stack_call_return"], RSP=top, RAX=0)))
     return rows
 
@@ -554,7 +601,7 @@ def import_observations(read, s, case):
 
 def exec_top(s):
     # Two stacked words, a 128-byte public wrapper and a 320-byte HIA frame.
-    return pipeline_top(s) - (16 + 144 + 336 if IMAGE_PREPARE in s else 0)
+    return image_top(s) - (16 + 144 + 336 if IMAGE_PREPARE in s else 0)
 
 
 def request_trace(s):
@@ -599,8 +646,10 @@ def parser_trace(s, fetch, missing):
 
 def image_trace(s):
     entry = s[IMAGE_PREPARE]
-    top = pipeline_top(s) - 16
+    top = image_top(s) - 16
     last = dict(RAX=20480, RBP=pipeline_top(s) + 656) if PIPELINE in s else dict(R10=s["USER_LOAD"])
+    if BOOTFLOW in s:
+        last = dict(RAX=20480, RBP=image_top(s) + 352)
     # QEMU traces translation-block starts. At the private call boundary
     # RAX still holds the second stacked word, the fourth view's length.
     frame = dict(RSP=top - 152, RBP=top - 16, RDI=top - 144, RSI=top - 80, CR3=s["pml4"])
@@ -801,6 +850,8 @@ def trace_points(symbols, case=None):
         # Any post-handoff continuation in these successful guests is an error.
         require(symbols["enter_call_return"] == symbols[OUTCOME], "unexpected user-return boundary")
         points.extend((symbols["entry_terminal_return"], symbols["timer_handoff_call_return"]))
+        if BOOTFLOW in symbols:
+            points.extend((symbols["bootflow_entry_return"], symbols["bootflow_private_return"]))
     if DESCRIPTOR in symbols:
         points.extend(expected["RIP"] for _, expected in descriptor_trace(symbols))
     if (SNAPSHOT in symbols or SNAPSHOT_VIEWS in symbols):
@@ -897,6 +948,8 @@ def check_trace(text, symbols, case, *, stack_page=None):
         block = text[match.end():end]
         if DESCRIPTOR in symbols:
             check_descriptor_registers(block, symbols, i)
+        if BOOTFLOW in symbols and expected["RIP"] == symbols["bootflow_offset_return"] and stack_page is not None:
+            expected["RAX"] = stack_page - 0xc01000
         expected.setdefault("CPL", 0)
         for register, wanted in expected.items():
             actual = re.findall(r"\b" + register + r"\s*=([0-9a-f]+)", block, re.I)
@@ -1115,7 +1168,9 @@ def guest(qemu, kernel, symbols, output, board, case):
         monitor = QMP(parent, folder / "qmp.jsonl")
         deadline = time.monotonic() + 120
         final_event = "handoff" if case in USER_CASES else "refusal"
-        if PIPELINE in symbols and final_event == "refusal":
+        if BOOTFLOW in symbols and final_event == "refusal":
+            last = symbols["bootflow_call_return"]
+        elif PIPELINE in symbols and final_event == "refusal":
             last = symbols["pipeline_call_return"]
         elif EARLY_START in symbols and (case in LOW_MEMORY or case == SHORT):
             last = symbols["early_start_call_return"]
@@ -1230,7 +1285,7 @@ def checked_symbols(build):
     require(type(linked) is bool, "invalid observer selection")
     expected_objects = 102 + linked + coordinated + activated + combined + timer + descriptor + snapshot
     expected_objects += anon + captured + executed + loader + pages + ("prepare_user" in report)
-    expected_objects += ("early_start" in report) + ("pipeline" in report)
+    expected_objects += ("early_start" in report) + ("pipeline" in report) + ("bootflow" in report)
     expected_objects += ("descriptor_admit" in report) + ("user_entry" in report) + ("image_prepare" in report)
     expected_objects += ("fault_capture" in report) + ("callback_exit" in report) + ("callback_frame" in report)
     if "file_operations" in report:
@@ -1253,6 +1308,26 @@ def checked_symbols(build):
         require(report["helper_sha256"] == digest(build / "boot-observe.o") and
                 report["source_sha256"] == digest(SOURCE), "expected an unchanged observer build")
     symbols = {k: r["value"] for k, r in elf(kernel.read_bytes())["symbols"].items()}
+    require((BOOTFLOW in symbols) == ("bootflow" in report), "bootflow profile mismatch")
+    if BOOTFLOW in symbols:
+        import disk_init_bootflow as flow
+        meta = report["bootflow"]
+        obj = build / "bootflow.o"
+        require(PIPELINE not in symbols and ENTRYCALL in symbols and IMAGE_PREPARE in symbols and EARLY_START in symbols
+                and "compact12_import" in report.get("exec_result", {}) and "compact14_parser" in report["exec_result"]
+                and meta["source_sha256"] == flow.SOURCE_SHA and meta["compiler_sha256"] == flow.contract.COMPILER
+                and meta["metadata_sha256"] == sha256(flow.contract.metadata()).hexdigest()
+                and meta["stack_argument_bytes"] == 80 and (meta["object_sha256"], meta["early_sha256"],
+                meta["image_sha256"], meta["entry_sha256"]) == flow.PINS, "bootflow metadata differs")
+        returns = flow.verify([elf(kernel.read_bytes())], symbols, obj.read_bytes())
+        origin = flow.contract.private_address(symbols)
+        symbols["bootflow_private"] = origin
+        symbols["bootflow_private_return"] = origin + 0x14d7
+        symbols["bootflow_image_return"] = origin + 0x677
+        symbols["bootflow_offset"] = origin + 0x1043
+        symbols["bootflow_offset_return"] = origin + 0x6b4
+        symbols["bootflow_check_return"] = origin + 0x6f1
+        symbols["early_start_call_return"], symbols["bootflow_entry_return"], symbols["image_prepare_call_return"] = returns
     require((PIPELINE in symbols) == ("pipeline" in report), "pipeline profile mismatch")
     if PIPELINE in symbols:
         import disk_init_pipeline as sequence
