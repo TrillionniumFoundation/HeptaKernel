@@ -1,0 +1,126 @@
+  resident_ops:bool = call(n) {"function":"resident_call"}
+  before_resident:bool = bool.or(before_stack,stack_ops)
+  claim:bool = bool.or(before_resident,resident_ops)
+  branch stack_request stack(stu,stc,sta) resident_test(stu,stc,stn,sto,sta)
+block resident_test(res_u:mutbuf,res_c:mutbuf,res_n:u64,res_o:u64,res_a:u64)
+  resident_request:bool = call(res_n) {"function":"resident_call"}
+  branch resident_request resident(res_u,res_c,res_n,res_a) family_test(res_u,res_c,res_n,res_o,res_a)
+block resident(reu:mutbuf,rec:mutbuf,ren:u64,rea:u64)
+  resident_result:u64 = call(reu,rec,ren,rea) {"function":"resident_apply"}
+  ret(resident_result)
+fn resident_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  msync:u64 = const() {"value":26}
+  mincore:u64 = const() {"value":27}
+  sync:bool = compare.eq(n,msync)
+  core:bool = compare.eq(n,mincore)
+  selected:bool = bool.or(sync,core)
+  ret(selected)
+end
+fn resident_apply(u:mutbuf,c:mutbuf,n:u64,addr:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64,addr:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  length:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  arg:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  offset_mask:u64 = const() {"value":4095}
+  offset:u64 = bit.and(addr,offset_mask)
+  zero:u64 = const() {"value":0}
+  aligned:bool = compare.eq(offset,zero)
+  msync:u64 = const() {"value":26}
+  sync:bool = compare.eq(n,msync)
+  branch aligned choose(u,addr,length,arg,sync) invalid()
+block choose(cu:mutbuf,ca:u64,cl:u64,carg:u64,cs:bool)
+  branch cs flags(ca,cl,carg) query(cu,ca,cl,carg)
+block flags(fa:u64,fl:u64,ff:u64)
+  mask:u64 = const() {"value":4294967295}
+  bits:u64 = bit.and(ff,mask)
+  maximum:u64 = const() {"value":7}
+  known:bool = compare.le(bits,maximum)
+  exclusive:u64 = const() {"value":5}
+  modes:u64 = bit.and(bits,exclusive)
+  single:bool = compare.lt(modes,exclusive)
+  valid:bool = bool.and(known,single)
+  branch valid round(fa,fl) invalid()
+block round(ra:u64,rl:u64)
+  pad:u64 = const() {"value":4095}
+  align:u64 = const() {"value":18446744073709547520}
+  padded:u64 = int.add.wrap(rl,pad)
+  span:u64 = bit.and(padded,align)
+  stop:u64 = int.add.wrap(ra,span)
+  overflow:bool = compare.lt(stop,ra)
+  empty:bool = compare.eq(stop,ra)
+  branch overflow unmapped() sync_range(ra,span,empty)
+block sync_range(sa:u64,ss:u64,se:bool)
+  branch se success() mapped(sa,ss)
+block mapped(ma:u64,ms:u64)
+  low:u64 = const() {"value":6291456}
+  high:u64 = const() {"value":140737488355328}
+  left:bool = compare.lt(ma,low)
+  right:bool = compare.le(high,ma)
+  absent:bool = bool.or(left,right)
+  current:bool = compare.eq(ma,low)
+  size:u64 = const() {"value":4096}
+  whole:bool = compare.eq(ms,size)
+  private_page:bool = bool.and(current,whole)
+  branch absent unmapped() complete(private_page)
+block complete(anon:bool)
+  branch anon success() unsupported()
+block query(qu:mutbuf,qa:u64,ql:u64,qv:u64)
+  limit:u64 = const() {"value":140737488355328}
+  remain:u64 = int.sub.wrap(limit,qa)
+  canonical:bool = compare.lt(qa,limit)
+  fits:bool = compare.le(ql,remain)
+  range:bool = bool.and(canonical,fits)
+  branch range vector(qu,qa,ql,qv) unmapped()
+block vector(vu:mutbuf,va:u64,vl:u64,vv:u64)
+  padding:u64 = const() {"value":4095}
+  shift:u64 = const() {"value":12}
+  bytes:u64 = int.add.wrap(vl,padding)
+  pages:u64 = int.shr.checked(bytes,shift)
+  bound:u64 = const() {"value":140737488355328}
+  free:u64 = int.sub.wrap(bound,vv)
+  below:bool = compare.lt(vv,bound)
+  room:bool = compare.le(pages,free)
+  accessible:bool = bool.and(below,room)
+  none:u64 = const() {"value":0}
+  skip:bool = compare.eq(pages,none)
+  branch accessible inspect(vu,va,pages,vv,skip) fault()
+block inspect(iu:mutbuf,ia:u64,ip:u64,iv:u64,ie:bool)
+  branch ie success() lookup(iu,ia,ip,iv)
+block lookup(lu:mutbuf,la:u64,lp:u64,lv:u64)
+  user:u64 = const() {"value":6291456}
+  missing:bool = compare.lt(la,user)
+  same:bool = compare.eq(la,user)
+  one:u64 = const() {"value":1}
+  once:bool = compare.eq(lp,one)
+  supported:bool = bool.and(same,once)
+  position:u64 = int.sub.wrap(lv,user)
+  branch missing unmapped() check(lu,position,supported)
+block check(xu:mutbuf,xp:u64,xs:bool)
+  branch xs dest(xu,xp) unsupported()
+block dest(du:mutbuf,dp:u64)
+  page:u64 = const() {"value":4096}
+  inside:bool = compare.lt(dp,page)
+  at:usize = int.cast(dp) {"mode":"wrap"}
+  branch inside publish(du,at) fault()
+block publish(pu:mutbuf,pa:usize)
+  resident:u8 = const() {"value":1}
+  _ = buffer.store(pu,pa,resident)
+  jump success()
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block unmapped()
+  enomem:u64 = const() {"value":18446744073709551604}
+  ret(enomem)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block unsupported()
+  enotsupp:u64 = const() {"value":18446744073709551521}
+  ret(enotsupp)
+end
