@@ -1,0 +1,83 @@
+  branch is_exit exit_begin(exit_context,exit_number) limit_number(exit_raw,exit_user,exit_context,exit_number)
+block limit_number(ln_raw:mutbuf,ln_user:mutbuf,ln_ctx:mutbuf,ln_nr:u64)
+  ln_get:u64 = const() {"value":97}
+  ln_pr:u64 = const() {"value":302}
+  ln_old:bool = compare.eq(ln_nr,ln_get)
+  ln_new:bool = compare.eq(ln_nr,ln_pr)
+  ln_match:bool = bool.or(ln_old,ln_new)
+  branch ln_match limit_decode(ln_raw,ln_user,ln_ctx,ln_new) metadata_number(ln_raw,ln_user,ln_ctx,ln_nr)
+block limit_decode(ld_raw:mutbuf,ld_user:mutbuf,ld_ctx:mutbuf,ld_pr:bool)
+  ld_rdi:usize = const() {"value":13560}
+  ld_rsi:usize = const() {"value":13568}
+  ld_rdx:usize = const() {"value":13576}
+  ld_r10:usize = const() {"value":13600}
+  ld_first:u64 = call(ld_ctx,ld_rdi) {"function":"read_frame"}
+  ld_second:u64 = call(ld_ctx,ld_rsi) {"function":"read_frame"}
+  ld_third:u64 = call(ld_ctx,ld_rdx) {"function":"read_frame"}
+  ld_fourth:u64 = call(ld_ctx,ld_r10) {"function":"read_frame"}
+  ld_zero:u64 = const() {"value":0}
+  ld_mask:u64 = const() {"value":4294967295}
+  ld_pid_arg:u64 = select(ld_pr,ld_first,ld_zero)
+  ld_pid:u64 = bit.and(ld_pid_arg,ld_mask)
+  ld_res_arg:u64 = select(ld_pr,ld_second,ld_first)
+  ld_res:u64 = bit.and(ld_res_arg,ld_mask)
+  ld_get:u64 = select(ld_pr,ld_fourth,ld_second)
+  ld_set:u64 = select(ld_pr,ld_third,ld_zero)
+  ld_write:bool = compare.ne(ld_set,ld_zero)
+  ld_base:u64 = const() {"value":6291456}
+  ld_last:u64 = const() {"value":4080}
+  ld_relative:u64 = int.sub.wrap(ld_set,ld_base)
+  ld_outside:bool = compare.gt(ld_relative,ld_last)
+  ld_bad:bool = bool.and(ld_write,ld_outside)
+  branch ld_bad limit_fault(ld_raw,ld_ctx) limit_task(ld_raw,ld_user,ld_ctx,ld_pr,ld_pid,ld_res,ld_get,ld_write,ld_relative)
+block limit_task(lt_raw:mutbuf,lt_user:mutbuf,lt_ctx:mutbuf,lt_pr:bool,lt_pid:u64,lt_res:u64,lt_get:u64,lt_write:bool,lt_set:u64)
+  lt_init:u64 = const() {"value":1}
+  lt_found:bool = compare.le(lt_pid,lt_init)
+  lt_esrch:u64 = const() {"value":18446744073709551613}
+  branch lt_found limit_resource(lt_raw,lt_user,lt_ctx,lt_pr,lt_res,lt_get,lt_write,lt_set) prepare_result(lt_raw,lt_ctx,lt_esrch)
+block limit_resource(lr_raw:mutbuf,lr_user:mutbuf,lr_ctx:mutbuf,lr_pr:bool,lr_res:u64,lr_get:u64,lr_write:bool,lr_set:u64)
+  lr_count:u64 = const() {"value":16}
+  lr_valid:bool = compare.lt(lr_res,lr_count)
+  branch lr_valid limit_action(lr_raw,lr_user,lr_ctx,lr_pr,lr_res,lr_get,lr_write,lr_set) limit_invalid(lr_raw,lr_ctx)
+block limit_action(la_raw:mutbuf,la_user:mutbuf,la_ctx:mutbuf,la_pr:bool,la_res:u64,la_get:u64,la_write:bool,la_set:u64)
+  branch la_write limit_update(la_raw,la_user,la_ctx,la_set) limit_query(la_raw,la_user,la_ctx,la_pr,la_res,la_get)
+block limit_update(lw_raw:mutbuf,lw_user:mutbuf,lw_ctx:mutbuf,lw_set:u64)
+  lw_first:usize = int.cast(lw_set) {"mode":"wrap"}
+  lw_stride:usize = const() {"value":8}
+  lw_second:usize = int.add.wrap(lw_first,lw_stride)
+  lw_cur:u64 = call(lw_user,lw_first) {"function":"read_frame"}
+  lw_max:u64 = call(lw_user,lw_second) {"function":"read_frame"}
+  lw_ordered:bool = compare.le(lw_cur,lw_max)
+  branch lw_ordered limit_unsupported(lw_raw,lw_ctx) limit_invalid(lw_raw,lw_ctx)
+block limit_query(lq_raw:mutbuf,lq_user:mutbuf,lq_ctx:mutbuf,lq_pr:bool,lq_res:u64,lq_get:u64)
+  lq_nofile:u64 = const() {"value":7}
+  lq_fd:bool = compare.eq(lq_res,lq_nofile)
+  lq_zero:u64 = const() {"value":0}
+  lq_null:bool = compare.eq(lq_get,lq_zero)
+  lq_skip:bool = bool.and(lq_pr,lq_null)
+  branch lq_fd limit_output(lq_raw,lq_user,lq_ctx,lq_get,lq_skip) limit_unsupported(lq_raw,lq_ctx)
+block limit_output(lo_raw:mutbuf,lo_user:mutbuf,lo_ctx:mutbuf,lo_ptr:u64,lo_skip:bool)
+  branch lo_skip identity_zero(lo_raw,lo_ctx) limit_range(lo_raw,lo_user,lo_ctx,lo_ptr)
+block limit_range(lb_raw:mutbuf,lb_user:mutbuf,lb_ctx:mutbuf,lb_ptr:u64)
+  lb_base:u64 = const() {"value":6291456}
+  lb_last:u64 = const() {"value":4080}
+  lb_at:u64 = int.sub.wrap(lb_ptr,lb_base)
+  lb_valid:bool = compare.le(lb_at,lb_last)
+  lb_pos:usize = int.cast(lb_at) {"mode":"wrap"}
+  branch lb_valid limit_publish(lb_raw,lb_user,lb_ctx,lb_pos) limit_fault(lb_raw,lb_ctx)
+block limit_publish(lp_raw:mutbuf,lp_user:mutbuf,lp_ctx:mutbuf,lp_first:usize)
+  lp_stride:usize = const() {"value":8}
+  lp_second:usize = int.add.wrap(lp_first,lp_stride)
+  lp_slots:u64 = const() {"value":8}
+  lp_cur:u32 = call(lp_user,lp_first,lp_slots) {"function":"write_word"}
+  lp_max:u32 = call(lp_user,lp_second,lp_slots) {"function":"write_word"}
+  jump identity_zero(lp_raw,lp_ctx)
+block limit_fault(lf_raw:mutbuf,lf_ctx:mutbuf)
+  lf_efault:u64 = const() {"value":18446744073709551602}
+  jump prepare_result(lf_raw,lf_ctx,lf_efault)
+block limit_invalid(li_raw:mutbuf,li_ctx:mutbuf)
+  li_einval:u64 = const() {"value":18446744073709551594}
+  jump prepare_result(li_raw,li_ctx,li_einval)
+block limit_unsupported(lu_raw:mutbuf,lu_ctx:mutbuf)
+  lu_eopnotsupp:u64 = const() {"value":18446744073709551521}
+  jump prepare_result(lu_raw,lu_ctx,lu_eopnotsupp)
