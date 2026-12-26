@@ -252,7 +252,7 @@ if __name__ == "__main__":
     parser.add_argument("--import-compiler", type=Path, help="join the VFS import and exec paths")
     parser.add_argument("--snapcall-compiler", type=Path, help="install the resource to snapshot handoff")
     parser.add_argument("--pages-compiler", type=Path, help="join page startup to the loader through Load-call")
-    parser.add_argument("--file-profile", choices=("mknod", "memfd", "tmpfile", "linkat", "hardlinks", "utimes", "xattr", "xattrat", "ofd_locks", "posix_locks", "fcntl_owner", "file_status", "nonblock_open", "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow", "memfd_exec", "open_status", "priorities", "scheduler_policy", "scheduler_attr", "scheduler_cpu", "thread_addresses", "futex_words"), default="mknod")
+    parser.add_argument("--file-profile", choices=("mknod", "memfd", "tmpfile", "linkat", "hardlinks", "utimes", "xattr", "xattrat", "ofd_locks", "posix_locks", "fcntl_owner", "file_status", "nonblock_open", "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow", "memfd_exec", "open_status", "priorities", "scheduler_policy", "scheduler_attr", "scheduler_cpu", "thread_addresses", "futex_words", "futex_vector"), default="mknod")
     parser.add_argument("--file-ops", action="store_true", help="split file operations and add mknod to signal-wait")
     parser.add_argument("--timer-roots", action="store_true", help="use fixed timer hardware roots")
     parser.add_argument("--loader-context", action="store_true", help="transfer the context during alias retirement")

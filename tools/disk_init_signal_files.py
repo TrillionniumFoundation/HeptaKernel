@@ -82,6 +82,9 @@ OBJECTS = {
     "futex_words": ("9430c49dee67b3b8e784d32c3f39296446527808685b481e53cb1c4b7d7b0847",
                     "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
                     "9f124db0b27a7c30a7abf0f4bddf7efd7b88a3754e838e0edf3ac0cb16250802"),
+    "futex_vector": ("9430c49dee67b3b8e784d32c3f39296446527808685b481e53cb1c4b7d7b0847",
+                    "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
+                    "c3df89d98909a71276d5f903e777e46bee9a5ef3d109bd3536bd0178b715a08d"),
 }
 
 
@@ -171,6 +174,9 @@ def source(profile="mknod"):
     if stage >= 26:
         import build_disk_init_futex_words as futex
         pair = futex.augment(*pair)
+    if stage >= 27:
+        import build_disk_init_futex_vector as vector
+        pair = vector.augment(*pair)
     return pair
 
 
