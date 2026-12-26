@@ -1,0 +1,167 @@
+  lock_pages:bool = call(n) {"function":"page_lock_call"}
+  before_locks:bool = bool.or(before_advice,advice_ops)
+  claim:bool = bool.or(before_locks,lock_pages)
+  branch advice_request advise(adv_u,adv_c,adv_a) page_lock_test(adv_u,adv_c,adv_n,adv_o,adv_a)
+block page_lock_test(plt_u:mutbuf,plt_c:mutbuf,plt_n:u64,plt_o:u64,plt_a:u64)
+  page_request:bool = call(plt_n) {"function":"page_lock_call"}
+  branch page_request page_lock(plt_c,plt_n,plt_a) family_test(plt_u,plt_c,plt_n,plt_o,plt_a)
+block page_lock(pl_c:mutbuf,pl_n:u64,pl_a:u64)
+  page_result:u64 = call(pl_c,pl_n,pl_a) {"function":"page_lock_apply"}
+  ret(page_result)
+fn page_lock_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  lock:u64 = const() {"value":149}
+  unlock:u64 = const() {"value":150}
+  lock2:u64 = const() {"value":325}
+  a:bool = compare.eq(n,lock)
+  b:bool = compare.eq(n,unlock)
+  modern:bool = compare.eq(n,lock2)
+  old:bool = bool.or(a,b)
+  selected:bool = bool.or(old,modern)
+  ret(selected)
+end
+fn page_lock_apply(c:mutbuf,n:u64,addr:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,n:u64,addr:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  length:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  arg:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  lock2:u64 = const() {"value":325}
+  unlock:u64 = const() {"value":150}
+  modern:bool = compare.eq(n,lock2)
+  release:bool = compare.eq(n,unlock)
+  mask:u64 = const() {"value":4294967295}
+  raw:u64 = bit.and(arg,mask)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  flags:u64 = select(modern,raw,zero)
+  known:bool = compare.le(flags,one)
+  acquire:u64 = int.add.wrap(flags,one)
+  update:u64 = select(release,zero,acquire)
+  branch known range(c,addr,length,update) invalid()
+block range(rc:mutbuf,ra:u64,rl:u64,rv:u64)
+  pad:u64 = const() {"value":4095}
+  align:u64 = const() {"value":18446744073709547520}
+  start_addr:u64 = bit.and(ra,align)
+  offset:u64 = bit.and(ra,pad)
+  bytes:u64 = int.add.wrap(rl,offset)
+  rounded:u64 = int.add.wrap(bytes,pad)
+  span:u64 = bit.and(rounded,align)
+  end_addr:u64 = int.add.wrap(start_addr,span)
+  overflow:bool = compare.lt(end_addr,start_addr)
+  empty:bool = compare.eq(end_addr,start_addr)
+  branch overflow invalid() check(rc,start_addr,span,rv,empty)
+block check(xc:mutbuf,xa:u64,xs:u64,xv:u64,xe:bool)
+  branch xe success() lookup(xc,xa,xs,xv)
+block lookup(lc:mutbuf,la:u64,ls:u64,lv:u64)
+  low:u64 = const() {"value":6291456}
+  high:u64 = const() {"value":140737488355328}
+  left:bool = compare.lt(la,low)
+  right:bool = compare.le(high,la)
+  absent:bool = bool.or(left,right)
+  data:bool = compare.eq(la,low)
+  size:u64 = const() {"value":4096}
+  exact:bool = compare.eq(ls,size)
+  owned:bool = bool.and(data,exact)
+  branch absent unmapped() validate(lc,lv,owned)
+block validate(vc:mutbuf,vv:u64,vo:bool)
+  branch vo read(vc,vv) unsupported()
+block read(tc:mutbuf,tv:u64)
+  at:usize = const() {"value":122728}
+  old:u64 = call(tc,at) {"function":"uc_frame_read_frame"}
+  limit:u64 = const() {"value":2}
+  valid:bool = compare.le(old,limit)
+  branch valid commit(tc,at,tv) corrupt()
+block commit(wc:mutbuf,wa:usize,wv:u64)
+  written:u32 = call(wc,wa,wv) {"function":"uc_frame_write_word"}
+  jump success()
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block unmapped()
+  enomem:u64 = const() {"value":18446744073709551604}
+  ret(enomem)
+block unsupported()
+  enotsupp:u64 = const() {"value":18446744073709551521}
+  ret(enotsupp)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
+fn page_lock_guard(c:mutbuf,addr:u64,advice:bool) -> (u64) effects(read,trap) entry(start)
+block start(c:mutbuf,addr:u64,advice:bool)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  length:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  arg:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":6291456}
+  size:u64 = const() {"value":4096}
+  zero:u64 = const() {"value":0}
+  data:bool = compare.eq(addr,low)
+  nonempty:bool = compare.lt(zero,length)
+  fits:bool = compare.le(length,size)
+  span:bool = bool.and(nonempty,fits)
+  target:bool = bool.and(data,span)
+  invalidate:u64 = const() {"value":2}
+  dontneed:u64 = const() {"value":4}
+  low_mask:u64 = const() {"value":4294967295}
+  mask:u64 = select(advice,low_mask,invalidate)
+  compare:u64 = select(advice,dontneed,invalidate)
+  flags:u64 = bit.and(arg,mask)
+  discards:bool = compare.eq(flags,compare)
+  test:bool = bool.and(target,discards)
+  branch test state(c,advice) success()
+block state(sc:mutbuf,sa:bool)
+  at:usize = const() {"value":122728}
+  word:u64 = call(sc,at) {"function":"uc_frame_read_frame"}
+  max:u64 = const() {"value":2}
+  valid:bool = compare.le(word,max)
+  none:u64 = const() {"value":0}
+  free:bool = compare.eq(word,none)
+  branch valid decide(sa,free) corrupt()
+block decide(da:bool,df:bool)
+  branch df success() conflict(da)
+block conflict(xa:bool)
+  einval:u64 = const() {"value":18446744073709551594}
+  ebusy:u64 = const() {"value":18446744073709551600}
+  result:u64 = select(xa,einval,ebusy)
+  ret(result)
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
+fn page_lock_sync(u:mutbuf,c:mutbuf,n:u64,addr:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64,addr:u64)
+  rc:u64 = call(u,c,n,addr) {"function":"resident_apply"}
+  msync:u64 = const() {"value":26}
+  zero:u64 = const() {"value":0}
+  sync:bool = compare.eq(n,msync)
+  success:bool = compare.eq(rc,zero)
+  check:bool = bool.and(sync,success)
+  branch check guard(c,addr) done(rc)
+block guard(gc:mutbuf,ga:u64)
+  advice:bool = const() {"value":false}
+  answer:u64 = call(gc,ga,advice) {"function":"page_lock_guard"}
+  ret(answer)
+block done(dr:u64)
+  ret(dr)
+end
+fn page_lock_advice(u:mutbuf,c:mutbuf,addr:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,addr:u64)
+  advice:bool = const() {"value":true}
+  rc:u64 = call(c,addr,advice) {"function":"page_lock_guard"}
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.eq(rc,zero)
+  branch valid apply(u,c,addr) done(rc)
+block apply(au:mutbuf,ac:mutbuf,aa:u64)
+  result:u64 = call(au,ac,aa) {"function":"advice_apply"}
+  ret(result)
+block done(dr:u64)
+  ret(dr)
+end
