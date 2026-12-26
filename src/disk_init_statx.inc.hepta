@@ -1,0 +1,86 @@
+  select_statx:u64 = const() {"value":332}
+  select_is_statx:bool = compare.eq(select_number,select_statx)
+  branch select_is_statx statx_check(select_start_q,select_start_user,select_start_state) legacy_stat(select_start_q,select_start_user,select_start_state,select_is_newfstatat)
+block legacy_stat(ls_q:readbuf,ls_u:mutbuf,ls_s:readbuf,ls_at:bool)
+  branch ls_at at(ls_q,ls_u,ls_s) path(ls_q,ls_u,ls_s)
+block statx_check(sx_q:readbuf,sx_u:mutbuf,sx_s:readbuf)
+  sx_mask_at:u64 = const() {"value":64}
+  sx_flags_at:u64 = const() {"value":40}
+  sx_mask:u64 = call(sx_q,sx_mask_at) {"function":"nfat_request_at"}
+  sx_flags:u64 = call(sx_q,sx_flags_at) {"function":"nfat_request_at"}
+  sx_reserved:u64 = const() {"value":2147483648}
+  sx_sync:u64 = const() {"value":24576}
+  sx_unsupported:u64 = const() {"value":4294936319}
+  sx_conflict:u64 = bit.and(sx_flags,sx_sync)
+  sx_bits:u64 = bit.and(sx_mask,sx_reserved)
+  sx_other:u64 = bit.and(sx_flags,sx_unsupported)
+  sx_invalid:u64 = bit.or(sx_bits,sx_other)
+  sx_zero:u64 = const() {"value":0}
+  sx_bad_sync:bool = compare.eq(sx_conflict,sx_sync)
+  sx_unknown:bool = compare.ne(sx_invalid,sx_zero)
+  sx_bad:bool = bool.or(sx_bad_sync,sx_unknown)
+  branch sx_bad statx_invalid() statx_query(sx_q,sx_u,sx_s)
+block statx_invalid()
+  sx_einval:u64 = const() {"value":18446744073709551594}
+  ret(sx_einval)
+block statx_query(sq_q:readbuf,sq_u:mutbuf,sq_s:readbuf)
+  sq_result:u64 = call(sq_q,sq_u,sq_s) {"function":"disk_init_statx"}
+  ret(sq_result)
+fn disk_init_statx_cwd(user:mutbuf,offset:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(user:mutbuf,offset:u64)
+  root:u64 = const() {"value":11}
+  size:u64 = const() {"value":96}
+  result:u64 = call(user,offset,root,size) {"function":"disk_init_statx_emit"}
+  ret(result)
+end
+fn disk_init_statx_emit(user:mutbuf,offset:u64,inode:u64,size:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(user:mutbuf,offset:u64,inode:u64,size:u64)
+  zero:u64 = const() {"value":0}
+  jump clear(user,offset,inode,size,zero)
+block clear(cu:mutbuf,co:u64,ci:u64,cs:u64,cx:u64)
+  bytes:u64 = const() {"value":256}
+  more:bool = compare.lt(cx,bytes)
+  branch more put_zero(cu,co,ci,cs,cx) fields(cu,co,ci,cs)
+block put_zero(zu:mutbuf,zo:u64,zi:u64,zs:u64,zx:u64)
+  at:u64 = int.add.wrap(zo,zx)
+  z:u64 = const() {"value":0}
+  word:u64 = const() {"value":8}
+  ok:u32 = call(zu,at,z) {"function":"fstat_write_word"}
+  next:u64 = int.add.wrap(zx,word)
+  jump clear(zu,zo,zi,zs,next)
+block fields(fu:mutbuf,fo:u64,fi:u64,fs:u64)
+  root:u64 = const() {"value":11}
+  dir:bool = compare.eq(fi,root)
+  basic_blksize:u64 = const() {"value":17592186046463}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  links:u64 = select(dir,two,one)
+  file_mode:u64 = const() {"value":33152}
+  dir_mode:u64 = const() {"value":16877}
+  mode:u64 = select(dir,dir_mode,file_mode)
+  high:u64 = const() {"value":4294967296}
+  mode_word:u64 = int.mul.wrap(mode,high)
+  eight:u64 = const() {"value":8}
+  none:u64 = const() {"value":0}
+  blocks:u64 = select(dir,none,eight)
+  off16:u64 = const() {"value":16}
+  off24:u64 = const() {"value":24}
+  off32:u64 = const() {"value":32}
+  off40:u64 = const() {"value":40}
+  off48:u64 = const() {"value":48}
+  off136:u64 = const() {"value":136}
+  addr16:u64 = int.add.wrap(fo,off16)
+  addr24:u64 = int.add.wrap(fo,off24)
+  addr32:u64 = int.add.wrap(fo,off32)
+  addr40:u64 = int.add.wrap(fo,off40)
+  addr48:u64 = int.add.wrap(fo,off48)
+  addr136:u64 = int.add.wrap(fo,off136)
+  w0:u32 = call(fu,fo,basic_blksize) {"function":"fstat_write_word"}
+  w1:u32 = call(fu,addr16,links) {"function":"fstat_write_word"}
+  w2:u32 = call(fu,addr24,mode_word) {"function":"fstat_write_word"}
+  w3:u32 = call(fu,addr32,fi) {"function":"fstat_write_word"}
+  w4:u32 = call(fu,addr40,fs) {"function":"fstat_write_word"}
+  w5:u32 = call(fu,addr48,blocks) {"function":"fstat_write_word"}
+  w6:u32 = call(fu,addr136,high) {"function":"fstat_write_word"}
+  ret(none)
+end

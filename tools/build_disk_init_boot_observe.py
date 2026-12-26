@@ -153,8 +153,10 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
 
 def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           memory_compiler=None, core_compiler=None, activation_compiler=None, task_compiler=None,
-          resource_compiler=None):
+          resource_compiler=None,
+          directory_rename=False):
     resources = resource_compiler is not None
+    require(not directory_rename or task_compiler is not None, "directory operations require task compiler")
     activation = activation_compiler is not None
     coordinated = memory_compiler is not None
     require(not (resources and (coordinated or activation)), "select one startup implementation")
@@ -194,10 +196,14 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         import build_disk_init_task_controls as task
         require(objects[75].name == "075-usercopy-frame.o" and digest(objects[75]) == task.PARENT,
                 "unexpected usercopy provider")
-        task_input = task.compose_task()
+        compose_task, compile_task = task.compose_task, task.compile_task
+        if directory_rename:
+            import build_disk_init_directory_rename as rename
+            compose_task, compile_task = rename.compose_rename, rename.compile_rename
+        task_input = compose_task()
         (output / "task.hepta").write_bytes(task_input)
-        task_raw = task.compile_task(task_compiler)
-        require(task_input == task.compose_task(), "task inputs changed")
+        task_raw = compile_task(task_compiler)
+        require(task_input == compose_task(), "task inputs changed")
         objects[75].write_bytes(task_raw)
     if observe:
         observer = compile_observer(compiler, output)
@@ -289,11 +295,13 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                   stacks=summary, guest_executions=0, baseline_rebuilt=False,
                   default_profile_changed=False, full_linux_acceptance="HOLD")
     if task_compiler is not None:
-        require(digest(task_compiler) == task.COMPILER and task.compose_task() == task_input,
+        require(digest(task_compiler) == task.COMPILER and compose_task() == task_input,
                 "changed task compiler or source")
         report["task_controls"] = dict(object_sha256=pinned[75], compiler_sha256=task.COMPILER,
                                        source_sha256=sha256(task_input).hexdigest(),
                                        offset=task.OFFSET, size=task.SIZE)
+        if directory_rename:
+            report["task_controls"]["directory_rename"] = True
     if coordinated:
         owners = [r for r in proofs["boot"]["functions"] if r["name"] == memory.SYMBOL]
         require(len(owners) == 1, "memory coordinator absent from boot graph")

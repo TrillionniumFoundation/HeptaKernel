@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Extend the fixed one-BSP frame bridge with process queries, fchdir and statx."""
+import argparse
+import json
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from build_disk_init_credential_queries import digest, require, run, compile_bridge, COMPILER
+import build_disk_init_integrated_queries as integrated
+import build_disk_init_boot_observe as boot
+
+SRC = ROOT / "src"
+BRIDGE_SHA = "0904e582b0bbec5f7fd7f2d8e46c899a967e18bb3925a6d464e31e37a5b7500c"
+
+
+def change(data, old, new):
+    require(data.count(old) == 1, "unexpected HIA anchor: " + old.decode()[:64])
+    return data.replace(old, new)
+
+
+def compose():
+    bridge = integrated.compose()
+    require(digest(bridge) == BRIDGE_SHA, "base frame changed")
+    # Keep internal lookup token 3. Export inode 11 for cwd because the
+    # mutable directory provider reserves inode numbers 3 through 10.
+    bridge = change(bridge, b'  value_1:u64 = const() {"value":3}',
+                    b'  value_1:u64 = const() {"value":11}')
+    # Retain the pinned path walker and descriptor checks. Specialize argument
+    # positions and 256-byte output for statx without changing newfstatat.
+    lookup = bridge[bridge.index(b"fn native_vfs_newfstatat("):bridge.index(b"fn nfat_capture(")]
+    for old, new in [
+        (b"fn native_vfs_newfstatat(", b"fn disk_init_statx("),
+        (b'number__wanted:u64 = const() {"value":262}', b'number__wanted:u64 = const() {"value":332}'),
+        (b'capture__flags_at:u64 = const() {"value":64}', b'capture__flags_at:u64 = const() {"value":40}'),
+        (b'output__output_at:u64 = const() {"value":40}', b'output__output_at:u64 = const() {"value":48}'),
+        (b'output__last:u64 = const() {"value":6295408}', b'output__last:u64 = const() {"value":6295296}'),
+        (b'"nfat_cwd_emit"', b'"disk_init_statx_cwd"'), (b'"nfat_emit"', b'"disk_init_statx_emit"')]:
+        lookup = change(lookup, old, new)
+    bridge = change(bridge,
+        b"  branch own_identity identity_one(number_raw,number_context) uname_number(number_raw,number_user,number_context,number)\n",
+        (SRC / "disk_init_process_queries.inc.hepta").read_bytes())
+    bridge = change(bridge, b"  path_selected:bool = bool.or(path_existing,path_is_newfstatat)\n",
+        b'  path_sx:u64 = const() {"value":332}\n'
+        b'  path_is_sx:bool = compare.eq(path_number,path_sx)\n'
+        b'  path_ext:bool = bool.or(path_is_sx,path_is_newfstatat)\n'
+        b'  path_selected:bool = bool.or(path_existing,path_ext)\n')
+    patch = (SRC / "disk_init_statx.inc.hepta").read_bytes()
+    cut = patch.index(b"fn disk_init_statx_cwd(")
+    bridge = change(bridge,
+        b"  branch select_is_newfstatat at(select_start_q,select_start_user,select_start_state) path(select_start_q,select_start_user,select_start_state)\n",
+        patch[:cut])
+    return bridge + lookup + patch[cut:]
+
+
+def build(output, kernel, disjoint, core, resource, task):
+    output = output.resolve()
+    output.mkdir(parents=True, exist_ok=False)
+    disjoint = disjoint.resolve(strict=True)
+    require(digest(disjoint.read_bytes()) == COMPILER, "disjoint profile")
+    source = compose()
+    (output / "bridge.hepta").write_bytes(source)
+    frame = output / "frame.o"
+    frame.write_bytes(compile_bridge(disjoint, source))
+    image = output / "image"
+    link = boot.build(image, kernel, frame, digest(frame.read_bytes()), core_compiler=core,
+                      resource_compiler=resource, task_compiler=task, directory_rename=True)
+    require(link["native_objects"] == 104 and link["assembly_calls"] == 28
+            and link["task_controls"]["directory_rename"] and "boot_resources" in link,
+            "provider profile")
+    objects = [*sorted((image / "native").glob("*.o")), image / "boot-observe.o",
+               image / "boot-resources.o"]
+    require(len(objects) == 104 and objects[26].read_bytes() == frame.read_bytes()
+            and compose() == source, "source or inventory drift")
+    library = output / "providers.so"
+    run("ld", "-shared", "-z", "noexecstack", "-z", "defs", "-o", library, *objects)
+    result = dict(link=link, functions=source.count(b"\nfn "), source=digest(source),
+                  host_sha256=digest(library.read_bytes()),
+                  providers={p.name: digest(p.read_bytes()) for p in objects})
+    (output / "compat.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
+    return result
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", required=True, type=Path)
+    for profile in ("kernel", "disjoint", "core", "resource", "task"):
+        parser.add_argument("--" + profile + "-compiler", required=True, type=Path)
+    args = parser.parse_args()
+    print(json.dumps(build(args.output, args.kernel_compiler, args.disjoint_compiler, args.core_compiler,
+                           args.resource_compiler, args.task_compiler)["link"], sort_keys=True))
