@@ -1,0 +1,20 @@
+fn f29(slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slot:u64)
+  zero:u64 = const() {"value":0}
+  reader:u64 = const() {"value":1}
+  writer:u64 = const() {"value":2}
+  onread:u64 = const() {"value":4}
+  onwrite:u64 = const() {"value":8}
+  prior:u64 = x86.atomic.cmpxchg64(slot,zero,zero)
+  left:u64 = bit.and(prior,onread)
+  right:u64 = bit.and(prior,onwrite)
+  first:bool = compare.eq(left,zero)
+  second:bool = compare.eq(right,zero)
+  r:u64 = select(first,reader,zero)
+  w:u64 = select(second,writer,zero)
+  mask:u64 = bit.or(r,w)
+  surviving:u64 = bit.and(prior,mask)
+  before:u64 = x86.atomic.cmpxchg64(slot,prior,surviving)
+  diff:u64 = bit.xor(before,prior)
+  ret(diff)
+end
