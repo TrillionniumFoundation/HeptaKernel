@@ -1,0 +1,196 @@
+  memory_seal_ops:bool = call(n) {"function":"memory_seal_call"}
+  before_memory_seal:bool = bool.or(before_ustat,ustat_ops)
+  claim:bool = bool.or(before_memory_seal,memory_seal_ops)
+  branch ustat_request ustat(ut_u,ut_c,ut_o) memory_seal_test(ut_u,ut_c,ut_n,ut_o,ut_a)
+block memory_seal_test(ms_u:mutbuf,ms_c:mutbuf,ms_n:u64,ms_o:u64,ms_a:u64)
+  memory_seal_request:bool = call(ms_n) {"function":"memory_seal_call"}
+  branch memory_seal_request memory_seal(ms_c,ms_n,ms_a) unknown()
+block memory_seal(v_c:mutbuf,v_n:u64,v_a:u64)
+  memory_seal_result:u64 = call(v_c,v_n,v_a) {"function":"memory_seal_apply"}
+  ret(memory_seal_result)
+fn memory_seal_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  seal:u64 = const() {"value":462}
+  remap:u64 = const() {"value":25}
+  protect:u64 = const() {"value":10}
+  key:u64 = const() {"value":329}
+  unmap:u64 = const() {"value":11}
+  explicit:bool = compare.eq(n,seal)
+  move:bool = compare.eq(n,remap)
+  flags:bool = compare.eq(n,protect)
+  keyed:bool = compare.eq(n,key)
+  remove:bool = compare.eq(n,unmap)
+  properties:bool = bool.or(flags,keyed)
+  mapping:bool = bool.or(move,remove)
+  changes:bool = bool.or(properties,mapping)
+  selected:bool = bool.or(explicit,changes)
+  ret(selected)
+end
+fn memory_seal_apply(c:mutbuf,n:u64,addr:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,n:u64,addr:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  len:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  arg:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  opt:u64 = call(c,r10) {"function":"uc_frame_read_frame"}
+  pad:u64 = const() {"value":4095}
+  mask:u64 = const() {"value":18446744073709547520}
+  none:u64 = const() {"value":0}
+  page:u64 = const() {"value":4096}
+  base:u64 = const() {"value":6291456}
+  low:u64 = bit.and(addr,pad)
+  aligned:bool = compare.eq(low,none)
+  padded:u64 = int.add.wrap(len,pad)
+  span:u64 = bit.and(padded,mask)
+  end:u64 = int.add.wrap(addr,span)
+  rounded:bool = compare.le(len,span)
+  ordered:bool = compare.le(addr,end)
+  valid:bool = bool.and(rounded,ordered)
+  empty:bool = compare.eq(len,none)
+  mapped:bool = compare.eq(addr,base)
+  one:bool = compare.eq(span,page)
+  present:bool = bool.and(mapped,one)
+  seal:u64 = const() {"value":462}
+  unmap:u64 = const() {"value":11}
+  remap:u64 = const() {"value":25}
+  keyed:u64 = const() {"value":329}
+  set:bool = compare.eq(n,seal)
+  drop:bool = compare.eq(n,unmap)
+  move:bool = compare.eq(n,remap)
+  key:bool = compare.eq(n,keyed)
+  at:usize = const() {"value":122746}
+  state:u8 = buffer.load(c,at)
+  open:u8 = const() {"value":0}
+  closed:u8 = const() {"value":1}
+  available:bool = compare.le(state,closed)
+  sealed:bool = compare.ne(state,open)
+  branch available align(c,aligned,set,drop,move,key,addr,arg,opt,end,valid,empty,mapped,present,sealed) corrupt()
+block align(ac:mutbuf,aa:bool,as_:bool,ad:bool,am:bool,ak:bool,ap:u64,ax:u64,ao:u64,ae:u64,av:bool,az:bool,ab:bool,af:bool,al:bool)
+  branch aa select_op(ac,as_,ad,am,ak,ap,ax,ao,ae,av,az,ab,af,al) invalid()
+block select_op(sc:mutbuf,ss:bool,sd:bool,sm:bool,sk:bool,sp:u64,sx:u64,so:u64,se:u64,sv:bool,sz:bool,sb:bool,sf:bool,sl:bool)
+  branch ss check(sc,sx,sv,sz,sf) change(sd,sm,sk,sp,sx,so,se,sv,sz,sb,sf,sl)
+block check(cc:mutbuf,cx:u64,cv:bool,cz:bool,cf:bool)
+  zero:u64 = const() {"value":0}
+  clear:bool = compare.eq(cx,zero)
+  acceptable:bool = bool.and(cv,clear)
+  branch acceptable seal(cc,cz,cf) invalid()
+block seal(bc:mutbuf,bz:bool,bf:bool)
+  branch bz success() resident(bc,bf)
+block resident(rc:mutbuf,rf:bool)
+  branch rf mark(rc) missing()
+block mark(mc:mutbuf)
+  slot:usize = const() {"value":122746}
+  flag:u8 = const() {"value":1}
+  _ = buffer.store(mc,slot,flag)
+  jump success()
+block change(dd:bool,dm:bool,dk:bool,dp:u64,dx:u64,do_arg:u64,de:u64,dv:bool,dz:bool,db:bool,df:bool,dl:bool)
+  branch dd remove(dp,de,dv,dl) modify(dm,dk,dp,dx,do_arg,dv,dz,db,df,dl)
+block remove(up:u64,ue:u64,uv:bool,ul:bool)
+  max:u64 = const() {"value":140737488351232}
+  first:u64 = const() {"value":6291456}
+  after:u64 = const() {"value":6295552}
+  bound:u64 = const() {"value":6299648}
+  stop:bool = compare.le(ue,max)
+  nonempty:bool = compare.lt(up,ue)
+  reasonable:bool = bool.and(stop,nonempty)
+  usable:bool = bool.and(uv,reasonable)
+  below:bool = compare.le(up,first)
+  above:bool = compare.lt(first,ue)
+  overlap:bool = bool.and(below,above)
+  restricted:bool = bool.and(overlap,ul)
+  hole_lower:bool = compare.eq(up,after)
+  hole_upper:bool = compare.eq(ue,bound)
+  hole:bool = bool.and(hole_lower,hole_upper)
+  branch usable unmap(restricted,hole) invalid()
+block unmap(ur:bool,uh:bool)
+  branch ur denied() gap(uh)
+block gap(gh:bool)
+  branch gh success() unsupported()
+block modify(mm:bool,mk:bool,mp:u64,mx:u64,mo:u64,mv:bool,mz:bool,mb:bool,mf:bool,ml:bool)
+  branch mm remap(mp,mx,mo,mz,mb,mf,ml) protect(mk,mx,mo,mv,mz,mb,mf,ml)
+block remap(rp:u64,rx:u64,ro:u64,rz:bool,rb:bool,rfit:bool,rl:bool)
+  no:u64 = const() {"value":0}
+  may:u64 = const() {"value":1}
+  supported:u64 = const() {"value":7}
+  limit:u64 = const() {"value":140737488351232}
+  single:u64 = const() {"value":4096}
+  known:bool = compare.le(ro,supported)
+  allowed:u64 = bit.and(ro,may)
+  movable:bool = compare.eq(allowed,may)
+  stationary:bool = compare.eq(ro,no)
+  method:bool = bool.or(stationary,movable)
+  smaller:bool = compare.le(rx,limit)
+  positive:bool = compare.lt(no,rx)
+  target:bool = bool.and(smaller,positive)
+  mode:bool = bool.and(known,method)
+  correct:bool = bool.and(target,mode)
+  simple:bool = compare.le(ro,may)
+  fits:bool = compare.le(rx,single)
+  same:bool = bool.and(rfit,fits)
+  branch correct move(simple,rp,rz,rb,same,rl) invalid()
+block move(ys:bool,yp:u64,yz:bool,yb:bool,yf:bool,yl:bool)
+  branch ys lookup(yp,yz,yb,yf,yl) unsupported()
+block lookup(lp:u64,lz:bool,lb:bool,lf:bool,ll:bool)
+  branch lb remap_live(lp,lz,lf,ll) fault()
+block remap_live(ip:u64,iz:bool,ifit:bool,il:bool)
+  branch il denied() resize(ip,iz,ifit)
+block resize(zp:u64,zz:bool,zf:bool)
+  branch zz invalid() mapping(zp,zf)
+block mapping(qp:u64,qf:bool)
+  branch qf unchanged(qp) unsupported()
+block unchanged(result:u64)
+  ret(result)
+block protect(pk:bool,px:u64,po:u64,pv:bool,pz:bool,pb:bool,pf:bool,pl:bool)
+  growth:u64 = const() {"value":50331648}
+  modifiers:u64 = bit.and(px,growth)
+  exclusive:bool = compare.ne(modifiers,growth)
+  branch exclusive length(pk,px,po,pv,pz,pb,pf,pl) invalid()
+block length(tk:bool,tx:u64,to_arg:u64,tv:bool,tz:bool,tb:bool,tf:bool,tl:bool)
+  branch tz success() range(tk,tx,to_arg,tv,tb,tf,tl)
+block range(vk:bool,vx:u64,vo:u64,vv:bool,vb:bool,vf:bool,vl:bool)
+  branch vv flags(vk,vx,vo,vb,vf,vl) missing()
+block flags(fk:bool,fx:u64,fo:u64,fb:bool,ff:bool,fl:bool)
+  accepted:u64 = const() {"value":15}
+  low_bits:u64 = const() {"value":4294967295}
+  rw:u64 = const() {"value":3}
+  access:u64 = const() {"value":7}
+  prot:u64 = bit.and(fx,access)
+  writable:bool = compare.eq(prot,rw)
+  known_prot:bool = compare.le(fx,accepted)
+  low_key:u64 = bit.and(fo,low_bits)
+  implicit:bool = compare.eq(low_key,low_bits)
+  no_key:bool = const() {"value":true}
+  key_ok:bool = select(fk,implicit,no_key)
+  both:bool = bool.and(key_ok,known_prot)
+  branch both location(fb,ff,fl,writable) invalid()
+block location(hb:bool,hf:bool,hl:bool,hw:bool)
+  branch hb permitted(hf,hl,hw) missing()
+block permitted(ofit:bool,ol:bool,ow:bool)
+  branch ol denied() extent(ofit,ow)
+block extent(xf:bool,xw:bool)
+  branch xf mode(xw) missing()
+block mode(writable_page:bool)
+  branch writable_page success() unsupported()
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block missing()
+  enomem:u64 = const() {"value":18446744073709551604}
+  ret(enomem)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block denied()
+  eperm:u64 = const() {"value":18446744073709551615}
+  ret(eperm)
+block unsupported()
+  enotsupp:u64 = const() {"value":18446744073709551521}
+  ret(enotsupp)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
