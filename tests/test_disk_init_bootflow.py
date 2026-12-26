@@ -22,7 +22,7 @@ LOW, HIGH = 0xc01000, 0x4000000
 MASK = (1 << 64) - 1
 
 
-def check(module, views, results, sizes=LENGTHS, page=LOW):
+def check(module, views, results, sizes=LENGTHS, page=LOW, guard=None):
     fn = getattr(module, owner.contract.SYMBOL)
     calls = C.c_uint64.in_dll(module, "startup_calls")
     trace = ((C.c_uint64 * 7) * 6).in_dll(module, "startup_trace")
@@ -54,13 +54,27 @@ def check(module, views, results, sizes=LENGTHS, page=LOW):
                 if not result:
                     expected.append([5, 0, 0x4c1020, 0, 0, 0, 0])
                     result = results[5] & 0xffffffff
-    actual = fn(*(word for view, n in zip(views, sizes, strict=True) for word in (view.address, n)))
+    lanes = [word for view, n in zip(views, sizes, strict=True) for word in (view.address, n)]
+    if len(fn.argtypes) == 1:
+        table = (C.c_uint64 * 16)(*lanes)
+        if guard is None:
+            actual = fn(table)
+            require(list(table) == lanes, "boot vector changed")
+        else:
+            probe = GuardedView(bytes(table), readonly=True, guard_end=guard)
+            try:
+                actual = fn(probe.address)
+                probe.check(bytes(table))
+            finally:
+                probe.close()
+    else:
+        actual = fn(*lanes)
     require(actual == result and calls.value == len(expected) and
             [list(row) for row in trace[:calls.value]] == expected, "wrong bootflow status, order or arguments")
 
 
-def compiler_controls(compiler, output):
-    data = owner.SOURCE.read_bytes()
+def compiler_controls(compiler, output, vector):
+    data = owner.source(vector)
     changes = []
     for terminal in (owner.contract.EARLY, owner.contract.IMAGE, owner.contract.ENTRY):
         name = terminal.encode()
@@ -82,6 +96,9 @@ block start({params})
   ret(zero)
 end
 """
+    if vector:
+        controls.append(owner.source())
+        template = template.replace("hepta.hia.program.bootflow.v1", "hepta.hia.program.bootvector.v1")
     allowed = ("readbuf", "readbuf") + ("mutbuf",) * 6
     for types in product(("mutbuf", "readbuf"), repeat=8):
         if types != allowed:
@@ -114,13 +131,24 @@ def suite(output, args):
         path = output / (name + ".o")
         path.write_bytes(run(compiler.resolve(), input=source, cwd=output, env={"PATH": ""}))
         objects.append(path)
-    obj = owner.compile_owner(output, args.bootflow_compiler, *objects)
+    vector = args.bootvector_compiler is not None
+    compiler = args.bootvector_compiler if vector else args.bootflow_compiler
+    obj = owner.compile_owner(output, compiler, *objects, vector=vector)
+    if vector:
+        require((output / "bootvector.hepta").read_bytes() == owner.source(True),
+                "compiled vector source differs")
+        try:
+            owner.contract.inspect_object(obj.read_bytes())
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("boot vector accepted as stack ABI")
     library = output / "bootflow.so"
     run("cc", "-O2", "-shared", "-fPIC", "-Wall", "-Wextra", "-Werror", "-Wl,-z,defs,-Bsymbolic",
         "-o", library, STUB, obj, *objects)
     lib = C.CDLL(str(library))
     fn = getattr(lib, owner.contract.SYMBOL)
-    fn.argtypes = [C.c_void_p, C.c_size_t] * 8
+    fn.argtypes = [C.c_void_p] if vector else [C.c_void_p, C.c_size_t] * 8
     fn.restype = C.c_uint64
     cases = dict(early_refusal=0, image_refusal=0, entry=0, extents=0, page_selection=0)
     words = (0, 1, 16, (1 << 32) - 1, 1 << 32, 1 << 63, MASK)
@@ -128,6 +156,9 @@ def suite(output, args):
     for guard_end in (True, False):
         views = [GuardedView(data, readonly=i < 2, guard_end=guard_end) for i, data in enumerate(roots)]
         try:
+            if vector:
+                check(lib, views, (0,) * 6, guard=guard_end)
+                cases["vector_guards"] = cases.get("vector_guards", 0) + 1
             for result in product(words, repeat=5):
                 check(lib, views, (*result, 0))
                 cases["early_refusal" if any(result[:2]) else "image_refusal" if any(result[2:4]) else "entry"] += 1
@@ -152,14 +183,17 @@ def suite(output, args):
         finally:
             for view in views:
                 view.close()
-    cases["compiler_refusals"] = compiler_controls(args.bootflow_compiler, output)
+    cases["compiler_refusals"] = compiler_controls(compiler, output, vector)
     return dict(status="PASS", cases=cases, total=sum(cases.values()), object_sha256=digest(obj),
                 privileged_host_executions=0)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("bootflow", "early", "image", "entry"):
+    entry = parser.add_mutually_exclusive_group(required=True)
+    entry.add_argument("--bootflow-compiler", type=Path)
+    entry.add_argument("--bootvector-compiler", type=Path)
+    for name in ("early", "image", "entry"):
         parser.add_argument(f"--{name}-compiler", type=Path, required=True)
     with tempfile.TemporaryDirectory() as tmp:
         print(json.dumps(suite(Path(tmp), parser.parse_args()), sort_keys=True))

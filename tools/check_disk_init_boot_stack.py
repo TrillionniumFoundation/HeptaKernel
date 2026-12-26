@@ -437,7 +437,10 @@ def bootstrap_prefix(symbols, *, bootstrap=False):
 
 
 def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imagecall=False, earlycall=False, pipeline=False,
-          bootflow=False, bootstrap=False, boot_records=False, early_records=False, boot_arguments=False):
+          bootflow=False, bootstrap=False, boot_records=False, early_records=False, boot_arguments=False,
+          bootvector=False):
+    require(type(bootvector) is bool and bootvector == ('bootvector_site' in symbols) and
+            (not bootvector or boot_arguments), 'boot vector profile differs')
     require(type(boot_arguments) is bool and boot_arguments == ('bootflow_words' in symbols) and
             (not boot_arguments or (bootflow and boot_records)), 'argument startup profile differs')
     require(type(early_records) is bool and early_records == ('early_records_site' in symbols) and
@@ -456,7 +459,7 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
     nested = {}
     if bootflow:
         import disk_init_bootflow as coordinator
-        profiles['bootflow'] = (coordinator, 80, 200)
+        profiles['bootflow'] = (coordinator, 0 if bootvector else 80, 200)
         nested = coordinator.contract.STACK_EDGES
         origin = coordinator.contract.private_address(symbols)
         native_frames = {coordinator.contract.EARLY: 928, coordinator.contract.IMAGE: 352}
@@ -615,20 +618,31 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
     for key, (profile, stack_bytes, depth) in profiles.items():
         owner = symbols[profile.contract.SYMBOL]
         profiles_bound[key] = profile.bind_owners(parsed_images, symbols, rows)
-        require(tuple(disp for _, disp in profile.READS) == tuple(range(16, 16 + stack_bytes, 8)),
+        incoming = () if bootvector and key == 'bootflow' else profile.READS
+        require(tuple(disp for _, disp in incoming) == tuple(range(16, 16 + stack_bytes, 8)),
                 'unexpected incoming stack layout')
-        for offset, disp in profile.READS:
+        for offset, disp in incoming:
             require(owner + offset not in argument_sites, 'overlapping stack loads')
             argument_sites[owner + offset] = (owner, depth, disp)
     analyzer = Analyzer(instructions, spans, symbols, terminal, wanted, argument_sites=argument_sites)
     root = analyzer.function(start + len(long_prefix), 'boot')
     if boot_arguments:
-        # CLI and CLD are bound in the bootstrap prefix. The block is
-        # copied to freshly reserved stack space before the register pops.
-        site = symbols['bootflow_copy_site']
-        require(symbols['bootflow_arguments_site'] == start + len(long_prefix) and
-                site in analyzer.decoded_reachable and instructions[site].raw == bytes.fromhex('f3 48 a5') and
-                symbols['bootflow_call_site'] == site + 11, 'boot argument copy is not the initial transport')
+        require(symbols['bootflow_arguments_site'] == start + len(long_prefix),
+                'boot arguments must follow the bootstrap prefix')
+        if bootvector:
+            site = symbols['bootvector_site']
+            owner = symbols[coordinator.contract.SYMBOL]
+            require(site == start + len(long_prefix) and site in analyzer.decoded_reachable and
+                    instructions[site].raw == arguments.transport(symbols) and
+                    symbols['bootflow_call_site'] == site + 7 and
+                    all(owner + 11 + 7 * i in analyzer.decoded_reachable for i in range(32)),
+                    'missing vector pointer or unreachable lane transfer')
+        else:
+            # CLI and CLD are bound in the bootstrap prefix. The block is
+            # copied to freshly reserved stack space before the register pops.
+            site = symbols['bootflow_copy_site']
+            require(site in analyzer.decoded_reachable and instructions[site].raw == bytes.fromhex('f3 48 a5') and
+                    symbols['bootflow_call_site'] == site + 11, 'boot argument copy is not the initial transport')
         arg_hashes = [arguments.bind(image, symbols) for image in parsed_images]
         require(arg_hashes[0] == arg_hashes[1], 'boot argument bytes differ')
     require(analyzer.handoff_sites == {terminal}, 'user handoff was not reached by boot graph')
@@ -673,7 +687,11 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
                 'expected one complete stack argument transport')
         require(profile.bind_owners(parsed_images, symbols, rows) == profiles_bound[key],
                 'stack argument bindings changed')
-        argument_proof[key + '_argument_reads'] = [owner + offset for offset, _ in profile.READS]
+        if bootvector and key == 'bootflow':
+            argument_proof['bootflow_vector_reads'] = [owner + 11 + i * 14 for i in range(16)]
+            argument_proof['bootflow_argument_reads'] = []
+        else:
+            argument_proof[key + '_argument_reads'] = [owner + offset for offset, _ in profile.READS]
         argument_proof[key + '_call_site'] = sites[0]['address']
         argument_proof[key + '_call_debt'] = debt
     if bootflow:
@@ -735,8 +753,8 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         bootstrap_32bit_stack_accesses=0, bootstrap_prefix_sha256=sha(prefix),
         **(dict(early_records_sha256=live.SOURCE_SHA, early_records_bytes=672) if early_records else {}),
         **(dict(boot_records_sha256=digests[0], boot_vector_count=256) if boot_records else {}),
-        **(dict(boot_arguments_sha256=arg_hashes[0], boot_arguments_copy_bytes=128,
-                boot_register_pops=6) if boot_arguments else {}),
+        **(dict(boot_arguments_sha256=arg_hashes[0], boot_arguments_copy_bytes=0 if bootvector else 128,
+                boot_register_pops=0 if bootvector else 6) if boot_arguments else {}),
         **(dict(bootstrap_table_sha256=initial_tables.TABLE_SHA,
                 bootstrap_initialized_pages=3, bootstrap_assembly_page_stores=0) if bootstrap else {}),
         enter_user_handoff=dict(address=terminal, complete_object_text_sha256=ENTER_TEXT_SHA256,

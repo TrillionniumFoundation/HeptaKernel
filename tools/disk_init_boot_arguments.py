@@ -89,18 +89,20 @@ def metadata(output, symbols):
     require(data == expected(symbols) and links == layout(symbols) and
             digest(output / "boot-arguments.o") == OBJECT and
             (output / "boot-arguments.hepta").read_bytes() == source(), "argument inputs or final link changed")
+    convention = (dict(register_words=1, stack_words=0, vector_words=16) if "bootvector_site" in symbols else
+                  dict(register_words=6, stack_words=10))
     return dict(source_sha256=SOURCE, object_sha256=OBJECT, compiler_sha256=records.tables.COMPILER,
                 links_sha256=sha256(links).hexdigest(), data_sha256=sha256(data).hexdigest(),
-                register_words=6, stack_words=10, entry_pointers=3, import_bytes=107, guest_generator_linked=False)
+                entry_pointers=3, import_bytes=107, guest_generator_linked=False, **convention)
 
 
-def compose(assembly):
+def compose(assembly, *, vector=False):
     start, end = "bootflow_arguments_site:\n", "anon_stack_call_site:"
     before, after = "import_request:\n", "import_request_end:\n"
     require(all(assembly.count(label) == 1 for label in (start, end, before, after)), "missing argument boundaries")
     first, last = assembly.index(start), assembly.index(end)
     require(sha256(assembly[first:last].encode()).hexdigest() == ORIGINAL, "legacy argument transport changed")
-    assembly = assembly[:first] + """bootflow_arguments_site:
+    delivery = """bootflow_arguments_site:
     subq $128,%rsp
     movq %rsp,%rdi
     leaq bootflow_words(%rip),%rsi
@@ -113,7 +115,16 @@ bootflow_copy_site:
     popq %rcx
     popq %r8
     popq %r9
-""" + assembly[last:]
+"""
+    if vector:
+        delivery = """bootflow_arguments_site:
+bootvector_site:
+    leaq bootflow_words(%rip),%rdi
+"""
+        cleanup = "timer_handoff_call_return:\n    addq $80,%rsp\n"
+        require(assembly.count(cleanup) == 1 and assembly.index(cleanup) > last, "boot cleanup changed")
+        assembly = assembly.replace(cleanup, "timer_handoff_call_return:\n")
+    assembly = assembly[:first] + delivery + assembly[last:]
     first, last = assembly.index(before), assembly.index(after)
     require(sha256(assembly[first:last].encode()).hexdigest() == TEMPLATE, "import template changed")
     assembly = assembly[:first] + """import_request: .incbin "boot-arguments.bin",152,16
@@ -137,14 +148,18 @@ bootflow_words: .incbin "boot-arguments.bin",0,128
 
 
 def bind(image, s):
-    require(SYMBOL not in image["symbols"] and MARKER in s and "bootflow_copy_site" in s and
+    vector = "bootvector_site" in s
+    site = "bootvector_site" if vector else "bootflow_copy_site"
+    require(SYMBOL not in image["symbols"] and MARKER in s and site in s and
+            ("bootvector_site" in image["symbols"]) == vector and
+            ("bootflow_copy_site" in s) == ("bootflow_copy_site" in image["symbols"]) == (not vector) and
             all(image["symbols"][name]["value"] == s[name] for name in NAMES) and
             s[MARKER] == (s["import_request_end"] + 7) & ~7 and
             s["import_request"] == s["user_context_request"] + 80 and
             s["import_request_end"] == s["import_request"] + 107 and
             s["boot_stack"] == 0x42d000 and s["boot_top"] == 0x43d000 and
-            image["symbols"]["bootflow_copy_site"]["value"] == s["bootflow_copy_site"] and
-            image["symbols"]["bootflow_copy_site"]["section"] == image["sections"][".text"]["index"],
+            image["symbols"][site]["value"] == s[site] and
+            image["symbols"][site]["section"] == image["sections"][".text"]["index"],
             "argument or copy site changed")
     for name in NAMES[-2:]:
         require(image["symbols"][name]["section"] == image["sections"][".text"]["index"],
@@ -163,6 +178,9 @@ def bind(image, s):
 
 def transport(s):
     start = s["bootflow_arguments_site"]
+    if "bootvector_site" in s:
+        require(s["bootvector_site"] == start and "bootflow_copy_site" not in s, "boot vector point differs")
+        return bytearray(bytes.fromhex("48 8d 3d") + struct.pack("<i", s[MARKER] - start - 7))
     prefix = bytes.fromhex("48 81 ec 80 00 00 00 48 89 e7 48 8d 35")
     copy = prefix + struct.pack("<i", s[MARKER] - start - len(prefix) - 4) + bytes.fromhex("b9 10 00 00 00")
     require(start + len(copy) == s["bootflow_copy_site"], "argument copy point differs")

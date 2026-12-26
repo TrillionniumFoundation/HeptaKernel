@@ -46,6 +46,7 @@ BOOT_TABLES = "boot_tables_ready"
 BOOT_RECORDS = "boot_records_verified"
 EARLY_RECORDS = "early_records_site"
 BOOT_ARGUMENTS = "bootflow_words"
+BOOTVECTOR = "bootvector_site"
 TRAP_STUBS = "trap_stubs_start"
 BRIDGE = "native_disk_init_usercopy_frame"
 FRAME_OBSERVER = "native_disk_init_callback_observe"
@@ -237,25 +238,32 @@ def allocation_trace(s, before, refusal, *, board="pc"):
     ]
 
 
+def bootflow_caller(s):
+    return s["boot_top"] - (0 if BOOTVECTOR in s else 80)
+
+
 def bootflow_top(s):
-    return s["boot_top"] - (80 + 208 + 944 if BOOTFLOW in s else 0)
+    return bootflow_caller(s) - 208 - 944 if BOOTFLOW in s else s["boot_top"]
 
 
 def bootflow_trace(s):
-    top, end = s["boot_top"] - 80, s["__kernel_end"]
-    # The previous assembly left the first stack argument in R10.
-    scratch = {} if BOOT_ARGUMENTS in s else dict(R10=s["user_context"])
+    top, end = bootflow_caller(s), s["__kernel_end"]
+    if BOOTVECTOR in s:
+        arguments = dict(RDI=s[BOOT_ARGUMENTS])
+    else:
+        arguments = dict(RDI=0, RSI=s["user_context_request"], RDX=end, RCX=0x5DF000 - end, R8=s["gdt"], R9=184320)
+        # The earlier immediate pushes left the first stack argument in R10.
+        if BOOT_ARGUMENTS not in s:
+            arguments.update(R10=s["user_context"])
     return [
-        (BOOTFLOW, dict(RIP=s[BOOTFLOW], RSP=top - 8, RDI=0, RSI=s["user_context_request"],
-                        RDX=end, RCX=0x5DF000 - end, R8=s["gdt"], R9=184320, **scratch,
-                        CR3=s["pml4"], EFER=0xD00)),
+        (BOOTFLOW, dict(RIP=s[BOOTFLOW], RSP=top - 8, **arguments, CR3=s["pml4"], EFER=0xD00)),
         ("", dict(RIP=s["bootflow_private"], RSP=top - 216, RBP=top - 16, RDI=top - 208,
                   RSI=top - 80, RAX=54521856, CR3=s["pml4"], EFER=0xD00)),
     ]
 
 
 def bootflow_return(s, status):
-    top = s["boot_top"] - 80
+    top = bootflow_caller(s)
     return [
         (BOOTFLOW, dict(RIP=s["bootflow_private_return"], RSP=top - 208, RBP=top - 16,
                         RAX=status, CR3=s["pml4"])),
@@ -853,9 +861,11 @@ def boot_record_samples(s, *, entered=False):
         import disk_init_boot_arguments as arguments
         words = list(struct.unpack_from("<16Q", arguments.expected(s)))
         yield s[BOOT_ARGUMENTS], words
-        # A return to the boot stack can reuse these ten words. On user
-        # entry the boot frame stays live, with all stacked arguments.
-        if entered:
+        # A return to the boot stack can reuse this storage. After user
+        # entry the vector wrapper keeps all sixteen copied words live.
+        if entered and BOOTVECTOR in s:
+            yield s["boot_top"] - 208, words
+        elif entered:
             yield s["boot_top"] - 80, words[6:]
 
 
@@ -1616,21 +1626,29 @@ def checked_symbols(build):
     initialized = EARLY_RECORDS in symbols
     require(initialized == ("initialized_bytes" in report.get("early_start", {})) and
             (not initialized or EARLY_START in symbols), "early record profile differs")
+    require((BOOTVECTOR in symbols) == ("vector_words" in report.get("bootflow", {})) ==
+            (build / "bootvector.hepta").is_file(), "boot vector profile differs")
     require((BOOTFLOW in symbols) == ("bootflow" in report), "bootflow profile mismatch")
     if BOOTFLOW in symbols:
         import disk_init_bootflow as flow
         meta = report["bootflow"]
         obj = build / "bootflow.o"
+        vector = BOOTVECTOR in symbols
+        if vector:
+            require(BOOT_ARGUMENTS in symbols and meta["vector_words"] == 16 and
+                    (build / "bootvector.hepta").read_bytes() == flow.source(True), "boot vector source differs")
+        compiler = flow.contract.VECTOR_COMPILER if vector else flow.contract.COMPILER
         require(PIPELINE not in symbols and ENTRYCALL in symbols and IMAGE_PREPARE in symbols and EARLY_START in symbols
                 and "compact12_import" in report.get("exec_result", {}) and "compact14_parser" in report["exec_result"]
-                and meta["source_sha256"] == flow.SOURCE_SHA and meta["compiler_sha256"] == flow.contract.COMPILER
-                and meta["metadata_sha256"] == sha256(flow.contract.metadata()).hexdigest()
-                and meta["stack_argument_bytes"] == 80 and (meta["object_sha256"], meta["early_sha256"],
-                meta["image_sha256"], meta["entry_sha256"]) == flow.pins(initialized), "bootflow metadata differs")
+                and meta["source_sha256"] == sha256(flow.source(vector)).hexdigest() and meta["compiler_sha256"] == compiler
+                and meta["metadata_sha256"] == sha256(flow.contract.metadata(vector)).hexdigest()
+                and meta["stack_argument_bytes"] == (0 if vector else 80)
+                and (meta["object_sha256"], meta["early_sha256"], meta["image_sha256"], meta["entry_sha256"])
+                == flow.pins(initialized, vector=vector), "bootflow metadata differs")
         returns = flow.verify([elf(kernel.read_bytes())], symbols, obj.read_bytes())
         origin = flow.contract.private_address(symbols)
         symbols["bootflow_private"] = origin
-        symbols["bootflow_private_return"] = origin + 0x14d7
+        symbols["bootflow_private_return"] = origin + (0x14ef if vector else 0x14d7)
         symbols["bootflow_image_return"] = origin + 0x677
         symbols["bootflow_offset"] = origin + 0x1043
         symbols["bootflow_offset_return"] = origin + 0x6b4

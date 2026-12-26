@@ -64,7 +64,8 @@ def controls(args):
                              boot_records=guest.BOOT_RECORDS in cls.symbols,
                              early_records=guest.EARLY_RECORDS in cls.symbols,
                              boot_arguments=guest.BOOT_ARGUMENTS in cls.symbols,
-                             trap_stubs=guest.TRAP_STUBS in cls.symbols)
+                             trap_stubs=guest.TRAP_STUBS in cls.symbols,
+                             bootvector=guest.BOOTVECTOR in cls.symbols)
             cls.callback_start = guest.FRAMECALL if cls.flags["framecall"] else guest.CALLBACK_EXIT
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
@@ -191,7 +192,11 @@ def controls(args):
             arguments.bind(self.image, s)
             with self.assertRaises(ValueError):
                 bind_transport(self.image, s, self.base, True, **{**self.flags, "boot_arguments": False})
-            for name in (*arguments.NAMES, arguments.MARKER, "import_request_end", "bootflow_copy_site"):
+            site = guest.BOOTVECTOR if self.flags["bootvector"] else "bootflow_copy_site"
+            with self.assertRaises(ValueError):
+                bind_transport(self.image, s, self.base, True,
+                               **{**self.flags, "bootvector": not self.flags["bootvector"]})
+            for name in (*arguments.NAMES, arguments.MARKER, "import_request_end", site):
                 with self.subTest(argument_link=name), self.assertRaises(ValueError):
                     arguments.bind(self.image, {**s, name: s[name] + 1})
             for section, name, _, length in arguments.FIELDS:
@@ -205,15 +210,15 @@ def controls(args):
                     with self.subTest(argument_slot=name, byte=index), self.assertRaises(ValueError):
                         arguments.bind(image, s)
                     data[index] ^= 1
-            sample = dict(guest.boot_record_samples(s, entered=True))
+            sample = {address: list(words) for address, words in guest.boot_record_samples(s, entered=True)}
 
             def read(address, count):
                 self.assertEqual(count, len(sample[address]))
                 return sample[address]
 
             guest.check_boot_record_samples(read, s, entered=True)
-            for i in range(10):
-                stacked = sample[s["boot_top"] - 80]
+            for i in range(16 if self.flags["bootvector"] else 10):
+                stacked = sample[s["boot_top"] - (208 if self.flags["bootvector"] else 80)]
                 stacked[i] ^= 1 << 32
                 with self.subTest(stacked_argument=i), self.assertRaises(ValueError):
                     guest.check_boot_record_samples(read, s, entered=True)
@@ -735,9 +740,15 @@ def controls(args):
             ranges = [(s[owner.SITES[0]], s[owner.SITES[3]])]
             if self.bootflow:
                 ranges.append((body + 0x96d, body + 0x9ae))
-            for offset, _ in owner.READS:
-                first = s[owner.contract.SYMBOL] + offset
-                ranges.append((first, first + 14))
+            if self.flags["bootvector"]:
+                first = s[owner.contract.SYMBOL]
+                ranges.append((first, body + 0x14f8))
+                with self.assertRaises(ValueError):
+                    owner.verify([self.image], {k: v for k, v in s.items() if k != guest.BOOTVECTOR}, raw)
+            else:
+                for offset, _ in owner.READS:
+                    first = s[owner.contract.SYMBOL] + offset
+                    ranges.append((first, first + 14))
             for first, call, _ in owner.contract.STACK_EDGES.values():
                 ranges.append((body + first, body + call + 9))
             for first, end in ranges:
@@ -750,7 +761,8 @@ def controls(args):
                     with self.subTest(address=address), self.assertRaises(ValueError):
                         owner.verify([image], s, raw)
             sections = guest.elf(raw)["sections"]
-            for name in (owner.contract.SECTION, ".rela.text"):
+            abi = owner.contract.VECTOR_SECTION if self.flags["bootvector"] else owner.contract.SECTION
+            for name in (abi, ".rela.text"):
                 section = sections[name]
                 for offset in range(0, section["size"], 8):
                     changed = bytearray(raw)
