@@ -1745,3 +1745,9 @@ This closes the isolated HIA selection/mutation source review. CMPXCHG write eff
 The seven exact edits replace the actual separated f4/read/f25 sequence with the four-argument HIA f26 call. The selected cell is diagnostic only; the actual returned frame is owned by the HIA result path. Root full-result equality passes for author1,747 and independent4,769 checks. All65 frozen inputs are independently composed (11RET/54quarantine);43 zero returns and all6 own-publication-before-zero cases permanently quarantine before EOI. There are324 additional own suffix cases, with8 external-contract examples explicitly separated. The corrected32 ISA addresses and all66,280 BSS bytes remain unchanged apart from the name-only last_result label.
 
 This closes the isolated source caller composition. It adds no execution hook or default-route change. Real capture, successful IRET, physical lifetime, cross-address atomicity and safe final release/reclamation remain open; complete Linux gate/status fields remain unchanged. See `validation/x86-owner-selected-caller-v1/checkpoint-251/`.
+
+## Checkpoint 252 — Complete-unit block bound repaired
+
+The retained f2.start exception is removed by a single exact 258-byte insertion. Original assignments become two sequential blocks (12 and 54), with 12 exact typed values and 55 cross-block uses. Every original instruction, condition, call and effect remains in order, and all 26 other functions remain byte-identical. Root reproduced the full independent 14,496-check result including 13,897 type/SSA checks. The complete unit is within the existing 64-assignment/16-word structural limits; f2 adds one IR/block and f26's bound remains unchanged.
+
+The source-structure blocker is closed for this isolated candidate. Actual compiler/VM/native execution, physical lifetime, default adoption and whole-Linux gates remain open. See `validation/x86-owner-block-split-v1/checkpoint-252/`.

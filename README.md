@@ -12,6 +12,12 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 252 — Remove the complete-unit basic-block exception
+
+Repaired legacy f2's 66-assignment block with an exact straight-line split into 12 and 54 assignments. The 12 typed bindings preserve all 55 cross-block uses; all 26 other functions and every preexisting effect remain unchanged. Root reproduced the full independent 14,496-check result. Every block and parameter list now fits the unchanged structural limits; actual compiler and execution qualification remain open.
+
+Evidence: [source repair](docs/X86_OWNER_BLOCK_SPLIT_V1.md), [root review](validation/x86-owner-block-split-v1/checkpoint-252/root-result.json), [complete artifact map](validation/x86-owner-block-split-v1/checkpoint-252/row-map.json).
+
 ## Checkpoint 251 — Actual caller uses HIA frame-or-zero return
 
 Connected the isolated deferred caller to HIA f26 and removed its separate owner selection, cell dereference and mutation calls. The raw frame-or-zero result is retained without inventing an internal status; every zero permanently quarantines before EOI. Root reproduced the complete1,747-check author and4,769-check independent results. The65 frozen compositions include11 returns and54 quarantines, with all6 published-before-zero cases isolated. BSS remains66,280 bytes. Native execution, physical lifetime, final release and default adoption remain open.
