@@ -114,6 +114,9 @@ def verify(build):
                 and "block_size" in link["exec_result"], "incomplete compact profile")
     pipeline = "pipeline" in link
     bootflow = "bootflow" in link
+    if "trap_stubs" in link:
+        require("boot_records" in link and matrix.hash_file(image / "trap-stubs.bin") ==
+                link["trap_stubs"]["data_sha256"], "generated vector stubs")
     if "boot_arguments" in link:
         require("boot_records" in link and bootflow and
                 strict_json((image / "boot.json").read_bytes())["boot_arguments_sha256"] ==
