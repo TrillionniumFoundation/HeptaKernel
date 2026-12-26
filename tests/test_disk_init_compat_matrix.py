@@ -75,7 +75,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "resident_pages": (7196, 360),
                "madvise": (7218, 216),
                "page_locks": (12779, 476),
-               "mempolicy": (8761, 358)}
+               "mempolicy": (8761, 358),
+               "mbind": (9031, 818)}
 
 
 def extra_programs(selection):
