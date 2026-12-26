@@ -36,6 +36,8 @@ abi_checks = ofd.abi_checks
 def prepare(ns, free, *, mask=0o022):
     create.populate(ns, free=(0,) if free else (), mask=mask)
     ns.ctx[memfd.STATE:memfd.STATE + 16] = bytes(16)
+    if create.EXPECT_CREATED.get():
+        ns.ctx[create.CREATED:create.CREATED + 64] = bytes(64)
     ns.ctx[FLAGS - 8:FLAGS + 72] = b"previous" + bytes(64) + b"adjacent"
 
 
@@ -64,6 +66,8 @@ def verify(ns, nr, flags, *, name=b"alpha", mode=0, mask=0o022, rc=0):
         anonymous = (flags & TMP) == TMP
         if fresh:
             create.lifetime.entry(ctx, 0, name)
+            if create.EXPECT_CREATED.get():
+                struct.pack_into("<Q", ctx, create.CREATED, 1)
         if not anonymous:
             saved[0], saved[3] = 257, CWD if nr == 2 else TAG | CWD
             saved[4], saved[5], saved[8] = ptr, flags & (0x80403 if fresh else 0x80603), 0
@@ -269,8 +273,9 @@ def campaign(compiler, disjoint, qemu, output):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 3 and sys.argv[1] == "--linux-child":
-        linux_child(Path(sys.argv[2]))
+    if len(sys.argv) == 3 and sys.argv[1] in ("--linux-child", "--linux-child-created"):
+        with create.creation_markers(sys.argv[1] == "--linux-child-created"):
+            linux_child(Path(sys.argv[2]))
     else:
         parser = argparse.ArgumentParser(description=__doc__)
         parser.add_argument("--compiler", type=Path, required=True)

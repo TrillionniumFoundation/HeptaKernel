@@ -1,0 +1,80 @@
+  query_fd:bool = call(cmd) {"function":"fd_query_command"}
+  existing:bool = bool.or(io,flags)
+  yes:bool = bool.or(existing,query_fd)
+  fd_query:bool = call(bk) {"function":"fd_query_command"}
+  branch fd_query query(bc,bk,bf) other_status(bu,bc,bk,bf,bi)
+block query(qc:mutbuf,qk:u64,qf:u64)
+  answer:u64 = call(qc,qk,qf) {"function":"fd_query"}
+  ret(answer)
+block other_status(fu_status:mutbuf,fc_status:mutbuf,fk_status:u64,ff_status:u64,fi_status:u64)
+  status_result:u64 = call(fu_status,fc_status,fk_status,ff_status,fi_status) {"function":"status_apply"}
+  created_object:u64 = call(wc,wfd) {"function":"query_object"}
+  created_at:usize = call(created_object) {"function":"query_created_at"}
+  created_set:u64 = const() {"value":1}
+  created_record:u32 = call(wc,created_at,created_set) {"function":"uc_frame_write_word"}
+  created_clear_at:usize = call(wd) {"function":"query_created_at"}
+  created_clear:u32 = call(wc,created_clear_at,wz) {"function":"uc_frame_write_word"}
+fn fd_query_command(cmd:u64) -> (bool) effects() entry(start)
+block start(cmd:u64)
+  duplicate:u64 = const() {"value":1027}
+  created:u64 = const() {"value":1028}
+  dup:bool = compare.eq(cmd,duplicate)
+  fresh:bool = compare.eq(cmd,created)
+  matched:bool = bool.or(dup,fresh)
+  ret(matched)
+end
+fn query_object(c:mutbuf,fd:u64) -> (u64) effects(read,trap) entry(start)
+block start(c:mutbuf,fd:u64)
+  count:u64 = const() {"value":8}
+  inside:bool = compare.lt(fd,count)
+  branch inside lookup(c,fd) missing()
+block lookup(lc:mutbuf,lf:u64)
+  index:usize = int.cast(lf) {"mode":"wrap"}
+  width:usize = const() {"value":32}
+  first:usize = const() {"value":70120}
+  skip:usize = int.mul.wrap(index,width)
+  at:usize = int.add.wrap(first,skip)
+  obj:u64 = call(lc,at) {"function":"uc_frame_read_frame"}
+  ret(obj)
+block missing()
+  none:u64 = const() {"value":0}
+  ret(none)
+end
+fn query_created_at(obj:u64) -> (usize) effects() entry(start)
+block start(obj:u64)
+  first:usize = const() {"value":122232}
+  word:usize = const() {"value":8}
+  index:usize = int.cast(obj) {"mode":"wrap"}
+  skip:usize = int.mul.wrap(index,word)
+  at:usize = int.add.wrap(first,skip)
+  ret(at)
+end
+fn fd_query(c:mutbuf,cmd:u64,fd:u64) -> (u64) effects(read,trap) entry(start)
+block start(c:mutbuf,cmd:u64,fd:u64)
+  obj:u64 = call(c,fd) {"function":"query_object"}
+  created:u64 = const() {"value":1028}
+  fresh:bool = compare.eq(cmd,created)
+  branch fresh marker(c,obj) compare(c,obj)
+block marker(mc:mutbuf,mo:u64)
+  at:usize = call(mo) {"function":"query_created_at"}
+  mark:u64 = call(mc,at) {"function":"uc_frame_read_frame"}
+  one:u64 = const() {"value":1}
+  valid:bool = compare.le(mark,one)
+  eio:u64 = const() {"value":18446744073709551611}
+  result:u64 = select(valid,mark,eio)
+  ret(result)
+block compare(cc:mutbuf,co:u64)
+  rdx:usize = const() {"value":79176}
+  raw:u64 = call(cc,rdx) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  target:u64 = bit.and(raw,low)
+  other:u64 = call(cc,target) {"function":"query_object"}
+  no:u64 = const() {"value":0}
+  yes:u64 = const() {"value":1}
+  open:bool = compare.ne(other,no)
+  shared:bool = compare.eq(co,other)
+  answer:u64 = select(shared,yes,no)
+  ebadf:u64 = const() {"value":18446744073709551607}
+  rc:u64 = select(open,answer,ebadf)
+  ret(rc)
+end

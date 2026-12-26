@@ -15,7 +15,7 @@ import test_disk_init_file_create as create
 from build_disk_init_credential_queries import require
 
 PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
-            "mknod", "memfd", "tmpfile", "linkat", "hardlinks", "utimes", "xattr", "xattrat", "ofd_locks", "posix_locks", "fcntl_owner", "file_status", "nonblock_open")
+            "mknod", "memfd", "tmpfile", "linkat", "hardlinks", "utimes", "xattr", "xattrat", "ofd_locks", "posix_locks", "fcntl_owner", "file_status", "nonblock_open", "fd_queries")
 
 
 def workloads(profile="file-create"):
@@ -74,11 +74,19 @@ def workloads(profile="file-create"):
     if stage >= 17:
         import test_disk_init_nonblock_open as nonblocking
         result["nonblock_open"] = nonblocking.workload
+    if stage >= 18:
+        import test_disk_init_fd_queries as query
+        result["fd_queries"] = query.workload
     return result
 
 
 def host_checks(library, profile="file-create"):
     stage = PROFILES.index(profile)
+    with create.creation_markers(stage >= 18):
+        return _host_checks(library, stage)
+
+
+def _host_checks(library, stage):
     prior = how.host_checks(library, files=True, creation=stage >= 2, tmpfile=stage >= 7,
                             nonblock=stage >= 17)
     # The newer campaigns already exercise named creation and flock.
@@ -153,4 +161,7 @@ def host_checks(library, profile="file-create"):
     if stage >= 17:
         import test_disk_init_nonblock_open as nonblocking
         nested = dict(frames=nonblocking.host_checks(library)["frames"], retained=nested)
+    if stage >= 18:
+        import test_disk_init_fd_queries as query
+        nested = dict(frames=query.host_checks(library)["frames"], retained=nested)
     return nested

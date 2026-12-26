@@ -3,6 +3,8 @@
 """Compare descriptor publication, recycled inodes and creation modes with Linux."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from contextvars import ContextVar
 import ctypes as C
 import fcntl
 import itertools
@@ -31,6 +33,18 @@ GRAPH = 70112
 FLAGS = os.O_CREAT | os.O_EXCL | os.O_RDWR | os.O_CLOEXEC | os.O_APPEND
 CREAT = os.O_CREAT | os.O_TRUNC | os.O_WRONLY
 CALLS = (2, 85, 257, 437)
+CREATED = 122240
+EXPECT_CREATED = ContextVar("expect_created", default=False)
+
+
+@contextmanager
+def creation_markers(enabled):
+    """Scope the newer OFD creation bit to one cumulative or Linux campaign."""
+    token = EXPECT_CREATED.set(enabled)
+    try:
+        yield
+    finally:
+        EXPECT_CREATED.reset(token)
 
 
 def populate(ns, free=(0,), mask=0o022, pin=0):
@@ -80,6 +94,8 @@ def verify(ns, nr, slot, mode, *, mask=0o022, flags=FLAGS, rc=0, sent=False,
         struct.pack_into("<QQ32s", ctx, 65824 + slot * 48, inode, len(component), component)
     if rc == 0:
         lifetime.entry(ctx, slot, component)
+        if EXPECT_CREATED.get():
+            struct.pack_into("<Q", ctx, CREATED, 1)
         access = (flags & 3) + 1
         struct.pack_into("<4Q", ctx, GRAPH, 1, 1, access, 0)
         struct.pack_into("<2Q", ctx, GRAPH + 256, 1, int(bool(flags & os.O_CLOEXEC)))
@@ -287,8 +303,9 @@ def campaign(compiler, disjoint, qemu, output):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 3 and sys.argv[1] == "--linux-child":
-        linux_child(Path(sys.argv[2]))
+    if len(sys.argv) == 3 and sys.argv[1] in ("--linux-child", "--linux-child-created"):
+        with creation_markers(sys.argv[1] == "--linux-child-created"):
+            linux_child(Path(sys.argv[2]))
     else:
         parser = argparse.ArgumentParser(description=__doc__)
         parser.add_argument("--compiler", type=Path, required=True)
