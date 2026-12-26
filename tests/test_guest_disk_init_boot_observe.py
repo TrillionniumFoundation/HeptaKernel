@@ -883,9 +883,9 @@ def command(qemu, board, kernel, folder, symbols, fd, case=None):
     args = qemu_args(qemu, board, kernel, folder / "ext2.img")
     if case in LOW_MEMORY:
         args[args.index("-m") + 1] = LOW_MEMORY[case]
-    if case == "exit" and symbols.get("_trace_one_instruction"):
+    if case in symbols.get("_trace_one_instruction", ()):
         # TCG logs a block before checking its instruction budget. For
-        # this layout the exit dispatch return straddles a refill. Force
+        # these layouts a return can straddle a budget refill. Force
         # a one-instruction block and keep every trace and state check.
         args[args.index("tcg")] = "tcg,one-insn-per-tb=on"
     args += ["-chardev", "socket,id=qmp,fd=" + str(fd), "-mon", "chardev=qmp,mode=control",
@@ -1073,7 +1073,7 @@ def guest(qemu, kernel, symbols, output, board, case):
         # Avoid interrupting a filtered TCG block with a monitor request.
         # The trace is only a scheduling hint. The stopped QMP snapshot and
         # the full ordered CPU record are still mandatory on every launch.
-        hint_until = deadline - (20 if case == "exit" and symbols.get("_trace_one_instruction") else 90)
+        hint_until = deadline - (20 if case in symbols.get("_trace_one_instruction", ()) else 90)
         while time.monotonic() < hint_until:
             if proc.poll() is not None or (trace.exists() and marker in trace.read_bytes()):
                 break
@@ -1608,7 +1608,9 @@ def checked_symbols(build):
         symbols["loader_private_return"] = origin + binding["retire_return"]
     require("_trace_one_instruction" not in symbols, "reserved trace setting")
     if report.get("file_operations", {}).get("profile") == "ram_advice" and CALLBACK_EXIT in symbols:
-        symbols["_trace_one_instruction"] = 1
+        symbols["_trace_one_instruction"] = ("exit",)
+    if report.get("file_operations", {}).get("profile") == "scheduler_policy" and CALLBACK_EXIT in symbols:
+        symbols["_trace_one_instruction"] = ("ud2", "dynamic")
     return kernel, report, symbols
 
 
