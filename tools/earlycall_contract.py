@@ -10,6 +10,7 @@ from hia_link_scalar_support import elf
 SECTION = ".hia.yabi"
 COMPILER = "594f8f8a6af00774cce43e43eae4bd039ab4395290c63c62b05a2e5936f8164f"
 OBJECT = "d02a6f21a4c9981bcb18e824be56d5e091897dbe50e9494088c38e8affc92670"
+INITIALIZED_OBJECT = "c112c026b325631c5e021a0e3f9e8136e35251850f8079162be5aec17513cbfc"
 SYMBOL = "native_disk_init_early_start"
 ADMIT = "native_disk_init_descriptor_admit"
 RESOURCES = "native_disk_init_boot_resources"
@@ -35,7 +36,7 @@ def metadata():
     return bytes(data)
 
 
-def inspect_object(raw):
+def inspect_object(raw, *, initialized=False):
     parsed = elf(raw)
     sections = parsed["sections"]
     require(set(sections) == {"", ".text", ".symtab", ".strtab", ".shstrtab",
@@ -57,12 +58,12 @@ def inspect_object(raw):
         require(info == ((n << 32) | 4) and addend == -4 and 1 <= at <= len(text) - 4 and
                 text[at - 1:at + 4] == b"\xe8" + bytes(4), "unexpected Early-call relocation")
         calls.append(dict(target=symbols[n]["name"], offset=at))
-    require(sha256(raw).hexdigest() == OBJECT, "early startup implementation differs")
+    require(sha256(raw).hexdigest() == (INITIALIZED_OBJECT if initialized else OBJECT), "early startup implementation differs")
     return dict(relocations=calls, metadata_sha256=sha256(section["data"]).hexdigest())
 
 
-def bind_images(images, symbols, raw):
-    observed = inspect_object(raw)
+def bind_images(images, symbols, raw, *, initialized=False):
+    observed = inspect_object(raw, initialized=initialized)
     parsed = elf(raw)
     origin = symbols[SYMBOL] - parsed["symbols"][SYMBOL]["value"]
     wanted = bytearray(parsed["sections"][".text"]["data"])

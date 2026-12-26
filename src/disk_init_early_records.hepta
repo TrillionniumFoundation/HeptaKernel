@@ -1,0 +1,274 @@
+hia-asm.v1 hepta.hia.program.earlycall.v1 selfhost_elf
+exports(native_disk_init_early_start)
+import native_disk_init_descriptor_admit(readbuf,readbuf,mutbuf) -> (u64) effects(privilege,read,write,trap)
+import native_disk_init_boot_resources(mutbuf,mutbuf,mutbuf) -> (u64) effects(privilege,atomic,read,write,trap)
+fn native_disk_init_early_start(low:readbuf,high:readbuf,storage:mutbuf,log:mutbuf,device:mutbuf) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(low:readbuf,high:readbuf,storage:mutbuf,log:mutbuf,device:mutbuf)
+  valid:bool = call(low,high,storage,log,device) {"function":"early_shape"}
+  branch valid admit(low,high,storage,log,device) invalid()
+block admit(first:readbuf,upper:readbuf,area:mutbuf,records:mutbuf,control:mutbuf)
+  status:u64 = call(first,upper,area) {"function":"native_disk_init_descriptor_admit"}
+  zero:u64 = const() {"value":0}
+  active:bool = compare.eq(status,zero)
+  branch active allocate(area,records,control) failed(status)
+block allocate(owned:mutbuf,receipts:mutbuf,ram:mutbuf)
+  at:usize = const() {"value":80}
+  size:usize = const() {"value":184240}
+  startup:mutbuf = borrow.mut_range(owned,at,size)
+  result:u64 = call(startup,receipts,ram) {"function":"native_disk_init_boot_resources"}
+  _ = loan.end(startup)
+  ret(result)
+block failed(reason:u64)
+  ret(reason)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
+fn early_shape(low:readbuf,high:readbuf,storage:mutbuf,log:mutbuf,device:mutbuf) -> (bool) effects(read,write,trap) entry(start)
+block start(low:readbuf,high:readbuf,storage:mutbuf,log:mutbuf,device:mutbuf)
+  lower:usize = buffer.len(low)
+  minimum:usize = const() {"value":1050712}
+  maximum:usize = const() {"value":4194304}
+  enough:bool = compare.ge(lower,minimum)
+  bounded:bool = compare.le(lower,maximum)
+  first_ok:bool = bool.and(enough,bounded)
+  upper:usize = buffer.len(high)
+  expected:usize = const() {"value":1101824}
+  second_ok:bool = compare.eq(upper,expected)
+  inputs:bool = bool.and(first_ok,second_ok)
+  available:usize = buffer.len(storage)
+  span:usize = const() {"value":184320}
+  storage_ok:bool = compare.eq(available,span)
+  journal_size:usize = buffer.len(log)
+  journal_wanted:usize = const() {"value":464}
+  journal_ok:bool = compare.eq(journal_size,journal_wanted)
+  device_size:usize = buffer.len(device)
+  device_wanted:usize = const() {"value":256}
+  device_ok:bool = compare.eq(device_size,device_wanted)
+  controls:bool = bool.and(journal_ok,device_ok)
+  workspace:bool = bool.and(controls,storage_ok)
+  valid:bool = bool.and(inputs,workspace)
+  branch valid initialize(storage) invalid()
+block initialize(area:mutbuf)
+  runtime_state_at:usize = const() {"value":112}
+  runtime_state_size:usize = const() {"value":256}
+  runtime_state:mutbuf = borrow.mut_range(area,runtime_state_at,runtime_state_size)
+  runtime_state_saved:u32 = call(runtime_state) {"function":"early_runtime_state"}
+  _ = loan.end(runtime_state)
+  anon_context_at:usize = const() {"value":4096}
+  anon_context_size:usize = const() {"value":256}
+  anon_context:mutbuf = borrow.mut_range(area,anon_context_at,anon_context_size)
+  anon_context_saved:u32 = call(anon_context) {"function":"early_anon_context"}
+  _ = loan.end(anon_context)
+  paging_request_at:usize = const() {"value":57344}
+  paging_request_size:usize = const() {"value":64}
+  paging_request:mutbuf = borrow.mut_range(area,paging_request_at,paging_request_size)
+  paging_request_saved:u32 = call(paging_request) {"function":"early_paging_request"}
+  _ = loan.end(paging_request)
+  namespace_at:usize = const() {"value":69696}
+  namespace_size:usize = const() {"value":96}
+  namespace:mutbuf = borrow.mut_range(area,namespace_at,namespace_size)
+  namespace_saved:u32 = call(namespace) {"function":"early_namespace"}
+  _ = loan.end(namespace)
+  yes:u32 = const() {"value":1}
+  accepted:bool = compare.eq(yes,yes)
+  ret(accepted)
+block invalid()
+  no:u32 = const() {"value":0}
+  refused:bool = compare.lt(no,no)
+  ret(refused)
+end
+fn early_runtime_state(data:mutbuf) -> (u32) effects(write,trap) entry(start)
+block start(data:mutbuf)
+  cleared:u32 = call(data) {"function":"early_clear"}
+  header_at:usize = const() {"value":0}
+  header:u64 = const() {"value":3554546606488110152}
+  header_saved:u32 = call(data,header_at,header) {"function":"early_store"}
+  version_at:usize = const() {"value":8}
+  version:u64 = const() {"value":1}
+  version_saved:u32 = call(data,version_at,version) {"function":"early_store"}
+  ret(version_saved)
+end
+fn early_anon_context(data:mutbuf) -> (u32) effects(write,trap) entry(start)
+block start(data:mutbuf)
+  cleared:u32 = call(data) {"function":"early_clear"}
+  header_at:usize = const() {"value":0}
+  header:u64 = const() {"value":3544385972359023432}
+  header_saved:u32 = call(data,header_at,header) {"function":"early_store"}
+  version_at:usize = const() {"value":8}
+  version:u64 = const() {"value":1}
+  version_saved:u32 = call(data,version_at,version) {"function":"early_store"}
+  kernel_at:usize = const() {"value":16}
+  kernel:u64 = const() {"value":1048576}
+  kernel_saved:u32 = call(data,kernel_at,kernel) {"function":"early_store"}
+  end_address_at:usize = const() {"value":24}
+  end_address:u64 = const() {"value":5054464}
+  end_address_saved:u32 = call(data,end_address_at,end_address) {"function":"early_store"}
+  pml4_at:usize = const() {"value":32}
+  pml4:u64 = const() {"value":4321280}
+  pml4_saved:u32 = call(data,pml4_at,pml4) {"function":"early_store"}
+  pdpt_at:usize = const() {"value":40}
+  pdpt:u64 = const() {"value":4325376}
+  pdpt_saved:u32 = call(data,pdpt_at,pdpt) {"function":"early_store"}
+  directory_at:usize = const() {"value":48}
+  directory:u64 = const() {"value":4329472}
+  directory_saved:u32 = call(data,directory_at,directory) {"function":"early_store"}
+  user_directory_at:usize = const() {"value":56}
+  user_directory:u64 = const() {"value":4337664}
+  user_directory_saved:u32 = call(data,user_directory_at,user_directory) {"function":"early_store"}
+  root_at:usize = const() {"value":64}
+  root:u64 = const() {"value":4198400}
+  root_saved:u32 = call(data,root_at,root) {"function":"early_store"}
+  extent_at:usize = const() {"value":72}
+  extent:u64 = const() {"value":40960}
+  extent_saved:u32 = call(data,extent_at,extent) {"function":"early_store"}
+  first_table_at:usize = const() {"value":80}
+  first_table:u64 = const() {"value":4231168}
+  first_table_saved:u32 = call(data,first_table_at,first_table) {"function":"early_store"}
+  second_table_at:usize = const() {"value":88}
+  second_table:u64 = const() {"value":4235264}
+  second_table_saved:u32 = call(data,second_table_at,second_table) {"function":"early_store"}
+  user_base_at:usize = const() {"value":96}
+  user_base:u64 = const() {"value":1075838976}
+  user_base_saved:u32 = call(data,user_base_at,user_base) {"function":"early_store"}
+  slots_at:usize = const() {"value":104}
+  slots:u64 = const() {"value":64}
+  slots_saved:u32 = call(data,slots_at,slots) {"function":"early_store"}
+  first_frame_at:usize = const() {"value":112}
+  first_frame:u64 = const() {"value":12587008}
+  first_frame_saved:u32 = call(data,first_frame_at,first_frame) {"function":"early_store"}
+  last_frame_at:usize = const() {"value":120}
+  last_frame:u64 = const() {"value":67108864}
+  last_frame_saved:u32 = call(data,last_frame_at,last_frame) {"function":"early_store"}
+  allocator_at:usize = const() {"value":128}
+  allocator:u64 = const() {"value":4239360}
+  allocator_saved:u32 = call(data,allocator_at,allocator) {"function":"early_store"}
+  allocator_bytes_at:usize = const() {"value":136}
+  allocator_bytes:u64 = const() {"value":12288}
+  allocator_bytes_saved:u32 = call(data,allocator_bytes_at,allocator_bytes) {"function":"early_store"}
+  claim_at:usize = const() {"value":144}
+  claim:u64 = const() {"value":4251712}
+  claim_saved:u32 = call(data,claim_at,claim) {"function":"early_store"}
+  claim_bytes_at:usize = const() {"value":152}
+  claim_bytes:u64 = const() {"value":12288}
+  claim_bytes_saved:u32 = call(data,claim_bytes_at,claim_bytes) {"function":"early_store"}
+  page_bytes_at:usize = const() {"value":160}
+  page_bytes:u64 = const() {"value":4096}
+  page_bytes_saved:u32 = call(data,page_bytes_at,page_bytes) {"function":"early_store"}
+  book_bytes_at:usize = const() {"value":168}
+  book_bytes:u64 = const() {"value":544}
+  book_bytes_saved:u32 = call(data,book_bytes_at,book_bytes) {"function":"early_store"}
+  stage_bytes_at:usize = const() {"value":176}
+  stage_bytes:u64 = const() {"value":4096}
+  stage_bytes_saved:u32 = call(data,stage_bytes_at,stage_bytes) {"function":"early_store"}
+  ret(stage_bytes_saved)
+end
+fn early_paging_request(data:mutbuf) -> (u32) effects(write,trap) entry(start)
+block start(data:mutbuf)
+  version_at:usize = const() {"value":0}
+  version:u64 = const() {"value":3}
+  version_saved:u32 = call(data,version_at,version) {"function":"early_store"}
+  kernel_at:usize = const() {"value":8}
+  kernel:u64 = const() {"value":1048576}
+  kernel_saved:u32 = call(data,kernel_at,kernel) {"function":"early_store"}
+  end_address_at:usize = const() {"value":16}
+  end_address:u64 = const() {"value":5054464}
+  end_address_saved:u32 = call(data,end_address_at,end_address) {"function":"early_store"}
+  pml4_at:usize = const() {"value":24}
+  pml4:u64 = const() {"value":4321280}
+  pml4_saved:u32 = call(data,pml4_at,pml4) {"function":"early_store"}
+  unused_a_at:usize = const() {"value":32}
+  unused_a:u64 = const() {"value":0}
+  unused_a_saved:u32 = call(data,unused_a_at,unused_a) {"function":"early_store"}
+  unused_b_at:usize = const() {"value":40}
+  unused_b:u64 = const() {"value":0}
+  unused_b_saved:u32 = call(data,unused_b_at,unused_b) {"function":"early_store"}
+  unused_c_at:usize = const() {"value":48}
+  unused_c:u64 = const() {"value":0}
+  unused_c_saved:u32 = call(data,unused_c_at,unused_c) {"function":"early_store"}
+  first_user_at:usize = const() {"value":56}
+  first_user:u64 = const() {"value":4354048}
+  first_user_saved:u32 = call(data,first_user_at,first_user) {"function":"early_store"}
+  ret(first_user_saved)
+end
+fn early_namespace(data:mutbuf) -> (u32) effects(write,trap) entry(start)
+block start(data:mutbuf)
+  first_id_at:usize = const() {"value":0}
+  first_id:u64 = const() {"value":1}
+  first_id_saved:u32 = call(data,first_id_at,first_id) {"function":"early_store"}
+  first_bytes_at:usize = const() {"value":8}
+  first_bytes:u64 = const() {"value":5}
+  first_bytes_saved:u32 = call(data,first_bytes_at,first_bytes) {"function":"early_store"}
+  alpha_at:usize = const() {"value":16}
+  alpha:u64 = const() {"value":418364025953}
+  alpha_saved:u32 = call(data,alpha_at,alpha) {"function":"early_store"}
+  alpha_zero_1_at:usize = const() {"value":24}
+  alpha_zero_1:u64 = const() {"value":0}
+  alpha_zero_1_saved:u32 = call(data,alpha_zero_1_at,alpha_zero_1) {"function":"early_store"}
+  alpha_zero_2_at:usize = const() {"value":32}
+  alpha_zero_2:u64 = const() {"value":0}
+  alpha_zero_2_saved:u32 = call(data,alpha_zero_2_at,alpha_zero_2) {"function":"early_store"}
+  alpha_zero_3_at:usize = const() {"value":40}
+  alpha_zero_3:u64 = const() {"value":0}
+  alpha_zero_3_saved:u32 = call(data,alpha_zero_3_at,alpha_zero_3) {"function":"early_store"}
+  second_id_at:usize = const() {"value":48}
+  second_id:u64 = const() {"value":2}
+  second_id_saved:u32 = call(data,second_id_at,second_id) {"function":"early_store"}
+  second_bytes_at:usize = const() {"value":56}
+  second_bytes:u64 = const() {"value":4}
+  second_bytes_saved:u32 = call(data,second_bytes_at,second_bytes) {"function":"early_store"}
+  beta_at:usize = const() {"value":64}
+  beta:u64 = const() {"value":1635018082}
+  beta_saved:u32 = call(data,beta_at,beta) {"function":"early_store"}
+  beta_zero_1_at:usize = const() {"value":72}
+  beta_zero_1:u64 = const() {"value":0}
+  beta_zero_1_saved:u32 = call(data,beta_zero_1_at,beta_zero_1) {"function":"early_store"}
+  beta_zero_2_at:usize = const() {"value":80}
+  beta_zero_2:u64 = const() {"value":0}
+  beta_zero_2_saved:u32 = call(data,beta_zero_2_at,beta_zero_2) {"function":"early_store"}
+  beta_zero_3_at:usize = const() {"value":88}
+  beta_zero_3:u64 = const() {"value":0}
+  beta_zero_3_saved:u32 = call(data,beta_zero_3_at,beta_zero_3) {"function":"early_store"}
+  ret(beta_zero_3_saved)
+end
+fn early_clear(data:mutbuf) -> (u32) effects(write,trap) entry(start)
+block start(data:mutbuf)
+  first:usize = const() {"value":0}
+  jump loop(data,first)
+block loop(area:mutbuf,index:usize)
+  limit:usize = const() {"value":256}
+  more:bool = compare.lt(index,limit)
+  branch more write(area,index) done()
+block write(memory:mutbuf,at:usize)
+  zero:u8 = const() {"value":0}
+  _ = buffer.store(memory,at,zero)
+  one:usize = const() {"value":1}
+  next:usize = int.add.checked(at,one)
+  jump loop(memory,next)
+block done()
+  ok:u32 = const() {"value":0}
+  ret(ok)
+end
+fn early_store(data:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(data:mutbuf,at:usize,value:u64)
+  first:usize = const() {"value":0}
+  jump loop(data,at,value,first)
+block loop(output:mutbuf,offset:usize,word:u64,index:usize)
+  count:usize = const() {"value":8}
+  more:bool = compare.lt(index,count)
+  branch more byte(output,offset,word,index) done()
+block byte(target:mutbuf,base:usize,number:u64,i:usize)
+  position:usize = int.add.wrap(base,i)
+  width:usize = const() {"value":8}
+  bits:usize = int.mul.wrap(i,width)
+  shift:u64 = int.cast(bits) {"mode":"wrap"}
+  shifted:u64 = int.shr.checked(number,shift)
+  b:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(target,position,b)
+  one:usize = const() {"value":1}
+  following:usize = int.add.wrap(i,one)
+  jump loop(target,base,number,following)
+block done()
+  saved:u32 = const() {"value":0}
+  ret(saved)
+end
