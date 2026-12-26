@@ -1707,3 +1707,13 @@ The existing IRQ SOURCE and archive now have one independent complete raw replay
 Next: cooperating mutations and actual caller binding, frame lifetime across callback/IRET, authentic same-transaction capture/plan/gate, physical execution and default integration. Existing full Linux gates, syscalls and source-family states remain unchanged.
 
 Evidence: [row map](../validation/x86-owner-registration-lease-v1/checkpoint-246/row-map.json), [root result](../validation/x86-owner-registration-lease-v1/checkpoint-246/root-result.json), [replay guide](../validation/x86-owner-registration-lease-v1/checkpoint-246/REPLAY.md).
+
+## Checkpoint 247 — Cooperating owner mutation source
+
+The HIA f25 candidate preserves all twenty-five parent functions and coordinates the existing park, take/undo and owner-publication primitives with exact held-token checks. It implements explicit status 13 for no publication by this call after a successful park, and status 14 for failure after this call's owner publication. No generation rollback or automatic lease release is performed. Status 0 remains a sequence of observations, not a cross-address atomic snapshot.
+
+Root's complete author and independent results match: 5,109 author checks, 14,710 shape checks and 6,151 independent checks. The fixture covers 314 cases, and independent probes cover 2,580 stable inputs and 572 interference schedules. The new closure remains within the existing four-frame and fuel budgets. HIA/native execution and whole-file ordinary VM compatibility are not claimed.
+
+Actual/default caller connection, physical allocation ownership, stable frame lifetime, exclusion/cooperation of other writers and final IRET handoff remain open. Existing Linux gate, syscall and source-family states are unchanged.
+
+Evidence: [row map](../validation/x86-owner-leased-mutation-v1/checkpoint-247/row-map.json), [root result](../validation/x86-owner-leased-mutation-v1/checkpoint-247/root-result.json), [replay guide](../validation/x86-owner-leased-mutation-v1/checkpoint-247/REPLAY.md).

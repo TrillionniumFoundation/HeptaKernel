@@ -12,6 +12,14 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 247 — Cooperating HIA owner mutations
+
+The new f25 entry performs park, take and owner publication under an exact held registration token. Its outcomes distinguish ordinary refusal, partial transfer without this call's publication, and failure after publication. All twenty-five parent functions are retained; no lease release is added.
+
+Author and independent static reviews passed, including 314 supplied scenarios and 572 independent interference probes. Root compared both complete result bodies. The candidate remains unexecuted and separate from the default caller.
+
+See [mutation contract](docs/X86_OWNER_LEASED_MUTATION_V1.md), [qualification](compatibility/x86-owner-leased-mutation-v1-static-qualification.json) and [complete replay material](validation/x86-owner-leased-mutation-v1/checkpoint-247/REPLAY.md). The next integration step is the real caller and physical frame lifetime through terminal return.
+
 ## Checkpoint 246 — Registration lease source and complete IRQ raw review
 
 The HIA registration lease candidate initializes the concrete owner triad and guarded stack geometry, advances exact full-width epoch tokens without wrap/reset, and gates capture on the held token. Author and independent static reviews pass; the physical candidate remains unexecuted. Late-initialization and legacy-writer counterexamples are retained.

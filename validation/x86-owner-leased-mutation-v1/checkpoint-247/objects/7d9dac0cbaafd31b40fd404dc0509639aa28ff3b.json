@@ -1,0 +1,2043 @@
+{
+  "body_restore": "For a factored part {git_blob,json_escape_layers:1}, obtain that exact text blob, use JSON.stringify(text).slice(1,-1), and join literal segments; then compare the entire original identity. Every referenced source body is an actual Git blob.",
+  "identity_replay_passed": true,
+  "integrity_initial_actual": {
+    "q": {
+      "blob_sha": "e3fce2ddefb4d92e48a816e32f253bef925b810d",
+      "repository_full_name": "TrillionniumFoundation/HeptaKernel"
+    },
+    "r": {
+      "content": [
+        {
+          "text": "Action completed.",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "content": "(() => {\n\"use strict\";\nfunction utf8Packed(value) {\n  if (typeof value !== \"string\") throw new TypeError(\"UTF-8 input must be text\");\n  let n=0;\n  for(let i=0;i<value.length;i++){\n    const c=value.charCodeAt(i);\n    if(c<0x80)n++;else if(c<0x800)n+=2;\n    else if(c>=0xd800&&c<=0xdbff&&i+1<value.length&&value.charCodeAt(i+1)>=0xdc00&&value.charCodeAt(i+1)<=0xdfff){n+=4;i++;}\n    else n+=3;\n  }\n  const out=new Uint8Array(n);let p=0;\n  for(let i=0;i<value.length;i++){\n    let cp=value.charCodeAt(i);\n    if(cp>=0xd800&&cp<=0xdbff){const low=i+1<value.length?value.charCodeAt(i+1):0;if(low>=0xdc00&&low<=0xdfff){cp=0x10000+((cp-0xd800)<<10)+low-0xdc00;i++;}else cp=0xfffd;}\n    else if(cp>=0xdc00&&cp<=0xdfff)cp=0xfffd;\n    if(cp<0x80)out[p++]=cp;\n    else if(cp<0x800){out[p++]=0xc0|(cp>>>6);out[p++]=0x80|(cp&63);}\n    else if(cp<0x10000){out[p++]=0xe0|(cp>>>12);out[p++]=0x80|((cp>>>6)&63);out[p++]=0x80|(cp&63);}\n    else{out[p++]=0xf0|(cp>>>18);out[p++]=0x80|((cp>>>12)&63);out[p++]=0x80|((cp>>>6)&63);out[p++]=0x80|(cp&63);}\n  }\n  if(p!==n)throw new Error(\"UTF-8 sizing mismatch\");return out;\n}\nfunction utf8(value){return Array.from(utf8Packed(value));}\nfunction rawBytes(value){\n  if(typeof value===\"string\")return utf8Packed(value);\n  const data=Array.isArray(value)||value instanceof Uint8Array?value:Array.from(value);\n  for(let i=0;i<data.length;i++)if(!Number.isInteger(data[i])||data[i]<0||data[i]>255)throw new TypeError(\"Invalid byte\");\n  return data;\n}\nfunction bytes(value){return Array.from(rawBytes(value));}\nfunction padded(value){\n  const input=rawBytes(value),length=input.length,total=Math.ceil((length+9)/64)*64;\n  const data=new Uint8Array(total);data.set(input);data[length]=0x80;\n  const high=Math.floor(length/0x20000000),low=(length*8)>>>0;\n  for(let shift=24,p=total-8;shift>=0;shift-=8,p++)data[p]=(high>>>shift)&255;\n  for(let shift=24,p=total-4;shift>=0;shift-=8,p++)data[p]=(low>>>shift)&255;\n  return data;\n}\nconst hexWord = n => (n >>> 0).toString(16).padStart(8, \"0\");\nconst rotr = (n, k) => (n >>> k) | (n << (32 - k));\nconst rotl = (n, k) => (n << k) | (n >>> (32 - k));\nfunction sha256(value) {\n  const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,\n    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,\n    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,\n    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,\n    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,\n    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,\n    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,\n    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];\n  const h = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19], data = padded(value);\n  for (let p = 0; p < data.length; p += 64) {\n    const w = new Array(64);\n    for (let j = 0; j < 16; j++) w[j] = ((data[p+4*j]<<24)|(data[p+4*j+1]<<16)|(data[p+4*j+2]<<8)|data[p+4*j+3]) >>> 0;\n    for (let j = 16; j < 64; j++) {\n      const s0 = rotr(w[j-15],7)^rotr(w[j-15],18)^(w[j-15]>>>3);\n      const s1 = rotr(w[j-2],17)^rotr(w[j-2],19)^(w[j-2]>>>10);\n      w[j] = (w[j-16]+s0+w[j-7]+s1) >>> 0;\n    }\n    let [a,b,c,d,e,f,g,hh] = h;\n    for (let j = 0; j < 64; j++) {\n      const t1 = (hh+(rotr(e,6)^rotr(e,11)^rotr(e,25))+((e&f)^(~e&g))+K[j]+w[j])>>>0;\n      const t2 = ((rotr(a,2)^rotr(a,13)^rotr(a,22))+((a&b)^(a&c)^(b&c)))>>>0;\n      hh=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;\n    }\n    const v=[a,b,c,d,e,f,g,hh];for(let j=0;j<8;j++)h[j]=(h[j]+v[j])>>>0;\n  }\n  return h.map(hexWord).join(\"\");\n}\nfunction sha1(value) {\n  const data=padded(value),h=[0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0];\n  for(let p=0;p<data.length;p+=64){\n    const w=new Array(80);for(let j=0;j<16;j++)w[j]=((data[p+4*j]<<24)|(data[p+4*j+1]<<16)|(data[p+4*j+2]<<8)|data[p+4*j+3])>>>0;\n    for(let j=16;j<80;j++)w[j]=rotl(w[j-3]^w[j-8]^w[j-14]^w[j-16],1)>>>0;\n    let[a,b,c,d,e]=h;\n    for(let j=0;j<80;j++){\n      const f=j<20?((b&c)|(~b&d)):j<40?(b^c^d):j<60?((b&c)|(b&d)|(c&d)):(b^c^d);\n      const k=j<20?0x5a827999:j<40?0x6ed9eba1:j<60?0x8f1bbcdc:0xca62c1d6;\n      const t=(rotl(a,5)+f+e+k+w[j])>>>0;e=d;d=c;c=rotl(b,30)>>>0;b=a;a=t;\n    }\n    const v=[a,b,c,d,e];for(let j=0;j<5;j++)h[j]=(h[j]+v[j])>>>0;\n  }\n  return h.map(hexWord).join(\"\");\n}\nfunction gitBlob(value){const data=rawBytes(value),header=utf8Packed(\"blob \"+data.length+\"\\0\"),joined=new Uint8Array(header.length+data.length);joined.set(header);joined.set(data,header.length);return sha1(joined);}\nfunction identity(text,mode=420){const data=rawBytes(text);return {bytes:data.length,sha256:sha256(data),git_blob:gitBlob(data),mode};}\nconst alphabet=\"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\";\nfunction base64Encode(value){\n  const a=rawBytes(value),chunks=[];let part=\"\";\n  for(let i=0;i<a.length;i+=3){const n=(a[i]<<16)|((a[i+1]||0)<<8)|(a[i+2]||0);part+=alphabet[(n>>>18)&63]+alphabet[(n>>>12)&63]+(i+1<a.length?alphabet[(n>>>6)&63]:\"=\")+(i+2<a.length?alphabet[n&63]:\"=\");if(part.length>=16384){chunks.push(part);part=\"\";}}\n  if(part)chunks.push(part);return chunks.join(\"\");\n}\nfunction base64Decode(text){\n  if(typeof text!==\"string\"||text.length%4)throw new TypeError(\"Invalid canonical base64\");\n  const pad=text.endsWith(\"==\")?2:text.endsWith(\"=\")?1:0;\n  const out=new Array(text.length/4*3-pad);let p=0;\n  for(let i=0;i<text.length;i+=4){\n    const last=i+4===text.length,a=alphabet.indexOf(text[i]),b=alphabet.indexOf(text[i+1]);\n    const cp=text[i+2]===\"=\",dp=text[i+3]===\"=\",c=cp?0:alphabet.indexOf(text[i+2]),d=dp?0:alphabet.indexOf(text[i+3]);\n    if(a<0||b<0||c<0||d<0||((cp||dp)&&!last)||(cp&&!dp)||(cp&&(b&15))||(!cp&&dp&&(c&3)))throw new TypeError(\"Invalid canonical base64\");\n    const n=(a<<18)|(b<<12)|(c<<6)|d;out[p++]=(n>>>16)&255;if(!cp)out[p++]=(n>>>8)&255;if(!dp)out[p++]=n&255;\n  }\n  if(p!==out.length)throw new TypeError(\"Invalid canonical base64\");return out;\n}\nfunction utf8Decode(value){\n  const a=rawBytes(value),parts=[];let chars=[];\n  function emit(cp){if(cp<=0xffff)chars.push(cp);else{cp-=0x10000;chars.push(0xd800+(cp>>>10),0xdc00+(cp&1023));}if(chars.length>=8192){parts.push(String.fromCharCode(...chars));chars=[];}}\n  for(let i=0;i<a.length;){\n    const first=a[i++];let cp,n,min;\n    if(first<0x80){emit(first);continue;}\n    if(first>=0xc2&&first<=0xdf){cp=first&31;n=1;min=0x80;}\n    else if(first>=0xe0&&first<=0xef){cp=first&15;n=2;min=0x800;}\n    else if(first>=0xf0&&first<=0xf4){cp=first&7;n=3;min=0x10000;}\n    else throw new TypeError(\"Noncanonical UTF-8\");\n    if(i+n>a.length)throw new TypeError(\"Truncated UTF-8\");\n    for(let j=0;j<n;j++){const b=a[i++];if(b<0x80||b>0xbf)throw new TypeError(\"Invalid UTF-8 continuation\");cp=(cp<<6)|(b&63);}\n    if(cp<min||cp>0x10ffff||(cp>=0xd800&&cp<=0xdfff))throw new TypeError(\"Noncanonical UTF-8\");emit(cp);\n  }\n  if(chars.length)parts.push(String.fromCharCode(...chars));return parts.join(\"\");\n}\nfunction sorted(value){\n  if(Array.isArray(value))return value.map(sorted);\n  if(value&&typeof value===\"object\")return Object.fromEntries(Object.keys(value).sort().map(k=>[k,sorted(value[k])]));\n  if(typeof value===\"number\"&&!Number.isFinite(value))throw new TypeError(\"Nonfinite JSON number\");\n  return value;\n}\nfunction canonical(value){return JSON.stringify(sorted(value),null,2).replace(/[\\u007f-\\uffff]/g,c=>\"\\\\u\"+c.charCodeAt(0).toString(16).padStart(4,\"0\"))+\"\\n\";}\nfunction U(response){return response.structuredContent||JSON.parse(response.content.filter(item=>item.type===\"text\").map(item=>item.text).join(\"\"));}\nreturn {utf8,utf8Decode,bytes,sha256,sha1,gitBlob,identity,base64Encode,base64Decode,canonical,U};\n})()\n"
+      }
+    }
+  },
+  "not_claimed": "No old or missing CREATE ACK is fabricated. This finite ledger closes the actual records present before its own CREATE; its own and later final receipts are supplied in a terminal object.",
+  "record_count": 65,
+  "records": [
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "543e744068937ce02f0ac71f5a1d3b49173db4cc",
+          "mode": 420,
+          "sha256": "16d8cfa5d96e5fd563f94d67ae54ab56938ffd68a928808582b67bec233edf28"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"12d96b77abf8df12e00cde4ab5b653dda228024f\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 17311,
+          "git_blob": "b2af1b7d94d4296706f6e3dab9064f91a2cd696b",
+          "mode": 420,
+          "sha256": "b6ca327d665e04d95609af3c3fbe9e62661b09b1e1e9389a47e29a54d8b66d46"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "12d96b77abf8df12e00cde4ab5b653dda228024f",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "owner"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "3a8d73a44bd37a0257ebd8e2dd8a11967edc44c7",
+          "mode": 420,
+          "sha256": "aa914fa7c835c7b7bbf98bd4817527b9eaaff3e9a8b527cb8c7f9d3a7c242b35"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"305e263686145bd07741968ea578c237a66c4c1d\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 11031,
+          "git_blob": "ea95ed3df05da7e296995e564033e90fdbe12e6b",
+          "mode": 420,
+          "sha256": "9edfc36c0aeb6b2272be34090a4cd1a2736cbdc45042454703bb2ffb92113533"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "305e263686145bd07741968ea578c237a66c4c1d",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "registration_abi"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "54ab569e93556c5e1328acdb853800f9341f89fd",
+          "mode": 420,
+          "sha256": "663ea73d4709e066353faf9c9a23e4eb4e113b859be118a30ca3de3e89d20059"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"cbf9493201e48f6e390097bbd1f1c2ea8514b888\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 76472,
+          "git_blob": "38ddf60a1478690f818c76945bd1badb74b54521",
+          "mode": 420,
+          "sha256": "1b06b010e86499dbc19b895f8bbfd9813ec56b2d05adcdca5b499bb44123d503"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "cbf9493201e48f6e390097bbd1f1c2ea8514b888",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "registration_parent"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "fe9e3d93bb8232efdad8dcab4ff30b10b6153ea1",
+          "mode": 420,
+          "sha256": "ea6d1705a2785f2f3cd67de8bf33d09f7a1577ba8c8170baa16666d4903a2a6a"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"e0186c31a62bdd4698a7b7db7b11160d94a7f8d4\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 39844,
+          "git_blob": "3ff037724e9c13803cc20852b29253c44c7405ef",
+          "mode": 420,
+          "sha256": "93e866274f660c2412b6da9d9f0c5e11fa63f78df37d4d72501c885be292290d"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "e0186c31a62bdd4698a7b7db7b11160d94a7f8d4",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "caller"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "50ea7947cb25389ad5f53f58a81c2f8bf79ac770",
+          "mode": 420,
+          "sha256": "258caead59322a612ae8ec123705707184d40bb7a03caed6ccae3eaffe81ee73"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"dfa7767b72f825492b3f8c20d8e732ed95a7e215\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 11655,
+          "git_blob": "4f29657d139c3c2bf40a09c4601955d9b50a161c",
+          "mode": 420,
+          "sha256": "57483aa166912933b6b46e4217754db93c58b523ea1576a3a2d334e3e8688989"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "dfa7767b72f825492b3f8c20d8e732ed95a7e215",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "registration_shape_checker"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "31345b4586626aca2cf877c0711d826cc536a620",
+          "mode": 420,
+          "sha256": "cdda261b50fb9cb18eadc459061f082e42e7dd184215d8ea1c249d8c2c32c03a"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"fe9ea5c5fc222e75d7a9a93faef834a56852f23b\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 7101,
+          "git_blob": "1b5403f0b693f8303e443be76ea59f04d4b2caf3",
+          "mode": 420,
+          "sha256": "9c1b382f53c539025c612151a78137621449926a678fc82dcebfb5ba7e985374"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "fe9ea5c5fc222e75d7a9a93faef834a56852f23b",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "registration_reference"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "747146c26fa30daa8ea7d008caabf5d1f460ac28",
+          "mode": 420,
+          "sha256": "1ce0742cdb8ff4e988eedbb74609c98d704772bc5ba93ef83a79eb63a2057927"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"ac7c0cef13d06242ed5a6f56e68343c56aba78d0\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 20962,
+          "git_blob": "2b92be2d916e5c889cba9383de5e50f8c92fc8cc",
+          "mode": 420,
+          "sha256": "4946eda7d0ad0726d6638295ca4e7d7dbfa4c5f70417c2c1cfc0b3b115f0ee76"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "ac7c0cef13d06242ed5a6f56e68343c56aba78d0",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "registration_inverse"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "c14b6ea6fd8c48ea0c773cb6556c28654be8ead8",
+          "mode": 420,
+          "sha256": "116362330857b61317c5a6ff6ad40173dcd6034f9e184e3f8102b4c56c6dfb18"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"fcaee6743d1aa78e95d26c8c681422cf8c4a1fe9\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 15675,
+          "git_blob": "05b692a7fc51d3f2a482baeafcf2633f00311a10",
+          "mode": 420,
+          "sha256": "bdf67ff9a0b218d9a2ba5f5b6a82b23bb9f0e1f2202ed7ecbd3c3462e15380e4"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "fcaee6743d1aa78e95d26c8c681422cf8c4a1fe9",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "registration_author"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "c56126306876e2a133179ef87d7e1bdbbdb6ebba",
+          "mode": 420,
+          "sha256": "d83e9dd81ac403449dea1ca743e62cfd9cc6a2161eaf2e5f5860eba358a9909d"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"601f81ccb19e5516617312efaae2ba6eaca1a3a5\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 18810,
+          "git_blob": "8526ba61093328db257dc4159a8c7f65aabb53f5",
+          "mode": 420,
+          "sha256": "b511e94d415400751c591a40daf4e27fe458edd88598b758a8aba033f4d05df7"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "601f81ccb19e5516617312efaae2ba6eaca1a3a5",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "caller_aliases"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 7930,
+          "git_blob": "89c65af46a8141a5173498d6e2f78fe2449cef51",
+          "mode": 420,
+          "sha256": "206aa227e1baddcabf73e4e2e0b61af1834115932886bc24406ebfe12878eeb5"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "4f79187e74cf7b2996cf1bb4d91a4bad7c30bf2f",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "2897b7418c15ba2234e46de52332f05a30652edd",
+          "mode": 420,
+          "sha256": "c26f5cbb966387ba3d0f94a28ec1e82ae280c9407e9bbb1334a4f70720164d6c"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"4f79187e74cf7b2996cf1bb4d91a4bad7c30bf2f\"},\"isError\":false}"
+        ]
+      },
+      "role": "author"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "25a0f90e4a2534e326990c2fdaa25cb4482125bc",
+          "mode": 420,
+          "sha256": "316eb2761587d6f3b2df993eba0ee4dc983f1b6b413a3fafb60200108ae95f35"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"4f79187e74cf7b2996cf1bb4d91a4bad7c30bf2f\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 7944,
+          "git_blob": "2d8c4ace22057521cf219e09a9536a0ae4e2e394",
+          "mode": 420,
+          "sha256": "83590a6ee2f445171ab58661666255ff7034ec75bd0378c5199de95551abfa7b"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "4f79187e74cf7b2996cf1bb4d91a4bad7c30bf2f",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "author"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 84433,
+          "git_blob": "4e65e1a03ac5a289526375a94de6297e195f1941",
+          "mode": 420,
+          "sha256": "cc396837be4f2802073e8a83e32d41609d34e94adb64821a5f3321b8159d6246"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "727763b5328ddfd92fbb1a9892d16e03154e43e4",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "fce73221cf92d7e8c0319605d1d4612529f26b46",
+          "mode": 420,
+          "sha256": "0a30d7e551456c387111177f9e9700a645440365a821d2884b00283ae0556e22"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"727763b5328ddfd92fbb1a9892d16e03154e43e4\"},\"isError\":false}"
+        ]
+      },
+      "role": "source"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "d9e3227bed5fc7bb07a03f6c8b0175bd106c91e4",
+          "mode": 420,
+          "sha256": "66d77c19a87453295a592edf8e50d0e46e8b2a6362d60e77ed789d8aa54c5686"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"727763b5328ddfd92fbb1a9892d16e03154e43e4\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 84447,
+          "git_blob": "ded1dfed0ab01f3b2c9c466c4eed00038e3c2157",
+          "mode": 420,
+          "sha256": "b13f543ab06d7fdd75c69c89de0b87b27d02f1b6f7b8de1ee9bdcf5452ddd044"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "727763b5328ddfd92fbb1a9892d16e03154e43e4",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "source"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 9260,
+          "git_blob": "5aa0a9b47f31e2c8c7ff92526e78ec466d83d0f7",
+          "mode": 420,
+          "sha256": "53f6369afd038e7f906117e805a67158d0d2d72b4ac0ad3901226499e58ef66d"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "5245025b544647ef99e77bf1efb33b7848a3e552",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "b600f91e942f581316d3d12d5745f1eeb795c936",
+          "mode": 420,
+          "sha256": "2cd5c8e394b74c647ba3a2a745f4f1e59a4b7402aefbbb6688d95208a6915763"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"5245025b544647ef99e77bf1efb33b7848a3e552\"},\"isError\":false}"
+        ]
+      },
+      "role": "source_inverse"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "14f494d8e8f9f97fdb33a862aa80c80e427d5a36",
+          "mode": 420,
+          "sha256": "2bafa77a9634a4f1c6d6fcbc7f22f1a1c3b106802f615758f2d5f4b6527df7b8"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"5245025b544647ef99e77bf1efb33b7848a3e552\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 9274,
+          "git_blob": "998210f55f27fea051a66a941439b0d7b816feae",
+          "mode": 420,
+          "sha256": "0568c51f3b52f5f62a722ab6e19af96281a667531f90743222912667a9948cbb"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "5245025b544647ef99e77bf1efb33b7848a3e552",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "source_inverse"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 11713,
+          "git_blob": "717450b19acd55429957f3fc5391381b4b7f01af",
+          "mode": 420,
+          "sha256": "39ca6dcee38092cb369930207cac22b1aed00722ed8be2d10529ad86ea274848"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "9604f9fbad6f83a2208fc7e8057e1edafcc1f9e0",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "e5c7f052d63297d799f3c69ce3a6c75bf9ad3da8",
+          "mode": 420,
+          "sha256": "30d5a7330f7746196ad0369e08442d76a1b032e63ac8d1641c3603819ed92861"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"9604f9fbad6f83a2208fc7e8057e1edafcc1f9e0\"},\"isError\":false}"
+        ]
+      },
+      "role": "shape_checker"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "eb50859962c670b2009458c1af73b4f9c1f7fee0",
+          "mode": 420,
+          "sha256": "5d4a5081c3eabb2432e186ee85024e9919dc6e6f37aeab26b83e11ab321e75e4"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"9604f9fbad6f83a2208fc7e8057e1edafcc1f9e0\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 11727,
+          "git_blob": "cbd42421102cfc6174856412fe99a328917b740d",
+          "mode": 420,
+          "sha256": "ecb1993b5c593d747a5350fe5b4668df95f70fa1ec98f11e0cb9b9dae57fdda1"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "9604f9fbad6f83a2208fc7e8057e1edafcc1f9e0",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "shape_checker"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 10019,
+          "git_blob": "12eb1084e1791ee2a82f1a0b282f333478f07922",
+          "mode": 420,
+          "sha256": "44bb172918d52b3ca5d249df41a7953f520fcc631f05363d4cde380dc9569b53"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "c2915434bb744fa1ae8f375c1a9bdcc68d4c943d",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "9ec20f3b28a45711e678014c5b24aab1d146ebd1",
+          "mode": 420,
+          "sha256": "3b6d2dad51bab9c2cf7d384e5434c179018bb6ba9c531a68a80d0cd6a14f5d97"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"c2915434bb744fa1ae8f375c1a9bdcc68d4c943d\"},\"isError\":false}"
+        ]
+      },
+      "role": "shape_checker_inverse"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "4291365149dfb9182857995395c742fdd59fa4d8",
+          "mode": 420,
+          "sha256": "38bcbd4ddfb08da47afc6ee3d34089accea8208a7d26c5649323150498ee44a2"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"c2915434bb744fa1ae8f375c1a9bdcc68d4c943d\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 10033,
+          "git_blob": "3cd9bd8473a50f94a4038683eea63207d3a21f77",
+          "mode": 420,
+          "sha256": "196ebf362b6d9b1a735c1a93da8886527fd4830554b208f2bbd7162c37ce8080"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "c2915434bb744fa1ae8f375c1a9bdcc68d4c943d",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "shape_checker_inverse"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 1295351,
+          "git_blob": "5b1c3b9c0d408d1b9de104653a8d3eb46719030f",
+          "mode": 420,
+          "sha256": "6af237df821c3bfa6fa80f666859f9b4baf1bd1dd1c30a5af7a9bba3d300d0fe"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "0c8040998ac3d0069632ec5a46ecbf6ba8f3606f",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "c19da76464a62256a80a482ac46c66429e442982",
+          "mode": 420,
+          "sha256": "962744104f18a1ef57fb9bc1194b8cd2aa3441573b926ac9145aeaa9f771ad61"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"0c8040998ac3d0069632ec5a46ecbf6ba8f3606f\"},\"isError\":false}"
+        ]
+      },
+      "role": "shape_result"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "30e2ff59b2963cf45efc08c6f77aeee10603bd37",
+          "mode": 420,
+          "sha256": "7887b3753a8348a7c3f443a9d3302d09c98c264e571b39503c7162731a8f9c1e"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"0c8040998ac3d0069632ec5a46ecbf6ba8f3606f\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 1295365,
+          "git_blob": "bc107b7ca7f57279649da4655ab0571c259a3ffc",
+          "mode": 420,
+          "sha256": "e74377e824b4161afb3bebb424e410d7f39aa12c707096daafdc0620f06df776"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "0c8040998ac3d0069632ec5a46ecbf6ba8f3606f",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "shape_result"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 4408,
+          "git_blob": "d7554311591ce208f67480c36b4ea25bfa3e84ca",
+          "mode": 420,
+          "sha256": "231547086ec04077b1d68ed2dca10de813d660e03d1fc043b20ea718c186d20b"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "064e1385f6aa0737b306ca13fafa465e7cbb7e26",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "898ee8c491a82bffe13003f60fc2143ce7cb0902",
+          "mode": 420,
+          "sha256": "041704c61dc57fcf58c3385471508773bfd95aa02aad12600aa55a1fea690a5e"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"064e1385f6aa0737b306ca13fafa465e7cbb7e26\"},\"isError\":false}"
+        ]
+      },
+      "role": "checkpoint_source"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "8b2e2e8f3ea9b41e5e970b7ad40f643e4da9171c",
+          "mode": 420,
+          "sha256": "bb3956c70680a265bb91ab4202c10e70a9522ef1b365a1d59cfd5727ca87f62e"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"064e1385f6aa0737b306ca13fafa465e7cbb7e26\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 4422,
+          "git_blob": "fbc3e613923ba4738f8e7e3b924c31f24590b608",
+          "mode": 420,
+          "sha256": "13ccdc9f30cd26802530b57eea249f444cbaa0584b3e1eae36e3da53fe3ac5d9"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "064e1385f6aa0737b306ca13fafa465e7cbb7e26",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "checkpoint_source"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 2236,
+          "git_blob": "38a4b9881472830e1869ab7bb1c60598b2c48e4b",
+          "mode": 420,
+          "sha256": "0233640ff226c73e5e98f626af8df63229a6d3ac893bea01cb75913d07189243"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "5e0aa8682948e17f7b9ae6cd9b1df88ded4d505f",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "98b7dcd9216c4b2f953f4ae99adc596c6bf870b3",
+          "mode": 420,
+          "sha256": "868006c7abdb92cc13d6ff12ee58585acb1987326b81099f13ea4419b33d5f7d"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"5e0aa8682948e17f7b9ae6cd9b1df88ded4d505f\"},\"isError\":false}"
+        ]
+      },
+      "role": "stable_specification"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "2fdb1fc7520d0a55385ac28a8c11df8e35c585d7",
+          "mode": 420,
+          "sha256": "70fc0ab6ae85a189229dfa8f4b71e502bd6da0ac91c63903decd36aaba351c8e"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"5e0aa8682948e17f7b9ae6cd9b1df88ded4d505f\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 2250,
+          "git_blob": "67e35bc13a8b6be03d0617fdca7d62dd659dfb86",
+          "mode": 420,
+          "sha256": "7ddb20eed206de60394674df624214a89667ad0d1739767082af11405356b1fd"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "5e0aa8682948e17f7b9ae6cd9b1df88ded4d505f",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "stable_specification"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 8335,
+          "git_blob": "308dce3d44924806ff1a494677d6c4f17b51fa06",
+          "mode": 420,
+          "sha256": "a613cd0458619b5618dca28fb102742339d4e1ab8895112f061e51af3dec13fc"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "14a0c24dd81a43648e62ebd0b4a199e7ea8bc8a6",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "0a2f064f0f3e80fc93ec29bc894bc15acb990ef6",
+          "mode": 420,
+          "sha256": "056534b8c7215a08d4d882c09132432db3ea5f555f363abd4c7fbc73bc0f8326"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"14a0c24dd81a43648e62ebd0b4a199e7ea8bc8a6\"},\"isError\":false}"
+        ]
+      },
+      "role": "reference"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "c99e37c090838015ee39e46a086249622a2a7b77",
+          "mode": 420,
+          "sha256": "0205a37fd0cf9eac8e93326cdf9c8b86a99b287216fd97ed7fa036ea13850775"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"14a0c24dd81a43648e62ebd0b4a199e7ea8bc8a6\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 8349,
+          "git_blob": "6ae1266853fd328e834e7bd39efcf30064e3f6bf",
+          "mode": 420,
+          "sha256": "d9aa54f820825f20833c6a40f7ea033ca0af2a01860da2998a8764281389199d"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "14a0c24dd81a43648e62ebd0b4a199e7ea8bc8a6",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "reference"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 10747,
+          "git_blob": "66e5501058eee297943c02ca6570e0558f4b5c9b",
+          "mode": 420,
+          "sha256": "d6e68dd1574f5b12c9bfb56bc6959f4d9345512ba455bd29597a0d292fe2ca52"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "ad900ba660d45ff5c7c513e9c0e84feb090da521",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "ca78cfd867f5afae4ff26af81884e35e7dc3ab56",
+          "mode": 420,
+          "sha256": "f4146f9a83e1239c4e5df8b0c1c9931eefecc947b8718b99a67570f41984c6f8"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"ad900ba660d45ff5c7c513e9c0e84feb090da521\"},\"isError\":false}"
+        ]
+      },
+      "role": "case_builder"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "5027bbef647765c97b5c264cf2cc3f37cc88f0ac",
+          "mode": 420,
+          "sha256": "90af6a67d33a5912ad72bd29957c0894a9f18ac89297c3fa359c52fb4d26093e"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"ad900ba660d45ff5c7c513e9c0e84feb090da521\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 10761,
+          "git_blob": "792190adeab1aa59371d590478116fc783a2174d",
+          "mode": 420,
+          "sha256": "05886943a186e1912cba96d6bad1f49973133ac101673b0343e6056273894c26"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "ad900ba660d45ff5c7c513e9c0e84feb090da521",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "case_builder"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 506804,
+          "git_blob": "22adc9ac6fd91ef12422f5676007ef0add79c6a5",
+          "mode": 420,
+          "sha256": "6d7b9ff487792c277bbdaec56add8e69de4c0ebbba64e52d1f237ce8121cf269"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "65250147f364da82d1db58160c3ffe6100c9622d",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "181767ca0fd466697d67a2d59e41ce37cb01ae94",
+          "mode": 420,
+          "sha256": "258236cd779d005225dd2436020d5af08b517d3a1512c9da9d3687b148776ee8"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"65250147f364da82d1db58160c3ffe6100c9622d\"},\"isError\":false}"
+        ]
+      },
+      "role": "cases"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "033d87d7c95c7ee8e8768161c00fa7f36fae38b5",
+          "mode": 420,
+          "sha256": "76e3fcbf816cdf75f12c1a210e8367e5d4000b4c821b2f5bef7ce9e2b0375cf6"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"65250147f364da82d1db58160c3ffe6100c9622d\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 506818,
+          "git_blob": "eb847ba5aa79a6b544b7038c472a5efa94d4e9f9",
+          "mode": 420,
+          "sha256": "3664b4680f964cbcd27f99f6df24092f2bafeb57f21c3f7c0e4aa31fbcd79bc0"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "65250147f364da82d1db58160c3ffe6100c9622d",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "cases"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 13819,
+          "git_blob": "9d960cb4c4676346b874900a123e608787d4bd89",
+          "mode": 420,
+          "sha256": "029848d070302078df3dc3e6029d8a67f8e41fc513883874c07d6e5f9cd5f3b0"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "e9af27c38b4dcf4b695f0c1202bd2e9df4a193a3",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "649993bab5753e96d56a1f41c3844d17dc01138b",
+          "mode": 420,
+          "sha256": "fc7c609f230eb253fb50bf80fb62c8c64b6165442b1786d3fa92d38dd6cc345e"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"e9af27c38b4dcf4b695f0c1202bd2e9df4a193a3\"},\"isError\":false}"
+        ]
+      },
+      "role": "abi"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "2130887131ceea9a65997faa9b3253179e38223a",
+          "mode": 420,
+          "sha256": "76bbb672ffd887af825cf44acfc1c18ef22268fee1ae320f1637702e09290d45"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"e9af27c38b4dcf4b695f0c1202bd2e9df4a193a3\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 13833,
+          "git_blob": "f1a4c0ddcad88cfd62f3e63cceeccd48208d91d8",
+          "mode": 420,
+          "sha256": "d47b81ed82ef895a494ef30bf7b55a33e143966833b395498feda68f25e533b1"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "e9af27c38b4dcf4b695f0c1202bd2e9df4a193a3",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "abi"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 19641,
+          "git_blob": "26a1c263156af060df732285909f09a85909ab03",
+          "mode": 420,
+          "sha256": "757af6d67e13f15d575f220234eb034c06470a51d1d25e9d21cbc442a6109392"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "e111dba97e7d68551728302d5befac82310bd44c",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "b4396504907deb954dfcd38c7e78cc9b870ddce0",
+          "mode": 420,
+          "sha256": "20705adc570278013262ffa9989e57931d8cb1258146810f9f7e612cd3eaa836"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"e111dba97e7d68551728302d5befac82310bd44c\"},\"isError\":false}"
+        ]
+      },
+      "role": "preimages"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "8d5fa30d2f753a95db839c91007545b866d180e6",
+          "mode": 420,
+          "sha256": "3d5116fd679607729ef4da5a20831c60cf44fdffb718bac2129eb37a620650cb"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"e111dba97e7d68551728302d5befac82310bd44c\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 19655,
+          "git_blob": "911ef06661e84539a514b6a0a72e1004bcb84fc8",
+          "mode": 420,
+          "sha256": "7f2894578b294f3c220f08466475fd1872ceb3605978927a532297ebd1e8d163"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "e111dba97e7d68551728302d5befac82310bd44c",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "preimages"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 11993,
+          "git_blob": "1dd0074c7bebf5d2e7c864d0e64e73b0cef6e216",
+          "mode": 420,
+          "sha256": "6956ccf59ed34de994c8d6c61147c9abeb17f42cb725585a0434ee5bd75b0c6b"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "c3158844341a36198413532bbb9cafca5469dce0",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "493e2524dc17da19336e298e387b7d2ce7b3bf1e",
+          "mode": 420,
+          "sha256": "4a1d574e3183f39bbd39546a8be235d91e2e74a013e273582b22ed4c15c3272b"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"c3158844341a36198413532bbb9cafca5469dce0\"},\"isError\":false}"
+        ]
+      },
+      "role": "docs"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "e7c54ddc5f2586060d597cb385f44b0cdf09f33b",
+          "mode": 420,
+          "sha256": "c41c95674d7d84dfc9be9447ca3e1a6039c0e5bb52335717ca218f91a6ae42d0"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"c3158844341a36198413532bbb9cafca5469dce0\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 12007,
+          "git_blob": "925c8315ae0017b178fa2343d83377bb321768e1",
+          "mode": 420,
+          "sha256": "583252397c0bc4a21da8d26970124a63938d5360b61b1118f446db1d84d31f92"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "c3158844341a36198413532bbb9cafca5469dce0",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "docs"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 3872,
+          "git_blob": "5781cf1eb94da4a63997aa4a30922bbc70de0776",
+          "mode": 420,
+          "sha256": "5d89fc58c34a38b711180cca3b9fa49f0d28367786877c7372737ba57d3bb97f"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "e967fc95cb1c53f5b5e82d6eae0f71bf7b59f72a",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "372b6e5817b4a9d3a53477a50d1636a9b29d8957",
+          "mode": 420,
+          "sha256": "07a438d561d1cba8f8c8c415b246600c0ec5b121658c5f46a57cd4af207f2cd3"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"e967fc95cb1c53f5b5e82d6eae0f71bf7b59f72a\"},\"isError\":false}"
+        ]
+      },
+      "role": "checkpoint_models"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "80a80c1bf778619e0d3c33271bf86c5afd257c11",
+          "mode": 420,
+          "sha256": "37405f2fe2d9dfb1325e7bb713905cc37b6db6724f57d9ad3cce2bd6bb661fdb"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"e967fc95cb1c53f5b5e82d6eae0f71bf7b59f72a\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 3886,
+          "git_blob": "9b7bbb84f4b5d6f764c345dabc9c030ddc3007b9",
+          "mode": 420,
+          "sha256": "266baf8c92aa6434302c3e22ce693851f4e32399f60dc152ab186cd2884332cc"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "e967fc95cb1c53f5b5e82d6eae0f71bf7b59f72a",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "checkpoint_models"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 2870,
+          "git_blob": "d2318a21a2231df03f0b8851764cf5d461ea997c",
+          "mode": 420,
+          "sha256": "41bbde2af5269c14a12368675d58e38a3e0f90b00ca11d99b8a826457807c986"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "03657ca1ce463aa049cf0f626fbcfaab2fe9158e",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "a9764e133499d460c18106046bc49b491232a52a",
+          "mode": 420,
+          "sha256": "c63fc36a20da354ca352fdeb02d884c2a092ddac6893af02fe767720696b248f"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"03657ca1ce463aa049cf0f626fbcfaab2fe9158e\"},\"isError\":false}"
+        ]
+      },
+      "role": "manifest"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "5413a7b35df9faae1807a6f7343a82e3f09df31a",
+          "mode": 420,
+          "sha256": "b61497f9ebf9bb2cc71712a348946370e18ff94a6a9edeaf447658fddbb2c71e"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"03657ca1ce463aa049cf0f626fbcfaab2fe9158e\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 2884,
+          "git_blob": "85805c1ade427ed316a7867268ea81a96c3335ba",
+          "mode": 420,
+          "sha256": "c959df6c86ea477436fca79eb7106d51ad911754c94b64c543bd3a00085639cb"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "03657ca1ce463aa049cf0f626fbcfaab2fe9158e",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "manifest"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 18768,
+          "git_blob": "e6ef1387208d64eb987f86a9942f5082b2c58de7",
+          "mode": 420,
+          "sha256": "48aab961074677423e70e8a52be8de76ae5e3b7df9df1cc64b90572b5a715da9"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "96b03e945717a23065d8704026b90697bd7d19f3",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "a7ce09ee8151b8d4bb64d9dfd5a320b291bca762",
+          "mode": 420,
+          "sha256": "e5674b708f04e0d9b194a843ed4f717be4001cf23f17802ec8efde636dc01ab4"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"96b03e945717a23065d8704026b90697bd7d19f3\"},\"isError\":false}"
+        ]
+      },
+      "role": "reviewer"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "84c6f0a8a83df6210d1e1cbdbf4e7202151a3925",
+          "mode": 420,
+          "sha256": "48943421e507fab783a74b2cb8720923c551b57df10739f3226d4fb06ca19523"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"96b03e945717a23065d8704026b90697bd7d19f3\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 18782,
+          "git_blob": "6a6f62457769a87b14f3f6c3932e73d26ded0139",
+          "mode": 420,
+          "sha256": "a6c31dabfb307cfe8e81e6396d38e5829466980ea2e4b2f52f8944d3fe57c783"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "96b03e945717a23065d8704026b90697bd7d19f3",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "reviewer"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 18799,
+          "git_blob": "c4915f793ff04781c81eb39239771c695f5b0e39",
+          "mode": 420,
+          "sha256": "b2c084524008a3a7b90dcf2bb3cc93cb7c72ba218d6a61b59a719f96662e7bbc"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "9a626d9da87fcd498b13c180e48012250b64edc0",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "5f24fdf1d4712f94db9204e0505ec59236b2a651",
+          "mode": 420,
+          "sha256": "3b4345b9269f8bf0e88dc6a7e158a6dc290d7158c4b1c7f540975e14edf28aba"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"9a626d9da87fcd498b13c180e48012250b64edc0\"},\"isError\":false}"
+        ]
+      },
+      "role": "reviewer"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "f34f6d75bbf179b36548eb81f2bfd132bee31d2e",
+          "mode": 420,
+          "sha256": "849f379f1e54d64c11d271b27056bde8b50419211ab9b7d6380f10b5194d84e8"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"9a626d9da87fcd498b13c180e48012250b64edc0\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 18813,
+          "git_blob": "3701014bd5b99c8a7dea0502b24359a8740a2b54",
+          "mode": 420,
+          "sha256": "3492e0a06cd63764fc135caa8042cda7fda01ee43b32137c7b2df0847d819465"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "9a626d9da87fcd498b13c180e48012250b64edc0",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "reviewer"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 1789,
+          "git_blob": "a4ea315c87507bbaa1725fb9e42cc050ecaf3584",
+          "mode": 420,
+          "sha256": "9670f6ef9aa6574289f2cbba6d293f63b86834e3b33beb47fa1d681f4107bdc4"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "0bdd58124265289b73f3d5a5b2e89fce497ecbd2",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "6bb8bb9cc02f2914fec2be9216f44237205d66ca",
+          "mode": 420,
+          "sha256": "af531968d764b89fc49f4789f54ffbcee554f4aae60e00e2aa70f20bf8a58cce"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"0bdd58124265289b73f3d5a5b2e89fce497ecbd2\"},\"isError\":false}"
+        ]
+      },
+      "role": "reviewer_diagnostic"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "0b5da947ad76e39048763e233f808a41bd102df4",
+          "mode": 420,
+          "sha256": "4b5b6acd5ccec759abd5122892407c91c9d287cea11c31c44b953c1bd171895e"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"0bdd58124265289b73f3d5a5b2e89fce497ecbd2\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 1803,
+          "git_blob": "bda6491cfecccd67e7d5cd3803bbe12fbf4d1fd3",
+          "mode": 420,
+          "sha256": "60f61ea4c64258ff55fdea3a24f11cf396adcf3ca474e72d5252b23db79aede6"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "0bdd58124265289b73f3d5a5b2e89fce497ecbd2",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "reviewer_diagnostic"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 1445,
+          "git_blob": "9698196b4b24693289acfe05c8917bd325c6a8f3",
+          "mode": 420,
+          "sha256": "c013cbe689049edd635af9faca6c4b804f471229db538fe58f196f47bd74e567"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "6812c2d824fd26dc2f7edfe5da52fea8ca15354b",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "49444d8ba21a49a3e03a9626ee5fb72f2727c96f",
+          "mode": 420,
+          "sha256": "eee1ec30d90d40ce407d89ae43f2c57d9a1fa8697f9aa70d4bd23da135f6df0d"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"6812c2d824fd26dc2f7edfe5da52fea8ca15354b\"},\"isError\":false}"
+        ]
+      },
+      "role": "reviewer_correction_inverse"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "c0d789f8c91144f089b8cc649f0c0c9304e9d06e",
+          "mode": 420,
+          "sha256": "5efe9eb1655acc28f8e7ba2038ae98178fbc2b257314d8d7b9cc31e24aee8857"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"6812c2d824fd26dc2f7edfe5da52fea8ca15354b\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 1459,
+          "git_blob": "4a21eafdaf98034673e2b6f57f4936de01e7d9ff",
+          "mode": 420,
+          "sha256": "2678354816d2b6b6fa1b248800bb9983c7bfbe8ed445aaddb00ea08dd706dea0"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "6812c2d824fd26dc2f7edfe5da52fea8ca15354b",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "reviewer_correction_inverse"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 13876,
+          "git_blob": "35d2b7f545b02a548f01eca3326c6300098be1ae",
+          "mode": 420,
+          "sha256": "f4e491296b081bffd580ce77e8d8aec4fdb873ff7b849cd59a4dcbe74c71a66f"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "67616d605fe961be9032339ecb6e9f9eea6d5b92",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "59a2c118cba41d8d0015fe1a84f88284693a4979",
+          "mode": 420,
+          "sha256": "ed9b27fa1c865950a8aaaa8fbcef2ee3bf862fbb450842fba9df1b1f6065d8d1"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"67616d605fe961be9032339ecb6e9f9eea6d5b92\"},\"isError\":false}"
+        ]
+      },
+      "role": "abi"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "d54e9375ca669e186452ef71369bb8cfbbac6a15",
+          "mode": 420,
+          "sha256": "53d85a9e5374c5aa91c8928abd8f721a0f0e3288257b5a6bb5b827577c8921e7"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"67616d605fe961be9032339ecb6e9f9eea6d5b92\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 13890,
+          "git_blob": "7a2f2cf36a98e92ca1808cb3d9cf030c82fbe69b",
+          "mode": 420,
+          "sha256": "cbefc34b5d6eddada992082e79c29baeac481e4be7626b5e85b67915227c78ea"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "67616d605fe961be9032339ecb6e9f9eea6d5b92",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "abi"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 31292,
+          "git_blob": "6dc56780b59de3c2c7f29d1366b2f3025683ad5e",
+          "mode": 420,
+          "sha256": "94d3036e709c1fbfccaead5b9790d332954dc1ecd852c9be1eeaf857d9a7f69f"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "b32b36508092fd66453a2f447774e8123958279a",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "2c8e8c132a04543de8d64906e8b92322e0d7ecc3",
+          "mode": 420,
+          "sha256": "9fe65d42553a14adddd0b953647a1bcd96cccdc1d051982ddc823b0fcff3095a"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"b32b36508092fd66453a2f447774e8123958279a\"},\"isError\":false}"
+        ]
+      },
+      "role": "abi_correction_inverse"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "2cd852f4385b286e7bb42f5740e29f981d5eb2cc",
+          "mode": 420,
+          "sha256": "78caeac4b7b3b7badd6636a8d46239116a25526e4166d627a283cc5410b494a3"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"b32b36508092fd66453a2f447774e8123958279a\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 31306,
+          "git_blob": "28c38000b1d5e3d576695bb502d9be42df312b4c",
+          "mode": 420,
+          "sha256": "a013669c6259df3fab5a89880377b39a8c6ef2db60ce2a90e0a953119c1b435e"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "b32b36508092fd66453a2f447774e8123958279a",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "abi_correction_inverse"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 1583,
+          "git_blob": "5c3133000a2b7b8e7adfd3beaeccf3cfd9ce92f7",
+          "mode": 420,
+          "sha256": "382beaa05df0e66265e4fab4e072f0f36491fe6e2e6d968775791a679cb88693"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "891cf78eea172501ca165619beac519f619fde85",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "c3f09fa88c538eaaa39a8f6856239e352bbc36e0",
+          "mode": 420,
+          "sha256": "fef8457121e3ee3db55588c94e87d334e6463c19ebabb47f767ee074d6be4b80"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"891cf78eea172501ca165619beac519f619fde85\"},\"isError\":false}"
+        ]
+      },
+      "role": "abi_diagnostic"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "cdb978c5562cab3c0340f4c1329dd5e90ba15ce9",
+          "mode": 420,
+          "sha256": "642500876fb194e6c53972f09cb82392ae1b7e9fb3f55451f2263cfb37125c7d"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"891cf78eea172501ca165619beac519f619fde85\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 1597,
+          "git_blob": "583fc6ba04e5a4be73b0baa5b3bc4547b1a2be11",
+          "mode": 420,
+          "sha256": "d460d8927e9a46204d1d00f77eb99087640e10389fe32bacf1816f79ea53927c"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "891cf78eea172501ca165619beac519f619fde85",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "abi_diagnostic"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 2870,
+          "git_blob": "ad076bbfbee9f4aa576513fda1d885615f36ca8e",
+          "mode": 420,
+          "sha256": "32bbf9726eb99b2d1212f14936fc1b1038ce60326990da0416aa6358e330fb38"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "71621340d1ae8653df564626b9a939ceb6dc021e",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "8b82a9a245ba0bb5263fc670242ac2a5696496cd",
+          "mode": 420,
+          "sha256": "919bfd078e92eec05012ac08abcfcdb9967faff5e33ad07f1d5e749af78f00f3"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"71621340d1ae8653df564626b9a939ceb6dc021e\"},\"isError\":false}"
+        ]
+      },
+      "role": "manifest"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "ba8a847ead1ac5f8de8873b242d9a367422632cb",
+          "mode": 420,
+          "sha256": "7f259d8ba085d3508f345f52a693a3e055b4fabd70b3022defb6f6ed8bd88b07"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"71621340d1ae8653df564626b9a939ceb6dc021e\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 2884,
+          "git_blob": "7296d3f1565d4390e5b687fe12ed8754fd3dde2d",
+          "mode": 420,
+          "sha256": "3734374a78ae4f3519e5dfae448a64a37608f7f63b07847409c83557667742e3"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "71621340d1ae8653df564626b9a939ceb6dc021e",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "manifest"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 7095,
+          "git_blob": "907605f5d9352f9c81f9b09386f2e23a4588787f",
+          "mode": 420,
+          "sha256": "a83ec46a96c37664b25602b3c4c6c4b567ac66d8433b99a08e26303f9b01cce9"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "003732eb56519d073ed9e83b0dfabd2c0bbeae41",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "74315b5e7210bb89ce806ddf785efff523016462",
+          "mode": 420,
+          "sha256": "63c0cee3ed2b3b8899904ec9091a11f2a6f1eccff45b9b2af90278abb9e1fcae"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"003732eb56519d073ed9e83b0dfabd2c0bbeae41\"},\"isError\":false}"
+        ]
+      },
+      "role": "manifest_correction_inverse"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "3162f405abaec04875d1551d318f0d5df3b0a90c",
+          "mode": 420,
+          "sha256": "8cda1fe393a5557480471f1d81a021abe6e142102352e84d1f32fc759b4ba6a2"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"003732eb56519d073ed9e83b0dfabd2c0bbeae41\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 7109,
+          "git_blob": "1f1f45d18d6908508152c5c34d59d9ddd39b3a5f",
+          "mode": 420,
+          "sha256": "dbf8f6f037e023cb55668fa21e771834a594b7ed2a08697f8ca0645d92fa7bb5"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "003732eb56519d073ed9e83b0dfabd2c0bbeae41",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "manifest_correction_inverse"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 908388,
+          "git_blob": "cfd100efaf2fef1d5d84355a4673bb16db5ea0e3",
+          "mode": 420,
+          "sha256": "b82f4d8cfcfcdc932993c4926b4549c75c5949f152a3e1bce53acf6fe416d009"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "fc67f1f00a9d8a85093f803546cb14aa827ccc6a",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "6a8c9afa41daba8ef1e4531c37cb5d6665192ca2",
+          "mode": 420,
+          "sha256": "4f8943058d8530d3c52af2fed1110496dbb0bda84cb47327a8b598501cfacdcb"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"fc67f1f00a9d8a85093f803546cb14aa827ccc6a\"},\"isError\":false}"
+        ]
+      },
+      "role": "review_result"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "dee825d2e002154a4f1aa7714beb0493d0335149",
+          "mode": 420,
+          "sha256": "edbc50024b5523cb8f70ff53d1a62a2efbea01d8e89fb4269f00a7ed5cb28666"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"fc67f1f00a9d8a85093f803546cb14aa827ccc6a\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 908402,
+          "git_blob": "d569975a710b5d0c789f66c2a9147fa1dd533115",
+          "mode": 420,
+          "sha256": "456a7e3e1aad81433242d98a443d26747ae701c25331966030d9e92a7af20cd7"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "fc67f1f00a9d8a85093f803546cb14aa827ccc6a",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "review_result"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 6352,
+          "git_blob": "3beb43a5232ef5583b359f4c317bc04ee52cd0a2",
+          "mode": 420,
+          "sha256": "19f1ac149b2051b657989bfb7a1c31130a1dc2698eaa2e947b84b907fe937b9f"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "4d24fd0e34b6eb8086df0f56d179c4545593c517",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "8406a9a8850a790518a803b7e7b0f0bbe5d87998",
+          "mode": 420,
+          "sha256": "63998fb092acc7a77c603583cb7e2ee832dac6a2ca4d71dfc1da88f804d01077"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"4d24fd0e34b6eb8086df0f56d179c4545593c517\"},\"isError\":false}"
+        ]
+      },
+      "role": "review_index"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "9a5e5cbd99c698e5036ef3e19145e187c4b4be72",
+          "mode": 420,
+          "sha256": "ac034d135fab04becc6ba0a5eca4ffdbc17ca678d7eb5885a31884f083bb0d2a"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"4d24fd0e34b6eb8086df0f56d179c4545593c517\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 6366,
+          "git_blob": "798cc6ce609351b8e860613ee61c84c28ee9d243",
+          "mode": 420,
+          "sha256": "dee0dd948bbc9f8d1a3008958e1568a3ff4a370766a578693b37dddb38a1d461"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "4d24fd0e34b6eb8086df0f56d179c4545593c517",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "review_index"
+    },
+    {
+      "operation": "create",
+      "original_request": {
+        "identity": {
+          "bytes": 3239,
+          "git_blob": "f05c58c490b914eff1f62c63d368b8246dc104bf",
+          "mode": 420,
+          "sha256": "0e1f9fb29c7d0d889f3e51d0f1e7325eafb58d083d9123100de624e071101a6a"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"encoding\":\"utf-8\",\"content\":\"",
+          {
+            "git_blob": "da4c21cd92e07a08f792cfd7c29bfdb2f2e688f4",
+            "json_escape_layers": 1
+          },
+          "\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 143,
+          "git_blob": "2fdb60d114369f4dd8a2e5d974cbddb17f25f704",
+          "mode": 420,
+          "sha256": "78289e26366c3e64b4c22653eadc4d47d203382efe310be2a2e8fc36ecd9fcc4"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"sha\":\"da4c21cd92e07a08f792cfd7c29bfdb2f2e688f4\"},\"isError\":false}"
+        ]
+      },
+      "role": "history_index"
+    },
+    {
+      "operation": "full_get",
+      "original_request": {
+        "identity": {
+          "bytes": 115,
+          "git_blob": "bffcd1d66bcc95d12ed97bc1be6162885272a925",
+          "mode": 420,
+          "sha256": "75b250e5cfd7d83a6f01043ce2730b160b6b4fb81ee21e7f67811febdc493a2c"
+        },
+        "parts": [
+          "{\"repository_full_name\":\"TrillionniumFoundation/HeptaKernel\",\"blob_sha\":\"da4c21cd92e07a08f792cfd7c29bfdb2f2e688f4\"}"
+        ]
+      },
+      "original_response": {
+        "identity": {
+          "bytes": 3253,
+          "git_blob": "9d64307131743311e1701f138d0cb3fc2b6bbe49",
+          "mode": 420,
+          "sha256": "618dd5eb3d53a1d2df69c5d6508784c1dfd63998a0880f14383606e12d7c7761"
+        },
+        "parts": [
+          "{\"content\":[{\"type\":\"text\",\"text\":\"Action completed.\"}],\"structuredContent\":{\"content\":\"",
+          {
+            "git_blob": "da4c21cd92e07a08f792cfd7c29bfdb2f2e688f4",
+            "json_escape_layers": 1
+          },
+          "\"},\"isError\":false}"
+        ]
+      },
+      "role": "history_index"
+    }
+  ],
+  "restored_original_request_and_response_strings": 130,
+  "schema": "heptakernel.owner-leased-mutation-actual-git-records.v1"
+}

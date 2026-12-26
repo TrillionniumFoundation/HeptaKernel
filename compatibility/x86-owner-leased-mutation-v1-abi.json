@@ -1,0 +1,272 @@
+{
+  "bounds": {
+    "block_fuel": 8192,
+    "compiler_executed": false,
+    "conservative_f25": {
+      "blocks": 181,
+      "depth": 4,
+      "instructions": 1125
+    },
+    "frames": 4,
+    "functions": 26,
+    "instruction_fuel": 65536,
+    "max_new_block_parameters": 11,
+    "new_function_blocks": 27,
+    "new_function_max_instructions_per_block": 12,
+    "new_function_static_IR": 132,
+    "old_f2_in_f25_closure": false,
+    "old_f2_start_instructions": 66,
+    "ordinary_VM_qualification": false,
+    "parameter_limit": 16,
+    "preserved_parent_functions": 25,
+    "public_argument_words": 5,
+    "source_bytes": 80191,
+    "source_bytes_limit": 131072
+  },
+  "entry": {
+    "arguments": [
+      "registration_R80_address:u64",
+      "old_owner_generation:u64",
+      "exact_held_epoch:u64",
+      "current_physical_frame:u64",
+      "selected_physical_frame:u64"
+    ],
+    "calls_old_f2": false,
+    "effects": [
+      "privilege",
+      "atomic",
+      "read",
+      "write",
+      "trap"
+    ],
+    "name": "mutate_owner_under_exact_held_lease",
+    "no_automatic_lease_release": true,
+    "no_capture_or_gate_call": true,
+    "physical_words": 5,
+    "return": "u64 status; never a frame or slot-cell address",
+    "reuses_unchanged_primitives": [
+      "f0 park",
+      "f1 take or rollback",
+      "f3 owner publication",
+      "f4 old-generation selection"
+    ],
+    "symbol": "f25"
+  },
+  "finite_data": {
+    "cases": 314,
+    "cases_identity": {
+      "bytes": 445526,
+      "git_blob": "65250147f364da82d1db58160c3ffe6100c9622d",
+      "mode": 420,
+      "sha256": "4bb57c36cad051fc92ea58b7161eaa5fc9567add0d9613c2293702abf1a416e6"
+    },
+    "classes": {
+      "external-counterexample": 5,
+      "interference": 28,
+      "stable": 281
+    },
+    "event_reference": {
+      "bytes": 7965,
+      "git_blob": "14a0c24dd81a43648e62ebd0b4a199e7ea8bc8a6",
+      "mode": 420,
+      "sha256": "cc96dfc2cf6d2f1cfb5f1e2d791b32fa575fea70e45def025be1502dc0812a08"
+    },
+    "executed_subject": false,
+    "external_counterexamples": 5,
+    "independent_stable_spec": {
+      "bytes": 2103,
+      "git_blob": "5e0aa8682948e17f7b9ae6cd9b1df88ded4d505f",
+      "mode": 420,
+      "sha256": "427f1f16d6f138a4de5b4daedb394d65d42b1c4e82f801402685ca8c1cf4f682"
+    },
+    "status_histogram": {
+      "external-counterexample/0": 3,
+      "external-counterexample/13": 1,
+      "external-counterexample/14": 1,
+      "interference/11": 2,
+      "interference/13": 10,
+      "interference/14": 5,
+      "interference/6": 2,
+      "interference/9": 9,
+      "stable/0": 140,
+      "stable/6": 111,
+      "stable/9": 30
+    }
+  },
+  "generation": {
+    "next_inclusive_max": "18446744073709551614",
+    "old_inclusive_max": "18446744073709551613",
+    "old_original_f3_boundary": "Original f3 permits MAX-1 to MAX. New f25 deliberately refuses prior > MAX-2 so its successor still satisfies original f4 prior<MAX. No old body is changed.",
+    "reset": false,
+    "wrap": false
+  },
+  "geometry": {
+    "address_limit_exclusive": "1073741824",
+    "frame_alignment": 16,
+    "frame_extent": 160,
+    "guard_regions": [
+      "[top-16384,top-16376)",
+      "[top,top+8)"
+    ],
+    "output": "No output pointer or output buffer is accepted. New calls do not read or write B/Q/raw byte images. Existing f22 remains responsible for Q304/out624 full guard exclusions when used separately.",
+    "pairwise_exclusions": "R80, epoch8, triad24 and both full16392 stack allocations are all pairwise disjoint through unchanged f18/f20. Full current/selected160 frames lie within their derived usable windows and hence outside registration/epoch/triad and each other's stack.",
+    "pointer_alignment": 8,
+    "stack_top_alignment": 16,
+    "stack_usable_interval": "[top-16376,top)",
+    "stack_whole_bytes": 16392,
+    "stack_whole_interval": "[top-16384,top+8)"
+  },
+  "integration": {
+    "actual_order_preserved": "The e018 successful path selects with f4(old), reads the chosen cell's physical frame, switches with f2 (f0 then f1), then publishes with f3. f25 repeats selection, and routes the same park/take/publication through held-token checks without calling old f2.",
+    "new_caller_source_added": false,
+    "new_primitive_route_implemented": true,
+    "old_caller_modified": false,
+    "old_default_modified": false,
+    "separate_calls": "If combined with f22 capture and the existing plan/gate/IRQ data entries, each four-frame HIA entry must be called separately from a non-HIA owner callsite. No nested wrapper with a fifth frame is permitted.",
+    "still_missing": [
+      "Actual e018 R80+epoch allocations/initialization and full participating callsite wiring",
+      "Authentic stable A1960/Q304/current physical frame and same-transaction capture provenance",
+      "Participation or exclusion of legacy direct f0-f4 callers",
+      "A proven release-to-terminal/IRET lifetime handoff",
+      "Exclusion of uncooperating writers, NMI, other CPU, DMA",
+      "Real allocator/map ownership and epoch-cell lifetime/stale-pointer protection"
+    ],
+    "why_no_actual_caller_patch": "The frozen e018 kernel-only fixture still lacks R/E storage and a verified handoff/release path; its kernel CS24/SS16 frames are not the user IRQ contract. Routing a subset of calls and inventing a release point would misrepresent closure. This deliverable supplies the actual bounded HIA mutator entry and an exact source-level call obligation, preserving that missing caller work."
+  },
+  "lease": {
+    "held_max": "18446744073709551613",
+    "held_min": "3",
+    "held_parity": "odd",
+    "holder_discipline": "Acquire through unchanged f21 and hold the same exact token without reentry, release, reset or reuse across the entire new call. All participants in this new protocol must obey it. Numeric knowledge of a token is not authentication.",
+    "operation": "MFENCE then CAS(epoch,held,held) before f4, park, take, rollback and publish calls, plus rollback/final committed checks. This only samples exact token; it does not atomically couple an epoch access with a later slot access.",
+    "parent_states": {
+      "first_free": "2",
+      "free_exhausted": "18446744073709551614",
+      "fresh": "0",
+      "initializing": "1",
+      "max_never_issued": "18446744073709551615"
+    },
+    "release": "Caller alone may later invoke f21(R,held,1), with exact token, at a separately proved safe abort or handoff point. f25 never releases or resets it.",
+    "source": "R16 actual epoch cell from frozen registration"
+  },
+  "mutation_order": [
+    "validate carrier domain, f20 full registration and f23 IF0/APIC/CPU",
+    "derive immutable R fields; exact held check; original f4(old); frame16 geometry and cell/slot match",
+    "held check; original f0 park",
+    "held check; original f1 take; on take failure only held-protected original f1 source undo",
+    "held check; original f3 checks parked source and empty target then CAS owner:prior->prior+1",
+    "held; owner/source/target snapshots; held; return status"
+  ],
+  "parents": {
+    "actual_alias_build": {
+      "bytes": 17705,
+      "git_blob": "601f81ccb19e5516617312efaae2ba6eaca1a3a5",
+      "mode": 420,
+      "sha256": "ae6f37abbf75717f6336b61c43b0696a55709702e0446c77fc017d0a52cc1f65"
+    },
+    "actual_caller": {
+      "bytes": 38083,
+      "git_blob": "e0186c31a62bdd4698a7b7db7b11160d94a7f8d4",
+      "mode": 420,
+      "sha256": "38a26b6ca414752178a4d03ed2dc9ac6c7a832b87577b4ddfbd13fd2788fcd26"
+    },
+    "actual_owner": {
+      "bytes": 16548,
+      "git_blob": "12d96b77abf8df12e00cde4ab5b653dda228024f",
+      "mode": 420,
+      "sha256": "79eec0bc89d6a3b2371d81ba6f9f4400f9df658ebb3863c24024771172183194"
+    },
+    "registration_abi": {
+      "bytes": 10154,
+      "git_blob": "305e263686145bd07741968ea578c237a66c4c1d",
+      "mode": 420,
+      "sha256": "48e7f79f2edae85ca618995c981d433205808e1b90b0a55c8d894a8522a21857"
+    },
+    "registration_lease": {
+      "bytes": 72496,
+      "git_blob": "cbf9493201e48f6e390097bbd1f1c2ea8514b888",
+      "mode": 420,
+      "sha256": "8a480ae170b87c162a9137aad52524cbefa3efa0ef0f9b838731ef5b36bdb79a"
+    }
+  },
+  "registration": {
+    "bytes": 80,
+    "cell_layout": "R24 = R32+16 (owner); R40 = R32+8 (slot1); R32 = slot0; logical maps R48=0,R56=1. Derived through unchanged f20, not caller-supplied free pointers.",
+    "establishment": "Only a real owner of fresh R/E/triad and the two complete stack allocations may use f19. No allocator, mapping, physical lifetime or ownership is created here.",
+    "immutable_after_successful_f19_publication": true,
+    "magic_is_not_ownership_proof": true,
+    "schema_parent": "heptakernel.x86-owner-registration-lease-abi.v1",
+    "underlying_memory_requires_RW": true
+  },
+  "return_statuses": {
+    "0": {
+      "meaning": "This call completed park, take and f3's exact old-to-next owner CAS, then checked token/owner/source/target/token in sequence. Under the stated cooperating-holder/stable-registration assumptions the final tuple is source=current,target=0,owner=prior+1 and epoch=held. No atomic cross-cell snapshot, IRQ-ready or post-return stability is asserted.",
+      "name": "committed_at_checks"
+    },
+    "6": {
+      "meaning": "No successful park by this call, or its park was subsequently undone after take returned6. Own successful value changes, if any, are only a completed park/undo pair. Does not imply other actors left the tuple unchanged.",
+      "name": "invalid_shape_or_platform"
+    },
+    "9": {
+      "meaning": "Token/owner/slot mismatch before park, a failed park CAS, or a failed take whose park was successfully undone and token remained held at the rollback check. No successful owner publication by this call.",
+      "name": "stale_refusal"
+    },
+    "11": {
+      "meaning": "Original park rejected the inactive IRQ before a value change, or original take returned11 and the park was successfully undone after platform restoration. Original f4's inactive rejection is0 and maps to new stale9.",
+      "name": "inactive_irq_refusal"
+    },
+    "13": {
+      "meaning": "A successful park occurred, but token was lost, rollback failed, or transferred slots could not be followed by successful f3 publication. This call has not successfully published the owner. Partial slots may remain; even a completed undo can return13 if its final held check fails. Do not automatically release, retry, clear, reset or reclaim.",
+      "name": "partial_unpublished_quarantine"
+    },
+    "14": {
+      "meaning": "f3 returned success, proving this call performed old-to-next owner publication, but a later held/tuple check failed. Never roll back generation or classify as an untouched refusal. Quarantine and preserve the published/history state.",
+      "name": "committed_postcheck_failure"
+    }
+  },
+  "schema": "heptakernel.x86-owner-leased-mutation-abi.v1",
+  "scope": {
+    "H": 0,
+    "NMI_SMP_DMA_exclusion": false,
+    "compiler": 0,
+    "cooperating_writer_protocol_only": true,
+    "default_connected": false,
+    "legacy_writer_exclusion": false,
+    "main": 0,
+    "native": 0,
+    "physical_ownership_proved": false,
+    "process": 0,
+    "release_to_IRET_closed": false,
+    "static_source_and_finite_data_only": true,
+    "subject_executions": 0
+  },
+  "selection": {
+    "before_mutation": "Unchanged f4(old) must return exactly the derived target CELL; snapshot requires active slot=0 and target slot=selected physical frame. The two frames separately satisfy unchanged f9.",
+    "old_generation_even": {
+      "current_top": "R64",
+      "selected_top": "R72",
+      "source": "R32 slot0",
+      "target": "R40 slot1"
+    },
+    "old_generation_odd": {
+      "current_top": "R72",
+      "selected_top": "R64",
+      "source": "R40 slot1",
+      "target": "R32 slot0"
+    },
+    "value_distinction": "The selected cell address, selected physical frame pointer and logical Q image frame address remain distinct. This entry returns none of them."
+  },
+  "source": "src/x86_owner_leased_mutation_v1.hepta",
+  "source_identity": {
+    "bytes": 80191,
+    "git_blob": "727763b5328ddfd92fbb1a9892d16e03154e43e4",
+    "mode": 420,
+    "sha256": "3ff3e187925fafd4daccae1e89aadb32baecf1afdd5b825c015c81f16f7093fd"
+  },
+  "status": "UNEXECUTED_SOURCE_CANDIDATE",
+  "write_scope": {
+    "RMW_effects": "CAS read/same-value checks can have write effects on R, epoch, owner and slots even when no value changes. Never describe the numeric refusal paths as free of all writes or as readonly memory access.",
+    "changed_values": "Only actual owner triad cells can change through unchanged f0/f1/f3. Registration payload, epoch, stack bytes, frame bytes, guards and B/Q/output are never changed by this new entry.",
+    "faults": "Mapped resident RW memory, no fault and lifetime obligations remain external. A hardware trap/nonreturn is not represented as a normal6/9/11/13/14 result."
+  }
+}
