@@ -151,7 +151,15 @@ def main():
     p.add_argument("--evidence", type=Path)
     args = p.parse_args()
     build, wrapper = args.build.resolve(strict=True), args.qemu.resolve(strict=True)
-    args.evidence = args.evidence or evidence_dir(args.profile)
+    if args.evidence is None:
+        args.evidence = evidence_dir(args.profile)
+        if not args.pack:
+            # Linker and C compiler versions can change the host projection
+            # and generated workload bytes even with identical kernel images.
+            # A build-specific archive must pass all the same replay checks.
+            variant = args.evidence / base.matrix.hash_file(build / "compat.json")
+            if variant.is_dir():
+                args.evidence = variant
     archive, summary = args.evidence / base.CAPTURE, args.evidence / "summary.json"
     if args.pack:
         require(not args.evidence.exists(), "choose a fresh evidence directory")
