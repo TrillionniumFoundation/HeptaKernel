@@ -43,6 +43,9 @@ OBJECTS = {
     "fd_queries": ("d110eea2122c3a51023adf20cd7dde9685e3085d6b38f892ffcdc85494d5ac57",
                     "97938a5e6e0ac1fad895c70eae48660d209e374bb74a112d1707e71b8f240ea1",
                     "cc0ee21e5cfea050d32c82f39613499f3bf2fd9a35da2e6cd813f9af50969929"),
+    "ram_advice": ("ba74b9d528c833bc2f9fefdfba7d48fee62d82c34c898a9384569ebdf2c2bad9",
+                    "97938a5e6e0ac1fad895c70eae48660d209e374bb74a112d1707e71b8f240ea1",
+                    "19099155560cc3c7150062feff0fd043af3dfabed5463d526836736d90a5bfe8"),
 }
 
 
@@ -93,6 +96,9 @@ def source(profile="mknod"):
     if stage >= 13:
         import build_disk_init_fd_queries as queries
         pair = queries.augment(*pair)
+    if stage >= 14:
+        import build_disk_init_ram_advice as ram
+        pair = ram.augment(*pair)
     return pair
 
 

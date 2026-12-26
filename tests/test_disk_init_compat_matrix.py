@@ -50,7 +50,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "posix_locks": (2684, 1443), "fcntl_owner": (3402, 330),
                "file_status": (3655, 540),
                "nonblock_open": (1631, 1056),
-               "fd_queries": (3700, 1782)}
+               "fd_queries": (3700, 1782),
+               "ram_advice": (3270, 3228)}
 
 
 def extra_programs(selection):
