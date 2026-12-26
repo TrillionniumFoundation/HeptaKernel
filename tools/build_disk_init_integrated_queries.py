@@ -22,7 +22,7 @@ def compose():
     return compose_transfer(compose_cpu(compose_limits(compose_uname(source))))
 
 
-def build(output, kernel_compiler, disjoint, core):
+def build(output, kernel_compiler, disjoint, core, *, activation_compiler=None, task_compiler=None):
     output, disjoint = output.resolve(), disjoint.resolve(strict=True)
     base.require(base.digest(disjoint.read_bytes()) == base.COMPILER, "wrong disjoint compiler")
     output.mkdir(parents=True, exist_ok=False)
@@ -38,15 +38,21 @@ def build(output, kernel_compiler, disjoint, core):
     bridge_sha = base.digest(bridge.read_bytes())
     image = output / "image"
     report = boot.build(image, kernel_compiler, bridge, bridge_sha,
-                        memory_compiler=disjoint, core_compiler=core)
-    base.require(report["native_objects"] == 104 and report["replaced_frame_bridge"]
+                        memory_compiler=disjoint, core_compiler=core,
+                        activation_compiler=activation_compiler, task_compiler=task_compiler)
+    count = 104 + int(activation_compiler is not None)
+    base.require(("device_activation" in report) == (activation_compiler is not None)
+                 and ("task_controls" in report) == (task_compiler is not None)
+                 and report["native_objects"] == count and report["replaced_frame_bridge"]
                  and report["frame_bridge_sha256"] == bridge_sha
                  and report["memory_paging"]["admitted_objects"] == 8, "profile mismatch")
     base.require(parent == base.BRIDGE.read_bytes() and compose() == source, "sources changed")
     # This host library uses the same complete object sequence as the guest.
     objects = [*sorted((image / "native").glob("*.o")), image / "boot-observe.o",
                image / "memory-paging.o"]
-    base.require(len(objects) == 104 and objects[26].read_bytes() == bridge.read_bytes(),
+    if activation_compiler is not None:
+        objects.insert(-1, image / "device-activate.o")
+    base.require(len(objects) == count and objects[26].read_bytes() == bridge.read_bytes(),
                  "host and guest provider inventories differ")
     base.run("ld", "-shared", "-z", "noexecstack", "-z", "defs",
              "-o", output / "providers.so", *objects)
@@ -63,10 +69,13 @@ def arguments():
     parser.add_argument("--kernel-compiler", type=Path, required=True)
     parser.add_argument("--disjoint-compiler", type=Path, required=True)
     parser.add_argument("--core-compiler", type=Path, required=True)
+    parser.add_argument("--activation-compiler", type=Path, help="also compose CR3, PIC, device startup")
+    parser.add_argument("--task-compiler", type=Path, help="also rebuild task controls at slot 075")
     return parser
 
 
 if __name__ == "__main__":
     args = arguments().parse_args()
-    result = build(args.output, args.kernel_compiler, args.disjoint_compiler, args.core_compiler)
+    result = build(args.output, args.kernel_compiler, args.disjoint_compiler, args.core_compiler,
+                   activation_compiler=args.activation_compiler, task_compiler=args.task_compiler)
     print(json.dumps(result["link"], sort_keys=True))

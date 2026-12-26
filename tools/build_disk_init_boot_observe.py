@@ -149,7 +149,7 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False)
 
 
 def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
-          memory_compiler=None, core_compiler=None, activation_compiler=None):
+          memory_compiler=None, core_compiler=None, activation_compiler=None, task_compiler=None):
     activation = activation_compiler is not None
     coordinated = memory_compiler is not None
     require(coordinated == (core_compiler is not None), "supply both disjoint and core compilers")
@@ -177,6 +177,15 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if frame_bridge is not None:
         require(objects[26].name == "026-frame-bridge.o", "frame bridge index differs")
         objects[26].write_bytes(replacement)
+    if task_compiler is not None:
+        import build_disk_init_task_controls as task
+        require(objects[75].name == "075-usercopy-frame.o" and digest(objects[75]) == task.PARENT,
+                "unexpected usercopy provider")
+        task_input = task.compose_task()
+        (output / "task.hepta").write_bytes(task_input)
+        task_raw = task.compile_task(task_compiler)
+        require(task_input == task.compose_task(), "task inputs changed")
+        objects[75].write_bytes(task_raw)
     if observe:
         observer = compile_observer(compiler, output)
         objects.append(observer)
@@ -188,6 +197,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     caller_digest = digest(source)
     for index, original in enumerate(base["sealed_inputs"]["object_sha256"]):
         expected = frame_sha256 if index == 26 and frame_bridge is not None else original
+        if index == 75 and task_compiler is not None:
+            expected = sha256(task_raw).hexdigest()
         require(pinned[index] == expected, "input object differs from selected provider")
     start, linked, image = output / "runtime.o", output / "guest.elf", output / "guest32.elf"
     run("cc", "-m64", "-c", "-nostdlib", "-fno-pie", source, "-o", start)
@@ -257,6 +268,12 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                   image_sha256=digest(image), linked_sha256=digest(linked), archive_sha256=ARCHIVE_SHA,
                   stacks=summary, guest_executions=0, baseline_rebuilt=False,
                   default_profile_changed=False, full_linux_acceptance="HOLD")
+    if task_compiler is not None:
+        require(digest(task_compiler) == task.COMPILER and task.compose_task() == task_input,
+                "changed task compiler or source")
+        report["task_controls"] = dict(object_sha256=pinned[75], compiler_sha256=task.COMPILER,
+                                       source_sha256=sha256(task_input).hexdigest(),
+                                       offset=task.OFFSET, size=task.SIZE)
     if coordinated:
         owners = [r for r in proofs["boot"]["functions"] if r["name"] == memory.SYMBOL]
         require(len(owners) == 1, "memory coordinator absent from boot graph")
