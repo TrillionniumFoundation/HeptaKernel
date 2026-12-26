@@ -1,0 +1,130 @@
+  cap_ops:bool = call(n) {"function":"capability_call"}
+  before_caps:bool = bool.or(before_words,word_ops)
+  claim:bool = bool.or(before_caps,cap_ops)
+  cap_request:bool = call(dn) {"function":"capability_call"}
+  branch cap_request capabilities(du,dc,dn) word_test(du,dc,dn)
+block capabilities(cau:mutbuf,cac:mutbuf,can:u64)
+  cap_response:u64 = call(cau,cac,can) {"function":"capability_apply"}
+  ret(cap_response)
+block word_test(wtu:mutbuf,wtc:mutbuf,wtn:u64)
+  word_request:bool = call(wtn) {"function":"futex_word_call"}
+  branch word_request futex_words(wtu,wtc,wtn) address_test(wtu,wtc,wtn)
+fn capability_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  get:u64 = const() {"value":125}
+  set:u64 = const() {"value":126}
+  read:bool = compare.eq(n,get)
+  write:bool = compare.eq(n,set)
+  claimed:bool = bool.or(read,write)
+  ret(claimed)
+end
+fn capability_apply(u:mutbuf,c:mutbuf,n:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64)
+  rdi:usize = const() {"value":79160}
+  rsi:usize = const() {"value":79168}
+  header:u64 = call(c,rdi) {"function":"uc_frame_read_frame"}
+  data:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  zero:u64 = const() {"value":0}
+  null:bool = compare.eq(data,zero)
+  get:u64 = const() {"value":125}
+  read:bool = compare.eq(n,get)
+  probe:bool = bool.and(null,read)
+  base:u64 = const() {"value":6291456}
+  position:u64 = int.sub.wrap(header,base)
+  off:u64 = int.sub.wrap(data,base)
+  bound:u64 = const() {"value":4092}
+  valid:bool = compare.le(position,bound)
+  at:usize = int.cast(position) {"mode":"wrap"}
+  branch valid version(u,at,off,read,probe) fault()
+block version(vu:mutbuf,va:usize,vo:u64,vr:bool,vp:bool)
+  magic:u64 = call(vu,va) {"function":"sched_read32"}
+  v1:u64 = const() {"value":429392688}
+  v2:u64 = const() {"value":537333798}
+  v3:u64 = const() {"value":537396514}
+  short:bool = compare.eq(magic,v1)
+  prior:bool = compare.eq(magic,v2)
+  latest:bool = compare.eq(magic,v3)
+  full:bool = bool.or(prior,latest)
+  supported:bool = bool.or(short,full)
+  branch supported inspect(vu,va,vo,vr,vp,full) report(vu,va,vp,v3)
+block report(ru:mutbuf,ra:usize,rp:bool,rv:u64)
+  four:usize = const() {"value":4}
+  answer:u64 = call(ru,ra,four,rv) {"function":"attr_partial"}
+  einval:u64 = const() {"value":18446744073709551594}
+  code:u64 = select(rp,answer,einval)
+  ret(code)
+block inspect(iu:mutbuf,ia:usize,io:u64,ir:bool,ip:bool,il:bool)
+  header_end:usize = const() {"value":4088}
+  complete:bool = compare.le(ia,header_end)
+  branch ip success() access(iu,ia,io,ir,il,complete)
+block access(au:mutbuf,aa:usize,ao:u64,ar:bool,al:bool,af:bool)
+  step:usize = const() {"value":4}
+  pid_at:usize = int.add.wrap(aa,step)
+  branch af target(au,pid_at,ao,ar,al) fault()
+block target(tu:mutbuf,ta:usize,to:u64,tr:bool,tl:bool)
+  pid:u64 = call(tu,ta) {"function":"sched_read32"}
+  init:u64 = const() {"value":1}
+  own:bool = compare.le(pid,init)
+  sign:u64 = const() {"value":2147483648}
+  negative:bool = compare.ge(pid,sign)
+  invalid:u64 = const() {"value":18446744073709551594}
+  absent:u64 = const() {"value":18446744073709551613}
+  denied:u64 = const() {"value":18446744073709551615}
+  lookup:u64 = select(negative,invalid,absent)
+  status:u64 = select(tr,lookup,denied)
+  branch own array(tu,to,tr,tl) error(status)
+block array(du:mutbuf,dp:u64,dr:bool,dl:bool)
+  large:u64 = const() {"value":24}
+  small:u64 = const() {"value":12}
+  size:u64 = select(dl,large,small)
+  page:u64 = const() {"value":4096}
+  last:u64 = int.sub.wrap(page,size)
+  inside:bool = compare.le(dp,last)
+  index:usize = int.cast(dp) {"mode":"wrap"}
+  bytes:usize = int.cast(size) {"mode":"wrap"}
+  branch inside command(du,index,bytes,dr,dl) fault()
+block command(ku:mutbuf,ka:usize,kn:usize,kr:bool,kl:bool)
+  branch kr output(ku,ka,kn) clear(ku,ka,kl)
+block output(ou:mutbuf,oa:usize,on:usize)
+  written:u64 = call(ou,oa,on) {"function":"dir_clear"}
+  ret(written)
+block clear(cu:mutbuf,ca:usize,cl:bool)
+  effective:u64 = const() {"value":4294967295}
+  empty:bool = call(cu,ca,effective) {"function":"capability_empty"}
+  branch empty next(cu,ca,cl) refused()
+block next(su:mutbuf,sa:usize,sl:bool)
+  length:usize = const() {"value":12}
+  high:usize = int.add.wrap(sa,length)
+  branch sl upper(su,high) success()
+block upper(hu:mutbuf,ha:usize)
+  last_cap:u64 = const() {"value":511}
+  clear_high:bool = call(hu,ha,last_cap) {"function":"capability_empty"}
+  branch clear_high success() refused()
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block refused()
+  eperm:u64 = const() {"value":18446744073709551615}
+  ret(eperm)
+block error(reason:u64)
+  ret(reason)
+end
+fn capability_empty(u:mutbuf,at:usize,mask:u64) -> (bool) effects(read,trap) entry(start)
+block start(u:mutbuf,at:usize,mask:u64)
+  four:usize = const() {"value":4}
+  eight:usize = const() {"value":8}
+  middle:usize = int.add.wrap(at,four)
+  end_at:usize = int.add.wrap(at,eight)
+  effective:u64 = call(u,at) {"function":"sched_read32"}
+  permitted:u64 = call(u,middle) {"function":"sched_read32"}
+  inheritable:u64 = call(u,end_at) {"function":"sched_read32"}
+  sets:u64 = bit.or(effective,permitted)
+  any:u64 = bit.or(sets,inheritable)
+  active:u64 = bit.and(any,mask)
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(active,zero)
+  ret(empty)
+end
