@@ -752,11 +752,13 @@ def checked_symbols(build):
     if "file_operations" in report:
         import disk_init_signal_files as files
         expected_objects += 1
-        front, ordinary = files.source()
         extra = report["file_operations"]
+        profile = extra.get("profile", "mknod")
+        front, ordinary = files.source(profile)
+        frame_hash, file_hash = files.OBJECTS[profile]
         require(report["task_controls"].get("profile") == "signal-wait"
-                and digest(build / "native/075-usercopy-frame.o") == files.FRAME
-                and digest(build / "native/102-file-ops.o") == extra["object_sha256"] == files.FILES
+                and digest(build / "native/075-usercopy-frame.o") == frame_hash
+                and digest(build / "native/102-file-ops.o") == extra["object_sha256"] == file_hash
                 and digest(build / "file-ops.hepta") == extra["source_sha256"] == sha256(ordinary).hexdigest()
                 and digest(build / "task.hepta") == sha256(front).hexdigest(), "split file operations differ")
     require(report["status"] == "PASS" and report["native_objects"] == expected_objects and

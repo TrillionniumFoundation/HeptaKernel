@@ -211,7 +211,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           directory_rename=False, directory_statx=False, timer_compiler=None, usercopy=None,
           descriptor_compiler=None, snapshot_compiler=None, anon_compiler=None, capture_compiler=None,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
-          timer_roots=False, file_ops_compiler=None, pages_compiler=None):
+          timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod"):
+    require(file_ops_compiler is not None or file_profile == "mknod", "missing split provider")
     require(file_ops_compiler is None or usercopy == "signal-wait", "file operations require signal-wait")
     timer_handoff = timer_compiler is not None
     require(type(timer_roots) is bool and (not timer_roots or timer_handoff),
@@ -340,13 +341,14 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             compose_task, compile_task = profile.compose, profile.compile
         if file_ops_compiler is not None:
             import disk_init_signal_files as split
-            compose_task = split.frame
+            from functools import partial
+            compose_task = partial(split.frame, file_profile)
         task_input = compose_task()
         (output / "task.hepta").write_bytes(task_input)
         if file_ops_compiler is None:
             task_raw = compile_task(task_compiler)
         else:
-            task_raw, file_ops, file_info = split.build(output, task_compiler, file_ops_compiler)
+            task_raw, file_ops, file_info = split.build(output, task_compiler, file_ops_compiler, file_profile)
             objects.append(file_ops)
         require(task_input == compose_task(), "task inputs changed")
         objects[75].write_bytes(task_raw)

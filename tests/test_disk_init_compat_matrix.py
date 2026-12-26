@@ -44,6 +44,9 @@ EXTRA = {
 }
 
 
+FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 888)}
+
+
 def extra_programs(selection):
     if selection == "directory-statx":
         return {}
@@ -197,18 +200,26 @@ def verify(build):
         import disk_init_signal_files as files
         import test_disk_init_file_ops_split as split_abi
         info = link["file_operations"]
-        user, ordinary = files.source()
+        file_profile = info.get("profile", "mknod")
+        user, ordinary = files.source(file_profile)
+        frame_hash, file_hash = files.OBJECTS[file_profile]
         require(controls.get("profile") == "signal-wait"
-                and matrix.hash_file(objects[75]) == files.FRAME
-                and matrix.hash_file(objects[102]) == info["object_sha256"] == files.FILES
+                and matrix.hash_file(objects[75]) == frame_hash
+                and matrix.hash_file(objects[102]) == info["object_sha256"] == file_hash
                 and matrix.hash_file(image / "file-ops.hepta") == info["source_sha256"] == digest(ordinary)
                 and info["compiler_sha256"] == files.COMPILER
                 and info["frame"] == files.split.measure(user)
                 and info["files"] == files.split.measure(ordinary), "file operations identity")
-        binding = split_abi.abi_checks(image, image / "native")
-        require(binding["ordinary_bindings"] == 31 and binding["file_bindings"] == 2
-                and binding["new_exports"] == 14 and binding["relocations"] == 50, "split linkage")
-        composer = files.frame
+        if file_profile == "mknod":
+            binding = split_abi.abi_checks(image, image / "native")
+            require(binding["ordinary_bindings"] == 31 and binding["file_bindings"] == 2
+                    and binding["new_exports"] == 14 and binding["relocations"] == 50, "split linkage")
+        else:
+            import test_disk_init_memfd as memfd
+            binding = memfd.abi_checks(image, image / "native")
+            require(binding["bindings"] == 15 and binding["relocations"] == 51, "anonymous ABI")
+        from functools import partial
+        composer = partial(files.frame, file_profile)
     elif "profile" in controls:
         from disk_init_usercopy_profiles import PROFILES
         profile = PROFILES[controls["profile"]]
@@ -232,14 +243,25 @@ def verify(build):
     return report
 
 
-def host(library, extra, volume):
+def host(library, extra, volume, file_profile=None):
     checks = matrix.host(library, True)
     if extra:
         files = "file-rename" in extra
         if files:
             from disk_init_file_profile_regression import host_checks
             if "sigmask" in extra:
-                nested = host_checks(library, "flock")
+                nested = host_checks(library, file_profile or "flock")
+                if file_profile:
+                    added = list(FILE_COUNTS)
+                    for name in reversed(added[:added.index(file_profile)+1]):
+                        require(nested["frames"] == FILE_COUNTS[name][0], "file frame coverage differs")
+                        checks["frame_cases"][name] = nested["frames"]
+                        nested = nested["retained"]
+                        module = importlib.import_module("test_disk_init_" + name)
+                        refs = int(subprocess.check_output([sys.executable, "-I", "-S", "-B", module.__file__,
+                                                            "--linux-child", library], timeout=150))
+                        require(refs == FILE_COUNTS[name][1], "file Linux coverage differs")
+                        checks["linux_checks"][name] = refs
                 for name in ("sigmask", "signal-wait"):
                     if name in extra:
                         nested = dict(frames=extra[name].host_checks(library), retained=nested)
@@ -306,7 +328,9 @@ def campaign(build, output, wrapper, replay, volume=None):
         output.mkdir(parents=True, exist_ok=False)
     selection = manifest["link"]["task_controls"].get("profile", "directory-statx")
     extra = extra_programs(selection)
-    checks = host(build / "providers.so", extra, volume or output)
+    info = manifest["link"].get("file_operations")
+    file_profile = info.get("profile", "mknod") if info else None
+    checks = host(build / "providers.so", extra, volume or output, file_profile)
     families = FAMILIES | extra
     if "file-rename" in extra:
         from types import SimpleNamespace
@@ -317,17 +341,11 @@ def campaign(build, output, wrapper, replay, volume=None):
     elif "file-modes" in extra:
         from types import SimpleNamespace
         families["directory-chmod"] = SimpleNamespace(workload=extra["file-modes"].directory_workload)
-    if "file_operations" in manifest["link"]:
-        import test_disk_init_mknod as node
-        library = build / "providers.so"
-        frames = node.host_checks(library)["frames"]
-        refs = int(subprocess.check_output([sys.executable, "-I", "-S", "-B", node.__file__,
-                                            "--linux-child", library], timeout=60))
-        require((frames, refs) == (3191, 2054), "regular file creation coverage")
-        checks["frame_cases"]["mknod"] = frames
-        checks["linux_checks"]["mknod"] = refs
-        checks["total_frames"] += frames
-        families["mknod"] = node
+    if file_profile:
+        for name in FILE_COUNTS:
+            families[name] = importlib.import_module("test_disk_init_" + name)
+            if name == file_profile:
+                break
     if manifest.get("poll"):
         import test_disk_init_poll as poll
         library = build / "providers.so"

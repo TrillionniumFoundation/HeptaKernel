@@ -30,8 +30,9 @@ ADD, GET = 1033, 1034
 FLAGS = (0, 1, 2, 3, 16, 17, 18, 19)
 
 
-def abi_checks(output):
-    directory = output / "native-objects"
+def abi_checks(output, directory=None):
+    if directory is None:
+        directory = output / "native-objects"
     data = (directory / "075-usercopy-frame.o").read_bytes()
     imports = dict(split.IMPORTS, memfd_dispatch=([7, 7, 1], 1, 14, 1))
     specs = dict(imports=imports, exports=split.EXPORTS)
