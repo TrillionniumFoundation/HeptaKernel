@@ -1,0 +1,202 @@
+  branch po_any poll_timeout(po_r,po_u,po_c,po_simple) select_number(po_r,po_u,po_c,po_n)
+block select_number(sn_raw:mutbuf,sn_user:mutbuf,sn_ctx:mutbuf,sn_nr:u64)
+  sn_sel:u64 = const() {"value":23}
+  sn_psel:u64 = const() {"value":270}
+  sn_simple:bool = compare.eq(sn_nr,sn_sel)
+  sn_precise:bool = compare.eq(sn_nr,sn_psel)
+  sn_match:bool = bool.or(sn_simple,sn_precise)
+  branch sn_match select_masks(sn_raw,sn_user,sn_ctx,sn_precise) uname_number(sn_raw,sn_user,sn_ctx,sn_nr)
+block select_masks(sm_raw:mutbuf,sm_user:mutbuf,sm_ctx:mutbuf,sm_precise:bool)
+  sm_result:u64 = call(sm_user,sm_ctx,sm_precise) {"function":"disk_init_select"}
+  jump prepare_result(sm_raw,sm_ctx,sm_result)
+fn disk_init_select(page:mutbuf,ctx:mutbuf,precise:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(page:mutbuf,ctx:mutbuf,precise:bool)
+  timeout_at:usize = const() {"value":13584}
+  timeout:u64 = call(ctx,timeout_at) {"function":"read_frame"}
+  zero:u64 = const() {"value":0}
+  infinite:bool = compare.eq(timeout,zero)
+  branch infinite signals(page,ctx,precise,infinite) timer(page,ctx,precise,infinite,timeout)
+block timer(t_page:mutbuf,t_ctx:mutbuf,t_precise:bool,t_inf:bool,t_ptr:u64)
+  t_base:u64 = const() {"value":6291456}
+  t_offset:u64 = int.sub.wrap(t_ptr,t_base)
+  t_max:u64 = const() {"value":4080}
+  t_ok:bool = compare.le(t_offset,t_max)
+  t_pos:usize = int.cast(t_offset) {"mode":"wrap"}
+  branch t_ok check_timer(t_page,t_ctx,t_precise,t_inf,t_pos) fault()
+block check_timer(ct_page:mutbuf,ct_ctx:mutbuf,ct_precise:bool,ct_inf:bool,ct_pos:usize)
+  ct_step:usize = const() {"value":8}
+  ct_next:usize = int.add.wrap(ct_pos,ct_step)
+  ct_sec:u64 = call(ct_page,ct_pos) {"function":"read_frame"}
+  ct_frac:u64 = call(ct_page,ct_next) {"function":"read_frame"}
+  ct_sign:u64 = const() {"value":9223372036854775808}
+  ct_scale:u64 = const() {"value":1000000000}
+  ct_bound:u64 = select(ct_precise,ct_scale,ct_sign)
+  ct_a:bool = compare.lt(ct_sec,ct_sign)
+  ct_b:bool = compare.lt(ct_frac,ct_bound)
+  ct_valid:bool = bool.and(ct_a,ct_b)
+  ct_z:u64 = const() {"value":0}
+  ct_join:u64 = bit.or(ct_sec,ct_frac)
+  ct_now:bool = compare.eq(ct_join,ct_z)
+  branch ct_valid immediate(ct_page,ct_ctx,ct_precise,ct_inf,ct_now) invalid()
+block immediate(i_page:mutbuf,i_ctx:mutbuf,i_precise:bool,i_inf:bool,i_now:bool)
+  branch i_now signals(i_page,i_ctx,i_precise,i_inf) unsupported()
+block signals(s_page:mutbuf,s_ctx:mutbuf,s_precise:bool,s_inf:bool)
+  s_sig_at:usize = const() {"value":13592}
+  s_sig:u64 = call(s_ctx,s_sig_at) {"function":"read_frame"}
+  s_zero:u64 = const() {"value":0}
+  s_any:bool = compare.ne(s_sig,s_zero)
+  s_blocked:bool = bool.and(s_precise,s_any)
+  branch s_blocked unsupported() count(s_page,s_ctx,s_inf)
+block count(c_page:mutbuf,c_ctx:mutbuf,c_inf:bool)
+  c_at:usize = const() {"value":13560}
+  c_raw:u64 = call(c_ctx,c_at) {"function":"read_frame"}
+  c_mask:u64 = const() {"value":4294967295}
+  c_n:u64 = bit.and(c_raw,c_mask)
+  c_sign:u64 = const() {"value":2147483648}
+  c_nonnegative:bool = compare.lt(c_n,c_sign)
+  branch c_nonnegative check_count(c_page,c_ctx,c_inf,c_n) invalid()
+block check_count(cc_page:mutbuf,cc_ctx:mutbuf,cc_inf:bool,cc_n:u64)
+  cc_z:u64 = const() {"value":0}
+  cc_empty:bool = compare.eq(cc_n,cc_z)
+  cc_capacity:u64 = const() {"value":64}
+  cc_fits:bool = compare.le(cc_n,cc_capacity)
+  branch cc_empty empty(cc_inf) capacity(cc_page,cc_ctx,cc_inf,cc_n,cc_fits)
+block empty(e_inf:bool)
+  branch e_inf unsupported() none()
+block none()
+  n_zero:u64 = const() {"value":0}
+  ret(n_zero)
+block capacity(cp_page:mutbuf,cp_ctx:mutbuf,cp_inf:bool,cp_n:u64,cp_fits:bool)
+  branch cp_fits pointers(cp_page,cp_ctx,cp_inf,cp_n) unsupported()
+block pointers(p_page:mutbuf,p_ctx:mutbuf,p_inf:bool,p_n:u64)
+  p_in:usize = const() {"value":13568}
+  p_out:usize = const() {"value":13576}
+  p_exc:usize = const() {"value":13600}
+  p_r:u64 = call(p_ctx,p_in) {"function":"read_frame"}
+  p_w:u64 = call(p_ctx,p_out) {"function":"read_frame"}
+  p_x:u64 = call(p_ctx,p_exc) {"function":"read_frame"}
+  p_rok:bool = call(p_r) {"function":"select_range"}
+  p_wok:bool = call(p_w) {"function":"select_range"}
+  p_xok:bool = call(p_x) {"function":"select_range"}
+  p_rw:bool = bool.and(p_rok,p_wok)
+  p_ok:bool = bool.and(p_rw,p_xok)
+  branch p_ok input(p_page,p_ctx,p_inf,p_n,p_r,p_w,p_x) fault()
+block input(a_page:mutbuf,a_ctx:mutbuf,a_inf:bool,a_n:u64,a_r:u64,a_w:u64,a_x:u64)
+  a_rv:u64 = call(a_page,a_r) {"function":"select_load"}
+  a_wv:u64 = call(a_page,a_w) {"function":"select_load"}
+  a_xv:u64 = call(a_page,a_x) {"function":"select_load"}
+  a_bits:u64 = const() {"value":64}
+  a_shift:u64 = int.sub.wrap(a_bits,a_n)
+  a_full:u64 = const() {"value":18446744073709551615}
+  a_mask:u64 = int.shr.checked(a_full,a_shift)
+  a_reads:u64 = bit.and(a_rv,a_mask)
+  a_writes:u64 = bit.and(a_wv,a_mask)
+  a_except:u64 = bit.and(a_xv,a_mask)
+  a_offset:usize = const() {"value":4512}
+  a_bytes:usize = const() {"value":9024}
+  a_state:readbuf = borrow.read_range(a_ctx,a_offset,a_bytes)
+  a_result:u64 = call(a_state,a_reads,a_writes,a_except) {"function":"select_scan"}
+  _ = loan.end(a_state)
+  a_bound:u64 = const() {"value":9223372036854775808}
+  a_error:bool = compare.ge(a_result,a_bound)
+  a_zero:u64 = const() {"value":0}
+  a_wait:bool = compare.eq(a_result,a_zero)
+  a_unready:bool = bool.and(a_wait,a_inf)
+  branch a_error done(a_result) ready(a_page,a_r,a_w,a_x,a_reads,a_writes,a_result,a_unready)
+block ready(b_page:mutbuf,b_r:u64,b_w:u64,b_x:u64,b_reads:u64,b_writes:u64,b_count:u64,b_unready:bool)
+  branch b_unready unsupported() publish(b_page,b_r,b_w,b_x,b_reads,b_writes,b_count)
+block publish(o_page:mutbuf,o_r:u64,o_w:u64,o_x:u64,o_reads:u64,o_writes:u64,o_count:u64)
+  o_empty:u64 = const() {"value":0}
+  o_input:u32 = call(o_page,o_r,o_reads) {"function":"select_store"}
+  o_output:u32 = call(o_page,o_w,o_writes) {"function":"select_store"}
+  o_except:u32 = call(o_page,o_x,o_empty) {"function":"select_store"}
+  ret(o_count)
+block done(answer:u64)
+  ret(answer)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block unsupported()
+  enotsupp:u64 = const() {"value":18446744073709551521}
+  ret(enotsupp)
+end
+fn select_range(ptr:u64) -> (bool) effects() entry(start)
+block start(ptr:u64)
+  base:u64 = const() {"value":6291456}
+  max:u64 = const() {"value":4088}
+  zero:u64 = const() {"value":0}
+  offset:u64 = int.sub.wrap(ptr,base)
+  valid:bool = compare.le(offset,max)
+  null:bool = compare.eq(ptr,zero)
+  ok:bool = bool.or(null,valid)
+  ret(ok)
+end
+fn select_load(page:mutbuf,ptr:u64) -> (u64) effects(read,trap) entry(start)
+block start(page:mutbuf,ptr:u64)
+  zero:u64 = const() {"value":0}
+  null:bool = compare.eq(ptr,zero)
+  branch null done(zero) load(page,ptr)
+block load(p:mutbuf,address:u64)
+  base:u64 = const() {"value":6291456}
+  delta:u64 = int.sub.wrap(address,base)
+  at:usize = int.cast(delta) {"mode":"wrap"}
+  value:u64 = call(p,at) {"function":"read_frame"}
+  ret(value)
+block done(answer:u64)
+  ret(answer)
+end
+fn select_store(page:mutbuf,ptr:u64,bits:u64) -> (u32) effects(write,trap) entry(start)
+block start(page:mutbuf,ptr:u64,bits:u64)
+  zero:u64 = const() {"value":0}
+  null:bool = compare.eq(ptr,zero)
+  branch null skip() store(page,ptr,bits)
+block store(p:mutbuf,address:u64,mask:u64)
+  base:u64 = const() {"value":6291456}
+  delta:u64 = int.sub.wrap(address,base)
+  at:usize = int.cast(delta) {"mode":"wrap"}
+  value:u32 = call(p,at,mask) {"function":"write_word"}
+  ret(value)
+block skip()
+  nop:u32 = const() {"value":0}
+  ret(nop)
+end
+fn select_scan(state:readbuf,reads:u64,writes:u64,except:u64) -> (u64) effects(read,trap) entry(start)
+block start(state:readbuf,reads:u64,writes:u64,except:u64)
+  rw:u64 = bit.or(reads,writes)
+  all:u64 = bit.or(rw,except)
+  zero:u64 = const() {"value":0}
+  jump scan(state,reads,writes,all,zero,zero)
+block scan(s:readbuf,r:u64,w:u64,active:u64,fd:u64,total:u64)
+  none:u64 = const() {"value":0}
+  empty:bool = compare.eq(active,none)
+  one:u64 = const() {"value":1}
+  bit:u64 = bit.and(active,one)
+  check:bool = compare.ne(bit,none)
+  branch empty done(total) choose(s,r,w,active,fd,total,check)
+block choose(c_s:readbuf,c_r:u64,c_w:u64,c_all:u64,c_fd:u64,c_total:u64,c_check:bool)
+  branch c_check valid(c_s,c_r,c_w,c_all,c_fd,c_total) step(c_s,c_r,c_w,c_all,c_fd,c_total)
+block valid(v_s:readbuf,v_r:u64,v_w:u64,v_all:u64,v_fd:u64,v_total:u64)
+  v_obj:u64 = call(v_s,v_fd) {"function":"nfat_fd_object"}
+  v_limit:u64 = const() {"value":9223372036854775808}
+  v_live:bool = compare.lt(v_obj,v_limit)
+  branch v_live step(v_s,v_r,v_w,v_all,v_fd,v_total) bad()
+block step(st_s:readbuf,st_r:u64,st_w:u64,st_all:u64,st_fd:u64,st_total:u64)
+  st_one:u64 = const() {"value":1}
+  st_rd:u64 = bit.and(st_r,st_one)
+  st_wr:u64 = bit.and(st_w,st_one)
+  st_pair:u64 = int.add.wrap(st_rd,st_wr)
+  st_sum:u64 = int.add.wrap(st_total,st_pair)
+  st_nr:u64 = int.shr.checked(st_r,st_one)
+  st_nw:u64 = int.shr.checked(st_w,st_one)
+  st_na:u64 = int.shr.checked(st_all,st_one)
+  st_next:u64 = int.add.wrap(st_fd,st_one)
+  jump scan(st_s,st_nr,st_nw,st_na,st_next,st_sum)
+block done(answer:u64)
+  ret(answer)
+block bad()
+  ebadf:u64 = const() {"value":18446744073709551607}
+  ret(ebadf)
+end
