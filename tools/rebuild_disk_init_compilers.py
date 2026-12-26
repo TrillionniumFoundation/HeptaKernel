@@ -13,7 +13,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "compatibility/disk-init-compiler-inputs.json"
 MANIFEST_SHA = "a739b9fbb22bf140ccf6d97194ad44a618f6d95c9e38d929da3d25be77c25236"
-# The final smoke objects are the original archived runtime102 objects 093 and 075.
+# The smoke objects are the archived runtime102 objects 093, 075 and optionally 098.
 PROFILES = {
     "bootcall": ("compatibility/hia-bootcall/toolchain-lock.json", "tools/hia_bootcall_overlay.py",
                  "src/disk_init_paging_activate.hepta",
@@ -21,6 +21,14 @@ PROFILES = {
     "userviews": ("compatibility/hia-user-views-toolchain-lock.json", "tools/hia_user_views_overlay.py",
                   "src/disk_init_usercopy_frame.hepta",
                   "3588df71bded023f2f7b497aaa6df87962b9009fc55473b51998b5f91fb3f569"),
+    "timercall": ("compatibility/hia-timercall/toolchain-lock.json", "tools/hia_timercall_overlay.py",
+                  "src/disk_init_timer_activate.hepta",
+                  "210db95c1b08bd8906638c4cd20760285d68d0f5f392c0fbef8b612e21956cac"),
+}
+TIMER_INPUTS = {
+    "compatibility/hia-timercall/toolchain-lock.json": "2e78a3da0f4ba44780a6a71c2dc2f1d1c4f7fead15485bf2727355343d24bb81",
+    "tools/hia_timercall_overlay.py": "6be63b0da4fa1b168ae2891f62d881b32770e3a681255c92bc63c16e01a70b13",
+    "src/disk_init_timer_activate.hepta": "0241034faa5f9a48dff1015b865cf207ad8c8d67f254d2598fb51d38c72bf580",
 }
 STAGES = (
     ("bridge/compiler-seed", "bridge/candidate/candidate-seed.hepta", "bridge_seed", "bridge_compiler"),
@@ -41,8 +49,10 @@ def checked(path, expected):
     return data
 
 
-def inputs(root, kernel_compiler):
+def inputs(root, kernel_compiler, *, with_timer=False):
     manifest = json.loads(checked(MANIFEST, MANIFEST_SHA))
+    if with_timer:
+        manifest["kernel"].update(TIMER_INPUTS)
     roots = {"hepta": root, "kernel": ROOT}
     # Only these exact bytes are copied to the isolated authoring tree.
     files = {f"{key}/{path}": checked(base / path, digest)
@@ -55,6 +65,8 @@ def inputs(root, kernel_compiler):
     producer = checked(kernel_compiler, kernel["compiler_sha256"])
     locks = {}
     for name, (lock_path, *_) in PROFILES.items():
+        if name == "timercall" and not with_timer:
+            continue
         lock = locks[name] = json.loads(files["kernel/" + lock_path])
         require(lock["core_authoring_commit"] == core["commit"] and
                 lock["core_authoring_source_sha256"] == core["compiler_source_sha256"] and
@@ -125,7 +137,7 @@ def profile(name, output, lock, stage=None):
 
 def check_tree(output, locks):
     expected = {"report.json"}
-    for name in PROFILES:
+    for name in locks:
         expected.add(name + "/reference.o")
         expected.add(name + "/candidate/candidate-seed.hepta")
         for target, source, _, _ in STAGES:
@@ -138,7 +150,7 @@ def check_tree(output, locks):
         require(path.is_file(), "unexpected compiler output")
         found.add(path.relative_to(output).as_posix())
     require(expected == found, "compiler inventory differs")
-    profiles = {name: profile(name, output, locks[name]) for name in PROFILES}
+    profiles = {name: profile(name, output, locks[name]) for name in locks}
     report = dict(status="PASS", manifest_sha256=MANIFEST_SHA, profiles=profiles,
                   full_toolchain_requalification=False, full_linux_acceptance="HOLD")
     expected = (json.dumps(report, sort_keys=True, indent=2) + "\n").encode()
@@ -146,10 +158,10 @@ def check_tree(output, locks):
     return profiles
 
 
-def restore(root, kernel_compiler, output, verify=False):
+def restore(root, kernel_compiler, output, verify=False, *, with_timer=False):
     require(not output.is_symlink(), "linked compiler root")
     output = output.resolve()
-    files, producer, locks = inputs(root, kernel_compiler)
+    files, producer, locks = inputs(root, kernel_compiler, with_timer=with_timer)
     if not verify:
         if output.exists():
             raise FileExistsError(output)
@@ -165,17 +177,17 @@ def restore(root, kernel_compiler, output, verify=False):
             compiler.write_bytes(producer)
             compiler.chmod(0o500)
             with ThreadPoolExecutor(max_workers=2) as pool:
-                jobs = {name: pool.submit(profile, name, builds, locks[name], stage) for name in PROFILES}
+                jobs = {name: pool.submit(profile, name, builds, locks[name], stage) for name in locks}
                 profiles = {name: job.result() for name, job in jobs.items()}
             report = dict(status="PASS", manifest_sha256=MANIFEST_SHA, profiles=profiles,
                           full_toolchain_requalification=False, full_linux_acceptance="HOLD")
             (builds / "report.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
             check_tree(builds, locks)
-            require(inputs(root, kernel_compiler) == (files, producer, locks), "inputs changed during build")
+            require(inputs(root, kernel_compiler, with_timer=with_timer) == (files, producer, locks), "inputs changed during build")
             builds.rename(output)
     profiles = check_tree(output, locks)
     return dict(status="PASS", compiler_sha256={k: v["compiler_sha256"] for k, v in profiles.items()},
-                fresh_native_runs=0 if verify else len(PROFILES) * (len(STAGES) + 1),
+                fresh_native_runs=0 if verify else len(locks) * (len(STAGES) + 1),
                 full_toolchain_requalification=False)
 
 
@@ -185,5 +197,7 @@ if __name__ == "__main__":
     parser.add_argument("--kernel-compiler", required=True, type=Path, help="locked kernel-tlb producer")
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--verify", action="store_true", help="verify saved sources, binaries and receipt only")
+    parser.add_argument("--with-timer", action="store_true", help="also reproduce the Timer-call compiler")
     args = parser.parse_args()
-    print(json.dumps(restore(args.root, args.kernel_compiler, args.output, args.verify), sort_keys=True))
+    print(json.dumps(restore(args.root, args.kernel_compiler, args.output, args.verify,
+                             with_timer=args.with_timer), sort_keys=True))

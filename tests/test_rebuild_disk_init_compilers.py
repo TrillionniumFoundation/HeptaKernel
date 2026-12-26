@@ -30,15 +30,18 @@ def suite(args):
             self.verify()
 
         def verify(self):
-            result = rebuild.restore(self.root, self.kernel, self.output, verify=True)
+            result = rebuild.restore(self.root, self.kernel, self.output, verify=True, with_timer=args.with_timer)
             self.assertEqual(result["fresh_native_runs"], 0)
-            self.assertEqual(set(result["compiler_sha256"]), {"bootcall", "userviews"})
+            profiles = {"bootcall", "userviews"}
+            if args.with_timer:
+                profiles.add("timercall")
+            self.assertEqual(set(result["compiler_sha256"]), profiles)
 
         def test_inputs_and_stages(self):
             files = [self.kernel]
             for root in (self.root, self.output):
                 files.extend(sorted(p for p in root.rglob("*") if p.is_file()))
-            self.assertEqual(len(files), 58)
+            self.assertEqual(len(files), 69 if args.with_timer else 58)
             for path in files:
                 with self.subTest(path=path):
                     original = path.read_bytes()
@@ -68,7 +71,7 @@ def suite(args):
             compiler.write_bytes(original)
             compiler.chmod(0o755)
             with self.assertRaises(FileExistsError):
-                rebuild.restore(self.root, self.kernel, self.output)
+                rebuild.restore(self.root, self.kernel, self.output, with_timer=args.with_timer)
             self.verify()
 
     return unittest.defaultTestLoader.loadTestsFromTestCase(CompilerTests)
@@ -79,5 +82,6 @@ if __name__ == "__main__":
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--kernel-compiler", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--with-timer", action="store_true")
     if not unittest.TextTestRunner().run(suite(parser.parse_args())).wasSuccessful():
         raise SystemExit(1)

@@ -48,3 +48,13 @@ This reproduces pinned binaries for the opt-in runtime builders. Neither
 this receipt nor a partial source snapshot represents a clean upstream
 checkout qualification. The original full profile bootstrap and acceptance
 suites remain separate.
+
+## Optional Timer-call compiler
+
+Add `--with-timer` to both rebuild commands and the control suite to also
+produce `build/profiles/timercall/compiler-rebuilt-2`. The additional pinned
+inputs are the Timer-call overlay, its contract 10 lock and
+`src/disk_init_timer_activate.hepta`. The reference output must match
+runtime102 object 098-timer-activate.o. This mode performs 21 native
+invocations, then checks all three profiles again. Existing two-profile
+outputs use the original verification command without the flag.
