@@ -84,7 +84,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "memlock_limit": (8419, 126),
                "lockall": (4216, 118),
                "sysfs": (8250, 40),
-               "personality": (4374, 192)}
+               "personality": (4374, 192),
+               "membarrier": (24586, 226)}
 
 
 def extra_programs(selection):
