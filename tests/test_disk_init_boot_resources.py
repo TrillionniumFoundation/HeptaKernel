@@ -24,6 +24,7 @@ LENGTHS = (184240, 464, 256)
 def initial(layout, count, mode):
     startup, counters, receipt = earlier.initial(layout, count, mode)
     startup = bytearray(startup)
+    struct.pack_into("<Q", startup, 32 + 16, 0xFFFFFFFFFFFFFF01)
     struct.pack_into("<Q", startup, 32 + 48, count)
     journal = bytearray([0x5A] * 464)
     journal[:32] = receipt
@@ -32,8 +33,12 @@ def initial(layout, count, mode):
     return bytes(startup), bytes(journal), bytes([0xA5] * 256)
 
 
-def reference(memory, paging, before, count, reload, pic):
+def reference(memory, paging, before, count, reload, pic, resource_phase):
     startup, journal, ram = before
+    if resource_phase:
+        startup = bytearray(startup)
+        struct.pack_into("<Q", startup, 32 + 16, 2)
+        startup = bytes(startup)
     result, (startup, counters, receipt) = earlier.reference(
         memory, paging, (startup, journal[432:], journal[:32]))
     journal = bytearray(journal)
@@ -54,9 +59,10 @@ def reference(memory, paging, before, count, reload, pic):
     return (result, (startup, journal, ram)), trace
 
 
-def check(directory, compiler, core):
+def check(directory, compiler, core, *, resource_phase=False):
     base, objects, _ = inputs(directory)
-    caller, report = resources.compile_resources(directory, compiler, core, objects, base)
+    caller, report = resources.compile_resources(directory, compiler, core, objects, base,
+                                               resource_phase=resource_phase)
     ordinary = [objects[i] for i in resources.OBJECT_INDICES]
     lib = directory / "transport.so"
     run("cc", "-O2", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", "-Wl,-z,defs,-Bsymbolic",
@@ -81,7 +87,7 @@ def check(directory, compiler, core):
             for reload, pic in terminals:
                 observed[:] = (0,) * 4
                 statuses[:] = (reload, pic)
-                comparison, trace = reference(memory, paging, before, count, reload, pic)
+                comparison, trace = reference(memory, paging, before, count, reload, pic, resource_phase)
                 require(comparison[0] == ((expected & MASK) or reload or pic), "reference status differs")
                 earlier.invoke(owner, before, LENGTHS, comparison)
                 require(list(observed) == trace, "unexpected privileged terminal call")
@@ -107,6 +113,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--resource-compiler", type=Path, required=True)
     parser.add_argument("--core-compiler", type=Path, required=True)
+    parser.add_argument("--resource-phase", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        print(json.dumps(check(Path(tmp), args.resource_compiler, args.core_compiler), sort_keys=True))
+        print(json.dumps(check(Path(tmp), args.resource_compiler, args.core_compiler,
+                               resource_phase=args.resource_phase), sort_keys=True))

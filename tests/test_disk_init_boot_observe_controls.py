@@ -24,17 +24,22 @@ def controls(args):
             cls.coordinated = guest.MEMORY in cls.symbols
             cls.activated = guest.ACTIVATE in cls.symbols
             cls.combined = guest.RESOURCES in cls.symbols
+            cls.phase = guest.PHASE in cls.symbols
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
             if digest(ARCHIVE) != ARCHIVE_SHA:
                 raise ValueError("unexpected baseline")
             with tarfile.open(ARCHIVE) as archive:
                 cls.base = json.loads(archive.extractfile("candidate-build/report.json").read())
-            bind_transport(cls.image, cls.symbols, cls.base, True, cls.coordinated, cls.activated, cls.combined)
+            bind_transport(cls.image, cls.symbols, cls.base, True, cls.coordinated, cls.activated,
+                           cls.combined, cls.phase)
 
         def test_machine_transport(self):
             sites = [f"boot_observe_{event}_{suffix}" for event in guest.EVENTS
+                     if event != "admitted" or not self.phase
                      for suffix in ("arguments", "call", "return")]
+            if self.phase:
+                sites += ["memory_call_return"]
             if self.coordinated:
                 sites += ["memory_paging_arguments_site", "memory_paging_call_site",
                           "memory_paging_call_return"]
@@ -54,7 +59,7 @@ def controls(args):
                     text["data"] = bytes(raw)
                     with self.assertRaises(ValueError):
                         bind_transport(image, self.symbols, self.base, True, self.coordinated,
-                                       self.activated, self.combined)
+                                       self.activated, self.combined, self.phase)
             if self.combined:
                 for field in ("memory_start_counters_end", "pmm_metadata", "boot_work", "paging_receipt",
                               "pic_mask_state", "CTX"):
@@ -62,7 +67,8 @@ def controls(args):
                         changed = dict(self.symbols)
                         changed[field] += 8
                         with self.assertRaises(ValueError):
-                            bind_transport(self.image, changed, self.base, True, resources=True)
+                            bind_transport(self.image, changed, self.base, True, resources=True,
+                                           resource_phase=self.phase)
 
         def test_cpu_and_order(self):
             first, second, *_ = guest.TRACE.finditer(self.trace)
@@ -87,6 +93,9 @@ def controls(args):
             if self.combined:
                 changes += [self.trace.replace("RCX=00000000000001d0", "RCX=00000000000001cf", 1),
                             self.trace.replace("RDX=00000000004c1460", "RDX=00000000004c1468", 1)]
+            if self.phase:
+                changes += [self.trace.replace(guest.ADMIT, guest.SYMBOL, 1),
+                            self.trace.replace("RSI=0000000000100000", "RSI=00000000000fffff", 1)]
             for i, changed in enumerate(changes):
                 with self.subTest(change=i):
                     self.assertTrue(changed != self.trace, "mutation did not change the trace")

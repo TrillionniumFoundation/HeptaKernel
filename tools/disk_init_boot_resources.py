@@ -13,24 +13,30 @@ from hia_link_views_support import abi_records
 SYMBOL = "native_disk_init_boot_resources"
 ALLOCATE, PUBLISH = memory.PROVIDERS
 SOURCE = ROOT / "src/disk_init_boot_resources.inc.hepta"
+PHASE = ROOT / "src/disk_init_boot_phase.inc.hepta"
 IMPORTS = {**device.IMPORTS, ALLOCATE: ([6, 7, 7], 1, 14, 1), PUBLISH: ([7, 7], 1, 14, 1)}
 EXPORTS = {SYMBOL: ([7, 7, 7], 1, 30, 0)}
 OBJECT_INDICES = (*memory.OBJECT_INDICES, 95)
 
 
-def source():
+def source(resource_phase=False):
     public = f"exports({device.SYMBOL})".encode()
     template = device.source()
     require(template.count(public) == 1, "unexpected device export")
     header, body = template.replace(public, f"exports({SYMBOL})".encode()).split(b"fn ", 1)
-    return header + SOURCE.read_bytes() + b"fn " + body
+    owner = SOURCE.read_bytes()
+    if resource_phase:
+        allocate = b"block allocate(work:mutbuf,journal:mutbuf,pending:mutbuf)\n"
+        require(owner.count(allocate) == 1, "lost pre-allocation block")
+        owner = owner.replace(allocate, allocate + PHASE.read_bytes())
+    return header + owner + b"fn " + body
 
 
-def compile_resources(output, compiler, core, objects, base):
+def compile_resources(output, compiler, core, objects, base, *, resource_phase=False):
     compiler, core = compiler.resolve(strict=True), core.resolve(strict=True)
     memory.check_compiler(compiler, ("compatibility/hia-bootcall/toolchain-lock.json", device.COMPILER))
     memory.check_compiler(core, memory.CORE)
-    data = source()
+    data = source(resource_phase)
     (output / "boot-resources.hepta").write_bytes(data)
     raw = run(compiler, cwd=output, input=data, env={"PATH": ""})
     require(raw and raw == run(compiler, cwd=output, input=data, env={"PATH": ""}),
@@ -51,7 +57,7 @@ def compile_resources(output, compiler, core, objects, base):
     ordinary = device.contract.bind_ordinary_providers(observed, records)
     require({row["name"] for row in ordinary} == {ALLOCATE, PUBLISH, device.PREPARE} and
             [digest(path) for path in providers] == pins, "ordinary startup providers differ")
-    require(source() == data and digest(compiler) == device.COMPILER and digest(core) == memory.CORE[1],
+    require(source(resource_phase) == data and digest(compiler) == device.COMPILER and digest(core) == memory.CORE[1],
             "resource inputs changed")
     (directory / "graph.json").write_text(json.dumps(graph, sort_keys=True, indent=2) + "\n")
     return obj, dict(compiler_sha256=device.COMPILER, core_sha256=digest(core),
@@ -87,7 +93,15 @@ boot_resources_call_return:
 """ + assembly[right:]
 
 
-def bind(image, s):
+def bind(image, s, *, resource_phase=False):
+    require(("boot_resources_owns_phase" in s) == resource_phase, "phase ownership differs")
+    if resource_phase:
+        start = s["memory_call_return"]
+        guard = b"\x48\x85\xc0\x0f\x85" + struct.pack("<i", s["fatal_status"] - start - 9)
+        require(start + len(guard) == s["boot_resources_owns_phase"] == s["boot_resources_arguments_site"] and
+                not any(name.startswith("boot_observe_admitted_") for name in s) and
+                binding.section_bytes(image, start, len(guard)) == guard,
+                "assembly admission guard is not immediately followed by resource setup")
     startup, late = s["boot_request"], s["paging_receipt"]
     require(startup + 32 == s["runtime_state"] == 0x400070 and
             startup + 8112 == s["pmm_metadata"] and startup + 69616 == s["user_memory_work_end"] and

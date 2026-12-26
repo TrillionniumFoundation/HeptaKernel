@@ -80,3 +80,26 @@ CPU traces, full-width returns and stopped QMP observations. The 12-boot
 suite observes 86 native calls and includes 47 negative controls. The result
 is specific to the pinned machine and firmware. It does not establish
 support for arbitrary boards, concurrent boot or full Linux compatibility.
+
+## Optional phase publication
+
+Add `--resource-phase` to the host test and build commands above to publish
+phase 2 inside `native_disk_init_boot_resources`. The guest suite discovers
+the option from the linked image and build receipt. The predecessor
+resource profile stays unchanged when omitted.
+
+After checking the three lengths, the new HIA block writes the full phase
+word at startup +48, immediately before any PMM operation. It uses the
+existing byte-wise writer from the private activation body. The builder
+checks that the only instructions between memory admission return and
+resource argument setup are the test and original fatal branch. The
+separate phase-2 machine call is absent. With the observer this reduces
+direct assembly calls to 27. Resource stack use rises to 20,176 bytes,
+still below the 20,272-byte boot peak.
+
+The host initializes nonzero upper phase bytes and compares all storage
+on each of 175 paths. The guest trace now includes memory admission in
+every case. The 12-boot campaign checks 84 calls and 47 negative controls.
+The low-claim refusal must retain phase 2 and the low-admission refusal
+must stay at phase 1. The exact same checks apply with the optional
+per-task and directory providers.

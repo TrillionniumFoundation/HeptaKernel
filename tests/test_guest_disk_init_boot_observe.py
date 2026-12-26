@@ -24,6 +24,7 @@ from virtio_blk_legacy_support import elf
 LOW_MEMORY = {"low-admit": "12288K", "low-claim": "12440K"}
 ENOMEM = 2**64 - 12
 ADMIT = "native_disk_init_memory_admit"
+PHASE = "boot_resources_owns_phase"
 RESOURCES = "native_disk_init_boot_resources"
 MEMORY = "native_disk_init_memory_paging"
 ALLOCATE = "native_disk_init_memory_start"
@@ -50,6 +51,7 @@ def stimulus(case):
 def startup_trace(s):
     top = s["boot_top"]
     combined = RESOURCES in s
+    owner_bytes = 1552 if PHASE in s else 1504
     rows = []
     if combined:
         rows.append((RESOURCES, dict(RIP=s[RESOURCES], RSP=top - 8, RDI=s["boot_request"], RSI=184240,
@@ -58,8 +60,8 @@ def startup_trace(s):
         rows.append((MEMORY, dict(RIP=s[MEMORY], RSP=top - 8, RDI=s["boot_request"], RSI=184240,
                                   RDX=s["pmm_init_state"], RCX=32, R8=s["paging_receipt"], R9=32)))
     if MEMORY in s or combined:
-        # The export and coordinator consume 128 + (1376 or 1104) bytes.
-        before = top - (1504 if combined else 1232)
+        # Include the native export, owner and both return addresses.
+        before = top - (owner_bytes if combined else 1232)
         rows.extend([
             (ALLOCATE, dict(RIP=s[ALLOCATE], RSP=before - 8, RDI=s["boot_work"], RSI=16384,
                             RDX=s["pmm_metadata"], RCX=61504, R8=s["pmm_init_state"], R9=32)),
@@ -77,7 +79,7 @@ def startup_trace(s):
         root = s["pml4"]
         # The private activation body consumes 1040 bytes. Its CR3/PIC
         # helper consumes 1120 more before calling the two terminals.
-        outer = top - (1504 if combined else 128) - 1040
+        outer = top - (owner_bytes if combined else 128) - 1040
         inner = outer - 1120
         returned = "boot_resources_call_return" if combined else "device_activate_call_return"
         rows.extend([
@@ -94,9 +96,10 @@ def startup_trace(s):
 
 
 def trace_points(symbols, case=None):
-    points = [symbols[SYMBOL], *(symbols["boot_observe_" + event + "_return"] for event in EVENTS)]
+    points = [symbols[SYMBOL], *(symbols["boot_observe_" + event + "_return"] for event in EVENTS
+                                  if event != "admitted" or PHASE not in symbols)]
     points.extend(expected["RIP"] for _, expected in startup_trace(symbols))
-    if case in LOW_MEMORY:
+    if case in LOW_MEMORY or PHASE in symbols:
         points.extend((symbols[ADMIT], symbols["memory_call_return"]))
     require(len(points) == len(set(points)), "trace points overlap")
     return points
@@ -112,11 +115,13 @@ def check_trace(text, symbols, case):
     top = symbols["boot_top"]
     boundaries = []
     for event in events:
-        boundaries.append((SYMBOL, dict(RIP=points[0], RSP=top - 8, RDI=symbols["runtime_state"],
-                                        RSI=512, RDX=event, RCX=top if event == 0 else 0)))
-        boundaries.append(("", dict(RIP=points[event + 1], RSP=top,
-                                    RAX=EXPECTED[case][1] if event == 4 else 0)))
-        if event == 0 and case in LOW_MEMORY:
+        if event != 1 or PHASE not in symbols:
+            return_site = symbols["boot_observe_" + EVENTS[event] + "_return"]
+            boundaries.append((SYMBOL, dict(RIP=points[0], RSP=top - 8, RDI=symbols["runtime_state"],
+                                            RSI=512, RDX=event, RCX=top if event == 0 else 0)))
+            boundaries.append(("", dict(RIP=return_site, RSP=top,
+                                        RAX=EXPECTED[case][1] if event == 4 else 0)))
+        if event == 0 and (case in LOW_MEMORY or PHASE in symbols):
             end = symbols["__kernel_end"]
             boundaries.extend([
                 (ADMIT, dict(RIP=symbols[ADMIT], RSP=top - 8, RDI=0, RSI=1048576, RDX=end,
@@ -360,6 +365,9 @@ def checked_symbols(build):
         symbols["allocate_return"], symbols["publish_return"] = [origin + row[0] + 4 for row in calls]
     require((ACTIVATE in symbols) == activated, "activation profile mismatch")
     require((RESOURCES in symbols) == combined, "resource profile mismatch")
+    phase = report.get("boot_resources", {}).get("publishes_phase", False)
+    require(type(phase) is bool and (PHASE in symbols) == phase and
+            ("boot_observe_admitted_call" in symbols) != phase, "phase publication differs")
     if activated or combined:
         import bootcall_contract
         returns = {RELOAD: "reload_return", PIC: "pic_return", PREPARE: "prepare_return"}
@@ -372,7 +380,8 @@ def checked_symbols(build):
             import disk_init_device_activate as owner
             obj = build / "device-activate.o"
             component = report["device_activation"]
-        require(component["source_sha256"] == sha256(owner.source()).hexdigest() and
+        source = owner.source(phase) if combined else owner.source()
+        require(component["source_sha256"] == sha256(source).hexdigest() and
                 component["object_sha256"] == digest(obj), "bootcall source or object changed")
         raw = obj.read_bytes()
         origin = symbols[owner.SYMBOL] - elf(raw)["symbols"][owner.SYMBOL]["value"]
