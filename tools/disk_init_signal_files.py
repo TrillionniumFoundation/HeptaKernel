@@ -19,6 +19,8 @@ OBJECTS = {
                "18efc876584774d3e93a12cce8081ff62fdf9e0e36c4e42e90123dfc7938c836"),
     "hardlinks": ("90d91b77c46a7b441d51909a4351d840f0590c45a679c3e88b3734c2802611d5",
                   "10cc68a50e259183a834f413f1cd5bf027ce870246d80e5bccf6b1ee6c80ade7"),
+    "utimes": ("da826cdeab1caeb8318429959cfb8699fae59c9f95a47e2fef5e6e9f2f91c4ad",
+               "c1316deb4f937599897280eb8db677bf50fa44ece1e0e1174ccf51d7b3dd454b"),
 }
 
 
@@ -41,6 +43,9 @@ def source(profile="mknod"):
     if stage >= 4:
         import build_disk_init_hardlinks as links
         pair = links.augment(*pair)
+    if stage >= 5:
+        import build_disk_init_utimes as times
+        pair = times.augment(*pair)
     return pair
 
 

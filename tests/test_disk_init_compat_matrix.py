@@ -45,7 +45,7 @@ EXTRA = {
 
 
 FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 888),
-               "linkat": (1930, 372), "hardlinks": (2029, 372)}
+               "linkat": (1930, 372), "hardlinks": (2029, 372), "utimes": (2632, 512)}
 
 
 def extra_programs(selection):
@@ -147,6 +147,13 @@ def verify(build):
         import disk_init_import_exec as importer
         objects.insert(-1, image / "import-exec.o")
         info = link["exec_result"]
+        if "block_size" in info:
+            import disk_init_import_block_size as block
+            require(matrix.hash_file(objects[25]) == block.ARCHIVED
+                    and (image / "import-block-size.hepta").read_bytes() == block.source()
+                    and info["block_size"] == block.evidence(), "importer source identity")
+            objects[25] = image / "import-block-size.o"
+            require(matrix.hash_file(objects[25]) == block.OBJECT, "boot importer identity")
         initializes = info.get("initializes_request", False)
         expected = importer.INITIALIZED_OBJECT if initializes else importer.OBJECT
         hashes = [matrix.hash_file(objects[i]) for i in (-2, *importer.OBJECT_INDICES)]
