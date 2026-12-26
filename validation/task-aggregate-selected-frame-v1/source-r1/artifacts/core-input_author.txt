@@ -1,0 +1,76 @@
+function authorAggregateSelectedFrameHia(parent,I) {
+"use strict";
+if(I.gitBlob(parent)!=="61e004b33c91a8a4e34abd02273dd14a0f01aa49")throw Error("exact aggregate parent");
+const name="native_task_aggregate_selected_frame_v1";
+const magic=Array.from("HAGRET01").reduce((v,c,i)=>v+(BigInt(c.charCodeAt(0))<<BigInt(8*i)),0n);
+let serial=0,lines=[];
+const emit=s=>lines.push(s),v=()=>"asr_v"+(++serial);
+const val=(type,op,args=[],attr)=>{const x=v();emit("  "+x+":"+type+" = "+op+"("+args.join(",")+")"+(attr?" "+attr:""));return x;};
+const cn=(type,x)=>val(type,"const",[],'{"value":'+(typeof x==="boolean"?String(x):BigInt(x).toString())+'}');
+const read=(root,offset)=>val("u64","call",[root,cn("u64",offset)],'{"function":"gao_read"}');
+const cmp=(op,a,b)=>val("bool","compare."+op,[a,b]),and=(a,b)=>val("bool","bool.and",[a,b]);
+const pick=(p,a,b)=>val("u64","select",[p,cn("u64",a),cn("u64",b)]);
+const block=(label,defs)=>{emit("block "+label+"("+defs.join(",")+")");return defs.map(x=>x.split(":")[0]);};
+const branch=(b,label,args,no)=>emit("  branch "+b+" "+label+"("+args.join(",")+") "+no+"()");
+emit("fn "+name+"(a:readbuf,r:readbuf) -> (u64) effects(read,trap) entry(start)");
+block("start",["a:readbuf","r:readbuf"]);
+const sa=cmp("eq",val("usize","buffer.len",["a"]),cn("usize",1960)),sr=cmp("eq",val("usize","buffer.len",["r"]),cn("usize",304));
+branch(and(sa,sr),"c0",["a","r"],"shape");
+["gao_header","gao_config","gao_parent_frame","gao_child_frame","gao_phase","gao_resources","gao_parent_owner","gao_child_owner","gao_accounting"].forEach((fn,k)=>{
+const [a,r]=block("c"+k,["c"+k+"_a:readbuf","c"+k+"_r:readbuf"]);
+branch(val("bool","call",[a],'{"function":"'+fn+'"}'),k===8?"ledger":"c"+(k+1),[a,r],"invalid");
+});
+{
+const[a,r]=block("ledger",["ledger_a:readbuf","ledger_r:readbuf"]);
+const view=val("readbuf","borrow.read_range",[a,cn("usize",640),cn("usize",128)]),pass=val("bool","call",[view],'{"function":"tw_ledger_valid"}');
+emit("  _ = loan.end("+view+")");branch(pass,"request_format",[a,r],"invalid");
+}
+{
+const[a,r]=block("request_format",["fmt_a:readbuf","fmt_r:readbuf"]);let good=cmp("eq",read(r,0),cn("u64",magic));
+for(const[o,x]of[[8,1],[128,0],[136,0]])good=and(good,cmp("eq",read(r,o),cn("u64",x)));
+branch(good,"selected",[a,r],"shape");
+}
+{
+const[a,r]=block("selected",["sel_a:readbuf","sel_r:readbuf"]),slot=read(a,24),p=cmp("eq",slot,cn("u64",0));
+let good=and(cmp("lt",slot,cn("u64",2)),cmp("eq",read(a,56),slot));
+const state=val("u64","call",[a,pick(p,232,296)],'{"function":"gao_read"}');
+good=and(good,cmp("eq",state,cn("u64",1)));
+const phase=val("u64","call",[a,pick(p,1048,1432)],'{"function":"gao_read"}');
+good=and(good,cmp("eq",phase,cn("u64",2)));
+const generation=val("u64","call",[a,pick(p,1088,1472)],'{"function":"gao_read"}');
+good=and(good,cmp("gt",generation,cn("u64",0)));
+branch(good,"identity0",[a,r,p],"pending");
+}
+const groups=[[[16,16],[24,656],[32,24],[72,1744]],[[40,192,256],[48,200,264],[56,1080,1464],[64,1088,1472]],[[88,1752,1760],[96,240,304],[104,1096,1480],[112,1104,1488]],[[120,1112,1496]]];
+groups.forEach((g,k)=>{
+const[a,r,p]=block("identity"+k,["id"+k+"_a:readbuf","id"+k+"_r:readbuf","id"+k+"_parent:bool"]);let good=cn("bool",true);
+for(const[q,pa,ca]of g){const expected=ca===undefined?read(a,pa):val("u64","call",[a,pick(p,pa,ca)],'{"function":"gao_read"}');good=and(good,cmp("eq",read(r,q),expected));}
+if(k===3){const address=val("u64","int.add.wrap",[read(a,1744),pick(p,320,480)]);good=and(good,cmp("eq",read(r,80),address));}
+branch(good,k===3?"frame":"identity"+(k+1),[a,r,p],"pending");
+});
+{
+const[a,r,p]=block("frame",["frame_a:readbuf","frame_r:readbuf","frame_parent:bool"]),offset=pick(p,320,480),pass=val("bool","call",[a,r,offset],'{"function":"asr_frame_equal"}');
+emit("  branch "+pass+" address("+a+","+p+") pending()");
+}
+{
+const[a,p]=block("address",["address_a:readbuf","address_parent:bool"]),address=val("u64","int.add.wrap",[read(a,1744),pick(p,320,480)]);emit("  ret("+address+")");
+}
+for(const[label,status]of[["invalid",18446744073709551611n],["shape",18446744073709551594n],["pending",18446744073709551605n]]){block(label,[]);emit("  ret("+cn("u64",status)+")");}
+emit("end");
+emit("fn asr_frame_equal(a:readbuf,r:readbuf,offset:u64) -> (bool) effects(read,trap) entry(start)");
+block("start",["a:readbuf","r:readbuf","offset:u64"]);const begin=cn("usize",0),base=val("usize","int.cast",["offset"],'{"mode":"wrap"}');emit("  jump loop(a,r,"+base+","+begin+")");
+{
+const[a,r,b,i]=block("loop",["eq_a:readbuf","eq_r:readbuf","eq_base:usize","eq_i:usize"]),more=cmp("lt",i,cn("usize",160));emit("  branch "+more+" byte("+[a,r,b,i].join(",")+") yes()");
+}
+{
+const[a,r,b,i]=block("byte",["byte_a:readbuf","byte_r:readbuf","byte_base:usize","byte_i:usize"]),ra=val("usize","int.add.wrap",[cn("usize",144),i]),aa=val("usize","int.add.wrap",[b,i]),ab=val("u8","buffer.load",[a,aa]),rb=val("u8","buffer.load",[r,ra]),equal=cmp("eq",ab,rb),next=val("usize","int.add.wrap",[i,cn("usize",1)]);emit("  branch "+equal+" loop("+[a,r,b,next].join(",")+") no()");
+}
+block("yes",[]);emit("  ret("+cn("bool",true)+")");block("no",[]);emit("  ret("+cn("bool",false)+")");emit("end");
+const appended=lines.join("\n")+"\n",from="exports(native_task_aggregate_owner_check_v1,native_task_aggregate_rearm_plan_v1)",to=from.slice(0,-1)+","+name+")";
+if(parent.split(from).length!==2)throw Error("one exact export list");
+let state=parent;const edits=[];
+const edit=(label,offset,old,text)=>{const before=I.identity(state);if(state.slice(offset,offset+old.length)!==old)throw Error("span mismatch");state=state.slice(0,offset)+text+state.slice(offset+old.length);edits.push({label,offset_bytes:offset,from:old,to:text,before,after:I.identity(state)});};
+edit("add one versioned selected-frame export",state.indexOf(from),from,to);
+edit("append selected-frame gate and full160 comparator",state.length,"",appended);
+return{schema:"heptakernel.aggregate-selected-frame.author.v1",source:state,source_identity:I.identity(state),parent_identity:I.identity(parent),edits,appended_source:appended,request_magic:magic.toString(),new_export:name,old_function_bodies_preserved:24,new_function_count:2,H_calls:0,source_execution:false};
+}

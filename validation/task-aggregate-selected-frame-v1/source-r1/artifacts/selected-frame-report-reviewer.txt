@@ -1,0 +1,37 @@
+(function reviewSelectedFrameActualReport(T,I,scan){
+const checks=[],ck=(name,pass)=>{if(!pass)throw Error(name);checks.push({check:name,pass:true});},r=JSON.parse(T.report),fixture=JSON.parse(T.fixture),rt=scan(T.report),mt=scan(T.inputs),out=T.output_directory;
+function child(n,key){if(n?.kind!=="object")throw Error("object expected "+key);const xs=n.entries.filter(x=>x.key.value===key);if(xs.length!==1)throw Error("unique report field "+key);return xs[0].child;}
+function get(root,keys){let n=root;for(const k of keys)n=child(n,k);return n;}
+function lex(text,n){return text.slice(n.start,n.end);}
+function reportLex(keys){return lex(T.report,get(rt.root,keys));}
+function idEq(a,b){return ["bytes","sha256","git_blob"].every(k=>a[k]===b[k]);}
+function stat(name,path,version){const a=get(rt.root,[...path,"before"]),b=get(rt.root,[...path,"after"]);ck(name+" exact before/after statistic lexemes",lex(T.report,a)===lex(T.report,b));ck(name+" exact eight stat fields",a.entries.map(x=>x.key.value).sort().join(",")==="bytes,ctime_ns,device,inode,mode,mtime_ns,nlink,st_mode");const val=k=>lex(T.report,child(a,k));ck(name+" full integer version",["device","inode","bytes","mtime_ns","ctime_ns"].map(val).join(":")===version);ck(name+" regular single-link 0600",val("mode")==="384"&&val("nlink")==="1"&&val("st_mode")==="33152");}
+ck("exact captured report identity",idEq(I.identity(T.report),T.report_identity));
+ck("report PASS and completed source stage",r.status==="PASS"&&r.last_stage==="ordinary-source-completed");
+ck("three tests without reported errors",r.tests_run===3&&r.errors===0&&r.failures===0&&r.fatal_error===null&&r.error_details.length===0&&r.failure_details.length===0);
+ck("reported exact gate call census",r.actual_attempts===462&&r.actual_returns===462&&r.observer_passes===462&&r.attempt_summaries.length===462);
+ck("frozen case census",fixture.cases.length===462&&r.expected_counts.cases===462&&r.expected_counts.frame_addresses===45&&r.expected_counts.refusals===417);
+ck("report inputs exact original manifest substring",reportLex(["inputs"])===lex(T.inputs,get(mt.root,["inputs"])));
+for(const s of T.staging){const x=r.inputs[s.role];ck(s.role+" exact staged identity",x.complete===true&&x.path===s.path&&idEq(x.identity,s.identity));stat(s.role,["inputs",s.role],s.version);}
+ck("five input identities",Object.keys(r.inputs).sort().join(",")==="abi,driver,fixture,subject,vm");
+ck("exact recorded frozen SOURCE bounds",I.canonical(r.bounds)===I.canonical({active_frames:4,blocks:8192,blocks_per_function:96,component_bytes:131072,component_functions:32,component_lines:4096,instructions:65536,instructions_per_block:64,physical_parameters:16,public_physical_parameters:6}));
+ck("exact conservative gate bounds",I.canonical(r.static_gate_bound)===I.canonical({blocks:1267,instructions:27106,loads:3536,stores:0}));
+let addresses=0,refusals=0,instructions=0,blocks=0,loads=0;
+ck("462 ordered report summaries match frozen full-u64 expectations",r.attempt_summaries.every((x,i)=>{const c=fixture.cases[i];if(x.ordinal!==i||x.id!==c.id||x.kind!==c.expected.kind||x.return_u64!==c.expected.return_u64||x.returned!==true||x.observer_passed!==true||x.complete_roots_unchanged!==true||x.stores!==0)return false;if(x.kind==="FRAME_ADDRESS")addresses++;else if(x.kind==="REFUSE")refusals++;else return false;for(const [v,limit] of [[x.instructions,27106],[x.blocks,1267],[x.ordered_load_bytes,3536]])if(!Number.isSafeInteger(v)||v<0||v>limit)return false;instructions+=x.instructions;blocks+=x.blocks;loads+=x.ordered_load_bytes;return true;}));
+ck("45 address and 417 refusal report summaries",addresses===45&&refusals===417);
+ck("summary instruction block load totals",instructions===r.counters.instructions&&blocks===r.counters.blocks&&loads===r.counters.loads);
+ck("reported complete SOURCE counters",I.canonical(r.counters)===I.canonical({blocks:457317,calls:462,instructions:11317239,internal_calls:182492,loads:1469392,loans_ended:439,loans_started:439,parses:1,returns:462,stores:0}));
+const negative=["return","store","load-byte","guard","instruction-charge","loan-end","root-length","block-charge"];
+ck("eight observer mutation refusals",r.synthetic_observer_rejections.length===8&&r.synthetic_observer_rejections.every((x,i)=>x.id===negative[i]&&x.rejected===true&&x.scope==="synthetic observer mutation only"));
+ck("four complete original small files",T.small_rows.length===4);
+for(const x of T.small_rows){const f=r.files[x.role],body=T.small_files[x.role];ck(x.role+" full original report identity",f.path===out+"/"+x.role&&f.rows===null&&f.mode===384&&idEq(f.identity,I.identity(body))&&idEq(f.identity,x.identity));stat(x.role,["files",x.role],x.version);}
+ck("original unittest output empty and successful test log",T.small_files["unittest.stdout.txt"]===""&&T.small_files["unittest.stderr.txt"]===""&&/^test_00_exact_component[\s\S]+test_01_complete_frozen_cases[\s\S]+test_02_observer_rejections_and_census[\s\S]+Ran 3 tests in [0-9.]+s\n\nOK\n$/.test(T.small_files["unittest.log"]));
+ck("two original raw metadata records",T.raw_metadata.length===2);
+for(const x of T.raw_metadata){const m=I.U(JSON.parse(x.original_response_text)),f=r.files[x.name];ck(x.name+" exact raw original metadata",x.request.path===f.path&&m.path===f.path&&f.path===out+"/"+x.name&&m.mode===384&&m.metadata.link_count===1&&m.size===f.identity.bytes&&m.sha256===f.identity.sha256&&f.rows===462&&f.mode===384);stat(x.name,["files",x.name],m.version);}
+ck("complete six output identities in report",Object.keys(r.files).sort().join(",")==="checks.jsonl,inputs.json,observations.jsonl,unittest.log,unittest.stderr.txt,unittest.stdout.txt");
+const stdout=JSON.parse(T.stdout);
+ck("actual stdout counters and report path",stdout.attempts===462&&stdout.returns===462&&stdout.observer_passes===462&&stdout.tests===3&&stdout.status==="PASS"&&stdout.report===out+"/report.json");
+ck("qualification scope remains ordinary SOURCE",r.default_runtime_integrated===false&&r.native_or_guest_qualification===false&&r.hardware_tls_installed===false&&r.physical_origin_attested===false);
+const wide=rt.numbers.filter(x=>/^-?\d+$/.test(x.raw)&&(BigInt(x.raw)>9007199254740991n||BigInt(x.raw)<-9007199254740991n)).map(x=>x.raw);
+return{schema:"heptakernel.selected-frame-actual-report-review.v1",status:"PASS_ORIGINAL_REPORT_PROCESS_BINDING_PENDING_SEPARATE_RAW_REPLAY",checks,checks_count:checks.length,report_identity:T.report_identity,reported_counters:r.counters,report_summary:{cases:462,frame_addresses:addresses,refusals,zero_stores:true,balanced_reported_loans:439,observer_negative_controls:8},raw_streams:Object.entries(r.files).filter(([n])=>n.endsWith(".jsonl")).map(([name,x])=>({name,identity:x.identity,rows:x.rows})),original_report_wide_integer_tokens:wide.length,all_original_wide_integer_lexemes_retained:true,raw_bytes_independently_replayed:false,hardware_or_native_qualification:false};
+})

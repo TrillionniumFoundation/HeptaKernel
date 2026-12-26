@@ -1,0 +1,104 @@
+(function reviewAggregateSelectedFrameCandidate(T,I) {
+ "use strict";
+ const checks=[];function ok(name,value){if(!value)throw Error(name);checks.push(name);}
+ const parseFunctions=text=>Array.from(text.matchAll(/^fn (\w+)\(([^)]*)\) -> \((\w+)\) effects\(([^)]*)\) entry\(start\)\n[\s\S]*?^end\n/gm),m=>({name:m[1],params:m[2]?m[2].split(",").map(x=>x.split(":")):[],result:m[3],effects:m[4],body:m[0]}));
+ const parent=parseFunctions(T.parent_hia),all=parseFunctions(T.hia),by=Object.fromEntries(all.map(x=>[x.name,x])),fresh=all.filter(x=>!parent.some(p=>p.name===x.name));
+ ok("exact old subject",I.gitBlob(T.parent_hia)==="61e004b33c91a8a4e34abd02273dd14a0f01aa49");
+ ok("same public profile",T.hia.split("\n")[0]===T.parent_hia.split("\n")[0]);
+ ok("no unsupported empty source line",T.hia.slice(0,-1).split("\n").every(x=>x.length>0));
+ ok("three export declaration",T.hia.split("\n")[1]==="exports(native_task_aggregate_owner_check_v1,native_task_aggregate_rearm_plan_v1,native_task_aggregate_selected_frame_v1)");
+ ok("24 parents plus two new functions",parent.length===24&&all.length===26&&fresh.length===2);
+ for(const f of parent)ok("whole original function "+f.name,by[f.name]?.body===f.body);
+ const built=eval("("+T.author+")")(T.parent_hia,I),inverse=JSON.parse(T.inverse);
+ ok("whole author output",built.source===T.hia);ok("whole inverse matches author",I.canonical(built.edits)===I.canonical(inverse.edits));
+ let state=T.parent_hia;
+ for(const[eindex,e]of inverse.edits.entries()){
+  const before=e.from,after=e.to;
+  const at=e.offset??e.byte_offset??e.offset_bytes;
+  ok("edit schema "+eindex,typeof before==="string"&&typeof after==="string"&&Number.isInteger(at));
+  ok("edit parent whole state "+eindex,I.canonical(I.identity(state))===I.canonical(e.before));ok("edit parent slice "+eindex,state.slice(at,at+before.length)===before);
+  state=state.slice(0,at)+after+state.slice(at+before.length);ok("edit child whole state "+eindex,I.canonical(I.identity(state))===I.canonical(e.after));
+ }
+ ok("complete forward inverse",state===T.hia);
+ for(const[eindex,e]of inverse.edits.map((e,i)=>[i,e]).reverse()){
+  const before=e.from,after=e.to,at=e.offset??e.byte_offset??e.offset_bytes;
+  ok("edit child slice "+eindex,state.slice(at,at+after.length)===after);state=state.slice(0,at)+before+state.slice(at+after.length);
+ }
+ ok("complete reverse inverse",state===T.parent_hia);
+ const blocks=f=>Array.from(f.body.matchAll(/^block (\w+)\(([^)]*)\)\n([\s\S]*?)(?=^block |^end\n)/gm),m=>({name:m[1],params:m[2]?m[2].split(",").map(x=>x.split(":")):[],lines:m[3].trimEnd().split("\n").map(x=>x.trim())}));
+ const physical=params=>params.reduce((n,[,t])=>n+(/buf$/.test(t)?2:1),0);
+ const shape={functions:all.length,blocks:0,instructions:0,max_instructions_per_block:0,max_physical_words:0,max_blocks_per_function:0,bytes:I.utf8(T.hia).length,lines:T.hia.split("\n").length-1};
+ for(const f of all){const bs=blocks(f);shape.blocks+=bs.length;shape.max_blocks_per_function=Math.max(shape.max_blocks_per_function,bs.length);shape.max_physical_words=Math.max(shape.max_physical_words,physical(f.params));for(const b of bs){shape.instructions+=b.lines.length;shape.max_instructions_per_block=Math.max(shape.max_instructions_per_block,b.lines.length);shape.max_physical_words=Math.max(shape.max_physical_words,physical(b.params));}}
+ ok("original text capacity",shape.bytes<=131072&&shape.lines<=4096&&shape.functions<=32&&shape.max_blocks_per_function<=96&&shape.max_instructions_per_block<=64&&shape.max_physical_words<=16);
+ const graph=Object.fromEntries(all.map(f=>[f.name,Array.from(f.body.matchAll(/"function":"(\w+)"/g),m=>m[1])]));
+ function depth(name,path=[]){ok("acyclic call "+path.join("/")+"/"+name,!path.includes(name));return 1+Math.max(0,...graph[name].map(c=>{ok("known call "+c,!!by[c]);return depth(c,path.concat(name));}));}
+ const gate="native_task_aggregate_selected_frame_v1",maxDepth=depth(gate);
+ ok("four active frames",maxDepth<=4);
+ const reachable=new Set();function reach(n){if(reachable.has(n))return;reachable.add(n);for(const c of graph[n])reach(c);}reach(gate);
+ for(const n of reachable){ok("readonly closure "+n,by[n].effects==="read,trap"&&!by[n].body.includes(":mutbuf")&&!/buffer\.(?:store|copy_range|fill_range)\(/.test(by[n].body));}
+ const normalizeArgs=s=>s?s.split(","):[];
+ for(const f of fresh){
+  const bs=blocks(f),bm=Object.fromEntries(bs.map(x=>[x.name,x]));
+  for(const b of bs){const scope=Object.fromEntries(b.params);
+   const type=n=>{ok("known SSA "+f.name+"/"+b.name+"/"+n,typeof scope[n]==="string");return scope[n];};
+   function argsOf(s){return normalizeArgs(s).map(type);}
+   function edge(label,s){ok("known edge "+f.name+"/"+label,!!bm[label]);ok("typed edge "+f.name+"/"+label,I.canonical(argsOf(s))===I.canonical(bm[label].params.map(x=>x[1])));}
+   for(const [i,line]of b.lines.entries()){
+    let m;
+    if((m=/^(\w+):(\w+) = ([\w.]+)\(([^)]*)\)(?: (.*))?$/.exec(line))){
+     const[,name,t,op,as,raw]=m,types=argsOf(as),meta=raw||"";
+     ok("fresh SSA "+name,scope[name]===undefined);
+     let valid=false;
+     if(op==="const"){const v=/^\{"value":(true|false|\d+)\}$/.exec(meta);valid=types.length===0&&!!v&&(t==="bool"?/^(true|false)$/.test(v[1]):["u64","usize","u8"].includes(t)&&/^\d+$/.test(v[1])&&BigInt(v[1])<(1n<<BigInt(t==="u8"?8:64)));}
+     else if(op==="call"){const c=JSON.parse(meta).function;valid=!!by[c]&&by[c].result===t&&I.canonical(types)===I.canonical(by[c].params.map(x=>x[1]));}
+     else if(op==="buffer.len")valid=t==="usize"&&types.join(",")==="readbuf";
+     else if(op==="buffer.load")valid=t==="u8"&&types.join(",")==="readbuf,usize";
+     else if(op==="borrow.read_range")valid=t==="readbuf"&&types.join(",")==="readbuf,usize,usize";
+     else if(op==="select")valid=types.length===3&&types[0]==="bool"&&types[1]===t&&types[2]===t;
+     else if(op==="int.cast")valid=types.join(",")==="u64"&&t==="usize"&&meta==='{"mode":"wrap"}';
+     else if(op==="int.add.wrap")valid=["usize","u64"].includes(t)&&types.join(",")===[t,t].join(",");
+     else if(op==="bool.and")valid=t==="bool"&&types.join(",")==="bool,bool";
+     else if(/^compare\.(eq|lt|gt)$/.test(op))valid=t==="bool"&&types.length===2&&types[0]===types[1];
+     ok("typed operation "+f.name+"/"+name+"/"+op,valid);scope[name]=t;
+    }else if((m=/^_ = loan.end\((\w+)\)$/.exec(line))){ok("readonly loan end",type(m[1])==="readbuf");}
+    else if((m=/^branch (\w+) (\w+)\(([^)]*)\) (\w+)\(([^)]*)\)$/.exec(line))){ok("branch bool",type(m[1])==="bool");edge(m[2],m[3]);edge(m[4],m[5]);ok("last terminal branch",i===b.lines.length-1);}
+    else if((m=/^jump (\w+)\(([^)]*)\)$/.exec(line))){edge(m[1],m[2]);ok("last terminal jump",i===b.lines.length-1);}
+    else if((m=/^ret\((\w+)\)$/.exec(line))){ok("typed return "+f.name,type(m[1])===f.result);ok("last terminal return",i===b.lines.length-1);}
+    else ok("known new instruction "+line,false);
+   }
+  }
+ }
+ const main=by[gate],mb=blocks(main),eqb=Object.fromEntries(blocks(by.asr_frame_equal).map(b=>[b.name,b]));
+ const parentCalls=Array.from(parent[0].body.matchAll(/"function":"(\w+)"/g),m=>m[1]);
+ ok("same ordered ten preflight callees",I.canonical(graph[gate].slice(0,10))===I.canonical(parentCalls)&&parentCalls.length===10);
+ ok("same complete ledger read extent",/const\(\) \{"value":640\}[\s\S]*const\(\) \{"value":128\}[\s\S]*borrow.read_range/.test(main.body));
+ const mbMap=Object.fromEntries(mb.map(x=>[x.name,x]));
+ function noCycle(n,path=[]){ok("main acyclic "+path.join("/")+"/"+n,!path.includes(n));for(const line of mbMap[n].lines){let m=/^branch \w+ (\w+)\([^)]*\) (\w+)\([^)]*\)$/.exec(line);if(m){noCycle(m[1],path.concat(n));noCycle(m[2],path.concat(n));}m=/^jump (\w+)\(/.exec(line);if(m)noCycle(m[1],path.concat(n));}}
+ noCycle("start");
+ const upper=JSON.parse(T.parent_abi).bounds.static_upper_bounds.native_task_aggregate_owner_check_v1;
+ ok("fixed original preflight upper bound",upper.instructions===22948&&upper.blocks===884&&upper.loads===2912&&upper.stores===0);
+ const mainIR=mb.reduce((s,b)=>s+b.lines.length,0),extraReadCalls=graph[gate].filter(x=>x==="gao_read").length,readIR=blocks(by.gao_read).reduce((s,b)=>s+b.lines.length,0);
+ ok("one block unrolled eight byte read",blocks(by.gao_read).length===1&&(by.gao_read.body.match(/= buffer.load\(/g)||[]).length===8&&graph.gao_read.length===0);
+ ok("complete bounded frame loop",eqb.start.lines.length===3&&eqb.loop.lines.length===3&&eqb.byte.lines.length===9&&eqb.yes.lines.length===2&&eqb.no.lines.length===2&&by.asr_frame_equal.body.includes('{"value":160}')&&by.asr_frame_equal.body.includes('{"value":1}')&&graph.asr_frame_equal.length===0);
+ const frame={instructions:3+161*3+160*9+2,blocks:1+161+160+1,loads:320};
+ const bound={instructions:upper.instructions+mainIR+extraReadCalls*readIR+frame.instructions,blocks:upper.blocks+mb.length+extraReadCalls+frame.blocks,loads:upper.loads+extraReadCalls*8+frame.loads,stores:0,active_frames:maxDepth};
+ ok("original instruction and block budgets",bound.instructions<=65536&&bound.blocks<=8192);
+ const A=eval(T.parent_reference)(),S=eval(T.reference)(A),fixture=JSON.parse(T.fixture),rebuilt=eval(T.fixture_builder)(A,S,I,JSON.parse(T.parent_plan));
+ ok("entire fixture replay",I.canonical(rebuilt)===T.fixture);
+ const decode=h=>Uint8Array.from(h.match(/../g)||[],x=>parseInt(x,16));
+ const ids=new Set(),counts={cases:0,frame_addresses:0,refusals:0},outcomes={};let byteRefusals=0,alias=0;
+ for(const c of fixture.cases){
+  ok("ordinal "+c.id,c.ordinal===counts.cases&&!ids.has(c.id));ids.add(c.id);counts.cases++;
+  const roots={};for(const root of["authority","request"]){const original=decode(fixture.templates[c.template][root+"_hex"]),out=new Uint8Array(c.lengths[root]);out.set(original.subarray(0,out.length));roots[root]={original,out};}
+  for(const e of c.edits){const root=roots[e.root],before=decode(e.before_hex),after=decode(e.after_hex);ok("literal before "+c.id+"/"+e.root+"/"+e.offset,A.hex(root.original.subarray(e.offset,e.offset+before.length))===e.before_hex);ok("edit inside complete root "+c.id,e.offset>=0&&e.offset+after.length<=root.out.length);root.out.set(after,e.offset);}
+  const a=roots.authority.out,r=roots.request.out;
+  for(const root of["authority","request"])ok("complete identity "+c.id+"/"+root,I.canonical(I.identity(roots[root].out))===I.canonical(c.input_identity[root]));
+  ok("whole reference result "+c.id,I.canonical(S.check(a,r))===I.canonical(c.expected));ok("zero write contract "+c.id,c.expected.stores===0&&c.expected.roots_unchanged===true);
+  counts[c.expected.kind==="FRAME_ADDRESS"?"frame_addresses":"refusals"]++;outcomes[c.expected.return_u64]=(outcomes[c.expected.return_u64]||0)+1;
+  if(c.id.includes("/frame-byte/")){byteRefusals++;ok("each frame byte refuses "+c.id,c.expected.return_u64===S.PENDING);}
+  if(c.shared_backing){alias++;ok("actual readonly overlapping bytes "+c.id,A.hex(a.subarray(c.shared_backing.request_authority_offset,c.shared_backing.request_authority_offset+r.length))===A.hex(r));}
+ }
+ ok("complete 320 frame mismatches",byteRefusals===320);ok("two readonly alias probes",alias===2);
+ ok("fixed finite census",counts.cases===462&&counts.frame_addresses===45&&counts.refusals===417);
+ return{schema:"heptakernel.task-aggregate-selected-frame-static-review.v1",status:"STATIC_PASS_NOT_EXECUTED",checks:checks.length,check_names:checks,subject:I.identity(T.hia),parent:I.identity(T.parent_hia),shape,call_depth:maxDepth,reachable_readonly_functions:Array.from(reachable),cost:{parent_preflight:upper,new_main_all_blocks:{instructions:mainIR,blocks:mb.length},extra_read_calls:extraReadCalls,one_read_instructions:readIR,frame_loop:frame,conservative_gate_upper_bound:bound,method:"Unchanged full parent upper bound plus all new main blocks (intentionally double-counting its copied preflight instructions), each of 38 new gao_read calls once, and at most 160 frame-byte iterations. New main is acyclic. Prefix terminal paths only reduce cost."},fixture:I.identity(T.fixture),census:counts,outcomes,per_byte_frame_refusals:byteRefusals,shared_readonly_probes:alias,qualification:{HIA_executed:false,project_parser_executed:false,VM_executed:false,compiler_executed:false,native_qualified:false,H_calls:0,main_writes:0}};
+})

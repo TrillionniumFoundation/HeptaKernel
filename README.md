@@ -12,6 +12,14 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 240 — Readonly aggregate selected-frame gate executed in SOURCE
+
+The new HIA entry `native_task_aggregate_selected_frame_v1` validates the 1,960-byte aggregate, selected RUNNING task, logical TLS owner, all 18 full-u64 request words and the complete 160-byte frame. It returns the numeric selected frame address and performs zero stores. The complete component fits the unchanged 131,072-byte and four-frame SOURCE limits.
+
+The first actual SOURCE run completed with exit code 0: three tests, 462 calls and returns, 45 frame addresses, 417 expected refusals, and eight rejected observer mutations. The original process, report, inputs and logs are retained. Full independent replay of the two raw streams (924 rows, 64,339,946 bytes) is the next step. Native selected return and default runtime adoption remain open.
+
+See [gate contract](docs/TASK_AGGREGATE_SELECTED_FRAME_V1.md), [actual SOURCE qualification](compatibility/task-aggregate-selected-frame-v1-source-qualification.json), and [checkpoint evidence](validation/task-aggregate-selected-frame-v1/source-r1/root-result.json).
+
 ## Checkpoint 239 — Complete aggregate raw review and executed boundary cases
 
 Both aggregate SOURCE campaigns now have complete original-data qualification: 667 original rows plus 136 boundary rows, totaling 78,282,087 bytes across five streams. The boundary run completed once with 68 calls/returns; two independent readers agree on every record and its original report. All 7,978,096 compressed bytes were retained through 126 original pages, 24 binary CREATE acknowledgements and 24 full UTF8 packet GETs. This checkpoint repairs strict eight-field stat validation without losing wide nanosecond values, and the observer error expectation that must follow the original driver's earlier instruction-bound guard. First failures and runtime recovery records remain available. Native/default-runtime integration and whole Linux acceptance remain open.

@@ -56,6 +56,16 @@ The current workflow contains 83 named Make targets, adding the large-directory
 campaign to the historical 82-target audit. The 34 boots are cases within four
 guest campaigns and are never subtracted from the target inventory.
 
+## Checkpoint 240 — Selected-frame admission has an actual SOURCE result
+
+The readonly `native_task_aggregate_selected_frame_v1` component preserves all 24 original aggregate functions and adds the selected-frame gate plus its bounded byte comparator. Its new entry uses four physical argument words. Full aggregate and ledger validation precede selected-task/TLS state and exact 304-byte request checks; all ordinary returns preserve both roots and have zero stores.
+
+A single ordinary SOURCE process completed 462 calls and three tests with exit code 0. The report records 45 accepted frame addresses, 417 expected refusals, 439 balanced loans and eight rejected observer mutations. Root reproduced the 6,253-check source review, 7,704-check independent interface review and 8,242-check independent driver review, then bound the actual report and 13 durable process files to the issued request.
+
+The 924 raw rows have retained original metadata; their complete archival and independent semantic replay remain pending. The next implementation is a HIA-native request constructor and its connection to the real owner-held return path. Protected physical origin, hardware TLS and default runtime adoption remain unqualified here. All 17 top-level gates, 422 syscall rows and 659 source-family statuses retain their previous values.
+
+Evidence: [root result](../validation/task-aggregate-selected-frame-v1/source-r1/root-result.json), [complete row map](../validation/task-aggregate-selected-frame-v1/source-r1/row-map.json), [SOURCE qualification](../compatibility/task-aggregate-selected-frame-v1-source-qualification.json).
+
 ## Checkpoint 239 — Complete aggregate raw review and executed boundary cases
 
 Both aggregate SOURCE campaigns now have complete original-data qualification: 667 original rows plus 136 boundary rows, totaling 78,282,087 bytes across five streams. The boundary run completed once with 68 calls/returns; two independent readers agree on every record and its original report. All 7,978,096 compressed bytes were retained through 126 original pages, 24 binary CREATE acknowledgements and 24 full UTF8 packet GETs. This checkpoint repairs strict eight-field stat validation without losing wide nanosecond values, and the observer error expectation that must follow the original driver's earlier instruction-bound guard. First failures and runtime recovery records remain available. Native/default-runtime integration and whole Linux acceptance remain open.

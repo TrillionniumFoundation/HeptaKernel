@@ -1,0 +1,220 @@
+function reviewAggregateSelectedFrameInterface(T,I){
+"use strict";
+const records=[],ok=(c,n,d)=>{if(!c)throw Error(n);records.push({name:n,pass:true,...(d===undefined?{}:{details:d})});};
+const M=eval("("+T.parent_math+")")(I),U=(1n<<64n)-1n,NEG={shape:(U-21n).toString(),invalid:(U-4n).toString(),pending:(U-10n).toString()};
+const P=T.parent_subject,C=T.subject,old=M.staticProgram(P).functions,now=M.staticProgram(C).functions;
+const gateName="native_task_aggregate_selected_frame_v1",g=now[gateName],f=now.asr_frame_equal;
+function fnText(s,n){const re=new RegExp("^fn "+n+"\\(","m"),m=re.exec(s);if(!m)throw Error("function "+n);const e=s.indexOf("\nend",m.index);if(e<0)throw Error("function end");return s.slice(m.index,e+4)+"\n";}
+const identity=(body,want,label)=>{const got=I.identity(body);ok(got.bytes===want.bytes&&got.git_blob===want.git_blob&&got.sha256===want.sha256&&(want.mode===undefined||want.mode===420),label,got);};
+ok(I.gitBlob(P)==="61e004b33c91a8a4e34abd02273dd14a0f01aa49","fixed complete aggregate parent");
+ok(I.gitBlob(T.parent_math)==="96ee9bb667c7ac7162e8863df6148e9b4e6ed711","fixed prior independent parent data model");
+ok(Object.keys(old).length===24&&Object.keys(now).length===26,"24 original plus gate and comparator");
+for(const n of Object.keys(old))ok(fnText(P,n)===fnText(C,n),"whole original function retained: "+n);
+ok(C.split("\n")[0]===P.split("\n")[0],"original disjoint language/profile/target");
+ok(C.split("\n")[1]==="exports(native_task_aggregate_owner_check_v1,native_task_aggregate_rearm_plan_v1,native_task_aggregate_selected_frame_v1)","only added public export");
+ok(/^fn native_task_aggregate_selected_frame_v1\(a:readbuf,r:readbuf\) -> \(u64\) effects\(read,trap\) entry\(start\)/m.test(C),"two readonly roots, u64 result, read/trap");
+const body=fnText(C,gateName),frame=fnText(C,"asr_frame_equal"),inverse=JSON.parse(T.inverse);
+ok(inverse.edits.length===2,"two complete source edits");
+identity(P,inverse.parent_identity,"inverse complete parent identity");identity(C,inverse.candidate_identity,"inverse complete child identity");
+let walk=P;
+for(const [j,e]of inverse.edits.entries()){identity(walk,e.before,"forward before "+j);ok(/^[\x00-\x7f]*$/.test(walk)&&Number.isSafeInteger(e.offset_bytes),"ASCII byte offset "+j);ok(walk.slice(e.offset_bytes,e.offset_bytes+e.from.length)===e.from,"complete old span "+j);walk=walk.slice(0,e.offset_bytes)+e.to+walk.slice(e.offset_bytes+e.from.length);identity(walk,e.after,"forward after "+j);}
+ok(walk===C,"whole forward child");
+for(const [j,e]of inverse.edits.slice().reverse().entries()){identity(walk,e.after,"reverse before "+j);ok(walk.slice(e.offset_bytes,e.offset_bytes+e.to.length)===e.to,"complete new span "+j);walk=walk.slice(0,e.offset_bytes)+e.from+walk.slice(e.offset_bytes+e.to.length);identity(walk,e.before,"reverse after "+j);}
+ok(walk===P,"whole reverse parent");
+const author=eval("("+T.author+")")(P,I);ok(author.source===C,"pure text author reconstructs exact frozen source, no HIA execution");
+const weight=t=>t==="readbuf"||t==="mutbuf"?2:1;
+let blocks=0,ir=0,maxBlock=0,maxPhysical=0;
+for(const [name,fn]of Object.entries(now)){ok(fn.parameters.reduce((n,p)=>n+weight(p[1]),0)<=16,"function parameter budget "+name);blocks+=Object.keys(fn.blocks).length;for(const b of Object.values(fn.blocks)){ir+=b.instructions.length;maxBlock=Math.max(maxBlock,b.instructions.length);}}
+for(const m of C.matchAll(/^block [^(]+\(([^)]*)\)$/gm)){const a=m[1]?m[1].split(",").map(v=>v.split(":")[1]):[];maxPhysical=Math.max(maxPhysical,a.reduce((n,t)=>n+weight(t),0));}
+ok(blocks===216&&ir===2972,"independent whole source static inventory",{functions:26,blocks,IR:ir});
+ok(I.utf8(C).length===129264&&I.utf8(C).length<=131072&&C.split("\n").length<=4096,"original standalone source size/line caps",{bytes:I.utf8(C).length,remaining_bytes:131072-I.utf8(C).length,lines:C.split("\n").length});
+ok(Object.keys(now).length<=32&&Object.values(now).every(x=>Object.keys(x.blocks).length<=96)&&maxBlock<=64&&maxPhysical<=16,"original component shape/physical caps",{max_block_IR:maxBlock,max_physical_words:maxPhysical});
+ok(g.parameters.reduce((n,p)=>n+weight(p[1]),0)===4,"new public four physical words");
+const edges=Object.fromEntries(Object.entries(now).map(([n,fn])=>[n,[...new Set(Object.values(fn.blocks).flatMap(b=>b.calls))]]));
+function paths(n,seen=[]){ok(!seen.includes(n),"acyclic call graph path "+[...seen,n].join("/"));ok(Object.hasOwn(edges,n),"all call targets defined "+n);return edges[n].length?edges[n].flatMap(v=>paths(v,[...seen,n])):[[...seen,n]];}
+const graphPaths=paths(gateName),depth=Math.max(...graphPaths.map(x=>x.length)),reachable=[...new Set(graphPaths.flat())];
+ok(depth===4,"gate active frame upper bound is four",graphPaths.filter(p=>p.length===depth));
+ok(!reachable.includes("native_task_aggregate_owner_check_v1")&&!reachable.includes("native_task_aggregate_rearm_plan_v1"),"no wrapper fifth frame and no planner");
+for(const n of reachable){const x=fnText(C,n);ok(!/buffer\.(store|copy_range|fill_range)\(|borrow\.write\(|:mutbuf/.test(x),"reachable gate closure has no mutable access: "+n);}
+const oldOps=new Set(Object.values(old).flatMap(v=>Object.values(v.blocks).flatMap(b=>b.instructions.map(x=>x.op))));
+for(const n of [gateName,"asr_frame_equal"])for(const b of Object.values(now[n].blocks))for(const ins of b.instructions)ok(oldOps.has(ins.op),"no new operation "+n+"/"+b.name+"/"+ins.op);
+
+const A={root:"aggregate"},R={root:"request"},constant=v=>({constant:String(v)}),expr=(op,...args)=>({op,args}),word=(root,at)=>expr("word_le_u64",root,typeof at==="number"?constant(at):at);
+const parent=expr("compare.eq",word(A,24),constant(0)),pick=(a,b)=>expr("select",parent,constant(a),constant(b));
+const same=(a,b)=>I.canonical(a)===I.canonical(b);
+function symbolic(blockName,aliases){
+ const b=g.blocks[blockName],env={...aliases};
+ for(const ins of b.instructions){if(!ins.targetName)continue;const args=ins.args.map(a=>{if(!Object.hasOwn(env,a))throw Error("undefined static symbol "+blockName+"/"+a);return env[a]});
+ let v;if(ins.op==="const")v=constant(ins.literal.value);else if(ins.op==="call"&&ins.target==="gao_read")v=expr("word_le_u64",...args);else if(ins.op==="call")v=expr("call:"+ins.target,...args);else v=expr(ins.op,...args);env[ins.targetName]=v;}
+ const term=b.instructions.at(-1).line,branch=/^branch ([^ ]+) (.+)$/.exec(term);
+ return{env,term,condition:branch?env[branch[1]]:null};
+}
+function andTerms(v){if(v.op==="bool.and")return v.args.flatMap(andTerms);if(v.constant==="true")return[];return[v];}
+function conditions(blockName,aliases,expected,tail){
+ const a=symbolic(blockName,aliases);ok(a.term.endsWith(tail),"exact success/refusal edge "+blockName);const actual=andTerms(a.condition);ok(actual.length===expected.length,"exact number of predicates "+blockName);
+ for(let j=0;j<expected.length;j++)ok(same(actual[j],expected[j]),"static predicate "+blockName+"/"+j,{expected:expected[j]});
+ return a;
+}
+conditions("start",{a:A,r:R},[expr("compare.eq",expr("buffer.len",A),constant(1960)),expr("compare.eq",expr("buffer.len",R),constant(304))]," c0(a,r) shape()");
+const helpers=["gao_header","gao_config","gao_parent_frame","gao_child_frame","gao_phase","gao_resources","gao_parent_owner","gao_child_owner","gao_accounting"];
+helpers.forEach((h,j)=>{const b=g.blocks["c"+j];ok(b.instructions.length===2&&b.instructions[0].op==="call"&&b.instructions[0].target===h&&b.instructions[0].args.join(",")==="c"+j+"_a","original aggregate preflight "+j+"/"+h);ok(b.instructions[1].line==="branch "+b.instructions[0].targetName+" "+(j===8?"ledger":"c"+(j+1))+"(c"+j+"_a,c"+j+"_r) invalid()","complete preflight branch/root carry "+j);});
+const ledger=g.blocks.ledger.instructions;
+ok(ledger.length===6&&ledger[0].literal.value===640n&&ledger[1].literal.value===128n&&ledger[2].op==="borrow.read_range"&&ledger[2].args.join(",")==="ledger_a,"+ledger[0].targetName+","+ledger[1].targetName,"exact canonical128-byte ledger subview");
+ok(ledger[3].op==="call"&&ledger[3].target==="tw_ledger_valid"&&ledger[3].args[0]===ledger[2].targetName&&ledger[4].line==="_ = loan.end("+ledger[2].targetName+")"&&ledger[5].line==="branch "+ledger[3].targetName+" request_format(ledger_a,ledger_r) invalid()","ledger loan ends on either normal result before new checks");
+const formats=[[0,3544425563450458440n],[8,1n],[128,0n],[136,0n]];
+conditions("request_format",{fmt_a:A,fmt_r:R},formats.map(([o,v])=>expr("compare.eq",word(R,o),constant(v)))," selected(fmt_a,fmt_r) shape()");
+const selected=conditions("selected",{sel_a:A,sel_r:R},[
+ expr("compare.lt",word(A,24),constant(2)),
+ expr("compare.eq",word(A,56),word(A,24)),
+ expr("compare.eq",word(A,pick(232,296)),constant(1)),
+ expr("compare.eq",word(A,pick(1048,1432)),constant(2)),
+ expr("compare.gt",word(A,pick(1088,1472)),constant(0))
+]," pending()");
+const selectedPass=/^branch ([^ ]+) identity0\(sel_a,sel_r,([^)]+)\) pending\(\)$/.exec(selected.term);
+ok(!!selectedPass&&same(selected.env[selectedPass[2]],parent),"single full-u64 slot selector carried consistently");
+const groups=[[[16,16],[24,656],[32,24],[72,1744]],[[40,192,256],[48,200,264],[56,1080,1464],[64,1088,1472]],[[88,1752,1760],[96,240,304],[104,1096,1480],[112,1104,1488]],[[120,1112,1496]]];
+groups.forEach((group,j)=>{
+ const aliases={};aliases["id"+j+"_a"]=A;aliases["id"+j+"_r"]=R;aliases["id"+j+"_parent"]=parent;
+ const expected=group.map(([q,a,b])=>expr("compare.eq",word(R,q),word(A,b===undefined?a:pick(a,b))));
+ if(j===3)expected.push(expr("compare.eq",word(R,80),expr("int.add.wrap",word(A,1744),pick(320,480))));
+ conditions("identity"+j,aliases,expected," "+(j===3?"frame":"identity"+(j+1))+"(id"+j+"_a,id"+j+"_r,id"+j+"_parent) pending()");
+});
+conditions("frame",{frame_a:A,frame_r:R,frame_parent:parent},[expr("call:asr_frame_equal",A,R,pick(320,480))]," address(frame_a,frame_parent) pending()");
+const addr=symbolic("address",{address_a:A,address_parent:parent}),ret=/^ret\(([^)]+)\)$/.exec(addr.term);
+ok(!!ret&&same(addr.env[ret[1]],expr("int.add.wrap",word(A,1744),pick(320,480))),"success returns same full bound numerical frame address");
+for(const[n,v]of[["shape",NEG.shape],["invalid",NEG.invalid],["pending",NEG.pending]]){const b=g.blocks[n].instructions;ok(b.length===2&&b[0].op==="const"&&b[0].type==="u64"&&b[0].literal.value.toString()===v&&b[1].line==="ret("+b[0].targetName+")","exact u64 error "+n);}
+const B=f.blocks;
+ok(Object.keys(B).join(",")==="start,loop,byte,yes,no","complete comparator five blocks");
+ok(B.start.instructions.map(x=>x.op).join(",")==="const,int.cast,jump"&&B.start.instructions[0].literal.value===0n&&B.start.instructions[1].args[0]==="offset"&&B.start.instructions[1].literal.mode==="wrap"&&B.start.instructions[2].line==="jump loop(a,r,"+B.start.instructions[1].targetName+","+B.start.instructions[0].targetName+")","comparator begins at byte0 with fixed selected offset");
+ok(B.loop.instructions.map(x=>x.op).join(",")==="const,compare.lt,branch"&&B.loop.instructions[0].literal.value===160n&&B.loop.instructions[1].args.join(",")==="eq_i,"+B.loop.instructions[0].targetName&&B.loop.instructions[2].line==="branch "+B.loop.instructions[1].targetName+" byte(eq_a,eq_r,eq_base,eq_i) yes()","strict160-byte loop and exact root/index carries");
+const b=B.byte.instructions;
+ok(b.map(x=>x.op).join(",")==="const,int.add.wrap,int.add.wrap,buffer.load,buffer.load,compare.eq,const,int.add.wrap,branch","complete comparator operations");
+ok(b[0].literal.value===144n&&b[1].args.join(",")===b[0].targetName+",byte_i"&&b[2].args.join(",")==="byte_base,byte_i","exact byte address mapping");
+ok(b[3].args.join(",")==="byte_a,"+b[2].targetName&&b[4].args.join(",")==="byte_r,"+b[1].targetName&&b[5].args.join(",")===b[3].targetName+","+b[4].targetName,"aggregate byte then request byte compared without masking");
+ok(b[6].literal.value===1n&&b[7].args.join(",")==="byte_i,"+b[6].targetName&&b[8].line==="branch "+b[5].targetName+" loop(byte_a,byte_r,byte_base,"+b[7].targetName+") no()","byte stride1, no skipped suffix or mismatch success");
+for(const[n,v]of[["yes",true],["no",false]]){const x=B[n].instructions;ok(x.length===2&&x[0].literal.value===v&&x[0].type==="bool"&&x[1].line==="ret("+x[0].targetName+")","exact comparator "+n);}
+const cost={parent_upper:{instructions:22948,blocks:884,loads:2912},new_start_delta:4,removed_old_success_IR:2,suffix_own_IR:178,extra_word_reads:38,read_IR:53,comparator_IR:1928,comparator_blocks:323,comparator_loads:320,instructions:27106,blocks:1267,loads:3536,stores:0,max_active_frames:4};
+ok(g.blocks.start.instructions.length-old.native_task_aggregate_owner_check_v1.blocks.start.instructions.length===4,"start exact four-IR delta");
+const suffix=["request_format","selected","identity0","identity1","identity2","identity3","frame","address"];
+ok(suffix.reduce((n,b)=>n+g.blocks[b].instructions.length,0)===178&&suffix.reduce((n,b)=>n+g.blocks[b].calls.filter(x=>x==="gao_read").length,0)===38,"independent complete suffix cost");
+ok(now.gao_read.blocks.start.instructions.length===53&&3+161*3+160*9+2===1928&&1+161+160+1===323,"full-loop arithmetic upper bound");
+ok(Object.values(g.blocks).reduce((n,b)=>n+b.instructions.length,0)===216&&Object.keys(g.blocks).length===22,"all new-main blocks counted in conservative contract");
+ok(22948+216+38*53+1928===27106&&884+22+38+323===1267&&2912+38*8+320===3536,"unified conservative upper bound intentionally double counts common preflight");
+ok(cost.instructions<=65536&&cost.blocks<=8192&&depth<=4,"original runtime budgets retained");
+ok(4096n+320n>0n&&67106904n+480n+160n<=67108864n&&67108864n<BigInt(NEG.pending),"parent authority extent proves no pointer wrap or errno collision");
+
+const fixture=JSON.parse(T.parent_fixture),base0=M.bytes(fixture.cases.find(x=>x.id==="stale-high32-only/request-8").input.authority_hex),base1=M.bytes(fixture.cases.find(x=>x.id==="waiting-parent/pointer-0/valid").input.authority_hex);
+function W(b,o){if(o<0||o+8>b.length)throw Error("data word bounds");let v=0n;for(let i=7;i>=0;i--)v=v*256n+BigInt(b[o+i]);return v;}
+function set(b,o,v){if(v<0n||v>U)throw Error("data word u64");for(let j=0;j<8;j++){b[o+j]=Number(v&255n);v>>=8n;}}
+function owner(a){return M.reference({authority_hex:M.hex(a),request_hex:"00".repeat(304),output_hex:"00".repeat(1960)},"native_task_aggregate_owner_check_v1");}
+const magic=3544425563450458440n;
+function requestFor(a){
+ const slot=W(a,24),p=slot===0n,t=p?192:256,own=p?1040:1424,fo=p?320:480;
+ const words=[magic,1n,W(a,16),W(a,656),slot,W(a,t),W(a,t+8),W(a,own+40),W(a,own+48),W(a,1744),W(a,1744)+BigInt(fo),W(a,p?1752:1760),W(a,t+48),W(a,own+56),W(a,own+64),W(a,own+72),0n,0n],r=Array(304).fill(0);
+ words.forEach((v,j)=>set(r,j*8,v));for(let j=0;j<160;j++)r[144+j]=a[fo+j];return r;
+}
+function referenceGate(a,r){
+ if(a.length!==1960||r.length!==304)return NEG.shape;
+ if(owner(a).status_u64!=="0")return NEG.invalid;
+ if(W(r,0)!==magic||W(r,8)!==1n||W(r,128)!==0n||W(r,136)!==0n)return NEG.shape;
+ const slot=W(a,24),p=slot===0n,t=p?192:256,o=p?1040:1424,fo=p?320:480;
+ if(slot>=2n||W(a,56)!==slot||W(a,t+40)!==1n||W(a,o+8)!==2n||W(a,o+48)===0n)return NEG.pending;
+ const expected=[[16,W(a,16)],[24,W(a,656)],[32,slot],[40,W(a,t)],[48,W(a,t+8)],[56,W(a,o+40)],[64,W(a,o+48)],[72,W(a,1744)],[80,W(a,1744)+BigInt(fo)],[88,W(a,p?1752:1760)],[96,W(a,t+48)],[104,W(a,o+56)],[112,W(a,o+64)],[120,W(a,o+72)]];
+ if(expected.some(([q,v])=>W(r,q)!==v))return NEG.pending;
+ if(r.slice(144,304).some((v,j)=>v!==a[fo+j]))return NEG.pending;
+ return (W(a,1744)+BigInt(fo)).toString();
+}
+const data_cases=[],counts={accept:0,shape:0,invalid:0,pending:0};
+function data(name,a,r,expected){
+ const aBefore=M.hex(a),rBefore=M.hex(r),observed=referenceGate(a,r);
+ ok(observed===expected,"independent finite data relation: "+name,{expected,status_u64:observed});
+ ok(M.hex(a)===aBefore&&M.hex(r)===rBefore,"finite data oracle leaves two complete roots unchanged: "+name);
+ const kind=observed===NEG.shape?"shape":observed===NEG.invalid?"invalid":observed===NEG.pending?"pending":"accept";counts[kind]++;
+ data_cases.push({name,status_u64:observed,kind,aggregate_bytes:a.length,request_bytes:r.length});
+}
+for(const [slot,base]of [[0,base0],[1,base1]]){
+ const r=requestFor(base),address=(W(base,1744)+BigInt(slot?480:320)).toString();ok(owner(base).status_u64==="0","independent valid parent basis slot"+slot);
+ data("slot"+slot+"/baseline",base,r,address);
+ for(let q=0;q<144;q+=8)for(const bit of[1n,1n<<32n]){const x=r.slice();set(x,q,W(x,q)^bit);data("slot"+slot+"/request-word-"+q+"/xor-"+bit,base,x,[0,8,128,136].includes(q)?NEG.shape:NEG.pending);}
+ for(let j=0;j<160;j++){const x=r.slice();x[144+j]^=1;data("slot"+slot+"/frame-byte-"+j,base,x,NEG.pending);}
+ const arbitrary=base.slice(),fo=slot?480:320;for(let j=0;j<120;j++)arbitrary[fo+j]=(193+j*31)%256;
+ ok(owner(arbitrary).status_u64==="0","all fifteen full-u64 GPRs may be changed consistently slot"+slot);
+ data("slot"+slot+"/complete-high-bit-GPR-frame",arbitrary,requestFor(arbitrary),address);
+ for(const [name,changes]of [
+  ["revision-MAX",[[16,U]]],["registry-MAX",[[656,U]]],
+  ["TLS-generation-MAX",[[slot?1400:1016,U],[slot?1472:1088,U]]],
+  ["ownership-epoch-MAX",[[slot?1392:1008,U],[slot?1464:1080,U]]],
+  ["incarnation-MAX",(slot?[104,264,696,1376,1448]:[88,200,288,672,712,992,1064]).map(o=>[o,U])]
+ ]){const a=base.slice();for(const[o,v]of changes)set(a,o,v);ok(owner(a).status_u64==="0","full parent accepts readonly MAX case "+slot+"/"+name);data("slot"+slot+"/"+name,a,requestFor(a),address);}
+ for(const newAddress of[4096n,67106896n]){const a=base.slice();set(a,1744,newAddress);ok(owner(a).status_u64==="0","full parent accepts authority numeric bound "+slot+"/"+newAddress);data("slot"+slot+"/authority-"+newAddress,a,requestFor(a),(newAddress+BigInt(fo)).toString());}
+ for(const action of[6n,8n]){const a=base.slice();set(a,56,action);ok(owner(a).status_u64==="0","action remains structurally parent-valid "+slot+"/"+action);data("slot"+slot+"/action-"+action,a,requestFor(a),NEG.pending);}
+ for(const chosen of[true,false]){const a=base.slice(),own=(chosen?slot:1-slot)?1424:1040,bind=(chosen?slot:1-slot)?1360:976;set(a,own+8,0n);set(a,own+48,0n);set(a,bind+40,0n);a.fill(0,own+96,own+304);ok(owner(a).status_u64==="0","phase0/gen0 remains parent-valid "+slot+"/"+chosen);data("slot"+slot+"/"+(chosen?"selected":"unselected")+"-phase0",a,requestFor(a),chosen?NEG.pending:address);}
+ for(const at of[8,64,448,608,1832,1352,1736,1952,640]){const a=base.slice();set(a,at,W(a,at)^1n);ok(owner(a).status_u64===NEG.invalid,"specific original aggregate predicate refusal "+slot+"/"+at);data("slot"+slot+"/parent-corruption-"+at,a,r,NEG.invalid);}
+ for(const len of[0,1408,1959,1961])data("slot"+slot+"/aggregate-length-"+len,base.slice(0,len).concat(Array(Math.max(0,len-base.length)).fill(0)),r,NEG.shape);
+ for(const len of[0,303,305,1960])data("slot"+slot+"/request-length-"+len,base,r.slice(0,len).concat(Array(Math.max(0,len-r.length)).fill(0)),NEG.shape);
+}
+const halted=base0.slice();for(const[o,v]of[[232,6n],[24,2n],[56,2n],[32,0n]])set(halted,o,v);
+ok(owner(halted).status_u64==="0","parent-valid halted selected2 basis");data("halted-selected2-never-an-index",halted,requestFor(halted),NEG.pending);
+const badA=base0.slice();set(badA,8,2n);const badR=requestFor(base0);set(badR,0,0n);
+data("bad-aggregate-before-bad-request-format",badA,badR,NEG.invalid);
+data("shape-before-bad-aggregate",badA,badR.slice(0,303),NEG.shape);
+const waitA=base0.slice();set(waitA,56,6n);const formatR=requestFor(waitA);set(formatR,136,1n);data("format-before-unsettled-phase",waitA,formatR,NEG.shape);
+ok(data_cases.length===counts.accept+counts.shape+counts.invalid+counts.pending,"finite data census exact");
+
+const abi=JSON.parse(T.abi),formatFix=JSON.parse(T.format_inverse),cases=JSON.parse(T.cases),parentPlan=JSON.parse(T.parent_plan);
+identity(C,abi.source.identity,"ABI binds actual corrected complete source");
+identity(T.cases,abi.ordinary_source.fixture,"ABI binds exact462 full input plan");
+identity(T.parent_vm,abi.ordinary_source.vm_identity,"unchanged ordinary SOURCE VM pin");
+identity(T.parent_plan,cases.parent_plan_identity,"actual original parent data plan");
+ok(abi.new_export.name===gateName&&abi.new_export.parameters.join(",")==="readbuf,readbuf"&&abi.new_export.root_bytes.join(",")==="1960,304"&&abi.new_export.physical_words===4&&abi.new_export.effect_mask===10&&abi.new_export.result==="u64"&&abi.new_export.writes===0,"declared ABI and source fully aligned");
+ok(abi.bounds.instruction_fuel===65536&&abi.bounds.block_fuel===8192&&abi.bounds.active_frames===4&&abi.bounds.compiler_physical_parameters===16,"unchanged four core runtime/ABI limits");
+ok(same(abi.bounds.new_gate_static_upper_bound,{active_frames:4,blocks:1267,instructions:27106,loads:3536,stores:0}),"one unified conservative static bound, never actual counter");
+ok(abi.qualification.actual_SOURCE===false&&abi.qualification.actual_native===false&&abi.qualification.actual_compiler===false&&abi.qualification.actual_guest===false,"new execution qualifications remain false");
+const fields=abi.request.fields;
+ok(fields.length===18&&fields.every((x,j)=>x.offset===j*8&&x.bytes===8&&x.type==="u64_le"),"complete304 request prefix has eighteen full-width words");
+for(const [q,pa,ca]of [[16,16,16],[24,656,656],[32,24,24],[40,192,256],[48,200,264],[56,1080,1464],[64,1088,1472],[72,1744,1744],[88,1752,1760],[96,240,304],[104,1096,1480],[112,1104,1488],[120,1112,1496]])ok(fields[q/8].aggregate_offsets.parent===pa&&fields[q/8].aggregate_offsets.child===ca,"ABI tuple offset "+q);
+for(const[q,v]of[[0,magic.toString()],[8,"1"],[128,"0"],[136,"0"]])ok(fields[q/8].exact===v,"ABI format word "+q);
+ok(abi.request.frame.offset===144&&abi.request.frame.bytes===160&&abi.request.frame.aggregate_offsets.parent===320&&abi.request.frame.aggregate_offsets.child===480,"ABI complete selected frame mapping");
+ok(abi.statuses.shape_or_request_format.u64===NEG.shape&&abi.statuses.invalid_aggregate.u64===NEG.invalid&&abi.statuses.stale_or_unsettled.u64===NEG.pending,"exact full-u64 refusal ABI");
+ok(abi.semantic_constraints.increment_operation===false&&abi.semantic_constraints.low32_normalization===false&&abi.semantic_constraints.only_selected_owner_requires_applied===true&&abi.semantic_constraints.unselected_fresh_owner_allowed===true,"readonly/MAX/fresh-owner contract preserves admitted domain");
+identity(T.old_subject,formatFix.old_subject,"old format-HOLD source retained");
+identity(T.old_author,formatFix.old_author,"old source author retained");
+identity(C,formatFix.new_subject,"format corrected source exact");
+identity(T.author,formatFix.new_author,"format corrected author exact");
+const e=formatFix.source_edit;
+ok(e.from==="\n"&&e.to===""&&e.offset_bytes===117030&&T.old_subject.slice(e.offset_bytes,e.offset_bytes+1)==="\n","one actual offending blank byte");
+ok(T.old_subject.slice(0,e.offset_bytes)+T.old_subject.slice(e.offset_bytes+1)===C,"one-byte source fix forward");
+ok(C.slice(0,e.offset_bytes)+"\n"+C.slice(e.offset_bytes)===T.old_subject,"one-byte source fix reverse");
+const ae=formatFix.author_edit;ok(T.old_author.slice(ae.offset_bytes,ae.offset_bytes+ae.from.length)===ae.from&&T.old_author.slice(0,ae.offset_bytes)+ae.to+T.old_author.slice(ae.offset_bytes+ae.from.length)===T.author,"author exact one-span correction");
+ok(T.parent_vm.includes('require(function is not None, "outside function or blank line")')&&C.endsWith("\n")&&C.slice(0,-1).split("\n").every(x=>x.length>0),"actual existing parser blank-line constraint, checked textually only");
+const ids=new Set(),authorCounts={accept:0,shape:0,invalid:0,pending:0},authorSummaries=[];
+for(let i=0;i<cases.cases.length;i++){
+ const c=cases.cases[i];ok(c.ordinal===i&&!ids.has(c.id),"ordered unique author row "+i);ids.add(c.id);
+ const template=cases.templates[c.template];ok(!!template,"author template exists "+i);
+ const roots={};
+ for(const role of["authority","request"]){const original=M.bytes(template[role+"_hex"]),length=c.lengths[role];ok(Number.isSafeInteger(length)&&length>=0&&length<=1961,"bounded exact row extent "+i+"/"+role);roots[role]=Array(length).fill(0);for(let j=0;j<Math.min(original.length,length);j++)roots[role][j]=original[j];}
+ const last={authority:0,request:0};
+ for(const edit of c.edits){ok(Object.hasOwn(roots,edit.root),"literal edit role "+i);const before=M.bytes(edit.before_hex),after=M.bytes(edit.after_hex),original=M.bytes(template[edit.root+"_hex"]);ok(Number.isSafeInteger(edit.offset)&&edit.offset>=last[edit.root]&&edit.offset+after.length<=roots[edit.root].length,"ordered disjoint complete edit span "+i);ok(M.hex(original.slice(edit.offset,edit.offset+before.length))===edit.before_hex,"literal original before bytes "+i);for(let j=0;j<after.length;j++)roots[edit.root][edit.offset+j]=after[j];last[edit.root]=edit.offset+after.length;}
+ for(const role of["authority","request"])identity(roots[role],c.input_identity[role],"complete author input identity "+i+"/"+role);
+ const observed=referenceGate(roots.authority,roots.request),kind=observed===NEG.shape?"shape":observed===NEG.invalid?"invalid":observed===NEG.pending?"pending":"accept";
+ ok(observed===c.expected.return_u64&&c.expected.stores===0&&c.expected.roots_unchanged===true&&c.expected.kind===(kind==="accept"?"FRAME_ADDRESS":"REFUSE"),"independent data relation versus author expectation "+i+"/"+c.id);
+ if(c.shared_backing){const at=c.shared_backing.request_authority_offset;ok(Number.isSafeInteger(at)&&at>=0&&at+304<=1960&&M.hex(roots.authority.slice(at,at+304))===M.hex(roots.request),"readonly shared-backing logical contents "+i);}
+ authorCounts[kind]++;authorSummaries.push({ordinal:i,id:c.id,kind,return_u64:observed});
+}
+ok(cases.cases.length===462&&authorCounts.accept===45&&authorCounts.shape===18&&authorCounts.invalid===15&&authorCounts.pending===384,"all462 independent author scenario classifications",{...authorCounts,calls:462,total_refusal:417});
+ok(cases.counts.cases===462&&cases.counts.planned_gate_calls===462&&cases.counts.frame_addresses===45&&cases.counts.refusals===417&&cases.counts.logical_stores===0,"declared author census matches independent data");
+for(const base of["parent","child"])for(let j=0;j<160;j++)ok(ids.has(base+"/frame-byte/"+String(j).padStart(3,"0")),"full160 per-slot frame-refusal coverage "+base+"/"+j);
+return{
+ schema:"heptakernel.aggregate-selected-frame-independent-peer.v1",
+ state:"STATIC_TEXT_AND_FINITE_DATA_PASS",
+ subject:I.identity(C),parent:I.identity(P),checks:records.length,records,
+ unified_conservative_upper_bound:{instructions:27106,blocks:1267,loads:3536,stores:0,active_frames:4},
+ bound_scope:"Static upper bound using the complete qualified parent bound plus all new main blocks, 38 full word reads and the complete160-byte loop. Common preflight is intentionally double-counted. No actual execution counters.",
+ original_functions_preserved:24,source_shape:{functions:26,blocks,IR:ir,bytes:I.utf8(C).length,max_block_IR:maxBlock,max_physical_words:maxPhysical},
+ independent_finite_data:{cases:data_cases.length,counts,rows:data_cases},
+ full_author_scenarios:{cases:462,counts:authorCounts,rows:authorSummaries},
+ format_history:{old_subject:I.identity(T.old_subject),state:"UNEXECUTED_HOLD",one_byte_fix:I.identity(T.format_inverse),parser_executed:false},
+ actual_execution:null,scope:{H:0,Python:0,HIA:0,VM:0,native:0,compiler:0,producer:0,main:0},
+ retained_limits:["Numerical address binding is not origin, live mapping, TLS installation, or an actual switch.","Both readonly snapshots must remain stable under the actual external owner.","The pure data rows do not establish native address alias behavior, source load order, or cross-list memory/loan chronology.","The future ordinary SOURCE consumer must supply the exact26-function/3-export explicit contract to the unchanged VM; no future driver or request was executed here."]
+};
+}
