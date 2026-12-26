@@ -20,7 +20,7 @@ PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
             "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow",
             "memfd_exec", "open_status", "priorities", "scheduler_policy",
             "scheduler_attr", "scheduler_cpu", "thread_addresses", "futex_words",
-            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops")
+            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq")
 
 
 def workloads(profile="file-create"):
@@ -139,6 +139,9 @@ def workloads(profile="file-create"):
     if stage >= 38:
         import test_disk_init_process_ops as process_ops
         result["process_ops"] = process_ops.workload
+    if stage >= 39:
+        import test_disk_init_rseq as rseq
+        result["rseq"] = rseq.workload
     return result
 
 
@@ -286,4 +289,7 @@ def _host_checks(library, stage):
     if stage >= 38:
         import test_disk_init_process_ops as process_ops
         nested = dict(frames=process_ops.host_checks(library)["frames"], retained=nested)
+    if stage >= 39:
+        import test_disk_init_rseq as rseq
+        nested = dict(frames=rseq.host_checks(library)["frames"], retained=nested)
     return nested

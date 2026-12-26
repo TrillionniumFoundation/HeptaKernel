@@ -1,0 +1,129 @@
+  rseq_ops:bool = call(n) {"function":"rseq_call"}
+  before_rseq:bool = bool.or(before_pvm,pvm_ops)
+  claim:bool = bool.or(before_rseq,rseq_ops)
+  rseq_request:bool = call(dn) {"function":"rseq_call"}
+  branch rseq_request rseq(du,dc,id_arg) family_test(du,dc,dn,id_option,id_arg)
+block rseq(rsu:mutbuf,rsc:mutbuf,rsp:u64)
+  rseq_result:u64 = call(rsu,rsc,rsp) {"function":"rseq_apply"}
+  ret(rseq_result)
+block family_test(ftu:mutbuf,ftc:mutbuf,ftn:u64,fto:u64,fta:u64)
+  family_request:bool = call(ftn,fto) {"function":"family_call"}
+  branch family_request family(ftu,ftc,fto) prior(ftu,ftc,ftn,fto,fta)
+fn rseq_apply(u:mutbuf,c:mutbuf,ptr:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,ptr:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  raw_len:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  raw_flags:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  raw_sig:u64 = call(c,r10) {"function":"uc_frame_read_frame"}
+  mask:u64 = const() {"value":4294967295}
+  len:u64 = bit.and(raw_len,mask)
+  flags:u64 = bit.and(raw_flags,mask)
+  sig:u64 = bit.and(raw_sig,mask)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  remove:bool = compare.eq(flags,one)
+  supported:bool = compare.le(flags,two)
+  at:usize = const() {"value":122688}
+  sig_at:usize = const() {"value":122696}
+  previous:u64 = call(c,at) {"function":"uc_frame_read_frame"}
+  signature:u64 = call(c,sig_at) {"function":"uc_frame_read_frame"}
+  empty:bool = compare.eq(previous,zero)
+  blank:bool = compare.eq(signature,zero)
+  clean:bool = compare.le(signature,mask)
+  branch supported state(u,c,ptr,len,sig,remove,previous,signature,empty,blank,clean) invalid()
+block state(su:mutbuf,sc:mutbuf,sp:u64,sl:u64,ss:u64,sr:bool,so:u64,sg:u64,se:bool,sb:bool,sk:bool)
+  branch se free(su,sc,sp,sl,ss,sr,sb) active(su,sc,sp,sl,ss,sr,so,sg,sk)
+block free(fu:mutbuf,fc:mutbuf,fp:u64,fl:u64,fs:u64,fr:bool,fb:bool)
+  attempt:bool = bool.not(fr)
+  align:u64 = const() {"value":31}
+  bottom:u64 = bit.and(fp,align)
+  nil:u64 = const() {"value":0}
+  aligned:bool = compare.eq(bottom,nil)
+  original:u64 = const() {"value":32}
+  large:bool = compare.ge(fl,original)
+  legacy:bool = compare.eq(fl,original)
+  valid_size:bool = bool.and(large,aligned)
+  admitted:bool = bool.and(valid_size,attempt)
+  branch fb shape(fu,fc,fp,fs,admitted,legacy) corrupt()
+block shape(hu:mutbuf,hc:mutbuf,hp:u64,hs:u64,hv:bool,hl:bool)
+  branch hv version(hu,hc,hp,hs,hl) invalid()
+block version(vu:mutbuf,vc:mutbuf,vp:u64,vs:u64,vl:bool)
+  user:u64 = const() {"value":6291456}
+  offset:u64 = int.sub.wrap(vp,user)
+  last:u64 = const() {"value":4064}
+  fits:bool = compare.le(offset,last)
+  pos:usize = int.cast(offset) {"mode":"wrap"}
+  branch vl range(vu,vc,vp,vs,pos,fits) unsupported()
+block range(gu:mutbuf,gc:mutbuf,gp:u64,gs:u64,ga:usize,gf:bool)
+  branch gf register(gu,gc,gp,gs,ga) fault()
+block register(ru:mutbuf,rc:mutbuf,rp:u64,rs:u64,ra:usize)
+  fields:usize = const() {"value":28}
+  reset:u64 = call(ru,ra,fields) {"function":"dir_clear"}
+  target:usize = const() {"value":122688}
+  key:usize = const() {"value":122696}
+  stored:u32 = call(rc,target,rp) {"function":"uc_frame_write_word"}
+  saved:u32 = call(rc,key,rs) {"function":"uc_frame_write_word"}
+  ret(reset)
+block active(au:mutbuf,ac:mutbuf,ap:u64,al:u64,asig:u64,ar:bool,ao:u64,ag:u64,ak:bool)
+  base:u64 = const() {"value":6291456}
+  off:u64 = int.sub.wrap(ao,base)
+  max:u64 = const() {"value":4064}
+  inside:bool = compare.le(off,max)
+  low:u64 = const() {"value":31}
+  bottom_bits:u64 = bit.and(off,low)
+  none:u64 = const() {"value":0}
+  proper:bool = compare.eq(bottom_bits,none)
+  addr:bool = bool.and(inside,proper)
+  healthy:bool = bool.and(addr,ak)
+  size:u64 = const() {"value":32}
+  right_size:bool = compare.eq(al,size)
+  same:bool = compare.eq(ao,ap)
+  match:bool = bool.and(right_size,same)
+  equal:bool = compare.eq(ag,asig)
+  where:usize = int.cast(off) {"mode":"wrap"}
+  branch healthy compare(au,ac,where,match,equal,ar) corrupt()
+block compare(cu:mutbuf,cc:mutbuf,ca:usize,cm:bool,ce:bool,cr:bool)
+  branch cm signature_match(cu,cc,ca,ce,cr) invalid()
+block signature_match(mu:mutbuf,mc:mutbuf,ma:usize,me:bool,mr:bool)
+  branch me matched(mu,mc,ma,mr) denied()
+block matched(tu:mutbuf,tc:mutbuf,ta:usize,tr:bool)
+  branch tr unregister(tu,tc,ta) busy()
+block unregister(xu:mutbuf,xc:mutbuf,xa:usize)
+  ids:u64 = const() {"value":18446744069414584320}
+  first:u32 = call(xu,xa,ids) {"function":"uc_frame_write_word"}
+  twenty:usize = const() {"value":20}
+  node_at:usize = int.add.wrap(xa,twenty)
+  clear:u64 = const() {"value":0}
+  second:u32 = call(xu,node_at,clear) {"function":"uc_frame_write_word"}
+  task:usize = const() {"value":122688}
+  words:usize = const() {"value":16}
+  result:u64 = call(xc,task,words) {"function":"dir_clear"}
+  ret(result)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+block denied()
+  eperm:u64 = const() {"value":18446744073709551615}
+  ret(eperm)
+block busy()
+  ebusy:u64 = const() {"value":18446744073709551600}
+  ret(ebusy)
+block unsupported()
+  eop:u64 = const() {"value":18446744073709551521}
+  ret(eop)
+end
+fn rseq_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  number:u64 = const() {"value":334}
+  selected:bool = compare.eq(n,number)
+  ret(selected)
+end
