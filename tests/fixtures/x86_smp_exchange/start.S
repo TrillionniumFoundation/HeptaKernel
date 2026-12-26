@@ -97,7 +97,11 @@ enter64:
     .ifdef wrong_role
     xor $1,%edx
     .endif
+    .ifdef ready_set
+    call f5
+    .else
     call f3
+    .endif
     .ifdef four_workers
     lea results(%rip),%rdi
     mov %rax,(%rdi,%rbp,8)

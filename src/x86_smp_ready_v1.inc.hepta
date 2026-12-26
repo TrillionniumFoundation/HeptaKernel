@@ -1,0 +1,148 @@
+fn f7(base:u64,cpu:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,cpu:u64)
+  one:u64 = const() {"value":1}
+  pair:u64 = int.shr.checked(cpu,one)
+  task:u64 = int.add.wrap(pair,one)
+  bytes:u64 = const() {"value":512}
+  admitted:u64 = call(base,bytes,task) {"function":"f0"}
+  ok:bool = compare.le(admitted,one)
+  zero:u64 = const() {"value":0}
+  branch ok step(base,cpu,task,zero) fail()
+block step(root:u64,c:u64,t:u64,i:u64)
+  unit:u64 = const() {"value":1}
+  shift:u64 = const() {"value":64}
+  slots:u64 = const() {"value":1088}
+  pos:u64 = int.mul.wrap(t,shift)
+  off:u64 = int.add.wrap(pos,slots)
+  intent:u64 = int.add.wrap(root,off)
+  parity:u64 = bit.and(i,unit)
+  home:u64 = bit.and(c,unit)
+  owner:bool = compare.eq(home,parity)
+  next:u64 = int.add.wrap(i,unit)
+  kind:u64 = int.add.wrap(parity,unit)
+  branch owner select(root,c,t,i,intent,next,kind) listen(root,c,t,i,intent,next,kind)
+block select(sq:u64,sc:u64,st:u64,si:u64,sa:u64,sn:u64,sk:u64)
+  ready:u64 = call(sq,sc,st,si,sk) {"function":"f9"}
+  empty:u64 = const() {"value":0}
+  held:bool = compare.ne(ready,empty)
+  branch held announce(sq,sc,st,si,sa,sn,ready) fail()
+block announce(aq:u64,ac:u64,at:u64,ai:u64,aa:u64,an:u64,ak:u64)
+  prior:u64 = x86.atomic.cmpxchg64(aa,ai,an)
+  announced:bool = compare.eq(prior,ai)
+  branch announced switch_out(aq,ac,at,ai,an,ak) fail()
+block switch_out(bq:u64,bc:u64,bt:u64,bi:u64,bn:u64,bk:u64)
+  commit:u64 = const() {"value":3}
+  width:u64 = const() {"value":512}
+  switched:u64 = call(bq,width,bk,commit) {"function":"f3"}
+  yes:u64 = const() {"value":1}
+  switched_ok:bool = compare.eq(switched,yes)
+  branch switched_ok signal(bq,bc,bt,bi,bn) fail()
+block listen(lq:u64,lc:u64,lt:u64,li:u64,la:u64,ln:u64,lk:u64)
+  observed:u64 = call(la,ln) {"function":"f8"}
+  present:bool = compare.eq(observed,ln)
+  branch present wake(lq,lc,lt,li,ln,lk) fail()
+block wake(wq:u64,wc:u64,wt:u64,wi:u64,wn:u64,wk:u64)
+  size:u64 = const() {"value":512}
+  both:u64 = const() {"value":3}
+  other:u64 = bit.xor(both,wk)
+  mismatch:u64 = call(wq,size,wt,other) {"function":"f1"}
+  cleared:u64 = call(wq,size,wt,wk) {"function":"f1"}
+  again:u64 = call(wq,size,wt,both) {"function":"f1"}
+  none:u64 = const() {"value":0}
+  once:u64 = const() {"value":1}
+  bads:u64 = bit.or(mismatch,again)
+  correct:bool = compare.eq(cleared,once)
+  exclusive:bool = compare.eq(bads,none)
+  woke:bool = bool.and(correct,exclusive)
+  branch woke signal(wq,wc,wt,wi,wn) fail()
+block signal(pq:u64,pc:u64,pt:u64,pi:u64,pn:u64)
+  first:u64 = const() {"value":1280}
+  line:u64 = const() {"value":64}
+  origin:u64 = int.add.wrap(pq,first)
+  lane:u64 = int.mul.wrap(pc,line)
+  my_slot:u64 = int.add.wrap(origin,lane)
+  peer:u64 = bit.xor(lane,line)
+  their_slot:u64 = int.add.wrap(origin,peer)
+  old:u64 = x86.atomic.cmpxchg64(my_slot,pi,pn)
+  updated:bool = compare.eq(old,pi)
+  branch updated sync(pq,pc,pt,pn,their_slot) fail()
+block sync(yq:u64,yc:u64,yt:u64,yn:u64,yp:u64)
+  progress:u64 = call(yp,yn) {"function":"f8"}
+  arrived:bool = compare.ge(progress,yn)
+  branch arrived advance(yq,yc,yt,yn) fail()
+block advance(nq:u64,nc:u64,nt:u64,nn:u64)
+  max:u64 = const() {"value":2048}
+  more:bool = compare.lt(nn,max)
+  branch more step(nq,nc,nt,nn) done(nn)
+block done(total:u64)
+  ret(total)
+block fail()
+  error:u64 = const() {"value":18446744073709551611}
+  ret(error)
+end
+fn f8(addr:u64,target:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(addr:u64,target:u64)
+  budget:u64 = const() {"value":16777216}
+  jump wait(addr,target,budget)
+block wait(a:u64,t:u64,left:u64)
+  zero:u64 = const() {"value":0}
+  value:u64 = x86.atomic.cmpxchg64(a,zero,zero)
+  ready:bool = compare.ge(value,t)
+  branch ready done(value) retry(a,t,left,zero)
+block retry(ra:u64,rt:u64,rl:u64,rz:u64)
+  one:u64 = const() {"value":1}
+  next:u64 = int.sub.wrap(rl,one)
+  again:bool = compare.ne(next,rz)
+  branch again wait(ra,rt,next) done(rz)
+block done(result:u64)
+  ret(result)
+end
+fn f9(q:u64,cpu:u64,task:u64,i:u64,kind:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(q:u64,cpu:u64,task:u64,i:u64,kind:u64)
+  bytes:u64 = const() {"value":512}
+  ticket:u64 = call(q,bytes,cpu,task) {"function":"f2"}
+  unit:u64 = const() {"value":1}
+  first:u64 = const() {"value":2}
+  id_factor:u64 = const() {"value":256}
+  owner_factor:u64 = const() {"value":65536}
+  generation_factor:u64 = const() {"value":16777216}
+  epoch:u64 = int.add.wrap(i,first)
+  owner:u64 = int.add.wrap(cpu,unit)
+  e:u64 = int.mul.wrap(epoch,generation_factor)
+  c:u64 = int.mul.wrap(owner,owner_factor)
+  t:u64 = int.mul.wrap(task,id_factor)
+  flags:u64 = bit.or(c,t)
+  expected:u64 = bit.or(e,flags)
+  correct:bool = compare.eq(ticket,expected)
+  branch correct record(q,bytes,ticket,kind,i,task,unit) fail()
+block record(rq:u64,rb:u64,rt:u64,rk:u64,ri:u64,rid:u64,ro:u64)
+  delta:u64 = const() {"value":4096}
+  stride:u64 = const() {"value":16384}
+  word:u64 = const() {"value":8}
+  pair:u64 = int.sub.wrap(rid,ro)
+  start_index:u64 = int.mul.wrap(pair,stride)
+  entry_off:u64 = int.mul.wrap(ri,word)
+  page:u64 = int.add.wrap(rq,delta)
+  array:u64 = int.add.wrap(page,start_index)
+  ptr:u64 = int.add.wrap(array,entry_off)
+  zero:u64 = const() {"value":0}
+  before:u64 = x86.atomic.cmpxchg64(ptr,zero,rt)
+  vacant:bool = compare.eq(before,zero)
+  branch vacant test_stale(rq,rb,rt,rk,ro,zero) fail()
+block test_stale(sq:u64,sb:u64,st:u64,sk:u64,so:u64,sz:u64)
+  distance:u64 = const() {"value":16777216}
+  stale:u64 = int.sub.wrap(st,distance)
+  retire:u64 = const() {"value":128}
+  rc:u64 = call(sq,sb,stale,retire) {"function":"f3"}
+  refused:bool = compare.eq(rc,sz)
+  branch refused prepare(sq,sb,st,sk,so) fail()
+block prepare(pq:u64,pb:u64,pt:u64,pk:u64,po:u64)
+  prepared:u64 = call(pq,pb,pt,pk) {"function":"f3"}
+  accepted:bool = compare.eq(prepared,po)
+  branch accepted done(pt) fail()
+block done(out:u64)
+  ret(out)
+block fail()
+  error:u64 = const() {"value":0}
+  ret(error)
+end

@@ -14,6 +14,7 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
 from test_x86_run_queue import SOURCE, COMPILER, require
+from test_x86_ready_set import SOURCE as READY_SOURCE
 
 EXTENSION = ROOT / "src/x86_smp_exchange_v1.inc.hepta"
 FIXTURE = ROOT / "tests/fixtures/x86_smp_exchange"
@@ -31,6 +32,13 @@ WORKER_IMAGES = {
     "short": (["--defsym", "extent=36863"], "ef653c083f53d08d0c5d8d93c5424bc63b4269a04b7169b8bacde10b524e3919"),
     "role": (["--defsym", "wrong_role=1"], "432a51a1f6f0119d2d8fb9d19973ba5905f2933888a13665cd960e478839417b"),
 }
+MIGRATION = ROOT / "src/x86_smp_ready_v1.inc.hepta"
+READY_OBJECT = "00c3e60fb63bcfd32ee192e8117120f26b1225b4d74adabb7a183904b78370ec"
+READY_IMAGES = {
+    "exchange": ([], "8f1a38735da7c3808a65a5104600c268f1eab20642574711932d8e523920263d"),
+    "short": (["--defsym", "extent=36863"], "aeee5e13ae07dff086a4cb99bbf656f0030c29a3024d70880cb4d8dc7675121f"),
+    "role": (["--defsym", "wrong_role=1"], "d30f9dec3bce1525b7faac32eab3e80e71364b73d41aafc662fa7c83a9fcaff1"),
+}
 ROUNDS = 4096
 
 
@@ -38,7 +46,17 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def source(workers=False):
+def source(workers=False, ready=False):
+    if ready:
+        base = READY_SOURCE.read_bytes()
+        bootstrap, split, _ = WORKERS.read_bytes().partition(b"fn f5(")
+        require(split and bootstrap.count(b"fn ") == 2 and base.count(b"exports(f0,f1,f2,f3)") == 1,
+                "ready input topology")
+        # Reuse the four-CPU startup code with private IDs above the ready API.
+        bootstrap = bootstrap.replace(b'"function":"f5"', b'"function":"f7"')
+        bootstrap = bootstrap.replace(b'"function":"f4"', b'"function":"f6"')
+        bootstrap = bootstrap.replace(b"fn f4(", b"fn f6(").replace(b"fn f3(", b"fn f5(")
+        return base.replace(b"f2,f3)", b"f2,f3,f5)") + bootstrap + MIGRATION.read_bytes()
     base = SOURCE.read_bytes()
     require(base.count(b"exports(f0,f1)") == 1, "queue entry points")
     program = base.replace(b"exports(f0,f1)", b"exports(f0,f1,f3)")
@@ -50,23 +68,25 @@ def source(workers=False):
     return program + extra
 
 
-def build(folder, compiler, workers=False):
+def build(folder, compiler, workers=False, ready=False):
     def run(*args, **kwargs):
         return subprocess.run(args, cwd=folder, check=True, stdout=subprocess.PIPE, timeout=90, **kwargs).stdout
 
-    program = source(workers)
+    program = source(workers, ready)
     require(digest(compiler.read_bytes()) == COMPILER, "kernel compiler")
     raw = run(compiler, input=program, env={"PATH": ""})
-    require(digest(raw) == (WORKER_OBJECT if workers else OBJECT) and raw == run(compiler, input=program, env={"PATH": ""})
-            and digest(compiler.read_bytes()) == COMPILER and program == source(workers), "native compilation")
+    require(digest(raw) == (READY_OBJECT if ready else WORKER_OBJECT if workers else OBJECT) and raw == run(compiler, input=program, env={"PATH": ""})
+            and digest(compiler.read_bytes()) == COMPILER and program == source(workers, ready), "native compilation")
     (folder / "smp.o").write_bytes(raw)
     text = run("objdump", "-d", "smp.o")
-    require(text.count(b"lock cmpxchg") == text.count(b"cmpxchg") == (14 if workers else 7) and text.count(b"rdmsr") == 1,
+    require(text.count(b"lock cmpxchg") == text.count(b"cmpxchg") == (19 if ready else 14 if workers else 7) and text.count(b"rdmsr") == 1,
             "native queue and CPU admission")
     for name in ("start.S", "start.ld"):
         (folder / name).write_bytes((FIXTURE / name).read_bytes())
-    images = WORKER_IMAGES if workers else IMAGES
-    flags = ["--defsym", "four_workers=1"] if workers else []
+    images = READY_IMAGES if ready else WORKER_IMAGES if workers else IMAGES
+    flags = ["--defsym", "four_workers=1"] if workers or ready else []
+    if ready:
+        flags.extend(["--defsym", "ready_set=1"])
     for name, (args, identity) in images.items():
         run("as", "--64", *flags, *args, "start.S", "-o", "start.o")
         run("ld", "-z", "noexecstack", "-T", "start.ld", "-o", "smp64", "start.o", "smp.o")
@@ -112,6 +132,31 @@ def verify_workers(raw, name):
     return 4096
 
 
+def ready_image():
+    words = [0] * 4612
+    words[136:140] = [1] * 4
+    for index in (144, 152, 160, 168, 176, 184):
+        words[index] = 2048
+    for pair in range(2):
+        task = (pair + 1) << 8
+        words[pair] = (2049 << 24) | task
+        for turn in range(2048):
+            owner = 2 * pair + (turn & 1) + 1
+            words[512 + pair * 2048 + turn] = ((turn + 2) << 24) | (owner << 16) | task
+    words[-4:] = [2048] * 4
+    return struct.pack("<4612Q", *words)
+
+
+READY_BYTES = ready_image()
+
+
+def verify_ready(raw, name):
+    if name != "exchange":
+        return verify_workers(raw, name)
+    require(raw == READY_BYTES, "task identity, owner generation, wake completion or padding changed")
+    return 4096
+
+
 def controls(raw, name, checker):
     for offset in range(0, len(raw), 8):
         changed = bytearray(raw)
@@ -132,10 +177,10 @@ def boot(wrapper, image, board, target, cpus):
     require(result.returncode == 33 and not result.stdout and not result.stderr, "guest exit or diagnostic")
 
 
-def campaign(compiler, wrapper, output, replay, repeats, pack, workers=False):
-    images = WORKER_IMAGES if workers else IMAGES
-    checker = verify_workers if workers else verify
-    cpus, size = (4, 36896) if workers else (2, 4120)
+def campaign(compiler, wrapper, output, replay, repeats, pack, workers=False, ready=False):
+    images = READY_IMAGES if ready else WORKER_IMAGES if workers else IMAGES
+    checker = verify_ready if ready else verify_workers if workers else verify
+    cpus, size = (4, 36896) if workers or ready else (2, 4120)
     require(digest(wrapper.read_bytes()) == QEMU and 1 <= repeats <= 100, "QEMU identity or repetitions")
     if not replay:
         output.mkdir(parents=True, exist_ok=False)
@@ -152,7 +197,7 @@ def campaign(compiler, wrapper, output, replay, repeats, pack, workers=False):
         files.add(archive.name)
     with TemporaryDirectory() as directory:
         work = Path(directory)
-        program = build(work, compiler, workers)
+        program = build(work, compiler, workers, ready)
         for name in images:
             for board in ("pc", "q35"):
                 for i in range(repeats if name == "exchange" else 1):
@@ -173,15 +218,15 @@ def campaign(compiler, wrapper, output, replay, repeats, pack, workers=False):
                     total += count
                     if not i:
                         controls(data, name, checker)
-                    metrics = dict(tasks=count) if workers else dict(rounds=count)
+                    metrics = dict(dispatches=count) if ready else dict(tasks=count) if workers else dict(rounds=count)
                     rows.append(dict(board=board, case=name, file=path.name, sha256=digest(data), **metrics))
     require(digest(wrapper.read_bytes()) == QEMU, "wrapper changed")
-    mode = "workers" if workers else "exchange"
-    scope = ("four" if workers else "two") + " fixed xAPIC CPUs, QEMU multi-threaded TCG, IF clear"
-    metrics = dict(transfers=total) if workers else dict(round_trips=total, transfers=2*total)
+    mode = "ready" if ready else "workers" if workers else "exchange"
+    scope = ("four" if workers or ready else "two") + " fixed xAPIC CPUs, QEMU multi-threaded TCG, IF clear"
+    metrics = dict(dispatches=total, wakes=total) if ready else dict(transfers=total) if workers else dict(round_trips=total, transfers=2*total)
     report = dict(schema=f"heptakernel.x86-smp-{mode}.v1", status="PASS", full_linux_acceptance="HOLD",
                   scope=scope, compiler_sha256=COMPILER,
-                  qemu_sha256=QEMU, program_sha256=program, object_sha256=WORKER_OBJECT if workers else OBJECT, boots=len(rows),
+                  qemu_sha256=QEMU, program_sha256=program, object_sha256=READY_OBJECT if ready else WORKER_OBJECT if workers else OBJECT, boots=len(rows),
                   image_sha256={name: item[1] for name, item in images.items()}, observations=rows,
                   mutated_words_rejected=size//8 * len(images)*2, **metrics)
     p = output / "summary.json"
@@ -206,8 +251,10 @@ if __name__ == "__main__":
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--repeats", type=int, default=20)
     p.add_argument("--pack", type=Path, help="pack verified raw observations into a new directory")
-    p.add_argument("--workers", action="store_true", help="two producers and two consumers on four CPUs")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--ready-set", action="store_true", help="alternate dispatch and wake across four CPUs")
+    mode.add_argument("--workers", action="store_true", help="two producers and two consumers on four CPUs")
     p.add_argument("--replay", action="store_true")
     args = p.parse_args()
     campaign(args.compiler.resolve(strict=True), args.qemu.resolve(strict=True),
-             args.output.resolve(), args.replay, args.repeats, args.pack, args.workers)
+             args.output.resolve(), args.replay, args.repeats, args.pack, args.workers, args.ready_set)

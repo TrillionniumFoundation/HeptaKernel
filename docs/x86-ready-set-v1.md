@@ -59,3 +59,26 @@ The [receipt](../validation/x86-ready-set-20261226/race.json) includes
 requires one owner, one matching wake, zero duplicate wakes, correct
 generation advancement and a runnable final state. The three timing
 patterns run equally often. The number of wins per CPU varies.
+
+## Four-CPU guest handoff
+
+```sh
+python3 -I -S -B tests/test_x86_smp_exchange.py --compiler "$K" --qemu "$Q" \
+  --output validation/x86-smp-ready-20261226 --ready-set --replay
+```
+
+For fresh boots choose a new output directory and omit `--replay`.
+The guest links the same five ready-set functions used on the host.
+CPUs 0 and 1 share one task record. CPUs 2 and 3 share another. Each
+pair checks 2,048 dispatch generations, including mismatched masks,
+matched wakes, duplicate wake rejection and refusal of a stale owner.
+The host checks the entire shared area including padding, owner tickets,
+generation and final task words. Every successful case must finish
+both pairs.
+
+The [44 boots](../validation/x86-smp-ready-20261226/summary.json) on
+PC and Q35 include four refusal controls. The other forty contain
+163,840 dispatches and 163,840 matching wakes in total. These fixed
+CPU roles run with interrupts disabled under multithreaded TCG.
+A handoff changes the task record. Saving and restoring execution
+contexts, timer preemption and general CPU placement remain open.
