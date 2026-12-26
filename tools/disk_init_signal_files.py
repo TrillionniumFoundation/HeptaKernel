@@ -31,6 +31,9 @@ OBJECTS = {
     "posix_locks": ("6bd9805fa1671751e1faf188ac373a92c01ef31c535ad400e319c15a540af047",
                     "fbe2721ab7149f8c0d62a390605a8044273a760da2069bb1a5b2503764cefa37",
                     "5055f59904f8c0358d2704f75b63498c38cc3655e9f7f2bbaf41912df045f718"),
+    "fcntl_owner": ("e4003a5d0364bd746ad9ee76162e1689963d6aa2ec5e857d4f290a67b6e2ac95",
+                    "eef80d225d3d7a3a0def58101c1259931394b1adf23c81687ad78aedd423d841",
+                    "8ff6ac02ccd19c831dc304c9ec788b1900c8e89391ec2bb139fcf2fae500414a"),
 }
 
 
@@ -69,6 +72,9 @@ def source(profile="mknod"):
     if stage >= 9:
         import build_disk_init_posix_locks as posix
         pair = posix.augment(*pair)
+    if stage >= 10:
+        import build_disk_init_fcntl_owner as owner
+        pair = owner.augment(*pair)
     return pair
 
 
