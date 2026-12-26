@@ -40,30 +40,36 @@ def inventory(profile):
     if profile != "compat":
         selection = USER_COPY[profile]
         families.update(matrix.extra_programs(selection))
-    if profile in ("snapshot", "select", "exec", "stop", "context", "loader", "pages", "snapcall"):
-        if profile in ("pages", "snapcall"):
+    if includes(profile, "snapshot"):
+        if includes(profile, "pages"):
             import test_disk_init_mknod as node
             families["mknod"] = node
-            if profile == "snapcall":
+            if includes(profile, "snapcall"):
                 import test_disk_init_memfd as memfd
                 import test_disk_init_tmpfile as tmpfile
                 families.update(memfd=memfd, tmpfile=tmpfile)
+            if includes(profile, "request"):
+                import test_disk_init_linkat as publish
+                import test_disk_init_hardlinks as links
+                families.update(linkat=publish, hardlinks=links)
         import test_disk_init_poll as poll
         families["poll"] = poll
         cases += (base.boot.SHORT,)
-    if profile in ("select", "exec", "stop", "context", "loader", "pages", "snapcall"):
+    if includes(profile, "select"):
         from types import SimpleNamespace
         import test_disk_init_select as select
         families["directory-chmod"] = SimpleNamespace(workload=families["file-modes"].directory_workload)
         families["select"] = select
-        if profile in ("stop", "context", "loader", "pages", "snapcall"):
+        if includes(profile, "stop"):
             from disk_init_file_profile_regression import workloads
-            for name, fn in workloads("flock" if profile in ("context", "loader", "pages", "snapcall") else selection).items():
+            for name, fn in workloads("flock" if includes(profile, "context") else selection).items():
                 families[name] = SimpleNamespace(workload=fn)
-    if profile in ("exec", "stop", "context", "loader", "pages", "snapcall"):
+    if includes(profile, "exec"):
         cases += (base.boot.MISSING,)
+    if includes(profile, "request"):
+        cases += (base.boot.MISSING_VFS,)
     programs = {f"nolibc/group-{i:02}": Program(i) for i in GROUPS}
-    if profile in ("loader", "pages", "snapcall"):
+    if includes(profile, "loader"):
         programs.update({f"io/group-{i:02}": Program(i, True) for i in range(0, len(nolibc.IO_LINES), 4)})
     return families, cases, families | programs
 
@@ -78,10 +84,17 @@ EXPECTED = {"compat": (104, 27, 84, 462, 44159, 4924),
             "context": (109, 19, 310, 1304, 117520, 23087),
             "loader": (110, 19, 318, 1346, 125994, 24725),
             "pages": (112, 18, 326, 1426, 129185, 26779),
-            "snapcall": (112, 17, 326, 1588, 134523, 28006)}
+            "snapcall": (112, 17, 326, 1588, 134523, 28006),
+            "request": (112, 16, 412, 1734, 138482, 28750)}
 USER_COPY = {"compat": None, "access": "access", "snapshot": "access", "select": "openat2",
              "exec": "openat2", "stop": "statfs", "context": "sigmask", "loader": "signal-wait", "pages": "signal-wait",
-             "snapcall": "signal-wait"}
+             "snapcall": "signal-wait", "request": "signal-wait"}
+
+
+# Each named campaign retains the preceding boot and user workloads.
+def includes(profile, first):
+    sequence = tuple(EXPECTED)
+    return sequence.index(profile) >= sequence.index(first)
 
 
 def evidence_dir(profile):
@@ -147,18 +160,20 @@ def verify(raw, build, wrapper, profile="compat", volume=None):
     report = matrix.verify(build)
     image = report["link"]["image_sha256"]
     require(report["link"]["native_objects"] == objects and report["link"]["assembly_calls"] == assembly
-            and report.get("poll", False) == (profile in ("snapshot", "select", "exec", "stop", "context", "loader", "pages", "snapcall"))
-            and report.get("select", False) == (profile in ("select", "exec", "stop", "context", "loader", "pages", "snapcall"))
-            and ("capture_admit" in report["link"]) == (profile in ("exec", "stop", "context", "loader", "pages", "snapcall"))
-            and ("exec_result" in report["link"]) == (profile in ("exec", "stop", "context", "loader", "pages", "snapcall"))
-            and ("stop_outcome" in report["link"]) == (profile in ("stop", "context", "loader", "pages", "snapcall"))
-            and ("context_sha256" in report["link"].get("anon_stack", {})) == (profile in ("context", "loader", "pages", "snapcall"))
-            and ("loader_context" in report["link"]) == (profile in ("loader", "pages", "snapcall"))
-            and ("pages_loader" in report["link"]) == (profile in ("pages", "snapcall"))
-            and ("file_operations" in report["link"]) == (profile in ("pages", "snapcall"))
-            and report["link"].get("timer_handoff", {}).get("fixed_roots", False) == (profile in ("pages", "snapcall"))
-            and report["link"]["boot_resources"].get("reads_snapshot", False) == (profile == "snapcall")
-            and report["link"].get("file_operations", {}).get("profile") == ("tmpfile" if profile == "snapcall" else None)
+            and report.get("poll", False) == includes(profile, "snapshot")
+            and report.get("select", False) == includes(profile, "select")
+            and ("capture_admit" in report["link"]) == includes(profile, "exec")
+            and ("exec_result" in report["link"]) == includes(profile, "exec")
+            and ("stop_outcome" in report["link"]) == includes(profile, "stop")
+            and ("context_sha256" in report["link"].get("anon_stack", {})) == includes(profile, "context")
+            and ("loader_context" in report["link"]) == includes(profile, "loader")
+            and ("pages_loader" in report["link"]) == includes(profile, "pages")
+            and ("file_operations" in report["link"]) == includes(profile, "pages")
+            and report["link"].get("timer_handoff", {}).get("fixed_roots", False) == includes(profile, "pages")
+            and report["link"]["boot_resources"].get("reads_snapshot", False) == includes(profile, "snapcall")
+            and report["link"].get("file_operations", {}).get("profile") == {"snapcall": "tmpfile", "request": "hardlinks"}.get(profile)
+            and report["link"].get("exec_result", {}).get("imports_vfs", False) == includes(profile, "request")
+            and report["link"].get("exec_result", {}).get("initializes_request", False) == includes(profile, "request")
             and report["link"]["task_controls"].get("profile") == USER_COPY[profile],
             "different capture profile")
     with TemporaryDirectory() as temp:
@@ -170,7 +185,7 @@ def verify(raw, build, wrapper, profile="compat", volume=None):
         init = strict_json(process.stdout)
         data = matrix.campaign(build, queries, wrapper, True, volume)
         tests = selected(report, queries / "nolibc", wrapper)
-        if profile in ("loader", "pages", "snapcall"):
+        if includes(profile, "loader"):
             io = selected(report, queries / "io", wrapper, True)
             tests["io"] = io
             tests["boots"] += io["boots"]
@@ -214,7 +229,7 @@ def main():
             if variant.is_dir():
                 args.evidence = variant
     archive, summary = args.evidence / base.CAPTURE, args.evidence / "summary.json"
-    require(bool(args.io_dir) == bool(args.pack and args.profile in ("loader", "pages", "snapcall")), "loader or pages pack requires --io-dir")
+    require(bool(args.io_dir) == bool(args.pack and includes(args.profile, "loader")), "selected profile requires --io-dir")
     if args.pack:
         require(not args.evidence.exists(), "choose a fresh evidence directory")
         inputs = [item.resolve(strict=True) for item in args.pack]
