@@ -1,0 +1,34 @@
+function assembleTaskSlotRaw3Archive(spec,programText,pinText,bindings,I){
+ "use strict";
+ const same=(a,b)=>I.canonical(a)===I.canonical(b);
+ function require(ok,message){if(!ok)throw Error(message);}
+ require(spec.schema==="heptakernel.task-slot-r2-source-raw3-gzip.assembly-spec.v1"&&spec.state==="UNEXECUTED_DATA_ONLY_CANDIDATE","exact unexecuted task-slot archive specification");
+ require(same(I.identity(programText),spec.program_identity),"complete frozen standalone standard-library program");
+ require(same(I.identity(pinText),spec.private_pin_text_identity)&&same(spec.private_pin_text_identity,spec.stdin_identity),"complete explicit metadata stdin identity");
+ require(same(Object.keys(bindings),["workspace","base"]),"explicit workspace/base insertion order");
+ const W=bindings.workspace,BASE=bindings.base;
+ require(typeof W==="string"&&W.startsWith("/")&&!W.endsWith("/")&&W.split("/").every((s,n)=>n===0||s!==""&&s!=="."&&s!==".."),"canonical absolute workspace spelling");
+ require(typeof BASE==="string"&&BASE===W+"/task-terminal-slot-rearm-v1-source-r2","exact source base under workspace");
+ require(I.sha256(W)===spec.private_workspace_sha256&&I.sha256(BASE)===spec.private_base_sha256,"exact private path hashes");
+ require(spec.installation.relative_to_workspace==="task-slot-r2-source-raw-archive-r1.py"&&spec.installation.required_mode===384&&spec.installation.root_create_only_write_and_complete_fixed_version_readback_required===true,"single exact create-only root staging contract");
+ require(spec.output_relative==="source-raw-gzip-archive-r1"&&spec.source_relative==="source-controls-r1"&&spec.fresh_output_required===true,"unchanged source/fresh output topology");
+ require(spec.idempotency_key==="hepta-task-slot-r2-source-raw-gzip-r1-20261223","unique root-only idempotency key");
+ require(same(spec.resources,{memory_max_bytes:1073741824,timeout_seconds:1200,nice:10})&&same(spec.omitted_fields,["cpu_quota_percent","env"]),"complete ordinary parent resource contract");
+ const pins=JSON.parse(pinText),names=["task-cases.jsonl","language-conformance.jsonl","observer-refusals.jsonl"];
+ require(same(pins,spec.three_pins)&&pins.length===3&&same(pins.map(p=>p.name),names),"three complete ordered source pins");
+ let bytes=0,rows=0;
+ for(let n=0;n<pins.length;n++){
+  const p=pins[n],f=spec.frozen_inputs[n];
+  require(same(Object.keys(p).sort(),["bytes","git_blob","mode","name","rows","sha256","version"]),"complete seven-field source pin");
+  require(Number.isSafeInteger(p.bytes)&&p.bytes>0&&Number.isSafeInteger(p.rows)&&p.rows>0&&p.mode===384,"actual nonempty source byte/line/mode domain");
+  require(/^[0-9a-f]{64}$/.test(p.sha256)&&/^[0-9a-f]{40}$/.test(p.git_blob)&&/^[0-9]+:[0-9]+:[0-9]+:[0-9]+:[0-9]+$/.test(p.version)&&p.version.split(":")[2]===String(p.bytes),"full original digest/version spelling");
+  require(same(f,{...p,version_sha256:I.sha256(p.version)}),"report-reader complete pin projection");
+  bytes+=p.bytes;rows+=p.rows;
+ }
+ require(bytes===7012164&&rows===624&&bytes===spec.actual_input_total_bytes&&rows===spec.expected_original_rows,"whole original input census");
+ const request={args:["-I","-S","-B",W+"/"+spec.installation.relative_to_workspace,BASE],cwd:W,executable:"/usr/bin/python3",host:"desktop",idempotency_key:spec.idempotency_key,memory_max_bytes:spec.resources.memory_max_bytes,nice:spec.resources.nice,stdin:pinText,timeout_seconds:spec.resources.timeout_seconds};
+ const raw=I.canonical(request);
+ require(same(Object.keys(request),spec.request_fields)&&Object.keys(request).length===9&&!Object.hasOwn(request,"cpu_quota_percent")&&!Object.hasOwn(request,"env"),"all nine exact request fields and omissions");
+ require(same(I.identity(raw),spec.request_identity),"complete exact request bytes");
+ return {schema:"heptakernel.task-slot-r2-source-raw3-gzip.assembled-unexecuted.v1",request_raw:raw,request_identity:I.identity(raw),stdin_identity:I.identity(pinText),stage:{path:request.args[3],mode:384,create_only:true,identity:I.identity(programText,384),performed:false},output:BASE+"/"+spec.output_relative,source_paths:names.map(n=>BASE+"/"+spec.source_relative+"/"+n),producer_started:false,H_calls:0,project_execution:0};
+}

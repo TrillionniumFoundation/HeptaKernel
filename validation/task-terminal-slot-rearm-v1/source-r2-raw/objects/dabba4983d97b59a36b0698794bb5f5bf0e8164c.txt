@@ -1,0 +1,81 @@
+(function reviewAggregateOwnerV1(T,I) {
+ const checks=[],need=(v,label)=>{checks.push({label,pass:!!v});if(!v)throw Error(label);},id=t=>I.identity(t);
+ const G=eval(T.generator)({rearm:T.parent_rearm_hia},I),M=eval(T.reference)(),F=eval(T.case_builder)(M,I),shape=eval(T.shape_reader)(T.hia,JSON.parse(T.shape_contract)),cost=eval(T.cost_checker)(T.hia,I);
+ need(G.source===T.hia,"complete generator reproduces HIA");
+ need(shape.active_call_frames===4&&shape.max_physical_parameters<=16&&shape.max_block_lines<=64,"unchanged language and execution limits");
+ need(cost.exports.native_task_aggregate_rearm_plan_v1.instructions<=65536&&cost.exports.native_task_aggregate_rearm_plan_v1.blocks<=8192,"full candidate within original instruction/block fuel");
+ need(F.classification_mismatches.length===0,"independent fixture labels");
+ need(F.cases.length===260&&F.counts.planned===55,"frozen finite inputs");
+ const oldFunctions={};
+ for(const n of["tr_rearm_check","tw_ledger_valid","tw_zero","tw_read","tw_write"]){
+  const at=T.parent_rearm_hia.indexOf("fn "+n+"("),end=T.parent_rearm_hia.indexOf("\nend\n",at)+5,text=T.parent_rearm_hia.slice(at,end);
+  need(at>=0&&end>at&&T.hia.includes(text),"whole unmodified parent helper "+n);oldFunctions[n]=id(text);
+ }
+ need(T.parent_tls_source.includes('fn dtls_authority_check(')&&T.parent_tls_source.includes('{"value":1408}'),"actual TLS 1408 parent");
+ need(T.parent_rusage_step_source.includes('{"value":336}')&&T.parent_rusage_step_source.includes('fn wrs_binding('),"actual rusage 336 parent");
+ need(T.parent_transfer_source.includes("fn tp_owner_valid(")&&T.parent_transfer_source.includes("fn tp_identity("),"actual frame/TLS-owner parent");
+ need(T.opcodes.includes('OpcodeSpec("buffer.copy_range"')&&T.opcodes.includes('OpcodeSpec("buffer.fill_range"'),"existing bulk opcodes");
+ need(T.compiler_generator.includes('def bulk_buffer(')&&T.compiler_generator.includes('op == @buffer.copy_range@')&&T.compiler_generator.includes('op == @buffer.fill_range@'),"actual bulk compiler consumer");
+ const ev=(x,a,r)=>{
+  if(x[0]==="const")return x[1]==="bool"?x[2]:BigInt(x[2]);
+  if(x[0]==="word")return M.word(x[1]==="a"?a:r,x[2]);
+  const z=x.slice(1).map(y=>ev(y,a,r));
+  switch(x[0]){
+   case"compare.eq":return z[0]===z[1];case"compare.ne":return z[0]!==z[1];case"compare.gt":return z[0]>z[1];case"compare.ge":return z[0]>=z[1];case"compare.lt":return z[0]<z[1];case"compare.le":return z[0]<=z[1];
+   case"bool.and":return z[0]&&z[1];case"bool.or":return z[0]||z[1];
+   case"int.add.wrap":return(z[0]+z[1])&M.MAX;case"int.sub.wrap":return(z[0]-z[1])&M.MAX;
+   case"bit.and":return z[0]&z[1];case"bit.or":return z[0]|z[1];case"select":return z[0]?z[1]:z[2];
+   default:throw Error("declarative expression "+x[0]);
+  }
+ };
+ const guards=(name,a,r)=>G.guards[name].every(x=>ev(x.expression,a,r));
+ function canonicalLedger(a){
+  const z=Array.from({length:16},(_,i)=>M.word(a,640+8*i));
+  if(z[0]!==3544386011129792840n||z[1]!==1n||z[2]===0n||z[3]===0n||z[3]>2147483647n||z[4]===0n||z[5]!==z[3]||z[6]===0n||z[6]>2147483647n||z[6]===z[3]||z[7]===0n||z[8]!==z[3]||z[9]!==z[4]||z[14]!==z[6])return false;
+  if(z[10]===1n)return z[11]===0n&&z[12]===0n&&z[13]===0n&&z[15]===0n;
+  if(![2n,3n].includes(z[10])||(z[11]&18446744073709486335n)!==0n||z[12]===0n||z[12]>z[2]||![60n,231n].includes(z[15]))return false;
+  return z[10]===2n?z[13]===0n:z[13]>z[12]&&z[13]<=z[2];
+ }
+ const sets=["gao_header","gao_config","gao_parent_frame","gao_child_frame","gao_resources","gao_parent_owner","gao_child_owner","gao_accounting"];
+ const phaseSets=["gao_phase_normal","gao_phase_child_exit","gao_phase_parent_exit","gao_phase_published","gao_phase_halt"];
+ const artifactRows=[];
+ for(let i=0;i<F.cases.length;i++){
+  const c=F.cases[i],x=F.materialize(c),a=x.authority,r=x.request,beforeA=M.hex(a),beforeR=M.hex(r),v=M.validate(a),answer=M.plan(a,r,x.initial),z=F.results[i];
+  const shapeA=a.length===1960,shapeAll=shapeA&&r.length===304&&x.initial.length===1960;
+  const consistent=shapeA&&sets.every(n=>guards(n,a,r))&&phaseSets.some(n=>guards(n,a,r))&&canonicalLedger(a);
+  need(consistent===(v.status==="0"),c.id+": independent authority predicates");
+  const w=o=>M.word(a,o),q=o=>M.word(r,o);
+  const prefix=shapeAll&&q(0)===1n&&q(56)===0n&&q(8)!==0n&&q(24)!==0n&&q(40)!==0n&&[16,32,48].every(o=>q(o)>0n&&q(o)<=2147483647n)&&q(48)!==q(16);
+  const handles=prefix&&q(8)===w(656)&&q(16)===w(664)&&q(24)===w(672)&&q(32)===w(688)&&q(40)===w(696);
+  const terminalRoom=handles&&w(720)===3n&&w(656)<=M.MAX-3n&&w(696)<M.MAX;
+  const admitted=consistent&&terminalRoom&&guards("gao_request_tail",a,r)&&guards("gao_new_frame",a,r);
+  need(admitted===(answer.status==="0"),c.id+": independent plan admission");
+  need(M.hex(a)===beforeA&&M.hex(r)===beforeR,c.id+": model inputs immutable");
+  if(admitted){
+   const algebra=a.slice();M.put(algebra,0,0n);algebra.fill(0,856,976);algebra.fill(0,1360,1744);algebra.set(r.subarray(144,304),480);algebra.set(a.subarray(768,856),1872);
+   for(const[offset,expression]of G.write_words)M.put(algebra,offset,ev(expression,a,r));
+   M.put(algebra,0,BigInt(G.magic));
+   need(M.hex(algebra)===answer.output_hex,c.id+": whole independent output matches declarative source writes");
+   need(M.validate(algebra).status==="0",c.id+": next logical authority validates");
+   for(const[offset,n]of[[192,64],[320,160],[768,88],[976,384],[1744,128]])need(M.equal(a,algebra,offset,offset,n),c.id+": preserved span "+offset+"/"+n);
+   need(Array.from(algebra.subarray(856,976)).every(v=>v===0)&&Array.from(algebra.subarray(1520,1744)).every(v=>v===0),c.id+": old child event and owner receipts invalidated");
+   need(M.word(algebra,104)===w(104)+1n&&M.word(algebra,656)===w(656)+1n&&M.word(algebra,1392)===w(1392)+1n&&M.word(algebra,16)===w(16)+1n,c.id+": nonwrapping independent identities");
+   need(M.equal(algebra,a,1872,768,88),c.id+": next accounting baseline is preserved parent total");
+   need(M.plan(algebra,r,x.initial).status!=="0",c.id+": old full request stale or not consumed after generation");
+   need(answer.writes===3096,c.id+": complete bulk plus scalar byte-store count");
+  }else need(answer.writes===0&&answer.output_hex===M.hex(x.initial),c.id+": refusal leaves complete output unchanged");
+  artifactRows.push({...z,output_hex:undefined,output:(admitted?{encoding:"hex",body:answer.output_hex}:{encoding:"initial_output_seed",algorithm:"(73*i+29)&255",bytes:x.initial.length}),source_hia_executed:false});
+ }
+ let basis=0;
+ for(let pos=0;pos<8;pos++)for(let value=0;value<256;value++){
+  const b=new Uint8Array(8);b[pos]=value;
+  if(M.word(b,0)!==(BigInt(value)<<BigInt(8*pos)))throw Error("word basis");basis++;
+ }
+ need(basis===2048,"all byte positions and byte values establish independent little-endian disjoint bit fields");
+ const privateRead= T.hia.slice(T.hia.indexOf("fn gao_read("),T.hia.indexOf("\nend\n",T.hia.indexOf("fn gao_read("))+5);
+ need((privateRead.match(/= buffer.load\(/g)||[]).length===8&&(privateRead.match(/int.shl.checked/g)||[]).length===7,"actual unrolled private reader has eight loads and seven bounded shifts");
+ for(const s of[8,16,24,32,40,48,56])need(privateRead.includes(`{"value":${s}}`),"actual fixed reader shift "+s);
+ need((T.hia.match(/_ = buffer.copy_range/g)||[]).length===3&&(T.hia.match(/_ = buffer.fill_range/g)||[]).length===2,"bounded full-output copy/fill operations");
+ need(T.hia.includes('block ready(ready_out:mutbuf)')&&T.hia.indexOf('block ready(')>T.hia.indexOf('block w46('),"new magic is written after every other plan field");
+ return{schema:"heptakernel.task-aggregate-owner-v1-static-review.v1",status:"STATIC_ONLY_UNEXECUTED",inputs:Object.fromEntries(Object.keys(T).sort().map(r=>[r,id(T[r])])),source:G.identity,checks_count:checks.length,checks,shape,cost,finite_case_counts:F.counts,case_results:artifactRows,retained_parent_helpers:oldFunctions,byte_reader_basis_comparisons:basis,physical_quiescence_or_reclamation_proved:false,old_selected_return_compatible:false,old_core_modified:false,source_vm_or_hia_execution:false,model_scope:"declarative generator predicates and writes compared with an independently structured finite mathematical oracle; no HIA interpreter execution"};
+})

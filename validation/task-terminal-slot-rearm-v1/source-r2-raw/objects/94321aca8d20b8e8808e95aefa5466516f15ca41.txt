@@ -1,0 +1,161 @@
+function reviewTaskSlotRawSemanticCandidate(T,I,bindings){
+ "use strict";
+ const checks=[],ok=(v,label,details=null)=>{if(!v)throw Error(label);checks.push({label,pass:true,details});};
+ const M=eval("("+T.math+")")(I),spec=JSON.parse(T.spec),materials=Object.fromEntries(["driver","vm","subject","conformance","case_part0","case_part1","case_part2"].map(k=>[k,T[k]]));
+ const R=eval("("+T.reader+")")(I,M,materials,spec),makeFrame=eval("("+T.framer+")"),makeStream=eval("("+T.stream+")"),makeGzip=eval("("+T.gzip_callback+")");
+ const P=eval(T.projector),restore=(text,label)=>{
+  const e=JSON.parse(text),B={};for(const s of e.private_slots){const v=bindings[s.marker];ok(typeof v==="string"&&I.utf8(v).length===s.bytes&&I.sha256(v)===s.sha256,label+" exact private binding "+s.marker);B[s.marker]=v;}
+  const raw=P(e.projection,B,"restore",I).text;ok(I.gitBlob(raw)===e.original_identity.git_blob&&I.sha256(raw)===e.original_identity.sha256&&I.utf8(raw).length===e.original_identity.bytes,label+" complete original projection identity");
+  return JSON.parse(raw);
+ };
+ const capturedReport=restore(T.actual_report_capsule,"report"),rawMeta=restore(T.raw_metadata_capsule,"raw metadata"),reportText=capturedReport.body_text,report=JSON.parse(reportText);
+ ok(M.same(spec.source_report,{bytes:capturedReport.identity.bytes,sha256:capturedReport.identity.sha256,git_blob:capturedReport.identity.git_blob}),"actual complete report identity used by raw consumer");
+ const reportID=I.identity(reportText);ok(reportID.git_blob===spec.source_report.git_blob&&reportID.sha256===spec.source_report.sha256&&reportID.bytes===spec.source_report.bytes,"report body full original bytes");
+ const index=JSON.parse(T.source_collection_index);
+ ok(index.raw&&index.schema&&index.H_owner_transfer==="kernel_abi_TO_ROOT_ALL_READS_FINISHED","original completed source collection provenance");
+ let rawBytes=0,rawRows=0;
+ for(const pin of spec.raw_files){
+  const pair=rawMeta.pairs[pin.name];ok(!!pair,"raw complete original before/after pair "+pin.name);
+  for(const which of ["before","after"]){
+   const record=pair[which];ok(record.kind==="info"&&record.state==="RETURNED"&&!record.is_error,"actual raw metadata record kind "+pin.name+"/"+which);
+   ok(I.gitBlob(record.original_response_text)===record.original_response_identity.git_blob,"complete original metadata MCP response "+pin.name+"/"+which);
+   const u=I.U(JSON.parse(record.original_response_text));
+   ok(u.version===pin.version&&u.size===pin.bytes&&u.sha256===pin.sha256&&u.mode===pin.mode,"exact raw metadata pin "+pin.name+"/"+which);
+  }
+  ok(M.same(report.files[pin.name].identity,{bytes:pin.bytes,sha256:pin.sha256,git_blob:pin.git_blob})&&report.files[pin.name].mode===pin.mode,"exact original report raw identity "+pin.name);
+  rawBytes+=pin.bytes;rawRows+=pin.rows;
+ }
+ ok(rawBytes===7012164&&rawRows===624,"three frozen source streams complete reported census",{bytes:rawBytes,reported_rows:rawRows,actual_raw_enumerated:false});
+ const corpus=R.fixtureInfo.task;let accepted=0,refused=0,stores=0;
+ for(const c of corpus){const e=M.reference(c.input);ok(e.status_u64===c.expected.status_u64&&M.same(e.after,c.expected.after)&&M.same(e.ordered_byte_stores,c.expected.ordered_byte_stores),"independent whole-root integer math case "+c.ordinal,{id:c.id,reason:e.reason,status_u64:e.status_u64,stores:e.ordered_byte_stores.length});accepted+=e.status_u64==="0";refused+=e.status_u64!=="0";stores+=e.ordered_byte_stores.length;}
+ ok(accepted===144&&refused===391&&stores===17280,"all 535 mathematical task outcomes and ordered stores");
+ const fn=R.fixtureInfo.subject.functions;ok(Object.keys(fn).length===7&&Object.values(fn).reduce((n,f)=>n+Object.keys(f.blocks).length,0)===42,"complete static source census without interpretation");
+ ok(M.same(R.scope,{source_load_order_independently_proved:false,memory_loan_cross_list_order_independently_proved:false,failure_execution_trace_reconstructed:false,subject_executed:false}),"explicit unproved order and failure-trace boundaries");
+ const build=eval("("+T.synthetic_builder+")"),fixture=build(I,M,R),fixtureText=M.stringify(fixture)+"\n";
+ ok(fixtureText===T.synthetic,"complete explicitly synthetic fixture reproduction");
+ const sum=R.zero(),partitions={returned:0,entered_failure:0,preentry_refusal:0,parser_refusal:0};
+ for(const x of fixture.task_shape_refusals){const r=R.task(M.stringify(x.row),x.ordinal);ok(r.reason==="shape"&&!r.admitted,"synthetic early shape-refusal record "+x.ordinal);}
+ for(const x of fixture.language){const r=R.language(M.stringify(x.row),x.ordinal);ok(!!r,"synthetic fixed language record "+x.ordinal,{id:r.id,kind:r.kind});for(const k of R.COUNTERS)sum[k]+=r.delta[k];if(r.kind==="language_return")partitions.returned++;else partitions[r.kind]++;}
+ for(const x of fixture.observers)ok(R.observer(M.stringify(x.row),x.ordinal).kind==="observer_refusal","synthetic fixed observer record "+x.ordinal);
+ ok(M.same(partitions,{returned:20,entered_failure:7,preentry_refusal:10,parser_refusal:42}),"all language refusal/return partitions");
+ ok(M.same(sum,{parses:42,calls:27,returns:20,instructions:111,blocks:35,internal_calls:7,loads:7,stores:4,loans_started:7,loans_ended:7}),"synthetic aggregate language deltas including prior failed write");
+ const clone=x=>M.exactJSON(M.stringify(x)).value,negatives=[];
+ function rejects(label,run){
+  let error=null;try{run();}catch(e){error=String(e.message||e);}
+  ok(error!==null,"targeted refusal: "+label);negatives.push({label,error});
+ }
+ function taskMutation(label,edit){const x=fixture.task_shape_refusals[0],r=clone(x.row);edit(r);rejects(label,()=>R.task(r,x.ordinal));}
+ taskMutation("task unexpected expected field",r=>r.expected={status:0n});
+ taskMutation("task wrong original ordinal",r=>r.ordinal++);
+ taskMutation("task label changed",r=>r.id+="-changed");
+ taskMutation("task status unsigned width lost",r=>r.result.return=Number(r.result.return));
+ taskMutation("task refusal changes ledger root",r=>r.after.ledger_hex="ff"+r.after.ledger_hex.slice(2));
+ taskMutation("task full guard byte changed",r=>r.guards[2].after_hex=r.guards[2].after_hex.slice(0,-2)+"00");
+ taskMutation("task self-consistent wrong prefix",r=>{r.guards[0].before_hex="ff"+r.guards[0].before_hex.slice(2);r.guards[0].after_hex="ff"+r.guards[0].after_hex.slice(2);});
+ taskMutation("task wrong original guard offset",r=>r.guards[0].offset++);
+ taskMutation("task wrong complete root length",r=>r.result.root_lengths["0"]++);
+ taskMutation("task instruction drift",r=>r.result.instructions++);
+ taskMutation("task block drift",r=>r.result.blocks++);
+ taskMutation("task unexplained call",r=>r.counter_delta.internal_calls++);
+ taskMutation("task ordinary result with open loan",r=>r.result.active_loans_final=1n);
+ taskMutation("task unexpected block",r=>r.result.block_visits["unknown:start"]=1n);
+ taskMutation("task declared block visit noninteger",r=>r.result.block_visits["native_task_consumed_slot_rearm_v1:start"]=true);
+ taskMutation("task budget relaxed",r=>r.result.instruction_fuel=65537n);
+ taskMutation("task fifth frame",r=>r.result.active_frames_max=5n);
+ taskMutation("task idempotent refusal store",r=>{r.result.stores.push([1n,0n,0n]);r.result.memory_events.push(["store",1n,0n,0n]);});
+ const langById=Object.fromEntries(fixture.language.map(x=>[x.row.id,x]));
+ function langMutation(id,label,edit){const x=langById[id],r=clone(x.row);edit(r);rejects(label,()=>R.language(r,x.ordinal));}
+ for(const x of fixture.language){
+  const r=clone(x.row);r.id+="-changed";rejects("language full order/id "+x.ordinal,()=>R.language(r,x.ordinal));
+ }
+ for(const x of fixture.language.slice(0,37)){
+  const r=clone(x.row);r.counter_delta.instructions++;rejects("language real instruction delta "+x.ordinal,()=>R.language(r,x.ordinal));
+ }
+ langMutation("raw-u64-9007199254740993","wide return rounding",r=>r.result.return=9007199254740992n);
+ langMutation("raw-u64-18446744073709551615","wide return JS Number type",r=>r.result.return=Number(r.result.return));
+ langMutation("bool-arguments-10","boolean replaced with integer one",r=>r.result.return=1n);
+ langMutation("u32-wrap-add","u32 unwrapped overflow",r=>r.result.return=4294967296n);
+ langMutation("u32-wrap-multiply","u32 wrap multiplication result",r=>r.result.return=8589934590n);
+ langMutation("borrow-parent-length-end-store","load value mismatch",r=>r.result.memory_events[0][3]^=1n);
+ langMutation("borrow-parent-length-end-store","load projection missing",r=>r.result.loads.pop());
+ langMutation("borrow-parent-length-end-store","byte load from another source function",r=>r.result.loads[0][0]="unknown");
+ langMutation("borrow-parent-length-end-store","logical offset crosses view",r=>r.result.memory_events[0][2]=1n);
+ langMutation("borrow-parent-length-end-store","physical loan offset lost",r=>r.result.loan_events[0][4]=0n);
+ langMutation("borrow-parent-length-end-store","loan byte length drift",r=>r.result.loan_events[0][5]=2n);
+ langMutation("borrow-parent-length-end-store","loan start at nonexistent site",r=>r.result.loan_events[0][6]="probe:unknown");
+ langMutation("borrow-parent-length-end-store","loan end before any borrow",r=>r.result.loan_events.reverse());
+ langMutation("borrow-parent-length-end-store","loan id reused",r=>r.result.loan_events[0][1]=0n);
+ langMutation("borrow-parent-length-end-store","ended loan does not exist",r=>r.result.loan_events[1][1]=99999n);
+ langMutation("readonly-siblings-and-nested-reborrow","child loses same-view parent",r=>r.result.loan_events[2][2]=999n);
+ langMutation("readonly-siblings-and-nested-reborrow","parent ended before child",r=>{const a=r.result.loan_events;r.result.loan_events=[a[0],a[1],a[2],a[5],a[4],a[3]];});
+ langMutation("callee-local-borrow-preserves-caller-loan","callee loan loses original parent",r=>r.result.loan_events[1][2]=null);
+ langMutation("callee-local-borrow-preserves-caller-loan","loan ended in caller instead of callee",r=>r.result.loan_events[2][2]="probe:start");
+ langMutation("three-disjoint-regions-full-ordered-events","shared backing outside all regions changed",r=>r.after_backings[0]="ff"+r.after_backings[0].slice(2));
+ langMutation("three-disjoint-regions-full-ordered-events","readonly root receives store",r=>{r.result.memory_events[2][1]=0n;r.result.stores[0][0]=0n;});
+ langMutation("readonly-shared-public-root","readonly alias logical source changed",r=>r.result.memory_events[1][3]=253n);
+ langMutation("fuel-abort-preserves-actual-prior-write","failure write incorrectly discarded",r=>r.after_backings=["cc11dd"]);
+ langMutation("fuel-abort-preserves-actual-prior-write","failure store incorrectly zeroed",r=>r.counter_delta.stores=0n);
+ langMutation("fuel-abort-preserves-actual-prior-write","invented failure context",r=>{r.result={};r.failure_context_returned=true;});
+ langMutation("transitive-instruction-exhaustion","entered failure counted as preentry",r=>r.counter_delta.calls=0n);
+ langMutation("mutable-readonly-overlap-refused-before-entry","preentry refusal counted as a call",r=>r.counter_delta.calls=1n);
+ langMutation("u32-shift-count-refusal","exception spelling changed",r=>r.exception="arbitrary exception");
+ const parser=fixture.language[37];const pr=clone(parser.row);pr.subject_run=true;rejects("parser refusal must not run subject",()=>R.language(pr,37));
+ for(const x of fixture.observers){const r=clone(x.row);r.exception="different";rejects("observer exact original refusal "+x.ordinal,()=>R.observer(r,x.ordinal));}
+ const obs=clone(fixture.observers[0].row);obs.subject_rerun=true;rejects("observer no new subject call",()=>R.observer(obs,0));
+ const lossless=['{"n":9007199254740993}','{"n":18446744073709551615}','{"a":false,"b":true,"n":0}'];
+ for(const text of lossless){const v=R.readLine(text);ok(M.stringify(v.value)===text,"lossless unsigned integer and boolean spelling "+text);}
+ for(const [label,text]of [
+ ["duplicate key",'{"n":1,"n":2}'],["fraction",'{"n":1.0}'],["exponent",'{"n":1e0}'],["negative numeric",'{"n":-1}'],["plus numeric",'{"n":+1}'],["leading zero",'{"n":01}'],["above u64",'{"n":18446744073709551616}'],["unquoted key",'{n:1}'],["reserved prototype key",'{"__proto__":0}'],["unsorted keys",'{"b":1,"a":0}'],["noncanonical space",'{"n": 1}'],["raw LF in record",'{"n":1}\n'],["nonASCII raw text",'{"s":"é"}'],["trailing content",'{"n":1}{}']])rejects("lossless JSON "+label,()=>R.readLine(text));
+ const framingText='{"b":false,"n":18446744073709551615}\n{"b":true,"n":9007199254740993}\n',payload=Uint8Array.from(I.utf8(framingText));
+ for(const width of [1,2,3,7,17,65536]){const got=[],f=makeFrame(1024,2,(line,ordinal)=>got.push({ordinal,parsed:R.readLine(line).value}));for(let j=0;j<payload.length;j+=width)f.push(payload.subarray(j,j+width));const r=f.finish();ok(got.length===2&&got[0].parsed.n===18446744073709551615n&&got[1].parsed.n===9007199254740993n&&r.retained_bytes===0&&r.bytes===payload.length,"synthetic exact chunk-boundary framing "+width);}
+ rejects("empty raw chunk",()=>makeFrame(10,1,()=>{}).push(new Uint8Array()));
+ rejects("raw chunk exceeds 64KiB",()=>makeFrame(100000,1,()=>{}).push(new Uint8Array(65537)));
+ rejects("blank JSONL row",()=>makeFrame(10,1,()=>{}).push(Uint8Array.of(10)));
+ rejects("CRLF rejected",()=>makeFrame(10,1,()=>{}).push(Uint8Array.of(123,125,13,10)));
+ rejects("raw nonASCII rejected",()=>makeFrame(10,1,()=>{}).push(Uint8Array.of(255)));
+ rejects("missing final LF",()=>{const f=makeFrame(10,1,()=>{});f.push(Uint8Array.of(123,125));f.finish();});
+ rejects("extra raw row",()=>makeFrame(10,1,()=>{}).push(Uint8Array.of(123,125,10,123,125,10)));
+ rejects("bounded incomplete JSONL line",()=>makeFrame(1,1,()=>{}).push(Uint8Array.of(123,125)));
+ rejects("finished frame reused",()=>{const f=makeFrame(10,1,()=>{});f.push(Uint8Array.of(123,125,10));f.finish();f.push(Uint8Array.of(123));});
+ rejects("failed frame cannot resume",()=>{const f=makeFrame(10,1,()=>{});try{f.push(Uint8Array.of(255));}catch(e){}f.push(Uint8Array.of(123,125,10));});
+ const inverse=JSON.parse(T.gzip_callback_inverse);let fwd=T.parent_gzip_verifier;
+ ok(I.gitBlob(fwd)===inverse.parent_identity.git_blob,"actual complete successful parent gzip verifier");
+ for(const [j,e]of inverse.edits.entries()){ok(I.gitBlob(fwd)===e.state_before.git_blob&&fwd.split(e.old).length===2,"complete gzip callback inverse start "+j);fwd=fwd.replace(e.old,e.new);ok(I.gitBlob(fwd)===e.state_after.git_blob,"complete gzip callback inverse end "+j);}
+ ok(fwd===T.gzip_callback,"complete parent-to-callback text equality");
+ for(const e of inverse.edits.slice().reverse())fwd=fwd.replace(e.new,e.old);
+ ok(fwd===T.parent_gzip_verifier,"complete callback-to-parent text equality");
+ const jm={exports:{}};new Function("module","exports",T.jssha)(jm,jm.exports);const JsSHA=jm.exports;
+ const pm={exports:{}};new Function("module","exports",T.pako)(pm,pm.exports);const pako=pm.exports;
+ function storedGzip(bytes){
+  if(bytes.length>65535)throw Error("small literal stored-DEFLATE fixture");let crc=0xffffffff;for(const b of bytes){crc^=b;for(let j=0;j<8;j++)crc=(crc&1)?0xedb88320^(crc>>>1):crc>>>1;}crc=(crc^0xffffffff)>>>0;
+  const n=bytes.length,head=[31,139,8,0,0,0,0,0,0,255,1,n&255,n>>>8,(~n)&255,((~n)>>>8)&255],tail=[];for(const x of [crc,n])for(let j=0;j<4;j++)tail.push((x>>>(8*j))&255);
+  return Uint8Array.from([...head,...bytes,...tail]);
+ }
+ const gz=storedGzip(payload),rawIdentity=I.identity(Array.from(payload)),compressedIdentity=I.identity(Array.from(gz));
+ const expectedGzip={compressed:{bytes:gz.length,sha256:compressedIdentity.sha256,git_blob:compressedIdentity.git_blob},raw:{bytes:payload.length,sha256:rawIdentity.sha256,git_blob:rawIdentity.git_blob,newline_count:2,ends_with_newline:true}};
+ const gzipResults=[];
+ for(const width of [1,7,65536]){
+  const lines=[],frame=makeFrame(1024,2,s=>lines.push(R.readLine(s).value)),decoder=makeGzip(pako,JsSHA,expectedGzip,(chunk,offset)=>{ok(Number.isSafeInteger(offset),"synthetic raw callback exact offset "+width);frame.push(chunk);});
+  for(let j=0;j<gz.length;j+=width)decoder.push(gz.subarray(j,j+width),j);
+  const b=decoder.finish(),r=frame.finish();ok(b.status==="PASS_COMPLETE_BYTES"&&r.rows===2&&lines[0].n===18446744073709551615n&&lines[1].n===9007199254740993n,"synthetic complete gzip to semantic framing "+width);gzipResults.push({width,compressed:b.compressed,raw:b.raw,rows:r.rows});
+ }
+ rejects("gzip invalid CRC",()=>{const a=gz.slice();a[a.length-8]^=1;const r=makeGzip(pako,JsSHA,expectedGzip,()=>{});r.push(a,0);r.finish();});
+ rejects("gzip wrong input offset",()=>makeGzip(pako,JsSHA,expectedGzip,()=>{}).push(gz,1));
+ rejects("gzip raw callback failure is not swallowed",()=>makeGzip(pako,JsSHA,expectedGzip,()=>{throw Error("synthetic semantic callback failure");}).push(gz,0));
+ const newStream=()=>makeStream(I,M,R,spec,reportText,JsSHA,makeFrame);
+ const init=newStream();ok(init.begin("task-cases.jsonl").expected_rows===535,"actual-pin streaming consumer initializes without reading raw");
+ rejects("stream refuses wrong file order",()=>newStream().begin("language-conformance.jsonl"));
+ rejects("stream cannot finish with raw absent",()=>newStream().finish());
+ rejects("stream cannot close incomplete first raw",()=>{const r=newStream();r.begin("task-cases.jsonl");r.end();});
+ rejects("stream refuses nonzero initial offset",()=>{const r=newStream();r.begin("task-cases.jsonl");r.push(Uint8Array.of(123),1);});
+ rejects("stream rejects wrong first original ordinal",()=>{const r=newStream();r.begin("task-cases.jsonl");const s=M.stringify(fixture.task_shape_refusals[0].row)+"\n";r.push(Uint8Array.from(I.utf8(s)),0);});
+ rejects("stream rejects modified original report",()=>makeStream(I,M,R,spec,reportText+" ",JsSHA,makeFrame));
+ const makeReplay=eval("("+T.entry+")");
+ const prepared=makeReplay(T,I,bindings);ok(typeof prepared.begin==="function"&&typeof prepared.push==="function"&&typeof prepared.end==="function"&&typeof prepared.finish==="function","one finite actual-archive replay API prepared with all original materials");
+ rejects("archive replay cannot finish without actual gzip bytes",()=>prepared.finish());
+ const required=["source_load_order_independently_proved:false","memory_loan_cross_list_order_independently_proved:false","failure_execution_trace_reconstructed:false"];
+ for(const x of required)ok(T.reader.includes(x),"reader preserves explicit scope boundary "+x);
+ ok(!T.reader.includes("eval(")&&!T.reader.includes("new Function("),"data-row reader does not execute content");
+ return{schema:"heptakernel.task-slot-r2-independent-raw-data.static-review.v1",status:"PASS_STATIC_BINDINGS_AND_SYNTHETIC_INTERFACES_ONLY",checks:checks.length,check_records:checks,synthetic_positive_rows:104,negative_controls:negatives.length,negative_results:negatives,task_math:taskTotals(),language_partition:partitions,synthetic_gzip_results:gzipResults,original_raw_bytes_enumerated:false,actual_three_stream_semantic_validation:"PENDING_ARCHIVE_BYTES",actual_observer_mutation_replay:"PENDING_FIRST_ADMITTED_ORIGINAL_RECORD",raw_expected_bytes:rawBytes,raw_reported_rows:rawRows,source_load_order_independently_proved:false,memory_loan_cross_list_order_independently_proved:false,failed_run_trace_reconstructed:false,H_calls:0,producer_starts:0,VM_or_subject_executions:0,main_writes:0};
+ function taskTotals(){return{cases:535,admitted:accepted,refused,ordered_byte_stores:stores};}
+}

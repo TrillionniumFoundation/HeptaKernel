@@ -12,6 +12,12 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 236 — Complete task raw observations and aggregate-owner HIA plan
+
+The task-slot R2 raw observations are now complete: three actual gzip files contain 624 records and 7,012,164 raw bytes. An independent data consumer verified all 535 target cases, 79 language records, ten observer refusals, exact counters, and 394 integers above the JavaScript safe range, while retaining actual entered-failure effects. This checkpoint also adds the six-file aggregate-owner HIA planner package with 1,671 reproduced static checks plus 84 root checks. Its separate SOURCE execution, physical reclamation, old selected-return integration, and native/default-runtime qualification remain pending. [Implementation and replay guide](https://github.com/TrillionniumFoundation/HeptaKernel/blob/main/validation/task-terminal-slot-rearm-v1/source-r2-raw/README.md).
+
+Evidence: [root result](validation/task-terminal-slot-rearm-v1/source-r2-raw/root-result.json), [root row map](validation/task-terminal-slot-rearm-v1/source-r2-raw/root-row-map.json), [root final](validation/task-terminal-slot-rearm-v1/source-r2-raw/root-final.json).
+
 ## Checkpoint 235 — Consumed task-slot rearm R2 SOURCE qualification
 
 Consumed task-slot rearm now has one completed R2 SOURCE run: 535 target cases (144 admissions, 391 refusals), 79 language fixtures and 10 observer controls, with five actual unittest methods and zero failures/errors. Root verified the exact seven staged files and eighteen complete execution originals, including the unchanged process request, 753-byte unittest log, real empty logs and all 48 collector calls. Eleven frozen source/model/fixture files and a separate current qualification bring the retained source set to 1,062 paths. The 412-check aggregate review identifies the next integration requirement: new task generations must keep copied identity, saved frame, TLS ownership and real accounting coherent. [Current qualification and limits](https://github.com/TrillionniumFoundation/HeptaKernel/blob/main/docs/task-terminal-slot-rearm-v1-source-qualification.md). Raw-body and per-record qualifications, native/default integration and whole-Linux acceptance remain open.

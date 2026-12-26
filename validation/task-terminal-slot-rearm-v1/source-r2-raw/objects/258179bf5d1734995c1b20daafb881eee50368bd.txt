@@ -1,0 +1,88 @@
+(function inspectAggregateOwnerSourceText(source, contract) {
+  const fail=m=>{throw Error(m);}, need=(v,m)=>{if(!v)fail(m);};
+  const ints=new Set(["u64","usize","u32","u8"]),views=new Set(["readbuf","mutbuf"]),scalars=new Set([...ints,"bool"]);
+  const name="[A-Za-z_][A-Za-z_0-9]*";
+  const params=s=>s?s.split(",").map(x=>{const m=x.match(new RegExp("^("+name+"):(u64|usize|u32|u8|bool|readbuf|mutbuf)$"));need(m,"parameter type");return[m[1],m[2]];}):[];
+  const args=s=>s?s.split(","):[];
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const words=p=>p.reduce((n,x)=>n+(views.has(x[1])?2:1),0);
+  need(typeof source==="string"&&source.length>0&&source.length<=131072&&source.endsWith("\n")&&!/[^\x00-\x7f]/.test(source),"source bound");
+  const lines=source.slice(0,-1).split("\n");
+  need(lines.length<=4096&&lines[0]==="hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf"&&lines[1]==="exports("+contract.exports.join(",")+")","profile or lines");
+  const signatures=Object.fromEntries(contract.functions.map(x=>[x.name,x])),functions={},calls={};
+  let fn=null,b=null;
+  for(const line of lines.slice(2)){
+    let m=line.match(new RegExp("^fn ("+name+")\\(([^)]*)\\) -> \\((u64|usize|u32|u8|bool)\\) effects\\(([^)]*)\\) entry\\(start\\)$"));
+    if(m){need(!fn&&signatures[m[1]]&&!functions[m[1]],"function inventory");const p=params(m[2]),effects=args(m[4]),sig=signatures[m[1]];need(same(p.map(x=>x[1]),sig.parameters)&&m[3]===sig.result&&same(effects,sig.effects),"function signature");fn={name:m[1],params:p,result:m[3],effects,blocks:{}};functions[fn.name]=fn;calls[fn.name]=new Set();b=null;continue;}
+    if(line==="end"){need(fn&&b,"end");fn=b=null;continue;}
+    need(fn,"outside function");
+    m=line.match(new RegExp("^block ("+name+")\\(([^)]*)\\)$"));
+    if(m){need(!fn.blocks[m[1]],"duplicate block");b={name:m[1],params:params(m[2]),lines:[]};fn.blocks[b.name]=b;continue;}
+    need(b&&line.startsWith("  "),"line indentation");b.lines.push(line.slice(2));
+  }
+  need(!fn&&same(Object.keys(functions),contract.functions.map(x=>x.name)),"exact complete functions");
+  let allLines=0,maxBlock=0,maxTyped=0,maxPhysical=0,borrowCount=0,endCount=0;
+  const operations={},edges=[];
+  for(const f of Object.values(functions)){
+    const blocks=f.blocks,defs=new Set();
+    need(Object.keys(blocks).length>0&&Object.keys(blocks).length<=96&&blocks.start&&same(blocks.start.params,f.params),"entry/blocks");
+    need(f.params.length<=16&&words(f.params)<=16,"function parameter cap");
+    if(contract.exports.includes(f.name))need(words(f.params)<=6,"public physical cap");
+    for(const bl of Object.values(blocks)){
+      need(bl.params.length<=16&&words(bl.params)<=16,"block parameter cap");
+      maxTyped=Math.max(maxTyped,bl.params.length);maxPhysical=Math.max(maxPhysical,words(bl.params));
+      const scope={},caps={};for(const[n,t]of bl.params){need(!defs.has(n)&&!Object.hasOwn(scope,n),"SSA parameter");scope[n]=t;defs.add(n);if(views.has(t))caps[n]={root:n,parent:null,type:t};}
+      need(bl.lines.length>=1&&bl.lines.length<=64,"block line cap");
+      allLines+=bl.lines.length;maxBlock=Math.max(maxBlock,bl.lines.length);
+      const type=n=>{need(Object.hasOwn(scope,n),"nonlocal SSA");need(!views.has(scope[n])||caps[n],"ended loan use");return scope[n];};
+      const children=n=>Object.values(caps).some(x=>x.parent===n);
+      const access=(n,write=false)=>{const t=type(n);need(write?t==="mutbuf":views.has(t),"view permission");need(!children(n),"suspended parent");};
+      const closed=()=>need(Object.values(caps).every(x=>x.parent===null),"live local loan crosses terminal");
+      const aliases=(ns,ts)=>{const seen=[];ns.forEach((n,i)=>{if(views.has(ts[i])){access(n,ts[i]==="mutbuf");need(!seen.some(x=>x[0]===caps[n].root&&(x[1]==="mutbuf"||ts[i]==="mutbuf")),"exclusive alias");seen.push([caps[n].root,ts[i]]);}});};
+      const edge=(target,raw)=>{const ns=args(raw);need(blocks[target]&&target!=="start","edge target");const ts=blocks[target].params.map(x=>x[1]);need(same(ns.map(type),ts),"edge types");const vs=ns.filter((n,i)=>views.has(ts[i]));need(new Set(vs).size===vs.length,"duplicate edge capability");aliases(ns,ts);edges.push([f.name,bl.name,target]);};
+      let terminal=false;
+      bl.lines.forEach((line,index)=>{
+        const last=index===bl.lines.length-1;let m=line.match(new RegExp("^("+name+"):(u64|usize|u32|u8|bool|readbuf|mutbuf) = ([a-z._]+)\\(([^)]*)\\)(?: (\\{.*\\}))?$"));
+        if(m){
+          need(!last,"assignment terminal");const[,n,t,op,raw,ann]=m,ns=args(raw),ts=ns.map(type);need(!defs.has(n),"SSA result");operations[op]=(operations[op]||0)+1;
+          const arity=(expected)=>same(ts,expected);
+          if(op==="const"){need(!ns.length&&scalars.has(t)&&ann,"constant shape");need((ann.match(/"value"\s*:/g)||[]).length===1,"duplicate value field");const a=JSON.parse(ann);need(Object.keys(a).length===1&&Object.hasOwn(a,"value"),"constant keys");if(t==="bool")need(typeof a.value==="boolean","boolean literal");else{const x=ann.match(/^\{"value":([0-9]+)\}$/);need(x,"unsigned literal");const width=t==="u32"?32:t==="u8"?8:64;need(BigInt(x[1])<(1n<<BigInt(width)),"integer literal range");}}
+          else if(["int.add.wrap","int.sub.wrap","int.mul.wrap","bit.and","bit.or"].includes(op))need(!ann&&ints.has(t)&&arity([t,t]),"integer op types");
+          else if(["int.shl.checked","int.shr.checked"].includes(op))need(!ann&&ints.has(t)&&arity([t,t])&&f.effects.includes("trap"),"shift types/effect");
+          else if(["bool.and","bool.or"].includes(op))need(!ann&&t==="bool"&&arity(["bool","bool"]),"boolean operation");
+          else if(["compare.eq","compare.ne","compare.lt","compare.le","compare.gt","compare.ge"].includes(op))need(!ann&&t==="bool"&&ts.length===2&&ts[0]===ts[1]&&(ints.has(ts[0])||(["compare.eq","compare.ne"].includes(op)&&ts[0]==="bool")),"comparison types");
+          else if(op==="int.cast")need(ann&&same(JSON.parse(ann),{mode:"wrap"})&&ints.has(t)&&ts.length===1&&ints.has(ts[0]),"cast types");
+          else if(op==="select")need(!ann&&scalars.has(t)&&arity(["bool",t,t]),"select types");
+          else if(op==="buffer.len")need(!ann&&t==="usize"&&ts.length===1&&views.has(ts[0]),"buffer length");
+          else if(op==="buffer.load"){need(!ann&&t==="u8"&&ts.length===2&&views.has(ts[0])&&ts[1]==="usize"&&["read","trap"].every(x=>f.effects.includes(x)),"load signature/effect");access(ns[0]);}
+          else if(op==="borrow.read"||op==="borrow.read_range"){
+            need(!ann&&t==="readbuf"&&views.has(ts[0])&&(op==="borrow.read"?ts.length===1:same(ts,[ts[0],"usize","usize"]))&&(op==="borrow.read"||f.effects.includes("trap")),"readonly borrow");const ancestors=new Set(),origin=ns[0];let at=origin;while(at!==null){need(caps[at]&&!ancestors.has(at),"loan graph");ancestors.add(at);at=caps[at].parent;}
+            need(!Object.entries(caps).some(([other,c])=>c.root===caps[origin].root&&!ancestors.has(other)&&c.type==="mutbuf"),"borrow conflict");
+            caps[n]={root:caps[origin].root,parent:origin,type:t};borrowCount++;
+          }else if(op==="call"){
+            need(ann,"call annotation");const a=JSON.parse(ann);need(same(Object.keys(a),["function"])&&signatures[a.function],"known call");
+            const sig=signatures[a.function];need(t===sig.result&&same(ts,sig.parameters)&&sig.effects.every(x=>f.effects.includes(x)),"call types/effect");aliases(ns,sig.parameters);calls[f.name].add(a.function);
+          }else fail("outside opcode subset");
+          scope[n]=t;defs.add(n);return;
+        }
+        m=line.match(/^_ = loan.end\(([^)]*)\)$/);
+        if(m){need(!last,"end not terminal");const ns=args(m[1]);need(ns.length===1&&views.has(type(ns[0]))&&caps[ns[0]].parent!==null,"local loan required");need(!children(ns[0]),"active child");delete caps[ns[0]];endCount++;operations["loan.end"]=(operations["loan.end"]||0)+1;return;}
+        m=line.match(/^_ = buffer\.(copy_range|fill_range)\(([^)]*)\)$/);
+        if(m){const ns=args(m[2]),copy=m[1]==="copy_range";need(!last&&same(ns.map(type),copy?["mutbuf","readbuf","usize","usize","usize"]:["mutbuf","usize","usize","u8"])&&(copy?["read","write","trap"]:["write","trap"]).every(x=>f.effects.includes(x)),"bulk type/effect");access(ns[0],true);if(copy){access(ns[1]);need(caps[ns[0]].root!==caps[ns[1]].root,"bulk disjoint roots");}operations["buffer."+m[1]]=(operations["buffer."+m[1]]||0)+1;return;}
+        m=line.match(/^_ = buffer.store\(([^)]*)\)$/);
+        if(m){const ns=args(m[1]);need(!last&&same(ns.map(type),["mutbuf","usize","u8"])&&["write","trap"].every(x=>f.effects.includes(x)),"store types/effect");access(ns[0],true);operations["buffer.store"]=(operations["buffer.store"]||0)+1;return;}
+        m=line.match(new RegExp("^branch ("+name+") ("+name+")\\(([^)]*)\\) ("+name+")\\(([^)]*)\\)$"));
+        if(m){need(last&&type(m[1])==="bool","branch");closed();edge(m[2],m[3]);edge(m[4],m[5]);terminal=true;return;}
+        m=line.match(new RegExp("^jump ("+name+")\\(([^)]*)\\)$"));if(m){need(last,"jump");closed();edge(m[1],m[2]);terminal=true;return;}
+        m=line.match(new RegExp("^ret\\(("+name+")\\)$"));if(m){need(last&&type(m[1])===f.result,"return");closed();terminal=true;return;}
+        fail("unrecognized line "+f.name+"/"+bl.name+": "+line);
+      });
+      need(terminal,"terminal absent");
+    }
+    const reached=new Set(),todo=["start"];while(todo.length){const x=todo.pop();if(reached.has(x))continue;reached.add(x);for(const e of edges)if(e[0]===f.name&&e[1]===x)todo.push(e[2]);}
+    need(reached.size===Object.keys(blocks).length,"unreachable block");
+  }
+  const reached=new Set();function depth(n,stack){need(!stack.includes(n),"recursive calls");need(stack.length<4,"five frames");reached.add(n);return Math.max(stack.length+1,...[...calls[n]].map(x=>depth(x,[...stack,n])));}
+  const maxFrames=Math.max(...contract.exports.map(x=>depth(x,[])));need(reached.size===Object.keys(functions).length,"unreachable helper");
+  return {status:"STATIC_TEXT_SHAPE_ONLY",functions:Object.keys(functions).length,blocks:Object.values(functions).reduce((n,x)=>n+Object.keys(x.blocks).length,0),instruction_and_terminal_lines:allLines,max_block_lines:maxBlock,max_typed_parameters:maxTyped,max_physical_parameters:maxPhysical,active_call_frames:maxFrames,readonly_borrow_sites:borrowCount,loan_end_sites:endCount,operations,calls:Object.fromEntries(Object.entries(calls).map(([n,s])=>[n,[...s].sort()])),python_parser_or_hia_executed:false};
+})

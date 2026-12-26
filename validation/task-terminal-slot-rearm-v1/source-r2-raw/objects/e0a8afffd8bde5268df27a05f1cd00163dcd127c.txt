@@ -1,0 +1,50 @@
+(function proveAggregateOwnerStaticCost(source,I) {
+ const functions={},lines=source.trimEnd().split("\n");let f=null,b=null;
+ for(const line of lines.slice(2)){
+  let m=line.match(/^fn (\w+)\(/);if(m){f=functions[m[1]]={name:m[1],blocks:{}};continue;}
+  if(line==="end"){f=null;b=null;continue;}
+  m=line.match(/^block (\w+)\(/);if(m){b=f.blocks[m[1]]={name:m[1],lines:[],calls:[],edges:[]};continue;}
+  if(!b||!line.startsWith("  "))throw Error("shape");const t=line.slice(2);b.lines.push(t);
+  m=t.match(/= call\([^)]*\) \{"function":"(\w+)"\}$/);if(m)b.calls.push(m[1]);
+  m=t.match(/^branch \w+ (\w+)\([^)]*\) (\w+)\([^)]*\)$/);if(m)b.edges=[m[1],m[2]];
+  m=t.match(/^jump (\w+)\([^)]*\)$/);if(m)b.edges=[m[1]];
+ }
+ const metrics=["instructions","blocks","loads","stores"],zero=()=>Object.fromEntries(metrics.map(x=>[x,0]));
+ const add=(a,b)=>Object.fromEntries(metrics.map(x=>[x,a[x]+b[x]])),scale=(a,n)=>Object.fromEntries(metrics.map(x=>[x,a[x]*n]));
+ const max=(a,b)=>Object.fromEntries(metrics.map(x=>[x,Math.max(a[x],b[x])]));
+ const local=block=>({instructions:block.lines.length,blocks:1,loads:block.lines.filter(x=>x.includes("= buffer.load(")).length,stores:block.lines.filter(x=>x.startsWith("_ = buffer.store(")).length});
+ const memo={},proofs={};
+ function boundedLoop(name,visits){
+  const fn=functions[name];if(!fn)throw Error(name);let cost=zero();
+  for(const[n,count]of Object.entries(visits)){if(!fn.blocks[n])throw Error(n);if(fn.blocks[n].calls.length)throw Error("loop leaf calls");cost=add(cost,scale(local(fn.blocks[n]),count));}
+  proofs[name]={kind:"fixed_loop_bound",visits,metric_bound:cost};memo[name]=cost;
+ }
+ boundedLoop("tw_read",{start:1,loop:9,byte:8,done:1});
+ boundedLoop("tw_write",{start:1,loop:9,byte:8,done:1});
+ // The only tw_zero call is the preserved ledger-empty arm, whose exact extent is 80.
+ // New occupied-header checks exclude this arm, but retaining its upper bound is conservative.
+ boundedLoop("tw_zero",{start:1,loop:81,byte:80,next:80,yes:1,no:1});
+ function calculate(name,stack=[]){
+  if(memo[name])return memo[name];if(stack.includes(name))throw Error("recursive cost");
+  const fn=functions[name];if(!fn)throw Error("callee "+name);
+  const blockMemo={};
+  function visit(n,path){
+   if(blockMemo[n])return blockMemo[n];if(path.includes(n))throw Error("unbounded loop "+name+"/"+n);
+   const block=fn.blocks[n];let c=local(block);
+   for(const callee of block.calls)c=add(c,calculate(callee,[...stack,name]));
+   if(name==="native_task_aggregate_rearm_plan_v1"&&n==="copy"){
+    const copies=block.lines.filter(x=>x.startsWith("_ = buffer.copy_range("));
+    const fills=block.lines.filter(x=>x.startsWith("_ = buffer.fill_range("));
+    if(copies.length!==3||fills.length!==2)throw Error("bulk shape");
+    for(const n of [1952,160,88,120,384])if(!block.lines.some(x=>x.endsWith(`{"value":${n}}`)))throw Error("bulk extent");
+    c.loads+=1952+160+88;c.stores+=1952+160+88+120+384;
+   }
+   let after=zero();for(const target of block.edges)after=max(after,visit(target,[...path,n]));
+   blockMemo[n]=add(c,after);return blockMemo[n];
+  }
+  const total=visit("start",[]);proofs[name]={kind:"acyclic_block_and_call_graph",metric_bound:total,block_bounds:blockMemo};memo[name]=total;return total;
+ }
+ const roots=["native_task_aggregate_owner_check_v1","native_task_aggregate_rearm_plan_v1"],exports=Object.fromEntries(roots.map(n=>[n,calculate(n)]));
+ for(const n of roots)if(exports[n].instructions>65536||exports[n].blocks>8192)throw Error("original budget exceeded "+n);
+ return{schema:"heptakernel.task-aggregate-owner-static-cost.v1",status:"STATIC_CONSERVATIVE_BOUND",source:I.identity(source),budget:{instructions:65536,blocks:8192,call_frames:4},exports,proofs,bulk_operations_count_as_one_existing_ir_each:true,bulk_observations_count_every_byte:true,tw_zero_unreachable_empty_arm_conservatively_included:true,metric_maxima_are_independent_upper_bounds_not_joint_witnesses:true,subject_execution:false};
+})

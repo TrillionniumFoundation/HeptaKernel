@@ -1,0 +1,96 @@
+(function buildAggregateOwnerCases(M,I) {
+ const MAX=(1n<<64n)-1n,w=M.word,p=M.put,hex=M.hex,templates={},cases=[];
+ function frame(b,at,entry,seed){
+  for(let i=0;i<20;i++)p(b,at+8*i,(MAX-BigInt(seed*31+i*13))&MAX);
+  p(b,at+120,entry);p(b,at+128,67n);p(b,at+136,514n);p(b,at+144,1073754104n);p(b,at+152,59n);
+ }
+ function base({state=3n,epoch=17n,inc=9007199254740997n,ownership=9007199254741001n,serial=27n,tlsgen=9007199254741007n,reuse=false,wrap=true}={}){
+  const a=new Uint8Array(1960),r=new Uint8Array(304);
+  const child=state===1n?2n:state===2n?4n:5n,parent=113n,childPid=227n,parentInc=9007199254741013n;
+  for(const[o,v]of[[0,3544419043639771464n],[8,1n],[16,serial],[24,0n],[32,state===1n?3n:1n],[40,0n],[48,0n],[56,0n],
+   [64,3544410161413375048n],[72,1n],[80,parent],[88,parentInc],[96,childPid],[104,inc],[112,4096n],[120,8192n],[128,1073754112n],[136,1073754112n],[144,1073742080n],[152,1073742208n],[160,1073758208n],[168,1073758464n],[176,1073741824n],[184,1073745920n],
+   [192,parent],[200,parentInc],[208,parent],[216,0n],[224,0n],[232,1n],[240,4096n],[248,320n],
+   [256,childPid],[264,inc],[272,childPid],[280,parent],[288,parentInc],[296,child],[304,8192n],[312,480n],
+   [640,3544386011129792840n],[648,1n],[656,epoch],[664,parent],[672,parentInc],[680,parent],[688,childPid],[696,inc],[704,parent],[712,parentInc],[720,state],[728,state===1n?0n:65280n],[736,state===1n?0n:epoch-1n],[744,state===3n?epoch:0n],[752,childPid],[760,state===1n?0n:231n]])p(a,o,v);
+  frame(a,320,1073742080n,1);frame(a,480,1073742208n,2);
+  const before=[1n,12n,wrap?MAX-1n:5n,11n,8n,13n,MAX-7n,19n,23n,29n,31n],childUsage=[1n,12n,5n,7n,17n,19n,23n,29n,31n,37n,41n],current=state===3n?M.merge(before,childUsage):before;
+  current.forEach((v,i)=>p(a,768+8*i,v));before.forEach((v,i)=>p(a,1872+8*i,v));
+  if(state!==1n){[1n,childPid,inc,epoch-1n].forEach((v,i)=>p(a,856+8*i,v));childUsage.forEach((v,i)=>p(a,888+8*i,v));}
+  for(const[b,o,pid,ci,own,gen]of[[976,1040,parent,parentInc,31n,17n],[1360,1424,childPid,inc,ownership,tlsgen]]){
+   [1n,pid,ci,0n,own,gen,3145728n,0n].forEach((v,i)=>p(a,b+8*i,v));
+   [1n,2n,pid,ci,0n,own,gen,3145728n,4096n,8192n,0n,0n].forEach((v,i)=>p(a,o+8*i,v));
+   for(let at=96;at<304;at+=8)p(a,o+at,(MAX-BigInt(at))&MAX);
+   p(a,o+304,0n);p(a,o+312,0n);
+  }
+  [65536n,1048576n,2097152n,3145728n,4194304n,4456448n,5242880n,5505024n,6291456n,6307840n,7340032n,32n,8388608n,9437184n,1n,0n].forEach((v,i)=>p(a,1744+8*i,v));
+  [1n,epoch,parent,parentInc,childPid,inc,reuse?childPid:331n,0n,serial,31n,ownership,17n,tlsgen,12288n,1073742400n,140737488351231n,0n,0n].forEach((v,i)=>p(r,8*i,v));
+  frame(r,144,1073742400n,3);
+  return{a,r};
+ }
+ const addTemplate=(name,options)=>{const x=base(options);templates[name]={authority_hex:hex(x.a),request_hex:hex(x.r)};return x;};
+ const baseConsumed=addTemplate("consumed",{});
+ addTemplate("live",{state:1n,epoch:1n});addTemplate("waitable",{state:2n,epoch:2n});
+ function add(id,template,edits=[],expect){cases.push({id,template,edits,expected_kind:expect});}
+ add("baseline/consumed","consumed",[],"PLAN");add("baseline/live","live",[],"NOT_CONSUMED");add("baseline/waitable","waitable",[],"NOT_CONSUMED");
+ let n=0;
+ for(const epoch of[2n,3n,4n,9007199254740993n,MAX-3n])for(const inc of[1n,9007199254740997n,MAX-1n])for(const ownership of[1n,MAX-1n]){
+  const name="generation_"+n++,x=addTemplate(name,{epoch,inc,ownership,serial:n%2?MAX-1n:1n,tlsgen:n%3?MAX:1n,reuse:n%2===0});
+  add("generation/"+name,name,[],"PLAN");
+ }
+ for(const state of[1n,2n,3n])for(const epoch of[3n,9007199254740995n,MAX]){
+  const name="history_"+state+"_"+epoch;addTemplate(name,{state,epoch});add("history/"+name,name,[],state===3n?(epoch>MAX-3n?"OVERFLOW":"PLAN"):"NOT_CONSUMED");
+ }
+ const A=(offset,value)=>({root:"authority",offset,value:String(value)}),R=(offset,value)=>({root:"request",offset,value:String(value)});
+ const changed=(o)=>String(w(baseConsumed.a,o)^1n);
+ for(const o of[0,8,64,72,80,88,96,104,112,120,128,136,144,152,160,168,176,184,192,200,208,216,224,240,248,256,264,272,280,288,304,312,640,648,664,672,680,688,696,704,712,752,768,776,792,800,1872,1880,1896,1904,856,864,872,880,888,896,912,920,976,984,992,1000,1008,1016,1024,1032,1040,1056,1064,1072,1080,1088,1096,1120,1128,1344,1352,1360,1368,1376,1384,1392,1400,1408,1416,1424,1440,1448,1456,1464,1472,1480,1504,1512,1728,1736])add("mismatch/word_"+o,"consumed",[A(o,changed(o))],[144,152,1904].includes(o)?"PLAN":"REFUSE");
+ for(const[o,v]of[[16,0n],[24,1n],[32,3n],[40,1n],[48,1073758464n],[56,1n],[232,3n],[296,4n],[656,0n],[720,0n],[720,4n],[728,1n],[736,0n],[736,18n],[744,16n],[760,59n],[1048,1n],[1432,1n],[1104,140737488351232n],[1496,MAX]])add("invalid/"+o+"/"+v,"consumed",[A(o,v)],"REFUSE");
+ for(const o of[440,448,456,464,472,600,608,616,624,632])add("bad_frame/"+o,"consumed",[A(o,MAX)],"REFUSE");
+ for(let i=0;i<9;i++){const off=[0,8,16,24,32,48,64,80,96][i];add("resource_alignment/"+i,"consumed",[A(1744+off,1n)],"REFUSE");}
+ add("resource_overlap","consumed",[A(1744,1048576n)],"REFUSE");
+ add("authority_end_overflow","consumed",[A(1744,MAX-15n)],"REFUSE");
+ add("context_pair_alias","consumed",[A(1760,1048576n)],"REFUSE");
+ for(const o of[1832,1848,1856,1864])add("resource_header/"+o,"consumed",[A(o,MAX)],"REFUSE");
+ for(const o of[0,8,16,24,32,40,48,56,64,72,80,88,96,104,112,120,128,136])add("request/"+o,"consumed",[R(o,MAX)],"REFUSE");
+ for(const o of[264,272,280,288,296])add("request_frame/"+o,"consumed",[R(o,MAX)],"REFUSE");
+ add("parent_pid_new","consumed",[R(48,113n)],"REFUSE");
+ add("new_cr3_parent","consumed",[R(104,4096n)],"REFUSE");
+ add("capture_serial_exhausted","consumed",[A(16,MAX),R(64,MAX)],"REFUSE");
+ add("owner_epoch_exhausted","consumed",[A(1392,MAX),A(1464,MAX),R(80,MAX)],"REFUSE");
+ add("incarnation_exhausted","consumed",[A(104,MAX),A(264,MAX),A(696,MAX),A(872,MAX),A(1376,MAX),A(1448,MAX),R(40,MAX)],"OVERFLOW");
+ for(const o of[856,864,872,880,888,896,904,912,920,928,936,944,952,960,968])add("live_stale_event/"+o,"live",[A(o,1n)],"REFUSE");
+
+ for(const epoch of[MAX-2n,MAX-1n]){const name="exhaustion_"+epoch;addTemplate(name,{epoch});add("exhaustion/"+epoch,name,[],"OVERFLOW");}
+ add("parent_epoch_max_preserved","consumed",[A(1008,MAX),A(1080,MAX),R(72,MAX)],"PLAN");
+ add("parent_tls_generation_max_preserved","consumed",[A(1016,MAX),A(1088,MAX),R(88,MAX)],"PLAN");
+ add("child_maxrss_before_above_event","consumed",[A(1904,MAX),A(800,MAX)],"PLAN");
+ const fresh=[A(1048,0n),A(1088,0n),A(1016,0n),R(88,0n)];
+ for(let off=96;off<304;off+=8)fresh.push(A(1040+off,0n));
+ add("fresh_parent_owner","consumed",fresh,"PLAN");
+ add("fresh_parent_poison","consumed",[...fresh,A(1136,1n)],"REFUSE");
+ for(const off of[0,8,16,24,32,40,48,56,64,72,80,88,96,104,112])add("full_u64_new_gpr/"+off,"consumed",[R(144+off,MAX-BigInt(off))],"PLAN");
+ // Expose mathematically valid historical lifecycle states without treating them as rearm-ready.
+ for(const [id,edits]of[
+  ["child_running",[A(232,2n),A(296,1n),A(24,1n),A(56,1n)]],
+  ["child_cleanup",[A(232,2n),A(296,7n),A(24,1n),A(56,3n),A(32,1n)]]
+ ])add("phase/"+id,"live",edits,"NOT_CONSUMED");
+ add("phase/published","waitable",[A(232,2n),A(24,1n),A(56,4n),A(16,3n)],"NOT_CONSUMED");
+ add("phase/halted","consumed",[A(232,6n),A(24,2n),A(56,2n),A(32,0n)],"REFUSE");
+ add("phase/parent_cleanup","consumed",[A(232,7n),A(24,0n),A(56,3n),A(32,0n)],"REFUSE");
+
+ for(const [root,length]of[["authority",1959],["authority",1961],["request",303],["request",305],["initial",1959],["initial",1961]]){
+  cases.push({id:"shape/"+root+"/"+length,template:"consumed",edits:[],resize:{root,length},expected_kind:"REFUSE"});
+ }
+ function bytes(h){return Uint8Array.from(h.match(/../g)||[],x=>parseInt(x,16));}
+ function materialize(row){
+  const t=templates[row.template],a=bytes(t.authority_hex),r=bytes(t.request_hex);
+  for(const e of row.edits)p(e.root==="authority"?a:r,e.offset,e.value);
+  const seed=Uint8Array.from({length:1960},(_,i)=>(i*73+29)&255);
+  const roots={authority:a,request:r,initial:seed};if(row.resize){const b=new Uint8Array(row.resize.length);b.set(roots[row.resize.root].subarray(0,b.length));roots[row.resize.root]=b;}return roots;
+ }
+ const results=cases.map(c=>{
+  const x=materialize(c),v=M.validate(x.authority),z=M.plan(x.authority,x.request,x.initial);
+  const kind=z.status==="0"?"PLAN":z.status==="18446744073709551502"?"NOT_CONSUMED":z.status==="18446744073709551541"?"OVERFLOW":"REFUSE";
+  return {id:c.id,expected_kind:c.expected_kind,actual_kind:kind,authority_status:v.status,plan_status:z.status,reason:z.reason,input_identity:I.identity(I.canonical({authority_hex:hex(x.authority),request_hex:hex(x.request),output_before_hex:hex(x.initial)})),output_identity:I.identity(z.output_hex),output_hex:z.output_hex,writes:z.writes,physical_reclamation_proved:false};
+ });
+ return{schema:"heptakernel.task-aggregate-owner-case-plan.v1",templates,cases,results,counts:{cases:cases.length,planned:results.filter(x=>x.actual_kind==="PLAN").length,not_consumed:results.filter(x=>x.actual_kind==="NOT_CONSUMED").length,overflow:results.filter(x=>x.actual_kind==="OVERFLOW").length,other_refusals:results.filter(x=>x.actual_kind==="REFUSE").length},classification_mismatches:results.filter(x=>x.expected_kind!==x.actual_kind).map(x=>({id:x.id,expected:x.expected_kind,actual:x.actual_kind,reason:x.reason})),materialize,subject_execution:false};
+})

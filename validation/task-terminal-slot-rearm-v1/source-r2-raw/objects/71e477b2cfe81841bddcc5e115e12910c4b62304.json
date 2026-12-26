@@ -1,0 +1,240 @@
+{
+  "candidate_identity": {
+    "bytes": 4209,
+    "git_blob": "07cc9cda451b3ddbff3232e8cb88fed065c9fa26",
+    "mode": 420,
+    "sha256": "3b48609b6ab27241c2becb38e62fbf67e5a4c1b1296085576b7d830964fba2c4"
+  },
+  "candidate_text": "function assembleTaskSlotRaw3Archive(spec,programText,pinText,bindings,I){\n \"use strict\";\n const same=(a,b)=>I.canonical(a)===I.canonical(b);\n function require(ok,message){if(!ok)throw Error(message);}\n require(spec.schema===\"heptakernel.task-slot-r2-source-raw3-gzip.assembly-spec.v1\"&&spec.state===\"UNEXECUTED_DATA_ONLY_CANDIDATE\",\"exact unexecuted task-slot archive specification\");\n require(same(I.identity(programText),spec.program_identity),\"complete frozen standalone standard-library program\");\n require(same(I.identity(pinText),spec.private_pin_text_identity)&&same(spec.private_pin_text_identity,spec.stdin_identity),\"complete explicit metadata stdin identity\");\n require(same(Object.keys(bindings),[\"workspace\",\"base\"]),\"explicit workspace/base insertion order\");\n const W=bindings.workspace,BASE=bindings.base;\n require(typeof W===\"string\"&&W.startsWith(\"/\")&&!W.endsWith(\"/\")&&W.split(\"/\").every((s,n)=>n===0||s!==\"\"&&s!==\".\"&&s!==\"..\"),\"canonical absolute workspace spelling\");\n require(typeof BASE===\"string\"&&BASE===W+\"/task-terminal-slot-rearm-v1-source-r2\",\"exact source base under workspace\");\n require(I.sha256(W)===spec.private_workspace_sha256&&I.sha256(BASE)===spec.private_base_sha256,\"exact private path hashes\");\n require(spec.installation.relative_to_workspace===\"task-slot-r2-source-raw-archive-r1.py\"&&spec.installation.required_mode===384&&spec.installation.root_create_only_write_and_complete_fixed_version_readback_required===true,\"single exact create-only root staging contract\");\n require(spec.output_relative===\"source-raw-gzip-archive-r1\"&&spec.source_relative===\"source-controls-r1\"&&spec.fresh_output_required===true,\"unchanged source/fresh output topology\");\n require(spec.idempotency_key===\"hepta-task-slot-r2-source-raw-gzip-r1-20261223\",\"unique root-only idempotency key\");\n require(same(spec.resources,{memory_max_bytes:1073741824,timeout_seconds:1200,nice:10})&&same(spec.omitted_fields,[\"cpu_quota_percent\",\"env\"]),\"complete ordinary parent resource contract\");\n const pins=JSON.parse(pinText),names=[\"task-cases.jsonl\",\"language-conformance.jsonl\",\"observer-refusals.jsonl\"];\n require(same(pins,spec.three_pins)&&pins.length===3&&same(pins.map(p=>p.name),names),\"three complete ordered source pins\");\n let bytes=0,rows=0;\n for(let n=0;n<pins.length;n++){\n  const p=pins[n],f=spec.frozen_inputs[n];\n  require(same(Object.keys(p).sort(),[\"bytes\",\"git_blob\",\"mode\",\"name\",\"rows\",\"sha256\",\"version\"]),\"complete seven-field source pin\");\n  require(Number.isSafeInteger(p.bytes)&&p.bytes>0&&Number.isSafeInteger(p.rows)&&p.rows>0&&p.mode===384,\"actual nonempty source byte/line/mode domain\");\n  require(/^[0-9a-f]{64}$/.test(p.sha256)&&/^[0-9a-f]{40}$/.test(p.git_blob)&&/^[0-9]+:[0-9]+:[0-9]+:[0-9]+:[0-9]+$/.test(p.version)&&p.version.split(\":\")[2]===String(p.bytes),\"full original digest/version spelling\");\n  require(same(f,{...p,version_sha256:I.sha256(p.version)}),\"report-reader complete pin projection\");\n  bytes+=p.bytes;rows+=p.rows;\n }\n require(bytes===7012164&&rows===624&&bytes===spec.actual_input_total_bytes&&rows===spec.expected_original_rows,\"whole original input census\");\n const request={args:[\"-I\",\"-S\",\"-B\",W+\"/\"+spec.installation.relative_to_workspace,BASE],cwd:W,executable:\"/usr/bin/python3\",host:\"desktop\",idempotency_key:spec.idempotency_key,memory_max_bytes:spec.resources.memory_max_bytes,nice:spec.resources.nice,stdin:pinText,timeout_seconds:spec.resources.timeout_seconds};\n const raw=I.canonical(request);\n require(same(Object.keys(request),spec.request_fields)&&Object.keys(request).length===9&&!Object.hasOwn(request,\"cpu_quota_percent\")&&!Object.hasOwn(request,\"env\"),\"all nine exact request fields and omissions\");\n require(same(I.identity(raw),spec.request_identity),\"complete exact request bytes\");\n return {schema:\"heptakernel.task-slot-r2-source-raw3-gzip.assembled-unexecuted.v1\",request_raw:raw,request_identity:I.identity(raw),stdin_identity:I.identity(pinText),stage:{path:request.args[3],mode:384,create_only:true,identity:I.identity(programText,384),performed:false},output:BASE+\"/\"+spec.output_relative,source_paths:names.map(n=>BASE+\"/\"+spec.source_relative+\"/\"+n),producer_started:false,H_calls:0,project_execution:0};\n}",
+  "edits": [
+    {
+      "count": 1,
+      "new": "assembleTaskSlotRaw3Archive",
+      "old": "assembleHexRaw6Archive",
+      "state_after": {
+        "bytes": 4192,
+        "git_blob": "d4bb061cc89860788e7ab0b900f54dafb4c3b802",
+        "mode": 420,
+        "sha256": "2eb37891282d01d6cd36356d887e3636a84061108ea928ec25a8afc7a9faab41"
+      },
+      "state_before": {
+        "bytes": 4187,
+        "git_blob": "c8f4431f8608c8f13a9c25a80e94d26bbe3c2daa",
+        "mode": 420,
+        "sha256": "3a69ea0b6aaa3e84716c77e8cb8147d04268debf2c51d0eb05208b450bc7826a"
+      }
+    },
+    {
+      "count": 2,
+      "new": "heptakernel.task-slot-r2-source-raw3-gzip",
+      "old": "heptakernel.hex-source-raw6-gzip",
+      "state_after": {
+        "bytes": 4210,
+        "git_blob": "e34fe7ed190ba451009b12b104e3e71f35355b58",
+        "mode": 420,
+        "sha256": "6002437e560e6100a5fc3e8255fd85014508c6f5690690b1dff2668f13f74a34"
+      },
+      "state_before": {
+        "bytes": 4192,
+        "git_blob": "d4bb061cc89860788e7ab0b900f54dafb4c3b802",
+        "mode": 420,
+        "sha256": "2eb37891282d01d6cd36356d887e3636a84061108ea928ec25a8afc7a9faab41"
+      }
+    },
+    {
+      "count": 1,
+      "new": "unexecuted task-slot archive",
+      "old": "unexecuted Hex archive",
+      "state_after": {
+        "bytes": 4216,
+        "git_blob": "345b7ce935f4b2a714f65ff186baf2c18d7ed519",
+        "mode": 420,
+        "sha256": "2189c3142e47c5765d729946fac158e4c4024059338f1736356ef510d9d1b434"
+      },
+      "state_before": {
+        "bytes": 4210,
+        "git_blob": "e34fe7ed190ba451009b12b104e3e71f35355b58",
+        "mode": 420,
+        "sha256": "6002437e560e6100a5fc3e8255fd85014508c6f5690690b1dff2668f13f74a34"
+      }
+    },
+    {
+      "count": 1,
+      "new": "/task-terminal-slot-rearm-v1-source-r2",
+      "old": "/linux-hex-v1-source-r1",
+      "state_after": {
+        "bytes": 4231,
+        "git_blob": "72b50f10442cb36d72c60deae35851a6adc420e6",
+        "mode": 420,
+        "sha256": "9a9b5373034d2b305a430bef46941da5efe6d50392ff60e10270e2de2dc6ae01"
+      },
+      "state_before": {
+        "bytes": 4216,
+        "git_blob": "345b7ce935f4b2a714f65ff186baf2c18d7ed519",
+        "mode": 420,
+        "sha256": "2189c3142e47c5765d729946fac158e4c4024059338f1736356ef510d9d1b434"
+      }
+    },
+    {
+      "count": 1,
+      "new": "task-slot-r2-source-raw-archive-r1.py",
+      "old": "hex-source-raw-archive-r1.py",
+      "state_after": {
+        "bytes": 4240,
+        "git_blob": "1d9c366f1c78d9f9ed8896b137c05cd6ad8ebf90",
+        "mode": 420,
+        "sha256": "e969c702dc19abbfbb0966539248561c428c9df0fb229a5e9804b76ce142cdcb"
+      },
+      "state_before": {
+        "bytes": 4231,
+        "git_blob": "72b50f10442cb36d72c60deae35851a6adc420e6",
+        "mode": 420,
+        "sha256": "9a9b5373034d2b305a430bef46941da5efe6d50392ff60e10270e2de2dc6ae01"
+      }
+    },
+    {
+      "count": 1,
+      "new": "spec.source_relative===\"source-controls-r1\"",
+      "old": "spec.source_relative===\"source-controls-r1/suite\"",
+      "state_after": {
+        "bytes": 4234,
+        "git_blob": "b6579a92d2bc4393fe7a86c34870def9c5b865f1",
+        "mode": 420,
+        "sha256": "198c1990e71e6bb14b16b1b6fc058d4838a64eff8be18b17c64b81ea1576c70c"
+      },
+      "state_before": {
+        "bytes": 4240,
+        "git_blob": "1d9c366f1c78d9f9ed8896b137c05cd6ad8ebf90",
+        "mode": 420,
+        "sha256": "e969c702dc19abbfbb0966539248561c428c9df0fb229a5e9804b76ce142cdcb"
+      }
+    },
+    {
+      "count": 1,
+      "new": "hepta-task-slot-r2-source-raw-gzip-r1-20261223",
+      "old": "hepta-hex-59-source-raw-gzip-r1-20261223",
+      "state_after": {
+        "bytes": 4240,
+        "git_blob": "238d613af90428d29e8261805be174b68f4ab9c3",
+        "mode": 420,
+        "sha256": "7c9eb1a6fafb8c58a22bdbc35bbfbc45f20f22a7879875cb899d06abeed27a60"
+      },
+      "state_before": {
+        "bytes": 4234,
+        "git_blob": "b6579a92d2bc4393fe7a86c34870def9c5b865f1",
+        "mode": 420,
+        "sha256": "198c1990e71e6bb14b16b1b6fc058d4838a64eff8be18b17c64b81ea1576c70c"
+      }
+    },
+    {
+      "count": 1,
+      "new": "[\"task-cases.jsonl\",\"language-conformance.jsonl\",\"observer-refusals.jsonl\"]",
+      "old": "[\"corpus.jsonl\",\"goldens.jsonl\",\"properties.jsonl\",\"mutants.jsonl\",\"parser-refusals.jsonl\",\"refusals.jsonl\"]",
+      "state_after": {
+        "bytes": 4207,
+        "git_blob": "c3482dc432d54a16c6d959f56f4a959f56253943",
+        "mode": 420,
+        "sha256": "898e90d88a89492486eab9dad2c0a4971d75e8e0ad0cde3e702cc37a9dbeaa2c"
+      },
+      "state_before": {
+        "bytes": 4240,
+        "git_blob": "238d613af90428d29e8261805be174b68f4ab9c3",
+        "mode": 420,
+        "sha256": "7c9eb1a6fafb8c58a22bdbc35bbfbc45f20f22a7879875cb899d06abeed27a60"
+      }
+    },
+    {
+      "count": 1,
+      "new": "spec.three_pins",
+      "old": "spec.six_pins",
+      "state_after": {
+        "bytes": 4209,
+        "git_blob": "cb511c08233c4ec4e8a95d0571ced9e482960b7b",
+        "mode": 420,
+        "sha256": "b47f69bfb5911271541eca3a19a93fa78d67c13bf971ccfcf20f8f849c911121"
+      },
+      "state_before": {
+        "bytes": 4207,
+        "git_blob": "c3482dc432d54a16c6d959f56f4a959f56253943",
+        "mode": 420,
+        "sha256": "898e90d88a89492486eab9dad2c0a4971d75e8e0ad0cde3e702cc37a9dbeaa2c"
+      }
+    },
+    {
+      "count": 1,
+      "new": "pins.length===3",
+      "old": "pins.length===6",
+      "state_after": {
+        "bytes": 4209,
+        "git_blob": "85493a5f9034239c5c7b949924421c638836c8fd",
+        "mode": 420,
+        "sha256": "2de5b34072e0cbb299e5eb3dcce5aa591723bb86ae9d0baa7fe86f59931fa3fa"
+      },
+      "state_before": {
+        "bytes": 4209,
+        "git_blob": "cb511c08233c4ec4e8a95d0571ced9e482960b7b",
+        "mode": 420,
+        "sha256": "b47f69bfb5911271541eca3a19a93fa78d67c13bf971ccfcf20f8f849c911121"
+      }
+    },
+    {
+      "count": 1,
+      "new": "three complete ordered source pins",
+      "old": "six complete ordered source pins",
+      "state_after": {
+        "bytes": 4211,
+        "git_blob": "761b7c81b3efcb4a4ff3983c301dad5ccd15511f",
+        "mode": 420,
+        "sha256": "47d6d6050599a628c785aabcbe9690212b18cc99c0e45c5834f11ca06198f227"
+      },
+      "state_before": {
+        "bytes": 4209,
+        "git_blob": "85493a5f9034239c5c7b949924421c638836c8fd",
+        "mode": 420,
+        "sha256": "2de5b34072e0cbb299e5eb3dcce5aa591723bb86ae9d0baa7fe86f59931fa3fa"
+      }
+    },
+    {
+      "count": 1,
+      "new": "p.mode===384",
+      "old": "p.mode===420",
+      "state_after": {
+        "bytes": 4211,
+        "git_blob": "aa65166b79cdc355cde930b5f33959c556689b1c",
+        "mode": 420,
+        "sha256": "3409628ca8449b52dc84bb1d87f0608d78db5b5554893a7962d32c69eb5a5fc5"
+      },
+      "state_before": {
+        "bytes": 4211,
+        "git_blob": "761b7c81b3efcb4a4ff3983c301dad5ccd15511f",
+        "mode": 420,
+        "sha256": "47d6d6050599a628c785aabcbe9690212b18cc99c0e45c5834f11ca06198f227"
+      }
+    },
+    {
+      "count": 1,
+      "new": "bytes===7012164&&rows===624",
+      "old": "bytes===23645304&&rows===5744",
+      "state_after": {
+        "bytes": 4209,
+        "git_blob": "07cc9cda451b3ddbff3232e8cb88fed065c9fa26",
+        "mode": 420,
+        "sha256": "3b48609b6ab27241c2becb38e62fbf67e5a4c1b1296085576b7d830964fba2c4"
+      },
+      "state_before": {
+        "bytes": 4211,
+        "git_blob": "aa65166b79cdc355cde930b5f33959c556689b1c",
+        "mode": 420,
+        "sha256": "3409628ca8449b52dc84bb1d87f0608d78db5b5554893a7962d32c69eb5a5fc5"
+      }
+    }
+  ],
+  "parent_identity": {
+    "bytes": 4187,
+    "git_blob": "c8f4431f8608c8f13a9c25a80e94d26bbe3c2daa",
+    "mode": 420,
+    "sha256": "3a69ea0b6aaa3e84716c77e8cb8147d04268debf2c51d0eb05208b450bc7826a"
+  },
+  "parent_text": "function assembleHexRaw6Archive(spec,programText,pinText,bindings,I){\n \"use strict\";\n const same=(a,b)=>I.canonical(a)===I.canonical(b);\n function require(ok,message){if(!ok)throw Error(message);}\n require(spec.schema===\"heptakernel.hex-source-raw6-gzip.assembly-spec.v1\"&&spec.state===\"UNEXECUTED_DATA_ONLY_CANDIDATE\",\"exact unexecuted Hex archive specification\");\n require(same(I.identity(programText),spec.program_identity),\"complete frozen standalone standard-library program\");\n require(same(I.identity(pinText),spec.private_pin_text_identity)&&same(spec.private_pin_text_identity,spec.stdin_identity),\"complete explicit metadata stdin identity\");\n require(same(Object.keys(bindings),[\"workspace\",\"base\"]),\"explicit workspace/base insertion order\");\n const W=bindings.workspace,BASE=bindings.base;\n require(typeof W===\"string\"&&W.startsWith(\"/\")&&!W.endsWith(\"/\")&&W.split(\"/\").every((s,n)=>n===0||s!==\"\"&&s!==\".\"&&s!==\"..\"),\"canonical absolute workspace spelling\");\n require(typeof BASE===\"string\"&&BASE===W+\"/linux-hex-v1-source-r1\",\"exact source base under workspace\");\n require(I.sha256(W)===spec.private_workspace_sha256&&I.sha256(BASE)===spec.private_base_sha256,\"exact private path hashes\");\n require(spec.installation.relative_to_workspace===\"hex-source-raw-archive-r1.py\"&&spec.installation.required_mode===384&&spec.installation.root_create_only_write_and_complete_fixed_version_readback_required===true,\"single exact create-only root staging contract\");\n require(spec.output_relative===\"source-raw-gzip-archive-r1\"&&spec.source_relative===\"source-controls-r1/suite\"&&spec.fresh_output_required===true,\"unchanged source/fresh output topology\");\n require(spec.idempotency_key===\"hepta-hex-59-source-raw-gzip-r1-20261223\",\"unique root-only idempotency key\");\n require(same(spec.resources,{memory_max_bytes:1073741824,timeout_seconds:1200,nice:10})&&same(spec.omitted_fields,[\"cpu_quota_percent\",\"env\"]),\"complete ordinary parent resource contract\");\n const pins=JSON.parse(pinText),names=[\"corpus.jsonl\",\"goldens.jsonl\",\"properties.jsonl\",\"mutants.jsonl\",\"parser-refusals.jsonl\",\"refusals.jsonl\"];\n require(same(pins,spec.six_pins)&&pins.length===6&&same(pins.map(p=>p.name),names),\"six complete ordered source pins\");\n let bytes=0,rows=0;\n for(let n=0;n<pins.length;n++){\n  const p=pins[n],f=spec.frozen_inputs[n];\n  require(same(Object.keys(p).sort(),[\"bytes\",\"git_blob\",\"mode\",\"name\",\"rows\",\"sha256\",\"version\"]),\"complete seven-field source pin\");\n  require(Number.isSafeInteger(p.bytes)&&p.bytes>0&&Number.isSafeInteger(p.rows)&&p.rows>0&&p.mode===420,\"actual nonempty source byte/line/mode domain\");\n  require(/^[0-9a-f]{64}$/.test(p.sha256)&&/^[0-9a-f]{40}$/.test(p.git_blob)&&/^[0-9]+:[0-9]+:[0-9]+:[0-9]+:[0-9]+$/.test(p.version)&&p.version.split(\":\")[2]===String(p.bytes),\"full original digest/version spelling\");\n  require(same(f,{...p,version_sha256:I.sha256(p.version)}),\"report-reader complete pin projection\");\n  bytes+=p.bytes;rows+=p.rows;\n }\n require(bytes===23645304&&rows===5744&&bytes===spec.actual_input_total_bytes&&rows===spec.expected_original_rows,\"whole original input census\");\n const request={args:[\"-I\",\"-S\",\"-B\",W+\"/\"+spec.installation.relative_to_workspace,BASE],cwd:W,executable:\"/usr/bin/python3\",host:\"desktop\",idempotency_key:spec.idempotency_key,memory_max_bytes:spec.resources.memory_max_bytes,nice:spec.resources.nice,stdin:pinText,timeout_seconds:spec.resources.timeout_seconds};\n const raw=I.canonical(request);\n require(same(Object.keys(request),spec.request_fields)&&Object.keys(request).length===9&&!Object.hasOwn(request,\"cpu_quota_percent\")&&!Object.hasOwn(request,\"env\"),\"all nine exact request fields and omissions\");\n require(same(I.identity(raw),spec.request_identity),\"complete exact request bytes\");\n return {schema:\"heptakernel.hex-source-raw6-gzip.assembled-unexecuted.v1\",request_raw:raw,request_identity:I.identity(raw),stdin_identity:I.identity(pinText),stage:{path:request.args[3],mode:384,create_only:true,identity:I.identity(programText,384),performed:false},output:BASE+\"/\"+spec.output_relative,source_paths:names.map(n=>BASE+\"/\"+spec.source_relative+\"/\"+n),producer_started:false,H_calls:0,project_execution:0};\n}",
+  "schema": "heptakernel.complete-sequential-text-inverse.v1"
+}
