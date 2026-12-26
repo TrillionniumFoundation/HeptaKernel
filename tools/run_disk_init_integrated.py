@@ -31,6 +31,22 @@ LAUNCH = {
     "fetch": ("memfd_write", 20, 84, 592, 2574),
     "grow": ("memfd_grow", 20, 86, 592, 2656),
     "image": ("memfd_grow", 20, 86, 606, 2656),
+    "execseal": ("memfd_exec", 20, 88, 606, 2736),
+    "memory": ("memfd_exec", 20, 88, 642, 2736),
+    "status": ("open_status", 20, 90, 642, 2808),
+    "early": ("open_status", 20, 90, 676, 2808),
+    "priority": ("priorities", 20, 92, 676, 2876),
+    "policy": ("scheduler_policy", 20, 94, 676, 2946),
+    "attributes": ("scheduler_attr", 20, 96, 676, 3002),
+    "claim": ("scheduler_attr", 20, 96, 708, 3002),
+    "affinity": ("scheduler_cpu", 20, 98, 708, 3052),
+    "threads": ("thread_addresses", 20, 100, 708, 3096),
+    "pipeline": ("thread_addresses", 20, 100, 748, 3096),
+    "parser": ("thread_addresses", 20, 100, 782, 3096),
+    "futex": ("futex_words", 20, 102, 782, 3154),
+    "vector": ("futex_vector", 20, 104, 782, 3206),
+    "caps": ("capabilities", 20, 106, 782, 3248),
+    "identity": ("identity_controls", 20, 108, 782, 3318),
 }
 
 
@@ -104,6 +120,10 @@ def main():
         inputs.append("--with-entrycall")
     if uses("image"):
         inputs.append("--with-imagecall")
+    if uses("early"):
+        inputs.append("--with-earlycall")
+    if uses("pipeline"):
+        inputs.append("--with-pipeline")
     invoke("tools/rebuild_disk_init_compilers.py", *inputs)
     invoke("tools/rebuild_disk_init_compilers.py", *inputs, "--verify")
     common = ["--output", image, "--kernel-compiler", kernel,
@@ -182,6 +202,20 @@ def main():
                 opts.append("--compact-fetch")
             if uses("image"):
                 opts.extend(["--image-compiler", profiles / "imagecall/compiler-rebuilt-2"])
+            if uses("memory"):
+                opts.extend(["--compact-memory-compiler", directory / "compiler-rebuilt-2"])
+            if uses("early"):
+                opts.extend(["--early-compiler", profiles / "earlycall/compiler-rebuilt-2"])
+            for first, layout in (("claim", "compact12"), ("parser", "compact14")):
+                if uses(first):
+                    target = out / layout
+                    args_wide = ["--root", hepta, "--output", target, "--disjoint-compiler",
+                                 tools / "qualified-tools/disjoint/compiler-rebuilt-2", "--" + layout]
+                    invoke("tools/rebuild_disk_init_compact.py", *args_wide)
+                    invoke("tools/rebuild_disk_init_compact.py", *args_wide, "--verify")
+                    opts.extend(["--" + layout + "-compiler", target / "compiler-rebuilt-2"])
+            if uses("pipeline"):
+                opts.extend(["--pipeline-compiler", profiles / "pipeline/compiler-rebuilt-2"])
         invoke("tools/build_disk_init_compat.py", *common, *opts)
         invoke("tests/replay_disk_init_compat.py", "--build", image, "--qemu", qemu,
                "--profile", profile, *oracle)
