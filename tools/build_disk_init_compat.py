@@ -58,7 +58,9 @@ def compose():
 def build(output, kernel, disjoint, core, resource, task, extended=False, *, timer=None, usercopy=None,
           descriptor=None, poll=False, snapshot=False, select=False, anon=None, capture=False, exec_result=False,
           stop=False, anon_context=False, loader_context=False, timer_roots=False, file_ops=False,
-          pages=None, file_profile="mknod"):
+          pages=None, file_profile="mknod", snapcall=None):
+    require(snapcall is None or (snapshot and descriptor and extended),
+            "Snap-call requires the extended snapshot and descriptor profile")
     require(file_ops or file_profile == "mknod", "file profile needs --file-ops")
     require(pages is None or loader_context, "load-call needs loader context")
     require(not loader_context or anon_context, "loader handoff requires --anon-context")
@@ -97,12 +99,13 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
                       stop_compiler=resource if stop else None, anon_context=anon_context,
                       loader_compiler=kernel if loader_context else None, timer_roots=timer_roots,
                       file_ops_compiler=disjoint if file_ops else None, pages_compiler=pages,
-                      file_profile=file_profile)
+                      file_profile=file_profile, snapcall_compiler=snapcall)
     extras = int(timer is not None) + int(descriptor is not None) + int(snapshot) + int(anon is not None)
     extras += int(capture) + int(exec_result)
     omit_observer = stop and capture and exec_result and timer is not None
     count = 104 + extras - omit_observer + loader_context + file_ops + (pages is not None)
-    require(link["native_objects"] == count and link["assembly_calls"] == 28 - int(extended) - extras - stop - anon_context - (pages is not None)
+    require(link["native_objects"] == count and link["assembly_calls"] == 28 - int(extended) - extras - stop - anon_context - (pages is not None) - (snapcall is not None)
+            and link["boot_resources"].get("reads_snapshot", False) == (snapcall is not None)
             and ("pages_loader" in link) == (pages is not None)
             and ("stop_outcome" in link) == stop
             and (not stop or link["stop_outcome"]["observer_linked"] == (not omit_observer))
@@ -122,7 +125,7 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
             and link["task_controls"]["directory_rename"] and "boot_resources" in link,
             "provider profile")
     objects = [*sorted((image / "native").glob("*.o")), image / "boot-observe.o",
-               image / "boot-resources.o"]
+               image / ("resource-snapshot.o" if snapcall else "boot-resources.o")]
     if omit_observer:
         objects.remove(image / "boot-observe.o")
     if descriptor is not None:
@@ -165,6 +168,7 @@ if __name__ == "__main__":
     parser.add_argument("--timer-compiler", type=Path, help="also fold in the native timer handoff")
     parser.add_argument("--descriptor-compiler", type=Path, help="construct and activate IDT/TSS from HIA")
     parser.add_argument("--snapshot", action="store_true", help="combine snapshot transfer and import preparation")
+    parser.add_argument("--snapcall-compiler", type=Path, help="install the resource to snapshot handoff")
     parser.add_argument("--pages-compiler", type=Path, help="join page startup to the loader through Load-call")
     parser.add_argument("--file-profile", choices=("mknod", "memfd", "tmpfile"), default="mknod")
     parser.add_argument("--file-ops", action="store_true", help="split file operations and add mknod to signal-wait")
@@ -187,4 +191,4 @@ if __name__ == "__main__":
                            capture=args.capture, exec_result=args.exec_result, stop=args.stop,
                            anon_context=args.anon_context, loader_context=args.loader_context,
                            timer_roots=args.timer_roots, file_ops=args.file_ops, pages=args.pages_compiler,
-                           file_profile=args.file_profile)["link"], sort_keys=True))
+                           file_profile=args.file_profile, snapcall=args.snapcall_compiler)["link"], sort_keys=True))

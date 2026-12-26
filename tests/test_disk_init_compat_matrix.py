@@ -65,6 +65,7 @@ def verify(build):
     admit = "capture_admit" in link
     execute = "exec_result" in link
     anon = "anon_stack" in link
+    snapcall = link["boot_resources"].get("reads_snapshot", False)
     split = "file_operations" in link
     pages = "pages_loader" in link
     transfer = "loader_context" in link
@@ -77,16 +78,16 @@ def verify(build):
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
             and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + pages
-            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages, "profile mismatch")
+            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
     matrix.verify_images(image, link)
     objects = [*sorted((image / "native").glob("*.o")), image / "boot-observe.o",
-               image / "boot-resources.o"]
+               image / ("resource-snapshot.o" if snapcall else "boot-resources.o")]
     if stop:
         import disk_init_stop_outcome as outcome
         info = link["stop_outcome"]
-        resources = link["boot_resources"]
+        resources = link["descriptor_activation"] if snapcall else link["boot_resources"]
         require(info["observer_linked"] is (not omit_observer)
                 and matrix.hash_file(objects[91]) == info["object_sha256"] ==
                 "d1c2578297d5eaf7fcbf086c38c5d6b5039e6521bff8ebb6a1c285b11af641b3"
@@ -105,15 +106,15 @@ def verify(build):
                 and digest(tables.source()) == matrix.hash_file(image / "descriptor-activate.hepta") == info["source_sha256"]
                 and info["provider_sha256"] == matrix.hash_file(objects[94])
                 and info["previous_sha256"] == matrix.hash_file(objects[92])
-                and info["bootcall_records"] == 18 and info["bootcall_relocations"] == 13
-                and info["metadata_sha256"] == link["boot_resources"]["metadata_sha256"], "descriptor identity")
+                and info["bootcall_records"] == 18 - 6*snapcall and info["bootcall_relocations"] == 13 - 5*snapcall
+                and (snapcall or info["metadata_sha256"] == link["boot_resources"]["metadata_sha256"]), "descriptor identity")
     if snapshot:
         import disk_init_snapshot_import as reader
         objects.insert(-1, image / "snapshot-import.o")
         info = link["snapshot_import"]
-        prior = reader.private_binding(objects[36], objects[-2])
+        prior = reader.private_binding(objects[36], objects[-2], views=snapcall)
         require(matrix.hash_file(objects[-2]) == info["object_sha256"]
-                and digest(reader.source()) == matrix.hash_file(image / "snapshot-import.hepta") == info["source_sha256"]
+                and digest(reader.source(snapcall)) == matrix.hash_file(image / "snapshot-import.hepta") == info["source_sha256"]
                 and info["prepare_sha256"] == matrix.hash_file(objects[96])
                 and info["previous_sha256"] == matrix.hash_file(objects[36])
                 and all(info[key] == value for key, value in prior.items()), "snapshot identity")
@@ -230,11 +231,26 @@ def verify(build):
             and matrix.hash_file(image / "task.hepta") == controls["source_sha256"]
             and matrix.hash_file(objects[75]) == controls["object_sha256"], "directory identity")
     resources = link["boot_resources"]
-    require(resources["publishes_phase"] and resources["admitted_objects"] == 8
-            and resources["bootcall_records"] == 14 + 4*descriptor
-            and resources["bootcall_relocations"] == 10 + 3*descriptor
-            and resources["source_sha256"] == digest(resource_source(True))
-            and resources["object_sha256"] == matrix.hash_file(objects[-1]), "startup identity")
+    if snapcall:
+        import disk_init_resource_snapshot as io
+        record = io.contract.inspect_object(objects[-1].read_bytes(), True)
+        require(descriptor and snapshot and resources["publishes_phase"] and resources["admitted_objects"] == 8
+                and resources["snapcall_records"] == 7 and resources["snapcall_relocations"] == 6
+                and resources["source_sha256"] == digest(io.source(True)) == matrix.hash_file(image / "resource-snapshot.hepta")
+                and resources["compiler_sha256"] == io.contract.COMPILER
+                and resources["metadata_sha256"] == record["metadata_sha256"]
+                and resources["object_sha256"] == matrix.hash_file(objects[-1])
+                and resources["previous_sha256"] == matrix.hash_file(image / "boot-resources.o")
+                and resources["previous_compiler_sha256"] == link["descriptor_activation"]["compiler_sha256"]
+                and resources["snapshot_sha256"] == io.contract.TERMINAL == matrix.hash_file(image / "snapshot-import.o")
+                and resources["ordinary_bindings"] == io.contract.bind_ordinary(
+                    [objects[i] for i in io.resource.OBJECT_INDICES]), "snapcall resource identity")
+    else:
+        require(resources["publishes_phase"] and resources["admitted_objects"] == 8
+                and resources["bootcall_records"] == 14 + 4*descriptor
+                and resources["bootcall_relocations"] == 10 + 3*descriptor
+                and resources["source_sha256"] == digest(resource_source(True))
+                and resources["object_sha256"] == matrix.hash_file(objects[-1]), "startup identity")
     with TemporaryDirectory() as tmp:
         lib = Path(tmp) / "providers.so"
         run("ld", "-shared", "-z", "noexecstack", "-z", "defs", "-o", lib, *objects)
