@@ -63,6 +63,7 @@ def verify(build):
     execute = "exec_result" in link
     anon = "anon_stack" in link
     split = "file_operations" in link
+    pages = "pages_loader" in link
     transfer = "loader_context" in link
     context = "context_sha256" in link.get("anon_stack", {})
     timer = "timer_handoff" in link
@@ -72,8 +73,8 @@ def verify(build):
     snapshot = "snapshot_import" in link
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
-            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split
-            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context, "profile mismatch")
+            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + pages
+            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
     matrix.verify_images(image, link)
@@ -150,11 +151,22 @@ def verify(build):
         import disk_init_loader_context as loader
         objects.insert(-1, image / "loader-context.o")
         info = link["loader_context"]
-        retirement = loader.private_binding(objects[99], objects[-2])
+        retirement = loader.private_binding(objects[99], objects[-2], views=pages)
         require(context and info["object_sha256"] == matrix.hash_file(objects[-2])
-                and info["source_sha256"] == matrix.hash_file(image / "loader-context.hepta") == digest(loader.source())
+                and info["source_sha256"] == matrix.hash_file(image / "loader-context.hepta") == digest(loader.source(pages))
                 and info["previous_sha256"] == loader.PARENT == matrix.hash_file(objects[99])
                 and all(info[k] == v for k, v in retirement.items()), "loader identity")
+    if pages:
+        import disk_init_pages_loader as startup
+        objects.insert(-1, image / "pages-loader.o")
+        info = link["pages_loader"]
+        record = startup.contract.inspect_object(objects[-2].read_bytes())
+        require(transfer and info["object_sha256"] == matrix.hash_file(objects[-2]) == startup.contract.OBJECT
+                and info["compiler_sha256"] == startup.contract.COMPILER
+                and info["source_sha256"] == matrix.hash_file(startup.SOURCE)
+                and info["pages_sha256"] == matrix.hash_file(objects[84]) == startup.contract.PAGE_OBJECT
+                and info["views_sha256"] == matrix.hash_file(objects[-3]) == startup.contract.VIEW_OBJECT
+                and all(info[k] == v for k, v in record.items()), "page loader identity")
     if timer:
         import disk_init_timer_handoff as handoff
         objects.insert(-1, image / "timer-handoff.o")

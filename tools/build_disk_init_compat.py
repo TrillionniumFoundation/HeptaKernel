@@ -57,7 +57,9 @@ def compose():
 
 def build(output, kernel, disjoint, core, resource, task, extended=False, *, timer=None, usercopy=None,
           descriptor=None, poll=False, snapshot=False, select=False, anon=None, capture=False, exec_result=False,
-          stop=False, anon_context=False, loader_context=False, timer_roots=False, file_ops=False):
+          stop=False, anon_context=False, loader_context=False, timer_roots=False, file_ops=False,
+          pages=None):
+    require(pages is None or loader_context, "load-call needs loader context")
     require(not loader_context or anon_context, "loader handoff requires --anon-context")
     require(not anon_context or anon is not None, "context startup needs --anon-compiler")
     poll = poll or select
@@ -93,12 +95,13 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
                       exec_compiler=disjoint if exec_result else None,
                       stop_compiler=resource if stop else None, anon_context=anon_context,
                       loader_compiler=kernel if loader_context else None, timer_roots=timer_roots,
-                      file_ops_compiler=disjoint if file_ops else None)
+                      file_ops_compiler=disjoint if file_ops else None, pages_compiler=pages)
     extras = int(timer is not None) + int(descriptor is not None) + int(snapshot) + int(anon is not None)
     extras += int(capture) + int(exec_result)
     omit_observer = stop and capture and exec_result and timer is not None
-    count = 104 + extras - omit_observer + loader_context + file_ops
-    require(link["native_objects"] == count and link["assembly_calls"] == 28 - int(extended) - extras - stop - anon_context
+    count = 104 + extras - omit_observer + loader_context + file_ops + (pages is not None)
+    require(link["native_objects"] == count and link["assembly_calls"] == 28 - int(extended) - extras - stop - anon_context - (pages is not None)
+            and ("pages_loader" in link) == (pages is not None)
             and ("stop_outcome" in link) == stop
             and (not stop or link["stop_outcome"]["observer_linked"] == (not omit_observer))
             and ("capture_admit" in link) == capture and ("exec_result" in link) == exec_result
@@ -131,6 +134,8 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
         objects.insert(-1, image / "exec-result.o")
     if loader_context:
         objects.insert(-1, image / "loader-context.o")
+    if pages is not None:
+        objects.insert(-1, image / "pages-loader.o")
     if timer is not None:
         objects.insert(-1, image / "timer-handoff.o")
     require(len(objects) == count and objects[26].read_bytes() == frame.read_bytes()
@@ -157,6 +162,7 @@ if __name__ == "__main__":
     parser.add_argument("--timer-compiler", type=Path, help="also fold in the native timer handoff")
     parser.add_argument("--descriptor-compiler", type=Path, help="construct and activate IDT/TSS from HIA")
     parser.add_argument("--snapshot", action="store_true", help="combine snapshot transfer and import preparation")
+    parser.add_argument("--pages-compiler", type=Path, help="join page startup to the loader through Load-call")
     parser.add_argument("--file-ops", action="store_true", help="split file operations and add mknod to signal-wait")
     parser.add_argument("--timer-roots", action="store_true", help="use fixed timer hardware roots")
     parser.add_argument("--loader-context", action="store_true", help="transfer the context during alias retirement")
@@ -176,4 +182,4 @@ if __name__ == "__main__":
                            snapshot=args.snapshot, select=args.select, anon=args.anon_compiler,
                            capture=args.capture, exec_result=args.exec_result, stop=args.stop,
                            anon_context=args.anon_context, loader_context=args.loader_context,
-                           timer_roots=args.timer_roots, file_ops=args.file_ops)["link"], sort_keys=True))
+                           timer_roots=args.timer_roots, file_ops=args.file_ops, pages=args.pages_compiler)["link"], sort_keys=True))
