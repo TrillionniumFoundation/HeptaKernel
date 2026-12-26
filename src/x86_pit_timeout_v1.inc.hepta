@@ -1,0 +1,108 @@
+fn f9(base:u64,size:u64,cpu:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,size:u64,cpu:u64)
+  arena:u64 = const() {"value":4096}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  ready:u64 = const() {"value":512}
+  width:bool = compare.eq(size,arena)
+  bootstrap:bool = compare.eq(cpu,zero)
+  ok:bool = bool.and(width,bootstrap)
+  branch ok admit(base,ready,one,zero) refused()
+block admit(memory:u64,bytes:u64,id:u64,z:u64)
+  rc:u64 = call(memory,bytes,id) {"function":"f0"}
+  valid:bool = compare.eq(rc,id)
+  branch valid select(memory,bytes,id,z,z) fail()
+block select(b:u64,s:u64,t:u64,c:u64,i:u64)
+  ticket:u64 = call(b,s,c,t) {"function":"f2"}
+  extent:u64 = const() {"value":1536}
+  current:u64 = int.sub.wrap(i,t)
+  armed:u64 = call(b,extent,ticket,current,t,t) {"function":"f5"}
+  accepted:bool = compare.eq(armed,t)
+  branch accepted release(b,s,t,c,i,extent,current,ticket) fail()
+block release(rb:u64,rs:u64,rt:u64,rz:u64,ri:u64,re:u64,rn:u64,rk:u64)
+  commit:u64 = const() {"value":3}
+  left:u64 = call(rb,rs,rk,commit) {"function":"f3"}
+  no_task:u64 = call(rb,rs,rz,rt) {"function":"f2"}
+  early:u64 = call(rb,re,rk,rn,rz) {"function":"f6"}
+  eagain:u64 = const() {"value":18446744073709551605}
+  switched:bool = compare.eq(left,rt)
+  empty:bool = compare.eq(no_task,rz)
+  pending:bool = compare.eq(early,eagain)
+  sleep:bool = bool.and(switched,empty)
+  inactive:bool = bool.and(sleep,pending)
+  branch inactive wait(rb,rs,rt,rz,ri,re,rk) fail()
+block wait(wb:u64,ws:u64,wt:u64,wz:u64,wi:u64,we:u64,wk:u64)
+  limit:u64 = const() {"value":262144}
+  samples:u64 = call(limit) {"function":"f10"}
+  passed:bool = compare.ne(samples,wz)
+  branch passed resume(wb,ws,wt,wz,wi,we,wk,samples) fail()
+block resume(qb:u64,qs:u64,qt:u64,qz:u64,qi:u64,qe:u64,qk:u64,polls:u64)
+  woke:u64 = call(qb,qe,qk,qi,qz) {"function":"f6"}
+  unit:u64 = const() {"value":8}
+  off:u64 = int.mul.wrap(qi,unit)
+  first:u64 = int.add.wrap(qb,qe)
+  slot:u64 = int.add.wrap(first,off)
+  old:u64 = x86.atomic.cmpxchg64(slot,qz,polls)
+  status:u64 = bit.or(woke,old)
+  good:bool = compare.eq(status,qz)
+  branch good advance(qb,qs,qt,qz,qi) fail()
+block advance(ab:u64,asz:u64,at:u64,az:u64,ai:u64)
+  rounds:u64 = const() {"value":32}
+  next:u64 = int.add.wrap(ai,at)
+  more:bool = compare.lt(next,rounds)
+  branch more select(ab,asz,at,az,next) done(next)
+block done(total:u64)
+  ret(total)
+block refused()
+  enodev:u64 = const() {"value":18446744073709551597}
+  ret(enodev)
+block fail()
+  error:u64 = const() {"value":18446744073709551611}
+  ret(error)
+end
+fn f10(limit:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(limit:u64)
+  port:u16 = const() {"value":97}
+  original:u64 = x86.io.in8(port)
+  gate_mask:u64 = const() {"value":255}
+  writable:u64 = bit.and(original,gate_mask)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  sound:u64 = const() {"value":2}
+  state:u64 = bit.and(writable,sound)
+  quiet:bool = compare.eq(state,zero)
+  live:bool = compare.ne(limit,zero)
+  valid:bool = bool.and(quiet,live)
+  branch valid program(port,writable,zero,one,limit) fail()
+block program(control:u16,previous:u64,z:u64,unit:u64,budget:u64)
+  selector:u16 = const() {"value":67}
+  counter:u16 = const() {"value":66}
+  high:u8 = const() {"value":4}
+  low:u8 = const() {"value":169}
+  mode:u8 = const() {"value":176}
+  gate_word:u64 = bit.or(previous,unit)
+  gate:u8 = int.cast(gate_word) {"mode":"wrap"}
+  _ = x86.io.out8(control,gate)
+  _ = x86.io.out8(selector,mode)
+  _ = x86.io.out8(counter,low)
+  _ = x86.io.out8(counter,high)
+  mask:u64 = const() {"value":32}
+  jump poll(control,previous,z,unit,mask,budget,z)
+block poll(p:u16,old:u64,empty:u64,incr:u64,bit:u64,left:u64,count:u64)
+  value:u64 = x86.io.in8(p)
+  elapsed:u64 = bit.and(value,bit)
+  low_now:bool = compare.eq(elapsed,empty)
+  branch low_now again(p,old,empty,incr,bit,left,count) restore(p,old,count)
+block again(ap:u16,ao:u64,az:u64,ai:u64,am:u64,al:u64,ac:u64)
+  remaining:u64 = int.sub.wrap(al,ai)
+  next:u64 = int.add.wrap(ac,ai)
+  retry:bool = compare.ne(remaining,az)
+  branch retry poll(ap,ao,az,ai,am,remaining,next) restore(ap,ao,az)
+block restore(rp:u16,ro:u64,rc:u64)
+  prior:u8 = int.cast(ro) {"mode":"wrap"}
+  _ = x86.io.out8(rp,prior)
+  ret(rc)
+block fail()
+  no:u64 = const() {"value":0}
+  ret(no)
+end

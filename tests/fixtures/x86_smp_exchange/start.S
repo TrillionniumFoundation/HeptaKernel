@@ -97,6 +97,11 @@ enter64:
     .ifdef wrong_role
     xor $1,%edx
     .endif
+    .ifdef pit_timeout
+    call f9
+    mov %rax,bsp_return(%rip)
+    jmp dump
+    .endif
     .ifdef ready_set
     call f5
     .else
