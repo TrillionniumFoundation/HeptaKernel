@@ -326,6 +326,15 @@ def verify(build):
                 and matrix.hash_file(image / "pages-loader.o") == info["pages_sha256"] == prepare.PINS[2]
                 and info["compiler_sha256"] == prepare.contract.COMPILER
                 and info["metadata_sha256"] == digest(prepare.contract.metadata()), "image preparation identity")
+    if "compact_memory" in link["boot_resources"]:
+        import disk_init_compact_memory as allocation
+        require(matrix.hash_file(objects[79]) == allocation.ARCHIVED
+                and matrix.hash_file(objects[53]) == allocation.PMM_SHA
+                and matrix.hash_file(objects[56]) == allocation.CLAIM_SHA
+                and (image / "compact-memory.hepta").read_bytes() == allocation.source()
+                and link["boot_resources"]["compact_memory"] == allocation.evidence(), "allocator source identity")
+        objects[79] = image / "compact-memory.o"
+        require(matrix.hash_file(objects[79]) == allocation.OBJECT, "physical allocator identity")
     require(len(objects) == len(report["providers"]) == link["native_objects"] and
             {p.name: matrix.hash_file(p) for p in objects} == report["providers"], "provider inventory")
     source = compat.compose
