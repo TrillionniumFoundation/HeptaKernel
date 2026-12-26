@@ -79,11 +79,19 @@ def capture(build, wrapper, bootdir, querydir, *, families=FAMILIES, cases=boot.
     return lzma.compress(payload, preset=6)
 
 
-def restore(raw, build, wrapper, output, *, families=FAMILIES, cases=boot.EXPECTED):
+def decode_observations(raw, families):
+    # Only the local workload inventory can increase the budget. Each added
+    # family carries two boards of JSON, monitor traffic and a run receipt.
+    limit = min(32 << 20, (16 << 20) + max(0, len(families) - 88) * (128 << 10))
     unpack = lzma.LZMADecompressor(memlimit=64 << 20)
-    decoded = unpack.decompress(raw, max_length=16 << 20)
+    decoded = unpack.decompress(raw, max_length=limit + 1)
+    require(len(decoded) <= limit, "observation inventory exceeds byte budget")
     require(unpack.eof and not unpack.unused_data, "observation archive shape")
-    entries = strict_json(decoded)
+    return decoded
+
+
+def restore(raw, build, wrapper, output, *, families=FAMILIES, cases=boot.EXPECTED):
+    entries = strict_json(decode_observations(raw, families))
     require(set(entries) == set(layout(families, cases)), "observation inventory")
     bootdir, querydir = output / "boot", output / "query"
     reverse = [(y, x) for x, y in paths(build, wrapper, bootdir, querydir)]
