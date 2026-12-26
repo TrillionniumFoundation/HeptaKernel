@@ -52,7 +52,8 @@ def controls(args):
                              snapcall=cls.snapcall, import_exec=cls.imported, import_request=cls.initialized,
                              launch=guest.LAUNCH in cls.symbols, fault_capture=guest.FAULT_CAPTURE in cls.symbols,
                              callback_exit=guest.CALLBACK_EXIT in cls.symbols, framecall=guest.FRAMECALL in cls.symbols,
-                             frame_observe="callback_recovery_slot" in cls.symbols, prepared=guest.READY in cls.symbols)
+                             frame_observe="callback_recovery_slot" in cls.symbols, prepared=guest.READY in cls.symbols,
+                             descriptor_admit=guest.EARLY in cls.symbols)
             cls.callback_start = guest.FRAMECALL if cls.flags["framecall"] else guest.CALLBACK_EXIT
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
@@ -434,6 +435,53 @@ def controls(args):
                     self.assertTrue(changed != trace, "mutation did not change the trace")
                     with self.assertRaises(ValueError):
                         guest.check_trace(changed, self.symbols, "exit", stack_page=self.stack_page)
+
+        def test_descriptor_admission(self):
+            if not self.flags["descriptor_admit"]:
+                return
+            import disk_init_descriptor_admit as early
+            s = self.symbols
+            objects = [(args.build / name).read_bytes() for name in
+                       ("descriptor-admit.o", "descriptor-activate.o", "capture-admit.o")]
+            returned = early.verify([self.image], s, *objects)
+            self.assertEqual(returned, [s["early_descriptor_return"], s["early_capture_return"]])
+            for name in (guest.EARLY, guest.DESCRIPTOR, guest.CAPTURE, "user_context_request", "__kernel_start",
+                         "__writable_start", "native_disk_init_irq_user", "trap_0", "trap_255"):
+                with self.subTest(admission_target=name):
+                    changed = dict(s)
+                    changed[name] += 8
+                    with self.assertRaises(ValueError):
+                        early.verify([self.image], changed, *objects)
+            for label, addresses in (
+                    (".rodata", range(s["descriptor_request"], s["user_context_request"], 8)),
+                    (".text", [*range(s["memory_rsp_capture_site"], s["descriptor_activate_return"]),
+                               *(end - 4 for end in returned), s[guest.EARLY]]),
+                    (early.contract.SECTION, (0, 8, 16, 24, 32, 72, 344, 352, 392, 664, 672, 712, 984))):
+                original = self.image["sections"][label]
+                for address in addresses:
+                    with self.subTest(admission_section=label, position=address):
+                        data = bytearray(original["data"])
+                        data[address - original["address"]] ^= 1
+                        image = dict(self.image, sections=self.image["sections"].copy())
+                        image["sections"][label] = dict(original, data=bytes(data))
+                        with self.assertRaises(ValueError):
+                            early.verify([image], s, *objects)
+            rows = list(guest.TRACE.finditer(self.trace))
+            for i, (_, expected) in enumerate(guest.descriptor_trace(s) + guest.capture_trace(s)):
+                start, end = rows[i].start(), rows[i + 1].start()
+                with self.subTest(admission_entry=i):
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(self.trace[:start] + self.trace[end:], s, "dynamic")
+                for field, value in expected.items():
+                    if field == "RIP":
+                        continue
+                    old = f"{field:<3}={value:016x}"
+                    new = f"{field:<3}={value ^ (1 << 32):016x}"
+                    changed = self.trace[:start] + self.trace[start:end].replace(old, new, 1) + self.trace[end:]
+                    with self.subTest(admission_entry=i, register=field):
+                        self.assertNotEqual(changed, self.trace)
+                        with self.assertRaises(ValueError):
+                            guest.check_trace(changed, s, "dynamic")
 
         def test_descriptor_activation(self):
             if not self.descriptor:

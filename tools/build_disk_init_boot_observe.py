@@ -116,7 +116,7 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
                    capture_admit=False, exec_result=False, stop_outcome=False, anon_context=False, loader_context=False,
                    timer_roots=False, pages_loader=False, snapcall=False, import_exec=False,
                    import_request=False, launch=False, fault_capture=False, callback_exit=False, framecall=False,
-                   frame_observe=False, prepared=False):
+                   frame_observe=False, prepared=False, descriptor_admit=False):
     def rel(opcode, target):
         return opcode + struct.pack("<i", target - (start + len(code) + len(opcode) + 4))
 
@@ -162,7 +162,11 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
     elif timer_handoff:
         import disk_init_timer_handoff as timer
         timer.bind(image, s, fixed=timer_roots)
-    if descriptor:
+    if descriptor_admit:
+        import disk_init_descriptor_admit as early
+        require(descriptor and capture_admit, "combined admission needs both providers")
+        early.bind(image, s)
+    elif descriptor:
         import disk_init_descriptor_activate as tables
         tables.bind(image, s)
     if snapshot:
@@ -171,7 +175,7 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
     if anon_stack:
         import disk_init_anon_stack as anon
         anon.bind(image, s, context=anon_context, loader=loader_context, prepared=prepared)
-    if capture_admit:
+    if capture_admit and not descriptor_admit:
         import disk_init_capture_admit as capture
         capture.bind(image, s)
     if exec_result:
@@ -247,7 +251,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
           snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False,
-          ready_compiler=None):
+          ready_compiler=None, admit_compiler=None):
     require(file_ops_compiler is not None or file_profile == "mknod", "missing split provider")
     require(file_ops_compiler is None or usercopy == "signal-wait", "file operations require signal-wait")
     timer_handoff = timer_compiler is not None
@@ -269,6 +273,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     require(type(anon_context) is bool and (not anon_context or anon_stack),
             "user context startup requires an Anon-call compiler")
     capture_admit = capture_compiler is not None
+    descriptor_admit = admit_compiler is not None
+    require(not descriptor_admit or (descriptor and capture_admit),
+            "descriptor admission requires --descriptor-compiler and --capture-compiler")
     loader_context = loader_compiler is not None
     pages_loader = pages_compiler is not None
     require(not pages_loader or loader_context, "Load-call requires --loader-compiler")
@@ -413,6 +420,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         import disk_init_prepare_user as ready
         caller = ready.compose(caller)
         ready_object = ready.compile_owner(output, ready_compiler, anon_object, timer_object)
+    if descriptor_admit:
+        import disk_init_descriptor_admit as early
+        caller = early.compose(caller)
+        admit_object = early.compile_owner(output, admit_compiler, descriptor_part[0], capture_object)
     source.write_text(caller)
     if frame_bridge is not None:
         require(objects[26].name == "026-frame-bridge.o", "frame bridge index differs")
@@ -472,6 +483,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         objects.append(timer_object)
     if prepared:
         objects.append(ready_object)
+    if descriptor_admit:
+        objects.append(admit_object)
     if activation:
         objects.append(activation_object)
     if coordinated:
@@ -508,7 +521,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         bind_transport(parsed, symbols, base, observe, coordinated, activation, resources,
                        resource_phase, timer_handoff, descriptor, snapshot, anon_stack, capture_admit, exec_result,
                        stop_outcome, anon_context, loader_context, timer_roots, pages_loader, snapcall, import_exec,
-                       import_request, launch, fault_capture, callback_exit, framecall, frame_observe, prepared)
+                       import_request, launch, fault_capture, callback_exit, framecall, frame_observe, prepared, descriptor_admit)
     if timer_handoff:
         if launch:
             timer_info = setup.metadata(objects, pinned, images, symbols, timer_object)
@@ -566,6 +579,11 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         require([call["target"] for call in rows[index]["relocations"]] == [anon.SYMBOL, timer.SYMBOL] and
                 pinned[index] == ready.contract.OBJECT, "prepare-user closure differs")
         ready.verify(images, symbols, ready_object.read_bytes(), anon_object.read_bytes(), timer_object.read_bytes())
+    if descriptor_admit:
+        index = objects.index(admit_object)
+        require([call["target"] for call in rows[index]["relocations"]] == [tables.SYMBOL, capture.SYMBOL] and
+                pinned[index] == early.contract.OBJECT, "descriptor admission closure differs")
+        early.verify(images, symbols, admit_object.read_bytes(), descriptor_part[0].read_bytes(), capture_object.read_bytes())
     calls = sum(len(r["relocations"]) for r in rows)
     if coordinated:
         require([call["target"] for call in rows[-1]["relocations"]] == list(memory.PROVIDERS)
@@ -590,7 +608,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if frame_bridge is None:
         require(calls == 130 + 2 * coordinated + 3 * activation + 5 * resources + timer_handoff + launch + snapcall + import_exec +
                 3 * descriptor + 2 * anon_stack + capture_admit + 2 * exec_result + anon_context + 2 * pages_loader +
-                2 * callback_exit + 2 * framecall + frame_observe + 2 * prepared, "original call inventory differs")
+                2 * callback_exit + 2 * framecall + frame_observe + 2 * prepared + 2 * descriptor_admit, "original call inventory differs")
     bindings = [dict(bits=parsed["bits"], native=rows) for parsed in images]
     executable = dict(linked=boot.identity(linked), image=boot.identity(image),
                       executable_binding=dict(images=bindings))
@@ -643,7 +661,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                   assembly_calls=(31 if observe else 26) - coordinated - activation - 3 * resources
                   - (observe and resource_phase) - (observe and timer_handoff) - (observe and capture_admit)
                   - (observe and exec_result) - (observe and stop_outcome) - descriptor - snapshot
-                  - anon_stack - anon_context - pages_loader - snapcall - import_exec - launch - fault_capture - callback_exit - framecall - frame_observe - prepared,
+                  - anon_stack - anon_context - pages_loader - snapcall - import_exec - launch - fault_capture - callback_exit - framecall - frame_observe - prepared - descriptor_admit,
                   caller_sha256=digest(source),
                   frame_bridge_sha256=pinned[26], replaced_frame_bridge=frame_bridge is not None,
                   source_sha256=digest(SOURCE) if observe else None,
@@ -805,6 +823,14 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 digest(core_compiler) == capture_info["core_sha256"] and
                 digest(capture_object) == capture_info["object_sha256"], "capture inputs changed")
         report["capture_admit"] = dict(capture_info, bytes_including_call=functions[capture.SYMBOL] + 8)
+    if descriptor_admit:
+        require(early.contract.SYMBOL in functions and tables.SYMBOL in functions and
+                digest(early.SOURCE) == early.SOURCE_SHA and digest(admit_compiler) == early.contract.COMPILER and
+                digest(admit_object) == early.contract.OBJECT, "descriptor admission inputs differ")
+        report["descriptor_admit"] = dict(source_sha256=early.SOURCE_SHA, object_sha256=early.contract.OBJECT,
+                compiler_sha256=early.contract.COMPILER, descriptor_sha256=early.contract.DESCRIPTOR_SHA,
+                capture_sha256=early.contract.CAPTURE_SHA, metadata_sha256=boot.sha(early.contract.metadata()),
+                bytes_including_call=functions[early.contract.SYMBOL] + 8)
     if exec_result:
         functions = {row["name"]: row["bytes"] for row in proofs["boot"]["functions"]}
         require(all(name in functions for name in (execute.SYMBOL, *graph_owner.PROVIDERS))
@@ -864,6 +890,7 @@ if __name__ == "__main__":
     parser.add_argument("--resource-compiler", type=Path, help="one bootcall from allocation to device RAM")
     parser.add_argument("--resource-phase", action="store_true", help="publish phase 2 inside HIA resource startup")
     parser.add_argument("--timer-compiler", type=Path, help="publish phase 11 after timer success in HIA")
+    parser.add_argument("--admit-compiler", type=Path, help="activate tables and admit memory from HIA")
     parser.add_argument("--descriptor-compiler", type=Path, help="construct and activate IDT/TSS in one HIA entry")
     parser.add_argument("--snapshot-compiler", type=Path, help="read the disk and publish import readiness in HIA")
     parser.add_argument("--anon-compiler", type=Path, help="initialize anonymous memory and the initial stack in HIA")
@@ -890,7 +917,7 @@ if __name__ == "__main__":
                            activation_compiler=args.activation_compiler,
                            resource_compiler=args.resource_compiler,
                            resource_phase=args.resource_phase, timer_compiler=args.timer_compiler,
-                           descriptor_compiler=args.descriptor_compiler,
+                           descriptor_compiler=args.descriptor_compiler, admit_compiler=args.admit_compiler,
                            snapshot_compiler=args.snapshot_compiler, anon_compiler=args.anon_compiler,
                            capture_compiler=args.capture_compiler, exec_compiler=args.exec_compiler,
                            stop_compiler=args.stop_compiler, anon_context=args.anon_context,

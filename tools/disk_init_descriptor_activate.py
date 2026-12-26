@@ -86,7 +86,7 @@ descriptor_activate_call_return:
     return caller
 
 
-def bind(image, s):
+def bind_roots(image, s):
     request, idt = s["descriptor_request"], s["idt"]
     require(s["descriptor_idtr_address"] == request + 2128 == s["user_context_request"] - 8 and
             s["idt_ptr"] + 10 <= request and request + 2136 <= s["__writable_start"] and
@@ -104,6 +104,10 @@ def bind(image, s):
             "activation observations outside zero-filled writable extent")
     require("descriptors_call_site" not in s and "activation_start_call_site" not in s,
             "old table caller present")
+
+
+def bind(image, s):
+    bind_roots(image, s)
     start = s["descriptor_activate_arguments_site"]
     code = bytearray()
 

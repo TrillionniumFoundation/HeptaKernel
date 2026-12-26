@@ -1,0 +1,52 @@
+hia-asm.v1 hepta.hia.program.admitcall.v1 selfhost_elf
+exports(native_disk_init_descriptor_admit)
+import native_disk_init_descriptor_activate(readbuf,mutbuf,mutbuf) -> (u64) effects(privilege,read,write,trap)
+import native_disk_init_capture_admit(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_disk_init_descriptor_admit(low:readbuf,high:readbuf,storage:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(low:readbuf,high:readbuf,storage:mutbuf)
+  low_bytes:usize = buffer.len(low)
+  smallest:usize = const() {"value":1050712}
+  limit:usize = const() {"value":4194304}
+  small:bool = compare.lt(low_bytes,smallest)
+  large:bool = compare.lt(limit,low_bytes)
+  outside:bool = bool.or(small,large)
+  branch outside invalid() check(low,high,storage,low_bytes)
+block check(mapped:readbuf,window:readbuf,work:mutbuf,end:usize)
+  total:usize = buffer.len(work)
+  extent:usize = const() {"value":184320}
+  valid:bool = compare.eq(total,extent)
+  branch valid activate(mapped,window,work,end) invalid()
+block activate(readable:readbuf,upper:readbuf,area:mutbuf,after_request:usize)
+  request_bytes:usize = const() {"value":2136}
+  request_at:usize = int.sub.wrap(after_request,request_bytes)
+  idt_at:usize = const() {"value":151552}
+  idt_bytes:usize = const() {"value":4248}
+  gdt_at:usize = const() {"value":0}
+  gdt_bytes:usize = const() {"value":72}
+  request:readbuf = borrow.read_range(readable,request_at,request_bytes)
+  idt:mutbuf = borrow.mut_range(area,idt_at,idt_bytes)
+  gdt:mutbuf = borrow.mut_range(area,gdt_at,gdt_bytes)
+  status:u64 = call(request,idt,gdt) {"function":"native_disk_init_descriptor_activate"}
+  _ = loan.end(gdt)
+  _ = loan.end(idt)
+  _ = loan.end(request)
+  zero:u64 = const() {"value":0}
+  enabled:bool = compare.eq(status,zero)
+  branch enabled admit(readable,upper,area) refused(status)
+block admit(memory:readbuf,loader:readbuf,owned:mutbuf)
+  base:usize = const() {"value":0}
+  low_size:usize = const() {"value":1048576}
+  state_at:usize = const() {"value":80}
+  state_size:usize = const() {"value":184240}
+  first:readbuf = borrow.read_range(memory,base,low_size)
+  state:mutbuf = borrow.mut_range(owned,state_at,state_size)
+  admitted:u64 = call(first,loader,state) {"function":"native_disk_init_capture_admit"}
+  _ = loan.end(state)
+  _ = loan.end(first)
+  ret(admitted)
+block refused(error:u64)
+  ret(error)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end

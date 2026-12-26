@@ -69,12 +69,16 @@ capture_admit_call_site:
 """ + source[right:]
 
 
-def bind(image, s):
+def bind_roots(s):
     root = s["boot_request"]
     require(root == 0x400050 and s["runtime_state"] == root + 32 and
             s["boot_work"] == root + 167856 and s["boot_stack"] == root + 184240 and
             s["boot_top"] == s["boot_stack"] + 65536 and
             s["boot_top"] <= s["__kernel_end"] <= 0x5DF000, "memory admission geometry differs")
+
+
+def bind(image, s):
+    bind_roots(s)
     start = s["capture_admit_arguments_site"]
     require(start == s["memory_rsp_capture_site"] == s["descriptor_activate_return"] and
             "memory_call_site" not in s and "boot_observe_capture_call" not in s,
