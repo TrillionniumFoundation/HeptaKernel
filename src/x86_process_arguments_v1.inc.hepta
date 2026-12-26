@@ -1,0 +1,266 @@
+fn f22(frame:u64,id:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64,id:u64)
+  z:u64 = const() {"value":0}
+  two:u64 = const() {"value":2}
+  root:u64 = x86.cr3.read()
+  child_root:u64 = const() {"value":4202496}
+  child:bool = compare.eq(id,two)
+  active:bool = compare.eq(root,child_root)
+  valid:bool = bool.and(child,active)
+  branch valid request(frame,root,z) invalid()
+block request(f:u64,r:u64,nil:u64)
+  di:u64 = const() {"value":72}
+  ap:u64 = int.add.wrap(f,di)
+  path:u64 = x86.atomic.cmpxchg64(ap,nil,nil)
+  data:u64 = const() {"value":1073746032}
+  ok:bool = compare.eq(path,data)
+  branch ok lookup(f,r,path,nil) fault()
+block lookup(fp:u64,cr:u64,addr:u64,blank:u64)
+  name:u64 = x86.atomic.cmpxchg64(addr,blank,blank)
+  expected:u64 = const() {"value":28268922359083823}
+  known:bool = compare.eq(name,expected)
+  branch known prepare(fp,cr,blank) missing()
+block prepare(old_frame:u64,old_cr:u64,empty:u64)
+  table:u64 = const() {"value":4366336}
+  mask:u64 = const() {"value":4095}
+  expected_flags:u64 = const() {"value":37}
+  low:u64 = const() {"value":1048576}
+  high:u64 = const() {"value":3145728}
+  prior:u64 = x86.atomic.cmpxchg64(table,empty,empty)
+  flags:u64 = bit.and(prior,mask)
+  ro:bool = compare.eq(flags,expected_flags)
+  above:bool = compare.ge(prior,low)
+  below:bool = compare.lt(prior,high)
+  inside:bool = bool.and(above,below)
+  normal:bool = bool.and(ro,inside)
+  branch normal file(old_frame,old_cr,table,prior,expected_flags,empty) invalid()
+block file(fr:u64,rt:u64,pte:u64,prev:u64,fl:u64,none:u64)
+  length:u64 = const() {"value":4096}
+  old_base:u64 = int.sub.wrap(prev,fl)
+  source:u64 = int.add.wrap(old_base,length)
+  result:u64 = call(source) {"function":"f23"}
+  parsed:bool = compare.eq(result,none)
+  branch parsed vectors(fr,rt,pte,prev,source,none) invalid()
+block vectors(fr0:u64,rt0:u64,pt0:u64,old0:u64,src0:u64,z0:u64)
+  si:u64 = const() {"value":80}
+  dx:u64 = const() {"value":88}
+  bp:u64 = int.add.wrap(fr0,si)
+  cp:u64 = int.add.wrap(fr0,dx)
+  argv:u64 = x86.atomic.cmpxchg64(bp,z0,z0)
+  envp:u64 = x86.atomic.cmpxchg64(cp,z0,z0)
+  either:u64 = bit.or(argv,envp)
+  absent:bool = compare.eq(either,z0)
+  branch absent replace(fr0,rt0,pt0,old0,src0,z0,z0,z0,z0,z0) spans(fr0,rt0,pt0,old0,src0,z0,argv,envp)
+block spans(fr1:u64,rt1:u64,pt1:u64,old1:u64,src1:u64,z1:u64,ap1:u64,ep1:u64)
+  last_argv:u64 = const() {"value":1073749992}
+  last_envp:u64 = const() {"value":1073750000}
+  aa:u64 = call(ap1,last_argv) {"function":"f27"}
+  ae:u64 = call(ep1,last_envp) {"function":"f27"}
+  both:u64 = bit.and(aa,ae)
+  unit:u64 = const() {"value":1}
+  safe:bool = compare.eq(both,unit)
+  branch safe lists(fr1,rt1,pt1,old1,src1,z1,ap1,ep1) fault()
+block lists(fr2:u64,rt2:u64,pt2:u64,old2:u64,src2:u64,z2:u64,ap2:u64,ep2:u64)
+  step:u64 = const() {"value":8}
+  nextarg:u64 = int.add.wrap(ap2,step)
+  endarg:u64 = int.add.wrap(nextarg,step)
+  endenv:u64 = int.add.wrap(ep2,step)
+  aend:u64 = x86.atomic.cmpxchg64(endarg,z2,z2)
+  eend:u64 = x86.atomic.cmpxchg64(endenv,z2,z2)
+  endings:u64 = bit.or(aend,eend)
+  done:bool = compare.eq(endings,z2)
+  branch done items(fr2,rt2,pt2,old2,src2,z2,ap2,nextarg,ep2) large()
+block items(fr3:u64,rt3:u64,pt3:u64,old3:u64,src3:u64,z3:u64,a0:u64,a1:u64,e0:u64)
+  p0:u64 = x86.atomic.cmpxchg64(a0,z3,z3)
+  p1:u64 = x86.atomic.cmpxchg64(a1,z3,z3)
+  p2:u64 = x86.atomic.cmpxchg64(e0,z3,z3)
+  last:u64 = const() {"value":1073750008}
+  good0:u64 = call(p0,last) {"function":"f27"}
+  good1:u64 = call(p1,last) {"function":"f27"}
+  good2:u64 = call(p2,last) {"function":"f27"}
+  good01:u64 = bit.and(good0,good1)
+  good:u64 = bit.and(good01,good2)
+  one:u64 = const() {"value":1}
+  readable:bool = compare.eq(good,one)
+  branch readable strings(fr3,rt3,pt3,old3,src3,z3,p0,p1,p2,one) fault()
+block strings(fr4:u64,rt4:u64,pt4:u64,old4:u64,src4:u64,z4:u64,ptr0:u64,ptr1:u64,ptr2:u64,mode:u64)
+  s0:u64 = call(ptr0) {"function":"f28"}
+  s1:u64 = call(ptr1) {"function":"f28"}
+  s2:u64 = call(ptr2) {"function":"f28"}
+  max:u64 = const() {"value":18446744073709551615}
+  big0:bool = compare.eq(s0,max)
+  big1:bool = compare.eq(s1,max)
+  big2:bool = compare.eq(s2,max)
+  big01:bool = bool.or(big0,big1)
+  big:bool = bool.or(big01,big2)
+  branch big large() replace(fr4,rt4,pt4,old4,src4,z4,mode,s0,s1,s2)
+block large()
+  e2big:u64 = const() {"value":18446744073709551609}
+  ret(e2big)
+block replace(out:u64,rootptr:u64,slot:u64,old:u64,image:u64,nothing:u64,filled:u64,str0:u64,str1:u64,str2:u64)
+  perms:u64 = const() {"value":5}
+  next:u64 = bit.or(image,perms)
+  word:u64 = x86.atomic.cmpxchg64(slot,old,next)
+  owned:bool = compare.eq(word,old)
+  branch owned activate(out,rootptr,nothing,filled,str0,str1,str2) invalid()
+block activate(saved:u64,newroot:u64,null:u64,full:u64,v0:u64,v1:u64,v2:u64)
+  _ = x86.cr3.write(newroot)
+  user:u64 = const() {"value":1073745920}
+  count:u64 = const() {"value":8192}
+  registers:u64 = const() {"value":112}
+  wipe:u64 = call(user,count) {"function":"f24"}
+  clear:u64 = call(saved,registers) {"function":"f24"}
+  has_none:bool = compare.eq(full,null)
+  a:u64 = bit.or(wipe,clear)
+  branch has_none fallback(saved,a,null) populated(saved,a,v0,v1,v2)
+block fallback(oldframe:u64,err0:u64,nil0:u64)
+  bare:u64 = call(nil0) {"function":"f25"}
+  bare_sp:u64 = const() {"value":1073754016}
+  jump finish(oldframe,err0,bare,bare_sp)
+block populated(newframe:u64,err1:u64,w0:u64,w1:u64,w2:u64)
+  rich:u64 = call(w0,w1,w2) {"function":"f29"}
+  rich_sp:u64 = const() {"value":1073753952}
+  jump finish(newframe,err1,rich,rich_sp)
+block finish(target:u64,prior_error:u64,stack:u64,sp:u64)
+  context:u64 = call(target,sp) {"function":"f26"}
+  b:u64 = bit.or(stack,context)
+  error:u64 = bit.or(prior_error,b)
+  ret(error)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block missing()
+  enoent:u64 = const() {"value":18446744073709551614}
+  ret(enoent)
+block invalid()
+  enoexec:u64 = const() {"value":18446744073709551608}
+  ret(enoexec)
+end
+fn f27(ptr:u64,last:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(ptr:u64,last:u64)
+  begin:u64 = const() {"value":1073745920}
+  mask:u64 = const() {"value":7}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  low:u64 = bit.and(ptr,mask)
+  aligned:bool = compare.eq(low,zero)
+  above:bool = compare.ge(ptr,begin)
+  below:bool = compare.le(ptr,last)
+  inside:bool = bool.and(above,below)
+  valid:bool = bool.and(inside,aligned)
+  answer:u64 = select(valid,one,zero)
+  ret(answer)
+end
+fn f28(pointer:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(pointer:u64)
+  nil:u64 = const() {"value":0}
+  over:u64 = const() {"value":18446744073709551615}
+  raw:u64 = x86.atomic.cmpxchg64(pointer,nil,nil)
+  mask7:u64 = const() {"value":18374686479671623680}
+  keep7:u64 = const() {"value":72057594037927935}
+  byte7:u64 = bit.and(raw,mask7)
+  nul7:bool = compare.eq(byte7,nil)
+  part7:u64 = bit.and(raw,keep7)
+  str7:u64 = select(nul7,part7,over)
+  mask6:u64 = const() {"value":71776119061217280}
+  keep6:u64 = const() {"value":281474976710655}
+  byte6:u64 = bit.and(raw,mask6)
+  nul6:bool = compare.eq(byte6,nil)
+  part6:u64 = bit.and(raw,keep6)
+  str6:u64 = select(nul6,part6,str7)
+  mask5:u64 = const() {"value":280375465082880}
+  keep5:u64 = const() {"value":1099511627775}
+  byte5:u64 = bit.and(raw,mask5)
+  nul5:bool = compare.eq(byte5,nil)
+  part5:u64 = bit.and(raw,keep5)
+  str5:u64 = select(nul5,part5,str6)
+  mask4:u64 = const() {"value":1095216660480}
+  keep4:u64 = const() {"value":4294967295}
+  byte4:u64 = bit.and(raw,mask4)
+  nul4:bool = compare.eq(byte4,nil)
+  part4:u64 = bit.and(raw,keep4)
+  str4:u64 = select(nul4,part4,str5)
+  mask3:u64 = const() {"value":4278190080}
+  keep3:u64 = const() {"value":16777215}
+  byte3:u64 = bit.and(raw,mask3)
+  nul3:bool = compare.eq(byte3,nil)
+  part3:u64 = bit.and(raw,keep3)
+  str3:u64 = select(nul3,part3,str4)
+  mask2:u64 = const() {"value":16711680}
+  keep2:u64 = const() {"value":65535}
+  byte2:u64 = bit.and(raw,mask2)
+  nul2:bool = compare.eq(byte2,nil)
+  part2:u64 = bit.and(raw,keep2)
+  str2:u64 = select(nul2,part2,str3)
+  mask1:u64 = const() {"value":65280}
+  keep1:u64 = const() {"value":255}
+  byte1:u64 = bit.and(raw,mask1)
+  nul1:bool = compare.eq(byte1,nil)
+  part1:u64 = bit.and(raw,keep1)
+  str1:u64 = select(nul1,part1,str2)
+  mask0:u64 = const() {"value":255}
+  keep0:u64 = const() {"value":0}
+  byte0:u64 = bit.and(raw,mask0)
+  nul0:bool = compare.eq(byte0,nil)
+  part0:u64 = bit.and(raw,keep0)
+  str0:u64 = select(nul0,part0,str1)
+  ret(str0)
+end
+fn f29(first:u64,second:u64,env:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(first:u64,second:u64,env:u64)
+  zero:u64 = const() {"value":0}
+  stack:u64 = const() {"value":1073753952}
+  off0:u64 = const() {"value":0}
+  val0:u64 = const() {"value":2}
+  arg0:u64 = int.add.wrap(stack,off0)
+  old0:u64 = x86.atomic.cmpxchg64(arg0,zero,val0)
+  dirty0:u64 = bit.or(zero,old0)
+  off1:u64 = const() {"value":8}
+  val1:u64 = const() {"value":1073754088}
+  arg1:u64 = int.add.wrap(stack,off1)
+  old1:u64 = x86.atomic.cmpxchg64(arg1,zero,val1)
+  dirty1:u64 = bit.or(dirty0,old1)
+  off2:u64 = const() {"value":16}
+  val2:u64 = const() {"value":1073754096}
+  arg2:u64 = int.add.wrap(stack,off2)
+  old2:u64 = x86.atomic.cmpxchg64(arg2,zero,val2)
+  dirty2:u64 = bit.or(dirty1,old2)
+  off4:u64 = const() {"value":32}
+  val4:u64 = const() {"value":1073754104}
+  arg4:u64 = int.add.wrap(stack,off4)
+  old4:u64 = x86.atomic.cmpxchg64(arg4,zero,val4)
+  dirty4:u64 = bit.or(dirty2,old4)
+  off6:u64 = const() {"value":48}
+  val6:u64 = const() {"value":6}
+  arg6:u64 = int.add.wrap(stack,off6)
+  old6:u64 = x86.atomic.cmpxchg64(arg6,zero,val6)
+  dirty6:u64 = bit.or(dirty4,old6)
+  off7:u64 = const() {"value":56}
+  val7:u64 = const() {"value":4096}
+  arg7:u64 = int.add.wrap(stack,off7)
+  old7:u64 = x86.atomic.cmpxchg64(arg7,zero,val7)
+  dirty7:u64 = bit.or(dirty6,old7)
+  off8:u64 = const() {"value":64}
+  val8:u64 = const() {"value":9}
+  arg8:u64 = int.add.wrap(stack,off8)
+  old8:u64 = x86.atomic.cmpxchg64(arg8,zero,val8)
+  dirty8:u64 = bit.or(dirty7,old8)
+  off9:u64 = const() {"value":72}
+  val9:u64 = const() {"value":1073742016}
+  arg9:u64 = int.add.wrap(stack,off9)
+  old9:u64 = x86.atomic.cmpxchg64(arg9,zero,val9)
+  dirty9:u64 = bit.or(dirty8,old9)
+  off17:u64 = const() {"value":136}
+  arg17:u64 = int.add.wrap(stack,off17)
+  old17:u64 = x86.atomic.cmpxchg64(arg17,zero,first)
+  dirty17:u64 = bit.or(dirty9,old17)
+  off18:u64 = const() {"value":144}
+  arg18:u64 = int.add.wrap(stack,off18)
+  old18:u64 = x86.atomic.cmpxchg64(arg18,zero,second)
+  dirty18:u64 = bit.or(dirty17,old18)
+  off19:u64 = const() {"value":152}
+  arg19:u64 = int.add.wrap(stack,off19)
+  old19:u64 = x86.atomic.cmpxchg64(arg19,zero,env)
+  dirty19:u64 = bit.or(dirty18,old19)
+  ret(dirty19)
+end
