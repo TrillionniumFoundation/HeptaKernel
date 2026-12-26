@@ -87,7 +87,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "personality": (4374, 192),
                "membarrier": (24586, 226),
                "itimer": (4726, 527),
-               "accounting_ops": (4640, 461)}
+               "accounting_ops": (4640, 461),
+               "cachestat": (9965, 960)}
 
 
 def extra_programs(selection):

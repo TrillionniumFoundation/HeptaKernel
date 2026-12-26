@@ -177,6 +177,11 @@ OBJECTS = {
                     "a2d5bcd779b8cf660aecec7d1e1cf61b6e35f010b3f134e5c9c50c0c73f4570d",
                     "75aa07766d8ef3e65e912b1fb4273ddf724c4e17a83c605904bcc34b54bb360e",
                     "3bf5a2365781d4e4348541abbebcb37291ab8150e7015ce220f4b72fbb902803"),
+    "cachestat": ("9430c49dee67b3b8e784d32c3f39296446527808685b481e53cb1c4b7d7b0847",
+                    "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
+                    "a2d5bcd779b8cf660aecec7d1e1cf61b6e35f010b3f134e5c9c50c0c73f4570d",
+                    "75aa07766d8ef3e65e912b1fb4273ddf724c4e17a83c605904bcc34b54bb360e",
+                    "34d87075e572fd23115d483fab3e83a129333647cce81bec64122a10fc7af0b9"),
 }
 
 
@@ -341,6 +346,9 @@ def source(profile="mknod"):
     if stage >= 51:
         import build_disk_init_accounting_ops as accounting_ops
         pair = accounting_ops.augment(*pair)
+    if stage >= 52:
+        import build_disk_init_cachestat as cachestat
+        pair = cachestat.augment(*pair)
     return pair
 
 
