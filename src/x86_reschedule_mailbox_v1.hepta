@@ -1,0 +1,188 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0,f1,f2)
+fn f0(base:u64,length:u64,cpu:u64,ticket:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,length:u64,cpu:u64,ticket:u64)
+  lane:u64 = call(base,length,cpu) {"function":"f4"}
+  slot:u64 = call(base,cpu,ticket) {"function":"f3"}
+  zero:u64 = const() {"value":0}
+  table_ok:bool = compare.ne(lane,zero)
+  task_ok:bool = compare.ne(slot,zero)
+  valid:bool = bool.and(table_ok,task_ok)
+  branch valid inspect(base,lane,slot,ticket,zero) fail()
+block inspect(table:u64,p:u64,s:u64,key:u64,z:u64)
+  current:u64 = x86.atomic.cmpxchg64(s,z,z)
+  empty:bool = compare.eq(current,z)
+  branch empty hold(p,s,key,current,z) previous(table,p,s,key,current,z)
+block previous(root:u64,lp:u64,sp:u64,next:u64,old:u64,blank:u64)
+  tag:u64 = const() {"value":4}
+  one:u64 = const() {"value":1}
+  prior:u64 = int.sub.wrap(old,tag)
+  shift:u64 = const() {"value":16}
+  bits:u64 = const() {"value":255}
+  serial:u64 = const() {"value":24}
+  high:u64 = int.shr.checked(prior,shift)
+  owner:u64 = bit.and(high,bits)
+  cpu_id:u64 = int.sub.wrap(owner,one)
+  address:u64 = call(root,cpu_id,prior) {"function":"f3"}
+  before:u64 = int.shr.checked(prior,serial)
+  after:u64 = int.shr.checked(next,serial)
+  same:bool = compare.eq(address,sp)
+  newer:bool = compare.gt(after,before)
+  fresh:bool = bool.and(same,newer)
+  branch fresh hold(lp,sp,next,old,blank) fail()
+block hold(a:u64,b:u64,t:u64,expected:u64,nil:u64)
+  posted:u64 = const() {"value":1}
+  request:u64 = bit.or(t,posted)
+  was:u64 = x86.atomic.cmpxchg64(b,expected,request)
+  won:bool = compare.eq(was,expected)
+  branch won publish(a,b,t,expected,nil,request) fail()
+block publish(dest:u64,guard:u64,k:u64,restore:u64,none0:u64,pending:u64)
+  seen:u64 = x86.atomic.cmpxchg64(dest,none0,pending)
+  accepted:bool = compare.eq(seen,none0)
+  branch accepted finish(k) undo(guard,pending,restore)
+block undo(ptr:u64,from:u64,to:u64)
+  prior_value:u64 = x86.atomic.cmpxchg64(ptr,from,to)
+  returned:bool = compare.eq(prior_value,from)
+  branch returned fail() fault()
+block finish(value:u64)
+  ret(value)
+block fault()
+  conflict:u64 = const() {"value":18446744073709551615}
+  ret(conflict)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
+fn f1(base:u64,length:u64,actor:u64,cpu:u64,state:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,length:u64,actor:u64,cpu:u64,state:u64)
+  lane:u64 = call(base,length,cpu) {"function":"f4"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  partner:u64 = bit.xor(cpu,one)
+  resolver:bool = compare.eq(actor,partner)
+  owner:bool = compare.eq(actor,cpu)
+  posted:bool = compare.eq(state,one)
+  ready:bool = compare.eq(state,two)
+  peer_role:bool = bool.and(resolver,posted)
+  owner_role:bool = bool.and(owner,ready)
+  allowed:bool = bool.or(peer_role,owner_role)
+  exists:bool = compare.ne(lane,zero)
+  valid:bool = bool.and(allowed,exists)
+  branch valid inspect(base,lane,cpu,state,zero,one) fail()
+block inspect(table:u64,p:u64,c:u64,tag:u64,z:u64,unit:u64)
+  current:u64 = x86.atomic.cmpxchg64(p,z,z)
+  key:u64 = int.sub.wrap(current,tag)
+  slot:u64 = call(table,c,key) {"function":"f3"}
+  found:bool = compare.ne(slot,z)
+  branch found confirm(slot,key,z,unit) fail()
+block confirm(ptr:u64,k:u64,nil:u64,first:u64)
+  expected:u64 = bit.or(k,first)
+  observed:u64 = x86.atomic.cmpxchg64(ptr,nil,nil)
+  held:bool = compare.eq(observed,expected)
+  result:u64 = select(held,k,nil)
+  ret(result)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
+fn f2(base:u64,length:u64,actor:u64,cpu:u64,ticket:u64,state:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,length:u64,actor:u64,cpu:u64,ticket:u64,state:u64)
+  active:u64 = call(base,length,actor,cpu,state) {"function":"f1"}
+  zero:u64 = const() {"value":0}
+  nonzero:bool = compare.ne(active,zero)
+  exact:bool = compare.eq(active,ticket)
+  valid:bool = bool.and(nonzero,exact)
+  branch valid advance(base,length,cpu,ticket,state,zero) fail()
+block advance(table:u64,n:u64,c:u64,key:u64,tag:u64,z:u64)
+  lane:u64 = call(table,n,c) {"function":"f4"}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  posted:bool = compare.eq(tag,one)
+  expected:u64 = bit.or(key,tag)
+  ready:u64 = bit.or(key,two)
+  desired:u64 = select(posted,ready,z)
+  before:u64 = x86.atomic.cmpxchg64(lane,expected,desired)
+  changed:bool = compare.eq(before,expected)
+  branch changed commit(table,c,key,one,posted) fail()
+block commit(root:u64,id:u64,k:u64,unit:u64,signal:bool)
+  branch signal finish(k) release(root,id,k,unit)
+block release(b:u64,owner:u64,t:u64,first:u64)
+  slot:u64 = call(b,owner,t) {"function":"f3"}
+  done:u64 = const() {"value":4}
+  reserved:u64 = bit.or(t,first)
+  complete:u64 = bit.or(t,done)
+  observed:u64 = x86.atomic.cmpxchg64(slot,reserved,complete)
+  held:bool = compare.eq(observed,reserved)
+  branch held finish(t) fault()
+block finish(value:u64)
+  ret(value)
+block fault()
+  conflict:u64 = const() {"value":18446744073709551615}
+  ret(conflict)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
+fn f3(base:u64,cpu:u64,ticket:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,cpu:u64,ticket:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  eight:u64 = const() {"value":8}
+  sixteen:u64 = const() {"value":16}
+  shift:u64 = const() {"value":24}
+  byte:u64 = const() {"value":255}
+  maximum:u64 = const() {"value":64}
+  last:u64 = const() {"value":549755813886}
+  origin:u64 = const() {"value":504}
+  flags:u64 = bit.and(ticket,byte)
+  task_bits:u64 = int.shr.checked(ticket,eight)
+  task:u64 = bit.and(task_bits,byte)
+  cpu_bits:u64 = int.shr.checked(ticket,sixteen)
+  owner:u64 = bit.and(cpu_bits,byte)
+  generation:u64 = int.shr.checked(ticket,shift)
+  actual:u64 = int.add.wrap(cpu,one)
+  shape:bool = compare.eq(flags,zero)
+  same:bool = compare.eq(owner,actual)
+  known:bool = compare.lt(cpu,maximum)
+  nonzero:bool = compare.gt(task,zero)
+  bounded:bool = compare.le(task,maximum)
+  started:bool = compare.ge(generation,two)
+  room:bool = compare.le(generation,last)
+  task_ok:bool = bool.and(nonzero,bounded)
+  identity:bool = bool.and(same,known)
+  fields:bool = bool.and(task_ok,identity)
+  epoch:bool = bool.and(started,room)
+  fresh:bool = bool.and(shape,epoch)
+  valid:bool = bool.and(fields,fresh)
+  offset:u64 = int.mul.wrap(task,eight)
+  area:u64 = int.add.wrap(base,origin)
+  ptr:u64 = int.add.wrap(area,offset)
+  result:u64 = select(valid,ptr,zero)
+  ret(result)
+end
+fn f4(base:u64,length:u64,cpu:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,length:u64,cpu:u64)
+  zero:u64 = const() {"value":0}
+  minimum:u64 = const() {"value":4096}
+  maximum:u64 = const() {"value":140737488354304}
+  mask:u64 = const() {"value":7}
+  stride:u64 = const() {"value":8}
+  extent:u64 = const() {"value":1024}
+  count:u64 = const() {"value":64}
+  bits:u64 = bit.and(base,mask)
+  low:bool = compare.ge(base,minimum)
+  high:bool = compare.le(base,maximum)
+  aligned:bool = compare.eq(bits,zero)
+  exact:bool = compare.eq(length,extent)
+  inside:bool = compare.lt(cpu,count)
+  ptr_ok:bool = bool.and(low,high)
+  table_ok:bool = bool.and(aligned,exact)
+  known:bool = bool.and(ptr_ok,table_ok)
+  valid:bool = bool.and(known,inside)
+  offset:u64 = int.mul.wrap(cpu,stride)
+  ptr:u64 = int.add.wrap(base,offset)
+  result:u64 = select(valid,ptr,zero)
+  ret(result)
+end

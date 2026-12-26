@@ -1,0 +1,29 @@
+block task(a:u64,c:u64,f:u64,r:u64,b:u64,n:u64,unit:u64,isr:u64)
+  mailbox:u64 = const() {"value":4197376}
+  extent2:u64 = const() {"value":1024}
+  claimed_state:u64 = const() {"value":2}
+  third:u64 = const() {"value":3}
+  relay:bool = compare.eq(c,third)
+  state:u64 = select(relay,unit,claimed_state)
+  owner:u64 = select(relay,claimed_state,c)
+  ticket:u64 = call(mailbox,extent2,c,owner,state) {"function":"f48"}
+  present:bool = compare.gt(ticket,unit)
+  branch present perform(a,c,f,r,b,n,ticket,isr,relay) fail()
+block perform(pa:u64,pc:u64,pf:u64,pr:u64,pb:u64,pn:u64,pk:u64,pi:u64,other:bool)
+  branch other arbitrate(pa,pc,pf,pr,pb,pn,pk,pi) schedule(pa,pc,pf,pr,pb,pn,pk,pi)
+block record(p:u64,core:u64,ptr:u64,round:u64,key:u64,outcome:u64,observed:u64)
+  logged:u64 = call(p,round,ptr,key,outcome,observed) {"function":"f8"}
+  one:u64 = const() {"value":1}
+  written:bool = compare.eq(logged,one)
+  branch written complete(p,core,ptr,round,one,key) fail()
+block complete(mp:u64,mc:u64,mf:u64,mr:u64,mo:u64,mk:u64)
+  table:u64 = const() {"value":4197376}
+  bytes:u64 = const() {"value":1024}
+  next_state:u64 = const() {"value":2}
+  partner:u64 = const() {"value":3}
+  resolver:bool = compare.eq(mc,partner)
+  phase:u64 = select(resolver,mo,next_state)
+  task_cpu:u64 = select(resolver,next_state,mc)
+  committed:u64 = call(table,bytes,mc,task_cpu,mk,phase) {"function":"f49"}
+  published:bool = compare.eq(committed,mk)
+  branch published acknowledge(mp,mc,mf,mr,mo) fail()

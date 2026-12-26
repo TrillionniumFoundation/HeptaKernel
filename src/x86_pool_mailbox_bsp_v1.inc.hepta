@@ -1,0 +1,17 @@
+block arbitrate(address:u64,apic:u64,signal:u64,empty:u64,a:u64,pool:u64,counter:u64,prior:u64,goal:u64)
+  length:u64 = const() {"value":69632}
+  mailbox:u64 = const() {"value":4197376}
+  extent:u64 = const() {"value":1024}
+  ticket:u64 = call(mailbox,extent,empty,a,a) {"function":"f42"}
+  result:u64 = call(pool,length,empty,ticket,ticket,address) {"function":"f4"}
+  two:u64 = const() {"value":2}
+  received:u64 = bit.or(ticket,a)
+  expired:u64 = bit.or(ticket,two)
+  completed:bool = compare.eq(result,received)
+  timeout:bool = compare.eq(result,expired)
+  woke:bool = bool.or(completed,timeout)
+  branch woke publish(address,apic,signal,empty,counter,prior,goal,ticket,result,mailbox,extent,a) fail()
+block publish(ar:u64,am:u64,ai:u64,az:u64,ac:u64,ap:u64,ag:u64,ak:u64,aw:u64,abox:u64,an:u64,ao:u64)
+  committed:u64 = call(abox,an,az,ao,ak,ao) {"function":"f43"}
+  ready:bool = compare.eq(committed,ak)
+  branch ready record(ar,am,ai,az,ac,ap,ag,ak,aw) fail()
