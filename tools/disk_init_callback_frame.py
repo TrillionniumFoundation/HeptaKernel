@@ -17,6 +17,10 @@ EXTENT = 126864
 OBSERVE = ROOT / "src/disk_init_callback_observe_frame.inc.hepta"
 INGRESS = ROOT / "src/disk_init_callback_ingress.hepta"
 INGRESS_SHA = "73ed5c5a34ba601fbcf40ecdeb05b33a90d10f04820b920c539c8a4bf051d631"
+HALT_SOURCE = ROOT / "src/disk_init_halt_frame.hepta"
+HALT_LOCK = ROOT / "compatibility/hia-haltframe/toolchain-lock.json"
+HALT_SHA = "6fbf3a94943f77ea09c6f13107113c3328a1f98a85a2324df463e4b05ede767f"
+HALT_LOCK_SHA = "123f5980e570bbf718fb12d8c233590b10612b189e48dbdd64567a1194103892"
 PAIR_SOURCE = ROOT / "src/disk_init_frame_pair.hepta"
 PAIR_LOCK = ROOT / "compatibility/hia-framepair/toolchain-lock.json"
 PAIR_SHA = "40a12460720d97956883493d5374018087abdec8fbff775972dd9fd66178463c"
@@ -31,7 +35,17 @@ OBSERVED_SHA = "1d2b91d5b17d6d07b560e2d918753a5b5f8b78b3ccfe4cabf481f034802c2671
 SLOTS = ("callback_frame_input", "callback_stack_input", "callback_recovery_slot")
 
 
-def owner_source(observe, ingress=False, *, vector=False, pair=False, direct=False):
+def owner_source(observe, ingress=False, *, vector=False, pair=False, direct=False, halt=False):
+    if halt:
+        require(direct and digest(HALT_LOCK) == HALT_LOCK_SHA, "invalid terminal frame selection")
+        prior = owner_source(observe, ingress, vector=vector, pair=pair, direct=True)
+        data = HALT_SOURCE.read_bytes()
+        require(sha256(data).hexdigest() == HALT_SHA and
+                data[data.index(b"exports("):data.index(b"  terminal:")] ==
+                prior[prior.index(b"exports("):prior.index(b"  resume_action:")] and
+                data[data.index(b"block invalid("):] == prior[prior.index(b"block invalid("):],
+                "terminal callback observation, bridge, exit or refusals differ")
+        return data
     if direct:
         import disk_init_direct_frame as leaf
         require(pair, "direct frame requires a pair")
@@ -75,12 +89,14 @@ def owner_source(observe, ingress=False, *, vector=False, pair=False, direct=Fal
 
 
 def compile_owner(output, compiler, previous, *, observe=False, ingress_compiler=None, framevector_compiler=None,
-                  framepair_compiler=None, direct=False):
-    pair = framepair_compiler is not None
+                  framepair_compiler=None, direct=False, haltframe_compiler=None):
+    halt = haltframe_compiler is not None
+    require(not halt or (direct and framepair_compiler is None), "halt frame requires a dedicated direct compiler")
+    pair = halt or framepair_compiler is not None
     require(not direct or pair, "direct frame requires the pair compiler")
     require(not pair or framevector_compiler is None, "mixed frame result conventions")
     if pair:
-        framevector_compiler = framepair_compiler
+        framevector_compiler = haltframe_compiler if halt else framepair_compiler
     require(ingress_compiler is None or framevector_compiler is None, "mixed frame calling conventions")
     compiler = compiler.resolve(strict=True)
     require(digest(compiler) == json.loads(LOCK.read_bytes())["compiler_sha256"] == contract.COMPILER and
@@ -96,15 +112,16 @@ def compile_owner(output, compiler, previous, *, observe=False, ingress_compiler
         require(observe, "frame vector needs --frame-observe")
         (output / "callback-frame.original.o").write_bytes(raw)
         compiler = framevector_compiler.resolve(strict=True)
-        expected = contract.PAIR_COMPILER if pair else contract.VECTOR_COMPILER
+        expected = contract.HALT_COMPILER if halt else contract.PAIR_COMPILER if pair else contract.VECTOR_COMPILER
         require(digest(compiler) == expected, "wrong frame vector compiler")
-        source = owner_source(True, vector=True, pair=pair, direct=direct)
+        source = owner_source(True, vector=True, pair=pair, direct=direct, halt=halt)
         raw = run(compiler, input=source, cwd=output, env={"PATH": ""})
-        contract.inspect_object(raw, observe=True, vector=True, pair=pair, direct=direct)
+        contract.inspect_object(raw, observe=True, vector=True, pair=pair, direct=direct, halt=halt)
         require(raw == run(compiler, input=source, cwd=output, env={"PATH": ""}) and
-                digest(compiler) == expected and owner_source(True, vector=True, pair=pair, direct=direct) == source,
+                digest(compiler) == expected and owner_source(True, vector=True, pair=pair, direct=direct, halt=halt) == source,
                 "unstable frame vector build")
-        (output / ("callback-pair.hepta" if pair else "callback-vector.hepta")).write_bytes(source)
+        name = "callback-halt.hepta" if halt else "callback-pair.hepta" if pair else "callback-vector.hepta"
+        (output / name).write_bytes(source)
     if ingress_compiler is not None:
         require(observe, "ingress requires --frame-observe")
         (output / "callback-frame.original.o").write_bytes(raw)
@@ -338,7 +355,7 @@ def verify(images, symbols, raw, bridge, prior, *, observer=None):
     ingress = INGRESS_SITE in symbols
     vector = VECTOR_SITE in symbols
     pair = contract.PAIR in symbols
-    owner_source(observe, ingress, vector=vector, pair=pair, direct="callback_direct_site" in symbols)
+    owner_source(observe, ingress, vector=vector, pair=pair, direct="callback_direct_site" in symbols, halt=contract.HALT in symbols)
     require(sha256(prior).hexdigest() == completion.OBJECT and digest(SOURCE) == SOURCE_SHA,
             "post-bridge provider or frame source changed")
     contract.providers(bridge, prior, observer=observer)
@@ -350,7 +367,7 @@ def verify(images, symbols, raw, bridge, prior, *, observer=None):
 def bind_owners(images, symbols, bound, bridge_sha256, *, observe=False):
     owners, payloads = {}, []
     expected = contract.object_sha(observe, INGRESS_SITE in symbols, vector=VECTOR_SITE in symbols, pair=contract.PAIR in symbols,
-                                   direct="callback_direct_site" in symbols)
+                                   direct="callback_direct_site" in symbols, halt=contract.HALT in symbols)
     expected_objects = [(contract.SYMBOL, expected), (contract.BRIDGE, bridge_sha256),
                         (contract.EXIT, completion.OBJECT)]
     if observe:

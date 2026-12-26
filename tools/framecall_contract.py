@@ -9,6 +9,12 @@ from hia_link_scalar_support import elf
 
 SECTION = ".hia.fabi"
 PAIR = "callback_framepair_site"
+HALT = "callback_halt_site"
+HALT_SECTION = ".hia.4abi"
+HALT_COMPILER = "0d13dc6a1902c363a489df18d6705c0b9b394618cdce84f3db79e820d3bd6c4e"
+HALT_OBJECT = "179b7b045470331c4df678e94548ba19f1b423a3af3059f8f78ea9a6fef556a2"
+HALT_OFFSET = 0xd74
+HALT_INSTRUCTION = 0x962
 PAIR_SECTION = ".hia.2abi"
 PAIR_OBJECT = "baab7059a886b3544a50d6d36f27874cb2dd853b87a5ef84fe4bfe36c3bcfade"
 PAIR_COMPILER = "14fdd89a3f90fbc814a4398a4f77e9600b35c24eb90ecce221e683829066ecae"
@@ -41,11 +47,22 @@ def records(observe, ingress=False):
     return OBSERVED_RECORDS if observe else RECORDS
 
 
-def object_sha(observe, ingress=False, *, vector=False, pair=False, direct=False):
+def halt_origin(symbols):
+    require(HALT in symbols and PAIR in symbols and "callback_direct_site" in symbols,
+            "halt requires the direct paired callback")
+    return symbols[SYMBOL] - HALT_OFFSET
+
+
+def halt_site(symbols):
+    return halt_origin(symbols) + HALT_INSTRUCTION
+
+
+def object_sha(observe, ingress=False, *, vector=False, pair=False, direct=False, halt=False):
+    require(not halt or direct, "terminal callback requires direct frame")
     if direct:
         import disk_init_direct_frame as leaf
         require(pair and vector and observe and not ingress, "direct frame requires the paired ABI")
-        return leaf.OBJECT
+        return HALT_OBJECT if halt else leaf.OBJECT
     if vector:
         require(observe and not ingress, "vector callback requires the dedicated observation ABI")
         return PAIR_OBJECT if pair else VECTOR_OBJECT
@@ -63,7 +80,7 @@ def record(signature, index, contract):
                        effects, *slots, name.encode(), index, int(index != 2), contract)
 
 
-def metadata(*, observe=False, ingress=False, vector=False, pair=False):
+def metadata(*, observe=False, ingress=False, vector=False, pair=False, halt=False):
     signatures = records(observe, ingress or vector)
     magic, contract = (b"HIAIGW01", 23) if ingress else (b"HIAFRW01", 14)
     if vector:
@@ -74,6 +91,9 @@ def metadata(*, observe=False, ingress=False, vector=False, pair=False):
         magic, contract = b"HIAFPW01", 27
         name, arguments, result, effects = signatures[0]
         signatures = ((name, arguments, result | (result << 32), effects), *signatures[1:])
+    if halt:
+        require(pair, "halt requires paired return ABI")
+        magic, contract = b"HIAHFW01", 29
     data = bytearray(struct.pack("<8s3Q", magic, 1, len(signatures), 320))
     for index, shape in enumerate(signatures, 2):
         data.extend(record(shape, index, contract))
@@ -99,8 +119,12 @@ def providers(bridge, completion, *, observer=None):
                 symbol["info"] == 18, "callback provider export differs")
 
 
-def inspect_object(raw, *, observe=False, ingress=False, vector=False, pair=False, direct=False):
-    section_name = PAIR_SECTION if pair else VECTOR_SECTION if vector else INGRESS_SECTION if ingress else SECTION
+def abi_section(ingress, vector, pair, halt):
+    return HALT_SECTION if halt else PAIR_SECTION if pair else VECTOR_SECTION if vector else INGRESS_SECTION if ingress else SECTION
+
+
+def inspect_object(raw, *, observe=False, ingress=False, vector=False, pair=False, direct=False, halt=False):
+    section_name = abi_section(ingress, vector, pair, halt)
     signatures = records(observe, ingress or vector)
     parsed = elf(raw)
     sections = parsed["sections"]
@@ -108,7 +132,7 @@ def inspect_object(raw, *, observe=False, ingress=False, vector=False, pair=Fals
                               ".note.GNU-stack", ".rela.text", section_name}, "Frame-call section set changed")
     section = sections[section_name]
     require((section["type"], section["flags"], section["alignment"]) == (1, 0, 8) and
-            section["data"] == metadata(observe=observe, ingress=ingress, vector=vector, pair=pair), "Frame-call metadata differs")
+            section["data"] == metadata(observe=observe, ingress=ingress, vector=vector, pair=pair, halt=halt), "Frame-call metadata differs")
     symbols = parsed["records"]
     require([row["name"] for row in symbols[2:]] == [row[0] for row in signatures]
             and all((row["info"], row["other"]) == (18, 0) for row in symbols[2:])
@@ -124,14 +148,15 @@ def inspect_object(raw, *, observe=False, ingress=False, vector=False, pair=Fals
         require(info == ((n << 32) | 4) and addend == -4 and 1 <= at <= len(text) - 4 and
                 text[at - 1:at + 4] == b"\xe8" + bytes(4), "unexpected Frame-call relocation")
         calls.append(dict(target=symbols[n]["name"], offset=at))
-    require(sha256(raw).hexdigest() == object_sha(observe, ingress, vector=vector, pair=pair, direct=direct), "callback frame implementation differs")
+    require(sha256(raw).hexdigest() == object_sha(observe, ingress, vector=vector, pair=pair, direct=direct, halt=halt), "callback frame implementation differs")
     return dict(relocations=calls, metadata_sha256=sha256(section["data"]).hexdigest())
 
 
 def bind_images(images, symbols, raw, *, observe=False, ingress=False, vector=False, pair=False):
-    section_name = PAIR_SECTION if pair else VECTOR_SECTION if vector else INGRESS_SECTION if ingress else SECTION
+    halt = HALT in symbols
+    section_name = abi_section(ingress, vector, pair, halt)
     direct = 'callback_direct_site' in symbols
-    observed = inspect_object(raw, observe=observe, ingress=ingress, vector=vector, pair=pair, direct=direct)
+    observed = inspect_object(raw, observe=observe, ingress=ingress, vector=vector, pair=pair, direct=direct, halt=halt)
     parsed = elf(raw)
     origin = symbols[SYMBOL] - parsed["symbols"][SYMBOL]["value"]
     wanted = bytearray(parsed["sections"][".text"]["data"])
@@ -143,13 +168,20 @@ def bind_images(images, symbols, raw, *, observe=False, ingress=False, vector=Fa
         struct.pack_into("<i", wanted, offset, symbols[relocation["target"]] - after)
     for image in images:
         require(section_name in image["sections"] and ("callback_framevector_site" in image["symbols"]) == vector
+                and (HALT in image["symbols"]) == halt
                 and (PAIR in image["symbols"]) == pair == (PAIR in symbols)
                 and ('callback_direct_site' in image['symbols']) == direct,
                 "callback convention mismatch")
         section = image["sections"][section_name]
         require((section["type"], section["flags"], section["alignment"]) == (1, 0, 8)
-                and section["data"] == metadata(observe=observe, ingress=ingress, vector=vector, pair=pair), "linked Frame-call metadata differs")
+                and section["data"] == metadata(observe=observe, ingress=ingress, vector=vector, pair=pair, halt=halt), "linked Frame-call metadata differs")
         require(binding.section_bytes(image, origin, len(wanted)) == wanted, "linked callback frame body differs")
+        if halt:
+            require(origin == halt_origin(symbols) and returns[-1] == origin + 0x8da and
+                    wanted[0x900:0x903] == bytes.fromhex("48 39 c8") and
+                    wanted[0x91a:0x925] == bytes.fromhex("0f 84 05 00 00 00 e9 3d 00 00 00") and
+                    wanted[0x962:0x966] == bytes.fromhex("fa f4 eb fd"),
+                    "native terminal decision or halt differs")
         if vector:
             wrapper = bytearray(bytes.fromhex("55 48 89 e5 48 81 ec 90 00 00 00"))
             sources = [bytes.fromhex("48 89 f8")]
@@ -158,7 +190,7 @@ def bind_images(images, symbols, raw, *, observe=False, ingress=False, vector=Fa
             for src, slot in zip(sources, (0, 8, 16, 24, 32, 40, 48, 64), strict=True):
                 wrapper += src + b"\x48\x89\x85" + struct.pack("<i", slot - 144)
             wrapper += bytes.fromhex("48 8d bd 70 ff ff ff 48 8d b5 c0 ff ff ff e8")
-            offset = 0xcef if pair else 0xd27
+            offset = HALT_OFFSET if halt else 0xcef if pair else 0xd27
             wrapper += struct.pack("<i", -(offset + 0x82))
             wrapper += bytes.fromhex("48 8b 85 c0 ff ff ff")
             if pair:

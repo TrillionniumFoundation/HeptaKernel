@@ -98,8 +98,35 @@ def check(module, dispatch, publish, count, value, status, lengths=LENGTHS, root
             view.close()
 
 
-def compiler_controls(compiler, directory, observe, ingress, vector, pair, direct):
-    data = delivery.owner_source(observe, ingress and not vector, vector=vector, pair=pair, direct=direct)
+def halt_controls(compiler, directory):
+    # Check the terminator without executing privileged code on the host.
+    data = b"""hia-asm.v1 hepta.hia.program.haltframe.v1 selfhost_elf
+exports(check)
+fn check(a:mutbuf,b:mutbuf,c:mutbuf,d:u64,e:u64) -> (u64,u64) effects(privilege,trap) entry(start)
+block start(a:mutbuf,b:mutbuf,c:mutbuf,d:u64,e:u64)
+  trap halt
+end
+"""
+    raw = run(compiler.resolve(), input=data, cwd=directory, env={"PATH": ""})
+    text = delivery.contract.elf(raw)["sections"][".text"]["data"]
+    require(text.count(bytes.fromhex("fa f4 eb fd")) == 1, "halt terminator did not lower")
+    # Five arguments and 27 bindings fit. The next binding would overwrite a live slot.
+    values = [f'  word{i}:u64 = const() {{"value":{i}}}\n'.encode() for i in range(28)]
+    within = data.replace(b"  trap halt", b"".join(values[:27]) + b"  ret(word0,word26)")
+    run(compiler.resolve(), input=within, cwd=directory, env={"PATH": ""})
+    failures = (data.replace(b"privilege,trap", b"trap"), data.replace(b"privilege,trap", b"privilege"),
+                data.replace(b"trap halt", b"trap halt2"),
+                within.replace(b"  ret(", values[-1] + b"  ret("),
+                data + b"fn private(x:u64) -> (u64) effects(privilege,trap) entry(start)\nblock start(x:u64)\n  trap halt\nend\n")
+    for candidate in failures:
+        result = subprocess.run([compiler.resolve()], input=candidate, cwd=directory, env={"PATH": ""},
+                                capture_output=True, timeout=60)
+        require(result.returncode and not result.stdout, "invalid terminal program accepted")
+    return len(failures)
+
+
+def compiler_controls(compiler, directory, observe, ingress, vector, pair, direct, halt):
+    data = delivery.owner_source(observe, ingress and not vector, vector=vector, pair=pair, direct=direct, halt=halt)
     changes = [(b"native_disk_init_usercopy_frame", b"native_disk_init_foreign_frame"),
                (b"effects(privilege,read,write,trap)", b"effects(privilege,read,trap)"),
                (b"effects(privilege,read,write,trap)", b"effects(read,write,trap)"),
@@ -119,6 +146,9 @@ def compiler_controls(compiler, directory, observe, ingress, vector, pair, direc
                     (b"-> (u32) effects(write,trap)", b"-> (u32,u32) effects(write,trap)")]
     elif vector:
         changes.append((b"hepta.hia.program.framevector.v1", b"hepta.hia.program.ingresscall.v1"))
+    if halt:
+        changes = [(old.replace(b"framepair.v1", b"haltframe.v1").replace(b"recovery,action", b"recovery,code"), new)
+                   for old, new in changes]
     for old, new in changes:
         require(old in data, "missing compiler control")
         changed = data.replace(old, new, -1 if old.startswith(b"native_") else 1)
@@ -167,12 +197,14 @@ def suite(output, args):
     _, objects, _ = inputs(output)
     previous, graph = completion.compile_owner(output, args.callback_compiler, args.core_compiler, objects)
     observe = args.frame_observe
-    pair = args.framepair_compiler is not None
+    halt = args.haltframe_compiler is not None
+    pair = halt or args.framepair_compiler is not None
     vector = pair or args.framevector_compiler is not None
     ingress = vector or args.ingress_compiler is not None
     obj = delivery.compile_owner(output, args.framecall_compiler, previous, observe=observe,
                                  ingress_compiler=args.ingress_compiler, framevector_compiler=args.framevector_compiler,
-                                 framepair_compiler=args.framepair_compiler, direct=args.direct_frame)
+                                 framepair_compiler=args.framepair_compiler, direct=args.direct_frame,
+                                 haltframe_compiler=args.haltframe_compiler)
     delivery.contract.providers(objects[75].read_bytes(), previous.read_bytes(),
                                 observer=objects[89].read_bytes() if observe else None)
     observers = [objects[89]] if observe else []
@@ -187,21 +219,25 @@ def suite(output, args):
     dispatch, publish = [function(original, name) for name in (completion.DISPATCH, completion.PUBLISH)]
     cases = dict(resume=0, exit=0, refused=0, invalid=0)
     words = (0, 1, (1 << 32) - 1, 1 << 63, MASK)
-    for count, value, status in product(words, words, (0, 16, 1, 17, 1 << 31, 0xFFFFFFFF)):
+    # Status 16 has no return in this profile. Exercise it only under QEMU.
+    statuses = (0, 1, 17, 1 << 31, 0xFFFFFFFF) + (() if halt else (16,))
+    for count, value, status in product(words, words, statuses):
         cases[check(module, dispatch, publish, count, value, status, observe=observe, ingress=ingress)] += 1
     for template, name in ((LENGTHS, "lengths"), (ROOTS, "roots")):
         for i, field in enumerate(template):
             for bit in range(64):
                 fields = list(template)
                 fields[i] = field ^ (1 << bit)
-                cases[check(module, dispatch, publish, MASK, MASK, 16, observe=observe,
+                cases[check(module, dispatch, publish, MASK, MASK, 0 if halt else 16, observe=observe,
                             ingress=ingress, **{name: tuple(fields)})] += 1
     if args.direct_frame:
         cases["previous_stack_refused"] = int(check(module, dispatch, publish, 1, 1, 0, roots=(0x480F20, 0x480F60),
                                                    observe=observe, ingress=ingress) == "invalid")
         require(cases["previous_stack_refused"] == 1, "old frame debt accepted")
-    compiler = args.framepair_compiler or args.framevector_compiler or args.ingress_compiler or args.framecall_compiler
-    cases["compiler_refusals"] = compiler_controls(compiler, output, observe, ingress, vector, pair, args.direct_frame)
+    compiler = args.haltframe_compiler or args.framepair_compiler or args.framevector_compiler or args.ingress_compiler or args.framecall_compiler
+    cases["compiler_refusals"] = compiler_controls(compiler, output, observe, ingress, vector, pair, args.direct_frame, halt)
+    if halt:
+        cases["halt_refusals"] = halt_controls(compiler, output)
     if observe:
         cases["observer_refusals"] = observed_refusals(output, obj, previous, objects, ingress, vector, pair)
     return dict(status="PASS", cases=cases, total=sum(cases.values()), object_sha256=digest(obj),
@@ -214,6 +250,7 @@ if __name__ == "__main__":
     choices.add_argument("--ingress-compiler", type=Path)
     choices.add_argument("--framevector-compiler", type=Path)
     choices.add_argument("--framepair-compiler", type=Path)
+    choices.add_argument("--haltframe-compiler", type=Path)
     parser.add_argument("--frame-observe", action="store_true")
     parser.add_argument("--framecall-compiler", type=Path, required=True)
     parser.add_argument("--callback-compiler", type=Path, required=True)

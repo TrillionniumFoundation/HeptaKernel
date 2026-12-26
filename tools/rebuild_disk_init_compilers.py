@@ -66,6 +66,9 @@ PROFILES = {
     "stopvector": ("compatibility/hia-stopvector/toolchain-lock.json", "tools/hia_stopvector_overlay.py",
                    "src/disk_init_faultcall.hepta",
                    "8ea6e0038d4279566722ce9b0f8bd5d2d5f383181cce432f754c298a615f31eb"),
+    "haltframe": ("compatibility/hia-haltframe/toolchain-lock.json", "tools/hia_haltframe_overlay.py",
+                  "src/disk_init_halt_frame.hepta",
+                  "179b7b045470331c4df678e94548ba19f1b423a3af3059f8f78ea9a6fef556a2"),
     "framepair": ("compatibility/hia-framepair/toolchain-lock.json", "tools/hia_framepair_overlay.py",
                   "src/disk_init_frame_pair.hepta",
                   "baab7059a886b3544a50d6d36f27874cb2dd853b87a5ef84fe4bfe36c3bcfade"),
@@ -97,8 +100,14 @@ FRAMEPAIR_INPUTS = {
     **FRAMEVECTOR_INPUTS,
     "compatibility/hia-framepair/toolchain-lock.json": "4100706ae8e58e9bb5a0325e0577baf8bd1638a1f63cabf78ba5cdd14f347ca9",
     "tools/hia_framepair_overlay.py": "ecc73f1ff1299ae7af9f70a4ad7c9960c62deda7f7e919bb4f8f6d048789cd90",
-    "tools/hia_paired_export.py": "81e4e6490f74cc97a35e33c88c23df0547f745c46c76739a102771d6da24227a",
+    "tools/hia_paired_export.py": "190c3f6ccafd73eb1ac39ff0679f0d099b1550dd11c8597207984e360ad6d21c",
     "src/disk_init_frame_pair.hepta": "40a12460720d97956883493d5374018087abdec8fbff775972dd9fd66178463c",
+}
+HALTFRAME_INPUTS = {
+    **FRAMEPAIR_INPUTS,
+    "compatibility/hia-haltframe/toolchain-lock.json": "123f5980e570bbf718fb12d8c233590b10612b189e48dbdd64567a1194103892",
+    "tools/hia_haltframe_overlay.py": "31ca66281e2d7afc9849bd20ccd6e281fdf2725dc3b3a67be60343c90411bf67",
+    "src/disk_init_halt_frame.hepta": "6fbf3a94943f77ea09c6f13107113c3328a1f98a85a2324df463e4b05ede767f",
 }
 FAULTCALL_INPUTS = {
     "compatibility/hia-faultcall/toolchain-lock.json": "47bd5e24cd20e2d46577c9f01e02b60365549ee82929240edb6f3677569127ef",
@@ -126,8 +135,8 @@ BOOTVECTOR_INPUTS = {
 BOOTPAIR_INPUTS = {
     **BOOTVECTOR_INPUTS,
     "compatibility/hia-bootpair/toolchain-lock.json": "544c0de06d4315ebb24429904af3a330473730c746ea7ff232986ba6382fc00f",
-    "tools/hia_bootpair_overlay.py": "0f342cee00bd6fd0e2ad6d3b719c19e9c6ef7459fa3b51b9f182936a55dd8ae2",
-    "tools/hia_paired_export.py": "81e4e6490f74cc97a35e33c88c23df0547f745c46c76739a102771d6da24227a",
+    "tools/hia_bootpair_overlay.py": "2227e10e20725179a4847630bc3ba78c450e2066e385aa0b782d9a347c3278d9",
+    "tools/hia_paired_export.py": "190c3f6ccafd73eb1ac39ff0679f0d099b1550dd11c8597207984e360ad6d21c",
     "src/disk_init_boot_pair.hepta": "1604808b09a3ad9bd3491ec8fb4afa982f02a330782231bd01bf2c6a5ce6a66f",
 }
 PIPELINE_INPUTS = {
@@ -214,7 +223,7 @@ def checked(path, expected):
 def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loader=False,
            with_snapcall=False, with_launchcall=False, with_framecall=False, with_readycall=False, with_admitcall=False, with_entrycall=False,
            with_imagecall=False, with_earlycall=False, with_pipeline=False, with_bootflow=False,
-           with_faultcall=False, with_ingresscall=False, with_bootvector=False, with_framevector=False, with_stopvector=False, with_framepair=False, with_bootpair=False):
+           with_faultcall=False, with_ingresscall=False, with_bootvector=False, with_framevector=False, with_stopvector=False, with_framepair=False, with_bootpair=False, with_haltframe=False):
     manifest = json.loads(checked(MANIFEST, MANIFEST_SHA))
     if with_timer:
         manifest["kernel"].update(TIMER_INPUTS)
@@ -236,6 +245,8 @@ def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loa
         manifest["kernel"].update(INGRESSCALL_INPUTS)
     if with_faultcall:
         manifest["kernel"].update(FAULTCALL_INPUTS)
+    if with_haltframe:
+        manifest["kernel"].update(HALTFRAME_INPUTS)
     if with_framepair:
         manifest["kernel"].update(FRAMEPAIR_INPUTS)
     if with_stopvector:
@@ -276,6 +287,7 @@ def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loa
                 or (name == "earlycall" and not with_earlycall) or (name == "pipeline" and not with_pipeline)
                 or (name == "bootflow" and not with_bootflow) or (name == "faultcall" and not with_faultcall)
                 or (name == "stopvector" and not with_stopvector)
+                or (name == "haltframe" and not with_haltframe)
                 or (name == "framepair" and not with_framepair)
                 or (name == "framevector" and not with_framevector)
                 or (name == "bootpair" and not with_bootpair)
@@ -389,7 +401,7 @@ def check_tree(output, locks):
 def restore(root, kernel_compiler, output, verify=False, *, with_timer=False, with_anon=False, with_loader=False,
            with_snapcall=False, with_launchcall=False, with_framecall=False, with_readycall=False, with_admitcall=False, with_entrycall=False,
            with_imagecall=False, with_earlycall=False, with_pipeline=False, with_bootflow=False,
-           with_faultcall=False, with_ingresscall=False, with_bootvector=False, with_framevector=False, with_stopvector=False, with_framepair=False, with_bootpair=False):
+           with_faultcall=False, with_ingresscall=False, with_bootvector=False, with_framevector=False, with_stopvector=False, with_framepair=False, with_bootpair=False, with_haltframe=False):
     require(not output.is_symlink(), "linked compiler root")
     output = output.resolve()
     options = dict(with_timer=with_timer, with_anon=with_anon, with_loader=with_loader,
@@ -398,7 +410,7 @@ def restore(root, kernel_compiler, output, verify=False, *, with_timer=False, wi
                    with_entrycall=with_entrycall, with_imagecall=with_imagecall, with_earlycall=with_earlycall,
                    with_pipeline=with_pipeline, with_bootflow=with_bootflow, with_faultcall=with_faultcall,
                    with_ingresscall=with_ingresscall, with_bootvector=with_bootvector, with_framevector=with_framevector,
-                   with_stopvector=with_stopvector, with_framepair=with_framepair, with_bootpair=with_bootpair)
+                   with_stopvector=with_stopvector, with_framepair=with_framepair, with_bootpair=with_bootpair, with_haltframe=with_haltframe)
     files, producer, locks = inputs(root, kernel_compiler, **options)
     if not verify:
         if output.exists():
@@ -443,6 +455,7 @@ if __name__ == "__main__":
     parser.add_argument("--with-ingresscall", action="store_true", help="also reproduce the callback ingress compiler")
     parser.add_argument("--with-faultcall", action="store_true", help="also reproduce the fault and stop compiler")
     parser.add_argument("--with-stopvector", action="store_true", help="also reproduce the stop view vector ABI")
+    parser.add_argument("--with-haltframe", action="store_true", help="also reproduce the callback halt terminator")
     parser.add_argument("--with-framepair", action="store_true", help="also reproduce the paired callback result ABI")
     parser.add_argument("--with-framevector", action="store_true", help="also reproduce the callback view vector ABI")
     parser.add_argument("--with-bootpair", action="store_true", help="also reproduce the paired boot result ABI")
@@ -466,4 +479,5 @@ if __name__ == "__main__":
                               with_pipeline=args.with_pipeline, with_bootflow=args.with_bootflow,
                               with_faultcall=args.with_faultcall, with_ingresscall=args.with_ingresscall,
                               with_bootvector=args.with_bootvector, with_framevector=args.with_framevector,
-                              with_stopvector=args.with_stopvector, with_framepair=args.with_framepair, with_bootpair=args.with_bootpair), sort_keys=True))
+                              with_stopvector=args.with_stopvector, with_framepair=args.with_framepair, with_bootpair=args.with_bootpair,
+                              with_haltframe=args.with_haltframe), sort_keys=True))
