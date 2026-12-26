@@ -70,6 +70,9 @@ OBJECTS = {
     "scheduler_policy": ("84d522403d7a1413f3e9107e8b9c9ce781f2c3cbf85636f4c56cccdc9578805e",
                     "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
                     "20a020d467fdd21201cdbb43a14fb294156c28789a7f7a8a73a6e81156b37767"),
+    "scheduler_attr": ("84d522403d7a1413f3e9107e8b9c9ce781f2c3cbf85636f4c56cccdc9578805e",
+                    "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
+                    "39e57fd8f04aa33da6676918b4471b4eca96f7e1abe34bb1d1af7ba0bee30f7b"),
 }
 
 
@@ -147,6 +150,9 @@ def source(profile="mknod"):
     if stage >= 22:
         import build_disk_init_scheduler_policy as policy
         pair = policy.augment(*pair)
+    if stage >= 23:
+        import build_disk_init_scheduler_attr as attributes
+        pair = attributes.augment(*pair)
     return pair
 
 
