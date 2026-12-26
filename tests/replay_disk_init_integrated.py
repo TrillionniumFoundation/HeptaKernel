@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Pack or replay the 105-object guest observations with a locally rebuilt image."""
+import argparse
+import json
+import lzma
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "tests"), str(ROOT / "tools")]
+import disk_init_query_guest as guest
+import test_disk_init_integrated_queries as matrix
+import test_disk_init_task_controls as task
+import test_guest_disk_init_boot_observe as boot
+from build_disk_init_credential_queries import require, digest
+from runtime103_qmp_binding import strict_json
+
+LANE = "heptakernel.disk-init.integrated-105.v1"
+FAMILIES = dict(matrix.FAMILIES, task=task)
+BOARDS = ("pc", "q35")
+CAPTURE = "observations.json.xz"
+EVIDENCE = ROOT / "validation/disk-init-integrated-queries-20261226"
+
+
+def layout():
+    yield "boot/report.json"
+    yield "query/report.json"
+    for board in BOARDS:
+        for case in boot.EXPECTED:
+            for name in ("command.json", "result.json", "trace.log", "qemu.log", "qmp.jsonl", "qmp-wire.jsonl"):
+                yield f"boot/{board}-{case}/{name}"
+        for family in FAMILIES:
+            for name in ("run.json", "journal.jsonl", "wire.jsonl", "qemu.stderr"):
+                yield f"query/{family}/{board}/{name}"
+
+
+def translate(text, paths):
+    # Change only machine-specific path prefixes in the recorded command line.
+    # The file-driver argument is nested JSON so paths may need two levels of quoting.
+    row = strict_json(text.encode())
+    args = row if isinstance(row, list) else row["argv"]
+
+    def replace(value):
+        for old, new in paths:
+            if value == old or value.startswith(old + "/"):
+                return new + value[len(old):]
+        return value
+
+    for i, arg in enumerate(args):
+        if i and args[i-1] == "-blockdev":
+            descriptor = strict_json(arg.encode())
+            if "filename" in descriptor:
+                descriptor["filename"] = replace(descriptor["filename"])
+                args[i] = json.dumps(descriptor)
+        else:
+            args[i] = replace(arg)
+    return json.dumps(row, indent=2) + "\n"
+
+
+def paths(build, wrapper, bootdir, querydir):
+    return [(str(wrapper), "@QEMU@"), (str(build / "image"), "@IMAGE@"),
+            (str(bootdir), "@BOOT@"), (str(querydir), "@QUERY@")]
+
+
+def capture(build, wrapper, bootdir, querydir):
+    raw = {}
+    roots = dict(boot=bootdir, query=querydir)
+    for name in layout():
+        group, path = name.split("/", 1)
+        text = (roots[group] / path).read_bytes().decode("utf-8")
+        if name.endswith(("/command.json", "/run.json")):
+            text = translate(text, paths(build, wrapper, bootdir, querydir))
+        raw[name] = text
+    payload = json.dumps(raw, sort_keys=True, separators=(",", ":")).encode("ascii")
+    return lzma.compress(payload, preset=6)
+
+
+def restore(raw, build, wrapper, output):
+    unpack = lzma.LZMADecompressor(memlimit=64 << 20)
+    decoded = unpack.decompress(raw, max_length=16 << 20)
+    require(unpack.eof and not unpack.unused_data, "observation archive shape")
+    entries = strict_json(decoded)
+    require(set(entries) == set(layout()), "observation inventory")
+    bootdir, querydir = output / "boot", output / "query"
+    reverse = [(y, x) for x, y in paths(build, wrapper, bootdir, querydir)]
+    for name in layout():
+        path, text = output / name, entries[name]
+        if name.endswith(("/command.json", "/run.json")):
+            text = translate(text, reverse)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(text.encode("utf-8"))
+    for board in BOARDS:
+        for case in boot.EXPECTED:
+            (bootdir / f"{board}-{case}" / "ext2.img").write_bytes(boot.stimulus(case))
+    for family, module in FAMILIES.items():
+        folder = querydir / family
+        for image in matrix.ELFS:
+            shutil.copyfile(build / "image" / image, folder / image)
+        with TemporaryDirectory() as tmp:
+            disk = guest.assemble(Path(tmp), module.workload()[0])
+        for board in BOARDS:
+            (folder / board / "disk.img").write_bytes(disk)
+    return bootdir, querydir
+
+
+def verify(raw, build, wrapper):
+    data = matrix.verify_build(build)
+    link = data["link"]
+    require(link["native_objects"] == 105 and "task_controls" in link and
+            "device_activation" in link, "expected the combined 105-object profile")
+    with TemporaryDirectory() as tmp:
+        bootdir, querydir = restore(raw, build, wrapper, Path(tmp))
+        process = subprocess.run([sys.executable, "-I", "-S", "-B", boot.__file__, "--replay",
+                                  "--build", build / "image", "--output", bootdir, "--qemu", wrapper],
+                                 stdout=subprocess.PIPE, check=True, timeout=120)
+        observed = strict_json(process.stdout)
+        results = matrix.campaign(build, querydir, wrapper, True)
+        require(observed["image_sha256"] == results["image_sha256"] == link["image_sha256"] and
+                observed["qemu_sha256"] == results["qemu_sha256"] == matrix.hash_file(wrapper),
+                "campaign inputs differ")
+        require(observed["fresh_boots"] == 0 and observed["boots"] == 8 and
+                observed["native_calls"] == 80 and results["guest"]["boots"] == 12 and
+                results["guest"]["syscalls"] == 272, "expected campaign sizes")
+    return dict(schema=LANE, scope="PC and Q35 TCG, 1 BSP, static init, bounded RAM files",
+                full_linux_acceptance="HOLD", default_profile_changed=False,
+                image_sha256=link["image_sha256"], linked_sha256=link["linked_sha256"],
+                build_sha256=results["build_sha256"], qemu_sha256=results["qemu_sha256"],
+                provider_count=link["native_objects"], stack_proofs=link["stacks"],
+                observations=dict(file=CAPTURE, sha256=digest(raw), files=len(tuple(layout()))),
+                boot=dict(boots=observed["boots"], native_calls=observed["native_calls"],
+                          cases=list(boot.EXPECTED)), query=results["guest"], host=results["host"])
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--build", type=Path, required=True)
+    p.add_argument("--qemu", type=Path, required=True)
+    p.add_argument("--pack", type=Path, nargs=2, metavar=("BOOT", "QUERY"),
+                   help="create evidence from two successful campaigns")
+    p.add_argument("--evidence", type=Path, default=EVIDENCE)
+    args = p.parse_args()
+    build, wrapper = args.build.resolve(strict=True), args.qemu.resolve(strict=True)
+    archive, summary = args.evidence / CAPTURE, args.evidence / "summary.json"
+    if args.pack:
+        require(not args.evidence.exists(), "use a new evidence directory")
+        raw = capture(build, wrapper, *(v.resolve(strict=True) for v in args.pack))
+        result = verify(raw, build, wrapper)
+        args.evidence.mkdir(parents=True, exist_ok=False)
+        archive.write_bytes(raw)
+        summary.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
+    else:
+        raw, saved = archive.read_bytes(), strict_json(summary.read_bytes())
+        require(saved["observations"]["sha256"] == digest(raw), "archive digest differs")
+        result = verify(raw, build, wrapper)
+        require(saved == result, "summary differs")
+    print(json.dumps(dict(image=result["image_sha256"], observations=result["observations"],
+                          replayed_boots=result["boot"]["boots"] + result["query"]["boots"],
+                          fresh_boots=0, host=result["host"])))
+
+
+if __name__ == "__main__":
+    main()
