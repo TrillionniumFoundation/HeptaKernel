@@ -4,6 +4,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import ctypes as C
+from functools import partial
 import itertools
 import json
 from pathlib import Path
@@ -42,7 +43,7 @@ def encoded(items):
     return b"".join(struct.pack("<HhH", *item) for item in items)
 
 
-def apply(ctx, nr, ident, items, src, count, timeout):
+def apply(ctx, nr, ident, items, src, count, timeout, adjustment=None):
     if nr == TIMED and timeout == MASK:
         return -14
     if count > 500:
@@ -65,7 +66,7 @@ def apply(ctx, nr, ident, items, src, count, timeout):
     if not mode & (0o200 if any(op for _, op, _ in items) else 0o400):
         return -13
     if any(flags & UNDO for _, _, flags in items):
-        return -95
+        return -95 if adjustment is None else adjustment(ctx, nr, items, timeout)
     for _, op, flags in items:
         if (op == 0 and value) or value + op < 0:
             immediate = flags & NOWAIT or (nr == TIMED and timeout == (0, 0))
@@ -77,7 +78,7 @@ def apply(ctx, nr, ident, items, src, count, timeout):
     return 0
 
 
-def verify(ns, nr, ident, items, *, src=BASE + 3, count=None, timeout=None, linux=None):
+def verify(ns, nr, ident, items, *, src=BASE + 3, count=None, timeout=None, linux=None, adjustment=None):
     count = len(items) if count is None else count
     page = bytearray(frames.PAGE)
     if BASE <= src <= BASE + 4096 - len(items) * 6:
@@ -92,7 +93,7 @@ def verify(ns, nr, ident, items, *, src=BASE + 3, count=None, timeout=None, linu
         require(src + 6 * len(items) <= tail, "timeout and vector overlap")
         struct.pack_into("<qq", page, tail - BASE, *timeout)
     ctx = bytearray(ns.ctx)
-    rc = apply(ctx, nr, ident, items, src, count, timeout)
+    rc = apply(ctx, nr, ident, items, src, count, timeout, adjustment)
     args = (TAG | ident, src, TAG | count, tail)
     if linux:
         libc, real = linux
@@ -108,25 +109,26 @@ def verify(ns, nr, ident, items, *, src=BASE + 3, count=None, timeout=None, linu
     return rc
 
 
-def host_checks(library):
+def host_checks(library, *, adjustment=None):
     ns = parent.fixture(library)
+    trial = partial(verify, ns, adjustment=adjustment)
     for state, initial, nr, flag, op in itertools.product(
             (0, 0o200, 0o400, 0o600), (0, 1, 2, 32767), (OP, TIMED),
             (0, NOWAIT, UNDO, UNDO | NOWAIT), (-32768, -2, -1, 0, 1, 2, 32767)):
         parent.update(ns.ctx, 0, 512 | state, initial, 1)
-        verify(ns, nr, 0, vector(op, flags=flag))
-        verify(ns, nr, 0, vector(1, op, -1, flags=flag), timeout=(0, 0))
-        verify(ns, nr, 0, [(0, op, flag), (1, 0, NOWAIT)])
+        trial(nr, 0, vector(op, flags=flag))
+        trial(nr, 0, vector(1, op, -1, flags=flag), timeout=(0, 0))
+        trial(nr, 0, [(0, op, flag), (1, 0, NOWAIT)])
     parent.update(ns.ctx, 0, 0o1600, 0, 0)
     for offset in range(4097):
-        verify(ns, OP, 0, vector(1, -1, 0), src=BASE + offset)
+        trial(OP, 0, vector(1, -1, 0), src=BASE + offset)
     for ident, count, timeout in itertools.product(
             (0, 1, 0xffffffff), (0, 1, 499, 500, 501, 0xffffffff),
             (None, MASK, (0, 0), (0, -1), (0, 1000000000), (-1, 1), (1, 0))):
-        verify(ns, TIMED, ident, vector(*([0] * min(500, count))), count=count, timeout=timeout)
+        trial(TIMED, ident, vector(*([0] * min(500, count))), count=count, timeout=timeout)
     for mode in (0, 1, 0xffff):
         parent.update(ns.ctx, 0, mode, 0, 0)
-        verify(ns, OP, 0, vector(1))
+        trial(OP, 0, vector(1))
     return dict(frames=ns.calls)
 
 
@@ -152,7 +154,7 @@ def linux_child(path):
     print(json.dumps(ns.calls))
 
 
-def workload():
+def workload(*, with_undo=False):
     code = ["cld", "movl $4096, %ecx", "movl $0x600000, %edi", "movb $0xa5, %al",
             "rep stosb"]
     page = bytearray(frames.PAGE)
@@ -179,7 +181,7 @@ def workload():
         (TIMED, (0, blocked, 1, now), -11), (TIMED, (0, blocked, 1, invalid), -22),
         (OP, (0, blocked, 1), -95), (parent.CTL, read, 7),
         (TIMED, (0, clear, 2, now), 0), (parent.CTL, read, 0),
-        (OP, (0, undo, 1), -95), (OP, (0, 0, 1), -14),
+        (OP, (0, undo, 1), 0 if with_undo else -95), (OP, (0, 0, 1), -14),
         (OP, (0, 0, 501), -7), (TIMED, (0, 0, 501, MASK), -14),
         (parent.CTL, (0, 0, parent.PID, 0), 1), (parent.CTL, (0, 0, 0, 0), 0),
         (OP, (0, inc, 1), -22),

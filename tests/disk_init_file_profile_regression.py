@@ -20,7 +20,7 @@ PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
             "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow",
             "memfd_exec", "open_status", "priorities", "scheduler_policy",
             "scheduler_attr", "scheduler_cpu", "thread_addresses", "futex_words",
-            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier", "itimer", "accounting_ops", "cachestat", "file_attr", "file_attr_path", "listmount", "statmount", "listns", "file_handle", "ustat", "memory_seal", "task_policy", "private_resources", "mdwe", "semaphore", "semop")
+            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier", "itimer", "accounting_ops", "cachestat", "file_attr", "file_attr_path", "listmount", "statmount", "listns", "file_handle", "ustat", "memory_seal", "task_policy", "private_resources", "mdwe", "semaphore", "semop", "sem_undo")
 
 
 def workloads(profile="file-create"):
@@ -234,7 +234,10 @@ def workloads(profile="file-create"):
         result["semaphore"] = semaphore.workload
     if stage >= 70:
         import test_disk_init_semop as semop
-        result["semop"] = semop.workload
+        result["semop"] = partial(semop.workload, with_undo=stage >= 71)
+    if stage >= 71:
+        import test_disk_init_sem_undo as sem_undo
+        result["sem_undo"] = sem_undo.workload
     return result
 
 
@@ -477,5 +480,12 @@ def _host_checks(library, stage):
         nested = dict(frames=semaphore.host_checks(library)["frames"], retained=nested)
     if stage >= 70:
         import test_disk_init_semop as semop
-        nested = dict(frames=semop.host_checks(library)["frames"], retained=nested)
+        adjustment = None
+        if stage >= 71:
+            import test_disk_init_sem_undo as sem_undo
+            adjustment = sem_undo.apply
+        nested = dict(frames=semop.host_checks(library, adjustment=adjustment)["frames"], retained=nested)
+    if stage >= 71:
+        import test_disk_init_sem_undo as sem_undo
+        nested = dict(frames=sem_undo.host_checks(library)["frames"], retained=nested)
     return nested

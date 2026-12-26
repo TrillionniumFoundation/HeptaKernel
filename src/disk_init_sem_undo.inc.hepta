@@ -1,0 +1,134 @@
+  branch ad apply(au,ac,ab,ae,aw,initial) adjusted(au,ac,ab,ae,aw,initial)
+block adjusted(ju:mutbuf,jc:mutbuf,jb:usize,je:usize,jw:bool,jv:u64)
+  adjusted_result:u64 = call(ju,jc,jb,je,jw,jv) {"function":"sem_adjusted"}
+  ret(adjusted_result)
+  reset_undo:usize = const() {"value":122750}
+  reset_width:usize = const() {"value":2}
+  reset_done:u64 = call(dc,reset_undo,reset_width) {"function":"dir_clear"}
+  stored_value:u64 = call(wc,wv) {"function":"sem_set_control"}
+fn sem_adjusted(u:mutbuf,c:mutbuf,begin:usize,end:usize,immediate:bool,value:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,begin:usize,end:usize,immediate:bool,value:u64)
+  undo:u64 = call(c) {"function":"sem_bias"}
+  jump apply(u,c,begin,end,immediate,value,undo)
+block apply(ru:mutbuf,rc:mutbuf,rp:usize,re:usize,rw:bool,rv:u64,ra:u64)
+  left:bool = compare.lt(rp,re)
+  branch left step(ru,rc,rp,re,rw,rv,ra) commit(rc,rv,ra)
+block step(tu:mutbuf,tc:mutbuf,tp:usize,te:usize,tw:bool,tv:u64,ta:u64)
+  width:usize = const() {"value":2}
+  command:usize = int.add.wrap(tp,width)
+  option:usize = int.add.wrap(command,width)
+  after:usize = int.add.wrap(option,width)
+  raw:u64 = call(tu,command) {"function":"sem_read16"}
+  raw_flags:u64 = call(tu,option) {"function":"sem_read16"}
+  sign:u64 = const() {"value":32768}
+  scale:u64 = const() {"value":65536}
+  empty:u64 = const() {"value":0}
+  nowait:u64 = const() {"value":2048}
+  negative:bool = compare.le(sign,raw)
+  magnitude:u64 = int.sub.wrap(scale,raw)
+  under:bool = compare.lt(tv,magnitude)
+  missing:bool = bool.and(negative,under)
+  test:bool = compare.eq(raw,empty)
+  occupied:bool = compare.ne(tv,empty)
+  nonzero:bool = bool.and(test,occupied)
+  blocked:bool = bool.or(missing,nonzero)
+  flag:u64 = bit.and(raw_flags,nowait)
+  no_wait:bool = compare.eq(flag,nowait)
+  timeout:bool = bool.or(tw,no_wait)
+  increased:u64 = int.add.wrap(tv,raw)
+  decreased:u64 = int.sub.wrap(tv,magnitude)
+  candidate:u64 = select(negative,decreased,increased)
+  fits:bool = compare.lt(candidate,sign)
+  undo_bit:u64 = const() {"value":4096}
+  marked:u64 = bit.and(raw_flags,undo_bit)
+  update:bool = compare.eq(marked,undo_bit)
+  decrease:u64 = int.sub.wrap(ta,raw)
+  increase:u64 = int.add.wrap(ta,magnitude)
+  adjustment:u64 = select(negative,increase,decrease)
+  tracked:u64 = select(update,adjustment,ta)
+  bounded:bool = compare.lt(tracked,scale)
+  valid:bool = bool.and(fits,bounded)
+  branch blocked wait(timeout) trial(tu,tc,after,te,tw,candidate,tracked,valid)
+block trial(vu:mutbuf,vc:mutbuf,vp:usize,ve:usize,vw:bool,vv:u64,va:u64,vf:bool)
+  branch vf apply(vu,vc,vp,ve,vw,vv,va) overflow()
+block wait(short:bool)
+  branch short again() unsupported()
+block commit(cc:mutbuf,cv:u64,ca:u64)
+  bias:u64 = const() {"value":32768}
+  word:u64 = int.sub.wrap(ca,bias)
+  at:usize = const() {"value":122750}
+  bytes:usize = const() {"value":2}
+  saved:u64 = call(cc,at,bytes,word) {"function":"mount_put"}
+  result:u64 = call(cc,cv) {"function":"sem_set"}
+  ret(result)
+block unsupported()
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  ret(eopnotsupp)
+block overflow()
+  erange:u64 = const() {"value":18446744073709551582}
+  ret(erange)
+block again()
+  eagain:u64 = const() {"value":18446744073709551605}
+  ret(eagain)
+end
+fn sem_bias(c:mutbuf) -> (u64) effects(read,trap) entry(start)
+block start(c:mutbuf)
+  at:usize = const() {"value":122750}
+  raw:u64 = call(c,at) {"function":"sem_read16"}
+  sign:u64 = const() {"value":32768}
+  mask:u64 = const() {"value":65535}
+  added:u64 = int.add.wrap(raw,sign)
+  biased:u64 = bit.and(added,mask)
+  ret(biased)
+end
+fn sem_set_control(c:mutbuf,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(c:mutbuf,value:u64)
+  at:usize = const() {"value":122750}
+  bytes:usize = const() {"value":2}
+  cleared:u64 = call(c,at,bytes) {"function":"dir_clear"}
+  result:u64 = call(c,value) {"function":"sem_set"}
+  ret(result)
+end
+fn sem_private(c:mutbuf,n:u64,fd:u64,flags:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,n:u64,fd:u64,flags:u64)
+  rc:u64 = call(c,n,fd,flags) {"function":"private_apply"}
+  sysvsem:u64 = const() {"value":262144}
+  zero:u64 = const() {"value":0}
+  bits:u64 = bit.and(flags,sysvsem)
+  clear:bool = compare.ne(bits,zero)
+  success:bool = compare.eq(rc,zero)
+  release:bool = bool.and(clear,success)
+  branch release read(c) done(rc)
+block read(ru:mutbuf)
+  bias:u64 = const() {"value":32768}
+  adjustment:u64 = call(ru) {"function":"sem_bias"}
+  empty:bool = compare.eq(adjustment,bias)
+  ok:u64 = const() {"value":0}
+  branch empty done(ok) check(ru,adjustment)
+block check(cc:mutbuf,ca:u64)
+  mode:u64 = call(cc) {"function":"sem_mode"}
+  max:u64 = const() {"value":1023}
+  active:u64 = const() {"value":512}
+  present:bool = compare.le(active,mode)
+  valid:bool = compare.le(mode,max)
+  live:bool = bool.and(present,valid)
+  branch live perform(cc,ca) corrupt()
+block perform(pc:mutbuf,pa:u64)
+  at:usize = const() {"value":119688}
+  value:u64 = call(pc,at) {"function":"sched_read32"}
+  sum:u64 = int.add.wrap(value,pa)
+  lower:u64 = const() {"value":32768}
+  upper:u64 = const() {"value":65535}
+  small:bool = compare.lt(sum,lower)
+  large:bool = compare.lt(upper,sum)
+  first:u64 = select(small,lower,sum)
+  both:u64 = select(large,upper,first)
+  updated:u64 = int.sub.wrap(both,lower)
+  result:u64 = call(pc,updated) {"function":"sem_set_control"}
+  ret(result)
+block done(code:u64)
+  ret(code)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
