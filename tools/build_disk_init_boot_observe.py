@@ -157,10 +157,13 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
 def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           memory_compiler=None, core_compiler=None, activation_compiler=None, task_compiler=None,
           resource_compiler=None, resource_phase=False,
-          directory_rename=False):
+          directory_rename=False, directory_statx=False):
     resources = resource_compiler is not None
     require(type(resource_phase) is bool and (not resource_phase or resources),
             "HIA phase publication requires the resource profile")
+    require(not directory_statx or (directory_rename and frame_bridge is not None and
+            frame_sha256 == "83c530f08fcbf9cbb393907354d7087b46e418992abd727ba524fd6de2548b5d"),
+            "live directory statx requires the paired inode layout and rename provider")
     require(not directory_rename or task_compiler is not None, "directory operations require task compiler")
     activation = activation_compiler is not None
     coordinated = memory_compiler is not None
@@ -209,6 +212,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         if directory_rename:
             import build_disk_init_directory_rename as rename
             compose_task, compile_task = rename.compose_rename, rename.compile_rename
+        if directory_statx:
+            import build_disk_init_directory_statx as sx
+            compose_task, compile_task = sx.compose_directory_statx, sx.compile_directory_statx
         task_input = compose_task()
         (output / "task.hepta").write_bytes(task_input)
         task_raw = compile_task(task_compiler)
@@ -311,6 +317,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                                        offset=task.OFFSET, size=task.SIZE)
         if directory_rename:
             report["task_controls"]["directory_rename"] = True
+        if directory_statx:
+            report["task_controls"]["directory_statx"] = True
     if coordinated:
         owners = [r for r in proofs["boot"]["functions"] if r["name"] == memory.SYMBOL]
         require(len(owners) == 1, "memory coordinator absent from boot graph")

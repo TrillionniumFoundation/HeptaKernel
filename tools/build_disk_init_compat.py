@@ -55,7 +55,7 @@ def compose():
     return bridge + lookup + patch[cut:]
 
 
-def build(output, kernel, disjoint, core, resource, task):
+def build(output, kernel, disjoint, core, resource, task, extended=False):
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     disjoint = disjoint.resolve(strict=True)
@@ -66,8 +66,11 @@ def build(output, kernel, disjoint, core, resource, task):
     frame.write_bytes(compile_bridge(disjoint, source))
     image = output / "image"
     link = boot.build(image, kernel, frame, digest(frame.read_bytes()), core_compiler=core,
-                      resource_compiler=resource, task_compiler=task, directory_rename=True)
-    require(link["native_objects"] == 104 and link["assembly_calls"] == 28
+                      resource_compiler=resource, task_compiler=task, directory_rename=True,
+                      resource_phase=extended, directory_statx=extended)
+    require(link["native_objects"] == 104 and link["assembly_calls"] == 28 - int(extended)
+            and ("directory_statx" in link["task_controls"]) == extended
+            and ("publishes_phase" in link["boot_resources"]) == extended
             and link["task_controls"]["directory_rename"] and "boot_resources" in link,
             "provider profile")
     objects = [*sorted((image / "native").glob("*.o")), image / "boot-observe.o",
@@ -88,6 +91,7 @@ if __name__ == "__main__":
     parser.add_argument("--output", required=True, type=Path)
     for profile in ("kernel", "disjoint", "core", "resource", "task"):
         parser.add_argument("--" + profile + "-compiler", required=True, type=Path)
+    parser.add_argument("--extended", action="store_true", help="include live statx and native phase 2")
     args = parser.parse_args()
     print(json.dumps(build(args.output, args.kernel_compiler, args.disjoint_compiler, args.core_compiler,
-                           args.resource_compiler, args.task_compiler)["link"], sort_keys=True))
+                           args.resource_compiler, args.task_compiler, args.extended)["link"], sort_keys=True))
