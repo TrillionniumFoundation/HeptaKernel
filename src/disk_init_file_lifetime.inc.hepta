@@ -1,0 +1,192 @@
+block detach_select(dx_r:mutbuf,dx_u:mutbuf,dx_c:mutbuf,dx_n:u64,dx_p:u64)
+  dx_plan:u64 = const() {"value":266}
+  dx_hit:bool = compare.eq(dx_p,dx_plan)
+  branch dx_hit detach_apply(dx_r,dx_u,dx_c,dx_n) how_select(dx_r,dx_u,dx_c,dx_n,dx_p)
+block detach_apply(dy_r:mutbuf,dy_u:mutbuf,dy_c:mutbuf,dy_n:u64)
+  dy_result:u64 = call(dy_u,dy_c,dy_n) {"function":"file_unlink"}
+  jump result(dy_r,dy_c,dy_result)
+block file_replace(fr_u:mutbuf,fr_c:mutbuf,fr_b:usize,fr_n:u64,fr_s:u64,fr_d:u64,fr_src:bool,fr_dst:bool)
+  branch fr_src file_receiver(fr_u,fr_c,fr_b,fr_n,fr_s,fr_d,fr_dst) notdir()
+block file_receiver(fe_u:mutbuf,fe_c:mutbuf,fe_b:usize,fe_n:u64,fe_s:u64,fe_d:u64,fe_dst:bool)
+  branch fe_dst file_overwrite(fe_u,fe_c,fe_b,fe_n,fe_s,fe_d) isdir()
+block file_overwrite(fw_u:mutbuf,fw_c:mutbuf,fw_b:usize,fw_n:u64,fw_s:u64,fw_d:u64)
+  fw_a:u64 = call(fw_c,fw_s) {"function":"file_id"}
+  fw_b_id:u64 = call(fw_c,fw_d) {"function":"file_id"}
+  fw_same:bool = compare.eq(fw_a,fw_b_id)
+  branch fw_same success() file_overwrite_check(fw_u,fw_c,fw_b,fw_n,fw_s,fw_d)
+block file_overwrite_check(fo_u:mutbuf,fo_c:mutbuf,fo_b:usize,fo_n:u64,fo_s:u64,fo_d:u64)
+  fo_ready:bool = call(fo_c) {"function":"file_rename_ready"}
+  branch fo_ready file_overwrite_apply(fo_u,fo_c,fo_b,fo_n,fo_s,fo_d) internal()
+block file_overwrite_apply(ov_u:mutbuf,ov_c:mutbuf,ov_b:usize,ov_n:u64,ov_s:u64,ov_d:u64)
+  ov_unlinked:u64 = call(ov_c,ov_d) {"function":"file_detach"}
+  ov_no:bool = const() {"value":false}
+  jump file_commit(ov_u,ov_c,ov_b,ov_n,ov_s,ov_s,ov_no)
+fn detach_route(r:mutbuf,u:mutbuf,c:mutbuf,n:u64) -> (u64) effects(read,trap) entry(start)
+block start(r:mutbuf,u:mutbuf,c:mutbuf,n:u64)
+  plain:u64 = const() {"value":87}
+  at:u64 = const() {"value":263}
+  unlink:bool = compare.eq(n,plain)
+  unlinkat:bool = compare.eq(n,at)
+  rdx:usize = const() {"value":88}
+  raw:u64 = call(r,rdx) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  flags:u64 = bit.and(raw,low)
+  none:u64 = const() {"value":0}
+  no_flags:bool = compare.eq(flags,none)
+  regular:bool = bool.and(unlinkat,no_flags)
+  own:bool = bool.or(unlink,regular)
+  branch own selected() previous(r,u,c,n)
+block selected()
+  marker:u64 = const() {"value":266}
+  ret(marker)
+block previous(pr:mutbuf,pu:mutbuf,pc:mutbuf,pn:u64)
+  prior:u64 = call(pr,pu,pc,pn) {"function":"how_route"}
+  ret(prior)
+end
+fn file_unlink(u:mutbuf,c:mutbuf,n:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64)
+  rdi:usize = const() {"value":79160}
+  rsi:usize = const() {"value":79168}
+  a:u64 = call(c,rdi) {"function":"uc_frame_read_frame"}
+  b:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  dir:u64 = bit.and(a,low)
+  cwd:u64 = const() {"value":4294967196}
+  unlinkat:u64 = const() {"value":263}
+  at:bool = compare.eq(n,unlinkat)
+  fd:u64 = select(at,dir,cwd)
+  ptr:u64 = select(at,b,a)
+  base:u64 = const() {"value":6291456}
+  offset:u64 = int.sub.wrap(ptr,base)
+  page:u64 = const() {"value":4096}
+  inside:bool = compare.lt(offset,page)
+  index:usize = int.cast(offset) {"mode":"wrap"}
+  branch inside name(u,c,fd,ptr,index) fault()
+block name(nu:mutbuf,nc:mutbuf,nf:u64,np:u64,ni:usize)
+  byte:u8 = buffer.load(nu,ni)
+  nul:u8 = const() {"value":0}
+  slash:u8 = const() {"value":47}
+  empty:bool = compare.eq(byte,nul)
+  absolute:bool = compare.eq(byte,slash)
+  current:u64 = const() {"value":4294967196}
+  root:bool = compare.eq(nf,current)
+  valid:bool = bool.or(root,absolute)
+  branch empty missing() directory(nu,nc,nf,np,valid)
+block directory(du:mutbuf,dc:mutbuf,df:u64,dp:u64,dv:bool)
+  branch dv component(du,dc,df,dp) relative(dc,df)
+block relative(rc:mutbuf,rf:u64)
+  id:u64 = call(rc,rf) {"function":"file_fd"}
+  last:u64 = const() {"value":2}
+  live:bool = compare.le(id,last)
+  enotdir:u64 = const() {"value":18446744073709551596}
+  errno:u64 = select(live,enotdir,id)
+  ret(errno)
+block component(pu:mutbuf,pc:mutbuf,pf:u64,pp:u64)
+  first:u64 = call(pu,pp,pf) {"function":"dir_start"}
+  end:u64 = const() {"value":4096}
+  good:bool = compare.lt(first,end)
+  pos:usize = int.cast(first) {"mode":"wrap"}
+  branch good length(pu,pc,pos) error(first)
+block length(lu:mutbuf,lc:mutbuf,la:usize)
+  size:u64 = call(lu,la) {"function":"dir_length"}
+  max:u64 = const() {"value":31}
+  bounded:bool = compare.le(size,max)
+  enoent:u64 = const() {"value":18446744073709551614}
+  root_only:bool = compare.eq(size,enoent)
+  branch bounded lookup(lu,lc,la,size) special(size,root_only)
+block special(value:u64,isroot:bool)
+  branch isroot isdir() error(value)
+block lookup(su:mutbuf,sc:mutbuf,sa:usize,sn:u64)
+  slot:u64 = call(su,sc,sa,sn) {"function":"dir_lookup"}
+  limit:u64 = const() {"value":18}
+  known:bool = compare.le(slot,limit)
+  branch known classify(sc,slot) error(slot)
+block classify(cc:mutbuf,cs:u64)
+  two:u64 = const() {"value":2}
+  ten:u64 = const() {"value":10}
+  regular:bool = compare.lt(cs,two)
+  found:bool = compare.lt(cs,ten)
+  branch regular graph(cc,cs) other(found)
+block graph(gc:mutbuf,gs:u64)
+  consistent:bool = call(gc) {"function":"file_rename_ready"}
+  branch consistent publish(gc,gs) internal()
+block publish(wc:mutbuf,ws:u64)
+  removed:u64 = call(wc,ws) {"function":"file_detach"}
+  ret(removed)
+block other(present:bool)
+  branch present isdir() missing()
+block error(code:u64)
+  ret(code)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block isdir()
+  eisdir:u64 = const() {"value":18446744073709551595}
+  ret(eisdir)
+block missing()
+  absent:u64 = const() {"value":18446744073709551614}
+  ret(absent)
+block internal()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
+fn file_detach(c:mutbuf,slot:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,slot:u64)
+  row:usize = call(slot) {"function":"file_row_at"}
+  eight:usize = const() {"value":8}
+  width:usize = const() {"value":40}
+  at:usize = int.add.wrap(row,eight)
+  name:usize = int.add.wrap(at,eight)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  length:u64 = int.add.wrap(slot,one)
+  right:bool = compare.eq(length,two)
+  dot:u64 = const() {"value":46}
+  pair:u64 = const() {"value":11822}
+  marker:u64 = select(right,pair,dot)
+  clean:u64 = call(c,at,width) {"function":"dir_clear"}
+  text:u32 = call(c,name,marker) {"function":"uc_frame_write_word"}
+  size:u32 = call(c,at,length) {"function":"uc_frame_write_word"}
+  ok:u64 = const() {"value":0}
+  ret(ok)
+end
+fn file_unlinked(c:mutbuf) -> (u64) effects(read,trap) entry(start)
+block start(c:mutbuf)
+  first:usize = const() {"value":65600}
+  second:usize = const() {"value":65648}
+  length_a:usize = const() {"value":65608}
+  length_b:usize = const() {"value":65656}
+  name_a:usize = const() {"value":65616}
+  name_b:usize = const() {"value":65664}
+  id1:u64 = call(c,first) {"function":"uc_frame_read_frame"}
+  id2:u64 = call(c,second) {"function":"uc_frame_read_frame"}
+  na:u64 = call(c,length_a) {"function":"uc_frame_read_frame"}
+  nb:u64 = call(c,length_b) {"function":"uc_frame_read_frame"}
+  x:u64 = call(c,name_a) {"function":"uc_frame_read_frame"}
+  y:u64 = call(c,name_b) {"function":"uc_frame_read_frame"}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  dot:u64 = const() {"value":46}
+  pair:u64 = const() {"value":11822}
+  len_a:bool = compare.eq(na,one)
+  len_b:bool = compare.eq(nb,two)
+  marked_a:bool = compare.eq(x,dot)
+  marked_b:bool = compare.eq(y,pair)
+  hidden_a:bool = bool.and(len_a,marked_a)
+  hidden_b:bool = bool.and(len_b,marked_b)
+  zero:u64 = const() {"value":0}
+  a:u64 = select(hidden_a,id1,zero)
+  b:u64 = select(hidden_b,id2,zero)
+  hidden:u64 = bit.or(a,b)
+  ret(hidden)
+end
+block links(vu:mutbuf,vm:mutbuf,vi:u64,va:usize,vp:usize,vh:u64)
+  vl_a:u64 = bit.and(vh,vi)
+  vl_flag:bool = compare.eq(vl_a,vi)
+  vl_off:usize = const() {"value":16}
+  vl_at:usize = int.add.wrap(vp,vl_off)
+  branch vl_flag unlinked(vu,vm,vi,va,vl_at) lookup(vu,vm,vi,va)
+block unlinked(xu:mutbuf,xm:mutbuf,xi:u64,xa:usize,xl:usize)
+  xl_zero:u8 = const() {"value":0}
+  _ = buffer.store(xu,xl,xl_zero)
+  jump lookup(xu,xm,xi,xa)
