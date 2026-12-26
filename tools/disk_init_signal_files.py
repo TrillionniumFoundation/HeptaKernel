@@ -67,6 +67,9 @@ OBJECTS = {
     "priorities": ("84d522403d7a1413f3e9107e8b9c9ce781f2c3cbf85636f4c56cccdc9578805e",
                     "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
                     "d22194a2d9fe067ee75d367a67ad6863b01368d9ae20382abc6712a577e668cf"),
+    "scheduler_policy": ("84d522403d7a1413f3e9107e8b9c9ce781f2c3cbf85636f4c56cccdc9578805e",
+                    "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
+                    "20a020d467fdd21201cdbb43a14fb294156c28789a7f7a8a73a6e81156b37767"),
 }
 
 
@@ -141,6 +144,9 @@ def source(profile="mknod"):
     if stage >= 21:
         import build_disk_init_priorities as priority
         pair = priority.augment(*pair)
+    if stage >= 22:
+        import build_disk_init_scheduler_policy as policy
+        pair = policy.augment(*pair)
     return pair
 
 

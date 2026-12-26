@@ -57,7 +57,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "memfd_grow": (1911, 966),
                "memfd_exec": (12578, 12418),
                "open_status": (13808, 13728),
-               "priorities": (4302, 1195)}
+               "priorities": (4302, 1195),
+               "scheduler_policy": (9385, 195)}
 
 
 def extra_programs(selection):
