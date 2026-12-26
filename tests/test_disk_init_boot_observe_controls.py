@@ -20,27 +20,32 @@ def controls(args):
         @classmethod
         def setUpClass(cls):
             cls.image = guest.elf((args.build / "guest32.elf").read_bytes())
-            cls.symbols = {k: v["value"] for k, v in cls.image["symbols"].items()}
+            _, _, cls.symbols = guest.checked_symbols(args.build)
+            cls.coordinated = guest.MEMORY in cls.symbols
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
             if digest(ARCHIVE) != ARCHIVE_SHA:
                 raise ValueError("unexpected baseline")
             with tarfile.open(ARCHIVE) as archive:
                 cls.base = json.loads(archive.extractfile("candidate-build/report.json").read())
-            bind_transport(cls.image, cls.symbols, cls.base, True)
+            bind_transport(cls.image, cls.symbols, cls.base, True, cls.coordinated)
 
         def test_machine_transport(self):
-            for event in guest.EVENTS:
-                for suffix in ("arguments", "call", "return"):
-                    with self.subTest(event=event, boundary=suffix):
-                        image = deepcopy(self.image)
-                        text = image["sections"][".text"]
-                        raw = bytearray(text["data"])
-                        at = self.symbols[f"boot_observe_{event}_{suffix}"] - text["address"]
-                        raw[at] ^= 1
-                        text["data"] = bytes(raw)
-                        with self.assertRaises(ValueError):
-                            bind_transport(image, self.symbols, self.base, True)
+            sites = [f"boot_observe_{event}_{suffix}" for event in guest.EVENTS
+                     for suffix in ("arguments", "call", "return")]
+            if self.coordinated:
+                sites += ["memory_paging_arguments_site", "memory_paging_call_site",
+                          "memory_paging_call_return"]
+            for site in sites:
+                with self.subTest(boundary=site):
+                    image = deepcopy(self.image)
+                    text = image["sections"][".text"]
+                    raw = bytearray(text["data"])
+                    at = self.symbols[site] - text["address"]
+                    raw[at] ^= 1
+                    text["data"] = bytes(raw)
+                    with self.assertRaises(ValueError):
+                        bind_transport(image, self.symbols, self.base, True, self.coordinated)
 
         def test_cpu_and_order(self):
             first, second, *_ = guest.TRACE.finditer(self.trace)
@@ -52,6 +57,10 @@ def controls(args):
                 self.trace.replace("RCX=000000000043d000", "RCX=000000000043cff8", 1),
                 self.trace.replace("RAX=fffffffffffffff8", "RAX=00000000fffffff8"),
             ]
+            if self.coordinated:
+                changes += [self.trace.replace("RSI=000000000002cfb0", "RSI=000000000002cfaf", 1),
+                            self.trace.replace("RDI=0000000000429000", "RDI=0000000000428ff8", 1),
+                            self.trace.replace(guest.PUBLISH, guest.ALLOCATE, 1)]
             for i, changed in enumerate(changes):
                 with self.subTest(change=i):
                     self.assertNotEqual(changed, self.trace)

@@ -20,6 +20,9 @@ from disk_init_fault_controls_guest_evidence import TRACE
 from disk_init_strict_qmp_transport import QMP, bound_journal, physical_words, strict_json
 from virtio_blk_legacy_support import elf
 
+MEMORY = "native_disk_init_memory_paging"
+ALLOCATE = "native_disk_init_memory_start"
+PUBLISH = "native_disk_init_paging_start"
 EVENTS = ("capture", "admitted", "handoff", "returned", "refusal")
 EXPECTED = {"exit": (16, 0), "ud2": (15, 6 << 32), "bad-magic": (7, 2), "dynamic": (7, 2**64 - 8)}
 
@@ -36,34 +39,53 @@ def stimulus(case):
 
 
 def trace_points(symbols):
-    return [symbols[SYMBOL], *(symbols["boot_observe_" + event + "_return"] for event in EVENTS)]
+    points = [symbols[SYMBOL], *(symbols["boot_observe_" + event + "_return"] for event in EVENTS)]
+    if MEMORY in symbols:
+        points.extend(symbols[name] for name in (MEMORY, ALLOCATE, "allocate_return",
+                                                  PUBLISH, "publish_return", "memory_paging_call_return"))
+    return points
 
 
 def check_trace(text, symbols, case):
     matches = list(TRACE.finditer(text))
-    require(len(matches) == 6 == len(re.findall(r"^\s*Trace\b", text, re.M | re.I)), "trace count")
     events = (0, 1, 2 if case in ("exit", "ud2") else 4)
     points = trace_points(symbols)
     top = symbols["boot_top"]
+    boundaries = []
+    for event in events:
+        boundaries.append((SYMBOL, dict(RIP=points[0], RSP=top - 8, RDI=symbols["runtime_state"],
+                                        RSI=512, RDX=event, RCX=top if event == 0 else 0)))
+        boundaries.append(("", dict(RIP=points[event + 1], RSP=top,
+                                    RAX=EXPECTED[case][1] if event == 4 else 0)))
+        if event == 1 and MEMORY in symbols:
+            # Two native prologues and returns consume 8 + 120 + 8 + 1096
+            # bytes before the inner call pushes its own return address.
+            pre_call = top - 1232
+            boundaries.extend([
+                (MEMORY, dict(RIP=points[6], RSP=top - 8, RDI=symbols["boot_request"], RSI=184240,
+                              RDX=symbols["pmm_init_state"], RCX=32, R8=symbols["paging_receipt"], R9=32)),
+                (ALLOCATE, dict(RIP=points[7], RSP=pre_call - 8, RDI=symbols["boot_work"], RSI=16384,
+                                RDX=symbols["pmm_metadata"], RCX=61504, R8=symbols["pmm_init_state"], R9=32)),
+                ("", dict(RIP=points[8], RSP=pre_call, RAX=0)),
+                (PUBLISH, dict(RIP=points[9], RSP=pre_call - 8, RDI=symbols["boot_request"], RSI=184240,
+                               RDX=symbols["paging_receipt"], RCX=32)),
+                ("", dict(RIP=points[10], RSP=pre_call, RAX=0)),
+                ("", dict(RIP=points[11], RSP=top, RAX=0)),
+            ])
+    require(len(matches) == len(boundaries) == len(re.findall(r"^\s*Trace\b", text, re.M | re.I)),
+            "trace count")
     observed = []
-    for i, match in enumerate(matches):
-        event = events[i // 2]
-        entry = i % 2 == 0
-        expected_pc = points[0 if entry else event + 1]
-        require(match[1] == "0" and int(match[3], 16) == expected_pc, "trace point differs")
-        require((match[6] or "") == (SYMBOL if entry else ""), "trace label differs")
+    for i, (label, expected) in enumerate(boundaries):
+        match = matches[i]
+        require(match[1] == "0" and int(match[3], 16) == expected["RIP"], "trace point differs")
+        require((match[6] or "") == label, "trace label differs")
         end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
         block = text[match.end():end]
-        expected = dict(RIP=expected_pc, CPL=0)
-        if entry:
-            expected.update(RSP=top - 8, RDI=symbols["runtime_state"], RSI=512,
-                            RDX=event, RCX=top if event == 0 else 0)
-        else:
-            expected.update(RSP=top, RAX=EXPECTED[case][1] if event == 4 else 0)
+        expected["CPL"] = 0
         for register, wanted in expected.items():
             actual = re.findall(r"\b" + register + r"\s*=([0-9a-f]+)", block, re.I)
             require(len(actual) == 1 and int(actual[0], 16) == wanted,
-                    f"event {event} {register} differs: {actual!r} expected {wanted:#x}")
+                    f"boundary {i} {register} differs: {actual!r} expected {wanted:#x}")
         observed.append(dict(expected))
     return observed
 
@@ -211,6 +233,30 @@ def guest(qemu, kernel, symbols, output, board, case):
     return replay(row, qemu, kernel, symbols, output, board, case)
 
 
+def checked_symbols(build):
+    kernel = build / "guest32.elf"
+    report = strict_json((build / "report.json").read_bytes())
+    coordinated = "memory_paging" in report
+    require(report["status"] == "PASS" and report["native_objects"] == 103 + coordinated and
+            report["helper_sha256"] == digest(build / "boot-observe.o") and
+            report["source_sha256"] == digest(SOURCE) and report["image_sha256"] == digest(kernel),
+            "expected an unchanged observer build")
+    symbols = {k: r["value"] for k, r in elf(kernel.read_bytes())["symbols"].items()}
+    require((MEMORY in symbols) == coordinated, "memory profile mismatch")
+    if coordinated:
+        from disk_init_memory_paging import SOURCE as coordinator
+        obj = build / "memory-paging.o"
+        component = report["memory_paging"]
+        require(component["source_sha256"] == digest(coordinator) and
+                component["object_sha256"] == digest(obj), "coordinator changed")
+        raw = elf(obj.read_bytes())
+        origin = symbols[MEMORY] - raw["symbols"][MEMORY]["value"]
+        calls = list(struct.iter_unpack("<QQq", raw["sections"][".rela.text"]["data"]))
+        require(len(calls) == 2, "expected two provider calls")
+        symbols["allocate_return"], symbols["publish_return"] = [origin + row[0] + 4 for row in calls]
+    return kernel, report, symbols
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build", type=Path, required=True)
@@ -221,13 +267,7 @@ def main():
     output = args.output.resolve()
     build = args.build.resolve()
     qemu = args.qemu.resolve(strict=True)
-    kernel = build / "guest32.elf"
-    report = strict_json((build / "report.json").read_bytes())
-    require(report["status"] == "PASS" and report["native_objects"] == 103 and
-            report["helper_sha256"] == digest(build / "boot-observe.o") and
-            report["source_sha256"] == digest(SOURCE) and report["image_sha256"] == digest(kernel),
-            "expected an unchanged 103-object observer build")
-    symbols = {k: r["value"] for k, r in elf(kernel.read_bytes())["symbols"].items()}
+    kernel, report, symbols = checked_symbols(build)
     cases = [(board, case) for case in EXPECTED for board in ("pc", "q35")]
     if args.replay:
         saved = strict_json((output / "report.json").read_bytes())
