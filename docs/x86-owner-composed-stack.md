@@ -7,13 +7,13 @@ exact linked stack extents. It treats the terminal guest's one-way stack
 change separately. The CLI, stack64_top LEA and direct jump must match
 their linked targets. The release tail jump adds no return address.
 
-Run these commands with the output directories from the six guest tests.
+Run these commands with the output directories from the seven guest tests.
 
 ~~~sh
 python3 tools/check_x86_owner_composed_stack.py \
-  build/deferred-irq build/handoff-irq build/terminal-irq build/reuse-irq build/transition-irq build/pmm-irq
+  build/deferred-irq build/handoff-irq build/terminal-irq build/reuse-irq build/transition-irq build/pmm-irq build/discovery-irq
 python3 tests/test_x86_owner_composed_stack.py \
-  build/deferred-irq build/handoff-irq build/terminal-irq build/reuse-irq build/transition-irq build/pmm-irq
+  build/deferred-irq build/handoff-irq build/terminal-irq build/reuse-irq build/transition-irq build/pmm-irq build/discovery-irq
 ~~~
 
 | Fixture | Native providers | Relocations | Reachable native instructions | Bootstrap | Ordinary IRQ | IRQ including diagnostic alignment |
@@ -24,6 +24,7 @@ python3 tests/test_x86_owner_composed_stack.py \
 | Retained stack reuse | 8 | 215 | 15,231 | 7,520 | 9,824 | 9,840 |
 | IRQ and lease transitions | 9 | 211 | 17,687 | 7,520 | 9,824 | 9,840 |
 | PMM work page | 11 | 229 | 24,698 | 7,520 | 9,824 | 9,840 |
+| PMM map discovery | 14 | 247 | 31,457 | 7,520 | 9,824 | 9,840 |
 
 Stack sizes are in bytes. The boot stack has 8,192 bytes and each task
 stack has 16,384 bytes. The post-switch terminal calls on the independent
@@ -51,10 +52,15 @@ Both calls execute on the retained task stack with IF clear. Each uses
 bytes. The 8 KiB boot stack cannot accommodate that call. The checker
 binds the allocator call sites to the job and verifies their return points.
 
+The discovery guest also prepares the memory map, decodes its records
+and initializes allocator metadata on the first job stack. The measured
+bounds are 4,672, 5,120 and 9,904 bytes. All three calls finish before
+page allocation, leaving the 10,704-byte maximum unchanged.
+
 The checker rejects different objects or linked text, including a changed
 relocation placeholder overwritten during linking. One development control
 found that relocated bytes alone could miss that change. Complete caller
-object pins now cover those bytes. All 70 changed copies of sources,
+object pins now cover those bytes. All 88 changed copies of sources,
 objects and images were subsequently rejected.
 
 These bounds apply to the fixed linked code, mapped stable memory and one

@@ -100,6 +100,8 @@ def launch(driver, built, qemu, board, folder, *, command_fn=command, finish_pha
         for key, lo, hi in [('image', '__kernel_start', '__bss_start'), ('bss', '__bss_start', '__bss_end')]:
             snapshot['dumps'].append(monitor.dump(names[lo], names[hi] - names[lo],
                                                   folder / (key + '.bin'), key))
+        if 'owner_boot_root' in names:
+            snapshot['dumps'].append(monitor.dump(0, 1 << 20, folder / 'low.bin', 'low'))
         machine['snapshots'].append(snapshot)
         monitor.command('quit')
         machine['returncode'] = process.wait(timeout=10)
@@ -223,7 +225,14 @@ def physical(driver, built, snapshot, raw, *, jobs=None):
     require(cpu['rfl'] & 0x600 == 0 and cpu['cs'] == 24 and cpu['ss'] == 16 and
             cpu['cpl'] == cpu['smm'] == 0 and cpu['gs_base'] == names['irq_dispatch_slot'],
             'final control state')
-    image_row, bss_row = snapshot['dumps']
+    low = None
+    if 'owner_boot_root' in names:
+        image_row, bss_row, boot = snapshot['dumps']
+        low = driver.read(boot['file'])
+        require((boot['name'], boot['address'], boot['bytes'], len(low)) ==
+                ('low', 0, 1 << 20, 1 << 20), 'Multiboot physical dump')
+    else:
+        image_row, bss_row = snapshot['dumps']
     for row, label, lo, hi in ((image_row, 'image', '__kernel_start', '__bss_start'),
                                (bss_row, 'bss', '__bss_start', '__bss_end')):
         require((row['name'], row['address'], row['bytes']) ==
@@ -237,6 +246,8 @@ def physical(driver, built, snapshot, raw, *, jobs=None):
                 'physical image mismatch')
 
     def read(key, length=8):
+        if key == 'low' and low is not None and length == len(low):
+            return low
         address = names[key] if isinstance(key, str) else key
         offset = address - names['__bss_start']
         require(0 <= offset <= len(bss) - length, 'BSS range')

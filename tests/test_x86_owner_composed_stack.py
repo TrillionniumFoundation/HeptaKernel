@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Check the six exact linked stacks and reject changes to copied proof inputs."""
+"""Check the seven exact linked stacks and reject changes to copied proof inputs."""
 import argparse
 from pathlib import Path
 import shutil
@@ -15,16 +15,16 @@ def controls(folder):
     report = stack.prove(folder)
     stack.require((report['bootstrap'], report['ordinary_irq'], report['diagnostic_irq']) ==
                   (7520, 9824, 9840), 'unexpected linked bound')
-    terminal = report['profile'] in ('terminal', 'reuse', 'transition', 'pmm')
+    terminal = report['profile'] in ('terminal', 'reuse', 'transition', 'pmm', 'discovery')
     fresh = report['fresh_work']
-    if report['profile'] in ('reuse', 'transition', 'pmm'):
+    if report['profile'] in ('reuse', 'transition', 'pmm', 'discovery'):
         stack.require((fresh['control_peak'], fresh['task_peak_including_retained_frame']) ==
-                      (6048, 10704 if report['profile'] == 'pmm' else 4832), 'fresh work stack bound')
+                      (6048, 10704 if report['profile'] in ('pmm', 'discovery') else 4832), 'fresh work stack bound')
     else:
         stack.require(not fresh, 'unexpected fresh work')
-    if report['profile'] == 'pmm':
+    if report['profile'] in ('pmm', 'discovery'):
         stack.require(fresh['calls']['job']['hia_owner_pmm_page'] == 10544, 'page allocator bound')
-    if report['profile'] in ('transition', 'pmm'):
+    if report['profile'] in ('transition', 'pmm', 'discovery'):
         keys = ['hia_owner_irq_route', 'hia_owner_irq_enter', 'hia_owner_capture_commit', 'hia_owner_irq_return']
         stack.require([report['irq_calls'][key] for key in keys] == [3248, 4848, 3888, 3424],
                       'unexpected IRQ transitions')
@@ -32,6 +32,10 @@ def controls(folder):
                       fresh['calls']['control']['hia_owner_release_close'] == 4000, 'lease closure')
     stack.require(report['terminal_peak'] == (5760 if terminal else 0), 'terminal stack bound')
     providers = list(stack.PROVIDERS)[:report['bound_providers']]
+    if report['profile'] == 'discovery':
+        providers = list(stack.DISCOVERY_PROVIDERS)
+        keys = ('hia_owner_map_prepare', 'hia_owner_map_decode', 'hia_owner_map_init')
+        stack.require([fresh['calls']['job'][k] for k in keys] == [4672, 5120, 9904], 'discovery bounds')
     names = ['caller.S', 'caller.o', 'guest.elf', 'guest32.elf'] + [n + '.o' for n in providers]
     base = stack.inspector.load_base(stack.ROOT)
     with tempfile.TemporaryDirectory() as raw:

@@ -1,0 +1,242 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn owner_map_prepare(low:readbuf,info:mutbuf,work:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(low:readbuf,info:mutbuf,work:mutbuf)
+  memory:usize = buffer.len(low)
+  header:usize = buffer.len(info)
+  capacity:usize = buffer.len(work)
+  megabyte:usize = const() {"value":1048576}
+  required:usize = const() {"value":32}
+  needed:usize = const() {"value":8192}
+  readable:bool = compare.eq(memory,megabyte)
+  valid:bool = compare.eq(header,required)
+  available:bool = compare.eq(capacity,needed)
+  inputs:bool = bool.and(readable,valid)
+  exact:bool = bool.and(inputs,available)
+  branch exact bounds(low,info,work) fail()
+block bounds(m:readbuf,h:mutbuf,w:mutbuf)
+  zero:u64 = const() {"value":0}
+  second:u64 = const() {"value":8}
+  third:u64 = const() {"value":16}
+  fourth:u64 = const() {"value":24}
+  page:u64 = const() {"value":4096}
+  mask:u64 = const() {"value":4095}
+  maxboot:u64 = const() {"value":1048460}
+  minwork:u64 = const() {"value":1048576}
+  extent:u64 = const() {"value":8224}
+  limit:u64 = const() {"value":4194304}
+  boot:u64 = call(h,zero,second) {"function":"get_info"}
+  startpage:u64 = call(h,second,second) {"function":"get_info"}
+  endpage:u64 = call(h,third,second) {"function":"get_info"}
+  kernelend:u64 = call(h,fourth,second) {"function":"get_info"}
+  remainder:u64 = bit.and(startpage,mask)
+  expected:u64 = int.add.wrap(startpage,page)
+  after:u64 = int.add.wrap(endpage,extent)
+  above:bool = compare.ge(boot,page)
+  below:bool = compare.le(boot,maxboot)
+  aligned:bool = compare.eq(remainder,zero)
+  inside:bool = compare.gt(startpage,minwork)
+  bounded:bool = compare.lt(startpage,limit)
+  span:bool = compare.eq(endpage,expected)
+  fixed:bool = compare.eq(kernelend,after)
+  fits:bool = compare.lt(kernelend,limit)
+  readableboot:bool = bool.and(above,below)
+  linked:bool = bool.and(aligned,inside)
+  mapped:bool = bool.and(bounded,span)
+  covered:bool = bool.and(fixed,fits)
+  beginok:bool = bool.and(readableboot,linked)
+  endok:bool = bool.and(mapped,covered)
+  good:bool = bool.and(beginok,endok)
+  branch good locate(m,w,boot,startpage,endpage) fail()
+block locate(m1:readbuf,w1:mutbuf,b1:u64,s1:u64,e1:u64)
+  z:u64 = const() {"value":0}
+  width:u64 = const() {"value":4}
+  modoff:u64 = const() {"value":20}
+  lengthoff:u64 = const() {"value":44}
+  addroff:u64 = const() {"value":48}
+  modules:u64 = const() {"value":8}
+  bit:u64 = const() {"value":64}
+  minaddr:u64 = const() {"value":4096}
+  high:u64 = const() {"value":1048576}
+  maximum:u64 = const() {"value":3072}
+  flags:u64 = call(m1,b1,width) {"function":"get"}
+  modi:u64 = int.add.wrap(b1,modoff)
+  li:u64 = int.add.wrap(b1,lengthoff)
+  ai:u64 = int.add.wrap(b1,addroff)
+  mods:u64 = call(m1,modi,width) {"function":"get"}
+  length:u64 = call(m1,li,width) {"function":"get"}
+  address:u64 = call(m1,ai,width) {"function":"get"}
+  moduleflag:u64 = bit.and(flags,modules)
+  mapflag:u64 = bit.and(flags,bit)
+  endaddr:u64 = int.add.wrap(address,length)
+  mbsize:u64 = const() {"value":116}
+  endboot:u64 = int.add.wrap(b1,mbsize)
+  absent:bool = compare.eq(moduleflag,z)
+  empty:bool = compare.eq(mods,z)
+  present:bool = compare.eq(mapflag,bit)
+  noextra:bool = bool.or(absent,empty)
+  positive:bool = compare.gt(length,z)
+  holds:bool = compare.le(length,maximum)
+  safe:bool = compare.ge(address,minaddr)
+  finite:bool = compare.le(endaddr,high)
+  left:bool = compare.le(endaddr,b1)
+  right:bool = compare.ge(address,endboot)
+  disjoint:bool = bool.or(left,right)
+  permitted:bool = bool.and(noextra,present)
+  room:bool = bool.and(positive,holds)
+  within:bool = bool.and(safe,finite)
+  ram:bool = bool.and(disjoint,within)
+  sizes:bool = bool.and(permitted,room)
+  accepted:bool = bool.and(ram,sizes)
+  branch accepted rows(m1,w1,s1,e1,address,length,z,z) fail()
+block rows(m2:readbuf,w2:mutbuf,s2:u64,e2:u64,a2:u64,n2:u64,i2:u64,c2:u64)
+  stride:u64 = const() {"value":24}
+  next:u64 = int.add.wrap(i2,stride)
+  enough:bool = compare.le(next,n2)
+  branch enough row(m2,w2,s2,e2,a2,n2,i2,c2,next) fail()
+block row(m3:readbuf,w3:mutbuf,s3:u64,e3:u64,a3:u64,n3:u64,i3:u64,c3:u64,j3:u64)
+  four:u64 = const() {"value":4}
+  twenty:u64 = const() {"value":20}
+  increment:u64 = const() {"value":1}
+  at:u64 = int.add.wrap(a3,i3)
+  size:u64 = call(m3,at,four) {"function":"get"}
+  legacy:bool = compare.eq(size,twenty)
+  count:u64 = int.add.wrap(c3,increment)
+  branch legacy advance(m3,w3,s3,e3,a3,n3,j3,count) fail()
+block advance(m4:readbuf,w4:mutbuf,s4:u64,e4:u64,a4:u64,n4:u64,i4:u64,c4:u64)
+  more:bool = compare.lt(i4,n4)
+  branch more rows(m4,w4,s4,e4,a4,n4,i4,c4) prepare(m4,w4,s4,e4,a4,n4,c4)
+block prepare(m5:readbuf,w5:mutbuf,s5:u64,e5:u64,a5:u64,n5:u64,c5:u64)
+  null:u64 = const() {"value":0}
+  clean:bool = call(w5) {"function":"empty_work"}
+  branch clean publish(m5,w5,s5,e5,a5,n5,c5,null) fail()
+block publish(m6:readbuf,w6:mutbuf,s6:u64,e6:u64,a6:u64,n6:u64,c6:u64,z6:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  op:u64 = const() {"value":8}
+  bytes:u64 = const() {"value":16}
+  init:u64 = const() {"value":3168}
+  command:u64 = const() {"value":3176}
+  upper:u64 = const() {"value":3192}
+  maps:u64 = const() {"value":3200}
+  excluded:u64 = const() {"value":3208}
+  entries:u64 = const() {"value":3232}
+  ceiling:u64 = const() {"value":4194304}
+  firstreserve:u64 = int.add.wrap(entries,n6)
+  prefix:u64 = int.add.wrap(firstreserve,op)
+  suffix:u64 = int.add.wrap(firstreserve,bytes)
+  tail:u64 = int.add.wrap(suffix,op)
+  remaining:u64 = int.sub.wrap(ceiling,e6)
+  r0:u32 = call(w6,z6,one) {"function":"put"}
+  r1:u32 = call(w6,op,one) {"function":"put"}
+  r2:u32 = call(w6,bytes,n6) {"function":"put"}
+  r3:u32 = call(w6,init,one) {"function":"put"}
+  r4:u32 = call(w6,command,one) {"function":"put"}
+  r5:u32 = call(w6,upper,ceiling) {"function":"put"}
+  r6:u32 = call(w6,maps,c6) {"function":"put"}
+  r7:u32 = call(w6,excluded,two) {"function":"put"}
+  r8:u32 = call(w6,prefix,s6) {"function":"put"}
+  r9:u32 = call(w6,suffix,e6) {"function":"put"}
+  r10:u32 = call(w6,tail,remaining) {"function":"put"}
+  jump copy(m6,w6,a6,n6,z6)
+block copy(m7:readbuf,w7:mutbuf,a7:u64,n7:u64,i7:u64)
+  headerbytes:u64 = const() {"value":32}
+  unit:u64 = const() {"value":1}
+  src:u64 = int.add.wrap(a7,i7)
+  dst:u64 = int.add.wrap(headerbytes,i7)
+  source:usize = int.cast(src) {"mode":"wrap"}
+  dest:usize = int.cast(dst) {"mode":"wrap"}
+  octet:u8 = buffer.load(m7,source)
+  _ = buffer.store(w7,dest,octet)
+  newindex:u64 = int.add.wrap(i7,unit)
+  again:bool = compare.lt(newindex,n7)
+  branch again copy(m7,w7,a7,n7,newindex) done(n7)
+block done(value:u64)
+  result:u32 = int.cast(value) {"mode":"wrap"}
+  ret(result)
+block fail()
+  nothing:u32 = const() {"value":0}
+  ret(nothing)
+end
+fn get(data:readbuf,start:u64,length:u64) -> (u64) effects(read,trap) entry(begin)
+block begin(data:readbuf,start:u64,length:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(data,start,length,zero,zero)
+block loop(d:readbuf,b:u64,n:u64,i:u64,x:u64)
+  one:u64 = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  offset:u64 = int.add.wrap(b,i)
+  index:usize = int.cast(offset) {"mode":"wrap"}
+  octet:u8 = buffer.load(d,index)
+  wide:u64 = int.cast(octet) {"mode":"wrap"}
+  shift:u64 = int.mul.wrap(i,eight)
+  value:u64 = int.shl.checked(wide,shift)
+  next:u64 = bit.or(value,x)
+  after:u64 = int.add.wrap(i,one)
+  more:bool = compare.lt(after,n)
+  branch more loop(d,b,n,after,next) finish(next)
+block finish(w:u64)
+  ret(w)
+end
+fn put(data:mutbuf,start:u64,value:u64) -> (u32) effects(write,trap) entry(begin)
+block begin(data:mutbuf,start:u64,value:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(data,start,value,zero)
+block loop(d:mutbuf,b:u64,x:u64,i:u64)
+  one:u64 = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  offset:u64 = int.add.wrap(b,i)
+  index:usize = int.cast(offset) {"mode":"wrap"}
+  shift:u64 = int.mul.wrap(i,eight)
+  bits:u64 = int.shr.checked(x,shift)
+  octet:u8 = int.cast(bits) {"mode":"wrap"}
+  _ = buffer.store(d,index,octet)
+  after:u64 = int.add.wrap(i,one)
+  more:bool = compare.lt(after,eight)
+  branch more loop(d,b,x,after) finish()
+block finish()
+  result:u32 = const() {"value":0}
+  ret(result)
+end
+fn empty_work(data:mutbuf) -> (bool) effects(read,trap) entry(begin)
+block begin(data:mutbuf)
+  zero:u64 = const() {"value":0}
+  jump loop(data,zero)
+block loop(d:mutbuf,i:u64)
+  index:usize = int.cast(i) {"mode":"wrap"}
+  octet:u8 = buffer.load(d,index)
+  nil:u8 = const() {"value":0}
+  unused:bool = compare.eq(octet,nil)
+  branch unused advance(d,i) fail()
+block advance(m:mutbuf,j:u64)
+  one:u64 = const() {"value":1}
+  size:u64 = const() {"value":8192}
+  after:u64 = int.add.wrap(j,one)
+  more:bool = compare.lt(after,size)
+  branch more loop(m,after) finish()
+block finish()
+  yes:bool = const() {"value":true}
+  ret(yes)
+block fail()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn get_info(data:mutbuf,start:u64,length:u64) -> (u64) effects(read,trap) entry(begin)
+block begin(data:mutbuf,start:u64,length:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(data,start,length,zero,zero)
+block loop(d:mutbuf,b:u64,n:u64,i:u64,x:u64)
+  one:u64 = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  offset:u64 = int.add.wrap(b,i)
+  index:usize = int.cast(offset) {"mode":"wrap"}
+  octet:u8 = buffer.load(d,index)
+  wide:u64 = int.cast(octet) {"mode":"wrap"}
+  shift:u64 = int.mul.wrap(i,eight)
+  value:u64 = int.shl.checked(wide,shift)
+  next:u64 = bit.or(value,x)
+  after:u64 = int.add.wrap(i,one)
+  more:bool = compare.lt(after,n)
+  branch more loop(d,b,n,after,next) finish(next)
+block finish(w:u64)
+  ret(w)
+end

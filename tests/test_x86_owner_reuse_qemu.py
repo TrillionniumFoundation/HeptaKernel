@@ -55,7 +55,9 @@ def jobs(driver, built, raw, n, cpu, msr, ticks, word, read, *, close=False, wor
     rows = retired.completed_rows(reader, tail)
     extension = () if work is None else work[0]
     sequence = (*JOB[:11], *extension, *JOB[11:]) + (('hia_owner_release_close', 'owner_reuse_closed') if close else ())
-    chain = STALE + sequence * 2
+    discovery = work[2] if work is not None and len(work) == 3 else ()
+    initial = (*sequence[:11], *discovery, *sequence[11:])
+    chain = STALE + initial + sequence
     require(len(rows) == len(chain), 'fresh-job trace boundary count')
     states = []
     for key, (row, block) in zip(chain, rows, strict=True):
@@ -74,11 +76,11 @@ def jobs(driver, built, raw, n, cpu, msr, ticks, word, read, *, close=False, wor
     for state in states[1:3]:
         check_arguments(state, (registration, 3, 1))
     for i, token in enumerate((5, 7)):
-        at = len(STALE) + i * len(sequence)
-        job = states[at:at+len(sequence)]
+        at = len(STALE) + i * len(initial)
+        job = states[at:at+len(initial if i == 0 else sequence)]
         sp = stacks[i]
         if work is not None:
-            end = 11 + len(extension)
+            end = 11 + len(extension) + (len(discovery) if i == 0 else 0)
             work[1](job[11:end], names, token, sp, word, read)
             job = job[:11] + job[end:]
         require([s['rsp'] for s in job] ==

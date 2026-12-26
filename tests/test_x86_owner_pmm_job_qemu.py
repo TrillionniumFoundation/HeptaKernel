@@ -21,13 +21,15 @@ WORK = ('hia_owner_pmm_begin', 'owner_pmm_begun', 'hia_owner_pmm_page', 'owner_p
         'hia_owner_pmm_page', 'owner_pmm_released', 'hia_owner_pmm_finish', 'owner_pmm_finished')
 
 
-def image_binding(driver, guest, image, objects, repository, tools):
+def image_binding(driver, guest, image, objects, repository, tools, *, profile='pmm',
+                  text=TEXT, providers=stack.PROVIDERS, bss_size=77824,
+                  bss_end='owner_pmm_end', layout=pmm.layout):
     # The PMM extends the original 66,280-byte BSS. Keep its prefix and
-    # independently bind all caller relocations, both images and 11 providers.
+    # independently bind all caller relocations, both images and all native providers.
     proof = stack.prove(guest.parent)
-    require(proof['profile'] == 'pmm' and proof['linked_text_sha256'] == TEXT and
+    require(proof['profile'] == profile and proof['linked_text_sha256'] == text and
             proof['fresh_work']['task_peak_including_retained_frame'] == 10704, 'linked PMM stack')
-    require(set(objects) == set(stack.PROVIDERS) and all(
+    require(set(objects) == set(providers) and all(
         objects[key]['object'] == driver.identity(guest.parent / (key + '.o')) for key in objects),
         'provider inventory')
     base = stack.inspector.load_base(repository)
@@ -40,10 +42,10 @@ def image_binding(driver, guest, image, objects, repository, tools):
                  __kernel_end=max(r['physical'] + r['memory_bytes'] for r in loads),
                  __bss_start=bss['address'], __bss_end=bss['address'] + bss['size'])
     require(names['__kernel_start'] == 0x100000 and
-            names['__kernel_end'] == names['__bss_end'] == names['owner_pmm_end'] and
-            bss['size'] == 77824 and bss['address'] % 4096 == 0 and
+            names['__kernel_end'] == names['__bss_end'] == names[bss_end] and
+            bss['size'] == bss_size and bss['address'] % 4096 == 0 and
             names['owner_lease_last_result'] + 8 == bss['address'] + 66280, 'extended BSS geometry')
-    pmm.layout(names)
+    layout(names)
     abi = strict_json((repository / 'compatibility/x86-owner-current-frame-caller-v1-abi.json').read_bytes())
     require(all(names[k] - bss['address'] == v for k, v in abi['source_geometry']['relative_offsets'].items()),
             'owner prefix layout')
