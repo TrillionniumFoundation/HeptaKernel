@@ -1,0 +1,149 @@
+  msend_ops:bool = call(n) {"function":"msg_send_call"}
+  before_msend:bool = bool.or(before_msg,msg_ops)
+  claim:bool = bool.or(before_msend,msend_ops)
+  branch msg_request message(mq_u,mq_c,mq_n,mq_o) msend_test(mq_u,mq_c,mq_n,mq_o,mq_a)
+block msend_test(snd_u:mutbuf,snd_c:mutbuf,snd_n:u64,snd_o:u64,snd_a:u64)
+  msend_request:bool = call(snd_n) {"function":"msg_send_call"}
+  branch msend_request msend(snd_u,snd_c,snd_o) unknown()
+block msend(send_u:mutbuf,send_c:mutbuf,send_id:u64)
+  send_result:u64 = call(send_u,send_c,send_id) {"function":"msg_send"}
+  ret(send_result)
+fn msg_send_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  snd:u64 = const() {"value":69}
+  selected:bool = compare.eq(n,snd)
+  ret(selected)
+end
+fn msg_position(index:usize) -> (usize) effects(trap) entry(start)
+block start(index:usize)
+  eight:usize = const() {"value":8}
+  low:usize = const() {"value":122368}
+  high:usize = const() {"value":122384}
+  first:bool = compare.lt(index,eight)
+  base:usize = select(first,low,high)
+  pos:usize = int.add.wrap(base,index)
+  ret(pos)
+end
+fn msg_send(u:mutbuf,c:mutbuf,id:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,id:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  ptr:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  bytes:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  flags:u64 = call(c,r10) {"function":"sched_read32"}
+  nowait:u64 = const() {"value":2048}
+  immediate:u64 = bit.and(flags,nowait)
+  now:bool = compare.eq(immediate,nowait)
+  base:u64 = const() {"value":6291456}
+  last:u64 = const() {"value":4088}
+  delta:u64 = int.sub.wrap(ptr,base)
+  mapped:bool = compare.le(delta,last)
+  pos:usize = int.cast(delta) {"mode":"wrap"}
+  room:u64 = int.sub.wrap(last,delta)
+  fits:bool = compare.le(bytes,room)
+  branch mapped type(u,c,id,pos,bytes,now,fits) fault()
+block type(tu:mutbuf,tc:mutbuf,ti:u64,tp:usize,tn:u64,tw:bool,tf:bool)
+  top:u64 = const() {"value":2147483647}
+  nonnegative:bool = compare.le(ti,top)
+  max:u64 = const() {"value":16}
+  small:bool = compare.le(tn,max)
+  kind:u64 = call(tu,tp) {"function":"uc_frame_read_frame"}
+  greatest:u64 = const() {"value":9223372036854775807}
+  nil:u64 = const() {"value":0}
+  positive:bool = compare.lt(nil,kind)
+  signed:bool = compare.le(kind,greatest)
+  legal:bool = bool.and(positive,signed)
+  valid:bool = bool.and(nonnegative,small)
+  allowed:bool = bool.and(valid,legal)
+  branch allowed payload(tu,tc,ti,tp,tn,tw,tf,kind) invalid()
+block payload(pu:mutbuf,pc:mutbuf,pi:u64,pp:usize,pn:u64,pw:bool,pf:bool,pk:u64)
+  branch pf lookup(pu,pc,pi,pp,pn,pw,pk) fault()
+block lookup(lu:mutbuf,lc:mutbuf,li:u64,lp:usize,ln:u64,lw:bool,lk:u64)
+  id_at:usize = const() {"value":122304}
+  mode_at:usize = const() {"value":122308}
+  current:u64 = call(lc,id_at) {"function":"sched_read32"}
+  mode:u64 = call(lc,mode_at) {"function":"sched_read32"}
+  healthy:bool = call(lc,current,mode) {"function":"msg_valid"}
+  zero:u64 = const() {"value":0}
+  active:bool = compare.ne(mode,zero)
+  same:bool = compare.eq(current,li)
+  exists:bool = bool.and(active,same)
+  bit:u64 = const() {"value":128}
+  permission:u64 = bit.and(mode,bit)
+  writable:bool = compare.eq(permission,bit)
+  branch healthy access(lu,lc,lp,ln,lw,lk,exists,writable) corrupt()
+block access(au:mutbuf,ac:mutbuf,ap:usize,an:u64,aw:bool,ak:u64,ae:bool,aa:bool)
+  branch ae permission_check(au,ac,ap,an,aw,ak,aa) invalid()
+block permission_check(du:mutbuf,dc:mutbuf,dp:usize,dn:u64,dw:bool,dk:u64,da:bool)
+  branch da capacity(du,dc,dp,dn,dw,dk) denied()
+block capacity(qu:mutbuf,qc:mutbuf,qp:usize,qn:u64,qw:bool,qk:u64)
+  limit_at:usize = const() {"value":122312}
+  size_at:usize = const() {"value":122313}
+  limit_byte:u8 = buffer.load(qc,limit_at)
+  size_byte:u8 = buffer.load(qc,size_at)
+  limit:u64 = int.cast(limit_byte) {"mode":"wrap"}
+  size:u64 = int.cast(size_byte) {"mode":"wrap"}
+  no:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  empty:bool = compare.eq(size,no)
+  occupied:u64 = select(empty,no,one)
+  count:u64 = int.add.wrap(occupied,one)
+  used:u64 = int.sub.wrap(size,occupied)
+  total:u64 = int.add.wrap(used,qn)
+  count_fits:bool = compare.le(count,limit)
+  data_fits:bool = compare.le(total,limit)
+  space:bool = bool.and(count_fits,data_fits)
+  branch space available(qu,qc,qp,qn,qk,empty) blocked(qw)
+block available(vu:mutbuf,vc:mutbuf,vp:usize,vn:u64,vk:u64,ve:bool)
+  branch ve publish(vu,vc,vp,vn,vk) unsupported()
+block publish(bu:mutbuf,bc:mutbuf,bp:usize,bn:u64,bk:u64)
+  type_at:usize = const() {"value":119608}
+  word:usize = const() {"value":8}
+  written:u64 = call(bc,type_at,word,bk) {"function":"mount_put"}
+  length:usize = const() {"value":122313}
+  sender:usize = const() {"value":122314}
+  start_byte:u8 = const() {"value":1}
+  byte_count:u8 = int.cast(bn) {"mode":"wrap"}
+  marker:u8 = int.add.wrap(byte_count,start_byte)
+  _ = buffer.store(bc,length,marker)
+  _ = buffer.store(bc,sender,start_byte)
+  body:usize = int.add.wrap(bp,word)
+  end:usize = int.cast(bn) {"mode":"wrap"}
+  begin:usize = const() {"value":0}
+  jump loop(bu,bc,body,end,begin)
+block loop(ou:mutbuf,oc:mutbuf,op:usize,on:usize,oi:usize)
+  more:bool = compare.lt(oi,on)
+  branch more copy(ou,oc,op,on,oi) done()
+block copy(xu:mutbuf,xc:mutbuf,xp:usize,xn:usize,xi:usize)
+  dst:usize = call(xi) {"function":"msg_position"}
+  src:usize = int.add.wrap(xp,xi)
+  value:u8 = buffer.load(xu,src)
+  _ = buffer.store(xc,dst,value)
+  step:usize = const() {"value":1}
+  next:usize = int.add.wrap(xi,step)
+  jump loop(xu,xc,xp,xn,next)
+block done()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block blocked(fast:bool)
+  branch fast retry() unsupported()
+block retry()
+  eagain:u64 = const() {"value":18446744073709551605}
+  ret(eagain)
+block unsupported()
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  ret(eopnotsupp)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block denied()
+  eacces:u64 = const() {"value":18446744073709551603}
+  ret(eacces)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
