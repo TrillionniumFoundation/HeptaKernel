@@ -1,0 +1,28 @@
+fn f57(pool:u64,length:u64,cpu:u64,ticket:u64,witness:u64,peer:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(pool:u64,length:u64,cpu:u64,ticket:u64,witness:u64,peer:u64)
+  page:u64 = call(pool,length,cpu,ticket,witness,peer) {"function":"f14"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  known:bool = compare.ne(page,zero)
+  role:bool = compare.le(peer,one)
+  valid:bool = bool.and(known,role)
+  branch valid inspect(page,ticket,zero) fail()
+block inspect(p:u64,k:u64,z:u64)
+  stage:u64 = const() {"value":2}
+  bits:u64 = const() {"value":16777215}
+  first:u64 = const() {"value":33554432}
+  word:u64 = call(p,z) {"function":"f16"}
+  lease:u64 = int.sub.wrap(word,stage)
+  expected:u64 = bit.and(k,bits)
+  actual:u64 = bit.and(lease,bits)
+  same:bool = compare.eq(actual,expected)
+  earlier:bool = compare.le(lease,k)
+  started:bool = compare.ge(lease,first)
+  range:bool = bool.and(earlier,started)
+  active:bool = bool.and(same,range)
+  result:u64 = select(active,lease,z)
+  ret(result)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end

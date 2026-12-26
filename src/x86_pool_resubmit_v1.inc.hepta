@@ -1,0 +1,77 @@
+fn f1(pool:u64,length:u64,cpu:u64,lease:u64,ticket:u64,record:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(pool:u64,length:u64,cpu:u64,lease:u64,ticket:u64,record:u64)
+  page:u64 = call(pool,length,cpu,lease,ticket,record) {"function":"f9"}
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(page,zero)
+  branch valid locate(pool,length,cpu,ticket,record,zero,lease) fail()
+block locate(root:u64,size:u64,core:u64,key:u64,request:u64,z:u64,first:u64)
+  offset:u64 = const() {"value":3072}
+  extent:u64 = const() {"value":1024}
+  table:u64 = int.add.wrap(root,offset)
+  lane:u64 = call(table,extent,core) {"function":"f43"}
+  slot:u64 = call(table,core,key) {"function":"f42"}
+  mapped:bool = compare.ne(lane,z)
+  known:bool = compare.ne(slot,z)
+  allowed:bool = bool.and(mapped,known)
+  branch allowed lock(root,size,core,key,request,table,lane,slot,z,first) fail()
+block lock(b:u64,n:u64,c:u64,k:u64,r:u64,box:u64,dest:u64,task:u64,nil:u64,original:u64)
+  staging:u64 = const() {"value":8}
+  busy:u64 = bit.or(k,staging)
+  before:u64 = x86.atomic.cmpxchg64(dest,nil,busy)
+  exclusive:bool = compare.eq(before,nil)
+  branch exclusive inspect(b,n,c,k,r,box,dest,task,busy,nil,original) fail()
+block inspect(base:u64,bytes:u64,id:u64,t:u64,req:u64,mail:u64,owner:u64,history:u64,held:u64,blank:u64,active:u64)
+  prior:u64 = x86.atomic.cmpxchg64(history,blank,blank)
+  checked:u64 = call(mail,history,t,prior) {"function":"f41"}
+  fresh:bool = compare.eq(checked,t)
+  generation:u64 = const() {"value":16777216}
+  ack:u64 = const() {"value":4}
+  previous_id:u64 = int.sub.wrap(t,generation)
+  acknowledged:u64 = bit.or(previous_id,ack)
+  initial:bool = compare.eq(active,t)
+  consecutive:bool = compare.eq(acknowledged,prior)
+  known_predecessor:bool = bool.or(initial,consecutive)
+  current:bool = bool.and(fresh,known_predecessor)
+  branch current hold(base,bytes,id,t,req,owner,history,held,prior,active) unlock(owner,held)
+block hold(m:u64,l:u64,co:u64,serial:u64,ctx:u64,a:u64,s:u64,staged:u64,expected:u64,bound:u64)
+  observed:u64 = x86.atomic.cmpxchg64(s,expected,staged)
+  reserved:bool = compare.eq(observed,expected)
+  branch reserved arm(m,l,co,serial,ctx,a,s,staged,expected,bound) unlock(a,staged)
+block arm(p:u64,len:u64,who:u64,code:u64,pair:u64,lp:u64,sp:u64,lock_word:u64,old:u64,lease_key:u64)
+  step:u64 = const() {"value":16777216}
+  future:u64 = int.add.wrap(code,step)
+  result:u64 = call(p,len,who,lease_key,code,pair) {"function":"f40"}
+  parked:bool = compare.eq(result,future)
+  branch parked publish(lp,sp,lock_word,code,future) check(lp,sp,lock_word,old,result)
+block check(ca:u64,cs:u64,cl:u64,cp:u64,cr:u64)
+  none0:u64 = const() {"value":0}
+  refused:bool = compare.eq(cr,none0)
+  branch refused restore(ca,cs,cl,cp) fault()
+block restore(ra:u64,rs:u64,rl:u64,rp:u64)
+  replaced:u64 = x86.atomic.cmpxchg64(rs,rl,rp)
+  restored:bool = compare.eq(replaced,rl)
+  branch restored unlock(ra,rl) fault()
+block unlock(ptr:u64,from:u64)
+  empty:u64 = const() {"value":0}
+  released:u64 = x86.atomic.cmpxchg64(ptr,from,empty)
+  clean:bool = compare.eq(released,from)
+  branch clean fail() fault()
+block publish(addr:u64,row:u64,mark:u64,token:u64,target:u64)
+  one:u64 = const() {"value":1}
+  posted:u64 = bit.or(token,one)
+  previous:u64 = x86.atomic.cmpxchg64(row,mark,posted)
+  prepared:bool = compare.eq(previous,mark)
+  branch prepared commit(addr,mark,posted,target) fault()
+block commit(location:u64,guard:u64,pending:u64,next:u64)
+  was:u64 = x86.atomic.cmpxchg64(location,guard,pending)
+  complete:bool = compare.eq(was,guard)
+  branch complete done(next) fault()
+block done(value:u64)
+  ret(value)
+block fault()
+  conflict:u64 = const() {"value":18446744073709551615}
+  ret(conflict)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
