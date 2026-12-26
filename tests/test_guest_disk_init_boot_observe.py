@@ -49,6 +49,7 @@ EXIT_CASES = ("exit", RESUME)
 USER_CASES = (*EXIT_CASES, "ud2")
 PHASE = "boot_resources_owns_phase"
 HANDOFF = "native_disk_init_timer_handoff"
+READY = "native_disk_init_prepare_user"
 LAUNCH = "launch_arguments_site"
 SYSCALL_SETUP = "native_disk_init_syscall_start"
 TIMER = "native_disk_init_timer_start"
@@ -155,15 +156,19 @@ def startup_trace(s, *, memory_refusal=False):
     return rows
 
 
+def check_ready_slots(s, words):
+    require(words == [s["syscall_callback"], s["native_syscall_capture"]], "prepared entry points differ")
+
+
 def handoff_trace(s):
-    top = s["boot_top"]
+    top = s["boot_top"] - (2384 if READY in s else 0)
     fixed = "timer_fixed_roots" in s
     if LAUNCH in s:
         # Include the ABI wrapper and every private frame above each terminal.
         setup, active = top - 1168, top - 3088
         before = dict(CR3=s["pml4"], EFER=0xD00)
         after = dict(CR3=s["pml4"], EFER=0xD01)
-        return [
+        rows = [
             (HANDOFF, dict(RIP=s[HANDOFF], RSP=top - 8, RDI=s["timer_start_state"], RSI=16,
                            RDX=s["runtime_state"], RCX=512, R8=s["syscall_callback"],
                            R9=s["native_syscall_capture"], **before)),
@@ -174,8 +179,12 @@ def handoff_trace(s):
             (TIMER, dict(RIP=s[TIMER], RSP=active - 8, RDI=s["irq_state"],
                          RSI=s["gs_descriptor"], RDX=s["irq_top"], **after)),
             ("", dict(RIP=s["timer_terminal_return"], RSP=active, RAX=0, **after)),
-            ("", dict(RIP=s["timer_handoff_call_return"], RSP=top, RAX=0, **after)),
+            ("", dict(RIP=s["ready_launch_return" if READY in s else "timer_handoff_call_return"],
+                      RSP=top, RAX=0, **after)),
         ]
+        if READY in s:
+            rows.append(("", dict(RIP=s["timer_handoff_call_return"], RSP=s["boot_top"], RAX=0, **after)))
+        return rows
     # The fixed caller drops two scalar parameters from two nested frames.
     before = top - (2032 if fixed else 2096)
     inputs = {} if fixed else dict(R8=s["irq_state"], R9=s["gs_descriptor"])
@@ -290,8 +299,13 @@ def loader_observations(read, s, entered):
 def anon_trace(s, page):
     top = s["boot_top"]
     context = CONTEXT_COPY in s
-    owner = top - (1520 if context else 1328)
-    vm = owner - 1104
+    if READY in s:
+        top -= 816
+        vm = top - 1392
+        owner = vm - 960
+    else:
+        owner = top - (1520 if context else 1328)
+        vm = owner - 1104
     provider = owner - 1536
     root = s["user_context" if context else "startup"]
     rows = [
@@ -317,7 +331,10 @@ def anon_trace(s, page):
             ("", dict(RIP=s["context_constructor_return"], RSP=before, RAX=0)),
             ("", dict(RIP=s["context_provider_return"], RSP=owner, RAX=0)),
         ])
-    rows.append(("", dict(RIP=s["anon_stack_call_return"], RSP=top, RAX=0)))
+    if READY in s:
+        rows.insert(0, (READY, dict(RIP=s[READY], RSP=s["boot_top"] - 8, RDI=s["runtime_state"], RSI=69584,
+                                    RDX=root, RCX=1680, R8=page, R9=4096, CR3=s["pml4"], EFER=0xD00)))
+    rows.append(("", dict(RIP=s["ready_anon_return" if READY in s else "anon_stack_call_return"], RSP=top, RAX=0)))
     return rows
 
 
@@ -742,6 +759,7 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     terminal_commands = 6 + (ACTIVATE in symbols) + 2 * (RESOURCES in symbols) + (case in LOW_MEMORY)
     terminal_commands += CALLBACK_EXIT in symbols and case in EXIT_CASES
     terminal_commands += "callback_recovery_slot" in symbols
+    terminal_commands += READY in symbols
     terminal_commands += FAULT_CAPTURE in symbols and case == "ud2"
     terminal_commands += HANDOFF in symbols
     terminal_commands += 2 * (DESCRIPTOR in symbols)
@@ -787,6 +805,9 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     fault_read = f"xp /32gx 0x{symbols['fault_record']:x}"
     state = physical_words(poll, monitor(runtime, poll))
     record = physical_words(fault_read, monitor(fault, fault_read))
+    if READY in symbols:
+        read = f"xp /2gx 0x{symbols['prepare_callback']:x}"
+        check_ready_slots(symbols, physical_words(read, monitor(activation.pop(), read)))
     if "callback_recovery_slot" in symbols:
         read = f"xp /3gx 0x{symbols['callback_frame_input']:x}"
         check_frame_inputs(symbols, case, physical_words(read, monitor(activation.pop(), read)))
@@ -944,6 +965,8 @@ def guest(qemu, kernel, symbols, output, board, case):
             monitor.physical(symbols["fault_top"] - 176, 22)
         if "callback_recovery_slot" in symbols:
             check_frame_inputs(symbols, case, monitor.physical(symbols["callback_frame_input"], 3))
+        if READY in symbols:
+            check_ready_slots(symbols, monitor.physical(symbols["prepare_callback"], 2))
         monitor.command("quit")
         require(proc.wait(timeout=10) == 0, "QEMU quit failed")
     finally:
@@ -992,7 +1015,7 @@ def checked_symbols(build):
     require(not (combined and (coordinated or activated)), "conflicting resource profiles")
     require(type(linked) is bool, "invalid observer selection")
     expected_objects = 102 + linked + coordinated + activated + combined + timer + descriptor + snapshot
-    expected_objects += anon + captured + executed + loader + pages
+    expected_objects += anon + captured + executed + loader + pages + ("prepare_user" in report)
     expected_objects += ("fault_capture" in report) + ("callback_exit" in report) + ("callback_frame" in report)
     if "file_operations" in report:
         import disk_init_signal_files as files
@@ -1123,6 +1146,22 @@ def checked_symbols(build):
     require((HANDOFF in symbols) == timer and ("boot_observe_handoff_call" in symbols) != timer,
             "timer handoff profile mismatch")
     launch = LAUNCH in symbols
+    prepared = READY in symbols
+    require(prepared == ("prepare_user" in report) and (not prepared or (anon and launch)),
+            "prepared user entry profile differs")
+    if prepared:
+        import disk_init_prepare_user as ready
+        component = report["prepare_user"]
+        require(component["object_sha256"] == ready.contract.OBJECT and
+                component["source_sha256"] == digest(ready.SOURCE) == ready.SOURCE_SHA and
+                component["compiler_sha256"] == ready.contract.COMPILER and
+                component["initializer_sha256"] == ready.contract.ANON_SHA and
+                component["launch_sha256"] == ready.launch.contract.OBJECT and
+                component["metadata_sha256"] == sha256(ready.contract.metadata()).hexdigest(),
+                "prepared entry inputs differ")
+        returns = ready.verify([elf(kernel.read_bytes())], symbols, (build / "prepare-user.o").read_bytes(),
+                               (build / "anon-stack.o").read_bytes(), (build / "launch.o").read_bytes())
+        symbols["ready_anon_return"], symbols["ready_launch_return"] = returns
     require(report.get("timer_handoff", {}).get("launch", False) is launch and (not launch or timer),
             "launch profile differs")
     if launch:
@@ -1138,7 +1177,8 @@ def checked_symbols(build):
                 component["syscall_sha256"] == digest(build / "native/097-syscall-start.o") ==
                 setup.contract.SYSCALL_OBJECT, "launch source, terminal or coordinator changed")
         parsed = elf(kernel.read_bytes())
-        setup.bind(parsed, symbols)
+        if not prepared:
+            setup.bind(parsed, symbols)
         returns = setup.contract.bind_images([parsed], symbols, obj.read_bytes())
         symbols["launch_syscall_return"], symbols["timer_terminal_return"] = returns
     elif timer:
@@ -1202,7 +1242,7 @@ def checked_symbols(build):
         context = "context_sha256" in component
         require(context == (CONTEXT_COPY in symbols) == ("user_context_call_site" not in symbols),
                 "user context profile mismatch")
-        require(component["source_sha256"] == sha256(owner.source(context)).hexdigest() and
+        require(component["source_sha256"] == sha256(owner.source(context, prepared=prepared)).hexdigest() and
                 component["object_sha256"] == digest(obj), "anonymous stack source or object changed")
         raw = obj.read_bytes()
         origin = symbols[ANON] - elf(raw)["symbols"][ANON]["value"]

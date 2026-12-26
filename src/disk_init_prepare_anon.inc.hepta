@@ -1,0 +1,28 @@
+block anon(storage:mutbuf,observations:mutbuf,pending:mutbuf)
+  count_at:usize = const() {"value":1664}
+  prior:u64 = call(observations,count_at) {"function":"anon_start_read_word"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(prior,one)
+  counted:u32 = call(observations,count_at,next) {"function":"anon_start_write_word"}
+  context_at:usize = const() {"value":3984}
+  context_bytes:usize = const() {"value":40960}
+  pool_at:usize = const() {"value":44944}
+  claim_at:usize = const() {"value":57296}
+  words:usize = const() {"value":12288}
+  context:mutbuf = borrow.mut_range(storage,context_at,context_bytes)
+  pool:readbuf = borrow.read_range(storage,pool_at,words)
+  claim:readbuf = borrow.read_range(storage,claim_at,words)
+  status:u64 = call(pool,claim,context) {"function":"native_disk_init_anon_init"}
+  _ = loan.end(claim)
+  _ = loan.end(pool)
+  _ = loan.end(context)
+  status_at:usize = const() {"value":1672}
+  stored:u32 = call(observations,status_at,status) {"function":"anon_start_write_word"}
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.eq(status,zero)
+  branch ready stack(storage,observations,pending) failed(status)
+block stack(boot:mutbuf,image:mutbuf,admitted:mutbuf)
+  complete:u64 = call(boot,image,admitted) {"function":"prepare_anon_context"}
+  ret(complete)
+block failed(error:u64)
+  ret(error)

@@ -39,6 +39,14 @@ PROFILES = {
     "framecall": ("compatibility/hia-framecall/toolchain-lock.json", "tools/hia_framecall_overlay.py",
                   "src/disk_init_callback_frame.hepta",
                   "aa59d741c152bbcf4a20bf6fc24b16105749e58772e4806a255af671811d73a7"),
+    "readycall": ("compatibility/hia-readycall/toolchain-lock.json", "tools/hia_readycall_overlay.py",
+                  "src/disk_init_prepare_user.hepta",
+                  "9dcb406a2d1e0cd71f1cebe883c4d17d0002cf1ee0e0b4c85fc23c4901a5351d"),
+}
+READY_INPUTS = {
+    "compatibility/hia-readycall/toolchain-lock.json": "a521883b3ec93fd9a18b2909b81e01dc74ace2a7dd7897bdf39d87f53c09c3d5",
+    "tools/hia_readycall_overlay.py": "acfb862dba5d82ea8c9b465fb01f6bb29cc5375ff0ba0c2c1d78687f2b799aee",
+    "src/disk_init_prepare_user.hepta": "a18fd59dd61f992a7baeb6e9157fd9727b60c4f7bab992b960cbdaefc68df725",
 }
 FRAME_INPUTS = {
     "compatibility/hia-framecall/toolchain-lock.json": "8b84bda3bbb9f9f9dd45eead78dc4daaa0ff0878389c47a19d4cc42d1a922a0e",
@@ -90,7 +98,7 @@ def checked(path, expected):
 
 
 def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loader=False,
-           with_snapcall=False, with_launchcall=False, with_framecall=False):
+           with_snapcall=False, with_launchcall=False, with_framecall=False, with_readycall=False):
     manifest = json.loads(checked(MANIFEST, MANIFEST_SHA))
     if with_timer:
         manifest["kernel"].update(TIMER_INPUTS)
@@ -104,6 +112,8 @@ def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loa
         manifest["kernel"].update(LAUNCH_INPUTS)
     if with_framecall:
         manifest["kernel"].update(FRAME_INPUTS)
+    if with_readycall:
+        manifest["kernel"].update(READY_INPUTS)
     roots = {"hepta": root, "kernel": ROOT}
     # Only these exact bytes are copied to the isolated authoring tree.
     files = {f"{key}/{path}": checked(base / path, digest)
@@ -118,7 +128,8 @@ def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loa
     for name, (lock_path, *_) in PROFILES.items():
         if ((name == "timercall" and not with_timer) or (name == "anoncall" and not with_anon)
                 or (name == "loadcall" and not with_loader) or (name == "snapcall" and not with_snapcall)
-                or (name == "launchcall" and not with_launchcall) or (name == "framecall" and not with_framecall)):
+                or (name == "launchcall" and not with_launchcall) or (name == "framecall" and not with_framecall)
+                or (name == "readycall" and not with_readycall)):
             continue
         lock = locks[name] = json.loads(files["kernel/" + lock_path])
         require(lock["core_authoring_commit"] == core["commit"] and
@@ -212,11 +223,12 @@ def check_tree(output, locks):
 
 
 def restore(root, kernel_compiler, output, verify=False, *, with_timer=False, with_anon=False, with_loader=False,
-           with_snapcall=False, with_launchcall=False, with_framecall=False):
+           with_snapcall=False, with_launchcall=False, with_framecall=False, with_readycall=False):
     require(not output.is_symlink(), "linked compiler root")
     output = output.resolve()
     options = dict(with_timer=with_timer, with_anon=with_anon, with_loader=with_loader,
-                   with_snapcall=with_snapcall, with_launchcall=with_launchcall, with_framecall=with_framecall)
+                   with_snapcall=with_snapcall, with_launchcall=with_launchcall, with_framecall=with_framecall,
+                   with_readycall=with_readycall)
     files, producer, locks = inputs(root, kernel_compiler, **options)
     if not verify:
         if output.exists():
@@ -258,10 +270,11 @@ if __name__ == "__main__":
     parser.add_argument("--with-loader", action="store_true", help="also reproduce the Load-call compiler")
     parser.add_argument("--with-snapcall", action="store_true", help="also reproduce the Snap-call compiler")
     parser.add_argument("--with-launchcall", action="store_true", help="also reproduce the Launch-call compiler")
+    parser.add_argument("--with-readycall", action="store_true", help="also reproduce the Ready-call compiler")
     parser.add_argument("--with-framecall", action="store_true", help="also reproduce the Frame-call compiler")
     args = parser.parse_args()
     print(json.dumps(restore(args.root, args.kernel_compiler, args.output, args.verify,
                              with_timer=args.with_timer, with_anon=args.with_anon,
                              with_loader=args.with_loader, with_snapcall=args.with_snapcall,
                              with_launchcall=args.with_launchcall,
-                             with_framecall=args.with_framecall), sort_keys=True))
+                             with_framecall=args.with_framecall, with_readycall=args.with_readycall), sort_keys=True))

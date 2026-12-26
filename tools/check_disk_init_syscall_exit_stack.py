@@ -61,7 +61,7 @@ def dispatch_kind(callback_kind):
     return DISPATCH_KINDS[CALLBACK_MODES.index(callback_kind)]
 
 
-def source_paths(*,callback_kind='legacy',launch=False,callback_exit=False,frame=False,frame_observe=False):
+def source_paths(*,callback_kind='legacy',launch=False,callback_exit=False,frame=False,frame_observe=False,prepared=False):
     expected_dispatch_kind=dispatch_kind(callback_kind)
     paths=set(image_binding.source_paths()) | {
         Path(__file__).resolve(), POLICY, CAPTURE_LOCK, CAPTURE_OVERLAY,
@@ -84,6 +84,9 @@ def source_paths(*,callback_kind='legacy',launch=False,callback_exit=False,frame
     if launch:
         import disk_init_launch
         paths.update(disk_init_launch.source_paths())
+        if prepared:
+            import disk_init_prepare_user as ready
+            paths.update(ready.source_paths())
     if callback_exit:
         import disk_init_callback_exit as completion
         paths.update({Path(completion.__file__).resolve(), completion.SOURCE})
@@ -419,7 +422,7 @@ def sequence(base):
     return value,parts,emit,rip
 
 
-def bind_setup(images,s,*,launch_rows=None):
+def bind_setup(images,s,*,launch_rows=None,prepared=False):
     """Bind the HIA coordinator transport and its retained provider semantics."""
     removed={'gs_arguments_site','gs_call_site','gs_call_return','setup_call_site','setup_call_return'}
     require(not removed & set(s), 'obsolete direct GS/MSR transport labels remain')
@@ -447,7 +450,7 @@ def bind_setup(images,s,*,launch_rows=None):
     require(contract['retained']==retained, 'syscall-start original provider source bodies changed')
     if launch_rows is not None:
         import disk_init_launch
-        transport=disk_init_launch.bind_setup(images,s,launch_rows)
+        transport=disk_init_launch.bind_setup(images,s,launch_rows,prepared=prepared)
     else:
         arguments,parts,emit,rip=sequence(s['syscall_start_arguments_site'])
         for name,opcode,target in (('descriptor','48 8d 3d','gs_descriptor'),
@@ -882,9 +885,10 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,c
     return checked
 
 
-def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_callback_kind=CALLBACK_KINDS[1],callback_kind='legacy',launch=False,callback_exit=False,usercopy_sha256=None,frame_observe=False):
+def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_callback_kind=CALLBACK_KINDS[1],callback_kind='legacy',launch=False,callback_exit=False,usercopy_sha256=None,frame_observe=False,prepared=False):
     """Prove a verified exact image; legacy baseline mode is always explicit."""
     frame=usercopy_sha256 is not None
+    require(type(prepared) is bool and (not prepared or launch), 'prepared user entry requires launch')
     require(type(frame_observe) is bool and (not frame_observe or (frame and expected_callback_kind==CALLBACK_KINDS[1])),
             'frame observation requires the callback frame and HIA observer')
     require(not frame or (callback_exit and type(usercopy_sha256) is str and len(usercopy_sha256)==64 and
@@ -897,7 +901,7 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     require(expected_callback_kind in CALLBACK_KINDS, 'unsupported explicit callback proof kind')
     expected_dispatch_kind=dispatch_kind(callback_kind)
     source_before={str(path.relative_to(ROOT)):identity(path)
-        for path in sorted(source_paths(callback_kind=callback_kind,launch=launch,callback_exit=callback_exit,frame=frame,frame_observe=frame_observe))}
+        for path in sorted(source_paths(callback_kind=callback_kind,launch=launch,callback_exit=callback_exit,frame=frame,frame_observe=frame_observe,prepared=prepared))}
     policy=load_policy();s=physical_binding['symbols']
     before_digest=sha(json.dumps(dict(executable=executable,physical=physical_binding,
         expected_exit_kind=expected_exit_kind,expected_callback_kind=expected_callback_kind,
@@ -909,7 +913,7 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     spans,names,bound_text=image_binding.bind_native(images,rows,s)
     bound_objects=bind_original_objects(images,rows,s)
     capture_release=bind_capture_lock(rows,policy)
-    setup=bind_setup(images,s,launch_rows=rows if launch else None)
+    setup=bind_setup(images,s,launch_rows=rows if launch else None,prepared=prepared)
     critical={}
     for name in ('native_vfs_syscall_gs','native_syscall_setup',BRIDGE_EXPORT,SYSCALL_START_EXPORT):
         selected=[row for row in bound_objects if name in row['exports']]
@@ -1001,7 +1005,7 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     require(required<=262144, 'syscall stack lacks the unchanged transitive-bound margin')
     require(identity(objdump)==decoder_before and identity(Path(sys.executable).resolve())==python_before,
             'syscall proof decoder/interpreter changed')
-    require({str(path.relative_to(ROOT)) for path in source_paths(callback_kind=callback_kind,launch=launch,callback_exit=callback_exit,frame=frame,frame_observe=frame_observe)}==set(source_before),
+    require({str(path.relative_to(ROOT)) for path in source_paths(callback_kind=callback_kind,launch=launch,callback_exit=callback_exit,frame=frame,frame_observe=frame_observe,prepared=prepared)}==set(source_before),
             'syscall checker input inventory changed')
     for relative,receipt in source_before.items():
         require(identity(ROOT/relative)==receipt, 'syscall checker/source/policy changed during proof')

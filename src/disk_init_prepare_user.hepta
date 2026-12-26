@@ -1,0 +1,62 @@
+hia-asm.v1 hepta.hia.program.readycall.v1 selfhost_elf
+exports(native_disk_init_prepare_user)
+import native_disk_init_anon_stack(mutbuf,mutbuf,mutbuf) -> (u64) effects(privilege,read,write,trap)
+import native_disk_init_timer_handoff(mutbuf,mutbuf,u64,u64) -> (u64) effects(privilege,read,write,trap)
+fn native_disk_init_prepare_user(early:mutbuf,late:mutbuf,page:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(early:mutbuf,late:mutbuf,page:mutbuf)
+  status:u64 = call(early,late,page) {"function":"native_disk_init_anon_stack"}
+  finished:u64 = call(early,late,status) {"function":"prepare_after"}
+  ret(finished)
+end
+fn prepare_after(early:mutbuf,late:mutbuf,status:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(early:mutbuf,late:mutbuf,status:u64)
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.eq(status,zero)
+  branch ready launch(early,late) fail(status)
+block launch(work:mutbuf,state:mutbuf)
+  result:u64 = call(work,state) {"function":"prepare_launch"}
+  ret(result)
+block fail(error:u64)
+  ret(error)
+end
+fn prepare_launch(storage:mutbuf,observations:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(storage:mutbuf,observations:mutbuf)
+  callback_offset:usize = const() {"value":744}
+  callback:u64 = call(storage,callback_offset) {"function":"prepare_word"}
+  capture_offset:usize = const() {"value":752}
+  capture:u64 = call(storage,capture_offset) {"function":"prepare_word"}
+  timer_offset:usize = const() {"value":1536}
+  timer_bytes:usize = const() {"value":16}
+  runtime_start:usize = const() {"value":0}
+  runtime_bytes:usize = const() {"value":512}
+  timer:mutbuf = borrow.mut_range(observations,timer_offset,timer_bytes)
+  runtime:mutbuf = borrow.mut_range(storage,runtime_start,runtime_bytes)
+  result:u64 = call(timer,runtime,callback,capture) {"function":"native_disk_init_timer_handoff"}
+  _ = loan.end(runtime)
+  _ = loan.end(timer)
+  ret(result)
+end
+fn prepare_word(source:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(source:mutbuf,at:usize)
+  first:usize = const() {"value":0}
+  zero:u64 = const() {"value":0}
+  jump loop(source,at,first,zero)
+block loop(data:mutbuf,offset:usize,index:usize,word:u64)
+  count:usize = const() {"value":8}
+  more:bool = compare.lt(index,count)
+  branch more byte(data,offset,index,word) done(word)
+block byte(input:mutbuf,base:usize,i:usize,prior:u64)
+  position:usize = int.add.wrap(base,i)
+  b:u8 = buffer.load(input,position)
+  w:u64 = int.cast(b) {"mode":"wrap"}
+  ix:u64 = int.cast(i) {"mode":"wrap"}
+  width:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(ix,width)
+  high:u64 = int.shl.checked(w,shift)
+  next:u64 = bit.or(prior,high)
+  one:usize = const() {"value":1}
+  following:usize = int.add.wrap(i,one)
+  jump loop(input,base,following,next)
+block done(value:u64)
+  ret(value)
+end

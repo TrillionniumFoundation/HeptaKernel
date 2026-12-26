@@ -42,15 +42,30 @@ def imports(context):
     return {**IMPORTS, CONTEXT: ([6, 7], 1, 14, 1)} if context else IMPORTS
 
 
-def source(context=False):
+PREPARE = ROOT / "src/disk_init_prepare_anon.inc.hepta"
+PREPARE_SHA = "2ffe8ad8208dd88887a16cb48d6abc5b3d79693809c584cf884e33ff443e5436"
+
+
+def source(context=False, *, prepared=False):
     old = ANON.read_bytes()
     require(sha256(old).hexdigest() == ANON_SHA, "anonymous initialization source changed")
     header, body = old.split(b"fn ", 1)
     entry = CONTEXT_SOURCE if context else SOURCE
-    return header.replace(INNER.encode(), SYMBOL.encode()) + entry.read_bytes() + b"fn " + body
+    data = header.replace(INNER.encode(), SYMBOL.encode()) + entry.read_bytes() + b"fn " + body
+    if not prepared:
+        return data
+    require(context, "prepared user entry needs a context")
+    # Keep the stack and context subcalls off the live VM initializer frame.
+    a, b, c, e, f = [data.index(token) for token in (
+        b"block anon(", b"block stack(", b"block invalid(", b"fn native_disk_init_anon_start(", b"fn anon_start_read_word(")]
+    signature = b"fn prepare_anon_context(boot:mutbuf,image:mutbuf,admitted:mutbuf) -> (u64) effects(read,write,trap) entry(start)\n"
+    result = (data[:a] + PREPARE.read_bytes() + data[c:e] + signature +
+              data[b:c].replace(b"block stack(", b"block start(", 1) + b"end\n" + data[f:])
+    require(sha256(result).hexdigest() == PREPARE_SHA, "anonymous preparation source differs")
+    return result
 
 
-def compile_owner(output, compiler, objects, *, context=False):
+def compile_owner(output, compiler, objects, *, context=False, prepared=False):
     compiler = compiler.resolve(strict=True)
     lock = json.loads((ROOT / "compatibility/hia-anoncall/toolchain-lock.json").read_bytes())
     require(digest(compiler) == lock["compiler_sha256"] == COMPILER, "wrong Anon-call compiler")
@@ -59,10 +74,10 @@ def compile_owner(output, compiler, objects, *, context=False):
     require(previous == objects[85].read_bytes(), "original anonymous initializer differs")
     if context:
         require(all(digest(objects[i]) == v for i, v in CONTEXT_PINNED.items()), "context provider differs")
-    data = source(context)
+    data = source(context, prepared=prepared)
     raw = run(compiler, input=data, cwd=output, env={"PATH": ""})
     require(raw and raw == run(compiler, input=data, cwd=output, env={"PATH": ""}) and
-            digest(compiler) == COMPILER and source(context) == data, "unstable Anon-call inputs or outputs")
+            digest(compiler) == COMPILER and source(context, prepared=prepared) == data, "unstable Anon-call inputs or outputs")
     observed = contract.inspect_object(raw, imports=imports(context), exports=EXPORTS)
     providers = abi_records(objects[82])
     if context:
@@ -146,7 +161,7 @@ anon_stack_call_return:
 """ + assembly[right:]
 
 
-def bind(image, s, *, context=False, loader=False):
+def bind(image, s, *, context=False, loader=False, prepared=False):
     early, late = s["runtime_state"], s["startup"]
     require(early == 0x400070 and early + 3984 == s["system_context"] and
             early + 44944 == s["anon_context_end"] == s["pmm_work"] and
@@ -190,7 +205,7 @@ def bind(image, s, *, context=False, loader=False):
     rel(b"\x4c\x8b\x05", "user_memory_work", 128)
     code.extend(b"\x41\xb9" + struct.pack("<I", 4096))
     require(start + len(code) == s["anon_stack_call_site"], "claimed stack page transport differs")
-    rel(b"\xe8", SYMBOL)
+    rel(b"\xe8", "native_disk_init_prepare_user" if prepared else SYMBOL)
     require(start + len(code) == s["anon_stack_call_return"], "anonymous stack call differs")
     code.extend(b"\x48\x85\xc0")
     rel(b"\x0f\x85", "fatal_status")

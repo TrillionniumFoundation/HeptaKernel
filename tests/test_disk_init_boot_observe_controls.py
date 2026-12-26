@@ -52,7 +52,7 @@ def controls(args):
                              snapcall=cls.snapcall, import_exec=cls.imported, import_request=cls.initialized,
                              launch=guest.LAUNCH in cls.symbols, fault_capture=guest.FAULT_CAPTURE in cls.symbols,
                              callback_exit=guest.CALLBACK_EXIT in cls.symbols, framecall=guest.FRAMECALL in cls.symbols,
-                             frame_observe="callback_recovery_slot" in cls.symbols)
+                             frame_observe="callback_recovery_slot" in cls.symbols, prepared=guest.READY in cls.symbols)
             cls.callback_start = guest.FRAMECALL if cls.flags["framecall"] else guest.CALLBACK_EXIT
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
@@ -392,7 +392,8 @@ def controls(args):
             if guest.CALLBACK_EXIT in self.symbols:
                 markers = markers[:-len(guest.callback_exit_trace(self.symbols))]
             count = len(guest.handoff_trace(self.symbols))
-            entry, start, done, end = markers[-count], *markers[-3:]
+            entry = markers[-count]
+            start, done, end = markers[-4:-1] if self.flags["prepared"] else markers[-3:]
             mutations = [
                 trace[:entry],
                 trace[:start] + trace[done:],
@@ -405,7 +406,7 @@ def controls(args):
                 trace[:end] + trace[end:].replace("RAX=0000000000000000", "RAX=0000000000000001", 1),
             ]
             if guest.LAUNCH in self.symbols:
-                setup, returned = markers[-5:-3]
+                setup, returned = markers[-count + 1:-count + 3]
                 for field in ("syscall_callback", "syscall_top", "gdt", "native_syscall_capture",
                               guest.LAUNCH, "timer_handoff_call_site", "timer_handoff_call_return"):
                     with self.subTest(launch_root=field):
@@ -519,6 +520,58 @@ def controls(args):
                                     "mutation did not change trace")
                     with self.assertRaises(ValueError):
                         guest.check_trace(changed, self.symbols, case)
+
+        def test_prepared_entry(self):
+            if not self.flags["prepared"]:
+                return
+            import disk_init_prepare_user as ready
+            s = self.symbols
+            objects = [(args.build / name).read_bytes() for name in ("prepare-user.o", "anon-stack.o", "launch.o")]
+            returns = ready.verify([self.image], s, *objects)
+            self.assertEqual(returns, [s["ready_anon_return"], s["ready_launch_return"]])
+            for name in (guest.READY, guest.ANON, guest.HANDOFF, *ready.SLOTS, *ready.TARGETS):
+                with self.subTest(ready_target=name):
+                    changed = dict(s)
+                    changed[name] += 8
+                    with self.assertRaises(ValueError):
+                        ready.verify([self.image], changed, *objects)
+            for target in ready.TARGETS:
+                with self.assertRaises(ValueError):
+                    guest.check_ready_slots(s, [s[name] ^ ((1 << 32) if name == target else 0) for name in ready.TARGETS])
+            sections = {
+                ".data": [s[name] - self.image["sections"][".data"]["address"] for name in ready.SLOTS],
+                ".text": [a - self.image["sections"][".text"]["address"]
+                          for a in (s[guest.READY], *(end - 4 for end in returns))],
+                ready.contract.SECTION: [0, 8, 16, 24, 32, 72, 344, 352, 392, 664, 672, 712, 984],
+            }
+            for label, positions in sections.items():
+                for position in positions:
+                    with self.subTest(ready_section=label, position=position):
+                        image = deepcopy(self.image)
+                        section = image["sections"][label]
+                        data = bytearray(section["data"])
+                        data[position] ^= 1
+                        section["data"] = bytes(data)
+                        with self.assertRaises(ValueError):
+                            ready.verify([image], s, *objects)
+            trace = (args.output / "pc-exit/trace.log").read_text()
+            first = next(m.start() for m in guest.TRACE.finditer(trace) if m[6] == guest.READY)
+            offsets = [m.start() for m in guest.TRACE.finditer(trace, first)]
+            for i, (_, expected) in enumerate(guest.anon_trace(s, self.stack_page)):
+                a, b = offsets[i:i + 2]
+                with self.subTest(ready_step=i):
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(trace[:a] + trace[b:], s, "exit", stack_page=self.stack_page)
+                for field, value in expected.items():
+                    if field == "RIP":
+                        continue
+                    old = f"{field:<3}={value:016x}"
+                    new = f"{field:<3}={value ^ (1 << 32):016x}"
+                    changed = trace[:a] + trace[a:b].replace(old, new, 1) + trace[b:]
+                    with self.subTest(ready_step=i, register=field):
+                        self.assertNotEqual(changed, trace)
+                        with self.assertRaises(ValueError):
+                            guest.check_trace(changed, s, "exit", stack_page=self.stack_page)
 
         def test_anon_stack(self):
             if not self.anon:

@@ -114,9 +114,13 @@ def bind(image, s):
     return bytes(code)
 
 
-def bind_setup(images, symbols, rows):
-    for image in images:
-        transport = bind(image, symbols)
+def bind_setup(images, symbols, rows, *, prepared=False):
+    if prepared:
+        import disk_init_prepare_user as ready
+        transport = ready.bind_setup(images, symbols, rows)
+    else:
+        for image in images:
+            transport = bind(image, symbols)
     owner = None
     for export, expected in ((timer.SYMBOL, contract.OBJECT), (contract.SYSCALL, contract.SYSCALL_OBJECT),
                              (timer.TIMER, timer.PROVIDER)):
