@@ -1,0 +1,17 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(x:u64,y:u64,a:u64,b:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(x:u64,y:u64,a:u64,b:u64)
+  zero:u64 = const() {"value":0}
+  first:u64 = x86.atomic.cmpxchg64(x,zero,a)
+  skip:bool = compare.eq(y,zero)
+  branch skip done(first) second(y,b,zero,first)
+block second(addr:u64,value:u64,z:u64,lo:u64)
+  next:u64 = x86.atomic.cmpxchg64(addr,z,value)
+  stride:u64 = const() {"value":16}
+  high:u64 = int.mul.wrap(next,stride)
+  pair:u64 = int.add.wrap(lo,high)
+  ret(pair)
+block done(only:u64)
+  ret(only)
+end
