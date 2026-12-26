@@ -168,6 +168,10 @@ OBJECTS = {
                     "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
                     "a2d5bcd779b8cf660aecec7d1e1cf61b6e35f010b3f134e5c9c50c0c73f4570d",
                     "f5ccbc3f792fc4d7d794780bd667e7b416e9e5a09dda37f731873fb0e97583be"),
+    "itimer": ("9430c49dee67b3b8e784d32c3f39296446527808685b481e53cb1c4b7d7b0847",
+                    "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
+                    "a2d5bcd779b8cf660aecec7d1e1cf61b6e35f010b3f134e5c9c50c0c73f4570d",
+                    "c2217cc66ad220cb2c624c61576bba64dc4bccb9223480b699c50a48048c7597"),
 }
 
 
@@ -326,6 +330,9 @@ def source(profile="mknod"):
     if stage >= 49:
         import build_disk_init_membarrier as membarrier
         pair = membarrier.augment(*pair)
+    if stage >= 50:
+        import build_disk_init_itimer as itimer
+        pair = itimer.augment(*pair)
     return pair
 
 
