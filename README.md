@@ -12,6 +12,27 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Current execution frontier — 2026-12-26
+
+The fault-controls runtime102 candidate now has four completed guest campaigns
+on one exact image: 74 PC/Q35 boots, 2,524 syscalls, 2,514 returns and ten
+nonreturning terminal calls. They cover thirteen original targets in the
+current 83-target workflow. Original observers, exact source/image roles,
+durable process completion and complete saved observations are retained.
+
+The separate integrated terminal-release v2 fixture executes the final quiet
+admission and lease release in native HIA after the real IRQ/IRET path. Both
+PC and Q35 pass dirty-admission refusal, healthy release and stale refusal;
+its complete 109-member raw archive is committed. Task storage stays
+permanent, and default runtime adoption and physical reclamation remain open.
+
+See the [current progress and remaining integration boundaries](docs/full-hia-rewrite-progress-20261226.md)
+and [exact target/evidence snapshot](validation/runtime102-frontier-20261226/snapshot.json).
+The full Linux rewrite remains unfinished: all seventeen whole-system gates,
+422 syscall rows and 659 source-family obligations retain their existing
+full-scope pending states. Earlier checkpoints below keep their original
+source and execution attribution.
+
 ## Checkpoint 255 — HIA fault-control capture source candidate
 
 Added a three-scalar HIA control-register capture helper and a separate complete caller candidate from the default fatal-trap path. Full-width CR4/CR0/CR3/CR2 sampling, eight ordered dword stores, original176-byte frame transport and exact-zero publication are preserved; nonzero returns restore32 bytes before the original fatal path. The complete one-span inverse preserves all remaining assembly.

@@ -130,3 +130,26 @@ usercopy cases retain the initial six frames and require zero actual
 supervisor page faults. General fault recovery, general usercopy, physical
 reclamation, scheduler/SMP and the remaining workflow consumers require their
 own evidence.
+
+## Actual complete campaign, 2026-12-26
+
+The unchanged runtime102 image now passed all 14 cases on qualified QEMU
+10.0.13: two large-directory, four path-stat, four newfstatat and four usercopy
+boots. Actual totals were 554 syscalls, 550 completed returns and four
+nonreturning terminal calls. Complete original-observer saved replay also
+passed, with zero additional compiler, guest or native-host calls.
+
+The authoritative `ai395` job `1a2b469eca7-d253-35235` exited zero after
+368.0210509749886 seconds from source commit
+`982226e273f3655a257fa246d1df2db904647bf1`. Its complete 10,233,838-byte report
+has SHA-256
+`e20e5a3779be33897902a1b0aef8cc9f5578d64dcb1b9e780232f752c2dae8df`.
+All 627 source identities and 3,003 original artifacts remain retained on the
+operator host. Exact launch/process state, complete small logs, all case
+identities/counts and saved replay are in
+[`validation/runtime102-vfs14-20261226`](../validation/runtime102-vfs14-20261226/README.md).
+
+`full_vfs14_matrix_qualified` is true; newfstatat retains the original
+`root_paths: false` mode and all broader scope gates above remain unchanged.
+Fourteen is the guest-case count for four workflow targets, separate from the
+83-target inventory.
