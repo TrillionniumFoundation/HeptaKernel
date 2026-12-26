@@ -111,7 +111,7 @@ def rows_for(images, objects, symbols):
     return rows
 
 
-def bind_transport(image, s, base, observe):
+def bind_transport(image, s, base, observe, coordinated=False):
     def rel(opcode, target):
         return opcode + struct.pack("<i", target - (start + len(code) + len(opcode) + 4))
 
@@ -131,16 +131,24 @@ def bind_transport(image, s, base, observe):
         else:
             code += rel(b"\xe9", s["fatal_status"])
         require(fault.section_bytes(image, start, len(code)) == code, f"transport differs: {event}")
+    if coordinated:
+        import disk_init_memory_paging as memory
+        memory.bind(image, s)
     for name, call in base["physical_transport"]["all_actual_direct_calls"].items():
+        if coordinated and name in ("memory_start", "paging"):
+            continue
         start = s[name + "_call_site"]
         code = b"\xe8" + struct.pack("<i", s[call["target"]] - start - 5)
         require(start + 5 == s[name + "_call_return"] and
                 fault.section_bytes(image, start, 5) == code, "changed predecessor call: " + name)
 
 
-def build(output, compiler=None, frame_bridge=None, frame_sha256=None):
+def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
+          memory_compiler=None, core_compiler=None):
+    coordinated = memory_compiler is not None
+    require(coordinated == (core_compiler is not None), "supply both disjoint and core compilers")
     observe = compiler is not None
-    require(observe or frame_bridge is not None, "select an observer or a frame replacement")
+    require(observe or frame_bridge is not None or coordinated, "select a candidate profile")
     require((frame_bridge is None) == (frame_sha256 is None), "explicit frame object and SHA-256 required")
     if frame_bridge is not None:
         replacement = frame_bridge.read_bytes()
@@ -149,14 +157,21 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None):
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     source = output / "runtime.S"
-    source.write_text(caller_source() if observe else PARENT.read_text())
+    caller = caller_source() if observe else PARENT.read_text()
     base, objects, linker = inputs(output)
+    if coordinated:
+        import disk_init_memory_paging as memory
+        caller = memory.compose(caller)
+        coordinator, graph = memory.compile_coordinator(output, memory_compiler, core_compiler, objects, base)
+    source.write_text(caller)
     if frame_bridge is not None:
         require(objects[26].name == "026-frame-bridge.o", "frame bridge index differs")
         objects[26].write_bytes(replacement)
     if observe:
         observer = compile_observer(compiler, output)
         objects.append(observer)
+    if coordinated:
+        objects.append(coordinator)
     pinned = [digest(path) for path in objects]
     caller_digest = digest(source)
     for index, original in enumerate(base["sealed_inputs"]["object_sha256"]):
@@ -178,15 +193,19 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None):
                     (0 if parsed["bits"] == 32 and k == "HIGH_ALIAS" and v == 0xffff800000000000 else v)
                     for k, v in symbols.items()),
                 "ELF symbols differ")
-        bind_transport(parsed, symbols, base, observe)
+        bind_transport(parsed, symbols, base, observe, coordinated)
     rows = rows_for(images, objects, symbols)
     require([r["object_sha256"] for r in rows] == pinned, "provider changed before proof")
     original = base["executable"]["executable_binding"]["images"][0]["native"]
     require(all(set(r["exports"]) == set(rows[i]["exports"]) for i, r in enumerate(original)),
             "replacement changed the existing provider ABI")
     calls = sum(len(r["relocations"]) for r in rows)
+    if coordinated:
+        require([call["target"] for call in rows[-1]["relocations"]] == list(memory.PROVIDERS)
+                and [pinned[-1], *(pinned[i] for i in memory.OBJECT_INDICES)] ==
+                graph["prelink"]["admitted_object_sha256"], "memory/paging closure differs")
     if frame_bridge is None:
-        require(calls == 130, "original call inventory differs")
+        require(calls == 130 + 2 * coordinated, "original call inventory differs")
     bindings = [dict(bits=parsed["bits"], native=rows) for parsed in images]
     executable = dict(linked=boot.identity(linked), image=boot.identity(image),
                       executable_binding=dict(images=bindings))
@@ -215,7 +234,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None):
         summary["boot"]["observer_bytes_including_call"] = observer_rows[0]["bytes"] + 8
     require(digest(source) == caller_digest and digest(PARENT) == PARENT_SHA, "caller changed")
     report = dict(status="PASS", native_objects=len(objects), external_native_calls=calls,
-                  assembly_calls=31 if observe else 26, caller_sha256=digest(source),
+                  assembly_calls=(31 if observe else 26) - coordinated, caller_sha256=digest(source),
                   frame_bridge_sha256=pinned[26], replaced_frame_bridge=frame_bridge is not None,
                   source_sha256=digest(SOURCE) if observe else None,
                   compiler_sha256=digest(compiler) if observe else None,
@@ -223,6 +242,13 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None):
                   image_sha256=digest(image), linked_sha256=digest(linked), archive_sha256=ARCHIVE_SHA,
                   stacks=summary, guest_executions=0, baseline_rebuilt=False,
                   default_profile_changed=False, full_linux_acceptance="HOLD")
+    if coordinated:
+        owners = [r for r in proofs["boot"]["functions"] if r["name"] == memory.SYMBOL]
+        require(len(owners) == 1, "memory coordinator absent from boot graph")
+        report["memory_paging"] = dict(source_sha256=digest(memory.SOURCE), object_sha256=pinned[-1],
+            compiler_sha256=digest(memory_compiler), core_sha256=digest(core_compiler),
+            bytes_including_call=owners[0]["bytes"] + 8, admitted_objects=graph["prelink"]["objects"],
+            admitted_relocations=graph["prelink"]["relocations"])
     (output / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     return report
 
@@ -233,5 +259,8 @@ if __name__ == "__main__":
     parser.add_argument("--compiler", type=Path, help="enable the HIA boot observer using this compiler")
     parser.add_argument("--frame-bridge", type=Path, help="replace only object 026")
     parser.add_argument("--frame-sha256", help="exact SHA-256 of the selected frame bridge object")
+    parser.add_argument("--memory-compiler", type=Path, help="enable memory/paging with a disjoint compiler")
+    parser.add_argument("--core-compiler", type=Path, help="core compiler for typed prelink admission")
     args = parser.parse_args()
-    print(json.dumps(build(args.output, args.compiler, args.frame_bridge, args.frame_sha256), sort_keys=True))
+    print(json.dumps(build(args.output, args.compiler, args.frame_bridge, args.frame_sha256,
+                           memory_compiler=args.memory_compiler, core_compiler=args.core_compiler), sort_keys=True))
