@@ -114,16 +114,8 @@ def host(library, with_task):
     return result
 
 
-def campaign(build, output, wrapper, replay):
-    report = verify_build(build)
-    link = report["link"]
-    if not replay:
-        output.mkdir(parents=True, exist_ok=False)
+def programs(build, output, wrapper, replay, families, link):
     jobs = []
-    families = dict(FAMILIES)
-    if "task_controls" in link:
-        import test_disk_init_task_controls as task
-        families["task"] = task
     for name, module in families.items():
         folder = output / name
         if not replay:
@@ -147,7 +139,18 @@ def campaign(build, output, wrapper, replay):
                     **cred.check(observed, page, count))
 
     with ThreadPoolExecutor(max_workers=2) as pool:
-        results = list(pool.map(execute, jobs))
+        return list(pool.map(execute, jobs))
+
+def campaign(build, output, wrapper, replay):
+    report = verify_build(build)
+    link = report["link"]
+    if not replay:
+        output.mkdir(parents=True, exist_ok=False)
+    families = dict(FAMILIES)
+    if "task_controls" in link:
+        import test_disk_init_task_controls as task
+        families["task"] = task
+    results = programs(build, output, wrapper, replay, families, link)
     checks = host(build / "providers.so", "task_controls" in link)
     require(verify_build(build) == report, "build changed during campaign")
     result = dict(status="PASS", full_linux_acceptance="HOLD", image_sha256=link["image_sha256"],

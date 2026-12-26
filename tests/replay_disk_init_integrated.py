@@ -26,14 +26,14 @@ CAPTURE = "observations.json.xz"
 EVIDENCE = ROOT / "validation/disk-init-integrated-queries-20261226"
 
 
-def layout():
+def layout(families=FAMILIES, cases=boot.EXPECTED):
     yield "boot/report.json"
     yield "query/report.json"
     for board in BOARDS:
-        for case in boot.EXPECTED:
+        for case in cases:
             for name in ("command.json", "result.json", "trace.log", "qemu.log", "qmp.jsonl", "qmp-wire.jsonl"):
                 yield f"boot/{board}-{case}/{name}"
-        for family in FAMILIES:
+        for family in families:
             for name in ("run.json", "journal.jsonl", "wire.jsonl", "qemu.stderr"):
                 yield f"query/{family}/{board}/{name}"
 
@@ -66,10 +66,10 @@ def paths(build, wrapper, bootdir, querydir):
             (str(bootdir), "@BOOT@"), (str(querydir), "@QUERY@")]
 
 
-def capture(build, wrapper, bootdir, querydir):
+def capture(build, wrapper, bootdir, querydir, *, families=FAMILIES, cases=boot.EXPECTED):
     raw = {}
     roots = dict(boot=bootdir, query=querydir)
-    for name in layout():
+    for name in layout(families, cases):
         group, path = name.split("/", 1)
         text = (roots[group] / path).read_bytes().decode("utf-8")
         if name.endswith(("/command.json", "/run.json")):
@@ -79,29 +79,32 @@ def capture(build, wrapper, bootdir, querydir):
     return lzma.compress(payload, preset=6)
 
 
-def restore(raw, build, wrapper, output):
+def restore(raw, build, wrapper, output, *, families=FAMILIES, cases=boot.EXPECTED):
     unpack = lzma.LZMADecompressor(memlimit=64 << 20)
     decoded = unpack.decompress(raw, max_length=16 << 20)
     require(unpack.eof and not unpack.unused_data, "observation archive shape")
     entries = strict_json(decoded)
-    require(set(entries) == set(layout()), "observation inventory")
+    require(set(entries) == set(layout(families, cases)), "observation inventory")
     bootdir, querydir = output / "boot", output / "query"
     reverse = [(y, x) for x, y in paths(build, wrapper, bootdir, querydir)]
-    for name in layout():
+    for name in layout(families, cases):
         path, text = output / name, entries[name]
         if name.endswith(("/command.json", "/run.json")):
             text = translate(text, reverse)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(text.encode("utf-8"))
     for board in BOARDS:
-        for case in boot.EXPECTED:
+        for case in cases:
             (bootdir / f"{board}-{case}" / "ext2.img").write_bytes(boot.stimulus(case))
-    for family, module in FAMILIES.items():
+    for family, module in families.items():
         folder = querydir / family
         for image in matrix.ELFS:
             shutil.copyfile(build / "image" / image, folder / image)
-        with TemporaryDirectory() as tmp:
-            disk = guest.assemble(Path(tmp), module.workload()[0])
+        if hasattr(module, "restore_disk"):
+            disk = module.restore_disk(folder)
+        else:
+            with TemporaryDirectory() as tmp:
+                disk = guest.assemble(Path(tmp), module.workload()[0])
         for board in BOARDS:
             (folder / board / "disk.img").write_bytes(disk)
     return bootdir, querydir
