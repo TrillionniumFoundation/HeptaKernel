@@ -1,18 +1,18 @@
 # SPDX-License-Identifier: GPL-2.0-only
-# The native campaign requires a fresh output directory and a qualified compiler.
-FAULT_CONTROLS_NATIVE_OUT ?= build/native-disk-init-fault-controls
-FAULT_CONTROLS_SAVED_CONTROLS_OUT ?= build/native-disk-init-fault-controls-saved-controls
+# Original ordinary-native mains with explicit runtime102 whole-object binding.
+PYTHON ?= python3
+FAULT_NATIVE_RUNTIME_REPORT ?=
+FAULT_NATIVE_OUTPUT ?= build/disk-init-fault-controls-native15
 
-.PHONY: test-disk-init-fault-controls-native test-disk-init-fault-controls-stack test-disk-init-fault-controls-saved test-disk-init-fault-controls-saved-controls
+.PHONY: test-disk-init-fault-controls-native-unit test-disk-init-fault-controls-native verify-disk-init-fault-controls-native
+
+test-disk-init-fault-controls-native-unit:
+	$(PYTHON) -I -S -B tests/test_disk_init_fault_controls_native.py
 
 test-disk-init-fault-controls-native:
-	$(PYTHON) -I -B tests/disk_init_fault_controls_native.py --root "$(CURDIR)" --compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" --output "$(FAULT_CONTROLS_NATIVE_OUT)" --qemu "$(QEMU)"
+	$(PYTHON) -I -S -B tests/test_host_disk_init_fault_controls_native.py \
+	  --runtime-report "$(FAULT_NATIVE_RUNTIME_REPORT)" --output "$(FAULT_NATIVE_OUTPUT)"
 
-test-disk-init-fault-controls-stack:
-	$(PYTHON) -I -S -B tests/test_disk_init_fault_controls_stack.py --helper-object "$(FAULT_CONTROLS_NATIVE_OUT)/fault-controls.o"
-
-test-disk-init-fault-controls-saved:
-	$(PYTHON) -I -B tests/disk_init_fault_controls_native.py --output "$(FAULT_CONTROLS_NATIVE_OUT)" --verify-saved
-
-test-disk-init-fault-controls-saved-controls:
-	$(PYTHON) -I -B tests/disk_init_fault_controls_saved_controls.py --campaign "$(FAULT_CONTROLS_NATIVE_OUT)" --output "$(FAULT_CONTROLS_SAVED_CONTROLS_OUT)"
+verify-disk-init-fault-controls-native:
+	$(PYTHON) -I -S -B tests/test_host_disk_init_fault_controls_native.py \
+	  --verify-report "$(FAULT_NATIVE_OUTPUT)/report.json"
