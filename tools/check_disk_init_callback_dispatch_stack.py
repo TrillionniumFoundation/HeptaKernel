@@ -82,8 +82,15 @@ def bind_restore(images,s,previous,*,frame_observe=False):
     require(base==s['callback_dispatch_guard_return']==dispatch['end'],
             'frame restoration is not adjacent to dispatch success')
     code,parts,emit,rip=prior.sequence(base)
-    slot=s['callback_recovery_slot' if frame_observe else 'captured_frame']
-    rip('restore_frame',bytes.fromhex('48 8b 05'),slot)
+    paired='callback_framepair_site' in s
+    if paired:
+        require(frame_observe and dispatch.get('action_register')=='rdx' and
+                dispatch.get('frame_or_diagnostic_register')=='rax' and
+                len(previous['callback']['result_reads'])==2, 'missing paired callback recovery')
+        slot=None
+    else:
+        slot=s['callback_recovery_slot' if frame_observe else 'captured_frame']
+        rip('restore_frame',bytes.fromhex('48 8b 05'),slot)
     require(base+len(code)==s['callback_finish_restore_return'],
             'callback-dispatch frame reload boundary changed')
     debt=previous['initial_stack_bytes']-previous['callback'].get('ingress_stack_bytes',0)
@@ -104,7 +111,7 @@ def bind_restore(images,s,previous,*,frame_observe=False):
         returned_frame_register='rax',captured_slot=slot,
         captured_frame_address=s['syscall_top']-160,callback_entry_debt_after_epilogue=previous['callback_entry_debt'],
         stack_debt_after_ret=debt,epilogue_pop_order=list(reversed(prior.SAVED)),
-        captured_frame_reloaded_after_zero_status=True,original_saved_register_restore=True)
+        captured_frame_reloaded_after_zero_status=not paired,original_saved_register_restore=True)
 
 
 def prove(executable,physical_binding,*,launch=False,callback_exit=False,usercopy_sha256=None,frame_observe=False,prepared=False,entrycall=False,ingress=False,framevector=False):
@@ -183,7 +190,9 @@ def prove(executable,physical_binding,*,launch=False,callback_exit=False,usercop
         terminal_exit_policy_unchanged=True,legacy_selector_mode_explicit=True,
         unchanged_boot_and_fault_policies=True,all_inputs_reread=True,
         preconditions=prior.load_policy()['preconditions'][:6]+[
-            'The captured-frame slot stays unchanged between observer, bridge, dispatch and reload.',
+            ('The paired result carries the validated frame on resume and diagnostic on refusal.'
+             if 'callback_framepair_site' in symbols else
+             'The captured-frame slot stays unchanged between observer, bridge, dispatch and reload.'),
             'The original bridge preserves caller-owned frame and runtime roots on its normal path.'],
         limitations=[
             'The bound ends at callback RET; native frame validation and IRET to CPL3 are separate.',

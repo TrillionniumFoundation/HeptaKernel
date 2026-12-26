@@ -67,6 +67,7 @@ def controls(args):
                              trap_stubs=guest.TRAP_STUBS in cls.symbols,
                              bootvector=guest.BOOTVECTOR in cls.symbols,
                              framevector=guest.FRAMEVECTOR in cls.symbols,
+                             framepair=guest.FRAMEPAIR in cls.symbols,
                              stopvector=guest.STOPVECTOR in cls.symbols)
             cls.callback_start = guest.FRAMECALL if cls.flags["framecall"] else guest.CALLBACK_EXIT
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
@@ -366,6 +367,14 @@ def controls(args):
             if self.flags["framevector"]:
                 additions.extend((delivery.VECTOR_SITE, "callback_words", "callback_dispatch_action_site"))
                 section_name = delivery.contract.VECTOR_SECTION
+                if self.flags["framepair"]:
+                    section_name = delivery.contract.PAIR_SECTION
+                    additions.extend((guest.FRAMEPAIR, "callback_dispatch_action_return", "callback_dispatch_guard_return"))
+                    with self.assertRaises(ValueError):
+                        delivery.contract.inspect_object(objects[0], observe=True, vector=True)
+                    with self.assertRaises(ValueError):
+                        bind_transport(self.image, s, self.base, True, **{**self.flags, "framepair": False})
+                    self.assertEqual(s["callback_finish_restore_frame_site"], s["callback_finish_restore_return"])
                 with self.assertRaises(ValueError):
                     delivery.contract.inspect_object(objects[0], observe=True, ingress=True)
                 with self.assertRaises(ValueError):
@@ -399,7 +408,10 @@ def controls(args):
                             delivery.verify([self.image], s, *changed, observer=observer)
             first = "callback_observe_arguments_site" if observed else "bridge_arguments_site"
             after = "callback_dispatch_action_site" if self.flags["ingress"] else "bridge_call_return"
-            wrapper = range(s[guest.FRAMECALL], s[guest.FRAMECALL] + 0x8b) if self.flags["framevector"] else ()
+            size = 0x92 if self.flags["framepair"] else 0x8b
+            if self.flags["framepair"]:
+                after = "callback_finish_restore_return"
+            wrapper = range(s[guest.FRAMECALL], s[guest.FRAMECALL] + size) if self.flags["framevector"] else ()
             for address in [*range(s[first], s[after]), *wrapper,
                             *(end - 4 for end in returns), s[guest.FRAMECALL]]:
                 with self.subTest(frame_code=address):
@@ -411,6 +423,8 @@ def controls(args):
                     with self.assertRaises(ValueError):
                         delivery.verify([image], s, *objects, observer=observer)
             offsets = (0, 32, 344, 352, 488, 672, 984) + ((992, 1304) if observed else ())
+            if self.flags["framepair"]:
+                offsets += tuple(range(56, 64))
             for offset in offsets:
                 with self.subTest(frame_metadata=offset):
                     image = deepcopy(self.image)

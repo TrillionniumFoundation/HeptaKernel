@@ -105,7 +105,7 @@ def source_paths(*,callback_kind='legacy',launch=False,callback_exit=False,frame
                 import disk_init_entry_vectors as vectors
                 import disk_init_fault_stop as nested
                 paths.update(vectors.source_paths() | nested.source_paths())
-                paths.add(delivery.VECTOR_LOCK)
+                paths.update((delivery.VECTOR_LOCK,delivery.PAIR_LOCK,delivery.PAIR_SOURCE))
     return paths
 
 
@@ -555,10 +555,14 @@ def bind_dispatch_selection(images,s,instructions,*,callback_exit=False,frame=Fa
                 'ingress stack arguments not adjacent to return')
         emit('release_ingress',bytes.fromhex('48 83 c4 10'),stack_change=-16)
     require(base+len(code)==s['callback_dispatch_action_site'],
-            'dispatch action selector is not adjacent to returned RAX')
+            'dispatch action selector is not adjacent to the return')
+    pair='callback_framepair_site' in s
+    require(not pair or (frame_observe and frame and 'callback_framevector_site' in s and
+            s['callback_framepair_site']==s['callback_dispatch_action_site']), 'unbound callback result pair')
+    action='rdx' if pair else 'rax'
     comparison=instructions.get(s['callback_dispatch_action_site'])
-    require(comparison is not None and comparison.raw==bytes.fromhex('48 83 f8 10') and
-            comparison.operation=='cmp' and compact(comparison.operands)=='rax,0x10',
+    require(comparison is not None and comparison.raw==bytes.fromhex('48 83 fa 10' if pair else '48 83 f8 10') and
+            comparison.operation=='cmp' and compact(comparison.operands)==action+',0x10',
             'dispatch terminal selection requires exact full-u64 equality to16')
     emit('terminal_comparison',comparison.raw)
     exit_branch=instructions.get(comparison.following)
@@ -571,8 +575,8 @@ def bind_dispatch_selection(images,s,instructions,*,callback_exit=False,frame=Fa
     require(base+len(code)==s['callback_dispatch_action_return']==exit_branch.following,
             'dispatch terminal branch boundary changed')
     check=instructions.get(exit_branch.following)
-    require(check is not None and check.raw==bytes.fromhex('48 85 c0') and
-            check.operation=='test' and compact(check.operands)=='rax,rax',
+    require(check is not None and check.raw==bytes.fromhex('48 85 d2' if pair else '48 85 c0') and
+            check.operation=='test' and compact(check.operands)==action+','+action,
             'dispatch refusal guard must preserve the full-u64 diagnostic')
     emit('refusal_comparison',check.raw)
     refusal=instructions.get(check.following)
@@ -595,6 +599,8 @@ def bind_dispatch_selection(images,s,instructions,*,callback_exit=False,frame=Fa
         root_bytes=[160,4096,extent] if frame else [160,extent],scalar_copied_from_actual_frame_root=not frame,
         bridge_result_saved_before_root_materialization=not frame,
         original_exit_publication_target=s['process_exit'],source_binding=binding)
+    if pair:
+        transport.update(action_register='rdx',frame_or_diagnostic_register='rax')
     return transport,comparison,exit_branch,refusal
 
 
@@ -889,6 +895,8 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,c
         if frame_observe:
             names-={'callback_observe_call_site','callback_observe_call_return'}
             names.update(delivery.SLOTS)
+            if delivery.contract.PAIR in s:
+                names.add(delivery.contract.PAIR)
             if delivery.INGRESS_SITE in s:
                 names.update((delivery.INGRESS_SITE,delivery.INGRESS_RELEASE))
     require(names<=set(s), 'missing syscall exit symbol')
@@ -1051,6 +1059,12 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
         require(not arguments and spills==0 and all(address in analyzer.decoded_reachable for address in loads),
                 'frame vector load unreachable or extra argument spills')
         callback['framevector_reads']=loads
+        if delivery.contract.PAIR in s:
+            result=[base+0x82,base+0x89]
+            require(all(address in analyzer.decoded_reachable for address in result) and
+                    s['callback_finish_restore_return']==s['callback_finish_restore_frame_site'],
+                    'unreachable pair load or obsolete recovery read')
+            callback['result_reads']=result
     require(not analyzer.handoff_sites, 'syscall-exit native path reaches an unmodeled stack handoff')
     bounds=dict(capture_and_guard=capture['maximum_before_callback'],
         callback_prefix=debt,callback_observation=debt+(8+observer['bytes'] if observer else 0),

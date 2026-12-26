@@ -202,6 +202,7 @@ callback_dispatch_action_return:
     jne fatal_status
 callback_dispatch_guard_return:
 callback_finish_restore_frame_site:
+    /* The HIA result is status; architectural capture expects the frame. */
     movq callback_recovery_slot(%rip),%rax
 callback_finish_restore_return:
 """

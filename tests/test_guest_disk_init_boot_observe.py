@@ -44,6 +44,7 @@ CALLBACK_EXIT = "native_disk_init_callback_exit"
 FRAMECALL = "native_disk_init_callback_frame"
 INGRESS = "callback_ingress_arguments_site"
 FRAMEVECTOR = "callback_framevector_site"
+FRAMEPAIR = "callback_framepair_site"
 BOOT_TABLES = "boot_tables_ready"
 BOOT_RECORDS = "boot_records_verified"
 EARLY_RECORDS = "early_records_site"
@@ -830,6 +831,8 @@ def terminal_status(case):
 def frame_stack(s):
     if FRAMECALL not in s:
         return 0
+    if FRAMEPAIR in s:
+        return 160 + 1152
     if FRAMEVECTOR in s:
         return 160 + 1168
     if INGRESS in s:
@@ -913,6 +916,10 @@ def callback_argument_samples(s, case):
         # unused padding after the first one.
         yield base, [frame, *vectors.values(s), frame]
         yield base + 64, [saved]
+        if FRAMEPAIR in s:
+            # Exit keeps both result words from the final callback live.
+            yield base + 80, [16]
+            yield base + 96, [16]
 
 
 def check_callback_arguments(read, s, case):
@@ -936,10 +943,17 @@ def frame_trace(s, status, rows):
             ("", dict(RIP=s["frame_observer_return"], RSP=owner, RAX=0, **cpu)),
         ]
     arguments = dict(R8=s["runtime_state"], R9=126864, **roots)
+    result = dict(RAX=status)
+    resumed = []
+    if FRAMEPAIR in s:
+        result = dict(RAX=status or roots["RDI"], RDX=status)
+        if not status:
+            resumed = [("", dict(RIP=s["callback_finish_restore_frame_site"], RSP=caller, **result, **cpu))]
     private, returned = [], []
     if FRAMEVECTOR in s:
         arguments = dict(RDI=roots["RDI"], RSI=s["callback_words"], RDX=roots["RDI"], RCX=saved, **cpu)
-        private = [("", dict(RIP=s[FRAMECALL] - 0xd27, RSP=caller - 168, RBP=caller - 16,
+        offset = 0xcef if FRAMEPAIR in s else 0xd27
+        private = [("", dict(RIP=s[FRAMECALL] - offset, RSP=caller - 168, RBP=caller - 16,
                              RDI=caller - 160, RSI=caller - 80, RAX=saved, **cpu))]
         returned = [(FRAMECALL, dict(RIP=s[FRAMECALL] + 0x82, RSP=caller - 160, RBP=caller - 16,
                                      RAX=status, **cpu))]
@@ -951,7 +965,8 @@ def frame_trace(s, status, rows):
         ("", dict(RIP=s["frame_bridge_return"], RSP=owner, RAX=status, **cpu)),
         *rows,
         *returned,
-        ("", dict(RIP=s["callback_dispatch_call_return"], RSP=caller, RAX=status, **cpu)),
+        ("", dict(RIP=s["callback_dispatch_call_return"], RSP=caller, **result, **cpu)),
+        *resumed,
     ]
 
 
@@ -1747,9 +1762,16 @@ def checked_symbols(build):
         symbols["exec_result_call_return"], symbols["pages_loader_call_return"] = returns
     require((FRAMECALL in symbols) == ("callback_frame" in report) and
             (INGRESS not in symbols or FRAMECALL in symbols), "callback frame profile mismatch")
+    framepair = FRAMEPAIR in symbols
     framevector = FRAMEVECTOR in symbols
+    frame_input = "callback-pair.hepta" if framepair else "callback-vector.hepta"
+    require(framepair == (build / "callback-pair.hepta").is_file() ==
+            ("action_register" in report.get("callback_frame", {})) ==
+            ("value_register" in report.get("callback_frame", {})) and
+            (build / "callback-vector.hepta").is_file() == (framevector and not framepair)
+            and (not framepair or framevector), "callback result profile differs")
     require(framevector == ("callback_words" in symbols) == ("entry_vectors" in report) ==
-            ("vector_words" in report.get("callback_frame", {})) == (build / "callback-vector.hepta").is_file() ==
+            ("vector_words" in report.get("callback_frame", {})) == (build / frame_input).is_file() ==
             (build / "entry-vectors.bin").is_file(), "frame vector profile differs")
     if framevector:
         import disk_init_entry_vectors as vectors
@@ -1782,20 +1804,24 @@ def checked_symbols(build):
         if framevector:
             require(component["previous_sha256"] == digest(build / "callback-frame.original.o") ==
                     delivery.contract.OBSERVED_OBJECT and component["stack_argument_bytes"] == 0 and
-                    component["vector_words"] == 5 and digest(build / "callback-vector.hepta") == delivery.VECTOR_SHA,
+                    component["vector_words"] == 5 and
+                    digest(build / frame_input) == (delivery.PAIR_SHA if framepair else delivery.VECTOR_SHA),
                     "callback vector changed")
-            compiler = delivery.contract.VECTOR_COMPILER
+            compiler = delivery.contract.PAIR_COMPILER if framepair else delivery.contract.VECTOR_COMPILER
+            if framepair:
+                require(component["action_register"] == "rdx" and component["value_register"] == "rax",
+                        "callback pair register binding differs")
         require(embedded == ("observer_sha256" in component), "frame observation profile differs")
         observer = None
         if embedded:
             observer = (build / "native/089-callback-observe.o").read_bytes()
             require(component["observer_sha256"] == sha256(observer).hexdigest() == delivery.contract.OBSERVER_SHA and
                     digest(build / "callback-frame.hepta") == delivery.OBSERVED_SHA, "callback observer changed")
-        require(CALLBACK_EXIT in symbols and component["object_sha256"] == delivery.contract.object_sha(embedded, ingress, vector=framevector) and
-                component["source_sha256"] == sha256(delivery.owner_source(embedded, ingress, vector=framevector)).hexdigest() and
+        require(CALLBACK_EXIT in symbols and component["object_sha256"] == delivery.contract.object_sha(embedded, ingress, vector=framevector, pair=framepair) and
+                component["source_sha256"] == sha256(delivery.owner_source(embedded, ingress, vector=framevector, pair=framepair)).hexdigest() and
                 component["compiler_sha256"] == compiler and
                 component["bridge_sha256"] == digest(bridge) and component["prior_sha256"] == digest(prior) and
-                component["metadata_sha256"] == sha256(delivery.contract.metadata(observe=embedded, ingress=ingress, vector=framevector)).hexdigest(),
+                component["metadata_sha256"] == sha256(delivery.contract.metadata(observe=embedded, ingress=ingress, vector=framevector, pair=framepair)).hexdigest(),
                 "callback frame inputs differ")
         returns = delivery.verify([elf(kernel.read_bytes())], symbols, owner.read_bytes(),
                                   bridge.read_bytes(), prior.read_bytes(), observer=observer)
@@ -2243,6 +2269,8 @@ def checked_symbols(build):
         if "trap_stubs" in report and "vector_words" not in report.get("bootflow", {}):
             # Disk completion timing can move the refill to another loader return.
             symbols["_trace_one_instruction"] = (*EXPECTED, MISSING, MISSING_VFS, SHORT, RESUME)
+    if FRAMEPAIR in symbols and report.get("file_operations", {}).get("profile") == "personality":
+        symbols["_trace_one_instruction"] = (MISSING_VFS,)
     if "stop_vector" in report and report.get("file_operations", {}).get("profile") == "sysfs":
         symbols["_trace_one_instruction"] = ("bad-magic",)
     if "stop_vector" in report and report.get("file_operations", {}).get("profile") == "memlock_limit":
