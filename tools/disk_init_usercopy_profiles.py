@@ -12,6 +12,8 @@ import build_disk_init_directories as dirs
 import build_disk_init_directory_rename as rename
 import build_disk_init_directory_statx as statx
 import build_disk_init_fallocate as fallocate
+import build_disk_init_truncate as truncate
+import build_disk_init_credential_queries as base
 from build_disk_init_credential_queries import digest, require
 
 
@@ -39,4 +41,30 @@ PROFILES = {
                                "8f7dd4261ff4bbcbd6e27b926d9cf9e215b7620121ffa2a82919a47dd2da06a3"),
     "fallocate": Profile(fallocate.compose_fallocate, fallocate.compile_fallocate,
                          "47feb99c5e11871d8240157f0cf4e4b3adc918e22ee6e74695cee9c05edca6a7"),
+    "truncate": Profile(truncate.compose_truncate, truncate.compile_truncate,
+                        "9077ae73ac79246d34432cabaa67469a9307e8c9ea6c822c9ecbdf550d9f24de"),
 }
+
+
+def build_profile(name, compiler, disjoint, output):
+    import build_disk_init_compat as compat
+    current = PROFILES[name]
+    output.mkdir(parents=True, exist_ok=False)
+    objects = base.providers(output)
+    require(objects[75].name == "075-usercopy-frame.o" and
+            digest(objects[75].read_bytes()) == task.PARENT, "usercopy mismatch")
+    disjoint = disjoint.resolve(strict=True)
+    require(digest(disjoint.read_bytes()) == base.COMPILER and
+            base.compile_bridge(disjoint, base.BRIDGE.read_bytes()) == objects[26].read_bytes(),
+            "disjoint compiler or bridge mismatch")
+    bridge, source = compat.compose(), current.compose()
+    (output / "bridge.hepta").write_bytes(bridge)
+    (output / f"{name}.hepta").write_bytes(source)
+    objects[26].write_bytes(base.compile_bridge(disjoint, bridge))
+    objects[75].write_bytes(current.compile(compiler))
+    require(source == current.compose() and bridge == compat.compose(), "inputs changed")
+    base.link(output, objects)
+    return dict(profile=name, native_objects=len(objects), full_linux_acceptance="HOLD", default_changed=False,
+                sha256={p.name: digest(p.read_bytes()) for p in (
+                    objects[26], objects[75], output / f"{name}.hepta", output / "guest.elf",
+                    output / "guest32.elf")})

@@ -1,0 +1,138 @@
+block truncate_select(trs_r:mutbuf,trs_u:mutbuf,trs_c:mutbuf,trs_n:u64,trs_p:u64)
+  trs_nr:u64 = const() {"value":76}
+  trs_hit:bool = compare.eq(trs_n,trs_nr)
+  branch trs_hit truncate_run(trs_r,trs_u,trs_c) fallocate_select(trs_r,trs_u,trs_c,trs_n,trs_p)
+block truncate_run(trr_r:mutbuf,trr_u:mutbuf,trr_c:mutbuf)
+  trr_status:u64 = call(trr_u,trr_c) {"function":"path_truncate"}
+  jump result(trr_r,trr_c,trr_status)
+fn truncate_route(r:mutbuf,u:mutbuf,c:mutbuf,n:u64) -> (u64) effects(read,trap) entry(start)
+block start(r:mutbuf,u:mutbuf,c:mutbuf,n:u64)
+  truncate:u64 = const() {"value":76}
+  selected:bool = compare.eq(n,truncate)
+  branch selected found() path(r,u,c,n)
+block found()
+  active:u64 = const() {"value":260}
+  ret(active)
+block path(pr:mutbuf,pu:mutbuf,pc:mutbuf,pn:u64)
+  previous:u64 = call(pr,pu,pc,pn) {"function":"fallocate_route"}
+  ret(previous)
+end
+fn path_truncate(u:mutbuf,c:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf)
+  rdi:usize = const() {"value":79160}
+  rsi:usize = const() {"value":79168}
+  ptr:u64 = call(c,rdi) {"function":"uc_frame_read_frame"}
+  length:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  max:u64 = const() {"value":9223372036854775807}
+  nonnegative:bool = compare.le(length,max)
+  branch nonnegative name(u,c,ptr,length) invalid()
+block name(nu:mutbuf,nc:mutbuf,np:u64,nn:u64)
+  cwd:u64 = const() {"value":4294967196}
+  start_at:u64 = call(nu,np,cwd) {"function":"dir_start"}
+  base:u64 = const() {"value":6291456}
+  relative:u64 = int.sub.wrap(np,base)
+  absolute:bool = compare.ne(relative,start_at)
+  page:u64 = const() {"value":4096}
+  inside:bool = compare.lt(start_at,page)
+  index:usize = int.cast(start_at) {"mode":"wrap"}
+  branch inside component(nu,nc,index,nn,absolute) error(start_at)
+block component(cu:mutbuf,cc:mutbuf,ci:usize,cn:u64,ca:bool)
+  bytes:u64 = call(cu,ci) {"function":"dir_length"}
+  empty:u64 = const() {"value":18446744073709551614}
+  blank:bool = compare.eq(bytes,empty)
+  root:bool = bool.and(blank,ca)
+  directory:u64 = const() {"value":18446744073709551595}
+  errno:u64 = select(root,directory,bytes)
+  limit:u64 = const() {"value":31}
+  valid:bool = compare.le(bytes,limit)
+  branch valid resolve(cu,cc,ci,bytes,cn) error(errno)
+block resolve(ru:mutbuf,rc:mutbuf,ri:usize,rl:u64,rn:u64)
+  slot:u64 = call(ru,rc,ri,rl) {"function":"dir_lookup"}
+  last:u64 = const() {"value":18}
+  known:bool = compare.le(slot,last)
+  branch known lookup(rc,slot,rn) error(slot)
+block lookup(lc:mutbuf,ls:u64,ln:u64)
+  first_free:u64 = const() {"value":10}
+  first_dir:u64 = const() {"value":2}
+  is_live:bool = compare.lt(ls,first_free)
+  regular:bool = compare.lt(ls,first_dir)
+  eisdir:u64 = const() {"value":18446744073709551595}
+  enoent:u64 = const() {"value":18446744073709551614}
+  refusal:u64 = select(is_live,eisdir,enoent)
+  branch regular inode(lc,ls,ln) error(refusal)
+block inode(ic:mutbuf,is:u64,inlen:u64)
+  root_at:u64 = const() {"value":65600}
+  stride:u64 = const() {"value":48}
+  row:u64 = int.mul.wrap(is,stride)
+  address:u64 = int.add.wrap(root_at,row)
+  inode_at:usize = int.cast(address) {"mode":"wrap"}
+  id:u64 = call(ic,inode_at) {"function":"uc_frame_read_frame"}
+  state_at:usize = const() {"value":70112}
+  state_size:usize = const() {"value":9024}
+  graph:mutbuf = borrow.mut_range(ic,state_at,state_size)
+  rc_resize:u64 = call(graph,id,inlen) {"function":"path_resize"}
+  _ = loan.end(graph)
+  ret(rc_resize)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block error(value:u64)
+  ret(value)
+end
+fn path_resize(s:mutbuf,id:u64,length:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,id:u64,length:u64)
+  graph:bool = call(s) {"function":"lc_state_valid"}
+  pin:bool = call(s) {"function":"eio_pin_valid"}
+  sound:bool = bool.and(graph,pin)
+  branch sound writers(s,id,length) internal()
+block writers(ws:mutbuf,wi:u64,wn:u64)
+  at:u64 = const() {"value":9008}
+  pinned:u64 = call(ws,at) {"function":"lc_state_at"}
+  occupied:bool = call(ws,pinned) {"function":"eio_writable"}
+  active:bool = compare.eq(wi,pinned)
+  branch occupied internal() gate(ws,wi,wn,active)
+block gate(gs:mutbuf,gi:u64,gn:u64,ga:bool)
+  branch ga busy() bounds(gs,gi,gn)
+block bounds(bs:mutbuf,bi:u64,bn:u64)
+  maximum:u64 = const() {"value":4096}
+  inside:bool = compare.le(bn,maximum)
+  branch inside size(bs,bi,bn) large()
+block size(ss:mutbuf,si:u64,sn:u64)
+  base:u64 = call(si) {"function":"io_inode_base"}
+  eight:u64 = const() {"value":8}
+  old:u64 = call(ss,base,eight) {"function":"lc_field"}
+  unchanged:bool = compare.eq(old,sn)
+  branch unchanged success() epoch(ss,base,sn,old)
+block epoch(es:mutbuf,eb:u64,en:u64,eo:u64)
+  version:u64 = call(es,eb) {"function":"lc_state_at"}
+  max:u64 = const() {"value":18446744073709551615}
+  room:bool = compare.lt(version,max)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(version,one)
+  shrink:bool = compare.lt(en,eo)
+  first:u64 = select(shrink,en,eo)
+  last:u64 = select(shrink,eo,en)
+  branch room publish(es,eb,en,next,first,last) exhausted()
+block publish(ps:mutbuf,pb:u64,pn:u64,pv:u64,pa:u64,pz:u64)
+  size_offset:u64 = const() {"value":8}
+  size_at:u64 = int.add.wrap(pb,size_offset)
+  cleared:u32 = call(ps,pb,pa,pz) {"function":"io_zero_gap"}
+  published_size:u32 = call(ps,size_at,pn) {"function":"lc_put"}
+  published_epoch:u32 = call(ps,pb,pv) {"function":"lc_put"}
+  jump success()
+block success()
+  rc:u64 = const() {"value":0}
+  ret(rc)
+block internal()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+block busy()
+  etxtbsy:u64 = const() {"value":18446744073709551590}
+  ret(etxtbsy)
+block large()
+  efbig:u64 = const() {"value":18446744073709551589}
+  ret(efbig)
+block exhausted()
+  eoverflow:u64 = const() {"value":18446744073709551541}
+  ret(eoverflow)
+end
