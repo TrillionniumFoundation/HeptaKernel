@@ -51,9 +51,70 @@ def quiet_context(words):
                 pic_masks=words[24:])
 
 
+def icount_retries(text, points):
+    """Drop only proven unexecuted icount-limited TB notices.
+
+    QEMU v10.0.13 include/exec/translation-block.h defines CF_COUNT_MASK=0x1ff
+    and CF_USE_ICOUNT=0x2000. Its accel/tcg/cpu-exec.c can retry an unexecuted
+    TB with unchanged cflags except a smaller instruction count. Actual rows
+    remain byte-identical; identical-header retries go to the original reader.
+    """
+    require(len(list(irq.TRACE.finditer(text))) == len(re.findall(r"^[ \t]*Trace\b", text, re.M | re.I)),
+            "Malformed trace before icount notification binding")
+    boundaries = sorted([(m.start(), "trace", m) for m in irq.TRACE.finditer(text)] +
+                        [(m.start(), "event", m) for m in irq.EVENT.finditer(text)])
+    by_address = {v: k for k, v in points.items()}
+    removed, receipt, markers = [], [], 0
+    for index, (_, kind, match) in enumerate(boundaries):
+        if kind != "trace":
+            continue
+        end = boundaries[index + 1][0] if index + 1 < len(boundaries) else len(text)
+        block = text[match.end():end]
+        stopped = list(irq.STOPPED_TB.finditer(block))
+        markers += len(stopped)
+        if not stopped:
+            continue
+        require(len(stopped) == 1 and not block[stopped[0].end():].strip() and
+                stopped[0][1] == match[0].split()[2] and int(stopped[0][2], 16) == int(match[3], 16) and
+                index + 1 < len(boundaries), "Unbound icount stopped-before-execution notification")
+        _, next_kind, following = boundaries[index + 1]
+        require(next_kind == "trace", "An event interrupted an icount retry")
+        if match[0].rstrip() == following[0].rstrip():
+            continue
+        next_end = boundaries[index + 2][0] if index + 2 < len(boundaries) else len(text)
+        next_block = text[following.end():next_end]
+        next_markers = list(irq.STOPPED_TB.finditer(next_block))
+        require(len(next_markers) <= 1, "Repeated icount retry marker")
+        before = irq.architectural_dump(block[:stopped[0].start()])
+        after = irq.architectural_dump(next_block[:next_markers[0].start()] if next_markers else next_block)
+        cpu_before, cpu_after = irq.cpu_state(before[0]), irq.cpu_state(after[0])
+        old_flags, new_flags = int(match[5], 16), int(following[5], 16)
+        require(int(match[1]) == int(following[1]) == 0 and
+                all(match[g] == following[g] for g in (2, 3, 4, 6)) and
+                int(match[3], 16) in by_address and before[0] == after[0] and cpu_before == cpu_after,
+                "Icount retry changed guest instruction, context or architectural state")
+        require(old_flags & 0x2000 and new_flags & 0x2000 and
+                old_flags & ~0x1ff == new_flags & ~0x1ff and
+                0 < (new_flags & 0x1ff) < (old_flags & 0x1ff or 512),
+                "Icount retry changed flags outside a smaller instruction count")
+        removed.append((match.start(), end))
+        receipt.append(dict(boundary=by_address[int(match[3], 16)], raw_start=match.start(), raw_end=end,
+            stopped_header=match[0], retry_header=following[0], marker=stopped[0][0], cpu=cpu_before,
+            old_cflags=old_flags, retry_cflags=new_flags, lazy_flags_before=before[1], lazy_flags_after=after[1],
+            execution_credit=0))
+    require(markers == len(re.findall(r"^Stopped execution of TB chain", text, re.M)),
+            "Unaccounted or malformed icount stopped notification")
+    normalized, start = [], 0
+    for a, b in removed:
+        normalized.append(text[start:a])
+        start = b
+    normalized.append(text[start:])
+    return "".join(normalized), receipt
+
+
 def execution(raw, points, symbols, final_cpu):
     filter_spec(points)
-    text = raw.decode("utf-8")
+    text, icount_notices = icount_retries(raw.decode("utf-8"), points)
     traces = list(irq.TRACE.finditer(text))
     require(len(traces) == len(re.findall(r"^[ \t]*Trace\b", text, re.M | re.I)),
             "Malformed terminal filtered trace")
@@ -122,6 +183,9 @@ def execution(raw, points, symbols, final_cpu):
                 "A terminal native call changed callee-preserved registers")
     require(len(unexecuted) == len(irq.STOPPED_TB.findall(suffix)), "Unaccounted terminal stopped TB")
     return dict(status="PASS", irq=prefix, terminal=observed, unexecuted_terminal_notifications=unexecuted,
+        unexecuted_icount_notifications=icount_notices,
+        observed_trace_sha256=hashlib.sha256(text.encode()).hexdigest(),
+        observation_offsets="trace with only bound, zero-credit icount notifications omitted",
         actual_hardware_irqs=8, actual_native_quiet_calls=2, actual_terminal_lease_calls=2,
         actual_native_terminal_releases=1, final_handoff_confirmed_by_actual_task_entry=True,
         nonreturning_control_stack_handoff_observed=True, physical_reclamation_claimed=False)

@@ -194,6 +194,8 @@ owner_terminal_settle:
     cmpq %rax,owner_terminal_progress1(%rip)
     jne owner_terminal_failure
     movq $6,owner_terminal_stage(%rip)
+    /* An explicit branch makes this final boundary a distinct TCG TB. */
+    jmp owner_terminal_done
 .global owner_terminal_done,owner_terminal_halt
 owner_terminal_done:
     cli

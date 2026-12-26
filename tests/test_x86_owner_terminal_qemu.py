@@ -16,12 +16,14 @@ sys.path.insert(0, str(ROOT / "tools"))
 import x86_owner_terminal_build as builder
 
 SCHEMA = "heptakernel.owner-terminal-native.v1"
+CLOCK = {"kind": "tcg-instruction-count", "shift": 3, "align": False, "sleep": False}
 require, identity, read, write = builder.require, builder.identity, builder.read, builder.write
 
 
 def command(machine, image, qemu, folder, points, fd):
     evidence = builder.MODULES["x86_owner_terminal_evidence"]
     return [qemu, "-machine", machine, "-cpu", "qemu64", "-smp", "1", "-m", "64M", "-accel", "tcg",
+        "-icount", "shift=3,align=off,sleep=off",
         "-display", "none", "-serial", "none", "-monitor", "none", "-no-reboot", "-nodefaults", "-no-user-config",
         "-device", "isa-debug-exit,iobase=0xf4,iosize=0x04", "-debugcon", "file:" + str(folder / "debug.log"),
         "-global", "isa-debugcon.iobase=0xe9", "-kernel", image,
@@ -163,6 +165,7 @@ def verify(report, repository):
     if isinstance(report, (str, Path)):
         report = protocol.strict_json(Path(report).read_bytes())
     require(report["schema"] == SCHEMA and report["status"] == "PASS" and
+        report["virtual_clock"] == CLOCK and
         report["full_linux_acceptance"] == "HOLD" and report["production_default_changed"] is False and
         report["physical_reclamation_claimed"] is False and report["complete_runtime_stack_qualified"] is False and
         report["interrupt_scope"] == "fixed one BSP; two permanent integer contexts; nonreturning terminal", "Terminal report scope differs")
@@ -216,6 +219,7 @@ def main():
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
     result = dict(schema=SCHEMA, status="FAIL", output=str(out), repository=str(repository),
+        virtual_clock=CLOCK,
         full_linux_acceptance="HOLD", production_default_changed=False, physical_reclamation_claimed=False,
         complete_runtime_stack_qualified=False,
         interrupt_scope="fixed one BSP; two permanent integer contexts; nonreturning terminal")

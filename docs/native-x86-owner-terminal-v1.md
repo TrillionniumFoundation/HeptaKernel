@@ -12,13 +12,27 @@ The candidate builds with the qualified original kernel compiler and the
 separately qualified RF IRQ compiler. Complete provider text, native exports,
 caller relocations, frozen parent source, ELF64/ELF32 sections, and original BSS
 offsets bind successfully. The image is 135,324 bytes with SHA-256
-`222f0b4af1f4ce317ad3caa7be0eb39c09489b32d80a55ce94e076de5f0bd58e`.
+`a401c0cac8174ff25da6861409cc9e7695d8840c8345bdc6f6e0828364f3dae8`.
 
-The 16 retained-reader/source test methods pass, including 512 individual ISR/IRR
-bit injections. These synthetic controls execute no guest. The build also adds
-zero guest executions. PC and Q35 terminal execution qualification remains
-pending until the new runner produces and independently rereads a PASS report.
-No earlier IRQ or sequential lifecycle report proves this terminal path.
+The 20 retained-reader/source test methods pass, including 512 individual ISR/IRR
+bit injections. These synthetic controls execute no guest. The complete native
+PC/Q35 campaign now passes in the explicit instruction-count clock profile:
+2 genuine guest boots, 16 hardware IRQs, 2 terminal native releases, 2 stale
+release refusals and 4 native quiet calls. Both full physical/QMP readers and
+saved-report replay pass. The retained report is
+`/mnt/data/owner-terminal-live-r5/report.json`; saved replay adds zero executions.
+No earlier IRQ or sequential lifecycle report is substituted for this campaign.
+The [published retained-data package](../validation/native-owner-terminal-20261226/README.md)
+contains the complete r5 artifact census and raw observations; failure attempts
+have separate metadata summaries that explicitly do not stand in for raw logs.
+
+Earlier attempts remain separate evidence: r1 failed the unchanged pre-owner
+calibration; r2 reached its terminal but lacked an observable final TB boundary;
+r3 passed the complete PC reader while Q35 failed pre-owner calibration; r4
+reached the terminal under icount but exposed a previously unsupported stopped
+TB retry form. The explicit completion branch and narrow icount notification
+binding fix those two observation gaps. The r5 pair is a fresh campaign after
+both fixes, not a merger of successful pieces from failed campaigns.
 
 ## Lifetime boundary and exact sequence
 
@@ -84,7 +98,13 @@ stopped-before-execution TCG notifications to identical retries without counting
 them as executed instructions.
 
 The live runner executes exactly one PC and one Q35 guest with one BSP, qemu64,
-TCG and 64 MiB RAM. The canonical QEMU role checker runs the retained complete
+TCG and 64 MiB RAM. Its separately declared clock profile is
+`-icount shift=3,align=off,sleep=off`; exact argv and report fields bind this
+instruction-count clock. Earlier wall-clock runs sometimes failed the unchanged
+PIT/APIC elapsed-overhead or sample-ratio guards before owner initialization.
+Their failed reports remain retained. No calibration guard was relaxed and this
+profile is not claimed to match the previous wall-clock campaign environment.
+The canonical QEMU role checker runs the retained complete
 signed-package verifier and binds wrapper/binary/source/package roles before
 selecting the emulator and during saved replay. It records source/tool inputs,
 exact launch commands, raw and decoded QMP traffic, execution/hardware traces,
@@ -99,6 +119,20 @@ snapshots and final dumps, binds each last raw frame to its genuine IRQ capture,
 and checks unchanged registration/triad, fixed progress, guards and original
 page tables. Raw QMP wire, response/dump attribution and artifact/source
 inventories must match exactly. Saved verification adds zero new executions.
+
+Under this clock, QEMU can stop a TB before executing it and retry the same
+guest state in a newly translated TB with a smaller instruction budget. The
+additive reader follows QEMU 10.0.13's
+[flag definitions](https://github.com/qemu/qemu/blob/v10.0.13/include/exec/translation-block.h)
+and [execution path](https://github.com/qemu/qemu/blob/v10.0.13/accel/tcg/cpu-exec.c):
+`CF_COUNT_MASK` is `0x1ff` and `CF_USE_ICOUNT` is `0x2000`. It requires the same
+CPU, guest RIP, context, symbol, complete architectural dump, all non-count
+cflags, and a strictly smaller nonzero instruction count. Only the explicitly
+stopped, unexecuted notification is omitted from the old reader's input; every
+actual record remains byte-identical. Raw trace offsets, both headers, flags,
+CPU state and zero execution credit are retained in a normalization receipt.
+The original reader is unchanged. Negative controls reject changed registers,
+RIP, CPU, non-count flags, missing stop/retry and dropped executed records.
 
 ## Reproduction
 

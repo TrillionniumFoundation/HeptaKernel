@@ -261,8 +261,14 @@ def image_binding(guest, image, observer, providers, repository, tools):
         require(op in ("call", "callq") and len(raw) == 5 and raw[0] == 0xe8 and
                 at + 5 + int.from_bytes(raw[1:], "little", signed=True) == symbols[target] and
                 symbols["owner_terminal_" + stem + "_return"] == at + 5, "Terminal direct native call differs")
+    done = symbols["owner_terminal_done"]
+    completion = [(at, raw) for at, (raw, op, operand) in decoded.items() if at + len(raw) == done and
+                  op in ("jmp", "jmpq") and raw in (b"\xeb\0", b"\xe9\0\0\0\0")]
+    require(len(completion) == 1, "Terminal completion lacks its explicit observable branch boundary")
+    completion_at, completion_raw = completion[0]
     bound = bind_observer(Path(observer).read_bytes(), [a, b])
     return dict(symbols=symbols, immutable_sections=immutable, native=native, calls=calls, points=points,
+        terminal_completion_branch=dict(address=completion_at, target=done, hex=completion_raw.hex()),
         caller_relocation_binding=bound, source_derivation=source_report,
         complete_whole_object_binding=True, production_default_changed=False)
 

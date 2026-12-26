@@ -140,6 +140,56 @@ class TerminalReaderControls(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "overlap"):
             evidence.filter_spec(points)
 
+    def icount_raw(self):
+        row = next(copy.deepcopy(r) for r in self.rows if r.get("name") == "eoi-enter")
+        original = render([row])
+        row["stopped_before"] = True
+        stopped = render([row]).replace("ff020200", "ff022200")
+        retry = original.replace("0x12340000", "0x56780000").replace("ff020200", "ff022208")
+        raw = render(self.rows).replace(original, stopped + retry, 1)
+        expected = render(self.rows).replace(original, retry, 1)
+        return raw, stopped, retry, expected
+
+    def test_icount_retry_drops_only_bound_zero_credit_notice(self):
+        raw, stopped, retry, expected = self.icount_raw()
+        observed, receipt = evidence.icount_retries(raw, self.points)
+        self.assertEqual(observed, expected)
+        self.assertEqual(len(receipt), 1)
+        self.assertEqual(receipt[0]["execution_credit"], 0)
+        self.assertEqual(raw[receipt[0]["raw_start"]:receipt[0]["raw_end"]], stopped)
+        result = evidence.execution(raw.encode(), self.points, self.symbols, self.final)
+        self.assertEqual(result["actual_hardware_irqs"], 8)
+        self.assertEqual(result["unexecuted_icount_notifications"], receipt)
+
+    def test_icount_retry_refuses_cpu_rip_context_and_register_changes(self):
+        raw, stopped, retry, expected = self.icount_raw()
+        variants = [retry.replace("Trace 0:", "Trace 1:"),
+                    retry.replace("/0000c090/", "/0000c0b0/"),
+                    retry.replace("[%s/" % "00000000", "[00000001/"),
+                    retry.replace("R15=%016x" % self.rows[0]["cpu"]["r15"], "R15=0000000000000099"),
+                    retry.replace("/%016x/" % self.points["eoi-enter"], "/%016x/" % self.points["select-enter"])]
+        for changed in variants:
+            self.assertNotEqual(changed, retry)
+            with self.subTest(changed=changed[:90]), self.assertRaisesRegex(ValueError, "architectural state"):
+                evidence.execution(raw.replace(retry, changed, 1).encode(), self.points, self.symbols, self.final)
+
+    def test_icount_retry_refuses_noncount_flags_and_invalid_count(self):
+        raw, stopped, retry, expected = self.icount_raw()
+        for flags in ("ff022408", "ff020208", "ff022200", "ff022a08"):
+            with self.subTest(flags=flags), self.assertRaisesRegex(ValueError, "smaller instruction count"):
+                evidence.execution(raw.replace(retry, retry.replace("ff022208", flags), 1).encode(),
+                                   self.points, self.symbols, self.final)
+
+    def test_icount_retry_requires_stop_and_actual_retry_and_all_executed_rows(self):
+        raw, stopped, retry, expected = self.icount_raw()
+        no_marker = stopped.split("Stopped execution of TB chain", 1)[0]
+        for changed in (raw.replace(stopped, no_marker, 1), raw.replace(retry, "", 1)):
+            with self.assertRaises(ValueError):
+                evidence.execution(changed.encode(), self.points, self.symbols, self.final)
+        executed = next(render([r]) for r in self.rows if r.get("name") == "release-return")
+        with self.assertRaisesRegex(ValueError, "boundary sequence"):
+            evidence.execution(raw.replace(executed, "", 1).encode(), self.points, self.symbols, self.final)
+
 
 class TerminalContextAndSourceControls(unittest.TestCase):
     def test_context_checks_every_isr_irr_bit(self):
