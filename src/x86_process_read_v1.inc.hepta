@@ -1,0 +1,41 @@
+fn f24(event:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(event:u64)
+  z:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  sleep:u64 = const() {"value":4195880}
+  wake:u64 = const() {"value":4195888}
+  saved:u64 = x86.atomic.cmpxchg64(sleep,z,z)
+  ticket:u64 = x86.atomic.cmpxchg64(wake,z,z)
+  absent:bool = compare.eq(saved,z)
+  branch absent skipped(one) check(ticket,event,z,one)
+block check(t:u64,cause:u64,nil:u64,unit:u64)
+  fresh:bool = compare.eq(t,nil)
+  branch fresh examine(cause,nil,unit) ready(t,cause,nil,unit)
+block ready(expected:u64,why:u64,empty:u64,bit:u64)
+  first:u64 = const() {"value":4194304}
+  value:u64 = x86.atomic.cmpxchg64(first,empty,empty)
+  equal:bool = compare.eq(value,expected)
+  exit:bool = compare.ne(why,bit)
+  valid:bool = bool.and(equal,exit)
+  branch valid skipped(bit) fail()
+block examine(signal:u64,zero:u64,set:u64)
+  parent_rax:u64 = const() {"value":4194928}
+  nr:u64 = x86.atomic.cmpxchg64(parent_rax,zero,zero)
+  read:bool = compare.eq(nr,zero)
+  died:bool = compare.ne(signal,set)
+  match:bool = bool.or(read,died)
+  branch match deliver(signal,zero,set) skipped(set)
+block deliver(kind:u64,off:u64,on:u64)
+  trace:u64 = const() {"value":4195944}
+  old:u64 = x86.atomic.cmpxchg64(trace,off,kind)
+  original:bool = compare.eq(old,off)
+  branch original unpark(kind) fail()
+block unpark(trigger:u64)
+  result:u64 = call(trigger) {"function":"f20"}
+  ret(result)
+block skipped(ok:u64)
+  ret(ok)
+block fail()
+  bad:u64 = const() {"value":0}
+  ret(bad)
+end
