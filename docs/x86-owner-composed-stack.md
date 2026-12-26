@@ -7,13 +7,13 @@ exact linked stack extents. It treats the terminal guest's one-way stack
 change separately. The CLI, stack64_top LEA and direct jump must match
 their linked targets. The release tail jump adds no return address.
 
-Run these commands with the output directories from the seventeen guest tests.
+Run these commands with the output directories from the eighteen guest tests.
 
 ~~~sh
 python3 tools/check_x86_owner_composed_stack.py \
-  build/deferred-irq build/handoff-irq build/terminal-irq build/reuse-irq build/transition-irq build/pmm-irq build/discovery-irq build/context-irq build/regs-irq build/live-irq build/idt-irq build/apic-irq build/contract-irq build/result-irq build/quarantine-irq build/dispatch-irq build/gs-irq
+  build/deferred-irq build/handoff-irq build/terminal-irq build/reuse-irq build/transition-irq build/pmm-irq build/discovery-irq build/context-irq build/regs-irq build/live-irq build/idt-irq build/apic-irq build/contract-irq build/result-irq build/quarantine-irq build/dispatch-irq build/gs-irq build/retained-irq
 python3 tests/test_x86_owner_composed_stack.py \
-  build/deferred-irq build/handoff-irq build/terminal-irq build/reuse-irq build/transition-irq build/pmm-irq build/discovery-irq build/context-irq build/regs-irq build/live-irq build/idt-irq build/apic-irq build/contract-irq build/result-irq build/quarantine-irq build/dispatch-irq build/gs-irq
+  build/deferred-irq build/handoff-irq build/terminal-irq build/reuse-irq build/transition-irq build/pmm-irq build/discovery-irq build/context-irq build/regs-irq build/live-irq build/idt-irq build/apic-irq build/contract-irq build/result-irq build/quarantine-irq build/dispatch-irq build/gs-irq build/retained-irq
 ~~~
 
 | Fixture | Native providers | Relocations | Reachable native instructions | Bootstrap | Ordinary IRQ | IRQ including diagnostic alignment |
@@ -35,6 +35,7 @@ python3 tests/test_x86_owner_composed_stack.py \
 | HIA tagged quarantine | 25 | 271 | 44,452 | 7,520 | 9,824 | 9,840 |
 | Composed HIA IRQ driver | 20 | 237 | 44,998 | 7,520 | 12,320 | 12,336 |
 | GS-derived HIA dispatch | 20 | 234 | 45,288 | 7,520 | 13,376 | 13,392 |
+| Retained HIA dispatch | 19 | 226 | 46,072 | 7,520 | 13,376 | 13,392 |
 
 Stack sizes are in bytes. The boot stack has 8,192 bytes and each task
 stack has 16,384 bytes. The post-switch terminal calls on the independent
@@ -132,10 +133,17 @@ bytes after the raw frame and callback reservation. The diagnostic
 bound leaves 2,992 bytes. Bootstrap, control, retained work and temporary
 stack peaks are unchanged.
 
+The retained dispatch profile moves work admission, lease acquisition and
+frame preparation into a single HIA call on the independent control stack.
+This uses 7,392 bytes including the return PC, leaving 800 bytes. The HIA
+entry call on each retained stack uses 5,616 bytes. The allocator still
+determines the retained work peak of 10,704 bytes. The bootstrap, terminal,
+IRQ and temporary stack peaks are unchanged.
+
 The checker rejects different objects or linked text, including a changed
 relocation placeholder overwritten during linking. One development control
 found that relocated bytes alone could miss that change. Complete caller
-object pins now cover those bytes. The seventeen normal profiles rejected all 330
+object pins now cover those bytes. The eighteen normal profiles rejected all 353
 changed copies of sources, objects and images. The six separate refusal
 binaries rejected another 174 copies.
 

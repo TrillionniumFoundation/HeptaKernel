@@ -115,7 +115,8 @@ def link(compiler, base, output, mode='normal'):
     return link_provider(compiler, base, output, mode, compose(), ADMITTED, RAW, EXPORTS, caller(mode), layout)
 
 
-def link_provider(compiler, base, output, mode, source, admitted, raw_pin, exports, bridge, check_layout, *, page_rodata=False):
+def link_provider(compiler, base, output, mode, source, admitted, raw_pin, exports, bridge, check_layout, *,
+                  page_rodata=False, modules=NAMES):
     (output / 'dispatch.hepta').write_bytes(source)
     checked(output / 'dispatch.hepta', admitted)
     raw = run(compiler, input=source, env={'PATH': ''})
@@ -125,7 +126,7 @@ def link_provider(compiler, base, output, mode, source, admitted, raw_pin, expor
     checked(path, raw_pin)
     options = [arg for i, name in exports.items() for arg in ('--redefine-sym', f'f{i}={name}')]
     run('objcopy', *options, path, output / 'dispatch.o')
-    for name in NAMES:
+    for name in modules:
         (output / (name + '.o')).write_bytes((base / (name + '.o')).read_bytes())
     (output / 'caller.S').write_text(bridge)
     run('cc', '-m64', '-c', '-nostdlib', '-fno-pie', output / 'caller.S', '-o', output / 'caller.o')
@@ -138,7 +139,7 @@ def link_provider(compiler, base, output, mode, source, admitted, raw_pin, expor
         script.write_text(previous.replace('.rodata ALIGN(16)', '.rodata ALIGN(4096)'))
     run('ld', '-nostdlib', '-z', 'noexecstack', '-z', 'max-page-size=0x1000',
         '-T', script, '-o', guest, output / 'caller.o',
-        *(output / (name + '.o') for name in (*NAMES, 'dispatch')))
+        *(output / (name + '.o') for name in (*modules, 'dispatch')))
     run('objcopy', '-O', 'elf32-i386', guest, image)
     require(not run('nm', '-u', guest), 'unresolved guest symbols')
     check_layout(symbols(guest))

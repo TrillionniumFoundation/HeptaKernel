@@ -23,12 +23,13 @@ CALLS = {
 }
 
 
-def bind(output, mode='normal'):
-    driver, built = irq.bind(output, mode, provider=gs, profile='gs', providers=stack.GS_PROVIDERS,
-                             text=stack.GS_IMAGES[mode], wrapper_offset=WRAPPER)
+def bind(output, mode='normal', *, provider=gs, profile='gs', providers=stack.GS_PROVIDERS,
+         text=None, wrapper_offset=WRAPPER):
+    driver, built = irq.bind(output, mode, provider=provider, profile=profile, providers=providers,
+                             text=text or stack.GS_IMAGES[mode], wrapper_offset=wrapper_offset)
     data = built['binding']
     names, points = data['symbols'], data['points']
-    start = names['hia_owner_irq_dispatch'] - WRAPPER
+    start = names['hia_owner_irq_dispatch'] - wrapper_offset
     rows = driver.decoded_rows(output / 'guest.elf', {'objdump': {'path': shutil.which('objdump')}})
     seen = {ip-start for ip, (_, op, _) in rows.items()
             if start+0x2103f <= ip < start+0x21452 and op in ('call', 'callq')}

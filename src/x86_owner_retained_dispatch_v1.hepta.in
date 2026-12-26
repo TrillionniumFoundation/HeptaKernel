@@ -1,0 +1,153 @@
+fn f57(slots:u64,free:u64,done:u64,job:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slots:u64,free:u64,done:u64,job:u64)
+  index:u32 = const() {"value":3221225729}
+  flags:u64 = x86.rflags.read()
+  gs:u64 = x86.msr.read(index)
+  zero:u64 = const() {"value":0}
+  result:u64 = call(slots,free,flags,gs) {"function":"f59"}
+  ok:bool = compare.ne(result,zero)
+  branch ok ready(slots,result,done,job) fail()
+block ready(slots:u64,free:u64,done:u64,job:u64)
+  eight:u64 = const() {"value":8}
+  idle:bool = compare.eq(free,eight)
+  branch idle success(free) acquire(slots,free,done,job)
+block acquire(slots:u64,free:u64,done:u64,job:u64)
+  offset:u64 = const() {"value":224}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  registration:u64 = int.add.wrap(slots,offset)
+  expected:u64 = int.add.wrap(free,one)
+  token:u64 = call(registration,free,zero) {"function":"f23"}
+  held:bool = compare.eq(token,expected)
+  branch held choose(slots,token,done,job) fail()
+block choose(slots:u64,token:u64,done:u64,job:u64)
+  five:u64 = const() {"value":5}
+  ctrl:u64 = const() {"value":33112}
+  a:u64 = const() {"value":16744}
+  b:u64 = const() {"value":344}
+  control:u64 = int.sub.wrap(slots,ctrl)
+  frame0:u64 = int.sub.wrap(slots,a)
+  frame1:u64 = int.sub.wrap(slots,b)
+  first:bool = compare.eq(token,five)
+  branch first prepare(slots,token,done,control,job,frame0) prepare(slots,token,job,frame0,job,frame1)
+block prepare(slots:u64,token:u64,oldip:u64,oldsp:u64,ip:u64,sp:u64)
+  frame:u64 = call(slots,token,oldip,oldsp,ip,sp) {"function":"f53"}
+  ret(frame)
+block success(value:u64)
+  ret(value)
+block fail()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn f58(slots:u64,token:u64,frame:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slots:u64,token:u64,frame:u64)
+  delta:u64 = const() {"value":69976}
+  zero:u64 = const() {"value":0}
+  table:u64 = int.sub.wrap(slots,delta)
+  contract:u64 = call(slots,frame,table,token) {"function":"f48"}
+  present:bool = compare.ne(contract,zero)
+  branch present inspect(slots,token,frame,contract,zero) fail()
+block inspect(slots:u64,token:u64,frame:u64,contract:u64,zero:u64)
+  eight:u64 = const() {"value":8}
+  sixteen:u64 = const() {"value":16}
+  twentyfour:u64 = const() {"value":24}
+  top:u64 = call(contract,zero) {"function":"f1"}
+  begin:u64 = call(contract,eight) {"function":"f1"}
+  endcode:u64 = call(contract,sixteen) {"function":"f1"}
+  task:u64 = call(contract,twentyfour) {"function":"f1"}
+  checked:u64 = call(frame,top,begin,endcode,task) {"function":"f29"}
+  result:u64 = call(slots,token,frame,checked) {"function":"f54"}
+  ret(result)
+block fail()
+  none:u64 = const() {"value":0}
+  ret(none)
+end
+fn f59(slots:u64,free:u64,flags:u64,gs:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slots:u64,free:u64,flags:u64,gs:u64)
+  four:u64 = const() {"value":4}
+  six:u64 = const() {"value":6}
+  eight:u64 = const() {"value":8}
+  base:u64 = const() {"value":16744}
+  zero:u64 = const() {"value":0}
+  probe:u64 = int.sub.wrap(slots,base)
+  owner:u64 = call(probe,gs,flags) {"function":"f52"}
+  same:bool = compare.eq(owner,slots)
+  bound:bool = compare.ne(owner,zero)
+  first:bool = compare.eq(free,four)
+  second:bool = compare.eq(free,six)
+  last:bool = compare.eq(free,eight)
+  baseok:bool = bool.and(bound,same)
+  resume:bool = bool.or(first,second)
+  stage:bool = bool.or(resume,last)
+  admitted:bool = bool.and(baseok,stage)
+  branch admitted check(slots,free,zero,four) fail()
+block check(slots:u64,free:u64,zero:u64,four:u64)
+  two:u64 = const() {"value":2}
+  one:u64 = const() {"value":1}
+  phase:u64 = int.add.wrap(free,two)
+  finished:u64 = int.sub.wrap(free,four)
+  stage:u64 = int.mul.wrap(finished,two)
+  offset0:u64 = const() {"value":0}
+  old0:u64 = call(slots,offset0) {"function":"f37"}
+  diff0:u64 = int.sub.wrap(old0,zero)
+  fail0:u64 = bit.or(zero,diff0)
+  offset8:u64 = const() {"value":8}
+  old8:u64 = call(slots,offset8) {"function":"f37"}
+  diff8:u64 = int.sub.wrap(old8,zero)
+  fail8:u64 = bit.or(fail0,diff8)
+  offset64:u64 = const() {"value":64}
+  old64:u64 = call(slots,offset64) {"function":"f37"}
+  diff64:u64 = int.sub.wrap(old64,one)
+  fail64:u64 = bit.or(fail8,diff64)
+  offset72:u64 = const() {"value":72}
+  old72:u64 = call(slots,offset72) {"function":"f37"}
+  diff72:u64 = int.sub.wrap(old72,one)
+  fail72:u64 = bit.or(fail64,diff72)
+  offset128:u64 = const() {"value":128}
+  old128:u64 = call(slots,offset128) {"function":"f37"}
+  diff128:u64 = int.sub.wrap(old128,zero)
+  fail128:u64 = bit.or(fail72,diff128)
+  offset320:u64 = const() {"value":320}
+  old320:u64 = call(slots,offset320) {"function":"f37"}
+  diff320:u64 = int.sub.wrap(old320,free)
+  fail320:u64 = bit.or(fail128,diff320)
+  offset344:u64 = const() {"value":344}
+  old344:u64 = call(slots,offset344) {"function":"f37"}
+  diff344:u64 = int.sub.wrap(old344,zero)
+  fail344:u64 = bit.or(fail320,diff344)
+  offset352:u64 = const() {"value":352}
+  old352:u64 = call(slots,offset352) {"function":"f37"}
+  diff352:u64 = int.sub.wrap(old352,phase)
+  fail352:u64 = bit.or(fail344,diff352)
+  offset360:u64 = const() {"value":360}
+  old360:u64 = call(slots,offset360) {"function":"f37"}
+  diff360:u64 = int.sub.wrap(old360,zero)
+  fail360:u64 = bit.or(fail352,diff360)
+  offset568:u64 = const() {"value":568}
+  old568:u64 = call(slots,offset568) {"function":"f37"}
+  diff568:u64 = int.sub.wrap(old568,stage)
+  fail568:u64 = bit.or(fail360,diff568)
+  offset728:u64 = const() {"value":728}
+  old728:u64 = call(slots,offset728) {"function":"f37"}
+  diff728:u64 = int.sub.wrap(old728,stage)
+  fail728:u64 = bit.or(fail568,diff728)
+  offset1088:u64 = const() {"value":1088}
+  old1088:u64 = call(slots,offset1088) {"function":"f37"}
+  diff1088:u64 = int.sub.wrap(old1088,stage)
+  fail1088:u64 = bit.or(fail728,diff1088)
+  offset1168:u64 = const() {"value":1168}
+  old1168:u64 = call(slots,offset1168) {"function":"f37"}
+  diff1168:u64 = int.sub.wrap(old1168,zero)
+  fail1168:u64 = bit.or(fail1088,diff1168)
+  offset1176:u64 = const() {"value":1176}
+  old1176:u64 = call(slots,offset1176) {"function":"f37"}
+  diff1176:u64 = int.sub.wrap(old1176,zero)
+  fail1176:u64 = bit.or(fail1168,diff1176)
+  clear:bool = compare.eq(fail1176,zero)
+  branch clear success(free) fail()
+block success(result:u64)
+  ret(result)
+block fail()
+  none:u64 = const() {"value":0}
+  ret(none)
+end

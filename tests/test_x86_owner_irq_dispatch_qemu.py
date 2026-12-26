@@ -189,7 +189,7 @@ def checked_prefix(reader, text, points, names, halted, n, *, before=(), suffix=
     return {'hardware': hardware, 'cycles': cycles}
 
 
-def jobs(driver, built, raw, n, cpu, msr, ticks, word, read, *, cycles=check_cycles):
+def jobs(driver, built, raw, n, cpu, msr, ticks, word, read, *, cycles=check_cycles, run_fresh=fresh.jobs):
     names = built['binding']['symbols']
     require(msr == 0xfee00900 and word('old_svr') == 0x1ff and word('old_pic1') == 0x1000000008eb8 and
             word('old_timer_div') & ~(0x30 << 32) == 0, 'saved hardware state')
@@ -203,8 +203,8 @@ def jobs(driver, built, raw, n, cpu, msr, ticks, word, read, *, cycles=check_cyc
     replay = refused.idt.prepare(driver, built, replay, cpu)
     replay = refused.boot.bootstrap(driver, built, replay, cpu)
     live = refused.idt.temporary
-    trace = fresh.jobs(driver, built, replay, n, cpu, msr, ticks, word, read, close=True,
-                       work=(live.WORK, live.check_work, live.previous.EARLY), check_cycles=cycles)
+    trace = run_fresh(driver, built, replay, n, cpu, msr, ticks, word, read, close=True,
+                      work=(live.WORK, live.check_work, live.previous.EARLY), check_cycles=cycles)
     first, second = names['owner_pmm_work'], names['owner_regs_page']
     state = struct.pack('<14Q', 3544385890552728392, 1, 1, 40, 105, 3552580688320940353,
                         2, first, 0, 2, 0, 0, 0, 0)
