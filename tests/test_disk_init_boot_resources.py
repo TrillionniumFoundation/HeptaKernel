@@ -59,10 +59,24 @@ def reference(memory, paging, before, count, reload, pic, resource_phase):
     return (result, (startup, journal, ram)), trace
 
 
-def check(directory, compiler, core, *, resource_phase=False):
+def check_compact(candidate, archived):
+    storage, journal, _ = initial("success", MASK, 0x60)
+    roots = (storage[167856:], storage[8112:69616], journal[432:])
+    require(tuple(map(len, roots)) == (16384, 61504, 32), "wrong test views")
+    for index in range(3):
+        for bit in range(64):
+            sizes = list(map(len, roots))
+            sizes[index] ^= 1 << bit
+            for fn in (candidate, archived):
+                earlier.invoke(fn, roots, sizes, (MASK - 21, roots))
+
+
+def check(directory, compiler, core, *, resource_phase=False, compact_memory_compiler=None):
     base, objects, _ = inputs(directory)
+    reference_paths = [objects[i] for i in resources.OBJECT_INDICES]
     caller, report = resources.compile_resources(directory, compiler, core, objects, base,
-                                               resource_phase=resource_phase)
+                                                resource_phase=resource_phase,
+                                                compact_memory_compiler=compact_memory_compiler)
     ordinary = [objects[i] for i in resources.OBJECT_INDICES]
     lib = directory / "transport.so"
     run("cc", "-O2", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", "-Wl,-z,defs,-Bsymbolic",
@@ -75,6 +89,14 @@ def check(directory, compiler, core, *, resource_phase=False):
         fn.restype = C.c_uint64
         functions.append(fn)
     owner, memory, paging = functions
+    if compact_memory_compiler is not None:
+        # Invoke the sealed coordinator separately to derive expected bytes.
+        previous = directory / "original.so"
+        run("cc", "-shared", "-fPIC", "-Wl,-z,defs,-Bsymbolic", "-o", previous, *reference_paths)
+        memory = getattr(C.CDLL(str(previous)), resources.ALLOCATE)
+        memory.argtypes = [C.c_void_p, C.c_size_t] * 3
+        memory.restype = C.c_uint64
+        check_compact(functions[1], memory)
     observed = (C.c_uint64 * 4).in_dll(module, "observations")
     statuses = (C.c_uint64 * 2).in_dll(module, "statuses")
     runs = {}
@@ -105,16 +127,20 @@ def check(directory, compiler, core, *, resource_phase=False):
             earlier.invoke(owner, before, lengths, ((-22) & MASK, before))
             require(list(observed) == [0] * 4, "invalid length reached a terminal")
             runs["shape"] += 1
+    if compact_memory_compiler is not None:
+        runs["memory_extent_refusals"] = 192
     return dict(status="PASS", object_sha256=report["object_sha256"], cases=runs,
                 total=sum(runs.values()), privileged_host_executions=0)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--compact-memory-compiler", type=Path)
     parser.add_argument("--resource-compiler", type=Path, required=True)
     parser.add_argument("--core-compiler", type=Path, required=True)
     parser.add_argument("--resource-phase", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         print(json.dumps(check(Path(tmp), args.resource_compiler, args.core_compiler,
-                               resource_phase=args.resource_phase), sort_keys=True))
+                               resource_phase=args.resource_phase, compact_memory_compiler=args.compact_memory_compiler),
+                         sort_keys=True))

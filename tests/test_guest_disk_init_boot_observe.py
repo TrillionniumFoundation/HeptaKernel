@@ -83,6 +83,8 @@ USER_RSP = 0x40002F40
 RESOURCES = "native_disk_init_boot_resources"
 MEMORY = "native_disk_init_memory_paging"
 ALLOCATE = "native_disk_init_memory_start"
+PMM = "native_disk_init_pmm"
+CLAIM = "native_disk_init_user_memory_claim"
 PUBLISH = "native_disk_init_paging_start"
 ACTIVATE = "native_disk_init_device_activate"
 RELOAD = "native_disk_init_cr3_reload"
@@ -114,6 +116,18 @@ def stimulus(case):
     return image[:-512] if case == SHORT else image
 
 
+def allocation_trace(s, before, refusal):
+    caller = before - (80 + 976)
+    return [
+        (PMM, dict(RIP=s[PMM], RSP=caller - 8, RDI=s["boot_work"], RSI=16384,
+                   RDX=s["pmm_work"], RCX=12288, R8=s["pmm_metadata"], R9=4096)),
+        ("", dict(RIP=s["memory_pmm_return"], RSP=caller, RAX=0)),
+        (CLAIM, dict(RIP=s[CLAIM], RSP=caller - 8, RDI=s["pmm_work"], RSI=12288,
+                     RDX=s["pmm_metadata"], RCX=4096, R8=s["user_memory_work"], R9=12288)),
+        ("", dict(RIP=s["memory_claim_return"], RSP=caller, RAX=ENOMEM if refusal else 0)),
+    ]
+
+
 def startup_trace(s, *, memory_refusal=False):
     top = s["boot_top"]
     combined = RESOURCES in s
@@ -131,7 +145,8 @@ def startup_trace(s, *, memory_refusal=False):
         rows.extend([
             (ALLOCATE, dict(RIP=s[ALLOCATE], RSP=before - 8, RDI=s["boot_work"], RSI=16384,
                             RDX=s["pmm_metadata"], RCX=61504, R8=s["pmm_init_state"], R9=32)),
-            ("", dict(RIP=s["allocate_return"], RSP=before, RAX=0)),
+            *(allocation_trace(s, before, memory_refusal) if "memory_pmm_return" in s else []),
+            ("", dict(RIP=s["allocate_return"], RSP=before, RAX=ENOMEM if memory_refusal else 0)),
             (PUBLISH, dict(RIP=s[PUBLISH], RSP=before - 8, RDI=s["boot_request"], RSI=184240,
                            RDX=s["paging_receipt"], RCX=32)),
             ("", dict(RIP=s["publish_return"], RSP=before, RAX=0)),
@@ -758,8 +773,9 @@ def check_trace(text, symbols, case, *, stack_page=None):
             if case == "low-claim":
                 # Return directly from first claim. Keep all subsequent
                 # provider entries in the trace filter to detect execution.
-                startup = [*startup[:3], startup[-1]]
-                startup[2][1]["RAX"] = startup[3][1]["RAX"] = ENOMEM
+                end = next(i for i, row in enumerate(startup) if row[1]["RIP"] == symbols["allocate_return"])
+                startup = [*startup[:end + 1], startup[-1]]
+                startup[-1][1]["RAX"] = ENOMEM
             boundaries.extend(startup)
             if (SNAPSHOT in symbols or SNAPSHOT_VIEWS in symbols) and case not in LOW_MEMORY:
                 boundaries.extend(snapshot_trace(symbols, case == SHORT))
@@ -1237,6 +1253,10 @@ def checked_symbols(build):
                 import disk_init_boot_resources as owner
                 obj = build / "boot-resources.o"
             component = report["boot_resources"]
+            import disk_init_compact_memory as allocation
+            memory_returns = allocation.bind(build, elf(kernel.read_bytes()), symbols, component)
+            if "compact_memory" in component:
+                symbols["memory_pmm_return"], symbols["memory_claim_return"] = memory_returns
             returns.update({ALLOCATE: "allocate_return", PUBLISH: "publish_return"})
         else:
             import disk_init_device_activate as owner

@@ -1240,6 +1240,51 @@ def controls(args):
             with self.assertRaises(ValueError):
                 guest.check_trace(self.trace, self.symbols, "bad-magic")
 
+        def test_compact_memory(self):
+            if not self.combined:
+                return
+            import disk_init_compact_memory as allocation
+            s = self.symbols
+            component = json.loads((args.build / "report.json").read_text())["boot_resources"]
+            returns = allocation.bind(args.build, self.image, s, component)
+            for name in (guest.ALLOCATE, guest.PMM, guest.CLAIM):
+                with self.assertRaises(ValueError):
+                    allocation.bind(args.build, self.image, {**s, name: s[name] + 1}, component)
+            if "compact_memory" not in component:
+                return
+            self.assertEqual(returns, [s["memory_pmm_return"], s["memory_claim_return"]])
+            wrong = deepcopy(component)
+            del wrong["compact_memory"]
+            with self.assertRaises(ValueError):
+                allocation.bind(args.build, self.image, s, wrong)
+            for key in allocation.evidence():
+                wrong = deepcopy(component)
+                wrong["compact_memory"][key] = "0" * 64
+                with self.assertRaises(ValueError):
+                    allocation.bind(args.build, self.image, s, wrong)
+            for case in ("dynamic", "low-claim"):
+                path = args.output / ("pc-" + case) / "trace.log"
+                if case == "low-claim" and not path.exists():
+                    continue
+                data = path.read_text()
+                guest.check_trace(data, s, case)
+                start = next(m.start() for m in guest.TRACE.finditer(data) if m[6] == guest.PMM)
+                markers = [m.start() for m in guest.TRACE.finditer(data, start)]
+                rows = guest.startup_trace(s, memory_refusal=case == "low-claim")
+                first = next(i for i, (name, _) in enumerate(rows) if name == guest.PMM)
+                for i, (_, expected) in enumerate(rows[first:first + 4]):
+                    a, b = markers[i:i + 2]
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(data[:a] + data[b:], s, case)
+                    for name, value in expected.items():
+                        with self.subTest(case=case, index=i, register=name):
+                            old = f"{name:3}={value:016x}"
+                            new = f"{name:3}={value ^ (1 << 32):016x}"
+                            section = data[a:b].replace(old, new, 1)
+                            self.assertNotEqual(section, data[a:b])
+                            with self.assertRaises(ValueError):
+                                guest.check_trace(data[:a] + section + data[b:], s, case)
+
         def test_refusal_traces(self):
             if not self.combined or not (args.output / "pc-low-admit").exists():
                 return

@@ -32,7 +32,8 @@ def source(resource_phase=False):
     return header + owner + b"fn " + body
 
 
-def compile_resources(output, compiler, core, objects, base, *, resource_phase=False):
+def compile_resources(output, compiler, core, objects, base, *, resource_phase=False,
+                      compact_memory_compiler=None):
     compiler, core = compiler.resolve(strict=True), core.resolve(strict=True)
     memory.check_compiler(compiler, ("compatibility/hia-bootcall/toolchain-lock.json", device.COMPILER))
     memory.check_compiler(core, memory.CORE)
@@ -44,8 +45,16 @@ def compile_resources(output, compiler, core, objects, base, *, resource_phase=F
     obj = output / "boot-resources.o"
     obj.write_bytes(raw)
     observed = device.contract.inspect_object(raw, imports=IMPORTS, exports=EXPORTS)
-    providers = [objects[i] for i in OBJECT_INDICES]
     pins = [base["sealed_inputs"]["object_sha256"][i] for i in OBJECT_INDICES]
+    extra = {}
+    if compact_memory_compiler is not None:
+        import disk_init_compact_memory as compact
+        require(OBJECT_INDICES[:4] == (79, 86, 53, 56) and pins[0] == compact.ARCHIVED and
+                pins[2:4] == [compact.PMM_SHA, compact.CLAIM_SHA], "unexpected memory provider slots")
+        objects[79] = compact.compile_memory(output, compact_memory_compiler, objects[79])
+        pins[0] = compact.OBJECT
+        extra["compact_memory"] = compact.evidence()
+    providers = [objects[i] for i in OBJECT_INDICES]
     directory = output / "boot-resources-admission"
     directory.mkdir()
     graph = memory.admission.admit_and_link(core, directory, providers, exported=ALLOCATE,
@@ -64,7 +73,7 @@ def compile_resources(output, compiler, core, objects, base, *, resource_phase=F
                      object_sha256=observed["object_sha256"], source_sha256=sha256(data).hexdigest(),
                      provider_sha256=digest(objects[95]), ordinary_bindings=ordinary,
                      admitted_objects=gate["objects"], admitted_records=gate["records"],
-                     admitted_relocations=gate["relocations"])
+                     admitted_relocations=gate["relocations"], **extra)
 
 
 def compose(assembly):
