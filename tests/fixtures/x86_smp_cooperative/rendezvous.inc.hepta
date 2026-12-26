@@ -1,0 +1,52 @@
+fn f0(root:u64,cpu:u64,phase:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(root:u64,cpu:u64,phase:u64)
+  expected:u64 = const() {"value":4194304}
+  cpus:u64 = const() {"value":4}
+  limit:u64 = const() {"value":96}
+  none:u64 = const() {"value":0}
+  mapped:bool = compare.eq(root,expected)
+  local:bool = compare.lt(cpu,cpus)
+  live:bool = compare.gt(phase,none)
+  fits:bool = compare.le(phase,limit)
+  where:bool = bool.and(mapped,local)
+  when:bool = bool.and(live,fits)
+  valid:bool = bool.and(where,when)
+  branch valid publish(root,cpu,phase) fail()
+block publish(base:u64,id:u64,tick:u64)
+  offset:u64 = const() {"value":1152}
+  width:u64 = const() {"value":64}
+  one:u64 = const() {"value":1}
+  first:u64 = int.add.wrap(base,offset)
+  index:u64 = int.mul.wrap(id,width)
+  own:u64 = int.add.wrap(first,index)
+  before:u64 = int.sub.wrap(tick,one)
+  prior:u64 = x86.atomic.cmpxchg64(own,before,tick)
+  changed:bool = compare.eq(prior,before)
+  branch changed observe(first,tick,width) fail()
+block observe(addr:u64,target:u64,stride:u64)
+  b:u64 = int.add.wrap(addr,stride)
+  c:u64 = int.add.wrap(b,stride)
+  d:u64 = int.add.wrap(c,stride)
+  pa:u64 = call(addr,target) {"function":"f2"}
+  pb:u64 = call(b,target) {"function":"f2"}
+  pc:u64 = call(c,target) {"function":"f2"}
+  pd:u64 = call(d,target) {"function":"f2"}
+  aok:bool = compare.ge(pa,target)
+  bok:bool = compare.ge(pb,target)
+  cok:bool = compare.ge(pc,target)
+  dok:bool = compare.ge(pd,target)
+  left:bool = bool.and(aok,bok)
+  right:bool = bool.and(cok,dok)
+  complete:bool = bool.and(left,right)
+  branch complete done(target) fail()
+block done(result:u64)
+  ret(result)
+block fail()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn f1(arena:u64,size:u64,role:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(arena:u64,size:u64,role:u64)
+  admitted:u64 = call(arena,size,role) {"function":"f3"}
+  ret(admitted)
+end
