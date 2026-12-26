@@ -78,6 +78,9 @@ image_prepare_call_return:
 
 
 def bind(image, s):
+    if "native_disk_init_pipeline" in s:
+        from disk_init_pipeline import bind as bind_pipeline
+        return bind_pipeline(image, s)
     execute.execute.bind_roots(s, imported=True)
     execute.bind(image, s, initialize=True)
     pages.bind_roots(image, s)

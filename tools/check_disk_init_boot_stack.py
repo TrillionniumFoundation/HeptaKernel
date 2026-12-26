@@ -433,10 +433,18 @@ def bootstrap_prefix(symbols):
     return bytes(value)
 
 
-def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imagecall=False, earlycall=False):
+def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imagecall=False, earlycall=False, pipeline=False):
     require(type(imagecall) is bool, 'invalid image transport profile')
     require(type(earlycall) is bool, 'invalid early startup transport profile')
+    require(type(pipeline) is bool and pipeline == ('native_disk_init_pipeline' in symbols) and
+            (not pipeline or (imagecall and earlycall)), 'incomplete pipeline transport')
     profiles = {}
+    nested = {}
+    if pipeline:
+        import disk_init_pipeline as coordinator
+        profiles['pipeline'] = (coordinator, 64, 184)
+        nested = coordinator.contract.STACK_EDGES
+        origin = coordinator.contract.private_address(symbols)
     if imagecall:
         import disk_init_image_prepare as prepare
         profiles['image'] = (prepare, 16, 136)
@@ -483,7 +491,10 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         symbol_names = tuple(name for name in symbol_names if name != 'enter_call_site') + (
             'enter_call_return', 'stop_outcome_returned', entry.contract.SYMBOL, entry.contract.READY, entry.contract.TERMINAL)
     for profile, _, _ in profiles.values():
-        symbol_names += profile.SITES + profile.EXTERNAL
+        if profile.contract.SYMBOL in nested:
+            symbol_names += profile.EXTERNAL
+        else:
+            symbol_names += profile.SITES + profile.EXTERNAL
     if imagecall:
         symbol_names += ('USER_LOAD',)
     if earlycall:
@@ -581,8 +592,13 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
             require(not (enter_arguments < direct_target(instruction) <= enter_call),
                     'user handoff call can bypass its bound frame argument')
             for profile, _, _ in profiles.values():
-                first, _, _, end, _ = profile.SITES
-                require(not (symbols[first] < direct_target(instruction) < symbols[end]),
+                if profile.contract.SYMBOL in nested:
+                    first, call, _ = nested[profile.contract.SYMBOL]
+                    lower, upper = origin + first, origin + call + 9
+                else:
+                    first, _, _, end, _ = profile.SITES
+                    lower, upper = symbols[first], symbols[end]
+                require(not (lower < direct_target(instruction) < upper),
                         'boot call bypasses its argument or return sequence')
     require(analyzer.argument_loads == set(argument_sites), 'unreachable stack argument load')
     argument_proof = {}
@@ -591,15 +607,27 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         lo, hi = analyzer._span(owner)
         sites = [call for row in analyzer.functions.values() for call in row['calls']
                  if lo <= call['target'] < hi and not lo <= call['address'] < hi]
-        require(len(sites) == 1 and sites[0]['address'] == symbols[profile.SITES[1]] and
-                sites[0]['target'] == owner and sites[0]['caller_debt'] == stack_bytes and
-                all(symbols[name] in analyzer.decoded_reachable for name in profile.SITES),
+        if profile.contract.SYMBOL in nested:
+            first, call, lanes = nested[profile.contract.SYMBOL]
+            # The pipeline's saved frame pointer and 656-byte private frame
+            # precede this provider's arguments. Require each push and the
+            # immediate cleanup to be reached by the decoded call graph.
+            site = origin + call
+            debt = 8 + 656 + stack_bytes
+            required_sites = [origin + first + 8 * i + 7 for i in range(len(lanes))] + [site, site + 5]
+            require(8 * len(lanes) == stack_bytes, 'wrong nested argument stack size')
+        else:
+            site, debt = symbols[profile.SITES[1]], stack_bytes
+            required_sites = [symbols[name] for name in profile.SITES]
+        require(len(sites) == 1 and sites[0]['address'] == site and
+                sites[0]['target'] == owner and sites[0]['caller_debt'] == debt and
+                all(addr in analyzer.decoded_reachable for addr in required_sites),
                 'expected one complete stack argument transport')
         require(profile.bind_owners(parsed_images, symbols, rows) == profiles_bound[key],
                 'stack argument bindings changed')
         argument_proof[key + '_argument_reads'] = [owner + offset for offset, _ in profile.READS]
         argument_proof[key + '_call_site'] = sites[0]['address']
-        argument_proof[key + '_call_debt'] = stack_bytes
+        argument_proof[key + '_call_debt'] = debt
     require(all(identity(path) == receipt for path, receipt in profile_sources.items()), 'stack profiles changed')
     enter_calls = [call for row in analyzer.functions.values() for call in row['calls']
                    if enter_region[0] <= call['target'] < enter_region[1] and

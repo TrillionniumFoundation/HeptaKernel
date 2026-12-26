@@ -40,6 +40,7 @@ def controls(args):
             cls.context = guest.CONTEXT_COPY in cls.symbols
             cls.pages = guest.PAGES_LOADER in cls.symbols
             cls.imagecall = guest.IMAGE_PREPARE in cls.symbols
+            cls.pipeline = guest.PIPELINE in cls.symbols
             cls.loader = guest.LOADER in cls.symbols or cls.pages
             cls.stack_page = None
             if cls.anon:
@@ -55,7 +56,7 @@ def controls(args):
                              callback_exit=guest.CALLBACK_EXIT in cls.symbols, framecall=guest.FRAMECALL in cls.symbols,
                              frame_observe="callback_recovery_slot" in cls.symbols, prepared=guest.READY in cls.symbols,
                              descriptor_admit=guest.EARLY in cls.symbols, entrycall=guest.ENTRYCALL in cls.symbols,
-                             imagecall=cls.imagecall, earlycall=guest.EARLY_START in cls.symbols)
+                             imagecall=cls.imagecall, earlycall=guest.EARLY_START in cls.symbols, pipeline=cls.pipeline)
             cls.callback_start = guest.FRAMECALL if cls.flags["framecall"] else guest.CALLBACK_EXIT
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
@@ -71,7 +72,9 @@ def controls(args):
                      (event != "refusal" or not self.executed) and (event != "capture" or not self.capture) and
                      (event != "admitted" or not self.phase) and (event != "handoff" or not self.timer)
                      for suffix in ("arguments", "call", "return")]
-            if self.imagecall:
+            if self.pipeline:
+                sites += ["pipeline_arguments_site", "pipeline_call_site", "pipeline_call_return"]
+            elif self.imagecall:
                 sites += ["image_prepare_arguments_site", "image_prepare_call_site", "image_prepare_call_return"]
             elif self.pages:
                 sites += ["pages_loader_arguments_site", "pages_loader_call_site", "pages_loader_call_return"]
@@ -84,9 +87,9 @@ def controls(args):
                           "stop_report_call_site", "stop_report_call_return"]
             if self.executed and not self.imagecall:
                 sites += ["exec_result_arguments_site", "exec_result_call_site", "exec_result_call_return"]
-            if self.flags["earlycall"]:
+            if self.flags["earlycall"] and not self.pipeline:
                 sites += ["early_start_arguments_site", "early_start_call_site", "early_start_call_return"]
-            elif self.capture:
+            elif self.capture and not self.pipeline:
                 sites += ["capture_admit_arguments_site", "capture_admit_call_site"]
             if (self.phase or self.capture) and not self.flags["earlycall"]:
                 sites += ["memory_call_return"]
@@ -445,6 +448,68 @@ def controls(args):
                     with self.assertRaises(ValueError):
                         guest.check_trace(changed, self.symbols, "exit", stack_page=self.stack_page)
 
+        def test_pipeline(self):
+            if not self.pipeline:
+                return
+            import disk_init_pipeline as owner
+            s = self.symbols
+            raw = (args.build / "pipeline.o").read_bytes()
+            self.assertEqual(owner.verify([self.image], s, raw),
+                             [s["early_start_call_return"], s["image_prepare_call_return"]])
+            for name in (*owner.SITES, *owner.EXTERNAL, *owner.BEGIN, *owner.END):
+                with self.subTest(site=name), self.assertRaises(ValueError):
+                    owner.verify([self.image], {**s, name: s[name] + 1}, raw)
+            with self.assertRaises(ValueError):
+                bind_transport(self.image, s, self.base, True, **{**self.flags, "pipeline": False})
+            body = s["pipeline_private"]
+            ranges = [(s["pipeline_arguments_site"], s["loader_alias_retire_guard_return"])]
+            for offset, _ in owner.READS:
+                first = s[guest.PIPELINE] + offset
+                ranges.append((first, first + 14))
+            for first, call, _ in owner.contract.STACK_EDGES.values():
+                ranges.append((body + first, body + call + 9))
+            for first, end in ranges:
+                for address in range(first, end):
+                    image = deepcopy(self.image)
+                    text = image["sections"][".text"]
+                    changed = bytearray(text["data"])
+                    changed[address - text["address"]] ^= 1
+                    text["data"] = bytes(changed)
+                    with self.subTest(address=address), self.assertRaises(ValueError):
+                        owner.verify([image], s, raw)
+            sections = guest.elf(raw)["sections"]
+            for name in (owner.contract.SECTION, ".rela.text"):
+                section = sections[name]
+                for offset in range(0, section["size"], 8):
+                    changed = bytearray(raw)
+                    changed[section["offset"] + offset] ^= 1
+                    with self.subTest(section=name, byte=offset), self.assertRaises(ValueError):
+                        owner.verify([self.image], s, bytes(changed))
+            for case in ("dynamic", guest.SHORT, "low-admit", "low-claim"):
+                path = args.output / ("pc-" + case) / "trace.log"
+                if case in guest.LOW_MEMORY and not path.exists():
+                    continue
+                data = path.read_text()
+                guest.check_trace(data, s, case)
+                status = guest.EXPECTED[case][1] if case == "dynamic" else (
+                    guest.EINVAL if case == guest.SHORT else guest.ENOMEM)
+                markers = list(guest.TRACE.finditer(data))
+                for _, values in guest.pipeline_trace(s) + guest.pipeline_return(s, status):
+                    point = values["RIP"]
+                    i, = [index for index, mark in enumerate(markers) if int(mark[3], 16) == point]
+                    a = markers[i].start()
+                    b = markers[i + 1].start() if i + 1 < len(markers) else len(data)
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(data[:a] + data[b:], s, case)
+                    for key, value in values.items():
+                        with self.subTest(case=case, point=point, register=key):
+                            before = f"{key:3}={value:016x}"
+                            after = f"{key:3}={value ^ (1 << 32):016x}"
+                            section = data[a:b].replace(before, after, 1)
+                            self.assertNotEqual(data[a:b], section)
+                            with self.assertRaises(ValueError):
+                                guest.check_trace(data[:a] + section + data[b:], s, case)
+
         def test_early_start(self):
             if not self.flags["earlycall"]:
                 return
@@ -453,7 +518,8 @@ def controls(args):
             raw = (args.build / "early-start.o").read_bytes()
             self.assertEqual(owner.verify([self.image], s, raw),
                              [s["memory_call_return"], s["boot_resources_call_return"]])
-            for name in (*owner.SITES, *owner.EXTERNAL):
+            sites = owner.SITES if not self.pipeline else (owner.SITES[0], *owner.SITES[3:])
+            for name in (*sites, *owner.EXTERNAL):
                 with self.subTest(site=name), self.assertRaises(ValueError):
                     owner.verify([self.image], {**s, name: s[name] + 1}, raw)
             for offset, _ in owner.READS:
@@ -1218,7 +1284,8 @@ def controls(args):
             raw = (args.build / "image-prepare.o").read_bytes()
             returns = owner.verify([self.image], s, raw)
             self.assertEqual(returns, [s["exec_result_call_return"], s["pages_loader_call_return"]])
-            for name in (*owner.SITES, *owner.EXTERNAL):
+            sites = owner.SITES if not self.pipeline else (owner.SITES[0], *owner.SITES[3:])
+            for name in (*sites, *owner.EXTERNAL):
                 with self.subTest(site=name), self.assertRaises(ValueError):
                     owner.verify([self.image], {**s, name: s[name] + 1}, raw)
             ranges = [(s["image_prepare_arguments_site"], s["loader_alias_retire_guard_return"])]

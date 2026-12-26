@@ -59,6 +59,7 @@ TIMER = "native_disk_init_timer_start"
 DESCRIPTOR = "native_disk_init_descriptor_activate"
 EARLY = "native_disk_init_descriptor_admit"
 EARLY_START = "native_disk_init_early_start"
+PIPELINE = "native_disk_init_pipeline"
 DESCRIPTOR_START = "native_disk_init_descriptor_start"
 TABLES = "native_disk_init_descriptor_tables"
 IDT = "native_disk_init_idt_activate"
@@ -141,14 +142,42 @@ def allocation_trace(s, before, refusal):
     ]
 
 
+def pipeline_top(s):
+    # Eight stack words, a 176-byte public export, a 656-byte private
+    # frame and the two return addresses and saved frame pointers.
+    return s["boot_top"] - (64 + 192 + 672 if PIPELINE in s else 0)
+
+
+def pipeline_trace(s):
+    top = s["boot_top"] - 64
+    end = s["__kernel_end"]
+    return [
+        (PIPELINE, dict(RIP=s[PIPELINE], RSP=top - 8, RDI=0, RSI=s["user_context_request"],
+                        RDX=end, RCX=0x5DF000 - end, R8=s["gdt"], R9=184320, R10=s["startup"],
+                        CR3=s["pml4"], EFER=0xD00)),
+        ("", dict(RIP=s["pipeline_private"], RSP=top - 200, RBP=top - 16, RDI=top - 192,
+                  RSI=top - 80, RAX=20480, CR3=s["pml4"], EFER=0xD00)),
+    ]
+
+
+def pipeline_return(s, status):
+    top = s["boot_top"] - 64
+    return [
+        (PIPELINE, dict(RIP=s["pipeline_private_return"], RSP=top - 192, RBP=top - 16,
+                        RAX=status, CR3=s["pml4"])),
+        ("", dict(RIP=s["pipeline_call_return"], RSP=top, RAX=status, CR3=s["pml4"])),
+    ] if PIPELINE in s else []
+
+
 def early_top(s):
     # Four stack words, a 144-byte export wrapper and a 480-byte HIA frame.
-    return s["boot_top"] - (32 + 160 + 496 if EARLY_START in s else 0)
+    return pipeline_top(s) - (32 + 160 + 496 if EARLY_START in s else 0)
 
 
 def early_return(s, status):
-    return [("", dict(RIP=s["early_start_call_return"], RSP=s["boot_top"] - 32,
+    rows = [("", dict(RIP=s["early_start_call_return"], RSP=pipeline_top(s) - 32,
                       RAX=status, CR3=s["pml4"]))] if EARLY_START in s else []
+    return rows + (pipeline_return(s, status) if status else [])
 
 
 def startup_trace(s, *, memory_refusal=False):
@@ -279,20 +308,21 @@ def descriptor_trace(s):
                                     RDX=end, RCX=0x5DF000 - end, R8=s["gdt"], R9=184320,
                                     CR3=s["pml4"], EFER=0xD00)))
     if EARLY_START in s:
-        caller = s["boot_top"] - 32
+        caller = pipeline_top(s) - 32
         end = s["__kernel_end"]
+        last = dict(RAX=256, RBP=pipeline_top(s) + 656) if PIPELINE in s else dict(R10=s["paging_receipt"])
         rows[:0] = [
             (EARLY_START, dict(RIP=s[EARLY_START], RSP=caller - 8, RDI=0, RSI=s["user_context_request"],
-                               RDX=end, RCX=0x5DF000 - end, R8=s["gdt"], R9=184320, R10=s["paging_receipt"],
+                               RDX=end, RCX=0x5DF000 - end, R8=s["gdt"], R9=184320, **last,
                                CR3=s["pml4"], EFER=0xD00)),
             ("", dict(RIP=s["early_start_private"], RSP=caller - 168, RBP=caller - 16, RDI=caller - 160,
                       RSI=caller - 80, RAX=256, CR3=s["pml4"], EFER=0xD00)),
         ]
-    return rows
+    return pipeline_trace(s) + rows if PIPELINE in s else rows
 
 
 def check_descriptor_registers(block, symbols, index):
-    index -= int(EARLY in symbols) + 2 * (EARLY_START in symbols)
+    index -= int(EARLY in symbols) + 2 * (EARLY_START in symbols) + 2 * (PIPELINE in symbols)
     expected_idt = (symbols["idt"], 4095) if index >= 6 else (0, 1023)
     expected_tr = (32, symbols["tss"], 103) if index >= 8 else (0, 0, 65535)
     for name, expected in (("GDT", (symbols["gdt"], 71)), ("IDT", expected_idt), ("TR", expected_tr)):
@@ -331,8 +361,9 @@ def snapshot_trace(s, short=False):
 
 
 def image_return(s, status):
-    return [("", dict(RIP=s["image_prepare_call_return"], RSP=s["boot_top"] - 16,
+    rows = [("", dict(RIP=s["image_prepare_call_return"], RSP=pipeline_top(s) - 16,
                       RAX=status, CR3=s["pml4"]))] if IMAGE_PREPARE in s else []
+    return rows + pipeline_return(s, status)
 
 
 def pages_loader_trace(s):
@@ -502,7 +533,7 @@ def import_observations(read, s, case):
 
 def exec_top(s):
     # Two stacked words, a 128-byte public wrapper and a 320-byte HIA frame.
-    return s["boot_top"] - (16 + 144 + 336 if IMAGE_PREPARE in s else 0)
+    return pipeline_top(s) - (16 + 144 + 336 if IMAGE_PREPARE in s else 0)
 
 
 def request_trace(s):
@@ -545,13 +576,14 @@ def parser_trace(s, fetch, missing):
 
 def image_trace(s):
     entry = s[IMAGE_PREPARE]
-    top = s["boot_top"] - 16
+    top = pipeline_top(s) - 16
+    last = dict(RAX=20480, RBP=pipeline_top(s) + 656) if PIPELINE in s else dict(R10=s["USER_LOAD"])
     # QEMU traces translation-block starts. At the private call boundary
     # RAX still holds the second stacked word, the fourth view's length.
     frame = dict(RSP=top - 152, RBP=top - 16, RDI=top - 144, RSI=top - 80, CR3=s["pml4"])
     return [
         (IMAGE_PREPARE, dict(RIP=entry, RSP=top - 8, RDI=s["DISK"], RSI=4194304, RDX=s["runtime_state"],
-                             RCX=83120, R8=s["startup"], R9=66792, R10=s["USER_LOAD"], CR3=s["pml4"])),
+                             RCX=83120, R8=s["startup"], R9=66792, **last, CR3=s["pml4"])),
         ("", dict(RIP=s["image_private"], RAX=20480, **frame)),
     ]
 
@@ -1057,7 +1089,9 @@ def guest(qemu, kernel, symbols, output, board, case):
         monitor = QMP(parent, folder / "qmp.jsonl")
         deadline = time.monotonic() + 120
         final_event = "handoff" if case in USER_CASES else "refusal"
-        if EARLY_START in symbols and (case in LOW_MEMORY or case == SHORT):
+        if PIPELINE in symbols and final_event == "refusal":
+            last = symbols["pipeline_call_return"]
+        elif EARLY_START in symbols and (case in LOW_MEMORY or case == SHORT):
             last = symbols["early_start_call_return"]
         elif case in LOW_MEMORY:
             last = symbols["memory_call_return" if case == "low-admit" else "boot_resources_call_return"]
@@ -1170,7 +1204,7 @@ def checked_symbols(build):
     require(type(linked) is bool, "invalid observer selection")
     expected_objects = 102 + linked + coordinated + activated + combined + timer + descriptor + snapshot
     expected_objects += anon + captured + executed + loader + pages + ("prepare_user" in report)
-    expected_objects += ("early_start" in report)
+    expected_objects += ("early_start" in report) + ("pipeline" in report)
     expected_objects += ("descriptor_admit" in report) + ("user_entry" in report) + ("image_prepare" in report)
     expected_objects += ("fault_capture" in report) + ("callback_exit" in report) + ("callback_frame" in report)
     if "file_operations" in report:
@@ -1193,6 +1227,22 @@ def checked_symbols(build):
         require(report["helper_sha256"] == digest(build / "boot-observe.o") and
                 report["source_sha256"] == digest(SOURCE), "expected an unchanged observer build")
     symbols = {k: r["value"] for k, r in elf(kernel.read_bytes())["symbols"].items()}
+    require((PIPELINE in symbols) == ("pipeline" in report), "pipeline profile mismatch")
+    if PIPELINE in symbols:
+        import disk_init_pipeline as sequence
+        meta = report["pipeline"]
+        obj = build / "pipeline.o"
+        require(IMAGE_PREPARE in symbols and EARLY_START in symbols and
+                "compact12_import" in report.get("exec_result", {}) and
+                meta["source_sha256"] == sequence.SOURCE_SHA and
+                meta["compiler_sha256"] == sequence.contract.COMPILER and
+                meta["metadata_sha256"] == sha256(sequence.contract.metadata()).hexdigest() and
+                meta["stack_argument_bytes"] == 64 and (meta["object_sha256"], meta["early_sha256"],
+                meta["image_sha256"]) == sequence.PINS, "pipeline metadata differs")
+        returns = sequence.verify([elf(kernel.read_bytes())], symbols, obj.read_bytes())
+        symbols["pipeline_private"] = sequence.contract.private_address(symbols)
+        symbols["pipeline_private_return"] = symbols[PIPELINE] + 202
+        symbols["early_start_call_return"], symbols["image_prepare_call_return"] = returns
     require((IMAGE_PREPARE in symbols) == ("image_prepare" in report), "image preparation profile mismatch")
     if IMAGE_PREPARE in symbols:
         import disk_init_image_prepare as prepare
