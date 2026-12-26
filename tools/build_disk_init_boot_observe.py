@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Relink the pinned runtime102 objects with the new HIA boot observations."""
+import argparse
+from hashlib import sha256
+from io import BytesIO
+import json
+from pathlib import Path
+import re
+import struct
+import sys
+import tarfile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tests")]
+from disk_init_boot_observe import SYMBOL, SOURCE, compile_observer, digest, require, run
+import check_disk_init_boot_stack as boot
+import check_disk_init_fault_controls_stack as fault
+import check_disk_init_syscall_exit_stack as syscall
+import check_disk_init_callback_dispatch_stack as callback
+
+PARENT = ROOT / "arch/x86_64/disk_init_fault_controls_candidate_boot.S"
+ARCHIVE = ROOT / "validation/fault-controls-runtime-20261226/runtime102-build-evidence.tar.gz"
+ARCHIVE_SHA = "200d4aafa4416abf11fa23fe520169a89977a1d2a08c184f8b307e36bd5c895e"
+PARENT_SHA = "71a4ee3e3101c829bd54d4ffd3494f5b361561f7e2d4549ef678d84856bd0d07"
+EVENTS = ("capture", "admitted", "handoff", "returned", "refusal")
+
+
+def transport(event):
+    label = "boot_observe_" + EVENTS[event]
+    rsp = "movq %rsp,%rcx" if event == 0 else "xorl %ecx,%ecx"
+    guard = "\n    testq %rax,%rax\n    jne fatal_status" if event < 3 else ""
+    return f"""{label}_arguments:
+    leaq runtime_state(%rip),%rdi
+    movl $512,%esi
+    movl ${event},%edx
+    {rsp}
+{label}_call:
+    call {SYMBOL}
+{label}_return:{guard}"""
+
+
+def caller_source():
+    raw = PARENT.read_bytes()
+    require(sha256(raw).hexdigest() == PARENT_SHA, "unexpected fault-controls parent")
+    source = raw.decode()
+    edits = (
+        (".macro PHASE value\n    movq $\\value,runtime_state+16(%rip)\n.endm\n", ""),
+        ("    movq %rsp,runtime_state+29*8(%rip)", transport(0)),
+        ("    PHASE 2", transport(1)),
+        ("    PHASE 11\n    incq runtime_state+13*8(%rip)", transport(2)),
+        ("    PHASE 14\n    movq $1,%rax", transport(3)),
+        ("    movq runtime_state+24(%rip),%rax", transport(4)),
+    )
+    for old, new in edits:
+        require(source.count(old) == 1, f"lost parent span: {old!r}")
+        source = source.replace(old, new)
+    require(source.count("call " + SYMBOL) == 5 and "PHASE " not in source, "caller sites differ")
+    return source
+
+
+def inputs(output):
+    raw = ARCHIVE.read_bytes()
+    require(sha256(raw).hexdigest() == ARCHIVE_SHA, "runtime102 archive differs")
+    with tarfile.open(fileobj=BytesIO(raw), mode="r:gz") as archive:
+        def read(name):
+            member = archive.getmember(name)
+            require(member.isfile(), "expected a regular archive member")
+            return archive.extractfile(member).read()
+        base = json.loads(read("candidate-build/report.json"))
+        paths = sorted(n for n in archive.getnames() if re.fullmatch(r"native-objects/\d{3}-[\w.-]+\.o", n))
+        require(len(paths) == 102 and base["status"] == "BUILT", "incomplete parent")
+        directory = output / "native"
+        directory.mkdir()
+        objects = []
+        for i, name in enumerate(paths):
+            data = read(name)
+            require(sha256(data).hexdigest() == base["sealed_inputs"]["object_sha256"][i],
+                    "parent native object differs")
+            path = directory / Path(name).name
+            path.write_bytes(data)
+            objects.append(path)
+        script = output / "runtime.ld"
+        script.write_bytes(read("candidate-build/runtime.ld"))
+        require(script.read_bytes() == (ROOT / "arch/x86_64/disk_init_boot.ld").read_bytes(),
+                "linker differs")
+    return base, objects, script
+
+
+def rows_for(images, objects, symbols):
+    rows = []
+    for path in objects:
+        raw = path.read_bytes()
+        obj = boot.elf(raw)
+        text = obj["sections"][".text"]
+        public = {name: row["value"] for name, row in obj["symbols"].items()
+                  if row["section"] == text["index"] and row["info"] == 18}
+        offsets = {symbols[name] - value for name, value in public.items()}
+        require(len(offsets) == 1, "missing or inconsistent export anchors")
+        base = offsets.pop()
+        loaded = fault.section_bytes(images[0], base, text["size"])
+        count = obj["sections"].get(".rela.text", {}).get("size", 0) // 24
+        rows.append(dict(path=str(path), object_sha256=boot.sha(raw), text_base=base,
+                         text_bytes=text["size"], original_text_sha256=boot.sha(text["data"]),
+                         loaded_text_sha256=boot.sha(loaded), exports={n: symbols[n] for n in public},
+                         relocations=[None] * count))
+    # Resolve every rel32 call from the actual .o files into both final images.
+    bound = syscall.bind_original_objects(images, rows, symbols)
+    for row, verified in zip(rows, bound, strict=True):
+        row["relocations"] = verified["relocations"]
+    return rows
+
+
+def bind_transport(image, s, base, observe):
+    def rel(opcode, target):
+        return opcode + struct.pack("<i", target - (start + len(code) + len(opcode) + 4))
+
+    for index, event in enumerate(EVENTS if observe else ()):
+        label = "boot_observe_" + event
+        start = s[label + "_arguments"]
+        code = bytearray()
+        code += rel(b"\x48\x8d\x3d", s["runtime_state"])
+        code += b"\xbe\x00\x02\x00\x00\xba" + struct.pack("<I", index)
+        code += b"\x48\x89\xe1" if index == 0 else b"\x31\xc9"
+        require(start + len(code) == s[label + "_call"], "argument span differs")
+        code += rel(b"\xe8", s[SYMBOL])
+        require(start + len(code) == s[label + "_return"], "return address differs")
+        if index < 3:
+            code += b"\x48\x85\xc0"
+            code += rel(b"\x0f\x85", s["fatal_status"])
+        else:
+            code += rel(b"\xe9", s["fatal_status"])
+        require(fault.section_bytes(image, start, len(code)) == code, f"transport differs: {event}")
+    for name, call in base["physical_transport"]["all_actual_direct_calls"].items():
+        start = s[name + "_call_site"]
+        code = b"\xe8" + struct.pack("<i", s[call["target"]] - start - 5)
+        require(start + 5 == s[name + "_call_return"] and
+                fault.section_bytes(image, start, 5) == code, "changed predecessor call: " + name)
+
+
+def build(output, compiler=None, frame_bridge=None, frame_sha256=None):
+    observe = compiler is not None
+    require(observe or frame_bridge is not None, "select an observer or a frame replacement")
+    require((frame_bridge is None) == (frame_sha256 is None), "explicit frame object and SHA-256 required")
+    if frame_bridge is not None:
+        replacement = frame_bridge.read_bytes()
+        require(boot.sha(replacement) == frame_sha256, "frame object differs from supplied SHA-256")
+    require(digest(PARENT) == PARENT_SHA, "unexpected assembly parent")
+    output = output.resolve()
+    output.mkdir(parents=True, exist_ok=False)
+    source = output / "runtime.S"
+    source.write_text(caller_source() if observe else PARENT.read_text())
+    base, objects, linker = inputs(output)
+    if frame_bridge is not None:
+        require(objects[26].name == "026-frame-bridge.o", "frame bridge index differs")
+        objects[26].write_bytes(replacement)
+    if observe:
+        observer = compile_observer(compiler, output)
+        objects.append(observer)
+    pinned = [digest(path) for path in objects]
+    caller_digest = digest(source)
+    for index, original in enumerate(base["sealed_inputs"]["object_sha256"]):
+        expected = frame_sha256 if index == 26 and frame_bridge is not None else original
+        require(pinned[index] == expected, "input object differs from selected provider")
+    start, linked, image = output / "runtime.o", output / "guest.elf", output / "guest32.elf"
+    run("cc", "-m64", "-c", "-nostdlib", "-fno-pie", source, "-o", start)
+    run("ld", "-nostdlib", "-z", "noexecstack", "-z", "max-page-size=0x1000",
+        "-T", linker, "-o", linked, start, *objects)
+    require(not run("nm", "-u", linked).strip(), "unresolved kernel imports")
+    run("objcopy", "-O", "elf32-i386", linked, image)
+    images = [boot.elf(p.read_bytes()) for p in (linked, image)]
+    symbols = {name: row["value"] for name, row in images[0]["symbols"].items()}
+    require(symbols["runtime_state"] == symbols["exec_fetch_context"] == 0x400070 and
+            symbols["exec_fetch_context_end"] == 0x400270 and symbols["boot_top"] == 0x43D000,
+            "boot observation geometry differs")
+    for parsed in images:
+        require(all(parsed["symbols"][k]["value"] ==
+                    (0 if parsed["bits"] == 32 and k == "HIGH_ALIAS" and v == 0xffff800000000000 else v)
+                    for k, v in symbols.items()),
+                "ELF symbols differ")
+        bind_transport(parsed, symbols, base, observe)
+    rows = rows_for(images, objects, symbols)
+    require([r["object_sha256"] for r in rows] == pinned, "provider changed before proof")
+    original = base["executable"]["executable_binding"]["images"][0]["native"]
+    require(all(set(r["exports"]) == set(rows[i]["exports"]) for i, r in enumerate(original)),
+            "replacement changed the existing provider ABI")
+    calls = sum(len(r["relocations"]) for r in rows)
+    if frame_bridge is None:
+        require(calls == 130, "original call inventory differs")
+    bindings = [dict(bits=parsed["bits"], native=rows) for parsed in images]
+    executable = dict(linked=boot.identity(linked), image=boot.identity(image),
+                      executable_binding=dict(images=bindings))
+    roots = []
+    for root in base["physical_binding"]["resident_roots"]:
+        address = symbols[root["name"]]
+        require(root["kind"] == "readonly" or address == root["start"], "writable storage moved")
+        roots.append(dict(root, start=address, end=address + root["bytes"]))
+    physical = dict(symbols=symbols, resident_roots=roots,
+                    allocated_load_segments=[r for r in images[0]["segments"] if r["type"] == 1])
+    proofs = dict(boot=boot.prove(executable, symbols),
+                  fault=fault.prove(executable, physical),
+                  syscall=syscall.prove(executable, physical, callback_kind="native-dispatch"),
+                  callback=callback.prove(executable, physical))
+    summary = {}
+    for name, proof in proofs.items():
+        require(proof["status"] == "PASS" and proof["native_regions"] == len(objects), "stack scope differs")
+        (output / (name + ".json")).write_text(json.dumps(proof, sort_keys=True, indent=2) + "\n")
+        summary[name] = {k: proof[k] for k in ("status", "maximum_stack_bytes", "required_stack_bytes")}
+    require([digest(p) for p in objects] == pinned, "provider changed during proof")
+    if frame_bridge is not None:
+        require(digest(frame_bridge) == frame_sha256, "frame object changed during proof")
+    if observe:
+        observer_rows = [r for r in proofs["boot"]["functions"] if r["name"] == SYMBOL]
+        require(len(observer_rows) == 1, "observer absent from boot graph")
+        summary["boot"]["observer_bytes_including_call"] = observer_rows[0]["bytes"] + 8
+    require(digest(source) == caller_digest and digest(PARENT) == PARENT_SHA, "caller changed")
+    report = dict(status="PASS", native_objects=len(objects), external_native_calls=calls,
+                  assembly_calls=31 if observe else 26, caller_sha256=digest(source),
+                  frame_bridge_sha256=pinned[26], replaced_frame_bridge=frame_bridge is not None,
+                  source_sha256=digest(SOURCE) if observe else None,
+                  compiler_sha256=digest(compiler) if observe else None,
+                  helper_sha256=digest(observer) if observe else None,
+                  image_sha256=digest(image), linked_sha256=digest(linked), archive_sha256=ARCHIVE_SHA,
+                  stacks=summary, guest_executions=0, baseline_rebuilt=False,
+                  default_profile_changed=False, full_linux_acceptance="HOLD")
+    (output / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+    return report
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--compiler", type=Path, help="enable the HIA boot observer using this compiler")
+    parser.add_argument("--frame-bridge", type=Path, help="replace only object 026")
+    parser.add_argument("--frame-sha256", help="exact SHA-256 of the selected frame bridge object")
+    args = parser.parse_args()
+    print(json.dumps(build(args.output, args.compiler, args.frame_bridge, args.frame_sha256), sort_keys=True))
