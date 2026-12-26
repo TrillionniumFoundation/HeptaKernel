@@ -28,23 +28,37 @@ FAMILIES = dict(matrix.FAMILIES, task=task, directories=directories, rename=rena
 def verify(build):
     report = strict_json((build / "compat.json").read_bytes())
     link, image = report["link"], build / "image"
+    timer = "timer_handoff" in link
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
-            and link["native_objects"] == 104 and link["assembly_calls"] == 27, "profile mismatch")
+            and link["native_objects"] == 104 + timer and link["assembly_calls"] == 27 - timer, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
     matrix.verify_images(image, link)
     objects = [*sorted((image / "native").glob("*.o")), image / "boot-observe.o",
                image / "boot-resources.o"]
-    require(len(objects) == len(report["providers"]) == 104 and
+    if timer:
+        import disk_init_timer_handoff as handoff
+        objects.insert(-1, image / "timer-handoff.o")
+        info = link["timer_handoff"]
+        require(matrix.hash_file(objects[-2]) == info["object_sha256"] and
+                digest(handoff.source()) == matrix.hash_file(image / "timer-handoff.hepta") == info["source_sha256"],
+                "timer identity")
+    require(len(objects) == len(report["providers"]) == link["native_objects"] and
             {p.name: matrix.hash_file(p) for p in objects} == report["providers"], "provider inventory")
     require((build / "bridge.hepta").read_bytes() == compat.compose()
             and matrix.hash_file(build / "bridge.hepta") == report["source"]
             and matrix.hash_file(objects[26]) == link["frame_bridge_sha256"] == matrix.hash_file(build / "frame.o"),
             "frame identity")
     controls = link["task_controls"]
+    composer = compose_directory_statx
+    if "profile" in controls:
+        from disk_init_usercopy_profiles import PROFILES
+        profile = PROFILES[controls["profile"]]
+        require(controls["object_sha256"] == profile.sha256, "selected profile identity")
+        composer = profile.compose
     require(controls["directory_statx"] and controls["directory_rename"]
-            and (image / "task.hepta").read_bytes() == compose_directory_statx()
+            and (image / "task.hepta").read_bytes() == composer()
             and matrix.hash_file(image / "task.hepta") == controls["source_sha256"]
             and matrix.hash_file(objects[75]) == controls["object_sha256"], "directory identity")
     resources = link["boot_resources"]
@@ -60,9 +74,27 @@ def verify(build):
     return report
 
 
-def host(library):
+def host(library, extra, volume):
     checks = matrix.host(library, True)
-    sx = statx.host_checks(library)
+    if extra:
+        nested = list(extra.values())[-1].host_checks(library)
+        for name in reversed(extra):
+            require(nested["frames"] == {"fallocate":4484, "truncate":4339}[name], "provider frame count")
+            checks["frame_cases"][name] = nested["frames"]
+            nested = nested["retained"]
+            cmd = [sys.executable, "-I", "-S", "-B", extra[name].__file__, "--linux-child", library]
+            if name == "fallocate":
+                outcome = strict_json(subprocess.check_output([*cmd, volume], timeout=60))
+                require(outcome["matches"] == (770 if outcome["zero_range"] else 550), "fallocate oracle")
+                checks["linux_checks"][name] = outcome["matches"]
+                checks["linux_zero_range"] = outcome["zero_range"]
+            else:
+                n = int(subprocess.check_output(cmd, timeout=60))
+                require(n == 222, "truncate oracle")
+                checks["linux_checks"][name] = n
+        sx = nested
+    else:
+        sx = statx.host_checks(library)
     ren = sx["retained"]
     dirs = ren["retained"]
     counts = dict(directories=dirs["frames"], rename=ren["frames"], statx=sx["frames"],
@@ -81,13 +113,23 @@ def host(library):
     return checks
 
 
-def campaign(build, output, wrapper, replay):
+def campaign(build, output, wrapper, replay, volume=None):
     manifest = verify(build)
     if not replay:
         output.mkdir(parents=True, exist_ok=False)
-    checks = host(build / "providers.so")
-    rows = matrix.programs(build, output, wrapper, replay, FAMILIES, manifest["link"])
-    require(verify(build) == manifest and len(rows) == 20, "image drift or incomplete matrix")
+    selection = manifest["link"]["task_controls"].get("profile", "directory-statx")
+    require(selection in ("directory-statx", "fallocate", "truncate"), "no tests for selected usercopy")
+    extra = {}
+    if selection in ("fallocate", "truncate"):
+        import test_disk_init_fallocate as fa
+        extra["fallocate"] = fa
+    if selection == "truncate":
+        import test_disk_init_truncate as tr
+        extra["truncate"] = tr
+    checks = host(build / "providers.so", extra, volume or output)
+    families = FAMILIES | extra
+    rows = matrix.programs(build, output, wrapper, replay, families, manifest["link"])
+    require(verify(build) == manifest and len(rows) == len(families)*2, "image drift or incomplete matrix")
     result = dict(status="PASS", full_linux_acceptance="HOLD", image_sha256=manifest["link"]["image_sha256"],
                   host=checks, guest=dict(boots=len(rows), syscalls=sum(row["syscalls"] for row in rows),
                                          cases=rows), build_sha256=matrix.hash_file(build / "compat.json"),
@@ -106,8 +148,9 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--qemu", type=Path, required=True)
     parser.add_argument("--replay", action="store_true")
+    parser.add_argument("--linux-volume", type=Path, help="temporary Linux oracle files on a chosen filesystem")
     args = parser.parse_args()
     result = campaign(args.build.resolve(strict=True), args.output.resolve(),
-                      args.qemu.resolve(strict=True), args.replay)
+                      args.qemu.resolve(strict=True), args.replay, args.linux_volume)
     print(json.dumps(dict(host=result["host"], fresh_boots=0 if args.replay else result["guest"]["boots"],
                           syscalls=result["guest"]["syscalls"], image=result["image_sha256"])))
