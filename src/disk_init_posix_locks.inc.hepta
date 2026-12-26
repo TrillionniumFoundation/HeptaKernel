@@ -1,0 +1,169 @@
+  get_min:bool = compare.le(getlk,cmd)
+  setlkw:u64 = const() {"value":7}
+  get_max:bool = compare.le(cmd,setlkw)
+  query:bool = bool.and(get_min,get_max)
+  posix_max:u64 = const() {"value":7}
+  posix_pid:bool = compare.le(cmd,posix_max)
+  accepted:bool = bool.or(no_pid,posix_pid)
+  five_cmd:u64 = const() {"value":5}
+  get_proc:bool = compare.eq(ak,five_cmd)
+  get_ofd:bool = compare.eq(ak,get)
+  test:bool = bool.or(get_proc,get_ofd)
+  first_owner:u64 = const() {"value":1}
+  system_owner:u64 = const() {"value":11}
+  process_owned:bool = compare.le(system_owner,id)
+  object:u64 = select(process_owned,first_owner,id)
+  graph:usize = call(object) {"function":"ofd_graph"}
+  open_file:bool = compare.ne(inode,zero)
+  live:bool = bool.or(process_owned,open_file)
+  last_process:u64 = const() {"value":7}
+  process:bool = compare.le(cmd,last_process)
+  owner_base:u64 = const() {"value":10}
+  task_owner:u64 = int.add.wrap(owner_base,inode)
+  owner:u64 = select(process,task_owner,obj)
+  result:u64 = call(c,owner,inode,tag,lo,hi,task_owner,process) {"function":"posix_find"}
+  eio:u64 = const() {"value":18446744073709551611}
+  invalid:bool = compare.eq(result,eio)
+  get:u64 = const() {"value":36}
+  posix_test:bool = compare.eq(cmd,five)
+  ofd_test:bool = compare.eq(cmd,get)
+  test:bool = bool.or(posix_test,ofd_test)
+  branch invalid error(result) route(u,c,cmd,owner,at,lo,hi,tag,result,test)
+  plain:u64 = const() {"value":6}
+  try_posix:bool = compare.eq(command,plain)
+  try_ofd:bool = compare.eq(command,set)
+  nonblock:bool = bool.or(try_posix,try_ofd)
+  process_first:usize = const() {"value":121840}
+  process_row:bool = compare.le(process_first,di)
+  lock_pid:u64 = select(process_row,one,low)
+  tail_padding:u64 = bit.and(old_tail,padding)
+  tail:u64 = bit.or(tail_padding,lock_pid)
+  posix_targets:u64 = call(ucb_legacy_lraw,ucb_legacy_lcontext,fm_original) {"function":"posix_closing"}
+  posix_final:u32 = call(ucb_legacy_lraw,ucb_legacy_lcontext,posix_targets,locks_final) {"function":"posix_retire"}
+  ret(posix_final)
+fn posix_closing(raw:mutbuf,c:mutbuf,number:u64) -> (u64) effects(read,trap) entry(start)
+block start(raw:mutbuf,c:mutbuf,number:u64)
+  low:u64 = const() {"value":4294967295}
+  nr:u64 = bit.and(number,low)
+  close:u64 = const() {"value":3}
+  dup2:u64 = const() {"value":33}
+  dup3:u64 = const() {"value":292}
+  close_range:u64 = const() {"value":436}
+  single:bool = compare.eq(nr,close)
+  two:bool = compare.eq(nr,dup2)
+  three:bool = compare.eq(nr,dup3)
+  replacing:bool = bool.or(two,three)
+  range:bool = compare.eq(nr,close_range)
+  closing:bool = bool.or(single,range)
+  possible:bool = bool.or(closing,replacing)
+  branch possible decode(raw,c,range,replacing) none()
+block decode(dr:mutbuf,dc:mutbuf,da:bool,dp:bool)
+  di:usize = const() {"value":72}
+  si:usize = const() {"value":80}
+  dx:usize = const() {"value":88}
+  x:u64 = call(dr,di) {"function":"uc_frame_read_frame"}
+  y:u64 = call(dr,si) {"function":"uc_frame_read_frame"}
+  z:u64 = call(dr,dx) {"function":"uc_frame_read_frame"}
+  mask:u64 = const() {"value":4294967295}
+  a:u64 = bit.and(x,mask)
+  b:u64 = bit.and(y,mask)
+  bit:u64 = const() {"value":4}
+  extra:u64 = bit.and(z,bit)
+  cloexec:bool = compare.eq(extra,bit)
+  preserve:bool = bool.and(da,cloexec)
+  same:bool = compare.eq(a,b)
+  alias:bool = bool.and(dp,same)
+  skip:bool = bool.or(preserve,alias)
+  first:u64 = select(dp,b,a)
+  last:u64 = select(da,b,first)
+  zero:u64 = const() {"value":0}
+  branch skip none() loop(dc,first,last,zero)
+block loop(lc:mutbuf,lf:u64,ll:u64,lm:u64)
+  capacity:u64 = const() {"value":8}
+  inside:bool = compare.lt(lf,capacity)
+  more:bool = compare.le(lf,ll)
+  active:bool = bool.and(inside,more)
+  branch active descriptor(lc,lf,ll,lm) done(lm)
+block descriptor(fc:mutbuf,ff:u64,fl:u64,fm:u64)
+  base:u64 = const() {"value":70120}
+  stride:u64 = const() {"value":32}
+  delta:u64 = int.mul.wrap(ff,stride)
+  address:u64 = int.add.wrap(base,delta)
+  index:usize = int.cast(address) {"mode":"wrap"}
+  obj:u64 = call(fc,index) {"function":"uc_frame_read_frame"}
+  one:u64 = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  lo:bool = compare.le(one,obj)
+  hi:bool = compare.le(obj,eight)
+  live:bool = bool.and(lo,hi)
+  next:u64 = int.add.wrap(ff,one)
+  branch live description(fc,next,fl,fm,obj) loop(fc,next,fl,fm)
+block description(oc:mutbuf,of:u64,ol:u64,om:u64,oo:u64)
+  begin:u64 = const() {"value":70456}
+  width:u64 = const() {"value":48}
+  offset:u64 = int.mul.wrap(oo,width)
+  at:u64 = int.add.wrap(begin,offset)
+  position:usize = int.cast(at) {"mode":"wrap"}
+  inode:u64 = call(oc,position) {"function":"uc_frame_read_frame"}
+  together:u64 = bit.or(om,inode)
+  jump loop(oc,of,ol,together)
+block done(result:u64)
+  ret(result)
+block none()
+  empty:u64 = const() {"value":0}
+  ret(empty)
+end
+fn posix_retire(raw:mutbuf,c:mutbuf,targets:u64,status:u32) -> (u32) effects(read,write,trap) entry(start)
+block start(raw:mutbuf,c:mutbuf,targets:u64,status:u32)
+  rax:usize = const() {"value":112}
+  result:u64 = call(raw,rax) {"function":"uc_frame_read_frame"}
+  cap:u64 = const() {"value":8}
+  complete:bool = compare.lt(result,cap)
+  ok:u32 = const() {"value":0}
+  normal:bool = compare.eq(status,ok)
+  good:bool = bool.and(normal,complete)
+  none:u64 = const() {"value":0}
+  clear:u64 = select(good,targets,none)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  left:u64 = bit.and(clear,one)
+  right:u64 = bit.and(clear,two)
+  a:bool = compare.eq(left,one)
+  b:bool = compare.eq(right,two)
+  branch a first(c,status,b) second(c,status,b)
+block first(fc:mutbuf,fs:u32,fb:bool)
+  start_a:usize = const() {"value":121840}
+  len_a:usize = const() {"value":72}
+  cleared_a:u64 = call(fc,start_a,len_a) {"function":"dir_clear"}
+  jump second(fc,fs,fb)
+block second(sc:mutbuf,ss:u32,sb:bool)
+  branch sb last(sc,ss) done(ss)
+block last(lc:mutbuf,ls:u32)
+  start_b:usize = const() {"value":121912}
+  len_b:usize = const() {"value":72}
+  cleared_b:u64 = call(lc,start_b,len_b) {"function":"dir_clear"}
+  ret(ls)
+block done(original:u32)
+  ret(original)
+end
+fn posix_find(c:mutbuf,owner:u64,inode:u64,tag:u64,lo:u64,hi:u64,task:u64,process:bool) -> (u64) effects(read,trap) entry(start)
+block start(c:mutbuf,owner:u64,inode:u64,tag:u64,lo:u64,hi:u64,task:u64,process:bool)
+  valid:bool = call(c,task) {"function":"ofd_valid"}
+  branch valid inspect(c,owner,inode,tag,lo,hi,task,process) corrupt()
+block inspect(ic:mutbuf,io:u64,ii:u64,it:u64,il:u64,ih:u64,ia:u64,ip:bool)
+  other:u64 = call(ic,io,ii,it,il,ih) {"function":"ofd_find"}
+  zero:u64 = const() {"value":0}
+  found:bool = compare.ne(other,zero)
+  own:bool = compare.eq(it,zero)
+  skip:bool = bool.or(own,ip)
+  resolved:bool = bool.or(found,skip)
+  branch resolved done(other) lookup(ic,ia,it,il,ih)
+block lookup(lc:mutbuf,la:u64,lt:u64,ll:u64,lh:u64)
+  held:u64 = call(lc,la,lt,ll,lh) {"function":"ofd_overlap"}
+  ret(held)
+block done(value:u64)
+  ret(value)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
