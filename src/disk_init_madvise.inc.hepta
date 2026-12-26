@@ -1,0 +1,110 @@
+  advice_ops:bool = call(n) {"function":"advice_call"}
+  before_advice:bool = bool.or(before_resident,resident_ops)
+  claim:bool = bool.or(before_advice,advice_ops)
+  branch resident_request resident(res_u,res_c,res_n,res_a) advice_test(res_u,res_c,res_n,res_o,res_a)
+block advice_test(adv_u:mutbuf,adv_c:mutbuf,adv_n:u64,adv_o:u64,adv_a:u64)
+  advice_request:bool = call(adv_n) {"function":"advice_call"}
+  branch advice_request advise(adv_u,adv_c,adv_a) family_test(adv_u,adv_c,adv_n,adv_o,adv_a)
+block advise(adu_u:mutbuf,adc_c:mutbuf,ada_a:u64)
+  advised:u64 = call(adu_u,adc_c,ada_a) {"function":"advice_apply"}
+  ret(advised)
+fn advice_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  madvise:u64 = const() {"value":28}
+  selected:bool = compare.eq(n,madvise)
+  ret(selected)
+end
+fn advice_apply(u:mutbuf,c:mutbuf,addr:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,addr:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  length:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  arg:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  mask:u64 = const() {"value":4294967295}
+  kind:u64 = bit.and(arg,mask)
+  four:u64 = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  collapse:u64 = const() {"value":25}
+  poison:u64 = const() {"value":100}
+  unguard:u64 = const() {"value":103}
+  common:bool = compare.le(kind,four)
+  ext_low:bool = compare.le(eight,kind)
+  ext_high:bool = compare.le(kind,collapse)
+  extended:bool = bool.and(ext_low,ext_high)
+  special_low:bool = compare.le(poison,kind)
+  special_high:bool = compare.le(kind,unguard)
+  special:bool = bool.and(special_low,special_high)
+  ordinary:bool = bool.or(common,extended)
+  known:bool = bool.or(ordinary,special)
+  branch known range(u,addr,length,kind) invalid()
+block range(ru:mutbuf,ra:u64,rl:u64,rk:u64)
+  pad:u64 = const() {"value":4095}
+  align:u64 = const() {"value":18446744073709547520}
+  offset:u64 = bit.and(ra,pad)
+  zero:u64 = const() {"value":0}
+  aligned:bool = compare.eq(offset,zero)
+  padded:u64 = int.add.wrap(rl,pad)
+  span:u64 = bit.and(padded,align)
+  length_ok:bool = compare.le(rl,span)
+  stop:u64 = int.add.wrap(ra,span)
+  end_ok:bool = compare.le(ra,stop)
+  fit:bool = bool.and(length_ok,end_ok)
+  valid:bool = bool.and(aligned,fit)
+  empty:bool = compare.eq(rl,zero)
+  branch valid check(ru,ra,span,rk,empty) invalid()
+block check(cu:mutbuf,ca:u64,cs:u64,ck:u64,ce:bool)
+  branch ce success() choose(cu,ca,cs,ck)
+block choose(xu:mutbuf,xa:u64,xs:u64,xk:u64)
+  willneed:u64 = const() {"value":3}
+  dontneed:u64 = const() {"value":4}
+  remove:u64 = const() {"value":9}
+  read:u64 = const() {"value":22}
+  write:u64 = const() {"value":23}
+  locked:u64 = const() {"value":24}
+  warm:bool = compare.eq(xk,willneed)
+  prefault_r:bool = compare.eq(xk,read)
+  prefault_w:bool = compare.eq(xk,write)
+  populate:bool = bool.or(prefault_r,prefault_w)
+  ready:bool = bool.or(warm,populate)
+  drop:bool = compare.eq(xk,dontneed)
+  force:bool = compare.eq(xk,locked)
+  discard:bool = bool.or(drop,force)
+  punch:bool = compare.eq(xk,remove)
+  either:bool = bool.or(ready,discard)
+  supported:bool = bool.or(either,punch)
+  branch supported lookup(xu,xa,xs,discard,punch) unsupported()
+block lookup(lu:mutbuf,la:u64,ls:u64,ld:bool,lp:bool)
+  low:u64 = const() {"value":6291456}
+  high:u64 = const() {"value":140737488355328}
+  before:bool = compare.lt(la,low)
+  after:bool = compare.le(high,la)
+  absent:bool = bool.or(before,after)
+  data:bool = compare.eq(la,low)
+  page:u64 = const() {"value":4096}
+  exact:bool = compare.eq(ls,page)
+  owned:bool = bool.and(data,exact)
+  branch absent unmapped() validate(lu,ld,lp,owned)
+block validate(vu:mutbuf,vd:bool,vp:bool,vo:bool)
+  branch vo private(vu,vd,vp) unsupported()
+block private(pu:mutbuf,pd:bool,pp:bool)
+  branch pp invalid() apply(pu,pd)
+block apply(au:mutbuf,ad:bool)
+  branch ad clear(au) success()
+block clear(zu:mutbuf)
+  first:usize = const() {"value":0}
+  size:usize = const() {"value":4096}
+  cleared:u64 = call(zu,first,size) {"function":"dir_clear"}
+  ret(cleared)
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block unmapped()
+  enomem:u64 = const() {"value":18446744073709551604}
+  ret(enomem)
+block unsupported()
+  enotsupp:u64 = const() {"value":18446744073709551521}
+  ret(enotsupp)
+end
