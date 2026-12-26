@@ -120,7 +120,9 @@ new dispatch function and the pinned APIC EOI body. The public dispatch
 call uses 12,128 bytes including private calls. The RF frame, callback
 return PC and its fixed 24-byte reservation bring the total to 12,320
 bytes. The diagnostic bound is 12,336. This leaves 4,064 and 4,048 bytes
-respectively. The other stack peaks remain unchanged.
+respectively. The other stack peaks remain unchanged. Seven separate dispatch refusal
+images keep the same HIA provider and stack charges. Their caller and text
+identities are pinned separately. They rejected 168 altered proof inputs.
 
 The checker rejects different objects or linked text, including a changed
 relocation placeholder overwritten during linking. One development control

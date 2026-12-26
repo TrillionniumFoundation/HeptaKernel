@@ -70,3 +70,36 @@ altered traces on each board, including dropped and repeated returns.
 The test guest remains opt-in and single-BSP. The two task stacks stay
 reserved throughout. General scheduling, asynchronous exceptions,
 multiprocessor ownership and default-runtime integration remain open.
+
+## Refusals with the same HIA provider
+
+~~~sh
+python3 tests/test_x86_owner_irq_dispatch_refusals.py --compiler "$HIA_COMPILER" --core "$CORE_COMPILER" --qemu "$QEMU" --output build/dispatch-refusals
+python3 tests/test_x86_owner_irq_dispatch_refusals.py --qemu "$QEMU" --output build/dispatch-refusals --verify
+python3 tests/test_x86_owner_composed_stack.py build/dispatch-refusals/{msr,frame,table,recapture,release,job0,job1}
+~~~
+
+Seven independent caller images introduce one bad argument each. They all
+use the same 20 provider objects and run on each of PC and Q35. All 14
+boots and replays ended in [tagged quarantine](x86-owner-quarantine-v1.md)
+without returning a refused frame or releasing an active stack. These
+negative inputs are absent from the reference image.
+
+| Argument | Refusing step | Prior phase | Epoch | Held token | IRQs | Accepted EOIs |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Zero saved APIC MSR | Route | 1 | 2 | 0 | 1 | 0 |
+| Raw frame plus eight | Contract | 2 | 3 | 3 | 1 | 0 |
+| Descriptor table plus eight | Current-frame check | 2 | 3 | 3 | 1 | 0 |
+| Second capture plus sixteen | Deferred observation | 3 | 3 | 3 | 2 | 1 |
+| Stale release argument | Terminal release | 5 | 3 | 3 | 9 | 9 |
+| Zero retained token | First job | 7 | 5 | 5 | 9 | 9 |
+| Prior retained token | Second job | 9 | 7 | 7 | 9 | 9 |
+
+The first case retains the free epoch before acquisition. The next two
+enter the IRQ and leave the captured count at zero. The shifted descriptor
+is still within the admitted read range. The verifier checks all four
+shifted reads and the rejected predicate. For the second capture case a
+single OR in the separate bridge leaves the first raw frame unchanged and
+moves the second pointer by sixteen. The replay verifies the first complete
+dispatch and the second authentic hardware capture before the refusal.
+Each fault image rejected 24 changed proof inputs, 168 in total.

@@ -47,8 +47,28 @@ REFUSAL_CALLERS = {
     'job1': 'd0fbf1e2fe73b56c2405fdd1c5877bde13e43bbe6f5077c3e81f28858c075920',
 }
 DISPATCH_TEXT = '9f9c657c20c4d7da4f285c63bee367d0e230c937e4fea91f868c1848bb2060bb'
+DISPATCH_IMAGES = {
+    'normal': DISPATCH_TEXT,
+    'msr': '5fb5362dbe58064cffbc5b1aba9389c0812d8eea26a1cc0af66f9afbcbad5c60',
+    'frame': 'b90f604a92585c46a0521caa024164dd3ff6ff2718d6ba2019dee5a346738b7f',
+    'table': '5e86427f3529dff081c800baba5a315aa2e9d4fc30f5437a199a88eeb6b0d903',
+    'recapture': 'ec158004da4a73de4375de0465e018deee38bbbe1b1c94db02a074dea9256a8a',
+    'release': 'a5debd4b698698a8e17dbad8b2d5b443893c1627071237bd0a39c652f1ebca3a',
+    'job0': '9ffd21ad1405492055b6ee351afe05b1a27ccb445962afcb4db2d37d3584c4df',
+    'job1': '14a6857856170890160c1c9893e0fd81a7b3f50ff8d3555ce7637cb3f60ce9a4',
+}
+DISPATCH_CALLERS = {
+    'normal': '1b94751f7bab79a8820799c1414a9c7ab7984ac7ce6691a998dff84152bd7e85',
+    'msr': '660ac255259d99553323e5c3b7a22caf1c1e24352ba506a4defddc28238c3783',
+    'frame': '8593a27005a630a0651262b92dfd2398ed5069a505b50230a8c60810ebace2e8',
+    'table': '4cfeec5c73de555dc85154997ad32e23ba982f64310331d2f657af5f0e288e74',
+    'recapture': '16183b0ccdaa1dc65873f313cccdb5c2833b4ac228a1dd4bd0f798b6bb067742',
+    'release': '32f87aa64765a622c5da1406df394d528da3991615adb0ef825e825e7d91654f',
+    'job0': '49e498411cd79fcdbd40c0757e6fd5907c7955a4a134801f06fe89e1f5201612',
+    'job1': 'a543175f4826aa1dc2ef78ad25a0809cf3ca563ba27bc6be2a7be8afaf42b217',
+}
 PROFILES = {
-    DISPATCH_TEXT: 'dispatch',
+    **{text: 'dispatch' for text in DISPATCH_IMAGES.values()},
     **{text: 'quarantine' for text in REFUSAL_TEXT.values()},
     'a80955dbfeddad5253dd5f83cbabacf7db0fa72e0e8a6e70c9b7c402d7f3e7d1': 'result',
     '81e0fd62258e1cf393558a3ebff6dcb7157de98d2b3d39369a859096723fd6bd': 'contract',
@@ -347,7 +367,8 @@ def prove(folder):
     digest = sha256(code['data']).hexdigest()
     require(digest in PROFILES, 'unknown linked code')
     profile = PROFILES[digest]
-    mode = next((name for name, value in REFUSAL_TEXT.items() if digest == value), 'normal')
+    images_by_mode = DISPATCH_IMAGES if profile == 'dispatch' else REFUSAL_TEXT
+    mode = next((name for name, value in images_by_mode.items() if digest == value), 'normal')
     count = {'observer': 5, 'publication': 6, 'terminal': 7, 'reuse': 8, 'transition': 9, 'pmm': 11, 'discovery': 14, 'context': 15, 'registers': 16, 'live': 17, 'idt': 20, 'apic': 22, 'contract': 23, 'result': 24, 'quarantine': 25, 'dispatch': 20}[profile]
     publish = terminal.publish
     observer = publish.parent
@@ -356,7 +377,7 @@ def prove(folder):
                 'reuse': reuse.caller(), 'transition': transition.caller(),
                 'pmm': pmm.caller(), 'discovery': discovery.caller(),
                 'context': context.caller(), 'registers': registers.caller(), 'live': temporary.caller(), 'idt': idt.caller(), 'apic': apic.caller(), 'contract': contract.caller(), 'result': result_gate.caller(),
-                'quarantine': quarantine_gate.caller(mode), 'dispatch': dispatch.caller()}[profile]
+                'quarantine': quarantine_gate.caller(mode if profile == 'quarantine' else 'normal'), 'dispatch': dispatch.caller(mode if profile == 'dispatch' else 'normal')}[profile]
     require((folder / 'caller.S').read_text() == expected, 'caller source')
     {'observer': observer.check_layout, 'publication': publish.layout,
      'terminal': terminal.layout, 'reuse': reuse.layout, 'transition': transition.layout,
@@ -365,8 +386,8 @@ def prove(folder):
     # Relocations overwrite their input bytes. Bind those bytes as well as
     # replaying every relocation against each loaded image.
     caller_pin = {
-        'quarantine': REFUSAL_CALLERS[mode],
-        'dispatch': '1b94751f7bab79a8820799c1414a9c7ab7984ac7ce6691a998dff84152bd7e85',
+        'quarantine': REFUSAL_CALLERS.get(mode),
+        'dispatch': DISPATCH_CALLERS.get(mode),
         'result': 'ef4e64b43cb909133359e9a2a516bfefbbd90b62a8cc4617e3762fc903a39d5d',
         'contract': '81c948773b416a5f0fbbf2468f307decfae9c80904a40feb5696fc112d528437',
         'apic': '4611794b786096031ba323c63db9e7656cbdb917182a6d63729f1d5bd56e9932',

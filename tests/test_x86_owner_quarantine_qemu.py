@@ -138,7 +138,7 @@ def partial_irq(driver, built, mode, raw, halted, read):
             return states[-3:]
 
 
-def later_failure(driver, built, mode, raw, halted, word, read):
+def later_failure(driver, built, mode, raw, halted, word, read, *, check_cycles=None):
     reader = driver.evidence
     data = built['binding']
     names = data['symbols']
@@ -149,7 +149,10 @@ def later_failure(driver, built, mode, raw, halted, word, read):
 
     if mode == 'release':
         edge = at('owner_terminal_leave')
-        earlier = reader.execution(text[:edge], data['points'], names, halted, 9)
+        if check_cycles is None:
+            earlier = reader.execution(text[:edge], data['points'], names, halted, 9)
+        else:
+            earlier = check_cycles(reader, text[:edge], data['points'], names, halted, 9)
         require(len(earlier['cycles']) == 9, 'premature release test')
         keys = (*retired.SEQUENCE, 'hia_owner_release_close', 'owner_terminal_closed', *HALT)
         states = ordered(reader, text[edge:], [names[key] for key in keys], halted, names, leaving=True)
@@ -164,7 +167,7 @@ def later_failure(driver, built, mode, raw, halted, word, read):
 
     edge = at('owner_reuse_begin')
     retired.terminal_trace(driver, built, text[:edge].encode(), 9, halted, 0xfee00900,
-                           word('expected_count') & 0xffffffff, close=True)
+                           word('expected_count') & 0xffffffff, close=True, check_cycles=check_cycles)
     selector = ('hia_owner_job_contract', 'owner_job_contract_selected')
     first = (*fresh.JOB[:7], *selector)
     previous = ()
@@ -193,10 +196,10 @@ def later_failure(driver, built, mode, raw, halted, word, read):
     return states[-3:]
 
 
-def physical(driver, built, mode, snapshot, raw):
+def physical(driver, built, mode, snapshot, raw, *, scenarios=EXPECTED, partial=partial_irq, check_cycles=None):
     reader = driver.evidence
     names = built['binding']['symbols']
-    tag, phase, epoch, eois, interrupts = EXPECTED[mode]
+    tag, phase, epoch, eois, interrupts = scenarios[mode]
     cpu = reader.cpu_state(snapshot['cpu_text'])
     reader.kernel_cpu(dict(cpu, hlt=0), names, interrupts=False)
     slots = names['task0_frame']
@@ -233,21 +236,25 @@ def physical(driver, built, mode, snapshot, raw):
 
     idt.physical(names, word, read)
     detached = interrupts == 9
-    generation = 9 if detached else 1
+    before_capture = mode in ('msr', 'frame', 'table')
+    held = 0 if mode == 'msr' else epoch
+    generation = 0 if before_capture else (9 if detached else 1)
     published = 0 if mode == 'selection' else generation
     selected = names['task1_stack_top'] - 160 if published else 0
     prior_work = 4 if mode == 'job1' else 0
     for key, value in {
         'owner_lease_phase': 4, 'owner_lease_failure_phase': phase, 'owner_refusal_sp': sp,
-        'owner_refusal_source': tag, 'owner_epoch': epoch, 'owner_lease_held': epoch,
+        'owner_refusal_source': tag, 'owner_epoch': epoch, 'owner_lease_held': held,
         'owner_eoi_completed': eois, 'eoi_status': 9 if mode == 'eoi' else 0,
-        'interrupt_count': generation, 'captured_frames': generation, 'active_task': generation,
+        'interrupt_count': 0 if not held else max(1, generation), 'captured_frames': generation, 'active_task': generation,
         'actual_switches': published, 'native_owner_publications': published,
-        'owner_lease_prior': generation-1, 'owner_lease_selected_cell': names['task1_frame'],
-        'owner_lease_selected_frame': selected, 'owner_lease_last_result': selected,
+        'owner_lease_prior': max(0, generation-1),
+        'owner_lease_selected_cell': 0 if before_capture else names['task1_frame'],
+        'owner_lease_selected_frame': selected, 'owner_lease_last_result': epoch if before_capture else selected,
         'owner_pmm_phase': prior_work, 'owner_regs_phase': prior_work, 'owner_live_phase': prior_work,
         'task0_departures': int(detached), 'task1_departures': int(detached),
-        'task0_frame': 0 if detached else names['task0_stack_top']-160, 'task1_frame': 0,
+        'task0_frame': 0 if detached or before_capture else names['task0_stack_top']-160,
+        'task1_frame': names['task1_stack_top']-160 if before_capture else 0,
         'owner_registration_guard_lo': 0x31415926, 'owner_registration_guard_hi': 0x27182818,
         'owner_epoch_guard_lo': 0x16180339, 'owner_epoch_guard_hi': 0x14142135,
         'saved_apic_msr': 0xfee00900, 'handler_bad': 0,
@@ -267,31 +274,31 @@ def physical(driver, built, mode, snapshot, raw):
     replay = idt.prepare(driver, built, replay, cpu)
     replay = boot.bootstrap(driver, built, replay, cpu)
     if detached:
-        states = later_failure(driver, built, mode, replay, cpu, word, read)
+        states = later_failure(driver, built, mode, replay, cpu, word, read, check_cycles=check_cycles)
     else:
-        states = partial_irq(driver, built, mode, replay, cpu, read)
+        states = partial(driver, built, mode, replay, cpu, read)
     before, gate, halt = states
     fresh.check_arguments(gate, (slots, sp))
     require((before['rsp'], gate['rsp'], halt['rsp'], halt['rax']) == (sp, sp-8, sp, tag),
             'quarantine result or stack')
     require(all(before[k] == gate[k] == halt[k] == cpu[k] for k in
                 ('rbx', 'rbp', 'r12', 'r13', 'r14', 'r15')), 'quarantine callee-save')
-    return {'mode': mode, 'source': tag, 'previous_phase': phase, 'held_epoch': epoch,
+    return {'mode': mode, 'source': tag, 'previous_phase': phase, 'held_epoch': held,
             'hardware_irqs': interrupts, 'completed_eois': eois, 'dispatch_detached': detached,
             'quarantined': True}
 
 
-def verify_negative(driver, built, qemu, board, folder, mode):
+def verify_negative(driver, built, qemu, board, folder, mode, *, command_fn=command, check=physical):
     machine = strict_json((folder / 'machine.json').read_bytes())
     names = built['binding']['symbols']
     require(machine['board'] == board and machine['image'] == built['image'] and
             machine['returncode'] == 0 and machine['command'] ==
-            command(driver, built, qemu, board, folder, machine['fd']), 'machine identity')
+            command_fn(driver, built, qemu, board, folder, machine['fd']), 'machine identity')
     require(machine['poll_commands'] == [f"xp /1gx {names['owner_lease_phase']:#x}"] and
             all(not driver.read(machine[k]) for k in ('debug', 'stdout', 'stderr')), 'machine diagnostics')
     protocol = driver.evidence.qmp_binding(machine)
     snapshot, = machine['snapshots']
-    summary = physical(driver, built, mode, snapshot, driver.read(machine['hardware']))
+    summary = check(driver, built, mode, snapshot, driver.read(machine['hardware']))
     summary.update(board=board, qmp=protocol)
     return summary
 

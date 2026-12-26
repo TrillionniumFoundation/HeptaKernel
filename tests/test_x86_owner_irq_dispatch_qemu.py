@@ -33,8 +33,9 @@ SITES = {
 SHARED = {'acquire', 'check', 'prior', 'held', 'top', 'begin', 'end', 'task'}
 
 
-def bind(output):
+def bind(output, mode='normal'):
     report = strict_json((output / 'build.json').read_bytes())
+    require(report.get('mode', 'normal') == mode, 'wrong dispatch mode')
     for name, digest in report['sha256'].items():
         require(Path(name).name == name, 'invalid build filename')
         pmm.checked(output / name, digest)
@@ -42,7 +43,7 @@ def bind(output):
     require(report['source_sha256'] == dispatch.ADMITTED and
             pmm.checked(output / 'dispatch.hepta', dispatch.ADMITTED) == dispatch.compose(), 'dispatch source')
     pmm.checked(pmm.ALLOCATOR, pmm.SOURCE_PIN)
-    require((output / 'caller.S').read_text() == dispatch.caller(), 'dispatch caller')
+    require((output / 'caller.S').read_text() == dispatch.caller(mode), 'dispatch caller')
     module = retired.deferred.private_module
     driver = module(ROOT / 'tests/test_x86_owner_current_frame_qemu.py')
     reader = module(ROOT / 'tools/x86_owner_current_frame_guest_evidence.py')
@@ -59,7 +60,7 @@ def bind(output):
     entries = dict(initialize='hia_owner_lease_initialize', restore='hia_restore_frame',
                    dispatch='hia_owner_irq_dispatch')
     data = seeded.image_binding(driver, guest, image, objects, ROOT, tools, profile='dispatch',
-                                text=stack.DISPATCH_TEXT, providers=stack.DISPATCH_PROVIDERS,
+                                text=stack.DISPATCH_IMAGES[mode], providers=stack.DISPATCH_PROVIDERS,
                                 bss_size=90144, bss_end='owner_boot_end', layout=dispatch.layout, entries=entries)
     names, points = data['symbols'], data['points']
     require(points['dispatch-return'] == names['owner_dispatch_return'], 'callback return site')
@@ -121,11 +122,16 @@ def private_results(names, rows, index, current, chosen):
 
 
 def check_cycles(reader, text, points, names, halted, n):
+    require(n >= 9, 'too few completed IRQs')
+    return checked_prefix(reader, text, points, names, halted, n)
+
+
+def checked_prefix(reader, text, points, names, halted, n):
     first = reader.TRACE.search(text)
     require(first is not None and not re.search(r'(?mi)^[ \t]*(Trace|Stopped)\b', text[:first.start()]),
             'unbound execution prefix')
     events = list(reader.EVENT.finditer(text, first.start()))
-    require(len(events) == n and n >= 9, 'dispatch hardware count')
+    require(len(events) == n and n >= 1, 'dispatch hardware count')
     initial = [points[k] for k in reader.BOOT_CHAIN]
     boot = refused.ordered(reader, text[first.start():events[0].start()], initial, halted, names)
     fresh.check_arguments(boot[0], (names['owner_registration'], names['owner_epoch'], names['task0_frame'],

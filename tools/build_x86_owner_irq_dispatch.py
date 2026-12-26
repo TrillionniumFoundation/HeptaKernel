@@ -76,12 +76,28 @@ owner_dispatch_return:
 """
 
 
-def caller():
-    text = quarantine.caller()
+FAULTS = {
+    'msr': ('    movq saved_apic_msr(%rip),%rdx\n', '    xorq %rdx,%rdx\n'),
+    'frame': ('    movq %rdi,%rsi\n', '    leaq 8(%rdi),%rsi\n'),
+    'table': ('    leaq owner_frame_contracts(%rip),%rcx\n', '    leaq owner_frame_contracts+8(%rip),%rcx\n'),
+    'recapture': ('    movq %rdi,%rsi\n', '    movq %rdi,%rsi\n    orq $16,%rsi\n'),
+}
+LATE_FAULTS = ('release', 'job0', 'job1')
+
+
+def caller(mode='normal'):
+    bridge = BRIDGE
+    if mode in FAULTS:
+        before, after = FAULTS[mode]
+        require(bridge.count(before) == 1, 'ambiguous dispatch refusal')
+        bridge = bridge.replace(before, after)
+    else:
+        require(mode == 'normal' or mode in LATE_FAULTS, 'unknown dispatch mode')
+    text = quarantine.caller(mode if mode in LATE_FAULTS else 'normal')
     start = text.rindex('/*', 0, text.index('irq_dispatch:\n'))
     end = text.index('owner_lease_quarantine:\n', start)
     require(text[start:end].count('    call ') == 13, 'prior IRQ callback shape')
-    return text[:start] + BRIDGE + text[end:]
+    return text[:start] + bridge + text[end:]
 
 
 def layout(names):
@@ -90,9 +106,12 @@ def layout(names):
     require(names['owner_registration'] == slots+224 and names['owner_registration_guard_lo'] == slots+216 and
             names['owner_lease_prior'] == slots+368 and names['owner_lease_held'] == slots+344,
             'dispatch offsets')
+    # Bit 4 is set in the first captured frame and clear in the second.
+    require((names['task0_stack_top']-160) & 16 and not (names['task1_stack_top']-160) & 16,
+            'per-task capture alignment')
 
 
-def link(compiler, base, output):
+def link(compiler, base, output, mode='normal'):
     source = compose()
     (output / 'dispatch.hepta').write_bytes(source)
     checked(output / 'dispatch.hepta', ADMITTED)
@@ -105,7 +124,7 @@ def link(compiler, base, output):
     run('objcopy', *options, path, output / 'dispatch.o')
     for name in NAMES:
         (output / (name + '.o')).write_bytes((base / (name + '.o')).read_bytes())
-    (output / 'caller.S').write_text(caller())
+    (output / 'caller.S').write_text(caller(mode))
     run('cc', '-m64', '-c', '-nostdlib', '-fno-pie', output / 'caller.S', '-o', output / 'caller.o')
     guest, image = output / 'guest.elf', output / 'guest32.elf'
     script = base / 'result/contract/apic/idt/live/registers/context/discovery/seeded/transitions/fresh/retired/publication/observer/guest.ld'
@@ -123,6 +142,8 @@ def link(compiler, base, output):
               'sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                          for p in sorted(output.iterdir()) if p.is_file()},
               'original_stack_reclamation': False, 'fresh_guest_boots': 0}
+    if mode != 'normal':
+        report['mode'] = mode
     (output / 'build.json').write_text(json.dumps(report, sort_keys=True, indent=2) + '\n')
     return report
 
