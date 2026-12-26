@@ -33,12 +33,12 @@ def command(driver, built, qemu, board, folder, fd):
     return args
 
 
-def verify_map(names, read):
+def verify_map(names, read, *, pages=1):
     low = read('low', 1 << 20)
     meta = read('owner_boot_meta', 32)
     boot, page, after, end = struct.unpack('<4Q', meta)
     require((page, after, end) == (names['owner_pmm_work'], names['owner_pmm_end'], names['owner_boot_end'])
-            and 4096 <= boot <= len(low)-116, 'linked reservation geometry')
+            and pages in (1, 2) and after-page == pages*4096 and 4096 <= boot <= len(low)-116, 'linked reservation geometry')
     flags, = struct.unpack_from('<I', low, boot)
     modules, = struct.unpack_from('<I', low, boot+20)
     size, address = struct.unpack_from('<II', low, boot+44)
@@ -58,7 +58,7 @@ def verify_map(names, read):
     struct.pack_into('<4Q', expected, 0, 1, 1, size, 0)
     expected[32:32+size] = raw
     struct.pack_into('<3Q', expected, 3104, 0, size, len(rows))
-    struct.pack_into('<4Q', expected, 3128, 0, 105, 1, 1)
+    struct.pack_into('<4Q', expected, 3128, 0, 105, 1, pages)
     struct.pack_into('<8Q', expected, 3168, 1, 1, 0, 1 << 22, len(rows), 2, 0, 0)
     for index, (base, length, kind) in enumerate(rows):
         struct.pack_into('<QQII', expected, 3232 + index*24, base, length, kind, 1)
@@ -67,9 +67,9 @@ def verify_map(names, read):
     return size
 
 
-def check_work(states, names, token, sp, word, read):
+def check_work(states, names, token, sp, word, read, *, pages=1):
     if token == 5:
-        size = verify_map(names, read)
+        size = verify_map(names, read, pages=pages)
         root = names['owner_boot_root']
         expected = (
             ((0, 1 << 20, names['owner_boot_meta'], 32, root, 8192), size),

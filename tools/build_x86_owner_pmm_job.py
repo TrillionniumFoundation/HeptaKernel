@@ -98,7 +98,8 @@ def caller():
     return original.replace(edge, JOB + edge) + STORAGE
 
 
-def layout(names):
+def layout(names, *, pages=1):
+    require(pages in (1, 2), 'unsupported PMM page count')
     transition.layout(names)
     state = names['owner_pmm_state']
     require(state == names['task0_frame'] + 408 and state % 4096 == 752,
@@ -107,7 +108,7 @@ def layout(names):
                        'owner_pmm_alloc_reply': 112, 'owner_pmm_free_reply': 136,
                        'owner_pmm_phase': 160, 'owner_pmm_log': 168,
                        'owner_pmm_reserved': 3344, 'owner_pmm_work': 7440,
-                       'owner_pmm_end': 11536}.items():
+                       'owner_pmm_end': 7440 + pages*4096}.items():
         require(names[key] == state + delta, 'PMM job geometry: ' + key)
     require(names['owner_pmm_end'] < 0x400000, 'PMM pool outside guest domain')
 

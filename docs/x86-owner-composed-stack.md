@@ -7,13 +7,13 @@ exact linked stack extents. It treats the terminal guest's one-way stack
 change separately. The CLI, stack64_top LEA and direct jump must match
 their linked targets. The release tail jump adds no return address.
 
-Run these commands with the output directories from the eight guest tests.
+Run these commands with the output directories from the nine guest tests.
 
 ~~~sh
 python3 tools/check_x86_owner_composed_stack.py \
-  build/deferred-irq build/handoff-irq build/terminal-irq build/reuse-irq build/transition-irq build/pmm-irq build/discovery-irq build/context-irq
+  build/deferred-irq build/handoff-irq build/terminal-irq build/reuse-irq build/transition-irq build/pmm-irq build/discovery-irq build/context-irq build/regs-irq
 python3 tests/test_x86_owner_composed_stack.py \
-  build/deferred-irq build/handoff-irq build/terminal-irq build/reuse-irq build/transition-irq build/pmm-irq build/discovery-irq build/context-irq
+  build/deferred-irq build/handoff-irq build/terminal-irq build/reuse-irq build/transition-irq build/pmm-irq build/discovery-irq build/context-irq build/regs-irq
 ~~~
 
 | Fixture | Native providers | Relocations | Reachable native instructions | Bootstrap | Ordinary IRQ | IRQ including diagnostic alignment |
@@ -26,6 +26,7 @@ python3 tests/test_x86_owner_composed_stack.py \
 | PMM work page | 11 | 229 | 24,698 | 7,520 | 9,824 | 9,840 |
 | PMM map discovery | 14 | 247 | 31,457 | 7,520 | 9,824 | 9,840 |
 | Native initial contexts | 15 | 227 | 33,401 | 7,520 | 9,824 | 9,840 |
+| Two-page register conversion | 16 | 248 | 35,779 | 7,520 | 9,824 | 9,840 |
 
 Stack sizes are in bytes. The boot stack has 8,192 bytes and each task
 stack has 16,384 bytes. The post-switch terminal calls on the independent
@@ -63,10 +64,16 @@ supervisor continuation before registration. It publishes the initial
 lease after registration. Those three sequential calls on the boot stack
 use 4,704, 7,520 and 4,368 bytes respectively, leaving 672 bytes at peak.
 
+The register conversion guest makes five allocator calls per job, including
+a refused third allocation. Its map preparation uses 4,688 bytes. The
+register construction, comparison and release check use 6,592, 6,672 and
+6,336 bytes. All calls remain sequential on a task stack and below the
+allocator maximum.
+
 The checker rejects different objects or linked text, including a changed
 relocation placeholder overwritten during linking. One development control
 found that relocated bytes alone could miss that change. Complete caller
-object pins now cover those bytes. All 107 changed copies of sources,
+object pins now cover those bytes. All 127 changed copies of sources,
 objects and images were subsequently rejected.
 
 These bounds apply to the fixed linked code, mapped stable memory and one

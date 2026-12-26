@@ -87,8 +87,8 @@ def caller():
     return initial.replace(job, job.replace('    leaq owner_pmm_state', DISCOVER + '    leaq owner_pmm_state')) + STORAGE
 
 
-def layout(names):
-    pmm.layout(names)
+def layout(names, *, pages=1):
+    pmm.layout(names, pages=pages)
     root = names['owner_boot_root']
     for key, delta in {'owner_pmm_end': -32, 'owner_boot_meta': -32, 'owner_boot_map_reply': 3104,
                        'owner_boot_init_reply': 3128, 'owner_boot_request': 3168,

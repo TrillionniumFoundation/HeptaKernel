@@ -49,8 +49,8 @@ def caller():
             COMMIT + original[original.index(restore):])
 
 
-def layout(names):
-    discovery.layout(names)
+def layout(names, *, pages=1):
+    discovery.layout(names, pages=pages)
     slots = names['task0_frame']
     for key, offset in {
         'stack64_top': -33112, 'task0_stack': -32968, 'task0_stack_top': -16584,
