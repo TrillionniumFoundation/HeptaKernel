@@ -1,0 +1,324 @@
+fn lag_cap(request:u64,slice:u64) -> (u64) effects() entry(start)
+block start(request:u64,slice:u64)
+  tick:u64 = const() {"value":1000000}
+  upper:u64 = const() {"value":100000000}
+  unit:u64 = const() {"value":1024}
+  zero:u64 = const() {"value":0}
+  positive:bool = compare.ne(request,zero)
+  enough:bool = compare.ge(slice,request)
+  bounded:bool = compare.le(slice,upper)
+  needed:bool = bool.and(positive,enough)
+  valid:bool = bool.and(needed,bounded)
+  branch valid scale(slice,tick,unit) fail()
+block scale(duration:u64,minimum:u64,factor:u64)
+  twice:u64 = int.add.wrap(duration,duration)
+  larger:bool = compare.ge(twice,minimum)
+  amount:u64 = select(larger,twice,minimum)
+  answer:u64 = int.mul.wrap(amount,factor)
+  ret(answer)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
+fn lag_span(rows:readbuf,count:u64,candidate:u64) -> (u64) effects(read,trap) entry(start)
+block start(rows:readbuf,count:u64,candidate:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  width:u64 = const() {"value":48}
+  maximum:u64 = const() {"value":1099511627776}
+  offset:u64 = const() {"value":24}
+  jump scan(rows,count,candidate,zero,zero,one,width,maximum,offset)
+block scan(q:readbuf,n:u64,who:u64,at:u64,z:u64,inc:u64,step:u64,bound:u64,shift:u64)
+  addr:u64 = int.add.wrap(at,shift)
+  active:u64 = call(q,at) {"function":"fair_get64"}
+  whole:u64 = call(q,addr) {"function":"fair_get64"}
+  high:bool = compare.ge(who,whole)
+  larger:u64 = select(high,who,whole)
+  smaller:u64 = select(high,whole,who)
+  gap:u64 = int.sub.wrap(larger,smaller)
+  idle:bool = compare.eq(active,z)
+  fits:bool = compare.lt(gap,bound)
+  valid:bool = bool.or(idle,fits)
+  next:u64 = int.add.wrap(at,step)
+  left:u64 = int.sub.wrap(n,inc)
+  more:bool = compare.ne(left,z)
+  branch valid advance(q,left,who,next,z,inc,step,bound,shift,more) fail()
+block advance(data:readbuf,remaining:u64,v:u64,p:u64,nil:u64,unit:u64,stride:u64,limit:u64,delta:u64,again:bool)
+  branch again scan(data,remaining,v,p,nil,unit,stride,limit,delta) done(unit)
+block done(ok:u64)
+  ret(ok)
+block fail()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
+fn lag_same(table:readbuf,offset:u64,saved:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(table:readbuf,offset:u64,saved:readbuf)
+  zero:u64 = const() {"value":0}
+  width:u64 = const() {"value":48}
+  word:u64 = const() {"value":8}
+  jump scan(table,offset,saved,zero,width,word)
+block scan(data:readbuf,ptr:u64,record:readbuf,i:u64,n:u64,inc:u64)
+  at:u64 = int.add.wrap(ptr,i)
+  current:u64 = call(data,at) {"function":"fair_get64"}
+  prior:u64 = call(record,i) {"function":"fair_get64"}
+  equal:bool = compare.eq(current,prior)
+  next:u64 = int.add.wrap(i,inc)
+  again:bool = compare.lt(next,n)
+  branch equal advance(data,ptr,record,next,n,inc,again) fail()
+block advance(q:readbuf,p:u64,row:readbuf,k:u64,count:u64,step:u64,more:bool)
+  branch more scan(q,p,row,k,count,step) done()
+block done()
+  ok:u64 = const() {"value":1}
+  ret(ok)
+block fail()
+  bad:u64 = const() {"value":0}
+  ret(bad)
+end
+fn native_fair_sleep_v1(table:readbuf,slot:u64,slice:u64,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(table:readbuf,slot:u64,slice:u64,output:mutbuf)
+  width:usize = const() {"value":88}
+  capacity:usize = buffer.len(output)
+  bound:u64 = call(table) {"function":"fair_bound"}
+  local:bool = compare.lt(slot,bound)
+  fits:bool = compare.eq(capacity,width)
+  shape:bool = bool.and(local,fits)
+  branch shape inspect(table,bound,slot,slice,output) fail()
+block inspect(rows:readbuf,n:u64,index:u64,quantum:u64,dest:mutbuf)
+  step:u64 = const() {"value":48}
+  tail:u64 = const() {"value":40}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  invalid:u64 = const() {"value":18446744073709551615}
+  at:u64 = int.mul.wrap(index,step)
+  end:u64 = int.add.wrap(at,tail)
+  flag:u64 = call(rows,at) {"function":"fair_get64"}
+  remaining:u64 = call(rows,end) {"function":"fair_get64"}
+  cap:u64 = call(remaining,quantum) {"function":"lag_cap"}
+  origin:u64 = call(rows,n) {"function":"fair_origin"}
+  sum:u64 = call(rows,n,origin,zero) {"function":"fair_stat"}
+  mass:u64 = call(rows,n,origin,one) {"function":"fair_stat"}
+  live:bool = compare.eq(flag,one)
+  valid:bool = compare.ne(mass,invalid)
+  active:bool = compare.ne(mass,zero)
+  size_ok:bool = compare.ne(cap,zero)
+  known:bool = bool.and(valid,active)
+  duration:bool = bool.and(size_ok,live)
+  allowed:bool = bool.and(known,duration)
+  branch allowed account(rows,at,index,quantum,cap,dest,origin,sum,mass,remaining) fail()
+block account(src:readbuf,p:u64,id:u64,size:u64,limit:u64,target:mutbuf,base:u64,total:u64,load:u64,work:u64)
+  nice_off:u64 = const() {"value":8}
+  cpu_off:u64 = const() {"value":16}
+  v_off:u64 = const() {"value":24}
+  r_off:u64 = const() {"value":32}
+  ptr_n:u64 = int.add.wrap(p,nice_off)
+  ptr_c:u64 = int.add.wrap(p,cpu_off)
+  ptr_v:u64 = int.add.wrap(p,v_off)
+  ptr_r:u64 = int.add.wrap(p,r_off)
+  nice:u64 = call(src,ptr_n) {"function":"fair_get64"}
+  cpu:u64 = call(src,ptr_c) {"function":"fair_get64"}
+  whole:u64 = call(src,ptr_v) {"function":"fair_get64"}
+  carry:u64 = call(src,ptr_r) {"function":"fair_get64"}
+  w:u64 = call(nice) {"function":"native_fair_weight_v1"}
+  lower:u64 = int.div.checked(total,load)
+  fine:u64 = int.rem.checked(total,load)
+  major:u64 = int.mul.wrap(lower,w)
+  minor:u64 = int.mul.wrap(fine,w)
+  fraction:u64 = int.div.checked(minor,load)
+  residue:u64 = int.rem.checked(minor,load)
+  average:u64 = int.add.wrap(major,fraction)
+  offset:u64 = int.sub.wrap(whole,base)
+  product:u64 = int.mul.wrap(offset,w)
+  score:u64 = int.add.wrap(product,carry)
+  nil:u64 = const() {"value":0}
+  unit:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  negative:bool = compare.lt(average,score)
+  nonzero:bool = compare.ne(residue,nil)
+  leading:u64 = select(negative,score,average)
+  trailing:u64 = select(negative,average,score)
+  gap:u64 = int.sub.wrap(leading,trailing)
+  adjust:bool = bool.and(negative,nonzero)
+  digit:u64 = select(adjust,unit,nil)
+  magnitude:u64 = int.sub.wrap(gap,digit)
+  direction:u64 = select(negative,two,unit)
+  flat:bool = compare.eq(magnitude,nil)
+  sign:u64 = select(flat,nil,direction)
+  clamp:bool = compare.gt(magnitude,limit)
+  saved:u64 = select(clamp,limit,magnitude)
+  clipped:u64 = select(clamp,unit,nil)
+  jump emit(target,nil,nice,cpu,whole,carry,work,id,size,sign,saved,clipped,unit)
+block emit(out:mutbuf,off:u64,priority:u64,elapsed:u64,value:u64,part:u64,left:u64,k:u64,period:u64,side:u64,amount:u64,truncated:u64,success:u64)
+  pos0:u64 = const() {"value":0}
+  wrote0:u32 = call(out,pos0,off) {"function":"fair_put64"}
+  pos1:u64 = const() {"value":8}
+  wrote1:u32 = call(out,pos1,priority) {"function":"fair_put64"}
+  pos2:u64 = const() {"value":16}
+  wrote2:u32 = call(out,pos2,elapsed) {"function":"fair_put64"}
+  pos3:u64 = const() {"value":24}
+  wrote3:u32 = call(out,pos3,value) {"function":"fair_put64"}
+  pos4:u64 = const() {"value":32}
+  wrote4:u32 = call(out,pos4,part) {"function":"fair_put64"}
+  pos5:u64 = const() {"value":40}
+  wrote5:u32 = call(out,pos5,left) {"function":"fair_put64"}
+  pos6:u64 = const() {"value":48}
+  wrote6:u32 = call(out,pos6,k) {"function":"fair_put64"}
+  pos7:u64 = const() {"value":56}
+  wrote7:u32 = call(out,pos7,period) {"function":"fair_put64"}
+  pos8:u64 = const() {"value":64}
+  wrote8:u32 = call(out,pos8,side) {"function":"fair_put64"}
+  pos9:u64 = const() {"value":72}
+  wrote9:u32 = call(out,pos9,amount) {"function":"fair_put64"}
+  pos10:u64 = const() {"value":80}
+  wrote10:u32 = call(out,pos10,truncated) {"function":"fair_put64"}
+  ret(success)
+block fail()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
+fn native_fair_wake_v1(table:readbuf,saved:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(table:readbuf,saved:readbuf,output:mutbuf)
+  width:usize = const() {"value":88}
+  row_size:usize = const() {"value":48}
+  length:usize = buffer.len(saved)
+  capacity:usize = buffer.len(output)
+  exact:bool = compare.eq(length,width)
+  fits:bool = compare.eq(capacity,row_size)
+  shape:bool = bool.and(exact,fits)
+  branch shape inspect(table,saved,output) fail()
+block inspect(rows:readbuf,record:readbuf,target:mutbuf)
+  size:u64 = const() {"value":48}
+  zero:u64 = const() {"value":0}
+  count:u64 = call(rows) {"function":"fair_bound"}
+  slot:u64 = call(record,size) {"function":"fair_get64"}
+  flag:u64 = call(record,zero) {"function":"fair_get64"}
+  local:bool = compare.lt(slot,count)
+  asleep:bool = compare.eq(flag,zero)
+  offset:u64 = int.mul.wrap(slot,size)
+  entry_ok:bool = bool.and(asleep,local)
+  branch entry_ok validate(rows,count,record,target,offset,zero) fail()
+block validate(q:readbuf,n:u64,rec:readbuf,dest:mutbuf,ptr:u64,z:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  max:u64 = const() {"value":18446744073709551615}
+  o_req:u64 = const() {"value":40}
+  o_slice:u64 = const() {"value":56}
+  o_sign:u64 = const() {"value":64}
+  o_mag:u64 = const() {"value":72}
+  o_clip:u64 = const() {"value":80}
+  req:u64 = call(rec,o_req) {"function":"fair_get64"}
+  slice:u64 = call(rec,o_slice) {"function":"fair_get64"}
+  sign:u64 = call(rec,o_sign) {"function":"fair_get64"}
+  units:u64 = call(rec,o_mag) {"function":"fair_get64"}
+  clipped:u64 = call(rec,o_clip) {"function":"fair_get64"}
+  cap:u64 = call(req,slice) {"function":"lag_cap"}
+  seen:u64 = call(q,ptr,rec) {"function":"lag_same"}
+  origin:u64 = call(q,n) {"function":"fair_origin"}
+  sum:u64 = call(q,n,origin,z) {"function":"fair_stat"}
+  total:u64 = call(q,n,origin,one) {"function":"fair_stat"}
+  valid:bool = compare.ne(total,max)
+  same:bool = compare.eq(seen,one)
+  allowed:bool = compare.ne(cap,z)
+  limited:bool = compare.le(units,cap)
+  full:bool = compare.eq(units,cap)
+  off:bool = compare.eq(clipped,z)
+  on:bool = compare.eq(clipped,one)
+  saturated:bool = bool.and(full,on)
+  clamp_ok:bool = bool.or(off,saturated)
+  within:bool = compare.le(sign,two)
+  empty:bool = compare.eq(units,z)
+  expected:u64 = select(empty,z,one)
+  positive:bool = compare.ne(sign,z)
+  actual:u64 = select(positive,one,z)
+  consistent:bool = compare.eq(expected,actual)
+  a:bool = bool.and(valid,same)
+  b:bool = bool.and(allowed,limited)
+  c:bool = bool.and(clamp_ok,within)
+  d:bool = bool.and(c,consistent)
+  e:bool = bool.and(a,b)
+  checked:bool = bool.and(d,e)
+  branch checked prepare(q,n,rec,dest,req,origin,sum,total,sign,units,z,one,two) fail()
+block prepare(data:readbuf,amount:u64,r:readbuf,out:mutbuf,request:u64,minimum:u64,acc:u64,mass:u64,direction:u64,lag:u64,blank:u64,unit:u64,pair:u64)
+  o_n:u64 = const() {"value":8}
+  o_c:u64 = const() {"value":16}
+  o_v:u64 = const() {"value":24}
+  o_r:u64 = const() {"value":32}
+  nice:u64 = call(r,o_n) {"function":"fair_get64"}
+  cpu:u64 = call(r,o_c) {"function":"fair_get64"}
+  old_v:u64 = call(r,o_v) {"function":"fair_get64"}
+  old_r:u64 = call(r,o_r) {"function":"fair_get64"}
+  weight:u64 = call(nice) {"function":"native_fair_weight_v1"}
+  idle:bool = compare.eq(mass,blank)
+  debt:bool = compare.eq(direction,pair)
+  branch idle check(data,amount,out,nice,cpu,request,old_v,old_r,weight) restore(data,amount,out,nice,cpu,request,minimum,acc,mass,lag,weight,debt,blank,unit)
+block restore(list:readbuf,num:u64,answer:mutbuf,priority:u64,spent:u64,duration:u64,anchor:u64,weighted:u64,others:u64,absolute:u64,w:u64,negative:bool,nil:u64,inc:u64)
+  mean_offset:u64 = int.div.checked(weighted,others)
+  fraction:u64 = int.rem.checked(weighted,others)
+  mean:u64 = int.add.wrap(anchor,mean_offset)
+  tail:u64 = int.mul.wrap(fraction,w)
+  enlarged:u64 = int.add.wrap(others,w)
+  correction:u64 = int.mul.wrap(absolute,enlarged)
+  above:bool = compare.gt(correction,tail)
+  high:u64 = select(above,correction,tail)
+  low:u64 = select(above,tail,correction)
+  gap:u64 = int.sub.wrap(high,low)
+  added:u64 = int.add.wrap(tail,correction)
+  raw:u64 = select(negative,added,gap)
+  quotient:u64 = int.div.checked(raw,others)
+  residue:u64 = int.rem.checked(raw,others)
+  nonzero:bool = compare.ne(residue,nil)
+  up:bool = bool.or(negative,above)
+  increment:bool = bool.and(up,nonzero)
+  adjust:u64 = select(increment,inc,nil)
+  ticks:u64 = int.add.wrap(quotient,adjust)
+  major:u64 = int.div.checked(ticks,w)
+  minor:u64 = int.rem.checked(ticks,w)
+  borrow:bool = compare.ne(minor,nil)
+  extra:u64 = select(borrow,inc,nil)
+  reduction:u64 = int.add.wrap(major,extra)
+  difference:u64 = int.sub.wrap(w,minor)
+  part:u64 = select(borrow,difference,nil)
+  debt_flag:u64 = select(negative,inc,nil)
+  deficit:bool = compare.eq(debt_flag,nil)
+  below:bool = bool.and(deficit,above)
+  branch below subtract(list,num,answer,priority,spent,duration,mean,reduction,part,w) add(list,num,answer,priority,spent,duration,mean,major,minor,w)
+block subtract(ar:readbuf,length_rows:u64,res:mutbuf,nice_s:u64,time_s:u64,left_s:u64,centre:u64,loss:u64,rem_s:u64,w_s:u64)
+  sufficient:bool = compare.ge(centre,loss)
+  reduced:u64 = int.sub.wrap(centre,loss)
+  branch sufficient check(ar,length_rows,res,nice_s,time_s,left_s,reduced,rem_s,w_s) fail()
+block add(ar_a:readbuf,rows_a:u64,res_a:mutbuf,nice_a:u64,time_a:u64,left_a:u64,centre_a:u64,gain:u64,rem_a:u64,w_a:u64)
+  advanced:u64 = int.add.wrap(centre_a,gain)
+  bounded:bool = compare.ge(advanced,centre_a)
+  branch bounded check(ar_a,rows_a,res_a,nice_a,time_a,left_a,advanced,rem_a,w_a) fail()
+block check(items:readbuf,limit:u64,result:mutbuf,level:u64,used:u64,remaining:u64,value:u64,carry:u64,factor:u64)
+  scale:u64 = const() {"value":1024}
+  first:u64 = const() {"value":1}
+  valid_span:u64 = call(items,limit,value) {"function":"lag_span"}
+  scaled:u64 = int.mul.wrap(remaining,scale)
+  numerator:u64 = int.add.wrap(scaled,carry)
+  delta:u64 = int.div.checked(numerator,factor)
+  deadline:u64 = int.add.wrap(value,delta)
+  next_cpu:u64 = int.add.wrap(used,remaining)
+  near:bool = compare.eq(valid_span,first)
+  fits_v:bool = compare.ge(deadline,value)
+  fits_c:bool = compare.ge(next_cpu,used)
+  times:bool = bool.and(fits_v,fits_c)
+  possible:bool = bool.and(times,near)
+  branch possible emit(result,first,level,used,value,carry,remaining) fail()
+block emit(destination:mutbuf,active:u64,new_n:u64,new_c:u64,new_v:u64,new_r:u64,new_d:u64)
+  pos0:u64 = const() {"value":0}
+  wrote0:u32 = call(destination,pos0,active) {"function":"fair_put64"}
+  pos1:u64 = const() {"value":8}
+  wrote1:u32 = call(destination,pos1,new_n) {"function":"fair_put64"}
+  pos2:u64 = const() {"value":16}
+  wrote2:u32 = call(destination,pos2,new_c) {"function":"fair_put64"}
+  pos3:u64 = const() {"value":24}
+  wrote3:u32 = call(destination,pos3,new_v) {"function":"fair_put64"}
+  pos4:u64 = const() {"value":32}
+  wrote4:u32 = call(destination,pos4,new_r) {"function":"fair_put64"}
+  pos5:u64 = const() {"value":40}
+  wrote5:u32 = call(destination,pos5,new_d) {"function":"fair_put64"}
+  ret(active)
+block fail()
+  rejected:u64 = const() {"value":0}
+  ret(rejected)
+end
