@@ -1,0 +1,132 @@
+(function buildTaskSlotSourceConformance(I) {
+  const header="hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports(probe)\n";
+  const fn=(name,params,result,effects,blocks)=>"fn "+name+"("+params.map(x=>x.join(":")).join(",")+") -> ("+result+") effects("+effects.join(",")+") entry(start)\n"+blocks.map(b=>"block "+b.name+"("+b.params.map(x=>x.join(":")).join(",")+")\n"+b.lines.map(x=>"  "+x+"\n").join("")).join("")+"end\n";
+  const block=(params,lines,name="start")=>({name,params,lines});
+  const f=(name,params,result,effects,blocks)=>({name,params,result,effects,blocks});
+  const pack=fs=>({source:header+fs.map(x=>fn(x.name,x.params,x.result,x.effects,x.blocks)).join(""),contract:{exports:["probe"],functions:fs.map(x=>({name:x.name,parameters:x.params.map(y=>y[1]),result:x.result,effects:x.effects}))}});
+  const scalar=(type,value)=>({type,value:type==="bool"?value:String(value)});
+  const runtime=[],rejects=[];
+  const rt=(id,fs,args,expected,extra={})=>runtime.push({id,...pack(fs),arguments:args,backings:[],regions:[],expected,...extra});
+  const reject=(id,fs,error,change=null)=>{const p=pack(fs);if(change)p.source=change(p.source);rejects.push({id,...p,expected_error:error});};
+  const c=(name,type,value)=>name+":"+type+" = const() "+JSON.stringify({value});
+  const u=(name,value)=>name+":u64 = const() {\"value\":"+String(value)+"}";
+  const pbool=[f("probe",[["x","bool"],["y","bool"]],"bool",[],[block([["x","bool"],["y","bool"]],["a:bool = bool.and(x,y)","b:bool = bool.or(a,x)","ret(b)"])])];
+  for(const x of [false,true])for(const y of [false,true])rt("bool-arguments-"+Number(x)+Number(y),pbool,[scalar("bool",x),scalar("bool",y)],{return:scalar("bool",x),instructions:3,blocks:1,frames:1,memory_events:[],stores:[],loans:0});
+  const boolconst=[f("probe",[],"bool",[],[block([],[c("a","bool",true),c("b","bool",false),"v:bool = bool.and(a,b)","ret(v)"])])];
+  rt("boolean-json-constant-and-return",boolconst,[],{return:scalar("bool",false),instructions:4,blocks:1,frames:1,memory_events:[],stores:[],loans:0});
+  const raw=[f("probe",[["x","u64"]],"u64",[],[block([["x","u64"]],["ret(x)"])])];
+  for(const n of ["0","4294967296","9007199254740993","18446744073709551615"])rt("raw-u64-"+n,raw,[scalar("u64",n)],{return:scalar("u64",n),instructions:1,blocks:1,frames:1,memory_events:[],stores:[],loans:0});
+  const arith=(op,a,b)=>[f("probe",[],"u32",op.includes("checked")?["trap"]:[],[block([],[c("a","u32",a),c("b","u32",b),"v:u32 = "+op+"(a,b)","ret(v)"])])];
+  rt("u32-wrap-add",arith("int.add.wrap",4294967295,1),[],{return:scalar("u32",0),instructions:4,blocks:1,frames:1,memory_events:[],stores:[],loans:0});
+  rt("u32-wrap-multiply",arith("int.mul.wrap",4294967295,2),[],{return:scalar("u32",4294967294),instructions:4,blocks:1,frames:1,memory_events:[],stores:[],loans:0});
+  rt("u32-shift31",arith("int.shl.checked",1,31),[],{return:scalar("u32",2147483648),instructions:4,blocks:1,frames:1,memory_events:[],stores:[],loans:0});
+  const call=[f("probe",[],"u64",[],[block([],["v:u64 = call() {\"function\":\"child\"}","ret(v)"])]),f("child",[],"u64",[],[block([],[u("v","18446744073709551615"),"ret(v)"])])];
+  rt("call-return-full-u64",call,[],{return:scalar("u64","18446744073709551615"),instructions:4,blocks:2,frames:2,memory_events:[],stores:[],loans:0},{fuel:4,block_fuel:2});
+  rt("transitive-instruction-exhaustion",call,[],{error:"transitive instruction fuel",delta:{calls:1,returns:0,instructions:3,blocks:2,internal_calls:1,loads:0,stores:0,loans_started:0,loans_ended:0}},{fuel:2});
+  rt("transitive-block-exhaustion",call,[],{error:"transitive block fuel",delta:{calls:1,returns:0,instructions:1,blocks:2,internal_calls:1,loads:0,stores:0,loans_started:0,loans_ended:0}},{block_fuel:1});
+  const four=[f("probe",[],"u64",[],[block([],["v:u64 = call() {\"function\":\"level1\"}","ret(v)"])]),
+    f("level1",[],"u64",[],[block([],["x:u32 = call() {\"function\":\"level2\"}","v:u64 = int.cast(x) {\"mode\":\"wrap\"}","ret(v)"])]),
+    f("level2",[],"u32",[],[block([],["c:bool = call() {\"function\":\"level3\"}","branch c yes() no()"]),block([],[c("y","u32",4294967295),"ret(y)"],"yes"),block([],[c("n","u32",0),"ret(n)"],"no")]),
+    f("level3",[],"bool",[],[block([],[c("v","bool",true),"ret(v)"])])];
+  rt("four-frames-bool-u32-u64-returns",four,[],{return:scalar("u64",4294967295),instructions:11,blocks:5,frames:4,memory_events:[],stores:[],loans:0});
+  const basic=[f("probe",[["a","mutbuf"]],"u64",["read","write","trap"],[block([["a","mutbuf"]],[
+    "loan:readbuf = borrow.read(a)",c("at","usize",0),"v:u8 = buffer.load(loan,at)","length:usize = buffer.len(a)","_ = loan.end(loan)","_ = buffer.store(a,at,v)","r:u64 = int.cast(v) {\"mode\":\"wrap\"}","ret(r)"])])];
+  rt("borrow-parent-length-end-store",basic,[{region:0}],{return:scalar("u64",165),instructions:8,blocks:1,frames:1,memory_events:[["load",0,0,165],["store",0,0,165]],stores:[[0,0,165]],loans:1},
+    {backings:[{hex:"c1a5d2",mutable:true}],regions:[{backing:0,offset:1,length:1,readonly:false}],expected_backings:["c1a5d2"]});
+  const nested=[f("probe",[["a","mutbuf"]],"u64",["read","trap"],[block([["a","mutbuf"]],[
+    "one:readbuf = borrow.read(a)","two:readbuf = borrow.read(a)","three:readbuf = borrow.read(one)",
+    c("at","usize",0),"v:u8 = buffer.load(three,at)","_ = loan.end(three)","_ = loan.end(two)","_ = loan.end(one)",
+    "r:u64 = int.cast(v) {\"mode\":\"wrap\"}","ret(r)"])])];
+  rt("readonly-siblings-and-nested-reborrow",nested,[{region:0}],{return:scalar("u64",231),instructions:10,blocks:1,frames:1,memory_events:[["load",0,0,231]],stores:[],loans:3},
+    {backings:[{hex:"e7",mutable:true}],regions:[{backing:0,offset:0,length:1,readonly:false}]});
+  const borrowedCall=[
+    f("probe",[["a","mutbuf"]],"u64",["read","trap"],[block([["a","mutbuf"]],["one:readbuf = borrow.read(a)","v:u64 = call(one) {\"function\":\"child\"}","_ = loan.end(one)","ret(v)"])]),
+    f("child",[["b","readbuf"]],"u64",["read","trap"],[block([["b","readbuf"]],["two:readbuf = borrow.read(b)",c("at","usize",0),"v:u8 = buffer.load(two,at)","_ = loan.end(two)","r:u64 = int.cast(v) {\"mode\":\"wrap\"}","ret(r)"])])];
+  rt("callee-local-borrow-preserves-caller-loan",borrowedCall,[{region:0}],{return:scalar("u64",128),instructions:10,blocks:2,frames:2,memory_events:[["load",0,0,128]],stores:[],loans:2,loan_parent_ids:[null,1]},
+    {backings:[{hex:"80",mutable:true}],regions:[{backing:0,offset:0,length:1,readonly:false}]});
+  const three=[f("probe",[["r","readbuf"],["a","mutbuf"],["b","mutbuf"]],"u64",["read","write","trap"],[block([["r","readbuf"],["a","mutbuf"],["b","mutbuf"]],[
+    "loan:readbuf = borrow.read(a)",c("at","usize",0),"x:u8 = buffer.load(r,at)","y:u8 = buffer.load(loan,at)","_ = loan.end(loan)","_ = buffer.store(a,at,x)","_ = buffer.store(b,at,y)",u("zero",0),"ret(zero)"])])];
+  rt("three-disjoint-regions-full-ordered-events",three,[{region:0},{region:1},{region:2}],{return:scalar("u64",0),instructions:9,blocks:1,frames:1,memory_events:[["load",0,0,17],["load",1,0,34],["store",1,0,17],["store",2,0,34]],stores:[[1,0,17],[2,0,34]],loans:1},
+    {backings:[{hex:"c011c122c233c3",mutable:true}],regions:[{backing:0,offset:1,length:1,readonly:true},{backing:0,offset:3,length:1,readonly:false},{backing:0,offset:5,length:1,readonly:false}],expected_backings:["c011c111c222c3"]});
+  const lengths=[f("probe",[["r","readbuf"],["a","mutbuf"],["b","mutbuf"]],"u64",[],[block([["r","readbuf"],["a","mutbuf"],["b","mutbuf"]],["n:usize = buffer.len(r)","v:u64 = int.cast(n) {\"mode\":\"wrap\"}","ret(v)"])])];
+  rt("empty-interior-region-has-no-overlap",lengths,[{region:0},{region:1},{region:2}],{return:scalar("u64",0),instructions:3,blocks:1,frames:1,memory_events:[],stores:[],loans:0},
+    {backings:[{hex:"11223344",mutable:true}],regions:[{backing:0,offset:2,length:0,readonly:true},{backing:0,offset:0,length:4,readonly:false},{backing:0,offset:4,length:0,readonly:false}]});
+  const readonlyAliases=[f("probe",[["a","readbuf"],["b","readbuf"]],"u64",["read","trap"],[block([["a","readbuf"],["b","readbuf"]],[c("at","usize",0),"x:u8 = buffer.load(a,at)","y:u8 = buffer.load(b,at)","v:u64 = int.cast(y) {\"mode\":\"wrap\"}","ret(v)"])])];
+  rt("readonly-shared-public-root",readonlyAliases,[{region:0},{region:1}],{return:scalar("u64",254),instructions:5,blocks:1,frames:1,memory_events:[["load",0,0,254],["load",1,0,254]],stores:[],loans:0},
+    {backings:[{hex:"fe",mutable:false}],regions:[{backing:0,offset:0,length:1,readonly:true},{backing:0,offset:0,length:1,readonly:true}]});
+  const zeroDelta={calls:0,returns:0,instructions:0,blocks:0,internal_calls:0,loads:0,stores:0,loans_started:0,loans_ended:0};
+  rt("mutable-readonly-overlap-refused-before-entry",three,[{region:0},{region:1},{region:2}],{error:"runtime exclusive roots overlap",delta:zeroDelta},
+    {backings:[{hex:"112233",mutable:true}],regions:[{backing:0,offset:0,length:2,readonly:true},{backing:0,offset:1,length:1,readonly:false},{backing:0,offset:2,length:1,readonly:false}]});
+  rt("mutable-mutable-overlap-refused-before-entry",three,[{region:0},{region:1},{region:2}],{error:"runtime exclusive roots overlap",delta:zeroDelta},
+    {backings:[{hex:"112233",mutable:true}],regions:[{backing:0,offset:0,length:1,readonly:true},{backing:0,offset:1,length:2,readonly:false},{backing:0,offset:2,length:1,readonly:false}]});
+  rt("readonly-capability-cannot-satisfy-mutbuf",basic,[{region:0}],{error:"mutable public backing permission",delta:zeroDelta},
+    {backings:[{hex:"99",mutable:true}],regions:[{backing:0,offset:0,length:1,readonly:true}]});
+  for(const [field,value]of [["fuel",0],["fuel",65537],["fuel",true],["block_fuel",0],["block_fuel",8193],["block_fuel",true]])rt("bad-"+field+"-"+String(value),call,[],{error:field==="fuel"?"bounded requested instruction fuel":"bounded requested block fuel",delta:zeroDelta},{[field]:value});
+  rt("integer-is-not-boolean-argument",pbool,[{type:"bool",value:1},scalar("bool",false)],{error:"exact canonical boolean",delta:zeroDelta});
+  for(const [name,fs,expected]of [["u32",arith("int.shl.checked",1,32),"checked declared-width shift"],["u8",[f("probe",[],"u8",["trap"],[block([],[c("a","u8",1),c("b","u8",8),"v:u8 = int.shl.checked(a,b)","ret(v)"])])],"checked declared-width shift"]]){
+    rt(name+"-shift-count-refusal",fs,[],{error:expected,delta:{calls:1,returns:0,instructions:3,blocks:1,internal_calls:0,loads:0,stores:0,loans_started:0,loans_ended:0}});
+  }
+  const loadEmpty=[f("probe",[["a","readbuf"]],"u64",["read","trap"],[block([["a","readbuf"]],[c("at","usize",0),"v:u8 = buffer.load(a,at)","r:u64 = int.cast(v) {\"mode\":\"wrap\"}","ret(r)"])])];
+  rt("zero-length-load-traps-before-any-read",loadEmpty,[{region:0}],{error:"checked byte load",delta:{calls:1,returns:0,instructions:2,blocks:1,internal_calls:0,loads:0,stores:0,loans_started:0,loans_ended:0}},
+    {backings:[{hex:"",mutable:false}],regions:[{backing:0,offset:0,length:0,readonly:true}]});
+  const store=[f("probe",[["a","mutbuf"]],"u64",["write","trap"],[block([["a","mutbuf"]],[c("at","usize",0),c("byte","u8",42),"_ = buffer.store(a,at,byte)",u("v",0),"ret(v)"])])];
+  rt("zero-length-store-traps-before-write",store,[{region:0}],{error:"checked byte store",delta:{calls:1,returns:0,instructions:3,blocks:1,internal_calls:0,loads:0,stores:0,loans_started:0,loans_ended:0}},
+    {backings:[{hex:"",mutable:true}],regions:[{backing:0,offset:0,length:0,readonly:false}]});
+  rt("fuel-abort-preserves-actual-prior-write",store,[{region:0}],{error:"transitive instruction fuel",delta:{calls:1,returns:0,instructions:4,blocks:1,internal_calls:0,loads:0,stores:1,loans_started:0,loans_ended:0}},
+    {fuel:3,backings:[{hex:"cc11dd",mutable:true}],regions:[{backing:0,offset:1,length:1,readonly:false}],expected_backings:["cc2add"]});
+  const replace=(a,b)=>s=>{if(s.split(a).length!==2)throw Error("fixture unique replacement "+a);return s.replace(a,b);};
+  const ins=lines=>[f("probe",[["a","mutbuf"]],"u64",["read","write","trap"],[block([["a","mutbuf"]],[...lines,u("z",0),"ret(z)"])])];
+  reject("parent-load-while-readonly-child-live",ins(["l:readbuf = borrow.read(a)",c("at","usize",0),"v:u8 = buffer.load(a,at)","_ = loan.end(l)"]),"parent suspended");
+  reject("parent-store-while-readonly-child-live",ins(["l:readbuf = borrow.read(a)",c("at","usize",0),c("v","u8",0),"_ = buffer.store(a,at,v)","_ = loan.end(l)"]),"parent suspended");
+  reject("end-formal-mutbuf",ins(["_ = loan.end(a)"]),"callee cannot end");
+  reject("double-end",ins(["l:readbuf = borrow.read(a)","_ = loan.end(l)","_ = loan.end(l)"]),"live view operand");
+  reject("use-after-loan-end",ins(["l:readbuf = borrow.read(a)","_ = loan.end(l)",c("at","usize",0),"v:u8 = buffer.load(l,at)"]),"live view operand");
+  reject("end-parent-before-child",ins(["l:readbuf = borrow.read(a)","q:readbuf = borrow.read(l)","_ = loan.end(l)","_ = loan.end(q)"]),"end children");
+  reject("live-loan-at-return",ins(["l:readbuf = borrow.read(a)"]),"all derived loans end");
+  reject("readonly-store",ins(["l:readbuf = borrow.read(a)",c("at","usize",0),c("v","u8",0),"_ = buffer.store(l,at,v)","_ = loan.end(l)"]),"typed byte store");
+  reject("scalar-borrow",ins([u("n",0),"l:readbuf = borrow.read(n)","_ = loan.end(l)"]),"whole readonly reborrow");
+  reject("wrong-borrow-result-type",ins(["l:mutbuf = borrow.read(a)","_ = loan.end(l)"]),"whole readonly reborrow");
+  reject("borrow-with-annotation",basic,"whole readonly reborrow",replace("borrow.read(a)","borrow.read(a) {\"unexpected\":0}"));
+  reject("end-with-annotation",basic,"unrecognized instruction",replace("loan.end(loan)","loan.end(loan) {\"unexpected\":0}"));
+  reject("bool-integer-literal",boolconst,"exactly typed scalar constant",replace('{"value":true}','{"value":1}'));
+  reject("integer-boolean-literal",arith("int.add.wrap",4294967295,1),"exactly typed scalar constant",replace('{"value":4294967295}','{"value":true}'));
+  reject("u32-literal-overflow",arith("int.add.wrap",4294967295,1),"exactly typed scalar constant",replace('{"value":4294967295}','{"value":4294967296}'));
+  reject("u64-literal-overflow",raw,"exactly typed scalar constant",replace("  ret(x)","  y:u64 = const() {\"value\":18446744073709551616}\n  ret(y)"));
+  reject("duplicate-annotation-key",boolconst,"duplicate annotation key",replace('{"value":true}','{"value":true,"value":false}'));
+  reject("bool-arithmetic-width-confusion",pbool,"same-width bit operation",replace("bool.and(x,y)","bit.and(x,y)"));
+  reject("boolean-op-on-u64",raw,"exact boolean operation",replace("  ret(x)","  y:bool = bool.and(x,x)\n  ret(x)"));
+  reject("wrong-u32-return",arith("int.add.wrap",4294967295,1),"exact scalar return type",replace("  ret(v)","  wrong:bool = const() {\"value\":false}\n  ret(wrong)"));
+  reject("unknown-call",call,"known local callee",replace('"function":"child"','"function":"missing"'));
+  reject("wrong-call-result",call,"complete typed call",replace("v:u64 = call()","v:bool = call()"));
+  reject("call-cannot-end-caller-formal",borrowedCall,"callee cannot end",replace("two:readbuf = borrow.read(b)","two:readbuf = borrow.read(b)\n  _ = loan.end(b)"));
+  const parentCall=[f("probe",[["a","mutbuf"]],"u64",["read","trap"],[block([["a","mutbuf"]],["l:readbuf = borrow.read(a)","v:u64 = call(a) {\"function\":\"child\"}","_ = loan.end(l)","ret(v)"])]),f("child",[["a","mutbuf"]],"u64",[],[block([["a","mutbuf"]],[u("z",0),"ret(z)"])])];
+  reject("parent-call-while-child-live",parentCall,"parent suspended");
+  const aliasCall=[f("probe",[["a","mutbuf"]],"u64",[],[block([["a","mutbuf"]],["v:u64 = call(a,a) {\"function\":\"child\"}","ret(v)"])]),f("child",[["a","mutbuf"],["b","mutbuf"]],"u64",[],[block([["a","mutbuf"],["b","mutbuf"]],[u("z",0),"ret(z)"])])];
+  reject("exclusive-call-alias",aliasCall,"no aliased exclusive");
+  const loanEdge=[f("probe",[["a","mutbuf"]],"u64",[],[block([["a","mutbuf"]],["l:readbuf = borrow.read(a)","jump next(l)"]),block([["q","readbuf"]],[u("z",0),"ret(z)"],"next")])];
+  reject("derived-loan-cross-block",loanEdge,"all derived loans end");
+  const duplicateEdge=[f("probe",[["a","readbuf"]],"u64",[],[block([["a","readbuf"]],["jump next(a,a)"]),block([["b","readbuf"],["c","readbuf"]],[u("z",0),"ret(z)"],"next")])];
+  reject("duplicate-capability-across-edge",duplicateEdge,"no duplicate capability");
+  const wrongEdge=[f("probe",[["a","u64"]],"u64",[],[block([["a","u64"]],["jump next(a)"]),block([["b","u32"]],["z:u64 = int.cast(b) {\"mode\":\"wrap\"}","ret(z)"],"next")])];
+  reject("edge-scalar-width",wrongEdge,"all edge types");
+  reject("undefined-nonlocal-ssa",wrongEdge,"block-local SSA",replace("jump next(a)","jump next(undefined)"));
+  reject("missing-byte-read-effect",[f("probe",[["a","readbuf"]],"u64",[],[block([["a","readbuf"]],[c("at","usize",0),"v:u8 = buffer.load(a,at)","r:u64 = int.cast(v) {\"mode\":\"wrap\"}","ret(r)"])])],"byte load effects");
+  const missingEffect=JSON.parse(JSON.stringify(borrowedCall));missingEffect[0].effects=[];
+  reject("missing-callee-effect",missingEffect,"call effect inclusion");
+  reject("unknown-opcode",boolconst,"operation outside",replace("bool.and(a,b)","bool.nand(a,b)"));
+  reject("unreachable-private-helper",[...boolconst,f("unused",[],"u64",[],[block([],[u("z",0),"ret(z)"])])],"no unreachable private");
+  reject("recursive-local-call",[f("probe",[],"u64",[],[block([],["v:u64 = call() {\"function\":\"probe\"}","ret(v)"])])],"acyclic local calls");
+  const deep=Array.from({length:5},(_,i)=>f(i===0?"probe":"depth"+i,[],"u64",[],[block([],i===4?[u("v",0),"ret(v)"]:["v:u64 = call() {\"function\":\"depth"+(i+1)+"\"}","ret(v)"])]));
+  reject("five-frame-static-call-chain",deep,"four-frame static call bound");
+  reject("sixty-five-line-block",[f("probe",[],"u64",[],[block([],[...Array.from({length:64},(_,i)=>u("v"+i,0)),"ret(v0)"])])],"bounded instructions");
+  const many=Array.from({length:17},(_,i)=>["a"+i,"u64"]);
+  reject("seventeen-typed-function-parameters",[f("probe",many,"u64",[],[block(many,["ret(a0)"])])],"compiler typed and physical");
+  const views=Array.from({length:4},(_,i)=>["v"+i,"readbuf"]);
+  reject("public-more-than-six-physical-words",[f("probe",views,"u64",[],[block(views,[u("z",0),"ret(z)"])])],"qualified six-word public");
+  reject("missing-final-lf",boolconst,"complete bounded ASCII",s=>s.slice(0,-1));
+  reject("source-over-byte-bound",boolconst,"complete bounded ASCII",s=>s+" ".repeat(65537));
+  reject("source-over-line-bound",boolconst,"exact public profile",s=>s+"\n".repeat(1025));
+  reject("wrong-ordinary-HIA-profile",boolconst,"exact public profile",replace("hepta.hia.program.disjoint.v1","hepta.hia.program.v8"));
+  const all=[...runtime,...rejects];if(new Set(all.map(x=>x.id)).size!==all.length)throw Error("unique fixtures");
+  return {schema:"heptakernel.task-slot-source-vm.independent-conformance.v1",status:"PLANNED_NOT_EXECUTED",provenance:"Hand-specified existing-language semantics, distinct from the 535 task model outputs.",runtime_cases:runtime,parse_refusals:rejects,counts:{runtime_cases:runtime.length,parse_refusals:rejects.length,total:all.length},budgets:{instructions:65536,blocks:8192,active_frames:4,block_lines:64},subject_or_vm_executed:false};
+})

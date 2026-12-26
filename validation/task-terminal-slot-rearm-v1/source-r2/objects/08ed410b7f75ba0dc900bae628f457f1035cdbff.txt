@@ -1,0 +1,67 @@
+function deriveTaskSlotSourceR2Expectations(T,I){
+ "use strict";
+ const checks=[],same=(a,b)=>I.canonical(a)===I.canonical(b),ck=(check,ok)=>{if(!ok)throw Error("task source contract: "+check);checks.push({check,pass:true});};
+ const id3=x=>({bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob});
+ ck("fixed R2 driver complete original",I.gitBlob(T.driver)==="da960a6eaf70ef1aac005f3cdfcee421dbcb9257");
+ ck("fixed R2 ordinary request specification",I.gitBlob(T.spec)==="b8e922f4a176e00216e5f7dc952d167f4d2046dc");
+ ck("fixed full selection original",I.gitBlob(T.selection)==="b744ca12ff4075b7c1b4abcc27e60792d7596327");
+ const spec=JSON.parse(T.spec),sel=JSON.parse(T.selection);
+ for(const role of ["subject","vm","driver","conformance","case_part0","case_part1","case_part2"])ck("whole pinned input "+role,same(I.identity(T[role]),spec.inputs[role]));
+ ck("selection exact shape",same(Object.keys(sel).sort(),["case_identity","expected_counts","input_files","schema","subject_candidate"]));
+ ck("selection exact schema/candidate",sel.schema==="heptakernel.task-slot-source-validation.selection.v1"&&sel.subject_candidate===spec.core_final);
+ ck("selection case original identity",same(sel.case_identity,spec.case_identity));
+ ck("selection expected counts",same(sel.expected_counts,{task_cases:535,admitted:144,refused:391,runtime_conformance:37,parse_refusals:42}));
+ const material={};for(const item of spec.material){material[item.role]={basename:item.basename,...id3(item.identity)};}
+ material.driver={basename:spec.driver_basename,...id3(spec.inputs.driver)};
+ ck("all seven selection staged inputs exact",same(sel.input_files,material)&&Object.keys(material).length===7);
+ const complete=T.case_part0+T.case_part1+T.case_part2;
+ ck("entire original three-part 535 text",same(id3(I.identity(complete)),sel.case_identity));
+ const cases=JSON.parse(complete),con=JSON.parse(T.conformance),roots=["request","ledger","reply"];
+ ck("complete original535 schema/order",cases.schema==="heptakernel.task-rearm-source-plan.complete-535-inputs.v1"&&cases.case_count===535&&cases.cases.length===535&&same(cases.root_order,roots));
+ const ids=new Set();let admitted=0,refused=0,taskStores=0;
+ for(let j=0;j<cases.cases.length;j++){
+  const c=cases.cases[j],e=c.expected;
+  ck("case "+j+" exact ordinal and unique retained label",c.ordinal===j&&typeof c.id==="string"&&!ids.has(c.id));ids.add(c.id);
+  ck("case "+j+" exact decimal u64 expected result",typeof e.status_u64==="string"&&/^(?:0|[1-9][0-9]*)$/.test(e.status_u64)&&BigInt(e.status_u64)<(1n<<64n));
+  ck("case "+j+" three complete byte roots",same(Object.keys(c.input).sort(),roots.map(n=>n+"_hex").sort())&&same(Object.keys(e.after).sort(),roots.map(n=>n+"_hex").sort())&&roots.every(n=>typeof c.input[n+"_hex"]==="string"&&/^(?:[0-9a-f]{2})*$/.test(c.input[n+"_hex"])&&typeof e.after[n+"_hex"]==="string"&&/^(?:[0-9a-f]{2})*$/.test(e.after[n+"_hex"])&&c.input[n+"_hex"].length===e.after[n+"_hex"].length));
+  ck("case "+j+" readonly request preserved",c.input.request_hex===e.after.request_hex);
+  ck("case "+j+" complete expected ordered stores",Array.isArray(e.ordered_byte_stores)&&e.ordered_byte_stores.every(x=>same(Object.keys(x).sort(),["offset","root","value"])&&["ledger","reply"].includes(x.root)&&Number.isInteger(x.offset)&&x.offset>=0&&2*x.offset<c.input[x.root+"_hex"].length&&Number.isInteger(x.value)&&x.value>=0&&x.value<=255));
+  if(e.status_u64==="0")admitted++;else{refused++;ck("case "+j+" refusal retains complete roots and writes zero",e.ordered_byte_stores.length===0&&same(e.after,c.input));}
+  taskStores+=e.ordered_byte_stores.length;
+ }
+ ck("derived 535 complete census",admitted===144&&refused===391&&taskStores===17280);
+ const keys=["parses","calls","returns","instructions","blocks","internal_calls","loads","stores","loans_started","loans_ended"];
+ ck("exact VM complete counter literal",T.vm.includes('COUNTERS = {"parses": 0, "calls": 0, "returns": 0, "instructions": 0,\n            "blocks": 0, "internal_calls": 0, "loads": 0, "stores": 0,\n            "loans_started": 0, "loans_ended": 0}'));
+ ck("full79 language schema/count",con.schema==="heptakernel.task-slot-source-vm.independent-conformance.v1"&&same(con.counts,{runtime_cases:37,parse_refusals:42,total:79})&&con.runtime_cases.length===37&&con.parse_refusals.length===42);
+ const language={returns:0,entered_exceptions:0,preentry_refusals:0,calls:0,normal_stores:0,exception_stores:0,instructions:0,blocks:0,loads:0,loans_started:0,loans_ended:0,exceptional_delta:Object.fromEntries(keys.map(k=>[k,0]))},langIds=new Set(),exceptionRows=[];
+ for(const c of con.runtime_cases){
+  ck("language original unique label "+c.id,typeof c.id==="string"&&!langIds.has(c.id));langIds.add(c.id);
+  const e=c.expected;
+  if(Object.hasOwn(e,"error")){
+   ck("language complete exceptional delta "+c.id,typeof e.error==="string"&&same(Object.keys(e.delta).sort(),keys.filter(x=>x!=="parses").sort())&&Object.values(e.delta).every(x=>Number.isSafeInteger(x)&&x>=0));
+   ck("language exception call/return domain "+c.id,[0,1].includes(e.delta.calls)&&e.delta.returns===0);
+   if(e.delta.calls===0){language.preentry_refusals++;ck("preentry complete zero counters "+c.id,Object.values(e.delta).every(x=>x===0));}else language.entered_exceptions++;
+   for(const k of keys.filter(x=>x!=="parses"))language.exceptional_delta[k]+=e.delta[k];
+   language.calls+=e.delta.calls;language.exception_stores+=e.delta.stores;
+   for(const k of ["instructions","blocks","loads","loans_started","loans_ended"])language[k]+=e.delta[k];
+   exceptionRows.push({id:c.id,error:e.error,delta:{parses:0,...e.delta}});
+  }else{
+   ck("language normal complete expected fields "+c.id,Number.isSafeInteger(e.instructions)&&e.instructions>0&&Number.isSafeInteger(e.blocks)&&e.blocks>0&&Number.isSafeInteger(e.loans)&&e.loans>=0&&Array.isArray(e.memory_events)&&Array.isArray(e.stores));
+   ck("language exact typed return "+c.id,["u64","u32","u8","usize","bool"].includes(e.return.type)&&(e.return.type==="bool"?typeof e.return.value==="boolean":typeof e.return.value==="string"&&/^(?:0|[1-9][0-9]*)$/.test(e.return.value)));
+   language.calls++;language.returns++;language.normal_stores+=e.stores.length;language.instructions+=e.instructions;language.blocks+=e.blocks;language.loads+=e.memory_events.filter(x=>x[0]==="load").length;language.loans_started+=e.loans;language.loans_ended+=e.loans;
+  }
+ }
+ for(const c of con.parse_refusals){ck("parser original unique label "+c.id,typeof c.id==="string"&&!langIds.has(c.id)&&typeof c.expected_error==="string"&&typeof c.source==="string");langIds.add(c.id);}
+ ck("language real delta partition",language.returns===20&&language.entered_exceptions===7&&language.preentry_refusals===10&&language.calls===27&&language.normal_stores===3&&language.exception_stores===1);
+ const methods=Array.from(T.driver.matchAll(/^        def (test_[A-Za-z0-9_]+)\(self\):$/gm),m=>m[1]);
+ ck("five real unittest methods",same(methods,["test_00_frozen_helpers_and_interface","test_01_complete_535_original_task_cases","test_02_independent_language_runtime_cases","test_03_independent_parser_refusals","test_04_strict_observer_refusals"]));
+ ck("framework stream provenance",T.driver.includes("outcome = unittest.TextTestRunner(stream=test_log, verbosity=2).run(\n                unittest.defaultTestLoader.loadTestsFromTestCase(TaskSlotSourceControls))")&&T.driver.includes('"unittest.log": test_log.getvalue()'));
+ const observerLabels=Array.from(T.driver.matchAll(/mutations\.append\(\("([^"]+)"/g),m=>m[1]);
+ ck("ten observer mutations do not parse or rerun subject",observerLabels.length===10&&new Set(observerLabels).size===10&&T.driver.includes('"subject_rerun": False'));
+ ck("fresh file topology and modes",T.driver.includes("os.umask(0o077)")&&T.driver.includes('inputs_root, output = base.parent, base / "source-controls-r1"')&&T.driver.includes('for name in ("task-cases", "language-conformance", "observer-refusals")')&&T.driver.includes('for path in sorted(output.iterdir()):')&&T.driver.indexOf('for path in sorted(output.iterdir()):')<T.driver.indexOf('(output / "report.json").write_text'));
+ const quoted=key=>{const m=T.driver.match(new RegExp('^        "'+key+'": ("(?:[^"\\\\]|\\\\.)*"),?$','m'));ck("actual driver report literal "+key,!!m);return JSON.parse(m[1]);};
+ const expectedCounters={parses:1+con.runtime_cases.length+con.parse_refusals.length,calls:cases.cases.length+language.calls,returns:cases.cases.length+language.returns,stores:taskStores+language.normal_stores+language.exception_stores};
+ ck("independently derived actual driver asserted aggregate",same(expectedCounters,{parses:80,calls:562,returns:555,stores:17284}));
+ const result={schema:"heptakernel.task-slot-source-r2.frozen-report-expectations.v1",state:"STATIC_EXPECTATIONS_NOT_ACTUAL_OUTPUT",driver_identity:I.identity(T.driver),spec_identity:I.identity(T.spec),selection_identity:I.identity(T.selection),source_identity:id3(I.identity(T.subject)),consumer_identity:id3(I.identity(T.vm)),complete_cases_identity:sel.case_identity,input_pins:material,binding_identities:spec.binding_identities,base_basename:"task-terminal-slot-rearm-v1-source-r2",output_leaf:"source-controls-r1",critical_names:["report.json","inputs.json","unittest.stdout.txt","unittest.stderr.txt","unittest.log"],report_file_names:["inputs.json","language-conformance.jsonl","observer-refusals.jsonl","task-cases.jsonl","unittest.log","unittest.stderr.txt","unittest.stdout.txt"],raw_reported_rows:{"task-cases.jsonl":535,"language-conformance.jsonl":79,"observer-refusals.jsonl":10},counter_keys:keys,expected_counters:expectedCounters,language_partition:language,exception_rows:exceptionRows,task_counts:{cases:535,admitted,refused,ordered_stores:taskStores},bounds:{instruction_fuel:65536,block_fuel:8192,active_frames:4,physical_parameters:16,public_physical_parameters:6,instructions_per_block:64},subject_transitive_bounds:{instructions:13260,blocks:3110},unittest_methods:methods,unittest_class:"TaskSlotSourceControls",observer_labels:observerLabels,report_schema:"heptakernel.task-slot-source-validation.actual-report.v1",inputs_schema:"heptakernel.task-slot-source-validation.actual-inputs.v1",scope:quoted("scope"),observer_scope:quoted("observer_scope"),physical_reclamation:quoted("physical_reclamation"),framework_log_role:"unittest.log",inner_text_roles:["unittest.stdout.txt","unittest.stderr.txt"],process_stdout_role:"Printed summary; never a replacement for the framework stream",raw_body_qualification:"PENDING until complete original JSONL bytes are separately captured and verified"};
+ return {schema:"heptakernel.task-slot-source-r2.frozen-contract-derivation-review.v1",status:"PASS_STATIC_ONLY",checks,check_count:checks.length,contract:result,source_executed:false,new_H_calls:0,new_processes:0};
+}

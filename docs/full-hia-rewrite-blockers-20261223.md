@@ -56,6 +56,12 @@ The current workflow contains 83 named Make targets, adding the large-directory
 campaign to the historical 82-target audit. The 34 boots are cases within four
 guest campaigns and are never subtracted from the target inventory.
 
+## Checkpoint 235 — Consumed task-slot rearm R2 SOURCE qualification
+
+Consumed task-slot rearm now has one completed R2 SOURCE run: 535 target cases (144 admissions, 391 refusals), 79 language fixtures and 10 observer controls, with five actual unittest methods and zero failures/errors. Root verified the exact seven staged files and eighteen complete execution originals, including the unchanged process request, 753-byte unittest log, real empty logs and all 48 collector calls. Eleven frozen source/model/fixture files and a separate current qualification bring the retained source set to 1,062 paths. The 412-check aggregate review identifies the next integration requirement: new task generations must keep copied identity, saved frame, TLS ownership and real accounting coherent. [Current qualification and limits](https://github.com/TrillionniumFoundation/HeptaKernel/blob/main/docs/task-terminal-slot-rearm-v1-source-qualification.md). Raw-body and per-record qualifications, native/default integration and whole-Linux acceptance remain open.
+
+Evidence: [root result](../validation/task-terminal-slot-rearm-v1/source-r2/root-result.json), [root row map](../validation/task-terminal-slot-rearm-v1/source-r2/root-row-map.json), [root final](../validation/task-terminal-slot-rearm-v1/source-r2/root-final.json).
+
 ## Checkpoint 234 — Complete Hex SOURCE raw archives
 
 The complete Hex SOURCE raw outputs are now losslessly archived: **6 streams, 23,645,304 raw bytes, 5,744 LF rows, 1,558,772 gzip bytes, 29 original gzip pages and 9 actual binary objects**. Root replay reproduced all **513 byte checks**, including complete hashes, gzip CRC/ISIZE and LF counts. The corpus gzip is preserved in four contiguous parts; its whole Git identity is explicitly computed-only. The data-only archive process ran once and returned exit 0; the SOURCE producer was not rerun. The [archive replay guide](https://github.com/TrillionniumFoundation/HeptaKernel/blob/main/validation/linux-hex-source-raw-archives-v1/hex59-r1/REPLAY.md) and updated [Hex qualification](https://github.com/TrillionniumFoundation/HeptaKernel/blob/main/docs/linux-hex-source-qualification.md) provide the reconstruction entry points. All **1,050 retained source pins** and global completion gates remain unchanged.

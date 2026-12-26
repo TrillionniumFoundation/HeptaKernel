@@ -1,0 +1,287 @@
+{
+  "admission_order": [
+    "Check all exact root lengths before any payload access.",
+    "Validate request version, reserved word, nonzero expected epoch/incarnations, full-width PID ranges and new PID distinct from parent.",
+    "Call the complete unchanged original tw_ledger_valid.",
+    "Match expected registry epoch, parent PID/incarnation and consumed child PID/incarnation exactly.",
+    "Require canonical CONSUMED state 3.",
+    "Require current registry_epoch <= 18446744073709551612 and current child_incarnation < 18446744073709551615.",
+    "End the readonly ledger loan before any write."
+  ],
+  "baseline": {
+    "commit": "1e47d170fe0c77ca14e1ac8587d3d475e00a464a",
+    "repository": "TrillionniumFoundation/HeptaKernel",
+    "tree": "aace9cb5d51c42b9b28231d278754ee3d48a00ab"
+  },
+  "component_status": {
+    "bad_canonical_ledger": -5,
+    "bad_shape_or_request_format": -22,
+    "canonical_child_not_consumed": -114,
+    "insufficient_epoch_headroom_or_incarnation_exhaustion": -75,
+    "stale_epoch_or_handle": -11,
+    "success": 0
+  },
+  "exhaustion": {
+    "incarnation": "Strictly increases by one; UINT64_MAX is terminal for future rearm; no reset-to-one or wrap fallback.",
+    "meaning": "One rearm plus one subsequent original normal-terminal publication and one consumption fit without wrap at admission. This does not reserve epochs against later unrelated registry mutations.",
+    "registry_minimum_remaining_increments": 3
+  },
+  "exports": [
+    {
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "name": "native_task_consumed_slot_rearm_v1",
+      "parameters": [
+        "readbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "physical_words": 6,
+      "result": "u64",
+      "root_bytes": [
+        64,
+        128,
+        32
+      ]
+    }
+  ],
+  "imports": [],
+  "integration": {
+    "default_runtime_connected": false,
+    "old_test_or_harness_changed": false,
+    "parent_provider_sources_changed": false,
+    "physical_resource_release": false,
+    "physical_task_creation": false,
+    "ready_queue_or_wake": false,
+    "selected_frame_authorization": false,
+    "tls_authority_or_rusage_container_rebinding": false
+  },
+  "ledger": {
+    "bytes": 128,
+    "magic_hex": "0x3130304c54414948",
+    "states": {
+      "consumed": 3,
+      "empty": 0,
+      "live": 1,
+      "waitable": 2
+    },
+    "words": [
+      "magic",
+      "version_1",
+      "registry_epoch",
+      "parent_pid",
+      "parent_incarnation",
+      "parent_tgid",
+      "child_pid",
+      "child_incarnation",
+      "child_parent_pid",
+      "child_parent_incarnation",
+      "child_state",
+      "normal_wait_status",
+      "event_epoch",
+      "consumption_epoch",
+      "child_tgid",
+      "terminal_syscall_kind"
+    ]
+  },
+  "parent_provider": {
+    "abi_identity": {
+      "bytes": 7285,
+      "git_blob": "8f58387d296d8013efe3cdc8336e96a2c5e209c8",
+      "mode": 420,
+      "sha256": "5adde66fd226165e619d8390e669c90e7f9b3f2a5e4dd84107c8d9418509b0fd"
+    },
+    "identity": {
+      "bytes": 37192,
+      "git_blob": "4e3b888353dc359f717af19304c7177f189d80a3",
+      "mode": 420,
+      "sha256": "04ad76ec065938789e4a57807cb30103e8e941d71ba31ab42022610dae3c6669"
+    },
+    "source": "src/task_terminal_wait.hepta",
+    "unchanged_original_path": true
+  },
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification": {
+    "actual_hia_calls": 0,
+    "actual_native_stack_bound": null,
+    "actual_vm_calls": 0,
+    "guest_calls": 0,
+    "h_calls": 0,
+    "main_writes": 0,
+    "native_calls": 0,
+    "native_compiles": 0,
+    "pure_js_static_and_data_model_only": true
+  },
+  "reply": {
+    "bytes": 32,
+    "meaning": "Kernel-private logical transition receipt; not a physical cleanup or quiescence certificate.",
+    "words": [
+      "new_child_pid",
+      "new_child_incarnation",
+      "new_registry_epoch",
+      "previous_consumption_epoch"
+    ]
+  },
+  "request": {
+    "bytes": 64,
+    "endian": "little",
+    "new_pid": "May equal the consumed child PID; must differ from parent PID.",
+    "normalization": "Full u64 comparisons. No truncation or low32 normalization.",
+    "pid_range": "1..2147483647",
+    "words": [
+      "version_1",
+      "expected_registry_epoch",
+      "parent_pid",
+      "parent_incarnation",
+      "consumed_child_pid",
+      "consumed_child_incarnation",
+      "new_child_pid",
+      "reserved_0"
+    ]
+  },
+  "schema": "heptakernel.task-terminal-slot-rearm-v1-abi.v1",
+  "source": "src/task_terminal_slot_rearm_v1.hepta",
+  "source_identity": {
+    "bytes": 17782,
+    "git_blob": "b710ef155b78fb49896c8d5e44ca79bf86ff9516",
+    "mode": 420,
+    "sha256": "c12baaf532f0477ae660249ccef9cdfeafebf775cefceada289031e00fe6af1f"
+  },
+  "source_shape": {
+    "blocks": 42,
+    "functions": [
+      {
+        "blocks": 5,
+        "identity": {
+          "bytes": 3305,
+          "git_blob": "a6b8d826bdce62ff98e59bf5b924e4bc8354681d",
+          "mode": 420,
+          "sha256": "b7b1af554dc2787261eb2f0c6c3e80885a78821cf8655b331b857d72e0c49026"
+        },
+        "name": "native_task_consumed_slot_rearm_v1",
+        "physical_parameters": 6
+      },
+      {
+        "blocks": 11,
+        "identity": {
+          "bytes": 4361,
+          "git_blob": "171d154544bf9e13f0ab3cd4821abaa234ab3338",
+          "mode": 420,
+          "sha256": "9878bf3125b7514325213b18fa2b8bd8407c5cdfc5466d2321ba421d81ab5f7c"
+        },
+        "name": "tr_rearm_check",
+        "physical_parameters": 4
+      },
+      {
+        "blocks": 11,
+        "identity": {
+          "bytes": 6828,
+          "git_blob": "8d901edc42f82b56fe34fa028b42c2e0fbd383eb",
+          "mode": 420,
+          "sha256": "c57a3a2fa688f20fc2107d47ed2c642cc3726a9c33d78716fa0a85e18ad41829"
+        },
+        "name": "tw_ledger_valid",
+        "physical_parameters": 2
+      },
+      {
+        "blocks": 6,
+        "identity": {
+          "bytes": 1018,
+          "git_blob": "7e84e0921b0931a3fdc2ef791f07b780e678cf7e",
+          "mode": 420,
+          "sha256": "99742c6d1d8da36aecdb89427326985917271a59b643c09087e8d2403743b75d"
+        },
+        "name": "tw_zero",
+        "physical_parameters": 4
+      },
+      {
+        "blocks": 4,
+        "identity": {
+          "bytes": 964,
+          "git_blob": "d114acf73aaea2acf1ebc8b5b86b910b68830852",
+          "mode": 420,
+          "sha256": "73eee33468c25193f239a6c6ec95cbf2aa03185e48de897e5c220ca3d203649d"
+        },
+        "name": "tw_read",
+        "physical_parameters": 3
+      },
+      {
+        "blocks": 1,
+        "identity": {
+          "bytes": 259,
+          "git_blob": "690b6541489b4d76fe586950ae505fc6f7708e67",
+          "mode": 420,
+          "sha256": "8d3d28b6584db60e04a974b51f2fccc81d6cb08f8d4407297e0ea6fb3ad8bbf4"
+        },
+        "name": "tw_mut_word",
+        "physical_parameters": 3
+      },
+      {
+        "blocks": 4,
+        "identity": {
+          "bytes": 949,
+          "git_blob": "8b2ee60df47c03d7050b96a7b015a10add55b0aa",
+          "mode": 420,
+          "sha256": "72142663d964f590fcdc4bcf59d89ba2c7cc646818d7b860fbb6051a6eb33e21"
+        },
+        "name": "tw_write",
+        "physical_parameters": 4
+      }
+    ],
+    "instructions": 348,
+    "max_frames": 4,
+    "max_physical_parameters": 6,
+    "max_typed_parameters": 4
+  },
+  "status": "CANDIDATE_SUBJECT_UNEXECUTED",
+  "transition": {
+    "child_incarnation": "old+1",
+    "child_parent": "unchanged parent PID/incarnation",
+    "child_pid": "request.new_child_pid",
+    "child_state": 1,
+    "child_tgid": "request.new_child_pid",
+    "clear_words": [
+      88,
+      96,
+      104,
+      120
+    ],
+    "ledger_store_offsets": [
+      48,
+      56,
+      64,
+      72,
+      80,
+      88,
+      96,
+      104,
+      112,
+      120,
+      16
+    ],
+    "modeled_store_bytes": 120,
+    "registry_epoch": "old+1",
+    "registry_written_last_within_ledger": true,
+    "reply_store_offsets": [
+      0,
+      8,
+      16,
+      24
+    ]
+  },
+  "trust_boundary": {
+    "authenticated_parent_and_retired_child_required_externally": true,
+    "full_allocated_roots_required": true,
+    "mutable_roots_disjoint_from_every_other_root": true,
+    "no_concurrent_atomic_or_crash_recovery_claim": true,
+    "no_hardware_pointer_authentication": true,
+    "no_request_scalar_proves_cleanup": true,
+    "physical_teardown_and_quiescence_required_externally": true,
+    "require_old_event_and_accounting_retention_before_overwrite": true,
+    "serialized_kernel_ownership_required": true
+  },
+  "version": 1
+}

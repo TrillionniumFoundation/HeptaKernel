@@ -1,0 +1,221 @@
+{
+  "schema": "heptakernel.task-wait4-plan-abi.v1",
+  "version": 1,
+  "source": "src/task_wait4_plan.hepta",
+  "source_sha256": "33b4038fd566b8e9ea2111796ee91c4f508b553cdfc3ba7f62248ad6c9150efa",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "exports": [
+    {
+      "name": "native_task_wait4_plan",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        64,
+        128,
+        352
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    }
+  ],
+  "imports": [
+    {
+      "name": "native_task_wait_plan",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        64,
+        128,
+        288
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    }
+  ],
+  "graph": {
+    "objects": 2,
+    "abi_records": 6,
+    "external_relocations": 1,
+    "object_capacity": 24,
+    "new_caller_objects": 1,
+    "preserved_complete_provider_objects": 1
+  },
+  "provider": {
+    "source": "src/task_terminal_wait.hepta",
+    "source_sha256": "04ad76ec065938789e4a57807cb30103e8e941d71ba31ab42022610dae3c6669",
+    "abi": "compatibility/task-terminal-wait-abi.json",
+    "abi_sha256": "5adde66fd226165e619d8390e669c90e7f9b3f2a5e4dd84107c8d9418509b0fd",
+    "object_sha256": "dbbb8256df53978a8441a05b6fbc0699e6124ec41ec6467de9023ae6961c6ffb",
+    "text_sha256": "c1fa0cb97397a9eb9b29bff65b22eeb02527214de5add02ba84ef7f5d153c35e",
+    "complete_exports": [
+      "native_task_normal_terminal_publish",
+      "native_task_wait_plan",
+      "native_task_wait_plan_validate",
+      "native_task_wait_consume"
+    ],
+    "exported_record_count": 4,
+    "only_imported_export": "native_task_wait_plan"
+  },
+  "raw_request": {
+    "bytes": 64,
+    "words": [
+      "version_1",
+      "expected_registry_epoch",
+      "parent_pid",
+      "parent_incarnation",
+      "raw_wait4_pid_argument",
+      "raw_wait4_options_argument",
+      "reserved_0",
+      "reserved_0"
+    ],
+    "raw_pointer_arguments_not_in_this_contract": [
+      "status_address",
+      "rusage_address"
+    ],
+    "full_u64_control_fields": [
+      "expected_registry_epoch",
+      "parent_pid",
+      "parent_incarnation"
+    ]
+  },
+  "workspace": {
+    "bytes": 352,
+    "canonical_request": [
+      0,
+      64
+    ],
+    "original_plan": [
+      64,
+      288
+    ],
+    "plan_ready_offset": 64,
+    "plan_ready_bytes": 8
+  },
+  "normalization": {
+    "pid_input_bits": 64,
+    "pid_effective_bits": 32,
+    "pid_signed": true,
+    "options_input_bits": 64,
+    "options_effective_bits": 32,
+    "linux_allowed_options_mask_hex": "0xe000000b",
+    "linux_invalid_options_mask_hex": "0x1ffffff4",
+    "supported_options": [
+      0,
+      1
+    ],
+    "any_pid_low32_hex": "0xffffffff",
+    "positive_pid_range": [
+      1,
+      2147483647
+    ],
+    "int_min_pid_low32_hex": "0x80000000",
+    "no_truncation_of_control_fields": true
+  },
+  "check_order": [
+    "all_three_exact_shapes",
+    "raw_version_and_two_reserved_words",
+    "options_low32_illegal_bits",
+    "pid_low32_INT_MIN",
+    "valid_but_unsupported_options",
+    "valid_but_unsupported_PID_selector",
+    "private_stage_and_original_wait_plan"
+  ],
+  "component_status": {
+    "success": 0,
+    "bad_shape_or_raw_format": -22,
+    "illegal_wait4_options": -22,
+    "pid_INT_MIN": -3,
+    "unsupported_component_scope": -95,
+    "other_statuses": "Forward the unchanged original wait-plan provider's full-u64 status."
+  },
+  "protocol": {
+    "preflight": "Shape/raw/normalization refusals preserve all roots. A preserved old READY plan receives no new authorization from a refused call; callers must honor the current nonzero component status.",
+    "stage": "After supported raw admission, clear the private plan READY word at workspace64, then fully write canonical request64. Borrow read[0,64) and mut[64,352) as disjoint siblings and invoke the unchanged native_task_wait_plan exactly once. End both loans before returning its full-u64 status.",
+    "provider_refusal": "The original provider validates before writing. Its refusal preserves the plan after the caller's READY invalidation; canonical64 remains newly staged and the other 280 plan bytes retain their pre-call contents. No rollback or live publication is claimed.",
+    "provider_success": "A zero component result gives the original private plan with exact canonical request and current ledger snapshots. Its Linux result remains a separate plan word, including -ECHILD. A LIVE/options0 plan is PENDING, not a completed blocking syscall.",
+    "ownership": "The raw request and ledger are immutable. The private mutable workspace is disjoint from both readonly roots. Exclusive serialized live-ledger ownership and authenticated parent/current-task provenance are supplied externally.",
+    "copyout": "No status or rusage pointer is accepted, read, or written. No task is consumed by this planning entry; consumption and safe copyout belong to separate future owners."
+  },
+  "scope": {
+    "default_runtime": false,
+    "default_wait4_syscall": false,
+    "actual_frame_or_parent_authentication": false,
+    "actual_process_creation": false,
+    "actual_terminal_event_publication": false,
+    "actual_event_consumption": false,
+    "physical_resource_release": false,
+    "actual_user_copyout": false,
+    "actual_rusage_copyout": false,
+    "scheduler_block_wake": false,
+    "concurrent_atomic_ownership": false,
+    "pid_or_slot_reuse": false,
+    "process_group_selectors": false,
+    "waitid": false,
+    "signals_stops_continued_ptrace": false,
+    "thread_group_wait_flags": false,
+    "standalone_stack_reservation": 65536,
+    "minimum_capacity_multiple": 3,
+    "additional_reserve_bytes": 4096
+  },
+  "linux_primary": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "version": "7.3.4",
+    "files": [
+      {
+        "path": "kernel/exit.c",
+        "git_blob_sha": "25a68e1a960529dbeb2dd3f966d81a21f8fe1399",
+        "sha256": "f544201997253c81d5446dec93eba74aa588efacacb05d3415ddf736d2642a68"
+      },
+      {
+        "path": "include/linux/syscalls.h",
+        "git_blob_sha": "8413b624ad4782b5456d0eb7f6743377df078fcc",
+        "sha256": "d33c81b7d2267c222020308354a1792704a8d6cb3619250ca3179c1970a1f61c"
+      },
+      {
+        "path": "arch/x86/include/asm/syscall_wrapper.h",
+        "git_blob_sha": "7e88705e907f411b416d25e533e06623997555ea",
+        "sha256": "0712aa6071c513d040839426470a2702f1807d20b153c9513913823d7cacbbec"
+      },
+      {
+        "path": "include/uapi/linux/wait.h",
+        "git_blob_sha": "85b809fc9f118414a33eb730c21b62c35a91dd12",
+        "sha256": "5aef6849976f461a6a202d92c4f37de8d0550b66699efc398ada9e906047fdc3"
+      },
+      {
+        "path": "include/linux/types.h",
+        "git_blob_sha": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+        "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6"
+      },
+      {
+        "path": "include/uapi/asm-generic/posix_types.h",
+        "git_blob_sha": "0a90ad92dbf3a29df42901afeb643feeddbe87ae",
+        "sha256": "7f53b56be32916547aca34f8cede9eb1018adea3d223b9f01ba30b1ff0e7ef3a"
+      },
+      {
+        "path": "arch/x86/include/uapi/asm/posix_types.h",
+        "git_blob_sha": "c661e95f0134dbedab539462c1d620e2071a8e5b",
+        "sha256": "c7273fd75b14e5e029619af15bf176f5c676bf3ac0cf71ec7de9e1b3586acd19"
+      },
+      {
+        "path": "arch/x86/include/uapi/asm/posix_types_64.h",
+        "git_blob_sha": "515afb8059ce359f9deef21dba95003fc11e2781",
+        "sha256": "5cdabc01dac0a3e9731ac16353210a615ca44e85b6ec9eafd2e79206e0b26c76"
+      }
+    ]
+  }
+}

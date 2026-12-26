@@ -1,0 +1,103 @@
+(function reviewTaskAggregateRearmBoundary(T,I){
+"use strict";
+const PINS={"tls_source":{"bytes":134181,"sha256":"c94a7f1884b4bb2ceeba90028437966ba9a6689777e67e7185c5c23103929d62","git_blob":"15e664802e5fd7292b932295a0f24c8c8bada677","mode":420},"tls_pit_source":{"bytes":143856,"sha256":"bf0befae0034b0e9f40b7ac5d913d0471cc5f8105d8a3a706d17797fc921f465","git_blob":"f2e436a54cfb63e876e5171bc1546c587ca243d2","mode":420},"rusage_step_source":{"bytes":14942,"sha256":"fb9f3ac5fb38824113e23ade3a8acd3363a23afac84970e8b04c208bfe080b31","git_blob":"9f882040a48e6cfa439cc9a018561fb6c2579d2a","mode":420},"ledger_source":{"bytes":37192,"sha256":"04ad76ec065938789e4a57807cb30103e8e941d71ba31ab42022610dae3c6669","git_blob":"4e3b888353dc359f717af19304c7177f189d80a3","mode":420},"rusage_source":{"bytes":17056,"sha256":"037eba66890910ecf296688865dc14f69cbcdb2330ae73d28189d72e11ebf27f","git_blob":"7a2894abf2e442e0c97c69596260bd6586f5494b","mode":420},"route_source":{"bytes":14668,"sha256":"1b3d21f8a76e0d9cf08fa5938addab882bfceb2303f3f495c41005808bb22c11","git_blob":"c1a448474b78e9d351e0aa87875950b305f4095f","mode":420},"transfer_source":{"bytes":72510,"sha256":"fd6816bdf1fb225f4c2e7c01f529f5998ae8291bbde035f34519b42334e0574d","git_blob":"a48f1539cbb287b50b5f89855b4098ba3e81c70e","mode":420},"tls_abi":{"bytes":51137,"sha256":"872091a6d0f49a6adff5a172bba22ac0d5e67f128ea518ca04f5074ada605a3c","git_blob":"ef880ecfc24d5f181bbecab24ca5519a31e3ee6b","mode":420},"tls_pit_abi":{"bytes":9295,"sha256":"38c340f170224151a6228b439ff3b2065d4862cde0a1e4030304b56aedec3199","git_blob":"2aab1aa9feef9741791a33da758bca882f265394","mode":420},"rusage_abi":{"bytes":19056,"sha256":"9a7d2726b0a7f862f17f2d8db13fd82cfca2e7fdd7a00b5bd6ea76a6df84627a","git_blob":"7801f513d7709c6ea9c340582b54f4b48264b52b","mode":420},"ledger_abi":{"bytes":7285,"sha256":"5adde66fd226165e619d8390e669c90e7f9b3f2a5e4dd84107c8d9418509b0fd","git_blob":"8f58387d296d8013efe3cdc8336e96a2c5e209c8","mode":420},"wait_rusage_abi":{"bytes":7571,"sha256":"e1e74244525bda407335d93a8f0ee3923d6b83a45dc7d1aa759cec692fefb7ba","git_blob":"324d0fc1048117c549e8b03e80995ec010a77a8b","mode":420},"route_abi":{"bytes":10426,"sha256":"a030dbfb4df003b278e4f725bb9efef679415ec8d99ddc71921a6189fb49b698","git_blob":"bffa82a054cd89e3b5fa1e4db0ed0e87a7a74d10","mode":420},"transfer_abi":{"bytes":5619,"sha256":"79337edb6592c0f8a685cee6c6507ad380798f52c7d8ab97b5177a5d36138651","git_blob":"b96895d948e35cdf17b1dc01308e9cfb75b35f05","mode":420},"transfer_pit_abi":{"bytes":11132,"sha256":"a85f43ea83f03be07d846811bd3dea8af182a56e44d3cbb7fd4daa5f4ee82b71","git_blob":"be9e178e83563eda0a8a7bebc69472d808dad726","mode":420},"rearm_hia":{"bytes":17782,"sha256":"c12baaf532f0477ae660249ccef9cdfeafebf775cefceada289031e00fe6af1f","git_blob":"b710ef155b78fb49896c8d5e44ca79bf86ff9516","mode":420},"rearm_abi":{"bytes":8502,"sha256":"e1aa926beb63f8572d8846b0acf72c8707ce68c8f43f9f280a1c98a56959de78","git_blob":"b85d0f8d8c4d126c4ae9e48931764e5a5491872a","mode":420},"rusage_step_doc":{"bytes":9168,"sha256":"1b65b8dee02cab2727acdcb08feb6e814c9d8e47a5523dececa62053bfdf45ae","git_blob":"19649b47fdd82367a27a508565b20e4de28cd5a3","mode":420}},checks=[];
+function req(v,label,detail){if(!v)throw Error(label);checks.push({label,pass:true,...(detail===undefined?{}:{detail})});}
+for(const [r,id]of Object.entries(PINS)){req(typeof T[r]==="string","full "+r);req(I.canonical(I.identity(T[r]))===I.canonical(id),"identity "+r);}
+function fn(s,n){const p=s.indexOf("fn "+n+"("),e=s.indexOf("\nend\n",p);req(p>=0&&e>p,"complete function "+n);return s.slice(p,e+5);}
+function defs(s){const d={};for(const l of s.split("\n")){const m=/^\s+(\w+):(\w+) = ([\w.]+)\(([^)]*)\)(?: (\{.*\}))?$/.exec(l);if(m)d[m[1]]={op:m[3],args:m[4].split(","),annotation:m[5]||"",line:l};}return d;}
+function lit(d,n){const v=d[n],m=v?.op==="const"?/"value":(true|false|-?[0-9]+)/.exec(v.annotation):null;return m?m[1]:null;}
+function read(d,n){const v=d[n];return v?.op==="call"&&/"function":"(?:dtls_mut_read|dtx_read|wrs_read64|cb6_read|cb6_mut_read)"/.test(v.annotation)?[v.args[0],lit(d,v.args[1])]:null;}
+function leaves(d,n,op){return d[n]?.op===op?d[n].args.flatMap(a=>leaves(d,a,op)):[n];}
+function eqConst(d,n,root,at,value){const v=d[n];req(v?.op==="compare.eq"&&JSON.stringify(read(d,v.args[0]))===JSON.stringify([root,String(at)])&&lit(d,v.args[1])===String(value),"source equality "+n,{root,offset:at,value:String(value)});}
+function eqReads(d,n,l,r){const v=d[n];req(v?.op==="compare.eq"&&JSON.stringify(read(d,v.args[0]))===JSON.stringify([l[0],String(l[1])])&&JSON.stringify(read(d,v.args[1]))===JSON.stringify([r[0],String(r[1])]),"source link "+n,{left:l,right:r});}
+const tls=JSON.parse(T.tls_abi),wr=JSON.parse(T.wait_rusage_abi),tr=JSON.parse(T.transfer_abi),route=JSON.parse(T.route_abi),ra=JSON.parse(T.rearm_abi),A=tls.original.full_abi.authority;
+req(tls.authority_bytes===1408&&A.slot_reuse===false&&A.serial_is_not_incarnation===true,"TLS explicit retained/no-reuse contract");
+req(I.canonical(wr.live)===I.canonical({binding_words:["version_1","child_pid","child_incarnation","normal_event_epoch"],bytes:336,child_event_binding:[216,32],child_terminal_total:[248,88],ledger:[0,128],parent_children_total:[128,88]}),"actual rusage336 four-region layout");
+req(A.regions.find(x=>x[0]==="terminal_ledger")[1]===640,"TLS ledger640");
+req(ra.integration.tls_authority_or_rusage_container_rebinding===false,"old rearm excludes outer rebinding");
+const body=fn(T.tls_source,"dtls_authority_check"),D=defs(body);
+req(body.includes("branch complete_ok good() bad()")&&leaves(D,"complete_ok","bool.and").includes("v311"),"lifecycle disjunction required by final authority decision");
+req(JSON.stringify(leaves(D,"v311","bool.or").filter(x=>lit(D,x)!=="false"))===JSON.stringify(["v203","v230","v246"]),"exactly three lifecycle alternatives");
+const clusters=[
+ {name:"LIVE",arm:"v203",run_states:[1,2,7],facts:[["v185",656,1],["v187",720,1],["v189",728,0],["v191",736,0],["v193",744,0],["v195",760,0]]},
+ {name:"WAITABLE",arm:"v230",run_states:[4],facts:[["v216",656,2],["v218",720,2],["v220",736,2],["v222",744,0]]},
+ {name:"CONSUMED",arm:"v246",run_states:[5],facts:[["v232",656,3],["v234",720,3],["v236",736,2],["v238",744,3]]}
+];
+for(const c of clusters)for(const [v,at,n]of c.facts){req(leaves(D,c.arm,"bool.and").includes(v),c.name+" requires "+v);eqConst(D,v,"authority",at,n);}
+const links=[["v158",192,80],["v159",200,88],["v160",208,80],["v163",240,112],["v165",256,96],["v166",264,104],["v167",272,96],["v168",280,80],["v169",288,88],["v170",304,120],["v176",664,80],["v177",672,88],["v178",680,80],["v179",688,96],["v180",696,104],["v181",704,80],["v182",712,88],["v183",752,96]];
+for(const [v,l,r]of links){eqReads(D,v,["authority",l],["authority",r]);req(leaves(D,"complete_ok","bool.and").includes(v),"required identity link "+v);}
+const names=[...T.tls_source.matchAll(/^fn (\w+)\(/gm)].map(x=>x[1]);req(names.length===46,"V2 has46 functions");for(const n of names)req(fn(T.tls_source,n)===fn(T.tls_pit_source,n),"PIT unchanged full body "+n);
+const selected=fn(T.tls_source,"native_default_task_selected_frame_tls_v2");req(selected.includes('call(b_authority_check_a) {"function":"dtls_authority_check"}')&&selected.indexOf('"function":"dtls_authority_check"')<selected.indexOf('"function":"dtx_phase"'),"selected return cannot bypass authority gate");
+const DC=defs(fn(T.tls_source,"dtx_config_matches"));
+for(const [v,a,b]of [["tls_v6",16,80],["tls_v11",24,88],["tls_v16",40,96],["tls_v21",48,104],["tls_v26",64,112],["tls_v31",72,120],["tls_v36",80,1304],["tls_v41",88,1320],["tls_v46",96,1336],["tls_v51",104,1352],["tls_v56",112,1368]])eqReads(DC,v,["config",a],["authority",b]);
+req(tr.sizes.config===128&&tr.sizes.owner_work===1280&&tr.sizes.state===3584,"additional actual transfer roots");
+req(tr.generation_rule.includes("unchanged by restore")&&tr.failure_rule.includes("No activation, cache rewrite, retry, rollback or recovery API"),"old transfer lifetime rule unchanged");
+const init=fn(T.transfer_source,"native_tls_taskpair_initialize_v2");req(init.includes('"function":"tp_zero"')&&init.includes("branch tls_v529 publish(b_empty_c,b_empty_s) busy()"),"transfer init requires full zero state");
+
+const W=defs(fn(T.rusage_step_source,"wrs_binding"));eqConst(W,"v4","start_state",216,1);
+for(const [v,a,b]of [["v9",224,48],["v14",232,56],["v19",240,96]])eqReads(W,v,["identity_state",a],["identity_state",b]);
+const step=fn(T.rusage_step_source,"native_task_wait4_rusage_step");
+req(step.indexOf('"function":"wrs_binding"')<step.indexOf('"function":"native_task_rusage_merge"')&&step.indexOf('"function":"native_task_rusage_merge"')<step.indexOf('"function":"native_task_wait_consume"'),"binding/merge/private-consume order");
+req(step.includes("branch v36 binding(stage_live,stage_work) empty(stage_live,stage_work)")&&T.rusage_step_doc.includes("For other dispositions the\naccounting records are preserved without validation"),"non-normal paths deliberately preserve unused accounting");
+const imports=[...T.tls_source.matchAll(/^import (\w+)\(/gm)].map(x=>x[1]);
+req(JSON.stringify(imports)===JSON.stringify(["native_task_wait4_plan","native_task_normal_terminal_publish","native_task_wait_consume"])&&!T.tls_source.includes("native_task_rusage_merge")&&!T.tls_source.includes("native_task_wait4_rusage_step"),"TLS imports no rusage merge/aggregate consumer");
+req(fn(T.tls_source,"dtls_wait_apply").includes('v6:usize = const() {"value":360}')&&fn(T.tls_source,"dtls_wait_apply").includes("v16:bool = compare.eq(v7,v15)"),"TLS rusage pointer at parentframe+40 must be zero");
+req(640+336===976&&768<976&&832<976,"rusage336 cannot alias TLS ledger without corrupting request/workspace");
+const RC=defs(fn(T.route_source,"native_default_task_callback_route_tls_v6"));
+eqReads(RC,"tls_v52",["b_binding_r",16],["b_binding_a",16]);eqReads(RC,"tls_v55",["b_binding_r",24],["b_binding_a",24]);
+req(route.complete_contract.captured_serial_and_slot_exact===true,"callback freshness bound by independent serial/slot");
+const RF=fn(T.rearm_hia,"tr_rearm_check"),RD=defs(RF);
+req(lit(RD,"r81")==="18446744073709551612"&&lit(RD,"r82")==="18446744073709551615"&&RF.includes("compare.le(r78,r81)")&&RF.includes("compare.lt(r80,r82)"),"original exact u64 headroom/exhaustion unchanged");
+const graph={};for(const m of T.rearm_hia.matchAll(/^fn (\w+)\(/gm))graph[m[1]]=[...fn(T.rearm_hia,m[1]).matchAll(/"function":"([^"]+)"/g)].map(x=>x[1]);
+function paths(n,seen=[]){if(seen.includes(n))throw Error("cycle");return graph[n]?.length?graph[n].flatMap(c=>paths(c,seen.concat(n)).map(p=>[n,...p])):[[n]];}
+const callPaths=paths("native_task_consumed_slot_rearm_v1"),maxFrames=Math.max(...callPaths.map(x=>x.length));req(maxFrames===4,"old full graph has four frames");req(maxFrames+1===5,"naive public-entry wrapper would have five frames");
+const MASK=(1n<<64n)-1n,MAGIC=3544386011129792840n;
+const enc=w=>w.flatMap(v=>Array.from({length:8},(_,j)=>Number((v>>BigInt(j*8))&255n))).map(v=>v.toString(16).padStart(2,"0")).join("");
+function canonical(w){
+ if(w.length!==16||w.some(x=>x<0n||x>MASK)||w[0]!==MAGIC||w[1]!==1n||w[2]===0n||w[3]===0n||w[3]>2147483647n||w[4]===0n||w[5]!==w[3]||w[10]>3n)return false;
+ if(w[10]===0n)return w.slice(6).every(x=>x===0n);
+ if(w[6]===0n||w[6]>2147483647n||w[6]===w[3]||w[7]===0n||w[8]!==w[3]||w[9]!==w[4]||w[14]!==w[6])return false;
+ if(w[10]===1n)return [11,12,13,15].every(i=>w[i]===0n);
+ if((w[11]&~65280n)!==0n||w[12]===0n||w[12]>w[2]||![60n,231n].includes(w[15]))return false;
+ return w[10]===2n?w[13]===0n:w[13]>w[12]&&w[13]<=w[2];
+}
+function rearm(w,pid){if(!canonical(w)||w[10]!==3n||w[2]>MASK-3n||w[7]===MASK||pid===0n||pid>2147483647n||pid===w[3])return null;const r=w.slice();r[2]++;r[6]=pid;r[7]++;r[8]=r[3];r[9]=r[4];r[10]=1n;r[11]=r[12]=r[13]=r[15]=0n;r[14]=pid;return r;}
+function necessary(w,run){const status=(w[11]&~65280n)===0n,kind=w[15]===60n||w[15]===231n;return ([1n,2n,7n].includes(run)&&w[2]===1n&&w[10]===1n&&[11,12,13,15].every(i=>w[i]===0n))||(run===4n&&w[2]===2n&&w[10]===2n&&w[12]===2n&&w[13]===0n&&status&&kind)||(run===5n&&w[2]===3n&&w[10]===3n&&w[12]===2n&&w[13]===3n&&status&&kind);}
+const witnesses=[];
+for(const inc of [1n,7n,1n<<32n,1n<<63n,MASK-1n])for(const pid of [101n,2147483647n]){
+ const before=[MAGIC,1n,3n,7n,(1n<<48n)+9n,7n,101n,inc,7n,(1n<<48n)+9n,3n,1792n,2n,3n,101n,60n],after=rearm(before,pid);
+ req(canonical(before)&&necessary(before,5n),"first-consumed projection "+inc+"/"+pid);
+ req(after!==null&&canonical(after)&&after[2]===4n&&after[7]===inc+1n,"rearm generic canonical "+inc+"/"+pid);
+ for(let run=0n;run<8n;run++)req(!necessary(after,run),"new epoch4 rejected for run "+run+"/"+inc+"/"+pid);
+ const reset=after.slice();reset[2]=1n;req(canonical(reset)&&necessary(reset,2n)&&reset[2]<=before[2],"reset1 violates monotonic rearm "+inc+"/"+pid);
+ witnesses.push({old_incarnation:String(inc),new_pid:String(pid),before_ledger_hex:enc(before),after_ledger_hex:enc(after),reply_hex:enc([pid,inc+1n,4n,3n]),scope:"Complete128-byte numerical ledger; TLS necessary-gate projection only, no complete authority or subject execution."});
+}
+
+function raw(t,p=40n){return [1n,12n,t,0n,p,0n,0n,0n,0n,0n,0n];}
+function merge(a,b){return a.map((v,i)=>i<2?v:i===4?(v>b[i]?v:b[i]):(v+b[i])&MASK);}
+function bound(l,b){return b[0]===1n&&b[1]===l[6]&&b[2]===l[7]&&b[3]===l[12];}
+const old=[MAGIC,1n,3n,7n,9n,7n,101n,7n,7n,9n,3n,0n,2n,3n,101n,60n],next=rearm(old,101n),p0=raw(10n),c0=raw(3n,60n),p1=merge(p0,c0),c1=raw(5n,50n),b0=[1n,101n,7n,2n];
+req(p1[2]===13n,"modeled previous reap adds old contribution once");req(!bound(next,b0),"old child accounting binding stale at rearm");
+const event=next.slice();event[2]=5n;event[10]=2n;event[12]=5n;event[15]=60n;req(canonical(event)&&!bound(event,b0),"old binding refuses new event");
+const b1=[1n,101n,8n,5n];req(bound(event,b1),"numeric relabel alone passes event binding");
+const wrong=merge(p1,c0),right=merge(p1,c1);req(wrong[2]===16n&&right[2]===18n,"stale raw88 numeric relabel duplicates wrong contribution");
+req(!bound(event,[0n,0n,0n,0n]),"invalidated binding cannot authorize normal merge");
+const accounting={before_live_hex:enc([...old,...p1,...b0,...c0]),ledger_only_after_hex:enc([...next,...p1,...b0,...c0]),relabel_only_new_event_hex:enc([...event,...p1,...b1,...c0]),coherent_new_event_hex:enc([...event,...p1,...b1,...c1]),parent_after_old_reap:"13",incorrect_next_parent:"16",correct_next_parent:"18",scope:"Pure independent integer history; no provider execution or accounting-producer authentication."};
+for(const key of ["before_live_hex","ledger_only_after_hex","relabel_only_new_event_hex","coherent_new_event_hex"])req(accounting[key].length===672,"complete336 witness "+key);
+return {schema:"heptakernel.task-aggregate-rearm-boundary-review.v1",status:"BLOCKED_FROZEN_TLS_REUSE_CONTRACT",subject_execution:"NOT_EXECUTED",baseline:{commit:"f55641370c2f2c0289cb01c547d78d895ade9cf8",tree:"cac8ce578ff8aaac6736820202d54016a4033fbf"},inputs:PINS,checks,check_count:checks.length,required_tls_alternatives:clusters.map(c=>({name:c.name,child_run_states:c.run_states,absolute_words:c.facts.map(([,offset,value])=>({offset,value:String(value)}))})),identity_links:links.map(([ssa,left,right])=>({ssa,left,right})),unchanged46_v2_bodies:names,old_rearm_call_paths:callPaths,old_rearm_max_frames:maxFrames,naive_wrapper_frames:maxFrames+1,tls336_alias_collision:{attempt:[640,976],raw_wait_request:[768,832],raw_wait_workspace:[832,1184]},selected_return_authority_refusal_u64:"18446744073709551611",ledger_witnesses:witnesses,rusage_witness:accounting,minimum_interface:[
+"Versioned successor TLS authority and all matching consumers must accept the same canonical nonwrapping lifecycle epochs; old v2/PITv3 stay unchanged.",
+"One authoritative consume/accounting transaction or an explicit exclusively serialized complete-copy reconciliation protocol; current TLS and rusage ledgers are separate.",
+"Bind new PID/incarnation in copied config, task records, ledger, transfer config and full owner context. Keep capture serial, registry epoch, ownership epoch and transfer serial distinct; refuse exhaustion.",
+"Preserve parent cumulative raw88. Retire old child event binding/raw88 and require a coherent newly event-bound contribution before normal-result collection.",
+"Replace or revoke old continuation, pending wait/plan/result, callback receipts, transfer snapshots and resources through their actual owners before reuse.",
+"Physical outgoing-frame/stack/hardware and asynchronous-user quiescence is an external lifetime prerequisite; no scalar or ordinary record proves it.",
+"Future HIA composition must recalculate full call depth and costs. A wrapper around the frozen four-frame public rearm would use five frames."
+],limitations:[
+"Only static text/ABI checks and independent finite integer data. No Python/parser/VM/HIA/compiler/native/guest/default-runtime/H/process execution.",
+"The existing explicit no-reuse TLS contract is an integration boundary, not a new defect in its one-lifecycle behavior.",
+"Numerical TLS witnesses test necessary source predicates, not complete authority/hardware execution.",
+"No aggregate HIA rearm, physical reclamation, concurrent atomicity or source/native execution qualification is claimed.",
+"Frozen R2 driver/VM/six HIA candidate files/535 inputs/79 fixtures are unchanged."
+],activity:{h:0,producer:0,main:0,new_hia_sources:0}};
+})
+

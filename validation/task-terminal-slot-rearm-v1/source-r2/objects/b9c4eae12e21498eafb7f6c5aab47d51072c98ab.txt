@@ -1,0 +1,42 @@
+(function assembleTaskSlotSourceValidation(spec, T, B, I) {
+  const checks=[],check=(name,value)=>{if(!value)throw Error(name);checks.push({name,passed:true});};
+  check("spec schema",spec.schema==="heptakernel.task-slot-source-validation.ordinary-request-spec.v1");
+  check("complete ordered role set",JSON.stringify(Object.keys(T).sort())===JSON.stringify(spec.input_insertion_order.slice().sort()));
+  for(const role of spec.input_insertion_order)check("complete source role "+role,typeof T[role]==="string"&&I.identity(T[role]).git_blob===spec.inputs[role].git_blob&&I.identity(T[role]).sha256===spec.inputs[role].sha256&&I.identity(T[role]).bytes===spec.inputs[role].bytes);
+  check("binding keys",JSON.stringify(Object.keys(B).sort())===JSON.stringify(Object.keys(spec.binding_identities).sort()));
+  for(const [name,pin]of Object.entries(spec.binding_identities))check("binding "+name,typeof B[name]==="string"&&I.identity(B[name]).bytes===pin.bytes&&I.identity(B[name]).sha256===pin.sha256);
+  check("isolated fixed base",B.base===B.workspace+"/task-terminal-slot-rearm-v1-source-r2");
+  const P=eval(T.projector),parentEnvelope=JSON.parse(T.parent_request);
+  const oldRaw=P(parentEnvelope.projection,{"<PRIVATE_ONTO_BASE>":B.parent_onto_base,"<PRIVATE_ONTO_SOURCE_KEY>":B.parent_onto_source_key},"restore",I).text;
+  check("whole original qualified parent request",I.identity(oldRaw).git_blob===parentEnvelope.original_identity.git_blob&&I.identity(oldRaw).sha256===parentEnvelope.original_identity.sha256&&I.identity(oldRaw).bytes===parentEnvelope.original_identity.bytes);
+  const old=JSON.parse(oldRaw);
+  check("ordinary Python parent transport",old.executable==="/usr/bin/python3"&&old.host==="desktop"&&JSON.stringify(old.args.slice(0,3))===JSON.stringify(["-I","-S","-B"]));
+  check("original ordinary resources",old.memory_max_bytes===1073741824&&old.timeout_seconds===1200&&old.nice===10&&!Object.hasOwn(old,"cpu_max_percent")&&!Object.hasOwn(old,"stdin"));
+  const files={};
+  for(const material of spec.material){
+    const role=material.role.startsWith("complete535_part")?"case_part"+material.role.slice(-1):material.role;
+    check("material body "+material.role,I.identity(T[role]).git_blob===material.identity.git_blob);
+    check("safe unique staged basename "+material.role,/^task-slot-source-r1-[a-zA-Z0-9_.-]+$/.test(material.basename)&&!Object.values(files).some(x=>x.basename===material.basename));
+    files[material.role]={basename:material.basename,bytes:material.identity.bytes,sha256:material.identity.sha256,git_blob:material.identity.git_blob};
+  }
+  files.driver={basename:spec.driver_basename,bytes:spec.inputs.driver.bytes,sha256:spec.inputs.driver.sha256,git_blob:spec.inputs.driver.git_blob};
+  const complete=T.case_part0+T.case_part1+T.case_part2,whole=I.identity(complete);
+  check("whole frozen535 original identity",whole.bytes===spec.case_identity.bytes&&whole.sha256===spec.case_identity.sha256&&whole.git_blob===spec.case_identity.git_blob);
+  const cases=JSON.parse(complete),conformance=JSON.parse(T.conformance);
+  check("all535 original cases",cases.case_count===535&&cases.cases.length===535&&cases.expected_accepts===144&&cases.expected_refusals===391);
+  check("complete79 independent fixtures",conformance.runtime_cases.length===37&&conformance.parse_refusals.length===42&&conformance.subject_or_vm_executed===false);
+  const selection={schema:"heptakernel.task-slot-source-validation.selection.v1",input_files:files,case_identity:spec.case_identity,subject_candidate:spec.core_final,expected_counts:{task_cases:535,admitted:144,refused:391,runtime_conformance:37,parse_refusals:42}};
+  const stdin=I.canonical(selection),request={...old,args:["-I","-S","-B",B.workspace+"/"+spec.driver_basename,B.base],cwd:B.workspace,idempotency_key:B.source_key,stdin};
+  const requestRaw=I.canonical(request),fieldNames=["args","cwd","idempotency_key","stdin"];
+  const edits=fieldNames.map(field=>({field,old_present:Object.hasOwn(old,field),old_value:Object.hasOwn(old,field)?old[field]:null,new_present:true,new_value:request[field]}));
+  const reverse=JSON.parse(requestRaw);
+  for(const edit of edits){check("exact new request field "+edit.field,JSON.stringify(reverse[edit.field])===JSON.stringify(edit.new_value));if(edit.old_present)reverse[edit.field]=edit.old_value;else delete reverse[edit.field];}
+  check("complete original request field inverse",I.canonical(reverse)===oldRaw);
+  for(const name of Object.keys(old).filter(x=>!fieldNames.includes(x)))check("unchanged parent request field "+name,JSON.stringify(request[name])===JSON.stringify(old[name]));
+  check("only four field changes",JSON.stringify([...new Set([...Object.keys(old),...Object.keys(request)])].filter(n=>JSON.stringify(old[n])!==JSON.stringify(request[n])).sort())===JSON.stringify(fieldNames.slice().sort()));
+  check("SOURCE explicit stdin and13durables",typeof request.stdin==="string"&&I.identity(request.stdin).bytes>0&&spec.output_roles.durables===13);
+  check("CPU omission retained",!Object.hasOwn(request,"cpu_max_percent"));
+  const staged=Object.entries(files).map(([role,pin])=>({role,host:"desktop",path:B.workspace+"/"+pin.basename,expected_version:"absent",mode:384,nlink:1,identity:{bytes:pin.bytes,sha256:pin.sha256,git_blob:pin.git_blob},content_role:role.startsWith("complete535_part")?"case_part"+role.slice(-1):role,authorization:"NOT_AUTHORIZED_NOT_WRITTEN"}));
+  check("seven bounded future source data files",staged.length===7&&staged.every(x=>x.identity.bytes<=900000));
+  return {schema:"heptakernel.task-slot-source-validation.frozen-ordinary-assembly.v1",state:"UNEXECUTED_NO_STAGE_OR_START",source_request_exact_text:requestRaw,source_request_identity:I.identity(requestRaw),selection_exact_text:stdin,selection_identity:I.identity(stdin),parent_request_exact_text:oldRaw,parent_request_identity:I.identity(oldRaw),request_field_inverse:edits,staging_manifest:staged,output_base:B.base+"/source-controls-r1",output_roles:spec.output_roles,checks,subject_hia_or_vm_executed:false,producer_starts:0,h_writes:0,main_writes:0};
+})

@@ -1,0 +1,92 @@
+{
+  "derived_identity": {
+    "bytes": 34288,
+    "git_blob": "da960a6eaf70ef1aac005f3cdfcee421dbcb9257",
+    "mode": 420,
+    "sha256": "790352c6fe38b1b49974e35a6370b43e5fa626f6e734ebf6796c1060fa595842"
+  },
+  "edits": [
+    {
+      "label": "observer-scope-docstring",
+      "new": "    \"\"\"Compare full roots, replay byte records, frozen stores and loan balances.\"\"\"",
+      "old": "    \"\"\"Validate complete roots, ordered byte events, loan lifetimes and costs.\"\"\"",
+      "position": 5658
+    },
+    {
+      "label": "opcode-source-sets",
+      "new": "    expected_borrows = expected_ends = 0\n    load_functions, borrow_blocks, end_blocks = set(), set(), set()\n",
+      "old": "    expected_borrows = expected_ends = 0\n",
+      "position": 8753
+    },
+    {
+      "label": "load-and-borrow-source-membership",
+      "new": "                expected_borrows += visits * (instruction[3] == \"borrow.read\")\n                if instruction[3] == \"buffer.load\":\n                    load_functions.add(function)\n                if instruction[3] == \"borrow.read\":\n                    borrow_blocks.add(key)\n",
+      "old": "                expected_borrows += visits * (instruction[3] == \"borrow.read\")\n",
+      "position": 9523
+    },
+    {
+      "label": "end-source-membership",
+      "new": "            elif instruction[0] == \"loan_end\":\n                expected_ends += visits\n                end_blocks.add(key)\n",
+      "old": "            elif instruction[0] == \"loan_end\":\n                expected_ends += visits\n",
+      "position": 9688
+    },
+    {
+      "label": "load-provenance-eligibility",
+      "new": "            all(x[0] in load_functions for x in result[\"loads\"]),\n            \"both event projections agree and each load function has a visited load opcode\")",
+      "old": "            all(x[0] in program.functions for x in result[\"loads\"]), \"both event projections agree\")",
+      "position": 11252
+    },
+    {
+      "label": "borrow-provenance-eligibility",
+      "new": "                    block in borrow_blocks, \"whole original root borrow in a visited borrow opcode block\")",
+      "old": "                    block in result[\"block_visits\"], \"whole original root borrow\")",
+      "position": 12114
+    },
+    {
+      "label": "end-provenance-eligibility",
+      "new": "                    type(event[1]) is int and event[1] in active and event[2] in end_blocks,\n                    \"end one live loan in a visited loan.end opcode block\")",
+      "old": "                    type(event[1]) is int and event[1] in active and event[2] in result[\"block_visits\"],\n                    \"end one live loan in an actual block\")",
+      "position": 12315
+    },
+    {
+      "label": "fresh-revision-base",
+      "new": "base.name == \"task-terminal-slot-rearm-v1-source-r2\"",
+      "old": "base.name == \"task-terminal-slot-rearm-v1-source-r1\"",
+      "position": 14205
+    },
+    {
+      "label": "fresh-revision-driver",
+      "new": "driver_pin[\"basename\"] == \"task-slot-rearm-source-r2.py\"",
+      "old": "driver_pin[\"basename\"] == \"task-slot-rearm-source-r1.py\"",
+      "position": 15736
+    },
+    {
+      "label": "execute-verified-raw-vm-only",
+      "new": "    vm_path = inputs_root / MATERIAL[\"vm\"][\"basename\"]\n    spec = importlib.util.spec_from_file_location(\"_isolated_task_slot_source_vm\", vm_path)\n    require(spec is not None and spec.loader is not None, \"ordinary pinned source module\")\n    vm = importlib.util.module_from_spec(spec)\n    sys.modules[spec.name] = vm\n    exec(compile(raw_by_role[\"vm\"], str(vm_path), \"exec\", dont_inherit=True), vm.__dict__)\n",
+      "old": "    spec = importlib.util.spec_from_file_location(\"_isolated_task_slot_source_vm\", inputs_root / MATERIAL[\"vm\"][\"basename\"])\n    require(spec is not None and spec.loader is not None, \"ordinary pinned source module\")\n    vm = importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(vm)\n",
+      "position": 17653
+    },
+    {
+      "label": "two-provenance-corruption-controls",
+      "new": "            mutations.append((\"suffix-guard-changed\", guard_change))\n            wrong_load_source = copy.deepcopy(admitted)\n            load = wrong_load_source[\"result\"][\"loads\"][0]\n            wrong_load_source[\"result\"][\"loads\"][0] = (\"native_task_consumed_slot_rearm_v1\", *load[1:])\n            mutations.append((\"load-function-without-load-opcode\", wrong_load_source))\n            wrong_loan_source = copy.deepcopy(admitted)\n            wrong_loan_source[\"result\"][\"loan_events\"] = [\n                (*event[:-1], \"native_task_consumed_slot_rearm_v1:start\")\n                for event in wrong_loan_source[\"result\"][\"loan_events\"]]\n            mutations.append((\"loan-block-without-loan-opcode\", wrong_loan_source))\n            for label, record in mutations:\n",
+      "old": "            mutations.append((\"suffix-guard-changed\", guard_change))\n            for label, record in mutations:\n",
+      "position": 28977
+    },
+    {
+      "label": "ten-observer-corruptions",
+      "new": "            self.assertEqual(len(observer_rows), 10)\n",
+      "old": "            self.assertEqual(len(observer_rows), 8)\n",
+      "position": 29482
+    },
+    {
+      "label": "explicit-observer-proof-boundary",
+      "new": "        \"observer_scope\": \"Complete-root byte comparison; recorded byte-event replay; exact frozen store sequence; opcode-source eligibility; loan ID/parent-child balance and count consistency. Source load order and execution order across memory and loan lists are not independently proved.\",\n        \"physical_reclamation\": \"Caller-owned quiescence and reclamation prerequisite remains untested and unchanged.\",\n",
+      "old": "        \"physical_reclamation\": \"Caller-owned quiescence and reclamation prerequisite remains untested and unchanged.\",\n",
+      "position": 32136
+    }
+  ],
+  "parent_and_child_unexecuted": true,
+  "parent_git": "ab094faa93fefc5f87903797d1395171d1b8867c",
+  "schema": "heptakernel.task-slot-source-validation.whole-driver-revision.v2",
+  "scope": "Verified raw-byte VM execution, two parsed-opcode provenance guards and their corruption controls, explicit observer proof boundary, fresh R2 base/driver identity. VM/HIA/535 inputs/79 fixtures unchanged."
+}

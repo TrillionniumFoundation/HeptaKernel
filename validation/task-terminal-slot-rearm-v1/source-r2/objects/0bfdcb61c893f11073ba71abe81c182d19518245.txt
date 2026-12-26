@@ -1,0 +1,119 @@
+function reviewTaskSlotSourceR2Readers(T,I,B){
+ "use strict";
+ const S=JSON.parse(T.expectations),factory=eval("("+T.reader+")"),make=eval("("+T.synthetic+")"),R=factory(I,T.expectations,B),checks=[];
+ function ck(check,ok){if(!ok)throw Error("task reader static review: "+check);checks.push({check,pass:true});}
+ const positives=[];
+ for(const variant of ["empty-inner-text","captured-inner-text"]){const f=make(I,T.expectations,B,variant),report=R.verifyReport(f.texts,f.capturedIdentities),metadata=R.verifyRawMetadata(f.texts["report.json"],f.rawCaptures),summary=R.verifyProcessSummary(f.texts["report.json"],f.streamRaw);ck("explicit synthetic positive "+variant,f.state==="SYNTHETIC_ONLY_NOT_ACTUAL_REPORT_OR_MCP"&&report.status==="PASS_REPORT_CONSISTENCY_ONLY"&&metadata.status==="PASS_METADATA_ONLY_FULL_BODY_PENDING"&&summary.status==="PASS_SUMMARY_BINDING_NOT_FRAMEWORK_LOG");ck("synthetic wide metadata tokens retained "+variant,report.wide_input_numeric_tokens_preserved.length===42&&report.wide_input_numeric_tokens_preserved.includes("9007199254740993"));positives.push({variant,report,metadata,summary});}
+ const negatives=[];
+ function syncReport(f){f.texts["report.json"]=f.compact(f.reportObject)+"\n";f.capturedIdentities["report.json"]=I.identity(f.texts["report.json"],384);}
+ function syncInputs(f){f.texts["inputs.json"]=f.compact(f.inputsObject)+"\n";f.capturedIdentities["inputs.json"]=I.identity(f.texts["inputs.json"],384);const p=f.capturedIdentities["inputs.json"];f.reportObject.files["inputs.json"].identity={bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob};syncReport(f);}
+ function syncText(f,name){const p=I.identity(f.texts[name],384);f.capturedIdentities[name]=p;f.reportObject.files[name].identity={bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob};syncReport(f);}
+ function reject(label,change,entry="report"){
+  const f=make(I,T.expectations,B,"empty-inner-text");change(f);let error=null;
+  try{if(entry==="report")R.verifyReport(f.texts,f.capturedIdentities);else if(entry==="metadata")R.verifyRawMetadata(f.texts["report.json"],f.rawCaptures);else if(entry==="summary")R.verifyProcessSummary(f.texts["report.json"],f.streamRaw);else throw Error("bad test entry");}catch(e){error=String(e);}
+  ck("reject "+label,typeof error==="string");negatives.push({label,entry,error});
+ }
+ const reportMutation=(label,fn)=>reject(label,f=>{fn(f.reportObject);syncReport(f);});
+ const inputsMutation=(label,fn)=>reject(label,f=>{fn(f.inputsObject);syncInputs(f);});
+ for(const [field,value]of [["status","FAIL"],["tests_run",535],["errors",1],["failures",1],["task_cases_returned",534],["language_records",37],["observer_refusals",8],["native_or_privileged_qualification",true],["schema","wrong"]])reportMutation("report "+field,r=>r[field]=value);
+ reportMutation("nonempty error details",r=>r.error_details=[["test","trace"]]);
+ reportMutation("nonempty failure details",r=>r.failure_details=[["test","trace"]]);
+ reportMutation("missing report field",r=>delete r.physical_reclamation);
+ reportMutation("extra report field",r=>r.native_pass=true);
+ reportMutation("changed observer limitation",r=>r.observer_scope="all event execution order independently proven");
+ reportMutation("changed physical reclamation claim",r=>r.physical_reclamation="qualified");
+ reportMutation("changed source scope",r=>r.scope="native");
+ reportMutation("task outcomes swapped",r=>r.task_outcomes={admitted:391,refused:144});
+ for(const field of ["source_identity","consumer_identity","selection_identity","complete_cases_identity"])reportMutation("changed "+field,r=>r[field]={...r[field],git_blob:"0".repeat(40)});
+ for(const field of ["instruction_fuel","block_fuel","active_frames","physical_parameters","public_physical_parameters","instructions_per_block"])reportMutation("changed budget "+field,r=>r.bounds={...r.bounds,[field]:r.bounds[field]+1});
+ for(const [field,value]of [["parses",79],["calls",572],["returns",562],["stores",17283],["instructions",100],["blocks",1],["loads",0],["internal_calls",1],["loans_started",0]])reportMutation("wrong actual counter "+field,r=>r.counters[field]=value);
+ reportMutation("unclosed loans",r=>r.counters.loans_ended--);
+ reportMutation("missing counter key",r=>delete r.counters.loads);
+ reportMutation("extra counter key",r=>r.counters.native=0);
+ reportMutation("boolean counter",r=>r.counters.calls=true);
+ reportMutation("negative counter",r=>r.counters.loads=-1);
+ reportMutation("nonintegral counter",r=>r.counters.loads=0.5);
+ reportMutation("counter impossible operation charge",r=>{r.counters.instructions=18000;r.counters.loads=18000;});
+ reportMutation("subject aggregate exceeds conservative IR upper",r=>r.counters.instructions=535*13260+112);
+ reportMutation("subject aggregate exceeds conservative block upper",r=>r.counters.blocks=535*3110+36);
+ for(const name of S.critical_names)reject("captured output wrong mode "+name,f=>f.capturedIdentities[name]={...f.capturedIdentities[name],mode:420});
+ reject("missing critical text",f=>delete f.texts["unittest.stderr.txt"]);
+ reject("extra critical text",f=>f.texts["selection.json"]="{}");
+ reject("captured text byte mismatch",f=>f.texts["inputs.json"]+=" ");
+ reject("missing capture identity",f=>delete f.capturedIdentities["report.json"]);
+ reportMutation("self-report inserted into preceding output census",r=>r.files["report.json"]={path:B.base+"/source-controls-r1/report.json",identity:r.files["inputs.json"].identity,mode:384});
+ reportMutation("raw row removed",r=>delete r.files["observer-refusals.jsonl"]);
+ reportMutation("raw bytes too short",r=>r.files["task-cases.jsonl"].identity.bytes=534);
+ reportMutation("raw output path escapes leaf",r=>r.files["task-cases.jsonl"].path=B.workspace+"/task-cases.jsonl");
+ reportMutation("raw output mode weakened",r=>r.files["task-cases.jsonl"].mode=420);
+ reportMutation("critical body identity altered",r=>r.files["unittest.log"].identity.sha256="0".repeat(64));
+ inputsMutation("inputs schema",x=>x.schema="wrong");
+ inputsMutation("inputs root",x=>x.root=B.base);
+ inputsMutation("missing input role",x=>delete x.files.subject);
+ inputsMutation("extra input role",x=>x.files.extra=x.files.subject);
+ inputsMutation("selection identity changed",x=>x.selection={...x.selection,bytes:x.selection.bytes+1});
+ inputsMutation("complete535 identity changed",x=>x.case_identity={...x.case_identity,git_blob:"0".repeat(40)});
+ for(const role of ["subject","vm","driver","complete535_part0"]){
+  inputsMutation(role+" input incomplete",x=>x.files[role].complete=false);
+  inputsMutation(role+" input path changed",x=>x.files[role].path=B.base+"/unexpected");
+  inputsMutation(role+" input byte identity changed",x=>x.files[role].identity={...x.files[role].identity,bytes:x.files[role].identity.bytes+1});
+ }
+ inputsMutation("wide timestamp differs by one",x=>x.files.subject.after.mtime_ns+=1n);
+ inputsMutation("wide inode differs by one",x=>x.files.subject.after.inode+=1n);
+ inputsMutation("wide string timestamp type",x=>{x.files.subject.before.mtime_ns="1798240000000000001";x.files.subject.after.mtime_ns="1798240000000000001";});
+ inputsMutation("input permission mode changed",x=>{x.files.subject.before.mode=420;x.files.subject.after.mode=420;});
+ inputsMutation("input nonregular stat mode",x=>{x.files.subject.before.st_mode=16832;x.files.subject.after.st_mode=16832;});
+ inputsMutation("input hardlink",x=>{x.files.subject.before.nlink=2;x.files.subject.after.nlink=2;});
+ inputsMutation("missing exact stat field",x=>{delete x.files.subject.before.ctime_ns;delete x.files.subject.after.ctime_ns;});
+ inputsMutation("zero inode",x=>{x.files.subject.before.inode=0;x.files.subject.after.inode=0;});
+ const logMutation=(label,fn)=>reject(label,f=>{f.texts["unittest.log"]=fn(f.texts["unittest.log"]);syncText(f,"unittest.log");});
+ logMutation("process JSON substituted for unittest stream",()=> '{"status":"PASS","tests":5}\n');
+ logMutation("missing framework method",x=>x.split("\n").slice(1).join("\n"));
+ logMutation("duplicate framework method",x=>{const l=x.split("\n");l[1]=l[0];return l.join("\n");});
+ logMutation("framework method order",x=>{const l=x.split("\n");[l[0],l[1]]=[l[1],l[0]];return l.join("\n");});
+ logMutation("wrong framework method class",x=>x.replaceAll("TaskSlotSourceControls","OtherControls"));
+ logMutation("framework only aggregate OK",()=> "Ran 5 tests in 0.125s\n\nOK\n");
+ logMutation("framework says twenty tests",x=>x.replace("Ran 5 tests","Ran 20 tests"));
+ logMutation("framework method failed",x=>x.replace(" ... ok"," ... FAIL"));
+ logMutation("framework terminal missing",x=>x.replace("\nOK\n","\n"));
+ logMutation("framework trailing text",x=>x+"extra\n");
+ logMutation("framework no final LF",x=>x.slice(0,-1));
+ reject("duplicate report JSON key",f=>{f.texts["report.json"]=f.texts["report.json"].replace('"status":"PASS"','"status":"PASS","status":"PASS"');f.capturedIdentities["report.json"]=I.identity(f.texts["report.json"],384);});
+ reject("decimal integer token",f=>{f.texts["report.json"]=f.texts["report.json"].replace('"tests_run":5','"tests_run":5.0');f.capturedIdentities["report.json"]=I.identity(f.texts["report.json"],384);});
+ reject("exponent integer token",f=>{f.texts["report.json"]=f.texts["report.json"].replace('"tests_run":5','"tests_run":5e0');f.capturedIdentities["report.json"]=I.identity(f.texts["report.json"],384);});
+ function editMetadataRecord(rec,fn){const raw=JSON.parse(rec.original_response_text);fn(raw.structuredContent);rec.original_response_text=JSON.stringify(raw);rec.original_response_identity=I.identity(rec.original_response_text);}
+ reject("metadata missing stream",f=>delete f.rawCaptures["observer-refusals.jsonl"],"metadata");
+ reject("metadata extra stream",f=>f.rawCaptures.extra=f.rawCaptures["task-cases.jsonl"],"metadata");
+ reject("metadata before-after changed",f=>editMetadataRecord(f.rawCaptures["task-cases.jsonl"].after,u=>u.version="2050:7000:"+u.size+":1:2"),"metadata");
+ reject("metadata complete response identity damaged",f=>f.rawCaptures["task-cases.jsonl"].before.original_response_identity.sha256="0".repeat(64),"metadata");
+ reject("metadata wrong request host",f=>{const r=f.rawCaptures["task-cases.jsonl"].before;r.request.host="other";r.request_text=JSON.stringify(r.request);},"metadata");
+ reject("metadata wrong tool",f=>f.rawCaptures["task-cases.jsonl"].before.tool="mcp__codex_apps__h_binary_read","metadata");
+ reject("metadata state not returned",f=>f.rawCaptures["task-cases.jsonl"].before.state="DISPATCHED","metadata");
+ reject("metadata actual error flag",f=>f.rawCaptures["task-cases.jsonl"].before.is_error=true,"metadata");
+ for(const [label,fn]of [
+  ["wrong path",u=>u.path=B.base+"/other.jsonl"],
+  ["wrong mode",u=>u.mode=420],
+  ["hardlink",u=>u.metadata.link_count=2],
+  ["wrong bytes",u=>u.size++],
+  ["wrong SHA",u=>u.sha256="0".repeat(64)],
+  ["malformed version",u=>u.version="v:bad"],
+  ["version byte length mismatch",u=>u.version="2050:7000:0:1:2"]
+ ])reject("stable metadata "+label,f=>{for(const side of ["before","after"])editMetadataRecord(f.rawCaptures["task-cases.jsonl"][side],fn);},"metadata");
+ function updateSummary(f,fn){const u=f.streamRaw.structuredContent,s=JSON.parse(u.stdout.text);fn(s);const text=f.compact(s)+"\n";u.stdout.text=text;u.stdout.bytes_hex=I.bytes(text).map(b=>b.toString(16).padStart(2,"0")).join("");u.stdout.size=u.stdout.next_offset=I.identity(text).bytes;}
+ reject("summary EOF incomplete",f=>f.streamRaw.structuredContent.stdout.eof=false,"summary");
+ reject("summary nonzero offset",f=>f.streamRaw.structuredContent.stdout.offset=1,"summary");
+ reject("summary byte size wrong",f=>f.streamRaw.structuredContent.stdout.size++,"summary");
+ reject("summary hex differs",f=>f.streamRaw.structuredContent.stdout.bytes_hex="00","summary");
+ reject("summary extra field",f=>updateSummary(f,s=>s.native=true),"summary");
+ reject("summary wrong task census",f=>updateSummary(f,s=>s.task_cases=534),"summary");
+ reject("summary tests mistaken for corpus",f=>updateSummary(f,s=>s.tests=535),"summary");
+ reject("summary report path wrong",f=>updateSummary(f,s=>s.report=B.workspace+"/report.json"),"summary");
+ reject("summary outcomes wrong",f=>updateSummary(f,s=>s.outcomes={admitted:143,refused:392}),"summary");
+ reject("summary FAIL",f=>updateSummary(f,s=>s.status="FAIL"),"summary");
+ reject("summary stderr unexpectedly nonempty",f=>{const u=f.streamRaw.structuredContent.stderr;u.text="x";u.bytes_hex="78";u.size=u.next_offset=1;},"summary");
+ let wrongExpectationRejected=false;try{factory(I,T.expectations+" ",B);}catch{wrongExpectationRejected=true;}ck("whole frozen expectation text identity enforced",wrongExpectationRejected);
+ let wrongBindingRejected=false;try{factory(I,T.expectations,{...B,base:B.base+"-old"});}catch{wrongBindingRejected=true;}ck("exact bounded source base binding enforced",wrongBindingRejected);
+ ck("unchanged original lexical helper included",T.reader.includes(T.lexical_helper));
+ ck("no producer or native call in report reader",!/\b(?:tools|process_start|exec_command|child_process)\s*[.(]/.test(T.reader));
+ return{schema:"heptakernel.task-slot-source-r2.reader-static-fixture-review.v1",status:"PASS_SYNTHETIC_INTERFACE_ONLY",checks,check_count:checks.length,positive_cases:positives,negative_cases:negatives,negative_count:negatives.length,expected_input_census:S.task_counts,expected_language_partition:S.language_partition,execution_boundary:{H_calls:0,producer_starts:0,Python_calls:0,VM_or_HIA_calls:0,native_calls:0,main_writes:0,actual_SOURCE_result:false},scope:"Tests only the pure report/metadata/summary readers against explicitly generated interface fixtures. It does not run unittest, the driver, interpreter, or the 535 subject cases."};
+}

@@ -1,0 +1,130 @@
+# Consumed task-slot reuse across the TLS and rusage aggregates
+
+## Result
+
+A ledger-only rearm cannot be integrated into the existing TLS 1408-byte authority without changing its explicit lifecycle contract. This is a concrete compatibility barrier, not a new failure in the authority's documented one-child, retained-resource behavior.
+
+The frozen standalone rearm advances a consumed registry epoch from 3 to 4 and advances the child incarnation without wrapping. The existing `dtls_authority_check` accepts only three lifecycle combinations:
+
+| Authority child state | Ledger state | Registry epoch | Event epoch | Consumption epoch |
+| --- | --- | --- | --- | --- |
+| RUNNING 1, RUNNABLE 2, or EXITING 7 | LIVE 1 | **1** | 0 | 0 |
+| ZOMBIE_RETAINED 4 | WAITABLE 2 | **2** | **2** | 0 |
+| REAPED_RETAINED 5 | CONSUMED 3 | **3** | **2** | **3** |
+
+These three alternatives are a necessary conjunction of the final authority decision. A rearmed epoch 4 satisfies none of them, even after every copied PID and incarnation is repaired. The selected-return entry calls this validator before examining the external TLS transfer state and forwards its failure. Resetting the ledger to epoch 1 would evade this particular predicate only by violating the frozen rearm's monotonic epoch contract.
+
+**No aggregate HIA rearm was created.** An additive function that leaves the existing consumers and contracts unchanged cannot make the resulting authority returnable. A new ordinary record or success boolean also cannot establish physical resource retirement. The frozen R2 driver, VM, six-file HIA candidate, 535 inputs, and 79 fixtures remain unchanged.
+
+## Fixed source baseline
+
+Repository: `TrillionniumFoundation/HeptaKernel`
+
+Commit: `f55641370c2f2c0289cb01c547d78d895ade9cf8`  
+Tree: `cac8ce578ff8aaac6736820202d54016a4033fbf`
+
+The complete actual source and ABI bytes were retrieved, and their entries were checked in the immutable main tree. Applicable root, src, compatibility, docs, tests, and tools directories have no AGENTS.md. The older lifecycle audit was read as historical context; its former missing-wait finding is not presented as a new defect.
+
+| Actual main input | Git blob |
+| --- | --- |
+| src/default_task_tls_authority_v2.hepta | 15e664802e5fd7292b932295a0f24c8c8bada677 |
+| src/default_task_tls_authority_pit_v3.hepta | f2e436a54cfb63e876e5171bc1546c587ca243d2 |
+| src/task_terminal_wait.hepta | 4e3b888353dc359f717af19304c7177f189d80a3 |
+| src/task_wait4_rusage_step.hepta | 9f882040a48e6cfa439cc9a018561fb6c2579d2a |
+| src/task_rusage_values.hepta | 7a2894abf2e442e0c97c69596260bd6586f5494b |
+| src/tls_taskpair_transfer_v2.hepta | a48f1539cbb287b50b5f89855b4098ba3e81c70e |
+| src/default_task_callback_route_tls_v6.hepta | c1a448474b78e9d351e0aa87875950b305f4095f |
+| compatibility/default-task-tls-authority-v2-abi.json | ef880ecfc24d5f181bbecab24ca5519a31e3ee6b |
+| compatibility/task-wait4-rusage-step-abi.json | 324d0fc1048117c549e8b03e80995ec010a77a8b |
+| compatibility/tls-taskpair-transfer-v2-abi.json | b96895d948e35cdf17b1dc01308e9cfb75b35f05 |
+
+The standalone rearm source `b710ef155b78fb49896c8d5e44ca79bf86ff9516` and ABI `b85d0f8d8c4d126c4ae9e48931764e5a5491872a` are frozen candidate inputs, not evidence that main already integrates rearm.
+
+## Complete aggregate relationship
+
+The machine-readable companion expands every byte interval below into its actual LE-u64 fields, including both complete saved frames, the raw request, canonical request, complete private plan, and both phase-specific terminal-reply layouts.
+
+### TLS authority: 1408 bytes
+
+| Byte interval | Current content | Reuse consequence |
+| --- | --- | --- |
+| 0–63 | Magic/version, capture serial, selected slot, runnable mask, wait-armed flag, status pointer, action | Capture serial is independent of incarnation. Selection/action are logical return control, not hardware observations. |
+| 64–191 | Copied base configuration | Child PID/incarnation at 96/104, CR3 at 120, entry at 152 must agree with the next child and all corresponding owners. |
+| 192–255 | Parent task record | Parent identity and live continuation ownership must survive a child-slot transition. |
+| 256–319 | Child task record | PID 256, incarnation 264, TGID 272, parent pair 280/288, run state 296, CR3 304, saved-frame offset 312. A consumed child remains REAPED_RETAINED. |
+| 320–479 | Complete parent continuation | Preserve only under actual continuing-parent ownership. Old wait return state must not be confused with a new pending wait. |
+| 480–639 | Complete child continuation | Belongs to the retired child; new identity alone does not replace its PC, stack, register or address-space ownership. |
+| 640–767 | Complete terminal ledger128 | Registry epoch at 656; child identity at 688/696; state at 720; event/consumption at 736/744. |
+| 768–831 | Raw wait request64 | Carries the old expected epoch and parent pair. Old requests receive no new authorization. |
+| 832–1183 | Canonical request64 plus original plan288 | Plan contains a complete request and ledger snapshot. Old READY is not authorization after a nonzero current result. |
+| 1184–1247 | Terminal publish request64 | Retire old terminal publication authority. |
+| 1248–1279 | Publish reply32 or consume reply32 | Phase-specific retained result bytes are not a new completion receipt. |
+| 1280–1407 | Resource bindings | Authority/context addresses, descriptor, stacks, TSS, status mapping and binding version. Numeric range/disjointness checks do not prove page permissions or physical retirement. |
+
+The actual v2 magic is the exact u64 decimal `3616482088074695748`; the old nested ABI's v1 magic is historical, not the current value. All 46 v2 function bodies remain byte-identical in PIT v3, including the fixed-epoch validator.
+
+Important duplicate identities are directly checked in `dtls_authority_check`: child config 96/104, child record 256/264, and ledger 688/696 must agree. The child TGID copies at 272 and 752 also equal config PID 96. Repairing one copy leaves another necessary equality false.
+
+### Rusage live object: 336 bytes
+
+| Byte interval | Current content | Reuse consequence |
+| --- | --- | --- |
+| 0–127 | Complete canonical terminal ledger | Same layout, but a separate root from TLS authority+640. |
+| 128–215 | Parent reaped-child raw88 | Preserve cumulative totals across child reuse. Sums wrap as specified; RSS uses unsigned maximum. |
+| 216–247 | Version, child PID, child incarnation, event epoch | Must be retired for the old child and newly bound to a coherent terminal contribution. |
+| 248–335 | Child terminal raw88 | Cannot be relabeled as the new child's usage. This record carries numeric counters, not producer provenance. |
+
+The raw88 fields are version, page shift, utime, stime, maxrss, minflt, majflt, inblock, oublock, voluntary and involuntary context switches. `wrs_binding` compares aggregate offsets 224/232/240 against ledger offsets 48/56/96, and requires binding version 1 at 216.
+
+On a normal child disposition, the actual coordinator validates that binding, merges parent/child counters, snapshots the child, consumes the private ledger, and publishes the complete staged live336. Other dispositions deliberately preserve unused accounting bytes without validating them. Thus a CONSUMED ledger by itself is not a record that this particular accounting transaction was used.
+
+The TLS owner imports only the raw wait planner, terminal publisher, and terminal consumer. Its admitted wait route requires a NULL rusage pointer. It does not call the rusage merger or the live336 coordinator. There is no current cross-object reconciliation owner.
+
+The two embedded ledgers cannot simply be made one borrowed layout: viewing a 336-byte object starting at TLS offset 640 would extend through 976 and overwrite the TLS raw wait request at 768 and the start of its workspace at 832.
+
+## External return and resource state
+
+The selected-return gate additionally consumes a complete **3584-byte TLS transfer state**. Its config at 128 contains both task identities, incarnations, ownership epochs, CR3 values and hardware bindings. The old task owners are complete 1280-byte records; copies are frozen at 1024 and 2304. Transfer state also retains before/after hardware witnesses, FS/GS receipts, a fresh snapshot, independent transfer serial, and last authority capture serial.
+
+`dtx_config_matches` compares transfer child PID/incarnation at config offsets 40/48 with authority 96/104. `tp_owner_valid` then binds the owner identity and ownership epoch to the transfer config. Initialization requires the whole transfer state to be empty. Restore explicitly preserves per-task generation/incarnation/ownership epoch; it is not a reincarnation operation. The existing failure contract has no cache rewrite, retry, rollback or recovery API.
+
+The callback route independently binds receipt serial and interrupted slot to authority serial and selected slot. Changing a child incarnation does not change that receipt schema. Resetting these independent freshness counters, reusing an old full owner snapshot, or treating logical selected_slot as proof of the loaded hardware state would exceed the existing contracts.
+
+This audit does not claim that every retained scratch byte must always be zero. The required property is that stale data cannot authorize the new generation. Existing request/plan consumers already compare current full identities and epochs. A future protocol must explicitly invalidate any publication token it reuses and preserve its separate failure semantics.
+
+## Independent finite checks
+
+The pure-JavaScript reader performed **412 checks**, without executing Python, a parser, VM, HIA or native code. It verifies exact source identities and SSA predicate dependencies, all 46 preserved TLS function bodies, field equalities, selected-return admission order, rusage binding/merge order, external transfer obligations, and the complete old rearm call graph.
+
+Ten complete numerical ledger witnesses cover same-PID and different-PID reuse with ordinary, high-bit and near-exhausted incarnations. Every original consumed witness is canonical; rearm produces a canonical generic ledger at epoch 4. The TLS lifecycle predicate rejects it for each child run state 0 through 7. These are necessary-predicate proofs, not claims that a complete authority or hardware path ran.
+
+A complete336-byte accounting history distinguishes stale metadata from stale data:
+
+1. Parent utime 10 plus the old child's 3 gives retained parent total 13.
+2. Rearm changes the child incarnation; the old binding becomes stale.
+3. Merely relabeling the old child raw88 to the next event passes the numeric identity predicate but produces 16.
+4. A coherent new child contribution of 5 produces 18.
+
+The example shows why a new event binding must accompany genuinely new coherent accounting data. It does not authenticate a producer. An explicitly invalidated binding can prevent a normal-result merge while a new contribution is unavailable; defining that transition belongs to the new accounting owner.
+
+The old rearm public entry already has a maximum four-frame call graph. A trivial aggregate wrapper adds a fifth frame. That is an additional source-tool interface constraint, not a reason to enlarge the fixed four-frame, 65536-instruction, 8192-block or 16-physical-argument limits.
+
+## Minimum next interface
+
+The smallest safe next development boundary is a **new versioned aggregate lifecycle owner**, with old TLS v2/PIT v3 and frozen R2 left unchanged. It needs:
+
+- A generalized canonical epoch relation shared by its authority validator, selected-return, capture, dispatch, wait and completion consumers. The original monotonic incarnation/epoch exhaustion rules stay explicit.
+- One authoritative terminal-consumption/accounting transaction, or an equally explicit serialized full-copy reconciliation protocol. Independent mutation of two copied ledgers is insufficient.
+- A new-child binding transaction covering config, task record, continuation, ledger, transfer config and full owner records. Parent accumulated accounting is preserved; old child contribution and old completion authority are retired.
+- Independently retained freshness domains for capture serial, registry epoch, incarnation, ownership epoch and transfer serial. A new generation cannot be manufactured by resetting a counter or toggling ACTIVE.
+- Caller-established physical quiescence and release through the real owners: no outgoing frame/stack remains active, no pending callback/return uses the old child, actual hardware context is settled, and address-space/shared-resource references are no longer entitled to the old generation.
+- A newly derived complete call graph and bounded costs for the new source implementation. Inlining or a new entry may avoid the naive extra frame, but no bound is assumed here.
+
+No ordinary scalar, numeric configuration, modeled receipt, or source-level success is a physical reclamation certificate. No privileged/default/native/guest path, historical refused harness, H write or process start was attempted.
+
+## Reproduction and preservation
+
+Replay entry: `reviewTaskAggregateRearmBoundary(T,I)`. Use the fixed 18-role index and the existing integrity helper; serialize with `I.canonical`. The finite result, complete field map, original Git GET/create/fullGET receipts, and actual main-tree preimages are retained separately.
+
+There are no subject-source edits and therefore no fabricated old-to-new HIA inverse. All original parent bytes and the frozen R2 remain unchanged. The status is **BLOCKED_FROZEN_TLS_REUSE_CONTRACT**, with a concrete consumer predicate and minimum required interface, not an execution failure.
+

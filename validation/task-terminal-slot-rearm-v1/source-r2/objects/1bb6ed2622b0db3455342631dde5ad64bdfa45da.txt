@@ -1,0 +1,120 @@
+function createTaskSlotSourceR2Readers(I,expectationText,bindings){
+ "use strict";
+ if(I.gitBlob(expectationText)!=="315a06d1d7a2cfd15abc82b139966dda904ff0cd")throw Error("exact frozen R2 report expectations");
+ const S=JSON.parse(expectationText),B={...bindings};
+ if(I.canonical(Object.keys(B).sort())!==I.canonical(["base","workspace"]))throw Error("exact functional reader binding roles");
+ for(const role of ["workspace","base"]){const pin=S.binding_identities[role];if(typeof B[role]!=="string"||I.identity(B[role]).bytes!==pin.bytes||I.sha256(B[role])!==pin.sha256)throw Error("exact private binding "+role);}
+ if(B.base!==B.workspace+"/"+S.base_basename)throw Error("fixed R2 source base");
+ const output=B.base+"/"+S.output_leaf,same=(a,b)=>I.canonical(a)===I.canonical(b),id3=x=>({bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob});
+ function scanOriginalJson(text){let i=0;const strings=[],numbers=[];const ws=()=>{while(/\s/.test(text[i]||"")&&i<text.length)i++;};function quoted(){const start=i++;for(;;){if(i>=text.length)throw Error("unterminated JSON string");const c=text[i++];if(c==="\\"){if(i>=text.length)throw Error("JSON escape");i++;}else if(c==='"')break;}const n={kind:"string",start,end:i,raw:text.slice(start,i),value:JSON.parse(text.slice(start,i))};strings.push(n);return n;}function value(){ws();const start=i,c=text[i];if(c==='"')return quoted();if(c==="{"){i++;ws();const entries=[];if(text[i]!=="}")for(;;){ws();if(text[i]!=='"')throw Error("object key");const key=quoted();ws();if(text[i++]!==":")throw Error("colon");const child=value();entries.push({key,child});ws();if(text[i]==="}")break;if(text[i++]!==",")throw Error("object comma");}i++;return{kind:"object",start,end:i,entries};}if(c==="["){i++;ws();const children=[];if(text[i]!=="]")for(;;){children.push(value());ws();if(text[i]==="]")break;if(text[i++]!==",")throw Error("array comma");}i++;return{kind:"array",start,end:i,children};}const n=text.slice(i).match(/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/);if(n){i+=n[0].length;const node={kind:"number",start,end:i,raw:n[0]};numbers.push(node);return node;}for(const word of["true","false","null"])if(text.startsWith(word,i)){i+=word.length;return{kind:word,start,end:i};}throw Error("invalid JSON value");}const root=value();ws();if(i!==text.length)throw Error("JSON trailing data");return{root,strings,numbers};}
+ const UINT="__task_slot_exact_unsigned_integer_lexeme__";
+ function parse(text){
+  JSON.parse(text);const tree=scanOriginalJson(text),wide=[];
+  function value(n){
+   if(n.kind==="string")return n.value;
+   if(n.kind==="number"){if(!/^(?:0|[1-9][0-9]*)$/.test(n.raw))throw Error("only exact unsigned integer JSON tokens in this report schema");const b=BigInt(n.raw);if(b<=BigInt(Number.MAX_SAFE_INTEGER))return Number(b);wide.push(n.raw);return{[UINT]:n.raw};}
+   if(n.kind==="true")return true;if(n.kind==="false")return false;if(n.kind==="null")return null;
+   if(n.kind==="array")return n.children.map(value);
+   const out=Object.create(null);for(const e of n.entries){if(e.key.value===UINT||Object.hasOwn(out,e.key.value))throw Error("duplicate/reserved JSON key");out[e.key.value]=value(e.child);}return out;
+  }return{value:value(tree.root),wide};
+ }
+ function unsigned(x){if(typeof x==="number"&&Number.isSafeInteger(x)&&x>=0)return BigInt(x);if(x&&typeof x==="object"&&Object.keys(x).length===1&&typeof x[UINT]==="string")return BigInt(x[UINT]);throw Error("exact unsigned integer type");}
+ function integer(x){return typeof x==="number"&&Number.isSafeInteger(x)&&x>=0;}
+ function keys(x,names){return x!==null&&typeof x==="object"&&!Array.isArray(x)&&same(Object.keys(x).sort(),names.slice().sort());}
+ function identity3(x){return keys(x,["bytes","sha256","git_blob"])&&integer(x.bytes)&&typeof x.sha256==="string"&&/^[0-9a-f]{64}$/.test(x.sha256)&&typeof x.git_blob==="string"&&/^[0-9a-f]{40}$/.test(x.git_blob);}
+ function runChecks(){const records=[];return{records,ck:(check,ok)=>{if(!ok)throw Error("task-slot SOURCE reader: "+check);records.push({check,pass:true});}};}
+ function verifyReport(texts,capturedIdentities){
+  const{records,ck}=runChecks();
+  ck("exact five critical text roles",keys(texts,S.critical_names)&&S.critical_names.every(n=>typeof texts[n]==="string"));
+  ck("exact five independently captured file identities",keys(capturedIdentities,S.critical_names));
+  for(const name of S.critical_names){const pin=capturedIdentities[name];ck("complete original captured bytes "+name,keys(pin,["bytes","git_blob","sha256","mode"])&&pin.mode===384&&same(I.identity(texts[name],pin.mode),pin));}
+  const rp=parse(texts["report.json"]),ip=parse(texts["inputs.json"]),r=rp.value,inputs=ip.value;
+  ck("report exact complete schema fields",keys(r,["schema","status","tests_run","errors","failures","error_details","failure_details","source_identity","consumer_identity","selection_identity","complete_cases_identity","task_cases_returned","task_outcomes","language_records","observer_refusals","counters","bounds","files","scope","observer_scope","physical_reclamation","native_or_privileged_qualification"]));
+  ck("actual SOURCE report schema",r.schema===S.report_schema);
+  ck("reported successful framework outcome",r.status==="PASS"&&r.tests_run===5&&r.errors===0&&r.failures===0&&same(r.error_details,[])&&same(r.failure_details,[]));
+  ck("actual full frozen subject identity",identity3(r.source_identity)&&same(r.source_identity,S.source_identity));
+  ck("actual full frozen interpreter identity",identity3(r.consumer_identity)&&same(r.consumer_identity,S.consumer_identity));
+  ck("actual exact original selection identity",identity3(r.selection_identity)&&same(r.selection_identity,id3(S.selection_identity)));
+  ck("actual complete535 identity",identity3(r.complete_cases_identity)&&same(r.complete_cases_identity,S.complete_cases_identity));
+  ck("exact original task returned census",r.task_cases_returned===535&&same(r.task_outcomes,{admitted:144,refused:391}));
+  ck("exact runtime/parser and observer reported census",r.language_records===79&&r.observer_refusals===10);
+  ck("all unchanged ordinary source budgets",same(r.bounds,S.bounds));
+  ck("precise source-only execution scope",r.scope===S.scope);
+  ck("observer limitations retained",r.observer_scope===S.observer_scope);
+  ck("caller reclamation prerequisite retained",r.physical_reclamation===S.physical_reclamation&&r.native_or_privileged_qualification===false);
+  ck("all ten actual counter keys and exact integer types",keys(r.counters,S.counter_keys)&&Object.values(r.counters).every(integer));
+  for(const [key,value]of Object.entries(S.expected_counters))ck("independent derived aggregate "+key,r.counters[key]===value);
+  const L=S.language_partition;
+  ck("positive full-task instruction cost and language actual lower bound",r.counters.instructions>=535+L.instructions&&r.counters.instructions<=535*S.subject_transitive_bounds.instructions+L.instructions);
+  ck("positive full-task block cost and language actual lower bound",r.counters.blocks>=535+L.blocks&&r.counters.blocks<=535*S.subject_transitive_bounds.blocks+L.blocks);
+  ck("language loads preserved in complete aggregate",r.counters.loads>=L.loads);
+  ck("known exceptional internal calls retained",r.counters.internal_calls>=L.exceptional_delta.internal_calls);
+  ck("ordinary returns and known language loans close",r.counters.loans_started===r.counters.loans_ended&&r.counters.loans_started>=L.loans_started);
+  ck("canonical operation counts fit actual charged instructions",r.counters.loads+r.counters.stores+r.counters.internal_calls+r.counters.loans_started+r.counters.loans_ended+r.counters.returns<=r.counters.instructions);
+  ck("inputs exact schema and field set",keys(inputs,["schema","root","files","selection","case_identity"])&&inputs.schema===S.inputs_schema&&inputs.root===B.workspace);
+  ck("inputs bind exact original stdin and complete535",same(inputs.selection,id3(S.selection_identity))&&same(inputs.case_identity,S.complete_cases_identity));
+  ck("seven original physical input roles only",keys(inputs.files,Object.keys(S.input_pins)));
+  for(const [role,pin]of Object.entries(S.input_pins)){
+   const row=inputs.files[role];
+   ck(role+" exact complete input read record",keys(row,["path","identity","before","after","complete"])&&row.complete===true);
+   ck(role+" exact frozen physical path",row.path===B.workspace+"/"+pin.basename);
+   ck(role+" complete original content identity",identity3(row.identity)&&same(row.identity,id3(pin)));
+   const fields=["device","inode","bytes","mtime_ns","ctime_ns","mode","st_mode","nlink"],b=row.before,a=row.after;
+   ck(role+" full original stat shape",keys(b,fields)&&keys(a,fields));
+   ck(role+" exact before-after including wide number lexemes",same(b,a));
+   ck(role+" single-link ordinary600 stat",b.bytes===pin.bytes&&b.mode===384&&b.st_mode===33152&&b.nlink===1);
+   ck(role+" exact unsigned device inode times",unsigned(b.device)>=0n&&unsigned(b.inode)>0n&&unsigned(b.mtime_ns)>=0n&&unsigned(b.ctime_ns)>=0n);
+  }
+  ck("report seven output entries before report creation",keys(r.files,S.report_file_names));
+  for(const name of S.report_file_names){
+   const row=r.files[name];
+   ck(name+" exact output entry shape and path",keys(row,["path","identity","mode"])&&row.path===output+"/"+name&&row.mode===384&&identity3(row.identity));
+   if(Object.hasOwn(texts,name))ck(name+" full captured body matches report identity",same(row.identity,id3(I.identity(texts[name]))));
+   else ck(name+" reported raw identity bounded by reported row census",row.identity.bytes>=S.raw_reported_rows[name]);
+  }
+  const log=texts["unittest.log"],lines=log.split("\n");
+  ck("framework log LF complete and five method records",log.endsWith("\n")&&lines.length>=10);
+  for(let j=0;j<S.unittest_methods.length;j++){
+   const m=S.unittest_methods[j],pattern=new RegExp("^"+m+" \\((?:__main__\\.)?(?:main\\.<locals>\\.)?TaskSlotSourceControls(?:\\."+m+")?\\) \\.\\.\\. ok$");
+   ck("actual framework method and order "+m,pattern.test(lines[j]));
+  }
+  ck("real framework summary five successful tests",new RegExp("^\\n-{70}\\nRan 5 tests in [0-9]+(?:\\.[0-9]+)?s\\n\\nOK\\n$").test(lines.slice(5).join("\n")));
+  ck("framework stream not replaced by process print summary",!log.trimStart().startsWith("{")&&!/\n(?:FAILED|ERROR:|FAIL:)/.test(log));
+  return{schema:"heptakernel.task-slot-source-r2.functional-report-review.v1",status:"PASS_REPORT_CONSISTENCY_ONLY",checks:records,check_count:records.length,complete_original_outputs:S.critical_names.map(name=>({name,identity:capturedIdentities[name]})),reported_counters:r.counters,reported_task_outcomes:r.task_outcomes,framework_methods:S.unittest_methods,framework_stream:"unittest.log",process_stdout_is_framework_log:false,reported_raw_files:S.raw_reported_rows,wide_input_numeric_tokens_preserved:ip.wide,raw_metadata_gate:"SEPARATE_ACTUAL_BEFORE_AFTER_REQUIRED",raw_full_body_gate:"PENDING_COMPLETE_JSONL_BODY_CAPTURE",process_authority_gate:"SEPARATE_ORIGINAL_START_STATUS_EOF_DURABLES_REQUIRED",native_or_privileged_qualification:false,execution_oracle_invocations:0};
+ }
+ function verifyRawMetadata(reportText,captures){
+  const{records,ck}=runChecks(),r=parse(reportText).value;
+  ck("same actual successful report schema",r.schema===S.report_schema&&r.status==="PASS");
+  ck("exact three original raw metadata roles",keys(captures,Object.keys(S.raw_reported_rows)));
+  const rows=[];
+  const response=record=>{
+   ck("complete original metadata request string",keys(record.request,["host","path"])&&record.request.host==="desktop"&&same(JSON.parse(record.request_text),record.request));
+   ck("complete original metadata response string",same(I.identity(record.original_response_text),record.original_response_identity));
+   const raw=JSON.parse(record.original_response_text);ck("actual successful readonly metadata reply",record.kind==="info"&&record.tool==="mcp__codex_apps__h_file_info"&&record.state==="RETURNED"&&!record.is_error&&!raw.isError);
+   return I.U(raw);
+  };
+  for(const [name,count]of Object.entries(S.raw_reported_rows)){
+   const pair=captures[name];ck(name+" exact before/after pair",keys(pair,["before","after"]));
+   const b=response(pair.before),a=response(pair.after),pin=r.files[name];
+   ck(name+" complete stable original metadata",same(b,a));
+   ck(name+" actual path and single-link mode600",b.path===output+"/"+name&&b.mode===384&&b.metadata.link_count===1&&pair.before.request.path===b.path&&pair.after.request.path===b.path);
+   ck(name+" full original bytes and SHA match report",integer(b.size)&&b.size===pin.identity.bytes&&b.sha256===pin.identity.sha256&&pin.mode===384&&pin.path===b.path);
+   ck(name+" exact version has full byte length",typeof b.version==="string"&&b.version.split(":").length===5&&b.version.split(":")[2]===String(b.size));
+   rows.push({name,bytes:b.size,sha256:b.sha256,reported_git_blob:pin.identity.git_blob,version:b.version,mode:b.mode,reported_rows:count,body_downloaded:false,rows_counted_by_this_reader:false,Git_from_full_body_verified_by_this_reader:false});
+  }
+  return{schema:"heptakernel.task-slot-source-r2.raw-metadata-review.v1",status:"PASS_METADATA_ONLY_FULL_BODY_PENDING",checks:records,check_count:records.length,files:rows,total_bytes:rows.reduce((n,x)=>n+x.bytes,0),reported_rows:624,actual_full_body_rows:null,raw_body_qualification:"PENDING",new_H_calls:0};
+ }
+ function verifyProcessSummary(reportText,streamRaw){
+  const{records,ck}=runChecks(),r=parse(reportText).value,u=I.U(streamRaw);
+  ck("actual source report before summary",r.schema===S.report_schema&&r.status==="PASS");
+  ck("original complete stdout and stderr offsets EOF",u.stdout.offset===0&&u.stderr.offset===0&&u.stdout.eof===true&&u.stderr.eof===true&&u.stdout.next_offset===u.stdout.size&&u.stderr.next_offset===u.stderr.size);
+  ck("whole process stream byte lengths",I.identity(u.stdout.text).bytes===u.stdout.size&&I.identity(u.stderr.text).bytes===u.stderr.size);
+  for(const name of ["stdout","stderr"])ck(name+" actual hex/text equality",typeof u[name].bytes_hex==="string"&&/^(?:[0-9a-f]{2})*$/.test(u[name].bytes_hex)&&I.bytes(u[name].text).map(b=>b.toString(16).padStart(2,"0")).join("")===u[name].bytes_hex);
+  const summary=parse(u.stdout.text).value;
+  ck("exact printed summary fields",keys(summary,["status","tests","task_cases","outcomes","report"]));
+  ck("printed summary binds actual full report",summary.status===r.status&&summary.tests===r.tests_run&&summary.task_cases===r.task_cases_returned&&same(summary.outcomes,r.task_outcomes)&&summary.report===output+"/report.json");
+  ck("process stderr empty on successful driver return",u.stderr.text==="");
+  return{schema:"heptakernel.task-slot-source-r2.process-summary-review.v1",status:"PASS_SUMMARY_BINDING_NOT_FRAMEWORK_LOG",checks:records,check_count:records.length,stdout_identity:I.identity(u.stdout.text),stderr_identity:I.identity(u.stderr.text),actual_job_binding_required_by_separate_process_verifier:true,framework_result_source:"captured unittest.log"};
+ }
+ return{verifyReport,verifyRawMetadata,verifyProcessSummary};
+}

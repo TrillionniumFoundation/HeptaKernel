@@ -1,0 +1,145 @@
+(function reviewTaskSlotSourceConsumer(T, B, I) {
+ const checks=[],check=(name,ok,detail=null)=>{if(!ok)throw Error(name);checks.push({name,passed:true,...(detail===null?{}:{detail})});};
+ const id=text=>I.identity(text),same=(a,b)=>I.canonical(a)===I.canonical(b);
+ const roles=["subject","subject_parent","core_bundle","vm_parent","vm","vm_inverse","vm_draft","vm_narrow_inverse","driver","driver_draft","driver_inverse","conformance","conformance_builder","text_inspector","text_result","source_bundle","source_manifest","semantics","spec","assembler","request_public","assembly_public","request_inverse_public","selection","case_part0","case_part1","case_part2","projector","parent_request","language_lock","language_verifier","language_generator","language_runtime","language_opcodes","disjoint_overlay","ordinary_walk","ordinary_walk_parent"];
+ check("complete37 immutable roles",same(Object.keys(T).sort(),roles.slice().sort()));
+ const identities=Object.fromEntries(roles.map(r=>[r,id(T[r])]));
+ function inverse(label,parent,derived,proof) {
+   check(label+" original parent",proof.parent_git===id(parent).git_blob);
+   check(label+" full child", (proof.derived_identity?.git_blob||proof.derived_git)===id(derived).git_blob);
+   const edits=proof.edits.slice().sort((a,b)=>a.position-b.position);
+   let out=parent,end=0;
+   for(const [i,e]of edits.entries()){check(label+" old span"+i,Number.isSafeInteger(e.position)&&e.position>=end&&parent.slice(e.position,e.position+e.old.length)===e.old);end=e.position+e.old.length;}
+   for(const e of edits.slice().reverse())out=out.slice(0,e.position)+e.new+out.slice(e.position+e.old.length);
+   check(label+" full forward",out===derived);
+   let reverse=derived,delta=0;
+   const positions=edits.map(e=>{const p=e.position+delta;delta+=e.new.length-e.old.length;return[p,e];});
+   for(const[p,e]of positions.slice().reverse()){check(label+" new span "+e.label,reverse.slice(p,p+e.new.length)===e.new);reverse=reverse.slice(0,p)+e.old+reverse.slice(p+e.new.length);}
+   check(label+" full inverse",reverse===parent);return edits.length;
+ }
+ const inverseCounts={vm_parent:inverse("parentVM",T.vm_parent,T.vm,JSON.parse(T.vm_inverse)),vm_refinement:inverse("draftVM",T.vm_draft,T.vm,JSON.parse(T.vm_narrow_inverse)),driver_refinement:inverse("draftDriver",T.driver_draft,T.driver,JSON.parse(T.driver_inverse))};
+ function unit(text,name){const a=text.indexOf("def "+name+"(");check("unit starts "+name,a>=0);const tail=text.slice(a),m=/\n(?:def |class )/.exec(tail);return tail.slice(0,m?m.index+1:tail.length);}
+ for(const name of ["require","annotation","arguments"])check("whole unchanged VM helper "+name,unit(T.vm_parent,name)===unit(T.vm,name));
+ check("interpreter independent of535 expected outputs",!T.vm.includes("status_u64")&&!T.vm.includes("ordered_byte_stores")&&!T.vm.includes("expected_accepts"));
+ check("VM only stdlib",same(T.vm.split("\n").filter(x=>/^(?:import|from) /.test(x)),["import json","import re","from types import MappingProxyType"]));
+ check("unchanged execution budget",T.vm.includes("INSTRUCTION_FUEL = 65536")&&T.vm.includes("BLOCK_FUEL = 8192")&&T.vm.includes('"active_frames": 4')&&!T.vm.includes("524288"));
+ check("old64 line interface and compiler16 caps",T.vm_parent.includes('"instructions_per_block": 64')&&T.vm.includes('"instructions_per_block": 64')&&T.vm.includes('"physical_parameters": 16')&&T.vm.includes('"public_physical_parameters": 6'));
+ const mechanism={
+ bool:'type(literal) is bool if typ == "bool"',u32:'"u32": 32',
+ root_load:'("load", view.root, offset, value)',root_store:'("store", view.root, offset, value)',
+ frame_local_end:'view.frame is frame and view.parent is not None',parent_suspend:'require(not self.children',
+ block_local:'runtime derived loans cannot cross blocks',caller_loan:'ancestor = ancestor.upstream',
+ empty_intervals:'value.length > 0 and other.length > 0',call_types:'typ == result and types == formal',
+ edges:'no duplicate capability across edge',instruction_budget:'require(context["instructions"] <= limit',
+ block_budget:'require(context["blocks"] <= block_limit',
+ len_metadata:'elif op == "buffer.len":\n                        operands[0].alive()\n                        value = operands[0].length'};
+ for(const[n,s]of Object.entries(mechanism))check("explicit mechanism "+n,T.vm.includes(s));
+ check("fixed subject unchanged",id(T.subject).git_blob==="b710ef155b78fb49896c8d5e44ca79bf86ff9516");
+ const fs=[...T.subject.matchAll(/^fn (\w+)\(([^)]*)\) -> \((\w+)\) effects\(([^)]*)\) entry\(start\)$/gm)].map(m=>({name:m[1],parameters:m[2]?m[2].split(",").map(x=>x.split(":")[1]):[],result:m[3],effects:m[4]?m[4].split(","):[]}));
+ const inspect=eval(T.text_inspector),target=inspect(T.subject,{exports:["native_task_consumed_slot_rearm_v1"],functions:fs});
+ check("complete static target shape",target.functions===7&&target.blocks===42&&target.instruction_and_terminal_lines===390&&target.max_block_lines===47&&target.max_physical_parameters===6&&target.active_call_frames===4);
+
+ const conformance=JSON.parse(T.conformance),rebuilt=eval(T.conformance_builder)(I);
+ check("full independently generated fixtures",I.canonical(rebuilt)===T.conformance);
+ check("fixtures unexecuted",conformance.status==="PLANNED_NOT_EXECUTED"&&conformance.subject_or_vm_executed===false);
+ const rows=[];
+ for(const c of conformance.runtime_cases)rows.push({id:c.id,expected_static_accept:true,actual_static_accept:true,shape:inspect(c.source,c.contract)});
+ for(const c of conformance.parse_refusals){let error=null;try{inspect(c.source,c.contract);}catch(e){error=String(e);}check("static refusal "+c.id,error!==null);rows.push({id:c.id,expected_static_accept:false,actual_static_accept:false,error});}
+ check("complete static text result",I.canonical({target,rows})===T.text_result);
+ const returns=conformance.runtime_cases.filter(x=>x.expected.return),failures=conformance.runtime_cases.filter(x=>x.expected.error);
+ check("20 return17 refusal runtime plans",returns.length===20&&failures.length===17);
+ const controlled=failures.filter(x=>x.expected.delta.calls===1);
+ check("7 work failures10 pre-entry refusals",controlled.length===7&&failures.length-controlled.length===10);
+ const extraStores=returns.reduce((n,x)=>n+x.expected.stores.length,0)+failures.reduce((n,x)=>n+x.expected.delta.stores,0);
+ check("planned counter arithmetic",extraStores===4&&1+conformance.runtime_cases.length+conformance.parse_refusals.length===80&&535+returns.length+controlled.length===562&&535+returns.length===555&&144*120+extraStores===17284);
+ check("u32 addition independent fact",BigInt(returns.find(x=>x.id==="u32-wrap-add").expected.return.value)===((4294967295n+1n)&0xffffffffn));
+ check("u32 multiplication independent fact",BigInt(returns.find(x=>x.id==="u32-wrap-multiply").expected.return.value)===((4294967295n*2n)&0xffffffffn));
+ check("u32 high-bit independent fact",BigInt(returns.find(x=>x.id==="u32-shift31").expected.return.value)===(1n<<31n));
+ for(const c of returns.filter(x=>x.id.startsWith("bool-arguments-")))check("bool truth "+c.id,c.expected.return.value===(c.arguments[0].value&&c.arguments[1].value||c.arguments[0].value));
+ check("u64 above2^53 decimal carrier",returns.some(x=>x.id==="raw-u64-9007199254740993"&&x.arguments[0].value==="9007199254740993"));
+ const complete=T.case_part0+T.case_part1+T.case_part2,cases=JSON.parse(complete);
+ check("original535 body full identity",id(complete).git_blob==="a7945187377abb2121a1cba28db3cdfa4e37ef8a"&&id(complete).bytes===2512854);
+ check("original535 complete IDs/order",cases.cases.length===535&&new Set(cases.cases.map(x=>x.id)).size===535&&cases.cases.every((x,n)=>x.ordinal===n));
+ let admitted=0,refused=0,expectedStores=0;
+ for(const c of cases.cases){
+  const status=c.expected.status_u64;
+  check("input interface "+c.ordinal,typeof status==="string"&&/^\d+$/.test(status)&&BigInt(status)<=0xffffffffffffffffn&&["request","ledger","reply"].every(n=>typeof c.input[n+"_hex"]==="string"&&/^(?:[a-f0-9]{2})*$/.test(c.input[n+"_hex"])&&typeof c.expected.after[n+"_hex"]==="string"));
+  if(status==="0"){admitted++;expectedStores+=c.expected.ordered_byte_stores.length;}
+  else{refused++;check("zero-write expected interface "+c.ordinal,c.expected.ordered_byte_stores.length===0&&same(c.input,c.expected.after));}
+ }
+ check("144/391 and17280 original stores",admitted===144&&refused===391&&expectedStores===17280);
+ const bundle=JSON.parse(T.source_bundle),manifest=JSON.parse(T.source_manifest),core=JSON.parse(T.core_bundle);
+ check("11 canonical candidate files",bundle.files.length===11&&manifest.count===11);
+ for(const original of core.files){const row=bundle.files.find(x=>x.path===original.path);check("six frozen bodies "+original.path,row&&row.text===(original.text??original.content)&&row.identity.git_blob===original.identity.git_blob);}
+ for(const file of bundle.files){const found=id(file.text);check("full file "+file.path,found.git_blob===file.identity.git_blob&&found.sha256===file.identity.sha256&&found.bytes===file.identity.bytes);}
+ function hiaUnit(text,name){const a=text.indexOf("fn "+name+"("),end=text.indexOf("\nend\n",a)+5;check("HIA unit "+name,a>=0&&end>a);return text.slice(a,end);}
+ for(const name of ["tw_ledger_valid","tw_zero","tw_read","tw_mut_word","tw_write"])check("whole unchanged HIA helper "+name,hiaUnit(T.subject,name)===hiaUnit(T.subject_parent,name));
+ check("five source methods",same([...T.driver.matchAll(/        def (test_\w+)\(/g)].map(x=>x[1]),["test_00_frozen_helpers_and_interface","test_01_complete_535_original_task_cases","test_02_independent_language_runtime_cases","test_03_independent_parser_refusals","test_04_strict_observer_refusals"]));
+ check("driver no child/native/network API",!/\b(?:subprocess|ctypes|socket|import_module)\b/.test(T.driver)&&T.driver.includes('spec_from_file_location("_isolated_task_slot_source_vm"'));
+ for(const[n,s]of Object.entries({all_data:'identity(case_raw) == CASE_IDENTITY',whole_roots:'record["after"] == case["expected"]["after"]',zero_write:'all original task-refusal paths are zero-write',paired_events:'both event projections agree',store_count:'canonical memory and loan operation counts',paired_negative:'paired-idempotent-extra-store',loan_children:'event[1] not in active.values()',integer_types:'exact nonnegative counter delta',failed_context:'"failure_context_returned": False',aggregate:'"parses": 80, "calls": 562, "returns": 555, "stores": 17284'}))check("driver gate "+n,T.driver.includes(s));
+
+ check("locked language commit",T.language_lock.includes("f33d8da316de8fdf27b504371f1a5310997ff548"));
+ check("locked exact boolean values",T.language_opcodes.includes('return type(value) is bool if typ == "bool"'));
+ check("locked existing loan opcodes",T.language_opcodes.includes('OpcodeSpec("borrow.read"')&&T.language_opcodes.includes('OpcodeSpec("loan.end"'));
+ check("locked parent suspension",T.language_verifier.includes('parent view is suspended until child loans end'));
+ check("locked no callee ending caller loan",T.language_verifier.includes("callee cannot end its caller's loan"));
+ check("locked readonly sibling rule",T.language_verifier.includes('not mutable and any(c.typ == "mutbuf" for c in others)'));
+ check("locked compiler exact call types",T.language_generator.includes('if typ != get(w, fb + 48 + i * 8):'));
+ check("locked metadata length no access suspension",T.language_generator.includes('if op == @buffer.len@:\n        if n != 1 or at < 6 or at > 8 or t != 2:\n            fail(w, 28)\n        load_var(o, w, 0, a, 1)'));
+ check("locked disjoint block-local loans",T.disjoint_overlay.includes('This profile intentionally keeps derived loans inside one block.'));
+ check("generic interpreter scalar-only public API",T.language_runtime.includes('public interpreter inputs/outputs are scalar values'));
+ check("existing getcwd fixed interface",T.ordinary_walk_parent.includes("walker accepts only the getcwd owner and its word reader"));
+ check("existing disk walker range-loan interface",T.ordinary_walk.includes('borrow.read_range')&&!T.ordinary_walk.includes("operation == 'borrow.read'"));
+
+ // R2 checks the observed byte-to-execution gap and the two limited provenance predicates.
+ check("execute exactly verified raw VM bytes",T.driver.includes('exec(compile(raw_by_role["vm"], str(vm_path), "exec", dont_inherit=True), vm.__dict__)'));
+ check("no loader module re-read or bytecode-cache execution",!T.driver.includes("exec_module(")&&!T.driver.includes("get_code("));
+ check("module metadata and registration retained",T.driver.includes('spec_from_file_location("_isolated_task_slot_source_vm", vm_path)')&&T.driver.includes("vm = importlib.util.module_from_spec(spec)")&&T.driver.includes("sys.modules[spec.name] = vm"));
+ check("exact read precedes execution",T.driver.indexOf('raw_by_role[role], input_records[role] = exact_read(')<T.driver.indexOf('exec(compile(raw_by_role["vm"]'));
+ check("all prior VM and HIA bodies remain fixed",id(T.vm).git_blob==="7043aba5c975f71358606a86874d9ad7aaaf2265"&&id(T.subject).git_blob==="b710ef155b78fb49896c8d5e44ca79bf86ff9516");
+ check("fresh R2 base and driver filename",T.driver.includes('base.name == "task-terminal-slot-rearm-v1-source-r2"')&&T.driver.includes('driver_pin["basename"] == "task-slot-rearm-source-r2.py"'));
+ check("load source eligibility derives from parsed visited IR",T.driver.includes('if instruction[3] == "buffer.load":\n                    load_functions.add(function)')&&T.driver.includes('all(x[0] in load_functions for x in result["loads"])'));
+ check("borrow source eligibility derives from parsed visited IR",T.driver.includes('if instruction[3] == "borrow.read":\n                    borrow_blocks.add(key)')&&T.driver.includes('block in borrow_blocks, "whole original root borrow in a visited borrow opcode block"'));
+ check("end source eligibility derives from parsed visited IR",T.driver.includes('elif instruction[0] == "loan_end":\n                expected_ends += visits\n                end_blocks.add(key)')&&T.driver.includes('event[2] in end_blocks'));
+ const origins={load_functions:[],borrow_blocks:[],end_blocks:[],blocks:[]};
+ let originFunction=null,originBlock=null;
+ for(const line of T.subject.split("\n")){
+  let match=/^fn (\w+)\(/.exec(line);if(match){originFunction=match[1];originBlock=null;continue;}
+  match=/^block (\w+)\(/.exec(line);if(match){originBlock=originFunction+":"+match[1];origins.blocks.push(originBlock);continue;}
+  if(line==="end"){originFunction=null;originBlock=null;continue;}
+  if(originFunction&&originBlock){
+   if(/ = buffer\.load\(/.test(line))origins.load_functions.push(originFunction);
+   if(/ = borrow\.read\(/.test(line))origins.borrow_blocks.push(originBlock);
+   if(/ = loan\.end\(/.test(line))origins.end_blocks.push(originBlock);
+  }
+ }
+ for(const key of Object.keys(origins))origins[key]=[...new Set(origins[key])].sort();
+ const wrongFunction="native_task_consumed_slot_rearm_v1",wrongBlock=wrongFunction+":start";
+ check("actual target load provenance uses tw_read and tw_zero",same(origins.load_functions,["tw_read","tw_zero"]),origins.load_functions);
+ check("corrupt load function cannot satisfy opcode eligibility",fs.some(x=>x.name===wrongFunction)&&!origins.load_functions.includes(wrongFunction));
+ check("corrupt visited start has neither loan opcode",origins.blocks.includes(wrongBlock)&&!origins.borrow_blocks.includes(wrongBlock)&&!origins.end_blocks.includes(wrongBlock),{borrow:origins.borrow_blocks,end:origins.end_blocks,rejected_block:wrongBlock});
+ check("two specific corruption fixtures",T.driver.includes('mutations.append(("load-function-without-load-opcode", wrong_load_source))')&&T.driver.includes('mutations.append(("loan-block-without-loan-opcode", wrong_loan_source))')&&T.driver.includes('wrong_load_source["result"]["loads"][0] = ("native_task_consumed_slot_rearm_v1", *load[1:])')&&T.driver.includes('(*event[:-1], "native_task_consumed_slot_rearm_v1:start")'));
+ check("ten observer checks without new subject calls",T.driver.includes("self.assertEqual(len(observer_rows), 10)")&&T.driver.includes('"parses": 80, "calls": 562, "returns": 555, "stores": 17284'));
+ check("observer cross-list ordering limit is explicit",T.driver.includes("Source load order and execution order across memory and loan lists are not independently proved."));
+ const revisedDoc=bundle.files.find(x=>x.path==="docs/task-terminal-slot-rearm-v1-source-validation.md").text;
+ check("documentation has the exact observer scope",revisedDoc.includes("It does not independently prove source load order or execution order across the memory-event and loan-event lists."));
+ check("documentation binds checked bytes without loader re-read",revisedDoc.includes("No loader execution, second VM path read or bytecode-cache read occurs."));
+ const spec=JSON.parse(T.spec),A={};
+ for(const role of spec.input_insertion_order)A[role]=T[role];
+ const assembled=eval(T.assembler)(spec,A,B,I),P=eval(T.projector);
+ const privateBindings={"<PRIVATE_TASK_SLOT_WORKSPACE>":B.workspace,"<PRIVATE_TASK_SLOT_BASE>":B.base,"<PRIVATE_TASK_SLOT_SOURCE_KEY>":B.source_key,"<PRIVATE_PARENT_ONTO_BASE>":B.parent_onto_base,"<PRIVATE_PARENT_ONTO_SOURCE_KEY>":B.parent_onto_source_key};
+ function restore(text){const e=JSON.parse(text),raw=P(e.projection,privateBindings,"restore",I).text;check("whole private projection "+e.original_identity.git_blob,id(raw).git_blob===e.original_identity.git_blob&&id(raw).sha256===e.original_identity.sha256&&id(raw).bytes===e.original_identity.bytes);return raw;}
+ check("entire assembly equals frozen projection",I.canonical(assembled)===restore(T.assembly_public));
+ check("entire exact request equals projection",assembled.source_request_exact_text===restore(T.request_public));
+ const reqInverse=JSON.parse(restore(T.request_inverse_public));
+ check("all parent request fields reversible",same(reqInverse.edits,assembled.request_field_inverse)&&reqInverse.parent_exact_text===assembled.parent_request_exact_text&&reqInverse.new_exact_text===assembled.source_request_exact_text);
+ check("exact explicit stdin",assembled.selection_exact_text===T.selection);
+ const material=JSON.parse(T.driver.slice(T.driver.indexOf("MATERIAL = ")+11,T.driver.indexOf("\nHELPER_SHA256 = "))),sel=JSON.parse(T.selection);
+ check("six material pins agree across driver/request",Object.entries(material).every(([r,p])=>same(p,sel.input_files[r]))&&Object.keys(material).length===6);
+ check("driver byte identity in selection",sel.input_files.driver.git_blob===id(T.driver).git_blob);
+ const q=JSON.parse(assembled.source_request_exact_text);
+ check("assembler has no external execution",assembled.producer_starts===0&&assembled.h_writes===0&&assembled.main_writes===0);
+ check("one ordinary Python request",q.executable==="/usr/bin/python3"&&same(q.args.slice(0,3),["-I","-S","-B"])&&q.args.length===5&&q.args[4]===B.base);
+ check("13 durables explicit stdin CPU omitted",Object.hasOwn(q,"stdin")&&!Object.hasOwn(q,"cpu_max_percent")&&assembled.output_roles.durables===13);
+ return {schema:"heptakernel.task-slot-source-validation.static-review.v1",status:"STATIC_ONLY_SOURCE_AND_PYTHON_UNEXECUTED",checks,check_count:checks.length,input_identities:identities,inverse_counts:inverseCounts,shape:target,conformance_static_summary:{runtime_sources:37,refusal_sources:42,source_inspection_result_identity:id(T.text_result)},fixed535:{identity:id(complete),cases:535,expected_admitted:admitted,expected_refused:refused,expected_ordered_stores:expectedStores},assembly_checks:assembled.checks,request_identity:assembled.source_request_identity,selection_identity:assembled.selection_identity,source_subject_calls:0,python_parser_calls:0,python_vm_calls:0,compiler_calls:0,native_calls:0,h_calls:0,stage_writes:0,main_writes:0,independent_peer_status:"PENDING_NOT_COUNTED"};
+})
