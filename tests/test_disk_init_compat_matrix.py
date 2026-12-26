@@ -47,7 +47,8 @@ EXTRA = {
 FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 888),
                "linkat": (1930, 372), "hardlinks": (2029, 372), "utimes": (2632, 512),
                "xattr": (5208, 1134), "xattrat": (2810, 1053), "ofd_locks": (4180, 923),
-               "posix_locks": (2684, 1443), "fcntl_owner": (3402, 330)}
+               "posix_locks": (2684, 1443), "fcntl_owner": (3402, 330),
+               "file_status": (3655, 540)}
 
 
 def extra_programs(selection):
@@ -71,6 +72,7 @@ def verify(build):
     anon = "anon_stack" in link
     snapcall = link["boot_resources"].get("reads_snapshot", False)
     framecall = "callback_frame" in link
+    observed = "observer_sha256" in link.get("callback_frame", {})
     callback = "callback_exit" in link
     fault = "fault_capture" in link
     split = "file_operations" in link
@@ -87,7 +89,7 @@ def verify(build):
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
             and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + metadata + pages + fault + callback + framecall
-            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported - launch - fault - callback - framecall, "profile mismatch")
+            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported - launch - fault - callback - framecall - observed, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
     matrix.verify_images(image, link)
@@ -218,13 +220,17 @@ def verify(build):
         import disk_init_callback_frame as delivery
         info = link["callback_frame"]
         objects.insert(-1, image / "callback-frame.o")
-        delivery.contract.inspect_object(objects[-2].read_bytes())
-        require(callback and matrix.hash_file(objects[-2]) == info["object_sha256"] == delivery.contract.OBJECT
-                and matrix.hash_file(delivery.SOURCE) == info["source_sha256"] == delivery.SOURCE_SHA
+        delivery.contract.inspect_object(objects[-2].read_bytes(), observe=observed)
+        if observed:
+            require(matrix.hash_file(objects[89]) == info["observer_sha256"] == delivery.contract.OBSERVER_SHA
+                    and matrix.hash_file(image / "callback-frame.hepta") == info["source_sha256"],
+                    "observer identity")
+        require(callback and matrix.hash_file(objects[-2]) == info["object_sha256"] == delivery.contract.object_sha(observed)
+                and digest(delivery.owner_source(observed)) == info["source_sha256"]
                 and matrix.hash_file(objects[75]) == info["bridge_sha256"]
                 and matrix.hash_file(objects[-3]) == info["prior_sha256"] == completion.OBJECT
                 and info["compiler_sha256"] == delivery.contract.COMPILER
-                and info["metadata_sha256"] == digest(delivery.contract.metadata()), "callback frame identity")
+                and info["metadata_sha256"] == digest(delivery.contract.metadata(observe=observed)), "callback frame identity")
     if fault:
         import disk_init_fault_capture as trap
         info = link["fault_capture"]

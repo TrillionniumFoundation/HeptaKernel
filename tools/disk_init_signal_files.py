@@ -34,6 +34,9 @@ OBJECTS = {
     "fcntl_owner": ("e4003a5d0364bd746ad9ee76162e1689963d6aa2ec5e857d4f290a67b6e2ac95",
                     "eef80d225d3d7a3a0def58101c1259931394b1adf23c81687ad78aedd423d841",
                     "8ff6ac02ccd19c831dc304c9ec788b1900c8e89391ec2bb139fcf2fae500414a"),
+    "file_status": ("7f75332ba71f4f7cc2168146e7d2e26ce83f5d253feb91491840481b1c542ae8",
+                    "986e4d01e558513e3c1045ace77db551dd5e0f246bb961c3cb381e3ac41e4c27",
+                    "0026805d5d962fa35a7a54599241db59425c79cb61a08a701aa7a06c4b301e74"),
 }
 
 
@@ -75,6 +78,9 @@ def source(profile="mknod"):
     if stage >= 10:
         import build_disk_init_fcntl_owner as owner
         pair = owner.augment(*pair)
+    if stage >= 11:
+        import build_disk_init_file_status as status
+        pair = status.augment(*pair)
     return pair
 
 

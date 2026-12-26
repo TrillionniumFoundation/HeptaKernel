@@ -58,7 +58,7 @@ def compose():
 def build(output, kernel, disjoint, core, resource, task, extended=False, *, timer=None, usercopy=None,
           descriptor=None, poll=False, snapshot=False, select=False, anon=None, capture=False, exec_result=False,
           stop=False, anon_context=False, loader_context=False, timer_roots=False, file_ops=False,
-          pages=None, file_profile="mknod", snapcall=None, importer=None, import_request=False, import_block_size=False, launch=None, fault=None, callback=False, framecall=None):
+          pages=None, file_profile="mknod", snapcall=None, importer=None, import_request=False, import_block_size=False, launch=None, fault=None, callback=False, framecall=None, frame_observe=False):
     require(importer is None or exec_result, "combined import needs --exec-result")
     require(snapcall is None or (snapshot and descriptor and extended),
             "Snap-call requires the extended snapshot and descriptor profile")
@@ -102,14 +102,16 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
                       file_ops_compiler=disjoint if file_ops else None, pages_compiler=pages,
                       file_profile=file_profile, snapcall_compiler=snapcall, import_compiler=importer, import_request=import_request,
                       import_block_size=import_block_size, launch_compiler=launch, fault_compiler=fault,
-                      callback_compiler=disjoint if callback else None, framecall_compiler=framecall)
+                      callback_compiler=disjoint if callback else None, framecall_compiler=framecall,
+                      frame_observe=frame_observe)
     extras = int(timer is not None) + int(descriptor is not None) + int(snapshot) + int(anon is not None)
     extras += int(capture) + int(exec_result)
     omit_observer = stop and capture and exec_result and timer is not None
     import disk_init_signal_files as providers
     metadata = len(providers.OBJECTS[file_profile]) == 3
     count = 104 + extras - omit_observer + loader_context + file_ops + metadata + callback + (framecall is not None) + (pages is not None) + (fault is not None)
-    require(link["native_objects"] == count and link["assembly_calls"] == 28 - int(extended) - extras - stop - anon_context - (pages is not None) - (snapcall is not None) - (importer is not None) - (launch is not None) - (fault is not None) - callback - (framecall is not None)
+    require(link["native_objects"] == count and link["assembly_calls"] == 28 - int(extended) - extras - stop - anon_context - (pages is not None) - (snapcall is not None) - (importer is not None) - (launch is not None) - (fault is not None) - callback - (framecall is not None) - frame_observe
+            and ("observer_sha256" in link.get("callback_frame", {})) == frame_observe
             and ("callback_frame" in link) == (framecall is not None)
             and ("callback_exit" in link) == callback
             and ("fault_capture" in link) == (fault is not None)
@@ -190,6 +192,7 @@ if __name__ == "__main__":
     parser.add_argument("--timer-compiler", type=Path, help="also fold in the native timer handoff")
     parser.add_argument("--descriptor-compiler", type=Path, help="construct and activate IDT/TSS from HIA")
     parser.add_argument("--snapshot", action="store_true", help="combine snapshot transfer and import preparation")
+    parser.add_argument("--frame-observe", action="store_true", help="include callback observation in HIA")
     parser.add_argument("--framecall-compiler", type=Path, help="bind usercopy and the callback exit coordinator")
     parser.add_argument("--callback-exit", action="store_true", help="invoke dispatch and exit publication in HIA")
     parser.add_argument("--fault-compiler", type=Path, help="use the HIA exception capture and publication owner")
@@ -199,7 +202,7 @@ if __name__ == "__main__":
     parser.add_argument("--import-compiler", type=Path, help="join the VFS import and exec paths")
     parser.add_argument("--snapcall-compiler", type=Path, help="install the resource to snapshot handoff")
     parser.add_argument("--pages-compiler", type=Path, help="join page startup to the loader through Load-call")
-    parser.add_argument("--file-profile", choices=("mknod", "memfd", "tmpfile", "linkat", "hardlinks", "utimes", "xattr", "xattrat", "ofd_locks", "posix_locks", "fcntl_owner"), default="mknod")
+    parser.add_argument("--file-profile", choices=("mknod", "memfd", "tmpfile", "linkat", "hardlinks", "utimes", "xattr", "xattrat", "ofd_locks", "posix_locks", "fcntl_owner", "file_status"), default="mknod")
     parser.add_argument("--file-ops", action="store_true", help="split file operations and add mknod to signal-wait")
     parser.add_argument("--timer-roots", action="store_true", help="use fixed timer hardware roots")
     parser.add_argument("--loader-context", action="store_true", help="transfer the context during alias retirement")
@@ -223,4 +226,4 @@ if __name__ == "__main__":
                            file_profile=args.file_profile, snapcall=args.snapcall_compiler, importer=args.import_compiler,
                            import_request=args.import_request, import_block_size=args.import_block_size,
                            launch=args.launch_compiler, fault=args.fault_compiler, callback=args.callback_exit,
-                           framecall=args.framecall_compiler)["link"], sort_keys=True))
+                           framecall=args.framecall_compiler, frame_observe=args.frame_observe)["link"], sort_keys=True))
