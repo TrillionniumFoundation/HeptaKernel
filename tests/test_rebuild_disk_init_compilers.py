@@ -18,6 +18,7 @@ OPTIONS = {
     "snapcall": "snapcall", "launchcall": "launchcall", "framecall": "framecall",
     "readycall": "readycall", "admitcall": "admitcall", "entrycall": "entrycall",
     "imagecall": "imagecall", "earlycall": "earlycall", "pipeline": "pipeline",
+    "bootflow": "bootflow", "faultcall": "faultcall", "ingresscall": "ingresscall",
 }
 
 

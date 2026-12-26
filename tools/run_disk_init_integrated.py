@@ -47,6 +47,14 @@ LAUNCH = {
     "vector": ("futex_vector", 20, 104, 782, 3206),
     "caps": ("capabilities", 20, 106, 782, 3248),
     "identity": ("identity_controls", 20, 108, 782, 3318),
+    "chown": ("chown", 20, 110, 782, 3378),
+    "children": ("child_processes", 20, 112, 782, 3426),
+    "flow": ("child_processes", 20, 112, 804, 3426),
+    "selfio": ("process_vm", 20, 114, 804, 3458),
+    "faultstop": ("process_vm", 20, 114, 804, 3458),
+    "ingress": ("process_vm", 20, 114, 804, 3458),
+    "tables": ("process_vm", 20, 114, 804, 3458),
+    "records": ("process_vm", 20, 114, 804, 3458),
 }
 
 
@@ -122,8 +130,14 @@ def main():
         inputs.append("--with-imagecall")
     if uses("early"):
         inputs.append("--with-earlycall")
-    if uses("pipeline"):
+    if uses("flow"):
+        inputs.append("--with-bootflow")
+    elif uses("pipeline"):
         inputs.append("--with-pipeline")
+    if uses("faultstop"):
+        inputs.append("--with-faultcall")
+    if uses("ingress"):
+        inputs.append("--with-ingresscall")
     invoke("tools/rebuild_disk_init_compilers.py", *inputs)
     invoke("tools/rebuild_disk_init_compilers.py", *inputs, "--verify")
     common = ["--output", image, "--kernel-compiler", kernel,
@@ -214,8 +228,18 @@ def main():
                     invoke("tools/rebuild_disk_init_compact.py", *args_wide)
                     invoke("tools/rebuild_disk_init_compact.py", *args_wide, "--verify")
                     opts.extend(["--" + layout + "-compiler", target / "compiler-rebuilt-2"])
-            if uses("pipeline"):
+            if uses("flow"):
+                opts.extend(["--bootflow-compiler", profiles / "bootflow/compiler-rebuilt-2"])
+            elif uses("pipeline"):
                 opts.extend(["--pipeline-compiler", profiles / "pipeline/compiler-rebuilt-2"])
+            if uses("faultstop"):
+                opts.extend(["--faultcall-compiler", profiles / "faultcall/compiler-rebuilt-2"])
+            if uses("ingress"):
+                opts.extend(["--ingress-compiler", profiles / "ingresscall/compiler-rebuilt-2"])
+            if uses("tables"):
+                opts.extend(["--bootstrap-compiler", tools / "qualified-tools/disjoint/compiler-rebuilt-2"])
+            if uses("records"):
+                opts.append("--boot-records")
         invoke("tools/build_disk_init_compat.py", *common, *opts)
         invoke("tests/replay_disk_init_compat.py", "--build", image, "--qemu", qemu,
                "--profile", profile, *oracle)
