@@ -74,7 +74,7 @@ def verify(ns, nr, args, name, *, inode=None, mode=None, output=None, data=None)
     ns.calls += 1
 
 
-def host_checks(path):
+def host_checks(path, *, files=False):
     ns = sx.namespace(path)
     ns.verify(95, (0o777,), 0o22)
     for i, name, fd, alias, size in ((1, b"alpha", 7, 0, 73), (2, b"/beta", 1, 5, 211)):
@@ -136,7 +136,7 @@ def host_checks(path):
     sx.verify(ns, b"beta", CWD, 0, 0x7ff, sx.BUFFER, -5)
     ns.verify(2, (P, 0), -5, b"beta")
     ns.verify(76, (P, 17), -5, b"beta")
-    return dict(frames=ns.calls, retained=truncate.host_checks(path))
+    return dict(frames=ns.calls, retained=truncate.host_checks(path, files=files))
 
 
 def linux_child(path):

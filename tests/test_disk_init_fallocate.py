@@ -81,7 +81,7 @@ def verify(ns, case, fd, mode, pos, amount, *, corrupt=None):
     return result, graph[at + 16:at + 16 + size]
 
 
-def host_checks(path):
+def host_checks(path, *, files=False):
     ns = sx.namespace(path)
     intervals = ((-1, 0), (-1, 8), (0, -1), (0, 0), (0, 1), (2, 2), (4, 6), (4, 99),
                  (128, 10), (0, 4096), (4095, 1), (4096, 1), (MAX, 1), (MAX, MAX))
@@ -99,7 +99,7 @@ def host_checks(path):
     for mode in (0, 1, 16, 17):
         verify(ns, Case(pin=2), 5, mode, 1, 6)
         verify(ns, Case(pin=1), 5, mode, 1, 6)
-    return dict(frames=ns.calls, retained=sx.host_checks(path))
+    return dict(frames=ns.calls, retained=sx.host_checks(path, files=files))
 
 
 def linux_child(path, volume):

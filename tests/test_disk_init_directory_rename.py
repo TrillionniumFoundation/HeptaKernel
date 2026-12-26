@@ -119,7 +119,7 @@ def linux_child(path):
     print(ns.calls)
 
 
-def host_checks(path):
+def host_checks(path, *, files=False):
     ns = dirs.Namespace(path)
     for nr, args, old, new, result, after in combinations():
         verify(ns, nr | TAG, args, old, new, result, INITIAL, after)
@@ -146,7 +146,14 @@ def host_checks(path):
         verify(ns, 82, (LEFT, RIGHT), FIRST, name, rc, INITIAL, INITIAL)
     verify(ns, 82, (LEFT, RIGHT), b"alpha", FIRST, -21, INITIAL, INITIAL)
     verify(ns, 82, (LEFT, RIGHT), FIRST, b"beta", -20, INITIAL, INITIAL)
-    verify(ns, 82, (LEFT, RIGHT), b"alpha", b"fresh", -95, INITIAL, INITIAL)
+    if files:
+        import test_disk_init_directory_statx as sx
+        import test_disk_init_file_rename as move
+        live = sx.namespace(path)
+        move.verify(live, 82, b"alpha", b"fresh")
+        ns.calls += live.calls
+    else:
+        verify(ns, 82, (LEFT, RIGHT), b"alpha", b"fresh", -95, INITIAL, INITIAL)
     for pos in (65608, DIR + 1, DIR + 8, DIR + 47, DIR + 48 + 47, DIR + 383):
         verify(ns, 82, (LEFT, RIGHT), FIRST, SECOND, -5, INITIAL, INITIAL, corrupt=pos)
     return dict(frames=ns.calls, retained=dirs.host_checks(path))

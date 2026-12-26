@@ -112,10 +112,14 @@ def cases():
         yield nr, old, new, flags
 
 
-def host_checks(path):
+def host_checks(path, *, replacement=False):
     ns = sx.namespace(path)
-    for case in cases():
-        verify(ns, *case)
+    for nr, old, new, flags in cases():
+        if replacement and changes(ROWS, old, new, flags)[0] == -95:
+            import test_disk_init_file_lifetime as lifetime
+            lifetime.verify(ns, nr, ROWS.index(old))
+        else:
+            verify(ns, nr, old, new, flags)
     for i, j in itertools.product(range(1, 32), repeat=2):
         old, new = b"x" * i, b"y" * j
         pos = (0, 4095 - j)
@@ -186,7 +190,7 @@ def linux_child(path):
     print(ns.calls)
 
 
-def workload():
+def workload(*, replacement=False):
     code = ["cld", "movl $4096, %ecx", "movl $0x600000, %edi", "movb $0xa5, %al",
             "rep stosb"]
     page = bytearray(frames.PAGE)
@@ -218,8 +222,8 @@ def workload():
         (21, (b, 2), 0),
         (82, (b, b), 0),
         (316, (CWD, b, CWD, a, 1), -17),
-        (82, (b, a), -95),
-        (264, (CWD, b, CWD, other), 0),
+        (82, (b, a), 0 if replacement else -95),
+        (264, (CWD, a if replacement else b, CWD, other), 0),
         (76, (other, 3), 0),
         (5, (0, BASE + 921), 0),
         (17, (0, BASE + 1111, 8, 0), 3),

@@ -79,7 +79,7 @@ def verify(ns, rc, flags=0, mode=0, resolve=0, name=b"alpha", *, size=24, fd=CWD
     ns.calls += 1
 
 
-def host_checks(path):
+def host_checks(path, *, files=False, creation=False):
     ns = sx.namespace(path)
     for off in range(4096):
         length = 24 + (off % 41)
@@ -113,7 +113,7 @@ def host_checks(path):
         verify(ns, error, fd=dfd)
         verify(ns, error, fd=dfd, name=b"/alpha", resolve=16)
         verify(ns, 2, fd=dfd, name=b"/alpha")
-    verify(ns, -95, os.O_CREAT, 0o666, name=b"new")
+    verify(ns, -28 if creation else -95, os.O_CREAT, 0o666, name=b"new")
     verify(ns, -21, os.O_WRONLY, name=b"dir0")
     verify(ns, -95, os.O_RDONLY, name=b"dir0")
     verify(ns, -20, os.O_DIRECTORY)
@@ -134,7 +134,7 @@ def host_checks(path):
     verify(ns, -26, os.O_WRONLY, name=b"beta", sent=True)
     ns.ctx[GRAPH + 40] ^= 255
     verify(ns, -5, sent=True)
-    return dict(frames=ns.calls, retained=modes.host_checks(path))
+    return dict(frames=ns.calls, retained=modes.host_checks(path, files=files))
 
 
 def linux_child(path):

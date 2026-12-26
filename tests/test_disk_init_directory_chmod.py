@@ -35,7 +35,7 @@ def arguments(mode):
     return 452, (CWD | TAG, P, raw, 0x1100 | TAG)
 
 
-def host_checks(path, *, file_modes=False):
+def host_checks(path, *, file_modes=False, files=False):
     ns = sx.namespace(path)
     ns.verify(95, (0o777,), 0o22)
     for mode in range(4096):
@@ -71,7 +71,7 @@ def host_checks(path, *, file_modes=False):
             ns.verify(452, (fd, P, 0o777, 0x1000), rc, name)
     ns.ctx[dirs.DIR + 1] = 0xff
     ns.verify(90, (P, 0o755), -5, b"dir0")
-    return dict(frames=ns.calls, retained=truncate.host_checks(path))
+    return dict(frames=ns.calls, retained=truncate.host_checks(path, files=files))
 
 
 def linux_child(path):

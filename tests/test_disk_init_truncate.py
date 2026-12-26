@@ -65,7 +65,7 @@ def verify(ns, case, name, length, rc, *, at=19, pointer=None, corrupt=None, swa
     return ctx[inode + 16:inode + 16 + (case.old if rc else length)]
 
 
-def host_checks(path):
+def host_checks(path, *, files=False):
     ns = sx.namespace(path)
     for size in range(4097):
         reverse = bool(size & 1)
@@ -92,7 +92,7 @@ def host_checks(path):
         verify(ns, Case(pin=2, omode=1), b"beta", length, -26)
         verify(ns, Case(pin=2), b"beta", length, -5)
         verify(ns, Case(pin=1), b"beta", length, -27 if length > 4096 else 0)
-    return dict(frames=ns.calls, retained=fa.host_checks(path))
+    return dict(frames=ns.calls, retained=fa.host_checks(path, files=files))
 
 
 def linux_child(path):

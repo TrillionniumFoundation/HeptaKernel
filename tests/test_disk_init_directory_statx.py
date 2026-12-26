@@ -84,7 +84,7 @@ def verify(ns, name, fd, flags, mask, address, rc, expected=None, *, legacy=Fals
     ns.calls += 1
 
 
-def host_checks(path):
+def host_checks(path, *, files=False):
     ns = namespace(path)
     for offset in range(4096):
         i = offset % 8
@@ -116,7 +116,7 @@ def host_checks(path):
     verify(ns, b"", 7, 0x1000, 0x7ff, BUFFER, 0, statx(1, 0o100600, 73),
            direct=False, ptr=0)
     verify(ns, b"", CWD, 0x1000, 0, BUFFER, 0, root_stat(), legacy=True, direct=False)
-    return dict(frames=live, fallback=ns.calls - live, retained=rename.host_checks(path))
+    return dict(frames=live, fallback=ns.calls - live, retained=rename.host_checks(path, files=files))
 
 
 def linux_child(path):
