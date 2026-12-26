@@ -1,0 +1,38 @@
+hia-asm.v1 hepta.hia.program.edge.v1 selfhost_elf
+exports(rotate,view_probe)
+fn rotate(a:u64,b:u64,c:u64,n:u64) -> (u64) effects(read,trap) entry(start)
+block start(a:u64,b:u64,c:u64,n:u64)
+  jump again(a,b,c,n)
+block again(x:u64,y:u64,z:u64,i:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  done:bool = compare.eq(i,zero)
+  prev:u64 = int.sub.wrap(i,one)
+  branch done finish(x,y,z,x) again(y,z,x,prev)
+block finish(f:u64,g:u64,h:u64,j:u64)
+  s:u64 = const() {"value":257}
+  first:u64 = int.mul.wrap(f,s)
+  next:u64 = int.add.wrap(first,g)
+  more:u64 = int.mul.wrap(next,s)
+  last:u64 = int.add.wrap(more,h)
+  check:u64 = bit.xor(last,j)
+  ret(check)
+end
+fn view_probe(v:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(v:readbuf)
+  n:usize = buffer.len(v)
+  nil:usize = const() {"value":0}
+  empty:bool = compare.eq(nil,n)
+  branch empty blank() read_last(v,n)
+block blank()
+  marker:u64 = const() {"value":765}
+  ret(marker)
+block read_last(buf:readbuf,length:usize)
+  step:usize = const() {"value":1}
+  off:usize = int.sub.wrap(length,step)
+  byte:u8 = buffer.load(buf,off)
+  value:u64 = int.cast(byte) {"mode":"wrap"}
+  size:u64 = int.cast(length) {"mode":"wrap"}
+  result:u64 = int.add.wrap(value,size)
+  ret(result)
+end
