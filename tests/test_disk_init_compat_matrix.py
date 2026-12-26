@@ -77,7 +77,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "page_locks": (12779, 476),
                "mempolicy": (8761, 358),
                "mbind": (9031, 818),
-               "move_pages": (5943, 139)}
+               "move_pages": (5943, 139),
+               "home_node": (6055, 585)}
 
 
 def extra_programs(selection):
