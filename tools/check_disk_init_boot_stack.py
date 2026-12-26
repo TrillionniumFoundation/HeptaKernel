@@ -437,7 +437,9 @@ def bootstrap_prefix(symbols, *, bootstrap=False):
 
 
 def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imagecall=False, earlycall=False, pipeline=False,
-          bootflow=False, bootstrap=False, boot_records=False, early_records=False):
+          bootflow=False, bootstrap=False, boot_records=False, early_records=False, boot_arguments=False):
+    require(type(boot_arguments) is bool and boot_arguments == ('bootflow_words' in symbols) and
+            (not boot_arguments or (bootflow and boot_records)), 'argument startup profile differs')
     require(type(early_records) is bool and early_records == ('early_records_site' in symbols) and
             (not early_records or earlycall), 'early initialization profile differs')
     require(type(boot_records) is bool and (not boot_records or bootstrap), 'boot records require initialized tables')
@@ -481,6 +483,9 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
     if boot_records:
         import disk_init_boot_records as records
         profile_sources.update({path: identity(path) for path in records.source_paths()})
+    if boot_arguments:
+        import disk_init_boot_arguments as arguments
+        profile_sources.update({path: identity(path) for path in arguments.source_paths()})
     require(type(entrycall) is bool, 'invalid handoff profile')
     if entrycall:
         import disk_init_user_entry as entry
@@ -617,6 +622,15 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
             argument_sites[owner + offset] = (owner, depth, disp)
     analyzer = Analyzer(instructions, spans, symbols, terminal, wanted, argument_sites=argument_sites)
     root = analyzer.function(start + len(long_prefix), 'boot')
+    if boot_arguments:
+        # CLI and CLD are bound in the bootstrap prefix. The block is
+        # copied to freshly reserved stack space before the register pops.
+        site = symbols['bootflow_copy_site']
+        require(symbols['bootflow_arguments_site'] == start + len(long_prefix) and
+                site in analyzer.decoded_reachable and instructions[site].raw == bytes.fromhex('f3 48 a5') and
+                symbols['bootflow_call_site'] == site + 11, 'boot argument copy is not the initial transport')
+        arg_hashes = [arguments.bind(image, symbols) for image in parsed_images]
+        require(arg_hashes[0] == arg_hashes[1], 'boot argument bytes differ')
     require(analyzer.handoff_sites == {terminal}, 'user handoff was not reached by boot graph')
     require(enter_arguments in analyzer.decoded_reachable and enter_call in analyzer.decoded_reachable,
             'bound user-frame argument is not reached by boot graph')
@@ -721,6 +735,8 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         bootstrap_32bit_stack_accesses=0, bootstrap_prefix_sha256=sha(prefix),
         **(dict(early_records_sha256=live.SOURCE_SHA, early_records_bytes=672) if early_records else {}),
         **(dict(boot_records_sha256=digests[0], boot_vector_count=256) if boot_records else {}),
+        **(dict(boot_arguments_sha256=arg_hashes[0], boot_arguments_copy_bytes=128,
+                boot_register_pops=6) if boot_arguments else {}),
         **(dict(bootstrap_table_sha256=initial_tables.TABLE_SHA,
                 bootstrap_initialized_pages=3, bootstrap_assembly_page_stores=0) if bootstrap else {}),
         enter_user_handoff=dict(address=terminal, complete_object_text_sha256=ENTER_TEXT_SHA256,

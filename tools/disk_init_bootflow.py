@@ -159,15 +159,21 @@ def bind(image, s):
         code.extend(bytes.fromhex(opcode))
         code.extend(struct.pack("<i", s[target] - start - len(code) - 4))
 
-    rel("48 8d 35", "user_context_request")
-    rel("48 8d 15", "__kernel_end")
-    code.extend(b"\xb9" + struct.pack("<I", 0x5DF000) + bytes.fromhex("48 29 d1"))
-    rel("4c 8d 05", "gdt")
-    code.extend(bytes.fromhex("49 89 e1 4d 29 c1 49 81 e9") + struct.pack("<I", 65536))
-    for value in (54521856, 0xc01000, 20480, s["USER_LOAD"], s["DISK_BYTES"], s["DISK"], 256, s["CTX"], 67256):
-        code.extend(b"\x41\xba" + struct.pack("<I", value) + b"\x41\x52")
-    rel("4c 8d 15", "user_context")
-    code.extend(bytes.fromhex("41 52"))
+    require(("bootflow_words" in s) == ("bootflow_words" in image["symbols"]), "argument profile differs")
+    if "bootflow_words" in s:
+        import disk_init_boot_arguments as arguments
+        arguments.bind(image, s)
+        code = arguments.transport(s)
+    else:
+        rel("48 8d 35", "user_context_request")
+        rel("48 8d 15", "__kernel_end")
+        code.extend(b"\xb9" + struct.pack("<I", 0x5DF000) + bytes.fromhex("48 29 d1"))
+        rel("4c 8d 05", "gdt")
+        code.extend(bytes.fromhex("49 89 e1 4d 29 c1 49 81 e9") + struct.pack("<I", 65536))
+        for value in (54521856, 0xc01000, 20480, s["USER_LOAD"], s["DISK_BYTES"], s["DISK"], 256, s["CTX"], 67256):
+            code.extend(b"\x41\xba" + struct.pack("<I", value) + b"\x41\x52")
+        rel("4c 8d 15", "user_context")
+        code.extend(bytes.fromhex("41 52"))
     require(start + len(code) == call, "bootflow argument transport differs")
     rel("e8", contract.SYMBOL)
     require(start + len(code) == after, "bootflow call differs")

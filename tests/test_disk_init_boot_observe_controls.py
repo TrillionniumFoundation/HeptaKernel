@@ -62,7 +62,8 @@ def controls(args):
                              bootflow=cls.bootflow, faultcall=guest.FAULTCALL in cls.symbols,
                              ingress=guest.INGRESS in cls.symbols, bootstrap=guest.BOOT_TABLES in cls.symbols,
                              boot_records=guest.BOOT_RECORDS in cls.symbols,
-                             early_records=guest.EARLY_RECORDS in cls.symbols)
+                             early_records=guest.EARLY_RECORDS in cls.symbols,
+                             boot_arguments=guest.BOOT_ARGUMENTS in cls.symbols)
             cls.callback_start = guest.FRAMECALL if cls.flags["framecall"] else guest.CALLBACK_EXIT
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
@@ -140,6 +141,42 @@ def controls(args):
                         changed[field] += 8
                         with self.assertRaises(ValueError):
                             bind_transport(self.image, changed, self.base, True, **self.flags)
+
+        def test_boot_arguments(self):
+            if not self.flags["boot_arguments"]:
+                return
+            import disk_init_boot_arguments as arguments
+            s = self.symbols
+            arguments.bind(self.image, s)
+            with self.assertRaises(ValueError):
+                bind_transport(self.image, s, self.base, True, **{**self.flags, "boot_arguments": False})
+            for name in (*arguments.NAMES, arguments.MARKER, "import_request_end", "bootflow_copy_site"):
+                with self.subTest(argument_link=name), self.assertRaises(ValueError):
+                    arguments.bind(self.image, {**s, name: s[name] + 1})
+            for section, name, _, length in arguments.FIELDS:
+                image = deepcopy(self.image)
+                row = image["sections"][section]
+                data = bytearray(row["data"])
+                start = s[name] - row["address"]
+                for index in range(start, start + length):
+                    data[index] ^= 1
+                    row["data"] = bytes(data)
+                    with self.subTest(argument_slot=name, byte=index), self.assertRaises(ValueError):
+                        arguments.bind(image, s)
+                    data[index] ^= 1
+            sample = dict(guest.boot_record_samples(s, entered=True))
+
+            def read(address, count):
+                self.assertEqual(count, len(sample[address]))
+                return sample[address]
+
+            guest.check_boot_record_samples(read, s, entered=True)
+            for i in range(10):
+                stacked = sample[s["boot_top"] - 80]
+                stacked[i] ^= 1 << 32
+                with self.subTest(stacked_argument=i), self.assertRaises(ValueError):
+                    guest.check_boot_record_samples(read, s, entered=True)
+                stacked[i] ^= 1 << 32
 
         def test_initialized_boot_records(self):
             if not self.flags["boot_records"]:

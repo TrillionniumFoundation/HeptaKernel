@@ -45,6 +45,7 @@ INGRESS = "callback_ingress_arguments_site"
 BOOT_TABLES = "boot_tables_ready"
 BOOT_RECORDS = "boot_records_verified"
 EARLY_RECORDS = "early_records_site"
+BOOT_ARGUMENTS = "bootflow_words"
 BRIDGE = "native_disk_init_usercopy_frame"
 FRAME_OBSERVER = "native_disk_init_callback_observe"
 DISPATCH = "native_disk_init_callback_dispatch"
@@ -241,9 +242,11 @@ def bootflow_top(s):
 
 def bootflow_trace(s):
     top, end = s["boot_top"] - 80, s["__kernel_end"]
+    # The previous assembly left the first stack argument in R10.
+    scratch = {} if BOOT_ARGUMENTS in s else dict(R10=s["user_context"])
     return [
         (BOOTFLOW, dict(RIP=s[BOOTFLOW], RSP=top - 8, RDI=0, RSI=s["user_context_request"],
-                        RDX=end, RCX=0x5DF000 - end, R8=s["gdt"], R9=184320, R10=s["user_context"],
+                        RDX=end, RCX=0x5DF000 - end, R8=s["gdt"], R9=184320, **scratch,
                         CR3=s["pml4"], EFER=0xD00)),
         ("", dict(RIP=s["bootflow_private"], RSP=top - 216, RBP=top - 16, RDI=top - 208,
                   RSI=top - 80, RAX=54521856, CR3=s["pml4"], EFER=0xD00)),
@@ -837,7 +840,7 @@ def check_early_record_samples(read, s):
         require(actual == expected, f"physical early record changed at {address:#x} ({actual})")
 
 
-def boot_record_samples(s):
+def boot_record_samples(s, *, entered=False):
     magic = 0x1badb002
     yield s["__kernel_start"], [magic | (3 << 32), -(magic + 3) & 0xffffffff]
     for first in range(0, 256, 32):
@@ -845,8 +848,18 @@ def boot_record_samples(s):
         yield s["trap_table"] + 8 * first, values
 
 
-def check_boot_record_samples(read, s):
-    for address, expected in boot_record_samples(s):
+    if BOOT_ARGUMENTS in s:
+        import disk_init_boot_arguments as arguments
+        words = list(struct.unpack_from("<16Q", arguments.expected(s)))
+        yield s[BOOT_ARGUMENTS], words
+        # A return to the boot stack can reuse these ten words. On user
+        # entry the boot frame stays live, with all stacked arguments.
+        if entered:
+            yield s["boot_top"] - 80, words[6:]
+
+
+def check_boot_record_samples(read, s, *, entered=False):
+    for address, expected in boot_record_samples(s, entered=entered):
         require(read(address, len(expected)) == expected, f"physical boot record changed at {address:#x}")
 
 
@@ -1206,7 +1219,7 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     if EARLY_RECORDS in symbols:
         terminal_commands += len(list(early_record_samples(symbols)))
     if BOOT_RECORDS in symbols:
-        terminal_commands += len(list(boot_record_samples(symbols)))
+        terminal_commands += len(list(boot_record_samples(symbols, entered=case in USER_CASES)))
     if BOOT_TABLES in symbols:
         terminal_commands += len(initial_table_samples(symbols))
     terminal_commands += FAULT_CAPTURE in symbols and case == "ud2"
@@ -1265,14 +1278,14 @@ def replay(row, qemu, kernel, symbols, output, board, case):
         check_early_record_samples(early_read, symbols)
         activation = activation[:-count]
     if BOOT_RECORDS in symbols:
-        count = len(list(boot_record_samples(symbols)))
+        count = len(list(boot_record_samples(symbols, entered=case in USER_CASES)))
         samples = iter(activation[-count:])
 
         def record_read(address, words):
             command = f"xp /{words}gx 0x{address:x}"
             return physical_words(command, monitor(next(samples), command))
 
-        check_boot_record_samples(record_read, symbols)
+        check_boot_record_samples(record_read, symbols, entered=entered)
         activation = activation[:-count]
     if BOOT_TABLES in symbols:
         count = len(initial_table_samples(symbols))
@@ -1456,7 +1469,7 @@ def guest(qemu, kernel, symbols, output, board, case):
         if BOOT_TABLES in symbols:
             check_initial_table_samples(monitor.physical, symbols)
         if BOOT_RECORDS in symbols:
-            check_boot_record_samples(monitor.physical, symbols)
+            check_boot_record_samples(monitor.physical, symbols, entered=case in USER_CASES)
         if EARLY_RECORDS in symbols:
             check_early_record_samples(monitor.physical, symbols)
         monitor.command("quit")
@@ -1551,6 +1564,14 @@ def checked_symbols(build):
                 records.bind(parsed, symbols) == report["boot_records"]["data_sha256"],
                 "linked system record inputs changed")
         symbols[BOOT_RECORDS] = 1
+    require((BOOT_ARGUMENTS in symbols) == ("boot_arguments" in report) == (build / "boot-arguments.bin").is_file(),
+            "boot argument profile differs")
+    if BOOT_ARGUMENTS in symbols:
+        import disk_init_boot_arguments as arguments
+        require(BOOT_RECORDS in symbols and BOOTFLOW in symbols and
+                arguments.metadata(build, symbols) == report["boot_arguments"] and
+                arguments.bind(parsed, symbols) == report["boot_arguments"]["data_sha256"],
+                "linked boot arguments differ")
     initialized = EARLY_RECORDS in symbols
     require(initialized == ("initialized_bytes" in report.get("early_start", {})) and
             (not initialized or EARLY_START in symbols), "early record profile differs")
@@ -2068,6 +2089,12 @@ def checked_symbols(build):
         # Q35 can log a second entry at the missing-VFS discovery return
         # before executing it. Keep the exact raw trace and register checks.
         symbols["_trace_one_instruction"] = ("missing-vfs",)
+    # Linked descriptor records can place the getpid exit return at a TCG
+    # budget boundary. Keep the strict count for this PC and Q35 case.
+    if "boot_records" in report and not initialized and report.get("file_operations", {}).get("profile") == "process_vm":
+        symbols["_trace_one_instruction"] = ("getpid-exit",)
+    if "boot_arguments" in report and report.get("file_operations", {}).get("profile") == "page_locks":
+        symbols["_trace_one_instruction"] = ("exit",)
     if initialized and report.get("file_operations", {}).get("profile") == "process_vm":
         # Q35 crosses a TCG refill at a tracked return with live startup writes.
         # Preserve the strict raw count by using single-instruction blocks.

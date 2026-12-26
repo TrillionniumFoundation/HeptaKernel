@@ -118,7 +118,9 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
                    import_request=False, launch=False, fault_capture=False, callback_exit=False, framecall=False,
                    frame_observe=False, prepared=False, descriptor_admit=False, entrycall=False, imagecall=False, earlycall=False,
                    pipeline=False, bootflow=False, faultcall=False, ingress=False, bootstrap=False, boot_records=False,
-                   early_records=False):
+                   early_records=False, boot_arguments=False):
+    require(boot_arguments == ("bootflow_words" in s) and (not boot_arguments or (boot_records and bootflow)),
+            "boot argument profile differs")
     require(early_records == ("early_records_site" in s) and (not early_records or earlycall),
             "early initializer profile differs")
     if boot_records:
@@ -286,7 +288,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
           snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, compact_fetch=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False,
-          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False):
+          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False):
     require(file_ops_compiler is not None or file_profile == "mknod", "missing split provider")
     require(file_ops_compiler is None or usercopy == "signal-wait", "file operations require signal-wait")
     bootstrap = bootstrap_compiler is not None
@@ -363,6 +365,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             "live initializers require --early-compiler")
     pipeline = pipeline_compiler is not None
     bootflow = bootflow_compiler is not None
+    require(type(boot_arguments) is bool and (not boot_arguments or (bootflow and boot_records)),
+            "--boot-arguments requires --bootflow-compiler and --boot-records")
     require(not bootflow or (entrycall and imagecall and earlycall and compact14 and compact12 and not pipeline),
             "bootflow requires compact12 and compact14 providers, early, image and entry compilers without pipeline")
     require(not pipeline or (earlycall and imagecall and compact12),
@@ -554,6 +558,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if boot_records:
         import disk_init_boot_records as records
         caller = records.compose(caller)
+    if boot_arguments:
+        import disk_init_boot_arguments as arguments
+        caller = arguments.compose(caller)
     source.write_text(caller)
     if frame_bridge is not None:
         require(objects[26].name == "026-frame-bridge.o", "frame bridge index differs")
@@ -663,9 +670,14 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         # Resolve addresses with same-size blank slots. This preliminary
         # link never boots. The final link must retain every input address.
         (output / "boot-records.bin").write_bytes(bytes(records.EXTENT))
+        if boot_arguments:
+            (output / "boot-arguments.bin").write_bytes(bytes(arguments.EXTENT))
         preliminary = output / "boot-record-layout.elf"
         link(preliminary)
-        records.materialize(output, bootstrap_compiler, boot.elf(preliminary.read_bytes()))
+        layout = boot.elf(preliminary.read_bytes())
+        records.materialize(output, bootstrap_compiler, layout)
+        if boot_arguments:
+            arguments.materialize(output, bootstrap_compiler, layout)
     link(linked)
     require(not run("nm", "-u", linked).strip(), "unresolved kernel imports")
     run("objcopy", "-O", "elf32-i386", linked, image)
@@ -682,7 +694,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         bind_transport(parsed, symbols, base, observe, coordinated, activation, resources,
                        resource_phase, timer_handoff, descriptor, snapshot, anon_stack, capture_admit, exec_result,
                        stop_outcome, anon_context, loader_context, timer_roots, pages_loader, snapcall, import_exec,
-                       import_request, launch, fault_capture, callback_exit, framecall, frame_observe, prepared, descriptor_admit, entrycall, imagecall, earlycall, pipeline, bootflow, faultcall, ingress, bootstrap, boot_records, early_records)
+                       import_request, launch, fault_capture, callback_exit, framecall, frame_observe, prepared, descriptor_admit, entrycall, imagecall, earlycall, pipeline, bootflow, faultcall, ingress, bootstrap, boot_records, early_records, boot_arguments)
     if timer_handoff:
         if launch:
             timer_info = setup.metadata(objects, pinned, images, symbols, timer_object)
@@ -830,7 +842,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                     allocated_load_segments=[r for r in images[0]["segments"] if r["type"] == 1])
     proofs = dict(boot=boot.prove(executable, symbols, entrycall=entrycall, imagecall=imagecall, earlycall=earlycall,
                                  pipeline=pipeline, bootflow=bootflow, bootstrap=bootstrap, boot_records=boot_records,
-                                 early_records=early_records),
+                                 early_records=early_records, boot_arguments=boot_arguments),
                   fault=fault.prove(executable, physical, expected_capture_kind=(
                       fault.SHARED_KIND if faultcall else fault.COMBINED_KIND if fault_capture else fault.CAPTURE_KINDS[2])),
                   syscall=syscall.prove(executable, physical, callback_kind="native-dispatch",
@@ -869,6 +881,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 proofs["boot"]["bootstrap_table_sha256"] == initial_tables.TABLE_SHA,
                 "boot table image or compiler changed")
         report["boot_tables"] = initial_tables.metadata(output)
+    if boot_arguments:
+        report["boot_arguments"] = arguments.metadata(output, symbols)
+        require(proofs["boot"]["boot_arguments_sha256"] == report["boot_arguments"]["data_sha256"],
+                "argument proof differs from build")
     if boot_records:
         report["boot_records"] = records.metadata(output, symbols)
         require(proofs["boot"]["boot_records_sha256"] == report["boot_records"]["data_sha256"],
@@ -1200,6 +1216,7 @@ if __name__ == "__main__":
     parser.add_argument("--loader-compiler", type=Path, help="transfer the context request after HIA alias retirement")
     parser.add_argument("--frame-observe", action="store_true", help="publish frame observations inside HIA")
     parser.add_argument("--early-records", action="store_true", help="initialize four live contexts from early HIA")
+    parser.add_argument("--boot-arguments", action="store_true", help="transfer a HIA-generated boot argument block")
     parser.add_argument("--boot-records", action="store_true", help="resolve HIA-generated boot records at link time")
     parser.add_argument("--bootstrap-compiler", type=Path, help="generate initialized boot page tables using HIA")
     parser.add_argument("--ingress-compiler", type=Path, help="pass live callback inputs to HIA as scalar arguments")
@@ -1242,6 +1259,7 @@ if __name__ == "__main__":
                            image_compiler=args.image_compiler, early_compiler=args.early_compiler,
                            pipeline_compiler=args.pipeline_compiler, bootflow_compiler=args.bootflow_compiler,
                            bootstrap_compiler=args.bootstrap_compiler, boot_records=args.boot_records,
+                           boot_arguments=args.boot_arguments,
                            early_records=args.early_records, ownership_spans=args.ownership_spans, compact_pmm=args.compact_pmm,
                            callback_compiler=args.callback_compiler, ingress_compiler=args.ingress_compiler,
                            framecall_compiler=args.framecall_compiler, frame_observe=args.frame_observe), sort_keys=True))
