@@ -57,7 +57,7 @@ def compose():
 
 def build(output, kernel, disjoint, core, resource, task, extended=False, *, timer=None, usercopy=None,
           descriptor=None, poll=False, snapshot=False, select=False, anon=None, capture=False, exec_result=False,
-          stop=False, anon_context=False, loader_context=False):
+          stop=False, anon_context=False, loader_context=False, timer_roots=False, file_ops=False):
     require(not loader_context or anon_context, "loader handoff requires --anon-context")
     require(not anon_context or anon is not None, "context startup needs --anon-compiler")
     poll = poll or select
@@ -92,15 +92,18 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
                       capture_compiler=disjoint if capture else None,
                       exec_compiler=disjoint if exec_result else None,
                       stop_compiler=resource if stop else None, anon_context=anon_context,
-                      loader_compiler=kernel if loader_context else None)
+                      loader_compiler=kernel if loader_context else None, timer_roots=timer_roots,
+                      file_ops_compiler=disjoint if file_ops else None)
     extras = int(timer is not None) + int(descriptor is not None) + int(snapshot) + int(anon is not None)
     extras += int(capture) + int(exec_result)
     omit_observer = stop and capture and exec_result and timer is not None
-    count = 104 + extras - omit_observer + loader_context
+    count = 104 + extras - omit_observer + loader_context + file_ops
     require(link["native_objects"] == count and link["assembly_calls"] == 28 - int(extended) - extras - stop - anon_context
             and ("stop_outcome" in link) == stop
             and (not stop or link["stop_outcome"]["observer_linked"] == (not omit_observer))
             and ("capture_admit" in link) == capture and ("exec_result" in link) == exec_result
+            and ("file_operations" in link) == file_ops
+            and link.get("timer_handoff", {}).get("fixed_roots", False) == timer_roots
             and ("loader_context" in link) == loader_context
             and ("anon_stack" in link) == (anon is not None)
             and ("context_sha256" in link.get("anon_stack", {})) == anon_context
@@ -154,6 +157,8 @@ if __name__ == "__main__":
     parser.add_argument("--timer-compiler", type=Path, help="also fold in the native timer handoff")
     parser.add_argument("--descriptor-compiler", type=Path, help="construct and activate IDT/TSS from HIA")
     parser.add_argument("--snapshot", action="store_true", help="combine snapshot transfer and import preparation")
+    parser.add_argument("--file-ops", action="store_true", help="split file operations and add mknod to signal-wait")
+    parser.add_argument("--timer-roots", action="store_true", help="use fixed timer hardware roots")
     parser.add_argument("--loader-context", action="store_true", help="transfer the context during alias retirement")
     parser.add_argument("--anon-context", action="store_true", help="initialize the first user context in HIA")
     parser.add_argument("--stop", action="store_true", help="tag user-entry returns in the HIA stop path")
@@ -170,4 +175,5 @@ if __name__ == "__main__":
                            descriptor=args.descriptor_compiler, poll=args.poll,
                            snapshot=args.snapshot, select=args.select, anon=args.anon_compiler,
                            capture=args.capture, exec_result=args.exec_result, stop=args.stop,
-                           anon_context=args.anon_context, loader_context=args.loader_context)["link"], sort_keys=True))
+                           anon_context=args.anon_context, loader_context=args.loader_context,
+                           timer_roots=args.timer_roots, file_ops=args.file_ops)["link"], sort_keys=True))

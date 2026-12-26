@@ -88,8 +88,9 @@ def source_checks():
     return dict(definitions=len(before), shared_helpers=len(shared), rejected=3)
 
 
-def abi_checks(output):
-    directory = output / "native-objects"
+def abi_checks(output, directory=None):
+    if directory is None:
+        directory = output / "native-objects"
     data = (directory / "075-usercopy-frame.o").read_bytes()
     specs = dict(imports=IMPORTS, exports=EXPORTS)
     user = contract.inspect_object(data, **specs)

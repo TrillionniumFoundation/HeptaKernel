@@ -62,6 +62,7 @@ def verify(build):
     admit = "capture_admit" in link
     execute = "exec_result" in link
     anon = "anon_stack" in link
+    split = "file_operations" in link
     transfer = "loader_context" in link
     context = "context_sha256" in link.get("anon_stack", {})
     timer = "timer_handoff" in link
@@ -71,7 +72,7 @@ def verify(build):
     snapshot = "snapshot_import" in link
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
-            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer
+            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split
             and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
@@ -159,7 +160,7 @@ def verify(build):
         objects.insert(-1, image / "timer-handoff.o")
         info = link["timer_handoff"]
         require(matrix.hash_file(objects[-2]) == info["object_sha256"] and
-                digest(handoff.source()) == matrix.hash_file(image / "timer-handoff.hepta") == info["source_sha256"],
+                digest(handoff.source(info.get("fixed_roots", False))) == matrix.hash_file(image / "timer-handoff.hepta") == info["source_sha256"],
                 "timer identity")
     require(len(objects) == len(report["providers"]) == link["native_objects"] and
             {p.name: matrix.hash_file(p) for p in objects} == report["providers"], "provider inventory")
@@ -180,7 +181,23 @@ def verify(build):
             "frame identity")
     controls = link["task_controls"]
     composer = compose_directory_statx
-    if "profile" in controls:
+    if split:
+        import disk_init_signal_files as files
+        import test_disk_init_file_ops_split as split_abi
+        info = link["file_operations"]
+        user, ordinary = files.source()
+        require(controls.get("profile") == "signal-wait"
+                and matrix.hash_file(objects[75]) == files.FRAME
+                and matrix.hash_file(objects[102]) == info["object_sha256"] == files.FILES
+                and matrix.hash_file(image / "file-ops.hepta") == info["source_sha256"] == digest(ordinary)
+                and info["compiler_sha256"] == files.COMPILER
+                and info["frame"] == files.split.measure(user)
+                and info["files"] == files.split.measure(ordinary), "file operations identity")
+        binding = split_abi.abi_checks(image, image / "native")
+        require(binding["ordinary_bindings"] == 31 and binding["file_bindings"] == 2
+                and binding["new_exports"] == 14 and binding["relocations"] == 50, "split linkage")
+        composer = files.frame
+    elif "profile" in controls:
         from disk_init_usercopy_profiles import PROFILES
         profile = PROFILES[controls["profile"]]
         require(controls["object_sha256"] == profile.sha256, "selected profile identity")
@@ -288,6 +305,17 @@ def campaign(build, output, wrapper, replay, volume=None):
     elif "file-modes" in extra:
         from types import SimpleNamespace
         families["directory-chmod"] = SimpleNamespace(workload=extra["file-modes"].directory_workload)
+    if "file_operations" in manifest["link"]:
+        import test_disk_init_mknod as node
+        library = build / "providers.so"
+        frames = node.host_checks(library)["frames"]
+        refs = int(subprocess.check_output([sys.executable, "-I", "-S", "-B", node.__file__,
+                                            "--linux-child", library], timeout=60))
+        require((frames, refs) == (3191, 2054), "regular file creation coverage")
+        checks["frame_cases"]["mknod"] = frames
+        checks["linux_checks"]["mknod"] = refs
+        checks["total_frames"] += frames
+        families["mknod"] = node
     if manifest.get("poll"):
         import test_disk_init_poll as poll
         library = build / "providers.so"

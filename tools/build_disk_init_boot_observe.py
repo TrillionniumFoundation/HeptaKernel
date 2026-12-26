@@ -206,7 +206,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           directory_rename=False, directory_statx=False, timer_compiler=None, usercopy=None,
           descriptor_compiler=None, snapshot_compiler=None, anon_compiler=None, capture_compiler=None,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
-          timer_roots=False):
+          timer_roots=False, file_ops_compiler=None):
+    require(file_ops_compiler is None or usercopy == "signal-wait", "file operations require signal-wait")
     timer_handoff = timer_compiler is not None
     require(type(timer_roots) is bool and (not timer_roots or timer_handoff),
             "fixed timer roots require --timer-compiler")
@@ -326,9 +327,16 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         if usercopy is not None:
             profile = PROFILES[usercopy]
             compose_task, compile_task = profile.compose, profile.compile
+        if file_ops_compiler is not None:
+            import disk_init_signal_files as split
+            compose_task = split.frame
         task_input = compose_task()
         (output / "task.hepta").write_bytes(task_input)
-        task_raw = compile_task(task_compiler)
+        if file_ops_compiler is None:
+            task_raw = compile_task(task_compiler)
+        else:
+            task_raw, file_ops, file_info = split.build(output, task_compiler, file_ops_compiler)
+            objects.append(file_ops)
         require(task_input == compose_task(), "task inputs changed")
         objects[75].write_bytes(task_raw)
     if observe:
@@ -488,6 +496,11 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             report["task_controls"]["directory_statx"] = True
         if usercopy is not None:
             report["task_controls"]["profile"] = usercopy
+        if file_ops_compiler is not None:
+            require(objects[102] == file_ops and pinned[102] == file_info["object_sha256"]
+                    and digest(output / "file-ops.hepta") == file_info["source_sha256"]
+                    and digest(file_ops_compiler) == file_info["compiler_sha256"], "file provider drift")
+            report["file_operations"] = file_info
     if coordinated:
         owners = [r for r in proofs["boot"]["functions"] if r["name"] == memory.SYMBOL]
         require(len(owners) == 1, "memory coordinator absent from boot graph")
