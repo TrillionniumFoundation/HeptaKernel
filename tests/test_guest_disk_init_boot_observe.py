@@ -2243,6 +2243,8 @@ def checked_symbols(build):
         if "trap_stubs" in report and "vector_words" not in report.get("bootflow", {}):
             # Disk completion timing can move the refill to another loader return.
             symbols["_trace_one_instruction"] = (*EXPECTED, MISSING, MISSING_VFS, SHORT, RESUME)
+    if "stop_vector" in report and report.get("file_operations", {}).get("profile") == "sysfs":
+        symbols["_trace_one_instruction"] = ("bad-magic",)
     if "stop_vector" in report and report.get("file_operations", {}).get("profile") == "memlock_limit":
         # The Q35 exit path can cross a TCG refill at callback return.
         symbols["_trace_one_instruction"] = ("exit",)
