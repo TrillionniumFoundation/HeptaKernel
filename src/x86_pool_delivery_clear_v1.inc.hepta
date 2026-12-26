@@ -1,0 +1,54 @@
+fn f42(page:u64,lease:u64,ticket:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(page:u64,lease:u64,ticket:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  waiter_off:u64 = const() {"value":16}
+  due_off:u64 = const() {"value":24}
+  delivery_off:u64 = const() {"value":32}
+  saved_off:u64 = const() {"value":40}
+  waiter:u64 = call(page,waiter_off) {"function":"f9"}
+  due:u64 = call(page,due_off) {"function":"f9"}
+  receipt:u64 = call(page,delivery_off) {"function":"f9"}
+  selected:u64 = call(page,saved_off) {"function":"f9"}
+  pending:u64 = bit.or(waiter,due)
+  retained:u64 = bit.or(receipt,selected)
+  occupied:u64 = bit.or(pending,retained)
+  vacant:bool = compare.eq(occupied,zero)
+  branch vacant inspect(page,lease,ticket,zero,one) fail()
+block inspect(p:u64,k:u64,t:u64,z:u64,u:u64)
+  eight:u64 = const() {"value":8}
+  byte:u64 = const() {"value":255}
+  stride:u64 = const() {"value":32768}
+  header:u64 = const() {"value":4096}
+  first:u64 = const() {"value":3576}
+  ack:u64 = const() {"value":4}
+  step:u64 = const() {"value":16777216}
+  high:u64 = int.shr.checked(k,eight)
+  id:u64 = bit.and(high,byte)
+  previous:u64 = int.sub.wrap(id,u)
+  displacement:u64 = int.mul.wrap(previous,stride)
+  offset:u64 = int.add.wrap(displacement,header)
+  pool:u64 = int.sub.wrap(p,offset)
+  index:u64 = int.mul.wrap(id,eight)
+  location:u64 = int.add.wrap(first,index)
+  history:u64 = call(pool,location) {"function":"f9"}
+  state:u64 = bit.and(history,byte)
+  predecessor:u64 = int.sub.wrap(t,step)
+  expected:u64 = bit.or(predecessor,ack)
+  exact:bool = compare.eq(history,expected)
+  fresh:bool = compare.eq(history,z)
+  completed:bool = compare.eq(state,ack)
+  older:bool = compare.lt(history,k)
+  prior:bool = bool.and(completed,older)
+  blank:bool = bool.or(fresh,prior)
+  initial:bool = compare.le(t,k)
+  first_visit:bool = bool.and(initial,blank)
+  later:bool = compare.gt(t,k)
+  resumed:bool = bool.and(later,exact)
+  released:bool = bool.or(first_visit,resumed)
+  value:u64 = select(released,u,z)
+  ret(value)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end

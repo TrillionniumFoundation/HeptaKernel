@@ -1,0 +1,9 @@
+block handoff(ha:u64,hc:u64,hf:u64,hr:u64,hb:u64,hn:u64,hk:u64,hs:u64,hi:u64)
+  delivered:u64 = call(hb,hn,hc,hk,hs,hf) {"function":"f63"}
+  retained:bool = compare.eq(delivered,hs)
+  branch retained record(ha,hc,hf,hr,hk,hs,hi) fail()
+block record(p:u64,core:u64,ptr:u64,round:u64,key:u64,outcome:u64,observed:u64)
+  logged:u64 = call(p,round,ptr,key,outcome,observed) {"function":"f9"}
+  one:u64 = const() {"value":1}
+  written:bool = compare.eq(logged,one)
+  branch written acknowledge(p,core,ptr,round,one) fail()
