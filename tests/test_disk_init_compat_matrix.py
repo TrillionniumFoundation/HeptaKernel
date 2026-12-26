@@ -38,6 +38,8 @@ EXTRA = {
     "file-lifetime": (725, 310),
     "file-create": (3245, 2048),
     "statfs": (7228, 326),
+    "flock": (4049, 826),
+    "sigmask": (8324, 1034),
 }
 
 
@@ -59,6 +61,7 @@ def verify(build):
     admit = "capture_admit" in link
     execute = "exec_result" in link
     anon = "anon_stack" in link
+    context = "context_sha256" in link.get("anon_stack", {})
     timer = "timer_handoff" in link
     stop = "stop_outcome" in link
     omit_observer = stop and admit and execute and timer
@@ -67,7 +70,7 @@ def verify(build):
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
             and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer
-            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop, "profile mismatch")
+            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
     matrix.verify_images(image, link)
@@ -112,11 +115,15 @@ def verify(build):
         objects.insert(-1, image / "anon-stack.o")
         info = link["anon_stack"]
         require(matrix.hash_file(objects[-2]) == info["object_sha256"]
-                and digest(stack.source()) == matrix.hash_file(image / "anon-stack.hepta") == info["source_sha256"]
-                and info["metadata_records"] == 5 and info["relocations"] == 3
+                and digest(stack.source(context)) == matrix.hash_file(image / "anon-stack.hepta") == info["source_sha256"]
+                and info["metadata_records"] == 5 + context and info["relocations"] == 3 + context
                 and all(info[k] == matrix.hash_file(objects[i]) for k,i in (
                     ("previous_sha256",85), ("vm_sha256",63), ("stack_sha256",82),
                     ("stack_provider_sha256",31))), "anonymous stack identity")
+        if context:
+            require(info["context_sha256"] == matrix.hash_file(objects[83]) == stack.CONTEXT_PINNED[83]
+                    and info["context_provider_sha256"] == matrix.hash_file(objects[52]) == stack.CONTEXT_PINNED[52],
+                    "user context providers")
     if admit:
         import disk_init_capture_admit as capture
         objects.insert(-1, image / "capture-admit.o")
@@ -191,7 +198,10 @@ def host(library, extra, volume):
         files = "file-rename" in extra
         if files:
             from disk_init_file_profile_regression import host_checks
-            nested = host_checks(library, next(reversed(extra)))
+            if "sigmask" in extra:
+                nested = dict(frames=extra["sigmask"].host_checks(library), retained=host_checks(library, "flock"))
+            else:
+                nested = host_checks(library, next(reversed(extra)))
         else:
             nested = list(extra.values())[-1].host_checks(library)
         for name in reversed(extra):
@@ -258,7 +268,7 @@ def campaign(build, output, wrapper, replay, volume=None):
     if "file-rename" in extra:
         from types import SimpleNamespace
         from disk_init_file_profile_regression import workloads
-        for family, func in workloads(selection).items():
+        for family, func in workloads("flock" if selection == "sigmask" else selection).items():
             require(family in families, "missing file family")
             families[family] = SimpleNamespace(workload=func)
     elif "file-modes" in extra:

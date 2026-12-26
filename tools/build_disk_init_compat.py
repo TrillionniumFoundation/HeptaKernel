@@ -57,7 +57,8 @@ def compose():
 
 def build(output, kernel, disjoint, core, resource, task, extended=False, *, timer=None, usercopy=None,
           descriptor=None, poll=False, snapshot=False, select=False, anon=None, capture=False, exec_result=False,
-          stop=False):
+          stop=False, anon_context=False):
+    require(not anon_context or anon is not None, "context startup needs --anon-compiler")
     poll = poll or select
     require(not (usercopy or timer or descriptor or poll or snapshot or anon or capture or exec_result or stop) or extended, "extra providers require --extended")
     require(usercopy not in ("task", "directories", "rename"), "need the paired statx usercopy layout")
@@ -89,16 +90,17 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
                       snapshot_compiler=kernel if snapshot else None, anon_compiler=anon,
                       capture_compiler=disjoint if capture else None,
                       exec_compiler=disjoint if exec_result else None,
-                      stop_compiler=resource if stop else None)
+                      stop_compiler=resource if stop else None, anon_context=anon_context)
     extras = int(timer is not None) + int(descriptor is not None) + int(snapshot) + int(anon is not None)
     extras += int(capture) + int(exec_result)
     omit_observer = stop and capture and exec_result and timer is not None
     count = 104 + extras - omit_observer
-    require(link["native_objects"] == count and link["assembly_calls"] == 28 - int(extended) - extras - stop
+    require(link["native_objects"] == count and link["assembly_calls"] == 28 - int(extended) - extras - stop - anon_context
             and ("stop_outcome" in link) == stop
             and (not stop or link["stop_outcome"]["observer_linked"] == (not omit_observer))
             and ("capture_admit" in link) == capture and ("exec_result" in link) == exec_result
             and ("anon_stack" in link) == (anon is not None)
+            and ("context_sha256" in link.get("anon_stack", {})) == anon_context
             and ("snapshot_import" in link) == snapshot
             and ("descriptor_activation" in link) == (descriptor is not None)
             and ("timer_handoff" in link) == (timer is not None)
@@ -147,6 +149,7 @@ if __name__ == "__main__":
     parser.add_argument("--timer-compiler", type=Path, help="also fold in the native timer handoff")
     parser.add_argument("--descriptor-compiler", type=Path, help="construct and activate IDT/TSS from HIA")
     parser.add_argument("--snapshot", action="store_true", help="combine snapshot transfer and import preparation")
+    parser.add_argument("--anon-context", action="store_true", help="initialize the first user context in HIA")
     parser.add_argument("--stop", action="store_true", help="tag user-entry returns in the HIA stop path")
     parser.add_argument("--capture", action="store_true", help="record RSP through native admission")
     parser.add_argument("--exec-result", action="store_true", help="return full-width native exec observations")
@@ -160,4 +163,5 @@ if __name__ == "__main__":
                            timer=args.timer_compiler, usercopy=args.usercopy,
                            descriptor=args.descriptor_compiler, poll=args.poll,
                            snapshot=args.snapshot, select=args.select, anon=args.anon_compiler,
-                           capture=args.capture, exec_result=args.exec_result, stop=args.stop)["link"], sort_keys=True))
+                           capture=args.capture, exec_result=args.exec_result, stop=args.stop,
+                           anon_context=args.anon_context)["link"], sort_keys=True))
