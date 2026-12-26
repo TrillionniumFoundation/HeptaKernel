@@ -4,6 +4,7 @@
 import argparse
 import json
 import tarfile
+import struct
 from copy import deepcopy
 from pathlib import Path
 import sys
@@ -33,6 +34,7 @@ def controls(args):
             cls.anon = guest.ANON in cls.symbols
             cls.capture = guest.CAPTURE in cls.symbols
             cls.executed = guest.EXEC in cls.symbols
+            cls.imported = guest.IMPORT_COPY in cls.symbols
             cls.stopped = guest.OUTCOME in cls.symbols
             cls.context = guest.CONTEXT_COPY in cls.symbols
             cls.pages = guest.PAGES_LOADER in cls.symbols
@@ -46,7 +48,7 @@ def controls(args):
                              snapshot=cls.snapshot, anon_stack=cls.anon, capture_admit=cls.capture,
                              exec_result=cls.executed, stop_outcome=cls.stopped, anon_context=cls.context,
                              loader_context=cls.loader, timer_roots=cls.fixed, pages_loader=cls.pages,
-                             snapcall=cls.snapcall)
+                             snapcall=cls.snapcall, import_exec=cls.imported)
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
             if digest(ARCHIVE) != ARCHIVE_SHA:
@@ -313,11 +315,65 @@ def controls(args):
                     with self.assertRaises(ValueError):
                         guest.check_trace(changed, self.symbols, "dynamic")
 
+        def test_import_exec(self):
+            if not self.imported:
+                return
+            import disk_init_import_exec as importer
+            s = self.symbols
+            for field in ("state", "import_arguments_site", "import_request", guest.IMPORT_COPY, "import_request_end"):
+                with self.subTest(import_root=field):
+                    changed = dict(s)
+                    changed[field] += 8
+                    with self.assertRaises(ValueError):
+                        bind_transport(self.image, changed, self.base, True, **self.flags)
+            missing = (args.output / "pc-missing-vfs/trace.log").read_text()
+            guest.check_trace(missing, s, guest.MISSING_VFS)
+            start = next(m.start() for m in guest.TRACE.finditer(missing) if m[6] == guest.EXEC)
+            rows = ([m.start() for m in guest.TRACE.finditer(missing, start)] + [len(missing)])[:5]
+            changes = [missing[:a] + missing[b:] for a, b in zip(rows, rows[1:])]
+            for i, name, value in ((0, "RCX", 83120), (1, "RDX", s[guest.IMPORT_COPY]), (1, "RCX", 107),
+                                   (1, "R8 ", s["state"]), (1, "R9 ", 9024), (2, "RAX", guest.ENOENT),
+                                   (3, "RAX", guest.ENOENT)):
+                a, b = rows[i:i + 2]
+                old, new = f"{name}={value:016x}", f"{name}={value ^ (1 << 32):016x}"
+                changes.append(missing[:a] + missing[a:b].replace(old, new, 1) + missing[b:])
+            at = next(m.start() for m in guest.TRACE.finditer(self.trace) if m[6] == guest.FETCH)
+            after = [m.start() for m in guest.TRACE.finditer(self.trace, at)][2]
+            changes.append(missing[:rows[3]] + self.trace[at:after] + missing[rows[3]:])
+            for i, changed in enumerate(changes):
+                with self.subTest(import_boundary=i):
+                    self.assertTrue(changed != missing, "unchanged import refusal")
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(changed, s, guest.MISSING_VFS)
+            for case in ("exit", guest.MISSING_VFS):
+                base = s["state"]
+                roots = {s[guest.IMPORT_COPY]: list(struct.unpack("<14Q", importer.request().ljust(112, b"\0"))),
+                         base + 768: [1, 222, int.from_bytes(b"Alpha\nAl", "little")],
+                         base + 4880: [1, 205, int.from_bytes(b"Beta\nBet", "little")],
+                         base + 8992: [3544385981132393288, 1]}
+                if case == guest.MISSING_VFS:
+                    for offset in (768, 4880, 8992):
+                        roots[base + offset] = [0] * len(roots[base + offset])
+
+                def read(address, size):
+                    self.assertEqual(size, len(roots[address]))
+                    return roots[address]
+
+                guest.import_observations(read, s, case)
+                for address, values in roots.items():
+                    for i in range(len(values)):
+                        with self.subTest(case=case, address=address, index=i):
+                            values[i] ^= 1
+                            with self.assertRaises(ValueError):
+                                guest.import_observations(read, s, case)
+                            values[i] ^= 1
+
         def test_exec_result(self):
             if not self.executed:
                 return
             for field in ("DISK", "DISK_BYTES", "exec_fetch_context", "exec_fetch_context_end", "startup",
-                          "exec_prepare_startup_end", "elf_file", "elf_envelope", "import_guard_return"):
+                          "exec_prepare_startup_end", "elf_file", "elf_envelope",
+                          "import_exec_arguments_site" if self.imported else "import_guard_return"):
                 with self.subTest(root=field):
                     changed = dict(self.symbols)
                     changed[field] += 8
@@ -328,8 +384,10 @@ def controls(args):
             guest.check_trace(missing, self.symbols, guest.MISSING)
             start = next(m.start() for m in guest.TRACE.finditer(trace) if m[6] == guest.EXEC)
             index = next(m.start() for m in guest.TRACE.finditer(missing) if m[6] == guest.EXEC)
-            entry, fetch, done, prepare, finished, end = [m.start() for m in guest.TRACE.finditer(trace, start)][:6]
-            _, _, failed, left = [m.start() for m in guest.TRACE.finditer(missing, index)][:4]
+            skip = 2 if self.imported else 0
+            entry = start
+            fetch, done, prepare, finished, end = [m.start() for m in guest.TRACE.finditer(trace, start)][1 + skip:6 + skip]
+            failed, left = [m.start() for m in guest.TRACE.finditer(missing, index)][2 + skip:4 + skip]
             changes = [
                 trace[:entry] + trace[fetch:],
                 trace[:fetch] + trace[prepare:],

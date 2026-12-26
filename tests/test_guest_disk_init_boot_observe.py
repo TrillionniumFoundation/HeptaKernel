@@ -30,6 +30,8 @@ EXEC = "native_disk_init_exec_result"
 FETCH = "native_disk_init_exec_fetch"
 ELF_PREPARE = "native_disk_init_exec_prepare"
 MISSING = "missing-init"
+MISSING_VFS = "missing-vfs"
+IMPORT_COPY = "import_request_copy"
 ENOENT = 2**64 - 2
 ADMIT = "native_disk_init_memory_admit"
 CAPTURE = "native_disk_init_capture_admit"
@@ -82,6 +84,9 @@ def stimulus(case):
     if case == MISSING:
         require(image.count(b"init") == 1, "init directory entry is ambiguous")
         return image.replace(b"init", b"none", 1)
+    if case == MISSING_VFS:
+        require(image.count(b"alpha.bin") == 1, "VFS directory entry is ambiguous")
+        return image.replace(b"alpha.bin", b"other.bin", 1)
     return image[:-512] if case == SHORT else image
 
 
@@ -197,7 +202,7 @@ def snapshot_trace(s, short=False):
         calls.append(("", dict(RIP=s["snapshot_views_return"], RSP=root, RAX=result, CR3=s["pml4"])))
     end = "boot_resources_call_return" if views else "snapshot_import_call_return"
     calls.append(("", dict(RIP=s[end], RSP=top, RAX=result)))
-    if not short:
+    if not short and IMPORT_COPY not in s:
         calls.extend([
             (IMPORT, dict(RIP=s[IMPORT], RSP=top - 8, RDI=s["DISK"], RSI=4194304,
                           RDX=s["import_request"], RCX=107, R8=s["state"], R9=9024)),
@@ -338,20 +343,44 @@ def capture_trace(s, low=False):
     ]
 
 
+def import_observations(read, s, case):
+    from disk_init_import_exec import request
+    copied = struct.pack("<14Q", *read(s[IMPORT_COPY], 14))
+    require(copied == request().ljust(112, b"\0"), "import request bytes changed")
+    success = case not in LOW_MEMORY and case not in (SHORT, MISSING_VFS)
+    for offset, content in ((768, b"Alpha\n" * 37), (4880, b"Beta\n" * 41)):
+        expected = [1, len(content), int.from_bytes(content[:8], "little")]
+        require(read(s["state"] + offset, 3) == (expected if success else [0] * 3),
+                "VFS file generation, size or prefix differs")
+    require(read(s["state"] + 8992, 2) == ([3544385981132393288, 1] if success else [0, 0]),
+            "VFS pin or epoch differs")
+
+
 def exec_trace(s, case=None):
     top, runtime = s["boot_top"], s["runtime_state"]
-    fetch = top - 1040
-    prepare = fetch - 736 - 928 - 736
+    imported = IMPORT_COPY in s
+    owner = top - 448
+    fetch = owner - 400 if imported else top - 1040
+    prepare = fetch - (272 + 240 + 432 + 240 if imported else 736 + 928 + 736)
     missing = case == MISSING
     status = ENOENT if missing else (EXPECTED[case][1] if case in ("bad-magic", "dynamic") else 0)
     shared = dict(RDX=runtime, RCX=512)
-    rows = [
-        (EXEC, dict(RIP=s[EXEC], RSP=top - 8, RDI=s["DISK"], RSI=4194304,
-                    R8=s["startup"], R9=66792, **shared)),
+    rows = [(EXEC, dict(RIP=s[EXEC], RSP=top - 8, RDI=s["DISK"], RSI=4194304,
+                        RDX=runtime, RCX=83120 if imported else 512, R8=s["startup"], R9=66792))]
+    if imported:
+        result = ENOENT if case == MISSING_VFS else 0
+        rows.extend([
+            (IMPORT, dict(RIP=s[IMPORT], RSP=owner - 8, RDI=s["DISK"], RSI=4194304,
+                          RDX=s[IMPORT_COPY], RCX=107, R8=s["state"], R9=9024)),
+            ("", dict(RIP=s["exec_import_return"], RSP=owner, RAX=result)),
+        ])
+        if result:
+            return rows + [("", dict(RIP=s["exec_result_call_return"], RSP=top, RAX=result))]
+    rows.extend([
         (FETCH, dict(RIP=s[FETCH], RSP=fetch - 8, RDI=s["DISK"], RSI=4194304,
                      R8=s["elf_file"], R9=65536, **shared)),
         ("", dict(RIP=s["exec_fetch_return"], RSP=fetch, RAX=3 if missing else 0)),
-    ]
+    ])
     if not missing:
         rows.extend([
             (ELF_PREPARE, dict(RIP=s[ELF_PREPARE], RSP=prepare - 8, RDI=s["elf_file"], RSI=4352,
@@ -369,6 +398,8 @@ def terminal_status(case):
         return 3, EINVAL
     if case == MISSING:
         return 5, ENOENT
+    if case == MISSING_VFS:
+        return 4, ENOENT
     return EXPECTED[case]
 
 
@@ -491,6 +522,7 @@ def check_trace(text, symbols, case, *, stack_page=None):
 
 def check_snapshot(case, state, cpu, symbols, record):
     require(case != MISSING or EXEC in symbols, "missing-init requires the exec profile")
+    require(case != MISSING_VFS or IMPORT_COPY in symbols, "missing-vfs requires import + exec")
     phase, diagnostic = terminal_status(case)
     entered = case in ("exit", "ud2")
     require(state[:4] == [int.from_bytes(b"HDKINIT1", "little"), 1, phase, diagnostic],
@@ -502,7 +534,7 @@ def check_snapshot(case, state, cpu, symbols, record):
     if (SNAPSHOT in symbols or SNAPSHOT_VIEWS in symbols):
         require(state[7] == int(case not in LOW_MEMORY and case != SHORT), "import count differs")
     if EXEC in symbols:
-        counts = [0, 0] if case in LOW_MEMORY or case == SHORT else [1, 0] if case == MISSING else [2, 1]
+        counts = [0, 0] if case in LOW_MEMORY or case in (SHORT, MISSING_VFS) else [1, 0] if case == MISSING else [2, 1]
         require(state[8:10] == counts and state[20] == (4352 if counts[1] else 0), "exec receipt differs")
     require(state[27:29] == ([42, 60] if case == "exit" else [0, 0]), "exit record differs")
     if case == "ud2":
@@ -545,7 +577,7 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     anon_reads = (5 if entered else 2) if ANON in symbols else 0
     anon_reads += 4 * (CONTEXT_COPY in symbols) + 2 * (PAGES_LOADER in symbols)
     anon_reads += (1 + entered) * (LOADER in symbols or PAGES_LOADER in symbols)
-    terminal_commands += anon_reads + (OUTCOME in symbols)
+    terminal_commands += anon_reads + (OUTCOME in symbols) + 4 * (IMPORT_COPY in symbols)
     require(len(tx) >= terminal_commands + 2 and tx[0]["request"]["execute"] == "qmp_capabilities", "QMP startup differs")
     poll = f"xp /32gx 0x{symbols['runtime_state']:x}"
 
@@ -611,6 +643,16 @@ def replay(row, qemu, kernel, symbols, output, board, case):
         stack_page = anon_observations(read, symbols, state, entered)
         require(next(anon_tx, None) is None, "unexpected stack observations")
         activation = activation[:-anon_reads]
+    if IMPORT_COPY in symbols:
+        imported = iter(activation[-4:])
+
+        def import_read(address, count):
+            command = f"xp /{count}gx 0x{address:x}"
+            return physical_words(command, monitor(next(imported), command))
+
+        import_observations(import_read, symbols, case)
+        require(next(imported, None) is None, "unexpected import observations")
+        activation = activation[:-4]
     if (SNAPSHOT in symbols or SNAPSHOT_VIEWS in symbols):
         reads = f"xp /1gx 0x{symbols['CTX'] + 80:x}"
         expected = 0 if case in LOW_MEMORY else (8191 if case == SHORT else 8192)
@@ -704,6 +746,8 @@ def guest(qemu, kernel, symbols, output, board, case):
             monitor.physical(symbols["activation_state"], 4)
         if (SNAPSHOT in symbols or SNAPSHOT_VIEWS in symbols):
             monitor.physical(symbols["CTX"] + 80, 1)
+        if IMPORT_COPY in symbols:
+            import_observations(monitor.physical, symbols, case)
         stack_page = None
         if ANON in symbols:
             stack_page = anon_observations(monitor.physical, symbols, state, case in ("exit", "ud2"))
@@ -930,16 +974,28 @@ def checked_symbols(build):
     require((EXEC in symbols) == executed and ("boot_observe_refusal_call" in symbols) != executed,
             "exec profile mismatch")
     if executed:
-        import disk_init_exec_result as execute
-        obj = build / "exec-result.o"
         component = report["exec_result"]
+        imported = IMPORT_COPY in symbols
+        require(component.get("imports_vfs", False) is imported and ("import_call_site" in symbols) != imported,
+                "VFS import profile differs")
+        if imported:
+            import disk_init_import_exec as execute
+            obj = build / "import-exec.o"
+            require(digest(obj) == execute.OBJECT and component["compiler_sha256"] == execute.COMPILER
+                    and component["admitted_object_sha256"][1] == digest(build / "native/025-importer.o"),
+                    "compact caller or importer differs")
+        else:
+            import disk_init_exec_result as execute
+            obj = build / "exec-result.o"
         require(component["source_sha256"] == sha256(execute.source()).hexdigest() and
                 component["object_sha256"] == component["admitted_object_sha256"][0] == digest(obj),
                 "exec source or object changed")
         body = elf(obj.read_bytes())
         origin = symbols[EXEC] - body["symbols"][EXEC]["value"]
         calls = list(struct.iter_unpack("<QQq", body["sections"][".rela.text"]["data"]))
-        require(len(calls) == 2 and all(row[2] == -4 for row in calls), "exec displacements differ")
+        require(len(calls) == 2 + imported and all(row[2] == -4 for row in calls), "exec displacements differ")
+        if imported:
+            symbols["exec_import_return"] = origin + calls.pop(0)[0] + 4
         symbols["exec_fetch_return"], symbols["exec_prepare_return"] = [origin + row[0] + 4 for row in calls]
     folded = captured and phase and timer and executed and stopped
     require((SYMBOL in symbols) == linked == (not folded), "observer link profile differs")
@@ -1014,6 +1070,8 @@ def main():
         cases += [(board, SHORT) for board in ("pc", "q35")]
     if EXEC in symbols:
         cases += [(board, MISSING) for board in ("pc", "q35")]
+    if IMPORT_COPY in symbols:
+        cases += [(board, MISSING_VFS) for board in ("pc", "q35")]
     if args.replay:
         saved = strict_json((output / "report.json").read_bytes())
         rows = [replay(row, qemu, kernel, symbols, output, board, case)

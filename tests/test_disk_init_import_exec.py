@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Compare the compact caller with separate ext2 and exec calls on identical bytes."""
+import argparse
+import ctypes as C
+import json
+from pathlib import Path
+import struct
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tests")]
+from build_disk_init_boot_observe import inputs
+from disk_init_boot_observe import require
+import disk_init_import_exec as owner
+from hia_link_views_support import GuardedView
+from test_disk_init_exec_result import EINVAL, MASK, check_call, function, initial
+from test_guest_disk_init_boot_observe import MISSING, MISSING_VFS, ENOENT, stimulus
+
+LENGTHS = (4194304, 83120, 66792)
+
+
+def roots(case, counter):
+    payload, runtime, late = initial(stimulus(case), counter)
+    if case == "blank":
+        payload = bytes(len(payload))
+    if case == "missing-beta":
+        payload = payload.replace(b"beta.bin", b"none.bin", 1)
+    early = bytearray(b"\xa5" * LENGTHS[1])
+    early[:512] = runtime
+    early[608:715] = owner.request()
+    early[74096:] = bytes(9024)
+    if case == "bad-request":
+        early[608] ^= 1
+    if case == "busy-first":
+        early[74096] = 1
+    if case == "busy-last":
+        early[-1] = 1
+    return payload, bytes(early), late
+
+
+def separate(importer, execute, before):
+    disk, early, late = [C.create_string_buffer(data, len(data)) for data in before]
+    status = importer(disk, len(disk), C.byref(early, 608), 107, C.byref(early, 74096), 9024)
+    stage = "import"
+    if not status:
+        status = execute(disk, len(disk), early, 512, late, len(late))
+        stage = "exec" if status else "success"
+    require(disk.raw == before[0], "read-only disk changed")
+    return status, (disk.raw, early.raw, late.raw), stage
+
+
+def check_shapes(fn):
+    before = roots("exit", MASK)
+    views = [GuardedView(data, readonly=i == 0, guard_end=True) for i, data in enumerate(before)]
+    try:
+        args = [word for v in views for word in (v.address, v.length)]
+        for index in (1, 3, 5):
+            for bit in range(64):
+                changed = list(args)
+                changed[index] ^= 1 << bit
+                require(fn(*changed) == EINVAL, "malformed view reached the importer")
+        for view, data in zip(views, before, strict=True):
+            view.check(data)
+    finally:
+        for view in views:
+            view.close()
+
+
+def suite(output, args):
+    base, objects, _ = inputs(output)
+    _, previous, _ = owner.execute.compile_exec(output, args.exec_compiler, args.core_compiler, objects, base)
+    _, current, info = owner.compile_owner(output, args.import_compiler, args.exec_compiler,
+                                           args.core_compiler, objects, base)
+    old = function(previous["linked"]["path"])
+    new = function(current["linked"]["path"])
+    importer = getattr(C.CDLL(str(current["linked"]["path"])), owner.IMPORT)
+    importer.argtypes = [C.c_void_p, C.c_size_t] * 3
+    importer.restype = C.c_uint64
+    cases = {"exit": (0, "success"), "ud2": (0, "success"), "bad-magic": (2, "exec"),
+             "dynamic": (MASK - 7, "exec"), MISSING: (ENOENT, "exec"), MISSING_VFS: (ENOENT, "import"),
+             "missing-beta": (ENOENT, "import"), "blank": (None, "import"),
+             "busy-first": (MASK - 15, "import"), "busy-last": (MASK - 15, "import"),
+             "bad-request": (EINVAL, "import")}
+    counts = dict(success=0, exec=0, **{"import": 0})
+    for case, (expected, step) in cases.items():
+        for count in (0, 1, 2**32 - 1, MASK - 1, MASK):
+            before = roots(case, count)
+            status, after, stage = separate(importer, old, before)
+            require(stage == step and (expected is None or status == expected), f"unexpected reference {case}")
+            if stage == "import":
+                require(before == after and status != 0, "import refusal mutated an aggregate")
+            check_call(new, before, status, after)
+            counts[stage] += 1
+    check_shapes(new)
+    return dict(status="PASS", object_sha256=info["object_sha256"], cases=counts,
+                shape_refusals=192, total=192 + sum(counts.values()))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("import", "exec", "core"):
+        parser.add_argument(f"--{name}-compiler", type=Path, required=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        print(json.dumps(suite(Path(tmp), parser.parse_args()), sort_keys=True))

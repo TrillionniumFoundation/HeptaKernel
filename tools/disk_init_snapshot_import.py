@@ -103,7 +103,7 @@ snapshot_import_call_return:
 """ + assembly[right:]
 
 
-def bind(image, s, *, combined=False):
+def bind(image, s, *, combined=False, imported=False):
     require(s["exec_fetch_context"] == s["runtime_state"] == 0x400070 and
             s["exec_fetch_context_end"] == 0x400270 and s["__kernel_end"] <= 0x5DF000 and
             s["DMA"] == 0x5E0000 and s["CTX"] == 0x5F0000 and
@@ -131,6 +131,10 @@ def bind(image, s, *, combined=False):
         code.extend(b"\x48\x85\xc0")
         rel(b"\x0f\x85", "fatal_status")
     require(start + len(code) == s["import_arguments_site"], "snapshot guard differs")
+    if imported:
+        require(start + len(code) == s["import_exec_arguments_site"] and
+                (not code or binding.section_bytes(image, start, len(code)) == code), "snapshot to exec differs")
+        return
     code.extend(b"\xbf" + struct.pack("<I", s["DISK"]))
     code.extend(b"\xbe" + struct.pack("<I", s["DISK_BYTES"]))
     rel(b"\x48\x8d\x15", "import_request")

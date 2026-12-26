@@ -114,7 +114,7 @@ def rows_for(images, objects, symbols):
 def bind_transport(image, s, base, observe, coordinated=False, activation=False, resources=False,
                    resource_phase=False, timer_handoff=False, descriptor=False, snapshot=False, anon_stack=False,
                    capture_admit=False, exec_result=False, stop_outcome=False, anon_context=False, loader_context=False,
-                   timer_roots=False, pages_loader=False, snapcall=False):
+                   timer_roots=False, pages_loader=False, snapcall=False, import_exec=False):
     def rel(opcode, target):
         return opcode + struct.pack("<i", target - (start + len(code) + len(opcode) + 4))
 
@@ -157,7 +157,7 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
         tables.bind(image, s)
     if snapshot:
         import disk_init_snapshot_import as reader
-        reader.bind(image, s, combined=snapcall)
+        reader.bind(image, s, combined=snapcall, imported=import_exec)
     if anon_stack:
         import disk_init_anon_stack as anon
         anon.bind(image, s, context=anon_context, loader=loader_context)
@@ -166,7 +166,10 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
         capture.bind(image, s)
     if exec_result:
         import disk_init_exec_result as execute
-        execute.bind(image, s)
+        execute.bind(image, s, imported=import_exec)
+    if import_exec:
+        import disk_init_import_exec as importer
+        importer.bind(image, s)
     if stop_outcome:
         import disk_init_stop_outcome as stop
         stop.bind(image, s)
@@ -177,6 +180,8 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
         import disk_init_loader_context as loader
         loader.bind(image, s)
     for name, call in base["physical_transport"]["all_actual_direct_calls"].items():
+        if import_exec and name == "import":
+            continue
         if exec_result and name == "exec_start":
             continue
         if capture_admit and name == "memory":
@@ -212,7 +217,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           descriptor_compiler=None, snapshot_compiler=None, anon_compiler=None, capture_compiler=None,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
-          snapcall_compiler=None):
+          snapcall_compiler=None, import_compiler=None):
     require(file_ops_compiler is not None or file_profile == "mknod", "missing split provider")
     require(file_ops_compiler is None or usercopy == "signal-wait", "file operations require signal-wait")
     timer_handoff = timer_compiler is not None
@@ -229,6 +234,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     require(not pages_loader or loader_context, "Load-call requires --loader-compiler")
     require(not loader_context or anon_context, "loader context transfer requires --anon-context")
     exec_result = exec_compiler is not None
+    import_exec = import_compiler is not None
+    require(not import_exec or exec_result, "the compact import path requires --exec-compiler")
     stop_outcome = stop_compiler is not None
     if usercopy is not None:
         from disk_init_usercopy_profiles import PROFILES
@@ -317,6 +324,12 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         caller = execute.compose(caller)
         exec_object, exec_graph, exec_info = execute.compile_exec(
             output, exec_compiler, core_compiler, objects, base)
+    if import_exec:
+        import disk_init_import_exec as importer
+        prior_exec = exec_info
+        exec_object, exec_graph, exec_info = importer.compile_owner(
+            output, import_compiler, exec_compiler, core_compiler, objects, base)
+        exec_info.update(previous_sha256=prior_exec["object_sha256"], disjoint_sha256=prior_exec["compiler_sha256"])
     stop_info = None
     if stop_outcome:
         import disk_init_stop_outcome as stop
@@ -330,6 +343,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         import disk_init_pages_loader as pages
         caller = pages.compose(caller)
         pages_object, pages_info = pages.compile_owner(output, pages_compiler, objects, loader_object)
+    if import_exec:
+        caller = importer.compose(caller)
     source.write_text(caller)
     if frame_bridge is not None:
         require(objects[26].name == "026-frame-bridge.o", "frame bridge index differs")
@@ -414,7 +429,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 "ELF symbols differ")
         bind_transport(parsed, symbols, base, observe, coordinated, activation, resources,
                        resource_phase, timer_handoff, descriptor, snapshot, anon_stack, capture_admit, exec_result,
-                       stop_outcome, anon_context, loader_context, timer_roots, pages_loader, snapcall)
+                       stop_outcome, anon_context, loader_context, timer_roots, pages_loader, snapcall, import_exec)
     if timer_handoff:
         timer_info = timer.metadata(objects, pinned, images, timer_object, fixed=timer_roots)
         if timer_roots:
@@ -463,8 +478,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 admission["prelink"]["admitted_object_sha256"], "capture closure differs")
     if exec_result:
         index = objects.index(exec_object)
-        require([call["target"] for call in rows[index]["relocations"]] == list(execute.PROVIDERS)
-                and [pinned[index], *(pinned[i] for i in execute.OBJECT_INDICES)] ==
+        graph_owner = importer if import_exec else execute
+        require([call["target"] for call in rows[index]["relocations"]] == list(graph_owner.PROVIDERS)
+                and [pinned[index], *(pinned[i] for i in graph_owner.OBJECT_INDICES)] ==
                 exec_graph["prelink"]["admitted_object_sha256"], "exec closure differs")
     if stop_outcome:
         require([call["target"] for call in rows[91]["relocations"]] == [stop.REPORTER]
@@ -472,7 +488,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 "unexpected caller of the tagged stop ABI")
         require((SYMBOL not in symbols) == (not observe or folded), "observer link profile differs")
     if frame_bridge is None:
-        require(calls == 130 + 2 * coordinated + 3 * activation + 5 * resources + timer_handoff + snapcall +
+        require(calls == 130 + 2 * coordinated + 3 * activation + 5 * resources + timer_handoff + snapcall + import_exec +
                 3 * descriptor + 2 * anon_stack + capture_admit + 2 * exec_result + anon_context + 2 * pages_loader,
                 "original call inventory differs")
     bindings = [dict(bits=parsed["bits"], native=rows) for parsed in images]
@@ -486,6 +502,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if anon_context:
         address = symbols["context_request_copy"]
         roots.append(dict(name="context_request_copy", start=address, end=address + 80, bytes=80, kind="mutable"))
+    if import_exec:
+        address = symbols["import_request_copy"]
+        roots.append(dict(name="import_request_copy", start=address, end=address + 107, bytes=107, kind="mutable"))
     if pages_loader:
         address = symbols["loader_request_address"]
         roots.append(dict(name="loader_request_address", start=address, end=address + 8, bytes=8, kind="mutable"))
@@ -516,7 +535,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                   assembly_calls=(31 if observe else 26) - coordinated - activation - 3 * resources
                   - (observe and resource_phase) - (observe and timer_handoff) - (observe and capture_admit)
                   - (observe and exec_result) - (observe and stop_outcome) - descriptor - snapshot
-                  - anon_stack - anon_context - pages_loader - snapcall,
+                  - anon_stack - anon_context - pages_loader - snapcall - import_exec,
                   caller_sha256=digest(source),
                   frame_bridge_sha256=pinned[26], replaced_frame_bridge=frame_bridge is not None,
                   source_sha256=digest(SOURCE) if observe else None,
@@ -630,11 +649,14 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         report["capture_admit"] = dict(capture_info, bytes_including_call=functions[capture.SYMBOL] + 8)
     if exec_result:
         functions = {row["name"]: row["bytes"] for row in proofs["boot"]["functions"]}
-        require(all(name in functions for name in (execute.SYMBOL, *execute.PROVIDERS))
+        require(all(name in functions for name in (execute.SYMBOL, *graph_owner.PROVIDERS))
                 and execute.OLD not in functions, "exec reachability differs")
-        require(sha256(execute.source()).hexdigest() == exec_info["source_sha256"] and
-                digest(output / "exec-result.hepta") == exec_info["source_sha256"] and
-                digest(exec_compiler) == exec_info["compiler_sha256"] and
+        if import_exec:
+            require(digest(exec_compiler) == exec_info["disjoint_sha256"] and
+                    digest(output / "exec-result.o") == exec_info["previous_sha256"], "exec predecessor changed")
+        entry = output / ("import-exec.hepta" if import_exec else "exec-result.hepta")
+        require(sha256(graph_owner.source()).hexdigest() == digest(entry) == exec_info["source_sha256"] and
+                digest(import_compiler if import_exec else exec_compiler) == exec_info["compiler_sha256"] and
                 digest(core_compiler) == exec_info["core_sha256"] and
                 digest(exec_object) == exec_info["object_sha256"], "exec inputs changed")
         report["exec_result"] = dict(exec_info, bytes_including_call=functions[execute.SYMBOL] + 8)
@@ -690,6 +712,7 @@ if __name__ == "__main__":
     parser.add_argument("--timer-roots", action="store_true", help="bind IRQ and GS addresses in Timer-call HIA")
     parser.add_argument("--pages-compiler", type=Path, help="retire loader aliases only after HIA page success")
     parser.add_argument("--snapcall-compiler", type=Path, help="read a snapshot under the HIA resource caller")
+    parser.add_argument("--import-compiler", type=Path, help="sequence ext2 import and exec in compact HIA")
     args = parser.parse_args()
     print(json.dumps(build(args.output, args.compiler, args.frame_bridge, args.frame_sha256,
                            memory_compiler=args.memory_compiler, core_compiler=args.core_compiler,
@@ -701,4 +724,5 @@ if __name__ == "__main__":
                            capture_compiler=args.capture_compiler, exec_compiler=args.exec_compiler,
                            stop_compiler=args.stop_compiler, anon_context=args.anon_context,
                            loader_compiler=args.loader_compiler, timer_roots=args.timer_roots,
-                           pages_compiler=args.pages_compiler, snapcall_compiler=args.snapcall_compiler), sort_keys=True))
+                           pages_compiler=args.pages_compiler, snapcall_compiler=args.snapcall_compiler,
+                           import_compiler=args.import_compiler), sort_keys=True))

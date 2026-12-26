@@ -1,0 +1,53 @@
+import ext2_vfs_import(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_disk_init_exec_result(disk:readbuf,early:mutbuf,late:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(disk:readbuf,early:mutbuf,late:mutbuf)
+  valid:bool = call(disk,early,late) {"function":"exec_start_shape"}
+  branch valid populate(disk,early,late) invalid()
+block populate(image:readbuf,storage:mutbuf,output:mutbuf)
+  request_at:usize = const() {"value":608}
+  request_size:usize = const() {"value":107}
+  state_at:usize = const() {"value":74096}
+  state_size:usize = const() {"value":9024}
+  request:readbuf = borrow.read_range(storage,request_at,request_size)
+  state:mutbuf = borrow.mut_range(storage,state_at,state_size)
+  imported:u64 = call(image,request,state) {"function":"ext2_vfs_import"}
+  _ = loan.end(state)
+  _ = loan.end(request)
+  result:u64 = call(image,storage,output,imported) {"function":"exec_after_import"}
+  ret(result)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
+fn exec_after_import(disk:readbuf,early:mutbuf,late:mutbuf,status:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(disk:readbuf,early:mutbuf,late:mutbuf,status:u64)
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.eq(status,zero)
+  branch ready fetch(disk,early,late) failed(status)
+block fetch(fetch_disk:readbuf,boot:mutbuf,fetch_late:mutbuf)
+  runtime_at:usize = const() {"value":0}
+  runtime_size:usize = const() {"value":512}
+  image_at:usize = const() {"value":1256}
+  image_bytes:usize = const() {"value":65536}
+  runtime:mutbuf = borrow.mut_range(boot,runtime_at,runtime_size)
+  image:mutbuf = borrow.mut_range(fetch_late,image_at,image_bytes)
+  fetched:u32 = call(fetch_disk,runtime,image) {"function":"native_disk_init_exec_fetch"}
+  _ = loan.end(image)
+  completed:u64 = call(runtime,fetch_late,fetched) {"function":"exec_after_fetch"}
+  _ = loan.end(runtime)
+  ret(completed)
+block failed(reason:u64)
+  ret(reason)
+end
+fn exec_after_fetch(records:mutbuf,output:mutbuf,status:u32) -> (u64) effects(read,write,trap) entry(start)
+block start(records:mutbuf,output:mutbuf,status:u32)
+  zero:u32 = const() {"value":0}
+  okay:bool = compare.eq(status,zero)
+  branch okay prepare(records,output) fetch_failed(records)
+block prepare(runtime:mutbuf,late:mutbuf)
+  prepared:u64 = call(runtime,late) {"function":"exec_result_prepare"}
+  ret(prepared)
+block fetch_failed(log:mutbuf)
+  refused:u64 = call(log) {"function":"exec_result_fetch_failure"}
+  ret(refused)
+end

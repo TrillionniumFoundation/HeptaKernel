@@ -82,7 +82,7 @@ exec_result_call_return:
 """ + assembly[right:dead] + assembly[resume:]
 
 
-def bind(image, s):
+def bind(image, s, *, imported=False):
     require(s["DISK"] == 0x800000 and s["DISK_BYTES"] == 4194304 and
             s["exec_fetch_context"] == s["runtime_state"] == 0x400070 and
             s["exec_fetch_context_end"] == 0x400270 and s["startup"] == 0x4C11D0 and
@@ -90,7 +90,8 @@ def bind(image, s):
             s["startup"] + 1256 == s["elf_file"] == s["elf_envelope"] + 40 and
             s["elf_file"] + 65536 <= s["__kernel_end"], "exec roots differ")
     start = s["exec_result_arguments_site"]
-    require(start == s["import_guard_return"] and s["boot_flow_end"] == s["syscall_callback"] and
+    predecessor = "import_exec_arguments_site" if imported else "import_guard_return"
+    require(start == s[predecessor] and s["boot_flow_end"] == s["syscall_callback"] and
             all(k not in s for k in ("exec_start_refusal", "exec_start_call_site", "boot_observe_refusal_call")),
             "old exec refusal retained")
     code = bytearray(b"\xbf" + struct.pack("<I", s["DISK"]) + b"\xbe" + struct.pack("<I", s["DISK_BYTES"]))
@@ -100,7 +101,7 @@ def bind(image, s):
         code.extend(struct.pack("<i", s[name] - start - len(code) - 4))
 
     rel(b"\x48\x8d\x15", "exec_fetch_context")
-    code.extend(b"\xb9" + struct.pack("<I", 512))
+    code.extend(b"\xb9" + struct.pack("<I", 83120 if imported else 512))
     rel(b"\x4c\x8d\x05", "startup")
     code.extend(b"\x41\xb9" + struct.pack("<I", 66792))
     require(start + len(code) == s["exec_result_call_site"], "exec argument transport differs")
