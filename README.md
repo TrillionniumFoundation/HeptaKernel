@@ -12,6 +12,14 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Reproduce the optional HIA compatibility guest
+
+[Build and run the disk-init profiles](docs/disk-init-integrated-compat.md)
+on x86-64 Linux. The integrated command checks 42 archived sessions and
+runs 42 fresh PC and Q35 boots with `--compat`. A timer-enabled profile
+adds mixed file operations checked against Linux. These are bounded
+experiments. Full Linux acceptance remains open.
+
 ## Checkpoint 255 — HIA fault-control capture source candidate
 
 Added a three-scalar HIA control-register capture helper and a separate complete caller candidate from the default fatal-trap path. Full-width CR4/CR0/CR3/CR2 sampling, eight ordered dword stores, original176-byte frame transport and exact-zero publication are preserved; nonzero returns restore32 bytes before the original fatal path. The complete one-span inverse preserves all remaining assembly.
