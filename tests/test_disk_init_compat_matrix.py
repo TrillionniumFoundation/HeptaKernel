@@ -34,6 +34,10 @@ EXTRA = {
     "access": (5088, 398),
     "file-modes": (10545, 5142),
     "openat2": (4665, 585),
+    "file-rename": (3270, 354),
+    "file-lifetime": (725, 310),
+    "file-create": (3245, 2048),
+    "statfs": (7228, 326),
 }
 
 
@@ -56,17 +60,33 @@ def verify(build):
     execute = "exec_result" in link
     anon = "anon_stack" in link
     timer = "timer_handoff" in link
+    stop = "stop_outcome" in link
+    omit_observer = stop and admit and execute and timer
     descriptor = "descriptor_activation" in link
     snapshot = "snapshot_import" in link
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
-            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute
-            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute, "profile mismatch")
+            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer
+            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
     matrix.verify_images(image, link)
     objects = [*sorted((image / "native").glob("*.o")), image / "boot-observe.o",
                image / "boot-resources.o"]
+    if stop:
+        import disk_init_stop_outcome as outcome
+        info = link["stop_outcome"]
+        resources = link["boot_resources"]
+        require(info["observer_linked"] is (not omit_observer)
+                and matrix.hash_file(objects[91]) == info["object_sha256"] ==
+                "d1c2578297d5eaf7fcbf086c38c5d6b5039e6521bff8ebb6a1c285b11af641b3"
+                and matrix.hash_file(image / "stop-start.original.o") == info["previous_sha256"] == outcome.PARENT
+                and matrix.hash_file(objects[41]) == info["reporter_sha256"] == outcome.PROVIDER
+                and digest(outcome.source()) == matrix.hash_file(image / "stop-outcome.hepta") == info["source_sha256"]
+                and all(info[k] == resources[k] for k in ("metadata_sha256", "bootcall_records", "bootcall_relocations")),
+                "stop identity")
+        if omit_observer:
+            objects.remove(image / "boot-observe.o")
     if descriptor:
         import disk_init_descriptor_activate as tables
         objects.insert(-1, image / "descriptor-activate.o")
@@ -168,13 +188,18 @@ def verify(build):
 def host(library, extra, volume):
     checks = matrix.host(library, True)
     if extra:
-        nested = list(extra.values())[-1].host_checks(library)
+        files = "file-rename" in extra
+        if files:
+            from disk_init_file_profile_regression import host_checks
+            nested = host_checks(library, next(reversed(extra)))
+        else:
+            nested = list(extra.values())[-1].host_checks(library)
         for name in reversed(extra):
             require(nested["frames"] == EXTRA[name][0], "provider frame count")
             checks["frame_cases"][name] = nested["frames"]
             nested = nested["retained"]
             if name == "file-modes":
-                combined = extra["access"].host_checks(library, file_modes=True)
+                combined = extra["access"].host_checks(library, file_modes=True, files=files)
                 require(combined["retained"]["retained"] == nested, "divergent truncate regression")
                 nested = combined
             cmd = [sys.executable, "-I", "-S", "-B", extra[name].__file__, "--linux-child", library]
@@ -230,7 +255,13 @@ def campaign(build, output, wrapper, replay, volume=None):
     extra = extra_programs(selection)
     checks = host(build / "providers.so", extra, volume or output)
     families = FAMILIES | extra
-    if "file-modes" in extra:
+    if "file-rename" in extra:
+        from types import SimpleNamespace
+        from disk_init_file_profile_regression import workloads
+        for family, func in workloads(selection).items():
+            require(family in families, "missing file family")
+            families[family] = SimpleNamespace(workload=func)
+    elif "file-modes" in extra:
         from types import SimpleNamespace
         families["directory-chmod"] = SimpleNamespace(workload=extra["file-modes"].directory_workload)
     if manifest.get("poll"):
