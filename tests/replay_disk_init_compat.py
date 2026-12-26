@@ -97,7 +97,7 @@ def inventory(profile):
             for name, fn in workloads("flock" if includes(profile, "context") else selection).items():
                 families[name] = SimpleNamespace(workload=fn)
             if includes(profile, "shrink"):
-                last = next(name for label, name in (("attributes", "scheduler_attr"), ("policy", "scheduler_policy"), ("priority", "priorities"), ("status", "open_status"), ("execseal", "memfd_exec"), ("grow", "memfd_grow"),
+                last = next(name for label, name in (("affinity", "scheduler_cpu"), ("attributes", "scheduler_attr"), ("policy", "scheduler_policy"), ("priority", "priorities"), ("status", "open_status"), ("execseal", "memfd_exec"), ("grow", "memfd_grow"),
                             ("write", "memfd_write"), ("shrink", "memfd_shrink")) if includes(profile, label))
                 current = workloads(last)
                 for name in matrix.FILE_COUNTS:
@@ -151,11 +151,12 @@ EXPECTED = {"compat": (104, 27, 84, 462, 44159, 4924),
             "priority": (121, 6, 676, 2876, 209302, 70642),
             "policy": (121, 6, 676, 2946, 218687, 70837),
             "attributes": (121, 6, 676, 3002, 220363, 71136),
-            "claim": (121, 6, 708, 3002, 220363, 71136)}
+            "claim": (121, 6, 708, 3002, 220363, 71136),
+            "affinity": (121, 6, 708, 3052, 222285, 71224)}
 USER_COPY = {"compat": None, "access": "access", "snapshot": "access", "select": "openat2",
              "exec": "openat2", "stop": "statfs", "context": "sigmask", "loader": "signal-wait", "pages": "signal-wait",
              "snapcall": "signal-wait", "request": "signal-wait", "utimes": "signal-wait",
-             "xattr": "signal-wait", "launch": "signal-wait", "fault": "signal-wait", "ofd": "signal-wait", "callback": "signal-wait", "frame": "signal-wait", "observe": "signal-wait", "prepare": "signal-wait", "fdquery": "signal-wait", "ram": "signal-wait", "admit": "signal-wait", "route": "signal-wait", "shrink": "signal-wait", "entry": "signal-wait", "write": "signal-wait", "fetch": "signal-wait", "grow": "signal-wait", "image": "signal-wait", "execseal": "signal-wait", "memory": "signal-wait", "status": "signal-wait", "early": "signal-wait", "priority": "signal-wait", "policy": "signal-wait", "attributes": "signal-wait", "claim": "signal-wait"}
+             "xattr": "signal-wait", "launch": "signal-wait", "fault": "signal-wait", "ofd": "signal-wait", "callback": "signal-wait", "frame": "signal-wait", "observe": "signal-wait", "prepare": "signal-wait", "fdquery": "signal-wait", "ram": "signal-wait", "admit": "signal-wait", "route": "signal-wait", "shrink": "signal-wait", "entry": "signal-wait", "write": "signal-wait", "fetch": "signal-wait", "grow": "signal-wait", "image": "signal-wait", "execseal": "signal-wait", "memory": "signal-wait", "status": "signal-wait", "early": "signal-wait", "priority": "signal-wait", "policy": "signal-wait", "attributes": "signal-wait", "claim": "signal-wait", "affinity": "signal-wait"}
 
 
 # Each named campaign retains the preceding boot and user workloads.
@@ -238,7 +239,7 @@ def verify(raw, build, wrapper, profile="compat", volume=None):
             and ("file_operations" in report["link"]) == includes(profile, "pages")
             and report["link"].get("timer_handoff", {}).get("fixed_roots", False) == includes(profile, "pages")
             and report["link"]["boot_resources"].get("reads_snapshot", False) == includes(profile, "snapcall")
-            and report["link"].get("file_operations", {}).get("profile") == {"snapcall": "tmpfile", "request": "hardlinks", "utimes": "utimes", "xattr": "xattr", "launch": "xattrat", "fault": "xattrat", "ofd": "ofd_locks", "callback": "posix_locks", "frame": "fcntl_owner", "observe": "file_status", "prepare": "nonblock_open", "fdquery": "fd_queries", "ram": "ram_advice", "admit": "ram_advice", "route": "metadata_route", "shrink": "memfd_shrink", "entry": "memfd_shrink", "write": "memfd_write", "fetch": "memfd_write", "grow": "memfd_grow", "image": "memfd_grow", "execseal": "memfd_exec", "memory": "memfd_exec", "status": "open_status", "early": "open_status", "priority": "priorities", "policy": "scheduler_policy", "attributes": "scheduler_attr", "claim": "scheduler_attr"}.get(profile)
+            and report["link"].get("file_operations", {}).get("profile") == {"snapcall": "tmpfile", "request": "hardlinks", "utimes": "utimes", "xattr": "xattr", "launch": "xattrat", "fault": "xattrat", "ofd": "ofd_locks", "callback": "posix_locks", "frame": "fcntl_owner", "observe": "file_status", "prepare": "nonblock_open", "fdquery": "fd_queries", "ram": "ram_advice", "admit": "ram_advice", "route": "metadata_route", "shrink": "memfd_shrink", "entry": "memfd_shrink", "write": "memfd_write", "fetch": "memfd_write", "grow": "memfd_grow", "image": "memfd_grow", "execseal": "memfd_exec", "memory": "memfd_exec", "status": "open_status", "early": "open_status", "priority": "priorities", "policy": "scheduler_policy", "attributes": "scheduler_attr", "claim": "scheduler_attr", "affinity": "scheduler_cpu"}.get(profile)
             and ("compact12_claim" in report["link"]["boot_resources"]) == includes(profile, "claim")
             and ("compact12_import" in report["link"].get("exec_result", {})) == includes(profile, "claim")
             and ("early_start" in report["link"]) == includes(profile, "early")
