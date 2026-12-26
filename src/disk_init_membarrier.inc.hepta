@@ -1,0 +1,103 @@
+  barrier_ops:bool = call(n) {"function":"barrier_call"}
+  before_barrier:bool = bool.or(before_persona,persona_ops)
+  claim:bool = bool.or(before_barrier,barrier_ops)
+  branch persona_request persona(pet_u,pet_c,pet_n,pet_a) barrier_test(pet_u,pet_c,pet_n,pet_o,pet_a)
+block barrier_test(br_u:mutbuf,br_c:mutbuf,br_n:u64,br_o:u64,br_a:u64)
+  barrier_request:bool = call(br_n) {"function":"barrier_call"}
+  branch barrier_request barrier(br_c,br_o) family_test(br_u,br_c,br_n,br_o,br_a)
+block barrier(ba_c:mutbuf,ba_cmd:u64)
+  barrier_result:u64 = call(ba_c,ba_cmd) {"function":"barrier_apply"}
+  ret(barrier_result)
+fn barrier_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  number:u64 = const() {"value":324}
+  selected:bool = compare.eq(n,number)
+  ret(selected)
+end
+fn barrier_apply(c:mutbuf,cmd:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,cmd:u64)
+  at:usize = const() {"value":122792}
+  old:u64 = call(c,at) {"function":"uc_frame_read_frame"}
+  modes:u64 = const() {"value":276}
+  defined:u64 = bit.and(old,modes)
+  valid:bool = compare.eq(defined,old)
+  branch valid check(c,at,old,cmd) corrupt()
+block check(xc:mutbuf,xt:usize,xv:u64,xm:u64)
+  rsi:usize = const() {"value":79168}
+  mask:u64 = const() {"value":4294967295}
+  raw:u64 = call(xc,rsi) {"function":"uc_frame_read_frame"}
+  flags:u64 = bit.and(raw,mask)
+  zero:u64 = const() {"value":0}
+  cpu:u64 = const() {"value":1}
+  rseq:u64 = const() {"value":128}
+  plain:bool = compare.eq(flags,zero)
+  per_cpu:bool = compare.eq(flags,cpu)
+  special:bool = compare.eq(xm,rseq)
+  single:bool = bool.and(special,per_cpu)
+  allowed:bool = bool.or(plain,single)
+  branch allowed route(xc,xt,xv,xm) invalid()
+block route(rc:mutbuf,rt:usize,rv:u64,rm:u64)
+  query:u64 = const() {"value":0}
+  registrations:u64 = const() {"value":512}
+  capabilities:bool = compare.eq(rm,query)
+  read:bool = compare.eq(rm,registrations)
+  branch capabilities report() current(rc,rt,rv,rm,read)
+block current(cc:mutbuf,ct:usize,cv:u64,cm:u64,cr:bool)
+  restart_mode:u64 = const() {"value":256}
+  private_mode:u64 = const() {"value":16}
+  registered:u64 = bit.and(cv,restart_mode)
+  implied:bool = compare.eq(registered,restart_mode)
+  combined:u64 = bit.or(cv,private_mode)
+  visible:u64 = select(implied,combined,cv)
+  branch cr done(visible) select(cc,ct,cv,cm)
+block select(sc:mutbuf,st:usize,sv:u64,sm:u64)
+  global:u64 = const() {"value":1}
+  global_fast:u64 = const() {"value":2}
+  shared:bool = compare.eq(sm,global)
+  fast:bool = compare.eq(sm,global_fast)
+  system:bool = bool.or(shared,fast)
+  branch system ok() register(sc,st,sv,sm)
+block register(wc:mutbuf,wt:usize,wv:u64,wm:u64)
+  reg_global:u64 = const() {"value":4}
+  reg_private:u64 = const() {"value":16}
+  reg_rseq:u64 = const() {"value":256}
+  all_tasks:bool = compare.eq(wm,reg_global)
+  process:bool = compare.eq(wm,reg_private)
+  restart:bool = compare.eq(wm,reg_rseq)
+  standard:bool = bool.or(all_tasks,process)
+  change:bool = bool.or(standard,restart)
+  branch change commit(wc,wt,wv,wm) expedited(wv,wm,reg_private,reg_rseq)
+block commit(kc:mutbuf,kt:usize,kv:u64,km:u64)
+  next:u64 = bit.or(kv,km)
+  changed:u32 = call(kc,kt,next) {"function":"uc_frame_write_word"}
+  jump ok()
+block expedited(ev:u64,em:u64,ep:u64,er:u64)
+  private:u64 = const() {"value":8}
+  rseq_fast:u64 = const() {"value":128}
+  regular:bool = compare.eq(em,private)
+  critical:bool = compare.eq(em,rseq_fast)
+  branch regular require(ev,ep) alternative(ev,er,critical)
+block alternative(av:u64,ar:u64,ac:bool)
+  branch ac require(av,ar) invalid()
+block require(pv:u64,pr:u64)
+  found:u64 = bit.and(pv,pr)
+  ready:bool = compare.eq(found,pr)
+  branch ready ok() denied()
+block ok()
+  success:u64 = const() {"value":0}
+  ret(success)
+block report()
+  features:u64 = const() {"value":927}
+  ret(features)
+block done(result:u64)
+  ret(result)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block denied()
+  eperm:u64 = const() {"value":18446744073709551615}
+  ret(eperm)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
