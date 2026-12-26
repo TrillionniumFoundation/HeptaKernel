@@ -1,0 +1,45 @@
+fn f30(table:u64,fd:u64,cmd:u64,arg:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(table:u64,fd:u64,cmd:u64,arg:u64)
+  z:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  four:u64 = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  read:bool = compare.eq(fd,three)
+  write:bool = compare.eq(fd,four)
+  known:bool = bool.or(read,write)
+  bit:u64 = select(read,one,two)
+  mask:u64 = select(read,four,eight)
+  word:u64 = x86.atomic.cmpxchg64(table,z,z)
+  access:u64 = bit.and(word,bit)
+  opened:bool = compare.eq(access,bit)
+  live:bool = bool.and(opened,known)
+  get:bool = compare.eq(cmd,one)
+  set:bool = compare.eq(cmd,two)
+  branch live manage(table,word,mask,arg,get,set,z,one) closed()
+block manage(address:u64,original:u64,flag:u64,value:u64,query:bool,assign:bool,nil:u64,unit:u64)
+  old:u64 = bit.and(original,flag)
+  enabled:bool = compare.eq(old,flag)
+  report:u64 = select(enabled,unit,nil)
+  low:u64 = bit.and(value,unit)
+  marked:bool = compare.eq(low,unit)
+  next:u64 = select(marked,flag,nil)
+  cleared:u64 = bit.xor(original,old)
+  result:u64 = bit.or(cleared,next)
+  branch query done(report) update(address,original,result,assign,nil)
+block update(at:u64,prior:u64,replacement:u64,allowed:bool,zero:u64)
+  branch allowed commit(at,prior,replacement,zero) invalid()
+block commit(slot:u64,before:u64,after:u64,nothing:u64)
+  seen:u64 = x86.atomic.cmpxchg64(slot,before,after)
+  owns:bool = compare.eq(seen,before)
+  branch owns done(nothing) closed()
+block done(rc:u64)
+  ret(rc)
+block closed()
+  ebadf:u64 = const() {"value":18446744073709551607}
+  ret(ebadf)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
