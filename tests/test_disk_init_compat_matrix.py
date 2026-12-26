@@ -45,7 +45,8 @@ EXTRA = {
 
 
 FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 888),
-               "linkat": (1930, 372), "hardlinks": (2029, 372), "utimes": (2632, 512)}
+               "linkat": (1930, 372), "hardlinks": (2029, 372), "utimes": (2632, 512),
+               "xattr": (5208, 1134)}
 
 
 def extra_programs(selection):
