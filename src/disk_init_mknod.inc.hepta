@@ -1,0 +1,79 @@
+  node_direct:u64 = const() {"value":133}
+  node_relative:u64 = const() {"value":259}
+  node_plain:bool = compare.eq(n,node_direct)
+  node_at:bool = compare.eq(n,node_relative)
+  node_create:bool = bool.or(node_plain,node_at)
+  handle:bool = bool.or(own,node_create)
+  branch handle claim() previous(r,u,c,n)
+block node_select(ns_u:mutbuf,ns_c:mutbuf,ns_nr:u64,ns_a:u64,ns_b:u64,ns_d:u64,ns_fd:u64)
+  ns_legacy:u64 = const() {"value":133}
+  ns_at:u64 = const() {"value":259}
+  ns_plain:bool = compare.eq(ns_nr,ns_legacy)
+  ns_relative:bool = compare.eq(ns_nr,ns_at)
+  ns_match:bool = bool.or(ns_plain,ns_relative)
+  ns_cwd:u64 = const() {"value":4294967196}
+  ns_dir:u64 = select(ns_relative,ns_fd,ns_cwd)
+  ns_path:u64 = select(ns_relative,ns_b,ns_a)
+  ns_mode:u64 = select(ns_relative,ns_d,ns_b)
+  branch ns_match node_kind(ns_u,ns_c,ns_dir,ns_path,ns_mode) create_legacy(ns_u,ns_c,ns_nr,ns_a,ns_b,ns_d,ns_fd)
+block node_kind(nk_u:mutbuf,nk_c:mutbuf,nk_dir:u64,nk_path:u64,nk_mode:u64)
+  nk_mask:u64 = const() {"value":61440}
+  nk_type:u64 = bit.and(nk_mode,nk_mask)
+  nk_empty:u64 = const() {"value":0}
+  nk_regular:u64 = const() {"value":32768}
+  nk_default:bool = compare.eq(nk_type,nk_empty)
+  nk_file:bool = compare.eq(nk_type,nk_regular)
+  nk_create:bool = bool.or(nk_default,nk_file)
+  nk_exclusive:u64 = const() {"value":192}
+  branch nk_create path(nk_u,nk_c,nk_dir,nk_path,nk_exclusive,nk_empty) node_other(nk_type)
+block node_other(no_type:u64)
+  no_dir:u64 = const() {"value":16384}
+  no_invalid:bool = compare.eq(no_type,no_dir)
+  no_perm:u64 = const() {"value":18446744073709551615}
+  branch no_invalid error(no_perm) node_special(no_type)
+block node_special(nt_type:u64)
+  nt_fifo:u64 = const() {"value":4096}
+  nt_char:u64 = const() {"value":8192}
+  nt_block:u64 = const() {"value":24576}
+  nt_socket:u64 = const() {"value":49152}
+  nt_a:bool = compare.eq(nt_type,nt_fifo)
+  nt_b:bool = compare.eq(nt_type,nt_char)
+  nt_c:bool = compare.eq(nt_type,nt_block)
+  nt_d:bool = compare.eq(nt_type,nt_socket)
+  nt_ab:bool = bool.or(nt_a,nt_b)
+  nt_cd:bool = bool.or(nt_c,nt_d)
+  nt_known:bool = bool.or(nt_ab,nt_cd)
+  branch nt_known unsupported() invalid()
+  nm_node:u64 = const() {"value":133}
+  nm_direct:bool = compare.eq(nr,nm_node)
+  nm_short:bool = bool.or(plain,nm_direct)
+  field:usize = select(nm_short,rsi,standard)
+block node_dispatch(nd_u:mutbuf,nd_c:mutbuf,nd_flags:u64,nd_mode:u64,nd_slot:u64)
+  nd_saved:usize = const() {"value":79136}
+  nd_raw:u64 = call(nd_c,nd_saved) {"function":"uc_frame_read_frame"}
+  nd_low:u64 = const() {"value":4294967295}
+  nd_nr:u64 = bit.and(nd_raw,nd_low)
+  nd_direct:u64 = const() {"value":133}
+  nd_relative:u64 = const() {"value":259}
+  nd_plain:bool = compare.eq(nd_nr,nd_direct)
+  nd_at:bool = compare.eq(nd_nr,nd_relative)
+  nd_node:bool = bool.or(nd_plain,nd_at)
+  branch nd_node node_publish(nd_u,nd_c,nd_mode,nd_slot,nd_at) open(nd_u,nd_c,nd_flags,nd_mode,nd_slot)
+block node_publish(np_u:mutbuf,np_c:mutbuf,np_mode:u64,np_slot:u64,np_at:bool)
+  np_rdi:usize = const() {"value":79160}
+  np_rsi:usize = const() {"value":79168}
+  np_register:usize = select(np_at,np_rsi,np_rdi)
+  np_name:u64 = call(np_c,np_register) {"function":"uc_frame_read_frame"}
+  np_cwd:u64 = const() {"value":4294967196}
+  np_begin:u64 = call(np_u,np_name,np_cwd) {"function":"dir_start"}
+  np_pos:usize = int.cast(np_begin) {"mode":"wrap"}
+  np_length:u64 = call(np_u,np_pos) {"function":"dir_length"}
+  np_inode:u64 = call(np_c,np_slot) {"function":"file_id"}
+  np_row:usize = call(np_slot) {"function":"file_row_at"}
+  np_bias:usize = const() {"value":224}
+  np_target:usize = int.add.wrap(np_row,np_bias)
+  np_bytes:usize = const() {"value":48}
+  np_clear:u64 = call(np_c,np_target,np_bytes) {"function":"dir_clear"}
+  np_written:u64 = call(np_u,np_c,np_pos,np_target,np_length,np_inode) {"function":"dir_create"}
+  np_result:u64 = call(np_c,np_slot,np_mode) {"function":"create_commit"}
+  ret(np_result)
