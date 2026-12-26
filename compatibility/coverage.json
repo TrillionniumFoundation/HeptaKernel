@@ -1335,6 +1335,18 @@
         {
           "path": "validation/tls-taskpair-callback-return-v5-guest-20261222/summary.json",
           "sha256": "f77020526bae504225947c09192113317918a92714f4d99b939f4bae3cc040d5"
+        },
+        {
+          "path": "validation/x86-ready-set-20261226/race.json",
+          "sha256": "5909f77c6079e1178da131d15b748b532e6af2ef14fd77aa7b62e54d6e1558c5"
+        },
+        {
+          "path": "validation/x86-smp-ready-20261226/summary.json",
+          "sha256": "3fd26f6e4ebfc4765c27555128d12210127c0c5dea034f4350039edd097982ab"
+        },
+        {
+          "path": "validation/x86-smp-ready-20261226/arena.bin.xz",
+          "sha256": "c0ef0a9d4f630ec359821575541a7158e866392034671c68ef5566932cb4d53b"
         }
       ],
       "id": "scheduler-processes",
@@ -1344,11 +1356,13 @@
         "src/tls_taskpair_transfer_pit_v3.hepta",
         "src/default_task_tls_authority_pit_v3.hepta",
         "src/disk_init_callback_observe.hepta",
-        "src/default_task_callback_tls_v4.hepta"
+        "src/default_task_callback_tls_v4.hepta",
+        "src/x86_ready_set_v1.hepta",
+        "src/x86_smp_ready_v1.inc.hepta"
       ],
       "status": "IN_PROGRESS",
       "title": "Task, scheduling and process semantics",
-      "verified_subset": "Bounded single-BSP, two-task HIA authority now has actual selected-frame PIT return, nonzero FS/GS restoration, CR3 switching and active-state admission in fixed PC/Q35 guests. A real wait4 blocks the parent while later IRQs retain the child and preserve the entire pending frame and TLS owners. The V5 callback-return guest binds genuine callback observation and selected pending-syscall completion to actual CPL3 entries, preserves both runtimes across every IRQ, and checks modulo-64-bit pending counts. Each complete matrix retains original producer/source identities, whole object/ELF bindings, full memory observations and explicit positive/control counts. The ordinary V4 COMPLETE host campaign uses supplied receipts; actual NONBLOCK_END returns bridge status 0 for delegation and 16 for exit cleanup, whereas V4 COMPLETE accepts only zero from that provider. An additive COMPLETE-only correction remains under qualification; original V4 RETURN and the published V5 RETURN guest remain valid. These fixed loader-owned roots do not qualify general physical task leases, the complete real syscall bridge, actual FD cleanup, wait completion/wake/reap, default-runtime adoption, fork/clone/exec/signals/restart, FPU/SIMD, SMP, migration, affinity or full scheduling/accounting semantics. Production remains runtime101 and this complete-Linux gate is still pending."
+      "verified_subset": "Bounded single-BSP, two-task HIA authority now has actual selected-frame PIT return, nonzero FS/GS restoration, CR3 switching and active-state admission in fixed PC/Q35 guests. A real wait4 blocks the parent while later IRQs retain the child and preserve the entire pending frame and TLS owners. The V5 callback-return guest binds genuine callback observation and selected pending-syscall completion to actual CPL3 entries, preserves both runtimes across every IRQ, and checks modulo-64-bit pending counts. Each complete matrix retains original producer/source identities, whole object/ELF bindings, full memory observations and explicit positive/control counts. The ordinary V4 COMPLETE host campaign uses supplied receipts; actual NONBLOCK_END returns bridge status 0 for delegation and 16 for exit cleanup, whereas V4 COMPLETE accepts only zero from that provider. An additive COMPLETE-only correction remains under qualification; original V4 RETURN and the published V5 RETURN guest remain valid. These fixed loader-owned roots do not qualify general physical task leases, the complete real syscall bridge, actual FD cleanup, wait completion/wake/reap, default-runtime adoption, fork/clone/exec/signals/restart, FPU/SIMD, SMP, migration, affinity or full scheduling/accounting semantics. Production remains runtime101 and this complete-Linux gate is still pending. A bounded HIA ready set passed 600,000 two-thread wake races and a four-CPU guest exercised 163,840 matching wakeups. Task stack switching and timer preemption remain unqualified."
     },
     {
       "acceptance": "Every native and compat syscall entry, errno, structure layout, alignment, ioctl, netlink, procfs/sysfs interface and vDSO contract mapped to independent differential tests.",
@@ -2253,16 +2267,33 @@
         {
           "path": "validation/x86-run-queue-20261226/threads.json",
           "sha256": "66fddb2494fc271231a587c1dc3ef292a6cb15857b4e9f913dd2177a741a6177"
+        },
+        {
+          "path": "validation/x86-smp-workers-20261226/summary.json",
+          "sha256": "bf154a845bb98634bbd1287fb9c783bb6c0bdfeb816f9938025126ccd2fb119f"
+        },
+        {
+          "path": "validation/x86-smp-workers-20261226/arena.bin.xz",
+          "sha256": "501a3ab43c4b522ddb63d2dbf23ef0936b646194a8dfc18e3777913852678785"
+        },
+        {
+          "path": "validation/x86-run-queue-20261226/model.json",
+          "sha256": "94f9f8b8c851aa9044f17c81da9e2e60c16af791a460683be781a9ad75e006de"
+        },
+        {
+          "path": "validation/x86-run-queue-20261226/litmus.json",
+          "sha256": "76c55621fbc30645d7c1c203ac437c82b26a2aa6bf01bf13b370d94308837157"
         }
       ],
       "id": "concurrency-ordering",
       "implementation_paths": [
         "src/x86_run_queue_v1.hepta",
-        "src/x86_smp_exchange_v1.inc.hepta"
+        "src/x86_smp_exchange_v1.inc.hepta",
+        "src/x86_smp_workers_v1.inc.hepta"
       ],
       "status": "IN_PROGRESS",
       "title": "Concurrency correctness",
-      "verified_subset": "A bounded sequence queue transferred ten million tokens under x86-64 pthreads. Two fixed xAPIC CPUs exchanged 163,840 request and response pairs on PC and Q35 with interrupts off. The guest admits one request at a time. Kernel preemption, migrations, interrupt races, RCU, independent memory model tests and general device ordering remain open."
+      "verified_subset": "A bounded sequence queue transferred ten million tokens under x86-64 pthreads. Two fixed xAPIC CPUs exchanged 163,840 request and response pairs on PC and Q35 with interrupts off. The guest admits one request at a time. Four fixed x86 CPUs transferred 163,840 contended queue items. A bounded model and five x86 litmus programs supplement the queue tests. Kernel preemption, interrupt races, RCU, cross-architecture ordering and general device ordering remain open."
     },
     {
       "acceptance": "Run selected then complete applicable kselftest and LTP manifests and subsystem suites on reference Linux and HeptaKernel. Preserve all expected IDs, failures, skips, unsupported and timeouts separately.",
@@ -6316,6 +6347,54 @@
         }
       ],
       "scope": "Fixed two-CPU bring-up with HIA queues and separate native stress. No concurrency gate acceptance."
+    },
+    {
+      "commit": "3acaad2cff4d36a9d4b4915f1a05ff7e8408dae6",
+      "evidence": [
+        {
+          "path": "validation/disk-init-launch-20261226/summary.json",
+          "sha256": "1213dbcd64fe02efa954f74fa1d011fa1ff61aadc127fb68761aa64e596c34eb"
+        },
+        {
+          "path": "validation/disk-init-launch-20261226/observations.json.xz",
+          "sha256": "4084343f1da603dc1676ad9bdc50976e87ad7ad06767f7a8113e3044ca4ea8a9"
+        }
+      ],
+      "scope": "HIA launch, regular aliases, explicit timestamps and bounded extended attributes. 102 guest boots and 31,449 Linux comparisons. No full ABI acceptance."
+    },
+    {
+      "commit": "54761a5db930d1c330afabd507dbb993ec4af0b2",
+      "evidence": [
+        {
+          "path": "validation/x86-smp-workers-20261226/summary.json",
+          "sha256": "bf154a845bb98634bbd1287fb9c783bb6c0bdfeb816f9938025126ccd2fb119f"
+        },
+        {
+          "path": "validation/x86-smp-workers-20261226/arena.bin.xz",
+          "sha256": "501a3ab43c4b522ddb63d2dbf23ef0936b646194a8dfc18e3777913852678785"
+        },
+        {
+          "path": "validation/x86-run-queue-20261226/model.json",
+          "sha256": "94f9f8b8c851aa9044f17c81da9e2e60c16af791a460683be781a9ad75e006de"
+        },
+        {
+          "path": "validation/x86-run-queue-20261226/litmus.json",
+          "sha256": "76c55621fbc30645d7c1c203ac437c82b26a2aa6bf01bf13b370d94308837157"
+        },
+        {
+          "path": "validation/x86-ready-set-20261226/race.json",
+          "sha256": "5909f77c6079e1178da131d15b748b532e6af2ef14fd77aa7b62e54d6e1558c5"
+        },
+        {
+          "path": "validation/x86-smp-ready-20261226/summary.json",
+          "sha256": "3fd26f6e4ebfc4765c27555128d12210127c0c5dea034f4350039edd097982ab"
+        },
+        {
+          "path": "validation/x86-smp-ready-20261226/arena.bin.xz",
+          "sha256": "c0ef0a9d4f630ec359821575541a7158e866392034671c68ef5566932cb4d53b"
+        }
+      ],
+      "scope": "Fixed x86 CPU handoffs, task tickets, queue ordering and wake masks. No general SMP or scheduler acceptance."
     }
   ],
   "schema": "heptakernel.linux-coverage.v1",
@@ -14496,12 +14575,25 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_link",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-launch-20261226/summary.json",
+          "sha256": "1213dbcd64fe02efa954f74fa1d011fa1ff61aadc127fb68761aa64e596c34eb"
+        },
+        {
+          "path": "validation/disk-init-launch-20261226/observations.json.xz",
+          "sha256": "4084343f1da603dc1676ad9bdc50976e87ad7ad06767f7a8113e3044ca4ea8a9"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_hardlinks.inc.hepta",
+        "src/disk_init_usercopy_frame.hepta"
+      ],
       "name": "link",
       "number": 86,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Single-task x86-64 snapshot image. Two names sharing one bounded regular inode. No cross-filesystem or general symlink traversal."
     },
     {
       "abi": "common",
@@ -15245,12 +15337,25 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_utime",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-launch-20261226/summary.json",
+          "sha256": "1213dbcd64fe02efa954f74fa1d011fa1ff61aadc127fb68761aa64e596c34eb"
+        },
+        {
+          "path": "validation/disk-init-launch-20261226/observations.json.xz",
+          "sha256": "4084343f1da603dc1676ad9bdc50976e87ad7ad06767f7a8113e3044ca4ea8a9"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_utimes.inc.hepta",
+        "src/disk_init_usercopy_frame.hepta"
+      ],
       "name": "utime",
       "number": 132,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Single-task x86-64 snapshot image. Explicit timestamps for resident regular files. No current-time sampling or directory timestamps."
     },
     {
       "abi": "common",
@@ -15944,133 +16049,289 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_setxattr",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-launch-20261226/summary.json",
+          "sha256": "1213dbcd64fe02efa954f74fa1d011fa1ff61aadc127fb68761aa64e596c34eb"
+        },
+        {
+          "path": "validation/disk-init-launch-20261226/observations.json.xz",
+          "sha256": "4084343f1da603dc1676ad9bdc50976e87ad7ad06767f7a8113e3044ca4ea8a9"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_xattr.inc.hepta",
+        "src/disk_init_usercopy_frame.hepta"
+      ],
       "name": "setxattr",
       "number": 188,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Single-task x86-64 snapshot image. Two user.* attributes per resident regular inode, up to 80 value bytes each. No general namespaces or symlink traversal."
     },
     {
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_lsetxattr",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-launch-20261226/summary.json",
+          "sha256": "1213dbcd64fe02efa954f74fa1d011fa1ff61aadc127fb68761aa64e596c34eb"
+        },
+        {
+          "path": "validation/disk-init-launch-20261226/observations.json.xz",
+          "sha256": "4084343f1da603dc1676ad9bdc50976e87ad7ad06767f7a8113e3044ca4ea8a9"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_xattr.inc.hepta",
+        "src/disk_init_usercopy_frame.hepta"
+      ],
       "name": "lsetxattr",
       "number": 189,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Single-task x86-64 snapshot image. Two user.* attributes per resident regular inode, up to 80 value bytes each. No general namespaces or symlink traversal."
     },
     {
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_fsetxattr",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-launch-20261226/summary.json",
+          "sha256": "1213dbcd64fe02efa954f74fa1d011fa1ff61aadc127fb68761aa64e596c34eb"
+        },
+        {
+          "path": "validation/disk-init-launch-20261226/observations.json.xz",
+          "sha256": "4084343f1da603dc1676ad9bdc50976e87ad7ad06767f7a8113e3044ca4ea8a9"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_xattr.inc.hepta",
+        "src/disk_init_usercopy_frame.hepta"
+      ],
       "name": "fsetxattr",
       "number": 190,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Single-task x86-64 snapshot image. Two user.* attributes per resident regular inode, up to 80 value bytes each. No general namespaces or symlink traversal."
     },
     {
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_getxattr",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-launch-20261226/summary.json",
+          "sha256": "1213dbcd64fe02efa954f74fa1d011fa1ff61aadc127fb68761aa64e596c34eb"
+        },
+        {
+          "path": "validation/disk-init-launch-20261226/observations.json.xz",
+          "sha256": "4084343f1da603dc1676ad9bdc50976e87ad7ad06767f7a8113e3044ca4ea8a9"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_xattr.inc.hepta",
+        "src/disk_init_usercopy_frame.hepta"
+      ],
       "name": "getxattr",
       "number": 191,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Single-task x86-64 snapshot image. Two user.* attributes per resident regular inode, up to 80 value bytes each. No general namespaces or symlink traversal."
     },
     {
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_lgetxattr",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-launch-20261226/summary.json",
+          "sha256": "1213dbcd64fe02efa954f74fa1d011fa1ff61aadc127fb68761aa64e596c34eb"
+        },
+        {
+          "path": "validation/disk-init-launch-20261226/observations.json.xz",
+          "sha256": "4084343f1da603dc1676ad9bdc50976e87ad7ad06767f7a8113e3044ca4ea8a9"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_xattr.inc.hepta",
+        "src/disk_init_usercopy_frame.hepta"
+      ],
       "name": "lgetxattr",
       "number": 192,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Single-task x86-64 snapshot image. Two user.* attributes per resident regular inode, up to 80 value bytes each. No general namespaces or symlink traversal."
     },
     {
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_fgetxattr",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-launch-20261226/summary.json",
+          "sha256": "1213dbcd64fe02efa954f74fa1d011fa1ff61aadc127fb68761aa64e596c34eb"
+        },
+        {
+          "path": "validation/disk-init-launch-20261226/observations.json.xz",
+          "sha256": "4084343f1da603dc1676ad9bdc50976e87ad7ad06767f7a8113e3044ca4ea8a9"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_xattr.inc.hepta",
+        "src/disk_init_usercopy_frame.hepta"
+      ],
       "name": "fgetxattr",
       "number": 193,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Single-task x86-64 snapshot image. Two user.* attributes per resident regular inode, up to 80 value bytes each. No general namespaces or symlink traversal."
     },
     {
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_listxattr",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-launch-20261226/summary.json",
+          "sha256": "1213dbcd64fe02efa954f74fa1d011fa1ff61aadc127fb68761aa64e596c34eb"
+        },
+        {
+          "path": "validation/disk-init-launch-20261226/observations.json.xz",
+          "sha256": "4084343f1da603dc1676ad9bdc50976e87ad7ad06767f7a8113e3044ca4ea8a9"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_xattr.inc.hepta",
+        "src/disk_init_usercopy_frame.hepta"
+      ],
       "name": "listxattr",
       "number": 194,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Single-task x86-64 snapshot image. Two user.* attributes per resident regular inode, up to 80 value bytes each. No general namespaces or symlink traversal."
     },
     {
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_llistxattr",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-launch-20261226/summary.json",
+          "sha256": "1213dbcd64fe02efa954f74fa1d011fa1ff61aadc127fb68761aa64e596c34eb"
+        },
+        {
+          "path": "validation/disk-init-launch-20261226/observations.json.xz",
+          "sha256": "4084343f1da603dc1676ad9bdc50976e87ad7ad06767f7a8113e3044ca4ea8a9"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_xattr.inc.hepta",
+        "src/disk_init_usercopy_frame.hepta"
+      ],
       "name": "llistxattr",
       "number": 195,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Single-task x86-64 snapshot image. Two user.* attributes per resident regular inode, up to 80 value bytes each. No general namespaces or symlink traversal."
     },
     {
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_flistxattr",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-launch-20261226/summary.json",
+          "sha256": "1213dbcd64fe02efa954f74fa1d011fa1ff61aadc127fb68761aa64e596c34eb"
+        },
+        {
+          "path": "validation/disk-init-launch-20261226/observations.json.xz",
+          "sha256": "4084343f1da603dc1676ad9bdc50976e87ad7ad06767f7a8113e3044ca4ea8a9"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_xattr.inc.hepta",
+        "src/disk_init_usercopy_frame.hepta"
+      ],
       "name": "flistxattr",
       "number": 196,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Single-task x86-64 snapshot image. Two user.* attributes per resident regular inode, up to 80 value bytes each. No general namespaces or symlink traversal."
     },
     {
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_removexattr",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-launch-20261226/summary.json",
+          "sha256": "1213dbcd64fe02efa954f74fa1d011fa1ff61aadc127fb68761aa64e596c34eb"
+        },
+        {
+          "path": "validation/disk-init-launch-20261226/observations.json.xz",
+          "sha256": "4084343f1da603dc1676ad9bdc50976e87ad7ad06767f7a8113e3044ca4ea8a9"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_xattr.inc.hepta",
+        "src/disk_init_usercopy_frame.hepta"
+      ],
       "name": "removexattr",
       "number": 197,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Single-task x86-64 snapshot image. Two user.* attributes per resident regular inode, up to 80 value bytes each. No general namespaces or symlink traversal."
     },
     {
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_lremovexattr",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-launch-20261226/summary.json",
+          "sha256": "1213dbcd64fe02efa954f74fa1d011fa1ff61aadc127fb68761aa64e596c34eb"
+        },
+        {
+          "path": "validation/disk-init-launch-20261226/observations.json.xz",
+          "sha256": "4084343f1da603dc1676ad9bdc50976e87ad7ad06767f7a8113e3044ca4ea8a9"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_xattr.inc.hepta",
+        "src/disk_init_usercopy_frame.hepta"
+      ],
       "name": "lremovexattr",
       "number": 198,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Single-task x86-64 snapshot image. Two user.* attributes per resident regular inode, up to 80 value bytes each. No general namespaces or symlink traversal."
     },
     {
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_fremovexattr",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-launch-20261226/summary.json",
+          "sha256": "1213dbcd64fe02efa954f74fa1d011fa1ff61aadc127fb68761aa64e596c34eb"
+        },
+        {
+          "path": "validation/disk-init-launch-20261226/observations.json.xz",
+          "sha256": "4084343f1da603dc1676ad9bdc50976e87ad7ad06767f7a8113e3044ca4ea8a9"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_xattr.inc.hepta",
+        "src/disk_init_usercopy_frame.hepta"
+      ],
       "name": "fremovexattr",
       "number": 199,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Single-task x86-64 snapshot image. Two user.* attributes per resident regular inode, up to 80 value bytes each. No general namespaces or symlink traversal."
     },
     {
       "abi": "common",
@@ -16628,12 +16889,25 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_utimes",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-launch-20261226/summary.json",
+          "sha256": "1213dbcd64fe02efa954f74fa1d011fa1ff61aadc127fb68761aa64e596c34eb"
+        },
+        {
+          "path": "validation/disk-init-launch-20261226/observations.json.xz",
+          "sha256": "4084343f1da603dc1676ad9bdc50976e87ad7ad06767f7a8113e3044ca4ea8a9"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_utimes.inc.hepta",
+        "src/disk_init_usercopy_frame.hepta"
+      ],
       "name": "utimes",
       "number": 235,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Single-task x86-64 snapshot image. Explicit timestamps for resident regular files. No current-time sampling or directory timestamps."
     },
     {
       "abi": "64",
@@ -16987,12 +17261,25 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_futimesat",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-launch-20261226/summary.json",
+          "sha256": "1213dbcd64fe02efa954f74fa1d011fa1ff61aadc127fb68761aa64e596c34eb"
+        },
+        {
+          "path": "validation/disk-init-launch-20261226/observations.json.xz",
+          "sha256": "4084343f1da603dc1676ad9bdc50976e87ad7ad06767f7a8113e3044ca4ea8a9"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_utimes.inc.hepta",
+        "src/disk_init_usercopy_frame.hepta"
+      ],
       "name": "futimesat",
       "number": 261,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Single-task x86-64 snapshot image. Explicit timestamps for resident regular files. No current-time sampling or directory timestamps."
     },
     {
       "abi": "common",
@@ -17074,12 +17361,25 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_linkat",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-launch-20261226/summary.json",
+          "sha256": "1213dbcd64fe02efa954f74fa1d011fa1ff61aadc127fb68761aa64e596c34eb"
+        },
+        {
+          "path": "validation/disk-init-launch-20261226/observations.json.xz",
+          "sha256": "4084343f1da603dc1676ad9bdc50976e87ad7ad06767f7a8113e3044ca4ea8a9"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_linkat.inc.hepta",
+        "src/disk_init_usercopy_frame.hepta"
+      ],
       "name": "linkat",
       "number": 265,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Single-task x86-64 snapshot image. Regular inode aliases and a bounded AT_EMPTY_PATH case. No mount crossings or general path traversal."
     },
     {
       "abi": "common",
@@ -17292,12 +17592,25 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_utimensat",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-launch-20261226/summary.json",
+          "sha256": "1213dbcd64fe02efa954f74fa1d011fa1ff61aadc127fb68761aa64e596c34eb"
+        },
+        {
+          "path": "validation/disk-init-launch-20261226/observations.json.xz",
+          "sha256": "4084343f1da603dc1676ad9bdc50976e87ad7ad06767f7a8113e3044ca4ea8a9"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_utimes.inc.hepta",
+        "src/disk_init_usercopy_frame.hepta"
+      ],
       "name": "utimensat",
       "number": 280,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Single-task x86-64 snapshot image. Explicit timestamps for resident regular files. No current-time sampling or directory timestamps."
     },
     {
       "abi": "common",
@@ -18671,45 +18984,97 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_setxattrat",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-launch-20261226/summary.json",
+          "sha256": "1213dbcd64fe02efa954f74fa1d011fa1ff61aadc127fb68761aa64e596c34eb"
+        },
+        {
+          "path": "validation/disk-init-launch-20261226/observations.json.xz",
+          "sha256": "4084343f1da603dc1676ad9bdc50976e87ad7ad06767f7a8113e3044ca4ea8a9"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_xattrat.inc.hepta",
+        "src/disk_init_usercopy_frame.hepta"
+      ],
       "name": "setxattrat",
       "number": 463,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Single-task x86-64 snapshot image. Bounded user.* attribute operations including AT_EMPTY_PATH. No general resolver or other namespaces."
     },
     {
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_getxattrat",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-launch-20261226/summary.json",
+          "sha256": "1213dbcd64fe02efa954f74fa1d011fa1ff61aadc127fb68761aa64e596c34eb"
+        },
+        {
+          "path": "validation/disk-init-launch-20261226/observations.json.xz",
+          "sha256": "4084343f1da603dc1676ad9bdc50976e87ad7ad06767f7a8113e3044ca4ea8a9"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_xattrat.inc.hepta",
+        "src/disk_init_usercopy_frame.hepta"
+      ],
       "name": "getxattrat",
       "number": 464,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Single-task x86-64 snapshot image. Bounded user.* attribute operations including AT_EMPTY_PATH. No general resolver or other namespaces."
     },
     {
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_listxattrat",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-launch-20261226/summary.json",
+          "sha256": "1213dbcd64fe02efa954f74fa1d011fa1ff61aadc127fb68761aa64e596c34eb"
+        },
+        {
+          "path": "validation/disk-init-launch-20261226/observations.json.xz",
+          "sha256": "4084343f1da603dc1676ad9bdc50976e87ad7ad06767f7a8113e3044ca4ea8a9"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_xattrat.inc.hepta",
+        "src/disk_init_usercopy_frame.hepta"
+      ],
       "name": "listxattrat",
       "number": 465,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Single-task x86-64 snapshot image. Bounded user.* attribute operations including AT_EMPTY_PATH. No general resolver or other namespaces."
     },
     {
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_removexattrat",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-launch-20261226/summary.json",
+          "sha256": "1213dbcd64fe02efa954f74fa1d011fa1ff61aadc127fb68761aa64e596c34eb"
+        },
+        {
+          "path": "validation/disk-init-launch-20261226/observations.json.xz",
+          "sha256": "4084343f1da603dc1676ad9bdc50976e87ad7ad06767f7a8113e3044ca4ea8a9"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_xattrat.inc.hepta",
+        "src/disk_init_usercopy_frame.hepta"
+      ],
       "name": "removexattrat",
       "number": 466,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Single-task x86-64 snapshot image. Bounded user.* attribute operations including AT_EMPTY_PATH. No general resolver or other namespaces."
     },
     {
       "abi": "common",
