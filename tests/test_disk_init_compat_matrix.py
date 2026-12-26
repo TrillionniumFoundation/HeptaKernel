@@ -290,17 +290,24 @@ def verify(build):
         import disk_init_callback_frame as delivery
         info = link["callback_frame"]
         objects.insert(-1, image / "callback-frame.o")
-        delivery.contract.inspect_object(objects[-2].read_bytes(), observe=observed)
+        ingress = "stack_argument_bytes" in info
+        require(ingress == ("previous_sha256" in info) and (not ingress or observed), "observer ingress profile")
+        if ingress:
+            require(info["stack_argument_bytes"] == 16 and info["previous_sha256"] ==
+                    matrix.hash_file(image / "callback-frame.original.o") == delivery.contract.OBSERVED_OBJECT
+                    and matrix.hash_file(image / "callback-ingress.hepta") == delivery.INGRESS_SHA,
+                    "callback ingress identity")
+        delivery.contract.inspect_object(objects[-2].read_bytes(), observe=observed, ingress=ingress)
         if observed:
             require(matrix.hash_file(objects[89]) == info["observer_sha256"] == delivery.contract.OBSERVER_SHA
-                    and matrix.hash_file(image / "callback-frame.hepta") == info["source_sha256"],
+                    and matrix.hash_file(image / "callback-frame.hepta") == delivery.OBSERVED_SHA,
                     "observer identity")
-        require(callback and matrix.hash_file(objects[-2]) == info["object_sha256"] == delivery.contract.object_sha(observed)
-                and digest(delivery.owner_source(observed)) == info["source_sha256"]
+        require(callback and matrix.hash_file(objects[-2]) == info["object_sha256"] == delivery.contract.object_sha(observed, ingress)
+                and digest(delivery.owner_source(observed, ingress)) == info["source_sha256"]
                 and matrix.hash_file(objects[75]) == info["bridge_sha256"]
                 and matrix.hash_file(objects[-3]) == info["prior_sha256"] == completion.OBJECT
-                and info["compiler_sha256"] == delivery.contract.COMPILER
-                and info["metadata_sha256"] == digest(delivery.contract.metadata(observe=observed)), "callback frame identity")
+                and info["compiler_sha256"] == (delivery.contract.INGRESS_COMPILER if ingress else delivery.contract.COMPILER)
+                and info["metadata_sha256"] == digest(delivery.contract.metadata(observe=observed, ingress=ingress)), "callback frame identity")
     if fault:
         import disk_init_fault_capture as trap
         info = link["fault_capture"]
