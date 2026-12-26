@@ -1,0 +1,141 @@
+fn xattrat_route(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  first:u64 = const() {"value":463}
+  last:u64 = const() {"value":466}
+  lo:bool = compare.le(first,n)
+  hi:bool = compare.le(n,last)
+  ok:bool = bool.and(lo,hi)
+  ret(ok)
+end
+fn memfd_dispatch(u:mutbuf,c:mutbuf,n:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64)
+  request:bool = call(n) {"function":"xattrat_route"}
+  branch request decode(u,c,n) previous(u,c,n)
+block previous(pu:mutbuf,pc:mutbuf,pn:u64)
+  prior:u64 = call(pu,pc,pn) {"function":"before_xattrat"}
+  ret(prior)
+block decode(du:mutbuf,dc:mutbuf,dn:u64)
+  di:usize = const() {"value":79160}
+  si:usize = const() {"value":79168}
+  dx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  r8:usize = const() {"value":79184}
+  r9:usize = const() {"value":79192}
+  first:u64 = call(dc,di) {"function":"uc_frame_read_frame"}
+  path:u64 = call(dc,si) {"function":"uc_frame_read_frame"}
+  third:u64 = call(dc,dx) {"function":"uc_frame_read_frame"}
+  fourth:u64 = call(dc,r10) {"function":"uc_frame_read_frame"}
+  fifth:u64 = call(dc,r8) {"function":"uc_frame_read_frame"}
+  sixth:u64 = call(dc,r9) {"function":"uc_frame_read_frame"}
+  mask:u64 = const() {"value":4294967295}
+  fd:u64 = bit.and(first,mask)
+  flags:u64 = bit.and(third,mask)
+  read:u64 = const() {"value":464}
+  structured:bool = compare.le(dn,read)
+  branch structured args(du,dc,dn,fd,path,flags,fourth,fifth,sixth) plain(du,dc,dn,fd,path,flags,fourth,fifth)
+block plain(lu:mutbuf,lc:mutbuf,ln:u64,lf:u64,lp:u64,lg:u64,la:u64,lb:u64)
+  list:u64 = const() {"value":465}
+  listing:bool = compare.eq(ln,list)
+  names:u64 = const() {"value":194}
+  remove:u64 = const() {"value":197}
+  op:u64 = select(listing,names,remove)
+  none:u64 = const() {"value":0}
+  jump validate(lu,lc,op,lf,lp,lg,la,la,lb,none)
+block args(au:mutbuf,ac:mutbuf,an:u64,af:u64,ap:u64,ag:u64,ak:u64,av:u64,az:u64)
+  base:u64 = const() {"value":6291456}
+  position:u64 = int.sub.wrap(av,base)
+  status:u64 = call(au,position,az) {"function":"xattrat_args"}
+  zero:u64 = const() {"value":0}
+  safe:bool = compare.eq(status,zero)
+  start_at:usize = int.cast(position) {"mode":"wrap"}
+  branch safe unpack(au,ac,an,af,ap,ag,ak,start_at) error(status)
+block unpack(ru:mutbuf,rc:mutbuf,rn:u64,rf:u64,rp:u64,rg:u64,rk:u64,rv:usize)
+  eight:usize = const() {"value":8}
+  next:usize = int.add.wrap(rv,eight)
+  address:u64 = call(ru,rv) {"function":"uc_frame_read_frame"}
+  packed:u64 = call(ru,next) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  length:u64 = bit.and(packed,low)
+  shift:u64 = const() {"value":32}
+  operation_flags:u64 = int.shr.checked(packed,shift)
+  setat:u64 = const() {"value":463}
+  write:bool = compare.eq(rn,setat)
+  set:u64 = const() {"value":188}
+  get:u64 = const() {"value":191}
+  mode:u64 = select(write,set,get)
+  empty:u64 = const() {"value":0}
+  no_flags:bool = compare.eq(operation_flags,empty)
+  valid:bool = bool.or(write,no_flags)
+  branch valid validate(ru,rc,mode,rf,rp,rg,rk,address,length,operation_flags) invalid()
+block validate(vu:mutbuf,vc:mutbuf,vo:u64,vf:u64,vp:u64,vg:u64,vk:u64,vv:u64,vs:u64,vx:u64)
+  allowed:u64 = const() {"value":4352}
+  bits:u64 = bit.and(vg,allowed)
+  legal:bool = compare.eq(bits,vg)
+  branch legal normalize(vu,vc,vo,vf,vp,vg,vk,vv,vs,vx) invalid()
+block normalize(tu:mutbuf,tc:mutbuf,to:u64,tf:u64,tp:u64,tg:u64,tk:u64,tv:u64,ts:u64,tx:u64)
+  null:u64 = const() {"value":0}
+  no_path:bool = compare.eq(tp,null)
+  flag:u64 = const() {"value":4096}
+  byfd_bits:u64 = bit.and(tg,flag)
+  byfd:bool = compare.eq(byfd_bits,flag)
+  denied:bool = bool.not(byfd)
+  inaccessible:bool = bool.and(denied,no_path)
+  bad_pointer:u64 = const() {"value":18446744073709551615}
+  pointer:u64 = select(inaccessible,bad_pointer,tp)
+  atflags:u64 = select(no_path,null,tg)
+  cwd:u64 = const() {"value":4294967196}
+  current:bool = compare.eq(tf,cwd)
+  direct:bool = bool.and(no_path,byfd)
+  root:bool = bool.and(direct,current)
+  branch root directory() apply(tu,tc,to,tf,pointer,atflags,tk,tv,ts,tx)
+block directory()
+  unsupported:u64 = const() {"value":18446744073709551521}
+  ret(unsupported)
+block apply(wu:mutbuf,wc:mutbuf,wo:u64,wf:u64,wp:u64,wg:u64,wk:u64,wv:u64,ws:u64,wx:u64)
+  out:u64 = call(wu,wc,wo,wf,wp,wg,wk,wv,ws,wx) {"function":"xattr_apply"}
+  ret(out)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block error(value:u64)
+  ret(value)
+end
+fn xattrat_args(u:mutbuf,pos:u64,size:u64) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,pos:u64,size:u64)
+  minimum:u64 = const() {"value":16}
+  complete:bool = compare.le(minimum,size)
+  page:u64 = const() {"value":4096}
+  fits:bool = compare.le(size,page)
+  limit:u64 = int.sub.wrap(page,size)
+  inside:bool = compare.le(pos,limit)
+  first:u64 = int.add.wrap(pos,minimum)
+  last:u64 = int.add.wrap(pos,size)
+  branch complete length(u,first,last,fits,inside) invalid()
+block length(lu:mutbuf,la:u64,lb:u64,lf:bool,li:bool)
+  branch lf pointer(lu,la,lb,li) large()
+block pointer(pu:mutbuf,pa:u64,pb:u64,pi:bool)
+  branch pi loop(pu,pa,pb) fault()
+block loop(ru:mutbuf,ra:u64,rb:u64)
+  more:bool = compare.lt(ra,rb)
+  branch more read(ru,ra,rb) success()
+block read(bu:mutbuf,ba:u64,bb:u64)
+  at:usize = int.cast(ba) {"mode":"wrap"}
+  byte:u8 = buffer.load(bu,at)
+  zero:u8 = const() {"value":0}
+  ok:bool = compare.eq(byte,zero)
+  step:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ba,step)
+  branch ok loop(bu,next,bb) large()
+block success()
+  good:u64 = const() {"value":0}
+  ret(good)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block large()
+  e2big:u64 = const() {"value":18446744073709551609}
+  ret(e2big)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
