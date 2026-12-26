@@ -1,0 +1,32 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_sector_page_count_value_v1)
+import native_linux_div64_u64_scalar_v1(u64,u64) -> (u64) effects(trap)
+fn native_linux_blk_sector_page_count_value_v1(sectors:u64,profile:u32) -> (u32) effects(trap) entry(start)
+block start(sectors:u64,profile:u32)
+  twelve:u32 = const() {"value":12}
+  fourteen:u32 = const() {"value":14}
+  sixteen:u32 = const() {"value":16}
+  a:bool = compare.eq(profile,twelve)
+  b:bool = compare.eq(profile,fourteen)
+  c:bool = compare.eq(profile,sixteen)
+  ab:bool = bool.or(a,b)
+  valid:bool = bool.or(ab,c)
+  branch valid compute(sectors,profile) invalid()
+block compute(cs:u64,cf:u32)
+  wide:u64 = int.cast(cf) {"mode":"wrap"}
+  nine:u64 = const() {"value":9}
+  shift:u64 = int.sub.wrap(wide,nine)
+  one:u64 = const() {"value":1}
+  divisor:u64 = int.shl.checked(one,shift)
+  sum:u64 = int.add.wrap(cs,divisor)
+  rounded:u64 = int.sub.wrap(sum,one)
+  count:u64 = call(rounded,divisor) {"function":"native_linux_div64_u64_scalar_v1"}
+  max:u64 = const() {"value":256}
+  small:bool = compare.le(count,max)
+  chosen:u64 = select(small,count,max)
+  result:u32 = int.cast(chosen) {"mode":"wrap"}
+  ret(result)
+block invalid()
+  err:u32 = const() {"value":4294967295}
+  ret(err)
+end

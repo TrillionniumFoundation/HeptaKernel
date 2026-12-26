@@ -1,0 +1,7 @@
+# Ordinary supplied-byte compatibility with original upstream KUnit CRC arithmetic
+
+The exact public Linux `lib/crc/tests/crc_kunit.c` source is locked. This qualification extracts only its pure `struct crc_variant`, `crc_mask`, `crc_ref` and six literal variant descriptor declarations. These include CRC7 (right-aligned in the original KUnit oracle; convert to and from the candidate's left-aligned representation), reflected CRC16 0x8005, IEEE CRC32 LE and BE, Castagnoli CRC32C, and ECMA-182 CRC64 BE.
+
+Five exact existing ordinary HIA provider objects were independently rebuilt, matched their earlier machine identities, and linked in forward/reverse order. Only supplied one-byte integer values are tested. The upstream pure C reference O0/O2/fatal UBSan agrees with 3,072 rows per variant, 55,296 original oracle calls, and 36,864 native calls. A deliberately compiled same-symbol wrong Castagnoli polynomial disagrees in 255/256 rows. Omitting the CRC64 object is detected by the required symbol roster, not by an undefined relocation (the five scalar objects are independent). Two CRC8 exports in one object are already separately qualified but not part of this six-variant upstream oracle test.
+
+No actual KUnit suite entry, buffer allocation, interrupt context, speed benchmark, real buffer/device, kernel state, kselftest or LTP is executed. This is exact upstream reference-calculation compatibility only; it does not close the upstream-test-compatibility or full kernel gate.

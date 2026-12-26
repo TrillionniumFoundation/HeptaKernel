@@ -1,0 +1,16 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_stat_mean_scalar_v1)
+import native_linux_div_u64_scalar_v1(u64,u32) -> (u64) effects(trap)
+fn native_linux_blk_stat_mean_scalar_v1(mean:u64,src_batch:u64,old_count:u32,total_count:u32) -> (u64) effects(trap) entry(start)
+block start(mean:u64,src_batch:u64,old_count:u32,total_count:u32)
+  increasing:bool = compare.lt(old_count,total_count)
+  branch increasing compute(mean,src_batch,old_count,total_count) unchanged(mean)
+block unchanged(old:u64)
+  ret(old)
+block compute(cm:u64,cb:u64,cc:u32,ct:u32)
+  wide:u64 = int.cast(cc) {"mode":"wrap"}
+  product:u64 = int.mul.wrap(cm,wide)
+  numerator:u64 = int.add.wrap(cb,product)
+  result:u64 = call(numerator,ct) {"function":"native_linux_div_u64_scalar_v1"}
+  ret(result)
+end

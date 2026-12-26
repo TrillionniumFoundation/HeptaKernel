@@ -1,0 +1,73 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_crc4_checked_value_v1)
+fn native_linux_crc4_checked_value_v1(seed:u8,x:u64,bits:i32) -> (u64) effects(trap) entry(start)
+block start(seed:u8,x:u64,bits:i32)
+  zero:i32 = const() {"value":0}
+  max:i32 = const() {"value":63}
+  neg:bool = compare.lt(bits,zero)
+  too_many:bool = compare.lt(max,bits)
+  invalid:bool = bool.or(neg,too_many)
+  ss:u64 = int.cast(seed) {"mode":"wrap"}
+  branch invalid reject() check_zero(ss,x,bits)
+block check_zero(zs:u64,zx:u64,zb:i32)
+  z:i32 = const() {"value":0}
+  empty:bool = compare.eq(zb,z)
+  branch empty finish(zs) check_seed(zs,zx,zb)
+block check_seed(cs:u64,cx:u64,cb:i32)
+  fifteen:u64 = const() {"value":15}
+  badseed:bool = compare.lt(fifteen,cs)
+  branch badseed reject() prepare(cs,cx,cb)
+block prepare(ps:u64,px:u64,pb:i32)
+  n:u64 = int.cast(pb) {"mode":"wrap"}
+  one:u64 = const() {"value":1}
+  three:u64 = const() {"value":3}
+  alignmask:u64 = const() {"value":18446744073709551612}
+  top:u64 = int.shl.checked(one,n)
+  mask:u64 = int.sub.wrap(top,one)
+  val:u64 = bit.and(px,mask)
+  rounded0:u64 = int.add.wrap(n,three)
+  rounded:u64 = bit.and(rounded0,alignmask)
+  jump loop(ps,val,rounded)
+block loop(s:u64,v:u64,nl:u64)
+  lzero:u64 = const() {"value":0}
+  done:bool = compare.eq(nl,lzero)
+  branch done finish(s) step(s,v,nl)
+block step(ts:u64,tv:u64,tn:u64)
+  tfour:u64 = const() {"value":4}
+  tfifteen:u64 = const() {"value":15}
+  tzero:u64 = const() {"value":0}
+  remaining:u64 = int.sub.wrap(tn,tfour)
+  raw_nibble:u64 = int.shr.checked(tv,remaining)
+  nibble:u64 = bit.and(raw_nibble,tfifteen)
+  mix:u64 = bit.xor(nibble,ts)
+  mask0:u64 = const() {"value":1}
+  bit0:u64 = bit.and(mix,mask0)
+  set0:bool = compare.ne(bit0,tzero)
+  basis0:u64 = const() {"value":7}
+  col0:u64 = select(set0,basis0,tzero)
+  acc0:u64 = bit.xor(tzero,col0)
+  mask1:u64 = const() {"value":2}
+  bit1:u64 = bit.and(mix,mask1)
+  set1:bool = compare.ne(bit1,tzero)
+  basis1:u64 = const() {"value":14}
+  col1:u64 = select(set1,basis1,tzero)
+  acc1:u64 = bit.xor(acc0,col1)
+  mask2:u64 = const() {"value":4}
+  bit2:u64 = bit.and(mix,mask2)
+  set2:bool = compare.ne(bit2,tzero)
+  basis2:u64 = const() {"value":11}
+  col2:u64 = select(set2,basis2,tzero)
+  acc2:u64 = bit.xor(acc1,col2)
+  mask3:u64 = const() {"value":8}
+  bit3:u64 = bit.and(mix,mask3)
+  set3:bool = compare.ne(bit3,tzero)
+  basis3:u64 = const() {"value":1}
+  col3:u64 = select(set3,basis3,tzero)
+  acc3:u64 = bit.xor(acc2,col3)
+  jump loop(acc3,tv,remaining)
+block finish(result:u64)
+  ret(result)
+block reject()
+  status:u64 = const() {"value":256}
+  ret(status)
+end

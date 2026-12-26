@@ -1,0 +1,155 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_ioperiod_v1)
+import native_linux_div64_u64_scalar_v1(u64,u64) -> (u64) effects(trap)
+fn native_linux_blk_ioperiod_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":40}
+  so:usize = const() {"value":40}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid parse(input,output) invalid()
+block parse(pi:readbuf,po:mutbuf)
+  p0:u64 = const() {"value":0}
+  p8:u64 = const() {"value":8}
+  p16:u64 = const() {"value":16}
+  p24:u64 = const() {"value":24}
+  p32:u64 = const() {"value":32}
+  rp:u64 = call(pi,p0) {"function":"th_read"}
+  rl:u64 = call(pi,p8) {"function":"th_read"}
+  wp:u64 = call(pi,p16) {"function":"th_read"}
+  wl:u64 = call(pi,p24) {"function":"th_read"}
+  rate:u64 = call(pi,p32) {"function":"th_read"}
+  pmax:u64 = const() {"value":4294967295}
+  a:bool = compare.le(rp,pmax)
+  b:bool = compare.le(rl,pmax)
+  c:bool = compare.le(wp,pmax)
+  d:bool = compare.le(wl,pmax)
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  good:bool = bool.and(ab,cd)
+  branch good select(po,rp,rl,wp,wl,rate) invalid()
+block select(so2:mutbuf,srp:u64,srl:u64,swp:u64,swl:u64,sr:u64)
+  read:bool = compare.le(swl,srl)
+  ppm:u64 = call(read,srp,swp) {"function":"th_choose"}
+  latency:u64 = call(read,srl,swl) {"function":"th_choose"}
+  multi:u64 = call(ppm) {"function":"period_multi"}
+  prod:u64 = int.mul.wrap(multi,latency)
+  m32:u64 = const() {"value":4294967295}
+  narrowed:u64 = bit.and(prod,m32)
+  min:u64 = const() {"value":1000}
+  max:u64 = const() {"value":1000000}
+  under:bool = compare.lt(narrowed,min)
+  lower:u64 = call(under,min,narrowed) {"function":"th_choose"}
+  over:bool = compare.lt(max,lower)
+  period:u64 = call(over,max,lower) {"function":"th_choose"}
+  onehundred:u64 = const() {"value":100}
+  thousand:u64 = const() {"value":1000}
+  nanos:u64 = int.mul.wrap(period,thousand)
+  slack:u64 = call(nanos,onehundred) {"function":"native_linux_div64_u64_scalar_v1"}
+  c10:u64 = const() {"value":10}
+  c20:u64 = const() {"value":20}
+  c50:u64 = const() {"value":50}
+  mn:u64 = call(period,c10,sr) {"function":"period_margin"}
+  low:u64 = call(period,c20,sr) {"function":"period_margin"}
+  target:u64 = call(period,c50,sr) {"function":"period_margin"}
+  o0:u64 = const() {"value":0}
+  o8:u64 = const() {"value":8}
+  o16:u64 = const() {"value":16}
+  o24:u64 = const() {"value":24}
+  o32:u64 = const() {"value":32}
+  w0:u32 = call(so2,o0,period) {"function":"th_write"}
+  w1:u32 = call(so2,o8,slack) {"function":"th_write"}
+  w2:u32 = call(so2,o16,mn) {"function":"th_write"}
+  w3:u32 = call(so2,o24,low) {"function":"th_write"}
+  w4:u32 = call(so2,o32,target) {"function":"th_write"}
+  ret(o0)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn period_multi(ppm:u64) -> (u64) effects(trap) entry(start)
+block start(ppm:u64)
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(ppm,zero)
+  branch empty fallback() calculate(ppm)
+block fallback()
+  two:u64 = const() {"value":2}
+  ret(two)
+block calculate(cp:u64)
+  million:u64 = const() {"value":1000000}
+  m32:u64 = const() {"value":4294967295}
+  diff:u64 = int.sub.wrap(million,cp)
+  narrow:u64 = bit.and(diff,m32)
+  scale:u64 = const() {"value":50000}
+  raw:u64 = call(narrow,scale) {"function":"native_linux_div64_u64_scalar_v1"}
+  c2:u64 = const() {"value":2}
+  small:bool = compare.lt(raw,c2)
+  v:u64 = call(small,c2,raw) {"function":"th_choose"}
+  ret(v)
+end
+fn period_margin(period:u64,pct:u64,rate:u64) -> (u64) effects(trap) entry(start)
+block start(period:u64,pct:u64,rate:u64)
+  scaled:u64 = int.mul.wrap(period,pct)
+  hundred:u64 = const() {"value":100}
+  fraction:u64 = call(scaled,hundred) {"function":"native_linux_div64_u64_scalar_v1"}
+  value:u64 = int.mul.wrap(fraction,rate)
+  ret(value)
+end
+fn th_choose(condition:bool,a:u64,b:u64) -> (u64) effects() entry(start)
+block start(condition:bool,a:u64,b:u64)
+  branch condition yes(a) no(b)
+block yes(y:u64)
+  ret(y)
+block no(n:u64)
+  ret(n)
+end
+fn th_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn th_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end

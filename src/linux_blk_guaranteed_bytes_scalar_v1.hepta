@@ -1,0 +1,42 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_guaranteed_bytes_scalar_v1)
+fn native_linux_blk_guaranteed_bytes_scalar_v1(segments:u64,lbs:u64) -> (u64) effects() entry(start)
+block start(segments:u64,lbs:u64)
+  u16max:u64 = const() {"value":65535}
+  u32max:u64 = const() {"value":4294967295}
+  segok:bool = compare.le(segments,u16max)
+  lbsok:bool = compare.le(lbs,u32max)
+  both:bool = bool.and(segok,lbsok)
+  branch both calculate(segments,lbs) invalid()
+block calculate(cs:u64,cl:u64)
+  cap:u64 = const() {"value":256}
+  two:u64 = const() {"value":2}
+  n:u64 = call(cs,cap) {"function":"gmin"}
+  edge:u64 = call(n,two) {"function":"gmin"}
+  endpoint:u64 = int.mul.wrap(edge,cl)
+  greater:bool = compare.lt(two,n)
+  branch greater pages(n,endpoint) finish(endpoint)
+block pages(pn:u64,pe:u64)
+  two0:u64 = const() {"value":2}
+  page:u64 = const() {"value":4096}
+  middle:u64 = int.sub.wrap(pn,two0)
+  middle_bytes:u64 = int.mul.wrap(middle,page)
+  length:u64 = int.add.wrap(pe,middle_bytes)
+  jump finish(length)
+block finish(fl:u64)
+  mask:u64 = const() {"value":4294967295}
+  result:u64 = bit.and(fl,mask)
+  ret(result)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn gmin(a:u64,b:u64) -> (u64) effects() entry(start)
+block start(a:u64,b:u64)
+  less:bool = compare.lt(a,b)
+  branch less ret_a(a) ret_b(b)
+block ret_a(ra:u64)
+  ret(ra)
+block ret_b(rb:u64)
+  ret(rb)
+end

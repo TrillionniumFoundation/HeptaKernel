@@ -1,0 +1,47 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_zone_no_scalar_v1)
+fn native_linux_blk_zone_no_scalar_v1(sector:u64,chunk:u64,zoned:u64) -> (u64) effects(trap) entry(start)
+block start(sector:u64,chunk:u64,zoned:u64)
+  max32:u64 = const() {"value":4294967295}
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  c_ok:bool = compare.le(chunk,max32)
+  z_ok:bool = compare.le(zoned,one)
+  both:bool = bool.and(c_ok,z_ok)
+  branch both domain(sector,chunk,zoned) invalid()
+block domain(ds:u64,dc:u64,dz:u64)
+  z:u64 = const() {"value":0}
+  inactive:bool = compare.eq(dz,z)
+  branch inactive done(z) active(ds,dc)
+block active(as:u64,ac:u64)
+  z0:u64 = const() {"value":0}
+  nonzero:bool = compare.ne(ac,z0)
+  branch nonzero compute(as,ac) invalid()
+block compute(cs:u64,cc:u64)
+  shift:u64 = call(cc) {"function":"provider_log"}
+  wide:u64 = int.shr.checked(cs,shift)
+  mask:u64 = const() {"value":4294967295}
+  narrow:u64 = bit.and(wide,mask)
+  jump done(narrow)
+block done(v:u64)
+  ret(v)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn provider_log(v:u64) -> (u64) effects(trap) entry(start)
+block start(v:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(v,zero)
+block loop(lv:u64,lc:u64)
+  one:u64 = const() {"value":1}
+  more:bool = compare.lt(one,lv)
+  branch more step(lv,lc) done(lc)
+block step(sv:u64,sc:u64)
+  o:u64 = const() {"value":1}
+  next:u64 = int.shr.checked(sv,o)
+  count:u64 = int.add.wrap(sc,o)
+  jump loop(next,count)
+block done(dc:u64)
+  ret(dc)
+end

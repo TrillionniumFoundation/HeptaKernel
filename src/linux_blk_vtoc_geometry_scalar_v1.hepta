@@ -1,0 +1,33 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_cchh_scalar_v1,native_linux_blk_cchhb_scalar_v1)
+fn native_linux_blk_cchh_scalar_v1(cc:u16,hh:u16,heads:u8,sectors:u8) -> (u64) effects(trap) entry(start)
+block start(cc:u16,hh:u16,heads:u8,sectors:u8)
+  base:u64 = call(cc,hh,heads,sectors) {"function":"geometry_value"}
+  ret(base)
+end
+fn native_linux_blk_cchhb_scalar_v1(cc:u16,hh:u16,blocknum:u8,heads:u8,sectors:u8) -> (u64) effects(trap) entry(start)
+block start(cc:u16,hh:u16,blocknum:u8,heads:u8,sectors:u8)
+  base:u64 = call(cc,hh,heads,sectors) {"function":"geometry_value"}
+  b:u64 = int.cast(blocknum) {"mode":"wrap"}
+  result:u64 = int.add.wrap(base,b)
+  ret(result)
+end
+fn geometry_value(cc:u16,hh:u16,heads:u8,sectors:u8) -> (u64) effects(trap) entry(start)
+block start(cc:u16,hh:u16,heads:u8,sectors:u8)
+  ec:u64 = int.cast(cc) {"mode":"wrap"}
+  eh:u64 = int.cast(hh) {"mode":"wrap"}
+  en:u64 = int.cast(heads) {"mode":"wrap"}
+  es:u64 = int.cast(sectors) {"mode":"wrap"}
+  upper:u64 = const() {"value":65520}
+  lower:u64 = const() {"value":15}
+  shift:u64 = const() {"value":12}
+  hv:u64 = bit.and(eh,upper)
+  shifted:u64 = int.shl.checked(hv,shift)
+  cyl:u64 = bit.or(shifted,ec)
+  head:u64 = bit.and(eh,lower)
+  ch:u64 = int.mul.wrap(cyl,en)
+  chs:u64 = int.mul.wrap(ch,es)
+  hs:u64 = int.mul.wrap(head,es)
+  startblk:u64 = int.add.wrap(chs,hs)
+  ret(startblk)
+end

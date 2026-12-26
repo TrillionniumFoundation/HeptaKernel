@@ -1,0 +1,31 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_eod_values_v1)
+fn native_linux_blk_eod_values_v1(start_sector:u64,max_sector:u64,size:u32) -> (u64) effects(trap) entry(start)
+block start(start_sector:u64,max_sector:u64,size:u32)
+  bytes:u64 = int.cast(size) {"mode":"wrap"}
+  nine:u64 = const() {"value":9}
+  sectors:u64 = int.shr.checked(bytes,nine)
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(sectors,zero)
+  branch empty success() bound(start_sector,max_sector,sectors)
+block bound(bs:u64,bm:u64,bn:u64)
+  too_many:bool = compare.lt(bm,bn)
+  branch too_many error(bm) remaining(bs,bm,bn)
+block remaining(rs:u64,rm:u64,rn:u64)
+  room:u64 = int.sub.wrap(rm,rn)
+  beyond:bool = compare.lt(room,rs)
+  branch beyond error(rm) success()
+block error(em:u64)
+  z:u64 = const() {"value":0}
+  nothing:bool = compare.eq(em,z)
+  branch nothing error_empty() error_observed()
+block error_empty()
+  packed:u64 = const() {"value":4294967291}
+  ret(packed)
+block error_observed()
+  packed_log:u64 = const() {"value":8589934587}
+  ret(packed_log)
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+end

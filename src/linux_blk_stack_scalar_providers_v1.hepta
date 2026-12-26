@@ -1,0 +1,87 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_boundaries_compatible_scalar_v1,native_linux_blk_pow2_factor_scalar_v1)
+fn native_linux_blk_boundaries_compatible_scalar_v1(c:u64,b:u64) -> (u64) effects(trap) entry(start)
+block start(c:u64,b:u64)
+  max32:u64 = const() {"value":4294967295}
+  cok:bool = compare.le(c,max32)
+  bok:bool = compare.le(b,max32)
+  good:bool = bool.and(cok,bok)
+  branch good compute(c,b) invalid()
+block compute(cc:u64,cb:u64)
+  r:u64 = call(cc,cb) {"function":"provider_divides"}
+  ret(r)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn native_linux_blk_pow2_factor_scalar_v1(v:u64) -> (u64) effects() entry(start)
+block start(v:u64)
+  zero:u64 = const() {"value":0}
+  max32:u64 = const() {"value":4294967295}
+  valid:bool = compare.le(v,max32)
+  branch valid compute(v) invalid()
+block compute(cv:u64)
+  z:u64 = const() {"value":0}
+  neg:u64 = int.sub.wrap(z,cv)
+  result:u64 = bit.and(cv,neg)
+  ret(result)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn provider_divides(c:u64,b:u64) -> (u64) effects(trap) entry(start)
+block start(c:u64,b:u64)
+  z:u64 = const() {"value":0}
+  c0:bool = compare.eq(c,z)
+  b0:bool = compare.eq(b,z)
+  either:bool = bool.or(c0,b0)
+  branch either yes() order(c,b)
+block order(oc:u64,ob:u64)
+  bigger:bool = compare.lt(oc,ob)
+  branch bigger mod(ob,oc) mod(oc,ob)
+block mod(mv:u64,md:u64)
+  remainder:u64 = call(mv,md) {"function":"provider_rem"}
+  zero:u64 = const() {"value":0}
+  divisible:bool = compare.eq(remainder,zero)
+  branch divisible yes() no()
+block yes()
+  one:u64 = const() {"value":1}
+  ret(one)
+block no()
+  n:u64 = const() {"value":0}
+  ret(n)
+end
+fn provider_rem(value:u64,divisor:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,divisor:u64)
+  one:u64 = const() {"value":1}
+  mask:u64 = int.sub.wrap(divisor,one)
+  check:u64 = bit.and(divisor,mask)
+  z:u64 = const() {"value":0}
+  is_pow2:bool = compare.eq(check,z)
+  branch is_pow2 fast(value,mask) slow(value,divisor)
+block fast(fv:u64,fm:u64)
+  fr:u64 = bit.and(fv,fm)
+  ret(fr)
+block slow(sv:u64,sd:u64)
+  width:u64 = const() {"value":64}
+  empty:u64 = const() {"value":0}
+  jump loop(sv,sd,width,empty)
+block loop(lv:u64,ld:u64,ln:u64,lr:u64)
+  zero:u64 = const() {"value":0}
+  more:bool = compare.lt(zero,ln)
+  branch more step(lv,ld,ln,lr) done(lr)
+block step(tv:u64,td:u64,tn:u64,tr:u64)
+  bit1:u64 = const() {"value":1}
+  next:u64 = int.sub.wrap(tn,bit1)
+  shifted:u64 = int.shr.checked(tv,next)
+  digit:u64 = bit.and(shifted,bit1)
+  doubled:u64 = int.shl.checked(tr,bit1)
+  candidate:u64 = bit.or(doubled,digit)
+  ge:bool = compare.le(td,candidate)
+  branch ge subtract(tv,td,next,candidate) loop(tv,td,next,candidate)
+block subtract(qv:u64,qd:u64,qn:u64,qr:u64)
+  reduced:u64 = int.sub.wrap(qr,qd)
+  jump loop(qv,qd,qn,reduced)
+block done(dr:u64)
+  ret(dr)
+end

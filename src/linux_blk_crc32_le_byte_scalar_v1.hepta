@@ -1,0 +1,27 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_crc32_le_byte_scalar_v1)
+fn native_linux_blk_crc32_le_byte_scalar_v1(crc:u32,octet:u8) -> (u32) effects(trap) entry(start)
+block start(crc:u32,octet:u8)
+  cv:u64 = int.cast(crc) {"mode":"wrap"}
+  bv:u64 = int.cast(octet) {"mode":"wrap"}
+  mixed:u64 = bit.xor(cv,bv)
+  first:u64 = const() {"value":0}
+  jump loop(mixed,first)
+block loop(lv:u64,li:u64)
+  eight:u64 = const() {"value":8}
+  more:bool = compare.lt(li,eight)
+  branch more step(lv,li) done(lv)
+block step(sv:u64,si:u64)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  low:u64 = bit.and(sv,one)
+  set:bool = compare.ne(low,zero)
+  poly:u64 = const() {"value":3988292384}
+  shifted:u64 = int.shr.checked(sv,one)
+  reduced:u64 = bit.xor(shifted,poly)
+  inc:u64 = int.add.wrap(si,one)
+  branch set loop(reduced,inc) loop(shifted,inc)
+block done(dv:u64)
+  result:u32 = int.cast(dv) {"mode":"wrap"}
+  ret(result)
+end

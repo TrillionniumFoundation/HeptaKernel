@@ -1,0 +1,37 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_zone_start_mask_value_v1,native_linux_blk_zone_offset_mask_value_v1,native_linux_blk_zone_aligned_mask_value_v1)
+fn native_linux_blk_zone_start_mask_value_v1(sector:u64,size:u32) -> (u64) effects() entry(start)
+block start(sector:u64,size:u32)
+  mask:u64 = call(size) {"function":"zone_mask"}
+  max:u64 = const() {"value":18446744073709551615}
+  inv:u64 = bit.xor(mask,max)
+  result:u64 = bit.and(sector,inv)
+  ret(result)
+end
+fn native_linux_blk_zone_offset_mask_value_v1(sector:u64,size:u32) -> (u64) effects() entry(start)
+block start(sector:u64,size:u32)
+  result:u64 = call(sector,size) {"function":"zone_offset"}
+  ret(result)
+end
+fn native_linux_blk_zone_aligned_mask_value_v1(sector:u64,size:u32) -> (u64) effects() entry(start)
+block start(sector:u64,size:u32)
+  off:u64 = call(sector,size) {"function":"zone_offset"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  aligned:bool = compare.eq(off,zero)
+  result:u64 = select(aligned,one,zero)
+  ret(result)
+end
+fn zone_mask(size:u32) -> (u64) effects() entry(start)
+block start(size:u32)
+  wide:u64 = int.cast(size) {"mode":"wrap"}
+  one:u64 = const() {"value":1}
+  mask:u64 = int.sub.wrap(wide,one)
+  ret(mask)
+end
+fn zone_offset(sector:u64,size:u32) -> (u64) effects() entry(start)
+block start(sector:u64,size:u32)
+  mask:u64 = call(size) {"function":"zone_mask"}
+  result:u64 = bit.and(sector,mask)
+  ret(result)
+end

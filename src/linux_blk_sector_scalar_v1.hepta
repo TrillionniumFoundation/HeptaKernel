@@ -1,0 +1,20 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_bytes_to_sectors_u32_v1,native_linux_blk_sector_end_u64_v1)
+fn native_linux_blk_bytes_to_sectors_u32_v1(bytes:u32) -> (u32) effects(trap) entry(start)
+block start(bytes:u32)
+  result:u32 = call(bytes) {"function":"sector_floor"}
+  ret(result)
+end
+fn native_linux_blk_sector_end_u64_v1(sector:u64,bytes:u32) -> (u64) effects(trap) entry(start)
+block start(sector:u64,bytes:u32)
+  units:u32 = call(bytes) {"function":"sector_floor"}
+  wide:u64 = int.cast(units) {"mode":"wrap"}
+  result:u64 = int.add.wrap(sector,wide)
+  ret(result)
+end
+fn sector_floor(bytes:u32) -> (u32) effects(trap) entry(start)
+block start(bytes:u32)
+  shift:u32 = const() {"value":9}
+  units:u32 = int.shr.checked(bytes,shift)
+  ret(units)
+end

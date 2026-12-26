@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Run the existing ordinary scalar HIA qualification gates and compare receipts."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+ROOT=Path(__file__).resolve().parents[1]
+GATES=[
+ ('geometry','test_linux_blk_geometry_values_v1_native.py','native-linux-blk-geometry-v1-20261224','blkdev.h'),
+ ('alignment','test_linux_blk_alignment_values_v1_native.py','native-linux-blk-alignment-v1-20261224','blk-settings.c'),
+ ('request','test_linux_blk_request_values_v1_native.py','native-linux-blk-request-values-v1-20261224','.'),
+ ('limits','test_linux_blk_limits_values_v1_native.py','native-linux-blk-limits-v1-20261224','.'),
+ ('unit','test_linux_blk_unit_values_v1_native.py','native-linux-blk-unit-values-v1-20261224','.'),
+ ('linked','test_linux_blk_linked_values_v1_native.py','native-linux-blk-linked-values-v1-20261224','.'),
+ ('request-direct','test_linux_blk_request_direct_values_v1_native.py','native-linux-blk-direct-values-v1-20261224','.'),
+ ('unit-direct','test_linux_blk_unit_direct_values_v1_native.py','native-linux-blk-unit-direct-values-v1-20261224','.'),
+ ('zone','test_linux_blk_zone_values_v1_native.py','native-linux-blk-zone-values-v1-20261224','.'),
+ ('zone-direct','test_linux_blk_zone_direct_values_v1_native.py','native-linux-blk-zone-direct-values-v1-20261224','.'),
+ ('closure-v1','test_linux_blk_provider_closure_v1_native.py','native-linux-blk-provider-closure-v1-20261224',None),
+ ('metadata','test_linux_blk_metadata_values_v1_native.py','native-linux-blk-metadata-values-v1-20261224','.'),
+ ('metadata-direct','test_linux_blk_metadata_direct_values_v1_native.py','native-linux-blk-metadata-direct-values-v1-20261224','.'),
+ ('closure-v2','test_linux_blk_provider_closure_v2_native.py','native-linux-blk-provider-closure-v2-20261224',None),
+ ('capacity','test_linux_blk_capacity_values_v1_native.py','native-linux-blk-capacity-values-v1-20261224','.'),
+ ('stack','test_linux_blk_stack_values_v1_native.py','native-linux-blk-stack-values-v1-20261224','.'),
+ ('stack-direct','test_linux_blk_stack_direct_values_v1_native.py','native-linux-blk-stack-direct-values-v1-20261224','.'),
+ ('zone-limits','test_linux_blk_zone_limits_v1_native.py','native-linux-blk-zone-limits-v1-20261224','.'),
+ ('closure-v3','test_linux_blk_provider_closure_v3_native.py','native-linux-blk-provider-closure-v3-20261224',None)]
+PIN='f890e615797ba5c11496ce45f3fb98eb4acaee05fb62c9fee48149fe6c137c07'
+def sha(raw):return hashlib.sha256(raw).hexdigest()
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument('--compiler',required=True,type=Path)
+    p.add_argument('--original',required=True,type=Path)
+    p.add_argument('--build',required=True,type=Path)
+    args=p.parse_args()
+    compiler=args.compiler.resolve();original=args.original.resolve();build=args.build.resolve()
+    if sha(compiler.read_bytes())!=PIN:raise SystemExit('ordinary compiler identity differs')
+    # All ten source locks must agree on upstream file identities.
+    # Refuse drift before entering any native or reference compilation.
+    upstream={}
+    for name in ('geometry-v1','alignment-v1','request-values-v1','limits-v1','unit-values-v1','zone-values-v1','metadata-values-v1','capacity-values-v1','stack-values-v1','zone-limits-v1'):
+        lock_path=ROOT/'compatibility'/('native-linux-blk-'+name+'-source-lock.json')
+        for name,want in json.loads(lock_path.read_text())['upstream'].items():
+            if name in upstream and upstream[name]!=want:raise SystemExit('inconsistent upstream source lock')
+            upstream[name]=want
+    if set(upstream)!={'block/blk-merge.c','block/blk-settings.c','include/linux/bio.h','include/linux/blk-integrity.h','include/linux/blk_types.h','include/linux/blkdev.h','include/linux/log2.h','include/linux/math.h','include/vdso/page.h','include/linux/fs/super_types.h','include/linux/sizes.h','include/linux/overflow.h','include/vdso/align.h','include/linux/minmax.h'}:raise SystemExit('unexpected upstream source roster')
+    for name,want in upstream.items():
+        raw=(original/Path(name).name).read_bytes()
+        if len(raw)!=want['bytes'] or sha(raw)!=want['sha256']:raise SystemExit('pinned upstream source identity differs: '+name)
+    for _,script,receipt_dir,_ in GATES:
+        if not (ROOT/'tests'/script).is_file() or not (ROOT/'validation'/receipt_dir/'receipt.json').is_file():
+            raise SystemExit('missing gate or retained receipt: '+script)
+    if build.exists() and any(build.iterdir()):raise SystemExit('build must be fresh or empty')
+    build.mkdir(parents=True,exist_ok=True)
+    results=[]
+    for label,script,receipt_dir,orig_arg in GATES:
+        out=build/label
+        expected=ROOT/'validation'/receipt_dir/'receipt.json'
+        script_path=ROOT/'tests'/script
+        argv=[sys.executable,'-B',str(script_path),'--compiler',str(compiler),'--build',str(out)]
+        if orig_arg is not None:argv+=['--original',str(original/orig_arg)]
+        result=subprocess.run(argv,capture_output=True,timeout=180)
+        observed=out/'receipt.json'
+        expected_bytes=expected.read_bytes()
+        actual_bytes=observed.read_bytes() if observed.is_file() else b''
+        data={'gate':label,'expected_receipt_sha256':sha(expected_bytes),'actual_receipt_sha256':sha(actual_bytes),
+              'exit_code':result.returncode,'exact_receipt_match':actual_bytes==expected_bytes,
+              'script_sha256':sha(script_path.read_bytes())}
+        if result.returncode or actual_bytes!=expected_bytes:
+            out.mkdir(parents=True,exist_ok=True)
+            (out/'stdout.txt').write_bytes(result.stdout);(out/'stderr.txt').write_bytes(result.stderr)
+            data['status']='HOLD'
+        else:data['status']='PASS'
+        results.append(data)
+        print(label,data['status'],flush=True)
+    complete=all(x['status']=='PASS' for x in results)
+    report={'status':'PASS' if complete else 'HOLD','scope':'all existing ordinary block scalar gates, exact receipt replay',
+      'compiler_sha256':PIN,'completed_gates':sum(x['status']=='PASS' for x in results),
+      'required_gates':len(GATES),'upstream_source_count':len(upstream),'gates':results,'live_block_devices_accessed':0,'production_integration':False}
+    (build/'receipt.json').write_text(json.dumps(report,sort_keys=True,indent=2)+'\n')
+    if not complete:raise SystemExit(1)
+if __name__=='__main__':main()

@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Exact ordinary native ELF closure, including multi-symbol provider."""
+import argparse
+import ctypes as C
+import hashlib as H
+import json
+from pathlib import Path
+import random
+import struct
+import tempfile
+import test_linux_blk_geometry_values_v1_native as geo
+import test_linux_blk_request_values_v1_native as req
+import test_linux_blk_unit_values_v1_native as unit
+import test_linux_blk_zone_values_v1_native as zone
+import test_linux_blk_metadata_values_v1_native as metadata
+import test_linux_blk_stack_values_v1_native as stack
+ROOT=Path(__file__).resolve().parents[1]
+LOCK=ROOT/'compatibility/native-linux-blk-provider-closure-v3.json'
+def sha(raw):return H.sha256(raw).hexdigest()
+def check(ok,why):
+    if not ok:raise ValueError(why)
+def build(compiler,entry,b):
+    src=(ROOT/entry['source']).read_bytes()
+    check(sha(src)==entry['source_sha256'],'source identity')
+    path=b/(entry['object_id']+'.o')
+    path.write_bytes(geo.run([str(compiler)],input=src,env={'PATH':''}))
+    return path
+def symbols(path,options):
+    return [s.split()[-1] for s in geo.run(['nm',*options,path]).decode().splitlines() if s.strip()]
+def validate(entries,paths):
+    check(set(paths)=={e['object_id'] for e in entries},'object roster')
+    export_owners={}
+    for e in entries:
+        for sym in e['exports']:
+            check(sym not in export_owners,'duplicate export')
+            export_owners[sym]=e['object_id']
+    for e in entries:
+        path=paths[e['object_id']]
+        check(sha(path.read_bytes())==e['object_sha256'],'object identity')
+        check(set(symbols(path,['-g','--defined-only']))==set(e['exports']),'export identity')
+        check(set(symbols(path,['-u']))==set(e['imports']),'import identity')
+        rel=geo.run(['readelf','-Wr',path]).decode()
+        for sym,count in e['imports'].items():
+            check(sym in export_owners and rel.count(sym)==count,'provider relocation identity')
+        check(rel.count('R_X86_64_PLT32')==sum(e['imports'].values()),'relocation count/type')
+    return export_owners
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument('--compiler',required=True,type=Path)
+    p.add_argument('--build',required=True,type=Path)
+    a=p.parse_args()
+    compiler=a.compiler.resolve();lock=json.loads(LOCK.read_text());entries=lock['entries']
+    check(sha(compiler.read_bytes())==lock['compiler_sha256']==geo.PIN,'compiler identity')
+    a.build.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=a.build.resolve()) as tmp:
+        b=Path(tmp)
+        paths={e['object_id']:build(compiler,e,b) for e in entries}
+        exports=validate(entries,paths)
+        controls=[]
+        def refused(label,d):
+            try:validate(entries,d)
+            except ValueError:controls.append(label)
+            else:raise AssertionError(label)
+        providers=[e for e in entries if not e['imports']]
+        callers=[e for e in entries if e['imports']]
+        for e in providers:
+            key=e['object_id'];d=dict(paths);del d[key];refused('missing:'+key,d)
+            other=next(x for x in providers if x!=e);d=dict(paths);d[key]=paths[other['object_id']]
+            refused('wrong_object:'+key,d)
+        mutations=[
+          ('native_linux_blk_boundary_left_scalar_v1','boundary',b'left:u64 = int.sub.wrap(cb,rem)',b'left:u64 = int.sub.wrap(rem,cb)'),
+          ('native_linux_blk_guaranteed_bytes_scalar_v1','capacity',b'page:u64 = const() {"value":4096}',b'page:u64 = const() {"value":2048}'),
+          ('native_linux_blk_zone_no_scalar_v1','zone',b'narrow:u64 = bit.and(wide,mask)',b'narrow:u64 = bit.or(wide,mask)'),
+          ('native_linux_blk_metadata_intervals_scalar_v1','metadata',b'v:u64 = int.shr.checked(cs,shift)',b'v:u64 = int.shl.checked(cs,shift)'),
+          ('linux_blk_stack_scalar_providers_v1','stack_boundary',b'r:u64 = call(cc,cb) {"function":"provider_divides"}',b'r:u64 = const() {"value":0}'),
+          ('linux_blk_stack_scalar_providers_v1','stack_factor',b'result:u64 = bit.and(cv,neg)',b'result:u64 = bit.or(cv,neg)')]
+        for key,label,old,new in mutations:
+            e=next(x for x in providers if x['object_id']==key)
+            src=(ROOT/e['source']).read_bytes();assert src.count(old)==1
+            mut=b/(label+'-bad.o');mut.write_bytes(geo.run([str(compiler)],input=src.replace(old,new),env={'PATH':''}))
+            check(set(symbols(mut,['-g','--defined-only']))==set(e['exports']),'mutation symbol roster')
+            d=dict(paths);d[key]=mut;refused('same_exports_wrong_object:'+label,d)
+        # One provider with one of its two exports missing must not pass.
+        e=next(x for x in providers if x['object_id']=='linux_blk_stack_scalar_providers_v1')
+        src=(ROOT/e['source']).read_bytes()
+        src=src.replace(b'exports(native_linux_blk_boundaries_compatible_scalar_v1,native_linux_blk_pow2_factor_scalar_v1)',b'exports(native_linux_blk_boundaries_compatible_scalar_v1)')
+        missing=b/'partial-provider.o';missing.write_bytes(geo.run([str(compiler)],input=src,env={'PATH':''}))
+        assert set(symbols(missing,['-g','--defined-only']))=={'native_linux_blk_boundaries_compatible_scalar_v1'}
+        d=dict(paths);d[e['object_id']]=missing;refused('partial_multi_export_provider',d)
+        first=callers[0];raw=paths[first['object_id']].read_bytes()
+        corrupt=b/'changed-caller.o';corrupt.write_bytes(raw[:-1]+bytes([raw[-1]^1]))
+        d=dict(paths);d[first['object_id']]=corrupt;refused('modified_caller',d)
+        validate(entries,paths)
+        objs=[paths[e['object_id']] for e in entries];libs=[]
+        for name,seq in [('all.so',objs),('reverse.so',list(reversed(objs)))]:
+            lib=b/name
+            geo.run(['ld','-shared','-Bsymbolic','-z','noexecstack','--no-undefined','-o',lib,*seq])
+            check('(NEEDED)' not in geo.run(['readelf','-Wd',lib]).decode(),'unexpected dependencies')
+            check(set(symbols(lib,['-D','--defined-only']))==set(exports),'linked roster')
+            libs.append(lib)
+        funcs=[]
+        for libpath in libs:
+            lib=C.CDLL(str(libpath));fset={}
+            for entry in callers:
+                sym=entry['exports'][0];fn=getattr(lib,sym)
+                fn.argtypes=[C.c_void_p,C.c_size_t,C.c_void_p,C.c_size_t];fn.restype=C.c_uint64;fset[sym]=fn
+            funcs.append(fset)
+        rng=random.Random(0xC105ED3);d=H.sha256();calls=0
+        for k in range(5000):
+            l=1<<rng.randrange(9,13);p=1<<rng.randrange(l.bit_length()-1,17)
+            sector=rng.randrange(1<<64);hw=rng.randrange(1,1<<20);seg=rng.randrange(1,65536)
+            # Valid numeric head stack, then feed resulting fields to unit
+            # sizing and request maximum calculation; host test only.
+            stackrow=(0,64,((1<<32)-1),0,0,0,hw*512,l,65536,32768,1)
+            st=stack.model(*stackrow);assert st!=(0,0,0,0)
+            ub=(seg,l,hw,*st)
+            um=unit.model(*ub);assert um is not None
+            rz=(sector,p,l,rng.choice([0,1,9,134217729,134217737]),hw,hw//2,um[1],64,um[4])
+            zr=(sector,64,rng.randrange(1<<64),63,19,rng.randrange(1<<32),rng.randrange(2))
+            mr=(req.model(*rz)[1],rng.randrange(9,41),rng.randrange(256),rng.randrange(2))
+            for mod,name,row in ((stack,'native_linux_blk_stack_direct_values_v1',stackrow),(unit,'native_linux_blk_unit_direct_values_v1',ub),(req,'native_linux_blk_request_direct_values_v1',rz),(zone,'native_linux_blk_zone_direct_values_v1',zr),(metadata,'native_linux_blk_metadata_direct_values_v1',mr)):
+                result=mod.model(*row)
+                for fset in funcs:
+                    assert mod.call(fset[name],row,skew=k%8)==(0,result)
+                    calls+=1
+                d.update(struct.pack('<'+'Q'*(len(row)+len(result)),*row,*result))
+        receipt={'status':'PASS','scope':'exact ordinary HIA multi-export closure with linked copied-scalar replay',
+          'compiler_sha256':geo.PIN,'lock_sha256':sha(LOCK.read_bytes()),
+          'qualified_objects':len(entries),'qualified_exports':len(exports),
+          'qualified_direct_relocations':sum(sum(e['imports'].values()) for e in entries),
+          'prelink_negative_controls':controls,'linked_native_calls':calls,'chain_rows':5000,
+          'forward_link_sha256':sha(libs[0].read_bytes()),'reverse_link_sha256':sha(libs[1].read_bytes()),
+          'transcript_sha256':d.hexdigest(),'live_block_devices_accessed':0,'production_integration':False}
+    (a.build/'receipt.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
+    print(json.dumps(receipt,sort_keys=True))
+if __name__=='__main__':main()

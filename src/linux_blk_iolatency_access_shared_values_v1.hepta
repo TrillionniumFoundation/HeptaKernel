@@ -1,0 +1,117 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_iolatency_access_shared_values_v1)
+import native_linux_blk_stat_mean_scalar_v1(u64,u64,u32,u32) -> (u64) effects(trap)
+import native_linux_get_unaligned_le64_v1(readbuf,u64) -> (u64) effects(read,trap)
+import native_linux_put_unaligned_le64_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+fn native_linux_blk_iolatency_access_shared_values_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":88}
+  so:usize = const() {"value":40}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid parse(input,output) invalid()
+block parse(pi:readbuf,po:mutbuf)
+  p0:u64 = const() {"value":0}
+  mode:u64 = call(pi,p0) {"function":"native_linux_get_unaligned_le64_v1"}
+  p8:u64 = const() {"value":8}
+  mean:u64 = call(pi,p8) {"function":"native_linux_get_unaligned_le64_v1"}
+  p16:u64 = const() {"value":16}
+  minv:u64 = call(pi,p16) {"function":"native_linux_get_unaligned_le64_v1"}
+  p24:u64 = const() {"value":24}
+  maxv:u64 = call(pi,p24) {"function":"native_linux_get_unaligned_le64_v1"}
+  p32:u64 = const() {"value":32}
+  count:u64 = call(pi,p32) {"function":"native_linux_get_unaligned_le64_v1"}
+  p40:u64 = const() {"value":40}
+  batch:u64 = call(pi,p40) {"function":"native_linux_get_unaligned_le64_v1"}
+  p48:u64 = const() {"value":48}
+  srcmean:u64 = call(pi,p48) {"function":"native_linux_get_unaligned_le64_v1"}
+  p56:u64 = const() {"value":56}
+  srcmin:u64 = call(pi,p56) {"function":"native_linux_get_unaligned_le64_v1"}
+  p64:u64 = const() {"value":64}
+  srcmax:u64 = call(pi,p64) {"function":"native_linux_get_unaligned_le64_v1"}
+  p72:u64 = const() {"value":72}
+  srccount:u64 = call(pi,p72) {"function":"native_linux_get_unaligned_le64_v1"}
+  p80:u64 = const() {"value":80}
+  srcbatch:u64 = call(pi,p80) {"function":"native_linux_get_unaligned_le64_v1"}
+  m32:u64 = const() {"value":4294967295}
+  three:u64 = const() {"value":3}
+  q0:bool = compare.le(mode,three)
+  q1:bool = compare.le(count,m32)
+  q2:bool = compare.le(srccount,m32)
+  both:bool = bool.and(q0,q1)
+  good:bool = bool.and(both,q2)
+  branch good select(po,mode,mean,minv,maxv,count,batch,srcmean,srcmin,srcmax,srccount,srcbatch) invalid()
+block select(so0:mutbuf,smode:u64,smean:u64,smin:u64,smax:u64,scount:u64,sbatch:u64,ssmean:u64,ssmin:u64,ssmax:u64,sscount:u64,ssbatch:u64)
+  zero:u64 = const() {"value":0}
+  init:bool = compare.eq(smode,zero)
+  branch init initialize(so0) route(so0,smode,smean,smin,smax,scount,sbatch,ssmean,ssmin,ssmax,sscount,ssbatch)
+block initialize(io0:mutbuf)
+  z:u64 = const() {"value":0}
+  umax:u64 = const() {"value":18446744073709551615}
+  jump write(io0,z,umax,z,z,z)
+block route(ro:mutbuf,rm:u64,rmean:u64,rmin:u64,rmax:u64,rcount:u64,rbatch:u64,rsmean:u64,rsmin:u64,rsmax:u64,rscount:u64,rsbatch:u64)
+  one:u64 = const() {"value":1}
+  rotating:bool = compare.eq(rm,one)
+  branch rotating sum(ro,rmean,rmin,rmax,rcount,rbatch,rsmin,rsmax,rscount,rsbatch) ssd(ro,rm,rmean,rmin,rsmean,rsmin)
+block ssd(so2:mutbuf,sm:u64,st:u64,s_missed:u64,sst:u64,ssi:u64)
+  two:u64 = const() {"value":2}
+  fresh:bool = compare.eq(sm,two)
+  branch fresh ssd_init(so2) ssd_sum(so2,st,s_missed,sst,ssi)
+block ssd_init(ino:mutbuf)
+  iz:u64 = const() {"value":0}
+  jump write(ino,iz,iz,iz,iz,iz)
+block ssd_sum(sso:mutbuf,sdt:u64,sdm:u64,stt:u64,stm:u64)
+  tt:u64 = int.add.wrap(sdt,stt)
+  mm2:u64 = int.add.wrap(sdm,stm)
+  sz:u64 = const() {"value":0}
+  jump write(sso,tt,mm2,sz,sz,sz)
+block sum(bo:mutbuf,bmean:u64,bmin:u64,bmax:u64,bcount:u64,bbatch:u64,bsmin:u64,bsmax:u64,bscount:u64,bsbatch:u64)
+  m32b:u64 = const() {"value":4294967295}
+  combined:u64 = int.add.wrap(bcount,bscount)
+  total:u64 = bit.and(combined,m32b)
+  increasing:bool = compare.lt(bcount,total)
+  branch increasing merge(bo,bmean,bmin,bmax,bcount,bbatch,bsmin,bsmax,bsbatch,total) write(bo,bmean,bmin,bmax,bcount,bbatch)
+block merge(mo:mutbuf,mmean:u64,mmin:u64,mmax:u64,mcount:u64,mbatch:u64,msmin:u64,msmax:u64,msbatch:u64,mtotal:u64)
+  mm:u64 = call(mmin,msmin) {"function":"stt_min"}
+  mx:u64 = call(mmax,msmax) {"function":"stt_max"}
+  old_count32:u32 = int.cast(mcount) {"mode":"wrap"}
+  total_count32:u32 = int.cast(mtotal) {"mode":"wrap"}
+  average:u64 = call(mmean,msbatch,old_count32,total_count32) {"function":"native_linux_blk_stat_mean_scalar_v1"}
+  jump write(mo,average,mm,mx,mtotal,mbatch)
+block write(wo:mutbuf,wmean:u64,wmin:u64,wmax:u64,wcount:u64,wbatch:u64)
+  o0:u64 = const() {"value":0}
+  o1:u64 = const() {"value":8}
+  o2:u64 = const() {"value":16}
+  o3:u64 = const() {"value":24}
+  o4:u64 = const() {"value":32}
+  w0:u64 = call(wo,o0,wmean) {"function":"native_linux_put_unaligned_le64_v1"}
+  w1:u64 = call(wo,o1,wmin) {"function":"native_linux_put_unaligned_le64_v1"}
+  w2:u64 = call(wo,o2,wmax) {"function":"native_linux_put_unaligned_le64_v1"}
+  w3:u64 = call(wo,o3,wcount) {"function":"native_linux_put_unaligned_le64_v1"}
+  w4:u64 = call(wo,o4,wbatch) {"function":"native_linux_put_unaligned_le64_v1"}
+  ret(o0)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn stt_min(a:u64,b:u64) -> (u64) effects() entry(start)
+block start(a:u64,b:u64)
+  less:bool = compare.lt(a,b)
+  branch less yes(a) no(b)
+block yes(y:u64)
+  ret(y)
+block no(n:u64)
+  ret(n)
+end
+fn stt_max(a:u64,b:u64) -> (u64) effects() entry(start)
+block start(a:u64,b:u64)
+  less:bool = compare.lt(a,b)
+  branch less yes(b) no(a)
+block yes(y:u64)
+  ret(y)
+block no(n:u64)
+  ret(n)
+end

@@ -1,0 +1,172 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_zone_limits_v1)
+fn native_linux_blk_zone_limits_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":80}
+  so:usize = const() {"value":24}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid parse(input,output) invalid()
+block parse(pi:readbuf,po:mutbuf)
+  p0:u64 = const() {"value":0}
+  feature:u64 = call(pi,p0) {"function":"zl_read"}
+  p8:u64 = const() {"value":8}
+  config:u64 = call(pi,p8) {"function":"zl_read"}
+  p16:u64 = const() {"value":16}
+  opened:u64 = call(pi,p16) {"function":"zl_read"}
+  p24:u64 = const() {"value":24}
+  active:u64 = call(pi,p24) {"function":"zl_read"}
+  p32:u64 = const() {"value":32}
+  granularity:u64 = call(pi,p32) {"function":"zl_read"}
+  p40:u64 = const() {"value":40}
+  append:u64 = call(pi,p40) {"function":"zl_read"}
+  p48:u64 = const() {"value":48}
+  logical:u64 = call(pi,p48) {"function":"zl_read"}
+  p56:u64 = const() {"value":56}
+  hwappend:u64 = call(pi,p56) {"function":"zl_read"}
+  p64:u64 = const() {"value":64}
+  chunk:u64 = call(pi,p64) {"function":"zl_read"}
+  p72:u64 = const() {"value":72}
+  hwmax:u64 = call(pi,p72) {"function":"zl_read"}
+  max32:u64 = const() {"value":4294967295}
+  one:u64 = const() {"value":1}
+  q0:bool = compare.le(feature,one)
+  q1:bool = compare.le(config,one)
+  q2:bool = compare.le(opened,max32)
+  q3:bool = compare.le(active,max32)
+  q4:bool = compare.le(granularity,max32)
+  q5:bool = compare.le(append,max32)
+  q6:bool = compare.le(logical,max32)
+  q7:bool = compare.le(hwappend,max32)
+  q8:bool = compare.le(chunk,max32)
+  q9:bool = compare.le(hwmax,max32)
+  both1:bool = bool.and(q0,q1)
+  both2:bool = bool.and(both1,q2)
+  both3:bool = bool.and(both2,q3)
+  both4:bool = bool.and(both3,q4)
+  both5:bool = bool.and(both4,q5)
+  both6:bool = bool.and(both5,q6)
+  both7:bool = bool.and(both6,q7)
+  both8:bool = bool.and(both7,q8)
+  both9:bool = bool.and(both8,q9)
+  branch both9 select(po,feature,config,opened,active,granularity,append,logical,hwappend,chunk,hwmax) invalid()
+block select(so0:mutbuf,sf:u64,sc:u64,sopen:u64,sactive:u64,sg:u64,sa:u64,sl:u64,sh:u64,schunk:u64,shw:u64)
+  zero:u64 = const() {"value":0}
+  enabled:bool = compare.ne(sf,zero)
+  branch enabled configured(so0,sc,sopen,sactive,sg,sa,sl,sh,schunk,shw) nonzoned(so0,sopen,sactive,sg,sa)
+block nonzoned(no:mutbuf,nopen:u64,nactive:u64,ng:u64,na:u64)
+  z:u64 = const() {"value":0}
+  open0:bool = compare.eq(nopen,z)
+  active0:bool = compare.eq(nactive,z)
+  gran0:bool = compare.eq(ng,z)
+  append0:bool = compare.eq(na,z)
+  q01:bool = bool.and(open0,active0)
+  q23:bool = bool.and(gran0,append0)
+  clean:bool = bool.and(q01,q23)
+  branch clean write(no,z,ng,na) original_invalid(no,ng,na)
+block configured(co:mutbuf,cc:u64,copen:u64,cactive:u64,cg:u64,ca:u64,cl:u64,ch:u64,cchunk:u64,chw:u64)
+  z0:u64 = const() {"value":0}
+  compiled:bool = compare.ne(cc,z0)
+  branch compiled valid_open(co,copen,cactive,cg,ca,cl,ch,cchunk,chw) original_invalid(co,cg,ca)
+block valid_open(vo:mutbuf,vopen:u64,vactive:u64,vg:u64,va:u64,vl:u64,vh:u64,vchunk:u64,vhw:u64)
+  z1:u64 = const() {"value":0}
+  limited:bool = compare.ne(vactive,z1)
+  exceeds:bool = compare.lt(vactive,vopen)
+  bad:bool = bool.and(limited,exceeds)
+  branch bad original_invalid(vo,vg,va) evaluate(vo,vg,vl,vh,vchunk,vhw)
+block evaluate(eo:mutbuf,eg:u64,el:u64,eh:u64,echunk:u64,ehw:u64)
+  less:bool = compare.lt(eg,el)
+  gran:u64 = call(less,el,eg) {"function":"zl_choose"}
+  low:bool = compare.lt(echunk,ehw)
+  hw_limit:u64 = call(low,echunk,ehw) {"function":"zl_choose"}
+  final:u64 = call(eh,hw_limit) {"function":"zl_min_not_zero"}
+  zero0:u64 = const() {"value":0}
+  jump write(eo,zero0,gran,final)
+block original_invalid(io0:mutbuf,ig:u64,ia:u64)
+  err0:u64 = const() {"value":18446744073709551594}
+  jump write(io0,err0,ig,ia)
+block write(wo:mutbuf,ws:u64,wg:u64,wa:u64)
+  o0:u64 = const() {"value":0}
+  o1:u64 = const() {"value":8}
+  o2:u64 = const() {"value":16}
+  w0:u32 = call(wo,o0,ws) {"function":"zl_write"}
+  w1:u32 = call(wo,o1,wg) {"function":"zl_write"}
+  w2:u32 = call(wo,o2,wa) {"function":"zl_write"}
+  ret(o0)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn zl_choose(condition:bool,a:u64,b:u64) -> (u64) effects() entry(start)
+block start(condition:bool,a:u64,b:u64)
+  branch condition yes(a) no(b)
+block yes(y:u64)
+  ret(y)
+block no(n:u64)
+  ret(n)
+end
+fn zl_min_not_zero(a:u64,b:u64) -> (u64) effects() entry(start)
+block start(a:u64,b:u64)
+  z:u64 = const() {"value":0}
+  a0:bool = compare.eq(a,z)
+  branch a0 done(b) second(a,b)
+block second(sa:u64,sb:u64)
+  z0:u64 = const() {"value":0}
+  b0:bool = compare.eq(sb,z0)
+  branch b0 done(sa) both(sa,sb)
+block both(ba:u64,bb:u64)
+  less:bool = compare.lt(ba,bb)
+  branch less done(ba) done(bb)
+block done(d:u64)
+  ret(d)
+end
+fn zl_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn zl_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end
