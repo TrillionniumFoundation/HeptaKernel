@@ -56,14 +56,17 @@ def compose():
 
 
 def build(output, kernel, disjoint, core, resource, task, extended=False, *, timer=None, usercopy=None,
-          descriptor=None, poll=False, snapshot=False):
-    require(not (usercopy or timer or descriptor or poll or snapshot) or extended, "extra providers require --extended")
+          descriptor=None, poll=False, snapshot=False, select=False, anon=None):
+    poll = poll or select
+    require(not (usercopy or timer or descriptor or poll or snapshot or anon) or extended, "extra providers require --extended")
     require(usercopy not in ("task", "directories", "rename"), "need the paired statx usercopy layout")
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     disjoint = disjoint.resolve(strict=True)
     require(digest(disjoint.read_bytes()) == COMPILER, "disjoint profile")
-    if poll:
+    if select:
+        from disk_init_select import compose as frame_source
+    elif poll:
         from disk_init_poll import compose as frame_source
     else:
         frame_source = compose
@@ -71,7 +74,10 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
     (output / "bridge.hepta").write_bytes(source)
     frame = output / "frame.o"
     frame.write_bytes(compile_bridge(disjoint, source))
-    if poll:
+    if select:
+        require(digest(frame.read_bytes()) == "ca8ae4f8841d2b439aea879655088f0ba68bd015af951fe834e1452e9eba4adb",
+                "select frame identity")
+    elif poll:
         require(digest(frame.read_bytes()) == "3819edc00e781dbb8b9fbcb75eb2681cf4ea331797c0207d2ac5770711c0920f",
                 "poll frame identity")
     image = output / "image"
@@ -79,10 +85,11 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
                       resource_compiler=resource, task_compiler=task, directory_rename=usercopy is None,
                       resource_phase=extended, directory_statx=extended and usercopy is None,
                       timer_compiler=timer, usercopy=usercopy, descriptor_compiler=descriptor,
-                      snapshot_compiler=kernel if snapshot else None)
-    extras = int(timer is not None) + int(descriptor is not None) + int(snapshot)
+                      snapshot_compiler=kernel if snapshot else None, anon_compiler=anon)
+    extras = int(timer is not None) + int(descriptor is not None) + int(snapshot) + int(anon is not None)
     count = 104 + extras
     require(link["native_objects"] == count and link["assembly_calls"] == 28 - int(extended) - extras
+            and ("anon_stack" in link) == (anon is not None)
             and ("snapshot_import" in link) == snapshot
             and ("descriptor_activation" in link) == (descriptor is not None)
             and ("timer_handoff" in link) == (timer is not None)
@@ -97,6 +104,8 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
         objects.insert(-1, image / "descriptor-activate.o")
     if snapshot:
         objects.insert(-1, image / "snapshot-import.o")
+    if anon is not None:
+        objects.insert(-1, image / "anon-stack.o")
     if timer is not None:
         objects.insert(-1, image / "timer-handoff.o")
     require(len(objects) == count and objects[26].read_bytes() == frame.read_bytes()
@@ -108,6 +117,8 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
                   providers={p.name: digest(p.read_bytes()) for p in objects})
     if poll:
         result["poll"] = True
+    if select:
+        result["select"] = True
     (output / "compat.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
     return result
 
@@ -121,6 +132,8 @@ if __name__ == "__main__":
     parser.add_argument("--timer-compiler", type=Path, help="also fold in the native timer handoff")
     parser.add_argument("--descriptor-compiler", type=Path, help="construct and activate IDT/TSS from HIA")
     parser.add_argument("--snapshot", action="store_true", help="combine snapshot transfer and import preparation")
+    parser.add_argument("--anon-compiler", type=Path, help="link the Anon-call user stack entry")
+    parser.add_argument("--select", action="store_true", help="include poll, select and pselect6 on resident files")
     parser.add_argument("--poll", action="store_true", help="include zero-timeout regular-file poll and ppoll")
     parser.add_argument("--usercopy", help="paired usercopy profile from disk_init_usercopy_profiles")
     args = parser.parse_args()
@@ -128,4 +141,4 @@ if __name__ == "__main__":
                            args.resource_compiler, args.task_compiler, args.extended,
                            timer=args.timer_compiler, usercopy=args.usercopy,
                            descriptor=args.descriptor_compiler, poll=args.poll,
-                           snapshot=args.snapshot)["link"], sort_keys=True))
+                           snapshot=args.snapshot, select=args.select, anon=args.anon_compiler)["link"], sort_keys=True))
