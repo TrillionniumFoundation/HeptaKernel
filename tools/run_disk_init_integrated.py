@@ -10,6 +10,17 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 
 
+# The launch family shares the same boot prerequisites. The final four
+# columns bind observed boot and query counts independently of the replay.
+# (file profile, boot traces, query boots, traced native calls, guest syscalls)
+LAUNCH = {
+    "launch": ("xattrat", 18, 66, 416, 1912),
+    "fault": ("xattrat", 18, 66, 424, 1912),
+    "ofd": ("ofd_locks", 18, 68, 424, 1978),
+    "callback": ("posix_locks", 20, 70, 514, 2042),
+}
+
+
 def invoke(script, *arguments):
     print("Running", script, flush=True)
     subprocess.run([sys.executable, "-I", "-S", "-B", ROOT / script, *arguments],
@@ -31,10 +42,12 @@ def main():
     mode.add_argument("--request-profile", action="store_true", help="check 96 boots with compact import and inode aliases")
     mode.add_argument("--utimes-profile", action="store_true", help="check 98 boots with explicit file timestamps")
     mode.add_argument("--xattr-profile", action="store_true", help="check 100 boots with user extended attributes")
-    mode.add_argument("--launch-profile", action="store_true", help="check 102 boots with HIA launch and xattrat")
+    for name, (files, nboot, nqueries, _, _) in LAUNCH.items():
+        mode.add_argument("--" + name + "-profile", action="store_const", const=name, dest="launch",
+                          help=f"check {nboot + nqueries + 18} boots with HIA {name} and {files}")
     parser.add_argument("--linux-volume", type=Path, help="directory on a ZERO_RANGE-capable Linux filesystem")
     args = parser.parse_args()
-    uses_block_size = args.utimes_profile or args.xattr_profile or args.launch_profile
+    uses_block_size = args.utimes_profile or args.xattr_profile or bool(args.launch)
     uses_request = args.request_profile or uses_block_size
     uses_snapshot_call = args.snapcall_profile or uses_request
     uses_pages = args.pages_profile or uses_snapshot_call
@@ -63,7 +76,7 @@ def main():
         inputs.append("--with-loader")
     if uses_snapshot_call:
         inputs.append("--with-snapcall")
-    if args.launch_profile:
+    if args.launch:
         inputs.append("--with-launchcall")
     invoke("tools/rebuild_disk_init_compilers.py", *inputs)
     invoke("tools/rebuild_disk_init_compilers.py", *inputs, "--verify")
@@ -99,7 +112,7 @@ def main():
             profile = "pages"
             nboot, nqueries, ncalls, nsys = 16, 52, 326, 1426
         if uses_snapshot_call:
-            file_profile = ("xattrat" if args.launch_profile else "xattr" if args.xattr_profile else
+            file_profile = (LAUNCH[args.launch][0] if args.launch else "xattr" if args.xattr_profile else
                             "utimes" if args.utimes_profile else "hardlinks" if args.request_profile else "tmpfile")
             opts.extend(["--snapcall-compiler", profiles / "snapcall/compiler-rebuilt-2",
                          "--file-profile", file_profile])
@@ -121,10 +134,14 @@ def main():
         if args.xattr_profile:
             profile = "xattr"
             nboot, nqueries, ncalls, nsys = 18, 64, 412, 1862
-        if args.launch_profile:
+        if args.launch:
+            profile = args.launch
+            _, nboot, nqueries, ncalls, nsys = LAUNCH[profile]
             opts.extend(["--launch-compiler", profiles / "launchcall/compiler-rebuilt-2"])
-            profile = "launch"
-            nboot, nqueries, ncalls, nsys = 18, 66, 416, 1912
+            if profile != "launch":
+                opts.extend(["--fault-compiler", kernel])
+            if profile == "callback":
+                opts.append("--callback-exit")
         invoke("tools/build_disk_init_compat.py", *common, *opts)
         invoke("tests/replay_disk_init_compat.py", "--build", image, "--qemu", qemu,
                "--profile", profile, *oracle)
