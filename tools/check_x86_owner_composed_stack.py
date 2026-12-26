@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Synchronous linked stack bounds for nine opt-in RF IRQ compositions."""
+"""Synchronous linked stack bounds for ten opt-in RF IRQ compositions."""
 import argparse
 from hashlib import sha256
 import json
@@ -10,6 +10,7 @@ import struct
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_x86_owner_live_stack as temporary
 import build_x86_owner_pt_regs as registers
 import build_x86_owner_boot_context as context
 import build_x86_owner_boot_memory as discovery
@@ -22,6 +23,7 @@ import inspect_x86_owner_current_frame_stack as inspector
 from build_x86_owner_deferred_observe import ROOT, checked, require
 
 PROFILES = {
+    '5c924e1fc056cfdcad29d4a1257b9d9a998b680a660c6248f6c48a4b4f81ae48': 'live',
     '9a766fa83f61eb93b426dc0ca78bd70c4be5edb888add37157f72a27589fb8e9': 'observer',
     '2ca94427f387096168631e508c3c6c6c54bcf2281cd17ae95734d6d7b33ae192': 'publication',
     'da8f1e96e185e47c7636601b80ec1a09f2db41ef65a14ce569cefdd67b43989b': 'terminal',
@@ -62,6 +64,7 @@ REGISTER_PROVIDERS = {
     'bootmap': '444085224515ff31e084ff1acfc778ffac0818a7898ed0a7162807ad1eb70f26',
     'regs': 'b3721383560dbebfaa6fee83602bb3abd1818e1e1e309f12925877bf0f178e0c',
 }
+LIVE_PROVIDERS = {**REGISTER_PROVIDERS, 'live': 'b5c20ab6fbf7ef91209176375deae3b8540d787f49c484fdb7c10d632f63fb0b'}
 
 
 def terminal_paths(base, symbols, assembly, analyzer, native):
@@ -157,9 +160,17 @@ def fresh_paths(base, names, assembly, native):
         job_exports.update(symbol for _, symbol, _ in discovery.CORE.values())
     if 'owner_regs_page' in names:
         job_exports.update(registers.EXPORTS)
+    with_stack = 'owner_live_phase' in names
+    samples = {}
+    if with_stack:
+        job_exports.update(('hia_owner_live_arm', 'hia_owner_live_scrub'))
+        samples = {names['owner_live_' + key]: role for key, role in
+                   (('before', 'job'), ('sample', 'temporary'), ('after', 'job'))}
     page_sites = set()
     live = [(names['owner_reuse_begin'], 'control')]
     seen, calls = {}, {'control': {}, 'job': {}}
+    if with_stack:
+        calls['temporary'] = {}
     switched = set()
     while live:
         pos, stack = live.pop()
@@ -176,6 +187,8 @@ def fresh_paths(base, names, assembly, native):
             target = base.direct_target(ins)
             target = targets.get(target, target)
             roles = job_exports if stack == 'job' else control_exports
+            if stack == 'temporary':
+                roles = {'hia_owner_live_check'}
             key, = [name for name in roles if names[name] == target]
             calls[stack][key] = 8 + native.function(target)['bytes']
             if key == 'hia_owner_pmm_page':
@@ -193,6 +206,24 @@ def fresh_paths(base, names, assembly, native):
                 live.append((target, stack))
             if op == 'jmp':
                 continue
+        elif pos in samples:
+            # PUSHFQ and POP RCX are adjacent, with an eight-byte transient
+            # charge fully discharged before the next native call.
+            pop = assembly[ins.following]
+            require(samples[pos] == stack and ins.raw == b'\x9c' and pop.raw == b'\x59' and
+                    assembly[pop.following].operation == 'call', 'flags sample geometry')
+            live.append((pop.following, stack))
+            continue
+        elif with_stack and pos == names['owner_live_switch']:
+            saved = assembly[pos-3]
+            require(stack == 'job' and saved.raw == b'\x48\x89\xe5' and seen.get(pos-3) == 'job' and
+                    ins.raw == b'\x48\x89\xc4' and ins.following == names['owner_live_entered'],
+                    'temporary stack activation')
+            stack = 'temporary'
+        elif with_stack and pos == names['owner_live_checked']:
+            require(stack == 'temporary' and ins.raw == b'\x48\x89\xec' and
+                    ins.following == names['owner_live_returned'], 'retained stack restoration')
+            stack = 'job'
         elif op == 'lea' and args.startswith('rsp,'):
             require(stack == 'job' and ins.raw == b'\x48\x8d\x25' + struct.pack(
                     '<i', names['stack64_top'] - ins.following), 'bad accounting stack change')
@@ -215,8 +246,16 @@ def fresh_paths(base, names, assembly, native):
     # execute with IF clear and a stopped timer.
     peak = max(calls['job'].values()) + 160
     require(peak <= 16384 and max(calls['control'].values()) <= 8192, 'accounting stack limit')
-    return {'calls': calls, 'task_peak_including_retained_frame': peak,
-            'control_peak': max(calls['control'].values())}
+    result = {'calls': calls, 'task_peak_including_retained_frame': peak,
+              'control_peak': max(calls['control'].values())}
+    if with_stack:
+        require(all(seen.get(pos) == role for pos, role in samples.items()) and
+                set(calls['temporary']) == {'hia_owner_live_check'}, 'temporary stack coverage')
+        charge = max(8, calls['temporary']['hia_owner_live_check'])
+        require(names['owner_pmm_end'] - names['owner_regs_page'] == 4096 and charge <= 4096-256,
+                'temporary stack reaches guard or register image')
+        result.update(temporary_peak=charge, temporary_capacity=4096-256)
+    return result
 
 
 
@@ -235,21 +274,22 @@ def prove(folder):
     digest = sha256(code['data']).hexdigest()
     require(digest in PROFILES, 'unknown linked code')
     profile = PROFILES[digest]
-    count = {'observer': 5, 'publication': 6, 'terminal': 7, 'reuse': 8, 'transition': 9, 'pmm': 11, 'discovery': 14, 'context': 15, 'registers': 16}[profile]
+    count = {'observer': 5, 'publication': 6, 'terminal': 7, 'reuse': 8, 'transition': 9, 'pmm': 11, 'discovery': 14, 'context': 15, 'registers': 16, 'live': 17}[profile]
     publish = terminal.publish
     observer = publish.parent
     expected = {'observer': observer.replace_span(observer.frozen_caller()),
                 'publication': publish.caller(), 'terminal': terminal.caller(),
                 'reuse': reuse.caller(), 'transition': transition.caller(),
                 'pmm': pmm.caller(), 'discovery': discovery.caller(),
-                'context': context.caller(), 'registers': registers.caller()}[profile]
+                'context': context.caller(), 'registers': registers.caller(), 'live': temporary.caller()}[profile]
     require((folder / 'caller.S').read_text() == expected, 'caller source')
     {'observer': observer.check_layout, 'publication': publish.layout,
      'terminal': terminal.layout, 'reuse': reuse.layout, 'transition': transition.layout,
-     'pmm': pmm.layout, 'discovery': discovery.layout, 'context': context.layout, 'registers': registers.layout}[profile](names)
+     'pmm': pmm.layout, 'discovery': discovery.layout, 'context': context.layout, 'registers': registers.layout, 'live': temporary.layout}[profile](names)
     # Relocations overwrite their input bytes. Bind those bytes as well as
     # replaying every relocation against each loaded image.
     caller_pin = {
+        'live': '51cb0ba1b4c5b3222ba81edd1aeaa8790c3a000e1b4961f7ac7ce0e986427a06',
         'observer': '696fd07a10eef6df901e125106e32a397a0d86c678c07603b10207507d7d8a73',
         'publication': '468dc7ba837542e477736715c44bb851836e8bd93115f5edf5342a018abd09a4',
         'terminal': '2bc036981ee8c87b0f17e061c2251640bf5b5d19dd2ba45dfc3a4a6a0323026b',
@@ -281,7 +321,7 @@ def prove(folder):
     native_code, exports, spans = {}, set(), []
     starts = {}
     providers = {'discovery': DISCOVERY_PROVIDERS, 'context': CONTEXT_PROVIDERS,
-                 'registers': REGISTER_PROVIDERS}.get(profile, PROVIDERS)
+                 'registers': REGISTER_PROVIDERS, 'live': LIVE_PROVIDERS}.get(profile, PROVIDERS)
     for key, pin in list(providers.items())[:count]:
         path = folder / (key + '.o')
         checked(path, pin)
@@ -324,14 +364,14 @@ def prove(folder):
             'unbound 32-bit or 64-bit setup')
     lo, hi = names['long64'], spans[0][0]
     assembly = base.decode(linked.bytes_at(images[0], lo, hi - lo), lo, decoder)
-    if profile in ('discovery', 'context', 'registers'):
+    if profile in ('discovery', 'context', 'registers', 'live'):
         capture = assembly[lo + len(setup)]
         require(capture.raw == b'\x89\x1d' + struct.pack(
             '<i', names['owner_boot_meta'] - capture.following), 'Multiboot EBX capture')
     caller = linked.CallerAnalyzer(base, assembly, lo, hi, native, exports, names)
     boot = caller.function(lo + len(setup), 0, False)
     initial_calls = {}
-    if profile in ('context', 'registers'):
+    if profile in ('context', 'registers', 'live'):
         for key in ('hia_owner_boot_prepare', 'hia_owner_lease_initialize', 'hia_owner_boot_commit'):
             site, = [call for call in boot['calls'] if call['target'] == names[key]]
             require(site['caller_debt'] == 0, 'boot ownership stack')

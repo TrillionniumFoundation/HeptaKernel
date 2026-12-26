@@ -71,14 +71,15 @@ def check_work(states, names, token, sp, word, read):
     require(read(log, 176) == pt_regs(read(sp, 160)), 'IDT register image differs from hardware frame')
 
 
-def jobs(driver, built, raw, n, cpu, msr, ticks, word, read):
+def jobs(driver, built, raw, n, cpu, msr, ticks, word, read, *,
+         work=(WORK, check_work, previous.EARLY)):
     names = built['binding']['symbols']
     require(word('resume_rsp') == names['stack64_top'] and word('schedule_guard_lo') == 0x76543210 and
             word('schedule_guard_hi') == 0x11223344, 'boot continuation stack or schedule guards')
     retired.deferred.check_irq_banners(driver.evidence, raw, n)
     replay = boot.bootstrap(driver, built, raw, cpu)
     trace = transition.jobs(driver, built, replay, n, cpu, msr, ticks, word, read,
-                            work=(WORK, check_work, previous.EARLY))
+                            work=work)
     first, second = names['owner_pmm_work'], names['owner_regs_page']
     state = struct.pack('<14Q', 3544385890552728392, 1, 1, 40, 105, 3552580688320940353,
                         2, first, 0, 2, 0, 0, 0, 0)
