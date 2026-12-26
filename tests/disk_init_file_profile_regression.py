@@ -17,7 +17,8 @@ from build_disk_init_credential_queries import require
 PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
             "mknod", "memfd", "tmpfile", "linkat", "hardlinks", "utimes", "xattr", "xattrat",
             "ofd_locks", "posix_locks", "fcntl_owner", "file_status", "nonblock_open",
-            "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow", "memfd_exec")
+            "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow",
+            "memfd_exec", "open_status")
 
 
 def workloads(profile="file-create"):
@@ -94,6 +95,9 @@ def workloads(profile="file-create"):
     if stage >= 24:
         import test_disk_init_memfd_exec as execution
         result["memfd_exec"] = execution.workload
+    if stage >= 25:
+        import test_disk_init_open_status as flags
+        result["open_status"] = flags.workload
     return result
 
 
@@ -107,7 +111,7 @@ def host_checks(library, profile="file-create"):
 
 def _host_checks(library, stage):
     prior = how.host_checks(library, files=True, creation=stage >= 2, tmpfile=stage >= 7,
-                            nonblock=stage >= 17)
+                            nonblock=stage >= 17, nofollow=stage >= 25)
     # The newer campaigns already exercise named creation and flock.
     # Reuse their observations when constructing the cumulative result.
     nodes = anon = temporary = published = aliases = None
@@ -199,4 +203,7 @@ def _host_checks(library, stage):
     if stage >= 24:
         import test_disk_init_memfd_exec as execution
         nested = dict(frames=execution.host_checks(library)["frames"], retained=nested)
+    if stage >= 25:
+        import test_disk_init_open_status as flags
+        nested = dict(frames=flags.host_checks(library)["frames"], retained=nested)
     return nested

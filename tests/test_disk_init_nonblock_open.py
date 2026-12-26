@@ -41,7 +41,7 @@ def prepare(ns, free, *, mask=0o022):
     ns.ctx[FLAGS - 8:FLAGS + 72] = b"previous" + bytes(64) + b"adjacent"
 
 
-def verify(ns, nr, flags, *, name=b"alpha", mode=0, mask=0o022, rc=0):
+def verify(ns, nr, flags, *, name=b"alpha", mode=0, mask=0o022, rc=0, stored=None):
     user = bytearray(frames.PAGE)
     user[7:8 + len(name)] = name + b"\0"
     ptr = BASE + 7
@@ -81,7 +81,7 @@ def verify(ns, nr, flags, *, name=b"alpha", mode=0, mask=0o022, rc=0):
         struct.pack_into("<4Q", ctx, GRAPH, 1, 1, access, 0)
         struct.pack_into("<2Q", ctx, GRAPH + 256, 1, int(bool(flags & os.O_CLOEXEC)))
         struct.pack_into("<6Q", ctx, GRAPH + 384, 1, 1, 0, access, flags & APPEND, 1)
-        struct.pack_into("<Q", ctx, FLAGS, flags & NONBLOCK)
+        struct.pack_into("<Q", ctx, FLAGS, flags & NONBLOCK if stored is None else stored)
         if fresh or anonymous or flags & os.O_TRUNC:
             base = GRAPH + 768
             prior, length = struct.unpack_from("<2Q", ctx, base)

@@ -35,7 +35,7 @@ def fixture(ns, **options):
     ns.ctx[FLAGS - 8:FLAGS + 72] = b"previous" + bytes(64) + b"adjacent"
 
 
-def verify(ns, fd, cmd, rc=0, *, arg=0, pos=115, pointer=None):
+def verify(ns, fd, cmd, rc=0, *, arg=0, pos=115, pointer=None, stored=None):
     page = bytearray(frames.PAGE)
     value = BASE + pos if cmd == FIONBIO else TAG | (arg & 0xffffffff)
     if pointer is not None:
@@ -66,7 +66,7 @@ def verify(ns, fd, cmd, rc=0, *, arg=0, pos=115, pointer=None):
             if old != arg & APPEND:
                 struct.pack_into("<Q", ctx, ofd_at + 32, arg & APPEND)
                 struct.pack_into("<Q", ctx, ofd_at, generation + 1)
-        struct.pack_into("<Q", ctx, field, extra)
+        struct.pack_into("<Q", ctx, field, extra if stored is None else stored)
     for i, (buf, data) in enumerate(zip(buffers, (struct.pack("<20Q", *frame), page, ctx),
                                         strict=True)):
         require(buf.raw[:64] == buf.raw[-64:] == frames.CANARY, "canary")
