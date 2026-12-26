@@ -135,3 +135,65 @@ retained in the operator diagnostic directories. Neither failed observation is
 relabelled as a successful build. Stack capacity, the 438 frozen frame cases,
 the linked IRQ caller, EOI, IRET and later IRQ recapture are separate execution
 gates; component compilation alone supplies no credit for them.
+
+## Actual original-address predicate execution
+
+The follow-on host campaign executed all 438 frozen `f27` cases against the
+complete native object above. It observed 64 returns of one and 374 returns of
+zero. All 230 admitted frame mappings retained the exact 160-byte frame and
+64 adjacent canary bytes; 208 numeric refusals added no frame mapping. No case
+was excluded or relocated. The dynamic shared-library binding and the actual
+loaded 94,510-byte code region were checked against the whole native object.
+
+The worker uses `MAP_FIXED_NOREPLACE`, with outer `PROT_NONE` pages, and retains
+the host's mapping policy. An earlier run under the primary runtime Python
+encountered existing mappings around 2 MiB and recorded exclusions. The complete
+run used the already installed `/usr/bin/python3`, whose existing address space
+left every original fixture address available. The host's `mmap_min_addr` was
+4,096 throughout this work; no policy adjustment was made.
+
+[The native-case summary](../validation/owner-current-frame-native-cases-20261226/summary.json)
+records the exact fixture and mathematical expectation hashes, actual command,
+observations, invocation journal, shared-library binding and saved readback.
+Eight deliberate saved-data corruptions were rejected after their file receipts
+were recomputed: full-width return, argument address, frame byte, canary byte,
+omitted case, omitted return record, shared code and loaded-code digest.
+The accompanying evidence archive retains all original observations.
+
+Fresh and saved full-corpus targets are available:
+
+```sh
+make -f tools/x86_owner_current_frame_v1_native.mk native-owner-current-frame-cases
+make -f tools/x86_owner_current_frame_v1_native.mk verify-owner-current-frame-cases
+```
+
+The make targets require all 438 cases and zero exclusions. The underlying
+diagnostic runner can report an explicit host subset if existing mappings or
+the host's unchanged mapping policy prevent a case. Such a subset does not
+satisfy the complete-corpus make target.
+
+## Actual linked caller stack bounds
+
+The separate additive stack check binds both complete images, all four whole
+native objects, 197 caller relocations, and the original 202-byte 32-bit and
+17-byte 64-bit setup. It analyzes the frozen caller's complete bootstrap,
+callback, task loops, EOI and initial restore paths.
+
+| Path | Live stack bound | Fixed capacity | Spare bytes |
+| --- | ---: | ---: | ---: |
+| Complete bootstrap | 7,520 | 8,192 | 672 |
+| Ordinary task IRQ | 9,824 | 16,384 | 6,560 |
+| IRQ with conservative diagnostic push/alignment | 9,840 | 16,384 | 6,544 |
+
+Thirteen independent assembly-fixture tests, seven actual copied-object controls
+and seven complete copied-image controls passed. See
+[the complete stack publication](../validation/owner-current-frame-20261226/STACK_AND_ADMISSION.md).
+These are machine-code bounds under the stated one-BSP and interrupt assumptions.
+
+The first actual interrupt campaign exposed a separate execution problem in
+the retained IRQ provider: it refuses RF bit 16 in the captured hardware frame
+and reaches its original `UD2` guard before the owner callback. That failed
+campaign is retained. The repository's separately locked RF-preserving provider
+is being qualified as a successor; no earlier failed execution is counted as
+successful, and neither host predicate execution nor stack analysis alone closes
+the real IRQ scheduling gate.

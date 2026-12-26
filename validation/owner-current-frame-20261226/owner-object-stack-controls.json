@@ -1,0 +1,322 @@
+{
+  "all_inputs_reread": true,
+  "altered_object_executions": 0,
+  "baseline": {
+    "bytes": 31875,
+    "path": "/tmp/heptakernel-f6ac-owner/object-stack-controls-local-r1/baseline.json",
+    "sha256": "76cc5e020ab7a51fd7f92fb30acdf53aa4a4ba1ff16fc5caf99709b1f0b4d82e"
+  },
+  "complete_runtime_stack_qualified": false,
+  "control_count": 7,
+  "controls": [
+    {
+      "expected_hashes_refreshed_for_mutant": true,
+      "expected_refusal": "owner export inventory differs",
+      "inputs": {
+        "irq": {
+          "bytes": 1176,
+          "path": "/tmp/heptakernel-f6ac-owner/object-stack-controls-local-r1/complete-owner-inventory/irq.o",
+          "sha256": "f42b5bc59894dd99ec6bbb42f01e9ea2da4843931103e8438717cb9cb415331a"
+        },
+        "owner": {
+          "bytes": 95616,
+          "path": "/tmp/heptakernel-f6ac-owner/object-stack-controls-local-r1/complete-owner-inventory/owner.o",
+          "sha256": "650ed989b9548ef07db4b54b2e2653087aae43b8847bd276d6324d019ce5c8c8"
+        }
+      },
+      "name": "complete-owner-inventory",
+      "observed_refusal": "owner export inventory differs",
+      "patch": {
+        "file_offset": 95153,
+        "new_hex": "7a",
+        "old_hex": "68"
+      },
+      "status": "PASS"
+    },
+    {
+      "expected_hashes_refreshed_for_mutant": true,
+      "expected_refusal": "native target lacks supported frame entry",
+      "inputs": {
+        "irq": {
+          "bytes": 1176,
+          "path": "/tmp/heptakernel-f6ac-owner/object-stack-controls-local-r1/canonical-frame-entry/irq.o",
+          "sha256": "f42b5bc59894dd99ec6bbb42f01e9ea2da4843931103e8438717cb9cb415331a"
+        },
+        "owner": {
+          "bytes": 95616,
+          "path": "/tmp/heptakernel-f6ac-owner/object-stack-controls-local-r1/canonical-frame-entry/owner.o",
+          "sha256": "6c6bc0c466ffaa613ee3c23884a5abfb352cce0a2f646a733a82a3dda6b2d21c"
+        }
+      },
+      "name": "canonical-frame-entry",
+      "observed_refusal": "native target lacks supported frame entry at 0x170d5",
+      "patch": {
+        "file_offset": 94485,
+        "new_hex": "90",
+        "old_hex": "55"
+      },
+      "status": "PASS"
+    },
+    {
+      "expected_hashes_refreshed_for_mutant": true,
+      "expected_refusal": "unsupported instruction",
+      "inputs": {
+        "irq": {
+          "bytes": 1176,
+          "path": "/tmp/heptakernel-f6ac-owner/object-stack-controls-local-r1/qualified-atomic-encoding/irq.o",
+          "sha256": "f42b5bc59894dd99ec6bbb42f01e9ea2da4843931103e8438717cb9cb415331a"
+        },
+        "owner": {
+          "bytes": 95616,
+          "path": "/tmp/heptakernel-f6ac-owner/object-stack-controls-local-r1/qualified-atomic-encoding/owner.o",
+          "sha256": "9588bbb5abab70244ed754d520a6fe6085a5a25511576deabae975cf0fc68d84"
+        }
+      },
+      "name": "qualified-atomic-encoding",
+      "observed_refusal": "unsupported instruction at 0x6b9: cmpxchg QWORD PTR [rdx],rcx",
+      "patch": {
+        "file_offset": 1784,
+        "new_hex": "90",
+        "old_hex": "f0"
+      },
+      "status": "PASS"
+    },
+    {
+      "expected_capacity_failure": "f19_boot",
+      "expected_hashes_refreshed_for_mutant": true,
+      "inputs": {
+        "irq": {
+          "bytes": 1176,
+          "path": "/tmp/heptakernel-f6ac-owner/object-stack-controls-local-r1/bootstrap-capacity/irq.o",
+          "sha256": "f42b5bc59894dd99ec6bbb42f01e9ea2da4843931103e8438717cb9cb415331a"
+        },
+        "owner": {
+          "bytes": 95616,
+          "path": "/tmp/heptakernel-f6ac-owner/object-stack-controls-local-r1/bootstrap-capacity/owner.o",
+          "sha256": "29ddd8d00e9d2a96cc5ce8414a695fbb80a0c72ab9b86773f9ee49e245e3a7a5"
+        }
+      },
+      "name": "bootstrap-capacity",
+      "observed_bounds": {
+        "boot_f19_bytes": 40144,
+        "boot_stack_bytes": 8192,
+        "boot_unused_after_f19_bytes": -31952,
+        "caller_source": "tests/fixtures/x86_owner_current_frame_caller_v1.S",
+        "caller_source_sha256": "372c02b756f1343fc33c905d24b66b9883e60570fbdf3f92cc958830c3b3f587",
+        "fits_stated_capacities": {
+          "f19_boot": false,
+          "f21": true,
+          "f26": true,
+          "f27": true
+        },
+        "preconditions": [
+          "Fixed no-stack-use task enters with a 16-byte aligned task stack top",
+          "A no-error-code long-mode IRQ contributes exactly the retained 40-byte hardware frame",
+          "Raw IRQ export and its GS callback descriptor bind to the actual caller",
+          "irq_dispatch preserves exactly rbp/r12/r13 with three pushes",
+          "f21, f27 and f26 are separate calls; no extra live frame is introduced",
+          "Initial f19 is called on the stated 8192-byte bootstrap stack"
+        ],
+        "remaining_proofs": [
+          "linked ELF binding",
+          "actual callback instruction and call binding",
+          "timer EOI f4 transitive bound",
+          "whole bootstrap path bound",
+          "fault/NMI/SMI and other CPU exclusion or separate bounds",
+          "real IRQ, frame lifetime and physical ownership qualification"
+        ],
+        "task_owner_call_bytes": {
+          "f21": 5952,
+          "f26": 9824,
+          "f27": 4864
+        },
+        "task_stack_bytes": 16384,
+        "task_unused_bytes": {
+          "f21": 10432,
+          "f26": 6560,
+          "f27": 11520
+        }
+      },
+      "patch": {
+        "file_offset": 94067,
+        "new_hex": "00800000",
+        "old_hex": "90000000"
+      },
+      "status": "PASS"
+    },
+    {
+      "expected_capacity_failure": "f26",
+      "expected_hashes_refreshed_for_mutant": true,
+      "inputs": {
+        "irq": {
+          "bytes": 1176,
+          "path": "/tmp/heptakernel-f6ac-owner/object-stack-controls-local-r1/task-capacity/irq.o",
+          "sha256": "f42b5bc59894dd99ec6bbb42f01e9ea2da4843931103e8438717cb9cb415331a"
+        },
+        "owner": {
+          "bytes": 95616,
+          "path": "/tmp/heptakernel-f6ac-owner/object-stack-controls-local-r1/task-capacity/owner.o",
+          "sha256": "fe34b8a43d7ec5b9a0cd6f0289cd57824be475a48b6773efb9743d534d291d92"
+        }
+      },
+      "name": "task-capacity",
+      "observed_bounds": {
+        "boot_f19_bytes": 7520,
+        "boot_stack_bytes": 8192,
+        "boot_unused_after_f19_bytes": 672,
+        "caller_source": "tests/fixtures/x86_owner_current_frame_caller_v1.S",
+        "caller_source_sha256": "372c02b756f1343fc33c905d24b66b9883e60570fbdf3f92cc958830c3b3f587",
+        "fits_stated_capacities": {
+          "f19_boot": true,
+          "f21": true,
+          "f26": false,
+          "f27": true
+        },
+        "preconditions": [
+          "Fixed no-stack-use task enters with a 16-byte aligned task stack top",
+          "A no-error-code long-mode IRQ contributes exactly the retained 40-byte hardware frame",
+          "Raw IRQ export and its GS callback descriptor bind to the actual caller",
+          "irq_dispatch preserves exactly rbp/r12/r13 with three pushes",
+          "f21, f27 and f26 are separate calls; no extra live frame is introduced",
+          "Initial f19 is called on the stated 8192-byte bootstrap stack"
+        ],
+        "remaining_proofs": [
+          "linked ELF binding",
+          "actual callback instruction and call binding",
+          "timer EOI f4 transitive bound",
+          "whole bootstrap path bound",
+          "fault/NMI/SMI and other CPU exclusion or separate bounds",
+          "real IRQ, frame lifetime and physical ownership qualification"
+        ],
+        "task_owner_call_bytes": {
+          "f21": 5952,
+          "f26": 42464,
+          "f27": 4864
+        },
+        "task_stack_bytes": 16384,
+        "task_unused_bytes": {
+          "f21": 10432,
+          "f26": -26080,
+          "f27": 11520
+        }
+      },
+      "patch": {
+        "file_offset": 94413,
+        "new_hex": "00800000",
+        "old_hex": "80000000"
+      },
+      "status": "PASS"
+    },
+    {
+      "expected_hashes_refreshed_for_mutant": true,
+      "expected_refusal": "raw IRQ export bytes differ",
+      "inputs": {
+        "irq": {
+          "bytes": 1176,
+          "path": "/tmp/heptakernel-f6ac-owner/object-stack-controls-local-r1/raw-irq-callback-register/irq.o",
+          "sha256": "b6a9dc345d1d3ff443b81dff16ea9427372a2f4554d7a8b12a937dff72e85ee5"
+        },
+        "owner": {
+          "bytes": 95616,
+          "path": "/tmp/heptakernel-f6ac-owner/object-stack-controls-local-r1/raw-irq-callback-register/owner.o",
+          "sha256": "605b390c472448427269ddbadef2db9af6b5eb355357ce02a04cca3816dbc19a"
+        }
+      },
+      "name": "raw-irq-callback-register",
+      "observed_refusal": "raw IRQ export bytes differ",
+      "patch": {
+        "file_offset": 370,
+        "new_hex": "ffd1",
+        "old_hex": "ffd0"
+      },
+      "status": "PASS"
+    },
+    {
+      "expected_hashes_refreshed_for_mutant": true,
+      "expected_refusal": "raw IRQ export bytes differ",
+      "inputs": {
+        "irq": {
+          "bytes": 1176,
+          "path": "/tmp/heptakernel-f6ac-owner/object-stack-controls-local-r1/raw-irq-selected-stack/irq.o",
+          "sha256": "723b04cc831853a987300f9ea818bd736a70ba6ea8f6118fc591ff4f112dee02"
+        },
+        "owner": {
+          "bytes": 95616,
+          "path": "/tmp/heptakernel-f6ac-owner/object-stack-controls-local-r1/raw-irq-selected-stack/owner.o",
+          "sha256": "605b390c472448427269ddbadef2db9af6b5eb355357ce02a04cca3816dbc19a"
+        }
+      },
+      "name": "raw-irq-selected-stack",
+      "observed_refusal": "raw IRQ export bytes differ",
+      "patch": {
+        "file_offset": 555,
+        "new_hex": "4889cc",
+        "old_hex": "4889c4"
+      },
+      "status": "PASS"
+    }
+  ],
+  "decoder": {
+    "bytes": 396336,
+    "path": "/usr/bin/x86_64-linux-gnu-objdump",
+    "sha256": "96afb8521834982d0e711b5d6e9785252bf82129fb0106b93a6bd54d83fae11f",
+    "version": "GNU objdump (GNU Binutils for Debian) 2.44"
+  },
+  "guest_executions": 0,
+  "original_inputs": {
+    "/tmp/heptakernel-f6ac-local/owner-native-r1/owner-current-frame.o": {
+      "bytes": 95616,
+      "path": "/tmp/heptakernel-f6ac-local/owner-native-r1/owner-current-frame.o",
+      "sha256": "605b390c472448427269ddbadef2db9af6b5eb355357ce02a04cca3816dbc19a"
+    },
+    "/tmp/heptakernel-f6ac-owner/tests/x86_owner_current_frame_stack_controls.py": {
+      "bytes": 7566,
+      "path": "/tmp/heptakernel-f6ac-owner/tests/x86_owner_current_frame_stack_controls.py",
+      "sha256": "34691c522c641a30b34c9cffc173ce61516a5cc3185a5b30dfe3845d29daf44a"
+    },
+    "/tmp/heptakernel-f6ac-owner/tools/inspect_x86_owner_current_frame_stack.py": {
+      "bytes": 11862,
+      "path": "/tmp/heptakernel-f6ac-owner/tools/inspect_x86_owner_current_frame_stack.py",
+      "sha256": "5f879bfd3ea5a3135ec4c543a92c5ef0ae69728a5a67e6cac16409ce58412efa"
+    },
+    "/tmp/heptakernel-f6ac-toolchain/compiler-local-r1/kernel-irq.o": {
+      "bytes": 1176,
+      "path": "/tmp/heptakernel-f6ac-toolchain/compiler-local-r1/kernel-irq.o",
+      "sha256": "f42b5bc59894dd99ec6bbb42f01e9ea2da4843931103e8438717cb9cb415331a"
+    }
+  },
+  "schema": "heptakernel.owner-current-frame-object-stack-controls.v1",
+  "source_inputs": {
+    "/tmp/heptakernel-f6ac-local/HeptaKernel/compatibility/disk-init-boot-stack-abi.json": {
+      "bytes": 2251,
+      "path": "/tmp/heptakernel-f6ac-local/HeptaKernel/compatibility/disk-init-boot-stack-abi.json",
+      "sha256": "a56f11dccf46619b02291ae567058284c8d0a8d7bd6e8bf86cc1b863d1134972"
+    },
+    "/tmp/heptakernel-f6ac-local/HeptaKernel/tests/test_disk_init_boot_stack.py": {
+      "bytes": 17006,
+      "path": "/tmp/heptakernel-f6ac-local/HeptaKernel/tests/test_disk_init_boot_stack.py",
+      "sha256": "84ead6c52edc48ccfa2c3457051d811ce39f3d8a0ad54efbf8285827109bab6b"
+    },
+    "/tmp/heptakernel-f6ac-local/HeptaKernel/tests/test_disk_init_boot_stack_repeat_decode.py": {
+      "bytes": 5264,
+      "path": "/tmp/heptakernel-f6ac-local/HeptaKernel/tests/test_disk_init_boot_stack_repeat_decode.py",
+      "sha256": "8b9e27cf3cd0d97613ac43fb63df71513bd16a64b58243bbce656560cce1db3d"
+    },
+    "/tmp/heptakernel-f6ac-local/HeptaKernel/tests/virtio_blk_legacy_support.py": {
+      "bytes": 30195,
+      "path": "/tmp/heptakernel-f6ac-local/HeptaKernel/tests/virtio_blk_legacy_support.py",
+      "sha256": "5d7766e71206871ed1248eac88a279e4a98acc8a9e5b630f3bd7751ea271bdab"
+    },
+    "/tmp/heptakernel-f6ac-local/HeptaKernel/tools/check_disk_init_boot_stack.py": {
+      "bytes": 33004,
+      "path": "/tmp/heptakernel-f6ac-local/HeptaKernel/tools/check_disk_init_boot_stack.py",
+      "sha256": "5a91d2da50399ad05544a6dc4bb3982d6e9255ecf958be374f3b9f6fe840b0bb"
+    },
+    "/tmp/heptakernel-f6ac-owner/tools/inspect_x86_owner_current_frame_stack.py": {
+      "bytes": 11862,
+      "path": "/tmp/heptakernel-f6ac-owner/tools/inspect_x86_owner_current_frame_stack.py",
+      "sha256": "5f879bfd3ea5a3135ec4c543a92c5ef0ae69728a5a67e6cac16409ce58412efa"
+    }
+  },
+  "status": "PASS"
+}
