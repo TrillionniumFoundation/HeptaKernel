@@ -40,6 +40,7 @@ EXTRA = {
     "statfs": (7228, 326),
     "flock": (4049, 826),
     "sigmask": (8324, 1034),
+    "signal-wait": (8474, 1638),
 }
 
 
@@ -61,6 +62,7 @@ def verify(build):
     admit = "capture_admit" in link
     execute = "exec_result" in link
     anon = "anon_stack" in link
+    transfer = "loader_context" in link
     context = "context_sha256" in link.get("anon_stack", {})
     timer = "timer_handoff" in link
     stop = "stop_outcome" in link
@@ -69,7 +71,7 @@ def verify(build):
     snapshot = "snapshot_import" in link
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
-            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer
+            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer
             and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
@@ -143,6 +145,15 @@ def verify(build):
                 and info["previous_sha256"] == matrix.hash_file(objects[81])
                 and (info["admitted_records"], info["admitted_relocations"]) == (11, 6),
                 "exec identity")
+    if transfer:
+        import disk_init_loader_context as loader
+        objects.insert(-1, image / "loader-context.o")
+        info = link["loader_context"]
+        retirement = loader.private_binding(objects[99], objects[-2])
+        require(context and info["object_sha256"] == matrix.hash_file(objects[-2])
+                and info["source_sha256"] == matrix.hash_file(image / "loader-context.hepta") == digest(loader.source())
+                and info["previous_sha256"] == loader.PARENT == matrix.hash_file(objects[99])
+                and all(info[k] == v for k, v in retirement.items()), "loader identity")
     if timer:
         import disk_init_timer_handoff as handoff
         objects.insert(-1, image / "timer-handoff.o")
@@ -199,7 +210,10 @@ def host(library, extra, volume):
         if files:
             from disk_init_file_profile_regression import host_checks
             if "sigmask" in extra:
-                nested = dict(frames=extra["sigmask"].host_checks(library), retained=host_checks(library, "flock"))
+                nested = host_checks(library, "flock")
+                for name in ("sigmask", "signal-wait"):
+                    if name in extra:
+                        nested = dict(frames=extra[name].host_checks(library), retained=nested)
             else:
                 nested = host_checks(library, next(reversed(extra)))
         else:
@@ -268,7 +282,7 @@ def campaign(build, output, wrapper, replay, volume=None):
     if "file-rename" in extra:
         from types import SimpleNamespace
         from disk_init_file_profile_regression import workloads
-        for family, func in workloads("flock" if selection == "sigmask" else selection).items():
+        for family, func in workloads("flock" if "sigmask" in extra else selection).items():
             require(family in families, "missing file family")
             families[family] = SimpleNamespace(workload=func)
     elif "file-modes" in extra:
