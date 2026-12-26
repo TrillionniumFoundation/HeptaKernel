@@ -147,10 +147,12 @@ def verify(build):
         import disk_init_import_exec as importer
         objects.insert(-1, image / "import-exec.o")
         info = link["exec_result"]
+        initializes = info.get("initializes_request", False)
+        expected = importer.INITIALIZED_OBJECT if initializes else importer.OBJECT
         hashes = [matrix.hash_file(objects[i]) for i in (-2, *importer.OBJECT_INDICES)]
-        require(execute and info["object_sha256"] == hashes[0] == importer.OBJECT
+        require(execute and info["object_sha256"] == hashes[0] == expected
                 and info["compiler_sha256"] == importer.COMPILER and info["admitted_object_sha256"] == hashes
-                and digest(importer.source()) == matrix.hash_file(image / "import-exec.hepta") == info["source_sha256"]
+                and digest(importer.source(initializes)) == matrix.hash_file(image / "import-exec.hepta") == info["source_sha256"]
                 and info["previous_sha256"] == matrix.hash_file(image / "exec-result.o")
                 == "cd6eef51e959e485cc736749771846fd8763c43a53139d606c1225399aed7679"
                 and info["disjoint_sha256"] == "f890e615797ba5c11496ce45f3fb98eb4acaee05fb62c9fee48149fe6c137c07"
