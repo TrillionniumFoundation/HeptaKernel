@@ -32,7 +32,7 @@ def suite(args):
         def verify(self):
             result = rebuild.restore(self.root, self.kernel, self.output, verify=True, with_timer=args.with_timer, with_anon=args.with_anon,
                             with_loader=args.with_loader, with_snapcall=args.with_snapcall,
-                            with_launchcall=args.with_launchcall)
+                            with_launchcall=args.with_launchcall, with_framecall=args.with_framecall)
             self.assertEqual(result["fresh_native_runs"], 0)
             profiles = {"bootcall", "userviews"}
             if args.with_timer:
@@ -45,13 +45,15 @@ def suite(args):
                 profiles.add("snapcall")
             if args.with_launchcall:
                 profiles.add("launchcall")
+            if args.with_framecall:
+                profiles.add("framecall")
             self.assertEqual(set(result["compiler_sha256"]), profiles)
 
         def test_inputs_and_stages(self):
             files = [self.kernel]
             for root in (self.root, self.output):
                 files.extend(sorted(p for p in root.rglob("*") if p.is_file()))
-            self.assertEqual(len(files), 58 + 11 * (args.with_timer + args.with_anon + args.with_loader + args.with_snapcall + args.with_launchcall))
+            self.assertEqual(len(files), 58 + 11 * (args.with_timer + args.with_anon + args.with_loader + args.with_snapcall + args.with_launchcall + args.with_framecall))
             for path in files:
                 with self.subTest(path=path):
                     original = path.read_bytes()
@@ -83,7 +85,7 @@ def suite(args):
             with self.assertRaises(FileExistsError):
                 rebuild.restore(self.root, self.kernel, self.output, with_timer=args.with_timer, with_anon=args.with_anon,
                             with_loader=args.with_loader, with_snapcall=args.with_snapcall,
-                            with_launchcall=args.with_launchcall)
+                            with_launchcall=args.with_launchcall, with_framecall=args.with_framecall)
             self.verify()
 
     return unittest.defaultTestLoader.loadTestsFromTestCase(CompilerTests)
@@ -99,5 +101,6 @@ if __name__ == "__main__":
     parser.add_argument("--with-loader", action="store_true")
     parser.add_argument("--with-snapcall", action="store_true")
     parser.add_argument("--with-launchcall", action="store_true")
+    parser.add_argument("--with-framecall", action="store_true")
     if not unittest.TextTestRunner().run(suite(parser.parse_args())).wasSuccessful():
         raise SystemExit(1)
