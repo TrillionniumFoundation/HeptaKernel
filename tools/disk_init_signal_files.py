@@ -37,6 +37,9 @@ OBJECTS = {
     "file_status": ("7f75332ba71f4f7cc2168146e7d2e26ce83f5d253feb91491840481b1c542ae8",
                     "986e4d01e558513e3c1045ace77db551dd5e0f246bb961c3cb381e3ac41e4c27",
                     "0026805d5d962fa35a7a54599241db59425c79cb61a08a701aa7a06c4b301e74"),
+    "nonblock_open": ("d4de0f87fabd20cd1d2a7819d274f3ec8bae0fd907a02cc143d8e92d62d1b457",
+                    "e8e9aa2589e133b93985ee2b1e0f71400df4125d95dc01653cd09b10c4a2c6cb",
+                    "0026805d5d962fa35a7a54599241db59425c79cb61a08a701aa7a06c4b301e74"),
 }
 
 
@@ -81,6 +84,9 @@ def source(profile="mknod"):
     if stage >= 11:
         import build_disk_init_file_status as status
         pair = status.augment(*pair)
+    if stage >= 12:
+        import build_disk_init_nonblock_open as nonblock
+        pair = nonblock.augment(*pair)
     return pair
 
 

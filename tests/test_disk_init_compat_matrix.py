@@ -48,7 +48,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "linkat": (1930, 372), "hardlinks": (2029, 372), "utimes": (2632, 512),
                "xattr": (5208, 1134), "xattrat": (2810, 1053), "ofd_locks": (4180, 923),
                "posix_locks": (2684, 1443), "fcntl_owner": (3402, 330),
-               "file_status": (3655, 540)}
+               "file_status": (3655, 540),
+               "nonblock_open": (1631, 1056)}
 
 
 def extra_programs(selection):
@@ -72,6 +73,7 @@ def verify(build):
     anon = "anon_stack" in link
     snapcall = link["boot_resources"].get("reads_snapshot", False)
     framecall = "callback_frame" in link
+    prepared = "prepare_user" in link
     observed = "observer_sha256" in link.get("callback_frame", {})
     callback = "callback_exit" in link
     fault = "fault_capture" in link
@@ -88,8 +90,8 @@ def verify(build):
     snapshot = "snapshot_import" in link
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
-            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + metadata + pages + fault + callback + framecall
-            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported - launch - fault - callback - framecall - observed, "profile mismatch")
+            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + metadata + pages + fault + callback + framecall + prepared
+            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported - launch - fault - callback - framecall - observed - prepared, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
     matrix.verify_images(image, link)
@@ -134,7 +136,7 @@ def verify(build):
         objects.insert(-1, image / "anon-stack.o")
         info = link["anon_stack"]
         require(matrix.hash_file(objects[-2]) == info["object_sha256"]
-                and digest(stack.source(context)) == matrix.hash_file(image / "anon-stack.hepta") == info["source_sha256"]
+                and digest(stack.source(context, prepared=prepared)) == matrix.hash_file(image / "anon-stack.hepta") == info["source_sha256"]
                 and info["metadata_records"] == 5 + context and info["relocations"] == 3 + context
                 and all(info[k] == matrix.hash_file(objects[i]) for k,i in (
                     ("previous_sha256",85), ("vm_sha256",63), ("stack_sha256",82),
@@ -262,6 +264,17 @@ def verify(build):
         require(matrix.hash_file(objects[-2]) == info["object_sha256"] and
                 digest(handoff.source(info.get("fixed_roots", False))) == matrix.hash_file(image / "timer-handoff.hepta") == info["source_sha256"],
                 "timer identity")
+    if prepared:
+        import disk_init_prepare_user as ready
+        info = link["prepare_user"]
+        objects.insert(-1, image / "prepare-user.o")
+        ready.contract.inspect_object(objects[-2].read_bytes())
+        require(launch and context and matrix.hash_file(objects[-2]) == info["object_sha256"] == ready.contract.OBJECT
+                and matrix.hash_file(ready.SOURCE) == info["source_sha256"] == ready.SOURCE_SHA
+                and matrix.hash_file(image / "anon-stack.o") == info["initializer_sha256"] == ready.contract.ANON_SHA
+                and matrix.hash_file(objects[-3]) == info["launch_sha256"] == setup.contract.OBJECT
+                and info["compiler_sha256"] == ready.contract.COMPILER
+                and info["metadata_sha256"] == digest(ready.contract.metadata()), "anonymous launch identity")
     require(len(objects) == len(report["providers"]) == link["native_objects"] and
             {p.name: matrix.hash_file(p) for p in objects} == report["providers"], "provider inventory")
     source = compat.compose
