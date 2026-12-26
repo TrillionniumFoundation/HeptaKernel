@@ -1,0 +1,30 @@
+
+function independentCurrentFrameData(q){
+ const MAX=(1n<<64n)-1n,LIMIT=1n<<30n,u=x=>{const n=BigInt(x);if(n<0n||n>MAX)throw Error("input outside u64");return n;};
+ const current=u(q.current),top=u(q.stack_top),begin=u(q.code_begin),end=u(q.code_end),task=u(q.task_index);
+ const words=q.frame_words.map(u);if(words.length!==20)throw Error("exact20 words required");
+ const out={returned_u64:"0",accepted:false,preflight_failure:null,first_failed_field:null,observations:[],same_value_writebacks:0,changed_value_writes:0,used_changes:[],unreached_changes:[],physical_frame_proved:false,atomic_snapshot_proved:false,IRET_completion_proved:false};
+ const changes=(q.changes||[]).map((e,k)=>{if(!Number.isInteger(e.before_read)||e.before_read<0||e.before_read>19||!Number.isInteger(e.offset)||e.offset<0||e.offset>152||e.offset%8)throw Error("bounded data schedule");return {...e,id:e.id||"change"+k,value:String(u(e.value))};});
+ const finish=()=>{out.unreached_changes=changes.filter(e=>!out.used_changes.includes(e.id)).map(e=>e.id);return out;};
+ const no=why=>{out.preflight_failure=why;return finish();};
+ if(task>1n||begin===0n||begin>=end||end>LIMIT)return no("task_or_code_domain");
+ if(current===0n||(current&15n)!==0n||(top&7n)!==0n||top<=16376n||top>LIMIT||current<top-16376n||current>top||top-current<160n)return no("complete_stack_extent");
+ if(current!==top-160n)return no("exact_top_minus160");
+ const base=task===0n?1048577n:2097153n;
+ const fields=[
+  {offset:120,name:"rip",ok:x=>x>=begin&&x<end},
+  {offset:144,name:"rsp",ok:x=>x===top},
+  {offset:128,name:"cs",ok:x=>x===24n},
+  {offset:152,name:"ss",ok:x=>x===16n},
+  {offset:136,name:"IF",ok:x=>(x&512n)===512n},
+  ...Array.from({length:15},(_,k)=>({offset:112-8*k,name:"gpr"+k,ok:x=>x===base+273n*BigInt(k)}))
+ ];
+ for(let k=0;k<fields.length;k++){
+  for(const e of changes.filter(e=>e.before_read===k)){words[e.offset/8]=u(e.value);out.used_changes.push(e.id);}
+  const f=fields[k],v=words[f.offset/8],matched=v===0n,passes=f.ok(v);
+  out.observations.push({ordinal:k,offset:f.offset,address:String(current+BigInt(f.offset)),observed_u64:String(v),compare_operand_u64:"0",replacement_u64:"0",matched,writeback_u64:matched?"0":null,passes,field:f.name});
+  if(matched){words[f.offset/8]=0n;out.same_value_writebacks++;}
+  if(!passes){out.first_failed_field=f.name;return finish();}
+ }
+ out.accepted=true;out.returned_u64="1";return finish();
+}

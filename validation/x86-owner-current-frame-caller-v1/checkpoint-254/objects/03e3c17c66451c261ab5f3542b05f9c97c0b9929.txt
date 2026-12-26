@@ -1,0 +1,15 @@
+
+function independentSelectedSuffix(q){
+ const U=(1n<<64n)-1n,u=x=>{const v=BigInt(x);if(v<0n||v>U)throw Error("u64");return v;},str=x=>String(u(x)),prior=u(q.prior),ret=u(q.f26_return),held=u(q.held),oldEOI=str(q.old_eoi_status),cell=str(q.slot_cells[Number((prior&1n)^1n)]);
+ const r={phase:"2",failure_phase:null,last_result:String(ret),selected_frame:String(ret),selected_cell:cell,f26_arguments:[str(q.registration),String(prior),String(held),str(q.current_frame)],f26_calls:1,eoi_called:false,eoi_status_written:false,eoi_status:oldEOI,returned_frame:"0",returns:false,quarantine:false,reason:"",counter_delta:{captured_frames:1,actual_switches:0,native_owner_publications:0},suffix_protocol_writes:0,release_calls:0,acquire_calls:0,generation_rollbacks:0,after_call_state:JSON.parse(JSON.stringify(q.after_call_state)),trace:["derive_diagnostic_cell","f26_opaque_call","write_last_result","write_selected_frame"],physical_ownership_proved:false,IRET_completion_proved:false};
+ const fail=reason=>{r.failure_phase=r.phase;r.phase="4";r.quarantine=true;r.reason=reason;r.trace.push("permanent_cli_hlt");return r;};
+ if(ret===0n)return fail("f26_zero");
+ const guards=[0x31415926n,0x27182818n,0x16180339n,0x14142135n];
+ for(let k=0;k<4;k++){r.trace.push("guard"+k);if(u(q.guards_after_f26[k])!==guards[k])return fail("guard"+k);}
+ r.trace.push("post_f26_epoch");if(u(q.epoch_after_f26)!==u(q.held_latch_after_f26))return fail("post_f26_epoch");
+ r.counter_delta.actual_switches=1;r.counter_delta.native_owner_publications=1;r.phase="3";r.trace.push("pending_before_EOI");r.eoi_called=true;r.eoi_status_written=true;r.eoi_status=str(q.eoi_return);r.trace.push("EOI_write_separate_status");
+ if(u(q.eoi_return)!==0n)return fail("EOI_status");
+ r.trace.push("post_EOI_ISR");if((u(q.isr_after_eoi)&0x20000n)!==0n)return fail("EOI_ISR");
+ r.trace.push("post_EOI_epoch");if(u(q.epoch_after_eoi)!==u(q.held_latch_after_eoi))return fail("EOI_epoch");
+ r.returns=true;r.returned_frame=String(ret);r.reason="retaining_held_pending_handoff";r.trace.push("RET_original_f26_frame");return r;
+}

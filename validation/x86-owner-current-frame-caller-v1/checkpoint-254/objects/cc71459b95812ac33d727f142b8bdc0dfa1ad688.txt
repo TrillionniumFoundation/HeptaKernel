@@ -1,0 +1,89 @@
+
+function layoutBss(source){
+ let offset=0;const spans=[],symbols={},unsupported=[];
+ for(let l of source.slice(source.indexOf(".section .bss")).split("\n")){
+  l=l.replace(/\/\*.*?\*\//g,"").trim();
+  if(!l||l.startsWith("/*")||l.startsWith("*")||l.startsWith(".section"))continue;
+  let m;if((m=l.match(/^\.balign (\d+)$/))){offset=Math.ceil(offset/Number(m[1]))*Number(m[1]);}
+  else if((m=l.match(/^(\w+):(?: \.skip (\d+))?$/))){symbols[m[1]]=offset;if(m[2]){spans.push({name:m[1],offset,bytes:Number(m[2])});offset+=Number(m[2]);}}
+  else unsupported.push(l);
+ }
+ return {bytes:offset,spans,symbols,unsupported};
+}
+
+function inspectCurrentFrameCaller(T,I,check){
+ const S=T.source,P=T.parent,inv=JSON.parse(T.inverse),L=JSON.parse(T.link),oldLink=JSON.parse(T.parent_link),same=(a,b)=>I.canonical(a)===I.canonical(b),clean=s=>s.replace(/\/\*[\s\S]*?\*\//g,"").split("\n").map(x=>x.trim()).filter(Boolean),region=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)+a.length));
+ check(inv.edits.length===3&&same(I.identity(S),inv.child)&&same(I.identity(P),inv.parent),"complete source identities and3 spans");
+
+ let cursor=0,delta=0,x="",mapped=[];
+ for(const [k,e] of inv.edits.entries()){
+  check(Number.isInteger(e.offset)&&e.offset>=cursor&&P.slice(e.offset,e.offset+e.before.length)===e.before,"exact parent-coordinate source span "+k);
+  x+=P.slice(cursor,e.offset)+e.after;mapped.push({...e,child_offset:e.offset+delta});delta+=e.after.length-e.before.length;cursor=e.offset+e.before.length;
+ }
+ x+=P.slice(cursor);check(x===S,"whole new source reconstructed");cursor=0;x="";
+ for(const [k,e] of mapped.entries()){check(S.slice(e.child_offset,e.child_offset+e.after.length)===e.after,"exact mapped child span "+k);x+=S.slice(cursor,e.child_offset)+e.before;cursor=e.child_offset+e.after.length;}x+=S.slice(cursor);check(x===P,"whole parent restored");
+
+ for(let k=0;k<2;k++)check(clean(inv.edits[k].before).length===0&&clean(inv.edits[k].after).length===0,"nonsemantic comments only "+k);
+ check(I.utf8(inv.edits[2].before).length===2906,"all2906B old frame checks genuinely removed");
+ const expected=["testq $1,owner_lease_prior(%rip)","jnz current_frame_task1","leaq task0_stack_top(%rip),%rsi","leaq task0_loop(%rip),%rdx","leaq task0_end(%rip),%rcx","xorq %r8,%r8","jmp current_frame_check","current_frame_task1:","leaq task1_stack_top(%rip),%rsi","leaq task1_loop(%rip),%rdx","leaq task1_end(%rip),%rcx","movq $1,%r8","current_frame_check:","movq %rbp,%rdi","call hia_owner_current_frame","cmpq $1,%rax","jne owner_lease_quarantine"];
+ check(same(clean(inv.edits[2].after),expected),"entire fiveargument f27 replacement exact");
+ const cb=region(S,"irq_dispatch:\n","frame_ud_handler:\n"),oldcb=region(P,"irq_dispatch:\n","frame_ud_handler:\n");
+ check(clean(region(cb,"irq_dispatch:\n","owner_lease_enter_held:\n")).join("\n")===clean(region(oldcb,"irq_dispatch:\n","owner_lease_enter_held:\n")).join("\n"),"complete authentic IRQ/acquire/deferred prefix unchanged");
+ check(region(S,"capture_checked:\n","frame_ud_handler:\n")===region(P,"capture_checked:\n","frame_ud_handler:\n"),"complete original f26/postcheck/EOI/RET/quarantine suffix unchanged");
+ check(S.slice(S.indexOf(".section .bss"))===P.slice(P.indexOf(".section .bss")),"no BSS byte changed");
+ const layout=layoutBss(S);check(same(layout,layoutBss(P))&&layout.unsupported.length===0&&layout.bytes===66280,"independent unchanged BSS66280");
+ for(const name of ["check_task1","checked_frame","capture_task0","capture_task1"])check(!S.includes("\n"+name+":")&&!clean(cb).some(l=>l.endsWith(" "+name)),"old label and branches absent "+name);
+ check(!/\d+\(%rbp\)/.test(clean(cb).join("\n")),"no residual assembly raw-frame field load/compare");
+ for(let task=0;task<2;task++)check(region(S,"task"+task+"_loop:\n","task"+task+"_end:\n")===region(P,"task"+task+"_loop:\n","task"+task+"_end:\n"),"complete fixed-RSP/GPR task loop unchanged "+task);
+ const V=JSON.parse(T.link_inverse);check(same(I.identity(T.parent_link),V.parent)&&same(I.identity(T.link),V.child)&&V.edits.length===1,"whole link inverse identities");
+ let text=T.parent_link;for(const e of V.edits){check(text.slice(e.offset,e.offset+e.before.length)===e.before,"whole link before");text=text.slice(0,e.offset)+e.after+text.slice(e.offset+e.before.length);}check(text===T.link,"whole link child");
+ for(const e of V.edits.slice().reverse()){check(text.slice(e.offset,e.offset+e.after.length)===e.after,"whole link after");text=text.slice(0,e.offset)+e.before+text.slice(e.offset+e.after.length);}check(text===T.parent_link,"whole link parent restored");
+
+ const ren=L.owner_protocol.symbol_renames,pr=oldLink.owner_protocol.symbol_renames;
+ check(Object.keys(ren).length===28&&new Set(Object.values(ren)).size===28&&ren.f27==="hia_owner_current_frame","28 unique aliases including f27");
+ for(const [f,n] of Object.entries(pr))check(ren[f]===n,"retained original alias "+f);
+ check(same(L.owner_protocol.source,I.identity(T.protocol))&&same(L.source,I.identity(S))&&same(L.source_parent,I.identity(P)),"complete link source/parent/protocol identities");
+ check(L.bare_f4_still_timer_EOI===true&&L.default_hook_added===false&&L.build_workflow_added===false&&L.executable_harness_added===false,"static fixture and original EOI boundaries");
+ const parse=s=>Object.fromEntries(Array.from(s.matchAll(/^fn (f\d+)\([^\n]*\n[\s\S]*?^end(?=\n|$)/gm)).map(m=>[m[1],m[0]])),fn=parse(T.protocol),pf=parse(T.prior_protocol);
+ check(Object.keys(fn).length===28&&Object.keys(pf).length===27,"corrected parent27 and child28 functions");
+ for(const [f,b] of Object.entries(pf))check(fn[f]===b,"entire corrected parent function unchanged "+f);
+ check(fn.f27.startsWith("fn f27(current:u64,top:u64,code_begin:u64,code_end:u64,task:u64) -> (u64) effects(privilege,atomic,read,write,trap)"),"actual five-word/effects signature");
+ check(fn.f7.includes("address:u64 = int.add.wrap(p,offset)\n  observed:u64 = x86.atomic.cmpxchg64(address,zero,zero)"),"actual RW CAS0-to0 observation; not plain read");
+ for(const [fragment,name] of [
+ ["task_ok:bool = compare.le(task,one)","task0/1 domain"],
+ ["ordered:bool = compare.lt(code_begin,code_end)","half-open code ordering"],
+ ["end_ok:bool = compare.le(code_end,limit)","code upper domain"],
+ ["framed:u64 = call(current,top) {\"function\":\"f9\"}","full160B geometry before any access"],
+ ["expected:u64 = int.sub.wrap(top,extent)\n  exact:bool = compare.eq(current,expected)","top-minus160 exact address"],
+ ["branch exact rip(current,top,code_begin,code_end,task) no()","frame observations follow complete preflight"],
+ ["block yes()\n  one:u64 = const() {\"value\":1}\n  ret(one)","canonical one success"],
+ ["block no()\n  zero:u64 = const() {\"value\":0}\n  ret(zero)","canonical zero failure"]])check(fn.f27.includes(fragment),name);
+ const obs=Array.from(fn.f27.matchAll(/offset:u64 = const\(\) \{"value":(\d+)\}/g)).map(m=>Number(m[1]));
+ check(same(obs,[120,144,128,152,136,...Array.from({length:15},(_,k)=>112-8*k)]),"all20 ordered HIA observation offsets");
+ for(let k=0;k<15;k++){
+  const body=region(fn.f27,"block gpr"+k+"(","block "+(k===14?"yes":"gpr"+(k+1))+"(");
+  check(body.includes('call(current,offset) {"function":"f7"}')&&body.includes("compare.eq(value,expected)")&&body.includes(k===14?"branch ok yes() no()":"branch ok gpr"+(k+1)+"(current,next) no()"),"exact GPR fullword and first-failure edge "+k);
+ }
+ check(fn.f27.includes('expected:u64 = const() {"value":24}')&&fn.f27.includes('expected:u64 = const() {"value":16}')&&fn.f27.includes('mask:u64 = const() {"value":512}'),"CS24 SS16 and savedIF only");
+ const walk=(f,stack=[],seen=new Set())=>{if(stack.includes(f)||!fn[f])throw Error("bad static closure");seen.add(f);let depth=1;for(const m of fn[f].matchAll(/call\([^)]*\) \{"function":"(f\d+)"\}/g))depth=Math.max(depth,1+walk(m[1],stack.concat(f),seen).depth);return {depth,seen};};
+ const current=walk("f27"),selection=walk("f26");check(current.depth===2&&same([...current.seen].sort(),["f27","f7","f9"]),"f27 separate2frames closure");
+ check(selection.depth===4&&!selection.seen.has("f27")&&!selection.seen.has("f25")&&!selection.seen.has("f2"),"f26 still4frames separate from f27 and old f2");
+ check(!fn.f27.includes('"function":"f26"')&&!fn.f27.includes('"function":"f25"'),"no nested selected transaction in frame predicate");
+ const ls=clean(cb),labels={},ins=[];for(const l of ls){if(/^\w+:$/.test(l))labels[l.slice(0,-1)]=ins.length;else ins.push(l);}
+ const edges=ins.map((l,k)=>{if(l==="ret")return [];const m=l.match(/^(j\w+) (\w+)$/);if(m){check(m[2] in labels,"resolved callback edge "+k);return m[1]==="jmp"?[labels[m[2]]]:[labels[m[2]],k+1];}return k+1<ins.length?[k+1]:[];});
+ const reach=(start,cut=[])=>{const deny=new Set(cut),seen=new Set(),todo=[start];while(todo.length){const k=todo.pop();if(seen.has(k)||deny.has(k))continue;seen.add(k);for(const n of edges[k]||[])todo.push(n);}return seen;};
+ const start=labels.owner_lease_observe_next_irq,ret=ins.indexOf("ret"),acquire=ins.indexOf("call hia_owner_lease_step"),cf=ins.indexOf("call hia_owner_current_frame"),select=ins.indexOf("call hia_owner_lease_select_mutate"),eoi=ins.indexOf("call f4");
+ check(ins.length===140&&Object.keys(labels).length===11,"actual callback140 instructions11 labels");
+ check(reach(start).has(ret)&&!reach(start).has(acquire),"observer path never reacquires");
+ for(const k of [labels.owner_lease_enter_held,cf,cf+1,cf+2,labels.capture_checked,select,ins.indexOf("movq %rax,%r13"),ins.indexOf("movq $3,owner_lease_phase(%rip)"),eoi,ins.lastIndexOf("cmpq %rax,owner_epoch(%rip)"),ins.indexOf("movq %r13,%rax")])check(k>=0&&!reach(start,[k]).has(ret),"required point dominates callback RET "+k);
+ check(ins[cf+1]==="cmpq $1,%rax"&&ins[cf+2]==="jne owner_lease_quarantine"&&cf+3===labels.capture_checked,"exact1 only before capture increment/f26");
+ check(!reach(start,[cf]).has(select),"f27 dominates f26");
+ check(!Array.from(reach(labels.owner_lease_quarantine)).some(k=>ins[k]==="ret"||ins[k].startsWith("call ")),"every refusal quarantines without call/RET");
+ check(same(ins.filter(l=>/^(pushq|popq) /.test(l)),["pushq %rbp","pushq %r12","pushq %r13","popq %r13","popq %r12","popq %rbp"]),"callback stack and callee-saved register convention unchanged");
+ check(!ins.some(l=>/,\s*%rsp$/.test(l)||/^(sti|popfq|iretq)\b/.test(l)),"callback no RSP reassignment or early IF enable");
+ check(ins[cf-1]==="movq %rbp,%rdi"&&ins.filter(l=>l==="call hia_owner_current_frame").length===1,"actual current frame in first argument at one callsite");
+ check(same(S.match(/^\s*call hia_owner_[a-z_]+$/gm).map(l=>l.trim()),["call hia_owner_lease_initialize","call hia_owner_lease_step","call hia_owner_current_frame","call hia_owner_lease_select_mutate"]),"exact four owner callsites");
+ const before=ins.slice(labels.owner_lease_enter_held,cf),writes=before.filter(l=>/owner_lease_(last_result|selected_cell|selected_frame)|eoi_status/.test(l));
+ check(writes.length===0&&before.includes("incq interrupt_count(%rip)")&&before.includes("movq %rax,owner_lease_prior(%rip)"),"f27 refusal keeps diagnostics but retains prefix writes");
+ return {callback_instructions:ins.length,callback_labels:Object.keys(labels).length,layout,source_spans:3,link_spans:1,removed_assembly_span_bytes:2906,unchanged_parent_functions:27,f27_closure:[...current.seen].sort(),f27_frames:current.depth,f26_frames:selection.depth,canonical_return_only:true,source_execution:false,frame_CAS_requires_RW:true,physical_origin_and_terminal_completion_proved:false};
+}

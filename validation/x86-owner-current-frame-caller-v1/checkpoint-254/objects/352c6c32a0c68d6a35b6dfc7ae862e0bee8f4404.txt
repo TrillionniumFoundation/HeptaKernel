@@ -1,0 +1,90 @@
+
+function inspectCurrentFrameData(T,I,check,peerF26){
+ const same=(a,b)=>I.canonical(a)===I.canonical(b),clone=x=>JSON.parse(JSON.stringify(x)),MAX=(1n<<64n)-1n,protocolCases=JSON.parse(T.protocol_cases),callerCases=JSON.parse(T.cases),expected=JSON.parse(T.case_results),old=JSON.parse(T.inverse).edits[2].before;
+ const constants=[0,1].map(task=>{const start=old.indexOf("capture_task"+task+":\n"),end=old.indexOf("    jmp capture_checked",start);return Array.from(old.slice(start,end).matchAll(/cmpq \$(\d+),(\d+)\(%rbp\)/g)).map(m=>({value:m[1],offset:Number(m[2])}));});
+ for(let t=0;t<2;t++){check(constants[t].length===15,"all15 real parent GPR literals task"+t);for(let k=0;k<15;k++)check(constants[t][k].offset===112-8*k&&BigInt(constants[t][k].value)===(t?2097153n:1048577n)+273n*BigInt(k),"actual old literal and physical offset "+t+"/"+k);}
+ const stable=x=>{const t=BigInt(x.task_index),p=BigInt(x.current),top=BigInt(x.stack_top),begin=BigInt(x.code_begin),end=BigInt(x.code_end),w=x.frame_words.map(BigInt),domain=t<=1n&&begin>0n&&begin<end&&end<=1073741824n&&p>0n&&p%16n===0n&&top%8n===0n&&top>16376n&&top<=1073741824n&&p>=top-16376n&&p<=top&&top-p>=160n;
+  if(!domain||p!==top-160n)return false;
+  return w[15]>=begin&&w[15]<end&&w[18]===top&&w[16]===24n&&w[19]===16n&&(w[17]&512n)!==0n&&constants[Number(t)].every(c=>w[c.offset/8]===BigInt(c.value));
+ };
+ const wordBytes=words=>words.map(s=>{let v=BigInt(s);if(v<0n||v>MAX)throw Error("u64");let hex="";for(let k=0;k<8;k++){hex+=Number(v&255n).toString(16).padStart(2,"0");v>>=8n;}return hex;}).join("");
+ check(protocolCases.cases.length===438&&new Set(protocolCases.cases.map(c=>c.id)).size===438,"all438 unique frame cases");const frameRows=[];
+ for(const c of protocolCases.cases){
+  const q=c.input,r=independentCurrentFrameData(q);
+  check(q.frame_words.length===20&&/^[0-9a-f]{320}$/.test(q.frame_bytes_le_hex)&&wordBytes(q.frame_words)===q.frame_bytes_le_hex,"all160 bytes versus full words "+c.id);
+  check(r.accepted===stable(q)&&r.returned_u64===(r.accepted?"1":"0"),"independent old-value conjunction in admitted numeric domain "+c.id);
+  check(r.observations.length<=20&&r.changed_value_writes===0,"bounded CAS observations and no changed-value writes "+c.id);
+  if(r.preflight_failure)check(r.observations.length===0&&r.same_value_writebacks===0,"preflight refuses before any frame access "+c.id);
+  for(const o of r.observations)check(BigInt(o.address)>=BigInt(q.current)&&BigInt(o.address)+8n<=BigInt(q.stack_top)&&o.matched===(o.observed_u64==="0")&&o.writeback_u64===(o.matched?"0":null),"complete word extent and CAS effect "+c.id+"/"+o.ordinal);
+  frameRows.push({id:c.id,kind:c.kind,input_identity:I.identity(I.canonical(q)),result:r});
+ }
+ const frameSummary={cases:frameRows.length,accepted:frameRows.filter(c=>c.result.accepted).length,refused:frameRows.filter(c=>!c.result.accepted).length,zero_access:frameRows.filter(c=>!c.result.observations.length).length,atomic_observations:frameRows.reduce((n,c)=>n+c.result.observations.length,0),same_value_writebacks:frameRows.reduce((n,c)=>n+c.result.same_value_writebacks,0)};
+ check(same(frameSummary,{cases:438,accepted:64,refused:374,zero_access:208,atomic_observations:2976,same_value_writebacks:42}),"complete438 ordered-frame summary");
+ const byId=new Map(expected.rows.map(r=>[r.id,r.result])),parent=JSON.parse(T.parent_cases),parentMap=new Map(parent.cases.map(c=>[c.input.id,c.input])),rows=[];
+ check(callerCases.cases.length===209&&expected.rows.length===209&&byId.size===209,"all209 caller cases and expected rows");
+ const fields=["callback_returned_frame","captured_frames_increment","eoi_status","eoi_status_written","epoch","f26_called","failure_phase","held","id","last_result","lease_release_events","phase","prior","retry_events","selected_cell","selected_frame","triad"];
+ const fFields=["returned_frame_u64","selected_frame_observed","internal_cause_u64","publication_by_call","parked_by_call","taken_by_call","park_undone_by_call","registration_words","epoch_value","triad_words","source_slot","target_slot","changed_value_CAS","own_writes_outside_observed_held"];
+ for(const c of callerCases.cases){
+  const q=c.input,r=independentCurrentFrameCaller(q,peerF26),e=byId.get(c.id);check(!!e,"expected caller id "+c.id);
+  check(same(q.boot_layout,callerCases.conditional_layout),"actual conditional label tuple "+c.id);
+  for(const k of fields)check(same(r[k],e[k]),"complete caller functional field "+c.id+"/"+k);
+  check(same(r.f27_input,e.f27_input),"all5 actual f27 arguments and words "+c.id);
+  const f=r.f27_result,ef=e.f27_data_result;
+  check(f.returned_u64===ef.return_value&&f.observations.length===ef.atomic_read_modify_write_attempts&&f.same_value_writebacks===ef.same_value_writebacks,"independent f27 ordered effect totals "+c.id);
+  const observations=f.observations.map(o=>({address:o.address,expected:"0",expected_zero_matched:o.matched,observed:o.observed_u64,offset:o.offset,replacement:"0"}));
+  check(same(observations,ef.cas_observations)&&same(ef.stable_words_before,q.frame_words)&&same(ef.stable_words_after,q.frame_words),"every original f27 observation/full stable frame "+c.id);
+  check(r.f27_input.task_index===String(BigInt(r.prior)&1n)&&r.f27_input.current===q.suffix.selection_input.arguments[3],"full old generation kept; only parity for labels "+c.id);
+  if(!r.f26_called){
+   check(f.returned_u64==="0"&&r.phase==="4"&&r.failure_phase==="2"&&r.captured_frames_increment===0&&!r.eoi_status_written&&r.suffix_result===null,"refusal does not enter captured/f26/EOI suffix "+c.id);
+   check(r.last_result===q.suffix.last_result&&r.selected_cell===q.previous_selected_cell&&r.selected_frame===q.previous_selected_frame&&r.epoch===q.suffix.selection_input.epoch_value&&same(r.triad,q.suffix.selection_input.triad_words),"refusal retains original diagnostics/owner state "+c.id);
+  }else{
+   const f26=r.f26_result,ef26=e.f26_suffix_result.f26_result;
+   for(const k of fFields)check(same(f26[k],ef26[k]),"independent f26 functional field "+c.id+"/"+k);
+   check(same(f26.used_perturbations,ef26.perturbations_used)&&same(f26.unreached_perturbations,ef26.perturbations_not_reached),"complete f26 perturbation reachability "+c.id);
+   check(r.last_result===f26.returned_frame_u64&&r.selected_frame===f26.returned_frame_u64,"actual public f26 result stored verbatim "+c.id);
+   if(f26.returned_frame_u64==="0")check(r.phase==="4"&&r.failure_phase==="2"&&!r.eoi_status_written&&r.callback_returned_frame===null,"zero including own-publication failure quarantines "+c.id);
+   if(r.callback_returned_frame!==null)check(r.phase==="3"&&r.callback_returned_frame===f26.returned_frame_u64&&r.held===q.suffix.selection_input.arguments[2],"RET exact selected frame and held token "+c.id);
+  }
+  check(r.prefix_effects.phase_written==="2"&&r.prefix_effects.interrupt_count_increment===1&&r.prefix_effects.prior_written===r.prior,"prefix writes not erased by refusal "+c.id);
+  check(r.lease_release_events===0&&r.retry_events===0&&!r.terminal_completion_proved&&!r.physical_ownership_proved,"no release/retry or physical/IRET inference "+c.id);
+  if(c.kind==="parent_suffix"){
+   check(same(q.suffix,parentMap.get(c.origin.parent_case_id)),"entire original65 suffix input preserved "+c.id);
+   const projection=Object.fromEntries(Object.keys(c.origin.original_conditional_expected).map(k=>[k,r[k]]));
+   check(same(projection,c.origin.original_conditional_expected),"original65 suffix conditional expectations unchanged "+c.id);
+  }
+  rows.push({id:c.id,kind:c.kind,input_identity:I.identity(I.canonical(q)),result:r});
+ }
+ const summary={cases:rows.length,f27_refused:rows.filter(r=>!r.result.f26_called).length,f26_calls:rows.filter(r=>r.result.f26_called).length,f26_zero:rows.filter(r=>r.result.f26_result?.returned_frame_u64==="0").length,callback_returns:rows.filter(r=>r.result.callback_returned_frame!==null).length,eoi_calls:rows.filter(r=>r.result.eoi_status_written).length,published_then_zero:rows.filter(r=>r.result.f26_result?.publication_by_call&&r.result.f26_result?.returned_frame_u64==="0").length};
+ check(same(summary,{cases:209,f27_refused:132,f26_calls:77,f26_zero:43,callback_returns:23,eoi_calls:28,published_then_zero:6}),"all209 complete independent outcome totals");
+
+ const table=protocolCases.isa_address_table,actualTable=JSON.parse(T.deferred_result).nested_same_stack_capture_arithmetic;
+ check(Array.isArray(actualTable)&&same(table,actualTable),"all32 corrected original ISA rows retained");
+ const isaRows=[];
+ for(const row of table){const top=BigInt(protocolCases.conditional_layout.stack_tops[1-row.old_slot]),fresh=top-160n,rsp=fresh+8n*BigInt(row.popped_words),nested=(rsp&~15n)-160n;
+  check(row.old_slot===0||row.old_slot===1,"ISA task index");
+  check(Number.isInteger(row.popped_words)&&row.popped_words>=0&&row.popped_words<=15,"ISA completed POP bounds");
+  check(String(fresh)===row.required_fresh_frame&&String(rsp)===row.intermediate_rsp&&String(nested)===row.hypothetical_nested_frame&&nested!==fresh,"aligned nested frame never exact task top-minus160 "+row.old_slot+"/"+row.popped_words);
+  isaRows.push({...row,independent_nested_address:String(nested)});
+ }
+ const canonical=clone(protocolCases.cases.find(c=>c.id==="task0.canonical").input),gap=clone(canonical);gap.frame_words[18]="0";gap.changes=[{id:"rip_lost",before_read:1,offset:120,value:"0"},{id:"rsp_repaired",before_read:1,offset:144,value:canonical.stack_top}];
+ const gapResult=independentCurrentFrameData(gap);let words=gap.frame_words.slice(),allStatesInvalid=!stable({...gap,frame_words:words});for(const c of gap.changes){words[c.offset/8]=c.value;allStatesInvalid=allStatesInvalid&&!stable({...gap,frame_words:words});}
+ check(gapResult.accepted&&allStatesInvalid&&gapResult.used_changes.length===2,"explicit finite accepted sequential reads without a simultaneously valid frame");
+ const zero=clone(canonical);zero.frame_words[15]="0";const zeroResult=independentCurrentFrameData(zero);
+ check(!zeroResult.accepted&&zeroResult.observations.length===1&&zeroResult.same_value_writebacks===1&&zeroResult.changed_value_writes===0,"matched-zero RMW is a write despite unchanged value and refusal");
+ const invalid=clone(canonical);invalid.current="0";const invalidResult=independentCurrentFrameData(invalid);
+ check(!invalidResult.accepted&&invalidResult.observations.length===0&&old.indexOf("movq 120(%rbp),%rax")<old.indexOf("cmpq %rdx,%rbp"),"invalid-pointer order changed; no fault equivalence inferred");
+ const gateWords=["0","1","2","3","6","9","11","13","14","4294967297","18446744073709551614","18446744073709551615"],gate=gateWords.map(s=>({return_RAX:s,passes_exact_u64_one:BigInt(s)===1n,f26_may_be_called:BigInt(s)===1n,out_of_contract_injection:s!=="0"&&s!=="1"}));
+ check(gate.filter(x=>x.passes_exact_u64_one).length===1&&gate.find(x=>x.return_RAX==="4294967297").passes_exact_u64_one===false,"full64-bit exact1 gate excludes internal statuses and high-half alias");
+ const abi=JSON.parse(T.abi),manifest=JSON.parse(T.manifest),inv=JSON.parse(T.abi_inverse);
+ check(same(inv.parent,I.identity(T.parent_abi))&&same(inv.child,I.identity(T.abi))&&inv.edits.length===1,"whole ABI inverse pins");
+ let ab=T.parent_abi;for(const e of inv.edits){check(ab.slice(e.offset,e.offset+e.before.length)===e.before,"ABI complete original span");ab=ab.slice(0,e.offset)+e.after+ab.slice(e.offset+e.before.length);}check(ab===T.abi,"entire candidate ABI reconstructed");
+ for(const e of inv.edits.slice().reverse()){check(ab.slice(e.offset,e.offset+e.after.length)===e.after,"ABI inverse complete candidate span");ab=ab.slice(0,e.offset)+e.before+ab.slice(e.offset+e.after.length);}check(ab===T.parent_abi,"entire parent ABI restored");
+ for(const e of JSON.parse(T.auxiliary_inverses).edits){const parentRole=e.role==="docs"?"parent_docs":"parent_reference";check(e.offset===0&&e.before===T[parentRole]&&e.after===T[e.role]&&same(e.parent,I.identity(e.before))&&same(e.child,I.identity(e.after)),"complete auxiliary inverse "+e.role);}
+ check(manifest.files.length===7&&manifest.default_or_build_hook_added===false&&manifest.existing_source_modified===false,"seven isolated new files only");
+ for(const f of manifest.files)check(same(f.identity,I.identity(T[f.role])),"canonical file exact identity "+f.role);
+ check(manifest.total_bytes===manifest.files.reduce((n,f)=>n+f.identity.bytes,0),"all canonical bytes accounted");
+ for(const [k,v] of Object.entries(abi.actions))check(v===0||v===false,"documented nonexecution action "+k);
+ check(abi.HIA_current_frame_call.argument_words===5&&abi.HIA_current_frame_call.HIA_frames===2&&abi.HIA_current_frame_call.separate_calls===true,"ABI actual separate5word f27 seam");
+ check(abi.source_geometry.original_bss_bytes===66280&&abi.source_geometry.added_bytes===0,"ABI no added BSS");
+ return {frame_summary:frameSummary,frame_results:frameRows,caller_summary:summary,caller_results:rows,corrected_ISA_rows:isaRows,full_u64_exact_one_gate:gate,counterexamples:{sequential_non_snapshot:{input:gap,result:gapResult,every_complete_intermediate_frame_invalid:allStatesInvalid,physical_actor_or_IRQ_proved:false},same_value_write:{input:zero,result:zeroResult},invalid_pointer_order:{input:invalid,result:invalidResult,old_source_first_access:"movq 120(%rbp),%rax occurs before exact-address check",fault_equivalence_claimed:false}},author_semantic_models_called:0,author_checkers_called:0,source_or_guest_executions:0};
+}

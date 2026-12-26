@@ -12,6 +12,12 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 254 — Replace actual frame-check assembly with HIA call
+
+The isolated callback now passes the real frame and task labels to HIA f27 and accepts only return1. It removes the original comparison span, reducing the callback from 221 to 140 assembly instructions while preserving the complete f26/guard/EOI/RET suffix and BSS. Root reproduced full author and independent results over 209 conditional caller inputs. The HIA calls remain separate within the four-frame maximum. Runtime, physical-lifetime and default-adoption qualification remain open.
+
+Evidence: [caller migration](docs/X86_OWNER_CURRENT_FRAME_CALLER_V1.md), [root review](validation/x86-owner-current-frame-caller-v1/checkpoint-254/root-result.json), [complete artifact map](validation/x86-owner-current-frame-caller-v1/checkpoint-254/row-map.json).
+
 ## Checkpoint 253 — Current-frame checks implemented in HIA
 
 Added f27 for the actual current-frame data predicate, preserving the repaired parent and all 27 functions. It checks complete geometry before observing the saved RIP/RSP, CS/SS, IF bit and 15 GPRs. Root reproduced the full author and independent results over 438 complete inputs. The independent review retains writable-RMW effects and a sequential-snapshot counterexample. The source fits the unchanged structural limits; caller wiring, physical execution and default adoption remain separate.

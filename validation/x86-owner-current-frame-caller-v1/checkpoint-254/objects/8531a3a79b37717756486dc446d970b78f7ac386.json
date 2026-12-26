@@ -1,0 +1,33 @@
+{
+  "child": {
+    "bytes": 29065,
+    "git_blob": "6006d30647990fdb1d5ecb131253daa6872e2bc8",
+    "mode": 420,
+    "sha256": "372c02b756f1343fc33c905d24b66b9883e60570fbdf3f92cc958830c3b3f587"
+  },
+  "edits": [
+    {
+      "after": "/* ISOLATED SOURCE CANDIDATE: HIA current-frame check and owner handoff.\n * Complete caller parent: d7b9bb5cf42e0fd16cb9f72a6251855d02f0c0d5.\n * HIA f27 checks numeric geometry before its CAS-based frame observations.\n * HIA f26 alone owns actual slot selection/read and owner mutation.\n * The two HIA entries are called separately; f26 retains its four-frame bound.\n * This current-frame predicate is not physical ownership or IRQ provenance.\n * Exact held3 remains owned through callback RET/IRET and later real IRQs.\n * No release, default path, execution hook or subject execution is added. */\n",
+      "before": "/* ISOLATED SOURCE CANDIDATE: HIA-selected physical owner handoff.\n * Complete deferred-observer parent: 75071e90b7a52b2e518175b5cd31d858d0cf5b00.\n * HIA f26 owns actual slot selection/read and park/take/owner publication.\n * The assembly derives a cell address only for deferred diagnostics.\n * A zero HIA result always quarantines, including partial/published failure.\n * Exact held3 remains owned across callback RET/IRET and later real IRQs.\n * No lease release, physical reclamation, default path or build hook is added.\n * No compiler, HIA, VM, native or physical execution is claimed. */\n",
+      "offset": 0
+    },
+    {
+      "after": "    /* The separate f27 data predicate below still precedes the f26 call.\n     * Phase2 is not a stored IRET-completion or physical-ownership proof. */",
+      "before": "    /* Existing current-task checks below still precede the f26 call.\n     * Phase2 is not a stored IRET-completion or physical-ownership proof. */",
+      "offset": 21923
+    },
+    {
+      "after": "    /* Pass actual boot-owned label addresses and the full current pointer.\n     * f27 requires RW mapping for its same-value CAS observations. */\n    testq $1,owner_lease_prior(%rip)\n    jnz current_frame_task1\n    leaq task0_stack_top(%rip),%rsi\n    leaq task0_loop(%rip),%rdx\n    leaq task0_end(%rip),%rcx\n    xorq %r8,%r8\n    jmp current_frame_check\ncurrent_frame_task1:\n    leaq task1_stack_top(%rip),%rsi\n    leaq task1_loop(%rip),%rdx\n    leaq task1_end(%rip),%rcx\n    movq $1,%r8\ncurrent_frame_check:\n    movq %rbp,%rdi\n    call hia_owner_current_frame\n    cmpq $1,%rax\n    jne owner_lease_quarantine\n",
+      "before": "    /* Verify the actual interrupted RIP and old RSP belong to active task. */\n    testq $1,owner_lease_prior(%rip)\n    jnz check_task1\n    movq 120(%rbp),%rax\n    cmpq $task0_loop,%rax\n    jb owner_lease_quarantine\n    cmpq $task0_end,%rax\n    jae owner_lease_quarantine\n    cmpq $task0_stack_top,144(%rbp)\n    jne owner_lease_quarantine\n    leaq task0_stack_top-160(%rip),%rdx\n    cmpq %rdx,%rbp\n    jne owner_lease_quarantine\n    jmp checked_frame\ncheck_task1:\n    testq $1,owner_lease_prior(%rip)\n    jz owner_lease_quarantine\n    movq 120(%rbp),%rax\n    cmpq $task1_loop,%rax\n    jb owner_lease_quarantine\n    cmpq $task1_end,%rax\n    jae owner_lease_quarantine\n    cmpq $task1_stack_top,144(%rbp)\n    jne owner_lease_quarantine\n    leaq task1_stack_top-160(%rip),%rdx\n    cmpq %rdx,%rbp\n    jne owner_lease_quarantine\nchecked_frame:\n    cmpq $0x18,128(%rbp)\n    jne owner_lease_quarantine\n    cmpq $0x10,152(%rbp)\n    jne owner_lease_quarantine\n    testq $0x200,136(%rbp)\n    jz owner_lease_quarantine\n    testq $1,owner_lease_prior(%rip)\n    jz capture_task0\n    jmp capture_task1\ncapture_task0:\n    cmpq $1048577,112(%rbp)\n    jne owner_lease_quarantine\n    cmpq $1048850,104(%rbp)\n    jne owner_lease_quarantine\n    cmpq $1049123,96(%rbp)\n    jne owner_lease_quarantine\n    cmpq $1049396,88(%rbp)\n    jne owner_lease_quarantine\n    cmpq $1049669,80(%rbp)\n    jne owner_lease_quarantine\n    cmpq $1049942,72(%rbp)\n    jne owner_lease_quarantine\n    cmpq $1050215,64(%rbp)\n    jne owner_lease_quarantine\n    cmpq $1050488,56(%rbp)\n    jne owner_lease_quarantine\n    cmpq $1050761,48(%rbp)\n    jne owner_lease_quarantine\n    cmpq $1051034,40(%rbp)\n    jne owner_lease_quarantine\n    cmpq $1051307,32(%rbp)\n    jne owner_lease_quarantine\n    cmpq $1051580,24(%rbp)\n    jne owner_lease_quarantine\n    cmpq $1051853,16(%rbp)\n    jne owner_lease_quarantine\n    cmpq $1052126,8(%rbp)\n    jne owner_lease_quarantine\n    cmpq $1052399,0(%rbp)\n    jne owner_lease_quarantine\n    jmp capture_checked\ncapture_task1:\n    cmpq $2097153,112(%rbp)\n    jne owner_lease_quarantine\n    cmpq $2097426,104(%rbp)\n    jne owner_lease_quarantine\n    cmpq $2097699,96(%rbp)\n    jne owner_lease_quarantine\n    cmpq $2097972,88(%rbp)\n    jne owner_lease_quarantine\n    cmpq $2098245,80(%rbp)\n    jne owner_lease_quarantine\n    cmpq $2098518,72(%rbp)\n    jne owner_lease_quarantine\n    cmpq $2098791,64(%rbp)\n    jne owner_lease_quarantine\n    cmpq $2099064,56(%rbp)\n    jne owner_lease_quarantine\n    cmpq $2099337,48(%rbp)\n    jne owner_lease_quarantine\n    cmpq $2099610,40(%rbp)\n    jne owner_lease_quarantine\n    cmpq $2099883,32(%rbp)\n    jne owner_lease_quarantine\n    cmpq $2100156,24(%rbp)\n    jne owner_lease_quarantine\n    cmpq $2100429,16(%rbp)\n    jne owner_lease_quarantine\n    cmpq $2100702,8(%rbp)\n    jne owner_lease_quarantine\n    cmpq $2100975,0(%rbp)\n    jne owner_lease_quarantine\n    jmp capture_checked\n",
+      "offset": 22208
+    }
+  ],
+  "parent": {
+    "bytes": 31355,
+    "git_blob": "d7b9bb5cf42e0fd16cb9f72a6251855d02f0c0d5",
+    "mode": 420,
+    "sha256": "dcebe398672498a0f0fa3b93ba818ee3ed3bb63365c7a708a5fd61096087a236"
+  },
+  "schema": "heptakernel.owner-current-frame-caller-full-inverse.v1",
+  "scope": "Only header, one explanatory comment and the complete current-frame assembly-check span change; no source is executed."
+}

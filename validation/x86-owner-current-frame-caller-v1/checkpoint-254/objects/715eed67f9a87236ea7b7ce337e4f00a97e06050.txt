@@ -1,0 +1,18 @@
+
+function independentCurrentFrameCaller(q,peerF26){
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),s=q.suffix,a=s.selection_input.arguments,task=Number(BigInt(a[1])&1n);
+ const frameInput={current:a[3],stack_top:q.boot_layout.stack_tops[task],code_begin:q.boot_layout.code_ranges[task][0],code_end:q.boot_layout.code_ranges[task][1],task_index:String(task),frame_words:q.frame_words.slice()};
+ const frame=independentCurrentFrameData(frameInput),r={id:q.id,prior:a[1],held:a[2],phase:"2",failure_phase:null,last_result:s.last_result,selected_cell:q.previous_selected_cell,selected_frame:q.previous_selected_frame,eoi_status:s.previous_eoi_status,eoi_status_written:false,callback_returned_frame:null,triad:s.selection_input.triad_words.slice(),epoch:s.selection_input.epoch_value,captured_frames_increment:0,f26_called:false,lease_release_events:0,retry_events:0,f27_input:frameInput,f27_result:frame,f26_result:null,suffix_result:null,applied_suffix_changes:[],prefix_effects:{phase_written:"2",interrupt_count_increment:1,prior_written:a[1]},physical_ownership_proved:false,terminal_completion_proved:false};
+ if(frame.returned_u64!=="1"){r.phase="4";r.failure_phase="2";return r;}
+ r.f26_called=true;r.captured_frames_increment=1;
+ const f=peerF26(s.selection_input);r.f26_result=f;
+ const guards=s.guard_words.slice();let epoch=f.epoch_value;
+ const apply=stage=>{for(const c of s.external_changes){if(c.stage!==stage)continue;if(c.region==="guard"){if(!Number.isInteger(c.index)||c.index<0||c.index>=4)throw Error("guard index");guards[c.index]=c.value;}else if(c.region==="epoch")epoch=c.value;else throw Error("bounded suffix region");r.applied_suffix_changes.push(c);}};
+ if(f.returned_frame_u64!=="0")apply("after_f26");
+ const suffixInput={prior:a[1],held:a[2],registration:a[0],current_frame:a[3],slot_cells:s.actual_slot_cells.slice(),f26_return:f.returned_frame_u64,old_eoi_status:s.previous_eoi_status,after_call_state:{epoch:f.epoch_value,triad:f.triad_words.slice(),registration_words:f.registration_words.slice()},guards_after_f26:guards.slice(),epoch_after_f26:epoch,held_latch_after_f26:a[2],eoi_return:s.eoi_status,isr_after_eoi:s.isr_after_eoi,epoch_after_eoi:epoch,held_latch_after_eoi:a[2]};
+ const eoi=f.returned_frame_u64!=="0"&&same(guards,["826366246","655894552","370672441","336863541"])&&epoch===a[2];
+ if(eoi&&s.eoi_status==="0"&&(BigInt(s.isr_after_eoi)&131072n)===0n)apply("after_eoi");
+ suffixInput.epoch_after_eoi=epoch;const end=independentSelectedSuffix(suffixInput);r.suffix_result=end;r.suffix_input=suffixInput;
+ Object.assign(r,{phase:end.phase,failure_phase:end.failure_phase,last_result:end.last_result,selected_cell:end.selected_cell,selected_frame:end.selected_frame,eoi_status:end.eoi_status,eoi_status_written:end.eoi_status_written,callback_returned_frame:end.returns?end.returned_frame:null,triad:f.triad_words.slice(),epoch});
+ return r;
+}
