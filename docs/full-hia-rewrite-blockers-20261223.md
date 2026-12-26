@@ -1751,3 +1751,9 @@ This closes the isolated source caller composition. It adds no execution hook or
 The retained f2.start exception is removed by a single exact 258-byte insertion. Original assignments become two sequential blocks (12 and 54), with 12 exact typed values and 55 cross-block uses. Every original instruction, condition, call and effect remains in order, and all 26 other functions remain byte-identical. Root reproduced the full independent 14,496-check result including 13,897 type/SSA checks. The complete unit is within the existing 64-assignment/16-word structural limits; f2 adds one IR/block and f26's bound remains unchanged.
 
 The source-structure blocker is closed for this isolated candidate. Actual compiler/VM/native execution, physical lifetime, default adoption and whole-Linux gates remain open. See `validation/x86-owner-block-split-v1/checkpoint-252/`.
+
+## Checkpoint 253 — HIA current-frame predicate source
+
+The new five-argument f27 retains the entire repaired parent and implements the original assembly data conditions after complete numeric geometry checks. Root full-result equality passes for author 13,595, separate shape 17,474 and independent 42,942 checks. The 438 full-byte inputs yield 64 ones, 374 zeros and 208 numeric zero-access refusals. All 32 corrected ISA addresses are retained. The new closure is 252 IR/49 blocks/two frames/at most 20 CAS observations; the whole unit retains the fixed 64-assignment/16-word limits.
+
+This closes the predicate source migration, with actual caller wiring delivered separately. RMW accesses require RW mappings; field refusal can have an access prefix, and a retained interference witness defeats atomic-snapshot inference. Physical ownership/stability, real IRQ/IRET, release/reclamation, default adoption and whole-Linux gates remain open. See `validation/x86-native-owner-current-frame-v1/checkpoint-253/`.

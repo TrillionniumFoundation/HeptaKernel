@@ -1,0 +1,301 @@
+{
+  "entry": {
+    "effects": [
+      "privilege",
+      "atomic",
+      "read",
+      "write",
+      "trap"
+    ],
+    "name": "f27",
+    "physical_argument_words": 5,
+    "return_register": "RAX",
+    "returns": {
+      "one": "Sequential observations satisfy declared numeric/frame conditions.",
+      "zero": "An ordinary condition failed; not a hardware-fault result or zero-write proof."
+    },
+    "signature": "f27(current:u64,top:u64,code_begin:u64,code_end:u64,task:u64)->u64",
+    "sysv_argument_registers": [
+      "RDI",
+      "RSI",
+      "RDX",
+      "RCX",
+      "R8"
+    ]
+  },
+  "external_obligations": [
+    "Current pointer and actual stack/code labels come from true owner/IRQ caller.",
+    "Caller establishes task identity and writer serialization; data1 is not ownership or IRQ provenance.",
+    "Mapped RW frame remains stable during check and later handoff.",
+    "Live IRQ state, final flags/selected-frame checks remain external.",
+    "No release-to-IRET, NMI/SMP/DMA exclusion, reclamation, allocator ownership or completion hook."
+  ],
+  "finite_data": {
+    "cases": {
+      "bytes": 481568,
+      "git_blob": "702a3edbb55ec4675f57b56cf952e9c840c1c013",
+      "mode": 420,
+      "sha256": "804093e6ae8428ca0bfacfdb47783e72a73bb268cdb2fe46b6c7dcd51438e1cd"
+    },
+    "max_atomic_observations": 20,
+    "original_corrected_ISA_rows": 32,
+    "preflight_zero_access": 208,
+    "result": {
+      "bytes": 1642836,
+      "git_blob": "2b72a95837f888cfe8b09806717c88b7bc6e9620",
+      "mode": 420,
+      "sha256": "7f97f6b7c202b993bbfc02ef424912b4980892f5df65f48429e3a19606a2883b"
+    },
+    "returns_one": 64,
+    "returns_zero": 374,
+    "same_value_writebacks": 42,
+    "subject_execution": false,
+    "total_atomic_observations": 2976
+  },
+  "frame": {
+    "GPR_order": [
+      {
+        "name": "rax",
+        "offset": 112,
+        "task0": "1048577",
+        "task1": "2097153"
+      },
+      {
+        "name": "rbx",
+        "offset": 104,
+        "task0": "1048850",
+        "task1": "2097426"
+      },
+      {
+        "name": "rcx",
+        "offset": 96,
+        "task0": "1049123",
+        "task1": "2097699"
+      },
+      {
+        "name": "rdx",
+        "offset": 88,
+        "task0": "1049396",
+        "task1": "2097972"
+      },
+      {
+        "name": "rsi",
+        "offset": 80,
+        "task0": "1049669",
+        "task1": "2098245"
+      },
+      {
+        "name": "rdi",
+        "offset": 72,
+        "task0": "1049942",
+        "task1": "2098518"
+      },
+      {
+        "name": "rbp",
+        "offset": 64,
+        "task0": "1050215",
+        "task1": "2098791"
+      },
+      {
+        "name": "r8",
+        "offset": 56,
+        "task0": "1050488",
+        "task1": "2099064"
+      },
+      {
+        "name": "r9",
+        "offset": 48,
+        "task0": "1050761",
+        "task1": "2099337"
+      },
+      {
+        "name": "r10",
+        "offset": 40,
+        "task0": "1051034",
+        "task1": "2099610"
+      },
+      {
+        "name": "r11",
+        "offset": 32,
+        "task0": "1051307",
+        "task1": "2099883"
+      },
+      {
+        "name": "r12",
+        "offset": 24,
+        "task0": "1051580",
+        "task1": "2100156"
+      },
+      {
+        "name": "r13",
+        "offset": 16,
+        "task0": "1051853",
+        "task1": "2100429"
+      },
+      {
+        "name": "r14",
+        "offset": 8,
+        "task0": "1052126",
+        "task1": "2100702"
+      },
+      {
+        "name": "r15",
+        "offset": 0,
+        "task0": "1052399",
+        "task1": "2100975"
+      }
+    ],
+    "bytes": 160,
+    "endianness": "little",
+    "read_order": [
+      120,
+      144,
+      128,
+      152,
+      136,
+      112,
+      104,
+      96,
+      88,
+      80,
+      72,
+      64,
+      56,
+      48,
+      40,
+      32,
+      24,
+      16,
+      8,
+      0
+    ],
+    "saved_IF_not_full_terminal_mask": true,
+    "saved_fields": [
+      {
+        "condition": "code_begin <= value < code_end",
+        "name": "RIP",
+        "offset": 120
+      },
+      {
+        "condition": "value == top",
+        "name": "RSP",
+        "offset": 144
+      },
+      {
+        "condition": "full u64 ==24",
+        "name": "CS",
+        "offset": 128
+      },
+      {
+        "condition": "full u64 ==16",
+        "name": "SS",
+        "offset": 152
+      },
+      {
+        "condition": "value &512 ==512; other bits ignored here",
+        "name": "RFLAGS",
+        "offset": 136
+      }
+    ],
+    "short_circuit": "Stop after first failing field; maximum20 reads.",
+    "user_CS67_SS59_not_used": true,
+    "word_bytes": 8
+  },
+  "integration": "Separate caller candidate will remove original assembly comparisons and invoke this five-word entry before unchanged f26; no caller is modified by this core.",
+  "limits": {
+    "block_fuel": 8192,
+    "block_instruction_limit": 64,
+    "blocks": 296,
+    "call_frame_limit": 4,
+    "compiler_parameter_words": 16,
+    "entry_cost": {
+      "blocks": 49,
+      "depth": 2,
+      "instructions": 252
+    },
+    "entry_max_atomic_RMW": 20,
+    "functions": 28,
+    "instruction_fuel": 65536,
+    "max_block_instructions": 54,
+    "max_parameter_words": 12,
+    "ordinary_VM_compatibility_claimed": false,
+    "retained_66_line_exception": false,
+    "source_bytes": 95522,
+    "source_bytes_limit": 131072,
+    "source_lines": 2406,
+    "static_IR": 2047
+  },
+  "memory": {
+    "faults": "Mapping, RW permission, provenance and fault containment are external; hardware faults are not converted into0.",
+    "helper": "Exact parent f7: cmpxchg64(address,0,0).",
+    "owner_mutations": "Only f7/f9/f27 are reachable; no f25/f26, owner, epoch or slot publication.",
+    "read_write_mapping_required": true,
+    "same_value_writes": "Zero comparisons can perform zero-to-zero writes. This is not a readonly operation.",
+    "stability": "Sequential observations are not an atomic cross-address snapshot; caller preserves stability through the check and later use."
+  },
+  "numeric_preflight": {
+    "code": "0 < code_begin < code_end <=1073741824.",
+    "exact": "current == top-160 after f9 succeeds; this also implies top%16=0.",
+    "extent": "For all aligned offsets0..152: current+offset+7<=top-1<1073741824. No admitted address arithmetic wraps.",
+    "f9": "current>0, current%16=0, top%8=0, 16376<top<=1073741824, top-16376<=current<=top, top-current>=160.",
+    "order": "All numeric checks complete before first f7; numeric refusals have no memory access.",
+    "profile": "Existing bounded owner kernel-tlb domain; actual isolated caller image/stack labels are below4194304, not arbitrary pointer eligibility.",
+    "task": "Full u64, exactly0 or1; no high-bit truncation."
+  },
+  "parents": {
+    "caller_checks": {
+      "bytes": 31355,
+      "git_blob": "d7b9bb5cf42e0fd16cb9f72a6251855d02f0c0d5",
+      "mode": 420,
+      "sha256": "dcebe398672498a0f0fa3b93ba818ee3ed3bb63365c7a708a5fd61096087a236"
+    },
+    "corrected_deferred_ISA_result": {
+      "bytes": 136554,
+      "git_blob": "28cdc4ef991cc36cd97d71eea100afc6c8dccc6a",
+      "mode": 420,
+      "sha256": "48349fd273c68ac49fc41f7794aebbd130824c694b1471a227a308573171206a"
+    },
+    "f26_abi": {
+      "bytes": 12060,
+      "git_blob": "1567d4c767fbef8915ffd5879c38bf75b4d37a87",
+      "mode": 420,
+      "sha256": "ec3b1182c7ea92bffae9177dfd69aa5024ba24300bb8128d5484ca76b348019b"
+    },
+    "legacy_66_line_source": {
+      "bytes": 88356,
+      "git_blob": "5fd48d0d22791820616d90bac2c79e0609dba785",
+      "mode": 420,
+      "sha256": "7a94ef6c9c7cd9e150731c4d953c7ba58f4f0f8bf40722c9880753972ec4eb45"
+    },
+    "repaired_27_function_source": {
+      "bytes": 88614,
+      "git_blob": "f7b0e623f1bcf5caca6ec70c18674f7872d6ff70",
+      "mode": 420,
+      "sha256": "9fee6753e091718e40d56ce727108f54870287ffa94cb140b5a607c91f465c6c"
+    },
+    "split_inverse": {
+      "bytes": 1913,
+      "git_blob": "b60a8b8c899a524d354e01013abe12ff9400ee86",
+      "mode": 420,
+      "sha256": "f218f4fd9abf6271c134617d16850320f3886ffd1daf418481258b6bc9be8e7d"
+    }
+  },
+  "preservation": {
+    "all_27_parent_bodies": "Exact full bytes retained, including repaired f2 and unchanged f26.",
+    "default_or_build_hook_added": false,
+    "edits": "Append export f27 and its full function.",
+    "new_memory_primitives": 0,
+    "new_opcodes": 0
+  },
+  "schema": "heptakernel.x86-native-owner-current-frame-v1-abi.v1",
+  "source": {
+    "canonical_path": "src/x86_native_owner_current_frame_v1.hepta",
+    "identity": {
+      "bytes": 95522,
+      "git_blob": "5e4da412533d39d349b772b70f28db3ec411160b",
+      "mode": 420,
+      "sha256": "433fe50556c39b5b3b9dccf4d58f77ec9eb6a3a595455f4d047d635eaec9515b"
+    }
+  },
+  "status": "STATIC_SOURCE_CANDIDATE_UNEXECUTED"
+}

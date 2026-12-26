@@ -12,6 +12,12 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 253 — Current-frame checks implemented in HIA
+
+Added f27 for the actual current-frame data predicate, preserving the repaired parent and all 27 functions. It checks complete geometry before observing the saved RIP/RSP, CS/SS, IF bit and 15 GPRs. Root reproduced the full author and independent results over 438 complete inputs. The independent review retains writable-RMW effects and a sequential-snapshot counterexample. The source fits the unchanged structural limits; caller wiring, physical execution and default adoption remain separate.
+
+Evidence: [HIA predicate](docs/X86_NATIVE_OWNER_CURRENT_FRAME_V1.md), [root review](validation/x86-native-owner-current-frame-v1/checkpoint-253/root-result.json), [complete artifact map](validation/x86-native-owner-current-frame-v1/checkpoint-253/row-map.json).
+
 ## Checkpoint 252 — Remove the complete-unit basic-block exception
 
 Repaired legacy f2's 66-assignment block with an exact straight-line split into 12 and 54 assignments. The 12 typed bindings preserve all 55 cross-block uses; all 26 other functions and every preexisting effect remain unchanged. Root reproduced the full independent 14,496-check result. Every block and parameter list now fits the unchanged structural limits; actual compiler and execution qualification remain open.
