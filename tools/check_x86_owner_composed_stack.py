@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Synchronous linked stack bounds for ten opt-in RF IRQ compositions."""
+"""Synchronous linked stack bounds for eleven opt-in RF IRQ compositions."""
 import argparse
 from hashlib import sha256
 import json
@@ -10,6 +10,7 @@ import struct
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_x86_owner_idt_publish as idt
 import build_x86_owner_live_stack as temporary
 import build_x86_owner_pt_regs as registers
 import build_x86_owner_boot_context as context
@@ -23,6 +24,7 @@ import inspect_x86_owner_current_frame_stack as inspector
 from build_x86_owner_deferred_observe import ROOT, checked, require
 
 PROFILES = {
+    'd56e73129d6a7bec48926908583204fa037c26e5162c0b3b5190c9ee136d3e78': 'idt',
     '5c924e1fc056cfdcad29d4a1257b9d9a998b680a660c6248f6c48a4b4f81ae48': 'live',
     '9a766fa83f61eb93b426dc0ca78bd70c4be5edb888add37157f72a27589fb8e9': 'observer',
     '2ca94427f387096168631e508c3c6c6c54bcf2281cd17ae95734d6d7b33ae192': 'publication',
@@ -65,6 +67,12 @@ REGISTER_PROVIDERS = {
     'regs': 'b3721383560dbebfaa6fee83602bb3abd1818e1e1e309f12925877bf0f178e0c',
 }
 LIVE_PROVIDERS = {**REGISTER_PROVIDERS, 'live': 'b5c20ab6fbf7ef91209176375deae3b8540d787f49c484fdb7c10d632f63fb0b'}
+IDT_PROVIDERS = {
+    **LIVE_PROVIDERS,
+    'idtgate': '5f717dc4f62033f591eeaa481fb090a244f0de9c29acbd05b6876426da1ebb09',
+    'idtload': '51a1c384caf2e2f4a7689efe78ba8c70d46583f8d142780f8a12bb1f205f319e',
+    'idtpub': 'd01d42f391ebeff84adac8cfe1c120c908aab6d722107e24fac4dbaf4d5e2d3a',
+}
 
 
 def terminal_paths(base, symbols, assembly, analyzer, native):
@@ -274,21 +282,22 @@ def prove(folder):
     digest = sha256(code['data']).hexdigest()
     require(digest in PROFILES, 'unknown linked code')
     profile = PROFILES[digest]
-    count = {'observer': 5, 'publication': 6, 'terminal': 7, 'reuse': 8, 'transition': 9, 'pmm': 11, 'discovery': 14, 'context': 15, 'registers': 16, 'live': 17}[profile]
+    count = {'observer': 5, 'publication': 6, 'terminal': 7, 'reuse': 8, 'transition': 9, 'pmm': 11, 'discovery': 14, 'context': 15, 'registers': 16, 'live': 17, 'idt': 20}[profile]
     publish = terminal.publish
     observer = publish.parent
     expected = {'observer': observer.replace_span(observer.frozen_caller()),
                 'publication': publish.caller(), 'terminal': terminal.caller(),
                 'reuse': reuse.caller(), 'transition': transition.caller(),
                 'pmm': pmm.caller(), 'discovery': discovery.caller(),
-                'context': context.caller(), 'registers': registers.caller(), 'live': temporary.caller()}[profile]
+                'context': context.caller(), 'registers': registers.caller(), 'live': temporary.caller(), 'idt': idt.caller()}[profile]
     require((folder / 'caller.S').read_text() == expected, 'caller source')
     {'observer': observer.check_layout, 'publication': publish.layout,
      'terminal': terminal.layout, 'reuse': reuse.layout, 'transition': transition.layout,
-     'pmm': pmm.layout, 'discovery': discovery.layout, 'context': context.layout, 'registers': registers.layout, 'live': temporary.layout}[profile](names)
+     'pmm': pmm.layout, 'discovery': discovery.layout, 'context': context.layout, 'registers': registers.layout, 'live': temporary.layout, 'idt': idt.layout}[profile](names)
     # Relocations overwrite their input bytes. Bind those bytes as well as
     # replaying every relocation against each loaded image.
     caller_pin = {
+        'idt': '17d3d6900f2deaa2c6758149b5981fee8943c3c8f8c6593371f277676f467ea1',
         'live': '51cb0ba1b4c5b3222ba81edd1aeaa8790c3a000e1b4961f7ac7ce0e986427a06',
         'observer': '696fd07a10eef6df901e125106e32a397a0d86c678c07603b10207507d7d8a73',
         'publication': '468dc7ba837542e477736715c44bb851836e8bd93115f5edf5342a018abd09a4',
@@ -321,7 +330,7 @@ def prove(folder):
     native_code, exports, spans = {}, set(), []
     starts = {}
     providers = {'discovery': DISCOVERY_PROVIDERS, 'context': CONTEXT_PROVIDERS,
-                 'registers': REGISTER_PROVIDERS, 'live': LIVE_PROVIDERS}.get(profile, PROVIDERS)
+                 'registers': REGISTER_PROVIDERS, 'live': LIVE_PROVIDERS, 'idt': IDT_PROVIDERS}.get(profile, PROVIDERS)
     for key, pin in list(providers.items())[:count]:
         path = folder / (key + '.o')
         checked(path, pin)
@@ -364,18 +373,27 @@ def prove(folder):
             'unbound 32-bit or 64-bit setup')
     lo, hi = names['long64'], spans[0][0]
     assembly = base.decode(linked.bytes_at(images[0], lo, hi - lo), lo, decoder)
-    if profile in ('discovery', 'context', 'registers', 'live'):
+    if profile in ('discovery', 'context', 'registers', 'live', 'idt'):
         capture = assembly[lo + len(setup)]
         require(capture.raw == b'\x89\x1d' + struct.pack(
             '<i', names['owner_boot_meta'] - capture.following), 'Multiboot EBX capture')
     caller = linked.CallerAnalyzer(base, assembly, lo, hi, native, exports, names)
     boot = caller.function(lo + len(setup), 0, False)
     initial_calls = {}
-    if profile in ('context', 'registers', 'live'):
+    if profile in ('context', 'registers', 'live', 'idt'):
         for key in ('hia_owner_boot_prepare', 'hia_owner_lease_initialize', 'hia_owner_boot_commit'):
             site, = [call for call in boot['calls'] if call['target'] == names[key]]
             require(site['caller_debt'] == 0, 'boot ownership stack')
             initial_calls[key] = 8 + native.function(names[key])['bytes']
+    if profile == 'idt':
+        for key, count_sites in (('hia_owner_idt_gate', 2), ('hia_owner_idt_publish', 1),
+                                 ('hia_owner_idt_load', 1), ('hia_owner_idt_gs', 1)):
+            sites = [call for call in boot['calls'] if call['target'] == names[key]]
+            require(len(sites) == count_sites and all(not site['caller_debt'] for site in sites),
+                    'IDT bootstrap sites or stack')
+            initial_calls[key] = 8 + native.function(names[key])['bytes']
+        require(all(inst.operation not in ('lidt', 'wrmsr') for ip, inst in assembly.items()
+                    if lo <= ip < names['owner_boot_prepared']), 'unexpected boot assembly publication')
     callback = caller.function(names['irq_dispatch'], 8, True)
     require(boot['terminal_handoff_calls'] and callback['return_sites'] == 1, 'handoff or return')
     expected_calls = {'hia_owner_lease_step', observer.EXPORT, 'hia_owner_current_frame',

@@ -1,0 +1,209 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0,f1,f2)
+fn f0(table:u64,irq:u64,ud:u64,dispatch:u64,flags:u64,gs:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(table:u64,irq:u64,ud:u64,dispatch:u64,flags:u64,gs:u64)
+  zero:u64 = const() {"value":0}
+  geometry:u64 = call(table,dispatch,flags) {"function":"f3"}
+  safe:bool = compare.ne(geometry,zero)
+  first:bool = compare.lt(dispatch,ud)
+  second:bool = compare.lt(ud,irq)
+  third:bool = compare.lt(irq,table)
+  empty:bool = compare.eq(gs,zero)
+  before:bool = bool.and(first,second)
+  later:bool = bool.and(third,empty)
+  sorted:bool = bool.and(before,later)
+  valid:bool = bool.and(safe,sorted)
+  branch valid encode(table,irq,ud,dispatch,geometry,zero) fail()
+block encode(t:u64,i:u64,u:u64,d:u64,g:u64,z:u64)
+  vector:u64 = call(i) {"function":"f4"}
+  exception:u64 = call(u) {"function":"f4"}
+  status:u64 = call(t,vector,exception) {"function":"f5"}
+  exact:bool = compare.eq(status,z)
+  branch exact preflight(t,vector,exception,d,g,z) fail()
+block preflight(t1:u64,i1:u64,u1:u64,d1:u64,g1:u64,z1:u64)
+  errors:u64 = call(t1,i1,u1) {"function":"f6"}
+  ready:bool = compare.eq(errors,z1)
+  branch ready publish(t1,d1,g1,z1) fail()
+block publish(t2:u64,d2:u64,g2:u64,z2:u64)
+  index:u64 = const() {"value":49624}
+  scale:u64 = const() {"value":65536}
+  limit:u64 = const() {"value":4095}
+  slot:u64 = int.add.wrap(t2,index)
+  base:u64 = int.mul.wrap(t2,scale)
+  desc:u64 = bit.or(base,limit)
+  old:u64 = x86.atomic.cmpxchg64(slot,z2,d2)
+  count:u64 = x86.atomic.cmpxchg64(g2,z2,desc)
+  combined:u64 = bit.or(old,count)
+  stored:bool = compare.eq(combined,z2)
+  branch stored success(g2) fail()
+block success(pointer:u64)
+  ret(pointer)
+block fail()
+  nothing:u64 = const() {"value":0}
+  ret(nothing)
+end
+fn f1(table:u64,irq:u64,ud:u64,dispatch:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(table:u64,irq:u64,ud:u64,dispatch:u64)
+  index:u32 = const() {"value":3221225729}
+  flags:u64 = x86.rflags.read()
+  gs:u64 = x86.msr.read(index)
+  result:u64 = call(table,irq,ud,dispatch,flags,gs) {"function":"f0"}
+  ret(result)
+end
+fn f2(table:u64,dispatch:u64,loaded:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(table:u64,dispatch:u64,loaded:u64)
+  flags:u64 = x86.rflags.read()
+  zero:u64 = const() {"value":0}
+  descriptor:u64 = call(table,dispatch,flags) {"function":"f3"}
+  ok:bool = compare.eq(loaded,zero)
+  safe:bool = compare.ne(descriptor,zero)
+  valid:bool = bool.and(ok,safe)
+  branch valid preflight(table,dispatch,descriptor,zero) fail()
+block preflight(t:u64,d:u64,g:u64,z:u64)
+  index:u64 = const() {"value":49624}
+  scale:u64 = const() {"value":65536}
+  limit:u64 = const() {"value":4095}
+  eight:u64 = const() {"value":8}
+  slot:u64 = int.add.wrap(t,index)
+  upper:u64 = int.add.wrap(g,eight)
+  base:u64 = int.mul.wrap(t,scale)
+  desc:u64 = bit.or(base,limit)
+  msr:u32 = const() {"value":3221225729}
+  gs:u64 = x86.msr.read(msr)
+  callback:u64 = x86.atomic.cmpxchg64(slot,z,z)
+  low:u64 = x86.atomic.cmpxchg64(g,z,z)
+  high:u64 = x86.atomic.cmpxchg64(upper,z,z)
+  prior:u64 = bit.or(gs,high)
+  fresh:bool = compare.eq(prior,z)
+  bound:bool = compare.eq(callback,d)
+  exact:bool = compare.eq(low,desc)
+  words:bool = bool.and(bound,exact)
+  ready:bool = bool.and(fresh,words)
+  branch ready install(slot) fail()
+block install(pointer:u64)
+  target:u32 = const() {"value":3221225729}
+  _ = x86.msr.write(target,pointer)
+  seen:u64 = x86.msr.read(target)
+  copied:bool = compare.eq(seen,pointer)
+  branch copied success(pointer) fail()
+block success(result:u64)
+  ret(result)
+block fail()
+  nothing:u64 = const() {"value":0}
+  ret(nothing)
+end
+fn f3(table:u64,dispatch:u64,flags:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(table:u64,dispatch:u64,flags:u64)
+  zero:u64 = const() {"value":0}
+  mask:u64 = const() {"value":4095}
+  flagmask:u64 = const() {"value":1538}
+  wanted:u64 = const() {"value":2}
+  upper:u64 = const() {"value":1073691168}
+  lower:u64 = const() {"value":1048576}
+  residue:u64 = bit.and(table,mask)
+  mode:u64 = bit.and(flags,flagmask)
+  aligned:bool = compare.eq(residue,zero)
+  quiet:bool = compare.eq(mode,wanted)
+  high:bool = compare.le(table,upper)
+  low:bool = compare.gt(dispatch,lower)
+  order:bool = compare.lt(dispatch,table)
+  interval:bool = bool.and(low,high)
+  inside:bool = bool.and(interval,order)
+  local:bool = bool.and(aligned,quiet)
+  ready:bool = bool.and(inside,local)
+  branch ready address(table) fail()
+block address(t:u64)
+  delta:u64 = const() {"value":50640}
+  descriptor:u64 = int.add.wrap(t,delta)
+  ret(descriptor)
+block fail()
+  none:u64 = const() {"value":0}
+  ret(none)
+end
+fn f4(address:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(address:u64)
+  mask:u64 = const() {"value":65535}
+  field:u64 = const() {"value":4294901760}
+  shift:u64 = const() {"value":4294967296}
+  attributes:u64 = const() {"value":156130652717056}
+  low:u64 = bit.and(address,mask)
+  mid:u64 = bit.and(address,field)
+  moved:u64 = int.mul.wrap(mid,shift)
+  parts:u64 = bit.or(low,moved)
+  gate:u64 = bit.or(parts,attributes)
+  ret(gate)
+end
+fn f5(table:u64,irq:u64,ud:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(table:u64,irq:u64,ud:u64)
+  zero:u64 = const() {"value":0}
+  jump inspect(table,irq,ud,zero,zero)
+block inspect(t:u64,i:u64,u:u64,n:u64,z:u64)
+  addr:u64 = int.add.wrap(t,n)
+  value:u64 = x86.atomic.cmpxchg64(addr,z,z)
+  vector:u64 = const() {"value":1296}
+  interrupt:bool = compare.eq(n,vector)
+  branch interrupt check(t,i,u,n,z,value,i) exception(t,i,u,n,z,value)
+block exception(t1:u64,i1:u64,u1:u64,n1:u64,z1:u64,v1:u64)
+  fault:u64 = const() {"value":96}
+  invalid:bool = compare.eq(n1,fault)
+  branch invalid check(t1,i1,u1,n1,z1,v1,u1) check(t1,i1,u1,n1,z1,v1,z1)
+block check(t2:u64,i2:u64,u2:u64,n2:u64,z2:u64,v2:u64,w2:u64)
+  exact:bool = compare.eq(v2,w2)
+  branch exact advance(t2,i2,u2,n2,z2) fail()
+block advance(t3:u64,i3:u64,u3:u64,n3:u64,z3:u64)
+  width:u64 = const() {"value":8}
+  size:u64 = const() {"value":4096}
+  next:u64 = int.add.wrap(n3,width)
+  more:bool = compare.lt(next,size)
+  branch more inspect(t3,i3,u3,next,z3) success(z3)
+block success(code:u64)
+  ret(code)
+block fail()
+  mismatch:u64 = const() {"value":1}
+  ret(mismatch)
+end
+fn f6(table:u64,irq:u64,ud:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(table:u64,irq:u64,ud:u64)
+  zero:u64 = const() {"value":0}
+  offset49616:u64 = const() {"value":49616}
+  ptr49616:u64 = int.add.wrap(table,offset49616)
+  read49616:u64 = x86.atomic.cmpxchg64(ptr49616,zero,zero)
+  diff49616:u64 = int.sub.wrap(read49616,zero)
+  bad49616:u64 = bit.or(zero,diff49616)
+  offset49624:u64 = const() {"value":49624}
+  ptr49624:u64 = int.add.wrap(table,offset49624)
+  read49624:u64 = x86.atomic.cmpxchg64(ptr49624,zero,zero)
+  diff49624:u64 = int.sub.wrap(read49624,zero)
+  bad49624:u64 = bit.or(bad49616,diff49624)
+  offset50608:u64 = const() {"value":50608}
+  ptr50608:u64 = int.add.wrap(table,offset50608)
+  read50608:u64 = x86.atomic.cmpxchg64(ptr50608,zero,zero)
+  diff50608:u64 = int.sub.wrap(read50608,zero)
+  bad50608:u64 = bit.or(bad49624,diff50608)
+  offset50616:u64 = const() {"value":50616}
+  ptr50616:u64 = int.add.wrap(table,offset50616)
+  read50616:u64 = x86.atomic.cmpxchg64(ptr50616,zero,zero)
+  diff50616:u64 = int.sub.wrap(read50616,irq)
+  bad50616:u64 = bit.or(bad50608,diff50616)
+  offset50624:u64 = const() {"value":50624}
+  ptr50624:u64 = int.add.wrap(table,offset50624)
+  read50624:u64 = x86.atomic.cmpxchg64(ptr50624,zero,zero)
+  diff50624:u64 = int.sub.wrap(read50624,zero)
+  bad50624:u64 = bit.or(bad50616,diff50624)
+  offset50632:u64 = const() {"value":50632}
+  ptr50632:u64 = int.add.wrap(table,offset50632)
+  read50632:u64 = x86.atomic.cmpxchg64(ptr50632,zero,zero)
+  diff50632:u64 = int.sub.wrap(read50632,ud)
+  bad50632:u64 = bit.or(bad50624,diff50632)
+  offset50640:u64 = const() {"value":50640}
+  ptr50640:u64 = int.add.wrap(table,offset50640)
+  read50640:u64 = x86.atomic.cmpxchg64(ptr50640,zero,zero)
+  diff50640:u64 = int.sub.wrap(read50640,zero)
+  bad50640:u64 = bit.or(bad50632,diff50640)
+  offset50648:u64 = const() {"value":50648}
+  ptr50648:u64 = int.add.wrap(table,offset50648)
+  read50648:u64 = x86.atomic.cmpxchg64(ptr50648,zero,zero)
+  diff50648:u64 = int.sub.wrap(read50648,zero)
+  bad50648:u64 = bit.or(bad50640,diff50648)
+  ret(bad50648)
+end
