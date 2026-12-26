@@ -6197,6 +6197,20 @@
         }
       ],
       "scope": "Native resource phase, directory metadata, statx and initial process queries. 42 boots of a single 104-object image with 27 assembly calls. Selected nolibc expressions only. No verified scope or gate closure."
+    },
+    {
+      "commit": "0af0277563eab9609bc9b0bf5e37c48d4f11256b",
+      "evidence": [
+        {
+          "path": "validation/disk-init-access-20261226/summary.json",
+          "sha256": "25fb617b2476d22f3b1bed8ed13e62d19484fb33d75a65d29cd3eeae0d32c598"
+        },
+        {
+          "path": "validation/disk-init-access-20261226/observations.json.xz",
+          "sha256": "ec687de2cfb9842392067890d8af0ce141c66382dc9534a5228686f1744a65a5"
+        }
+      ],
+      "scope": "Single-task file truncation, bounded allocation, live directory mode and owner access checks. 50 boots, 106 native objects and 25 direct assembly calls. Full Linux and HIA acceptance remain open."
     }
   ],
   "schema": "heptakernel.linux-coverage.v1",
@@ -13339,12 +13353,26 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_access",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-access-20261226/summary.json",
+          "sha256": "25fb617b2476d22f3b1bed8ed13e62d19484fb33d75a65d29cd3eeae0d32c598"
+        },
+        {
+          "path": "validation/disk-init-access-20261226/observations.json.xz",
+          "sha256": "ec687de2cfb9842392067890d8af0ce141c66382dc9534a5228686f1744a65a5"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_access.inc.hepta",
+        "src/disk_init_directories.inc.hepta",
+        "src/disk_init_directory_chmod.inc.hepta"
+      ],
       "name": "access",
       "number": 21,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Opt-in single-task x86-64 access image. Check owner bits for the current root, resident files and live child directories. No capabilities or ACLs."
     },
     {
       "abi": "common",
@@ -14098,12 +14126,25 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_truncate",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-access-20261226/summary.json",
+          "sha256": "25fb617b2476d22f3b1bed8ed13e62d19484fb33d75a65d29cd3eeae0d32c598"
+        },
+        {
+          "path": "validation/disk-init-access-20261226/observations.json.xz",
+          "sha256": "ec687de2cfb9842392067890d8af0ce141c66382dc9534a5228686f1744a65a5"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_truncate.inc.hepta",
+        "src/disk_init_directories.inc.hepta"
+      ],
       "name": "truncate",
       "number": 76,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Opt-in single-task x86-64 access image. Grow or shrink two resident files up to 4096 bytes through root-relative path lookup. Enforce pinned text refusal."
     },
     {
       "abi": "common",
@@ -14316,12 +14357,25 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_chmod",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-access-20261226/summary.json",
+          "sha256": "25fb617b2476d22f3b1bed8ed13e62d19484fb33d75a65d29cd3eeae0d32c598"
+        },
+        {
+          "path": "validation/disk-init-access-20261226/observations.json.xz",
+          "sha256": "ec687de2cfb9842392067890d8af0ce141c66382dc9534a5228686f1744a65a5"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_directory_chmod.inc.hepta",
+        "src/disk_init_directories.inc.hepta"
+      ],
       "name": "chmod",
       "number": 90,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Opt-in single-task x86-64 access image. Replace permission and special bits on live single-level directories. No regular-file mutation in this profile."
     },
     {
       "abi": "common",
@@ -16740,23 +16794,50 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_fchmodat",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-access-20261226/summary.json",
+          "sha256": "25fb617b2476d22f3b1bed8ed13e62d19484fb33d75a65d29cd3eeae0d32c598"
+        },
+        {
+          "path": "validation/disk-init-access-20261226/observations.json.xz",
+          "sha256": "ec687de2cfb9842392067890d8af0ce141c66382dc9534a5228686f1744a65a5"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_directory_chmod.inc.hepta",
+        "src/disk_init_directories.inc.hepta"
+      ],
       "name": "fchmodat",
       "number": 268,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Opt-in single-task x86-64 access image. Change a live directory mode by absolute path or relative to AT_FDCWD. No directory descriptors."
     },
     {
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_faccessat",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-access-20261226/summary.json",
+          "sha256": "25fb617b2476d22f3b1bed8ed13e62d19484fb33d75a65d29cd3eeae0d32c598"
+        },
+        {
+          "path": "validation/disk-init-access-20261226/observations.json.xz",
+          "sha256": "ec687de2cfb9842392067890d8af0ce141c66382dc9534a5228686f1744a65a5"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_access.inc.hepta",
+        "src/disk_init_directories.inc.hepta",
+        "src/disk_init_directory_chmod.inc.hepta"
+      ],
       "name": "faccessat",
       "number": 269,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Opt-in single-task x86-64 access image. Bounded root path lookup with equal real and effective IDs. No directory descriptors or capability overrides."
     },
     {
       "abi": "common",
@@ -16927,12 +17008,24 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_fallocate",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-access-20261226/summary.json",
+          "sha256": "25fb617b2476d22f3b1bed8ed13e62d19484fb33d75a65d29cd3eeae0d32c598"
+        },
+        {
+          "path": "validation/disk-init-access-20261226/observations.json.xz",
+          "sha256": "ec687de2cfb9842392067890d8af0ce141c66382dc9534a5228686f1744a65a5"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_fallocate.inc.hepta"
+      ],
       "name": "fallocate",
       "number": 285,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Opt-in single-task x86-64 access image. Mode 0, KEEP_SIZE, ZERO_RANGE and ZERO_RANGE with KEEP_SIZE on dense 4096-byte RAM files only."
     },
     {
       "abi": "common",
@@ -17922,12 +18015,26 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_faccessat2",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-access-20261226/summary.json",
+          "sha256": "25fb617b2476d22f3b1bed8ed13e62d19484fb33d75a65d29cd3eeae0d32c598"
+        },
+        {
+          "path": "validation/disk-init-access-20261226/observations.json.xz",
+          "sha256": "ec687de2cfb9842392067890d8af0ce141c66382dc9534a5228686f1744a65a5"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_access.inc.hepta",
+        "src/disk_init_directories.inc.hepta",
+        "src/disk_init_directory_chmod.inc.hepta"
+      ],
       "name": "faccessat2",
       "number": 439,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Opt-in single-task x86-64 access image. Owner checks with AT_EACCESS, AT_SYMLINK_NOFOLLOW and regular descriptor AT_EMPTY_PATH in the volatile root namespace."
     },
     {
       "abi": "common",
@@ -18065,12 +18172,25 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_fchmodat2",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-access-20261226/summary.json",
+          "sha256": "25fb617b2476d22f3b1bed8ed13e62d19484fb33d75a65d29cd3eeae0d32c598"
+        },
+        {
+          "path": "validation/disk-init-access-20261226/observations.json.xz",
+          "sha256": "ec687de2cfb9842392067890d8af0ce141c66382dc9534a5228686f1744a65a5"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_directory_chmod.inc.hepta",
+        "src/disk_init_directories.inc.hepta"
+      ],
       "name": "fchmodat2",
       "number": 452,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Opt-in single-task x86-64 access image. Bounded named-directory mode changes with flag checks. No empty-path mutation, links or ACLs."
     },
     {
       "abi": "common",
