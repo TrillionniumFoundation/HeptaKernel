@@ -104,6 +104,10 @@ OBJECTS = {
                     "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
                     "a2d5bcd779b8cf660aecec7d1e1cf61b6e35f010b3f134e5c9c50c0c73f4570d",
                     "26e98d2df53fee854745fb3fe4ba72e3ada6b4641146bed749ce32ea36d9371b"),
+    "rseq": ("9430c49dee67b3b8e784d32c3f39296446527808685b481e53cb1c4b7d7b0847",
+                    "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
+                    "a2d5bcd779b8cf660aecec7d1e1cf61b6e35f010b3f134e5c9c50c0c73f4570d",
+                    "e90451940be4fa02ad578eafef575eda914b86c1ce4a8aa50c77db000c8113b4"),
 }
 
 
@@ -214,6 +218,9 @@ def source(profile="mknod"):
     if stage >= 33:
         import build_disk_init_process_ops as processes
         pair = processes.augment(*pair)
+    if stage >= 34:
+        import build_disk_init_rseq as rseq
+        pair = rseq.augment(*pair)
     return pair
 
 
