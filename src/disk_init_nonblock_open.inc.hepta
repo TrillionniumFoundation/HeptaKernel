@@ -1,0 +1,53 @@
+  nb_mask:u64 = const() {"value":2048}
+  nb_selected:u64 = bit.and(flags,nb_mask)
+  nb_open:bool = compare.eq(nb_selected,nb_mask)
+  nb_creation:bool = bool.or(regular_creation,temporary)
+  wanted:bool = bool.or(nb_creation,nb_open)
+  support:u64 = const() {"value":4820931}
+  tc_return:u64 = call(tc_c,tc_rc,tc_f) {"function":"nb_opened"}
+  ret(tc_return)
+  cn_return:u64 = call(cn_c,cn_result,cn_g) {"function":"nb_opened"}
+  ret(cn_return)
+  branch vd notdir() permission(vu,vc,vf,vn,bits,vg)
+block permission(mu:mutbuf,mc:mutbuf,mf:u64,mn:u64,mg:u64,nb_requested:u64)
+  branch allowed publish(mu,mc,mg,nb_requested) error(permit)
+block publish(wu:mutbuf,wc:mutbuf,wg:u64,nb_original:u64)
+  existing:u64 = const() {"value":2}
+  result:u64 = call(wu,wc,wg,existing) {"function":"how_publish"}
+  nb_return:u64 = call(wc,result,nb_original) {"function":"nb_opened"}
+  ret(nb_return)
+fn nb_opened(c:mutbuf,fd:u64,flags:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,fd:u64,flags:u64)
+  count:u64 = const() {"value":8}
+  success:bool = compare.lt(fd,count)
+  mask:u64 = const() {"value":2048}
+  bit:u64 = bit.and(flags,mask)
+  active:bool = compare.eq(bit,mask)
+  needed:bool = bool.and(active,success)
+  branch needed lookup(c,fd,bit) done(fd)
+block lookup(lc:mutbuf,lf:u64,lb:u64)
+  index:usize = int.cast(lf) {"mode":"wrap"}
+  size:usize = const() {"value":32}
+  table:usize = const() {"value":70120}
+  offset:usize = int.mul.wrap(index,size)
+  at:usize = int.add.wrap(table,offset)
+  obj:u64 = call(lc,at) {"function":"uc_frame_read_frame"}
+  one:u64 = const() {"value":1}
+  slot:u64 = int.sub.wrap(obj,one)
+  limit:u64 = const() {"value":8}
+  inside:bool = compare.lt(slot,limit)
+  branch inside publish(lc,lf,lb,slot) internal()
+block publish(pc:mutbuf,pf:u64,pb:u64,ps:u64)
+  position:usize = int.cast(ps) {"mode":"wrap"}
+  first:usize = const() {"value":122160}
+  width:usize = const() {"value":8}
+  delta:usize = int.mul.wrap(position,width)
+  field:usize = int.add.wrap(first,delta)
+  stored:u32 = call(pc,field,pb) {"function":"uc_frame_write_word"}
+  ret(pf)
+block done(result:u64)
+  ret(result)
+block internal()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end

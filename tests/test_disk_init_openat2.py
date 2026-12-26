@@ -55,6 +55,8 @@ def verify(ns, rc, flags=0, mode=0, resolve=0, name=b"alpha", *, size=24, fd=CWD
         struct.pack_into("<16Q", ctx, 65696, *saved)
         ctx[65824:65920] = ctx[65600:65696]
     if rc >= 0:
+        if flags & os.O_NONBLOCK:
+            struct.pack_into("<Q", ctx, 122160, os.O_NONBLOCK)
         inode = {b"alpha": 1, b"beta": 2}[name.lstrip(b"/")]
         require(rc == 2, "expected first free descriptor")
         access = 1 + (flags & 3)
@@ -79,7 +81,7 @@ def verify(ns, rc, flags=0, mode=0, resolve=0, name=b"alpha", *, size=24, fd=CWD
     ns.calls += 1
 
 
-def host_checks(path, *, files=False, creation=False, tmpfile=False):
+def host_checks(path, *, files=False, creation=False, tmpfile=False, nonblock=False):
     ns = sx.namespace(path)
     for off in range(4096):
         length = 24 + (off % 41)
@@ -105,7 +107,8 @@ def host_checks(path, *, files=False, creation=False, tmpfile=False):
                   os.O_PATH | 1, 1 << 22, os.O_TMPFILE & ~3):
         verify(ns, -22, flags)
     for flags in (os.O_PATH, os.O_NONBLOCK, os.O_DIRECT, os.O_NOFOLLOW, 3, os.O_TMPFILE | 1):
-        verify(ns, -20 if tmpfile and flags == (os.O_TMPFILE | 1) else -95, flags)
+        rc = -20 if tmpfile and flags == (os.O_TMPFILE | 1) else -95
+        verify(ns, 2 if nonblock and flags == os.O_NONBLOCK else rc, flags)
     for mode in (0o10000, 1 << 32, MASK):
         verify(ns, -22, os.O_CREAT, mode)
     for dfd in (0, 1, 5, 7, 8, MASK):
