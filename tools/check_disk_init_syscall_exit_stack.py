@@ -318,8 +318,13 @@ def bind_original_objects(images,rows,symbols):
             offset,info,addend=struct.unpack_from('<QQq',relocation['data'],at)
             require(info&0xffffffff==4 and addend==-4 and 1<=offset and offset+4<=len(wanted),
                     'unsupported native relocation')
-            require(wanted[offset-1]==0xe8 and wanted[offset:offset+4]==bytes(4),
-                    'native relocation is not an unresolved CALL')
+            tail=False
+            if 'boot_transfer_site' in symbols:
+                import bootflow_contract as transport
+                tail=(row['object_sha256']==transport.TAIL_OBJECT and offset==0x15a1 and
+                      info==((6<<32)|4) and set(exports)=={transport.SYMBOL})
+            require(wanted[offset-1]==(0xe9 if tail else 0xe8) and wanted[offset:offset+4]==bytes(4),
+                    'unexpected native branch relocation')
             indexed={section['index']:section for section in original['sections'].values()}
             symbol_table=indexed[relocation['link']]
             require(symbol_table['type']==2 and symbol_table['stride']==24, 'native relocation symbol table changed')
@@ -330,10 +335,14 @@ def bind_original_objects(images,rows,symbols):
             require(name_at<len(strings) and b'\x00' in strings[name_at:], 'native relocation symbol name is invalid')
             name=strings[name_at:].split(b'\x00',1)[0].decode()
             require(name in symbols, 'native relocation target absent from image')
+            if tail:
+                require(name=='native_disk_init_stop_start', 'terminal transfer targets wrong owner')
             displacement=symbols[name]+addend-row['text_base']-offset
             require(-(1<<31)<=displacement<(1<<31), 'native CALL displacement overflow')
             struct.pack_into('<i',wanted,offset,displacement)
             relocations.append(dict(offset=offset,target=name,address=symbols[name]))
+            if tail:
+                relocations[-1]['kind']='tail'
         require(len(relocations)==len(row['relocations']), 'native relocation count differs')
         for image in images:
             require(image_binding.section_bytes(image,row['text_base'],len(wanted))==wanted,
@@ -901,7 +910,7 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,c
     s=physical['symbols']
     if 'stop_transfer_site' in s:
         import disk_init_stop_transfer as transfer
-        require('bootpair_site' in s and 'stopvector_site' in s, 'stop transfer without boot pair')
+        require(('bootpair_site' in s or 'boot_transfer_site' in s) and 'stopvector_site' in s, 'stop transfer without boot pair')
         checked=transfer.bind_symbols(images,physical)
     else:
         checked=image_binding.bind_symbols(images,physical,FAULT_CAPTURE_KIND)
@@ -921,6 +930,10 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,c
             'pmm_init_state','runtime_state','syscall_callback','fatal_status','boot_flow_end'))
     else:
         names.update(('syscall_start_call_site','syscall_start_call_return','syscall_start_guard_return'))
+    if 'boot_transfer_site' in s:
+        require(launch and entrycall and 'stop_transfer_site' in s, 'terminal boot profile differs')
+        names -= {'timer_handoff_call_site', 'timer_handoff_call_return', 'enter_call_return', 'stop_outcome_returned'}
+        names.add('boot_transfer_site')
     if callback_exit:
         import disk_init_callback_exit as completion
         names.update((completion.SYMBOL,PUBLISHER_EXPORT,'runtime_state','exec_fetch_context','syscall_stack'))

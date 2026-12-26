@@ -74,21 +74,27 @@ def bind(image, s):
     require(s["runtime_state"] == s["exec_fetch_context"] == 0x400070 and
             s["exec_fetch_context_end"] == 0x400270 and s["stop_report_state"] == 0x4C14A0,
             "stop roots differ")
-    start = s["stop_outcome_returned"]
-    target = s["stop_report_arguments_site"]
-    pair = "bootpair_site" in s
-    require(pair == ("bootpair_site" in image["symbols"]), "boot pair marker differs")
-    if pair:
-        require("stopvector_site" in s and "bootvector_site" in s and
-                start == s["bootflow_call_return"] == s["bootpair_site"] == image["symbols"]["bootpair_site"]["value"],
-                "unexpected boot pair boundary")
-        returned = b"\xfa\xe9" + struct.pack("<i", target - start - 6)
+    if "boot_transfer_site" in s:
+        import disk_init_boot_transfer as terminal
+        terminal.bind(image, s)
+        target = s["stop_report_arguments_site"]
+        pair = True
     else:
-        returned = b"\xfa\x41\xb9\x01\x00\x00\x00\xe9" + struct.pack("<i", target - start - 12)
-    after = s.get("exec_start_refusal", s["boot_flow_end"])
-    require(start == s["enter_call_return"] and start + len(returned) == after and
-            "boot_observe_returned_call" not in s and binding.section_bytes(image, start, len(returned)) == returned,
-            "unexpected user return tag")
+        start = s["stop_outcome_returned"]
+        target = s["stop_report_arguments_site"]
+        pair = "bootpair_site" in s
+        require(pair == ("bootpair_site" in image["symbols"]), "boot pair marker differs")
+        if pair:
+            require("stopvector_site" in s and "bootvector_site" in s and
+                    start == s["bootflow_call_return"] == s["bootpair_site"] == image["symbols"]["bootpair_site"]["value"],
+                    "unexpected boot pair boundary")
+            returned = b"\xfa\xe9" + struct.pack("<i", target - start - 6)
+        else:
+            returned = b"\xfa\x41\xb9\x01\x00\x00\x00\xe9" + struct.pack("<i", target - start - 12)
+        after = s.get("exec_start_refusal", s["boot_flow_end"])
+        require(start == s["enter_call_return"] and start + len(returned) == after and
+                "boot_observe_returned_call" not in s and binding.section_bytes(image, start, len(returned)) == returned,
+                "unexpected user return tag")
     start = s["fatal_status"]
     require(start == s["fault_publish_restore_return"] == s["stop_outcome_fatal"] - 1 and
             start + (3 if pair else 4) == target, "unexpected fatal tag site")

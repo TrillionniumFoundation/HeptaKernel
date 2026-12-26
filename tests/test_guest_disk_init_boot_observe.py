@@ -54,6 +54,7 @@ EARLY_RECORDS = "early_records_site"
 BOOT_ARGUMENTS = "bootflow_words"
 BOOTVECTOR = "bootvector_site"
 BOOTPAIR = "bootpair_site"
+BOOTTAIL = "boot_transfer_site"
 TRAP_STUBS = "trap_stubs_start"
 BRIDGE = "native_disk_init_usercopy_frame"
 FRAME_OBSERVER = "native_disk_init_callback_observe"
@@ -245,12 +246,16 @@ def allocation_trace(s, before, refusal, *, board="pc"):
     ]
 
 
+def has_stop(s):
+    return OUTCOME in s or BOOTTAIL in s
+
+
 def bootflow_caller(s):
     return s["boot_top"] - (0 if BOOTVECTOR in s else 80)
 
 
 def boot_private_size(s):
-    return 416 if BOOTPAIR in s else 928
+    return 416 if BOOTPAIR in s or BOOTTAIL in s else 928
 
 
 def bootflow_top(s):
@@ -259,6 +264,7 @@ def bootflow_top(s):
 
 def bootflow_trace(s):
     top, end = bootflow_caller(s), s["__kernel_end"]
+    incoming = top if BOOTTAIL in s else top - 8
     if BOOTVECTOR in s:
         arguments = dict(RDI=s[BOOT_ARGUMENTS])
     else:
@@ -267,9 +273,9 @@ def bootflow_trace(s):
         if BOOT_ARGUMENTS not in s:
             arguments.update(R10=s["user_context"])
     return [
-        (BOOTFLOW, dict(RIP=s[BOOTFLOW], RSP=top - 8, **arguments, CR3=s["pml4"], EFER=0xD00)),
-        ("", dict(RIP=s["bootflow_private"], RSP=top - 216, RBP=top - 16, RDI=top - 208,
-                  RSI=top - 80, RAX=54521856, CR3=s["pml4"], EFER=0xD00)),
+        (BOOTFLOW, dict(RIP=s[BOOTFLOW], RSP=incoming, **arguments, CR3=s["pml4"], EFER=0xD00)),
+        ("", dict(RIP=s["bootflow_private"], RSP=top - 216, RBP=incoming - 8, RDI=top - 208,
+                  RSI=incoming - 72, RAX=54521856, CR3=s["pml4"], EFER=0xD00)),
     ]
 
 
@@ -277,6 +283,10 @@ def bootflow_return(s, status):
     top = bootflow_caller(s)
     pair = BOOTPAIR in s
     tag = int(status == 0)
+    if BOOTTAIL in s:
+        # The private result is the only return. STOP observes both lanes after LEAVE.
+        return [(BOOTFLOW, dict(RIP=s["bootflow_private_return"], RSP=top - 208, RBP=top - 8,
+                               CR3=s["pml4"], RAX=tag, RDX=top - 72))]
     private = dict(RAX=tag, RDX=top - 80) if pair else dict(RAX=status)
     public = dict(RAX=status, RDX=tag) if pair else dict(RAX=status)
     return [
@@ -895,6 +905,8 @@ def boot_record_samples(s, *, entered=False):
         # entry the vector wrapper keeps all sixteen copied words live.
         if entered and BOOTVECTOR in s:
             yield s["boot_top"] - 208, words
+            if BOOTTAIL in s:
+                yield s["boot_top"] - 16, [s["stop_words"]]
         elif entered:
             yield s["boot_top"] - 80, words[6:]
 
@@ -1139,7 +1151,7 @@ def stop_trace(s, case):
 
 def trace_points(symbols, case=None):
     points = [symbols[SYMBOL]] if SYMBOL in symbols else []
-    for event, owner in zip(EVENTS, (CAPTURE, PHASE, HANDOFF, OUTCOME, EXEC), strict=True):
+    for event, owner in zip(EVENTS, (CAPTURE, PHASE, HANDOFF, BOOTTAIL if BOOTTAIL in symbols else OUTCOME, EXEC), strict=True):
         if owner not in symbols:
             points.append(symbols["boot_observe_" + event + "_return"])
     if CALLBACK_EXIT in symbols:
@@ -1151,8 +1163,9 @@ def trace_points(symbols, case=None):
     if FAULT_CAPTURE in symbols:
         # The frame and control copies use the same private entry.
         points.extend(dict.fromkeys(expected["RIP"] for _, expected in fault_trace(symbols)))
-    if OUTCOME in symbols:
-        points.append(symbols[OUTCOME])
+    if has_stop(symbols):
+        if BOOTTAIL not in symbols:
+            points.append(symbols[OUTCOME])
         points.extend(expected["RIP"] for _, expected in stop_trace(symbols, "dynamic"))
     startup = [expected["RIP"] for _, expected in startup_trace(symbols)]
     if "pmm_coordinator_private" in symbols:
@@ -1176,9 +1189,13 @@ def trace_points(symbols, case=None):
         points.extend(expected["RIP"] for _, expected in handoff_trace(symbols))
     if ENTRYCALL in symbols:
         # Any post-handoff continuation in these successful guests is an error.
-        require(symbols["enter_call_return"] == symbols[OUTCOME], "unexpected user-return boundary")
         points.append(symbols["entry_terminal_return"])
-        if BOOTPAIR in symbols:
+        if BOOTTAIL not in symbols:
+            require(symbols["enter_call_return"] == symbols[OUTCOME], "unexpected user-return boundary")
+        if BOOTTAIL in symbols:
+            require(OUTCOME not in symbols and "enter_call_return" not in symbols and HALTSTOP in symbols,
+                    "terminal boot retains returning transport")
+        elif BOOTPAIR in symbols:
             # Both labels now denote the same instruction. Its single
             # trace block must carry the actual status and classified tag.
             require(symbols["timer_handoff_call_return"] == symbols[OUTCOME] ==
@@ -1287,7 +1304,7 @@ def check_trace(text, symbols, case, *, stack_page=None, board="pc"):
     else:
         if FAULT_CAPTURE in symbols and case == "ud2":
             boundaries.extend(fault_trace(symbols))
-        if OUTCOME in symbols and case not in EXIT_CASES:
+        if has_stop(symbols) and case not in EXIT_CASES:
             boundaries.extend(stop_trace(symbols, case))
     require(len(matches) == len(boundaries) == len(re.findall(r"^\s*Trace\b", text, re.M | re.I)),
             "trace count")
@@ -1419,7 +1436,7 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     anon_reads = (5 if entered else 2) if ANON in symbols else 0
     anon_reads += 4 * (CONTEXT_COPY in symbols) + 2 * (PAGES_LOADER in symbols)
     anon_reads += (1 + entered) * (LOADER in symbols or PAGES_LOADER in symbols)
-    terminal_commands += anon_reads + (OUTCOME in symbols) + 4 * (IMPORT_COPY in symbols)
+    terminal_commands += anon_reads + (has_stop(symbols)) + 4 * (IMPORT_COPY in symbols)
     require(len(tx) >= terminal_commands + 2 and tx[0]["request"]["execute"] == "qmp_capabilities", "QMP startup differs")
     poll = f"xp /32gx 0x{symbols['runtime_state']:x}"
 
@@ -1525,7 +1542,7 @@ def replay(row, qemu, kernel, symbols, output, board, case):
         reads = f"xp /4gx 0x{symbols['paging_receipt']:x}"
         require(physical_words(reads, monitor(activation[2], reads)) == [0] * 4,
                 "unexpected paging receipt after memory refusal")
-    if OUTCOME in symbols:
+    if has_stop(symbols):
         reads = f"xp /2gx 0x{symbols['stop_report_state']:x}"
         require(physical_words(reads, monitor(activation.pop(), reads)) == [int(case not in EXIT_CASES), 0],
                 "stop reporter receipt differs")
@@ -1598,7 +1615,7 @@ def guest(qemu, kernel, symbols, output, board, case):
         deadline = time.monotonic() + 120
         final_event = "handoff" if case in USER_CASES else "refusal"
         if BOOTFLOW in symbols and final_event == "refusal":
-            last = symbols["bootflow_call_return"]
+            last = symbols[STOP if BOOTTAIL in symbols else "bootflow_call_return"]
         elif PIPELINE in symbols and final_event == "refusal":
             last = symbols["pipeline_call_return"]
         elif EARLY_START in symbols and (case in LOW_MEMORY or case == SHORT):
@@ -1655,7 +1672,7 @@ def guest(qemu, kernel, symbols, output, board, case):
         stack_page = None
         if ANON in symbols:
             stack_page = anon_observations(monitor.physical, symbols, state, case in USER_CASES)
-        if OUTCOME in symbols:
+        if has_stop(symbols):
             monitor.physical(symbols["stop_report_state"], 2)
         if CALLBACK_EXIT in symbols and case in EXIT_CASES:
             monitor.physical(symbols["process_state"], 4)
@@ -1782,11 +1799,15 @@ def checked_symbols(build):
     initialized = EARLY_RECORDS in symbols
     require(initialized == ("initialized_bytes" in report.get("early_start", {})) and
             (not initialized or EARLY_START in symbols), "early record profile differs")
-    bootpair = BOOTPAIR in symbols
-    boot_input = "bootpair.hepta" if bootpair else "bootvector.hepta"
+    boottail = BOOTTAIL in symbols
+    bootpair = boottail or BOOTPAIR in symbols
+    require(boottail == ("boot_transfer" in report) == (build / "boottail.hepta").is_file()
+            and (not boottail or (BOOTPAIR not in symbols and HALTSTOP in symbols and
+                                  not (build / "bootpair.hepta").exists())), "terminal boot profile differs")
+    boot_input = "boottail.hepta" if boottail else "bootpair.hepta" if bootpair else "bootvector.hepta"
     require((BOOTVECTOR in symbols) == ("vector_words" in report.get("bootflow", {})) ==
             (build / boot_input).is_file(), "boot vector profile differs")
-    require(bootpair == (build / "bootpair.hepta").is_file() == ("tag_register" in report.get("bootflow", {}))
+    require(bootpair == (boottail or (build / "bootpair.hepta").is_file()) == ("tag_register" in report.get("bootflow", {}))
             and (not bootpair or (BOOTVECTOR in symbols and STOPVECTOR in symbols and
                                   not (build / "bootvector.hepta").exists())), "boot pair profile differs")
     require((BOOTFLOW in symbols) == ("bootflow" in report), "bootflow profile mismatch")
@@ -1797,23 +1818,37 @@ def checked_symbols(build):
         vector = BOOTVECTOR in symbols
         if vector:
             require(BOOT_ARGUMENTS in symbols and meta["vector_words"] == 16 and
-                    (build / boot_input).read_bytes() == flow.source(True, bootpair), "boot vector source differs")
+                    (build / boot_input).read_bytes() == flow.source(True, bootpair, tail=boottail), "boot vector source differs")
         compiler = flow.contract.VECTOR_COMPILER if vector else flow.contract.COMPILER
         if bootpair:
             require(meta["status_register"] == "rax" and meta["tag_register"] == "rdx" and
                     meta["entry_frame_bytes"] == boot_private_size(symbols), "boot pair metadata differs")
-            compiler = flow.contract.PAIR_COMPILER
+            compiler = flow.contract.TAIL_COMPILER if boottail else flow.contract.PAIR_COMPILER
         require(PIPELINE not in symbols and ENTRYCALL in symbols and IMAGE_PREPARE in symbols and EARLY_START in symbols
                 and "compact12_import" in report.get("exec_result", {}) and "compact14_parser" in report["exec_result"]
-                and meta["source_sha256"] == sha256(flow.source(vector, bootpair)).hexdigest() and meta["compiler_sha256"] == compiler
-                and meta["metadata_sha256"] == sha256(flow.contract.metadata(vector, bootpair)).hexdigest()
+                and meta["source_sha256"] == sha256(flow.source(vector, bootpair, tail=boottail)).hexdigest() and meta["compiler_sha256"] == compiler
+                and meta["metadata_sha256"] == sha256(flow.contract.metadata(vector, bootpair, tail=boottail)).hexdigest()
                 and meta["stack_argument_bytes"] == (0 if vector else 80)
                 and (meta["object_sha256"], meta["early_sha256"], meta["image_sha256"], meta["entry_sha256"])
-                == flow.pins(initialized, vector=vector, pair=bootpair), "bootflow metadata differs")
+                == flow.pins(initialized, vector=vector, pair=bootpair, tail=boottail), "bootflow metadata differs")
         returns = flow.verify([elf(kernel.read_bytes())], symbols, obj.read_bytes())
         origin = flow.contract.private_address(symbols)
+        if boottail:
+            proof = strict_json((build / "boot.json").read_bytes())
+            edges = report["boot_transfer"]
+            require(proof["boot_transfer"] == edges and proof["bootflow_transfer_site"] == symbols[BOOTTAIL]
+                    and proof["bootflow_transfer_debt"] == 0 and "bootflow_call_site" not in proof
+                    and report["external_native_jumps"] == 1 and edges["entry"]["bound"] == meta["bytes_at_transfer"]
+                    and "bytes_including_arguments_and_call" not in meta, "terminal boot receipt differs")
+            for name, site, target in (("entry", symbols[BOOTTAIL], symbols[BOOTFLOW]),
+                                       ("continuation", symbols[BOOTFLOW] + 0x123, symbols[STOP])):
+                edge = edges[name]
+                require(edge["address"] == site and edge["target"] == target and
+                        edge["caller_debt"] == edge["return_address_bytes"] == 0, "terminal boot branch differs")
+            require(edges["private_call"]["target"] == origin and edges["private_call"]["caller_debt"] == 208 and
+                    edges["private_call"]["address"] == symbols[BOOTFLOW] + 0x107, "private boot call differs")
         symbols["bootflow_private"] = origin
-        symbols["bootflow_private_return"] = origin + (0x157b if bootpair else 0x14ef if vector else 0x14d7)
+        symbols["bootflow_private_return"] = origin + (0x1589 if boottail else 0x157b if bootpair else 0x14ef if vector else 0x14d7)
         symbols["bootflow_image_return"] = origin + 0x677
         symbols["bootflow_offset"] = origin + (0x10cf if bootpair else 0x1043)
         symbols["bootflow_offset_return"] = origin + 0x6b4
@@ -1895,7 +1930,7 @@ def checked_symbols(build):
     stopvector = STOPVECTOR in symbols
     haltstop = HALTSTOP in symbols
     require(haltstop == ("stop_transfer" in report) == (build / "haltstop.hepta").is_file() and
-            (not haltstop or (stopvector and BOOTPAIR in symbols)) and
+            (not haltstop or (stopvector and bootpair)) and
             (stopvector and not haltstop) == (build / "stopvector.hepta").is_file(),
             "terminal stop compiler selection differs")
     require(stopvector == ("stop_words" in symbols) == ("stop_vector" in report) ==
@@ -2319,7 +2354,7 @@ def checked_symbols(build):
         symbols["exec_fetch_return"], symbols["exec_prepare_return"] = [origin + row[0] + 4 for row in calls]
     folded = captured and phase and timer and executed and stopped
     require((SYMBOL in symbols) == linked == (not folded), "observer link profile differs")
-    require((OUTCOME in symbols) == stopped and ("boot_observe_returned_call" in symbols) != stopped,
+    require((has_stop(symbols)) == stopped and ("boot_observe_returned_call" in symbols) != stopped,
             "stop profile mismatch")
     if stopped:
         import disk_init_stop_outcome as stop
@@ -2470,8 +2505,12 @@ def main():
                        for board, case in cases]
             rows = [future.result() for future in futures]
     require(digest(kernel) == report["image_sha256"], "guest changed during tests")
+    # A refused terminal boot has a private call and return plus a jump
+    # into bootflow. Exclude the extra boundary before pairing the events.
     result = dict(status="PASS", image_sha256=digest(kernel), qemu_sha256=digest(qemu),
-                  boots=len(rows), native_calls=sum(len(row["boundaries"]) // 2 for row in rows),
+                  boots=len(rows), native_calls=sum(
+                      (len(row["boundaries"]) - int(BOOTTAIL in symbols and case not in USER_CASES)) // 2
+                      for row, (_, case) in zip(rows, cases, strict=True)),
                   cases=rows, full_linux_acceptance="HOLD")
     if TRAP_STUBS in symbols:
         # The jump to fatal_trap is an exception path, outside the call count.
@@ -2487,7 +2526,11 @@ def main():
         # Each non-exit stop has two jump boundaries and the two
         # publication/terminal observations outside the reporter pair.
         handoffs = sum(case not in EXIT_CASES for _, case in cases)
-        result["stop_transfers"] = handoffs
+        via_boot = sum(case not in USER_CASES for _, case in cases) if BOOTTAIL in symbols else 0
+        if BOOTTAIL in symbols:
+            result["boot_transfers"] = len(rows)
+            result["boot_stop_jumps"] = via_boot
+        result["stop_transfers"] = handoffs - via_boot
         result["stop_tail_jumps"] = handoffs
         result["native_calls"] -= 2 * handoffs
     if HALTFRAME in symbols:

@@ -121,7 +121,7 @@ def prefix(s):
     start = s["fatal_trap"]
     pushes = bytes.fromhex("50 53 51 52 56 57 55 41 50 41 51 41 52 41 53 41 54 41 55 41 56 41 57 fc")
     require(start + len(pushes) == s[LABELS[0]] == s[LABELS[1]] == s[LABELS[2]], "fault entry differs")
-    pair = "bootpair_site" in s
+    pair = "bootpair_site" in s or "boot_transfer_site" in s
     code = pushes + bytes.fromhex("fa 48 83 ec 20 48 89 e2 31 c0 eb 03" if pair else
                                    "fa 48 83 ec 20 49 89 e1 31 c0 eb 04")
     require(start + len(code) == s["fatal_status"] == s[LABELS[5]] == s["stop_report_arguments_site"] - (3 if pair else 4),

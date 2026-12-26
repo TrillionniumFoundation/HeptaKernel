@@ -222,6 +222,12 @@ class Analyzer:
         self.argument_sites = argument_sites or {}
         self.argument_loads = set()
         self.stop_edges = {}
+        self.boot_public = None
+        if 'boot_transfer_site' in symbols:
+            require('stop_transfer_site' in symbols, 'terminal boot without terminal stop')
+            self.boot_public = symbols['native_disk_init_bootflow']
+            self.stop_edges[symbols['boot_transfer_site']] = (self.boot_public, 0, 'boot')
+            self.stop_edges[self.boot_public + 0x123] = (symbols['native_disk_init_stop_start'], 0, 'native')
         self.stop_private = None
         if 'stop_transfer_site' in symbols:
             import faultcall_contract as stop
@@ -262,7 +268,7 @@ class Analyzer:
         else:
             raise ProofError('unknown assembly entry mode')
         # RSP origin is 16-byte aligned at boot entry, and 8 mod 16 after CALL.
-        aligned_entry = self.stop_edges and start == self.symbols['native_disk_init_stop_start']
+        aligned_entry = self.stop_edges and start in (self.boot_public, self.symbols['native_disk_init_stop_start'])
         origin_modulo = 0 if mode == 'boot' or aligned_entry else 8
         transfers = []
         todo = [(start, 0, None, None)]
@@ -295,7 +301,8 @@ class Analyzer:
                     destination, live, source_mode = self.stop_edges[address]
                     require(op == 'jmp' and mode == source_mode and target == destination and
                             instruction.raw[:1] == b'\xe9' and len(instruction.raw) == 5 and
-                            debt == live and ((mode == 'boot' and bp is None) or (aligned_entry and bp == 8)),
+                            debt == live and (((mode == 'boot' or start == self.boot_public) and bp is None) or
+                                              (aligned_entry and start != self.boot_public and bp == 8)),
                             'wrong terminal transfer or stack alignment')
                     child = self.function(target, 'native')
                     require(child['return_sites'] == 0, 'terminal stop transfer returns')
@@ -497,7 +504,8 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
     require(type(bootflow) is bool and bootflow == ('native_disk_init_bootflow' in symbols) and
             (not bootflow or (imagecall and earlycall and entrycall and not pipeline)),
             'incomplete boot flow transport')
-    bootpair = 'bootpair_site' in symbols
+    boottail = 'boot_transfer_site' in symbols
+    bootpair = boottail or 'bootpair_site' in symbols
     require(not bootpair or (bootvector and 'stopvector_site' in symbols), 'unbound boot result pair')
     profiles = {}
     nested = {}
@@ -581,9 +589,15 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         require('boot_flow_end' in symbols and 'enter_call_site' not in symbols, 'ambiguous HIA handoff profile')
         symbol_names = tuple(name for name in symbol_names if name != 'enter_call_site') + (
             'enter_call_return', 'stop_outcome_returned', entry.contract.SYMBOL, entry.contract.READY, entry.contract.TERMINAL)
+    if boottail:
+        require(haltstop and bootflow, 'incomplete terminal boot chain')
+        symbol_names = tuple(name for name in symbol_names if name not in ('enter_call_return', 'stop_outcome_returned'))
+        symbol_names += ('boot_transfer_site',)
     for profile, _, _ in profiles.values():
         if profile.contract.SYMBOL in nested:
             symbol_names += profile.EXTERNAL
+        elif boottail and profile is coordinator:
+            symbol_names += (profile.SITES[0], *profile.SITES[3:], *profile.EXTERNAL)
         else:
             symbol_names += profile.SITES + profile.EXTERNAL
     if imagecall:
@@ -692,8 +706,15 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
             shared_stop.bind(image, symbols)
         stops = [c for c in root['calls'] if c['target'] == symbols[shared_stop.contract.SYMBOL]]
         if haltstop:
-            transfer.edge(root, symbols)
-            require(not stops and set(analyzer.stop_edges) <= analyzer.decoded_reachable and
+            required = set(analyzer.stop_edges)
+            if boottail:
+                import disk_init_boot_transfer as tails
+                boot_edges = tails.edges(analyzer, root, symbols)
+                # The assembly stop jump remains reachable only from fault and callback paths.
+                required.remove(symbols['stop_transfer_site'])
+            else:
+                transfer.edge(root, symbols)
+            require(not stops and required <= analyzer.decoded_reachable and
                     shared_stop.contract.terminal(symbols) in analyzer.decoded_reachable,
                     'missing boot stop transfers or reachable terminal')
         else:
@@ -707,8 +728,8 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
             owner = symbols[coordinator.contract.SYMBOL]
             require(site == start + len(long_prefix) and site in analyzer.decoded_reachable and
                     instructions[site].raw == arguments.transport(symbols) and
-                    symbols['bootflow_call_site'] == site + 7 and
-                    all(owner + 11 + 7 * i in analyzer.decoded_reachable for i in range(32)),
+                    symbols['boot_transfer_site' if boottail else 'bootflow_call_site'] == site + 7 and
+                    all(owner + (25 if boottail else 11) + 7 * i in analyzer.decoded_reachable for i in range(32)),
                     'missing vector pointer or unreachable lane transfer')
         else:
             # CLI and CLD are bound in the bootstrap prefix. The block is
@@ -751,6 +772,11 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
             debt = 8 + native_frames[profile.contract.SYMBOL] + stack_bytes
             required_sites = [origin + first + 8 * i + 7 for i in range(len(lanes))] + [site, site + 5]
             require(8 * len(lanes) == stack_bytes, 'wrong nested argument stack size')
+        elif boottail and key == 'bootflow':
+            require(not sites and stack_bytes == 0, 'terminal boot still has a caller')
+            sites = root['transfers']
+            site, debt = symbols['boot_transfer_site'], 0
+            required_sites = [symbols['bootflow_arguments_site'], site]
         else:
             site, debt = symbols[profile.SITES[1]], stack_bytes
             required_sites = [symbols[name] for name in profile.SITES]
@@ -761,9 +787,15 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         require(profile.bind_owners(parsed_images, symbols, rows) == profiles_bound[key],
                 'stack argument bindings changed')
         if bootvector and key == 'bootflow':
-            argument_proof['bootflow_vector_reads'] = [owner + 11 + i * 14 for i in range(16)]
+            argument_proof['bootflow_vector_reads'] = [owner + (25 if boottail else 11) + i * 14 for i in range(16)]
             argument_proof['bootflow_argument_reads'] = []
-            if bootpair:
+            if boottail:
+                result_reads = [owner + 0x10c, owner + 0x113]
+                require(all(site in analyzer.decoded_reachable for site in result_reads),
+                        'unreachable boot result or tag')
+                argument_proof['boot_result_reads'] = result_reads
+                argument_proof['boot_transfer'] = boot_edges
+            elif bootpair:
                 result_reads = [owner + 0xfe, owner + 0x105]
                 require(all(site in analyzer.decoded_reachable for site in result_reads) and
                         symbols['bootpair_site'] == symbols['bootflow_call_return'] == symbols['enter_call_return'],
@@ -771,8 +803,9 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
                 argument_proof['boot_result_reads'] = result_reads
         else:
             argument_proof[key + '_argument_reads'] = [owner + offset for offset, _ in profile.READS]
-        argument_proof[key + '_call_site'] = sites[0]['address']
-        argument_proof[key + '_call_debt'] = debt
+        kind = '_transfer' if boottail and key == 'bootflow' else '_call'
+        argument_proof[key + kind + '_site'] = sites[0]['address']
+        argument_proof[key + kind + '_debt'] = debt
     if bootflow:
         target = symbols[entry.contract.SYMBOL]
         lo, hi = analyzer._span(target)

@@ -45,7 +45,7 @@ END = ("descriptor_activate_return", "boot_resources_owns_phase", "snapshot_argu
 
 def source_paths():
     return ({Path(__file__).resolve(), Path(contract.__file__).resolve(), SOURCE, LOCK, VECTOR_LOCK,
-             PAIR_SOURCE, PAIR_LOCK, TAIL_SOURCE, TAIL_LOCK} |
+             PAIR_SOURCE, PAIR_LOCK, TAIL_SOURCE, TAIL_LOCK, ROOT / "tools/disk_init_boot_transfer.py"} |
             initial.source_paths() | prepare.source_paths() | entry.source_paths())
 
 
@@ -177,12 +177,22 @@ def bind(image, s):
     prepare.execute.bind(image, s, initialize=True)
     prepare.pages.bind_roots(image, s)
     contract.bind_nested(image, s)
-    start, call, after, end, continuation = [s[name] for name in SITES]
+    tail = contract.TAIL in s
+    if tail:
+        import disk_init_boot_transfer as transfer
+        transfer.bind(image, s)
+        start = s["bootflow_arguments_site"]
+        call, after = s[contract.TAIL], s["boot_flow_end"]
+        end, continuation = s[SITES[3]], s[SITES[4]]
+        transport = (SITES[0], contract.TAIL, "boot_flow_end", *SITES[3:])
+    else:
+        start, call, after, end, continuation = [s[name] for name in SITES]
+        transport = (*SITES, *CALL, *RETURN)
     roots = ("gdt", "boot_top", "boot_stack", "user_context_request", "__kernel_end", "CTX",
              "user_context", "user_memory_work", "DISK", "DISK_BYTES", "USER_LOAD", "startup", "exec_fetch_context", "paging_receipt")
     require(all(key in s and key in image["symbols"] and image["symbols"][key]["value"] == s[key] for key in
-                (*SITES, *EXTERNAL, *BEGIN, *END, *CALL, *RETURN, *roots, *initial.EXTERNAL, *prepare.EXTERNAL))
-            and all(s[key] == call for key in CALL) and all(s[key] == after for key in RETURN)
+                (*transport, *EXTERNAL, *BEGIN, *END, *roots, *initial.EXTERNAL, *prepare.EXTERNAL))
+            and (tail or (all(s[key] == call for key in CALL) and all(s[key] == after for key in RETURN)))
             and s["user_context"] + 464 == s["startup"] and s["user_memory_work"] + 128 == s["gdt"] + 57536
             and all(s[key] == start for key in BEGIN) and all(s[key] == end == continuation for key in END)
             and s["boot_stack"] - s["gdt"] == 184320 and s["boot_top"] - s["boot_stack"] == 65536
@@ -217,6 +227,9 @@ def bind(image, s):
         rel("4c 8d 15", "user_context")
         code.extend(bytes.fromhex("41 52"))
     require(start + len(code) == call, "bootflow argument transport differs")
+    if tail:
+        require(after == end and binding.section_bytes(image, start, len(code)) == code, "tail arguments changed")
+        return
     rel("e8", contract.SYMBOL)
     require(start + len(code) == after, "bootflow call differs")
     if contract.VECTOR not in s:
@@ -237,7 +250,9 @@ def verify(images, symbols, raw):
     require(digest(SOURCE) == SOURCE_SHA and digest(LOCK) == LOCK_SHA, "bootflow source changed")
     if contract.VECTOR in symbols:
         require(digest(VECTOR_LOCK) == VECTOR_LOCK_SHA and "bootflow_words" in symbols, "boot vector profile changed")
-    if contract.PAIR in symbols:
+    if contract.TAIL in symbols:
+        source(True, True, tail=True)
+    if contract.paired(symbols):
         require(digest(PAIR_LOCK) == PAIR_LOCK_SHA and digest(PAIR_SOURCE) == PAIR_SHA, "paired boot owner changed")
     returns = contract.bind_images(images, symbols, raw)
     for image in images:
@@ -253,7 +268,8 @@ def verify(images, symbols, raw):
 
 def bind_owners(images, symbols, rows):
     payloads = []
-    expected_objects = pins(initial.LIVE in symbols, vector=contract.VECTOR in symbols, pair=contract.PAIR in symbols)
+    expected_objects = pins(initial.LIVE in symbols, vector=contract.VECTOR in symbols, pair=contract.paired(symbols),
+                            tail=contract.TAIL in symbols)
     for name, expected in zip(EXTERNAL, expected_objects, strict=True):
         owners = [row for row in rows if name in row["exports"]]
         require(len(owners) == 1 and owners[0]["object_sha256"] == expected and
@@ -261,6 +277,12 @@ def bind_owners(images, symbols, rows):
         raw = Path(owners[0]["path"]).read_bytes()
         require(sha256(raw).hexdigest() == expected, "bootflow owner bytes differ")
         payloads.append(raw)
+    if contract.TAIL in symbols:
+        import faultcall_contract as stop
+        stops = [row for row in rows if stop.SYMBOL in row["exports"]]
+        require(len(stops) == 1 and stops[0]["object_sha256"] == stop.HALT_OBJECT and
+                stops[0]["exports"][stop.SYMBOL] == symbols[stop.SYMBOL], "terminal stop owner differs")
+        stop.bind_images(images, symbols, Path(stops[0]["path"]).read_bytes())
     initial.contract.bind_images(images, symbols, payloads[1], initialized=initial.LIVE in symbols)
     prepare.contract.bind_images(images, symbols, payloads[2])
     entry.contract.bind_images(images, symbols, payloads[3])

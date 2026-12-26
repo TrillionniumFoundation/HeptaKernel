@@ -41,7 +41,8 @@ def record(signature, index, contract):
 
 
 def private(s):
-    require(TRANSFER in s and VECTOR in s and "bootpair_site" in s, "stop transfer requires the two-word boot ABI")
+    require(TRANSFER in s and VECTOR in s and ("bootpair_site" in s or "boot_transfer_site" in s),
+            "stop transfer requires the two-word boot ABI")
     return s[SYMBOL] - PRIVATE_OFFSET
 
 

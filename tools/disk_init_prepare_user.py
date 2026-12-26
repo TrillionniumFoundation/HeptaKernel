@@ -80,8 +80,15 @@ prepare_capture: .quad native_syscall_capture
 def bind(image, s, *, entrycall=False):
     start = s["anon_stack_arguments_site"]
     require(start == s.get(launch.MARK) == s.get("timer_fixed_roots") == s["timer_activate_arguments_site"] ==
-            s["timer_handoff_arguments_site"] and s["anon_stack_call_site"] == s["timer_handoff_call_site"] and
-            s["anon_stack_call_return"] == s["timer_handoff_call_return"], "prepare-user boundaries differ")
+            s["timer_handoff_arguments_site"], "prepare-user boundaries differ")
+    tail = "boot_transfer_site" in s
+    if tail:
+        import disk_init_boot_transfer as transfer
+        require(entrycall, "boot transfer requires HIA entry")
+        transfer.bind(image, s)
+    else:
+        require(s["anon_stack_call_site"] == s["timer_handoff_call_site"] and
+                s["anon_stack_call_return"] == s["timer_handoff_call_return"], "prepare-user calls differ")
     require(s["irq_top"] == s["gs_descriptor"] == s["user_context"] == 0x4C1000 and
             s["irq_state"] == 0x4C1500 and s["timer_start_state"] == s["user_context"] + 1536 and
             s["pmm_init_state"] == s["timer_start_state"] + 16 and s["runtime_state"] == 0x400070 and
@@ -100,7 +107,8 @@ def bind(image, s, *, entrycall=False):
     end = s["user_context_guard_return"]
     if entrycall:
         require("enter_call_site" not in s and "enter_call_site" not in image["symbols"] and
-                end == s["syscall_start_arguments_site"] == s["enter_call_return"] == s["stop_outcome_returned"],
+                end == s["syscall_start_arguments_site"] and
+                (end == s["boot_flow_end"] if tail else end == s["enter_call_return"] == s["stop_outcome_returned"]),
                 "obsolete direct handoff or untagged entry return")
         return binding.section_bytes(image, start, end - start)
     require(end == s["syscall_start_arguments_site"] == s["enter_call_site"] - 7 and

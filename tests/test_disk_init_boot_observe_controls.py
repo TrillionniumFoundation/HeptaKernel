@@ -36,7 +36,7 @@ def controls(args):
             cls.executed = guest.EXEC in cls.symbols
             cls.imported = guest.IMPORT_COPY in cls.symbols
             cls.initialized = guest.IMPORT_SLOT in cls.symbols
-            cls.stopped = guest.OUTCOME in cls.symbols
+            cls.stopped = guest.has_stop(cls.symbols)
             cls.context = guest.CONTEXT_COPY in cls.symbols
             cls.pages = guest.PAGES_LOADER in cls.symbols
             cls.imagecall = guest.IMAGE_PREPARE in cls.symbols
@@ -66,7 +66,8 @@ def controls(args):
                              boot_arguments=guest.BOOT_ARGUMENTS in cls.symbols,
                              trap_stubs=guest.TRAP_STUBS in cls.symbols,
                              bootvector=guest.BOOTVECTOR in cls.symbols,
-                             bootpair=guest.BOOTPAIR in cls.symbols,
+                             boottail=guest.BOOTTAIL in cls.symbols,
+                             bootpair=guest.BOOTPAIR in cls.symbols or guest.BOOTTAIL in cls.symbols,
                              framevector=guest.FRAMEVECTOR in cls.symbols,
                              framepair=guest.FRAMEPAIR in cls.symbols,
                              direct_frame=guest.DIRECT_FRAME in cls.symbols,
@@ -132,6 +133,9 @@ def controls(args):
                           "snapshot_import_call_return", "import_arguments_site"]
             if self.anon:
                 sites += ["anon_stack_arguments_site", "anon_stack_call_site", "anon_stack_call_return"]
+            if self.flags["boottail"]:
+                import disk_init_boot_transfer as tails
+                sites = [name for name in sites if name not in tails.REMOVED] + [guest.BOOTTAIL]
             for site in sites:
                 with self.subTest(boundary=site):
                     image = deepcopy(self.image)
@@ -816,7 +820,8 @@ def controls(args):
             if guest.LAUNCH in self.symbols:
                 setup, returned = markers[-count + 1:-count + 3]
                 for field in ("syscall_callback", "syscall_top", "gdt", "native_syscall_capture",
-                              guest.LAUNCH, "timer_handoff_call_site", "timer_handoff_call_return"):
+                              guest.LAUNCH, *(("boot_flow_end", guest.BOOTTAIL) if self.flags["boottail"] else
+                                              ("timer_handoff_call_site", "timer_handoff_call_return"))):
                     with self.subTest(launch_root=field):
                         changed = dict(self.symbols)
                         changed[field] += 8
@@ -853,7 +858,13 @@ def controls(args):
                 pending = [s["bootflow_entry_return"]]
                 entry, returned = guest.bootflow_trace, guest.bootflow_return
                 extra = owner.CALL + owner.RETURN
-                if self.flags["bootpair"]:
+                if self.flags["boottail"]:
+                    extra = (guest.BOOTTAIL, "boot_flow_end", guest.STOP)
+                    self.assertEqual(s["boot_flow_end"] - s[guest.BOOTTAIL], 5)
+                    for flag in ("boottail", "bootpair", "haltstop"):
+                        with self.subTest(profile=flag), self.assertRaises(ValueError):
+                            bind_transport(self.image, s, self.base, True, **{**self.flags, flag: False})
+                elif self.flags["bootpair"]:
                     extra += (guest.BOOTPAIR,)
                     with self.assertRaises(ValueError):
                         bind_transport(self.image, s, self.base, True, **{**self.flags, "bootpair": False})
@@ -868,7 +879,10 @@ def controls(args):
             raw = (args.build / (prefix + ".o")).read_bytes()
             self.assertEqual(owner.verify([self.image], s, raw),
                              [s["early_start_call_return"], *pending, s["image_prepare_call_return"]])
-            for name in (*owner.SITES, *owner.EXTERNAL, *owner.BEGIN, *owner.END, *extra):
+            sites = owner.SITES
+            if self.flags["boottail"]:
+                sites = (sites[0], *sites[3:])
+            for name in (*sites, *owner.EXTERNAL, *owner.BEGIN, *owner.END, *extra):
                 with self.subTest(site=name), self.assertRaises(ValueError):
                     owner.verify([self.image], {**s, name: s[name] + 1}, raw)
             with self.assertRaises(ValueError):
@@ -879,7 +893,7 @@ def controls(args):
                 ranges.append((body + 0x96d, body + 0x9ae))
             if self.flags["bootvector"]:
                 first = s[owner.contract.SYMBOL]
-                ranges.append((first, body + (0x158b if self.flags["bootpair"] else 0x14f8)))
+                ranges.append((first, body + (0x15a5 if self.flags["boottail"] else 0x158b if self.flags["bootpair"] else 0x14f8)))
                 with self.assertRaises(ValueError):
                     owner.verify([self.image], {k: v for k, v in s.items() if k != guest.BOOTVECTOR}, raw)
             else:
@@ -901,7 +915,7 @@ def controls(args):
             sections = guest.elf(raw)["sections"]
             abi = owner.contract.VECTOR_SECTION if self.flags["bootvector"] else owner.contract.SECTION
             if self.flags["bootpair"]:
-                abi = owner.contract.PAIR_SECTION
+                abi = owner.contract.TAIL_SECTION if self.flags["boottail"] else owner.contract.PAIR_SECTION
             for name in (abi, ".rela.text"):
                 section = sections[name]
                 for offset in range(0, section["size"], 8):
@@ -1200,7 +1214,8 @@ def controls(args):
             self.assertEqual(handoff["terminal_return"], s["entry_terminal_return"])
             self.assertEqual(handoff["prepare_return"], s["entry_prepare_return"])
             for name in (guest.ENTRYCALL, guest.READY, guest.ARCH_ENTER, "user_context", "initial_frame",
-                         "enter_call_return", "stop_outcome_returned"):
+                         *(("boot_flow_end", guest.BOOTTAIL) if self.flags["boottail"] else
+                           ("enter_call_return", "stop_outcome_returned"))):
                 with self.subTest(entry_target=name):
                     changed = dict(s)
                     changed[name] += 8
@@ -1733,7 +1748,7 @@ def controls(args):
                 shared.contract.inspect_object(raw)
             image = deepcopy(self.image)
             if self.flags["bootpair"]:
-                for address in (*range(s[guest.BOOTPAIR], s["boot_flow_end"]),
+                for address in (*range(s[guest.BOOTTAIL if self.flags["boottail"] else guest.BOOTPAIR], s["boot_flow_end"]),
                                 *range(s["fatal_status"], s[guest.STOPVECTOR])):
                     row = image["sections"][".text"]
                     data = bytearray(row["data"])
@@ -1811,12 +1826,39 @@ def controls(args):
                             guest.check_callback_arguments(lambda a, count: samples[a][:count], s, case)
                         words[i] ^= 1 << 32
 
+        def test_terminal_boot(self):
+            if not self.flags["boottail"]:
+                return
+            import disk_init_boot_transfer as tails
+            from types import SimpleNamespace
+            s = self.symbols
+            for name in tails.REMOVED:
+                self.assertNotIn(name, s)
+                with self.subTest(obsolete=name), self.assertRaises(ValueError):
+                    tails.bind(self.image, {**s, name: s[guest.BOOTTAIL]})
+            proof = guest.strict_json((args.build / "boot.json").read_bytes())
+            edges = proof["boot_transfer"]
+            self.assertNotIn("bootflow_call_debt", proof)
+            def check(links):
+                root = dict(transfers=[links["entry"]], calls=[])
+                wrapper = dict(transfers=[links["continuation"]], calls=[links["private_call"]], return_sites=0)
+                analyzer = SimpleNamespace(functions={(s[guest.BOOTFLOW], "native"): wrapper})
+                return tails.edges(analyzer, root, s)
+            self.assertEqual(edges, check(edges))
+            for name, edge in edges.items():
+                for field in set(edge) - {"bound"}:
+                    changed = deepcopy(edges)
+                    changed[name][field] += 8
+                    with self.subTest(edge=name, field=field), self.assertRaises(ValueError):
+                        check(changed)
+
         def test_stop_outcome(self):
             if not self.stopped:
                 return
             stop_ends = ((guest.HALTSTOP, "stop_transfer_end") if self.flags["haltstop"]
                          else ("halt_forever", "stop_report_restore_return"))
-            for field in ("enter_call_return", "fault_publish_restore_return", "stop_report_state",
+            for field in (guest.BOOTTAIL if self.flags["boottail"] else "enter_call_return",
+                          "fault_publish_restore_return", "stop_report_state",
                           *stop_ends, "stop_report_arguments_site", guest.STOP):
                 with self.subTest(root=field):
                     changed = dict(self.symbols)
