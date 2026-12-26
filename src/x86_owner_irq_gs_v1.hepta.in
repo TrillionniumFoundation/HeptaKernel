@@ -1,0 +1,65 @@
+fn f51(raw:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(raw:u64)
+  index:u32 = const() {"value":3221225729}
+  zero:u64 = const() {"value":0}
+  flags:u64 = x86.rflags.read()
+  gs:u64 = x86.msr.read(index)
+  slots:u64 = call(raw,gs,flags) {"function":"f52"}
+  admitted:bool = compare.ne(slots,zero)
+  branch admitted load(raw,gs,slots,zero) fail()
+block load(frame:u64,slot:u64,s:u64,z:u64)
+  delta:u64 = const() {"value":69976}
+  floor:u64 = const() {"value":1048576}
+  mask:u64 = const() {"value":15}
+  table:u64 = int.sub.wrap(s,delta)
+  callback:u64 = call(slot,z) {"function":"f1"}
+  low:u64 = bit.and(callback,mask)
+  aligned:bool = compare.eq(low,z)
+  above:bool = compare.gt(callback,floor)
+  below:bool = compare.lt(callback,table)
+  inside:bool = bool.and(above,below)
+  bound:bool = bool.and(inside,aligned)
+  branch bound dispatch(s,frame,table,z) fail()
+block dispatch(root:u64,current:u64,contracts:u64,offset:u64)
+  saved_delta:u64 = const() {"value":33112}
+  saved:u64 = int.sub.wrap(root,saved_delta)
+  msr:u64 = call(saved,offset) {"function":"f1"}
+  approved:u64 = call(root,current,msr,contracts) {"function":"f0"}
+  ret(approved)
+block fail()
+  none:u64 = const() {"value":0}
+  ret(none)
+end
+fn f52(raw:u64,gs:u64,flags:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64,gs:u64,flags:u64)
+  offset:u64 = const() {"value":128}
+  lower:u64 = const() {"value":1118552}
+  upper:u64 = const() {"value":1073740640}
+  alignment:u64 = const() {"value":4095}
+  residue:u64 = const() {"value":344}
+  mask:u64 = const() {"value":1538}
+  expected:u64 = const() {"value":2}
+  delta0:u64 = const() {"value":16744}
+  delta1:u64 = const() {"value":344}
+  slots:u64 = int.sub.wrap(gs,offset)
+  page:u64 = bit.and(slots,alignment)
+  state:u64 = bit.and(flags,mask)
+  quiet:bool = compare.eq(state,expected)
+  aligned:bool = compare.eq(page,residue)
+  high:bool = compare.le(slots,upper)
+  low:bool = compare.gt(slots,lower)
+  gap:u64 = int.sub.wrap(slots,raw)
+  task0:bool = compare.eq(gap,delta0)
+  task1:bool = compare.eq(gap,delta1)
+  frame:bool = bool.or(task0,task1)
+  layout:bool = bool.and(aligned,quiet)
+  range:bool = bool.and(low,high)
+  safe:bool = bool.and(layout,range)
+  ready:bool = bool.and(safe,frame)
+  branch ready accept(slots) fail()
+block accept(pointer:u64)
+  ret(pointer)
+block fail()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end

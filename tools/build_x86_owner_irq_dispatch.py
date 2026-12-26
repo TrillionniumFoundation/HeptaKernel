@@ -112,28 +112,36 @@ def layout(names):
 
 
 def link(compiler, base, output, mode='normal'):
-    source = compose()
+    return link_provider(compiler, base, output, mode, compose(), ADMITTED, RAW, EXPORTS, caller(mode), layout)
+
+
+def link_provider(compiler, base, output, mode, source, admitted, raw_pin, exports, bridge, check_layout, *, page_rodata=False):
     (output / 'dispatch.hepta').write_bytes(source)
-    checked(output / 'dispatch.hepta', ADMITTED)
+    checked(output / 'dispatch.hepta', admitted)
     raw = run(compiler, input=source, env={'PATH': ''})
     require(raw == run(compiler, input=source, env={'PATH': ''}), 'repeat compilation differs')
     path = output / 'dispatch-raw.o'
     path.write_bytes(raw)
-    checked(path, RAW)
-    options = [arg for i, name in EXPORTS.items() for arg in ('--redefine-sym', f'f{i}={name}')]
+    checked(path, raw_pin)
+    options = [arg for i, name in exports.items() for arg in ('--redefine-sym', f'f{i}={name}')]
     run('objcopy', *options, path, output / 'dispatch.o')
     for name in NAMES:
         (output / (name + '.o')).write_bytes((base / (name + '.o')).read_bytes())
-    (output / 'caller.S').write_text(caller(mode))
+    (output / 'caller.S').write_text(bridge)
     run('cc', '-m64', '-c', '-nostdlib', '-fno-pie', output / 'caller.S', '-o', output / 'caller.o')
     guest, image = output / 'guest.elf', output / 'guest32.elf'
     script = base / 'result/contract/apic/idt/live/registers/context/discovery/seeded/transitions/fresh/retired/publication/observer/guest.ld'
+    if page_rodata:
+        previous = script.read_text()
+        require(previous.count('.rodata ALIGN(16)') == 1, 'read-only data linker boundary')
+        script = output / 'guest.ld'
+        script.write_text(previous.replace('.rodata ALIGN(16)', '.rodata ALIGN(4096)'))
     run('ld', '-nostdlib', '-z', 'noexecstack', '-z', 'max-page-size=0x1000',
         '-T', script, '-o', guest, output / 'caller.o',
         *(output / (name + '.o') for name in (*NAMES, 'dispatch')))
     run('objcopy', '-O', 'elf32-i386', guest, image)
     require(not run('nm', '-u', guest), 'unresolved guest symbols')
-    layout(symbols(guest))
+    check_layout(symbols(guest))
     for elf in (guest, image):
         run('objcopy', '-O', 'binary', '-j', '.text', elf, output / (elf.name + '.bin'))
     require((output / 'guest.elf.bin').read_bytes() == (output / 'guest32.elf.bin').read_bytes(),
@@ -148,7 +156,7 @@ def link(compiler, base, output, mode='normal'):
     return report
 
 
-def build(compiler, core, output):
+def build(compiler, core, output, *, link_fn=link):
     compiler, core = compiler.resolve(), core.resolve()
     output.mkdir(parents=True, exist_ok=False)
     base = output / 'quarantine'
@@ -156,7 +164,7 @@ def build(compiler, core, output):
     quarantine.result_gate.build(compiler, core, result)
     raw = run(compiler, input=quarantine.SOURCE.read_bytes(), env={'PATH': ''})
     quarantine.variant(result, base, 'normal', raw)
-    return link(compiler, base, output)
+    return link_fn(compiler, base, output)
 
 
 if __name__ == '__main__':

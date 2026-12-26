@@ -7,13 +7,13 @@ exact linked stack extents. It treats the terminal guest's one-way stack
 change separately. The CLI, stack64_top LEA and direct jump must match
 their linked targets. The release tail jump adds no return address.
 
-Run these commands with the output directories from the sixteen guest tests.
+Run these commands with the output directories from the seventeen guest tests.
 
 ~~~sh
 python3 tools/check_x86_owner_composed_stack.py \
-  build/deferred-irq build/handoff-irq build/terminal-irq build/reuse-irq build/transition-irq build/pmm-irq build/discovery-irq build/context-irq build/regs-irq build/live-irq build/idt-irq build/apic-irq build/contract-irq build/result-irq build/quarantine-irq build/dispatch-irq
+  build/deferred-irq build/handoff-irq build/terminal-irq build/reuse-irq build/transition-irq build/pmm-irq build/discovery-irq build/context-irq build/regs-irq build/live-irq build/idt-irq build/apic-irq build/contract-irq build/result-irq build/quarantine-irq build/dispatch-irq build/gs-irq
 python3 tests/test_x86_owner_composed_stack.py \
-  build/deferred-irq build/handoff-irq build/terminal-irq build/reuse-irq build/transition-irq build/pmm-irq build/discovery-irq build/context-irq build/regs-irq build/live-irq build/idt-irq build/apic-irq build/contract-irq build/result-irq build/quarantine-irq build/dispatch-irq
+  build/deferred-irq build/handoff-irq build/terminal-irq build/reuse-irq build/transition-irq build/pmm-irq build/discovery-irq build/context-irq build/regs-irq build/live-irq build/idt-irq build/apic-irq build/contract-irq build/result-irq build/quarantine-irq build/dispatch-irq build/gs-irq
 ~~~
 
 | Fixture | Native providers | Relocations | Reachable native instructions | Bootstrap | Ordinary IRQ | IRQ including diagnostic alignment |
@@ -34,6 +34,7 @@ python3 tests/test_x86_owner_composed_stack.py \
 | HIA raw result and EOI publication | 24 | 272 | 43,936 | 7,520 | 9,824 | 9,840 |
 | HIA tagged quarantine | 25 | 271 | 44,452 | 7,520 | 9,824 | 9,840 |
 | Composed HIA IRQ driver | 20 | 237 | 44,998 | 7,520 | 12,320 | 12,336 |
+| GS-derived HIA dispatch | 20 | 234 | 45,288 | 7,520 | 13,376 | 13,392 |
 
 Stack sizes are in bytes. The boot stack has 8,192 bytes and each task
 stack has 16,384 bytes. The post-switch terminal calls on the independent
@@ -124,10 +125,17 @@ respectively. The other stack peaks remain unchanged. Seven separate dispatch re
 images keep the same HIA provider and stack charges. Their caller and text
 identities are pinned separately. They rejected 168 altered proof inputs.
 
+The GS-derived callback receives just the captured frame address. The
+wrapper reads GS and supplies context to the same private owner code.
+The call now uses 13,184 bytes with the nested wrapper and leaves 3,008
+bytes after the raw frame and callback reservation. The diagnostic
+bound leaves 2,992 bytes. Bootstrap, control, retained work and temporary
+stack peaks are unchanged.
+
 The checker rejects different objects or linked text, including a changed
 relocation placeholder overwritten during linking. One development control
 found that relocated bytes alone could miss that change. Complete caller
-object pins now cover those bytes. The sixteen normal profiles rejected all 306
+object pins now cover those bytes. The seventeen normal profiles rejected all 330
 changed copies of sources, objects and images. The six separate refusal
 binaries rejected another 174 copies.
 

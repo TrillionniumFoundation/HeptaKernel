@@ -33,17 +33,18 @@ SITES = {
 SHARED = {'acquire', 'check', 'prior', 'held', 'top', 'begin', 'end', 'task'}
 
 
-def bind(output, mode='normal'):
+def bind(output, mode='normal', *, provider=dispatch, profile='dispatch', providers=stack.DISPATCH_PROVIDERS,
+         text=None, wrapper_offset=0x2103f):
     report = strict_json((output / 'build.json').read_bytes())
     require(report.get('mode', 'normal') == mode, 'wrong dispatch mode')
     for name, digest in report['sha256'].items():
         require(Path(name).name == name, 'invalid build filename')
         pmm.checked(output / name, digest)
-    pmm.checked(output / 'dispatch-raw.o', dispatch.RAW)
-    require(report['source_sha256'] == dispatch.ADMITTED and
-            pmm.checked(output / 'dispatch.hepta', dispatch.ADMITTED) == dispatch.compose(), 'dispatch source')
+    pmm.checked(output / 'dispatch-raw.o', provider.RAW)
+    require(report['source_sha256'] == provider.ADMITTED and
+            pmm.checked(output / 'dispatch.hepta', provider.ADMITTED) == provider.compose(), 'dispatch source')
     pmm.checked(pmm.ALLOCATOR, pmm.SOURCE_PIN)
-    require((output / 'caller.S').read_text() == dispatch.caller(mode), 'dispatch caller')
+    require((output / 'caller.S').read_text() == provider.caller(mode), 'dispatch caller')
     module = retired.deferred.private_module
     driver = module(ROOT / 'tests/test_x86_owner_current_frame_qemu.py')
     reader = module(ROOT / 'tools/x86_owner_current_frame_guest_evidence.py')
@@ -56,16 +57,16 @@ def bind(output, mode='normal'):
         'irq-selected-flags', 'irq-switch', 'quarantine', 'abort'}
     tools = {'objdump': {'path': shutil.which('objdump')}}
     guest, image = output / 'guest.elf', output / 'guest32.elf'
-    objects = {key: {'object': driver.identity(output / (key + '.o'))} for key in stack.DISPATCH_PROVIDERS}
+    objects = {key: {'object': driver.identity(output / (key + '.o'))} for key in providers}
     entries = dict(initialize='hia_owner_lease_initialize', restore='hia_restore_frame',
                    dispatch='hia_owner_irq_dispatch')
-    data = seeded.image_binding(driver, guest, image, objects, ROOT, tools, profile='dispatch',
-                                text=stack.DISPATCH_IMAGES[mode], providers=stack.DISPATCH_PROVIDERS,
-                                bss_size=90144, bss_end='owner_boot_end', layout=dispatch.layout, entries=entries)
+    data = seeded.image_binding(driver, guest, image, objects, ROOT, tools, profile=profile,
+                                text=text or stack.DISPATCH_IMAGES[mode], providers=providers,
+                                bss_size=90144, bss_end='owner_boot_end', layout=provider.layout, entries=entries)
     names, points = data['symbols'], data['points']
     require(points['dispatch-return'] == names['owner_dispatch_return'], 'callback return site')
     rows = driver.decoded_rows(guest, tools)
-    start = names['hia_owner_irq_dispatch'] - 0x2103f
+    start = names['hia_owner_irq_dispatch'] - wrapper_offset
     seen = {ip-start for ip, (_, op, _) in rows.items()
             if start <= ip < start+0x10e8 and op in ('call', 'callq')}
     require(seen == {offset for offset, _ in SITES.values()}, 'dispatch call inventory')
@@ -89,12 +90,16 @@ def command(driver, built, qemu, board, folder, fd):
     return args
 
 
-def private_results(names, rows, index, current, chosen):
+def private_results(names, rows, index, current, chosen, *, wrapper=None):
     task = index & 1
     slots = names['task0_frame']
     msr = 0xfee00900
     start, end = rows['dispatch-enter'], rows['dispatch-return']
-    fresh.check_arguments(start, (slots, current, msr, names['owner_frame_contracts']))
+    if wrapper is None:
+        fresh.check_arguments(start, (slots, current, msr, names['owner_frame_contracts']))
+        bp = current-192
+    else:
+        bp = wrapper(names, rows, current, chosen)
     require((start['rsp'], end['rsp'], end['rax'], end['rdx']) ==
             (current-40, current-32, chosen, current-112), 'dispatch stack or public result')
     require(all(start[k] == end[k] for k in ('rbx', 'rbp', 'r12', 'r13', 'r14', 'r15')),
@@ -113,11 +118,11 @@ def private_results(names, rows, index, current, chosen):
         if role not in SHARED:
             entry = rows[role+'-call']
             require((entry['rsp'], entry['rbp'], entry['rdi'], entry['rsi'], entry['rax']) ==
-                    (current-2680, current-192, current-2672, current-2160, last_arg[role]),
+                    (bp-2488, bp, bp-2480, bp-1968, last_arg[role]),
                     'private argument or result slot ' + role)
         result = rows[role+'-result']
         require((result['rsp'], result['rbp'], result['rdx'], result['rax']) ==
-                (current-2672, current-192, current-2160, expected[role]),
+                (bp-2480, bp, bp-1968, expected[role]),
                 'private return ' + role)
 
 
@@ -126,7 +131,7 @@ def check_cycles(reader, text, points, names, halted, n):
     return checked_prefix(reader, text, points, names, halted, n)
 
 
-def checked_prefix(reader, text, points, names, halted, n):
+def checked_prefix(reader, text, points, names, halted, n, *, before=(), suffix=(), wrapper=None):
     first = reader.TRACE.search(text)
     require(first is not None and not re.search(r'(?mi)^[ \t]*(Trace|Stopped)\b', text[:first.start()]),
             'unbound execution prefix')
@@ -154,14 +159,14 @@ def checked_prefix(reader, text, points, names, halted, n):
         require((int(event[7], 16), int(event[8], 16), int(event[10], 16)) ==
                 (cpu['rip'], cpu['rip'], cpu['rsp']) and
                 all(cpu[k] == halted[k] for k in reader.CONTROL_FIELDS), 'hardware interrupt coordinates')
-        chain = ['irq-enter', 'irq-capture-flags', 'dispatch-enter']
+        chain = ['irq-enter', 'irq-capture-flags', 'dispatch-enter', *before]
         for role in SITES:
             if role == ('acquire' if index else 'observe'):
                 continue
             if role not in SHARED:
                 chain.append(role+'-call')
             chain.append(role+'-result')
-        chain.extend(('dispatch-return', 'irq-return', 'irq-selected-flags', 'irq-switch'))
+        chain.extend((*suffix, 'dispatch-return', 'irq-return', 'irq-selected-flags', 'irq-switch'))
         states = refused.ordered(reader, text[row.start():end], [points[k] for k in chain], halted, names)
         dispatch_rows = dict(zip(chain, states, strict=True))
         entry = dispatch_rows['irq-enter']
@@ -169,7 +174,7 @@ def checked_prefix(reader, text, points, names, halted, n):
         capture = dispatch_rows['irq-capture-flags']
         require(all(entry[k] == cpu[k] for k in reader.GPRS) and
                 (capture['rax'], capture['rsp']) == (current, current), 'raw frame capture')
-        private_results(names, dispatch_rows, index, current, chosen)
+        private_results(names, dispatch_rows, index, current, chosen, wrapper=wrapper)
         for key in ('irq-return', 'irq-selected-flags', 'irq-switch'):
             after = dispatch_rows[key]
             require((after['rax'], after['rsp']) == (chosen, current), 'RF handoff')
@@ -184,7 +189,7 @@ def checked_prefix(reader, text, points, names, halted, n):
     return {'hardware': hardware, 'cycles': cycles}
 
 
-def jobs(driver, built, raw, n, cpu, msr, ticks, word, read):
+def jobs(driver, built, raw, n, cpu, msr, ticks, word, read, *, cycles=check_cycles):
     names = built['binding']['symbols']
     require(msr == 0xfee00900 and word('old_svr') == 0x1ff and word('old_pic1') == 0x1000000008eb8 and
             word('old_timer_div') & ~(0x30 << 32) == 0, 'saved hardware state')
@@ -199,7 +204,7 @@ def jobs(driver, built, raw, n, cpu, msr, ticks, word, read):
     replay = refused.boot.bootstrap(driver, built, replay, cpu)
     live = refused.idt.temporary
     trace = fresh.jobs(driver, built, replay, n, cpu, msr, ticks, word, read, close=True,
-                       work=(live.WORK, live.check_work, live.previous.EARLY), check_cycles=check_cycles)
+                       work=(live.WORK, live.check_work, live.previous.EARLY), check_cycles=cycles)
     first, second = names['owner_pmm_work'], names['owner_regs_page']
     state = struct.pack('<14Q', 3544385890552728392, 1, 1, 40, 105, 3552580688320940353,
                         2, first, 0, 2, 0, 0, 0, 0)
