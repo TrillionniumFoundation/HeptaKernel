@@ -51,7 +51,7 @@ def abi_checks(output, directory=None, metadata_object=None):
     return metadata.abi_checks(output, directory, metadata_object, inner=inner, route=True)
 
 
-def selector_checks(library, *, extra=()):
+def selector_checks(library, *, extra=(), prctl=()):
     selector = C.CDLL(str(library)).metadata_route
     selector.argtypes = [C.c_uint64, C.c_uint64]
     selector.restype = C.c_uint8
@@ -60,7 +60,7 @@ def selector_checks(library, *, extra=()):
     for nr in (*range(512), 0xffffffff):
         for cmd in commands:
             expected = (nr in DIRECT or nr in extra or (nr == 72 and cmd in FCNTL)
-                        or (nr == 16 and cmd == 21537))
+                        or (nr == 16 and cmd == 21537) or (nr == 157 and cmd in prctl))
             got = selector(nr, cmd)
             require(got == int(expected), f"route {nr} {cmd} gave {got}")
             total += 1

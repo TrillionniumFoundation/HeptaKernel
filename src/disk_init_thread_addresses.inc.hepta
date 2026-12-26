@@ -1,0 +1,115 @@
+  prctl:u64 = const() {"value":157}
+  process:bool = compare.eq(n,prctl)
+  rdi:usize = const() {"value":72}
+  rsi:usize = const() {"value":80}
+  where:usize = select(process,rdi,rsi)
+  argument:u64 = call(r,where) {"function":"uc_frame_read_frame"}
+  thread_ops:bool = call(n,command) {"function":"thread_address_call"}
+  before_threads:bool = bool.or(prior_sched,cpu_ops)
+  claim:bool = bool.or(before_threads,thread_ops)
+  thread_arg_at:usize = const() {"value":79160}
+  thread_arg:u64 = call(dc,thread_arg_at) {"function":"uc_frame_read_frame"}
+  thread_mask:u64 = const() {"value":4294967295}
+  thread_cmd:u64 = bit.and(thread_arg,thread_mask)
+  thread_request:bool = call(dn,thread_cmd) {"function":"thread_address_call"}
+  branch thread_request addresses(du,dc,dn,thread_arg) cpu_test(du,dc,dn)
+block addresses(tu:mutbuf,tc:mutbuf,tn:u64,ta:u64)
+  thread_result:u64 = call(tu,tc,tn,ta) {"function":"thread_address_apply"}
+  ret(thread_result)
+block cpu_test(ctu:mutbuf,ctc:mutbuf,ctn:u64)
+  cpu_request:bool = call(ctn) {"function":"cpu_sched_call"}
+  branch cpu_request cpu_sched(ctu,ctc,ctn) attr_test(ctu,ctc,ctn)
+fn thread_address_call(n:u64,option:u64) -> (bool) effects() entry(start)
+block start(n:u64,option:u64)
+  set_tid:u64 = const() {"value":218}
+  prctl:u64 = const() {"value":157}
+  address:u64 = const() {"value":40}
+  robust_set:u64 = const() {"value":273}
+  robust_get:u64 = const() {"value":274}
+  write:bool = compare.eq(n,set_tid)
+  control:bool = compare.eq(n,prctl)
+  selected:bool = compare.eq(option,address)
+  read:bool = bool.and(control,selected)
+  set:bool = compare.eq(n,robust_set)
+  get:bool = compare.eq(n,robust_get)
+  tid:bool = bool.or(write,read)
+  robust:bool = bool.or(set,get)
+  claimed:bool = bool.or(tid,robust)
+  ret(claimed)
+end
+fn thread_address_apply(u:mutbuf,c:mutbuf,n:u64,first:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64,first:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  second:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  third:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  prctl:u64 = const() {"value":157}
+  tid:u64 = const() {"value":218}
+  set:u64 = const() {"value":273}
+  asking:bool = compare.eq(n,prctl)
+  clear:bool = compare.eq(n,tid)
+  install:bool = compare.eq(n,set)
+  update:bool = bool.or(clear,install)
+  head:usize = const() {"value":122376}
+  address:usize = const() {"value":122384}
+  record:usize = select(clear,address,head)
+  read_at:usize = select(asking,address,head)
+  branch update verify(c,record,first,second,clear) query(u,c,read_at,first,second,third,asking)
+block verify(vc:mutbuf,va:usize,vp:u64,vl:u64,vt:bool)
+  size:u64 = const() {"value":24}
+  exact:bool = compare.eq(vl,size)
+  accepted:bool = bool.or(vt,exact)
+  zero:u64 = const() {"value":0}
+  task:u64 = const() {"value":1}
+  code:u64 = select(vt,task,zero)
+  branch accepted store(vc,va,vp,code) invalid()
+block store(sc:mutbuf,sa:usize,sp:u64,sr:u64)
+  saved:u32 = call(sc,sa,sp) {"function":"uc_frame_write_word"}
+  ret(sr)
+block query(qu:mutbuf,qc:mutbuf,qa:usize,qf:u64,qs:u64,qt:u64,qm:bool)
+  value:u64 = call(qc,qa) {"function":"uc_frame_read_frame"}
+  branch qm publish(qu,qs,value) target(qu,qf,qs,qt,value)
+block target(tu:mutbuf,tf:u64,ts:u64,tt:u64,tv:u64)
+  mask:u64 = const() {"value":4294967295}
+  pid:u64 = bit.and(tf,mask)
+  init:u64 = const() {"value":1}
+  found:bool = compare.le(pid,init)
+  branch found check(tu,ts,tt,tv) absent()
+block check(cu:mutbuf,cs:u64,ct:u64,cv:u64)
+  first_error:u64 = const() {"value":18446744073709547521}
+  failed:bool = compare.ge(cv,first_error)
+  branch failed error(cv) length(cu,cs,ct,cv)
+block length(lu:mutbuf,ls:u64,lt:u64,lv:u64)
+  bytes:u64 = const() {"value":24}
+  status:u64 = call(lu,lt,bytes) {"function":"thread_put"}
+  success:u64 = const() {"value":0}
+  done:bool = compare.eq(status,success)
+  branch done publish(lu,ls,lv) error(status)
+block publish(pu:mutbuf,pp:u64,pv:u64)
+  rc:u64 = call(pu,pp,pv) {"function":"thread_put"}
+  ret(rc)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block absent()
+  esrch:u64 = const() {"value":18446744073709551613}
+  ret(esrch)
+block error(reason:u64)
+  ret(reason)
+end
+fn thread_put(u:mutbuf,ptr:u64,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(u:mutbuf,ptr:u64,value:u64)
+  base:u64 = const() {"value":6291456}
+  off:u64 = int.sub.wrap(ptr,base)
+  end_at:u64 = const() {"value":4088}
+  writable:bool = compare.le(off,end_at)
+  at:usize = int.cast(off) {"mode":"wrap"}
+  branch writable save(u,at,value) fault()
+block save(su:mutbuf,sa:usize,sv:u64)
+  done:u32 = call(su,sa,sv) {"function":"uc_frame_write_word"}
+  zero:u64 = const() {"value":0}
+  ret(zero)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
