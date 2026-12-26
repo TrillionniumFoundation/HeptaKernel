@@ -66,7 +66,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "futex_vector": (1796, 605),
                "capabilities": (2183, 123),
                "identity_controls": (4788, 448),
-               "chown": (5663, 882)}
+               "chown": (5663, 882),
+               "child_processes": (7950, 1918)}
 
 
 def extra_programs(selection):
