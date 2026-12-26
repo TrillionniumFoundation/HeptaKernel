@@ -58,3 +58,13 @@ inputs are the Timer-call overlay, its contract 10 lock and
 runtime102 object 098-timer-activate.o. This mode performs 21 native
 invocations, then checks all three profiles again. Existing two-profile
 outputs use the original verification command without the flag.
+
+## Optional Anon-call compiler
+
+Add `--with-anon` to the rebuild, verification and control commands for
+`build/profiles/anoncall/compiler-rebuilt-2`. This option checks the
+Anon-call overlay, its contract 5 lock and the original
+`src/disk_init_anon_start.hepta` probe against archived object
+085-anon-start.o. It works with or without `--with-timer`. With both
+options enabled the four profiles make 28 native invocations and the
+control suite checks 84 input, output and inventory changes.

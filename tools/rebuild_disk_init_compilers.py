@@ -13,7 +13,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "compatibility/disk-init-compiler-inputs.json"
 MANIFEST_SHA = "a739b9fbb22bf140ccf6d97194ad44a618f6d95c9e38d929da3d25be77c25236"
-# The smoke objects are the archived runtime102 objects 093, 075 and optionally 098.
+# The smoke objects are the archived runtime102 objects 093, 075 and optionally 098 and 085.
 PROFILES = {
     "bootcall": ("compatibility/hia-bootcall/toolchain-lock.json", "tools/hia_bootcall_overlay.py",
                  "src/disk_init_paging_activate.hepta",
@@ -24,6 +24,14 @@ PROFILES = {
     "timercall": ("compatibility/hia-timercall/toolchain-lock.json", "tools/hia_timercall_overlay.py",
                   "src/disk_init_timer_activate.hepta",
                   "210db95c1b08bd8906638c4cd20760285d68d0f5f392c0fbef8b612e21956cac"),
+    "anoncall": ("compatibility/hia-anoncall/toolchain-lock.json", "tools/hia_anoncall_overlay.py",
+                 "src/disk_init_anon_start.hepta",
+                 "adb76bbaf54e8971ee735cff6a1858a94dfe190c734035a258ea4fd4d433bd9e"),
+}
+ANON_INPUTS = {
+    "compatibility/hia-anoncall/toolchain-lock.json": "aafaee84b1a9e4a7a5563a53c70d785ba025df04f554de03ba1c8728b46e41e8",
+    "tools/hia_anoncall_overlay.py": "44740d335f42e039f449677036acb96decc1afec64ebd755b32057f857de28b0",
+    "src/disk_init_anon_start.hepta": "fe49863909dbea08cf2825a8c5a1b6e6d0968af7b47ec62ad8c79d6644ee1954",
 }
 TIMER_INPUTS = {
     "compatibility/hia-timercall/toolchain-lock.json": "2e78a3da0f4ba44780a6a71c2dc2f1d1c4f7fead15485bf2727355343d24bb81",
@@ -49,10 +57,12 @@ def checked(path, expected):
     return data
 
 
-def inputs(root, kernel_compiler, *, with_timer=False):
+def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False):
     manifest = json.loads(checked(MANIFEST, MANIFEST_SHA))
     if with_timer:
         manifest["kernel"].update(TIMER_INPUTS)
+    if with_anon:
+        manifest["kernel"].update(ANON_INPUTS)
     roots = {"hepta": root, "kernel": ROOT}
     # Only these exact bytes are copied to the isolated authoring tree.
     files = {f"{key}/{path}": checked(base / path, digest)
@@ -65,7 +75,7 @@ def inputs(root, kernel_compiler, *, with_timer=False):
     producer = checked(kernel_compiler, kernel["compiler_sha256"])
     locks = {}
     for name, (lock_path, *_) in PROFILES.items():
-        if name == "timercall" and not with_timer:
+        if (name == "timercall" and not with_timer) or (name == "anoncall" and not with_anon):
             continue
         lock = locks[name] = json.loads(files["kernel/" + lock_path])
         require(lock["core_authoring_commit"] == core["commit"] and
@@ -158,10 +168,10 @@ def check_tree(output, locks):
     return profiles
 
 
-def restore(root, kernel_compiler, output, verify=False, *, with_timer=False):
+def restore(root, kernel_compiler, output, verify=False, *, with_timer=False, with_anon=False):
     require(not output.is_symlink(), "linked compiler root")
     output = output.resolve()
-    files, producer, locks = inputs(root, kernel_compiler, with_timer=with_timer)
+    files, producer, locks = inputs(root, kernel_compiler, with_timer=with_timer, with_anon=with_anon)
     if not verify:
         if output.exists():
             raise FileExistsError(output)
@@ -183,7 +193,7 @@ def restore(root, kernel_compiler, output, verify=False, *, with_timer=False):
                           full_toolchain_requalification=False, full_linux_acceptance="HOLD")
             (builds / "report.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
             check_tree(builds, locks)
-            require(inputs(root, kernel_compiler, with_timer=with_timer) == (files, producer, locks), "inputs changed during build")
+            require(inputs(root, kernel_compiler, with_timer=with_timer, with_anon=with_anon) == (files, producer, locks), "inputs changed during build")
             builds.rename(output)
     profiles = check_tree(output, locks)
     return dict(status="PASS", compiler_sha256={k: v["compiler_sha256"] for k, v in profiles.items()},
@@ -198,6 +208,7 @@ if __name__ == "__main__":
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--verify", action="store_true", help="verify saved sources, binaries and receipt only")
     parser.add_argument("--with-timer", action="store_true", help="also reproduce the Timer-call compiler")
+    parser.add_argument("--with-anon", action="store_true", help="also reproduce the Anon-call compiler")
     args = parser.parse_args()
     print(json.dumps(restore(args.root, args.kernel_compiler, args.output, args.verify,
-                             with_timer=args.with_timer), sort_keys=True))
+                             with_timer=args.with_timer, with_anon=args.with_anon), sort_keys=True))
