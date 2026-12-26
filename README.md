@@ -12,6 +12,12 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 250 — HIA selected frame and cooperating mutation
+
+Added HIA f26, preserving all 26 predecessor functions. The new entry validates and reads the selected cell, performs the cooperating transfer, and returns the originally captured physical frame or zero. Root reproduced the complete 8,001-check author and 21,427-check independent results over 380 inputs. Six inputs publish owner state before returning zero, so zero requires permanent quarantine. Equal-value CMPXCHG operations retain their write effects. The source remains unexecuted; whole-unit block admissibility, physical lifetime, terminal completion and default adoption are separate obligations.
+
+Evidence: [HIA contract](docs/X86_OWNER_SELECTED_MUTATION_V1.md), [root review](validation/x86-owner-selected-mutation-v1/checkpoint-250/root-result.json), [complete artifact map](validation/x86-owner-selected-mutation-v1/checkpoint-250/row-map.json).
+
 ## Checkpoint 249 — Deferred IRQ observer and exact restore geometry
 
 Added a source-level deferred observer to the registered caller. Later PENDING callbacks validate the current IRQ frame and retained held3 lease before another handoff. The complete parent inverse preserves the 66,280-byte BSS. Root reproduced the corrected 800-check author result and the independent 1,175-check result in full. The review fixes 16 odd-POP alignment addresses while preserving the assembly source and all other result fields. Every nonzero f25 outcome permanently quarantines; real IRQ/IRET qualification, safe final release, stack reclamation and default integration remain open.

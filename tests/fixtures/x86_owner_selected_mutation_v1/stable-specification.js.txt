@@ -1,0 +1,22 @@
+(function ownerSelectedMutationStableSpecification(input){
+"use strict";
+if((input.perturbations||[]).length)throw Error("stable-only specification");
+const MAX=(1n<<64n)-1n,LIMIT=1n<<30n;
+function u(x){if(typeof x!=="string"||!/^(0|[1-9][0-9]*)$/.test(x))throw Error("canonical u64");const n=BigInt(x);if(n>MAX)throw Error("u64 overflow");return n;}
+const a=input.arguments.map(u),R=input.registration_words.map(u),T=input.triad_words.map(u),E=u(input.epoch_value);
+if(a.length!==4||R.length!==10||T.length!==3)throw Error("fixed independent specification input");
+const [r,p,h,current]=a,H=Object.fromEntries(Object.entries(input.hardware).map(([n,v])=>[n,u(v)]));
+for(const n of ["apic_id","isr","lvt"])if(H[n]>(1n<<32n)-1n)throw Error("hardware u32");
+const source=Number(p&1n),target=1-source,selected=T[target],sourceTop=R[8+source],targetTop=R[8+target];
+const wordRange=(p,n)=>p>0n&&p%8n===0n&&p+n<=LIMIT;
+const tops=[R[8],R[9]].every(t=>t>16384n&&t%16n===0n&&t+8n<=LIMIT);
+const regions=[[r,r+80n],[R[2],R[2]+8n],[R[4],R[4]+24n],[R[8]-16384n,R[8]+8n],[R[9]-16384n,R[9]+8n]].sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+const separated=regions.every((x,j)=>j===0||regions[j-1][1]<=x[0]);
+const registration=R[0]===3544411269800087368n&&R[1]===1n&&R[3]===R[4]+16n&&R[5]===R[4]+8n&&R[6]===0n&&R[7]===1n&&wordRange(r,80n)&&wordRange(R[2],8n)&&wordRange(R[4],24n)&&tops&&separated;
+const platform=(H.msr&18446744073709550592n)===4276094976n&&(H.apic_id&4278190080n)===0n;
+const quiet=(H.rflags&512n)===0n,interrupt=(H.isr&131072n)===131072n&&(H.lvt&196863n)===131153n;
+const inStack=(f,t)=>f>0n&&f%16n===0n&&f>=t-16376n&&f+160n<=t;
+const accepted=p<=MAX-2n&&h>=3n&&h<=MAX-2n&&(h&1n)===1n&&E===h&&registration&&platform&&quiet&&interrupt&&T[2]===p&&T[source]===0n&&inStack(current,sourceTop)&&inStack(selected,targetTop);
+const after=T.slice();if(accepted){after[source]=current;after[target]=0n;after[2]=p+1n;}
+return{returned_frame_u64:String(accepted?selected:0n),publication_by_call:accepted,registration_words:R.map(String),epoch_value:String(E),triad_words:after.map(String),source_slot:source,target_slot:target,held_unchanged:true,reference_scope:"Independent conjunction and sorted half-open interval specification. Stable input only; not an instruction interpreter, native execution, atomic snapshot, or physical provenance proof."};
+})

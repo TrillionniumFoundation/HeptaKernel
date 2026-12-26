@@ -1,0 +1,115 @@
+(function independentSelectedMutationEvent(c){
+"use strict";
+const U=2n**64n-1n,L=2n**30n;
+function uint(s,bits=64){if(typeof s!=="string"||!/^(0|[1-9][0-9]*)$/.test(s))throw Error("noncanonical unsigned input");const n=BigInt(s);if(n>=2n**BigInt(bits))throw Error("unsigned width");return n;}
+if(c.arguments.length!==4||c.registration_words.length!==10||c.triad_words.length!==3)throw Error("carrier sizes");
+const [r,prior,held,current]=c.arguments.map(x=>uint(x)),R=c.registration_words.map(x=>uint(x)),T=c.triad_words.map(x=>uint(x));
+let E=uint(c.epoch_value),selected=null,published=false,parked=false,taken=false,undone=false;
+const hardware={};for(const [k,v] of Object.entries(c.hardware))hardware[k]=uint(v,["apic_id","isr","lvt"].includes(k)?32:64);
+const sourceSlot=Number(prior&1n),targetSlot=1-sourceSlot,trace=[],used=new Set();
+const inputEpoch=E;
+function phase(p){
+ for(let n=0;n<(c.perturbations||[]).length;n++){
+  const x=c.perturbations[n];if(x.phase!==p)continue;if(used.has(n))throw Error("repeated external phase");used.add(n);
+  const v=uint(x.value);let old;
+  if(x.region==="epoch"){old=E;E=v;}
+  else if(x.region==="triad"){if(!Number.isInteger(x.index)||x.index<0||x.index>2)throw Error("bad external index");old=T[x.index];T[x.index]=v;}
+  else if(x.region==="hardware"){if(!Object.hasOwn(hardware,x.field))throw Error("bad hardware field");if(["apic_id","isr","lvt"].includes(x.field)&&v>=2n**32n)throw Error("hardware width");old=hardware[x.field];hardware[x.field]=v;}
+  else throw Error("unsupported perturbation region");
+  trace.push({kind:"external",ordinal:n,phase:p,region:x.region,index:x.index??null,field:x.field??null,old:String(old),next:String(v)});
+ }
+}
+function atomic(region,index,expected,replacement,label){
+ phase("before_"+label);
+ const old=region==="epoch"?E:T[index],match=old===expected,epochAt=E;
+ if(match){if(region==="epoch")E=replacement;else T[index]=replacement;}
+ trace.push({kind:"RMW",label,region,index,expected:String(expected),replacement:String(replacement),observed:String(old),matched:match,value_changed:match&&old!==replacement,requires_RW:true,epoch_at_operation:String(epochAt),observed_held:epochAt===held});
+ return old;
+}
+function token(label){trace.push({kind:"fence",label});return atomic("epoch",0,held,held,label)===held;}
+function platform(){return (hardware.msr&~1023n)===4276094976n&&(hardware.apic_id&4278190080n)===0n;}
+function irq(){return (hardware.isr&131072n)!==0n&&(hardware.lvt&196863n)===131153n;}
+function sampleHardware(label,quiet=false){
+ phase("before_"+label+"_hardware");
+ trace.push({kind:"platform_sample",label,values:Object.fromEntries(Object.entries(hardware).map(([k,v])=>[k,String(v)])),coalesced:true});
+ if(!platform()||(quiet&&(hardware.rflags&512n)!==0n))return 6;
+ if(!quiet&&!irq())return 11;
+ return 0;
+}
+function mappedWord(p,n){return p!==0n&&p%8n===0n&&p+n<=L;}
+function registration(){
+ if(!mappedWord(r,80n)||R[0]!==3544411269800087368n||R[1]!==1n)return false;
+ if(R[3]-R[4]!==16n||R[5]-R[4]!==8n||R[6]!==0n||R[7]!==1n)return false;
+ if(!mappedWord(R[2],8n)||!mappedWord(R[4],24n))return false;
+ for(const top of R.slice(8))if(top<=16384n||top%16n!==0n||top+8n>L)return false;
+ const intervals=[[r,r+80n],[R[2],R[2]+8n],[R[4],R[4]+24n],[R[8]-16384n,R[8]+8n],[R[9]-16384n,R[9]+8n]];
+ for(let i=0;i<intervals.length;i++)for(let j=0;j<i;j++)if(intervals[i][0]<intervals[j][1]&&intervals[j][0]<intervals[i][1])return false;
+ return true;
+}
+function fit(frame,top){return frame>0n&&frame%16n===0n&&top%8n===0n&&top>16376n&&top<=L&&frame>=top-16376n&&frame<=top-160n;}
+function slotOperation(label,slot,value,put){
+ const cell=R[4+slot],top=R[8+slot],low=top-16376n;
+ if((cell|value|low|top)%8n!==0n||cell===0n||low===0n||cell>=L||top>L||value<low||value>top-160n||(cell>=low&&cell<top))return 6;
+ const h=sampleHardware(label);if(h)return h;
+ const want=put?0n:value,next=put?value:0n;
+ if(atomic("triad",slot,want,next,label+"_cas")!==want)return 9;
+ trace.push({kind:"fence",label:label+"_complete"});return 0;
+}
+function finish(cause,stage){
+ const rmws=trace.filter(e=>e.kind==="RMW"),changed=rmws.filter(e=>e.value_changed);
+ return {
+  returned_frame_u64:cause===0?String(selected):"0",selected_frame_observed:selected===null?null:String(selected),
+  internal_cause_u64:String(cause),stage,publication_by_call:published,parked_by_call:parked,taken_by_call:taken,park_undone_by_call:undone,
+  registration_words:R.map(String),epoch_value:String(E),triad_words:T.map(String),source_slot:sourceSlot,target_slot:targetSlot,
+  held_unchanged:E===inputEpoch,changed_value_CAS:changed.length,own_writes_outside_observed_held:changed.filter(e=>e.region==="triad"&&!e.observed_held).length,
+  modeled_RMW_operations:rmws.length,matched_same_value_RMW:rmws.filter(e=>e.matched&&!e.value_changed).length,events:trace,
+  used_perturbations:[...used],unreached_perturbations:(c.perturbations||[]).map((_,n)=>n).filter(n=>!used.has(n)),
+  model_scope:"Independent finite BigInt event contract, with coalesced immutable R validation and platform samples. Not HIA/VM execution, instruction trace, cross-address atomicity, physical completion or provenance."
+ };
+}
+if(prior>U-2n||held<3n||held>U-2n||held%2n!==1n)return finish(6,"arguments");
+if(!registration())return finish(6,"registration");
+trace.push({kind:"registration",address:String(r),words:R.map(String),immutable_premise:true,coalesced:true});
+if(sampleHardware("quiet",true)!==0)return finish(6,"quiet");
+if(!token("initial_token"))return finish(9,"initial-token");
+const selectionHardware=sampleHardware("select");
+if(selectionHardware!==0)return finish(9,"selection-hardware");
+if(atomic("triad",2,prior,prior,"select_owner")!==prior)return finish(9,"selection-owner");
+const selectedCell=R[4+targetSlot];
+if(selectedCell!==R[5-sourceSlot])return finish(9,"selection-cell");
+trace.push({kind:"selected_cell",address:String(selectedCell),slot:targetSlot});
+if(!token("read_token"))return finish(9,"read-token");
+selected=atomic("triad",targetSlot,0n,0n,"read_selected");
+if(!fit(current,R[8+sourceSlot])||!fit(selected,R[8+targetSlot]))return finish(6,"frame-geometry");
+const active=atomic("triad",sourceSlot,0n,0n,"snapshot_active"),parkedValue=atomic("triad",targetSlot,0n,0n,"snapshot_target");
+if(active!==0n||parkedValue!==selected)return finish(9,"slot-snapshot");
+if(!token("park_token"))return finish(9,"park-token");
+let why=slotOperation("park",sourceSlot,current,true);
+if(why)return finish(why,"park-refusal");
+parked=true;
+if(!token("take_token"))return finish(13,"parked-token-lost");
+why=slotOperation("take",targetSlot,selected,false);
+if(why){
+ if(!token("rollback_token"))return finish(13,"undo-token-lost");
+ if(slotOperation("rollback",sourceSlot,current,false)!==0)return finish(13,"undo-failed");
+ undone=true;
+ if(!token("rollback_final"))return finish(13,"undo-final-token-lost");
+ return finish(why,"undone-refusal");
+}
+taken=true;
+if(!token("publish_token"))return finish(13,"taken-token-lost");
+const owner=R[3],src=R[4+sourceSlot],dst=R[4+targetSlot];
+if([owner,src,dst,current].some(x=>x===0n||x%8n!==0n)||[owner,src,dst].some(x=>x>=L)||current>L-160n||prior===U||new Set([owner,src,dst].map(String)).size!==3||[owner,src,dst].some(x=>x>=current&&x<current+160n))return finish(13,"publication-geometry");
+if(sampleHardware("publish")!==0)return finish(13,"publication-hardware");
+trace.push({kind:"fence",label:"publication-precheck"});
+if(atomic("triad",sourceSlot,current,current,"publish_park")!==current)return finish(13,"publication-source");
+if(atomic("triad",targetSlot,0n,0n,"publish_take")!==0n)return finish(13,"publication-target");
+if(atomic("triad",2,prior,prior+1n,"publish_owner")!==prior)return finish(13,"publication-owner");
+published=true;trace.push({kind:"fence",label:"publication-complete"});
+if(!token("committed_token"))return finish(14,"published-token-lost");
+const ownerNow=atomic("triad",2,prior+1n,prior+1n,"committed_owner"),sourceNow=atomic("triad",sourceSlot,current,current,"committed_source"),targetNow=atomic("triad",targetSlot,0n,0n,"committed_target");
+if(ownerNow!==prior+1n||sourceNow!==current||targetNow!==0n)return finish(14,"published-tuple-mismatch");
+if(!token("committed_final"))return finish(14,"published-final-token-lost");
+phase("after_committed_final");
+return finish(0,"captured-frame-return");
+})

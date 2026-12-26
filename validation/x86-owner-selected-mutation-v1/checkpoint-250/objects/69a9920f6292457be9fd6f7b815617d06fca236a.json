@@ -1,0 +1,198 @@
+{
+  "child": {
+    "bytes": 88356,
+    "git_blob": "5fd48d0d22791820616d90bac2c79e0609dba785",
+    "mode": 420,
+    "sha256": "7a94ef6c9c7cd9e150731c4d953c7ba58f4f0f8bf40722c9880753972ec4eb45"
+  },
+  "edits": [
+    {
+      "after": "exports(f0,f1,f2,f3,f4,f17,f19,f21,f22,f25,f26)",
+      "before": "exports(f0,f1,f2,f3,f4,f17,f19,f21,f22,f25)",
+      "offset": 56
+    },
+    {
+      "after": "\nfn f26(r:u64,prior:u64,held:u64,current:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)\nblock start(r:u64,prior:u64,held:u64,current:u64)\n  three:u64 = const() {\"value\":3}\n  one:u64 = const() {\"value\":1}\n  last:u64 = const() {\"value\":18446744073709551613}\n  prior_ok:bool = compare.le(prior,last)\n  held_lo:bool = compare.ge(held,three)\n  held_hi:bool = compare.le(held,last)\n  parity:u64 = bit.and(held,one)\n  odd:bool = compare.eq(parity,one)\n  a:bool = bool.and(prior_ok,held_lo)\n  b:bool = bool.and(held_hi,odd)\n  valid:bool = bool.and(a,b)\n  branch valid registration(r,prior,held,current) reject()\nblock registration(r:u64,prior:u64,held:u64,current:u64)\n  one:u64 = const() {\"value\":1}\n  registered:u64 = call(r) {\"function\":\"f20\"}\n  ok:bool = compare.eq(registered,one)\n  branch ok quiet(r,prior,held,current) reject()\nblock quiet(r:u64,prior:u64,held:u64,current:u64)\n  one:u64 = const() {\"value\":1}\n  live:u64 = call() {\"function\":\"f23\"}\n  ok:bool = compare.eq(live,one)\n  branch ok fields(r,prior,held,current) reject()\nblock fields(r:u64,prior:u64,held:u64,current:u64)\n  off_e:u64 = const() {\"value\":16}\n  off_o:u64 = const() {\"value\":24}\n  off_s0:u64 = const() {\"value\":32}\n  off_s1:u64 = const() {\"value\":40}\n  off_t0:u64 = const() {\"value\":64}\n  off_t1:u64 = const() {\"value\":72}\n  e:u64 = call(r,off_e) {\"function\":\"f7\"}\n  o:u64 = call(r,off_o) {\"function\":\"f7\"}\n  s0:u64 = call(r,off_s0) {\"function\":\"f7\"}\n  s1:u64 = call(r,off_s1) {\"function\":\"f7\"}\n  t0:u64 = call(r,off_t0) {\"function\":\"f7\"}\n  t1:u64 = call(r,off_t1) {\"function\":\"f7\"}\n  jump initial_token(e,o,prior,held,s0,s1,current,t0,t1)\nblock initial_token(e:u64,o:u64,prior:u64,held:u64,s0:u64,s1:u64,current:u64,t0:u64,t1:u64)\n  _ = x86.fence.mfence()\n  observed:u64 = x86.atomic.cmpxchg64(e,held,held)\n  exact:bool = compare.eq(observed,held)\n  branch exact select_cell(e,o,prior,held,s0,s1,current,t0,t1) stale()\nblock select_cell(e:u64,o:u64,prior:u64,held:u64,s0:u64,s1:u64,current:u64,t0:u64,t1:u64)\n  chosen:u64 = call(o,prior,s0,s1) {\"function\":\"f4\"}\n  one:u64 = const() {\"value\":1}\n  zero:u64 = const() {\"value\":0}\n  parity:u64 = bit.and(prior,one)\n  even:bool = compare.eq(parity,zero)\n  branch even selected_slot(e,o,prior,held,s0,current,t0,s1,t1,chosen) selected_slot(e,o,prior,held,s1,current,t1,s0,t0,chosen)\nblock selected_slot(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,st:u64,dst:u64,dt:u64,chosen:u64)\n  matches:bool = compare.eq(chosen,dst)\n  branch matches read_token(e,o,prior,held,src,current,st,dst,dt) stale()\nblock read_token(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,st:u64,dst:u64,dt:u64)\n  _ = x86.fence.mfence()\n  observed:u64 = x86.atomic.cmpxchg64(e,held,held)\n  exact:bool = compare.eq(observed,held)\n  branch exact read_selected(e,o,prior,held,src,current,st,dst,dt) stale()\nblock read_selected(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,st:u64,dst:u64,dt:u64)\n  zero:u64 = const() {\"value\":0}\n  selected:u64 = x86.atomic.cmpxchg64(dst,zero,zero)\n  jump geometry(e,o,prior,held,src,current,st,dst,selected,dt)\nblock geometry(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,st:u64,dst:u64,selected:u64,dt:u64)\n  one:u64 = const() {\"value\":1}\n  source_ok:u64 = call(current,st) {\"function\":\"f9\"}\n  target_ok:u64 = call(selected,dt) {\"function\":\"f9\"}\n  a:bool = compare.eq(source_ok,one)\n  b:bool = compare.eq(target_ok,one)\n  valid:bool = bool.and(a,b)\n  branch valid snapshot(e,o,prior,held,src,current,st,dst,selected,dt) reject()\nblock snapshot(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,st:u64,dst:u64,selected:u64,dt:u64)\n  zero:u64 = const() {\"value\":0}\n  active:u64 = x86.atomic.cmpxchg64(src,zero,zero)\n  parked:u64 = x86.atomic.cmpxchg64(dst,zero,zero)\n  empty:bool = compare.eq(active,zero)\n  same:bool = compare.eq(parked,selected)\n  ok:bool = bool.and(empty,same)\n  branch ok park_token(e,o,prior,held,src,current,st,dst,selected,dt) stale()\nblock park_token(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,st:u64,dst:u64,selected:u64,dt:u64)\n  _ = x86.fence.mfence()\n  observed:u64 = x86.atomic.cmpxchg64(e,held,held)\n  exact:bool = compare.eq(observed,held)\n  branch exact park(e,o,prior,held,src,current,st,dst,selected,dt) stale()\nblock park(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,st:u64,dst:u64,selected:u64,dt:u64)\n  span:u64 = const() {\"value\":16376}\n  lo:u64 = int.sub.wrap(st,span)\n  cause:u64 = call(src,current,lo,st) {\"function\":\"f0\"}\n  zero:u64 = const() {\"value\":0}\n  ok:bool = compare.eq(cause,zero)\n  branch ok take_token(e,o,prior,held,src,current,st,dst,selected,dt) refusal(cause)\nblock take_token(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,st:u64,dst:u64,selected:u64,dt:u64)\n  _ = x86.fence.mfence()\n  observed:u64 = x86.atomic.cmpxchg64(e,held,held)\n  exact:bool = compare.eq(observed,held)\n  branch exact take(e,o,prior,held,src,current,st,dst,selected,dt) partial()\nblock take(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,st:u64,dst:u64,selected:u64,dt:u64)\n  span:u64 = const() {\"value\":16376}\n  lo:u64 = int.sub.wrap(dt,span)\n  cause:u64 = call(dst,selected,lo,dt) {\"function\":\"f1\"}\n  zero:u64 = const() {\"value\":0}\n  ok:bool = compare.eq(cause,zero)\n  branch ok publish_token(e,o,prior,held,src,current,dst,selected) rollback_token(e,held,src,current,st,cause)\nblock rollback_token(e:u64,held:u64,src:u64,current:u64,st:u64,cause:u64)\n  _ = x86.fence.mfence()\n  observed:u64 = x86.atomic.cmpxchg64(e,held,held)\n  exact:bool = compare.eq(observed,held)\n  branch exact rollback(e,held,src,current,st,cause) partial()\nblock rollback(e:u64,held:u64,src:u64,current:u64,st:u64,cause:u64)\n  span:u64 = const() {\"value\":16376}\n  lo:u64 = int.sub.wrap(st,span)\n  undo:u64 = call(src,current,lo,st) {\"function\":\"f1\"}\n  zero:u64 = const() {\"value\":0}\n  ok:bool = compare.eq(undo,zero)\n  branch ok rollback_final(e,held,cause) partial()\nblock rollback_final(e:u64,held:u64,cause:u64)\n  _ = x86.fence.mfence()\n  observed:u64 = x86.atomic.cmpxchg64(e,held,held)\n  exact:bool = compare.eq(observed,held)\n  branch exact refusal(cause) partial()\nblock publish_token(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,dst:u64,selected:u64)\n  _ = x86.fence.mfence()\n  observed:u64 = x86.atomic.cmpxchg64(e,held,held)\n  exact:bool = compare.eq(observed,held)\n  branch exact publish(e,o,prior,held,src,current,dst,selected) partial()\nblock publish(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,dst:u64,selected:u64)\n  cause:u64 = call(o,prior,src,current,dst) {\"function\":\"f3\"}\n  zero:u64 = const() {\"value\":0}\n  ok:bool = compare.eq(cause,zero)\n  branch ok committed_token(e,o,prior,held,src,current,dst,selected) partial()\nblock committed_token(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,dst:u64,selected:u64)\n  _ = x86.fence.mfence()\n  observed:u64 = x86.atomic.cmpxchg64(e,held,held)\n  exact:bool = compare.eq(observed,held)\n  branch exact committed_state(e,o,prior,held,src,current,dst,selected) committed_failure()\nblock committed_state(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,dst:u64,selected:u64)\n  one:u64 = const() {\"value\":1}\n  zero:u64 = const() {\"value\":0}\n  next:u64 = int.add.wrap(prior,one)\n  owner_seen:u64 = x86.atomic.cmpxchg64(o,next,next)\n  source_seen:u64 = x86.atomic.cmpxchg64(src,current,current)\n  target_seen:u64 = x86.atomic.cmpxchg64(dst,zero,zero)\n  a:bool = compare.eq(owner_seen,next)\n  b:bool = compare.eq(source_seen,current)\n  c:bool = compare.eq(target_seen,zero)\n  ab:bool = bool.and(a,b)\n  ok:bool = bool.and(ab,c)\n  branch ok committed_final(e,held,selected) committed_failure()\nblock committed_final(e:u64,held:u64,selected:u64)\n  _ = x86.fence.mfence()\n  observed:u64 = x86.atomic.cmpxchg64(e,held,held)\n  exact:bool = compare.eq(observed,held)\n  branch exact done(selected) committed_failure()\nblock refusal(cause:u64)\n  status:u64 = const() {\"value\":0}\n  ret(status)\nblock done(selected:u64)\n  ret(selected)\nblock reject()\n  status:u64 = const() {\"value\":0}\n  ret(status)\nblock stale()\n  status:u64 = const() {\"value\":0}\n  ret(status)\nblock partial()\n  status:u64 = const() {\"value\":0}\n  ret(status)\nblock committed_failure()\n  status:u64 = const() {\"value\":0}\n  ret(status)\nend\n",
+      "before": "",
+      "offset": 80195
+    }
+  ],
+  "local_f25_derivation": {
+    "child_body": {
+      "bytes": 8160,
+      "git_blob": "ec83e2902e55c6c96d6de08f8c01167d75c5c920",
+      "mode": 420,
+      "sha256": "f8ab9f224e4d48aac531980302e22297a3f658a6f56f3f0605b66ca0782bdd86"
+    },
+    "edits": [
+      {
+        "after": "fn f26(r:u64,prior:u64,held:u64,current:u64)",
+        "before": "fn f25(r:u64,prior:u64,held:u64,current:u64,selected:u64)",
+        "offset": 0
+      },
+      {
+        "after": "block start(r:u64,prior:u64,held:u64,current:u64)",
+        "before": "block start(r:u64,prior:u64,held:u64,current:u64,selected:u64)",
+        "offset": 109
+      },
+      {
+        "after": "block registration(r:u64,prior:u64,held:u64,current:u64)",
+        "before": "block registration(r:u64,prior:u64,held:u64,current:u64,selected:u64)",
+        "offset": 634
+      },
+      {
+        "after": "block quiet(r:u64,prior:u64,held:u64,current:u64)",
+        "before": "block quiet(r:u64,prior:u64,held:u64,current:u64,selected:u64)",
+        "offset": 866
+      },
+      {
+        "after": "block fields(r:u64,prior:u64,held:u64,current:u64)",
+        "before": "block fields(r:u64,prior:u64,held:u64,current:u64,selected:u64)",
+        "offset": 1079
+      },
+      {
+        "after": "registration(r,prior,held,current)",
+        "before": "registration(r,prior,held,current,selected)",
+        "offset": 581
+      },
+      {
+        "after": "quiet(r,prior,held,current)",
+        "before": "quiet(r,prior,held,current,selected)",
+        "offset": 811
+      },
+      {
+        "after": "fields(r,prior,held,current)",
+        "before": "fields(r,prior,held,current,selected)",
+        "offset": 1014
+      },
+      {
+        "after": "jump initial_token(e,o,prior,held,s0,s1,current,t0,t1)",
+        "before": "jump initial_token(e,o,prior,held,s0,s1,current,selected,t0,t1)",
+        "offset": 1579
+      },
+      {
+        "after": "block initial_token(e:u64,o:u64,prior:u64,held:u64,s0:u64,s1:u64,current:u64,t0:u64,t1:u64)",
+        "before": "block initial_token(e:u64,o:u64,prior:u64,held:u64,s0:u64,s1:u64,current:u64,selected:u64,t0:u64,t1:u64)",
+        "offset": 1634
+      },
+      {
+        "after": "block select_cell(e:u64,o:u64,prior:u64,held:u64,s0:u64,s1:u64,current:u64,t0:u64,t1:u64)",
+        "before": "block select_cell(e:u64,o:u64,prior:u64,held:u64,s0:u64,s1:u64,current:u64,selected:u64,t0:u64,t1:u64)",
+        "offset": 1923
+      },
+      {
+        "after": "select_cell(e,o,prior,held,s0,s1,current,t0,t1)",
+        "before": "select_cell(e,o,prior,held,s0,s1,current,selected,t0,t1)",
+        "offset": 1858
+      },
+      {
+        "after": "branch even selected_slot(e,o,prior,held,s0,current,t0,s1,t1,chosen) selected_slot(e,o,prior,held,s1,current,t1,s0,t0,chosen)",
+        "before": "branch even geometry(e,o,prior,held,s0,current,t0,s1,selected,t1,chosen) geometry(e,o,prior,held,s1,current,t1,s0,selected,t0,chosen)",
+        "offset": 2196
+      },
+      {
+        "after": "block selected_slot(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,st:u64,dst:u64,dt:u64,chosen:u64)\n  matches:bool = compare.eq(chosen,dst)\n  branch matches read_token(e,o,prior,held,src,current,st,dst,dt) stale()\nblock read_token(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,st:u64,dst:u64,dt:u64)\n  _ = x86.fence.mfence()\n  observed:u64 = x86.atomic.cmpxchg64(e,held,held)\n  exact:bool = compare.eq(observed,held)\n  branch exact read_selected(e,o,prior,held,src,current,st,dst,dt) stale()\nblock read_selected(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,st:u64,dst:u64,dt:u64)\n  zero:u64 = const() {\"value\":0}\n  selected:u64 = x86.atomic.cmpxchg64(dst,zero,zero)\n  jump geometry(e,o,prior,held,src,current,st,dst,selected,dt)\nblock geometry(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,st:u64,dst:u64,selected:u64,dt:u64)",
+        "before": "block geometry(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,st:u64,dst:u64,selected:u64,dt:u64,chosen:u64)",
+        "offset": 2322
+      },
+      {
+        "after": "branch valid snapshot(e,o,prior,held,src,current,st,dst,selected,dt) reject()",
+        "before": "branch valid selected_cell(e,o,prior,held,src,current,st,dst,selected,dt,chosen) reject()\nblock selected_cell(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,st:u64,dst:u64,selected:u64,dt:u64,chosen:u64)\n  matches:bool = compare.eq(chosen,dst)\n  branch matches snapshot(e,o,prior,held,src,current,st,dst,selected,dt) stale()",
+        "offset": 3413
+      },
+      {
+        "after": "block publish_token(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,dst:u64,selected:u64)",
+        "before": "block publish_token(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,dst:u64)",
+        "offset": 6055
+      },
+      {
+        "after": "block publish(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,dst:u64,selected:u64)",
+        "before": "block publish(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,dst:u64)",
+        "offset": 6330
+      },
+      {
+        "after": "block committed_token(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,dst:u64,selected:u64)",
+        "before": "block committed_token(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,dst:u64)",
+        "offset": 6617
+      },
+      {
+        "after": "block committed_state(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,dst:u64,selected:u64)",
+        "before": "block committed_state(e:u64,o:u64,prior:u64,held:u64,src:u64,current:u64,dst:u64)",
+        "offset": 6912
+      },
+      {
+        "after": "publish_token(e,o,prior,held,src,current,dst,selected)",
+        "before": "publish_token(e,o,prior,held,src,current,dst)",
+        "offset": 5196
+      },
+      {
+        "after": "publish(e,o,prior,held,src,current,dst,selected)",
+        "before": "publish(e,o,prior,held,src,current,dst)",
+        "offset": 6289
+      },
+      {
+        "after": "committed_token(e,o,prior,held,src,current,dst,selected)",
+        "before": "committed_token(e,o,prior,held,src,current,dst)",
+        "offset": 6577
+      },
+      {
+        "after": "committed_state(e,o,prior,held,src,current,dst,selected)",
+        "before": "committed_state(e,o,prior,held,src,current,dst)",
+        "offset": 6871
+      },
+      {
+        "after": "committed_final(e,held,selected)",
+        "before": "committed_final(e,held)",
+        "offset": 7503
+      },
+      {
+        "after": "block committed_final(e:u64,held:u64,selected:u64)",
+        "before": "block committed_final(e:u64,held:u64)",
+        "offset": 7556
+      },
+      {
+        "after": "branch exact done(selected) committed_failure()",
+        "before": "branch exact done() committed_failure()",
+        "offset": 7726
+      },
+      {
+        "after": "block refusal(cause:u64)\n  status:u64 = const() {\"value\":0}\n  ret(status)\nblock done(selected:u64)\n  ret(selected)",
+        "before": "block refusal(cause:u64)\n\n  ret(cause)\nblock done()\n  status:u64 = const() {\"value\":0}\n  ret(status)",
+        "offset": 7774
+      },
+      {
+        "after": "block reject()\n  status:u64 = const() {\"value\":0}",
+        "before": "block reject()\n  status:u64 = const() {\"value\":6}",
+        "offset": 7889
+      },
+      {
+        "after": "block stale()\n  status:u64 = const() {\"value\":0}",
+        "before": "block stale()\n  status:u64 = const() {\"value\":9}",
+        "offset": 7953
+      },
+      {
+        "after": "block partial()\n  status:u64 = const() {\"value\":0}",
+        "before": "block partial()\n  status:u64 = const() {\"value\":13}",
+        "offset": 8016
+      },
+      {
+        "after": "block committed_failure()\n  status:u64 = const() {\"value\":0}",
+        "before": "block committed_failure()\n  status:u64 = const() {\"value\":14}",
+        "offset": 8081
+      }
+    ],
+    "parent_body": {
+      "bytes": 7691,
+      "git_blob": "3199457843290abe0a4559e96491801135f87425",
+      "mode": 420,
+      "sha256": "9fc5ab3eccc2ae16fc2df174135b10479c179babccfcfcb93e343adacac4dbf9"
+    }
+  },
+  "parent": {
+    "bytes": 80191,
+    "git_blob": "727763b5328ddfd92fbb1a9892d16e03154e43e4",
+    "mode": 420,
+    "sha256": "3ff3e187925fafd4daccae1e89aadb32baecf1afdd5b825c015c81f16f7093fd"
+  },
+  "schema": "heptakernel.owner-selected-mutation-whole-inverse.v1"
+}
