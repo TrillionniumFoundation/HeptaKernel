@@ -1,0 +1,125 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_trap_stubs)
+fn native_disk_init_trap_stubs(out:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(out:mutbuf)
+  actual:usize = buffer.len(out)
+  extent:usize = const() {"value":3137}
+  valid:bool = compare.eq(actual,extent)
+  branch valid emit(out) invalid()
+block emit(output:mutbuf)
+  count:usize = const() {"value":256}
+  end:usize = const() {"value":2623}
+  jump next(output,count,end)
+block next(image:mutbuf,remaining:usize,position:usize)
+  recorded:u32 = call(image,remaining,position) {"function":"trap_mark"}
+  zero:usize = const() {"value":0}
+  more:bool = compare.gt(remaining,zero)
+  branch more entry(image,remaining,position) finish(position)
+block entry(data:mutbuf,index:usize,tail:usize)
+  one:usize = const() {"value":1}
+  vector:usize = int.sub.checked(index,one)
+  jump_at:usize = call(data,tail) {"function":"trap_branch"}
+  push_at:usize = call(data,jump_at,vector) {"function":"trap_push"}
+  hardware:bool = call(vector) {"function":"trap_hardware_error"}
+  branch hardware next(data,vector,push_at) synthetic(data,vector,push_at)
+block synthetic(storage:mutbuf,number:usize,before:usize)
+  dummy:usize = const() {"value":0}
+  site:usize = call(storage,before,dummy) {"function":"trap_push"}
+  jump next(storage,number,site)
+block finish(offset:usize)
+  first:usize = const() {"value":0}
+  exact:bool = compare.eq(offset,first)
+  branch exact done() invalid()
+block done()
+  size:u64 = const() {"value":3137}
+  ret(size)
+block invalid()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+end
+fn trap_hardware_error(vector:usize) -> (bool) effects(trap) entry(start)
+block start(vector:usize)
+  limit:usize = const() {"value":32}
+  low:bool = compare.lt(vector,limit)
+  branch low lookup(vector) no()
+block lookup(number:usize)
+  bitmap:usize = const() {"value":1612872960}
+  selected:usize = int.shr.checked(bitmap,number)
+  one:usize = const() {"value":1}
+  bit:usize = bit.and(selected,one)
+  hardware:bool = compare.eq(bit,one)
+  ret(hardware)
+block no()
+  absent:bool = const() {"value":false}
+  ret(absent)
+end
+fn trap_mark(data:mutbuf,vector:usize,at:usize) -> (u32) effects(write,trap) entry(start)
+block start(data:mutbuf,vector:usize,at:usize)
+  directory:usize = const() {"value":2623}
+  width:usize = const() {"value":2}
+  delta:usize = int.mul.checked(vector,width)
+  slot:usize = int.add.checked(directory,delta)
+  status:u32 = call(data,slot,at,width) {"function":"trap_store"}
+  ret(status)
+end
+fn trap_branch(data:mutbuf,tail:usize) -> (usize) effects(write,trap) entry(start)
+block start(data:mutbuf,tail:usize)
+  target:usize = const() {"value":2623}
+  distance:usize = int.sub.checked(target,tail)
+  limit:usize = const() {"value":128}
+  short:bool = compare.lt(distance,limit)
+  branch short rel8(data,tail,distance) rel32(data,tail,distance)
+block rel8(small:mutbuf,end8:usize,disp8:usize)
+  jmp8:u8 = const() {"value":235}
+  byte:usize = const() {"value":1}
+  short_site:usize = call(small,end8,jmp8,disp8,byte) {"function":"trap_instruction"}
+  ret(short_site)
+block rel32(large:mutbuf,end32:usize,disp32:usize)
+  jmp32:u8 = const() {"value":233}
+  dword:usize = const() {"value":4}
+  long_site:usize = call(large,end32,jmp32,disp32,dword) {"function":"trap_instruction"}
+  ret(long_site)
+end
+fn trap_push(data:mutbuf,tail:usize,value:usize) -> (usize) effects(write,trap) entry(start)
+block start(data:mutbuf,tail:usize,value:usize)
+  limit:usize = const() {"value":128}
+  short:bool = compare.lt(value,limit)
+  branch short imm8(data,tail,value) imm32(data,tail,value)
+block imm8(small:mutbuf,end8:usize,constant8:usize)
+  push8:u8 = const() {"value":106}
+  byte:usize = const() {"value":1}
+  short_site:usize = call(small,end8,push8,constant8,byte) {"function":"trap_instruction"}
+  ret(short_site)
+block imm32(large:mutbuf,end32:usize,constant32:usize)
+  push32:u8 = const() {"value":104}
+  dword:usize = const() {"value":4}
+  long_site:usize = call(large,end32,push32,constant32,dword) {"function":"trap_instruction"}
+  ret(long_site)
+end
+fn trap_instruction(out:mutbuf,end_at:usize,opcode:u8,operand:usize,width:usize) -> (usize) effects(write,trap) entry(start)
+block start(out:mutbuf,end_at:usize,opcode:u8,operand:usize,width:usize)
+  one:usize = const() {"value":1}
+  immediate:usize = int.sub.checked(end_at,width)
+  site:usize = int.sub.checked(immediate,one)
+  _ = buffer.store(out,site,opcode)
+  status:u32 = call(out,immediate,operand,width) {"function":"trap_store"}
+  ret(site)
+end
+fn trap_store(data:mutbuf,at:usize,value:usize,width:usize) -> (u32) effects(write,trap) entry(start)
+block start(data:mutbuf,at:usize,value:usize,width:usize)
+  jump loop(data,at,value,width)
+block loop(output:mutbuf,offset:usize,word:usize,remaining:usize)
+  byte:u8 = int.cast(word) {"mode":"wrap"}
+  _ = buffer.store(output,offset,byte)
+  bits:usize = const() {"value":8}
+  rest:usize = int.shr.checked(word,bits)
+  one:usize = const() {"value":1}
+  next:usize = int.add.checked(offset,one)
+  count:usize = int.sub.checked(remaining,one)
+  zero:usize = const() {"value":0}
+  more:bool = compare.gt(count,zero)
+  branch more loop(output,next,rest,count) done()
+block done()
+  saved:u32 = const() {"value":0}
+  ret(saved)
+end
