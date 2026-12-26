@@ -13,6 +13,7 @@ import build_disk_init_directory_rename as rename
 import build_disk_init_directory_statx as statx
 import build_disk_init_fallocate as fallocate
 import build_disk_init_truncate as truncate
+import build_disk_init_directory_chmod as chmod
 import build_disk_init_credential_queries as base
 from build_disk_init_credential_queries import digest, require
 
@@ -43,6 +44,8 @@ PROFILES = {
                          "47feb99c5e11871d8240157f0cf4e4b3adc918e22ee6e74695cee9c05edca6a7"),
     "truncate": Profile(truncate.compose_truncate, truncate.compile_truncate,
                         "9077ae73ac79246d34432cabaa67469a9307e8c9ea6c822c9ecbdf550d9f24de"),
+    "directory-chmod": Profile(chmod.compose_directory_chmod, chmod.compile_directory_chmod,
+                               "59b29495deefd2b1a4a4e0bf2369da47986ee41684d9a2f49c2b6c41688f9ecc"),
 }
 
 
