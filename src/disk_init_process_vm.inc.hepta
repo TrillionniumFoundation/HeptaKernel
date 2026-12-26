@@ -1,0 +1,257 @@
+  pvm_ops:bool = call(n) {"function":"pvm_call"}
+  before_pvm:bool = bool.or(before_child,child_ops)
+  claim:bool = bool.or(before_pvm,pvm_ops)
+  branch child_request child(chdu,chdc,chdn,chda) pvm_test(chdu,chdc,chdn,chda)
+block pvm_test(pvm_u:mutbuf,pvm_c:mutbuf,pvm_n:u64,pvm_a:u64)
+  pvm_request:bool = call(pvm_n) {"function":"pvm_call"}
+  branch pvm_request pvm(pvm_u,pvm_c,pvm_n,pvm_a) cap_test(pvm_u,pvm_c,pvm_n)
+block pvm(pvmu:mutbuf,pvmc:mutbuf,pvmn:u64,pvma:u64)
+  pvm_response:u64 = call(pvmu,pvmc,pvmn,pvma) {"function":"pvm_apply"}
+  ret(pvm_response)
+fn pvm_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  readv:u64 = const() {"value":310}
+  writev:u64 = const() {"value":311}
+  read:bool = compare.eq(n,readv)
+  write:bool = compare.eq(n,writev)
+  selected:bool = bool.or(read,write)
+  ret(selected)
+end
+fn pvm_apply(u:mutbuf,c:mutbuf,n:u64,first:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64,first:u64)
+  r9:usize = const() {"value":79192}
+  flags:u64 = call(c,r9) {"function":"uc_frame_read_frame"}
+  zero:u64 = const() {"value":0}
+  supported:bool = compare.eq(flags,zero)
+  local:usize = const() {"value":122432}
+  branch supported check(u,c,n,first,local) invalid()
+block check(cu:mutbuf,cc:mutbuf,cn:u64,cp:u64,at:usize)
+  word:u64 = call(cc,at) {"function":"uc_frame_read_frame"}
+  none:u64 = const() {"value":0}
+  available:bool = compare.eq(word,none)
+  step:usize = const() {"value":8}
+  next:usize = int.add.wrap(at,step)
+  limit:usize = const() {"value":122688}
+  more:bool = compare.lt(next,limit)
+  branch available advance(cu,cc,cn,cp,next,more) busy()
+block advance(au:mutbuf,ac:mutbuf,an:u64,ap:u64,aa:usize,again:bool)
+  branch again check(au,ac,an,ap,aa) prepare(au,ac,an,ap)
+block prepare(pu:mutbuf,pc:mutbuf,pn:u64,pp:u64)
+  status:u64 = call(pu,pc,pn,pp) {"function":"pvm_prepare"}
+  start_at:usize = const() {"value":122432}
+  bytes:usize = const() {"value":256}
+  cleared:u64 = call(pc,start_at,bytes) {"function":"dir_clear"}
+  ret(status)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block busy()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
+fn pvm_prepare(u:mutbuf,c:mutbuf,n:u64,first:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64,first:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  ptr:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  raw:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  pid:u64 = bit.and(first,low)
+  count:u64 = bit.and(raw,low)
+  local:usize = const() {"value":122432}
+  imported:u64 = call(u,c,ptr,count,local) {"function":"pvm_import"}
+  one:u64 = const() {"value":1}
+  admissible:bool = call(c) {"function":"pvm_local_valid"}
+  fault:u64 = const() {"value":18446744073709551602}
+  complete:bool = compare.le(imported,one)
+  invalid:bool = bool.not(admissible)
+  reject:bool = bool.and(complete,invalid)
+  local_rc:u64 = select(reject,fault,imported)
+  local_ready:bool = compare.eq(local_rc,one)
+  branch local_ready remote(u,c,n,pid) result(local_rc)
+block remote(ru:mutbuf,rc:mutbuf,rn:u64,rpid:u64)
+  r10:usize = const() {"value":79200}
+  r8:usize = const() {"value":79184}
+  vec:u64 = call(rc,r10) {"function":"uc_frame_read_frame"}
+  entries:u64 = call(rc,r8) {"function":"uc_frame_read_frame"}
+  other:usize = const() {"value":122560}
+  remote_rc:u64 = call(ru,rc,vec,entries,other) {"function":"pvm_import"}
+  ready:u64 = const() {"value":1}
+  remote_ready:bool = compare.eq(remote_rc,ready)
+  self:bool = compare.eq(rpid,ready)
+  branch remote_ready target(ru,rc,rn,self) result(remote_rc)
+block target(tu:mutbuf,tc:mutbuf,tn:u64,own:bool)
+  writev:u64 = const() {"value":311}
+  write:bool = compare.eq(tn,writev)
+  branch own copy(tu,tc,write) absent()
+block copy(xu:mutbuf,xc:mutbuf,xw:bool)
+  copied:u64 = call(xu,xc,xw) {"function":"pvm_copy"}
+  ret(copied)
+block result(value:u64)
+  ret(value)
+block absent()
+  esrch:u64 = const() {"value":18446744073709551613}
+  ret(esrch)
+end
+fn pvm_import(u:mutbuf,c:mutbuf,ptr:u64,count:u64,where:usize) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,ptr:u64,count:u64,where:usize)
+  maximum:u64 = const() {"value":1024}
+  valid:bool = compare.le(count,maximum)
+  capacity:u64 = const() {"value":8}
+  fits:bool = compare.le(count,capacity)
+  branch valid bounded(u,c,ptr,count,where,fits) invalid()
+block bounded(bu:mutbuf,bc:mutbuf,bp:u64,bn:u64,bw:usize,bf:bool)
+  base:u64 = const() {"value":6291456}
+  offset:u64 = int.sub.wrap(bp,base)
+  zero:u64 = const() {"value":0}
+  branch bf loop(bu,bc,offset,bn,bw,zero) unsupported()
+block loop(lu:mutbuf,lc:mutbuf,la:u64,ln:u64,lw:usize,any:u64)
+  none:u64 = const() {"value":0}
+  remaining:bool = compare.ne(ln,none)
+  last:u64 = const() {"value":4080}
+  inside:bool = compare.le(la,last)
+  branch remaining address(lu,lc,la,ln,lw,any,inside) done(any)
+block address(au:mutbuf,ac:mutbuf,aa:u64,an:u64,aw:usize,av:u64,ok:bool)
+  source:usize = int.cast(aa) {"mode":"wrap"}
+  branch ok entry(au,ac,source,aa,an,aw,av) fault()
+block entry(eu:mutbuf,ec:mutbuf,src:usize,ea:u64,en:u64,ew:usize,ev:u64)
+  eight:usize = const() {"value":8}
+  length_at:usize = int.add.wrap(src,eight)
+  len:u64 = call(eu,length_at) {"function":"uc_frame_read_frame"}
+  data:u64 = call(eu,src) {"function":"uc_frame_read_frame"}
+  high:u64 = const() {"value":9223372036854775808}
+  positive:bool = compare.lt(len,high)
+  branch positive store(eu,ec,ea,en,ew,ev,data,len) invalid()
+block store(su:mutbuf,sc:mutbuf,sa:u64,sn:u64,sw:usize,sv:u64,sp:u64,sl:u64)
+  user:u64 = const() {"value":6291456}
+  relative:u64 = int.sub.wrap(sp,user)
+  stride:usize = const() {"value":8}
+  size_at:usize = int.add.wrap(sw,stride)
+  written:u32 = call(sc,sw,relative) {"function":"uc_frame_write_word"}
+  stored:u32 = call(sc,size_at,sl) {"function":"uc_frame_write_word"}
+  next_slot:usize = int.add.wrap(size_at,stride)
+  width:u64 = const() {"value":16}
+  next_entry:u64 = int.add.wrap(sa,width)
+  one:u64 = const() {"value":1}
+  rest:u64 = int.sub.wrap(sn,one)
+  blank:u64 = const() {"value":0}
+  filled:bool = compare.ne(sl,blank)
+  seen:u64 = select(filled,one,sv)
+  jump loop(su,sc,next_entry,rest,next_slot,seen)
+block done(result:u64)
+  ret(result)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block unsupported()
+  eop:u64 = const() {"value":18446744073709551521}
+  ret(eop)
+end
+fn pvm_copy(u:mutbuf,c:mutbuf,write:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,write:bool)
+  local:usize = const() {"value":122432}
+  remote:usize = const() {"value":122560}
+  zero:u64 = const() {"value":0}
+  jump loop(u,c,write,local,remote,zero,zero,zero)
+block loop(lu:mutbuf,lc:mutbuf,lw:bool,ll:usize,lr:usize,li:u64,lj:u64,lt:u64)
+  end_local:usize = const() {"value":122560}
+  end_remote:usize = const() {"value":122688}
+  local_left:bool = compare.lt(ll,end_local)
+  remote_left:bool = compare.lt(lr,end_remote)
+  active:bool = bool.and(local_left,remote_left)
+  branch active sizes(lu,lc,lw,ll,lr,li,lj,lt) done(lt)
+block sizes(su:mutbuf,sc:mutbuf,sw:bool,sl:usize,sr:usize,si:u64,sj:u64,st:u64)
+  eight:usize = const() {"value":8}
+  size_l:usize = int.add.wrap(sl,eight)
+  size_r:usize = int.add.wrap(sr,eight)
+  left:u64 = call(sc,size_l) {"function":"uc_frame_read_frame"}
+  right:u64 = call(sc,size_r) {"function":"uc_frame_read_frame"}
+  exhaust_l:bool = compare.eq(si,left)
+  exhaust_r:bool = compare.eq(sj,right)
+  next_l:usize = int.add.wrap(size_l,eight)
+  next_r:usize = int.add.wrap(size_r,eight)
+  advance:bool = bool.or(exhaust_l,exhaust_r)
+  where_l:usize = select(exhaust_l,next_l,sl)
+  where_r:usize = select(exhaust_r,next_r,sr)
+  none:u64 = const() {"value":0}
+  pos_l:u64 = select(exhaust_l,none,si)
+  pos_r:u64 = select(exhaust_r,none,sj)
+  left_now:u64 = int.sub.wrap(left,si)
+  right_now:u64 = int.sub.wrap(right,sj)
+  small:bool = compare.le(left_now,right_now)
+  amount:u64 = select(small,left_now,right_now)
+  branch advance loop(su,sc,sw,where_l,where_r,pos_l,pos_r,st) move(su,sc,sw,sl,sr,si,sj,st,amount)
+block move(mu:mutbuf,mc:mutbuf,mw:bool,ml:usize,mr:usize,mi:u64,mj:u64,mt:u64,mn:u64)
+  start_l:u64 = call(mc,ml) {"function":"uc_frame_read_frame"}
+  start_r:u64 = call(mc,mr) {"function":"uc_frame_read_frame"}
+  local_at:u64 = int.add.wrap(start_l,mi)
+  remote_at:u64 = int.add.wrap(start_r,mj)
+  src:u64 = select(mw,local_at,remote_at)
+  dst:u64 = select(mw,remote_at,local_at)
+  moved:u64 = call(mu,src,dst,mn) {"function":"pvm_segment"}
+  total:u64 = int.add.wrap(mt,moved)
+  next_i:u64 = int.add.wrap(mi,moved)
+  next_j:u64 = int.add.wrap(mj,moved)
+  complete:bool = compare.eq(moved,mn)
+  branch complete loop(mu,mc,mw,ml,mr,next_i,next_j,total) partial(total)
+block partial(count:u64)
+  blank:u64 = const() {"value":0}
+  copied:bool = compare.ne(count,blank)
+  efault:u64 = const() {"value":18446744073709551602}
+  result:u64 = select(copied,count,efault)
+  ret(result)
+block done(answer:u64)
+  ret(answer)
+end
+fn pvm_segment(u:mutbuf,src:u64,dst:u64,len:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,src:u64,dst:u64,len:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(u,src,dst,len,zero)
+block loop(lu:mutbuf,ls:u64,ld:u64,ln:u64,index:u64)
+  page:u64 = const() {"value":4096}
+  reading:bool = compare.lt(ls,page)
+  writing:bool = compare.lt(ld,page)
+  inside:bool = bool.and(reading,writing)
+  more:bool = compare.lt(index,ln)
+  ready:bool = bool.and(inside,more)
+  branch ready byte(lu,ls,ld,ln,index) done(index)
+block byte(bu:mutbuf,bs:u64,bd:u64,bn:u64,bi:u64)
+  from:usize = int.cast(bs) {"mode":"wrap"}
+  to:usize = int.cast(bd) {"mode":"wrap"}
+  value:u8 = buffer.load(bu,from)
+  _ = buffer.store(bu,to,value)
+  one:u64 = const() {"value":1}
+  next_src:u64 = int.add.wrap(bs,one)
+  next_dst:u64 = int.add.wrap(bd,one)
+  next:u64 = int.add.wrap(bi,one)
+  jump loop(bu,next_src,next_dst,bn,next)
+block done(total:u64)
+  ret(total)
+end
+fn pvm_local_valid(c:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(c:mutbuf)
+  local:usize = const() {"value":122432}
+  jump loop(c,local)
+block loop(lc:mutbuf,at:usize)
+  eight:usize = const() {"value":8}
+  field:usize = int.add.wrap(at,eight)
+  off:u64 = call(lc,at) {"function":"uc_frame_read_frame"}
+  length:u64 = call(lc,field) {"function":"uc_frame_read_frame"}
+  user:u64 = const() {"value":6291456}
+  base:u64 = int.add.wrap(user,off)
+  sum:u64 = int.add.wrap(base,length)
+  limit:u64 = const() {"value":140737488351232}
+  safe:bool = compare.ge(sum,base)
+  lower:bool = compare.lt(sum,limit)
+  valid:bool = bool.and(safe,lower)
+  next:usize = int.add.wrap(field,eight)
+  end_at:usize = const() {"value":122560}
+  more:bool = compare.lt(next,end_at)
+  continue:bool = bool.and(valid,more)
+  branch continue loop(lc,next) done(valid)
+block done(result:bool)
+  ret(result)
+end
