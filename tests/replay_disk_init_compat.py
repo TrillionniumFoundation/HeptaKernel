@@ -38,17 +38,22 @@ def inventory(profile):
     families = matrix.FAMILIES.copy()
     cases = CASES
     if profile != "compat":
-        families.update(matrix.extra_programs("openat2" if profile in ("select", "exec") else "access"))
-    if profile in ("snapshot", "select", "exec"):
+        selection = USER_COPY[profile]
+        families.update(matrix.extra_programs(selection))
+    if profile in ("snapshot", "select", "exec", "stop"):
         import test_disk_init_poll as poll
         families["poll"] = poll
         cases += (base.boot.SHORT,)
-    if profile in ("select", "exec"):
+    if profile in ("select", "exec", "stop"):
         from types import SimpleNamespace
         import test_disk_init_select as select
         families["directory-chmod"] = SimpleNamespace(workload=families["file-modes"].directory_workload)
         families["select"] = select
-    if profile == "exec":
+        if profile == "stop":
+            from disk_init_file_profile_regression import workloads
+            for name, fn in workloads(selection).items():
+                families[name] = SimpleNamespace(workload=fn)
+    if profile in ("exec", "stop"):
         cases += (base.boot.MISSING,)
     programs = {f"nolibc/group-{i:02}": Program(i) for i in GROUPS}
     return families, cases, families | programs
@@ -59,7 +64,10 @@ EXPECTED = {"compat": (104, 27, 84, 462, 44159, 4924),
             "access": (106, 25, 148, 666, 66302, 10414),
             "snapshot": (107, 24, 202, 718, 70636, 11438),
             "select": (108, 23, 218, 916, 90679, 18189),
-            "exec": (110, 21, 274, 916, 90679, 18189)}
+            "exec": (110, 21, 274, 916, 90679, 18189),
+            "stop": (109, 20, 302, 1190, 105147, 21227)}
+USER_COPY = {"compat": None, "access": "access", "snapshot": "access", "select": "openat2",
+             "exec": "openat2", "stop": "statfs"}
 
 
 def evidence_dir(profile):
@@ -119,12 +127,12 @@ def verify(raw, build, wrapper, profile="compat", volume=None):
     report = matrix.verify(build)
     image = report["link"]["image_sha256"]
     require(report["link"]["native_objects"] == objects and report["link"]["assembly_calls"] == assembly
-            and report.get("poll", False) == (profile in ("snapshot", "select", "exec"))
-            and report.get("select", False) == (profile in ("select", "exec"))
-            and ("capture_admit" in report["link"]) == (profile == "exec")
-            and ("exec_result" in report["link"]) == (profile == "exec")
-            and report["link"]["task_controls"].get("profile") ==
-            {"compat": None, "select": "openat2", "exec": "openat2"}.get(profile, "access"),
+            and report.get("poll", False) == (profile in ("snapshot", "select", "exec", "stop"))
+            and report.get("select", False) == (profile in ("select", "exec", "stop"))
+            and ("capture_admit" in report["link"]) == (profile in ("exec", "stop"))
+            and ("exec_result" in report["link"]) == (profile in ("exec", "stop"))
+            and ("stop_outcome" in report["link"]) == (profile == "stop")
+            and report["link"]["task_controls"].get("profile") == USER_COPY[profile],
             "different capture profile")
     with TemporaryDirectory() as temp:
         boots, queries = base.restore(raw, build, wrapper, Path(temp), families=combined, cases=cases)
