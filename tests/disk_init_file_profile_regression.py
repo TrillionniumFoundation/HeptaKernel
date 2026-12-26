@@ -20,7 +20,7 @@ PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
             "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow",
             "memfd_exec", "open_status", "priorities", "scheduler_policy",
             "scheduler_attr", "scheduler_cpu", "thread_addresses", "futex_words",
-            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages")
+            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node")
 
 
 def workloads(profile="file-create"):
@@ -163,6 +163,9 @@ def workloads(profile="file-create"):
     if stage >= 46:
         import test_disk_init_move_pages as move_pages
         result["move_pages"] = move_pages.workload
+    if stage >= 47:
+        import test_disk_init_home_node as home_node
+        result["home_node"] = home_node.workload
     return result
 
 
@@ -334,4 +337,7 @@ def _host_checks(library, stage):
     if stage >= 46:
         import test_disk_init_move_pages as move_pages
         nested = dict(frames=move_pages.host_checks(library)["frames"], retained=nested)
+    if stage >= 47:
+        import test_disk_init_home_node as home_node
+        nested = dict(frames=home_node.host_checks(library)["frames"], retained=nested)
     return nested

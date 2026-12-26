@@ -1,0 +1,108 @@
+  home_ops:bool = call(n) {"function":"home_node_call"}
+  before_home:bool = bool.or(before_move,move_ops)
+  claim:bool = bool.or(before_home,home_ops)
+  branch move_request move_pages(mvt_u,mvt_c,mvt_o) home_test(mvt_u,mvt_c,mvt_n,mvt_o,mvt_a)
+block home_test(hnt_u:mutbuf,hnt_c:mutbuf,hnt_n:u64,hnt_o:u64,hnt_a:u64)
+  home_request:bool = call(hnt_n) {"function":"home_node_call"}
+  branch home_request home(hnt_c,hnt_a) family_test(hnt_u,hnt_c,hnt_n,hnt_o,hnt_a)
+block home(hn_c:mutbuf,hn_a:u64)
+  home_result:u64 = call(hn_c,hn_a) {"function":"home_node_apply"}
+  ret(home_result)
+fn home_node_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  nr:u64 = const() {"value":450}
+  chosen:bool = compare.eq(n,nr)
+  ret(chosen)
+end
+fn home_node_replace(c:mutbuf,at:usize,mode:u64) -> (u32) effects(write,trap) entry(start)
+block start(c:mutbuf,at:usize,mode:u64)
+  flag:usize = const() {"value":122760}
+  zero:u64 = const() {"value":0}
+  cleared:u32 = call(c,flag,zero) {"function":"uc_frame_write_word"}
+  result:u32 = call(c,at,mode) {"function":"uc_frame_write_word"}
+  ret(result)
+end
+fn home_node_apply(c:mutbuf,addr:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,addr:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  length:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  node:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  flags:u64 = call(c,r10) {"function":"uc_frame_read_frame"}
+  zero:u64 = const() {"value":0}
+  online:bool = compare.eq(node,zero)
+  known:bool = compare.eq(flags,zero)
+  request:bool = bool.and(online,known)
+  pad:u64 = const() {"value":4095}
+  mask:u64 = const() {"value":18446744073709547520}
+  offset:u64 = bit.and(addr,pad)
+  aligned:bool = compare.eq(offset,zero)
+  padded:u64 = int.add.wrap(length,pad)
+  span:u64 = bit.and(padded,mask)
+  stop:u64 = int.add.wrap(addr,span)
+  fits:bool = compare.le(addr,stop)
+  range:bool = bool.and(aligned,fits)
+  valid:bool = bool.and(request,range)
+  empty:bool = compare.eq(addr,stop)
+  branch valid check(c,addr,span,stop,empty) invalid()
+block check(xc:mutbuf,xa:u64,xs:u64,xe:u64,xx:bool)
+  branch xx success() lookup(xc,xa,xs,xe)
+block lookup(lc:mutbuf,la:u64,ls:u64,le:u64)
+  base:u64 = const() {"value":6291456}
+  size:u64 = const() {"value":4096}
+  high:u64 = const() {"value":140737488355328}
+  below:bool = compare.le(le,base)
+  above:bool = compare.le(high,la)
+  absent:bool = bool.or(below,above)
+  data:bool = compare.eq(la,base)
+  single:bool = compare.eq(ls,size)
+  exact:bool = bool.and(data,single)
+  branch absent missing() page(lc,exact)
+block page(pc:mutbuf,pe:bool)
+  branch pe policy(pc) unsupported()
+block policy(mc:mutbuf)
+  at:usize = const() {"value":122752}
+  flag:usize = const() {"value":122760}
+  old:u64 = call(mc,at) {"function":"uc_frame_read_frame"}
+  marker:u64 = call(mc,flag) {"function":"uc_frame_read_frame"}
+  bind:u64 = const() {"value":2}
+  many:u64 = const() {"value":5}
+  binding:bool = compare.eq(old,bind)
+  preferred:bool = compare.eq(old,many)
+  eligible:bool = bool.or(binding,preferred)
+  none:u64 = const() {"value":0}
+  selected:u64 = const() {"value":1}
+  last:u64 = const() {"value":6}
+  default:bool = compare.eq(old,none)
+  clear:bool = compare.eq(marker,none)
+  set:bool = compare.eq(marker,selected)
+  assigned:bool = bool.and(eligible,set)
+  consistent:bool = bool.or(clear,assigned)
+  supported:bool = compare.le(old,last)
+  sane:bool = bool.and(consistent,supported)
+  branch sane admit(mc,flag,eligible,default) corrupt()
+block admit(ac:mutbuf,af:usize,ae:bool,ad:bool)
+  branch ad missing() verify(ac,af,ae)
+block verify(vc:mutbuf,vf:usize,ve:bool)
+  branch ve commit(vc,vf) unsupported()
+block commit(wc:mutbuf,wf:usize)
+  one:u64 = const() {"value":1}
+  written:u32 = call(wc,wf,one) {"function":"uc_frame_write_word"}
+  jump success()
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block missing()
+  enoent:u64 = const() {"value":18446744073709551614}
+  ret(enoent)
+block unsupported()
+  enotsupp:u64 = const() {"value":18446744073709551521}
+  ret(enotsupp)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
