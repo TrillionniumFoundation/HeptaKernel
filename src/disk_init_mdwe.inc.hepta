@@ -1,0 +1,131 @@
+  mdwe_ops:bool = call(n,command) {"function":"mdwe_call"}
+  before_mdwe:bool = bool.or(before_private,private_ops)
+  claim:bool = bool.or(before_mdwe,mdwe_ops)
+  branch private_request private_task(pr_c,pr_n,pr_o,pr_a) mdwe_test(pr_u,pr_c,pr_n,pr_o,pr_a)
+block mdwe_test(md_u:mutbuf,md_c:mutbuf,md_n:u64,md_o:u64,md_a:u64)
+  mdwe_request:bool = call(md_n,md_o) {"function":"mdwe_call"}
+  branch mdwe_request mdwe(md_c,md_o) unknown()
+block mdwe(mw_c:mutbuf,mw_o:u64)
+  mdwe_result:u64 = call(mw_c,mw_o) {"function":"mdwe_apply"}
+  ret(mdwe_result)
+fn mdwe_call(n:u64,command:u64) -> (bool) effects() entry(start)
+block start(n:u64,command:u64)
+  prctl:u64 = const() {"value":157}
+  set:u64 = const() {"value":65}
+  get:u64 = const() {"value":66}
+  control:bool = compare.eq(n,prctl)
+  read:bool = compare.eq(command,get)
+  write:bool = compare.eq(command,set)
+  option:bool = bool.or(read,write)
+  selected:bool = bool.and(control,option)
+  ret(selected)
+end
+fn mdwe_valid(mode:u64) -> (bool) effects() entry(start)
+block start(mode:u64)
+  both:u64 = const() {"value":3}
+  alone:u64 = const() {"value":2}
+  supported:bool = compare.le(mode,both)
+  linked:bool = compare.ne(mode,alone)
+  valid:bool = bool.and(supported,linked)
+  ret(valid)
+end
+fn mdwe_apply(c:mutbuf,command:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,command:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  r8:usize = const() {"value":79184}
+  arg:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  a3:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  a4:u64 = call(c,r10) {"function":"uc_frame_read_frame"}
+  a5:u64 = call(c,r8) {"function":"uc_frame_read_frame"}
+  previous:usize = const() {"value":122749}
+  state:u8 = buffer.load(c,previous)
+  current:u64 = int.cast(state) {"mode":"wrap"}
+  healthy:bool = call(current) {"function":"mdwe_valid"}
+  zero:u64 = const() {"value":0}
+  get:u64 = const() {"value":66}
+  reading:bool = compare.eq(command,get)
+  extra:u64 = bit.or(a3,a4)
+  tail:u64 = bit.or(extra,a5)
+  unused:bool = compare.eq(tail,zero)
+  clear:bool = compare.eq(arg,zero)
+  value_ok:bool = call(arg) {"function":"mdwe_valid"}
+  first:bool = select(reading,clear,value_ok)
+  valid:bool = bool.and(first,unused)
+  branch valid check(c,previous,current,arg,reading,healthy) invalid()
+block check(cc:mutbuf,cp:usize,co:u64,ca:u64,cr:bool,ch:bool)
+  branch ch apply(cc,cp,co,ca,cr) corrupt()
+block apply(ac:mutbuf,ap:usize,ao:u64,aa:u64,ar:bool)
+  branch ar done(ao) update(ac,ap,ao,aa)
+block update(uc:mutbuf,up:usize,uo:u64,ua:u64)
+  empty:u64 = const() {"value":0}
+  original:bool = compare.eq(uo,empty)
+  same:bool = compare.eq(uo,ua)
+  permitted:bool = bool.or(original,same)
+  raw:u8 = int.cast(ua) {"mode":"wrap"}
+  branch permitted save(uc,up,raw) denied()
+block save(sc:mutbuf,sp:usize,sv:u8)
+  _ = buffer.store(sc,sp,sv)
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block done(rc:u64)
+  ret(rc)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block denied()
+  eperm:u64 = const() {"value":18446744073709551615}
+  ret(eperm)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
+fn mdwe_memory(c:mutbuf,n:u64,addr:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,n:u64,addr:u64)
+  rc:u64 = call(c,n,addr) {"function":"memory_seal_apply"}
+  protect:u64 = const() {"value":10}
+  keyed:u64 = const() {"value":329}
+  user:u64 = const() {"value":6291456}
+  ordinary:bool = compare.eq(n,protect)
+  key:bool = compare.eq(n,keyed)
+  changing:bool = bool.or(ordinary,key)
+  live:bool = compare.eq(addr,user)
+  eligible:bool = bool.and(changing,live)
+  branch eligible mapping(c,rc) done(rc)
+block mapping(mc:mutbuf,mr:u64)
+  rdx:usize = const() {"value":79176}
+  rsi:usize = const() {"value":79168}
+  arg:u64 = call(mc,rdx) {"function":"uc_frame_read_frame"}
+  len:u64 = call(mc,rsi) {"function":"uc_frame_read_frame"}
+  execute:u64 = const() {"value":4}
+  bits:u64 = bit.and(arg,execute)
+  gain:bool = compare.eq(bits,execute)
+  eperm:u64 = const() {"value":18446744073709551615}
+  eop:u64 = const() {"value":18446744073709551521}
+  enomem:u64 = const() {"value":18446744073709551604}
+  maximum:u64 = const() {"value":18446744073703256064}
+  bounded:bool = compare.le(len,maximum)
+  longer:bool = compare.eq(mr,enomem)
+  partial:bool = bool.and(longer,bounded)
+  sealed:bool = compare.eq(mr,eperm)
+  change:bool = compare.eq(mr,eop)
+  local:bool = bool.or(sealed,change)
+  applies:bool = bool.or(local,partial)
+  guard:bool = bool.and(gain,applies)
+  branch guard policy(mc,mr) done(mr)
+block policy(pc:mutbuf,pr:u64)
+  position:usize = const() {"value":122749}
+  state:u8 = buffer.load(pc,position)
+  mode:u64 = int.cast(state) {"mode":"wrap"}
+  valid:bool = call(mode) {"function":"mdwe_valid"}
+  empty:u64 = const() {"value":0}
+  disabled:bool = compare.eq(mode,empty)
+  eacces:u64 = const() {"value":18446744073709551603}
+  eio:u64 = const() {"value":18446744073709551611}
+  limited:u64 = select(disabled,pr,eacces)
+  result:u64 = select(valid,limited,eio)
+  ret(result)
+block done(code:u64)
+  ret(code)
+end

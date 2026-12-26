@@ -20,7 +20,7 @@ PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
             "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow",
             "memfd_exec", "open_status", "priorities", "scheduler_policy",
             "scheduler_attr", "scheduler_cpu", "thread_addresses", "futex_words",
-            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier", "itimer", "accounting_ops", "cachestat", "file_attr", "file_attr_path", "listmount", "statmount", "listns", "file_handle", "ustat", "memory_seal", "task_policy", "private_resources")
+            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier", "itimer", "accounting_ops", "cachestat", "file_attr", "file_attr_path", "listmount", "statmount", "listns", "file_handle", "ustat", "memory_seal", "task_policy", "private_resources", "mdwe")
 
 
 def workloads(profile="file-create"):
@@ -226,6 +226,9 @@ def workloads(profile="file-create"):
     if stage >= 67:
         import test_disk_init_private_resources as private_resources
         result["private_resources"] = private_resources.workload
+    if stage >= 68:
+        import test_disk_init_mdwe as mdwe
+        result["mdwe"] = mdwe.workload
     return result
 
 
@@ -460,4 +463,7 @@ def _host_checks(library, stage):
     if stage >= 67:
         import test_disk_init_private_resources as private_resources
         nested = dict(frames=private_resources.host_checks(library)["frames"], retained=nested)
+    if stage >= 68:
+        import test_disk_init_mdwe as mdwe
+        nested = dict(frames=mdwe.host_checks(library)["frames"], retained=nested)
     return nested
