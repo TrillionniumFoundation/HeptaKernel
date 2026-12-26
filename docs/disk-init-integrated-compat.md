@@ -46,26 +46,60 @@ contributes new guest observations.
 
 Choose a Linux volume with ZERO_RANGE support and run without DAC override.
 The `--linux-volume` flag selects the directory for temporary comparison
-files. Both commands rebuild the timer compiler. The second also rebuilds
-the anonymous memory compiler.
+files. These commands rebuild the timer compiler. The exec and loader
+profiles also rebuild the anonymous memory compiler.
 
 ```sh
 python3 -I -S -B tools/run_disk_init_integrated.py \
   --hepta "$HEPTA" --output build/snapshot --snapshot --linux-volume .
 python3 -I -S -B tools/run_disk_init_integrated.py \
   --hepta "$HEPTA" --output build/exec --exec-profile --linux-volume .
+python3 -I -S -B tools/run_disk_init_integrated.py \
+  --hepta "$HEPTA" --output build/loader --loader-profile --linux-volume .
 ```
 
 | Image | Startup boots | Workload boots | nolibc boots | Workload calls | Native frames | Linux comparisons |
 |---|---:|---:|---:|---:|---:|---:|
 | [Snapshot, 107 objects](../validation/disk-init-snapshot-20261226/summary.json) | 14 | 30 | 10 | 718 | 70,636 | 11,438 |
 | [Exec, 110 objects](../validation/disk-init-exec-20261226/summary.json) | 16 | 36 | 10 | 916 | 90,679 | 18,189 |
+| [Loader, 110 objects](../validation/disk-init-loader-20261226/summary.json) | 16 | 50 | 18 | 1,346 | 125,994 | 24,725 |
 
 Each row covers both boards. The exec profile adds an explicit missing-init
 case, checks 274 native calls during startup and retains the short disk and
 low memory refusal cases. Its workload includes openat2, mode changes, poll
 and select on resident files. Waiting for readiness and replacing a live
 process image are outside this profile.
+
+The loader image uses the tagged stop path, native user context initialization
+and native transfer of the context request during loader alias retirement.
+The observer is omitted. The 318 traced calls cover initialization and refusal
+paths. The additional file workloads check inode lifetime, creation, capacity,
+advisory locking and [synchronous signals](disk-init-signals.md).
+The image has SHA-256
+`233bfa99903e37d82d4e0ddcd29e817fce42d1204d27066e4d433c066d8bf75b`.
+
+The loader suite uses nine separately assembled static programs for
+36 extracted nolibc expressions. The four IO programs use regular files
+as descriptors zero and one. Their setup requests a common argument page
+with MAP_FIXED_NOREPLACE for Linux. The guest already maps the page.
+This setup does not test mmap semantics. The upstream kill_CONT
+expression sends signal zero. It provides no SIGCONT delivery coverage.
+
+To verify both excerpts against the pinned source, set LINUX to a checkout
+at [the baseline](https://github.com/gregkh/linux/tree/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d)
+and run after the fresh loader suite
+
+```sh
+B=build/loader
+for suite in selected io; do
+  set --
+  if test "$suite" = io; then set -- --io; fi
+  python3 -I -S -B tests/test_disk_init_nolibc_cases.py \
+    --linux-source "$LINUX/tools/testing/selftests/nolibc/nolibc-test.c" \
+    --build "$B/build/image" --output "$B/$suite" --replay "$@" \
+    --qemu "$B/qualified/qualified-qemu/runtime/run-qemu"
+done
+```
 
 Reproducing a saved trace requires the same workload ELF and host projection.
 Different C compilers or linkers can change these even with the same kernel

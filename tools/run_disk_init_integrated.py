@@ -25,9 +25,11 @@ def main():
     mode.add_argument("--compat", action="store_true", help="check the 104-object native phase and directory profile")
     mode.add_argument("--snapshot", action="store_true", help="check the 107-object disk import and poll image")
     mode.add_argument("--exec-profile", action="store_true", help="check the 110-object exec and select image")
+    mode.add_argument("--loader-profile", action="store_true", help="check the 84-boot loader and signal suite")
     parser.add_argument("--linux-volume", type=Path, help="directory on a ZERO_RANGE-capable Linux filesystem")
     args = parser.parse_args()
-    uses_timer = args.snapshot or args.exec_profile
+    uses_anon = args.exec_profile or args.loader_profile
+    uses_timer = args.snapshot or uses_anon
     extended = args.compat or uses_timer
     volume = (args.linux_volume or Path.cwd()).resolve(strict=True)
     oracle = ["--linux-volume", volume] if uses_timer else []
@@ -44,7 +46,7 @@ def main():
     inputs = ["--root", hepta, "--kernel-compiler", kernel, "--output", profiles]
     if uses_timer:
         inputs.append("--with-timer")
-    if args.exec_profile:
+    if uses_anon:
         inputs.append("--with-anon")
     invoke("tools/rebuild_disk_init_compilers.py", *inputs)
     invoke("tools/rebuild_disk_init_compilers.py", *inputs, "--verify")
@@ -64,11 +66,17 @@ def main():
             opts.extend(["--usercopy", "access", "--poll"])
             profile = "snapshot"
             nboot, nqueries, ncalls, nsys = 14, 30, 202, 718
-        if args.exec_profile:
-            opts.extend(["--usercopy", "openat2", "--select", "--capture", "--exec-result",
+        if uses_anon:
+            opts.extend(["--select", "--capture", "--exec-result",
                          "--anon-compiler", profiles / "anoncall/compiler-rebuilt-2"])
+        if args.exec_profile:
+            opts.extend(["--usercopy", "openat2"])
             profile = "exec"
             nboot, nqueries, ncalls, nsys = 16, 36, 274, 916
+        if args.loader_profile:
+            opts.extend(["--usercopy", "signal-wait", "--anon-context", "--loader-context", "--stop"])
+            profile = "loader"
+            nboot, nqueries, ncalls, nsys = 16, 50, 318, 1346
         invoke("tools/build_disk_init_compat.py", *common, *opts)
         invoke("tests/replay_disk_init_compat.py", "--build", image, "--qemu", qemu,
                "--profile", profile, *oracle)
@@ -79,8 +87,9 @@ def main():
         query_test = "tests/test_disk_init_integrated_queries.py"
         nboot, nqueries, ncalls, nsys = 8, 12, 80, 272
     link = json.loads((image / "image/report.json").read_bytes())
+    extra_boots = 18 if args.loader_profile else 10 if extended else 0
     status = dict(image_sha256=link["image_sha256"], native_objects=link["native_objects"],
-                  full_linux_acceptance="HOLD", committed_boots_replayed=nboot + nqueries + (10 if extended else 0), fresh_boots=0)
+                  full_linux_acceptance="HOLD", committed_boots_replayed=nboot + nqueries + extra_boots, fresh_boots=0)
     if not args.replay_only:
         boot, queries = out / "boot", out / "queries"
         for script, build, output in (("tests/test_guest_disk_init_boot_observe.py", image / "image", boot),
@@ -114,6 +123,16 @@ def main():
                 raise ValueError("incomplete selected workload")
             status["fresh_boots"] += 2 * len(cases["elf_sha256"])
             status["selected_nolibc_expressions"] = len(cases["cases"])
+            if args.loader_profile:
+                io = out / "io"
+                args_io = ["--build", image / "image", "--qemu", qemu, "--output", io, "--io"]
+                invoke(runner, *args_io)
+                invoke(runner, *args_io, "--replay")
+                extra = json.loads((io / "report.json").read_bytes())
+                if extra["kernel_sha256"] != link["image_sha256"] or len(extra["cases"]) != 16:
+                    raise ValueError("incomplete additional IO workload")
+                status["fresh_boots"] += 2 * len(extra["elf_sha256"])
+                status["selected_nolibc_expressions"] += len(extra["cases"])
     if not args.replay_only and status["fresh_boots"] != status["committed_boots_replayed"]:
         raise ValueError("fresh coverage differs from the archived profile")
     (out / "result.json").write_text(json.dumps(status, indent=2, sort_keys=True) + "\n")
