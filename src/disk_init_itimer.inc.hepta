@@ -1,0 +1,188 @@
+  itimer_ops:bool = call(n) {"function":"itimer_call"}
+  before_itimer:bool = bool.or(before_barrier,barrier_ops)
+  claim:bool = bool.or(before_itimer,itimer_ops)
+  branch barrier_request barrier(br_c,br_o) itimer_test(br_u,br_c,br_n,br_o,br_a)
+block itimer_test(it_u:mutbuf,it_c:mutbuf,it_n:u64,it_o:u64,it_a:u64)
+  itimer_request:bool = call(it_n) {"function":"itimer_call"}
+  branch itimer_request itimer(it_u,it_c,it_n,it_o) family_test(it_u,it_c,it_n,it_o,it_a)
+block itimer(im_u:mutbuf,im_c:mutbuf,im_n:u64,im_o:u64)
+  itimer_result:u64 = call(im_u,im_c,im_n,im_o) {"function":"itimer_apply"}
+  ret(itimer_result)
+fn itimer_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  get:u64 = const() {"value":36}
+  set:u64 = const() {"value":38}
+  first:bool = compare.le(get,n)
+  last:bool = compare.le(n,set)
+  selected:bool = bool.and(first,last)
+  ret(selected)
+end
+fn itimer_decode(u:mutbuf,ptr:u64) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,ptr:u64)
+  base:u64 = const() {"value":6291456}
+  bound:u64 = const() {"value":4064}
+  pos:u64 = int.sub.wrap(ptr,base)
+  at:usize = int.cast(pos) {"mode":"wrap"}
+  live:bool = compare.le(pos,bound)
+  branch live read(u,at) fault()
+block read(ru:mutbuf,ra:usize)
+  stride:usize = const() {"value":8}
+  a1:usize = int.add.wrap(ra,stride)
+  a2:usize = int.add.wrap(a1,stride)
+  a3:usize = int.add.wrap(a2,stride)
+  sec:u64 = call(ru,ra) {"function":"uc_frame_read_frame"}
+  usec:u64 = call(ru,a1) {"function":"uc_frame_read_frame"}
+  when_sec:u64 = call(ru,a2) {"function":"uc_frame_read_frame"}
+  when_usec:u64 = call(ru,a3) {"function":"uc_frame_read_frame"}
+  sign:u64 = const() {"value":9223372036854775808}
+  unit:u64 = const() {"value":1000000}
+  both:u64 = bit.or(sec,when_sec)
+  nonnegative:bool = compare.lt(both,sign)
+  exact:bool = compare.lt(usec,unit)
+  tick:bool = compare.lt(when_usec,unit)
+  fractions:bool = bool.and(exact,tick)
+  canonical:bool = bool.and(nonnegative,fractions)
+  value:u64 = bit.or(when_sec,when_usec)
+  branch canonical encode(sec,usec,value,sign) invalid()
+block encode(es:u64,eu:u64,ev:u64,em:u64)
+  max_sec:u64 = const() {"value":9223372036}
+  max_usec:u64 = const() {"value":854775}
+  shift:u64 = const() {"value":20}
+  zero:u64 = const() {"value":0}
+  normal:bool = compare.lt(es,max_sec)
+  high:u64 = select(normal,es,max_sec)
+  low:u64 = select(normal,eu,max_usec)
+  upper:u64 = int.shl.checked(high,shift)
+  interval:u64 = bit.or(upper,low)
+  disarmed:bool = compare.eq(ev,zero)
+  request:u64 = select(disarmed,interval,em)
+  ret(request)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
+fn itimer_publish(u:mutbuf,ptr:u64,old:u64) -> (u64) effects(write,trap) entry(start)
+block start(u:mutbuf,ptr:u64,old:u64)
+  base:u64 = const() {"value":6291456}
+  position:u64 = int.sub.wrap(ptr,base)
+  limit:u64 = const() {"value":4096}
+  inside:bool = compare.lt(position,limit)
+  at:usize = int.cast(position) {"mode":"wrap"}
+  shift:u64 = const() {"value":20}
+  mask:u64 = const() {"value":1048575}
+  sec:u64 = int.shr.checked(old,shift)
+  usec:u64 = bit.and(old,mask)
+  count:usize = const() {"value":4}
+  branch inside loop(u,at,count,sec,usec) fault()
+block loop(lu:mutbuf,la:usize,lc:usize,lv:u64,ln:u64)
+  end_at:usize = const() {"value":4096}
+  stride:usize = const() {"value":8}
+  left:usize = int.sub.wrap(end_at,la)
+  full:bool = compare.le(stride,left)
+  length:usize = select(full,stride,left)
+  copied:u64 = call(lu,la,length,lv) {"function":"attr_partial"}
+  next:usize = int.add.wrap(la,stride)
+  branch full progress(lu,next,lc,ln) fault()
+block progress(pu:mutbuf,pa:usize,pc:usize,pn:u64)
+  one:usize = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  more:bool = compare.lt(one,pc)
+  remain:usize = int.sub.wrap(pc,one)
+  branch more loop(pu,pa,remain,pn,zero) done(zero)
+block done(ok:u64)
+  ret(ok)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
+fn itimer_apply(u:mutbuf,c:mutbuf,n:u64,which:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64,which:u64)
+  alarm:u64 = const() {"value":37}
+  cancel:bool = compare.eq(n,alarm)
+  branch cancel seconds(which) route(u,c,n,which)
+block seconds(value:u64)
+  none:u64 = const() {"value":0}
+  disabled:bool = compare.eq(value,none)
+  branch disabled ok() unsupported()
+block route(ru:mutbuf,rc:mutbuf,rn:u64,rw:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  ptr:u64 = call(rc,rsi) {"function":"uc_frame_read_frame"}
+  previous:u64 = call(rc,rdx) {"function":"uc_frame_read_frame"}
+  set:u64 = const() {"value":38}
+  zero:u64 = const() {"value":0}
+  update:bool = compare.eq(rn,set)
+  output:u64 = select(update,previous,ptr)
+  supplied:bool = compare.lt(zero,ptr)
+  decode:bool = bool.and(update,supplied)
+  branch decode read(ru,rc,rw,ptr,output,update) check(ru,rc,rw,output,update,zero)
+block read(iu:mutbuf,ic:mutbuf,iw:u64,ip:u64,io:u64,is:bool)
+  decoded:u64 = call(iu,ip) {"function":"itimer_decode"}
+  marker:u64 = const() {"value":9223372036854775808}
+  accepted:bool = compare.le(decoded,marker)
+  branch accepted check(iu,ic,iw,io,is,decoded) done(decoded)
+block check(xu:mutbuf,xc:mutbuf,xw:u64,xo:u64,xs:bool,xv:u64)
+  prof:u64 = const() {"value":2}
+  known:bool = compare.le(xw,prof)
+  branch known inactive(xu,xc,xw,xo,xs,xv) invalid()
+block inactive(au:mutbuf,ac:mutbuf,aw:u64,ao:u64,as:bool,av:u64)
+  active:u64 = const() {"value":9223372036854775808}
+  supported:bool = compare.lt(av,active)
+  branch supported state(au,ac,aw,ao,as,av) unsupported()
+block state(su:mutbuf,sc:mutbuf,sw:u64,so:u64,ss:bool,sv:u64)
+  realtime:u64 = const() {"value":0}
+  wall:bool = compare.eq(sw,realtime)
+  branch wall result(su,so,ss,realtime) cpu(su,sc,sw,so,ss,sv)
+block cpu(cu:mutbuf,cc:mutbuf,cw:u64,co:u64,cs:bool,cv:u64)
+  virt:u64 = const() {"value":1}
+  virtual_at:usize = const() {"value":122800}
+  prof_at:usize = const() {"value":122808}
+  user_only:bool = compare.eq(cw,virt)
+  at:usize = select(user_only,virtual_at,prof_at)
+  old:u64 = call(cc,at) {"function":"uc_frame_read_frame"}
+  shift:u64 = const() {"value":20}
+  mask:u64 = const() {"value":1048575}
+  sec:u64 = int.shr.checked(old,shift)
+  usec:u64 = bit.and(old,mask)
+  max_sec:u64 = const() {"value":9223372036}
+  max_usec:u64 = const() {"value":854775}
+  unit:u64 = const() {"value":1000000}
+  seconds_ok:bool = compare.lt(sec,max_sec)
+  fraction_ok:bool = compare.lt(usec,unit)
+  normal:bool = bool.and(seconds_ok,fraction_ok)
+  at_limit:bool = compare.eq(sec,max_sec)
+  last:bool = compare.eq(usec,max_usec)
+  saturated:bool = bool.and(at_limit,last)
+  valid:bool = bool.or(normal,saturated)
+  branch valid commit(cu,cc,co,cs,cv,old,at) corrupt()
+block commit(wu:mutbuf,wc:mutbuf,wo:u64,ws:bool,wv:u64,wl:u64,wa:usize)
+  branch ws store(wu,wc,wo,ws,wv,wl,wa) result(wu,wo,ws,wl)
+block store(ku:mutbuf,kc:mutbuf,ko:u64,ks:bool,kv:u64,kl:u64,ka:usize)
+  changed:u32 = call(kc,ka,kv) {"function":"uc_frame_write_word"}
+  jump result(ku,ko,ks,kl)
+block result(tu:mutbuf,to:u64,ts:bool,tl:u64)
+  null:u64 = const() {"value":0}
+  omitted:bool = compare.eq(to,null)
+  skip:bool = bool.and(ts,omitted)
+  branch skip ok() publish(tu,to,tl)
+block publish(pu:mutbuf,po:u64,pl:u64)
+  status:u64 = call(pu,po,pl) {"function":"itimer_publish"}
+  ret(status)
+block ok()
+  success:u64 = const() {"value":0}
+  ret(success)
+block done(result_code:u64)
+  ret(result_code)
+block unsupported()
+  enotsupp:u64 = const() {"value":18446744073709551521}
+  ret(enotsupp)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end

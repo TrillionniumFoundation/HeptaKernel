@@ -20,7 +20,7 @@ PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
             "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow",
             "memfd_exec", "open_status", "priorities", "scheduler_policy",
             "scheduler_attr", "scheduler_cpu", "thread_addresses", "futex_words",
-            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier")
+            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier", "itimer")
 
 
 def workloads(profile="file-create"):
@@ -187,6 +187,9 @@ def workloads(profile="file-create"):
     if stage >= 54:
         import test_disk_init_membarrier as membarrier
         result["membarrier"] = membarrier.workload
+    if stage >= 55:
+        import test_disk_init_itimer as itimer
+        result["itimer"] = itimer.workload
     return result
 
 
@@ -382,4 +385,7 @@ def _host_checks(library, stage):
     if stage >= 54:
         import test_disk_init_membarrier as membarrier
         nested = dict(frames=membarrier.host_checks(library)["frames"], retained=nested)
+    if stage >= 55:
+        import test_disk_init_itimer as itimer
+        nested = dict(frames=itimer.host_checks(library)["frames"], retained=nested)
     return nested
