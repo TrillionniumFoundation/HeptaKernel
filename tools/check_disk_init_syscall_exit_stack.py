@@ -61,7 +61,7 @@ def dispatch_kind(callback_kind):
     return DISPATCH_KINDS[CALLBACK_MODES.index(callback_kind)]
 
 
-def source_paths(*,callback_kind='legacy',launch=False,callback_exit=False):
+def source_paths(*,callback_kind='legacy',launch=False,callback_exit=False,frame=False):
     expected_dispatch_kind=dispatch_kind(callback_kind)
     paths=set(image_binding.source_paths()) | {
         Path(__file__).resolve(), POLICY, CAPTURE_LOCK, CAPTURE_OVERLAY,
@@ -87,6 +87,10 @@ def source_paths(*,callback_kind='legacy',launch=False,callback_exit=False):
     if callback_exit:
         import disk_init_callback_exit as completion
         paths.update({Path(completion.__file__).resolve(), completion.SOURCE})
+    if frame:
+        import disk_init_callback_frame as delivery
+        paths.update({Path(delivery.__file__).resolve(), Path(delivery.contract.__file__).resolve(),
+                      delivery.SOURCE, delivery.LOCK})
     return paths
 
 
@@ -470,7 +474,7 @@ def bind_setup(images,s,*,launch_rows=None):
         setup_snapshot=[0,0,0,0xd00],msr_values_require_actual_successful_guest_execution=True)
 
 
-def bind_dispatch_selection(images,s,instructions,*,callback_exit=False):
+def bind_dispatch_selection(images,s,instructions,*,callback_exit=False,frame=False):
     """Bind the six-word adapter and full-width decisions after the original bridge."""
     require(len(images)==2 and [image['bits'] for image in images]==[64,32],
             'callback dispatch requires both ELF64 and ELF32 text bindings')
@@ -482,6 +486,10 @@ def bind_dispatch_selection(images,s,instructions,*,callback_exit=False):
     if callback_exit:
         import disk_init_callback_exit as completion
         target,extent=completion.SYMBOL,completion.EXTENT
+        names.add(target)
+    if frame:
+        import disk_init_callback_frame as delivery
+        target,extent=delivery.contract.SYMBOL,delivery.EXTENT
         names.add(target)
     require(names<=set(s), 'missing HIA callback dispatch symbols')
     for image in images:
@@ -499,19 +507,26 @@ def bind_dispatch_selection(images,s,instructions,*,callback_exit=False):
             contract['terminal_action_requires_exact_u64_match_in_caller'] is True,
             'callback dispatch canonical terminal action contract changed')
     base=s['callback_dispatch_arguments_site']
-    require(base==s['bridge_call_return'], 'dispatch does not immediately receive bridge RAX')
-    code,parts,emit,rip=sequence(base)
-    emit('complete_bridge_status',bytes.fromhex('49 89 c1'))
-    rip('dispatch_frame_root',bytes.fromhex('48 8b 3d'),s['captured_frame'])
-    emit('dispatch_frame_length',b'\xbe'+struct.pack('<I',160))
-    rip('dispatch_runtime_root',bytes.fromhex('48 8d 15'),s['exec_fetch_context'])
-    emit('dispatch_runtime_length',b'\xb9'+struct.pack('<I',extent))
-    emit('dispatch_frame_scalar',bytes.fromhex('49 89 f8'))
-    require(len(code)==30 and base+len(code)==s['callback_dispatch_call_site'] and
-            s['callback_dispatch_call_return']==s['callback_dispatch_call_site']+5,
-            'callback dispatch argument or call boundary changed')
-    emit('dispatch_call',b'\xe8'+struct.pack('<i',
-         s[target]-s['callback_dispatch_call_return']),target=s[target])
+    if frame:
+        for image in images:
+            delivery.bind(image,s)
+        code,parts,emit,rip=sequence(base)
+        emit('frame_call',image_binding.section_bytes(images[0],base,s['callback_dispatch_call_return']-base),
+            target=s[target])
+    else:
+        require(base==s['bridge_call_return'], 'dispatch does not immediately receive bridge RAX')
+        code,parts,emit,rip=sequence(base)
+        emit('complete_bridge_status',bytes.fromhex('49 89 c1'))
+        rip('dispatch_frame_root',bytes.fromhex('48 8b 3d'),s['captured_frame'])
+        emit('dispatch_frame_length',b'\xbe'+struct.pack('<I',160))
+        rip('dispatch_runtime_root',bytes.fromhex('48 8d 15'),s['exec_fetch_context'])
+        emit('dispatch_runtime_length',b'\xb9'+struct.pack('<I',extent))
+        emit('dispatch_frame_scalar',bytes.fromhex('49 89 f8'))
+        require(len(code)==30 and base+len(code)==s['callback_dispatch_call_site'] and
+                s['callback_dispatch_call_return']==s['callback_dispatch_call_site']+5,
+                'callback dispatch argument or call boundary changed')
+        emit('dispatch_call',b'\xe8'+struct.pack('<i',
+             s[target]-s['callback_dispatch_call_return']),target=s[target])
     require(base+len(code)==s['callback_dispatch_call_return']==s['callback_dispatch_action_site'],
             'dispatch action selector is not adjacent to returned RAX')
     comparison=instructions.get(s['callback_dispatch_action_site'])
@@ -547,11 +562,11 @@ def bind_dispatch_selection(images,s,instructions,*,callback_exit=False):
                 'callback dispatch argument, call or decision bytes changed')
     transport=dict(site=base,end=base+len(code),bytes=len(code),hex=code.hex(),parts=parts,
         call_target=s[target],call_return=s['callback_dispatch_call_return'],
-        machine_argument_words=6,bridge_status_register='r9',bridge_status_bits=64,
+        machine_argument_words=6,bridge_status_register=None if frame else 'r9',bridge_status_bits=32 if frame else 64,
         bridge_classification_bits=contract['bridge_classification_bits'],
         terminal_action=contract['terminal_action'],terminal_action_bits=64,refusal_status_bits=64,
-        root_bytes=[160,extent],scalar_copied_from_actual_frame_root=True,
-        bridge_result_saved_before_root_materialization=True,
+        root_bytes=[160,4096,extent] if frame else [160,extent],scalar_copied_from_actual_frame_root=not frame,
+        bridge_result_saved_before_root_materialization=not frame,
         original_exit_publication_target=s['process_exit'],source_binding=binding)
     return transport,comparison,exit_branch,refusal
 
@@ -615,7 +630,7 @@ def analyze_dispatch(analyzer,s,owners):
     return dict(dispatch,provider_call=provider_calls[0])
 
 
-def bind_callback(images,s,capture,instructions,expected_callback_kind,callback_kind='legacy',*,callback_exit=False):
+def bind_callback(images,s,capture,instructions,expected_callback_kind,callback_kind='legacy',*,callback_exit=False,frame=False):
     expected_dispatch_kind=dispatch_kind(callback_kind)
     base=s['syscall_callback'];code,parts,emit,rip=sequence(base)
     derived=0
@@ -664,12 +679,16 @@ def bind_callback(images,s,capture,instructions,expected_callback_kind,callback_
     emit('bridge_frame_length',b'\xbe'+struct.pack('<I',160))
     emit('bridge_user_window',b'\xba'+struct.pack('<I',0x600000))
     emit('bridge_user_length',b'\xb9'+struct.pack('<I',4096))
-    rip('bridge_context',bytes.fromhex('4c 8d 05'),s['system_context'])
-    emit('bridge_context_length',bytes.fromhex('41 b9')+struct.pack('<I',122880))
+    bridge_target,context,extent=BRIDGE_EXPORT,'system_context',122880
+    if frame:
+        import disk_init_callback_frame as delivery
+        bridge_target,context,extent=delivery.contract.SYMBOL,'exec_fetch_context',delivery.EXTENT
+    rip('bridge_context',bytes.fromhex('4c 8d 05'),s[context])
+    emit('bridge_context_length',bytes.fromhex('41 b9')+struct.pack('<I',extent))
     require(base+len(code)==s['bridge_call_site'] and
             s['bridge_call_return']==s['bridge_call_site']+5, 'native bridge call boundary changed')
-    emit('bridge_call',b'\xe8'+struct.pack('<i',s[BRIDGE_EXPORT]-s['bridge_call_return']),
-         target=s[BRIDGE_EXPORT])
+    emit('bridge_call',b'\xe8'+struct.pack('<i',s[bridge_target]-s['bridge_call_return']),
+         target=s[bridge_target])
     for image in images:
         require(image_binding.section_bytes(image,base,len(code))==code,
                 'callback frame/save/alignment/bridge transport bytes changed')
@@ -684,7 +703,7 @@ def bind_callback(images,s,capture,instructions,expected_callback_kind,callback_
                 'actual callback selection differs from explicitly requested dispatch kind')
     dispatch_transport=None
     if expected_dispatch_kind==DISPATCH_KINDS[1]:
-        dispatch_transport,comparison,exit_branch,refusal=bind_dispatch_selection(images,s,instructions,callback_exit=callback_exit)
+        dispatch_transport,comparison,exit_branch,refusal=bind_dispatch_selection(images,s,instructions,callback_exit=callback_exit,frame=frame)
     else:
         comparison=instructions.get(s['bridge_call_return'])
         require(comparison is not None and comparison.raw==bytes.fromhex('83 f8 10') and
@@ -712,7 +731,7 @@ def bind_callback(images,s,capture,instructions,expected_callback_kind,callback_
         observer_scalar_rsp=s['syscall_top']-before_call,
         capture_entry_debt=capture['callback_entry_debt'],callback_local_bytes=derived,
         derived_before_native_call_bytes=before_call,bridge_call=s['bridge_call_site'],
-        bridge_return=s['bridge_call_return'],bridge_export=BRIDGE_EXPORT,
+        bridge_return=s['bridge_call_return'],bridge_export=bridge_target,
         terminal_compare=dict(address=comparison.address,hex=comparison.raw.hex()),
         terminal_branch=dict(address=exit_branch.address,hex=exit_branch.raw.hex(),target=s['process_exit']),
         refusal_branch=dict(address=refusal.address,hex=refusal.raw.hex(),target=s['fatal_status']),
@@ -725,6 +744,8 @@ def bind_callback(images,s,capture,instructions,expected_callback_kind,callback_
         if callback_exit:
             import disk_init_callback_exit as completion
             target=completion.SYMBOL
+        if frame:
+            target=bridge_target
         result.update(dispatch_kind=expected_dispatch_kind,dispatch_transport=dispatch_transport,
             dispatch_call=dict(address=s['callback_dispatch_call_site'],
                 return_site=s['callback_dispatch_call_return'],target=s[target],target_name=target))
@@ -778,7 +799,7 @@ def bind_exit(images,s,expected_kind,*,nested_publication=None):
         cli_retained=True,halt_retained=True,returns_to_user=False)
 
 
-def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,callback_kind='legacy',*,launch=False,callback_exit=False):
+def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,callback_kind='legacy',*,launch=False,callback_exit=False,frame=False):
     s=physical['symbols']
     checked=image_binding.bind_symbols(images,physical,FAULT_CAPTURE_KIND)
     names={'process_exit','process_halt','process_state','frame_bridge_context','frame_bridge_context_end',
@@ -808,6 +829,9 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,c
             'callback_dispatch_call_return','callback_dispatch_action_site',
             'callback_dispatch_action_return','callback_dispatch_guard_return',
             'callback_finish_restore_frame_site',DISPATCH_EXPORT,DISPATCH_PROVIDER))
+    if frame:
+        import disk_init_callback_frame as delivery
+        names.add(delivery.contract.SYMBOL)
     require(names<=set(s), 'missing syscall exit symbol')
     for image in images:
         require(names<=set(image['symbols']) and
@@ -836,8 +860,11 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,c
     return checked
 
 
-def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_callback_kind=CALLBACK_KINDS[1],callback_kind='legacy',launch=False,callback_exit=False):
+def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_callback_kind=CALLBACK_KINDS[1],callback_kind='legacy',launch=False,callback_exit=False,usercopy_sha256=None):
     """Prove a verified exact image; legacy baseline mode is always explicit."""
+    frame=usercopy_sha256 is not None
+    require(not frame or (callback_exit and type(usercopy_sha256) is str and len(usercopy_sha256)==64 and
+            all(c in '0123456789abcdef' for c in usercopy_sha256)), 'frame requires exact usercopy digest and callback exit')
     require(type(launch) is bool and (not launch or callback_kind=='native-dispatch'), 'invalid launch profile')
     require(type(callback_exit) is bool and (not callback_exit or
             (callback_kind=='native-dispatch' and expected_exit_kind==KINDS[1])),
@@ -846,14 +873,14 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     require(expected_callback_kind in CALLBACK_KINDS, 'unsupported explicit callback proof kind')
     expected_dispatch_kind=dispatch_kind(callback_kind)
     source_before={str(path.relative_to(ROOT)):identity(path)
-        for path in sorted(source_paths(callback_kind=callback_kind,launch=launch,callback_exit=callback_exit))}
+        for path in sorted(source_paths(callback_kind=callback_kind,launch=launch,callback_exit=callback_exit,frame=frame))}
     policy=load_policy();s=physical_binding['symbols']
     before_digest=sha(json.dumps(dict(executable=executable,physical=physical_binding,
         expected_exit_kind=expected_exit_kind,expected_callback_kind=expected_callback_kind,
         expected_dispatch_kind=expected_dispatch_kind),sort_keys=True,separators=(',',':')).encode())
     images,raw_images,rows=image_binding.bind_images(executable,s)
     symbols=bind_relevant_symbols(images,physical_binding,expected_exit_kind,expected_callback_kind,callback_kind,
-        launch=launch,callback_exit=callback_exit)
+        launch=launch,callback_exit=callback_exit,frame=frame)
     physical=bind_physical(images,physical_binding)
     spans,names,bound_text=image_binding.bind_native(images,rows,s)
     bound_objects=bind_original_objects(images,rows,s)
@@ -877,10 +904,13 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     nested_publication=None
     if callback_exit:
         import disk_init_callback_exit as completion
-        selected,nested_publication=completion.bind_owners(images,s,bound_objects)
+        selected,nested_publication=completion.bind_owners(images,s,bound_objects,frame=frame)
         critical.update(selected)
+        if frame:
+            import disk_init_callback_frame as delivery
+            critical.update(delivery.bind_owners(images,s,bound_objects,usercopy_sha256))
     callback=bind_callback(images,s,capture,instructions,expected_callback_kind,callback_kind,
-        callback_exit=callback_exit)
+        callback_exit=callback_exit,frame=frame)
     exit_binding=bind_exit(images,s,expected_exit_kind,nested_publication=nested_publication)
     debt=callback['derived_before_native_call_bytes']
     require(debt==policy['expected_derived_callback_debt'], 'callback debt differs from checked policy')
@@ -896,6 +926,8 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
         dispatch=analyze_dispatch(analyzer,s,critical)
         if callback_exit:
             dispatch=completion.analyze(analyzer,s,critical[completion.SYMBOL],dispatch)
+            if frame:
+                dispatch=delivery.analyze(analyzer,s,critical[delivery.contract.SYMBOL],dispatch)
     publisher=None
     if exit_binding['call'] is not None:
         publisher=analyzer.function(s[PUBLISHER_EXPORT])
@@ -929,12 +961,14 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     if callback_exit:
         # The caller and its private frame stay live across publication.
         bounds['terminal_publication']=bounds['callback_dispatch']
+        if frame:
+            bounds['bridge_call']=bounds['callback_dispatch']
     maximum=max(bounds.values())
     required=maximum*policy['minimum_capacity_multiple']+policy['additional_reserve_bytes']
     require(required<=262144, 'syscall stack lacks the unchanged transitive-bound margin')
     require(identity(objdump)==decoder_before and identity(Path(sys.executable).resolve())==python_before,
             'syscall proof decoder/interpreter changed')
-    require({str(path.relative_to(ROOT)) for path in source_paths(callback_kind=callback_kind,launch=launch,callback_exit=callback_exit)}==set(source_before),
+    require({str(path.relative_to(ROOT)) for path in source_paths(callback_kind=callback_kind,launch=launch,callback_exit=callback_exit,frame=frame)}==set(source_before),
             'syscall checker input inventory changed')
     for relative,receipt in source_before.items():
         require(identity(ROOT/relative)==receipt, 'syscall checker/source/policy changed during proof')

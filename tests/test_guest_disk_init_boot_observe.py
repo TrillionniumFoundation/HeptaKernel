@@ -38,6 +38,8 @@ ADMIT = "native_disk_init_memory_admit"
 CAPTURE = "native_disk_init_capture_admit"
 FAULT_CAPTURE = "native_disk_init_fault_capture"
 CALLBACK_EXIT = "native_disk_init_callback_exit"
+FRAMECALL = "native_disk_init_callback_frame"
+BRIDGE = "native_disk_init_usercopy_frame"
 DISPATCH = "native_disk_init_callback_dispatch"
 PUBLISH_EXIT = "native_disk_init_exit_publish"
 FINISH = "native_disk_init_callback_finish"
@@ -459,38 +461,54 @@ def terminal_status(case):
     return EXPECTED["exit" if case == RESUME else case]
 
 
+def frame_trace(s, status, rows):
+    if FRAMECALL not in s:
+        return rows
+    caller = s["syscall_top"] - 224
+    owner = caller - 1408
+    cpu = dict(CR3=s["pml4"], EFER=0xD01)
+    roots = dict(RDI=s["syscall_top"] - 160, RSI=160, RDX=s["COPY_BASE"], RCX=4096, **cpu)
+    return [
+        (FRAMECALL, dict(RIP=s[FRAMECALL], RSP=caller - 8, R8=s["runtime_state"], R9=126864, **roots)),
+        (BRIDGE, dict(RIP=s[BRIDGE], RSP=owner - 8, R8=s["system_context"], R9=122880, **roots)),
+        ("", dict(RIP=s["frame_bridge_return"], RSP=owner, RAX=status, **cpu)),
+        *rows,
+        ("", dict(RIP=s["callback_dispatch_call_return"], RSP=caller, RAX=status, **cpu)),
+    ]
+
+
 def callback_resume_trace(s):
     frame = s["syscall_top"] - 160
-    caller = s["syscall_top"] - 224
+    caller = s["syscall_top"] - 224 - (1408 if FRAMECALL in s else 0)
     owner = caller - 1360
     dispatch = owner - 1120
     cpu = dict(CR3=s["pml4"], EFER=0xD01)
     common = dict(RDI=frame, RSI=160, RDX=s["runtime_state"], R8=frame, **cpu)
-    return [
+    return frame_trace(s, 0, [
         (CALLBACK_EXIT, dict(RIP=s[CALLBACK_EXIT], RSP=caller - 8, RCX=83296, R9=0, **common)),
         (DISPATCH, dict(RIP=s[DISPATCH], RSP=owner - 8, RCX=512, R9=0, **common)),
         (FINISH, dict(RIP=s[FINISH], RSP=dispatch - 8, RCX=512, **common)),
         ("", dict(RIP=s["exit_finish_return"], RSP=dispatch, RAX=0, **cpu)),
         ("", dict(RIP=s["exit_dispatch_return"], RSP=owner, RAX=0, **cpu)),
-        ("", dict(RIP=s["callback_dispatch_call_return"], RSP=caller, RAX=0, **cpu)),
-    ]
+        ("", dict(RIP=s["frame_completion_return" if FRAMECALL in s else "callback_dispatch_call_return"], RSP=caller, RAX=0, **cpu)),
+    ])
 
 
 def callback_exit_trace(s):
     frame = s["syscall_top"] - 160
-    caller = s["syscall_top"] - 224
+    caller = s["syscall_top"] - 224 - (1408 if FRAMECALL in s else 0)
     owner = caller - 1360
     cpu = dict(CR3=s["pml4"], EFER=0xD01)
     common = dict(RDI=frame, RSI=160, RDX=s["runtime_state"], R8=frame, R9=16, **cpu)
-    return [
+    return frame_trace(s, 16, [
         (CALLBACK_EXIT, dict(RIP=s[CALLBACK_EXIT], RSP=caller - 8, RCX=83296, **common)),
         (DISPATCH, dict(RIP=s[DISPATCH], RSP=owner - 8, RCX=512, **common)),
         ("", dict(RIP=s["exit_dispatch_return"], RSP=owner, RAX=16, **cpu)),
         (PUBLISH_EXIT, dict(RIP=s[PUBLISH_EXIT], RSP=owner - 8, RDI=s["process_state"], RSI=32,
                             RDX=s["runtime_state"], RCX=512, **cpu)),
         ("", dict(RIP=s["exit_publication_return"], RSP=owner, RAX=0, **cpu)),
-        ("", dict(RIP=s["callback_dispatch_call_return"], RSP=caller, RAX=16, **cpu)),
-    ]
+        ("", dict(RIP=s["frame_completion_return" if FRAMECALL in s else "callback_dispatch_call_return"], RSP=caller, RAX=16, **cpu)),
+    ])
 
 
 def fault_trace(s):
@@ -948,7 +966,7 @@ def checked_symbols(build):
     require(type(linked) is bool, "invalid observer selection")
     expected_objects = 102 + linked + coordinated + activated + combined + timer + descriptor + snapshot
     expected_objects += anon + captured + executed + loader + pages
-    expected_objects += ("fault_capture" in report) + ("callback_exit" in report)
+    expected_objects += ("fault_capture" in report) + ("callback_exit" in report) + ("callback_frame" in report)
     if "file_operations" in report:
         import disk_init_signal_files as files
         expected_objects += 1
@@ -969,6 +987,22 @@ def checked_symbols(build):
         require(report["helper_sha256"] == digest(build / "boot-observe.o") and
                 report["source_sha256"] == digest(SOURCE), "expected an unchanged observer build")
     symbols = {k: r["value"] for k, r in elf(kernel.read_bytes())["symbols"].items()}
+    require((FRAMECALL in symbols) == ("callback_frame" in report), "callback frame profile mismatch")
+    if FRAMECALL in symbols:
+        import disk_init_callback_frame as delivery
+        component = report["callback_frame"]
+        bridge = build / "native/075-usercopy-frame.o"
+        prior = build / "callback-exit.o"
+        owner = build / "callback-frame.o"
+        require(CALLBACK_EXIT in symbols and component["object_sha256"] == delivery.contract.OBJECT and
+                component["source_sha256"] == digest(delivery.SOURCE) == delivery.SOURCE_SHA and
+                component["compiler_sha256"] == delivery.contract.COMPILER and
+                component["bridge_sha256"] == digest(bridge) and component["prior_sha256"] == digest(prior) and
+                component["metadata_sha256"] == sha256(delivery.contract.metadata()).hexdigest(),
+                "callback frame inputs differ")
+        returns = delivery.verify([elf(kernel.read_bytes())], symbols, owner.read_bytes(),
+                                  bridge.read_bytes(), prior.read_bytes())
+        symbols["frame_bridge_return"], symbols["frame_completion_return"] = returns
     require((CALLBACK_EXIT in symbols) == ("callback_exit" in report), "callback exit profile mismatch")
     if CALLBACK_EXIT in symbols:
         import disk_init_callback_exit as completion
@@ -979,7 +1013,7 @@ def checked_symbols(build):
                 component["core_sha256"] == completion.CORE[1] and
                 component["admitted_object_sha256"] == list(completion.PINS), "callback exit inputs differ")
         raw = (build / "callback-exit.o").read_bytes()
-        returns = completion.bind_object([elf(kernel.read_bytes())], symbols, raw)
+        returns = completion.bind_object([elf(kernel.read_bytes())], symbols, raw, frame=FRAMECALL in symbols)
         symbols["exit_dispatch_return"], symbols["exit_publication_return"] = returns
         dispatch = build / "native/100-callback-dispatch.o"
         require(digest(dispatch) == completion.PINS[1], "dispatch object differs")

@@ -66,21 +66,22 @@ def compose(assembly):
     return assembly[:a] + current + assembly[b:c] + assembly[d + len(last) + 1:]
 
 
-def bind(image, s):
+def bind(image, s, *, frame=False):
     require(s["runtime_state"] == s["exec_fetch_context"] == 0x400070 and
             s["process_state"] == s["runtime_state"] + EXTENT - 32 and
             s["process_state"] + 32 < s["syscall_stack"], "callback runtime or process extent differs")
     require(not any(name.startswith("exit_publish_") for name in (*s, *image["symbols"])),
             "obsolete exit caller retained")
     site = s["callback_dispatch_call_site"]
-    call = b"\xe8" + struct.pack("<i", s[SYMBOL] - site - 5)
+    target = "native_disk_init_callback_frame" if frame else SYMBOL
+    call = b"\xe8" + struct.pack("<i", s[target] - site - 5)
     require(s["callback_dispatch_call_return"] == site + 5 and
             binding.section_bytes(image, site, 5) == call and s["process_halt"] == s["process_exit"] + 1 and
             binding.section_bytes(image, s["process_exit"], 4) == bytes.fromhex("fa f4 eb fd"),
             "callback target or terminal changed")
 
 
-def bind_object(images, symbols, raw):
+def bind_object(images, symbols, raw, *, frame=False):
     require(sha256(raw).hexdigest() == OBJECT and digest(SOURCE) == SOURCE_SHA, "exit coordinator differs")
     parsed = elf(raw)
     origin = symbols[SYMBOL] - parsed["symbols"][SYMBOL]["value"]
@@ -95,19 +96,19 @@ def bind_object(images, symbols, raw):
         returns.append(after)
         struct.pack_into("<i", body, offset, symbols[name] - after)
     for image in images:
-        bind(image, symbols)
+        bind(image, symbols, frame=frame)
         require(binding.section_bytes(image, origin, len(body)) == body, "callback exit text differs")
     return returns
 
 
-def bind_owners(images, s, bound):
+def bind_owners(images, s, bound, *, frame=False):
     owners = {}
     for name, pin in zip((SYMBOL, *PROVIDERS), PINS, strict=True):
         matches = [row for row in bound if name in row["exports"]]
         require(len(matches) == 1 and matches[0]["object"]["sha256"] == pin,
                 "callback exit provider differs")
         owners[name] = matches[0]
-    returns = bind_object(images, s, Path(owners[SYMBOL]["object"]["path"]).read_bytes())
+    returns = bind_object(images, s, Path(owners[SYMBOL]["object"]["path"]).read_bytes(), frame=frame)
     publication = dict(address=returns[1] - 5, return_site=returns[1], target=s[PUBLISH], target_name=PUBLISH)
     return owners, publication
 

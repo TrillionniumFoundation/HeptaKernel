@@ -51,7 +51,8 @@ def controls(args):
                              loader_context=cls.loader, timer_roots=cls.fixed, pages_loader=cls.pages,
                              snapcall=cls.snapcall, import_exec=cls.imported, import_request=cls.initialized,
                              launch=guest.LAUNCH in cls.symbols, fault_capture=guest.FAULT_CAPTURE in cls.symbols,
-                             callback_exit=guest.CALLBACK_EXIT in cls.symbols)
+                             callback_exit=guest.CALLBACK_EXIT in cls.symbols, framecall=guest.FRAMECALL in cls.symbols)
+            cls.callback_start = guest.FRAMECALL if cls.flags["framecall"] else guest.CALLBACK_EXIT
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
             if digest(ARCHIVE) != ARCHIVE_SHA:
@@ -121,13 +122,60 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             bind_transport(self.image, changed, self.base, True, **self.flags)
 
+        def test_callback_frame(self):
+            if not self.flags["framecall"]:
+                return
+            import disk_init_callback_frame as delivery
+            s = self.symbols
+            objects = [(args.build / name).read_bytes() for name in
+                       ("callback-frame.o", "native/075-usercopy-frame.o", "callback-exit.o")]
+            returns = delivery.verify([self.image], s, *objects)
+            self.assertEqual(returns, [s["frame_bridge_return"], s["frame_completion_return"]])
+            for field in (guest.FRAMECALL, guest.BRIDGE, guest.CALLBACK_EXIT, "syscall_top", "COPY_BASE",
+                          "system_context", "system_context_end", "captured_frame", "callback_observe_guard_return",
+                          "bridge_arguments_site", "bridge_call_site", "bridge_call_return"):
+                with self.subTest(frame_root=field):
+                    changed = dict(s)
+                    changed[field] += 8
+                    with self.assertRaises(ValueError):
+                        delivery.verify([self.image], changed, *objects)
+            for index, label in enumerate((delivery.contract.SECTION, ".hia.uabi", ".hia.abi")):
+                section = guest.elf(objects[index])["sections"][label]
+                for position in (0, 8, 16, 24, 32, 56, 64, 72, 344):
+                    with self.subTest(frame_abi=label, offset=position):
+                        changed = objects.copy()
+                        raw = bytearray(changed[index])
+                        raw[section["offset"] + position] ^= 1
+                        changed[index] = bytes(raw)
+                        with self.assertRaises(ValueError):
+                            delivery.verify([self.image], s, *changed)
+            for address in [*range(s["bridge_arguments_site"], s["bridge_call_return"]),
+                            *(end - 4 for end in returns), s[guest.FRAMECALL]]:
+                with self.subTest(frame_code=address):
+                    image = deepcopy(self.image)
+                    section = image["sections"][".text"]
+                    data = bytearray(section["data"])
+                    data[address - section["address"]] ^= 1
+                    section["data"] = bytes(data)
+                    with self.assertRaises(ValueError):
+                        delivery.verify([image], s, *objects)
+            for offset in (0, 32, 344, 352, 488, 672, 984):
+                with self.subTest(frame_metadata=offset):
+                    image = deepcopy(self.image)
+                    section = image["sections"][delivery.contract.SECTION]
+                    data = bytearray(section["data"])
+                    data[offset] ^= 1
+                    section["data"] = bytes(data)
+                    with self.assertRaises(ValueError):
+                        delivery.verify([image], s, *objects)
+
         def test_callback_resume(self):
             if guest.CALLBACK_EXIT not in self.symbols:
                 return
             s = self.symbols
             trace = (args.output / f"pc-{guest.RESUME}/trace.log").read_text()
             guest.check_trace(trace, s, guest.RESUME, stack_page=self.stack_page)
-            start = next(m.start() for m in guest.TRACE.finditer(trace) if m[6] == guest.CALLBACK_EXIT)
+            start = next(m.start() for m in guest.TRACE.finditer(trace) if m[6] == self.callback_start)
             offsets = [m.start() for m in guest.TRACE.finditer(trace, start)] + [len(trace)]
             normal = guest.callback_resume_trace(s)
             terminal = guest.callback_exit_trace(s)
@@ -160,22 +208,23 @@ def controls(args):
                 return
             import disk_init_callback_exit as completion
             s = self.symbols
-            for field in (completion.SYMBOL, "process_state", "runtime_state", "exec_fetch_context",
+            framed = self.flags["framecall"]
+            for field in (self.callback_start, "process_state", "runtime_state", "exec_fetch_context",
                           "callback_dispatch_call_site", "callback_dispatch_call_return", "process_halt"):
                 with self.subTest(callback_root=field):
                     changed = dict(s)
                     changed[field] += 8
                     with self.assertRaises(ValueError):
-                        completion.bind(self.image, changed)
+                        completion.bind(self.image, changed, frame=framed)
             obj = (args.build / "callback-exit.o").read_bytes()
-            returned = completion.bind_object([self.image], s, obj)
+            returned = completion.bind_object([self.image], s, obj, frame=framed)
             self.assertEqual(returned, [s["exit_dispatch_return"], s["exit_publication_return"]])
             for name in (completion.DISPATCH, completion.PUBLISH):
                 with self.subTest(callback_target=name):
                     changed = dict(s)
                     changed[name] += 8
                     with self.assertRaises(ValueError):
-                        completion.bind_object([self.image], changed, obj)
+                        completion.bind_object([self.image], changed, obj, frame=framed)
             for at in [s["process_exit"], s["callback_dispatch_call_site"], *(end - 4 for end in returned)]:
                 with self.subTest(callback_code=at):
                     image = deepcopy(self.image)
@@ -184,10 +233,10 @@ def controls(args):
                     data[at - section["address"]] ^= 1
                     section["data"] = bytes(data)
                     with self.assertRaises(ValueError):
-                        completion.bind_object([image], s, obj)
+                        completion.bind_object([image], s, obj, frame=framed)
             trace = (args.output / "pc-exit/trace.log").read_text()
             guest.check_trace(trace, s, "exit", stack_page=self.stack_page)
-            start = next(m.start() for m in guest.TRACE.finditer(trace) if m[6] == guest.CALLBACK_EXIT)
+            start = next(m.start() for m in guest.TRACE.finditer(trace) if m[6] == self.callback_start)
             offsets = [m.start() for m in guest.TRACE.finditer(trace, start)] + [len(trace)]
             for i, (_, expected) in enumerate(guest.callback_exit_trace(s)):
                 a, b = offsets[i:i + 2]

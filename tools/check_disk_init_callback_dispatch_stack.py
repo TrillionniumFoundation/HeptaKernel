@@ -21,8 +21,8 @@ LABELS={'callback_dispatch_guard_return','callback_finish_restore_frame_site',
         'callback_finish_restore_return','callback_finish_return_end',EXPORT,PROVIDER}
 
 
-def source_paths(*,launch=False,callback_exit=False):
-    return set(prior.source_paths(callback_kind='native-dispatch',launch=launch,callback_exit=callback_exit))|set(component.source_paths())|{
+def source_paths(*,launch=False,callback_exit=False,frame=False):
+    return set(prior.source_paths(callback_kind='native-dispatch',launch=launch,callback_exit=callback_exit,frame=frame))|set(component.source_paths())|{
         Path(__file__).resolve(),POLICY,ROOT/'tests/test_disk_init_callback_dispatch_stack.py'}
 
 
@@ -106,15 +106,16 @@ def bind_restore(images,s,previous):
         captured_frame_reloaded_after_zero_status=True,original_saved_register_restore=True)
 
 
-def prove(executable,physical_binding,*,launch=False,callback_exit=False):
-    before={str(path.relative_to(ROOT)):identity(path) for path in sorted(source_paths(launch=launch,callback_exit=callback_exit))}
+def prove(executable,physical_binding,*,launch=False,callback_exit=False,usercopy_sha256=None):
+    frame=usercopy_sha256 is not None
+    before={str(path.relative_to(ROOT)):identity(path) for path in sorted(source_paths(launch=launch,callback_exit=callback_exit,frame=frame))}
     policy,binding=load_policy()
     input_hash=sha(json.dumps(dict(executable=executable,physical=physical_binding),
                               sort_keys=True,separators=(',',':')).encode())
     previous=prior.prove(executable,physical_binding,
         expected_exit_kind=policy['required_exit_kind'],
         expected_callback_kind=policy['required_observation_kind'],
-        callback_kind='native-dispatch',launch=launch,callback_exit=callback_exit)
+        callback_kind='native-dispatch',launch=launch,callback_exit=callback_exit,usercopy_sha256=usercopy_sha256)
     require(previous['status']=='PASS' and
             previous['dispatch_complete_original_provider_chain_bound'] is True and
             previous['return_addresses_included'] is True,
@@ -140,7 +141,7 @@ def prove(executable,physical_binding,*,launch=False,callback_exit=False):
     maximum=max(bounds.values())
     required=maximum*policy['minimum_capacity_multiple']+policy['additional_reserve_bytes']
     require(required<=policy['syscall_stack_bytes'], 'callback-dispatch stack margin exhausted')
-    require(set(before)=={str(path.relative_to(ROOT)) for path in source_paths(launch=launch,callback_exit=callback_exit)},
+    require(set(before)=={str(path.relative_to(ROOT)) for path in source_paths(launch=launch,callback_exit=callback_exit,frame=frame)},
             'callback-dispatch source inventory changed')
     for name,receipt in before.items():
         require(identity(ROOT/name)==receipt, 'callback-dispatch source changed during proof: '+name)

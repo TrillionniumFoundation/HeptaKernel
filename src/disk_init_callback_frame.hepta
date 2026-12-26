@@ -1,0 +1,73 @@
+hia-asm.v1 hepta.hia.program.framecall.v1 selfhost_elf
+exports(native_disk_init_callback_frame)
+import native_disk_init_usercopy_frame(mutbuf,mutbuf,mutbuf) -> (u32) effects(privilege,read,write,trap)
+import native_disk_init_callback_exit(readbuf,mutbuf,u64,u64) -> (u64) effects(read,write,trap)
+fn native_disk_init_callback_frame(frame:mutbuf,user:mutbuf,work:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(frame:mutbuf,user:mutbuf,work:mutbuf)
+  frame_length:usize = buffer.len(frame)
+  frame_bytes:usize = const() {"value":160}
+  frame_valid:bool = compare.eq(frame_length,frame_bytes)
+  user_length:usize = buffer.len(user)
+  user_bytes:usize = const() {"value":4096}
+  user_valid:bool = compare.eq(user_length,user_bytes)
+  work_length:usize = buffer.len(work)
+  work_bytes:usize = const() {"value":126864}
+  work_valid:bool = compare.eq(work_length,work_bytes)
+  pair:bool = bool.and(frame_valid,user_valid)
+  valid:bool = bool.and(pair,work_valid)
+  branch valid observe(frame,user,work) invalid()
+block observe(observed_frame:mutbuf,window:mutbuf,storage:mutbuf)
+  frame_at:usize = const() {"value":192}
+  address:u64 = call(storage,frame_at) {"function":"callback_word"}
+  expected_frame:u64 = const() {"value":4722528}
+  frame_ok:bool = compare.eq(address,expected_frame)
+  rsp_at:usize = const() {"value":184}
+  rsp:u64 = call(storage,rsp_at) {"function":"callback_word"}
+  expected_rsp:u64 = const() {"value":4722464}
+  rsp_ok:bool = compare.eq(rsp,expected_rsp)
+  both:bool = bool.and(frame_ok,rsp_ok)
+  branch both bridge(observed_frame,window,storage,address) invalid()
+block bridge(packet:mutbuf,payload:mutbuf,area:mutbuf,observed:u64)
+  context_at:usize = const() {"value":3984}
+  context_size:usize = const() {"value":122880}
+  context:mutbuf = borrow.mut_range(area,context_at,context_size)
+  result:u32 = call(packet,payload,context) {"function":"native_disk_init_usercopy_frame"}
+  _ = loan.end(context)
+  status:u64 = int.cast(result) {"mode":"wrap"}
+  first:usize = const() {"value":0}
+  extent:usize = const() {"value":83296}
+  size:usize = const() {"value":160}
+  readonly:readbuf = borrow.read_range(packet,first,size)
+  records:mutbuf = borrow.mut_range(area,first,extent)
+  action:u64 = call(readonly,records,observed,status) {"function":"native_disk_init_callback_exit"}
+  _ = loan.end(records)
+  _ = loan.end(readonly)
+  ret(action)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
+fn callback_word(source:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(source:mutbuf,at:usize)
+  first:usize = const() {"value":0}
+  zero:u64 = const() {"value":0}
+  jump loop(source,at,first,zero)
+block loop(data:mutbuf,offset:usize,index:usize,word:u64)
+  count:usize = const() {"value":8}
+  more:bool = compare.lt(index,count)
+  branch more byte(data,offset,index,word) done(word)
+block byte(input:mutbuf,base:usize,i:usize,prior:u64)
+  position:usize = int.add.wrap(base,i)
+  b:u8 = buffer.load(input,position)
+  w:u64 = int.cast(b) {"mode":"wrap"}
+  ix:u64 = int.cast(i) {"mode":"wrap"}
+  width:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(ix,width)
+  high:u64 = int.shl.checked(w,shift)
+  next:u64 = bit.or(prior,high)
+  one:usize = const() {"value":1}
+  following:usize = int.add.wrap(i,one)
+  jump loop(input,base,following,next)
+block done(value:u64)
+  ret(value)
+end
