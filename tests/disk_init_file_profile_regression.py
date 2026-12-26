@@ -19,7 +19,7 @@ PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
             "ofd_locks", "posix_locks", "fcntl_owner", "file_status", "nonblock_open",
             "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow",
             "memfd_exec", "open_status", "priorities", "scheduler_policy",
-            "scheduler_attr")
+            "scheduler_attr", "scheduler_cpu")
 
 
 def workloads(profile="file-create"):
@@ -108,6 +108,9 @@ def workloads(profile="file-create"):
     if stage >= 28:
         import test_disk_init_scheduler_attr as attr
         result["scheduler_attr"] = attr.workload
+    if stage >= 29:
+        import test_disk_init_scheduler_cpu as cpu
+        result["scheduler_cpu"] = cpu.workload
     return result
 
 
@@ -225,4 +228,7 @@ def _host_checks(library, stage):
     if stage >= 28:
         import test_disk_init_scheduler_attr as attr
         nested = dict(frames=attr.host_checks(library)["frames"], retained=nested)
+    if stage >= 29:
+        import test_disk_init_scheduler_cpu as cpu
+        nested = dict(frames=cpu.host_checks(library)["frames"], retained=nested)
     return nested

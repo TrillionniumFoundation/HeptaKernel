@@ -1,0 +1,106 @@
+  cpu_ops:bool = call(n) {"function":"cpu_sched_call"}
+  prior_sched:bool = bool.or(legacy,sa)
+  claim:bool = bool.or(prior_sched,cpu_ops)
+  cpu_request:bool = call(dn) {"function":"cpu_sched_call"}
+  branch cpu_request cpu_sched(du,dc,dn) attr_test(du,dc,dn)
+block cpu_sched(cpu_u:mutbuf,cpu_c:mutbuf,cpu_n:u64)
+  cpu_result:u64 = call(cpu_u,cpu_c,cpu_n) {"function":"cpu_sched_apply"}
+  ret(cpu_result)
+block attr_test(atu:mutbuf,atc:mutbuf,atn:u64)
+  attr_request:bool = call(atn) {"function":"attr_call"}
+  branch attr_request extended(atu,atc,atn) legacy(atu,atc,atn)
+fn cpu_sched_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  rr:u64 = const() {"value":148}
+  setaffinity:u64 = const() {"value":203}
+  interval:bool = compare.eq(n,rr)
+  set:bool = compare.eq(n,setaffinity)
+  claimed:bool = bool.or(set,interval)
+  ret(claimed)
+end
+fn cpu_sched_apply(u:mutbuf,c:mutbuf,n:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64)
+  rdi:usize = const() {"value":79160}
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  first:u64 = call(c,rdi) {"function":"uc_frame_read_frame"}
+  second:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  third:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  mask:u64 = const() {"value":4294967295}
+  pid:u64 = bit.and(first,mask)
+  length:u64 = bit.and(second,mask)
+  one:u64 = const() {"value":1}
+  live:bool = compare.le(pid,one)
+  rr:u64 = const() {"value":148}
+  get:bool = compare.eq(n,rr)
+  user:u64 = const() {"value":6291456}
+  ptr:u64 = select(get,second,third)
+  offset:u64 = int.sub.wrap(ptr,user)
+  branch get query(u,c,offset,pid,live) affinity(u,offset,length,live)
+block affinity(au:mutbuf,ap:u64,an:u64,al:bool)
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(an,zero)
+  bytes:u64 = const() {"value":8}
+  short:bool = compare.lt(an,bytes)
+  copied:u64 = select(short,an,bytes)
+  page:u64 = const() {"value":4096}
+  last:u64 = int.sub.wrap(page,copied)
+  fits:bool = compare.le(ap,last)
+  readable:bool = bool.or(empty,fits)
+  branch readable target(au,ap,al,empty) fault()
+block target(tu:mutbuf,tp:u64,tl:bool,te:bool)
+  branch tl request(tu,tp,te) absent()
+block request(ru:mutbuf,rp:u64,re:bool)
+  branch re invalid() cpu(ru,rp)
+block cpu(cu:mutbuf,cp:u64)
+  index:usize = int.cast(cp) {"mode":"wrap"}
+  octet:u8 = buffer.load(cu,index)
+  bsp:u8 = const() {"value":1}
+  selected:u8 = bit.and(octet,bsp)
+  allowed:bool = compare.eq(selected,bsp)
+  branch allowed success() invalid()
+block query(qu:mutbuf,qc:mutbuf,qp:u64,qi:u64,ql:bool)
+  sign:u64 = const() {"value":2147483648}
+  negative:bool = compare.ge(qi,sign)
+  branch negative invalid() find(qu,qc,qp,ql)
+block find(fu:mutbuf,fc:mutbuf,fp:u64,fl:bool)
+  branch fl output(fu,fc,fp) absent()
+block output(ou:mutbuf,oc:mutbuf,op:u64)
+  max:u64 = const() {"value":4080}
+  room:bool = compare.le(op,max)
+  branch room state(ou,oc,op) fault()
+block state(su:mutbuf,sc:mutbuf,sp:u64)
+  valid:bool = call(sc) {"function":"attr_valid"}
+  branch valid interval(su,sc,sp) corrupt()
+block interval(iu:mutbuf,ic:mutbuf,ip:u64)
+  slice_at:usize = const() {"value":122352}
+  slice:u64 = call(ic,slice_at) {"function":"uc_frame_read_frame"}
+  none:u64 = const() {"value":0}
+  base:u64 = const() {"value":700000}
+  automatic:bool = compare.eq(slice,none)
+  runtime:u64 = select(automatic,base,slice)
+  tick:u64 = const() {"value":1000000}
+  remainder:u64 = int.rem.checked(runtime,tick)
+  nanos:u64 = int.sub.wrap(runtime,remainder)
+  sec:usize = int.cast(ip) {"mode":"wrap"}
+  width:usize = const() {"value":8}
+  nsec:usize = int.add.wrap(sec,width)
+  seconds:u32 = call(iu,sec,none) {"function":"uc_frame_write_word"}
+  fraction:u32 = call(iu,nsec,nanos) {"function":"uc_frame_write_word"}
+  jump success()
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block absent()
+  esrch:u64 = const() {"value":18446744073709551613}
+  ret(esrch)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
