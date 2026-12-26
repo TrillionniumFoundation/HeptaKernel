@@ -1,0 +1,97 @@
+fn f68(pool:u64,length:u64,cpu:u64,list:u64,count:u64,witness:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(pool:u64,length:u64,cpu:u64,list:u64,count:u64,witness:u64)
+  capacity:u64 = call(pool,length,cpu,witness) {"function":"f13"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  first:u64 = call(pool,length,cpu,list) {"function":"f13"}
+  fits:bool = compare.le(count,capacity)
+  positive:bool = compare.ne(count,zero)
+  aligned:bool = compare.eq(first,capacity)
+  bounded:bool = bool.and(fits,positive)
+  valid:bool = bool.and(bounded,aligned)
+  branch valid extent(pool,length,cpu,list,count,witness,zero,one) fail()
+block extent(b:u64,n:u64,c:u64,l:u64,size:u64,w:u64,z:u64,inc:u64)
+  stride:u64 = const() {"value":8}
+  index:u64 = int.sub.wrap(size,inc)
+  gap:u64 = int.mul.wrap(index,stride)
+  endptr:u64 = int.add.wrap(l,gap)
+  last:u64 = call(b,n,c,endptr) {"function":"f13"}
+  inside:bool = compare.ge(last,size)
+  branch inside pending(b,n,c,l,size,w,z,inc,stride) fail()
+block pending(base:u64,bytes:u64,actor:u64,entries:u64,total:u64,proof:u64,nil:u64,unit:u64,word:u64)
+  ticket:u64 = call(base,bytes,actor,proof) {"function":"f62"}
+  lease:u64 = call(base,bytes,actor,ticket,proof) {"function":"f67"}
+  ready:bool = compare.ne(lease,nil)
+  branch ready scan(base,bytes,actor,proof,entries,total,unit,word,ticket,lease,nil,unit,nil,nil,nil) fail()
+block scan(x:u64,y:u64,core:u64,stack:u64,row:u64,limit:u64,step:u64,advance:u64,k:u64,desired:u64,blank:u64,position:u64,previous:u64,selected:u64,location:u64)
+  candidate:u64 = call(row,blank) {"function":"f16"}
+  page:u64 = call(x,y,core,candidate,stack) {"function":"f69"}
+  sorted:bool = compare.gt(page,previous)
+  picked:bool = compare.eq(candidate,desired)
+  ordinal:u64 = select(picked,position,selected)
+  current:u64 = select(picked,page,location)
+  branch sorted more(x,y,core,stack,row,limit,step,advance,k,desired,blank,position,page,ordinal,current) fail()
+block more(root:u64,extent_bytes:u64,id:u64,anchor:u64,p:u64,slots:u64,delta:u64,span:u64,key:u64,wanted:u64,empty:u64,slot:u64,prior:u64,choice:u64,where:u64)
+  next:u64 = int.add.wrap(p,span)
+  following:u64 = int.add.wrap(slot,delta)
+  again:bool = compare.lt(slot,slots)
+  branch again scan(root,extent_bytes,id,anchor,next,slots,delta,span,key,wanted,empty,following,prior,choice,where) match(root,extent_bytes,id,anchor,key,wanted,choice,where,empty)
+block match(data:u64,width:u64,owner:u64,caller:u64,request:u64,origin:u64,entry:u64,address:u64,nothing:u64)
+  found:bool = compare.ne(entry,nothing)
+  branch found consume(data,width,owner,caller,request,origin,entry,address,nothing) fail()
+block consume(container:u64,amount:u64,sender:u64,frame:u64,event:u64,initial:u64,number:u64,region:u64,null_word:u64)
+  pointer:u64 = call(container,amount,sender,event,frame) {"function":"f64"}
+  conflict:u64 = const() {"value":18446744073709551615}
+  received:bool = compare.ne(pointer,null_word)
+  complete:bool = compare.ne(pointer,conflict)
+  accepted:bool = bool.and(received,complete)
+  branch accepted encode(event,initial,number,region,pointer) done(pointer)
+block encode(token:u64,opening:u64,rank:u64,page_base:u64,saved:u64)
+  scale:u64 = const() {"value":65536}
+  offset:u64 = int.sub.wrap(saved,page_base)
+  generation:u64 = int.sub.wrap(token,opening)
+  tag:u64 = int.mul.wrap(rank,scale)
+  label:u64 = bit.or(tag,offset)
+  packed:u64 = bit.or(generation,label)
+  ret(packed)
+block done(value:u64)
+  ret(value)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
+fn f69(pool:u64,length:u64,cpu:u64,lease:u64,witness:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(pool:u64,length:u64,cpu:u64,lease:u64,witness:u64)
+  zero:u64 = const() {"value":0}
+  page:u64 = call(pool,length,cpu,lease,witness,zero) {"function":"f14"}
+  known:bool = compare.ne(page,zero)
+  branch known inspect(page,lease,zero) fail()
+block inspect(p:u64,k:u64,z:u64)
+  active:u64 = const() {"value":2}
+  retired:u64 = const() {"value":4}
+  receipt:u64 = const() {"value":8}
+  high:u64 = const() {"value":9223372036854775808}
+  mask:u64 = const() {"value":16777215}
+  state:u64 = call(p,z) {"function":"f16"}
+  final:u64 = call(p,receipt) {"function":"f16"}
+  live:u64 = bit.or(k,active)
+  closed:u64 = bit.or(k,retired)
+  running:bool = compare.eq(state,live)
+  clear:bool = compare.eq(final,z)
+  first:bool = bool.and(running,clear)
+  stopped:bool = compare.eq(state,closed)
+  recent:bool = compare.ge(final,k)
+  bounded:bool = compare.lt(final,high)
+  expected:u64 = bit.and(k,mask)
+  actual:u64 = bit.and(final,mask)
+  same:bool = compare.eq(actual,expected)
+  shape:bool = bool.and(recent,bounded)
+  marked:bool = bool.and(stopped,same)
+  second:bool = bool.and(shape,marked)
+  valid:bool = bool.or(first,second)
+  result:u64 = select(valid,p,z)
+  ret(result)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
