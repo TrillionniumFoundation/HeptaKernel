@@ -89,7 +89,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "itimer": (4726, 527),
                "accounting_ops": (4640, 461),
                "cachestat": (9965, 960),
-               "file_attr": (8726, 346)}
+               "file_attr": (8726, 346),
+               "file_attr_path": (5841, 675)}
 
 
 def extra_programs(selection):
@@ -587,8 +588,11 @@ def verify(build):
             module = importlib.import_module("test_disk_init_" + file_profile)
             if accounting:
                 binding = module.abi_checks(image, image / "native", objects[103], objects[104], objects[105])
+                lookup = tuple(files.OBJECTS).index(file_profile) >= tuple(files.OBJECTS).index("file_attr_path")
+                required_calls = 1 + lookup
                 require(binding["process_bindings"] == 4 and binding["process"]["relocations"] == 5
-                        and binding["accounting_bindings"] == 1 and binding["accounting"]["relocations"] == 1
+                        and binding["accounting_bindings"] == required_calls
+                        and binding["accounting"]["relocations"] == required_calls
                         and binding["metadata"]["relocations"] == 10, "accounting linkage")
             elif process:
                 binding = module.abi_checks(image, image / "native", objects[103], objects[104])
