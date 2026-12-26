@@ -1,0 +1,29 @@
+fn f67(pool:u64,length:u64,cpu:u64,ticket:u64,witness:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(pool:u64,length:u64,cpu:u64,ticket:u64,witness:u64)
+  zero:u64 = const() {"value":0}
+  current:u64 = call(pool,length,cpu,witness) {"function":"f62"}
+  present:bool = compare.ne(ticket,zero)
+  same:bool = compare.eq(ticket,current)
+  valid:bool = bool.and(present,same)
+  branch valid inspect(pool,length,cpu,ticket,witness,zero) fail()
+block inspect(b:u64,n:u64,c:u64,k:u64,w:u64,z:u64)
+  selected:u64 = call(b,n,c,k,w) {"function":"f65"}
+  page:u64 = call(b,n,c,k,w,z) {"function":"f14"}
+  nonempty:bool = compare.ne(selected,z)
+  known:bool = compare.ne(page,z)
+  ready:bool = bool.and(nonempty,known)
+  branch ready verify(b,n,c,k,w,z,selected,page) fail()
+block verify(root:u64,size:u64,owner:u64,key:u64,proof:u64,nil:u64,sp:u64,p:u64)
+  saved_off:u64 = const() {"value":40}
+  actual:u64 = call(p,saved_off) {"function":"f16"}
+  lease:u64 = call(root,size,owner,key,proof,nil) {"function":"f57"}
+  after:u64 = call(root,size,owner,proof) {"function":"f62"}
+  identity:bool = compare.eq(actual,sp)
+  held:bool = compare.eq(after,key)
+  stable:bool = bool.and(identity,held)
+  answer:u64 = select(stable,lease,nil)
+  ret(answer)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end

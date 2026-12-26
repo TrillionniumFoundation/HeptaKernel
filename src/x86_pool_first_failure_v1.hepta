@@ -1,0 +1,32 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(slot:u64,cpu:u64,line:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slot:u64,cpu:u64,line:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  bound:u64 = const() {"value":4}
+  mask:u64 = const() {"value":7}
+  span:u64 = const() {"value":65536}
+  low:u64 = bit.and(slot,mask)
+  exists:bool = compare.ne(slot,zero)
+  fits:bool = compare.eq(low,zero)
+  actor:bool = compare.lt(cpu,bound)
+  known:bool = compare.gt(line,zero)
+  limited:bool = compare.lt(line,span)
+  aligned:bool = bool.and(exists,fits)
+  range:bool = bool.and(known,limited)
+  valid:bool = bool.and(actor,range)
+  proper:bool = bool.and(aligned,valid)
+  branch proper issue(slot,cpu,line,one,zero,span) fail()
+block issue(p:u64,c:u64,n:u64,u:u64,z:u64,m:u64)
+  index:u64 = int.add.wrap(c,u)
+  shift:u64 = int.mul.wrap(index,m)
+  value:u64 = bit.or(shift,n)
+  before:u64 = x86.atomic.cmpxchg64(p,z,value)
+  won:bool = compare.eq(before,z)
+  result:u64 = select(won,value,z)
+  ret(result)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
