@@ -27,9 +27,11 @@ def main():
     mode.add_argument("--exec-profile", action="store_true", help="check the 110-object exec and select image")
     mode.add_argument("--loader-profile", action="store_true", help="check the 84-boot loader and signal suite")
     mode.add_argument("--pages-profile", action="store_true", help="check 86 boots with HIA page installation and split files")
+    mode.add_argument("--snapcall-profile", action="store_true", help="check 90 boots with HIA resource to snapshot handoff")
     parser.add_argument("--linux-volume", type=Path, help="directory on a ZERO_RANGE-capable Linux filesystem")
     args = parser.parse_args()
-    uses_loader = args.loader_profile or args.pages_profile
+    uses_pages = args.pages_profile or args.snapcall_profile
+    uses_loader = args.loader_profile or uses_pages
     uses_anon = args.exec_profile or uses_loader
     uses_timer = args.snapshot or uses_anon
     extended = args.compat or uses_timer
@@ -50,8 +52,10 @@ def main():
         inputs.append("--with-timer")
     if uses_anon:
         inputs.append("--with-anon")
-    if args.pages_profile:
+    if uses_pages:
         inputs.append("--with-loader")
+    if args.snapcall_profile:
+        inputs.append("--with-snapcall")
     invoke("tools/rebuild_disk_init_compilers.py", *inputs)
     invoke("tools/rebuild_disk_init_compilers.py", *inputs, "--verify")
     common = ["--output", image, "--kernel-compiler", kernel,
@@ -81,10 +85,14 @@ def main():
             opts.extend(["--usercopy", "signal-wait", "--anon-context", "--loader-context", "--stop"])
             profile = "loader"
             nboot, nqueries, ncalls, nsys = 16, 50, 318, 1346
-        if args.pages_profile:
+        if uses_pages:
             opts.extend(["--timer-roots", "--file-ops", "--pages-compiler", profiles / "loadcall/compiler-rebuilt-2"])
             profile = "pages"
             nboot, nqueries, ncalls, nsys = 16, 52, 326, 1426
+        if args.snapcall_profile:
+            opts.extend(["--snapcall-compiler", profiles / "snapcall/compiler-rebuilt-2", "--file-profile", "tmpfile"])
+            profile = "snapcall"
+            nboot, nqueries, ncalls, nsys = 16, 56, 326, 1588
         invoke("tools/build_disk_init_compat.py", *common, *opts)
         invoke("tests/replay_disk_init_compat.py", "--build", image, "--qemu", qemu,
                "--profile", profile, *oracle)
