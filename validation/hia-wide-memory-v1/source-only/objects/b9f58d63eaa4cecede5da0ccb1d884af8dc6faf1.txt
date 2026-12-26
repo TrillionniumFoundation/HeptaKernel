@@ -1,0 +1,19 @@
+function ontoBoundedProfile(input,model){
+ const values=["destination","original","relative","bits"].map(k=>BigInt(input[k]));
+ if(values.some(x=>x<0n||x>18446744073709551615n))throw Error("model precondition: exact unsigned-u64 scalars");
+ const [d,o,r,rawN]=values,a=[...input.arena],W=input.word_bits;
+ if(![32,64].includes(W)||!a.every(x=>Number.isInteger(x)&&x>=0&&x<=255))throw Error("model precondition: word profile and bytes");
+ const result=(code,reason)=>({arena:a,return_u64:code===0?"0":"18446744073709551594",reason});
+ if(a.length>16384)return result(-22,"arena cap before every short circuit");
+ if(d===o)return result(0,"exact destination/original alias before count and extents");
+ const N=rawN&4294967295n;
+ if(N===0n)return result(0,"low32 zero before all offsets");
+ if(N>32768n)return result(-22,"logical bit cap");
+ const B=((N+BigInt(W)-1n)/BigInt(W))*BigInt(W/8),L=BigInt(a.length);
+ for(const [role,x]of [["destination",d],["original",o],["relative",r]]){
+  if(x>L)return result(-22,role+" full-u64 start");
+  if(B>L-x)return result(-22,role+" subtraction-based padded extent");
+ }
+ const value=model({word_bits:W,arena:a,destination:Number(d),original:Number(o),relative:Number(r),bits:Number(N),trace:!!input.trace});
+ return {...value,return_u64:"0",reason:"admitted original value profile"};
+}

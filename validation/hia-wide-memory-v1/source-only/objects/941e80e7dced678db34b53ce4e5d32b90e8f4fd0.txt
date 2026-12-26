@@ -1,0 +1,27 @@
+function modelWideMemoryCandidate(input){
+ const MAX=18446744073709551615n,WIDTH=8n,PROFILE="hepta.hia.wide-mem.v1";
+ const arena=[...input.arena],events=[];
+ const result=(outcome,detail,charge=0,value)=>({candidate_source_only:true,outcome,detail,arena,events,instruction_charge:charge,logical_byte_loads:events.filter(e=>e[0]==="load").length,logical_byte_stores:events.filter(e=>e[0]==="store").length,...(value===undefined?{}:{value_decimal:String(value)})});
+ const exact=x=>{if(typeof x!=="string"||!/^(0|[1-9][0-9]*)$/.test(x))return null;const v=BigInt(x);return v<=MAX?v:null;};
+ if(input.profile!==PROFILE)return result("reject","new operation absent from every existing profile");
+ if(!["buffer.load_u64_le","buffer.store_u64_le"].includes(input.operation))return result("reject","unknown proposed operation");
+ const v=input.view;
+ if(!v||!["readbuf","mutbuf"].includes(v.kind)||v.live!==true||v.suspended!==false)return result("reject","existing live unsuspended view requirement");
+ if(input.operation==="buffer.store_u64_le"&&v.kind!=="mutbuf")return result("reject","existing unique mutable view requirement");
+ const pointer=exact(v.pointer_decimal),length=exact(v.length_decimal),offset=exact(input.offset_decimal),value=input.operation==="buffer.store_u64_le"?exact(input.value_decimal):0n;
+ if(pointer===null||length===null||offset===null||value===null)return result("reject","exact unsigned-u64 operands");
+ if(offset>length)return result("trap","offset exceeds view length",1);
+ if(WIDTH>length-offset)return result("trap","complete eight-byte range exceeds view",1);
+ if(pointer>MAX-offset)return result("trap","pointer plus offset overflows",1);
+ const address=pointer+offset;
+ if(address>MAX-(WIDTH-1n))return result("trap","last byte address overflows",1);
+ const rootOffset=BigInt(v.root_offset);
+ if(!Number.isSafeInteger(v.root_offset)||v.root_offset<0||rootOffset+offset+WIDTH>BigInt(arena.length)||!arena.every(x=>Number.isInteger(x)&&x>=0&&x<=255))throw Error("mathematical backing/view precondition");
+ const index=Number(rootOffset+offset);
+ if(input.operation==="buffer.load_u64_le"){
+  let x=0n;for(let i=0;i<8;i++){const b=arena[index+i];events.push(["load",v.root_id,index+i,b]);x+=BigInt(b)<<(8n*BigInt(i));}
+  return result("return","little-endian exact u64",1,x);
+ }
+ for(let i=0;i<8;i++){const b=Number((value>>(8n*BigInt(i)))&255n);arena[index+i]=b;events.push(["store",v.root_id,index+i,b]);}
+ return result("return","all eight bytes written after complete validation",1);
+}

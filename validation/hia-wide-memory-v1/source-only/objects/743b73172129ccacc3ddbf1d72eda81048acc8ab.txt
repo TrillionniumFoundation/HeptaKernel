@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Isolated source candidate: explicit ordinary 8-byte LE view operations.
+
+Not installed in any old profile or lock. This file is source-only until a
+separate release qualifies generated compiler shape, policy image and target.
+Importing this module does not generate or execute any compiler.
+"""
+from __future__ import annotations
+
+import hashlib
+from unittest.mock import patch
+from tools import hia_link_disjoint_overlay as disjoint
+
+PROFILE = "hepta.hia.wide-mem.v1"
+COMPILER_PROFILE = disjoint.COMPILER_PROFILE
+COMPILER_INSTRUCTIONS = 10000
+PARENT_AUTHORING_SHA256 = "b95459fd7d577981c40691574e5b170a49a21f710fcb76ba8273f792c5a06995"
+CANDIDATE_AUTHORING_SHA256 = "e7eb8f91f2eecab26b4090ede10ec05b582575e81f505614172a4c64854f830d"
+# These exact whole-source substitutions are the complete authoring change.
+EDITS = [
+    [
+        "new target header and per-pass reset",
+        "        put(w, 736, 0)\n        if get(w, 8) == @hepta.hia.program.disjoint.v1@:\n            put(w, 200, 5)\n            put(w, 736, 1)\n            expect(s, w, @hepta.hia.program.disjoint.v1@)\n        else:\n            if get(w, 8) == @hepta.hia.disjoint-compiler.v1@:\n                put(w, 200, 6)\n                put(w, 704, 192)\n                put(w, 712, 2048)\n                put(w, 720, 10000)\n                put(w, 728, 16000)\n                expect(s, w, @hepta.hia.disjoint-compiler.v1@)\n            else:\n                if get(w, 8) == @hepta.hia.program.subviews.v1@:\n                    put(w, 200, 5)\n                    expect(s, w, @hepta.hia.program.subviews.v1@)\n                else:\n                    if get(w, 8) == @hepta.hia.subview-compiler.v1@:\n                        put(w, 200, 6)\n                        put(w, 704, 192)\n                        put(w, 712, 2048)\n                        put(w, 720, 10000)\n                        put(w, 728, 16000)\n                        expect(s, w, @hepta.hia.subview-compiler.v1@)\n                    else:\n                        if get(w, 8) == @hepta.hia.program.link-views.v1@:\n                            put(w, 200, 3)\n                            expect(s, w, @hepta.hia.program.link-views.v1@)\n                        else:\n                            if get(w, 8) == @hepta.hia.view-link-compiler.v1@:\n                                put(w, 200, 4)\n                                put(w, 704, 192)\n                                put(w, 712, 2048)\n                                put(w, 720, 10000)\n                                put(w, 728, 16000)\n                                expect(s, w, @hepta.hia.view-link-compiler.v1@)\n                            else:\n                                if get(w, 8) == @hepta.hia.program.link-scalar.v1@:\n                                    put(w, 200, 1)\n                                    expect(s, w, @hepta.hia.program.link-scalar.v1@)\n                                else:\n                                    if get(w, 8) == @hepta.hia.link-compiler.v1@:\n                                        put(w, 200, 2)\n                                        put(w, 704, 192)\n                                        put(w, 712, 2048)\n                                        put(w, 720, 10000)\n                                        put(w, 728, 16000)\n                                        expect(s, w, @hepta.hia.link-compiler.v1@)\n                                    else:\n                                        expect(s, w, @hepta.hia.program.v8@)\n",
+        "        put(w, 736, 0)\n        put(w, 744, 0)\n        if get(w, 8) == @hepta.hia.wide-mem.v1@:\n            put(w, 200, 3)\n            put(w, 744, 1)\n            expect(s, w, @hepta.hia.wide-mem.v1@)\n        else:\n            if get(w, 8) == @hepta.hia.program.disjoint.v1@:\n                put(w, 200, 5)\n                put(w, 736, 1)\n                expect(s, w, @hepta.hia.program.disjoint.v1@)\n            else:\n                if get(w, 8) == @hepta.hia.disjoint-compiler.v1@:\n                    put(w, 200, 6)\n                    put(w, 704, 192)\n                    put(w, 712, 2048)\n                    put(w, 720, 10000)\n                    put(w, 728, 16000)\n                    expect(s, w, @hepta.hia.disjoint-compiler.v1@)\n                else:\n                    if get(w, 8) == @hepta.hia.program.subviews.v1@:\n                        put(w, 200, 5)\n                        expect(s, w, @hepta.hia.program.subviews.v1@)\n                    else:\n                        if get(w, 8) == @hepta.hia.subview-compiler.v1@:\n                            put(w, 200, 6)\n                            put(w, 704, 192)\n                            put(w, 712, 2048)\n                            put(w, 720, 10000)\n                            put(w, 728, 16000)\n                            expect(s, w, @hepta.hia.subview-compiler.v1@)\n                        else:\n                            if get(w, 8) == @hepta.hia.program.link-views.v1@:\n                                put(w, 200, 3)\n                                expect(s, w, @hepta.hia.program.link-views.v1@)\n                            else:\n                                if get(w, 8) == @hepta.hia.view-link-compiler.v1@:\n                                    put(w, 200, 4)\n                                    put(w, 704, 192)\n                                    put(w, 712, 2048)\n                                    put(w, 720, 10000)\n                                    put(w, 728, 16000)\n                                    expect(s, w, @hepta.hia.view-link-compiler.v1@)\n                                else:\n                                    if get(w, 8) == @hepta.hia.program.link-scalar.v1@:\n                                        put(w, 200, 1)\n                                        expect(s, w, @hepta.hia.program.link-scalar.v1@)\n                                    else:\n                                        if get(w, 8) == @hepta.hia.link-compiler.v1@:\n                                            put(w, 200, 2)\n                                            put(w, 704, 192)\n                                            put(w, 712, 2048)\n                                            put(w, 720, 10000)\n                                            put(w, 728, 16000)\n                                            expect(s, w, @hepta.hia.link-compiler.v1@)\n                                        else:\n                                            expect(s, w, @hepta.hia.program.v8@)\n"
+    ],
+    [
+        "wide dispatch",
+        "def operation(o:mutbuf, w:mutbuf, op:u64, n:u64, a:u64, b:u64, at:u64, bt:u64, t:u64) -> u64:\n",
+        "def operation(o:mutbuf, w:mutbuf, op:u64, n:u64, a:u64, b:u64, at:u64, bt:u64, t:u64) -> u64:\n    if op == @buffer.load_u64_le@ or op == @buffer.store_u64_le@:\n        return wide_memory_operation(o, w, op, n, a, b, at, bt, t)\n"
+    ],
+    [
+        "void store result admission",
+        "if op != @buffer.store@ and op != @buffer.swap@ and op != @loan.end@ and (op < @buffer.fill@ or op > @buffer.move_within@):",
+        "if op != @buffer.store_u64_le@ and op != @buffer.store@ and op != @buffer.swap@ and op != @loan.end@ and (op < @buffer.fill@ or op > @buffer.move_within@):"
+    ],
+    [
+        "new exact effect masks",
+        "def instruction_effects(op:u64) -> u64:\n",
+        "def instruction_effects(op:u64) -> u64:\n    if op == @buffer.load_u64_le@:\n        return 10\n    if op == @buffer.store_u64_le@:\n        return 12\n"
+    ],
+    [
+        "complete checked native lowerer",
+        "== end_b or end_a <= start_b or end_b <= start_a:\n        return 1\n    return 0\n",
+        "== end_b or end_a <= start_b or end_b <= start_a:\n        return 1\n    return 0\n\ndef wide_memory_operation(o:mutbuf, w:mutbuf, op:u64, n:u64, a:u64, b:u64, at:u64, bt:u64, t:u64) -> u64:\n    if get(w, 744) != 1:\n        return fail(w, 86)\n    loan_access(w, a)\n    if (at != 6 and at != 7) or bt != 2:\n        return fail(w, 29)\n    if op == @buffer.load_u64_le@:\n        if n != 2 or t != 1:\n            return fail(w, 30)\n    else:\n        if n != 3 or t != 0 or at != 7 or variable(w, get(w, ARGS + 16)) != 1:\n            return fail(w, 30)\n    load_var(o, w, 1, b, 0)\n    load_var(o, w, 2, a, 1)\n    # Unsigned offset <= current view extent, then extent - offset >= 8.\n    emit_bytes(o, w, 3112728001591624, 7)\n    emit_bytes(o, w, 8289150555944266056, 8)\n    emit_bytes(o, w, 724738, 3)\n    load_var(o, w, 0, a, 0)\n    # Reject pointer + offset carry and start + 7 carry before user memory.\n    emit_bytes(o, w, 3112727950655816, 7)\n    emit_bytes(o, w, 796858369074299720, 8)\n    if op == @buffer.load_u64_le@:\n        emit_bytes(o, w, 35656, 3)\n    else:\n        load_var(o, w, 2, get(w, ARGS + 16), 0)\n        emit_bytes(o, w, 1083720, 3)\n    return 0\n"
+    ]
+]
+
+def source(gen, byte_author):
+    text, words, mapping, rows = disjoint.source(gen, byte_author)
+    if hashlib.sha256(text.encode("utf-8")).hexdigest() != PARENT_AUTHORING_SHA256:
+        raise ValueError("complete pinned disjoint authoring source differs")
+    for label, old, new in EDITS:
+        if text.count(old) != 1:
+            raise ValueError("whole authoring span differs: " + label)
+        text = text.replace(old, new, 1)
+    if hashlib.sha256(text.encode("utf-8")).hexdigest() != CANDIDATE_AUTHORING_SHA256:
+        raise ValueError("complete wide authoring source differs")
+    words = dict(words)
+    for name in (PROFILE, "buffer.load_u64_le", "buffer.store_u64_le"):
+        if name in words or len(name) > 32:
+            raise ValueError("wide keyword collision")
+        words[name] = max(words.values()) + 1
+    if [words[name] for name in (PROFILE, "buffer.load_u64_le", "buffer.store_u64_le")] != [409, 410, 411]:
+        raise ValueError("pinned keyword identity differs")
+    return text, words, dict(mapping), list(rows)
+
+def document(gen, byte_author):
+    """Future explicit generation entry; not invoked by this static package."""
+    text, words, mapping, rows = source(gen, byte_author)
+    with patch.multiple(gen, SOURCE=text, W=words, **mapping):
+        doc, names = gen.document()
+    shape = {"functions": len(doc["functions"]),
+             "blocks": sum(len(f["blocks"]) for f in doc["functions"]),
+             "instructions": sum(len(b["ops"]) for f in doc["functions"] for b in f["blocks"])}
+    if shape["functions"] > 192 or shape["blocks"] > 2048 or shape["instructions"] > COMPILER_INSTRUCTIONS:
+        raise ValueError("new compiler exceeds unchanged closed compiler capacity")
+    return doc, names, text, rows, shape
+
+def candidate_sources(gen, byte_author, render_assembly):
+    """Future deterministic in-memory generation; no write or execution."""
+    doc, names, text, rows, shape = document(gen, byte_author)
+    wire = render_assembly(doc).encode("utf-8")
+    prefix = b"hia-asm.v1 hepta.hia.program.v8 selfhost\n"
+    if not wire.startswith(prefix) or len(wire) > 1048576:
+        raise ValueError("unchanged compiler source envelope differs")
+    seed = wire.replace(b"hepta.hia.program.v8 selfhost\n", b"hepta.hia.program.v8 selfhost_exec\n", 1)
+    successor = wire.replace(b"hepta.hia.program.v8 selfhost\n", (COMPILER_PROFILE + " selfhost_exec\n").encode(), 1)
+    return {"authoring-source.txt": text.encode("utf-8"),
+            "candidate-core.hepta": wire, "candidate-seed.hepta": seed,
+            "candidate-self.hepta": successor, "shape": shape,
+            "function_names": names, "private_layout": rows,
+            "wide_flag_extent": [744, 752], "qualification": "NOT_EXECUTED_NOT_RELEASED"}
+
+# No CLI, subprocess, bootstrap, implicit install, or qualification on import.

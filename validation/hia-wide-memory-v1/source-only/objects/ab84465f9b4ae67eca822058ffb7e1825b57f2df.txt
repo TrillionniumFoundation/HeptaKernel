@@ -1,0 +1,11 @@
+function restoreOntoGitRecord(record,bodiesByGit,I){
+ const restore=x=>{
+  let text;
+  if(x.body_git){const body=bodiesByGit[x.body_git];if(typeof body!=="string"||I.gitBlob(body)!==x.body_git)throw Error("complete factored body");text=x.fragments.join(JSON.stringify(body));}
+  else{if(x.fragments.length!==1)throw Error("unfactored record");text=x.fragments[0];}
+  if(I.canonical(I.identity(text))!==I.canonical(x.original_identity))throw Error("exact original serialization identity");
+  return text;
+ };
+ const request_text=restore(record.request),original_response_text=restore(record.response);
+ return {request_text,original_response_text,request:JSON.parse(request_text),original_response:JSON.parse(original_response_text)};
+}

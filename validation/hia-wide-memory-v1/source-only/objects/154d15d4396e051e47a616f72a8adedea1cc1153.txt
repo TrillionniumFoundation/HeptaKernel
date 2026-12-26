@@ -1,0 +1,128 @@
+function reviewWideMemorySourceCandidate(T,I){
+"use strict";
+let checks=0;const C=(v,m)=>{checks++;if(!v)throw Error("wide source review: "+m);},eq=(a,b)=>I.canonical(a)===I.canonical(b);
+const parents={};for(const k of ["schema","opcodes","assembly","runtime","policy_generator","overlay","authoring","verifier","native_policy"])parents[k]=T[k];
+const B=eval("("+T.source_builder.replace(/\nbuildWideMemorySourceCandidate\s*$/,"")+")"),r=B(parents,I);
+C(I.canonical(r)===T.candidate_json,"complete deterministic source reconstruction");
+C(r.status==="SOURCE_ONLY_NOT_GENERATED_NOT_EXECUTED_NOT_RELEASED"&&r.subject_execution_count===0,"no subject execution claim");
+let inverseEdits=0;
+for(const[k,z]of Object.entries(r.inverses)){
+ let s=parents[k];C(I.gitBlob(s)===z.parent,"actual full parent "+k);
+ for(const e of z.edits){
+  inverseEdits++;C(eq(I.identity(s),e.before),"whole forward state "+k+"/"+e.label);
+  const left=I.utf8Decode(I.utf8(s).slice(0,e.byte_offset));
+  C(s.slice(left.length,left.length+e.old_text.length)===e.old_text,"original byte span");
+  s=left+e.new_text+s.slice(left.length+e.old_text.length);C(eq(I.identity(s),e.after),"whole forward result");
+ }
+ C(s===r.outputs[k],"complete child body "+k);
+ for(const e of z.edits.slice().reverse()){
+  C(eq(I.identity(s),e.after),"whole inverse state");
+  const left=I.utf8Decode(I.utf8(s).slice(0,e.byte_offset));C(s.slice(left.length,left.length+e.new_text.length)===e.new_text,"inverse byte span");
+  s=left+e.old_text+s.slice(left.length+e.new_text.length);C(eq(I.identity(s),e.before),"whole inverse result");
+ }
+ C(s===parents[k],"complete inverse parent "+k);
+}
+for(const k of r.unchanged)C(r.outputs[k]===parents[k],"whole unchanged "+k);
+const s=r.outputs;
+for(const x of ['LATEST_CORE_SCHEMA = SCHEMA_V8','CANONICAL_CORE_SCHEMA = SCHEMA_V6','COMPOSITE_SCHEMA_V4: SCHEMA_V8'])C(s.schema.includes(x),"old schema default preserved");
+C(s.schema.includes('SCHEMA_WIDE = "hepta.hia.wide-mem.v1"')&&s.schema.includes("SCHEMA_WIDE: PROFILE_WIDE"),"new explicit ninth grammar");
+C(s.schema.includes('"parameter_loan_returns", "wide_memory")'),"feature mapping inherits v8 plus wide");
+C(s.assembly.includes('SCHEMA_WIDE})')&&s.assembly.includes('not in {SCHEMA_V8, SCHEMA_WIDE}'),"parser is explicit and retains v8 loans");
+for(const name of ["MAX_SOURCE_BYTES","MAX_LINES","MAX_LINE_BYTES","MAX_FUNCTIONS","MAX_BLOCKS","MAX_OPERATIONS","MAX_LIST_ITEMS","MAX_ATTRIBUTE_NODES","MAX_ATTRIBUTE_DEPTH"]){
+ const pat=new RegExp("^"+name+" = .+$","m");C(s.assembly.match(pat)?.[0]===parents.assembly.match(pat)?.[0],"unchanged syntax capacity "+name);
+}
+const rows=s.opcodes.split("\n").filter(x=>x.includes('OpcodeSpec("buffer.')&&x.includes("_u64_le"));
+C(rows.length===2,"only two added wide operations");
+C(rows[0].includes('("view", "usize"), ("u64",)')&&rows[0].includes('guards=("read:0",)')&&rows[0].includes('since=9'),"load signature/version/guard");
+C(rows[1].includes('("mutbuf", "usize", "u64"), ()')&&rows[1].includes('guards=("write:0",)')&&rows[1].includes('since=9'),"store signature/version/guard");
+C(rows[0].includes('effects=("read", "trap")')&&rows[1].includes('effects=("write", "trap")'),"effects ten/twelve");
+for(const x of ['actual = [self.value(a) for a in args]','self.access(name, rule == "write")','if self.children(name):','if typ in RESOURCES and name not in self.caps:'])C(s.verifier.includes(x),"preserved actual capability check "+x);
+C(s.native_policy===T.native_policy&&s.native_policy.includes('return installed_instruction_policy(path).check('),"selected native policy never bypassed");
+C(s.policy_generator.includes("range(1,9))+('hepta.hia.wide-mem.v1',)"),"new policy packet schema explicit");
+for(const name of ["hepta.hia.wide-mem.v1","buffer.load_u64_le","buffer.store_u64_le"])C(name.length<=24&&/^[\x21-\x7e]+$/.test(name),"existing packed policy and keyword capacity "+name);
+function fns(text){
+ const heads=[...text.matchAll(/^def (\w+)\([^\n]*\):?\s*$/gm)]; // signatures below also include ->; fallback covers full line
+ const ms=[...text.matchAll(/^def (\w+)\([^\n]*\n/gm)],out={};
+ for(let i=0;i<ms.length;i++)out[ms[i][1]]=text.slice(ms[i].index,ms[i+1]?.index??text.length).replace(/\n+$/,"\n");
+ return out;
+}
+const oldFns=fns(parents.authoring),newFns=fns(s.authoring),changed=[],retained=[];
+for(const[k,v]of Object.entries(oldFns)){
+ C(typeof newFns[k]==="string","old authoring function retained "+k);
+ if(newFns[k]===v)retained.push(k);else changed.push(k);
+}
+C(eq(changed.sort(),["compile","instruction","instruction_effects","operation"]),"only four old authoring functions change");
+C(Object.keys(newFns).length===Object.keys(oldFns).length+1&&newFns.wide_memory_operation,"one added complete lowerer");
+C(!/\b744\b/.test(parents.authoring),"new flag absent from complete old authoring");
+C(s.authoring.includes("put(w, 744, 0)")&&s.authoring.includes("put(w, 744, 1)"),"per-pass explicit flag zero/one");
+C(s.authoring.includes('if get(w, 8) == @hepta.hia.wide-mem.v1@:\n            put(w, 200, 3)\n            put(w, 744, 1)'),"new native scope is mode3; no range-borrow expansion");
+const h=newFns.wide_memory_operation;
+const order=['if get(w, 744) != 1:','loan_access(w, a)','if (at != 6 and at != 7) or bt != 2:','if n != 2 or t != 1:','if n != 3 or t != 0 or at != 7 or variable(w, get(w, ARGS + 16)) != 1:','load_var(o, w, 1, b, 0)','load_var(o, w, 2, a, 1)'];
+for(let i=0;i<order.length;i++){C(h.includes(order[i]),"lowerer check "+order[i]);if(i)C(h.indexOf(order[i-1])<h.indexOf(order[i]),"ordered static guards");}
+C(s.authoring.includes('if op != @buffer.store_u64_le@ and op != @buffer.store@'),"void store whitelist updated");
+C(s.authoring.includes('if op == @buffer.load_u64_le@:\n        return 10')&&s.authoring.includes('if op == @buffer.store_u64_le@:\n        return 12'),"native effect requirements exact");
+const expected={
+ offset_le_extent:[72,57,209,118,2,15,11],
+ remaining_ge_eight:[72,41,202,72,131,250,8,115,2,15,11],
+ pointer_add_no_carry:[72,1,200,115,2,15,11],
+ last_address_no_wrap:[72,131,248,248,118,2,15,11],
+ load_u64_le:[72,139,0],store_u64_le:[72,137,16]
+};
+for(const e of r.emissions)C(eq(e.bytes,expected[e.name]),"exact annotated emission "+e.name);
+const unpack=(x,n)=>{let v=BigInt(x);return Array.from({length:n},()=>{const b=Number(v&255n);v>>=8n;return b;});};
+const emitted=[...h.matchAll(/emit_bytes\(o, w, (\d+), (\d+)\)/g)].flatMap(m=>unpack(m[1],Number(m[2])));
+const expectedJoined=Object.values(expected).flat();C(eq(emitted,expectedJoined),"complete emitted byte inventory, both branches separately");
+C(eq(expected.pointer_add_no_carry,unpack("3112727950655816",7))&&parents.authoring.includes("emit_bytes(o, w, 3112727950655816, 7)"),"pointer carry guard is retained parent encoding");
+C(h.indexOf("load_var(o, w, 0, a, 0)")>h.indexOf("emit_bytes(o, w"),"offset/extent guards precede pointer arithmetic");
+const physicalParams=(line)=>(line.match(/:(?:mutbuf|readbuf)/g)||[]).length+(line.match(/:(?:mutbuf|readbuf|u64)/g)||[]).length;
+C(physicalParams(h.split("\n")[0])===11,"new helper eleven physical words below sixteen");
+C(!/buffer\.new|owned_allocate|syscall|mmap|openat|volatile|atomic/.test(h),"new helper only ordinary existing compiler emission");
+C(s.overlay.includes('COMPILER_INSTRUCTIONS = 10000')&&s.overlay.includes('shape["instructions"] > COMPILER_INSTRUCTIONS')&&s.overlay.includes('shape["functions"] > 192')&&s.overlay.includes('shape["blocks"] > 2048'),"unchanged generation capacities fail closed");
+C(s.overlay.includes('def candidate_sources(')&&!s.overlay.includes('if __name__')&&!s.overlay.includes('subprocess.'),"explicit in-memory generator, no automatic launcher");
+C(s.overlay.includes('!= [409, 410, 411]')&&s.overlay.includes('PARENT_AUTHORING_SHA256 = "'+I.sha256(parents.authoring)+'"'),"exact old authoring and keyword bindings");
+const rb=s.runtime.slice(s.runtime.indexOf('        elif op in {"buffer.load_u64_le"'),s.runtime.indexOf('        elif op == "buffer.load":'));
+for(const x of ['if not self.wide_memory:','owner = _underlying(view)','not isinstance(view, _View) or storing and not view.mutable','type(index) is not int','index > extent or 8 > extent - index','type(args[2]) is not int','for lane in range(8):','byte << (8 * lane)'])C(rb.includes(x),"reference implementation "+x);
+C(rb.indexOf("8 > extent - index")<rb.indexOf("owner.data[index + lane]"),"all range checks before user bytes");
+C((rb.match(/self\.wide_memory_events\.append/g)||[]).length===2,"load/store each emit one event per eight-loop lane");
+C(s.runtime.includes('if self.wide_memory:\n            result["wide_memory_event_contract"]'),"old report shape unchanged");
+const lock=JSON.parse(T.lock),self=T.recovered_self,report=JSON.parse(T.recovered_report);
+C(I.utf8(self).length===579037&&I.sha256(self)==="71bb6645ba616342b3c11e69f50a89a9e01ecb7fb6ef2a42053d4af47323ab53","recovered complete exact locked self");
+C(T.lock.includes(I.sha256(self)),"old lock names same complete source");
+C(I.sha256(parents.authoring)===report.authoring_sha256,"old archive authoring report binds exact parent");
+C((self.match(/^fn /gm)||[]).length===139&&(self.match(/^block /gm)||[]).length===1839&&(self.match(/^  (?:v\d+:[^\s]+|_) = /gm)||[]).length===9887,"exact old compiler static capacity use");
+C(report.instructions===9887&&10000-report.instructions===113,"capacity headroom explicit, no candidate admission");
+C(report.private_layout.some(x=>x[0]==="state"&&x[1]===0&&x[2]===4096),"new flag in existing ordinary state extent");
+const MAX=(1n<<64n)-1n;const numbers=[...Array.from({length:18},(_,i)=>BigInt(i)),4096n,MAX-15n,MAX-8n,MAX-7n,MAX-1n,MAX];
+let arithmeticCases=0,refused=0,accepted=0;const witnesses={};
+for(const p of numbers)for(const l of numbers)for(const o of numbers){
+ arithmeticCases++;
+ const q1=o<=l,q2=q1&&8n<=l-o,q3=q2&&p<=MAX-o,q4=q3&&p+o<=MAX-7n;
+ const mathematical=o+8n<=l&&p+o+7n<=MAX;
+ C(q4===mathematical,"complete unsigned guard equivalence");
+ if(q4)accepted++;else refused++;
+ const why=!q1?"offset":!q2?"extent":!q3?"start_overflow":!q4?"last_overflow":"pass";
+ if(!witnesses[why])witnesses[why]={pointer:String(p),length:String(l),offset:String(o)};
+}
+const types=["i8","i16","i32","i64","u8","u16","u32","u64","isize","usize","bool","unit","buffer","chain","readbuf","mutbuf"];
+const schemaVersions=["hepta.hia.program.v1","hepta.hia.program.v2","hepta.hia.program.v3","hepta.hia.program.v4","hepta.hia.program.v5","hepta.hia.program.v6","hepta.hia.program.v7","hepta.hia.program.v8","hepta.hia.wide-mem.v1"];
+let signatureCases=0;
+function admit(row,version,operands,results,attrs,live,suspended){
+ if(version<9||Object.keys(attrs).length||!live||suspended)return false;
+ if(row===0)return operands.length===2&&["readbuf","mutbuf"].includes(operands[0])&&operands[1]==="usize"&&results.length===1&&results[0]==="u64";
+ return operands.length===3&&operands[0]==="mutbuf"&&operands[1]==="usize"&&operands[2]==="u64"&&results.length===0;
+}
+for(let v=1;v<=9;v++)for(const t of types)for(const u of types){
+ signatureCases+=2;
+ C(admit(0,v,[t,"usize"],[u],{},true,false)===(v===9&&["readbuf","mutbuf"].includes(t)&&u==="u64"),"finite readonly load signature");
+ C(admit(1,v,[t,"usize",u],[],{},true,false)===(v===9&&t==="mutbuf"&&u==="u64"),"finite mutable store signature");
+}
+for(const row of [0,1])for(const attrs of [{value:0},{mode:"wrap"},{anything:null}])for(const flags of [[true,false],[false,false],[true,true]]){
+ signatureCases++;C(!admit(row,9,row?["mutbuf","usize","u64"]:["readbuf","usize"],row?[]:["u64"],attrs,...flags),"strict attrs/loan refusal");
+}
+const M=eval("("+T.semantic_checker+")"),semantic=M({wide_model:T.semantic_model},I);
+C(I.canonical(semantic)===T.semantic_result_json,"complete 292 model observations independently reproducible");
+C(semantic.checks===1308&&semantic.case_count===292,"semantic check census");
+const modifiedPaths=Object.fromEntries(Object.entries(r.paths).map(([k,p])=>[p,{role:k,identity:I.identity(s[k]),unchanged:r.unchanged.includes(k)}]));
+return{schema:"heptakernel.isolated-wide-memory-source-static-review.v1",checks,all_checks_passed:true,inverse_edits:inverseEdits,authoring_functions:{old:Object.keys(oldFns).length,new:Object.keys(newFns).length,generated_keyword_function_extra:1,changed,unchanged:retained,added:"wide_memory_operation"},arithmetic:{cases:arithmeticCases,accepted,refused,witnesses},signature_cases:signatureCases,semantic:{checks:semantic.checks,cases:semantic.case_count,result_identity:I.identity(T.semantic_result_json)},candidate_identity:I.identity(T.candidate_json),files:modifiedPaths,original_compiler:{functions:139,blocks:1839,instructions:9887,cap:10000,remaining:113},new_generated_compiler_status:"NOT_GENERATED; capacity not established; generator rejects any capacity increase",old_performance:{instructions:65536,blocks:8192,status:"BLOCKED",modified:false},no_execution:{H:0,Python:0,project_parser:0,compiler:0,HIA:0,VM:0,native:0,main:0},limits:["Source-only isolated new schema, not an old-profile extension.","Native profile uses whole-view link mode3; range-borrow opcodes are not added to this new profile.","Host current views are full-owner views; modeled native pointer guards are separate from host bytearray indices.","Old selected native instruction-policy image is never bypassed; a separately generated and qualified new image is still required.","Logical byte event order is not an atomic, volatile or MMIO guarantee.","No Onto batching transformation or live-alias guard is relaxed."]};
+}
+reviewWideMemorySourceCandidate

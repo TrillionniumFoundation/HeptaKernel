@@ -12,6 +12,14 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 237 — HIA wide-memory source: compiler capacity bound repaired
+
+Selected **HIA wide-memory capacity-v2 source** is now pinned under `toolchains/hia-wide-memory-v1/`: nine source files plus the current qualification. The new ordinary-memory profile adds unaligned little-endian 64-bit load/store with full-range and borrow checks. The original 10,000-instruction compiler limit is preserved. The first candidate derived 10,026 instructions; the selected constant-emission packing proves an upper bound of **9,984**, with at least 16 spare instructions. Root reproduced **38,796** capacity checks and the independent **438 source + 4,284 mathematical** checks, with whole expected-result equality. Earlier **20,223 / 51,170** source checks and **14,751** full archive recovery checks are retained.
+
+The new compiler body, policy, generated frame shape and native execution remain pending. The old Onto 65,536-instruction / 8,192-block workload remains blocked. Full-Linux and existing completion status fields are preserved. See the [implementation guide](https://github.com/TrillionniumFoundation/HeptaKernel/blob/main/validation/hia-wide-memory-v1/source-only/README.md) and [current source qualification](https://github.com/TrillionniumFoundation/HeptaKernel/blob/main/compatibility/hia-wide-memory-v1-source-qualification.json).
+
+Evidence: [root result](validation/hia-wide-memory-v1/source-only/root-result.json), [root row map](validation/hia-wide-memory-v1/source-only/root-row-map.json), [root final](validation/hia-wide-memory-v1/source-only/root-final.json).
+
 ## Checkpoint 236 — Complete task raw observations and aggregate-owner HIA plan
 
 The task-slot R2 raw observations are now complete: three actual gzip files contain 624 records and 7,012,164 raw bytes. An independent data consumer verified all 535 target cases, 79 language records, ten observer refusals, exact counters, and 394 integers above the JavaScript safe range, while retaining actual entered-failure effects. This checkpoint also adds the six-file aggregate-owner HIA planner package with 1,671 reproduced static checks plus 84 root checks. Its separate SOURCE execution, physical reclamation, old selected-return integration, and native/default-runtime qualification remain pending. [Implementation and replay guide](https://github.com/TrillionniumFoundation/HeptaKernel/blob/main/validation/task-terminal-slot-rearm-v1/source-r2-raw/README.md).

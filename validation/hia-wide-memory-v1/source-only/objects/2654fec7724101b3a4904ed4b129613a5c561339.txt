@@ -1,0 +1,61 @@
+function buildOntoFusedWordIo(parent,I){
+ const first=parent.indexOf("fn onto_broadword_load8(");
+ if(first<0||!parent.startsWith("fn onto_broadword_deposit64("))throw Error("complete parent fragment");
+ const deposit=parent.slice(0,first),L=[];
+ const line=s=>L.push(s),block=(n,p)=>line("block "+n+"("+p.join(",")+")");
+ const op=(n,t,f,args,attrs)=>line("  "+(n?n+":"+t:"_")+" = "+f+"("+args.join(",")+")"+(attrs?" "+JSON.stringify(attrs):""));
+ const load=(p,at,one,seven,eight)=>{
+  op(p+"last","usize","int.add.wrap",[at,seven]);
+  op(p+"byte7","u8","buffer.load",[p+"a",p+"last"]);
+  op(p+"value7","u64","int.cast",[p+"byte7"],{mode:"wrap"});
+  let prev=p+"last",value=p+"value7";
+  for(let j=6;j>=0;j--){
+   const index=j===0?at:p+"index"+j;
+   if(j!==0)op(index,"usize","int.sub.wrap",[prev,one]);
+   op(p+"byte"+j,"u8","buffer.load",[p+"a",index]);
+   op(p+"wide"+j,"u64","int.cast",[p+"byte"+j],{mode:"wrap"});
+   op(p+"left"+j,"u64","int.shl.checked",[value,eight]);
+   op(p+"value"+j,"u64","bit.or",[p+"left"+j,p+"wide"+j]);
+   prev=index;value=p+"value"+j;
+  }
+  return{value,last:p+"last"};
+ };
+ line("fn onto_fused_word_io(start_a:mutbuf,start_r:usize,start_o:usize,start_d:usize,start_offset:u64) -> (u64) effects(read,write,trap) entry(start)");
+ block("start",["start_a:mutbuf","start_r:usize","start_o:usize","start_d:usize","start_offset:u64"]);
+ op("start_seven","usize","const",[],{value:7});
+ op("start_one","usize","const",[],{value:1});
+ op("start_eight","u64","const",[],{value:8});
+ op("start_zero","u64","const",[],{value:0});
+ const r=load("start_","start_r","start_one","start_seven","start_eight");
+ op("start_empty","bool","compare.eq",[r.value,"start_zero"]);
+ line("  branch start_empty empty("+r.value+") original(start_a,start_o,start_d,start_offset,"+r.value+",start_one,start_seven,start_eight,start_zero)");
+ block("empty",["empty_mask:u64"]);line("  ret(empty_mask)");
+ block("original",["original_a:mutbuf","original_o:usize","original_d:usize","original_offset:u64","original_mask:u64","original_one:usize","original_seven:usize","original_eight:u64","original_zero:u64"]);
+ const o=load("original_","original_o","original_one","original_seven","original_eight");
+ op("original_aligned","bool","compare.eq",["original_offset","original_zero"]);
+ line("  branch original_aligned aligned(original_a,original_d,"+o.value+",original_mask,original_one,original_eight) cross(original_a,"+o.last+",original_d,original_offset,"+o.value+",original_mask,original_one,original_eight)");
+ block("aligned",["aligned_a:mutbuf","aligned_d:usize","aligned_x:u64","aligned_mask:u64","aligned_one:usize","aligned_eight:u64"]);
+ op("aligned_value","u64","call",["aligned_x","aligned_mask"],{function:"onto_broadword_deposit64"});
+ line("  jump write(aligned_a,aligned_d,aligned_value,aligned_mask,aligned_one,aligned_eight)");
+ block("cross",["cross_a:mutbuf","cross_last:usize","cross_d:usize","cross_offset:u64","cross_low:u64","cross_mask:u64","cross_one:usize","cross_eight:u64"]);
+ op("cross_sixtyfour","u64","const",[],{value:64});
+ op("cross_high_at","usize","int.add.wrap",["cross_last","cross_one"]);
+ op("cross_byte","u8","buffer.load",["cross_a","cross_high_at"]);
+ op("cross_high","u64","int.cast",["cross_byte"],{mode:"wrap"});
+ op("cross_remaining","u64","int.sub.wrap",["cross_sixtyfour","cross_offset"]);
+ op("cross_low_part","u64","int.shr.checked",["cross_low","cross_offset"]);
+ op("cross_high_part","u64","int.shl.checked",["cross_high","cross_remaining"]);
+ op("cross_x","u64","bit.or",["cross_low_part","cross_high_part"]);
+ op("cross_value","u64","call",["cross_x","cross_mask"],{function:"onto_broadword_deposit64"});
+ line("  jump write(cross_a,cross_d,cross_value,cross_mask,cross_one,cross_eight)");
+ block("write",["write_a:mutbuf","write_d:usize","write_value:u64","write_mask:u64","write_one:usize","write_eight:u64"]);
+ let at="write_d",value="write_value";
+ for(let j=0;j<8;j++){
+  op("write_byte"+j,"u8","int.cast",[value],{mode:"wrap"});
+  op(null,null,"buffer.store",["write_a",at,"write_byte"+j]);
+  if(j<7){op("write_value"+(j+1),"u64","int.shr.checked",[value,"write_eight"]);op("write_at"+(j+1),"usize","int.add.wrap",[at,"write_one"]);at="write_at"+(j+1);value="write_value"+(j+1);}
+ }
+ line("  ret(write_mask)");line("end");
+ const replacement=L.join("\n")+"\n",fragment=deposit+replacement,old=parent.slice(first);
+ return{fragment,inverse:{schema:"onto-fused-word-io-complete-parent-inverse-v1",old_identity:I.identity(parent),new_identity:I.identity(fragment),old_complete:parent,new_complete:fragment,edits:[{position:first,old,new:replacement}],unchanged_deposit:I.identity(deposit),state:"UNEXECUTED_PRIVATE_FRAGMENT_ORIGINAL_PERFORMANCE_BLOCKED"}};
+}

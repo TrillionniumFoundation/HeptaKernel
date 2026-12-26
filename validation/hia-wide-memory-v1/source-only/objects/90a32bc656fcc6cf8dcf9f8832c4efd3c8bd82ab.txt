@@ -1,0 +1,83 @@
+# Onto: finite capability audit and private word I/O fusion
+
+## Status
+
+This is a Git-only, pure-JavaScript static result. The original 65,536-instruction / 8,192-block performance contract remains **BLOCKED**. No project parser, VM, HIA fragment, compiler, native code, producer, staging, remote H operation, or main-branch mutation was performed. Frozen Onto78 and every existing lock/profile remain unchanged.
+
+The private candidate is not a complete public Onto replacement. It retains the entire 123-instruction software deposit function and replaces three separate transport helpers with one private I/O function. The public validation, two exports, padded clear, grouping dispatch, popcount, cursor updates, and fallback integration have not been authored as a new public component here.
+
+## Capability audit and exact evidence boundary
+
+The fixed actual HeptaKernel snapshot is commit f55641370c2f2c0289cb01c547d78d895ade9cf8, tree cac8ce578ff8aaac6736820202d54016a4033fbf. Its complete selected source tree has 566 source paths. The audit read all sixteen bitmap bodies (462,389 bytes), plus linux_find_bit_v1, page_copy, and pmm_bitmap_integrity. It did not read every one of the 566 source bodies.
+
+The fixed Hepta source commit is f33d8da316de8fdf27b504371f1a5310997ff548. The complete base v8 catalog has fifty operations. buffer.load accepts (view, usize) and returns u8. buffer.store accepts (mutbuf, usize, u8). The complete verifier, runtime, and compiler generator agree on byte access. The generator's internal load_var/store_var/mem procedures emit stack-slot accesses for compiler implementation; they are not exposed caller-buffer wide operations. Its authoring get/put helpers compose eight byte accesses themselves.
+
+The four complete actual scalar, view, subview, and disjoint overlays, plus the bootstrap source, match the historical qualified bootstrap report's five source hashes. Their added operation tokens are borrow.read_range and borrow.mut_range; their other additions concern profile names, linking, ABI metadata, or borrow checks. They do not add wide loads/stores, popcount, bit deposit, or bit extract. The nineteen retained implementations use the existing catalog; the sixteen bitmap bodies contain 257 static byte-load and 141 static byte-store instructions, and all calls in that scan close within their source file.
+
+The complete base HIA source is 466,227 bytes, Git c4c6ca0c9db815cc862d824915489c51cb4e3570. It matches the lock's core_authoring_source_sha256, and its header is base v8. The separately generated disjoint candidate-self.hepta is identified in the retained archive manifest as 579,037 bytes, SHA256 71bb6645ba616342b3c11e69f50a89a9e01ecb7fb6ef2a42053d4af47323ab53. That final generated body and the archive binary were **not read**. The base body is not substituted for the final generated artifact. The audit conclusion is bounded by complete retained construction sources and the stated missing artifact body.
+
+Existing bulk operations remain relevant but have different semantics: copy/copy_range require distinct roots; move_within is memmove; fill_range clears a checked range. None is an exposed u64 value load or a software-deposit replacement. A forward live-copy feedback example with D = O + 1 distinguishes memmove or a prefetched word from Linux's successive live reads.
+
+## Actual I/O candidate
+
+Candidate: f3ccfc0c2d13f10f705dca75eacc9e90d2743d85, 17,220 bytes.
+Parent: 4d9df023bcf53df64e36ec5a18d13b46da209250, 14,346 bytes.
+Complete one-span parent inverse: 0421fcd7cdb96915d823e6ac2fe7816a44774eb2.
+
+The new private function takes a mutable arena plus relative address, original address, destination address, and bit offset. It returns the actual relative mask, allowing a future caller to count that captured mask without rereading a possibly changed relative source. It first reads the eight relative bytes in the parent's descending address order. A zero mask returns immediately, with no original reads or destination stores. Otherwise it reads the original eight bytes in the same descending order; a nonzero bit offset reads the same ninth byte afterward. It calls the unchanged deposit function, then writes all eight destination bytes in ascending order. Even unchanged destination values remain stores.
+
+Fusion shares constants across blocks and removes repeated helper entry/return/call work. Each block receives every value it uses through explicit parameters. No nonlocal SSA visibility or implicit constant scope is assumed. Maximum parameters remain fourteen typed / fourteen physical, maximum block length sixty-four, and maximum private call depth two.
+
+| Private function / block | IR instructions |
+|---|---:|
+| Existing deposit / start | 64 |
+| Existing deposit / finish | 59 |
+| Fused I/O / start | 43 |
+| Fused I/O / empty | 1 |
+| Fused I/O / original | 39 |
+| Fused I/O / aligned | 2 |
+| Fused I/O / cross | 10 |
+| Fused I/O / write | 31 |
+
+The whole fragment has two functions, eight blocks, and 249 static instructions.
+
+## Preconditions and live feedback
+
+A future caller must already have completed the original public validation and full padded destination clear. For a full group beginning at byte j with current source rank m:
+
+- N - 8*j >= 64, and m <= 8*j.
+- Relative grouping requires D <= R or D - R >= 8.
+- Before reading the relative mask, the fused route requires the stronger, mask-independent original condition: D < O, or, for D >= O, m + 64 <= 8*(j + D - O).
+- Original address is O + floor(m/8), and bit offset is m mod 8.
+- Exact D == O has already taken the original early return.
+- Cases outside those conditions retain the existing proved grouped/byte fallback.
+
+The stronger original test implies the parent's m + popcount(mask) condition because popcount(mask) <= 64. It avoids a hidden prerequisite to load and count the mask before calling the fused function. It is deliberately more conservative; no claim is made that every formerly admitted group can use fusion.
+
+For an admitted full group, m <= 8*j and N >= 8*(j+8) prove the eight original bytes fit. If the bit offset is nonzero, floor(m/8) <= j-1, so the optional ninth byte is also inside the original extent. All pointer arithmetic is over already validated small offsets inside the unchanged arena cap.
+
+The whole-word feedback counterexamples D = R + 1 and D = O + 1 still take the original fallback. Fusion does not authorize prefetch across a live dependency. The equivalence target here is ordinary arena values and the parent's complete ordered byte trace, not volatile/MMIO or concurrent memory.
+
+## Exact finite costs
+
+Costs include all instructions in the actual private helper path plus its caller call. They are not counts of core arithmetic alone.
+
+| Path | Parent helper/call subtotal | Fused subtotal |
+|---|---:|---:|
+| Positive mask, aligned original bits | 250 | 239 |
+| Positive mask, cross-byte original bits | 259 | 247 |
+| Empty mask: relative load and return only | 43 | 45 |
+
+The empty-mask branch has a real two-instruction regression. It is recorded rather than hidden by the positive-mask improvement.
+
+For the same complete fixed 32,768-bit input used by the parent word-route result, there are 512 distinct masks: one aligned group followed by 511 cross groups. Both Linux word-width profiles retain the same whole arena, 16,383 source rank, 8,703 mathematical byte loads, and 8,192 stores including the original full clear.
+
+The actual candidate helper/call subtotal is 239 + 511*247 = **126,456 IR**, down from **132,599 IR**, a reduction of **6,143 IR**. Removing the unchanged deposit body and its call leaves **62,968 IR** of transport, down from 69,111. Popcount, caller grouping/loop/address maintenance, validation and clear are still additional. The complete original performance gate remains blocked; this is not a whole-component worst-case bound and not a lower bound on all possible Onto algorithms.
+
+## Reproducible checks
+
+The capability checker passes 6,384 checks. The I/O checker passes 26,230 checks, including 6,144 complete group examples, all 256 low-byte masks in the disjoint group fixture, 1,366 complete arena profiles, both fixed full-domain workloads, full ordered byte-trace comparisons, and two preserved feedback counterexamples. Whole arenas also agree with independent live-word and ascending-set-bit mathematical models. These are JavaScript mathematics and static source checks, not executed HIA results.
+
+An initial author-only fixture generated mask XOR mask in one layout and therefore did not cover its intended 256 mask values. Its real passing result is retained as fb1c3c976f45a2fd3fb52a8fdd239d3e6f5af48e; the reader-only complete five-span correction is c8931b0082f7d4eb5e2afa4e0662390beb3795ad. The HIA candidate, source inverse, math model, costs, locks and budgets did not change. The corrected current checker is 39d16ed661b1d721106151555c6ba2129a250fa5, and the current result is 1fcfb8671e285cd095f7beb0acce2fadf88d2271.
+
+The separate wide-memory proposal is a new-version design only. It does not make an absent operation available to this candidate or change this BLOCKED conclusion.

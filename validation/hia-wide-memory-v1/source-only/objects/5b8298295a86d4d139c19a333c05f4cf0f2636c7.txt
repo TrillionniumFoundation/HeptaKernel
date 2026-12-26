@@ -1,0 +1,37 @@
+function inspectOntoAuditPrivateFragment(source,I){
+ let checks=0;const ck=(v,m)=>{checks++;if(!v)throw Error(m);};
+ const funcs=Array.from(source.matchAll(/^fn (\w+)\(([^)]*)\) -> \(u64\) effects\(([^)]*)\) entry\((\w+)\)\n([\s\S]*?)^end\n/gm),m=>({name:m[1],params:m[2]?m[2].split(","):[],effects:m[3],entry:m[4],body:m[5]})),FM=new Map(funcs.map(f=>[f.name,f])),shape={},ops=new Set();let maxPhysical=0,maxTyped=0,maxInstructions=0;
+ ck(funcs.length>=1&&funcs.map(f=>"fn "+f.name).every(x=>source.includes(x)),"complete private functions");
+ for(const f of funcs){
+  f.blocks=Array.from((f.body+"end\n").matchAll(/^block (\w+)\(([^)]*)\)\n([\s\S]*?)(?=^block |^end\n)/gm),m=>({name:m[1],params:m[2]?m[2].split(","):[],lines:m[3].trimEnd().split("\n").map(s=>s.trim())}));
+  const BM=new Map(f.blocks.map(b=>[b.name,b])),global=new Set();f.calls=[];shape[f.name]={};ck(BM.has(f.entry),"declared entry "+f.name);
+  for(const b of f.blocks){
+   const values=new Map(b.params.map(p=>p.split(":")));const physical=b.params.reduce((n,p)=>n+(p.endsWith(":mutbuf")?2:1),0);maxPhysical=Math.max(maxPhysical,physical);maxTyped=Math.max(maxTyped,b.params.length);maxInstructions=Math.max(maxInstructions,b.lines.length);
+   ck(physical<=16&&b.params.length<=16&&b.lines.length<=64&&b.lines.length>0,"unchanged physical/typed/block instruction caps");
+   for(const p of b.params){const n=p.split(":")[0];ck(!global.has(n),"global SSA parameter uniqueness");global.add(n);}
+   const use=n=>{ck(values.has(n),"block-local use "+n);return values.get(n);};
+   const edge=(name,args)=>{const target=BM.get(name);ck(!!target&&target.params.length===args.length,"edge target and exact arity");if(target)args.forEach((n,j)=>ck(use(n)===target.params[j].split(":")[1],"edge exact type"));};
+   for(let i=0;i<b.lines.length;i++){
+    const line=b.lines[i];let q;
+    if((q=/^jump (\w+)\(([^)]*)\)$/.exec(line))){ck(i===b.lines.length-1,"last jump");edge(q[1],q[2]?q[2].split(","):[]);continue;}
+    if((q=/^branch (\w+) (\w+)\(([^)]*)\) (\w+)\(([^)]*)\)$/.exec(line))){ck(i===b.lines.length-1&&use(q[1])==="bool","last typed branch");edge(q[2],q[3].split(","));edge(q[4],q[5].split(","));continue;}
+    if((q=/^ret\((\w+)\)$/.exec(line))){ck(i===b.lines.length-1&&use(q[1])==="u64","last exact return");continue;}
+    q=/^(?:(\w+):(\w+)|_) = ([\w.]+)\(([^)]*)\)(?: (\{.*\}))?$/.exec(line);ck(!!q&&i<b.lines.length-1,"complete static instruction");if(!q)continue;
+    const [,name,type,op,argsText,attr]=q,args=argsText?argsText.split(","):[],types=args.map(use);ops.add(op);
+    if(op==="const"){const a=/^\{"value":([0-9]+)\}$/.exec(attr||"");ck(!!a&&args.length===0,"exact integer token");if(a)ck(BigInt(a[1])<(1n<<BigInt(type==="u8"?8:64)),"exact width bound");}
+    else if(op==="bit.not")ck(args.length===1&&type==="u64"&&types[0]==="u64","existing unary not");
+    else if(/^(bit\.(and|or|xor)|int\.(add|sub)\.wrap|int\.(shl|shr)\.checked)$/.test(op))ck(args.length===2&&types[0]===type&&types[1]===type,"exact scalar binary type");
+    else if(op==="int.cast")ck(args.length===1&&["u8","u64","usize"].includes(type)&&JSON.parse(attr).mode==="wrap","explicit wrap cast");
+    else if(op==="compare.eq")ck(args.length===2&&types[0]===types[1]&&type==="bool","exact equality type");
+    else if(op==="buffer.load")ck(types.join()==="mutbuf,usize"&&type==="u8","real byte-only read interface");
+    else if(op==="buffer.store")ck(types.join()==="mutbuf,usize,u8"&&!name,"real byte-only write interface");
+    else if(op==="call"){const c=FM.get(JSON.parse(attr).function);ck(!!c&&type==="u64"&&c.params.length===args.length,"exact declared private call");if(c){types.forEach((t,j)=>ck(t===c.params[j].split(":")[1],"call argument type"));f.calls.push(c.name);}}
+    else ck(false,"unavailable operation "+op);
+    if(name){ck(!values.has(name)&&!global.has(name),"globally unique definition");values.set(name,type);global.add(name);}
+   }
+   shape[f.name][b.name]={instructions:b.lines.length,typed:b.params.length,physical};
+  }
+ }
+ const depth=(n,seen=[])=>{ck(!seen.includes(n),"acyclic calls");return 1+Math.max(0,...FM.get(n).calls.map(c=>depth(c,[...seen,n])));},frames=Math.max(...funcs.map(f=>depth(f.name)));
+ return {checks,shape,operations:[...ops].sort(),functions:funcs.length,blocks:funcs.reduce((n,f)=>n+f.blocks.length,0),static_instructions:funcs.reduce((n,f)=>n+f.blocks.reduce((m,b)=>m+b.lines.length,0),0),max_typed:maxTyped,max_physical:maxPhysical,max_block_instructions:maxInstructions,max_frames:frames};
+}

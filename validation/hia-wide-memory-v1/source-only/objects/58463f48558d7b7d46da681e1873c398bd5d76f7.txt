@@ -1,0 +1,26 @@
+function ontoLiveWord(input){
+ const W=input.word_bits,a=Uint8Array.from(input.arena),d=input.destination,o=input.original,r=input.relative,N=input.bits;
+ if(![32,64].includes(W)||![d,o,r,N].every(Number.isSafeInteger)||Math.min(d,o,r,N)<0)throw Error("numeric profile");
+ const B=Math.ceil(N/W)*(W/8),events=[];
+ if(d===o||N===0)return {arena:Array.from(a),events,visits:0};
+ if([d,o,r].some(x=>x+B>a.length))throw Error("extent");
+ a.fill(0,d,d+B);
+ const readWord=at=>{let v=0n;for(let j=W/8-1;j>=0;j--)v=(v<<8n)|BigInt(a[at+j]);return v;};
+ const writeWord=(at,v)=>{for(let j=0;j<W/8;j++){a[at+j]=Number(v&255n);v>>=8n;}};
+ const next=start=>{
+  if(start>=N)return N;
+  let wi=Math.floor(start/W);
+  let value=readWord(r+wi*(W/8))&(((1n<<BigInt(W))-1n)<<BigInt(start%W));
+  while(value===0n){wi++;if(wi*W>=N)return N;value=readWord(r+wi*(W/8));}
+  let offset=0;while((value&1n)===0n){value>>=1n;offset++;}
+  return Math.min(N,wi*W+offset);
+ };
+ let m=0;
+ for(let n=next(0);n<N;n=next(n+1)){
+  const selected=(readWord(o+Math.floor(m/W)*(W/8))>>BigInt(m%W))&1n;
+  if(selected){const at=d+Math.floor(n/W)*(W/8),v=readWord(at);writeWord(at,v|(1n<<BigInt(n%W)));}
+  if(input.trace)events.push({n,m,selected:Number(selected)});
+  m++;
+ }
+ return {arena:Array.from(a),events,visits:m};
+}

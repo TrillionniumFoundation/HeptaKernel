@@ -1,0 +1,21 @@
+function deriveWideMemoryCatalogProjection(T,I){
+ let checks=0;const c=(x,m)=>{checks++;if(!x)throw Error("wide catalog "+m)};
+ const compact=x=>JSON.stringify((function sort(v){if(Array.isArray(v))return v.map(sort);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,sort(v[k])]));return v;})(x));
+ c(I.gitBlob(T.old_catalog)==="2980c756b4df2a3924a2d7461996e677fa6045ce","full old catalog");
+ const old=JSON.parse(T.old_catalog),prior=JSON.parse(T.old_catalog),digest=prior.catalog_sha256;delete prior.catalog_sha256;
+ c(I.sha256(compact(prior))===digest,"actual old canonical metadata digest");
+ c(old.core_schema==="hepta.hia.program.v8"&&old.instructions.length===50,"exact old schema and operation count");
+ const extra=[
+  {name:"buffer.load_u64_le",operands:["view","usize"],results:["u64"],attributes:[],effects:["read","trap"],traps:["bounds","overflow"],since:9,guards:["read:0"],resource_transition:"none",semantic_rule:"checked_unaligned_eight_byte_le_load"},
+  {name:"buffer.store_u64_le",operands:["mutbuf","usize","u64"],results:[],attributes:[],effects:["write","trap"],traps:["bounds","overflow"],since:9,guards:["write:0"],resource_transition:"none",semantic_rule:"checked_unaligned_eight_byte_le_store"}
+ ];
+ for(const row of extra){c(T.child_opcodes.includes('OpcodeSpec("'+row.name+'"'),"source row "+row.name);c(!old.instructions.some(x=>x.name===row.name),"new row absent old catalog");}
+ const out=JSON.parse(T.old_catalog);delete out.catalog_sha256;out.core_schema="hepta.hia.wide-mem.v1";out.profile="isolated-ordinary-wide-le-memory-64-v1";
+ const index=out.instructions.findIndex(x=>x.name==="call");c(index===49,"actual insertion ordinal");
+ out.instructions.splice(index,0,...extra);out.catalog_sha256=I.sha256(compact(out));
+ const restored=JSON.parse(JSON.stringify(out));restored.instructions=restored.instructions.filter(x=>x.since<9);restored.core_schema=old.core_schema;restored.profile=old.profile;restored.catalog_sha256=old.catalog_sha256;
+ c(I.canonical(restored)===I.canonical(old),"complete old catalog value inverse");
+ for(let v=1;v<=8;v++)c(I.canonical(out.instructions.filter(x=>x.since<=v))===I.canonical(old.instructions.filter(x=>x.since<=v)),"all old version rows unchanged "+v);
+ return{schema:"heptakernel.wide-memory-catalog-source-projection.v1",checks,all_checks_passed:true,origin:"Pure JS detached metadata projection of candidate source declarations; no Python generator or policy executed.",body:I.canonical(out),identity:I.identity(I.canonical(out)),old_identity:I.identity(T.old_catalog),old_rows_unchanged:true,new_rows:extra,not_admission_authority:true};
+}
+deriveWideMemoryCatalogProjection

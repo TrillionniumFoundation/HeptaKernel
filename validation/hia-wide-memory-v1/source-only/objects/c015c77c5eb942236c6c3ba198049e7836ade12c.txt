@@ -1,0 +1,211 @@
+function buildWideMemorySourceCandidate(T,I){
+"use strict";
+const must=(x,m)=>{if(!x)throw Error("wide-source: "+m)};
+const PINS={schema:"28a7de9d1317a720f09e066427631b957bfdf16b",opcodes:"eb2d086258503e6e4e9b5aa16ccb059eebe1d4b3",assembly:"aa4462d5ee8cd29df1a9cd9762e1edcb6dd00a3f",runtime:"dd24880949eef55aa7516ddafe9e023c09ec48d6",policy_generator:"52b9cd5811cb21b51ad7270e69e32d8f2a9f5d63",overlay:"53524b17d126dce551c69d81f4610210a2629d6a",authoring:"c38ce57fc458dca7a962bb4545418442a8c9bd8c",verifier:"5d0027f4453759e4156a3496e64215c441a727e4",native_policy:"0661c7dfeb093c5b1fded258a2addaaf077a9c88"};
+for(const[k,v]of Object.entries(PINS))must(typeof T[k]==="string"&&I.gitBlob(T[k])===v,"complete parent "+k);
+const outputs={},inverses={},SCHEMA="hepta.hia.wide-mem.v1",PROFILE="isolated-ordinary-wide-le-memory-64-v1";
+function change(role,edits){
+ let text=T[role];const rows=[];
+ for(const [label,old,next]of edits){
+  const at=text.indexOf(old);must(old.length&&at>=0&&text.indexOf(old,at+old.length)<0,"one span "+role+"/"+label);
+  const before=I.identity(text);const out=text.slice(0,at)+next+text.slice(at+old.length);
+  rows.push({label,byte_offset:I.utf8(text.slice(0,at)).length,before,after:I.identity(out),old_text:old,new_text:next});text=out;
+ }
+ let restore=text;for(const row of rows.slice().reverse()){must(I.canonical(I.identity(restore))===I.canonical(row.after),"inverse state");const bytes=I.utf8(restore);const before=I.utf8Decode(bytes.slice(0,row.byte_offset));must(restore.slice(before.length,before.length+row.new_text.length)===row.new_text,"inverse span");restore=before+row.old_text+restore.slice(before.length+row.new_text.length);}
+ must(restore===T[role],"full inverse "+role);
+ outputs[role]=text;inverses[role]={parent:PINS[role],parent_identity:I.identity(T[role]),candidate_identity:I.identity(text),edits:rows};
+}
+change("schema",[
+ ["explicit schema",'SCHEMA_V8 = "hepta.hia.program.v8"\n','SCHEMA_V8 = "hepta.hia.program.v8"\nSCHEMA_WIDE = "'+SCHEMA+'"\n'],
+ ["explicit profile",'PROFILE_V8 = "closed-ssa-parameter-loan-returns-64-v8"\n','PROFILE_V8 = "closed-ssa-parameter-loan-returns-64-v8"\nPROFILE_WIDE = "'+PROFILE+'"\n'],
+ ["ninth explicit grammar","    SCHEMA_V7: PROFILE_V7, SCHEMA_V8: PROFILE_V8,\n","    SCHEMA_V7: PROFILE_V7, SCHEMA_V8: PROFILE_V8,\n    SCHEMA_WIDE: PROFILE_WIDE,\n"],
+ ["feature gate",'"recursive_chain", "parameter_loan_returns")','"recursive_chain", "parameter_loan_returns", "wide_memory")']
+]);
+const loadRow='        OpcodeSpec("buffer.load_u64_le", ("view", "usize"), ("u64",), effects=("read", "trap"), traps=("bounds", "overflow"), since=9, guards=("read:0",), semantic_rule="checked_unaligned_eight_byte_le_load"),\n';
+const storeRow='        OpcodeSpec("buffer.store_u64_le", ("mutbuf", "usize", "u64"), (), effects=("write", "trap"), traps=("bounds", "overflow"), since=9, guards=("write:0",), semantic_rule="checked_unaligned_eight_byte_le_store"),\n';
+change("opcodes",[["two explicitly versioned operations",'        OpcodeSpec("call", None, None, ("function",), guards=("callee_interface",), resource_transition="call", semantic_rule="checked_callee_and_parameter_loan_contract"),\n',loadRow+storeRow+'        OpcodeSpec("call", None, None, ("function",), guards=("callee_interface",), resource_transition="call", semantic_rule="checked_callee_and_parameter_loan_contract"),\n']]);
+change("assembly",[
+ ["import schema","from .hia_schema import SCHEMA_V6, SCHEMA_V7, SCHEMA_V8\n","from .hia_schema import SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_WIDE\n"],
+ ["admit only named schema","CORE_SCHEMAS = frozenset({SCHEMA_V6, SCHEMA_V7, SCHEMA_V8})","CORE_SCHEMAS = frozenset({SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_WIDE})"],
+ ["syntax diagnostic","expected hia-asm.v1, explicit primitive v6/v7/v8 schema, and module","expected hia-asm.v1, explicit primitive v6/v7/v8 or wide-mem.v1 schema, and module"],
+ ["unchanged v8 loan contract",'                if document["schema"] != SCHEMA_V8:\n','                if document["schema"] not in {SCHEMA_V8, SCHEMA_WIDE}:\n'],
+ ["loan diagnostic","return_loans requires explicit Core v8","return_loans requires explicit Core v8 or wide-mem.v1"],
+ ["target documentation","    v6/v7/v8 are the text targets. Historical schemas require their existing","    v6/v7/v8 and explicit wide-mem.v1 are text targets. Historical schemas require their existing"],
+ ["render diagnostic","render requires explicit primitive v6/v7/v8 Core; use the existing adapter first","render requires explicit primitive v6/v7/v8 or wide-mem.v1 Core; use the existing adapter first"]
+]);
+change("policy_generator",[["explicit ninth schema packet","('schema_version',tuple('hepta.hia.program.v'+str(v) for v in range(1,9)))","('schema_version',tuple('hepta.hia.program.v'+str(v) for v in range(1,9))+('"+SCHEMA+"',))"]]);
+const runtimeBranch=[
+'        elif op in {"buffer.load_u64_le", "buffer.store_u64_le"}:',
+'            # Whole verification has already applied the actual live/unsuspended',
+'            # read:0 or write:0 capability guard. This v1 core runtime represents',
+'            # full-owner views; external pointer/subview arithmetic is modeled',
+'            # separately and guarded by the native lowerer before any access.',
+'            if not self.wide_memory:',
+'                raise HIAProgramRejected("wide operation requires explicit schema", "E_HIA_OPCODE")',
+'            view, index = args[0], args[1]',
+'            owner = _underlying(view)',
+'            storing = op == "buffer.store_u64_le"',
+'            if not isinstance(view, _View) or storing and not view.mutable:',
+'                raise HIAProgramRejected("wide view permission", "E_HIA_RUNTIME_INVARIANT")',
+'            if type(index) is not int or not 0 <= index <= (1 << 64) - 1:',
+'                raise HIAProgramTrap("overflow", "wide offset is outside usize")',
+'            extent = len(owner.data)',
+'            if extent > (1 << 64) - 1 or index > extent or 8 > extent - index:',
+'                raise HIAProgramTrap("bounds", "complete eight-byte range is outside the current view")',
+'            if storing and (type(args[2]) is not int or not 0 <= args[2] <= (1 << 64) - 1):',
+'                raise HIAProgramRejected("wide value is not u64", "E_HIA_RUNTIME_INVARIANT")',
+'            # Every defined refusal above precedes all eight user byte events.',
+'            # Events are logical byte observations, not atomic/MMIO guarantees.',
+'            if storing:',
+'                value = args[2]',
+'                for lane in range(8):',
+'                    byte = (value >> (8 * lane)) & 255',
+'                    owner.data[index + lane] = byte',
+'                    self.wide_memory_events.append(("store", owner.ident, index + lane, byte))',
+'            else:',
+'                value = 0',
+'                for lane in range(8):',
+'                    byte = owner.data[index + lane]',
+'                    self.wide_memory_events.append(("load", owner.ident, index + lane, byte))',
+'                    value |= byte << (8 * lane)',
+'                result = [value]',
+''].join("\n");
+change("runtime",[
+ ["isolated profile state",'        self.recursive_chain = supports_feature(document["schema"], "recursive_chain")\n','        self.recursive_chain = supports_feature(document["schema"], "recursive_chain")\n        self.wide_memory = supports_feature(document["schema"], "wide_memory")\n        self.wide_memory_events = []\n'],
+ ["wide semantic branch",'        elif op == "buffer.load":\n',runtimeBranch+'        elif op == "buffer.load":\n'],
+ ["versioned observation report",'        if values is not None:\n            result["values"] = values\n','        if self.wide_memory:\n            result["wide_memory_event_contract"] = "ascending-eight-logical-bytes-le-v1"\n            result["wide_memory_events"] = list(self.wide_memory_events)\n        if values is not None:\n            result["values"] = values\n']
+]);
+const pack=bytes=>bytes.reduce((a,b,i)=>a+(BigInt(b)<<(8n*BigInt(i))),0n).toString();
+const emissions=[
+ {name:"offset_le_extent",bytes:[72,57,209,118,2,15,11]},
+ {name:"remaining_ge_eight",bytes:[72,41,202,72,131,250,8,115,2,15,11]},
+ {name:"pointer_add_no_carry",bytes:[72,1,200,115,2,15,11]},
+ {name:"last_address_no_wrap",bytes:[72,131,248,248,118,2,15,11]},
+ {name:"load_u64_le",bytes:[72,139,0]},
+ {name:"store_u64_le",bytes:[72,137,16]}
+];
+function emit(name,indent="    "){const b=emissions.find(x=>x.name===name).bytes;let out="";for(let i=0;i<b.length;i+=8){const part=b.slice(i,i+8);out+=indent+"emit_bytes(o, w, "+pack(part)+", "+part.length+")\n";}return out;}
+const helper=[
+'',
+'def wide_memory_operation(o:mutbuf, w:mutbuf, op:u64, n:u64, a:u64, b:u64, at:u64, bt:u64, t:u64) -> u64:',
+'    if get(w, 744) != 1:',
+'        return fail(w, 86)',
+'    loan_access(w, a)',
+'    if (at != 6 and at != 7) or bt != 2:',
+'        return fail(w, 29)',
+'    if op == @buffer.load_u64_le@:',
+'        if n != 2 or t != 1:',
+'            return fail(w, 30)',
+'    else:',
+'        if n != 3 or t != 0 or at != 7 or variable(w, get(w, ARGS + 16)) != 1:',
+'            return fail(w, 30)',
+'    load_var(o, w, 1, b, 0)',
+'    load_var(o, w, 2, a, 1)',
+'    # Unsigned offset <= current view extent, then extent - offset >= 8.',
+emit("offset_le_extent").trimEnd(),emit("remaining_ge_eight").trimEnd(),
+'    load_var(o, w, 0, a, 0)',
+'    # Reject pointer + offset carry and start + 7 carry before user memory.',
+emit("pointer_add_no_carry").trimEnd(),emit("last_address_no_wrap").trimEnd(),
+'    if op == @buffer.load_u64_le@:',
+emit("load_u64_le","        ").trimEnd(),
+'    else:',
+'        load_var(o, w, 2, get(w, ARGS + 16), 0)',
+emit("store_u64_le","        ").trimEnd(),
+'    return 0',
+''].join("\n");
+const begin=T.authoring.indexOf("        put(w, 736, 0)\n");
+const end=T.authoring.indexOf("        if get(w, 32) != 0:\n",begin);
+must(begin>=0&&end>begin,"header span");
+const oldHeader=T.authoring.slice(begin,end);
+const oldChain=oldHeader.slice("        put(w, 736, 0)\n".length);
+const newHeader="        put(w, 736, 0)\n        put(w, 744, 0)\n        if get(w, 8) == @"+SCHEMA+"@:\n            put(w, 200, 3)\n            put(w, 744, 1)\n            expect(s, w, @"+SCHEMA+"@)\n        else:\n"+oldChain.split("\n").map(x=>x?"    "+x:x).join("\n");
+const opHead="def operation(o:mutbuf, w:mutbuf, op:u64, n:u64, a:u64, b:u64, at:u64, bt:u64, t:u64) -> u64:\n";
+const voidOld='if op != @buffer.store@ and op != @buffer.swap@ and op != @loan.end@ and (op < @buffer.fill@ or op > @buffer.move_within@):';
+must(T.authoring.includes(voidOld),"void whitelist exact");
+const effectHead="def instruction_effects(op:u64) -> u64:\n";
+const tail=T.authoring.slice(-Math.min(80,T.authoring.length));
+change("authoring",[
+ ["new target header and per-pass reset",oldHeader,newHeader],
+ ["wide dispatch",opHead,opHead+"    if op == @buffer.load_u64_le@ or op == @buffer.store_u64_le@:\n        return wide_memory_operation(o, w, op, n, a, b, at, bt, t)\n"],
+ ["void store result admission",voidOld,voidOld.replace("if op != @buffer.store@","if op != @buffer.store_u64_le@ and op != @buffer.store@")],
+ ["new exact effect masks",effectHead,effectHead+"    if op == @buffer.load_u64_le@:\n        return 10\n    if op == @buffer.store_u64_le@:\n        return 12\n"],
+ ["complete checked native lowerer",tail,tail+helper]
+]);
+const edits=inverses.authoring.edits.map(x=>[x.label,x.old_text,x.new_text]);
+const overlay=[
+'#!/usr/bin/env python3',
+'# SPDX-License-Identifier: GPL-2.0-only',
+'"""Isolated source candidate: explicit ordinary 8-byte LE view operations.',
+'',
+'Not installed in any old profile or lock. This file is source-only until a',
+'separate release qualifies generated compiler shape, policy image and target.',
+'Importing this module does not generate or execute any compiler.',
+'"""',
+'from __future__ import annotations',
+'',
+'import hashlib',
+'from unittest.mock import patch',
+'from tools import hia_link_disjoint_overlay as disjoint',
+'',
+'PROFILE = "'+SCHEMA+'"',
+'COMPILER_PROFILE = disjoint.COMPILER_PROFILE',
+'COMPILER_INSTRUCTIONS = 10000',
+'PARENT_AUTHORING_SHA256 = "'+I.sha256(T.authoring)+'"',
+'CANDIDATE_AUTHORING_SHA256 = "'+I.sha256(outputs.authoring)+'"',
+'# These exact whole-source substitutions are the complete authoring change.',
+'EDITS = '+JSON.stringify(edits,null,4),
+'',
+'def source(gen, byte_author):',
+'    text, words, mapping, rows = disjoint.source(gen, byte_author)',
+'    if hashlib.sha256(text.encode("utf-8")).hexdigest() != PARENT_AUTHORING_SHA256:',
+'        raise ValueError("complete pinned disjoint authoring source differs")',
+'    for label, old, new in EDITS:',
+'        if text.count(old) != 1:',
+'            raise ValueError("whole authoring span differs: " + label)',
+'        text = text.replace(old, new, 1)',
+'    if hashlib.sha256(text.encode("utf-8")).hexdigest() != CANDIDATE_AUTHORING_SHA256:',
+'        raise ValueError("complete wide authoring source differs")',
+'    words = dict(words)',
+'    for name in (PROFILE, "buffer.load_u64_le", "buffer.store_u64_le"):',
+'        if name in words or len(name) > 32:',
+'            raise ValueError("wide keyword collision")',
+'        words[name] = max(words.values()) + 1',
+'    if [words[name] for name in (PROFILE, "buffer.load_u64_le", "buffer.store_u64_le")] != [409, 410, 411]:',
+'        raise ValueError("pinned keyword identity differs")',
+'    return text, words, dict(mapping), list(rows)',
+'',
+'def document(gen, byte_author):',
+'    """Future explicit generation entry; not invoked by this static package."""',
+'    text, words, mapping, rows = source(gen, byte_author)',
+'    with patch.multiple(gen, SOURCE=text, W=words, **mapping):',
+'        doc, names = gen.document()',
+'    shape = {"functions": len(doc["functions"]),',
+'             "blocks": sum(len(f["blocks"]) for f in doc["functions"]),',
+'             "instructions": sum(len(b["ops"]) for f in doc["functions"] for b in f["blocks"])}',
+'    if shape["functions"] > 192 or shape["blocks"] > 2048 or shape["instructions"] > COMPILER_INSTRUCTIONS:',
+'        raise ValueError("new compiler exceeds unchanged closed compiler capacity")',
+'    return doc, names, text, rows, shape',
+'',
+'def candidate_sources(gen, byte_author, render_assembly):',
+'    """Future deterministic in-memory generation; no write or execution."""',
+'    doc, names, text, rows, shape = document(gen, byte_author)',
+'    wire = render_assembly(doc).encode("utf-8")',
+'    prefix = b"hia-asm.v1 hepta.hia.program.v8 selfhost\\n"',
+'    if not wire.startswith(prefix) or len(wire) > 1048576:',
+'        raise ValueError("unchanged compiler source envelope differs")',
+'    seed = wire.replace(b"hepta.hia.program.v8 selfhost\\n", b"hepta.hia.program.v8 selfhost_exec\\n", 1)',
+'    successor = wire.replace(b"hepta.hia.program.v8 selfhost\\n", (COMPILER_PROFILE + " selfhost_exec\\n").encode(), 1)',
+'    return {"authoring-source.txt": text.encode("utf-8"),',
+'            "candidate-core.hepta": wire, "candidate-seed.hepta": seed,',
+'            "candidate-self.hepta": successor, "shape": shape,',
+'            "function_names": names, "private_layout": rows,',
+'            "wide_flag_extent": [744, 752], "qualification": "NOT_EXECUTED_NOT_RELEASED"}',
+'',
+'# No CLI, subprocess, bootstrap, implicit install, or qualification on import.',
+''].join("\n");
+change("overlay",[["independent source overlay branch",T.overlay,overlay]]);
+outputs.verifier=T.verifier;outputs.native_policy=T.native_policy;
+const paths={schema:"hepta/hia_schema.py",opcodes:"hepta/hia_opcodes.py",assembly:"hepta/hia_agent_assembly.py",runtime:"hepta/hia_program_runtime.py",policy_generator:"tools/generate_hia_instruction_policy.py",overlay:"tools/hia_link_wide_memory_overlay.py",authoring:"generated-input/authoring-source.txt",verifier:"hepta/hia_program.py",native_policy:"hepta/hia_instruction_policy_native.py"};
+return{schema:"isolated-wide-memory-source-candidate-v1",status:"SOURCE_ONLY_NOT_GENERATED_NOT_EXECUTED_NOT_RELEASED",profile:{schema:SCHEMA,profile:PROFILE,host_grammar:"explicit base-v8 plus only two wide operations",native_target:"existing view-link mode 3 plus wide operations; range-borrow remains unavailable in this new profile",implementation_compiler_profile:"unchanged hepta.hia.disjoint-compiler.v1",unchanged_default_schema:"hepta.hia.program.v8",old_performance:{instructions:65536,blocks:8192,status:"BLOCKED"},compiler_capacity:{functions:192,blocks:2048,instructions:10000,generated_candidate_checked:false}},parents:PINS,outputs,paths,inverses,emissions,unchanged:["verifier","native_policy"],source_only:true,subject_execution_count:0};
+}
+buildWideMemorySourceCandidate

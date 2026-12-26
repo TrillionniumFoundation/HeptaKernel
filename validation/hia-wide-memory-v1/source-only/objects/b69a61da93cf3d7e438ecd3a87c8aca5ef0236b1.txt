@@ -1,0 +1,536 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_bitmap_cut32_v1,native_linux_bitmap_cut64_v1)
+fn native_linux_bitmap_cut32_v1(start_a:mutbuf,start_packed:u64,start_first:u64,start_cut:u64,start_nbits:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_a:mutbuf,start_packed:u64,start_first:u64,start_cut:u64,start_nbits:u64)
+  start_v_len:usize = buffer.len(start_a)
+  start_v_cap:usize = const() {"value":8192}
+  start_v_ok:bool = compare.le(start_v_len,start_v_cap)
+  branch start_v_ok normalize(start_a,start_packed,start_first,start_cut,start_nbits,start_v_len) invalid()
+block normalize(normalize_a:mutbuf,normalize_packed:u64,normalize_first:u64,normalize_cut:u64,normalize_nbits:u64,normalize_len:usize)
+  normalize_v_mask:u64 = const() {"value":4294967295}
+  normalize_v_sh:u64 = const() {"value":32}
+  normalize_v_s:u64 = bit.and(normalize_packed,normalize_v_mask)
+  normalize_v_d:u64 = int.shr.checked(normalize_packed,normalize_v_sh)
+  normalize_v_first:u64 = bit.and(normalize_first,normalize_v_mask)
+  normalize_v_cut:u64 = bit.and(normalize_cut,normalize_v_mask)
+  normalize_v_n:u64 = bit.and(normalize_nbits,normalize_v_mask)
+  normalize_v_len:u64 = int.cast(normalize_len) {"mode":"wrap"}
+  normalize_v_cap:u64 = const() {"value":32768}
+  normalize_v_ok:bool = compare.le(normalize_v_n,normalize_v_cap)
+  branch normalize_v_ok source_offset(normalize_a,normalize_v_s,normalize_v_d,normalize_v_first,normalize_v_cut,normalize_v_n,normalize_v_len) invalid()
+block source_offset(source_offset_a:mutbuf,source_offset_s:u64,source_offset_d:u64,source_offset_first:u64,source_offset_cut:u64,source_offset_nbits:u64,source_offset_len:u64)
+  source_offset_v_ok:bool = compare.le(source_offset_s,source_offset_len)
+  branch source_offset_v_ok destination_offset(source_offset_a,source_offset_s,source_offset_d,source_offset_first,source_offset_cut,source_offset_nbits,source_offset_len) invalid()
+block destination_offset(destination_offset_a:mutbuf,destination_offset_s:u64,destination_offset_d:u64,destination_offset_first:u64,destination_offset_cut:u64,destination_offset_nbits:u64,destination_offset_len:u64)
+  destination_offset_v_ok:bool = compare.le(destination_offset_d,destination_offset_len)
+  branch destination_offset_v_ok layout(destination_offset_a,destination_offset_s,destination_offset_d,destination_offset_first,destination_offset_cut,destination_offset_nbits,destination_offset_len) invalid()
+block layout(layout_a:mutbuf,layout_s:u64,layout_d:u64,layout_first:u64,layout_cut:u64,layout_nbits:u64,layout_len:u64)
+  layout_v_mask:u64 = const() {"value":31}
+  layout_v_log:u64 = const() {"value":5}
+  layout_v_wb:u64 = const() {"value":4}
+  layout_v_round:u64 = int.add.wrap(layout_nbits,layout_v_mask)
+  layout_v_words:u64 = int.shr.checked(layout_v_round,layout_v_log)
+  layout_v_n:u64 = int.mul.wrap(layout_v_words,layout_v_wb)
+  layout_v_fw:u64 = int.shr.checked(layout_first,layout_v_log)
+  layout_v_fb:u64 = int.mul.wrap(layout_v_fw,layout_v_wb)
+  layout_v_rem:u64 = bit.and(layout_first,layout_v_mask)
+  layout_v_need:u64 = int.add.wrap(layout_v_fb,layout_v_wb)
+  layout_v_final:u64 = int.add.wrap(layout_d,layout_v_fb)
+  layout_v_sl:u64 = int.sub.wrap(layout_len,layout_s)
+  layout_v_dl:u64 = int.sub.wrap(layout_len,layout_d)
+  layout_v_ok:bool = compare.ge(layout_v_sl,layout_v_n)
+  branch layout_v_ok destination_prefix(layout_a,layout_s,layout_d,layout_cut,layout_v_n,layout_v_final,layout_v_rem,layout_v_need,layout_v_sl,layout_v_dl) invalid()
+block destination_prefix(destination_prefix_a:mutbuf,destination_prefix_s:u64,destination_prefix_d:u64,destination_prefix_cut:u64,destination_prefix_n:u64,destination_prefix_final:u64,destination_prefix_rem:u64,destination_prefix_need:u64,destination_prefix_source_left:u64,destination_prefix_dest_left:u64)
+  destination_prefix_v_ok:bool = compare.ge(destination_prefix_dest_left,destination_prefix_n)
+  branch destination_prefix_v_ok final_extent(destination_prefix_a,destination_prefix_s,destination_prefix_d,destination_prefix_cut,destination_prefix_n,destination_prefix_final,destination_prefix_rem,destination_prefix_need,destination_prefix_source_left,destination_prefix_dest_left) invalid()
+block final_extent(final_extent_a:mutbuf,final_extent_s:u64,final_extent_d:u64,final_extent_cut:u64,final_extent_n:u64,final_extent_final:u64,final_extent_rem:u64,final_extent_need:u64,final_extent_source_left:u64,final_extent_dest_left:u64)
+  final_extent_v_ok:bool = compare.ge(final_extent_dest_left,final_extent_need)
+  branch final_extent_v_ok keep_test(final_extent_a,final_extent_s,final_extent_d,final_extent_cut,final_extent_n,final_extent_final,final_extent_rem,final_extent_need,final_extent_source_left,final_extent_dest_left) invalid()
+block keep_test(keep_test_a:mutbuf,keep_test_s:u64,keep_test_d:u64,keep_test_cut:u64,keep_test_n:u64,keep_test_final:u64,keep_test_rem:u64,keep_test_need:u64,keep_test_source_left:u64,keep_test_dest_left:u64)
+  keep_test_v_zero:u64 = const() {"value":0}
+  keep_test_v_empty:bool = compare.eq(keep_test_rem,keep_test_v_zero)
+  branch keep_test_v_empty copy_gate(keep_test_a,keep_test_s,keep_test_d,keep_test_cut,keep_test_n,keep_test_final,keep_test_rem,keep_test_v_zero) keep_extent(keep_test_a,keep_test_s,keep_test_d,keep_test_cut,keep_test_n,keep_test_final,keep_test_rem,keep_test_need,keep_test_source_left,keep_test_dest_left)
+block keep_extent(keep_extent_a:mutbuf,keep_extent_s:u64,keep_extent_d:u64,keep_extent_cut:u64,keep_extent_n:u64,keep_extent_final:u64,keep_extent_rem:u64,keep_extent_need:u64,keep_extent_source_left:u64,keep_extent_dest_left:u64)
+  keep_extent_v_ok:bool = compare.ge(keep_extent_source_left,keep_extent_need)
+  branch keep_extent_v_ok keep_setup(keep_extent_a,keep_extent_s,keep_extent_d,keep_extent_cut,keep_extent_n,keep_extent_final,keep_extent_rem) invalid()
+block keep_setup(keep_setup_a:mutbuf,keep_setup_s:u64,keep_setup_d:u64,keep_setup_cut:u64,keep_setup_n:u64,keep_setup_final:u64,keep_setup_rem:u64)
+  keep_setup_v_wb:u64 = const() {"value":4}
+  keep_setup_v_fb:u64 = int.sub.wrap(keep_setup_final,keep_setup_d)
+  keep_setup_v_address:u64 = int.add.wrap(keep_setup_s,keep_setup_v_fb)
+  keep_setup_v_at:usize = int.cast(keep_setup_v_address) {"mode":"wrap"}
+  keep_setup_v_end64:u64 = int.add.wrap(keep_setup_v_address,keep_setup_v_wb)
+  keep_setup_v_end:usize = int.cast(keep_setup_v_end64) {"mode":"wrap"}
+  keep_setup_v_zero:u64 = const() {"value":0}
+  jump keep_read(keep_setup_a,keep_setup_s,keep_setup_d,keep_setup_cut,keep_setup_n,keep_setup_final,keep_setup_rem,keep_setup_v_at,keep_setup_v_end,keep_setup_v_zero,keep_setup_v_zero)
+block keep_read(keep_read_a:mutbuf,keep_read_s:u64,keep_read_d:u64,keep_read_cut:u64,keep_read_n:u64,keep_read_final:u64,keep_read_rem:u64,keep_read_at:usize,keep_read_end:usize,keep_read_acc:u64,keep_read_shift:u64)
+  keep_read_v_byte:u8 = buffer.load(keep_read_a,keep_read_at)
+  keep_read_v_wide:u64 = int.cast(keep_read_v_byte) {"mode":"wrap"}
+  keep_read_v_shifted:u64 = int.shl.checked(keep_read_v_wide,keep_read_shift)
+  keep_read_v_acc:u64 = bit.or(keep_read_acc,keep_read_v_shifted)
+  keep_read_v_one:usize = const() {"value":1}
+  keep_read_v_eight:u64 = const() {"value":8}
+  keep_read_v_next:usize = int.add.wrap(keep_read_at,keep_read_v_one)
+  keep_read_v_shift:u64 = int.add.wrap(keep_read_shift,keep_read_v_eight)
+  keep_read_v_more:bool = compare.lt(keep_read_v_next,keep_read_end)
+  branch keep_read_v_more keep_read(keep_read_a,keep_read_s,keep_read_d,keep_read_cut,keep_read_n,keep_read_final,keep_read_rem,keep_read_v_next,keep_read_end,keep_read_v_acc,keep_read_v_shift) keep_mask(keep_read_a,keep_read_s,keep_read_d,keep_read_cut,keep_read_n,keep_read_final,keep_read_rem,keep_read_v_acc)
+block keep_mask(keep_mask_a:mutbuf,keep_mask_s:u64,keep_mask_d:u64,keep_mask_cut:u64,keep_mask_n:u64,keep_mask_final:u64,keep_mask_rem:u64,keep_mask_acc:u64)
+  keep_mask_v_one:u64 = const() {"value":1}
+  keep_mask_v_power:u64 = int.shl.checked(keep_mask_v_one,keep_mask_rem)
+  keep_mask_v_mask:u64 = int.sub.wrap(keep_mask_v_power,keep_mask_v_one)
+  keep_mask_v_keep:u64 = bit.and(keep_mask_acc,keep_mask_v_mask)
+  jump copy_gate(keep_mask_a,keep_mask_s,keep_mask_d,keep_mask_cut,keep_mask_n,keep_mask_final,keep_mask_rem,keep_mask_v_keep)
+block copy_gate(copy_gate_a:mutbuf,copy_gate_s:u64,copy_gate_d:u64,copy_gate_cut:u64,copy_gate_n:u64,copy_gate_final:u64,copy_gate_rem:u64,copy_gate_keep:u64)
+  copy_gate_v_zero:u64 = const() {"value":0}
+  copy_gate_v_empty:bool = compare.eq(copy_gate_n,copy_gate_v_zero)
+  copy_gate_v_final:usize = int.cast(copy_gate_final) {"mode":"wrap"}
+  branch copy_gate_v_empty final_setup(copy_gate_a,copy_gate_v_final,copy_gate_rem,copy_gate_keep) copy_arithmetic(copy_gate_a,copy_gate_s,copy_gate_d,copy_gate_cut,copy_gate_n,copy_gate_final,copy_gate_rem,copy_gate_keep)
+block copy_arithmetic(copy_arithmetic_a:mutbuf,copy_arithmetic_s:u64,copy_arithmetic_d:u64,copy_arithmetic_cut:u64,copy_arithmetic_n:u64,copy_arithmetic_final:u64,copy_arithmetic_rem:u64,copy_arithmetic_keep:u64)
+  copy_arithmetic_v_magic:u64 = const() {"value":2863311531}
+  copy_arithmetic_v_prod:u64 = int.mul.wrap(copy_arithmetic_n,copy_arithmetic_v_magic)
+  copy_arithmetic_v_sh:u64 = const() {"value":33}
+  copy_arithmetic_v_groups:u64 = int.shr.checked(copy_arithmetic_v_prod,copy_arithmetic_v_sh)
+  copy_arithmetic_v_three:u64 = const() {"value":3}
+  copy_arithmetic_v_bulk:u64 = int.mul.wrap(copy_arithmetic_v_groups,copy_arithmetic_v_three)
+  copy_arithmetic_v_tail:u64 = int.sub.wrap(copy_arithmetic_n,copy_arithmetic_v_bulk)
+  copy_arithmetic_v_s:usize = int.cast(copy_arithmetic_s) {"mode":"wrap"}
+  copy_arithmetic_v_d:usize = int.cast(copy_arithmetic_d) {"mode":"wrap"}
+  copy_arithmetic_v_bulk_i:usize = int.cast(copy_arithmetic_v_bulk) {"mode":"wrap"}
+  copy_arithmetic_v_tail_i:usize = int.cast(copy_arithmetic_v_tail) {"mode":"wrap"}
+  copy_arithmetic_v_end64:u64 = int.add.wrap(copy_arithmetic_d,copy_arithmetic_n)
+  copy_arithmetic_v_end:usize = int.cast(copy_arithmetic_v_end64) {"mode":"wrap"}
+  copy_arithmetic_v_final:usize = int.cast(copy_arithmetic_final) {"mode":"wrap"}
+  jump copy_direction(copy_arithmetic_a,copy_arithmetic_v_s,copy_arithmetic_v_d,copy_arithmetic_v_bulk_i,copy_arithmetic_v_tail_i,copy_arithmetic_v_end,copy_arithmetic_v_final,copy_arithmetic_rem,copy_arithmetic_keep,copy_arithmetic_cut)
+block copy_direction(copy_direction_a:mutbuf,copy_direction_s:usize,copy_direction_d:usize,copy_direction_bulk:usize,copy_direction_tail:usize,copy_direction_end:usize,copy_direction_final:usize,copy_direction_rem:u64,copy_direction_keep:u64,copy_direction_cut:u64)
+  copy_direction_v_forward:bool = compare.le(copy_direction_d,copy_direction_s)
+  branch copy_direction_v_forward forward_setup(copy_direction_a,copy_direction_s,copy_direction_d,copy_direction_bulk,copy_direction_tail,copy_direction_end,copy_direction_final,copy_direction_rem,copy_direction_keep,copy_direction_cut) backward_setup(copy_direction_a,copy_direction_s,copy_direction_d,copy_direction_bulk,copy_direction_tail,copy_direction_end,copy_direction_final,copy_direction_rem,copy_direction_keep,copy_direction_cut)
+block forward_setup(forward_setup_a:mutbuf,forward_setup_s:usize,forward_setup_d:usize,forward_setup_bulk:usize,forward_setup_tail:usize,forward_setup_end:usize,forward_setup_final:usize,forward_setup_rem:u64,forward_setup_keep:u64,forward_setup_cut:u64)
+  forward_setup_v_stop:usize = int.add.wrap(forward_setup_s,forward_setup_bulk)
+  forward_setup_v_one:usize = const() {"value":1}
+  jump copy_forward(forward_setup_a,forward_setup_s,forward_setup_d,forward_setup_v_stop,forward_setup_tail,forward_setup_end,forward_setup_final,forward_setup_rem,forward_setup_keep,forward_setup_cut,forward_setup_v_one)
+block backward_setup(backward_setup_a:mutbuf,backward_setup_s:usize,backward_setup_d:usize,backward_setup_bulk:usize,backward_setup_tail:usize,backward_setup_end:usize,backward_setup_final:usize,backward_setup_rem:u64,backward_setup_keep:u64,backward_setup_cut:u64)
+  backward_setup_v_n:usize = int.sub.wrap(backward_setup_end,backward_setup_d)
+  backward_setup_v_se:usize = int.add.wrap(backward_setup_s,backward_setup_v_n)
+  backward_setup_v_one:usize = const() {"value":1}
+  backward_setup_v_sc:usize = int.sub.wrap(backward_setup_v_se,backward_setup_v_one)
+  backward_setup_v_dc:usize = int.sub.wrap(backward_setup_end,backward_setup_v_one)
+  backward_setup_v_stop:usize = int.sub.wrap(backward_setup_v_sc,backward_setup_bulk)
+  jump copy_backward(backward_setup_a,backward_setup_v_sc,backward_setup_v_dc,backward_setup_v_stop,backward_setup_tail,backward_setup_end,backward_setup_final,backward_setup_rem,backward_setup_keep,backward_setup_cut,backward_setup_v_one)
+block copy_forward(copy_forward_a:mutbuf,copy_forward_sc:usize,copy_forward_dc:usize,copy_forward_stop:usize,copy_forward_tail:usize,copy_forward_end:usize,copy_forward_final:usize,copy_forward_rem:u64,copy_forward_keep:u64,copy_forward_cut:u64,copy_forward_one:usize)
+  copy_forward_v_byte0:u8 = buffer.load(copy_forward_a,copy_forward_sc)
+  _ = buffer.store(copy_forward_a,copy_forward_dc,copy_forward_v_byte0)
+  copy_forward_v_src0:usize = int.add.wrap(copy_forward_sc,copy_forward_one)
+  copy_forward_v_dst0:usize = int.add.wrap(copy_forward_dc,copy_forward_one)
+  copy_forward_v_byte1:u8 = buffer.load(copy_forward_a,copy_forward_v_src0)
+  _ = buffer.store(copy_forward_a,copy_forward_v_dst0,copy_forward_v_byte1)
+  copy_forward_v_src1:usize = int.add.wrap(copy_forward_v_src0,copy_forward_one)
+  copy_forward_v_dst1:usize = int.add.wrap(copy_forward_v_dst0,copy_forward_one)
+  copy_forward_v_byte2:u8 = buffer.load(copy_forward_a,copy_forward_v_src1)
+  _ = buffer.store(copy_forward_a,copy_forward_v_dst1,copy_forward_v_byte2)
+  copy_forward_v_src2:usize = int.add.wrap(copy_forward_v_src1,copy_forward_one)
+  copy_forward_v_dst2:usize = int.add.wrap(copy_forward_v_dst1,copy_forward_one)
+  copy_forward_v_more:bool = compare.ne(copy_forward_v_src2,copy_forward_stop)
+  branch copy_forward_v_more copy_forward(copy_forward_a,copy_forward_v_src2,copy_forward_v_dst2,copy_forward_stop,copy_forward_tail,copy_forward_end,copy_forward_final,copy_forward_rem,copy_forward_keep,copy_forward_cut,copy_forward_one) forward_tail_check(copy_forward_a,copy_forward_v_src2,copy_forward_v_dst2,copy_forward_tail,copy_forward_end,copy_forward_final,copy_forward_rem,copy_forward_keep,copy_forward_cut,copy_forward_one)
+block forward_tail_check(forward_tail_check_a:mutbuf,forward_tail_check_sc:usize,forward_tail_check_dc:usize,forward_tail_check_tail:usize,forward_tail_check_end:usize,forward_tail_check_final:usize,forward_tail_check_rem:u64,forward_tail_check_keep:u64,forward_tail_check_cut:u64,forward_tail_check_one:usize)
+  forward_tail_check_v_zero:usize = const() {"value":0}
+  forward_tail_check_v_done:bool = compare.eq(forward_tail_check_tail,forward_tail_check_v_zero)
+  branch forward_tail_check_v_done shift_gate(forward_tail_check_a,forward_tail_check_final,forward_tail_check_end,forward_tail_check_rem,forward_tail_check_keep,forward_tail_check_cut) forward_tail(forward_tail_check_a,forward_tail_check_sc,forward_tail_check_dc,forward_tail_check_tail,forward_tail_check_end,forward_tail_check_final,forward_tail_check_rem,forward_tail_check_keep,forward_tail_check_cut,forward_tail_check_one)
+block forward_tail(forward_tail_a:mutbuf,forward_tail_sc:usize,forward_tail_dc:usize,forward_tail_tail:usize,forward_tail_end:usize,forward_tail_final:usize,forward_tail_rem:u64,forward_tail_keep:u64,forward_tail_cut:u64,forward_tail_one:usize)
+  forward_tail_v_byte:u8 = buffer.load(forward_tail_a,forward_tail_sc)
+  _ = buffer.store(forward_tail_a,forward_tail_dc,forward_tail_v_byte)
+  forward_tail_v_sc:usize = int.add.wrap(forward_tail_sc,forward_tail_one)
+  forward_tail_v_dc:usize = int.add.wrap(forward_tail_dc,forward_tail_one)
+  forward_tail_v_tail:usize = int.sub.wrap(forward_tail_tail,forward_tail_one)
+  forward_tail_v_zero:usize = const() {"value":0}
+  forward_tail_v_more:bool = compare.ne(forward_tail_v_tail,forward_tail_v_zero)
+  branch forward_tail_v_more forward_tail(forward_tail_a,forward_tail_v_sc,forward_tail_v_dc,forward_tail_v_tail,forward_tail_end,forward_tail_final,forward_tail_rem,forward_tail_keep,forward_tail_cut,forward_tail_one) shift_gate(forward_tail_a,forward_tail_final,forward_tail_end,forward_tail_rem,forward_tail_keep,forward_tail_cut)
+block copy_backward(copy_backward_a:mutbuf,copy_backward_sc:usize,copy_backward_dc:usize,copy_backward_stop:usize,copy_backward_tail:usize,copy_backward_end:usize,copy_backward_final:usize,copy_backward_rem:u64,copy_backward_keep:u64,copy_backward_cut:u64,copy_backward_one:usize)
+  copy_backward_v_byte0:u8 = buffer.load(copy_backward_a,copy_backward_sc)
+  _ = buffer.store(copy_backward_a,copy_backward_dc,copy_backward_v_byte0)
+  copy_backward_v_src0:usize = int.sub.wrap(copy_backward_sc,copy_backward_one)
+  copy_backward_v_dst0:usize = int.sub.wrap(copy_backward_dc,copy_backward_one)
+  copy_backward_v_byte1:u8 = buffer.load(copy_backward_a,copy_backward_v_src0)
+  _ = buffer.store(copy_backward_a,copy_backward_v_dst0,copy_backward_v_byte1)
+  copy_backward_v_src1:usize = int.sub.wrap(copy_backward_v_src0,copy_backward_one)
+  copy_backward_v_dst1:usize = int.sub.wrap(copy_backward_v_dst0,copy_backward_one)
+  copy_backward_v_byte2:u8 = buffer.load(copy_backward_a,copy_backward_v_src1)
+  _ = buffer.store(copy_backward_a,copy_backward_v_dst1,copy_backward_v_byte2)
+  copy_backward_v_src2:usize = int.sub.wrap(copy_backward_v_src1,copy_backward_one)
+  copy_backward_v_dst2:usize = int.sub.wrap(copy_backward_v_dst1,copy_backward_one)
+  copy_backward_v_more:bool = compare.ne(copy_backward_v_src2,copy_backward_stop)
+  branch copy_backward_v_more copy_backward(copy_backward_a,copy_backward_v_src2,copy_backward_v_dst2,copy_backward_stop,copy_backward_tail,copy_backward_end,copy_backward_final,copy_backward_rem,copy_backward_keep,copy_backward_cut,copy_backward_one) backward_tail_check(copy_backward_a,copy_backward_v_src2,copy_backward_v_dst2,copy_backward_tail,copy_backward_end,copy_backward_final,copy_backward_rem,copy_backward_keep,copy_backward_cut,copy_backward_one)
+block backward_tail_check(backward_tail_check_a:mutbuf,backward_tail_check_sc:usize,backward_tail_check_dc:usize,backward_tail_check_tail:usize,backward_tail_check_end:usize,backward_tail_check_final:usize,backward_tail_check_rem:u64,backward_tail_check_keep:u64,backward_tail_check_cut:u64,backward_tail_check_one:usize)
+  backward_tail_check_v_zero:usize = const() {"value":0}
+  backward_tail_check_v_done:bool = compare.eq(backward_tail_check_tail,backward_tail_check_v_zero)
+  branch backward_tail_check_v_done shift_gate(backward_tail_check_a,backward_tail_check_final,backward_tail_check_end,backward_tail_check_rem,backward_tail_check_keep,backward_tail_check_cut) backward_tail(backward_tail_check_a,backward_tail_check_sc,backward_tail_check_dc,backward_tail_check_tail,backward_tail_check_end,backward_tail_check_final,backward_tail_check_rem,backward_tail_check_keep,backward_tail_check_cut,backward_tail_check_one)
+block backward_tail(backward_tail_a:mutbuf,backward_tail_sc:usize,backward_tail_dc:usize,backward_tail_tail:usize,backward_tail_end:usize,backward_tail_final:usize,backward_tail_rem:u64,backward_tail_keep:u64,backward_tail_cut:u64,backward_tail_one:usize)
+  backward_tail_v_byte:u8 = buffer.load(backward_tail_a,backward_tail_sc)
+  _ = buffer.store(backward_tail_a,backward_tail_dc,backward_tail_v_byte)
+  backward_tail_v_sc:usize = int.sub.wrap(backward_tail_sc,backward_tail_one)
+  backward_tail_v_dc:usize = int.sub.wrap(backward_tail_dc,backward_tail_one)
+  backward_tail_v_tail:usize = int.sub.wrap(backward_tail_tail,backward_tail_one)
+  backward_tail_v_zero:usize = const() {"value":0}
+  backward_tail_v_more:bool = compare.ne(backward_tail_v_tail,backward_tail_v_zero)
+  branch backward_tail_v_more backward_tail(backward_tail_a,backward_tail_v_sc,backward_tail_v_dc,backward_tail_v_tail,backward_tail_end,backward_tail_final,backward_tail_rem,backward_tail_keep,backward_tail_cut,backward_tail_one) shift_gate(backward_tail_a,backward_tail_final,backward_tail_end,backward_tail_rem,backward_tail_keep,backward_tail_cut)
+block shift_gate(shift_gate_a:mutbuf,shift_gate_final:usize,shift_gate_end:usize,shift_gate_rem:u64,shift_gate_keep:u64,shift_gate_cut:u64)
+  shift_gate_v_active:bool = compare.lt(shift_gate_final,shift_gate_end)
+  branch shift_gate_v_active shift_cut_check(shift_gate_a,shift_gate_final,shift_gate_end,shift_gate_rem,shift_gate_keep,shift_gate_cut) final_setup(shift_gate_a,shift_gate_final,shift_gate_rem,shift_gate_keep)
+block shift_cut_check(shift_cut_check_a:mutbuf,shift_cut_check_final:usize,shift_cut_check_end:usize,shift_cut_check_rem:u64,shift_cut_check_keep:u64,shift_cut_check_cut:u64)
+  shift_cut_check_v_zero:u64 = const() {"value":0}
+  shift_cut_check_v_none:bool = compare.eq(shift_cut_check_cut,shift_cut_check_v_zero)
+  branch shift_cut_check_v_none final_setup(shift_cut_check_a,shift_cut_check_final,shift_cut_check_rem,shift_cut_check_keep) shift_setup(shift_cut_check_a,shift_cut_check_final,shift_cut_check_end,shift_cut_check_rem,shift_cut_check_keep,shift_cut_check_cut)
+block shift_setup(shift_setup_a:mutbuf,shift_setup_final:usize,shift_setup_end:usize,shift_setup_rem:u64,shift_setup_keep:u64,shift_setup_cut:u64)
+  shift_setup_v_n:usize = int.sub.wrap(shift_setup_end,shift_setup_final)
+  shift_setup_v_wide:u64 = int.cast(shift_setup_v_n) {"mode":"wrap"}
+  shift_setup_v_three:u64 = const() {"value":3}
+  shift_setup_v_bits:u64 = int.shl.checked(shift_setup_v_wide,shift_setup_v_three)
+  shift_setup_v_zero:bool = compare.ge(shift_setup_cut,shift_setup_v_bits)
+  branch shift_setup_v_zero zero_setup(shift_setup_a,shift_setup_final,shift_setup_end,shift_setup_rem,shift_setup_keep) right_setup(shift_setup_a,shift_setup_final,shift_setup_end,shift_setup_rem,shift_setup_keep,shift_setup_cut)
+block zero_setup(zero_setup_a:mutbuf,zero_setup_final:usize,zero_setup_end:usize,zero_setup_rem:u64,zero_setup_keep:u64)
+  zero_setup_v_zero:u8 = const() {"value":0}
+  zero_setup_v_one:usize = const() {"value":1}
+  jump zero_loop(zero_setup_a,zero_setup_final,zero_setup_end,zero_setup_final,zero_setup_rem,zero_setup_keep,zero_setup_v_zero,zero_setup_v_one)
+block zero_loop(zero_loop_a:mutbuf,zero_loop_at:usize,zero_loop_end:usize,zero_loop_final:usize,zero_loop_rem:u64,zero_loop_keep:u64,zero_loop_zero:u8,zero_loop_one:usize)
+  _ = buffer.store(zero_loop_a,zero_loop_at,zero_loop_zero)
+  zero_loop_v_next:usize = int.add.wrap(zero_loop_at,zero_loop_one)
+  zero_loop_v_more:bool = compare.lt(zero_loop_v_next,zero_loop_end)
+  branch zero_loop_v_more zero_loop(zero_loop_a,zero_loop_v_next,zero_loop_end,zero_loop_final,zero_loop_rem,zero_loop_keep,zero_loop_zero,zero_loop_one) final_setup(zero_loop_a,zero_loop_final,zero_loop_rem,zero_loop_keep)
+block right_setup(right_setup_a:mutbuf,right_setup_final:usize,right_setup_end:usize,right_setup_rem:u64,right_setup_keep:u64,right_setup_cut:u64)
+  right_setup_v_three:u64 = const() {"value":3}
+  right_setup_v_seven:u64 = const() {"value":7}
+  right_setup_v_eight:u64 = const() {"value":8}
+  right_setup_v_off:u64 = int.shr.checked(right_setup_cut,right_setup_v_three)
+  right_setup_v_rem:u64 = bit.and(right_setup_cut,right_setup_v_seven)
+  right_setup_v_back:u64 = int.sub.wrap(right_setup_v_eight,right_setup_v_rem)
+  right_setup_v_off_i:usize = int.cast(right_setup_v_off) {"mode":"wrap"}
+  right_setup_v_at:usize = int.add.wrap(right_setup_final,right_setup_v_off_i)
+  right_setup_v_byte:u8 = buffer.load(right_setup_a,right_setup_v_at)
+  right_setup_v_prev:u64 = int.cast(right_setup_v_byte) {"mode":"wrap"}
+  right_setup_v_one:usize = const() {"value":1}
+  right_setup_v_next:usize = int.add.wrap(right_setup_v_at,right_setup_v_one)
+  right_setup_v_more:bool = compare.lt(right_setup_v_next,right_setup_end)
+  branch right_setup_v_more right_loop(right_setup_a,right_setup_v_next,right_setup_final,right_setup_end,right_setup_rem,right_setup_keep,right_setup_final,right_setup_v_rem,right_setup_v_back,right_setup_v_prev,right_setup_v_one) right_last(right_setup_a,right_setup_final,right_setup_end,right_setup_rem,right_setup_keep,right_setup_final,right_setup_v_rem,right_setup_v_prev,right_setup_v_one)
+block right_loop(right_loop_a:mutbuf,right_loop_src:usize,right_loop_dst:usize,right_loop_end:usize,right_loop_firstrem:u64,right_loop_keep:u64,right_loop_final:usize,right_loop_shift:u64,right_loop_back:u64,right_loop_prev:u64,right_loop_one:usize)
+  right_loop_v_byte:u8 = buffer.load(right_loop_a,right_loop_src)
+  right_loop_v_wide:u64 = int.cast(right_loop_v_byte) {"mode":"wrap"}
+  right_loop_v_lo:u64 = int.shr.checked(right_loop_prev,right_loop_shift)
+  right_loop_v_hi:u64 = int.shl.checked(right_loop_v_wide,right_loop_back)
+  right_loop_v_both:u64 = bit.or(right_loop_v_lo,right_loop_v_hi)
+  right_loop_v_out:u8 = int.cast(right_loop_v_both) {"mode":"wrap"}
+  _ = buffer.store(right_loop_a,right_loop_dst,right_loop_v_out)
+  right_loop_v_sn:usize = int.add.wrap(right_loop_src,right_loop_one)
+  right_loop_v_dn:usize = int.add.wrap(right_loop_dst,right_loop_one)
+  right_loop_v_more:bool = compare.lt(right_loop_v_sn,right_loop_end)
+  branch right_loop_v_more right_loop(right_loop_a,right_loop_v_sn,right_loop_v_dn,right_loop_end,right_loop_firstrem,right_loop_keep,right_loop_final,right_loop_shift,right_loop_back,right_loop_v_wide,right_loop_one) right_last(right_loop_a,right_loop_v_dn,right_loop_end,right_loop_firstrem,right_loop_keep,right_loop_final,right_loop_shift,right_loop_v_wide,right_loop_one)
+block right_last(right_last_a:mutbuf,right_last_dst:usize,right_last_end:usize,right_last_firstrem:u64,right_last_keep:u64,right_last_final:usize,right_last_shift:u64,right_last_prev:u64,right_last_one:usize)
+  right_last_v_lo:u64 = int.shr.checked(right_last_prev,right_last_shift)
+  right_last_v_out:u8 = int.cast(right_last_v_lo) {"mode":"wrap"}
+  _ = buffer.store(right_last_a,right_last_dst,right_last_v_out)
+  right_last_v_next:usize = int.add.wrap(right_last_dst,right_last_one)
+  right_last_v_more:bool = compare.lt(right_last_v_next,right_last_end)
+  right_last_v_zero:u8 = const() {"value":0}
+  branch right_last_v_more zero_loop(right_last_a,right_last_v_next,right_last_end,right_last_final,right_last_firstrem,right_last_keep,right_last_v_zero,right_last_one) final_setup(right_last_a,right_last_final,right_last_firstrem,right_last_keep)
+block final_setup(final_setup_a:mutbuf,final_setup_final:usize,final_setup_rem:u64,final_setup_keep:u64)
+  final_setup_v_wb:usize = const() {"value":4}
+  final_setup_v_end:usize = int.add.wrap(final_setup_final,final_setup_v_wb)
+  final_setup_v_zero:u64 = const() {"value":0}
+  jump final_read(final_setup_a,final_setup_final,final_setup_v_end,final_setup_v_zero,final_setup_v_zero,final_setup_final,final_setup_rem,final_setup_keep)
+block final_read(final_read_a:mutbuf,final_read_at:usize,final_read_end:usize,final_read_acc:u64,final_read_shift:u64,final_read_final:usize,final_read_rem:u64,final_read_keep:u64)
+  final_read_v_byte:u8 = buffer.load(final_read_a,final_read_at)
+  final_read_v_wide:u64 = int.cast(final_read_v_byte) {"mode":"wrap"}
+  final_read_v_sh:u64 = int.shl.checked(final_read_v_wide,final_read_shift)
+  final_read_v_acc:u64 = bit.or(final_read_acc,final_read_v_sh)
+  final_read_v_one:usize = const() {"value":1}
+  final_read_v_eight:u64 = const() {"value":8}
+  final_read_v_next:usize = int.add.wrap(final_read_at,final_read_v_one)
+  final_read_v_shift:u64 = int.add.wrap(final_read_shift,final_read_v_eight)
+  final_read_v_more:bool = compare.lt(final_read_v_next,final_read_end)
+  branch final_read_v_more final_read(final_read_a,final_read_v_next,final_read_end,final_read_v_acc,final_read_v_shift,final_read_final,final_read_rem,final_read_keep) final_mask(final_read_a,final_read_final,final_read_end,final_read_v_acc,final_read_rem,final_read_keep)
+block final_mask(final_mask_a:mutbuf,final_mask_final:usize,final_mask_end:usize,final_mask_acc:u64,final_mask_rem:u64,final_mask_keep:u64)
+  final_mask_v_all:u64 = const() {"value":18446744073709551615}
+  final_mask_v_mask:u64 = int.shl.checked(final_mask_v_all,final_mask_rem)
+  final_mask_v_high:u64 = bit.and(final_mask_acc,final_mask_v_mask)
+  final_mask_v_value:u64 = bit.or(final_mask_v_high,final_mask_keep)
+  final_mask_v_one:usize = const() {"value":1}
+  final_mask_v_eight:u64 = const() {"value":8}
+  jump final_write(final_mask_a,final_mask_final,final_mask_end,final_mask_v_value,final_mask_v_one,final_mask_v_eight)
+block final_write(final_write_a:mutbuf,final_write_at:usize,final_write_end:usize,final_write_word:u64,final_write_one:usize,final_write_eight:u64)
+  final_write_v_byte:u8 = int.cast(final_write_word) {"mode":"wrap"}
+  _ = buffer.store(final_write_a,final_write_at,final_write_v_byte)
+  final_write_v_word:u64 = int.shr.checked(final_write_word,final_write_eight)
+  final_write_v_next:usize = int.add.wrap(final_write_at,final_write_one)
+  final_write_v_more:bool = compare.lt(final_write_v_next,final_write_end)
+  branch final_write_v_more final_write(final_write_a,final_write_v_next,final_write_end,final_write_v_word,final_write_one,final_write_eight) success()
+block success()
+  success_v_return:u64 = const() {"value":0}
+  ret(success_v_return)
+block invalid()
+  invalid_v_return:u64 = const() {"value":18446744073709551594}
+  ret(invalid_v_return)
+end
+fn native_linux_bitmap_cut64_v1(start_a:mutbuf,start_packed:u64,start_first:u64,start_cut:u64,start_nbits:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_a:mutbuf,start_packed:u64,start_first:u64,start_cut:u64,start_nbits:u64)
+  start_v_len:usize = buffer.len(start_a)
+  start_v_cap:usize = const() {"value":8192}
+  start_v_ok:bool = compare.le(start_v_len,start_v_cap)
+  branch start_v_ok normalize(start_a,start_packed,start_first,start_cut,start_nbits,start_v_len) invalid()
+block normalize(normalize_a:mutbuf,normalize_packed:u64,normalize_first:u64,normalize_cut:u64,normalize_nbits:u64,normalize_len:usize)
+  normalize_v_mask:u64 = const() {"value":4294967295}
+  normalize_v_sh:u64 = const() {"value":32}
+  normalize_v_s:u64 = bit.and(normalize_packed,normalize_v_mask)
+  normalize_v_d:u64 = int.shr.checked(normalize_packed,normalize_v_sh)
+  normalize_v_first:u64 = bit.and(normalize_first,normalize_v_mask)
+  normalize_v_cut:u64 = bit.and(normalize_cut,normalize_v_mask)
+  normalize_v_n:u64 = bit.and(normalize_nbits,normalize_v_mask)
+  normalize_v_len:u64 = int.cast(normalize_len) {"mode":"wrap"}
+  normalize_v_cap:u64 = const() {"value":32768}
+  normalize_v_ok:bool = compare.le(normalize_v_n,normalize_v_cap)
+  branch normalize_v_ok source_offset(normalize_a,normalize_v_s,normalize_v_d,normalize_v_first,normalize_v_cut,normalize_v_n,normalize_v_len) invalid()
+block source_offset(source_offset_a:mutbuf,source_offset_s:u64,source_offset_d:u64,source_offset_first:u64,source_offset_cut:u64,source_offset_nbits:u64,source_offset_len:u64)
+  source_offset_v_ok:bool = compare.le(source_offset_s,source_offset_len)
+  branch source_offset_v_ok destination_offset(source_offset_a,source_offset_s,source_offset_d,source_offset_first,source_offset_cut,source_offset_nbits,source_offset_len) invalid()
+block destination_offset(destination_offset_a:mutbuf,destination_offset_s:u64,destination_offset_d:u64,destination_offset_first:u64,destination_offset_cut:u64,destination_offset_nbits:u64,destination_offset_len:u64)
+  destination_offset_v_ok:bool = compare.le(destination_offset_d,destination_offset_len)
+  branch destination_offset_v_ok layout(destination_offset_a,destination_offset_s,destination_offset_d,destination_offset_first,destination_offset_cut,destination_offset_nbits,destination_offset_len) invalid()
+block layout(layout_a:mutbuf,layout_s:u64,layout_d:u64,layout_first:u64,layout_cut:u64,layout_nbits:u64,layout_len:u64)
+  layout_v_mask:u64 = const() {"value":63}
+  layout_v_log:u64 = const() {"value":6}
+  layout_v_wb:u64 = const() {"value":8}
+  layout_v_round:u64 = int.add.wrap(layout_nbits,layout_v_mask)
+  layout_v_words:u64 = int.shr.checked(layout_v_round,layout_v_log)
+  layout_v_n:u64 = int.mul.wrap(layout_v_words,layout_v_wb)
+  layout_v_fw:u64 = int.shr.checked(layout_first,layout_v_log)
+  layout_v_fb:u64 = int.mul.wrap(layout_v_fw,layout_v_wb)
+  layout_v_rem:u64 = bit.and(layout_first,layout_v_mask)
+  layout_v_need:u64 = int.add.wrap(layout_v_fb,layout_v_wb)
+  layout_v_final:u64 = int.add.wrap(layout_d,layout_v_fb)
+  layout_v_sl:u64 = int.sub.wrap(layout_len,layout_s)
+  layout_v_dl:u64 = int.sub.wrap(layout_len,layout_d)
+  layout_v_ok:bool = compare.ge(layout_v_sl,layout_v_n)
+  branch layout_v_ok destination_prefix(layout_a,layout_s,layout_d,layout_cut,layout_v_n,layout_v_final,layout_v_rem,layout_v_need,layout_v_sl,layout_v_dl) invalid()
+block destination_prefix(destination_prefix_a:mutbuf,destination_prefix_s:u64,destination_prefix_d:u64,destination_prefix_cut:u64,destination_prefix_n:u64,destination_prefix_final:u64,destination_prefix_rem:u64,destination_prefix_need:u64,destination_prefix_source_left:u64,destination_prefix_dest_left:u64)
+  destination_prefix_v_ok:bool = compare.ge(destination_prefix_dest_left,destination_prefix_n)
+  branch destination_prefix_v_ok final_extent(destination_prefix_a,destination_prefix_s,destination_prefix_d,destination_prefix_cut,destination_prefix_n,destination_prefix_final,destination_prefix_rem,destination_prefix_need,destination_prefix_source_left,destination_prefix_dest_left) invalid()
+block final_extent(final_extent_a:mutbuf,final_extent_s:u64,final_extent_d:u64,final_extent_cut:u64,final_extent_n:u64,final_extent_final:u64,final_extent_rem:u64,final_extent_need:u64,final_extent_source_left:u64,final_extent_dest_left:u64)
+  final_extent_v_ok:bool = compare.ge(final_extent_dest_left,final_extent_need)
+  branch final_extent_v_ok keep_test(final_extent_a,final_extent_s,final_extent_d,final_extent_cut,final_extent_n,final_extent_final,final_extent_rem,final_extent_need,final_extent_source_left,final_extent_dest_left) invalid()
+block keep_test(keep_test_a:mutbuf,keep_test_s:u64,keep_test_d:u64,keep_test_cut:u64,keep_test_n:u64,keep_test_final:u64,keep_test_rem:u64,keep_test_need:u64,keep_test_source_left:u64,keep_test_dest_left:u64)
+  keep_test_v_zero:u64 = const() {"value":0}
+  keep_test_v_empty:bool = compare.eq(keep_test_rem,keep_test_v_zero)
+  branch keep_test_v_empty copy_gate(keep_test_a,keep_test_s,keep_test_d,keep_test_cut,keep_test_n,keep_test_final,keep_test_rem,keep_test_v_zero) keep_extent(keep_test_a,keep_test_s,keep_test_d,keep_test_cut,keep_test_n,keep_test_final,keep_test_rem,keep_test_need,keep_test_source_left,keep_test_dest_left)
+block keep_extent(keep_extent_a:mutbuf,keep_extent_s:u64,keep_extent_d:u64,keep_extent_cut:u64,keep_extent_n:u64,keep_extent_final:u64,keep_extent_rem:u64,keep_extent_need:u64,keep_extent_source_left:u64,keep_extent_dest_left:u64)
+  keep_extent_v_ok:bool = compare.ge(keep_extent_source_left,keep_extent_need)
+  branch keep_extent_v_ok keep_setup(keep_extent_a,keep_extent_s,keep_extent_d,keep_extent_cut,keep_extent_n,keep_extent_final,keep_extent_rem) invalid()
+block keep_setup(keep_setup_a:mutbuf,keep_setup_s:u64,keep_setup_d:u64,keep_setup_cut:u64,keep_setup_n:u64,keep_setup_final:u64,keep_setup_rem:u64)
+  keep_setup_v_wb:u64 = const() {"value":8}
+  keep_setup_v_fb:u64 = int.sub.wrap(keep_setup_final,keep_setup_d)
+  keep_setup_v_address:u64 = int.add.wrap(keep_setup_s,keep_setup_v_fb)
+  keep_setup_v_at:usize = int.cast(keep_setup_v_address) {"mode":"wrap"}
+  keep_setup_v_end64:u64 = int.add.wrap(keep_setup_v_address,keep_setup_v_wb)
+  keep_setup_v_end:usize = int.cast(keep_setup_v_end64) {"mode":"wrap"}
+  keep_setup_v_zero:u64 = const() {"value":0}
+  jump keep_read(keep_setup_a,keep_setup_s,keep_setup_d,keep_setup_cut,keep_setup_n,keep_setup_final,keep_setup_rem,keep_setup_v_at,keep_setup_v_end,keep_setup_v_zero,keep_setup_v_zero)
+block keep_read(keep_read_a:mutbuf,keep_read_s:u64,keep_read_d:u64,keep_read_cut:u64,keep_read_n:u64,keep_read_final:u64,keep_read_rem:u64,keep_read_at:usize,keep_read_end:usize,keep_read_acc:u64,keep_read_shift:u64)
+  keep_read_v_byte:u8 = buffer.load(keep_read_a,keep_read_at)
+  keep_read_v_wide:u64 = int.cast(keep_read_v_byte) {"mode":"wrap"}
+  keep_read_v_shifted:u64 = int.shl.checked(keep_read_v_wide,keep_read_shift)
+  keep_read_v_acc:u64 = bit.or(keep_read_acc,keep_read_v_shifted)
+  keep_read_v_one:usize = const() {"value":1}
+  keep_read_v_eight:u64 = const() {"value":8}
+  keep_read_v_next:usize = int.add.wrap(keep_read_at,keep_read_v_one)
+  keep_read_v_shift:u64 = int.add.wrap(keep_read_shift,keep_read_v_eight)
+  keep_read_v_more:bool = compare.lt(keep_read_v_next,keep_read_end)
+  branch keep_read_v_more keep_read(keep_read_a,keep_read_s,keep_read_d,keep_read_cut,keep_read_n,keep_read_final,keep_read_rem,keep_read_v_next,keep_read_end,keep_read_v_acc,keep_read_v_shift) keep_mask(keep_read_a,keep_read_s,keep_read_d,keep_read_cut,keep_read_n,keep_read_final,keep_read_rem,keep_read_v_acc)
+block keep_mask(keep_mask_a:mutbuf,keep_mask_s:u64,keep_mask_d:u64,keep_mask_cut:u64,keep_mask_n:u64,keep_mask_final:u64,keep_mask_rem:u64,keep_mask_acc:u64)
+  keep_mask_v_one:u64 = const() {"value":1}
+  keep_mask_v_power:u64 = int.shl.checked(keep_mask_v_one,keep_mask_rem)
+  keep_mask_v_mask:u64 = int.sub.wrap(keep_mask_v_power,keep_mask_v_one)
+  keep_mask_v_keep:u64 = bit.and(keep_mask_acc,keep_mask_v_mask)
+  jump copy_gate(keep_mask_a,keep_mask_s,keep_mask_d,keep_mask_cut,keep_mask_n,keep_mask_final,keep_mask_rem,keep_mask_v_keep)
+block copy_gate(copy_gate_a:mutbuf,copy_gate_s:u64,copy_gate_d:u64,copy_gate_cut:u64,copy_gate_n:u64,copy_gate_final:u64,copy_gate_rem:u64,copy_gate_keep:u64)
+  copy_gate_v_zero:u64 = const() {"value":0}
+  copy_gate_v_empty:bool = compare.eq(copy_gate_n,copy_gate_v_zero)
+  copy_gate_v_final:usize = int.cast(copy_gate_final) {"mode":"wrap"}
+  branch copy_gate_v_empty final_setup(copy_gate_a,copy_gate_v_final,copy_gate_rem,copy_gate_keep) copy_arithmetic(copy_gate_a,copy_gate_s,copy_gate_d,copy_gate_cut,copy_gate_n,copy_gate_final,copy_gate_rem,copy_gate_keep)
+block copy_arithmetic(copy_arithmetic_a:mutbuf,copy_arithmetic_s:u64,copy_arithmetic_d:u64,copy_arithmetic_cut:u64,copy_arithmetic_n:u64,copy_arithmetic_final:u64,copy_arithmetic_rem:u64,copy_arithmetic_keep:u64)
+  copy_arithmetic_v_magic:u64 = const() {"value":2863311531}
+  copy_arithmetic_v_prod:u64 = int.mul.wrap(copy_arithmetic_n,copy_arithmetic_v_magic)
+  copy_arithmetic_v_sh:u64 = const() {"value":33}
+  copy_arithmetic_v_groups:u64 = int.shr.checked(copy_arithmetic_v_prod,copy_arithmetic_v_sh)
+  copy_arithmetic_v_three:u64 = const() {"value":3}
+  copy_arithmetic_v_bulk:u64 = int.mul.wrap(copy_arithmetic_v_groups,copy_arithmetic_v_three)
+  copy_arithmetic_v_tail:u64 = int.sub.wrap(copy_arithmetic_n,copy_arithmetic_v_bulk)
+  copy_arithmetic_v_s:usize = int.cast(copy_arithmetic_s) {"mode":"wrap"}
+  copy_arithmetic_v_d:usize = int.cast(copy_arithmetic_d) {"mode":"wrap"}
+  copy_arithmetic_v_bulk_i:usize = int.cast(copy_arithmetic_v_bulk) {"mode":"wrap"}
+  copy_arithmetic_v_tail_i:usize = int.cast(copy_arithmetic_v_tail) {"mode":"wrap"}
+  copy_arithmetic_v_end64:u64 = int.add.wrap(copy_arithmetic_d,copy_arithmetic_n)
+  copy_arithmetic_v_end:usize = int.cast(copy_arithmetic_v_end64) {"mode":"wrap"}
+  copy_arithmetic_v_final:usize = int.cast(copy_arithmetic_final) {"mode":"wrap"}
+  jump copy_direction(copy_arithmetic_a,copy_arithmetic_v_s,copy_arithmetic_v_d,copy_arithmetic_v_bulk_i,copy_arithmetic_v_tail_i,copy_arithmetic_v_end,copy_arithmetic_v_final,copy_arithmetic_rem,copy_arithmetic_keep,copy_arithmetic_cut)
+block copy_direction(copy_direction_a:mutbuf,copy_direction_s:usize,copy_direction_d:usize,copy_direction_bulk:usize,copy_direction_tail:usize,copy_direction_end:usize,copy_direction_final:usize,copy_direction_rem:u64,copy_direction_keep:u64,copy_direction_cut:u64)
+  copy_direction_v_forward:bool = compare.le(copy_direction_d,copy_direction_s)
+  branch copy_direction_v_forward forward_setup(copy_direction_a,copy_direction_s,copy_direction_d,copy_direction_bulk,copy_direction_tail,copy_direction_end,copy_direction_final,copy_direction_rem,copy_direction_keep,copy_direction_cut) backward_setup(copy_direction_a,copy_direction_s,copy_direction_d,copy_direction_bulk,copy_direction_tail,copy_direction_end,copy_direction_final,copy_direction_rem,copy_direction_keep,copy_direction_cut)
+block forward_setup(forward_setup_a:mutbuf,forward_setup_s:usize,forward_setup_d:usize,forward_setup_bulk:usize,forward_setup_tail:usize,forward_setup_end:usize,forward_setup_final:usize,forward_setup_rem:u64,forward_setup_keep:u64,forward_setup_cut:u64)
+  forward_setup_v_stop:usize = int.add.wrap(forward_setup_s,forward_setup_bulk)
+  forward_setup_v_one:usize = const() {"value":1}
+  jump copy_forward(forward_setup_a,forward_setup_s,forward_setup_d,forward_setup_v_stop,forward_setup_tail,forward_setup_end,forward_setup_final,forward_setup_rem,forward_setup_keep,forward_setup_cut,forward_setup_v_one)
+block backward_setup(backward_setup_a:mutbuf,backward_setup_s:usize,backward_setup_d:usize,backward_setup_bulk:usize,backward_setup_tail:usize,backward_setup_end:usize,backward_setup_final:usize,backward_setup_rem:u64,backward_setup_keep:u64,backward_setup_cut:u64)
+  backward_setup_v_n:usize = int.sub.wrap(backward_setup_end,backward_setup_d)
+  backward_setup_v_se:usize = int.add.wrap(backward_setup_s,backward_setup_v_n)
+  backward_setup_v_one:usize = const() {"value":1}
+  backward_setup_v_sc:usize = int.sub.wrap(backward_setup_v_se,backward_setup_v_one)
+  backward_setup_v_dc:usize = int.sub.wrap(backward_setup_end,backward_setup_v_one)
+  backward_setup_v_stop:usize = int.sub.wrap(backward_setup_v_sc,backward_setup_bulk)
+  jump copy_backward(backward_setup_a,backward_setup_v_sc,backward_setup_v_dc,backward_setup_v_stop,backward_setup_tail,backward_setup_end,backward_setup_final,backward_setup_rem,backward_setup_keep,backward_setup_cut,backward_setup_v_one)
+block copy_forward(copy_forward_a:mutbuf,copy_forward_sc:usize,copy_forward_dc:usize,copy_forward_stop:usize,copy_forward_tail:usize,copy_forward_end:usize,copy_forward_final:usize,copy_forward_rem:u64,copy_forward_keep:u64,copy_forward_cut:u64,copy_forward_one:usize)
+  copy_forward_v_byte0:u8 = buffer.load(copy_forward_a,copy_forward_sc)
+  _ = buffer.store(copy_forward_a,copy_forward_dc,copy_forward_v_byte0)
+  copy_forward_v_src0:usize = int.add.wrap(copy_forward_sc,copy_forward_one)
+  copy_forward_v_dst0:usize = int.add.wrap(copy_forward_dc,copy_forward_one)
+  copy_forward_v_byte1:u8 = buffer.load(copy_forward_a,copy_forward_v_src0)
+  _ = buffer.store(copy_forward_a,copy_forward_v_dst0,copy_forward_v_byte1)
+  copy_forward_v_src1:usize = int.add.wrap(copy_forward_v_src0,copy_forward_one)
+  copy_forward_v_dst1:usize = int.add.wrap(copy_forward_v_dst0,copy_forward_one)
+  copy_forward_v_byte2:u8 = buffer.load(copy_forward_a,copy_forward_v_src1)
+  _ = buffer.store(copy_forward_a,copy_forward_v_dst1,copy_forward_v_byte2)
+  copy_forward_v_src2:usize = int.add.wrap(copy_forward_v_src1,copy_forward_one)
+  copy_forward_v_dst2:usize = int.add.wrap(copy_forward_v_dst1,copy_forward_one)
+  copy_forward_v_more:bool = compare.ne(copy_forward_v_src2,copy_forward_stop)
+  branch copy_forward_v_more copy_forward(copy_forward_a,copy_forward_v_src2,copy_forward_v_dst2,copy_forward_stop,copy_forward_tail,copy_forward_end,copy_forward_final,copy_forward_rem,copy_forward_keep,copy_forward_cut,copy_forward_one) forward_tail_check(copy_forward_a,copy_forward_v_src2,copy_forward_v_dst2,copy_forward_tail,copy_forward_end,copy_forward_final,copy_forward_rem,copy_forward_keep,copy_forward_cut,copy_forward_one)
+block forward_tail_check(forward_tail_check_a:mutbuf,forward_tail_check_sc:usize,forward_tail_check_dc:usize,forward_tail_check_tail:usize,forward_tail_check_end:usize,forward_tail_check_final:usize,forward_tail_check_rem:u64,forward_tail_check_keep:u64,forward_tail_check_cut:u64,forward_tail_check_one:usize)
+  forward_tail_check_v_zero:usize = const() {"value":0}
+  forward_tail_check_v_done:bool = compare.eq(forward_tail_check_tail,forward_tail_check_v_zero)
+  branch forward_tail_check_v_done shift_gate(forward_tail_check_a,forward_tail_check_final,forward_tail_check_end,forward_tail_check_rem,forward_tail_check_keep,forward_tail_check_cut) forward_tail(forward_tail_check_a,forward_tail_check_sc,forward_tail_check_dc,forward_tail_check_tail,forward_tail_check_end,forward_tail_check_final,forward_tail_check_rem,forward_tail_check_keep,forward_tail_check_cut,forward_tail_check_one)
+block forward_tail(forward_tail_a:mutbuf,forward_tail_sc:usize,forward_tail_dc:usize,forward_tail_tail:usize,forward_tail_end:usize,forward_tail_final:usize,forward_tail_rem:u64,forward_tail_keep:u64,forward_tail_cut:u64,forward_tail_one:usize)
+  forward_tail_v_byte:u8 = buffer.load(forward_tail_a,forward_tail_sc)
+  _ = buffer.store(forward_tail_a,forward_tail_dc,forward_tail_v_byte)
+  forward_tail_v_sc:usize = int.add.wrap(forward_tail_sc,forward_tail_one)
+  forward_tail_v_dc:usize = int.add.wrap(forward_tail_dc,forward_tail_one)
+  forward_tail_v_tail:usize = int.sub.wrap(forward_tail_tail,forward_tail_one)
+  forward_tail_v_zero:usize = const() {"value":0}
+  forward_tail_v_more:bool = compare.ne(forward_tail_v_tail,forward_tail_v_zero)
+  branch forward_tail_v_more forward_tail(forward_tail_a,forward_tail_v_sc,forward_tail_v_dc,forward_tail_v_tail,forward_tail_end,forward_tail_final,forward_tail_rem,forward_tail_keep,forward_tail_cut,forward_tail_one) shift_gate(forward_tail_a,forward_tail_final,forward_tail_end,forward_tail_rem,forward_tail_keep,forward_tail_cut)
+block copy_backward(copy_backward_a:mutbuf,copy_backward_sc:usize,copy_backward_dc:usize,copy_backward_stop:usize,copy_backward_tail:usize,copy_backward_end:usize,copy_backward_final:usize,copy_backward_rem:u64,copy_backward_keep:u64,copy_backward_cut:u64,copy_backward_one:usize)
+  copy_backward_v_byte0:u8 = buffer.load(copy_backward_a,copy_backward_sc)
+  _ = buffer.store(copy_backward_a,copy_backward_dc,copy_backward_v_byte0)
+  copy_backward_v_src0:usize = int.sub.wrap(copy_backward_sc,copy_backward_one)
+  copy_backward_v_dst0:usize = int.sub.wrap(copy_backward_dc,copy_backward_one)
+  copy_backward_v_byte1:u8 = buffer.load(copy_backward_a,copy_backward_v_src0)
+  _ = buffer.store(copy_backward_a,copy_backward_v_dst0,copy_backward_v_byte1)
+  copy_backward_v_src1:usize = int.sub.wrap(copy_backward_v_src0,copy_backward_one)
+  copy_backward_v_dst1:usize = int.sub.wrap(copy_backward_v_dst0,copy_backward_one)
+  copy_backward_v_byte2:u8 = buffer.load(copy_backward_a,copy_backward_v_src1)
+  _ = buffer.store(copy_backward_a,copy_backward_v_dst1,copy_backward_v_byte2)
+  copy_backward_v_src2:usize = int.sub.wrap(copy_backward_v_src1,copy_backward_one)
+  copy_backward_v_dst2:usize = int.sub.wrap(copy_backward_v_dst1,copy_backward_one)
+  copy_backward_v_more:bool = compare.ne(copy_backward_v_src2,copy_backward_stop)
+  branch copy_backward_v_more copy_backward(copy_backward_a,copy_backward_v_src2,copy_backward_v_dst2,copy_backward_stop,copy_backward_tail,copy_backward_end,copy_backward_final,copy_backward_rem,copy_backward_keep,copy_backward_cut,copy_backward_one) backward_tail_check(copy_backward_a,copy_backward_v_src2,copy_backward_v_dst2,copy_backward_tail,copy_backward_end,copy_backward_final,copy_backward_rem,copy_backward_keep,copy_backward_cut,copy_backward_one)
+block backward_tail_check(backward_tail_check_a:mutbuf,backward_tail_check_sc:usize,backward_tail_check_dc:usize,backward_tail_check_tail:usize,backward_tail_check_end:usize,backward_tail_check_final:usize,backward_tail_check_rem:u64,backward_tail_check_keep:u64,backward_tail_check_cut:u64,backward_tail_check_one:usize)
+  backward_tail_check_v_zero:usize = const() {"value":0}
+  backward_tail_check_v_done:bool = compare.eq(backward_tail_check_tail,backward_tail_check_v_zero)
+  branch backward_tail_check_v_done shift_gate(backward_tail_check_a,backward_tail_check_final,backward_tail_check_end,backward_tail_check_rem,backward_tail_check_keep,backward_tail_check_cut) backward_tail(backward_tail_check_a,backward_tail_check_sc,backward_tail_check_dc,backward_tail_check_tail,backward_tail_check_end,backward_tail_check_final,backward_tail_check_rem,backward_tail_check_keep,backward_tail_check_cut,backward_tail_check_one)
+block backward_tail(backward_tail_a:mutbuf,backward_tail_sc:usize,backward_tail_dc:usize,backward_tail_tail:usize,backward_tail_end:usize,backward_tail_final:usize,backward_tail_rem:u64,backward_tail_keep:u64,backward_tail_cut:u64,backward_tail_one:usize)
+  backward_tail_v_byte:u8 = buffer.load(backward_tail_a,backward_tail_sc)
+  _ = buffer.store(backward_tail_a,backward_tail_dc,backward_tail_v_byte)
+  backward_tail_v_sc:usize = int.sub.wrap(backward_tail_sc,backward_tail_one)
+  backward_tail_v_dc:usize = int.sub.wrap(backward_tail_dc,backward_tail_one)
+  backward_tail_v_tail:usize = int.sub.wrap(backward_tail_tail,backward_tail_one)
+  backward_tail_v_zero:usize = const() {"value":0}
+  backward_tail_v_more:bool = compare.ne(backward_tail_v_tail,backward_tail_v_zero)
+  branch backward_tail_v_more backward_tail(backward_tail_a,backward_tail_v_sc,backward_tail_v_dc,backward_tail_v_tail,backward_tail_end,backward_tail_final,backward_tail_rem,backward_tail_keep,backward_tail_cut,backward_tail_one) shift_gate(backward_tail_a,backward_tail_final,backward_tail_end,backward_tail_rem,backward_tail_keep,backward_tail_cut)
+block shift_gate(shift_gate_a:mutbuf,shift_gate_final:usize,shift_gate_end:usize,shift_gate_rem:u64,shift_gate_keep:u64,shift_gate_cut:u64)
+  shift_gate_v_active:bool = compare.lt(shift_gate_final,shift_gate_end)
+  branch shift_gate_v_active shift_cut_check(shift_gate_a,shift_gate_final,shift_gate_end,shift_gate_rem,shift_gate_keep,shift_gate_cut) final_setup(shift_gate_a,shift_gate_final,shift_gate_rem,shift_gate_keep)
+block shift_cut_check(shift_cut_check_a:mutbuf,shift_cut_check_final:usize,shift_cut_check_end:usize,shift_cut_check_rem:u64,shift_cut_check_keep:u64,shift_cut_check_cut:u64)
+  shift_cut_check_v_zero:u64 = const() {"value":0}
+  shift_cut_check_v_none:bool = compare.eq(shift_cut_check_cut,shift_cut_check_v_zero)
+  branch shift_cut_check_v_none final_setup(shift_cut_check_a,shift_cut_check_final,shift_cut_check_rem,shift_cut_check_keep) shift_setup(shift_cut_check_a,shift_cut_check_final,shift_cut_check_end,shift_cut_check_rem,shift_cut_check_keep,shift_cut_check_cut)
+block shift_setup(shift_setup_a:mutbuf,shift_setup_final:usize,shift_setup_end:usize,shift_setup_rem:u64,shift_setup_keep:u64,shift_setup_cut:u64)
+  shift_setup_v_n:usize = int.sub.wrap(shift_setup_end,shift_setup_final)
+  shift_setup_v_wide:u64 = int.cast(shift_setup_v_n) {"mode":"wrap"}
+  shift_setup_v_three:u64 = const() {"value":3}
+  shift_setup_v_bits:u64 = int.shl.checked(shift_setup_v_wide,shift_setup_v_three)
+  shift_setup_v_zero:bool = compare.ge(shift_setup_cut,shift_setup_v_bits)
+  branch shift_setup_v_zero zero_setup(shift_setup_a,shift_setup_final,shift_setup_end,shift_setup_rem,shift_setup_keep) right_setup(shift_setup_a,shift_setup_final,shift_setup_end,shift_setup_rem,shift_setup_keep,shift_setup_cut)
+block zero_setup(zero_setup_a:mutbuf,zero_setup_final:usize,zero_setup_end:usize,zero_setup_rem:u64,zero_setup_keep:u64)
+  zero_setup_v_zero:u8 = const() {"value":0}
+  zero_setup_v_one:usize = const() {"value":1}
+  jump zero_loop(zero_setup_a,zero_setup_final,zero_setup_end,zero_setup_final,zero_setup_rem,zero_setup_keep,zero_setup_v_zero,zero_setup_v_one)
+block zero_loop(zero_loop_a:mutbuf,zero_loop_at:usize,zero_loop_end:usize,zero_loop_final:usize,zero_loop_rem:u64,zero_loop_keep:u64,zero_loop_zero:u8,zero_loop_one:usize)
+  _ = buffer.store(zero_loop_a,zero_loop_at,zero_loop_zero)
+  zero_loop_v_next:usize = int.add.wrap(zero_loop_at,zero_loop_one)
+  zero_loop_v_more:bool = compare.lt(zero_loop_v_next,zero_loop_end)
+  branch zero_loop_v_more zero_loop(zero_loop_a,zero_loop_v_next,zero_loop_end,zero_loop_final,zero_loop_rem,zero_loop_keep,zero_loop_zero,zero_loop_one) final_setup(zero_loop_a,zero_loop_final,zero_loop_rem,zero_loop_keep)
+block right_setup(right_setup_a:mutbuf,right_setup_final:usize,right_setup_end:usize,right_setup_rem:u64,right_setup_keep:u64,right_setup_cut:u64)
+  right_setup_v_three:u64 = const() {"value":3}
+  right_setup_v_seven:u64 = const() {"value":7}
+  right_setup_v_eight:u64 = const() {"value":8}
+  right_setup_v_off:u64 = int.shr.checked(right_setup_cut,right_setup_v_three)
+  right_setup_v_rem:u64 = bit.and(right_setup_cut,right_setup_v_seven)
+  right_setup_v_back:u64 = int.sub.wrap(right_setup_v_eight,right_setup_v_rem)
+  right_setup_v_off_i:usize = int.cast(right_setup_v_off) {"mode":"wrap"}
+  right_setup_v_at:usize = int.add.wrap(right_setup_final,right_setup_v_off_i)
+  right_setup_v_byte:u8 = buffer.load(right_setup_a,right_setup_v_at)
+  right_setup_v_prev:u64 = int.cast(right_setup_v_byte) {"mode":"wrap"}
+  right_setup_v_one:usize = const() {"value":1}
+  right_setup_v_next:usize = int.add.wrap(right_setup_v_at,right_setup_v_one)
+  right_setup_v_more:bool = compare.lt(right_setup_v_next,right_setup_end)
+  branch right_setup_v_more right_loop(right_setup_a,right_setup_v_next,right_setup_final,right_setup_end,right_setup_rem,right_setup_keep,right_setup_final,right_setup_v_rem,right_setup_v_back,right_setup_v_prev,right_setup_v_one) right_last(right_setup_a,right_setup_final,right_setup_end,right_setup_rem,right_setup_keep,right_setup_final,right_setup_v_rem,right_setup_v_prev,right_setup_v_one)
+block right_loop(right_loop_a:mutbuf,right_loop_src:usize,right_loop_dst:usize,right_loop_end:usize,right_loop_firstrem:u64,right_loop_keep:u64,right_loop_final:usize,right_loop_shift:u64,right_loop_back:u64,right_loop_prev:u64,right_loop_one:usize)
+  right_loop_v_byte:u8 = buffer.load(right_loop_a,right_loop_src)
+  right_loop_v_wide:u64 = int.cast(right_loop_v_byte) {"mode":"wrap"}
+  right_loop_v_lo:u64 = int.shr.checked(right_loop_prev,right_loop_shift)
+  right_loop_v_hi:u64 = int.shl.checked(right_loop_v_wide,right_loop_back)
+  right_loop_v_both:u64 = bit.or(right_loop_v_lo,right_loop_v_hi)
+  right_loop_v_out:u8 = int.cast(right_loop_v_both) {"mode":"wrap"}
+  _ = buffer.store(right_loop_a,right_loop_dst,right_loop_v_out)
+  right_loop_v_sn:usize = int.add.wrap(right_loop_src,right_loop_one)
+  right_loop_v_dn:usize = int.add.wrap(right_loop_dst,right_loop_one)
+  right_loop_v_more:bool = compare.lt(right_loop_v_sn,right_loop_end)
+  branch right_loop_v_more right_loop(right_loop_a,right_loop_v_sn,right_loop_v_dn,right_loop_end,right_loop_firstrem,right_loop_keep,right_loop_final,right_loop_shift,right_loop_back,right_loop_v_wide,right_loop_one) right_last(right_loop_a,right_loop_v_dn,right_loop_end,right_loop_firstrem,right_loop_keep,right_loop_final,right_loop_shift,right_loop_v_wide,right_loop_one)
+block right_last(right_last_a:mutbuf,right_last_dst:usize,right_last_end:usize,right_last_firstrem:u64,right_last_keep:u64,right_last_final:usize,right_last_shift:u64,right_last_prev:u64,right_last_one:usize)
+  right_last_v_lo:u64 = int.shr.checked(right_last_prev,right_last_shift)
+  right_last_v_out:u8 = int.cast(right_last_v_lo) {"mode":"wrap"}
+  _ = buffer.store(right_last_a,right_last_dst,right_last_v_out)
+  right_last_v_next:usize = int.add.wrap(right_last_dst,right_last_one)
+  right_last_v_more:bool = compare.lt(right_last_v_next,right_last_end)
+  right_last_v_zero:u8 = const() {"value":0}
+  branch right_last_v_more zero_loop(right_last_a,right_last_v_next,right_last_end,right_last_final,right_last_firstrem,right_last_keep,right_last_v_zero,right_last_one) final_setup(right_last_a,right_last_final,right_last_firstrem,right_last_keep)
+block final_setup(final_setup_a:mutbuf,final_setup_final:usize,final_setup_rem:u64,final_setup_keep:u64)
+  final_setup_v_wb:usize = const() {"value":8}
+  final_setup_v_end:usize = int.add.wrap(final_setup_final,final_setup_v_wb)
+  final_setup_v_zero:u64 = const() {"value":0}
+  jump final_read(final_setup_a,final_setup_final,final_setup_v_end,final_setup_v_zero,final_setup_v_zero,final_setup_final,final_setup_rem,final_setup_keep)
+block final_read(final_read_a:mutbuf,final_read_at:usize,final_read_end:usize,final_read_acc:u64,final_read_shift:u64,final_read_final:usize,final_read_rem:u64,final_read_keep:u64)
+  final_read_v_byte:u8 = buffer.load(final_read_a,final_read_at)
+  final_read_v_wide:u64 = int.cast(final_read_v_byte) {"mode":"wrap"}
+  final_read_v_sh:u64 = int.shl.checked(final_read_v_wide,final_read_shift)
+  final_read_v_acc:u64 = bit.or(final_read_acc,final_read_v_sh)
+  final_read_v_one:usize = const() {"value":1}
+  final_read_v_eight:u64 = const() {"value":8}
+  final_read_v_next:usize = int.add.wrap(final_read_at,final_read_v_one)
+  final_read_v_shift:u64 = int.add.wrap(final_read_shift,final_read_v_eight)
+  final_read_v_more:bool = compare.lt(final_read_v_next,final_read_end)
+  branch final_read_v_more final_read(final_read_a,final_read_v_next,final_read_end,final_read_v_acc,final_read_v_shift,final_read_final,final_read_rem,final_read_keep) final_mask(final_read_a,final_read_final,final_read_end,final_read_v_acc,final_read_rem,final_read_keep)
+block final_mask(final_mask_a:mutbuf,final_mask_final:usize,final_mask_end:usize,final_mask_acc:u64,final_mask_rem:u64,final_mask_keep:u64)
+  final_mask_v_all:u64 = const() {"value":18446744073709551615}
+  final_mask_v_mask:u64 = int.shl.checked(final_mask_v_all,final_mask_rem)
+  final_mask_v_high:u64 = bit.and(final_mask_acc,final_mask_v_mask)
+  final_mask_v_value:u64 = bit.or(final_mask_v_high,final_mask_keep)
+  final_mask_v_one:usize = const() {"value":1}
+  final_mask_v_eight:u64 = const() {"value":8}
+  jump final_write(final_mask_a,final_mask_final,final_mask_end,final_mask_v_value,final_mask_v_one,final_mask_v_eight)
+block final_write(final_write_a:mutbuf,final_write_at:usize,final_write_end:usize,final_write_word:u64,final_write_one:usize,final_write_eight:u64)
+  final_write_v_byte:u8 = int.cast(final_write_word) {"mode":"wrap"}
+  _ = buffer.store(final_write_a,final_write_at,final_write_v_byte)
+  final_write_v_word:u64 = int.shr.checked(final_write_word,final_write_eight)
+  final_write_v_next:usize = int.add.wrap(final_write_at,final_write_one)
+  final_write_v_more:bool = compare.lt(final_write_v_next,final_write_end)
+  branch final_write_v_more final_write(final_write_a,final_write_v_next,final_write_end,final_write_v_word,final_write_one,final_write_eight) success()
+block success()
+  success_v_return:u64 = const() {"value":0}
+  ret(success_v_return)
+block invalid()
+  invalid_v_return:u64 = const() {"value":18446744073709551594}
+  ret(invalid_v_return)
+end

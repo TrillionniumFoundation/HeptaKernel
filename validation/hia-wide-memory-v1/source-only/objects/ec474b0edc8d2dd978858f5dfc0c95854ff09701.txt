@@ -1,0 +1,43 @@
+function makeOntoFusedIoMath(M){
+ const max=(1n<<64n)-1n;
+ function group(input,fused=true){
+  const a=Uint8Array.from(input.arena),events=[],read=p=>{const v=a[p];if(v===undefined)throw Error("group byte extent");events.push(["load",p,v]);return v;},write=(p,v)=>{if(p<0||p>=a.length)throw Error("group byte extent");a[p]=v;events.push(["store",p,v]);};
+  const load8=p=>{let v=0n;if(fused){for(let i=7;i>=0;i--)v+=BigInt(read(p+i))<<(8n*BigInt(i));}else for(let i=7;i>=0;i--)v=(v<<8n)|BigInt(read(p+i));return v;};
+  const mask=load8(input.relative);
+  if(mask!==0n){
+   let x=load8(input.original);
+   if(input.offset)x=(x>>BigInt(input.offset))|(BigInt(read(input.original+8))<<BigInt(64-input.offset));
+   x&=max;const value=fused?M.direct(x,mask,64):M.apply(x,M.plan(mask,64));
+   for(let i=0;i<8;i++)write(input.destination+i,Number((value>>BigInt(8*i))&255n));
+  }
+  return{arena:Array.from(a),events,returned_mask:String(mask)};
+ }
+ function ontoFused(input){
+  const{word_bits:W,destination:d,original:o,relative:r,bits:N}=input,a=Uint8Array.from(input.arena),events=[];
+  if(d===o||N===0)return{arena:Array.from(a),events,visits:0,groups:0,fallback_bytes:0,fused_groups:0};
+  const B=Math.ceil(N/W)*(W/8),read=at=>{if(!Number.isInteger(at)||at<0||at>=a.length)throw Error("model load extent");const v=a[at];if(input.trace)events.push(["load",at,v]);return v;},write=(at,v)=>{if(at<d||at>=d+B)throw Error("model store extent");a[at]=v;if(input.trace)events.push(["store",at,v]);};
+  for(let j=0;j<B;j++)write(d+j,0);
+  const load8=at=>{let x=0n;for(let b=7;b>=0;b--)x=(x<<8n)|BigInt(read(at+b));return x;};
+  let j=0,m=0,groups=0,fusedGroups=0,fallback=0;
+  const single=mask=>{const k=M.count(mask);if(k){const at=o+Math.floor(m/8),off=m%8,left=8-off;let x=read(at)>>>off;if(k>left)x|=read(at+1)<<left;write(d+j,Number(M.direct(BigInt(x&255),BigInt(mask),8)));m+=k;}j++;fallback++;};
+  while(j*8<N){
+   const relativeSafe=d<=r||d-r>=8,strongOriginalSafe=d<o||m+64<=8*(j+d-o);
+   if(N-j*8>=64&&relativeSafe&&strongOriginalSafe){
+    const mask=load8(r+j);
+    if(mask!==0n){const at=o+Math.floor(m/8),off=m%8;let x=load8(at);if(off)x=(x>>BigInt(off))|(BigInt(read(at+8))<<BigInt(64-off));const v=M.direct(x&max,mask,64);for(let b=0;b<8;b++)write(d+j+b,Number((v>>BigInt(8*b))&255n));}
+    m+=M.count(mask);j+=8;groups++;fusedGroups++;continue;
+   }
+   if(N-j*8>=64&&relativeSafe){
+    const mask=load8(r+j),k=M.count(mask),safeOriginal=d<o||m+k<=8*(j+d-o);
+    if(k===0||safeOriginal){
+     if(k){const at=o+Math.floor(m/8),off=m%8;let x=load8(at);if(off)x=(x>>BigInt(off))|(BigInt(read(at+8))<<BigInt(64-off));const v=M.apply(x,M.plan(mask,64));for(let b=0;b<8;b++)write(d+j+b,Number((v>>BigInt(8*b))&255n));}
+     m+=k;j+=8;groups++;continue;
+    }
+    single(Number(mask&255n));continue;
+   }
+   const width=Math.min(8,N-j*8),mask=read(r+j)&((1<<width)-1);single(mask);
+  }
+  return{arena:Array.from(a),events,visits:m,groups,fallback_bytes:fallback,fused_groups:fusedGroups};
+ }
+ return{group,ontoFused};
+}

@@ -1,0 +1,78 @@
+function reviewWideMemoryCandidatePackage(T,I){
+"use strict";
+const PINS={
+  "schema": "28a7de9d1317a720f09e066427631b957bfdf16b",
+  "opcodes": "eb2d086258503e6e4e9b5aa16ccb059eebe1d4b3",
+  "assembly": "aa4462d5ee8cd29df1a9cd9762e1edcb6dd00a3f",
+  "runtime": "dd24880949eef55aa7516ddafe9e023c09ec48d6",
+  "policy_generator": "52b9cd5811cb21b51ad7270e69e32d8f2a9f5d63",
+  "overlay": "53524b17d126dce551c69d81f4610210a2629d6a",
+  "authoring": "c38ce57fc458dca7a962bb4545418442a8c9bd8c",
+  "verifier": "5d0027f4453759e4156a3496e64215c441a727e4",
+  "native_policy": "0661c7dfeb093c5b1fded258a2addaaf077a9c88",
+  "source_builder": "c015c77c5eb942236c6c3ba198049e7836ade12c",
+  "candidate_json": "4afdf4b5cd96a646b08002edc8d3d99deb217826",
+  "lock": "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f",
+  "recovered_self": "23502affa36632f440ba2b7fa624c87863a9b0b6",
+  "recovered_report": "afc107a3dbee57c5a914408a6f86cc3b5736986d",
+  "semantic_checker": "64fa7f007d7ac32b1797acb090a8f2d346fc47a1",
+  "semantic_model": "941e80e7dced678db34b53ce4e5d32b90e8f4fd0",
+  "semantic_result_json": "c6b61299489aa5b4ebf28e5df5e4ed82e97e7a78",
+  "source_checker": "154d15d4396e051e47a616f72a8adedea1cc1153",
+  "source_result_json": "31ee428a2e1ad3e750c3c5382aa11f88748b5329",
+  "semantic_inverses_json": "02212365d384f01797538c1a393c16321e58c24e",
+  "catalog_builder": "52fea009fd658739cd9223f55d2a6b110dc97dd1",
+  "catalog_projection_json": "85c36932932e4c117047865cc6319890bb4f964c",
+  "catalog_json": "669d409034ce7956ae21692f7240e7271cc95493",
+  "contract_json": "8cdbf1ce5982146294f32f65f23082fc286e73aa",
+  "probes_json": "d8a4ee07321e8c7d1e625f80543a21ff71350f31",
+  "archive_index_json": "ce1a117bbce4fe9712d9d6a4e4d76dc0c1bad3cf",
+  "root_archive_review_json": "0ea36f955c846e98751fd020f5281eae85925da6",
+  "reviewer_diagnostic_json": "50fdd1baae409bb1a659d0887b648ce7c916c0fc",
+  "old_catalog": "2980c756b4df2a3924a2d7461996e677fa6045ce",
+  "old_semantic_model": "889db733bae0916e770d8897f28c5a745518a68a",
+  "old_semantic_checker": "e9df25cf90edd8f7fd3279a77dcf9e86c13ff98e",
+  "actual_child_schema": "26b1206d3802e1c726dc1337050fbc23dfa965f4",
+  "actual_child_opcodes": "8f5198a1d016378742b78066fbe109e2d920b915",
+  "actual_child_assembly": "e250c8b72203ff222fe0082e42de256eff98f411",
+  "actual_child_policy_generator": "5b908d628fce0f5f9448ada35aa4d9ecfe70fecd",
+  "actual_child_runtime": "20cc752e17bedd66eff0ef74cf332630499c9eb0",
+  "actual_child_authoring": "d839af7ce5308544c06f78375111c18f857adb59",
+  "actual_child_overlay": "743b73172129ccacc3ddbf1d72eda81048acc8ab"
+};let checks=0;const C=(x,m)=>{checks++;if(!x)throw Error("wide package "+m)};
+for(const[k,h]of Object.entries(PINS))C(typeof T[k]==="string"&&I.gitBlob(T[k])===h,"complete fixed input "+k);
+const result=eval(T.source_checker)(T,I);
+C(I.canonical(result)===T.source_result_json,"full static source result equality");
+const candidate=JSON.parse(T.candidate_json);
+for(const k of Object.keys(candidate.outputs))if(!["verifier","native_policy"].includes(k))C(candidate.outputs[k]===T["actual_child_"+k],"actual materialized child "+k);
+const semanticInverse=JSON.parse(T.semantic_inverses_json);
+for(const f of semanticInverse.files){
+ const old=f.role==="model"?T.old_semantic_model:T.old_semantic_checker;
+ const next=f.role==="model"?T.semantic_model:T.semantic_checker;
+ C(f.edits.length===1&&f.edits[0].byte_offset===0,"full semantic source inverse shape");
+ C(f.edits[0].old_text===old&&f.edits[0].new_text===next,"complete semantic source old/new");
+ C(I.canonical(I.identity(old))===I.canonical(f.parent)&&I.canonical(I.identity(next))===I.canonical(f.candidate),"semantic source identity");
+ C(next.replace(f.edits[0].new_text,f.edits[0].old_text)===old,"full inverse semantic source");
+}
+const cat=eval(T.catalog_builder)({old_catalog:T.old_catalog,child_opcodes:T.actual_child_opcodes},I);
+C(I.canonical(cat)===T.catalog_projection_json&&cat.body===T.catalog_json,"full catalog projection equality");
+const contract=JSON.parse(T.contract_json),probes=JSON.parse(T.probes_json);
+C(I.canonical(contract.candidate)===I.canonical(I.identity(T.candidate_json)),"contract binds exact source candidate");
+C(contract.generated_artifacts_pending.length===4&&contract.generation_gate.new_compiler_shape_known===false,"generation/qualification explicitly pending");
+C(contract.original_onto_contract.status==="BLOCKED"&&contract.original_onto_contract.instructions===65536&&contract.original_onto_contract.blocks===8192&&!contract.original_onto_contract.frozen_source_changed,"old contract remains blocked and unchanged");
+C(probes.status==="PLANNED_SOURCE_NOT_PARSED_NOT_EXECUTED"&&probes.source_execution===0,"fixtures have no observed result");
+for(const p of probes.native_link_abi_plan){C(p.physical_words===p.operand_types.reduce((n,t)=>n+(/buf$/.test(t)?2:1),0),"view pair physical ABI");C(p.physical_words<=6,"old public physical limit");}
+const archive=JSON.parse(T.archive_index_json),root=JSON.parse(T.root_archive_review_json);
+C(root.whole_result_equal&&root.complete_materialized_bodies_equal_extraction&&root.all_file_sha_sizes_modes_verified,"actual independent root archive evidence");
+C(root.checks===14751&&root.regular_files===731&&root.complete_file_bytes===54950668&&root.uncompressed_tar_bytes===55429120,"complete original archive census");
+C(root.archived_code_executed===false&&root.source_compiler_VM_native_executions===0&&!root.old_toolchain_lock_changed,"archive extraction has no execution inheritance");
+C(root.actual_original_capsule.git_blob===archive.actual_binary_fetch.original_record.git_blob&&root.original_manifest.git_blob===archive.inputs.manifest.git_blob&&root.decoder.git_blob===archive.inputs.decoder.git_blob,"original archive/decoder/manifest source chain");
+C(root.source_git_materializations.candidate.git_blob===I.gitBlob(T.recovered_self)&&root.source_git_materializations.authoring.git_blob===I.gitBlob(T.authoring),"recovered exact compiler/authoring bodies");
+C(T.lock.includes(I.sha256(T.recovered_self))&&I.sha256(T.recovered_self)==="71bb6645ba616342b3c11e69f50a89a9e01ecb7fb6ef2a42053d4af47323ab53","exact original lock chain");
+const diagnostic=JSON.parse(T.reviewer_diagnostic_json);
+C(diagnostic.candidate_modified===false&&diagnostic.producer_executed===false,"reviewer-only diagnostic retained");
+const d=diagnostic.complete_correction;C(diagnostic.original_checker.split(d.old_text).length===2,"one original checker correction");
+C(diagnostic.original_checker.replace(d.old_text,d.new_text)===T.source_checker,"complete reviewer correction inverse");
+return{schema:"heptakernel.wide-memory-source-package-replay.v1",state:"SOURCE_ONLY_NOT_GENERATED_NOT_EXECUTED_NOT_RELEASED",entry_checks:checks,source_checks:result.checks,semantic_checks:result.semantic.checks,catalog_checks:cat.checks,total_candidate_checks:checks+result.checks+result.semantic.checks+cat.checks,all_checks_passed:true,inputs:Object.fromEntries(Object.entries(T).map(([k,s])=>[k,I.identity(s)])),candidate:I.identity(T.candidate_json),source_result:I.identity(T.source_result_json),archive:{prior_data_only_checks:14751,independent_root:I.identity(T.root_archive_review_json),replayed_decoder_in_this_entry:false,full_decoder_entry:archive.signature,complete_recovery_index:I.identity(T.archive_index_json)},remaining_blockers:["Exact new compiler document has not been generated; 10000 compiler IR cap and 113 old-compiler IR headroom remain binding.","New policy HIA/image is not generated or qualified; existing selected native policy is not bypassed.","No new-profile parser/VM/compiler/native qualification, nor generated-code refinement has run.","This conservative new target has mode3 whole-view ABI, not added range-borrow capability.","No new Onto implementation uses the operation; old 65536/8192 performance remains BLOCKED."],independent_new_source_peer:"PENDING",execution:{H:0,Python:0,project_parser:0,compiler:0,HIA:0,VM:0,native:0,main:0}};
+}
+reviewWideMemoryCandidatePackage

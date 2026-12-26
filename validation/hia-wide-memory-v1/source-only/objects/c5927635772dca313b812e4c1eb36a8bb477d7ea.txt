@@ -1,0 +1,75 @@
+function reviewOntoWideCapabilityEvidence(T,I){
+ let checks=0;const ck=(v,m)=>{checks++;if(!v)throw Error(m);},eq=(a,b)=>I.canonical(a)===I.canonical(b),restore=eval("("+T.receipt_restore+")"),byGit={};
+ for(const body of Object.values(T))if(typeof body==="string")byGit[I.gitBlob(body)]=body;
+ const original=[],meta={};
+ for(const role of ["original_body_reads","original_base_reads"]){
+  const cap=JSON.parse(T[role]);
+  for(const rec of cap.records){const r=restore(rec,byGit,I),body=T[rec.role];ck(typeof body==="string"&&eq(I.identity(body),rec.body_identity),"whole original body "+rec.role);ck(r.original_response.structuredContent.content===body&&!r.original_response.isError,"full successful original Git body "+rec.role);ck(r.request.url.endsWith("/"+I.gitBlob(body)),"actual original Git request identity "+rec.role);original.push({role:rec.role,request_identity:rec.request.original_identity,response_identity:rec.response.original_identity,body:rec.body_identity});}
+ }
+ for(const role of ["original_metadata_0","original_metadata_1","original_metadata_2"]){
+  const cap=JSON.parse(T[role]);for(const rec of cap.records){const r=restore(rec,{},I);if(rec.role==="kernel_tree"){ck(r.original_response.isError===true&&JSON.stringify(r.original_response).includes("Transport closed"),"preserved exact readonly failed recursive request");meta.failed_recursive_request={request_identity:rec.request.original_identity,response_identity:rec.response.original_identity};continue;}
+   ck(r.original_response.isError!==true&&typeof r.original_response.structuredContent.content==="string","successful complete metadata "+rec.role);meta[rec.role]=JSON.parse(r.original_response.structuredContent.content);
+  }
+ }
+ ck(meta.kernel_ref.object.sha==="f55641370c2f2c0289cb01c547d78d895ade9cf8"&&meta.kernel_commit.sha===meta.kernel_ref.object.sha,"actual fixed main audit snapshot");
+ ck(meta.kernel_commit.tree.sha==="cac8ce578ff8aaac6736820202d54016a4033fbf"&&meta.kernel_root_tree.sha===meta.kernel_commit.tree.sha,"actual commit/tree binding");
+ const subtree=(name,tree)=>{ck(meta.kernel_root_tree.tree.find(x=>x.path===name)?.sha===tree.sha,"actual root subtree "+name);ck(tree.truncated===false,"complete selected subtree "+name);};
+ subtree("src",meta.kernel_src_tree);subtree("tools",meta.kernel_tools_tree);subtree("compatibility",meta.kernel_compat_tree);subtree("validation",meta.kernel_validation_root);
+ ck(meta.kernel_src_tree.tree.filter(x=>x.type==="blob").length===566,"full retained source path census");
+ const lock=JSON.parse(T.toolchain_lock),cat=JSON.parse(T.catalog_json),ops=new Map(cat.instructions.map(x=>[x.name,x]));
+ ck(meta.hepta_commit.sha===lock.core_authoring_commit&&meta.hepta_commit.tree.sha===meta.hepta_tree.sha&&meta.hepta_tree.truncated===false,"complete fixed upstream tree");
+ const paths={opcodes:"hepta/hia_opcodes.py",compiler_generator:"tools/generate_hia_selfhost.py",compiler_hia:"examples/hia_bootstrap/selfhost.hepta",verifier:"hepta/hia_program.py",runtime:"hepta/hia_program_runtime.py",catalog_json:"docs/hia-opcode-catalog.v8.json",native_instruction_policy:"hepta/hia_instruction_policy_native.py"};
+ for(const [r,p]of Object.entries(paths)){const e=meta.hepta_tree.tree.find(x=>x.path===p);ck(!!e&&e.sha===I.gitBlob(T[r])&&e.size===I.identity(T[r]).bytes,"complete locked upstream path "+p);}
+ ck(I.identity(T.compiler_hia).sha256===lock.core_authoring_source_sha256&&T.compiler_hia.startsWith("hia-asm.v1 hepta.hia.program.v8 selfhost\n"),"base v8 full HIA identity is kept separate");
+ ck(!meta.hepta_tree.tree.some(x=>x.path==="candidate/candidate-self.hepta"),"generated disjoint candidate not present in locked tracked tree");
+ ck(ops.size===50&&cat.instructions.length===50,"complete fifty-entry base opcode catalog");
+ ck(eq(ops.get("buffer.load").operands,["view","usize"])&&eq(ops.get("buffer.load").results,["u8"]),"fixed byte load signature");
+ ck(eq(ops.get("buffer.store").operands,["mutbuf","usize","u8"])&&eq(ops.get("buffer.store").results,[]),"fixed byte store signature");
+ ck(![...ops.keys()].some(x=>/popcount|deposit|extract|load.*(?:32|64)|store.*(?:32|64)/i.test(x)),"no direct wide/count/deposit catalog entry");
+ ck(ops.get("buffer.move_within").semantic_rule==="checked_overlap_memmove","existing move is memmove semantics");
+ ck(ops.get("buffer.copy_range").guards.includes("distinct:0:1")&&ops.get("buffer.copy").guards.includes("distinct:0:1"),"existing bulk copies require distinct owners");
+ ck(ops.get("buffer.fill_range").semantic_rule==="check_complete_range_before_fill","existing full checked range fill");
+ ck(T.runtime.includes('elif op == "buffer.load":')&&T.runtime.includes('result = [owner.data[index]]')&&T.runtime.includes('owner.data[index] = value'),"full runtime single-byte access bodies");
+ ck(T.runtime.includes("size > extent - destination or size > extent - source")&&T.runtime.includes("destination is source"),"full runtime memmove and distinct-root checks");
+ ck(T.verifier.includes("spec = OPCODES[op]")&&T.verifier.includes("selected_instruction_policy(op, self.schema, actual, types, attrs)"),"selected native policy remains tied to existing opcode spec");
+ ck(T.native_instruction_policy.includes("def selected_instruction_policy(")&&T.native_instruction_policy.includes("return installed_instruction_policy(path).check(name,schema,operands,results,attributes)"),"complete policy selector inspected, not executed");
+ const g=T.compiler_generator,begin=g.indexOf("    if op == @buffer.load@ or op == @buffer.store@:"),end=g.indexOf("    load_var(o, w, 0, a, 0)\n    if op == @bool.not@:",begin),memory=g.slice(begin,end);
+ ck(begin>0&&end>begin&&memory.includes("if n != 2 or t != 4:")&&memory.includes("variable(w, get(w, ARGS + 16)) != 4"),"actual generator enforces byte result/store type");
+ ck(memory.includes("emit(o, w, 15)\n            emit(o, w, 182)\n            emit(o, w, 0)")&&memory.includes("emit(o, w, 136)\n            emit(o, w, 16)"),"actual generator emits byte load/store operand forms");
+ ck(g.includes("def get(w:mutbuf, at:u64)")&&g.includes("value = value | (byte(w, at + 7) << 56)")&&g.includes("store(w, at + 7, (value >> 56) & 255)"),"compiler author get/put are themselves byte compositions");
+ const bootstrap=JSON.parse(T.disjoint_bootstrap_report),overlayNames={link_scalar_overlay:"hia_link_scalar_overlay.py",link_views_overlay:"hia_link_views_overlay.py",link_subviews_overlay:"hia_link_subviews_overlay.py",link_disjoint_overlay:"hia_link_disjoint_overlay.py",link_disjoint_bootstrap:"bootstrap_hia_link_disjoint.py"},overlays=[];
+ for(const [r,p]of Object.entries(overlayNames)){const e=meta.kernel_tools_tree.tree.find(x=>x.path===p),id=I.identity(T[r]);ck(!!e&&e.sha===id.git_blob&&e.size===id.bytes,"actual complete overlay source path "+p);ck(bootstrap.source_inputs["tools/"+p]===id.sha256,"actual qualified bootstrap input hash "+p);overlays.push({path:"tools/"+p,identity:id,qualified_source_input_sha256:bootstrap.source_inputs["tools/"+p]});}
+ ck(meta.kernel_compat_tree.tree.find(x=>x.path==="hia-link-disjoint-toolchain-lock.json")?.sha===I.gitBlob(T.toolchain_lock),"actual retained exact lock");
+ ck(bootstrap.source_inputs["compatibility/hia-link-disjoint-toolchain-lock.json"]===I.identity(T.toolchain_lock).sha256,"historical bootstrap exact lock identity");
+ ck(T.link_scalar_overlay.includes("text = gen.SOURCE")&&T.link_views_overlay.includes("text, words, mapping, rows = scalar.source(gen, byte_author)")&&T.link_subviews_overlay.includes("text, words, mapping, rows = views.source(gen, byte_author)")&&T.link_disjoint_overlay.includes("text, words, mapping, rows = subviews.source(gen, byte_author)"),"complete four-layer construction chain");
+ ck(T.link_scalar_overlay.includes('for word in (PROFILE, COMPILER_PROFILE, "import"):')&&T.link_views_overlay.includes("for word in (PROFILE, COMPILER_PROFILE):")&&T.link_subviews_overlay.includes('OPERATIONS = ("borrow.read_range", "borrow.mut_range")')&&T.link_subviews_overlay.includes("for word in (PROFILE, COMPILER_PROFILE, *OPERATIONS):")&&T.link_disjoint_overlay.includes("for word in (PROFILE, COMPILER_PROFILE):"),"all actual added keyword loops");
+ for(const r of Object.keys(overlayNames).filter(x=>x!=="link_disjoint_bootstrap"))ck(!/popcount|deposit|buffer\.load|buffer\.store/.test(T[r]),"no new arithmetic/memory lowering in retained overlay "+r);
+ ck(lock.alloc_allowed_in_link_profile===false&&lock.derived_loans_block_local===true&&lock.parent_access_blocked_until_all_children_end===true&&lock.public_view_runtime_alias_check===false,"locked no-allocation and borrow boundaries unchanged");
+ ck(meta.kernel_validation_root.tree.find(x=>x.path==="native-hia-static-disjoint-20261209")?.sha===meta.disjoint_publication_tree.sha&&meta.disjoint_publication_tree.truncated===false,"actual preserved disjoint publication tree");
+ const manifest=JSON.parse(T.disjoint_raw_manifest),candidate=manifest.files["bootstrap/candidate/candidate-self.hepta"];
+ ck(candidate.bytes===579037&&candidate.sha256===lock.compiler_source_sha256&&bootstrap.compiler_source_sha256===candidate.sha256,"archived final candidate identity only");
+ ck(manifest.files["bootstrap/candidate/authoring-source.txt"].bytes===117757,"archived overlaid authoring identity distinct from base");
+ ck(meta.disjoint_publication_tree.tree.find(x=>x.path==="native-hia-static-disjoint-raw.tar.xz")?.sha==="5c51fcf459d9c5757ca196d08f491a9be19d2e1f","archive reference preserved without reading binary");
+ const bitmapEntries=meta.kernel_src_tree.tree.filter(x=>x.type==="blob"&&/^linux_bitmap_.*\.hepta$/.test(x.path)),supplementEntries=meta.kernel_src_tree.tree.filter(x=>["linux_find_bit_v1.hepta","page_copy.hepta","pmm_bitmap_integrity.hepta"].includes(x.path)),census=[];
+ const scan=e=>{
+  const role=e.path.replace(/\.hepta$/,""),s=T[role],id=I.identity(s),F=new Set([...s.matchAll(/^fn (\w+)\(/gm)].map(x=>x[1])),ops0={},loads=[],stores=[],calls=[];let V=new Map();
+  ck(id.git_blob===e.sha&&id.bytes===e.size,"complete existing source "+e.path);
+  for(const line of s.split("\n")){
+   let m;if((m=/^block \w+\(([^)]*)\)/.exec(line)))V=new Map(m[1]?m[1].split(",").map(p=>p.split(":")):[]);
+   m=/^\s+(?:(\w+):(\w+)|_) = ([\w.]+)\(([^)]*)\)(?: (\{.*\}))?$/.exec(line);if(!m)continue;
+   const [,name,type,op,argsText,attr]=m,args=argsText?argsText.split(","):[];ops0[op]=(ops0[op]||0)+1;ck(ops.has(op)||lock.subview_operations.includes(op),"existing supported source operation "+e.path+"/"+op);
+   if(op==="buffer.load"){ck(type==="u8"&&["readbuf","mutbuf"].includes(V.get(args[0]))&&V.get(args[1])==="usize","every retained byte load typed");loads.push(line);}
+   if(op==="buffer.store"){ck(V.get(args[0])==="mutbuf"&&V.get(args[1])==="usize"&&V.get(args[2])==="u8","every retained byte store typed");stores.push(line);}
+   if(op==="call"){const target=JSON.parse(attr).function;ck(F.has(target),"source call closure "+e.path+"/"+target);calls.push(target);}
+   if(name)V.set(name,type);
+  }
+  return{path:"src/"+e.path,identity:id,functions:F.size,operations:ops0,byte_loads:loads.length,byte_stores:stores.length,internal_calls:calls.length};
+ };
+ for(const e of bitmapEntries)census.push(scan(e));
+ const supplemental=supplementEntries.map(scan);
+ ck(bitmapEntries.length===16&&census.reduce((n,x)=>n+x.identity.bytes,0)===462389,"complete sixteen bitmap bodies");
+ ck(census.reduce((n,x)=>n+x.byte_loads,0)===257&&census.reduce((n,x)=>n+x.byte_stores,0)===141,"exact sixteen-bitmap byte instruction census");
+ ck(T.page_copy.includes("buffer.copy_range(valid_destination,valid_source,zero_offset,zero_offset,copy_page_bytes)"),"existing page-copy is disjoint bulk copy, not a scalar wide load");
+ const line=(s,needle)=>{const p=s.indexOf(needle);ck(p>=0,"complete source anchor "+needle);return s.slice(0,p).split("\n").length;};
+ return{schema:"heptakernel.onto-wide-capability-audit.v1",state:"NO_EXISTING_WIDE_PRIMITIVE_FOUND_WITH_EXPLICIT_ARTIFACT_BOUNDARY",all_checks_passed:true,checks,snapshot:{commit:meta.kernel_commit.sha,tree:meta.kernel_root_tree.sha,retained_source_paths:566,whole_bodies_read:19,whole_bitmap_bodies:16},base:{upstream_commit:lock.core_authoring_commit,opcode_catalog:I.identity(T.catalog_json),instructions:50,compiler_generator:I.identity(g),base_v8_hia:I.identity(T.compiler_hia),byte_emitter_body:I.identity(memory),runtime:I.identity(T.runtime),verifier:I.identity(T.verifier)},qualified_construction:{overlays,added_operations:lock.subview_operations,lock:I.identity(T.toolchain_lock),generated_candidate_manifest_only:candidate,generated_candidate_body_read:false,archive_body_read:false,archive_git:"5c51fcf459d9c5757ca196d08f491a9be19d2e1f",boundary:"All retained overlay construction source bodies were read and matched actual qualified bootstrap inputs. The complete final generated disjoint candidate-self.hepta body was not acquired; base v8 is not substituted for that body."},operations:{load:ops.get("buffer.load"),store:ops.get("buffer.store"),move:ops.get("buffer.move_within"),copy:ops.get("buffer.copy_range"),fill:ops.get("buffer.fill_range")},bitmap_census:census,supplemental_census:supplemental,source_locations:{generator_byte_memory:line(g,"    if op == @buffer.load@ or op == @buffer.store@:"),generator_internal_stack_load:line(g,"def load_var("),generator_internal_get:line(g,"def get(w:mutbuf"),runtime_byte_load:line(T.runtime,'elif op == "buffer.load":'),runtime_move:line(T.runtime,'elif op == "buffer.move_within":'),verifier_selected_policy:line(T.verifier,"native_effects = selected_instruction_policy"),subview_bounds:line(T.link_subviews_overlay,"def subview_result("),disjoint_loan_transfer:line(T.link_disjoint_overlay,'def loan_transfer(w:mutbuf, bid:u64, n:u64)')},interpretation:["The existing memory access surface is byte load/store plus bounded bulk byte operations; scalar int.cast does not reinterpret a view as a typed pointer.","Internal x86 stack-slot load_var/store_var/mem emission is a compiler implementation detail, not an exposed caller-buffer wide opcode.","buffer.copy/copy_range require distinct owners; memmove snapshot/order is not Linux live-feedback iteration.","No direct popcount, bit deposit, bit extract, u32 memory load/store or u64 memory load/store appears in the complete base catalog or retained overlay additions.","This is a finite source audit, not an impossibility theorem and not a body scan of all 566 retained sources."],original_record_counts:{body_records:original.length,metadata_records:11,readonly_transport_failure:1},original_bodies:original,failed_recursive_request:meta.failed_recursive_request,scope:"Git and pure JavaScript static checks only. No H, project parser, VM, compiler, HIA, producer or native execution. No main, lock, profile or frozen78 modification."};
+}

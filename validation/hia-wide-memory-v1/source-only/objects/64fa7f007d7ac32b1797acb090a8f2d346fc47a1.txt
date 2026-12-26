@@ -1,0 +1,44 @@
+function reviewWideMemoryCandidate(T,I){
+ let checks=0;const ck=(v,m)=>{checks++;if(!v)throw Error(m);},eq=(a,b)=>I.canonical(a)===I.canonical(b),M=eval("("+T.wide_model+")"),PROFILE="hepta.hia.wide-mem.v1",MAX=18446744073709551615n;
+ const cases=[],base=()=>({profile:PROFILE,operation:"buffer.load_u64_le",arena:Array.from({length:40},(_,i)=>(i*37+19)&255),view:{root_id:"ordinary-root",root_offset:0,pointer_decimal:"4096",length_decimal:"40",kind:"mutbuf",live:true,suspended:false},offset_decimal:"0"});
+ const run=(name,input,outcome)=>{const before=[...input.arena],r=M(input);ck(r.candidate_source_only===true&&r.outcome===outcome,name+" exact outcome");ck(eq(input.arena,before),name+" no mutation of model input");if(outcome!=="return")ck(r.events.length===0&&eq(r.arena,before),name+" no memory effect before complete admission/range check");cases.push({name,input,result:r});return r;};
+ for(const pointerResidue of [0,1,7])for(let offset=0;offset<16;offset++){
+  const input=base();input.view.pointer_decimal=String(4096+pointerResidue);input.offset_decimal=String(offset);
+  const r=run("unaligned-load/"+pointerResidue+"/"+offset,input,"return");let expected=0n;for(let i=7;i>=0;i--)expected=(expected<<8n)|BigInt(input.arena[offset+i]);
+  ck(r.value_decimal===String(expected)&&r.events.length===8&&r.logical_byte_loads===8&&r.logical_byte_stores===0&&r.instruction_charge===1,"eight-byte load meaning and explicit hypothetical accounting");
+  ck(r.events.every((e,j)=>e[1]===input.view.root_id&&e[2]===offset+j&&e[3]===input.arena[offset+j]),"load observer enumerates every byte in increasing address order");
+  for(const value of [0n,MAX,0x0123456789abcdefn,expected]){
+   const s={...input,operation:"buffer.store_u64_le",value_decimal:String(value)},w=run("unaligned-store/"+pointerResidue+"/"+offset+"/"+value,s,"return");
+   ck(w.events.length===8&&w.logical_byte_stores===8&&w.logical_byte_loads===0&&w.instruction_charge===1,"eight actual logical stores including unchanged bytes");
+   ck(w.arena.every((b,j)=>b===(j>=offset&&j<offset+8?Number((value>>(8n*BigInt(j-offset)))&255n):input.arena[j])),"exact store region and little endian");
+   const back=M({...input,arena:w.arena});ck(back.value_decimal===String(value),"full roundtrip; all values here fit u64");
+  }
+ }
+ for(let n=0;n<=8;n++)for(const op of ["buffer.load_u64_le","buffer.store_u64_le"]){
+  const input=base();input.operation=op;input.value_decimal="1";input.view.length_decimal=String(n);input.offset_decimal="0";run("length/"+n+"/"+op,input,n===8?"return":"trap");
+ }
+ for(const [name,length,offset]of [["one-past","8","8"],["short-final","9","2"],["last-eight","40","32"],["past-u64-length",String(MAX),String(MAX)],["offset-max","40",String(MAX)]]){
+  const input=base();input.view.length_decimal=length;input.offset_decimal=offset;run(name,input,name==="last-eight"?"return":"trap");
+ }
+ for(const [name,pointer,offset,outcome,detail]of [
+  ["last-valid-address",String(MAX-7n),"0","return","little-endian exact u64"],
+  ["last-byte-overflow",String(MAX-6n),"0","trap","last byte address overflows"],
+  ["start-address-overflow",String(MAX),"1","trap","pointer plus offset overflows"],
+  ["both-bounds-and-pointer",String(MAX),"40","trap","complete eight-byte range exceeds view"],
+  ["offset-precedes-subtraction","0",String(MAX),"trap","offset exceeds view length"]
+ ]){
+  const input=base();input.view.pointer_decimal=pointer;input.offset_decimal=offset;const r=run(name,input,outcome);ck(r.detail===detail,"fixed overflow/bounds precedence "+name);
+ }
+ for(const invalid of ["-1","18446744073709551616","01","1.0","0x8",8,null])for(const field of ["offset_decimal","value_decimal"]){
+  const input=base();input.operation="buffer.store_u64_le";input.value_decimal="0";input[field]=invalid;run("typed-"+field+"/"+String(invalid),input,"reject");
+ }
+ for(const [name,change]of [["readonly-store",{operation:"buffer.store_u64_le",view:{kind:"readbuf"}}],["ended-loan",{view:{live:false}}],["parent-suspended",{view:{suspended:true}}],["owned-not-view",{view:{kind:"buffer"}}],["old-v8",{profile:"hepta.hia.program.v8"}],["old-disjoint",{profile:"hepta.hia.program.disjoint.v1"}],["old-correctness",{profile:"onto-source-correctness-v1"}]]){
+  const input=base();Object.assign(input,{...change,view:{...input.view,...(change.view||{})},value_decimal:"0"});run(name,input,"reject");
+ }
+ const sub=base();sub.view.root_offset=8;sub.view.length_decimal="8";sub.view.pointer_decimal="4104";const valid=run("derived-view-local-last-eight",sub,"return");ck(valid.events[0][2]===8&&valid.events[7][2]===15,"root identity retained with view-local bounds");sub.offset_decimal="1";run("derived-view-root-space-does-not-widen-view",sub,"trap");
+ const original=base();original.arena=Array(16).fill(0);original.view.length_decimal="16";original.arena[0]=1;
+ const a=M(original),w=M({...original,operation:"buffer.store_u64_le",offset_decimal:"1",value_decimal:a.value_decimal});ck(w.arena.slice(1,9).every((b,j)=>b===(j===0?1:0)),"one wide snapshot has memmove-like overlap result");
+ const live=[...original.arena];for(let i=0;i<8;i++)live[i+1]=live[i];ck(live.slice(1,9).every(b=>b===1)&&!eq(live,w.arena),"wide access alone cannot justify Linux live-overlap prefetch");
+ cases.push({name:"live-alias-wide-snapshot-counterexample",input:original,wide_snapshot_store:w,live_byte_result:live});
+ return{schema:"heptakernel.wide-memory-candidate-mathematics.v1",state:"SOURCE_CANDIDATE_NOT_EXECUTED_NOT_RELEASED",checks,all_checks_passed:true,case_count:cases.length,complete_cases:cases,model:I.identity(T.wide_model),fixed_old_contract:{instructions:65536,blocks:8192,status:"BLOCKED",modified:false},scope:"Pure JavaScript data transition checks for isolated new-schema source candidates. No Python, project parser, compiler, HIA, VM or native subject was executed. Existing profiles/lock/ABI are unchanged. Live and suspension flags in this mathematical model are preconditions; actual whole-verifier capability checks are preserved separately."};
+}

@@ -1,0 +1,14 @@
+function ontoAscendingBits(input){
+ const {word_bits:W,destination:d,original:o,relative:r,bits:N}=input,a=[...input.arena],events=[];
+ if(d===o||N===0)return {arena:a,events,visits:0};
+ const B=Math.ceil(N/W)*(W/8);for(let j=d;j<d+B;j++)a[j]=0;
+ let ordinal=0;
+ for(let position=0;position<N;position++){
+  if((a[r+Math.floor(position/8)]&(2**(position%8)))===0)continue;
+  const selected=(a[o+Math.floor(ordinal/8)]>>>(ordinal%8))&1;
+  if(selected)a[d+Math.floor(position/8)]|=2**(position%8);
+  if(input.trace)events.push({n:position,m:ordinal,selected});
+  ordinal++;
+ }
+ return {arena:a,events,visits:ordinal};
+}

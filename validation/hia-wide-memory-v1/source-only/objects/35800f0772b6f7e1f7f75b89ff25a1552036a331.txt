@@ -1,0 +1,91 @@
+# Proposed wide memory operations: a separate version, not a current capability
+
+## Decision and scope
+
+The retained locked HIA catalog exposes byte loads/stores. The finite audit is ce85c57424dd92db98c893c619720a76e0f3366f and the full generator/overlay evidence is named there. No existing u32/u64 caller-buffer access, popcount, deposit or extract primitive was found in that scope. The final generated disjoint compiler body remains manifest-only, as explicitly recorded in the audit.
+
+This document proposes the **smallest separate capability addition**: one fixed eight-byte little-endian load and one fixed eight-byte little-endian store. The names below are placeholders for a future version. They are absent from every existing catalog/profile, and nothing in this batch installs them. Existing locks, original-performance 65,536 / 8,192, Onto's separate source-correctness configuration, public ABI, and frozen78 remain unchanged.
+
+Proposed spelling, only under a new explicitly versioned and separately qualified profile:
+
+- buffer.load_u64_le(view, byte_offset:usize) -> u64; effects(read,trap), guard read:0.
+- buffer.store_u64_le(view:mutbuf, byte_offset:usize, value:u64) -> (); effects(write,trap), guard write:0.
+
+No allocation, owner move, root creation, new loan, pointer cast, implicit imported helper, atomicity claim, or popcount/deposit operation is included. A u32 pair is not required for this minimum proposal; complete eight-byte chunks work across both existing Linux word-width profiles, while short tails retain byte operations. Adding a four-byte pair later would be another explicit contract entry.
+
+## Exact range and address contract
+
+Operands are already exact typed unsigned 64-bit values; booleans, negative values, floats, oversized integers, implicit truncation and stringly coercion are not admitted. The value of a store must fit u64 without an implicit wrap. Offsets count bytes. Bounds are against the **current view length**, not the allocation length or the parent's larger extent.
+
+After ordinary type and borrow admission, let L be the view length, o the offset, p the view pointer, and U = 2^64-1. Prove the following in order, before any byte read or write:
+
+1. o <= L.
+2. 8 <= L - o.
+3. p <= U - o.
+4. Let q = p + o. Require q <= U - 7.
+
+The first two use subtraction after proving no underflow; do not compute o+8 and then test a wrapped sum. The last two separately prevent start-address and last-byte overflow. A valid allocation/view transport remains a prerequisite, including actual readable/writable ordinary memory. The mathematical boundary cases exercise local arithmetic checks; they are not claims that addresses near U are mapped or usable on a particular machine.
+
+If any range/address check fails, the operation traps with no byte access and no partial store. The entire eight-byte range is checked before the first effect. Empty and one-past views cannot satisfy the width requirement. A derived eight-byte view at offset zero succeeds; offset one fails even if the underlying allocation has plenty of space.
+
+## Values, endianness and unaligned offsets
+
+For bytes b[0] through b[7] at increasing addresses, load returns the exact u64 sum of b[i] * 2^(8*i). Store writes byte i as (value >> (8*i)) & 255. Little-endian is explicit and independent of the host's default representation.
+
+All byte offsets are admissible when the range checks pass. There is no o % 8 requirement and no hidden alignment rounding, wider overread, or widened store. A future target-specific lowering must demonstrate this unaligned eight-byte behavior and its bounds before it can be qualified. The present byte-only emitter is not taken as proof of a new lowering.
+
+The specified logical memory observation is eight byte effects, in increasing address order, under one HIA operation. Even if a store leaves a byte's value unchanged, that byte still appears as a store. This is an observation contract for ordinary synchronous memory, not a guarantee of hardware atomicity. Concurrency, volatile memory and MMIO are outside this proposal.
+
+## Borrow and alias contract
+
+Load accepts an existing live unsuspended readbuf or mutbuf. Store accepts an existing live unsuspended mutbuf with the same unique-write authority required by byte store. No owner buffer is silently accepted in place of a borrowed view.
+
+The operation preserves the view's root, origin, offset and parent link. It creates no derived loan and does not end or weaken any loan. A parent remains suspended until all live child loans end. Existing static-disjoint sibling exceptions retain their checked same-parent half-open intervals and literal-proof requirements. The new operation cannot use an eight-byte access to cross a proved sibling interval or a subview's boundary.
+
+The existing disjoint public ABI does not perform a general runtime alias check. Valid borrowed-view transport is still required. In Onto, retain the single mutable arena plus integer offsets; do not convert overlapping regions into apparently independent mutable arguments.
+
+Logical memory operations remain ordered. A compiler may not move a wide load across a potentially overlapping store merely because the loaded value is u64. In particular, a wide snapshot is not an authorization to replace Linux's live for_each_set_bit feedback with a prefetched word. With bytes [1,0,...], source offset zero and destination offset one, a load-then-wide-store copies one initial 1; eight live byte-copy steps propagate 1 through all eight destinations. Both the arithmetic model and retained Onto counterexamples preserve this distinction.
+
+A future Onto implementation still needs the proven relative/original grouping conditions, exact alias early return, low32 count normalization, cap/refusal ordering, full padded destination clear, and all byte/tail fallbacks. A new memory operation alone does not discharge any of them.
+
+## Accounting and isolation
+
+A possible new-version accounting rule is one IR instruction per wide operation, plus eight logical loads or stores and eight ordered memory events. Bounds failure consumes the entered instruction but emits zero memory effects. Type/profile/borrow admission failure is rejected before operation execution. The independent proposal model makes this accounting explicit.
+
+That rule is a **new language/version contract**, not a retroactive reinterpretation of eight old byte operations as one. If a backend lowers a compatibility macro into old HIA byte operations, all generated old operations continue to count. No new per-module limit or default budget is introduced here, and no implementation has been measured under either rule.
+
+All existing profiles must continue rejecting these unknown names. A future profile must have a distinct catalog identity, generator/verifier policy, source/parser admission and compiler lock. The old 65,536 / 8,192 result remains BLOCKED even if a later new-version design meets a separately proved bound. This proposal supplies no whole-domain Onto cost proof: dynamic deposit, rank/count, cross-bit windows, loop/guard costs and live feedback still need complete accounting.
+
+## Exact source locations for a future implementation
+
+The following bodies were fully read in the fixed Hepta commit f33d8da316de8fdf27b504371f1a5310997ff548:
+
+| Component | Actual Git | Necessary future work |
+|---|---|---|
+| hepta/hia_opcodes.py | eb2d086258503e6e4e9b5aa16ccb059eebe1d4b3 | Add separately versioned signatures, read/write guards and complete-range semantics; regenerate the new catalog. |
+| docs/hia-opcode-catalog.v8.json | 2980c756b4df2a3924a2d7461996e677fa6045ce | Preserve this old fifty-entry document; a new catalog must have a distinct identity. |
+| hepta/hia_program.py | 5d0027f4453759e4156a3496e64215c441a727e4 | Preserve exact typed arguments, effects and resource admission. The selected-policy boundary is around line 685. |
+| hepta/hia_program_runtime.py | dd24880949eef55aa7516ddafe9e023c09ec48d6 | Add exact view-local width checks and eight observed bytes under new-version admission; current byte cases begin around line 336. |
+| tools/generate_hia_selfhost.py | 5a509c2592420c6fcb869be2dc41da2e1630a419 | New width-sensitive typing, complete bounds/address guards, and target lowering. Current byte lowering begins around line 577. Internal stack load_var at 931 is not an exposed source operation. |
+| hepta/hia_instruction_policy_native.py | 0661c7dfeb093c5b1fded258a2addaaf077a9c88 | Keep exact policy selection and separately qualify any new native policy image. |
+
+These complete HeptaKernel construction sources were also read and matched historical qualified source hashes:
+
+| Component | Actual Git | Constraint to preserve |
+|---|---|---|
+| tools/hia_link_scalar_overlay.py | 6fff5b8c428dc19e03d46b1f9bcfbc885e651275 | Existing profiles and public scalar/link ABI. |
+| tools/hia_link_views_overlay.py | 3b0ec64518bfa5b52eeb11fd8fafe14bad0728db | Pointer/length views and six public register words. |
+| tools/hia_link_subviews_overlay.py | 3410d72ab0ab5e41f813cf7e7cd10bc497673308 | View-local range checks and checked pointer offset; subview_result begins around line 38. |
+| tools/hia_link_disjoint_overlay.py | 53524b17d126dce551c69d81f4610210a2629d6a | Static sibling proofs, block-local derived loans and parent suspension. |
+| tools/bootstrap_hia_link_disjoint.py | c35730ec8a805ae615cd7b1976f11d5c464548e2 | Separate full candidate source/seed/successor identities and actual qualification; do not silently replace the old lock. |
+| compatibility/hia-link-disjoint-toolchain-lock.json | a4b8a2a59ba99c11187cd93c8b0ca402088cd28f | This existing lock is unchanged and does not authorize the proposed names. |
+
+The following exact paths/identities were located in the complete fixed tree, but their bodies were **not read in this finite audit**: hepta/hia_agent_assembly.py (aa4462d5ee8cd29df1a9cd9762e1edcb6dd00a3f), tools/generate_hia_instruction_policy.py (52b9cd5811cb21b51ad7270e69e32d8f2a9f5d63), and examples/hia_bootstrap/instruction_policy.hepta (1d8e73a7fd47b9d49cc9f662dd3d65dc84234281). A future implementation must inspect and update the actual relevant parser/policy sources before claiming admission. Their tree locators are not evidence that an implementation already exists.
+
+The current isolated Onto SOURCE VM 08b78fe782b717aed88dfa754871adc09fb6b853 and observer would likewise need a separately versioned extension that charges and observes all eight bytes. Their old behavior is unchanged in this batch.
+
+## Finite design mathematics
+
+The independent mathematical model is 889db733bae0916e770d8897f28c5a745518a68a. Checker e9df25cf90edd8f7fd3279a77dcf9e86c13ff98e passes 1,308 checks across 292 fully retained cases, result 1e19e3c225aa14b8076da6dac6a482a6471eb4b3. Cases cover every offset residue, representative pointer residues, exact end-of-view access, short/empty/one-past views, maximum unsigned operands, separate start and final-byte overflow, fixed precedence, little-endian values and round trips, unchanged-value stores, rejected readonly/suspended/ended views, rejected old profiles, and the live-overlap counterexample.
+
+This is a small pure mathematical transition specification, not a project VM or executed opcode. Its borrow flags describe prerequisites; it does not establish ownership-verifier correctness. No catalog, parser, compiler, SOURCE configuration, native image, producer request, staging file or main commit was changed.

@@ -1,0 +1,60 @@
+{
+  "adapters_are_distinct": true,
+  "host_reference_source": "hia-asm.v1 hepta.hia.wide-mem.v1 wide_memory_reference\nfn wide_load(v0:readbuf,v1:usize) -> (u64) effects(read,trap) entry(b0)\nblock b0(v0:readbuf,v1:usize)\n  v2:u64 = buffer.load_u64_le(v0,v1)\n  ret(v2)\nend\nfn wide_store(v0:mutbuf,v1:usize,v2:u64) -> () effects(write,trap) entry(b0)\nblock b0(v0:mutbuf,v1:usize,v2:u64)\n  _ = buffer.store_u64_le(v0,v1,v2)\n  ret()\nend\n",
+  "native_link_abi_plan": [
+    {
+      "effect_mask": 10,
+      "name": "wide_load",
+      "operand_tags": [
+        6,
+        1
+      ],
+      "operand_types": [
+        "readbuf",
+        "usize"
+      ],
+      "physical_words": 3,
+      "result": "u64"
+    },
+    {
+      "effect_mask": 12,
+      "name": "wide_store",
+      "operand_tags": [
+        7,
+        1,
+        1
+      ],
+      "operand_types": [
+        "mutbuf",
+        "usize",
+        "u64"
+      ],
+      "physical_words": 4,
+      "result": "void"
+    }
+  ],
+  "native_link_source": "hia-asm.v1 hepta.hia.wide-mem.v1 selfhost_elf\nexports(wide_load,wide_store)\nfn wide_load(v0:readbuf,v1:usize) -> (u64) effects(read,trap) entry(b0)\nblock b0(v0:readbuf,v1:usize)\n  v2:u64 = buffer.load_u64_le(v0,v1)\n  ret(v2)\nend\nfn wide_store(v0:mutbuf,v1:usize,v2:u64) -> () effects(write,trap) entry(b0)\nblock b0(v0:mutbuf,v1:usize,v2:u64)\n  _ = buffer.store_u64_le(v0,v1,v2)\n  ret()\nend\n",
+  "negative_plans": [
+    "new operations under each old v1-v8 schema",
+    "new operations under old disjoint schema",
+    "old Onto correctness profile is not the new grammar",
+    "store through readbuf",
+    "owned buffer used without a view",
+    "undefined or consumed view",
+    "parent with a live child loan",
+    "extra attributes",
+    "load with non-usize offset",
+    "load with non-u64 result",
+    "store with non-u64 value",
+    "load/store wrong arity",
+    "missing read/write/trap effect declaration",
+    "extent 0 through 7",
+    "offset beyond view extent",
+    "offset equal to extent",
+    "pointer plus offset carry",
+    "valid start but last byte address overflow"
+  ],
+  "schema": "isolated-wide-memory-planned-source-probes-v1",
+  "source_execution": 0,
+  "status": "PLANNED_SOURCE_NOT_PARSED_NOT_EXECUTED"
+}

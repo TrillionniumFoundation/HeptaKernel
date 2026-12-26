@@ -1,0 +1,72 @@
+function reviewOntoFusedIoCandidate(T,I){
+ let checks=0;const ck=(v,m)=>{checks++;if(!v)throw Error(m);},eq=(a,b)=>I.canonical(a)===I.canonical(b);
+ const built=eval("("+T.io_builder+")")(T.parent_fragment,I),inverse=JSON.parse(T.io_inverse);
+ ck(built.fragment===T.io_fragment&&eq(built.inverse,inverse),"whole authored fragment and inverse reproduce");
+ ck(inverse.old_complete===T.parent_fragment&&inverse.new_complete===T.io_fragment,"whole actual parent and child retained");
+ ck(eq(I.identity(T.parent_fragment),inverse.old_identity)&&eq(I.identity(T.io_fragment),inverse.new_identity),"complete source identities");
+ ck(inverse.edits.length===1,"one complete transport replacement");
+ let s=T.parent_fragment;for(const e of inverse.edits){ck(s.slice(e.position,e.position+e.old.length)===e.old,"old complete span");s=s.slice(0,e.position)+e.new+s.slice(e.position+e.old.length);}ck(s===T.io_fragment,"whole forward");
+ for(const e of [...inverse.edits].reverse()){ck(s.slice(e.position,e.position+e.new.length)===e.new,"new complete span");s=s.slice(0,e.position)+e.old+s.slice(e.position+e.new.length);}ck(s===T.parent_fragment,"whole reverse");
+ const prefix=T.parent_fragment.slice(0,T.parent_fragment.indexOf("fn onto_broadword_load8("));ck(T.io_fragment.startsWith(prefix)&&eq(I.identity(prefix),inverse.unchanged_deposit),"entire deposit function unchanged");
+ const inspect=eval("("+T.io_inspector+")"),parentShape=inspect(T.parent_fragment,I),shape=inspect(T.io_fragment,I);checks+=parentShape.checks+shape.checks;
+ ck(shape.functions===2&&shape.blocks===8&&shape.static_instructions===249&&shape.max_frames===2,"actual private fragment complete shape");
+ ck(shape.max_typed===14&&shape.max_physical===14&&shape.max_block_instructions===64,"no physical or block limit change");
+ ck(eq(shape.shape.onto_fused_word_io,{start:{instructions:43,typed:5,physical:6},empty:{instructions:1,typed:1,physical:1},original:{instructions:39,typed:9,physical:10},aligned:{instructions:2,typed:6,physical:7},cross:{instructions:10,typed:8,physical:9},write:{instructions:31,typed:6,physical:7}}),"all actual fused block counts");
+ const C=shape.shape.onto_fused_word_io,D=shape.shape.onto_broadword_deposit64,deposit=D.start.instructions+D.finish.instructions;
+ const costs={empty:C.start.instructions+C.empty.instructions+1,aligned:C.start.instructions+C.original.instructions+C.aligned.instructions+C.write.instructions+deposit+1,cross:C.start.instructions+C.original.instructions+C.cross.instructions+C.write.instructions+deposit+1};
+ ck(deposit===123&&costs.empty===45&&costs.aligned===239&&costs.cross===247,"all calls, constants, branches and byte operations charged");
+ const parentCost=JSON.parse(T.parent_static_result);
+ ck(parentCost.fragment.git_blob===I.gitBlob(T.parent_fragment)&&parentCost.per_full_word_subtotal.aligned===250&&parentCost.per_full_word_subtotal.cross===259,"actual parent comparison bound");
+ const catalog=JSON.parse(T.catalog_json),available=new Set(catalog.instructions.map(x=>x.name));
+ for(const op of shape.operations)ck(available.has(op),"existing opcode "+op);
+ const B=eval("("+T.parent_math+")")(),M=eval("("+T.io_math+")")(B),bounded=eval("("+T.bounded_profile+")"),word=eval("("+T.word_model+")"),ascending=eval("("+T.ascending_model+")");
+ const disjointMasks=new Set(),groupRows=[];let groupCases=0,zeroCases=0,alignedCases=0,crossCases=0;
+ for(let mask=0;mask<256;mask++)for(let offset=0;offset<8;offset++)for(let layout=0;layout<3;layout++){
+  const arena=Array.from({length:64},(_,i)=>(37*i+mask*17+offset*11)&255),r=8,o=layout===2?8:24,d=layout===0?40:layout===1?9:25;
+  for(let j=0;j<8;j++)arena[r+j]=((mask<<((j+layout)%3))^(mask>>(j%4)))&255;
+  if(layout===0){for(let j=1;j<8;j++)arena[r+j]=0;arena[r]=mask;}
+  const input={arena,relative:r,original:o,destination:d,offset},a=M.group(input,false),b=M.group(input,true);
+  ck(eq(a,b),"complete mathematical group value/return/ordered-byte trace "+mask+"/"+offset+"/"+layout);
+  if(layout===0){ck(a.returned_mask===String(mask),"actual complete 8-bit mask fixture");disjointMasks.add(a.returned_mask);}
+  const expectedLoads=a.returned_mask==="0"?8:offset?17:16,expectedStores=a.returned_mask==="0"?0:8;
+  ck(a.events.filter(x=>x[0]==="load").length===expectedLoads&&a.events.filter(x=>x[0]==="store").length===expectedStores,"zero/aligned/cross complete byte effects");
+  ck(a.events.slice(0,8).every((e,j)=>e[0]==="load"&&e[1]===r+7-j),"relative order unchanged");
+  if(a.returned_mask==="0")zeroCases++;else if(offset===0)alignedCases++;else crossCases++;
+  groupRows.push([mask,offset,layout,a.returned_mask,I.gitBlob(JSON.stringify(a))]);groupCases++;
+ }
+ ck(disjointMasks.size===256,"all 256 actual disjoint masks");
+ const enumRows=eval("("+T.profiles+")")({attaining_metric_witnesses:{}}),norm=x=>({arena:x.arena,events:x.events||[],visits:x.visits||0,groups:x.groups||0,fallback_bytes:x.fallback_bytes||0,return_u64:x.return_u64,reason:x.reason}),values=x=>({arena:x.arena,visits:x.visits||0,return_u64:x.return_u64,reason:x.reason});
+ let fusedGroups=0;const profileRows=[];
+ for(const row of enumRows){
+  const a=bounded(row.input,B.ontoGrouped),b=bounded(row.input,M.ontoFused),w=bounded(row.input,word),v=bounded(row.input,ascending);
+  ck(eq(norm(a),norm(b)),"complete parent ordered trace and result "+row.label);
+  ck(eq(values(b),values(w))&&eq(values(b),values(v)),"independent live-word and ascending values "+row.label);
+  fusedGroups+=b.fused_groups||0;profileRows.push([row.label,I.gitBlob(JSON.stringify(norm(b))),b.fused_groups||0]);
+ }
+ const mask0=0x9555555555555555n,ones=[],zeros=[],masks=[mask0&~1n];
+ for(let p=33;p<=62;p++)((mask0>>BigInt(p))&1n?ones:zeros).push(p);
+ const add=m=>{if(masks.length<512&&!masks.includes(m))masks.push(m);};add(mask0);
+ for(const a of ones)for(const b of zeros)add(mask0^(1n<<BigInt(a))^(1n<<BigInt(b)));
+ for(let a=0;a<ones.length;a++)for(let b=a+1;b<ones.length;b++)for(let c=0;c<zeros.length;c++)for(let d=c+1;d<zeros.length;d++)add(mask0^(1n<<BigInt(ones[a]))^(1n<<BigInt(ones[b]))^(1n<<BigInt(zeros[c]))^(1n<<BigInt(zeros[d])));
+ ck(masks.length===512&&new Set(masks.map(String)).size===512,"same distinct-mask workload");
+ ck(eq(I.identity(JSON.stringify(masks.map(String))),parentCost.full_32768_distinct_mask_profile.complete_mask_list),"same complete fixed parent workload identity");
+ masks.forEach((m,j)=>ck(B.count(m)===(j===0?31:32),"fixed population "+j));
+ const full=[];
+ for(const W of [32,64]){
+  const arena=Array(12288).fill(0);arena.fill(165,0,4096);arena.fill(90,8192);
+  for(let j=0;j<512;j++)for(let b=0;b<8;b++)arena[4096+j*8+b]=Number((masks[j]>>BigInt(8*b))&255n);
+  const input={word_bits:W,arena,destination:8192,original:0,relative:4096,bits:32768,trace:true},a=B.ontoGrouped(input),b=M.ontoFused(input),w=word(input),v=ascending(input);
+  ck(eq(norm(a),norm(b)),"full domain exact mathematical ordered trace W"+W);
+  ck(eq(values(b),values(w))&&eq(values(b),values(v)),"full domain two independent whole arenas W"+W);
+  ck(b.fused_groups===512&&b.groups===512&&b.fallback_bytes===0&&b.visits===16383,"full domain strong precondition and ordinal W"+W);
+  const loads=b.events.filter(e=>e[0]==="load").length,stores=b.events.filter(e=>e[0]==="store").length;
+  ck(loads===8703&&stores===8192,"all bytes including full padded clear W"+W);
+  full.push({word_bits:W,input:I.identity(JSON.stringify(input)),whole_math:I.identity(JSON.stringify(norm(b))),groups:b.groups,loads,stores,ordinal:b.visits});
+ }
+ const counterexamples=JSON.parse(T.parent_math_result).counterexamples.map(c=>{
+  const a=B.ontoGrouped(c.input),b=M.ontoFused(c.input),v=word(c.input);ck(eq(norm(a),norm(b)),"feedback original byte trace preserved "+c.kind);ck(eq(b.arena,v.arena),"feedback Linux live values "+c.kind);ck(b.fused_groups===0,"unsafe forward whole-word group excluded "+c.kind);return{kind:c.kind,complete_input:c.input,complete_result:b};
+ });
+ const total=costs.aligned+511*costs.cross,parent=parentCost.full_32768_distinct_mask_profile.subtotal_instructions,transport=total-512*(deposit+1);
+ ck(total===126456&&parent-total===6143&&transport===62968&&total>65536,"finite improvement remains blocked");
+ return{schema:"heptakernel.onto-fused-io-static-review.v1",state:"CONCRETE_PRIVATE_IO_IMPROVEMENT_ORIGINAL_PERFORMANCE_BLOCKED",all_checks_passed:true,checks,fragment:I.identity(T.io_fragment),shape,per_group_including_one_caller_call:costs,empty_group_tradeoff:{parent_relative_load_plus_call:43,candidate:45,delta:2},full_fixed_32768_profile:{parent_total:parent,candidate_total:total,reduction:parent-total,transport_without_deposit_or_its_call:transport,parent_transport_without_deposit_or_its_call:69111,groups:512,aligned:1,cross:511,inputs:full,scope:"Complete private helper and call subtotal only. Popcount, caller grouping/loop/address maintenance, public validation and full clear are still additional, so this is not a full component maximum."},group_mathematical_cases:{count:groupCases,complete_disjoint_8bit_masks:disjointMasks.size,empty:zeroCases,aligned:alignedCases,cross:crossCases,complete_row_identity:I.identity(I.canonical(groupRows))},whole_math_profiles:{count:enumRows.length,fused_groups:fusedGroups,complete_row_identity:I.identity(I.canonical(profileRows))},feedback_counterexamples:counterexamples,preconditions:["ordinary single arena; existing full public validation and padded destination clear already completed","complete 64-bit relative group remains: N-8*j >=64; m<=8*j","relative grouping: D<=R or D-R>=8","mask-independent original grouping before reading relative: D<O or m+64<=8*(j+D-O); only use the latter when D>=O","original offset is m mod8; original address O+floor(m/8); zero mask performs only 8 relative loads","return the actual relative mask for the caller's later population count; no second relative read","all other cases retain the previously proved grouped/byte fallback; no public replacement authored"],not_claimed:["HIA/parser/VM/compiler/native execution","original 65536/8192 performance PASS","all Onto algorithms lower bound","public ABI or current frozen78 replacement","MMIO, concurrent or volatile memory equivalence"]};
+}

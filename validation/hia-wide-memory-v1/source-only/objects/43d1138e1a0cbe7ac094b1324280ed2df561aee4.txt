@@ -1,0 +1,26 @@
+function reviewOntoAuditIoAndWideProposal(T,I){
+ let checks=0;const ck=(v,m)=>{checks++;if(!v)throw Error(m);},eq=(a,b)=>I.canonical(a)===I.canonical(b);
+ const inv=JSON.parse(T.io_checker_inverse);
+ ck(inv.state==="AUTHOR_JS_FIXTURE_ONLY_NO_SUBJECT_EXECUTION","preserve real fixture-only diagnostic");
+ ck(inv.old_complete===T.io_checker_r0&&inv.new_complete===T.io_checker,"whole old/current independent checker bodies");
+ ck(eq(I.identity(T.io_checker_r0),inv.old_identity)&&eq(I.identity(T.io_checker),inv.new_identity),"full checker identities");
+ ck(eq(I.identity(T.io_result_r0),inv.diagnostic.previous_result)&&JSON.parse(T.io_result_r0).checks===24181,"actual prior passing result retained without inflating coverage");
+ ck(inv.edits.length===5,"five exact fixture/census edits");
+ let x=T.io_checker_r0;
+ for(const e of inv.edits){ck(eq(I.identity(x),e.before_identity),"whole prior checker state");ck(x.slice(e.position,e.position+e.old.length)===e.old,"full exact old span");x=x.slice(0,e.position)+e.new+x.slice(e.position+e.old.length);ck(eq(I.identity(x),e.after_identity),"whole next checker state");}
+ ck(x===T.io_checker,"checker complete forward");
+ for(const e of [...inv.edits].reverse()){ck(eq(I.identity(x),e.after_identity),"whole reverse before state");ck(x.slice(e.position,e.position+e.new.length)===e.new,"full exact replacement span");x=x.slice(0,e.position)+e.old+x.slice(e.position+e.new.length);ck(eq(I.identity(x),e.before_identity),"whole reverse after state");}
+ ck(x===T.io_checker_r0,"checker complete reverse");
+ const capability=eval("("+T.capability_checker+")")(T,I),io=eval("("+T.io_checker+")")(T,I),wide=eval("("+T.wide_checker+")")(T,I);
+ ck(I.canonical(capability)===T.capability_result,"complete capability report equals actual frozen result");
+ ck(I.canonical(io)===T.io_result,"complete fused I/O report equals actual frozen result");
+ ck(I.canonical(wide)===T.wide_result,"complete separate proposal report equals actual frozen result");
+ ck(capability.checks===6384&&io.checks===26230&&wide.checks===1308,"exact actual static check counts");
+ ck(capability.qualified_construction.generated_candidate_body_read===false&&capability.qualified_construction.archive_body_read===false,"explicit unread generated artifact boundary");
+ ck(io.state==="CONCRETE_PRIVATE_IO_IMPROVEMENT_ORIGINAL_PERFORMANCE_BLOCKED"&&io.full_fixed_32768_profile.candidate_total===126456,"private candidate retains performance blocker");
+ ck(wide.state==="DESIGN_ONLY_NEW_VERSION_NOT_AN_EXISTING_OPCODE"&&wide.fixed_old_contract.status==="BLOCKED"&&!wide.fixed_old_contract.modified,"new interface proposal cannot grant an old capability");
+ ck(T.proof.includes(I.gitBlob(T.io_fragment))&&T.proof.includes(I.gitBlob(T.io_inverse))&&T.proof.includes("579,037")&&T.proof.includes("not a complete public Onto replacement"),"complete narrative bound to actual source and limitation");
+ ck(T.wide_design.includes(I.gitBlob(T.wide_model))&&T.wide_design.includes(I.gitBlob(T.wide_checker))&&T.wide_design.includes(I.gitBlob(T.wide_result))&&T.wide_design.includes("absent from every existing catalog/profile"),"new-version document bound to actual proposal math");
+ const results={capability:I.identity(T.capability_result),fused_io:I.identity(T.io_result),wide_proposal:I.identity(T.wide_result)};
+ return{schema:"heptakernel.onto-capability-io-and-wide-proposal-replay.v1",state:"FINITE_STATIC_RESULTS_ORIGINAL_PERFORMANCE_BLOCKED",checks:checks+capability.checks+io.checks+wide.checks,entry_checks:checks,capability_checks:capability.checks,fused_io_checks:io.checks,proposed_interface_checks:wide.checks,all_checks_passed:true,complete_result_identities:results,actual_source:I.identity(T.io_fragment),complete_source_inverse:I.identity(T.io_inverse),complete_fixture_correction:I.identity(T.io_checker_inverse),proof:I.identity(T.proof),separate_proposal:I.identity(T.wide_design),fixed_source_snapshot:capability.snapshot,original_performance:{instructions:65536,blocks:8192,state:"BLOCKED"},scope:{project_parser_vm_hia_compiler_native_executed:false,H_calls:0,producer_starts:0,staging_writes:0,main_writes:0,frozen78_changed:false,existing_lock_or_profile_changed:false,new_opcode_installed:false,full_generated_disjoint_candidate_body_read:false},notes:["The I/O result is a private fragment/subtotal, not a complete public component or global algorithm lower bound.","The wide-memory transition model is a separate design-only version proposal, not an admitted current instruction.","Original base-v8, qualified overlay construction sources, all sixteen bitmap bodies and the unread final generated artifact are kept distinct.","One failed readonly recursive Git request is preserved; recovered selected trees are complete.","No further byte-optimization branch is opened by this finite result."]};
+}

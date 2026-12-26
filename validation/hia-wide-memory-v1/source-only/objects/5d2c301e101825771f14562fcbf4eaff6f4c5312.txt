@@ -1,0 +1,52 @@
+function makeOntoBroadwordMath(){
+ function plan(mask,width=64,optimized=true){
+  if(![8,16,32,64].includes(width))throw Error("power-of-two experimental width");
+  const limit=(1n<<BigInt(width))-1n,levels=Math.log2(width),original=BigInt(mask)&limit;
+  let m=original,mk=((~m)<<1n)&limit;const stages=[],moves=[];
+  for(let i=0;i<levels;i++){
+   const before_mask=m,before_markers=mk;let prefix=mk;
+   if(optimized&&i===levels-1)prefix=(-mk)&limit;
+   else if(optimized&&i===levels-2&&levels>=4){const rest=mk&(mk-1n),middle=rest&(-rest);prefix=(-mk+(middle<<1n))&limit;}
+   else for(let shift=1;shift<width;shift*=2)prefix=(prefix^(prefix<<BigInt(shift)))&limit;
+   const move=prefix&m,shift=1<<i;
+   m=(m^move)|(move>>BigInt(shift));mk=mk&(~prefix)&limit;moves.push(move);
+   stages.push({index:i,shift,before_mask,before_markers,prefix,move,after_mask:m,after_markers:mk});
+  }
+  return {width,limit,original,compressed:m,moves,stages};
+ }
+ function apply(value,p){
+  let x=BigInt(value)&p.limit;
+  for(let i=p.moves.length-1;i>=0;i--){const shifted=(x<<BigInt(1<<i))&p.limit;x=x^((x^shifted)&p.moves[i]);}
+  return x&p.original;
+ }
+ function direct(value,mask,width=64){
+  const m=BigInt(mask),x=BigInt(value);let rank=0n,out=0n;
+  for(let position=0;position<width;position++)if((m>>BigInt(position))&1n){out|=((x>>rank)&1n)<<BigInt(position);rank++;}
+  return out;
+ }
+ function count(x){let n=0;for(let v=BigInt(x);v;v&=v-1n)n++;return n;}
+ function ontoGrouped(input,mode="proved"){
+  const {word_bits:W,destination:d,original:o,relative:r,bits:N}=input,a=Uint8Array.from(input.arena),events=[];if(d===o||N===0)return {arena:Array.from(a),events,visits:0,groups:0,fallback_bytes:0};
+  const B=Math.ceil(N/W)*(W/8),read=at=>{if(!Number.isInteger(at)||at<0||at>=a.length)throw Error("mathematical byte load extent");const x=a[at];if(input.trace)events.push(["load",at,x]);return x;},write=(at,x)=>{if(at<d||at>=d+B)throw Error("mathematical byte store extent");a[at]=x;if(input.trace)events.push(["store",at,x]);};
+  for(let j=0;j<B;j++)write(d+j,0);
+  const load8=at=>{let x=0n;for(let k=7;k>=0;k--)x=(x<<8n)|BigInt(read(at+k));return x;};
+  let j=0,m=0,groups=0,fallback=0;
+  const byte=mask=>{
+   const k=count(mask);if(k){const at=o+Math.floor(m/8),offset=m%8,left=8-offset;let x=read(at)>>>offset;if(k>left)x|=read(at+1)<<left;write(d+j,Number(direct(BigInt(x&255),BigInt(mask),8)));m+=k;}j++;fallback++;
+  };
+  while(j*8<N){
+   if(N-j*8>=64&&(mode==="unchecked"||d<=r||d-r>=8)){
+    const mask=load8(r+j),k=count(mask);
+    const safeOriginal=(d<o||m+k<=8*(j+d-o));
+    if(mode==="unchecked"||k===0||safeOriginal){
+     if(k){const at=o+Math.floor(m/8),offset=m%8;let x=load8(at);if(offset)x=(x>>BigInt(offset))|(BigInt(read(at+8))<<BigInt(64-offset));const out=apply(x,plan(mask,64));for(let q=0;q<8;q++)write(d+j+q,Number((out>>BigInt(8*q))&255n));}
+     m+=k;j+=8;groups++;continue;
+    }
+    byte(Number(mask&255n));continue;
+   }
+   const width=Math.min(8,N-j*8),mask=read(r+j)&((1<<width)-1);byte(mask);
+  }
+  return {arena:Array.from(a),events,visits:m,groups,fallback_bytes:fallback};
+ }
+ return {plan,apply,direct,count,ontoGrouped};
+}

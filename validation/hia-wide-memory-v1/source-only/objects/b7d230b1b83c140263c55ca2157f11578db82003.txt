@@ -1,0 +1,106 @@
+{
+  "all_complete_forward_and_reverse_equal": true,
+  "candidate_sources_modified": false,
+  "diagnostics": [
+    {
+      "candidate_modified": false,
+      "cause": "Local placeholder function I shadowed the existing integrity object inside the summarizing closure.",
+      "correction": "Use the existing immutable integrity helper from the namespaced store; do not re-read or alter source.",
+      "external_tools_dispatched": 0,
+      "kind": "pure-js-review-wrapper",
+      "operation": "summarize already-read candidate inverse identities",
+      "original_error": "TypeError: I.utf8 is not a function"
+    },
+    {
+      "error": {
+        "checker_identity": {
+          "bytes": 26708,
+          "git_blob": "6462a7bb228790d5f904a84907578089a0b3d5fa",
+          "mode": 420,
+          "sha256": "7a4a5b8d9e157f415f3245e104951dcb90122da214090009a3762e1d4ff7bfc8"
+        },
+        "error": "Error: wide-memory independent: unchanged instruction tick and explicit versioned observations",
+        "producer_executed": false,
+        "stack": "Error: wide-memory independent: unchanged instruction tick and explicit versioned observations\n    at need (eval at <anonymous> (exec_main.mjs:12:42), <anonymous>:5:69)\n    at reviewWideMemoryIndependent (eval at <anonymous> (exec_main.mjs:12:42), <anonymous>:139:1)\n    at exec_main.mjs:13:13"
+      },
+      "original_diagnostic_object": {
+        "bytes": 660,
+        "git_blob": "dc30524f68f9d110bee91699fa7ae1eda0b81fdf",
+        "mode": 420,
+        "sha256": "4624cccada2b490fbaadb6a58d1df3cbb4b28187772d3611e8fa79403dac3a48"
+      },
+      "reason": "The frozen runtime charges the instruction tick in the unchanged invoke loop, immediately before operation. The initial peer reader incorrectly searched for self.tick inside operation. No producer defect was found."
+    }
+  ],
+  "edits": [
+    {
+      "after": {
+        "bytes": 26865,
+        "git_blob": "188b54d6dd4c65897f5c6244448b59b9b914b200",
+        "mode": 420,
+        "sha256": "557b72fa16fb3d81acb575cc455302e0ef1bcb82c9dde4ca7979303da75c3101"
+      },
+      "before": {
+        "bytes": 26708,
+        "git_blob": "6462a7bb228790d5f904a84907578089a0b3d5fa",
+        "mode": 420,
+        "sha256": "7a4a5b8d9e157f415f3245e104951dcb90122da214090009a3762e1d4ff7bfc8"
+      },
+      "byte_offset": 13981,
+      "label": "charge tick is in actual unchanged invoke loop",
+      "new_text": "need(newMethods.invoke.includes('for ins in block[\"ops\"]:\\n                self.tick()\\n                self.operation(ins, env, depth)')&&newMethods.report.includes('if self.wide_memory:\\n            result[\"wide_memory_event_contract\"]'),\"unchanged invocation charges one tick before each instruction, with separate call/terminator ticks; explicit versioned observations\");",
+      "old_text": "need(newMethods.operation.includes(\"self.tick()\")&&newMethods.report.includes('if self.wide_memory:\\n            result[\"wide_memory_event_contract\"]'),\"unchanged instruction tick and explicit versioned observations\");"
+    },
+    {
+      "after": {
+        "bytes": 26865,
+        "git_blob": "10352f92a1f8aabab74238efeea10e623e40bcf2",
+        "mode": 420,
+        "sha256": "4b28ea5616a9a6d72009f3463eea507b8566682de5102f55f71072f3589f775a"
+      },
+      "before": {
+        "bytes": 26865,
+        "git_blob": "188b54d6dd4c65897f5c6244448b59b9b914b200",
+        "mode": 420,
+        "sha256": "557b72fa16fb3d81acb575cc455302e0ef1bcb82c9dde4ca7979303da75c3101"
+      },
+      "byte_offset": 973,
+      "label": "independent input count",
+      "new_text": "Object.keys(index.inputs).length===38&&Object.keys(T).length===42",
+      "old_text": "Object.keys(index.inputs).length===38&&Object.keys(T).length===41"
+    },
+    {
+      "after": {
+        "bytes": 28028,
+        "git_blob": "40c974f20a60a117004f5d64e6c18972603a6090",
+        "mode": 420,
+        "sha256": "390cc5f80368ac1dd22bea51f1ce051ac976530f5374096c21de5523ddf3346c"
+      },
+      "before": {
+        "bytes": 26865,
+        "git_blob": "10352f92a1f8aabab74238efeea10e623e40bcf2",
+        "mode": 420,
+        "sha256": "4b28ea5616a9a6d72009f3463eea507b8566682de5102f55f71072f3589f775a"
+      },
+      "byte_offset": 1931,
+      "label": "complete actual final binding",
+      "new_text": "evidence.nine_sources=parentRoles.map(role=>({role,path:A.paths[role],identity:id(A.outputs[role]),unchanged:[\"verifier\",\"native_policy\"].includes(role)}));\nphase(\"actual finite final and nine canonical identities\");\nneed(I.gitBlob(T.author_final)===\"5bd3f6bb2e3289e0f010405273bd6fe7bc741b6f\",\"actual finite author final\");\nconst final=JSON.parse(T.author_final),sc=final.source_candidate;\nneed(eq(sc.bundle,id(T.candidate_json))&&sc.inverse_groups===7&&sc.inverse_spans===22,\"finite final binds exact candidate and all source inverses\");\nneed(Object.keys(sc.files).length===9&&Object.keys(sc.original_images).length===9,\"finite final exact nine canonical and nine parent entries\");\nfor(const row of evidence.nine_sources){const f=sc.files[row.path];need(!!f,\"canonical path \"+row.path);for(const k of [\"bytes\",\"git_blob\",\"sha256\",\"mode\"])need(f[k]===row.identity[k],\"canonical four-part identity \"+row.path+\"/\"+k);need(f.role===row.role&&f.unchanged===row.unchanged,\"canonical role and unchanged status \"+row.path);need(eq(sc.original_images[row.role],id(T[row.role])),\"complete corresponding parent \"+row.role);}\nneed(sc.whole_unchanged_authoring_functions===134&&eq(sc.modified_old_authoring_functions.slice().sort(),[\"compile\",\"instruction\",\"instruction_effects\",\"operation\"]),\"final complete preservation census\");",
+      "old_text": "evidence.nine_sources=parentRoles.map(role=>({role,path:A.paths[role],identity:id(A.outputs[role]),unchanged:[\"verifier\",\"native_policy\"].includes(role)}));"
+    }
+  ],
+  "final_scope_addition": "Added complete actual author-final 5bd3... and all nine canonical/parent identities after it became available; no candidate body changed.",
+  "new_checker": {
+    "bytes": 28028,
+    "git_blob": "40c974f20a60a117004f5d64e6c18972603a6090",
+    "mode": 420,
+    "sha256": "390cc5f80368ac1dd22bea51f1ce051ac976530f5374096c21de5523ddf3346c"
+  },
+  "old_checker": {
+    "bytes": 26708,
+    "git_blob": "6462a7bb228790d5f904a84907578089a0b3d5fa",
+    "mode": 420,
+    "sha256": "7a4a5b8d9e157f415f3245e104951dcb90122da214090009a3762e1d4ff7bfc8"
+  },
+  "project_execution": 0,
+  "schema": "heptakernel.wide-memory-peer-reader-correction-and-final-binding.v1"
+}

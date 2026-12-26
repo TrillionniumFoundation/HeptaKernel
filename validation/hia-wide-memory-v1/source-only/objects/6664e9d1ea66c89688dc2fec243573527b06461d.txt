@@ -1,0 +1,115 @@
+function decodeRetainedXzArchive(encoded,I,manifest,selectedPaths){
+ const a=I.base64Decode(encoded.replace(/\s/g,"")),MAX_OUTPUT=67108864,checks={n:0};
+ const require=(v,m)=>{checks.n++;if(!v)throw Error("retained XZ: "+m);};
+ require(a.length===664816&&I.gitBlob(a)==="5c51fcf459d9c5757ca196d08f491a9be19d2e1f","complete original archive identity");
+ const u32=p=>(a[p]|a[p+1]<<8|a[p+2]<<16|a[p+3]<<24)>>>0;
+ const table32=new Uint32Array(256),table64lo=new Uint32Array(256),table64hi=new Uint32Array(256);
+ for(let i=0;i<256;i++){let c=i,lo=i,hi=0;for(let j=0;j<8;j++){c=(c>>>1)^((c&1)?0xedb88320:0);const bit=lo&1;lo=((lo>>>1)|((hi&1)<<31))>>>0;hi>>>=1;if(bit){lo^=0xd7870f42;hi^=0xc96c5795;}}table32[i]=c>>>0;table64lo[i]=lo>>>0;table64hi[i]=hi>>>0;}
+ const crc32=(b,start,end)=>{let c=0xffffffff;for(let p=start;p<end;p++)c=(c>>>8)^table32[(c^b[p])&255];return(c^0xffffffff)>>>0;};
+ const crc64=(b,start,end)=>{let lo=0xffffffff,hi=0xffffffff;for(let p=start;p<end;p++){const ix=(lo^b[p])&255;lo=((lo>>>8)|(hi<<24))^table64lo[ix];hi=(hi>>>8)^table64hi[ix];}return[(lo^0xffffffff)>>>0,(hi^0xffffffff)>>>0];};
+ const readVLI=state=>{let v=0n,shift=0n,last=0;for(let n=0;n<9;n++){require(state.p<a.length,"bounded VLI");last=a[state.p++];v|=BigInt(last&127)<<shift;if(!(last&128)){require(n===0||last!==0,"canonical VLI");require(v<=BigInt(MAX_OUTPUT*2),"bounded retained metadata");return Number(v);}shift+=7n;}throw Error("VLI too long");};
+ require(Array.from(a.slice(0,6)).join()==="253,55,122,88,90,0"&&a[6]===0&&a[7]===4,"XZ header and CRC64 check id");
+ require(crc32(a,6,8)===u32(8),"XZ header CRC32");
+ const footer=a.length-12;require(a[footer+10]===89&&a[footer+11]===90&&a[footer+8]===0&&a[footer+9]===4,"footer and stream flags");
+ require(crc32(a,footer+4,footer+10)===u32(footer),"XZ footer CRC32");
+ const indexSize=(u32(footer+4)+1)*4,indexStart=footer-indexSize,indexState={p:indexStart};
+ require(a[indexState.p++]===0,"XZ index marker");const count=readVLI(indexState),indexRecords=[];
+ require(count===1,"retained archive has exactly one block");
+ for(let j=0;j<count;j++)indexRecords.push({unpadded:readVLI(indexState),uncompressed:readVLI(indexState)});
+ while(indexState.p<footer-4)require(a[indexState.p++]===0,"zero index padding");
+ require(indexState.p===footer-4&&crc32(a,indexStart,footer-4)===u32(footer-4),"index length and CRC32");
+ const expected=indexRecords[0].uncompressed;require(expected>0&&expected<=MAX_OUTPUT,"bounded uncompressed archive");
+ let p=12;const blockStart=p,headerSize=(a[p]+1)*4,headerEnd=p+headerSize,flags=a[p+1],hs={p:p+2};
+ require((flags&0x3f)===0,"one supported LZMA2 filter and reserved flags");
+ const declaredCompressed=flags&64?readVLI(hs):null,declaredUncompressed=flags&128?readVLI(hs):null,filter=readVLI(hs),propertySize=readVLI(hs);
+ require(filter===33&&propertySize===1,"retained LZMA2 filter");
+ const dictProp=a[hs.p++];require(dictProp<=40,"dictionary property");
+ const dictSize=dictProp===40?0xffffffff:(2|(dictProp&1))*2**((dictProp>>>1)+11);
+ require(dictSize===8388608,"retained bounded dictionary size");
+ while(hs.p<headerEnd-4)require(a[hs.p++]===0,"zero block header padding");
+ require(hs.p===headerEnd-4&&crc32(a,blockStart,headerEnd-4)===u32(headerEnd-4),"block header CRC32");
+ p=headerEnd;const compressedStart=p,out=new Uint8Array(expected),chunks=[];
+ let outPos=0,dictStart=0,needDictionary=true,needProperties=true,needState=true,state=0,reps=[0,0,0,0],lc=0,lp=0,pb=0;
+ let isMatch,isRep,isRepG0,isRepG1,isRepG2,isRep0Long,posSlot,posDecoders,posAlign,literals,lenChoice,lenLow,lenMid,lenHigh,repChoice,repLow,repMid,repHigh;
+ const probs=n=>{const q=new Uint16Array(n);q.fill(1024);return q;};
+ const resetState=()=>{state=0;reps=[0,0,0,0];isMatch=probs(12*16);isRep=probs(12);isRepG0=probs(12);isRepG1=probs(12);isRepG2=probs(12);isRep0Long=probs(12*16);posSlot=probs(4*64);posDecoders=probs(114);posAlign=probs(16);literals=probs(0x300*(1<<(lc+lp)));lenChoice=probs(2);lenLow=probs(16*8);lenMid=probs(16*8);lenHigh=probs(256);repChoice=probs(2);repLow=probs(16*8);repMid=probs(16*8);repHigh=probs(256);needState=false;};
+ while(true){
+  require(p<indexStart,"bounded LZMA2 control");const control=a[p++];if(control===0)break;
+  const before=outPos;
+  if(control<128){
+   require(control===1||control===2,"valid raw LZMA2 control");if(control===1){dictStart=outPos;needDictionary=false;}require(!needDictionary,"raw dictionary initialized");
+   const n=(a[p]*256+a[p+1])+1;p+=2;require(p+n<=indexStart&&outPos+n<=expected,"bounded raw LZMA2 chunk");out.set(a.slice(p,p+n),outPos);p+=n;outPos+=n;needState=true;chunks.push({control,uncompressed:n,compressed:n,output_start:before});continue;
+  }
+  const uncompressed=((control&31)*65536+a[p]*256+a[p+1])+1;p+=2;
+  const compressed=a[p]*256+a[p+1]+1;p+=2;
+  if(control>=224){dictStart=outPos;needDictionary=false;needProperties=true;}
+  require(!needDictionary,"compressed dictionary initialized");
+  if(control>=192){const prop=a[p++];require(prop<225,"valid literal properties");lc=prop%9;const rem=Math.floor(prop/9);lp=rem%5;pb=Math.floor(rem/5);require(lc+lp<=4&&pb<=4,"LZMA2 bounded literal context");needProperties=false;}
+  require(!needProperties,"properties initialized");
+  if(control>=160)resetState();else require(!needState,"state initialized");
+  const end=p+compressed,target=outPos+uncompressed;require(end<=indexStart&&target<=expected&&compressed>=5,"bounded compressed chunk");
+  let rp=p,range=0xffffffff,code=0;
+  const next=()=>{if(rp>=end)throw Error("compressed range stream exhausted");return a[rp++];};
+  require(next()===0,"LZMA range initial zero");for(let j=0;j<4;j++)code=((code*256)+next())>>>0;
+  const normalize=()=>{if(range<0x01000000){range=(range*256)>>>0;code=((code*256)+next())>>>0;}};
+  const bit=(q,at)=>{if(at<0||at>=q.length)throw Error("probability index");const probability=q[at],bound=(range>>>11)*probability;let v;if(code<bound){range=bound;q[at]=probability+((2048-probability)>>>5);v=0;}else{range-=bound;code-=bound;q[at]=probability-(probability>>>5);v=1;}normalize();return v;};
+  const tree=(q,at,n)=>{let symbol=1;for(let j=0;j<n;j++)symbol=symbol*2+bit(q,at+symbol);return symbol-(1<<n);};
+  const reverse=(q,at,n)=>{let symbol=1,v=0;for(let j=0;j<n;j++){const b=bit(q,at+symbol);symbol=symbol*2+b;v+=b*2**j;}return v;};
+  const direct=n=>{let v=0;for(let j=0;j<n;j++){range>>>=1;let b=0;if(code>=range){code-=range;b=1;}v=v*2+b;normalize();}return v;};
+  const length=(choice,low,mid,high,pos)=>bit(choice,0)===0?tree(low,pos*8,3):bit(choice,1)===0?8+tree(mid,pos*8,3):16+tree(high,0,8);
+  const copy=(distance,n)=>{if(distance<1||distance>dictSize||distance>outPos-dictStart||outPos+n>target)throw Error("LZMA match extent");for(let j=0;j<n;j++)out[outPos]=out[outPos++-distance];};
+  while(outPos<target){
+   const position=outPos-dictStart,pos=position&((1<<pb)-1);
+   if(bit(isMatch,state*16+pos)===0){
+    const previous=position===0?0:out[outPos-1],context=((position&((1<<lp)-1))<<lc)+(previous>>>(8-lc)),base=context*0x300;let symbol=1;
+    if(state>=7){
+     if(reps[0]+1>position||reps[0]>=dictSize)throw Error("literal match context extent");let match=out[outPos-reps[0]-1];
+     while(symbol<256){const mb=(match>>>7)&1;match=(match<<1)&255;const b=bit(literals,base+((1+mb)<<8)+symbol);symbol=symbol*2+b;if(mb!==b){while(symbol<256)symbol=symbol*2+bit(literals,base+symbol);break;}}
+    }else while(symbol<256)symbol=symbol*2+bit(literals,base+symbol);
+    out[outPos++]=symbol-256;state=state<4?0:state<10?state-3:state-6;continue;
+   }
+   let n;
+   if(bit(isRep,state)!==0){
+    if(bit(isRepG0,state)===0){
+     if(bit(isRep0Long,state*16+pos)===0){state=state<7?9:11;copy(reps[0]+1,1);continue;}
+    }else{
+     let distance;if(bit(isRepG1,state)===0)distance=reps[1];else{if(bit(isRepG2,state)===0)distance=reps[2];else{distance=reps[3];reps[3]=reps[2];}reps[2]=reps[1];}reps[1]=reps[0];reps[0]=distance;
+    }
+    n=length(repChoice,repLow,repMid,repHigh,pos)+2;state=state<7?8:11;
+   }else{
+    reps[3]=reps[2];reps[2]=reps[1];reps[1]=reps[0];n=length(lenChoice,lenLow,lenMid,lenHigh,pos)+2;state=state<7?7:10;
+    const slot=tree(posSlot,Math.min(n-2,3)*64,6);
+    if(slot<4)reps[0]=slot;else{const bits=(slot>>>1)-1,base=(2|(slot&1))*2**bits;reps[0]=base+(slot<14?reverse(posDecoders,base-slot-1,bits):direct(bits-4)*16+reverse(posAlign,0,4));}
+   }
+   copy(reps[0]+1,n);
+  }
+  require(outPos===target&&rp===end&&code===0,"complete range chunk and zero final code");
+  chunks.push({control,uncompressed,compressed,output_start:before,range_bytes_consumed:rp-p});p=end;
+ }
+ const compressedSize=p-compressedStart;while((p-blockStart)%4)require(a[p++]===0,"zero block padding");
+ require(p+8===indexStart&&outPos===expected,"complete single block and exact uncompressed length");
+ const actualCRC64=crc64(out,0,out.length);require(actualCRC64[0]===u32(p)&&actualCRC64[1]===u32(p+4),"complete uncompressed CRC64");
+ require(indexRecords[0].unpadded===headerSize+compressedSize+8,"index unpadded block size");if(declaredCompressed!==null)require(declaredCompressed===compressedSize,"declared compressed size");if(declaredUncompressed!==null)require(declaredUncompressed===out.length,"declared uncompressed size");
+ const text=(start,end)=>I.utf8Decode(out.slice(start,end)),cstring=(start,n)=>{let e=start;while(e<start+n&&out[e]!==0)e++;return text(start,e);};
+ const octal=(start,n)=>{const s=cstring(start,n).trim();require(/^[0-7]*$/.test(s),"canonical tar octal field");return s?parseInt(s,8):0;};
+ const selected={},entries=[],seen=new Set(),wanted=new Set(selectedPaths);let at=0,pax={},globalPax={},zeros=0;
+ const paxFields=(start,size)=>{let p=start;const v={};while(p<start+size){let sp=p;while(out[sp]!==32&&sp<start+size)sp++;const len=Number(text(p,sp));require(Number.isSafeInteger(len)&&len>sp-p+1&&p+len<=start+size&&out[p+len-1]===10,"PAX length");const s=text(sp+1,p+len-1),eq=s.indexOf("=");require(eq>0,"PAX key");v[s.slice(0,eq)]=s.slice(eq+1);p+=len;}require(p===start+size,"complete PAX");return v;};
+ while(at+512<=out.length){
+  let empty=true;for(let j=0;j<512;j++)if(out[at+j]!==0){empty=false;break;}
+  if(empty){zeros++;at+=512;if(zeros>=2){while(at<out.length)require(out[at++]===0,"zero tar final padding");break;}continue;}
+  require(zeros===0,"no tar entries after zero end block");let sum=0;for(let j=0;j<512;j++)sum+=(j>=148&&j<156)?32:out[at+j];require(sum===octal(at+148,8),"tar header checksum");
+  const name=cstring(at,100),prefix=cstring(at+345,155),kind=out[at+156]||48,headerSize0=octal(at+124,12),mode=octal(at+100,8),body=at+512;require(body+headerSize0<=out.length,"tar payload extent");
+  if(kind===120||kind===103){const fields=paxFields(body,headerSize0);if(kind===103)globalPax={...globalPax,...fields};else pax=fields;at=body+Math.ceil(headerSize0/512)*512;continue;}
+  const attrs={...globalPax,...pax},path=attrs.path||(prefix?prefix+"/"+name:name),size=attrs.size===undefined?headerSize0:Number(attrs.size);pax={};
+  require(Number.isSafeInteger(size)&&size>=0&&body+size<=out.length,"effective tar body size");require(!seen.has(path),"unique tar entry");seen.add(path);
+  if(kind===48){
+   const expectedFile=manifest.files[path];require(!!expectedFile,"regular entry is in original manifest "+path);const data=out.subarray(body,body+size),sha=I.sha256(data);
+   require(expectedFile.bytes===size&&expectedFile.sha256===sha&&parseInt(expectedFile.mode.slice(2),8)===mode,"original full bytes/SHA/mode "+path);
+   entries.push({path,bytes:size,sha256:sha,mode:expectedFile.mode});if(wanted.has(path))selected[path]={text:I.utf8Decode(data),bytes:size,sha256:sha,mode:expectedFile.mode};
+  }else require(kind===53&&size===0,"only directories besides manifest regular files");
+  at=body+Math.ceil(size/512)*512;
+ }
+ require(zeros>=2&&at===out.length,"complete tar end");require(entries.length===manifest.file_count&&entries.length===Object.keys(manifest.files).length,"all original manifest files recovered");
+ require(entries.reduce((n,x)=>n+x.bytes,0)===manifest.total_raw_bytes,"complete raw-byte census");for(const path of wanted)require(!!selected[path],"selected source recovered "+path);
+ return{schema:"retained-disjoint-archive-decoding-v1",state:"DATA_ONLY_EXTRACTED_FROM_COMPLETE_ACTUAL_GIT_ARCHIVE",checks:checks.n,archive:I.identity(a),xz:{check:"CRC64",dict_bytes:dictSize,index_records:indexRecords,compressed_stream_bytes:compressedSize,uncompressed_tar_bytes:out.length,chunks,crc64_le_words:actualCRC64},tar:{entries,regular_files:entries.length,total_raw_bytes:manifest.total_raw_bytes,header_and_padding_checks:true},selected,scope:"Pure JavaScript archive decoding and full original manifest verification only. No archived source, compiler, Python, VM, native image, H process or producer was executed. Selected source bytes are extracted from the actual archive, not asserted to have been a previous standalone Git GET."};
+}

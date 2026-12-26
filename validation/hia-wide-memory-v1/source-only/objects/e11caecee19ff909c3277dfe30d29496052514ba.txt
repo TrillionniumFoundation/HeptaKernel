@@ -1,0 +1,54 @@
+function buildWideCompilerCapacityRevision(T,I){
+  const parent=JSON.parse(T.v1_candidate);
+  const author=parent.outputs.authoring,overlay=parent.outputs.overlay;
+  const begin=author.indexOf("def operation("),end=author.indexOf("\ndef ",begin+1);
+  if(begin<0||end<0)throw Error("full operation boundary");
+  const before=author.slice(begin,end),lines=before.split("\n"),runs=[];
+  for(let i=0;i<lines.length;){
+    const m=lines[i].match(/^(\s*)emit\(o, w, ([0-9]+)\)$/);
+    if(!m){i++;continue;}
+    let j=i;const bytes=[];
+    while(j<lines.length){const n=lines[j].match(/^(\s*)emit\(o, w, ([0-9]+)\)$/);if(!n||n[1]!==m[1])break;const v=Number(n[2]);if(v<0||v>255)throw Error("byte");bytes.push(v);j++;}
+    if(bytes.length>=3){let packed=0n;for(let k=0;k<bytes.length;k++)packed|=BigInt(bytes[k])<<BigInt(8*k);
+      runs.push({ordinal:runs.length,source_line:i+1,indent:m[1],bytes,packed_le_u64:String(packed),old:lines.slice(i,j).join("\n"),new:m[1]+"emit_bytes(o, w, "+packed+", "+bytes.length+")"});}
+    i=j;
+  }
+  if(runs.length!==14||runs.reduce((s,r)=>s+r.bytes.length,0)!==52)throw Error("frozen fourteen runs");
+  let current=before,at=0;const spans=[];
+  for(const r of runs){const p=current.indexOf(r.old,at);if(p<0)throw Error("ordered literal span");const prev=current;current=current.slice(0,p)+r.new+current.slice(p+r.old.length);
+    spans.push({...r,offset_before:I.utf8(prev.slice(0,p)).length,offset_after:I.utf8(current.slice(0,p)).length,before_state:I.identity(prev),after_state:I.identity(current)});
+    at=p+r.new.length;
+  }
+  const after=current,newAuthor=author.slice(0,begin)+after+author.slice(end);
+  const ea=overlay.indexOf("EDITS = "),eb=overlay.indexOf("\ndef source(",ea);
+  if(ea<0||eb<0)throw Error("exact overlay edits");
+  const oldEditText=overlay.slice(ea+8,eb).trim(),edits=JSON.parse(oldEditText);
+  if(edits.length!==5)throw Error("five original edits");
+  const newEdits=edits.concat([["capacity-r1 complete operation literal emission packing",before,after]]);
+  const oldHash=I.identity(author).sha256,newHash=I.identity(newAuthor).sha256;
+  if(!overlay.includes('CANDIDATE_AUTHORING_SHA256 = "'+oldHash+'"'))throw Error("old authoring hash");
+  let newOverlay=overlay.slice(0,ea+8)+JSON.stringify(newEdits,null,4)+"\n"+overlay.slice(eb);
+  newOverlay=newOverlay.replace('CANDIDATE_AUTHORING_SHA256 = "'+oldHash+'"','CANDIDATE_AUTHORING_SHA256 = "'+newHash+'"');
+  let restored=T.old_authoring;
+  for(const e of newEdits){if(restored.split(e[1]).length!==2)throw Error("unique parent edit "+e[0]);restored=restored.replace(e[1],e[2]);}
+  if(restored!==newAuthor)throw Error("full disjoint-to-v2 reconstruction");
+  let inverse=after;for(const r of spans.slice().reverse()){const p=r.offset_after;if(inverse.slice(p,p+r.new.length)!==r.new)throw Error("reverse");inverse=inverse.slice(0,p)+r.old+inverse.slice(p+r.new.length);}
+  if(inverse!==before)throw Error("complete function inverse");
+  const identities={};for(const [k,v] of Object.entries(parent.outputs))identities[k]=I.identity(k==="authoring"?newAuthor:k==="overlay"?newOverlay:v);
+  return {
+    schema:"heptakernel-wide-compiler-capacity-r1-source-candidate",
+    qualification:"SOURCE_ONLY_NOT_GENERATED_NOT_EXECUTED_NOT_RELEASED",
+    parent_candidate:I.identity(T.v1_candidate),
+    original_disjoint_authoring:I.identity(T.old_authoring),
+    paths:parent.paths,
+    outputs:{authoring:newAuthor,overlay:newOverlay},
+    unchanged_outputs:Object.fromEntries(Object.entries(parent.outputs).filter(([k])=>!["authoring","overlay"].includes(k)).map(([k,v])=>[k,I.identity(v)])),
+    output_identities:identities,
+    full_inverse:{
+      operation:{offset:begin,before,after,parent_authoring:I.identity(author),candidate_authoring:I.identity(newAuthor),spans},
+      overlay:{before:overlay,after:newOverlay,parent_identity:I.identity(overlay),candidate_identity:I.identity(newOverlay),old_edits:edits,new_edits:newEdits,old_authoring_sha256:oldHash,new_authoring_sha256:newHash}
+    },
+    limits:{compiler_instructions:10000,compiler_blocks:2048,compiler_functions:192,unchanged_onto_instructions:65536,unchanged_onto_blocks:8192},
+    scope:{new_opcodes:0,new_helpers:0,changed_authoring_functions:["operation"],packed_literal_groups:14,original_literal_calls:52,new_emit_bytes_calls:14,compiler_or_vm_execution_count:0,H_actions:0,main_writes:0}
+  };
+}
