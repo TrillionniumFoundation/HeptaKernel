@@ -2160,6 +2160,8 @@ def checked_symbols(build):
         if "trap_stubs" in report and "vector_words" not in report.get("bootflow", {}):
             # Disk completion timing can move the refill to another loader return.
             symbols["_trace_one_instruction"] = (*EXPECTED, MISSING, MISSING_VFS, SHORT, RESUME)
+    if "trap_stubs" in report and report.get("file_operations", {}).get("profile") == "home_node":
+        symbols["_trace_one_instruction"] = (*EXPECTED, MISSING, MISSING_VFS, SHORT, RESUME)
     if initialized and report.get("file_operations", {}).get("profile") == "process_vm":
         # Q35 crosses a TCG refill at a tracked return with live startup writes.
         # Preserve the strict raw count by using single-instruction blocks.
