@@ -76,6 +76,7 @@ def verify(build):
     anon = "anon_stack" in link
     snapcall = link["boot_resources"].get("reads_snapshot", False)
     framecall = "callback_frame" in link
+    entrycall = "user_entry" in link
     combined_admit = "descriptor_admit" in link
     prepared = "prepare_user" in link
     observed = "observer_sha256" in link.get("callback_frame", {})
@@ -94,8 +95,8 @@ def verify(build):
     snapshot = "snapshot_import" in link
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
-            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + metadata + pages + fault + callback + framecall + prepared + combined_admit
-            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported - launch - fault - callback - framecall - observed - prepared - combined_admit, "profile mismatch")
+            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + metadata + pages + fault + callback + framecall + prepared + combined_admit + entrycall
+            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported - launch - fault - callback - framecall - observed - prepared - combined_admit - entrycall, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
     matrix.verify_images(image, link)
@@ -290,6 +291,17 @@ def verify(build):
                 and matrix.hash_file(image / "capture-admit.o") == info["capture_sha256"] == early.contract.CAPTURE_SHA
                 and info["compiler_sha256"] == early.contract.COMPILER
                 and info["metadata_sha256"] == digest(early.contract.metadata()), "descriptor admission identity")
+    if entrycall:
+        import disk_init_user_entry as entry
+        info = link["user_entry"]
+        objects.insert(-1, image / "user-entry.o")
+        entry.contract.inspect_object(objects[-2].read_bytes())
+        require(prepared and stop and matrix.hash_file(objects[-2]) == info["object_sha256"] == entry.contract.OBJECT
+                and matrix.hash_file(entry.SOURCE) == info["source_sha256"] == entry.SOURCE_SHA
+                and matrix.hash_file(image / "prepare-user.o") == info["prepare_sha256"] == entry.ready.contract.OBJECT
+                and matrix.hash_file(objects[35]) == info["terminal_sha256"] == entry.contract.TERMINAL_SHA
+                and info["compiler_sha256"] == entry.contract.COMPILER
+                and info["metadata_sha256"] == digest(entry.contract.metadata()), "user entry identity")
     require(len(objects) == len(report["providers"]) == link["native_objects"] and
             {p.name: matrix.hash_file(p) for p in objects} == report["providers"], "provider inventory")
     source = compat.compose
