@@ -38,6 +38,8 @@ ADMIT = "native_disk_init_memory_admit"
 CAPTURE = "native_disk_init_capture_admit"
 PHASE = "boot_resources_owns_phase"
 HANDOFF = "native_disk_init_timer_handoff"
+LAUNCH = "launch_arguments_site"
+SYSCALL_SETUP = "native_disk_init_syscall_start"
 TIMER = "native_disk_init_timer_start"
 DESCRIPTOR = "native_disk_init_descriptor_activate"
 DESCRIPTOR_START = "native_disk_init_descriptor_start"
@@ -141,6 +143,24 @@ def startup_trace(s, *, memory_refusal=False):
 def handoff_trace(s):
     top = s["boot_top"]
     fixed = "timer_fixed_roots" in s
+    if LAUNCH in s:
+        # Include the ABI wrapper and every private frame above each terminal.
+        setup, active = top - 1168, top - 3088
+        before = dict(CR3=s["pml4"], EFER=0xD00)
+        after = dict(CR3=s["pml4"], EFER=0xD01)
+        return [
+            (HANDOFF, dict(RIP=s[HANDOFF], RSP=top - 8, RDI=s["timer_start_state"], RSI=16,
+                           RDX=s["runtime_state"], RCX=512, R8=s["syscall_callback"],
+                           R9=s["native_syscall_capture"], **before)),
+            (SYSCALL_SETUP, dict(RIP=s[SYSCALL_SETUP], RSP=setup - 8, RDI=s["gs_descriptor"],
+                                 RSI=s["syscall_callback"], RDX=s["syscall_top"], RCX=s["gdt"],
+                                 R8=s["native_syscall_capture"], **before)),
+            ("", dict(RIP=s["launch_syscall_return"], RSP=setup, RAX=0, **after)),
+            (TIMER, dict(RIP=s[TIMER], RSP=active - 8, RDI=s["irq_state"],
+                         RSI=s["gs_descriptor"], RDX=s["irq_top"], **after)),
+            ("", dict(RIP=s["timer_terminal_return"], RSP=active, RAX=0, **after)),
+            ("", dict(RIP=s["timer_handoff_call_return"], RSP=top, RAX=0, **after)),
+        ]
     # The fixed caller drops two scalar parameters from two nested frames.
     before = top - (2032 if fixed else 2096)
     inputs = {} if fixed else dict(R8=s["irq_state"], R9=s["gs_descriptor"])
@@ -894,7 +914,26 @@ def checked_symbols(build):
             symbols[returns[call["target"]]] = origin + call["offset"] + 4
     require((HANDOFF in symbols) == timer and ("boot_observe_handoff_call" in symbols) != timer,
             "timer handoff profile mismatch")
-    if timer:
+    launch = LAUNCH in symbols
+    require(report.get("timer_handoff", {}).get("launch", False) is launch and (not launch or timer),
+            "launch profile differs")
+    if launch:
+        import disk_init_launch as setup
+        obj = build / "launch.o"
+        component = report["timer_handoff"]
+        require(component["fixed_roots"] is True and component["source_sha256"] ==
+                sha256(setup.source()).hexdigest() == digest(build / "launch.hepta") and
+                component["compiler_sha256"] == setup.contract.COMPILER and
+                component["object_sha256"] == digest(obj) == setup.contract.OBJECT and
+                component["previous_sha256"] == digest(build / "timer-handoff.o") == setup.contract.PREVIOUS and
+                component["provider_sha256"] == setup.timer.PROVIDER and
+                component["syscall_sha256"] == digest(build / "native/097-syscall-start.o") ==
+                setup.contract.SYSCALL_OBJECT, "launch source, terminal or coordinator changed")
+        parsed = elf(kernel.read_bytes())
+        setup.bind(parsed, symbols)
+        returns = setup.contract.bind_images([parsed], symbols, obj.read_bytes())
+        symbols["launch_syscall_return"], symbols["timer_terminal_return"] = returns
+    elif timer:
         import disk_init_timer_handoff as handoff
         obj = build / "timer-handoff.o"
         component = report["timer_handoff"]

@@ -61,7 +61,7 @@ def dispatch_kind(callback_kind):
     return DISPATCH_KINDS[CALLBACK_MODES.index(callback_kind)]
 
 
-def source_paths(*,callback_kind='legacy'):
+def source_paths(*,callback_kind='legacy',launch=False):
     expected_dispatch_kind=dispatch_kind(callback_kind)
     paths=set(image_binding.source_paths()) | {
         Path(__file__).resolve(), POLICY, CAPTURE_LOCK, CAPTURE_OVERLAY,
@@ -81,6 +81,9 @@ def source_paths(*,callback_kind='legacy'):
     if expected_dispatch_kind==DISPATCH_KINDS[1]:
         paths.update(dispatch_component.source_paths())
         paths.add(ROOT / 'tests/test_disk_init_callback_dispatch_stack.py')
+    if launch:
+        import disk_init_launch
+        paths.update(disk_init_launch.source_paths())
     return paths
 
 
@@ -400,7 +403,7 @@ def sequence(base):
     return value,parts,emit,rip
 
 
-def bind_setup(images,s):
+def bind_setup(images,s,*,launch_rows=None):
     """Bind the HIA coordinator transport and its retained provider semantics."""
     removed={'gs_arguments_site','gs_call_site','gs_call_return','setup_call_site','setup_call_return'}
     require(not removed & set(s), 'obsolete direct GS/MSR transport labels remain')
@@ -426,28 +429,33 @@ def bind_setup(images,s):
             original_functions_sha256=sha(body.encode()),retained_functions_sha256=sha(renamed.encode()),
             renames=mapping))
     require(contract['retained']==retained, 'syscall-start original provider source bodies changed')
-    arguments,parts,emit,rip=sequence(s['syscall_start_arguments_site'])
-    for name,opcode,target in (('descriptor','48 8d 3d','gs_descriptor'),
-            ('callback','48 8d 35','syscall_callback'),('stack_top','48 8d 15','syscall_top'),
-            ('gdt','48 8d 0d','gdt'),('native_capture','4c 8d 05',CAPTURE_EXPORT)):
-        rip(name,bytes.fromhex(opcode),s[target])
-    require(len(arguments)==35 and s['syscall_start_arguments_site']==s['user_context_guard_return'] and
-            s['syscall_start_arguments_site']+len(arguments)==s['syscall_start_call_site'],
-            'syscall-start five arguments are not adjacent')
-    require(s['syscall_start_call_return']==s['syscall_start_call_site']+5,
-            'syscall-start call-return boundary changed')
-    call=b'\xe8'+struct.pack('<i',s[SYSCALL_START_EXPORT]-s['syscall_start_call_return'])
-    guard=b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',s['fatal_status']-(s['syscall_start_call_return']+9))
-    require(s['syscall_start_call_return']+len(guard)==s['syscall_start_guard_return']==
-            s['timer_activate_arguments_site']<s['enter_call_site']<s['boot_flow_end'],
-            'syscall-start activation does not precede timer setup and user entry')
-    for image in images:
-        for address,wanted in ((s['syscall_start_arguments_site'],bytes(arguments)),
-                (s['syscall_start_call_site'],call),(s['syscall_start_call_return'],guard)):
-            require(image_binding.section_bytes(image,address,len(wanted))==wanted,
-                    'HIA GS/MSR coordinator instruction binding failed')
-    return dict(coordinator_arguments=parts,coordinator_argument_hex=arguments.hex(),
-        coordinator_call_hex=call.hex(),coordinator_guard_hex=guard.hex(),
+    if launch_rows is not None:
+        import disk_init_launch
+        transport=disk_init_launch.bind_setup(images,s,launch_rows)
+    else:
+        arguments,parts,emit,rip=sequence(s['syscall_start_arguments_site'])
+        for name,opcode,target in (('descriptor','48 8d 3d','gs_descriptor'),
+                ('callback','48 8d 35','syscall_callback'),('stack_top','48 8d 15','syscall_top'),
+                ('gdt','48 8d 0d','gdt'),('native_capture','4c 8d 05',CAPTURE_EXPORT)):
+            rip(name,bytes.fromhex(opcode),s[target])
+        require(len(arguments)==35 and s['syscall_start_arguments_site']==s['user_context_guard_return'] and
+                s['syscall_start_arguments_site']+len(arguments)==s['syscall_start_call_site'],
+                'syscall-start five arguments are not adjacent')
+        require(s['syscall_start_call_return']==s['syscall_start_call_site']+5,
+                'syscall-start call-return boundary changed')
+        call=b'\xe8'+struct.pack('<i',s[SYSCALL_START_EXPORT]-s['syscall_start_call_return'])
+        guard=b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',s['fatal_status']-(s['syscall_start_call_return']+9))
+        require(s['syscall_start_call_return']+len(guard)==s['syscall_start_guard_return']==
+                s['timer_activate_arguments_site']<s['enter_call_site']<s['boot_flow_end'],
+                'syscall-start activation does not precede timer setup and user entry')
+        for image in images:
+            for address,wanted in ((s['syscall_start_arguments_site'],bytes(arguments)),
+                    (s['syscall_start_call_site'],call),(s['syscall_start_call_return'],guard)):
+                require(image_binding.section_bytes(image,address,len(wanted))==wanted,
+                        'HIA GS/MSR coordinator instruction binding failed')
+        transport=dict(coordinator_arguments=parts,coordinator_argument_hex=arguments.hex(),
+            coordinator_call_hex=call.hex(),coordinator_guard_hex=guard.hex())
+    return dict(transport,
         coordinator_export=SYSCALL_START_EXPORT,coordinator_source=identity(SYSCALL_START_SOURCE),
         coordinator_abi=identity(SYSCALL_START_ABI),coordinator_machine_argument_words=5,
         lstar=s[CAPTURE_EXPORT]+HIGH_ALIAS,kernel_gs_base=s['gs_descriptor'],
@@ -753,16 +761,22 @@ def bind_exit(images,s,expected_kind):
         cli_retained=True,halt_retained=True,returns_to_user=False)
 
 
-def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,callback_kind='legacy'):
+def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,callback_kind='legacy',*,launch=False):
     s=physical['symbols']
     checked=image_binding.bind_symbols(images,physical,FAULT_CAPTURE_KIND)
     names={'process_exit','process_halt','process_state','frame_bridge_context','frame_bridge_context_end',
         'system_context','system_context_end','user_context','user_context_end','initial_frame',
         'user_context_request','user_context_guard_return','gs_descriptor','captured_frame',
-        'syscall_start_arguments_site','syscall_start_call_site','syscall_start_call_return',
-        'syscall_start_guard_return',SYSCALL_START_EXPORT,
+        'syscall_start_arguments_site',SYSCALL_START_EXPORT,
         'timer_activate_arguments_site','enter_call_site','bridge_arguments_site','bridge_call_site','bridge_call_return',
         'native_vfs_syscall_gs','native_syscall_setup',CAPTURE_EXPORT,BRIDGE_EXPORT}
+    if launch:
+        names.update(('launch_arguments_site','timer_fixed_roots','timer_handoff_arguments_site',
+            'timer_handoff_call_site','timer_handoff_call_return','native_disk_init_timer_handoff',
+            'native_disk_init_timer_start','timer_start_state','irq_state','irq_top','gdt','syscall_top',
+            'pmm_init_state','runtime_state','syscall_callback','fatal_status','boot_flow_end'))
+    else:
+        names.update(('syscall_start_call_site','syscall_start_call_return','syscall_start_guard_return'))
     if expected_kind==KINDS[1]:
         names.update(('exit_publish_arguments_site','exit_publish_call_site',
                       'exit_publish_call_return','exit_publish_guard_return',PUBLISHER_EXPORT))
@@ -786,6 +800,12 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,c
         data_names={'process_state','frame_bridge_context','frame_bridge_context_end',
             'system_context','system_context_end','user_context','user_context_end',
             'initial_frame','user_context_request','gs_descriptor','captured_frame'}
+        if launch:
+            for section,roots in (('.data',('gdt','runtime_state')),
+                    ('.bss',('timer_start_state','irq_state','irq_top','syscall_top','pmm_init_state'))):
+                require(all(image['symbols'][name]['section']==image['sections'][section]['index'] for name in roots),
+                        'launch data label moved outside its storage section')
+                data_names.update(roots)
         require(all(image['symbols'][name]['section']==image['sections']['.text']['index']
                     for name in names-data_names), 'syscall control label moved outside loaded text')
         require(image['symbols']['user_context_request']['section']==image['sections']['.rodata']['index'],
@@ -794,24 +814,26 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,c
     return checked
 
 
-def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_callback_kind=CALLBACK_KINDS[1],callback_kind='legacy'):
+def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_callback_kind=CALLBACK_KINDS[1],callback_kind='legacy',launch=False):
     """Prove a verified exact image; legacy baseline mode is always explicit."""
+    require(type(launch) is bool and (not launch or callback_kind=='native-dispatch'), 'invalid launch profile')
     require(expected_exit_kind in KINDS, 'unsupported explicit exit proof kind')
     require(expected_callback_kind in CALLBACK_KINDS, 'unsupported explicit callback proof kind')
     expected_dispatch_kind=dispatch_kind(callback_kind)
     source_before={str(path.relative_to(ROOT)):identity(path)
-        for path in sorted(source_paths(callback_kind=callback_kind))}
+        for path in sorted(source_paths(callback_kind=callback_kind,launch=launch))}
     policy=load_policy();s=physical_binding['symbols']
     before_digest=sha(json.dumps(dict(executable=executable,physical=physical_binding,
         expected_exit_kind=expected_exit_kind,expected_callback_kind=expected_callback_kind,
         expected_dispatch_kind=expected_dispatch_kind),sort_keys=True,separators=(',',':')).encode())
     images,raw_images,rows=image_binding.bind_images(executable,s)
-    symbols=bind_relevant_symbols(images,physical_binding,expected_exit_kind,expected_callback_kind,callback_kind)
+    symbols=bind_relevant_symbols(images,physical_binding,expected_exit_kind,expected_callback_kind,callback_kind,
+        launch=launch)
     physical=bind_physical(images,physical_binding)
     spans,names,bound_text=image_binding.bind_native(images,rows,s)
     bound_objects=bind_original_objects(images,rows,s)
     capture_release=bind_capture_lock(rows,policy)
-    setup=bind_setup(images,s)
+    setup=bind_setup(images,s,launch_rows=rows if launch else None)
     critical={}
     for name in ('native_vfs_syscall_gs','native_syscall_setup',BRIDGE_EXPORT,SYSCALL_START_EXPORT):
         selected=[row for row in bound_objects if name in row['exports']]
@@ -876,7 +898,7 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     require(required<=262144, 'syscall stack lacks the unchanged transitive-bound margin')
     require(identity(objdump)==decoder_before and identity(Path(sys.executable).resolve())==python_before,
             'syscall proof decoder/interpreter changed')
-    require({str(path.relative_to(ROOT)) for path in source_paths(callback_kind=callback_kind)}==set(source_before),
+    require({str(path.relative_to(ROOT)) for path in source_paths(callback_kind=callback_kind,launch=launch)}==set(source_before),
             'syscall checker input inventory changed')
     for relative,receipt in source_before.items():
         require(identity(ROOT/relative)==receipt, 'syscall checker/source/policy changed during proof')

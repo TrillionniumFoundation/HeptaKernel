@@ -33,6 +33,14 @@ PROFILES = {
     "snapcall": ("compatibility/hia-snapcall/toolchain-lock.json", "tools/hia_snapcall_overlay.py",
                  "tests/fixtures/disk_init_snapcall_probe.hepta",
                  "3ea2204a87d0f04005cb0c417aa8aac67bd670dcc0646022376b6404e5361127"),
+    "launchcall": ("compatibility/hia-launchcall/toolchain-lock.json", "tools/hia_launchcall_overlay.py",
+                   "tests/fixtures/disk_init_launchcall_probe.hepta",
+                   "aaa3792cc6ec6caaf0715dea8696667ceeb03777b60c0a3f8cac5455ed46ea9e"),
+}
+LAUNCH_INPUTS = {
+    "compatibility/hia-launchcall/toolchain-lock.json": "d7a423971f076e6613e0d8038f267e9bbfbece1b35b7f3710a1a08edb13ae028",
+    "tools/hia_launchcall_overlay.py": "12f7c998abad3951a7d446f0e95625057d15149d8e4433d32ac9d43e3a8a20f8",
+    "tests/fixtures/disk_init_launchcall_probe.hepta": "d46f1cacd468828b5016fe760a4cdaf6378c29c39ec663841fa53db57a187d07",
 }
 SNAPSHOT_INPUTS = {
     "compatibility/hia-snapcall/toolchain-lock.json": "80822d7dd58e9c517350842c19610ce546ed4b53795a79ccf2c4cba75068c011",
@@ -73,7 +81,7 @@ def checked(path, expected):
     return data
 
 
-def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loader=False, with_snapcall=False):
+def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loader=False, with_snapcall=False, with_launchcall=False):
     manifest = json.loads(checked(MANIFEST, MANIFEST_SHA))
     if with_timer:
         manifest["kernel"].update(TIMER_INPUTS)
@@ -83,6 +91,8 @@ def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loa
         manifest["kernel"].update(LOADER_INPUTS)
     if with_snapcall:
         manifest["kernel"].update(SNAPSHOT_INPUTS)
+    if with_launchcall:
+        manifest["kernel"].update(LAUNCH_INPUTS)
     roots = {"hepta": root, "kernel": ROOT}
     # Only these exact bytes are copied to the isolated authoring tree.
     files = {f"{key}/{path}": checked(base / path, digest)
@@ -96,7 +106,8 @@ def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loa
     locks = {}
     for name, (lock_path, *_) in PROFILES.items():
         if ((name == "timercall" and not with_timer) or (name == "anoncall" and not with_anon)
-                or (name == "loadcall" and not with_loader) or (name == "snapcall" and not with_snapcall)):
+                or (name == "loadcall" and not with_loader) or (name == "snapcall" and not with_snapcall)
+                or (name == "launchcall" and not with_launchcall)):
             continue
         lock = locks[name] = json.loads(files["kernel/" + lock_path])
         require(lock["core_authoring_commit"] == core["commit"] and
@@ -189,10 +200,11 @@ def check_tree(output, locks):
     return profiles
 
 
-def restore(root, kernel_compiler, output, verify=False, *, with_timer=False, with_anon=False, with_loader=False, with_snapcall=False):
+def restore(root, kernel_compiler, output, verify=False, *, with_timer=False, with_anon=False, with_loader=False, with_snapcall=False, with_launchcall=False):
     require(not output.is_symlink(), "linked compiler root")
     output = output.resolve()
-    options = dict(with_timer=with_timer, with_anon=with_anon, with_loader=with_loader, with_snapcall=with_snapcall)
+    options = dict(with_timer=with_timer, with_anon=with_anon, with_loader=with_loader,
+                   with_snapcall=with_snapcall, with_launchcall=with_launchcall)
     files, producer, locks = inputs(root, kernel_compiler, **options)
     if not verify:
         if output.exists():
@@ -233,7 +245,9 @@ if __name__ == "__main__":
     parser.add_argument("--with-anon", action="store_true", help="also reproduce the Anon-call compiler")
     parser.add_argument("--with-loader", action="store_true", help="also reproduce the Load-call compiler")
     parser.add_argument("--with-snapcall", action="store_true", help="also reproduce the Snap-call compiler")
+    parser.add_argument("--with-launchcall", action="store_true", help="also reproduce the Launch-call compiler")
     args = parser.parse_args()
     print(json.dumps(restore(args.root, args.kernel_compiler, args.output, args.verify,
                              with_timer=args.with_timer, with_anon=args.with_anon,
-                             with_loader=args.with_loader, with_snapcall=args.with_snapcall), sort_keys=True))
+                             with_loader=args.with_loader, with_snapcall=args.with_snapcall,
+                             with_launchcall=args.with_launchcall), sort_keys=True))

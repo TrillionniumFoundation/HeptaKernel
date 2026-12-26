@@ -21,8 +21,8 @@ LABELS={'callback_dispatch_guard_return','callback_finish_restore_frame_site',
         'callback_finish_restore_return','callback_finish_return_end',EXPORT,PROVIDER}
 
 
-def source_paths():
-    return set(prior.source_paths(callback_kind='native-dispatch'))|set(component.source_paths())|{
+def source_paths(*,launch=False):
+    return set(prior.source_paths(callback_kind='native-dispatch',launch=launch))|set(component.source_paths())|{
         Path(__file__).resolve(),POLICY,ROOT/'tests/test_disk_init_callback_dispatch_stack.py'}
 
 
@@ -106,15 +106,15 @@ def bind_restore(images,s,previous):
         captured_frame_reloaded_after_zero_status=True,original_saved_register_restore=True)
 
 
-def prove(executable,physical_binding):
-    before={str(path.relative_to(ROOT)):identity(path) for path in sorted(source_paths())}
+def prove(executable,physical_binding,*,launch=False):
+    before={str(path.relative_to(ROOT)):identity(path) for path in sorted(source_paths(launch=launch))}
     policy,binding=load_policy()
     input_hash=sha(json.dumps(dict(executable=executable,physical=physical_binding),
                               sort_keys=True,separators=(',',':')).encode())
     previous=prior.prove(executable,physical_binding,
         expected_exit_kind=policy['required_exit_kind'],
         expected_callback_kind=policy['required_observation_kind'],
-        callback_kind='native-dispatch')
+        callback_kind='native-dispatch',launch=launch)
     require(previous['status']=='PASS' and
             previous['dispatch_complete_original_provider_chain_bound'] is True and
             previous['return_addresses_included'] is True,
@@ -140,7 +140,7 @@ def prove(executable,physical_binding):
     maximum=max(bounds.values())
     required=maximum*policy['minimum_capacity_multiple']+policy['additional_reserve_bytes']
     require(required<=policy['syscall_stack_bytes'], 'callback-dispatch stack margin exhausted')
-    require(set(before)=={str(path.relative_to(ROOT)) for path in source_paths()},
+    require(set(before)=={str(path.relative_to(ROOT)) for path in source_paths(launch=launch)},
             'callback-dispatch source inventory changed')
     for name,receipt in before.items():
         require(identity(ROOT/name)==receipt, 'callback-dispatch source changed during proof: '+name)

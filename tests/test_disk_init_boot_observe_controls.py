@@ -49,7 +49,8 @@ def controls(args):
                              snapshot=cls.snapshot, anon_stack=cls.anon, capture_admit=cls.capture,
                              exec_result=cls.executed, stop_outcome=cls.stopped, anon_context=cls.context,
                              loader_context=cls.loader, timer_roots=cls.fixed, pages_loader=cls.pages,
-                             snapcall=cls.snapcall, import_exec=cls.imported, import_request=cls.initialized)
+                             snapcall=cls.snapcall, import_exec=cls.imported, import_request=cls.initialized,
+                             launch=guest.LAUNCH in cls.symbols)
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
             if digest(ARCHIVE) != ARCHIVE_SHA:
@@ -119,6 +120,39 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             bind_transport(self.image, changed, self.base, True, **self.flags)
 
+        def test_launch_binding(self):
+            if guest.LAUNCH not in self.symbols:
+                return
+            import disk_init_launch as launch
+            s = self.symbols
+            contract = launch.contract
+            raw = (args.build / "launch.o").read_bytes()
+            returns = contract.bind_images([self.image], s, raw)
+            self.assertEqual(returns, [s["launch_syscall_return"], s["timer_terminal_return"]])
+            parsed = guest.elf(raw)
+            for name, offset in ((contract.SECTION, 0), (contract.SECTION, 32 + 320 + 32),
+                                 (".rela.text", 8), (".rela.text", 32), (".text", 0)):
+                with self.subTest(section=name, offset=offset):
+                    changed = bytearray(raw)
+                    changed[parsed["sections"][name]["offset"] + offset] ^= 1
+                    with self.assertRaises(ValueError):
+                        contract.inspect_object(bytes(changed))
+            for target in (guest.SYSCALL_SETUP, guest.TIMER):
+                with self.subTest(launch_target=target):
+                    changed = dict(s)
+                    changed[target] += 1
+                    with self.assertRaises(ValueError):
+                        contract.bind_images([self.image], changed, raw)
+            for after in returns:
+                with self.subTest(launch_return=after):
+                    image = deepcopy(self.image)
+                    text = image["sections"][".text"]
+                    changed = bytearray(text["data"])
+                    changed[after - 4 - text["address"]] ^= 1
+                    text["data"] = bytes(changed)
+                    with self.assertRaises(ValueError):
+                        contract.bind_images([image], s, raw)
+
         def test_timer_handoff(self):
             if not self.timer:
                 return
@@ -144,7 +178,9 @@ def controls(args):
                         bind_transport(self.image, changed, self.base, True, **self.flags)
             trace = (args.output / "pc-exit/trace.log").read_text()
             guest.check_trace(trace, self.symbols, "exit", stack_page=self.stack_page)
-            entry, start, done, end = [m.start() for m in guest.TRACE.finditer(trace)][-4:]
+            markers = [m.start() for m in guest.TRACE.finditer(trace)]
+            count = len(guest.handoff_trace(self.symbols))
+            entry, start, done, end = markers[-count], *markers[-3:]
             mutations = [
                 trace[:entry],
                 trace[:start] + trace[done:],
@@ -156,6 +192,26 @@ def controls(args):
                 trace[:done] + trace[done:].replace("RAX=0000000000000000", "RAX=ffffffffffffffff", 1),
                 trace[:end] + trace[end:].replace("RAX=0000000000000000", "RAX=0000000000000001", 1),
             ]
+            if guest.LAUNCH in self.symbols:
+                setup, returned = markers[-5:-3]
+                for field in ("syscall_callback", "syscall_top", "gdt", "native_syscall_capture",
+                              guest.LAUNCH, "timer_handoff_call_site", "timer_handoff_call_return"):
+                    with self.subTest(launch_root=field):
+                        changed = dict(self.symbols)
+                        changed[field] += 8
+                        with self.assertRaises(ValueError):
+                            bind_transport(self.image, changed, self.base, True, **self.flags)
+                mutations += [trace[:setup] + trace[returned:], trace[:returned] + trace[start:]]
+                for i, (_, expected) in enumerate(guest.handoff_trace(self.symbols)):
+                    a = markers[-count + i]
+                    b = markers[-count + i + 1] if i + 1 < count else len(trace)
+                    for field in ("RDI", "RSI", "RDX", "RCX", "R8", "R9", "EFER", "RAX", "CR3", "RSP"):
+                        if field not in expected:
+                            continue
+                        value = expected[field]
+                        old = f"{field:<3}={value:016x}"
+                        new = f"{field:<3}={value ^ (1 << 32):016x}"
+                        mutations.append(trace[:a] + trace[a:b].replace(old, new, 1) + trace[b:])
             if self.fixed:
                 for a, b in (("RDI=00000000004c1500", "RDI=00000000004c1508"),
                              ("RSI=00000000004c1000", "RSI=00000000004c1008")):

@@ -1,0 +1,27 @@
+fn native_disk_init_timer_handoff(observation:mutbuf,runtime:mutbuf,callback:u64,capture:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(observation:mutbuf,runtime:mutbuf,callback:u64,capture:u64)
+  runtime_size:usize = buffer.len(runtime)
+  want_runtime:usize = const() {"value":512}
+  runtime_ok:bool = compare.eq(runtime_size,want_runtime)
+  journal_size:usize = buffer.len(observation)
+  want_journal:usize = const() {"value":16}
+  journal_ok:bool = compare.eq(journal_size,want_journal)
+  valid:bool = bool.and(runtime_ok,journal_ok)
+  branch valid setup(observation,runtime,callback,capture) invalid()
+block setup(journal:mutbuf,records:mutbuf,target:u64,entrypoint:u64)
+  descriptor:u64 = const() {"value":4984832}
+  stack:u64 = const() {"value":4722688}
+  gdt:u64 = const() {"value":4194304}
+  status:u64 = call(descriptor,target,stack,gdt,entrypoint) {"function":"native_disk_init_syscall_start"}
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.eq(status,zero)
+  branch ready handoff(journal,records) refused(status)
+block handoff(timer:mutbuf,active:mutbuf)
+  result:u64 = call(timer,active) {"function":"launch_timer"}
+  ret(result)
+block refused(reason:u64)
+  ret(reason)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end

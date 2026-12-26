@@ -1,0 +1,16 @@
+hia-asm.v1 hepta.hia.program.launchcall.v1 selfhost_elf
+exports(launchcall_probe)
+import native_disk_init_syscall_start(u64,u64,u64,u64,u64) -> (u64) effects(privilege,read,trap)
+import native_disk_init_timer_start(u64,u64,u64) -> (u64) effects(privilege,read,write,trap)
+fn launchcall_probe(descriptor:u64,callback:u64,stack:u64,gdt:u64,capture:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(descriptor:u64,callback:u64,stack:u64,gdt:u64,capture:u64)
+  first:u64 = call(descriptor,callback,stack,gdt,capture) {"function":"native_disk_init_syscall_start"}
+  zero:u64 = const() {"value":0}
+  ok:bool = compare.eq(first,zero)
+  branch ok timer(descriptor,callback,stack) refused(first)
+block timer(state:u64,gs:u64,top:u64)
+  second:u64 = call(state,gs,top) {"function":"native_disk_init_timer_start"}
+  ret(second)
+block refused(status:u64)
+  ret(status)
+end
