@@ -91,6 +91,7 @@ def verify(build):
         import disk_init_compact12 as wide
         require("compact_memory" in link["boot_resources"] and "compact_fetch" in link["exec_result"]
                 and "block_size" in link["exec_result"], "incomplete compact profile")
+    pipeline = "pipeline" in link
     early_start = "early_start" in link
     imagecall = "image_prepare" in link
     entrycall = "user_entry" in link
@@ -112,8 +113,8 @@ def verify(build):
     snapshot = "snapshot_import" in link
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
-            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + metadata + pages + fault + callback + framecall + prepared + combined_admit + entrycall + imagecall + early_start
-            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported - launch - fault - callback - framecall - observed - prepared - combined_admit - entrycall - imagecall - early_start, "profile mismatch")
+            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + metadata + pages + fault + callback + framecall + prepared + combined_admit + entrycall + imagecall + early_start + pipeline
+            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported - launch - fault - callback - framecall - observed - prepared - combined_admit - entrycall - imagecall - early_start - pipeline, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
     matrix.verify_images(image, link)
@@ -359,6 +360,18 @@ def verify(build):
                 and matrix.hash_file(image / "resource-snapshot.o") == info["resources_sha256"] == initial.PINS[2]
                 and info["compiler_sha256"] == initial.contract.COMPILER
                 and info["metadata_sha256"] == digest(initial.contract.metadata()), "early startup identity")
+    if pipeline:
+        import disk_init_pipeline as sequence
+        info = link["pipeline"]
+        objects.insert(-1, image / "pipeline.o")
+        sequence.contract.inspect_object(objects[-2].read_bytes())
+        require(early_start and imagecall and compact12 and info["stack_argument_bytes"] == 64
+                and matrix.hash_file(objects[-2]) == info["object_sha256"] == sequence.contract.OBJECT
+                and matrix.hash_file(sequence.SOURCE) == info["source_sha256"] == sequence.SOURCE_SHA
+                and matrix.hash_file(image / "early-start.o") == info["early_sha256"] == sequence.PINS[1]
+                and matrix.hash_file(image / "image-prepare.o") == info["image_sha256"] == sequence.PINS[2]
+                and info["compiler_sha256"] == sequence.contract.COMPILER
+                and info["metadata_sha256"] == digest(sequence.contract.metadata()), "nested startup identity")
     if "compact_memory" in link["boot_resources"]:
         import disk_init_compact_memory as allocation
         require(matrix.hash_file(objects[79]) == allocation.ARCHIVED
