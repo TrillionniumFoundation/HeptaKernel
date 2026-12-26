@@ -113,6 +113,7 @@ def verify(build):
     observed = "observer_sha256" in link.get("callback_frame", {})
     callback = "callback_exit" in link
     fault = "fault_capture" in link
+    faultcall = "faultcall" in link
     split = "file_operations" in link
     metadata = "metadata" in link.get("file_operations", {})
     pages = "pages_loader" in link
@@ -127,7 +128,7 @@ def verify(build):
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
             and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + metadata + pages + fault + callback + framecall + prepared + combined_admit + entrycall + imagecall + early_start + pipeline + bootflow
-            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported - launch - fault - callback - framecall - observed - prepared - combined_admit - entrycall - imagecall - early_start - pipeline - 2 * bootflow, "profile mismatch")
+            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported - launch - fault - faultcall - callback - framecall - observed - prepared - combined_admit - entrycall - imagecall - early_start - pipeline - 2 * bootflow, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
     matrix.verify_images(image, link)
@@ -155,7 +156,8 @@ def verify(build):
                 and digest(tables.source()) == matrix.hash_file(image / "descriptor-activate.hepta") == info["source_sha256"]
                 and info["provider_sha256"] == matrix.hash_file(objects[94])
                 and info["previous_sha256"] == matrix.hash_file(objects[92])
-                and info["bootcall_records"] == 18 - 6*snapcall and info["bootcall_relocations"] == 13 - 5*snapcall
+                and info["bootcall_records"] == 18 - 6*snapcall - 2*faultcall
+                and info["bootcall_relocations"] == 13 - 5*snapcall - faultcall
                 and (snapcall or info["metadata_sha256"] == link["boot_resources"]["metadata_sha256"]), "descriptor identity")
     if snapshot:
         import disk_init_snapshot_import as reader
@@ -308,6 +310,12 @@ def verify(build):
                 and info["previous_sha256"] == matrix.hash_file(objects[101]) == trap.PREVIOUS
                 and info["publisher_sha256"] == matrix.hash_file(objects[87]) == trap.PUBLISH_OBJECT
                 and info["compiler_sha256"] == trap.COMPILER, "fault capture identity")
+    if faultcall:
+        import disk_init_fault_stop as shared
+        require(fault and stop, "missing faultcall providers")
+        objects[91] = image / "fault-stop.o"
+        require(link["faultcall"] == shared.metadata(image, objects[91], image / "fault-capture.o",
+                                                     objects[41]), "nested fault and stop identity")
     if launch:
         import disk_init_launch as setup
         info = link["timer_handoff"]
@@ -507,8 +515,8 @@ def verify(build):
                     [objects[i] for i in io.resource.OBJECT_INDICES]), "snapcall resource identity")
     else:
         require(resources["publishes_phase"] and resources["admitted_objects"] == 8
-                and resources["bootcall_records"] == 14 + 4*descriptor
-                and resources["bootcall_relocations"] == 10 + 3*descriptor
+                and resources["bootcall_records"] == 14 + 4*descriptor - 2*faultcall
+                and resources["bootcall_relocations"] == 10 + 3*descriptor - faultcall
                 and resources["source_sha256"] == digest(resource_source(True))
                 and resources["object_sha256"] == matrix.hash_file(objects[-1]), "startup identity")
     with TemporaryDirectory() as tmp:

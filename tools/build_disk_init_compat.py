@@ -58,7 +58,7 @@ def compose():
 def build(output, kernel, disjoint, core, resource, task, extended=False, *, timer=None, usercopy=None,
           descriptor=None, poll=False, snapshot=False, select=False, anon=None, capture=False, exec_result=False,
           stop=False, anon_context=False, loader_context=False, timer_roots=False, file_ops=False,
-          pages=None, file_profile="mknod", snapcall=None, importer=None, import_request=False, import_block_size=False, launch=None, fault=None, callback=False, framecall=None, frame_observe=False, ready=None, early=None, entry=None, compact_fetch=False, imagecall=None, memory=None, early_start=None, wide=None, pipeline=None, deep=None, flow=None):
+          pages=None, file_profile="mknod", snapcall=None, importer=None, import_request=False, import_block_size=False, launch=None, fault=None, callback=False, framecall=None, frame_observe=False, ready=None, early=None, entry=None, compact_fetch=False, imagecall=None, memory=None, early_start=None, wide=None, pipeline=None, deep=None, flow=None, faultcall=None):
     require(importer is None or exec_result, "combined import needs --exec-result")
     require(snapcall is None or (snapshot and descriptor and extended),
             "Snap-call requires the extended snapshot and descriptor profile")
@@ -101,7 +101,7 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
                       loader_compiler=kernel if loader_context else None, timer_roots=timer_roots,
                       file_ops_compiler=disjoint if file_ops else None, pages_compiler=pages,
                       file_profile=file_profile, snapcall_compiler=snapcall, import_compiler=importer, import_request=import_request,
-                      import_block_size=import_block_size, compact_fetch=compact_fetch, launch_compiler=launch, fault_compiler=fault,
+                      import_block_size=import_block_size, compact_fetch=compact_fetch, launch_compiler=launch, fault_compiler=fault, faultcall_compiler=faultcall,
                       callback_compiler=disjoint if callback else None, framecall_compiler=framecall,
                       frame_observe=frame_observe, ready_compiler=ready, admit_compiler=early,
                       entry_compiler=entry, image_compiler=imagecall, compact_memory_compiler=memory, early_compiler=early_start, compact12_compiler=wide, pipeline_compiler=pipeline, compact14_compiler=deep, bootflow_compiler=flow)
@@ -111,7 +111,7 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
     import disk_init_signal_files as providers
     metadata = len(providers.OBJECTS[file_profile]) == 3
     count = 104 + extras - omit_observer + loader_context + file_ops + metadata + callback + (framecall is not None) + (ready is not None) + (early is not None) + (entry is not None) + (imagecall is not None) + (early_start is not None) + (pipeline is not None) + (flow is not None) + (pages is not None) + (fault is not None)
-    require(link["native_objects"] == count and link["assembly_calls"] == 28 - int(extended) - extras - stop - anon_context - (pages is not None) - (snapcall is not None) - (importer is not None) - (launch is not None) - (fault is not None) - callback - (framecall is not None) - frame_observe - (ready is not None) - (early is not None) - (entry is not None) - (imagecall is not None) - (early_start is not None) - (pipeline is not None) - 2 * (flow is not None)
+    require(link["native_objects"] == count and link["assembly_calls"] == 28 - int(extended) - extras - stop - anon_context - (pages is not None) - (snapcall is not None) - (importer is not None) - (launch is not None) - (fault is not None) - (faultcall is not None) - callback - (framecall is not None) - frame_observe - (ready is not None) - (early is not None) - (entry is not None) - (imagecall is not None) - (early_start is not None) - (pipeline is not None) - 2 * (flow is not None)
             and ("bootflow" in link) == (flow is not None)
             and ("pipeline" in link) == (pipeline is not None)
             and ("early_start" in link) == (early_start is not None)
@@ -127,6 +127,7 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
             and ("observer_sha256" in link.get("callback_frame", {})) == frame_observe
             and ("callback_frame" in link) == (framecall is not None)
             and ("callback_exit" in link) == callback
+            and ("faultcall" in link) == (faultcall is not None)
             and ("fault_capture" in link) == (fault is not None)
             and link.get("timer_handoff", {}).get("launch", False) == (launch is not None)
             and ("compact_fetch" in link.get("exec_result", {})) == compact_fetch
@@ -195,6 +196,8 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
         objects.insert(-1, image / "callback-frame.o")
     if fault is not None:
         objects.insert(-1, image / "fault-capture.o")
+    if faultcall is not None:
+        objects[91] = image / "fault-stop.o"
     if timer is not None:
         objects.insert(-1, image / ("launch.o" if launch else "timer-handoff.o"))
     if ready is not None:
@@ -249,6 +252,7 @@ if __name__ == "__main__":
     parser.add_argument("--frame-observe", action="store_true", help="include callback observation in HIA")
     parser.add_argument("--framecall-compiler", type=Path, help="bind usercopy and the callback exit coordinator")
     parser.add_argument("--callback-exit", action="store_true", help="invoke dispatch and exit publication in HIA")
+    parser.add_argument("--faultcall-compiler", type=Path, help="bind fault capture to the shared stop reporter")
     parser.add_argument("--fault-compiler", type=Path, help="use the HIA exception capture and publication owner")
     parser.add_argument("--launch-compiler", type=Path, help="enter syscall setup from the fixed timer coordinator")
     parser.add_argument("--import-block-size", action="store_true", help="use the smaller boot-only block size helper")
@@ -279,6 +283,6 @@ if __name__ == "__main__":
                            timer_roots=args.timer_roots, file_ops=args.file_ops, pages=args.pages_compiler,
                            file_profile=args.file_profile, snapcall=args.snapcall_compiler, importer=args.import_compiler,
                            import_request=args.import_request, import_block_size=args.import_block_size,
-                           launch=args.launch_compiler, fault=args.fault_compiler, callback=args.callback_exit,
+                           launch=args.launch_compiler, fault=args.fault_compiler, faultcall=args.faultcall_compiler, callback=args.callback_exit,
                            framecall=args.framecall_compiler, frame_observe=args.frame_observe, ready=args.ready_compiler,
                            early=args.admit_compiler, entry=args.entry_compiler, compact_fetch=args.compact_fetch, imagecall=args.image_compiler, memory=args.compact_memory_compiler, early_start=args.early_compiler, wide=args.compact12_compiler, pipeline=args.pipeline_compiler, deep=args.compact14_compiler, flow=args.bootflow_compiler)["link"], sort_keys=True))
