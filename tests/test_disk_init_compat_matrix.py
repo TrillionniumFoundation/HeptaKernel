@@ -70,7 +70,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "child_processes": (7950, 1918),
                "process_vm": (4110, 734),
                "process_ops": (4638, 294),
-               "rseq": (5513, 396)}
+               "rseq": (5513, 396),
+               "sigaltstack": (3351, 216)}
 
 
 def extra_programs(selection):
