@@ -1,5 +1,31 @@
 # Runtime102 ordinary, process and timer consumer adapter
 
+## Actual qualification — 2026-12-26
+
+The complete new runtime102 campaign passed on ai395 at adapter commit
+`0bc404f4f731d8430cfdd26aa1343d582ad025bf`. Its one producer process completed
+with exit code 0 after 355.253 seconds and an empty stderr. It executed all
+34 required boots, 1,074 actual syscall entries and 1,068 returns. The six
+terminal process exits correctly did not return. The complete saved replay
+passed all 34 observations, including 720 observed PIT interrupts and 32 timer
+observer controls, with zero added guest, compiler or native host executions.
+
+The [execution evidence](../validation/runtime102-baseline34-20261226/execution-evidence.json)
+records every case, exact runtime/source identities, launch command and original
+small logs. The [authoritative process state](../validation/runtime102-baseline34-20261226/process-final-state.json)
+confirms successful terminal publication. The [saved replay receipt](../validation/runtime102-baseline34-20261226/saved-replay.json)
+retains the separate candidate and baseline verification roles.
+
+The 26,604,330-byte original report has SHA-256
+`b906438d28e2e69717daa8703bc6e1b5be33d5839b373d0ba60d1ef2ade25a4e`.
+Its complete 6,187-file artifact inventory remains at the recorded ai395 path.
+The committed compact evidence is not a replacement for those raw files.
+`full_baseline34_matrix_qualified` is now true for this exact image and run;
+the complete 83-target consumer matrix, default promotion and whole-Linux
+acceptance retain their separate open gates.
+
+## Adapter design
+
 The HIA fault-controls candidate has an explicit entry point for the existing
 disk-init baseline34 matrix. It runs the original ordinary disk, process and
 timer bodies against the actual 102-object image. The candidate build report
