@@ -1,0 +1,135 @@
+  policy_ops:bool = call(n,command) {"function":"task_policy_call"}
+  before_policy:bool = bool.or(before_memory_seal,memory_seal_ops)
+  claim:bool = bool.or(before_policy,policy_ops)
+  branch memory_seal_request memory_seal(ms_c,ms_n,ms_a) policy_test(ms_u,ms_c,ms_n,ms_o,ms_a)
+block policy_test(tp_u:mutbuf,tp_c:mutbuf,tp_n:u64,tp_o:u64,tp_a:u64)
+  policy_request:bool = call(tp_n,tp_o) {"function":"task_policy_call"}
+  branch policy_request policy(tp_c,tp_o) unknown()
+block policy(po_c:mutbuf,po_o:u64)
+  policy_result:u64 = call(po_c,po_o) {"function":"task_policy_apply"}
+  ret(policy_result)
+fn task_policy_call(n:u64,command:u64) -> (bool) effects() entry(start)
+block start(n:u64,command:u64)
+  prctl:u64 = const() {"value":157}
+  one:u64 = const() {"value":1}
+  dumpable:u64 = const() {"value":3}
+  timing:u64 = const() {"value":13}
+  slack:u64 = const() {"value":29}
+  thp:u64 = const() {"value":41}
+  controls:bool = compare.eq(n,prctl)
+  d:u64 = int.sub.wrap(command,dumpable)
+  t:u64 = int.sub.wrap(command,timing)
+  s:u64 = int.sub.wrap(command,slack)
+  p:u64 = int.sub.wrap(command,thp)
+  dump:bool = compare.le(d,one)
+  time:bool = compare.le(t,one)
+  timer:bool = compare.le(s,one)
+  pages:bool = compare.le(p,one)
+  first:bool = bool.or(dump,time)
+  second:bool = bool.or(timer,pages)
+  known:bool = bool.or(first,second)
+  selected:bool = bool.and(controls,known)
+  ret(selected)
+end
+fn task_policy_apply(c:mutbuf,command:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,command:u64)
+  rsi:usize = const() {"value":79168}
+  arg:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  get_dump:u64 = const() {"value":3}
+  set_dump:u64 = const() {"value":4}
+  get_time:u64 = const() {"value":13}
+  set_time:u64 = const() {"value":14}
+  set_slack:u64 = const() {"value":29}
+  get_slack:u64 = const() {"value":30}
+  set_thp:u64 = const() {"value":41}
+  by_dump:bool = compare.le(command,set_dump)
+  by_time:bool = compare.le(command,set_time)
+  by_slack:bool = compare.le(command,get_slack)
+  reading_dump:bool = compare.eq(command,get_dump)
+  reading_time:bool = compare.eq(command,get_time)
+  writing_slack:bool = compare.eq(command,set_slack)
+  writing_thp:bool = compare.eq(command,set_thp)
+  branch by_dump dump(c,arg,reading_dump) other(c,arg,by_time,by_slack,reading_time,writing_slack,writing_thp)
+block dump(dc:mutbuf,da:u64,dr:bool)
+  dump_at:usize = const() {"value":122747}
+  old:u8 = buffer.load(dc,dump_at)
+  valid:u8 = const() {"value":1}
+  healthy:bool = compare.le(old,valid)
+  one:u64 = const() {"value":1}
+  previous:u64 = int.cast(old) {"mode":"wrap"}
+  state:u64 = int.sub.wrap(one,previous)
+  allowed:bool = compare.le(da,one)
+  raw:u64 = int.sub.wrap(one,da)
+  branch healthy dump_action(dc,dump_at,dr,state,allowed,raw) corrupt()
+block dump_action(xc:mutbuf,xp:usize,xr:bool,xs:u64,xe:bool,xa:u64)
+  branch xr result(xs) save(xc,xp,xe,xa)
+block other(oc:mutbuf,oa:u64,ot:bool,os:bool,or_time:bool,ow:bool,op:bool)
+  branch ot timing(oa,or_time) variable(oc,oa,os,ow,op)
+block timing(ta:u64,tr:bool)
+  statistical:u64 = const() {"value":0}
+  supported:bool = compare.eq(ta,statistical)
+  good:bool = bool.or(tr,supported)
+  branch good result(statistical) invalid()
+block variable(vc:mutbuf,va:u64,vs:bool,vw:bool,vp:bool)
+  branch vs slack(vc,va,vw) thp(vc,va,vp)
+block slack(sc:mutbuf,sa:u64,sw:bool)
+  slack_at:usize = const() {"value":122424}
+  current:u64 = call(sc,slack_at) {"function":"uc_frame_read_frame"}
+  empty:u64 = const() {"value":0}
+  default_ns:u64 = const() {"value":50000}
+  initial:bool = compare.eq(current,empty)
+  effective:u64 = select(initial,default_ns,current)
+  word:usize = const() {"value":8}
+  branch sw put(sc,slack_at,word,sa) result(effective)
+block thp(hc:mutbuf,ha:u64,hw:bool)
+  thp_at:usize = const() {"value":122748}
+  mode:u8 = buffer.load(hc,thp_at)
+  previous_mode:u64 = int.cast(mode) {"mode":"wrap"}
+  rdx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  r8:usize = const() {"value":79184}
+  flags:u64 = call(hc,rdx) {"function":"uc_frame_read_frame"}
+  fourth:u64 = call(hc,r10) {"function":"uc_frame_read_frame"}
+  fifth:u64 = call(hc,r8) {"function":"uc_frame_read_frame"}
+  extra:u64 = bit.or(fourth,fifth)
+  zero:u64 = const() {"value":0}
+  disable:u64 = const() {"value":1}
+  except_advised:u64 = const() {"value":2}
+  both:u64 = const() {"value":3}
+  small:bool = compare.le(previous_mode,both)
+  consistent:bool = compare.ne(previous_mode,except_advised)
+  clear:bool = compare.eq(extra,zero)
+  clean:bool = bool.and(small,consistent)
+  no_flag:bool = compare.eq(flags,zero)
+  except:bool = compare.eq(flags,except_advised)
+  off:bool = compare.ne(ha,zero)
+  advice:bool = bool.and(off,except)
+  acceptable:bool = bool.or(no_flag,advice)
+  getter_args:u64 = bit.or(ha,flags)
+  reading:bool = compare.eq(getter_args,zero)
+  args:bool = select(hw,acceptable,reading)
+  legal:bool = bool.and(clear,args)
+  disabled:u64 = select(off,disable,zero)
+  next:u64 = bit.or(flags,disabled)
+  branch clean thp_action(hc,thp_at,hw,legal,previous_mode,next) corrupt()
+block thp_action(pc:mutbuf,pp:usize,pw:bool,pl:bool,po:u64,pn:u64)
+  branch pl accepted(pc,pp,pw,po,pn) invalid()
+block accepted(ac:mutbuf,ap:usize,aw:bool,ao:u64,an:u64)
+  yes:bool = const() {"value":true}
+  branch aw save(ac,ap,yes,an) result(ao)
+block save(fc:mutbuf,fp:usize,fl:bool,fa:u64)
+  byte:usize = const() {"value":1}
+  branch fl put(fc,fp,byte,fa) invalid()
+block put(wc:mutbuf,wp:usize,wn:usize,wv:u64)
+  wrote:u64 = call(wc,wp,wn,wv) {"function":"mount_put"}
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block result(rc:u64)
+  ret(rc)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
