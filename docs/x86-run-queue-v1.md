@@ -55,3 +55,26 @@ the harness also checks per-producer FIFO order. Retry counts vary.
 The [recorded run](../validation/x86-run-queue-20261226/threads.json)
 is a host execution of the compiled object. It does not qualify CPU
 bring-up, IRQ preemption, task migration, RCU or the full concurrency gate.
+
+## Bounded state exploration
+
+```sh
+python3 -I -S -B tests/test_x86_run_queue_model.py
+```
+
+The [independent model](../tests/test_x86_run_queue_model.py) explores
+sequentially consistent atomic steps with two slots, two producers, two
+consumers and four reservation tickets per side. It assigns a symbolic
+token to each producer reservation and factors out worker identity. It
+includes stale position samples, failed claims, stalled publication,
+delayed retirement and out-of-order returns after FIFO reservations.
+
+The [saved result](../validation/x86-run-queue-20261226/model.json)
+has 6,787 reachable states and 24,436 transitions. Every state has at
+least one path to a fully drained ring. This existence property allows
+starvation. Three altered algorithms fail the ownership invariant when
+they ignore a failed CAS, publish before writing or retire before clearing.
+The model abstracts the 64-slot algorithm and assumes sequential
+consistency. It does not establish compiler equivalence or weak memory
+behavior. The [two-CPU test](x86-smp-exchange-v1.md) checks compiled
+operations separately.
