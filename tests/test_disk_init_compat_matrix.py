@@ -473,6 +473,19 @@ def verify(build):
                 "compact page claim source")
         objects[56] = image / "compact12-claim.o"
         require(matrix.hash_file(objects[56]) == wide.OBJECTS["claim"], "compact page claim identity")
+    if "compact_pmm" in link["boot_resources"]:
+        import disk_init_compact_pmm as compact
+        require(compact12 and link["boot_resources"]["compact_pmm"] == compact.evidence(), "PMM configuration")
+        graph = strict_json((image / "boot-resources-admission/graph.json").read_bytes())
+        admitted = graph["prelink"]["admitted_object_sha256"]
+        require(len(admitted) == 8 and tuple(admitted[i] for i in compact.GRAPH) == compact.OBJECTS,
+                "compact PMM admission")
+        for i, (slot, kind) in enumerate(zip(compact.SLOTS, compact.KINDS, strict=True)):
+            prefix = image / ("compact-pmm-" + kind)
+            require(matrix.hash_file(objects[slot]) == compact.PREVIOUS[i] and
+                    prefix.with_suffix(".hepta").read_bytes() == compact.source(i)[1], "compact PMM source")
+            objects[slot] = prefix.with_suffix(".o")
+            require(matrix.hash_file(objects[slot]) == compact.OBJECTS[i], "compact PMM object")
     require(len(objects) == len(report["providers"]) == link["native_objects"] and
             {p.name: matrix.hash_file(p) for p in objects} == report["providers"], "provider inventory")
     source = compat.compose
