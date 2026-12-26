@@ -24,12 +24,12 @@ EVIDENCE = ROOT / "validation/disk-init-compat-20261226"
 
 
 class Program:
-    def __init__(self, start):
-        self.start = start
+    def __init__(self, start, io=False):
+        self.start, self.io = start, io
 
     def restore_disk(self, folder):
         with TemporaryDirectory() as tmp:
-            _, disk, exe = nolibc.program(Path(tmp), nolibc.cases(None), self.start)
+            _, disk, exe = nolibc.program(Path(tmp), nolibc.cases(None, self.io), self.start, self.io)
             shutil.copyfile(exe, folder / "init")
         return disk
 
@@ -40,22 +40,24 @@ def inventory(profile):
     if profile != "compat":
         selection = USER_COPY[profile]
         families.update(matrix.extra_programs(selection))
-    if profile in ("snapshot", "select", "exec", "stop", "context"):
+    if profile in ("snapshot", "select", "exec", "stop", "context", "loader"):
         import test_disk_init_poll as poll
         families["poll"] = poll
         cases += (base.boot.SHORT,)
-    if profile in ("select", "exec", "stop", "context"):
+    if profile in ("select", "exec", "stop", "context", "loader"):
         from types import SimpleNamespace
         import test_disk_init_select as select
         families["directory-chmod"] = SimpleNamespace(workload=families["file-modes"].directory_workload)
         families["select"] = select
-        if profile in ("stop", "context"):
+        if profile in ("stop", "context", "loader"):
             from disk_init_file_profile_regression import workloads
-            for name, fn in workloads("flock" if profile == "context" else selection).items():
+            for name, fn in workloads("flock" if profile in ("context", "loader") else selection).items():
                 families[name] = SimpleNamespace(workload=fn)
-    if profile in ("exec", "stop", "context"):
+    if profile in ("exec", "stop", "context", "loader"):
         cases += (base.boot.MISSING,)
     programs = {f"nolibc/group-{i:02}": Program(i) for i in GROUPS}
+    if profile == "loader":
+        programs.update({f"io/group-{i:02}": Program(i, True) for i in range(0, len(nolibc.IO_LINES), 4)})
     return families, cases, families | programs
 
 
@@ -66,9 +68,10 @@ EXPECTED = {"compat": (104, 27, 84, 462, 44159, 4924),
             "select": (108, 23, 218, 916, 90679, 18189),
             "exec": (110, 21, 274, 916, 90679, 18189),
             "stop": (109, 20, 302, 1190, 105147, 21227),
-            "context": (109, 19, 310, 1304, 117520, 23087)}
+            "context": (109, 19, 310, 1304, 117520, 23087),
+            "loader": (110, 19, 318, 1346, 125994, 24725)}
 USER_COPY = {"compat": None, "access": "access", "snapshot": "access", "select": "openat2",
-             "exec": "openat2", "stop": "statfs", "context": "sigmask"}
+             "exec": "openat2", "stop": "statfs", "context": "sigmask", "loader": "signal-wait"}
 
 
 def evidence_dir(profile):
@@ -77,7 +80,7 @@ def evidence_dir(profile):
     return ROOT / f"validation/disk-init-{profile}-20261226"
 
 
-def capture(build, wrapper, boots, queries, programs, query_qemu, profile="compat"):
+def capture(build, wrapper, boots, queries, programs, query_qemu, profile="compat", io_dir=None):
     families, cases, combined = inventory(profile)
     packed = base.capture(build, wrapper, boots, queries, families=families, cases=cases)
     entries = strict_json(lzma.decompress(packed))
@@ -85,26 +88,32 @@ def capture(build, wrapper, boots, queries, programs, query_qemu, profile="compa
     for name in base.layout(combined, cases):
         if name in entries and name.endswith("/run.json"):
             entries[name] = base.translate(entries[name], [(str(query_qemu), "@QEMU@")])
-        if name.startswith("query/nolibc/"):
-            text = (programs / name.removeprefix("query/nolibc/")).read_bytes().decode()
+        if name.startswith(("query/nolibc/", "query/io/")):
+            _, kind, relative = name.split("/", 2)
+            folder = programs if kind == "nolibc" else io_dir
+            text = (folder / relative).read_bytes().decode()
             if name.endswith("/run.json"):
-                text = base.translate(text, [(str(query_qemu), "@QEMU@"), (str(programs), "@QUERY@/nolibc")])
+                text = base.translate(text, [(str(query_qemu), "@QEMU@"), (str(folder), "@QUERY@/" + kind)])
             entries[name] = text
     return lzma.compress(json.dumps(entries, sort_keys=True, separators=(",", ":")).encode())
 
 
-def selected(build, folder, wrapper):
-    names = nolibc.cases(None)
+def selected(build, folder, wrapper, io=False):
+    names = nolibc.cases(None, io)
+    lines = nolibc.IO_LINES if io else nolibc.LINES
     results, hashes = [], []
-    for i in GROUPS:
+    for i in range(0, len(names), 4):
         directory = folder / f"group-{i:02}"
         base.matrix.verify_images(directory, build["link"])
         # Execute only a local rebuild of the fixture, never captured machine code.
         with TemporaryDirectory(dir=folder) as tmp:
-            _, disk, exe = nolibc.program(Path(tmp), names, i)
+            _, disk, exe = nolibc.program(Path(tmp), names, i, io)
             require(exe.read_bytes() == (directory / "init").read_bytes(), "generated executable differs")
             hashes.append(digest(exe.read_bytes()))
-            proc = subprocess.run([exe], capture_output=True, timeout=10)
+            if io:
+                for name in ("alpha", "beta"):
+                    (Path(tmp) / name).touch(exist_ok=False)
+            proc = subprocess.run([exe], cwd=tmp, capture_output=True, timeout=10)
             require(not proc.stdout and not proc.stderr, "unexpected program output")
             observed = {"linux": nolibc.decode(proc.returncode)}
         for board in base.BOARDS:
@@ -114,12 +123,12 @@ def selected(build, folder, wrapper):
                     and state[4] == state[5] + 1 and state[5] >= 4, "incomplete program")
             observed[board] = nolibc.decode(task[1])
         for j in range(4):
-            results.append(dict(id=names[i+j], line=nolibc.LINES[i+j],
+            results.append(dict(id=names[i+j], line=lines[i+j],
                                 **{name: values[j] for name, values in observed.items()}))
     require(all(row["linux"] == row["pc"] == row["q35"] == "PASS" for row in results),
             "selected expression mismatch")
-    return dict(boots=10, cases=results, elf_sha256=hashes, upstream_sha256=nolibc.UPSTREAM,
-                scope="20 extracted nolibc expressions in a freestanding adapter")
+    return dict(boots=2*len(hashes), cases=results, elf_sha256=hashes, upstream_sha256=nolibc.UPSTREAM,
+                scope=f"{len(names)} extracted nolibc expressions in a freestanding adapter")
 
 
 def verify(raw, build, wrapper, profile="compat", volume=None):
@@ -128,12 +137,13 @@ def verify(raw, build, wrapper, profile="compat", volume=None):
     report = matrix.verify(build)
     image = report["link"]["image_sha256"]
     require(report["link"]["native_objects"] == objects and report["link"]["assembly_calls"] == assembly
-            and report.get("poll", False) == (profile in ("snapshot", "select", "exec", "stop", "context"))
-            and report.get("select", False) == (profile in ("select", "exec", "stop", "context"))
-            and ("capture_admit" in report["link"]) == (profile in ("exec", "stop", "context"))
-            and ("exec_result" in report["link"]) == (profile in ("exec", "stop", "context"))
-            and ("stop_outcome" in report["link"]) == (profile in ("stop", "context"))
-            and ("context_sha256" in report["link"].get("anon_stack", {})) == (profile == "context")
+            and report.get("poll", False) == (profile in ("snapshot", "select", "exec", "stop", "context", "loader"))
+            and report.get("select", False) == (profile in ("select", "exec", "stop", "context", "loader"))
+            and ("capture_admit" in report["link"]) == (profile in ("exec", "stop", "context", "loader"))
+            and ("exec_result" in report["link"]) == (profile in ("exec", "stop", "context", "loader"))
+            and ("stop_outcome" in report["link"]) == (profile in ("stop", "context", "loader"))
+            and ("context_sha256" in report["link"].get("anon_stack", {})) == (profile in ("context", "loader"))
+            and ("loader_context" in report["link"]) == (profile == "loader")
             and report["link"]["task_controls"].get("profile") == USER_COPY[profile],
             "different capture profile")
     with TemporaryDirectory() as temp:
@@ -145,6 +155,10 @@ def verify(raw, build, wrapper, profile="compat", volume=None):
         init = strict_json(process.stdout)
         data = matrix.campaign(build, queries, wrapper, True, volume)
         tests = selected(report, queries / "nolibc", wrapper)
+        if profile == "loader":
+            io = selected(report, queries / "io", wrapper, True)
+            tests["io"] = io
+            tests["boots"] += io["boots"]
         require(init["image_sha256"] == data["image_sha256"] == image and
                 init["qemu_sha256"] == data["qemu_sha256"] == base.matrix.hash_file(wrapper),
                 "input identity")
@@ -171,6 +185,7 @@ def main():
     p.add_argument("--pack", type=Path, nargs=3, metavar=("BOOT","QUERY","SELECTED"))
     p.add_argument("--profile", choices=tuple(EXPECTED), default="compat")
     p.add_argument("--linux-volume", type=Path, help="Linux comparison files, must support ZERO_RANGE for extended file profiles")
+    p.add_argument("--io-dir", type=Path, help="extra --io nolibc observations for loader packing")
     p.add_argument("--evidence", type=Path)
     args = p.parse_args()
     build, wrapper = args.build.resolve(strict=True), args.qemu.resolve(strict=True)
@@ -184,15 +199,22 @@ def main():
             if variant.is_dir():
                 args.evidence = variant
     archive, summary = args.evidence / base.CAPTURE, args.evidence / "summary.json"
+    require(bool(args.io_dir) == bool(args.pack and args.profile == "loader"), "loader pack requires --io-dir")
     if args.pack:
         require(not args.evidence.exists(), "choose a fresh evidence directory")
         inputs = [item.resolve(strict=True) for item in args.pack]
-        raw = capture(build, wrapper, *inputs, (args.query_qemu or wrapper).resolve(strict=True), args.profile)
+        io_dir = args.io_dir.resolve(strict=True) if args.io_dir else None
+        raw = capture(build, wrapper, *inputs, (args.query_qemu or wrapper).resolve(strict=True), args.profile, io_dir)
         report = verify(raw, build, wrapper, args.profile, args.linux_volume)
         original = strict_json((inputs[-1] / "report.json").read_bytes())
         require(original["kernel_sha256"] == report["image_sha256"] and
                 all(original[k] == report["selected"][k] for k in ("cases","elf_sha256","upstream_sha256")),
                 "selected report differs")
+        if io_dir:
+            source = strict_json((io_dir / "report.json").read_bytes())
+            require(source["kernel_sha256"] == report["image_sha256"] and
+                    all(source[k] == report["selected"]["io"][k] for k in ("cases","elf_sha256","upstream_sha256")),
+                    "IO suite drift")
         args.evidence.mkdir(parents=True, exist_ok=False)
         archive.write_bytes(raw)
         summary.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
