@@ -412,7 +412,7 @@ class Analyzer:
         return result
 
 
-def bootstrap_prefix(symbols):
+def bootstrap_prefix(symbols, *, bootstrap=False):
     """Exact 32-bit bootstrap: no stack accesses; CLI precedes its far jumps."""
     u32 = lambda value: struct.pack('<I', value)
     value = bytearray.fromhex('fa fc a3')
@@ -421,11 +421,14 @@ def bootstrap_prefix(symbols):
     value += b'\xea' + u32(symbols['protected32']) + bytes.fromhex('08 00')
     require(symbols['_start'] + len(value) == symbols['protected32'], 'protected32 entry moved')
     value += bytes.fromhex('66 b8 10 00 8e d8 8e c0 8e d0 bc') + u32(symbols['boot_top'])
-    value += b'\xb8' + u32(symbols['pdpt']) + bytes.fromhex('83 c8 07 a3') + u32(symbols['pml4'])
-    value += bytes.fromhex('83 e0 fb a3') + u32(symbols['pml4'] + 256 * 8)
-    value += b'\xb8' + u32(symbols['kernel_pd']) + bytes.fromhex('83 c8 07 a3') + u32(symbols['pdpt'])
-    value += b'\xbf' + u32(symbols['kernel_pd'])
-    value += bytes.fromhex('b8 83 00 00 00 b9 00 02 00 00 89 07 05 00 00 20 00 83 c7 08 e2 f4')
+    if bootstrap:
+        require(symbols['_start'] + len(value) == symbols['boot_tables_ready'], 'table load boundary moved')
+    else:
+        value += b'\xb8' + u32(symbols['pdpt']) + bytes.fromhex('83 c8 07 a3') + u32(symbols['pml4'])
+        value += bytes.fromhex('83 e0 fb a3') + u32(symbols['pml4'] + 256 * 8)
+        value += b'\xb8' + u32(symbols['kernel_pd']) + bytes.fromhex('83 c8 07 a3') + u32(symbols['pdpt'])
+        value += b'\xbf' + u32(symbols['kernel_pd'])
+        value += bytes.fromhex('b8 83 00 00 00 b9 00 02 00 00 89 07 05 00 00 20 00 83 c7 08 e2 f4')
     value += bytes.fromhex('0f 20 e0 25 ff ef de ff 83 c8 20 0f 22 e0 b8') + u32(symbols['pml4'])
     value += bytes.fromhex('0f 22 d8 b9 80 00 00 c0 0f 32 0d 00 09 00 00 0f 30 0f 20 c0 0d 00 00 01 80 0f 22 c0 ea')
     value += u32(symbols['long64']) + bytes.fromhex('18 00')
@@ -434,7 +437,9 @@ def bootstrap_prefix(symbols):
 
 
 def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imagecall=False, earlycall=False, pipeline=False,
-          bootflow=False):
+          bootflow=False, bootstrap=False):
+    require(type(bootstrap) is bool and bootstrap == ('boot_tables_ready' in symbols),
+            'inconsistent boot table profile')
     require(type(imagecall) is bool, 'invalid image transport profile')
     require(type(earlycall) is bool, 'invalid early startup transport profile')
     require(type(pipeline) is bool and pipeline == ('native_disk_init_pipeline' in symbols) and
@@ -464,6 +469,9 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         profiles['early'] = (startup, 32, 152)
     profile_sources = {path: identity(path) for profile, _, _ in profiles.values()
                        for path in profile.source_paths()}
+    if bootstrap:
+        import disk_init_boot_tables as initial_tables
+        profile_sources.update({path: identity(path) for path in initial_tables.source_paths()})
     require(type(entrycall) is bool, 'invalid handoff profile')
     if entrycall:
         import disk_init_user_entry as entry
@@ -531,7 +539,10 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         offset = address - text_base
         require(0 <= offset and offset + size <= len(text), 'code region outside loaded text')
         return text[offset:offset + size]
-    prefix = bootstrap_prefix(symbols)
+    if bootstrap:
+        for image in parsed_images:
+            initial_tables.bind(image, symbols)
+    prefix = bootstrap_prefix(symbols, bootstrap=bootstrap)
     require(take(symbols['_start'], len(prefix)) == prefix, 'unmodeled 32-bit bootstrap')
     long_prefix = bytes.fromhex('66 b8 10 00 8e d8 8e c0 8e d0 48 8d 25')
     long_prefix += struct.pack('<i', symbols['boot_top'] - (symbols['long64'] + len(long_prefix) + 4))
@@ -696,6 +707,8 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         interrupt_flag_cannot_be_enabled_before_handoff=True,
         **argument_proof,
         bootstrap_32bit_stack_accesses=0, bootstrap_prefix_sha256=sha(prefix),
+        **(dict(bootstrap_table_sha256=initial_tables.TABLE_SHA,
+                bootstrap_initialized_pages=3, bootstrap_assembly_page_stores=0) if bootstrap else {}),
         enter_user_handoff=dict(address=terminal, complete_object_text_sha256=ENTER_TEXT_SHA256,
             tail_hex=ENTER_TAIL.hex(), external_frame_bytes=160, terminal_for_boot_stack=True,
             frame_address=symbols['initial_frame'], argument_site=enter_arguments,

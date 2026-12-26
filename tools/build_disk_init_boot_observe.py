@@ -117,7 +117,13 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
                    timer_roots=False, pages_loader=False, snapcall=False, import_exec=False,
                    import_request=False, launch=False, fault_capture=False, callback_exit=False, framecall=False,
                    frame_observe=False, prepared=False, descriptor_admit=False, entrycall=False, imagecall=False, earlycall=False,
-                   pipeline=False, bootflow=False, faultcall=False, ingress=False):
+                   pipeline=False, bootflow=False, faultcall=False, ingress=False, bootstrap=False):
+    require(bootstrap == ("boot_tables_ready" in s), "initialized boot table profile differs")
+    if bootstrap:
+        import disk_init_boot_tables as initial_tables
+        initial_tables.bind(image, s)
+        prefix = boot.bootstrap_prefix(s, bootstrap=True)
+        require(fault.section_bytes(image, s["_start"], len(prefix)) == prefix, "boot activation bytes differ")
     require(ingress == ("callback_ingress_arguments_site" in s) and (not ingress or frame_observe),
             "live callback arguments differ")
     require(faultcall == ("faultcall_arguments_site" in s) and (not faultcall or (fault_capture and stop_outcome)),
@@ -273,9 +279,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
           snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, compact_fetch=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False,
-          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None):
+          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None):
     require(file_ops_compiler is not None or file_profile == "mknod", "missing split provider")
     require(file_ops_compiler is None or usercopy == "signal-wait", "file operations require signal-wait")
+    bootstrap = bootstrap_compiler is not None
     timer_handoff = timer_compiler is not None
     require(type(timer_roots) is bool and (not timer_roots or timer_handoff),
             "fixed timer roots require --timer-compiler")
@@ -366,7 +373,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     folded = capture_admit and resource_phase and timer_handoff and exec_result and stop_outcome
     require(observe or frame_bridge is not None or coordinated or activation or resources or
             timer_handoff or descriptor or snapshot or anon_stack or capture_admit or exec_result or stop_outcome or
-            fault_capture or callback_exit,
+            fault_capture or callback_exit or bootstrap,
             "select a candidate profile")
     require((frame_bridge is None) == (frame_sha256 is None), "explicit frame object and SHA-256 required")
     if frame_bridge is not None:
@@ -510,6 +517,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         import disk_init_bootflow as flow
         caller = flow.compose(caller)
         flow_object = flow.compile_owner(output, bootflow_compiler, early_object, image_object, entry_object)
+    if bootstrap:
+        import disk_init_boot_tables as initial_tables
+        initial_tables.materialize(output, bootstrap_compiler)
+        caller = initial_tables.compose(caller)
     source.write_text(caller)
     if frame_bridge is not None:
         require(objects[26].name == "026-frame-bridge.o", "frame bridge index differs")
@@ -607,7 +618,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             expected = sha256(task_raw).hexdigest()
         require(pinned[index] == expected, "input object differs from selected provider")
     start, linked, image = output / "runtime.o", output / "guest.elf", output / "guest32.elf"
-    run("cc", "-m64", "-c", "-nostdlib", "-fno-pie", source, "-o", start)
+    run("cc", "-m64", "-c", "-nostdlib", "-fno-pie", source, "-o", start,
+        **({"cwd": output} if bootstrap else {}))
     run("ld", "-nostdlib", "-z", "noexecstack", "-z", "max-page-size=0x1000",
         "-T", linker, "-o", linked, start, *objects)
     require(not run("nm", "-u", linked).strip(), "unresolved kernel imports")
@@ -625,7 +637,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         bind_transport(parsed, symbols, base, observe, coordinated, activation, resources,
                        resource_phase, timer_handoff, descriptor, snapshot, anon_stack, capture_admit, exec_result,
                        stop_outcome, anon_context, loader_context, timer_roots, pages_loader, snapcall, import_exec,
-                       import_request, launch, fault_capture, callback_exit, framecall, frame_observe, prepared, descriptor_admit, entrycall, imagecall, earlycall, pipeline, bootflow, faultcall, ingress)
+                       import_request, launch, fault_capture, callback_exit, framecall, frame_observe, prepared, descriptor_admit, entrycall, imagecall, earlycall, pipeline, bootflow, faultcall, ingress, bootstrap)
     if timer_handoff:
         if launch:
             timer_info = setup.metadata(objects, pinned, images, symbols, timer_object)
@@ -772,7 +784,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     physical = dict(symbols=symbols, resident_roots=roots,
                     allocated_load_segments=[r for r in images[0]["segments"] if r["type"] == 1])
     proofs = dict(boot=boot.prove(executable, symbols, entrycall=entrycall, imagecall=imagecall, earlycall=earlycall,
-                                 pipeline=pipeline, bootflow=bootflow),
+                                 pipeline=pipeline, bootflow=bootflow, bootstrap=bootstrap),
                   fault=fault.prove(executable, physical, expected_capture_kind=(
                       fault.SHARED_KIND if faultcall else fault.COMBINED_KIND if fault_capture else fault.CAPTURE_KINDS[2])),
                   syscall=syscall.prove(executable, physical, callback_kind="native-dispatch",
@@ -806,6 +818,11 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                   image_sha256=digest(image), linked_sha256=digest(linked), archive_sha256=ARCHIVE_SHA,
                   stacks=summary, guest_executions=0, baseline_rebuilt=False,
                   default_profile_changed=False, full_linux_acceptance="HOLD")
+    if bootstrap:
+        require(digest(bootstrap_compiler) == initial_tables.COMPILER and
+                proofs["boot"]["bootstrap_table_sha256"] == initial_tables.TABLE_SHA,
+                "boot table image or compiler changed")
+        report["boot_tables"] = initial_tables.metadata(output)
     if task_compiler is not None:
         require(digest(task_compiler) == task.COMPILER and compose_task() == task_input,
                 "changed task compiler or source")
@@ -1120,6 +1137,7 @@ if __name__ == "__main__":
     parser.add_argument("--anon-context", action="store_true", help="build the user context after the stack in HIA")
     parser.add_argument("--loader-compiler", type=Path, help="transfer the context request after HIA alias retirement")
     parser.add_argument("--frame-observe", action="store_true", help="publish frame observations inside HIA")
+    parser.add_argument("--bootstrap-compiler", type=Path, help="generate initialized boot page tables using HIA")
     parser.add_argument("--ingress-compiler", type=Path, help="pass live callback inputs to HIA as scalar arguments")
     parser.add_argument("--framecall-compiler", type=Path, help="call usercopy and callback exit from HIA")
     parser.add_argument("--callback-compiler", type=Path, help="dispatch and publish exit from one disjoint HIA call")
@@ -1159,5 +1177,6 @@ if __name__ == "__main__":
                            ready_compiler=args.ready_compiler, entry_compiler=args.entry_compiler,
                            image_compiler=args.image_compiler, early_compiler=args.early_compiler,
                            pipeline_compiler=args.pipeline_compiler, bootflow_compiler=args.bootflow_compiler,
+                           bootstrap_compiler=args.bootstrap_compiler,
                            callback_compiler=args.callback_compiler, ingress_compiler=args.ingress_compiler,
                            framecall_compiler=args.framecall_compiler, frame_observe=args.frame_observe), sort_keys=True))

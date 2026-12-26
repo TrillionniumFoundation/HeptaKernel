@@ -60,7 +60,7 @@ def controls(args):
                              descriptor_admit=guest.EARLY in cls.symbols, entrycall=guest.ENTRYCALL in cls.symbols,
                              imagecall=cls.imagecall, earlycall=guest.EARLY_START in cls.symbols, pipeline=cls.pipeline,
                              bootflow=cls.bootflow, faultcall=guest.FAULTCALL in cls.symbols,
-                             ingress=guest.INGRESS in cls.symbols)
+                             ingress=guest.INGRESS in cls.symbols, bootstrap=guest.BOOT_TABLES in cls.symbols)
             cls.callback_start = guest.FRAMECALL if cls.flags["framecall"] else guest.CALLBACK_EXIT
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
@@ -138,6 +138,70 @@ def controls(args):
                         changed[field] += 8
                         with self.assertRaises(ValueError):
                             bind_transport(self.image, changed, self.base, True, **self.flags)
+
+        def test_initialized_tables(self):
+            if not self.flags["bootstrap"]:
+                return
+            import disk_init_boot_tables as initial
+            s = self.symbols
+            initial.bind(self.image, s)
+            for name in (guest.BOOT_TABLES, *initial.ROOTS):
+                with self.subTest(table=name):
+                    changed = dict(s)
+                    changed[name] += 4096
+                    with self.assertRaises(ValueError):
+                        initial.bind(self.image, changed)
+            for field in ("offset", "flags", "file_bytes", "memory_bytes", "address", "physical"):
+                with self.subTest(table_segment=field):
+                    image = deepcopy(self.image)
+                    load, = [r for r in image["segments"] if r["type"] == 1 and r["flags"] == 6]
+                    load[field] ^= 1
+                    with self.assertRaises(ValueError):
+                        initial.bind(image, s)
+            for name in (".data", ".bss"):
+                for field in ("size", "address", "type", "flags"):
+                    with self.subTest(table_section=name, field=field):
+                        image = deepcopy(self.image)
+                        image["sections"][name][field] ^= 1
+                        with self.assertRaises(ValueError):
+                            initial.bind(image, s)
+            for name, offsets in (
+                    (".text", range(s["_start"], s["long64"])),
+                    (".data", [s[root] + byte for root in initial.ROOTS[:3] for byte in (0, 7, 2048, 4095)])):
+                for address in offsets:
+                    with self.subTest(table_activation=name, at=address):
+                        image = deepcopy(self.image)
+                        section = image["sections"][name]
+                        raw = bytearray(section["data"])
+                        raw[address - section["address"]] ^= 1
+                        section["data"] = bytes(raw)
+                        with self.assertRaises(ValueError):
+                            bind_transport(image, s, self.base, True, **self.flags)
+            samples = guest.initial_table_samples(s)
+            observed = {a: value | dynamic for a, value, dynamic in samples}
+
+            def read(address, count):
+                self.assertEqual(count, 1)
+                return [observed[address]]
+
+            guest.check_initial_table_samples(read, s)
+            for address, word, dynamic in samples:
+                for bit in range(64):
+                    if (1 << bit) & dynamic:
+                        continue
+                    with self.subTest(physical_table=address, bit=bit):
+                        observed[address] = word ^ (1 << bit)
+                        with self.assertRaises(ValueError):
+                            guest.check_initial_table_samples(read, s)
+                        observed[address] = word
+            first = next(guest.TRACE.finditer(self.trace))
+            after = next(guest.TRACE.finditer(self.trace, first.end())).start()
+            for field in ("CR0", "CR3", "CR4", "EFER"):
+                with self.subTest(activation_register=field):
+                    start = self.trace.index(field + "=", first.start(), after) + len(field) + 1
+                    changed = self.trace[:start] + ("1" if self.trace[start] == "0" else "0") + self.trace[start + 1:]
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(changed, s, "dynamic")
 
         def test_callback_frame(self):
             if not self.flags["framecall"]:

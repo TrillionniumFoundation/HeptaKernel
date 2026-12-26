@@ -42,6 +42,7 @@ FAULTCALL = "faultcall_arguments_site"
 CALLBACK_EXIT = "native_disk_init_callback_exit"
 FRAMECALL = "native_disk_init_callback_frame"
 INGRESS = "callback_ingress_arguments_site"
+BOOT_TABLES = "boot_tables_ready"
 BRIDGE = "native_disk_init_usercopy_frame"
 FRAME_OBSERVER = "native_disk_init_callback_observe"
 DISPATCH = "native_disk_init_callback_dispatch"
@@ -727,6 +728,20 @@ def frame_stack(s):
     return 1712 if "callback_recovery_slot" in s else 1408
 
 
+def initial_table_samples(s):
+    # The processor can set Accessed in any walked level and Dirty on a leaf.
+    return ((s["pml4"], 0x420007, 0x20), (s["pml4"] + 0x800, 0x420003, 0x20),
+            (s["pdpt"], 0x421007, 0x20), (s["kernel_pd"], 0x83, 0x60),
+            (s["kernel_pd"] + 4088, 0x3fe00083, 0x60))
+
+
+def check_initial_table_samples(read, s):
+    for address, word, dynamic in initial_table_samples(s):
+        actual = read(address, 1)
+        require(len(actual) == 1 and actual[0] & ~dynamic == word,
+                f"boot mapping changed at {address:#x} ({actual})")
+
+
 def check_frame_inputs(s, case, words):
     frame = s["syscall_top"] - 160
     expected = [frame, frame - 64, frame] if case in EXIT_CASES else [0, 0, 0]
@@ -965,6 +980,8 @@ def check_trace(text, symbols, case, *, stack_page=None):
             check_descriptor_registers(block, symbols, i)
         if BOOTFLOW in symbols and expected["RIP"] == symbols["bootflow_offset_return"] and stack_page is not None:
             expected["RAX"] = stack_page - 0xc01000
+        if BOOT_TABLES in symbols and not i:
+            expected.update(CR0=0x80010011, CR3=symbols["pml4"], CR4=0x20, EFER=0xD00)
         expected.setdefault("CPL", 0)
         for register, wanted in expected.items():
             actual = re.findall(r"\b" + register + r"\s*=([0-9a-f]+)", block, re.I)
@@ -1041,6 +1058,8 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     terminal_commands += CALLBACK_EXIT in symbols and case in EXIT_CASES
     terminal_commands += "callback_recovery_slot" in symbols
     terminal_commands += READY in symbols
+    if BOOT_TABLES in symbols:
+        terminal_commands += len(initial_table_samples(symbols))
     terminal_commands += FAULT_CAPTURE in symbols and case == "ud2"
     terminal_commands += HANDOFF in symbols
     terminal_commands += 2 * (DESCRIPTOR in symbols)
@@ -1086,6 +1105,16 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     fault_read = f"xp /32gx 0x{symbols['fault_record']:x}"
     state = physical_words(poll, monitor(runtime, poll))
     record = physical_words(fault_read, monitor(fault, fault_read))
+    if BOOT_TABLES in symbols:
+        count = len(initial_table_samples(symbols))
+        observations = iter(activation[-count:])
+
+        def table_read(address, words):
+            command = f"xp /{words}gx 0x{address:x}"
+            return physical_words(command, monitor(next(observations), command))
+
+        check_initial_table_samples(table_read, symbols)
+        activation = activation[:-count]
     if READY in symbols:
         read = f"xp /2gx 0x{symbols['prepare_callback']:x}"
         check_ready_slots(symbols, physical_words(read, monitor(activation.pop(), read)))
@@ -1255,6 +1284,8 @@ def guest(qemu, kernel, symbols, output, board, case):
             check_frame_inputs(symbols, case, monitor.physical(symbols["callback_frame_input"], 3))
         if READY in symbols:
             check_ready_slots(symbols, monitor.physical(symbols["prepare_callback"], 2))
+        if BOOT_TABLES in symbols:
+            check_initial_table_samples(monitor.physical, symbols)
         monitor.command("quit")
         require(proc.wait(timeout=10) == 0, "QEMU quit failed")
     finally:
@@ -1327,6 +1358,17 @@ def checked_symbols(build):
         require(report["helper_sha256"] == digest(build / "boot-observe.o") and
                 report["source_sha256"] == digest(SOURCE), "expected an unchanged observer build")
     symbols = {k: r["value"] for k, r in elf(kernel.read_bytes())["symbols"].items()}
+    require((BOOT_TABLES in symbols) == ("boot_tables" in report), "boot table profile mismatch")
+    if BOOT_TABLES in symbols:
+        import disk_init_boot_tables as initial_tables
+        import check_disk_init_boot_stack as stack
+        require(report["boot_tables"] == initial_tables.metadata(build), "boot table report changed")
+        parsed = elf(kernel.read_bytes())
+        initial_tables.bind(parsed, symbols)
+        prefix = stack.bootstrap_prefix(symbols, bootstrap=True)
+        first = symbols["_start"] - parsed["sections"][".text"]["address"]
+        require(parsed["sections"][".text"]["data"][first:first + len(prefix)] == prefix,
+                "unexpected table activation path")
     require((BOOTFLOW in symbols) == ("bootflow" in report), "bootflow profile mismatch")
     if BOOTFLOW in symbols:
         import disk_init_bootflow as flow
