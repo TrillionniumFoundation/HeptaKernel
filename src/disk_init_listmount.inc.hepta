@@ -1,0 +1,237 @@
+  mount_ops:bool = call(n) {"function":"mount_call"}
+  before_mount:bool = bool.or(before_attrs,file_attrs)
+  claim:bool = bool.or(before_mount,mount_ops)
+  branch file_attr_request file_attr(fa_u,fa_c,fa_n,fa_o) mount_test(fa_u,fa_c,fa_n,fa_o,fa_a)
+block mount_test(mt_u:mutbuf,mt_c:mutbuf,mt_n:u64,mt_o:u64,mt_a:u64)
+  mount_request:bool = call(mt_n) {"function":"mount_call"}
+  branch mount_request mounts(mt_u,mt_c,mt_a) unknown()
+block mounts(m_u:mutbuf,m_c:mutbuf,m_arg:u64)
+  mount_result:u64 = call(m_u,m_c,m_arg) {"function":"mount_list"}
+  ret(mount_result)
+fn mount_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  listmount:u64 = const() {"value":458}
+  selected:bool = compare.eq(n,listmount)
+  ret(selected)
+end
+fn mount_request_size(u:mutbuf,ptr:u64) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,ptr:u64)
+  base:u64 = const() {"value":6291456}
+  last:u64 = const() {"value":4092}
+  pos:u64 = int.sub.wrap(ptr,base)
+  fits:bool = compare.le(pos,last)
+  at:usize = int.cast(pos) {"mode":"wrap"}
+  branch fits length(u,at,pos) fault()
+block length(lu:mutbuf,la:usize,lp:u64)
+  size:u64 = call(lu,la) {"function":"sched_read32"}
+  page:u64 = const() {"value":4096}
+  v0:u64 = const() {"value":24}
+  small:bool = compare.le(size,page)
+  enough:bool = compare.le(v0,size)
+  bound:u64 = int.sub.wrap(page,lp)
+  safe:bool = compare.le(size,bound)
+  branch small minimum(lu,la,size,enough,safe) large()
+block minimum(mu:mutbuf,ma:usize,ms:u64,me:bool,mf:bool)
+  branch me access(mu,ma,ms,mf) invalid()
+block access(au:mutbuf,aa:usize,an:u64,af:bool)
+  v1:usize = const() {"value":32}
+  offset:usize = int.add.wrap(aa,v1)
+  width:usize = int.cast(an) {"mode":"wrap"}
+  limit:usize = int.add.wrap(aa,width)
+  branch af extension(au,offset,limit,an) fault()
+block extension(eu:mutbuf,ep:usize,el:usize,en:u64)
+  more:bool = compare.lt(ep,el)
+  branch more zero(eu,ep,el,en) done(en)
+block zero(zu:mutbuf,zp:usize,zl:usize,zn:u64)
+  byte:u8 = buffer.load(zu,zp)
+  none:u8 = const() {"value":0}
+  one:usize = const() {"value":1}
+  valid:bool = compare.eq(byte,none)
+  next:usize = int.add.wrap(zp,one)
+  branch valid extension(zu,next,zl,zn) large()
+block done(result:u64)
+  ret(result)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block large()
+  e2big:u64 = const() {"value":18446744073709551609}
+  ret(e2big)
+end
+fn mount_namespace(u:mutbuf,at:usize,n:u64) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,at:usize,n:u64)
+  old:u64 = const() {"value":24}
+  max:u64 = const() {"value":32}
+  short:bool = compare.lt(n,max)
+  size:u64 = select(short,n,max)
+  tail:u64 = int.sub.wrap(size,old)
+  base:usize = const() {"value":24}
+  pos:usize = int.add.wrap(at,base)
+  zero:u64 = const() {"value":0}
+  jump scan(u,pos,tail,zero,zero)
+block scan(su:mutbuf,sp:usize,sn:u64,ss:u64,sv:u64)
+  none:u64 = const() {"value":0}
+  more:bool = compare.lt(none,sn)
+  branch more read(su,sp,sn,ss,sv) done(sv)
+block read(ru:mutbuf,rp:usize,rn:u64,rs:u64,rv:u64)
+  byte:u8 = buffer.load(ru,rp)
+  value:u64 = int.cast(byte) {"mode":"wrap"}
+  high:u64 = int.shl.checked(value,rs)
+  combined:u64 = bit.or(rv,high)
+  step:usize = const() {"value":1}
+  unit:u64 = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  next:usize = int.add.wrap(rp,step)
+  left:u64 = int.sub.wrap(rn,unit)
+  shifted:u64 = int.add.wrap(rs,eight)
+  jump scan(ru,next,left,shifted,combined)
+block done(result:u64)
+  ret(result)
+end
+fn mount_lookup(c:mutbuf,fd:u64,ns:u64) -> (u64) effects(read,trap) entry(start)
+block start(c:mutbuf,fd:u64,ns:u64)
+  zero:u64 = const() {"value":0}
+  id:u64 = const() {"value":1}
+  descriptor:bool = compare.lt(zero,fd)
+  current:bool = compare.le(ns,id)
+  branch descriptor check(c,fd) namespace(current)
+block check(cc:mutbuf,cf:u64)
+  inode:u64 = call(cc,cf) {"function":"process_file_inode"}
+  max:u64 = const() {"value":2}
+  regular:bool = compare.le(inode,max)
+  invalid:u64 = const() {"value":18446744073709551594}
+  error:u64 = select(regular,invalid,inode)
+  ret(error)
+block namespace(found:bool)
+  success:u64 = const() {"value":0}
+  missing:u64 = const() {"value":18446744073709551614}
+  status:u64 = select(found,success,missing)
+  ret(status)
+end
+fn mount_list(u:mutbuf,c:mutbuf,ptr:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,ptr:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  target:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  count:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  raw:u64 = call(c,r10) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  flags:u64 = bit.and(raw,low)
+  reverse:u64 = const() {"value":1}
+  accepted:bool = compare.le(flags,reverse)
+  descending:bool = compare.eq(flags,reverse)
+  branch accepted capacity(u,c,ptr,target,count,descending) invalid()
+block capacity(cu:mutbuf,cc:mutbuf,cp:u64,ct:u64,cn:u64,cr:bool)
+  maximum:u64 = const() {"value":1000000}
+  bounded:bool = compare.le(cn,maximum)
+  branch bounded bounds(cu,cc,cp,ct,cn,cr) overflow()
+block bounds(bu:mutbuf,bc:mutbuf,bp:u64,bt:u64,bn:u64,br:bool)
+  stride:u64 = const() {"value":8}
+  width:u64 = int.mul.wrap(bn,stride)
+  user_end:u64 = const() {"value":140737488355328}
+  last:u64 = int.sub.wrap(user_end,width)
+  safe:bool = compare.le(bt,last)
+  branch safe request(bu,bc,bp,bt,bn,br) fault()
+block request(qu:mutbuf,qc:mutbuf,qp:u64,qt:u64,qn:u64,qr:bool)
+  size:u64 = call(qu,qp) {"function":"mount_request_size"}
+  page:u64 = const() {"value":4096}
+  good:bool = compare.le(size,page)
+  base:u64 = const() {"value":6291456}
+  delta:u64 = int.sub.wrap(qp,base)
+  offset:u64 = int.sub.wrap(qt,base)
+  pos:usize = int.cast(delta) {"mode":"wrap"}
+  branch good read(qu,qc,pos,size,offset,qn,qr) done(size)
+block read(ru:mutbuf,rc:mutbuf,ra:usize,rs:u64,rt:u64,rn:u64,rr:bool)
+  four:usize = const() {"value":4}
+  eight:usize = const() {"value":8}
+  a_fd:usize = int.add.wrap(ra,four)
+  a_id:usize = int.add.wrap(ra,eight)
+  a_param:usize = int.add.wrap(a_id,eight)
+  fd:u64 = call(ru,a_fd) {"function":"sched_read32"}
+  parent:u64 = call(ru,a_id) {"function":"uc_frame_read_frame"}
+  cursor:u64 = call(ru,a_param) {"function":"uc_frame_read_frame"}
+  ns:u64 = call(ru,ra,rs) {"function":"mount_namespace"}
+  zero:u64 = const() {"value":0}
+  threshold:u64 = const() {"value":2147483648}
+  by_fd:bool = compare.eq(fd,zero)
+  by_id:bool = compare.eq(ns,zero)
+  either:bool = bool.or(by_fd,by_id)
+  unique:bool = compare.lt(threshold,parent)
+  start:bool = compare.eq(cursor,zero)
+  later:bool = compare.lt(threshold,cursor)
+  valid_cursor:bool = bool.or(start,later)
+  header:bool = bool.and(either,unique)
+  valid:bool = bool.and(header,valid_cursor)
+  branch valid namespace(ru,rc,rt,rn,rr,fd,ns,parent,cursor,start) invalid()
+block namespace(nu:mutbuf,nc:mutbuf,nt:u64,nn:u64,nr:bool,nf:u64,nsid:u64,np:u64,nl:u64,nz:bool)
+  error:u64 = call(nc,nf,nsid) {"function":"mount_lookup"}
+  none:u64 = const() {"value":0}
+  available:bool = compare.eq(error,none)
+  room:bool = compare.lt(none,nn)
+  branch available list(nu,nt,room,nr,np,nl,nz) done(error)
+block list(lu:mutbuf,lt:u64,lc:bool,lr:bool,lp:u64,ll:u64,lz:bool)
+  root:u64 = const() {"value":18446744073709551615}
+  mount:u64 = const() {"value":2147483649}
+  global:bool = compare.eq(lp,root)
+  child:bool = compare.eq(lp,mount)
+  smaller:bool = compare.lt(mount,ll)
+  towards:bool = bool.and(lr,smaller)
+  match:bool = bool.or(lz,towards)
+  emit:bool = bool.and(lc,match)
+  branch global select(lu,lt,emit) parent(child)
+block parent(valid_parent:bool)
+  branch valid_parent empty() missing()
+block select(su:mutbuf,st:u64,send:bool)
+  end:u64 = const() {"value":4088}
+  fits:bool = compare.le(st,end)
+  at:usize = int.cast(st) {"mode":"wrap"}
+  branch send output(su,at,fits) empty()
+block output(ou:mutbuf,oa:usize,of:bool)
+  branch of write(ou,oa) fault()
+block write(wu:mutbuf,wa:usize)
+  id:u64 = const() {"value":2147483649}
+  length:usize = const() {"value":8}
+  written:u64 = call(wu,wa,length,id) {"function":"mount_put"}
+  ret(written)
+block done(result:u64)
+  ret(result)
+block empty()
+  count0:u64 = const() {"value":0}
+  ret(count0)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block overflow()
+  eoverflow:u64 = const() {"value":18446744073709551541}
+  ret(eoverflow)
+block missing()
+  enoent:u64 = const() {"value":18446744073709551614}
+  ret(enoent)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
+fn mount_put(u:mutbuf,pos:usize,len:usize,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(u:mutbuf,pos:usize,len:usize,value:u64)
+  jump loop(u,pos,len,value)
+block loop(lu:mutbuf,lp:usize,ln:usize,lv:u64)
+  zero:usize = const() {"value":0}
+  more:bool = compare.lt(zero,ln)
+  branch more byte(lu,lp,ln,lv) done()
+block byte(bu:mutbuf,bp:usize,bn:usize,bv:u64)
+  octet:u8 = int.cast(bv) {"mode":"wrap"}
+  _ = buffer.store(bu,bp,octet)
+  one:usize = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  next:usize = int.add.wrap(bp,one)
+  left:usize = int.sub.wrap(bn,one)
+  rest:u64 = int.shr.checked(bv,eight)
+  jump loop(bu,next,left,rest)
+block done()
+  written:u64 = const() {"value":1}
+  ret(written)
+end
