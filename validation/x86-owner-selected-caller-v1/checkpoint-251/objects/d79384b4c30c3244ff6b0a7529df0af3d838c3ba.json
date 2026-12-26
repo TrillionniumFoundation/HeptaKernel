@@ -1,0 +1,52 @@
+{
+  "child": {
+    "bytes": 31355,
+    "git_blob": "d7b9bb5cf42e0fd16cb9f72a6251855d02f0c0d5",
+    "mode": 420,
+    "sha256": "dcebe398672498a0f0fa3b93ba818ee3ed3bb63365c7a708a5fd61096087a236"
+  },
+  "edits": [
+    {
+      "after": "/* ISOLATED SOURCE CANDIDATE: HIA-selected physical owner handoff.\n * Complete deferred-observer parent: 75071e90b7a52b2e518175b5cd31d858d0cf5b00.\n * HIA f26 owns actual slot selection/read and park/take/owner publication.\n * The assembly derives a cell address only for deferred diagnostics.\n * A zero HIA result always quarantines, including partial/published failure.\n * Exact held3 remains owned across callback RET/IRET and later real IRQs.\n * No lease release, physical reclamation, default path or build hook is added.\n * No compiler, HIA, VM, native or physical execution is claimed. */\n",
+      "before": "/* ISOLATED SOURCE CANDIDATE: deferred observation on the next real IRQ.\n * Complete parent: 78fabab52426d99c9718299436224f2d55c41bc1.\n * Fixed BSP, two unchanged stack-top task loops, unchanged raw kernel gate.\n * Keep the single exact held3 CPU lease across every callback RET/IRET.\n * A later ordinary timer IRQ must capture the previously selected task on\n * its real stack, with exact owner successor and parked/active slot tuple.\n * Current RIP/flags may advance; no historical frame-byte equality is used.\n * This is no final release, no reclamation, no NMI/SMP/default integration.\n * No build, executable harness, compiler or runtime qualification is added. */\n",
+      "offset": 0
+    },
+    {
+      "after": "    /* Prior nonzero f26 return admitted prior <= U64_MAX-2. Adding one\n     * cannot wrap. U64_MAX-1 is observed but the next f26 returns zero. */",
+      "before": "    /* Prior f25 success admitted prior <= U64_MAX-2. Adding one cannot\n     * wrap. A successor U64_MAX-1 is observed but its next f25 refuses. */",
+      "offset": 20615
+    },
+    {
+      "after": "    /* Existing current-task checks below still precede the f26 call.\n     * Phase2 is not a stored IRET-completion or physical-ownership proof. */",
+      "before": "    /* Existing current-task checks below still precede f4/f25.\n     * Phase2 is not a stored IRET-completion or physical-ownership proof. */",
+      "offset": 21923
+    },
+    {
+      "after": "capture_checked:\n    incq captured_frames(%rip)\n    /* Diagnostic only: old parity determines the selected slot's address.\n     * No slot is dereferenced here; f26 performs the real f4 selection/read. */\n    leaq task1_frame(%rip),%rax\n    testq $1,owner_lease_prior(%rip)\n    jz owner_lease_diagnostic_cell\n    leaq task0_frame(%rip),%rax\nowner_lease_diagnostic_cell:\n    movq %rax,owner_lease_selected_cell(%rip)\n    leaq owner_registration(%rip),%rdi\n    movq owner_lease_prior(%rip),%rsi\n    movq owner_lease_held(%rip),%rdx\n    movq %rbp,%rcx\n    call hia_owner_lease_select_mutate\n    movq %rax,owner_lease_last_result(%rip)\n    movq %rax,owner_lease_selected_frame(%rip)\n    testq %rax,%rax\n    jz owner_lease_quarantine\n    movq %rax,%r13\n    /* Zero may follow partial mutation or successful owner publication.\n     * Never infer internal f25 status, untouched state, retry or release.\n     * Only a nonzero saved physical frame reaches postchecks/EOI/PENDING. */\n",
+      "before": "capture_checked:\n    incq captured_frames(%rip)\n    leaq active_task(%rip),%rdi\n    movq owner_lease_prior(%rip),%rsi\n    leaq task0_frame(%rip),%rdx\n    leaq task1_frame(%rip),%rcx\n    call hia_owner_lease_select\n    testq %rax,%rax\n    jz owner_lease_quarantine\n    leaq task1_frame(%rip),%rdx\n    testq $1,owner_lease_prior(%rip)\n    jz owner_lease_chosen_cell\n    leaq task0_frame(%rip),%rdx\nowner_lease_chosen_cell:\n    cmpq %rdx,%rax\n    jne owner_lease_quarantine\n    movq %rax,owner_lease_selected_cell(%rip)\n    /* f4 returns the cell address. Dereference once to obtain the frame. */\n    movq (%rax),%r13\n    movq %r13,owner_lease_selected_frame(%rip)\n    leaq owner_registration(%rip),%rdi\n    movq owner_lease_prior(%rip),%rsi\n    movq owner_lease_held(%rip),%rdx\n    movq %rbp,%rcx\n    movq %r13,%r8\n    call hia_owner_lease_mutate\n    movq %rax,owner_lease_last_status(%rip)\n    testq %rax,%rax\n    jnz owner_lease_quarantine\n    /* All statuses, including partial 13 and published 14, stop above.\n     * No assembly rollback, reset, release, or direct owner write exists. */\n",
+      "offset": 25114
+    },
+    {
+      "after": "    movq %rax,owner_lease_last_result(%rip)\n",
+      "before": "    movq %rax,owner_lease_last_status(%rip)\n",
+      "offset": 19751
+    },
+    {
+      "after": "    movq %rax,owner_lease_last_result(%rip)\n",
+      "before": "    movq %rax,owner_lease_last_status(%rip)\n",
+      "offset": 11748
+    },
+    {
+      "after": "owner_lease_last_result: .skip 8\n",
+      "before": "owner_lease_last_status: .skip 8\n",
+      "offset": 31322
+    }
+  ],
+  "parent": {
+    "bytes": 31541,
+    "git_blob": "75071e90b7a52b2e518175b5cd31d858d0cf5b00",
+    "mode": 420,
+    "sha256": "14fe6c28a01d117e32aa28f86474474bca97ae517fdbe39eed1647d42be6e355"
+  },
+  "schema": "heptakernel.owner-selected-caller-whole-inverse.v1"
+}

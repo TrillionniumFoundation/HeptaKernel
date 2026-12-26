@@ -1,0 +1,32 @@
+(function ownerSelectedCallerSuffix(input,selectMutate){
+"use strict";
+const U=(1n<<64n)-1n;
+function u(x){if(typeof x!=="string"||!/^(0|[1-9][0-9]*)$/.test(x))throw Error("canonical u64");const n=BigInt(x);if(n>U)throw Error("u64 overflow");return n;}
+const q=JSON.parse(JSON.stringify(input.selection_input)),A=q.arguments.map(u),cells=input.actual_slot_cells.map(u);
+if(A.length!==4||cells.length!==2||u(input.phase)!==2n)throw Error("capture_checked suffix precondition");
+let phase=2n,E=u(q.epoch_value),T=q.triad_words.map(u),held=A[2],prior=A[1],cell=cells[1-Number(prior&1n)],selected=0n,last=u(input.last_result),eoi=u(input.previous_eoi_status),eoiWritten=false,returned=null,failed=null,M=null;
+const guards=input.guard_words.map(u);if(guards.length!==4)throw Error("four guards");
+const events=[];function emit(event,data={}){events.push({event,...Object.fromEntries(Object.entries(data).map(([k,v])=>[k,typeof v==="bigint"?String(v):v]))});}
+function hook(stage){for(const h of input.external_changes||[]){if(h.stage!==stage)continue;const n=u(h.value);if(h.region==="epoch")E=n;else if(h.region==="guard"){if(!Number.isInteger(h.index)||h.index<0||h.index>3)throw Error("guard index");guards[h.index]=n;}else throw Error("external suffix region");emit("external_change",h);}}
+function stop(reason){failed=phase;phase=4n;emit("permanent_quarantine",{reason,failure_phase:failed,retry:false,release:false});}
+emit("derived_diagnostic_cell",{old_generation:prior,cell,actual_selection:false,dereference:false});
+emit("call_f26",{arguments:q.arguments.slice()});
+M=selectMutate(q);E=u(M.epoch_value);T=M.triad_words.map(u);last=u(M.returned_frame_u64);selected=last;
+emit("record_public_result",{last_result:last,selected_frame:selected,internal_status_recorded:false});
+if(selected===0n)stop("zero f26 result; partial/publication state retained");
+else{
+ hook("after_f26");
+ const ok=guards.map(String).join(",")===[826366246n,655894552n,370672441n,336863541n].map(String).join(",");
+ if(!ok)stop("guard corruption after nonzero result");
+ else if(E!==held)stop("held check before EOI");
+ else{
+  phase=3n;emit("pending_handoff",{held,selected,completion_proved:false});
+  emit("call_timer_f4_eoi",{owner_selection:false});
+  eoi=u(input.eoi_status);eoiWritten=true;emit("record_eoi_status",{eoi_status:eoi,last_result_unchanged:last});
+  if(eoi!==0n)stop("EOI nonzero");
+  else if((u(input.isr_after_eoi)&131072n)!==0n)stop("EOI ISR still active");
+  else{hook("after_eoi");if(E!==held)stop("held check before RET");else{returned=selected;emit("callback_RET",{frame:selected,held,terminal_is_downstream:true});}}
+ }
+}
+return{schema:"heptakernel.owner-selected-caller-suffix-result.v1",id:input.id,phase:String(phase),failure_phase:failed===null?null:String(failed),epoch:String(E),held:String(held),prior:String(prior),selected_cell:String(cell),selected_frame:String(selected),last_result:String(last),eoi_status:String(eoi),eoi_status_written:eoiWritten,callback_returned_frame:returned===null?null:String(returned),triad:T.map(String),f26_result:M,events,lease_release_events:0,retry_events:0,terminal_completion_proved:false,physical_ownership_proved:false,scope:"Conditional capture_checked suffix specification. The unchanged actual caller prefix, authentic IRQ/capture, immutable boot registration and physical lifetime are prerequisites, not proved by this numeric model. f26_result is finite data-model output, not an executed HIA/VM trace. This caller stores no internal f25 status."};
+})

@@ -12,6 +12,12 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 251 — Actual caller uses HIA frame-or-zero return
+
+Connected the isolated deferred caller to HIA f26 and removed its separate owner selection, cell dereference and mutation calls. The raw frame-or-zero result is retained without inventing an internal status; every zero permanently quarantines before EOI. Root reproduced the complete1,747-check author and4,769-check independent results. The65 frozen compositions include11 returns and54 quarantines, with all6 published-before-zero cases isolated. BSS remains66,280 bytes. Native execution, physical lifetime, final release and default adoption remain open.
+
+Evidence: [caller contract](docs/X86_OWNER_SELECTED_CALLER_V1.md), [root review](validation/x86-owner-selected-caller-v1/checkpoint-251/root-result.json), [complete artifact map](validation/x86-owner-selected-caller-v1/checkpoint-251/row-map.json).
+
 ## Checkpoint 250 — HIA selected frame and cooperating mutation
 
 Added HIA f26, preserving all 26 predecessor functions. The new entry validates and reads the selected cell, performs the cooperating transfer, and returns the originally captured physical frame or zero. Root reproduced the complete 8,001-check author and 21,427-check independent results over 380 inputs. Six inputs publish owner state before returning zero, so zero requires permanent quarantine. Equal-value CMPXCHG operations retain their write effects. The source remains unexecuted; whole-unit block admissibility, physical lifetime, terminal completion and default adoption are separate obligations.
