@@ -1,0 +1,82 @@
+  lockall_ops:bool = call(n) {"function":"lockall_call"}
+  before_lockall:bool = bool.or(before_limit,memlimit_ops)
+  claim:bool = bool.or(before_lockall,lockall_ops)
+  branch memlimit_request memlimit(mlt_u,mlt_c,mlt_n,mlt_o) lockall_test(mlt_u,mlt_c,mlt_n,mlt_o,mlt_a)
+block lockall_test(lat_u:mutbuf,lat_c:mutbuf,lat_n:u64,lat_o:u64,lat_a:u64)
+  lockall_request:bool = call(lat_n) {"function":"lockall_call"}
+  branch lockall_request lockall(lat_c,lat_n,lat_o) family_test(lat_u,lat_c,lat_n,lat_o,lat_a)
+block lockall(la_c:mutbuf,la_n:u64,la_flags:u64)
+  all_result:u64 = call(la_c,la_n,la_flags) {"function":"lockall_apply"}
+  ret(all_result)
+fn lockall_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  lock:u64 = const() {"value":151}
+  unlock:u64 = const() {"value":152}
+  acquire:bool = compare.eq(n,lock)
+  release:bool = compare.eq(n,unlock)
+  selected:bool = bool.or(acquire,release)
+  ret(selected)
+end
+fn lockall_apply(c:mutbuf,n:u64,flags:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,n:u64,flags:u64)
+  unlock:u64 = const() {"value":152}
+  release:bool = compare.eq(n,unlock)
+  branch release read(c) validate(c,flags)
+block read(rc:mutbuf)
+  at:usize = const() {"value":122728}
+  mode:u64 = call(rc,at) {"function":"uc_frame_read_frame"}
+  last:u64 = const() {"value":2}
+  sane:bool = compare.le(mode,last)
+  branch sane clear(rc,at) corrupt()
+block clear(wc:mutbuf,wa:usize)
+  zero:u64 = const() {"value":0}
+  stored:u32 = call(wc,wa,zero) {"function":"uc_frame_write_word"}
+  ret(zero)
+block validate(vc:mutbuf,vf:u64)
+  allowed:u64 = const() {"value":7}
+  modes:u64 = const() {"value":3}
+  which:u64 = bit.and(vf,modes)
+  none:u64 = const() {"value":0}
+  selected:bool = compare.ne(which,none)
+  fits:bool = compare.le(vf,allowed)
+  valid:bool = bool.and(selected,fits)
+  current_bit:u64 = const() {"value":1}
+  present:u64 = bit.and(vf,current_bit)
+  current:bool = compare.eq(present,current_bit)
+  branch valid budget(vc,current) invalid()
+block budget(bc:mutbuf,ball:bool)
+  first:usize = const() {"value":122768}
+  second:usize = const() {"value":122776}
+  a:u64 = call(bc,first) {"function":"uc_frame_read_frame"}
+  b:u64 = call(bc,second) {"function":"uc_frame_read_frame"}
+  page:u64 = const() {"value":4096}
+  limit:u64 = int.sub.wrap(page,a)
+  ordered:bool = compare.le(b,a)
+  bounded:bool = compare.le(a,page)
+  consistent:bool = bool.and(ordered,bounded)
+  branch consistent check(limit,ball) corrupt()
+block check(xl:u64,xa:bool)
+  nil:u64 = const() {"value":0}
+  enabled:bool = compare.ne(xl,nil)
+  text_and_data:u64 = const() {"value":8192}
+  insufficient:bool = compare.lt(xl,text_and_data)
+  exceeded:bool = bool.and(xa,insufficient)
+  branch enabled choose(exceeded) denied()
+block choose(e:bool)
+  branch e shortage() unsupported()
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block denied()
+  eperm:u64 = const() {"value":18446744073709551615}
+  ret(eperm)
+block shortage()
+  enomem:u64 = const() {"value":18446744073709551604}
+  ret(enomem)
+block unsupported()
+  enotsupp:u64 = const() {"value":18446744073709551521}
+  ret(enotsupp)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end

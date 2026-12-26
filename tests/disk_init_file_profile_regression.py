@@ -20,7 +20,7 @@ PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
             "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow",
             "memfd_exec", "open_status", "priorities", "scheduler_policy",
             "scheduler_attr", "scheduler_cpu", "thread_addresses", "futex_words",
-            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit")
+            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall")
 
 
 def workloads(profile="file-create"):
@@ -175,6 +175,9 @@ def workloads(profile="file-create"):
     if stage >= 50:
         import test_disk_init_memlock_limit as memlock_limit
         result["memlock_limit"] = memlock_limit.workload
+    if stage >= 51:
+        import test_disk_init_lockall as lockall
+        result["lockall"] = lockall.workload
     return result
 
 
@@ -358,4 +361,7 @@ def _host_checks(library, stage):
     if stage >= 50:
         import test_disk_init_memlock_limit as memlock_limit
         nested = dict(frames=memlock_limit.host_checks(library)["frames"], retained=nested)
+    if stage >= 51:
+        import test_disk_init_lockall as lockall
+        nested = dict(frames=lockall.host_checks(library)["frames"], retained=nested)
     return nested
