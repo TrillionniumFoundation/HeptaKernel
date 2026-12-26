@@ -1,0 +1,25 @@
+block task(a:u64,c:u64,f:u64,r:u64,b:u64,n:u64,unit:u64,isr:u64)
+  boot:u64 = const() {"value":0}
+  remote:u64 = const() {"value":3}
+  bsp:bool = compare.eq(c,boot)
+  other:bool = compare.eq(c,remote)
+  timer:bool = bool.or(bsp,other)
+  branch timer scan(a,c,f,r,b,n,isr) receive(a,c,f,r,b,n,unit,isr)
+block receive(ra:u64,rc:u64,rf:u64,rr:u64,rb:u64,rn:u64,ru:u64,ri:u64)
+  mailbox:u64 = const() {"value":4750336}
+  extent2:u64 = const() {"value":1024}
+  claimed_state:u64 = const() {"value":2}
+  ticket:u64 = call(mailbox,extent2,rc,rc,claimed_state) {"function":"f49"}
+  present:bool = compare.gt(ticket,ru)
+  ap_one:bool = compare.eq(rc,ru)
+  ap_two:bool = compare.eq(rc,claimed_state)
+  worker:bool = bool.or(ap_one,ap_two)
+  available:bool = bool.and(worker,present)
+  branch available schedule(ra,rc,rf,rr,rb,rn,ticket,ri) fail()
+block complete(mp:u64,mc:u64,mf:u64,mr:u64,mo:u64,mk:u64)
+  origin:u64 = const() {"value":0}
+  last_cpu:u64 = const() {"value":3}
+  primary:bool = compare.eq(mc,origin)
+  secondary:bool = compare.eq(mc,last_cpu)
+  resolver:bool = bool.or(primary,secondary)
+  branch resolver acknowledge(mp,mc,mf,mr,mo) commit(mp,mc,mf,mr,mo,mk)
