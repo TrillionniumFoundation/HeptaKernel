@@ -155,8 +155,12 @@ snapshots, the original101 report and saved-readback evidence.
 records its identity and two byte-identical encodings. Its manifest maps
 archived bytes to original paths.
 
-The complete archive is retained on the operator host at the exact path in
-the archive receipt, with its byte count and SHA-256 bound there.
+The complete archive is now also tracked in the repository as
+[runtime102-build-evidence.tar.gz](../validation/fault-controls-runtime-20261226/runtime102-build-evidence.tar.gz).
+The imported bytes match the operator archive's exact size and SHA-256. Its
+720 members contain 719 manifest-bound payloads plus the manifest itself;
+every payload was rehashed after import. The original operator copy remains
+at the exact path in the archive receipt.
 The independent [stack and complete-image controls](../validation/fault-controls-runtime-20261226/STACK_AND_CONTROLS.md)
 also passed all six copied-image mutations after genuine baseline and candidate
 verification. Those controls execute no altered images.

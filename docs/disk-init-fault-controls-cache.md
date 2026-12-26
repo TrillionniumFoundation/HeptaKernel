@@ -82,7 +82,16 @@ exit code 0. It used the retained runtime101 report and the locked kernel compil
 to build and independently verify a new runtime102 revision. Its launch and
 terminal-state identifiers are retained in
 [the execution summary](../validation/fault-controls-cache-20261226/summary.json).
-Detailed cache-hit execution is recorded separately when its readback is available.
+The second real request completed with status `VERIFIED` and exit code 0.
+It retained the exact first report (3,245,702 bytes, SHA-256
+`8bec5cefee810a03fb96619c7c43de76366b5c72c32eed1b5c5faba357102c5e`),
+one revision and one independent cache-hit verification directory. The recorded
+verifier command, its zero exit status and complete output are committed with
+[the final image readback](../validation/fault-controls-cache-20261226/actual-readback.json).
+The linked ELF64 and executable ELF32 match the earlier runtime102 image hashes
+`c849ce002771e142fe9fdc248d4b863000af762920db2e3436f7dfa82eec57b3`
+and `11bcfd4b7e908ce15a429b989cee1015092aed7ed351976cc4da4a9be83399ee`.
+These two cache invocations supply no additional guest execution credit.
 
 ## Default-runtime integration
 
