@@ -64,7 +64,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "thread_addresses": (4762, 285),
                "futex_words": (7103, 1466),
                "futex_vector": (1796, 605),
-               "capabilities": (2183, 123)}
+               "capabilities": (2183, 123),
+               "identity_controls": (4788, 448)}
 
 
 def extra_programs(selection):

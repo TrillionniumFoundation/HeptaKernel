@@ -88,6 +88,9 @@ OBJECTS = {
     "capabilities": ("9430c49dee67b3b8e784d32c3f39296446527808685b481e53cb1c4b7d7b0847",
                     "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
                     "f3af3e1c157a74bd5b53e6bec7e26e8671ed9cfe0cef956fd9a0a2788f87d11a"),
+    "identity_controls": ("9430c49dee67b3b8e784d32c3f39296446527808685b481e53cb1c4b7d7b0847",
+                    "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
+                    "79fb0892cda49949b2b1df49a34ee1a8a349a2df7a25ca3d9cb6c69515ad840b"),
 }
 
 
@@ -183,6 +186,9 @@ def source(profile="mknod"):
     if stage >= 28:
         import build_disk_init_capabilities as caps
         pair = caps.augment(*pair)
+    if stage >= 29:
+        import build_disk_init_identity_controls as identity_changes
+        pair = identity_changes.augment(*pair)
     return pair
 
 
