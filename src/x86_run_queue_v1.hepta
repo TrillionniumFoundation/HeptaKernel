@@ -1,0 +1,107 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0,f1)
+fn f0(queue:u64,length:u64,task:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(queue:u64,length:u64,task:u64)
+  low:u64 = const() {"value":1}
+  high:u64 = const() {"value":9223372036854775807}
+  positive:bool = compare.ge(task,low)
+  bounded:bool = compare.le(task,high)
+  token:bool = bool.and(positive,bounded)
+  branch token try_push(queue,length,task) invalid()
+block try_push(q:u64,n:u64,t:u64)
+  result:u64 = call(q,n,t) {"function":"f2"}
+  ret(result)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
+fn f1(queue:u64,length:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(queue:u64,length:u64)
+  zero:u64 = const() {"value":0}
+  result:u64 = call(queue,length,zero) {"function":"f2"}
+  ret(result)
+end
+fn f2(queue:u64,length:u64,task:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(queue:u64,length:u64,task:u64)
+  bytes:u64 = const() {"value":1040}
+  zero:u64 = const() {"value":0}
+  mask:u64 = const() {"value":7}
+  last:u64 = const() {"value":18446744073709550576}
+  residue:u64 = bit.and(queue,mask)
+  aligned:bool = compare.eq(residue,zero)
+  nonnull:bool = compare.ne(queue,zero)
+  fits:bool = compare.le(queue,last)
+  exact:bool = compare.eq(length,bytes)
+  base:bool = bool.and(aligned,nonnull)
+  shape:bool = bool.and(fits,exact)
+  valid:bool = bool.and(base,shape)
+  branch valid counter(queue,task,zero) invalid()
+block counter(cq:u64,ct:u64,cz:u64)
+  eight:u64 = const() {"value":8}
+  pop:bool = compare.eq(ct,cz)
+  relative:u64 = select(pop,eight,cz)
+  address:u64 = int.add.wrap(cq,relative)
+  pos:u64 = x86.atomic.cmpxchg64(address,cz,cz)
+  ceiling:u64 = const() {"value":9223372036854775807}
+  safe:bool = compare.lt(pos,ceiling)
+  branch safe slot(cq,ct,cz,pop,address,pos) overflow()
+block slot(sq:u64,st:u64,sz:u64,sp:bool,sa:u64,sn:u64)
+  slot_mask:u64 = const() {"value":63}
+  step:u64 = const() {"value":16}
+  shift:u64 = const() {"value":6}
+  one:u64 = const() {"value":1}
+  idx:u64 = bit.and(sn,slot_mask)
+  offset:u64 = int.mul.wrap(idx,step)
+  head:u64 = int.add.wrap(sq,step)
+  seq:u64 = int.add.wrap(head,offset)
+  turn:u64 = int.shr.checked(sn,shift)
+  even:u64 = int.shl.checked(turn,one)
+  odd:u64 = int.add.wrap(even,one)
+  expected:u64 = select(sp,odd,even)
+  current:u64 = x86.atomic.cmpxchg64(seq,sz,sz)
+  ready:bool = compare.eq(current,expected)
+  branch ready reserve(st,sz,sp,sa,sn,seq,expected,one) retry()
+block reserve(rt:u64,rz:u64,rp:bool,ra:u64,rn:u64,rs:u64,re:u64,ro:u64)
+  next:u64 = int.add.wrap(rn,ro)
+  prior:u64 = x86.atomic.cmpxchg64(ra,rn,next)
+  owns:bool = compare.eq(prior,rn)
+  branch owns item(rt,rz,rp,rs,re,ro) retry()
+block item(it:u64,iz:u64,ip:bool,is:u64,ie:u64,io:u64)
+  width:u64 = const() {"value":8}
+  ptr:u64 = int.add.wrap(is,width)
+  after:u64 = int.add.wrap(ie,io)
+  branch ip take(ptr,iz,is,ie,after) put(ptr,iz,it,is,ie,after,io)
+block put(pp:u64,pz:u64,pt:u64,ps:u64,pe:u64,pa:u64,po:u64)
+  previous:u64 = x86.atomic.cmpxchg64(pp,pz,pt)
+  empty:bool = compare.eq(previous,pz)
+  branch empty release(ps,pe,pa,po) corrupt()
+block take(tp:u64,tz:u64,ts:u64,te:u64,ta:u64)
+  value:u64 = x86.atomic.cmpxchg64(tp,tz,tz)
+  limit:u64 = const() {"value":9223372036854775807}
+  nonzero:bool = compare.ne(value,tz)
+  bounded:bool = compare.le(value,limit)
+  ok:bool = bool.and(nonzero,bounded)
+  branch ok clear(tp,tz,ts,te,ta,value) corrupt()
+block clear(lp:u64,lz:u64,ls:u64,le:u64,la:u64,lv:u64)
+  old:u64 = x86.atomic.cmpxchg64(lp,lv,lz)
+  stable:bool = compare.eq(old,lv)
+  branch stable release(ls,le,la,lv) corrupt()
+block release(ys:u64,ye:u64,ya:u64,yv:u64)
+  before:u64 = x86.atomic.cmpxchg64(ys,ye,ya)
+  accepted:bool = compare.eq(before,ye)
+  branch accepted success(yv) corrupt()
+block success(out:u64)
+  ret(out)
+block retry()
+  none:u64 = const() {"value":0}
+  ret(none)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block overflow()
+  eoverflow:u64 = const() {"value":18446744073709551541}
+  ret(eoverflow)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
