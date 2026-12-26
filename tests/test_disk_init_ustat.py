@@ -11,6 +11,7 @@ from pathlib import Path
 import struct
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tests"), str(ROOT / "tools")]
@@ -109,7 +110,11 @@ def linux_child(path):
         expected = bytearray(frames.PAGE)
         # Concurrent tmpfs writers can change the totals. Require a
         # stable pair of statvfs observations around the raw syscall.
-        for _ in range(16):
+        # Yield between unstable samples so a file allocation burst can end.
+        # A stable sample must still match every byte, including padding.
+        for attempt in range(80):
+            if attempt >= 16:
+                time.sleep(0.001)
             data = C.create_string_buffer(frames.PAGE, len(frames.PAGE))
             before = os.statvfs(root)
             result = libc.syscall(NUMBER, C.c_ulong(TAG | device), C.byref(data, offset))
