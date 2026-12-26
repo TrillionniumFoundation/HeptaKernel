@@ -255,6 +255,7 @@ class Analyzer:
         origin_modulo = 0 if mode == 'boot' else 8
         todo = [(start, 0, None, None)]
         states, calls, maximum, chain, returns = {}, [], 0, [start], 0
+        branches, divisions = {}, set()
         while todo:
             address, debt, bp, r12 = todo.pop()
             state = (debt, bp, r12)
@@ -276,6 +277,8 @@ class Analyzer:
                 continue
             if op in ('call', 'jmp', *CONDITIONAL):
                 target = direct_target(instruction)
+                if op != 'call':
+                    branches.setdefault(target, set()).add(address)
                 if op == 'call':
                     child_mode = 'parser' if mode == 'boot' and target == self.symbols.get('invoke_parser') else 'native'
                     child = self.function(target, child_mode)
@@ -340,6 +343,13 @@ class Analyzer:
                 }
                 require(args in renderings.get(instruction.raw, ()),
                         'unmodeled repeated instruction')
+            elif op == 'div':
+                # HIA unsigned quotient/remainder uses a register-only
+                # divisor. Check the complete guard and all incoming edges
+                # after the reachable control-flow graph has been visited.
+                require(mode == 'native' and instruction.raw == bytes.fromhex('48 f7 f1')
+                        and args == 'rcx', 'unmodeled division')
+                divisions.add(address)
             elif op == 'xchg':
                 require(args == 'ax,ax' and instruction.raw == b'\x66\x90', 'unmodeled register exchange')
             elif op == 'cs':
@@ -387,6 +397,14 @@ class Analyzer:
                 maximum, chain = debt, [start]
             require(maximum <= self.limit, f'transitive stack extent exhausted at {address:#x}')
             todo.append((instruction.following, debt, bp, r12))
+        for site in divisions:
+            # test rcx,rcx / jne +2 / ud2 / xor edx,edx / div rcx.
+            # Reaching DIV implies a nonzero divisor and RDX:RAX < RCX * 2**64.
+            guard = ((9, '48 85 c9'), (6, '75 02'), (4, '0f 0b'), (2, '31 d2'))
+            require(all(site - n in states and self.instructions[site - n].raw == bytes.fromhex(octets)
+                        for n, octets in guard), 'missing unsigned division guard')
+            require(not branches.get(site - 6) and branches.get(site - 2) == {site - 6}
+                    and not branches.get(site), 'entry inside unsigned division guard')
         result = dict(start=start, mode=mode, bytes=maximum, chain=chain,
                       instructions=len(states), return_sites=returns, calls=calls)
         self.active.remove(key)
