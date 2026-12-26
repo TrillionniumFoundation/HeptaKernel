@@ -1,0 +1,254 @@
+fn f4(meta:readbuf,at:u64,size:u64) -> (u64) effects(read,trap) entry(start)
+block start(meta:readbuf,at:u64,size:u64)
+  count:u64 = call(meta,at,size) {"function":"span_header"}
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(count,zero)
+  branch valid walk(meta,at,size,count,zero) invalid()
+block walk(data:readbuf,offset:u64,length:u64,total:u64,index:u64)
+  accepted:bool = call(data,offset,length,index) {"function":"span_extent"}
+  branch accepted advance(data,offset,length,total,index) invalid()
+block advance(memory:readbuf,begin:u64,bytes:u64,limit:u64,current:u64)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(current,one)
+  more:bool = compare.lt(next,limit)
+  branch more walk(memory,begin,bytes,limit,next) done()
+block done()
+  yes:u64 = const() {"value":1}
+  ret(yes)
+block invalid()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
+fn span_header(data:readbuf,at:u64,size:u64) -> (u64) effects(read,trap) entry(start)
+block start(data:readbuf,at:u64,size:u64)
+  minimum:u64 = const() {"value":105}
+  maximum:u64 = const() {"value":4096}
+  small:bool = compare.lt(size,minimum)
+  large:bool = compare.gt(size,maximum)
+  outside:bool = bool.or(small,large)
+  branch outside invalid() inspect(data,at,size)
+block inspect(meta:readbuf,base:u64,length:u64)
+  actual:u64 = call(meta,base) {"function":"f1"}
+  magic:u64 = const() {"value":3544385890552728392}
+  signature:bool = compare.eq(actual,magic)
+  eight:u64 = const() {"value":8}
+  version_at:u64 = int.add.wrap(base,eight)
+  version:u64 = call(meta,version_at) {"function":"f1"}
+  expected:u64 = const() {"value":1}
+  version_ok:bool = compare.eq(version,expected)
+  known:bool = bool.and(signature,version_ok)
+  count_at:u64 = int.add.wrap(version_at,eight)
+  count:u64 = call(meta,count_at) {"function":"f1"}
+  zero:u64 = const() {"value":0}
+  max_count:u64 = const() {"value":32}
+  nonempty:bool = compare.gt(count,zero)
+  fits:bool = compare.ge(max_count,count)
+  count_ok:bool = bool.and(nonempty,fits)
+  header_ok:bool = bool.and(known,count_ok)
+  table:u64 = int.add.wrap(count_at,eight)
+  branch header_ok endpoints(meta,table,length,count) invalid()
+block endpoints(root:readbuf,first_at:u64,bytes:u64,total:u64)
+  stride:u64 = const() {"value":8}
+  entries:u64 = int.mul.wrap(total,stride)
+  prefix:u64 = const() {"value":32}
+  header:u64 = int.add.wrap(prefix,entries)
+  final_at:u64 = int.add.wrap(first_at,entries)
+  in_range:bool = compare.ge(bytes,header)
+  branch in_range compare(root,first_at,final_at,header,bytes,total) invalid()
+block compare(view:readbuf,a:u64,b:u64,start_expected:u64,end_expected:u64,n:u64)
+  lo:u64 = call(view,a) {"function":"f1"}
+  hi:u64 = call(view,b) {"function":"f1"}
+  start_ok:bool = compare.eq(lo,start_expected)
+  end_ok:bool = compare.eq(hi,end_expected)
+  complete:bool = bool.and(start_ok,end_ok)
+  branch complete done(n) invalid()
+block done(result:u64)
+  ret(result)
+block invalid()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
+fn span_extent(meta:readbuf,at:u64,size:u64,index:u64) -> (bool) effects(read,trap) entry(start)
+block start(meta:readbuf,at:u64,size:u64,index:u64)
+  width:u64 = const() {"value":8}
+  first:u64 = const() {"value":24}
+  table:u64 = int.add.wrap(at,first)
+  delta:u64 = int.mul.wrap(index,width)
+  left:u64 = int.add.wrap(table,delta)
+  right:u64 = int.add.wrap(left,width)
+  lo:u64 = call(meta,left) {"function":"f1"}
+  hi:u64 = call(meta,right) {"function":"f1"}
+  header:u64 = call(meta,table) {"function":"f1"}
+  starts:bool = compare.ge(lo,header)
+  ordered:bool = compare.ge(hi,lo)
+  ends:bool = compare.ge(size,hi)
+  in_range:bool = bool.and(starts,ends)
+  length:u64 = int.sub.wrap(hi,lo)
+  minimum:u64 = const() {"value":65}
+  enough:bool = compare.ge(length,minimum)
+  width_ok:bool = bool.and(ordered,enough)
+  valid:bool = bool.and(in_range,width_ok)
+  origin:u64 = int.add.wrap(at,lo)
+  branch valid inspect(meta,at,origin,length,index) invalid()
+block inspect(root:readbuf,begin:u64,record:u64,extent:u64,current:u64)
+  values:bool = call(root,record,extent) {"function":"span_record"}
+  branch values disjoint(root,begin,record,current) invalid()
+block disjoint(view:readbuf,offset:u64,entry:u64,prior:u64)
+  no_overlap:bool = call(view,offset,entry,prior) {"function":"span_disjoint"}
+  ret(no_overlap)
+block invalid()
+  false_value:bool = const() {"value":false}
+  ret(false_value)
+end
+fn span_record(meta:readbuf,at:u64,size:u64) -> (bool) effects(read,trap) entry(start)
+block start(meta:readbuf,at:u64,size:u64)
+  signature:u64 = call(meta,at) {"function":"f1"}
+  expected:u64 = const() {"value":3552580688320940353}
+  known:bool = compare.eq(signature,expected)
+  eight:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(at,eight)
+  pages:u64 = call(meta,count_at) {"function":"f1"}
+  zero:u64 = const() {"value":0}
+  maximum:u64 = const() {"value":13311}
+  nonempty:bool = compare.gt(pages,zero)
+  limited:bool = compare.ge(maximum,pages)
+  fits:bool = bool.and(nonempty,limited)
+  valid:bool = bool.and(known,fits)
+  branch valid physical(meta,at,size,pages) invalid()
+block physical(data:readbuf,begin:u64,length:u64,total:u64)
+  offset:u64 = const() {"value":16}
+  base_at:u64 = int.add.wrap(begin,offset)
+  base:u64 = call(data,base_at) {"function":"f1"}
+  floor:u64 = const() {"value":12587008}
+  top:u64 = const() {"value":67108864}
+  above:bool = compare.ge(base,floor)
+  below:bool = compare.lt(base,top)
+  in_range:bool = bool.and(above,below)
+  mask:u64 = const() {"value":4095}
+  low:u64 = bit.and(base,mask)
+  nil:u64 = const() {"value":0}
+  aligned:bool = compare.eq(low,nil)
+  room:u64 = int.sub.wrap(top,base)
+  shift:u64 = const() {"value":12}
+  capacity:u64 = int.shr.checked(room,shift)
+  within:bool = compare.ge(capacity,total)
+  bounded:bool = bool.and(in_range,within)
+  checked:bool = bool.and(bounded,aligned)
+  branch checked verify(data,begin,length,total) invalid()
+block verify(view:readbuf,record:u64,bytes:u64,count:u64)
+  result:bool = call(view,record,bytes,count) {"function":"span_counts"}
+  ret(result)
+block invalid()
+  false_value:bool = const() {"value":false}
+  ret(false_value)
+end
+fn span_counts(data:readbuf,begin:u64,length:u64,pages:u64) -> (bool) effects(read,trap) entry(start)
+block start(data:readbuf,begin:u64,length:u64,pages:u64)
+  offset:u64 = const() {"value":24}
+  reserved_at:u64 = int.add.wrap(begin,offset)
+  reserved:u64 = call(data,reserved_at) {"function":"f1"}
+  zero:u64 = const() {"value":0}
+  clean:bool = compare.eq(reserved,zero)
+  eight:u64 = const() {"value":8}
+  free_at:u64 = int.add.wrap(reserved_at,eight)
+  free:u64 = call(data,free_at) {"function":"f1"}
+  valid_free:bool = compare.ge(pages,free)
+  unused_at:u64 = int.add.wrap(free_at,eight)
+  blank:u64 = call(data,unused_at,offset) {"function":"f2"}
+  empty:bool = compare.ne(blank,zero)
+  padding_ok:bool = bool.and(clean,empty)
+  fields_ok:bool = bool.and(padding_ok,valid_free)
+  seven:u64 = const() {"value":7}
+  padded:u64 = int.add.wrap(pages,seven)
+  three:u64 = const() {"value":3}
+  bytes:u64 = int.shr.checked(padded,three)
+  header:u64 = const() {"value":64}
+  expected:u64 = int.add.wrap(header,bytes)
+  exact:bool = compare.eq(length,expected)
+  valid:bool = bool.and(fields_ok,exact)
+  bitmap:u64 = int.add.wrap(begin,header)
+  bits:u64 = int.mul.wrap(bytes,eight)
+  branch valid scan(data,bitmap,bits,pages,free) invalid()
+block scan(meta:readbuf,at:u64,limit:u64,total:u64,available:u64)
+  matches:bool = call(meta,at,limit,total,available) {"function":"span_bitmap"}
+  ret(matches)
+block invalid()
+  false_value:bool = const() {"value":false}
+  ret(false_value)
+end
+fn span_bitmap(meta:readbuf,at:u64,bits:u64,pages:u64,free:u64) -> (bool) effects(read,trap) entry(start)
+block start(meta:readbuf,at:u64,bits:u64,pages:u64,free:u64)
+  zero:u64 = const() {"value":0}
+  wanted:u64 = int.sub.wrap(pages,free)
+  jump walk(meta,at,bits,pages,wanted,zero,zero)
+block walk(view:readbuf,root:u64,limit:u64,count:u64,expected:u64,index:u64,used:u64)
+  three:u64 = const() {"value":3}
+  delta:u64 = int.shr.checked(index,three)
+  address:u64 = int.add.wrap(root,delta)
+  offset:usize = int.cast(address) {"mode":"wrap"}
+  packed:u8 = buffer.load(view,offset)
+  byte:u64 = int.cast(packed) {"mode":"wrap"}
+  seven:u64 = const() {"value":7}
+  shift:u64 = bit.and(index,seven)
+  shifted:u64 = int.shr.checked(byte,shift)
+  one:u64 = const() {"value":1}
+  bit:u64 = bit.and(shifted,one)
+  set:bool = compare.eq(bit,one)
+  padding:bool = compare.ge(index,count)
+  dirty:bool = bool.and(padding,set)
+  total:u64 = int.add.wrap(used,bit)
+  next:u64 = int.add.wrap(index,one)
+  branch dirty invalid() advance(view,root,limit,count,expected,next,total)
+block advance(data:readbuf,base:u64,extent:u64,n:u64,target:u64,current:u64,seen:u64)
+  more:bool = compare.lt(current,extent)
+  branch more walk(data,base,extent,n,target,current,seen) done(seen,target)
+block done(actual:u64,required:u64)
+  complete:bool = compare.eq(actual,required)
+  ret(complete)
+block invalid()
+  false_value:bool = const() {"value":false}
+  ret(false_value)
+end
+fn span_disjoint(meta:readbuf,at:u64,record:u64,index:u64) -> (bool) effects(read,trap) entry(start)
+block start(meta:readbuf,at:u64,record:u64,index:u64)
+  eight:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(record,eight)
+  pages:u64 = call(meta,count_at) {"function":"f1"}
+  base_at:u64 = int.add.wrap(count_at,eight)
+  lo:u64 = call(meta,base_at) {"function":"f1"}
+  page:u64 = const() {"value":4096}
+  length:u64 = int.mul.wrap(pages,page)
+  hi:u64 = int.add.wrap(lo,length)
+  zero:u64 = const() {"value":0}
+  jump walk(meta,at,index,lo,hi,zero)
+block walk(data:readbuf,root:u64,total:u64,left:u64,right:u64,current:u64)
+  more:bool = compare.lt(current,total)
+  branch more inspect(data,root,total,left,right,current) done()
+block inspect(view:readbuf,start_at:u64,count:u64,begin:u64,limit:u64,i:u64)
+  first:u64 = const() {"value":24}
+  table:u64 = int.add.wrap(start_at,first)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(i,width)
+  slot:u64 = int.add.wrap(table,delta)
+  offset:u64 = call(view,slot) {"function":"f1"}
+  other:u64 = int.add.wrap(start_at,offset)
+  size_at:u64 = int.add.wrap(other,width)
+  size:u64 = call(view,size_at) {"function":"f1"}
+  address_at:u64 = int.add.wrap(size_at,width)
+  address:u64 = call(view,address_at) {"function":"f1"}
+  stride:u64 = const() {"value":4096}
+  bytes:u64 = int.mul.wrap(size,stride)
+  upper:u64 = int.add.wrap(address,bytes)
+  before:bool = compare.lt(begin,upper)
+  after:bool = compare.lt(address,limit)
+  collision:bool = bool.and(before,after)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(i,one)
+  branch collision invalid() walk(view,start_at,count,begin,limit,next)
+block done()
+  yes:bool = const() {"value":true}
+  ret(yes)
+block invalid()
+  no:bool = const() {"value":false}
+  ret(no)
+end
