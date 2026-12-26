@@ -28,6 +28,7 @@ STOP = "native_disk_init_stop_start"
 REPORT = "native_disk_init_stop_report"
 EXEC = "native_disk_init_exec_result"
 FETCH = "native_disk_init_exec_fetch"
+PARSER = "native_disk_exec_parser"
 ELF_PREPARE = "native_disk_init_exec_prepare"
 MISSING = "missing-init"
 MISSING_VFS = "missing-vfs"
@@ -459,6 +460,25 @@ def request_trace(s):
     ]
 
 
+def parser_trace(s, fetch, missing):
+    runtime = s["runtime_state"]
+    # A compact wrapper, the fetch function, then fetch_stat or fetch_read.
+    stat = fetch - (80 + 1776 + 256)
+    read = fetch - (80 + 1776 + 224)
+    rows = [
+        (PARSER, dict(RIP=s[PARSER], RSP=stat - 8, RDI=s["DISK"], RSI=4194304,
+                      RDX=runtime + 320, RCX=41, R8=runtime + 416, R9=48)),
+        ("", dict(RIP=s["fetch_stat_return"], RSP=stat, RAX=ENOENT if missing else 48)),
+    ]
+    if not missing:
+        rows.extend([
+            (PARSER, dict(RIP=s[PARSER], RSP=read - 8, RDI=s["DISK"], RSI=4194304,
+                          RDX=runtime + 368, RCX=41, R8=s["elf_file"], R9=65536)),
+            ("", dict(RIP=s["fetch_read_return"], RSP=read, RAX=4352)),
+        ])
+    return rows
+
+
 def exec_trace(s, case=None):
     top, runtime = s["boot_top"], s["runtime_state"]
     imported = IMPORT_COPY in s
@@ -484,6 +504,7 @@ def exec_trace(s, case=None):
     rows.extend([
         (FETCH, dict(RIP=s[FETCH], RSP=fetch - 8, RDI=s["DISK"], RSI=4194304,
                      R8=s["elf_file"], R9=65536, **shared)),
+        *(parser_trace(s, fetch, missing) if "fetch_stat_return" in s else []),
         ("", dict(RIP=s["exec_fetch_return"], RSP=fetch, RAX=3 if missing else 0)),
     ])
     if not missing:
@@ -647,7 +668,14 @@ def trace_points(symbols, case=None):
     if (SNAPSHOT in symbols or SNAPSHOT_VIEWS in symbols):
         points.extend(expected["RIP"] for _, expected in snapshot_trace(symbols))
     if EXEC in symbols:
-        points.extend(expected["RIP"] for _, expected in exec_trace(symbols))
+        parser_seen = False
+        for label, expected in exec_trace(symbols):
+            # Stat and read enter the same HIA parser. Register its address only once.
+            if label == PARSER:
+                if parser_seen:
+                    continue
+                parser_seen = True
+            points.append(expected["RIP"])
     if LOADER in symbols or PAGES_LOADER in symbols:
         points.extend(expected["RIP"] for _, expected in loader_trace(symbols))
     if ANON in symbols:
@@ -1372,6 +1400,10 @@ def checked_symbols(build):
                     "compact caller differs")
             import disk_init_import_block_size as reader
             reader.bind(build, elf(kernel.read_bytes()), symbols, component)
+            import disk_init_compact_fetch as fetch
+            returns = fetch.bind(build, elf(kernel.read_bytes()), symbols, component)
+            if "compact_fetch" in component:
+                symbols["fetch_stat_return"], symbols["fetch_read_return"] = returns
         else:
             import disk_init_exec_result as execute
             obj = build / "exec-result.o"

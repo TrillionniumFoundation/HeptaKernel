@@ -252,7 +252,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           descriptor_compiler=None, snapshot_compiler=None, anon_compiler=None, capture_compiler=None,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
-          snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False,
+          snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, compact_fetch=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False,
           ready_compiler=None, admit_compiler=None, entry_compiler=None):
     require(file_ops_compiler is not None or file_profile == "mknod", "missing split provider")
     require(file_ops_compiler is None or usercopy == "signal-wait", "file operations require signal-wait")
@@ -288,6 +288,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             "HIA request construction requires --import-compiler")
     require(type(import_block_size) is bool and (not import_block_size or import_exec),
             "the boot block-size reader requires --import-compiler")
+    require(type(compact_fetch) is bool and (not compact_fetch or import_exec),
+            "compact fetch requires --import-compiler")
     require(not import_exec or exec_result, "the compact import path requires --exec-compiler")
     stop_outcome = stop_compiler is not None
     entrycall = entry_compiler is not None
@@ -401,7 +403,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         prior_exec = exec_info
         exec_object, exec_graph, exec_info = importer.compile_owner(
             output, import_compiler, exec_compiler, core_compiler, objects, base,
-            initialize=import_request, block_size=import_block_size)
+            initialize=import_request, block_size=import_block_size, compact_fetch=compact_fetch)
         exec_info.update(previous_sha256=prior_exec["object_sha256"], disjoint_sha256=prior_exec["compiler_sha256"])
     stop_info = None
     if stop_outcome:
@@ -507,6 +509,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         expected = frame_sha256 if index == 26 and frame_bridge is not None else original
         if index == 25 and import_block_size:
             expected = exec_info["block_size"]["object_sha256"]
+        if index == 77 and compact_fetch:
+            expected = exec_info["compact_fetch"]["object_sha256"]
         if index == 91 and stop_outcome:
             expected = stop_info["object_sha256"]
         if index == 75 and task_compiler is not None:
@@ -876,6 +880,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             import disk_init_import_block_size as reader
             for candidate in images:
                 reader.bind(output, candidate, symbols, exec_info)
+        if import_exec:
+            import disk_init_compact_fetch as fetch
+            for candidate in images:
+                fetch.bind(output, candidate, symbols, exec_info)
         report["exec_result"] = dict(exec_info, bytes_including_call=functions[execute.SYMBOL] + 8)
     if stop_outcome:
         functions = {row["name"]: row["bytes"] for row in proofs["boot"]["functions"]}
@@ -938,6 +946,7 @@ if __name__ == "__main__":
     parser.add_argument("--pages-compiler", type=Path, help="retire loader aliases only after HIA page success")
     parser.add_argument("--snapcall-compiler", type=Path, help="read a snapshot under the HIA resource caller")
     parser.add_argument("--import-compiler", type=Path, help="sequence ext2 import and exec in compact HIA")
+    parser.add_argument("--compact-fetch", action="store_true", help="use compact frames in exec fetch")
     parser.add_argument("--import-block-size", action="store_true", help="inline the boot importer block-size read")
     parser.add_argument("--import-request", action="store_true", help="construct the ext2 import request in HIA")
     args = parser.parse_args()
@@ -953,7 +962,7 @@ if __name__ == "__main__":
                            loader_compiler=args.loader_compiler, timer_roots=args.timer_roots,
                            pages_compiler=args.pages_compiler, snapcall_compiler=args.snapcall_compiler,
                            import_compiler=args.import_compiler, import_request=args.import_request,
-                           import_block_size=args.import_block_size,
+                           import_block_size=args.import_block_size, compact_fetch=args.compact_fetch,
                            launch_compiler=args.launch_compiler, fault_compiler=args.fault_compiler,
                            ready_compiler=args.ready_compiler, entry_compiler=args.entry_compiler,
                            callback_compiler=args.callback_compiler,

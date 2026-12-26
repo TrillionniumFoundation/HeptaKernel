@@ -44,7 +44,8 @@ def request():
     return struct.pack("<2Q", *(len(row) for row in rows)) + b"".join(rows)
 
 
-def compile_owner(output, compiler, disjoint, core, objects, baseline, *, initialize=False, block_size=False):
+def compile_owner(output, compiler, disjoint, core, objects, baseline, *,
+                  initialize=False, block_size=False, compact_fetch=False):
     compiler = compiler.resolve(strict=True)
     require(digest(compiler) == COMPILER, "wrong compact compiler")
     data = source(initialize)
@@ -68,6 +69,12 @@ def compile_owner(output, compiler, disjoint, core, objects, baseline, *, initia
         require(pins[1] == reader.ARCHIVED, "wrong archived importer")
         objects[25] = reader.compile_importer(output, disjoint, compiler, objects[25])
         pins[1] = reader.OBJECT
+    if compact_fetch:
+        import disk_init_compact_fetch as fetch
+        require(OBJECT_INDICES[1:3] == (77, 27) and pins[2:4] == [fetch.ARCHIVED, fetch.PARSER_SHA],
+                "wrong archived exec fetch inputs")
+        objects[77] = fetch.compile_fetch(output, disjoint, compiler, objects[77])
+        pins[2] = fetch.OBJECT
     paths = [obj, *(objects[i] for i in OBJECT_INDICES)]
     directory = output / "import-exec-admission"
     directory.mkdir()
@@ -86,6 +93,8 @@ def compile_owner(output, compiler, disjoint, core, objects, baseline, *, initia
                 imports_vfs=True, request_sha256=sha256(request()).hexdigest())
     if block_size:
         info["block_size"] = reader.evidence()
+    if compact_fetch:
+        info["compact_fetch"] = fetch.evidence()
     if initialize:
         info["initializes_request"] = True
     return obj, graph, info

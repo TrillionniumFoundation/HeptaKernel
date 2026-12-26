@@ -863,6 +863,59 @@ def controls(args):
                                 guest.import_observations(read, s, case)
                             values[i] ^= 1
 
+        def test_fetch_binding(self):
+            if not self.imported:
+                return
+            import disk_init_compact_fetch as fetch
+            s = self.symbols
+            component = json.loads((args.build / "report.json").read_text())["exec_result"]
+            fetch.bind(args.build, self.image, s, component)
+            for name in (guest.FETCH, guest.PARSER):
+                with self.assertRaises(ValueError):
+                    fetch.bind(args.build, self.image, {**s, name: s[name] + 1}, component)
+            for index in (2, 3):
+                wrong = deepcopy(component)
+                wrong["admitted_object_sha256"][index] = "0" * 64
+                with self.assertRaises(ValueError):
+                    fetch.bind(args.build, self.image, s, wrong)
+            if "compact_fetch" not in component:
+                return
+            wrong = deepcopy(component)
+            del wrong["compact_fetch"]
+            wrong["admitted_object_sha256"][2] = fetch.ARCHIVED
+            with self.assertRaises(ValueError):
+                fetch.bind(args.build, self.image, s, wrong)
+            for key in fetch.evidence():
+                wrong = deepcopy(component)
+                wrong["compact_fetch"][key] = "0" * 64
+                with self.assertRaises(ValueError):
+                    fetch.bind(args.build, self.image, s, wrong)
+
+        def test_parser_trace(self):
+            s = self.symbols
+            if "fetch_stat_return" not in s:
+                return
+            for case in ("dynamic", guest.MISSING):
+                data = (args.output / ("pc-" + case) / "trace.log").read_text()
+                guest.check_trace(data, s, case)
+                start = next(m.start() for m in guest.TRACE.finditer(data) if m[6] == guest.PARSER)
+                markers = [m.start() for m in guest.TRACE.finditer(data, start)]
+                rows = guest.exec_trace(s, case)
+                first = next(i for i, (name, _) in enumerate(rows) if name == guest.PARSER)
+                last = next(i for i, (_, values) in enumerate(rows) if values["RIP"] == s["exec_fetch_return"])
+                for i, (_, values) in enumerate(rows[first:last]):
+                    a, b = markers[i:i + 2]
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(data[:a] + data[b:], s, case)
+                    for name, value in values.items():
+                        with self.subTest(case=case, index=i, register=name):
+                            old = f"{name:3}={value:016x}"
+                            new = f"{name:3}={value ^ (1 << 32):016x}"
+                            section = data[a:b].replace(old, new, 1)
+                            self.assertTrue(section != data[a:b])
+                            with self.assertRaises(ValueError):
+                                guest.check_trace(data[:a] + section + data[b:], s, case)
+
         def test_exec_result(self):
             if not self.executed:
                 return
@@ -881,8 +934,13 @@ def controls(args):
             index = next(m.start() for m in guest.TRACE.finditer(missing) if m[6] == guest.EXEC)
             skip = 10 if self.initialized else 2 if self.imported else 0
             entry = start
-            fetch, done, prepare, finished, end = [m.start() for m in guest.TRACE.finditer(trace, start)][1 + skip:6 + skip]
-            failed, left = [m.start() for m in guest.TRACE.finditer(missing, index)][2 + skip:4 + skip]
+            traced = "fetch_stat_return" in self.symbols
+            positions = [m.start() for m in guest.TRACE.finditer(trace, start)]
+            fetch = positions[1 + skip]
+            normal_end = 2 + skip + 4 * traced
+            missing_end = 2 + skip + 2 * traced
+            done, prepare, finished, end = positions[normal_end:normal_end + 4]
+            failed, left = [m.start() for m in guest.TRACE.finditer(missing, index)][missing_end:missing_end + 2]
             changes = [
                 trace[:entry] + trace[fetch:],
                 trace[:fetch] + trace[prepare:],

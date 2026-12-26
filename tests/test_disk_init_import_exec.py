@@ -144,13 +144,57 @@ def check_block_size(output, args):
     return 64
 
 
+def check_fetch(reference, candidate):
+    """Compare all fetch statuses and full storage against the archived caller."""
+    from disk_init_compact_fetch import SYMBOL
+    old, new = (function(graph["linked"]["path"], SYMBOL) for graph in (reference, candidate))
+    image = b"\xa5" * 65536
+    before = (stimulus("exit"), bytes(512), image)
+    views = [GuardedView(data, readonly=i == 0, guard_end=True) for i, data in enumerate(before)]
+    try:
+        words = [item for v in views for item in (v.address, v.length)]
+        for index in (1, 3, 5):
+            for bit in range(64):
+                changed = list(words)
+                changed[index] ^= 1 << bit
+                require(old(*changed) == new(*changed) == 1, "malformed fetch views accepted")
+        for view, data in zip(views, before, strict=True):
+            view.check(data)
+    finally:
+        for view in views:
+            view.close()
+    for i in range(256, 512):
+        work = bytearray(512)
+        work[i] = 1
+        busy = (before[0], bytes(work), image)
+        for fn in (old, new):
+            check_call(fn, busy, 2, busy)
+    for case, expected in (("exit", 0), (MISSING, 3), ("bad-disk", 3), ("oversize", 4), ("directory", 5)):
+        payload = bytearray(stimulus(MISSING if case == MISSING else "exit"))
+        inode = 4 * 4096 + 14 * 128
+        if case == "bad-disk":
+            payload[1080:1082] = bytes(2)
+        if case == "oversize":
+            struct.pack_into("<I", payload, inode + 4, 65537)
+        if case == "directory":
+            struct.pack_into("<H", payload, inode, 0o40755)
+            payload[9 * 4096 + 24 + 7] = 2
+        for count in (0, 1, 2**32 - 1, MASK - 1, MASK):
+            prior = (bytes(payload), initial(None, count)[1], image)
+            buffers = [C.create_string_buffer(data, len(data)) for data in prior]
+            status = old(*(item for v in buffers for item in (v, len(v))))
+            require(status == expected and buffers[0].raw == prior[0], f"unexpected archived fetch {case}")
+            check_call(new, prior, status, [v.raw for v in buffers])
+    return 192 + 256 + 25
+
+
 def suite(output, args):
     base, objects, _ = inputs(output)
     _, previous, _ = owner.execute.compile_exec(output, args.exec_compiler, args.core_compiler, objects, base)
     archived = objects[25]
     _, current, info = owner.compile_owner(output, args.import_compiler, args.exec_compiler,
                                            args.core_compiler, objects, base, initialize=args.import_request,
-                                           block_size=args.import_block_size)
+                                           block_size=args.import_block_size, compact_fetch=args.compact_fetch)
     old = function(previous["linked"]["path"])
     new = function(current["linked"]["path"])
     reference = reference_importer(output, args, archived) if args.import_block_size else current["linked"]["path"]
@@ -192,6 +236,9 @@ def suite(output, args):
     if args.import_block_size:
         result["block_size_cases"] = check_block_size(output, args)
         result["total"] += result["block_size_cases"]
+    if args.compact_fetch:
+        result["fetch_cases"] = check_fetch(previous, current)
+        result["total"] += result["fetch_cases"]
     return result
 
 
@@ -199,6 +246,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("import", "exec", "core"):
         parser.add_argument(f"--{name}-compiler", type=Path, required=True)
+    parser.add_argument("--compact-fetch", action="store_true")
     parser.add_argument("--import-block-size", action="store_true")
     parser.add_argument("--import-request", action="store_true")
     with tempfile.TemporaryDirectory() as tmp:
