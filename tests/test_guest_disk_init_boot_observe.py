@@ -2095,6 +2095,10 @@ def checked_symbols(build):
         symbols["_trace_one_instruction"] = ("getpid-exit",)
     if "boot_arguments" in report and report.get("file_operations", {}).get("profile") == "page_locks":
         symbols["_trace_one_instruction"] = ("exit",)
+    # PC trap return in the mbind image crosses a TCG budget refill.
+    if ("boot_arguments" in report and "trap_stubs" not in report and
+            report.get("file_operations", {}).get("profile") == "mbind"):
+        symbols["_trace_one_instruction"] = ("ud2",)
     if initialized and report.get("file_operations", {}).get("profile") == "process_vm":
         # Q35 crosses a TCG refill at a tracked return with live startup writes.
         # Preserve the strict raw count by using single-instruction blocks.
