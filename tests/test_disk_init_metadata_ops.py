@@ -135,7 +135,7 @@ def negative_checks(raw, linked, exports, imports):
     return len(mutations)
 
 
-def abi_checks(output, directory=None, metadata_object=None, *, inner=INNER):
+def abi_checks(output, directory=None, metadata_object=None, *, inner=INNER, route=False):
     require(inner.keys() == INNER.keys() and
             all(inner[name][:3] == spec[:3] and inner[name][3] > 0 for name, spec in INNER.items()),
             "metadata signatures changed")
@@ -145,16 +145,17 @@ def abi_checks(output, directory=None, metadata_object=None, *, inner=INNER):
     front = (directory / "075-usercopy-frame.o").read_bytes()
     executable = output / "guest.elf"
     linked = elf(executable.read_bytes())
-    specs = dict(imports=split.IMPORTS | DISPATCH, exports=split.EXPORTS)
+    dispatch = DISPATCH | ({"metadata_route": ([1, 1], 5, 0, 1)} if route else {})
+    specs = dict(imports=split.IMPORTS | dispatch, exports=split.EXPORTS)
     frame = contract.inspect_object(front, **specs)
     binding = contract.linked_binding(front, executable, **specs)
     reports = {}
     for key, path, exports, imports in (("files", core, split.BOUNDARY | INNER, split.OPEN),
-                                       ("metadata", extra, DISPATCH, inner)):
+                                       ("metadata", extra, dispatch, inner)):
         raw = path.read_bytes()
         reports[key] = ordinary(raw, linked, exports, imports)
         reports[key]["rejected"] = negative_checks(raw, linked, exports, imports)
-    direct = split.BOUNDARY.keys() | DISPATCH.keys()
+    direct = split.BOUNDARY.keys() | dispatch.keys()
     caller = {"records": [r for r in frame["records"] if r["name"] in direct]}
     files, moved = abi_records(core), abi_records(extra)
     users = contract.bind_ordinary_providers(caller, files + moved)

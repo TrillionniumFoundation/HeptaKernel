@@ -1,0 +1,33 @@
+fn metadata_route(n:u64,command:u64) -> (bool) effects() entry(start)
+block start(n:u64,command:u64)
+  syscall:u64 = const() {"value":319}
+  fcntl:u64 = const() {"value":72}
+  make:bool = compare.eq(n,syscall)
+  control:bool = compare.eq(n,fcntl)
+  add:u64 = const() {"value":1033}
+  get:u64 = const() {"value":1034}
+  set:bool = compare.eq(command,add)
+  query:bool = compare.eq(command,get)
+  seals:bool = bool.or(set,query)
+  record_lock:bool = call(command) {"function":"ofd_command"}
+  owned:bool = bool.or(seals,record_lock)
+  status_control:bool = call(n,command) {"function":"status_request"}
+  fcntl_control:bool = bool.and(control,owned)
+  request:bool = bool.or(status_control,fcntl_control)
+  link_syscall:u64 = const() {"value":265}
+  h_number:u64 = const() {"value":86}
+  h_plain:bool = compare.eq(n,h_number)
+  h_at:bool = compare.eq(n,link_syscall)
+  link_call:bool = bool.or(h_plain,h_at)
+  memory_call:bool = bool.or(request,make)
+  time_request:bool = call(n) {"function":"utimes_route"}
+  others:bool = bool.or(memory_call,link_call)
+  metadata_request:bool = call(n) {"function":"xattr_route"}
+  prior_call:bool = bool.or(time_request,others)
+  attrs:bool = call(n) {"function":"xattrat_route"}
+  before:bool = bool.or(metadata_request,prior_call)
+  ram_claim:bool = call(n) {"function":"ram_file_call"}
+  prior_claim:bool = bool.or(attrs,before)
+  claim:bool = bool.or(prior_claim,ram_claim)
+  ret(claim)
+end
