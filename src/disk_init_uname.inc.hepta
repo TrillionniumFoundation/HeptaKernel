@@ -1,0 +1,67 @@
+  branch own_identity identity_one(number_raw,number_context) uname_number(number_raw,number_user,number_context,number)
+block uname_number(un_raw:mutbuf,un_user:mutbuf,un_context:mutbuf,un_number:u64)
+  un_nr:u64 = const() {"value":63}
+  un_selected:bool = compare.eq(un_number,un_nr)
+  branch un_selected uname_prepare(un_raw,un_user,un_context) zero_identity(un_raw,un_user,un_context,un_number)
+block uname_prepare(up_raw:mutbuf,up_user:mutbuf,up_context:mutbuf)
+  up_at:usize = const() {"value":320}
+  up_len:usize = const() {"value":390}
+  up_scratch:mutbuf = borrow.mut_range(up_context,up_at,up_len)
+  up_ready:u32 = call(up_scratch) {"function":"disk_init_uts_snapshot"}
+  _ = loan.end(up_scratch)
+  jump uname_publish(up_raw,up_user,up_context)
+block uname_publish(uc_raw:mutbuf,uc_user:mutbuf,uc_context:mutbuf)
+  uc_uts_at:usize = const() {"value":320}
+  uc_uts_len:usize = const() {"value":390}
+  uc_saved_at:usize = const() {"value":13536}
+  uc_saved_len:usize = const() {"value":128}
+  uc_uts:readbuf = borrow.read_range(uc_context,uc_uts_at,uc_uts_len)
+  uc_saved:readbuf = borrow.read_range(uc_context,uc_saved_at,uc_saved_len)
+  uc_result:u64 = call(uc_saved,uc_uts,uc_user) {"function":"native_uname64"}
+  _ = loan.end(uc_saved)
+  _ = loan.end(uc_uts)
+  jump prepare_result(uc_raw,uc_context,uc_result)
+fn disk_init_uts_snapshot(uts:mutbuf) -> (u32) effects(write,trap) entry(start)
+block start(uts:mutbuf)
+  first:usize = const() {"value":0}
+  jump clear(uts,first)
+block clear(c_uts:mutbuf,c_index:usize)
+  length:usize = const() {"value":390}
+  more:bool = compare.lt(c_index,length)
+  branch more byte(c_uts,c_index) fields(c_uts)
+block byte(b_uts:mutbuf,b_index:usize)
+  zero:u8 = const() {"value":0}
+  _ = buffer.store(b_uts,b_index,zero)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(b_index,one)
+  jump clear(b_uts,next)
+block fields(buffer:mutbuf)
+  sys_at:usize = const() {"value":0}
+  sys:u64 = const() {"value":517366245708}
+  sys_done:u32 = call(buffer,sys_at,sys) {"function":"write_word"}
+  node_at:usize = const() {"value":65}
+  node:u64 = const() {"value":418565350760}
+  node_done:u32 = call(buffer,node_at,node) {"function":"write_word"}
+  release_at:usize = const() {"value":130}
+  release:u64 = const() {"value":7307140097545285175}
+  release_done:u32 = call(buffer,release_at,release) {"function":"write_word"}
+  suffix_at:usize = const() {"value":138}
+  suffix:u64 = const() {"value":6386800}
+  suffix_done:u32 = call(buffer,suffix_at,suffix) {"function":"write_word"}
+  version_at:usize = const() {"value":195}
+  version:u64 = const() {"value":7022361299281522979}
+  version_done:u32 = call(buffer,version_at,version) {"function":"write_word"}
+  kernel_at:usize = const() {"value":203}
+  kernel:u64 = const() {"value":5197273152886039883}
+  kernel_done:u32 = call(buffer,kernel_at,kernel) {"function":"write_word"}
+  hia_at:usize = const() {"value":211}
+  hia:u64 = const() {"value":16713}
+  hia_done:u32 = call(buffer,hia_at,hia) {"function":"write_word"}
+  machine_at:usize = const() {"value":260}
+  machine:u64 = const() {"value":57408130267256}
+  machine_done:u32 = call(buffer,machine_at,machine) {"function":"write_word"}
+  domain_at:usize = const() {"value":325}
+  domain:u64 = const() {"value":45515621232168}
+  domain_done:u32 = call(buffer,domain_at,domain) {"function":"write_word"}
+  ret(domain_done)
+end
