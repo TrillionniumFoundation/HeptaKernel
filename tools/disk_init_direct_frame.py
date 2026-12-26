@@ -65,8 +65,9 @@ def audit(analyzer, instructions, symbols, capture, saved):
     # and writes through a stack address outside the active frame. Inspect
     # all reachable native instructions, excluding the separate halt envelope.
     checked = 0
+    end = symbols["stop_transfer_end"] if "stop_transfer_site" in symbols else symbols["halt_forever"] + 4
     for address in analyzer.decoded_reachable:
-        if symbols["fatal_status"] <= address < symbols["halt_forever"] + 4:
+        if symbols["fatal_status"] <= address < end:
             continue
         check_instruction(instructions[address])
         checked += 1

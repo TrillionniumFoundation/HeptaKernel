@@ -103,6 +103,12 @@ def bind(image, s):
                 for name in ("stopvector_site", "bootvector_site", "callback_framevector_site",
                              "faultcall_arguments_site")), "stop vector profile differs")
         vectors.bind_stop(image, s)
+        if "stop_transfer_site" in s:
+            import disk_init_stop_transfer as transfer
+            require(pair and target == start + 3 and binding.section_bytes(image, start, 3) == bytes.fromhex("fa 31 d2"),
+                    "callback refusal status or stop tag changed")
+            transfer.bind(image, s)
+            return
         require(binding.section_bytes(image, s["halt_forever"], 4) == bytes.fromhex("fa f4 eb fc"),
                 "lost stop return halt")
         code = bytearray(bytes.fromhex("fa 31 d2 48 89 c6" if pair else "fa 45 31 c9 48 89 c6 4c 89 ca"))

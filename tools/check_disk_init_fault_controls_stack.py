@@ -59,8 +59,13 @@ def source_paths(*, combined=False, shared=False):
 def bind_symbols(images, physical, capture_kind):
     if capture_kind == SHARED_KIND:
         import disk_init_fault_stop as nested
-        bound = original.bind_symbols(images, physical, original.CAPTURE_KINDS[1])
         symbols = physical['symbols']
+        if nested.contract.TRANSFER in symbols:
+            import disk_init_stop_transfer as transfer
+            for image in images:
+                nested.bind(image, symbols)
+            return transfer.bind_symbols(images, physical)
+        bound = original.bind_symbols(images, physical, original.CAPTURE_KINDS[1])
         for image in images:
             nested.bind(image, symbols)
         extra = (nested.contract.SYMBOL, nested.capture.SYMBOL, *nested.LABELS)
@@ -179,8 +184,13 @@ def bind_capture_prefix(images, symbols, capture_kind):
                 'fatal capture prefix byte binding failed')
         require(section_bytes(image, symbols['fatal_status'], 1) == b'\xfa',
                 'fatal_status does not begin with CLI')
-        require(section_bytes(image, symbols['halt_forever'], 4) == bytes.fromhex('fa f4 eb fc'),
-                'fault fail-stop terminal changed')
+        if 'stop_transfer_site' in symbols:
+            import disk_init_stop_transfer as transfer
+            require(capture_kind == SHARED_KIND, 'terminal stop needs shared fault capture')
+            transfer.bind(image, symbols)
+        else:
+            require(section_bytes(image, symbols['halt_forever'], 4) == bytes.fromhex('fa f4 eb fc'),
+                    'fault fail-stop terminal changed')
     return prefix
 
 
@@ -205,6 +215,12 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[2
             'stop vector fault stack differs')
     required_symbols = {'_start', '__kernel_start', '__kernel_end', 'fatal_trap', 'fatal_status',
                         'halt_forever', 'fault_stack', 'fault_top'}
+    halt = 'stop_transfer_site' in symbols
+    if halt:
+        import disk_init_stop_transfer as transfer
+        require(stopvector and shared, 'stop transfer requires nested fault capture')
+        required_symbols.remove('halt_forever')
+        required_symbols.update(('stop_transfer_site', 'stop_transfer_end'))
     require(required_symbols <= set(symbols), 'missing fault proof entry symbols')
     input_digest = sha(json.dumps(dict(executable=executable, physical=physical_binding),
                                  sort_keys=True, separators=(',', ':')).encode())
@@ -214,7 +230,8 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[2
     stubs = bind_stubs(images[0], symbols)
     require(bind_stubs(images[1], symbols) == stubs, 'fault stubs differ between images')
     prefix = bind_capture_prefix(images, symbols, expected_capture_kind)
-    spans, names, bound_native = bind_native(images, native_rows, symbols)
+    binder = transfer.bind_native if halt else bind_native
+    spans, names, bound_native = binder(images, native_rows, symbols)
     objdump_name = shutil.which('objdump')
     require(objdump_name is not None, 'objdump unavailable')
     objdump = Path(objdump_name).resolve()
@@ -228,11 +245,15 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[2
     root = analyzer.function(start, 'boot')
     require(not analyzer.handoff_sites, 'fault path reaches an external stack handoff')
     require(root['return_sites'] == 0, 'fault path returns to the interrupted context')
-    require(len(root['calls']) == 1 and root['calls'][0]['address'] == symbols['stop_report_call_site'] and
-            root['calls'][0]['caller_debt'] == (0 if stopvector else 16), 'fault stop envelope has an unexpected direct call')
-    call = root['calls'][0]
-    require(instructions[call['address']].following == symbols['stop_report_call_return'],
-            'fault stop call-return label changed')
+    if halt:
+        require(not root['calls'], 'unexpected call on stop transfer')
+        call = transfer.edge(root, symbols)
+    else:
+        require(len(root['calls']) == 1 and root['calls'][0]['address'] == symbols['stop_report_call_site'] and
+                root['calls'][0]['caller_debt'] == (0 if stopvector else 16), 'fault stop envelope has an unexpected direct call')
+        call = root['calls'][0]
+        require(instructions[call['address']].following == symbols['stop_report_call_return'],
+                'fault stop call-return label changed')
     direct_name = names.get(call['target'])
     require(direct_name in ('native_disk_init_stop_report', 'native_disk_init_stop_start'),
             'fault stop envelope calls an unqualified coordinator')
@@ -261,23 +282,24 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[2
         require((INITIAL_BYTES + CONTROL_BYTES) % 16 == 0,
                 'native fault publisher call is unaligned')
         publication_maximum = INITIAL_BYTES + CONTROL_BYTES + 8 + publisher['bytes']
-        capture_call = dict(address=symbols['fault_publish_call_site'],
-            target=symbols[publish_export], target_name=publish_export,
-            return_address=symbols['fault_publish_call_return'],
-            caller_debt=INITIAL_BYTES + CONTROL_BYTES,
-            return_address_bytes=8, native_transitive_bound_bytes=publisher['bytes'],
-            maximum_stack_bytes=publication_maximum,
-            restored_fatal_entry_bytes=INITIAL_BYTES)
+        if not shared:
+            capture_call = dict(address=symbols['fault_publish_call_site'],
+                target=symbols[publish_export], target_name=publish_export,
+                return_address=symbols['fault_publish_call_return'],
+                caller_debt=INITIAL_BYTES + CONTROL_BYTES,
+                return_address_bytes=8, native_transitive_bound_bytes=publisher['bytes'],
+                maximum_stack_bytes=publication_maximum,
+                restored_fatal_entry_bytes=INITIAL_BYTES)
     if shared:
         import disk_init_fault_stop as nested
         require(direct_name == nested.contract.SYMBOL, 'wrong shared stop entry')
         matches = [row for row in native_rows if direct_name in row['exports']]
         reports = [row for row in native_rows if nested.stop.REPORTER in row['exports']]
-        obj = nested.contract.VECTOR_OBJECT if stopvector else nested.contract.OBJECT
-        src = nested.owner.VECTOR_SHA if stopvector else nested.owner.SOURCE_SHA
+        obj = nested.contract.HALT_OBJECT if halt else nested.contract.VECTOR_OBJECT if stopvector else nested.contract.OBJECT
+        src = nested.owner.HALT_SHA if halt else nested.owner.VECTOR_SHA if stopvector else nested.owner.SOURCE_SHA
         require(len(matches) == len(reports) == 1 and reports[0]['object_sha256'] == nested.stop.PROVIDER and
                 matches[0]['object_sha256'] == obj and
-                sha(nested.owner.source(stopvector)) == src, 'shared stop inputs differ')
+                sha(nested.owner.source(stopvector, halt=halt)) == src, 'shared stop inputs differ')
         returns = nested.contract.bind_images(images, symbols, Path(matches[0]['path']).read_bytes())
         debt = nested.bind_stack(analyzer, symbols, *returns)
         before = retained + call['caller_debt'] + debt
@@ -287,7 +309,7 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[2
             return_address=returns[0], caller_debt=before, return_address_bytes=8,
             native_transitive_bound_bytes=publisher['bytes'], maximum_stack_bytes=publication_maximum,
             restored_caller_bytes=before, retained_frame_bytes=retained)
-        fatal_path_kind = 'hia-shared-fault-stop-v1'
+        fatal_path_kind = 'hia-terminal-fault-stop-v1' if halt else 'hia-shared-fault-stop-v1'
     if expected_capture_kind == CAPTURE_KINDS[2]:
         require(names.get(symbols[CONTROLS_EXPORT]) == CONTROLS_EXPORT,
                 'native fault controls helper missing from complete inventory')
@@ -308,8 +330,8 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[2
                          if mode == 'native' and address in names}
     require('native_disk_init_stop_report' in reachable_exports,
             'fault path does not reach the preserved original stop reporter')
-    require({symbols['halt_forever'], symbols['halt_forever'] + 1,
-             symbols['halt_forever'] + 2} <= analyzer.decoded_reachable,
+    terminal = nested.contract.terminal(symbols) if halt else symbols['halt_forever']
+    require({terminal, terminal + 1, terminal + 2} <= analyzer.decoded_reachable,
             'fault path does not retain the exact unconditional halt loop')
     maximum = max(retained + root['bytes'], publication_maximum, controls_maximum)
     required = maximum * policy['minimum_capacity_multiple'] + policy['additional_reserve_bytes']
@@ -335,7 +357,9 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[2
         longest_chain = controls['chain']
     return dict(schema='heptakernel.disk-init-fault-controls-stack-proof.v1', status='PASS',
         scope=policy['scope'], baseline_runtime_verification_required=True,
-        fatal_path_kind=fatal_path_kind, fatal_root_call=dict(call, target_name=direct_name),
+        fatal_path_kind=fatal_path_kind,
+        **({'fatal_root_transfer': dict(call, target_name=direct_name), 'native_halt': terminal} if halt
+           else {'fatal_root_call': dict(call, target_name=direct_name)}),
         capture_path_kind=expected_capture_kind, native_capture_call=capture_call,
         publisher_transitive_bound_bytes=publisher['bytes'] if publisher is not None else 0,
         native_controls_call=controls_call,
@@ -368,7 +392,7 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[2
         indirect_calls=0, recursive_calls=0, unknown_instructions=0,
         unknown_stack_mutations=0, inconsistent_stack_merges=0,
         all_reachable_direct_calls_analyzed=True, return_addresses_included=True,
-        frame_spills_and_manual_alignment_included=True, original_halt_bound=True,
+        frame_spills_and_manual_alignment_included=True, original_halt_bound=not halt,
         nested_fault_recovery_qualified=False, nmi_or_machine_check_qualified=False,
         irq_stack_qualified=False, preactivation_entry_qualified=False,
         preconditions=policy['preconditions'], limitations=policy['limitations'],

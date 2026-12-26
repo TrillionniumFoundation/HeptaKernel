@@ -40,6 +40,7 @@ CAPTURE = "native_disk_init_capture_admit"
 FAULT_CAPTURE = "native_disk_init_fault_capture"
 FAULTCALL = "faultcall_arguments_site"
 STOPVECTOR = "stopvector_site"
+HALTSTOP = "stop_transfer_site"
 CALLBACK_EXIT = "native_disk_init_callback_exit"
 FRAMECALL = "native_disk_init_callback_frame"
 INGRESS = "callback_ingress_arguments_site"
@@ -924,6 +925,13 @@ def check_frame_inputs(s, case, words):
 
 
 def callback_argument_samples(s, case):
+    if HALTSTOP in s and case not in EXIT_CASES:
+        import disk_init_entry_vectors as vectors
+        frame = s["fault_top"] - 208 if case == "ud2" else 0
+        before = frame or s["boot_top"]
+        # Both original input scalars and all four view words stay live.
+        yield before - 144, [*vectors.stop_values(s), 0 if frame else terminal_status(case)[1]]
+        yield before - 96, [frame]
     if FRAMEVECTOR in s and case in EXIT_CASES:
         import disk_init_entry_vectors as vectors
         frame = s["syscall_top"] - 160
@@ -1063,7 +1071,7 @@ def trap_trace(s):
 
 def fault_trace(s):
     frame = s["fault_top"] - 208
-    before = frame - (624 if STOPVECTOR in s else 640 if FAULTCALL in s else 0)
+    before = frame - (608 if HALTSTOP in s else 624 if STOPVECTOR in s else 640 if FAULTCALL in s else 0)
     owner = before - 1376
     origin = s["fault_capture_origin"]
     controls = dict(CR0=0x80010011, CR2=0, CR3=s["pml4"], CR4=0x20)
@@ -1096,6 +1104,19 @@ def stop_trace(s, case):
     frame = s["fault_top"] - (208 if shared else 176)
     tag = frame if shared and case == "ud2" else 0
     before = (frame if case == "ud2" else s["boot_top"]) - (0 if vector else 16)
+    if HALTSTOP in s:
+        import faultcall_contract as contract
+        body = contract.private(s)
+        state = dict(RSP=before - 608, RBP=before - 160, RAX=0)
+        return [
+            (STOP, dict(RIP=s[STOP], RSP=before, RDI=s["stop_words"], RAX=0 if tag else diagnostic, RDX=tag)),
+            ("", dict(RIP=body, RSP=before - 152, RBP=before - 8,
+                      RDI=before - 144, RSI=before - 80, RAX=16, RDX=tag)),
+            (REPORT, dict(RIP=s[REPORT], RSP=before - 1016, RDI=phase, RSI=diagnostic)),
+            ("", dict(RIP=s["stop_reporter_return"], RSP=before - 1008, RAX=0)),
+            ("", dict(RIP=body + 0x483, **state)),
+            ("", dict(RIP=contract.terminal(s), **state)),
+        ]
     report = before - (1024 if shared else 1216)
     private, returned = [], []
     if vector:
@@ -1318,7 +1339,11 @@ def check_snapshot(case, state, cpu, symbols, record):
         require(record[15:19] == [6, 0, ENTRY, 0x43], "guest fault was not a CPL3 UD2")
     else:
         require(record == [0] * 32, "unexpected fault record")
-    halt = symbols["halt_forever"] + 2
+    if HALTSTOP in symbols:
+        import faultcall_contract as stop_contract
+        halt = stop_contract.terminal(symbols) + 2
+    else:
+        halt = symbols["halt_forever"] + 2
     if case in EXIT_CASES:
         if HALTFRAME in symbols:
             import framecall_contract as contract
@@ -1868,8 +1893,13 @@ def checked_symbols(build):
                 report["entry_vectors"] == vectors.metadata(build) and
                 vectors.bind(parsed, symbols) == report["entry_vectors"]["data_sha256"], "callback words changed")
     stopvector = STOPVECTOR in symbols
+    haltstop = HALTSTOP in symbols
+    require(haltstop == ("stop_transfer" in report) == (build / "haltstop.hepta").is_file() and
+            (not haltstop or (stopvector and BOOTPAIR in symbols)) and
+            (stopvector and not haltstop) == (build / "stopvector.hepta").is_file(),
+            "terminal stop compiler selection differs")
     require(stopvector == ("stop_words" in symbols) == ("stop_vector" in report) ==
-            (build / "stopvector.hepta").is_file() == (build / "stop-vector.bin").is_file() ==
+            (build / "stop-vector.bin").is_file() ==
             (build / "stop-vector.o").is_file(), "stop vector profile differs")
     if stopvector:
         require(framevector and BOOTVECTOR in symbols and FAULTCALL in symbols and
@@ -1948,6 +1978,19 @@ def checked_symbols(build):
         if FAULTCALL in symbols:
             import disk_init_fault_stop as shared
             shared.bind(parsed, symbols)
+            if haltstop:
+                assembly = [row.split()[1] for row in (build / "runtime.S").read_text().splitlines()
+                            if row.startswith("    call ")]
+                proof = strict_json((build / "fault.json").read_bytes())
+                terminal = shared.contract.terminal(symbols)
+                require(report["stop_transfer"] == dict(site=symbols[HALTSTOP], target=symbols[STOP],
+                        private=shared.contract.private(symbols), terminal=terminal, assembly_jumps=1,
+                        native_tail_jumps=1, return_address_bytes=0, assembly_call_targets=assembly) and
+                        report["assembly_calls"] == len(assembly) and STOP not in assembly and
+                        proof["native_halt"] == terminal and "fatal_root_call" not in proof and
+                        proof["fatal_root_transfer"]["address"] == symbols[HALTSTOP] and
+                        proof["fatal_root_transfer"]["return_address_bytes"] == 0,
+                        "stop transfer receipt differs")
         else:
             fault.bind(parsed, symbols)
         raw = (build / "fault-capture.o").read_bytes()
@@ -2292,7 +2335,7 @@ def checked_symbols(build):
         if FAULTCALL in symbols:
             replacement = build / "fault-stop.o"
             require(report["faultcall"] == shared.metadata(build, replacement, build / "fault-capture.o",
-                                                           build / "native/041-named.o", vector=stopvector),
+                                                           build / "native/041-named.o", vector=stopvector, halt=haltstop),
                     "fault-call input or report differs")
             returns = shared.contract.bind_images([parsed], symbols, replacement.read_bytes())
             symbols["nested_capture_return"], symbols["stop_reporter_return"] = returns
@@ -2373,6 +2416,10 @@ def checked_symbols(build):
     if ("direct_frame" in report.get("callback_frame", {}) and "tag_register" not in report.get("bootflow", {})
             and report.get("file_operations", {}).get("profile") == "statmount"):
         symbols["_trace_one_instruction"] = ("exit", "getpid-exit")
+    if ("stop_transfer" in report and "boot_transfer" not in report
+            and report.get("file_operations", {}).get("profile") == "semaphore"):
+        # A Q35 refill can repeat a translation block on the missing-VFS path.
+        symbols["_trace_one_instruction"] = (MISSING_VFS,)
     if "stop_vector" in report and report.get("file_operations", {}).get("profile") == "sysfs":
         symbols["_trace_one_instruction"] = ("bad-magic",)
     if "stop_vector" in report and report.get("file_operations", {}).get("profile") == "memlock_limit":
@@ -2436,6 +2483,13 @@ def main():
         # extra CPU boundaries, with no additional call in the guest.
         result["capture_returns"] = sum(case == RESUME for _, case in cases)
         result["native_calls"] -= result["capture_returns"]
+    if HALTSTOP in symbols:
+        # Each non-exit stop has two jump boundaries and the two
+        # publication/terminal observations outside the reporter pair.
+        handoffs = sum(case not in EXIT_CASES for _, case in cases)
+        result["stop_transfers"] = handoffs
+        result["stop_tail_jumps"] = handoffs
+        result["native_calls"] -= 2 * handoffs
     if HALTFRAME in symbols:
         # On exit the two selector boundaries replace the two now absent
         # returns. The resume decision contributes two extra boundaries.

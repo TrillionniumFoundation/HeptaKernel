@@ -15,7 +15,8 @@ REPORT_DEBT = 1024
 
 def source_paths():
     import disk_init_entry_vectors as vectors
-    return vectors.source_paths() | {owner.VECTOR_LOCK, Path(__file__).resolve(), Path(owner.__file__).resolve(), Path(contract.__file__).resolve(),
+    import disk_init_stop_transfer as transfer
+    return vectors.source_paths() | {Path(transfer.__file__).resolve(), owner.HALT_SOURCE, owner.HALT_LOCK, owner.VECTOR_LOCK, Path(__file__).resolve(), Path(owner.__file__).resolve(), Path(contract.__file__).resolve(),
             Path(stop.__file__).resolve(), owner.SOURCE, stop.SOURCE, stop.PRIOR,
             ROOT / "compatibility/hia-faultcall/toolchain-lock.json"}
 
@@ -123,9 +124,13 @@ def prefix(s):
     pair = "bootpair_site" in s
     code = pushes + bytes.fromhex("fa 48 83 ec 20 48 89 e2 31 c0 eb 03" if pair else
                                    "fa 48 83 ec 20 49 89 e1 31 c0 eb 04")
-    require(start + len(code) == s["fatal_status"] == s[LABELS[5]] == s["stop_report_arguments_site"] - (3 if pair else 4)
-            and s[LABELS[3]] == s["stop_report_call_site"] and s[LABELS[4]] == s["stop_report_call_return"],
+    require(start + len(code) == s["fatal_status"] == s[LABELS[5]] == s["stop_report_arguments_site"] - (3 if pair else 4),
             "exception continuation differs")
+    if contract.TRANSFER in s:
+        require(pair and contract.VECTOR in s and not set(LABELS[3:5]).intersection(s), "stop transfer profile differs")
+    else:
+        require(s[LABELS[3]] == s["stop_report_call_site"] and s[LABELS[4]] == s["stop_report_call_return"],
+                "exception call markers differ")
     return dict(site=start, end=start + len(code), bytes=len(code), hex=code.hex(),
                 sha256=sha256(code).hexdigest(), stack_bytes=152, temporary_control_bytes=32, capture_bytes=208,
                 machine_argument_words=3, capture_offsets=dict(cr2=0, cr3=8, cr0=16, cr4=24, frame=32),
@@ -139,7 +144,8 @@ def bind(image, s):
     require(binding.section_bytes(image, receipt["site"], receipt["bytes"]) == bytes.fromhex(receipt["hex"]),
             "shared stop prefix differs")
     stop.bind(image, s)
-    for name in (capture.SYMBOL, stop.SYMBOL, stop.REPORTER, *LABELS):
+    labels = LABELS[:3] + LABELS[5:] if contract.TRANSFER in s else LABELS
+    for name in (capture.SYMBOL, stop.SYMBOL, stop.REPORTER, *labels):
         actual = image["symbols"][name]
         require(actual["value"] == s[name] and actual["section"] == image["sections"][".text"]["index"],
                 "fault or stop symbol differs")
@@ -148,14 +154,26 @@ def bind(image, s):
 
 def bind_stack(analyzer, s, capture_return, reporter_return):
     """Verify both complete call chains including each live return word."""
-    def edge(address, target, debt, after=None):
+    def edge(address, target, debt, after=None, *, incoming=8):
         parent = analyzer.functions[(address, "native")]
         sites = [call for call in parent["calls"] if call["target"] == target]
         require(len(sites) == 1 and sites[0]["caller_debt"] == debt and
                 (after is None or sites[0]["address"] + 5 == after), "nested stop call stack differs")
         # Include the word pushed by the incoming call to this parent.
-        return debt + 8
+        return debt + incoming
 
+    if contract.TRANSFER in s:
+        private = contract.private(s)
+        wrapper = analyzer.functions[(s[stop.SYMBOL], "native")]
+        tail = wrapper.get("transfers", [])
+        require(not wrapper["calls"] and len(tail) == 1 and tail[0]["target"] == private and
+                tail[0]["caller_debt"] == 152 and tail[0]["return_address_bytes"] == 0,
+                "non-returning stop wrapper changed")
+        capture_debt = 152 + edge(private, s[capture.SYMBOL], 456, capture_return, incoming=0)
+        publish = private + 0x7e9
+        report_debt = 152 + edge(private, publish, 456, incoming=0) + edge(publish, s[stop.REPORTER], 392, reporter_return)
+        require(capture_debt == 608 and report_debt == 1008, "terminal stop stack changed")
+        return capture_debt
     private = s[stop.SYMBOL] - 0x121e
     wrapper = edge(s[stop.SYMBOL], private, 136)
     capture_debt = wrapper + edge(private, s[capture.SYMBOL], 472, capture_return)
@@ -165,16 +183,18 @@ def bind_stack(analyzer, s, capture_return, reporter_return):
     return capture_debt
 
 
-def metadata(output, obj, capture_obj, reporter, *, vector=False):
-    expected = contract.VECTOR_OBJECT if vector else contract.OBJECT
-    compiler = contract.VECTOR_COMPILER if vector else contract.COMPILER
-    data = owner.source(vector)
+def metadata(output, obj, capture_obj, reporter, *, vector=False, halt=False):
+    expected = contract.HALT_OBJECT if halt else contract.VECTOR_OBJECT if vector else contract.OBJECT
+    compiler = contract.HALT_COMPILER if halt else contract.VECTOR_COMPILER if vector else contract.COMPILER
+    data = owner.source(vector, halt=halt)
     if vector:
-        require((output / "stopvector.hepta").read_bytes() == data, "wrong stop vector unit")
+        name = "haltstop.hepta" if halt else "stopvector.hepta"
+        require((output / name).read_bytes() == data, "wrong stop vector unit")
     require(digest(output / "native/091-stop-start.o") == owner.PREVIOUS and digest(obj) == expected
             and digest(reporter) == stop.PROVIDER and digest(capture_obj) == capture.OBJECT,
             "fault or stop provider changed")
     return dict(source_sha256=sha256(data).hexdigest(), object_sha256=expected,
                 previous_sha256=owner.PREVIOUS, compiler_sha256=compiler, capture_sha256=capture.OBJECT,
-                reporter_sha256=stop.PROVIDER, metadata_sha256=sha256(contract.metadata(vector)).hexdigest(),
-                capture_frame_bytes=208, capture_debt_bytes=CAPTURE_DEBT, reporter_debt_bytes=REPORT_DEBT)
+                reporter_sha256=stop.PROVIDER, metadata_sha256=sha256(contract.metadata(vector, halt=halt)).hexdigest(),
+                capture_frame_bytes=208, capture_debt_bytes=608 if halt else CAPTURE_DEBT,
+                reporter_debt_bytes=1008 if halt else REPORT_DEBT)

@@ -71,6 +71,7 @@ def controls(args):
                              framepair=guest.FRAMEPAIR in cls.symbols,
                              direct_frame=guest.DIRECT_FRAME in cls.symbols,
                              haltframe=guest.HALTFRAME in cls.symbols,
+                             haltstop=guest.HALTSTOP in cls.symbols,
                              stopvector=guest.STOPVECTOR in cls.symbols)
             cls.callback_start = guest.FRAMECALL if cls.flags["framecall"] else guest.CALLBACK_EXIT
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
@@ -100,8 +101,8 @@ def controls(args):
             elif self.context:
                 sites += ["context_request_copy_site"]
             if self.stopped:
-                sites += ["stop_outcome_returned", "stop_outcome_fatal", "stop_report_arguments_site",
-                          "stop_report_call_site", "stop_report_call_return"]
+                sites += ["stop_outcome_returned", "stop_outcome_fatal", "stop_report_arguments_site"]
+                sites += [guest.HALTSTOP] if self.flags["haltstop"] else ["stop_report_call_site", "stop_report_call_return"]
             if self.executed and not self.imagecall:
                 sites += ["exec_result_arguments_site", "exec_result_call_site", "exec_result_call_return"]
             if self.flags["earlycall"] and not self.nested:
@@ -630,7 +631,10 @@ def controls(args):
                 import disk_init_fault_stop as transport
             else:
                 transport = fault
-            for field in (*transport.LABELS, fault.SYMBOL, "fault_top", "fault_stack", "runtime_state",
+            labels = transport.LABELS
+            if self.flags["haltstop"]:
+                labels = (*labels[:3], *labels[5:], guest.HALTSTOP, "stop_transfer_end")
+            for field in (*labels, fault.SYMBOL, "fault_top", "fault_stack", "runtime_state",
                           "fault_record", "fault_publish_restore_return"):
                 with self.subTest(fault_root=field):
                     changed = dict(s)
@@ -699,7 +703,8 @@ def controls(args):
                         shared.contract.bind_images([self.image], changed, raw)
             # Check both rel32 calls including every byte of their displacement,
             # the following instruction and the corresponding signatures.
-            abi = shared.contract.VECTOR_SECTION if self.flags["stopvector"] else shared.contract.SECTION
+            abi = shared.contract.HALT_SECTION if self.flags["haltstop"] else (
+                shared.contract.VECTOR_SECTION if self.flags["stopvector"] else shared.contract.SECTION)
             for section, offsets in (
                     (".text", [address + i for address in returns for i in range(-5, 2)]),
                     (abi, [0, 16, 24, *(32 + 320 * r + i for r in range(3)
@@ -1716,7 +1721,13 @@ def controls(args):
                 with self.subTest(stop_root=name), self.assertRaises(ValueError):
                     shared.bind(self.image, {**s, name: s[name] + 8})
             self.assertEqual(vectors.bind_stop(self.image, s), vectors.STOP_DATA_SHA)
-            self.assertEqual(s["stop_report_call_return"], s["halt_forever"])
+            if self.flags["haltstop"]:
+                self.assertEqual(s["stop_transfer_end"], s[guest.HALTSTOP] + 5)
+                end = s["stop_transfer_end"]
+                size = len(shared.contract.transfer_wrapper())
+            else:
+                self.assertEqual(s["stop_report_call_return"], s["halt_forever"])
+                end, size = s["halt_forever"] + 4, 0x73
             raw = (args.build / "fault-stop.o").read_bytes()
             with self.assertRaises(ValueError):
                 shared.contract.inspect_object(raw)
@@ -1733,8 +1744,8 @@ def controls(args):
                         shared.bind(image, s)
                     image = deepcopy(self.image)
             for section, first, end in ((".rodata", s[vectors.STOP], s[vectors.STOP] + vectors.STOP_EXTENT),
-                                        (".text", s[guest.STOPVECTOR], s["halt_forever"] + 4),
-                                        (".text", s[guest.STOP], s[guest.STOP] + 0x73)):
+                                        (".text", s[guest.STOPVECTOR], end),
+                                        (".text", s[guest.STOP], s[guest.STOP] + size)):
                 row = image["sections"][section]
                 data = bytearray(row["data"])
                 for address in range(first, end):
@@ -1762,11 +1773,51 @@ def controls(args):
                         with self.subTest(stop_boundary=at, register=field, case=case), self.assertRaises(ValueError):
                             guest.check_trace(changed, s, case, stack_page=self.stack_page)
 
+        def test_terminal_stop(self):
+            if not self.flags["haltstop"]:
+                return
+            import disk_init_stop_transfer as transfer
+            import disk_init_fault_stop as shared
+            s = self.symbols
+            with self.assertRaises(ValueError):
+                bind_transport(self.image, s, self.base, True, **{**self.flags, "haltstop": False})
+            for name in transfer.OBSOLETE:
+                self.assertNotIn(name, s)
+                with self.subTest(obsolete=name), self.assertRaises(ValueError):
+                    transfer.bind(self.image, {**s, name: s[guest.HALTSTOP]})
+            with self.assertRaises(ValueError):
+                shared.contract.inspect_object((args.build / "fault-stop.o").read_bytes(), vector=True)
+            for address in range(shared.contract.private(s) + 0x47e, shared.contract.terminal(s) + 4):
+                image = deepcopy(self.image)
+                section = image["sections"][".text"]
+                data = bytearray(section["data"])
+                data[address - section["address"]] ^= 1
+                section["data"] = bytes(data)
+                with self.subTest(stop_terminal=address), self.assertRaises(ValueError):
+                    shared.contract.bind_images([image], s, (args.build / "fault-stop.o").read_bytes())
+            proof = guest.strict_json((args.build / "fault.json").read_bytes())
+            edge = proof["fatal_root_transfer"]
+            transfer.edge({"transfers": [edge]}, s)
+            for field in ("address", "target", "caller_debt", "return_address_bytes"):
+                with self.subTest(stop_edge=field), self.assertRaises(ValueError):
+                    transfer.edge({"transfers": [{**edge, field: edge[field] + 8}]}, s)
+            for case in ("dynamic", "ud2"):
+                samples = dict(guest.callback_argument_samples(s, case))
+                self.assertEqual([len(words) for words in samples.values()], [5, 1])
+                for address, words in samples.items():
+                    for i in range(len(words)):
+                        words[i] ^= 1 << 32
+                        with self.subTest(case=case, address=address, index=i), self.assertRaises(ValueError):
+                            guest.check_callback_arguments(lambda a, count: samples[a][:count], s, case)
+                        words[i] ^= 1 << 32
+
         def test_stop_outcome(self):
             if not self.stopped:
                 return
+            stop_ends = ((guest.HALTSTOP, "stop_transfer_end") if self.flags["haltstop"]
+                         else ("halt_forever", "stop_report_restore_return"))
             for field in ("enter_call_return", "fault_publish_restore_return", "stop_report_state",
-                          "halt_forever", "stop_report_restore_return", "stop_report_arguments_site", guest.STOP):
+                          *stop_ends, "stop_report_arguments_site", guest.STOP):
                 with self.subTest(root=field):
                     changed = dict(self.symbols)
                     changed[field] += 8
@@ -1776,7 +1827,7 @@ def controls(args):
             points = [m.start() for m in guest.TRACE.finditer(trace)]
             if self.flags["stopvector"]:
                 start, _, reporter, done, _, end = points[-6:]
-                tag, status = "RDX", "RSI"
+                tag, status = "RDX", "RAX" if self.flags["haltstop"] else "RSI"
             else:
                 start, reporter, done, end = points[-4:]
                 tag, status = "R9 ", "R8 "

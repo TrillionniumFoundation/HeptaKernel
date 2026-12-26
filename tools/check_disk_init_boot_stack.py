@@ -221,6 +221,16 @@ class Analyzer:
         self.handoff_sites = set()
         self.argument_sites = argument_sites or {}
         self.argument_loads = set()
+        self.stop_edges = {}
+        self.stop_private = None
+        if 'stop_transfer_site' in symbols:
+            import faultcall_contract as stop
+            # source -> (destination, live bytes, source mode). These edges
+            # are not calls. Neither pushes a word or has a continuation.
+            public = symbols[stop.SYMBOL]
+            self.stop_edges[symbols[stop.TRANSFER]] = (public, 0, 'boot')
+            self.stop_private = stop.private(symbols)
+            self.stop_edges[public + stop.JUMP_OFFSET] = (self.stop_private, 152, 'native')
 
     def _span(self, address):
         matches = [(lo, hi) for lo, hi in self.spans if lo <= address < hi]
@@ -247,12 +257,14 @@ class Analyzer:
         elif mode == 'boot':
             boundary = self.symbols.get('boot_flow_end', self.symbols.get('invoke_parser'))
             require(boundary is not None, 'missing explicit boot-flow boundary')
-            regions = ((start, boundary),
-                       (self.symbols['fatal_status'], self.symbols['halt_forever'] + 4))
+            end = self.symbols['stop_transfer_end'] if self.stop_edges else self.symbols['halt_forever'] + 4
+            regions = ((start, boundary), (self.symbols['fatal_status'], end))
         else:
             raise ProofError('unknown assembly entry mode')
         # RSP origin is 16-byte aligned at boot entry, and 8 mod 16 after CALL.
-        origin_modulo = 0 if mode == 'boot' else 8
+        aligned_entry = self.stop_edges and start == self.symbols['native_disk_init_stop_start']
+        origin_modulo = 0 if mode == 'boot' or aligned_entry else 8
+        transfers = []
         todo = [(start, 0, None, None)]
         states, calls, maximum, chain, returns = {}, [], 0, [start], 0
         branches, divisions = {}, set()
@@ -279,7 +291,23 @@ class Analyzer:
                 target = direct_target(instruction)
                 if op != 'call':
                     branches.setdefault(target, set()).add(address)
+                if address in self.stop_edges:
+                    destination, live, source_mode = self.stop_edges[address]
+                    require(op == 'jmp' and mode == source_mode and target == destination and
+                            instruction.raw[:1] == b'\xe9' and len(instruction.raw) == 5 and
+                            debt == live and ((mode == 'boot' and bp is None) or (aligned_entry and bp == 8)),
+                            'wrong terminal transfer or stack alignment')
+                    child = self.function(target, 'native')
+                    require(child['return_sites'] == 0, 'terminal stop transfer returns')
+                    bound = debt + child['bytes']
+                    transfers.append(dict(address=address, target=target, caller_debt=debt, bound=bound,
+                                          return_address_bytes=0))
+                    if bound > maximum:
+                        maximum, chain = bound, [start] + child['chain']
+                    continue
                 if op == 'call':
+                    require(all(target != edge[0] for edge in self.stop_edges.values()),
+                            'call to a jump-only stop entry')
                     child_mode = 'parser' if mode == 'boot' and target == self.symbols.get('invoke_parser') else 'native'
                     child = self.function(target, child_mode)
                     require((origin_modulo-debt) % 16 == 0, f'unaligned native call at {address:#x}')
@@ -326,7 +354,11 @@ class Analyzer:
             elif op == 'hlt':
                 # The terminal callback never unwinds its private frame. Follow the
                 # repeat jump too, requiring an exact stack merge after wakeup.
-                if mode == 'native' and 'callback_halt_site' in self.symbols:
+                if mode == 'native' and start == self.stop_private:
+                    import faultcall_contract as stop
+                    require(address == stop.terminal(self.symbols) + 1 and bp == 8 and debt == 456 and
+                            instruction.raw == b'\xf4', 'unbound terminal stop frame')
+                elif mode == 'native' and 'callback_halt_site' in self.symbols:
                     import framecall_contract as contract
                     require(start == contract.halt_origin(self.symbols) and
                             address == contract.halt_site(self.symbols) + 1 and bp == 8 and debt == 632 and
@@ -415,6 +447,8 @@ class Analyzer:
                     and not branches.get(site), 'entry inside unsigned division guard')
         result = dict(start=start, mode=mode, bytes=maximum, chain=chain,
                       instructions=len(states), return_sites=returns, calls=calls)
+        if transfers:
+            result['transfers'] = transfers
         self.active.remove(key)
         self.functions[key] = result
         return result
@@ -537,6 +571,12 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         'syscall_callback', 'fatal_status', 'halt_forever', 'stop_report_arguments_site',
         'stop_report_restore_return', 'enter_call_site', 'initial_frame', 'user_context',
         '__kernel_start', '__kernel_end')
+    haltstop = 'stop_transfer_site' in symbols
+    if haltstop:
+        import disk_init_stop_transfer as transfer
+        require(stopvector and bootpair, 'stop transfer requires paired boot result')
+        symbol_names = tuple(name for name in symbol_names if name not in ('halt_forever', 'stop_report_restore_return'))
+        symbol_names += ('stop_transfer_site', 'stop_transfer_end', 'native_disk_init_stop_start')
     if entrycall:
         require('boot_flow_end' in symbols and 'enter_call_site' not in symbols, 'ambiguous HIA handoff profile')
         symbol_names = tuple(name for name in symbol_names if name != 'enter_call_site') + (
@@ -582,7 +622,13 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
     long_prefix = bytes.fromhex('66 b8 10 00 8e d8 8e c0 8e d0 48 8d 25')
     long_prefix += struct.pack('<i', symbols['boot_top'] - (symbols['long64'] + len(long_prefix) + 4))
     require(take(symbols['long64'], len(long_prefix)) == long_prefix, 'unmodeled initial RSP setup')
-    require(take(symbols['halt_forever'], 4) == bytes.fromhex('fa f4 eb fc'), 'fail-stop terminal changed')
+    if haltstop:
+        assembly_end = symbols['stop_transfer_end']
+        for image in parsed_images:
+            transfer.bind(image, symbols)
+    else:
+        assembly_end = symbols['halt_forever'] + 4
+        require(take(symbols['halt_forever'], 4) == bytes.fromhex('fa f4 eb fc'), 'fail-stop terminal changed')
     rows = image_rows[0]['native']
     require(rows == image_rows[1]['native'], 'image native regions differ')
     spans, names, terminal, enter_region, enter_export = [], {}, None, None, None
@@ -621,7 +667,7 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
             take(enter_arguments, len(enter_lea)) == enter_lea, 'unbound boot user-frame argument')
     spans.sort()
     require(all(left[1] <= right[0] for left, right in zip(spans, spans[1:])), 'overlapping native code spans')
-    require(spans[0][0] >= symbols['halt_forever'] + 4, 'native spans overlap boot assembly')
+    require(spans[0][0] >= assembly_end, 'native spans overlap boot assembly')
     objdump = Path(shutil.which('objdump') or '').resolve()
     require(objdump.is_file(), 'objdump unavailable')
     tool_before = identity(objdump)
@@ -645,8 +691,14 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         for image in parsed_images:
             shared_stop.bind(image, symbols)
         stops = [c for c in root['calls'] if c['target'] == symbols[shared_stop.contract.SYMBOL]]
-        require(len(stops) == 1 and stops[0]['address'] == symbols['stop_report_call_site'] and
-                stops[0]['caller_debt'] == 0, 'boot stop alignment changed')
+        if haltstop:
+            transfer.edge(root, symbols)
+            require(not stops and set(analyzer.stop_edges) <= analyzer.decoded_reachable and
+                    shared_stop.contract.terminal(symbols) in analyzer.decoded_reachable,
+                    'missing boot stop transfers or reachable terminal')
+        else:
+            require(len(stops) == 1 and stops[0]['address'] == symbols['stop_report_call_site'] and
+                    stops[0]['caller_debt'] == 0, 'boot stop alignment changed')
     if boot_arguments:
         require(symbols['bootflow_arguments_site'] == start + len(long_prefix),
                 'boot arguments must follow the bootstrap prefix')

@@ -899,7 +899,12 @@ def bind_exit(images,s,expected_kind,*,nested_publication=None):
 
 def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,callback_kind='legacy',*,launch=False,callback_exit=False,frame=False,frame_observe=False,entrycall=False):
     s=physical['symbols']
-    checked=image_binding.bind_symbols(images,physical,FAULT_CAPTURE_KIND)
+    if 'stop_transfer_site' in s:
+        import disk_init_stop_transfer as transfer
+        require('bootpair_site' in s and 'stopvector_site' in s, 'stop transfer without boot pair')
+        checked=transfer.bind_symbols(images,physical)
+    else:
+        checked=image_binding.bind_symbols(images,physical,FAULT_CAPTURE_KIND)
     names={'process_exit','process_halt','process_state','frame_bridge_context','frame_bridge_context_end',
         'system_context','system_context_end','user_context','user_context_end','initial_frame',
         'user_context_request','user_context_guard_return','gs_descriptor','captured_frame',
@@ -1009,7 +1014,12 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     symbols=bind_relevant_symbols(images,physical_binding,expected_exit_kind,expected_callback_kind,callback_kind,
         launch=launch,callback_exit=callback_exit,frame=frame,frame_observe=frame_observe,entrycall=entrycall)
     physical=bind_physical(images,physical_binding,frame_observe=frame_observe)
-    spans,names,bound_text=image_binding.bind_native(images,rows,s)
+    haltstop='stop_transfer_site' in s
+    if haltstop:
+        import disk_init_stop_transfer as transfer
+        spans,names,bound_text=transfer.bind_native(images,rows,s)
+    else:
+        spans,names,bound_text=image_binding.bind_native(images,rows,s)
     bound_objects=bind_original_objects(images,rows,s)
     capture_release=bind_capture_lock(rows,policy)
     setup=bind_setup(images,s,launch_rows=rows if launch else None,prepared=prepared,entrycall=entrycall)
@@ -1081,7 +1091,7 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     # A publication refusal reaches fatal_status on this same syscall stack,
     # without the hardware/stub/GPR debt of the separate IST1 fault path.
     require(image_binding.section_bytes(images[0],s['fatal_status'],1)==b'\xfa' and
-            image_binding.section_bytes(images[0],s['halt_forever'],4)==bytes.fromhex('fa f4 eb fc'),
+            (haltstop or image_binding.section_bytes(images[0],s['halt_forever'],4)==bytes.fromhex('fa f4 eb fc')),
             'same-stack fail-stop envelope changed')
     stopvector='stopvector_site' in s
     if stopvector:
@@ -1091,10 +1101,14 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
         for image in images:
             nested.bind(image,s)
     fatal=analyzer.function(s['fatal_status'],'boot')
-    require(fatal['return_sites']==0 and len(fatal['calls'])==1 and
-            fatal['calls'][0]['address']==s['stop_report_call_site'] and
-            fatal['calls'][0]['caller_debt']==(0 if stopvector else 16), 'same-stack stop-report envelope changed')
-    stop_target=fatal['calls'][0]['target']
+    if haltstop:
+        require(fatal['return_sites']==0 and not fatal['calls'], 'terminal refusal returned or made a call')
+        stop_target=transfer.edge(fatal,s)['target']
+    else:
+        require(fatal['return_sites']==0 and len(fatal['calls'])==1 and
+                fatal['calls'][0]['address']==s['stop_report_call_site'] and
+                fatal['calls'][0]['caller_debt']==(0 if stopvector else 16), 'same-stack stop-report envelope changed')
+        stop_target=fatal['calls'][0]['target']
     require(names.get(stop_target) in ('native_disk_init_stop_report','native_disk_init_stop_start'),
             'same-stack refusal calls an unqualified stop target')
     reached=set();pending=[stop_target]
@@ -1102,7 +1116,9 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
         address=pending.pop()
         if address in reached:continue
         reached.add(address)
-        pending.extend(call['target'] for call in analyzer.functions[(address,'native')]['calls'])
+        node=analyzer.functions[(address,'native')]
+        pending.extend(call['target'] for call in node['calls'])
+        pending.extend(edge['target'] for edge in node.get('transfers', ()))
     require(s['native_disk_init_stop_report'] in reached, 'same-stack refusal lost the original stop reporter')
     require(analyzer.argument_loads==set(arguments), 'live callback input loads changed')
     if ingress:

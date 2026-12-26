@@ -162,6 +162,12 @@ def verify(build):
     callback = "callback_exit" in link
     fault = "fault_capture" in link
     faultcall = "faultcall" in link
+    haltstop = "stop_transfer" in link
+    if haltstop:
+        jump = link["stop_transfer"]
+        require(faultcall and "stop_vector" in link and "tag_register" in link.get("bootflow", {})
+                and jump["return_address_bytes"] == 0 and jump["native_tail_jumps"] == 1
+                and jump["assembly_jumps"] == 1, "terminal stop transfer")
     split = "file_operations" in link
     metadata = "metadata" in link.get("file_operations", {})
     process = "process" in link.get("file_operations", {})
@@ -180,7 +186,7 @@ def verify(build):
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
             and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + metadata + process + accounting + pages + fault + callback + framecall + prepared + combined_admit + entrycall + imagecall + early_start + pipeline + bootflow
-            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported - launch - fault - faultcall - callback - framecall - observed - prepared - combined_admit - entrycall - imagecall - early_start - pipeline - 2 * bootflow, "profile mismatch")
+            and link["assembly_calls"] == 27 - haltstop - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported - launch - fault - faultcall - callback - framecall - observed - prepared - combined_admit - entrycall - imagecall - early_start - pipeline - 2 * bootflow, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
     matrix.verify_images(image, link)
@@ -415,7 +421,7 @@ def verify(build):
         require(fault and stop, "missing faultcall providers")
         objects[91] = image / "fault-stop.o"
         require(link["faultcall"] == shared.metadata(image, objects[91], image / "fault-capture.o",
-                                                     objects[41], vector=stopvector), "nested fault and stop identity")
+                                                     objects[41], vector=stopvector, halt=haltstop), "nested fault and stop identity")
     if launch:
         import disk_init_launch as setup
         info = link["timer_handoff"]
