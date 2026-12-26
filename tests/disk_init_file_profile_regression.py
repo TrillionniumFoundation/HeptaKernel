@@ -17,7 +17,7 @@ from build_disk_init_credential_queries import require
 PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
             "mknod", "memfd", "tmpfile", "linkat", "hardlinks", "utimes", "xattr", "xattrat",
             "ofd_locks", "posix_locks", "fcntl_owner", "file_status", "nonblock_open",
-            "fd_queries", "ram_advice", "metadata_route", "memfd_shrink")
+            "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write")
 
 
 def workloads(profile="file-create"):
@@ -85,6 +85,9 @@ def workloads(profile="file-create"):
     if stage >= 21:
         import test_disk_init_memfd_shrink as shrink
         result["memfd_shrink"] = shrink.workload
+    if stage >= 22:
+        import test_disk_init_memfd_write as writes
+        result["memfd_write"] = writes.workload
     return result
 
 
@@ -179,4 +182,7 @@ def _host_checks(library, stage):
     if stage >= 21:
         import test_disk_init_memfd_shrink as shrink
         nested = dict(frames=shrink.host_checks(library)["frames"], retained=nested)
+    if stage >= 22:
+        import test_disk_init_memfd_write as writes
+        nested = dict(frames=writes.host_checks(library)["frames"], retained=nested)
     return nested

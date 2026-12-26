@@ -135,7 +135,8 @@ def negative_checks(raw, linked, exports, imports):
     return len(mutations)
 
 
-def abi_checks(output, directory=None, metadata_object=None, *, inner=INNER, route=False):
+def abi_checks(output, directory=None, metadata_object=None, *, inner=INNER, route=False,
+               seal_guard=False):
     require(inner.keys() == INNER.keys() and
             all(inner[name][:3] == spec[:3] and inner[name][3] > 0 for name, spec in INNER.items()),
             "metadata signatures changed")
@@ -146,6 +147,9 @@ def abi_checks(output, directory=None, metadata_object=None, *, inner=INNER, rou
     executable = output / "guest.elf"
     linked = elf(executable.read_bytes())
     dispatch = DISPATCH | ({"metadata_route": ([1, 1], 5, 0, 1)} if route else {})
+    if seal_guard:
+        require(route, "seal guard requires metadata route")
+        dispatch["seal_guard"] = ([7, 7, 7], 1, 10, 1)
     specs = dict(imports=split.IMPORTS | dispatch, exports=split.EXPORTS)
     frame = contract.inspect_object(front, **specs)
     binding = contract.linked_binding(front, executable, **specs)
