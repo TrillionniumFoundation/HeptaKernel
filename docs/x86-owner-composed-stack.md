@@ -7,13 +7,13 @@ exact linked stack extents. It treats the terminal guest's one-way stack
 change separately. The CLI, stack64_top LEA and direct jump must match
 their linked targets. The release tail jump adds no return address.
 
-Run these commands with the output directories from the twelve guest tests.
+Run these commands with the output directories from the thirteen guest tests.
 
 ~~~sh
 python3 tools/check_x86_owner_composed_stack.py \
-  build/deferred-irq build/handoff-irq build/terminal-irq build/reuse-irq build/transition-irq build/pmm-irq build/discovery-irq build/context-irq build/regs-irq build/live-irq build/idt-irq build/apic-irq
+  build/deferred-irq build/handoff-irq build/terminal-irq build/reuse-irq build/transition-irq build/pmm-irq build/discovery-irq build/context-irq build/regs-irq build/live-irq build/idt-irq build/apic-irq build/contract-irq
 python3 tests/test_x86_owner_composed_stack.py \
-  build/deferred-irq build/handoff-irq build/terminal-irq build/reuse-irq build/transition-irq build/pmm-irq build/discovery-irq build/context-irq build/regs-irq build/live-irq build/idt-irq build/apic-irq
+  build/deferred-irq build/handoff-irq build/terminal-irq build/reuse-irq build/transition-irq build/pmm-irq build/discovery-irq build/context-irq build/regs-irq build/live-irq build/idt-irq build/apic-irq build/contract-irq
 ~~~
 
 | Fixture | Native providers | Relocations | Reachable native instructions | Bootstrap | Ordinary IRQ | IRQ including diagnostic alignment |
@@ -30,6 +30,7 @@ python3 tests/test_x86_owner_composed_stack.py \
 | Temporary stack activation | 17 | 256 | 37,897 | 7,520 | 9,824 | 9,840 |
 | IDT and GS setup | 20 | 267 | 40,525 | 7,520 | 9,824 | 9,840 |
 | Native APIC and PIC preparation | 22 | 265 | 41,954 | 7,520 | 9,824 | 9,840 |
+| HIA frame contract selection | 23 | 271 | 42,874 | 7,520 | 9,824 | 9,840 |
 
 Stack sizes are in bytes. The boot stack has 8,192 bytes and each task
 stack has 16,384 bytes. The post-switch terminal calls on the independent
@@ -92,10 +93,16 @@ the stopped local timer in three more sequential calls. These consume
 4,192, 968 and 2,992 bytes. No caller RDMSR or port I/O remains before
 these calls finish.
 
+The frame contract guest checks ownership and selects a bound immutable
+record before every raw frame validation. It uses 3,616 bytes during IRQ
+dispatch and 3,472 on each fresh job. The two records in both linked
+images must match the actual stack tops, loop and end labels and task IDs.
+The ordinary IRQ leaves 6,560 bytes and the diagnostic path leaves 6,544.
+
 The checker rejects different objects or linked text, including a changed
 relocation placeholder overwritten during linking. One development control
 found that relocated bytes alone could miss that change. Complete caller
-object pins now cover those bytes. All 198 changed copies of sources,
+object pins now cover those bytes. All 225 changed copies of sources,
 objects and images were subsequently rejected.
 
 These bounds apply to the fixed linked code, mapped stable memory and one

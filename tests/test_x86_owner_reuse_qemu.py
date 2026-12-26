@@ -54,9 +54,11 @@ def jobs(driver, built, raw, n, cpu, msr, ticks, word, read, *, close=False, wor
     tail = text[split:]
     rows = retired.completed_rows(reader, tail)
     extension = () if work is None else work[0]
-    sequence = (*JOB[:11], *extension, *JOB[11:]) + (('hia_owner_release_close', 'owner_reuse_closed') if close else ())
+    select = ('hia_owner_job_contract', 'owner_job_contract_selected') if 'hia_owner_job_contract' in names else ()
+    head = (*JOB[:7], *select, *JOB[7:11])
+    sequence = (*head, *extension, *JOB[11:]) + (('hia_owner_release_close', 'owner_reuse_closed') if close else ())
     discovery = work[2] if work is not None and len(work) == 3 else ()
-    initial = (*sequence[:11], *discovery, *sequence[11:])
+    initial = (*head, *discovery, *sequence[len(head):])
     chain = STALE + initial + sequence
     require(len(rows) == len(chain), 'fresh-job trace boundary count')
     states = []
@@ -79,6 +81,15 @@ def jobs(driver, built, raw, n, cpu, msr, ticks, word, read, *, close=False, wor
         at = len(STALE) + i * len(initial)
         job = states[at:at+len(initial if i == 0 else sequence)]
         sp = stacks[i]
+        if select:
+            before, after = job[7:9]
+            table = names['owner_frame_contracts']
+            check_arguments(before, (slots, sp, table, token))
+            require((before['rsp'], after['rsp'], after['rax']) == (sp-8, sp, table+i*32) and
+                    (before['r12'], before['r13']) == (token, slots), 'job frame selection')
+            require(all(before[k] == after[k] for k in ('rbx', 'rbp', 'r12', 'r13', 'r14', 'r15')),
+                    'job frame contract callee-save')
+            job = job[:7] + job[9:]
         if work is not None:
             end = 11 + len(extension) + (len(discovery) if i == 0 else 0)
             work[1](job[11:end], names, token, sp, word, read)

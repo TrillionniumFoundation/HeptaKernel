@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Synchronous linked stack bounds for twelve opt-in RF IRQ compositions."""
+"""Synchronous linked stack bounds for thirteen opt-in RF IRQ compositions."""
 import argparse
 from hashlib import sha256
 import json
@@ -10,6 +10,7 @@ import struct
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_x86_owner_frame_contract as contract
 import build_x86_owner_apic_prepare as apic
 import build_x86_owner_idt_publish as idt
 import build_x86_owner_live_stack as temporary
@@ -25,6 +26,7 @@ import inspect_x86_owner_current_frame_stack as inspector
 from build_x86_owner_deferred_observe import ROOT, checked, require
 
 PROFILES = {
+    '81e0fd62258e1cf393558a3ebff6dcb7157de98d2b3d39369a859096723fd6bd': 'contract',
     'e1e1c608ea727ba47c5639d2ec56a193a6d4e56d6e0263aeb07075dbbd3ee4e3': 'apic',
     'd56e73129d6a7bec48926908583204fa037c26e5162c0b3b5190c9ee136d3e78': 'idt',
     '5c924e1fc056cfdcad29d4a1257b9d9a998b680a660c6248f6c48a4b4f81ae48': 'live',
@@ -80,6 +82,7 @@ APIC_PROVIDERS = {
     'picmask': '0e8fb63dba6b9e779279d54181de7ebaaf90d63b56895fb7ec9afa952716609c',
     'apic': '774a9fd052374c2b919ef2c58eed61a2730b3a53ae2c916af677562f4b7f30c9',
 }
+CONTRACT_PROVIDERS = {**APIC_PROVIDERS, 'contract': '998ff31a490a37d60dd0073eeedb6df37aee0a952b12605d9e215fe7d1524704'}
 
 
 def terminal_paths(base, symbols, assembly, analyzer, native):
@@ -175,6 +178,8 @@ def fresh_paths(base, names, assembly, native):
         job_exports.update(symbol for _, symbol, _ in discovery.CORE.values())
     if 'owner_regs_page' in names:
         job_exports.update(registers.EXPORTS)
+    if 'hia_owner_job_contract' in names:
+        job_exports.add('hia_owner_job_contract')
     with_stack = 'owner_live_phase' in names
     samples = {}
     if with_stack:
@@ -289,21 +294,22 @@ def prove(folder):
     digest = sha256(code['data']).hexdigest()
     require(digest in PROFILES, 'unknown linked code')
     profile = PROFILES[digest]
-    count = {'observer': 5, 'publication': 6, 'terminal': 7, 'reuse': 8, 'transition': 9, 'pmm': 11, 'discovery': 14, 'context': 15, 'registers': 16, 'live': 17, 'idt': 20, 'apic': 22}[profile]
+    count = {'observer': 5, 'publication': 6, 'terminal': 7, 'reuse': 8, 'transition': 9, 'pmm': 11, 'discovery': 14, 'context': 15, 'registers': 16, 'live': 17, 'idt': 20, 'apic': 22, 'contract': 23}[profile]
     publish = terminal.publish
     observer = publish.parent
     expected = {'observer': observer.replace_span(observer.frozen_caller()),
                 'publication': publish.caller(), 'terminal': terminal.caller(),
                 'reuse': reuse.caller(), 'transition': transition.caller(),
                 'pmm': pmm.caller(), 'discovery': discovery.caller(),
-                'context': context.caller(), 'registers': registers.caller(), 'live': temporary.caller(), 'idt': idt.caller(), 'apic': apic.caller()}[profile]
+                'context': context.caller(), 'registers': registers.caller(), 'live': temporary.caller(), 'idt': idt.caller(), 'apic': apic.caller(), 'contract': contract.caller()}[profile]
     require((folder / 'caller.S').read_text() == expected, 'caller source')
     {'observer': observer.check_layout, 'publication': publish.layout,
      'terminal': terminal.layout, 'reuse': reuse.layout, 'transition': transition.layout,
-     'pmm': pmm.layout, 'discovery': discovery.layout, 'context': context.layout, 'registers': registers.layout, 'live': temporary.layout, 'idt': idt.layout, 'apic': apic.layout}[profile](names)
+     'pmm': pmm.layout, 'discovery': discovery.layout, 'context': context.layout, 'registers': registers.layout, 'live': temporary.layout, 'idt': idt.layout, 'apic': apic.layout, 'contract': contract.layout}[profile](names)
     # Relocations overwrite their input bytes. Bind those bytes as well as
     # replaying every relocation against each loaded image.
     caller_pin = {
+        'contract': '81c948773b416a5f0fbbf2468f307decfae9c80904a40feb5696fc112d528437',
         'apic': '4611794b786096031ba323c63db9e7656cbdb917182a6d63729f1d5bd56e9932',
         'idt': '17d3d6900f2deaa2c6758149b5981fee8943c3c8f8c6593371f277676f467ea1',
         'live': '51cb0ba1b4c5b3222ba81edd1aeaa8790c3a000e1b4961f7ac7ce0e986427a06',
@@ -338,7 +344,7 @@ def prove(folder):
     native_code, exports, spans = {}, set(), []
     starts = {}
     providers = {'discovery': DISCOVERY_PROVIDERS, 'context': CONTEXT_PROVIDERS,
-                 'registers': REGISTER_PROVIDERS, 'live': LIVE_PROVIDERS, 'idt': IDT_PROVIDERS, 'apic': APIC_PROVIDERS}.get(profile, PROVIDERS)
+                 'registers': REGISTER_PROVIDERS, 'live': LIVE_PROVIDERS, 'idt': IDT_PROVIDERS, 'apic': APIC_PROVIDERS, 'contract': CONTRACT_PROVIDERS}.get(profile, PROVIDERS)
     for key, pin in list(providers.items())[:count]:
         path = folder / (key + '.o')
         checked(path, pin)
@@ -381,19 +387,19 @@ def prove(folder):
             'unbound 32-bit or 64-bit setup')
     lo, hi = names['long64'], spans[0][0]
     assembly = base.decode(linked.bytes_at(images[0], lo, hi - lo), lo, decoder)
-    if profile in ('discovery', 'context', 'registers', 'live', 'idt', 'apic'):
+    if profile in ('discovery', 'context', 'registers', 'live', 'idt', 'apic', 'contract'):
         capture = assembly[lo + len(setup)]
         require(capture.raw == b'\x89\x1d' + struct.pack(
             '<i', names['owner_boot_meta'] - capture.following), 'Multiboot EBX capture')
     caller = linked.CallerAnalyzer(base, assembly, lo, hi, native, exports, names)
     boot = caller.function(lo + len(setup), 0, False)
     initial_calls = {}
-    if profile in ('context', 'registers', 'live', 'idt', 'apic'):
+    if profile in ('context', 'registers', 'live', 'idt', 'apic', 'contract'):
         for key in ('hia_owner_boot_prepare', 'hia_owner_lease_initialize', 'hia_owner_boot_commit'):
             site, = [call for call in boot['calls'] if call['target'] == names[key]]
             require(site['caller_debt'] == 0, 'boot ownership stack')
             initial_calls[key] = 8 + native.function(names[key])['bytes']
-    if profile in ('idt', 'apic'):
+    if profile in ('idt', 'apic', 'contract'):
         for key, count_sites in (('hia_owner_idt_gate', 2), ('hia_owner_idt_publish', 1),
                                  ('hia_owner_idt_load', 1), ('hia_owner_idt_gs', 1)):
             sites = [call for call in boot['calls'] if call['target'] == names[key]]
@@ -402,7 +408,7 @@ def prove(folder):
             initial_calls[key] = 8 + native.function(names[key])['bytes']
         require(all(inst.operation not in ('lidt', 'wrmsr') for ip, inst in assembly.items()
                     if lo <= ip < names['owner_boot_prepared']), 'unexpected boot assembly publication')
-    if profile == 'apic':
+    if profile in ('apic', 'contract'):
         for key in ('hia_owner_apic_snapshot', 'hia_owner_mask_pic', 'hia_owner_apic_prepare'):
             site, = [call for call in boot['calls'] if call['target'] == names[key]]
             require(site['caller_debt'] == 0, 'APIC setup stack')
@@ -417,6 +423,15 @@ def prove(folder):
         expected_calls.add(publish.EXPORT)
     if count > 8:
         expected_calls.update(set(transition.EXPORTS) - {'hia_owner_release_close'})
+    if profile == 'contract':
+        expected_calls.add('hia_owner_irq_contract')
+        expected_records = b''.join(struct.pack('<4Q', names[f'task{i}_stack_top'], names[f'task{i}_loop'],
+                                                names[f'task{i}_end'], i) for i in (0, 1))
+        for image in images:
+            rodata = image['sections']['.rodata']
+            start = names['owner_frame_contracts'] - rodata['address']
+            require(start >= 0 and rodata['data'][start:start+64] == expected_records,
+                    'current-frame contract table differs')
     calls = callback['calls']
     require(len(calls) == len(expected_calls) and {c['target'] for c in calls} ==
             {names[key] for key in expected_calls} and all(c['caller_debt'] == 24 for c in calls),

@@ -1,0 +1,164 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0,f1)
+fn f0(slots:u64,raw:u64,table:u64,count:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slots:u64,raw:u64,table:u64,count:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  prior:u64 = int.sub.wrap(count,one)
+  task:u64 = bit.and(prior,one)
+  present:bool = compare.ne(count,zero)
+  branch present owner(slots,raw,table,count,prior,task,three,two,zero) fail()
+block owner(s:u64,r:u64,b:u64,c:u64,g:u64,i:u64,t:u64,m:u64,z:u64)
+  contract:u64 = call(s,r,b,i,t,m) {"function":"f2"}
+  ok:bool = compare.ne(contract,z)
+  branch ok generation(s,g,c,contract,z) fail()
+block generation(s1:u64,g1:u64,c1:u64,p1:u64,z1:u64)
+  counter:u64 = const() {"value":33104}
+  activeidx:u64 = const() {"value":16}
+  dispatchidx:u64 = const() {"value":128}
+  capturedidx:u64 = const() {"value":136}
+  prioridx:u64 = const() {"value":368}
+  countptr:u64 = int.sub.wrap(s1,counter)
+  activeptr:u64 = int.add.wrap(s1,activeidx)
+  dispatchptr:u64 = int.add.wrap(s1,dispatchidx)
+  capturedptr:u64 = int.add.wrap(s1,capturedidx)
+  priorptr:u64 = int.add.wrap(s1,prioridx)
+  ticks:u64 = x86.atomic.cmpxchg64(countptr,z1,z1)
+  active:u64 = x86.atomic.cmpxchg64(activeptr,z1,z1)
+  callback:u64 = x86.atomic.cmpxchg64(dispatchptr,z1,z1)
+  captured:u64 = x86.atomic.cmpxchg64(capturedptr,z1,z1)
+  before:u64 = x86.atomic.cmpxchg64(priorptr,z1,z1)
+  current:bool = compare.eq(active,g1)
+  stepped:bool = compare.eq(before,g1)
+  pending:bool = compare.eq(captured,g1)
+  counted:bool = compare.eq(ticks,c1)
+  armed:bool = compare.ne(callback,z1)
+  exact:bool = bool.and(current,stepped)
+  events:bool = bool.and(pending,counted)
+  live:bool = bool.and(events,armed)
+  valid:bool = bool.and(exact,live)
+  branch valid success(p1) fail()
+block success(record:u64)
+  ret(record)
+block fail()
+  none:u64 = const() {"value":0}
+  ret(none)
+end
+fn f1(slots:u64,raw:u64,table:u64,token:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slots:u64,raw:u64,table:u64,token:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  five:u64 = const() {"value":5}
+  seven:u64 = const() {"value":7}
+  phase:u64 = int.add.wrap(token,two)
+  first:bool = compare.eq(token,five)
+  branch first owner(slots,raw,table,zero,token,phase,zero) second(slots,raw,table,one,token,phase,zero,seven)
+block second(s0:u64,r0:u64,b0:u64,i0:u64,t0:u64,m0:u64,z0:u64,last:u64)
+  supported:bool = compare.eq(t0,last)
+  branch supported owner(s0,r0,b0,i0,t0,m0,z0) fail()
+block owner(s:u64,r:u64,b:u64,i:u64,t:u64,m:u64,z:u64)
+  contract:u64 = call(s,r,b,i,t,m) {"function":"f2"}
+  ok:bool = compare.ne(contract,z)
+  branch ok released(s,contract,z) fail()
+block released(s1:u64,p1:u64,z1:u64)
+  next:u64 = const() {"value":8}
+  slotidx:u64 = const() {"value":128}
+  ptr:u64 = int.add.wrap(s1,next)
+  dispatchptr:u64 = int.add.wrap(s1,slotidx)
+  fzero:u64 = x86.atomic.cmpxchg64(s1,z1,z1)
+  fone:u64 = x86.atomic.cmpxchg64(ptr,z1,z1)
+  callback:u64 = x86.atomic.cmpxchg64(dispatchptr,z1,z1)
+  both:u64 = bit.or(fzero,fone)
+  occupied:u64 = bit.or(both,callback)
+  detached:bool = compare.eq(occupied,z1)
+  branch detached success(p1) fail()
+block success(record:u64)
+  ret(record)
+block fail()
+  none:u64 = const() {"value":0}
+  ret(none)
+end
+fn f2(slots:u64,raw:u64,table:u64,task:u64,token:u64,phase:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slots:u64,raw:u64,table:u64,task:u64,token:u64,phase:u64)
+  zero:u64 = const() {"value":0}
+  top:u64 = const() {"value":1073741424}
+  bottom:u64 = const() {"value":1118552}
+  mask:u64 = const() {"value":4095}
+  target:u64 = const() {"value":344}
+  narrow:u64 = const() {"value":7}
+  low:u64 = bit.and(slots,mask)
+  offset:u64 = bit.and(table,narrow)
+  upper:bool = compare.le(slots,top)
+  lower:bool = compare.gt(slots,bottom)
+  aligned:bool = compare.eq(low,target)
+  packed:bool = compare.eq(offset,zero)
+  span:bool = bool.and(upper,lower)
+  placement:bool = bool.and(aligned,packed)
+  valid:bool = bool.and(span,placement)
+  branch valid bounds(slots,raw,table,task,token,phase) fail()
+block bounds(s:u64,r:u64,b:u64,i:u64,t:u64,m:u64)
+  mindelta:u64 = const() {"value":69976}
+  maxdelta:u64 = const() {"value":65944}
+  first:u64 = const() {"value":16744}
+  stride:u64 = const() {"value":16400}
+  lowptr:u64 = int.sub.wrap(s,mindelta)
+  highptr:u64 = int.sub.wrap(s,maxdelta)
+  base:u64 = int.sub.wrap(s,first)
+  step:u64 = int.mul.wrap(i,stride)
+  expected:u64 = int.add.wrap(base,step)
+  above:bool = compare.ge(b,lowptr)
+  below:bool = compare.le(b,highptr)
+  same:bool = compare.eq(expected,r)
+  range:bool = bool.and(above,below)
+  safe:bool = bool.and(range,same)
+  branch safe lease(s,b,i,t,m) fail()
+block lease(s1:u64,b1:u64,i1:u64,t1:u64,m1:u64)
+  z:u64 = const() {"value":0}
+  delta0:u64 = const() {"value":16584}
+  delta1:u64 = const() {"value":184}
+  top0:u64 = int.sub.wrap(s1,delta0)
+  top1:u64 = int.sub.wrap(s1,delta1)
+  off288:u64 = const() {"value":288}
+  ptr288:u64 = int.add.wrap(s1,off288)
+  read288:u64 = x86.atomic.cmpxchg64(ptr288,z,z)
+  delta288:u64 = int.sub.wrap(read288,top0)
+  bad288:u64 = bit.or(z,delta288)
+  off296:u64 = const() {"value":296}
+  ptr296:u64 = int.add.wrap(s1,off296)
+  read296:u64 = x86.atomic.cmpxchg64(ptr296,z,z)
+  delta296:u64 = int.sub.wrap(read296,top1)
+  bad296:u64 = bit.or(bad288,delta296)
+  off320:u64 = const() {"value":320}
+  ptr320:u64 = int.add.wrap(s1,off320)
+  read320:u64 = x86.atomic.cmpxchg64(ptr320,z,z)
+  delta320:u64 = int.sub.wrap(read320,t1)
+  bad320:u64 = bit.or(bad296,delta320)
+  off344:u64 = const() {"value":344}
+  ptr344:u64 = int.add.wrap(s1,off344)
+  read344:u64 = x86.atomic.cmpxchg64(ptr344,z,z)
+  delta344:u64 = int.sub.wrap(read344,t1)
+  bad344:u64 = bit.or(bad320,delta344)
+  off352:u64 = const() {"value":352}
+  ptr352:u64 = int.add.wrap(s1,off352)
+  read352:u64 = x86.atomic.cmpxchg64(ptr352,z,z)
+  delta352:u64 = int.sub.wrap(read352,m1)
+  bad352:u64 = bit.or(bad344,delta352)
+  off360:u64 = const() {"value":360}
+  ptr360:u64 = int.add.wrap(s1,off360)
+  read360:u64 = x86.atomic.cmpxchg64(ptr360,z,z)
+  delta360:u64 = int.sub.wrap(read360,z)
+  bad360:u64 = bit.or(bad352,delta360)
+  ready:bool = compare.eq(bad360,z)
+  branch ready select(b1,i1) fail()
+block select(b2:u64,i2:u64)
+  width:u64 = const() {"value":32}
+  shift:u64 = int.mul.wrap(i2,width)
+  record:u64 = int.add.wrap(b2,shift)
+  ret(record)
+block fail()
+  none:u64 = const() {"value":0}
+  ret(none)
+end
