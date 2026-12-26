@@ -1,0 +1,112 @@
+fn f6(cpu:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(cpu:u64)
+  zero:u64 = const() {"value":0}
+  last:u64 = const() {"value":3}
+  msr:u32 = const() {"value":27}
+  ap:u64 = const() {"value":4276094976}
+  local:u64 = const() {"value":4276092960}
+  factor:u64 = const() {"value":16777216}
+  flag:u64 = const() {"value":512}
+  first:u64 = const() {"value":4195840}
+  stride:u64 = const() {"value":8192}
+  status:u64 = x86.rflags.read()
+  active:u64 = bit.and(status,flag)
+  mode:u64 = x86.msr.read(msr)
+  raw:u32 = x86.mmio.read32(local)
+  actual:u64 = int.cast(raw) {"mode":"wrap"}
+  expected:u64 = int.mul.wrap(cpu,factor)
+  offset:u64 = int.mul.wrap(cpu,stride)
+  region:u64 = int.add.wrap(first,offset)
+  boot:bool = compare.eq(cpu,zero)
+  bsp:u64 = const() {"value":4276095232}
+  required:u64 = select(boot,bsp,ap)
+  fits:bool = compare.le(cpu,last)
+  disabled:bool = compare.eq(active,zero)
+  enabled:bool = compare.eq(mode,required)
+  same:bool = compare.eq(actual,expected)
+  apic:bool = bool.and(enabled,same)
+  allowed:bool = bool.and(disabled,fits)
+  accepted:bool = bool.and(allowed,apic)
+  result:u64 = select(accepted,region,zero)
+  ret(result)
+end
+block enter(base:u64,prior:u64,z:u64)
+  one:u64 = const() {"value":1}
+  budget:u64 = const() {"value":10000000}
+  goal:u64 = int.add.wrap(prior,one)
+  observed:u64 = x86.atomic.cmpxchg64(base,z,z)
+  fresh:bool = compare.eq(observed,prior)
+  branch fresh arm(base,goal,one,z,budget,prior) fail()
+block arm(region_ptr:u64,finish_count:u64,ms:u64,empty:u64,cycles:u64,before:u64)
+  outcome:u64 = call(region_ptr,before) {"function":"f52"}
+  started:bool = compare.eq(outcome,ms)
+  branch started enable(region_ptr,finish_count,ms,empty,cycles) fail()
+block inspect(base:u64,id:u64,fp:u64,z:u64)
+  isr_reg:u64 = const() {"value":4276093200}
+  low:u64 = const() {"value":65536}
+  status:u32 = x86.mmio.read32(isr_reg)
+  bits:u64 = int.cast(status) {"mode":"wrap"}
+  expected:u64 = int.shl.checked(low,id)
+  pool:u64 = const() {"value":4681728}
+  width:u64 = const() {"value":69632}
+  step:u64 = const() {"value":1}
+  limit:u64 = const() {"value":24}
+  prior:u64 = x86.atomic.cmpxchg64(base,z,z)
+  next:u64 = int.add.wrap(prior,step)
+  exact:bool = compare.eq(bits,expected)
+  room:bool = compare.lt(prior,limit)
+  allowed:bool = bool.and(exact,room)
+  branch allowed clock(base,id,fp,prior,pool,width,step,bits,next) fail()
+block clock(ga:u64,gc:u64,gf:u64,gr:u64,gb:u64,gn:u64,go:u64,gi:u64,gt:u64)
+  current:u64 = call(ga,gc,gr) {"function":"f53"}
+  synced:bool = compare.eq(current,gt)
+  branch synced task(ga,gc,gf,gr,gb,gn,go,gi) fail()
+block task(a:u64,c:u64,f:u64,r:u64,b:u64,n:u64,unit:u64,isr:u64)
+  mailbox:u64 = const() {"value":4197376}
+  extent2:u64 = const() {"value":1024}
+  claimed_state:u64 = const() {"value":2}
+  third:u64 = const() {"value":3}
+  blank:u64 = const() {"value":0}
+  primary:bool = compare.eq(c,blank)
+  secondary:bool = compare.eq(c,third)
+  relay:bool = bool.or(primary,secondary)
+  peer:u64 = bit.xor(c,unit)
+  state:u64 = select(relay,unit,claimed_state)
+  owner:u64 = select(relay,peer,c)
+  ticket:u64 = call(mailbox,extent2,c,owner,state) {"function":"f48"}
+  present:bool = compare.gt(ticket,unit)
+  branch present perform(a,c,f,r,b,n,ticket,isr,relay) fail()
+block perform(pa:u64,pc:u64,pf:u64,pr:u64,pb:u64,pn:u64,pk:u64,pi:u64,other:bool)
+  branch other arbitrate(pa,pc,pf,pr,pb,pn,pk,pi) schedule(pa,pc,pf,pr,pb,pn,pk,pi)
+block arbitrate(aa:u64,ac:u64,af:u64,ar:u64,ab:u64,an:u64,at:u64,ai:u64)
+  expired:u64 = const() {"value":2}
+  signaled:u64 = const() {"value":1}
+  result:u64 = call(ab,an,ac,at,at,af) {"function":"f9"}
+  wanted:u64 = bit.or(at,expired)
+  completion:u64 = bit.or(at,signaled)
+  due:bool = compare.eq(result,wanted)
+  posted:bool = compare.eq(result,completion)
+  woke:bool = bool.or(due,posted)
+  branch woke record(aa,ac,af,ar,at,result,ai) fail()
+block complete(mp:u64,mc:u64,mf:u64,mr:u64,mo:u64,mk:u64)
+  table:u64 = const() {"value":4197376}
+  bytes:u64 = const() {"value":1024}
+  next_state:u64 = const() {"value":2}
+  partner:u64 = const() {"value":3}
+  nothing:u64 = const() {"value":0}
+  original_cpu:bool = compare.eq(mc,nothing)
+  partner_cpu:bool = compare.eq(mc,partner)
+  resolver:bool = bool.or(original_cpu,partner_cpu)
+  opposite:u64 = bit.xor(mc,mo)
+  phase:u64 = select(resolver,mo,next_state)
+  task_cpu:u64 = select(resolver,opposite,mc)
+  committed:u64 = call(table,bytes,mc,task_cpu,mk,phase) {"function":"f49"}
+  published:bool = compare.eq(committed,mk)
+  branch published acknowledge(mp,mc,mf,mr,mo) fail()
+block route(source:u64,frame_ptr:u64,single:u64)
+  two:u64 = const() {"value":2}
+  ap1:bool = compare.eq(source,single)
+  ap2:bool = compare.eq(source,two)
+  receiver:bool = bool.or(ap1,ap2)
+  target:u64 = bit.xor(source,single)
+  branch receiver finish(frame_ptr) issue(target,frame_ptr)
