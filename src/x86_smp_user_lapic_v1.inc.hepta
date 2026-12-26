@@ -1,0 +1,113 @@
+fn f13(cpu:u64,boot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(cpu:u64,boot:u64)
+  spurious:u64 = const() {"value":4276093168}
+  tpr:u64 = const() {"value":4276093056}
+  lvt:u64 = const() {"value":4276093728}
+  initial:u64 = const() {"value":4276093824}
+  divide:u64 = const() {"value":4276093920}
+  start:u64 = const() {"value":48}
+  selected:u64 = int.add.wrap(cpu,start)
+  vector:u32 = int.cast(selected) {"mode":"wrap"}
+  enabled:u32 = const() {"value":511}
+  stopped:u32 = const() {"value":0}
+  by16:u32 = const() {"value":3}
+  ticks:u32 = const() {"value":250000}
+  zero:u64 = const() {"value":0}
+  long_ticks:u32 = const() {"value":500000}
+  first:bool = compare.ne(boot,zero)
+  count:u32 = select(first,long_ticks,ticks)
+  _ = x86.mmio.write32(spurious,enabled)
+  _ = x86.mmio.write32(initial,stopped)
+  _ = x86.mmio.write32(divide,by16)
+  _ = x86.mmio.write32(lvt,vector)
+  _ = x86.mmio.write32(initial,count)
+  live:u32 = x86.mmio.read32(spurious)
+  priority:u32 = x86.mmio.read32(tpr)
+  observed:u32 = x86.mmio.read32(initial)
+  result:u32 = x86.mmio.read32(lvt)
+  open:bool = compare.eq(live,enabled)
+  normal:bool = compare.eq(priority,stopped)
+  active:bool = compare.eq(observed,count)
+  programmed:bool = compare.eq(result,vector)
+  a:bool = bool.and(open,normal)
+  b:bool = bool.and(active,programmed)
+  correct:bool = bool.and(a,b)
+  one:u64 = const() {"value":1}
+  ok:u64 = select(correct,one,zero)
+  ret(ok)
+end
+fn f14(cpu:u64,prior:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(cpu:u64,prior:u64)
+  isr_reg:u64 = const() {"value":4276093200}
+  lvt:u64 = const() {"value":4276093728}
+  initial:u64 = const() {"value":4276093824}
+  current:u64 = const() {"value":4276093840}
+  divide:u64 = const() {"value":4276093920}
+  start:u64 = const() {"value":48}
+  low:u64 = const() {"value":65536}
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  by16:u32 = const() {"value":3}
+  ticks:u32 = const() {"value":250000}
+  long_ticks:u32 = const() {"value":500000}
+  stopped:u32 = const() {"value":0}
+  first:bool = compare.eq(prior,zero)
+  count:u32 = select(first,long_ticks,ticks)
+  mask:u64 = int.shl.checked(low,cpu)
+  expected:u64 = int.add.wrap(cpu,start)
+  vectors:u32 = x86.mmio.read32(isr_reg)
+  actual:u32 = x86.mmio.read32(lvt)
+  configured:u32 = x86.mmio.read32(initial)
+  elapsed:u32 = x86.mmio.read32(current)
+  divisor:u32 = x86.mmio.read32(divide)
+  bits:u64 = int.cast(vectors) {"mode":"wrap"}
+  observed:u64 = int.cast(actual) {"mode":"wrap"}
+  a:bool = compare.eq(bits,mask)
+  b:bool = compare.eq(observed,expected)
+  c:bool = compare.eq(configured,count)
+  d:bool = compare.eq(elapsed,stopped)
+  e:bool = compare.eq(divisor,by16)
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  all4:bool = bool.and(ab,cd)
+  valid:bool = bool.and(all4,e)
+  result:u64 = select(valid,one,zero)
+  ret(result)
+end
+fn f15(cpu:u64,terminal:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(cpu:u64,terminal:u64)
+  lvt:u64 = const() {"value":4276093728}
+  initial:u64 = const() {"value":4276093824}
+  eoi:u64 = const() {"value":4276093104}
+  isr:u64 = const() {"value":4276093200}
+  low:u64 = const() {"value":65584}
+  stopped:u32 = const() {"value":0}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  mask:u64 = int.add.wrap(cpu,low)
+  vector:u32 = int.cast(mask) {"mode":"wrap"}
+  _ = x86.mmio.write32(lvt,vector)
+  _ = x86.mmio.write32(initial,stopped)
+  _ = x86.mmio.write32(eoi,stopped)
+  after:u32 = x86.mmio.read32(lvt)
+  remaining:u32 = x86.mmio.read32(isr)
+  fixed:bool = compare.eq(after,vector)
+  done:bool = compare.eq(remaining,stopped)
+  valid:bool = bool.and(fixed,done)
+  branch valid decide(cpu,terminal,one,zero) fail()
+block decide(id:u64,finish:u64,unit:u64,z:u64)
+  last:bool = compare.eq(finish,unit)
+  branch last mark(unit,z) rearm(id,z)
+block mark(value:u64,empty:u64)
+  exit_flag:u64 = const() {"value":1073745936}
+  old:u64 = x86.atomic.cmpxchg64(exit_flag,empty,value)
+  fresh:bool = compare.eq(old,empty)
+  result:u64 = select(fresh,value,empty)
+  ret(result)
+block rearm(owner:u64,blank:u64)
+  started:u64 = call(owner,blank) {"function":"f13"}
+  ret(started)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
