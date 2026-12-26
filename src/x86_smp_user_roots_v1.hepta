@@ -1,0 +1,207 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(arena:u64,size:u64,cpu:u64,root_a:u64,root_b:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(arena:u64,size:u64,cpu:u64,root_a:u64,root_b:u64)
+  first:u64 = const() {"value":1}
+  last:u64 = const() {"value":2}
+  length:u64 = const() {"value":131072}
+  low:u64 = const() {"value":5111808}
+  page:u64 = const() {"value":4096}
+  delta:u64 = int.mul.wrap(cpu,length)
+  expected:u64 = int.add.wrap(low,delta)
+  target_a:u64 = int.add.wrap(expected,page)
+  target_b:u64 = int.add.wrap(target_a,page)
+  above:bool = compare.ge(cpu,first)
+  below:bool = compare.le(cpu,last)
+  base:bool = compare.eq(arena,expected)
+  extent:bool = compare.eq(size,length)
+  correct_a:bool = compare.eq(root_a,target_a)
+  correct_b:bool = compare.eq(root_b,target_b)
+  owner:bool = bool.and(above,below)
+  region:bool = bool.and(base,extent)
+  roots:bool = bool.and(correct_a,correct_b)
+  local:bool = bool.and(owner,region)
+  valid:bool = bool.and(local,roots)
+  branch valid inspect(arena,cpu,root_a,root_b) fail()
+block inspect(area:u64,id:u64,a:u64,b:u64)
+  mask:u64 = const() {"value":512}
+  zero:u64 = const() {"value":0}
+  kernel:u64 = const() {"value":4464640}
+  efer:u32 = const() {"value":3221225600}
+  nx:u64 = const() {"value":3328}
+  apic:u64 = const() {"value":4276092960}
+  high:u64 = const() {"value":16777216}
+  current:u64 = x86.cr3.read()
+  mode:u64 = x86.msr.read(efer)
+  flags:u64 = x86.rflags.read()
+  enabled:u64 = bit.and(flags,mask)
+  raw:u32 = x86.mmio.read32(apic)
+  actual:u64 = int.cast(raw) {"mode":"wrap"}
+  required:u64 = int.mul.wrap(id,high)
+  current_ok:bool = compare.eq(current,kernel)
+  mode_ok:bool = compare.eq(mode,nx)
+  if_ok:bool = compare.eq(enabled,zero)
+  id_ok:bool = compare.eq(actual,required)
+  context:bool = bool.and(current_ok,mode_ok)
+  processor:bool = bool.and(if_ok,id_ok)
+  safe:bool = bool.and(context,processor)
+  branch safe scan(area,a,b) fail()
+block scan(p:u64,x:u64,y:u64)
+  words:u64 = const() {"value":16384}
+  one:u64 = const() {"value":1}
+  inherited:u64 = call() {"function":"f3"}
+  empty:u64 = call(p,words) {"function":"f2"}
+  both:u64 = bit.and(inherited,empty)
+  ok:bool = compare.eq(both,one)
+  branch ok build(x,y,one) fail()
+block build(alpha:u64,beta:u64,unit:u64)
+  made_a:u64 = call(alpha) {"function":"f1"}
+  made_b:u64 = call(beta) {"function":"f1"}
+  pair:u64 = bit.and(made_a,made_b)
+  complete:bool = compare.eq(pair,unit)
+  branch complete activate(alpha) fail()
+block activate(root:u64)
+  _ = x86.cr3.write(root)
+  observed:u64 = x86.cr3.read()
+  same:bool = compare.eq(observed,root)
+  branch same finish(observed) fail()
+block finish(result:u64)
+  ret(result)
+block fail()
+  refused:u64 = const() {"value":0}
+  ret(refused)
+end
+fn f1(root:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(root:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  word:u64 = const() {"value":8}
+  two:u64 = const() {"value":16}
+  three:u64 = const() {"value":24}
+  writable:u64 = const() {"value":7}
+  bit_nx:u64 = const() {"value":63}
+  nx:u64 = int.shl.checked(one,bit_nx)
+  private:u64 = bit.or(nx,writable)
+  stride:u64 = const() {"value":8192}
+  offset:u64 = const() {"value":81920}
+  ram:u64 = const() {"value":4472835}
+  apic:u64 = const() {"value":4476931}
+  text:u64 = const() {"value":1638405}
+  pdpt:u64 = int.add.wrap(root,offset)
+  pd:u64 = int.add.wrap(pdpt,stride)
+  pt:u64 = int.add.wrap(pd,stride)
+  data:u64 = int.add.wrap(pt,stride)
+  stack:u64 = int.add.wrap(data,stride)
+  data_slot:u64 = int.add.wrap(pt,word)
+  stack_slot:u64 = int.add.wrap(pt,two)
+  pd_slot:u64 = int.add.wrap(pdpt,word)
+  cpu_slot:u64 = int.add.wrap(pdpt,three)
+  data_page:u64 = bit.or(data,private)
+  stack_page:u64 = bit.or(stack,private)
+  pt_page:u64 = bit.or(pt,writable)
+  pd_page:u64 = bit.or(pd,writable)
+  pdpt_page:u64 = bit.or(pdpt,writable)
+  code_old:u64 = x86.atomic.cmpxchg64(pt,zero,text)
+  data_old:u64 = x86.atomic.cmpxchg64(data_slot,zero,data_page)
+  stack_old:u64 = x86.atomic.cmpxchg64(stack_slot,zero,stack_page)
+  pt_old:u64 = x86.atomic.cmpxchg64(pd,zero,pt_page)
+  ram_old:u64 = x86.atomic.cmpxchg64(pdpt,zero,ram)
+  pd_old:u64 = x86.atomic.cmpxchg64(pd_slot,zero,pd_page)
+  cpu_old:u64 = x86.atomic.cmpxchg64(cpu_slot,zero,apic)
+  previous:u64 = x86.atomic.cmpxchg64(root,zero,pdpt_page)
+  leaves:u64 = bit.or(data_old,stack_old)
+  user:u64 = bit.or(leaves,code_old)
+  supervisor:u64 = bit.or(ram_old,cpu_old)
+  mid:u64 = bit.or(pd_old,pt_old)
+  tree:u64 = bit.or(mid,previous)
+  mappings:u64 = bit.or(user,supervisor)
+  conflict:u64 = bit.or(mappings,tree)
+  built:bool = compare.eq(conflict,zero)
+  result:u64 = select(built,one,zero)
+  ret(result)
+end
+fn f2(ptr:u64,count:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(ptr:u64,count:u64)
+  blank:u64 = const() {"value":0}
+  first:u64 = const() {"value":1}
+  width:u64 = const() {"value":8}
+  jump check(ptr,count,blank,first,width)
+block check(p:u64,n:u64,z:u64,inc:u64,step:u64)
+  value:u64 = x86.atomic.cmpxchg64(p,z,z)
+  clean:bool = compare.eq(value,z)
+  branch clean next(p,n,z,inc,step) fail()
+block next(base:u64,left:u64,nil:u64,unit:u64,bytes:u64)
+  after:u64 = int.add.wrap(base,bytes)
+  remain:u64 = int.sub.wrap(left,unit)
+  more:bool = compare.ne(remain,nil)
+  branch more check(after,remain,nil,unit,bytes) finish(unit)
+block finish(result:u64)
+  ret(result)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
+fn f3() -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start()
+  pointer:u64 = const() {"value":32}
+  leaf:u64 = const() {"value":96}
+  top_slot:u64 = const() {"value":4464640}
+  top_entry:u64 = const() {"value":4468739}
+  top_ok:u64 = call(top_slot,top_entry,pointer) {"function":"f4"}
+  top_next:u64 = const() {"value":4464648}
+  top_words:u64 = const() {"value":511}
+  top_clear:u64 = call(top_next,top_words) {"function":"f2"}
+  ram_slot:u64 = const() {"value":4468736}
+  ram_entry:u64 = const() {"value":4472835}
+  ram_ok:u64 = call(ram_slot,ram_entry,pointer) {"function":"f4"}
+  ram_next:u64 = const() {"value":4468744}
+  ram_words:u64 = const() {"value":2}
+  ram_clear:u64 = call(ram_next,ram_words) {"function":"f2"}
+  cpu_slot:u64 = const() {"value":4468760}
+  cpu_entry:u64 = const() {"value":4476931}
+  cpu_ok:u64 = call(cpu_slot,cpu_entry,pointer) {"function":"f4"}
+  cpu_next:u64 = const() {"value":4468768}
+  cpu_words:u64 = const() {"value":508}
+  cpu_clear:u64 = call(cpu_next,cpu_words) {"function":"f2"}
+  code_slot:u64 = const() {"value":4472832}
+  code_entry:u64 = const() {"value":131}
+  code_ok:u64 = call(code_slot,code_entry,leaf) {"function":"f4"}
+  other_slot:u64 = const() {"value":4472840}
+  other_entry:u64 = const() {"value":2097283}
+  other_ok:u64 = call(other_slot,other_entry,leaf) {"function":"f4"}
+  data_slot:u64 = const() {"value":4472848}
+  data_entry:u64 = const() {"value":4194435}
+  data_ok:u64 = call(data_slot,data_entry,leaf) {"function":"f4"}
+  data_next:u64 = const() {"value":4472856}
+  data_words:u64 = const() {"value":1012}
+  data_clear:u64 = call(data_next,data_words) {"function":"f2"}
+  lapic_slot:u64 = const() {"value":4480952}
+  lapic_entry:u64 = const() {"value":4276093083}
+  lapic_ok:u64 = call(lapic_slot,lapic_entry,leaf) {"function":"f4"}
+  lapic_next:u64 = const() {"value":4480960}
+  lapic_words:u64 = const() {"value":8}
+  lapic_clear:u64 = call(lapic_next,lapic_words) {"function":"f2"}
+  with_top_clear:u64 = bit.and(top_ok,top_clear)
+  with_ram_ok:u64 = bit.and(with_top_clear,ram_ok)
+  with_ram_clear:u64 = bit.and(with_ram_ok,ram_clear)
+  with_cpu_ok:u64 = bit.and(with_ram_clear,cpu_ok)
+  with_cpu_clear:u64 = bit.and(with_cpu_ok,cpu_clear)
+  with_code_ok:u64 = bit.and(with_cpu_clear,code_ok)
+  with_other_ok:u64 = bit.and(with_code_ok,other_ok)
+  with_data_ok:u64 = bit.and(with_other_ok,data_ok)
+  with_data_clear:u64 = bit.and(with_data_ok,data_clear)
+  with_lapic_ok:u64 = bit.and(with_data_clear,lapic_ok)
+  with_lapic_clear:u64 = bit.and(with_lapic_ok,lapic_clear)
+  ret(with_lapic_clear)
+end
+fn f4(slot:u64,entry:u64,hardware:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slot:u64,entry:u64,hardware:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  before:u64 = x86.atomic.cmpxchg64(slot,zero,zero)
+  flags:u64 = bit.and(before,hardware)
+  plain:u64 = int.sub.wrap(before,flags)
+  equal:bool = compare.eq(plain,entry)
+  result:u64 = select(equal,one,zero)
+  ret(result)
+end
