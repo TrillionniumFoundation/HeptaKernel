@@ -15,9 +15,10 @@ from disk_init_boot_observe import require
 from hia_link_views_support import GuardedView
 
 
-def suite(output, compiler):
-    fn = vectors.compile_owner(output, compiler)
-    expected = struct.pack("<5Q", 160, 0x600000, 4096, 0x400070, 126864)
+def suite(output, compiler, *, stop=False):
+    fn = vectors.compile_owner(output, compiler, stop=stop)
+    expected = (struct.pack("<4Q", 0x400070, 512, 0x4c14a0, 16) if stop else
+                struct.pack("<5Q", 160, 0x600000, 4096, 0x400070, 126864))
     accepted = refused = 0
     for guard in (False, True):
         for bit in range(-1, 64):
@@ -34,12 +35,14 @@ def suite(output, compiler):
                     refused += 1
             finally:
                 view.close()
-    return dict(status="PASS", accepted=accepted, extent_refusals=refused, object_sha256=vectors.OBJECT,
+    return dict(status="PASS", accepted=accepted, extent_refusals=refused, object_sha256=vectors.STOP_OBJECT if stop else vectors.OBJECT,
                 guest_executions=0)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bootstrap-compiler", required=True, type=Path)
+    parser.add_argument("--stop", action="store_true")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        print(json.dumps(suite(Path(tmp), parser.parse_args().bootstrap_compiler), sort_keys=True))
+        print(json.dumps(suite(Path(tmp), args.bootstrap_compiler, stop=args.stop), sort_keys=True))

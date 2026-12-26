@@ -1,0 +1,24 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_stop_vector)
+fn native_disk_init_stop_vector(out:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(out:mutbuf)
+  size:usize = buffer.len(out)
+  needed:usize = const() {"value":32}
+  valid:bool = compare.eq(size,needed)
+  branch valid publish(out) invalid()
+block publish(table:mutbuf)
+  runtime_base:u64 = const() {"value":4194416}
+  runtime_size:u64 = const() {"value":512}
+  receipt_base:u64 = const() {"value":4986016}
+  receipt_size:u64 = const() {"value":16}
+  start_at:usize = const() {"value":0}
+  runtime_len:usize = call(table,start_at,runtime_base) {"function":"entry_vector_store"}
+  receipt_at:usize = call(table,runtime_len,runtime_size) {"function":"entry_vector_store"}
+  receipt_len:usize = call(table,receipt_at,receipt_base) {"function":"entry_vector_store"}
+  next:usize = call(table,receipt_len,receipt_size) {"function":"entry_vector_store"}
+  written:u64 = int.cast(next) {"mode":"wrap"}
+  ret(written)
+block invalid()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+end

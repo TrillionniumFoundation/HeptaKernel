@@ -52,15 +52,24 @@ def check(module, views, tag, code=71, diagnostic=72, response=73, count=74, siz
         struct.pack_into("<QQ", state, 16, phase, code)
         struct.pack_into("<Q", state, 120, 1)
         struct.pack_into("<QQ", output, 0, (count + 1) & MASK, result)
-    observed = fn(runtime.address, sizes[0], receipt.address, sizes[1], incoming, tag)
+    if len(fn.argtypes) == 3:
+        data = struct.pack("<4Q", runtime.address, sizes[0], receipt.address, sizes[1])
+        vector = GuardedView(data, readonly=True, guard_end=bool(incoming & 1))
+        try:
+            observed = fn(vector.address, incoming, tag)
+            vector.check(data)
+        finally:
+            vector.close()
+    else:
+        observed = fn(runtime.address, sizes[0], receipt.address, sizes[1], incoming, tag)
     require(observed == result and calls.value == len(expected) and
             [list(row) for row in trace[:calls.value]] == expected, "fault or report arguments differ")
     runtime.check(bytes(state))
     receipt.check(bytes(output))
 
 
-def compiler_controls(compiler, output):
-    data = owner.SOURCE.read_bytes()
+def compiler_controls(compiler, output, vector):
+    data = owner.source(vector)
     changes = []
     for terminal in (owner.contract.CAPTURE, owner.contract.REPORT):
         name = terminal.encode()
@@ -69,6 +78,10 @@ def compiler_controls(compiler, output):
     changes += [(b"effects(privilege,read,write,trap)", b"effects(privilege,read,trap)"),
                 (b"effects(privilege,trap)", b"effects(privilege,write,trap)"),
                 (b"u64,u64,u64", b"u64,u64,usize"), (b"(u64,u64)", b"(usize,u64)")]
+    if vector:
+        changes += [(b"hepta.hia.program.stopvector.v1", b"hepta.hia.program.faultcall.v1"),
+                    (b"status:u64,returned:u64", b"status:usize,returned:u64"),
+                    (b"status:u64,returned:u64", b"status:u64,returned:u32")]
     for index, (old, new) in enumerate(changes):
         require(old in data and old != new, "unchanged compiler control")
         proc = subprocess.run([compiler.resolve()], input=data.replace(old, new), cwd=output,
@@ -78,13 +91,15 @@ def compiler_controls(compiler, output):
 
 
 def suite(output, args):
-    obj = owner.compile_owner(output, args.faultcall_compiler)
+    vector = args.stopvector_compiler is not None
+    compiler = args.stopvector_compiler or args.faultcall_compiler
+    obj = owner.compile_owner(output, compiler, vector=vector)
     library = output / "faultcall.so"
     run("cc", "-O2", "-shared", "-fPIC", "-Wall", "-Wextra", "-Werror", "-Wl,-z,defs,-Bsymbolic",
         "-o", library, STUB, obj)
     lib = C.CDLL(str(library))
     fn = getattr(lib, owner.contract.SYMBOL)
-    fn.argtypes = [C.c_void_p, C.c_size_t] * 2 + [C.c_uint64] * 2
+    fn.argtypes = ([C.c_void_p] if vector else [C.c_void_p, C.c_size_t] * 2) + [C.c_uint64] * 2
     fn.restype = C.c_uint64
     cases = dict(accepted=0, extents=0, invalid_tags=0)
     for guard_end in (True, False):
@@ -104,13 +119,15 @@ def suite(output, args):
         finally:
             for view in views:
                 view.close()
-    cases["compiler_refusals"] = compiler_controls(args.faultcall_compiler, output)
+    cases["compiler_refusals"] = compiler_controls(compiler, output, vector)
     return dict(status="PASS", cases=cases, total=sum(cases.values()), object_sha256=digest(obj),
                 privileged_host_executions=0)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--faultcall-compiler", type=Path, required=True)
+    profile = parser.add_mutually_exclusive_group(required=True)
+    profile.add_argument("--faultcall-compiler", type=Path)
+    profile.add_argument("--stopvector-compiler", type=Path)
     with tempfile.TemporaryDirectory() as tmp:
         print(json.dumps(suite(Path(tmp), parser.parse_args()), sort_keys=True))
