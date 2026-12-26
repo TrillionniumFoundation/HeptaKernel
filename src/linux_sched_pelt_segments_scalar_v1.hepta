@@ -1,0 +1,20 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_pelt_segments_scalar_v1)
+import native_linux_sched_pelt_decay_scalar_v1(u64,u64) -> (u64) effects(trap)
+fn native_linux_sched_pelt_segments_scalar_v1(n:u64,d1:u32,d3:u32) -> (u32) effects(trap) entry(start)
+block start(n:u64,d1:u32,d3:u32)
+  d1wide:u64 = int.cast(d1) {"mode":"wrap"}
+  d3wide:u64 = int.cast(d3) {"mode":"wrap"}
+  maximum:u64 = const() {"value":47742}
+  unit:u64 = const() {"value":1024}
+  first:u64 = call(d1wide,n) {"function":"native_linux_sched_pelt_decay_scalar_v1"}
+  max_decay:u64 = call(maximum,n) {"function":"native_linux_sched_pelt_decay_scalar_v1"}
+  leftover:u64 = int.sub.wrap(maximum,max_decay)
+  c2:u64 = int.sub.wrap(leftover,unit)
+  partial:u64 = int.add.wrap(first,c2)
+  total:u64 = int.add.wrap(partial,d3wide)
+  mask32:u64 = const() {"value":4294967295}
+  result:u64 = bit.and(total,mask32)
+  result32:u32 = int.cast(result) {"mode":"wrap"}
+  ret(result32)
+end

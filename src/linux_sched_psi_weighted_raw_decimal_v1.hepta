@@ -1,0 +1,184 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_psi_weighted_raw_decimal_v1)
+import native_linux_sched_psi_weighted_sample_lp64_v1(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_linux_sched_psi_avgs_lp64_v2(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_linux_sched_psi_fields_lp64_v1(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_linux_sched_psi_decimal_values_v1(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_linux_sched_psi_weighted_raw_decimal_v1(input:readbuf,scratch:mutbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,scratch:mutbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  sl:usize = buffer.len(scratch)
+  ol:usize = buffer.len(output)
+  insz:usize = const() {"value":184}
+  worksz:usize = const() {"value":184}
+  outsz:usize = const() {"value":128}
+  a:bool = compare.eq(il,insz)
+  b:bool = compare.eq(sl,worksz)
+  c:bool = compare.eq(ol,outsz)
+  ab:bool = bool.and(a,b)
+  shape:bool = bool.and(ab,c)
+  branch shape preflight(input,scratch,output) invalid()
+block preflight(src:readbuf,work:mutbuf,dst:mutbuf)
+  mpos:u64 = const() {"value":160}
+  ppos:u64 = const() {"value":168}
+  missed:u64 = call(src,mpos) {"function":"plf_read"}
+  period:u64 = call(src,ppos) {"function":"plf_read"}
+  mask:u64 = const() {"value":4294967295}
+  zero:u64 = const() {"value":0}
+  mw:bool = compare.le(missed,mask)
+  low:u64 = bit.and(period,mask)
+  pd:bool = compare.ne(low,zero)
+  ok:bool = bool.and(mw,pd)
+  branch ok weighted(src,work,dst) invalid()
+block weighted(wsrc:readbuf,wwork:mutbuf,wdst:mutbuf)
+  wa:usize = const() {"value":0}
+  wl:usize = const() {"value":136}
+  wrsz:usize = const() {"value":24}
+  request:readbuf = borrow.read_range(wsrc,wa,wl)
+  reply:mutbuf = borrow.mut_range(wwork,wa,wrsz)
+  rc:u64 = call(request,reply) {"function":"native_linux_sched_psi_weighted_sample_lp64_v1"}
+  _ = loan.end(reply)
+  _ = loan.end(request)
+  wzero:u64 = const() {"value":0}
+  wok:bool = compare.eq(rc,wzero)
+  branch wok ema(wsrc,wwork,wdst) invalid()
+block ema(esrc:readbuf,ework:mutbuf,edst:mutbuf)
+  ra0:u64 = const() {"value":136}
+  v0:u64 = call(esrc,ra0) {"function":"plf_read"}
+  wp0:u64 = const() {"value":24}
+  wr0:u32 = call(ework,wp0,v0) {"function":"plf_write"}
+  ra1:u64 = const() {"value":144}
+  v1:u64 = call(esrc,ra1) {"function":"plf_read"}
+  wp1:u64 = const() {"value":32}
+  wr1:u32 = call(ework,wp1,v1) {"function":"plf_write"}
+  ra2:u64 = const() {"value":152}
+  v2:u64 = call(esrc,ra2) {"function":"plf_read"}
+  wp2:u64 = const() {"value":40}
+  wr2:u32 = call(ework,wp2,v2) {"function":"plf_write"}
+  ra3:u64 = const() {"value":160}
+  v3:u64 = call(esrc,ra3) {"function":"plf_read"}
+  wp3:u64 = const() {"value":48}
+  wr3:u32 = call(ework,wp3,v3) {"function":"plf_write"}
+  ra4:usize = const() {"value":16}
+  rs4:usize = const() {"value":8}
+  rr4:readbuf = borrow.read_range(ework,ra4,rs4)
+  rz4:u64 = const() {"value":0}
+  v4:u64 = call(rr4,rz4) {"function":"plf_read"}
+  _ = loan.end(rr4)
+  wp4:u64 = const() {"value":56}
+  wr4:u32 = call(ework,wp4,v4) {"function":"plf_write"}
+  ra5:u64 = const() {"value":168}
+  v5:u64 = call(esrc,ra5) {"function":"plf_read"}
+  wp5:u64 = const() {"value":64}
+  wr5:u32 = call(ework,wp5,v5) {"function":"plf_write"}
+  ea:usize = const() {"value":24}
+  el:usize = const() {"value":48}
+  eo:usize = const() {"value":72}
+  es:usize = const() {"value":24}
+  ereq:readbuf = borrow.read_range(ework,ea,el)
+  eres:mutbuf = borrow.mut_range(ework,eo,es)
+  erc:u64 = call(ereq,eres) {"function":"native_linux_sched_psi_avgs_lp64_v2"}
+  _ = loan.end(eres)
+  _ = loan.end(ereq)
+  ez:u64 = const() {"value":0}
+  eok:bool = compare.eq(erc,ez)
+  branch eok fields(esrc,ework,edst) invalid()
+block fields(fsrc:readbuf,fwork:mutbuf,fdst:mutbuf)
+  fra0:usize = const() {"value":72}
+  frs0:usize = const() {"value":8}
+  frr0:readbuf = borrow.read_range(fwork,fra0,frs0)
+  frz0:u64 = const() {"value":0}
+  fv0:u64 = call(frr0,frz0) {"function":"plf_read"}
+  _ = loan.end(frr0)
+  fwp0:u64 = const() {"value":96}
+  fwr0:u32 = call(fwork,fwp0,fv0) {"function":"plf_write"}
+  fra1:usize = const() {"value":80}
+  frs1:usize = const() {"value":8}
+  frr1:readbuf = borrow.read_range(fwork,fra1,frs1)
+  frz1:u64 = const() {"value":0}
+  fv1:u64 = call(frr1,frz1) {"function":"plf_read"}
+  _ = loan.end(frr1)
+  fwp1:u64 = const() {"value":104}
+  fwr1:u32 = call(fwork,fwp1,fv1) {"function":"plf_write"}
+  fra2:usize = const() {"value":88}
+  frs2:usize = const() {"value":8}
+  frr2:readbuf = borrow.read_range(fwork,fra2,frs2)
+  frz2:u64 = const() {"value":0}
+  fv2:u64 = call(frr2,frz2) {"function":"plf_read"}
+  _ = loan.end(frr2)
+  fwp2:u64 = const() {"value":112}
+  fwr2:u32 = call(fwork,fwp2,fv2) {"function":"plf_write"}
+  total_at:u64 = const() {"value":176}
+  total:u64 = call(fsrc,total_at) {"function":"plf_read"}
+  tp:u64 = const() {"value":120}
+  tw:u32 = call(fwork,tp,total) {"function":"plf_write"}
+  fa:usize = const() {"value":96}
+  fl:usize = const() {"value":32}
+  fo:usize = const() {"value":128}
+  fs:usize = const() {"value":56}
+  freq:readbuf = borrow.read_range(fwork,fa,fl)
+  fres:mutbuf = borrow.mut_range(fwork,fo,fs)
+  frc:u64 = call(freq,fres) {"function":"native_linux_sched_psi_fields_lp64_v1"}
+  _ = loan.end(fres)
+  _ = loan.end(freq)
+  fz:u64 = const() {"value":0}
+  fok:bool = compare.eq(frc,fz)
+  branch fok render(fwork,fdst) invalid()
+block render(rwork:mutbuf,rout:mutbuf)
+  ra:usize = const() {"value":128}
+  rl:usize = const() {"value":56}
+  rreq:readbuf = borrow.read_range(rwork,ra,rl)
+  result:u64 = call(rreq,rout) {"function":"native_linux_sched_psi_decimal_values_v1"}
+  _ = loan.end(rreq)
+  ret(result)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn plf_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn plf_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end

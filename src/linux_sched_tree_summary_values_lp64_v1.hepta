@@ -1,0 +1,216 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_tree_summary_values_lp64_v1)
+fn native_linux_sched_tree_summary_values_lp64_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":136}
+  so:usize = const() {"value":48}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  ok:bool = bool.and(iok,ook)
+  branch ok decode(input,output) invalid()
+block decode(di:readbuf,do:mutbuf)
+  p0:u64 = const() {"value":0}
+  vr:u64 = call(di,p0) {"function":"pick_read"}
+  p1:u64 = const() {"value":8}
+  slice:u64 = call(di,p1) {"function":"pick_read"}
+  p2:u64 = const() {"value":16}
+  oldv:u64 = call(di,p2) {"function":"pick_read"}
+  p3:u64 = const() {"value":24}
+  oldmin:u64 = call(di,p3) {"function":"pick_read"}
+  p4:u64 = const() {"value":32}
+  oldmax:u64 = call(di,p4) {"function":"pick_read"}
+  p5:u64 = const() {"value":40}
+  lp:u64 = call(di,p5) {"function":"pick_read"}
+  p6:u64 = const() {"value":48}
+  lv:u64 = call(di,p6) {"function":"pick_read"}
+  p7:u64 = const() {"value":56}
+  lm:u64 = call(di,p7) {"function":"pick_read"}
+  p8:u64 = const() {"value":64}
+  lx:u64 = call(di,p8) {"function":"pick_read"}
+  p9:u64 = const() {"value":72}
+  rp:u64 = call(di,p9) {"function":"pick_read"}
+  p10:u64 = const() {"value":80}
+  rv:u64 = call(di,p10) {"function":"pick_read"}
+  p11:u64 = const() {"value":88}
+  rm:u64 = call(di,p11) {"function":"pick_read"}
+  p12:u64 = const() {"value":96}
+  rx:u64 = call(di,p12) {"function":"pick_read"}
+  p13:u64 = const() {"value":104}
+  exit:u64 = call(di,p13) {"function":"pick_read"}
+  p14:u64 = const() {"value":112}
+  root:u64 = call(di,p14) {"function":"pick_read"}
+  p15:u64 = const() {"value":120}
+  curr:u64 = call(di,p15) {"function":"pick_read"}
+  p16:u64 = const() {"value":128}
+  cs:u64 = call(di,p16) {"function":"pick_read"}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  lpok:bool = compare.le(lp,one)
+  rpok:bool = compare.le(rp,one)
+  exitok:bool = compare.le(exit,one)
+  rootok:bool = compare.le(root,one)
+  currok:bool = compare.le(curr,two)
+  both:bool = bool.and(lpok,rpok)
+  both2:bool = bool.and(exitok,rootok)
+  four:bool = bool.and(both,both2)
+  valid:bool = bool.and(four,currok)
+  branch valid eval(di,do) invalid()
+block eval(ei:readbuf,eo:mutbuf)
+  ep0:u64 = const() {"value":0}
+  evr:u64 = call(ei,ep0) {"function":"pick_read"}
+  ep1:u64 = const() {"value":8}
+  eslice:u64 = call(ei,ep1) {"function":"pick_read"}
+  ep2:u64 = const() {"value":16}
+  eoldv:u64 = call(ei,ep2) {"function":"pick_read"}
+  ep3:u64 = const() {"value":24}
+  eoldmin:u64 = call(ei,ep3) {"function":"pick_read"}
+  ep4:u64 = const() {"value":32}
+  eoldmax:u64 = call(ei,ep4) {"function":"pick_read"}
+  ep5:u64 = const() {"value":40}
+  elp:u64 = call(ei,ep5) {"function":"pick_read"}
+  ep6:u64 = const() {"value":48}
+  elv:u64 = call(ei,ep6) {"function":"pick_read"}
+  ep7:u64 = const() {"value":56}
+  elm:u64 = call(ei,ep7) {"function":"pick_read"}
+  ep8:u64 = const() {"value":64}
+  elx:u64 = call(ei,ep8) {"function":"pick_read"}
+  ep9:u64 = const() {"value":72}
+  erp:u64 = call(ei,ep9) {"function":"pick_read"}
+  ep10:u64 = const() {"value":80}
+  erv:u64 = call(ei,ep10) {"function":"pick_read"}
+  ep11:u64 = const() {"value":88}
+  erm:u64 = call(ei,ep11) {"function":"pick_read"}
+  ep12:u64 = const() {"value":96}
+  erx:u64 = call(ei,ep12) {"function":"pick_read"}
+  ep14:u64 = const() {"value":112}
+  eroot:u64 = call(ei,ep14) {"function":"pick_read"}
+  ep15:u64 = const() {"value":120}
+  ecurr:u64 = call(ei,ep15) {"function":"pick_read"}
+  ep16:u64 = const() {"value":128}
+  ecs:u64 = call(ei,ep16) {"function":"pick_read"}
+  r_v:u64 = call(erp,evr,erv) {"function":"summary_minvr"}
+  new_v:u64 = call(elp,r_v,elv) {"function":"summary_minvr"}
+  r_min:u64 = call(erp,eslice,erm) {"function":"summary_min"}
+  new_min:u64 = call(elp,r_min,elm) {"function":"summary_min"}
+  r_max:u64 = call(erp,eslice,erx) {"function":"summary_max"}
+  new_max:u64 = call(elp,r_max,elx) {"function":"summary_max"}
+  evok:bool = compare.eq(eoldv,new_v)
+  eminok:bool = compare.eq(eoldmin,new_min)
+  emaxok:bool = compare.eq(eoldmax,new_max)
+  eqmin:bool = bool.and(evok,eminok)
+  all:bool = bool.and(eqmin,emaxok)
+  zero:u64 = const() {"value":0}
+  one_e:u64 = const() {"value":1}
+  two_e:u64 = const() {"value":2}
+  max_e:u64 = const() {"value":18446744073709551615}
+  unchanged:u64 = call(all,one_e,zero) {"function":"summary_choose"}
+  active:bool = compare.eq(ecurr,two_e)
+  base_min:u64 = call(active,ecs,max_e) {"function":"summary_choose"}
+  base_max:u64 = call(active,ecs,zero) {"function":"summary_choose"}
+  queue_min:u64 = call(eroot,base_min,new_min) {"function":"summary_min"}
+  queue_max:u64 = call(eroot,base_max,new_max) {"function":"summary_max"}
+  q0:u64 = const() {"value":0}
+  x0:u32 = call(eo,q0,new_v) {"function":"pick_write"}
+  q1:u64 = const() {"value":8}
+  x1:u32 = call(eo,q1,new_min) {"function":"pick_write"}
+  q2:u64 = const() {"value":16}
+  x2:u32 = call(eo,q2,new_max) {"function":"pick_write"}
+  q3:u64 = const() {"value":24}
+  x3:u32 = call(eo,q3,unchanged) {"function":"pick_write"}
+  q4:u64 = const() {"value":32}
+  x4:u32 = call(eo,q4,queue_min) {"function":"pick_write"}
+  q5:u64 = const() {"value":40}
+  x5:u32 = call(eo,q5,queue_max) {"function":"pick_write"}
+  ret(zero)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn summary_choose(c:bool,a:u64,b:u64) -> (u64) effects() entry(start)
+block start(c:bool,a:u64,b:u64)
+  branch c yes(a) no(b)
+block yes(y:u64)
+  ret(y)
+block no(n:u64)
+  ret(n)
+end
+fn summary_minvr(present:u64,base:u64,child:u64) -> (u64) effects() entry(start)
+block start(present:u64,base:u64,child:u64)
+  zero:u64 = const() {"value":0}
+  has:bool = compare.ne(present,zero)
+  diff:u64 = int.sub.wrap(base,child)
+  sign:u64 = const() {"value":9223372036854775808}
+  nonzero:bool = compare.ne(diff,zero)
+  pos:bool = compare.lt(diff,sign)
+  better:bool = bool.and(nonzero,pos)
+  take:bool = bool.and(has,better)
+  result:u64 = call(take,child,base) {"function":"summary_choose"}
+  ret(result)
+end
+fn summary_min(present:u64,base:u64,child:u64) -> (u64) effects() entry(start)
+block start(present:u64,base:u64,child:u64)
+  zero:u64 = const() {"value":0}
+  has:bool = compare.ne(present,zero)
+  better:bool = compare.lt(child,base)
+  take:bool = bool.and(has,better)
+  result:u64 = call(take,child,base) {"function":"summary_choose"}
+  ret(result)
+end
+fn summary_max(present:u64,base:u64,child:u64) -> (u64) effects() entry(start)
+block start(present:u64,base:u64,child:u64)
+  zero:u64 = const() {"value":0}
+  has:bool = compare.ne(present,zero)
+  better:bool = compare.gt(child,base)
+  take:bool = bool.and(has,better)
+  result:u64 = call(take,child,base) {"function":"summary_choose"}
+  ret(result)
+end
+fn pick_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn pick_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end

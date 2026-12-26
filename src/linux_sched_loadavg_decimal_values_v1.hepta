@@ -1,0 +1,146 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_loadavg_decimal_values_v1)
+import native_linux_num_to_str_at_v1(mutbuf,u64,u64,u64) -> (u64) effects(write,trap)
+fn native_linux_sched_loadavg_decimal_values_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":48}
+  so:usize = const() {"value":72}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  shape:bool = bool.and(iok,ook)
+  branch shape check(input,output) invalid()
+block check(src:readbuf,dst:mutbuf)
+  p0:u64 = const() {"value":0}
+  v0:u64 = call(src,p0) {"function":"plf_read"}
+  p1:u64 = const() {"value":8}
+  v1:u64 = call(src,p1) {"function":"plf_read"}
+  p2:u64 = const() {"value":16}
+  v2:u64 = call(src,p2) {"function":"plf_read"}
+  p3:u64 = const() {"value":24}
+  v3:u64 = call(src,p3) {"function":"plf_read"}
+  p4:u64 = const() {"value":32}
+  v4:u64 = call(src,p4) {"function":"plf_read"}
+  p5:u64 = const() {"value":40}
+  v5:u64 = call(src,p5) {"function":"plf_read"}
+  maxfrac:u64 = const() {"value":99}
+  ok1:bool = compare.le(v1,maxfrac)
+  ok3:bool = compare.le(v3,maxfrac)
+  ok5:bool = compare.le(v5,maxfrac)
+  ok13:bool = bool.and(ok1,ok3)
+  okall:bool = bool.and(ok13,ok5)
+  branch okall render(dst,v0,v1,v2,v3,v4,v5) invalid()
+block render(buf:mutbuf,n0:u64,n1:u64,n2:u64,n3:u64,n4:u64,n5:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  ten:u64 = const() {"value":10}
+  lim:u64 = const() {"value":20}
+  dot:u8 = const() {"value":46}
+  space:u8 = const() {"value":32}
+  ascii0:u8 = const() {"value":48}
+  len0:u64 = call(buf,zero,n0,lim) {"function":"native_linux_num_to_str_at_v1"}
+  a0:u64 = int.add.wrap(zero,len0)
+  ad0:usize = int.cast(a0) {"mode":"wrap"}
+  _ = buffer.store(buf,ad0,dot)
+  b0:u64 = int.add.wrap(a0,one)
+  small0:bool = compare.lt(n1,ten)
+  branch small0 pad0(buf,b0,n1,n2,n3,n4,n5) emit0(buf,b0,n1,n2,n3,n4,n5)
+block pad0(pb0:mutbuf,pp0:u64,pn0:u64,pr0_2:u64,pr0_3:u64,pr0_4:u64,pr0_5:u64)
+  off0:usize = int.cast(pp0) {"mode":"wrap"}
+  pzero0:u8 = const() {"value":48}
+  _ = buffer.store(pb0,off0,pzero0)
+  pone0:u64 = const() {"value":1}
+  nxt0:u64 = int.add.wrap(pp0,pone0)
+  jump emit0(pb0,nxt0,pn0,pr0_2,pr0_3,pr0_4,pr0_5)
+block emit0(eb0:mutbuf,ep0:u64,en0:u64,r0_2:u64,r0_3:u64,r0_4:u64,r0_5:u64)
+  e_lim0:u64 = const() {"value":20}
+  e_len0:u64 = call(eb0,ep0,en0,e_lim0) {"function":"native_linux_num_to_str_at_v1"}
+  e_end0:u64 = int.add.wrap(ep0,e_len0)
+  esp0:u8 = const() {"value":32}
+  ea0:usize = int.cast(e_end0) {"mode":"wrap"}
+  _ = buffer.store(eb0,ea0,esp0)
+  eo0:u64 = const() {"value":1}
+  e_next0:u64 = int.add.wrap(e_end0,eo0)
+  jump pair1(eb0,e_next0,r0_2,r0_3,r0_4,r0_5)
+block pair1(buf1:mutbuf,pos1:u64,q2:u64,q3:u64,q4:u64,q5:u64)
+  one1:u64 = const() {"value":1}
+  ten1:u64 = const() {"value":10}
+  lim1:u64 = const() {"value":20}
+  dot1:u8 = const() {"value":46}
+  len1:u64 = call(buf1,pos1,q2,lim1) {"function":"native_linux_num_to_str_at_v1"}
+  a1:u64 = int.add.wrap(pos1,len1)
+  ad1:usize = int.cast(a1) {"mode":"wrap"}
+  _ = buffer.store(buf1,ad1,dot1)
+  b1:u64 = int.add.wrap(a1,one1)
+  small1:bool = compare.lt(q3,ten1)
+  branch small1 pad1(buf1,b1,q3,q4,q5) emit1(buf1,b1,q3,q4,q5)
+block pad1(pb1:mutbuf,pp1:u64,pn1:u64,pr1_4:u64,pr1_5:u64)
+  off1:usize = int.cast(pp1) {"mode":"wrap"}
+  pzero1:u8 = const() {"value":48}
+  _ = buffer.store(pb1,off1,pzero1)
+  pone1:u64 = const() {"value":1}
+  nxt1:u64 = int.add.wrap(pp1,pone1)
+  jump emit1(pb1,nxt1,pn1,pr1_4,pr1_5)
+block emit1(eb1:mutbuf,ep1:u64,en1:u64,r1_4:u64,r1_5:u64)
+  e_lim1:u64 = const() {"value":20}
+  e_len1:u64 = call(eb1,ep1,en1,e_lim1) {"function":"native_linux_num_to_str_at_v1"}
+  e_end1:u64 = int.add.wrap(ep1,e_len1)
+  esp1:u8 = const() {"value":32}
+  ea1:usize = int.cast(e_end1) {"mode":"wrap"}
+  _ = buffer.store(eb1,ea1,esp1)
+  eo1:u64 = const() {"value":1}
+  e_next1:u64 = int.add.wrap(e_end1,eo1)
+  jump pair2(eb1,e_next1,r1_4,r1_5)
+block pair2(buf2:mutbuf,pos2:u64,z4:u64,z5:u64)
+  one2:u64 = const() {"value":1}
+  ten2:u64 = const() {"value":10}
+  lim2:u64 = const() {"value":20}
+  dot2:u8 = const() {"value":46}
+  len2:u64 = call(buf2,pos2,z4,lim2) {"function":"native_linux_num_to_str_at_v1"}
+  a2:u64 = int.add.wrap(pos2,len2)
+  ad2:usize = int.cast(a2) {"mode":"wrap"}
+  _ = buffer.store(buf2,ad2,dot2)
+  b2:u64 = int.add.wrap(a2,one2)
+  small2:bool = compare.lt(z5,ten2)
+  branch small2 pad2(buf2,b2,z5) emit2(buf2,b2,z5)
+block pad2(pb2:mutbuf,pp2:u64,pn2:u64)
+  off2:usize = int.cast(pp2) {"mode":"wrap"}
+  pzero2:u8 = const() {"value":48}
+  _ = buffer.store(pb2,off2,pzero2)
+  pone2:u64 = const() {"value":1}
+  nxt2:u64 = int.add.wrap(pp2,pone2)
+  jump emit2(pb2,nxt2,pn2)
+block emit2(eb2:mutbuf,ep2:u64,en2:u64)
+  e_lim2:u64 = const() {"value":20}
+  e_len2:u64 = call(eb2,ep2,en2,e_lim2) {"function":"native_linux_num_to_str_at_v1"}
+  e_end2:u64 = int.add.wrap(ep2,e_len2)
+  ret(e_end2)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn plf_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end

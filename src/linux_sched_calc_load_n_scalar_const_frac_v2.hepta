@@ -1,0 +1,39 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_calc_load_n_scalar_lp64_v1)
+import native_linux_sched_calc_load_scalar_lp64_v1(u64,u64,u64) -> (u64) effects(trap)
+fn native_linux_sched_calc_load_n_scalar_lp64_v1(load:u64,exp:u64,active:u64,count:u32) -> (u64) effects(trap) entry(start)
+block start(load:u64,exp:u64,active:u64,count:u32)
+  wide:u64 = int.cast(count) {"mode":"wrap"}
+  init:u64 = const() {"value":2048}
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(wide,zero)
+  branch empty done(load,active,init) loop(load,active,exp,wide,init)
+block loop(ll:u64,la:u64,lx:u64,ln:u64,lr:u64)
+  one_l:u64 = const() {"value":1}
+  masked:u64 = bit.and(ln,one_l)
+  odd:bool = compare.eq(masked,one_l)
+  branch odd multiply(ll,la,lx,ln,lr) advance(ll,la,lx,ln,lr)
+block multiply(ml:u64,ma:u64,mx:u64,mn:u64,mr:u64)
+  half_m:u64 = const() {"value":1024}
+  frac_m:u64 = const() {"value":11}
+  prod_m:u64 = int.mul.wrap(mr,mx)
+  rounded_m:u64 = int.add.wrap(prod_m,half_m)
+  new_r:u64 = int.shr.checked(rounded_m,frac_m)
+  jump advance(ml,ma,mx,mn,new_r)
+block advance(al:u64,aa:u64,ax:u64,an:u64,ar:u64)
+  one_a:u64 = const() {"value":1}
+  zero_a:u64 = const() {"value":0}
+  smaller:u64 = int.shr.checked(an,one_a)
+  finished:bool = compare.eq(smaller,zero_a)
+  branch finished done(al,aa,ar) square(al,aa,ax,smaller,ar)
+block square(sl:u64,sa:u64,sx:u64,sn:u64,sr:u64)
+  half_s:u64 = const() {"value":1024}
+  frac_s:u64 = const() {"value":11}
+  prod_s:u64 = int.mul.wrap(sx,sx)
+  rounded_s:u64 = int.add.wrap(prod_s,half_s)
+  squared:u64 = int.shr.checked(rounded_s,frac_s)
+  jump loop(sl,sa,squared,sn,sr)
+block done(dl:u64,da:u64,fixed:u64)
+  result:u64 = call(dl,fixed,da) {"function":"native_linux_sched_calc_load_scalar_lp64_v1"}
+  ret(result)
+end

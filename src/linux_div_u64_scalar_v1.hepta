@@ -1,0 +1,17 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_div_u64_scalar_v1,native_linux_div_u64_remainder_scalar_v1)
+fn native_linux_div_u64_scalar_v1(dividend:u64,divisor:u32) -> (u64) effects(trap) entry(start)
+block start(dividend:u64,divisor:u32)
+  d:u64 = int.cast(divisor) {"mode":"wrap"}
+  q:u64 = int.div.checked(dividend,d)
+  ret(q)
+end
+fn native_linux_div_u64_remainder_scalar_v1(dividend:u64,divisor:u32) -> (u32) effects(trap) entry(start)
+block start(dividend:u64,divisor:u32)
+  d:u64 = int.cast(divisor) {"mode":"wrap"}
+  q:u64 = int.div.checked(dividend,d)
+  product:u64 = int.mul.wrap(q,d)
+  r:u64 = int.sub.wrap(dividend,product)
+  rem:u32 = int.cast(r) {"mode":"wrap"}
+  ret(rem)
+end

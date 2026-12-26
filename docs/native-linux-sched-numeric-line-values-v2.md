@@ -1,0 +1,11 @@
+# One native shared decimal line body, two ordinary validated numeric profiles
+
+The new native module exports two supplied-byte numeric renderers, neither of which reads real system data:
+- `native_linux_sched_stat_tick_line_v2(readbuf,mutbuf)->u64`: the earlier copied aggregate tick profile (exact 88 bytes, ten u64 values and the original validated static delimiters).
+- `native_linux_sched_supplied_count_line_v1(readbuf,mutbuf)->u64`: a separate copied eleven-number count profile (exact 99 bytes, eleven u64 values and exact original static delimiter bytes `softirq \0 \0`). The label is static data only, not any real interrupt or CPU access.
+
+Both require disjoint supplied views and output cap<=65,536. They independently verify exact input size, cap and every static delimiter byte before invoking one common internal native line body with their fixed profile constants. The body executes the same actual checked immutable range borrows/loan ends, native shared decimal V2 calls and final typed seq_putc call for both profiles; three actual PLT32 relocations serve the common implementation. Invalid preflight returns unsigned -EINVAL and zero writes. Valid calls preserve the original count and exact partial writes, including capacity saturation, and do not NUL terminate. Prior standalone tick V1, test-only count chain, and all historical receipts remain unchanged.
+
+1,282 complete caller-buffer comparisons against pinned original C and independent reference: 737 tick V1/V2 original equivalence rows, 545 copied raw numerical count→new native count line rows. The earlier count arithmetic candidate supplies actual counted values; no interrupt data is read. 831 capacity-count rows include fit/overflow. Twenty-two shape/literal refusals preserve all bytes. Two missing-provider genuine link failures and one compiled same common final-character mutant detected by both native exports pass. Two cold sets of all native objects and shared links match; all external #438 source/object pins remain the exact prior V2 lock, no duplicated decimal algorithm. No actual kernel replacement or live behavior is claimed.
+
+Replay: `tests/test_linux_sched_numeric_line_values_v2_native.py --compiler <pin> --build <empty-dir> --original <pinned-stat-source> --decimal-root <exact-#438-checkout>`.

@@ -1,0 +1,279 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_entity_place_values_lp64_v1)
+fn native_linux_sched_entity_place_values_lp64_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":104}
+  so:usize = const() {"value":64}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  ok:bool = bool.and(iok,ook)
+  branch ok decode(input,output) invalid()
+block decode(di:readbuf,do:mutbuf)
+  p8:u64 = const() {"value":8}
+  p16:u64 = const() {"value":16}
+  p24:u64 = const() {"value":24}
+  p32:u64 = const() {"value":32}
+  p48:u64 = const() {"value":48}
+  p64:u64 = const() {"value":64}
+  p72:u64 = const() {"value":72}
+  p96:u64 = const() {"value":96}
+  n:u64 = call(di,p8) {"function":"delta_read"}
+  flags:u64 = call(di,p16) {"function":"delta_read"}
+  features:u64 = call(di,p24) {"function":"delta_read"}
+  vlag:u64 = call(di,p32) {"function":"delta_read"}
+  rel:u64 = call(di,p48) {"function":"delta_read"}
+  base:u64 = call(di,p64) {"function":"delta_read"}
+  curflag:u64 = call(di,p72) {"function":"delta_read"}
+  shift:u64 = call(di,p96) {"function":"delta_read"}
+  m32:u64 = const() {"value":4294967295}
+  m63:u64 = const() {"value":9223372036854775807}
+  maxflag:u64 = const() {"value":3}
+  maxfeat:u64 = const() {"value":7}
+  maxcur:u64 = const() {"value":2}
+  maxshift:u64 = const() {"value":10}
+  one:u64 = const() {"value":1}
+  nok:bool = compare.le(n,m32)
+  fok:bool = compare.le(flags,maxflag)
+  featok:bool = compare.le(features,maxfeat)
+  rok:bool = compare.le(rel,one)
+  bok:bool = compare.le(base,m63)
+  curok:bool = compare.le(curflag,maxcur)
+  shok:bool = compare.le(shift,maxshift)
+  a:bool = bool.and(nok,fok)
+  b:bool = bool.and(featok,rok)
+  c:bool = bool.and(bok,curok)
+  d:bool = bool.and(a,b)
+  e:bool = bool.and(c,shok)
+  valid:bool = bool.and(d,e)
+  branch valid select(di,do,n,flags,features,vlag,base,curflag,shift) invalid()
+block select(ei:readbuf,eo:mutbuf,en:u64,ef:u64,efe:u64,ev:u64,eb:u64,ec:u64,esh:u64)
+  two_e:u64 = const() {"value":2}
+  one_e:u64 = const() {"value":1}
+  zero_e:u64 = const() {"value":0}
+  m32_e:u64 = const() {"value":4294967295}
+  queued_mask:u64 = bit.and(ef,two_e)
+  queued:bool = compare.ne(queued_mask,zero_e)
+  decreased:u64 = int.sub.wrap(en,one_e)
+  n32:u64 = bit.and(decreased,m32_e)
+  actual_n:u64 = call(queued,n32,en) {"function":"group_choose"}
+  lag_mask:u64 = bit.and(efe,one_e)
+  lagfeat:bool = compare.ne(lag_mask,zero_e)
+  has_queued:bool = compare.ne(actual_n,zero_e)
+  has_lag:bool = compare.ne(ev,zero_e)
+  both_e:bool = bool.and(lagfeat,has_queued)
+  active:bool = bool.and(both_e,has_lag)
+  branch active load(ei,eo,actual_n,ev,eb,ec,esh) finalize(ei,eo,actual_n,zero_e,zero_e)
+block load(li:readbuf,lo:mutbuf,ln:u64,lv:u64,lb:u64,lc:u64,ls:u64)
+  two_l:u64 = const() {"value":2}
+  current:bool = compare.eq(lc,two_l)
+  branch current add_cur(li,lo,ln,lv,lb,ls) calc_weight(li,lo,ln,lv,lb,ls)
+block add_cur(ci:readbuf,co:mutbuf,cn:u64,cv:u64,cb:u64,cs:u64)
+  p80:u64 = const() {"value":80}
+  raw:u64 = call(ci,p80) {"function":"delta_read"}
+  weight:u64 = call(raw,cs) {"function":"avg_weight"}
+  max_c:u64 = const() {"value":9223372036854775807}
+  remaining:u64 = int.sub.wrap(max_c,cb)
+  fits:bool = compare.le(weight,remaining)
+  branch fits add_ok(ci,co,cn,cv,cb,cs,weight) invalid()
+block add_ok(ai:readbuf,ao:mutbuf,an:u64,av:u64,ab:u64,ash:u64,aw:u64)
+  newbase:u64 = int.add.wrap(ab,aw)
+  jump calc_weight(ai,ao,an,av,newbase,ash)
+block calc_weight(wi:readbuf,wo:mutbuf,wn:u64,wv:u64,wb:u64,ws:u64)
+  p88:u64 = const() {"value":88}
+  raw_w:u64 = call(wi,p88) {"function":"delta_read"}
+  ew:u64 = call(raw_w,ws) {"function":"avg_weight"}
+  max_w:u64 = const() {"value":9223372036854775807}
+  ew_ok:bool = compare.le(ew,max_w)
+  zero_w:u64 = const() {"value":0}
+  one_w:u64 = const() {"value":1}
+  empty:bool = compare.eq(wb,zero_w)
+  denom:u64 = call(empty,one_w,wb) {"function":"group_choose"}
+  branch ew_ok guard_product(wi,wo,wn,wv,denom,ew) invalid()
+block guard_product(gi:readbuf,go:mutbuf,gn:u64,gv:u64,gd:u64,gw:u64)
+  sign:u64 = const() {"value":9223372036854775808}
+  max_g:u64 = const() {"value":9223372036854775807}
+  zero_g:u64 = const() {"value":0}
+  neg:bool = compare.le(sign,gv)
+  negated:u64 = int.sub.wrap(zero_g,gv)
+  mag:u64 = call(neg,negated,gv) {"function":"group_choose"}
+  cap:u64 = call(neg,sign,max_g) {"function":"group_choose"}
+  limit:u64 = call(cap,mag) {"function":"delta_quotient"}
+  fits_g:bool = compare.le(gw,limit)
+  branch fits_g correct(gi,go,gn,gv,gd,gw) invalid()
+block correct(xi:readbuf,xo:mutbuf,xn:u64,xv:u64,xd:u64,xw:u64)
+  product:u64 = int.mul.wrap(xv,xw)
+  correction:u64 = call(product,xd) {"function":"signed_div"}
+  new_lag:u64 = int.add.wrap(xv,correction)
+  sign_x:u64 = const() {"value":9223372036854775808}
+  sign_v:bool = compare.le(sign_x,xv)
+  sign_c:bool = compare.le(sign_x,correction)
+  sign_n:bool = compare.le(sign_x,new_lag)
+  same_x:bool = compare.eq(sign_v,sign_c)
+  diff_x:bool = compare.ne(sign_v,sign_n)
+  overflow:bool = bool.and(same_x,diff_x)
+  update:bool = compare.gt(xw,xd)
+  is_min:bool = compare.eq(new_lag,sign_x)
+  neg_overflow:bool = bool.and(update,is_min)
+  invalid_x:bool = bool.or(overflow,neg_overflow)
+  zero_x:u64 = const() {"value":0}
+  one_x:u64 = const() {"value":1}
+  update_u:u64 = call(update,one_x,zero_x) {"function":"group_choose"}
+  branch invalid_x invalid() finalize(xi,xo,xn,new_lag,update_u)
+block finalize(fi:readbuf,fo:mutbuf,fn:u64,fl:u64,fu:u64)
+  q0:u64 = const() {"value":0}
+  q16:u64 = const() {"value":16}
+  q24:u64 = const() {"value":24}
+  q40:u64 = const() {"value":40}
+  q48:u64 = const() {"value":48}
+  q56:u64 = const() {"value":56}
+  avg_f:u64 = call(fi,q0) {"function":"delta_read"}
+  flags_f:u64 = call(fi,q16) {"function":"delta_read"}
+  features_f:u64 = call(fi,q24) {"function":"delta_read"}
+  deadline_f:u64 = call(fi,q40) {"function":"delta_read"}
+  rel_f:u64 = call(fi,q48) {"function":"delta_read"}
+  vslice:u64 = call(fi,q56) {"function":"delta_read"}
+  one_f:u64 = const() {"value":1}
+  two_f:u64 = const() {"value":2}
+  four_f:u64 = const() {"value":4}
+  vr:u64 = int.sub.wrap(avg_f,fl)
+  relmask:u64 = bit.and(features_f,two_f)
+  relfeat:bool = compare.ne(relmask,q0)
+  relbool:bool = compare.ne(rel_f,q0)
+  restore:bool = bool.and(relfeat,relbool)
+  initmask:u64 = bit.and(features_f,four_f)
+  initflag:u64 = bit.and(flags_f,one_f)
+  initfeat:bool = compare.ne(initmask,q0)
+  initial:bool = compare.ne(initflag,q0)
+  both_f:bool = bool.and(initfeat,initial)
+  half:u64 = int.shr.checked(vslice,one_f)
+  chosen:u64 = call(both_f,half,vslice) {"function":"group_choose"}
+  actual_slice:u64 = call(restore,vslice,chosen) {"function":"group_choose"}
+  computed:u64 = int.add.wrap(vr,actual_slice)
+  restored:u64 = int.add.wrap(vr,deadline_f)
+  newdeadline:u64 = call(restore,restored,computed) {"function":"group_choose"}
+  newrel:u64 = call(restore,q0,rel_f) {"function":"group_choose"}
+  upd:bool = compare.ne(fu,q0)
+  neg_lag:u64 = int.sub.wrap(q0,fl)
+  zero_delta:u64 = call(upd,neg_lag,q0) {"function":"group_choose"}
+  q8:u64 = const() {"value":8}
+  q32:u64 = const() {"value":32}
+  aa:u32 = call(fo,q0,vr) {"function":"delta_write"}
+  bb:u32 = call(fo,q8,newdeadline) {"function":"delta_write"}
+  cc:u32 = call(fo,q16,newrel) {"function":"delta_write"}
+  dd:u32 = call(fo,q24,fl) {"function":"delta_write"}
+  ee:u32 = call(fo,q32,fu) {"function":"delta_write"}
+  ff:u32 = call(fo,q40,zero_delta) {"function":"delta_write"}
+  gg:u32 = call(fo,q48,fn) {"function":"delta_write"}
+  hh:u32 = call(fo,q56,actual_slice) {"function":"delta_write"}
+  ret(q0)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn avg_weight(raw:u64,shift:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64,shift:u64)
+  zero:u64 = const() {"value":0}
+  two:u64 = const() {"value":2}
+  noshift:bool = compare.eq(shift,zero)
+  scaled:u64 = int.shr.checked(raw,shift)
+  low:bool = compare.lt(scaled,two)
+  floor:u64 = call(low,two,scaled) {"function":"group_choose"}
+  result:u64 = call(noshift,raw,floor) {"function":"group_choose"}
+  ret(result)
+end
+fn signed_div(v:u64,d:u64) -> (u64) effects(trap) entry(start)
+block start(v:u64,d:u64)
+  sign:u64 = const() {"value":9223372036854775808}
+  zero:u64 = const() {"value":0}
+  neg:bool = compare.le(sign,v)
+  negated:u64 = int.sub.wrap(zero,v)
+  abs:u64 = call(neg,negated,v) {"function":"group_choose"}
+  q:u64 = call(abs,d) {"function":"delta_quotient"}
+  nq:u64 = int.sub.wrap(zero,q)
+  result:u64 = call(neg,nq,q) {"function":"group_choose"}
+  ret(result)
+end
+fn group_choose(c:bool,a:u64,b:u64) -> (u64) effects() entry(start)
+block start(c:bool,a:u64,b:u64)
+  branch c yes(a) no(b)
+block yes(y:u64)
+  ret(y)
+block no(n:u64)
+  ret(n)
+end
+fn delta_quotient(n:u64,d:u64) -> (u64) effects(trap) entry(start)
+block start(n:u64,d:u64)
+  top:u64 = const() {"value":63}
+  zero:u64 = const() {"value":0}
+  jump loop(n,d,top,zero)
+block loop(rem:u64,divisor:u64,shift:u64,q:u64)
+  upper:u64 = int.shr.checked(rem,shift)
+  fits:bool = compare.le(divisor,upper)
+  branch fits take(rem,divisor,shift,q) advance(rem,divisor,shift,q)
+block take(tr:u64,td:u64,ts:u64,tq:u64)
+  scaled:u64 = int.shl.checked(td,ts)
+  rest:u64 = int.sub.wrap(tr,scaled)
+  one_t:u64 = const() {"value":1}
+  bit:u64 = int.shl.checked(one_t,ts)
+  added:u64 = bit.or(tq,bit)
+  jump advance(rest,td,ts,added)
+block advance(ar:u64,ad:u64,as:u64,aq:u64)
+  zero_a:u64 = const() {"value":0}
+  at_zero:bool = compare.eq(as,zero_a)
+  branch at_zero done(aq) next(ar,ad,as,aq)
+block next(nr:u64,nd:u64,ns:u64,nq:u64)
+  one_n:u64 = const() {"value":1}
+  smaller:u64 = int.sub.wrap(ns,one_n)
+  jump loop(nr,nd,smaller,nq)
+block done(answer:u64)
+  ret(answer)
+end
+fn delta_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn delta_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end

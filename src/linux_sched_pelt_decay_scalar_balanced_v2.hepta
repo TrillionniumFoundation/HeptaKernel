@@ -1,0 +1,256 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_pelt_decay_scalar_v1)
+fn native_linux_sched_pelt_decay_scalar_v1(cv:u64,cn:u64) -> (u64) effects(trap) entry(start)
+block start(cv:u64,cn:u64)
+  limit:u64 = const() {"value":2016}
+  range:bool = compare.le(cn,limit)
+  branch range compute(cv,cn) expired()
+block compute(dv:u64,dn:u64)
+  five:u64 = const() {"value":5}
+  thirty_one:u64 = const() {"value":31}
+  periods:u64 = int.shr.checked(dn,five)
+  remain:u64 = bit.and(dn,thirty_one)
+  shifted:u64 = int.shr.checked(dv,periods)
+  factor:u64 = call(remain) {"function":"decay_factor"}
+  mask32:u64 = const() {"value":4294967295}
+  shift32:u64 = const() {"value":32}
+  hi:u64 = int.shr.checked(shifted,shift32)
+  lo:u64 = bit.and(shifted,mask32)
+  prod_hi:u64 = int.mul.wrap(hi,factor)
+  prod_lo:u64 = int.mul.wrap(lo,factor)
+  carry:u64 = int.shr.checked(prod_lo,shift32)
+  result:u64 = int.add.wrap(prod_hi,carry)
+  ret(result)
+block expired()
+  z:u64 = const() {"value":0}
+  ret(z)
+end
+fn decay_factor(idx:u64) -> (u64) effects() entry(start)
+block start(idx:u64)
+  high:u64 = const() {"value":31}
+  ok:bool = compare.le(idx,high)
+  branch ok tree0_32(idx) impossible()
+block tree0_32(idx0_32:u64)
+  mid0_32:u64 = const() {"value":16}
+  left0_32:bool = compare.lt(idx0_32,mid0_32)
+  branch left0_32 tree0_16(idx0_32) tree16_32(idx0_32)
+block tree0_16(idx0_16:u64)
+  mid0_16:u64 = const() {"value":8}
+  left0_16:bool = compare.lt(idx0_16,mid0_16)
+  branch left0_16 tree0_8(idx0_16) tree8_16(idx0_16)
+block tree0_8(idx0_8:u64)
+  mid0_8:u64 = const() {"value":4}
+  left0_8:bool = compare.lt(idx0_8,mid0_8)
+  branch left0_8 tree0_4(idx0_8) tree4_8(idx0_8)
+block tree0_4(idx0_4:u64)
+  mid0_4:u64 = const() {"value":2}
+  left0_4:bool = compare.lt(idx0_4,mid0_4)
+  branch left0_4 tree0_2(idx0_4) tree2_4(idx0_4)
+block tree0_2(idx0_2:u64)
+  mid0_2:u64 = const() {"value":1}
+  left0_2:bool = compare.lt(idx0_2,mid0_2)
+  branch left0_2 value0() value1()
+block tree2_4(idx2_4:u64)
+  mid2_4:u64 = const() {"value":3}
+  left2_4:bool = compare.lt(idx2_4,mid2_4)
+  branch left2_4 value2() value3()
+block tree4_8(idx4_8:u64)
+  mid4_8:u64 = const() {"value":6}
+  left4_8:bool = compare.lt(idx4_8,mid4_8)
+  branch left4_8 tree4_6(idx4_8) tree6_8(idx4_8)
+block tree4_6(idx4_6:u64)
+  mid4_6:u64 = const() {"value":5}
+  left4_6:bool = compare.lt(idx4_6,mid4_6)
+  branch left4_6 value4() value5()
+block tree6_8(idx6_8:u64)
+  mid6_8:u64 = const() {"value":7}
+  left6_8:bool = compare.lt(idx6_8,mid6_8)
+  branch left6_8 value6() value7()
+block tree8_16(idx8_16:u64)
+  mid8_16:u64 = const() {"value":12}
+  left8_16:bool = compare.lt(idx8_16,mid8_16)
+  branch left8_16 tree8_12(idx8_16) tree12_16(idx8_16)
+block tree8_12(idx8_12:u64)
+  mid8_12:u64 = const() {"value":10}
+  left8_12:bool = compare.lt(idx8_12,mid8_12)
+  branch left8_12 tree8_10(idx8_12) tree10_12(idx8_12)
+block tree8_10(idx8_10:u64)
+  mid8_10:u64 = const() {"value":9}
+  left8_10:bool = compare.lt(idx8_10,mid8_10)
+  branch left8_10 value8() value9()
+block tree10_12(idx10_12:u64)
+  mid10_12:u64 = const() {"value":11}
+  left10_12:bool = compare.lt(idx10_12,mid10_12)
+  branch left10_12 value10() value11()
+block tree12_16(idx12_16:u64)
+  mid12_16:u64 = const() {"value":14}
+  left12_16:bool = compare.lt(idx12_16,mid12_16)
+  branch left12_16 tree12_14(idx12_16) tree14_16(idx12_16)
+block tree12_14(idx12_14:u64)
+  mid12_14:u64 = const() {"value":13}
+  left12_14:bool = compare.lt(idx12_14,mid12_14)
+  branch left12_14 value12() value13()
+block tree14_16(idx14_16:u64)
+  mid14_16:u64 = const() {"value":15}
+  left14_16:bool = compare.lt(idx14_16,mid14_16)
+  branch left14_16 value14() value15()
+block tree16_32(idx16_32:u64)
+  mid16_32:u64 = const() {"value":24}
+  left16_32:bool = compare.lt(idx16_32,mid16_32)
+  branch left16_32 tree16_24(idx16_32) tree24_32(idx16_32)
+block tree16_24(idx16_24:u64)
+  mid16_24:u64 = const() {"value":20}
+  left16_24:bool = compare.lt(idx16_24,mid16_24)
+  branch left16_24 tree16_20(idx16_24) tree20_24(idx16_24)
+block tree16_20(idx16_20:u64)
+  mid16_20:u64 = const() {"value":18}
+  left16_20:bool = compare.lt(idx16_20,mid16_20)
+  branch left16_20 tree16_18(idx16_20) tree18_20(idx16_20)
+block tree16_18(idx16_18:u64)
+  mid16_18:u64 = const() {"value":17}
+  left16_18:bool = compare.lt(idx16_18,mid16_18)
+  branch left16_18 value16() value17()
+block tree18_20(idx18_20:u64)
+  mid18_20:u64 = const() {"value":19}
+  left18_20:bool = compare.lt(idx18_20,mid18_20)
+  branch left18_20 value18() value19()
+block tree20_24(idx20_24:u64)
+  mid20_24:u64 = const() {"value":22}
+  left20_24:bool = compare.lt(idx20_24,mid20_24)
+  branch left20_24 tree20_22(idx20_24) tree22_24(idx20_24)
+block tree20_22(idx20_22:u64)
+  mid20_22:u64 = const() {"value":21}
+  left20_22:bool = compare.lt(idx20_22,mid20_22)
+  branch left20_22 value20() value21()
+block tree22_24(idx22_24:u64)
+  mid22_24:u64 = const() {"value":23}
+  left22_24:bool = compare.lt(idx22_24,mid22_24)
+  branch left22_24 value22() value23()
+block tree24_32(idx24_32:u64)
+  mid24_32:u64 = const() {"value":28}
+  left24_32:bool = compare.lt(idx24_32,mid24_32)
+  branch left24_32 tree24_28(idx24_32) tree28_32(idx24_32)
+block tree24_28(idx24_28:u64)
+  mid24_28:u64 = const() {"value":26}
+  left24_28:bool = compare.lt(idx24_28,mid24_28)
+  branch left24_28 tree24_26(idx24_28) tree26_28(idx24_28)
+block tree24_26(idx24_26:u64)
+  mid24_26:u64 = const() {"value":25}
+  left24_26:bool = compare.lt(idx24_26,mid24_26)
+  branch left24_26 value24() value25()
+block tree26_28(idx26_28:u64)
+  mid26_28:u64 = const() {"value":27}
+  left26_28:bool = compare.lt(idx26_28,mid26_28)
+  branch left26_28 value26() value27()
+block tree28_32(idx28_32:u64)
+  mid28_32:u64 = const() {"value":30}
+  left28_32:bool = compare.lt(idx28_32,mid28_32)
+  branch left28_32 tree28_30(idx28_32) tree30_32(idx28_32)
+block tree28_30(idx28_30:u64)
+  mid28_30:u64 = const() {"value":29}
+  left28_30:bool = compare.lt(idx28_30,mid28_30)
+  branch left28_30 value28() value29()
+block tree30_32(idx30_32:u64)
+  mid30_32:u64 = const() {"value":31}
+  left30_32:bool = compare.lt(idx30_32,mid30_32)
+  branch left30_32 value30() value31()
+block value0()
+  v0:u64 = const() {"value":4294967295}
+  ret(v0)
+block value1()
+  v1:u64 = const() {"value":4202935002}
+  ret(v1)
+block value2()
+  v2:u64 = const() {"value":4112874772}
+  ret(v2)
+block value3()
+  v3:u64 = const() {"value":4024744346}
+  ret(v3)
+block value4()
+  v4:u64 = const() {"value":3938502374}
+  ret(v4)
+block value5()
+  v5:u64 = const() {"value":3854108390}
+  ret(v5)
+block value6()
+  v6:u64 = const() {"value":3771522795}
+  ret(v6)
+block value7()
+  v7:u64 = const() {"value":3690706838}
+  ret(v7)
+block value8()
+  v8:u64 = const() {"value":3611622601}
+  ret(v8)
+block value9()
+  v9:u64 = const() {"value":3534232977}
+  ret(v9)
+block value10()
+  v10:u64 = const() {"value":3458501652}
+  ret(v10)
+block value11()
+  v11:u64 = const() {"value":3384393093}
+  ret(v11)
+block value12()
+  v12:u64 = const() {"value":3311872528}
+  ret(v12)
+block value13()
+  v13:u64 = const() {"value":3240905929}
+  ret(v13)
+block value14()
+  v14:u64 = const() {"value":3171459998}
+  ret(v14)
+block value15()
+  v15:u64 = const() {"value":3103502150}
+  ret(v15)
+block value16()
+  v16:u64 = const() {"value":3037000499}
+  ret(v16)
+block value17()
+  v17:u64 = const() {"value":2971923841}
+  ret(v17)
+block value18()
+  v18:u64 = const() {"value":2908241641}
+  ret(v18)
+block value19()
+  v19:u64 = const() {"value":2845924020}
+  ret(v19)
+block value20()
+  v20:u64 = const() {"value":2784941737}
+  ret(v20)
+block value21()
+  v21:u64 = const() {"value":2725266178}
+  ret(v21)
+block value22()
+  v22:u64 = const() {"value":2666869343}
+  ret(v22)
+block value23()
+  v23:u64 = const() {"value":2609723833}
+  ret(v23)
+block value24()
+  v24:u64 = const() {"value":2553802832}
+  ret(v24)
+block value25()
+  v25:u64 = const() {"value":2499080104}
+  ret(v25)
+block value26()
+  v26:u64 = const() {"value":2445529971}
+  ret(v26)
+block value27()
+  v27:u64 = const() {"value":2393127306}
+  ret(v27)
+block value28()
+  v28:u64 = const() {"value":2341847523}
+  ret(v28)
+block value29()
+  v29:u64 = const() {"value":2291666560}
+  ret(v29)
+block value30()
+  v30:u64 = const() {"value":2242560871}
+  ret(v30)
+block value31()
+  v31:u64 = const() {"value":2194507416}
+  ret(v31)
+block impossible()
+  z:u64 = const() {"value":0}
+  ret(z)
+end

@@ -1,0 +1,13 @@
+# Frozen #439 candidate/evidence/original replacement boundary
+
+Machine-readable historical snapshot at exact draft PR #439 head 04a4db27469ac88276579ac3066bc062f33157c2, base main f4113c532949b4673af53295927d7eaf39285ca5. Remote PR reports open/draft/unmerged, 167 commits and 888 changed paths. Complete path list is retained and verified: compatibility 98, docs 167, src 112, tests 263, tools 34, validation 214. No changed original Linux source path or default build/CI/boot path in this snapshot. All 112 HIA source paths were verified at the frozen head and returned absent at the fixed base; 110 lane candidate sources and two copied external providers counted separately. This is a path-level candidate boundary, not a semantic proof of full kernel coverage.
+
+For each of the 110 candidate sources, the ledger binds source SHA/Git blob to exact historical native object identity through 139 separately remote-verified PASS receipt paths. There are zero conflicting object identities for the same candidate source. 103 have direct receipt identity; seven linked-provider-only receipt identity. 101 have a historical explicit cold-object flag, 91 explicit cold-link flag, 64 both flags in one matching receipt. 108 have a matching receipt with full locked upstream source scope flag; this refers to that receipt's scoped original files/excerpts, not full Linux tree or runtime verification. The two derived capacity/convenience paths explicitly distinguish locked original decimal implementation evidence from broader original-source coverage. Historical receipt flags do not create new independent tests or production acceptance.
+
+Six separate opt-in closure manifest/receipt/remote-replay triples (18 paths) verified at the exact frozen head. 22 lane candidate modules are members of independently remote-rebuilt opt-in closures; eight are explicit opt-in entry modules, others dependencies. Remaining candidate modules are not asserted to have independent clean opt-in closure evidence from these manifests. Physical/general i386 HIA remains HOLD; original i386 C under QEMU does not close it. No actual original kernel replacements, boot, live scheduler/CPU/timer/state, production selection or deployment claimed.
+
+```sh
+python3 tools/audit_native_linux_sched_candidate_boundary_v1.py --check
+```
+
+This reconstructs the exact machine ledger from the frozen remote snapshot/path set and local matching blobs and receipts. It does not execute native code or contact a live kernel. Missing/changed snapshot sources, a changed original-source absence flag, a missing historical receipt and missing changed path were rejected. This snapshot does not auto-extend to future source changes; use a fresh frozen snapshot for later counts.

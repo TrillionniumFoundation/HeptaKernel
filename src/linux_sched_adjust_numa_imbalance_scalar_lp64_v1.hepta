@@ -1,0 +1,28 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_adjust_numa_imbalance_scalar_lp64_v1)
+fn native_linux_sched_adjust_numa_imbalance_scalar_lp64_v1(imbalance:u32,dst_running:u32,threshold:u32) -> (u64) effects() entry(start)
+block start(imbalance:u32,dst_running:u32,threshold:u32)
+  sign:u32 = const() {"value":2147483648}
+  dr:u32 = bit.xor(dst_running,sign)
+  th:u32 = bit.xor(threshold,sign)
+  im:u32 = bit.xor(imbalance,sign)
+  minimum:u32 = const() {"value":2147483650}
+  busy:bool = compare.gt(dr,th)
+  above:bool = compare.gt(im,minimum)
+  keep:bool = bool.or(busy,above)
+  branch keep widen(imbalance) clear()
+block clear()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+block widen(w:u32)
+  wide:u64 = int.cast(w) {"mode":"wrap"}
+  sign_w:u32 = const() {"value":2147483648}
+  negative:bool = compare.le(sign_w,w)
+  branch negative extend(wide) ready(wide)
+block extend(ew:u64)
+  mask:u64 = const() {"value":18446744069414584320}
+  result:u64 = bit.or(ew,mask)
+  ret(result)
+block ready(rw:u64)
+  ret(rw)
+end

@@ -1,0 +1,78 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_loadavg_decimal_values_v2)
+import native_linux_sched_decimal_pair_at_v1(mutbuf,u64,u64,u64) -> (u64) effects(write,trap)
+fn native_linux_sched_loadavg_decimal_values_v2(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":48}
+  so:usize = const() {"value":72}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  shape:bool = bool.and(iok,ook)
+  branch shape check(input,output) invalid()
+block check(src:readbuf,dst:mutbuf)
+  p0:u64 = const() {"value":0}
+  v0:u64 = call(src,p0) {"function":"plf_read"}
+  p1:u64 = const() {"value":8}
+  v1:u64 = call(src,p1) {"function":"plf_read"}
+  p2:u64 = const() {"value":16}
+  v2:u64 = call(src,p2) {"function":"plf_read"}
+  p3:u64 = const() {"value":24}
+  v3:u64 = call(src,p3) {"function":"plf_read"}
+  p4:u64 = const() {"value":32}
+  v4:u64 = call(src,p4) {"function":"plf_read"}
+  p5:u64 = const() {"value":40}
+  v5:u64 = call(src,p5) {"function":"plf_read"}
+  maxfrac:u64 = const() {"value":99}
+  ok0:bool = compare.le(v1,maxfrac)
+  ok1:bool = compare.le(v3,maxfrac)
+  ok2:bool = compare.le(v5,maxfrac)
+  combined1:bool = bool.and(ok0,ok1)
+  combined2:bool = bool.and(combined1,ok2)
+  branch combined2 render(dst,v0,v1,v2,v3,v4,v5) invalid()
+block render(buf:mutbuf,n0:u64,n1:u64,n2:u64,n3:u64,n4:u64,n5:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  space:u8 = const() {"value":32}
+  len0:u64 = call(buf,zero,n0,n1) {"function":"native_linux_sched_decimal_pair_at_v1"}
+  end0:u64 = int.add.wrap(zero,len0)
+  addr0:usize = int.cast(end0) {"mode":"wrap"}
+  _ = buffer.store(buf,addr0,space)
+  next0:u64 = int.add.wrap(end0,one)
+  len1:u64 = call(buf,next0,n2,n3) {"function":"native_linux_sched_decimal_pair_at_v1"}
+  end1:u64 = int.add.wrap(next0,len1)
+  addr1:usize = int.cast(end1) {"mode":"wrap"}
+  _ = buffer.store(buf,addr1,space)
+  next1:u64 = int.add.wrap(end1,one)
+  len2:u64 = call(buf,next1,n4,n5) {"function":"native_linux_sched_decimal_pair_at_v1"}
+  end2:u64 = int.add.wrap(next1,len2)
+  ret(end2)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn plf_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end

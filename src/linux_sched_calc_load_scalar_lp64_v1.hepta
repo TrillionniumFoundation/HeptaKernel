@@ -1,0 +1,20 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_calc_load_scalar_lp64_v1)
+fn native_linux_sched_calc_load_scalar_lp64_v1(load:u64,exp:u64,active:u64) -> (u64) effects(trap) entry(start)
+block start(load:u64,exp:u64,active:u64)
+  fixed:u64 = const() {"value":2048}
+  diff:u64 = int.sub.wrap(fixed,exp)
+  left:u64 = int.mul.wrap(load,exp)
+  right:u64 = int.mul.wrap(active,diff)
+  newload:u64 = int.add.wrap(left,right)
+  increasing:bool = compare.le(load,active)
+  branch increasing ceil(newload) finish(newload)
+block ceil(cv:u64)
+  almost:u64 = const() {"value":2047}
+  rounded:u64 = int.add.wrap(cv,almost)
+  jump finish(rounded)
+block finish(fv:u64)
+  shift:u64 = const() {"value":11}
+  result:u64 = int.shr.checked(fv,shift)
+  ret(result)
+end

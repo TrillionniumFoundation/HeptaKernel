@@ -1,0 +1,105 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_loadavg_fields_lp64_v1)
+fn native_linux_sched_loadavg_fields_lp64_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":24}
+  so:usize = const() {"value":48}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  shape:bool = bool.and(iok,ook)
+  branch shape calc(input,output) invalid()
+block calc(ci:readbuf,co:mutbuf)
+  p0:u64 = const() {"value":0}
+  p8:u64 = const() {"value":8}
+  p16:u64 = const() {"value":16}
+  p24:u64 = const() {"value":24}
+  p32:u64 = const() {"value":32}
+  p40:u64 = const() {"value":40}
+  a:u64 = call(ci,p0) {"function":"plf_read"}
+  b:u64 = call(ci,p8) {"function":"plf_read"}
+  c:u64 = call(ci,p16) {"function":"plf_read"}
+  rounding:u64 = const() {"value":10}
+  ar:u64 = int.add.wrap(a,rounding)
+  br:u64 = int.add.wrap(b,rounding)
+  cr:u64 = int.add.wrap(c,rounding)
+  ai:u64 = call(ar) {"function":"plf_int"}
+  af:u64 = call(ar) {"function":"plf_frac"}
+  bi:u64 = call(br) {"function":"plf_int"}
+  bf:u64 = call(br) {"function":"plf_frac"}
+  ci2:u64 = call(cr) {"function":"plf_int"}
+  cf:u64 = call(cr) {"function":"plf_frac"}
+  w0:u32 = call(co,p0,ai) {"function":"plf_write"}
+  w1:u32 = call(co,p8,af) {"function":"plf_write"}
+  w2:u32 = call(co,p16,bi) {"function":"plf_write"}
+  w3:u32 = call(co,p24,bf) {"function":"plf_write"}
+  w4:u32 = call(co,p32,ci2) {"function":"plf_write"}
+  w5:u32 = call(co,p40,cf) {"function":"plf_write"}
+  ret(p0)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn plf_int(load:u64) -> (u64) effects(trap) entry(start)
+block start(load:u64)
+  shift:u64 = const() {"value":11}
+  result:u64 = int.shr.checked(load,shift)
+  ret(result)
+end
+fn plf_frac(load:u64) -> (u64) effects(trap) entry(start)
+block start(load:u64)
+  mask:u64 = const() {"value":2047}
+  hundred:u64 = const() {"value":100}
+  rem:u64 = bit.and(load,mask)
+  scaled:u64 = int.mul.wrap(rem,hundred)
+  result:u64 = call(scaled) {"function":"plf_int"}
+  ret(result)
+end
+fn plf_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn plf_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end

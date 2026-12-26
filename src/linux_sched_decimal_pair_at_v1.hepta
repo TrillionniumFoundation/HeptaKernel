@@ -1,0 +1,48 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_decimal_pair_at_v1)
+import native_linux_num_to_str_at_v1(mutbuf,u64,u64,u64) -> (u64) effects(write,trap)
+fn native_linux_sched_decimal_pair_at_v1(output:mutbuf,offset:u64,whole:u64,frac:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,whole:u64,frac:u64)
+  rawlen:usize = buffer.len(output)
+  size:u64 = int.cast(rawlen) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  maxfrac:u64 = const() {"value":99}
+  need:u64 = const() {"value":23}
+  capok:bool = compare.le(size,cap)
+  offok:bool = compare.le(offset,size)
+  fracok:bool = compare.le(frac,maxfrac)
+  left:u64 = int.sub.wrap(size,offset)
+  spaceok:bool = compare.ge(left,need)
+  aok:bool = bool.and(capok,offok)
+  bok:bool = bool.and(fracok,spaceok)
+  ok:bool = bool.and(aok,bok)
+  branch ok render(output,offset,whole,frac) invalid()
+block render(buf:mutbuf,off:u64,num:u64,f:u64)
+  lim:u64 = const() {"value":20}
+  n:u64 = call(buf,off,num,lim) {"function":"native_linux_num_to_str_at_v1"}
+  apos:u64 = int.add.wrap(off,n)
+  address:usize = int.cast(apos) {"mode":"wrap"}
+  dot:u8 = const() {"value":46}
+  _ = buffer.store(buf,address,dot)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(apos,one)
+  ten:u64 = const() {"value":10}
+  small:bool = compare.lt(f,ten)
+  branch small pad(buf,next,f,off) emit(buf,next,f,off)
+block pad(pb:mutbuf,pp:u64,pf:u64,po:u64)
+  paddr:usize = int.cast(pp) {"mode":"wrap"}
+  ascii0:u8 = const() {"value":48}
+  _ = buffer.store(pb,paddr,ascii0)
+  pone:u64 = const() {"value":1}
+  pn:u64 = int.add.wrap(pp,pone)
+  jump emit(pb,pn,pf,po)
+block emit(eb:mutbuf,ep:u64,ef:u64,eo:u64)
+  el:u64 = const() {"value":20}
+  en:u64 = call(eb,ep,ef,el) {"function":"native_linux_num_to_str_at_v1"}
+  end:u64 = int.add.wrap(ep,en)
+  total:u64 = int.sub.wrap(end,eo)
+  ret(total)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end

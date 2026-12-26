@@ -1,0 +1,11 @@
+# Native Linux LP64 capacity/clamp copied scalar values V1
+
+Exact locked Linux 7.3.4 fair.c `fits_capacity`, `capacity_greater`, `get_actual_cpu_capacity`, and `util_fits_cpu`, plus previously pinned SCHED_CAPACITY_SCALE, define this scalar projection. The upstream full fair.c and header identities are verified; exact excerpts are hash-pinned. All capacity and pressure functions in the original C harness return the **explicit input numbers** only. No actual CPU, frequency, hardware, scheduler, or system data is read and no CPU/task placement or feature state is changed.
+
+ABI `native_linux_sched_capacity_values_lp64_v1`: exactly eight LE u64 inputs (64 bytes): utilization, uclamp_min, uclamp_max, capacity, original capacity, supplied HW pressure scalar, supplied frequency pressure scalar, use-clamp feature 0/1. Wrong shape or feature outside 0/1 returns -EINVAL preserving output. All numeric fields are otherwise unsigned long LP64, including synthetic wrap values beyond realistic scheduling capacity. Output four LE u64 words: original capacity minus maximum supplied pressure (unsigned modulo), original raw fits_capacity(util,cap) 0/1, original capacity_greater(cap,orig) 0/1, util_fits_cpu result signed bit pattern (-1/0/1). The first three values are independent pure projections and do not claim that the original helper calls each lane when clamp feature is off. Unsigned product wrap, strict thresholds, simultaneous max cap 1024 exception, clamp min>max normalization, and boosted utilization no-fit result -1 preserve the upstream code exactly.
+
+Replay:
+```sh
+python3 tests/test_linux_sched_capacity_values_lp64_v1_native.py --compiler /path/to/qualified/disjoint/compiler --build /tmp/sched-capacity-replay
+```
+Optional matching --fair-original and --pelt-original source dirs verify complete original Git hashes and all excerpts. Original C GCC O0/O2/UBSan and arbitrary integer modulo model agree with real ordinary HIA native on 19,369 explicit snapshots, including strict 80% boundary and all three original outcomes. 9 feature-domain and 70 shape refusals preserve guard bytes, five compiled mutants detected, exact double cold native objects. Zero live CPU reads, zero live scheduler calls. No production or hardware control claimed.

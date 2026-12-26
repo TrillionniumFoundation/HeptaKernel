@@ -1,0 +1,39 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_word_mask_projection64_v1)
+import native_linux_ffs64_nonzero_v1(u64) -> (u64) effects(trap)
+import native_linux_put_unaligned_le64_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+fn native_linux_sched_supplied_word_mask_projection64_v1(mask:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(mask:u64,output:mutbuf)
+  size:usize = const() {"value":24}
+  len:usize = buffer.len(output)
+  shape:bool = compare.eq(len,size)
+  allowed:u64 = const() {"value":9259542123273814144}
+  selected:u64 = bit.and(mask,allowed)
+  is_mask:bool = compare.eq(mask,selected)
+  zero:u64 = const() {"value":0}
+  nonzero:bool = compare.ne(mask,zero)
+  domain:bool = bool.and(is_mask,nonzero)
+  ok:bool = bool.and(shape,domain)
+  branch ok calc(mask,output) invalid()
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+block calc(cm:u64,co:mutbuf)
+  one:u64 = const() {"value":1}
+  seven:u64 = const() {"value":7}
+  top:u64 = const() {"value":18446744073709551615}
+  minus:u64 = int.sub.wrap(cm,one)
+  notmask:u64 = bit.xor(cm,top)
+  low:u64 = bit.and(minus,notmask)
+  bytemask:u64 = int.shr.checked(low,seven)
+  ffs:u64 = call(cm) {"function":"native_linux_ffs64_nonzero_v1"}
+  three:u64 = const() {"value":3}
+  idx:u64 = int.shr.checked(ffs,three)
+  q0:u64 = const() {"value":0}
+  q8:u64 = const() {"value":8}
+  q16:u64 = const() {"value":16}
+  s0:u64 = call(co,q0,cm) {"function":"native_linux_put_unaligned_le64_v1"}
+  s1:u64 = call(co,q8,bytemask) {"function":"native_linux_put_unaligned_le64_v1"}
+  status:u64 = call(co,q16,idx) {"function":"native_linux_put_unaligned_le64_v1"}
+  ret(status)
+end

@@ -1,0 +1,126 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_hia_neutral_u32_loop_interpret_values_v1)
+fn native_hia_neutral_u32_loop_interpret_values_v1(count:u64,records:readbuf,initial:u32,iterations:u32) -> (u64) effects(read,trap) entry(start)
+block start(count:u64,records:readbuf,initial:u32,iterations:u32)
+  cap:u64 = const() {"value":8}
+  valid:bool = compare.le(count,cap)
+  branch valid extent(count,records,initial,iterations) invalid()
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+block extent(ec:u64,er:readbuf,ex:u32,en:u32)
+  five:u64 = const() {"value":5}
+  total:u64 = int.mul.wrap(ec,five)
+  length:usize = buffer.len(er)
+  wire:u64 = int.cast(length) {"mode":"wrap"}
+  matches:bool = compare.eq(total,wire)
+  branch matches check(er,total,ex,en) invalid()
+block check(cr:readbuf,ct:u64,cx:u32,cn:u32)
+  zero_c:u64 = const() {"value":0}
+  tags:bool = call(cr,zero_c,ct) {"function":"validate_all_tags"}
+  branch tags domain(cr,ct,cx,cn) invalid()
+block domain(dr:readbuf,dt:u64,dx:u32,dn:u32)
+  limit:u32 = const() {"value":16}
+  legal:bool = compare.le(dn,limit)
+  branch legal loop(dr,dt,dx,dn) rejected_count()
+block rejected_count()
+  status:u64 = const() {"value":4294967296}
+  ret(status)
+block loop(lr:readbuf,lt:u64,lx:u32,ln:u32)
+  zero_l:u32 = const() {"value":0}
+  more:bool = compare.ne(ln,zero_l)
+  branch more repeat(lr,lt,lx,ln) finish(lx)
+block repeat(rr:readbuf,rt:u64,rx:u32,rn:u32)
+  zero_r:u64 = const() {"value":0}
+  next_value:u32 = call(rr,zero_r,rt,rx) {"function":"evaluate_selected"}
+  one:u32 = const() {"value":1}
+  next_count:u32 = int.sub.wrap(rn,one)
+  jump loop(rr,rt,next_value,next_count)
+block finish(fx:u32)
+  out:u64 = int.cast(fx) {"mode":"wrap"}
+  ret(out)
+end
+fn validate_all_tags(data:readbuf,first:u64,last:u64) -> (bool) effects(read,trap) entry(start)
+block start(data:readbuf,first:u64,last:u64)
+  jump loop(data,first,last)
+block loop(ld:readbuf,lp:u64,le:u64)
+  more:bool = compare.lt(lp,le)
+  branch more item(ld,lp,le) pass()
+block item(id:readbuf,ip:u64,ie:u64)
+  off:usize = int.cast(ip) {"mode":"wrap"}
+  tag:u8 = buffer.load(id,off)
+  four:u8 = const() {"value":4}
+  valid:bool = compare.le(tag,four)
+  five:u64 = const() {"value":5}
+  next:u64 = int.add.wrap(ip,five)
+  branch valid loop(id,next,ie) fail()
+block pass()
+  yes:bool = const() {"value":true}
+  ret(yes)
+block fail()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn evaluate_selected(data:readbuf,first:u64,last:u64,initial:u32) -> (u32) effects(read,trap) entry(start)
+block start(data:readbuf,first:u64,last:u64,initial:u32)
+  jump loop(data,first,last,initial)
+block loop(ld:readbuf,lp:u64,le:u64,lx:u32)
+  more:bool = compare.lt(lp,le)
+  branch more item(ld,lp,le,lx) done(lx)
+block item(id:readbuf,ip:u64,ie:u64,ix:u32)
+  off:usize = int.cast(ip) {"mode":"wrap"}
+  tag:u8 = buffer.load(id,off)
+  val:u32 = call(id,ip) {"function":"read_immediate"}
+  result:u32 = call(ix,val,tag) {"function":"apply_value"}
+  five:u64 = const() {"value":5}
+  next:u64 = int.add.wrap(ip,five)
+  jump loop(id,next,ie,result)
+block done(out:u32)
+  ret(out)
+end
+fn read_immediate(rr:readbuf,rp:u64) -> (u32) effects(read,trap) entry(start)
+block start(rr:readbuf,rp:u64)
+  z:u64 = const() {"value":0}
+  z32:u32 = const() {"value":0}
+  jump bytes(rr,rp,z,z32)
+block bytes(br:readbuf,bp:u64,bi:u64,bv:u32)
+  limit:u64 = const() {"value":4}
+  more:bool = compare.lt(bi,limit)
+  branch more byte(br,bp,bi,bv) done(bv)
+block byte(cr:readbuf,cp:u64,ci:u64,cv:u32)
+  one:u64 = const() {"value":1}
+  ni:u64 = int.add.wrap(ci,one)
+  off:u64 = int.add.wrap(cp,ni)
+  idx:usize = int.cast(off) {"mode":"wrap"}
+  raw:u8 = buffer.load(cr,idx)
+  byte32:u32 = int.cast(raw) {"mode":"wrap"}
+  ix:u32 = int.cast(ci) {"mode":"wrap"}
+  eight:u32 = const() {"value":8}
+  shift:u32 = int.mul.wrap(ix,eight)
+  part:u32 = int.shl.checked(byte32,shift)
+  nval:u32 = bit.or(cv,part)
+  jump bytes(cr,cp,ni,nval)
+block done(v:u32)
+  ret(v)
+end
+fn apply_value(x:u32,v:u32,op:u8) -> (u32) effects(trap) entry(start)
+block start(x:u32,v:u32,op:u8)
+  t0:u8 = const() {"value":0}
+  t1:u8 = const() {"value":1}
+  t2:u8 = const() {"value":2}
+  t3:u8 = const() {"value":3}
+  is0:bool = compare.eq(op,t0)
+  is1:bool = compare.eq(op,t1)
+  is2:bool = compare.eq(op,t2)
+  is3:bool = compare.eq(op,t3)
+  add:u32 = int.add.wrap(x,v)
+  xo:u32 = bit.xor(x,v)
+  an:u32 = bit.and(x,v)
+  ore:u32 = bit.or(x,v)
+  sub:u32 = int.sub.wrap(x,v)
+  p3:u32 = select(is3,ore,sub)
+  p2:u32 = select(is2,an,p3)
+  p1:u32 = select(is1,xo,p2)
+  result:u32 = select(is0,add,p1)
+  ret(result)
+end

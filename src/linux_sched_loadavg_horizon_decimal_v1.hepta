@@ -1,0 +1,81 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_loadavg_one_horizon_decimal_v1,native_linux_sched_loadavg_n_horizon_decimal_v1)
+import native_linux_sched_loadavg_three_horizon_lp64_v1(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_linux_sched_loadavg_n_three_horizon_lp64_v1(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_linux_sched_loadavg_raw_decimal_v1(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_linux_sched_loadavg_one_horizon_decimal_v1(input:readbuf,scratch:mutbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,scratch:mutbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  sl:usize = buffer.len(scratch)
+  ol:usize = buffer.len(output)
+  insz:usize = const() {"value":32}
+  worksz:usize = const() {"value":72}
+  outsz:usize = const() {"value":72}
+  a:bool = compare.eq(il,insz)
+  b:bool = compare.eq(sl,worksz)
+  c:bool = compare.eq(ol,outsz)
+  ab:bool = bool.and(a,b)
+  shape:bool = bool.and(ab,c)
+  branch shape project(input,scratch,output) invalid()
+block project(src:readbuf,work:mutbuf,dst:mutbuf)
+  at:usize = const() {"value":0}
+  len:usize = const() {"value":24}
+  values:mutbuf = borrow.mut_range(work,at,len)
+  rc:u64 = call(src,values) {"function":"native_linux_sched_loadavg_three_horizon_lp64_v1"}
+  _ = loan.end(values)
+  z:u64 = const() {"value":0}
+  ok:bool = compare.eq(rc,z)
+  branch ok format(work,dst) invalid()
+block format(fwork:mutbuf,fout:mutbuf)
+  fa:usize = const() {"value":0}
+  fl:usize = const() {"value":24}
+  sa:usize = const() {"value":24}
+  slen:usize = const() {"value":48}
+  req:readbuf = borrow.read_range(fwork,fa,fl)
+  avgwork:mutbuf = borrow.mut_range(fwork,sa,slen)
+  result:u64 = call(req,avgwork,fout) {"function":"native_linux_sched_loadavg_raw_decimal_v1"}
+  _ = loan.end(avgwork)
+  _ = loan.end(req)
+  ret(result)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn native_linux_sched_loadavg_n_horizon_decimal_v1(input:readbuf,scratch:mutbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,scratch:mutbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  sl:usize = buffer.len(scratch)
+  ol:usize = buffer.len(output)
+  insz:usize = const() {"value":40}
+  worksz:usize = const() {"value":72}
+  outsz:usize = const() {"value":72}
+  a:bool = compare.eq(il,insz)
+  b:bool = compare.eq(sl,worksz)
+  c:bool = compare.eq(ol,outsz)
+  ab:bool = bool.and(a,b)
+  shape:bool = bool.and(ab,c)
+  branch shape project(input,scratch,output) invalid()
+block project(src:readbuf,work:mutbuf,dst:mutbuf)
+  at:usize = const() {"value":0}
+  len:usize = const() {"value":24}
+  values:mutbuf = borrow.mut_range(work,at,len)
+  rc:u64 = call(src,values) {"function":"native_linux_sched_loadavg_n_three_horizon_lp64_v1"}
+  _ = loan.end(values)
+  z:u64 = const() {"value":0}
+  ok:bool = compare.eq(rc,z)
+  branch ok format(work,dst) invalid()
+block format(fwork:mutbuf,fout:mutbuf)
+  fa:usize = const() {"value":0}
+  fl:usize = const() {"value":24}
+  sa:usize = const() {"value":24}
+  slen:usize = const() {"value":48}
+  req:readbuf = borrow.read_range(fwork,fa,fl)
+  avgwork:mutbuf = borrow.mut_range(fwork,sa,slen)
+  result:u64 = call(req,avgwork,fout) {"function":"native_linux_sched_loadavg_raw_decimal_v1"}
+  _ = loan.end(avgwork)
+  _ = loan.end(req)
+  ret(result)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end

@@ -1,0 +1,120 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_meminfo_numeric_fields_lp64_v1)
+import native_linux_meminfo_pages_kib_value_v1(u64,u64) -> (u64) effects(trap)
+fn native_linux_sched_meminfo_numeric_fields_lp64_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":88}
+  so:usize = const() {"value":40}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  shape:bool = bool.and(iok,ook)
+  branch shape decode(input,output) invalid()
+block decode(di:readbuf,do:mutbuf)
+  p80:u64 = const() {"value":80}
+  shift:u64 = call(di,p80) {"function":"mif_read"}
+  p12:u64 = const() {"value":12}
+  p14:u64 = const() {"value":14}
+  p16:u64 = const() {"value":16}
+  a:bool = compare.eq(shift,p12)
+  b:bool = compare.eq(shift,p14)
+  c:bool = compare.eq(shift,p16)
+  ab:bool = bool.or(a,b)
+  valid:bool = bool.or(ab,c)
+  branch valid active(di,do,shift) invalid()
+block active(ai:readbuf,ao:mutbuf,ap:u64)
+  q0:u64 = const() {"value":0}
+  q8:u64 = const() {"value":8}
+  q16:u64 = const() {"value":16}
+  q24:u64 = const() {"value":24}
+  aa:u64 = call(ai,q0) {"function":"mif_read"}
+  af:u64 = call(ai,q8) {"function":"mif_read"}
+  ia:u64 = call(ai,q16) {"function":"mif_read"}
+  iff:u64 = call(ai,q24) {"function":"mif_read"}
+  active_sum:u64 = int.add.wrap(aa,af)
+  inactive_sum:u64 = int.add.wrap(ia,iff)
+  act:u64 = call(active_sum,ap) {"function":"native_linux_meminfo_pages_kib_value_v1"}
+  inact:u64 = call(inactive_sum,ap) {"function":"native_linux_meminfo_pages_kib_value_v1"}
+  w0:u32 = call(ao,q0,act) {"function":"mif_write"}
+  w1:u32 = call(ao,q8,inact) {"function":"mif_write"}
+  jump low(ai,ao,ap)
+block low(li:readbuf,lo:mutbuf,lp:u64)
+  p48:u64 = const() {"value":48}
+  p56:u64 = const() {"value":56}
+  p64:u64 = const() {"value":64}
+  p72:u64 = const() {"value":72}
+  total:u64 = call(li,p48) {"function":"mif_read"}
+  high:u64 = call(li,p56) {"function":"mif_read"}
+  free:u64 = call(li,p64) {"function":"mif_read"}
+  highfree:u64 = call(li,p72) {"function":"mif_read"}
+  lowtotal:u64 = int.sub.wrap(total,high)
+  lowfree:u64 = int.sub.wrap(free,highfree)
+  lt:u64 = call(lowtotal,lp) {"function":"native_linux_meminfo_pages_kib_value_v1"}
+  lf:u64 = call(lowfree,lp) {"function":"native_linux_meminfo_pages_kib_value_v1"}
+  q16_l:u64 = const() {"value":16}
+  q24_l:u64 = const() {"value":24}
+  w2:u32 = call(lo,q16_l,lt) {"function":"mif_write"}
+  w3:u32 = call(lo,q24_l,lf) {"function":"mif_write"}
+  jump slab(li,lo,lp)
+block slab(si3:readbuf,so3:mutbuf,sp:u64)
+  p32:u64 = const() {"value":32}
+  p40:u64 = const() {"value":40}
+  reclaim:u64 = call(si3,p32) {"function":"mif_read"}
+  unreclaim:u64 = call(si3,p40) {"function":"mif_read"}
+  slab_sum:u64 = int.add.wrap(reclaim,unreclaim)
+  slab_kib:u64 = call(slab_sum,sp) {"function":"native_linux_meminfo_pages_kib_value_v1"}
+  w4:u32 = call(so3,p32,slab_kib) {"function":"mif_write"}
+  zero:u64 = const() {"value":0}
+  ret(zero)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn mif_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn mif_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end

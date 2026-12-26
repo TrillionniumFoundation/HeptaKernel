@@ -1,0 +1,154 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_pelt_accumulate_values_lp64_v2)
+import native_linux_sched_pelt_decay_scalar_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_sched_pelt_segments_scalar_v1(u64,u32,u32) -> (u32) effects(trap)
+fn native_linux_sched_pelt_accumulate_values_lp64_v2(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":64}
+  so:usize = const() {"value":40}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  ok:bool = bool.and(iok,ook)
+  branch ok decode(input,output) invalid()
+block decode(di:readbuf,do:mutbuf)
+  off_period:u64 = const() {"value":8}
+  off_util:u64 = const() {"value":32}
+  off_load:u64 = const() {"value":40}
+  off_runnable:u64 = const() {"value":48}
+  off_running:u64 = const() {"value":56}
+  period:u64 = call(di,off_period) {"function":"decay_read"}
+  util:u64 = call(di,off_util) {"function":"decay_read"}
+  load:u64 = call(di,off_load) {"function":"decay_read"}
+  runnable:u64 = call(di,off_runnable) {"function":"decay_read"}
+  running:u64 = call(di,off_running) {"function":"decay_read"}
+  period_limit:u64 = const() {"value":1023}
+  util_limit:u64 = const() {"value":4294967295}
+  running_limit:u64 = const() {"value":1}
+  periodok:bool = compare.le(period,period_limit)
+  utilok:bool = compare.le(util,util_limit)
+  runningok:bool = compare.le(running,running_limit)
+  two_ok:bool = bool.and(periodok,utilok)
+  widthok:bool = bool.and(two_ok,runningok)
+  zero_d:u64 = const() {"value":0}
+  activity:u64 = bit.or(runnable,running)
+  inactive:bool = compare.eq(activity,zero_d)
+  present:bool = compare.ne(load,zero_d)
+  linked:bool = bool.or(inactive,present)
+  valid:bool = bool.and(widthok,linked)
+  branch valid time(di,do,period,load,runnable,running) invalid()
+block time(ti:readbuf,to:mutbuf,tp:u64,tl:u64,tr:u64,tn:u64)
+  off_delta:u64 = const() {"value":0}
+  delta:u64 = call(ti,off_delta) {"function":"decay_read"}
+  total:u64 = int.add.wrap(delta,tp)
+  ten:u64 = const() {"value":10}
+  mask_period:u64 = const() {"value":1023}
+  periods:u64 = int.shr.checked(total,ten)
+  rem:u64 = bit.and(total,mask_period)
+  zero_t:u64 = const() {"value":0}
+  crossed:bool = compare.ne(periods,zero_t)
+  branch crossed boundary(ti,to,tp,tl,tr,tn,periods,rem) within(ti,to,tl,tr,tn,delta,rem)
+block boundary(bi:readbuf,bo:mutbuf,bp:u64,bl:u64,br:u64,bn:u64,bperiods:u64,brem:u64)
+  unit:u64 = const() {"value":1024}
+  d1:u64 = int.sub.wrap(unit,bp)
+  d1typed:u32 = int.cast(d1) {"mode":"wrap"}
+  remtyped:u32 = int.cast(brem) {"mode":"wrap"}
+  typed_contrib:u32 = call(bperiods,d1typed,remtyped) {"function":"native_linux_sched_pelt_segments_scalar_v1"}
+  contrib:u64 = int.cast(typed_contrib) {"mode":"wrap"}
+  lpos:u64 = const() {"value":16}
+  rpos:u64 = const() {"value":24}
+  upos:u64 = const() {"value":32}
+  old_l:u64 = call(bi,lpos) {"function":"decay_read"}
+  old_r:u64 = call(bi,rpos) {"function":"decay_read"}
+  old_u:u64 = call(bi,upos) {"function":"decay_read"}
+  dec_l:u64 = call(old_l,bperiods) {"function":"native_linux_sched_pelt_decay_scalar_v1"}
+  dec_r:u64 = call(old_r,bperiods) {"function":"native_linux_sched_pelt_decay_scalar_v1"}
+  dec_u:u64 = call(old_u,bperiods) {"function":"native_linux_sched_pelt_decay_scalar_v1"}
+  jump accumulate(bo,bl,br,bn,bperiods,brem,contrib,dec_l,dec_r,dec_u)
+block within(wi:readbuf,wo:mutbuf,wl:u64,wr:u64,wn:u64,wd:u64,wrem:u64)
+  mask:u64 = const() {"value":4294967295}
+  wcontrib:u64 = bit.and(wd,mask)
+  wlpos:u64 = const() {"value":16}
+  wrpos:u64 = const() {"value":24}
+  wupos:u64 = const() {"value":32}
+  wold_l:u64 = call(wi,wlpos) {"function":"decay_read"}
+  wold_r:u64 = call(wi,wrpos) {"function":"decay_read"}
+  wold_u:u64 = call(wi,wupos) {"function":"decay_read"}
+  zero_w:u64 = const() {"value":0}
+  jump accumulate(wo,wl,wr,wn,zero_w,wrem,wcontrib,wold_l,wold_r,wold_u)
+block accumulate(ao:mutbuf,al:u64,ar:u64,an:u64,ap:u64,arem:u64,ac:u64,oldl:u64,oldr:u64,oldu:u64)
+  ten_a:u64 = const() {"value":10}
+  mask_a:u64 = const() {"value":4294967295}
+  load_inc:u64 = int.mul.wrap(al,ac)
+  run_product:u64 = int.mul.wrap(ar,ac)
+  run_inc:u64 = int.shl.checked(run_product,ten_a)
+  util_contrib:u64 = int.mul.wrap(an,ac)
+  util_inc:u64 = int.shl.checked(util_contrib,ten_a)
+  new_load:u64 = int.add.wrap(oldl,load_inc)
+  new_run:u64 = int.add.wrap(oldr,run_inc)
+  utilwide:u64 = int.add.wrap(oldu,util_inc)
+  new_util:u64 = bit.and(utilwide,mask_a)
+  ret_periods:u64 = bit.and(ap,mask_a)
+  q0:u64 = const() {"value":0}
+  q8:u64 = const() {"value":8}
+  q16:u64 = const() {"value":16}
+  q24:u64 = const() {"value":24}
+  q32:u64 = const() {"value":32}
+  a:u32 = call(ao,q0,ret_periods) {"function":"decay_write"}
+  b:u32 = call(ao,q8,new_load) {"function":"decay_write"}
+  c:u32 = call(ao,q16,new_run) {"function":"decay_write"}
+  d:u32 = call(ao,q24,new_util) {"function":"decay_write"}
+  e:u32 = call(ao,q32,arem) {"function":"decay_write"}
+  ret(q0)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn decay_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn decay_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end

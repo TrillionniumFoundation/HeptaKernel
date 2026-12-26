@@ -1,0 +1,70 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_count_raw_line_v1)
+import native_linux_sched_proc_softirq_sum_lp64_v1(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_linux_sched_supplied_count_line_v1(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_linux_sched_supplied_count_raw_line_v1(input:readbuf,scratch:mutbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,scratch:mutbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  sl:usize = buffer.len(scratch)
+  ol0:usize = buffer.len(output)
+  ol:u64 = int.cast(ol0) {"mode":"wrap"}
+  insz:usize = const() {"value":328}
+  worksz:usize = const() {"value":99}
+  cap:u64 = const() {"value":65536}
+  a:bool = compare.eq(il,insz)
+  b:bool = compare.eq(sl,worksz)
+  c:bool = compare.le(ol,cap)
+  ab:bool = bool.and(a,b)
+  shape:bool = bool.and(ab,c)
+  branch shape counts(input,scratch,output) invalid()
+block counts(src:readbuf,work:mutbuf,dst:mutbuf)
+  at:usize = const() {"value":0}
+  len:usize = const() {"value":88}
+  numeric:mutbuf = borrow.mut_range(work,at,len)
+  rc:u64 = call(src,numeric) {"function":"native_linux_sched_proc_softirq_sum_lp64_v1"}
+  _ = loan.end(numeric)
+  zero:u64 = const() {"value":0}
+  ok:bool = compare.eq(rc,zero)
+  branch ok format(work,dst) invalid()
+block format(fwork:mutbuf,fout:mutbuf)
+  ch0:u8 = const() {"value":0}
+  ch32:u8 = const() {"value":32}
+  ch102:u8 = const() {"value":102}
+  ch105:u8 = const() {"value":105}
+  ch111:u8 = const() {"value":111}
+  ch113:u8 = const() {"value":113}
+  ch114:u8 = const() {"value":114}
+  ch115:u8 = const() {"value":115}
+  ch116:u8 = const() {"value":116}
+  p0:usize = const() {"value":88}
+  _ = buffer.store(fwork,p0,ch115)
+  p1:usize = const() {"value":89}
+  _ = buffer.store(fwork,p1,ch111)
+  p2:usize = const() {"value":90}
+  _ = buffer.store(fwork,p2,ch102)
+  p3:usize = const() {"value":91}
+  _ = buffer.store(fwork,p3,ch116)
+  p4:usize = const() {"value":92}
+  _ = buffer.store(fwork,p4,ch105)
+  p5:usize = const() {"value":93}
+  _ = buffer.store(fwork,p5,ch114)
+  p6:usize = const() {"value":94}
+  _ = buffer.store(fwork,p6,ch113)
+  p7:usize = const() {"value":95}
+  _ = buffer.store(fwork,p7,ch32)
+  p8:usize = const() {"value":96}
+  _ = buffer.store(fwork,p8,ch0)
+  p9:usize = const() {"value":97}
+  _ = buffer.store(fwork,p9,ch32)
+  p10:usize = const() {"value":98}
+  _ = buffer.store(fwork,p10,ch0)
+  at0:usize = const() {"value":0}
+  sz:usize = const() {"value":99}
+  request:readbuf = borrow.read_range(fwork,at0,sz)
+  result:u64 = call(request,fout) {"function":"native_linux_sched_supplied_count_line_v1"}
+  _ = loan.end(request)
+  ret(result)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end

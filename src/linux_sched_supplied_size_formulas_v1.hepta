@@ -1,0 +1,94 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_size_formulas_v1)
+fn native_linux_sched_supplied_size_formulas_v1(x:u64,mode:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(x:u64,mode:u64,output:mutbuf)
+  three:u64 = const() {"value":3}
+  sixteen:usize = const() {"value":16}
+  len:usize = buffer.len(output)
+  valid_mode:bool = compare.le(mode,three)
+  valid_shape:bool = compare.eq(len,sixteen)
+  valid:bool = bool.and(valid_mode,valid_shape)
+  branch valid width(x,mode,output) invalid()
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+block width(wx:u64,wm:u64,wo:mutbuf)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  widebit:u64 = bit.and(wm,one)
+  wide:bool = compare.ne(widebit,zero)
+  max32:u64 = const() {"value":4294967295}
+  fits:bool = compare.le(wx,max32)
+  eligible:bool = bool.or(wide,fits)
+  branch eligible kind(wx,wm,wo,wide) invalid()
+block kind(kx:u64,km:u64,ko:mutbuf,kw:bool)
+  two:u64 = const() {"value":2}
+  zstd:bool = compare.ge(km,two)
+  branch zstd zstd_domain(kx,ko,kw) lzo(kx,ko,kw)
+block lzo(lx:u64,lo:mutbuf,lw:bool)
+  four:u64 = const() {"value":4}
+  margin:u64 = const() {"value":69}
+  part:u64 = int.shr.checked(lx,four)
+  partial:u64 = int.add.wrap(lx,part)
+  raw:u64 = int.add.wrap(partial,margin)
+  max32_l:u64 = const() {"value":4294967295}
+  raw32:u64 = bit.and(raw,max32_l)
+  result:u64 = select(lw,raw,raw32)
+  lim32:u64 = const() {"value":4042322095}
+  lim64:u64 = const() {"value":17361641481138401455}
+  lim:u64 = select(lw,lim64,lim32)
+  nonwrap:bool = compare.le(lx,lim)
+  f1:u64 = const() {"value":1}
+  f2:u64 = const() {"value":2}
+  flag:u64 = select(nonwrap,f1,f2)
+  jump finish(lo,result,flag)
+block zstd_domain(zx:u64,zo:mutbuf,zw:bool)
+  max32_z:u64 = const() {"value":4278255360}
+  max64_z:u64 = const() {"value":18374966859414961920}
+  cap:u64 = select(zw,max64_z,max32_z)
+  supported:bool = compare.lt(zx,cap)
+  branch supported zstd_formula(zx,zo) zero_result(zo)
+block zero_result(yo:mutbuf)
+  zero_y:u64 = const() {"value":0}
+  jump finish(yo,zero_y,zero_y)
+block zstd_formula(fx:u64,fo:mutbuf)
+  eight:u64 = const() {"value":8}
+  eleven:u64 = const() {"value":11}
+  edge:u64 = const() {"value":131072}
+  zero_f:u64 = const() {"value":0}
+  valid_f:u64 = const() {"value":1}
+  small:bool = compare.lt(fx,edge)
+  dist:u64 = int.sub.wrap(edge,fx)
+  margin0:u64 = int.shr.checked(dist,eleven)
+  margin_f:u64 = select(small,margin0,zero_f)
+  part_f:u64 = int.shr.checked(fx,eight)
+  sum_f:u64 = int.add.wrap(fx,part_f)
+  result_f:u64 = int.add.wrap(sum_f,margin_f)
+  jump finish(fo,result_f,valid_f)
+block finish(oo:mutbuf,ov:u64,of:u64)
+  offset:usize = const() {"value":0}
+  jump emit(oo,ov,of,offset)
+block emit(eo:mutbuf,ev:u64,ef:u64,ei:usize)
+  eight_e:usize = const() {"value":8}
+  sixteen_e:usize = const() {"value":16}
+  more:bool = compare.lt(ei,sixteen_e)
+  branch more emit_byte(eo,ev,ef,ei) done()
+block emit_byte(bo:mutbuf,bv:u64,bf:u64,bi:usize)
+  eight_b:usize = const() {"value":8}
+  first:bool = compare.lt(bi,eight_b)
+  v:u64 = select(first,bv,bf)
+  idx:usize = int.sub.wrap(bi,eight_b)
+  index:usize = select(first,bi,idx)
+  ii:u64 = int.cast(index) {"mode":"wrap"}
+  n8:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(ii,n8)
+  raw_b:u64 = int.shr.checked(v,shift)
+  byte:u8 = int.cast(raw_b) {"mode":"wrap"}
+  _ = buffer.store(bo,bi,byte)
+  one_b:usize = const() {"value":1}
+  next:usize = int.add.wrap(bi,one_b)
+  jump emit(bo,bv,bf,next)
+block done()
+  success:u64 = const() {"value":0}
+  ret(success)
+end

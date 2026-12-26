@@ -1,0 +1,59 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_modnn_hybrid_link_v3)
+import native_linux_div_u64_remainder_scalar_v1(u64,u32) -> (u32) effects(trap)
+fn native_linux_sched_supplied_modnn_hybrid_link_v3(value:i64,mm:u64,nn:u64) -> (i64) effects(trap) entry(start)
+block start(value:i64,mm:u64,nn:u64)
+  min32:i64 = const() {"value":-2147483648}
+  max32:i64 = const() {"value":2147483647}
+  one:u64 = const() {"value":1}
+  thirty:u64 = const() {"value":30}
+  xlo:bool = compare.ge(value,min32)
+  xhi:bool = compare.le(value,max32)
+  mlo:bool = compare.ge(mm,one)
+  mhi:bool = compare.le(mm,thirty)
+  a:bool = bool.and(xlo,xhi)
+  b:bool = bool.and(mlo,mhi)
+  valid:bool = bool.and(a,b)
+  branch valid validate_nn(value,mm,nn) invalid()
+block validate_nn(v:i64,m:u64,n:u64)
+  one_n:u64 = const() {"value":1}
+  power:u64 = int.shl.checked(one_n,m)
+  expected:u64 = int.sub.wrap(power,one_n)
+  ok:bool = compare.eq(expected,n)
+  branch ok check_negative(v,m,n) invalid()
+block check_negative(x:i64,mn:u64,nnc:u64)
+  zero:i64 = const() {"value":0}
+  negative:bool = compare.lt(x,zero)
+  branch negative preserve(x) enter(x,mn,nnc)
+block preserve(px:i64)
+  ret(px)
+block enter(ex:i64,em:u64,en:u64)
+  raw:u64 = int.cast(ex) {"mode":"wrap"}
+  needs_reduction:bool = compare.ge(raw,en)
+  branch needs_reduction first_fold(raw,em,en) done(raw)
+block first_fold(fx:u64,fm:u64,fnn:u64)
+  one_f:u64 = const() {"value":1}
+  mod_one:bool = compare.eq(fnn,one_f)
+  branch mod_one zero_result() fold_once(fx,fm,fnn)
+block zero_result()
+  z:i64 = const() {"value":0}
+  ret(z)
+block fold_once(ox:u64,om:u64,on:u64)
+  y:u64 = int.sub.wrap(ox,on)
+  hi:u64 = int.shr.checked(y,om)
+  lo:u64 = bit.and(y,on)
+  folded:u64 = int.add.wrap(hi,lo)
+  again:bool = compare.ge(folded,on)
+  branch again reduce(folded,on) done(folded)
+block reduce(rx:u64,rn:u64)
+  divisor:u32 = int.cast(rn) {"mode":"wrap"}
+  rem:u32 = call(rx,divisor) {"function":"native_linux_div_u64_remainder_scalar_v1"}
+  result:i64 = int.cast(rem) {"mode":"wrap"}
+  ret(result)
+block done(result_raw:u64)
+  signed:i64 = int.cast(result_raw) {"mode":"wrap"}
+  ret(signed)
+block invalid()
+  fail:i64 = const() {"value":-9223372036854775808}
+  ret(fail)
+end
