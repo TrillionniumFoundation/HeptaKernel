@@ -154,11 +154,12 @@ EXPECTED = {"compat": (104, 27, 84, 462, 44159, 4924),
             "claim": (121, 6, 708, 3002, 220363, 71136),
             "affinity": (121, 6, 708, 3052, 222285, 71224),
             "threads": (121, 6, 708, 3096, 227047, 71509),
-            "pipeline": (122, 5, 748, 3096, 227047, 71509)}
+            "pipeline": (122, 5, 748, 3096, 227047, 71509),
+            "parser": (122, 5, 782, 3096, 227047, 71509)}
 USER_COPY = {"compat": None, "access": "access", "snapshot": "access", "select": "openat2",
              "exec": "openat2", "stop": "statfs", "context": "sigmask", "loader": "signal-wait", "pages": "signal-wait",
              "snapcall": "signal-wait", "request": "signal-wait", "utimes": "signal-wait",
-             "xattr": "signal-wait", "launch": "signal-wait", "fault": "signal-wait", "ofd": "signal-wait", "callback": "signal-wait", "frame": "signal-wait", "observe": "signal-wait", "prepare": "signal-wait", "fdquery": "signal-wait", "ram": "signal-wait", "admit": "signal-wait", "route": "signal-wait", "shrink": "signal-wait", "entry": "signal-wait", "write": "signal-wait", "fetch": "signal-wait", "grow": "signal-wait", "image": "signal-wait", "execseal": "signal-wait", "memory": "signal-wait", "status": "signal-wait", "early": "signal-wait", "priority": "signal-wait", "policy": "signal-wait", "attributes": "signal-wait", "claim": "signal-wait", "affinity": "signal-wait", "threads": "signal-wait", "pipeline": "signal-wait"}
+             "xattr": "signal-wait", "launch": "signal-wait", "fault": "signal-wait", "ofd": "signal-wait", "callback": "signal-wait", "frame": "signal-wait", "observe": "signal-wait", "prepare": "signal-wait", "fdquery": "signal-wait", "ram": "signal-wait", "admit": "signal-wait", "route": "signal-wait", "shrink": "signal-wait", "entry": "signal-wait", "write": "signal-wait", "fetch": "signal-wait", "grow": "signal-wait", "image": "signal-wait", "execseal": "signal-wait", "memory": "signal-wait", "status": "signal-wait", "early": "signal-wait", "priority": "signal-wait", "policy": "signal-wait", "attributes": "signal-wait", "claim": "signal-wait", "affinity": "signal-wait", "threads": "signal-wait", "pipeline": "signal-wait", "parser": "signal-wait"}
 
 
 # Each named campaign retains the preceding boot and user workloads.
@@ -241,7 +242,9 @@ def verify(raw, build, wrapper, profile="compat", volume=None):
             and ("file_operations" in report["link"]) == includes(profile, "pages")
             and report["link"].get("timer_handoff", {}).get("fixed_roots", False) == includes(profile, "pages")
             and report["link"]["boot_resources"].get("reads_snapshot", False) == includes(profile, "snapcall")
-            and report["link"].get("file_operations", {}).get("profile") == {"snapcall": "tmpfile", "request": "hardlinks", "utimes": "utimes", "xattr": "xattr", "launch": "xattrat", "fault": "xattrat", "ofd": "ofd_locks", "callback": "posix_locks", "frame": "fcntl_owner", "observe": "file_status", "prepare": "nonblock_open", "fdquery": "fd_queries", "ram": "ram_advice", "admit": "ram_advice", "route": "metadata_route", "shrink": "memfd_shrink", "entry": "memfd_shrink", "write": "memfd_write", "fetch": "memfd_write", "grow": "memfd_grow", "image": "memfd_grow", "execseal": "memfd_exec", "memory": "memfd_exec", "status": "open_status", "early": "open_status", "priority": "priorities", "policy": "scheduler_policy", "attributes": "scheduler_attr", "claim": "scheduler_attr", "affinity": "scheduler_cpu", "threads": "thread_addresses", "pipeline": "thread_addresses"}.get(profile)
+            and report["link"].get("file_operations", {}).get("profile") == {"snapcall": "tmpfile", "request": "hardlinks", "utimes": "utimes", "xattr": "xattr", "launch": "xattrat", "fault": "xattrat", "ofd": "ofd_locks", "callback": "posix_locks", "frame": "fcntl_owner", "observe": "file_status", "prepare": "nonblock_open", "fdquery": "fd_queries", "ram": "ram_advice", "admit": "ram_advice", "route": "metadata_route", "shrink": "memfd_shrink", "entry": "memfd_shrink", "write": "memfd_write", "fetch": "memfd_write", "grow": "memfd_grow", "image": "memfd_grow", "execseal": "memfd_exec", "memory": "memfd_exec", "status": "open_status", "early": "open_status", "priority": "priorities", "policy": "scheduler_policy", "attributes": "scheduler_attr", "claim": "scheduler_attr", "affinity": "scheduler_cpu", "threads": "thread_addresses", "pipeline": "thread_addresses", "parser": "thread_addresses"}.get(profile)
+            and ("compact14_parser" in report["link"].get("exec_result", {})) == includes(profile, "parser")
+            and ("compact14_ownership" in report["link"].get("anon_stack", {})) == includes(profile, "parser")
             and ("pipeline" in report["link"]) == includes(profile, "pipeline")
             and ("compact12_claim" in report["link"]["boot_resources"]) == includes(profile, "claim")
             and ("compact12_import" in report["link"].get("exec_result", {})) == includes(profile, "claim")
