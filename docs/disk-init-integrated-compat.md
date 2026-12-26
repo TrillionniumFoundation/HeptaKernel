@@ -42,6 +42,41 @@ An evidence replay reassembles the workload, checks image and command
 identities and decodes saved wire records. Only the separate fresh run
 contributes new guest observations.
 
+## Replay extended startup profiles
+
+Choose a Linux volume with ZERO_RANGE support and run without DAC override.
+The `--linux-volume` flag selects the directory for temporary comparison
+files. Both commands rebuild the timer compiler. The second also rebuilds
+the anonymous memory compiler.
+
+```sh
+python3 -I -S -B tools/run_disk_init_integrated.py \
+  --hepta "$HEPTA" --output build/snapshot --snapshot --linux-volume .
+python3 -I -S -B tools/run_disk_init_integrated.py \
+  --hepta "$HEPTA" --output build/exec --exec-profile --linux-volume .
+```
+
+| Image | Startup boots | Workload boots | nolibc boots | Workload calls | Native frames | Linux comparisons |
+|---|---:|---:|---:|---:|---:|---:|
+| [Snapshot, 107 objects](../validation/disk-init-snapshot-20261226/summary.json) | 14 | 30 | 10 | 718 | 70,636 | 11,438 |
+| [Exec, 110 objects](../validation/disk-init-exec-20261226/summary.json) | 16 | 36 | 10 | 916 | 90,679 | 18,189 |
+
+Each row covers both boards. The exec profile adds an explicit missing-init
+case, checks 274 native calls during startup and retains the short disk and
+low memory refusal cases. Its workload includes openat2, mode changes, poll
+and select on resident files. Waiting for readiness and replacing a live
+process image are outside this profile.
+
+Reproducing a saved trace requires the same workload ELF and host projection.
+Different C compilers or linkers can change these even with the same kernel
+image. Replay chooses a build-specific archive by the SHA-256 of compat.json
+when one exists and checks the archive against the local rebuild. The
+snapshot profile has a second such archive. A mismatch fails replay.
+
+Under high startup load, `export HEPTA_QMP_STARTUP_SECONDS=45` can extend
+the initial QMP handshake allowance for a run. Unset it to restore the
+four-second default. Guest completion and decoding checks remain in place.
+
 ## Exercise mixed file operations
 
 For the timer-enabled truncate profile, reuse the qualified tools from

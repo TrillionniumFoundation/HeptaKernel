@@ -24,11 +24,13 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--compat", action="store_true", help="check the 104-object native phase and directory profile")
     mode.add_argument("--snapshot", action="store_true", help="check the 107-object disk import and poll image")
+    mode.add_argument("--exec-profile", action="store_true", help="check the 110-object exec and select image")
     parser.add_argument("--linux-volume", type=Path, help="directory on a ZERO_RANGE-capable Linux filesystem")
     args = parser.parse_args()
-    extended = args.compat or args.snapshot
+    uses_timer = args.snapshot or args.exec_profile
+    extended = args.compat or uses_timer
     volume = (args.linux_volume or Path.cwd()).resolve(strict=True)
-    oracle = ["--linux-volume", volume] if args.snapshot else []
+    oracle = ["--linux-volume", volume] if uses_timer else []
     hepta = args.hepta.resolve(strict=True)
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
@@ -40,8 +42,10 @@ def main():
     invoke("tools/restore_disk_init_toolchain.py", "--output", tools)
     invoke("tools/restore_disk_init_toolchain.py", "--output", tools, "--verify")
     inputs = ["--root", hepta, "--kernel-compiler", kernel, "--output", profiles]
-    if args.snapshot:
+    if uses_timer:
         inputs.append("--with-timer")
+    if args.exec_profile:
+        inputs.append("--with-anon")
     invoke("tools/rebuild_disk_init_compilers.py", *inputs)
     invoke("tools/rebuild_disk_init_compilers.py", *inputs, "--verify")
     common = ["--output", image, "--kernel-compiler", kernel,
@@ -51,14 +55,24 @@ def main():
     bootcall = profiles / "bootcall/compiler-rebuilt-2"
     if extended:
         opts = ["--resource-compiler", bootcall, "--extended"]
-        if args.snapshot:
+        profile = "compat"
+        nboot, nqueries, ncalls, nsys = 12, 20, 84, 462
+        if uses_timer:
             opts.extend(["--timer-compiler", profiles / "timercall/compiler-rebuilt-2",
-                         "--descriptor-compiler", bootcall, "--usercopy", "access", "--poll", "--snapshot"])
+                         "--descriptor-compiler", bootcall, "--snapshot"])
+        if args.snapshot:
+            opts.extend(["--usercopy", "access", "--poll"])
+            profile = "snapshot"
+            nboot, nqueries, ncalls, nsys = 14, 30, 202, 718
+        if args.exec_profile:
+            opts.extend(["--usercopy", "openat2", "--select", "--capture", "--exec-result",
+                         "--anon-compiler", profiles / "anoncall/compiler-rebuilt-2"])
+            profile = "exec"
+            nboot, nqueries, ncalls, nsys = 16, 36, 274, 916
         invoke("tools/build_disk_init_compat.py", *common, *opts)
         invoke("tests/replay_disk_init_compat.py", "--build", image, "--qemu", qemu,
-               "--profile", "snapshot" if args.snapshot else "compat", *oracle)
+               "--profile", profile, *oracle)
         query_test = "tests/test_disk_init_compat_matrix.py"
-        nboot, nqueries, ncalls, nsys = (14, 30, 202, 718) if args.snapshot else (12, 20, 84, 462)
     else:
         invoke("tools/build_disk_init_integrated_queries.py", *common, "--activation-compiler", bootcall)
         invoke("tests/replay_disk_init_integrated.py", "--build", image, "--qemu", qemu)
