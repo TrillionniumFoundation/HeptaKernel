@@ -1,0 +1,225 @@
+  flags_a:usize = const() {"value":122744}
+  flags_b:usize = const() {"value":122745}
+  flags_at:usize = select(first,flags_a,flags_b)
+  default_flags:u8 = const() {"value":0}
+  _ = buffer.store(c,flags_at,default_flags)
+  file_attrs:bool = call(n) {"function":"file_attr_call"}
+  before_attrs:bool = bool.or(before_cache,cache)
+  claim:bool = bool.or(before_attrs,file_attrs)
+  branch cache_request cache(ct_u,ct_c,ct_o) file_attr_test(ct_u,ct_c,ct_n,ct_o,ct_a)
+block file_attr_test(fa_u:mutbuf,fa_c:mutbuf,fa_n:u64,fa_o:u64,fa_a:u64)
+  file_attr_request:bool = call(fa_n) {"function":"file_attr_call"}
+  branch file_attr_request file_attr(fa_u,fa_c,fa_n,fa_o) unknown()
+block file_attr(fat_u:mutbuf,fat_c:mutbuf,fat_n:u64,fat_fd:u64)
+  file_attr_result:u64 = call(fat_u,fat_c,fat_n,fat_fd) {"function":"file_attr_apply"}
+  ret(file_attr_result)
+fn file_attr_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  get:u64 = const() {"value":468}
+  set:u64 = const() {"value":469}
+  read:bool = compare.eq(n,get)
+  write:bool = compare.eq(n,set)
+  selected:bool = bool.or(read,write)
+  ret(selected)
+end
+fn file_attr_apply(u:mutbuf,c:mutbuf,n:u64,fd:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64,fd:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  r8:usize = const() {"value":79184}
+  path:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  ptr:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  size:u64 = call(c,r10) {"function":"uc_frame_read_frame"}
+  flags:u64 = call(c,r8) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  allowed:u64 = const() {"value":4352}
+  atflags:u64 = bit.and(flags,low)
+  subset:u64 = bit.and(atflags,allowed)
+  valid:bool = compare.eq(atflags,subset)
+  limit:u64 = const() {"value":4096}
+  empty:u64 = bit.and(atflags,limit)
+  by_fd:bool = compare.eq(empty,limit)
+  user:u64 = const() {"value":6291456}
+  offset:u64 = int.sub.wrap(ptr,user)
+  set:u64 = const() {"value":469}
+  update:bool = compare.eq(n,set)
+  branch valid sizes(u,c,fd,path,offset,size,by_fd,update,limit) invalid()
+block sizes(su:mutbuf,sc:mutbuf,sf:u64,sp:u64,so:u64,sz:u64,se:bool,sw:bool,sl:u64)
+  version:u64 = const() {"value":24}
+  minimum:bool = compare.le(version,sz)
+  bounded:bool = compare.le(sz,sl)
+  last:u64 = int.sub.wrap(sl,sz)
+  mapped:bool = compare.le(so,last)
+  pos:usize = int.cast(so) {"mode":"wrap"}
+  length:usize = int.cast(sz) {"mode":"wrap"}
+  branch bounded operation(su,sc,sf,sp,pos,length,se,sw,mapped,minimum) large()
+block operation(ou:mutbuf,oc:mutbuf,of:u64,op:u64,oa:usize,on:usize,oe:bool,ow:bool,om:bool,ok:bool)
+  branch ok route(ou,oc,of,op,oa,on,oe,ow,om) invalid()
+block route(ru:mutbuf,rc:mutbuf,rf:u64,rp:u64,ra:usize,rn:usize,re:bool,rw:bool,rm:bool)
+  none:u64 = const() {"value":0}
+  branch rw source(ru,rc,rf,rp,ra,rn,re,rw,rm) target(ru,rc,rf,rp,ra,rn,re,rw,rm,none)
+block source(iu:mutbuf,ic:mutbuf,ifd:u64,ip:u64,ia:usize,in_count:usize,ie:bool,iw:bool,im:bool)
+  branch im decode(iu,ic,ifd,ip,ia,in_count,ie,iw,im) fault()
+block decode(du:mutbuf,dc:mutbuf,df:u64,dp:u64,da:usize,dn:usize,de:bool,dw:bool,dm:bool)
+  value:u64 = call(du,da,dn) {"function":"file_attr_input"}
+  marker:u64 = const() {"value":4294967296}
+  accepted:bool = compare.lt(value,marker)
+  branch accepted target(du,dc,df,dp,da,dn,de,dw,dm,value) done(value)
+block target(tu:mutbuf,tc:mutbuf,tf:u64,tp:u64,ta:usize,tn:usize,te:bool,tw:bool,tm:bool,tv:u64)
+  inode:u64 = call(tu,tc,tf,tp,te) {"function":"file_attr_target"}
+  count:u64 = const() {"value":2}
+  found:bool = compare.le(inode,count)
+  branch found access(tu,tc,ta,tn,tw,tm,tv,inode) done(inode)
+block access(au:mutbuf,ac:mutbuf,aa:usize,an:usize,aw:bool,am:bool,av:u64,ai:u64)
+  first:u64 = const() {"value":1}
+  left:usize = const() {"value":122744}
+  right:usize = const() {"value":122745}
+  primary:bool = compare.eq(ai,first)
+  address:usize = select(primary,left,right)
+  old:u8 = buffer.load(ac,address)
+  limit_flags:u8 = const() {"value":192}
+  bits:u8 = bit.and(old,limit_flags)
+  sane:bool = compare.eq(old,bits)
+  branch sane act(au,ac,aa,an,aw,am,av,address,old) corrupt()
+block act(ku:mutbuf,kc:mutbuf,ka:usize,kn:usize,kw:bool,km:bool,kv:u64,kt:usize,ko:u8)
+  branch kw commit(kc,kt,kv) destination(ku,ka,kn,km,ko)
+block commit(cc:mutbuf,ct:usize,cv:u64)
+  status:u64 = call(cc,ct,cv) {"function":"file_attr_update"}
+  ret(status)
+block destination(pu:mutbuf,pa:usize,pn:usize,pm:bool,po:u8)
+  branch pm output(pu,pa,pn,po) fault()
+block output(wu:mutbuf,wa:usize,wn:usize,wo:u8)
+  cleared:u64 = call(wu,wa,wn) {"function":"dir_clear"}
+  _ = buffer.store(wu,wa,wo)
+  ret(cleared)
+block done(result:u64)
+  ret(result)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block large()
+  e2big:u64 = const() {"value":18446744073709551609}
+  ret(e2big)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
+fn file_attr_input(u:mutbuf,at:usize,count:usize) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,at:usize,count:usize)
+  base:usize = const() {"value":24}
+  extra:usize = int.add.wrap(at,base)
+  limit:usize = int.add.wrap(at,count)
+  jump loop(u,at,extra,limit)
+block loop(lu:mutbuf,la:usize,lp:usize,ll:usize)
+  more:bool = compare.lt(lp,ll)
+  branch more check(lu,la,lp,ll) read(lu,la)
+block check(xu:mutbuf,xa:usize,xp:usize,xl:usize)
+  octet:u8 = buffer.load(xu,xp)
+  zero:u8 = const() {"value":0}
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(xp,one)
+  unset:bool = compare.eq(octet,zero)
+  branch unset loop(xu,xa,next,xl) large()
+block read(ru:mutbuf,ra:usize)
+  stride:usize = const() {"value":8}
+  middle:usize = int.add.wrap(ra,stride)
+  last:usize = int.add.wrap(middle,stride)
+  flags:u64 = call(ru,ra) {"function":"uc_frame_read_frame"}
+  extents:u64 = call(ru,middle) {"function":"sched_read32"}
+  fields:u64 = call(ru,last) {"function":"uc_frame_read_frame"}
+  known:u64 = const() {"value":2148532219}
+  mask:u64 = bit.and(flags,known)
+  recognized:bool = compare.eq(flags,mask)
+  unused:u64 = const() {"value":0}
+  other:u64 = bit.or(extents,fields)
+  present:bool = compare.lt(unused,other)
+  marker:u64 = const() {"value":1048576}
+  selected:u64 = bit.or(flags,marker)
+  request:u64 = select(present,selected,flags)
+  branch recognized done(request) invalid()
+block done(result:u64)
+  ret(result)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block large()
+  e2big:u64 = const() {"value":18446744073709551609}
+  ret(e2big)
+end
+fn file_attr_target(u:mutbuf,c:mutbuf,fd:u64,path:u64,empty:bool) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,fd:u64,path:u64,empty:bool)
+  zero:u64 = const() {"value":0}
+  null:bool = compare.eq(path,zero)
+  user:u64 = const() {"value":6291456}
+  bound:u64 = const() {"value":4096}
+  offset:u64 = int.sub.wrap(path,user)
+  inside:bool = compare.lt(offset,bound)
+  pos:usize = int.cast(offset) {"mode":"wrap"}
+  branch null omitted(c,fd,empty) address(u,c,fd,empty,pos,inside)
+block omitted(oc:mutbuf,of:u64,oe:bool)
+  branch oe descriptor(oc,of) fault()
+block address(au:mutbuf,ac:mutbuf,af:u64,ae:bool,ap:usize,ai:bool)
+  branch ai first(au,ac,af,ae,ap) fault()
+block first(fu:mutbuf,fc:mutbuf,ff:u64,fe:bool,fp:usize)
+  char:u8 = buffer.load(fu,fp)
+  nul:u8 = const() {"value":0}
+  blank:bool = compare.eq(char,nul)
+  branch blank accept(fc,ff,fe) unsupported()
+block accept(xc:mutbuf,xf:u64,xe:bool)
+  branch xe descriptor(xc,xf) missing()
+block descriptor(dc:mutbuf,df:u64)
+  cwd:u64 = const() {"value":4294967196}
+  root:bool = compare.eq(df,cwd)
+  branch root unsupported() lookup(dc,df)
+block lookup(lc:mutbuf,lf:u64)
+  id:u64 = call(lc,lf) {"function":"process_file_inode"}
+  ret(id)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block missing()
+  enoent:u64 = const() {"value":18446744073709551614}
+  ret(enoent)
+block unsupported()
+  enotsupp:u64 = const() {"value":18446744073709551521}
+  ret(enotsupp)
+end
+fn file_attr_update(c:mutbuf,at:usize,flags:u64) -> (u64) effects(write,trap) entry(start)
+block start(c:mutbuf,at:usize,flags:u64)
+  privilege:u64 = const() {"value":24}
+  protected:u64 = bit.and(flags,privilege)
+  zero:u64 = const() {"value":0}
+  allowed:bool = compare.eq(protected,zero)
+  branch allowed validate(c,at,flags) denied()
+block validate(vc:mutbuf,va:usize,vf:u64)
+  parent_only:u64 = const() {"value":4096}
+  invalid_bits:u64 = bit.and(vf,parent_only)
+  none:u64 = const() {"value":0}
+  valid:bool = compare.eq(invalid_bits,none)
+  branch valid choose(vc,va,vf) invalid()
+block choose(ku:mutbuf,ka:usize,kf:u64)
+  acceptable:u64 = const() {"value":2148468930}
+  kept:u64 = bit.and(kf,acceptable)
+  simple:bool = compare.eq(kept,kf)
+  branch simple assign(ku,ka,kf) unsupported()
+block assign(wc:mutbuf,wa:usize,wf:u64)
+  mutable:u64 = const() {"value":192}
+  update:u64 = bit.and(wf,mutable)
+  value:u8 = int.cast(update) {"mode":"wrap"}
+  _ = buffer.store(wc,wa,value)
+  retcode:u64 = const() {"value":0}
+  ret(retcode)
+block denied()
+  eperm:u64 = const() {"value":18446744073709551615}
+  ret(eperm)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block unsupported()
+  enotsupp:u64 = const() {"value":18446744073709551521}
+  ret(enotsupp)
+end

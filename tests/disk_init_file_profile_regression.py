@@ -20,7 +20,7 @@ PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
             "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow",
             "memfd_exec", "open_status", "priorities", "scheduler_policy",
             "scheduler_attr", "scheduler_cpu", "thread_addresses", "futex_words",
-            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier", "itimer", "accounting_ops", "cachestat")
+            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier", "itimer", "accounting_ops", "cachestat", "file_attr")
 
 
 def workloads(profile="file-create"):
@@ -196,6 +196,9 @@ def workloads(profile="file-create"):
     if stage >= 57:
         import test_disk_init_cachestat as cachestat
         result["cachestat"] = cachestat.workload
+    if stage >= 58:
+        import test_disk_init_file_attr as file_attr
+        result["file_attr"] = file_attr.workload
     return result
 
 
@@ -400,4 +403,7 @@ def _host_checks(library, stage):
     if stage >= 57:
         import test_disk_init_cachestat as cachestat
         nested = dict(frames=cachestat.host_checks(library)["frames"], retained=nested)
+    if stage >= 58:
+        import test_disk_init_file_attr as file_attr
+        nested = dict(frames=file_attr.host_checks(library)["frames"], retained=nested)
     return nested
