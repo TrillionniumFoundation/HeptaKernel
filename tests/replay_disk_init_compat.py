@@ -37,6 +37,8 @@ class Program:
 def inventory(profile):
     families = matrix.FAMILIES.copy()
     cases = CASES
+    if includes(profile, "callback"):
+        cases = tuple(base.boot.EXPECTED) + (base.boot.RESUME,) + tuple(base.boot.LOW_MEMORY)
     if profile != "compat":
         selection = USER_COPY[profile]
         families.update(matrix.extra_programs(selection))
@@ -64,6 +66,9 @@ def inventory(profile):
             if includes(profile, "ofd"):
                 import test_disk_init_ofd_locks as ofd
                 families["ofd_locks"] = ofd
+            if includes(profile, "callback"):
+                import test_disk_init_posix_locks as posix
+                families["posix_locks"] = posix
         import test_disk_init_poll as poll
         families["poll"] = poll
         cases += (base.boot.SHORT,)
@@ -102,11 +107,12 @@ EXPECTED = {"compat": (104, 27, 84, 462, 44159, 4924),
             "xattr": (112, 16, 412, 1862, 146322, 30396),
             "launch": (112, 15, 416, 1912, 149132, 31449),
             "fault": (113, 14, 424, 1912, 149132, 31449),
-            "ofd": (114, 14, 424, 1978, 153312, 32372)}
+            "ofd": (114, 14, 424, 1978, 153312, 32372),
+            "callback": (115, 13, 514, 2042, 155996, 33815)}
 USER_COPY = {"compat": None, "access": "access", "snapshot": "access", "select": "openat2",
              "exec": "openat2", "stop": "statfs", "context": "sigmask", "loader": "signal-wait", "pages": "signal-wait",
              "snapcall": "signal-wait", "request": "signal-wait", "utimes": "signal-wait",
-             "xattr": "signal-wait", "launch": "signal-wait", "fault": "signal-wait", "ofd": "signal-wait"}
+             "xattr": "signal-wait", "launch": "signal-wait", "fault": "signal-wait", "ofd": "signal-wait", "callback": "signal-wait"}
 
 
 # Each named campaign retains the preceding boot and user workloads.
@@ -189,7 +195,8 @@ def verify(raw, build, wrapper, profile="compat", volume=None):
             and ("file_operations" in report["link"]) == includes(profile, "pages")
             and report["link"].get("timer_handoff", {}).get("fixed_roots", False) == includes(profile, "pages")
             and report["link"]["boot_resources"].get("reads_snapshot", False) == includes(profile, "snapcall")
-            and report["link"].get("file_operations", {}).get("profile") == {"snapcall": "tmpfile", "request": "hardlinks", "utimes": "utimes", "xattr": "xattr", "launch": "xattrat", "fault": "xattrat", "ofd": "ofd_locks"}.get(profile)
+            and report["link"].get("file_operations", {}).get("profile") == {"snapcall": "tmpfile", "request": "hardlinks", "utimes": "utimes", "xattr": "xattr", "launch": "xattrat", "fault": "xattrat", "ofd": "ofd_locks", "callback": "posix_locks"}.get(profile)
+            and ("callback_exit" in report["link"]) == includes(profile, "callback")
             and ("metadata" in report["link"].get("file_operations", {})) == includes(profile, "ofd")
             and ("fault_capture" in report["link"]) == includes(profile, "fault")
             and report["link"].get("timer_handoff", {}).get("launch", False) == includes(profile, "launch")
