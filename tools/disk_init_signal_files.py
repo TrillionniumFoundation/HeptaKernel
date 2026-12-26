@@ -58,6 +58,9 @@ OBJECTS = {
     "memfd_grow": ("46231e89a2b91bccfc56a96103c74ffc3dc0fa63eee388cfdc2a38d32e2ab55c",
                     "dfba5a0d41ccbc267598b07ee6cb4a67c62a974f74fdb414ef7368ff8ad3fab9",
                     "3be0e5c62cfede96e4e54cd22b221600d5aae1df0a76471d68695492436b573f"),
+    "memfd_exec": ("46231e89a2b91bccfc56a96103c74ffc3dc0fa63eee388cfdc2a38d32e2ab55c",
+                    "2c07c516b61d2336a7f8fe10b3e76e7fb10571afb205043ecb0f63125be8ba1b",
+                    "2ab74e7915e9dc609e617fab246fc4d9e5d9b6e96952bc6f9acc39c32665c93a"),
 }
 
 
@@ -123,6 +126,9 @@ def source(profile="mknod"):
     if stage >= 18:
         import build_disk_init_memfd_grow as growth
         pair = growth.augment(*pair)
+    if stage >= 19:
+        import build_disk_init_memfd_exec as execution
+        pair = execution.augment(*pair)
     return pair
 
 

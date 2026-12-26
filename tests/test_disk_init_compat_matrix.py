@@ -54,7 +54,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "ram_advice": (3270, 3228),
                "memfd_shrink": (3280, 720),
                "memfd_write": (1769, 864),
-               "memfd_grow": (1911, 966)}
+               "memfd_grow": (1911, 966),
+               "memfd_exec": (12578, 12418)}
 
 
 def extra_programs(selection):
