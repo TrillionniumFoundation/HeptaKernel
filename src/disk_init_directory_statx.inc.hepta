@@ -1,0 +1,90 @@
+  sx_number:u64 = const() {"value":332}
+  sx_newfstatat:u64 = const() {"value":262}
+  sx_statx:bool = compare.eq(rr_nr,sx_number)
+  sx_probe:u64 = select(sx_statx,sx_newfstatat,rr_nr)
+  ds_plan:u64 = call(rr_r,rr_u,rr_c,sx_probe) {"function":"dir_route"}
+  ds_pass:u64 = const() {"value":256}
+  ds_legacy:bool = compare.eq(ds_plan,ds_pass)
+  branch ds_legacy select(rr_r,rr_u,rr_c) directory_live(rr_r,rr_u,rr_c,rr_nr,ds_plan)
+block statx_select(sxs_r:mutbuf,sxs_u:mutbuf,sxs_c:mutbuf,sxs_n:u64,sxs_p:u64)
+  sxs_tag:u64 = const() {"value":332}
+  sxs_active:bool = compare.eq(sxs_n,sxs_tag)
+  branch sxs_active statx_run(sxs_r,sxs_u,sxs_c,sxs_p) rename_select(sxs_r,sxs_u,sxs_c,sxs_n,sxs_p)
+block statx_run(sxr_r:mutbuf,sxr_u:mutbuf,sxr_c:mutbuf,sxr_p:u64)
+  sxr_value:u64 = call(sxr_u,sxr_c,sxr_p) {"function":"dir_statx"}
+  jump result(sxr_r,sxr_c,sxr_value)
+fn dir_statx(u:mutbuf,c:mutbuf,slot:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,slot:u64)
+  rdx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  r8:usize = const() {"value":79184}
+  flag_raw:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  request:u64 = call(c,r10) {"function":"uc_frame_read_frame"}
+  output:u64 = call(c,r8) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  flags:u64 = bit.and(flag_raw,low)
+  reserved:u64 = const() {"value":2147483648}
+  sync_mask:u64 = const() {"value":24576}
+  known:u64 = const() {"value":30976}
+  future:u64 = bit.and(request,reserved)
+  sync:u64 = bit.and(flags,sync_mask)
+  accepted:u64 = bit.and(flags,known)
+  zero:u64 = const() {"value":0}
+  no_reserved:bool = compare.eq(future,zero)
+  sync_valid:bool = compare.ne(sync,sync_mask)
+  recognised:bool = compare.eq(accepted,flags)
+  valid_flags:bool = bool.and(sync_valid,recognised)
+  good:bool = bool.and(no_reserved,valid_flags)
+  branch good directory(u,c,slot,output) invalid()
+block directory(yu:mutbuf,yc:mutbuf,ys:u64,yo:u64)
+  two:u64 = const() {"value":2}
+  index:u64 = int.sub.wrap(ys,two)
+  width:u64 = const() {"value":48}
+  offset:u64 = int.mul.wrap(index,width)
+  dirs:u64 = const() {"value":119072}
+  row:u64 = int.add.wrap(dirs,offset)
+  at:usize = int.cast(row) {"mode":"wrap"}
+  mode:u64 = call(yc,at) {"function":"uc_frame_read_frame"}
+  one:u64 = const() {"value":1}
+  ino:u64 = int.add.wrap(ys,one)
+  written:u64 = call(yu,yo,ino,mode) {"function":"dir_statx_write"}
+  ret(written)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
+fn dir_statx_write(u:mutbuf,ptr:u64,ino:u64,mode:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,ptr:u64,ino:u64,mode:u64)
+  base:u64 = const() {"value":6291456}
+  last:u64 = const() {"value":3840}
+  relative:u64 = int.sub.wrap(ptr,base)
+  room:bool = compare.le(relative,last)
+  offset:usize = int.cast(relative) {"mode":"wrap"}
+  branch room publish(u,offset,ino,mode) fault()
+block publish(pu:mutbuf,pa:usize,pi:u64,pm:u64)
+  width:usize = const() {"value":256}
+  clear:u64 = call(pu,pa,width) {"function":"dir_clear"}
+  header:u64 = const() {"value":17592186046463}
+  shift:u64 = const() {"value":32}
+  permissions:u64 = int.shl.checked(pm,shift)
+  device:u64 = const() {"value":4294967296}
+  links:u64 = const() {"value":2}
+  o16:usize = const() {"value":16}
+  o24:usize = const() {"value":24}
+  o32:usize = const() {"value":32}
+  o136:usize = const() {"value":136}
+  at_links:usize = int.add.wrap(pa,o16)
+  at_mode:usize = int.add.wrap(pa,o24)
+  at_inode:usize = int.add.wrap(pa,o32)
+  at_device:usize = int.add.wrap(pa,o136)
+  mask_written:u32 = call(pu,pa,header) {"function":"uc_frame_write_word"}
+  links_written:u32 = call(pu,at_links,links) {"function":"uc_frame_write_word"}
+  mode_written:u32 = call(pu,at_mode,permissions) {"function":"uc_frame_write_word"}
+  ino_written:u32 = call(pu,at_inode,pi) {"function":"uc_frame_write_word"}
+  device_written:u32 = call(pu,at_device,device) {"function":"uc_frame_write_word"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
