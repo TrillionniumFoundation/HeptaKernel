@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Synchronous linked stack bounds for three opt-in RF IRQ compositions."""
+import argparse
+from hashlib import sha256
+import json
+from pathlib import Path
+import shutil
+import struct
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_x86_owner_terminal_retire as terminal
+import check_x86_owner_current_frame_linked_stack as linked
+import inspect_x86_owner_current_frame_stack as inspector
+from build_x86_owner_deferred_observe import ROOT, checked, require
+
+PROFILES = {
+    '9a766fa83f61eb93b426dc0ca78bd70c4be5edb888add37157f72a27589fb8e9': 'observer',
+    '2ca94427f387096168631e508c3c6c6c54bcf2281cd17ae95734d6d7b33ae192': 'publication',
+    'da8f1e96e185e47c7636601b80ec1a09f2db41ef65a14ce569cefdd67b43989b': 'terminal',
+}
+PROVIDERS = {
+    'schedule': 'a887773cfb82446f3b783b1c76b5d36dadc9c57e61f21e5ad83ff9644f1a706c',
+    'restore': '3e0df766fe2c08764089fd516fc0ba4aa373258d879d96724119b6156097f29e',
+    'irq': '3572ca8058a0606728933cc814cb06f09371cdbc89860c0ce43f7469cba4a2e2',
+    'owner': '605b390c472448427269ddbadef2db9af6b5eb355357ce02a04cca3816dbc19a',
+    'observe': '27a328e816fe007633329ac1dfcb342e592328c329ade411d364347227fe0840',
+    'publish': '37550da9f2d9b755eabb22043f5010dabd7ed03c822f4dab701d91acda98e60d',
+    'terminal': '731ee024379416a2f481542c133ae45d249f525c3a5ea17f6c2188fbd44c72b1',
+}
+
+
+def terminal_paths(base, symbols, assembly, analyzer, native):
+    """Prove the exact no-return stack change and subsequent sequential calls."""
+    peak = 0
+    for task in (0, 1):
+        lo = symbols[f'task{task}_loop']
+        end = symbols['owner_terminal_leave'] if task else symbols['task0_end']
+        pos = lo
+        while pos < end:
+            ins = assembly[pos]
+            op = ins.operation
+            if op in (*base.CONDITIONAL, 'jmp'):
+                target = base.direct_target(ins)
+                if target in (symbols['abort'], symbols['frame_r15_mismatch']):
+                    child = analyzer.function(target, 0, False)
+                    require(not child['calls'] and child['halt_sites'], 'task diagnostic path')
+                    peak = max(peak, child['bytes'])
+                else:
+                    require(target in assembly and (lo <= target < end or task and target == end),
+                            'task control escapes fixed loop')
+            else:
+                require(op in ('pause', 'inc', 'cmp', 'mov') and
+                        (op in ('pause', 'cmp') or ins.operands.startswith('QWORD PTR [rip')),
+                        'task stack or register mutation')
+            pos = ins.following
+        require(pos == end and op == 'jmp' and target == (end if task else symbols['owner_terminal_park']),
+                'task terminal edge')
+
+    leave, control = symbols['owner_terminal_leave'], symbols['owner_terminal_control']
+    require(assembly[leave].raw == b'\xfa', 'missing CLI before stack transition')
+    new_stack = assembly[leave + 1]
+    require(new_stack.raw == b'\x48\x8d\x25' + struct.pack('<i', symbols['stack64_top'] - new_stack.following),
+            'off-stack LEA target')
+    jump = assembly[new_stack.following]
+    require(jump.operation == 'jmp' and base.direct_target(jump) == control, 'off-stack control transfer')
+    release = assembly[symbols['owner_terminal_release']]
+    require(release.operation == 'jmp' and base.direct_target(release) == symbols['hia_owner_lease_step'],
+            'release tail transfer')
+    quarantine = analyzer.function(symbols['owner_lease_quarantine'], 0, False)
+    require(quarantine['bytes'] == 0 and quarantine['halt_sites'], 'terminal failure path')
+    pos, calls = control, []
+    while pos < symbols['owner_terminal_halt']:
+        ins = assembly[pos]
+        op = ins.operation
+        if op == 'call':
+            target = base.direct_target(ins)
+            if target == release.address:
+                target = base.direct_target(release)
+            calls.append((target, 8 + native.function(target)['bytes']))
+        elif op == 'jne':
+            require(base.direct_target(ins) == symbols['owner_lease_quarantine'], 'bad refusal edge')
+        else:
+            require(op in ('mov', 'movabs', 'lea', 'test', 'cmp') and
+                    ins.operands.split(',')[0] not in base.SP_NAMES and '[rsp' not in ins.operands,
+                    'terminal control stack mutation')
+        pos = ins.following
+    expected = ('f5', 'hia_owner_terminal_quiet', 'hia_owner_terminal_retire', 'hia_owner_lease_step')
+    require([x for x, _ in calls] == [symbols[key] for key in expected], 'terminal calls')
+    retry = assembly[symbols['owner_terminal_after_halt']]
+    require(pos == symbols['owner_terminal_halt'] and assembly[pos].raw == b'\xf4' and
+            retry.address == pos + 1 and retry.operation == 'jmp' and base.direct_target(retry) == pos,
+            'terminal HLT loop')
+    return peak, dict(zip(expected, (size for _, size in calls), strict=True))
+
+
+def prove(folder):
+    decoder = Path(shutil.which('objdump')).resolve()
+    base = inspector.load_base(ROOT)
+    checked(Path(linked.__file__), '7073c3978a11284e824bfbbac1b0b55e58b3139c6d497405476a442baafef9ea')
+    checked(Path(inspector.__file__), '5f879bfd3ea5a3135ec4c543a92c5ef0ae69728a5a67e6cac16409ce58412efa')
+    checked(Path(base.elf.__globals__['__file__']), '5d7766e71206871ed1248eac88a279e4a98acc8a9e5b630f3bd7751ea271bdab')
+    inputs = {folder / name for name in ('guest.elf', 'guest32.elf', 'caller.S', 'caller.o')}
+    inputs.add(decoder)
+    before = {p: linked.identity(p) for p in inputs}
+    images, names = linked.image_binding(base, {'guest': before[folder / 'guest.elf'],
+                                                'image': before[folder / 'guest32.elf']})
+    code = images[0]['sections']['.text']
+    digest = sha256(code['data']).hexdigest()
+    require(digest in PROFILES, 'unknown linked code')
+    profile = PROFILES[digest]
+    count = {'observer': 5, 'publication': 6, 'terminal': 7}[profile]
+    publish = terminal.publish
+    observer = publish.parent
+    expected = {'observer': observer.replace_span(observer.frozen_caller()),
+                'publication': publish.caller(), 'terminal': terminal.caller()}[profile]
+    require((folder / 'caller.S').read_text() == expected, 'caller source')
+    {'observer': observer.check_layout, 'publication': publish.layout,
+     'terminal': terminal.layout}[profile](names)
+    # Relocations overwrite their input bytes. Bind those bytes as well as
+    # replaying every relocation against each loaded image.
+    caller_pin = {
+        'observer': '696fd07a10eef6df901e125106e32a397a0d86c678c07603b10207507d7d8a73',
+        'publication': '468dc7ba837542e477736715c44bb851836e8bd93115f5edf5342a018abd09a4',
+        'terminal': '2bc036981ee8c87b0f17e061c2251640bf5b5d19dd2ba45dfc3a4a6a0323026b',
+    }
+    receipts = linked.bind_observer(base, checked(folder / 'caller.o', caller_pin[profile]), images)
+    native_code, exports, spans = {}, set(), []
+    starts = {}
+    for key, pin in list(PROVIDERS.items())[:count]:
+        path = folder / (key + '.o')
+        checked(path, pin)
+        before[path] = linked.identity(path)
+        _, text, public = inspector.object_text(base, path)
+        start, = {names[name] - row['value'] for name, row in public.items()}
+        require(all(linked.bytes_at(image, start, len(text)) == text for image in images),
+                'unbound native provider: ' + key)
+        for name, row in public.items():
+            symbol = images[0]['symbols'][name]
+            require(symbol['size'] == row['size'] and symbol['info'] == row['info'] and
+                    symbol['section'] == code['index'], 'native symbol')
+            exports.add(names[name])
+        starts[key] = start
+        spans.append((start, start + len(text)))
+        decoded = base.decode(text, start, decoder)
+        for ins in decoded.values():
+            if ins.operation == 'lock':
+                require(ins.raw == inspector.LOCK_CMPXCHG64 and
+                        ins.operands == 'cmpxchg QWORD PTR [rdx],rcx', 'unmodeled locked operation')
+        native_code.update(decoded)
+    require(all(a[1] <= b[0] for a, b in zip(spans, spans[1:])) and
+            spans[-1][1] == code['address'] + code['size'], 'provider extents')
+
+    # The exact RF provider is pinned above. Its 15 pushes and sole indirect
+    # CALL use a 16-byte-aligned raw160 frame provided by either task loop.
+    irq = linked.bytes_at(images[0], names['hia_irq_entry'], 562)
+    require(irq[:24] == bytes.fromhex('5053515256575541504151415241534154415541564157fc') and
+            irq[315:321] == bytes.fromhex('4883e4f0ffd0') and irq[532:560] == base.ENTER_TAIL,
+            'RF IRQ save/dispatch/restore geometry')
+    restore = linked.bytes_at(images[0], starts['restore'], spans[1][1] - starts['restore'])
+    require(restore.count(base.ENTER_TAIL) == 1, 'restore terminal geometry')
+    switch = starts['restore'] + restore.index(base.ENTER_TAIL)
+    native = base.Analyzer(native_code, spans, {}, switch, 16384)
+
+    prefix = linked.bootstrap32(names)
+    setup = bytes.fromhex('66b810008ed88ec08ed0488d25') + struct.pack(
+        '<i', names['stack64_top'] - names['long64'] - 17)
+    require(names['_start'] == code['address'] and code['data'].startswith(prefix + setup),
+            'unbound 32-bit or 64-bit setup')
+    lo, hi = names['long64'], spans[0][0]
+    assembly = base.decode(linked.bytes_at(images[0], lo, hi - lo), lo, decoder)
+    caller = linked.CallerAnalyzer(base, assembly, lo, hi, native, exports, names)
+    boot = caller.function(lo + len(setup), 0, False)
+    callback = caller.function(names['irq_dispatch'], 8, True)
+    require(boot['terminal_handoff_calls'] and callback['return_sites'] == 1, 'handoff or return')
+    expected_calls = {'hia_owner_lease_step', observer.EXPORT, 'hia_owner_current_frame',
+                      'hia_owner_lease_select_mutate', 'f4'}
+    if count > 5:
+        expected_calls.add(publish.EXPORT)
+    calls = callback['calls']
+    require(len(calls) == len(expected_calls) and {c['target'] for c in calls} ==
+            {names[key] for key in expected_calls} and all(c['caller_debt'] == 24 for c in calls),
+            'callback calls or saved registers')
+    terminal_bounds = {}
+    if profile == 'terminal':
+        local, terminal_bounds = terminal_paths(base, names, assembly, caller, native)
+    else:
+        tasks = [caller.function(names[f'task{i}_loop'], 0, False) for i in (0, 1)]
+        require(all(not t['calls'] and not t['return_sites'] for t in tasks), 'task loop call')
+        local = max(t['local_bytes'] for t in tasks)
+    require(native.handoff_sites == {switch}, 'initial restore control transfer')
+    irq_peak = 160 + 8 + callback['bytes']
+    envelope = irq_peak + local + (-local % 16)
+    control_peak = max(terminal_bounds.values(), default=0)
+    bss = images[0]['sections']['.bss']
+    end = bss['address']
+    for stack, capacity in [('stack32', 4096), ('stack64', 8192), ('task0_stack', 16384), ('task1_stack', 16384)]:
+        start, top = names[stack], names[stack + '_top']
+        require(end <= start < top <= bss['address'] + bss['size'] and
+                start % 16 == 0 and top - start == capacity, 'stack geometry')
+        end = top
+    require(max(boot['bytes'], control_peak) <= 8192 and envelope <= 16384, 'stack overflow')
+    require(all(linked.identity(p) == record for p, record in before.items()), 'changed proof input')
+    return {'profile': profile, 'linked_text_sha256': digest, 'bound_providers': count,
+            'linked_images': 2, 'caller_relocations': sum(row['relocations'] for row in receipts),
+            'bootstrap': boot['bytes'], 'ordinary_irq': irq_peak, 'diagnostic_irq': envelope,
+            'terminal_calls': terminal_bounds, 'terminal_peak': control_peak,
+            'native_functions': len(native.functions), 'native_reachable': len(native.decoded_reachable),
+            'decoder_sha256': before[decoder]['sha256'], 'whole_kernel_stack_qualified': False}
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('folders', type=Path, nargs='+')
+    args = parser.parse_args()
+    print(json.dumps([prove(folder.resolve()) for folder in args.folders], sort_keys=True, indent=2))

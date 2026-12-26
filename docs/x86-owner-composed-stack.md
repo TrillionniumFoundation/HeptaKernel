@@ -1,0 +1,40 @@
+# Synchronous stack bounds for the composed RF guests
+
+The stack checker reuses the repository's native control-flow and caller
+analyzers. It binds both loaded ELF images, every relocated caller byte,
+all native provider texts, the RF dispatcher, the initial restore and the
+exact linked stack extents. It treats the terminal guest's one-way stack
+change separately. The CLI, stack64_top LEA and direct jump must match
+their linked targets. The release tail jump adds no return address.
+
+Run these commands with the output directories from the three guest tests.
+
+~~~sh
+python3 tools/check_x86_owner_composed_stack.py \
+  build/deferred-irq build/handoff-irq build/terminal-irq
+python3 tests/test_x86_owner_composed_stack.py \
+  build/deferred-irq build/handoff-irq build/terminal-irq
+~~~
+
+| Fixture | Native providers | Relocations | Reachable native instructions | Bootstrap | Ordinary IRQ | IRQ including diagnostic alignment |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Deferred observer | 5 | 182 | 11,209 | 7,520 | 9,824 | 9,840 |
+| Handoff publication | 6 | 178 | 11,948 | 7,520 | 9,824 | 9,840 |
+| Terminal retirement | 7 | 196 | 13,538 | 7,520 | 9,824 | 9,840 |
+
+Stack sizes are in bytes. The boot stack has 8,192 bytes and each task
+stack has 16,384 bytes. The post-switch terminal calls on the independent
+boot stack are sequential. Their bounds including return addresses are
+1,584 for timer stop, 1,528 for the quiet check, 4,688 for retirement and
+5,760 for lease release. The largest of these leaves 2,432 bytes.
+
+The checker rejects different objects or linked text, including a changed
+relocation placeholder overwritten during linking. One development control
+found that relocated bytes alone could miss that change. Complete caller
+object pins now cover those bytes. All 30 changed copies of sources,
+objects and images were subsequently rejected.
+
+These bounds apply to the fixed linked code, mapped stable memory and one
+BSP with ordinary timer admission. Synchronous trap sites terminate the
+analysis. Arbitrary exceptions, NMI, SMI, concurrent writers, DMA, allocator
+lifetime and the whole kernel remain outside these bounds.

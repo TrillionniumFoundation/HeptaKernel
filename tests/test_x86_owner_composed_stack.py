@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Check the three exact linked stacks and reject changes to copied proof inputs."""
+import argparse
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+import check_x86_owner_composed_stack as stack
+
+
+def controls(folder):
+    report = stack.prove(folder)
+    stack.require((report['bootstrap'], report['ordinary_irq'], report['diagnostic_irq']) ==
+                  (7520, 9824, 9840), 'unexpected linked bound')
+    terminal = report['profile'] == 'terminal'
+    stack.require(report['terminal_peak'] == (5760 if terminal else 0), 'terminal stack bound')
+    providers = list(stack.PROVIDERS)[:report['bound_providers']]
+    names = ['caller.S', 'caller.o', 'guest.elf', 'guest32.elf'] + [n + '.o' for n in providers]
+    base = stack.inspector.load_base(stack.ROOT)
+    with tempfile.TemporaryDirectory() as raw:
+        work = Path(raw)
+        for name in names:
+            shutil.copyfile(folder / name, work / name)
+        for name in names:
+            path = work / name
+            original = path.read_bytes()
+            altered = bytearray(original)
+            if name == 'caller.S':
+                at = 10
+            else:
+                section = '.text.boot' if name == 'caller.o' else '.text'
+                text = base.elf(original)['sections'][section]
+                at = text['offset'] + text['size'] // 2
+            altered[at] ^= 1
+            path.write_bytes(altered)
+            try:
+                stack.prove(work)
+            except ValueError:
+                pass
+            else:
+                raise ValueError('accepted changed ' + name)
+            finally:
+                path.write_bytes(original)
+    return report['profile'], len(names)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('folders', nargs='+', type=Path)
+    args = parser.parse_args()
+    for item in args.folders:
+        print(controls(item.resolve()))
