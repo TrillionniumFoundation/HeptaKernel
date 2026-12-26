@@ -20,7 +20,7 @@ PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
             "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow",
             "memfd_exec", "open_status", "priorities", "scheduler_policy",
             "scheduler_attr", "scheduler_cpu", "thread_addresses", "futex_words",
-            "futex_vector", "capabilities")
+            "futex_vector", "capabilities", "identity_controls")
 
 
 def workloads(profile="file-create"):
@@ -124,6 +124,9 @@ def workloads(profile="file-create"):
     if stage >= 33:
         import test_disk_init_capabilities as capabilities
         result["capabilities"] = capabilities.workload
+    if stage >= 34:
+        import test_disk_init_identity_controls as identity_controls
+        result["identity_controls"] = identity_controls.workload
     return result
 
 
@@ -256,4 +259,7 @@ def _host_checks(library, stage):
     if stage >= 33:
         import test_disk_init_capabilities as capabilities
         nested = dict(frames=capabilities.host_checks(library)["frames"], retained=nested)
+    if stage >= 34:
+        import test_disk_init_identity_controls as identity_controls
+        nested = dict(frames=identity_controls.host_checks(library)["frames"], retained=nested)
     return nested

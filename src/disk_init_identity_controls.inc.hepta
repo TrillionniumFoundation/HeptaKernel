@@ -1,0 +1,126 @@
+  identity_ops:bool = call(n,command) {"function":"identity_call"}
+  before_ids:bool = bool.or(before_caps,cap_ops)
+  claim:bool = bool.or(before_ids,identity_ops)
+  id_arg_at:usize = const() {"value":79160}
+  id_arg:u64 = call(dc,id_arg_at) {"function":"uc_frame_read_frame"}
+  id_mask:u64 = const() {"value":4294967295}
+  id_option:u64 = bit.and(id_arg,id_mask)
+  identity_request:bool = call(dn,id_option) {"function":"identity_call"}
+  branch identity_request identities(dc,dn,id_option) cap_test(du,dc,dn)
+block identities(idc:mutbuf,idn:u64,ido:u64)
+  id_response:u64 = call(idc,idn,ido) {"function":"identity_apply"}
+  ret(id_response)
+block cap_test(cpu:mutbuf,cpc:mutbuf,cpn:u64)
+  cap_request:bool = call(cpn) {"function":"capability_call"}
+  branch cap_request capabilities(cpu,cpc,cpn) word_test(cpu,cpc,cpn)
+fn identity_call(n:u64,option:u64) -> (bool) effects() entry(start)
+block start(n:u64,option:u64)
+  one:u64 = const() {"value":1}
+  setuid:u64 = const() {"value":105}
+  setreuid:u64 = const() {"value":113}
+  setgroups:u64 = const() {"value":116}
+  setresuid:u64 = const() {"value":117}
+  setresgid:u64 = const() {"value":119}
+  setfsuid:u64 = const() {"value":122}
+  prctl:u64 = const() {"value":157}
+  set_nnp:u64 = const() {"value":38}
+  single:u64 = int.sub.wrap(n,setuid)
+  pair:u64 = int.sub.wrap(n,setreuid)
+  fs:u64 = int.sub.wrap(n,setfsuid)
+  opt:u64 = int.sub.wrap(option,set_nnp)
+  simple:bool = compare.le(single,one)
+  two:bool = compare.le(pair,one)
+  groups:bool = compare.eq(n,setgroups)
+  user:bool = compare.eq(n,setresuid)
+  group:bool = compare.eq(n,setresgid)
+  file:bool = compare.le(fs,one)
+  control:bool = compare.eq(n,prctl)
+  nnp:bool = compare.le(opt,one)
+  privilege:bool = bool.and(control,nnp)
+  triple:bool = bool.or(user,group)
+  classic:bool = bool.or(simple,two)
+  auxiliary:bool = bool.or(groups,file)
+  credential:bool = bool.or(classic,triple)
+  other:bool = bool.or(auxiliary,privilege)
+  claimed:bool = bool.or(credential,other)
+  ret(claimed)
+end
+fn identity_apply(c:mutbuf,n:u64,first:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,n:u64,first:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  second:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  third:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  prctl:u64 = const() {"value":157}
+  control:bool = compare.eq(n,prctl)
+  branch control nnp(c,first,second,third) credentials(n,first,second,third)
+block credentials(cn:u64,a:u64,b:u64,d:u64)
+  zero:u64 = const() {"value":0}
+  mask:u64 = const() {"value":4294967295}
+  eperm:u64 = const() {"value":18446744073709551615}
+  einval:u64 = const() {"value":18446744073709551594}
+  setgid:u64 = const() {"value":106}
+  setgroups:u64 = const() {"value":116}
+  setresuid:u64 = const() {"value":117}
+  setfsuid:u64 = const() {"value":122}
+  simple:bool = compare.le(cn,setgid)
+  groups:bool = compare.eq(cn,setgroups)
+  triple:bool = compare.ge(cn,setresuid)
+  file:bool = compare.ge(cn,setfsuid)
+  effective:u64 = bit.and(b,mask)
+  saved:u64 = bit.and(d,mask)
+  real_self:bool = compare.eq(a,zero)
+  effective_self:bool = compare.eq(effective,zero)
+  saved_self:bool = compare.eq(saved,zero)
+  real_skip:bool = compare.eq(a,mask)
+  effective_skip:bool = compare.eq(effective,mask)
+  saved_skip:bool = compare.eq(saved,mask)
+  valid_real:bool = bool.or(real_self,real_skip)
+  valid_effective:bool = bool.or(effective_self,effective_skip)
+  valid_saved:bool = bool.or(saved_self,saved_skip)
+  valid_pair:bool = bool.and(valid_real,valid_effective)
+  valid_triple:bool = bool.and(valid_pair,valid_saved)
+  valid:bool = select(triple,valid_triple,valid_pair)
+  multi:u64 = select(valid,zero,eperm)
+  invalid:u64 = select(real_skip,einval,eperm)
+  single:u64 = select(real_self,zero,invalid)
+  ids:u64 = select(simple,single,multi)
+  status:u64 = select(groups,eperm,ids)
+  result:u64 = select(file,zero,status)
+  ret(result)
+block nnp(pc:mutbuf,option:u64,value:u64,three:u64)
+  r10:usize = const() {"value":79200}
+  r8:usize = const() {"value":79184}
+  four:u64 = call(pc,r10) {"function":"uc_frame_read_frame"}
+  five:u64 = call(pc,r8) {"function":"uc_frame_read_frame"}
+  none:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  set:u64 = const() {"value":38}
+  writing:bool = compare.eq(option,set)
+  wanted:u64 = select(writing,one,none)
+  right:bool = compare.eq(value,wanted)
+  tail:u64 = bit.or(four,five)
+  extra:u64 = bit.or(tail,three)
+  clear:bool = compare.eq(extra,none)
+  allowed:bool = bool.and(right,clear)
+  branch allowed state(pc,writing,one) bad_args()
+block state(sc:mutbuf,sw:bool,sone:u64)
+  at:usize = const() {"value":122400}
+  previous:u64 = call(sc,at) {"function":"uc_frame_read_frame"}
+  legal:bool = compare.le(previous,sone)
+  branch legal command(sc,sw,at,sone,previous) corrupt()
+block command(kc:mutbuf,kw:bool,ka:usize,kone:u64,old:u64)
+  branch kw store(kc,ka,kone) read(old)
+block read(prior:u64)
+  ret(prior)
+block store(wc:mutbuf,wa:usize,wv:u64)
+  done:u32 = call(wc,wa,wv) {"function":"uc_frame_write_word"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block bad_args()
+  argument:u64 = const() {"value":18446744073709551594}
+  ret(argument)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
