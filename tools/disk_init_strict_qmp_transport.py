@@ -9,6 +9,7 @@ Saved binding parses the original bytes again, including duplicate-key checks.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 import time
 
@@ -54,7 +55,11 @@ class QMP:
         self.closed = False
         self.paused = False
         try:
-            connection.settimeout(4)
+            # Under host scheduling pressure QEMU can take longer than one
+            # normal command interval to finish starting the monitor.
+            startup = int(os.environ.get("HEPTA_QMP_STARTUP_SECONDS", "4"))
+            require(4 <= startup <= 60, "QMP startup timeout out of range")
+            connection.settimeout(startup)
             self.stream = connection.makefile('rb', buffering=0)
             output = Path(output)
             self.journal = output.open('x', encoding='utf-8')
@@ -75,6 +80,7 @@ class QMP:
             require(type(caps) is list and all(type(v) is str for v in caps) and
                     len(caps) == len(set(caps)), 'Invalid QMP capabilities')
             self.command('qmp_capabilities')
+            connection.settimeout(4)
         except BaseException:
             self.close()
             raise
