@@ -140,6 +140,10 @@ OBJECTS = {
                     "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
                     "a2d5bcd779b8cf660aecec7d1e1cf61b6e35f010b3f134e5c9c50c0c73f4570d",
                     "5cc36dec650190a290c2b278b5644b9e851f7ffbd9cde552ed328ed85d100da5"),
+    "migrate_pages": ("9430c49dee67b3b8e784d32c3f39296446527808685b481e53cb1c4b7d7b0847",
+                    "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
+                    "a2d5bcd779b8cf660aecec7d1e1cf61b6e35f010b3f134e5c9c50c0c73f4570d",
+                    "cd240e0e8f1492e22cfad1144f9faf33fa0577f3e4fb5de6de9de7b80beb11bd"),
 }
 
 
@@ -277,6 +281,9 @@ def source(profile="mknod"):
     if stage >= 42:
         import build_disk_init_home_node as home_node
         pair = home_node.augment(*pair)
+    if stage >= 43:
+        import build_disk_init_migrate_pages as migrate_pages
+        pair = migrate_pages.augment(*pair)
     return pair
 
 
