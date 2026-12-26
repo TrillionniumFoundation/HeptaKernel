@@ -26,6 +26,20 @@ LENGTHS = (160, 4096, 126864)
 ROOTS = (0x480F20, 0x480F60)
 
 
+def invoke(fn, views, lengths, scalars, *, guard_end):
+    table = (lengths[0], views[1].address, lengths[1], views[2].address, lengths[2])
+    if len(fn.argtypes) != 4:
+        return fn(views[0].address, *table, *scalars)
+    raw = struct.pack("<5Q", *table)
+    packed = GuardedView(raw, readonly=True, guard_end=guard_end)
+    try:
+        action = fn(views[0].address, packed.address, *scalars)
+        packed.check(raw)
+        return action
+    finally:
+        packed.close()
+
+
 def check(module, dispatch, publish, count, value, status, lengths=LENGTHS, roots=ROOTS, *, observe=False, ingress=False):
     fn = getattr(module, delivery.contract.SYMBOL)
     trace = (C.c_uint64 * 7).in_dll(module, "frame_trace")
@@ -65,7 +79,7 @@ def check(module, dispatch, publish, count, value, status, lengths=LENGTHS, root
             require(kind == ("resume" if not status else "exit" if status == 16 else "refused"),
                     "bridge status incorrectly classified")
         scalars = (roots[1], roots[0]) if ingress else ()
-        actual = fn(views[0].address, lengths[0], views[1].address, lengths[1], views[2].address, lengths[2], *scalars)
+        actual = invoke(fn, views, lengths, scalars, guard_end=bool(count & 1))
         require(list(trace) == arguments and actual == expected, "frame subviews or status changed")
         for view, data in zip(views, (packet, user, work), strict=True):
             view.check(bytes(data))
@@ -75,8 +89,8 @@ def check(module, dispatch, publish, count, value, status, lengths=LENGTHS, root
             view.close()
 
 
-def compiler_controls(compiler, directory, observe, ingress):
-    data = delivery.owner_source(observe, ingress)
+def compiler_controls(compiler, directory, observe, ingress, vector):
+    data = delivery.owner_source(observe, ingress and not vector, vector=vector)
     changes = [(b"native_disk_init_usercopy_frame", b"native_disk_init_foreign_frame"),
                (b"effects(privilege,read,write,trap)", b"effects(privilege,read,trap)"),
                (b"effects(privilege,read,write,trap)", b"effects(read,write,trap)"),
@@ -87,6 +101,8 @@ def compiler_controls(compiler, directory, observe, ingress):
         changes += [(name, name[:i] + b"x" + name[i+1:]) for i in range(len(name))]
         changes += [(b"frame_input:u64", b"frame_input:usize"), (b"stack_input:u64", b"stack_input:u32"),
                     (b"frame_input:u64,stack_input:u64", b"frame_input:u64,stack_input:u64,extra:u64")]
+    if vector:
+        changes.append((b"hepta.hia.program.framevector.v1", b"hepta.hia.program.ingresscall.v1"))
     for old, new in changes:
         require(old in data, "missing compiler control")
         changed = data.replace(old, new, -1 if old.startswith(b"native_") else 1)
@@ -96,13 +112,13 @@ def compiler_controls(compiler, directory, observe, ingress):
     return len(changes)
 
 
-def observed_refusals(output, obj, previous, objects, ingress):
+def observed_refusals(output, obj, previous, objects, ingress, vector):
     library = output / "observer-refusal.so"
     run("cc", "-O2", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", "-Wl,-z,defs,-Bsymbolic",
         "-DCALLBACK_OBSERVE_STUB", "-o", library, STUB, obj, previous, *(objects[i] for i in completion.INDEX))
     module = C.CDLL(str(library))
     fn = getattr(module, delivery.contract.SYMBOL)
-    fn.argtypes = [C.c_void_p, C.c_size_t] * 3 + ([C.c_uint64] * 2 if ingress else [])
+    fn.argtypes = ([C.c_void_p] * 2 if vector else [C.c_void_p, C.c_size_t] * 3) + ([C.c_uint64] * 2 if ingress else [])
     fn.restype = C.c_uint64
     trace = (C.c_uint64 * 7).in_dll(module, "frame_trace")
     call = (C.c_uint64 * 7).in_dll(module, "observer_call")
@@ -117,7 +133,7 @@ def observed_refusals(output, obj, previous, objects, ingress):
             call[:] = [0] * 7
             work = views[2].address
             scalars = (ROOTS[1], ROOTS[0]) if ingress else ()
-            action = fn(views[0].address, 160, views[1].address, 4096, work, 126864, *scalars)
+            action = invoke(fn, views, LENGTHS, scalars, guard_end=True)
             require(action == (-71 & MASK if refusal == 16 else refusal) and
                     list(call) == [1, work, 512, work + 736, 8, ROOTS[1], ROOTS[0]] and not any(trace),
                     "observer refusal or arguments differ")
@@ -133,9 +149,10 @@ def suite(output, args):
     _, objects, _ = inputs(output)
     previous, graph = completion.compile_owner(output, args.callback_compiler, args.core_compiler, objects)
     observe = args.frame_observe
-    ingress = args.ingress_compiler is not None
+    vector = args.framevector_compiler is not None
+    ingress = vector or args.ingress_compiler is not None
     obj = delivery.compile_owner(output, args.framecall_compiler, previous, observe=observe,
-                                 ingress_compiler=args.ingress_compiler)
+                                 ingress_compiler=args.ingress_compiler, framevector_compiler=args.framevector_compiler)
     delivery.contract.providers(objects[75].read_bytes(), previous.read_bytes(),
                                 observer=objects[89].read_bytes() if observe else None)
     observers = [objects[89]] if observe else []
@@ -144,7 +161,7 @@ def suite(output, args):
         "-o", library, STUB, obj, previous, *observers, *(objects[i] for i in completion.INDEX))
     module = C.CDLL(str(library))
     fn = getattr(module, delivery.contract.SYMBOL)
-    fn.argtypes = [C.c_void_p, C.c_size_t] * 3 + ([C.c_uint64] * 2 if ingress else [])
+    fn.argtypes = ([C.c_void_p] * 2 if vector else [C.c_void_p, C.c_size_t] * 3) + ([C.c_uint64] * 2 if ingress else [])
     fn.restype = C.c_uint64
     original = C.CDLL(str(graph["linked"]["path"]))
     dispatch, publish = [function(original, name) for name in (completion.DISPATCH, completion.PUBLISH)]
@@ -159,17 +176,19 @@ def suite(output, args):
                 fields[i] = field ^ (1 << bit)
                 cases[check(module, dispatch, publish, MASK, MASK, 16, observe=observe,
                             ingress=ingress, **{name: tuple(fields)})] += 1
-    compiler = args.ingress_compiler if ingress else args.framecall_compiler
-    cases["compiler_refusals"] = compiler_controls(compiler, output, observe, ingress)
+    compiler = args.framevector_compiler or args.ingress_compiler or args.framecall_compiler
+    cases["compiler_refusals"] = compiler_controls(compiler, output, observe, ingress, vector)
     if observe:
-        cases["observer_refusals"] = observed_refusals(output, obj, previous, objects, ingress)
+        cases["observer_refusals"] = observed_refusals(output, obj, previous, objects, ingress, vector)
     return dict(status="PASS", cases=cases, total=sum(cases.values()), object_sha256=digest(obj),
                 privileged_host_executions=0)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--ingress-compiler", type=Path)
+    choices = parser.add_mutually_exclusive_group()
+    choices.add_argument("--ingress-compiler", type=Path)
+    choices.add_argument("--framevector-compiler", type=Path)
     parser.add_argument("--frame-observe", action="store_true")
     parser.add_argument("--framecall-compiler", type=Path, required=True)
     parser.add_argument("--callback-compiler", type=Path, required=True)

@@ -1,0 +1,43 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_entry_vectors)
+fn native_disk_init_entry_vectors(out:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(out:mutbuf)
+  size:usize = buffer.len(out)
+  needed:usize = const() {"value":40}
+  valid:bool = compare.eq(size,needed)
+  branch valid publish(out) invalid()
+block publish(table:mutbuf)
+  frame_size:u64 = const() {"value":160}
+  user_base:u64 = const() {"value":6291456}
+  user_size:u64 = const() {"value":4096}
+  runtime_base:u64 = const() {"value":4194416}
+  runtime_size:u64 = const() {"value":126864}
+  start_at:usize = const() {"value":0}
+  frame_at:usize = call(table,start_at,frame_size) {"function":"entry_vector_store"}
+  user_at:usize = call(table,frame_at,user_base) {"function":"entry_vector_store"}
+  size_at:usize = call(table,user_at,user_size) {"function":"entry_vector_store"}
+  work_at:usize = call(table,size_at,runtime_base) {"function":"entry_vector_store"}
+  next:usize = call(table,work_at,runtime_size) {"function":"entry_vector_store"}
+  written:u64 = int.cast(next) {"mode":"wrap"}
+  ret(written)
+block invalid()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+end
+fn entry_vector_store(out:mutbuf,at:usize,value:u64) -> (usize) effects(write,trap) entry(start)
+block start(out:mutbuf,at:usize,value:u64)
+  width:usize = const() {"value":8}
+  limit:usize = int.add.checked(at,width)
+  jump loop(out,at,limit,value)
+block loop(data:mutbuf,position:usize,end_at:usize,word:u64)
+  byte:u8 = int.cast(word) {"mode":"wrap"}
+  _ = buffer.store(data,position,byte)
+  bits:u64 = const() {"value":8}
+  high:u64 = int.shr.checked(word,bits)
+  one:usize = const() {"value":1}
+  next:usize = int.add.checked(position,one)
+  more:bool = compare.lt(next,end_at)
+  branch more loop(data,next,end_at,high) done(next)
+block done(final:usize)
+  ret(final)
+end

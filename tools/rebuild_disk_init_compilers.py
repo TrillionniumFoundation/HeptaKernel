@@ -63,6 +63,9 @@ PROFILES = {
     "faultcall": ("compatibility/hia-faultcall/toolchain-lock.json", "tools/hia_faultcall_overlay.py",
                   "src/disk_init_faultcall.hepta",
                   "6807d6951f5919f67c802aa766edc4b0f89bcb1870a2408b1507a6572719fa4f"),
+    "framevector": ("compatibility/hia-framevector/toolchain-lock.json", "tools/hia_framevector_overlay.py",
+                    "src/disk_init_callback_ingress.hepta",
+                    "b4b29b29f7da134afbcbe556ba55c0d860ba088635068928e30843bbded69f83"),
     "bootvector": ("compatibility/hia-bootvector/toolchain-lock.json", "tools/hia_bootvector_overlay.py",
                    "src/disk_init_bootflow.hepta",
                    "f138e73eaa78464f58534636345f4e62d70b454e39832ca05247ef048ff51662"),
@@ -75,6 +78,11 @@ INGRESSCALL_INPUTS = {
     "tools/hia_ingresscall_overlay.py": "2ff6d77a596fe009aac93149d37299c2c241b6182431ed4534edf82074db829e",
     "src/disk_init_callback_ingress.hepta": "73ed5c5a34ba601fbcf40ecdeb05b33a90d10f04820b920c539c8a4bf051d631",
     "tools/hia_imagecall_overlay.py": "146f5c68aadab5e4b4f1211bcd790551084972606ac6ff3d60665708a72ac8c7",
+}
+FRAMEVECTOR_INPUTS = {
+    **INGRESSCALL_INPUTS,
+    "compatibility/hia-framevector/toolchain-lock.json": "baf5b87043200dfd671af8d017e55487016dbe298f29df57fc824b5d752dda7b",
+    "tools/hia_framevector_overlay.py": "288e224d0674564511edbea09e9ebeb910af94c4f9de08fa962eabd7c14e14a0",
 }
 FAULTCALL_INPUTS = {
     "compatibility/hia-faultcall/toolchain-lock.json": "47bd5e24cd20e2d46577c9f01e02b60365549ee82929240edb6f3677569127ef",
@@ -178,7 +186,7 @@ def checked(path, expected):
 def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loader=False,
            with_snapcall=False, with_launchcall=False, with_framecall=False, with_readycall=False, with_admitcall=False, with_entrycall=False,
            with_imagecall=False, with_earlycall=False, with_pipeline=False, with_bootflow=False,
-           with_faultcall=False, with_ingresscall=False, with_bootvector=False):
+           with_faultcall=False, with_ingresscall=False, with_bootvector=False, with_framevector=False):
     manifest = json.loads(checked(MANIFEST, MANIFEST_SHA))
     if with_timer:
         manifest["kernel"].update(TIMER_INPUTS)
@@ -200,6 +208,8 @@ def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loa
         manifest["kernel"].update(INGRESSCALL_INPUTS)
     if with_faultcall:
         manifest["kernel"].update(FAULTCALL_INPUTS)
+    if with_framevector:
+        manifest["kernel"].update(FRAMEVECTOR_INPUTS)
     if with_bootvector:
         manifest["kernel"].update(BOOTVECTOR_INPUTS)
     if with_bootflow:
@@ -231,6 +241,7 @@ def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loa
                 or (name == "entrycall" and not with_entrycall) or (name == "imagecall" and not with_imagecall)
                 or (name == "earlycall" and not with_earlycall) or (name == "pipeline" and not with_pipeline)
                 or (name == "bootflow" and not with_bootflow) or (name == "faultcall" and not with_faultcall)
+                or (name == "framevector" and not with_framevector)
                 or (name == "bootvector" and not with_bootvector)
                 or (name == "ingresscall" and not with_ingresscall)):
             continue
@@ -298,6 +309,10 @@ def profile(name, output, lock, stage=None):
     if stage:
         checked(compiler, compiler_hash)
         payload = (stage / "kernel" / probe).read_bytes()
+        if name == "framevector":
+            payload = payload.replace(b"hepta.hia.program.ingresscall.v1", b"hepta.hia.program.framevector.v1", 1)
+            require(sha256(payload).hexdigest() == "084314be0538cc27299e3553eb50b6389248a973100d2916b430984af40b0fc7",
+                    "framevector smoke source differs")
         if name == "bootvector":
             payload = payload.replace(b"hepta.hia.program.bootflow.v1", b"hepta.hia.program.bootvector.v1", 1)
             require(sha256(payload).hexdigest() == "ce8c0047f0d160d6e0a8b8bf6322266e4eb4f9dd49434636ca19c2a8c5e301e3",
@@ -333,7 +348,7 @@ def check_tree(output, locks):
 def restore(root, kernel_compiler, output, verify=False, *, with_timer=False, with_anon=False, with_loader=False,
            with_snapcall=False, with_launchcall=False, with_framecall=False, with_readycall=False, with_admitcall=False, with_entrycall=False,
            with_imagecall=False, with_earlycall=False, with_pipeline=False, with_bootflow=False,
-           with_faultcall=False, with_ingresscall=False, with_bootvector=False):
+           with_faultcall=False, with_ingresscall=False, with_bootvector=False, with_framevector=False):
     require(not output.is_symlink(), "linked compiler root")
     output = output.resolve()
     options = dict(with_timer=with_timer, with_anon=with_anon, with_loader=with_loader,
@@ -341,7 +356,7 @@ def restore(root, kernel_compiler, output, verify=False, *, with_timer=False, wi
                    with_readycall=with_readycall, with_admitcall=with_admitcall,
                    with_entrycall=with_entrycall, with_imagecall=with_imagecall, with_earlycall=with_earlycall,
                    with_pipeline=with_pipeline, with_bootflow=with_bootflow, with_faultcall=with_faultcall,
-                   with_ingresscall=with_ingresscall, with_bootvector=with_bootvector)
+                   with_ingresscall=with_ingresscall, with_bootvector=with_bootvector, with_framevector=with_framevector)
     files, producer, locks = inputs(root, kernel_compiler, **options)
     if not verify:
         if output.exists():
@@ -385,6 +400,7 @@ if __name__ == "__main__":
     parser.add_argument("--with-launchcall", action="store_true", help="also reproduce the Launch-call compiler")
     parser.add_argument("--with-ingresscall", action="store_true", help="also reproduce the callback ingress compiler")
     parser.add_argument("--with-faultcall", action="store_true", help="also reproduce the fault and stop compiler")
+    parser.add_argument("--with-framevector", action="store_true", help="also reproduce the callback view vector ABI")
     parser.add_argument("--with-bootvector", action="store_true", help="also reproduce the boot view vector ABI")
     parser.add_argument("--with-bootflow", action="store_true", help="also reproduce the eight-view boot compiler")
     parser.add_argument("--with-pipeline", action="store_true", help="also reproduce the boot pipeline compiler")
@@ -404,4 +420,4 @@ if __name__ == "__main__":
                               with_imagecall=args.with_imagecall, with_earlycall=args.with_earlycall,
                               with_pipeline=args.with_pipeline, with_bootflow=args.with_bootflow,
                               with_faultcall=args.with_faultcall, with_ingresscall=args.with_ingresscall,
-                              with_bootvector=args.with_bootvector), sort_keys=True))
+                              with_bootvector=args.with_bootvector, with_framevector=args.with_framevector), sort_keys=True))

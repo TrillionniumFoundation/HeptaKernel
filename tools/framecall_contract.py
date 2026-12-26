@@ -8,6 +8,9 @@ import check_disk_init_fault_stack as binding
 from hia_link_scalar_support import elf
 
 SECTION = ".hia.fabi"
+VECTOR_SECTION = ".hia.cabi"
+VECTOR_COMPILER = "228970db4136c0ca52501bdf601432d6d2271afadd2f65172d0bd4d269c39376"
+VECTOR_OBJECT = "b4b29b29f7da134afbcbe556ba55c0d860ba088635068928e30843bbded69f83"
 INGRESS_SECTION = ".hia.iabi"
 INGRESS_COMPILER = "d5ff0acdb931c391128986a8574b483f552fc15ef14d7f955c0acc737dfac274"
 INGRESS_OBJECT = "d45e74df3232c0a78c80d8697a0f2ea4d93323cc01d015ea5c0846ce455dd028"
@@ -34,7 +37,10 @@ def records(observe, ingress=False):
     return OBSERVED_RECORDS if observe else RECORDS
 
 
-def object_sha(observe, ingress=False):
+def object_sha(observe, ingress=False, *, vector=False):
+    if vector:
+        require(observe and not ingress, "vector callback requires the dedicated observation ABI")
+        return VECTOR_OBJECT
     if ingress:
         require(observe, "callback ingress requires observation")
         return INGRESS_OBJECT
@@ -48,9 +54,12 @@ def record(signature, index, contract):
                        effects, *slots, name.encode(), index, int(index != 2), contract)
 
 
-def metadata(*, observe=False, ingress=False):
-    signatures = records(observe, ingress)
+def metadata(*, observe=False, ingress=False, vector=False):
+    signatures = records(observe, ingress or vector)
     magic, contract = (b"HIAIGW01", 23) if ingress else (b"HIAFRW01", 14)
+    if vector:
+        require(not ingress, "mixed callback argument conventions")
+        magic, contract = b"HIAFVW01", 25
     data = bytearray(struct.pack("<8s3Q", magic, 1, len(signatures), 320))
     for index, shape in enumerate(signatures, 2):
         data.extend(record(shape, index, contract))
@@ -76,16 +85,16 @@ def providers(bridge, completion, *, observer=None):
                 symbol["info"] == 18, "callback provider export differs")
 
 
-def inspect_object(raw, *, observe=False, ingress=False):
-    section_name = INGRESS_SECTION if ingress else SECTION
-    signatures = records(observe, ingress)
+def inspect_object(raw, *, observe=False, ingress=False, vector=False):
+    section_name = VECTOR_SECTION if vector else INGRESS_SECTION if ingress else SECTION
+    signatures = records(observe, ingress or vector)
     parsed = elf(raw)
     sections = parsed["sections"]
     require(set(sections) == {"", ".text", ".symtab", ".strtab", ".shstrtab",
                               ".note.GNU-stack", ".rela.text", section_name}, "Frame-call section set changed")
     section = sections[section_name]
     require((section["type"], section["flags"], section["alignment"]) == (1, 0, 8) and
-            section["data"] == metadata(observe=observe, ingress=ingress), "Frame-call metadata differs")
+            section["data"] == metadata(observe=observe, ingress=ingress, vector=vector), "Frame-call metadata differs")
     symbols = parsed["records"]
     require([row["name"] for row in symbols[2:]] == [row[0] for row in signatures]
             and all((row["info"], row["other"]) == (18, 0) for row in symbols[2:])
@@ -101,13 +110,13 @@ def inspect_object(raw, *, observe=False, ingress=False):
         require(info == ((n << 32) | 4) and addend == -4 and 1 <= at <= len(text) - 4 and
                 text[at - 1:at + 4] == b"\xe8" + bytes(4), "unexpected Frame-call relocation")
         calls.append(dict(target=symbols[n]["name"], offset=at))
-    require(sha256(raw).hexdigest() == object_sha(observe, ingress), "callback frame implementation differs")
+    require(sha256(raw).hexdigest() == object_sha(observe, ingress, vector=vector), "callback frame implementation differs")
     return dict(relocations=calls, metadata_sha256=sha256(section["data"]).hexdigest())
 
 
-def bind_images(images, symbols, raw, *, observe=False, ingress=False):
-    section_name = INGRESS_SECTION if ingress else SECTION
-    observed = inspect_object(raw, observe=observe, ingress=ingress)
+def bind_images(images, symbols, raw, *, observe=False, ingress=False, vector=False):
+    section_name = VECTOR_SECTION if vector else INGRESS_SECTION if ingress else SECTION
+    observed = inspect_object(raw, observe=observe, ingress=ingress, vector=vector)
     parsed = elf(raw)
     origin = symbols[SYMBOL] - parsed["symbols"][SYMBOL]["value"]
     wanted = bytearray(parsed["sections"][".text"]["data"])
@@ -118,8 +127,22 @@ def bind_images(images, symbols, raw, *, observe=False, ingress=False):
         returns.append(after)
         struct.pack_into("<i", wanted, offset, symbols[relocation["target"]] - after)
     for image in images:
+        require(section_name in image["sections"] and ("callback_framevector_site" in image["symbols"]) == vector,
+                "callback convention mismatch")
         section = image["sections"][section_name]
         require((section["type"], section["flags"], section["alignment"]) == (1, 0, 8)
-                and section["data"] == metadata(observe=observe, ingress=ingress), "linked Frame-call metadata differs")
+                and section["data"] == metadata(observe=observe, ingress=ingress, vector=vector), "linked Frame-call metadata differs")
         require(binding.section_bytes(image, origin, len(wanted)) == wanted, "linked callback frame body differs")
+        if vector:
+            wrapper = bytearray(bytes.fromhex("55 48 89 e5 48 81 ec 90 00 00 00"))
+            sources = [bytes.fromhex("48 89 f8")]
+            sources.extend(b"\x48\x8b\x86" + struct.pack("<i", i * 8) for i in range(5))
+            sources.extend((bytes.fromhex("48 89 d0"), bytes.fromhex("48 89 c8")))
+            for src, slot in zip(sources, (0, 8, 16, 24, 32, 40, 48, 64), strict=True):
+                wrapper += src + b"\x48\x89\x85" + struct.pack("<i", slot - 144)
+            wrapper += bytes.fromhex("48 8d bd 70 ff ff ff 48 8d b5 c0 ff ff ff e8")
+            wrapper += struct.pack("<i", -0xda9)
+            wrapper += bytes.fromhex("48 8b 85 c0 ff ff ff c9 c3")
+            require(wanted[0xd27:] == wrapper and origin + 0xd27 == symbols[SYMBOL],
+                    "frame vector loads, private call or cleanup changed")
     return returns
