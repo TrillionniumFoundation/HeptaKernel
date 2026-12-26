@@ -1,0 +1,323 @@
+  msg_ops:bool = call(n) {"function":"msg_call"}
+  before_msg:bool = bool.or(before_semop,semop_ops)
+  claim:bool = bool.or(before_msg,msg_ops)
+  branch semop_request semop(so_u,so_c,so_n,so_o) msg_test(so_u,so_c,so_n,so_o,so_a)
+block msg_test(mq_u:mutbuf,mq_c:mutbuf,mq_n:u64,mq_o:u64,mq_a:u64)
+  msg_request:bool = call(mq_n) {"function":"msg_call"}
+  branch msg_request message(mq_u,mq_c,mq_n,mq_o) unknown()
+block message(msg_u:mutbuf,msg_c:mutbuf,msg_n:u64,msg_id:u64)
+  msg_result:u64 = call(msg_u,msg_c,msg_n,msg_id) {"function":"msg_apply"}
+  ret(msg_result)
+fn msg_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  get:u64 = const() {"value":68}
+  ctl:u64 = const() {"value":71}
+  create:bool = compare.eq(n,get)
+  control:bool = compare.eq(n,ctl)
+  selected:bool = bool.or(create,control)
+  ret(selected)
+end
+fn msg_valid(c:mutbuf,id:u64,mode:u64) -> (bool) effects(read,trap) entry(start)
+block start(c:mutbuf,id:u64,mode:u64)
+  header:usize = const() {"value":122312}
+  size:usize = const() {"value":122313}
+  sent:usize = const() {"value":122314}
+  received:usize = const() {"value":122315}
+  type_at:usize = const() {"value":119608}
+  cap:u8 = buffer.load(c,header)
+  stored:u8 = buffer.load(c,size)
+  sender:u8 = buffer.load(c,sent)
+  reader:u8 = buffer.load(c,received)
+  kind:u64 = call(c,type_at) {"function":"uc_frame_read_frame"}
+  zero:u64 = const() {"value":0}
+  empty:u8 = const() {"value":0}
+  one:u8 = const() {"value":1}
+  sixteen:u8 = const() {"value":16}
+  seventeen:u8 = const() {"value":17}
+  end:u64 = const() {"value":2147483648}
+  first:u64 = const() {"value":512}
+  last:u64 = const() {"value":1023}
+  max:u64 = const() {"value":9223372036854775807}
+  absent:bool = compare.eq(mode,zero)
+  unused:bool = compare.eq(kind,zero)
+  word:u64 = call(c,header) {"function":"uc_frame_read_frame"}
+  clean:bool = compare.eq(word,zero)
+  free:bool = bool.and(clean,unused)
+  vacant:bool = bool.and(absent,free)
+  terminal:bool = compare.le(id,end)
+  inactive:bool = bool.and(vacant,terminal)
+  valid_id:bool = compare.lt(id,end)
+  low:bool = compare.le(first,mode)
+  high:bool = compare.le(mode,last)
+  permissions:bool = bool.and(low,high)
+  allocated:bool = bool.and(valid_id,permissions)
+  enough:bool = compare.le(cap,sixteen)
+  small:bool = compare.le(stored,seventeen)
+  capacity:bool = bool.and(enough,small)
+  known:bool = compare.le(sender,one)
+  order:bool = compare.le(reader,sender)
+  history:bool = bool.and(known,order)
+  available:bool = compare.eq(stored,empty)
+  unoccupied:bool = bool.and(unused,available)
+  positive:bool = compare.ne(kind,zero)
+  signed:bool = compare.le(kind,max)
+  typed:bool = bool.and(positive,signed)
+  full:bool = compare.ne(stored,empty)
+  written:bool = compare.eq(sender,one)
+  present:bool = bool.and(written,full)
+  occupied:bool = bool.and(present,typed)
+  valid:bool = bool.or(unoccupied,occupied)
+  usage:bool = bool.and(capacity,history)
+  consistent:bool = bool.and(valid,usage)
+  active:bool = bool.and(consistent,allocated)
+  healthy:bool = bool.or(inactive,active)
+  ret(healthy)
+end
+fn msg_apply(u:mutbuf,c:mutbuf,n:u64,id:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64,id:u64)
+  id_at:usize = const() {"value":122304}
+  mode_at:usize = const() {"value":122308}
+  current:u64 = call(c,id_at) {"function":"sched_read32"}
+  mode:u64 = call(c,mode_at) {"function":"sched_read32"}
+  good:bool = call(c,current,mode) {"function":"msg_valid"}
+  branch good route(u,c,n,id,current,mode) corrupt()
+block route(ru:mutbuf,rc:mutbuf,rn:u64,ri:u64,rk:u64,rm:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  second:u64 = call(rc,rsi) {"function":"sched_read32"}
+  third:u64 = call(rc,rdx) {"function":"uc_frame_read_frame"}
+  get:u64 = const() {"value":68}
+  obtain:bool = compare.eq(rn,get)
+  branch obtain create(rc,ri,second,rk,rm) ctl(ru,rc,ri,second,third,rk,rm)
+block create(cc:mutbuf,ck:u64,cf:u64,ci:u64,cm:u64)
+  value:u64 = call(cc,ck,cf,ci,cm) {"function":"msg_get"}
+  ret(value)
+block ctl(tu:mutbuf,tc:mutbuf,ti:u64,tt:u64,ta:u64,tid:u64,tm:u64)
+  result:u64 = call(tu,tc,ti,tt,ta,tid,tm) {"function":"msg_ctl"}
+  ret(result)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
+fn msg_get(c:mutbuf,key:u64,flags:u64,id:u64,mode:u64) -> (u64) effects(write,trap) entry(start)
+block start(c:mutbuf,key:u64,flags:u64,id:u64,mode:u64)
+  zero:u64 = const() {"value":0}
+  private:bool = compare.eq(key,zero)
+  free:bool = compare.eq(mode,zero)
+  branch private space(c,flags,id,free) named(flags)
+block named(nf:u64)
+  create_bit:u64 = const() {"value":512}
+  bits:u64 = bit.and(nf,create_bit)
+  requested:bool = compare.eq(bits,create_bit)
+  enoent:u64 = const() {"value":18446744073709551614}
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  absent:u64 = select(requested,eopnotsupp,enoent)
+  ret(absent)
+block space(sc:mutbuf,sf:u64,si:u64,se:bool)
+  branch se generation(sc,sf,si) exhausted()
+block generation(gc:mutbuf,gf:u64,gi:u64)
+  end:u64 = const() {"value":2147483648}
+  available:bool = compare.lt(gi,end)
+  branch available allocate(gc,gf,gi) overflow()
+block allocate(ac:mutbuf,af:u64,ai:u64)
+  mask:u64 = const() {"value":511}
+  active:u64 = const() {"value":512}
+  perm:u64 = bit.and(af,mask)
+  value:u64 = bit.or(perm,active)
+  at:usize = const() {"value":122308}
+  width:usize = const() {"value":4}
+  write:u64 = call(ac,at,width,value) {"function":"mount_put"}
+  capacity:usize = const() {"value":122312}
+  max:u8 = const() {"value":16}
+  _ = buffer.store(ac,capacity,max)
+  ret(ai)
+block exhausted()
+  enospc:u64 = const() {"value":18446744073709551588}
+  ret(enospc)
+block overflow()
+  eoverflow:u64 = const() {"value":18446744073709551541}
+  ret(eoverflow)
+end
+fn msg_ctl(u:mutbuf,c:mutbuf,id:u64,cmd:u64,arg:u64,current:u64,mode:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,id:u64,cmd:u64,arg:u64,current:u64,mode:u64)
+  ipc_set:u64 = const() {"value":1}
+  ipc_stat:u64 = const() {"value":2}
+  msg_stat:u64 = const() {"value":11}
+  msg_stat_any:u64 = const() {"value":13}
+  update:bool = compare.eq(cmd,ipc_set)
+  query:bool = compare.eq(cmd,ipc_stat)
+  indexed:bool = compare.eq(cmd,msg_stat)
+  any:bool = compare.eq(cmd,msg_stat_any)
+  direct:bool = bool.or(update,query)
+  indirect:bool = bool.or(indexed,any)
+  metadata:bool = bool.or(direct,indirect)
+  branch metadata lookup(u,c,id,arg,current,mode,update,indirect,any) other(c,id,cmd,current,mode)
+block other(oc:mutbuf,oi:u64,ot:u64,oid:u64,om:u64)
+  none:u64 = const() {"value":0}
+  remove:bool = compare.eq(ot,none)
+  matching:bool = compare.eq(oi,oid)
+  present:bool = compare.ne(om,none)
+  found:bool = bool.and(matching,present)
+  retire:bool = bool.and(found,remove)
+  info:u64 = const() {"value":3}
+  msg_info:u64 = const() {"value":12}
+  limits:bool = compare.eq(ot,info)
+  usage:bool = compare.eq(ot,msg_info)
+  known:bool = bool.or(limits,usage)
+  last:u64 = const() {"value":2147483647}
+  legal:bool = compare.le(oi,last)
+  refused:bool = bool.and(known,legal)
+  branch retire release(oc,oid) reject(refused)
+block reject(known_cmd:bool)
+  branch known_cmd unsupported() invalid()
+block release(dc:mutbuf,di:u64)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(di,one)
+  id_at:usize = const() {"value":122304}
+  header:usize = const() {"value":122312}
+  msg_type:usize = const() {"value":119608}
+  low_part:usize = const() {"value":122368}
+  high_part:usize = const() {"value":122392}
+  dw:usize = const() {"value":8}
+  nil_event:u64 = const() {"value":0}
+  fresh:u64 = call(dc,id_at,dw,next) {"function":"mount_put"}
+  clear_limit:u64 = call(dc,header,dw,nil_event) {"function":"mount_put"}
+  clear_type:u64 = call(dc,msg_type,dw,nil_event) {"function":"mount_put"}
+  clear_first:u64 = call(dc,low_part,dw,nil_event) {"function":"mount_put"}
+  clear_last:u64 = call(dc,high_part,dw,nil_event) {"function":"mount_put"}
+  ret(nil_event)
+block lookup(lu:mutbuf,lc:mutbuf,li:u64,la:u64,lid:u64,lm:u64,lw:bool,ln:bool,ly:bool)
+  top:u64 = const() {"value":2147483647}
+  index_mask:u64 = const() {"value":32767}
+  mask:u64 = select(ln,index_mask,top)
+  original:u64 = bit.and(lid,mask)
+  requested:u64 = bit.and(li,mask)
+  equal:bool = compare.eq(original,requested)
+  zero:u64 = const() {"value":0}
+  exists:bool = compare.ne(lm,zero)
+  live:bool = bool.and(equal,exists)
+  nonnegative:bool = compare.le(li,top)
+  base:u64 = const() {"value":6291456}
+  limit:u64 = const() {"value":3976}
+  delta:u64 = int.sub.wrap(la,base)
+  mapped:bool = compare.le(delta,limit)
+  offset:usize = int.cast(delta) {"mode":"wrap"}
+  answer:u64 = select(ln,lid,zero)
+  read:u64 = const() {"value":256}
+  bits:u64 = bit.and(lm,read)
+  readable:bool = compare.eq(bits,read)
+  allowed:bool = bool.or(readable,ly)
+  branch nonnegative route(lu,lc,offset,lid,lm,lw,live,mapped,allowed,answer) invalid()
+block route(ru:mutbuf,rc:mutbuf,rp:usize,ri:u64,rm:u64,rw:bool,rl:bool,rv:bool,ra:bool,rr:u64)
+  branch rw input(ru,rc,rp,rv,rl) output(ru,rc,rp,ri,rm,rl,rv,ra,rr)
+block input(iu:mutbuf,ic:mutbuf,ip:usize,iv:bool,il:bool)
+  branch iv target(iu,ic,ip,il) fault()
+block target(tu:mutbuf,tc:mutbuf,tp:usize,tl:bool)
+  branch tl budget(tu,tc,tp) invalid()
+block budget(ku:mutbuf,kc:mutbuf,kp:usize)
+  qbytes:usize = const() {"value":88}
+  addr:usize = int.add.wrap(kp,qbytes)
+  requested_limit:u64 = call(ku,addr) {"function":"uc_frame_read_frame"}
+  ceiling:u64 = const() {"value":16}
+  within:bool = compare.le(requested_limit,ceiling)
+  branch within owner(ku,kc,kp) denied_limit()
+block denied_limit()
+  eperm:u64 = const() {"value":18446744073709551615}
+  ret(eperm)
+block owner(su:mutbuf,sc:mutbuf,sp:usize)
+  four:usize = const() {"value":4}
+  eight:usize = const() {"value":8}
+  ua:usize = int.add.wrap(sp,four)
+  ga:usize = int.add.wrap(sp,eight)
+  uid:u64 = call(su,ua) {"function":"sched_read32"}
+  gid:u64 = call(su,ga) {"function":"sched_read32"}
+  sentinel:u64 = const() {"value":4294967295}
+  bad_user:bool = compare.eq(uid,sentinel)
+  bad_group:bool = compare.eq(gid,sentinel)
+  bad:bool = bool.or(bad_user,bad_group)
+  same:u64 = bit.or(uid,gid)
+  nil:u64 = const() {"value":0}
+  own:bool = compare.eq(same,nil)
+  branch bad invalid() identity(su,sc,sp,own)
+block identity(eu:mutbuf,ec:mutbuf,ep:usize,eo:bool)
+  branch eo change(eu,ec,ep) unsupported()
+block change(wu:mutbuf,wc:mutbuf,wp:usize)
+  field:usize = const() {"value":20}
+  at:usize = int.add.wrap(wp,field)
+  perms:u64 = call(wu,at) {"function":"sem_read16"}
+  bits_mask:u64 = const() {"value":511}
+  active:u64 = const() {"value":512}
+  low:u64 = bit.and(perms,bits_mask)
+  new_mode:u64 = bit.or(low,active)
+  address:usize = const() {"value":122308}
+  width:usize = const() {"value":4}
+  wrote:u64 = call(wc,address,width,new_mode) {"function":"mount_put"}
+  update_limit:usize = const() {"value":88}
+  incoming:usize = int.add.wrap(wp,update_limit)
+  cap:u8 = buffer.load(wu,incoming)
+  cap_at:usize = const() {"value":122312}
+  _ = buffer.store(wc,cap_at,cap)
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block output(bu:mutbuf,bc:mutbuf,bp:usize,bi:u64,bm:u64,bl:bool,bv:bool,ba:bool,br:u64)
+  branch bl access(bu,bc,bp,bi,bm,bv,ba,br) invalid()
+block access(au:mutbuf,ac:mutbuf,ap:usize,ai:u64,am:u64,av:bool,aa:bool,ar:u64)
+  branch aa pointer(au,ac,ap,ai,am,av,ar) denied()
+block pointer(pu:mutbuf,pc:mutbuf,pp:usize,pi:u64,pm:u64,pv:bool,pr:u64)
+  branch pv emit(pu,pc,pp,pi,pm,pr) fault()
+block emit(xu:mutbuf,xc:mutbuf,xp:usize,xi:u64,xm:u64,xr:u64)
+  size:usize = const() {"value":120}
+  cleared:u64 = call(xu,xp,size) {"function":"dir_clear"}
+  mode_at:usize = const() {"value":20}
+  count_at:usize = const() {"value":80}
+  count_pos:usize = int.add.wrap(xp,count_at)
+  mode_pos:usize = int.add.wrap(xp,mode_at)
+  seq_mask:u64 = const() {"value":2147450880}
+  seq_part:u64 = bit.and(xi,seq_mask)
+  scale:u64 = const() {"value":131072}
+  high:u64 = int.mul.wrap(seq_part,scale)
+  permission_mask:u64 = const() {"value":511}
+  perm:u64 = bit.and(xm,permission_mask)
+  packed:u64 = bit.or(high,perm)
+  word:usize = const() {"value":8}
+  saved:u64 = call(xu,mode_pos,word,packed) {"function":"mount_put"}
+  used_at:usize = const() {"value":72}
+  max_at:usize = const() {"value":88}
+  send_at:usize = const() {"value":96}
+  recv_at:usize = const() {"value":100}
+  used_pos:usize = int.add.wrap(xp,used_at)
+  max_pos:usize = int.add.wrap(xp,max_at)
+  send_pos:usize = int.add.wrap(xp,send_at)
+  recv_pos:usize = int.add.wrap(xp,recv_at)
+  capacity:usize = const() {"value":122312}
+  size_at:usize = const() {"value":122313}
+  sender:usize = const() {"value":122314}
+  receiver:usize = const() {"value":122315}
+  maximum:u8 = buffer.load(xc,capacity)
+  stored:u8 = buffer.load(xc,size_at)
+  sent:u8 = buffer.load(xc,sender)
+  received:u8 = buffer.load(xc,receiver)
+  none_stored:u8 = const() {"value":0}
+  single:u8 = const() {"value":1}
+  full:bool = compare.ne(stored,none_stored)
+  count:u8 = select(full,single,none_stored)
+  used:u8 = int.sub.wrap(stored,count)
+  _ = buffer.store(xu,used_pos,used)
+  _ = buffer.store(xu,count_pos,count)
+  _ = buffer.store(xu,max_pos,maximum)
+  _ = buffer.store(xu,send_pos,sent)
+  _ = buffer.store(xu,recv_pos,received)
+  ret(xr)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block denied()
+  eacces:u64 = const() {"value":18446744073709551603}
+  ret(eacces)
+block unsupported()
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  ret(eopnotsupp)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
