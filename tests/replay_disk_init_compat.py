@@ -58,6 +58,9 @@ def inventory(profile):
             if includes(profile, "xattr"):
                 import test_disk_init_xattr as xattr
                 families["xattr"] = xattr
+            if includes(profile, "launch"):
+                import test_disk_init_xattrat as at
+                families["xattrat"] = at
         import test_disk_init_poll as poll
         families["poll"] = poll
         cases += (base.boot.SHORT,)
@@ -93,11 +96,12 @@ EXPECTED = {"compat": (104, 27, 84, 462, 44159, 4924),
             "snapcall": (112, 17, 326, 1588, 134523, 28006),
             "request": (112, 16, 412, 1734, 138482, 28750),
             "utimes": (112, 16, 412, 1788, 141114, 29262),
-            "xattr": (112, 16, 412, 1862, 146322, 30396)}
+            "xattr": (112, 16, 412, 1862, 146322, 30396),
+            "launch": (112, 15, 416, 1912, 149132, 31449)}
 USER_COPY = {"compat": None, "access": "access", "snapshot": "access", "select": "openat2",
              "exec": "openat2", "stop": "statfs", "context": "sigmask", "loader": "signal-wait", "pages": "signal-wait",
              "snapcall": "signal-wait", "request": "signal-wait", "utimes": "signal-wait",
-             "xattr": "signal-wait"}
+             "xattr": "signal-wait", "launch": "signal-wait"}
 
 
 # Each named campaign retains the preceding boot and user workloads.
@@ -180,7 +184,8 @@ def verify(raw, build, wrapper, profile="compat", volume=None):
             and ("file_operations" in report["link"]) == includes(profile, "pages")
             and report["link"].get("timer_handoff", {}).get("fixed_roots", False) == includes(profile, "pages")
             and report["link"]["boot_resources"].get("reads_snapshot", False) == includes(profile, "snapcall")
-            and report["link"].get("file_operations", {}).get("profile") == {"snapcall": "tmpfile", "request": "hardlinks", "utimes": "utimes", "xattr": "xattr"}.get(profile)
+            and report["link"].get("file_operations", {}).get("profile") == {"snapcall": "tmpfile", "request": "hardlinks", "utimes": "utimes", "xattr": "xattr", "launch": "xattrat"}.get(profile)
+            and report["link"].get("timer_handoff", {}).get("launch", False) == includes(profile, "launch")
             and ("block_size" in report["link"].get("exec_result", {})) == includes(profile, "utimes")
             and report["link"].get("exec_result", {}).get("imports_vfs", False) == includes(profile, "request")
             and report["link"].get("exec_result", {}).get("initializes_request", False) == includes(profile, "request")
