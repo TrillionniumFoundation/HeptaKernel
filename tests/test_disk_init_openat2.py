@@ -79,7 +79,7 @@ def verify(ns, rc, flags=0, mode=0, resolve=0, name=b"alpha", *, size=24, fd=CWD
     ns.calls += 1
 
 
-def host_checks(path, *, files=False, creation=False):
+def host_checks(path, *, files=False, creation=False, tmpfile=False):
     ns = sx.namespace(path)
     for off in range(4096):
         length = 24 + (off % 41)
@@ -105,7 +105,7 @@ def host_checks(path, *, files=False, creation=False):
                   os.O_PATH | 1, 1 << 22, os.O_TMPFILE & ~3):
         verify(ns, -22, flags)
     for flags in (os.O_PATH, os.O_NONBLOCK, os.O_DIRECT, os.O_NOFOLLOW, 3, os.O_TMPFILE | 1):
-        verify(ns, -95, flags)
+        verify(ns, -20 if tmpfile and flags == (os.O_TMPFILE | 1) else -95, flags)
     for mode in (0o10000, 1 << 32, MASK):
         verify(ns, -22, os.O_CREAT, mode)
     for dfd in (0, 1, 5, 7, 8, MASK):

@@ -14,7 +14,8 @@ import test_disk_init_file_lifetime as lifetime
 import test_disk_init_file_create as create
 from build_disk_init_credential_queries import require
 
-PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock")
+PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
+            "mknod", "memfd", "tmpfile")
 
 
 def workloads(profile="file-create"):
@@ -34,17 +35,42 @@ def workloads(profile="file-create"):
     if stage >= 4:
         import test_disk_init_flock as flock
         result["flock"] = flock.workload
+    if stage >= 5:
+        import test_disk_init_mknod as nodes
+        result["mknod"] = nodes.workload
+    if stage >= 6:
+        import test_disk_init_memfd as memfd
+        result["memfd"] = memfd.workload
+    if stage >= 7:
+        import test_disk_init_tmpfile as tmpfile
+        result["tmpfile"] = tmpfile.workload
     return result
 
 
 def host_checks(library, profile="file-create"):
     stage = PROFILES.index(profile)
-    prior = how.host_checks(library, files=True, creation=stage >= 2)
+    prior = how.host_checks(library, files=True, creation=stage >= 2, tmpfile=stage >= 7)
+    # The newer campaigns already exercise named creation and flock.
+    # Reuse their observations when constructing the cumulative result.
+    nodes = anon = temporary = None
+    if stage >= 7:
+        import test_disk_init_tmpfile as tmpfile
+        temporary = tmpfile.host_checks(library)
+        anon = temporary["retained"]
+    elif stage >= 6:
+        import test_disk_init_memfd as memfd
+        anon = memfd.host_checks(library)
+    if anon:
+        nodes = anon["mknod"]
+    elif stage >= 5:
+        import test_disk_init_mknod as mknod
+        nodes = mknod.host_checks(library)
     changed = rename.host_checks(library, replacement=stage >= 1)
     require(changed["directory_cases"] == 250, "directory rename matrix")
     nested = dict(frames=changed["frames"], retained=prior)
     if stage >= 1:
-        latest = create.host_checks(library) if stage >= 2 else lifetime.host_checks(library)
+        latest = nodes["retained"] if nodes else (
+            create.host_checks(library) if stage >= 2 else lifetime.host_checks(library))
         unlinked = latest["retained"] if stage >= 2 else latest
         require(unlinked["retained"] == changed["retained"], "directory controls diverged")
         unlinked["retained"] = nested
@@ -56,7 +82,10 @@ def host_checks(library, profile="file-create"):
         nested = latest
     if stage >= 4:
         import test_disk_init_flock as flock
-        latest = flock.host_checks(library)
+        latest = anon["flock"] if anon else flock.host_checks(library)
         latest["retained"] = nested
         nested = latest
+    for observation in (nodes, anon, temporary):
+        if observation:
+            nested = dict(frames=observation["frames"], retained=nested)
     return nested
