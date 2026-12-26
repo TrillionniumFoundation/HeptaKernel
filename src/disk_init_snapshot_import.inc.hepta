@@ -1,0 +1,62 @@
+fn f0(runtime:u64,length:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(runtime:u64,length:u64)
+  expected:u64 = const() {"value":4194416}
+  required:u64 = const() {"value":512}
+  address_ok:bool = compare.eq(runtime,expected)
+  size_ok:bool = compare.eq(length,required)
+  valid:bool = bool.and(address_ok,size_ok)
+  branch valid snapshot(runtime) invalid()
+block snapshot(base:u64)
+  disk:u64 = const() {"value":8388608}
+  bytes:u64 = const() {"value":4194304}
+  first:u64 = const() {"value":0}
+  sectors:u64 = const() {"value":8192}
+  budget:u64 = const() {"value":1000000}
+  status:u64 = call(disk,bytes,first,sectors,budget) {"function":"disk_init_read_snapshot"}
+  complete:bool = compare.eq(status,first)
+  branch complete prepare(base) failed(status)
+block prepare(ready:u64)
+  phase_at:u64 = const() {"value":16}
+  phase:u64 = const() {"value":4}
+  phase_written:u64 = call(ready,phase_at,phase) {"function":"snapshot_import_write"}
+  count_at:u64 = const() {"value":56}
+  count:u64 = call(ready,count_at) {"function":"snapshot_import_read"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(count,one)
+  count_written:u64 = call(ready,count_at,next) {"function":"snapshot_import_write"}
+  done:u64 = const() {"value":0}
+  ret(done)
+block failed(error:u64)
+  ret(error)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
+fn snapshot_import_read(base:u64,offset:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(base:u64,offset:u64)
+  low_at:u64 = int.add.wrap(base,offset)
+  stride:u64 = const() {"value":4}
+  high_at:u64 = int.add.wrap(low_at,stride)
+  low:u32 = x86.mmio.read32(low_at)
+  high:u32 = x86.mmio.read32(high_at)
+  low_word:u64 = int.cast(low) {"mode":"wrap"}
+  high_word:u64 = int.cast(high) {"mode":"wrap"}
+  shift:u64 = const() {"value":32}
+  aligned:u64 = int.shl.checked(high_word,shift)
+  result:u64 = bit.or(low_word,aligned)
+  ret(result)
+end
+fn snapshot_import_write(base:u64,offset:u64,value:u64) -> (u64) effects(privilege,write,trap) entry(start)
+block start(base:u64,offset:u64,value:u64)
+  low_at:u64 = int.add.wrap(base,offset)
+  stride:u64 = const() {"value":4}
+  high_at:u64 = int.add.wrap(low_at,stride)
+  shift:u64 = const() {"value":32}
+  upper:u64 = int.shr.checked(value,shift)
+  low:u32 = int.cast(value) {"mode":"wrap"}
+  high:u32 = int.cast(upper) {"mode":"wrap"}
+  _ = x86.mmio.write32(low_at,low)
+  _ = x86.mmio.write32(high_at,high)
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end

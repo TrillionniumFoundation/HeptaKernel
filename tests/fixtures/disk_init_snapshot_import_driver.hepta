@@ -1,0 +1,45 @@
+fn snapshot_block_driver(op:u64,ctx:u64,ctx_bytes:u64,dma:u64,dma_bytes:u64,sector:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(op:u64,ctx:u64,ctx_bytes:u64,dma:u64,dma_bytes:u64,sector:u64)
+  expected_ctx:u64 = const() {"value":6225920}
+  expected_ctx_bytes:u64 = const() {"value":256}
+  expected_dma:u64 = const() {"value":6160384}
+  expected_dma_bytes:u64 = const() {"value":36864}
+  same_ctx:bool = compare.eq(ctx,expected_ctx)
+  same_ctx_bytes:bool = compare.eq(ctx_bytes,expected_ctx_bytes)
+  same_dma:bool = compare.eq(dma,expected_dma)
+  same_dma_bytes:bool = compare.eq(dma_bytes,expected_dma_bytes)
+  context_ok:bool = bool.and(same_ctx,same_ctx_bytes)
+  dma_ok:bool = bool.and(same_dma,same_dma_bytes)
+  layout:bool = bool.and(context_ok,dma_ok)
+  branch layout record(op,ctx,sector) bad()
+block record(action:u64,base:u64,index:u64)
+  stride:u64 = const() {"value":8}
+  at:u64 = int.mul.wrap(action,stride)
+  count:u64 = call(base,at) {"function":"snapshot_import_read"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(count,one)
+  counted:u64 = call(base,at,next) {"function":"snapshot_import_write"}
+  submit:bool = compare.eq(action,one)
+  zero:u64 = const() {"value":0}
+  valid_submission:bool = compare.eq(index,count)
+  valid_other:bool = compare.eq(index,zero)
+  regular:bool = compare.ne(action,one)
+  ok_send:bool = bool.and(submit,valid_submission)
+  ok_other:bool = bool.and(regular,valid_other)
+  valid_sector:bool = bool.or(ok_send,ok_other)
+  branch valid_sector reply(base,at) bad()
+block reply(control:u64,slot:u64)
+  statuses:u64 = const() {"value":32}
+  offset:u64 = int.add.wrap(statuses,slot)
+  result:u64 = call(control,offset) {"function":"snapshot_import_read"}
+  ret(result)
+block bad()
+  error:u64 = const() {"value":1311768467463790320}
+  ret(error)
+end
+fn ctx_read(offset:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(offset:u64)
+  base:u64 = const() {"value":6225920}
+  result:u64 = call(base,offset) {"function":"snapshot_import_read"}
+  ret(result)
+end
