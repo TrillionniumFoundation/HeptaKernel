@@ -1,0 +1,108 @@
+  chown_ops:bool = call(n) {"function":"chown_call"}
+  before_chown:bool = bool.or(before_ids,identity_ops)
+  claim:bool = bool.or(before_chown,chown_ops)
+  branch identity_request identities(dc,dn,id_option) chown_test(du,dc,dn,id_arg)
+block chown_test(chu:mutbuf,chc:mutbuf,chn:u64,cha:u64)
+  chown_request:bool = call(chn) {"function":"chown_call"}
+  branch chown_request ownership(chu,chc,chn,cha) cap_test(chu,chc,chn)
+block ownership(own_u:mutbuf,own_c:mutbuf,own_n:u64,own_a:u64)
+  chown_response:u64 = call(own_u,own_c,own_n,own_a) {"function":"chown_apply"}
+  ret(chown_response)
+fn chown_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  chown:u64 = const() {"value":92}
+  fchownat:u64 = const() {"value":260}
+  two:u64 = const() {"value":2}
+  index:u64 = int.sub.wrap(n,chown)
+  classic:bool = compare.le(index,two)
+  modern:bool = compare.eq(n,fchownat)
+  selected:bool = bool.or(classic,modern)
+  ret(selected)
+end
+fn chown_apply(u:mutbuf,c:mutbuf,n:u64,first:u64) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64,first:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  r8:usize = const() {"value":79184}
+  second:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  third:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  fourth:u64 = call(c,r10) {"function":"uc_frame_read_frame"}
+  fifth:u64 = call(c,r8) {"function":"uc_frame_read_frame"}
+  fchown:u64 = const() {"value":93}
+  fchownat:u64 = const() {"value":260}
+  byfd:bool = compare.eq(n,fchown)
+  modern:bool = compare.eq(n,fchownat)
+  explicit:bool = bool.or(byfd,modern)
+  mask:u64 = const() {"value":4294967295}
+  current:u64 = const() {"value":4294967196}
+  rawfd:u64 = bit.and(first,mask)
+  fd:u64 = select(explicit,rawfd,current)
+  ptr:u64 = select(modern,second,first)
+  uid:u64 = select(modern,third,second)
+  gid:u64 = select(modern,fourth,third)
+  user:u64 = bit.and(uid,mask)
+  group:u64 = bit.and(gid,mask)
+  zero:u64 = const() {"value":0}
+  same_user:bool = compare.eq(user,zero)
+  same_group:bool = compare.eq(group,zero)
+  skip_user:bool = compare.eq(user,mask)
+  skip_group:bool = compare.eq(group,mask)
+  user_ok:bool = bool.or(same_user,skip_user)
+  group_ok:bool = bool.or(same_group,skip_group)
+  permitted:bool = bool.and(user_ok,group_ok)
+  eperm:u64 = const() {"value":18446744073709551615}
+  status:u64 = select(permitted,zero,eperm)
+  rawflags:u64 = bit.and(fifth,mask)
+  flags:u64 = select(modern,rawflags,zero)
+  branch byfd descriptor(c,fd,status) path(u,c,fd,ptr,flags,status)
+block path(pu:mutbuf,pc:mutbuf,pf:u64,pp:u64,pg:u64,ps:u64)
+  allowed:u64 = const() {"value":4352}
+  options:u64 = bit.and(pg,allowed)
+  supported:bool = compare.eq(pg,options)
+  empty:u64 = const() {"value":4096}
+  has_empty:bool = compare.ge(options,empty)
+  base:u64 = const() {"value":6291456}
+  offset:u64 = int.sub.wrap(pp,base)
+  page:u64 = const() {"value":4096}
+  fits:bool = compare.lt(offset,page)
+  pos:usize = int.cast(offset) {"mode":"wrap"}
+  branch supported pointer(pu,pc,pf,pos,has_empty,ps,fits) invalid()
+block pointer(au:mutbuf,ac:mutbuf,af:u64,ap:usize,ae:bool,ast:u64,inside:bool)
+  branch inside read(au,ac,af,ap,ae,ast) fault()
+block read(ru:mutbuf,rc:mutbuf,rf:u64,rp:usize,re:bool,rs:u64)
+  byte:u8 = buffer.load(ru,rp)
+  nul:u8 = const() {"value":0}
+  blank:bool = compare.eq(byte,nul)
+  branch blank unnamed(rc,rf,re,rs) lookup(ru,rc,rf,rp,rs)
+block unnamed(uc:mutbuf,uf:u64,ue:bool,us:u64)
+  branch ue handle(uc,uf,us) missing()
+block handle(hc:mutbuf,hf:u64,hs:u64)
+  cwd:u64 = const() {"value":4294967196}
+  root:bool = compare.eq(hf,cwd)
+  branch root result(hs) descriptor(hc,hf,hs)
+block descriptor(dc:mutbuf,df:u64,ds:u64)
+  id:u64 = call(dc,df) {"function":"file_fd"}
+  jump regular(id,ds)
+block lookup(lu:mutbuf,lc:mutbuf,lf:u64,lp:usize,ls:u64)
+  target:u64 = call(lu,lc,lf,lp) {"function":"hardlink_lookup"}
+  folder:u64 = const() {"value":18446744073709551615}
+  directory:bool = compare.eq(target,folder)
+  branch directory result(ls) regular(target,ls)
+block regular(ri:u64,answer:u64)
+  last:u64 = const() {"value":2}
+  found:bool = compare.le(ri,last)
+  code:u64 = select(found,answer,ri)
+  ret(code)
+block result(value:u64)
+  ret(value)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block missing()
+  enoent:u64 = const() {"value":18446744073709551614}
+  ret(enoent)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
