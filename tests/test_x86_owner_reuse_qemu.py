@@ -4,7 +4,6 @@
 import argparse
 import json
 from pathlib import Path
-import re
 import struct
 import sys
 
@@ -44,24 +43,23 @@ def check_arguments(state, values):
     require(tuple(state[r] for r in registers[:len(values)]) == values, 'fresh job ABI mismatch')
 
 
-def jobs(driver, built, raw, n, cpu, msr, ticks, word, read, *, close=False):
+def jobs(driver, built, raw, n, cpu, msr, ticks, word, read, *, close=False, work=None):
     reader = driver.evidence
     names = built['binding']['symbols']
     text = raw.decode()
-    split, = [row.start() for row in reader.TRACE.finditer(text)
-              if int(row[3], 16) == names['owner_reuse_begin']]
+    split = next((row.start() for row in reader.TRACE.finditer(text)
+                  if int(row[3], 16) == names['owner_reuse_begin']), None)
+    require(split is not None, 'missing fresh work entry')
     trace = retired.terminal_trace(driver, built, text[:split].encode(), n, cpu, msr, ticks, close=close)
     tail = text[split:]
-    rows = list(reader.TRACE.finditer(tail))
-    sequence = JOB + (('hia_owner_release_close', 'owner_reuse_closed') if close else ())
+    rows = retired.completed_rows(reader, tail)
+    extension = () if work is None else work[0]
+    sequence = (*JOB[:11], *extension, *JOB[11:]) + (('hia_owner_release_close', 'owner_reuse_closed') if close else ())
     chain = STALE + sequence * 2
-    require(len(rows) == len(chain) == len(re.findall(r'(?mi)^Trace\b', tail)) and
-            not reader.EVENT.search(tail) and not reader.STOPPED_TB.search(tail) and
-            'Servicing hardware' not in tail, 'fresh-job trace boundary count')
+    require(len(rows) == len(chain), 'fresh-job trace boundary count')
     states = []
-    for i, (key, row) in enumerate(zip(chain, rows, strict=True)):
-        end = rows[i+1].start() if i+1 < len(rows) else len(tail)
-        state = reader.cpu_state(tail[row.end():end])
+    for key, (row, block) in zip(chain, rows, strict=True):
+        state = reader.cpu_state(block)
         require(row[1] == '0' and int(row[3], 16) == names[key] == state['rip'] and
                 all(state[k] == cpu[k] for k in reader.CONTROL_FIELDS), 'fresh job CPU identity')
         reader.kernel_cpu(state, names, interrupts=False)
@@ -79,6 +77,10 @@ def jobs(driver, built, raw, n, cpu, msr, ticks, word, read, *, close=False):
         at = len(STALE) + i * len(sequence)
         job = states[at:at+len(sequence)]
         sp = stacks[i]
+        if work is not None:
+            end = 11 + len(extension)
+            work[1](job[11:end], names, token, sp, word, read)
+            job = job[:11] + job[end:]
         require([s['rsp'] for s in job] ==
                 [control-8, control-8, control, control-8, control, control-8, sp, sp-8,
                  sp, sp-8, sp, control, control-8, control, control-8, control-8, control] +

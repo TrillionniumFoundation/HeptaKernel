@@ -46,7 +46,7 @@ def check_irq_banners(evidence, raw, count):
                 event[2] == '51', 'IRQ banner/header mismatch')
 
 
-def bind(folder, tools, additional=()):
+def bind(folder, tools, additional=(), *, image_binding=None):
     driver = private_module(ROOT / 'tests/test_x86_owner_current_frame_qemu.py')
     evidence = private_module(ROOT / 'tools/x86_owner_current_frame_guest_evidence.py')
     bind_irq_banners(evidence)
@@ -56,7 +56,10 @@ def bind(folder, tools, additional=()):
     guest, image = folder / 'guest.elf', folder / 'guest32.elf'
     objects = {name: {'object': driver.identity(folder / (name + '.o'))}
                for name in ('schedule', 'restore', 'irq', 'owner', 'observe', *additional)}
-    binding = driver.binding(guest, image, objects, ROOT, tools)
+    if image_binding is None:
+        binding = driver.binding(guest, image, objects, ROOT, tools)
+    else:
+        binding = image_binding(driver, guest, image, objects, ROOT, tools)
     names = binding['symbols']
     observer.check_layout(names)
     target = names[observer.EXPORT]

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Check the five exact linked stacks and reject changes to copied proof inputs."""
+"""Check the six exact linked stacks and reject changes to copied proof inputs."""
 import argparse
 from pathlib import Path
 import shutil
@@ -15,14 +15,16 @@ def controls(folder):
     report = stack.prove(folder)
     stack.require((report['bootstrap'], report['ordinary_irq'], report['diagnostic_irq']) ==
                   (7520, 9824, 9840), 'unexpected linked bound')
-    terminal = report['profile'] in ('terminal', 'reuse', 'transition')
+    terminal = report['profile'] in ('terminal', 'reuse', 'transition', 'pmm')
     fresh = report['fresh_work']
-    if report['profile'] in ('reuse', 'transition'):
+    if report['profile'] in ('reuse', 'transition', 'pmm'):
         stack.require((fresh['control_peak'], fresh['task_peak_including_retained_frame']) ==
-                      (6048, 4832), 'fresh work stack bound')
+                      (6048, 10704 if report['profile'] == 'pmm' else 4832), 'fresh work stack bound')
     else:
         stack.require(not fresh, 'unexpected fresh work')
-    if report['profile'] == 'transition':
+    if report['profile'] == 'pmm':
+        stack.require(fresh['calls']['job']['hia_owner_pmm_page'] == 10544, 'page allocator bound')
+    if report['profile'] in ('transition', 'pmm'):
         keys = ['hia_owner_irq_route', 'hia_owner_irq_enter', 'hia_owner_capture_commit', 'hia_owner_irq_return']
         stack.require([report['irq_calls'][key] for key in keys] == [3248, 4848, 3888, 3424],
                       'unexpected IRQ transitions')

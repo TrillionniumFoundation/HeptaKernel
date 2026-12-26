@@ -22,8 +22,9 @@ PAIRS = {
 }
 
 
-def bind(output, *, extra=(), text=TEXT):
-    driver, built = retired.bind(output, extra=('reuse', 'transition', *extra), expected_text=text)
+def bind(output, *, extra=(), text=TEXT, image_binding=None):
+    driver, built = retired.bind(output, extra=('reuse', 'transition', *extra), expected_text=text,
+                                 image_binding=image_binding)
     data = built['binding']
     names = data['symbols']
     transition.layout(names)
@@ -49,8 +50,8 @@ def command(driver, built, qemu, board, folder, fd):
     return args
 
 
-def jobs(driver, built, raw, n, cpu, msr, ticks, word, read):
-    trace = fresh.jobs(driver, built, raw, n, cpu, msr, ticks, word, read, close=True)
+def jobs(driver, built, raw, n, cpu, msr, ticks, word, read, *, work=None):
+    trace = fresh.jobs(driver, built, raw, n, cpu, msr, ticks, word, read, close=True, work=work)
     names = built['binding']['symbols']
     slots = names['task0_frame']
     for cycle in trace['cycles']:

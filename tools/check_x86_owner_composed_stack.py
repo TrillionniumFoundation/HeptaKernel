@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Synchronous linked stack bounds for five opt-in RF IRQ compositions."""
+"""Synchronous linked stack bounds for six opt-in RF IRQ compositions."""
 import argparse
 from hashlib import sha256
 import json
@@ -10,6 +10,7 @@ import struct
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_x86_owner_pmm_job as pmm
 import build_x86_owner_lease_transition as transition
 import build_x86_owner_reuse as reuse
 import build_x86_owner_terminal_retire as terminal
@@ -23,6 +24,7 @@ PROFILES = {
     'da8f1e96e185e47c7636601b80ec1a09f2db41ef65a14ce569cefdd67b43989b': 'terminal',
     'ccd7d4a722f82980a887eec3db1a4c581df7366a10af4daca9fed4c492265089': 'reuse',
     'd77cf607145a9d26f083a9fb0e8ca08c9e22dfb21102821d5799c9127340d10c': 'transition',
+    '2ba40e6207e9897020b2fdb5e1bf0ef11a8774007f2faf8de8b23d5e8311f358': 'pmm',
 }
 PROVIDERS = {
     'schedule': 'a887773cfb82446f3b783b1c76b5d36dadc9c57e61f21e5ad83ff9644f1a706c',
@@ -34,6 +36,8 @@ PROVIDERS = {
     'terminal': '731ee024379416a2f481542c133ae45d249f525c3a5ea17f6c2188fbd44c72b1',
     'reuse': 'f30f38a7803c724cbdb89194d1413f3baae5bbc9a865bbf4b98ad3696969ae85',
     'transition': '0dfd9aefd7db5d509c73679d0a09e0c90e0606b2282c5c59dd022e9805ed7812',
+    'allocator': 'ec0f9f21b0c6e982bff327b97beddf4743743de1a5a7248b655f3798bc82e8a1',
+    'pagejob': '7f400f4a65bfee8cc4d91a6dc0371573dda72738a5ecc9caaaa43c64b0fd422e',
 }
 
 
@@ -123,6 +127,10 @@ def fresh_paths(base, names, assembly, native):
     job_exports = {'hia_owner_current_frame', 'hia_owner_reuse_account'}
     if 'hia_owner_release_close' in names:
         control_exports.add('hia_owner_release_close')
+    with_allocator = 'hia_owner_pmm_page' in names
+    if with_allocator:
+        job_exports.update((*pmm.EXPORTS, 'hia_owner_pmm_page'))
+    page_sites = set()
     live = [(names['owner_reuse_begin'], 'control')]
     seen, calls = {}, {'control': {}, 'job': {}}
     switched = set()
@@ -143,6 +151,8 @@ def fresh_paths(base, names, assembly, native):
             roles = job_exports if stack == 'job' else control_exports
             key, = [name for name in roles if names[name] == target]
             calls[stack][key] = 8 + native.function(target)['bytes']
+            if key == 'hia_owner_pmm_page':
+                page_sites.add(ins.following)
             if key == 'hia_restore_frame':
                 require(stack == 'control', 'restore from job')
                 live.append((names['owner_reuse_job'], 'job'))
@@ -168,6 +178,9 @@ def fresh_paths(base, names, assembly, native):
         live.append((ins.following, stack))
     require(set(calls['control']) == control_exports and set(calls['job']) == job_exports and
             len(switched) == 1 and names['owner_terminal_halt'] in seen, 'incomplete fresh paths')
+    if with_allocator:
+        require(page_sites == {names['owner_pmm_allocated'], names['owner_pmm_released']},
+                'expected both allocator calls on job stack')
     # Job RSP starts below the previous raw160 frame. Both job entries
     # execute with IF clear and a stopped timer.
     peak = max(calls['job'].values()) + 160
@@ -192,15 +205,17 @@ def prove(folder):
     digest = sha256(code['data']).hexdigest()
     require(digest in PROFILES, 'unknown linked code')
     profile = PROFILES[digest]
-    count = {'observer': 5, 'publication': 6, 'terminal': 7, 'reuse': 8, 'transition': 9}[profile]
+    count = {'observer': 5, 'publication': 6, 'terminal': 7, 'reuse': 8, 'transition': 9, 'pmm': 11}[profile]
     publish = terminal.publish
     observer = publish.parent
     expected = {'observer': observer.replace_span(observer.frozen_caller()),
                 'publication': publish.caller(), 'terminal': terminal.caller(),
-                'reuse': reuse.caller(), 'transition': transition.caller()}[profile]
+                'reuse': reuse.caller(), 'transition': transition.caller(),
+                'pmm': pmm.caller()}[profile]
     require((folder / 'caller.S').read_text() == expected, 'caller source')
     {'observer': observer.check_layout, 'publication': publish.layout,
-     'terminal': terminal.layout, 'reuse': reuse.layout, 'transition': transition.layout}[profile](names)
+     'terminal': terminal.layout, 'reuse': reuse.layout, 'transition': transition.layout,
+     'pmm': pmm.layout}[profile](names)
     # Relocations overwrite their input bytes. Bind those bytes as well as
     # replaying every relocation against each loaded image.
     caller_pin = {
@@ -209,6 +224,7 @@ def prove(folder):
         'terminal': '2bc036981ee8c87b0f17e061c2251640bf5b5d19dd2ba45dfc3a4a6a0323026b',
         'reuse': '8a20477e797021f5fcf4478ee41171265f3fa6914369af8e84964d6cff92ab66',
         'transition': 'ab2e74353e8a48c61ca256dbf88985b1db04ae3356442a083560c5d335d2820f',
+        'pmm': '1e10fc0305c28088153f555a9a4bdf3a75c1e1aa2efa6cff6c0c4ee8b41a6d74',
     }
     receipts = linked.bind_observer(base, checked(folder / 'caller.o', caller_pin[profile]), images)
     native_code, exports, spans = {}, set(), []

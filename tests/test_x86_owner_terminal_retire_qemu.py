@@ -27,9 +27,10 @@ SEQUENCE = ('owner_terminal_leave', 'owner_terminal_control', 'f5', 'owner_termi
 TEXT = 'da8f1e96e185e47c7636601b80ec1a09f2db41ef65a14ce569cefdd67b43989b'
 
 
-def bind(output, *, extra=(), expected_text=TEXT):
+def bind(output, *, extra=(), expected_text=TEXT, image_binding=None):
     tools = {'objdump': {'path': shutil.which('objdump')}}
-    driver, built = deferred.bind(output, tools, additional=('publish', 'terminal', *extra))
+    driver, built = deferred.bind(output, tools, additional=('publish', 'terminal', *extra),
+                                  image_binding=image_binding)
     binding = built['binding']
     section, = (s for s in binding['immutable_sections'] if s['name'] == '.text')
     require(hashlib.sha256(bytes.fromhex(section['hex'])).hexdigest() == expected_text,
@@ -123,14 +124,45 @@ def launch(driver, built, qemu, board, folder, *, command_fn=command, finish_pha
         driver.write_json(folder / 'machine.json', machine)
 
 
+def completed_rows(reader, tail):
+    """Give an unexecuted TB zero credit only after an identical immediate retry."""
+    rows = list(reader.TRACE.finditer(tail))
+    require(rows and rows[0].start() == 0 and
+            len(rows) == len(re.findall(r'(?mi)^[ \t]*Trace\b', tail)) and
+            not reader.EVENT.search(tail) and 'Servicing hardware' not in tail,
+            'unexpected terminal interrupt or trace')
+    result, pending, retries = [], None, 0
+    for index, row in enumerate(rows):
+        end = rows[index+1].start() if index+1 < len(rows) else len(tail)
+        raw = tail[row.end():end]
+        stopped = list(reader.STOPPED_TB.finditer(raw))
+        block = raw[:stopped[0].start()] if stopped else raw
+        if pending is not None or stopped:
+            state = row[0].rstrip(), reader.architectural_dump(block)[0]
+            require(pending is None or pending == state, 'terminal retry changed CPU state or header')
+            pending = None
+        if stopped:
+            marker, = stopped
+            require(marker[1] == row[0].split()[2] and int(marker[2], 16) == int(row[3], 16) and
+                    marker[3] == row[6] and not raw[marker.end():].strip(), 'terminal stopped marker')
+            pending = state
+            retries += 1
+        else:
+            result.append((row, block))
+    require(pending is None and retries == len(re.findall(r'(?mi)^[ \t]*Stopped\b', tail)),
+            'missing retry or malformed stopped marker')
+    return result
+
+
 def terminal_trace(driver, built, raw, generation, halted, msr, ticks, *, close=False):
     sequence = SEQUENCE + (('hia_owner_release_close', 'owner_terminal_closed') if close else ())
     reader = driver.evidence
     data = built['binding']
     names = data['symbols']
     text = raw.decode()
-    split, = [row.start() for row in reader.TRACE.finditer(text)
-              if int(row[3], 16) == names[SEQUENCE[0]]]
+    split = next((row.start() for row in reader.TRACE.finditer(text)
+                  if int(row[3], 16) == names[SEQUENCE[0]]), None)
+    require(split is not None, 'missing terminal control transfer')
     prefix, tail = text[:split], text[split:]
     deferred.check_irq_banners(reader, raw, generation)
     trace = reader.execution(prefix, data['points'], names, halted, generation)
@@ -143,14 +175,11 @@ def terminal_trace(driver, built, raw, generation, halted, msr, ticks, *, close=
     require(trace['cycles'][-1]['selected_task'] == 1 and
             names['owner_terminal_park'] <= trace['hardware'][-1]['cpu']['rip'] < names['task0_end'],
             'last hardware IRQ did not interrupt the retirement loop')
-    rows = list(reader.TRACE.finditer(tail))
-    require(len(rows) == len(sequence) == len(re.findall(r'(?mi)^Trace\b', tail)) and
-            not reader.EVENT.search(tail) and not reader.STOPPED_TB.search(tail),
-            'unexpected terminal interrupt, stopped block or missing CPU record')
+    rows = completed_rows(reader, tail)
+    require(len(rows) == len(sequence), 'unexpected terminal sequence')
     states = {}
-    for i, (key, row) in enumerate(zip(sequence, rows, strict=True)):
-        end = rows[i+1].start() if i+1 < len(rows) else len(tail)
-        cpu = reader.cpu_state(tail[row.end():end])
+    for i, (key, (row, block)) in enumerate(zip(sequence, rows, strict=True)):
+        cpu = reader.cpu_state(block)
         require(row[1] == '0' and int(row[3], 16) == names[key] == cpu['rip'] and
                 all(cpu[k] == halted[k] for k in reader.CONTROL_FIELDS), 'terminal CPU boundary')
         if i == 0:
