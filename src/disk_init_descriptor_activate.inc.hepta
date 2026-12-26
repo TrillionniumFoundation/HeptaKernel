@@ -1,0 +1,67 @@
+import native_disk_init_descriptor_start(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_disk_init_descriptor_activate(request:readbuf,early:mutbuf,gdt:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(request:readbuf,early:mutbuf,gdt:mutbuf)
+  request_len:usize = buffer.len(request)
+  request_size:usize = const() {"value":2136}
+  request_ok:bool = compare.eq(request_len,request_size)
+  early_len:usize = buffer.len(early)
+  early_size:usize = const() {"value":4248}
+  early_ok:bool = compare.eq(early_len,early_size)
+  gdt_len:usize = buffer.len(gdt)
+  gdt_size:usize = const() {"value":72}
+  gdt_ok:bool = compare.eq(gdt_len,gdt_size)
+  roots_ok:bool = bool.and(request_ok,early_ok)
+  valid:bool = bool.and(roots_ok,gdt_ok)
+  branch valid prepare(request,early,gdt) invalid()
+block prepare(inputs:readbuf,storage:mutbuf,global_table:mutbuf)
+  first:usize = const() {"value":0}
+  bytes:usize = const() {"value":2128}
+  idt_size:usize = const() {"value":4216}
+  original:readbuf = borrow.read_range(inputs,first,bytes)
+  tables:mutbuf = borrow.mut_range(storage,first,idt_size)
+  started:u64 = call(original,tables,global_table) {"function":"native_disk_init_descriptor_start"}
+  _ = loan.end(tables)
+  _ = loan.end(original)
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.eq(started,zero)
+  branch ready activate(inputs,storage) failed(started)
+block activate(source:readbuf,observed:mutbuf)
+  address:u64 = call(source) {"function":"descriptor_activate_idtr"}
+  selector:u16 = const() {"value":32}
+  log_at:usize = const() {"value":4216}
+  log_size:usize = const() {"value":32}
+  receipt:mutbuf = borrow.mut_range(observed,log_at,log_size)
+  status:u64 = call(receipt,address,selector) {"function":"native_disk_init_activation_start"}
+  _ = loan.end(receipt)
+  ret(status)
+block failed(result:u64)
+  ret(result)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
+fn descriptor_activate_idtr(source:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(source:readbuf)
+  first:usize = const() {"value":0}
+  zero:u64 = const() {"value":0}
+  jump scan(source,first,zero)
+block scan(input:readbuf,index:usize,word:u64)
+  width:usize = const() {"value":8}
+  more:bool = compare.lt(index,width)
+  branch more load(input,index,word) done(word)
+block load(data:readbuf,position:usize,partial:u64)
+  offset:usize = const() {"value":2128}
+  at:usize = int.add.wrap(offset,position)
+  byte:u8 = buffer.load(data,at)
+  value:u64 = int.cast(byte) {"mode":"wrap"}
+  bits:usize = const() {"value":8}
+  shift:usize = int.mul.wrap(position,bits)
+  amount:u64 = int.cast(shift) {"mode":"wrap"}
+  aligned:u64 = int.shl.checked(value,amount)
+  updated:u64 = bit.or(partial,aligned)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(position,one)
+  jump scan(data,next,updated)
+block done(address:u64)
+  ret(address)
+end
