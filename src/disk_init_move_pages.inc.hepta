@@ -1,0 +1,203 @@
+  move_ops:bool = call(n) {"function":"move_pages_call"}
+  before_move:bool = bool.or(before_mbind,mbind_ops)
+  claim:bool = bool.or(before_move,move_ops)
+  branch mbind_request mbind(mbt_u,mbt_c,mbt_a) move_test(mbt_u,mbt_c,mbt_n,mbt_o,mbt_a)
+block move_test(mvt_u:mutbuf,mvt_c:mutbuf,mvt_n:u64,mvt_o:u64,mvt_a:u64)
+  move_request:bool = call(mvt_n) {"function":"move_pages_call"}
+  branch move_request move_pages(mvt_u,mvt_c,mvt_o) family_test(mvt_u,mvt_c,mvt_n,mvt_o,mvt_a)
+block move_pages(mv_u:mutbuf,mv_c:mutbuf,mv_p:u64)
+  move_result:u64 = call(mv_u,mv_c,mv_p) {"function":"move_pages_apply"}
+  ret(move_result)
+fn move_pages_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  nr:u64 = const() {"value":279}
+  selected:bool = compare.eq(n,nr)
+  ret(selected)
+end
+fn move_pages_apply(u:mutbuf,c:mutbuf,pid:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,pid:u64)
+  r9:usize = const() {"value":79192}
+  arg:u64 = call(c,r9) {"function":"uc_frame_read_frame"}
+  mask:u64 = const() {"value":4294967289}
+  bad:u64 = bit.and(arg,mask)
+  zero:u64 = const() {"value":0}
+  ok:bool = compare.eq(bad,zero)
+  all:u64 = const() {"value":4}
+  bit:u64 = bit.and(arg,all)
+  allowed:bool = compare.eq(bit,zero)
+  first:u64 = const() {"value":1}
+  self:bool = compare.le(pid,first)
+  branch ok permission(u,c,allowed,self) invalid()
+block permission(pu:mutbuf,pc:mutbuf,pa:bool,ps:bool)
+  branch pa task(pu,pc,ps) denied()
+block task(tu:mutbuf,tc:mutbuf,ts:bool)
+  branch ts args(tu,tc) absent()
+block args(au:mutbuf,ac:mutbuf)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  r8:usize = const() {"value":79184}
+  count:u64 = call(ac,rsi) {"function":"uc_frame_read_frame"}
+  pages:u64 = call(ac,rdx) {"function":"uc_frame_read_frame"}
+  nodes:u64 = call(ac,r10) {"function":"uc_frame_read_frame"}
+  status:u64 = call(ac,r8) {"function":"uc_frame_read_frame"}
+  base:u64 = const() {"value":6291456}
+  input:u64 = int.sub.wrap(pages,base)
+  dest:u64 = int.sub.wrap(nodes,base)
+  output:u64 = int.sub.wrap(status,base)
+  null:u64 = const() {"value":0}
+  stat:bool = compare.eq(nodes,null)
+  jump loop(au,count,input,dest,output,stat)
+block loop(lu:mutbuf,ln:u64,li:u64,ld:u64,lo:u64,ls:bool)
+  none:u64 = const() {"value":0}
+  done:bool = compare.eq(ln,none)
+  branch done success() chunk(lu,ln,li,ld,lo,ls)
+block chunk(hu:mutbuf,hn:u64,hi:u64,hd:u64,ho:u64,hs:bool)
+  one:u64 = const() {"value":1}
+  sixteen:u64 = const() {"value":16}
+  limit:u64 = select(hs,sixteen,one)
+  short:bool = compare.lt(hn,limit)
+  number:u64 = select(short,hn,limit)
+  page:u64 = const() {"value":4096}
+  eight:u64 = const() {"value":8}
+  bytes:u64 = int.mul.wrap(number,eight)
+  last:u64 = int.sub.wrap(page,bytes)
+  fits:bool = compare.le(hi,last)
+  branch fits node(hu,hn,hi,hd,ho,hs,number) fault()
+block node(nu:mutbuf,nn:u64,ni:u64,nd:u64,no:u64,ns:bool,nc:u64)
+  checked:u64 = call(nu,nd,ns) {"function":"move_pages_node"}
+  nil:u64 = const() {"value":0}
+  accepted:bool = compare.eq(checked,nil)
+  branch accepted publish(nu,nn,ni,nd,no,ns,nc) error(checked)
+block publish(wu:mutbuf,wn:u64,wi:u64,wd:u64,wo:u64,ws:bool,wc:u64)
+  codes:u64 = call(wu,wi,wc) {"function":"move_pages_scan"}
+  result:u64 = call(wu,wo,wc,codes,ws) {"function":"move_pages_status"}
+  shortage:u64 = int.sub.wrap(wn,wc)
+  width:u64 = const() {"value":4}
+  advance:u64 = int.mul.wrap(width,wc)
+  amount:u64 = int.add.wrap(advance,advance)
+  next_i:u64 = int.add.wrap(wi,amount)
+  next_d:u64 = int.add.wrap(wd,advance)
+  next_o:u64 = int.add.wrap(wo,advance)
+  good:u64 = const() {"value":0}
+  written:bool = compare.eq(result,good)
+  branch written loop(wu,shortage,next_i,next_d,next_o,ws) error(result)
+block error(code:u64)
+  ret(code)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block denied()
+  eperm:u64 = const() {"value":18446744073709551615}
+  ret(eperm)
+block absent()
+  esrch:u64 = const() {"value":18446744073709551613}
+  ret(esrch)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block success()
+  rc:u64 = const() {"value":0}
+  ret(rc)
+end
+fn move_pages_node(u:mutbuf,dest:u64,query:bool) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,dest:u64,query:bool)
+  branch query success() check(u,dest)
+block check(cu:mutbuf,cd:u64)
+  last:u64 = const() {"value":4092}
+  valid:bool = compare.le(cd,last)
+  pos:usize = int.cast(cd) {"mode":"wrap"}
+  branch valid read(cu,pos) fault()
+block read(ru:mutbuf,ra:usize)
+  target:u64 = call(ru,ra) {"function":"sched_read32"}
+  node:u64 = const() {"value":0}
+  same:bool = compare.eq(target,node)
+  branch same success() offline()
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block offline()
+  enodev:u64 = const() {"value":18446744073709551597}
+  ret(enodev)
+end
+fn move_pages_scan(u:mutbuf,pos:u64,count:u64) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,pos:u64,count:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(u,pos,count,zero)
+block loop(lu:mutbuf,la:u64,ln:u64,lv:u64)
+  none:u64 = const() {"value":0}
+  done:bool = compare.eq(ln,none)
+  branch done result(lv) item(lu,la,ln,lv)
+block item(iu:mutbuf,ia:u64,inr:u64,iv:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  eight:u64 = const() {"value":8}
+  index:u64 = int.sub.wrap(inr,one)
+  offset:u64 = int.mul.wrap(index,eight)
+  at:u64 = int.add.wrap(ia,offset)
+  word:usize = int.cast(at) {"mode":"wrap"}
+  addr:u64 = call(iu,word) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":6291456}
+  end:u64 = const() {"value":6295552}
+  high:u64 = const() {"value":140737488355328}
+  left:bool = compare.lt(addr,low)
+  right:bool = compare.le(high,addr)
+  missing:bool = bool.or(left,right)
+  resident:bool = compare.lt(addr,end)
+  nil:u64 = const() {"value":0}
+  mapped:u64 = select(resident,nil,two)
+  code:u64 = select(missing,one,mapped)
+  four:u64 = const() {"value":4}
+  shifted:u64 = int.mul.wrap(iv,four)
+  next:u64 = int.add.wrap(shifted,code)
+  jump loop(iu,ia,index,next)
+block result(value:u64)
+  ret(value)
+end
+fn move_pages_status(u:mutbuf,pos:u64,count:u64,codes:u64,query:bool) -> (u64) effects(write,trap) entry(start)
+block start(u:mutbuf,pos:u64,count:u64,codes:u64,query:bool)
+  jump loop(u,pos,count,codes,query)
+block loop(lu:mutbuf,la:u64,ln:u64,lv:u64,lq:bool)
+  none:u64 = const() {"value":0}
+  done:bool = compare.eq(ln,none)
+  branch done success() check(lu,la,ln,lv,lq)
+block check(cu:mutbuf,ca:u64,cn:u64,cv:u64,cq:bool)
+  page:u64 = const() {"value":4096}
+  inside:bool = compare.lt(ca,page)
+  room:u64 = int.sub.wrap(page,ca)
+  four:u64 = const() {"value":4}
+  full:bool = compare.le(four,room)
+  allowed:bool = bool.or(full,cq)
+  valid:bool = bool.and(inside,allowed)
+  fitting:u64 = select(full,four,room)
+  amount:usize = int.cast(fitting) {"mode":"wrap"}
+  branch valid store(cu,ca,cn,cv,cq,amount,full) fault()
+block store(su:mutbuf,sa:u64,sn:u64,sv:u64,sq:bool,sl:usize,sf:bool)
+  mask:u64 = const() {"value":3}
+  value:u64 = bit.and(sv,mask)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  missing:bool = compare.eq(value,one)
+  local:bool = compare.eq(value,zero)
+  absent:u64 = const() {"value":18446744073709551602}
+  unsupported:u64 = const() {"value":18446744073709551521}
+  error:u64 = select(missing,absent,unsupported)
+  status:u64 = select(local,zero,error)
+  at:usize = int.cast(sa) {"mode":"wrap"}
+  published:u64 = call(su,at,sl,status) {"function":"attr_partial"}
+  width:u64 = const() {"value":4}
+  shift:u64 = const() {"value":2}
+  next:u64 = int.add.wrap(sa,width)
+  rest:u64 = int.sub.wrap(sn,one)
+  data:u64 = int.shr.checked(sv,shift)
+  branch sf loop(su,next,rest,data,sq) fault()
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
