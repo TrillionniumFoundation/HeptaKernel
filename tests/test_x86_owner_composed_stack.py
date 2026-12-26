@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Check the four exact linked stacks and reject changes to copied proof inputs."""
+"""Check the five exact linked stacks and reject changes to copied proof inputs."""
 import argparse
 from pathlib import Path
 import shutil
@@ -15,13 +15,19 @@ def controls(folder):
     report = stack.prove(folder)
     stack.require((report['bootstrap'], report['ordinary_irq'], report['diagnostic_irq']) ==
                   (7520, 9824, 9840), 'unexpected linked bound')
-    terminal = report['profile'] in ('terminal', 'reuse')
+    terminal = report['profile'] in ('terminal', 'reuse', 'transition')
     fresh = report['fresh_work']
-    if report['profile'] == 'reuse':
+    if report['profile'] in ('reuse', 'transition'):
         stack.require((fresh['control_peak'], fresh['task_peak_including_retained_frame']) ==
                       (6048, 4832), 'fresh work stack bound')
     else:
         stack.require(not fresh, 'unexpected fresh work')
+    if report['profile'] == 'transition':
+        keys = ['hia_owner_irq_route', 'hia_owner_irq_enter', 'hia_owner_capture_commit', 'hia_owner_irq_return']
+        stack.require([report['irq_calls'][key] for key in keys] == [3248, 4848, 3888, 3424],
+                      'unexpected IRQ transitions')
+        stack.require(report['terminal_calls']['hia_owner_release_close'] ==
+                      fresh['calls']['control']['hia_owner_release_close'] == 4000, 'lease closure')
     stack.require(report['terminal_peak'] == (5760 if terminal else 0), 'terminal stack bound')
     providers = list(stack.PROVIDERS)[:report['bound_providers']]
     names = ['caller.S', 'caller.o', 'guest.elf', 'guest32.elf'] + [n + '.o' for n in providers]

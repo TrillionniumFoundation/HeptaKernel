@@ -7,13 +7,13 @@ exact linked stack extents. It treats the terminal guest's one-way stack
 change separately. The CLI, stack64_top LEA and direct jump must match
 their linked targets. The release tail jump adds no return address.
 
-Run these commands with the output directories from the four guest tests.
+Run these commands with the output directories from the five guest tests.
 
 ~~~sh
 python3 tools/check_x86_owner_composed_stack.py \
-  build/deferred-irq build/handoff-irq build/terminal-irq build/reuse-irq
+  build/deferred-irq build/handoff-irq build/terminal-irq build/reuse-irq build/transition-irq
 python3 tests/test_x86_owner_composed_stack.py \
-  build/deferred-irq build/handoff-irq build/terminal-irq build/reuse-irq
+  build/deferred-irq build/handoff-irq build/terminal-irq build/reuse-irq build/transition-irq
 ~~~
 
 | Fixture | Native providers | Relocations | Reachable native instructions | Bootstrap | Ordinary IRQ | IRQ including diagnostic alignment |
@@ -22,6 +22,7 @@ python3 tests/test_x86_owner_composed_stack.py \
 | Handoff publication | 6 | 178 | 11,948 | 7,520 | 9,824 | 9,840 |
 | Terminal retirement | 7 | 196 | 13,538 | 7,520 | 9,824 | 9,840 |
 | Retained stack reuse | 8 | 215 | 15,231 | 7,520 | 9,824 | 9,840 |
+| IRQ and lease transitions | 9 | 211 | 17,687 | 7,520 | 9,824 | 9,840 |
 
 Stack sizes are in bytes. The boot stack has 8,192 bytes and each task
 stack has 16,384 bytes. The post-switch terminal calls on the independent
@@ -37,10 +38,16 @@ It calls the 4,672-byte current-frame check and the 2,736-byte accounting
 gate sequentially. Its total peak including that frame is 4,832 bytes.
 The guest replay checks both actual entry stacks and IF.
 
+In the transition guest, the IRQ route, entry, capture and post-EOI calls
+use at most 3,248, 4,848, 3,888 and 3,424 bytes respectively. The lease
+closure on the control stack uses 4,000 bytes. These calls execute
+sequentially, so the current maximum remains the 9,632-byte native owner
+selection plus 192 bytes of frame and callback overhead.
+
 The checker rejects different objects or linked text, including a changed
 relocation placeholder overwritten during linking. One development control
 found that relocated bytes alone could miss that change. Complete caller
-object pins now cover those bytes. All 42 changed copies of sources,
+object pins now cover those bytes. All 55 changed copies of sources,
 objects and images were subsequently rejected.
 
 These bounds apply to the fixed linked code, mapped stable memory and one

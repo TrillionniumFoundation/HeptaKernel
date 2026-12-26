@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Synchronous linked stack bounds for four opt-in RF IRQ compositions."""
+"""Synchronous linked stack bounds for five opt-in RF IRQ compositions."""
 import argparse
 from hashlib import sha256
 import json
@@ -10,6 +10,7 @@ import struct
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_x86_owner_lease_transition as transition
 import build_x86_owner_reuse as reuse
 import build_x86_owner_terminal_retire as terminal
 import check_x86_owner_current_frame_linked_stack as linked
@@ -21,6 +22,7 @@ PROFILES = {
     '2ca94427f387096168631e508c3c6c6c54bcf2281cd17ae95734d6d7b33ae192': 'publication',
     'da8f1e96e185e47c7636601b80ec1a09f2db41ef65a14ce569cefdd67b43989b': 'terminal',
     'ccd7d4a722f82980a887eec3db1a4c581df7366a10af4daca9fed4c492265089': 'reuse',
+    'd77cf607145a9d26f083a9fb0e8ca08c9e22dfb21102821d5799c9127340d10c': 'transition',
 }
 PROVIDERS = {
     'schedule': 'a887773cfb82446f3b783b1c76b5d36dadc9c57e61f21e5ad83ff9644f1a706c',
@@ -31,6 +33,7 @@ PROVIDERS = {
     'publish': '37550da9f2d9b755eabb22043f5010dabd7ed03c822f4dab701d91acda98e60d',
     'terminal': '731ee024379416a2f481542c133ae45d249f525c3a5ea17f6c2188fbd44c72b1',
     'reuse': 'f30f38a7803c724cbdb89194d1413f3baae5bbc9a865bbf4b98ad3696969ae85',
+    'transition': '0dfd9aefd7db5d509c73679d0a09e0c90e0606b2282c5c59dd022e9805ed7812',
 }
 
 
@@ -93,6 +96,8 @@ def terminal_paths(base, symbols, assembly, analyzer, native):
                     'terminal control stack mutation')
         pos = ins.following
     expected = ('f5', 'hia_owner_terminal_quiet', 'hia_owner_terminal_retire', 'hia_owner_lease_step')
+    if 'hia_owner_release_close' in symbols:
+        expected += ('hia_owner_release_close',)
     require([x for x, _ in calls] == [symbols[key] for key in expected], 'terminal calls')
     require(pos == end and ('owner_reuse_begin' not in symbols or op == 'jmp'), 'terminal exit')
     pos = symbols['owner_terminal_halt']
@@ -116,6 +121,8 @@ def fresh_paths(base, names, assembly, native):
     control_exports = {'hia_owner_lease_step', 'hia_owner_reuse_prepare', 'hia_restore_frame',
                        'hia_owner_terminal_quiet'}
     job_exports = {'hia_owner_current_frame', 'hia_owner_reuse_account'}
+    if 'hia_owner_release_close' in names:
+        control_exports.add('hia_owner_release_close')
     live = [(names['owner_reuse_begin'], 'control')]
     seen, calls = {}, {'control': {}, 'job': {}}
     switched = set()
@@ -185,15 +192,15 @@ def prove(folder):
     digest = sha256(code['data']).hexdigest()
     require(digest in PROFILES, 'unknown linked code')
     profile = PROFILES[digest]
-    count = {'observer': 5, 'publication': 6, 'terminal': 7, 'reuse': 8}[profile]
+    count = {'observer': 5, 'publication': 6, 'terminal': 7, 'reuse': 8, 'transition': 9}[profile]
     publish = terminal.publish
     observer = publish.parent
     expected = {'observer': observer.replace_span(observer.frozen_caller()),
                 'publication': publish.caller(), 'terminal': terminal.caller(),
-                'reuse': reuse.caller()}[profile]
+                'reuse': reuse.caller(), 'transition': transition.caller()}[profile]
     require((folder / 'caller.S').read_text() == expected, 'caller source')
     {'observer': observer.check_layout, 'publication': publish.layout,
-     'terminal': terminal.layout, 'reuse': reuse.layout}[profile](names)
+     'terminal': terminal.layout, 'reuse': reuse.layout, 'transition': transition.layout}[profile](names)
     # Relocations overwrite their input bytes. Bind those bytes as well as
     # replaying every relocation against each loaded image.
     caller_pin = {
@@ -201,6 +208,7 @@ def prove(folder):
         'publication': '468dc7ba837542e477736715c44bb851836e8bd93115f5edf5342a018abd09a4',
         'terminal': '2bc036981ee8c87b0f17e061c2251640bf5b5d19dd2ba45dfc3a4a6a0323026b',
         'reuse': '8a20477e797021f5fcf4478ee41171265f3fa6914369af8e84964d6cff92ab66',
+        'transition': 'ab2e74353e8a48c61ca256dbf88985b1db04ae3356442a083560c5d335d2820f',
     }
     receipts = linked.bind_observer(base, checked(folder / 'caller.o', caller_pin[profile]), images)
     native_code, exports, spans = {}, set(), []
@@ -255,21 +263,24 @@ def prove(folder):
                       'hia_owner_lease_select_mutate', 'f4'}
     if count > 5:
         expected_calls.add(publish.EXPORT)
+    if count > 8:
+        expected_calls.update(set(transition.EXPORTS) - {'hia_owner_release_close'})
     calls = callback['calls']
     require(len(calls) == len(expected_calls) and {c['target'] for c in calls} ==
             {names[key] for key in expected_calls} and all(c['caller_debt'] == 24 for c in calls),
             'callback calls or saved registers')
     fresh = {}
     terminal_bounds = {}
-    if profile in ('terminal', 'reuse'):
+    if count >= 7:
         local, terminal_bounds = terminal_paths(base, names, assembly, caller, native)
-        if profile == 'reuse':
+        if count >= 8:
             fresh = fresh_paths(base, names, assembly, native)
     else:
         tasks = [caller.function(names[f'task{i}_loop'], 0, False) for i in (0, 1)]
         require(all(not t['calls'] and not t['return_sites'] for t in tasks), 'task loop call')
         local = max(t['local_bytes'] for t in tasks)
     require(native.handoff_sites == {switch}, 'initial restore control transfer')
+    irq_calls = {key: 8 + native.function(names[key])['bytes'] for key in expected_calls}
     irq_peak = 160 + 8 + callback['bytes']
     envelope = irq_peak + local + (-local % 16)
     control_peak = max(terminal_bounds.values(), default=0)
@@ -285,7 +296,7 @@ def prove(folder):
     return {'profile': profile, 'linked_text_sha256': digest, 'bound_providers': count,
             'linked_images': 2, 'caller_relocations': sum(row['relocations'] for row in receipts),
             'bootstrap': boot['bytes'], 'ordinary_irq': irq_peak, 'diagnostic_irq': envelope,
-            'terminal_calls': terminal_bounds, 'terminal_peak': control_peak, 'fresh_work': fresh,
+            'irq_calls': irq_calls, 'terminal_calls': terminal_bounds, 'terminal_peak': control_peak, 'fresh_work': fresh,
             'native_functions': len(native.functions), 'native_reachable': len(native.decoded_reachable),
             'decoder_sha256': before[decoder]['sha256'], 'whole_kernel_stack_qualified': False}
 
