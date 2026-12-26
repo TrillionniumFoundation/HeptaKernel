@@ -228,6 +228,11 @@ OBJECTS = {
                     "f8776fc75721294fd8c8d123b65cfbd620021ffb9356cbb0ddd3316abb258650",
                     "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
                     "2ed51fac0d33ad81a21b5fa5c6329399a51a4e66973f0a048b6e99163ab9c779"),
+    "private_resources": ("9430c49dee67b3b8e784d32c3f39296446527808685b481e53cb1c4b7d7b0847",
+                    "9d4577ebd0345fb1c76b8ff3edb65fe842e66d7f7c4fe61d01c75b182015e870",
+                    "f8776fc75721294fd8c8d123b65cfbd620021ffb9356cbb0ddd3316abb258650",
+                    "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
+                    "aa2ababec8cd345d5656a2f32d5c94c51107d4950ff461b276b1e5d0a57fb893"),
 }
 
 
@@ -422,6 +427,9 @@ def source(profile="mknod"):
     if stage >= 61:
         import build_disk_init_task_policy as task_policy
         pair = task_policy.augment(*pair)
+    if stage >= 62:
+        import build_disk_init_private_resources as private_resources
+        pair = private_resources.augment(*pair)
     if stage >= 55:
         original = b"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\n"
         dense = b"hia-asm.v1 hepta.hia.program.edge.v1 selfhost_elf\n"

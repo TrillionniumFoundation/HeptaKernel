@@ -98,7 +98,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "file_handle": (11031, 534),
                "ustat": (7193, 130),
                "memory_seal": (17075, 278),
-               "task_policy": (10112, 1352)}
+               "task_policy": (10112, 1352),
+               "private_resources": (4229, 375)}
 
 
 def extra_programs(selection):
