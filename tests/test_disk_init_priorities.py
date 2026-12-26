@@ -29,8 +29,8 @@ LOW = 0xffffffff
 abi_checks = writes.abi_checks
 
 
-def prepare(ns, nice=0, io=0):
-    ns.ctx[NICE - 8:IO + 16] = b"previous" + struct.pack("<2Q", nice, io) + b"adjacent"
+def prepare(ns, nice=0, io=0, *, policy=0):
+    ns.ctx[NICE - 8:IO + 24] = b"previous" + struct.pack("<3Q", nice, io, policy) + b"adjacent"
 
 
 def verify(ns, nr, which, who, value, rc):
