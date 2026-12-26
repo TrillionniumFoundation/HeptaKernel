@@ -62,7 +62,7 @@ loader_alias_retire_guard_return:
     return caller.replace(slot, slot + "loader_request_address: .quad user_context_request\n")
 
 
-def bind(image, s):
+def bind_roots(image, s):
     require(s["paging_request"] == 0x40E000 and s["pml4"] == 0x41F000 and
             s["runtime_state"] == 0x400070 and s["startup"] == 0x4C11D0 and s["USER_LOAD"] == 0x610000 and
             s["loader_alias_retire_state"] == 0x4C1630 and s["loader_alias_retire_receipt"] == 0x4C1640 and
@@ -71,6 +71,10 @@ def bind(image, s):
             "page, retirement or context geometry differs")
     require(binding.section_bytes(image, s["loader_request_address"], 8, section=".data")
             == struct.pack("<Q", s["user_context_request"]), "wrong context request pointer")
+
+
+def bind(image, s):
+    bind_roots(image, s)
     start = s["pages_loader_arguments_site"]
     require(start == s["elf_pages_arguments_site"] and not any(k in s for k in
             ("pages_call_site", "loader_context_call_site", "context_request_copy_site",

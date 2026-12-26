@@ -1,0 +1,33 @@
+hia-asm.v1 hepta.hia.program.imagecall.v1 selfhost_elf
+exports(native_disk_init_image_prepare)
+import native_disk_init_exec_result(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_disk_init_pages_loader(mutbuf,mutbuf,mutbuf) -> (u64) effects(privilege,read,write,trap)
+fn native_disk_init_image_prepare(disk:readbuf,early:mutbuf,late:mutbuf,pages:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(disk:readbuf,early:mutbuf,late:mutbuf,pages:mutbuf)
+  length:usize = buffer.len(pages)
+  expected:usize = const() {"value":20480}
+  valid:bool = compare.eq(length,expected)
+  branch valid execute(disk,early,late,pages) invalid()
+block execute(bytes:readbuf,storage:mutbuf,output:mutbuf,aliases:mutbuf)
+  status:u64 = call(bytes,storage,output) {"function":"native_disk_init_exec_result"}
+  result:u64 = call(storage,output,aliases,status) {"function":"image_after_exec"}
+  ret(result)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
+fn image_after_exec(early:mutbuf,late:mutbuf,pages:mutbuf,status:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(early:mutbuf,late:mutbuf,pages:mutbuf,status:u64)
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.eq(status,zero)
+  branch ready load(early,late,pages) failed(status)
+block load(runtime:mutbuf,image:mutbuf,aliases:mutbuf)
+  offset:usize = const() {"value":0}
+  size:usize = const() {"value":600}
+  roots:mutbuf = borrow.mut_range(runtime,offset,size)
+  loaded:u64 = call(roots,image,aliases) {"function":"native_disk_init_pages_loader"}
+  _ = loan.end(roots)
+  ret(loaded)
+block failed(reason:u64)
+  ret(reason)
+end

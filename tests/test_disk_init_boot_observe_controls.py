@@ -39,6 +39,7 @@ def controls(args):
             cls.stopped = guest.OUTCOME in cls.symbols
             cls.context = guest.CONTEXT_COPY in cls.symbols
             cls.pages = guest.PAGES_LOADER in cls.symbols
+            cls.imagecall = guest.IMAGE_PREPARE in cls.symbols
             cls.loader = guest.LOADER in cls.symbols or cls.pages
             cls.stack_page = None
             if cls.anon:
@@ -53,7 +54,8 @@ def controls(args):
                              launch=guest.LAUNCH in cls.symbols, fault_capture=guest.FAULT_CAPTURE in cls.symbols,
                              callback_exit=guest.CALLBACK_EXIT in cls.symbols, framecall=guest.FRAMECALL in cls.symbols,
                              frame_observe="callback_recovery_slot" in cls.symbols, prepared=guest.READY in cls.symbols,
-                             descriptor_admit=guest.EARLY in cls.symbols, entrycall=guest.ENTRYCALL in cls.symbols)
+                             descriptor_admit=guest.EARLY in cls.symbols, entrycall=guest.ENTRYCALL in cls.symbols,
+                             imagecall=cls.imagecall)
             cls.callback_start = guest.FRAMECALL if cls.flags["framecall"] else guest.CALLBACK_EXIT
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
@@ -69,7 +71,9 @@ def controls(args):
                      (event != "refusal" or not self.executed) and (event != "capture" or not self.capture) and
                      (event != "admitted" or not self.phase) and (event != "handoff" or not self.timer)
                      for suffix in ("arguments", "call", "return")]
-            if self.pages:
+            if self.imagecall:
+                sites += ["image_prepare_arguments_site", "image_prepare_call_site", "image_prepare_call_return"]
+            elif self.pages:
                 sites += ["pages_loader_arguments_site", "pages_loader_call_site", "pages_loader_call_return"]
             elif self.loader:
                 sites += ["loader_context_arguments_site", "loader_context_call_site", "loader_context_call_return"]
@@ -78,7 +82,7 @@ def controls(args):
             if self.stopped:
                 sites += ["stop_outcome_returned", "stop_outcome_fatal", "stop_report_arguments_site",
                           "stop_report_call_site", "stop_report_call_return"]
-            if self.executed:
+            if self.executed and not self.imagecall:
                 sites += ["exec_result_arguments_site", "exec_result_call_site", "exec_result_call_return"]
             if self.capture:
                 sites += ["capture_admit_arguments_site", "capture_admit_call_site"]
@@ -1061,7 +1065,8 @@ def controls(args):
             roots = ("paging_request", "pml4", "loader_alias_retire_state", "loader_alias_retire_receipt",
                      "loader_alias_retire_guard_return", "fatal_status")
             if self.pages:
-                roots += ("loader_request_address", "elf_pages_arguments_site", guest.PAGES_LOADER,
+                arguments = "image_prepare_arguments_site" if self.imagecall else "elf_pages_arguments_site"
+                roots += ("loader_request_address", arguments, guest.PAGES_LOADER,
                           "runtime_state", "startup", "USER_LOAD", "user_context_request")
             else:
                 roots += ("elf_pages_guard_return", guest.LOADER)
@@ -1108,6 +1113,59 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             guest.loader_observations(read, s, True)
                         values[i] ^= 1
+
+        def test_image_transport(self):
+            if not self.imagecall:
+                return
+            import disk_init_image_prepare as owner
+            s = self.symbols
+            raw = (args.build / "image-prepare.o").read_bytes()
+            returns = owner.verify([self.image], s, raw)
+            self.assertEqual(returns, [s["exec_result_call_return"], s["pages_loader_call_return"]])
+            for name in (*owner.SITES, *owner.EXTERNAL):
+                with self.subTest(site=name), self.assertRaises(ValueError):
+                    owner.verify([self.image], {**s, name: s[name] + 1}, raw)
+            ranges = [(s["image_prepare_arguments_site"], s["loader_alias_retire_guard_return"])]
+            for offset, _ in owner.READS:
+                first = s[guest.IMAGE_PREPARE] + offset
+                ranges.append((first, first + 14))
+            for first, end in ranges:
+                for address in range(first, end):
+                    image = deepcopy(self.image)
+                    text = image["sections"][".text"]
+                    changed = bytearray(text["data"])
+                    changed[address - text["address"]] ^= 1
+                    text["data"] = bytes(changed)
+                    with self.subTest(address=address), self.assertRaises(ValueError):
+                        owner.verify([image], s, raw)
+            sections = guest.elf(raw)["sections"]
+            for name in (owner.contract.SECTION, ".rela.text"):
+                section = sections[name]
+                for index in range(0, section["size"], 8):
+                    changed = bytearray(raw)
+                    changed[section["offset"] + index] ^= 1
+                    with self.subTest(section=name, index=index), self.assertRaises(ValueError):
+                        owner.verify([self.image], s, bytes(changed))
+            for case in ("exit", "dynamic", guest.MISSING, guest.MISSING_VFS):
+                data = (args.output / ("pc-" + case) / "trace.log").read_text()
+                stack = self.stack_page if case == "exit" else None
+                guest.check_trace(data, s, case, stack_page=stack)
+                status = 0 if case == "exit" else guest.EXPECTED[case][1] if case == "dynamic" else guest.ENOENT
+                markers = list(guest.TRACE.finditer(data))
+                for label, values in guest.image_trace(s) + guest.image_return(s, status):
+                    point = values["RIP"]
+                    index, = [i for i, marker in enumerate(markers) if int(marker[3], 16) == point]
+                    a = markers[index].start()
+                    b = markers[index + 1].start() if index + 1 < len(markers) else len(data)
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(data[:a] + data[b:], s, case, stack_page=stack)
+                    for key, value in values.items():
+                        with self.subTest(case=case, point=point, key=key):
+                            before, after = f"{key:3}={value:016x}", f"{key:3}={value ^ (1 << 32):016x}"
+                            section = data[a:b].replace(before, after, 1)
+                            self.assertNotEqual(section, data[a:b])
+                            with self.assertRaises(ValueError):
+                                guest.check_trace(data[:a] + section + data[b:], s, case, stack_page=stack)
 
         def test_pages_loader(self):
             if not self.pages:

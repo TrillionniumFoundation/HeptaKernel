@@ -82,7 +82,7 @@ exec_result_call_return:
 """ + assembly[right:dead] + assembly[resume:]
 
 
-def bind(image, s, *, imported=False):
+def bind_roots(s, *, imported=False):
     require(s["DISK"] == 0x800000 and s["DISK_BYTES"] == 4194304 and
             s["exec_fetch_context"] == s["runtime_state"] == 0x400070 and
             s["exec_fetch_context_end"] == 0x400270 and s["startup"] == 0x4C11D0 and
@@ -94,6 +94,11 @@ def bind(image, s, *, imported=False):
     require(start == s[predecessor] and s["boot_flow_end"] == s["syscall_callback"] and
             all(k not in s for k in ("exec_start_refusal", "exec_start_call_site", "boot_observe_refusal_call")),
             "old exec refusal retained")
+
+
+def bind(image, s, *, imported=False):
+    bind_roots(s, imported=imported)
+    start = s["exec_result_arguments_site"]
     code = bytearray(b"\xbf" + struct.pack("<I", s["DISK"]) + b"\xbe" + struct.pack("<I", s["DISK_BYTES"]))
 
     def rel(prefix, name):

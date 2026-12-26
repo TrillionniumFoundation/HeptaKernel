@@ -69,6 +69,7 @@ SHORT = "short-disk"
 EINVAL = 2**64 - 22
 LOADER = "native_disk_init_loader_context"
 PAGES_LOADER = "native_disk_init_pages_loader"
+IMAGE_PREPARE = "native_disk_init_image_prepare"
 PAGES = "native_disk_init_pages_start"
 VIEWS_LOADER = "native_disk_init_loader_views"
 CONTEXT_COPY = "context_request_copy"
@@ -279,8 +280,13 @@ def snapshot_trace(s, short=False):
     return calls
 
 
+def image_return(s, status):
+    return [("", dict(RIP=s["image_prepare_call_return"], RSP=s["boot_top"] - 16,
+                      RAX=status, CR3=s["pml4"]))] if IMAGE_PREPARE in s else []
+
+
 def pages_loader_trace(s):
-    top, cr3 = s["boot_top"], s["pml4"]
+    top, cr3 = exec_top(s) - (336 if IMAGE_PREPARE in s else 0), s["pml4"]
     owner = top - 1184
     before = owner - 2272
     views = dict(RDI=s["runtime_state"], RDX=s["startup"], RCX=66792, CR3=cr3)
@@ -294,6 +300,7 @@ def pages_loader_trace(s):
         ("", dict(RIP=s["loader_private_return"], RSP=before, RAX=0, CR3=cr3)),
         ("", dict(RIP=s["load_views_return"], RSP=owner, RAX=0, CR3=cr3)),
         ("", dict(RIP=s["pages_loader_call_return"], RSP=top, RAX=0, CR3=cr3)),
+        *image_return(s, 0),
     ]
 
 
@@ -441,8 +448,13 @@ def import_observations(read, s, case):
             "VFS pin or epoch differs")
 
 
+def exec_top(s):
+    # Two stacked words, a 128-byte public wrapper and a 320-byte HIA frame.
+    return s["boot_top"] - (16 + 144 + 336 if IMAGE_PREPARE in s else 0)
+
+
 def request_trace(s):
-    owner = s["boot_top"] - 448
+    owner = exec_top(s) - 448
     caller = owner - 272
     records = caller - 592
 
@@ -479,8 +491,21 @@ def parser_trace(s, fetch, missing):
     return rows
 
 
+def image_trace(s):
+    entry = s[IMAGE_PREPARE]
+    top = s["boot_top"] - 16
+    # QEMU traces translation-block starts. At the private call boundary
+    # RAX still holds the second stacked word, the fourth view's length.
+    frame = dict(RSP=top - 152, RBP=top - 16, RDI=top - 144, RSI=top - 80, CR3=s["pml4"])
+    return [
+        (IMAGE_PREPARE, dict(RIP=entry, RSP=top - 8, RDI=s["DISK"], RSI=4194304, RDX=s["runtime_state"],
+                             RCX=83120, R8=s["startup"], R9=66792, R10=s["USER_LOAD"], CR3=s["pml4"])),
+        ("", dict(RIP=s["image_private"], RAX=20480, **frame)),
+    ]
+
+
 def exec_trace(s, case=None):
-    top, runtime = s["boot_top"], s["runtime_state"]
+    top, runtime = exec_top(s), s["runtime_state"]
     imported = IMPORT_COPY in s
     owner = top - 448
     fetch = owner - 400 if imported else top - 1040
@@ -490,6 +515,8 @@ def exec_trace(s, case=None):
     shared = dict(RDX=runtime, RCX=512)
     rows = [(EXEC, dict(RIP=s[EXEC], RSP=top - 8, RDI=s["DISK"], RSI=4194304,
                         RDX=runtime, RCX=83120 if imported else 512, R8=s["startup"], R9=66792))]
+    if IMAGE_PREPARE in s:
+        rows = image_trace(s) + rows
     if IMPORT_SLOT in s:
         rows.extend(request_trace(s))
     if imported:
@@ -500,7 +527,8 @@ def exec_trace(s, case=None):
             ("", dict(RIP=s["exec_import_return"], RSP=owner, RAX=result)),
         ])
         if result:
-            return rows + [("", dict(RIP=s["exec_result_call_return"], RSP=top, RAX=result))]
+            rows.append(("", dict(RIP=s["exec_result_call_return"], RSP=top, RAX=result)))
+            return rows + image_return(s, result)
     rows.extend([
         (FETCH, dict(RIP=s[FETCH], RSP=fetch - 8, RDI=s["DISK"], RSI=4194304,
                      R8=s["elf_file"], R9=65536, **shared)),
@@ -514,6 +542,8 @@ def exec_trace(s, case=None):
             ("", dict(RIP=s["exec_prepare_return"], RSP=prepare, RAX=status)),
         ])
     rows.append(("", dict(RIP=s["exec_result_call_return"], RSP=top, RAX=status)))
+    if status:
+        rows.extend(image_return(s, status))
     return rows
 
 
@@ -979,7 +1009,7 @@ def guest(qemu, kernel, symbols, output, board, case):
         elif final_event == "handoff" and HANDOFF in symbols:
             last = ENTRY if ENTRYCALL in symbols else symbols["timer_handoff_call_return"]
         elif final_event == "refusal" and EXEC in symbols:
-            last = symbols["exec_result_call_return"]
+            last = symbols["image_prepare_call_return" if IMAGE_PREPARE in symbols else "exec_result_call_return"]
         else:
             last = symbols["boot_observe_" + final_event + "_return"]
         marker = f"/{last:016x}/".encode()
@@ -1083,7 +1113,7 @@ def checked_symbols(build):
     require(type(linked) is bool, "invalid observer selection")
     expected_objects = 102 + linked + coordinated + activated + combined + timer + descriptor + snapshot
     expected_objects += anon + captured + executed + loader + pages + ("prepare_user" in report)
-    expected_objects += ("descriptor_admit" in report) + ("user_entry" in report)
+    expected_objects += ("descriptor_admit" in report) + ("user_entry" in report) + ("image_prepare" in report)
     expected_objects += ("fault_capture" in report) + ("callback_exit" in report) + ("callback_frame" in report)
     if "file_operations" in report:
         import disk_init_signal_files as files
@@ -1105,6 +1135,21 @@ def checked_symbols(build):
         require(report["helper_sha256"] == digest(build / "boot-observe.o") and
                 report["source_sha256"] == digest(SOURCE), "expected an unchanged observer build")
     symbols = {k: r["value"] for k, r in elf(kernel.read_bytes())["symbols"].items()}
+    require((IMAGE_PREPARE in symbols) == ("image_prepare" in report), "image preparation profile mismatch")
+    if IMAGE_PREPARE in symbols:
+        import disk_init_image_prepare as prepare
+        meta = report["image_prepare"]
+        obj = build / "image-prepare.o"
+        require(executed and pages and all(key in report["exec_result"] for key in
+                ("initializes_request", "block_size", "compact_fetch")) and
+                meta["source_sha256"] == prepare.SOURCE_SHA and
+                meta["compiler_sha256"] == prepare.contract.COMPILER and
+                meta["metadata_sha256"] == sha256(prepare.contract.metadata()).hexdigest() and
+                meta["stack_argument_bytes"] == 16 and (meta["object_sha256"], meta["exec_sha256"],
+                meta["pages_sha256"]) == prepare.PINS, "image preparation metadata differs")
+        returns = prepare.verify([elf(kernel.read_bytes())], symbols, obj.read_bytes())
+        symbols["image_private"] = symbols[IMAGE_PREPARE] - elf(obj.read_bytes())["symbols"][IMAGE_PREPARE]["value"]
+        symbols["exec_result_call_return"], symbols["pages_loader_call_return"] = returns
     require((FRAMECALL in symbols) == ("callback_frame" in report), "callback frame profile mismatch")
     if FRAMECALL in symbols:
         import disk_init_callback_frame as delivery
