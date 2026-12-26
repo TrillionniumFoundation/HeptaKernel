@@ -92,7 +92,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "file_attr": (8726, 346),
                "file_attr_path": (5841, 675),
                "listmount": (8786, 159),
-               "statmount": (6628, 330)}
+               "statmount": (6628, 330),
+               "listns": (11797, 318)}
 
 
 def extra_programs(selection):
@@ -678,11 +679,18 @@ def host(library, extra, volume, file_profile=None):
                 nested = host_checks(library, file_profile or "flock")
                 if file_profile:
                     for name in reversed(stages):
-                        require(nested["frames"] == FILE_COUNTS[name][0], "file frame coverage differs")
+                        expected = FILE_COUNTS[name][0]
+                        if "listns" in stages:
+                            # Namespace ID 8 introduces more mask and lookup combinations.
+                            expected = {"listmount": 8840, "statmount": 6700}.get(name, expected)
+                        require(nested["frames"] == expected,
+                                f"{name} frame coverage differs: {nested['frames']} vs {expected}")
                         checks["frame_cases"][name] = nested["frames"]
                         nested = nested["retained"]
                         module = importlib.import_module("test_disk_init_" + name)
                         option = "--linux-child"
+                        if name == "statmount" and "listns" in stages:
+                            option = "--linux-child-init"
                         if name == "tmpfile" and "linkat" in stages:
                             option = "--linux-child-linkat"
                         if name == "nonblock_open" and created:
