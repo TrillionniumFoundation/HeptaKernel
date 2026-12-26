@@ -12,6 +12,14 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 244 — HIA owner IRQ eligibility with original SOURCE evidence
+
+The new three-readonly-view HIA component checks the complete owner binding B464, selected request Q304 and captured IRQ frame160. It derives the selected geometry from the old generation and explicit slot mapping, compares the full304/160-byte ranges, and applies the actual IRQ saved-register predicate. Its u32 result is a data status.
+
+The first ordinary SOURCE run passed all three tests and all782 calls:162 data-eligible inputs and620 ordinary refusals. It made zero stores and opened zero loans. Root independently checked822 original-report conditions and24 process conditions, after complete staged-input, report, auxiliary-file and durable-process capture. The HIA component and driver also passed separate author and independent complete-input reviews; the complete raw reader passed12,760 static/data checks.
+
+Physical owner provenance, stability across the same transaction, live IRQ return and default-runtime integration remain open. The full original IRQ raw streams will receive separate independent consumption. See [component documentation](docs/NATIVE_TASK_OWNER_IRQ_ELIGIBILITY_V1.md), [SOURCE qualification](compatibility/native-task-owner-irq-eligibility-v1-source-qualification.json), and [checkpoint evidence](validation/task-owner-irq-eligibility-v1/checkpoint-244/root-final.json).
+
 ## Checkpoint 243 — Owner-selected plans and complete constructor raw review
 
 The new HIA owner-selected-plan component binds the aggregate, a complete owner binding, and the generated request before returning a numeric physical-frame candidate. Its first SOURCE run passed all three tests: 338 plan attempts contained 71 successes, 262 ordinary refusals and five pre-entry argument refusals. The 71 successes each received a separate retained logical-frame gate call, producing 404 actual VM calls and returns and 409 observed rows per stream. All successful outputs contained 304 bytes, totaling 21,584 stores; 427 loans were balanced. The core and driver each passed author and independent complete-input reviews.

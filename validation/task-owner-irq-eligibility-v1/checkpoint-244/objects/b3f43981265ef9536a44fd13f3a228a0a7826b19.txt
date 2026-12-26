@@ -1,0 +1,86 @@
+(function inspectOwnerIrqEligibility(text,I){
+"use strict";
+const fs=[],lines=text.split("\n");let f=null,b=null;
+const typelist=x=>x?x.split(",").map(y=>{const p=y.split(":");if(p.length!==2)throw Error("typed parameter");return{name:p[0],type:p[1]};}):[];
+for(let n=0;n<lines.length;n++){
+ const s=lines[n];if(s.startsWith("fn ")){const m=/^fn (\w+)\((.*)\) -> \((\w+)\) effects\((.*)\) entry\((\w+)\)$/.exec(s);if(!m)throw Error("function line "+(n+1));f={name:m[1],parameters:typelist(m[2]),returns:m[3],effects:m[4].split(","),entry:m[5],blocks:[],line:n+1};fs.push(f);}
+ else if(s.startsWith("block ")){const m=/^block (\w+)\((.*)\)$/.exec(s);if(!m)throw Error("block line "+(n+1));b={name:m[1],parameters:typelist(m[2]),instructions:[],line:n+1};f.blocks.push(b);}
+ else if(s.startsWith("  ")){if(!b)throw Error("instruction outside block");b.instructions.push(s.trim());}
+}
+const by=Object.fromEntries(fs.map(f=>[f.name,f]));const unitCost=f=>f.blocks.reduce((n,b)=>n+b.instructions.length,0);
+function depth(name,active=[]){if(active.includes(name))throw Error("recursive call");const cs=by[name].blocks.flatMap(b=>b.instructions.filter(x=>/ = call\(/.test(x)).map(x=>JSON.parse(x.slice(x.indexOf("{"))).function));return 1+Math.max(0,...cs.map(c=>depth(c,[...active,name])));}
+const physical=ps=>ps.reduce((n,p)=>n+(p.type.endsWith("buf")?2:1),0);
+const checks=[];function ck(n,v){if(!v)throw Error(n);checks.push(n);}
+ck("all function names unique",fs.length===Object.keys(by).length);
+const newNames=fs.map(f=>f.name);
+for(const name of newNames){
+ const f=by[name],bs=Object.fromEntries(f.blocks.map(b=>[b.name,b]));
+ ck(name+" entry params",I.canonical(f.parameters)===I.canonical(bs[f.entry].parameters));
+ ck(name+" unique blocks",f.blocks.length===Object.keys(bs).length);
+ for(const b of f.blocks){
+  ck(name+"/"+b.name+" block <=64",b.instructions.length<=64);
+  ck(name+"/"+b.name+" physical <=16",physical(b.parameters)<=16);
+  const vars=new Map(b.parameters.map(p=>[p.name,p.type]));
+  const type=x=>{if(!vars.has(x))throw Error(name+"/"+b.name+" unbound "+x);return vars.get(x);};
+  for(let i=0;i<b.instructions.length;i++){
+   const s=b.instructions[i],m=/^(\w+)(?::(\w+))? = ([\w.]+)\(([^)]*)\)(?: (\{.*\}))?$/.exec(s);
+   if(m){
+    const [_,v,t,op,as,attr]=m,args=as?as.split(","):[],ts=args.map(type),at=attr?JSON.parse(attr):{};
+    ck(name+"/"+b.name+"/"+i+" before terminator",i<b.instructions.length-1);
+    ck(name+"/"+b.name+"/"+i+" fresh SSA",v==="_"||!vars.has(v));
+    let expected;
+    if(op==="const"){ck("constant no operands "+name+"/"+b.name+"/"+i,args.length===0);expected=t;if(t==="bool")ck("literal bool "+s,typeof at.value==="boolean");else {ck("unsigned integer literal "+s,/^\{"value":\d+\}$/.test(attr)&&["u8","u32","u64","usize"].includes(t));const v=BigInt(attr.match(/\d+/)[0]),width={u8:8,u32:32,u64:64,usize:64}[t];ck("declared constant width "+s,v>=0n&&v<(1n<<BigInt(width)));}}
+    else if(op==="call"){const callee=by[at.function];ck("actual callee "+at.function,!!callee);ck("typed call "+s,I.canonical(ts)===I.canonical(callee.parameters.map(p=>p.type)));expected=callee.returns;}
+    else if(op.startsWith("compare.")){ck("same comparison widths "+s,args.length===2&&ts[0]===ts[1]);expected="bool";}
+    else if(op==="bool.and"||op==="bool.or"){ck("boolean operands "+s,args.length===2&&ts.every(x=>x==="bool"));expected="bool";}
+    else if(op==="select"){ck("typed select "+s,ts.length===3&&ts[0]==="bool"&&ts[1]===ts[2]);expected=ts[1];}
+    else if(["int.add.wrap","int.sub.wrap","int.shl.checked","bit.and","bit.or"].includes(op)){ck("uniform arithmetic widths "+s,args.length===2&&ts[0]===ts[1]&&["u8","u32","u64","usize"].includes(ts[0]));expected=ts[0];}
+    else if(op==="int.cast"){ck("integer cast "+s,args.length===1&&["u8","u32","u64","usize"].includes(ts[0])&&["u8","u32","u64","usize"].includes(t)&&attr==='{"mode":"wrap"}');expected=t;}
+    else if(op==="buffer.load"){ck("readonly byte load "+s,I.canonical(ts)===I.canonical(["readbuf","usize"])&&!attr);expected="u8";}
+    else if(op==="buffer.len"){ck("buffer length operand "+s,args.length===1&&ts[0].endsWith("buf"));expected="usize";}
+    else if(op==="borrow.read_range"){ck("readonly range signature "+s,I.canonical(ts)===I.canonical(["readbuf","usize","usize"]));expected="readbuf";}
+    else if(op==="loan.end"){ck("loan.end signature "+s,args.length===1&&ts[0]==="readbuf"&&v==="_"&&!t);expected=undefined;}
+    else throw Error("new opcode not covered "+op);
+    ck("result width "+name+"/"+b.name+"/"+i,t===expected);if(v!=="_")vars.set(v,t);
+   }else{
+    ck(name+"/"+b.name+"/"+i+" terminal last",i===b.instructions.length-1);
+    const r=/^ret\((\w+)\)$/.exec(s);if(r)ck("return width "+name+"/"+b.name,type(r[1])===f.returns);
+    else{
+     const br=/^branch (\w+) (\w+)\(([^)]*)\) (\w+)\(([^)]*)\)$/.exec(s),jump=/^jump (\w+)\(([^)]*)\)$/.exec(s);if(!br&&!jump)throw Error("new terminator "+s);if(br)ck("branch bool "+name+"/"+b.name,type(br[1])==="bool");
+     for(const[nm,astr]of (br?[[br[2],br[3]],[br[4],br[5]]]:[[jump[1],jump[2]]])){ck("target exists "+name+"/"+nm,!!bs[nm]);ck("typed edge "+name+"/"+b.name+"->"+nm,I.canonical(astr?astr.split(",").map(type):[])===I.canonical(bs[nm].parameters.map(p=>p.type)));}
+    }
+   }
+  }
+ }
+}
+const shape={bytes:I.identity(text).bytes,lines:lines.length,functions:fs.length,blocks:fs.reduce((n,f)=>n+f.blocks.length,0),instructions:fs.reduce((n,f)=>n+unitCost(f),0),max_block_instructions:Math.max(...fs.flatMap(f=>f.blocks.map(b=>b.instructions.length))),max_physical_parameters:Math.max(...fs.flatMap(f=>[physical(f.parameters),...f.blocks.map(b=>physical(b.parameters))])),depths:Object.fromEntries(["native_task_owner_irq_eligibility_v1"].map(n=>[n,depth(n)]))};
+ck("whole bytes <=131072",shape.bytes<=131072);ck("whole lines <=4096",shape.lines<=4097);ck("whole fn <=32",fs.length<=32);ck("whole fn blocks <=96",fs.every(f=>f.blocks.length<=96));ck("whole block <=64",shape.max_block_instructions<=64);ck("whole physical <=16",shape.max_physical_parameters<=16);ck("whole frames <=4",Object.values(shape.depths).every(x=>x<=4));
+const calls={};for(const name of newNames)calls[name]=by[name].blocks.flatMap(b=>b.instructions.filter(x=>/ = call\(/.test(x)).map(x=>JSON.parse(x.slice(x.indexOf("{"))).function));
+ck("exact standalone readonly export",lines[0]==="hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf"&&lines[1]==="exports(native_task_owner_irq_eligibility_v1)");
+ck("all seven concrete functions",I.canonical(newNames)===I.canonical(["gao_read","asr_frame_equal","osp_window","osp_geometry","irq_saved_words_admit","oir_request_equal","native_task_owner_irq_eligibility_v1"]));
+ck("only read and trap effects",fs.every(f=>f.effects.every(e=>["read","trap"].includes(e))));
+ck("all operands readonly or scalar",fs.every(f=>[...f.parameters,...f.blocks.flatMap(b=>b.parameters)].every(p=>["readbuf","u8","u32","u64","usize","bool"].includes(p.type))));
+ck("zero write/loan/physical operations",!/\b(?:buffer\.store|buffer\.fill_range|buffer\.copy_range|borrow\.|loan\.|atomic\.|x86\.)/.test(text));
+const directNames=["native_task_owner_irq_eligibility_v1","osp_geometry","irq_saved_words_admit"];
+const reads=directNames.flatMap(n=>calls[n]).filter(n=>n==="gao_read").length;
+function loopCost(name,N){
+ const f=by[name],c=Object.fromEntries(f.blocks.map(b=>[b.name,b.instructions.length]));
+ ck(name+" exact five-block loop",I.canonical(Object.keys(c).sort())===I.canonical(["byte","loop","no","start","yes"]));
+ ck(name+" two byte loads",f.blocks.find(b=>b.name==="byte").instructions.filter(s=>/ = buffer\.load\(/.test(s)).length===2);
+ const jump=by[name].blocks.find(b=>b.name==="byte").instructions.at(-1);
+ ck(name+" unit increment",f.blocks.find(b=>b.name==="byte").instructions.some(s=>/const\(\) \{"value":1\}/.test(s))&&/loop\(/.test(jump));
+ ck(name+" exact finite loop limit",f.blocks.find(b=>b.name==="loop").instructions.some(s=>s.endsWith('const() {"value":'+N+'}')));
+ return{iterations:N,instructions:c.start+(N+1)*c.loop+N*c.byte+Math.max(c.yes,c.no),blocks:1+N+1+N+1,loads:N*2};
+}
+const req=loopCost("oir_request_equal",304),frame=loopCost("asr_frame_equal",160);
+for(const n of directNames){
+ const f=by[n],edges=Object.fromEntries(f.blocks.map(b=>{const s=b.instructions.at(-1),br=/^branch \w+ (\w+)\([^)]*\) (\w+)\([^)]*\)$/.exec(s);return[b.name,br?[br[1],br[2]]:[]];}));
+ function acyclic(b,seen=[]){ck(n+"/"+b+" acyclic direct path",!seen.includes(b));for(const next of edges[b])acyclic(next,[...seen,b]);}
+ acyclic(f.entry);
+}
+const directIR=directNames.reduce((n,f)=>n+unitCost(by[f]),0)+2*unitCost(by.osp_window);
+const directBlocks=directNames.reduce((n,f)=>n+by[f].blocks.length,0)+2*by.osp_window.blocks.length;
+const cost={method:"Each acyclic entry/geometry/IRQ-word block once, including mutually exclusive refusal blocks; two complete window calls; every statically present gao_read; exactly304 and160 comparison iterations. Conservative independent maxima, not a jointly attaining execution claim.",direct_IR:directIR,direct_blocks:directBlocks,read_calls:reads,read_IR:unitCost(by.gao_read),request_equal:req,frame_equal:frame,instructions:directIR+reads*unitCost(by.gao_read)+req.instructions+frame.instructions,blocks:directBlocks+reads+req.blocks+frame.blocks,loads:reads*8+req.loads+frame.loads,stores:0,active_frames:depth("native_task_owner_irq_eligibility_v1")};
+ck("instruction fuel <=65536",cost.instructions<=65536);ck("block fuel <=8192",cost.blocks<=8192);
+return{schema:"heptakernel.owner-irq-eligibility-shape.v1",status:"STATIC_ONLY_SUBJECT_UNEXECUTED",shape,cost,functions:Object.fromEntries(newNames.map(n=>[n,{blocks:by[n].blocks.length,instructions:unitCost(by[n]),calls:calls[n]}])),checks};
+})

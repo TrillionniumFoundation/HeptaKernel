@@ -56,6 +56,16 @@ The current workflow contains 83 named Make targets, adding the large-directory
 campaign to the historical 82-target audit. The 34 boots are cases within four
 guest campaigns and are never subtracted from the target inventory.
 
+## Checkpoint 244 — Qualify the owner/IRQ data predicate in ordinary SOURCE
+
+The HIA IRQ eligibility entry now binds three complete readonly byte views and the actual saved IRQ register contract. It includes the full304-byte B/Q comparison, full160-byte Q/raw comparison, three-root alias support, refusal precedence, and a finite 8160-IR/1020-block/1304-load bound. Its physical origin and same-owner transaction are separate obligations.
+
+One actual SOURCE run completed782 calls with782 normal returns,162 data-eligible outcomes and620 ordinary refusals. Three tests and22 observer controls passed. The original report and process have822 and24 independent root checks. The run had4,424,009 IR,490,630 blocks,35,692 internal calls,696,550 byte loads, zero stores and zero loans. Complete original raw semantics remain open for35,693,593 bytes and1,564 rows.
+
+Next obligations are complete owner-plan and IRQ raw consumption, production owner capture with true resource provenance, same-transaction stability and lifetime, physical handoff and default callback integration. The prior acceptance-gate, syscall, source-family, inventory and full-Linux states are preserved.
+
+Evidence: [root result](../validation/task-owner-irq-eligibility-v1/checkpoint-244/root-result.json), [complete row map](../validation/task-owner-irq-eligibility-v1/checkpoint-244/row-map.json), and [SOURCE qualification](../compatibility/native-task-owner-irq-eligibility-v1-source-qualification.json).
+
 ## Checkpoint 243 — Bind owner plans and close constructor raw evidence
 
 The owner-selected-plan HIA component and its SOURCE driver are now integrated as separate, reproducible components. The 338 frozen plan inputs produced 71 complete requests and numeric physical-frame candidates, 262 ordinary refusals before any output store, and five argument-admission refusals. Every success passed the retained logical-frame gate independently. The actual 404 calls/returns, 409 observed attempts, 21,584 stores and 427 balanced loans are bound to complete input and process originals.

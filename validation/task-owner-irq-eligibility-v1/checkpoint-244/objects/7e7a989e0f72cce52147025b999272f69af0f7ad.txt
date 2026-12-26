@@ -1,0 +1,13 @@
+async function captureCompleteOriginalUtf8FromBefore(key,path,beforeRequest,beforeRaw){
+ const I=eval(load("recovery-integrity-helpers").content),U=I.U,C=eval("("+load("root-create-verified-source")+")"),P=eval("("+load("root-lexical-projector-text")+")");
+ const mk=(kind,tool,q,r)=>({kind,tool,state:"RETURNED",is_error:!!r.isError,request:q,request_text:JSON.stringify(q),original_response_text:JSON.stringify(r),original_response_identity:I.identity(JSON.stringify(r))});
+ const before=mk("info","mcp__codex_apps__h_file_info",beforeRequest,beforeRaw),info=U(beforeRaw),pages=[];let offset=0,bytes=[];
+ if(beforeRaw.isError||beforeRequest.path!==path||info.path!==path||info.mode!==384||info.metadata.link_count!==1)throw Error("original UTF8 source metadata");
+ while(offset<info.size){const q={host:"desktop",path,offset,limit:65536,expected_version:info.version},raw=await tools.mcp__codex_apps__h_binary_read(q);const r=mk("binary","mcp__codex_apps__h_binary_read",q,raw);if(raw.isError){store(key+"-read-failure",r);throw Error("complete original UTF8 page");}const v=U(raw),part=I.base64Decode(v.data_base64);pages.push(r);store(key+"-page-"+(pages.length-1),r);bytes.push(...part);if(v.next_offset<=offset)throw Error("UTF8 page did not advance");offset=v.next_offset;}
+ const aq={host:"desktop",path},ar=await tools.mcp__codex_apps__h_file_info(aq),after=mk("info","mcp__codex_apps__h_file_info",aq,ar);
+ const body=I.utf8Decode(bytes),identity=I.identity(body,384),artifact={path,identity,version:info.version,before,pages,after,body_text:body},VB=eval("("+load("root-verify-complete-captured-binary-source")+")"),N=eval(load("collection-numeric-lexemes-text")),V=eval("("+load("collection-capture-verifier-text")+")");
+ const review=V(artifact,path,I,VB,N),capsule={schema:"heptakernel.complete-original-UTF8-from-binary-pages.v1",path,identity,version:info.version,before,pages,after,body_extraction:"Decode and concatenate every original page data_base64 in offset order, then strict UTF8 decode; no body reserialization.",checks:review.checks};
+ const privateText=I.canonical(capsule),bindings=load("aggregate-source-238-projection-bindings"),pub=P(privateText,bindings,"project",I).text;if(P(pub,bindings,"restore",I).text!==privateText)throw Error("full original UTF8 capture inverse");
+ store(key+"-capsule",capsule);store(key+"-body-text",body);store(key+"-body-identity",identity);store(key+"-review",review);
+ await C(key+"-public",pub);return{identity,pages:pages.length,checks:review.checks.length,capture:load(key+"-public-identity")};
+}

@@ -1,0 +1,517 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+exports(native_task_owner_irq_eligibility_v1)
+fn gao_read(b:readbuf,at:u64) -> (u64) effects(read,trap) entry(start)
+block start(b:readbuf,at:u64)
+  rd_at:usize = int.cast(at) {"mode":"wrap"}
+  rd_byte0:u8 = buffer.load(b,rd_at)
+  rd_v0:u64 = int.cast(rd_byte0) {"mode":"wrap"}
+  rd_i1:usize = const() {"value":1}
+  rd_at1:usize = int.add.wrap(rd_at,rd_i1)
+  rd_byte1:u8 = buffer.load(b,rd_at1)
+  rd_cast1:u64 = int.cast(rd_byte1) {"mode":"wrap"}
+  rd_shift1:u64 = const() {"value":8}
+  rd_part1:u64 = int.shl.checked(rd_cast1,rd_shift1)
+  rd_v1:u64 = bit.or(rd_v0,rd_part1)
+  rd_i2:usize = const() {"value":2}
+  rd_at2:usize = int.add.wrap(rd_at,rd_i2)
+  rd_byte2:u8 = buffer.load(b,rd_at2)
+  rd_cast2:u64 = int.cast(rd_byte2) {"mode":"wrap"}
+  rd_shift2:u64 = const() {"value":16}
+  rd_part2:u64 = int.shl.checked(rd_cast2,rd_shift2)
+  rd_v2:u64 = bit.or(rd_v1,rd_part2)
+  rd_i3:usize = const() {"value":3}
+  rd_at3:usize = int.add.wrap(rd_at,rd_i3)
+  rd_byte3:u8 = buffer.load(b,rd_at3)
+  rd_cast3:u64 = int.cast(rd_byte3) {"mode":"wrap"}
+  rd_shift3:u64 = const() {"value":24}
+  rd_part3:u64 = int.shl.checked(rd_cast3,rd_shift3)
+  rd_v3:u64 = bit.or(rd_v2,rd_part3)
+  rd_i4:usize = const() {"value":4}
+  rd_at4:usize = int.add.wrap(rd_at,rd_i4)
+  rd_byte4:u8 = buffer.load(b,rd_at4)
+  rd_cast4:u64 = int.cast(rd_byte4) {"mode":"wrap"}
+  rd_shift4:u64 = const() {"value":32}
+  rd_part4:u64 = int.shl.checked(rd_cast4,rd_shift4)
+  rd_v4:u64 = bit.or(rd_v3,rd_part4)
+  rd_i5:usize = const() {"value":5}
+  rd_at5:usize = int.add.wrap(rd_at,rd_i5)
+  rd_byte5:u8 = buffer.load(b,rd_at5)
+  rd_cast5:u64 = int.cast(rd_byte5) {"mode":"wrap"}
+  rd_shift5:u64 = const() {"value":40}
+  rd_part5:u64 = int.shl.checked(rd_cast5,rd_shift5)
+  rd_v5:u64 = bit.or(rd_v4,rd_part5)
+  rd_i6:usize = const() {"value":6}
+  rd_at6:usize = int.add.wrap(rd_at,rd_i6)
+  rd_byte6:u8 = buffer.load(b,rd_at6)
+  rd_cast6:u64 = int.cast(rd_byte6) {"mode":"wrap"}
+  rd_shift6:u64 = const() {"value":48}
+  rd_part6:u64 = int.shl.checked(rd_cast6,rd_shift6)
+  rd_v6:u64 = bit.or(rd_v5,rd_part6)
+  rd_i7:usize = const() {"value":7}
+  rd_at7:usize = int.add.wrap(rd_at,rd_i7)
+  rd_byte7:u8 = buffer.load(b,rd_at7)
+  rd_cast7:u64 = int.cast(rd_byte7) {"mode":"wrap"}
+  rd_shift7:u64 = const() {"value":56}
+  rd_part7:u64 = int.shl.checked(rd_cast7,rd_shift7)
+  rd_v7:u64 = bit.or(rd_v6,rd_part7)
+  ret(rd_v7)
+end
+fn asr_frame_equal(a:readbuf,r:readbuf,offset:u64) -> (bool) effects(read,trap) entry(start)
+block start(a:readbuf,r:readbuf,offset:u64)
+  asr_v194:usize = const() {"value":0}
+  asr_v195:usize = int.cast(offset) {"mode":"wrap"}
+  jump loop(a,r,asr_v195,asr_v194)
+block loop(eq_a:readbuf,eq_r:readbuf,eq_base:usize,eq_i:usize)
+  asr_v196:usize = const() {"value":160}
+  asr_v197:bool = compare.lt(eq_i,asr_v196)
+  branch asr_v197 byte(eq_a,eq_r,eq_base,eq_i) yes()
+block byte(byte_a:readbuf,byte_r:readbuf,byte_base:usize,byte_i:usize)
+  asr_v198:usize = const() {"value":144}
+  asr_v199:usize = int.add.wrap(asr_v198,byte_i)
+  asr_v200:usize = int.add.wrap(byte_base,byte_i)
+  asr_v201:u8 = buffer.load(byte_a,asr_v200)
+  asr_v202:u8 = buffer.load(byte_r,asr_v199)
+  asr_v203:bool = compare.eq(asr_v201,asr_v202)
+  asr_v204:usize = const() {"value":1}
+  asr_v205:usize = int.add.wrap(byte_i,asr_v204)
+  branch asr_v203 loop(byte_a,byte_r,byte_base,asr_v205) no()
+block yes()
+  asr_v206:bool = const() {"value":true}
+  ret(asr_v206)
+block no()
+  asr_v207:bool = const() {"value":false}
+  ret(asr_v207)
+end
+fn osp_window(frame:u64,top:u64) -> (bool) effects(trap) entry(start)
+block start(frame:u64,top:u64)
+  p1:u64 = const() {"value":16376}
+  p2:u64 = int.sub.wrap(top,p1)
+  p3:u64 = const() {"value":160}
+  p4:u64 = int.sub.wrap(top,p3)
+  p5:u64 = const() {"value":7}
+  p6:u64 = bit.and(frame,p5)
+  p7:u64 = const() {"value":0}
+  p8:bool = compare.eq(p6,p7)
+  p9:u64 = const() {"value":7}
+  p10:u64 = bit.and(top,p9)
+  p11:u64 = const() {"value":0}
+  p12:bool = compare.eq(p10,p11)
+  p13:u64 = const() {"value":16376}
+  p14:bool = compare.gt(top,p13)
+  p15:u64 = const() {"value":1073741824}
+  p16:bool = compare.le(top,p15)
+  p17:u64 = const() {"value":0}
+  p18:bool = compare.gt(frame,p17)
+  p19:bool = compare.ge(frame,p2)
+  p20:bool = compare.le(frame,p4)
+  p21:bool = bool.and(p8,p12)
+  p22:bool = bool.and(p21,p14)
+  p23:bool = bool.and(p22,p16)
+  p24:bool = bool.and(p23,p18)
+  p25:bool = bool.and(p24,p19)
+  p26:bool = bool.and(p25,p20)
+  ret(p26)
+end
+fn osp_geometry(b:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(b:readbuf)
+  p1:u64 = const() {"value":48}
+  p2:u64 = call(b,p1) {"function":"gao_read"}
+  p3:u64 = const() {"value":56}
+  p4:u64 = call(b,p3) {"function":"gao_read"}
+  p5:u64 = const() {"value":64}
+  p6:u64 = call(b,p5) {"function":"gao_read"}
+  p7:u64 = const() {"value":7}
+  p8:u64 = bit.and(p2,p7)
+  p9:u64 = const() {"value":0}
+  p10:bool = compare.eq(p8,p9)
+  p11:u64 = const() {"value":0}
+  p12:bool = compare.gt(p2,p11)
+  p13:u64 = const() {"value":1073741824}
+  p14:bool = compare.lt(p2,p13)
+  p15:bool = bool.and(p10,p12)
+  p16:bool = bool.and(p15,p14)
+  p17:u64 = const() {"value":7}
+  p18:u64 = bit.and(p4,p17)
+  p19:u64 = const() {"value":0}
+  p20:bool = compare.eq(p18,p19)
+  p21:u64 = const() {"value":0}
+  p22:bool = compare.gt(p4,p21)
+  p23:u64 = const() {"value":1073741824}
+  p24:bool = compare.lt(p4,p23)
+  p25:bool = bool.and(p20,p22)
+  p26:bool = bool.and(p25,p24)
+  p27:u64 = const() {"value":7}
+  p28:u64 = bit.and(p6,p27)
+  p29:u64 = const() {"value":0}
+  p30:bool = compare.eq(p28,p29)
+  p31:u64 = const() {"value":0}
+  p32:bool = compare.gt(p6,p31)
+  p33:u64 = const() {"value":1073741824}
+  p34:bool = compare.lt(p6,p33)
+  p35:bool = bool.and(p30,p32)
+  p36:bool = bool.and(p35,p34)
+  p37:bool = compare.ne(p2,p4)
+  p38:bool = compare.ne(p2,p6)
+  p39:bool = compare.ne(p4,p6)
+  p40:bool = bool.and(p16,p26)
+  p41:bool = bool.and(p40,p36)
+  p42:bool = bool.and(p41,p37)
+  p43:bool = bool.and(p42,p38)
+  p44:bool = bool.and(p43,p39)
+  branch p44 windows(b) no()
+block windows(wb:readbuf)
+  p45:u64 = const() {"value":88}
+  p46:u64 = call(wb,p45) {"function":"gao_read"}
+  p47:u64 = const() {"value":96}
+  p48:u64 = call(wb,p47) {"function":"gao_read"}
+  p49:u64 = const() {"value":104}
+  p50:u64 = call(wb,p49) {"function":"gao_read"}
+  p51:u64 = const() {"value":112}
+  p52:u64 = call(wb,p51) {"function":"gao_read"}
+  p53:bool = call(p46,p50) {"function":"osp_window"}
+  p54:bool = call(p48,p52) {"function":"osp_window"}
+  p55:u64 = const() {"value":16376}
+  p56:u64 = int.sub.wrap(p50,p55)
+  p57:u64 = const() {"value":16376}
+  p58:u64 = int.sub.wrap(p52,p57)
+  p59:bool = compare.le(p50,p58)
+  p60:bool = compare.le(p52,p56)
+  p61:bool = bool.or(p59,p60)
+  p62:bool = bool.and(p53,p54)
+  p63:bool = bool.and(p62,p61)
+  branch p63 cell0(wb) no()
+block cell0(b0:readbuf)
+  p64:u64 = const() {"value":48}
+  p65:u64 = call(b0,p64) {"function":"gao_read"}
+  p66:u64 = const() {"value":104}
+  p67:u64 = call(b0,p66) {"function":"gao_read"}
+  p68:u64 = const() {"value":112}
+  p69:u64 = call(b0,p68) {"function":"gao_read"}
+  p70:u64 = const() {"value":16376}
+  p71:u64 = int.sub.wrap(p67,p70)
+  p72:u64 = const() {"value":16376}
+  p73:u64 = int.sub.wrap(p69,p72)
+  p74:bool = compare.lt(p65,p71)
+  p75:bool = compare.ge(p65,p67)
+  p76:bool = bool.or(p74,p75)
+  p77:bool = compare.lt(p65,p73)
+  p78:bool = compare.ge(p65,p69)
+  p79:bool = bool.or(p77,p78)
+  p80:bool = bool.and(p76,p79)
+  branch p80 cell1(b0) no()
+block cell1(b1:readbuf)
+  p81:u64 = const() {"value":56}
+  p82:u64 = call(b1,p81) {"function":"gao_read"}
+  p83:u64 = const() {"value":104}
+  p84:u64 = call(b1,p83) {"function":"gao_read"}
+  p85:u64 = const() {"value":112}
+  p86:u64 = call(b1,p85) {"function":"gao_read"}
+  p87:u64 = const() {"value":16376}
+  p88:u64 = int.sub.wrap(p84,p87)
+  p89:u64 = const() {"value":16376}
+  p90:u64 = int.sub.wrap(p86,p89)
+  p91:bool = compare.lt(p82,p88)
+  p92:bool = compare.ge(p82,p84)
+  p93:bool = bool.or(p91,p92)
+  p94:bool = compare.lt(p82,p90)
+  p95:bool = compare.ge(p82,p86)
+  p96:bool = bool.or(p94,p95)
+  p97:bool = bool.and(p93,p96)
+  branch p97 cell2(b1) no()
+block cell2(b2:readbuf)
+  p98:u64 = const() {"value":64}
+  p99:u64 = call(b2,p98) {"function":"gao_read"}
+  p100:u64 = const() {"value":104}
+  p101:u64 = call(b2,p100) {"function":"gao_read"}
+  p102:u64 = const() {"value":112}
+  p103:u64 = call(b2,p102) {"function":"gao_read"}
+  p104:u64 = const() {"value":16376}
+  p105:u64 = int.sub.wrap(p101,p104)
+  p106:u64 = const() {"value":16376}
+  p107:u64 = int.sub.wrap(p103,p106)
+  p108:bool = compare.lt(p99,p105)
+  p109:bool = compare.ge(p99,p101)
+  p110:bool = bool.or(p108,p109)
+  p111:bool = compare.lt(p99,p107)
+  p112:bool = compare.ge(p99,p103)
+  p113:bool = bool.or(p111,p112)
+  p114:bool = bool.and(p110,p113)
+  branch p114 slots(b2) no()
+block slots(sb:readbuf)
+  p115:u64 = const() {"value":72}
+  p116:u64 = call(sb,p115) {"function":"gao_read"}
+  p117:u64 = const() {"value":80}
+  p118:u64 = call(sb,p117) {"function":"gao_read"}
+  p119:u64 = const() {"value":16}
+  p120:u64 = call(sb,p119) {"function":"gao_read"}
+  p121:u64 = const() {"value":1}
+  p122:u64 = bit.and(p120,p121)
+  p123:u64 = const() {"value":0}
+  p124:bool = compare.eq(p122,p123)
+  p125:u64 = const() {"value":120}
+  p126:u64 = call(sb,p125) {"function":"gao_read"}
+  p127:u64 = const() {"value":128}
+  p128:u64 = call(sb,p127) {"function":"gao_read"}
+  p129:u64 = const() {"value":88}
+  p130:u64 = call(sb,p129) {"function":"gao_read"}
+  p131:u64 = const() {"value":96}
+  p132:u64 = call(sb,p131) {"function":"gao_read"}
+  p133:u64 = const() {"value":0}
+  p134:u64 = select(p124,p133,p130)
+  p135:u64 = const() {"value":0}
+  p136:u64 = select(p124,p132,p135)
+  p137:u64 = const() {"value":2}
+  p138:bool = compare.lt(p116,p137)
+  p139:u64 = const() {"value":2}
+  p140:bool = compare.lt(p118,p139)
+  p141:bool = compare.ne(p116,p118)
+  p142:bool = compare.eq(p126,p134)
+  p143:bool = compare.eq(p128,p136)
+  p144:bool = bool.and(p138,p140)
+  p145:bool = bool.and(p144,p141)
+  p146:bool = bool.and(p145,p142)
+  p147:bool = bool.and(p146,p143)
+  branch p147 yes() no()
+block yes()
+  p148:bool = const() {"value":true}
+  ret(p148)
+block no()
+  p149:bool = const() {"value":false}
+  ret(p149)
+end
+fn irq_saved_words_admit(rip:u64,rsp:u64,rflags:u64,cs:u64,ss:u64) -> (u32) effects(trap) entry(start)
+block start(rip:u64,rsp:u64,rflags:u64,cs:u64,ss:u64)
+  minrip:u64 = const() {"value":1}
+  top:u64 = const() {"value":140737488355328}
+  riplo:bool = compare.ge(rip,minrip)
+  riphi:bool = compare.lt(rip,top)
+  ripok:bool = bool.and(riplo,riphi)
+  branch ripok stack(rip,rsp,rflags,cs,ss) bad_rip()
+block bad_rip()
+  code_rip:u32 = const() {"value":1}
+  ret(code_rip)
+block stack(srip:u64,srsp:u64,sflags:u64,scs:u64,sss:u64)
+  minstack:u64 = const() {"value":1}
+  stop:u64 = const() {"value":140737488355328}
+  stacklo:bool = compare.ge(srsp,minstack)
+  stackhi:bool = compare.lt(srsp,stop)
+  stackok:bool = bool.and(stacklo,stackhi)
+  branch stackok selectors(srip,srsp,sflags,scs,sss) bad_stack()
+block bad_stack()
+  code_stack:u32 = const() {"value":2}
+  ret(code_stack)
+block selectors(arip:u64,arsp:u64,aflags:u64,acs:u64,ass:u64)
+  cscode:u64 = const() {"value":67}
+  sscode:u64 = const() {"value":59}
+  codeok:bool = compare.eq(acs,cscode)
+  dataok:bool = compare.eq(ass,sscode)
+  bothok:bool = bool.and(codeok,dataok)
+  branch bothok flags(arip,arsp,aflags) bad_selectors()
+block bad_selectors()
+  code_selectors:u32 = const() {"value":3}
+  ret(code_selectors)
+block flags(frip:u64,frsp:u64,fflags:u64)
+  required:u64 = const() {"value":514}
+  forbidden:u64 = const() {"value":18446744073707122728}
+  no_bits:u64 = const() {"value":0}
+  present:u64 = bit.and(fflags,required)
+  extras:u64 = bit.and(fflags,forbidden)
+  bitoneok:bool = compare.eq(present,required)
+  extrasok:bool = compare.eq(extras,no_bits)
+  flagok:bool = bool.and(bitoneok,extrasok)
+  branch flagok accepted() bad_flags()
+block bad_flags()
+  code_flags:u32 = const() {"value":4}
+  ret(code_flags)
+block accepted()
+  code_good:u32 = const() {"value":0}
+  ret(code_good)
+end
+fn oir_request_equal(b:readbuf,q:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(b:readbuf,q:readbuf)
+  req_i:usize = const() {"value":0}
+  jump loop(b,q,req_i)
+block loop(lb:readbuf,lq:readbuf,li:usize)
+  req_limit:usize = const() {"value":304}
+  req_more:bool = compare.lt(li,req_limit)
+  branch req_more byte(lb,lq,li) yes()
+block byte(bb:readbuf,bq:readbuf,bi:usize)
+  req_base:usize = const() {"value":160}
+  req_at:usize = int.add.wrap(req_base,bi)
+  req_b:u8 = buffer.load(bb,req_at)
+  req_q:u8 = buffer.load(bq,bi)
+  req_same:bool = compare.eq(req_b,req_q)
+  req_one:usize = const() {"value":1}
+  req_next:usize = int.add.wrap(bi,req_one)
+  branch req_same loop(bb,bq,req_next) no()
+block yes()
+  req_yes:bool = const() {"value":true}
+  ret(req_yes)
+block no()
+  req_no:bool = const() {"value":false}
+  ret(req_no)
+end
+fn native_task_owner_irq_eligibility_v1(sb:readbuf,sq:readbuf,sr:readbuf) -> (u32) effects(read,trap) entry(start)
+block start(sb:readbuf,sq:readbuf,sr:readbuf)
+  irqe1:usize = buffer.len(sb)
+  irqe2:usize = const() {"value":464}
+  irqe3:bool = compare.eq(irqe1,irqe2)
+  irqe4:usize = buffer.len(sq)
+  irqe5:usize = const() {"value":304}
+  irqe6:bool = compare.eq(irqe4,irqe5)
+  irqe7:usize = buffer.len(sr)
+  irqe8:usize = const() {"value":160}
+  irqe9:bool = compare.eq(irqe7,irqe8)
+  irqe10:bool = bool.and(irqe3,irqe6)
+  irqe11:bool = bool.and(irqe10,irqe9)
+  branch irqe11 binding_header(sb,sq,sr) bad_shape()
+block binding_header(hb:readbuf,hq:readbuf,hr:readbuf)
+  irqe12:u64 = const() {"value":0}
+  irqe13:u64 = call(hb,irqe12) {"function":"gao_read"}
+  irqe14:u64 = const() {"value":3552848952062857032}
+  irqe15:bool = compare.eq(irqe13,irqe14)
+  irqe16:u64 = const() {"value":8}
+  irqe17:u64 = call(hb,irqe16) {"function":"gao_read"}
+  irqe18:u64 = const() {"value":1}
+  irqe19:bool = compare.eq(irqe17,irqe18)
+  irqe20:u64 = const() {"value":144}
+  irqe21:u64 = call(hb,irqe20) {"function":"gao_read"}
+  irqe22:u64 = const() {"value":0}
+  irqe23:bool = compare.eq(irqe21,irqe22)
+  irqe24:u64 = const() {"value":152}
+  irqe25:u64 = call(hb,irqe24) {"function":"gao_read"}
+  irqe26:u64 = const() {"value":0}
+  irqe27:bool = compare.eq(irqe25,irqe26)
+  irqe28:bool = bool.and(irqe15,irqe19)
+  irqe29:bool = bool.and(irqe28,irqe23)
+  irqe30:bool = bool.and(irqe29,irqe27)
+  branch irqe30 ticket(hb,hq,hr) bad_binding_header()
+block ticket(tb:readbuf,tq:readbuf,tr:readbuf)
+  irqe31:u64 = const() {"value":16}
+  irqe32:u64 = call(tb,irqe31) {"function":"gao_read"}
+  irqe33:u64 = const() {"value":24}
+  irqe34:u64 = call(tb,irqe33) {"function":"gao_read"}
+  irqe35:u64 = const() {"value":32}
+  irqe36:u64 = call(tb,irqe35) {"function":"gao_read"}
+  irqe37:u64 = const() {"value":40}
+  irqe38:u64 = call(tb,irqe37) {"function":"gao_read"}
+  irqe39:bool = compare.eq(irqe32,irqe34)
+  irqe40:bool = compare.eq(irqe36,irqe38)
+  irqe41:u64 = const() {"value":0}
+  irqe42:bool = compare.gt(irqe36,irqe41)
+  irqe43:bool = bool.and(irqe39,irqe40)
+  irqe44:bool = bool.and(irqe43,irqe42)
+  branch irqe44 room(tb,tq,tr) bad_ticket()
+block room(eb:readbuf,eq:readbuf,er:readbuf)
+  irqe45:u64 = const() {"value":16}
+  irqe46:u64 = call(eb,irqe45) {"function":"gao_read"}
+  irqe47:u64 = const() {"value":18446744073709551613}
+  irqe48:bool = compare.le(irqe46,irqe47)
+  branch irqe48 successor(eb,eq,er) bad_ticket()
+block successor(nb:readbuf,nq:readbuf,nr:readbuf)
+  irqe49:u64 = const() {"value":16}
+  irqe50:u64 = call(nb,irqe49) {"function":"gao_read"}
+  irqe51:u64 = const() {"value":136}
+  irqe52:u64 = call(nb,irqe51) {"function":"gao_read"}
+  irqe53:u64 = const() {"value":1}
+  irqe54:u64 = int.add.wrap(irqe50,irqe53)
+  irqe55:bool = compare.eq(irqe52,irqe54)
+  branch irqe55 geometry(nb,nq,nr) bad_ticket()
+block geometry(gb:readbuf,gq:readbuf,gr:readbuf)
+  irqe56:bool = call(gb) {"function":"osp_geometry"}
+  branch irqe56 mapping(gb,gq,gr) bad_geometry()
+block mapping(mb:readbuf,mq:readbuf,mr:readbuf)
+  irqe57:u64 = const() {"value":16}
+  irqe58:u64 = call(mb,irqe57) {"function":"gao_read"}
+  irqe59:u64 = const() {"value":1}
+  irqe60:u64 = bit.and(irqe58,irqe59)
+  irqe61:u64 = const() {"value":0}
+  irqe62:bool = compare.eq(irqe60,irqe61)
+  irqe63:u64 = const() {"value":80}
+  irqe64:u64 = const() {"value":72}
+  irqe65:u64 = select(irqe62,irqe63,irqe64)
+  irqe66:u64 = call(mb,irqe65) {"function":"gao_read"}
+  irqe67:u64 = const() {"value":96}
+  irqe68:u64 = const() {"value":88}
+  irqe69:u64 = select(irqe62,irqe67,irqe68)
+  irqe70:u64 = call(mb,irqe69) {"function":"gao_read"}
+  irqe71:u64 = const() {"value":15}
+  irqe72:u64 = bit.and(irqe70,irqe71)
+  irqe73:u64 = const() {"value":32}
+  irqe74:u64 = call(mq,irqe73) {"function":"gao_read"}
+  irqe75:bool = compare.eq(irqe66,irqe74)
+  irqe76:bool = compare.eq(irqe72,irqe61)
+  irqe77:bool = bool.and(irqe75,irqe76)
+  branch irqe77 request_header(mb,mq,mr) bad_geometry()
+block request_header(qb:readbuf,qq:readbuf,qr:readbuf)
+  irqe78:u64 = const() {"value":0}
+  irqe79:u64 = call(qq,irqe78) {"function":"gao_read"}
+  irqe80:u64 = const() {"value":3544425563450458440}
+  irqe81:bool = compare.eq(irqe79,irqe80)
+  irqe82:u64 = const() {"value":8}
+  irqe83:u64 = call(qq,irqe82) {"function":"gao_read"}
+  irqe84:u64 = const() {"value":1}
+  irqe85:bool = compare.eq(irqe83,irqe84)
+  irqe86:u64 = const() {"value":128}
+  irqe87:u64 = call(qq,irqe86) {"function":"gao_read"}
+  irqe88:u64 = const() {"value":0}
+  irqe89:bool = compare.eq(irqe87,irqe88)
+  irqe90:u64 = const() {"value":136}
+  irqe91:u64 = call(qq,irqe90) {"function":"gao_read"}
+  irqe92:u64 = const() {"value":0}
+  irqe93:bool = compare.eq(irqe91,irqe92)
+  irqe94:bool = bool.and(irqe81,irqe85)
+  irqe95:bool = bool.and(irqe94,irqe89)
+  irqe96:bool = bool.and(irqe95,irqe93)
+  branch irqe96 request_bytes(qb,qq,qr) bad_request_header()
+block request_bytes(xb:readbuf,xq:readbuf,xr:readbuf)
+  irqe97:bool = call(xb,xq) {"function":"oir_request_equal"}
+  branch irqe97 frame_bytes(xq,xr) bad_request_image()
+block frame_bytes(fq:readbuf,fr:readbuf)
+  irqe98:u64 = const() {"value":0}
+  irqe99:bool = call(fr,fq,irqe98) {"function":"asr_frame_equal"}
+  branch irqe99 saved_words(fr) bad_raw_image()
+block saved_words(raw:readbuf)
+  irqe100:u64 = const() {"value":120}
+  irqe101:u64 = call(raw,irqe100) {"function":"gao_read"}
+  irqe102:u64 = const() {"value":144}
+  irqe103:u64 = call(raw,irqe102) {"function":"gao_read"}
+  irqe104:u64 = const() {"value":136}
+  irqe105:u64 = call(raw,irqe104) {"function":"gao_read"}
+  irqe106:u64 = const() {"value":128}
+  irqe107:u64 = call(raw,irqe106) {"function":"gao_read"}
+  irqe108:u64 = const() {"value":152}
+  irqe109:u64 = call(raw,irqe108) {"function":"gao_read"}
+  irqe110:u32 = call(irqe101,irqe103,irqe105,irqe107,irqe109) {"function":"irq_saved_words_admit"}
+  irqe111:u32 = const() {"value":0}
+  irqe112:bool = compare.eq(irqe110,irqe111)
+  branch irqe112 eligible() saved_refusal(irqe110)
+block saved_refusal(why:u32)
+  irqe113:u32 = const() {"value":7}
+  irqe114:u32 = int.add.wrap(why,irqe113)
+  ret(irqe114)
+block bad_shape()
+  irqe115:u32 = const() {"value":1}
+  ret(irqe115)
+block bad_binding_header()
+  irqe116:u32 = const() {"value":2}
+  ret(irqe116)
+block bad_ticket()
+  irqe117:u32 = const() {"value":3}
+  ret(irqe117)
+block bad_geometry()
+  irqe118:u32 = const() {"value":4}
+  ret(irqe118)
+block bad_request_header()
+  irqe119:u32 = const() {"value":5}
+  ret(irqe119)
+block bad_request_image()
+  irqe120:u32 = const() {"value":6}
+  ret(irqe120)
+block bad_raw_image()
+  irqe121:u32 = const() {"value":7}
+  ret(irqe121)
+block eligible()
+  irqe122:u32 = const() {"value":0}
+  ret(irqe122)
+end

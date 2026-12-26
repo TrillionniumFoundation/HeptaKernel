@@ -1,0 +1,26 @@
+async function stageSelectedFrameOriginalFile(key,role,path,body,expectedGit){
+ const I=eval(load("recovery-integrity-helpers").content),U=I.U,C=eval("("+load("root-create-verified-source")+")"),P=eval("("+load("root-lexical-projector-text")+")");
+ const identity=I.identity(body,384),payload=I.base64Encode(I.utf8(body));
+ if(identity.git_blob!==expectedGit||identity.bytes>1048576||load(key+"-write-dispatched"))throw Error("fixed stage identity, size or already dispatched");
+ const request={host:"desktop",path,expected_version:"absent",data_base64:payload},requestText=JSON.stringify(request);
+ store(key+"-write-dispatched",true);store(key+"-write-request-identity",I.identity(requestText));
+ const write=await tools.mcp__codex_apps__h_binary_write(request);store(key+"-write-original",write);
+ if(write.isError)throw Error("create-only stage write failed; retain original and inspect before any action");
+ const rec=async(kind,tool,q)=>{const raw=await tools[tool](q),text=JSON.stringify(raw),r={kind,tool,state:"RETURNED",is_error:!!raw.isError,request:q,request_text:JSON.stringify(q),original_response_text:text,original_response_identity:I.identity(text)};if(raw.isError){store(key+"-read-failure",r);throw Error("stage read "+kind);}return r;};
+ const before=await rec("info","mcp__codex_apps__h_file_info",{host:"desktop",path}),b=U(JSON.parse(before.original_response_text));store(key+"-before",before);
+ if(b.size!==identity.bytes||b.sha256!==identity.sha256||b.mode!==384||b.metadata.link_count!==1)throw Error("complete created original metadata");
+ const pages=[];let offset=0;
+ while(offset<identity.bytes){const r=await rec("binary","mcp__codex_apps__h_binary_read",{host:"desktop",path,offset,limit:65536,expected_version:b.version});pages.push(r);store(key+"-page-"+(pages.length-1),r);const next=U(JSON.parse(r.original_response_text)).next_offset;if(next<=offset)throw Error("stage page made no progress");offset=next;}
+ const after=await rec("info","mcp__codex_apps__h_file_info",{host:"desktop",path}),artifact={path,identity,body_text:body,version:b.version,before,pages,after};
+ const VB=eval("("+load("root-verify-complete-captured-binary-source")+")"),N=eval(load("collection-numeric-lexemes-text")),V=eval("("+load("collection-capture-verifier-text")+")"),review=V(artifact,path,I,VB,N);
+ const marker=I.base64Encode(I.utf8("HEPTAKERNEL_SOURCE_STAGE_BASE64_REFERENCE_V1:"+identity.git_blob));
+ if(requestText.includes(marker))throw Error("stage payload marker collision");
+ const template=requestText.replace(payload,marker);if(template.replace(marker,payload)!==requestText)throw Error("write request full payload inverse");
+ const capsule={schema:"heptakernel.create-only-whole-source-original-stage.v1",role,path,source_identity:I.identity(body),physical_identity:identity,version:b.version,
+ write_request_template_text:template,write_request_original_identity:I.identity(requestText),write_payload_reference:{marker_base64:marker,source_git_blob:identity.git_blob,reconstruction:"Replace marker_base64 in the exact restored template with base64 of the complete UTF8 source blob."},
+ write_response_original_text:JSON.stringify(write),write_response_original_identity:I.identity(JSON.stringify(write)),before,pages,after,original_capture_checks:review.checks,complete_original_bytes:true};
+ const privateText=I.canonical(capsule),bindings=load("aggregate-source-238-projection-bindings"),publicText=P(privateText,bindings,"project",I).text;if(P(publicText,bindings,"restore",I).text!==privateText)throw Error("stage full lexical inverse");
+ store(key+"-capsule",capsule);store(key+"-review",review);store(key+"-qualified",true);
+ await C(key+"-capture-public",publicText);
+ return{role,path,identity,version:b.version,pages:pages.length,checks:review.checks.length,capture:load(key+"-capture-public-identity"),write_attempts:1};
+}
