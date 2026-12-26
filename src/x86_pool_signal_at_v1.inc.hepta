@@ -1,0 +1,19 @@
+fn f68(pool:u64,length:u64,sender:u64,ticket:u64,witness:u64,tick:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(pool:u64,length:u64,sender:u64,ticket:u64,witness:u64,tick:u64)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  page:u64 = call(pool,length,sender,ticket,witness,one) {"function":"f14"}
+  attached:bool = compare.ne(page,zero)
+  branch attached check(pool,length,sender,ticket,witness,tick,zero) fail()
+block check(b:u64,n:u64,c:u64,k:u64,w:u64,target:u64,z:u64)
+  pointer:u64 = call(b,c) {"function":"f56"}
+  observed:u64 = x86.atomic.cmpxchg64(pointer,z,z)
+  exact:bool = compare.eq(observed,target)
+  branch exact deliver(b,n,c,k,w) fail()
+block deliver(base:u64,bytes:u64,cpu:u64,key:u64,frame:u64)
+  result:u64 = call(base,bytes,cpu,key,frame) {"function":"f67"}
+  ret(result)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end

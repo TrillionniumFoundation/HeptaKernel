@@ -1,0 +1,115 @@
+fn f69(pool:u64,length:u64,sender:u64,witness:u64,round:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(pool:u64,length:u64,sender:u64,witness:u64,round:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  rounds:u64 = const() {"value":24}
+  bsp:bool = compare.eq(sender,zero)
+  ap3:bool = compare.eq(sender,three)
+  timer:bool = bool.or(bsp,ap3)
+  inside:bool = compare.lt(round,rounds)
+  valid:bool = bool.and(timer,inside)
+  branch valid decide(pool,length,sender,witness,round,zero,one,two,three,rounds) fail()
+block decide(b:u64,n:u64,c:u64,w:u64,r:u64,z:u64,unit:u64,both:u64,mask:u64,limit:u64)
+  pair:u64 = int.shr.checked(c,unit)
+  group:u64 = int.shr.checked(r,both)
+  shifted:u64 = int.add.wrap(group,pair)
+  phase:u64 = bit.and(shifted,mask)
+  index:u64 = bit.and(r,mask)
+  first:bool = compare.eq(index,z)
+  second:bool = compare.eq(index,unit)
+  middle:bool = compare.eq(phase,unit)
+  late:bool = compare.eq(phase,both)
+  early:bool = compare.eq(phase,mask)
+  initial:bool = bool.or(late,early)
+  lead:bool = bool.and(first,initial)
+  repeat:bool = bool.and(second,middle)
+  enabled:bool = bool.or(lead,repeat)
+  delay:u64 = select(late,both,unit)
+  start:u64 = int.mul.wrap(pair,limit)
+  idx:u64 = int.add.wrap(start,r)
+  branch enabled input(b,n,c,w,idx,delay,z,unit) done()
+block input(base:u64,size:u64,cpu:u64,frame:u64,row:u64,interval:u64,nil:u64,inc:u64)
+  source:u64 = const() {"value":4453184}
+  output:u64 = const() {"value":4459712}
+  stride:u64 = const() {"value":64}
+  ticket_off:u64 = const() {"value":16}
+  before_off:u64 = const() {"value":40}
+  offset:u64 = int.mul.wrap(row,stride)
+  entry:u64 = int.add.wrap(source,offset)
+  record:u64 = int.add.wrap(output,offset)
+  ticket:u64 = call(entry,ticket_off) {"function":"f16"}
+  before:u64 = call(entry,before_off) {"function":"f16"}
+  target:u64 = int.add.wrap(before,interval)
+  clock:u64 = call(base,cpu) {"function":"f56"}
+  now:u64 = call(clock,nil) {"function":"f16"}
+  slot:u64 = call(base,size,cpu,ticket,frame,inc) {"function":"f14"}
+  present:bool = compare.ne(slot,nil)
+  branch present apply(base,size,cpu,frame,ticket,slot,now,target,record,nil,inc) fail()
+block apply(root:u64,bytes:u64,id:u64,fp:u64,k:u64,p:u64,tick:u64,goal:u64,dest:u64,blank:u64,step:u64)
+  deadline_off:u64 = const() {"value":24}
+  previous:u64 = call(dest,blank) {"function":"f16"}
+  deadline:u64 = call(p,deadline_off) {"function":"f16"}
+  unused:bool = compare.eq(previous,blank)
+  branch unused invoke(root,bytes,id,fp,k,tick,goal,dest,deadline,blank,step) fail()
+block invoke(data:u64,extent:u64,actor:u64,proof:u64,key:u64,current:u64,due:u64,trace:u64,expires:u64,nothing:u64,delta:u64)
+  result:u64 = call(data,extent,actor,key,proof,due) {"function":"f68"}
+  correct:bool = compare.eq(result,key)
+  exact:bool = compare.eq(current,due)
+  issued:bool = bool.and(correct,exact)
+  branch issued confirm(data,extent,actor,key,proof,due,trace,expires,nothing) prior(current,due,result,nothing,delta,trace,proof)
+block prior(observed:u64,expected:u64,value:u64,empty:u64,plus:u64,site:u64,stack:u64)
+  next:u64 = int.add.wrap(observed,plus)
+  future:bool = compare.eq(next,expected)
+  refused:bool = compare.eq(value,empty)
+  legitimate:bool = bool.and(future,refused)
+  branch legitimate early_record(site,observed,stack,empty) fail()
+block early_record(saved:u64,elapsed:u64,early_fp:u64,empty_word:u64)
+  off48:u64 = const() {"value":48}
+  off56:u64 = const() {"value":56}
+  at48:u64 = int.add.wrap(saved,off48)
+  at56:u64 = int.add.wrap(saved,off56)
+  seen48:u64 = x86.atomic.cmpxchg64(at48,empty_word,elapsed)
+  seen56:u64 = x86.atomic.cmpxchg64(at56,empty_word,early_fp)
+  joined:u64 = bit.or(seen48,seen56)
+  fresh:bool = compare.eq(joined,empty_word)
+  branch fresh done() fail()
+block confirm(container:u64,width:u64,core:u64,event:u64,caller:u64,at:u64,lane:u64,end_tick:u64,clear:u64)
+  duplicate:u64 = call(container,width,core,event,caller,at) {"function":"f68"}
+  single:bool = compare.eq(duplicate,clear)
+  branch single publish(lane,event,at,caller,end_tick,core,clear) fail()
+block publish(location:u64,token:u64,time:u64,origin:u64,timeout:u64,owner:u64,unused_word:u64)
+  tick_off:u64 = const() {"value":8}
+  fp_off:u64 = const() {"value":16}
+  expiry_off:u64 = const() {"value":24}
+  sender_off:u64 = const() {"value":32}
+  tag_off:u64 = const() {"value":40}
+  by:u64 = const() {"value":1}
+  issuer:u64 = int.add.wrap(owner,by)
+  marked:u64 = bit.or(token,by)
+  tick_ptr:u64 = int.add.wrap(location,tick_off)
+  fp_ptr:u64 = int.add.wrap(location,fp_off)
+  expiry_ptr:u64 = int.add.wrap(location,expiry_off)
+  sender_ptr:u64 = int.add.wrap(location,sender_off)
+  tag_ptr:u64 = int.add.wrap(location,tag_off)
+  v0:u64 = x86.atomic.cmpxchg64(location,unused_word,token)
+  v1:u64 = x86.atomic.cmpxchg64(tick_ptr,unused_word,time)
+  v2:u64 = x86.atomic.cmpxchg64(fp_ptr,unused_word,origin)
+  v3:u64 = x86.atomic.cmpxchg64(expiry_ptr,unused_word,timeout)
+  v4:u64 = x86.atomic.cmpxchg64(sender_ptr,unused_word,issuer)
+  v5:u64 = x86.atomic.cmpxchg64(tag_ptr,unused_word,marked)
+  j0:u64 = bit.or(v0,v1)
+  j1:u64 = bit.or(v2,v3)
+  j2:u64 = bit.or(v4,v5)
+  j3:u64 = bit.or(j0,j1)
+  stale:u64 = bit.or(j3,j2)
+  clean:bool = compare.eq(stale,unused_word)
+  branch clean done() fail()
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
