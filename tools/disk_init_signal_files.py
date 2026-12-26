@@ -7,6 +7,7 @@ from build_disk_init_credential_queries import compile_bridge, digest, require, 
 
 FRAME = "23a166c79e03f5b0ae052d8f3d33f1d98c6d28b8fa48d2b918c2c604576579fd"
 FILES = node.FILES_SHA
+EDGE_COMPILER = "89e470d87d15205ea6ceba6f0e78c8879b11437ad539a01d3415c54a5afef998"
 
 
 OBJECTS = {
@@ -192,6 +193,11 @@ OBJECTS = {
                     "a2d5bcd779b8cf660aecec7d1e1cf61b6e35f010b3f134e5c9c50c0c73f4570d",
                     "75aa07766d8ef3e65e912b1fb4273ddf724c4e17a83c605904bcc34b54bb360e",
                     "fb91a863f74c1c46bd3ec7cdc8eccc34513fad2715e5e7db83cc085bc0eacff3"),
+    "listmount": ("9430c49dee67b3b8e784d32c3f39296446527808685b481e53cb1c4b7d7b0847",
+                    "9d4577ebd0345fb1c76b8ff3edb65fe842e66d7f7c4fe61d01c75b182015e870",
+                    "f8776fc75721294fd8c8d123b65cfbd620021ffb9356cbb0ddd3316abb258650",
+                    "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
+                    "eeea95939e149c3c4a0d57e6c1ab328f9aba6d0d139439f113903d0161d25609"),
 }
 
 
@@ -365,7 +371,19 @@ def source(profile="mknod"):
     if stage >= 54:
         import build_disk_init_file_attr_path as file_attr_path
         pair = file_attr_path.augment(*pair)
+    if stage >= 55:
+        import build_disk_init_listmount as listmount
+        pair = listmount.augment(*pair)
+    if stage >= 55:
+        original = b"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\n"
+        dense = b"hia-asm.v1 hepta.hia.program.edge.v1 selfhost_elf\n"
+        require(all(s.startswith(original) for s in pair[1:]), "unexpected provider header")
+        return (pair[0], *(dense + s[len(original):] for s in pair[1:]))
     return pair
+
+
+def compiler_sha(profile):
+    return EDGE_COMPILER if tuple(OBJECTS).index(profile) >= tuple(OBJECTS).index("listmount") else COMPILER
 
 
 def frame(profile="mknod"):
@@ -375,7 +393,7 @@ def frame(profile="mknod"):
 def build(directory, compiler, disjoint, profile="mknod"):
     compiler = compiler.resolve(strict=True)
     disjoint = disjoint.resolve(strict=True)
-    require(digest(compiler.read_bytes()) == split.task.COMPILER and digest(disjoint.read_bytes()) == COMPILER,
+    require(digest(compiler.read_bytes()) == split.task.COMPILER and digest(disjoint.read_bytes()) == compiler_sha(profile),
             "split compiler identity")
     sources = source(profile)
     expected = OBJECTS[profile]
@@ -384,7 +402,7 @@ def build(directory, compiler, disjoint, profile="mknod"):
     others = [compile_bridge(disjoint, s) for s in sources[1:]]
     require(sources == source(profile) and tuple(map(digest, (raw, *others))) == expected,
             "split object drift")
-    info = dict(compiler_sha256=COMPILER, frame=split.measure(sources[0]), files=split.measure(sources[1]))
+    info = dict(compiler_sha256=compiler_sha(profile), frame=split.measure(sources[0]), files=split.measure(sources[1]))
     if profile != "mknod":
         info["profile"] = profile
     paths = []
@@ -405,6 +423,7 @@ def build(directory, compiler, disjoint, profile="mknod"):
 def verify_metadata(image, info):
     profile = info.get("profile", "mknod")
     expected = OBJECTS[profile]
+    require(info.get("compiler_sha256") == compiler_sha(profile), "provider compiler drift")
     require(("metadata" in info) == (len(expected) >= 3)
             and ("process" in info) == (len(expected) >= 4)
             and ("accounting" in info) == (len(expected) == 5), "metadata profile mismatch")

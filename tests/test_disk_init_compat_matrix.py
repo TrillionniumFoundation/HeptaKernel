@@ -90,7 +90,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "accounting_ops": (4640, 461),
                "cachestat": (9965, 960),
                "file_attr": (8726, 346),
-               "file_attr_path": (5841, 675)}
+               "file_attr_path": (5841, 675),
+               "listmount": (8786, 159)}
 
 
 def extra_programs(selection):
@@ -581,7 +582,7 @@ def verify(build):
                 and matrix.hash_file(objects[75]) == frame_hash
                 and matrix.hash_file(objects[102]) == info["object_sha256"] == file_hash
                 and matrix.hash_file(image / "file-ops.hepta") == info["source_sha256"] == digest(ordinary)
-                and info["compiler_sha256"] == files.COMPILER
+                and info["compiler_sha256"] == files.compiler_sha(file_profile)
                 and info["frame"] == files.split.measure(user)
                 and info["files"] == files.split.measure(ordinary), "file operations identity")
         if metadata:
