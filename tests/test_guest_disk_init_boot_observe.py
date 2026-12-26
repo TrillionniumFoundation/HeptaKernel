@@ -44,6 +44,7 @@ FRAMECALL = "native_disk_init_callback_frame"
 INGRESS = "callback_ingress_arguments_site"
 BOOT_TABLES = "boot_tables_ready"
 BOOT_RECORDS = "boot_records_verified"
+EARLY_RECORDS = "early_records_site"
 BRIDGE = "native_disk_init_usercopy_frame"
 FRAME_OBSERVER = "native_disk_init_callback_observe"
 DISPATCH = "native_disk_init_callback_dispatch"
@@ -326,6 +327,22 @@ def handoff_trace(s):
     ]
 
 
+def early_record_trace(s):
+    if EARLY_RECORDS not in s:
+        return []
+    start = s["early_start_private"]
+    parent = early_top(s)
+    installer = parent - 896
+    initial = dict(CR3=s["pml4"], EFER=0xD00)
+    rows = [("", dict(RIP=start + 0x4e6, RSP=parent - 8, RDI=parent, RSI=parent + 80, **initial))]
+    for function, returned in ((0xb0e, 0x867), (0xc8a, 0x916), (0x181d, 0x9c5), (0x1c3e, 0xa74)):
+        rows.append(("", dict(RIP=start + function, RSP=installer - 8, RDI=installer, RSI=installer + 80,
+                              **initial)))
+        rows.append(("", dict(RIP=start + returned, RSP=installer, **initial)))
+    rows.append(("", dict(RIP=start + 0x141, RSP=parent, **initial)))
+    return rows
+
+
 def descriptor_trace(s):
     top = early_top(s) - (1440 if EARLY in s else 0)
     # Wrapper and owner use 128 + 1168 bytes. The table constructor is
@@ -364,7 +381,7 @@ def descriptor_trace(s):
                                CR3=s["pml4"], EFER=0xD00)),
             ("", dict(RIP=s["early_start_private"], RSP=caller - 168, RBP=caller - 16, RDI=caller - 160,
                       RSI=caller - 80, RAX=256, CR3=s["pml4"], EFER=0xD00)),
-        ]
+        ] + early_record_trace(s)
     if BOOTFLOW in s:
         return bootflow_trace(s) + rows
     return pipeline_trace(s) + rows if PIPELINE in s else rows
@@ -372,6 +389,7 @@ def descriptor_trace(s):
 
 def check_descriptor_registers(block, symbols, index):
     index -= int(EARLY in symbols) + 2 * (EARLY_START in symbols) + 2 * (PIPELINE in symbols or BOOTFLOW in symbols)
+    index -= 10 if EARLY_RECORDS in symbols else 0
     expected_idt = (symbols["idt"], 4095) if index >= 6 else (0, 1023)
     expected_tr = (32, symbols["tss"], 103) if index >= 8 else (0, 0, 65535)
     for name, expected in (("GDT", (symbols["gdt"], 71)), ("IDT", expected_idt), ("TR", expected_tr)):
@@ -729,6 +747,21 @@ def frame_stack(s):
     return 1712 if "callback_recovery_slot" in s else 1408
 
 
+def early_record_samples(s):
+    import disk_init_early_records as contexts
+    # The runtime header and changing counters are bound by check_snapshot.
+    # Limit these reads to stable words in the other three publications.
+    records = contexts.expected()
+    for name, words in (("anon_context", 23), ("paging_request", 4), ("namespace", 12)):
+        yield s[name], list(struct.unpack_from(f"<{words}Q", records[name]))
+
+
+def check_early_record_samples(read, s):
+    for address, expected in early_record_samples(s):
+        actual = read(address, len(expected))
+        require(actual == expected, f"physical early record changed at {address:#x} ({actual})")
+
+
 def boot_record_samples(s):
     magic = 0x1badb002
     yield s["__kernel_start"], [magic | (3 << 32), -(magic + 3) & 0xffffffff]
@@ -1072,6 +1105,8 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     terminal_commands += CALLBACK_EXIT in symbols and case in EXIT_CASES
     terminal_commands += "callback_recovery_slot" in symbols
     terminal_commands += READY in symbols
+    if EARLY_RECORDS in symbols:
+        terminal_commands += len(list(early_record_samples(symbols)))
     if BOOT_RECORDS in symbols:
         terminal_commands += len(list(boot_record_samples(symbols)))
     if BOOT_TABLES in symbols:
@@ -1121,6 +1156,16 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     fault_read = f"xp /32gx 0x{symbols['fault_record']:x}"
     state = physical_words(poll, monitor(runtime, poll))
     record = physical_words(fault_read, monitor(fault, fault_read))
+    if EARLY_RECORDS in symbols:
+        count = len(list(early_record_samples(symbols)))
+        live = iter(activation[-count:])
+
+        def early_read(address, words):
+            command = f"xp /{words}gx 0x{address:x}"
+            return physical_words(command, monitor(next(live), command))
+
+        check_early_record_samples(early_read, symbols)
+        activation = activation[:-count]
     if BOOT_RECORDS in symbols:
         count = len(list(boot_record_samples(symbols)))
         samples = iter(activation[-count:])
@@ -1314,6 +1359,8 @@ def guest(qemu, kernel, symbols, output, board, case):
             check_initial_table_samples(monitor.physical, symbols)
         if BOOT_RECORDS in symbols:
             check_boot_record_samples(monitor.physical, symbols)
+        if EARLY_RECORDS in symbols:
+            check_early_record_samples(monitor.physical, symbols)
         monitor.command("quit")
         require(proc.wait(timeout=10) == 0, "QEMU quit failed")
     finally:
@@ -1405,6 +1452,9 @@ def checked_symbols(build):
                 records.bind(parsed, symbols) == report["boot_records"]["data_sha256"],
                 "linked system record inputs changed")
         symbols[BOOT_RECORDS] = 1
+    initialized = EARLY_RECORDS in symbols
+    require(initialized == ("initialized_bytes" in report.get("early_start", {})) and
+            (not initialized or EARLY_START in symbols), "early record profile differs")
     require((BOOTFLOW in symbols) == ("bootflow" in report), "bootflow profile mismatch")
     if BOOTFLOW in symbols:
         import disk_init_bootflow as flow
@@ -1415,7 +1465,7 @@ def checked_symbols(build):
                 and meta["source_sha256"] == flow.SOURCE_SHA and meta["compiler_sha256"] == flow.contract.COMPILER
                 and meta["metadata_sha256"] == sha256(flow.contract.metadata()).hexdigest()
                 and meta["stack_argument_bytes"] == 80 and (meta["object_sha256"], meta["early_sha256"],
-                meta["image_sha256"], meta["entry_sha256"]) == flow.PINS, "bootflow metadata differs")
+                meta["image_sha256"], meta["entry_sha256"]) == flow.pins(initialized), "bootflow metadata differs")
         returns = flow.verify([elf(kernel.read_bytes())], symbols, obj.read_bytes())
         origin = flow.contract.private_address(symbols)
         symbols["bootflow_private"] = origin
@@ -1436,7 +1486,7 @@ def checked_symbols(build):
                 meta["compiler_sha256"] == sequence.contract.COMPILER and
                 meta["metadata_sha256"] == sha256(sequence.contract.metadata()).hexdigest() and
                 meta["stack_argument_bytes"] == 64 and (meta["object_sha256"], meta["early_sha256"],
-                meta["image_sha256"]) == sequence.PINS, "pipeline metadata differs")
+                meta["image_sha256"]) == sequence.pins(initialized), "pipeline metadata differs")
         returns = sequence.verify([elf(kernel.read_bytes())], symbols, obj.read_bytes())
         symbols["pipeline_private"] = sequence.contract.private_address(symbols)
         symbols["pipeline_private_return"] = symbols[PIPELINE] + 202
@@ -1679,11 +1729,17 @@ def checked_symbols(build):
         import disk_init_early_start as initial
         obj = build / "early-start.o"
         meta = report["early_start"]
+        expected_source = initial.SOURCE_SHA
+        if initialized:
+            import disk_init_early_records as live
+            require(meta["initialized_bytes"] == 672 and meta["previous_sha256"] == initial.contract.OBJECT ==
+                    digest(build / "early-start.original.o"), "early initializer predecessor changed")
+            expected_source = live.SOURCE_SHA
         require(phase and snapcall and EARLY in symbols and "compact_memory" in report["boot_resources"] and
-                meta["source_sha256"] == initial.SOURCE_SHA and meta["compiler_sha256"] == initial.contract.COMPILER
+                meta["source_sha256"] == expected_source and meta["compiler_sha256"] == initial.contract.COMPILER
                 and meta["metadata_sha256"] == sha256(initial.contract.metadata()).hexdigest() and
                 meta["stack_argument_bytes"] == 32 and (meta["object_sha256"], meta["descriptor_sha256"],
-                meta["resources_sha256"]) == initial.PINS, "early startup metadata differs")
+                meta["resources_sha256"]) == initial.pins(initialized), "early startup metadata differs")
         returns = initial.verify([elf(kernel.read_bytes())], symbols, obj.read_bytes())
         symbols["early_start_private"] = symbols[EARLY_START] - elf(obj.read_bytes())["symbols"][EARLY_START]["value"]
         symbols["memory_call_return"], symbols["boot_resources_call_return"] = returns
@@ -1901,6 +1957,10 @@ def checked_symbols(build):
         symbols["_trace_one_instruction"] = ("ud2", "dynamic")
     if (report.get("file_operations", {}).get("profile") == "thread_addresses" and
             "pipeline" in report and "compact14_parser" not in report.get("exec_result", {})):
+        symbols["_trace_one_instruction"] = (*USER_CASES, "dynamic")
+    if initialized and report.get("file_operations", {}).get("profile") == "process_vm":
+        # Q35 crosses a TCG refill at a tracked return with live startup writes.
+        # Preserve the strict raw count by using single-instruction blocks.
         symbols["_trace_one_instruction"] = (*USER_CASES, "dynamic")
     return kernel, report, symbols
 

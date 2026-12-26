@@ -20,6 +20,11 @@ PINS = (contract.OBJECT, admit.contract.OBJECT, snapshot.contract.OBJECTS[True])
 SITES = ("early_start_arguments_site", "early_start_call_site", "early_start_call_return",
          "descriptor_activate_return", "snapshot_arguments_site")
 READS = ((71, 16), (85, 24), (99, 32), (113, 40))
+LIVE = "early_records_site"
+
+
+def pins(initialized):
+    return (contract.INITIALIZED_OBJECT, *PINS[1:]) if initialized else PINS
 
 
 def source_paths():
@@ -28,7 +33,7 @@ def source_paths():
     return {Path(__file__).resolve(), SOURCE, LOCK, *(Path(module.__file__).resolve() for module in modules)}
 
 
-def compile_owner(output, compiler, descriptor, resources):
+def compile_owner(output, compiler, descriptor, resources, *, initialized=False):
     compiler = compiler.resolve(strict=True)
     require(digest(LOCK) == LOCK_SHA and digest(compiler) == json.loads(LOCK.read_bytes())["compiler_sha256"]
             == contract.COMPILER and (digest(descriptor), digest(resources)) == PINS[1:], "startup inputs differ")
@@ -40,6 +45,9 @@ def compile_owner(output, compiler, descriptor, resources):
     require(raw == run(compiler, input=data, cwd=output, env={"PATH": ""}) and
             digest(compiler) == contract.COMPILER and digest(SOURCE) == SOURCE_SHA, "unstable early startup build")
     contract.inspect_object(raw)
+    if initialized:
+        import disk_init_early_records as records
+        raw = records.compile_owner(output, compiler, raw)
     obj = output / "early-start.o"
     obj.write_bytes(raw)
     return obj
@@ -86,6 +94,10 @@ boot_resources_owns_phase:
 
 
 def bind(image, s):
+    require((LIVE in s) == (LIVE in image["symbols"]), "early record profile differs")
+    if LIVE in s:
+        import disk_init_early_records as records
+        records.bind(image, s)
     if "native_disk_init_bootflow" in s:
         from disk_init_bootflow import bind as bind_bootflow
         return bind_bootflow(image, s)
@@ -126,7 +138,7 @@ def bind(image, s):
 
 def verify(images, symbols, raw):
     require(digest(SOURCE) == SOURCE_SHA and digest(LOCK) == LOCK_SHA, "early startup source changed")
-    returns = contract.bind_images(images, symbols, raw)
+    returns = contract.bind_images(images, symbols, raw, initialized=LIVE in symbols)
     for image in images:
         bind(image, symbols)
         for offset, disp in READS:
@@ -138,7 +150,7 @@ def verify(images, symbols, raw):
 
 def bind_owners(images, symbols, rows):
     payloads = []
-    for name, expected in zip(EXTERNAL, PINS, strict=True):
+    for name, expected in zip(EXTERNAL, pins(LIVE in symbols), strict=True):
         owners = [row for row in rows if name in row["exports"]]
         require(len(owners) == 1 and owners[0]["object_sha256"] == expected and
                 owners[0]["exports"][name] == symbols[name], "wrong early owner")

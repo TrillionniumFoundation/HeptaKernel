@@ -37,11 +37,15 @@ def source_paths():
             initial.source_paths() | prepare.source_paths() | entry.source_paths())
 
 
-def compile_owner(output, compiler, startup, image, user):
+def pins(initialized):
+    return (contract.OBJECT, initial.pins(initialized)[0], *PINS[2:])
+
+
+def compile_owner(output, compiler, startup, image, user, *, initialized=False):
     compiler = compiler.resolve(strict=True)
     require(digest(LOCK) == LOCK_SHA and digest(compiler) == json.loads(LOCK.read_bytes())["compiler_sha256"]
-            == contract.COMPILER and (digest(startup), digest(image), digest(user)) == PINS[1:], "bootflow inputs differ")
-    initial.contract.inspect_object(startup.read_bytes())
+            == contract.COMPILER and (digest(startup), digest(image), digest(user)) == pins(initialized)[1:], "bootflow inputs differ")
+    initial.contract.inspect_object(startup.read_bytes(), initialized=initialized)
     prepare.contract.inspect_object(image.read_bytes())
     entry.contract.inspect_object(user.read_bytes())
     data = SOURCE.read_bytes()
@@ -187,14 +191,14 @@ def verify(images, symbols, raw):
 
 def bind_owners(images, symbols, rows):
     payloads = []
-    for name, expected in zip(EXTERNAL, PINS, strict=True):
+    for name, expected in zip(EXTERNAL, pins(initial.LIVE in symbols), strict=True):
         owners = [row for row in rows if name in row["exports"]]
         require(len(owners) == 1 and owners[0]["object_sha256"] == expected and
                 owners[0]["exports"][name] == symbols[name], "wrong bootflow owner")
         raw = Path(owners[0]["path"]).read_bytes()
         require(sha256(raw).hexdigest() == expected, "bootflow owner bytes differ")
         payloads.append(raw)
-    initial.contract.bind_images(images, symbols, payloads[1])
+    initial.contract.bind_images(images, symbols, payloads[1], initialized=initial.LIVE in symbols)
     prepare.contract.bind_images(images, symbols, payloads[2])
     entry.contract.bind_images(images, symbols, payloads[3])
     return verify(images, symbols, payloads[0])

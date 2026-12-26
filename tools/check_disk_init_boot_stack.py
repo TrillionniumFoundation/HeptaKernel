@@ -437,7 +437,9 @@ def bootstrap_prefix(symbols, *, bootstrap=False):
 
 
 def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imagecall=False, earlycall=False, pipeline=False,
-          bootflow=False, bootstrap=False, boot_records=False):
+          bootflow=False, bootstrap=False, boot_records=False, early_records=False):
+    require(type(early_records) is bool and early_records == ('early_records_site' in symbols) and
+            (not early_records or earlycall), 'early initialization profile differs')
     require(type(boot_records) is bool and (not boot_records or bootstrap), 'boot records require initialized tables')
     require(type(bootstrap) is bool and bootstrap == ('boot_tables_ready' in symbols),
             'inconsistent boot table profile')
@@ -470,6 +472,9 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         profiles['early'] = (startup, 32, 152)
     profile_sources = {path: identity(path) for profile, _, _ in profiles.values()
                        for path in profile.source_paths()}
+    if early_records:
+        import disk_init_early_records as live
+        profile_sources.update({path: identity(path) for path in live.source_paths()})
     if bootstrap:
         import disk_init_boot_tables as initial_tables
         profile_sources.update({path: identity(path) for path in initial_tables.source_paths()})
@@ -714,6 +719,7 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         interrupt_flag_cannot_be_enabled_before_handoff=True,
         **argument_proof,
         bootstrap_32bit_stack_accesses=0, bootstrap_prefix_sha256=sha(prefix),
+        **(dict(early_records_sha256=live.SOURCE_SHA, early_records_bytes=672) if early_records else {}),
         **(dict(boot_records_sha256=digests[0], boot_vector_count=256) if boot_records else {}),
         **(dict(bootstrap_table_sha256=initial_tables.TABLE_SHA,
                 bootstrap_initialized_pages=3, bootstrap_assembly_page_stores=0) if bootstrap else {}),

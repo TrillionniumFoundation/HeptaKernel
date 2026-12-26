@@ -61,7 +61,8 @@ def controls(args):
                              imagecall=cls.imagecall, earlycall=guest.EARLY_START in cls.symbols, pipeline=cls.pipeline,
                              bootflow=cls.bootflow, faultcall=guest.FAULTCALL in cls.symbols,
                              ingress=guest.INGRESS in cls.symbols, bootstrap=guest.BOOT_TABLES in cls.symbols,
-                             boot_records=guest.BOOT_RECORDS in cls.symbols)
+                             boot_records=guest.BOOT_RECORDS in cls.symbols,
+                             early_records=guest.EARLY_RECORDS in cls.symbols)
             cls.callback_start = guest.FRAMECALL if cls.flags["framecall"] else guest.CALLBACK_EXIT
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
@@ -728,6 +729,43 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             guest.check_trace(trace[:a] + data + trace[b:], s, "exit", stack_page=self.stack_page)
 
+        def test_early_records(self):
+            if not self.flags["early_records"]:
+                return
+            import disk_init_early_records as live
+            import disk_init_early_start as initial
+            s = self.symbols
+            predecessor = (args.build / "early-start.original.o").read_bytes()
+            with self.assertRaises(ValueError):
+                initial.verify([self.image], s, predecessor)
+            for field in (*live.FIXED, *live.FIELDS, live.MARKER):
+                with self.subTest(record_link=field), self.assertRaises(ValueError):
+                    live.bind(self.image, {**s, field: s[field] + 1})
+            image = deepcopy(self.image)
+            section = image["sections"][".data"]
+            raw = bytearray(section["data"])
+            for offset, extent in live.FIELDS.values():
+                for index in range(offset, offset + extent):
+                    raw[index] ^= 1
+                    section["data"] = bytes(raw)
+                    with self.subTest(record_byte=index), self.assertRaises(ValueError):
+                        live.bind(image, s)
+                    raw[index] ^= 1
+            observed = dict(guest.early_record_samples(s))
+
+            def read(address, size):
+                self.assertEqual(size, len(observed[address]))
+                return observed[address]
+
+            guest.check_early_record_samples(read, s)
+            for address, values in observed.items():
+                for index in range(len(values)):
+                    with self.subTest(early_physical=address, word=index):
+                        values[index] ^= 1 << 31
+                        with self.assertRaises(ValueError):
+                            guest.check_early_record_samples(read, s)
+                        values[index] ^= 1 << 31
+
         def test_early_start(self):
             if not self.flags["earlycall"]:
                 return
@@ -855,8 +893,17 @@ def controls(args):
                 ("IDT=     0000000000425000 00000fff", "IDT=     0000000000000000 000003ff"),
                 ("GDT=     0000000000400000 00000047", "GDT=     0000000000400000 0000003f"),
                 ("TR =0020 0000000000426000 00000067", "TR =0018 0000000000426000 00000067"),
-                ("RAX=0000000000000000", "RAX=0000000100000000"),
             ]
+            # Earlier constructors may also return zero. Change the result
+            # of the table constructor at its actual return boundary.
+            returned = self.symbols["descriptor_tables_return"]
+            point, = [m for m in guest.TRACE.finditer(self.trace) if int(m[3], 16) == returned]
+            a = point.start()
+            b = next(guest.TRACE.finditer(self.trace, point.end())).start()
+            block = self.trace[a:b].replace("RAX=0000000000000000", "RAX=0000000100000000", 1)
+            self.assertNotEqual(block, self.trace[a:b])
+            with self.assertRaises(ValueError):
+                guest.check_trace(self.trace[:a] + block + self.trace[b:], self.symbols, "dynamic")
             for old, replacement in changes:
                 with self.subTest(trace=old):
                     changed = self.trace.replace(old, replacement, 1)
