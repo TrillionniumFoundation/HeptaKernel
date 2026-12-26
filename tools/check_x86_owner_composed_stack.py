@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Synchronous linked stack bounds for seven opt-in RF IRQ compositions."""
+"""Synchronous linked stack bounds for eight opt-in RF IRQ compositions."""
 import argparse
 from hashlib import sha256
 import json
@@ -10,6 +10,7 @@ import struct
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_x86_owner_boot_context as context
 import build_x86_owner_boot_memory as discovery
 import build_x86_owner_pmm_job as pmm
 import build_x86_owner_lease_transition as transition
@@ -27,6 +28,7 @@ PROFILES = {
     'd77cf607145a9d26f083a9fb0e8ca08c9e22dfb21102821d5799c9127340d10c': 'transition',
     '2ba40e6207e9897020b2fdb5e1bf0ef11a8774007f2faf8de8b23d5e8311f358': 'pmm',
     '10031d16498319ffcd6e8981523215f61450535c0a5d729c52ec07d5455f48ad': 'discovery',
+    '0208173f594e64cc4c1479d38f1327c419b965a9e65f03d0a8efcd91432673e4': 'context',
 }
 PROVIDERS = {
     'schedule': 'a887773cfb82446f3b783b1c76b5d36dadc9c57e61f21e5ad83ff9644f1a706c',
@@ -47,6 +49,10 @@ DISCOVERY_PROVIDERS = {
     'bootmap': '3527ac41977a7605e811b498f08c35f6ee445940bd52d3017800d0cfe1d16fa8',
     'mmap': '53b12d01b999722770b4c561e0cf5c2dd6c00b0c950bc266c78c528e4e63cce1',
     'init': 'a0f44907f241929cc9e4471f6ad00510615598187f30341ad154deecdc0e7a82',
+}
+CONTEXT_PROVIDERS = {
+    **DISCOVERY_PROVIDERS,
+    'bootctx': '741cf79e99bfcf7f1f36b402935345053bf7be42ff80cf4a0e8eb3d279a3639d',
 }
 
 
@@ -216,17 +222,18 @@ def prove(folder):
     digest = sha256(code['data']).hexdigest()
     require(digest in PROFILES, 'unknown linked code')
     profile = PROFILES[digest]
-    count = {'observer': 5, 'publication': 6, 'terminal': 7, 'reuse': 8, 'transition': 9, 'pmm': 11, 'discovery': 14}[profile]
+    count = {'observer': 5, 'publication': 6, 'terminal': 7, 'reuse': 8, 'transition': 9, 'pmm': 11, 'discovery': 14, 'context': 15}[profile]
     publish = terminal.publish
     observer = publish.parent
     expected = {'observer': observer.replace_span(observer.frozen_caller()),
                 'publication': publish.caller(), 'terminal': terminal.caller(),
                 'reuse': reuse.caller(), 'transition': transition.caller(),
-                'pmm': pmm.caller(), 'discovery': discovery.caller()}[profile]
+                'pmm': pmm.caller(), 'discovery': discovery.caller(),
+                'context': context.caller()}[profile]
     require((folder / 'caller.S').read_text() == expected, 'caller source')
     {'observer': observer.check_layout, 'publication': publish.layout,
      'terminal': terminal.layout, 'reuse': reuse.layout, 'transition': transition.layout,
-     'pmm': pmm.layout, 'discovery': discovery.layout}[profile](names)
+     'pmm': pmm.layout, 'discovery': discovery.layout, 'context': context.layout}[profile](names)
     # Relocations overwrite their input bytes. Bind those bytes as well as
     # replaying every relocation against each loaded image.
     caller_pin = {
@@ -237,11 +244,12 @@ def prove(folder):
         'transition': 'ab2e74353e8a48c61ca256dbf88985b1db04ae3356442a083560c5d335d2820f',
         'pmm': '1e10fc0305c28088153f555a9a4bdf3a75c1e1aa2efa6cff6c0c4ee8b41a6d74',
         'discovery': '19b5cf6f52b926759c4dd34f8afdf15d59aa0c898e210afa3958b9d0e152d1d2',
+        'context': '09a67224cc44a99f7173e9d819e513ef9239b561d7e7cc24e407980f1d1a4222',
     }
     receipts = linked.bind_observer(base, checked(folder / 'caller.o', caller_pin[profile]), images)
     native_code, exports, spans = {}, set(), []
     starts = {}
-    providers = DISCOVERY_PROVIDERS if profile == 'discovery' else PROVIDERS
+    providers = {'discovery': DISCOVERY_PROVIDERS, 'context': CONTEXT_PROVIDERS}.get(profile, PROVIDERS)
     for key, pin in list(providers.items())[:count]:
         path = folder / (key + '.o')
         checked(path, pin)
@@ -284,12 +292,18 @@ def prove(folder):
             'unbound 32-bit or 64-bit setup')
     lo, hi = names['long64'], spans[0][0]
     assembly = base.decode(linked.bytes_at(images[0], lo, hi - lo), lo, decoder)
-    if profile == 'discovery':
+    if profile in ('discovery', 'context'):
         capture = assembly[lo + len(setup)]
         require(capture.raw == b'\x89\x1d' + struct.pack(
             '<i', names['owner_boot_meta'] - capture.following), 'Multiboot EBX capture')
     caller = linked.CallerAnalyzer(base, assembly, lo, hi, native, exports, names)
     boot = caller.function(lo + len(setup), 0, False)
+    initial_calls = {}
+    if profile == 'context':
+        for key in ('hia_owner_boot_prepare', 'hia_owner_lease_initialize', 'hia_owner_boot_commit'):
+            site, = [call for call in boot['calls'] if call['target'] == names[key]]
+            require(site['caller_debt'] == 0, 'boot ownership stack')
+            initial_calls[key] = 8 + native.function(names[key])['bytes']
     callback = caller.function(names['irq_dispatch'], 8, True)
     require(boot['terminal_handoff_calls'] and callback['return_sites'] == 1, 'handoff or return')
     expected_calls = {'hia_owner_lease_step', observer.EXPORT, 'hia_owner_current_frame',
@@ -328,7 +342,7 @@ def prove(folder):
     require(all(linked.identity(p) == record for p, record in before.items()), 'changed proof input')
     return {'profile': profile, 'linked_text_sha256': digest, 'bound_providers': count,
             'linked_images': 2, 'caller_relocations': sum(row['relocations'] for row in receipts),
-            'bootstrap': boot['bytes'], 'ordinary_irq': irq_peak, 'diagnostic_irq': envelope,
+            'initial_calls': initial_calls, 'bootstrap': boot['bytes'], 'ordinary_irq': irq_peak, 'diagnostic_irq': envelope,
             'irq_calls': irq_calls, 'terminal_calls': terminal_bounds, 'terminal_peak': control_peak, 'fresh_work': fresh,
             'native_functions': len(native.functions), 'native_reachable': len(native.decoded_reachable),
             'decoder_sha256': before[decoder]['sha256'], 'whole_kernel_stack_qualified': False}

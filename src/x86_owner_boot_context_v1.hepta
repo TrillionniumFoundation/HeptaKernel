@@ -1,0 +1,401 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0,f1)
+fn f0(slots:u64,control:u64,ip0:u64,ip1:u64,done:u64,callback:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slots:u64,control:u64,ip0:u64,ip1:u64,done:u64,callback:u64)
+  delta:u64 = const() {"value":33112}
+  stack:u64 = const() {"value":8192}
+  minimum:u64 = const() {"value":1048576}
+  one:u64 = const() {"value":1}
+  allowed:u64 = call(slots) {"function":"f5"}
+  expected:u64 = int.sub.wrap(slots,delta)
+  boundary:u64 = int.sub.wrap(control,stack)
+  valid:bool = compare.eq(allowed,one)
+  linked:bool = compare.eq(control,expected)
+  first:bool = compare.ge(ip0,minimum)
+  next:bool = compare.lt(ip0,ip1)
+  last:bool = compare.lt(ip1,done)
+  handler:bool = compare.lt(done,callback)
+  below:bool = compare.lt(callback,boundary)
+  actual:bool = bool.and(valid,linked)
+  tasks:bool = bool.and(first,next)
+  labels:bool = bool.and(last,handler)
+  range:bool = bool.and(labels,below)
+  data:bool = bool.and(actual,tasks)
+  safe:bool = bool.and(range,data)
+  branch safe check(slots,control,ip0,ip1,done,callback) fail()
+block check(s:u64,c:u64,a:u64,b:u64,d:u64,irq:u64)
+  offset:u64 = const() {"value":128}
+  z:u64 = const() {"value":0}
+  entry:u64 = call(s,offset) {"function":"f7"}
+  ok:bool = compare.eq(entry,irq)
+  bits:u64 = call(s) {"function":"f6"}
+  clean:bool = compare.eq(bits,z)
+  ready:bool = bool.and(ok,clean)
+  branch ready continuation(s,c,a,b,d) fail()
+block continuation(s1:u64,c1:u64,a1:u64,b1:u64,d1:u64)
+  parent:u64 = const() {"value":168}
+  eight:u64 = const() {"value":8}
+  flags:u64 = const() {"value":2}
+  zero:u64 = const() {"value":0}
+  resume:u64 = int.sub.wrap(s1,parent)
+  sptr:u64 = int.sub.wrap(s1,eight)
+  status:u64 = call(resume,d1,flags,c1) {"function":"f3"}
+  saved:u64 = x86.atomic.cmpxchg64(sptr,zero,c1)
+  combined:u64 = bit.or(status,saved)
+  initialized:bool = compare.eq(combined,zero)
+  branch initialized contexts(s1,a1,b1) fail()
+block contexts(s2:u64,a2:u64,b2:u64)
+  off0:u64 = const() {"value":16744}
+  off1:u64 = const() {"value":344}
+  seed0:u64 = const() {"value":1052399}
+  seed1:u64 = const() {"value":2100975}
+  nil:u64 = const() {"value":0}
+  frame0:u64 = int.sub.wrap(s2,off0)
+  frame1:u64 = int.sub.wrap(s2,off1)
+  result0:u64 = call(frame0,a2,seed0) {"function":"f2"}
+  result1:u64 = call(frame1,b2,seed1) {"function":"f2"}
+  starts:u64 = bit.or(result0,result1)
+  created:bool = compare.eq(starts,nil)
+  branch created publish(s2,frame0,frame1) fail()
+block publish(s3:u64,x3:u64,y3:u64)
+  empty:u64 = const() {"value":0}
+  guards:u64 = call(s3,y3) {"function":"f4"}
+  stored:bool = compare.eq(guards,empty)
+  branch stored success(x3) fail()
+block success(value:u64)
+  _ = x86.fence.mfence()
+  ret(value)
+block fail()
+  none:u64 = const() {"value":0}
+  ret(none)
+end
+fn f1(slots:u64,result:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slots:u64,result:u64)
+  two:u64 = const() {"value":2}
+  one:u64 = const() {"value":1}
+  allowed:u64 = call(slots) {"function":"f5"}
+  safe:bool = compare.eq(allowed,one)
+  valid:bool = compare.eq(result,two)
+  eligible:bool = bool.and(safe,valid)
+  branch eligible registration(slots,result) fail()
+block registration(s:u64,n:u64)
+  z:u64 = const() {"value":0}
+  latch:u64 = const() {"value":336}
+  length:u64 = const() {"value":64}
+  region:u64 = int.add.wrap(s,latch)
+  dirty:u64 = call(region,length) {"function":"f8"}
+  mismatch:u64 = call(s) {"function":"f9"}
+  bits:u64 = bit.or(dirty,mismatch)
+  verified:bool = compare.eq(bits,z)
+  branch verified remember(s,n,z) fail()
+block remember(s1:u64,n1:u64,z1:u64)
+  offset:u64 = const() {"value":392}
+  seen:u64 = call(s1,offset,n1) {"function":"f10"}
+  recorded:bool = compare.eq(seen,z1)
+  branch recorded latchfree(s1,n1,z1) fail()
+block latchfree(s2:u64,n2:u64,z2:u64)
+  freeidx:u64 = const() {"value":336}
+  old:u64 = call(s2,freeidx,n2) {"function":"f10"}
+  clear:bool = compare.eq(old,z2)
+  branch clear publish(s2,z2) fail()
+block publish(s3:u64,z3:u64)
+  phase:u64 = const() {"value":352}
+  first:u64 = const() {"value":1}
+  prior:u64 = call(s3,phase,first) {"function":"f10"}
+  advanced:bool = compare.eq(prior,z3)
+  frameoff:u64 = const() {"value":16744}
+  frame:u64 = int.sub.wrap(s3,frameoff)
+  branch advanced success(frame) fail()
+block success(value:u64)
+  _ = x86.fence.mfence()
+  ret(value)
+block fail()
+  nothing:u64 = const() {"value":0}
+  ret(nothing)
+end
+fn f2(frame:u64,ip:u64,seed:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64,ip:u64,seed:u64)
+  zero:u64 = const() {"value":0}
+  jump gprs(frame,ip,seed,zero,zero)
+block gprs(f:u64,pc:u64,n:u64,i:u64,z:u64)
+  seen:u64 = call(f,i,n) {"function":"f10"}
+  clear:bool = compare.eq(seen,z)
+  branch clear next(f,pc,n,i,z) endframe(seen)
+block next(f1:u64,pc1:u64,n1:u64,i1:u64,z1:u64)
+  step:u64 = const() {"value":273}
+  width:u64 = const() {"value":8}
+  limit:u64 = const() {"value":120}
+  nextval:u64 = int.sub.wrap(n1,step)
+  after:u64 = int.add.wrap(i1,width)
+  more:bool = compare.lt(after,limit)
+  branch more gprs(f1,pc1,nextval,after,z1) control(f1,pc1)
+block control(f2:u64,pc2:u64)
+  span:u64 = const() {"value":160}
+  flags:u64 = const() {"value":514}
+  stack:u64 = int.add.wrap(f2,span)
+  result:u64 = call(f2,pc2,flags,stack) {"function":"f3"}
+  ret(result)
+block endframe(error:u64)
+  ret(error)
+end
+fn f3(frame:u64,ip:u64,flags:u64,stack:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64,ip:u64,flags:u64,stack:u64)
+  ripoff:u64 = const() {"value":120}
+  csoff:u64 = const() {"value":128}
+  flagoff:u64 = const() {"value":136}
+  rspoff:u64 = const() {"value":144}
+  ssoff:u64 = const() {"value":152}
+  cs:u64 = const() {"value":24}
+  ss:u64 = const() {"value":16}
+  a:u64 = call(frame,ripoff,ip) {"function":"f10"}
+  b:u64 = call(frame,csoff,cs) {"function":"f10"}
+  c:u64 = call(frame,flagoff,flags) {"function":"f10"}
+  d:u64 = call(frame,rspoff,stack) {"function":"f10"}
+  e:u64 = call(frame,ssoff,ss) {"function":"f10"}
+  x:u64 = bit.or(a,b)
+  y:u64 = bit.or(c,d)
+  z:u64 = bit.or(x,y)
+  result:u64 = bit.or(z,e)
+  ret(result)
+end
+fn f4(slots:u64,parked:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slots:u64,parked:u64)
+  lo0:u64 = const() {"value":32968}
+  hi0:u64 = const() {"value":16584}
+  lo1:u64 = const() {"value":16568}
+  hi1:u64 = const() {"value":184}
+  a:u64 = int.sub.wrap(slots,lo0)
+  b:u64 = int.sub.wrap(slots,hi0)
+  c:u64 = int.sub.wrap(slots,lo1)
+  d:u64 = int.sub.wrap(slots,hi1)
+  bottom:u64 = const() {"value":305419896}
+  top:u64 = const() {"value":591751049}
+  z:u64 = const() {"value":0}
+  result0:u64 = x86.atomic.cmpxchg64(a,z,bottom)
+  result1:u64 = x86.atomic.cmpxchg64(b,z,top)
+  result2:u64 = x86.atomic.cmpxchg64(c,z,bottom)
+  result3:u64 = x86.atomic.cmpxchg64(d,z,top)
+  x:u64 = bit.or(result0,result1)
+  y:u64 = bit.or(result2,result3)
+  stackguards:u64 = bit.or(x,y)
+  expected1:u64 = const() {"value":1985229328}
+  offset1:u64 = const() {"value":96}
+  diff1:u64 = call(slots,offset1,expected1) {"function":"f10"}
+  union1:u64 = bit.or(stackguards,diff1)
+  expected2:u64 = const() {"value":287454020}
+  offset2:u64 = const() {"value":112}
+  diff2:u64 = call(slots,offset2,expected2) {"function":"f10"}
+  union2:u64 = bit.or(union1,diff2)
+  expected3:u64 = const() {"value":826366246}
+  offset3:u64 = const() {"value":216}
+  diff3:u64 = call(slots,offset3,expected3) {"function":"f10"}
+  union3:u64 = bit.or(union2,diff3)
+  expected4:u64 = const() {"value":655894552}
+  offset4:u64 = const() {"value":304}
+  diff4:u64 = call(slots,offset4,expected4) {"function":"f10"}
+  union4:u64 = bit.or(union3,diff4)
+  expected5:u64 = const() {"value":370672441}
+  offset5:u64 = const() {"value":312}
+  diff5:u64 = call(slots,offset5,expected5) {"function":"f10"}
+  union5:u64 = bit.or(union4,diff5)
+  expected6:u64 = const() {"value":336863541}
+  offset6:u64 = const() {"value":328}
+  diff6:u64 = call(slots,offset6,expected6) {"function":"f10"}
+  union6:u64 = bit.or(union5,diff6)
+  offset7:u64 = const() {"value":8}
+  diff7:u64 = call(slots,offset7,parked) {"function":"f10"}
+  union7:u64 = bit.or(union6,diff7)
+  ret(union7)
+end
+fn f5(slots:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slots:u64)
+  mask:u64 = const() {"value":15}
+  eight:u64 = const() {"value":8}
+  minimum:u64 = const() {"value":1089880}
+  maximum:u64 = const() {"value":1073741424}
+  bits:u64 = bit.and(slots,mask)
+  aligned:bool = compare.eq(bits,eight)
+  located:bool = compare.gt(slots,minimum)
+  bounded:bool = compare.le(slots,maximum)
+  inside:bool = bool.and(located,bounded)
+  valid:bool = bool.and(inside,aligned)
+  branch valid accept() reject()
+block accept()
+  one:u64 = const() {"value":1}
+  ret(one)
+block reject()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn f6(slots:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slots:u64)
+  lo0:u64 = const() {"value":32968}
+  lo1:u64 = const() {"value":16568}
+  off0:u64 = const() {"value":16744}
+  off1:u64 = const() {"value":344}
+  parent:u64 = const() {"value":168}
+  initial:u64 = const() {"value":120}
+  cap:u64 = const() {"value":136}
+  extent:u64 = const() {"value":264}
+  z:u64 = const() {"value":0}
+  bottom0:u64 = int.sub.wrap(slots,lo0)
+  bottom1:u64 = int.sub.wrap(slots,lo1)
+  frame0:u64 = int.sub.wrap(slots,off0)
+  frame1:u64 = int.sub.wrap(slots,off1)
+  resume:u64 = int.sub.wrap(slots,parent)
+  capture:u64 = int.add.wrap(slots,cap)
+  low0:u64 = call(bottom0,z) {"function":"f7"}
+  low1:u64 = call(bottom1,z) {"function":"f7"}
+  a:u64 = call(frame0,parent) {"function":"f8"}
+  b:u64 = call(frame1,parent) {"function":"f8"}
+  c:u64 = call(resume,parent) {"function":"f8"}
+  d:u64 = call(slots,initial) {"function":"f8"}
+  e:u64 = call(capture,extent) {"function":"f8"}
+  floors:u64 = bit.or(low0,low1)
+  tasks:u64 = bit.or(a,b)
+  timers:u64 = bit.or(c,d)
+  memory:u64 = bit.or(floors,tasks)
+  state:u64 = bit.or(timers,e)
+  combined:u64 = bit.or(memory,state)
+  ret(combined)
+end
+fn f7(ptr:u64,offset:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(ptr:u64,offset:u64)
+  zero:u64 = const() {"value":0}
+  address:u64 = int.add.wrap(ptr,offset)
+  observed:u64 = x86.atomic.cmpxchg64(address,zero,zero)
+  ret(observed)
+end
+fn f8(base:u64,length:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,length:u64)
+  zero:u64 = const() {"value":0}
+  jump inspect(base,length,zero,zero)
+block inspect(b:u64,n:u64,i:u64,z:u64)
+  seen:u64 = call(b,i) {"function":"f7"}
+  clear:bool = compare.eq(seen,z)
+  branch clear advance(b,n,i,z) finish(seen)
+block advance(b1:u64,n1:u64,i1:u64,z1:u64)
+  stride:u64 = const() {"value":8}
+  after:u64 = int.add.wrap(i1,stride)
+  more:bool = compare.lt(after,n1)
+  branch more inspect(b1,n1,after,z1) finish(z1)
+block finish(result:u64)
+  ret(result)
+end
+fn f9(slots:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slots:u64)
+  zero:u64 = const() {"value":0}
+  frameoff:u64 = const() {"value":344}
+  eidx:u64 = const() {"value":320}
+  gidx:u64 = const() {"value":16}
+  off0:u64 = const() {"value":16584}
+  off1:u64 = const() {"value":184}
+  eight:u64 = const() {"value":8}
+  parked:u64 = int.sub.wrap(slots,frameoff)
+  epoch:u64 = int.add.wrap(slots,eidx)
+  generation:u64 = int.add.wrap(slots,gidx)
+  top0:u64 = int.sub.wrap(slots,off0)
+  top1:u64 = int.sub.wrap(slots,off1)
+  second:u64 = int.add.wrap(slots,eight)
+  expected1:u64 = const() {"value":0}
+  offset1:u64 = const() {"value":0}
+  read1:u64 = call(slots,offset1) {"function":"f7"}
+  diff1:u64 = int.sub.wrap(read1,expected1)
+  union1:u64 = bit.or(zero,diff1)
+  offset2:u64 = const() {"value":8}
+  read2:u64 = call(slots,offset2) {"function":"f7"}
+  diff2:u64 = int.sub.wrap(read2,parked)
+  union2:u64 = bit.or(union1,diff2)
+  expected3:u64 = const() {"value":0}
+  offset3:u64 = const() {"value":16}
+  read3:u64 = call(slots,offset3) {"function":"f7"}
+  diff3:u64 = int.sub.wrap(read3,expected3)
+  union3:u64 = bit.or(union2,diff3)
+  expected4:u64 = const() {"value":1985229328}
+  offset4:u64 = const() {"value":96}
+  read4:u64 = call(slots,offset4) {"function":"f7"}
+  diff4:u64 = int.sub.wrap(read4,expected4)
+  union4:u64 = bit.or(union3,diff4)
+  expected5:u64 = const() {"value":287454020}
+  offset5:u64 = const() {"value":112}
+  read5:u64 = call(slots,offset5) {"function":"f7"}
+  diff5:u64 = int.sub.wrap(read5,expected5)
+  union5:u64 = bit.or(union4,diff5)
+  expected6:u64 = const() {"value":826366246}
+  offset6:u64 = const() {"value":216}
+  read6:u64 = call(slots,offset6) {"function":"f7"}
+  diff6:u64 = int.sub.wrap(read6,expected6)
+  union6:u64 = bit.or(union5,diff6)
+  expected7:u64 = const() {"value":655894552}
+  offset7:u64 = const() {"value":304}
+  read7:u64 = call(slots,offset7) {"function":"f7"}
+  diff7:u64 = int.sub.wrap(read7,expected7)
+  union7:u64 = bit.or(union6,diff7)
+  expected8:u64 = const() {"value":370672441}
+  offset8:u64 = const() {"value":312}
+  read8:u64 = call(slots,offset8) {"function":"f7"}
+  diff8:u64 = int.sub.wrap(read8,expected8)
+  union8:u64 = bit.or(union7,diff8)
+  expected9:u64 = const() {"value":336863541}
+  offset9:u64 = const() {"value":328}
+  read9:u64 = call(slots,offset9) {"function":"f7"}
+  diff9:u64 = int.sub.wrap(read9,expected9)
+  union9:u64 = bit.or(union8,diff9)
+  expected10:u64 = const() {"value":3544411269800087368}
+  offset10:u64 = const() {"value":224}
+  read10:u64 = call(slots,offset10) {"function":"f7"}
+  diff10:u64 = int.sub.wrap(read10,expected10)
+  union10:u64 = bit.or(union9,diff10)
+  expected11:u64 = const() {"value":1}
+  offset11:u64 = const() {"value":232}
+  read11:u64 = call(slots,offset11) {"function":"f7"}
+  diff11:u64 = int.sub.wrap(read11,expected11)
+  union11:u64 = bit.or(union10,diff11)
+  offset12:u64 = const() {"value":240}
+  read12:u64 = call(slots,offset12) {"function":"f7"}
+  diff12:u64 = int.sub.wrap(read12,epoch)
+  union12:u64 = bit.or(union11,diff12)
+  offset13:u64 = const() {"value":248}
+  read13:u64 = call(slots,offset13) {"function":"f7"}
+  diff13:u64 = int.sub.wrap(read13,generation)
+  union13:u64 = bit.or(union12,diff13)
+  offset14:u64 = const() {"value":256}
+  read14:u64 = call(slots,offset14) {"function":"f7"}
+  diff14:u64 = int.sub.wrap(read14,slots)
+  union14:u64 = bit.or(union13,diff14)
+  offset15:u64 = const() {"value":264}
+  read15:u64 = call(slots,offset15) {"function":"f7"}
+  diff15:u64 = int.sub.wrap(read15,second)
+  union15:u64 = bit.or(union14,diff15)
+  expected16:u64 = const() {"value":0}
+  offset16:u64 = const() {"value":272}
+  read16:u64 = call(slots,offset16) {"function":"f7"}
+  diff16:u64 = int.sub.wrap(read16,expected16)
+  union16:u64 = bit.or(union15,diff16)
+  expected17:u64 = const() {"value":1}
+  offset17:u64 = const() {"value":280}
+  read17:u64 = call(slots,offset17) {"function":"f7"}
+  diff17:u64 = int.sub.wrap(read17,expected17)
+  union17:u64 = bit.or(union16,diff17)
+  offset18:u64 = const() {"value":288}
+  read18:u64 = call(slots,offset18) {"function":"f7"}
+  diff18:u64 = int.sub.wrap(read18,top0)
+  union18:u64 = bit.or(union17,diff18)
+  offset19:u64 = const() {"value":296}
+  read19:u64 = call(slots,offset19) {"function":"f7"}
+  diff19:u64 = int.sub.wrap(read19,top1)
+  union19:u64 = bit.or(union18,diff19)
+  expected20:u64 = const() {"value":2}
+  offset20:u64 = const() {"value":320}
+  read20:u64 = call(slots,offset20) {"function":"f7"}
+  diff20:u64 = int.sub.wrap(read20,expected20)
+  union20:u64 = bit.or(union19,diff20)
+  ret(union20)
+end
+fn f10(base:u64,offset:u64,value:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,offset:u64,value:u64)
+  zero:u64 = const() {"value":0}
+  address:u64 = int.add.wrap(base,offset)
+  seen:u64 = x86.atomic.cmpxchg64(address,zero,value)
+  ret(seen)
+end
