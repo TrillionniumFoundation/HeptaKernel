@@ -55,6 +55,18 @@ LAUNCH = {
     "ingress": ("process_vm", 20, 114, 804, 3458),
     "tables": ("process_vm", 20, 114, 804, 3458),
     "records": ("process_vm", 20, 114, 804, 3458),
+    "initialized": ("process_vm", 20, 114, 904, 3458),
+    "process": ("process_ops", 20, 116, 904, 3502),
+    "rseq": ("rseq", 20, 118, 904, 3540),
+    "altstack": ("sigaltstack", 20, 120, 904, 3570),
+    "spans": ("sigaltstack", 20, 120, 940, 3570),
+    "resident": ("resident_pages", 20, 122, 940, 3606),
+    "pmm": ("resident_pages", 20, 122, 1322, 3606),
+    "advice": ("madvise", 20, 124, 1322, 3640),
+    "locks": ("page_locks", 20, 126, 1322, 3682),
+    "arguments": ("page_locks", 20, 126, 1322, 3682),
+    "mempolicy": ("mempolicy", 20, 128, 1322, 3762),
+    "mbind": ("mbind", 20, 130, 1322, 3828),
 }
 
 
@@ -240,6 +252,10 @@ def main():
                 opts.extend(["--bootstrap-compiler", tools / "qualified-tools/disjoint/compiler-rebuilt-2"])
             if uses("records"):
                 opts.append("--boot-records")
+            for first, option in (("initialized", "--early-records"), ("spans", "--ownership-spans"),
+                                  ("pmm", "--compact-pmm"), ("arguments", "--boot-arguments")):
+                if uses(first):
+                    opts.append(option)
         invoke("tools/build_disk_init_compat.py", *common, *opts)
         invoke("tests/replay_disk_init_compat.py", "--build", image, "--qemu", qemu,
                "--profile", profile, *oracle)
