@@ -1,0 +1,156 @@
+fn f20(cpu:u64,witness:u64,epoch:u64,entry:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(cpu:u64,witness:u64,epoch:u64,entry:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  generation:u64 = const() {"value":19}
+  target:u64 = const() {"value":1708032}
+  low:u64 = const() {"value":4546552}
+  size:u64 = const() {"value":65536}
+  offset:u64 = int.mul.wrap(size,cpu)
+  top:u64 = int.add.wrap(low,offset)
+  machine:u64 = call(cpu) {"function":"f22"}
+  id:bool = compare.eq(machine,one)
+  above:bool = compare.ge(cpu,one)
+  below:bool = compare.le(cpu,two)
+  local:bool = compare.eq(witness,top)
+  prior:bool = compare.eq(epoch,generation)
+  bound:bool = compare.eq(entry,target)
+  known:bool = bool.and(above,below)
+  actual:bool = bool.and(local,id)
+  allowed:bool = bool.and(prior,bound)
+  on_cpu:bool = bool.and(known,actual)
+  valid:bool = bool.and(on_cpu,allowed)
+  branch valid verify(cpu,witness,entry,one) fail()
+block verify(actor:u64,proof:u64,code:u64,by:u64)
+  a:u64 = const() {"value":5607880}
+  b:u64 = const() {"value":5607888}
+  z:u64 = const() {"value":0}
+  released:u64 = const() {"value":34}
+  first:u64 = x86.atomic.cmpxchg64(a,z,z)
+  second:u64 = x86.atomic.cmpxchg64(b,z,z)
+  gate:u64 = const() {"value":5608064}
+  open:u64 = x86.atomic.cmpxchg64(gate,z,z)
+  start:u64 = const() {"value":4747264}
+  length:u64 = const() {"value":135168}
+  task:u64 = int.add.wrap(actor,by)
+  page:u64 = call(start,task) {"function":"f8"}
+  terminal:u64 = const() {"value":318767232}
+  tag:u64 = const() {"value":256}
+  id_bits:u64 = int.mul.wrap(task,tag)
+  stopped:u64 = bit.or(terminal,id_bits)
+  current:u64 = x86.atomic.cmpxchg64(page,z,z)
+  slot:u64 = call(page,stopped) {"function":"f17"}
+  ticket:u64 = x86.atomic.cmpxchg64(slot,z,z)
+  last:bool = compare.eq(current,stopped)
+  ready:bool = compare.eq(ticket,stopped)
+  clean_a:bool = compare.eq(first,released)
+  clean_b:bool = compare.eq(second,released)
+  grant:bool = compare.eq(open,by)
+  owner:bool = bool.and(last,ready)
+  pair:bool = bool.and(clean_a,clean_b)
+  free:bool = bool.and(pair,grant)
+  eligible:bool = bool.and(owner,free)
+  branch eligible claim(start,length,actor,task,proof,page,code,z) fail()
+block claim(pool:u64,n:u64,c:u64,hint:u64,w:u64,p:u64,target_ip:u64,nil:u64)
+  lease:u64 = call(pool,n,c,hint,w) {"function":"f0"}
+  high:u64 = const() {"value":335544320}
+  scale:u64 = const() {"value":65792}
+  bits:u64 = int.mul.wrap(hint,scale)
+  expected:u64 = bit.or(high,bits)
+  owned:bool = compare.eq(lease,expected)
+  branch owned install(pool,n,c,lease,w,p,target_ip,nil) fail()
+block install(root:u64,span:u64,ap:u64,key:u64,stack:u64,base:u64,pc:u64,zero:u64)
+  position:u64 = const() {"value":24560}
+  loc:u64 = int.add.wrap(base,position)
+  old:u64 = x86.atomic.cmpxchg64(loc,zero,pc)
+  fresh:bool = compare.eq(old,zero)
+  branch fresh activate(root,span,ap,key,stack,base) fail()
+block activate(area:u64,total:u64,core:u64,k:u64,controller:u64,ptr:u64)
+  expected_shift:u64 = const() {"value":24512}
+  sp:u64 = int.add.wrap(ptr,expected_shift)
+  selected:u64 = call(area,total,core,k,controller) {"function":"f1"}
+  complete:bool = compare.eq(selected,sp)
+  branch complete finish(k) fail()
+block finish(result:u64)
+  ret(result)
+block fail()
+  refused:u64 = const() {"value":0}
+  ret(refused)
+end
+fn f21(cpu:u64,ticket:u64,rsp:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(cpu:u64,ticket:u64,rsp:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  low:u64 = const() {"value":4751360}
+  size:u64 = const() {"value":32768}
+  offset:u64 = int.mul.wrap(cpu,size)
+  page:u64 = int.add.wrap(low,offset)
+  relative:u64 = const() {"value":24568}
+  top:u64 = int.add.wrap(page,relative)
+  high:u64 = const() {"value":335544320}
+  scale:u64 = const() {"value":65792}
+  id:u64 = int.add.wrap(cpu,one)
+  bits:u64 = int.mul.wrap(id,scale)
+  lease:u64 = bit.or(high,bits)
+  machine:u64 = call(cpu) {"function":"f22"}
+  valid:bool = compare.eq(machine,one)
+  above:bool = compare.ge(cpu,one)
+  below:bool = compare.le(cpu,two)
+  active:bool = compare.eq(rsp,top)
+  fresh:bool = compare.eq(ticket,lease)
+  known:bool = bool.and(above,below)
+  owner:bool = bool.and(fresh,active)
+  local:bool = bool.and(known,valid)
+  check:bool = bool.and(local,owner)
+  branch check inspect(cpu,page,ticket,two,one) fail()
+block inspect(actor:u64,p:u64,k:u64,state:u64,unit:u64)
+  running:u64 = bit.or(k,state)
+  location:u64 = call(p,k) {"function":"f17"}
+  zero:u64 = const() {"value":0}
+  before:u64 = x86.atomic.cmpxchg64(p,zero,zero)
+  held:u64 = x86.atomic.cmpxchg64(location,zero,zero)
+  first:bool = compare.eq(before,running)
+  second:bool = compare.eq(held,k)
+  accepted:bool = bool.and(first,second)
+  base:u64 = const() {"value":5111808}
+  width:u64 = const() {"value":131072}
+  delta:u64 = int.mul.wrap(actor,width)
+  start_page:u64 = int.add.wrap(base,delta)
+  count:u64 = const() {"value":512}
+  span:u64 = const() {"value":8}
+  branch accepted add(start_page,count,k,zero,unit,span) fail()
+block add(ptr:u64,n:u64,sum:u64,z:u64,step:u64,word:u64)
+  value:u64 = x86.atomic.cmpxchg64(ptr,z,z)
+  next:u64 = int.add.wrap(sum,value)
+  address:u64 = int.add.wrap(ptr,word)
+  left:u64 = int.sub.wrap(n,step)
+  more:bool = compare.ne(left,z)
+  branch more add(address,left,next,z,step,word) done(next)
+block done(result:u64)
+  ret(result)
+block fail()
+  denied:u64 = const() {"value":0}
+  ret(denied)
+end
+fn f22(cpu:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(cpu:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  root:u64 = const() {"value":4464640}
+  apic:u64 = const() {"value":4276092960}
+  high:u64 = const() {"value":16777216}
+  mask:u64 = const() {"value":512}
+  cr3:u64 = x86.cr3.read()
+  rflags:u64 = x86.rflags.read()
+  irq:u64 = bit.and(rflags,mask)
+  local:u32 = x86.mmio.read32(apic)
+  actual:u64 = int.cast(local) {"mode":"wrap"}
+  expected:u64 = int.mul.wrap(cpu,high)
+  supervisor:bool = compare.eq(cr3,root)
+  source:bool = compare.eq(actual,expected)
+  quiet:bool = compare.eq(irq,zero)
+  checked:bool = bool.and(source,supervisor)
+  safe:bool = bool.and(checked,quiet)
+  result:u64 = select(safe,one,zero)
+  ret(result)
+end
