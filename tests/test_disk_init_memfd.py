@@ -33,14 +33,17 @@ FLAGS = (0, 1, 2, 3, 16, 17, 18, 19)
 
 
 EXPECT_SHRINK = ContextVar("expect_shrink", default=False)
+EXPECT_GROW = ContextVar("expect_grow", default=False)
 
 
 @contextmanager
-def shrink_expectations(enabled):
+def shrink_expectations(enabled, *, grow=False):
     token = EXPECT_SHRINK.set(enabled)
+    growth = EXPECT_GROW.set(grow)
     try:
         yield
     finally:
+        EXPECT_GROW.reset(growth)
         EXPECT_SHRINK.reset(token)
 
 
@@ -165,7 +168,7 @@ def host_checks(path):
         make(ns, 0, -5)
     prepare(ns)
     make(ns, 2)
-    ns.ctx[STATE] = 5 if EXPECT_SHRINK.get() else 3
+    ns.ctx[STATE] = 33 if EXPECT_GROW.get() else 5 if EXPECT_SHRINK.get() else 3
     seal(ns, GET, 0, -5)
     return dict(frames=ns.calls, mknod=node.host_checks(path), flock=flock.host_checks(path))
 

@@ -71,7 +71,7 @@ def fixture(ns, inode, payload):
     ns.ctx[at:at + len(payload)] = payload
 
 
-def host_checks(library):
+def host_checks(library, *, grow=False):
     ns = create.sx.namespace(library)
     for inode, size in itertools.product((1, 2), (0, 1, 31, 73, 4095, 4096)):
         payload = b"z" * size
@@ -83,7 +83,7 @@ def host_checks(library):
             memfd.seal(ns, ADD, second, -1 if locked else 0, inode=inode, marker=flags + 1)
             memfd.seal(ns, GET, MASK, flags, fd=7)
             memfd.seal(ns, ADD, 64, -22)
-            memfd.seal(ns, ADD, 4, -1 if flags & SEAL else -95)
+            memfd.seal(ns, ADD, 32 if grow else 4, -1 if flags & SEAL else -95)
             old = size
             for length in (size, size - 1, 1, 0, 128, 4096, 4095, 4097, -1):
                 rc = (-22 if length < 0 else -27 if length > 4096 else
@@ -96,7 +96,7 @@ def host_checks(library):
     for fd in (2, 6, 8, 0xffffffff):
         truncate(ns, fd, 0, -9)
         truncate(ns, fd, -1, -22)
-    ns.ctx[STATE] = 5
+    ns.ctx[STATE] = 33 if grow else 5
     truncate(ns, 0, 0, -5)
     ns.ctx[STATE] = 1
     struct.pack_into("<Q", ns.ctx, GRAPH + 768, MASK)

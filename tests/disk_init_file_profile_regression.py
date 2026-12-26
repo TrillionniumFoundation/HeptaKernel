@@ -17,7 +17,7 @@ from build_disk_init_credential_queries import require
 PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
             "mknod", "memfd", "tmpfile", "linkat", "hardlinks", "utimes", "xattr", "xattrat",
             "ofd_locks", "posix_locks", "fcntl_owner", "file_status", "nonblock_open",
-            "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write")
+            "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow")
 
 
 def workloads(profile="file-create"):
@@ -88,13 +88,16 @@ def workloads(profile="file-create"):
     if stage >= 22:
         import test_disk_init_memfd_write as writes
         result["memfd_write"] = writes.workload
+    if stage >= 23:
+        import test_disk_init_memfd_grow as growth
+        result["memfd_grow"] = growth.workload
     return result
 
 
 def host_checks(library, profile="file-create"):
     stage = PROFILES.index(profile)
     import test_disk_init_memfd as memfd
-    with create.creation_markers(stage >= 18), memfd.shrink_expectations(stage >= 21):
+    with create.creation_markers(stage >= 18), memfd.shrink_expectations(stage >= 21, grow=stage >= 23):
         return _host_checks(library, stage)
 
 
@@ -181,8 +184,11 @@ def _host_checks(library, stage):
         nested = dict(frames=ram.host_checks(library)["frames"], retained=nested)
     if stage >= 21:
         import test_disk_init_memfd_shrink as shrink
-        nested = dict(frames=shrink.host_checks(library)["frames"], retained=nested)
+        nested = dict(frames=shrink.host_checks(library, grow=stage >= 23)["frames"], retained=nested)
     if stage >= 22:
         import test_disk_init_memfd_write as writes
         nested = dict(frames=writes.host_checks(library)["frames"], retained=nested)
+    if stage >= 23:
+        import test_disk_init_memfd_grow as growth
+        nested = dict(frames=growth.host_checks(library)["frames"], retained=nested)
     return nested

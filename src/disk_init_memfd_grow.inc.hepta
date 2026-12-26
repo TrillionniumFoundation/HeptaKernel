@@ -1,0 +1,211 @@
+  supported:u64 = const() {"value":31}
+  size_seals:u64 = const() {"value":6}
+  bits_resize:u64 = bit.and(mask,size_seals)
+  size_none:u64 = const() {"value":0}
+  active:bool = compare.ne(bits_resize,size_none)
+  branch valid size(ic,ii,il,protected,mask) error(corrupt)
+block size(vc:mutbuf,vi:u64,vl:u64,vp:bool,vmask:u64)
+  branch vp sealed(vc,vi,vl,vmask) change(vc,vi,vl)
+block sealed(sc:mutbuf,si:u64,sl:u64,smask:u64)
+  shrink:u64 = const() {"value":2}
+  grow:u64 = const() {"value":4}
+  shrinking:bool = compare.lt(sl,old)
+  expanding:bool = compare.gt(sl,old)
+  changing:bool = bool.or(shrinking,expanding)
+  which:u64 = select(shrinking,shrink,grow)
+  selected:u64 = bit.and(smask,which)
+  held:bool = compare.eq(selected,which)
+  blocked:bool = bool.and(changing,held)
+  permitted:bool = bool.not(blocked)
+  grow_bit:u64 = const() {"value":4}
+  grow_flag:u64 = bit.and(seals,grow_bit)
+  grow_enabled:bool = compare.ne(grow_flag,none)
+  grow_check:bool = bool.and(mem,grow_enabled)
+  branch grow_check growth(ir,iu,ic,inr,ifd,ii,ix,ie,it,iv,limited,applicable) decide(ir,iu,ic,inr,ifd,ix,ie,it,iv,limited,applicable)
+block growth(gr:mutbuf,gu:mutbuf,gc:mutbuf,gn:u64,gf:u64,gi:u64,gx:bool,ge:bool,gt:bool,gv:bool,gl:bool,ga:bool)
+  extends:bool = call(gr,gu,gc,gn,gf,gi,gx,ge,gt,gv) {"function":"growth_guard"}
+  branch extends denied() decide(gr,gu,gc,gn,gf,gx,ge,gt,gv,gl,ga)
+block decide(dr:mutbuf,du:mutbuf,dc:mutbuf,dn:u64,df:u64,dx:bool,de:bool,dt:bool,dv:bool,dl:bool,da:bool)
+  branch da classify(dr,du,dc,dn,df,dx,de,dt,dv,dl) pass()
+fn growth_size(c:mutbuf,inode:u64) -> (u64) effects(read,trap) entry(start)
+block start(c:mutbuf,inode:u64)
+  one:u64 = const() {"value":1}
+  first:bool = compare.eq(inode,one)
+  a:usize = const() {"value":70888}
+  b:usize = const() {"value":75000}
+  at:usize = select(first,a,b)
+  size:u64 = call(c,at) {"function":"uc_frame_read_frame"}
+  ret(size)
+end
+fn growth_beyond(size:u64,offset:u64,count:u64) -> (bool) effects() entry(start)
+block start(size:u64,offset:u64,count:u64)
+  zero:u64 = const() {"value":0}
+  positive:bool = compare.ne(count,zero)
+  maximum:u64 = const() {"value":9223372036854775807}
+  valid:bool = compare.le(offset,maximum)
+  active:bool = bool.and(positive,valid)
+  after:bool = compare.gt(offset,size)
+  available:u64 = int.sub.wrap(size,offset)
+  long:bool = compare.gt(count,available)
+  larger:bool = bool.or(after,long)
+  changed:bool = bool.and(active,larger)
+  ret(changed)
+end
+fn growth_guard(r:mutbuf,u:mutbuf,c:mutbuf,n:u64,fd:u64,inode:u64,copy:bool,extent:bool,transfer:bool,vector:bool) -> (bool) effects(read,trap) entry(start)
+block start(r:mutbuf,u:mutbuf,c:mutbuf,n:u64,fd:u64,inode:u64,copy:bool,extent:bool,transfer:bool,vector:bool)
+  size:u64 = call(c,inode) {"function":"growth_size"}
+  obj:u64 = call(c,fd) {"function":"query_object"}
+  desc:usize = call(obj) {"function":"ofd_graph"}
+  branch transfer available(r,u,c,fd,copy,size,desc) parse(r,u,c,n,extent,vector,size,desc)
+block available(ar:mutbuf,au:mutbuf,ac:mutbuf,af:u64,ax:bool,az:u64,ad:usize)
+  needed:bool = call(ar,au,ac,af,ax) {"function":"seal_transfer"}
+  branch needed transfer(ar,au,ac,ax,az,ad) skip()
+block transfer(tr:mutbuf,tu:mutbuf,tc:mutbuf,tx:bool,tz:u64,td:usize)
+  moving:bool = call(tr,tu,tc,tx,tz,td) {"function":"growth_transfer"}
+  ret(moving)
+block parse(pr:mutbuf,pu:mutbuf,pc:mutbuf,pn:u64,pe:bool,pv:bool,pz:u64,pd:usize)
+  rsi:usize = const() {"value":80}
+  rdx:usize = const() {"value":88}
+  r10:usize = const() {"value":40}
+  arg:u64 = call(pr,rsi) {"function":"uc_frame_read_frame"}
+  count:u64 = call(pr,rdx) {"function":"uc_frame_read_frame"}
+  offset:u64 = call(pr,r10) {"function":"uc_frame_read_frame"}
+  branch pe allocate(arg,count,offset,pz) bytes(pr,pu,pc,pn,pv,pz,pd,arg,count,offset)
+block allocate(am:u64,ao:u64,al:u64,asz:u64)
+  mask:u64 = const() {"value":4294967295}
+  mode:u64 = bit.and(am,mask)
+  keep:u64 = const() {"value":1}
+  prealloc:bool = compare.le(mode,keep)
+  end:u64 = int.add.wrap(ao,al)
+  max:u64 = const() {"value":9223372036854775807}
+  signed:bool = compare.le(end,max)
+  forward:bool = compare.gt(end,ao)
+  valid:bool = bool.and(signed,forward)
+  larger:bool = compare.gt(end,asz)
+  protected:bool = bool.and(larger,prealloc)
+  restricted:bool = bool.and(protected,valid)
+  ret(restricted)
+block bytes(br:mutbuf,bu:mutbuf,bc:mutbuf,bn:u64,bv:bool,bz:u64,bd:usize,ba:u64,bcount:u64,bo:u64)
+  branch bv vectors(br,bu,bc,bn,bz,bd,ba,bcount,bo) locate(br,bc,bn,bz,bd,bcount,bo)
+block vectors(vr:mutbuf,vu:mutbuf,vc:mutbuf,vn:u64,vz:u64,vd:usize,va:u64,vl:u64,vo:u64)
+  total:u64 = call(vu,va,vl) {"function":"growth_vector"}
+  jump locate(vr,vc,vn,vz,vd,total,vo)
+block locate(lr:mutbuf,lc:mutbuf,ln:u64,lz:u64,ld:usize,ll:u64,lo:u64)
+  r9:usize = const() {"value":48}
+  flags:u64 = call(lr,r9) {"function":"uc_frame_read_frame"}
+  position:u64 = call(lc,ld,ln,lo,flags,lz) {"function":"growth_position"}
+  blocked:bool = call(lz,position,ll) {"function":"growth_beyond"}
+  ret(blocked)
+block skip()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn growth_position(c:mutbuf,desc:usize,n:u64,requested:u64,flags:u64,size:u64) -> (u64) effects(read,trap) entry(start)
+block start(c:mutbuf,desc:usize,n:u64,requested:u64,flags:u64,size:u64)
+  cursor_delta:usize = const() {"value":16}
+  flags_delta:usize = const() {"value":32}
+  cursor_at:usize = int.add.wrap(desc,cursor_delta)
+  flags_at:usize = int.add.wrap(desc,flags_delta)
+  cursor:u64 = call(c,cursor_at) {"function":"uc_frame_read_frame"}
+  append:u64 = call(c,flags_at) {"function":"uc_frame_read_frame"}
+  write:u64 = const() {"value":1}
+  writev:u64 = const() {"value":20}
+  pwritev2:u64 = const() {"value":328}
+  negative_one:u64 = const() {"value":18446744073709551615}
+  scalar:bool = compare.eq(n,write)
+  vector:bool = compare.eq(n,writev)
+  modern:bool = compare.eq(n,pwritev2)
+  sentinel:bool = compare.eq(requested,negative_one)
+  shared:bool = bool.and(modern,sentinel)
+  either:bool = bool.or(scalar,vector)
+  implicit:bool = bool.or(either,shared)
+  selected:u64 = select(implicit,cursor,requested)
+  zero:u64 = const() {"value":0}
+  rwf:u64 = select(modern,flags,zero)
+  force:u64 = const() {"value":16}
+  disable:u64 = const() {"value":32}
+  should:u64 = bit.and(rwf,force)
+  ignore:u64 = bit.and(rwf,disable)
+  override:bool = compare.eq(should,force)
+  normal:bool = compare.ne(ignore,disable)
+  persistent:bool = compare.ne(append,zero)
+  enabled:bool = bool.and(persistent,normal)
+  use_eof:bool = bool.or(enabled,override)
+  sign:u64 = const() {"value":9223372036854775808}
+  valid:bool = compare.lt(selected,sign)
+  relocate:bool = bool.and(valid,use_eof)
+  position:u64 = select(relocate,size,selected)
+  ret(position)
+end
+fn growth_vector(u:mutbuf,address:u64,n:u64) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,address:u64,n:u64)
+  low:u64 = const() {"value":4294967295}
+  count:u64 = bit.and(n,low)
+  none:u64 = const() {"value":0}
+  empty:bool = compare.eq(count,none)
+  branch empty done(none) inspect(u,address,count,none)
+block inspect(iu:mutbuf,ia:u64,ic:u64,iz:u64)
+  base:u64 = const() {"value":6291456}
+  offset:u64 = int.sub.wrap(ia,base)
+  page:u64 = const() {"value":4096}
+  room:u64 = int.sub.wrap(page,offset)
+  width:u64 = const() {"value":16}
+  span:u64 = int.mul.wrap(ic,width)
+  start_valid:bool = compare.le(offset,page)
+  complete:bool = compare.le(span,room)
+  inside:bool = bool.and(start_valid,complete)
+  eight:u64 = const() {"value":8}
+  field:u64 = int.add.wrap(offset,eight)
+  at:usize = int.cast(field) {"mode":"wrap"}
+  branch inside loop(iu,at,ic,iz) large()
+block loop(lu:mutbuf,lp:usize,ln:u64,lt:u64)
+  step:usize = const() {"value":16}
+  next:usize = int.add.wrap(lp,step)
+  one:u64 = const() {"value":1}
+  left:u64 = int.sub.wrap(ln,one)
+  length:u64 = call(lu,lp) {"function":"uc_frame_read_frame"}
+  capacity:u64 = const() {"value":4096}
+  available:u64 = int.sub.wrap(capacity,lt)
+  fits:bool = compare.le(length,available)
+  total:u64 = int.add.wrap(lt,length)
+  branch fits more(lu,next,left,total) large()
+block more(mu:mutbuf,mp:usize,mn:u64,mt:u64)
+  zero:u64 = const() {"value":0}
+  again:bool = compare.ne(mn,zero)
+  branch again loop(mu,mp,mn,mt) done(mt)
+block large()
+  too_many:u64 = const() {"value":4097}
+  ret(too_many)
+block done(value:u64)
+  ret(value)
+end
+fn growth_transfer(r:mutbuf,u:mutbuf,c:mutbuf,copy:bool,size:u64,dest:usize) -> (bool) effects(read,trap) entry(start)
+block start(r:mutbuf,u:mutbuf,c:mutbuf,copy:bool,size:u64,dest:usize)
+  rdi:usize = const() {"value":72}
+  rsi:usize = const() {"value":80}
+  rdx:usize = const() {"value":88}
+  r10:usize = const() {"value":40}
+  r8:usize = const() {"value":56}
+  input:usize = select(copy,rdi,rsi)
+  src_at:usize = select(copy,rsi,rdx)
+  count_at:usize = select(copy,r8,r10)
+  raw:u64 = call(r,input) {"function":"uc_frame_read_frame"}
+  src_ptr:u64 = call(r,src_at) {"function":"uc_frame_read_frame"}
+  dst_raw:u64 = call(r,r10) {"function":"uc_frame_read_frame"}
+  count:u64 = call(r,count_at) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  fd:u64 = bit.and(raw,low)
+  nil:u64 = const() {"value":0}
+  dst_ptr:u64 = select(copy,dst_raw,nil)
+  obj:u64 = call(c,fd) {"function":"query_object"}
+  source:usize = call(obj) {"function":"ofd_graph"}
+  inode:u64 = call(c,fd) {"function":"seal_inode"}
+  length:u64 = call(c,inode) {"function":"growth_size"}
+  src:u64 = call(u,c,source,src_ptr) {"function":"seal_position"}
+  dst:u64 = call(u,c,dest,dst_ptr) {"function":"seal_position"}
+  rest:u64 = int.sub.wrap(length,src)
+  capped:bool = compare.lt(rest,count)
+  bytes:u64 = select(capped,rest,count)
+  denied:bool = call(size,dst,bytes) {"function":"growth_beyond"}
+  ret(denied)
+end
