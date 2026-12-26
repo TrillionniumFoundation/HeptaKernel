@@ -80,6 +80,7 @@ def verify(build):
     anon = "anon_stack" in link
     snapcall = link["boot_resources"].get("reads_snapshot", False)
     framecall = "callback_frame" in link
+    early_start = "early_start" in link
     imagecall = "image_prepare" in link
     entrycall = "user_entry" in link
     combined_admit = "descriptor_admit" in link
@@ -100,8 +101,8 @@ def verify(build):
     snapshot = "snapshot_import" in link
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
-            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + metadata + pages + fault + callback + framecall + prepared + combined_admit + entrycall + imagecall
-            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported - launch - fault - callback - framecall - observed - prepared - combined_admit - entrycall - imagecall, "profile mismatch")
+            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + metadata + pages + fault + callback + framecall + prepared + combined_admit + entrycall + imagecall + early_start
+            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported - launch - fault - callback - framecall - observed - prepared - combined_admit - entrycall - imagecall - early_start, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
     matrix.verify_images(image, link)
@@ -327,6 +328,19 @@ def verify(build):
                 and matrix.hash_file(image / "pages-loader.o") == info["pages_sha256"] == prepare.PINS[2]
                 and info["compiler_sha256"] == prepare.contract.COMPILER
                 and info["metadata_sha256"] == digest(prepare.contract.metadata()), "image preparation identity")
+    if early_start:
+        import disk_init_early_start as initial
+        info = link["early_start"]
+        objects.insert(-1, image / "early-start.o")
+        initial.contract.inspect_object(objects[-2].read_bytes())
+        require(snapcall and combined_admit and "compact_memory" in link["boot_resources"]
+                and info["stack_argument_bytes"] == 32
+                and matrix.hash_file(objects[-2]) == info["object_sha256"] == initial.contract.OBJECT
+                and matrix.hash_file(initial.SOURCE) == info["source_sha256"] == initial.SOURCE_SHA
+                and matrix.hash_file(image / "descriptor-admit.o") == info["descriptor_sha256"] == initial.PINS[1]
+                and matrix.hash_file(image / "resource-snapshot.o") == info["resources_sha256"] == initial.PINS[2]
+                and info["compiler_sha256"] == initial.contract.COMPILER
+                and info["metadata_sha256"] == digest(initial.contract.metadata()), "early startup identity")
     if "compact_memory" in link["boot_resources"]:
         import disk_init_compact_memory as allocation
         require(matrix.hash_file(objects[79]) == allocation.ARCHIVED
