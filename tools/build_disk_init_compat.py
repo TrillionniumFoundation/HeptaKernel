@@ -110,8 +110,9 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
     omit_observer = stop and capture and exec_result and timer is not None
     import disk_init_signal_files as providers
     metadata = len(providers.OBJECTS[file_profile]) >= 3
-    process = len(providers.OBJECTS[file_profile]) == 4
-    count = 104 + extras - omit_observer + loader_context + file_ops + metadata + process + callback + (framecall is not None) + (ready is not None) + (early is not None) + (entry is not None) + (imagecall is not None) + (early_start is not None) + (pipeline is not None) + (flow is not None or vector is not None) + (pages is not None) + (fault is not None)
+    process = len(providers.OBJECTS[file_profile]) >= 4
+    accounting = len(providers.OBJECTS[file_profile]) == 5
+    count = 104 + extras - omit_observer + loader_context + file_ops + metadata + process + accounting + callback + (framecall is not None) + (ready is not None) + (early is not None) + (entry is not None) + (imagecall is not None) + (early_start is not None) + (pipeline is not None) + (flow is not None or vector is not None) + (pages is not None) + (fault is not None)
     require(link["native_objects"] == count and link["assembly_calls"] == 28 - int(extended) - extras - stop - anon_context - (pages is not None) - (snapcall is not None) - (importer is not None) - (launch is not None) - (fault is not None) - (faultcall is not None or stopvector is not None) - callback - (framecall is not None) - frame_observe - (ready is not None) - (early is not None) - (entry is not None) - (imagecall is not None) - (early_start is not None) - (pipeline is not None) - 2 * (flow is not None or vector is not None)
             and ("bootflow" in link) == (flow is not None or vector is not None)
             and ("pipeline" in link) == (pipeline is not None)
@@ -156,6 +157,7 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
             and ("file_operations" in link) == file_ops
             and ("metadata" in link.get("file_operations", {})) == metadata
             and ("process" in link.get("file_operations", {})) == process
+            and ("accounting" in link.get("file_operations", {})) == accounting
             and link.get("file_operations", {}).get("profile", "mknod") == file_profile
             and link.get("timer_handoff", {}).get("fixed_roots", False) == timer_roots
             and ("loader_context" in link) == loader_context

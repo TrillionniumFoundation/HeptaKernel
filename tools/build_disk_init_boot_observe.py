@@ -967,6 +967,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 require(pinned[103] == file_info["metadata"]["object_sha256"], "metadata provider drift")
             if "process" in file_info:
                 require(pinned[104] == file_info["process"]["object_sha256"], "process provider drift")
+            if "accounting" in file_info:
+                require(pinned[105] == file_info["accounting"]["object_sha256"], "accounting provider drift")
             report["file_operations"] = file_info
     if coordinated:
         owners = [r for r in proofs["boot"]["functions"] if r["name"] == memory.SYMBOL]

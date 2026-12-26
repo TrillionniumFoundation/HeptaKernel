@@ -86,7 +86,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "sysfs": (8250, 40),
                "personality": (4374, 192),
                "membarrier": (24586, 226),
-               "itimer": (4726, 527)}
+               "itimer": (4726, 527),
+               "accounting_ops": (4640, 461)}
 
 
 def extra_programs(selection):
@@ -150,6 +151,8 @@ def verify(build):
     split = "file_operations" in link
     metadata = "metadata" in link.get("file_operations", {})
     process = "process" in link.get("file_operations", {})
+    accounting = "accounting" in link.get("file_operations", {})
+    require(not accounting or process, "accounting provider needs process operations")
     require(not process or metadata, "process provider needs metadata")
     pages = "pages_loader" in link
     transfer = "loader_context" in link
@@ -162,7 +165,7 @@ def verify(build):
     snapshot = "snapshot_import" in link
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
-            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + metadata + process + pages + fault + callback + framecall + prepared + combined_admit + entrycall + imagecall + early_start + pipeline + bootflow
+            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + metadata + process + accounting + pages + fault + callback + framecall + prepared + combined_admit + entrycall + imagecall + early_start + pipeline + bootflow
             and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported - launch - fault - faultcall - callback - framecall - observed - prepared - combined_admit - entrycall - imagecall - early_start - pipeline - 2 * bootflow, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
@@ -580,7 +583,12 @@ def verify(build):
                 and info["files"] == files.split.measure(ordinary), "file operations identity")
         if metadata:
             module = importlib.import_module("test_disk_init_" + file_profile)
-            if process:
+            if accounting:
+                binding = module.abi_checks(image, image / "native", objects[103], objects[104], objects[105])
+                require(binding["process_bindings"] == 4 and binding["process"]["relocations"] == 5
+                        and binding["accounting_bindings"] == 1 and binding["accounting"]["relocations"] == 1
+                        and binding["metadata"]["relocations"] == 10, "accounting linkage")
+            elif process:
                 binding = module.abi_checks(image, image / "native", objects[103], objects[104])
                 require(binding["process_bindings"] == 2 and binding["process"]["relocations"] == 2
                         and binding["metadata"]["relocations"] == 10, "process linkage")
@@ -637,6 +645,8 @@ def verify(build):
                 "different host projection")
         if process:
             selectors = module.selector_checks(lib)
+            if accounting:
+                require(selectors["accounting_cases"] == 66177, "accounting selector coverage")
             require(selectors["cases"] == 537111 and selectors["process_cases"] == 66177,
                     "process selector coverage")
     return report

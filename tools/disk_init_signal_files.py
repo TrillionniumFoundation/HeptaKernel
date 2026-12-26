@@ -172,6 +172,11 @@ OBJECTS = {
                     "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
                     "a2d5bcd779b8cf660aecec7d1e1cf61b6e35f010b3f134e5c9c50c0c73f4570d",
                     "c2217cc66ad220cb2c624c61576bba64dc4bccb9223480b699c50a48048c7597"),
+    "accounting_ops": ("9430c49dee67b3b8e784d32c3f39296446527808685b481e53cb1c4b7d7b0847",
+                    "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
+                    "a2d5bcd779b8cf660aecec7d1e1cf61b6e35f010b3f134e5c9c50c0c73f4570d",
+                    "75aa07766d8ef3e65e912b1fb4273ddf724c4e17a83c605904bcc34b54bb360e",
+                    "3bf5a2365781d4e4348541abbebcb37291ab8150e7015ce220f4b72fbb902803"),
 }
 
 
@@ -333,6 +338,9 @@ def source(profile="mknod"):
     if stage >= 50:
         import build_disk_init_itimer as itimer
         pair = itimer.augment(*pair)
+    if stage >= 51:
+        import build_disk_init_accounting_ops as accounting_ops
+        pair = accounting_ops.augment(*pair)
     return pair
 
 
@@ -347,7 +355,7 @@ def build(directory, compiler, disjoint, profile="mknod"):
             "split compiler identity")
     sources = source(profile)
     expected = OBJECTS[profile]
-    require(len(sources) == len(expected) and len(expected) in (2, 3, 4), "unexpected file partition")
+    require(len(sources) == len(expected) and len(expected) in (2, 3, 4, 5), "unexpected file partition")
     raw = compile_bridge(compiler, sources[0])
     others = [compile_bridge(disjoint, s) for s in sources[1:]]
     require(sources == source(profile) and tuple(map(digest, (raw, *others))) == expected,
@@ -357,7 +365,7 @@ def build(directory, compiler, disjoint, profile="mknod"):
         info["profile"] = profile
     paths = []
     for index, data in enumerate(others, 1):
-        kind = ("file", "metadata", "process")[index - 1]
+        kind = ("file", "metadata", "process", "accounting")[index - 1]
         path = directory / f"native/{101 + index}-{kind}-ops.o"
         path.write_bytes(data)
         paths.append(path)
@@ -374,13 +382,14 @@ def verify_metadata(image, info):
     profile = info.get("profile", "mknod")
     expected = OBJECTS[profile]
     require(("metadata" in info) == (len(expected) >= 3)
-            and ("process" in info) == (len(expected) == 4), "metadata profile mismatch")
+            and ("process" in info) == (len(expected) >= 4)
+            and ("accounting" in info) == (len(expected) == 5), "metadata profile mismatch")
     if len(expected) == 2:
         return
     sources = source(profile)
     require(len(sources) == len(expected), "provider count changed")
     for index, unit in enumerate(sources[2:], 2):
-        kind = ("metadata", "process")[index - 2]
+        kind = ("metadata", "process", "accounting")[index - 2]
         extra = info[kind]
         obj = image / f"native/{101 + index}-{kind}-ops.o"
         require(extra["shape"] == split.measure(unit)
