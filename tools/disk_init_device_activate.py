@@ -53,7 +53,7 @@ def compile_activation(output, compiler, device):
 
 
 def bind_metadata(objects, pinned, images, report=None, activation_object=None, *,
-                  imports=IMPORTS, exports=EXPORTS, descriptor=None):
+                  imports=IMPORTS, exports=EXPORTS, descriptor=None, stop=None):
     specs = [
         (91, {"native_disk_init_stop_report": ([1, 1], 1, 24, 1)},
          {"native_disk_init_stop_start": ([7, 7, 1], 1, 30, 0)}),
@@ -62,8 +62,13 @@ def bind_metadata(objects, pinned, images, report=None, activation_object=None, 
          {"native_disk_init_activation_start": ([7, 1, 10], 1, 30, 0)}),
         (93, PAGING_IMPORTS, {INNER: ([7, 1, 1, 1], 1, 30, 0)}),
     ]
+    if stop is not None:
+        import disk_init_stop_outcome as outcome
+        require(pinned[91] == stop["object_sha256"] and pinned[41] == stop["reporter_sha256"] == outcome.PROVIDER
+                and stop["previous_sha256"] == outcome.PARENT, "tagged stop metadata differs")
+        specs[0] = (91, outcome.IMPORTS, outcome.EXPORTS)
     require((report is None) == (activation_object is None) and
-            (report is not None or descriptor is not None), "incomplete Boot-call selection")
+            (report is not None or descriptor is not None or stop is not None), "incomplete Boot-call selection")
     if descriptor is not None:
         import disk_init_descriptor_activate as tables
         obj, info = descriptor

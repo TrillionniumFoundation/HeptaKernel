@@ -1,0 +1,34 @@
+fn stop_outcome_shape(runtime:mutbuf,observation:mutbuf,returned:u64) -> (bool) effects() entry(start)
+block start(runtime:mutbuf,observation:mutbuf,returned:u64)
+  runtime_bytes:usize = buffer.len(runtime)
+  runtime_wanted:usize = const() {"value":512}
+  runtime_ok:bool = compare.eq(runtime_bytes,runtime_wanted)
+  observation_bytes:usize = buffer.len(observation)
+  observation_wanted:usize = const() {"value":16}
+  observation_ok:bool = compare.eq(observation_bytes,observation_wanted)
+  shapes_ok:bool = bool.and(runtime_ok,observation_ok)
+  maximum:u64 = const() {"value":1}
+  tag_ok:bool = compare.le(returned,maximum)
+  valid:bool = bool.and(shapes_ok,tag_ok)
+  ret(valid)
+end
+fn stop_outcome_status(runtime:mutbuf,status:u64,returned:u64) -> (u64) effects(write,trap) entry(start)
+block start(runtime:mutbuf,status:u64,returned:u64)
+  one:u64 = const() {"value":1}
+  unexpected:bool = compare.eq(returned,one)
+  branch unexpected mark(runtime,one) normal(status)
+block mark(log:mutbuf,failure:u64)
+  offset:usize = const() {"value":16}
+  phase:u64 = const() {"value":14}
+  written:u32 = call(log,offset,phase) {"function":"stop_start_write_word"}
+  ret(failure)
+block normal(original:u64)
+  ret(original)
+end
+fn native_disk_init_stop_start(runtime:mutbuf,observation:mutbuf,status:u64,returned:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(runtime:mutbuf,observation:mutbuf,status:u64,returned:u64)
+  valid:bool = call(runtime,observation,returned) {"function":"stop_outcome_shape"}
+  branch valid resolve(runtime,observation,status,returned) invalid()
+block resolve(log:mutbuf,receipt:mutbuf,original:u64,tag:u64)
+  result_code:u64 = call(log,original,tag) {"function":"stop_outcome_status"}
+  jump publish(log,receipt,result_code)

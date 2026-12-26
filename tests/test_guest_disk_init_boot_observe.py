@@ -23,6 +23,9 @@ from virtio_blk_legacy_support import elf
 
 LOW_MEMORY = {"low-admit": "12288K", "low-claim": "12440K"}
 ENOMEM = 2**64 - 12
+OUTCOME = "stop_outcome_returned"
+STOP = "native_disk_init_stop_start"
+REPORT = "native_disk_init_stop_report"
 EXEC = "native_disk_init_exec_result"
 FETCH = "native_disk_init_exec_fetch"
 ELF_PREPARE = "native_disk_init_exec_prepare"
@@ -262,12 +265,39 @@ def exec_trace(s, case=None):
     return rows
 
 
+def terminal_status(case):
+    if case in LOW_MEMORY:
+        return (1 if case == "low-admit" else 2), ENOMEM
+    if case == SHORT:
+        return 3, EINVAL
+    if case == MISSING:
+        return 5, ENOENT
+    return EXPECTED[case]
+
+
+def stop_trace(s, case):
+    phase, diagnostic = terminal_status(case)
+    # The fault handoff keeps the 176-byte normalized exception frame.
+    # Both routes reserve 16 bytes for R12 and call alignment.
+    before = (s["fault_top"] - 176 if case == "ud2" else s["boot_top"]) - 16
+    report = before - 1216
+    return [
+        (STOP, dict(RIP=s[STOP], RSP=before - 8, RDI=s["runtime_state"], RSI=512,
+                    RDX=s["stop_report_state"], RCX=16, R8=diagnostic, R9=0)),
+        (REPORT, dict(RIP=s[REPORT], RSP=report - 8, RDI=phase, RSI=diagnostic)),
+        ("", dict(RIP=s["stop_reporter_return"], RSP=report, RAX=0)),
+        ("", dict(RIP=s["stop_report_call_return"], RSP=before, RAX=0)),
+    ]
+
+
 def trace_points(symbols, case=None):
-    points = [symbols[SYMBOL], *(symbols["boot_observe_" + event + "_return"] for event in EVENTS
-                                  if (event != "refusal" or EXEC not in symbols) and
-                                  (event != "capture" or CAPTURE not in symbols) and
-                                  (event != "admitted" or PHASE not in symbols) and
-                                  (event != "handoff" or HANDOFF not in symbols))]
+    points = [symbols[SYMBOL]] if SYMBOL in symbols else []
+    for event, owner in zip(EVENTS, (CAPTURE, PHASE, HANDOFF, OUTCOME, EXEC), strict=True):
+        if owner not in symbols:
+            points.append(symbols["boot_observe_" + event + "_return"])
+    if OUTCOME in symbols:
+        points.append(symbols[OUTCOME])
+        points.extend(expected["RIP"] for _, expected in stop_trace(symbols, "dynamic"))
     points.extend(expected["RIP"] for _, expected in startup_trace(symbols))
     if CAPTURE in symbols:
         points.extend(expected["RIP"] for _, expected in capture_trace(symbols))
@@ -336,6 +366,8 @@ def check_trace(text, symbols, case, *, stack_page=None):
                 boundaries.extend(snapshot_trace(symbols, case == SHORT))
             if EXEC in symbols and case not in LOW_MEMORY and case != SHORT:
                 boundaries.extend(exec_trace(symbols, case))
+    if OUTCOME in symbols and case != "exit":
+        boundaries.extend(stop_trace(symbols, case))
     require(len(matches) == len(boundaries) == len(re.findall(r"^\s*Trace\b", text, re.M | re.I)),
             "trace count")
     observed = []
@@ -357,15 +389,8 @@ def check_trace(text, symbols, case, *, stack_page=None):
 
 
 def check_snapshot(case, state, cpu, symbols, record):
-    if case in LOW_MEMORY:
-        phase, diagnostic = (1 if case == "low-admit" else 2), ENOMEM
-    elif case == MISSING:
-        require(EXEC in symbols, "missing-init requires the exec profile")
-        phase, diagnostic = 5, ENOENT
-    elif case == SHORT:
-        phase, diagnostic = 3, EINVAL
-    else:
-        phase, diagnostic = EXPECTED[case]
+    require(case != MISSING or EXEC in symbols, "missing-init requires the exec profile")
+    phase, diagnostic = terminal_status(case)
     entered = case in ("exit", "ud2")
     require(state[:4] == [int.from_bytes(b"HDKINIT1", "little"), 1, phase, diagnostic],
             f"wrong terminal state {state[:4]}")
@@ -395,7 +420,7 @@ def command(qemu, board, kernel, folder, symbols, fd, case=None):
     args += ["-chardev", "socket,id=qmp,fd=" + str(fd), "-mon", "chardev=qmp,mode=control",
              "-d", "exec,cpu,nochain", "-dfilter", ",".join(f"0x{x:x}+1" for x in trace_points(symbols, case)),
              "-D", str(folder / "trace.log")]
-    if any(name in symbols for name in (RESOURCES, DESCRIPTOR, SNAPSHOT, ANON, CAPTURE, EXEC)):
+    if any(name in symbols for name in (RESOURCES, DESCRIPTOR, SNAPSHOT, ANON, CAPTURE, EXEC, OUTCOME)):
         args += ["-icount", "shift=0,align=off,sleep=on"]
     return args
 
@@ -417,7 +442,7 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     terminal_commands += SNAPSHOT in symbols
     entered = case in ("exit", "ud2")
     anon_reads = (5 if entered else 2) if ANON in symbols else 0
-    terminal_commands += anon_reads
+    terminal_commands += anon_reads + (OUTCOME in symbols)
     require(len(tx) >= terminal_commands + 2 and tx[0]["request"]["execute"] == "qmp_capabilities", "QMP startup differs")
     poll = f"xp /32gx 0x{symbols['runtime_state']:x}"
 
@@ -468,6 +493,10 @@ def replay(row, qemu, kernel, symbols, output, board, case):
         reads = f"xp /4gx 0x{symbols['paging_receipt']:x}"
         require(physical_words(reads, monitor(activation[2], reads)) == [0] * 4,
                 "unexpected paging receipt after memory refusal")
+    if OUTCOME in symbols:
+        reads = f"xp /2gx 0x{symbols['stop_report_state']:x}"
+        require(physical_words(reads, monitor(activation.pop(), reads)) == [int(case != "exit"), 0],
+                "stop reporter receipt differs")
     stack_page = None
     if anon_reads:
         anon_tx = iter(activation[-anon_reads:])
@@ -575,6 +604,8 @@ def guest(qemu, kernel, symbols, output, board, case):
         stack_page = None
         if ANON in symbols:
             stack_page = anon_observations(monitor.physical, symbols, state, case in ("exit", "ud2"))
+        if OUTCOME in symbols:
+            monitor.physical(symbols["stop_report_state"], 2)
         monitor.command("quit")
         require(proc.wait(timeout=10) == 0, "QEMU quit failed")
     finally:
@@ -615,12 +646,17 @@ def checked_symbols(build):
     anon = "anon_stack" in report
     captured = "capture_admit" in report
     executed = "exec_result" in report
+    stopped = "stop_outcome" in report
+    linked = report.get("stop_outcome", {}).get("observer_linked", True)
     require(not (combined and (coordinated or activated)), "conflicting resource profiles")
-    expected_objects = 103 + coordinated + activated + combined + timer + descriptor + snapshot + anon + captured + executed
+    require(type(linked) is bool, "invalid observer selection")
+    expected_objects = 102 + linked + coordinated + activated + combined + timer + descriptor + snapshot
+    expected_objects += anon + captured + executed
     require(report["status"] == "PASS" and report["native_objects"] == expected_objects and
-            report["helper_sha256"] == digest(build / "boot-observe.o") and
-            report["source_sha256"] == digest(SOURCE) and report["image_sha256"] == digest(kernel),
-            "expected an unchanged observer build")
+            report["image_sha256"] == digest(kernel), "expected an unchanged kernel")
+    if linked or report["helper_sha256"] is not None:
+        require(report["helper_sha256"] == digest(build / "boot-observe.o") and
+                report["source_sha256"] == digest(SOURCE), "expected an unchanged observer build")
     symbols = {k: r["value"] for k, r in elf(kernel.read_bytes())["symbols"].items()}
     require((MEMORY in symbols) == coordinated, "memory profile mismatch")
     if coordinated:
@@ -756,6 +792,22 @@ def checked_symbols(build):
         calls = list(struct.iter_unpack("<QQq", body["sections"][".rela.text"]["data"]))
         require(len(calls) == 2 and all(row[2] == -4 for row in calls), "exec displacements differ")
         symbols["exec_fetch_return"], symbols["exec_prepare_return"] = [origin + row[0] + 4 for row in calls]
+    folded = captured and phase and timer and executed and stopped
+    require((SYMBOL in symbols) == linked == (not folded), "observer link profile differs")
+    require((OUTCOME in symbols) == stopped and ("boot_observe_returned_call" in symbols) != stopped,
+            "stop profile mismatch")
+    if stopped:
+        import disk_init_stop_outcome as stop
+        obj = build / "native/091-stop-start.o"
+        component = report["stop_outcome"]
+        require(component["source_sha256"] == sha256(stop.source()).hexdigest() and
+                component["object_sha256"] == digest(obj) and
+                component["reporter_sha256"] == digest(build / "native/041-named.o") == stop.PROVIDER,
+                "stop source or object changed")
+        raw = obj.read_bytes()
+        origin = symbols[STOP] - elf(raw)["symbols"][STOP]["value"]
+        observed = stop.contract.inspect_object(raw, imports=stop.IMPORTS, exports=stop.EXPORTS)
+        symbols["stop_reporter_return"] = origin + observed["relocations"][0]["offset"] + 4
     return kernel, report, symbols
 
 

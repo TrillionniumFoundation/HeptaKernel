@@ -31,6 +31,7 @@ def controls(args):
             cls.anon = guest.ANON in cls.symbols
             cls.capture = guest.CAPTURE in cls.symbols
             cls.executed = guest.EXEC in cls.symbols
+            cls.stopped = guest.OUTCOME in cls.symbols
             cls.stack_page = None
             if cls.anon:
                 saved = json.loads((args.output / "pc-exit/result.json").read_text())
@@ -38,7 +39,7 @@ def controls(args):
             cls.flags = dict(coordinated=cls.coordinated, activation=cls.activated, resources=cls.combined,
                              resource_phase=cls.phase, timer_handoff=cls.timer, descriptor=cls.descriptor,
                              snapshot=cls.snapshot, anon_stack=cls.anon, capture_admit=cls.capture,
-                             exec_result=cls.executed)
+                             exec_result=cls.executed, stop_outcome=cls.stopped)
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
             if digest(ARCHIVE) != ARCHIVE_SHA:
@@ -49,9 +50,13 @@ def controls(args):
 
         def test_machine_transport(self):
             sites = [f"boot_observe_{event}_{suffix}" for event in guest.EVENTS
-                     if (event != "refusal" or not self.executed) and (event != "capture" or not self.capture) and
+                     if (event != "returned" or not self.stopped) and
+                     (event != "refusal" or not self.executed) and (event != "capture" or not self.capture) and
                      (event != "admitted" or not self.phase) and (event != "handoff" or not self.timer)
                      for suffix in ("arguments", "call", "return")]
+            if self.stopped:
+                sites += ["stop_outcome_returned", "stop_outcome_fatal", "stop_report_arguments_site",
+                          "stop_report_call_site", "stop_report_call_return"]
             if self.executed:
                 sites += ["exec_result_arguments_site", "exec_result_call_site", "exec_result_call_return"]
             if self.capture:
@@ -273,8 +278,10 @@ def controls(args):
             trace = self.trace
             missing = (args.output / "pc-missing-init/trace.log").read_text()
             guest.check_trace(missing, self.symbols, guest.MISSING)
-            entry, fetch, done, prepare, finished, end = [m.start() for m in guest.TRACE.finditer(trace)][-6:]
-            _, _, failed, left = [m.start() for m in guest.TRACE.finditer(missing)][-4:]
+            start = next(m.start() for m in guest.TRACE.finditer(trace) if m[6] == guest.EXEC)
+            index = next(m.start() for m in guest.TRACE.finditer(missing) if m[6] == guest.EXEC)
+            entry, fetch, done, prepare, finished, end = [m.start() for m in guest.TRACE.finditer(trace, start)][:6]
+            _, _, failed, left = [m.start() for m in guest.TRACE.finditer(missing, index)][:4]
             changes = [
                 trace[:entry] + trace[fetch:],
                 trace[:fetch] + trace[prepare:],
@@ -304,6 +311,35 @@ def controls(args):
                     self.assertTrue(changed != missing, "mutation did not change missing-init trace")
                     with self.assertRaises(ValueError):
                         guest.check_trace(changed, self.symbols, guest.MISSING)
+
+        def test_stop_outcome(self):
+            if not self.stopped:
+                return
+            for field in ("enter_call_return", "fault_publish_restore_return", "stop_report_state",
+                          "halt_forever", "stop_report_restore_return", "stop_report_arguments_site", guest.STOP):
+                with self.subTest(root=field):
+                    changed = dict(self.symbols)
+                    changed[field] += 8
+                    with self.assertRaises(ValueError):
+                        bind_transport(self.image, changed, self.base, True, **self.flags)
+            trace = self.trace
+            start, reporter, done, end = [m.start() for m in guest.TRACE.finditer(trace)][-4:]
+            changes = [
+                trace[:start],
+                trace[:reporter] + trace[end:],
+                trace[:end],
+                trace.replace(guest.STOP, guest.REPORT, 1),
+                trace[:start] + trace[start:].replace("R9 =0000000000000000", "R9 =0000000000000001", 1),
+                trace[:start] + trace[start:].replace("R8 =fffffffffffffff8", "R8 =00000000fffffff8", 1),
+                trace[:reporter] + trace[reporter:].replace("RDI=0000000000000007", "RDI=000000000000000e", 1),
+                trace[:done] + trace[done:].replace("RAX=0000000000000000", "RAX=0000000100000000", 1),
+                trace[:end] + trace[end:].replace("RAX=0000000000000000", "RAX=0000000000000001", 1),
+            ]
+            for index, changed in enumerate(changes):
+                with self.subTest(stop=index):
+                    self.assertTrue(changed != trace, "mutation did not change stop trace")
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(changed, self.symbols, "dynamic")
 
         def test_cpu_and_order(self):
             first, second, *_ = guest.TRACE.finditer(self.trace)
