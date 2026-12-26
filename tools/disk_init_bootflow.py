@@ -14,6 +14,10 @@ import bootflow_contract as contract
 
 SOURCE = ROOT / "src/disk_init_bootflow.hepta"
 SOURCE_SHA = "a694fc502c8f7b15c80931b899ab204898c944abd88a33df23474a8929537cf8"
+TAIL_SOURCE = ROOT / "src/disk_init_boot_tail.hepta"
+TAIL_SHA = "bfef84013c45feb7a500b02af6e6799d22070c4f640f72676d4360a5d06924a6"
+TAIL_LOCK = ROOT / "compatibility/hia-boottail/toolchain-lock.json"
+TAIL_LOCK_SHA = "acf29081a272de24f24e7eb9a0fd3129b6d45944e5ee05c51da6f396e3a07c11"
 PAIR_SOURCE = ROOT / "src/disk_init_boot_pair.hepta"
 PAIR_SHA = "1604808b09a3ad9bd3491ec8fb4afa982f02a330782231bd01bf2c6a5ce6a66f"
 PAIR_LOCK = ROOT / "compatibility/hia-bootpair/toolchain-lock.json"
@@ -40,15 +44,24 @@ END = ("descriptor_activate_return", "boot_resources_owns_phase", "snapshot_argu
 
 
 def source_paths():
-    return ({Path(__file__).resolve(), Path(contract.__file__).resolve(), SOURCE, LOCK, VECTOR_LOCK, PAIR_SOURCE, PAIR_LOCK} |
+    return ({Path(__file__).resolve(), Path(contract.__file__).resolve(), SOURCE, LOCK, VECTOR_LOCK,
+             PAIR_SOURCE, PAIR_LOCK, TAIL_SOURCE, TAIL_LOCK} |
             initial.source_paths() | prepare.source_paths() | entry.source_paths())
 
 
-def pins(initialized, *, vector=False, pair=False):
-    return (contract.PAIR_OBJECT if pair else contract.VECTOR_OBJECT if vector else contract.OBJECT, initial.pins(initialized)[0], *PINS[2:])
+def pins(initialized, *, vector=False, pair=False, tail=False):
+    require(not tail or (pair and vector), "invalid boot transfer profile")
+    return (contract.TAIL_OBJECT if tail else contract.PAIR_OBJECT if pair else contract.VECTOR_OBJECT if vector else contract.OBJECT, initial.pins(initialized)[0], *PINS[2:])
 
 
-def source(vector=False, pair=False):
+def source(vector=False, pair=False, *, tail=False):
+    if tail:
+        prior = source(vector, pair)
+        data = TAIL_SOURCE.read_bytes()
+        require(vector and pair and digest(TAIL_LOCK) == TAIL_LOCK_SHA and sha256(data).hexdigest() == TAIL_SHA and
+                data[data.index(b"fn native_disk_init_bootflow("):] == prior[prior.index(b"fn native_disk_init_bootflow("):],
+                "boot transfer source or original logic changed")
+        return data
     data = SOURCE.read_bytes()
     require(sha256(data).hexdigest() == SOURCE_SHA, "bootflow source changed")
     if pair:
@@ -63,24 +76,26 @@ def source(vector=False, pair=False):
     return data
 
 
-def compile_owner(output, compiler, startup, image, user, *, initialized=False, vector=False, pair=False):
+def compile_owner(output, compiler, startup, image, user, *, initialized=False, vector=False, pair=False, tail=False):
     compiler = compiler.resolve(strict=True)
     lock, lock_hash = (VECTOR_LOCK, VECTOR_LOCK_SHA) if vector else (LOCK, LOCK_SHA)
     if pair:
         lock, lock_hash = PAIR_LOCK, PAIR_LOCK_SHA
-    expected = contract.PAIR_COMPILER if pair else contract.VECTOR_COMPILER if vector else contract.COMPILER
+    if tail:
+        lock, lock_hash = TAIL_LOCK, TAIL_LOCK_SHA
+    expected = contract.TAIL_COMPILER if tail else contract.PAIR_COMPILER if pair else contract.VECTOR_COMPILER if vector else contract.COMPILER
     require(digest(lock) == lock_hash and digest(compiler) == json.loads(lock.read_bytes())["compiler_sha256"]
             == expected and (digest(startup), digest(image), digest(user)) == pins(initialized)[1:], "bootflow inputs differ")
     initial.contract.inspect_object(startup.read_bytes(), initialized=initialized)
     prepare.contract.inspect_object(image.read_bytes())
     entry.contract.inspect_object(user.read_bytes())
-    data = source(vector, pair)
+    data = source(vector, pair, tail=tail)
     raw = run(compiler, input=data, cwd=output, env={"PATH": ""})
     require(raw == run(compiler, input=data, cwd=output, env={"PATH": ""}) and
-            digest(compiler) == expected and source(vector, pair) == data, "unstable bootflow build")
-    contract.inspect_object(raw, vector=vector, pair=pair)
+            digest(compiler) == expected and source(vector, pair, tail=tail) == data, "unstable bootflow build")
+    contract.inspect_object(raw, vector=vector, pair=pair, tail=tail)
     if vector:
-        (output / ("bootpair.hepta" if pair else "bootvector.hepta")).write_bytes(data)
+        (output / ("boottail.hepta" if tail else "bootpair.hepta" if pair else "bootvector.hepta")).write_bytes(data)
     obj = output / "bootflow.o"
     obj.write_bytes(raw)
     return obj
