@@ -1,0 +1,193 @@
+block lock_select(flk_r:mutbuf,flk_u:mutbuf,flk_c:mutbuf,flk_n:u64,flk_p:u64)
+  flk_nr:u64 = const() {"value":73}
+  flk_call:bool = compare.eq(flk_n,flk_nr)
+  branch flk_call lock_apply(flk_r,flk_c) fs_select(flk_r,flk_u,flk_c,flk_n,flk_p)
+block lock_apply(lka_r:mutbuf,lka_c:mutbuf)
+  lka_status:u64 = call(lka_c) {"function":"lock_request"}
+  jump result(lka_r,lka_c,lka_status)
+fn lock_route(r:mutbuf,u:mutbuf,c:mutbuf,n:u64) -> (u64) effects(read,trap) entry(start)
+block start(r:mutbuf,u:mutbuf,c:mutbuf,n:u64)
+  flock:u64 = const() {"value":73}
+  take:bool = compare.eq(n,flock)
+  branch take own() previous(r,u,c,n)
+block own()
+  tag:u64 = const() {"value":269}
+  ret(tag)
+block previous(pr:mutbuf,pu:mutbuf,pc:mutbuf,pn:u64)
+  prior:u64 = call(pr,pu,pc,pn) {"function":"fs_route"}
+  ret(prior)
+end
+fn lock_request(c:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf)
+  rdi:usize = const() {"value":79160}
+  rsi:usize = const() {"value":79168}
+  raw:u64 = call(c,rdi) {"function":"uc_frame_read_frame"}
+  flags:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  fd:u64 = bit.and(raw,low)
+  commands:u64 = const() {"value":4294967291}
+  op:u64 = bit.and(flags,commands)
+  nb:u64 = const() {"value":4}
+  bit:u64 = bit.and(flags,nb)
+  nonblock:bool = compare.eq(bit,nb)
+  shared:u64 = const() {"value":1}
+  exclusive:u64 = const() {"value":2}
+  unlock:u64 = const() {"value":8}
+  sh:bool = compare.eq(op,shared)
+  ex:bool = compare.eq(op,exclusive)
+  un:bool = compare.eq(op,unlock)
+  acquiring:bool = bool.or(sh,ex)
+  legal:bool = bool.or(acquiring,un)
+  zero:u64 = const() {"value":0}
+  requested:u64 = select(un,zero,op)
+  branch legal descriptor(c,fd,requested,nonblock) invalid()
+block descriptor(dc:mutbuf,df:u64,dr:u64,dn:bool)
+  inode:u64 = call(dc,df) {"function":"file_fd"}
+  last:u64 = const() {"value":2}
+  accessible:bool = compare.le(inode,last)
+  branch accessible owner(dc,df,dr,dn,inode) error(inode)
+block owner(oc:mutbuf,of:u64,orr:u64,on:bool,oi:u64)
+  object_at:u64 = const() {"value":70120}
+  stride:u64 = const() {"value":32}
+  offset:u64 = int.mul.wrap(of,stride)
+  location:u64 = int.add.wrap(object_at,offset)
+  index:usize = int.cast(location) {"mode":"wrap"}
+  description:u64 = call(oc,index) {"function":"uc_frame_read_frame"}
+  others:u64 = call(oc,description,oi) {"function":"lock_conflicts"}
+  max:u64 = const() {"value":2}
+  valid:bool = compare.le(others,max)
+  branch valid decide(oc,description,orr,on,others) error(others)
+block decide(ac:mutbuf,ad:u64,ar:u64,an:bool,ao:u64)
+  none:u64 = const() {"value":0}
+  both:u64 = const() {"value":2}
+  held:bool = compare.ne(ao,none)
+  want:bool = compare.ne(ar,none)
+  x1:bool = compare.eq(ar,both)
+  x2:bool = compare.eq(ao,both)
+  incompatible:bool = bool.or(x1,x2)
+  pair:bool = bool.and(held,want)
+  conflict:bool = bool.and(pair,incompatible)
+  blocking:bool = bool.not(an)
+  sleep:bool = bool.and(conflict,blocking)
+  next:u64 = select(conflict,none,ar)
+  eagain:u64 = const() {"value":18446744073709551605}
+  rc:u64 = select(conflict,eagain,none)
+  branch sleep unsupported() publish(ac,ad,next,rc)
+block publish(pc:mutbuf,pd:u64,pv:u64,pr:u64)
+  at:usize = call(pd) {"function":"lock_position"}
+  written:u32 = call(pc,at,pv) {"function":"uc_frame_write_word"}
+  ret(pr)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block unsupported()
+  eop:u64 = const() {"value":18446744073709551521}
+  ret(eop)
+block error(errno:u64)
+  ret(errno)
+end
+fn lock_position(object:u64) -> (usize) effects(trap) entry(start)
+block start(object:u64)
+  base:u64 = const() {"value":119496}
+  stride:u64 = const() {"value":8}
+  offset:u64 = int.mul.wrap(object,stride)
+  location:u64 = int.add.wrap(base,offset)
+  index:usize = int.cast(location) {"mode":"wrap"}
+  ret(index)
+end
+fn lock_inode(c:mutbuf,object:u64) -> (u64) effects(read,trap) entry(start)
+block start(c:mutbuf,object:u64)
+  desc:u64 = call(object) {"function":"lc_ofd_base"}
+  first:u64 = const() {"value":70120}
+  location:u64 = int.add.wrap(first,desc)
+  at:usize = int.cast(location) {"mode":"wrap"}
+  inode:u64 = call(c,at) {"function":"uc_frame_read_frame"}
+  ret(inode)
+end
+fn lock_conflicts(c:mutbuf,owner:u64,inode:u64) -> (u64) effects(read,trap) entry(start)
+block start(c:mutbuf,owner:u64,inode:u64)
+  first:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  jump scan(c,owner,inode,first,zero,zero,zero)
+block scan(sc:mutbuf,so:u64,si:u64,sd:u64,ss:u64,sx:u64,sr:u64)
+  eight:u64 = const() {"value":8}
+  more:bool = compare.le(sd,eight)
+  branch more record(sc,so,si,sd,ss,sx,sr) complete(sr)
+block record(rc:mutbuf,ro:u64,ri:u64,rd:u64,rs:u64,rx:u64,rr:u64)
+  at:usize = call(rd) {"function":"lock_position"}
+  mode:u64 = call(rc,at) {"function":"uc_frame_read_frame"}
+  none:u64 = const() {"value":0}
+  empty:bool = compare.eq(mode,none)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(rd,one)
+  branch empty scan(rc,ro,ri,next,rs,rx,rr) verify(rc,ro,ri,rd,rs,rx,rr,mode,next)
+block verify(vc:mutbuf,vo:u64,vi:u64,vd:u64,vs:u64,vx:u64,vr:u64,vm:u64,vn:u64)
+  id:u64 = call(vc,vd) {"function":"lock_inode"}
+  max:u64 = const() {"value":2}
+  vacant:u64 = const() {"value":0}
+  live:bool = compare.ne(id,vacant)
+  legal:bool = compare.le(vm,max)
+  valid:bool = bool.and(live,legal)
+  exclusive:bool = compare.eq(vm,max)
+  busy:u64 = select(exclusive,vs,vx)
+  restricted:u64 = bit.and(id,busy)
+  clean:bool = compare.eq(restricted,vacant)
+  good:bool = bool.and(valid,clean)
+  seen:u64 = bit.or(vs,id)
+  ex_id:u64 = select(exclusive,id,vacant)
+  excl:u64 = bit.or(vx,ex_id)
+  same:bool = compare.eq(id,vi)
+  other:bool = compare.ne(vd,vo)
+  relevant:bool = bool.and(same,other)
+  held:u64 = select(relevant,vm,vr)
+  branch good scan(vc,vo,vi,vn,seen,excl,held) internal()
+block complete(other_mode:u64)
+  ret(other_mode)
+block internal()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
+fn lock_retire(raw:mutbuf,c:mutbuf,number:u64,status:u32) -> (u32) effects(read,write,trap) entry(start)
+block start(raw:mutbuf,c:mutbuf,number:u64,status:u32)
+  low:u64 = const() {"value":4294967295}
+  nr:u64 = bit.and(number,low)
+  close:u64 = const() {"value":3}
+  close_range:u64 = const() {"value":436}
+  dup2:u64 = const() {"value":33}
+  dup3:u64 = const() {"value":292}
+  a:bool = compare.eq(nr,close)
+  b:bool = compare.eq(nr,close_range)
+  d:bool = compare.eq(nr,dup2)
+  e:bool = compare.eq(nr,dup3)
+  closing:bool = bool.or(a,b)
+  replacing:bool = bool.or(d,e)
+  possible:bool = bool.or(closing,replacing)
+  ok:u32 = const() {"value":0}
+  good:bool = compare.eq(status,ok)
+  inspect:bool = bool.and(possible,good)
+  branch inspect response(raw,c,status) done(status)
+block response(rr:mutbuf,rc:mutbuf,rs:u32)
+  rax:usize = const() {"value":112}
+  result:u64 = call(rr,rax) {"function":"uc_frame_read_frame"}
+  limit:u64 = const() {"value":8}
+  success:bool = compare.lt(result,limit)
+  first:u64 = const() {"value":1}
+  branch success scan(rc,rs,first) done(rs)
+block scan(sc:mutbuf,ss:u32,sd:u64)
+  eight:u64 = const() {"value":8}
+  more:bool = compare.le(sd,eight)
+  branch more check(sc,ss,sd) done(ss)
+block check(cc:mutbuf,cs:u32,cd:u64)
+  inode:u64 = call(cc,cd) {"function":"lock_inode"}
+  empty:u64 = const() {"value":0}
+  released:bool = compare.eq(inode,empty)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(cd,one)
+  branch released reset(cc,cs,cd,next,empty) scan(cc,cs,next)
+block reset(wc:mutbuf,ws:u32,wd:u64,wn:u64,wz:u64)
+  at:usize = call(wd) {"function":"lock_position"}
+  written:u32 = call(wc,at,wz) {"function":"uc_frame_write_word"}
+  jump scan(wc,ws,wn)
+block done(value:u32)
+  ret(value)
+end

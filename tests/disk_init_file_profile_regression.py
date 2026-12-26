@@ -14,7 +14,7 @@ import test_disk_init_file_lifetime as lifetime
 import test_disk_init_file_create as create
 from build_disk_init_credential_queries import require
 
-PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs")
+PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock")
 
 
 def workloads(profile="file-create"):
@@ -31,6 +31,9 @@ def workloads(profile="file-create"):
     if stage >= 3:
         import test_disk_init_statfs as statfs
         result["statfs"] = statfs.workload
+    if stage >= 4:
+        import test_disk_init_flock as flock
+        result["flock"] = flock.workload
     return result
 
 
@@ -49,6 +52,11 @@ def host_checks(library, profile="file-create"):
     if stage >= 3:
         import test_disk_init_statfs as statfs
         latest = statfs.host_checks(library)
+        latest["retained"] = nested
+        nested = latest
+    if stage >= 4:
+        import test_disk_init_flock as flock
+        latest = flock.host_checks(library)
         latest["retained"] = nested
         nested = latest
     return nested
