@@ -264,6 +264,8 @@ def campaign(compiler, wrapper, gate, entry, syscall, output, replay, profile=No
     reference = linux_reference(blocking)
     if blocking:
         reference["collect_options"] = 0
+    if hasattr(impl, "pipe_reference"):
+        reference["pipe"] = impl.pipe_reference()
     require(digest(wrapper.read_bytes()) == QEMU, "QEMU identity")
     archive, summary = output / "captures.bin.xz", output / "summary.json"
     if replay:

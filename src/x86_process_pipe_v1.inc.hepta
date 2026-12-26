@@ -1,0 +1,160 @@
+fn f22(frame:u64,pid:u64,number:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64,pid:u64,number:u64)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  first:u64 = const() {"value":4195904}
+  second:u64 = const() {"value":4195912}
+  is_first:bool = compare.eq(pid,one)
+  table:u64 = select(is_first,first,second)
+  peer:u64 = select(is_first,second,first)
+  di:u64 = const() {"value":72}
+  si:u64 = const() {"value":80}
+  dx:u64 = const() {"value":88}
+  ap:u64 = int.add.wrap(frame,di)
+  bp:u64 = int.add.wrap(frame,si)
+  cp:u64 = int.add.wrap(frame,dx)
+  a:u64 = x86.atomic.cmpxchg64(ap,zero,zero)
+  b:u64 = x86.atomic.cmpxchg64(bp,zero,zero)
+  c:u64 = x86.atomic.cmpxchg64(cp,zero,zero)
+  pipe:u64 = const() {"value":293}
+  create:bool = compare.eq(number,pipe)
+  branch create open(a,b,table,zero) find(table,peer,number,a,b,c,zero,one)
+block open(out:u64,flags:u64,addr:u64,z:u64)
+  user:u64 = const() {"value":1073746032}
+  mode:u64 = const() {"value":2048}
+  valid:bool = compare.eq(flags,mode)
+  branch valid check(out,user,addr,z) invalid()
+block check(to:u64,base:u64,self:u64,nil:u64)
+  writable:bool = compare.eq(to,base)
+  branch writable allocate(to,self,nil) fault()
+block allocate(dst:u64,slot:u64,empty:u64)
+  both:u64 = const() {"value":3}
+  old:u64 = x86.atomic.cmpxchg64(slot,empty,both)
+  free:bool = compare.eq(old,empty)
+  branch free publish(dst,empty) busy()
+block publish(target:u64,blank:u64)
+  pair:u64 = const() {"value":17179869187}
+  prior:u64 = x86.atomic.cmpxchg64(target,blank,blank)
+  seen:u64 = x86.atomic.cmpxchg64(target,prior,pair)
+  ok:bool = compare.eq(seen,prior)
+  branch ok done(blank) fault()
+block find(at:u64,other:u64,n:u64,fd:u64,buf:u64,size:u64,nothing:u64,unit:u64)
+  three:u64 = const() {"value":3}
+  four:u64 = const() {"value":4}
+  two:u64 = const() {"value":2}
+  reader:bool = compare.eq(fd,three)
+  writer:bool = compare.eq(fd,four)
+  recognized:bool = bool.or(reader,writer)
+  mask:u64 = select(reader,unit,two)
+  keep:u64 = select(reader,two,unit)
+  current:u64 = x86.atomic.cmpxchg64(at,nothing,nothing)
+  access:u64 = bit.and(current,mask)
+  live:bool = compare.eq(access,mask)
+  allowed:bool = bool.and(recognized,live)
+  foreign:u64 = x86.atomic.cmpxchg64(other,nothing,nothing)
+  endpoints:u64 = bit.or(current,foreign)
+  closing:bool = compare.eq(n,three)
+  branch allowed route(at,current,keep,closing,n,reader,writer,buf,size,endpoints,nothing,unit) badfd()
+block route(where:u64,was:u64,retain:u64,close:bool,nr:u64,read:bool,write:bool,ptr:u64,len:u64,remote:u64,off:u64,on:u64)
+  branch close release(where,was,retain,off) mode(nr,read,write,ptr,len,remote,off,on)
+block release(p:u64,w:u64,k:u64,rc:u64)
+  new:u64 = bit.and(w,k)
+  before:u64 = x86.atomic.cmpxchg64(p,w,new)
+  changed:bool = compare.eq(before,w)
+  branch changed done(rc) badfd()
+block mode(sys:u64,rd:bool,wr:bool,mem:u64,bytes:u64,them:u64,nul:u64,single:u64)
+  load:bool = compare.eq(sys,nul)
+  save:bool = compare.eq(sys,single)
+  canread:bool = bool.and(load,rd)
+  canwrite:bool = bool.and(save,wr)
+  known:bool = bool.or(canread,canwrite)
+  branch known count(mem,bytes,them,canwrite,nul) badfd()
+block count(buffer:u64,extent:u64,opposite:u64,send:bool,zz:u64)
+  noop:bool = compare.eq(extent,zz)
+  branch noop done(zz) size_check(buffer,extent,opposite,send)
+block size_check(address:u64,amount:u64,partner:u64,give:bool)
+  width:u64 = const() {"value":8}
+  exact:bool = compare.eq(amount,width)
+  branch exact map(address,partner,give) invalid()
+block map(arg:u64,side:u64,op:bool)
+  page:u64 = const() {"value":1073746032}
+  mapped:bool = compare.eq(arg,page)
+  branch mapped transfer(arg,side,op) fault()
+block transfer(data:u64,opposite_fd:u64,direction:bool)
+  off_value:u64 = const() {"value":0}
+  on_value:u64 = const() {"value":1}
+  action:u64 = select(direction,on_value,off_value)
+  result:u64 = call(data,opposite_fd,action) {"function":"f23"}
+  ret(result)
+block done(value:u64)
+  ret(value)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block busy()
+  emfile:u64 = const() {"value":18446744073709551592}
+  ret(emfile)
+block badfd()
+  ebadf:u64 = const() {"value":18446744073709551607}
+  ret(ebadf)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
+fn f23(data:u64,peer:u64,write:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(data:u64,peer:u64,write:u64)
+  z:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  flag:u64 = const() {"value":4195920}
+  word:u64 = const() {"value":4195928}
+  used:u64 = x86.atomic.cmpxchg64(flag,z,z)
+  full:bool = compare.eq(used,one)
+  send:bool = compare.eq(write,one)
+  branch send put(data,peer,flag,word,z,one,full) get(data,peer,flag,word,z,one,two,full)
+block put(src:u64,readers:u64,at:u64,to:u64,empty:u64,mark:u64,occupied:bool)
+  matches:u64 = bit.and(readers,mark)
+  live:bool = compare.eq(matches,mark)
+  branch live available(src,at,to,empty,mark,occupied) broken()
+block available(from:u64,p:u64,dst:u64,nil:u64,set:u64,busy:bool)
+  branch busy again() save(from,p,dst,nil,set)
+block save(inptr:u64,index:u64,item:u64,blank:u64,yes:u64)
+  value:u64 = x86.atomic.cmpxchg64(inptr,blank,blank)
+  old:u64 = x86.atomic.cmpxchg64(item,blank,value)
+  room:bool = compare.eq(old,blank)
+  branch room publish(index,blank,yes) fault()
+block publish(slot:u64,prior:u64,next:u64)
+  seen:u64 = x86.atomic.cmpxchg64(slot,prior,next)
+  changed:bool = compare.eq(seen,prior)
+  branch changed done() fault()
+block get(out:u64,writers:u64,where:u64,storage:u64,off:u64,on:u64,mask:u64,ready:bool)
+  branch ready load(out,where,storage,off,on) missing(writers,mask,off)
+block missing(table:u64,bit:u64,nothing:u64)
+  open:u64 = bit.and(table,bit)
+  end_of_file:bool = compare.eq(open,nothing)
+  branch end_of_file eof(nothing) again()
+block load(user:u64,indicator:u64,loc:u64,zero:u64,unit:u64)
+  payload:u64 = x86.atomic.cmpxchg64(loc,zero,zero)
+  previous:u64 = x86.atomic.cmpxchg64(user,zero,zero)
+  before:u64 = x86.atomic.cmpxchg64(user,previous,payload)
+  valid:bool = compare.eq(before,previous)
+  branch valid clear(indicator,loc,payload,zero,unit) fault()
+block clear(count:u64,address:u64,expected:u64,nul:u64,single:u64)
+  returned:u64 = x86.atomic.cmpxchg64(address,expected,nul)
+  exact:bool = compare.eq(returned,expected)
+  branch exact publish(count,single,nul) fault()
+block eof(n:u64)
+  ret(n)
+block again()
+  eagain:u64 = const() {"value":18446744073709551605}
+  ret(eagain)
+block broken()
+  epipe:u64 = const() {"value":18446744073709551584}
+  ret(epipe)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block done()
+  length:u64 = const() {"value":8}
+  ret(length)
+end

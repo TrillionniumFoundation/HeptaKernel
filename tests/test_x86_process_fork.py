@@ -92,7 +92,10 @@ def verify(raw, key, profile=None):
             calls += [0x400000 + pid * 4096, number, rc, 0x2010000 + pid * 256]
     calls += [0x402000, 231, 0, 0x22010200, 0x401000, 61, 2, 0x23010100,
               0x401000, 61, neg(10), 0x23010100]
-    words[288:360] = calls
+    if hasattr(impl, "pipe_calls"):
+        impl.pipe_calls(words, calls)
+    else:
+        words[288:360] = calls
     for i in range(impl.TICKS):
         task, generation = (1, 4 + i//2) if i % 2 else (2, 3 + i//2)
         words[384 + i] = generation << 24 | 1 << 16 | task << 8
