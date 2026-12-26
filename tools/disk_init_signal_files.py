@@ -156,6 +156,10 @@ OBJECTS = {
                     "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
                     "a2d5bcd779b8cf660aecec7d1e1cf61b6e35f010b3f134e5c9c50c0c73f4570d",
                     "055434e780308105cc8be02d60d57aca615c3eadc516745666f4aa43fc8f775b"),
+    "sysfs": ("9430c49dee67b3b8e784d32c3f39296446527808685b481e53cb1c4b7d7b0847",
+                    "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
+                    "a2d5bcd779b8cf660aecec7d1e1cf61b6e35f010b3f134e5c9c50c0c73f4570d",
+                    "bca90360d4a50d6e7bbd52c4d0e26a20494ebe276ea61347654a8c7eecd5feb3"),
 }
 
 
@@ -305,6 +309,9 @@ def source(profile="mknod"):
     if stage >= 46:
         import build_disk_init_lockall as lockall
         pair = lockall.augment(*pair)
+    if stage >= 47:
+        import build_disk_init_sysfs as sysfs
+        pair = sysfs.augment(*pair)
     return pair
 
 
