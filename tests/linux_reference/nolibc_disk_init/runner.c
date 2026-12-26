@@ -13,7 +13,13 @@
 #define has_gettid 1
 #define is_nolibc 1
 
-__asm__(".text\n.globl _start\n_start:\n"
+#ifdef IO_CASES
+#include "io.h"
+#else
+#define IO_START ""
+#endif
+
+__asm__(".text\n.globl _start\n_start:\n" IO_START
         "andq $-16,%rsp\ncall run_selected\nmov %eax,%edi\n"
         "mov $60,%eax\nsyscall\nud2\n");
 
@@ -71,10 +77,24 @@ static inline long checked(long value, int *err)
 int run_selected(void)
 {
     unsigned int result = 0;
+#ifdef IO_CASES
+    char stat_buf[144];
+    volatile unsigned long *names = (volatile unsigned long *)0x600000;
+    names[0] = 0x6168706c61UL;
+    names[1] = 0x61746562UL;
+    (void)_syscall(3, 0);
+    (void)_syscall(3, 1);
+    if (_syscall(2, names, 2) != 0 || _syscall(2, names + 1, 2) != 1)
+        return 0xaa;
+#endif
     for (int i = START; i < START + 4; ++i) {
         int err = 0, status = 2, tmp = 0;
         switch (i) {
+#ifdef IO_CASES
+#include "io.inc"
+#else
 #include "cases.inc"
+#endif
         }
         result |= (unsigned int)status << (2 * (i - START));
     }

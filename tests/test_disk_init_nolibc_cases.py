@@ -24,28 +24,31 @@ UPSTREAM = "2fb61a6e72678aa591db00944019fda6516379d910bfeac943509580cf2b036b"
 EXCERPT = "c046fac16f231468e9a66b37cd9db243740108cab65d2931e38f496657af76f8"
 LINES = (1615,1616,1617,1618,1619,1636,1639,1641,1643,1646,
          1663,1679,1680,1683,1695,1702,1709,1710,1711,1712)
+IO_LINES = (1620,1621,1622,1637,1638,1645,1676,1677,1678,1684,1685,1686,1688,1703,1705,1707)
+IO_EXCERPT = "7b373a1afcf61b5619baa4340f8d4076e0e0eaa096e7c47308c1f230047c7242"
 STATES = ("PASS", "FAIL", "SKIP", "UNSUPPORTED")
 
 
-def cases(source):
-    selected = b"".join((SOURCE / "cases.inc").read_bytes().splitlines(keepends=True)[2:])
-    require(digest(selected) == EXCERPT, "case expressions changed")
+def cases(source, io=False):
+    excerpt, lines_wanted = (IO_EXCERPT, IO_LINES) if io else (EXCERPT, LINES)
+    selected = b"".join((SOURCE / ("io.inc" if io else "cases.inc")).read_bytes().splitlines(keepends=True)[2:])
+    require(digest(selected) == excerpt, "case expressions changed")
     if source:
         raw = source.read_bytes()
         require(digest(raw) == UPSTREAM, "wrong nolibc-test.c")
         lines = raw.splitlines(keepends=True)
-        require(b"".join(lines[i-1] for i in LINES) == selected, "source line mismatch")
+        require(b"".join(lines[i-1] for i in lines_wanted) == selected, "source line mismatch")
     ids = re.findall(r"CASE_TEST\((\w+)\)", selected.decode("ascii"))
-    require(len(set(ids)) == len(ids) == len(LINES) == 20, "case inventory")
+    require(len(set(ids)) == len(ids) == len(lines_wanted), "case inventory")
     return ids
 
 
-def program(folder, ids, start):
+def program(folder, ids, start, io=False):
     (folder / "ids.h").write_text("enum { " + ", ".join("id_" + v for v in ids) + " };\n")
     code = run("cc", "-S", "-Os", "-m64", "-ffreestanding", "-nostdinc", "-fno-stack-protector",
                "-fno-pie", "-fno-jump-tables", "-fno-asynchronous-unwind-tables", "-mgeneral-regs-only",
                "-mno-red-zone", "-fcf-protection=none", "-Wall", "-Wextra", "-Werror",
-               "-DSTART=" + str(start), "-I", folder, SOURCE / "runner.c", "-o", "-").decode()
+               *(["-DIO_CASES"] if io else []), "-DSTART=" + str(start), "-I", folder, SOURCE / "runner.c", "-o", "-").decode()
     disk = guest.assemble(folder, code)
     binary = fixture.init_elf((folder / "init.bin").read_bytes())
     require(binary == disk[13*4096:13*4096+len(binary)], "disk ELF differs")
@@ -60,8 +63,9 @@ def decode(value):
     return [STATES[(value >> shift) & 3] for shift in range(0, 8, 2)]
 
 
-def exercise(build, output, wrapper, source, replay):
-    ids = cases(source)
+def exercise(build, output, wrapper, source, replay, io=False):
+    ids = cases(source, io)
+    lines = IO_LINES if io else LINES
     report = strict_json((build / "report.json").read_bytes())
     require(report["status"] == "PASS", "unverified kernel build")
     if not replay:
@@ -76,13 +80,16 @@ def exercise(build, output, wrapper, source, replay):
                 shutil.copyfile(build / filename, folder / filename)
             require(digest((folder / filename).read_bytes()) == report[key], "kernel identity")
         with TemporaryDirectory(dir=output.parent) as stage:
-            code, disk, target = program(Path(stage), ids, start)
+            code, disk, target = program(Path(stage), ids, start, io)
             before = digest(target.read_bytes())
             retained = folder / "init"
             if not replay:
                 retained.write_bytes(target.read_bytes())
             require(retained.read_bytes() == target.read_bytes(), "changed workload")
-            proc = subprocess.run([target], capture_output=True, timeout=10)
+            if io:
+                for name in ("alpha", "beta"):
+                    (Path(stage) / name).touch(exist_ok=False)
+            proc = subprocess.run([target], cwd=stage, capture_output=True, timeout=10)
             require(not proc.stderr and not proc.stdout and before == digest(target.read_bytes()),
                     "host output or ELF drift")
         images.append(before)
@@ -104,7 +111,7 @@ def exercise(build, output, wrapper, source, replay):
     rows = []
     for i, name in enumerate(ids):
         group, pos = divmod(i, 4)
-        rows.append(dict(id=name, line=LINES[i], linux=groups[group][3][pos],
+        rows.append(dict(id=name, line=lines[i], linux=groups[group][3][pos],
                          pc=results[group*2][pos], q35=results[group*2+1][pos]))
     result = dict(kernel_sha256=report["image_sha256"], upstream_sha256=UPSTREAM,
                   host_release=platform.release(), elf_sha256=images, cases=rows,
@@ -124,9 +131,10 @@ if __name__ == "__main__":
     parser.add_argument("--qemu", type=Path, required=True)
     parser.add_argument("--linux-source", type=Path, help="compare against pinned upstream nolibc-test.c")
     parser.add_argument("--replay", action="store_true")
+    parser.add_argument("--io", action="store_true", help="use the separate descriptor and signal probes")
     opts = parser.parse_args()
     rows = exercise(opts.build.resolve(strict=True), opts.output.resolve(),
-                    opts.qemu.resolve(strict=True), opts.linux_source, opts.replay)
+                    opts.qemu.resolve(strict=True), opts.linux_source, opts.replay, opts.io)
     failures = [row for row in rows if not (row["linux"] == row["pc"] == row["q35"] == "PASS")]
-    print(json.dumps(dict(fresh_boots=0 if opts.replay else 10, cases=len(rows), differences=failures)))
+    print(json.dumps(dict(fresh_boots=0 if opts.replay else len(rows)//2, cases=len(rows), differences=failures)))
     sys.exit(2 if failures else 0)
