@@ -18,12 +18,13 @@ from runtime103_qmp_binding import require, strict_json
 TEXT = '81e0fd62258e1cf393558a3ebff6dcb7157de98d2b3d39369a859096723fd6bd'
 
 
-def bind(output):
-    binding = partial(seeded.image_binding, profile='contract', text=TEXT, providers=stack.CONTRACT_PROVIDERS,
-                      bss_size=90144, bss_end='owner_boot_end', layout=contract.layout)
+def bind(output, *, profile='contract', text=TEXT, providers=stack.CONTRACT_PROVIDERS,
+         layout=contract.layout, extra_modules=()):
+    binding = partial(seeded.image_binding, profile=profile, text=text, providers=providers,
+                      bss_size=90144, bss_end='owner_boot_end', layout=layout)
     extra = ('allocator', 'pagejob', *contract.apic.idt.temporary.registers.memory.CORE, 'bootctx',
-             'regs', 'live', *contract.apic.idt.sources(), *contract.apic.sources(), 'contract')
-    driver, built = transition.bind(output, extra=extra, text=TEXT, image_binding=binding)
+             'regs', 'live', *contract.apic.idt.sources(), *contract.apic.sources(), 'contract', *extra_modules)
+    driver, built = transition.bind(output, extra=extra, text=text, image_binding=binding)
     data = built['binding']
     names = data['symbols']
     reader = driver.evidence
