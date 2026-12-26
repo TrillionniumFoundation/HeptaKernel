@@ -91,7 +91,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "cachestat": (9965, 960),
                "file_attr": (8726, 346),
                "file_attr_path": (5841, 675),
-               "listmount": (8786, 159)}
+               "listmount": (8786, 159),
+               "statmount": (6628, 330)}
 
 
 def extra_programs(selection):
