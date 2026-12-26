@@ -27,12 +27,12 @@ SEQUENCE = ('owner_terminal_leave', 'owner_terminal_control', 'f5', 'owner_termi
 TEXT = 'da8f1e96e185e47c7636601b80ec1a09f2db41ef65a14ce569cefdd67b43989b'
 
 
-def bind(output):
+def bind(output, *, extra=(), expected_text=TEXT):
     tools = {'objdump': {'path': shutil.which('objdump')}}
-    driver, built = deferred.bind(output, tools, additional=('publish', 'terminal'))
+    driver, built = deferred.bind(output, tools, additional=('publish', 'terminal', *extra))
     binding = built['binding']
     section, = (s for s in binding['immutable_sections'] if s['name'] == '.text')
-    require(hashlib.sha256(bytes.fromhex(section['hex'])).hexdigest() == TEXT,
+    require(hashlib.sha256(bytes.fromhex(section['hex'])).hexdigest() == expected_text,
             'unexpected terminal guest code')
     names = binding['symbols']
     terminal.layout(names)
@@ -63,13 +63,13 @@ def command(driver, built, qemu, board, folder, fd):
     return cmd
 
 
-def launch(driver, built, qemu, board, folder):
+def launch(driver, built, qemu, board, folder, *, command_fn=command, finish_phase=6):
     folder.mkdir()
     names = built['binding']['symbols']
     parent, child = socket.socketpair()
     poll = f"xp /1gx {names['owner_lease_phase']:#x}"
     fd = child.fileno()
-    cmd = command(driver, built, qemu, board, folder, fd)
+    cmd = command_fn(driver, built, qemu, board, folder, fd)
     machine = dict(board=board, image=built['image'], command=cmd, fd=fd,
                    started_monotonic_ns=time.monotonic_ns(), poll_commands=[poll], snapshots=[])
     monitor = process = None
@@ -85,7 +85,7 @@ def launch(driver, built, qemu, board, folder):
         while True:
             require(process.poll() is None, 'early guest exit')
             phase, = physical_words(poll, monitor.human(poll))
-            if phase == 6:
+            if phase == finish_phase:
                 break
             require(phase != 4 and time.monotonic() < deadline, 'terminal quarantine or timeout')
             time.sleep(.05)
@@ -178,12 +178,13 @@ def terminal_trace(driver, built, raw, generation, halted, msr, ticks):
     return trace
 
 
-def physical(driver, built, snapshot, raw):
+def physical(driver, built, snapshot, raw, *, jobs=None):
+    epoch, phase = (4, 6) if jobs is None else (8, 10)
     reader = driver.evidence
     names = built['binding']['symbols']
     cpu = reader.cpu_state(snapshot['cpu_text'])
     require((cpu['rip'], cpu['rsp'], cpu['hlt'], cpu['rax']) ==
-            (names['owner_terminal_after_halt'], names['stack64_top'], 1, 4), 'final halt state')
+            (names['owner_terminal_after_halt'], names['stack64_top'], 1, epoch), 'final halt state')
     require(cpu['rfl'] & 0x600 == 0 and cpu['cs'] == 24 and cpu['ss'] == 16 and
             cpu['cpl'] == cpu['smm'] == 0 and cpu['gs_base'] == names['irq_dispatch_slot'],
             'final control state')
@@ -214,7 +215,7 @@ def physical(driver, built, snapshot, raw):
             ('interrupt_count', 'actual_switches', 'captured_frames', 'native_owner_publications')),
             'terminal generation or counters')
     for key, value in {
-        'owner_epoch': 4, 'owner_lease_phase': 6, 'owner_lease_held': 0, 'owner_lease_failure_phase': 0,
+        'owner_epoch': epoch, 'owner_lease_phase': phase, 'owner_lease_held': 0, 'owner_lease_failure_phase': 0,
         'task0_frame': 0, 'task1_frame': 0, 'irq_dispatch_slot': 0,
         'task0_departures': 1, 'task1_departures': 1, 'owner_lease_prior': n - 1,
         'owner_lease_selected_cell': names['task1_frame'], 'owner_lease_free_expected': 2,
@@ -229,8 +230,9 @@ def physical(driver, built, snapshot, raw):
                                names['active_task'], names['task0_frame'], names['task1_frame'],
                                0, 1, names['task0_stack_top'], names['task1_stack_top'])
     require(read('owner_registration', 80) == registration, 'registration changed')
-    trace = terminal_trace(driver, built, raw, n, cpu, word('saved_apic_msr'),
-                           int.from_bytes(read('expected_count', 4), 'little'))
+    args = (driver, built, raw, n, cpu, word('saved_apic_msr'),
+            int.from_bytes(read('expected_count', 4), 'little'))
+    trace = terminal_trace(*args) if jobs is None else jobs(*args, word, read)
     for task in (0, 1):
         top = names[f'task{task}_stack_top']
         require(word(top) == 0x23456789 and word(f'task{task}_stack') == 0x12345678 and
@@ -240,20 +242,23 @@ def physical(driver, built, snapshot, raw):
     return n
 
 
-def verify_machine(driver, built, qemu, board, folder):
+def verify_machine(driver, built, qemu, board, folder, *, command_fn=command, jobs=None):
     machine = strict_json((folder / 'machine.json').read_bytes())
     names = built['binding']['symbols']
     require(machine['board'] == board and machine['image'] == built['image'] and
             machine['returncode'] == 0 and machine['command'] ==
-            command(driver, built, qemu, board, folder, machine['fd']), 'machine identity')
+            command_fn(driver, built, qemu, board, folder, machine['fd']), 'machine identity')
     require(machine['poll_commands'] == [f"xp /1gx {names['owner_lease_phase']:#x}"] and
             all(not driver.read(machine[k]) for k in ('debug', 'stdout', 'stderr')), 'machine diagnostics')
     protocol = driver.evidence.qmp_binding(machine)
     snapshot, = machine['snapshots']
-    count = physical(driver, built, snapshot, driver.read(machine['hardware']))
-    return {'board': board, 'irq_publications': count, 'subsequent_irq_recaptures': count - 1,
+    count = physical(driver, built, snapshot, driver.read(machine['hardware']), jobs=jobs)
+    summary = {'board': board, 'irq_publications': count, 'subsequent_irq_recaptures': count - 1,
             'terminal_task': 1, 'control_stack_jump': True, 'dispatch_detached': True,
             'release_from_held': 3, 'released_epoch': 4, 'qmp': protocol}
+    if jobs is not None:
+        summary.update(fresh_jobs=2, later_released_epochs=[6, 8], stale_release_refusals=1)
+    return summary
 
 
 def campaign(output, qemu, compiler, verify):

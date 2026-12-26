@@ -1,0 +1,283 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0,f1)
+fn f0(slots:u64,token:u64,rip:u64,rsp:u64,entryip:u64,entrysp:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slots:u64,token:u64,rip:u64,rsp:u64,entryip:u64,entrysp:u64)
+  zero:u64 = const() {"value":0}
+  length:u64 = const() {"value":168}
+  maxslots:u64 = const() {"value":1073741424}
+  high:u64 = const() {"value":1073741824}
+  mask:u64 = const() {"value":15}
+  low:u64 = const() {"value":16384}
+  f:u64 = int.sub.wrap(slots,length)
+  fp:u64 = bit.or(f,entrysp)
+  remainder:u64 = bit.and(fp,mask)
+  aligned:bool = compare.eq(remainder,zero)
+  minf:bool = compare.gt(slots,length)
+  maxf:bool = compare.le(slots,maxslots)
+  minip:bool = compare.gt(entryip,zero)
+  maxip:bool = compare.lt(entryip,high)
+  minsp:bool = compare.gt(entrysp,low)
+  maxsp:bool = compare.lt(entrysp,f)
+  svalid:bool = bool.and(minf,maxf)
+  ivalid:bool = bool.and(minip,maxip)
+  pvalid:bool = bool.and(minsp,maxsp)
+  data:bool = bool.and(svalid,aligned)
+  target:bool = bool.and(ivalid,pvalid)
+  geometry:bool = bool.and(data,target)
+  branch geometry check(slots,token,rip,rsp,entryip,entrysp,f) fail()
+block check(s1:u64,t1:u64,i1:u64,p1:u64,ip1:u64,sp1:u64,fm1:u64)
+  nought:u64 = const() {"value":0}
+  five:u64 = const() {"value":5}
+  seven:u64 = const() {"value":7}
+  topa:u64 = const() {"value":288}
+  topb:u64 = const() {"value":296}
+  isa:bool = compare.eq(t1,five)
+  isb:bool = compare.eq(t1,seven)
+  valid:bool = bool.or(isa,isb)
+  branch valid task(s1,t1,i1,p1,ip1,sp1,fm1,nought,five,topa,topb,isa) fail()
+block task(s2:u64,t2:u64,i2:u64,p2:u64,ip2:u64,sp2:u64,fm2:u64,z2:u64,old2:u64,a2:u64,b2:u64,first:bool)
+  branch first owner(s2,t2,i2,p2,ip2,sp2,fm2,z2,z2,a2) owner(s2,t2,i2,p2,ip2,sp2,fm2,s2,old2,b2)
+block owner(s3:u64,t3:u64,i3:u64,p3:u64,ip3:u64,sp3:u64,fm3:u64,di3:u64,si3:u64,idx:u64)
+  z:u64 = const() {"value":0}
+  eight:u64 = const() {"value":8}
+  irq:u64 = const() {"value":128}
+  epoch:u64 = const() {"value":320}
+  failure:u64 = const() {"value":360}
+  span:u64 = const() {"value":160}
+  x:u64 = call(s3,z) {"function":"f2"}
+  y:u64 = call(s3,eight) {"function":"f2"}
+  callback:u64 = call(s3,irq) {"function":"f2"}
+  live:u64 = call(s3,epoch) {"function":"f2"}
+  error:u64 = call(s3,failure) {"function":"f2"}
+  stacktop:u64 = call(s3,idx) {"function":"f2"}
+  expected:u64 = int.add.wrap(sp3,span)
+  cells:u64 = bit.or(x,y)
+  inactive:u64 = bit.or(callback,error)
+  combined:u64 = bit.or(cells,inactive)
+  clear:bool = compare.eq(combined,z)
+  held:bool = compare.eq(live,t3)
+  top:bool = compare.eq(stacktop,expected)
+  present:bool = bool.and(clear,held)
+  exact:bool = bool.and(present,top)
+  branch exact frame(s3,t3,i3,p3,ip3,sp3,fm3,di3,si3) fail()
+block frame(s4:u64,t4:u64,i4:u64,p4:u64,ip4:u64,sp4:u64,fm4:u64,di4:u64,si4:u64)
+  csidx:u64 = const() {"value":128}
+  ssidx:u64 = const() {"value":152}
+  flagsidx:u64 = const() {"value":136}
+  wantcs:u64 = const() {"value":24}
+  wantss:u64 = const() {"value":16}
+  wantflags:u64 = const() {"value":2}
+  cs:u64 = call(fm4,csidx) {"function":"f2"}
+  ss:u64 = call(fm4,ssidx) {"function":"f2"}
+  flags:u64 = call(fm4,flagsidx) {"function":"f2"}
+  csok:bool = compare.eq(cs,wantcs)
+  ssok:bool = compare.eq(ss,wantss)
+  flagsok:bool = compare.eq(flags,wantflags)
+  segments:bool = bool.and(csok,ssok)
+  control:bool = bool.and(segments,flagsok)
+  fresh:u64 = call(fm4,i4,p4,di4,si4) {"function":"f3"}
+  successcode:u64 = const() {"value":1}
+  preserved:bool = compare.eq(fresh,successcode)
+  qualified:bool = bool.and(preserved,control)
+  branch qualified claim(s4,t4,i4,p4,ip4,sp4,fm4,di4,si4) fail()
+block claim(s5:u64,t5:u64,i5:u64,p5:u64,ip5:u64,sp5:u64,fm5:u64,di5:u64,si5:u64)
+  oldheld:u64 = const() {"value":0}
+  oldphase:u64 = const() {"value":1}
+  heldoffset:u64 = const() {"value":344}
+  phaseoffset:u64 = const() {"value":352}
+  heldptr:u64 = int.add.wrap(s5,heldoffset)
+  before:u64 = int.add.wrap(t5,oldphase)
+  observed:u64 = call(s5,phaseoffset) {"function":"f2"}
+  ready:bool = compare.eq(observed,before)
+  branch ready latch(s5,t5,i5,p5,ip5,sp5,fm5,di5,si5,heldptr,oldheld) fail()
+block latch(s6:u64,t6:u64,i6:u64,p6:u64,ip6:u64,sp6:u64,fm6:u64,di6:u64,si6:u64,address:u64,free:u64)
+  seen:u64 = x86.atomic.cmpxchg64(address,free,t6)
+  ok:bool = compare.eq(seen,free)
+  branch ok prepare(s6,t6,i6,p6,ip6,sp6,fm6,di6,si6) fail()
+block prepare(s7:u64,t7:u64,i7:u64,p7:u64,ip7:u64,sp7:u64,fm7:u64,di7:u64,si7:u64)
+  arg1:u64 = const() {"value":72}
+  arg2:u64 = const() {"value":80}
+  ipidx:u64 = const() {"value":120}
+  spidx:u64 = const() {"value":144}
+  diptr:u64 = int.add.wrap(fm7,arg1)
+  siptr:u64 = int.add.wrap(fm7,arg2)
+  ipptr:u64 = int.add.wrap(fm7,ipidx)
+  spptr:u64 = int.add.wrap(fm7,spidx)
+  ndi:u64 = x86.atomic.cmpxchg64(diptr,di7,s7)
+  nsi:u64 = x86.atomic.cmpxchg64(siptr,si7,t7)
+  nip:u64 = x86.atomic.cmpxchg64(ipptr,i7,ip7)
+  nsp:u64 = x86.atomic.cmpxchg64(spptr,p7,sp7)
+  diok:bool = compare.eq(ndi,di7)
+  siok:bool = compare.eq(nsi,si7)
+  ipok:bool = compare.eq(nip,i7)
+  spok:bool = compare.eq(nsp,p7)
+  args:bool = bool.and(diok,siok)
+  dest:bool = bool.and(ipok,spok)
+  prepared:bool = bool.and(args,dest)
+  branch prepared publish(s7,t7,fm7) fail()
+block publish(s8:u64,t8:u64,fm8:u64)
+  one:u64 = const() {"value":1}
+  poff:u64 = const() {"value":352}
+  pptr:u64 = int.add.wrap(s8,poff)
+  original:u64 = int.add.wrap(t8,one)
+  running:u64 = int.add.wrap(original,one)
+  prior:u64 = x86.atomic.cmpxchg64(pptr,original,running)
+  accepted:bool = compare.eq(prior,original)
+  branch accepted success(fm8) fail()
+block success(returned:u64)
+  _ = x86.fence.mfence()
+  ret(returned)
+block fail()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
+fn f1(slots:u64,token:u64,stack:u64,accepted:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slots:u64,token:u64,stack:u64,accepted:u64)
+  z:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  five:u64 = const() {"value":5}
+  seven:u64 = const() {"value":7}
+  mask:u64 = const() {"value":7}
+  maxslots:u64 = const() {"value":1073741424}
+  maxstack:u64 = const() {"value":1073741664}
+  rem:u64 = bit.and(slots,mask)
+  aligned:bool = compare.eq(rem,z)
+  nz:bool = compare.ne(slots,z)
+  bounded:bool = compare.le(slots,maxslots)
+  fits:bool = compare.le(stack,maxstack)
+  prior:bool = compare.eq(accepted,one)
+  first:bool = compare.eq(token,five)
+  second:bool = compare.eq(token,seven)
+  supported:bool = bool.or(first,second)
+  task:bool = bool.and(supported,prior)
+  address:bool = bool.and(aligned,nz)
+  limit:bool = bool.and(bounded,fits)
+  geometry:bool = bool.and(address,limit)
+  valid:bool = bool.and(geometry,task)
+  branch valid select(slots,token,stack,first) fail()
+block select(s:u64,t:u64,p:u64,a:bool)
+  ta:u64 = const() {"value":288}
+  tb:u64 = const() {"value":296}
+  pa:u64 = const() {"value":32}
+  pb:u64 = const() {"value":40}
+  branch a context(s,t,p,ta,pa) context(s,t,p,tb,pb)
+block context(s1:u64,t1:u64,p1:u64,topidx:u64,progressidx:u64)
+  span:u64 = const() {"value":160}
+  eidx:u64 = const() {"value":320}
+  heldidx:u64 = const() {"value":344}
+  phaseidx:u64 = const() {"value":352}
+  two:u64 = const() {"value":2}
+  zero:u64 = const() {"value":0}
+  epoch:u64 = call(s1,eidx) {"function":"f2"}
+  held:u64 = call(s1,heldidx) {"function":"f2"}
+  phase:u64 = call(s1,phaseidx) {"function":"f2"}
+  actualtop:u64 = call(s1,topidx) {"function":"f2"}
+  ticks:u64 = call(s1,progressidx) {"function":"f2"}
+  expectedtop:u64 = int.add.wrap(p1,span)
+  wanted:u64 = int.add.wrap(t1,two)
+  lease:bool = compare.eq(epoch,t1)
+  exact:bool = compare.eq(held,t1)
+  stage:bool = compare.eq(phase,wanted)
+  stackok:bool = compare.eq(actualtop,expectedtop)
+  ran:bool = compare.ne(ticks,zero)
+  current:bool = bool.and(lease,exact)
+  taskok:bool = bool.and(stage,stackok)
+  state:bool = bool.and(current,taskok)
+  allowed:bool = bool.and(state,ran)
+  branch allowed account(s1,progressidx,ticks,phase) fail()
+block account(s2:u64,index:u64,value:u64,phase2:u64)
+  nil:u64 = const() {"value":0}
+  stride:u64 = const() {"value":16}
+  lastidx:u64 = int.add.wrap(index,stride)
+  record:u64 = int.add.wrap(s2,lastidx)
+  previous:u64 = x86.atomic.cmpxchg64(record,nil,value)
+  saved:bool = compare.eq(previous,nil)
+  branch saved commit(s2,value,phase2) fail()
+block commit(s3:u64,count:u64,phase3:u64)
+  increment:u64 = const() {"value":1}
+  offset:u64 = const() {"value":352}
+  gate:u64 = int.add.wrap(s3,offset)
+  done:u64 = int.add.wrap(phase3,increment)
+  seen:u64 = x86.atomic.cmpxchg64(gate,phase3,done)
+  committed:bool = compare.eq(seen,phase3)
+  branch committed success(count) fail()
+block success(result:u64)
+  ret(result)
+block fail()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
+fn f2(ptr:u64,offset:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(ptr:u64,offset:u64)
+  zero:u64 = const() {"value":0}
+  address:u64 = int.add.wrap(ptr,offset)
+  observed:u64 = x86.atomic.cmpxchg64(address,zero,zero)
+  ret(observed)
+end
+fn f3(buffer:u64,oldrip:u64,oldrsp:u64,arg1:u64,arg2:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(buffer:u64,oldrip:u64,oldrsp:u64,arg1:u64,arg2:u64)
+  offset0:u64 = const() {"value":0}
+  value0:u64 = call(buffer,offset0) {"function":"f2"}
+  offset1:u64 = const() {"value":8}
+  value1:u64 = call(buffer,offset1) {"function":"f2"}
+  union1:u64 = bit.or(value0,value1)
+  offset2:u64 = const() {"value":16}
+  value2:u64 = call(buffer,offset2) {"function":"f2"}
+  union2:u64 = bit.or(union1,value2)
+  offset3:u64 = const() {"value":24}
+  value3:u64 = call(buffer,offset3) {"function":"f2"}
+  union3:u64 = bit.or(union2,value3)
+  offset4:u64 = const() {"value":32}
+  value4:u64 = call(buffer,offset4) {"function":"f2"}
+  union4:u64 = bit.or(union3,value4)
+  offset5:u64 = const() {"value":40}
+  value5:u64 = call(buffer,offset5) {"function":"f2"}
+  union5:u64 = bit.or(union4,value5)
+  offset6:u64 = const() {"value":48}
+  value6:u64 = call(buffer,offset6) {"function":"f2"}
+  union6:u64 = bit.or(union5,value6)
+  offset7:u64 = const() {"value":56}
+  value7:u64 = call(buffer,offset7) {"function":"f2"}
+  union7:u64 = bit.or(union6,value7)
+  offset8:u64 = const() {"value":64}
+  value8:u64 = call(buffer,offset8) {"function":"f2"}
+  union8:u64 = bit.or(union7,value8)
+  offset9:u64 = const() {"value":72}
+  value9:u64 = call(buffer,offset9) {"function":"f2"}
+  diff9:u64 = int.sub.wrap(value9,arg1)
+  union9:u64 = bit.or(union8,diff9)
+  offset10:u64 = const() {"value":80}
+  value10:u64 = call(buffer,offset10) {"function":"f2"}
+  diff10:u64 = int.sub.wrap(value10,arg2)
+  union10:u64 = bit.or(union9,diff10)
+  offset11:u64 = const() {"value":88}
+  value11:u64 = call(buffer,offset11) {"function":"f2"}
+  union11:u64 = bit.or(union10,value11)
+  offset12:u64 = const() {"value":96}
+  value12:u64 = call(buffer,offset12) {"function":"f2"}
+  union12:u64 = bit.or(union11,value12)
+  offset13:u64 = const() {"value":104}
+  value13:u64 = call(buffer,offset13) {"function":"f2"}
+  union13:u64 = bit.or(union12,value13)
+  offset14:u64 = const() {"value":112}
+  value14:u64 = call(buffer,offset14) {"function":"f2"}
+  union14:u64 = bit.or(union13,value14)
+  zero:u64 = const() {"value":0}
+  clear:bool = compare.eq(union14,zero)
+  branch clear labels(buffer,oldrip,oldrsp) fail()
+block labels(b:u64,ip:u64,sp:u64)
+  ripoffset:u64 = const() {"value":120}
+  rspoffset:u64 = const() {"value":144}
+  actualip:u64 = call(b,ripoffset) {"function":"f2"}
+  actualsp:u64 = call(b,rspoffset) {"function":"f2"}
+  expectedip:bool = compare.eq(actualip,ip)
+  expectedsp:bool = compare.eq(actualsp,sp)
+  same:bool = bool.and(expectedip,expectedsp)
+  branch same success() fail()
+block success()
+  one:u64 = const() {"value":1}
+  ret(one)
+block fail()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
