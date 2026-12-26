@@ -1,0 +1,394 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_boot_records)
+fn native_disk_init_boot_records(links:readbuf,image:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(links:readbuf,image:mutbuf)
+  bytes:usize = buffer.len(links)
+  inputs:usize = const() {"value":2184}
+  links_ok:bool = compare.eq(bytes,inputs)
+  length:usize = buffer.len(image)
+  extent:usize = const() {"value":2352}
+  output_ok:bool = compare.eq(length,extent)
+  shape:bool = bool.and(links_ok,output_ok)
+  branch shape validate(links,image) invalid()
+block validate(addresses:readbuf,target:mutbuf)
+  layout:bool = call(addresses) {"function":"boot_record_layout"}
+  branch layout vectors(addresses,target) invalid()
+block vectors(symbols:readbuf,storage:mutbuf)
+  ordered:bool = call(symbols) {"function":"boot_record_vectors"}
+  branch ordered publish(symbols,storage) invalid()
+block publish(roots:readbuf,records:mutbuf)
+  header:u32 = call(records) {"function":"boot_record_header"}
+  descriptors:u32 = call(roots,records) {"function":"boot_record_descriptors"}
+  table:u32 = call(roots,records) {"function":"boot_record_table"}
+  context:u32 = call(roots,records) {"function":"boot_record_context"}
+  written:u64 = const() {"value":2352}
+  ret(written)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
+fn boot_record_layout(symbols:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(symbols:readbuf)
+  low:u64 = const() {"value":1048576}
+  high:u64 = const() {"value":4194304}
+  kernel_at:usize = const() {"value":0}
+  kernel:u64 = call(symbols,kernel_at) {"function":"boot_record_load"}
+  kernel_expected:u64 = const() {"value":1048576}
+  kernel_ok:bool = compare.eq(kernel,kernel_expected)
+  limit_at:usize = const() {"value":8}
+  limit:u64 = call(symbols,limit_at) {"function":"boot_record_load"}
+  limit_expected:u64 = const() {"value":5054464}
+  limit_ok:bool = compare.eq(limit,limit_expected)
+  through_limit:bool = bool.and(kernel_ok,limit_ok)
+  gdt_at:usize = const() {"value":16}
+  gdt:u64 = call(symbols,gdt_at) {"function":"boot_record_load"}
+  gdt_expected:u64 = const() {"value":4194304}
+  gdt_ok:bool = compare.eq(gdt,gdt_expected)
+  through_gdt:bool = bool.and(through_limit,gdt_ok)
+  idt_at:usize = const() {"value":24}
+  idt:u64 = call(symbols,idt_at) {"function":"boot_record_load"}
+  idt_expected:u64 = const() {"value":4345856}
+  idt_ok:bool = compare.eq(idt,idt_expected)
+  through_idt:bool = bool.and(through_gdt,idt_ok)
+  tss_at:usize = const() {"value":32}
+  tss:u64 = call(symbols,tss_at) {"function":"boot_record_load"}
+  tss_expected:u64 = const() {"value":4349952}
+  tss_ok:bool = compare.eq(tss,tss_expected)
+  through_tss:bool = bool.and(through_idt,tss_ok)
+  fault_base_at:usize = const() {"value":40}
+  fault_base:u64 = call(symbols,fault_base_at) {"function":"boot_record_load"}
+  fault_base_expected:u64 = const() {"value":4444160}
+  fault_base_ok:bool = compare.eq(fault_base,fault_base_expected)
+  through_fault_base:bool = bool.and(through_tss,fault_base_ok)
+  fault_top_at:usize = const() {"value":48}
+  fault_top:u64 = call(symbols,fault_top_at) {"function":"boot_record_load"}
+  fault_top_expected:u64 = const() {"value":4460544}
+  fault_top_ok:bool = compare.eq(fault_top,fault_top_expected)
+  through_fault_top:bool = bool.and(through_fault_base,fault_top_ok)
+  irq_base_at:usize = const() {"value":56}
+  irq_base:u64 = call(symbols,irq_base_at) {"function":"boot_record_load"}
+  irq_base_expected:u64 = const() {"value":4722688}
+  irq_base_ok:bool = compare.eq(irq_base,irq_base_expected)
+  through_irq_base:bool = bool.and(through_fault_top,irq_base_ok)
+  irq_top_at:usize = const() {"value":64}
+  irq_top:u64 = call(symbols,irq_top_at) {"function":"boot_record_load"}
+  irq_top_expected:u64 = const() {"value":4984832}
+  irq_top_ok:bool = compare.eq(irq_top,irq_top_expected)
+  through_irq_top:bool = bool.and(through_irq_base,irq_top_ok)
+  callback_at:usize = const() {"value":72}
+  callback:u64 = call(symbols,callback_at) {"function":"boot_record_load"}
+  callback_start:bool = compare.ge(callback,low)
+  callback_end:bool = compare.lt(callback,high)
+  callback_ok:bool = bool.and(callback_start,callback_end)
+  through_callback:bool = bool.and(through_irq_top,callback_ok)
+  stack_at:usize = const() {"value":80}
+  stack:u64 = call(symbols,stack_at) {"function":"boot_record_load"}
+  stack_expected:u64 = const() {"value":4460544}
+  stack_ok:bool = compare.eq(stack,stack_expected)
+  through_stack:bool = bool.and(through_callback,stack_ok)
+  top_at:usize = const() {"value":88}
+  top:u64 = call(symbols,top_at) {"function":"boot_record_load"}
+  top_expected:u64 = const() {"value":4722688}
+  top_ok:bool = compare.eq(top,top_expected)
+  through_top:bool = bool.and(through_stack,top_ok)
+  context_at:usize = const() {"value":96}
+  context:u64 = call(symbols,context_at) {"function":"boot_record_load"}
+  context_expected:u64 = const() {"value":4984832}
+  context_ok:bool = compare.eq(context,context_expected)
+  through_context:bool = bool.and(through_top,context_ok)
+  timer_at:usize = const() {"value":104}
+  timer:u64 = call(symbols,timer_at) {"function":"boot_record_load"}
+  timer_start:bool = compare.ge(timer,low)
+  timer_end:bool = compare.lt(timer,high)
+  timer_ok:bool = bool.and(timer_start,timer_end)
+  through_timer:bool = bool.and(through_context,timer_ok)
+  state_at:usize = const() {"value":112}
+  state:u64 = call(symbols,state_at) {"function":"boot_record_load"}
+  state_expected:u64 = const() {"value":4986112}
+  state_ok:bool = compare.eq(state,state_expected)
+  through_state:bool = bool.and(through_timer,state_ok)
+  idtr_at:usize = const() {"value":120}
+  idtr:u64 = call(symbols,idtr_at) {"function":"boot_record_load"}
+  idtr_start:bool = compare.ge(idtr,low)
+  idtr_end:bool = compare.lt(idtr,high)
+  idtr_ok:bool = bool.and(idtr_start,idtr_end)
+  through_idtr:bool = bool.and(through_state,idtr_ok)
+  user_irq_at:usize = const() {"value":128}
+  user_irq:u64 = call(symbols,user_irq_at) {"function":"boot_record_load"}
+  user_irq_start:bool = compare.ge(user_irq,low)
+  user_irq_end:bool = compare.lt(user_irq,high)
+  user_irq_ok:bool = bool.and(user_irq_start,user_irq_end)
+  through_user_irq:bool = bool.and(through_idtr,user_irq_ok)
+  ret(through_user_irq)
+end
+fn boot_record_vectors(symbols:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(symbols:readbuf)
+  callback_at:usize = const() {"value":72}
+  callback:u64 = call(symbols,callback_at) {"function":"boot_record_load"}
+  user_irq_at:usize = const() {"value":128}
+  user_irq:u64 = call(symbols,user_irq_at) {"function":"boot_record_load"}
+  first:usize = const() {"value":136}
+  jump loop(symbols,first,callback,user_irq)
+block loop(links:readbuf,slot:usize,previous:u64,limit:u64)
+  bytes:usize = const() {"value":2184}
+  more:bool = compare.lt(slot,bytes)
+  branch more verify(links,slot,previous,limit) done()
+block verify(entries:readbuf,at:usize,low:u64,high:u64)
+  value:u64 = call(entries,at) {"function":"boot_record_load"}
+  after:bool = compare.lt(low,value)
+  before:bool = compare.lt(value,high)
+  valid:bool = bool.and(after,before)
+  width:usize = const() {"value":8}
+  next:usize = int.add.checked(at,width)
+  branch valid loop(entries,next,value,high) invalid()
+block invalid()
+  a:u64 = const() {"value":0}
+  refused:bool = compare.lt(a,a)
+  ret(refused)
+block done()
+  b:u64 = const() {"value":0}
+  accepted:bool = compare.eq(b,b)
+  ret(accepted)
+end
+fn boot_record_header(image:mutbuf) -> (u32) effects(write,trap) entry(start)
+block start(image:mutbuf)
+  start_word:usize = const() {"value":0}
+  flags_at:usize = const() {"value":4}
+  sum_at:usize = const() {"value":8}
+  magic:u32 = const() {"value":464367618}
+  flags:u32 = const() {"value":3}
+  sum:u32 = int.add.wrap(magic,flags)
+  base:u32 = const() {"value":0}
+  checksum:u32 = int.sub.wrap(base,sum)
+  first:u64 = int.cast(magic) {"mode":"wrap"}
+  options:u64 = int.cast(flags) {"mode":"wrap"}
+  last:u64 = int.cast(checksum) {"mode":"wrap"}
+  header_width:usize = const() {"value":4}
+  word:usize = const() {"value":8}
+  magic_saved:u32 = call(image,start_word,first,header_width) {"function":"boot_record_store"}
+  flags_saved:u32 = call(image,flags_at,options,header_width) {"function":"boot_record_store"}
+  checksum_saved:u32 = call(image,sum_at,last,header_width) {"function":"boot_record_store"}
+  segment_0:u64 = const() {"value":0}
+  segment_0_slot:usize = const() {"value":12}
+  segment_0_saved:u32 = call(image,segment_0_slot,segment_0,word) {"function":"boot_record_store"}
+  segment_1:u64 = const() {"value":58434644969848831}
+  segment_1_slot:usize = const() {"value":20}
+  segment_1_saved:u32 = call(image,segment_1_slot,segment_1,word) {"function":"boot_record_store"}
+  segment_2:u64 = const() {"value":58425848876826623}
+  segment_2_slot:usize = const() {"value":28}
+  segment_2_saved:u32 = call(image,segment_2_slot,segment_2,word) {"function":"boot_record_store"}
+  segment_3:u64 = const() {"value":49427445715107839}
+  segment_3_slot:usize = const() {"value":36}
+  segment_3_saved:u32 = call(image,segment_3_slot,segment_3,word) {"function":"boot_record_store"}
+  segment_4:u64 = const() {"value":0}
+  segment_4_slot:usize = const() {"value":44}
+  segment_4_saved:u32 = call(image,segment_4_slot,segment_4,word) {"function":"boot_record_store"}
+  segment_5:u64 = const() {"value":0}
+  segment_5_slot:usize = const() {"value":52}
+  segment_5_saved:u32 = call(image,segment_5_slot,segment_5,word) {"function":"boot_record_store"}
+  segment_6:u64 = const() {"value":0}
+  segment_6_slot:usize = const() {"value":60}
+  segment_6_saved:u32 = call(image,segment_6_slot,segment_6,word) {"function":"boot_record_store"}
+  segment_7:u64 = const() {"value":58531401993093119}
+  segment_7_slot:usize = const() {"value":68}
+  segment_7_saved:u32 = call(image,segment_7_slot,segment_7,word) {"function":"boot_record_store"}
+  segment_8:u64 = const() {"value":49532998831374335}
+  segment_8_slot:usize = const() {"value":76}
+  segment_8_saved:u32 = call(image,segment_8_slot,segment_8,word) {"function":"boot_record_store"}
+  ret(segment_8_saved)
+end
+fn boot_record_descriptors(symbols:readbuf,image:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(symbols:readbuf,image:mutbuf)
+  width:usize = const() {"value":2}
+  word:usize = const() {"value":8}
+  gdt_limit:u64 = const() {"value":71}
+  idt_limit:u64 = const() {"value":4095}
+  version:u64 = const() {"value":2}
+  kernel_at:usize = const() {"value":0}
+  kernel:u64 = call(symbols,kernel_at) {"function":"boot_record_load"}
+  limit_at:usize = const() {"value":8}
+  limit:u64 = call(symbols,limit_at) {"function":"boot_record_load"}
+  gdt_at:usize = const() {"value":16}
+  gdt:u64 = call(symbols,gdt_at) {"function":"boot_record_load"}
+  idt_at:usize = const() {"value":24}
+  idt:u64 = call(symbols,idt_at) {"function":"boot_record_load"}
+  tss_at:usize = const() {"value":32}
+  tss:u64 = call(symbols,tss_at) {"function":"boot_record_load"}
+  fault_base_at:usize = const() {"value":40}
+  fault_base:u64 = call(symbols,fault_base_at) {"function":"boot_record_load"}
+  fault_top_at:usize = const() {"value":48}
+  fault_top:u64 = call(symbols,fault_top_at) {"function":"boot_record_load"}
+  irq_base_at:usize = const() {"value":56}
+  irq_base:u64 = call(symbols,irq_base_at) {"function":"boot_record_load"}
+  irq_top_at:usize = const() {"value":64}
+  irq_top:u64 = call(symbols,irq_top_at) {"function":"boot_record_load"}
+  gdt_limit_slot:usize = const() {"value":84}
+  gdt_limit_saved:u32 = call(image,gdt_limit_slot,gdt_limit,width) {"function":"boot_record_store"}
+  gdtr:u64 = call(symbols,gdt_at) {"function":"boot_record_load"}
+  gdtr_slot:usize = const() {"value":86}
+  gdtr_saved:u32 = call(image,gdtr_slot,gdtr,word) {"function":"boot_record_store"}
+  idt_limit_slot:usize = const() {"value":94}
+  idt_limit_saved:u32 = call(image,idt_limit_slot,idt_limit,width) {"function":"boot_record_store"}
+  idtr:u64 = call(symbols,idt_at) {"function":"boot_record_load"}
+  idtr_slot:usize = const() {"value":96}
+  idtr_saved:u32 = call(image,idtr_slot,idtr,word) {"function":"boot_record_store"}
+  version_slot:usize = const() {"value":104}
+  version_saved:u32 = call(image,version_slot,version,word) {"function":"boot_record_store"}
+  kernel_slot:usize = const() {"value":112}
+  kernel_saved:u32 = call(image,kernel_slot,kernel,word) {"function":"boot_record_store"}
+  limit_slot:usize = const() {"value":120}
+  limit_saved:u32 = call(image,limit_slot,limit,word) {"function":"boot_record_store"}
+  gdt_slot:usize = const() {"value":128}
+  gdt_saved:u32 = call(image,gdt_slot,gdt,word) {"function":"boot_record_store"}
+  idt_slot:usize = const() {"value":136}
+  idt_saved:u32 = call(image,idt_slot,idt,word) {"function":"boot_record_store"}
+  tss_slot:usize = const() {"value":144}
+  tss_saved:u32 = call(image,tss_slot,tss,word) {"function":"boot_record_store"}
+  fault_base_slot:usize = const() {"value":152}
+  fault_base_saved:u32 = call(image,fault_base_slot,fault_base,word) {"function":"boot_record_store"}
+  fault_top_slot:usize = const() {"value":160}
+  fault_top_saved:u32 = call(image,fault_top_slot,fault_top,word) {"function":"boot_record_store"}
+  irq_base_slot:usize = const() {"value":168}
+  irq_base_saved:u32 = call(image,irq_base_slot,irq_base,word) {"function":"boot_record_store"}
+  irq_top_slot:usize = const() {"value":176}
+  irq_top_saved:u32 = call(image,irq_top_slot,irq_top,word) {"function":"boot_record_store"}
+  ret(irq_top_saved)
+end
+fn boot_record_table(symbols:readbuf,image:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(symbols:readbuf,image:mutbuf)
+  user_irq_at:usize = const() {"value":128}
+  user_irq:u64 = call(symbols,user_irq_at) {"function":"boot_record_load"}
+  first:usize = const() {"value":0}
+  jump loop(symbols,image,user_irq,first)
+block loop(links:readbuf,table:mutbuf,irq:u64,index:usize)
+  total:usize = const() {"value":256}
+  more:bool = compare.lt(index,total)
+  branch more select(links,table,irq,index) done()
+block select(inputs:readbuf,output:mutbuf,override:u64,vector:usize)
+  step:usize = const() {"value":8}
+  offset:usize = int.mul.checked(vector,step)
+  source:usize = const() {"value":136}
+  at:usize = int.add.checked(source,offset)
+  gate:u64 = call(inputs,at) {"function":"boot_record_load"}
+  target:usize = const() {"value":184}
+  position:usize = int.add.checked(target,offset)
+  handler:u64 = call(vector,gate,override) {"function":"boot_record_handler"}
+  saved:u32 = call(output,position,handler,step) {"function":"boot_record_store"}
+  one:usize = const() {"value":1}
+  next:usize = int.add.checked(vector,one)
+  jump loop(inputs,output,override,next)
+block done()
+  ok:u32 = const() {"value":0}
+  ret(ok)
+end
+fn boot_record_handler(index:usize,trap:u64,irq:u64) -> (u64) effects() entry(start)
+block start(index:usize,trap:u64,irq:u64)
+  timer:usize = const() {"value":32}
+  chosen:bool = compare.eq(index,timer)
+  branch chosen direct(irq) normal(trap)
+block direct(handler:u64)
+  ret(handler)
+block normal(entry:u64)
+  ret(entry)
+end
+fn boot_record_context(symbols:readbuf,image:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(symbols:readbuf,image:mutbuf)
+  word:usize = const() {"value":8}
+  version:u64 = const() {"value":2}
+  zero:u64 = const() {"value":0}
+  kernel_at:usize = const() {"value":0}
+  kernel:u64 = call(symbols,kernel_at) {"function":"boot_record_load"}
+  limit_at:usize = const() {"value":8}
+  limit:u64 = call(symbols,limit_at) {"function":"boot_record_load"}
+  callback_at:usize = const() {"value":72}
+  callback:u64 = call(symbols,callback_at) {"function":"boot_record_load"}
+  stack_at:usize = const() {"value":80}
+  stack:u64 = call(symbols,stack_at) {"function":"boot_record_load"}
+  top_at:usize = const() {"value":88}
+  top:u64 = call(symbols,top_at) {"function":"boot_record_load"}
+  context_at:usize = const() {"value":96}
+  context:u64 = call(symbols,context_at) {"function":"boot_record_load"}
+  timer_at:usize = const() {"value":104}
+  timer:u64 = call(symbols,timer_at) {"function":"boot_record_load"}
+  state_at:usize = const() {"value":112}
+  state:u64 = call(symbols,state_at) {"function":"boot_record_load"}
+  idtr_at:usize = const() {"value":120}
+  idtr:u64 = call(symbols,idtr_at) {"function":"boot_record_load"}
+  idtr_slot_0:usize = const() {"value":2232}
+  idtr_saved_0:u32 = call(image,idtr_slot_0,idtr,word) {"function":"boot_record_store"}
+  version_slot_1:usize = const() {"value":2240}
+  version_saved_1:u32 = call(image,version_slot_1,version,word) {"function":"boot_record_store"}
+  kernel_slot_2:usize = const() {"value":2248}
+  kernel_saved_2:u32 = call(image,kernel_slot_2,kernel,word) {"function":"boot_record_store"}
+  limit_slot_3:usize = const() {"value":2256}
+  limit_saved_3:u32 = call(image,limit_slot_3,limit,word) {"function":"boot_record_store"}
+  callback_slot_4:usize = const() {"value":2264}
+  callback_saved_4:u32 = call(image,callback_slot_4,callback,word) {"function":"boot_record_store"}
+  stack_slot_5:usize = const() {"value":2272}
+  stack_saved_5:u32 = call(image,stack_slot_5,stack,word) {"function":"boot_record_store"}
+  top_slot_6:usize = const() {"value":2280}
+  top_saved_6:u32 = call(image,top_slot_6,top,word) {"function":"boot_record_store"}
+  context_slot_7:usize = const() {"value":2288}
+  context_saved_7:u32 = call(image,context_slot_7,context,word) {"function":"boot_record_store"}
+  zero_slot_8:usize = const() {"value":2296}
+  zero_saved_8:u32 = call(image,zero_slot_8,zero,word) {"function":"boot_record_store"}
+  timer_slot_9:usize = const() {"value":2304}
+  timer_saved_9:u32 = call(image,timer_slot_9,timer,word) {"function":"boot_record_store"}
+  state_slot_10:usize = const() {"value":2312}
+  state_saved_10:u32 = call(image,state_slot_10,state,word) {"function":"boot_record_store"}
+  zero_slot_11:usize = const() {"value":2320}
+  zero_saved_11:u32 = call(image,zero_slot_11,zero,word) {"function":"boot_record_store"}
+  zero_slot_12:usize = const() {"value":2328}
+  zero_saved_12:u32 = call(image,zero_slot_12,zero,word) {"function":"boot_record_store"}
+  kernel_slot_13:usize = const() {"value":2336}
+  kernel_saved_13:u32 = call(image,kernel_slot_13,kernel,word) {"function":"boot_record_store"}
+  limit_slot_14:usize = const() {"value":2344}
+  limit_saved_14:u32 = call(image,limit_slot_14,limit,word) {"function":"boot_record_store"}
+  ret(limit_saved_14)
+end
+fn boot_record_store(data:mutbuf,at:usize,value:u64,width:usize) -> (u32) effects(write,trap) entry(start)
+block start(data:mutbuf,at:usize,value:u64,width:usize)
+  zero:usize = const() {"value":0}
+  jump loop(data,at,value,zero,width)
+block loop(output:mutbuf,offset:usize,word:u64,index:usize,count:usize)
+  more:bool = compare.lt(index,count)
+  branch more byte(output,offset,word,index,count) done()
+block byte(target:mutbuf,base:usize,number:u64,i:usize,length:usize)
+  position:usize = int.add.checked(base,i)
+  bits:usize = const() {"value":8}
+  shift_bits:usize = int.mul.checked(i,bits)
+  shift:u64 = int.cast(shift_bits) {"mode":"wrap"}
+  shifted:u64 = int.shr.checked(number,shift)
+  b:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(target,position,b)
+  one:usize = const() {"value":1}
+  following:usize = int.add.checked(i,one)
+  jump loop(target,base,number,following,length)
+block done()
+  saved:u32 = const() {"value":0}
+  ret(saved)
+end
+fn boot_record_load(source:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(source:readbuf,at:usize)
+  first:usize = const() {"value":0}
+  zero:u64 = const() {"value":0}
+  jump loop(source,at,first,zero)
+block loop(data:readbuf,offset:usize,index:usize,word:u64)
+  count:usize = const() {"value":8}
+  more:bool = compare.lt(index,count)
+  branch more byte(data,offset,index,word) done(word)
+block byte(input:readbuf,base:usize,i:usize,prior:u64)
+  position:usize = int.add.wrap(base,i)
+  b:u8 = buffer.load(input,position)
+  w:u64 = int.cast(b) {"mode":"wrap"}
+  ix:u64 = int.cast(i) {"mode":"wrap"}
+  width:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(ix,width)
+  high:u64 = int.shl.checked(w,shift)
+  next:u64 = bit.or(prior,high)
+  one:usize = const() {"value":1}
+  following:usize = int.add.wrap(i,one)
+  jump loop(input,base,following,next)
+block done(value:u64)
+  ret(value)
+end
