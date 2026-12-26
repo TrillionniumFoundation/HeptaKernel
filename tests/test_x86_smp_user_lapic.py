@@ -184,7 +184,9 @@ def terminal_order(log):
                     'terminal marker crossed multiple events or followed its header')
             require(owner(index-1) != owner(index), 'terminal crossed own AP')
             require(raw[source-1:source] == b'\n' or
-                    raw[max(0, source-32):source].endswith(b' SP=003b:0000000040003000'),
+                    raw[max(0, source-32):source].endswith(b' SP=003b:0000000040003000') or
+                    (raw[max(0, source-40):source].endswith(b' env->regs[R_EAX]=0000000000000000')
+                     and raw[source:source+1] == b'\n'),
                     'terminal marker inside a field')
         destinations.append(target)
     a, b = destinations

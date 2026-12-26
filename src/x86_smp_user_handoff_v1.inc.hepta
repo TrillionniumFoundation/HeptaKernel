@@ -1,0 +1,170 @@
+fn f1(arena:u64,size:u64,cpu:u64,witness:u64,epoch:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(arena:u64,size:u64,cpu:u64,witness:u64,epoch:u64)
+  required:u64 = const() {"value":5570560}
+  extent:u64 = const() {"value":36864}
+  max:u64 = const() {"value":4}
+  first:u64 = const() {"value":2}
+  upper:u64 = const() {"value":549755813887}
+  proper:bool = compare.eq(arena,required)
+  full:bool = compare.eq(size,extent)
+  known:bool = compare.lt(cpu,max)
+  positive:bool = compare.ge(epoch,first)
+  limited:bool = compare.le(epoch,upper)
+  shape:bool = bool.and(proper,full)
+  allowed:bool = bool.and(known,shape)
+  generation:bool = bool.and(positive,limited)
+  valid:bool = bool.and(allowed,generation)
+  branch valid inspect(cpu,witness,epoch) fail()
+block inspect(id:u64,proof:u64,g:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  last:u64 = const() {"value":4546552}
+  width:u64 = const() {"value":65536}
+  offset:u64 = int.mul.wrap(id,width)
+  marker:u64 = int.add.wrap(last,offset)
+  irq:u64 = const() {"value":512}
+  root:u64 = const() {"value":4464640}
+  active:u64 = x86.cr3.read()
+  flags:u64 = x86.rflags.read()
+  enabled:u64 = bit.and(flags,irq)
+  apic:u64 = const() {"value":4276092960}
+  raw:u32 = x86.mmio.read32(apic)
+  actual:u64 = int.cast(raw) {"mode":"wrap"}
+  stride:u64 = const() {"value":16777216}
+  expected:u64 = int.mul.wrap(id,stride)
+  owner:bool = compare.eq(actual,expected)
+  canonical:bool = compare.eq(active,root)
+  local:bool = compare.eq(marker,proof)
+  quiet:bool = compare.eq(enabled,zero)
+  a:bool = bool.and(owner,canonical)
+  b:bool = bool.and(local,quiet)
+  entered:bool = bool.and(a,b)
+  branch entered join(id,g,zero,one) fail()
+block join(core:u64,serial:u64,nil:u64,unit:u64)
+  result:u64 = const() {"value":4231168}
+  phase:u64 = const() {"value":4195456}
+  lane:u64 = const() {"value":4750336}
+  count:u64 = const() {"value":4}
+  item:u64 = const() {"value":4751360}
+  history:u64 = const() {"value":4750848}
+  jump wait(core,serial,nil,unit,result,phase,lane,count,item,history,unit)
+block wait(actor:u64,terminal:u64,z:u64,inc:u64,slot:u64,gate:u64,box:u64,limit:u64,page:u64,record:u64,number:u64)
+  requested:u64 = const() {"value":96}
+  seen:u64 = call(slot,number) {"function":"f2"}
+  steps:u64 = x86.atomic.cmpxchg64(gate,z,z)
+  pending:u64 = x86.atomic.cmpxchg64(box,z,z)
+  joined:bool = compare.eq(seen,number)
+  done:bool = compare.eq(steps,requested)
+  empty:bool = compare.eq(pending,z)
+  finished:bool = bool.and(joined,done)
+  safe:bool = bool.and(finished,empty)
+  branch safe check(actor,terminal,z,inc,slot,gate,box,limit,page,record,number) fail()
+block check(role:u64,generation_id:u64,blank:u64,by:u64,control:u64,counter:u64,inbox:u64,stop:u64,task:u64,previous:u64,idx:u64)
+  clean:u64 = call(task,idx,generation_id,previous) {"function":"f3"}
+  cleared:bool = compare.eq(clean,by)
+  branch cleared next(role,generation_id,blank,by,control,counter,inbox,stop,task,previous,idx) fail()
+block next(c:u64,e:u64,nothing:u64,delta:u64,rs:u64,ct:u64,mail:u64,end_id:u64,ptr:u64,prior:u64,i:u64)
+  word:u64 = const() {"value":8}
+  length:u64 = const() {"value":64}
+  interval:u64 = const() {"value":32768}
+  next_result:u64 = int.add.wrap(rs,word)
+  next_gate:u64 = int.add.wrap(ct,length)
+  next_inbox:u64 = int.add.wrap(mail,word)
+  next_ptr:u64 = int.add.wrap(ptr,interval)
+  next_history:u64 = int.add.wrap(prior,word)
+  following:u64 = int.add.wrap(i,delta)
+  another:bool = compare.lt(i,end_id)
+  branch another wait(c,e,nothing,delta,next_result,next_gate,next_inbox,end_id,next_ptr,next_history,following) prepare(c,nothing,delta,word)
+block prepare(local_cpu:u64,unused:u64,step:u64,bytes:u64)
+  efer:u32 = const() {"value":3221225600}
+  current:u64 = x86.msr.read(efer)
+  long_mode:u64 = const() {"value":1280}
+  allowed_mode:bool = compare.eq(current,long_mode)
+  branch allowed_mode publish(local_cpu,unused,step,bytes,efer) fail()
+block publish(ap:u64,off:u64,ready:u64,scale:u64,index:u32)
+  flags_area:u64 = const() {"value":5571648}
+  position:u64 = int.mul.wrap(ap,scale)
+  address:u64 = int.add.wrap(flags_area,position)
+  before:u64 = x86.atomic.cmpxchg64(address,off,ready)
+  fresh:bool = compare.eq(before,off)
+  branch fresh enable(ap,ready,index) fail()
+block enable(who:u64,plus:u64,mode:u32)
+  nxe:u64 = const() {"value":3328}
+  _ = x86.msr.write(mode,nxe)
+  confirmed:u64 = x86.msr.read(mode)
+  exact:bool = compare.eq(confirmed,nxe)
+  success:u64 = int.add.wrap(who,plus)
+  branch exact finish(success) fail()
+block finish(value:u64)
+  ret(value)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
+fn f3(page:u64,id:u64,epoch:u64,history:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(page:u64,id:u64,epoch:u64,history:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  high:u64 = const() {"value":16777216}
+  scale:u64 = const() {"value":256}
+  word:u64 = const() {"value":8}
+  stop:u64 = const() {"value":128}
+  base:u64 = const() {"value":56}
+  step:u64 = int.mul.wrap(id,word)
+  offset:u64 = int.add.wrap(base,step)
+  ready:u64 = int.add.wrap(page,offset)
+  marker:u64 = int.mul.wrap(epoch,high)
+  task:u64 = int.mul.wrap(id,scale)
+  token:u64 = bit.or(marker,task)
+  retired:u64 = bit.or(token,stop)
+  control:u64 = x86.atomic.cmpxchg64(page,zero,zero)
+  last:u64 = x86.atomic.cmpxchg64(ready,zero,zero)
+  old:u64 = x86.atomic.cmpxchg64(history,zero,zero)
+  before:u64 = int.sub.wrap(token,high)
+  ap1:u64 = const() {"value":131076}
+  ap2:u64 = const() {"value":196612}
+  first:u64 = bit.or(before,ap1)
+  second:u64 = bit.or(before,ap2)
+  ok1:bool = compare.eq(old,first)
+  ok2:bool = compare.eq(old,second)
+  known:bool = bool.or(ok1,ok2)
+  released:bool = compare.eq(control,retired)
+  stopped:bool = compare.eq(last,retired)
+  both:bool = bool.and(released,stopped)
+  clear:bool = bool.and(known,both)
+  branch clear inspect(page,word,one) fail()
+block inspect(p:u64,width:u64,unit:u64)
+  metadata:u64 = const() {"value":7}
+  low:u64 = const() {"value":8192}
+  length:u64 = const() {"value":2048}
+  header:u64 = int.add.wrap(p,width)
+  start_sp:u64 = int.add.wrap(p,low)
+  clean:u64 = call(header,metadata) {"function":"f4"}
+  scrubbed:u64 = call(start_sp,length) {"function":"f4"}
+  valid:u64 = bit.and(clean,scrubbed)
+  ret(valid)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
+fn f4(ptr:u64,count:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(ptr:u64,count:u64)
+  blank:u64 = const() {"value":0}
+  first:u64 = const() {"value":1}
+  width:u64 = const() {"value":8}
+  jump check(ptr,count,blank,first,width)
+block check(p:u64,n:u64,z:u64,inc:u64,step:u64)
+  value:u64 = x86.atomic.cmpxchg64(p,z,z)
+  clean:bool = compare.eq(value,z)
+  branch clean next(p,n,z,inc,step) fail()
+block next(base:u64,left:u64,nil:u64,unit:u64,bytes:u64)
+  after:u64 = int.add.wrap(base,bytes)
+  remain:u64 = int.sub.wrap(left,unit)
+  more:bool = compare.ne(remain,nil)
+  branch more check(after,remain,nil,unit,bytes) finish(unit)
+block finish(result:u64)
+  ret(result)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end

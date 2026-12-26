@@ -87,12 +87,13 @@ marker between the first AP's terminal SP and register dump. The
 two numbered CPU records and the guest capture remained intact.
 The [regression](../tests/test_x86_smp_user_lapic_trace.py) replays
 the original immutable [input](../tests/fixtures/x86_smp_user_lapic/overlap.bin.xz)
-and checks seven legal boundaries and 14 refusals.
+and checks eight legal boundaries and 16 refusals.
 
 The verifier can associate a complete terminal marker with its
 next numbered UD2 dump if the marker interleaved with at most one
-record from the other AP at a line boundary or the observed SP print
-boundary. A late marker, an overlap with the same CPU, a split field,
+record from the other AP at a line boundary, directly after the complete SP field,
+or after the complete header EAX field just before its newline. The last
+position also occurred in the combined kernel and CPL3 guest. A late marker, an overlap with the same CPU, a split field,
 a changed marker or a crossed intervening record is refused. Register
 dumps keep their original byte order. All scheduler, count, trace,
 descriptor and raw state checks still apply. The archived primary
