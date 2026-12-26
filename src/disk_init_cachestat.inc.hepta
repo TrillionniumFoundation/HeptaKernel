@@ -1,0 +1,86 @@
+  cache:bool = call(n) {"function":"cache_call"}
+  before_cache:bool = bool.or(compare,child)
+  claim:bool = bool.or(before_cache,cache)
+  branch child_request child(tu,tc,tn,to) cache_test(tu,tc,tn,to,ta)
+block cache_test(ct_u:mutbuf,ct_c:mutbuf,ct_n:u64,ct_o:u64,ct_a:u64)
+  cache_request:bool = call(ct_n) {"function":"cache_call"}
+  branch cache_request cache(ct_u,ct_c,ct_o) unknown()
+block cache(ca_u:mutbuf,ca_c:mutbuf,ca_fd:u64)
+  cache_result:u64 = call(ca_u,ca_c,ca_fd) {"function":"cache_apply"}
+  ret(cache_result)
+fn cache_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  number:u64 = const() {"value":451}
+  selected:bool = compare.eq(n,number)
+  ret(selected)
+end
+fn cache_apply(u:mutbuf,c:mutbuf,fd:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,fd:u64)
+  inode:u64 = call(c,fd) {"function":"process_file_inode"}
+  last:u64 = const() {"value":2}
+  live:bool = compare.le(inode,last)
+  branch live args(u,c,inode) done(inode)
+block args(au:mutbuf,ac:mutbuf,ai:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  source:u64 = call(ac,rsi) {"function":"uc_frame_read_frame"}
+  target:u64 = call(ac,rdx) {"function":"uc_frame_read_frame"}
+  raw:u64 = call(ac,r10) {"function":"uc_frame_read_frame"}
+  user:u64 = const() {"value":6291456}
+  limit:u64 = const() {"value":4080}
+  start_at:u64 = int.sub.wrap(source,user)
+  position:u64 = int.sub.wrap(target,user)
+  valid:bool = compare.le(start_at,limit)
+  at:usize = int.cast(start_at) {"mode":"wrap"}
+  branch valid request(au,ac,ai,at,position,raw) fault()
+block request(ru:mutbuf,rc:mutbuf,ri:u64,ra:usize,rp:u64,rr:u64)
+  mask:u64 = const() {"value":4294967295}
+  zero:u64 = const() {"value":0}
+  flags:u64 = bit.and(rr,mask)
+  legal:bool = compare.eq(flags,zero)
+  offset:u64 = call(ru,ra) {"function":"uc_frame_read_frame"}
+  page:u64 = const() {"value":4096}
+  first:bool = compare.lt(offset,page)
+  branch legal output(ru,rc,ri,rp,first,page) invalid()
+block output(ou:mutbuf,oc:mutbuf,oi:u64,op:u64,of:bool,ol:u64)
+  inside:bool = compare.lt(op,ol)
+  pos:usize = int.cast(op) {"mode":"wrap"}
+  branch inside count(ou,oc,oi,pos,of) fault()
+block count(qu:mutbuf,qc:mutbuf,qi:u64,qp:usize,qf:bool)
+  first_inode:u64 = const() {"value":1}
+  a:usize = const() {"value":70888}
+  b:usize = const() {"value":75000}
+  primary:bool = compare.eq(qi,first_inode)
+  length_at:usize = select(primary,a,b)
+  length:u64 = call(qc,length_at) {"function":"uc_frame_read_frame"}
+  empty:u64 = const() {"value":0}
+  resident:bool = compare.lt(empty,length)
+  hit:bool = bool.and(resident,qf)
+  jump write(qu,qp,hit)
+block write(wu:mutbuf,wp:usize,wh:bool)
+  end:usize = const() {"value":4096}
+  bytes:usize = const() {"value":40}
+  left:usize = int.sub.wrap(end,wp)
+  full:bool = compare.le(bytes,left)
+  count_out:usize = select(full,bytes,left)
+  cleared:u64 = call(wu,wp,count_out) {"function":"dir_clear"}
+  branch wh cached(wu,wp,full) status(full)
+block cached(ku:mutbuf,kp:usize,kf:bool)
+  one:u8 = const() {"value":1}
+  _ = buffer.store(ku,kp,one)
+  jump status(kf)
+block status(complete:bool)
+  branch complete success() fault()
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block done(result:u64)
+  ret(result)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
