@@ -39,11 +39,12 @@ def statx(inode, size):
     return bytes(data)
 
 
-def verify(fn, nr, args, rc, output=None, path=None):
+def verify(fn, nr, args, rc, output=None, path=None, *, initial=frames.PAGE):
     fields = list(args) + [MASK] * (6 - len(args))
     frame = frames.registers(nr, fields[:3])
     frame[5], frame[7], frame[6] = fields[3:6]
-    context, page = bytearray(frames.CONTEXT), bytearray(frames.PAGE)
+    require(len(initial) == len(frames.PAGE), "expected one complete user page")
+    context, page = bytearray(frames.CONTEXT), bytearray(initial)
     struct.pack_into("<QQ32sQQ32s", context, 65600, 1, 5, b"alpha", 2, 4, b"beta")
     context[70112:79136] = Case().buffers()[2]
     if path is not None:
