@@ -1,0 +1,181 @@
+fn f9(base:u64,size:u64,cpu:u64,vector:u64,callback:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,size:u64,cpu:u64,vector:u64,callback:u64)
+  zero:u64 = const() {"value":0}
+  width:u64 = const() {"value":4096}
+  address:u64 = const() {"value":4194304}
+  lower:u64 = const() {"value":1048576}
+  upper:u64 = const() {"value":2097152}
+  mask:u64 = const() {"value":512}
+  live:u64 = x86.rflags.read()
+  condition:u64 = bit.and(live,mask)
+  quiet:bool = compare.eq(condition,zero)
+  parent:bool = compare.eq(cpu,zero)
+  first:bool = compare.eq(base,address)
+  full:bool = compare.eq(size,width)
+  va:bool = compare.ge(vector,lower)
+  vb:bool = compare.lt(vector,upper)
+  ca:bool = compare.ge(callback,lower)
+  cb:bool = compare.lt(callback,upper)
+  entry_ok:bool = bool.and(va,vb)
+  destination:bool = bool.and(ca,cb)
+  functions:bool = bool.and(entry_ok,destination)
+  correct:bool = bool.and(quiet,parent)
+  arena:bool = bool.and(first,full)
+  safe:bool = bool.and(arena,correct)
+  allowed:bool = bool.and(functions,safe)
+  branch allowed setup(base,vector,callback,zero,mask) refused()
+block setup(b:u64,vec:u64,cbptr:u64,z:u64,ready:u64)
+  one:u64 = const() {"value":1}
+  table:u64 = const() {"value":1536}
+  delay:u64 = const() {"value":32}
+  commit:u64 = const() {"value":3}
+  created:u64 = call(b,ready,one) {"function":"f0"}
+  ticket:u64 = call(b,ready,z,one) {"function":"f2"}
+  armed:u64 = call(b,table,ticket,z,delay,one) {"function":"f5"}
+  left:u64 = call(b,ready,ticket,commit) {"function":"f3"}
+  none:u64 = call(b,ready,z,one) {"function":"f2"}
+  made:bool = compare.eq(created,one)
+  slept:bool = compare.eq(armed,one)
+  dropped:bool = compare.eq(left,one)
+  idle:bool = compare.eq(none,z)
+  ok1:bool = bool.and(made,slept)
+  ok2:bool = bool.and(dropped,idle)
+  good:bool = bool.and(ok1,ok2)
+  branch good vector_gate(vec,cbptr,z,one,delay) bad()
+block vector_gate(v:u64,dp:u64,vz:u64,vi:u64,dt:u64)
+  slot:u64 = const() {"value":4196864}
+  lowmask:u64 = const() {"value":65535}
+  highmask:u64 = const() {"value":4294901760}
+  mult:u64 = const() {"value":4294967296}
+  bits:u64 = const() {"value":156130652717056}
+  descriptor:u64 = const() {"value":4195856}
+  operand:u64 = const() {"value":275012125199}
+  gs:u64 = const() {"value":4195848}
+  lo:u64 = bit.and(v,lowmask)
+  hi:u64 = bit.and(v,highmask)
+  top:u64 = int.mul.wrap(hi,mult)
+  attr:u64 = bit.or(bits,lo)
+  gate:u64 = bit.or(attr,top)
+  p0:u64 = x86.atomic.cmpxchg64(slot,vz,gate)
+  p1:u64 = x86.atomic.cmpxchg64(descriptor,vz,operand)
+  p2:u64 = x86.atomic.cmpxchg64(gs,vz,dp)
+  before:u64 = bit.or(p0,p1)
+  prior:u64 = bit.or(before,p2)
+  empty:bool = compare.eq(prior,vz)
+  branch empty configure(descriptor,gs,vz,vi,dt) bad()
+block configure(idtr:u64,dispatch:u64,cz:u64,ci:u64,stop:u64)
+  index:u32 = const() {"value":3221225729}
+  master:u16 = const() {"value":32}
+  mask1:u16 = const() {"value":33}
+  slave:u16 = const() {"value":160}
+  mask2:u16 = const() {"value":161}
+  cmd:u16 = const() {"value":67}
+  data:u16 = const() {"value":64}
+  init:u8 = const() {"value":17}
+  base1:u8 = const() {"value":32}
+  base2:u8 = const() {"value":40}
+  line:u8 = const() {"value":4}
+  slaveid:u8 = const() {"value":2}
+  mode:u8 = const() {"value":1}
+  disabled:u8 = const() {"value":255}
+  enabled:u8 = const() {"value":254}
+  periodic:u8 = const() {"value":52}
+  low:u8 = const() {"value":169}
+  high:u8 = const() {"value":4}
+  counter:u64 = const() {"value":4195840}
+  limit:u64 = const() {"value":4000000}
+  _ = x86.msr.write(index,dispatch)
+  _ = x86.idtr.load(idtr)
+  _ = x86.io.out8(master,init)
+  _ = x86.io.out8(slave,init)
+  _ = x86.io.out8(mask1,base1)
+  _ = x86.io.out8(mask2,base2)
+  _ = x86.io.out8(mask1,line)
+  _ = x86.io.out8(mask2,slaveid)
+  _ = x86.io.out8(mask1,mode)
+  _ = x86.io.out8(mask2,mode)
+  _ = x86.io.out8(mask2,disabled)
+  _ = x86.io.out8(mask1,disabled)
+  _ = x86.io.out8(cmd,periodic)
+  _ = x86.io.out8(data,low)
+  _ = x86.io.out8(data,high)
+  _ = x86.io.out8(mask1,enabled)
+  _ = x86.irq.enable()
+  jump spin(counter,cz,ci,stop,limit)
+block spin(ticks:u64,wz:u64,wi:u64,goal:u64,remaining:u64)
+  count:u64 = x86.atomic.cmpxchg64(ticks,wz,wz)
+  less:u64 = int.sub.wrap(remaining,wi)
+  pending:bool = compare.lt(count,goal)
+  room:bool = compare.ne(less,wz)
+  again:bool = bool.and(pending,room)
+  branch again spin(ticks,wz,wi,goal,less) finish(count,goal,wz,wi)
+block finish(n:u64,g:u64,ez:u64,ei:u64)
+  _ = x86.irq.disable()
+  basep:u64 = const() {"value":4194304}
+  extent:u64 = const() {"value":512}
+  expected:u64 = const() {"value":50397440}
+  resumed:u64 = call(basep,extent,ez,ei) {"function":"f2"}
+  expired:bool = compare.eq(g,n)
+  owned:bool = compare.eq(resumed,expected)
+  valid:bool = bool.and(expired,owned)
+  branch valid done(n) bad()
+block done(result:u64)
+  ret(result)
+block refused()
+  err:u64 = const() {"value":18446744073709551597}
+  ret(err)
+block bad()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
+fn f10(frame:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64)
+  pic:u16 = const() {"value":32}
+  read_isr:u8 = const() {"value":11}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  flags:u64 = const() {"value":512}
+  tick:u64 = const() {"value":4195840}
+  deadline:u64 = const() {"value":32}
+  live:u64 = x86.rflags.read()
+  active:u64 = bit.and(live,flags)
+  _ = x86.io.out8(pic,read_isr)
+  isr:u64 = x86.io.in8(pic)
+  prior:u64 = x86.atomic.cmpxchg64(tick,zero,zero)
+  from_timer:bool = compare.eq(isr,one)
+  no_nesting:bool = compare.eq(active,zero)
+  hardware:bool = bool.and(from_timer,no_nesting)
+  before:bool = compare.lt(prior,deadline)
+  valid:bool = bool.and(before,hardware)
+  branch valid update(frame,tick,prior,one,zero,deadline) fail()
+block update(fp:u64,at:u64,old:u64,unit:u64,z:u64,endtick:u64)
+  base:u64 = const() {"value":4194304}
+  size:u64 = const() {"value":1536}
+  ticket:u64 = const() {"value":33620224}
+  retry:u64 = const() {"value":18446744073709551605}
+  next:u64 = int.add.wrap(old,unit)
+  expired:u64 = call(base,size,ticket,next,z) {"function":"f6"}
+  final:bool = compare.eq(next,endtick)
+  expected:u64 = select(final,z,retry)
+  right:bool = compare.eq(expired,expected)
+  branch right record(fp,at,old,next,final) fail()
+block record(rf:u64,address:u64,last:u64,now:u64,done:bool)
+  seen:u64 = x86.atomic.cmpxchg64(address,last,now)
+  exclusive:bool = compare.eq(seen,last)
+  branch exclusive complete(rf,done) fail()
+block complete(cf:u64,finish:bool)
+  branch finish mask(cf) ack(cf)
+block mask(mf:u64)
+  port:u16 = const() {"value":33}
+  all:u8 = const() {"value":255}
+  _ = x86.io.out8(port,all)
+  jump ack(mf)
+block ack(af:u64)
+  command:u16 = const() {"value":32}
+  eoi:u8 = const() {"value":32}
+  _ = x86.io.out8(command,eoi)
+  ret(af)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end

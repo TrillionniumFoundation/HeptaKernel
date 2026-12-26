@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only
  * PC/Q35 test fixture only. Fixed Multiboot and SIPI entry, per-CPU stacks,
- * no IDT or timers. HIA owns CPU admission, IPI delivery and all traffic.
+ * optional PIT tests. HIA owns interrupt setup, entry and task state.
  */
 .section .multiboot,"a"
 .long 0x1badb002,3,-(0x1badb002+3)
@@ -96,6 +96,13 @@ enter64:
     mov %ebp,%edx
     .ifdef wrong_role
     xor $1,%edx
+    .endif
+    .ifdef deadline_irq
+    mov $irq_enter,%ecx
+    mov $f10,%r8d
+    call f9
+    mov %rax,bsp_return(%rip)
+    jmp dump
     .endif
     .ifdef pit_timeout
     call f9
