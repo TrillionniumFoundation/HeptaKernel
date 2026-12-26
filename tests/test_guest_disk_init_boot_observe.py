@@ -32,6 +32,10 @@ DESCRIPTOR_START = "native_disk_init_descriptor_start"
 TABLES = "native_disk_init_descriptor_tables"
 IDT = "native_disk_init_idt_activate"
 TSS = "native_disk_init_tss_activate"
+SNAPSHOT = "native_disk_init_snapshot_import"
+IMPORT = "ext2_vfs_import"
+SHORT = "short-disk"
+EINVAL = 2**64 - 22
 RESOURCES = "native_disk_init_boot_resources"
 MEMORY = "native_disk_init_memory_paging"
 ALLOCATE = "native_disk_init_memory_start"
@@ -52,7 +56,8 @@ def stimulus(case):
         program[0] = 0
     elif case == "dynamic":
         struct.pack_into("<H", program, 16, 3)
-    return disk(program)
+    image = disk(program)
+    return image[:-512] if case == SHORT else image
 
 
 def startup_trace(s):
@@ -147,6 +152,26 @@ def check_descriptor_registers(block, symbols, index):
                 f"unexpected {name} register at boundary {index}")
 
 
+def snapshot_trace(s, short=False):
+    top = s["boot_top"]
+    # kernel-tlb uses separate argument and result areas for its private calls.
+    before = top - 1152
+    result = EINVAL if short else 0
+    calls = [
+        (SNAPSHOT, dict(RIP=s[SNAPSHOT], RSP=top - 8, RDI=s["runtime_state"], RSI=512)),
+        ("", dict(RIP=s["snapshot_private"], RSP=before - 8, RDI=before, RSI=before + 512)),
+        ("", dict(RIP=s["snapshot_private_return"], RSP=before, RAX=result)),
+        ("", dict(RIP=s["snapshot_import_call_return"], RSP=top, RAX=result)),
+    ]
+    if not short:
+        calls.extend([
+            (IMPORT, dict(RIP=s[IMPORT], RSP=top - 8, RDI=s["DISK"], RSI=4194304,
+                          RDX=s["import_request"], RCX=107, R8=s["state"], R9=9024)),
+            ("", dict(RIP=s["import_call_return"], RSP=top, RAX=0)),
+        ])
+    return calls
+
+
 def trace_points(symbols, case=None):
     points = [symbols[SYMBOL], *(symbols["boot_observe_" + event + "_return"] for event in EVENTS
                                   if (event != "admitted" or PHASE not in symbols) and
@@ -158,6 +183,8 @@ def trace_points(symbols, case=None):
         points.extend(expected["RIP"] for _, expected in handoff_trace(symbols))
     if DESCRIPTOR in symbols:
         points.extend(expected["RIP"] for _, expected in descriptor_trace(symbols))
+    if SNAPSHOT in symbols:
+        points.extend(expected["RIP"] for _, expected in snapshot_trace(symbols))
     require(len(points) == len(set(points)), "trace points overlap")
     return points
 
@@ -168,6 +195,9 @@ def check_trace(text, symbols, case):
     if case in LOW_MEMORY:
         require(RESOURCES in symbols, "low-memory cases require the resource profile")
         events = (0,) if case == "low-admit" else (0, 1)
+    if case == SHORT:
+        require(SNAPSHOT in symbols, "short disk requires snapshot ownership")
+        events = (0, 1)
     points = trace_points(symbols, case)
     top = symbols["boot_top"]
     boundaries = descriptor_trace(symbols) if DESCRIPTOR in symbols else []
@@ -196,6 +226,8 @@ def check_trace(text, symbols, case):
                 startup = [*startup[:3], startup[-1]]
                 startup[2][1]["RAX"] = startup[3][1]["RAX"] = ENOMEM
             boundaries.extend(startup)
+            if SNAPSHOT in symbols and case not in LOW_MEMORY:
+                boundaries.extend(snapshot_trace(symbols, case == SHORT))
     require(len(matches) == len(boundaries) == len(re.findall(r"^\s*Trace\b", text, re.M | re.I)),
             "trace count")
     observed = []
@@ -219,6 +251,8 @@ def check_trace(text, symbols, case):
 def check_snapshot(case, state, cpu, symbols, record):
     if case in LOW_MEMORY:
         phase, diagnostic = (1 if case == "low-admit" else 2), ENOMEM
+    elif case == SHORT:
+        phase, diagnostic = 3, EINVAL
     else:
         phase, diagnostic = EXPECTED[case]
     entered = case in ("exit", "ud2")
@@ -228,6 +262,8 @@ def check_snapshot(case, state, cpu, symbols, record):
             state[15] == int(case != "exit"), "entry count, caller stack or stop differs")
     admission = [1, ENOMEM if case == "low-admit" else 0, int(case not in LOW_MEMORY)]
     require(state[16:19] == admission, "memory admission observations differ")
+    if SNAPSHOT in symbols:
+        require(state[7] == int(case not in LOW_MEMORY and case != SHORT), "import count differs")
     require(state[27:29] == ([42, 60] if case == "exit" else [0, 0]), "exit record differs")
     if case == "ud2":
         require(record[15:19] == [6, 0, ENTRY, 0x43], "guest fault was not a CPL3 UD2")
@@ -245,7 +281,7 @@ def command(qemu, board, kernel, folder, symbols, fd, case=None):
     args += ["-chardev", "socket,id=qmp,fd=" + str(fd), "-mon", "chardev=qmp,mode=control",
              "-d", "exec,cpu,nochain", "-dfilter", ",".join(f"0x{x:x}+1" for x in trace_points(symbols, case)),
              "-D", str(folder / "trace.log")]
-    if RESOURCES in symbols or DESCRIPTOR in symbols:
+    if RESOURCES in symbols or DESCRIPTOR in symbols or SNAPSHOT in symbols:
         args += ["-icount", "shift=0,align=off,sleep=on"]
     return args
 
@@ -264,6 +300,7 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     terminal_commands = 6 + (ACTIVATE in symbols) + 2 * (RESOURCES in symbols) + (case in LOW_MEMORY)
     terminal_commands += HANDOFF in symbols
     terminal_commands += 2 * (DESCRIPTOR in symbols)
+    terminal_commands += SNAPSHOT in symbols
     require(len(tx) >= terminal_commands + 2 and tx[0]["request"]["execute"] == "qmp_capabilities", "QMP startup differs")
     poll = f"xp /32gx 0x{symbols['runtime_state']:x}"
 
@@ -314,6 +351,12 @@ def replay(row, qemu, kernel, symbols, output, board, case):
         reads = f"xp /4gx 0x{symbols['paging_receipt']:x}"
         require(physical_words(reads, monitor(activation[2], reads)) == [0] * 4,
                 "unexpected paging receipt after memory refusal")
+    if SNAPSHOT in symbols:
+        reads = f"xp /1gx 0x{symbols['CTX'] + 80:x}"
+        expected = 0 if case in LOW_MEMORY else (8191 if case == SHORT else 8192)
+        require(physical_words(reads, monitor(activation[-1], reads)) == [expected],
+                "disk capacity observation differs")
+        activation = activation[:-1]
     if DESCRIPTOR in symbols:
         reads = f"xp /6gx 0x{symbols['descriptor_state']:x}"
         require(physical_words(reads, monitor(activation[-2], reads)) == [1, 0] * 3,
@@ -358,6 +401,8 @@ def guest(qemu, kernel, symbols, output, board, case):
                 else symbols["boot_observe_" + final_event + "_return"])
         if case in LOW_MEMORY:
             last = symbols["memory_call_return" if case == "low-admit" else "boot_resources_call_return"]
+        if case == SHORT:
+            last = symbols["snapshot_import_call_return"]
         marker = f"/{last:016x}/".encode()
         # Avoid interrupting a filtered TCG block with a monitor request.
         # The trace is only a scheduling hint. The stopped QMP snapshot and
@@ -392,6 +437,8 @@ def guest(qemu, kernel, symbols, output, board, case):
         if DESCRIPTOR in symbols:
             monitor.physical(symbols["descriptor_state"], 6)
             monitor.physical(symbols["activation_state"], 4)
+        if SNAPSHOT in symbols:
+            monitor.physical(symbols["CTX"] + 80, 1)
         monitor.command("quit")
         require(proc.wait(timeout=10) == 0, "QEMU quit failed")
     finally:
@@ -428,8 +475,9 @@ def checked_symbols(build):
     combined = "boot_resources" in report
     timer = "timer_handoff" in report
     descriptor = "descriptor_activation" in report
+    snapshot = "snapshot_import" in report
     require(not (combined and (coordinated or activated)), "conflicting resource profiles")
-    expected_objects = 103 + coordinated + activated + combined + timer + descriptor
+    expected_objects = 103 + coordinated + activated + combined + timer + descriptor + snapshot
     require(report["status"] == "PASS" and report["native_objects"] == expected_objects and
             report["helper_sha256"] == digest(build / "boot-observe.o") and
             report["source_sha256"] == digest(SOURCE) and report["image_sha256"] == digest(kernel),
@@ -507,6 +555,19 @@ def checked_symbols(build):
         offset, _, addend = struct.unpack("<QQq", body["sections"][".rela.text"]["data"])
         require(addend == -4, "descriptor constructor displacement differs")
         symbols["descriptor_tables_return"] = origin + offset + 4
+    require((SNAPSHOT in symbols) == snapshot and ("snapshot_call_site" in symbols) != snapshot,
+            "snapshot import profile mismatch")
+    if snapshot:
+        import disk_init_snapshot_import as reader
+        obj = build / "snapshot-import.o"
+        component = report["snapshot_import"]
+        require(component["source_sha256"] == sha256(reader.source()).hexdigest() and
+                component["object_sha256"] == digest(obj), "snapshot source or object changed")
+        prior = reader.private_binding(build / "native/036-named.o", obj)
+        require(all(component[key] == value for key, value in prior.items()), "snapshot body differs")
+        origin = symbols[SNAPSHOT] - elf(obj.read_bytes())["symbols"][SNAPSHOT]["value"]
+        symbols["snapshot_private"] = origin + prior["snapshot_offset"]
+        symbols["snapshot_private_return"] = origin + prior["snapshot_return"]
     return kernel, report, symbols
 
 
@@ -527,6 +588,8 @@ def main():
     if args.resource_refusals:
         require(RESOURCES in symbols, "resource refusals require --resource-compiler")
         cases += [(board, case) for case in LOW_MEMORY for board in ("pc", "q35")]
+    if SNAPSHOT in symbols:
+        cases += [(board, SHORT) for board in ("pc", "q35")]
     if args.replay:
         saved = strict_json((output / "report.json").read_bytes())
         rows = [replay(row, qemu, kernel, symbols, output, board, case)

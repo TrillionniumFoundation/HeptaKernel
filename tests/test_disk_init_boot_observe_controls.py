@@ -27,6 +27,7 @@ def controls(args):
             cls.phase = guest.PHASE in cls.symbols
             cls.timer = guest.HANDOFF in cls.symbols
             cls.descriptor = guest.DESCRIPTOR in cls.symbols
+            cls.snapshot = guest.SNAPSHOT in cls.symbols
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
             if digest(ARCHIVE) != ARCHIVE_SHA:
@@ -34,7 +35,7 @@ def controls(args):
             with tarfile.open(ARCHIVE) as archive:
                 cls.base = json.loads(archive.extractfile("candidate-build/report.json").read())
             bind_transport(cls.image, cls.symbols, cls.base, True, cls.coordinated, cls.activated,
-                           cls.combined, cls.phase, cls.timer, cls.descriptor)
+                           cls.combined, cls.phase, cls.timer, cls.descriptor, cls.snapshot)
 
         def test_machine_transport(self):
             sites = [f"boot_observe_{event}_{suffix}" for event in guest.EVENTS
@@ -56,6 +57,9 @@ def controls(args):
             if self.descriptor:
                 sites += ["descriptor_activate_arguments_site", "descriptor_activate_call_site",
                           "descriptor_activate_call_return"]
+            if self.snapshot:
+                sites += ["snapshot_arguments_site", "snapshot_import_call_site",
+                          "snapshot_import_call_return", "import_arguments_site"]
             for site in sites:
                 with self.subTest(boundary=site):
                     image = deepcopy(self.image)
@@ -66,7 +70,7 @@ def controls(args):
                     text["data"] = bytes(raw)
                     with self.assertRaises(ValueError):
                         bind_transport(image, self.symbols, self.base, True, self.coordinated,
-                                       self.activated, self.combined, self.phase, self.timer, self.descriptor)
+                                       self.activated, self.combined, self.phase, self.timer, self.descriptor, self.snapshot)
             if self.combined:
                 for field in ("memory_start_counters_end", "pmm_metadata", "boot_work", "paging_receipt",
                               "pic_mask_state", "CTX"):
@@ -75,7 +79,8 @@ def controls(args):
                         changed[field] += 8
                         with self.assertRaises(ValueError):
                             bind_transport(self.image, changed, self.base, True, resources=True,
-                                           resource_phase=self.phase, timer_handoff=self.timer, descriptor=self.descriptor)
+                                           resource_phase=self.phase, timer_handoff=self.timer,
+                                           descriptor=self.descriptor, snapshot=self.snapshot)
 
         def test_timer_handoff(self):
             if not self.timer:
@@ -87,7 +92,7 @@ def controls(args):
                     changed[field] += 8
                     with self.assertRaises(ValueError):
                         bind_transport(self.image, changed, self.base, True, self.coordinated,
-                                       self.activated, self.combined, self.phase, self.timer, self.descriptor)
+                                       self.activated, self.combined, self.phase, self.timer, self.descriptor, self.snapshot)
             trace = (args.output / "pc-exit/trace.log").read_text()
             guest.check_trace(trace, self.symbols, "exit")
             entry, start, done, end = [m.start() for m in guest.TRACE.finditer(trace)][-4:]
@@ -118,7 +123,7 @@ def controls(args):
                     changed[field] += 8
                     with self.assertRaises(ValueError):
                         bind_transport(self.image, changed, self.base, True, self.coordinated,
-                                       self.activated, self.combined, self.phase, self.timer, self.descriptor)
+                                       self.activated, self.combined, self.phase, self.timer, self.descriptor, self.snapshot)
             image = deepcopy(self.image)
             rodata = image["sections"][".rodata"]
             data = bytearray(rodata["data"])
@@ -126,7 +131,7 @@ def controls(args):
             rodata["data"] = bytes(data)
             with self.assertRaises(ValueError):
                 bind_transport(image, self.symbols, self.base, True, self.coordinated,
-                               self.activated, self.combined, self.phase, self.timer, self.descriptor)
+                               self.activated, self.combined, self.phase, self.timer, self.descriptor, self.snapshot)
             changes = [
                 (guest.DESCRIPTOR, guest.DESCRIPTOR_START),
                 (guest.DESCRIPTOR_START, guest.TABLES),
@@ -147,6 +152,41 @@ def controls(args):
                     self.assertTrue(changed != self.trace, "mutation did not change the trace")
                     with self.assertRaises(ValueError):
                         guest.check_trace(changed, self.symbols, "dynamic")
+
+        def test_snapshot_import(self):
+            if not self.snapshot:
+                return
+            for field in ("DISK", "DISK_BYTES", "DMA", "import_request", "import_request_end", "state"):
+                with self.subTest(root=field):
+                    changed = dict(self.symbols)
+                    changed[field] += 8
+                    with self.assertRaises(ValueError):
+                        bind_transport(self.image, changed, self.base, True, self.coordinated,
+                                       self.activated, self.combined, self.phase, self.timer,
+                                       self.descriptor, self.snapshot)
+            short = (args.output / "pc-short-disk/trace.log").read_text()
+            guest.check_trace(short, self.symbols, guest.SHORT)
+            status = f"RAX={guest.EINVAL:016x}"
+            normal = list(guest.TRACE.finditer(self.trace))
+            start = next(i for i, row in enumerate(normal) if row[6] == guest.IMPORT)
+            extra = self.trace[normal[start].start():normal[start + 2].start()]
+            changes = [
+                (guest.SHORT, short.replace(status, "RAX=00000000ffffffea", 1)),
+                (guest.SHORT, short.replace(status, "RAX=0000000000000000")),
+                (guest.SHORT, short + extra),
+                ("dynamic", self.trace.replace(guest.SNAPSHOT, guest.IMPORT, 1)),
+                ("dynamic", self.trace.replace(guest.IMPORT, guest.SNAPSHOT, 1)),
+                ("dynamic", self.trace.replace("RDI=000000000043cb80", "RDI=000000000043cb88", 1)),
+                ("dynamic", self.trace.replace("RDI=0000000000800000", "RDI=0000000000800100", 1)),
+                ("dynamic", self.trace.replace("RCX=000000000000006b", "RCX=000000000000006a", 1)),
+                ("dynamic", self.trace.replace(extra, "")),
+            ]
+            for i, (case, changed) in enumerate(changes):
+                with self.subTest(snapshot=i):
+                    self.assertTrue(changed != (short if case == guest.SHORT else self.trace),
+                                    "mutation did not change trace")
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(changed, self.symbols, case)
 
         def test_cpu_and_order(self):
             first, second, *_ = guest.TRACE.finditer(self.trace)

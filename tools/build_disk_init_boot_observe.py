@@ -112,7 +112,7 @@ def rows_for(images, objects, symbols):
 
 
 def bind_transport(image, s, base, observe, coordinated=False, activation=False, resources=False,
-                   resource_phase=False, timer_handoff=False, descriptor=False):
+                   resource_phase=False, timer_handoff=False, descriptor=False, snapshot=False):
     def rel(opcode, target):
         return opcode + struct.pack("<i", target - (start + len(code) + len(opcode) + 4))
 
@@ -149,7 +149,12 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
     if descriptor:
         import disk_init_descriptor_activate as tables
         tables.bind(image, s)
+    if snapshot:
+        import disk_init_snapshot_import as reader
+        reader.bind(image, s)
     for name, call in base["physical_transport"]["all_actual_direct_calls"].items():
+        if snapshot and name in ("snapshot", "import_prepare"):
+            continue
         if descriptor and name in ("descriptors", "activation_start"):
             continue
         if timer_handoff and name == "timer_activate":
@@ -168,9 +173,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           memory_compiler=None, core_compiler=None, activation_compiler=None, task_compiler=None,
           resource_compiler=None, resource_phase=False,
           directory_rename=False, directory_statx=False, timer_compiler=None, usercopy=None,
-          descriptor_compiler=None):
+          descriptor_compiler=None, snapshot_compiler=None):
     timer_handoff = timer_compiler is not None
     descriptor = descriptor_compiler is not None
+    snapshot = snapshot_compiler is not None
     if usercopy is not None:
         from disk_init_usercopy_profiles import PROFILES
         require(task_compiler is not None and usercopy in PROFILES, "unknown or incomplete usercopy selection")
@@ -181,7 +187,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     require(type(resource_phase) is bool and (not resource_phase or resources),
             "HIA phase publication requires the resource profile")
     require(not directory_statx or (directory_rename and frame_bridge is not None and
-            frame_sha256 == "83c530f08fcbf9cbb393907354d7087b46e418992abd727ba524fd6de2548b5d"),
+            frame_sha256 in ("83c530f08fcbf9cbb393907354d7087b46e418992abd727ba524fd6de2548b5d",
+                             "3819edc00e781dbb8b9fbcb75eb2681cf4ea331797c0207d2ac5770711c0920f")),
             "live directory statx requires the paired inode layout and rename provider")
     require(not directory_rename or task_compiler is not None, "directory operations require task compiler")
     activation = activation_compiler is not None
@@ -190,7 +197,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     require((coordinated or resources) == (core_compiler is not None),
             "memory or resource startup requires a core compiler")
     observe = compiler is not None
-    require(observe or frame_bridge is not None or coordinated or activation or resources or timer_handoff or descriptor,
+    require(observe or frame_bridge is not None or coordinated or activation or resources or
+            timer_handoff or descriptor or snapshot,
             "select a candidate profile")
     require((frame_bridge is None) == (frame_sha256 is None), "explicit frame object and SHA-256 required")
     if frame_bridge is not None:
@@ -228,6 +236,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         import disk_init_timer_handoff as timer
         caller = timer.compose(caller, observe)
         timer_object = timer.compile_timer(output, timer_compiler)
+    if snapshot:
+        import disk_init_snapshot_import as reader
+        caller = reader.compose(caller)
+        snapshot_object, reader_info = reader.compile_snapshot(output, snapshot_compiler, objects)
     source.write_text(caller)
     if frame_bridge is not None:
         require(objects[26].name == "026-frame-bridge.o", "frame bridge index differs")
@@ -256,6 +268,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         objects.append(observer)
     if descriptor:
         objects.append(descriptor_part[0])
+    if snapshot:
+        objects.append(snapshot_object)
     if timer_handoff:
         objects.append(timer_object)
     if activation:
@@ -288,7 +302,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                     for k, v in symbols.items()),
                 "ELF symbols differ")
         bind_transport(parsed, symbols, base, observe, coordinated, activation, resources,
-                       resource_phase, timer_handoff, descriptor)
+                       resource_phase, timer_handoff, descriptor, snapshot)
     if timer_handoff:
         timer_info = timer.metadata(objects, pinned, images, timer_object)
     if activation:
@@ -348,7 +362,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     require(digest(source) == caller_digest and digest(PARENT) == PARENT_SHA, "caller changed")
     report = dict(status="PASS", native_objects=len(objects), external_native_calls=calls,
                   assembly_calls=(31 if observe else 26) - coordinated - activation - 3 * resources
-                  - (observe and resource_phase) - (observe and timer_handoff) - descriptor,
+                  - (observe and resource_phase) - (observe and timer_handoff) - descriptor - snapshot,
                   caller_sha256=digest(source),
                   frame_bridge_sha256=pinned[26], replaced_frame_bridge=frame_bridge is not None,
                   source_sha256=digest(SOURCE) if observe else None,
@@ -415,6 +429,16 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         report["descriptor_activation"] = dict(info, bytes_including_call=functions[tables.SYMBOL] + 8,
             metadata_sha256=metadata["metadata_sha256"], bootcall_records=metadata["metadata_records"],
             bootcall_relocations=metadata["external_call_sites"])
+    if snapshot:
+        functions = {row["name"]: row["bytes"] for row in proofs["boot"]["functions"]}
+        require(reader.SYMBOL in functions and reader.SNAPSHOT not in functions and
+                reader.PREPARE not in functions and "ext2_vfs_import" in functions,
+                "snapshot reachability differs")
+        require(sha256(reader.source()).hexdigest() == reader_info["source_sha256"] and
+                digest(output / "snapshot-import.hepta") == reader_info["source_sha256"] and
+                digest(snapshot_compiler) == reader_info["compiler_sha256"] and
+                digest(snapshot_object) == reader_info["object_sha256"], "snapshot inputs changed during proof")
+        report["snapshot_import"] = dict(reader_info, bytes_including_call=functions[reader.SYMBOL] + 8)
     (output / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     return report
 
@@ -432,10 +456,12 @@ if __name__ == "__main__":
     parser.add_argument("--resource-phase", action="store_true", help="publish phase 2 inside HIA resource startup")
     parser.add_argument("--timer-compiler", type=Path, help="publish phase 11 after timer success in HIA")
     parser.add_argument("--descriptor-compiler", type=Path, help="construct and activate IDT/TSS in one HIA entry")
+    parser.add_argument("--snapshot-compiler", type=Path, help="read the disk and publish import readiness in HIA")
     args = parser.parse_args()
     print(json.dumps(build(args.output, args.compiler, args.frame_bridge, args.frame_sha256,
                            memory_compiler=args.memory_compiler, core_compiler=args.core_compiler,
                            activation_compiler=args.activation_compiler,
                            resource_compiler=args.resource_compiler,
                            resource_phase=args.resource_phase, timer_compiler=args.timer_compiler,
-                           descriptor_compiler=args.descriptor_compiler), sort_keys=True))
+                           descriptor_compiler=args.descriptor_compiler,
+                           snapshot_compiler=args.snapshot_compiler), sort_keys=True))
