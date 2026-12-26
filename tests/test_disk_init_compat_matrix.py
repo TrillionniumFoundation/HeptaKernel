@@ -352,9 +352,14 @@ def verify(build):
         framevector = "vector_words" in info
         pair = "action_register" in info
         direct = "direct_frame" in info
+        haltframe = "native_halt" in info
+        if haltframe:
+            require(direct and "boot_records" in link and info["native_halt"]["action"] == 16
+                    and info["native_halt"]["terminal"] == delivery.contract.halt_site(boot_symbols),
+                    "callback halt site")
         if direct:
             import disk_init_direct_frame as leaf
-            require(pair and info["object_sha256"] == leaf.OBJECT, "direct capture provider")
+            require(pair and info["object_sha256"] == (delivery.contract.HALT_OBJECT if haltframe else leaf.OBJECT), "direct capture provider")
         require(pair == ("value_register" in info) and (not pair or framevector), "callback result shape")
         if pair:
             require((info["value_register"], info["action_register"]) == ("rax", "rdx"),
@@ -369,27 +374,28 @@ def verify(build):
                     and link["entry_vectors"] == vectors.metadata(image)
                     and info["previous_sha256"] == matrix.hash_file(image / "callback-frame.original.o")
                     == delivery.contract.OBSERVED_OBJECT
-                    and matrix.hash_file(image / ("callback-pair.hepta" if pair else "callback-vector.hepta"))
-                    == (leaf.SOURCE if direct else delivery.PAIR_SHA if pair else delivery.VECTOR_SHA),
+                    and matrix.hash_file(image / ("callback-halt.hepta" if haltframe else "callback-pair.hepta" if pair else "callback-vector.hepta"))
+                    == (delivery.HALT_SHA if haltframe else leaf.SOURCE if direct else delivery.PAIR_SHA if pair else delivery.VECTOR_SHA),
                     "callback vector identity")
         if ingress:
             require(info["stack_argument_bytes"] == 16 and info["previous_sha256"] ==
                     matrix.hash_file(image / "callback-frame.original.o") == delivery.contract.OBSERVED_OBJECT
                     and matrix.hash_file(image / "callback-ingress.hepta") == delivery.INGRESS_SHA,
                     "callback ingress identity")
-        delivery.contract.inspect_object(objects[-2].read_bytes(), observe=observed, ingress=ingress, vector=framevector, pair=pair, direct=direct)
+        delivery.contract.inspect_object(objects[-2].read_bytes(), observe=observed, ingress=ingress, vector=framevector, pair=pair, direct=direct, halt=haltframe)
         if observed:
             require(matrix.hash_file(objects[89]) == info["observer_sha256"] == delivery.contract.OBSERVER_SHA
                     and matrix.hash_file(image / "callback-frame.hepta") == delivery.OBSERVED_SHA,
                     "observer identity")
-        require(callback and matrix.hash_file(objects[-2]) == info["object_sha256"] == delivery.contract.object_sha(observed, ingress, vector=framevector, pair=pair, direct=direct)
-                and digest(delivery.owner_source(observed, ingress, vector=framevector, pair=pair, direct=direct)) == info["source_sha256"]
+        require(callback and matrix.hash_file(objects[-2]) == info["object_sha256"] == delivery.contract.object_sha(observed, ingress, vector=framevector, pair=pair, direct=direct, halt=haltframe)
+                and digest(delivery.owner_source(observed, ingress, vector=framevector, pair=pair, direct=direct, halt=haltframe)) == info["source_sha256"]
                 and matrix.hash_file(objects[75]) == info["bridge_sha256"]
                 and matrix.hash_file(objects[-3]) == info["prior_sha256"] == completion.OBJECT
-                and info["compiler_sha256"] == (delivery.contract.PAIR_COMPILER if pair else
+                and info["compiler_sha256"] == (delivery.contract.HALT_COMPILER if haltframe else
+                                                delivery.contract.PAIR_COMPILER if pair else
                                                 delivery.contract.VECTOR_COMPILER if framevector else
                                                 delivery.contract.INGRESS_COMPILER if ingress else delivery.contract.COMPILER)
-                and info["metadata_sha256"] == digest(delivery.contract.metadata(observe=observed, ingress=ingress, vector=framevector, pair=pair)), "callback frame identity")
+                and info["metadata_sha256"] == digest(delivery.contract.metadata(observe=observed, ingress=ingress, vector=framevector, pair=pair, halt=haltframe)), "callback frame identity")
     if fault:
         import disk_init_fault_capture as trap
         info = link["fault_capture"]

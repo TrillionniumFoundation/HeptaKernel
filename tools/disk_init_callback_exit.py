@@ -75,9 +75,16 @@ def bind(image, s, *, frame=False):
     site = s["callback_dispatch_call_site"]
     target = "native_disk_init_callback_frame" if frame else SYMBOL
     call = b"\xe8" + struct.pack("<i", s[target] - site - 5)
-    require(s["callback_dispatch_call_return"] == site + 5 and
-            binding.section_bytes(image, site, 5) == call and s["process_halt"] == s["process_exit"] + 1 and
-            binding.section_bytes(image, s["process_exit"], 4) == bytes.fromhex("fa f4 eb fd"),
+    if "callback_halt_site" in s:
+        import framecall_contract as contract
+        require(frame and not ({"process_exit", "process_halt"} & (set(s) | set(image["symbols"]))),
+                "obsolete assembly exit retained")
+        terminal = contract.halt_site(s)
+    else:
+        terminal = s["process_exit"]
+        require(s["process_halt"] == terminal + 1, "process halt changed")
+    require(s["callback_dispatch_call_return"] == site + 5 and binding.section_bytes(image, site, 5) == call and
+            binding.section_bytes(image, terminal, 4) == bytes.fromhex("fa f4 eb fd"),
             "callback target or terminal changed")
 
 

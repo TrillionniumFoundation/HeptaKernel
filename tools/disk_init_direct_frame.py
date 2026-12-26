@@ -42,7 +42,7 @@ def bind(image, s):
     require(start == s["syscall_callback"] == image["symbols"][SITE]["value"] and
             image["symbols"][SITE]["section"] == image["sections"][".text"]["index"] and
             PAIR in s and start + len(ENTRY) == s["callback_observe_arguments_site"] and
-            end + len(RETURN) == s["callback_finish_return_end"] == s["process_exit"] and
+            end + len(RETURN) == s["callback_finish_return_end"] == s["trap_0" if "callback_halt_site" in s else "process_exit"] and
             image_binding.section_bytes(image, start, len(ENTRY)) == ENTRY and
             image_binding.section_bytes(image, end, len(RETURN)) == RETURN,
             "direct callback boundaries changed")

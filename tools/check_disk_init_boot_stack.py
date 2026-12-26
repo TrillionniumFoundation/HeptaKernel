@@ -324,8 +324,16 @@ class Analyzer:
                 self.trap_sites.add(address)
                 continue
             elif op == 'hlt':
-                require(mode == 'boot' and address == self.symbols['halt_forever'] + 1 and instruction.raw == b'\xf4',
-                        'unmodeled halt path')
+                # The terminal callback never unwinds its private frame. Follow the
+                # repeat jump too, requiring an exact stack merge after wakeup.
+                if mode == 'native' and 'callback_halt_site' in self.symbols:
+                    import framecall_contract as contract
+                    require(start == contract.halt_origin(self.symbols) and
+                            address == contract.halt_site(self.symbols) + 1 and bp == 8 and debt == 632 and
+                            instruction.raw == b'\xf4', 'unbound callback halt or frame')
+                else:
+                    require(mode == 'boot' and address == self.symbols['halt_forever'] + 1 and instruction.raw == b'\xf4',
+                            'unmodeled halt path')
             elif op == 'rep':
                 # Binutils 2.46 omits the default ES/DS segment names in
                 # 64-bit string operands. Bind either spelling to the same

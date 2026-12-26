@@ -70,6 +70,7 @@ def controls(args):
                              framevector=guest.FRAMEVECTOR in cls.symbols,
                              framepair=guest.FRAMEPAIR in cls.symbols,
                              direct_frame=guest.DIRECT_FRAME in cls.symbols,
+                             haltframe=guest.HALTFRAME in cls.symbols,
                              stopvector=guest.STOPVECTOR in cls.symbols)
             cls.callback_start = guest.FRAMECALL if cls.flags["framecall"] else guest.CALLBACK_EXIT
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
@@ -371,6 +372,18 @@ def controls(args):
                 section_name = delivery.contract.VECTOR_SECTION
                 if self.flags["framepair"]:
                     section_name = delivery.contract.PAIR_SECTION
+                    if self.flags["haltframe"]:
+                        section_name = delivery.contract.HALT_SECTION
+                        additions.append(guest.HALTFRAME)
+                        with self.assertRaises(ValueError):
+                            delivery.contract.inspect_object(objects[0], observe=True, vector=True, pair=True, direct=True)
+                        with self.assertRaises(ValueError):
+                            bind_transport(self.image, s, self.base, True, **{**self.flags, "haltframe": False})
+                        for name in ("process_halt", "process_exit"):
+                            self.assertNotIn(name, s)
+                            self.assertNotIn(name, self.image["symbols"])
+                            with self.assertRaises(ValueError):
+                                delivery.verify([self.image], {**s, name: s[guest.HALTFRAME]}, *objects, observer=observer)
                     additions.extend((guest.FRAMEPAIR, "callback_dispatch_action_return", "callback_dispatch_guard_return"))
                     with self.assertRaises(ValueError):
                         delivery.contract.inspect_object(objects[0], observe=True, vector=True)
@@ -414,7 +427,11 @@ def controls(args):
             if self.flags["framepair"]:
                 after = "callback_finish_restore_return"
             wrapper = range(s[guest.FRAMECALL], s[guest.FRAMECALL] + size) if self.flags["framevector"] else ()
-            for address in [*range(s[first], s[after]), *wrapper,
+            terminal = ()
+            if self.flags["haltframe"]:
+                origin = delivery.contract.halt_origin(s)
+                terminal = range(origin + 0x8da, origin + 0x966)
+            for address in [*range(s[first], s[after]), *wrapper, *terminal,
                             *(end - 4 for end in returns), s[guest.FRAMECALL]]:
                 with self.subTest(frame_code=address):
                     image = deepcopy(self.image)
@@ -451,7 +468,8 @@ def controls(args):
                 delivery.contract.inspect_object((args.build / "callback-frame.o").read_bytes(),
                                                  observe=True, vector=True, pair=True)
             for name in (leaf.SITE, "syscall_callback", "callback_observe_arguments_site",
-                         "callback_finish_restore_return", "callback_finish_return_end", "process_exit"):
+                         "callback_finish_restore_return", "callback_finish_return_end",
+                         "trap_0" if self.flags["haltframe"] else "process_exit"):
                 with self.subTest(direct_root=name), self.assertRaises(ValueError):
                     leaf.bind(self.image, {**s, name: s[name] + 8})
             for base, code in ((s[leaf.SITE], leaf.ENTRY), (s["callback_finish_restore_return"], leaf.RETURN)):
@@ -551,8 +569,15 @@ def controls(args):
             import disk_init_callback_exit as completion
             s = self.symbols
             framed = self.flags["framecall"]
+            if self.flags["haltframe"]:
+                import framecall_contract as contract
+                target = contract.halt_site(s)
+                terminal_roots = ()
+            else:
+                target = s["process_exit"]
+                terminal_roots = ("process_halt",)
             for field in (self.callback_start, "process_state", "runtime_state", "exec_fetch_context",
-                          "callback_dispatch_call_site", "callback_dispatch_call_return", "process_halt"):
+                          "callback_dispatch_call_site", "callback_dispatch_call_return", *terminal_roots):
                 with self.subTest(callback_root=field):
                     changed = dict(s)
                     changed[field] += 8
@@ -567,7 +592,7 @@ def controls(args):
                     changed[name] += 8
                     with self.assertRaises(ValueError):
                         completion.bind_object([self.image], changed, obj, frame=framed)
-            for at in [s["process_exit"], s["callback_dispatch_call_site"], *(end - 4 for end in returned)]:
+            for at in [*range(target, target + 4), s["callback_dispatch_call_site"], *(end - 4 for end in returned)]:
                 with self.subTest(callback_code=at):
                     image = deepcopy(self.image)
                     section = image["sections"][".text"]

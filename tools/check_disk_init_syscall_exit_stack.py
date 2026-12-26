@@ -107,7 +107,8 @@ def source_paths(*,callback_kind='legacy',launch=False,callback_exit=False,frame
                 import disk_init_direct_frame as leaf
                 paths.add(Path(leaf.__file__).resolve())
                 paths.update(vectors.source_paths() | nested.source_paths())
-                paths.update((delivery.VECTOR_LOCK,delivery.PAIR_LOCK,delivery.PAIR_SOURCE))
+                paths.update((delivery.VECTOR_LOCK,delivery.PAIR_LOCK,delivery.PAIR_SOURCE,
+                              delivery.HALT_LOCK,delivery.HALT_SOURCE))
     return paths
 
 
@@ -562,21 +563,37 @@ def bind_dispatch_selection(images,s,instructions,*,callback_exit=False,frame=Fa
     require(not pair or (frame_observe and frame and 'callback_framevector_site' in s and
             s['callback_framepair_site']==s['callback_dispatch_action_site']), 'unbound callback result pair')
     action='rdx' if pair else 'rax'
-    comparison=instructions.get(s['callback_dispatch_action_site'])
-    require(comparison is not None and comparison.raw==bytes.fromhex('48 83 fa 10' if pair else '48 83 f8 10') and
-            comparison.operation=='cmp' and compact(comparison.operands)==action+',0x10',
-            'dispatch terminal selection requires exact full-u64 equality to16')
-    emit('terminal_comparison',comparison.raw)
-    exit_branch=instructions.get(comparison.following)
-    require(exit_branch is not None and exit_branch.operation=='je' and
-            ((len(exit_branch.raw)==2 and exit_branch.raw[:1]==b'\x74') or
-             (len(exit_branch.raw)==6 and exit_branch.raw[:2]==b'\x0f\x84')) and
-            stack.direct_target(exit_branch)==s['process_exit'],
-            'dispatch terminal action lost the original exit-publication owner')
-    emit('terminal_branch',exit_branch.raw,target=s['process_exit'])
-    require(base+len(code)==s['callback_dispatch_action_return']==exit_branch.following,
-            'dispatch terminal branch boundary changed')
-    check=instructions.get(exit_branch.following)
+    if 'callback_halt_site' in s:
+        require(pair and frame and frame_observe, 'terminal callback lacks paired inputs')
+        origin=delivery.contract.halt_origin(s)
+        terminal=delivery.contract.halt_site(s)
+        comparison=instructions.get(origin+0x900)
+        resume=instructions.get(origin+0x91a)
+        exit_branch=instructions.get(origin+0x920)
+        require(comparison is not None and comparison.raw==bytes.fromhex('48 39 c8') and
+                comparison.operation=='cmp' and compact(comparison.operands)=='rax,rcx' and
+                resume is not None and resume.operation=='je' and stack.direct_target(resume)==origin+0x925 and
+                exit_branch is not None and exit_branch.operation=='jmp' and
+                resume.following==exit_branch.address and stack.direct_target(exit_branch)==terminal and
+                base+len(code)==s['callback_dispatch_action_return']==s['callback_halt_site'],
+                'native terminal decision or callback fallthrough changed')
+    else:
+        terminal=s['process_exit']
+        comparison=instructions.get(s['callback_dispatch_action_site'])
+        require(comparison is not None and comparison.raw==bytes.fromhex('48 83 fa 10' if pair else '48 83 f8 10') and
+                comparison.operation=='cmp' and compact(comparison.operands)==action+',0x10',
+                'dispatch terminal selection requires exact full-u64 equality to16')
+        emit('terminal_comparison',comparison.raw)
+        exit_branch=instructions.get(comparison.following)
+        require(exit_branch is not None and exit_branch.operation=='je' and
+                ((len(exit_branch.raw)==2 and exit_branch.raw[:1]==b'\x74') or
+                 (len(exit_branch.raw)==6 and exit_branch.raw[:2]==b'\x0f\x84')) and
+                stack.direct_target(exit_branch)==s['process_exit'],
+                'dispatch terminal action lost the original exit-publication owner')
+        emit('terminal_branch',exit_branch.raw,target=s['process_exit'])
+        require(base+len(code)==s['callback_dispatch_action_return']==exit_branch.following,
+                'dispatch terminal branch boundary changed')
+    check=instructions.get(s['callback_dispatch_action_return'])
     require(check is not None and check.raw==bytes.fromhex('48 85 d2' if pair else '48 85 c0') and
             check.operation=='test' and compact(check.operands)==action+','+action,
             'dispatch refusal guard must preserve the full-u64 diagnostic')
@@ -600,7 +617,7 @@ def bind_dispatch_selection(images,s,instructions,*,callback_exit=False,frame=Fa
         terminal_action=contract['terminal_action'],terminal_action_bits=64,refusal_status_bits=64,
         root_bytes=[160,4096,extent] if frame else [160,extent],scalar_copied_from_actual_frame_root=not frame,
         bridge_result_saved_before_root_materialization=not frame,
-        original_exit_publication_target=s['process_exit'],source_binding=binding)
+        original_exit_publication_target=terminal,source_binding=binding)
     if pair:
         transport.update(action_register='rdx',frame_or_diagnostic_register='rax')
     return transport,comparison,exit_branch,refusal
@@ -780,8 +797,13 @@ def bind_callback(images,s,capture,instructions,expected_callback_kind,callback_
         refusal=instructions.get(check.following)
         require(refusal is not None and refusal.operation=='jne' and
                 stack.direct_target(refusal)==s['fatal_status'], 'bridge refusal branch target changed')
-    require(s['boot_flow_end']==base<s['bridge_call_site']<s['bridge_call_return']<
-            s['process_exit']<s['process_halt']<s['trap_0'], 'callback/exit text ordering changed')
+    terminal=stack.direct_target(exit_branch)
+    if 'callback_halt_site' in s:
+        require(direct and s['boot_flow_end']==base<s['bridge_call_site']<s['bridge_call_return']<
+                s['trap_0']<terminal<s['native_disk_init_callback_frame'], 'native callback text ordering changed')
+    else:
+        require(s['boot_flow_end']==base<s['bridge_call_site']<s['bridge_call_return']<
+                s['process_exit']<s['process_halt']<s['trap_0'], 'callback/exit text ordering changed')
     before_call=capture['callback_entry_debt']+derived
     require(derived==8*len(saved)+8 and before_call%16==0, 'callback ABI stack alignment changed')
     require(before_call==(176 if direct else 224), 'derived current callback checkpoint changed')
@@ -796,7 +818,7 @@ def bind_callback(images,s,capture,instructions,expected_callback_kind,callback_
         derived_before_native_call_bytes=before_call+spills,bridge_call=s['bridge_call_site'],
         bridge_return=s['bridge_call_return'],bridge_export=bridge_target,
         terminal_compare=dict(address=comparison.address,hex=comparison.raw.hex()),
-        terminal_branch=dict(address=exit_branch.address,hex=exit_branch.raw.hex(),target=s['process_exit']),
+        terminal_branch=dict(address=exit_branch.address,hex=exit_branch.raw.hex(),target=terminal),
         refusal_branch=dict(address=refusal.address,hex=refusal.raw.hex(),target=s['fatal_status']),
         raw_frame=dict(address=s['syscall_top']-capture['captured_frame_bytes'],bytes=160,
             upper_exclusive=s['syscall_top'],separate_from_callback_and_native_frames=True),
@@ -828,7 +850,14 @@ def bind_exit(images,s,expected_kind,*,nested_publication=None):
     require(not present or present==new_names, 'partial HIA exit publication symbols')
     kind=KINDS[1] if present else KINDS[0]
     require(kind==expected_kind, 'actual exit path differs from explicitly requested proof kind')
-    base=s['process_exit'];code,parts,emit,rip=sequence(base)
+    halt='callback_halt_site' in s
+    if halt:
+        import framecall_contract as contract
+        require(nested_publication is not None and kind==KINDS[1], 'native halt without publication')
+        base=contract.halt_site(s)
+    else:
+        base=s['process_exit']
+    code,parts,emit,rip=sequence(base)
     call=None
     if kind==KINDS[0]:
         rip('load_exit_status',bytes.fromhex('48 8b 05'),s['process_state']+8)
@@ -853,10 +882,14 @@ def bind_exit(images,s,expected_kind,*,nested_publication=None):
         emit('publication_refusal_guard',guard)
         require(base+len(code)==s['exit_publish_guard_return'], 'full-u64 publication guard boundary changed')
     emit('disable_interrupts',b'\xfa')
-    require(base+len(code)==s['process_halt'], 'terminal CLI/halt adjacency changed')
+    require(base+len(code)==(base+1 if halt else s['process_halt']), 'terminal CLI/halt adjacency changed')
     emit('halt',b'\xf4')
     emit('repeat_halt',bytes.fromhex('eb fd'))
-    require(base+len(code)==s['trap_0'], 'exit terminal has unbound bytes before trap stubs')
+    if halt:
+        require(base+len(code)==contract.halt_origin(s)+0x966 and
+                s['callback_finish_return_end']==s['trap_0'], 'native callback halt boundary differs')
+    else:
+        require(base+len(code)==s['trap_0'], 'exit terminal has unbound bytes before trap stubs')
     for image in images:
         require(image_binding.section_bytes(image,base,len(code))==code, 'terminal exit instruction bytes changed')
     return dict(kind=kind,site=base,end=base+len(code),hex=code.hex(),parts=parts,call=call,
@@ -909,6 +942,13 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,c
                     names.add('callback_direct_site')
             if delivery.INGRESS_SITE in s:
                 names.update((delivery.INGRESS_SITE,delivery.INGRESS_RELEASE))
+    if 'callback_halt_site' in s:
+        obsolete={'process_exit','process_halt'}
+        require(frame_observe and frame and 'callback_direct_site' in s and
+                not obsolete & set(s) and all(not obsolete & set(image['symbols']) for image in images),
+                'terminal callback still has assembly exit labels')
+        names-=obsolete
+        names.add('callback_halt_site')
     require(names<=set(s), 'missing syscall exit symbol')
     for image in images:
         require(names<=set(image['symbols']) and
@@ -1082,6 +1122,14 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
             if direct:
                 import disk_init_direct_frame as leaf
                 callback['direct_frame']=leaf.audit(analyzer,instructions,s,capture,SAVED)
+                if delivery.contract.HALT in s:
+                    origin=delivery.contract.halt_origin(s)
+                    sites=[origin+i for i in (0x8da,0x900,0x91a,0x920,0x925,0x962,0x963,0x964,0x966)]
+                    require(set(sites)<=analyzer.decoded_reachable and
+                            stack.direct_target(instructions[sites[-2]])==sites[-3],
+                            'terminal callback or ordinary return path unreachable')
+                    callback['native_halt']=dict(decision=sites[1],terminal=sites[5],halt=sites[6],
+                                                 repeat=sites[7],return_path=sites[4],action=16)
     require(not analyzer.handoff_sites, 'syscall-exit native path reaches an unmodeled stack handoff')
     bounds=dict(capture_and_guard=capture['maximum_before_callback'],
         callback_prefix=debt,callback_observation=debt+(8+observer['bytes'] if observer else 0),

@@ -117,10 +117,17 @@ def observe(build, board, wrapper):
     require(stop["request"]["execute"] == "stop" and status["request"]["execute"] == "query-status"
             and status["response"]["status"] == "paused" and
             all(r["paused_epoch"] == 2 for r in [status, cpu, *data]), "not stopped")
+    if "callback_halt_site" in names:
+        import framecall_contract as contract
+        require("process_halt" not in names, "ambiguous terminal path")
+        # The HIA terminal starts with CLI followed by HLT.
+        halted_rip = contract.halt_site(names) + 2
+    else:
+        halted_rip = names["process_halt"] + 1
     require(cpu["request"]["arguments"]["command-line"] == "info registers"
             and "HLT=1" in cpu["response"] and "CPL=0" in cpu["response"]
             and int(re.search(r"RIP=([0-9a-fA-F]+)", cpu["response"])[1], 16)
-            == names["process_halt"] + 1, "unexpected terminal CPU")
+            == halted_rip, "unexpected terminal CPU")
 
     def words(index, address, count):
         item = data[index]

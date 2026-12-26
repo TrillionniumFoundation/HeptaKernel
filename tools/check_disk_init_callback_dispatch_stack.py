@@ -108,7 +108,7 @@ def bind_restore(images,s,previous,*,frame_observe=False):
     require(debt==previous['callback_entry_debt'], 'callback dispatch epilogue changed entry RSP')
     emit('callback_ret',b'\xc3',stack_change=-8);debt-=8
     require(debt==previous['captured_frame_bytes'], 'callback dispatch RET changed captured-frame RSP')
-    require(base+len(code)==s['callback_finish_return_end']==s['process_exit'],
+    require(base+len(code)==s['callback_finish_return_end']==s['trap_0' if 'callback_halt_site' in s else 'process_exit'],
             'unbound bytes remain after callback-dispatch RET')
     for image in images:
         require(image_binding.section_bytes(image,base,len(code))==code,

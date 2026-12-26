@@ -45,6 +45,7 @@ FRAMECALL = "native_disk_init_callback_frame"
 INGRESS = "callback_ingress_arguments_site"
 FRAMEVECTOR = "callback_framevector_site"
 FRAMEPAIR = "callback_framepair_site"
+HALTFRAME = "callback_halt_site"
 DIRECT_FRAME = "callback_direct_site"
 BOOT_TABLES = "boot_tables_ready"
 BOOT_RECORDS = "boot_records_verified"
@@ -845,6 +846,8 @@ def callback_rsp(s):
 def frame_stack(s):
     if FRAMECALL not in s:
         return 0
+    if HALTFRAME in s:
+        return 160 + 640
     if FRAMEPAIR in s:
         return 160 + 1152
     if FRAMEVECTOR in s:
@@ -930,7 +933,14 @@ def callback_argument_samples(s, case):
         # unused padding after the first one.
         yield base, [frame, *vectors.values(s), frame]
         yield base + 64, [saved]
-        if FRAMEPAIR in s:
+        if HALTFRAME in s:
+            # The terminal branch never publishes wrapper results. Read
+            # the live private comparison slots at its final RBP.
+            bp = saved - 176
+            yield bp - 0x1d0, [16]
+            yield bp - 0x1e0, [16]
+            yield bp - 0x1f0, [1]
+        elif FRAMEPAIR in s:
             # Exit keeps both result words from the final callback live.
             yield base + 80, [16]
             yield base + 96, [16]
@@ -966,7 +976,7 @@ def frame_trace(s, status, rows):
     private, returned = [], []
     if FRAMEVECTOR in s:
         arguments = dict(RDI=roots["RDI"], RSI=s["callback_words"], RDX=roots["RDI"], RCX=saved, **cpu)
-        offset = 0xcef if FRAMEPAIR in s else 0xd27
+        offset = 0xd74 if HALTFRAME in s else 0xcef if FRAMEPAIR in s else 0xd27
         private = [("", dict(RIP=s[FRAMECALL] - offset, RSP=caller - 168, RBP=caller - 16,
                              RDI=caller - 160, RSI=caller - 80, RAX=saved, **cpu))]
         returned = [(FRAMECALL, dict(RIP=s[FRAMECALL] + 0x82, RSP=caller - 160, RBP=caller - 16,
@@ -981,6 +991,15 @@ def frame_trace(s, status, rows):
             resumed[0][1].update(preserved)
             high = 0xffff800000000000 + s["native_syscall_capture"] + 0x178
             resumed.append(("", dict(RIP=high, RSP=roots["RDI"], **result, **cpu)))
+    returned.append(("", dict(RIP=s["callback_dispatch_call_return"], RSP=caller, **result, **cpu)))
+    if HALTFRAME in s:
+        import framecall_contract as contract
+        origin = contract.halt_origin(s)
+        state = dict(RSP=owner, RBP=caller - 176, RAX=int(status == 16), RCX=16, **cpu)
+        if status == 16:
+            returned = [("", dict(RIP=origin + offset, **state)) for offset in (0x920, 0x962)]
+        else:
+            returned[:0] = [("", dict(RIP=origin + offset, **state)) for offset in (0x925, 0x966)]
     return [
         (FRAMECALL, dict(RIP=s[FRAMECALL], RSP=caller - 8, **arguments)),
         *private,
@@ -989,7 +1008,6 @@ def frame_trace(s, status, rows):
         ("", dict(RIP=s["frame_bridge_return"], RSP=owner, RAX=status, **cpu)),
         *rows,
         *returned,
-        ("", dict(RIP=s["callback_dispatch_call_return"], RSP=caller, **result, **cpu)),
         *resumed,
     ]
 
@@ -1300,7 +1318,13 @@ def check_snapshot(case, state, cpu, symbols, record):
         require(record[15:19] == [6, 0, ENTRY, 0x43], "guest fault was not a CPL3 UD2")
     else:
         require(record == [0] * 32, "unexpected fault record")
-    halt = symbols["process_halt"] + 1 if case in EXIT_CASES else symbols["halt_forever"] + 2
+    halt = symbols["halt_forever"] + 2
+    if case in EXIT_CASES:
+        if HALTFRAME in symbols:
+            import framecall_contract as contract
+            halt = contract.halt_site(symbols) + 2
+        else:
+            halt = symbols["process_halt"] + 1
     require("HLT=1" in cpu and "CPL=0" in cpu and "SMM=0" in cpu and
             re.findall(r"\bRIP=([0-9a-f]+)", cpu, re.I) == [f"{halt:016x}"], "unexpected halt")
 
@@ -1818,8 +1842,19 @@ def checked_symbols(build):
                 observed["call_debt"] == proof["initial_stack_bytes"] == 176 and observed["original_debt"] == 224,
                 "direct frame receipt differs")
         leaf.bind(parsed, symbols)
-    frame_input = "callback-pair.hepta" if framepair else "callback-vector.hepta"
-    require(framepair == (build / "callback-pair.hepta").is_file() ==
+    haltframe = HALTFRAME in symbols
+    require(haltframe == ("native_halt" in report.get("callback_frame", {})) ==
+            (build / "callback-halt.hepta").is_file() and (not haltframe or direct),
+            "terminal callback selection differs")
+    if haltframe:
+        import framecall_contract as contract
+        origin = contract.halt_origin(symbols)
+        require(report["callback_frame"]["native_halt"] == proof["callback"]["native_halt"] ==
+                dict(decision=origin + 0x900, terminal=origin + 0x962, halt=origin + 0x963,
+                     repeat=origin + 0x964, return_path=origin + 0x925, action=16),
+                "terminal callback proof differs")
+    frame_input = "callback-halt.hepta" if haltframe else "callback-pair.hepta" if framepair else "callback-vector.hepta"
+    require((framepair and not haltframe) == (build / "callback-pair.hepta").is_file() and framepair ==
             ("action_register" in report.get("callback_frame", {})) ==
             ("value_register" in report.get("callback_frame", {})) and
             (build / "callback-vector.hepta").is_file() == (framevector and not framepair)
@@ -1859,9 +1894,11 @@ def checked_symbols(build):
             require(component["previous_sha256"] == digest(build / "callback-frame.original.o") ==
                     delivery.contract.OBSERVED_OBJECT and component["stack_argument_bytes"] == 0 and
                     component["vector_words"] == 5 and
-                    digest(build / frame_input) == (leaf.SOURCE if direct else delivery.PAIR_SHA if framepair else delivery.VECTOR_SHA),
+                    digest(build / frame_input) == (delivery.HALT_SHA if haltframe else leaf.SOURCE if direct
+                                                   else delivery.PAIR_SHA if framepair else delivery.VECTOR_SHA),
                     "callback vector changed")
-            compiler = delivery.contract.PAIR_COMPILER if framepair else delivery.contract.VECTOR_COMPILER
+            compiler = (delivery.contract.HALT_COMPILER if haltframe else
+                        delivery.contract.PAIR_COMPILER if framepair else delivery.contract.VECTOR_COMPILER)
             if framepair:
                 require(component["action_register"] == "rdx" and component["value_register"] == "rax",
                         "callback pair register binding differs")
@@ -1871,11 +1908,11 @@ def checked_symbols(build):
             observer = (build / "native/089-callback-observe.o").read_bytes()
             require(component["observer_sha256"] == sha256(observer).hexdigest() == delivery.contract.OBSERVER_SHA and
                     digest(build / "callback-frame.hepta") == delivery.OBSERVED_SHA, "callback observer changed")
-        require(CALLBACK_EXIT in symbols and component["object_sha256"] == delivery.contract.object_sha(embedded, ingress, vector=framevector, pair=framepair, direct=direct) and
-                component["source_sha256"] == sha256(delivery.owner_source(embedded, ingress, vector=framevector, pair=framepair, direct=direct)).hexdigest() and
+        require(CALLBACK_EXIT in symbols and component["object_sha256"] == delivery.contract.object_sha(embedded, ingress, vector=framevector, pair=framepair, direct=direct, halt=haltframe) and
+                component["source_sha256"] == sha256(delivery.owner_source(embedded, ingress, vector=framevector, pair=framepair, direct=direct, halt=haltframe)).hexdigest() and
                 component["compiler_sha256"] == compiler and
                 component["bridge_sha256"] == digest(bridge) and component["prior_sha256"] == digest(prior) and
-                component["metadata_sha256"] == sha256(delivery.contract.metadata(observe=embedded, ingress=ingress, vector=framevector, pair=framepair)).hexdigest(),
+                component["metadata_sha256"] == sha256(delivery.contract.metadata(observe=embedded, ingress=ingress, vector=framevector, pair=framepair, halt=haltframe)).hexdigest(),
                 "callback frame inputs differ")
         returns = delivery.verify([elf(kernel.read_bytes())], symbols, owner.read_bytes(),
                                   bridge.read_bytes(), prior.read_bytes(), observer=observer)
@@ -2398,6 +2435,11 @@ def main():
         # The resume epilogue and its return to native capture are two
         # extra CPU boundaries, with no additional call in the guest.
         result["capture_returns"] = sum(case == RESUME for _, case in cases)
+        result["native_calls"] -= result["capture_returns"]
+    if HALTFRAME in symbols:
+        # On exit the two selector boundaries replace the two now absent
+        # returns. The resume decision contributes two extra boundaries.
+        result["native_halts"] = sum(case in EXIT_CASES for _, case in cases)
         result["native_calls"] -= result["capture_returns"]
     if args.replay:
         require(result == saved, "campaign report differs")

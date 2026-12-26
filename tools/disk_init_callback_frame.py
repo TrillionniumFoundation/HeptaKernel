@@ -242,6 +242,28 @@ callback_finish_restore_return:
 """)
 
 
+def terminal_frame(assembly):
+    decision = """callback_framepair_site:
+    cmpq $16,%rdx
+    je process_exit
+callback_dispatch_action_return:
+"""
+    terminal = """/* The sole process has terminated. Native HIA has already published its
+ * exit record and closed its descriptors. No user return follows this path. */
+process_exit:
+    cli
+process_halt:
+    hlt
+    jmp process_halt
+"""
+    require(assembly.count(decision) == assembly.count(terminal) == assembly.count("callback_direct_site:") == 1,
+            "direct callback terminal changed")
+    return assembly.replace(decision, """callback_framepair_site:
+callback_halt_site:
+callback_dispatch_action_return:
+""").replace(terminal, "")
+
+
 def ingress_frame(assembly):
     stores = """callback_observe_arguments_site:
     movq %rdi,callback_frame_input(%rip)
@@ -299,12 +321,18 @@ def bind_observation(image, s):
     require((contract.PAIR in s) == (contract.PAIR in image["symbols"]), "mixed callback result transport")
     if contract.PAIR in s:
         site = s[contract.PAIR]
-        code = bytes.fromhex("48 83 fa 10 74")
-        code += struct.pack("<b", s["process_exit"] - site - 6)
-        code += bytes.fromhex("48 85 d2 0f 85") + struct.pack("<i", s["fatal_status"] - site - 15)
+        if contract.HALT in s:
+            marker = image["symbols"][contract.HALT]
+            require(s[contract.HALT] == site == s["callback_dispatch_call_return"] == marker["value"] and
+                    marker["section"] == image["sections"][".text"]["index"], "halt marker changed")
+            code = b""
+        else:
+            code = bytes.fromhex("48 83 fa 10 74")
+            code += struct.pack("<b", s["process_exit"] - site - 6)
+        require(site + len(code) == s["callback_dispatch_action_return"], "unexpected callback action selector")
+        code += bytes.fromhex("48 85 d2 0f 85") + struct.pack("<i", s["fatal_status"] - site - len(code) - 9)
         require(vector and site == s["callback_dispatch_action_site"] == image["symbols"][contract.PAIR]["value"]
                 and image["symbols"][contract.PAIR]["section"] == image["sections"][".text"]["index"]
-                and site + 6 == s["callback_dispatch_action_return"]
                 and site + len(code) == restore == s["callback_finish_restore_return"] == s["callback_dispatch_guard_return"]
                 and binding.section_bytes(image, site, len(code)) == code, "paired callback decision differs")
         return
