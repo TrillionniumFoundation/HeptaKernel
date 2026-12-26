@@ -56,3 +56,23 @@ checks every word and both canaries against a deterministic state model.
 The three-thread run races expiry and cancellation before, during and
 after owner release. Each round requires exactly one completion and an
 unchanged generation in runnable state. The relative win counts vary.
+
+## Four-CPU guest
+
+```sh
+python3 -I -S -B tests/test_x86_smp_exchange.py --compiler "$K" --qemu "$Q" \
+    --output validation/x86-smp-timeout-20261226 --timeouts --replay
+```
+
+The [guest campaign](../validation/x86-smp-timeout-20261226/summary.json)
+uses two fixed CPU pairs, a common ready set and deterministic tick
+arguments. Each owner publishes its timer before committing a switch.
+Its partner tries a tick early, then either expires the timer exactly
+on time or cancels with one tick remaining. A second completion must be
+refused. Both CPUs acknowledge the round before attempting the next
+claim. Of 44 PC and Q35 boots, four check refusal of the wrong CPU role
+or storage size. The forty normal boots cover 81,920 expiries and
+81,920 cancellations. Replay checks every dispatch ticket, final
+timer record, progress flag and padding word. Interrupts are disabled
+throughout this test. The virtual tick arguments exercise deadline
+arithmetic independently of hardware interrupt delivery.

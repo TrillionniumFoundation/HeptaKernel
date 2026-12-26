@@ -1,0 +1,46 @@
+fn f14(q:u64,cpu:u64,task:u64,i:u64,next:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(q:u64,cpu:u64,task:u64,i:u64,next:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  zero:u64 = const() {"value":0}
+  factor:u64 = const() {"value":16777216}
+  step:u64 = const() {"value":65536}
+  mult:u64 = const() {"value":256}
+  bytes:u64 = const() {"value":1536}
+  partner:u64 = bit.xor(cpu,one)
+  holder:u64 = int.add.wrap(partner,one)
+  generation:u64 = int.add.wrap(i,two)
+  raw:u64 = int.mul.wrap(generation,factor)
+  own:u64 = int.mul.wrap(holder,step)
+  id:u64 = int.mul.wrap(task,mult)
+  prefix:u64 = bit.or(raw,own)
+  ticket:u64 = bit.or(prefix,id)
+  early:u64 = call(q,bytes,ticket,i,zero) {"function":"f11"}
+  wait:u64 = const() {"value":18446744073709551605}
+  pending:bool = compare.eq(early,wait)
+  branch pending complete(q,bytes,ticket,i,next,one,zero) fail()
+block complete(base:u64,size:u64,t:u64,at:u64,due:u64,unit:u64,z:u64)
+  choice:u64 = bit.and(at,unit)
+  abort:bool = compare.eq(choice,unit)
+  when:u64 = select(abort,at,due)
+  rc:u64 = call(base,size,t,when,choice) {"function":"f11"}
+  again:u64 = call(base,size,t,due,z) {"function":"f11"}
+  stale:u64 = const() {"value":18446744073709551500}
+  ok:bool = compare.eq(rc,choice)
+  once:bool = compare.eq(again,stale)
+  done:bool = bool.and(ok,once)
+  result:u64 = select(done,unit,z)
+  ret(result)
+block fail()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
+fn f15(q:u64,ticket:u64,i:u64,kind:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(q:u64,ticket:u64,i:u64,kind:u64)
+  bytes:u64 = const() {"value":1536}
+  offset:u64 = const() {"value":2047}
+  delay:u64 = const() {"value":2048}
+  now:u64 = int.sub.wrap(i,offset)
+  rc:u64 = call(q,bytes,ticket,now,delay,kind) {"function":"f10"}
+  ret(rc)
+end
