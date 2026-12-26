@@ -51,7 +51,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "file_status": (3655, 540),
                "nonblock_open": (1631, 1056),
                "fd_queries": (3700, 1782),
-               "ram_advice": (3270, 3228)}
+               "ram_advice": (3270, 3228),
+               "memfd_shrink": (3280, 720)}
 
 
 def extra_programs(selection):
@@ -326,8 +327,9 @@ def verify(build):
         if metadata:
             module = importlib.import_module("test_disk_init_" + file_profile)
             binding = module.abi_checks(image, image / "native", objects[103])
-            require(binding["bindings"] == 15 and binding["metadata_bindings"] == 5
-                    and binding["relocations"] == 51, "metadata linkage")
+            routed = tuple(files.OBJECTS).index(file_profile) >= tuple(files.OBJECTS).index("metadata_route")
+            require(binding["bindings"] == 15 + routed and binding["metadata_bindings"] == 5
+                    and binding["relocations"] == 51 + routed, "metadata linkage")
         elif file_profile == "mknod":
             binding = split_abi.abi_checks(image, image / "native")
             require(binding["ordinary_bindings"] == 31 and binding["file_bindings"] == 2
@@ -471,6 +473,9 @@ def campaign(build, output, wrapper, replay, volume=None):
     extra = extra_programs(selection)
     info = manifest["link"].get("file_operations")
     file_profile = info.get("profile", "mknod") if info else None
+    # The selector extraction changes the ABI without adding a workload.
+    if file_profile == "metadata_route":
+        file_profile = "ram_advice"
     checks = host(build / "providers.so", extra, volume or output, file_profile)
     families = FAMILIES | extra
     if "file-rename" in extra:
@@ -483,8 +488,11 @@ def campaign(build, output, wrapper, replay, volume=None):
         from types import SimpleNamespace
         families["directory-chmod"] = SimpleNamespace(workload=extra["file-modes"].directory_workload)
     if file_profile:
+        from types import SimpleNamespace
+        from disk_init_file_profile_regression import workloads
+        current = workloads(file_profile)
         for name in FILE_COUNTS:
-            families[name] = importlib.import_module("test_disk_init_" + name)
+            families[name] = SimpleNamespace(workload=current[name])
             if name == file_profile:
                 break
     if manifest.get("poll"):
