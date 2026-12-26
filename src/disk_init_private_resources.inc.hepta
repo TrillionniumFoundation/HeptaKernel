@@ -1,0 +1,62 @@
+  private_ops:bool = call(n) {"function":"private_call"}
+  before_private:bool = bool.or(before_policy,policy_ops)
+  claim:bool = bool.or(before_private,private_ops)
+  branch policy_request policy(tp_c,tp_o) private_test(tp_u,tp_c,tp_n,tp_o,tp_a)
+block private_test(pr_u:mutbuf,pr_c:mutbuf,pr_n:u64,pr_o:u64,pr_a:u64)
+  private_request:bool = call(pr_n) {"function":"private_call"}
+  branch private_request private_task(pr_c,pr_n,pr_o,pr_a) unknown()
+block private_task(pv_c:mutbuf,pv_n:u64,pv_o:u64,pv_a:u64)
+  private_result:u64 = call(pv_c,pv_n,pv_o,pv_a) {"function":"private_apply"}
+  ret(private_result)
+fn private_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  unshare:u64 = const() {"value":272}
+  setns:u64 = const() {"value":308}
+  separate:bool = compare.eq(n,unshare)
+  join:bool = compare.eq(n,setns)
+  selected:bool = bool.or(separate,join)
+  ret(selected)
+end
+fn private_apply(c:mutbuf,n:u64,fd:u64,flags:u64) -> (u64) effects(read,trap) entry(start)
+block start(c:mutbuf,n:u64,fd:u64,flags:u64)
+  setns:u64 = const() {"value":308}
+  joining:bool = compare.eq(n,setns)
+  branch joining descriptor(c,fd) unshare(c,flags)
+block descriptor(dc:mutbuf,df:u64)
+  inode:u64 = call(dc,df) {"function":"process_file_inode"}
+  last:u64 = const() {"value":2}
+  regular:bool = compare.le(inode,last)
+  branch regular invalid() error(inode)
+block unshare(uc:mutbuf,uf:u64)
+  allowed:u64 = const() {"value":2115440512}
+  resources:u64 = const() {"value":331520}
+  files:u64 = const() {"value":1024}
+  recognized:u64 = bit.and(uf,allowed)
+  independent:u64 = bit.and(uf,resources)
+  table:u64 = bit.and(uf,files)
+  valid:bool = compare.eq(uf,recognized)
+  current:bool = compare.eq(uf,independent)
+  check:bool = compare.eq(table,files)
+  branch valid request(uc,current,check) invalid()
+block request(rc:mutbuf,rr:bool,rt:bool)
+  branch rr resources(rc,rt) unsupported()
+block resources(sc:mutbuf,st:bool)
+  branch st file_table(sc) success()
+block file_table(fc:mutbuf)
+  well_formed:bool = call(fc) {"function":"file_rename_ready"}
+  branch well_formed success() corrupt()
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block error(result:u64)
+  ret(result)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block unsupported()
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  ret(eopnotsupp)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
