@@ -26,9 +26,11 @@ def main():
     mode.add_argument("--snapshot", action="store_true", help="check the 107-object disk import and poll image")
     mode.add_argument("--exec-profile", action="store_true", help="check the 110-object exec and select image")
     mode.add_argument("--loader-profile", action="store_true", help="check the 84-boot loader and signal suite")
+    mode.add_argument("--pages-profile", action="store_true", help="check 86 boots with HIA page installation and split files")
     parser.add_argument("--linux-volume", type=Path, help="directory on a ZERO_RANGE-capable Linux filesystem")
     args = parser.parse_args()
-    uses_anon = args.exec_profile or args.loader_profile
+    uses_loader = args.loader_profile or args.pages_profile
+    uses_anon = args.exec_profile or uses_loader
     uses_timer = args.snapshot or uses_anon
     extended = args.compat or uses_timer
     volume = (args.linux_volume or Path.cwd()).resolve(strict=True)
@@ -48,6 +50,8 @@ def main():
         inputs.append("--with-timer")
     if uses_anon:
         inputs.append("--with-anon")
+    if args.pages_profile:
+        inputs.append("--with-loader")
     invoke("tools/rebuild_disk_init_compilers.py", *inputs)
     invoke("tools/rebuild_disk_init_compilers.py", *inputs, "--verify")
     common = ["--output", image, "--kernel-compiler", kernel,
@@ -73,10 +77,14 @@ def main():
             opts.extend(["--usercopy", "openat2"])
             profile = "exec"
             nboot, nqueries, ncalls, nsys = 16, 36, 274, 916
-        if args.loader_profile:
+        if uses_loader:
             opts.extend(["--usercopy", "signal-wait", "--anon-context", "--loader-context", "--stop"])
             profile = "loader"
             nboot, nqueries, ncalls, nsys = 16, 50, 318, 1346
+        if args.pages_profile:
+            opts.extend(["--timer-roots", "--file-ops", "--pages-compiler", profiles / "loadcall/compiler-rebuilt-2"])
+            profile = "pages"
+            nboot, nqueries, ncalls, nsys = 16, 52, 326, 1426
         invoke("tools/build_disk_init_compat.py", *common, *opts)
         invoke("tests/replay_disk_init_compat.py", "--build", image, "--qemu", qemu,
                "--profile", profile, *oracle)
@@ -87,7 +95,7 @@ def main():
         query_test = "tests/test_disk_init_integrated_queries.py"
         nboot, nqueries, ncalls, nsys = 8, 12, 80, 272
     link = json.loads((image / "image/report.json").read_bytes())
-    extra_boots = 18 if args.loader_profile else 10 if extended else 0
+    extra_boots = 18 if uses_loader else 10 if extended else 0
     status = dict(image_sha256=link["image_sha256"], native_objects=link["native_objects"],
                   full_linux_acceptance="HOLD", committed_boots_replayed=nboot + nqueries + extra_boots, fresh_boots=0)
     if not args.replay_only:
@@ -123,7 +131,7 @@ def main():
                 raise ValueError("incomplete selected workload")
             status["fresh_boots"] += 2 * len(cases["elf_sha256"])
             status["selected_nolibc_expressions"] = len(cases["cases"])
-            if args.loader_profile:
+            if uses_loader:
                 io = out / "io"
                 args_io = ["--build", image / "image", "--qemu", qemu, "--output", io, "--io"]
                 invoke(runner, *args_io)
