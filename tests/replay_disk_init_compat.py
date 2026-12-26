@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Replay 12 initialization, 20 workload and 10 selected nolibc boots from one capture."""
+"""Replay initialization, workload and selected nolibc boots from a single image."""
 import argparse
 import json
 import lzma
@@ -34,14 +34,37 @@ class Program:
         return disk
 
 
-FAMILIES = {**matrix.FAMILIES, **{f"nolibc/group-{i:02}": Program(i) for i in GROUPS}}
+def inventory(profile):
+    families = matrix.FAMILIES.copy()
+    cases = CASES
+    if profile != "compat":
+        families.update(matrix.extra_programs("access"))
+    if profile == "snapshot":
+        import test_disk_init_poll as poll
+        families["poll"] = poll
+        cases += (base.boot.SHORT,)
+    programs = {f"nolibc/group-{i:02}": Program(i) for i in GROUPS}
+    return families, cases, families | programs
 
 
-def capture(build, wrapper, boots, queries, programs, query_qemu):
-    packed = base.capture(build, wrapper, boots, queries, families=matrix.FAMILIES, cases=CASES)
+# Native providers, assembly entries, traced calls, workload syscalls, host frames, Linux checks.
+EXPECTED = {"compat": (104, 27, 84, 462, 44159, 4924),
+            "access": (106, 25, 148, 666, 66302, 10414),
+            "snapshot": (107, 24, 202, 718, 70636, 11438)}
+
+
+def evidence_dir(profile):
+    if profile == "compat":
+        return EVIDENCE
+    return ROOT / f"validation/disk-init-{profile}-20261226"
+
+
+def capture(build, wrapper, boots, queries, programs, query_qemu, profile="compat"):
+    families, cases, combined = inventory(profile)
+    packed = base.capture(build, wrapper, boots, queries, families=families, cases=cases)
     entries = strict_json(lzma.decompress(packed))
     require(base.matrix.hash_file(wrapper) == base.matrix.hash_file(query_qemu), "QEMU wrapper differs")
-    for name in base.layout(FAMILIES, CASES):
+    for name in base.layout(combined, cases):
         if name in entries and name.endswith("/run.json"):
             entries[name] = base.translate(entries[name], [(str(query_qemu), "@QEMU@")])
         if name.startswith("query/nolibc/"):
@@ -81,31 +104,39 @@ def selected(build, folder, wrapper):
                 scope="20 extracted nolibc expressions in a freestanding adapter")
 
 
-def verify(raw, build, wrapper):
+def verify(raw, build, wrapper, profile="compat", volume=None):
+    families, cases, combined = inventory(profile)
+    objects, assembly, traced, syscalls, frames, checks = EXPECTED[profile]
     report = matrix.verify(build)
     image = report["link"]["image_sha256"]
+    require(report["link"]["native_objects"] == objects and report["link"]["assembly_calls"] == assembly
+            and report.get("poll", False) == (profile == "snapshot")
+            and report["link"]["task_controls"].get("profile") == (None if profile == "compat" else "access"),
+            "different capture profile")
     with TemporaryDirectory() as temp:
-        boots, queries = base.restore(raw, build, wrapper, Path(temp), families=FAMILIES, cases=CASES)
+        boots, queries = base.restore(raw, build, wrapper, Path(temp), families=combined, cases=cases)
         process = subprocess.run([sys.executable, "-I", "-S", "-B", base.boot.__file__,
                                   "--build", build / "image", "--qemu", wrapper, "--output", boots,
                                   "--resource-refusals", "--replay"], stdout=subprocess.PIPE,
                                  check=True, timeout=120)
         init = strict_json(process.stdout)
-        data = matrix.campaign(build, queries, wrapper, True)
+        data = matrix.campaign(build, queries, wrapper, True, volume)
         tests = selected(report, queries / "nolibc", wrapper)
         require(init["image_sha256"] == data["image_sha256"] == image and
                 init["qemu_sha256"] == data["qemu_sha256"] == base.matrix.hash_file(wrapper),
                 "input identity")
-        require(init["boots"] == 12 and init["native_calls"] == 84 and init["fresh_boots"] == 0
-                and data["guest"]["boots"] == 20 and data["guest"]["syscalls"] == 462,
+        require(init["boots"] == 2*len(cases) and init["native_calls"] == traced and init["fresh_boots"] == 0
+                and data["guest"]["boots"] == 2*len(families) and data["guest"]["syscalls"] == syscalls
+                and data["host"]["total_frames"] == frames
+                and sum(data["host"]["linux_checks"].values()) == checks,
                 "incomplete campaigns")
-    return dict(schema="heptakernel.disk-init-compat-104.v1", full_linux_acceptance="HOLD",
+    return dict(schema=f"heptakernel.disk-init-{profile}-{objects}.v1", full_linux_acceptance="HOLD",
                 scope="PC and Q35 TCG with one BSP and bounded RAM files",
-                observations=dict(sha256=digest(raw), file=base.CAPTURE, files=len(tuple(base.layout(FAMILIES, CASES)))),
+                observations=dict(sha256=digest(raw), file=base.CAPTURE, files=len(tuple(base.layout(combined, cases)))),
                 build_sha256=data["build_sha256"], qemu_sha256=data["qemu_sha256"], image_sha256=image,
                 stack_proofs=report["link"]["stacks"], native_objects=report["link"]["native_objects"],
                 assembly_calls=report["link"]["assembly_calls"], host=data["host"],
-                boot=dict(boots=init["boots"], native_calls=init["native_calls"], cases=CASES),
+                boot=dict(boots=init["boots"], native_calls=init["native_calls"], cases=cases),
                 programs=data["guest"], selected=tests)
 
 
@@ -115,15 +146,18 @@ def main():
     p.add_argument("--qemu", type=Path, required=True)
     p.add_argument("--query-qemu", type=Path, help="original alternate path of the same query wrapper")
     p.add_argument("--pack", type=Path, nargs=3, metavar=("BOOT","QUERY","SELECTED"))
-    p.add_argument("--evidence", type=Path, default=EVIDENCE)
+    p.add_argument("--profile", choices=tuple(EXPECTED), default="compat")
+    p.add_argument("--linux-volume", type=Path, help="Linux comparison files, must support ZERO_RANGE for access and snapshot")
+    p.add_argument("--evidence", type=Path)
     args = p.parse_args()
     build, wrapper = args.build.resolve(strict=True), args.qemu.resolve(strict=True)
+    args.evidence = args.evidence or evidence_dir(args.profile)
     archive, summary = args.evidence / base.CAPTURE, args.evidence / "summary.json"
     if args.pack:
         require(not args.evidence.exists(), "choose a fresh evidence directory")
         inputs = [item.resolve(strict=True) for item in args.pack]
-        raw = capture(build, wrapper, *inputs, (args.query_qemu or wrapper).resolve(strict=True))
-        report = verify(raw, build, wrapper)
+        raw = capture(build, wrapper, *inputs, (args.query_qemu or wrapper).resolve(strict=True), args.profile)
+        report = verify(raw, build, wrapper, args.profile, args.linux_volume)
         original = strict_json((inputs[-1] / "report.json").read_bytes())
         require(original["kernel_sha256"] == report["image_sha256"] and
                 all(original[k] == report["selected"][k] for k in ("cases","elf_sha256","upstream_sha256")),
@@ -134,9 +168,10 @@ def main():
     else:
         raw, saved = archive.read_bytes(), strict_json(summary.read_bytes())
         require(saved["observations"]["sha256"] == digest(raw), "archive digest")
-        report = verify(raw, build, wrapper)
+        report = verify(raw, build, wrapper, args.profile, args.linux_volume)
         require(strict_json(json.dumps(report)) == saved, "campaign summary changed")
-    print(json.dumps(dict(replayed_boots=42, fresh_boots=0, image=report["image_sha256"],
+    total = sum(report[key]["boots"] for key in ("boot", "programs", "selected"))
+    print(json.dumps(dict(replayed_boots=total, fresh_boots=0, image=report["image_sha256"],
                           observations=report["observations"], host=report["host"])))
 
 
