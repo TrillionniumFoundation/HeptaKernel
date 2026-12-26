@@ -46,7 +46,8 @@ EXTRA = {
 
 FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 888),
                "linkat": (1930, 372), "hardlinks": (2029, 372), "utimes": (2632, 512),
-               "xattr": (5208, 1134), "xattrat": (2810, 1053), "ofd_locks": (4180, 923)}
+               "xattr": (5208, 1134), "xattrat": (2810, 1053), "ofd_locks": (4180, 923),
+               "posix_locks": (2684, 1443)}
 
 
 def extra_programs(selection):
@@ -69,6 +70,7 @@ def verify(build):
     imported = link.get("exec_result", {}).get("imports_vfs", False)
     anon = "anon_stack" in link
     snapcall = link["boot_resources"].get("reads_snapshot", False)
+    callback = "callback_exit" in link
     fault = "fault_capture" in link
     split = "file_operations" in link
     metadata = "metadata" in link.get("file_operations", {})
@@ -83,8 +85,8 @@ def verify(build):
     snapshot = "snapshot_import" in link
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
-            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + metadata + pages + fault
-            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported - launch - fault, "profile mismatch")
+            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + metadata + pages + fault + callback
+            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported - launch - fault - callback, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
     matrix.verify_images(image, link)
@@ -200,6 +202,17 @@ def verify(build):
                 and info["pages_sha256"] == matrix.hash_file(objects[84]) == startup.contract.PAGE_OBJECT
                 and info["views_sha256"] == matrix.hash_file(objects[-3]) == startup.contract.VIEW_OBJECT
                 and all(info[k] == v for k, v in record.items()), "page loader identity")
+    if callback:
+        import disk_init_callback_exit as completion
+        info = link["callback_exit"]
+        objects.insert(-1, image / "callback-exit.o")
+        pins = [matrix.hash_file(objects[i]) for i in (-2, *completion.INDEX)]
+        require(pins == info["admitted_object_sha256"] == list(completion.PINS)
+                and pins[0] == info["object_sha256"]
+                and matrix.hash_file(completion.SOURCE) == info["source_sha256"] == completion.SOURCE_SHA
+                and info["compiler_sha256"] == completion.PROFILE[1] and info["core_sha256"] == completion.CORE[1]
+                and info["admitted_records"] == 7 and info["admitted_relocations"] == 3,
+                "callback exit identity")
     if fault:
         import disk_init_fault_capture as trap
         info = link["fault_capture"]
