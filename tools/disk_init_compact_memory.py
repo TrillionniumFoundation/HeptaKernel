@@ -70,11 +70,16 @@ def bind(output, image, symbols, component):
         require("compact_memory" in component, "claim profile requires compact memory")
         wide.bind(output, image, symbols, component, "claim")
         claim = wide.OBJECTS["claim"]
+    coordinator = PMM_SHA
+    if "compact_pmm" in component:
+        import disk_init_compact_pmm as pmm
+        pmm.bind(output, image, symbols, component)
+        coordinator = pmm.OBJECTS[0]
     raw = obj.read_bytes()
     graph = json.loads((output / "boot-resources-admission/graph.json").read_bytes())
     admitted = graph["prelink"]["admitted_object_sha256"]
     require(len(admitted) == 8 and admitted[0] == expected == sha256(raw).hexdigest() and
-            admitted[2:4] == [PMM_SHA, claim], "admitted memory inputs differ")
+            admitted[2:4] == [coordinator, claim], "admitted memory inputs differ")
     parsed = compact_frames.elf(raw)
     origin = symbols[SYMBOL] - parsed["symbols"][SYMBOL]["value"]
     body = bytearray(parsed["sections"][".text"]["data"])

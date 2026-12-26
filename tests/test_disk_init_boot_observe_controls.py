@@ -1744,6 +1744,43 @@ def controls(args):
             with self.assertRaises(ValueError):
                 guest.check_trace(self.trace, self.symbols, "bad-magic")
 
+        def test_compact_pmm(self):
+            s = self.symbols
+            if "pmm_coordinator_private" not in s:
+                return
+            import disk_init_compact_pmm as pmm
+            import disk_init_compact_memory as allocation
+            component = json.loads((args.build / "report.json").read_text())["boot_resources"]
+            sites = pmm.bind(args.build, self.image, s, component)
+            self.assertEqual(sites, {key: s[key] for key in sites})
+            for key in ("compact_pmm", "compact12_claim", "compact_memory"):
+                wrong = deepcopy(component)
+                del wrong[key]
+                with self.subTest(missing_provider=key), self.assertRaises(ValueError):
+                    allocation.bind(args.build, self.image, s, wrong)
+            for kind, name in zip(pmm.KINDS, pmm.SYMBOLS, strict=True):
+                with self.subTest(pmm_symbol=name), self.assertRaises(ValueError):
+                    pmm.bind(args.build, self.image, {**s, name: s[name] + 1}, component)
+                for field in component["compact_pmm"][kind]:
+                    wrong = deepcopy(component)
+                    wrong["compact_pmm"][kind][field] = 0
+                    with self.subTest(pmm=kind, field=field), self.assertRaises(ValueError):
+                        pmm.bind(args.build, self.image, s, wrong)
+            for key, address in sites.items():
+                for offset in (range(-5, 1) if key.endswith("_return") else range(11)):
+                    image = deepcopy(self.image)
+                    section = image["sections"][".text"]
+                    data = bytearray(section["data"])
+                    data[address - section["address"] + offset] ^= 1
+                    section["data"] = bytes(data)
+                    with self.subTest(pmm_site=key, byte=offset), self.assertRaises(ValueError):
+                        pmm.bind(args.build, image, s, component)
+            for board, other in (("pc", "q35"), ("q35", "pc")):
+                data = (args.output / (board + "-dynamic") / "trace.log").read_text()
+                guest.check_trace(data, s, "dynamic", board=board)
+                with self.subTest(firmware_board=board), self.assertRaises(ValueError):
+                    guest.check_trace(data, s, "dynamic", board=other)
+
         def test_compact_memory(self):
             if not self.combined:
                 return
@@ -1776,8 +1813,8 @@ def controls(args):
                 markers = [m.start() for m in guest.TRACE.finditer(data, start)]
                 rows = guest.startup_trace(s, memory_refusal=case == "low-claim")
                 first = next(i for i, (name, _) in enumerate(rows) if name == guest.PMM)
-                count = 6 if "compact12_claim" in s else 4
-                for i, (_, expected) in enumerate(rows[first:first + count]):
+                last = next(i for i, (_, row) in enumerate(rows) if row["RIP"] == s["memory_claim_return"])
+                for i, (_, expected) in enumerate(rows[first:last + 1]):
                     a, b = markers[i:i + 2]
                     with self.assertRaises(ValueError):
                         guest.check_trace(data[:a] + data[b:], s, case)

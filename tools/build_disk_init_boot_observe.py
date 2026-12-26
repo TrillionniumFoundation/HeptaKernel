@@ -286,7 +286,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
           snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, compact_fetch=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False,
-          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False):
+          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False):
     require(file_ops_compiler is not None or file_profile == "mknod", "missing split provider")
     require(file_ops_compiler is None or usercopy == "signal-wait", "file operations require signal-wait")
     bootstrap = bootstrap_compiler is not None
@@ -352,6 +352,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     require(not compact14 or (compact_fetch and prepared),
             "compact14 requires --compact-fetch and --ready-compiler")
     compact12 = compact12_compiler is not None
+    require(type(compact_pmm) is bool and (not compact_pmm or compact12),
+            "--compact-pmm requires --compact12-compiler")
     require(not compact12 or (compact_memory and compact_fetch and import_block_size),
             "compact12 requires --compact-memory-compiler, --compact-fetch and --import-block-size")
     require(not compact_memory or resources, "compact allocation requires --resource-compiler")
@@ -430,7 +432,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         resource_object, startup = resource.compile_resources(output, resource_compiler, core_compiler,
                                                                objects, base, resource_phase=resource_phase,
                                                                compact_memory_compiler=compact_memory_compiler,
-                                                               compact12_compiler=compact12_compiler)
+                                                               compact12_compiler=compact12_compiler,
+                                                               compact_pmm=compact_pmm)
+        if compact_pmm:
+            import disk_init_compact_pmm as pmm
     if fault_capture:
         import disk_init_fault_capture as trap
         caller = trap.compose(caller)
@@ -634,6 +639,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             expected = exec_info["compact12_import" if compact12 else "block_size"]["object_sha256"]
         if index in (27, 60) and compact14:
             expected = deep.OBJECTS["parser"] if index == 27 else ownership_digest
+        if compact_pmm and index in pmm.SLOTS:
+            expected = pmm.OBJECTS[pmm.SLOTS.index(index)]
         if index == 56 and compact12:
             expected = startup["compact12_claim"]["object_sha256"]
         if index == 79 and compact_memory:
@@ -924,8 +931,11 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 bootcall_relocations=metadata["external_call_sites"])
         if compact12:
             import disk_init_compact12 as wide
+            if compact_pmm:
+                require(tuple(pinned[i] for i in pmm.SLOTS) == pmm.OBJECTS and
+                        all(name in functions for name in pmm.SYMBOLS), "compact PMM providers changed")
             require(digest(compact12_compiler) == wide.COMPILER and pinned[25] == wide.OBJECTS["import"] and
-                    pinned[56] == wide.OBJECTS["claim"] and pinned[55] == wide.PAGES_SHA,
+                    pinned[56] == wide.OBJECTS["claim"] and pinned[55] == (pmm.OBJECTS[2] if compact_pmm else wide.PAGES_SHA),
                     "compact12 providers changed")
         if compact_memory:
             import disk_init_compact_memory as allocation
@@ -1173,6 +1183,7 @@ if __name__ == "__main__":
     parser.add_argument("--activation-compiler", type=Path, help="enable combined CR3, PIC and device startup")
     parser.add_argument("--ownership-spans", action="store_true", help="reduce peak anonymous ownership scan stack")
     parser.add_argument("--compact14-compiler", type=Path, help="compact ext2 parser and VM ownership checker")
+    parser.add_argument("--compact-pmm", action="store_true", help="use compact12 discovery, PMM and page allocation")
     parser.add_argument("--compact12-compiler", type=Path, help="compact ext2 import and first physical claim")
     parser.add_argument("--compact-memory-compiler", type=Path, help="use compact frames for physical allocation")
     parser.add_argument("--resource-compiler", type=Path, help="one bootcall from allocation to device RAM")
@@ -1231,6 +1242,6 @@ if __name__ == "__main__":
                            image_compiler=args.image_compiler, early_compiler=args.early_compiler,
                            pipeline_compiler=args.pipeline_compiler, bootflow_compiler=args.bootflow_compiler,
                            bootstrap_compiler=args.bootstrap_compiler, boot_records=args.boot_records,
-                           early_records=args.early_records, ownership_spans=args.ownership_spans,
+                           early_records=args.early_records, ownership_spans=args.ownership_spans, compact_pmm=args.compact_pmm,
                            callback_compiler=args.callback_compiler, ingress_compiler=args.ingress_compiler,
                            framecall_compiler=args.framecall_compiler, frame_observe=args.frame_observe), sort_keys=True))

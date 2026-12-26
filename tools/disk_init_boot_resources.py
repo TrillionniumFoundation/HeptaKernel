@@ -33,7 +33,7 @@ def source(resource_phase=False):
 
 
 def compile_resources(output, compiler, core, objects, base, *, resource_phase=False,
-                      compact_memory_compiler=None, compact12_compiler=None):
+                      compact_memory_compiler=None, compact12_compiler=None, compact_pmm=False):
     compiler, core = compiler.resolve(strict=True), core.resolve(strict=True)
     memory.check_compiler(compiler, ("compatibility/hia-bootcall/toolchain-lock.json", device.COMPILER))
     memory.check_compiler(core, memory.CORE)
@@ -61,6 +61,16 @@ def compile_resources(output, compiler, core, objects, base, *, resource_phase=F
         objects[56] = wide.compile_provider(output, compact12_compiler, "claim", objects[56])
         pins[3] = wide.OBJECTS["claim"]
         extra["compact12_claim"] = wide.evidence("claim")
+    require(type(compact_pmm) is bool and (not compact_pmm or compact12_compiler is not None),
+            "compact PMM requires the compact12 claim")
+    if compact_pmm:
+        import disk_init_compact_pmm as pmm
+        require(tuple(OBJECT_INDICES[i] for i in pmm.GRAPH) == pmm.SLOTS and
+                tuple(pins[i] for i in pmm.GRAPH) == pmm.PREVIOUS, "PMM graph inputs differ")
+        replacements = pmm.compile_providers(output, compact12_compiler, [objects[i] for i in pmm.SLOTS])
+        for slot, position, provider, expected in zip(pmm.SLOTS, pmm.GRAPH, replacements, pmm.OBJECTS, strict=True):
+            objects[slot], pins[position] = provider, expected
+        extra["compact_pmm"] = pmm.evidence()
     providers = [objects[i] for i in OBJECT_INDICES]
     directory = output / "boot-resources-admission"
     directory.mkdir()

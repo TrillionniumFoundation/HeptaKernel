@@ -170,15 +170,67 @@ def ownership_span_trace(s, before):
     return rows
 
 
-def allocation_trace(s, before, refusal):
+def pmm_private(s, kind, name, before):
+    return [
+        ("", dict(RIP=s["pmm_" + kind + "_private"], RSP=before - 88, RBP=before - 16,
+                  RDI=before - 80, RSI=before - 32)),
+        (name, dict(RIP=s["pmm_" + kind + "_private_return"], RSP=before - 80, RBP=before - 16, RAX=0)),
+    ]
+
+
+def pmm_trace(s, before, refusal, *, claim=False, board="pc"):
+    if "pmm_coordinator_private" not in s:
+        return []
+    import disk_init_compact_pmm as pmm
+    _, discover, pages = pmm.SYMBOLS
+    # One packed arena. Low-memory admission leaves five pages, and
+    # the regular map leaves 13,279 pages. Both boards reserve 128 KiB.
+    used = 105 if refusal else 1764
+    request_bytes = {"pc": 248, "q35": 296}[board]
+    rows = []
+
+    def invoke(kind, name, caller, returned, **values):
+        rows.extend([
+            (name, dict(RIP=s[name], RSP=caller - 8, CR3=s["pml4"], **values)),
+            *pmm_private(s, kind, name, caller),
+            ("", dict(RIP=returned, RSP=caller, RAX=0)),
+        ])
+
+    if claim:
+        # Check availability, allocate six pages, then check the final count.
+        if not refusal:
+            stage = before - (80 + 1456 + 2192 + 416 + 768)
+            root = s["user_memory_work"]
+            for _ in range(8):
+                invoke("pages", pages, stage, s["compact12_claim"] + 32119, RDI=root + 256,
+                       RSI=32, RDX=root + 288, RCX=24, R8=root + 320, R9=used)
+        return rows
+    entry, leave = pmm_private(s, "coordinator", PMM, before)
+    rows.append(entry)
+    stage = before - (80 + 896 + 1600 + 416)
+    root = s["pmm_work"]
+    # Size the arenas, initialize the measured extent, count free pages.
+    for capacity in (4096, used):
+        invoke("discover", discover, stage - 752, s["pmm_discover_return"], RDI=root + 128,
+               RSI=request_bytes, RDX=root + 4320, RCX=32, R8=root + 4416, R9=capacity)
+    invoke("pages", pages, stage - 448, s["pmm_pages_return"], RDI=root + 4352,
+           RSI=32, RDX=root + 4384, RCX=24, R8=root + 4416, R9=used)
+    rows.append(leave)
+    return rows
+
+
+def allocation_trace(s, before, refusal, *, board="pc"):
     caller = before - (80 + 976)
+    claim = compact12_trace(s, "claim", caller, ENOMEM if refusal else 0)
+    claim[1:1] = pmm_trace(s, caller, refusal, claim=True, board=board)
     return [
         (PMM, dict(RIP=s[PMM], RSP=caller - 8, RDI=s["boot_work"], RSI=16384,
                    RDX=s["pmm_work"], RCX=12288, R8=s["pmm_metadata"], R9=4096)),
+        *pmm_trace(s, caller, refusal, board=board),
         ("", dict(RIP=s["memory_pmm_return"], RSP=caller, RAX=0)),
         (CLAIM, dict(RIP=s[CLAIM], RSP=caller - 8, RDI=s["pmm_work"], RSI=12288,
                      RDX=s["pmm_metadata"], RCX=4096, R8=s["user_memory_work"], R9=12288)),
-        *compact12_trace(s, "claim", caller, ENOMEM if refusal else 0),
+        *claim,
         ("", dict(RIP=s["memory_claim_return"], RSP=caller, RAX=ENOMEM if refusal else 0)),
     ]
 
@@ -249,7 +301,7 @@ def early_return(s, status):
     return rows + (pipeline_return(s, status) if status else [])
 
 
-def startup_trace(s, *, memory_refusal=False):
+def startup_trace(s, *, memory_refusal=False, board="pc"):
     top = early_top(s)
     combined = RESOURCES in s
     owner_bytes = 1552 if PHASE in s else 1504
@@ -266,7 +318,7 @@ def startup_trace(s, *, memory_refusal=False):
         rows.extend([
             (ALLOCATE, dict(RIP=s[ALLOCATE], RSP=before - 8, RDI=s["boot_work"], RSI=16384,
                             RDX=s["pmm_metadata"], RCX=61504, R8=s["pmm_init_state"], R9=32)),
-            *(allocation_trace(s, before, memory_refusal) if "memory_pmm_return" in s else []),
+            *(allocation_trace(s, before, memory_refusal, board=board) if "memory_pmm_return" in s else []),
             ("", dict(RIP=s["allocate_return"], RSP=before, RAX=ENOMEM if memory_refusal else 0)),
             (PUBLISH, dict(RIP=s[PUBLISH], RSP=before - 8, RDI=s["boot_request"], RSI=184240,
                            RDX=s["paging_receipt"], RCX=32)),
@@ -935,7 +987,20 @@ def trace_points(symbols, case=None):
     if OUTCOME in symbols:
         points.append(symbols[OUTCOME])
         points.extend(expected["RIP"] for _, expected in stop_trace(symbols, "dynamic"))
-    points.extend(expected["RIP"] for _, expected in startup_trace(symbols))
+    startup = [expected["RIP"] for _, expected in startup_trace(symbols)]
+    if "pmm_coordinator_private" in symbols:
+        # Discovery runs twice and the page provider handles nine operations.
+        import disk_init_compact_pmm as pmm
+        for i, count in ((1, 2), (2, 9)):
+            kind = pmm.KINDS[i]
+            for address in (symbols[pmm.SYMBOLS[i]], symbols["pmm_" + kind + "_private"],
+                            symbols["pmm_" + kind + "_private_return"]):
+                require(startup.count(address) == count, "PMM invocation count differs")
+        require(startup.count(symbols["pmm_discover_return"]) == 2 and
+                startup.count(symbols["compact12_claim"] + 32119) == 8 and
+                len(startup) - len(set(startup)) == 35, "PMM trace sites overlap")
+        startup = list(dict.fromkeys(startup))
+    points.extend(startup)
     if CAPTURE in symbols:
         points.extend(expected["RIP"] for _, expected in capture_trace(symbols))
     elif case in LOW_MEMORY or PHASE in symbols:
@@ -982,7 +1047,7 @@ def trace_points(symbols, case=None):
     return points
 
 
-def check_trace(text, symbols, case, *, stack_page=None):
+def check_trace(text, symbols, case, *, stack_page=None, board="pc"):
     matches = list(TRACE.finditer(text))
     events = (0, 1, 2 if case in USER_CASES else 4)
     if case in LOW_MEMORY:
@@ -1022,7 +1087,7 @@ def check_trace(text, symbols, case, *, stack_page=None):
                           RAX=ENOMEM if case == "low-admit" else 0)),
             ])
         if event == 1:
-            startup = startup_trace(symbols, memory_refusal=case in LOW_MEMORY)
+            startup = startup_trace(symbols, memory_refusal=case in LOW_MEMORY, board=board)
             if case == "low-claim":
                 # Return directly from first claim. Keep all subsequent
                 # provider entries in the trace filter to detect execution.
@@ -1296,7 +1361,7 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     expected = dict(board=board, case=case, started_ns=row["started_ns"], finished_ns=row["finished_ns"],
                     phase=state[2], diagnostic=state[3], entry_count=state[13], stack_pointer=state[29],
                     disk_sha256=digest(image), trace_sha256=digest(trace),
-                    boundaries=check_trace(trace.read_text(), symbols, case, stack_page=stack_page),
+                    boundaries=check_trace(trace.read_text(), symbols, case, stack_page=stack_page, board=board),
                     requests=len(tx), status="PASS")
     require(row == expected == strict_json((folder / "result.json").read_bytes()), "saved case differs")
     return expected
@@ -1413,7 +1478,7 @@ def guest(qemu, kernel, symbols, output, board, case):
                             started, finished)
     require(digest(image) == initial, "read-only disk changed")
     check_snapshot(case, state, cpu, symbols, record)
-    boundaries = check_trace(trace.read_text(), symbols, case, stack_page=stack_page)
+    boundaries = check_trace(trace.read_text(), symbols, case, stack_page=stack_page, board=board)
     row = dict(board=board, case=case, started_ns=started, finished_ns=finished, phase=state[2],
                diagnostic=state[3], entry_count=state[13], stack_pointer=state[29],
                disk_sha256=initial, trace_sha256=digest(trace), boundaries=boundaries,
@@ -1672,6 +1737,9 @@ def checked_symbols(build):
             memory_returns = allocation.bind(build, elf(kernel.read_bytes()), symbols, component)
             if "compact_memory" in component:
                 symbols["memory_pmm_return"], symbols["memory_claim_return"] = memory_returns
+            if "compact_pmm" in component:
+                import disk_init_compact_pmm as pmm
+                symbols.update(pmm.bind(build, elf(kernel.read_bytes()), symbols, component))
             returns.update({ALLOCATE: "allocate_return", PUBLISH: "publish_return"})
         else:
             import disk_init_device_activate as owner
