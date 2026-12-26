@@ -1,0 +1,136 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(record:u64,slots:u64,frame:u64,frame0:u64,frame1:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(record:u64,slots:u64,frame:u64,frame0:u64,frame1:u64)
+  zero:u64 = const() {"value":0}
+  seven:u64 = const() {"value":7}
+  fifteen:u64 = const() {"value":15}
+  extent:u64 = const() {"value":200}
+  recordmax:u64 = const() {"value":1073741640}
+  slotsmax:u64 = const() {"value":1073741624}
+  framemax:u64 = const() {"value":1073741664}
+  pair:u64 = bit.or(record,slots)
+  low:u64 = bit.and(pair,seven)
+  lowframe:u64 = bit.and(frame,fifteen)
+  dataaligned:bool = compare.eq(low,zero)
+  framealigned:bool = compare.eq(lowframe,zero)
+  present:bool = compare.ne(frame,zero)
+  nonzero:bool = compare.ne(slots,zero)
+  datafits:bool = compare.le(record,recordmax)
+  slotsfit:bool = compare.le(slots,slotsmax)
+  framefits:bool = compare.le(frame,framemax)
+  endslots:u64 = int.add.wrap(slots,extent)
+  disjoint:bool = compare.le(endslots,record)
+  aligned:bool = bool.and(dataaligned,framealigned)
+  provided:bool = bool.and(present,nonzero)
+  ranges:bool = bool.and(datafits,slotsfit)
+  geometry:bool = bool.and(disjoint,framefits)
+  pointers:bool = bool.and(aligned,provided)
+  sizes:bool = bool.and(ranges,geometry)
+  admissible:bool = bool.and(pointers,sizes)
+  branch admissible guards(record,slots,frame,frame0,frame1) refusal()
+block guards(r1:u64,s1:u64,fm1:u64,topa1:u64,topb1:u64)
+  first:u64 = const() {"value":0}
+  second:u64 = const() {"value":88}
+  third:u64 = const() {"value":96}
+  fourth:u64 = const() {"value":112}
+  rlo:u64 = const() {"value":826366246}
+  rhi:u64 = const() {"value":655894552}
+  elo:u64 = const() {"value":370672441}
+  ehi:u64 = const() {"value":336863541}
+  a:u64 = call(r1,first) {"function":"f1"}
+  b:u64 = call(r1,second) {"function":"f1"}
+  c:u64 = call(r1,third) {"function":"f1"}
+  d:u64 = call(r1,fourth) {"function":"f1"}
+  aok:bool = compare.eq(a,rlo)
+  bok:bool = compare.eq(b,rhi)
+  cok:bool = compare.eq(c,elo)
+  dok:bool = compare.eq(d,ehi)
+  registrationok:bool = bool.and(aok,bok)
+  epochok:bool = bool.and(cok,dok)
+  intact:bool = bool.and(registrationok,epochok)
+  branch intact state(r1,s1,fm1,topa1,topb1) refusal()
+block state(r2:u64,s2:u64,fm2:u64,topa2:u64,topb2:u64)
+  epochindex:u64 = const() {"value":104}
+  heldindex:u64 = const() {"value":128}
+  phaseindex:u64 = const() {"value":136}
+  selectedindex:u64 = const() {"value":168}
+  lastindex:u64 = const() {"value":176}
+  three:u64 = const() {"value":3}
+  two:u64 = const() {"value":2}
+  epoch:u64 = call(r2,epochindex) {"function":"f1"}
+  held:u64 = call(r2,heldindex) {"function":"f1"}
+  phase:u64 = call(r2,phaseindex) {"function":"f1"}
+  selected:u64 = call(r2,selectedindex) {"function":"f1"}
+  last:u64 = call(r2,lastindex) {"function":"f1"}
+  exactepoch:bool = compare.eq(epoch,three)
+  exactheld:bool = compare.eq(held,three)
+  exactphase:bool = compare.eq(phase,two)
+  exactframe:bool = compare.eq(selected,fm2)
+  exactresult:bool = compare.eq(last,fm2)
+  leaseok:bool = bool.and(exactepoch,exactheld)
+  frameok:bool = bool.and(exactframe,exactresult)
+  stateok:bool = bool.and(leaseok,exactphase)
+  matched:bool = bool.and(stateok,frameok)
+  branch matched counts(r2,s2,fm2,topa2,topb2) refusal()
+block counts(r3:u64,s3:u64,fm3:u64,topa3:u64,topb3:u64)
+  priorindex:u64 = const() {"value":152}
+  activeindex:u64 = const() {"value":16}
+  actualindex:u64 = const() {"value":80}
+  nativeindex:u64 = const() {"value":192}
+  one:u64 = const() {"value":1}
+  maximum:u64 = const() {"value":18446744073709551613}
+  prior:u64 = call(r3,priorindex) {"function":"f1"}
+  active:u64 = call(s3,activeindex) {"function":"f1"}
+  actual:u64 = call(s3,actualindex) {"function":"f1"}
+  native:u64 = call(s3,nativeindex) {"function":"f1"}
+  next:u64 = int.add.wrap(prior,one)
+  allowed:bool = compare.le(prior,maximum)
+  advanced:bool = compare.eq(active,next)
+  actualok:bool = compare.eq(actual,prior)
+  nativeok:bool = compare.eq(native,prior)
+  published:bool = bool.and(allowed,advanced)
+  coherent:bool = bool.and(actualok,nativeok)
+  ready:bool = bool.and(published,coherent)
+  parity:u64 = bit.and(prior,one)
+  even:u64 = const() {"value":0}
+  oldtaskzero:bool = compare.eq(parity,even)
+  oldtaskone:bool = compare.eq(parity,one)
+  choosesa:bool = compare.eq(fm3,topa3)
+  choosesb:bool = compare.eq(fm3,topb3)
+  nexta:bool = bool.and(oldtaskone,choosesa)
+  nextb:bool = bool.and(oldtaskzero,choosesb)
+  intended:bool = bool.or(nexta,nextb)
+  commit:bool = bool.and(ready,intended)
+  actualptr:u64 = int.add.wrap(s3,actualindex)
+  nativeptr:u64 = int.add.wrap(s3,nativeindex)
+  branch commit switches(r3,fm3,prior,next,actualptr,nativeptr) refusal()
+block switches(r4:u64,fm4:u64,p4:u64,n4:u64,switchptr:u64,pubptr:u64)
+  oldswitch:u64 = x86.atomic.cmpxchg64(switchptr,p4,n4)
+  changed:bool = compare.eq(oldswitch,p4)
+  branch changed publications(r4,fm4,p4,n4,pubptr) refusal()
+block publications(r5:u64,fm5:u64,p5:u64,n5:u64,countptr:u64)
+  oldcount:u64 = x86.atomic.cmpxchg64(countptr,p5,n5)
+  counted:bool = compare.eq(oldcount,p5)
+  branch counted pending(r5,fm5) refusal()
+block pending(r6:u64,fm6:u64)
+  index:u64 = const() {"value":136}
+  phaseptr:u64 = int.add.wrap(r6,index)
+  locked:u64 = const() {"value":2}
+  handoff:u64 = const() {"value":3}
+  oldphase:u64 = x86.atomic.cmpxchg64(phaseptr,locked,handoff)
+  latched:bool = compare.eq(oldphase,locked)
+  branch latched success(fm6) refusal()
+block success(chosen:u64)
+  ret(chosen)
+block refusal()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
+fn f1(ptr:u64,offset:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(ptr:u64,offset:u64)
+  zero:u64 = const() {"value":0}
+  address:u64 = int.add.wrap(ptr,offset)
+  observed:u64 = x86.atomic.cmpxchg64(address,zero,zero)
+  ret(observed)
+end
