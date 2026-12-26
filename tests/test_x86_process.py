@@ -22,7 +22,7 @@ from test_x86_smp_exchange import QEMU, ROOT, COMPILER, controls, digest, requir
 
 SCHEMA = "heptakernel.x86-process.v1"
 LOCKS, SPIN, END, IDT, RETURN = 48, 0x96, 0x114, 0x111000, 0x4000010C
-SIZE, SYSCALLS = 4520, 15
+SIZE, SYSCALLS, TICKS = 4520, 15, 63
 PREEMPT = ROOT / "src/x86_irq_preempt_user_v1.inc.hepta"
 OBJECT = "a6151b204fe10b27c5b461c11c51e09b26e75f8139785b541cefb23a67799571"
 IMAGES = {
@@ -81,7 +81,7 @@ def build(folder, compiler, gate, entry, syscall, profile=None):
     (folder / "user.o").write_bytes(raw)
     text = run("objdump", "-d", "user.o")
     require(text.count(b"lock cmpxchg") == text.count(b"cmpxchg") == impl.LOCKS, "atomic lowering")
-    require(text.count(b"%cr3") == 7 and b"iret" not in text, "root transition")
+    require(text.count(b"%cr3") == getattr(impl, "CR3_OPS", 7) and b"iret" not in text, "root transition")
     for name, path, expected in (
         ("native_syscall", syscall, "5f4f0a6d6288bcc2d52f10235d6c90bf8948a5ae9f137efa91ceb5b3f100d5b9"),
         ("native_irq_user", gate, "56b1b68745063c18a0c4821fb85ee148bfdd2d14bce9374c4812842db6b68edb"),
@@ -117,7 +117,7 @@ COUNTERS = {1: (2267598, 2198314), 2: (1124885, 1091340), 3: (553529, 537853)}
 GPRS = "R15 R14 R13 R12 R11 R10 R9 R8 RBP RDI RSI RDX RCX RBX RAX".split()
 
 
-def linux_reference():
+def linux_reference(blocking=False):
     """Hold a real child alive across the WNOHANG probe and reap precisely once."""
     require(sys.platform == "linux" and platform.machine() == "x86_64", "Linux x86-64 oracle")
     syscall = ctypes.CDLL(None, use_errno=True).syscall
@@ -151,9 +151,10 @@ def linux_reference():
             require(pending == 0 and status.value == 0xCAFEABCD33332222, "WNOHANG on live child")
         finally:
             os.close(writefd)
-        info = os.waitid(os.P_PID, pid, os.WEXITED | os.WNOWAIT)
-        require(info.si_code == os.CLD_EXITED and info.si_status == 0x25, "masked exit status")
-        collected = raw(61, pid, ctypes.byref(status), os.WNOHANG, 0)
+        if not blocking:
+            info = os.waitid(os.P_PID, pid, os.WEXITED | os.WNOWAIT)
+            require(info.si_code == os.CLD_EXITED and info.si_status == 0x25, "masked exit status")
+        collected = raw(61, pid, ctypes.byref(status), 0 if blocking else os.WNOHANG, 0)
         require(collected == pid and status.value == 0xCAFEABCD00002500, "wait4 status width")
         again = raw(61, pid, ctypes.byref(status), os.WNOHANG, 0)
         require(again == -errno.ECHILD and status.value == 0xCAFEABCD00002500, "wait4 after reap")
@@ -213,19 +214,19 @@ def check_interrupts(log, case, profile=None, shift=None):
     if case != "wait":
         require(b"v=" not in log and marker not in log and b"check_exception" not in log, "IRQ after refusal")
         return []
-    require(log.count(marker) == 63 and log.count(b"v=") == 64 and
+    require(log.count(marker) == impl.TICKS and log.count(b"v=") == impl.TICKS + 1 and
             log.count(b"check_exception") == log.count(fault) == 1, "delivery count")
     user, terminal = log.split(fault)
     events = user.split(marker)[1:] + [terminal]
-    require(len(events) == 64, "exception order")
+    require(len(events) == impl.TICKS + 1, "exception order")
     frames = [None, None, None]
     counters = [0, 0]
     for i, line in enumerate(events):
-        which = 0 if i == 63 else i % 2
+        which = 0 if i == impl.TICKS else i % 2
         root = 0x401000 + 4096 * which
         event = re.match(rb" *([0-9]+): v=(20|06) e=0000 i=0 cpl=3 IP=0043:([0-9a-f]{16}) "
                          rb"pc=([0-9a-f]{16}) SP=003b:0000000040003000 ", line)
-        require(event and int(event[1]) == i and event[2] == (b"06" if i == 63 else b"20") and
+        require(event and int(event[1]) == i and event[2] == (b"06" if i == impl.TICKS else b"20") and
                 event[3] == event[4], "interrupted task")
         values = {}
         for field in GPRS + ["RSP", "RIP", "RFL", "CR3", "CR4"]:
@@ -233,7 +234,7 @@ def check_interrupts(log, case, profile=None, shift=None):
             require(len(nums) == 1, field)
             values[field] = int(nums[0], 16)
         ip, flags = values["RIP"], values["RFL"]
-        offsets = (impl.END,) if i == 63 else tuple(impl.SPIN + n for n in (0, 8, 11, 19, 24, 29, 38))
+        offsets = (impl.END,) if i == impl.TICKS else tuple(impl.SPIN + n for n in (0, 8, 11, 19, 24, 29, 38))
         resume = impl.FIRST_RETURN.get(shift) if i == 0 else None
         if resume is not None:
             offsets = (resume - 0x40000000,)
@@ -246,20 +247,23 @@ def check_interrupts(log, case, profile=None, shift=None):
         if resume is not None:
             expected = [0, 0, 0x246, 0, 0, 0, 0, 2, 0x40001050, 1, resume, 0, 0]
             require(flags == 0x246 and values["R14"] == 0, "yield return frame")
-        if i == 63:
+        if i == impl.TICKS:
             expected = [0, 0, 0x246, 0, 0, 0, 0, 2, 0x40001050, 1, impl.RETURN, 0, (1 << 64) - 10]
             require(flags == 0x246, "final flags")
         require(values["R15"] == which + 1 and [values[n] for n in GPRS[2:]] == expected and
                 b"EFER=0000000000000d01" in line, "foreign registers or syscall configuration")
-        require(i == 63 or resume is not None or values["R14"] > counters[which], "no forward progress")
+        require(i == impl.TICKS or resume is not None or values["R14"] > counters[which], "no forward progress")
         counters[which] = values["R14"]
-        frames[2 if i == 63 else which] = [values[n] for n in GPRS] + [ip, 67, flags | 0x10000, 0x40003000, 59]
+        frames[2 if i == impl.TICKS else which] = [values[n] for n in GPRS] + [ip, 67, flags | 0x10000, 0x40003000, 59]
     return frames
 
 
 def campaign(compiler, wrapper, gate, entry, syscall, output, replay, profile=None):
     impl = profile or sys.modules[__name__]
-    reference = linux_reference()
+    blocking = getattr(impl, "BLOCKING", False)
+    reference = linux_reference(blocking)
+    if blocking:
+        reference["collect_options"] = 0
     require(digest(wrapper.read_bytes()) == QEMU, "QEMU identity")
     archive, summary = output / "captures.bin.xz", output / "summary.json"
     if replay:
@@ -312,7 +316,7 @@ def campaign(compiler, wrapper, gate, entry, syscall, output, replay, profile=No
                   compiler_sha256=COMPILER, qemu_sha256=QEMU, program_sha256=program_sha,
                   object_sha256=impl.OBJECT, image_sha256={k: v[1] for k, v in impl.IMAGES.items()},
                   observations=rows, boots=len(rows), switches=66*positive, cr3_changes=66*positive, altered_logs_rejected=6*positive,
-                  divisor=1193, channel=0, mutated_words_rejected=mutations, interrupts=63*positive,
+                  divisor=1193, channel=0, mutated_words_rejected=mutations, interrupts=impl.TICKS*positive,
                   linux_reference=reference, syscalls=impl.SYSCALLS*positive, reaped=positive, yields=2*positive,
                   syscall_sha256=digest(syscall.read_bytes()),
                   gate_sha256=digest(gate.read_bytes()), entry_sha256=digest(entry.read_bytes()),

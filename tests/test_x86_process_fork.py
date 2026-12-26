@@ -13,7 +13,8 @@ SCHEMA = "heptakernel.x86-process-fork.v1"
 LOCKS, SPIN, END, IDT, RETURN = 52, 0x170, 0x1EE, 0x112000, 0x400001E6
 # With eight virtual ns per instruction, IRQ0 lands immediately after yield.
 FIRST_RETURN = {3: 0x40000150}
-SIZE, SYSCALLS = 20712, 18
+SIZE, SYSCALLS, TICKS = 20712, 18, 63
+CALLBACKS = [0x107A5E, 0x425000, 0x1079DE, 0x400000]
 COUNTERS = {1: (2251167, 2198314), 2: (1108454, 1091340), 3: (537853, 537098)}
 OBJECT = "5e8579dfcaf33bcd616027638098a5c2dd751231f3b6741ac2c4cac53e42326c"
 IMAGES = {
@@ -63,7 +64,8 @@ user_stack_b: .skip 4096
 """
 
 
-def verify(raw, key):
+def verify(raw, key, profile=None):
+    impl = profile or sys.modules[__name__]
     case, shift, frames = key
     if case != "wait":
         require(raw == bytes(4096), "refusal changed arena")
@@ -72,13 +74,15 @@ def verify(raw, key):
     words = [0] * 2589
     words[0:2] = [0x23010100, 0x22000280]
     a, b, final = frames
-    require((a[1], b[1]) == COUNTERS[shift], "timed progress")
+    require((a[1], b[1]) == impl.COUNTERS[shift], "timed progress")
     def resumed(frame):
-        return frame[1] + (frame[15] - 0x40000000 - SPIN in (0, 8, 38))
+        return frame[1] + (frame[15] - 0x40000000 - impl.SPIN in (0, 8, 38))
     require(final[1] == resumed(a), "parent resume point")
     words[64:84], words[84:104] = a, b
-    words[192], words[195], words[196] = 63, neg(1), SYSCALLS
-    words[256:260] = [0x107A5E, 0x425000, 0x1079DE, 0x400000]
+    words[192], words[195], words[196] = impl.TICKS, neg(1), impl.SYSCALLS
+    words[256:260] = impl.CALLBACKS
+    if profile is not None:
+        profile.check_sleep(words, resumed(a))
     calls = []
     for pid in (1, 2):
         seq = [(57, 2)] if pid == 1 else []
@@ -89,7 +93,7 @@ def verify(raw, key):
     calls += [0x402000, 231, 0, 0x22010200, 0x401000, 61, 2, 0x23010100,
               0x401000, 61, neg(10), 0x23010100]
     words[288:360] = calls
-    for i in range(63):
+    for i in range(impl.TICKS):
         task, generation = (1, 4 + i//2) if i % 2 else (2, 3 + i//2)
         words[384 + i] = generation << 24 | 1 << 16 | task << 8
     for begin, tag in ((512, 0x3A4B5C6D7E8FAA01), (1536, 0x4A5B6C7D8E9FBB02)):

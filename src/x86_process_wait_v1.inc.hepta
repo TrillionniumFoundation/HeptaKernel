@@ -1,0 +1,97 @@
+fn f19(frame:u64,pid:u64,ticket:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64,pid:u64,ticket:u64)
+  one:u64 = const() {"value":1}
+  z:u64 = const() {"value":0}
+  first:u64 = const() {"value":4194304}
+  extent:u64 = const() {"value":512}
+  intent:u64 = call(first,extent,ticket,one) {"function":"f3"}
+  marked:bool = compare.eq(intent,one)
+  branch marked save(frame,pid,ticket,first,one,z) fail()
+block save(f:u64,id:u64,t:u64,at:u64,unit:u64,zero:u64)
+  commit:u64 = const() {"value":3}
+  child:u64 = const() {"value":4194976}
+  selected:u64 = call(f,id,t,commit) {"function":"f16"}
+  switched:bool = compare.eq(selected,child)
+  branch switched check(selected,t,at,unit,zero) fail()
+block check(next:u64,tk:u64,ptr:u64,bit:u64,nil:u64)
+  no_cpu:u64 = const() {"value":18446744073692839935}
+  parked:u64 = bit.and(tk,no_cpu)
+  want:u64 = bit.or(parked,bit)
+  observed:u64 = x86.atomic.cmpxchg64(ptr,nil,nil)
+  exact:bool = compare.eq(observed,want)
+  branch exact record(next,observed,nil,bit) fail()
+block record(ch:u64,word:u64,empty:u64,set:u64)
+  slot:u64 = const() {"value":4195880}
+  before:u64 = x86.atomic.cmpxchg64(slot,empty,word)
+  fresh:bool = compare.eq(before,empty)
+  branch fresh proceed(ch,empty,set) fail()
+block proceed(out:u64,off:u64,on:u64)
+  marker:u64 = const() {"value":1073745936}
+  previous:u64 = x86.atomic.cmpxchg64(marker,off,on)
+  notified:bool = compare.eq(previous,off)
+  branch notified done(out) fail()
+block done(result:u64)
+  ret(result)
+block fail()
+  error:u64 = const() {"value":0}
+  ret(error)
+end
+fn f20(state:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(state:u64)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  first:u64 = const() {"value":4194304}
+  slot:u64 = const() {"value":4195880}
+  value:u64 = x86.atomic.cmpxchg64(first,zero,zero)
+  expected:u64 = x86.atomic.cmpxchg64(slot,zero,zero)
+  seen:bool = compare.eq(value,expected)
+  event:bool = compare.ne(state,zero)
+  ready:bool = bool.and(seen,event)
+  branch ready wake(first,one,zero) fail()
+block wake(base:u64,id:u64,nil:u64)
+  extent:u64 = const() {"value":512}
+  changed:u64 = call(base,extent,id,id) {"function":"f1"}
+  again:u64 = call(base,extent,id,id) {"function":"f1"}
+  success:bool = compare.eq(changed,id)
+  unique:bool = compare.eq(again,nil)
+  ok:bool = bool.and(success,unique)
+  branch ok record(base,nil,id) fail()
+block record(address:u64,empty:u64,unit:u64)
+  report:u64 = const() {"value":4195888}
+  now:u64 = x86.atomic.cmpxchg64(address,empty,empty)
+  prior:u64 = x86.atomic.cmpxchg64(report,empty,now)
+  blank:bool = compare.eq(prior,empty)
+  branch blank done(unit) fail()
+block done(result:u64)
+  ret(result)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
+fn f21(frame:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64)
+  one:u64 = const() {"value":1}
+  first:u64 = const() {"value":4194304}
+  zero:u64 = const() {"value":0}
+  offset:u64 = const() {"value":112}
+  wait:u64 = const() {"value":61}
+  ptr:u64 = int.add.wrap(frame,offset)
+  nr:u64 = x86.atomic.cmpxchg64(ptr,zero,zero)
+  ticket:u64 = x86.atomic.cmpxchg64(first,zero,zero)
+  root:u64 = x86.cr3.read()
+  original:bool = compare.eq(nr,wait)
+  branch original complete(frame,ptr,nr,one,root,ticket,zero) fail()
+block complete(f:u64,p:u64,n:u64,id:u64,r:u64,t:u64,z:u64)
+  answer:u64 = call(f,id) {"function":"f15"}
+  prior:u64 = x86.atomic.cmpxchg64(p,n,answer)
+  trace:u64 = call(r,n,answer,t) {"function":"f17"}
+  accepted:bool = compare.eq(prior,n)
+  logged:bool = compare.eq(trace,z)
+  ok:bool = bool.and(accepted,logged)
+  branch ok done(f) fail()
+block done(out:u64)
+  ret(out)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
