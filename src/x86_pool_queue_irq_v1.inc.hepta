@@ -1,0 +1,44 @@
+block task(a:u64,c:u64,f:u64,r:u64,b:u64,n:u64,unit:u64,isr:u64)
+  boot:u64 = const() {"value":0}
+  timer:bool = compare.eq(c,boot)
+  branch timer scan(a,c,f,r,b,n,isr) receive(a,c,f,r,b,n,unit,isr)
+block receive(ra:u64,rc:u64,rf:u64,rr:u64,rb:u64,rn:u64,ru:u64,ri:u64)
+  mailbox:u64 = const() {"value":4684800}
+  extent2:u64 = const() {"value":1024}
+  claimed_state:u64 = const() {"value":2}
+  ticket:u64 = call(mailbox,extent2,rc,rc,claimed_state) {"function":"f49"}
+  present:bool = compare.gt(ticket,ru)
+  worker:bool = compare.eq(rc,ru)
+  available:bool = bool.and(worker,present)
+  branch available schedule(ra,rc,rf,rr,rb,rn,ticket,ri) fail()
+block scan(aa:u64,ac:u64,af:u64,ar:u64,ab:u64,an:u64,ai:u64)
+  result:u64 = call(ab,an,ac,af) {"function":"f58"}
+  none:u64 = const() {"value":0}
+  empty_queue:bool = compare.eq(result,none)
+  branch empty_queue retry(aa,ar,af) selected(aa,ac,af,ar,result,ai)
+block selected(da:u64,dc:u64,df:u64,dr:u64,dv:u64,di:u64)
+  signaled:u64 = const() {"value":1}
+  expired:u64 = const() {"value":2}
+  mask:u64 = const() {"value":18446744073709551360}
+  at:u64 = bit.and(dv,mask)
+  wanted:u64 = bit.or(at,expired)
+  completion:u64 = bit.or(at,signaled)
+  due:bool = compare.eq(dv,wanted)
+  posted:bool = compare.eq(dv,completion)
+  woke:bool = bool.or(due,posted)
+  branch woke decide(da,dc,df,dr,at,dv,di,signaled) fail()
+block decide(ea:u64,ec:u64,ef:u64,er:u64,ek:u64,ev:u64,ei:u64,eu:u64)
+  recorded:u64 = call(ea,ec,ef,ek,ev) {"function":"f55"}
+  event_ok:bool = compare.eq(recorded,eu)
+  branch event_ok record(ea,ec,ef,er,ek,ev,ei) fail()
+block complete(mp:u64,mc:u64,mf:u64,mr:u64,mo:u64,mk:u64)
+  origin:u64 = const() {"value":0}
+  resolver:bool = compare.eq(mc,origin)
+  branch resolver acknowledge(mp,mc,mf,mr,mo) commit(mp,mc,mf,mr,mo,mk)
+block commit(bp:u64,bc:u64,bf:u64,br:u64,bo:u64,bk:u64)
+  table:u64 = const() {"value":4684800}
+  bytes:u64 = const() {"value":1024}
+  next_state:u64 = const() {"value":2}
+  committed:u64 = call(table,bytes,bc,bc,bk,next_state) {"function":"f50"}
+  published:bool = compare.eq(committed,bk)
+  branch published acknowledge(bp,bc,bf,br,bo) fail()

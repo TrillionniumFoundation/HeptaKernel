@@ -1,0 +1,5 @@
+block commit(location:u64,guard:u64,pending:u64,next:u64)
+  free:u64 = const() {"value":0}
+  ready:u64 = x86.atomic.cmpxchg64(location,guard,free)
+  complete:bool = compare.eq(ready,guard)
+  branch complete done(next) fault()

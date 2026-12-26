@@ -1,0 +1,101 @@
+fn f58(pool:u64,length:u64,cpu:u64,witness:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(pool:u64,length:u64,cpu:u64,witness:u64)
+  capacity:u64 = call(pool,length,cpu,witness) {"function":"f13"}
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(capacity,zero)
+  branch valid reserve(pool,length,cpu,witness,capacity,zero) fail()
+block reserve(base:u64,size:u64,peer:u64,proof:u64,count:u64,z:u64)
+  one:u64 = const() {"value":1}
+  width:u64 = const() {"value":8}
+  area:u64 = const() {"value":3072}
+  cursors:u64 = const() {"value":512}
+  guard:u64 = const() {"value":16}
+  owner:u64 = bit.xor(peer,one)
+  offset:u64 = int.mul.wrap(owner,width)
+  row:u64 = int.add.wrap(base,offset)
+  lane:u64 = int.add.wrap(row,area)
+  cursor:u64 = int.add.wrap(row,cursors)
+  previous:u64 = x86.atomic.cmpxchg64(lane,z,guard)
+  won:bool = compare.eq(previous,z)
+  branch won inspect(base,size,peer,proof,count,lane,cursor,z,one) fail()
+block inspect(root:u64,bytes:u64,actor:u64,anchor:u64,maximum:u64,mail:u64,where:u64,nil:u64,unit:u64)
+  start:u64 = x86.atomic.cmpxchg64(where,nil,nil)
+  known:bool = compare.le(start,maximum)
+  branch known advance(root,bytes,actor,anchor,maximum,mail,where,start,start,maximum,nil,unit) unlock(mail)
+block advance(b:u64,n:u64,c:u64,w:u64,m:u64,l:u64,p:u64,h:u64,i:u64,left:u64,blank:u64,step:u64)
+  candidate:u64 = int.add.wrap(i,step)
+  wrap:bool = compare.gt(candidate,m)
+  id:u64 = select(wrap,step,candidate)
+  remaining:u64 = int.sub.wrap(left,step)
+  result:u64 = call(b,n,c,w,id) {"function":"f59"}
+  none:bool = compare.eq(result,blank)
+  branch none retry(b,n,c,w,m,l,p,h,id,remaining,blank,step) verify(l,p,h,id,result)
+block retry(a:u64,sz:u64,co:u64,ptr:u64,cap:u64,dest:u64,pos:u64,first:u64,slot:u64,rest:u64,empty:u64,inc:u64)
+  more:bool = compare.ne(rest,empty)
+  branch more advance(a,sz,co,ptr,cap,dest,pos,first,slot,rest,empty,inc) unlock(dest)
+block verify(d:u64,index:u64,expected:u64,current:u64,out:u64)
+  error:u64 = const() {"value":18446744073709551615}
+  good:bool = compare.ne(out,error)
+  branch good remember(d,index,expected,current,out) fault()
+block remember(target:u64,addr:u64,prior:u64,selected:u64,status:u64)
+  observed:u64 = x86.atomic.cmpxchg64(addr,prior,selected)
+  same:bool = compare.eq(observed,prior)
+  branch same publish(target,status) fault()
+block publish(to:u64,value:u64)
+  busy:u64 = const() {"value":16}
+  resolved:u64 = const() {"value":2}
+  mask:u64 = const() {"value":18446744073709551360}
+  ticket:u64 = bit.and(value,mask)
+  marked:u64 = bit.or(ticket,resolved)
+  before:u64 = x86.atomic.cmpxchg64(to,busy,marked)
+  held:bool = compare.eq(before,busy)
+  branch held done(value) fault()
+block unlock(location:u64)
+  lock_word:u64 = const() {"value":16}
+  reset:u64 = const() {"value":0}
+  seen:u64 = x86.atomic.cmpxchg64(location,lock_word,reset)
+  clean:bool = compare.eq(seen,lock_word)
+  branch clean fail() fault()
+block done(answer:u64)
+  ret(answer)
+block fault()
+  conflict:u64 = const() {"value":18446744073709551615}
+  ret(conflict)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
+fn f59(pool:u64,length:u64,cpu:u64,witness:u64,task:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(pool:u64,length:u64,cpu:u64,witness:u64,task:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  stride:u64 = const() {"value":8}
+  start:u64 = const() {"value":3576}
+  bits:u64 = const() {"value":16777215}
+  scale:u64 = const() {"value":65536}
+  slot_scale:u64 = const() {"value":256}
+  area:u64 = int.add.wrap(pool,start)
+  offset:u64 = int.mul.wrap(task,stride)
+  slot:u64 = int.add.wrap(area,offset)
+  posted:u64 = x86.atomic.cmpxchg64(slot,zero,zero)
+  owner:u64 = bit.xor(cpu,one)
+  tag:u64 = int.add.wrap(owner,one)
+  target:u64 = int.mul.wrap(tag,scale)
+  id:u64 = int.mul.wrap(task,slot_scale)
+  key:u64 = bit.or(target,id)
+  expected:u64 = bit.or(key,one)
+  actual:u64 = bit.and(posted,bits)
+  pending:bool = compare.eq(actual,expected)
+  branch pending inspect(pool,length,cpu,witness,posted,one,zero) fail()
+block inspect(b:u64,n:u64,c:u64,w:u64,raw:u64,unit:u64,z:u64)
+  ticket:u64 = int.sub.wrap(raw,unit)
+  lease:u64 = call(b,n,c,ticket,w,unit) {"function":"f57"}
+  active:bool = compare.ne(lease,z)
+  branch active resolve(b,n,c,w,lease,ticket) fail()
+block resolve(base:u64,size:u64,actor:u64,proof:u64,first:u64,k:u64)
+  result:u64 = call(base,size,actor,first,k,proof) {"function":"f10"}
+  ret(result)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
