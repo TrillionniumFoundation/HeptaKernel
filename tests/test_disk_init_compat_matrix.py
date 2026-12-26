@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Recheck all ten user programs and host oracles on the same resource-phase build."""
+"""Recheck the selected user programs and host oracles on one resource-phase build."""
 import argparse
+import importlib
 import json
 from pathlib import Path
 import subprocess
@@ -25,18 +26,51 @@ FAMILIES = dict(matrix.FAMILIES, task=task, directories=directories, rename=rena
                 directory_statx=statx, compat=compat)
 
 
+# Each nested profile retains the earlier checks. Pin the expected native and Linux counts.
+EXTRA = {
+    "fallocate": (4484, 770),
+    "truncate": (4339, 222),
+    "directory-chmod": (8232, 4100),
+    "access": (5088, 398),
+}
+
+
+def extra_programs(selection):
+    if selection == "directory-statx":
+        return {}
+    require(selection in EXTRA, "no tests for selected usercopy")
+    modules = {}
+    for name in EXTRA:
+        modules[name] = importlib.import_module("test_disk_init_" + name.replace("-", "_"))
+        if name == selection:
+            break
+    return modules
+
+
 def verify(build):
     report = strict_json((build / "compat.json").read_bytes())
     link, image = report["link"], build / "image"
     timer = "timer_handoff" in link
+    descriptor = "descriptor_activation" in link
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
-            and link["native_objects"] == 104 + timer and link["assembly_calls"] == 27 - timer, "profile mismatch")
+            and link["native_objects"] == 104 + timer + descriptor
+            and link["assembly_calls"] == 27 - timer - descriptor, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
     matrix.verify_images(image, link)
     objects = [*sorted((image / "native").glob("*.o")), image / "boot-observe.o",
                image / "boot-resources.o"]
+    if descriptor:
+        import disk_init_descriptor_activate as tables
+        objects.insert(-1, image / "descriptor-activate.o")
+        info = link["descriptor_activation"]
+        require(matrix.hash_file(objects[-2]) == info["object_sha256"]
+                and digest(tables.source()) == matrix.hash_file(image / "descriptor-activate.hepta") == info["source_sha256"]
+                and info["provider_sha256"] == matrix.hash_file(objects[94])
+                and info["previous_sha256"] == matrix.hash_file(objects[92])
+                and info["bootcall_records"] == 18 and info["bootcall_relocations"] == 13
+                and info["metadata_sha256"] == link["boot_resources"]["metadata_sha256"], "descriptor identity")
     if timer:
         import disk_init_timer_handoff as handoff
         objects.insert(-1, image / "timer-handoff.o")
@@ -63,7 +97,8 @@ def verify(build):
             and matrix.hash_file(objects[75]) == controls["object_sha256"], "directory identity")
     resources = link["boot_resources"]
     require(resources["publishes_phase"] and resources["admitted_objects"] == 8
-            and resources["bootcall_records"] == 14 and resources["bootcall_relocations"] == 10
+            and resources["bootcall_records"] == 14 + 4*descriptor
+            and resources["bootcall_relocations"] == 10 + 3*descriptor
             and resources["source_sha256"] == digest(resource_source(True))
             and resources["object_sha256"] == matrix.hash_file(objects[-1]), "startup identity")
     with TemporaryDirectory() as tmp:
@@ -79,7 +114,7 @@ def host(library, extra, volume):
     if extra:
         nested = list(extra.values())[-1].host_checks(library)
         for name in reversed(extra):
-            require(nested["frames"] == {"fallocate":4484, "truncate":4339}[name], "provider frame count")
+            require(nested["frames"] == EXTRA[name][0], "provider frame count")
             checks["frame_cases"][name] = nested["frames"]
             nested = nested["retained"]
             cmd = [sys.executable, "-I", "-S", "-B", extra[name].__file__, "--linux-child", library]
@@ -88,9 +123,14 @@ def host(library, extra, volume):
                 require(outcome["matches"] == (770 if outcome["zero_range"] else 550), "fallocate oracle")
                 checks["linux_checks"][name] = outcome["matches"]
                 checks["linux_zero_range"] = outcome["zero_range"]
+            elif name == "access":
+                outcome = strict_json(subprocess.check_output(cmd, timeout=60))
+                require(outcome == {"matches": EXTRA[name][1], "dac_override": False},
+                        "access oracle needs a host without DAC overrides")
+                checks["linux_checks"][name] = outcome["matches"]
             else:
                 n = int(subprocess.check_output(cmd, timeout=60))
-                require(n == 222, "truncate oracle")
+                require(n == EXTRA[name][1], f"{name} Linux count differs, run without DAC overrides")
                 checks["linux_checks"][name] = n
         sx = nested
     else:
@@ -118,14 +158,7 @@ def campaign(build, output, wrapper, replay, volume=None):
     if not replay:
         output.mkdir(parents=True, exist_ok=False)
     selection = manifest["link"]["task_controls"].get("profile", "directory-statx")
-    require(selection in ("directory-statx", "fallocate", "truncate"), "no tests for selected usercopy")
-    extra = {}
-    if selection in ("fallocate", "truncate"):
-        import test_disk_init_fallocate as fa
-        extra["fallocate"] = fa
-    if selection == "truncate":
-        import test_disk_init_truncate as tr
-        extra["truncate"] = tr
+    extra = extra_programs(selection)
     checks = host(build / "providers.so", extra, volume or output)
     families = FAMILIES | extra
     rows = matrix.programs(build, output, wrapper, replay, families, manifest["link"])
