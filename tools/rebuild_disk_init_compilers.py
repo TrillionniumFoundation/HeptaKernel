@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Reproduce the pinned bootcall and userviews binaries from a kernel-tlb compiler."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+MANIFEST = ROOT / "compatibility/disk-init-compiler-inputs.json"
+MANIFEST_SHA = "a739b9fbb22bf140ccf6d97194ad44a618f6d95c9e38d929da3d25be77c25236"
+# The final smoke objects are the original archived runtime102 objects 093 and 075.
+PROFILES = {
+    "bootcall": ("compatibility/hia-bootcall/toolchain-lock.json", "tools/hia_bootcall_overlay.py",
+                 "src/disk_init_paging_activate.hepta",
+                 "35a2856bf291f039a70e992015694a6f6064207e51d57d4dbfa6cd16e6d37ca9"),
+    "userviews": ("compatibility/hia-user-views-toolchain-lock.json", "tools/hia_user_views_overlay.py",
+                  "src/disk_init_usercopy_frame.hepta",
+                  "3588df71bded023f2f7b497aaa6df87962b9009fc55473b51998b5f91fb3f569"),
+}
+STAGES = (
+    ("bridge/compiler-seed", "bridge/candidate/candidate-seed.hepta", "bridge_seed", "bridge_compiler"),
+    ("bridge/compiler-rebuilt", "bridge/candidate/candidate-self.hepta", "bridge_source", "bridge_compiler"),
+    *((name, "candidate/candidate-self.hepta", "compiler_source", "compiler")
+      for name in ("compiler-seed", "compiler", "compiler-rebuilt-1", "compiler-rebuilt-2")),
+)
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def checked(path, expected):
+    data = path.read_bytes()
+    require(sha256(data).hexdigest() == expected, f"SHA-256 mismatch for {path}")
+    return data
+
+
+def inputs(root, kernel_compiler):
+    manifest = json.loads(checked(MANIFEST, MANIFEST_SHA))
+    roots = {"hepta": root, "kernel": ROOT}
+    # Only these exact bytes are copied to the isolated authoring tree.
+    files = {f"{key}/{path}": checked(base / path, digest)
+             for key, base in roots.items() for path, digest in manifest[key].items()}
+    core = json.loads(files["kernel/compatibility/hia-toolchain-lock.json"])
+    kernel = json.loads(files["kernel/compatibility/hia-kernel-toolchain-lock.json"])
+    require(core["commit"] == manifest["commit"] and core["repository"] == manifest["repository"] and
+            core["compiler_source_sha256"] == manifest["hepta"][core["compiler_source"]],
+            "upstream source identity differs")
+    producer = checked(kernel_compiler, kernel["compiler_sha256"])
+    locks = {}
+    for name, (lock_path, *_) in PROFILES.items():
+        lock = locks[name] = json.loads(files["kernel/" + lock_path])
+        require(lock["core_authoring_commit"] == core["commit"] and
+                lock["core_authoring_source_sha256"] == core["compiler_source_sha256"] and
+                lock["native_producer_sha256"] == kernel["compiler_sha256"] and
+                lock["bridge_successor_rebuilds"] == 1 and lock["native_successor_rebuilds"] == 3,
+                f"unexpected bootstrap chain for {name}")
+    return files, producer, locks
+
+
+def author(stage, overlay, directory, lock):
+    for bridge, subdir in ((True, "bridge/candidate"), (False, "candidate")):
+        output = stage / directory.name / subdir
+        args = [sys.executable, "-I", "-S", "-B", stage / "kernel" / overlay,
+                "--root", stage / "hepta", "--output", output]
+        if bridge:
+            args.append("--bridge")
+        subprocess.run(args, cwd=stage, check=True, timeout=180, stdout=subprocess.PIPE)
+        report = json.loads((output / "authoring-report.json").read_bytes())
+        wanted = lock["bridge_authoring_shape" if bridge else "authoring_shape"]
+        require(report["compiler_only_bridge"] is bridge and not report["measurement_only"] and
+                {key: report[key] for key in wanted} == wanted, "compiler shape differs")
+        target = directory / subdir
+        target.mkdir(parents=True, exist_ok=False)
+        for name in ("candidate-seed.hepta", "candidate-self.hepta"):
+            (output / name).rename(target / name)
+
+
+def native(compiler, source, target, expected, *, executable):
+    raw = subprocess.run([compiler], cwd=target.parent, env={"PATH": ""}, input=source,
+                         capture_output=True, check=True, timeout=180)
+    require(not raw.stderr and sha256(raw.stdout).hexdigest() == expected,
+            f"unexpected compiler output for {target}")
+    with target.open("xb") as stream:
+        stream.write(raw.stdout)
+    if executable:
+        target.chmod(0o755)
+
+
+def profile(name, output, lock, stage=None):
+    _, overlay, probe, reference = PROFILES[name]
+    directory = output / name
+    compiler_hash = lock["native_producer_sha256"]
+    if stage:
+        author(stage, overlay, directory, lock)
+        compiler = stage / "producer"
+    checked(directory / "candidate/candidate-seed.hepta", lock["compiler_source_sha256"])
+    stages = []
+    for target, source, source_key, result_key in STAGES:
+        data = checked(directory / source, lock[source_key + "_sha256"])
+        expected = lock[result_key + "_sha256"]
+        binary = directory / target
+        if stage:
+            checked(compiler, compiler_hash)
+            native(compiler, data, binary, expected, executable=True)
+            compiler = binary
+        checked(binary, expected)
+        require(binary.stat().st_mode & 0o100, f"missing executable mode on {binary}")
+        stages.append(dict(path=target, producer_sha256=compiler_hash, source=source,
+                           source_sha256=lock[source_key + "_sha256"], result_sha256=expected))
+        compiler_hash = expected
+    target = directory / "reference.o"
+    if stage:
+        checked(compiler, compiler_hash)
+        native(compiler, (stage / "kernel" / probe).read_bytes(), target, reference, executable=False)
+    checked(target, reference)
+    return dict(stages=stages, compiler_sha256=compiler_hash, probe=probe, reference_sha256=reference)
+
+
+def check_tree(output, locks):
+    expected = {"report.json"}
+    for name in PROFILES:
+        expected.add(name + "/reference.o")
+        expected.add(name + "/candidate/candidate-seed.hepta")
+        for target, source, _, _ in STAGES:
+            expected.update((name + "/" + source, name + "/" + target))
+    found = set()
+    for path in output.rglob("*"):
+        require(not path.is_symlink(), "linked compiler output")
+        if path.is_dir():
+            continue
+        require(path.is_file(), "unexpected compiler output")
+        found.add(path.relative_to(output).as_posix())
+    require(expected == found, "compiler inventory differs")
+    profiles = {name: profile(name, output, locks[name]) for name in PROFILES}
+    report = dict(status="PASS", manifest_sha256=MANIFEST_SHA, profiles=profiles,
+                  full_toolchain_requalification=False, full_linux_acceptance="HOLD")
+    expected = (json.dumps(report, sort_keys=True, indent=2) + "\n").encode()
+    require((output / "report.json").read_bytes() == expected, "compiler receipt differs")
+    return profiles
+
+
+def restore(root, kernel_compiler, output, verify=False):
+    require(not output.is_symlink(), "linked compiler root")
+    output = output.resolve()
+    files, producer, locks = inputs(root, kernel_compiler)
+    if not verify:
+        if output.exists():
+            raise FileExistsError(output)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
+            stage = Path(tmp)
+            builds = stage / "compiled"
+            for relative, data in files.items():
+                path = stage / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+            compiler = stage / "producer"
+            compiler.write_bytes(producer)
+            compiler.chmod(0o500)
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                jobs = {name: pool.submit(profile, name, builds, locks[name], stage) for name in PROFILES}
+                profiles = {name: job.result() for name, job in jobs.items()}
+            report = dict(status="PASS", manifest_sha256=MANIFEST_SHA, profiles=profiles,
+                          full_toolchain_requalification=False, full_linux_acceptance="HOLD")
+            (builds / "report.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
+            check_tree(builds, locks)
+            require(inputs(root, kernel_compiler) == (files, producer, locks), "inputs changed during build")
+            builds.rename(output)
+    profiles = check_tree(output, locks)
+    return dict(status="PASS", compiler_sha256={k: v["compiler_sha256"] for k, v in profiles.items()},
+                fresh_native_runs=0 if verify else len(PROFILES) * (len(STAGES) + 1),
+                full_toolchain_requalification=False)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", required=True, type=Path, help="pinned Hepta source tree or manifest subset")
+    parser.add_argument("--kernel-compiler", required=True, type=Path, help="locked kernel-tlb producer")
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--verify", action="store_true", help="verify saved sources, binaries and receipt only")
+    args = parser.parse_args()
+    print(json.dumps(restore(args.root, args.kernel_compiler, args.output, args.verify), sort_keys=True))
