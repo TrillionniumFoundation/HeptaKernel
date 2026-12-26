@@ -20,7 +20,7 @@ PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
             "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow",
             "memfd_exec", "open_status", "priorities", "scheduler_policy",
             "scheduler_attr", "scheduler_cpu", "thread_addresses", "futex_words",
-            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks")
+            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy")
 
 
 def workloads(profile="file-create"):
@@ -154,6 +154,9 @@ def workloads(profile="file-create"):
     if stage >= 43:
         import test_disk_init_page_locks as page_locks
         result["page_locks"] = page_locks.workload
+    if stage >= 44:
+        import test_disk_init_mempolicy as mempolicy
+        result["mempolicy"] = mempolicy.workload
     return result
 
 
@@ -316,4 +319,7 @@ def _host_checks(library, stage):
     if stage >= 43:
         import test_disk_init_page_locks as page_locks
         nested = dict(frames=page_locks.host_checks(library)["frames"], retained=nested)
+    if stage >= 44:
+        import test_disk_init_mempolicy as mempolicy
+        nested = dict(frames=mempolicy.host_checks(library)["frames"], retained=nested)
     return nested
