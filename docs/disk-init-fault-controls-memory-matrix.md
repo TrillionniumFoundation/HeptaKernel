@@ -136,3 +136,27 @@ Only a complete successful run and replay may set
 The separate PMM ten-boot campaign, remaining current-workflow consumers,
 initial six-frame release, general fault recovery, scheduler/SMP and default
 promotion remain distinct obligations.
+
+## Actual complete campaign, 2026-12-26
+
+The complete runtime102 campaign now passed on the qualified QEMU 10.0.13
+runtime. All 16 boots passed: four stop, four anonymous-memory, four mprotect
+and four permission-fault cases. The aggregate observed 280 syscalls, 280
+completed returns, eight delivered exceptions and eight native stop-report
+calls. The original producer then rechecked both frozen runtime roles and the
+complete saved observations, with zero additional guest or compiler executions.
+
+The authoritative `ai395` job `1a2b4594ca8-d253-34e49` exited zero after
+353.52211172999523 seconds from source commit
+`efba7af21451ba1a6859b5cbdfecd07e0e2343e3`. Its 9,692,659-byte original report
+has SHA-256
+`38615894a96db17dee9c6006c9c4b64c3382d079d81a8e4b55a8b8c79340e28f`.
+All 619 source identities and 3,234 original artifacts remain retained on the
+operator host. Exact paths, all case counts, full small logs, launch command,
+terminal process state and saved-replay evidence are recorded in
+[`validation/runtime102-memory16-20261226`](../validation/runtime102-memory16-20261226/README.md).
+
+This establishes `full_memory16_matrix_qualified: true`; the broader runtime,
+default-profile, reclamation, general-recovery and scheduler/SMP gates listed
+above remain unchanged. Sixteen is the executed case count, covering four
+workflow targets; it must not be subtracted from the 83-target inventory.
