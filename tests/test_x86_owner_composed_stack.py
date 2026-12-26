@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Check the three exact linked stacks and reject changes to copied proof inputs."""
+"""Check the four exact linked stacks and reject changes to copied proof inputs."""
 import argparse
 from pathlib import Path
 import shutil
@@ -15,7 +15,13 @@ def controls(folder):
     report = stack.prove(folder)
     stack.require((report['bootstrap'], report['ordinary_irq'], report['diagnostic_irq']) ==
                   (7520, 9824, 9840), 'unexpected linked bound')
-    terminal = report['profile'] == 'terminal'
+    terminal = report['profile'] in ('terminal', 'reuse')
+    fresh = report['fresh_work']
+    if report['profile'] == 'reuse':
+        stack.require((fresh['control_peak'], fresh['task_peak_including_retained_frame']) ==
+                      (6048, 4832), 'fresh work stack bound')
+    else:
+        stack.require(not fresh, 'unexpected fresh work')
     stack.require(report['terminal_peak'] == (5760 if terminal else 0), 'terminal stack bound')
     providers = list(stack.PROVIDERS)[:report['bound_providers']]
     names = ['caller.S', 'caller.o', 'guest.elf', 'guest32.elf'] + [n + '.o' for n in providers]

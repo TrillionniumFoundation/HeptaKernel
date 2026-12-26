@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Synchronous linked stack bounds for three opt-in RF IRQ compositions."""
+"""Synchronous linked stack bounds for four opt-in RF IRQ compositions."""
 import argparse
 from hashlib import sha256
 import json
@@ -10,6 +10,7 @@ import struct
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_x86_owner_reuse as reuse
 import build_x86_owner_terminal_retire as terminal
 import check_x86_owner_current_frame_linked_stack as linked
 import inspect_x86_owner_current_frame_stack as inspector
@@ -19,6 +20,7 @@ PROFILES = {
     '9a766fa83f61eb93b426dc0ca78bd70c4be5edb888add37157f72a27589fb8e9': 'observer',
     '2ca94427f387096168631e508c3c6c6c54bcf2281cd17ae95734d6d7b33ae192': 'publication',
     'da8f1e96e185e47c7636601b80ec1a09f2db41ef65a14ce569cefdd67b43989b': 'terminal',
+    'ccd7d4a722f82980a887eec3db1a4c581df7366a10af4daca9fed4c492265089': 'reuse',
 }
 PROVIDERS = {
     'schedule': 'a887773cfb82446f3b783b1c76b5d36dadc9c57e61f21e5ad83ff9644f1a706c',
@@ -28,6 +30,7 @@ PROVIDERS = {
     'observe': '27a328e816fe007633329ac1dfcb342e592328c329ade411d364347227fe0840',
     'publish': '37550da9f2d9b755eabb22043f5010dabd7ed03c822f4dab701d91acda98e60d',
     'terminal': '731ee024379416a2f481542c133ae45d249f525c3a5ea17f6c2188fbd44c72b1',
+    'reuse': 'f30f38a7803c724cbdb89194d1413f3baae5bbc9a865bbf4b98ad3696969ae85',
 }
 
 
@@ -71,7 +74,8 @@ def terminal_paths(base, symbols, assembly, analyzer, native):
     quarantine = analyzer.function(symbols['owner_lease_quarantine'], 0, False)
     require(quarantine['bytes'] == 0 and quarantine['halt_sites'], 'terminal failure path')
     pos, calls = control, []
-    while pos < symbols['owner_terminal_halt']:
+    end = symbols.get('owner_reuse_begin', symbols['owner_terminal_halt'])
+    while pos < end:
         ins = assembly[pos]
         op = ins.operation
         if op == 'call':
@@ -79,6 +83,8 @@ def terminal_paths(base, symbols, assembly, analyzer, native):
             if target == release.address:
                 target = base.direct_target(release)
             calls.append((target, 8 + native.function(target)['bytes']))
+        elif op == 'jmp' and 'owner_reuse_begin' in symbols:
+            require(base.direct_target(ins) == ins.following == end, 'reuse entry transfer')
         elif op == 'jne':
             require(base.direct_target(ins) == symbols['owner_lease_quarantine'], 'bad refusal edge')
         else:
@@ -88,11 +94,80 @@ def terminal_paths(base, symbols, assembly, analyzer, native):
         pos = ins.following
     expected = ('f5', 'hia_owner_terminal_quiet', 'hia_owner_terminal_retire', 'hia_owner_lease_step')
     require([x for x, _ in calls] == [symbols[key] for key in expected], 'terminal calls')
+    require(pos == end and ('owner_reuse_begin' not in symbols or op == 'jmp'), 'terminal exit')
+    pos = symbols['owner_terminal_halt']
     retry = assembly[symbols['owner_terminal_after_halt']]
-    require(pos == symbols['owner_terminal_halt'] and assembly[pos].raw == b'\xf4' and
+    require(assembly[pos].raw == b'\xf4' and
             retry.address == pos + 1 and retry.operation == 'jmp' and base.direct_target(retry) == pos,
             'terminal HLT loop')
     return peak, dict(zip(expected, (size for _, size in calls), strict=True))
+
+
+def fresh_paths(base, names, assembly, native):
+    """Walk both the control-stack and task-stack sides of the one-way IRETs."""
+    thunks = {'owner_terminal_release': 'hia_owner_lease_step',
+              'owner_reuse_restore': 'hia_restore_frame',
+              'owner_reuse_check_frame': 'hia_owner_current_frame'}
+    targets = {}
+    for label, target in thunks.items():
+        jump = assembly[names[label]]
+        require(jump.operation == 'jmp' and base.direct_target(jump) == names[target], 'wrong tail jump')
+        targets[jump.address] = names[target]
+    control_exports = {'hia_owner_lease_step', 'hia_owner_reuse_prepare', 'hia_restore_frame',
+                       'hia_owner_terminal_quiet'}
+    job_exports = {'hia_owner_current_frame', 'hia_owner_reuse_account'}
+    live = [(names['owner_reuse_begin'], 'control')]
+    seen, calls = {}, {'control': {}, 'job': {}}
+    switched = set()
+    while live:
+        pos, stack = live.pop()
+        if pos in seen:
+            require(seen[pos] == stack, 'inconsistent accounting stack at merge')
+            continue
+        seen[pos] = stack
+        if pos in (names['owner_lease_quarantine'], names['owner_terminal_halt']):
+            continue
+        require(names['owner_reuse_begin'] <= pos < names['owner_terminal_halt'], 'job path escape')
+        ins = assembly[pos]
+        op, args = ins.operation, ins.operands
+        if op == 'call':
+            target = base.direct_target(ins)
+            target = targets.get(target, target)
+            roles = job_exports if stack == 'job' else control_exports
+            key, = [name for name in roles if names[name] == target]
+            calls[stack][key] = 8 + native.function(target)['bytes']
+            if key == 'hia_restore_frame':
+                require(stack == 'control', 'restore from job')
+                live.append((names['owner_reuse_job'], 'job'))
+                continue
+        elif op in (*base.CONDITIONAL, 'jmp'):
+            target = base.direct_target(ins)
+            if target == names['owner_lease_quarantine']:
+                # The shared, CLI-guarded halt path has zero stack debt.
+                pass
+            else:
+                live.append((target, stack))
+            if op == 'jmp':
+                continue
+        elif op == 'lea' and args.startswith('rsp,'):
+            require(stack == 'job' and ins.raw == b'\x48\x8d\x25' + struct.pack(
+                    '<i', names['stack64_top'] - ins.following), 'bad accounting stack change')
+            switched.add(pos)
+            stack = 'control'
+        else:
+            require(op in ('mov', 'lea', 'cmp', 'xor', 'test', 'inc') and
+                    args.split(',')[0] not in base.SP_NAMES and '[rsp' not in args,
+                    'unexpected accounting stack effect')
+        live.append((ins.following, stack))
+    require(set(calls['control']) == control_exports and set(calls['job']) == job_exports and
+            len(switched) == 1 and names['owner_terminal_halt'] in seen, 'incomplete fresh paths')
+    # Job RSP starts below the previous raw160 frame. Both job entries
+    # execute with IF clear and a stopped timer.
+    peak = max(calls['job'].values()) + 160
+    require(peak <= 16384 and max(calls['control'].values()) <= 8192, 'accounting stack limit')
+    return {'calls': calls, 'task_peak_including_retained_frame': peak,
+            'control_peak': max(calls['control'].values())}
+
 
 
 def prove(folder):
@@ -110,20 +185,22 @@ def prove(folder):
     digest = sha256(code['data']).hexdigest()
     require(digest in PROFILES, 'unknown linked code')
     profile = PROFILES[digest]
-    count = {'observer': 5, 'publication': 6, 'terminal': 7}[profile]
+    count = {'observer': 5, 'publication': 6, 'terminal': 7, 'reuse': 8}[profile]
     publish = terminal.publish
     observer = publish.parent
     expected = {'observer': observer.replace_span(observer.frozen_caller()),
-                'publication': publish.caller(), 'terminal': terminal.caller()}[profile]
+                'publication': publish.caller(), 'terminal': terminal.caller(),
+                'reuse': reuse.caller()}[profile]
     require((folder / 'caller.S').read_text() == expected, 'caller source')
     {'observer': observer.check_layout, 'publication': publish.layout,
-     'terminal': terminal.layout}[profile](names)
+     'terminal': terminal.layout, 'reuse': reuse.layout}[profile](names)
     # Relocations overwrite their input bytes. Bind those bytes as well as
     # replaying every relocation against each loaded image.
     caller_pin = {
         'observer': '696fd07a10eef6df901e125106e32a397a0d86c678c07603b10207507d7d8a73',
         'publication': '468dc7ba837542e477736715c44bb851836e8bd93115f5edf5342a018abd09a4',
         'terminal': '2bc036981ee8c87b0f17e061c2251640bf5b5d19dd2ba45dfc3a4a6a0323026b',
+        'reuse': '8a20477e797021f5fcf4478ee41171265f3fa6914369af8e84964d6cff92ab66',
     }
     receipts = linked.bind_observer(base, checked(folder / 'caller.o', caller_pin[profile]), images)
     native_code, exports, spans = {}, set(), []
@@ -182,9 +259,12 @@ def prove(folder):
     require(len(calls) == len(expected_calls) and {c['target'] for c in calls} ==
             {names[key] for key in expected_calls} and all(c['caller_debt'] == 24 for c in calls),
             'callback calls or saved registers')
+    fresh = {}
     terminal_bounds = {}
-    if profile == 'terminal':
+    if profile in ('terminal', 'reuse'):
         local, terminal_bounds = terminal_paths(base, names, assembly, caller, native)
+        if profile == 'reuse':
+            fresh = fresh_paths(base, names, assembly, native)
     else:
         tasks = [caller.function(names[f'task{i}_loop'], 0, False) for i in (0, 1)]
         require(all(not t['calls'] and not t['return_sites'] for t in tasks), 'task loop call')
@@ -205,7 +285,7 @@ def prove(folder):
     return {'profile': profile, 'linked_text_sha256': digest, 'bound_providers': count,
             'linked_images': 2, 'caller_relocations': sum(row['relocations'] for row in receipts),
             'bootstrap': boot['bytes'], 'ordinary_irq': irq_peak, 'diagnostic_irq': envelope,
-            'terminal_calls': terminal_bounds, 'terminal_peak': control_peak,
+            'terminal_calls': terminal_bounds, 'terminal_peak': control_peak, 'fresh_work': fresh,
             'native_functions': len(native.functions), 'native_reachable': len(native.decoded_reachable),
             'decoder_sha256': before[decoder]['sha256'], 'whole_kernel_stack_qualified': False}
 
