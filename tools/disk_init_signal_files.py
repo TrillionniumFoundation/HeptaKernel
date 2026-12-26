@@ -79,6 +79,9 @@ OBJECTS = {
     "thread_addresses": ("9430c49dee67b3b8e784d32c3f39296446527808685b481e53cb1c4b7d7b0847",
                     "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
                     "db1a522ef083106e081a96039fa0d59a801da992d6112ebc22524588459ba60f"),
+    "futex_words": ("9430c49dee67b3b8e784d32c3f39296446527808685b481e53cb1c4b7d7b0847",
+                    "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
+                    "9f124db0b27a7c30a7abf0f4bddf7efd7b88a3754e838e0edf3ac0cb16250802"),
 }
 
 
@@ -165,6 +168,9 @@ def source(profile="mknod"):
     if stage >= 25:
         import build_disk_init_thread_addresses as addresses
         pair = addresses.augment(*pair)
+    if stage >= 26:
+        import build_disk_init_futex_words as futex
+        pair = futex.augment(*pair)
     return pair
 
 
