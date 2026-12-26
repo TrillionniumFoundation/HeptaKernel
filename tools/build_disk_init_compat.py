@@ -58,7 +58,7 @@ def compose():
 def build(output, kernel, disjoint, core, resource, task, extended=False, *, timer=None, usercopy=None,
           descriptor=None, poll=False, snapshot=False, select=False, anon=None, capture=False, exec_result=False,
           stop=False, anon_context=False, loader_context=False, timer_roots=False, file_ops=False,
-          pages=None, file_profile="mknod", snapcall=None, importer=None, import_request=False, import_block_size=False, launch=None, fault=None, callback=False, framecall=None, frame_observe=False, ready=None, early=None, entry=None):
+          pages=None, file_profile="mknod", snapcall=None, importer=None, import_request=False, import_block_size=False, launch=None, fault=None, callback=False, framecall=None, frame_observe=False, ready=None, early=None, entry=None, compact_fetch=False):
     require(importer is None or exec_result, "combined import needs --exec-result")
     require(snapcall is None or (snapshot and descriptor and extended),
             "Snap-call requires the extended snapshot and descriptor profile")
@@ -101,7 +101,7 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
                       loader_compiler=kernel if loader_context else None, timer_roots=timer_roots,
                       file_ops_compiler=disjoint if file_ops else None, pages_compiler=pages,
                       file_profile=file_profile, snapcall_compiler=snapcall, import_compiler=importer, import_request=import_request,
-                      import_block_size=import_block_size, launch_compiler=launch, fault_compiler=fault,
+                      import_block_size=import_block_size, compact_fetch=compact_fetch, launch_compiler=launch, fault_compiler=fault,
                       callback_compiler=disjoint if callback else None, framecall_compiler=framecall,
                       frame_observe=frame_observe, ready_compiler=ready, admit_compiler=early,
                       entry_compiler=entry)
@@ -120,6 +120,7 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
             and ("callback_exit" in link) == callback
             and ("fault_capture" in link) == (fault is not None)
             and link.get("timer_handoff", {}).get("launch", False) == (launch is not None)
+            and ("compact_fetch" in link.get("exec_result", {})) == compact_fetch
             and ("block_size" in link.get("exec_result", {})) == import_block_size
             and link.get("exec_result", {}).get("initializes_request", False) == import_request
             and link.get("exec_result", {}).get("imports_vfs", False) == (importer is not None)
@@ -145,6 +146,9 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
             "provider profile")
     objects = [*sorted((image / "native").glob("*.o")), image / "boot-observe.o",
                image / ("resource-snapshot.o" if snapcall else "boot-resources.o")]
+    if compact_fetch:
+        require(objects[77] == image / "native/077-exec-fetch.o", "missing archived fetch")
+        objects[77] = image / "compact-fetch.o"
     if import_block_size:
         require(objects[25] == image / "native/025-importer.o", "missing archived importer")
         objects[25] = image / "import-block-size.o"
@@ -202,6 +206,7 @@ if __name__ == "__main__":
     parser.add_argument("--timer-compiler", type=Path, help="also fold in the native timer handoff")
     parser.add_argument("--descriptor-compiler", type=Path, help="construct and activate IDT/TSS from HIA")
     parser.add_argument("--snapshot", action="store_true", help="combine snapshot transfer and import preparation")
+    parser.add_argument("--compact-fetch", action="store_true", help="use the compact exec fetch path")
     parser.add_argument("--entry-compiler", type=Path, help="bind the HIA user entry and terminal handoff")
     parser.add_argument("--admit-compiler", type=Path, help="coordinate descriptor initialization and memory admission")
     parser.add_argument("--ready-compiler", type=Path, help="coordinate anonymous stack initialization and launch")
@@ -240,4 +245,4 @@ if __name__ == "__main__":
                            import_request=args.import_request, import_block_size=args.import_block_size,
                            launch=args.launch_compiler, fault=args.fault_compiler, callback=args.callback_exit,
                            framecall=args.framecall_compiler, frame_observe=args.frame_observe, ready=args.ready_compiler,
-                           early=args.admit_compiler, entry=args.entry_compiler)["link"], sort_keys=True))
+                           early=args.admit_compiler, entry=args.entry_compiler, compact_fetch=args.compact_fetch)["link"], sort_keys=True))

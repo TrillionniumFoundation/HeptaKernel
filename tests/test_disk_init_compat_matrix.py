@@ -171,6 +171,13 @@ def verify(build):
                     and info["block_size"] == block.evidence(), "importer source identity")
             objects[25] = image / "import-block-size.o"
             require(matrix.hash_file(objects[25]) == block.OBJECT, "boot importer identity")
+        if "compact_fetch" in info:
+            import disk_init_compact_fetch as fetch
+            require(matrix.hash_file(objects[77]) == fetch.ARCHIVED and matrix.hash_file(objects[27]) == fetch.PARSER_SHA
+                    and (image / "compact-fetch.hepta").read_bytes() == fetch.source()
+                    and info["compact_fetch"] == fetch.evidence(), "fetch source identity")
+            objects[77] = image / "compact-fetch.o"
+            require(matrix.hash_file(objects[77]) == fetch.OBJECT, "compact fetch identity")
         initializes = info.get("initializes_request", False)
         expected = importer.INITIALIZED_OBJECT if initializes else importer.OBJECT
         hashes = [matrix.hash_file(objects[i]) for i in (-2, *importer.OBJECT_INDICES)]
