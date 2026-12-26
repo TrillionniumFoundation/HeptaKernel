@@ -56,6 +56,13 @@ The current workflow contains 83 named Make targets, adding the large-directory
 campaign to the historical 82-target audit. The 34 boots are cases within four
 guest campaigns and are never subtracted from the target inventory.
 
+## Checkpoint 239 — Complete aggregate raw review and executed boundary cases
+
+Both aggregate SOURCE campaigns now have complete original-data qualification: 667 original rows plus 136 boundary rows, totaling 78,282,087 bytes across five streams. The boundary run completed once with 68 calls/returns; two independent readers agree on every record and its original report. All 7,978,096 compressed bytes were retained through 126 original pages, 24 binary CREATE acknowledgements and 24 full UTF8 packet GETs. This checkpoint repairs strict eight-field stat validation without losing wide nanosecond values, and the observer error expectation that must follow the original driver's earlier instruction-bound guard. First failures and runtime recovery records remain available. Native/default-runtime integration and whole Linux acceptance remain open.
+
+Evidence: [root result](../validation/task-aggregate-source-v1/source-boundary-r1/root-result.json), [root row map](../validation/task-aggregate-source-v1/source-boundary-r1/root-row-map.json), [root final](../validation/task-aggregate-source-v1/source-boundary-r1/root-final.json), [reading guide](../validation/task-aggregate-source-v1/source-boundary-r1/root-guide.md).
+
+
 ## Checkpoint 238 — Aggregate ownership SOURCE execution and reproducible tooling
 
 The aggregate ownership HIA SOURCE run completed once with exit 0 and five passing framework tests. Complete original reports, thirteen process durable files, stream EOFs, directory inventory and stable raw metadata are qualified. The actual counters are 135 parses, 578 calls, 554 returns, 8,656,417 instructions, 382,079 blocks, 1,176,945 loads and 170,308 stores. The three raw outputs total 65,866,547 bytes; their complete byte capture and independent 667-row semantic replay remain pending. This checkpoint adds 23 repository source, tooling, test and qualification files, including the manual SOURCE CI entry and separate 34-case boundary fixture. CI and the supplement have not yet run. Historical transport failures remain in the evidence; successful writes and the SOURCE producer were not repeated. Native execution, physical ownership/reclamation and full Linux completion remain open.

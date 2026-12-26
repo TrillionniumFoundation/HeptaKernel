@@ -1,0 +1,43 @@
+async function replayActualBoundaryGitPackets(){
+ const I=eval(load("recovery-integrity-helpers").content),C=eval("("+load("root-create-verified-source")+")"),P=eval("("+load("root-lexical-projector-text")+")"),bindings=load("aggregate-source-238-projection-bindings"),T=load("supplement-dual-T"),input=load("supplement-dual-input"),key="aggregate-supplement-raw-dual-r1";
+ const eq=(a,b)=>I.canonical(a)===I.canonical(b),ck=(ok,s)=>{if(!ok)throw Error(s);};
+ ck(!load(key+"-started"),"single original dual replay");store(key+"-started",true);
+ const cjs=s=>{const module={exports:{}},exports=module.exports;eval(s);return module.exports;},pako=cjs(load("supplement-raw-pako-text")),JsSHA=cjs(T.jssha);
+ const dual=eval("("+load("supplement-dual-consumer-helper-text")+")")(T,I,input),gzipFactory=eval("("+load("supplement-raw-gzip-callback-text")+")"),report=load("aggregate-supplement-archive-r1-actual-report"),streams=[];
+ let position={file:null,packet:null,page:null,compressed_offset:0};
+ try{
+  for(const f of report.files){
+   const name=f.source_relative_path.split("/").pop(),k="aggregate-supplement-archive-r1-"+f.gzip_relative_path,cap=load(k+"-capture"),idxText=load(k+"-index-public-text"),idx=JSON.parse(P(idxText,bindings,"restore",I).text);
+   ck(eq(idx.identity,cap.identity)&&idx.version===cap.version&&idx.path===cap.path,"fixed whole compressed metadata");
+   ck(eq(idx.before,cap.before)&&eq(idx.after,cap.after),"actual original before/after retained in Git index");
+   ck(eq(idx.complete_original_records_identity,I.identity(I.canonical({path:cap.path,identity:cap.identity,version:cap.version,before:cap.before,pages:cap.pages,after:cap.after}))),"complete original capture index identity");
+   dual.begin(name);const gz=gzipFactory(pako,JsSHA,{compressed:f.gzip_identity,raw:{...f.source_identity,newline_count:f.source_lines,ends_with_newline:true}},(chunk,offset)=>dual.push(chunk,offset));
+   let offset=0,pageNo=0;
+   for(const row of idx.parts){
+    position={file:name,packet:row.index,page:pageNo,compressed_offset:offset};
+    const pub=load(k+"-part-"+row.index+"-packet-public-text");ck(eq(I.identity(pub),row.packet_identity),"whole retrievable original packet identity");
+    const privateText=P(pub,bindings,"restore",I).text;ck(eq(I.identity(privateText),row.original_packet_identity),"exact full original packet inverse");
+    const packet=JSON.parse(privateText),part=[];
+    ck(packet.packet_number===row.index&&packet.first_offset===offset&&packet.records.length===packet.payloads.length,"ordered packet scope");
+    for(let j=0;j<packet.records.length;j++){
+     const p=packet.payloads[j],r={...packet.records[j]},textValue=r.original_response_template.split(p.reference_base64).join(p.content_base64);delete r.original_response_template;r.original_response_text=textValue;
+     ck(eq(I.identity(textValue),r.original_response_identity)&&eq(r,cap.pages[pageNo]),"exact original H response record recovered from Git");
+     const raw=I.U(JSON.parse(textValue)),bytes=I.base64Decode(p.content_base64);
+     ck(p.page_index===pageNo&&p.packet_record_index===j&&p.offset===offset&&p.bytes===bytes.length&&raw.offset===offset&&raw.next_offset===offset+bytes.length&&raw.version===cap.version&&raw.path===cap.path&&raw.size===cap.identity.bytes,"bounded exact original page coordinates");
+     ck(bytes.length>0&&bytes.length<=65536&&I.sha256(bytes)===raw.chunk_sha256&&raw.eof===(raw.next_offset===cap.identity.bytes),"whole original page hash and EOF");
+     part.push(...bytes);gz.push(new Uint8Array(bytes),offset);offset+=bytes.length;pageNo++;position.page=pageNo;position.compressed_offset=offset;
+    }
+    ck(eq(I.identity(part,384),row.identity)&&packet.end_offset===offset&&row.end_offset===offset,"actual binary part byte identity");
+    ck(row.binary_create_acknowledged===true&&I.U(JSON.parse(row.binary_create_original_text)).sha===row.identity.git_blob&&row.binary_GET===false&&row.packet_complete_Git_GET===true,"actual binary CREATE and complete text packet GET");
+   }
+   ck(pageNo===idx.page_count&&offset===cap.identity.bytes,"complete all original Git pages");
+   const byteReview=gz.finish(),rawReview=dual.end();ck(byteReview.raw.bytes===rawReview.bytes&&byteReview.raw.newline_count===rawReview.rows,"gzip raw bytes and semantic framing agree");
+   const done={name,index:load(k+"-index-public-identity"),byte_review:byteReview,raw_file_review:rawReview,actual_packet_count:idx.parts.length,actual_page_count:pageNo};streams.push(done);store(key+"-completed-streams",streams);
+   await C(key+"-stream-"+streams.length,I.canonical(done));notify({raw_stream:name,rows:rawReview.rows,raw_bytes:byteReview.raw.bytes,full_byte_and_semantic_file_pass:true});
+  }
+  const both=dual.finish(),result={schema:"heptakernel.boundary-complete-original-dual-root-replay.v1",status:"ACTUAL_BOTH_RAW_STREAMS_BOTH_INDEPENDENT_READERS_PASS",source_qualification:load("aggregate-supplement-source-r1-root-qualification-identity"),archive_qualification:load("aggregate-supplement-archive-r1-root-qualification-identity"),entry:load("supplement-dual-consumer-helper-identity"),input_index:load("supplement-dual-consumer-index-identity"),streams,joint:both,source_or_archive_restarts:0,native_guest_default_qualification:false};
+  store(key+"-result",result);await C(key+"-result",I.canonical(result));store(key+"-completed",true);return{result:load(key+"-result-identity"),raw_bytes:both.total_raw_bytes,streams:streams.length,primary_status:both.primary.status,peer_status:both.independent_peer.status};
+ }catch(error){
+  const failure={schema:"heptakernel.boundary-actual-dual-replay-failure.v1",status:"STOPPED_WITHOUT_GLOBAL_QUALIFICATION",position,error:String(error),completed_streams:streams,entry:load("supplement-dual-consumer-helper-identity"),source_or_archive_restarts:0};store(key+"-failure",failure);await C(key+"-failure",I.canonical(failure));throw error;
+ }
+}

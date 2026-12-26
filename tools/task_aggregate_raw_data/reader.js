@@ -217,7 +217,7 @@ function createAggregateRawSemanticReader(I,M,T,spec){
  ["paired-missing-load","canonical byte and loan counts including complete ranges"],
  ["wrong-live-load","recorded live load value"],
  ["end-nonexistent-loan","end one live loan in a visited loan.end opcode block"],
- ["instruction-count-drift","all charged instructions and terminals from visited actual blocks"],
+ ["instruction-count-drift","fixed conservative transitive subject bounds"],
  ["open-loan-at-ordinary-return","ordinary-return loan closure"],
  ["readonly-root-changed","all expected complete roots"],
  ["suffix-guard-changed","full prefix/suffix guards"],

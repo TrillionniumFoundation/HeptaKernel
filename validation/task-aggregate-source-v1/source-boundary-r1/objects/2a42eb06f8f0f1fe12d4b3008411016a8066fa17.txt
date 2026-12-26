@@ -1,0 +1,81 @@
+async function replayAggregateActualCapturedData(T,I,P,makeCapture,A,bindings,readPacket,onProgress){
+"use strict";
+const checks=[];const need=(v,n)=>{if(!v)throw Error("aggregate-actual-data: "+n);checks.push(n);};
+const tri=x=>({bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob});
+const same=(a,b)=>I.canonical(a)===I.canonical(b);
+const match=(text,pin,label)=>{need(same(tri(I.identity(text)),tri(pin)),label);};
+const frozen=JSON.parse(A.frozen_index);
+for(const p of frozen.inputs)match(T[p.role],p.identity,"frozen input "+p.role);
+need(frozen.input_count===23&&frozen.input_bytes===5382378,"full frozen 23-role tuple");
+const binding=JSON.parse(P(A.binding,bindings,"restore",I).text);
+need(binding.schema==="heptakernel.aggregate-actual-original-data-binding.v1","actual binding schema");
+match(binding.report_text,binding.report_identity,"full actual original SOURCE report");
+match(A.source_root,binding.root_source_review_identity,"root SOURCE qualification");
+match(A.raw_metadata,binding.raw_metadata_index_identity,"original raw metadata index");
+match(A.byte_root,binding.archive_root_byte_review_identity,"root opaque capture byte qualification");
+const source=JSON.parse(A.source_root),byteRoot=JSON.parse(A.byte_root),archive=JSON.parse(A.archive_root),report=JSON.parse(binding.report_text);
+need(source.status==="PASS_ORIGINAL_FUNCTIONAL_REPORT_PROCESS_AND_RAW_METADATA"&&source.source_starts===1,"one root-qualified SOURCE");
+need(same(tri(source.critical.report),binding.report_identity)&&same(source.reported_framework.counters,report.counters),"actual root SOURCE report and all reported counters");
+need(byteRoot.status==="PASS_COMPLETE_ORIGINAL_GZIP_BYTES_AND_ACTUAL_PART_CREATES"&&byteRoot.direct_binary_GET===false&&byteRoot.actual_binary_CREATEs===19,"root actual part CREATE/UTF8 packet qualification");
+need(archive.status==="PASS_ARCHIVE_ORIGINAL_REPORT_AND_PROCESS"&&same(archive.source_report,binding.report_identity)&&same(archive.archive_report,tri(byteRoot.archive_report)),"separate actual archive/report qualification");
+const metadata=JSON.parse(P(A.raw_metadata,bindings,"restore",I).text),metadataReviews=[];
+for(const p of binding.raw_files){
+ const pair=metadata.captures[p.name],vals=[];
+ for(const which of ["before","after"]){
+  const record=pair[which];
+  need(record.kind==="info"&&record.state==="RETURNED"&&!record.is_error,"raw original metadata state "+p.name+" "+which);
+  match(record.original_response_text,p["metadata_"+which+"_identity"],"raw original response "+p.name+" "+which);
+  need(same(JSON.parse(record.request_text),record.request),"raw metadata original request "+p.name+" "+which);
+  const response=JSON.parse(record.original_response_text);need(response.isError===false,"raw metadata original success");
+  const u=I.U(response);
+  need(record.tool==="mcp__codex_apps__h_file_info"&&record.request.host==="desktop"&&record.request.path===u.path,"original readonly metadata path");
+  need(u.path===report.files[p.name].path&&u.size===p.bytes&&u.sha256===p.sha256&&u.version===p.version&&u.mode===p.mode&&u.metadata.mode===384&&u.metadata.link_count===1,"raw metadata exact binding "+p.name+" "+which);
+  need(u.version.split(":").length===5&&BigInt(u.version.split(":")[2])===BigInt(p.bytes),"unrounded raw version "+p.name);
+  vals.push(u);
+ }
+ need(same(vals[0],vals[1])&&pair.before.original_response_text===pair.after.original_response_text,"full raw before/after equality "+p.name);
+ metadataReviews.push({name:p.name,version:p.version,before:p.metadata_before_identity,after:p.metadata_after_identity,identity:{bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob}});
+}
+const jm={exports:{}};new Function("module","exports",T.jssha)(jm,jm.exports);
+const replay=eval("("+T.entry+")")(T,I,binding),provenance=[],fileResults=[];
+let compressedBytes=0,pages=0;
+for(let file=0;file<3;file++){
+ const indexText=A.gzip_indexes[file],filePin=binding.gzip_files[file];
+ match(indexText,filePin.capture_index_identity,"actual complete gzip index "+file);
+ const idx=JSON.parse(P(indexText,bindings,"restore",I).text);
+ need(idx.name===filePin.name+".gz"&&same(tri(idx.identity),filePin.identity),"gzip index order and actual whole identity");
+ const capture=makeCapture(I,P,jm.exports,indexText,bindings,filePin.capture_index_identity);
+ replay.begin(filePin.name,filePin.identity);
+ for(let n=0;n<idx.parts.length;n++){
+  const pin=idx.parts[n],packet=await readPacket(pin.packet_identity.git_blob,{file,part:n,name:idx.name});
+  const accepted=capture.acceptPacket(packet);
+  let progress=null;
+  for(const range of accepted.ranges){
+   progress=replay.push(accepted.data.subarray(range.start,range.start+range.bytes),range.offset);
+   pages++;compressedBytes+=range.bytes;
+  }
+  if(onProgress&&(n+1)%4===0)await onProgress({kind:"packet_progress",file,name:idx.name,part_count:n+1,parts_total:idx.parts.length,compressed_bytes:compressedBytes,original_pages:pages,decoder_progress:progress});
+ }
+ const originalProof=capture.finish(),dataResult=replay.end();
+ provenance.push(originalProof);fileResults.push(dataResult);
+ if(onProgress)await onProgress({kind:"file_complete",file,name:idx.name,provenance:originalProof,byte_and_semantic_file:dataResult});
+}
+const semantic=replay.finish();
+need(compressedBytes===6659229&&pages===104,"complete actual compressed byte/page count");
+need(semantic.independent_data_result.files.reduce((s,x)=>s+x.bytes,0)===65866547,"complete actual original raw bytes");
+need(semantic.independent_data_result.files.reduce((s,x)=>s+x.rows,0)===667,"complete actual original 667 rows");
+need(provenance.reduce((s,x)=>s+x.actual_binary_CREATE_ACKs,0)===19,"all actual binary CREATE acknowledgements");
+return{
+ schema:"heptakernel.aggregate-actual-captured-data.independent-complete-replay.v1",
+ status:"PASS_ALL_ACTUAL_ORIGINAL_BYTES_AND_INDEPENDENT_BOUNDED_DATA_SEMANTICS",
+ preflight_check_count:checks.length,preflight_checks:checks,
+ root_SOURCE_qualification:binding.root_source_review_identity,
+ root_archive_byte_qualification:binding.archive_root_byte_review_identity,
+ source_report_identity:binding.report_identity,raw_metadata:metadataReviews,
+ provenance,actual_result:semantic,
+ actual_totals:{compressed_bytes:compressedBytes,raw_bytes:65866547,original_gzip_pages:pages,raw_rows:667,binary_CREATE_ACKs:19,UTF8_packets:19},
+ provenance_boundary:{direct_binary_GET:false,task_whole_git_created:false,language_whole_git_created:true,observer_whole_git_created:true,whole_original_capture_wrapper_verified:true,large_original_response_array_retained:false},
+ no_independent_claims:["source load execution order","cross-list memory/loan execution order","physical reclamation","native or privileged qualification"],
+ execution:{H:0,producer:0,Python:0,HIA:0,VM:0,compiler:0,main:0}
+};
+}

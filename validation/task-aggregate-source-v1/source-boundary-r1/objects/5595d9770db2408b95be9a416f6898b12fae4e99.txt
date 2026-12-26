@@ -1,0 +1,96 @@
+function createAggregateOpaquePacketReplay(I,P,J,indexText,bindings,indexIdentity){
+"use strict";
+const tests=[];const need=(v,n)=>{if(!v)throw Error("aggregate-packet: "+n);tests.push(n);};
+const tri=x=>({bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob});
+const same=(a,b)=>I.canonical(a)===I.canonical(b);
+function match(value,pin,label){const id=I.identity(value);need(same(tri(id),tri(pin)),label);return tri(id);}
+match(indexText,indexIdentity,"public index identity");
+const index=JSON.parse(P(indexText,bindings,"restore",I).text);
+need(index.schema==="heptakernel.complete-original-gzip-packet-index.v1","index schema");
+need(index.part_limit_bytes===393216&&index.binary_GET===false&&index.Git_packet_full_GET===true,"actual part and UTF8 packet representation");
+need(index.identity.mode===384&&index.version.split(":").length===5&&BigInt(index.version.split(":")[2])===BigInt(index.identity.bytes),"original mode and five exact version words");
+function original(record,kind,label){
+ need(record.state==="RETURNED"&&!record.is_error&&record.kind===kind,label+" state");
+ match(record.original_response_text,record.original_response_identity,label+" original response identity");
+ need(same(JSON.parse(record.request_text),record.request),label+" original request text");
+ const response=JSON.parse(record.original_response_text);need(response.isError===false,label+" original success");
+ return I.U(response);
+}
+function info(record,label){
+ const u=original(record,"info",label);
+ need(record.tool==="mcp__codex_apps__h_file_info"&&record.request.host==="desktop"&&record.request.path===index.path,label+" original file_info");
+ need(u.path===index.path&&u.size===index.identity.bytes&&u.sha256===index.identity.sha256&&u.version===index.version,label+" full source metadata");
+ need(u.mode===384&&u.metadata.mode===384&&u.metadata.link_count===1,label+" mode/nlink");
+ return u;
+}
+const before=info(index.before,"before"),after=info(index.after,"after");
+need(same(before,after)&&index.before.original_response_text===index.after.original_response_text,"full before/after equality");
+function hash(expected){const sha=new J("SHA-256","UINT8ARRAY"),git=new J("SHA-1","UINT8ARRAY");git.update(Uint8Array.from(I.utf8("blob "+expected.bytes+"\0")));let bytes=0;return{
+ add(raw){const b=raw instanceof Uint8Array?raw:Uint8Array.from(I.utf8(raw));need(bytes+b.length<=expected.bytes,"bounded incremental identity");sha.update(b);git.update(b);bytes+=b.length;},
+ finish(){const id={bytes,sha256:sha.getHash("HEX"),git_blob:git.getHash("HEX")};need(same(id,tri(expected)),"full incremental identity");return id;}
+};}
+const compressedHash=hash(index.identity),wrapperHash=hash(index.complete_original_records_identity);
+const sentinel="__AGGREGATE_EXACT_CAPTURE_PAGES_STREAM_v1__";
+const skeleton=I.canonical({path:index.path,identity:index.identity,version:index.version,before:index.before,pages:[sentinel],after:index.after});
+const token=JSON.stringify(sentinel),at=skeleton.indexOf(token);
+need(at>=0&&skeleton.indexOf(token,at+1)<0,"one canonical wrapper pages slot");
+wrapperHash.add(skeleton.slice(0,at));const suffix=skeleton.slice(at+token.length);
+let partNo=0,pageNo=0,cursor=0,closed=false;
+const parts=[],pageSummaries=[];
+return{
+ acceptPacket(publicText){
+  need(!closed&&partNo<index.parts.length,"open next packet");
+  const part=index.parts[partNo];need(part.index===partNo&&part.first_offset===cursor,"part order");
+  need(part.identity.bytes>0&&part.identity.bytes<=393216&&part.end_offset-part.first_offset===part.identity.bytes,"part extent");
+  need(part.binary_create_acknowledged===true&&part.binary_GET===false&&part.packet_complete_Git_GET===true,"actual ACK versus UTF8 GET");
+  match(publicText,part.packet_identity,"complete UTF8 packet");
+  const restored=P(publicText,bindings,"restore",I).text;match(restored,part.original_packet_identity,"original packet inverse");
+  const packet=JSON.parse(restored);
+  need(packet.schema==="heptakernel.actual-opaque-binary-page-packet.v1"&&packet.name===index.name&&packet.packet_number===partNo,"packet role");
+  need(packet.first_offset===part.first_offset&&packet.end_offset===part.end_offset&&same(packet.part_identity,part.identity),"packet extent");
+  need(same(packet.whole_computed_identity,tri(index.identity)),"whole compressed pin");
+  need(packet.records.length===packet.payloads.length&&packet.records.length>=1&&packet.records.length<=6,"one payload per page");
+  const data=new Uint8Array(part.identity.bytes),ranges=[];let local=0;
+  for(let j=0;j<packet.records.length;j++){
+   const pay=packet.payloads[j],rec=packet.records[j];
+   need(pay.packet_record_index===j&&pay.page_index===pageNo&&pay.offset===cursor,"original page order");
+   need(Number.isSafeInteger(pay.occurrences)&&pay.occurrences>0&&rec.original_response_template.split(pay.reference_base64).length-1===pay.occurrences,"exact opaque occurrence count");
+   const restoredResponse=rec.original_response_template.split(pay.reference_base64).join(pay.content_base64);
+   const r={...rec};delete r.original_response_template;r.original_response_text=restoredResponse;
+   const u=original(r,"binary","page "+pageNo);
+   need(r.tool==="mcp__codex_apps__h_binary_read"&&r.request.host==="desktop"&&r.request.path===index.path&&r.request.expected_version===index.version&&r.request.offset===cursor&&r.request.limit===65536,"exact original binary page request");
+   need(same(Object.keys(u).sort(),["chunk_sha256","data_base64","eof","next_offset","offset","path","size","version"]),"exact binary response keys");
+   need(u.path===index.path&&u.version===index.version&&u.size===index.identity.bytes&&u.offset===cursor,"actual page identity");
+   need(u.data_base64===pay.content_base64,"opaque payload unchanged");
+   const bytes=Uint8Array.from(I.base64Decode(pay.content_base64));
+   need(bytes.length===pay.bytes&&I.base64Encode(bytes)===pay.content_base64,"canonical exact binary bytes");
+   need(bytes.length===Math.min(65536,index.identity.bytes-cursor)&&u.next_offset===cursor+bytes.length&&u.eof===(cursor+bytes.length===index.identity.bytes),"exact page size/next/EOF");
+   need(I.sha256(bytes)===u.chunk_sha256,"original page SHA256");
+   data.set(bytes,local);ranges.push({offset:cursor,start:local,bytes:bytes.length,page:pageNo});
+   if(pageNo>0)wrapperHash.add(",\n    ");
+   wrapperHash.add(I.canonical(r).slice(0,-1).replace(/\n/g,"\n    "));
+   pageSummaries.push({page:pageNo,offset:cursor,bytes:bytes.length,sha256:u.chunk_sha256,eof:u.eof,original_response_identity:tri(r.original_response_identity),original_request_identity:tri(I.identity(r.request_text))});
+   cursor+=bytes.length;local+=bytes.length;pageNo++;
+  }
+  need(local===part.identity.bytes&&cursor===part.end_offset,"complete part coverage");
+  match(data,part.identity,"whole binary part bytes");
+  const q={repository_full_name:"TrillionniumFoundation/HeptaKernel",content:I.base64Encode(data),encoding:"base64"};
+  match(JSON.stringify(q),part.binary_create_request_identity,"exact original binary CREATE request");
+  match(part.binary_create_original_text,part.binary_create_original_identity,"original binary CREATE response");
+  const ack=JSON.parse(part.binary_create_original_text);
+  need(ack.isError===false&&I.U(ack).sha===part.identity.git_blob,"actual matching CREATE ACK");
+  compressedHash.add(data);
+  parts.push({index:partNo,first_offset:part.first_offset,end_offset:part.end_offset,identity:tri(part.identity),packet_identity:tri(part.packet_identity),original_packet_identity:tri(part.original_packet_identity),create_request_identity:tri(part.binary_create_request_identity),create_response_identity:tri(part.binary_create_original_identity),binary_GET:false});
+  partNo++;
+  return{data,ranges,complete_bytes:cursor,parts:partNo,pages:pageNo};
+ },
+ finish(){
+  need(!closed&&partNo===index.parts.length&&pageNo===index.page_count&&cursor===index.identity.bytes,"all original packets and pages");
+  wrapperHash.add(suffix);const wrapperIdentity=wrapperHash.finish(),wholeIdentity=compressedHash.finish();
+  const actualWholeCreate=parts.length===1&&same(parts[0].identity,wholeIdentity);
+  need(index.whole_git_object_created===actualWholeCreate,"whole CREATE only when one actual part equals whole");
+  closed=true;
+  return{schema:"heptakernel.aggregate-original-gzip-streaming-provenance.v1",status:"PASS_COMPLETE_ORIGINAL_PAGES_AND_ACTUAL_CREATES",name:index.name,index_identity:tri(indexIdentity),compressed_identity:wholeIdentity,original_capture_wrapper_identity:wrapperIdentity,version:index.version,mode:384,nlink:1,pages:pageSummaries,parts,checks:tests.length,original_metadata_records:2,actual_binary_CREATE_ACKs:parts.length,actual_UTF8_packet_GETs:parts.length,direct_binary_GET:false,whole_Git_CREATE:actualWholeCreate,full_original_response_array_retained:false,H_calls:0,producer_starts:0,VM_runs:0};
+ }
+};
+}

@@ -1,0 +1,36 @@
+async function publishBoundedPinnedGitRows(key,rows,message,retained){
+ const I=eval(load("recovery-integrity-helpers").content),U=I.U,T=eval("("+load("root-git-tree-source")+")"),R=eval("("+load("root-git-resolve-source")+")"),repo="TrillionniumFoundation/HeptaKernel",head=load("current-published-head"),base=load("current-published-tree"),records=[];
+ if(load(key+"-publication-dispatched"))throw Error("publication already dispatched; inspect retained mutation originals before recovery");
+ if(new Set(rows.map(r=>r.path)).size!==rows.length||rows.some(r=>r.mode!=="100644"||r.type!=="blob"||!/^[0-9a-f]{40}$/.test(r.sha)))throw Error("invalid exact publication rows");
+ const record=async(label,tool,request)=>{const original=await tools[tool](request),entry={label,tool,request_exact_text:JSON.stringify(request),request_identity:I.identity(JSON.stringify(request)),original_response_text:JSON.stringify(original),original_response_identity:I.identity(JSON.stringify(original))};records.push(entry);store(key+"-publication-records",records);if(original.isError)throw Error(label+" returned an error; inspect original before any mutation retry");return original;};
+ const fresh=await record("fresh_main_before","mcp__codex_apps__github_fetch",{url:"https://api.github.com/repos/"+repo+"/git/ref/heads/main"});
+ if(JSON.parse(U(fresh).content).object.sha!==head)throw Error("fresh main differs");
+ for(const row of rows){const old=await R(base,row.path);if((old?.sha??null)!==row.expected_old_blob||(old&&old.mode!==row.mode))throw Error("exact preimage "+row.path);}
+ for(const r of retained){const old=await R(base,r.path);if(old?.sha!==r.identity.git_blob||old.mode!=="100644")throw Error("retained parent binding "+r.path);}
+ store(key+"-publication-dispatched",true);
+ let tree=base;const batches=[];
+ for(let i=0;i<rows.length;i+=64){const batch=rows.slice(i,i+64),request={repository_full_name:repo,base_tree_sha:tree,tree_elements:batch.map(({path,mode,type,sha})=>({path,mode,type,sha}))},before=tree;
+  const ack=await record("create_tree_"+batches.length,"mcp__codex_apps__github_create_tree",request);tree=U(ack).sha;
+  if(!/^[0-9a-f]{40}$/.test(tree))throw Error("tree acknowledgement");batches.push({before,after:tree,rows:batch.length});store(key+"-publication-tree-batches",batches);store(key+"-created-tree",tree);
+ }
+ const changes=[];
+ async function walk(a,b,prefix){if(a===b)return;const r=await Promise.allSettled([a?T(a):Promise.resolve({tree:[]}),b?T(b):Promise.resolve({tree:[]})]);if(r.some(x=>x.status!=="fulfilled"))throw Error("complete changed tree unavailable");const aa=new Map(r[0].value.tree.map(x=>[x.path,x])),bb=new Map(r[1].value.tree.map(x=>[x.path,x]));
+  for(const n of [...new Set([...aa.keys(),...bb.keys()])].sort()){const x=aa.get(n),y=bb.get(n),p=prefix?prefix+"/"+n:n;if(x?.sha===y?.sha&&x?.mode===y?.mode&&x?.type===y?.type)continue;
+   if((x?.type==="tree"||!x)&&(y?.type==="tree"||!y))await walk(x?.sha,y?.sha,p);else changes.push({path:p,before:x?{sha:x.sha,mode:x.mode,type:x.type}:null,after:y?{sha:y.sha,mode:y.mode,type:y.type}:null});
+  }
+ }
+ await walk(base,tree,"");if(changes.length!==rows.length)throw Error("unplanned path count");
+ const wanted=new Map(rows.map(x=>[x.path,x]));
+ for(const d of changes){const r=wanted.get(d.path);if(!r||(d.before?.sha??null)!==r.expected_old_blob||d.after?.sha!==r.sha||d.after?.mode!==r.mode||d.after?.type!==r.type)throw Error("unplanned tree delta "+d.path);}
+ for(const r of retained){const f=await R(tree,r.path);if(f?.sha!==r.identity.git_blob||f?.mode!=="100644")throw Error("retained object changed "+r.path);}
+ store(key+"-full-tree-diff",changes);
+ const beforeCommit=await record("fresh_main_before_commit","mcp__codex_apps__github_fetch",{url:"https://api.github.com/repos/"+repo+"/git/ref/heads/main"});if(JSON.parse(U(beforeCommit).content).object.sha!==head)throw Error("main changed during tree construction; no commit or CAS dispatched");
+ const commitAck=await record("create_commit","mcp__codex_apps__github_create_commit",{repository_full_name:repo,parent_sha:head,tree_sha:tree,message}),commit=U(commitAck).sha;store(key+"-created-commit",commit);
+ const commitRead=await record("read_commit","mcp__codex_apps__github_fetch",{url:"https://api.github.com/repos/"+repo+"/git/commits/"+commit}),c=JSON.parse(U(commitRead).content);if(c.sha!==commit||c.tree.sha!==tree||c.parents.length!==1||c.parents[0].sha!==head)throw Error("actual commit binding");
+ const update=await record("expected_head_nonforced_CAS","mcp__codex_apps__github_update_ref",{repository_full_name:repo,branch_name:"main",expected_sha:head,sha:commit,force:false});if(U(update).success!==true)throw Error("main update unconfirmed; inspect before retry");
+ const after=await record("fresh_main_after","mcp__codex_apps__github_fetch",{url:"https://api.github.com/repos/"+repo+"/git/ref/heads/main"});if(JSON.parse(U(after).content).object.sha!==commit)throw Error("fresh main not requested commit");
+ store("current-published-head",commit);store("current-published-tree",tree);
+ for(const name of ["coverage","readme","ledger"]){store("current-"+name+"-text",load(key+"-new-"+name+"-text"));store("current-"+name+"-identity",load(key+"-new-"+name+"-identity"));store("current-"+name+"-sha",load(key+"-new-"+name+"-sha"));}
+ const result={parent:head,parent_tree:base,commit,tree,changed_paths:changes.length,tree_batches:batches.length,retained_objects_directly_checked:retained.length,all_other_paths_preserved_by_complete_tree_diff:true,nonforced_expected_head_CAS:true,fresh_main_confirmed:true};
+ store(key+"-publication-result",result);return result;
+}

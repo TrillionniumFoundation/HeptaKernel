@@ -1,0 +1,226 @@
+function replaySupplementDataReader(T,I){
+ "use strict";
+ const records=[],negatives=[],diagnostics=[],need=(v,label,detail=null)=>{if(!v)throw Error("supplement-data-review: "+label);records.push({label,detail});};
+ const make=s=>eval("("+s+")"),M=make(T.math)(I),spec=JSON.parse(T.spec),materials={driver:T.driver,vm:T.vm,subject:T.subject,fixture:T.fixture};
+ const R=make(T.reader)(I,M,materials,spec),verify=make(T.critical),stream=make(T.stream),framer=make(T.framer),build=make(T.synthetic);
+ const module={exports:{}};new Function("module","exports",T.jssha)(module,module.exports);const JsSHA=module.exports;
+ const id3=s=>{const x=I.identity(s);return{bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob};};
+ const clone=x=>Array.isArray(x)?x.map(clone):x&&typeof x==="object"?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,clone(v)])):x;
+ const same=M.same;
+ const reject=(label,operation,contains)=>{
+  let error=null;try{operation();}catch(e){error=String(e.message||e);}
+  need(error!==null&&(!contains||error.includes(contains)),"reject "+label,{error,expected_message_fragment:contains||null});
+  negatives.push({label,error});
+ };
+ function fn(text,name,next){const a=text.indexOf(" function "+name+"("),b=text.indexOf(" function "+next+"(",a);if(a<0||b<0)throw Error("whole function boundary "+name);return text.slice(a,b);}
+ for(const [name,next]of [["exactCounters","readLine"],["readLine","dataObject"],["dataObject","operationCensus"],["operationCensus","verifyReturned"],["verifyReturned","task"]])
+  need(fn(T.reader,name,next)===fn(T.parent_reader,name,next),"whole original generic function retained "+name);
+ const oldTask=fn(T.parent_reader,"task","languageReturn"),newTask=T.reader.slice(T.reader.indexOf(" function task("),T.reader.indexOf(" function inspectFailure("));
+ need(oldTask.replace("ordinal<520","ordinal<68").trimEnd()===newTask.trimEnd(),"complete task observer only row domain520 to68");
+ need(same(spec.actual_binding,{critical_originals:null,raw_files:null,raw_metadata_index_identity:null,root_source_review_identity:null,selection_identity:null,source_job:null}),"actual qualification remains null");
+ need(spec.maximum_chunk_bytes===65536&&spec.maximum_line_bytes===6971989&&same(spec.raw_rows,[68,68]),"fixed streaming bounds and rows");
+ need(T.math===T.parent_math&&T.framer===T.parent_framer,"whole math/parser and bounded framer unchanged");
+ const F=build(I,M,R,spec),C=verify(I,M,R,spec,F.texts,F.criticalBinding);
+ need(F.kind==="SYNTHETIC_INTERFACE_ONLY_NOT_SOURCE_OR_TRACE_EXECUTION"&&C.public_result.complete_raw_verified===false&&C.public_result.process_authority_proved===false,"synthetic critical consistency only");
+ need(C.public_result.checks===283,"complete synthetic critical result checks",{checks:C.public_result.checks});
+ need(C.public_result.reported_calls===68&&C.public_result.reported_stores===40248,"reported synthetic interface68/40248");
+ const independent=R.fixtureInfo.expected;let stores=0;
+ for(let j=0;j<34;j++)for(let k=0;k<2;k++){
+  const x=independent[j][k],fixed=R.fixtureInfo.original_fixture.cases[j].expected_reference[k?"rearm_plan":"owner_check"];
+  need(x.status_u64===fixed.status,"complete independent return "+j+"/"+k);
+  need(x.ordered_byte_stores.length===(k?fixed.writes:0),"complete independent ordered-store count "+j+"/"+k);
+  if(k)need(x.after.output_hex===fixed.output_hex&&x.after.output_hex.length===3920,"complete1960 output "+j);
+  const before=R.fixtureInfo.cases[j].input;
+  need(x.after.authority_hex===before.authority_hex&&(!k||x.after.request_hex===before.request_hex),"all readonly roots unchanged "+j+"/"+k);
+  if(x.status_u64!=="0"||k===0)need(x.ordered_byte_stores.length===0,"ordinary rejection/check zero writes "+j+"/"+k);
+  stores+=x.ordered_byte_stores.length;
+ }
+ need(stores===40248&&same(R.totals.outcomes,spec.expected_outcomes),"whole68-call mathematical census");
+ function repin(f,role){const pin=f.criticalBinding.critical_pins[role],id=id3(f.texts[role]);pin.identity=id;const p=pin.version.split(":");p[2]=String(id.bytes);pin.version=p.join(":");}
+ function changedReport(change){const f=clone(F),r=M.exactJSON(f.texts.report).value;change(r,f);f.texts.report=M.stringify(r)+"\n";repin(f,"report");return f;}
+ function runCritical(f){return verify(I,M,R,spec,f.texts,f.criticalBinding);}
+
+ const originalReport=M.exactJSON(F.texts.report).value;
+ for(const key of Object.keys(originalReport))reject("report missing "+key,()=>runCritical(changedReport(r=>{delete r[key];})),"actual supplemental report schema");
+ for(const [label,change,fragment]of [
+  ["failed status",r=>r.status="FAIL","completed supplemental report"],
+  ["nonterminal stage",r=>r.last_stage="source-boundary-tests","completed supplemental report"],
+  ["fatal retained",r=>r.fatal_error={type:"Error"},"completed supplemental report"],
+  ["wrong test count",r=>r.tests_run=5n,"three reported successful"],
+  ["reported error",r=>r.errors=1n,"three reported successful"],
+  ["reported failure",r=>r.failures=1n,"three reported successful"],
+  ["report claims native",r=>r.native_or_privileged_qualification=true,"logical SOURCE boundaries"],
+  ["report claims physical",r=>r.physical_reclamation_proved=true,"logical SOURCE boundaries"],
+  ["expanded instruction fuel",r=>r.bounds.instruction_fuel=524288n,"unchanged report execution budget"],
+  ["expanded block fuel",r=>r.bounds.block_fuel=65536n,"unchanged report execution budget"],
+  ["wrong original cases",r=>r.expected_counts.fixture_cases=260n,"report exact selection"],
+  ["wrong attempts",r=>r.actual_attempts=67n,"actual reported68"],
+  ["wrong returns",r=>r.actual_returns=67n,"actual reported68"],
+  ["wrong observer",r=>r.observer_passes=67n,"actual reported68"],
+  ["wrong outcome",r=>r.observed_outcomes[R.fixtureInfo.entries[0]]["0"]=27n,"actual reported68"],
+  ["unsupported stronger scope",r=>r.observer_scope="source load order proved","exact reported scope"],
+  ["wrong subject",r=>r.source_identity.git_blob="0".repeat(40),"report frozen subject"],
+  ["wrong fixture",r=>r.fixture_identity.sha256="0".repeat(64),"report frozen fixture"],
+  ["missing raw file",r=>{delete r.files["boundary-cases.jsonl"];},"six original outputs"],
+  ["raw mode changed",r=>r.files["boundary-cases.jsonl"].mode=420n,"reported output exact path/mode"],
+  ["raw path changed",r=>r.files["boundary-cases.jsonl"].path+="/x","reported output exact path/mode"],
+  ["missing call summary",r=>r.attempt_summaries.pop(),"all reported per-call summaries"],
+  ["wrong call order",r=>r.attempt_summaries.reverse(),"reported ordered exact case"],
+  ["numeric return carrier",r=>r.attempt_summaries[0].status_u64=0n,"reported ordered exact case"],
+  ["wrong per-call store delta",r=>r.attempt_summaries[0].counter_delta.stores=1n,"reported exact call/store delta"],
+  ["missing actual counter",r=>{delete r.attempt_summaries[0].counter_delta.loads;},"complete reported per-call counters"],
+  ["nonclosed instruction delta",r=>r.counters.instructions+=1n,"all reported summary counters"],
+  ["nonclosed loans",r=>r.counters.loans_started=1n,"reported parse/call/store/loan closure"],
+  ["extra source parse",r=>r.counters.parses=2n,"reported parse/call/store/loan closure"]
+ ])reject(label,()=>runCritical(changedReport(change)),fragment);
+ for(const role of spec.critical_roles){
+  for(const [field,value,fragment]of [["mode",420,"actual path/mode/link"],["nlink",2,"actual path/mode/link"],["path","/wrong","actual path/mode/link"],["version","2050:1:999999:2:2","complete version/size"]]){
+   const f=clone(F);f.criticalBinding.critical_pins[role][field]=value;reject(role+" "+field,()=>runCritical(f),fragment);
+  }
+  const f=clone(F);f.texts[role]+=" ";reject(role+" body changed without original pin",()=>runCritical(f),"complete original text identity");
+ }
+ function changedText(role,text){
+  const f=clone(F);f.texts[role]=text;repin(f,role);
+  const r=M.exactJSON(f.texts.report).value,filename={inputs:"inputs.json",unittest_stdout:"unittest.stdout.txt",unittest_stderr:"unittest.stderr.txt",unittest_log:"unittest.log"}[role];
+  r.files[filename].identity=id3(text);f.texts.report=M.stringify(r)+"\n";repin(f,"report");return f;
+ }
+ reject("stdout contains synthetic summary",()=>runCritical(changedText("unittest_stdout","PASS\n")),"empty captured stdout/stderr");
+ reject("stderr contains warning",()=>runCritical(changedText("unittest_stderr","warning\n")),"empty captured stdout/stderr");
+ for(const [label,log]of [["missing one method",F.texts.unittest_log.replace(/^.*\n/,"")],["fake summary only","PASS 3\n"],["wrong outcome",F.texts.unittest_log.replace("... ok","... FAIL")],["extra trailing output",F.texts.unittest_log+"EXTRA\n"]])
+  reject("real unittest log "+label,()=>runCritical(changedText("unittest_log",log)),"original unittest method/log grammar");
+ const inputData=M.exactJSON(F.texts.inputs).value;
+ for(const [label,edit,fragment]of [
+  ["input relative root",x=>x.root="relative","separate actual input root"],
+  ["input not complete",x=>x.files.subject.complete=false,"actual full source"],
+  ["input changed version",x=>x.files.vm.after.mtime_ns+=1n,"before/after complete equality"],
+  ["input public mode",x=>x.files.fixture.before.mode=420n,"private regular unchanged input extent"],
+  ["source fixture wrong",x=>x.fixture_identity.git_blob="0".repeat(40),"actual inputs selection/fixture"],
+  ["R1 rerun flag",x=>x.original_r1_is_not_modified_or_rerun=false,"separate actual input root"]
+ ]){const x=clone(inputData);edit(x);reject(label,()=>runCritical(changedText("inputs",M.stringify(x)+"\n")),fragment);}
+
+ function callSummary(ordinal){const j=Math.floor(ordinal/2),k=ordinal%2,e=R.fixtureInfo.expected[j][k];return{call_ordinal:ordinal,id:R.fixtureInfo.cases[j].id,entry:R.fixtureInfo.entries[k],returned:true,observer_passed:true,status_u64:e.status_u64,byte_stores:BigInt(e.ordered_byte_stores.length)};}
+ function checkObject(s){return{call_ordinal:BigInt(s.call_ordinal),status:"PASS",return_u64:s.status_u64,byte_stores:s.byte_stores,complete_expected_roots:true,full_prefix_suffix_guards:true,exact_ordered_stores:true,ordinary_result_and_counters:true};}
+ for(let ordinal=0;ordinal<68;ordinal++){
+  const s=callSummary(ordinal),q=checkObject(s);need(R.checkRecord(q,ordinal,s).return_u64===s.status_u64,"synthetic check exact pair "+ordinal);
+  for(const key of ["complete_expected_roots","full_prefix_suffix_guards","exact_ordered_stores","ordinary_result_and_counters"]){const bad={...q,[key]:false};reject("check false claim "+ordinal+"/"+key,()=>R.checkRecord(bad,ordinal,s),"explicit true checked claim");}
+ }
+ const s0=callSummary(0),q0=checkObject(s0);
+ for(const key of Object.keys(q0)){const q=clone(q0);delete q[key];reject("check missing "+key,()=>R.checkRecord(q,0,s0),"exact successful check record");}
+ reject("check numeric instead of string return",()=>R.checkRecord({...q0,return_u64:0n},0,s0),"matches independent original call");
+ reject("check Number instead of lossless bigint byte count",()=>R.checkRecord({...q0,byte_stores:0},0,s0),"matches independent original call");
+ reject("check lacks verified original pair",()=>R.checkRecord(q0,0,null),"paired already verified");
+ reject("check wrong ordinal",()=>R.checkRecord(q0,1,callSummary(1)),"matches independent original call");
+ function envelopeSkeleton(ordinal){
+  const j=Math.floor(ordinal/2),k=ordinal%2,c=R.fixtureInfo.cases[j],e=R.fixtureInfo.expected[j][k],roots=k?["authority","request","output"]:["authority"];
+  const guards=roots.map((name,i)=>{const off=16+(j+i+k)%8,prefix=(160+i).toString(16).repeat(off),suffix=(208+i).toString(16).repeat(17);return{offset:BigInt(off),before_hex:prefix+c.input[name+"_hex"]+suffix,after_hex:prefix+e.after[name+"_hex"]+suffix};});
+  return{schema:"heptakernel.task-aggregate-owner-boundary-source.actual-call.v1",call_ordinal:BigInt(ordinal),returned:true,record:{ordinal:BigInt(j),id:c.id,entry:R.fixtureInfo.entries[k],result:{stores:e.ordered_byte_stores.map(x=>[BigInt(["authority","request","output"].indexOf(x.root)),BigInt(x.offset),BigInt(x.value)])},after:clone(e.after),guards,counter_delta:R.zero()}};
+ }
+ for(let ordinal=0;ordinal<68;ordinal++){
+  const v=envelopeSkeleton(ordinal);v.record.after.authority_hex="00"+v.record.after.authority_hex.slice(2);
+  if(v.record.after.authority_hex===R.fixtureInfo.expected[Math.floor(ordinal/2)][ordinal%2].after.authority_hex)v.record.after.authority_hex="ff"+v.record.after.authority_hex.slice(2);
+  reject("complete original root changed "+ordinal,()=>R.caseEnvelope(v,ordinal),"independent mathematical complete after roots");
+  const g=envelopeSkeleton(ordinal);g.record.guards[0].offset+=1n;
+  reject("exact fixed prefix offset "+ordinal,()=>R.caseEnvelope(g,ordinal),"fixed ordinal and entry-specific complete guards");
+  const w=envelopeSkeleton(ordinal);w.record.result.stores.push([0n,0n,0n]);
+  reject("extra/readonly/reordered byte store "+ordinal,()=>R.caseEnvelope(w,ordinal),"independent exact ordered task byte stores");
+ }
+ const fail=envelopeSkeleton(1);fail.returned=false;delete fail.record.result;fail.record.exception={type:"SyntheticTrap",module:"synthetic",message:"DATA INTERFACE FIXTURE ONLY",traceback:"Synthetic traceback; no VM ran\n"};fail.record.failure_context_returned=false;fail.record.counter_delta.calls=1n;fail.record.counter_delta.stores=1n;
+ const info=R.inspectFailure(fail,1);need(info.kind==="UNEXPECTED_FAILED_CALL_DIAGNOSTIC_ONLY"&&info.event_trace_reconstructed===false&&info.qualifies_as_expected_refusal===false,"unexpected partial failure diagnostic remains unqualified");
+ reject("unexpected partial failure cannot pass",()=>R.caseEnvelope(fail,1),"unexpected failed call cannot qualify");
+ const failureWithContext=clone(fail);failureWithContext.record.result={};reject("failure cannot fabricate missing result",()=>R.inspectFailure(failureWithContext,1),"complete actual failed record");
+ const failedOrdinary=clone(fail);failedOrdinary.record.counter_delta.returns=1n;reject("failed call cannot count a return",()=>R.inspectFailure(failedOrdinary,1),"actual failed run counter shape");
+
+ const program=M.staticProgram('hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports(probe)\nfn probe(a:readbuf,o:mutbuf) -> (u64) effects(read,write,trap) entry(start)\nblock start(a:readbuf,o:mutbuf)\n z:usize = const() {"value":0}\n n:usize = const() {"value":1}\n v:readbuf = borrow.read_range(a,z,n)\n b:u8 = buffer.load(v,z)\n _ = loan.end(v)\n _ = buffer.store(o,z,b)\n r:u64 = const() {"value":0}\n ret(r)\nend\n');
+ const probe={return:0n,active_loans_final:0n,instructions:8n,blocks:1n,loads:[["probe",0n,0n,5n]],stores:[[1n,0n,5n]],memory_events:[["load",0n,0n,5n],["store",1n,0n,5n]],loan_events:[["borrow.read_range",1n,null,0n,0n,1n,"probe:start"],["loan.end",1n,"probe:start"]],block_visits:{"probe:start":1n},active_frames_max:1n,loans_started:1n,loans_ended:1n,instruction_fuel:65536n,block_fuel:8192n,root_lengths:{"0":1n,"1":1n}};
+ const delta={parses:0n,calls:1n,returns:1n,instructions:8n,blocks:1n,internal_calls:0n,loads:1n,stores:1n,loans_started:1n,loans_ended:1n},views={"0":{backing:0,offset:1,length:1,readonly:true,mutable:true},"1":{backing:1,offset:1,length:1,readonly:false,mutable:true}};
+ const verifyProbe=(p,d=delta,v=views)=>R.verifyReturned(p,d,program,"probe",v,["a005d0","a109d1"],["a005d0","a105d1"],0n,{fuel:65536,block_fuel:8192,instructions:8,blocks:1});
+ need(verifyProbe(probe).stores===1n,"synthetic static event/loan interface positive; no instruction execution");
+ for(const [label,edit,fragment]of [
+  ["load byte altered",p=>p.memory_events[0][3]=6n,"ordered live load value"],
+  ["store beyond complete extent",p=>p.memory_events[1][2]=1n,"memory byte within complete logical root"],
+  ["wrong source function load",p=>p.loads[0][0]="unknown","load function has"],
+  ["full backing store changed",p=>p.memory_events[1][3]=6n,"byte event projections"],
+  ["store event removed",p=>p.memory_events.pop(),"byte event projections"],
+  ["loan parent absent",p=>p.loan_events[0][2]=2n,"fresh sequential loan"],
+  ["loan id skipped",p=>p.loan_events[0][1]=2n,"fresh sequential loan"],
+  ["loan offset outside",p=>p.loan_events[0][4]=1n,"complete root-relative interval"],
+  ["loan range value altered",p=>p.loan_events[0][5]=0n,"exact checked source range"],
+  ["borrow whole instead of range",p=>p.loan_events[0][0]="borrow.read","actual source borrow opcode"],
+  ["loan end id wrong",p=>p.loan_events[1][1]=2n,"end one live loan"],
+  ["loan end removed",p=>p.loan_events.pop(),"ordinary-return loan closure"],
+  ["loan end site unrelated",p=>p.loan_events[1][2]="unknown:start","end one live loan"],
+  ["block visit wrong",p=>p.block_visits={"probe:missing":1n},"visited block belongs"],
+  ["charged instructions changed",p=>p.instructions=7n,"charged instructions"],
+  ["frames exceed original bound",p=>p.active_frames_max=5n,"original four-frame bound"],
+  ["wrong complete return",p=>p.return=1n,"complete typed return"],
+  ["unsigned return changed to boolean",p=>p.return=false,"complete typed return"],
+  ["root length altered",p=>p.root_lengths["1"]=2n,"all complete root lengths"],
+  ["fuel expanded",p=>p.instruction_fuel=65535n,"exact fixed caller fuels"]
+ ]){const p=clone(probe);edit(p);reject("event fixture "+label,()=>verifyProbe(p),fragment);}
+ const readonlyViews=clone(views);readonlyViews["1"].readonly=true;
+ reject("event store readonly",()=>verifyProbe(probe,delta,readonlyViews),"store respects original mutable capability");
+ const alteredDelta=clone(delta);alteredDelta.loads=0n;reject("true delta not zero filled",()=>verifyProbe(probe,alteredDelta),"all transitive returned counter fields");
+ const wide=R.readLine('{"u":18446744073709551615}');need(wide.value.u===18446744073709551615n&&wide.numbers[0].raw==="18446744073709551615","full wide u64 token preserved");
+ for(const raw of ['{"u":18446744073709551616}','{"u":1e3}','{"u":1.0}','{"u":-1}','{"u":01}','{"u":1,"u":2}','{"u":1} ','{"u":1}\n','{"__proto__":0}','{"constructor":0}','{"z":1,"a":2}'])
+  reject("noncanonical/lossy token "+raw,()=>R.readLine(raw));
+
+ const bytes=s=>Uint8Array.from(s,c=>c.charCodeAt(0)),framingText='{"u":18446744073709551615}\n{"a":0}\n';
+ for(let split=1;split<framingText.length;split++){
+  const lines=[],f=framer(128,2,(line,ordinal)=>lines.push({line,ordinal})),raw=bytes(framingText);
+  f.push(raw.slice(0,split));f.push(raw.slice(split));const done=f.finish();
+  need(done.rows===2&&done.bytes===raw.length&&lines[0].line==='{"u":18446744073709551615}'&&lines[1].ordinal===1&&done.retained_bytes===0,"every framing split retains exact wide token "+split);
+  const sha=new JsSHA("SHA-256","UINT8ARRAY"),git=new JsSHA("SHA-1","UINT8ARRAY");git.update(bytes("blob "+raw.length+"\0"));
+  for(const part of [raw.slice(0,split),raw.slice(split)]){sha.update(part);git.update(part);}
+  need(sha.getHash("HEX")===id3(framingText).sha256&&git.getHash("HEX")===id3(framingText).git_blob,"incremental hash complete split "+split);
+ }
+ for(const [label,text,maxLine,rows]of [["missing LF",'{"a":0}',128,1],["extra LF",'{"a":0}\n\n',128,1],["too many rows",'{}\n{}\n',128,1],["too few rows",'{}\n',128,2],["non-ASCII",'\u00e9\n',128,1],["CRLF",'{}\r\n',128,1],["oversized line",'{"a":0}\n',3,1]])
+  reject("framing "+label,()=>{const f=framer(maxLine,rows,()=>{});f.push(bytes(text));f.finish();});
+ reject("framing oversized input chunk",()=>framer(6971989,1,()=>{}).push(new Uint8Array(65537)));
+ const poisoned=framer(128,1,()=>{});reject("framing first error",()=>poisoned.push(new Uint8Array(0)));reject("framing error sticky",()=>poisoned.push(bytes("{}\n")),"single live stream");
+ const makeStream=b=>stream(I,M,R,C,spec,b,JsSHA,framer);
+ need(typeof makeStream(F.binding).begin==="function","actual streaming interface can be constructed with explicitly synthetic binding only");
+ reject("stream actual binding absent",()=>makeStream(null),"explicit actual original output binding");
+ for(const [label,edit,fragment]of [
+  ["missing root qualification",b=>{delete b.root_source_review_identity;},"explicit actual original output binding"],
+  ["wrong raw order",b=>b.raw_files.reverse(),"raw name and expected original rows"],
+  ["wrong row count",b=>b.raw_files[0].rows=67,"raw name and expected original rows"],
+  ["raw path changed",b=>b.raw_files[0].before.path+="/x","fixed raw path/private mode/link"],
+  ["raw public mode",b=>b.raw_files[0].before.mode=420,"fixed raw path/private mode/link"],
+  ["raw hardlink",b=>b.raw_files[0].before.nlink=2,"fixed raw path/private mode/link"],
+  ["raw version size changed",b=>b.raw_files[0].before.version="1:1:999:2:2","fixed raw version/complete bounded size"],
+  ["raw hash not report",b=>b.raw_files[0].before.identity.sha256="0".repeat(64),"raw metadata agrees"],
+  ["raw before-after version changed",b=>b.raw_files[0].after.version="2050:51000002:204:18446744073709500003:18446744073709500003","raw unchanged before/after"],
+  ["original response pin missing",b=>{delete b.raw_files[0].after.original_response_identity;},"normalized metadata and original-response pin"]
+ ]){const b=clone(F.binding);edit(b);reject("stream binding "+label,()=>makeStream(b),fragment);}
+ reject("wrong first stream",()=>makeStream(F.binding).begin("boundary-checks.jsonl"),"fixed complete two-stream sequence");
+ reject("finish before bytes",()=>makeStream(F.binding).finish(),"both original raw streams");
+ reject("push before begin",()=>makeStream(F.binding).push(bytes("{}\n"),0),"bounded original decompressed");
+ const short=makeStream(F.binding);short.begin("boundary-cases.jsonl");reject("end truncated original stream",()=>short.end(),"complete original stream bytes and rows");
+ const offset=makeStream(F.binding);offset.begin("boundary-cases.jsonl");reject("nonzero initial offset",()=>offset.push(bytes("{}\n"),1),"contiguous original raw byte offsets");
+ const invalid=makeStream(F.binding);invalid.begin("boundary-cases.jsonl");
+ reject("synthetic placeholder cannot become semantic PASS",()=>invalid.push(bytes(F.rawTexts["boundary-cases.jsonl"]),0),"complete original call envelope");
+ reject("semantic error is sticky",()=>invalid.end(),"single active unfailed data consumer");
+
+
+ for(const [role,parent,child]of [["inverse",T.parent_reader,T.reader],["stream_inverse",T.parent_stream,T.stream]]){
+  const p=JSON.parse(T[role]);need(same(p.parent_identity,I.identity(parent))&&same(p.child_identity,I.identity(child)),"whole inverse endpoints "+role);let state=parent;
+  for(const e of p.edits){need(same(I.identity(state),e.state_before)&&state.slice(e.offset,e.offset+e.old.length)===e.old&&state.indexOf(e.old)===e.offset&&state.indexOf(e.old,e.offset+e.old.length)<0,"unique whole span before "+role+"/"+e.label);state=state.slice(0,e.offset)+e.new+state.slice(e.offset+e.old.length);need(same(I.identity(state),e.state_after),"whole span after "+role+"/"+e.label);}
+  need(state===child,"entire forward source equality "+role);
+  for(const e of p.edits.slice().reverse()){need(state.slice(e.offset,e.offset+e.new.length)===e.new,"reverse original span "+role);state=state.slice(0,e.offset)+e.old+state.slice(e.offset+e.new.length);}
+  need(state===parent,"entire reverse parent equality "+role);
+ }
+ const entrySources=Object.fromEntries(["math","reader","critical","stream","framer","jssha","spec","driver","vm","subject","fixture"].map(role=>[role,T[role]]));
+ const entry=make(T.entry);
+ reject("entry cannot use null actual bindings",()=>entry(entrySources,I,F.texts,null),"explicit original output binding required");
+ const entered=entry(entrySources,I,F.texts,F.binding);
+ need(entered.critical_review.checks===283&&typeof entered.push==="function","complete pinned-entry synthetic interface only");
+ for(const role of Object.keys(entrySources)){const bad={...entrySources,[role]:entrySources[role]+"\n"};reject("entry whole source altered "+role,()=>entry(bad,I,F.texts,F.binding),"whole public-source pin "+role);}
+ const missing={...entrySources};delete missing.fixture;reject("entry omitted complete fixture",()=>entry(missing,I,F.texts,F.binding),"all and only complete pinned public sources");
+ reject("entry unexpected code dependency",()=>entry({...entrySources,other:""},I,F.texts,F.binding),"all and only complete pinned public sources");
+ return{schema:"heptakernel.aggregate-boundary-raw-data.static-review.v1",status:"PASS_STATIC_AND_EXPLICIT_SYNTHETIC_INTERFACES_ONLY",
+  checks:records.length,check_records:records,negative_tests:negatives.length,rejections:negatives,
+  synthetic_critical_checks:C.public_result.checks,independent_math_calls:68,independent_math_original_inputs:34,independent_math_stores:stores,
+  production_raw_full_stream_positive_test:false,production_raw_full_stream_positive_reason:"No actual supplementary raw byte bodies are available; synthetic critical counters and placeholder raw files are explicitly not execution records.",
+  actual_output_binding:null,raw_bytes_downloaded:0,H_calls:0,Python_runs:0,HIA_or_VM_runs:0,producer_starts:0,main_writes:0,
+  scope:R.scope,diagnostics};
+}

@@ -1,0 +1,52 @@
+{
+  "after": {
+    "bytes": 12095,
+    "git_blob": "d03153b9059d5cadacc5a3973a9c381b54fa0118",
+    "mode": 420,
+    "sha256": "086f18a5bce237102691599dddcf4cc65a460c4a24b1fcabe3b8a0fa34d5713a"
+  },
+  "before": {
+    "bytes": 11958,
+    "git_blob": "555a4ecb24ca4e7780554a54af8befcc1a1ef925",
+    "mode": 420,
+    "sha256": "5ad10ddccd59da577e1fdfdde8690f93f0d450c811c13d8e7114a43104da3e2e"
+  },
+  "candidate_unchanged": true,
+  "edit": {
+    "count": 1,
+    "new": "function dictionary(t,name){const at=t.indexOf(name+\" = \"),start=t.indexOf(\"{\",at),end=t.indexOf(\"\\n}\",start)+2;if(at<0||end<2)throw Error(\"dictionary \"+name);return t.slice(start,end);}\nneed(dictionary(d,\"HELPER_SHA256\")===dictionary(T.parent,\"HELPER_SHA256\"),\"original HIA helper pins\");\nneed(dictionary(d,\"SUBJECT_COST\")===dictionary(T.parent,\"SUBJECT_COST\"),\"original conservative cost bounds\");",
+    "old": "need(assignment(d,\"HELPER_SHA256\",\"SUBJECT_COST\")===assignment(T.parent,\"HELPER_SHA256\",\"SUBJECT_COST\"),\"original HIA helper pins\");\nneed(assignment(d,\"SUBJECT_COST\",\"EXPORTS\")===assignment(T.parent,\"SUBJECT_COST\",\"EXPORTS\"),\"original conservative cost bounds\");"
+  },
+  "error": {
+    "candidate_executed": false,
+    "candidate_modified": false,
+    "error": "Error: original HIA helper pins",
+    "stage": "pure JS review only"
+  },
+  "old_reviewer_computed_only": true,
+  "reason": "The old driver places CASE_IDENTITY/EXPORTS/other constants between HELPER_SHA256 and SUBJECT_COST. The original reader selected too broad a span; dictionary bodies are now delimited at their actual column-zero closing brace.",
+  "reverse_restores": true,
+  "scope": "reviewer only",
+  "second": {
+    "after": {
+      "bytes": 12120,
+      "git_blob": "8d91b124fc282b7c36d210ddc5404345477f9020",
+      "mode": 420,
+      "sha256": "9bfff54491b19c8c712abac41f7161c3c40576de9113e6dcf4a60a0883d46541"
+    },
+    "before": {
+      "bytes": 12095,
+      "git_blob": "d03153b9059d5cadacc5a3973a9c381b54fa0118",
+      "mode": 420,
+      "sha256": "086f18a5bce237102691599dddcf4cc65a460c4a24b1fcabe3b8a0fa34d5713a"
+    },
+    "edit": {
+      "count": 1,
+      "new": "d.indexOf(\"validate_observation(program, case, record)\",d.indexOf(\"def main():\"))",
+      "old": "d.indexOf(\"validate_observation(program, case, record)\")"
+    },
+    "error": "Error: record before observer or exception rethrow",
+    "reason": "Ordering check previously selected the function definition. It now selects the actual call inside main.",
+    "reverse_restores": true
+  }
+}

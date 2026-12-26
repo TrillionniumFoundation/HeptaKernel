@@ -1,0 +1,91 @@
+function reviewSupplementCriticalStatRepair(T,I,bindings){
+ "use strict";
+ const checks=[],rejects=[],need=(v,label)=>{if(!v)throw Error("strict-stat-repair: "+label);checks.push(label);};
+ const make=s=>eval("("+s+")"),M=make(T.math)(I),same=M.same,spec=JSON.parse(T.spec),materials={driver:T.driver,vm:T.vm,subject:T.subject,fixture:T.fixture},R=make(T.reader)(I,M,materials,spec),verify=make(T.critical);
+ const id3=s=>{const x=I.identity(s);return{bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob};};
+ const clone=x=>Array.isArray(x)?x.map(clone):x&&typeof x==="object"?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,clone(v)])):x;
+ function reject(label,fn,fragment){let error=null;try{fn();}catch(e){error=String(e.message||e);}need(!!error&&error.includes(fragment),"reject "+label);rejects.push({label,error,expected_fragment:fragment});}
+ for(const [role,parent,child]of [["critical_inverse",T.old_critical,T.critical],["synthetic_inverse",T.old_synthetic,T.synthetic],["entry_inverse",T.old_entry,T.entry],["replay_inverse",T.old_replay,T.replay]]){
+  const p=JSON.parse(T[role]);need(same(p.parent_identity,I.identity(parent))&&same(p.child_identity,I.identity(child)),"whole endpoints "+role);let state=parent;
+  for(const e of p.edits){need(same(I.identity(state),e.state_before)&&state.indexOf(e.old)===e.offset&&state.indexOf(e.old,e.offset+e.old.length)<0,"unique complete before "+role);state=state.slice(0,e.offset)+e.new+state.slice(e.offset+e.old.length);need(same(I.identity(state),e.state_after),"complete after "+role);}
+  need(state===child,"entire forward equality "+role);
+  for(const e of p.edits.slice().reverse()){need(state.slice(e.offset,e.offset+e.new.length)===e.new,"exact reverse span "+role);state=state.slice(0,e.offset)+e.old+state.slice(e.offset+e.new.length);}
+  need(state===parent,"entire reverse equality "+role);
+ }
+ const a=T.driver.indexOf("def stat_fields("),statBody=T.driver.slice(a,T.driver.indexOf("\ndef ",a+5)),fields=[...statBody.matchAll(/"([a-z_]+)":/g)].map(m=>m[1]);
+ need(a>=0&&same(fields,["device","inode","bytes","mtime_ns","ctime_ns","mode","st_mode","nlink"]),"full frozen driver stat_fields exact eight keys");
+ const oldF=make(T.old_synthetic)(I,M,R,spec),newF=make(T.synthetic)(I,M,R,spec);
+ need(make(T.old_critical)(I,M,R,spec,oldF.texts,oldF.criticalBinding).public_result.checks===275,"old matching seven-key synthetic pair passes only its old interface");
+ reject("preserved complete seven-field synthetic inputs",()=>verify(I,M,R,spec,oldF.texts,oldF.criticalBinding),"subject complete before");
+ const newSynthetic=verify(I,M,R,spec,newF.texts,newF.criticalBinding);
+ need(newSynthetic.public_result.checks===283,"new strict eight-key synthetic interface");
+
+ function mutatedInputs(edit){
+  const f=clone(newF),inputs=M.exactJSON(f.texts.inputs).value;edit(inputs);f.texts.inputs=M.stringify(inputs)+"\n";
+  const inputID=id3(f.texts.inputs);f.criticalBinding.critical_pins.inputs.identity=inputID;
+  let v=f.criticalBinding.critical_pins.inputs.version.split(":");v[2]=String(inputID.bytes);f.criticalBinding.critical_pins.inputs.version=v.join(":");
+  const report=M.exactJSON(f.texts.report).value;report.files["inputs.json"].identity=inputID;f.texts.report=M.stringify(report)+"\n";const reportID=id3(f.texts.report);f.criticalBinding.critical_pins.report.identity=reportID;
+  v=f.criticalBinding.critical_pins.report.version.split(":");v[2]=String(reportID.bytes);f.criticalBinding.critical_pins.report.version=v.join(":");
+  return verify(I,M,R,spec,f.texts,f.criticalBinding);
+ }
+ for(const [label,edit,fragment]of [
+  ["missing st_mode",m=>{delete m.st_mode;},"subject complete before"],
+  ["extra ninth stat key",m=>m.uid=1000n,"subject complete before"],
+  ["string st_mode",m=>m.st_mode="33152","subject exact metadata integer before.st_mode"],
+  ["u64 overflow st_mode",m=>m.st_mode=18446744073709551616n,"subject exact metadata integer before.st_mode"],
+  ["permission bits without file kind",m=>m.st_mode=384n,"subject private regular unchanged input extent"],
+  ["directory file kind",m=>m.st_mode=16768n,"subject private regular unchanged input extent"],
+  ["symbolic-link file kind",m=>m.st_mode=41344n,"subject private regular unchanged input extent"],
+  ["st_mode0644 vs mode0600",m=>m.st_mode=33188n,"subject private regular unchanged input extent"],
+  ["mode0644 vs st_mode0600",m=>m.mode=420n,"subject private regular unchanged input extent"]
+ ])reject(label,()=>mutatedInputs(x=>edit(x.files.subject.before)),fragment);
+ reject("after st_mode also mandatory",()=>mutatedInputs(x=>{delete x.files.subject.after.st_mode;}),"subject complete after");
+ reject("wide ns exact after differs by one",()=>mutatedInputs(x=>x.files.subject.after.mtime_ns+=1n),"subject before/after complete equality");
+ M.shape(bindings,["workspace"],"one explicitly ordered private binding");
+ need(typeof bindings.workspace==="string"&&I.identity(bindings.workspace).bytes===38&&I.identity(bindings.workspace).sha256==="3d6770ca4226d9ec2e5c063a7a6ec0bf915ab2b454ebadaaaabeb6c7c610a1c7","exact declared workspace binding hash");
+ const marker="<PRIVATE_AGGREGATE238_VALUE_00>",markers=[...new Set(T.actual_capsule.match(/<PRIVATE_[A-Z0-9_]+>/g)||[])];
+ need(same(markers,[marker]),"only the actual single projection marker appears");
+ const restored=T.actual_capsule.split(marker).join(bindings.workspace),capsule=JSON.parse(restored);
+ need(capsule.schema==="heptakernel.actual-original-complete-UTF8-batch.v1","actual original batch capsule schema");
+ const batch=capsule.batch_original_record;
+ need(batch.kind==="utf8_batch"&&batch.tool==="mcp__codex_apps__h_read_multiple_files"&&batch.state==="RETURNED"&&batch.is_error===false,"real UTF8 batch mechanism not fabricated binary pages");
+ need(same(I.identity(batch.original_response_text),batch.original_response_identity),"entire original batch serialized response identity");
+ const batchFiles=I.U(JSON.parse(batch.original_response_text)).files;
+ need(Array.isArray(batchFiles)&&batchFiles.length===5&&capsule.files.length===5,"actual five complete batch files");
+ const names={"report.json":"report","inputs.json":"inputs","unittest.stdout.txt":"unittest_stdout","unittest.stderr.txt":"unittest_stderr","unittest.log":"unittest_log"},actualTexts={selection:T.actual_selection},actualPins={};
+
+ for(const [j,f]of capsule.files.entries()){
+  need(Object.keys(names)[j]===f.role&&f.complete_original_read===true&&f.binary_pages===null,"original batch member/order and no manufactured pages "+j);
+  need(f.complete_body_from_batch.file_index===j&&f.complete_body_from_batch.path===f.path&&same(f.complete_body_from_batch.batch_response_identity,batch.original_response_identity),"exact original batch body donor "+j);
+  const item=batchFiles[j];
+  need(item.path===f.path&&item.eof===true&&typeof item.text==="string"&&item.version===f.version,"actual full body and version "+j);
+  const bodyID=id3(item.text);
+  need(same(bodyID,{bytes:f.identity.bytes,sha256:f.identity.sha256,git_blob:f.identity.git_blob})&&item.size===bodyID.bytes&&item.sha256===bodyID.sha256,"entire original member bytes/SHA/Git "+j);
+  let before=null;
+  for(const side of ["before_record","after_record"]){
+   const r=f[side];need(r.kind==="info"&&r.tool==="mcp__codex_apps__h_file_info"&&r.state==="RETURNED"&&r.is_error===false,"actual original metadata tool/state "+j+"/"+side);
+   need(same(I.identity(r.original_response_text),r.original_response_identity),"full exact metadata response string "+j+"/"+side);
+   const m=I.U(JSON.parse(r.original_response_text)),request=JSON.parse(r.request_text);
+   need(request.host==="desktop"&&request.path===f.path&&same(request,r.request),"exact metadata original request "+j+"/"+side);
+   need(m.path===f.path&&m.version===f.version&&m.size===bodyID.bytes&&m.sha256===bodyID.sha256&&m.mode===384&&m.metadata.mode===384&&m.metadata.link_count===1,"original actual file identity/mode/link "+j+"/"+side);
+   if(before)need(m.version===before.version&&m.size===before.size&&m.sha256===before.sha256&&m.mode===before.mode,"stable original before/after "+j);else before=m;
+  }
+  actualTexts[names[f.role]]=item.text;
+  actualPins[names[f.role]]={path:f.path,identity:bodyID,mode:384,nlink:before.metadata.link_count,version:f.version};
+ }
+ const actualBinding={base:bindings.workspace+"/"+spec.base_basename,critical_pins:actualPins,selection_identity:id3(T.actual_selection)};
+ let originalFailure=null;try{make(T.old_critical)(I,M,R,spec,actualTexts,actualBinding);}catch(e){originalFailure=String(e.message||e);}
+ need(originalFailure==="subject complete before","preserved old strict-seven-field actual failure");
+ const actual=verify(I,M,R,spec,actualTexts,actualBinding);
+ need(actual.public_result.checks===283&&actual.public_result.reported_calls===68&&actual.public_result.reported_stores===40248,"actual complete five-file corrected critical result");
+ const wideMetadata=M.exactJSON(actualTexts.inputs).numbers.filter(x=>BigInt(x.raw)>9007199254740991n);
+ need(wideMetadata.length===16&&wideMetadata.every(x=>typeof x.raw==="string"&&BigInt(x.raw)>9007199254740991n),"all16 original wide metadata numeric lexemes preserved");
+ for(const [role,file]of Object.entries(actual.inputs.files))for(const side of ["before","after"]){
+  need(same(Object.keys(file[side]).sort(),fields.slice().sort())&&file[side].st_mode===33152n&&file[side].mode===384n&&file[side].st_mode===(32768n|file[side].mode),"actual strict regular0600 eight-key metadata "+role+"/"+side);
+ }
+ return{schema:"heptakernel.aggregate-boundary-critical.stat-repair.actual-review.v1",status:"PASS_READER_REPAIR_AND_ACTUAL_FIVE_CRITICAL",checks:checks.length,check_records:checks,targeted_rejections:rejects.length,rejections:rejects,actual_critical_result:actual.public_result,synthetic_critical_checks:newSynthetic.public_result.checks,original_driver_stat_function:statBody,strict_keys:fields,
+  preserved_old_failure:originalFailure,old_seven_field_sample:{kind:"SYNTHETIC_NEGATIVE_NOT_EXECUTION",builder_identity:id3(T.old_synthetic),inputs_identity:id3(oldF.texts.inputs),complete_inputs_text:oldF.texts.inputs},
+  original_input_wide_numeric_lexemes:wideMetadata.map(x=>({start:x.start,end:x.end,raw:x.raw})),actual_capsule_identity:id3(T.actual_capsule),actual_selection_identity:id3(T.actual_selection),
+  source_or_outputs_changed:false,H_calls:0,source_restarts:0,VM_runs:0,Python_runs:0,main_writes:0,
+  raw_full_byte_and_semantic_result:null,scope:"This is a strict metadata-consumer repair and five-critical-file data replay. All actual SOURCE and raw-data qualifications remain separate."};
+}

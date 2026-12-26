@@ -1,0 +1,14 @@
+async function captureActualUtf8Batch(key,directory,names){
+ const I=eval(load("recovery-integrity-helpers").content),U=I.U;
+ const record=async(kind,tool,request)=>{const raw=await tools[tool](request),r={kind,tool,state:"RETURNED",is_error:raw.isError===true,request,request_text:JSON.stringify(request),original_response_text:JSON.stringify(raw),original_response_identity:I.identity(JSON.stringify(raw))};if(raw.isError){store(key+"-read-error-"+kind,r);throw Error("actual UTF8 "+key+" "+kind+" read error");}return r;};
+ const before=[];for(const name of names)before.push(await record("info","mcp__codex_apps__h_file_info",{host:"desktop",path:directory+"/"+name}));
+ const batch=await record("utf8_batch","mcp__codex_apps__h_read_multiple_files",{host:"desktop",paths:names.map(n=>directory+"/"+n),max_file_bytes:65536,max_response_bytes:262144});
+ const body=U(JSON.parse(batch.original_response_text)),files=[],rows=[];
+ for(let i=0;i<names.length;i++){const name=names[i],path=directory+"/"+name,after=await record("info","mcp__codex_apps__h_file_info",{host:"desktop",path}),bf=U(JSON.parse(before[i].original_response_text)),identity=I.identity(body.files[i].text,bf.mode);
+ const f={role:name,path,binary_pages:null,before_record:before[i],after_record:after,complete_body_from_batch:{batch_response_identity:batch.original_response_identity,extraction:"I.U(JSON.parse(batch_original_record.original_response_text)).files[file_index].text",file_index:i,path},identity,version:bf.version,mode:bf.mode,complete_original_read:true};files.push(f);rows.push({role:name,path,identity,version:bf.version,actual_mode:bf.mode,capture:"actual complete UTF8 batch",pages:null,batch_file_index:i});}
+ const capsule={schema:"heptakernel.actual-original-complete-UTF8-batch.v1",batch_original_record:batch,files};
+ const B=eval("("+load("collection-parent-batch-reader-text")+")"),TW=eval("("+load("collection-portable-text-reader-text")+")"),N=eval(load("collection-numeric-lexemes-text"));
+ const review=B(capsule,I,(b,a,f)=>TW(I,b,a,f),N,directory,names,rows);
+ store(key+"-capsule",capsule);store(key+"-rows",rows);store(key+"-review",review);store(key+"-files",review.files);
+ return{files:review.complete_file_count,bytes:review.complete_body_bytes,checks:review.checks.length};
+}

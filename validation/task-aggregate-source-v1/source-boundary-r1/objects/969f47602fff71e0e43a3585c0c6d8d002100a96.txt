@@ -1,0 +1,71 @@
+function reviewAggregateActualObserverReaderRepair(T,I,P,R,bindings){
+ "use strict";
+ const checks=[],need=(v,n)=>{if(!v)throw Error("aggregate-observer-reader-repair: "+n);checks.push(n);};
+ const tri=v=>({bytes:v.bytes,sha256:v.sha256,git_blob:v.git_blob}),same=(a,b)=>I.canonical(a)===I.canonical(b);
+ const pin=(text,id,label)=>need(same(tri(I.identity(text)),tri(id)),label);
+ const original=JSON.parse(R.parent_index),revised=JSON.parse(R.corrected_index),oldReader=T.reader,oldEntry=T.entry;
+ need(original.input_count===23&&revised.input_count===23&&same(original.input_insertion_order,revised.input_insertion_order),"same 23 roles and insertion order");
+ for(let n=0;n<23;n++){
+  const a=original.inputs[n],b=revised.inputs[n];need(a.role===b.role,"original role order "+n);pin(T[a.role],a.identity,"full original input "+a.role);
+  const text=a.role==="reader"?R.reader:a.role==="entry"?R.entry:T[a.role];pin(text,b.identity,"full corrected input "+a.role);
+  if(!["reader","entry"].includes(a.role))need(same(a,b),"all original role fields unchanged "+a.role);
+ }
+ need(revised.input_bytes===revised.inputs.reduce((s,x)=>s+x.identity.bytes,0),"exact revised input byte total");
+ function inverse(parent,child,text,label){
+  const p=JSON.parse(text);pin(parent,p.parent,label+" complete parent");pin(child,p.child,label+" complete child");
+  need(p.edits.length===1&&p.complete_forward===true&&p.complete_reverse===true,label+" one complete span");
+  const e=p.edits[0];need(e.count===1&&Number.isSafeInteger(e.position)&&e.position>=0&&parent.indexOf(e.old)===e.position&&parent.indexOf(e.old,e.position+1)===-1,label+" unique original occurrence");
+  need(parent.slice(0,e.position)+e.new+parent.slice(e.position+e.old.length)===child,label+" complete forward");
+  need(child.slice(0,e.position)+e.old+child.slice(e.position+e.new.length)===parent,label+" complete reverse");
+  return e;
+ }
+ const ri=inverse(oldReader,R.reader,R.reader_inverse,"reader"),ei=inverse(oldEntry,R.entry,R.entry_inverse,"entry"),ai=inverse(R.parent_coordinator,R.coordinator,R.coordinator_inverse,"finite orchestration");
+ const bad='["instruction-count-drift","all charged instructions and terminals from visited actual blocks"]',good='["instruction-count-drift","fixed conservative transitive subject bounds"]';
+ need(ri.old===bad&&ri.new===good,"only exact producer first-refusal literal is corrected");
+ need(ei.old==='"reader":"'+I.identity(oldReader).git_blob+'"'&&ei.new==='"reader":"'+I.identity(R.reader).git_blob+'"',"only semantic reader pin changes in entry");
+ need(ai.old==="frozen.input_bytes==="+original.input_bytes&&ai.new==="frozen.input_bytes==="+revised.input_bytes,"only exact two-role byte total changes in coordinator");
+ const diag=JSON.parse(R.actual_observer),evidence=JSON.parse(R.donor_evidence),raw=diag.original_raw_text;
+ pin(raw,diag.original_raw_identity,"all 1528 original observer bytes");
+ need(diag.differences.length===1&&diag.first_difference.ordinal===4&&diag.first_difference.actual.id==="instruction-count-drift","one exact actual diagnostic at ordinal four");
+ const rows=raw.slice(0,-1).split("\n").map(JSON.parse);
+ need(raw.endsWith("\n")&&rows.length===13,"thirteen complete original ordered observer lines");
+ const idx=JSON.parse(P(R.task_index,bindings,"restore",I).text),first=idx.parts[0],packet=JSON.parse(P(R.first_packet,bindings,"restore",I).text);
+ pin(R.first_packet,first.packet_identity,"actual original first packet public body");
+ pin(P(R.first_packet,bindings,"restore",I).text,first.original_packet_identity,"complete private-restored first packet");
+ need(packet.first_offset===0&&packet.part_identity.bytes===393216&&packet.payloads.length===6,"original first six fixed pages");
+ const chunks=packet.payloads.map(x=>Uint8Array.from(I.base64Decode(x.content_base64))),bytes=new Uint8Array(chunks.reduce((n,x)=>n+x.length,0));
+ let byteOffset=0;for(let n=0;n<chunks.length;n++){const p=packet.payloads[n],x=chunks[n];need(p.offset===byteOffset&&x.length===p.bytes&&x.length<=65536,"complete original prefix page "+n);bytes.set(x,byteOffset);byteOffset+=x.length;}
+ need(same(tri(I.identity(bytes)),tri(first.identity)),"full original first opaque part SHA256/Git/bytes");
+ const pm={exports:{}};new Function("module","exports",T.pako)(pm,pm.exports);
+ let prefix="",lf=0;const inflate=new pm.exports.Inflate({chunkSize:65536});
+ inflate.onData=chunk=>{if(lf===2)return;for(const b of chunk){prefix+=String.fromCharCode(b);if(b===10)lf++;if(lf===2)break;}need(prefix.length<=2*6971989,"bounded exact original donor prefix");};
+ for(const c of chunks){inflate.push(c,false);need(!inflate.err,"original prefix DEFLATE");if(lf===2)break;}
+ need(lf===2,"first two complete actual task rows");
+ const lines=prefix.slice(0,-1).split("\n"),M=eval("("+T.math+")")(I),firstRow=M.exactJSON(lines[0]).value,donor=M.exactJSON(lines[1]).value;
+ pin(lines[1]+"\n",evidence.actual_original_line_identity,"complete original first admitted donor line");
+ need(firstRow.entry==="native_task_aggregate_owner_check_v1"&&donor.entry==="native_task_aggregate_rearm_plan_v1"&&donor.ordinal===0n&&donor.result.return===0n,"actual original first admitted plan donor");
+ const sourceCost=T.driver.match(/SUBJECT_COST = (\{[\s\S]*?\n\})\n\n/);need(!!sourceCost,"full actual original cost object");
+ const bound=JSON.parse(sourceCost[1])[donor.entry],instructions=donor.result.instructions;
+ need(instructions===37631n&&bound.instructions===37631&&instructions+1n===37632n,"actual donor exactly reaches original conservative bound");
+ need(T.driver.includes('wrong_cost["result"]["instructions"] += 1'),"original driver mutation increments instructions only");
+ need(T.driver.includes('0 < result["instructions"] <= bound["instructions"]')&&T.driver.indexOf('"fixed conservative transitive subject bounds"')<T.driver.indexOf('"all charged instructions and terminals from visited actual blocks"'),"earlier exact original driver bound precedes later block census");
+ need(instructions+1n>BigInt(bound.instructions)&&rows[4].exception==="fixed conservative transitive subject bounds","actual first producer refusal is required by unchanged driver order");
+ const material=Object.fromEntries(["driver","vm","subject","conformance","cases"].map(x=>[x,T[x]])),spec=JSON.parse(T.spec);
+ let parent=eval("("+oldReader+")")(I,M,material,spec);
+ const originalRows=rows.map((row,n)=>{try{parent.observer(row,n);return{ordinal:n,accepted:true};}catch(e){return{ordinal:n,accepted:false,error:String(e.message||e)};}});
+ need(originalRows.filter(x=>!x.accepted).length===1&&!originalRows[4].accepted,"original reader reproduces only this exact actual refusal mismatch");
+ parent=null;
+ const corrected=eval("("+R.reader+")")(I,M,material,spec);
+ const positives=rows.map((row,n)=>{const value=corrected.observer(row,n);need(value.id===row.id&&value.ordinal===n,"corrected exact original observer row "+n);return{ordinal:n,id:value.id,accepted:true};});
+ const row=rows[4],negatives=[
+  {name:"obsolete later-guard error",ordinal:4,row:{...row,exception:"all charged instructions and terminals from visited actual blocks"}},
+  {name:"changed observer label",ordinal:4,row:{...row,id:"wrong-live-load"}},
+  {name:"false subject rerun claim",ordinal:4,row:{...row,subject_rerun:true}},
+  {name:"extra field",ordinal:4,row:{...row,extra:0}},
+  {name:"swap preceding row",ordinal:4,row:rows[3]},
+  {name:"swap drift into preceding ordinal",ordinal:3,row}
+ ].map(c=>{let error=null;try{corrected.observer(c.row,c.ordinal);}catch(e){error=String(e.message||e);}need(error!==null,"targeted rejection "+c.name);return{name:c.name,rejected:true,error};});
+ const independent=corrected.observerMutations(lines[1]);
+ need(independent.length===13&&independent.every(x=>x.rejected),"all original corruption mutations independently rejected on actual donor");
+ return{schema:"heptakernel.aggregate-actual-observer-reader-repair.review.v1",status:"PASS_MINIMAL_READER_ONLY_REPAIR",check_count:checks.length,checks,original_reader:I.identity(oldReader),corrected_reader:I.identity(R.reader),original_entry:I.identity(oldEntry),corrected_entry:I.identity(R.entry),original_actual_observer:diag.original_raw_identity,actual_donor:{id:donor.id,ordinal:0,complete_original_line:evidence.actual_original_line_identity,instructions:instructions.toString(),mutated_instructions:(instructions+1n).toString(),original_bound:bound.instructions},original_reader_outcomes:originalRows,corrected_positive_rows:positives,targeted_negatives:negatives,independent_observer_rejections:independent,unchanged_producer_and_inputs:true,original_full_replay_failure_preserved:true,complete_global_replay_status:"PENDING_CORRECTED_DATA_ONLY_REPLAY",scope:"Prefix extraction is solely actual donor provenance. Earlier full task/language byte-and-semantic checkpoints are preserved; this finite check does not claim a second complete gzip/raw/global replay.",execution:{H:0,producer:0,Python:0,HIA:0,VM:0,compiler:0,main:0}};
+}

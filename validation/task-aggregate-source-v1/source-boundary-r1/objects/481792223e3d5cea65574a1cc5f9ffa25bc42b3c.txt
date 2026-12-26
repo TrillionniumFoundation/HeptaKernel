@@ -1,0 +1,570 @@
+{
+  "author_27_input_replay_executed": false,
+  "author_repair_review_used_as_oracle": false,
+  "bindings": {
+    "workspace": {
+      "actual_value_not_public": true,
+      "bytes": 38,
+      "sha256": "3d6770ca4226d9ec2e5c063a7a6ec0bf915ab2b454ebadaaaabeb6c7c610a1c7"
+    }
+  },
+  "entry_identity": {
+    "bytes": 12211,
+    "git_blob": "32fbfb05230f0e09c4a482c7de93c5e9ed168fb2",
+    "mode": 420,
+    "sha256": "a7bad6b47b7db5879989eb28d96008968a1aa7158d600a7f2b2bedafd7b1c5f2"
+  },
+  "entry_source": "function reviewSupplementStatFieldsIndependently(T,I,bindings) {\n\"use strict\";\nlet checks=0;\nconst ok=(v,m)=>{checks++;if(!v)throw Error(\"independent-supplement-stat: \"+m);},same=(a,b)=>I.canonical(a)===I.canonical(b),eq=(a,b,m)=>ok(same(a,b),m);\nconst P={critical:\"0cf1f750d100ece6253e7577c0d8b2a5af86d462\",entry:\"107b8577196c63250f22410635f1ccde2550ad38\",driver:\"dddada14a637ba0b556c088e9c541ac02455d793\",math:\"96ee9bb667c7ac7162e8863df6148e9b4e6ed711\",reader:\"8a4c3b4906054ef164db7195bc8293f511dec778\",spec:\"42b135276255e2b4fd0d3c09296ebc19c6d0ee84\",vm:\"7704818d957f205892305e6d6560899382b31ce8\",subject:\"61e004b33c91a8a4e34abd02273dd14a0f01aa49\",fixture:\"d9bcc3e899a61cb6a6130a0bd331d22e092a31aa\",capsule:\"bd3bf19365dac9c11f7155ffbe8bbe592e05fa3e\",selection:\"bc104d30cd76f4f1248d1f5fb096568178dde732\"};\nfor(const [k,g]of Object.entries(P))ok(typeof T[k]===\"string\"&&I.gitBlob(T[k])===g,\"complete pinned text \"+k);\nok(bindings&&typeof bindings.workspace===\"string\"&&I.utf8(bindings.workspace).length===38&&I.sha256(bindings.workspace)===\"3d6770ca4226d9ec2e5c063a7a6ec0bf915ab2b454ebadaaaabeb6c7c610a1c7\",\"provided workspace binding\");\nconst compile=s=>eval(\"(\"+s+\")\"),M=compile(T.math)(I),spec=JSON.parse(T.spec),reader=compile(T.reader)(I,M,{driver:T.driver,vm:T.vm,subject:T.subject,fixture:T.fixture},spec),verify=compile(T.critical),id3=s=>{const v=I.identity(s);return{bytes:v.bytes,sha256:v.sha256,git_blob:v.git_blob};};\nfunction functionBody(name){const start=T.driver.indexOf(\"def \"+name+\"(\"),end=T.driver.indexOf(\"\\ndef \",start+1);ok(start>=0&&end>start,\"whole Python function \"+name);return T.driver.slice(start,end).trimEnd()+\"\\n\";}\nconst statBody=functionBody(\"stat_fields\"),readBody=functionBody(\"exact_read\"),fields=[\"device\",\"inode\",\"bytes\",\"mtime_ns\",\"ctime_ns\",\"mode\",\"st_mode\",\"nlink\"],attribute={device:\"st_dev\",inode:\"st_ino\",bytes:\"st_size\",mtime_ns:\"st_mtime_ns\",ctime_ns:\"st_ctime_ns\",st_mode:\"st_mode\",nlink:\"st_nlink\"};\neq([...statBody.matchAll(/\"([a-z_]+)\":/g)].map(m=>m[1]),fields,\"original stat_fields exact8 fields/order\");\nfor(const [k,a]of Object.entries(attribute))ok(statBody.includes('\"'+k+'\": value.'+a),\"direct original stat attribute \"+k);\nok(statBody.includes('\"mode\": stat.S_IMODE(value.st_mode)'),\"mode is permission bits, separate full st_mode\");\nconst steps=[\"before = path.lstat()\",\"stat.S_ISREG(before.st_mode)\",\"before.st_nlink == 1\",\"stat.S_IMODE(before.st_mode) == 0o600\",'with path.open(\"rb\") as handle:',\"descriptor_before = os.fstat(handle.fileno())\",'stat_fields(before) == stat_fields(descriptor_before)',\"raw = handle.read()\",\"descriptor_after = os.fstat(handle.fileno())\",\"after = path.lstat()\",\"stat_fields(before) == stat_fields(descriptor_after) == stat_fields(after)\",\"got = identity(raw)\"];\nlet prior=-1;for(const step of steps){const at=readBody.indexOf(step);ok(at>prior,\"original complete read step \"+step);prior=at;}\nok(T.critical.includes('m.st_mode===33152n')&&T.critical.includes('m.mode===384n')&&T.critical.includes('m.nlink===1n'),\"strict regular0600/link exact gates\");\nok(33152===(0o100000|0o600),\"S_IFREG and0600 exact numeric agreement\");\nok(T.entry.includes('\"critical\":{\"bytes\":10683')&&T.entry.includes('\"git_blob\":\"'+P.critical+'\"')&&T.entry.includes(\"const critical=compile(T.critical)(I,M,reader,spec,criticalTexts,actualBinding.critical_binding);\"),\"entry pins repaired body and passes original texts\");\n\nconst cap=JSON.parse(T.capsule.split(\"<PRIVATE_AGGREGATE238_VALUE_00>\").join(bindings.workspace));\nfunction unwrap(rec,kind,tool){\n ok(rec.kind===kind&&rec.tool===tool&&rec.state===\"RETURNED\"&&rec.is_error===false,\"actual original mechanism\");\n eq(I.identity(rec.original_response_text),rec.original_response_identity,\"whole original response identity\");\n eq(JSON.parse(rec.request_text),rec.request,\"whole original request text\");\n const m=JSON.parse(rec.original_response_text);ok(m.isError===false&&m.content.length===1&&m.content[0].type===\"text\",\"complete actual MCP text response\");return{request:rec.request,data:JSON.parse(m.content[0].text)};\n}\nconst batch=unwrap(cap.batch_original_record,\"utf8_batch\",\"mcp__codex_apps__h_read_multiple_files\");\nok(cap.files.length===5&&batch.data.files.length===5&&batch.data.encoding===\"utf-8\"&&batch.data.truncated===false,\"actual five complete batch members\");\nconst roleMap={\"report.json\":\"report\",\"inputs.json\":\"inputs\",\"unittest.stdout.txt\":\"unittest_stdout\",\"unittest.stderr.txt\":\"unittest_stderr\",\"unittest.log\":\"unittest_log\"},texts={selection:T.selection},pins={};\nfor(let j=0;j<5;j++){\n const f=cap.files[j],b=batch.data.files[j],before=unwrap(f.before_record,\"info\",\"mcp__codex_apps__h_file_info\"),after=unwrap(f.after_record,\"info\",\"mcp__codex_apps__h_file_info\");\n ok(Object.keys(roleMap)[j]===f.role&&f.complete_original_read===true&&f.binary_pages===null&&b.eof===true,\"actual batch extraction order/EOF\");\n ok(f.complete_body_from_batch.file_index===j&&f.complete_body_from_batch.path===f.path,\"full donor index/path\");\n eq(f.complete_body_from_batch.batch_response_identity,cap.batch_original_record.original_response_identity,\"full donor response identity\");\n ok(batch.request.paths[j]===f.path&&before.request.path===f.path&&after.request.path===f.path&&b.path===f.path,\"all original exact paths\");\n eq(I.identity(b.text,384),f.identity,\"actual complete member bytes\");\n eq(before.data,after.data,\"entire before/after metadata\");\n ok(before.data.size===b.size&&b.size===f.identity.bytes&&before.data.sha256===b.sha256&&b.sha256===f.identity.sha256&&before.data.version===b.version&&b.version===f.version,\"complete bytes/version relation\");\n ok(before.data.mode===384&&before.data.metadata.mode===384&&before.data.metadata.link_count===1,\"actual physical0600/single-link\");\n const role=roleMap[f.role];texts[role]=b.text;pins[role]={path:f.path,identity:id3(b.text),mode:384,nlink:1,version:f.version};\n}\nconst binding={base:bindings.workspace+\"/\"+spec.base_basename,critical_pins:pins,selection_identity:id3(T.selection)};\nconst verified=verify(I,M,reader,spec,texts,binding);\nok(verified.public_result.checks===283&&verified.public_result.reported_calls===68&&verified.public_result.reported_stores===40248,\"direct actual283 interface\");\nconst inputs=verified.inputs;\nconst lexemes=[],statRecords=[];\nfor(const role of [\"subject\",\"vm\",\"fixture\",\"driver\"]){\n const prefix='\"'+role+'\":{\"after\":',at=texts.inputs.indexOf(prefix);\n ok(at>=0&&texts.inputs.indexOf(prefix,at+1)<0,\"unique original role scope \"+role);\n let end=texts.inputs.indexOf(',\"complete\":',at);ok(end>at,\"original role before complete boundary \"+role);\n const range=texts.inputs.slice(at,end),occ=[...range.matchAll(/\"(after|before)\":\\{([^{}]*)\\}/g)];\n eq(occ.map(x=>x[1]).sort(),[\"after\",\"before\"],\"both complete stat records \"+role);\n for(const match of occ){\n  const side=match[1],body=match[2],tokens=[...body.matchAll(/\"([a-z_]+)\":([0-9]+)/g)],obj={};\n  ok(tokens.map(x=>x[0]).join(\",\")===body,\"entire stat body is exact integer lexical fields \"+role+\"/\"+side);\n  eq(tokens.map(x=>x[1]).sort(),fields.slice().sort(),\"all8 original lexical keys \"+role+\"/\"+side);\n  for(const token of tokens){\n   const key=token[1],raw=token[2],value=BigInt(raw);obj[key]=raw;\n   ok(value>=0n&&value<=(1n<<64n)-1n&&typeof inputs.files[role][side][key]===\"bigint\"&&inputs.files[role][side][key]===value,\"raw integer to BigInt \"+role+\"/\"+side+\"/\"+key);\n   if(key===\"mtime_ns\"||key===\"ctime_ns\"){\n    const inner=match[0].indexOf(body),start=at+match.index+inner+token.index+token[0].indexOf(raw),finish=start+raw.length;\n    ok(texts.inputs.slice(start,finish)===raw&&value>9007199254740991n,\"wide original ns exact span\");\n    lexemes.push({role,side,field:key,start,end:finish,raw,number_roundtrip_equal:BigInt(Number(raw))===value});\n   }\n  }\n  ok(obj.st_mode===\"33152\"&&obj.mode===\"384\"&&obj.nlink===\"1\"&&BigInt(obj.bytes)===BigInt(spec.materials[role].bytes),\"original full regular0600 extent\");\n  statRecords.push({role,side,fields:obj});\n }\n ok(M.same(inputs.files[role].before,inputs.files[role].after),\"all8 fields equal before/after \"+role);\n}\nok(statRecords.length===8&&lexemes.length===16,\"eight records and16 wide ns values\");\nconst parserWide=M.exactJSON(texts.inputs).numbers.filter(x=>BigInt(x.raw)>9007199254740991n);\neq(parserWide.map(x=>({start:x.start,end:x.end,raw:x.raw})),lexemes.map(({start,end,raw})=>({start,end,raw})).sort((a,b)=>a.start-b.start),\"independent raw lexical spans match lossless math parser exactly\");\nconst clone=x=>Array.isArray(x)?x.map(clone):x&&typeof x===\"object\"?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,clone(v)])):x;\nfunction mutated(edit){\n const value=M.exactJSON(texts.inputs).value;edit(value);\n const nt={...texts,inputs:M.stringify(value)+\"\\n\"},nb=clone(binding);\n nb.critical_pins.inputs.identity=id3(nt.inputs);\n let a=nb.critical_pins.inputs.version.split(\":\");a[2]=String(nb.critical_pins.inputs.identity.bytes);nb.critical_pins.inputs.version=a.join(\":\");\n const report=M.exactJSON(texts.report).value;report.files[\"inputs.json\"].identity=nb.critical_pins.inputs.identity;nt.report=M.stringify(report)+\"\\n\";nb.critical_pins.report.identity=id3(nt.report);\n a=nb.critical_pins.report.version.split(\":\");a[2]=String(nb.critical_pins.report.identity.bytes);nb.critical_pins.report.version=a.join(\":\");\n return()=>verify(I,M,reader,spec,nt,nb);\n}\nconst negative=[];\nfunction reject(label,f,fragment){\n let error=null;try{f();}catch(e){error=String(e.message||e);}\n ok(typeof error===\"string\"&&error.includes(fragment),\"targeted rejection \"+label);negative.push({label,error,fragment,kind:\"SYNTHETIC_MUTATION_OF_ACTUAL_TEXT_NOT_NEW_OBSERVATION\"});\n}\nfor(const item of lexemes)reject(\"one ns tick \"+item.role+\"/\"+item.side+\"/\"+item.field,mutated(v=>{v.files[item.role][item.side][item.field]+=1n;}),item.role+\" before/after complete equality\");\nconst both=edit=>v=>{for(const s of [\"before\",\"after\"])edit(v.files.subject[s]);};\nreject(\"full mode loses file kind\",mutated(both(m=>m.st_mode=384n)),\"subject private regular unchanged input extent\");\nreject(\"same low32 mode with high32 bit\",mutated(both(m=>m.st_mode=33152n+(1n<<32n))),\"subject private regular unchanged input extent\");\nreject(\"matching0600 directory kind\",mutated(both(m=>m.st_mode=16768n)),\"subject private regular unchanged input extent\");\nreject(\"multiple links\",mutated(both(m=>m.nlink=2n)),\"subject private regular unchanged input extent\");\nreject(\"metadata string timestamp\",mutated(both(m=>m.mtime_ns=m.mtime_ns.toString())),\"subject exact metadata integer before.mtime_ns\");\nreject(\"ninth stat field\",mutated(both(m=>m.uid=1000n)),\"subject complete before\");\nreject(\"inode changes after read\",mutated(v=>{v.files.subject.after.inode+=1n;}),\"subject before/after complete equality\");\nconst rounded=JSON.stringify(JSON.parse(texts.inputs))+\"\\n\";\nok(rounded!==texts.inputs,\"native JSON Number actually changes source timestamps\");\nreject(\"lossy Number reserialization under original pin\",()=>verify(I,M,reader,spec,{...texts,inputs:rounded},binding),\"inputs complete original text identity\");\nreturn{\n schema:\"heptakernel.aggregate-boundary-stat-fields.independent-peer.v1\",status:\"PASS_FINITE_ACTUAL_CRITICAL_AND_STRICT_STAT_REVIEW\",checks,\n driver_stat_fields:fields,driver_stat_function_identity:I.identity(statBody),driver_exact_read_identity:I.identity(readBody),\n actual_critical_reader_checks:verified.public_result.checks,\n actual_critical_public_result_identity:I.identity(I.canonical(verified.public_result)),\n input_original_identity:id3(texts.inputs),all_eight_stat_records:statRecords,\n exact_wide_ns_lexemes:lexemes,wide_ns_count:lexemes.length,lossy_number_values:lexemes.filter(x=>!x.number_roundtrip_equal).length,\n targeted_negative_count:negative.length,targeted_negatives:negative,\n actual_capsule_identity:I.identity(T.capsule),selection_identity:id3(T.selection),\n source_output_changes:false,Python_or_VM_or_HIA_execution:false,H_calls:0,main_writes:0,\n raw_stream_bodies_read:false,process_authority_qualification:false,\n scope:\"Independent full driver contract and lexical metadata analysis, direct repaired critical reader on actual original bytes, and finite adversarial mutations. No rerun of the 27-input broader suite or of SOURCE.\"\n };\n}\n",
+  "evaluation": "eval('('+entry_source+')')(all complete input_roles texts,I,bindings)",
+  "expected_result": {
+    "H_calls": 0,
+    "Python_or_VM_or_HIA_execution": false,
+    "actual_capsule_identity": {
+      "bytes": 79024,
+      "git_blob": "bd3bf19365dac9c11f7155ffbe8bbe592e05fa3e",
+      "mode": 420,
+      "sha256": "7c4df2a9c50b2e4fdb8a0aedd9acc3888860b9e42f01d31a8e8beb416e847116"
+    },
+    "actual_critical_public_result_identity": {
+      "bytes": 15185,
+      "git_blob": "3a58a985dff9919dd88a1e14d01d2a4de4c189b8",
+      "mode": 420,
+      "sha256": "2b21ed00b776c6074fe5ba9cf90f739e8514e022da76568d2d09f400ab1f1f09"
+    },
+    "actual_critical_reader_checks": 283,
+    "all_eight_stat_records": [
+      {
+        "fields": {
+          "bytes": "116990",
+          "ctime_ns": "1798248279237224768",
+          "device": "2050",
+          "inode": "50117302",
+          "mode": "384",
+          "mtime_ns": "1798248279232409676",
+          "nlink": "1",
+          "st_mode": "33152"
+        },
+        "role": "subject",
+        "side": "after"
+      },
+      {
+        "fields": {
+          "bytes": "116990",
+          "ctime_ns": "1798248279237224768",
+          "device": "2050",
+          "inode": "50117302",
+          "mode": "384",
+          "mtime_ns": "1798248279232409676",
+          "nlink": "1",
+          "st_mode": "33152"
+        },
+        "role": "subject",
+        "side": "before"
+      },
+      {
+        "fields": {
+          "bytes": "41198",
+          "ctime_ns": "1798248307513489725",
+          "device": "2050",
+          "inode": "50117304",
+          "mode": "384",
+          "mtime_ns": "1798248307501415867",
+          "nlink": "1",
+          "st_mode": "33152"
+        },
+        "role": "vm",
+        "side": "after"
+      },
+      {
+        "fields": {
+          "bytes": "41198",
+          "ctime_ns": "1798248307513489725",
+          "device": "2050",
+          "inode": "50117304",
+          "mode": "384",
+          "mtime_ns": "1798248307501415867",
+          "nlink": "1",
+          "st_mode": "33152"
+        },
+        "role": "vm",
+        "side": "before"
+      },
+      {
+        "fields": {
+          "bytes": "484786",
+          "ctime_ns": "1798253485998558264",
+          "device": "2050",
+          "inode": "50099686",
+          "mode": "384",
+          "mtime_ns": "1798253485495893159",
+          "nlink": "1",
+          "st_mode": "33152"
+        },
+        "role": "fixture",
+        "side": "after"
+      },
+      {
+        "fields": {
+          "bytes": "484786",
+          "ctime_ns": "1798253485998558264",
+          "device": "2050",
+          "inode": "50099686",
+          "mode": "384",
+          "mtime_ns": "1798253485495893159",
+          "nlink": "1",
+          "st_mode": "33152"
+        },
+        "role": "fixture",
+        "side": "before"
+      },
+      {
+        "fields": {
+          "bytes": "41962",
+          "ctime_ns": "1798253516050393726",
+          "device": "2050",
+          "inode": "50100134",
+          "mode": "384",
+          "mtime_ns": "1798253515834887984",
+          "nlink": "1",
+          "st_mode": "33152"
+        },
+        "role": "driver",
+        "side": "after"
+      },
+      {
+        "fields": {
+          "bytes": "41962",
+          "ctime_ns": "1798253516050393726",
+          "device": "2050",
+          "inode": "50100134",
+          "mode": "384",
+          "mtime_ns": "1798253515834887984",
+          "nlink": "1",
+          "st_mode": "33152"
+        },
+        "role": "driver",
+        "side": "before"
+      }
+    ],
+    "checks": 271,
+    "driver_exact_read_identity": {
+      "bytes": 955,
+      "git_blob": "184b77f738ed434a755e1af19a66ae633c8707ce",
+      "mode": 420,
+      "sha256": "cb591a60015ad6195cfae2f21c39cb70214d7cd6a2079054a467d3aeef0275d7"
+    },
+    "driver_stat_fields": [
+      "device",
+      "inode",
+      "bytes",
+      "mtime_ns",
+      "ctime_ns",
+      "mode",
+      "st_mode",
+      "nlink"
+    ],
+    "driver_stat_function_identity": {
+      "bytes": 293,
+      "git_blob": "21b00ba44238d439859b05f751d16156537e6995",
+      "mode": 420,
+      "sha256": "80c832e8360b8ab99e4db1a7ad5015a1ab70d264318fcd97907dbff123f999cf"
+    },
+    "exact_wide_ns_lexemes": [
+      {
+        "end": 1307,
+        "field": "ctime_ns",
+        "number_roundtrip_equal": false,
+        "raw": "1798248279237224768",
+        "role": "subject",
+        "side": "after",
+        "start": 1288
+      },
+      {
+        "end": 1380,
+        "field": "mtime_ns",
+        "number_roundtrip_equal": false,
+        "raw": "1798248279232409676",
+        "role": "subject",
+        "side": "after",
+        "start": 1361
+      },
+      {
+        "end": 1463,
+        "field": "ctime_ns",
+        "number_roundtrip_equal": false,
+        "raw": "1798248279237224768",
+        "role": "subject",
+        "side": "before",
+        "start": 1444
+      },
+      {
+        "end": 1536,
+        "field": "mtime_ns",
+        "number_roundtrip_equal": false,
+        "raw": "1798248279232409676",
+        "role": "subject",
+        "side": "before",
+        "start": 1517
+      },
+      {
+        "end": 1926,
+        "field": "ctime_ns",
+        "number_roundtrip_equal": false,
+        "raw": "1798248307513489725",
+        "role": "vm",
+        "side": "after",
+        "start": 1907
+      },
+      {
+        "end": 1999,
+        "field": "mtime_ns",
+        "number_roundtrip_equal": false,
+        "raw": "1798248307501415867",
+        "role": "vm",
+        "side": "after",
+        "start": 1980
+      },
+      {
+        "end": 2081,
+        "field": "ctime_ns",
+        "number_roundtrip_equal": false,
+        "raw": "1798248307513489725",
+        "role": "vm",
+        "side": "before",
+        "start": 2062
+      },
+      {
+        "end": 2154,
+        "field": "mtime_ns",
+        "number_roundtrip_equal": false,
+        "raw": "1798248307501415867",
+        "role": "vm",
+        "side": "before",
+        "start": 2135
+      },
+      {
+        "end": 670,
+        "field": "ctime_ns",
+        "number_roundtrip_equal": false,
+        "raw": "1798253485998558264",
+        "role": "fixture",
+        "side": "after",
+        "start": 651
+      },
+      {
+        "end": 743,
+        "field": "mtime_ns",
+        "number_roundtrip_equal": false,
+        "raw": "1798253485495893159",
+        "role": "fixture",
+        "side": "after",
+        "start": 724
+      },
+      {
+        "end": 826,
+        "field": "ctime_ns",
+        "number_roundtrip_equal": false,
+        "raw": "1798253485998558264",
+        "role": "fixture",
+        "side": "before",
+        "start": 807
+      },
+      {
+        "end": 899,
+        "field": "mtime_ns",
+        "number_roundtrip_equal": false,
+        "raw": "1798253485495893159",
+        "role": "fixture",
+        "side": "before",
+        "start": 880
+      },
+      {
+        "end": 73,
+        "field": "ctime_ns",
+        "number_roundtrip_equal": false,
+        "raw": "1798253516050393726",
+        "role": "driver",
+        "side": "after",
+        "start": 54
+      },
+      {
+        "end": 146,
+        "field": "mtime_ns",
+        "number_roundtrip_equal": false,
+        "raw": "1798253515834887984",
+        "role": "driver",
+        "side": "after",
+        "start": 127
+      },
+      {
+        "end": 228,
+        "field": "ctime_ns",
+        "number_roundtrip_equal": false,
+        "raw": "1798253516050393726",
+        "role": "driver",
+        "side": "before",
+        "start": 209
+      },
+      {
+        "end": 301,
+        "field": "mtime_ns",
+        "number_roundtrip_equal": false,
+        "raw": "1798253515834887984",
+        "role": "driver",
+        "side": "before",
+        "start": 282
+      }
+    ],
+    "input_original_identity": {
+      "bytes": 2970,
+      "git_blob": "8deea2003b20a7d57cc38b785b73a2254ee490b7",
+      "sha256": "56e13450f1a411be6b967f66d1aac54d83c3ea551fae3dd4d441ad28f7f89fec"
+    },
+    "lossy_number_values": 16,
+    "main_writes": 0,
+    "process_authority_qualification": false,
+    "raw_stream_bodies_read": false,
+    "schema": "heptakernel.aggregate-boundary-stat-fields.independent-peer.v1",
+    "scope": "Independent full driver contract and lexical metadata analysis, direct repaired critical reader on actual original bytes, and finite adversarial mutations. No rerun of the 27-input broader suite or of SOURCE.",
+    "selection_identity": {
+      "bytes": 1439,
+      "git_blob": "bc104d30cd76f4f1248d1f5fb096568178dde732",
+      "sha256": "fae11f128884972a1ea41d870fe1da0584af7d77d70b1304ad394d12194bff55"
+    },
+    "source_output_changes": false,
+    "status": "PASS_FINITE_ACTUAL_CRITICAL_AND_STRICT_STAT_REVIEW",
+    "targeted_negative_count": 24,
+    "targeted_negatives": [
+      {
+        "error": "subject before/after complete equality",
+        "fragment": "subject before/after complete equality",
+        "kind": "SYNTHETIC_MUTATION_OF_ACTUAL_TEXT_NOT_NEW_OBSERVATION",
+        "label": "one ns tick subject/after/ctime_ns"
+      },
+      {
+        "error": "subject before/after complete equality",
+        "fragment": "subject before/after complete equality",
+        "kind": "SYNTHETIC_MUTATION_OF_ACTUAL_TEXT_NOT_NEW_OBSERVATION",
+        "label": "one ns tick subject/after/mtime_ns"
+      },
+      {
+        "error": "subject before/after complete equality",
+        "fragment": "subject before/after complete equality",
+        "kind": "SYNTHETIC_MUTATION_OF_ACTUAL_TEXT_NOT_NEW_OBSERVATION",
+        "label": "one ns tick subject/before/ctime_ns"
+      },
+      {
+        "error": "subject before/after complete equality",
+        "fragment": "subject before/after complete equality",
+        "kind": "SYNTHETIC_MUTATION_OF_ACTUAL_TEXT_NOT_NEW_OBSERVATION",
+        "label": "one ns tick subject/before/mtime_ns"
+      },
+      {
+        "error": "vm before/after complete equality",
+        "fragment": "vm before/after complete equality",
+        "kind": "SYNTHETIC_MUTATION_OF_ACTUAL_TEXT_NOT_NEW_OBSERVATION",
+        "label": "one ns tick vm/after/ctime_ns"
+      },
+      {
+        "error": "vm before/after complete equality",
+        "fragment": "vm before/after complete equality",
+        "kind": "SYNTHETIC_MUTATION_OF_ACTUAL_TEXT_NOT_NEW_OBSERVATION",
+        "label": "one ns tick vm/after/mtime_ns"
+      },
+      {
+        "error": "vm before/after complete equality",
+        "fragment": "vm before/after complete equality",
+        "kind": "SYNTHETIC_MUTATION_OF_ACTUAL_TEXT_NOT_NEW_OBSERVATION",
+        "label": "one ns tick vm/before/ctime_ns"
+      },
+      {
+        "error": "vm before/after complete equality",
+        "fragment": "vm before/after complete equality",
+        "kind": "SYNTHETIC_MUTATION_OF_ACTUAL_TEXT_NOT_NEW_OBSERVATION",
+        "label": "one ns tick vm/before/mtime_ns"
+      },
+      {
+        "error": "fixture before/after complete equality",
+        "fragment": "fixture before/after complete equality",
+        "kind": "SYNTHETIC_MUTATION_OF_ACTUAL_TEXT_NOT_NEW_OBSERVATION",
+        "label": "one ns tick fixture/after/ctime_ns"
+      },
+      {
+        "error": "fixture before/after complete equality",
+        "fragment": "fixture before/after complete equality",
+        "kind": "SYNTHETIC_MUTATION_OF_ACTUAL_TEXT_NOT_NEW_OBSERVATION",
+        "label": "one ns tick fixture/after/mtime_ns"
+      },
+      {
+        "error": "fixture before/after complete equality",
+        "fragment": "fixture before/after complete equality",
+        "kind": "SYNTHETIC_MUTATION_OF_ACTUAL_TEXT_NOT_NEW_OBSERVATION",
+        "label": "one ns tick fixture/before/ctime_ns"
+      },
+      {
+        "error": "fixture before/after complete equality",
+        "fragment": "fixture before/after complete equality",
+        "kind": "SYNTHETIC_MUTATION_OF_ACTUAL_TEXT_NOT_NEW_OBSERVATION",
+        "label": "one ns tick fixture/before/mtime_ns"
+      },
+      {
+        "error": "driver before/after complete equality",
+        "fragment": "driver before/after complete equality",
+        "kind": "SYNTHETIC_MUTATION_OF_ACTUAL_TEXT_NOT_NEW_OBSERVATION",
+        "label": "one ns tick driver/after/ctime_ns"
+      },
+      {
+        "error": "driver before/after complete equality",
+        "fragment": "driver before/after complete equality",
+        "kind": "SYNTHETIC_MUTATION_OF_ACTUAL_TEXT_NOT_NEW_OBSERVATION",
+        "label": "one ns tick driver/after/mtime_ns"
+      },
+      {
+        "error": "driver before/after complete equality",
+        "fragment": "driver before/after complete equality",
+        "kind": "SYNTHETIC_MUTATION_OF_ACTUAL_TEXT_NOT_NEW_OBSERVATION",
+        "label": "one ns tick driver/before/ctime_ns"
+      },
+      {
+        "error": "driver before/after complete equality",
+        "fragment": "driver before/after complete equality",
+        "kind": "SYNTHETIC_MUTATION_OF_ACTUAL_TEXT_NOT_NEW_OBSERVATION",
+        "label": "one ns tick driver/before/mtime_ns"
+      },
+      {
+        "error": "subject private regular unchanged input extent before",
+        "fragment": "subject private regular unchanged input extent",
+        "kind": "SYNTHETIC_MUTATION_OF_ACTUAL_TEXT_NOT_NEW_OBSERVATION",
+        "label": "full mode loses file kind"
+      },
+      {
+        "error": "subject private regular unchanged input extent before",
+        "fragment": "subject private regular unchanged input extent",
+        "kind": "SYNTHETIC_MUTATION_OF_ACTUAL_TEXT_NOT_NEW_OBSERVATION",
+        "label": "same low32 mode with high32 bit"
+      },
+      {
+        "error": "subject private regular unchanged input extent before",
+        "fragment": "subject private regular unchanged input extent",
+        "kind": "SYNTHETIC_MUTATION_OF_ACTUAL_TEXT_NOT_NEW_OBSERVATION",
+        "label": "matching0600 directory kind"
+      },
+      {
+        "error": "subject private regular unchanged input extent before",
+        "fragment": "subject private regular unchanged input extent",
+        "kind": "SYNTHETIC_MUTATION_OF_ACTUAL_TEXT_NOT_NEW_OBSERVATION",
+        "label": "multiple links"
+      },
+      {
+        "error": "subject exact metadata integer before.mtime_ns",
+        "fragment": "subject exact metadata integer before.mtime_ns",
+        "kind": "SYNTHETIC_MUTATION_OF_ACTUAL_TEXT_NOT_NEW_OBSERVATION",
+        "label": "metadata string timestamp"
+      },
+      {
+        "error": "subject complete before",
+        "fragment": "subject complete before",
+        "kind": "SYNTHETIC_MUTATION_OF_ACTUAL_TEXT_NOT_NEW_OBSERVATION",
+        "label": "ninth stat field"
+      },
+      {
+        "error": "subject before/after complete equality",
+        "fragment": "subject before/after complete equality",
+        "kind": "SYNTHETIC_MUTATION_OF_ACTUAL_TEXT_NOT_NEW_OBSERVATION",
+        "label": "inode changes after read"
+      },
+      {
+        "error": "inputs complete original text identity",
+        "fragment": "inputs complete original text identity",
+        "kind": "SYNTHETIC_MUTATION_OF_ACTUAL_TEXT_NOT_NEW_OBSERVATION",
+        "label": "lossy Number reserialization under original pin"
+      }
+    ],
+    "wide_ns_count": 16
+  },
+  "expected_result_identity": {
+    "bytes": 14030,
+    "git_blob": "f54ab1d94cf585c1330688b7b202b3fdd5952ea9",
+    "mode": 420,
+    "sha256": "4aecca6606b46fd24249e5ab1726629ef8dc56066366c60ba9a1f6f991551679"
+  },
+  "independence": "Driver stat_fields/exact_read and original inputs numeric lexemes independently inspected; the repaired critical reader is invoked directly on actual complete bytes, followed by 24 finite mutations of those bytes. No author repair checker is called.",
+  "input_roles": {
+    "capsule": {
+      "bytes": 79024,
+      "git_blob": "bd3bf19365dac9c11f7155ffbe8bbe592e05fa3e",
+      "mode": 420,
+      "sha256": "7c4df2a9c50b2e4fdb8a0aedd9acc3888860b9e42f01d31a8e8beb416e847116"
+    },
+    "critical": {
+      "bytes": 10683,
+      "git_blob": "0cf1f750d100ece6253e7577c0d8b2a5af86d462",
+      "mode": 420,
+      "sha256": "35d41b83d8cb657231e67367f03963d5122bed20bae44e47c166056a2ef716f1"
+    },
+    "driver": {
+      "bytes": 41962,
+      "git_blob": "dddada14a637ba0b556c088e9c541ac02455d793",
+      "mode": 420,
+      "sha256": "32a005d4df2d23c6a52ade5524e52cc32b79c0595482b7040825017ca50f7786"
+    },
+    "entry": {
+      "bytes": 3059,
+      "git_blob": "107b8577196c63250f22410635f1ccde2550ad38",
+      "mode": 420,
+      "sha256": "adbca28775860ffe8ecbaa90ed1d5918a66ae130f25b09c9ad693b587dbf7d64"
+    },
+    "fixture": {
+      "bytes": 484786,
+      "git_blob": "d9bcc3e899a61cb6a6130a0bd331d22e092a31aa",
+      "mode": 420,
+      "sha256": "79838ce9e5f1e7f0cd6430f2e4fc21b33c4c1f4ce1752b0ceb3665a6a687ddec"
+    },
+    "math": {
+      "bytes": 12980,
+      "git_blob": "96ee9bb667c7ac7162e8863df6148e9b4e6ed711",
+      "mode": 420,
+      "sha256": "da0f8a5de3fab1c8910c4dac93058c94dcf7a0afac749c356532cd0108ae03b0"
+    },
+    "reader": {
+      "bytes": 21315,
+      "git_blob": "8a4c3b4906054ef164db7195bc8293f511dec778",
+      "mode": 420,
+      "sha256": "4d1dd5e018ba9816562cb2685a6ead6932e7ba2dc7d94cd074dd7d880b3d6d28"
+    },
+    "selection": {
+      "bytes": 1439,
+      "git_blob": "bc104d30cd76f4f1248d1f5fb096568178dde732",
+      "mode": 420,
+      "sha256": "fae11f128884972a1ea41d870fe1da0584af7d77d70b1304ad394d12194bff55"
+    },
+    "spec": {
+      "bytes": 2803,
+      "git_blob": "42b135276255e2b4fd0d3c09296ebc19c6d0ee84",
+      "mode": 420,
+      "sha256": "c86bf40dd04856a6a882b3a3d8a02af0a62fd15207f74a8e840fbe339a7fab11"
+    },
+    "subject": {
+      "bytes": 116990,
+      "git_blob": "61e004b33c91a8a4e34abd02273dd14a0f01aa49",
+      "mode": 420,
+      "sha256": "b5e25b8a5ef971d43bed6ab24ad3c7921190ade08d1292508ffab7a66e655600"
+    },
+    "vm": {
+      "bytes": 41198,
+      "git_blob": "7704818d957f205892305e6d6560899382b31ce8",
+      "mode": 420,
+      "sha256": "c246d5c8884de1a53bde28603a10cccebaae5f2e8fb00d84e42e5e3c9ed6bdc6"
+    }
+  },
+  "integrity": {
+    "bytes": 7936,
+    "git_blob": "e3fce2ddefb4d92e48a816e32f253bef925b810d",
+    "mode": 420,
+    "sha256": "54da7b488d030f07e9e67078c2052ce04f939e8538c8bc38d071bed4d2577038"
+  },
+  "repository": "TrillionniumFoundation/HeptaKernel",
+  "schema": "heptakernel.aggregate-boundary-stat-fields.independent-finite-handoff.v1",
+  "signature": "reviewSupplementStatFieldsIndependently(T,I,bindings)",
+  "status": "PASS_FINITE_ACTUAL_CRITICAL_AND_STRICT_STAT_REVIEW"
+}

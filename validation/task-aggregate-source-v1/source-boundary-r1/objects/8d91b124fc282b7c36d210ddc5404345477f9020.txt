@@ -1,0 +1,118 @@
+function reviewAggregateSupplementDriver(T,I) {
+const records=[],helpers=[],rows=[];const eq=(a,b)=>I.canonical(a)===I.canonical(b);
+function need(ok,name,details=null){if(!ok)throw Error(name);records.push({name,details});}
+const P={driver:"dddada14a637ba0b556c088e9c541ac02455d793",parent:"41d3555ba82bd848fee3fb1619169993a2e2bfb7",vm:"7704818d957f205892305e6d6560899382b31ce8",fixture:"d9bcc3e899a61cb6a6130a0bd331d22e092a31aa",author_checker:"02e9167697295c5277f69af976ac9cb5c8fb8e79",subject:"61e004b33c91a8a4e34abd02273dd14a0f01aa49"};
+need(eq(Object.keys(T),Object.keys(P)),"fixed six-input order");
+for(const [k,p]of Object.entries(P))need(I.gitBlob(T[k])===p,"complete actual "+k,I.identity(T[k]));
+const d=T.driver,F=JSON.parse(T.fixture);
+function units(t){const all=[...t.matchAll(/^def (\w+)\(/gm)];return Object.fromEntries(all.map((m,i)=>{let e=i+1<all.length?all[i+1].index:t.indexOf("\nif __name__",m.index);if(e<0)e=t.length;const s=t.slice(m.index,e);return[m[1],{full:s,body:s.replace(/\n+$/,"\n")}];}));}
+const a=units(T.parent),b=units(d);
+for(const name of ["require","canonical","unique_json","identity","stat_fields","exact_read","counter_delta","append_record","snapshot_backings","validate_observation"]){
+ need(a[name].body===b[name].body,"whole original body "+name);
+ helpers.push({name,identity:I.identity(b[name].body),parent_separator_LF:a[name].full.match(/\n*$/)[0].length,child_separator_LF:b[name].full.match(/\n*$/)[0].length});
+}
+function assignment(t,name,next){const tag=name+" = ",at=t.indexOf(tag);need(at>=0&&t.split(tag).length===2,"unique "+name);const e=t.indexOf("\n"+next,at);if(e<0)throw Error("assignment end "+name);return t.slice(at+tag.length,e).trim();}
+function dictionary(t,name){const at=t.indexOf(name+" = "),start=t.indexOf("{",at),end=t.indexOf("\n}",start)+2;if(at<0||end<2)throw Error("dictionary "+name);return t.slice(start,end);}
+need(dictionary(d,"HELPER_SHA256")===dictionary(T.parent,"HELPER_SHA256"),"original HIA helper pins");
+need(dictionary(d,"SUBJECT_COST")===dictionary(T.parent,"SUBJECT_COST"),"original conservative cost bounds");
+const material=JSON.parse(assignment(d,"MATERIAL","HELPER_SHA256"));
+for(const role of ["subject","vm","fixture"]){const p=material[role],v=I.identity(T[role]);need(p.bytes===v.bytes&&p.sha256===v.sha256&&p.git_blob===v.git_blob,"complete consumer pin "+role);}
+const snippets=[
+['set(selection["input_files"]) == set(MATERIAL) | {"driver"}',"four exact inputs"],
+['selection["input_files"][role] == pin',"fixed MATERIAL comparison"],
+['exact_read(inputs_root / DRIVER_BASENAME, driver_pin)',"full self read"],
+['require(not os.path.lexists(base),',"fresh attempt only"],
+['base.mkdir(mode=0o700)',"private fresh base"],
+['output.mkdir(mode=0o700)',"private output"],
+['os.umask(0o077)',"0600 output umask"],
+['path.open("x", encoding="utf-8", newline="")',"exclusive output helper"],
+['(output / (name + ".jsonl")).open("x", encoding="utf-8", newline="\\n")',"exclusive raw files"],
+['exec(compile(raw_by_role["vm"], str(vm_path), "exec", dont_inherit=True), vm.__dict__)',"verified raw VM load"],
+['vm.INSTRUCTION_FUEL == 65536',"unchanged IR fuel"],
+['vm.BLOCK_FUEL == 8192',"unchanged block fuel"],
+['vm.SOURCE_BOUNDS["active_frames"] == 4',"unchanged frame limit"],
+['vm.SOURCE_BOUNDS["physical_parameters"] == 16',"unchanged physical limit"],
+['vm.SOURCE_BOUNDS["public_physical_parameters"] == 6',"unchanged public ABI"],
+['vm.SOURCE_BOUNDS["instructions_per_block"] == 64',"unchanged block-line limit"],
+['{"bytes": 131072, "lines": 4096, "functions": 32, "blocks_per_function": 96}',"unchanged inventory bounds"],
+['readonly=(entry_index == 0 or i < 2)',"two readonly roots"],
+['guard["after_hex"] = bytes(full).hex()',"whole backing guards"],
+['error, error_trace = caught, traceback.format_exc()',"original exception traceback"],
+['record["failure_context_returned"] = False',"no fabricated failure context"],
+['delta = counter_delta(vm.COUNTERS, before_counts)',"actual per-call counters"],
+['record["result"] = result',"complete VM result retained"],
+['"status": "FAIL", "stage": "observer"',"observer failure preserved"],
+['"status": "FAIL", "stage": "vm.run"',"VM failure preserved"],
+['unittest.TextTestRunner(stream=test_log, verbosity=2).run(',"real framework run"],
+['("unittest.log", test_log.getvalue())',"real framework log"],
+['summed["parses"] += 1',"one parse in closure"],
+['self.assertEqual(complete, summed)',"complete actual delta closure"],
+['{"parses": 1, "calls": 68, "returns": 68, "stores": 40248}',"planned finite counters"],
+['self.assertEqual(complete["loans_started"], complete["loans_ended"])',"ordinary loan closure"],
+['all(x["returned"] and x["observer_passed"] for x in attempts)',"PASS requires every completed observation"],
+['"physical_reclamation_proved": False, "native_or_privileged_qualification": False',"excluded qualification"],
+["No independent proof of source-load ordering or ordering between the separate memory and loan lists.","explicit observer boundary"],
+["Partial output after a trap is not treated as an ordinary rejected result.","explicit failure boundary"]
+];
+for(const [text,name]of snippets)need(d.includes(text),name);
+need(d.split("vm.parse(source)").length===2,"exact one subject parse");
+need(d.split("vm.run(program, entry, *roots)").length===2&&!/vm\.run\([^)\n]*(fuel|trace)=/.test(d),"single loop call uses unchanged defaults");
+need(T.vm.includes("limit = INSTRUCTION_FUEL if fuel is None else fuel")&&T.vm.includes("block_limit = BLOCK_FUEL if block_fuel is None else block_fuel"),"pinned VM default budget");
+need(!d.includes("exec_module(vm)")&&!/\.(unlink|rmdir|rename|replace|write_text|write_bytes)\(/.test(d),"no cache loader or destructive output methods");
+need(d.indexOf("cases = fixture_cases(fixture)")<d.indexOf("base.mkdir(mode=0o700)"),"complete input validation before mutation");
+need(d.indexOf('append_record(handles["boundary-cases"], envelope)')<d.indexOf("validate_observation(program, case, record)",d.indexOf("def main():"))&&d.indexOf('append_record(handles["boundary-cases"], envelope)')<d.indexOf("raise error"),"record before observer or exception rethrow");
+need(eq([...d.matchAll(/^\s+def (test_\w+)\(self\):/gm)].map(x=>x[1]),["test_00_exact_original_interface","test_01_complete34_cases_both_original_entries","test_02_complete_counter_closure"]),"exact three methods");
+
+const ids=JSON.parse(assignment(d,"CASE_IDS","# These")),offsets=JSON.parse(assignment(d,"WORD_WRITE_OFFSETS","\n"));
+need(F.cases.length===34&&eq(F.cases.map(x=>x.id),ids)&&eq(F.cases.map(x=>x.ordinal),Array.from({length:34},(_,i)=>i)),"exact34 case IDs and order");
+need(eq(F.scope.original_performance_contract,{instruction_fuel:65536,block_fuel:8192}),"fixture unchanged budget");
+need(Object.entries(F.original_r1_policy).filter(([k])=>k.startsWith("modifies")).every(([,v])=>v===false),"supplement independent of R1 mutation/rerun");
+const at=T.subject.indexOf("fn native_task_aggregate_rearm_plan_v1("),end=T.subject.indexOf("\nend\n",at)+5,plan=T.subject.slice(at,end);
+const blocks=Object.fromEntries([...plan.matchAll(/^block (\w+)\([^\n]*\)\n([\s\S]*?)(?=^block |\nend\b)/gm)].map(x=>[x[1],x[2]])),actualOffsets=[];
+for(let i=0;i<47;i++){
+ const block=blocks["w"+i],constants=Object.fromEntries([...block.matchAll(/^\s+(\w+):u64 = const\(\) \{"value":([0-9]+)\}/gm)].map(x=>[x[1],BigInt(x[2])]));
+ const m=block.match(new RegExp("write_"+i+':u32 = call\\(w'+i+'_out,(\\w+),(\\w+)\\) \\{"function":"tw_write"\\}'));
+ need(!!m&&constants[m[1]]>=0n&&constants[m[1]]<1960n,"actual destination at w"+i);
+ actualOffsets.push(Number(constants[m[1]]));
+}
+need(eq(offsets,actualOffsets),"all47 actual ordered destination offsets");
+const copy=blocks.copy;
+for(const [name,value]of [["copy_at",8],["copy_size",1952],["clear_at",856],["clear_size",120],["owner_at",1360],["owner_size",384],["frame_dst",480],["frame_src",144],["frame_size",160],["before_dst",1872],["before_src",768],["before_size",88]])
+ need(copy.includes(name+':usize = const() {"value":'+value+'}'),"actual full range "+name);
+need(copy.indexOf('"function":"tw_write"')<copy.indexOf("buffer.copy_range")&&blocks.ready.includes('ready_at:u64 = const() {"value":0}')&&blocks.ready.includes('"function":"tw_write"'),"initial invalidation and last commit word");
+const hex=b=>Array.from(b,x=>x.toString(16).padStart(2,"0")).join("");
+function bytes(x,n){if(typeof x!=="string"||x.length!==n*2||!/^[0-9a-f]*$/.test(x))throw Error("complete hex extent");return Uint8Array.from(x.match(/../g)||[],v=>parseInt(v,16));}
+const seed=Uint8Array.from({length:1960},(_,i)=>(73*i+29)&255),outcomes=[{},{}],MAX=(1n<<64n)-1n;
+let stores=0,accepted=0;const coverage={};
+for(const row of F.cases){
+ const id=row.id,a=bytes(row.input.authority_hex,1960),r=bytes(row.input.request_hex,304),before=bytes(row.input.initial_output_hex,1960),e=row.expected_reference.rearm_plan,after=bytes(e.output_hex,1960);
+ const statuses=[row.expected_reference.owner_check.status,e.status];
+ need(hex(before)===hex(seed),id+" complete output seed");
+ need(eq(row.execution,{hia_executed:false,source_observation:null}),id+" explicit expectation only");
+ for(let n=0;n<2;n++){const v=statuses[n];need(typeof v==="string"&&/^(0|[1-9][0-9]*)$/.test(v)&&BigInt(v)<=MAX,id+" exact u64 status "+n);outcomes[n][v]=(outcomes[n][v]||0)+1;}
+ const segments=[],push=(at,data)=>segments.push({at,data});
+ if(e.status==="0"){
+  accepted++;push(0,new Uint8Array(8));push(8,a.subarray(8));push(856,new Uint8Array(120));push(1360,new Uint8Array(384));
+  push(480,r.subarray(144,304));push(1872,a.subarray(768,856));for(const o of offsets)push(o,after.subarray(o,o+8));push(0,after.subarray(0,8));
+  need(segments.length===54,id+" exact54 segments");
+ }else need(hex(after)===hex(before),id+" full refusal output unchanged");
+ const replay=new Uint8Array(before);let count=0;
+ for(const {at,data}of segments){if(at<0||at+data.length>replay.length)throw Error("segment extent");replay.set(data,at);count+=data.length;}
+ need(hex(replay)===hex(after),id+" schedule full-output reconstruction");
+ need(e.writes===count&&count===(e.status==="0"?3096:0),id+" complete counted byte stores");
+ need(e.physical_reclamation_proved===false,id+" logical result boundary");
+ coverage[row.coverage]=(coverage[row.coverage]||0)+1;stores+=count;
+ rows.push({ordinal:row.ordinal,id,statuses,segments:segments.length,planned_stores:count,expected_output_identity:I.identity(after),subject_executed:false});
+}
+need(eq(outcomes[0],{"0":28,"18446744073709551611":6}),"28check accepts/6refusals");
+need(eq(outcomes[1],{"0":13,"18446744073709551605":8,"18446744073709551541":1,"18446744073709551594":4,"18446744073709551611":6,"18446744073709551502":2}),"13plan accepts/21exact refusals");
+need(accepted===13&&stores===40248,"13times3096 yields40248 planned stores");
+need(eq(coverage,{aggregate_boundary_gap_probe:22,supporting_boundary_probe:12}),"22gap/12support coverage");
+need(T.author_checker.includes("PURE_REFERENCE_PASS_SUBJECT_NOT_EXECUTED")&&T.author_checker.includes("hia_executions:0,vm_executions:0,compiler_executions:0,h_calls:0"),"fixture checker distinct from SOURCE execution");
+return {schema:"heptakernel.task-aggregate-boundary-driver.independent-static-review.v1",
+ status:"NO_CONCRETE_PREEXECUTION_BLOCKER_IN_REVIEWED_SCOPE",checks:records.length,check_records:records,helpers,case_results:rows,
+ input_identities:Object.keys(P).map(role=>({role,identity:I.identity(T[role])})),planned:{parses:1,calls:68,returns:68,stores:40248},
+ scope:"Complete new driver; ten complete parent helper bodies; fixed VM interface/budgets; full34 fixture-to-store mapping; text-only47 source destination extraction. No execution of Python/HIA/VM or the fixture reference.",
+ limits:["Blank separator changes are recorded separately from identical function bodies.","No new independent source-load order or cross-list memory/loan order proof.","Fixed fixture expectations remain expectations; future actual SOURCE and original records are required."],
+ H:0,Python_executions:0,HIA_executions:0,VM_executions:0,main_writes:0};
+}

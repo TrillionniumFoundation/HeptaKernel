@@ -1,6 +1,6 @@
 function prepareAggregateIndependentRawReplay(T,I,actualBinding){
  "use strict";
- const codePins={"math":"96ee9bb667c7ac7162e8863df6148e9b4e6ed711","reader":"970bc8ef1d8746115b5f4e459d9a85ff01abfe3c","spec":"99bab83caccbf98507ae6f9ac5c9fad80947a435","stream":"d5e859eed14b8d19bd41cf62cbe86729d8eddfc6","framer":"0f879ed57f82fa17e40e4167be38ae6d8a8f9582","gzip_callback":"46a689dd3d95b7c653dda544dbde899159814eb8","jssha":"65dc584be7ff14356dd2a9936c37605141b28283","pako":"e1bfb8f41b13481aee59177aa305b237ba7c296a"};
+ const codePins={"math":"96ee9bb667c7ac7162e8863df6148e9b4e6ed711","reader":"de38c5fa1b5bdffaf202c31922059bdfadaefc06","spec":"99bab83caccbf98507ae6f9ac5c9fad80947a435","stream":"d5e859eed14b8d19bd41cf62cbe86729d8eddfc6","framer":"0f879ed57f82fa17e40e4167be38ae6d8a8f9582","gzip_callback":"46a689dd3d95b7c653dda544dbde899159814eb8","jssha":"65dc584be7ff14356dd2a9936c37605141b28283","pako":"e1bfb8f41b13481aee59177aa305b237ba7c296a"};
  for(const [role,git] of Object.entries(codePins))if(typeof T[role]!=="string"||I.gitBlob(T[role])!==git)throw Error("exact frozen data-reader dependency "+role);
  const M=eval("("+T.math+")")(I),spec=JSON.parse(T.spec);
  M.need(actualBinding&&actualBinding.schema==="heptakernel.aggregate-actual-original-data-binding.v1","future actual binding is required, not a static synthetic report");
