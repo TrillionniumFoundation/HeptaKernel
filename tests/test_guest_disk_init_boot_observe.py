@@ -46,6 +46,7 @@ BOOT_TABLES = "boot_tables_ready"
 BOOT_RECORDS = "boot_records_verified"
 EARLY_RECORDS = "early_records_site"
 BOOT_ARGUMENTS = "bootflow_words"
+TRAP_STUBS = "trap_stubs_start"
 BRIDGE = "native_disk_init_usercopy_frame"
 FRAME_OBSERVER = "native_disk_init_callback_observe"
 DISPATCH = "native_disk_init_callback_dispatch"
@@ -942,6 +943,21 @@ def callback_exit_trace(s):
     ])
 
 
+def trap_trace(s):
+    # UD2 enters IST1 from CPL3. The processor deposits five 64-bit
+    # words. The vector stub supplies the missing error and the vector.
+    controls = dict(CR0=0x80010011, CR2=0, CR3=s["pml4"], CR4=0x20)
+    stub, top = s["trap_6"], s["fault_top"]
+    rows = [("", dict(RIP=stub, RSP=top - 40, **controls))]
+    if "ud2" in s.get("_trace_one_instruction", ()):
+        # With a contiguous trap filter, single-instruction TCG also
+        # reports the second push and the near jump. Verify both stacks.
+        rows.extend([("", dict(RIP=stub + 2, RSP=top - 48, **controls)),
+                     ("", dict(RIP=stub + 4, RSP=top - 56, **controls))])
+    rows.append(("", dict(RIP=s["fatal_trap"], RSP=top - 56, **controls)))
+    return rows
+
+
 def fault_trace(s):
     frame = s["fault_top"] - 208
     before = frame - (16 + 624 if FAULTCALL in s else 0)
@@ -994,6 +1010,9 @@ def trace_points(symbols, case=None):
     if CALLBACK_EXIT in symbols:
         points.extend(dict.fromkeys(expected["RIP"] for _, expected in
                                     callback_resume_trace(symbols) + callback_exit_trace(symbols)))
+    if TRAP_STUBS in symbols:
+        points.extend(symbols[f"trap_{i}"] for i in range(256))
+        points.append(symbols["fatal_trap"])
     if FAULT_CAPTURE in symbols:
         # The frame and control copies use the same private entry.
         points.extend(dict.fromkeys(expected["RIP"] for _, expected in fault_trace(symbols)))
@@ -1117,6 +1136,8 @@ def check_trace(text, symbols, case, *, stack_page=None, board="pc"):
         if case == RESUME:
             boundaries.extend(callback_resume_trace(symbols))
         boundaries.extend(callback_exit_trace(symbols))
+    if TRAP_STUBS in symbols and case == "ud2":
+        boundaries.extend(trap_trace(symbols))
     if FAULTCALL in symbols and case == "ud2":
         initial, *rest = stop_trace(symbols, case)
         boundaries.extend([initial, *fault_trace(symbols), *rest])
@@ -1180,6 +1201,18 @@ def check_snapshot(case, state, cpu, symbols, record):
             re.findall(r"\bRIP=([0-9a-f]+)", cpu, re.I) == [f"{halt:016x}"], "unexpected halt")
 
 
+def trace_filter(symbols, case):
+    points = trace_points(symbols, case)
+    if TRAP_STUBS not in symbols:
+        return ",".join(f"0x{x:x}+1" for x in points)
+    # QEMU tests each filter on each translation block. One contiguous
+    # range covers all 256 entries, their interiors and the capture entry.
+    first, last = symbols[TRAP_STUBS], symbols["fatal_trap"]
+    spans = [f"0x{x:x}+1" for x in points if x < first or x > last]
+    spans.append(f"0x{first:x}+{last + 1 - first}")
+    return ",".join(spans)
+
+
 def command(qemu, board, kernel, folder, symbols, fd, case=None):
     args = qemu_args(qemu, board, kernel, folder / "ext2.img")
     if case in LOW_MEMORY:
@@ -1190,13 +1223,15 @@ def command(qemu, board, kernel, folder, symbols, fd, case=None):
         # a one-instruction block and keep every trace and state check.
         args[args.index("tcg")] = "tcg,one-insn-per-tb=on"
     args += ["-chardev", "socket,id=qmp,fd=" + str(fd), "-mon", "chardev=qmp,mode=control",
-             "-d", "exec,cpu,nochain", "-dfilter", ",".join(f"0x{x:x}+1" for x in trace_points(symbols, case)),
+             "-d", "exec,cpu,nochain", "-dfilter", trace_filter(symbols, case),
              "-D", str(folder / "trace.log")]
-    if any(name in symbols for name in (RESOURCES, DESCRIPTOR, SNAPSHOT, ANON, CAPTURE, EXEC, OUTCOME)):
-        # The shared-stop image puts a long disk block on the Q35 timer
-        # boundary at one ns/instruction. Use a fixed two ns per instruction
-        # for this image. Keep every recorded translation block in the trace.
-        shift = 1 if FAULTCALL in symbols or symbols.get("_trace_two_ns") else 0
+    if any(name in symbols for name in (RESOURCES, DESCRIPTOR, SNAPSHOT, ANON, CAPTURE, EXEC, OUTCOME, TRAP_STUBS)):
+        # Keep scheduled timer ticks clear of the disk block on Q35 and
+        # the PC page allocator. Trace every recorded translation block,
+        # including any repeated one, at a fixed rate for the whole profile.
+        shift = 1 if symbols.get("_trace_two_ns") else 0
+        if FAULTCALL in symbols:
+            shift = 4 if TRAP_STUBS in symbols else 1
         args += ["-icount", f"shift={shift},align=off,sleep=on"]
     return args
 
@@ -1572,6 +1607,12 @@ def checked_symbols(build):
                 arguments.metadata(build, symbols) == report["boot_arguments"] and
                 arguments.bind(parsed, symbols) == report["boot_arguments"]["data_sha256"],
                 "linked boot arguments differ")
+    require((TRAP_STUBS in symbols) == ("trap_stubs" in report) == (build / "trap-stubs.bin").is_file(),
+            "trap entry profile differs")
+    if TRAP_STUBS in symbols:
+        import disk_init_trap_stubs as stubs
+        require(BOOT_RECORDS in symbols and report["trap_stubs"] == stubs.metadata(build) and
+                stubs.bind(parsed, symbols) == report["trap_stubs"]["data_sha256"], "linked trap stubs differ")
     initialized = EARLY_RECORDS in symbols
     require(initialized == ("initialized_bytes" in report.get("early_start", {})) and
             (not initialized or EARLY_START in symbols), "early record profile differs")
@@ -2095,10 +2136,12 @@ def checked_symbols(build):
         symbols["_trace_one_instruction"] = ("getpid-exit",)
     if "boot_arguments" in report and report.get("file_operations", {}).get("profile") == "page_locks":
         symbols["_trace_one_instruction"] = ("exit",)
-    # PC trap return in the mbind image crosses a TCG budget refill.
-    if ("boot_arguments" in report and "trap_stubs" not in report and
-            report.get("file_operations", {}).get("profile") == "mbind"):
+    # PC and Q35 trap return in the mbind image crosses a TCG budget refill.
+    if "boot_arguments" in report and report.get("file_operations", {}).get("profile") == "mbind":
         symbols["_trace_one_instruction"] = ("ud2",)
+        if "trap_stubs" in report and "vector_words" not in report.get("bootflow", {}):
+            # Disk completion timing can move the refill to another loader return.
+            symbols["_trace_one_instruction"] = (*EXPECTED, MISSING, MISSING_VFS, SHORT, RESUME)
     if initialized and report.get("file_operations", {}).get("profile") == "process_vm":
         # Q35 crosses a TCG refill at a tracked return with live startup writes.
         # Preserve the strict raw count by using single-instruction blocks.
@@ -2145,6 +2188,11 @@ def main():
     result = dict(status="PASS", image_sha256=digest(kernel), qemu_sha256=digest(qemu),
                   boots=len(rows), native_calls=sum(len(row["boundaries"]) // 2 for row in rows),
                   cases=rows, full_linux_acceptance="HOLD")
+    if TRAP_STUBS in symbols:
+        # The jump to fatal_trap is an exception path, outside the call count.
+        entries = sum(case == "ud2" for _, case in cases)
+        result["trap_entries"] = entries
+        result["native_calls"] -= entries * (len(trap_trace(symbols)) // 2)
     if args.replay:
         require(result == saved, "campaign report differs")
     else:

@@ -63,7 +63,8 @@ def controls(args):
                              ingress=guest.INGRESS in cls.symbols, bootstrap=guest.BOOT_TABLES in cls.symbols,
                              boot_records=guest.BOOT_RECORDS in cls.symbols,
                              early_records=guest.EARLY_RECORDS in cls.symbols,
-                             boot_arguments=guest.BOOT_ARGUMENTS in cls.symbols)
+                             boot_arguments=guest.BOOT_ARGUMENTS in cls.symbols,
+                             trap_stubs=guest.TRAP_STUBS in cls.symbols)
             cls.callback_start = guest.FRAMECALL if cls.flags["framecall"] else guest.CALLBACK_EXIT
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
@@ -141,6 +142,46 @@ def controls(args):
                         changed[field] += 8
                         with self.assertRaises(ValueError):
                             bind_transport(self.image, changed, self.base, True, **self.flags)
+
+        def test_trap_stubs(self):
+            if not self.flags["trap_stubs"]:
+                return
+            import disk_init_trap_stubs as stubs
+            s = self.symbols
+            self.assertEqual(stubs.bind(self.image, s), stubs.DATA_SHA)
+            with self.assertRaises(ValueError):
+                bind_transport(self.image, s, self.base, True, **{**self.flags, "trap_stubs": False})
+            for name in (*stubs.VECTORS, stubs.MARKER, "fatal_trap"):
+                with self.subTest(trap_label=name), self.assertRaises(ValueError):
+                    stubs.bind(self.image, {**s, name: s[name] + 1})
+            image = deepcopy(self.image)
+            section = image["sections"][".text"]
+            data = bytearray(section["data"])
+            start = s[stubs.MARKER] - section["address"]
+            for index in range(start, start + stubs.CODE):
+                data[index] ^= 1
+                section["data"] = bytes(data)
+                with self.subTest(trap_byte=index - start), self.assertRaises(ValueError):
+                    stubs.bind(image, s)
+                data[index] ^= 1
+
+            trace = (args.output / "pc-ud2/trace.log").read_text()
+            guest.check_trace(trace, s, "ud2", stack_page=self.stack_page)
+            blocks = list(guest.TRACE.finditer(trace))
+            for _, expected in guest.trap_trace(s):
+                index, = [i for i, m in enumerate(blocks) if int(m[3], 16) == expected["RIP"]]
+                first = blocks[index].start()
+                last = blocks[index + 1].start() if index + 1 < len(blocks) else len(trace)
+                with self.assertRaises(ValueError):
+                    guest.check_trace(trace[:first] + trace[last:], s, "ud2", stack_page=self.stack_page)
+                for field, value in expected.items():
+                    width = 8 if field in ("CR0", "CR4") else 16
+                    old = f"{field}={value:0{width}x}"
+                    new = f"{field}={value ^ 1:0{width}x}"
+                    changed = trace[:first] + trace[first:last].replace(old, new, 1) + trace[last:]
+                    self.assertNotEqual(changed, trace)
+                    with self.subTest(trap_address=expected["RIP"], field=field), self.assertRaises(ValueError):
+                        guest.check_trace(changed, s, "ud2", stack_page=self.stack_page)
 
         def test_boot_arguments(self):
             if not self.flags["boot_arguments"]:
