@@ -138,3 +138,24 @@ false`, and whole-Linux acceptance `HOLD`. Vectored and ioctl consumers, static
 refusal variants, remaining current-workflow targets, initial six-frame
 release, general supervisor fault recovery, scheduler/SMP and default promotion
 remain separate obligations.
+
+## Actual runtime102 result, 2026-12-26
+
+The complete twenty-case campaign passed on the unchanged 102-object runtime:
+all original `pc`/`q35` fstat, positional I/O, stat, pathname and frozen-open
+cases, with 670 syscalls, 670 completed returns, 198 errno results and 39,132
+native copied bytes. Whole-state comparisons covered 491,520 initial-frame,
+245,760 anonymous-physical and 107,200 return-register bytes. Saved replay
+passed for all twenty cases and sixty retained anonymous frames, adding zero
+guest, compiler or native-host executions.
+
+The sole authoritative `ai395` job `1a2b4719e56-d253-35426` exited zero after
+343.96812012400187 seconds from adapter commit
+`db112b8f6e83f18fd5a9e77be03ea4722651f8e6`. Its complete 14,467,330-byte
+aggregate has SHA-256
+`8c75edeeb01f190e0762946143304724edc651077900623e4163edda46dc615b`.
+Exact launch, final process state, all twenty case identities and counters,
+source bindings, complete small logs and replay receipt are published in
+[`validation/runtime102-owned20-20261226`](../validation/runtime102-owned20-20261226/README.md).
+The full original corpus remains on `ai395`; none of the broader acceptance
+gates is promoted by this result.

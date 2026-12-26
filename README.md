@@ -14,17 +14,19 @@ remain unfinished.
 
 ## Current execution frontier — 2026-12-26
 
-The fault-controls runtime102 candidate now has four completed guest campaigns
-on one exact image: 74 PC/Q35 boots, 2,524 syscalls, 2,514 returns and ten
-nonreturning terminal calls. They cover thirteen original targets in the
+The fault-controls runtime102 candidate now has six completed guest campaigns
+on one exact image: 134 PC/Q35 boots, 4,506 syscalls, 4,496 returns and ten
+nonreturning terminal calls. They cover twenty-three original targets in the
 current 83-target workflow. Original observers, exact source/image roles,
 durable process completion and complete saved observations are retained.
 
-The separate integrated terminal-release v2 fixture executes the final quiet
-admission and lease release in native HIA after the real IRQ/IRET path. Both
-PC and Q35 pass dirty-admission refusal, healthy release and stale refusal;
-its complete 109-member raw archive is committed. Task storage stays
-permanent, and default runtime adoption and physical reclamation remain open.
+The separate terminal-teardown v3 fixture executes interrupt-source quiescence,
+callback and all 256 IDT-gate detachments in native HIA, then retains the v2
+quiet-admission and lease-release transaction after the real IRQ/IRET path.
+Both PC and Q35 pass parameter refusals and successful teardown, dirty-admission
+refusal, healthy release and stale refusal. Its complete 124-member raw archive
+is committed. Task storage stays permanent; loaded-IDTR admission within HIA,
+default runtime adoption and physical reclamation remain integration work.
 
 See the [current progress and remaining integration boundaries](docs/full-hia-rewrite-progress-20261226.md)
 and [exact target/evidence snapshot](validation/runtime102-frontier-20261226/snapshot.json).

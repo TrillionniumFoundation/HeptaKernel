@@ -152,3 +152,22 @@ Only a complete successful campaign and saved replay may set
 false`, and whole-Linux acceptance `HOLD`. Remaining workflow targets, static
 refusal variants, initial six-frame release, general ioctl/execve and supervisor
 fault recovery, scheduler/SMP and default promotion remain separate gates.
+
+## Actual runtime102 result, 2026-12-26
+
+All forty original iovec, positional vector, positional vector v2, FIONREAD and
+ioctl close-on-exec cases passed on `pc` and `q35` with the unchanged 102-object
+runtime. Actual observations contain 1,312 syscalls, 1,312 completed returns,
+302 errno results and 28,060 native copied bytes. The original saved-observer
+replay passed for forty cases and 250 anonymous physical frames. The complete
+retained Linux host/PC/Q35 reference was reverified, with zero new Linux boots.
+
+The only authoritative `ai395` job `1a2b47a8d58-d253-35634` exited zero after
+363.3868182929873 seconds from adapter commit
+`34356998cb70fa642c8cd7e69915f76a5cb60c84`. Its 33,288,948-byte aggregate has
+SHA-256 `a6c628a87a6933f00f32e9f1931b0e773dcd50d3cf04ac7b81e3fd6f10d2a10a`.
+Exact launch, all forty case identities and counts, complete small logs, source
+bindings, authoritative final process state and replay receipt are retained in
+[`validation/runtime102-vector40-20261226`](../validation/runtime102-vector40-20261226/README.md).
+The original artifact corpus stays on `ai395`. Broader acceptance gates remain
+false and whole-Linux acceptance remains `HOLD`.
