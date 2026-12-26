@@ -97,7 +97,8 @@ def inventory(profile):
             for name, fn in workloads("flock" if includes(profile, "context") else selection).items():
                 families[name] = SimpleNamespace(workload=fn)
             if includes(profile, "shrink"):
-                current = workloads("memfd_write" if includes(profile, "write") else "memfd_shrink")
+                last = "memfd_grow" if includes(profile, "grow") else "memfd_write" if includes(profile, "write") else "memfd_shrink"
+                current = workloads(last)
                 for name in matrix.FILE_COUNTS:
                     if name in current:
                         families[name] = SimpleNamespace(workload=current[name])
@@ -139,11 +140,12 @@ EXPECTED = {"compat": (104, 27, 84, 462, 44159, 4924),
             "shrink": (118, 9, 558, 2500, 174934, 41471),
             "entry": (119, 8, 570, 2500, 174934, 41471),
             "write": (119, 8, 570, 2574, 176703, 42335),
-            "fetch": (119, 8, 592, 2574, 176703, 42335)}
+            "fetch": (119, 8, 592, 2574, 176703, 42335),
+            "grow": (119, 8, 592, 2656, 178614, 43301)}
 USER_COPY = {"compat": None, "access": "access", "snapshot": "access", "select": "openat2",
              "exec": "openat2", "stop": "statfs", "context": "sigmask", "loader": "signal-wait", "pages": "signal-wait",
              "snapcall": "signal-wait", "request": "signal-wait", "utimes": "signal-wait",
-             "xattr": "signal-wait", "launch": "signal-wait", "fault": "signal-wait", "ofd": "signal-wait", "callback": "signal-wait", "frame": "signal-wait", "observe": "signal-wait", "prepare": "signal-wait", "fdquery": "signal-wait", "ram": "signal-wait", "admit": "signal-wait", "route": "signal-wait", "shrink": "signal-wait", "entry": "signal-wait", "write": "signal-wait", "fetch": "signal-wait"}
+             "xattr": "signal-wait", "launch": "signal-wait", "fault": "signal-wait", "ofd": "signal-wait", "callback": "signal-wait", "frame": "signal-wait", "observe": "signal-wait", "prepare": "signal-wait", "fdquery": "signal-wait", "ram": "signal-wait", "admit": "signal-wait", "route": "signal-wait", "shrink": "signal-wait", "entry": "signal-wait", "write": "signal-wait", "fetch": "signal-wait", "grow": "signal-wait"}
 
 
 # Each named campaign retains the preceding boot and user workloads.
@@ -226,7 +228,7 @@ def verify(raw, build, wrapper, profile="compat", volume=None):
             and ("file_operations" in report["link"]) == includes(profile, "pages")
             and report["link"].get("timer_handoff", {}).get("fixed_roots", False) == includes(profile, "pages")
             and report["link"]["boot_resources"].get("reads_snapshot", False) == includes(profile, "snapcall")
-            and report["link"].get("file_operations", {}).get("profile") == {"snapcall": "tmpfile", "request": "hardlinks", "utimes": "utimes", "xattr": "xattr", "launch": "xattrat", "fault": "xattrat", "ofd": "ofd_locks", "callback": "posix_locks", "frame": "fcntl_owner", "observe": "file_status", "prepare": "nonblock_open", "fdquery": "fd_queries", "ram": "ram_advice", "admit": "ram_advice", "route": "metadata_route", "shrink": "memfd_shrink", "entry": "memfd_shrink", "write": "memfd_write", "fetch": "memfd_write"}.get(profile)
+            and report["link"].get("file_operations", {}).get("profile") == {"snapcall": "tmpfile", "request": "hardlinks", "utimes": "utimes", "xattr": "xattr", "launch": "xattrat", "fault": "xattrat", "ofd": "ofd_locks", "callback": "posix_locks", "frame": "fcntl_owner", "observe": "file_status", "prepare": "nonblock_open", "fdquery": "fd_queries", "ram": "ram_advice", "admit": "ram_advice", "route": "metadata_route", "shrink": "memfd_shrink", "entry": "memfd_shrink", "write": "memfd_write", "fetch": "memfd_write", "grow": "memfd_grow"}.get(profile)
             and ("compact_fetch" in report["link"].get("exec_result", {})) == includes(profile, "fetch")
             and ("user_entry" in report["link"]) == includes(profile, "entry")
             and ("descriptor_admit" in report["link"]) == includes(profile, "admit")
