@@ -1,0 +1,163 @@
+  priority:bool = call(n) {"function":"priority_call"}
+  ordinary:bool = bool.or(prior_claim,ram_claim)
+  claim:bool = bool.or(ordinary,priority)
+  pr_handle:bool = call(dn) {"function":"priority_call"}
+  branch pr_handle priority(dc,dn) previous_call(du,dc,dn)
+block priority(pr_task:mutbuf,pr_nr:u64)
+  priority_rc:u64 = call(pr_task,pr_nr) {"function":"priority_apply"}
+  ret(priority_rc)
+block previous_call(pu:mutbuf,pc:mutbuf,pn:u64)
+  other:u64 = call(pu,pc,pn) {"function":"before_ofd"}
+fn priority_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  get:u64 = const() {"value":140}
+  set:u64 = const() {"value":141}
+  io_set:u64 = const() {"value":251}
+  io_get:u64 = const() {"value":252}
+  a:bool = compare.eq(n,get)
+  b:bool = compare.eq(n,set)
+  x:bool = compare.eq(n,io_set)
+  y:bool = compare.eq(n,io_get)
+  nice:bool = bool.or(a,b)
+  io:bool = bool.or(x,y)
+  own:bool = bool.or(nice,io)
+  ret(own)
+end
+fn priority_ioprio(level:u64) -> (u64) effects() entry(start)
+block start(level:u64)
+  classes:u64 = const() {"value":57344}
+  class:u64 = bit.and(level,classes)
+  rt:u64 = const() {"value":8192}
+  be:u64 = const() {"value":16384}
+  idle:u64 = const() {"value":24576}
+  realtime:bool = compare.eq(class,rt)
+  best_effort:bool = compare.eq(class,be)
+  deferred:bool = compare.eq(class,idle)
+  normal:bool = bool.or(best_effort,deferred)
+  zero:u64 = const() {"value":0}
+  no_class:bool = compare.eq(class,zero)
+  bits:u64 = const() {"value":7}
+  data:u64 = bit.and(level,bits)
+  unset:bool = compare.eq(data,zero)
+  inherited:bool = bool.and(no_class,unset)
+  allowed:bool = bool.or(normal,inherited)
+  eperm:u64 = const() {"value":18446744073709551615}
+  einval:u64 = const() {"value":18446744073709551594}
+  error:u64 = select(realtime,eperm,einval)
+  result:u64 = select(allowed,zero,error)
+  ret(result)
+end
+fn priority_effective(nice:u64) -> (u64) effects() entry(start)
+block start(nice:u64)
+  five:u64 = const() {"value":5}
+  ten:u64 = const() {"value":10}
+  fifteen:u64 = const() {"value":15}
+  lower:bool = compare.lt(nice,five)
+  middle:bool = compare.lt(nice,ten)
+  higher:bool = compare.lt(nice,fifteen)
+  be4:u64 = const() {"value":16388}
+  be5:u64 = const() {"value":16389}
+  be6:u64 = const() {"value":16390}
+  be7:u64 = const() {"value":16391}
+  first:u64 = select(lower,be4,be5)
+  last:u64 = select(higher,be6,be7)
+  inherited:u64 = select(middle,first,last)
+  ret(inherited)
+end
+fn priority_apply(c:mutbuf,n:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,n:u64)
+  rdi:usize = const() {"value":79160}
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  raw_which:u64 = call(c,rdi) {"function":"uc_frame_read_frame"}
+  raw_who:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  raw_arg:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  mask:u64 = const() {"value":4294967295}
+  which:u64 = bit.and(raw_which,mask)
+  who:u64 = bit.and(raw_who,mask)
+  arg:u64 = bit.and(raw_arg,mask)
+  ioset:u64 = const() {"value":251}
+  io:bool = compare.ge(n,ioset)
+  writing:bool = compare.eq(n,ioset)
+  short:u64 = const() {"value":65535}
+  value:u64 = bit.and(arg,short)
+  rating:u64 = call(value) {"function":"priority_ioprio"}
+  zero:u64 = const() {"value":0}
+  rc:u64 = select(writing,rating,zero)
+  good:bool = compare.eq(rc,zero)
+  one:u64 = const() {"value":1}
+  first:u64 = select(io,one,zero)
+  scope:u64 = int.sub.wrap(which,first)
+  request:u64 = select(io,value,arg)
+  branch good target(c,n,io,scope,who,request) error(rc)
+block target(tc:mutbuf,tn:u64,ti:bool,ts:u64,tw:u64,tr:u64)
+  user:u64 = const() {"value":2}
+  recognized:bool = compare.le(ts,user)
+  by_user:bool = compare.eq(ts,user)
+  uid:u64 = const() {"value":0}
+  pid:u64 = const() {"value":1}
+  last:u64 = select(by_user,uid,pid)
+  found:bool = compare.le(tw,last)
+  esrch:u64 = const() {"value":18446744073709551613}
+  einval:u64 = const() {"value":18446744073709551594}
+  missing:u64 = select(recognized,esrch,einval)
+  live:bool = bool.and(recognized,found)
+  raw:bool = compare.eq(ts,uid)
+  branch live state(tc,tn,ti,tr,raw) error(missing)
+block state(sc:mutbuf,sn:u64,si:bool,sr:u64,sw:bool)
+  nice_at:usize = const() {"value":122320}
+  nice:u64 = call(sc,nice_at) {"function":"uc_frame_read_frame"}
+  max:u64 = const() {"value":19}
+  valid:bool = compare.le(nice,max)
+  branch valid choose(sc,sn,si,sr,sw,nice_at,nice) corrupt()
+block choose(cc:mutbuf,cn:u64,ci:bool,cr:u64,cw:bool,ca:usize,cv:u64)
+  branch ci device(cc,cn,cr,cw,cv) scheduler(cc,cn,cr,ca,cv)
+block scheduler(kc:mutbuf,kn:u64,kr:u64,ka:usize,kv:u64)
+  get:u64 = const() {"value":140}
+  read:bool = compare.eq(kn,get)
+  twenty:u64 = const() {"value":20}
+  result:u64 = int.sub.wrap(twenty,kv)
+  branch read done(result) adjust(kc,kr,ka,kv)
+block adjust(ac:mutbuf,ar:u64,aa:usize,av:u64)
+  sign:u64 = const() {"value":2147483648}
+  positive:bool = compare.lt(ar,sign)
+  limit:u64 = const() {"value":19}
+  fits:bool = compare.le(ar,limit)
+  desired:u64 = select(fits,ar,limit)
+  permitted:bool = compare.ge(desired,av)
+  authorized:bool = bool.and(positive,permitted)
+  eacces:u64 = const() {"value":18446744073709551603}
+  branch authorized save(ac,aa,desired) error(eacces)
+block device(dc:mutbuf,dn:u64,dr:u64,dw:bool,dv:u64)
+  at:usize = const() {"value":122328}
+  prior:u64 = call(dc,at) {"function":"uc_frame_read_frame"}
+  ceiling:u64 = const() {"value":32767}
+  bounded:bool = compare.le(prior,ceiling)
+  check:u64 = call(prior) {"function":"priority_ioprio"}
+  ok:u64 = const() {"value":0}
+  admitted:bool = compare.eq(check,ok)
+  healthy:bool = bool.and(admitted,bounded)
+  branch healthy service(dc,dn,dr,dw,dv,at,prior) corrupt()
+block service(bc:mutbuf,bn:u64,br:u64,bw:bool,bv:u64,ba:usize,bp:u64)
+  set:u64 = const() {"value":251}
+  write:bool = compare.eq(bn,set)
+  branch write save(bc,ba,br) query(bw,bv,bp)
+block query(qw:bool,qv:u64,qp:u64)
+  threshold:u64 = const() {"value":8192}
+  defined:bool = compare.ge(qp,threshold)
+  explicit:bool = bool.or(qw,defined)
+  fallback:u64 = call(qv) {"function":"priority_effective"}
+  answer:u64 = select(explicit,qp,fallback)
+  ret(answer)
+block save(wc:mutbuf,wa:usize,wv:u64)
+  saved:u32 = call(wc,wa,wv) {"function":"uc_frame_write_word"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+block error(code:u64)
+  ret(code)
+block done(answer_rc:u64)
+  ret(answer_rc)
+end
