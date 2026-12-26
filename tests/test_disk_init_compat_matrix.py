@@ -4,6 +4,7 @@
 import argparse
 import importlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -93,7 +94,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "file_attr_path": (5841, 675),
                "listmount": (8786, 159),
                "statmount": (6628, 330),
-               "listns": (11797, 318)}
+               "listns": (11797, 318),
+               "file_handle": (11031, 534)}
 
 
 def extra_programs(selection):
@@ -695,8 +697,10 @@ def host(library, extra, volume, file_profile=None):
                             option = "--linux-child-linkat"
                         if name == "nonblock_open" and created:
                             option = "--linux-child-created"
+                        # File handle layout belongs to the selected Linux filesystem.
+                        env = dict(os.environ, TMPDIR=str(volume.resolve(strict=True))) if name == "file_handle" else None
                         refs = int(subprocess.check_output([sys.executable, "-I", "-S", "-B", module.__file__,
-                                                            option, library], timeout=150))
+                                                            option, library], env=env, timeout=150))
                         require(refs == FILE_COUNTS[name][1], "file Linux coverage differs")
                         checks["linux_checks"][name] = refs
                 for name in ("sigmask", "signal-wait"):
