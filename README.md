@@ -12,6 +12,14 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 248 — Actual caller registration and single handoff
+
+An isolated copy of the real boot/IRQ caller now binds HIA registration, exact initial lease and cooperating mutation to concrete BSS and stack symbols. It retains the held token across callback return and quarantines later transactions while terminal lifetime remains open.
+
+Root matched complete author and independent static results. The EOI model defect is corrected with all63 original inputs unchanged. The assembly candidate is unexecuted; default caller and terminal remain unchanged.
+
+See [caller contract](docs/X86_OWNER_LEASE_CALLER_V1.md), [qualification](compatibility/x86-owner-lease-caller-v1-static-qualification.json) and [replay material](validation/x86-owner-lease-caller-v1/checkpoint-248/REPLAY.md). HIA-only selection and a next-IRQ observation path are the next source steps.
+
 ## Checkpoint 247 — Cooperating HIA owner mutations
 
 The new f25 entry performs park, take and owner publication under an exact held registration token. Its outcomes distinguish ordinary refusal, partial transfer without this call's publication, and failure after publication. All twenty-five parent functions are retained; no lease release is added.

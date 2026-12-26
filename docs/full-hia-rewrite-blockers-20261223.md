@@ -1717,3 +1717,13 @@ Root's complete author and independent results match: 5,109 author checks, 14,71
 Actual/default caller connection, physical allocation ownership, stable frame lifetime, exclusion/cooperation of other writers and final IRET handoff remain open. Existing Linux gate, syscall and source-family states are unchanged.
 
 Evidence: [row map](../validation/x86-owner-leased-mutation-v1/checkpoint-247/row-map.json), [root result](../validation/x86-owner-leased-mutation-v1/checkpoint-247/root-result.json), [replay guide](../validation/x86-owner-leased-mutation-v1/checkpoint-247/REPLAY.md).
+
+## Checkpoint 248 — Concrete registration and held handoff
+
+The isolated actual caller binds real R80/E8/triad/guarded stacks to f19, acquires exact epoch2 to3, selects the old-generation cell and physical frame, then calls f25. Nonzero results quarantine partial state. EOI status is separate, held token crosses RET, and the next callback refuses before further acquisition or owner read.
+
+Root matched all1,550 author and3,638 independent checks. All63 inputs remain; three old EOI-model last_status fields are corrected and separate EOI fields added. Complete parent inversion and752 conditional BSS placements are checked. Assembly/default paths outside this isolated addition are preserved.
+
+Terminal checks, pops and IRET still follow callback RET. Completion, lease release, physical lifetime, sustained scheduling and default adoption remain open. Kernel selectors are not user selectors. No execution or full Linux gate credit is claimed.
+
+Evidence: [row map](../validation/x86-owner-lease-caller-v1/checkpoint-248/row-map.json), [root result](../validation/x86-owner-lease-caller-v1/checkpoint-248/root-result.json), [replay guide](../validation/x86-owner-lease-caller-v1/checkpoint-248/REPLAY.md).

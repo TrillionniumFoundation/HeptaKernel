@@ -1,0 +1,44 @@
+(function ownerLeaseCallerReference(input,mutate){
+"use strict";
+const U=(1n<<64n)-1n;
+const u=x=>{if(typeof x!=="string"||!/^(0|[1-9][0-9]*)$/.test(x)||BigInt(x)>U)throw Error("full canonical u64");return BigInt(x);};
+const a=input.registration_words.map(u),T=input.triad_words.map(u),hw=Object.fromEntries(Object.entries(input.hardware).map(([n,v])=>[n,u(v)]));
+if(a.length!==10||T.length!==3)throw Error("fixed registration/triad");
+let E=u(input.epoch),phase=u(input.phase),free=u(input.expected_free),held=0n,last=u(input.last_status),eoi=0n,eoiWritten=false,prior=null,cell=null,selected=null,M=null,returned=null,failurePhase=null;
+const guards=input.guard_words.map(u);
+if(guards.length!==4)throw Error("guards");
+const events=[],sourceBefore=T.slice(),epochBefore=E;
+const emit=(event,data={})=>events.push({event,...Object.fromEntries(Object.entries(data).map(([n,v])=>[n,typeof v==="bigint"?String(v):v]))});
+function hook(stage){for(const x of input.external_changes||[]){if(x.stage!==stage)continue;const v=u(x.value);if(x.region==="epoch")E=v;else if(x.region==="triad"){if(!Number.isInteger(x.index)||x.index<0||x.index>2)throw Error("triad index");T[x.index]=v;}else throw Error("external region");emit("external_change",{...x});}}
+function stop(reason){failurePhase=phase;emit("quarantine",{reason,previous_phase:phase});phase=4n;}
+function platform(){return(hw.msr&18446744073709550592n)===4276094976n&&(hw.apic_id&4278190080n)===0n;}
+function run(){
+ if(phase!==1n||free!==2n){stop("ready/fixed-free");return;}
+ if((hw.isr&131072n)===0n||(hw.lvt&65536n)!==0n){stop("caller IRQ gate");return;}
+ emit("call_f21_acquire",{r:input.registration_address,expected:free,op:0n});
+ if(input.registration_valid!==true||(hw.rflags&512n)!==0n||!platform()||E!==2n){last=0n;stop("exact acquire refusal");return;}
+ E=3n;held=3n;last=3n;phase=2n;emit("held",{token:held});
+ hook("after_acquire");prior=T[2];emit("load_old_generation",{prior});
+ if(input.kernel_frame_checks_pass!==true){stop("original kernel frame predicate");return;}
+ hook("before_select");emit("call_f4_select",{prior});
+ if(prior===U||T[2]!==prior||!platform()||(hw.isr&131072n)!==131072n||(hw.lvt&196863n)!==131153n){stop("old select refusal");return;}
+ const dst=(prior&1n)===0n?1:0;
+ cell=a[4+dst];selected=T[dst];emit("dereference_selected_cell",{cell,frame:selected});
+ hook("before_mutate");
+ const q={arguments:[input.registration_address,String(prior),String(held),input.current_frame,String(selected)],registration_words:a.map(String),epoch_value:String(E),triad_words:T.map(String),hardware:Object.fromEntries(Object.entries(hw).map(([n,v])=>[n,String(v)])),perturbations:input.mutation_perturbations||[]};
+ M=mutate(q);E=u(M.epoch_value);for(let i=0;i<3;i++)T[i]=u(M.triad_words[i]);last=u(M.status_u64);
+ emit("call_f25_result",{status:last,own_publication:M.publication_by_call,source_stage:M.stage});
+ if(last!==0n){stop("f25 nonzero; preserve all partial state");return;}
+ hook("after_mutate");
+ if(guards.map(String).join(",")!==[0x31415926n,0x27182818n,0x16180339n,0x14142135n].map(String).join(",")){stop("guard corruption");return;}
+ if(E!==held){stop("held check before EOI");return;}
+ phase=3n;emit("pending_handoff",{held,selected,completion_proved:false});
+ emit("call_scheduler_f4_eoi",{owner_selector:false});eoi=u(input.eoi_status);eoiWritten=true;
+ if(eoi!==0n||input.eoi_cleared!==true){stop("EOI failure");return;}
+ hook("after_eoi");if(E!==held){stop("held check before RET");return;}
+ returned=selected;emit("callback_RET",{frame:selected,held,terminal_is_downstream:true});
+ if(input.next_callback===true){emit("next_callback_entry",{phase});stop("pending is not completion; no second acquire");}
+}
+run();
+return{schema:"heptakernel.owner-lease-caller-reference-result.v1",id:input.id,phase:String(phase),failure_phase:failurePhase===null?null:String(failurePhase),epoch:String(E),held:String(held),last_status:String(last),eoi_status:String(eoi),eoi_status_written:eoiWritten,prior:prior===null?null:String(prior),selected_cell:cell===null?null:String(cell),selected_frame:selected===null?null:String(selected),callback_returned_frame:returned===null?null:String(returned),triad:T.map(String),before:{triad:sourceBefore.map(String),epoch:String(epochBefore)},f25_result:M,events,lease_release_events:0,terminal_outcome_input:input.terminal_outcome,terminal_completion_proved:false,physical_ownership_proved:false,scope:"Pure finite callback-order data model using the frozen complete f25 CAS/event reference. Kernel frame predicate outcomes and terminal outcomes are explicitly external inputs, not decoded native execution or a physical provenance proof."};
+})
