@@ -50,6 +50,8 @@ USER_CASES = (*EXIT_CASES, "ud2")
 PHASE = "boot_resources_owns_phase"
 HANDOFF = "native_disk_init_timer_handoff"
 READY = "native_disk_init_prepare_user"
+ENTRYCALL = "native_disk_init_user_entry"
+ARCH_ENTER = "native_enter_user"
 LAUNCH = "launch_arguments_site"
 SYSCALL_SETUP = "native_disk_init_syscall_start"
 TIMER = "native_disk_init_timer_start"
@@ -162,7 +164,7 @@ def check_ready_slots(s, words):
 
 
 def handoff_trace(s):
-    top = s["boot_top"] - (2384 if READY in s else 0)
+    top = s["boot_top"] - (2384 if READY in s else 0) - (816 if ENTRYCALL in s else 0)
     fixed = "timer_fixed_roots" in s
     if LAUNCH in s:
         # Include the ABI wrapper and every private frame above each terminal.
@@ -183,7 +185,18 @@ def handoff_trace(s):
             ("", dict(RIP=s["ready_launch_return" if READY in s else "timer_handoff_call_return"],
                       RSP=top, RAX=0, **after)),
         ]
-        if READY in s:
+        if ENTRYCALL in s:
+            prepared = s["boot_top"] - 816
+            entry = prepared - 720
+            registers = {name: 0 for name in ("RAX", "RBX", "RCX", "RDX", "RSI", "RDI", "RBP",
+                                               "R8", "R9", "R10", "R11", "R12", "R13", "R14", "R15")}
+            rows.extend([
+                ("", dict(RIP=s["entry_prepare_return"], RSP=prepared, RAX=0, **after)),
+                (ARCH_ENTER, dict(RIP=s[ARCH_ENTER], RSP=entry - 8, RDI=s["initial_frame"], **after)),
+                ("", dict(RIP=s[ARCH_ENTER] - 30, RSP=entry - 720, RAX=s["initial_frame"], **after)),
+                ("", dict(RIP=ENTRY, RSP=USER_RSP, RFL=0x202, CPL=3, **registers, **after)),
+            ])
+        elif READY in s:
             rows.append(("", dict(RIP=s["timer_handoff_call_return"], RSP=s["boot_top"], RAX=0, **after)))
         return rows
     # The fixed caller drops two scalar parameters from two nested frames.
@@ -306,7 +319,7 @@ def loader_observations(read, s, entered):
 
 
 def anon_trace(s, page):
-    top = s["boot_top"]
+    top = s["boot_top"] - (816 if ENTRYCALL in s else 0)
     context = CONTEXT_COPY in s
     if READY in s:
         top -= 816
@@ -341,8 +354,11 @@ def anon_trace(s, page):
             ("", dict(RIP=s["context_provider_return"], RSP=owner, RAX=0)),
         ])
     if READY in s:
-        rows.insert(0, (READY, dict(RIP=s[READY], RSP=s["boot_top"] - 8, RDI=s["runtime_state"], RSI=69584,
+        rows.insert(0, (READY, dict(RIP=s[READY], RSP=top + 816 - 8, RDI=s["runtime_state"], RSI=69584,
                                     RDX=root, RCX=1680, R8=page, R9=4096, CR3=s["pml4"], EFER=0xD00)))
+    if ENTRYCALL in s:
+        rows.insert(0, (ENTRYCALL, dict(RIP=s[ENTRYCALL], RSP=s["boot_top"] - 8, RDI=s["runtime_state"], RSI=69584,
+                                        RDX=root, RCX=1680, R8=page, R9=4096, CR3=s["pml4"], EFER=0xD00)))
     rows.append(("", dict(RIP=s["ready_anon_return" if READY in s else "anon_stack_call_return"], RSP=top, RAX=0)))
     return rows
 
@@ -622,6 +638,10 @@ def trace_points(symbols, case=None):
         points.extend((symbols[ADMIT], symbols["memory_call_return"]))
     if HANDOFF in symbols:
         points.extend(expected["RIP"] for _, expected in handoff_trace(symbols))
+    if ENTRYCALL in symbols:
+        # Any post-handoff continuation in these successful guests is an error.
+        require(symbols["enter_call_return"] == symbols[OUTCOME], "unexpected user-return boundary")
+        points.extend((symbols["entry_terminal_return"], symbols["timer_handoff_call_return"]))
     if DESCRIPTOR in symbols:
         points.extend(expected["RIP"] for _, expected in descriptor_trace(symbols))
     if (SNAPSHOT in symbols or SNAPSHOT_VIEWS in symbols):
@@ -706,7 +726,7 @@ def check_trace(text, symbols, case, *, stack_page=None):
         block = text[match.end():end]
         if DESCRIPTOR in symbols:
             check_descriptor_registers(block, symbols, i)
-        expected["CPL"] = 0
+        expected.setdefault("CPL", 0)
         for register, wanted in expected.items():
             actual = re.findall(r"\b" + register + r"\s*=([0-9a-f]+)", block, re.I)
             require(len(actual) == 1 and int(actual[0], 16) == wanted,
@@ -929,7 +949,7 @@ def guest(qemu, kernel, symbols, output, board, case):
         elif case == SHORT:
             last = symbols["boot_resources_call_return" if SNAPSHOT_VIEWS in symbols else "snapshot_import_call_return"]
         elif final_event == "handoff" and HANDOFF in symbols:
-            last = symbols["timer_handoff_call_return"]
+            last = ENTRY if ENTRYCALL in symbols else symbols["timer_handoff_call_return"]
         elif final_event == "refusal" and EXEC in symbols:
             last = symbols["exec_result_call_return"]
         else:
@@ -1035,7 +1055,7 @@ def checked_symbols(build):
     require(type(linked) is bool, "invalid observer selection")
     expected_objects = 102 + linked + coordinated + activated + combined + timer + descriptor + snapshot
     expected_objects += anon + captured + executed + loader + pages + ("prepare_user" in report)
-    expected_objects += "descriptor_admit" in report
+    expected_objects += ("descriptor_admit" in report) + ("user_entry" in report)
     expected_objects += ("fault_capture" in report) + ("callback_exit" in report) + ("callback_frame" in report)
     if "file_operations" in report:
         import disk_init_signal_files as files
@@ -1167,8 +1187,26 @@ def checked_symbols(build):
             "timer handoff profile mismatch")
     launch = LAUNCH in symbols
     prepared = READY in symbols
+    entrycall = ENTRYCALL in symbols
     require(prepared == ("prepare_user" in report) and (not prepared or (anon and launch)),
             "prepared user entry profile differs")
+    require(entrycall == ("user_entry" in report) and (not entrycall or (prepared and stopped)),
+            "user handoff profile differs")
+    if entrycall:
+        import disk_init_user_entry as entry
+        component = report["user_entry"]
+        require(component["object_sha256"] == entry.contract.OBJECT and
+                component["source_sha256"] == digest(entry.SOURCE) == entry.SOURCE_SHA and
+                component["compiler_sha256"] == entry.contract.COMPILER and
+                component["prepare_sha256"] == entry.ready.contract.OBJECT and
+                component["terminal_sha256"] == entry.contract.TERMINAL_SHA and
+                component["metadata_sha256"] == sha256(entry.contract.metadata()).hexdigest(),
+                "user handoff inputs differ")
+        handoff = entry.verify([elf(kernel.read_bytes())], symbols, (build / "user-entry.o").read_bytes(),
+                               (build / "prepare-user.o").read_bytes(), (build / "native/035-named.o").read_bytes())
+        require(all(component[k] == handoff[k] for k in ("argument_site", "call_site")), "handoff sites differ")
+        symbols["entry_prepare_return"] = handoff["prepare_return"]
+        symbols["entry_terminal_return"] = handoff["terminal_return"]
     if prepared:
         import disk_init_prepare_user as ready
         component = report["prepare_user"]
@@ -1180,7 +1218,8 @@ def checked_symbols(build):
                 component["metadata_sha256"] == sha256(ready.contract.metadata()).hexdigest(),
                 "prepared entry inputs differ")
         returns = ready.verify([elf(kernel.read_bytes())], symbols, (build / "prepare-user.o").read_bytes(),
-                               (build / "anon-stack.o").read_bytes(), (build / "launch.o").read_bytes())
+                               (build / "anon-stack.o").read_bytes(), (build / "launch.o").read_bytes(),
+                               entrycall=entrycall)
         symbols["ready_anon_return"], symbols["ready_launch_return"] = returns
     require(report.get("timer_handoff", {}).get("launch", False) is launch and (not launch or timer),
             "launch profile differs")

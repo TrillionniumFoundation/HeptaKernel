@@ -1,0 +1,23 @@
+hia-asm.v1 hepta.hia.program.entrycall.v1 selfhost_elf
+exports(native_disk_init_user_entry)
+import native_disk_init_prepare_user(mutbuf,mutbuf,mutbuf) -> (u64) effects(privilege,read,write,trap)
+import native_enter_user(u64) -> (u32) effects(privilege,read,trap)
+fn native_disk_init_user_entry(early:mutbuf,late:mutbuf,page:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(early:mutbuf,late:mutbuf,page:mutbuf)
+  status:u64 = call(early,late,page) {"function":"native_disk_init_prepare_user"}
+  result:u64 = call(status) {"function":"enter_prepared"}
+  ret(result)
+end
+fn enter_prepared(status:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(status:u64)
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.eq(status,zero)
+  branch ready handoff() refused(status)
+block handoff()
+  frame:u64 = const() {"value":4984864}
+  returned:u32 = call(frame) {"function":"native_enter_user"}
+  action:u64 = int.cast(returned) {"mode":"wrap"}
+  ret(action)
+block refused(error:u64)
+  ret(error)
+end

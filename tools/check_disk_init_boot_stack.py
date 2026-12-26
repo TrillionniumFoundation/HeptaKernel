@@ -405,7 +405,11 @@ def bootstrap_prefix(symbols):
     return bytes(value)
 
 
-def prove(executable, symbols, *, candidate_bytes=None):
+def prove(executable, symbols, *, candidate_bytes=None, entrycall=False):
+    require(type(entrycall) is bool, 'invalid handoff profile')
+    if entrycall:
+        import disk_init_user_entry as entry
+        entry_sources = {path: identity(path) for path in entry.source_paths() | entry.ready.source_paths()}
     checker_before, policy_before = identity(Path(__file__)), identity(POLICY)
     policy = load_policy()
     configured = symbols['boot_top'] - symbols['boot_stack']
@@ -435,6 +439,10 @@ def prove(executable, symbols, *, candidate_bytes=None):
         'syscall_callback', 'fatal_status', 'halt_forever', 'stop_report_arguments_site',
         'stop_report_restore_return', 'enter_call_site', 'initial_frame', 'user_context',
         '__kernel_start', '__kernel_end')
+    if entrycall:
+        require('boot_flow_end' in symbols and 'enter_call_site' not in symbols, 'ambiguous HIA handoff profile')
+        symbol_names = tuple(name for name in symbol_names if name != 'enter_call_site') + (
+            'enter_call_return', 'stop_outcome_returned', entry.contract.SYMBOL, entry.contract.READY, entry.contract.TERMINAL)
     if 'boot_flow_end' in symbols:
         require('invoke_parser' not in symbols, 'ambiguous assembly parser boundary')
         require(symbols['boot_flow_end'] == symbols['syscall_callback'],
@@ -488,9 +496,16 @@ def prove(executable, symbols, *, candidate_bytes=None):
             'user handoff frame is not the fixed complete resident root')
     require(symbols['initial_frame'] + 160 <= symbols['boot_stack'] or
             symbols['initial_frame'] >= symbols['boot_top'], 'user handoff frame overlaps boot stack')
-    enter_arguments = symbols['enter_call_site'] - 7
-    enter_lea = bytes.fromhex('48 8d 3d') + struct.pack('<i', symbols['initial_frame'] - symbols['enter_call_site'])
-    require(take(enter_arguments, 7) == enter_lea, 'unbound boot user-frame argument')
+    if entrycall:
+        handoff = entry.bind_owners(parsed_images, symbols, rows)
+        enter_call = handoff['call_site']
+        enter_arguments, enter_lea = handoff['argument_site'], handoff['argument']
+    else:
+        enter_call = symbols['enter_call_site']
+        enter_arguments = enter_call - 7
+        enter_lea = bytes.fromhex('48 8d 3d') + struct.pack('<i', symbols['initial_frame'] - enter_call)
+    require(enter_arguments + len(enter_lea) == enter_call and
+            take(enter_arguments, len(enter_lea)) == enter_lea, 'unbound boot user-frame argument')
     spans.sort()
     require(all(left[1] <= right[0] for left, right in zip(spans, spans[1:])), 'overlapping native code spans')
     require(spans[0][0] >= symbols['halt_forever'] + 4, 'native spans overlap boot assembly')
@@ -504,18 +519,21 @@ def prove(executable, symbols, *, candidate_bytes=None):
     analyzer = Analyzer(instructions, spans, symbols, terminal, wanted)
     root = analyzer.function(start + len(long_prefix), 'boot')
     require(analyzer.handoff_sites == {terminal}, 'user handoff was not reached by boot graph')
-    require(enter_arguments in analyzer.decoded_reachable and symbols['enter_call_site'] in analyzer.decoded_reachable,
+    require(enter_arguments in analyzer.decoded_reachable and enter_call in analyzer.decoded_reachable,
             'bound user-frame argument is not reached by boot graph')
     for address in analyzer.decoded_reachable:
         instruction = instructions[address]
         if instruction.operation in ('jmp', *CONDITIONAL):
-            require(direct_target(instruction) != symbols['enter_call_site'],
+            require(not (enter_arguments < direct_target(instruction) <= enter_call),
                     'user handoff call can bypass its bound frame argument')
     enter_calls = [call for row in analyzer.functions.values() for call in row['calls']
                    if enter_region[0] <= call['target'] < enter_region[1] and
                    not enter_region[0] <= call['address'] < enter_region[1]]
-    require(len(enter_calls) == 1 and enter_calls[0]['address'] == symbols['enter_call_site'] and
+    require(len(enter_calls) == 1 and enter_calls[0]['address'] == enter_call and
             enter_calls[0]['target'] == enter_export, 'user handoff has an unbound external caller')
+    if entrycall:
+        require(all(identity(path) == receipt for path, receipt in entry_sources.items()) and
+                entry.bind_owners(parsed_images, symbols, rows) == handoff, 'entry source or owner changed')
     require(root['bytes'] * policy['minimum_capacity_multiple'] + policy['additional_reserve_bytes'] <= wanted,
             'boot stack lacks required transitive-bound margin')
     require(identity(objdump) == tool_before, 'decoder identity changed during proof')
@@ -554,7 +572,9 @@ def prove(executable, symbols, *, candidate_bytes=None):
             tail_hex=ENTER_TAIL.hex(), external_frame_bytes=160, terminal_for_boot_stack=True,
             frame_address=symbols['initial_frame'], argument_site=enter_arguments,
             argument_hex=enter_lea.hex(), frame_disjoint_from_boot_stack=True,
-            single_bound_external_call=True, argument_cannot_be_bypassed=True),
+            single_bound_external_call=True, argument_cannot_be_bypassed=True,
+            **(dict(entrycall=True, caller_object_sha256=entry.contract.OBJECT,
+                    caller_source_sha256=entry.SOURCE_SHA, external_call_site=enter_call) if entrycall else {})),
         unchanged_separate_stack_bytes=dict(fault=16384, syscall=262144, irq=262144),
         preconditions=policy['preconditions'], limitations=policy['limitations'],
         images={name: executable[name] for name in ('linked', 'image')},

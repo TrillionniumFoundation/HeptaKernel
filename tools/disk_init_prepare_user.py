@@ -77,7 +77,7 @@ prepare_capture: .quad native_syscall_capture
     return (assembly[:a] + joined + assembly[b:]).replace(data, roots + data)
 
 
-def bind(image, s):
+def bind(image, s, *, entrycall=False):
     start = s["anon_stack_arguments_site"]
     require(start == s.get(launch.MARK) == s.get("timer_fixed_roots") == s["timer_activate_arguments_site"] ==
             s["timer_handoff_arguments_site"] and s["anon_stack_call_site"] == s["timer_handoff_call_site"] and
@@ -96,31 +96,39 @@ def bind(image, s):
                 and s[target] == image["symbols"][target]["value"] and
                 binding.section_bytes(image, addr, 8, section=".data") == struct.pack("<Q", s[target]),
                 "prepared syscall entry address differs")
-    anon.bind(image, s, context=True, loader="context_request_copy_site" not in s, prepared=True)
+    anon.bind(image, s, context=True, loader="context_request_copy_site" not in s, prepared=True, entrycall=entrycall)
     end = s["user_context_guard_return"]
+    if entrycall:
+        require("enter_call_site" not in s and "enter_call_site" not in image["symbols"] and
+                end == s["syscall_start_arguments_site"] == s["enter_call_return"] == s["stop_outcome_returned"],
+                "obsolete direct handoff or untagged entry return")
+        return binding.section_bytes(image, start, end - start)
     require(end == s["syscall_start_arguments_site"] == s["enter_call_site"] - 7 and
             binding.section_bytes(image, end, 7) == bytes.fromhex("48 8d 3d") +
             struct.pack("<i", s["initial_frame"] - end - 7), "initial frame selection differs")
     return binding.section_bytes(image, start, s["enter_call_site"] - start)
 
 
-def verify(images, symbols, raw, initializer, handoff):
+def verify(images, symbols, raw, initializer, handoff, *, entrycall=False):
     require(sha256(initializer).hexdigest() == contract.ANON_SHA and
             sha256(handoff).hexdigest() == launch.contract.OBJECT and digest(SOURCE) == SOURCE_SHA,
             "prepare-user provider or source differs")
     contract.providers(initializer, handoff)
     for image in images:
-        bind(image, symbols)
+        bind(image, symbols, entrycall=entrycall)
     launch.contract.bind_images(images, symbols, handoff)
     return contract.bind_images(images, symbols, raw)
 
 
-def bind_setup(images, symbols, rows):
+def bind_setup(images, symbols, rows, *, entrycall=False):
     objects = []
     for export, expected in ((contract.SYMBOL, contract.OBJECT), (contract.ANON, contract.ANON_SHA),
                              (contract.LAUNCH, launch.contract.OBJECT)):
         matches = [row for row in rows if export in row["exports"]]
         require(len(matches) == 1 and matches[0]["object_sha256"] == expected, "preparation owner differs")
         objects.append(Path(matches[0]["path"]).read_bytes())
-    verify(images, symbols, *objects)
-    return bind(images[0], symbols)
+    verify(images, symbols, *objects, entrycall=entrycall)
+    if entrycall:
+        import disk_init_user_entry as entry
+        entry.bind_owners(images, symbols, rows)
+    return bind(images[0], symbols, entrycall=entrycall)

@@ -114,10 +114,10 @@ def bind(image, s):
     return bytes(code)
 
 
-def bind_setup(images, symbols, rows, *, prepared=False):
+def bind_setup(images, symbols, rows, *, prepared=False, entrycall=False):
     if prepared:
         import disk_init_prepare_user as ready
-        transport = ready.bind_setup(images, symbols, rows)
+        transport = ready.bind_setup(images, symbols, rows, entrycall=entrycall)
     else:
         for image in images:
             transport = bind(image, symbols)

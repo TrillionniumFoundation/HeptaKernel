@@ -161,7 +161,7 @@ anon_stack_call_return:
 """ + assembly[right:]
 
 
-def bind(image, s, *, context=False, loader=False, prepared=False):
+def bind(image, s, *, context=False, loader=False, prepared=False, entrycall=False):
     early, late = s["runtime_state"], s["startup"]
     require(early == 0x400070 and early + 3984 == s["system_context"] and
             early + 44944 == s["anon_context_end"] == s["pmm_work"] and
@@ -205,7 +205,9 @@ def bind(image, s, *, context=False, loader=False, prepared=False):
     rel(b"\x4c\x8b\x05", "user_memory_work", 128)
     code.extend(b"\x41\xb9" + struct.pack("<I", 4096))
     require(start + len(code) == s["anon_stack_call_site"], "claimed stack page transport differs")
-    rel(b"\xe8", "native_disk_init_prepare_user" if prepared else SYMBOL)
+    require(not entrycall or prepared, "user entry requires prepared stack")
+    target = "native_disk_init_prepare_user" if prepared else SYMBOL
+    rel(b"\xe8", "native_disk_init_user_entry" if entrycall else target)
     require(start + len(code) == s["anon_stack_call_return"], "anonymous stack call differs")
     code.extend(b"\x48\x85\xc0")
     rel(b"\x0f\x85", "fatal_status")
