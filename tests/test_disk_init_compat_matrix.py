@@ -402,11 +402,19 @@ def verify(build):
         import disk_init_early_start as initial
         info = link["early_start"]
         objects.insert(-1, image / "early-start.o")
-        initial.contract.inspect_object(objects[-2].read_bytes())
+        initialized = "initialized_bytes" in info
+        require(initialized == ("previous_sha256" in info), "early record profile")
+        owner = initial
+        if initialized:
+            import disk_init_early_records as owner
+            require(info["initialized_bytes"] == 672 and
+                    matrix.hash_file(image / "early-start.original.o") == info["previous_sha256"] ==
+                    initial.contract.OBJECT, "early initializer input")
+        initial.contract.inspect_object(objects[-2].read_bytes(), initialized=initialized)
         require(snapcall and combined_admit and "compact_memory" in link["boot_resources"]
                 and info["stack_argument_bytes"] == 32
-                and matrix.hash_file(objects[-2]) == info["object_sha256"] == initial.contract.OBJECT
-                and matrix.hash_file(initial.SOURCE) == info["source_sha256"] == initial.SOURCE_SHA
+                and matrix.hash_file(objects[-2]) == info["object_sha256"] == initial.pins(initialized)[0]
+                and matrix.hash_file(owner.SOURCE) == info["source_sha256"] == owner.SOURCE_SHA
                 and matrix.hash_file(image / "descriptor-admit.o") == info["descriptor_sha256"] == initial.PINS[1]
                 and matrix.hash_file(image / "resource-snapshot.o") == info["resources_sha256"] == initial.PINS[2]
                 and info["compiler_sha256"] == initial.contract.COMPILER
@@ -419,7 +427,7 @@ def verify(build):
         require(early_start and imagecall and compact12 and info["stack_argument_bytes"] == 64
                 and matrix.hash_file(objects[-2]) == info["object_sha256"] == sequence.contract.OBJECT
                 and matrix.hash_file(sequence.SOURCE) == info["source_sha256"] == sequence.SOURCE_SHA
-                and matrix.hash_file(image / "early-start.o") == info["early_sha256"] == sequence.PINS[1]
+                and matrix.hash_file(image / "early-start.o") == info["early_sha256"] == initial.pins(initialized)[0]
                 and matrix.hash_file(image / "image-prepare.o") == info["image_sha256"] == sequence.PINS[2]
                 and info["compiler_sha256"] == sequence.contract.COMPILER
                 and info["metadata_sha256"] == digest(sequence.contract.metadata()), "nested startup identity")
@@ -431,7 +439,7 @@ def verify(build):
         require(early_start and imagecall and entrycall and compact12 and compact14 and not pipeline and info["stack_argument_bytes"] == 80
                 and matrix.hash_file(objects[-2]) == info["object_sha256"] == startup.contract.OBJECT
                 and matrix.hash_file(startup.SOURCE) == info["source_sha256"] == startup.SOURCE_SHA
-                and matrix.hash_file(image / "early-start.o") == info["early_sha256"] == startup.PINS[1]
+                and matrix.hash_file(image / "early-start.o") == info["early_sha256"] == initial.pins(initialized)[0]
                 and matrix.hash_file(image / "image-prepare.o") == info["image_sha256"] == startup.PINS[2]
                 and matrix.hash_file(image / "user-entry.o") == info["entry_sha256"] == startup.PINS[3]
                 and info["compiler_sha256"] == startup.contract.COMPILER
