@@ -1,0 +1,52 @@
+
+function inspectFaultControlsFiniteData(T,I,check){
+ const C=JSON.parse(T.cases),D=JSON.parse(T.data_results),A=JSON.parse(T.abi),M=JSON.parse(T.manifest),same=(a,b)=>I.canonical(a)===I.canonical(b),u=x=>BigInt(x),U=(1n<<64n)-1n,model=eval(T.finite_model),wordHex=v=>Array.from({length:8},(_,k)=>Number((v>>(8n*BigInt(k)))&255n).toString(16).padStart(2,"0")).join(""),decode=s=>{let v=0n;for(let k=7;k>=0;k--)v=(v<<8n)|BigInt(parseInt(s.slice(k*2,k*2+2),16));return v;},newRows=[],rows=[];
+ check(C.cases.length===457&&D.rows.length===457&&new Set(C.cases.map(c=>c.id)).size===457,"all457 complete unique input/output rows");
+ check(same(D.input_identity,I.identity(T.cases))&&same(D.model,I.identity(T.finite_model)),"full model/input result dependencies");
+ const arith=['v3:u64 = const() {"value":0}','v4:u64 = const() {"value":15}','v5:u64 = const() {"value":16384}','v6:u64 = const() {"value":208}','v7:u64 = const() {"value":32}','v8:u64 = const() {"value":176}','v9:u64 = const() {"value":1073741824}',"v10:u64 = bit.or(v0,v1)","v11:u64 = bit.or(v10,v2)","v12:u64 = bit.and(v11,v4)","v17:u64 = int.sub.wrap(v2,v1)","v19:u64 = int.sub.wrap(v2,v6)","v22:u64 = int.add.wrap(v0,v6)","v25:u64 = int.add.wrap(v0,v7)","v28:u64 = int.sub.wrap(v2,v25)"];
+ for(const line of arith)check(T.helper.includes("  "+line+"\n"),"full numeric source relation "+line);
+ const terms=[13,14,15,16,18,20,21,23,24,26,27,29];for(let k=1;k<terms.length;k++)check(T.helper.includes("  v"+(29+k)+":bool = bool.and(v"+(k===1?13:28+k)+",v"+terms[k]+")\n"),"each actual preflight conjunction "+k);
+ for(const [k,c] of C.cases.entries()){
+  const q=c.input,r=model(q),expected=D.rows[k],args=q.arguments.map(u),cap=args[0],low=args[1],top=args[2],domain=low>=16n&&low%16n===0n&&low<=1073741824n-16384n&&top===low+16384n&&cap===top-208n;
+  check(c.ordinal===k&&c.id===q.id&&expected.ordinal===k&&expected.id===c.id,"full case order/id "+c.id);
+  check(args.every(v=>v>=0n&&v<=U)&&Object.values(q.registers).every(v=>u(v)>=0n&&u(v)<=U),"full u64 inputs "+c.id);
+  check(same(r,expected.result),"entire finite output equality "+c.id);
+  check(r.accepted===domain,"separate no-wrap interval specification "+c.id);
+  check(r.capture_after_hex.slice(64)===q.frame176_hex,"all176 original frame bytes unchanged "+c.id);
+  check(r.read_modify_write_operations===0&&r.caller_reserved_bytes===32&&r.caller_released_bytes===32&&!r.physical_execution&&!r.full_atomic_snapshot_proved,"accurate data/control boundaries "+c.id);
+  if(!domain){
+   check(r.helper_return_u64==="18446744073709551594"&&r.fatal_status_u64===r.helper_return_u64&&!r.publisher_called,"ordinary refusal bypasses publisher and retains status "+c.id);
+   check(r.events.length===0&&r.capture_explicit_store_count===0&&r.prefix_progress.length===0,"no explicit CR/capture action on numeric refusal "+c.id);
+   check(r.capture_after_hex===q.prefix_before_hex+q.frame176_hex&&r.record_after_hex===q.record256_before_hex&&r.runtime_after_hex===q.runtime512_before_hex,"all captured/published data unchanged on refusal "+c.id);
+  }else{
+   const prefix=["cr2","cr3","cr0","cr4"].map(reg=>wordHex(u(q.registers[reg]))).join(""),record=q.frame176_hex+prefix+q.record256_before_hex.slice(416),runtime=q.runtime512_before_hex.slice(0,32)+wordHex(15n)+q.runtime512_before_hex.slice(48),vector=decode(q.frame176_hex.slice(240,256)),error=decode(q.frame176_hex.slice(256,272)),diagnostic=((vector<<32n)&U)|error;
+   check(r.helper_return_u64==="0"&&r.publisher_called,"exact0 reaches original publisher "+c.id);
+   check(r.prefix_after_hex===prefix&&r.capture_after_hex===prefix+q.frame176_hex,"full64 old push layout equivalence "+c.id);
+   check(r.record_after_hex===record&&r.runtime_after_hex===runtime,"all256/512 output bytes and untouched tails "+c.id);
+   check(r.publisher_diagnostic_u64===String(diagnostic)&&r.fatal_status_u64===String(diagnostic),"full64 vector shift OR untruncated error "+c.id);
+   check(same(r.control_reads,["cr4","cr0","cr3","cr2"])&&r.events.length===12&&r.capture_explicit_store_count===8,"exact4 read/8 store order "+c.id);
+   const offsets=[24,28,16,20,8,12,0,4],writes=r.events.filter(e=>e.kind==="ordered_u32_store");
+   check(same(writes.map(e=>e.capture_offset),offsets)&&writes.every(e=>u(e.address_u64)===cap+BigInt(e.capture_offset)&&u(e.address_u64)%4n===0n&&u(e.address_u64)+4n<=cap+32n),"complete aligned dword address extents "+c.id);
+   check(r.prefix_progress.length===8&&r.prefix_progress[7]===prefix,"all8 complete intermediate prefixes "+c.id);
+   let before=q.prefix_before_hex;for(let j=0;j<8;j++){const e=writes[j],after=r.prefix_progress[j],at=e.capture_offset*2;check(after===before.slice(0,at)+e.new_bytes_hex+before.slice(at+8)&&e.old_bytes_hex===before.slice(at,at+8),"exact one dword byte transition "+c.id+"/"+j);before=after;}
+   const changed=Array.from({length:32},(_,j)=>prefix.slice(j*2,j*2+2)!==q.prefix_before_hex.slice(j*2,j*2+2)).filter(Boolean).length;
+   check(r.capture_explicit_changed_bytes===changed,"retained write effect versus changed-value count "+c.id);
+   for(let j=0;j<4;j++)check(r.events[j*3].kind==="control_register_read"&&r.events[j*3].value_u64===q.registers[r.control_reads[j]],"full sampled register value "+c.id+"/"+j);
+  }
+  newRows.push({id:c.id,ordinal:k,result:r});rows.push({id:c.id,kind:c.kind,input_identity:I.identity(I.canonical(q)),computed_result_identity:I.identity(I.canonical(r)),entire_output_equal:true,accepted:r.accepted});
+ }
+ const accepted=rows.filter(r=>r.accepted).length;check(accepted===332&&rows.length-accepted===125,"complete332/125 result census");
+ check(C.cases.filter(c=>c.kind==="all64_control_bits").length===256&&C.cases.filter(c=>c.kind==="full_u64_vector_error").length===42,"256 individual control bits and42 full diagnostic pairs");
+ for(const reg of ["cr4","cr0","cr3","cr2"])for(let bit=0;bit<64;bit++){const c=C.cases.find(c=>c.id===reg+":single-bit:"+bit);check(!!c&&u(c.input.registers[reg])===(1n<<BigInt(bit)),"complete bit coverage "+reg+"/"+bit);}
+ const computed=I.canonical({...D,rows:newRows});check(computed===T.data_results,"entire complete data-result file reproduced");
+ const canonical=C.cases[0].input,r=newRows[0].result,oldWord=canonical.prefix_before_hex.slice(48,64),mixed=r.prefix_progress[0].slice(48,64),final=r.prefix_after_hex.slice(48,64);
+ check(mixed!==oldWord&&mixed!==final,"explicit torn64 word after first low32 store");
+ const partial_fault_data=r.prefix_progress.slice(0,7).map((p,k)=>({completed_dword_stores:k+1,retained_prefix_hex:p,ordinary_minus22_return_claimed:false,nested_or_actual_hardware_fault_qualified:false}));
+ const highError=newRows.find(x=>x.id==="diagnostic:0:9223372036854775808");check(highError.result.publisher_diagnostic_u64==="9223372036854775808","error bit63 survives vector0 diagnostic");
+ check(M.files.length===7&&M.new_files_only&&M.original_default_path_unchanged,"seven standalone candidate files");
+ for(const f of M.files)check(same(f.identity,I.identity(T[f.role])),"whole canonical file "+f.role);
+ check(M.total_bytes===M.files.reduce((n,f)=>n+f.identity.bytes,0),"complete candidate byte total");
+ check(A.finite_data.count===457&&A.finite_data.accepted===332&&A.finite_data.ordinary_refusals===125,"frozen ABI complete finite census");
+ for(const [k,v] of Object.entries(A.actions))check(v===0,"nonexecution action "+k);
+ return {cases:457,accepted,refused:457-accepted,rows,complete_result_identity:I.identity(computed),torn_word_counterexample:{before_word_hex:oldWord,intermediate_word_hex:mixed,final_word_hex:final,observer_outside_exclusive_contract:true},partial_fault_data,atomic64_or_CR_snapshot_proved:false,new_object_or_loaded_image_qualified:false};
+}

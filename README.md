@@ -12,6 +12,14 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 255 — HIA fault-control capture source candidate
+
+Added a three-scalar HIA control-register capture helper and a separate complete caller candidate from the default fatal-trap path. Full-width CR4/CR0/CR3/CR2 sampling, eight ordered dword stores, original176-byte frame transport and exact-zero publication are preserved; nonzero returns restore32 bytes before the original fatal path. The complete one-span inverse preserves all remaining assembly.
+
+Root matched the entire author10388, independent25580 and source-stack197 results. The457 finite inputs comprise332 accepts and125 refusals. Conditional stack peaks are2128/2432/3984 bytes; the existing3x+4096 policy uses16048 of16384 bytes. These are source/data results: native alias, new objects, new prefix and two loaded-image/machine-stack qualification remain pending. Default BOOT/build/CI is unchanged; full_rewrite_complete remains false.
+
+See [checkpoint review](validation/disk-init-fault-controls-v1/checkpoint-255/REPLAY.md), [candidate contract](compatibility/disk-init-fault-controls-source-candidate-v1.json), and [source explanation](docs/DISK_INIT_FAULT_CONTROLS_SOURCE_CANDIDATE_V1.md).
+
 ## Checkpoint 254 — Replace actual frame-check assembly with HIA call
 
 The isolated callback now passes the real frame and task labels to HIA f27 and accepts only return1. It removes the original comparison span, reducing the callback from 221 to 140 assembly instructions while preserving the complete f26/guard/EOI/RET suffix and BSS. Root reproduced full author and independent results over 209 conditional caller inputs. The HIA calls remain separate within the four-frame maximum. Runtime, physical-lifetime and default-adoption qualification remain open.

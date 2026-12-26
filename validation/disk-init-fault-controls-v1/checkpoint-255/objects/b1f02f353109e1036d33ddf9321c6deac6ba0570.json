@@ -1,0 +1,135 @@
+{
+  "schema": "heptakernel.disk-init-fault-stack-abi.v1",
+  "scope": "first non-reentrant nonrecovering exception on already activated IST1",
+  "fault_stack_bytes": 16384,
+  "stack_alignment": 16,
+  "minimum_capacity_multiple": 3,
+  "additional_reserve_bytes": 4096,
+  "hardware_frame": {
+    "word_bytes": 8,
+    "pushed_words": [
+      "SS",
+      "RSP",
+      "RFLAGS",
+      "CS",
+      "RIP"
+    ],
+    "bytes": 40,
+    "alignment_before_frame": 16
+  },
+  "stub_error_code_vectors": [
+    8,
+    10,
+    11,
+    12,
+    13,
+    14,
+    17,
+    21,
+    29,
+    30
+  ],
+  "intel_error_code_vectors": [
+    8,
+    10,
+    11,
+    12,
+    13,
+    14,
+    17,
+    21
+  ],
+  "platform_extension_vectors_unqualified": [
+    29,
+    30
+  ],
+  "normalized_error_bytes": 8,
+  "vector_bytes": 8,
+  "normalized_entry_bytes": 56,
+  "gpr_push_order": [
+    "rax",
+    "rbx",
+    "rcx",
+    "rdx",
+    "rsi",
+    "rdi",
+    "rbp",
+    "r8",
+    "r9",
+    "r10",
+    "r11",
+    "r12",
+    "r13",
+    "r14",
+    "r15"
+  ],
+  "gpr_bytes": 120,
+  "initial_stack_bytes": 176,
+  "fault_record_bytes": 256,
+  "snapshot_words": 22,
+  "snapshot_bytes": 176,
+  "control_register_offsets": {
+    "cr2": 176,
+    "cr3": 184,
+    "cr0": 192,
+    "cr4": 200
+  },
+  "diagnostic_fields": {
+    "vector": 120,
+    "error": 128,
+    "vector_shift": 32,
+    "phase": 15
+  },
+  "descriptor_request_bytes": 2128,
+  "descriptor_request_version": 2,
+  "fault_ist_index": 1,
+  "irq_ist_index": 2,
+  "irq_vector": 32,
+  "first_entry_only": true,
+  "requires_successful_idt_and_tr_activation": true,
+  "hardware_error_shape_required": true,
+  "further_exception_during_handling_excluded": true,
+  "recovery_qualified": false,
+  "nested_entry_qualified": false,
+  "nmi_or_machine_check_qualified": false,
+  "software_int_error_vector_qualified": false,
+  "fred_or_shadow_stack_qualified": false,
+  "irq_stack_qualified": false,
+  "preactivation_entry_qualified": false,
+  "privileged_host_execution": false,
+  "guest_executions": 0,
+  "runtime_qualified": false,
+  "full_linux_acceptance": "HOLD",
+  "reference": {
+    "publisher": "Intel",
+    "manual": "Intel 64 and IA-32 Architectures Software Developer's Manual, revision 090, Volume 3A",
+    "sections": [
+      "7.13",
+      "7.14.2",
+      "7.14.5"
+    ],
+    "url": "https://cdrdv2-public.intel.com/874240/325462-090-sdm-vol-1-2abcd-3abcd-4.pdf",
+    "pages": [
+      3354,
+      3355,
+      3357
+    ]
+  },
+  "preconditions": [
+    "The complete current runtime passes its original source/object/compiler/relocation, physical-root, descriptor and two-image verification before this additional static proof.",
+    "One BSP has completed successful GDT/IDT/TSS publication, IDT/TR activation and retained exclusive ownership of the fixed resident roots; IST1 equals the exact 16-byte-aligned fault_top.",
+    "Delivery uses the existing 64-bit IDT interrupt gates with FRED and CET/shadow stacks disabled. This proof does not establish those CPU state preconditions itself.",
+    "The first admitted exception supplies the architectural hardware frame, including an eight-byte hardware error code exactly when its preserved stub omits the placeholder. Software INT n or externally injected error-code vectors are excluded.",
+    "No nested exception, NMI, SMI, machine check, second IST1 entry, SMP mutation or asynchronous observer occurs during capture and reporting; all addressed code, roots and device access remain valid.",
+    "The separately verified HIA source/loan contracts hold. Any reachable UD2 or other exception during handling violates this entry contract and receives no nested-fault credit.",
+    "The fail-stop path preserves its original interrupt-disable, native-call alignment, saved RSP/r12 restoration and unconditional halt contract. No exception recovery or return to the interrupted task is claimed."
+  ],
+  "limitations": [
+    "This is a static stack-allocation and RSP-depth proof for the exact two loaded images; it is not a proof of arbitrary memory safety, compiler correctness or exception-free execution.",
+    "All 256 trap stubs are byte-bound. IRQ32 installs the separate original IRQ entry, and binding its unused trap stub gives no IRQ execution credit.",
+    "The preserved stub table includes platform-specific error-code expectations for vectors29/30. Those entries receive no Intel architectural or guest-execution qualification here.",
+    "NMI, machine-check, software-injected error-vector, FRED, shadow-stack, nested/reentrant and preactivation deliveries remain outside this proof.",
+    "Fault-record capture uses an independent 256-byte mutable root disjoint from every fixed stack. The separate boot65536, IRQ262144 and syscall262144 capacities are unchanged.",
+    "All mutated images in static rejection controls remain data only. The proof and controls execute zero guest kernels and zero privileged host terminals."
+  ]
+}

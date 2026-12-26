@@ -1,0 +1,122 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(phase:u64,status:u64) -> (u64) effects(privilege,trap) entry(start)
+block start(phase:u64,status:u64)
+  flags:u64 = x86.rflags.read()
+  if_mask:u64 = const() {"value":512}
+  enabled:u64 = bit.and(flags,if_mask)
+  zero:u64 = const() {"value":0}
+  quiet:bool = compare.eq(enabled,zero)
+  branch quiet prefix(phase,status) busy()
+block prefix(phase_value:u64,status_value:u64)
+  port:u16 = const() {"value":233}
+  p0:u8 = const() {"value":100}
+  _ = x86.io.out8(port,p0)
+  p1:u8 = const() {"value":105}
+  _ = x86.io.out8(port,p1)
+  p2:u8 = const() {"value":115}
+  _ = x86.io.out8(port,p2)
+  p3:u8 = const() {"value":107}
+  _ = x86.io.out8(port,p3)
+  p4:u8 = const() {"value":45}
+  _ = x86.io.out8(port,p4)
+  p5:u8 = const() {"value":105}
+  _ = x86.io.out8(port,p5)
+  p6:u8 = const() {"value":110}
+  _ = x86.io.out8(port,p6)
+  p7:u8 = const() {"value":105}
+  _ = x86.io.out8(port,p7)
+  p8:u8 = const() {"value":116}
+  _ = x86.io.out8(port,p8)
+  p9:u8 = const() {"value":32}
+  _ = x86.io.out8(port,p9)
+  p10:u8 = const() {"value":115}
+  _ = x86.io.out8(port,p10)
+  p11:u8 = const() {"value":116}
+  _ = x86.io.out8(port,p11)
+  p12:u8 = const() {"value":111}
+  _ = x86.io.out8(port,p12)
+  p13:u8 = const() {"value":112}
+  _ = x86.io.out8(port,p13)
+  p14:u8 = const() {"value":32}
+  _ = x86.io.out8(port,p14)
+  p15:u8 = const() {"value":112}
+  _ = x86.io.out8(port,p15)
+  p16:u8 = const() {"value":104}
+  _ = x86.io.out8(port,p16)
+  p17:u8 = const() {"value":97}
+  _ = x86.io.out8(port,p17)
+  p18:u8 = const() {"value":115}
+  _ = x86.io.out8(port,p18)
+  p19:u8 = const() {"value":101}
+  _ = x86.io.out8(port,p19)
+  p20:u8 = const() {"value":61}
+  _ = x86.io.out8(port,p20)
+  p21:u8 = const() {"value":48}
+  _ = x86.io.out8(port,p21)
+  p22:u8 = const() {"value":120}
+  _ = x86.io.out8(port,p22)
+  phase_written:u64 = call(phase_value) {"function":"emit_hex"}
+  s0:u8 = const() {"value":32}
+  _ = x86.io.out8(port,s0)
+  s1:u8 = const() {"value":115}
+  _ = x86.io.out8(port,s1)
+  s2:u8 = const() {"value":116}
+  _ = x86.io.out8(port,s2)
+  s3:u8 = const() {"value":97}
+  _ = x86.io.out8(port,s3)
+  s4:u8 = const() {"value":116}
+  _ = x86.io.out8(port,s4)
+  s5:u8 = const() {"value":117}
+  _ = x86.io.out8(port,s5)
+  s6:u8 = const() {"value":115}
+  _ = x86.io.out8(port,s6)
+  s7:u8 = const() {"value":61}
+  _ = x86.io.out8(port,s7)
+  s8:u8 = const() {"value":48}
+  _ = x86.io.out8(port,s8)
+  s9:u8 = const() {"value":120}
+  _ = x86.io.out8(port,s9)
+  status_written:u64 = call(status_value) {"function":"emit_hex"}
+  newline:u8 = const() {"value":10}
+  _ = x86.io.out8(port,newline)
+  success:u64 = const() {"value":0}
+  ret(success)
+block busy()
+  refused:u64 = const() {"value":16}
+  ret(refused)
+end
+fn emit_hex(value:u64) -> (u64) effects(privilege,trap) entry(start)
+block start(value:u64)
+  high:u64 = const() {"value":60}
+  jump digit(value,high)
+block digit(number:u64,shift:u64)
+  shifted:u64 = int.shr.checked(number,shift)
+  mask:u64 = const() {"value":15}
+  nibble:u64 = bit.and(shifted,mask)
+  nine:u64 = const() {"value":9}
+  decimal:bool = compare.le(nibble,nine)
+  branch decimal numeric(number,shift,nibble) alphabetic(number,shift,nibble)
+block numeric(number0:u64,shift0:u64,nibble0:u64)
+  ascii_zero:u64 = const() {"value":48}
+  character0:u64 = int.add.wrap(nibble0,ascii_zero)
+  jump emit(number0,shift0,character0)
+block alphabetic(number1:u64,shift1:u64,nibble1:u64)
+  ascii_a_minus_ten:u64 = const() {"value":87}
+  character1:u64 = int.add.wrap(nibble1,ascii_a_minus_ten)
+  jump emit(number1,shift1,character1)
+block emit(number2:u64,shift2:u64,character:u64)
+  port2:u16 = const() {"value":233}
+  byte:u8 = int.cast(character) {"mode":"wrap"}
+  _ = x86.io.out8(port2,byte)
+  zero2:u64 = const() {"value":0}
+  finished:bool = compare.eq(shift2,zero2)
+  branch finished done() next(number2,shift2)
+block next(number3:u64,shift3:u64)
+  four:u64 = const() {"value":4}
+  remaining:u64 = int.sub.wrap(shift3,four)
+  jump digit(number3,remaining)
+block done()
+  zero3:u64 = const() {"value":0}
+  ret(zero3)
+end

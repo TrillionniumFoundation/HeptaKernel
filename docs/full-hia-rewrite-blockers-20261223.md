@@ -1763,3 +1763,13 @@ This closes the predicate source migration, with actual caller wiring delivered 
 The actual 2,906-byte assembly comparison block is replaced by a 609-byte call sequence using the five concrete task/frame parameters. Only return1 proceeds. All surrounding source, BSS and f26/guard/EOI/RET behavior are retained by complete inverse and span checks; the new callback is 140 instructions and 11 labels. Root full-result equality passes for author 3,659 and independent 11,830 checks. All 209 conditional inputs are covered: 132 predicate refusals, 77 f26 calls, 43 f26 zeros and 23 hypothetical callback returns. All six published-before-zero paths still quarantine.
 
 This closes the isolated frame-check source/caller migration. It adds no default or execution hook. Writable mapping, stable frame data, real IRQ/IRET and physical lifecycle still require runtime evidence; whole-Linux coverage remains unchanged. See `validation/x86-owner-current-frame-caller-v1/checkpoint-254/`.
+
+## Checkpoint 255 — fault-control HIA source migration
+
+Seven new candidate files move the default fatal path's four CR-read/push pairs into a guarded HIA helper, with an isolated assembly caller and a complete reversible single-span source edit. The active default files are retained. Exact-zero enters the original publisher; nonzero restores32 bytes and carries RAX into the unchanged fatal path. The original176-byte transport and208/256/512 publisher contract are preserved.
+
+The root fully compared author10388, independent25580 and independent stack197 results once each. All457 complete finite tuples, every intermediate halfword image, all four64-bit control values and full-u64 diagnostic behavior are retained. The13 upstream Hepta implementation-source bodies were actual CREATE/full-GET copied with original repository and failed-read history preserved.
+
+Conditional source stack peaks2128/2432/3984 satisfy the unchanged3x+4096 policy:16048<=16384, margin336. Executable integration remains open: actual f0 alias, helper/caller objects, complete native inventory, both loaded images and new-prefix machine-stack qualification. The locked generated candidate.hepta404 remains a recorded missing-artifact result. Original active IST1/mapping/exclusive/non-reentrant assumptions remain; ordinary body refusal is not zero private-stack access, and split stores are not an atomic qword or CR snapshot.
+
+No HIA/VM/compiler/assembler/native/guest/H/runtime-producer run, default adoption or execution hook occurred. All whole-Linux coverage gates remain unchanged except the appended source-progress entry. Evidence: validation/disk-init-fault-controls-v1/checkpoint-255/{root-result.json,row-map.json,REPLAY.md}.

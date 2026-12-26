@@ -1,0 +1,50 @@
+
+function inspectFaultControlsSource(T,I,check){
+ const H=T.helper,S=T.assembly,P=T.default_boot,V=JSON.parse(T.inverse),A=JSON.parse(T.abi),same=(a,b)=>I.canonical(a)===I.canonical(b),clean=s=>s.replace(/\/\*[\s\S]*?\*\//g,"").split("\n").map(l=>l.trim()).filter(Boolean);
+ check(V.edits.length===1&&same(V.parent,I.identity(P))&&same(V.child,I.identity(S)),"full single-span parent/child identities");const e=V.edits[0];
+ check(P.slice(e.offset,e.offset+e.before.length)===e.before&&P.slice(0,e.offset)+e.after+P.slice(e.offset+e.before.length)===S,"complete forward source");
+ check(S.slice(e.offset,e.offset+e.after.length)===e.after&&S.slice(0,e.offset)+e.before+S.slice(e.offset+e.after.length)===P,"complete inverse source");
+ check(same(clean(e.before),["movq %cr4,%rax","pushq %rax","movq %cr0,%rax","pushq %rax","movq %cr3,%rax","pushq %rax","movq %cr2,%rax","pushq %rax"]),"exact8 original CR-read/push instructions removed");
+ check(same(clean(e.after),["fault_controls_arguments_site:","subq $32,%rsp","movq %rsp,%rdi","leaq fault_stack(%rip),%rsi","leaq fault_top(%rip),%rdx","fault_controls_call_site:","call native_disk_init_fault_controls","fault_controls_call_return:","testq %rax,%rax","jz fault_publish_arguments_site","fault_controls_refused:","addq $32,%rsp","jmp fatal_status"]),"entire actual3argument and exactzero/refusal-cleanup seam");
+ const anchor="fault_publish_arguments_site:\n";check(S.slice(S.indexOf(anchor))===P.slice(P.indexOf(anchor)),"whole original publisher/restore/fatal/data/BSS suffix retained");
+ check(S.includes("fault_stack: .skip 16384\nfault_top:")&&S.includes(".balign 16\n.global boot_stack,boot_top,fault_stack,fault_top"),"actual16384 stack and alignment declarations");
+ check(P.slice(P.indexOf("fatal_trap:"),e.offset)===S.slice(S.indexOf("fatal_trap:"),e.offset),"all15 original GPR saves and CLD retained");
+ check(S.match(/^\s*call native_disk_init_fault_controls$/gm).length===1,"one actual helper callsite");
+ check(H.startsWith("hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf\nexports(f0)\nfn f0(v0:u64,v1:u64,v2:u64) -> (u64) effects(privilege,write,trap) entry(b0)\n"),"actual kernel-tlb scalar3/effects/export ABI");
+ const bs=Array.from(H.matchAll(/^block (\w+)\(([^)]*)\)\n([\s\S]*?)(?=^block |^end$)/gm)).map(m=>({name:m[1],params:m[2]?m[2].split(",").map(v=>v.split(":")):[],lines:m[3].trim().split("\n").map(l=>l.trim())})),bm=Object.fromEntries(bs.map(b=>[b.name,b])),all=new Map(),ops=[];
+ check(bs.length===3&&same(bs.map(b=>b.lines.length),[39,40,2]),"three blocks39/40/2 total81 IR");
+ for(const b of bs){const local=new Map(b.params);for(const [v,t] of b.params){check(!all.has(v),"unique block parameter "+v);all.set(v,t);}
+  for(const [k,line] of b.lines.entries()){
+   const d=line.match(/^(v\d+):(u64|u32|bool) = ([\w.]+)\(([^)]*)\)(?: (.*))?$/),s=line.match(/^_ = ([\w.]+)\(([^)]*)\)$/);
+   if(d||s){const args=(d?d[4]:s[2]).split(",").filter(Boolean);for(const v of args)check(local.has(v),"SSA use "+b.name+"/"+k+"/"+v);
+    if(d){check(!all.has(d[1]),"unique SSA "+d[1]);all.set(d[1],d[2]);local.set(d[1],d[2]);}ops.push({block:b.name,op:d?d[3]:s[1],args});
+   }else{check(k===b.lines.length-1,"last terminator "+b.name);
+    const br=line.match(/^branch (v\d+) (\w+)\(([^)]*)\) (\w+)\(([^)]*)\)$/),ret=line.match(/^ret\((v\d+)\)$/);
+    if(br){check(local.get(br[1])==="bool","bool branch");for(const [name,as] of [[br[2],br[3]],[br[4],br[5]]]){const args=as?as.split(","):[];check(name in bm&&args.length===bm[name].params.length,"branch target and arity "+name);for(let j=0;j<args.length;j++)check(local.get(args[j])===bm[name].params[j][1],"branch argument type "+name);}}
+    else check(!!ret&&local.get(ret[1])==="u64","fullu64 return "+b.name);
+   }
+  }check(b.lines.length<=64&&b.params.length<=16,"unchanged bounds "+b.name);
+ }
+ check(all.size===74&&Array.from({length:74},(_,k)=>"v"+k).every(v=>all.has(v)),"all74 contiguous SSA slots");
+ check(!H.includes(" = call(")&&!H.includes("x86.atomic.")&&!H.includes(".write()"),"leaf with no new HIA call/CAS/CR write");
+ check(H.includes("branch v40 b1(v0) b2()")&&H.includes('v72:u64 = const() {"value":0}\n  ret(v72)')&&H.includes('v73:u64 = const() {"value":18446744073709551594}\n  ret(v73)'),"only guarded effects and exact0/-22 returns");
+ const predicates=["v13:bool = compare.eq(v12,v3)","v14:bool = compare.gt(v1,v3)","v15:bool = compare.le(v2,v9)","v16:bool = compare.gt(v2,v1)","v18:bool = compare.eq(v17,v5)","v20:bool = compare.eq(v0,v19)","v21:bool = compare.ge(v0,v1)","v23:bool = compare.eq(v22,v2)","v24:bool = compare.gt(v22,v0)","v26:bool = compare.gt(v25,v0)","v27:bool = compare.lt(v25,v2)","v29:bool = compare.eq(v28,v8)"];
+ for(const p of predicates)check(bm.b0.lines.includes(p),"preflight "+p);
+ check(bm.b0.lines.filter(l=>l.includes("bool.and")).length===11&&!bm.b0.lines.some(l=>l.includes("x86.")),"12 conditions before explicit architecture effects");
+ const order=ops.filter(o=>/^x86.cr/.test(o.op)).map(o=>o.op);check(same(order,["x86.cr4.read","x86.cr0.read","x86.cr3.read","x86.cr2.read"]),"original CR sample order");
+ const w=ops.filter(o=>o.op==="x86.mmio.write32");check(w.length===8&&w.every(o=>o.block==="b1"&&all.get(o.args[0])==="u64"&&all.get(o.args[1])==="u32"),"eight typed admitted dword writes");
+ for(const [v,l,s,h,o,a,z,n] of [["v44","v45","v46","v47","v48","v49","v50",24],["v51","v52","v53","v54","v55","v56","v57",16],["v58","v59","v60","v61","v62","v63","v64",8],["v65","v66","v67","v68","v69","v70","v71",0]])
+  for(const x of [l+':u32 = int.cast('+v+') {"mode":"wrap"}',s+":u64 = int.shr.checked("+v+",v42)",h+':u32 = int.cast('+s+') {"mode":"wrap"}',o+':u64 = const() {"value":'+n+'}',a+":u64 = int.add.wrap(v41,"+o+")",z+":u64 = int.add.wrap("+a+",v43)","_ = x86.mmio.write32("+a+","+l+")","_ = x86.mmio.write32("+z+","+h+")"])check(bm.b1.lines.includes(x),"full64 split/store "+x);
+ check(bm.b1.lines[0]==='v42:u64 = const() {"value":32}'&&bm.b1.lines[1]==='v43:u64 = const() {"value":4}',"safe shift32/stride4");
+ check(T.integer_generator.includes("return (get(w, FBASE + get(w, 72) * FSTRIDE + 40) + 2) * 16 + 576")&&T.export_wrapper.includes("frame_size = (count + 4) * 16"),"real compiler/private/export frame formulas");
+ check(T.integer_generator.includes("if op == @int.cast@:")&&T.integer_generator.includes("if op == @int.shl.checked@ or op == @int.shr.checked@:"),"actual cast/shift support");
+ check(T.kernel_lowering.includes("if op >= @x86.cr0.read@ and op <= @x86.rflags.read@:")&&T.kernel_lowering.includes("if op == @x86.mmio.write32@:\n        return 28")&&T.kernel_lowering.includes("emit_bytes(o, w, 649, 2)"),"actual privileged admission and dword MOV lowering");
+ const leaf=(73+2)*16+576,peak=208+8+8+112+8+8+leaf,budget=JSON.parse(T.independent_stack_result),policy=JSON.parse(T.fault_stack_policy);
+ check(leaf===1776&&peak===2128,"all call/RBP slots and new private peak");
+ check(budget.check_count===197&&budget.maximum_stack_bytes===3984&&budget.required_stack_bytes===16048&&budget.margin_slack_bytes===336,"separately authored197 source-budget result");
+ check(policy.fault_stack_bytes===16384&&policy.minimum_capacity_multiple===3&&policy.additional_reserve_bytes===4096&&Math.max(2128,2432,3984)*3+4096===16048,"unchanged policy and sequential capacity");
+ check(A.entry.physical_parameter_words===3&&A.entry.required_future_symbol_alias.f0==="native_disk_init_fault_controls"&&!A.entry.alias_applied_or_linked,"future native alias explicit and unlinked");
+ check(!A.integration.default_BOOT_changed&&!A.integration.default_builder_changed&&!A.integration.default_or_execution_hooks_added,"default and build/exec hooks unchanged");
+ check(!A.stack_budget.old_82byte_prefix_checker_accepts_new_arch&&!A.stack_budget.new_object_prefix_or_two_loaded_images_qualified,"old native binding not borrowed");
+ return {functions:1,blocks:3,IR:81,block_IR:[39,40,2],SSA_slots:74,scalar_arguments:3,HIA_callees:0,source_edit_spans:1,new_controls_source_peak:2128,conditional_full_source_peak:3984,policy_required:16048,policy_margin:336,compiled_or_loaded_images_qualified:false};
+}

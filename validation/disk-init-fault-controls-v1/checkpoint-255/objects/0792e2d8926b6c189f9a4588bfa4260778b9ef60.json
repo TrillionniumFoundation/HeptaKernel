@@ -1,0 +1,23 @@
+{
+  "child": {
+    "bytes": 23124,
+    "git_blob": "480bec1667f9e22a69d7ffa0754dfa409397d6f5",
+    "mode": 420,
+    "sha256": "71a4ee3e3101c829bd54d4ffd3494f5b361561f7e2d4549ef678d84856bd0d07"
+  },
+  "edits": [
+    {
+      "after": "    /* Isolated source candidate: reserve the original 32-byte control\n     * prefix, then let HIA validate and populate it before publication.\n     * The HIA call has a separate bounded private stack below this prefix.\n     * No failure prefix is passed to the unchanged publisher. */\nfault_controls_arguments_site:\n    subq $32,%rsp\n    movq %rsp,%rdi\n    leaq fault_stack(%rip),%rsi\n    leaq fault_top(%rip),%rdx\nfault_controls_call_site:\n    call native_disk_init_fault_controls\nfault_controls_call_return:\n    testq %rax,%rax\n    jz fault_publish_arguments_site\nfault_controls_refused:\n    addq $32,%rsp\n    jmp fatal_status\n",
+      "before": "    /* The original saved frame remains intact. Four temporary words extend\n     * its readonly capture with CR2, CR3, CR0 and CR4 for the HIA publisher. */\n    movq %cr4,%rax\n    pushq %rax\n    movq %cr0,%rax\n    pushq %rax\n    movq %cr3,%rax\n    pushq %rax\n    movq %cr2,%rax\n    pushq %rax\n",
+      "offset": 13898
+    }
+  ],
+  "parent": {
+    "bytes": 22787,
+    "git_blob": "72a5d0b86fbefcc3e7fe66412f00ffae36666eb2",
+    "mode": 420,
+    "sha256": "06472cc9f1aa376f630af231d3003365ed4ae65abb2fe125ce4b983b56f6f5c8"
+  },
+  "schema": "heptakernel.disk-init-fault-controls-whole-assembly-inverse.v1",
+  "scope": "Exactly one original comments+8CRread/push span changes. All publisher/restore/fatal_status, bootstrap, data and BSS bytes remain exact."
+}
