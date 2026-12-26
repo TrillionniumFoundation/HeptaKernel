@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Negative controls on an already executed boot-observation campaign."""
+import argparse
+import json
+import tarfile
+from copy import deepcopy
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_guest_disk_init_boot_observe as guest
+from build_disk_init_boot_observe import bind_transport, ARCHIVE, ARCHIVE_SHA
+from disk_init_boot_observe import digest
+
+
+def controls(args):
+    class Controls(unittest.TestCase):
+        @classmethod
+        def setUpClass(cls):
+            cls.image = guest.elf((args.build / "guest32.elf").read_bytes())
+            cls.symbols = {k: v["value"] for k, v in cls.image["symbols"].items()}
+            cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
+            guest.check_trace(cls.trace, cls.symbols, "dynamic")
+            if digest(ARCHIVE) != ARCHIVE_SHA:
+                raise ValueError("unexpected baseline")
+            with tarfile.open(ARCHIVE) as archive:
+                cls.base = json.loads(archive.extractfile("candidate-build/report.json").read())
+            bind_transport(cls.image, cls.symbols, cls.base, True)
+
+        def test_machine_transport(self):
+            for event in guest.EVENTS:
+                for suffix in ("arguments", "call", "return"):
+                    with self.subTest(event=event, boundary=suffix):
+                        image = deepcopy(self.image)
+                        text = image["sections"][".text"]
+                        raw = bytearray(text["data"])
+                        at = self.symbols[f"boot_observe_{event}_{suffix}"] - text["address"]
+                        raw[at] ^= 1
+                        text["data"] = bytes(raw)
+                        with self.assertRaises(ValueError):
+                            bind_transport(image, self.symbols, self.base, True)
+
+        def test_cpu_and_order(self):
+            first, second, *_ = guest.TRACE.finditer(self.trace)
+            changes = [
+                self.trace[second.start():],
+                self.trace[first.start():second.start()] + self.trace,
+                self.trace.replace("Trace 0:", "Trace 1:", 1),
+                self.trace.replace("CPL=0", "CPL=3", 1),
+                self.trace.replace("RCX=000000000043d000", "RCX=000000000043cff8", 1),
+                self.trace.replace("RAX=fffffffffffffff8", "RAX=00000000fffffff8"),
+            ]
+            for i, changed in enumerate(changes):
+                with self.subTest(change=i):
+                    self.assertNotEqual(changed, self.trace)
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(changed, self.symbols, "dynamic")
+            with self.assertRaises(ValueError):
+                guest.check_trace(self.trace, self.symbols, "bad-magic")
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(Controls)
+    if not unittest.TextTestRunner().run(suite).wasSuccessful():
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--build", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True, help="saved guest campaign")
+    controls(parser.parse_args())
