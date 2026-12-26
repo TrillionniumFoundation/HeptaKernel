@@ -1,0 +1,54 @@
+fn f20(pool:u64,length:u64,cpu:u64,roster:u64,count:u64,witness:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(pool:u64,length:u64,cpu:u64,roster:u64,count:u64,witness:u64)
+  zero:u64 = const() {"value":0}
+  capacity:u64 = call(pool,length,cpu,witness) {"function":"f6"}
+  range:u64 = call(pool,length,cpu,roster) {"function":"f6"}
+  positive:bool = compare.ne(count,zero)
+  fits:bool = compare.le(count,capacity)
+  aligned:bool = compare.eq(range,capacity)
+  size_ok:bool = bool.and(positive,fits)
+  valid:bool = bool.and(size_ok,aligned)
+  branch valid check(pool,length,cpu,roster,count,witness,capacity,zero) done(zero)
+block check(b:u64,n:u64,c:u64,r:u64,wanted:u64,w:u64,slots:u64,z:u64)
+  stride:u64 = const() {"value":8}
+  one:u64 = const() {"value":1}
+  index:u64 = int.sub.wrap(wanted,one)
+  offset:u64 = int.mul.wrap(index,stride)
+  endptr:u64 = int.add.wrap(r,offset)
+  limit:u64 = call(b,n,c,endptr) {"function":"f6"}
+  inside:bool = compare.eq(limit,slots)
+  lower:bool = compare.lt(w,r)
+  upper:bool = compare.gt(w,endptr)
+  outside:bool = bool.or(lower,upper)
+  bounded:bool = bool.and(inside,outside)
+  branch bounded prepare(b,n,c,r,wanted,w,slots,z,one,stride) done(z)
+block prepare(base:u64,bytes:u64,actor:u64,list:u64,total:u64,proof:u64,available:u64,nil:u64,unit:u64,size:u64)
+  clear:u64 = call(list,total) {"function":"f11"}
+  clean:bool = compare.eq(clear,unit)
+  branch clean next(base,bytes,actor,list,total,proof,available,nil,unit,size,unit,nil) done(nil)
+block next(root:u64,width:u64,core:u64,dest:u64,target:u64,frame:u64,maximum:u64,blank:u64,inc:u64,step:u64,hint:u64,used:u64)
+  lease:u64 = call(root,width,core,hint,frame) {"function":"f0"}
+  won:bool = compare.ne(lease,blank)
+  branch won write(root,width,core,dest,target,frame,maximum,blank,inc,step,lease,used) done(used)
+block write(data:u64,extent:u64,owner:u64,row:u64,need:u64,anchor:u64,cap:u64,empty:u64,by:u64,advance:u64,key:u64,prior:u64)
+  seen:u64 = x86.atomic.cmpxchg64(row,empty,key)
+  stored:bool = compare.eq(seen,empty)
+  branch stored advance_row(data,extent,owner,row,need,anchor,cap,empty,by,advance,key,prior) conflict(data,extent,owner,key,anchor)
+block advance_row(ptr:u64,amount:u64,sender:u64,record:u64,goal:u64,stack:u64,last:u64,nothing:u64,delta:u64,span:u64,token:u64,occupied:u64)
+  mask:u64 = const() {"value":255}
+  shifted:u64 = int.shr.checked(token,span)
+  task:u64 = bit.and(shifted,mask)
+  following:u64 = int.add.wrap(task,delta)
+  new_row:u64 = int.add.wrap(record,span)
+  filled:u64 = int.add.wrap(occupied,delta)
+  room:bool = compare.lt(filled,goal)
+  remaining:bool = compare.lt(task,last)
+  again:bool = bool.and(room,remaining)
+  branch again next(ptr,amount,sender,new_row,goal,stack,last,nothing,delta,span,following,filled) done(filled)
+block conflict(container:u64,depth:u64,id:u64,ticket:u64,caller:u64)
+  cancelled:u64 = call(container,depth,id,ticket,caller) {"function":"f5"}
+  fault:u64 = const() {"value":18446744073709551615}
+  ret(fault)
+block done(result:u64)
+  ret(result)
+end
