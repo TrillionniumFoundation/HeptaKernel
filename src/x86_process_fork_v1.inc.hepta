@@ -1,0 +1,54 @@
+fn f18(frame:u64,pid:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64,pid:u64)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  slot:u64 = const() {"value":4194312}
+  second:u64 = x86.atomic.cmpxchg64(slot,zero,zero)
+  free:bool = compare.eq(second,zero)
+  parent:bool = compare.eq(pid,one)
+  eligible:bool = bool.and(free,parent)
+  branch eligible duplicate(frame,zero) again()
+block duplicate(fp:u64,z:u64)
+  first:u64 = const() {"value":4349952}
+  child:u64 = const() {"value":4358144}
+  length:u64 = const() {"value":8192}
+  stride:u64 = const() {"value":8}
+  jump page(fp,first,child,length,stride,z,z)
+block page(f:u64,from:u64,to:u64,n:u64,step:u64,nil:u64,i:u64)
+  src:u64 = int.add.wrap(from,i)
+  dst:u64 = int.add.wrap(to,i)
+  value:u64 = x86.atomic.cmpxchg64(src,nil,nil)
+  old:u64 = x86.atomic.cmpxchg64(dst,nil,value)
+  empty:bool = compare.eq(old,nil)
+  next:u64 = int.add.wrap(i,step)
+  branch empty more(f,from,to,n,step,nil,next) bad()
+block more(mf:u64,ms:u64,md:u64,mn:u64,mw:u64,mz:u64,mi:u64)
+  left:bool = compare.lt(mi,mn)
+  branch left page(mf,ms,md,mn,mw,mz,mi) context(mf,mz)
+block context(cf:u64,cz:u64)
+  target:u64 = const() {"value":4194976}
+  result:u64 = const() {"value":4195088}
+  syscall_nr:u64 = const() {"value":57}
+  errors:u64 = call(cf,target) {"function":"f12"}
+  origin:u64 = x86.atomic.cmpxchg64(result,syscall_nr,cz)
+  copied:bool = compare.eq(errors,cz)
+  matching:bool = compare.eq(origin,syscall_nr)
+  valid:bool = bool.and(copied,matching)
+  branch valid publish() bad()
+block publish()
+  base:u64 = const() {"value":4194304}
+  size:u64 = const() {"value":512}
+  number:u64 = const() {"value":2}
+  success:u64 = const() {"value":1}
+  ready:u64 = call(base,size,number) {"function":"f0"}
+  admitted:bool = compare.eq(ready,success)
+  branch admitted done(number) bad()
+block done(child_id:u64)
+  ret(child_id)
+block again()
+  eagain:u64 = const() {"value":18446744073709551605}
+  ret(eagain)
+block bad()
+  enomem:u64 = const() {"value":18446744073709551604}
+  ret(enomem)
+end

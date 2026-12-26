@@ -20,6 +20,9 @@ sys.path.insert(0, str(HERE))
 from test_x86_ready_set import SOURCE
 from test_x86_smp_exchange import QEMU, ROOT, COMPILER, controls, digest, require
 
+SCHEMA = "heptakernel.x86-process.v1"
+LOCKS, SPIN, END, IDT, RETURN = 48, 0x96, 0x114, 0x111000, 0x4000010C
+SIZE, SYSCALLS = 4520, 15
 PREEMPT = ROOT / "src/x86_irq_preempt_user_v1.inc.hepta"
 OBJECT = "a6151b204fe10b27c5b461c11c51e09b26e75f8139785b541cefb23a67799571"
 IMAGES = {
@@ -64,18 +67,20 @@ def fixture():
             + ".balign 4096\nsyscall_stack: .skip 65536\nsyscall_top: .skip 16\n")
 
 
-def build(folder, compiler, gate, entry, syscall):
+def build(folder, compiler, gate, entry, syscall, profile=None):
+    impl = profile or sys.modules[__name__]
+
     def run(*args, **kwargs):
         return subprocess.run(args, cwd=folder, capture_output=True, timeout=90, check=True, **kwargs).stdout
 
-    data = source()
+    data = impl.source()
     require(digest(compiler.read_bytes()) == COMPILER, "kernel compiler")
     raw = run(compiler, input=data, env={"PATH": ""})
-    require(digest(raw) == OBJECT and raw == run(compiler, input=data, env={"PATH": ""}) and
-            digest(compiler.read_bytes()) == COMPILER and data == source(), "native PIT compilation")
+    require(digest(raw) == impl.OBJECT and raw == run(compiler, input=data, env={"PATH": ""}) and
+            digest(compiler.read_bytes()) == COMPILER and data == impl.source(), "native PIT compilation")
     (folder / "user.o").write_bytes(raw)
     text = run("objdump", "-d", "user.o")
-    require(text.count(b"lock cmpxchg") == text.count(b"cmpxchg") == 48, "atomic lowering")
+    require(text.count(b"lock cmpxchg") == text.count(b"cmpxchg") == impl.LOCKS, "atomic lowering")
     require(text.count(b"%cr3") == 7 and b"iret" not in text, "root transition")
     for name, path, expected in (
         ("native_syscall", syscall, "5f4f0a6d6288bcc2d52f10235d6c90bf8948a5ae9f137efa91ceb5b3f100d5b9"),
@@ -86,9 +91,9 @@ def build(folder, compiler, gate, entry, syscall):
         require(digest(binary) == expected, name)
         (folder / "input.o").write_bytes(binary)
         run("objcopy", "--redefine-sym", "f0=" + name, "input.o", name + ".o")
-    (folder / "start.S").write_text(fixture())
+    (folder / "start.S").write_text(impl.fixture())
     (folder / "start.ld").write_bytes((HERE / "fixtures/x86_irq_preempt_user.ld").read_bytes())
-    for name, (args, identity) in IMAGES.items():
+    for name, (args, identity) in impl.IMAGES.items():
         run("as", "--64", *args, "start.S", "-o", "dstart.o")
         run("ld", "-z", "noexecstack", "-T", "start.ld", "-o", "smp64", "dstart.o", "user.o",
             "native_irq_user.o", "native_enter_user.o", "native_syscall.o")
@@ -197,7 +202,11 @@ def verify(raw, key):
     require(raw == struct.pack("<565Q", *words), f"process state {case} shift {shift}")
 
 
-def check_interrupts(log, case):
+FIRST_RETURN = {}
+
+
+def check_interrupts(log, case, profile=None, shift=None):
+    impl = profile or sys.modules[__name__]
     marker = b"Servicing hardware INT=0x20\n"
     fault = b"check_exception old: 0xffffffff new 0x6\n"
     require(b"Triple fault" not in log, "triple fault")
@@ -224,25 +233,32 @@ def check_interrupts(log, case):
             require(len(nums) == 1, field)
             values[field] = int(nums[0], 16)
         ip, flags = values["RIP"], values["RFL"]
-        offsets = (0x114,) if i == 63 else tuple(0x96 + n for n in (0, 8, 11, 19, 24, 29, 38))
+        offsets = (impl.END,) if i == 63 else tuple(impl.SPIN + n for n in (0, 8, 11, 19, 24, 29, 38))
+        resume = impl.FIRST_RETURN.get(shift) if i == 0 else None
+        if resume is not None:
+            offsets = (resume - 0x40000000,)
         require(ip == int(event[3], 16) and ip - 0x40000000 in offsets and
                 values["RSP"] == 0x40003000 and flags & 0x202 == 0x202 and not flags & ~0x10AD7 and
                 values["CR3"] == root and values["CR4"] == 0x20 and
-                b"IDT=     0000000000111000 00000fff" in line and
+                f"IDT=     {impl.IDT:016x} 00000fff".encode() in line and
                 b"GS =0000 0000000000000000" in line, "IRQ CPU state")
         expected = [0] * 13
+        if resume is not None:
+            expected = [0, 0, 0x246, 0, 0, 0, 0, 2, 0x40001050, 1, resume, 0, 0]
+            require(flags == 0x246 and values["R14"] == 0, "yield return frame")
         if i == 63:
-            expected = [0, 0, 0x246, 0, 0, 0, 0, 2, 0x40001050, 1, 0x4000010C, 0, (1 << 64) - 10]
+            expected = [0, 0, 0x246, 0, 0, 0, 0, 2, 0x40001050, 1, impl.RETURN, 0, (1 << 64) - 10]
             require(flags == 0x246, "final flags")
         require(values["R15"] == which + 1 and [values[n] for n in GPRS[2:]] == expected and
                 b"EFER=0000000000000d01" in line, "foreign registers or syscall configuration")
-        require(i == 63 or values["R14"] > counters[which], "no forward progress")
+        require(i == 63 or resume is not None or values["R14"] > counters[which], "no forward progress")
         counters[which] = values["R14"]
         frames[2 if i == 63 else which] = [values[n] for n in GPRS] + [ip, 67, flags | 0x10000, 0x40003000, 59]
     return frames
 
 
-def campaign(compiler, wrapper, gate, entry, syscall, output, replay):
+def campaign(compiler, wrapper, gate, entry, syscall, output, replay, profile=None):
+    impl = profile or sys.modules[__name__]
     reference = linux_reference()
     require(digest(wrapper.read_bytes()) == QEMU, "QEMU identity")
     archive, summary = output / "captures.bin.xz", output / "summary.json"
@@ -255,9 +271,9 @@ def campaign(compiler, wrapper, gate, entry, syscall, output, replay):
     rows, mutations, positive, begin = [], 0, 0, 0
     with TemporaryDirectory() as directory:
         work = Path(directory)
-        program_sha = build(work, compiler, gate, entry, syscall)
-        for case in IMAGES:
-            size = 4520 if case == "wait" else 4096
+        program_sha = build(work, compiler, gate, entry, syscall, impl)
+        for case in impl.IMAGES:
+            size = impl.SIZE if case == "wait" else 4096
             for board in ("pc", "q35"):
                 for shift in (SHIFTS if case == "wait" else (3,)):
                     for repeat in range(4 if case == "wait" else 1):
@@ -273,10 +289,10 @@ def campaign(compiler, wrapper, gate, entry, syscall, output, replay):
                             log = Path(str(dest) + ".interrupts").read_bytes()
                             saved.extend(struct.pack("<I", len(log)) + raw + log)
                         begin += 4 + size + len(log)
-                        frames = check_interrupts(log, case)
-                        verify(raw, (case, shift, frames))
+                        frames = check_interrupts(log, case, impl, shift)
+                        impl.verify(raw, (case, shift, frames))
                         if repeat == 0:
-                            controls(raw, (case, shift, frames), verify)
+                            controls(raw, (case, shift, frames), impl.verify)
                             mutations += size // 8
                         if case == "wait":
                             positive += 1
@@ -285,19 +301,19 @@ def campaign(compiler, wrapper, gate, entry, syscall, output, replay):
                                                   (b"R15=0000000000000001", b"R15=0000000000000002"),
                                                   (b"v=06", b"v=20"), (b"SP=003b", b"SP=0010")):
                                 try:
-                                    check_interrupts(log.replace(before, after, 1), case)
+                                    check_interrupts(log.replace(before, after, 1), case, impl, shift)
                                 except ValueError:
                                     continue
                                 raise ValueError("unchecked interrupt field " + str(before))
                         rows.append(dict(board=board, case=case, shift=shift,
                                          repeat=repeat, sha256=digest(raw), trace_sha256=digest(log)))
     require(len(saved) == begin and digest(wrapper.read_bytes()) == QEMU, "capture length or wrapper")
-    report = dict(schema="heptakernel.x86-process.v1", status="PASS", full_linux_acceptance="HOLD",
+    report = dict(schema=impl.SCHEMA, status="PASS", full_linux_acceptance="HOLD",
                   compiler_sha256=COMPILER, qemu_sha256=QEMU, program_sha256=program_sha,
-                  object_sha256=OBJECT, image_sha256={k: v[1] for k, v in IMAGES.items()},
+                  object_sha256=impl.OBJECT, image_sha256={k: v[1] for k, v in impl.IMAGES.items()},
                   observations=rows, boots=len(rows), switches=66*positive, cr3_changes=66*positive, altered_logs_rejected=6*positive,
                   divisor=1193, channel=0, mutated_words_rejected=mutations, interrupts=63*positive,
-                  linux_reference=reference, syscalls=15*positive, reaped=positive, yields=2*positive,
+                  linux_reference=reference, syscalls=impl.SYSCALLS*positive, reaped=positive, yields=2*positive,
                   syscall_sha256=digest(syscall.read_bytes()),
                   gate_sha256=digest(gate.read_bytes()), entry_sha256=digest(entry.read_bytes()),
                   scope="one CPU, hardware IRQ0 in deterministic TCG, CPL3 loops, private stack and data pages, identical user VAs")
@@ -312,12 +328,16 @@ def campaign(compiler, wrapper, gate, entry, syscall, output, replay):
                           switches=66*positive, mutated_words_rejected=mutations, full_linux_acceptance="HOLD")))
 
 
-if __name__ == "__main__":
-    p = argparse.ArgumentParser(description=__doc__)
+def main(profile=None):
+    p = argparse.ArgumentParser(description=profile.__doc__ if profile else __doc__)
     for flag in ("--compiler", "--qemu", "--gate", "--entry", "--syscall", "--output"):
         p.add_argument(flag, type=Path, required=True)
     p.add_argument("--replay", action="store_true")
     args = p.parse_args()
     campaign(args.compiler.resolve(strict=True), args.qemu.resolve(strict=True),
              args.gate.resolve(strict=True), args.entry.resolve(strict=True),
-             args.syscall.resolve(strict=True), args.output.resolve(), args.replay)
+             args.syscall.resolve(strict=True), args.output.resolve(), args.replay, profile)
+
+
+if __name__ == "__main__":
+    main()
