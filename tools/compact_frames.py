@@ -25,7 +25,10 @@ sha = lambda raw: hashlib.sha256(raw).hexdigest()
 SCALARS = {'u64', 'usize', 'u32', 'u8', 'bool', 'u16', 'i8', 'i16', 'i32', 'i64', 'isize', 'unit'}
 
 
-def source_shapes(source):
+def source_shapes(source, *, slots=4):
+    assert type(slots) is int and slots in (4, 12)
+    if slots == 12:
+        assert source.startswith(b'hia-asm.v1 hepta.hia.program.compact12.v1 selfhost_elf\n')
     text = source.decode()
     exported = re.findall(r'^exports\(([^)]*)\)$', text, re.M)
     assert len(exported) == 1
@@ -41,14 +44,14 @@ def source_shapes(source):
         assert body.rstrip().endswith('\nend')
         params = [piece.split(':') for piece in match[2].split(',') if piece]
         results = match[3].split(',') if match[3] else []
-        assert len(params) <= 4 and len(results) <= 1 and all(t in SCALARS for t in results)
+        assert len(params) <= (4 if match[1] in exports else slots) and len(results) <= 1 and all(t in SCALARS for t in results)
         names = [name for name, _ in params]
         for line in body.splitlines():
             block = re.fullmatch(r'block [A-Za-z_][A-Za-z_0-9]*\(([^)]*)\)', line)
             assignment = re.match(r'^  ([A-Za-z_][A-Za-z_0-9]*:[A-Za-z_][A-Za-z_0-9]*(?:,[A-Za-z_][A-Za-z_0-9]*:[A-Za-z_][A-Za-z_0-9]*)*) = ', line)
             if block:
                 declared = [piece.split(':') for piece in block[1].split(',') if piece]
-                assert len(declared) <= 4
+                assert len(declared) <= slots
                 names.extend(name for name, _ in declared)
             if assignment:
                 declared = [piece.split(':') for piece in assignment[1].split(',')]
@@ -64,8 +67,8 @@ def source_shapes(source):
     return functions, exports
 
 
-def inspect(raw, source, *, compact, objdump=None):
-    functions, exports = source_shapes(source)
+def inspect(raw, source, *, compact, objdump=None, slots=4):
+    functions, exports = source_shapes(source, slots=slots)
     parsed = elf(raw)
     assert struct.unpack_from('<HHI', raw, 16) == (1, 62, 1)
     text = parsed['sections']['.text']['data']
@@ -97,7 +100,7 @@ def inspect(raw, source, *, compact, objdump=None):
             assert sub.raw[:3] == bytes.fromhex('4881ec') and len(sub.raw) == 7
             wrappers[names[0]] = dict(start=at, frame_bytes=struct.unpack_from('<I', sub.raw, 3)[0])
     assert len(private) == len(functions) and set(wrappers) == set(exports)
-    scratch, result_offset = (80, 64) if compact else (576, 512)
+    scratch, result_offset = ((slots + 1) * 16, slots * 16) if compact else (576, 512)
     for row, shape in zip(private, functions, strict=True):
         row.update(shape)
         expected = (shape['maximum_variable'] + 2) * 16 + scratch
@@ -175,16 +178,17 @@ def inspect(raw, source, *, compact, objdump=None):
         complete_instruction_coverage=True, whole_runtime_stack_proved=False)
 
 
-def compare(compact_raw, legacy_raw, source, *, objdump=None):
-    current = inspect(compact_raw, source, compact=True, objdump=objdump)
-    old = inspect(legacy_raw, source, compact=False, objdump=objdump)
+def compare(compact_raw, legacy_raw, source, *, objdump=None, slots=4):
+    current = inspect(compact_raw, source, compact=True, objdump=objdump, slots=slots)
+    old = inspect(legacy_raw, source, compact=False, objdump=objdump, slots=slots)
+    reduction = 576 - (slots + 1) * 16
     assert elf(compact_raw)['sections']['.hia.abi']['data'] == elf(legacy_raw)['sections']['.hia.abi']['data']
     assert len(current['functions']) == len(old['functions'])
     for new, previous in zip(current['functions'], old['functions'], strict=True):
-        assert new['name'] == previous['name'] and new['frame_bytes'] + 496 == previous['frame_bytes']
+        assert new['name'] == previous['name'] and new['frame_bytes'] + reduction == previous['frame_bytes']
     assert set(current['exports']) == set(old['exports'])
     for name, new in current['exports'].items():
         assert new['frame_bytes'] + 48 == old['exports'][name]['frame_bytes']
-    return dict(current=current, legacy=old, private_frame_reduction_bytes=496,
+    return dict(current=current, legacy=old, private_frame_reduction_bytes=reduction,
         export_frame_reduction_bytes=48, ordinary_metadata_identical=True,
         general_tail_forwarding_claimed=False, guest_executions=0)
