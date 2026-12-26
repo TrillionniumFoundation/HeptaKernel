@@ -20,7 +20,7 @@ PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
             "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow",
             "memfd_exec", "open_status", "priorities", "scheduler_policy",
             "scheduler_attr", "scheduler_cpu", "thread_addresses", "futex_words",
-            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier", "itimer", "accounting_ops", "cachestat", "file_attr", "file_attr_path", "listmount", "statmount")
+            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier", "itimer", "accounting_ops", "cachestat", "file_attr", "file_attr_path", "listmount", "statmount", "listns")
 
 
 def workloads(profile="file-create"):
@@ -207,7 +207,10 @@ def workloads(profile="file-create"):
         result["listmount"] = listmount.workload
     if stage >= 61:
         import test_disk_init_statmount as statmount
-        result["statmount"] = statmount.workload
+        result["statmount"] = partial(statmount.workload, mount_ns=8 if stage >= 62 else 1)
+    if stage >= 62:
+        import test_disk_init_listns as listns
+        result["listns"] = listns.workload
     return result
 
 
@@ -420,8 +423,11 @@ def _host_checks(library, stage):
         nested = dict(frames=file_attr_path.host_checks(library)["frames"], retained=nested)
     if stage >= 60:
         import test_disk_init_listmount as listmount
-        nested = dict(frames=listmount.host_checks(library)["frames"], retained=nested)
+        nested = dict(frames=listmount.host_checks(library, mount_ns=8 if stage >= 62 else 1)["frames"], retained=nested)
     if stage >= 61:
         import test_disk_init_statmount as statmount
-        nested = dict(frames=statmount.host_checks(library)["frames"], retained=nested)
+        nested = dict(frames=statmount.host_checks(library, mount_ns=8 if stage >= 62 else 1)["frames"], retained=nested)
+    if stage >= 62:
+        import test_disk_init_listns as listns
+        nested = dict(frames=listns.host_checks(library)["frames"], retained=nested)
     return nested

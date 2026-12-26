@@ -43,7 +43,8 @@ def request(page, source, size, nsfd, parent, cursor, namespace, extra):
 
 
 def verify(ns, *, src=BASE + 3, dst=BASE + 111, size=32, parent=ROOT_ID,
-           cursor=0, count=1, flags=0, nsfd=0, namespace=0, extra=0, linux=None):
+           cursor=0, count=1, flags=0, nsfd=0, namespace=0, extra=0, linux=None,
+           mount_ns=1):
     nr = NUMBER
     args = (src, dst, count, TAG | flags)
     page = bytearray(frames.PAGE)
@@ -69,7 +70,7 @@ def verify(ns, *, src=BASE + 3, dst=BASE + 111, size=32, parent=ROOT_ID,
         rc = -22
     elif nsfd:
         rc = -22 if nsfd in (1, 5, 7) else -9
-    elif namespace > 1 or parent not in (ROOT_ID, MOUNT):
+    elif namespace not in (0, mount_ns) or parent not in (ROOT_ID, MOUNT):
         rc = -2
     elif (not count or parent == MOUNT or
           (cursor and (cursor <= MOUNT if flags else cursor >= MOUNT))):
@@ -119,7 +120,7 @@ def verify(ns, *, src=BASE + 3, dst=BASE + 111, size=32, parent=ROOT_ID,
     ns.calls += 1
 
 
-def host_checks(library):
+def host_checks(library, *, mount_ns=1):
     ns = create.sx.namespace(library)
     for at in range(4097):
         verify(ns, src=BASE + at)
@@ -128,8 +129,9 @@ def host_checks(library):
             (0, MOUNT - 1, MOUNT, MOUNT + 1, ROOT_ID), (0, 1, MOUNT, MOUNT + 1, MASK),
             (0, 1, 2), (0, 1, 2, 1000000, 1000001)):
         verify(ns, parent=parent, cursor=cursor, flags=flags, count=count)
-    for size, nsfd, namespace in itertools.product(range(23, 41), (0, 1, 8), (0, 1, 2, MASK)):
-        verify(ns, size=size, nsfd=nsfd, namespace=namespace)
+    identities = (0, 1, 2, MASK) if mount_ns == 1 else (0, 1, 2, mount_ns, MASK)
+    for size, nsfd, namespace in itertools.product(range(23, 41), (0, 1, 8), identities):
+        verify(ns, size=size, nsfd=nsfd, namespace=namespace, mount_ns=mount_ns)
     verify(ns, size=4096, src=BASE, dst=BASE)
     return dict(frames=ns.calls)
 

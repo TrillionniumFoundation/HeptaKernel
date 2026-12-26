@@ -34,11 +34,11 @@ def selector_checks(library):
     return tasks.selector_checks(library, direct=DIRECT, local=LOCAL, options=OPTIONS)
 
 
-def guest_mount():
+def guest_mount(mount_ns=1):
     header = bytearray(512)
     struct.pack_into("<IIQ", header, 16, 0, 1, 0x484b4653)
     struct.pack_into("<QQIIQQ", header, 40, MOUNT, MOUNT, 1, 1, 0, 1 << 18)
-    struct.pack_into("<Q", header, 112, 1)
+    struct.pack_into("<Q", header, 112, mount_ns)
     struct.pack_into("<Q", header, 144, SUPPORTED)
     return header, {32: b"hkfs", 8: b"/", 16: b"/"}
 
@@ -66,7 +66,8 @@ def record(mask, length, snapshot):
 
 
 def verify(ns, *, src=BASE + 11, dst=BASE + 803, size=32, identity=MOUNT,
-           fields=SUPPORTED, length=640, flags=0, fd=0, namespace=0, extra=0, linux=None):
+           fields=SUPPORTED, length=640, flags=0, fd=0, namespace=0, extra=0, linux=None,
+           mount_ns=1):
     nr = NUMBER
     args = (src, dst, length, TAG | flags)
     page = bytearray(frames.PAGE)
@@ -74,7 +75,7 @@ def verify(ns, *, src=BASE + 11, dst=BASE + 803, size=32, identity=MOUNT,
     expected = page.copy()
     if 24 <= size < 32:
         namespace &= (1 << (8 * (size - 24))) - 1
-    data = record(fields, length, guest_mount())
+    data = record(fields, length, guest_mount(mount_ns))
     if flags > 1:
         rc = -22
     elif not BASE <= src <= BASE + 4092:
@@ -95,7 +96,7 @@ def verify(ns, *, src=BASE + 11, dst=BASE + 803, size=32, identity=MOUNT,
         rc = -9
     elif not flags and fd:
         rc = -22 if fd in (1, 5, 7) else -9
-    elif namespace > 1:
+    elif namespace not in (0, mount_ns):
         rc = -2
     elif dst + length > 1 << 47:
         rc = -14
@@ -159,25 +160,26 @@ def verify(ns, *, src=BASE + 11, dst=BASE + 803, size=32, identity=MOUNT,
     ns.calls += 1
 
 
-def host_checks(library):
+def host_checks(library, *, mount_ns=1):
     ns = create.sx.namespace(library)
     for fields, length in itertools.product(range(128), (0, 511, 512, *range(513, 524))):
-        verify(ns, fields=fields, length=length)
+        verify(ns, mount_ns=mount_ns, fields=fields, length=length)
     for length in range(513):
-        verify(ns, fields=0x1047, length=length)
+        verify(ns, mount_ns=mount_ns, fields=0x1047, length=length)
     for pos in range(4097):
-        verify(ns, dst=BASE + pos)
+        verify(ns, mount_ns=mount_ns, dst=BASE + pos)
+    identities = (0, 1, 2) if mount_ns == 1 else (0, 1, 2, mount_ns)
     for fd, flags, identity, namespace in itertools.product(
-            (0, 1, 2, 5, 7, 8), (0, 1, 2), (0, 1, MOUNT, MOUNT + 1), (0, 1, 2)):
-        verify(ns, fd=fd, flags=flags, identity=identity, namespace=namespace)
+            (0, 1, 2, 5, 7, 8), (0, 1, 2), (0, 1, MOUNT, MOUNT + 1), identities):
+        verify(ns, mount_ns=mount_ns, fd=fd, flags=flags, identity=identity, namespace=namespace)
     for size in (0, 23, 24, 27, 32, 33, 64, 4097):
-        verify(ns, size=size, extra=7)
-    verify(ns, src=MASK)
-    verify(ns, fields=MASK, dst=BASE + 11)
+        verify(ns, mount_ns=mount_ns, size=size, extra=7)
+    verify(ns, mount_ns=mount_ns, src=MASK)
+    verify(ns, mount_ns=mount_ns, fields=MASK, dst=BASE + 11)
     return dict(frames=ns.calls)
 
 
-def linux_child(path):
+def linux_child(path, *, mount_ns=1):
     ns = create.sx.namespace(path)
     linux = C.CDLL(None, use_errno=True)
     linux.syscall.restype = C.c_long
@@ -204,20 +206,20 @@ def linux_child(path):
         for flags in (0, 1):
             key = dict(flags=flags, fd=7 if flags else 0, identity=0 if flags else MOUNT)
             for mask in range(128):
-                verify(ns, **key, fields=mask, length=2048, linux=target)
+                verify(ns, mount_ns=mount_ns, **key, fields=mask, length=2048, linux=target)
             for length in (0, 1, 4, 7, 8, 15, 16, 43, 113, 149, 511, 512):
-                verify(ns, **key, fields=0x1047, length=length, linux=target)
-                verify(ns, **key, fields=32, length=length, linux=target)
+                verify(ns, mount_ns=mount_ns, **key, fields=0x1047, length=length, linux=target)
+                verify(ns, mount_ns=mount_ns, **key, fields=32, length=length, linux=target)
             for size in (0, 23, 24, 25, 31, 32, 33, 64, 4097):
-                verify(ns, **key, size=size, length=2048, linux=target)
+                verify(ns, mount_ns=mount_ns, **key, size=size, length=2048, linux=target)
         for item in (dict(identity=1), dict(identity=MASK), dict(flags=2), dict(flags=1),
                      dict(flags=1, fd=0xffffffff, identity=0), dict(fd=0xffffffff),
                      dict(dst=MASK), dict(size=33, extra=1)):
-            verify(ns, linux=target, **item)
+            verify(ns, mount_ns=mount_ns, linux=target, **item)
     print(json.dumps(ns.calls))
 
 
-def workload():
+def workload(*, mount_ns=1):
     code = ["cld", "movl $4096, %ecx", "movl $0x600000, %edi", "movb $0xa5, %al",
             "rep stosb"]
     page = bytearray(frames.PAGE)
@@ -248,7 +250,7 @@ def workload():
     ]
     for pos, mask, length in ((301, SUPPORTED, 522), (861, 32, 518), (1401, 0x1047, 71),
                               (2601, SUPPORTED, 768), (3584, 0x1047, 512)):
-        content = record(mask, length, guest_mount())
+        content = record(mask, length, guest_mount(mount_ns))
         page[pos:pos + len(content)] = content
     for i, (nr, args, result) in enumerate(calls):
         for reg, value in zip(("rax", "rdi", "rsi", "rdx", "r10", "r8", "r9"), (nr, *args)):
@@ -287,8 +289,8 @@ def campaign(compiler, disjoint, qemu, output):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 3 and sys.argv[1] == "--linux-child":
-        linux_child(Path(sys.argv[2]))
+    if len(sys.argv) == 3 and sys.argv[1] in ("--linux-child", "--linux-child-init"):
+        linux_child(Path(sys.argv[2]), mount_ns=8 if sys.argv[1] == "--linux-child-init" else 1)
     else:
         parser = argparse.ArgumentParser(description=__doc__)
         parser.add_argument("--compiler", type=Path, required=True)
