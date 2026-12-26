@@ -286,7 +286,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
           snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, compact_fetch=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False,
-          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False):
+          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False):
     require(file_ops_compiler is not None or file_profile == "mknod", "missing split provider")
     require(file_ops_compiler is None or usercopy == "signal-wait", "file operations require signal-wait")
     bootstrap = bootstrap_compiler is not None
@@ -347,6 +347,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     resources = resource_compiler is not None
     compact_memory = compact_memory_compiler is not None
     compact14 = compact14_compiler is not None
+    require(type(ownership_spans) is bool and (not ownership_spans or compact14),
+            "--ownership-spans requires --compact14-compiler")
     require(not compact14 or (compact_fetch and prepared),
             "compact14 requires --compact-fetch and --ready-compiler")
     compact12 = compact12_compiler is not None
@@ -458,6 +460,11 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             import disk_init_compact14 as deep
             objects[60] = deep.compile_provider(output, compact14_compiler, "ownership", objects[60])
             anon_info["compact14_ownership"] = deep.evidence("ownership")
+            if ownership_spans:
+                import disk_init_ownership_spans as spans
+                objects[60] = spans.compile_provider(output, compact14_compiler, objects[60])
+                anon_info["compact14_ownership"] = spans.evidence()
+            ownership_digest = spans.OBJECT if ownership_spans else deep.OBJECTS["ownership"]
     if capture_admit:
         import disk_init_capture_admit as capture
         caller = capture.compose(caller)
@@ -626,7 +633,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         if index == 25 and import_block_size:
             expected = exec_info["compact12_import" if compact12 else "block_size"]["object_sha256"]
         if index in (27, 60) and compact14:
-            expected = deep.OBJECTS["parser" if index == 27 else "ownership"]
+            expected = deep.OBJECTS["parser"] if index == 27 else ownership_digest
         if index == 56 and compact12:
             expected = startup["compact12_claim"]["object_sha256"]
         if index == 79 and compact_memory:
@@ -1017,7 +1024,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 digest(anon_object) == anon_info["object_sha256"], "anonymous stack inputs changed")
         if compact14:
             require(digest(compact14_compiler) == deep.COMPILER and pinned[27] == deep.OBJECTS["parser"] and
-                    pinned[60] == deep.OBJECTS["ownership"] and pinned[63] == deep.VM and
+                    pinned[60] == ownership_digest and pinned[63] == deep.VM and
                     all(name in functions for name in deep.SYMBOLS.values()), "compact14 providers differ")
             for candidate in images:
                 deep.bind(output, candidate, symbols, anon_info, "ownership")
@@ -1164,6 +1171,7 @@ if __name__ == "__main__":
     parser.add_argument("--memory-compiler", type=Path, help="enable memory/paging with a disjoint compiler")
     parser.add_argument("--core-compiler", type=Path, help="core compiler for typed prelink admission")
     parser.add_argument("--activation-compiler", type=Path, help="enable combined CR3, PIC and device startup")
+    parser.add_argument("--ownership-spans", action="store_true", help="reduce peak anonymous ownership scan stack")
     parser.add_argument("--compact14-compiler", type=Path, help="compact ext2 parser and VM ownership checker")
     parser.add_argument("--compact12-compiler", type=Path, help="compact ext2 import and first physical claim")
     parser.add_argument("--compact-memory-compiler", type=Path, help="use compact frames for physical allocation")
@@ -1223,6 +1231,6 @@ if __name__ == "__main__":
                            image_compiler=args.image_compiler, early_compiler=args.early_compiler,
                            pipeline_compiler=args.pipeline_compiler, bootflow_compiler=args.bootflow_compiler,
                            bootstrap_compiler=args.bootstrap_compiler, boot_records=args.boot_records,
-                           early_records=args.early_records,
+                           early_records=args.early_records, ownership_spans=args.ownership_spans,
                            callback_compiler=args.callback_compiler, ingress_compiler=args.ingress_compiler,
                            framecall_compiler=args.framecall_compiler, frame_observe=args.frame_observe), sort_keys=True))

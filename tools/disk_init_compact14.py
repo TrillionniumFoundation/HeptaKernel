@@ -68,11 +68,15 @@ def compile_provider(output, compiler, kind, previous):
 
 def bind(output, image, symbols, component, kind):
     prefix = output / ("compact14-" + kind)
-    require(component["compact14_" + kind] == evidence(kind) and
-            digest(output / "native" / FILES[kind]) == PREVIOUS[kind] and
+    require(digest(output / "native" / FILES[kind]) == PREVIOUS[kind] and
             prefix.with_suffix(".hepta").read_bytes() == source(kind)[1], "compact14 profile differs")
-    raw = prefix.with_suffix(".o").read_bytes()
-    require(sha256(raw).hexdigest() == OBJECTS[kind], "compact14 object differs")
+    if kind == "ownership" and "scan_sha256" in component["compact14_ownership"]:
+        import disk_init_ownership_spans as spans
+        raw = spans.bind_inputs(output, component)
+    else:
+        require(component["compact14_" + kind] == evidence(kind), "compact14 evidence differs")
+        raw = prefix.with_suffix(".o").read_bytes()
+        require(sha256(raw).hexdigest() == OBJECTS[kind], "compact14 object differs")
     parsed = frames.elf(raw)
     symbol = SYMBOLS[kind]
     site = parsed["symbols"][symbol]["value"]

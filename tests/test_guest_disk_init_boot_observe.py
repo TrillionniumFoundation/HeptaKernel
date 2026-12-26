@@ -142,9 +142,32 @@ def compact14_trace(s, kind, before, status):
     return [
         ("", dict(RIP=s["compact14_" + kind], RSP=before - 88, RBP=before - 16,
                   RDI=before - 80, RSI=before - 32)),
+        *(ownership_span_trace(s, before) if kind == "ownership" else []),
         (PARSER if kind == "parser" else OWNERSHIP,
          dict(RIP=s["compact14_" + kind + "_return"], RSP=before - 80, RBP=before - 16, RAX=status)),
     ]
+
+
+def ownership_span_trace(s, before):
+    if "span_scanner" not in s:
+        return []
+    # The private checker scans the pristine pool, the initial claim
+    # and the staged metadata in order. Each successful scan returns 1.
+    import disk_init_ownership_spans as spans
+    root, scan = s["compact14_ownership"], s["span_scanner"]
+    checker = before - 80 - 16 - 3856
+    child = checker - 16 - 608
+    cpu = dict(CR3=s["pml4"], EFER=0xD00)
+    rows = []
+    for end in spans.RETURNS:
+        rows.extend([
+            ("", dict(RIP=scan, RSP=checker - 8, RBP=before - 96, RDI=checker, RSI=checker + 224, **cpu)),
+            ("", dict(RIP=root + spans.ENTRIES["span_header"][0], RSP=child - 8,
+                      RBP=checker - 16, RDI=child, RSI=child + 224, **cpu)),
+            ("", dict(RIP=root + 0x57cf, RSP=child, RBP=checker - 16, RDX=child + 224, RAX=1, **cpu)),
+            ("", dict(RIP=root + end, RSP=checker, RBP=before - 96, RDX=checker + 224, RAX=1, **cpu)),
+        ])
+    return rows
 
 
 def allocation_trace(s, before, refusal):
@@ -942,7 +965,17 @@ def trace_points(symbols, case=None):
     if LOADER in symbols or PAGES_LOADER in symbols:
         points.extend(expected["RIP"] for _, expected in loader_trace(symbols))
     if ANON in symbols:
-        points.extend(expected["RIP"] for _, expected in anon_trace(symbols, None))
+        # The three metadata scans share the scanner and header code.
+        repeat = set()
+        if "span_scanner" in symbols:
+            repeat = {row["RIP"] for _, row in ownership_span_trace(symbols, 0)[:3]}
+        seen = set()
+        for _, row in anon_trace(symbols, None):
+            address = row["RIP"]
+            if address in repeat and address in seen:
+                continue
+            points.append(address)
+            seen.add(address)
         if "live_ownership_return" in symbols:
             points.append(symbols["live_ownership_return"])
     require(len(points) == len(set(points)), "trace points overlap")
@@ -1591,6 +1624,9 @@ def checked_symbols(build):
         for kind, key in (("parser", "exec_result"), ("ownership", "anon_stack")):
             sites = deep.bind(build, image, symbols, report[key], kind)
             symbols["compact14_" + kind], symbols["compact14_" + kind + "_return"] = sites
+        if "scan_sha256" in report["anon_stack"]["compact14_ownership"]:
+            import disk_init_ownership_spans as spans
+            symbols["span_scanner"] = symbols["compact14_ownership"] + spans.ENTRIES["f4"][0]
         symbols["live_ownership_return"], symbols["staged_ownership_return"] = deep.ownership_returns(
             build, image, symbols)
     wide_claim = "compact12_claim" in report.get("boot_resources", {})

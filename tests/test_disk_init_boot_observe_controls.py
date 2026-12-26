@@ -1205,7 +1205,7 @@ def controls(args):
             for kind, key in (("ownership", "anon_stack"), ("parser", "exec_result")):
                 component = report[key]
                 sites = deep.bind(args.build, self.image, s, component, kind)
-                for field in deep.evidence(kind):
+                for field in component["compact14_" + kind]:
                     wrong = deepcopy(component)
                     wrong["compact14_" + kind][field] = 0
                     with self.subTest(provider=kind, key=field), self.assertRaises(ValueError):
@@ -1232,6 +1232,44 @@ def controls(args):
                     text["data"] = bytes(body)
                     with self.subTest(site=name, byte=byte), self.assertRaises(ValueError):
                         deep.ownership_returns(args.build, image, s)
+
+        def test_ownership_spans(self):
+            s = self.symbols
+            if "span_scanner" not in s:
+                return
+            import disk_init_compact14 as deep
+            import disk_init_ownership_spans as spans
+            with self.assertRaises(ValueError):
+                deep.bind(args.build, self.image, s, {"compact14_ownership": deep.evidence("ownership")}, "ownership")
+            for site in [*spans.RETURNS, *(at for at, _ in spans.ENTRIES.values())]:
+                image = deepcopy(self.image)
+                code = image["sections"][".text"]
+                body = bytearray(code["data"])
+                body[s["compact14_ownership"] + site - code["address"]] ^= 1
+                code["data"] = bytes(body)
+                with self.subTest(scan_offset=site), self.assertRaises(ValueError):
+                    deep.bind(args.build, image, s, {"compact14_ownership": spans.evidence()}, "ownership")
+            trace = (args.output / "pc-exit/trace.log").read_text()
+            before = next(row["RSP"] + 8 for _, row in guest.anon_trace(s, self.stack_page)
+                          if row["RIP"] == s[guest.OWNERSHIP])
+            expected = guest.ownership_span_trace(s, before)
+            markers = list(guest.TRACE.finditer(trace))
+            addresses = {row["RIP"] for _, row in expected}
+            indices = [i for i, marker in enumerate(markers) if int(marker[3], 16) in addresses]
+            self.assertEqual(len(indices), 12)
+            for i, (_, row) in zip(indices, expected, strict=True):
+                a, b = markers[i].start(), markers[i + 1].start()
+                with self.subTest(span_boundary=i), self.assertRaises(ValueError):
+                    guest.check_trace(trace[:a] + trace[b:], s, "exit", stack_page=self.stack_page)
+                for field, value in row.items():
+                    if field == "RIP":
+                        continue
+                    old, new = f"{field:3}={value:016x}", f"{field:3}={value ^ 1:016x}"
+                    changed = trace[a:b].replace(old, new, 1)
+                    with self.subTest(span_boundary=i, register=field):
+                        self.assertNotEqual(changed, trace[a:b])
+                        with self.assertRaises(ValueError):
+                            guest.check_trace(trace[:a] + changed + trace[b:], s, "exit", stack_page=self.stack_page)
 
         def test_compact12(self):
             s = self.symbols
