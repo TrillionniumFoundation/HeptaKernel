@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Synchronous linked stack bounds for fifteen opt-in RF IRQ compositions."""
+"""Synchronous linked stack bounds for sixteen opt-in RF IRQ compositions."""
 import argparse
 from hashlib import sha256
 import json
@@ -10,6 +10,7 @@ import struct
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_x86_owner_irq_dispatch as dispatch
 import build_x86_owner_quarantine as quarantine_gate
 import build_x86_owner_irq_result as result_gate
 import build_x86_owner_frame_contract as contract
@@ -45,7 +46,9 @@ REFUSAL_CALLERS = {
     'job0': '4d38b5db0a40e6312bc7e18d88fa6b330b50dd1c6ef7ea8947be4b4896dae105',
     'job1': 'd0fbf1e2fe73b56c2405fdd1c5877bde13e43bbe6f5077c3e81f28858c075920',
 }
+DISPATCH_TEXT = '9f9c657c20c4d7da4f285c63bee367d0e230c937e4fea91f868c1848bb2060bb'
 PROFILES = {
+    DISPATCH_TEXT: 'dispatch',
     **{text: 'quarantine' for text in REFUSAL_TEXT.values()},
     'a80955dbfeddad5253dd5f83cbabacf7db0fa72e0e8a6e70c9b7c402d7f3e7d1': 'result',
     '81e0fd62258e1cf393558a3ebff6dcb7157de98d2b3d39369a859096723fd6bd': 'contract',
@@ -107,6 +110,12 @@ APIC_PROVIDERS = {
 CONTRACT_PROVIDERS = {**APIC_PROVIDERS, 'contract': '998ff31a490a37d60dd0073eeedb6df37aee0a952b12605d9e215fe7d1524704'}
 RESULT_PROVIDERS = {**CONTRACT_PROVIDERS, 'result': '7d42741485b42afe79f696c57e362713411f6bb633a16f46638a11e4a2d95175'}
 QUARANTINE_PROVIDERS = {**RESULT_PROVIDERS, 'quarantine': 'c35345b872defcc8c5a1d64c8e22f4e836254d005cb39647a551f3d7058d58e9'}
+
+
+DISPATCH_PROVIDERS = {
+    **{name: QUARANTINE_PROVIDERS[name] for name in dispatch.NAMES},
+    'dispatch': '3e2919587daadc6b78a4738cf2cb780fc71b8b532a47f1c0affe5901d2418323',
+}
 
 
 def terminal_paths(base, symbols, assembly, analyzer, native):
@@ -339,7 +348,7 @@ def prove(folder):
     require(digest in PROFILES, 'unknown linked code')
     profile = PROFILES[digest]
     mode = next((name for name, value in REFUSAL_TEXT.items() if digest == value), 'normal')
-    count = {'observer': 5, 'publication': 6, 'terminal': 7, 'reuse': 8, 'transition': 9, 'pmm': 11, 'discovery': 14, 'context': 15, 'registers': 16, 'live': 17, 'idt': 20, 'apic': 22, 'contract': 23, 'result': 24, 'quarantine': 25}[profile]
+    count = {'observer': 5, 'publication': 6, 'terminal': 7, 'reuse': 8, 'transition': 9, 'pmm': 11, 'discovery': 14, 'context': 15, 'registers': 16, 'live': 17, 'idt': 20, 'apic': 22, 'contract': 23, 'result': 24, 'quarantine': 25, 'dispatch': 20}[profile]
     publish = terminal.publish
     observer = publish.parent
     expected = {'observer': observer.replace_span(observer.frozen_caller()),
@@ -347,16 +356,17 @@ def prove(folder):
                 'reuse': reuse.caller(), 'transition': transition.caller(),
                 'pmm': pmm.caller(), 'discovery': discovery.caller(),
                 'context': context.caller(), 'registers': registers.caller(), 'live': temporary.caller(), 'idt': idt.caller(), 'apic': apic.caller(), 'contract': contract.caller(), 'result': result_gate.caller(),
-                'quarantine': quarantine_gate.caller(mode)}[profile]
+                'quarantine': quarantine_gate.caller(mode), 'dispatch': dispatch.caller()}[profile]
     require((folder / 'caller.S').read_text() == expected, 'caller source')
     {'observer': observer.check_layout, 'publication': publish.layout,
      'terminal': terminal.layout, 'reuse': reuse.layout, 'transition': transition.layout,
      'pmm': pmm.layout, 'discovery': discovery.layout, 'context': context.layout, 'registers': registers.layout, 'live': temporary.layout, 'idt': idt.layout, 'apic': apic.layout, 'contract': contract.layout, 'result': result_gate.layout,
-     'quarantine': quarantine_gate.layout}[profile](names)
+     'quarantine': quarantine_gate.layout, 'dispatch': dispatch.layout}[profile](names)
     # Relocations overwrite their input bytes. Bind those bytes as well as
     # replaying every relocation against each loaded image.
     caller_pin = {
         'quarantine': REFUSAL_CALLERS[mode],
+        'dispatch': '1b94751f7bab79a8820799c1414a9c7ab7984ac7ce6691a998dff84152bd7e85',
         'result': 'ef4e64b43cb909133359e9a2a516bfefbbd90b62a8cc4617e3762fc903a39d5d',
         'contract': '81c948773b416a5f0fbbf2468f307decfae9c80904a40feb5696fc112d528437',
         'apic': '4611794b786096031ba323c63db9e7656cbdb917182a6d63729f1d5bd56e9932',
@@ -394,7 +404,7 @@ def prove(folder):
     starts = {}
     providers = {'discovery': DISCOVERY_PROVIDERS, 'context': CONTEXT_PROVIDERS,
                  'registers': REGISTER_PROVIDERS, 'live': LIVE_PROVIDERS, 'idt': IDT_PROVIDERS, 'apic': APIC_PROVIDERS, 'contract': CONTRACT_PROVIDERS, 'result': RESULT_PROVIDERS,
-                 'quarantine': QUARANTINE_PROVIDERS}.get(profile, PROVIDERS)
+                 'quarantine': QUARANTINE_PROVIDERS, 'dispatch': DISPATCH_PROVIDERS}.get(profile, PROVIDERS)
     for key, pin in list(providers.items())[:count]:
         path = folder / (key + '.o')
         checked(path, pin)
@@ -437,19 +447,19 @@ def prove(folder):
             'unbound 32-bit or 64-bit setup')
     lo, hi = names['long64'], spans[0][0]
     assembly = base.decode(linked.bytes_at(images[0], lo, hi - lo), lo, decoder)
-    if profile in ('discovery', 'context', 'registers', 'live', 'idt', 'apic', 'contract', 'result', 'quarantine'):
+    if profile in ('discovery', 'context', 'registers', 'live', 'idt', 'apic', 'contract', 'result', 'quarantine', 'dispatch'):
         capture = assembly[lo + len(setup)]
         require(capture.raw == b'\x89\x1d' + struct.pack(
             '<i', names['owner_boot_meta'] - capture.following), 'Multiboot EBX capture')
     caller = linked.CallerAnalyzer(base, assembly, lo, hi, native, exports, names)
     boot = caller.function(lo + len(setup), 0, False)
     initial_calls = {}
-    if profile in ('context', 'registers', 'live', 'idt', 'apic', 'contract', 'result', 'quarantine'):
+    if profile in ('context', 'registers', 'live', 'idt', 'apic', 'contract', 'result', 'quarantine', 'dispatch'):
         for key in ('hia_owner_boot_prepare', 'hia_owner_lease_initialize', 'hia_owner_boot_commit'):
             site, = [call for call in boot['calls'] if call['target'] == names[key]]
             require(site['caller_debt'] == 0, 'boot ownership stack')
             initial_calls[key] = 8 + native.function(names[key])['bytes']
-    if profile in ('idt', 'apic', 'contract', 'result', 'quarantine'):
+    if profile in ('idt', 'apic', 'contract', 'result', 'quarantine', 'dispatch'):
         for key, count_sites in (('hia_owner_idt_gate', 2), ('hia_owner_idt_publish', 1),
                                  ('hia_owner_idt_load', 1), ('hia_owner_idt_gs', 1)):
             sites = [call for call in boot['calls'] if call['target'] == names[key]]
@@ -458,7 +468,7 @@ def prove(folder):
             initial_calls[key] = 8 + native.function(names[key])['bytes']
         require(all(inst.operation not in ('lidt', 'wrmsr') for ip, inst in assembly.items()
                     if lo <= ip < names['owner_boot_prepared']), 'unexpected boot assembly publication')
-    if profile in ('apic', 'contract', 'result', 'quarantine'):
+    if profile in ('apic', 'contract', 'result', 'quarantine', 'dispatch'):
         for key in ('hia_owner_apic_snapshot', 'hia_owner_mask_pic', 'hia_owner_apic_prepare'):
             site, = [call for call in boot['calls'] if call['target'] == names[key]]
             require(site['caller_debt'] == 0, 'APIC setup stack')
@@ -473,7 +483,7 @@ def prove(folder):
         expected_calls.add(publish.EXPORT)
     if count > 8:
         expected_calls.update(set(transition.EXPORTS) - {'hia_owner_release_close'})
-    if profile in ('contract', 'result', 'quarantine'):
+    if profile in ('contract', 'result', 'quarantine', 'dispatch'):
         expected_calls.add('hia_owner_irq_contract')
         expected_records = b''.join(struct.pack('<4Q', names[f'task{i}_stack_top'], names[f'task{i}_loop'],
                                                 names[f'task{i}_end'], i) for i in (0, 1))
@@ -486,6 +496,8 @@ def prove(folder):
         expected_calls.update(result_gate.EXPORTS)
     if profile == 'quarantine':
         expected_calls.add('hia_owner_quarantine')
+    if profile == 'dispatch':
+        expected_calls = {'hia_owner_irq_dispatch', 'hia_owner_quarantine'}
     calls = callback['calls']
     require(len(calls) == len(expected_calls) and {c['target'] for c in calls} ==
             {names[key] for key in expected_calls} and all(c['caller_debt'] == 24 for c in calls),

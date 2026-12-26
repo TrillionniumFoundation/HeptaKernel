@@ -23,7 +23,7 @@ WORK = ('hia_owner_pmm_begin', 'owner_pmm_begun', 'hia_owner_pmm_page', 'owner_p
 
 def image_binding(driver, guest, image, objects, repository, tools, *, profile='pmm',
                   text=TEXT, providers=stack.PROVIDERS, bss_size=77824,
-                  bss_end='owner_pmm_end', layout=pmm.layout):
+                  bss_end='owner_pmm_end', layout=pmm.layout, entries=None):
     # The PMM extends the original 66,280-byte BSS. Keep its prefix and
     # independently bind all caller relocations, both images and all native providers.
     proof = stack.prove(guest.parent)
@@ -51,9 +51,10 @@ def image_binding(driver, guest, image, objects, repository, tools, *, profile='
             'owner prefix layout')
     immutable = [dict(name=k, address=sections[k]['address'], bytes=sections[k]['size'],
                       hex=sections[k]['data'].hex()) for k in ('.multiboot', '.text', '.rodata')]
-    entries = dict(initialize='hia_owner_lease_initialize', acquire='hia_owner_lease_step',
-                   current='hia_owner_current_frame', select='hia_owner_lease_select_mutate',
-                   eoi='f4', restore='hia_restore_frame')
+    if entries is None:
+        entries = dict(initialize='hia_owner_lease_initialize', acquire='hia_owner_lease_step',
+                       current='hia_owner_current_frame', select='hia_owner_lease_select_mutate',
+                       eoi='f4', restore='hia_restore_frame')
     rows = driver.decoded_rows(guest, tools)
     calls, points = {}, {}
     for role, key in entries.items():

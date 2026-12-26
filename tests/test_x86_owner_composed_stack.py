@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Check the fifteen exact linked stacks and reject changes to copied proof inputs."""
+"""Check the sixteen exact linked stacks and reject changes to copied proof inputs."""
 import argparse
 from pathlib import Path
 import shutil
@@ -13,44 +13,47 @@ import check_x86_owner_composed_stack as stack
 
 def controls(folder):
     report = stack.prove(folder)
+    dispatch = report['profile'] == 'dispatch'
+    peaks = (7520, 12320, 12336) if dispatch else (7520, 9824, 9840)
     stack.require((report['bootstrap'], report['ordinary_irq'], report['diagnostic_irq']) ==
-                  (7520, 9824, 9840), 'unexpected linked bound')
-    terminal = report['profile'] in ('terminal', 'reuse', 'transition', 'pmm', 'discovery', 'context', 'registers', 'live', 'idt', 'apic', 'contract', 'result', 'quarantine')
+                  peaks, 'unexpected linked bound')
+    terminal = report['profile'] in ('terminal', 'reuse', 'transition', 'pmm', 'discovery', 'context', 'registers', 'live', 'idt', 'apic', 'contract', 'result', 'quarantine', 'dispatch')
     fresh = report['fresh_work']
-    if report['profile'] in ('reuse', 'transition', 'pmm', 'discovery', 'context', 'registers', 'live', 'idt', 'apic', 'contract', 'result', 'quarantine'):
+    if report['profile'] in ('reuse', 'transition', 'pmm', 'discovery', 'context', 'registers', 'live', 'idt', 'apic', 'contract', 'result', 'quarantine', 'dispatch'):
         stack.require((fresh['control_peak'], fresh['task_peak_including_retained_frame']) ==
-                      (6048, 10704 if report['profile'] in ('pmm', 'discovery', 'context', 'registers', 'live', 'idt', 'apic', 'contract', 'result', 'quarantine') else 4832), 'fresh work stack bound')
+                      (6048, 10704 if report['profile'] in ('pmm', 'discovery', 'context', 'registers', 'live', 'idt', 'apic', 'contract', 'result', 'quarantine', 'dispatch') else 4832), 'fresh work stack bound')
     else:
         stack.require(not fresh, 'unexpected fresh work')
-    if report['profile'] in ('pmm', 'discovery', 'context', 'registers', 'live', 'idt', 'apic', 'contract', 'result', 'quarantine'):
+    if report['profile'] in ('pmm', 'discovery', 'context', 'registers', 'live', 'idt', 'apic', 'contract', 'result', 'quarantine', 'dispatch'):
         stack.require(fresh['calls']['job']['hia_owner_pmm_page'] == 10544, 'page allocator bound')
-    if report['profile'] in ('transition', 'pmm', 'discovery', 'context', 'registers', 'live', 'idt', 'apic', 'contract', 'result', 'quarantine'):
+    if report['profile'] in ('transition', 'pmm', 'discovery', 'context', 'registers', 'live', 'idt', 'apic', 'contract', 'result', 'quarantine', 'dispatch'):
         keys = ['hia_owner_irq_route', 'hia_owner_irq_enter', 'hia_owner_capture_commit', 'hia_owner_irq_return']
-        stack.require([report['irq_calls'][key] for key in keys] == [3248, 4848, 3888, 3424],
-                      'unexpected IRQ transitions')
+        if not dispatch:
+            stack.require([report['irq_calls'][key] for key in keys] == [3248, 4848, 3888, 3424],
+                          'unexpected IRQ transitions')
         stack.require(report['terminal_calls']['hia_owner_release_close'] ==
                       fresh['calls']['control']['hia_owner_release_close'] == 4000, 'lease closure')
     stack.require(report['terminal_peak'] == (5760 if terminal else 0), 'terminal stack bound')
     providers = list(stack.PROVIDERS)[:report['bound_providers']]
-    if report['profile'] in ('discovery', 'context', 'registers', 'live', 'idt', 'apic', 'contract', 'result', 'quarantine'):
+    if report['profile'] in ('discovery', 'context', 'registers', 'live', 'idt', 'apic', 'contract', 'result', 'quarantine', 'dispatch'):
         providers = list(stack.DISCOVERY_PROVIDERS)
         keys = ('hia_owner_map_prepare', 'hia_owner_map_decode', 'hia_owner_map_init')
-        stack.require([fresh['calls']['job'][k] for k in keys] == [4688 if report['profile'] in ('registers', 'live', 'idt', 'apic', 'contract', 'result', 'quarantine') else 4672, 5120, 9904], 'discovery bounds')
-    if report['profile'] in ('context', 'registers', 'live', 'idt', 'apic', 'contract', 'result', 'quarantine'):
+        stack.require([fresh['calls']['job'][k] for k in keys] == [4688 if report['profile'] in ('registers', 'live', 'idt', 'apic', 'contract', 'result', 'quarantine', 'dispatch') else 4672, 5120, 9904], 'discovery bounds')
+    if report['profile'] in ('context', 'registers', 'live', 'idt', 'apic', 'contract', 'result', 'quarantine', 'dispatch'):
         providers = list(stack.CONTEXT_PROVIDERS)
         initial = {'hia_owner_boot_prepare': 4704, 'hia_owner_lease_initialize': 7520,
                    'hia_owner_boot_commit': 4368}
-        if report['profile'] in ('idt', 'apic', 'contract', 'result', 'quarantine'):
+        if report['profile'] in ('idt', 'apic', 'contract', 'result', 'quarantine', 'dispatch'):
             initial.update(hia_owner_idt_gate=4464, hia_owner_idt_publish=3616,
                            hia_owner_idt_load=1048, hia_owner_idt_gs=2336)
-        if report['profile'] in ('apic', 'contract', 'result', 'quarantine'):
+        if report['profile'] in ('apic', 'contract', 'result', 'quarantine', 'dispatch'):
             initial.update(hia_owner_apic_snapshot=4192, hia_owner_mask_pic=968, hia_owner_apic_prepare=2992)
         stack.require(report['initial_calls'] == initial, 'initial context calls')
-    if report['profile'] in ('registers', 'live', 'idt', 'apic', 'contract', 'result', 'quarantine'):
+    if report['profile'] in ('registers', 'live', 'idt', 'apic', 'contract', 'result', 'quarantine', 'dispatch'):
         providers = list(stack.REGISTER_PROVIDERS)
         keys = ('hia_owner_regs_build', 'hia_owner_regs_consume', 'hia_owner_regs_finish')
         stack.require([fresh['calls']['job'][k] for k in keys] == [6592, 6672, 6336], 'register page bounds')
-    if report['profile'] in ('live', 'idt', 'apic', 'contract', 'result', 'quarantine'):
+    if report['profile'] in ('live', 'idt', 'apic', 'contract', 'result', 'quarantine', 'dispatch'):
         providers = list(stack.LIVE_PROVIDERS)
         stack.require((fresh['temporary_peak'], fresh['temporary_capacity']) == (2320, 3840),
                       'temporary stack bound')
@@ -75,6 +78,13 @@ def controls(folder):
         stack.require(report['irq_calls'][key] == report['terminal_calls'][key] ==
                       fresh['calls']['job'][key] == fresh['calls']['control'][key] == 3472,
                       'quarantine call on each stack')
+    if dispatch:
+        providers = list(stack.DISPATCH_PROVIDERS)
+        stack.require(report['irq_calls'] == {'hia_owner_irq_dispatch': 12128, 'hia_owner_quarantine': 3472}
+                      and fresh['calls']['job']['hia_owner_job_contract'] == 3472, 'composed dispatch bounds')
+        stack.require(report['terminal_calls']['hia_owner_quarantine'] ==
+                      fresh['calls']['job']['hia_owner_quarantine'] ==
+                      fresh['calls']['control']['hia_owner_quarantine'] == 3472, 'quarantine stack debt')
     names = ['caller.S', 'caller.o', 'guest.elf', 'guest32.elf'] + [n + '.o' for n in providers]
     base = stack.inspector.load_base(stack.ROOT)
     with tempfile.TemporaryDirectory() as raw:

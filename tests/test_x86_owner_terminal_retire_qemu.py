@@ -156,7 +156,7 @@ def completed_rows(reader, tail):
     return result
 
 
-def terminal_trace(driver, built, raw, generation, halted, msr, ticks, *, close=False):
+def terminal_trace(driver, built, raw, generation, halted, msr, ticks, *, close=False, check_cycles=None):
     sequence = SEQUENCE + (('hia_owner_release_close', 'owner_terminal_closed') if close else ())
     reader = driver.evidence
     data = built['binding']
@@ -167,13 +167,16 @@ def terminal_trace(driver, built, raw, generation, halted, msr, ticks, *, close=
     require(split is not None, 'missing terminal control transfer')
     prefix, tail = text[:split], text[split:]
     deferred.check_irq_banners(reader, raw, generation)
-    trace = reader.execution(prefix, data['points'], names, halted, generation)
-    for cycle in trace['cycles']:
-        publication.check_publication(cycle, names)
-        if cycle['index']:
-            boundary = {r['boundary']: r['cpu'] for r in cycle['boundaries']}
-            deferred.check_pair(boundary['observe-enter'], boundary['observe-return'],
-                                cycle['current_frame'], names)
+    if check_cycles is not None:
+        trace = check_cycles(reader, prefix, data['points'], names, halted, generation)
+    else:
+        trace = reader.execution(prefix, data['points'], names, halted, generation)
+        for cycle in trace['cycles']:
+            publication.check_publication(cycle, names)
+            if cycle['index']:
+                boundary = {r['boundary']: r['cpu'] for r in cycle['boundaries']}
+                deferred.check_pair(boundary['observe-enter'], boundary['observe-return'],
+                                    cycle['current_frame'], names)
     require(trace['cycles'][-1]['selected_task'] == 1 and
             names['owner_terminal_park'] <= trace['hardware'][-1]['cpu']['rip'] < names['task0_end'],
             'last hardware IRQ did not interrupt the retirement loop')

@@ -1,0 +1,101 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0,f21,f23,f29,f32,f48)
+fn f0(slots:u64,raw:u64,msr:u64,table:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slots:u64,raw:u64,msr:u64,table:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  record_delta:u64 = const() {"value":216}
+  registration_delta:u64 = const() {"value":224}
+  first_delta:u64 = const() {"value":16744}
+  second_delta:u64 = const() {"value":344}
+  record:u64 = int.add.wrap(slots,record_delta)
+  registration:u64 = int.add.wrap(slots,registration_delta)
+  first:u64 = int.sub.wrap(slots,first_delta)
+  second:u64 = int.sub.wrap(slots,second_delta)
+  path:u64 = call(slots,msr) {"function":"f30"}
+  acquire:bool = compare.eq(path,one)
+  branch acquire claim(slots,raw,msr,table,registration,zero) route(slots,raw,msr,table,path,record,first,second,one)
+block route(slots:u64,raw:u64,msr:u64,table:u64,path:u64,record:u64,first:u64,second:u64,one:u64)
+  handoff:u64 = const() {"value":3}
+  pending:bool = compare.eq(path,handoff)
+  branch pending observe(slots,raw,msr,table,record,first,second,one) fail()
+block claim(slots:u64,raw:u64,msr:u64,table:u64,registration:u64,zero:u64)
+  free:u64 = const() {"value":2}
+  token:u64 = call(registration,free,zero) {"function":"f23"}
+  jump enter(slots,raw,msr,table,token)
+block observe(slots:u64,raw:u64,msr:u64,table:u64,record:u64,first:u64,second:u64,one:u64)
+  seen:u64 = call(record,slots,raw,first,second) {"function":"f38"}
+  observed:bool = compare.eq(seen,one)
+  branch observed enter(slots,raw,msr,table,seen) fail()
+block enter(slots:u64,raw:u64,msr:u64,table:u64,previous:u64)
+  zero:u64 = const() {"value":0}
+  counter_delta:u64 = const() {"value":33104}
+  counter:u64 = int.sub.wrap(slots,counter_delta)
+  count:u64 = call(slots,counter,previous) {"function":"f31"}
+  entered:bool = compare.ne(count,zero)
+  branch entered select(slots,raw,msr,table,count,zero) fail()
+block select(slots:u64,raw:u64,msr:u64,table:u64,count:u64,zero:u64)
+  contract:u64 = call(slots,raw,table,count) {"function":"f47"}
+  present:bool = compare.ne(contract,zero)
+  branch present frame(slots,raw,msr,contract,zero) fail()
+block frame(slots:u64,raw:u64,msr:u64,contract:u64,zero:u64)
+  one:u64 = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  sixteen:u64 = const() {"value":16}
+  twentyfour:u64 = const() {"value":24}
+  top:u64 = call(contract,zero) {"function":"f1"}
+  begin:u64 = call(contract,eight) {"function":"f1"}
+  endcode:u64 = call(contract,sixteen) {"function":"f1"}
+  id:u64 = call(contract,twentyfour) {"function":"f1"}
+  checked:u64 = call(raw,top,begin,endcode,id) {"function":"f29"}
+  valid:bool = compare.eq(checked,one)
+  branch valid commit(slots,raw,msr,checked,zero) fail()
+block commit(slots:u64,raw:u64,msr:u64,checked:u64,zero:u64)
+  cell:u64 = call(slots,checked) {"function":"f33"}
+  saved:bool = compare.ne(cell,zero)
+  branch saved mutate(slots,raw,msr,zero) fail()
+block mutate(slots:u64,raw:u64,msr:u64,zero:u64)
+  registration_delta:u64 = const() {"value":224}
+  registration:u64 = int.add.wrap(slots,registration_delta)
+  prior_delta:u64 = const() {"value":368}
+  held_delta:u64 = const() {"value":344}
+  prior:u64 = call(slots,prior_delta) {"function":"f37"}
+  held:u64 = call(slots,held_delta) {"function":"f37"}
+  selected:u64 = call(registration,prior,held,raw) {"function":"f28"}
+  accepted:u64 = call(slots,raw,selected) {"function":"f42"}
+  chosen:bool = compare.ne(accepted,zero)
+  branch chosen publish(slots,msr,accepted,zero) fail()
+block publish(slots:u64,msr:u64,accepted:u64,zero:u64)
+  record_delta:u64 = const() {"value":216}
+  first_delta:u64 = const() {"value":16744}
+  second_delta:u64 = const() {"value":344}
+  record:u64 = int.add.wrap(slots,record_delta)
+  first:u64 = int.sub.wrap(slots,first_delta)
+  second:u64 = int.sub.wrap(slots,second_delta)
+  next:u64 = call(record,slots,accepted,first,second) {"function":"f40"}
+  ready:bool = compare.ne(next,zero)
+  branch ready acknowledge(slots,msr,next) fail()
+block acknowledge(slots:u64,msr:u64,next:u64)
+  apic:u64 = const() {"value":4276092928}
+  status:u64 = call(apic,msr) {"function":"f50"}
+  result:u64 = call(slots,next,status) {"function":"f43"}
+  approved:u64 = call(slots,result,msr,next) {"function":"f34"}
+  ret(approved)
+block fail()
+  nothing:u64 = const() {"value":0}
+  ret(nothing)
+end
+fn f1(record:u64,offset:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(record:u64,offset:u64)
+  four:u64 = const() {"value":4}
+  stride:u64 = const() {"value":4294967296}
+  lower:u64 = int.add.wrap(record,offset)
+  upper:u64 = int.add.wrap(lower,four)
+  a:u32 = x86.mmio.read32(lower)
+  b:u32 = x86.mmio.read32(upper)
+  lo:u64 = int.cast(a) {"mode":"wrap"}
+  hi:u64 = int.cast(b) {"mode":"wrap"}
+  shifted:u64 = int.mul.wrap(hi,stride)
+  result:u64 = bit.or(lo,shifted)
+  ret(result)
+end

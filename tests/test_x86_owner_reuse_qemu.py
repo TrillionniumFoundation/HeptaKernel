@@ -43,14 +43,15 @@ def check_arguments(state, values):
     require(tuple(state[r] for r in registers[:len(values)]) == values, 'fresh job ABI mismatch')
 
 
-def jobs(driver, built, raw, n, cpu, msr, ticks, word, read, *, close=False, work=None):
+def jobs(driver, built, raw, n, cpu, msr, ticks, word, read, *, close=False, work=None, check_cycles=None):
     reader = driver.evidence
     names = built['binding']['symbols']
     text = raw.decode()
     split = next((row.start() for row in reader.TRACE.finditer(text)
                   if int(row[3], 16) == names['owner_reuse_begin']), None)
     require(split is not None, 'missing fresh work entry')
-    trace = retired.terminal_trace(driver, built, text[:split].encode(), n, cpu, msr, ticks, close=close)
+    trace = retired.terminal_trace(driver, built, text[:split].encode(), n, cpu, msr, ticks, close=close,
+                                   check_cycles=check_cycles)
     tail = text[split:]
     rows = retired.completed_rows(reader, tail)
     extension = () if work is None else work[0]
