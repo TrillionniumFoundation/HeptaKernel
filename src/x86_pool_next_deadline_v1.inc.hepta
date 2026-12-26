@@ -1,0 +1,113 @@
+fn f60(pool:u64,length:u64,cpu:u64,witness:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(pool:u64,length:u64,cpu:u64,witness:u64)
+  capacity:u64 = call(pool,length,cpu,witness) {"function":"f13"}
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(capacity,zero)
+  branch valid inspect(pool,length,cpu,witness,capacity,zero) fail()
+block inspect(base:u64,size:u64,actor:u64,proof:u64,count:u64,z:u64)
+  one:u64 = const() {"value":1}
+  width:u64 = const() {"value":8}
+  slots:u64 = const() {"value":3072}
+  cursors:u64 = const() {"value":512}
+  scale:u64 = const() {"value":65536}
+  owner:u64 = bit.xor(actor,one)
+  index:u64 = int.add.wrap(owner,one)
+  high:u64 = int.mul.wrap(index,scale)
+  desired:u64 = bit.or(high,one)
+  offset:u64 = int.mul.wrap(owner,width)
+  row:u64 = int.add.wrap(base,offset)
+  lane:u64 = call(row,slots) {"function":"f16"}
+  cursor:u64 = call(row,cursors) {"function":"f16"}
+  free:bool = compare.eq(lane,z)
+  known:bool = compare.le(cursor,count)
+  ready:bool = bool.and(free,known)
+  branch ready scan(base,size,actor,proof,count,one,desired,z,scale) fail()
+block scan(b:u64,n:u64,c:u64,w:u64,m:u64,id:u64,role:u64,first:u64,best:u64)
+  start_at:u64 = const() {"value":3576}
+  bytes:u64 = const() {"value":8}
+  bits:u64 = const() {"value":16711935}
+  increment:u64 = const() {"value":1}
+  nil:u64 = const() {"value":0}
+  position:u64 = int.mul.wrap(id,bytes)
+  address:u64 = int.add.wrap(start_at,position)
+  posted:u64 = call(b,address) {"function":"f16"}
+  phase:u64 = bit.and(posted,bits)
+  ticket:u64 = int.sub.wrap(posted,increment)
+  mine:bool = compare.eq(phase,role)
+  branch mine measure(b,n,c,w,m,id,role,first,best,ticket,nil) next(b,n,c,w,m,id,role,first,best)
+block measure(p:u64,l:u64,co:u64,ptr:u64,cap:u64,task:u64,tag:u64,prior:u64,distance:u64,key:u64,empty:u64)
+  delta:u64 = call(p,l,co,ptr,task,key) {"function":"f61"}
+  proper:bool = compare.ne(delta,empty)
+  sooner:bool = compare.lt(delta,distance)
+  chosen:u64 = select(sooner,key,prior)
+  remaining:u64 = select(sooner,delta,distance)
+  branch proper next(p,l,co,ptr,cap,task,tag,chosen,remaining) fail()
+block next(root:u64,span:u64,core:u64,addr:u64,limit:u64,slot:u64,pattern:u64,answer:u64,gap:u64)
+  step:u64 = const() {"value":1}
+  successor:u64 = int.add.wrap(slot,step)
+  more:bool = compare.lt(slot,limit)
+  branch more scan(root,span,core,addr,limit,successor,pattern,answer,gap) done(answer)
+block done(value:u64)
+  ret(value)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
+fn f61(pool:u64,length:u64,cpu:u64,witness:u64,id:u64,ticket:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(pool:u64,length:u64,cpu:u64,witness:u64,id:u64,ticket:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  scale:u64 = const() {"value":256}
+  task_bits:u64 = const() {"value":65280}
+  slot:u64 = int.mul.wrap(id,scale)
+  actual:u64 = bit.and(ticket,task_bits)
+  lease:u64 = call(pool,length,cpu,ticket,witness,one) {"function":"f57"}
+  known:bool = compare.eq(slot,actual)
+  active:bool = compare.ne(lease,zero)
+  valid:bool = bool.and(known,active)
+  branch valid check(pool,cpu,id,ticket,lease,zero,one) fail()
+block check(b:u64,c:u64,i:u64,k:u64,f:u64,z:u64,u:u64)
+  cell_start:u64 = const() {"value":992}
+  cell_width:u64 = const() {"value":32}
+  credits_off:u64 = const() {"value":8}
+  tag_off:u64 = const() {"value":16}
+  due_off:u64 = const() {"value":24}
+  generation:u64 = const() {"value":24}
+  remove_cpu:u64 = const() {"value":18446744073692839935}
+  maximum:u64 = const() {"value":65535}
+  epoch:u64 = int.shr.checked(f,generation)
+  offset:u64 = int.mul.wrap(i,cell_width)
+  entry:u64 = int.add.wrap(b,cell_start)
+  cell:u64 = int.add.wrap(entry,offset)
+  page:u64 = call(b,i) {"function":"f15"}
+  ready:u64 = call(page,f) {"function":"f18"}
+  ticks:u64 = call(b,c) {"function":"f56"}
+  now:u64 = call(ticks,z) {"function":"f16"}
+  serial:u64 = call(cell,z) {"function":"f16"}
+  posted:u64 = call(cell,credits_off) {"function":"f16"}
+  waiter:u64 = call(cell,tag_off) {"function":"f16"}
+  registered:u64 = call(page,tag_off) {"function":"f16"}
+  deadline:u64 = call(page,due_off) {"function":"f16"}
+  state:u64 = call(ready,z) {"function":"f16"}
+  idle:u64 = bit.and(k,remove_cpu)
+  parked:u64 = bit.or(idle,u)
+  left:u64 = int.sub.wrap(deadline,now)
+  a0:bool = compare.eq(serial,epoch)
+  a1:bool = compare.eq(posted,z)
+  a2:bool = compare.eq(waiter,k)
+  a3:bool = compare.eq(registered,k)
+  a4:bool = compare.eq(state,parked)
+  a5:bool = compare.gt(left,z)
+  a6:bool = compare.le(left,maximum)
+  b0:bool = bool.and(a0,a1)
+  b1:bool = bool.and(a2,a3)
+  b2:bool = bool.and(a4,a5)
+  c0:bool = bool.and(b0,b1)
+  c1:bool = bool.and(b2,a6)
+  early:bool = bool.and(c0,c1)
+  answer:u64 = select(early,left,z)
+  ret(answer)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end

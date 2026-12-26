@@ -1,0 +1,14 @@
+block scan(aa:u64,ac:u64,af:u64,ar:u64,ab:u64,an:u64,ai:u64)
+  result:u64 = call(ab,an,ac,af) {"function":"f58"}
+  none:u64 = const() {"value":0}
+  empty_queue:bool = compare.eq(result,none)
+  branch empty_queue check_future(aa,ac,af,ar,ab,an,none) selected(aa,ac,af,ar,result,ai)
+block check_future(qa:u64,qc:u64,qf:u64,qr:u64,qb:u64,qn:u64,qz:u64)
+  first_key:u64 = call(qb,qn,qc,qf) {"function":"f60"}
+  later:bool = compare.ne(first_key,qz)
+  branch later note(qa,qc,qf,qr,first_key,qz) fail()
+block note(la:u64,lc:u64,lf:u64,lr:u64,lk:u64,lz:u64)
+  single_record:u64 = const() {"value":1}
+  noted:u64 = call(la,lc,lf,lk,lz) {"function":"f55"}
+  accepted_early:bool = compare.eq(noted,single_record)
+  branch accepted_early retry(la,lr,lf) fail()
