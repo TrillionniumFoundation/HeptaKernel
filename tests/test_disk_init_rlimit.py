@@ -35,7 +35,7 @@ def subject(path):
     return fn
 
 
-def verify(fn, nr, args, rc, page=frames.PAGE, output=None):
+def verify(fn, nr, args, rc, page=frames.PAGE, output=None, limit=NOFILE):
     frame = frames.registers(nr, args[:3])
     frame[5] = args[3]
     raw = struct.pack("<20Q", *frame)
@@ -49,13 +49,16 @@ def verify(fn, nr, args, rc, page=frames.PAGE, output=None):
     frame[14] = rc & MASK
     expected = bytearray(page)
     if output is not None:
-        expected[output - BASE:output - BASE + 16] = NOFILE
+        start = output - BASE
+        size = min(16, len(expected) - start)
+        require(0 < size <= 16, "resource output extent")
+        expected[start:start + size] = limit[:size]
     for buf, payload in zip(blocks, (struct.pack("<20Q", *frame), expected, wanted), strict=True):
         require(buf.raw == frames.CANARY + payload + frames.CANARY,
                 f"resource call {nr}, args {args}, expected {rc}")
 
 
-def host_checks(path):
+def host_checks(path, *, memlock=False):
     fn = subject(path)
     pointers = [0, BASE - 1, BASE, BASE + 1, BASE + 4080, BASE + 4081, BASE + 4095,
                 BASE + (1 << 32), MASK]
@@ -70,8 +73,13 @@ def host_checks(path):
         verify(fn, nr, args, 0 if ok else -14, output=ptr if ok else None)
         count += 1
     for res, target in itertools.product((*range(17), 0xffffffff), pointers):
-        rc = -22 if res >= 16 else -95 if res != 7 else 0 if BASE <= target <= BASE + 4080 else -14
-        verify(fn, 97, (res, target, MASK, MASK), rc, output=target if not rc else None)
+        supported = res == 7 or (memlock and res == 8)
+        rc = -22 if res >= 16 else -95 if not supported else 0 if BASE <= target <= BASE + 4080 else -14
+        limit = struct.pack("<QQ", 4096, 4096) if res == 8 else NOFILE
+        # The MEMLOCK path copies the writable prefix on a fault at the end of the page.
+        partial = memlock and res == 8 and BASE + 4080 < target < BASE + 4096
+        verify(fn, 97, (res, target, MASK, MASK), rc,
+               output=target if not rc or partial else None, limit=limit)
         count += 1
     for pid, res, proposed, old in itertools.product(
             (0, 1, 2, 0xffffffff), (0, 7, 15, 16, 0xffffffff), pointers, pointers):

@@ -99,7 +99,7 @@ def linux(fn):
     return dict(comparisons=count, host_affinity_bytes=rc, host_cpus=bits.bit_count())
 
 
-def host_checks(library):
+def host_checks(library, *, memlock=False):
     fn = limits.subject(library)
     addresses = (0, BASE - 1, BASE, BASE + 1, BASE + 3, BASE + 4088, BASE + 4089,
                  BASE + 4092, BASE + 4093, BASE + (1 << 32), MASK)
@@ -118,7 +118,7 @@ def host_checks(library):
     for i in range(4096):
         verify(fn, 204, (0, 8, BASE + i))
         total += 1
-    return dict(full_frames=total, linux=linux(fn), retained=limits.host_checks(library))
+    return dict(full_frames=total, linux=linux(fn), retained=limits.host_checks(library, memlock=memlock))
 
 
 def workload():

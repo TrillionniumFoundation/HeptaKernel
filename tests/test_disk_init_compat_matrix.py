@@ -80,7 +80,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "move_pages": (5943, 139),
                "home_node": (6055, 585),
                "migrate_pages": (6701, 216),
-               "kcmp": (5348, 1251)}
+               "kcmp": (5348, 1251),
+               "memlock_limit": (8419, 126)}
 
 
 def extra_programs(selection):
@@ -624,7 +625,7 @@ def host(library, extra, volume, file_profile=None):
     added = list(FILE_COUNTS)
     stages = added[:added.index(file_profile)+1] if file_profile else []
     created = "fd_queries" in stages
-    checks = matrix.host(library, True)
+    checks = matrix.host(library, True, memlock="memlock_limit" in stages)
     if extra:
         files = "file-rename" in extra
         if files:

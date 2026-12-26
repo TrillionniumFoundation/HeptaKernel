@@ -80,11 +80,11 @@ def verify_build(build):
     return report
 
 
-def host(library, with_task):
+def host(library, with_task, *, memlock=False):
     # Run the limit oracle in a separate process so the runner keeps its descriptor budget.
     oracle = int(subprocess.check_output([sys.executable, "-I", "-S", "-B", limit.__file__,
                                          "--linux-child", library], timeout=30))
-    topology = cpu.host_checks(library)
+    topology = cpu.host_checks(library, memlock=memlock)
     limits = topology["retained"]
     names = limits["retained"]
     identity = names["retained"]
