@@ -1,0 +1,233 @@
+  memlimit_ops:bool = call(n) {"function":"memlimit_call"}
+  before_limit:bool = bool.or(before_compare,compare_ops)
+  claim:bool = bool.or(before_limit,memlimit_ops)
+block authorize(azc:mutbuf,aza:u64,azl:u64,azv:u64)
+  charge:u64 = call(azc,aza,azl,azv) {"function":"memlimit_charge"}
+  no_cost:u64 = const() {"value":0}
+  permitted:bool = compare.eq(charge,no_cost)
+  branch permitted range(azc,aza,azl,azv) refused(charge)
+block refused(azr:u64)
+  ret(azr)
+  branch kcmp_request kcmp(kct_u,kct_c,kct_o) memlimit_test(kct_u,kct_c,kct_n,kct_o,kct_a)
+block memlimit_test(mlt_u:mutbuf,mlt_c:mutbuf,mlt_n:u64,mlt_o:u64,mlt_a:u64)
+  memlimit_request:bool = call(mlt_n) {"function":"memlimit_call"}
+  branch memlimit_request memlimit(mlt_u,mlt_c,mlt_n,mlt_o) family_test(mlt_u,mlt_c,mlt_n,mlt_o,mlt_a)
+block memlimit(ml_u:mutbuf,ml_c:mutbuf,ml_n:u64,ml_f:u64)
+  limit_result:u64 = call(ml_u,ml_c,ml_n,ml_f) {"function":"memlimit_apply"}
+  ret(limit_result)
+fn memlimit_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  get:u64 = const() {"value":97}
+  set:u64 = const() {"value":160}
+  pr:u64 = const() {"value":302}
+  read:bool = compare.eq(n,get)
+  write:bool = compare.eq(n,set)
+  modern:bool = compare.eq(n,pr)
+  legacy:bool = bool.or(read,write)
+  selected:bool = bool.or(legacy,modern)
+  ret(selected)
+end
+fn memlimit_apply(u:mutbuf,c:mutbuf,n:u64,first:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64,first:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  second:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  third:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  fourth:u64 = call(c,r10) {"function":"uc_frame_read_frame"}
+  soft_at:usize = const() {"value":122768}
+  hard_at:usize = const() {"value":122776}
+  a:u64 = call(c,soft_at) {"function":"uc_frame_read_frame"}
+  b:u64 = call(c,hard_at) {"function":"uc_frame_read_frame"}
+  size:u64 = const() {"value":4096}
+  soft:u64 = int.sub.wrap(size,a)
+  hard:u64 = int.sub.wrap(size,b)
+  set:u64 = const() {"value":160}
+  pr:u64 = const() {"value":302}
+  zero:u64 = const() {"value":0}
+  mask:u64 = const() {"value":4294967295}
+  legacy:bool = compare.eq(n,set)
+  modern:bool = compare.eq(n,pr)
+  pid:u64 = select(modern,first,zero)
+  arg:u64 = select(modern,second,first)
+  resource:u64 = bit.and(arg,mask)
+  proposed:u64 = select(modern,third,second)
+  output:u64 = select(modern,fourth,second)
+  have_new:bool = compare.ne(third,zero)
+  update:bool = bool.and(modern,have_new)
+  write:bool = bool.or(legacy,update)
+  omit:bool = compare.eq(fourth,zero)
+  no_result:bool = bool.and(modern,omit)
+  skip:bool = bool.or(legacy,no_result)
+  status:u64 = call(u,c,pid,resource,proposed,write,soft,hard) {"function":"memlimit_change"}
+  failed:bool = compare.ne(status,zero)
+  done:bool = bool.or(skip,failed)
+  branch done result(status) publish(u,output,resource,soft,hard)
+block publish(pu:mutbuf,pp:u64,prid:u64,ps:u64,ph:u64)
+  answer:u64 = call(pu,pp,prid,ps,ph) {"function":"memlimit_publish"}
+  ret(answer)
+block result(rc:u64)
+  ret(rc)
+end
+fn memlimit_change(u:mutbuf,c:mutbuf,pid:u64,resource:u64,ptr:u64,write:bool,soft:u64,hard:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,pid:u64,resource:u64,ptr:u64,write:bool,soft:u64,hard:u64)
+  base:u64 = const() {"value":6291456}
+  end:u64 = const() {"value":4080}
+  delta:u64 = int.sub.wrap(ptr,base)
+  bad:bool = compare.lt(end,delta)
+  inaccessible:bool = bool.and(write,bad)
+  at:usize = int.cast(delta) {"mode":"wrap"}
+  branch inaccessible fault() lookup(u,c,pid,resource,at,write,soft,hard)
+block lookup(lu:mutbuf,lc:mutbuf,lp:u64,lr:u64,la:usize,lw:bool,ls:u64,lh:u64)
+  init:u64 = const() {"value":1}
+  current:bool = compare.le(lp,init)
+  branch current check(lu,lc,lr,la,lw,ls,lh) absent()
+block check(xu:mutbuf,xc:mutbuf,xr:u64,xa:usize,xw:bool,xs:u64,xh:u64)
+  count:u64 = const() {"value":16}
+  known:bool = compare.lt(xr,count)
+  files:u64 = const() {"value":7}
+  lock:u64 = const() {"value":8}
+  nofile:bool = compare.eq(xr,files)
+  memlock:bool = compare.eq(xr,lock)
+  branch known classify(xu,xc,xa,xw,xs,xh,nofile,memlock) invalid()
+block classify(tu:mutbuf,tc:mutbuf,ta:usize,tw:bool,ts:u64,th:u64,tf:bool,tm:bool)
+  full:u64 = const() {"value":4096}
+  ordered:bool = compare.le(ts,th)
+  fits:bool = compare.le(th,full)
+  sane:bool = bool.and(ordered,fits)
+  broken:bool = bool.not(sane)
+  corrupt:bool = bool.and(tm,broken)
+  readable:bool = bool.or(tf,tm)
+  branch corrupt error() follow(tu,tc,ta,tw,th,tm,readable)
+block follow(fu:mutbuf,fc:mutbuf,fa:usize,fw:bool,fh:u64,fm:bool,fr:bool)
+  branch fw import_pair(fu,fc,fa,fh,fm) query(fr)
+block query(qr:bool)
+  branch qr success() unsupported()
+block import_pair(iu:mutbuf,ic:mutbuf,ia:usize,ih:u64,im:bool)
+  eight:usize = const() {"value":8}
+  second:usize = int.add.wrap(ia,eight)
+  cur:u64 = call(iu,ia) {"function":"uc_frame_read_frame"}
+  max:u64 = call(iu,second) {"function":"uc_frame_read_frame"}
+  valid:bool = compare.le(cur,max)
+  branch valid allowed(ic,cur,max,ih,im) invalid()
+block allowed(ac:mutbuf,asof:u64,ah:u64,ap:u64,am:bool)
+  permitted:bool = compare.le(ah,ap)
+  branch am authority(ac,asof,ah,permitted) unsupported()
+block authority(bc:mutbuf,bs:u64,bh:u64,bp:bool)
+  branch bp commit(bc,bs,bh) denied()
+block commit(wc:mutbuf,ws:u64,wh:u64)
+  first:usize = const() {"value":122768}
+  last:usize = const() {"value":122776}
+  size:u64 = const() {"value":4096}
+  used:u64 = int.sub.wrap(size,ws)
+  ceiling:u64 = int.sub.wrap(size,wh)
+  set_soft:u32 = call(wc,first,used) {"function":"uc_frame_write_word"}
+  set_hard:u32 = call(wc,last,ceiling) {"function":"uc_frame_write_word"}
+  jump success()
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block denied()
+  eperm:u64 = const() {"value":18446744073709551615}
+  ret(eperm)
+block absent()
+  esrch:u64 = const() {"value":18446744073709551613}
+  ret(esrch)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block unsupported()
+  enotsupp:u64 = const() {"value":18446744073709551521}
+  ret(enotsupp)
+block error()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
+fn memlimit_publish(u:mutbuf,ptr:u64,resource:u64,soft:u64,hard:u64) -> (u64) effects(write,trap) entry(start)
+block start(u:mutbuf,ptr:u64,resource:u64,soft:u64,hard:u64)
+  nofile:u64 = const() {"value":7}
+  files:bool = compare.eq(resource,nofile)
+  slots:u64 = const() {"value":8}
+  cur:u64 = select(files,slots,soft)
+  max:u64 = select(files,slots,hard)
+  user:u64 = const() {"value":6291456}
+  delta:u64 = int.sub.wrap(ptr,user)
+  pos:usize = int.cast(delta) {"mode":"wrap"}
+  file_end:u64 = const() {"value":4080}
+  last:u64 = const() {"value":4095}
+  limit:u64 = select(files,file_end,last)
+  valid:bool = compare.le(delta,limit)
+  branch valid first(u,pos,cur,max) fault()
+block first(fu:mutbuf,fa:usize,fs:u64,fh:u64)
+  page:usize = const() {"value":4096}
+  room:usize = int.sub.wrap(page,fa)
+  width:usize = const() {"value":8}
+  short:bool = compare.le(room,width)
+  bytes:usize = select(short,room,width)
+  wrote:u64 = call(fu,fa,bytes,fs) {"function":"attr_partial"}
+  next:usize = int.add.wrap(fa,width)
+  left:usize = int.sub.wrap(room,width)
+  branch short fault() second(fu,next,left,fh)
+block second(su:mutbuf,sa:usize,sl:usize,sh:u64)
+  eight:usize = const() {"value":8}
+  partial:bool = compare.lt(sl,eight)
+  count:usize = select(partial,sl,eight)
+  stored:u64 = call(su,sa,count,sh) {"function":"attr_partial"}
+  branch partial fault() success()
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
+fn memlimit_charge(c:mutbuf,addr:u64,length:u64,update:u64) -> (u64) effects(read,trap) entry(start)
+block start(c:mutbuf,addr:u64,length:u64,update:u64)
+  zero:u64 = const() {"value":0}
+  release:bool = compare.eq(update,zero)
+  branch release success() budget(c,addr,length)
+block budget(bc:mutbuf,ba:u64,bl:u64)
+  first:usize = const() {"value":122768}
+  second:usize = const() {"value":122776}
+  reduction:u64 = call(bc,first) {"function":"uc_frame_read_frame"}
+  ceiling:u64 = call(bc,second) {"function":"uc_frame_read_frame"}
+  page:u64 = const() {"value":4096}
+  ordered:bool = compare.le(ceiling,reduction)
+  fits:bool = compare.le(reduction,page)
+  valid:bool = bool.and(ordered,fits)
+  disabled:bool = compare.eq(reduction,page)
+  branch valid permit(bc,ba,bl,reduction,disabled) corrupt()
+block permit(pc:mutbuf,pa:u64,pl:u64,pr:u64,pd:bool)
+  branch pd denied() charge(pc,pa,pl,pr)
+block charge(tc:mutbuf,ta:u64,tl:u64,tr:u64)
+  pad:u64 = const() {"value":4095}
+  mask:u64 = const() {"value":18446744073709547520}
+  remainder:u64 = bit.and(ta,pad)
+  bytes:u64 = int.add.wrap(tl,remainder)
+  padded:u64 = int.add.wrap(bytes,pad)
+  span:u64 = bit.and(padded,mask)
+  position:usize = const() {"value":122728}
+  word:u64 = call(tc,position) {"function":"uc_frame_read_frame"}
+  none:u64 = const() {"value":0}
+  free:bool = compare.eq(word,none)
+  empty:bool = compare.eq(span,none)
+  full:bool = compare.eq(tr,none)
+  admitted:bool = bool.and(free,empty)
+  allowed:bool = bool.or(full,admitted)
+  branch allowed success() exceeded()
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+block denied()
+  eperm:u64 = const() {"value":18446744073709551615}
+  ret(eperm)
+block exceeded()
+  enomem:u64 = const() {"value":18446744073709551604}
+  ret(enomem)
+end
