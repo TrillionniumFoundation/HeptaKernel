@@ -52,14 +52,16 @@ def extra_programs(selection):
 def verify(build):
     report = strict_json((build / "compat.json").read_bytes())
     link, image = report["link"], build / "image"
+    admit = "capture_admit" in link
+    execute = "exec_result" in link
     anon = "anon_stack" in link
     timer = "timer_handoff" in link
     descriptor = "descriptor_activation" in link
     snapshot = "snapshot_import" in link
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
-            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon
-            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon, "profile mismatch")
+            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute
+            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
     matrix.verify_images(image, link)
@@ -95,6 +97,25 @@ def verify(build):
                 and all(info[k] == matrix.hash_file(objects[i]) for k,i in (
                     ("previous_sha256",85), ("vm_sha256",63), ("stack_sha256",82),
                     ("stack_provider_sha256",31))), "anonymous stack identity")
+    if admit:
+        import disk_init_capture_admit as capture
+        objects.insert(-1, image / "capture-admit.o")
+        info = link["capture_admit"]
+        hashes = [matrix.hash_file(objects[i]) for i in (-2, *capture.OBJECT_INDICES)]
+        require(info["object_sha256"] == hashes[0] and info["admitted_object_sha256"] == hashes
+                and matrix.hash_file(capture.SOURCE) == info["source_sha256"]
+                and (info["admitted_records"], info["admitted_relocations"]) == (11, 5),
+                "memory admission identity")
+    if execute:
+        import disk_init_exec_result as startup
+        objects.insert(-1, image / "exec-result.o")
+        info = link["exec_result"]
+        hashes = [matrix.hash_file(objects[i]) for i in (-2, *startup.OBJECT_INDICES)]
+        require(info["object_sha256"] == hashes[0] and info["admitted_object_sha256"] == hashes
+                and digest(startup.source()) == matrix.hash_file(image / "exec-result.hepta") == info["source_sha256"]
+                and info["previous_sha256"] == matrix.hash_file(objects[81])
+                and (info["admitted_records"], info["admitted_relocations"]) == (11, 6),
+                "exec identity")
     if timer:
         import disk_init_timer_handoff as handoff
         objects.insert(-1, image / "timer-handoff.o")
