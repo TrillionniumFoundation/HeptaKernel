@@ -1,0 +1,118 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(record:u64,slots:u64,current:u64,frame0:u64,frame1:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(record:u64,slots:u64,current:u64,frame0:u64,frame1:u64)
+  zero:u64 = const() {"value":0}
+  mask:u64 = const() {"value":7}
+  recordsize:u64 = const() {"value":176}
+  slotssize:u64 = const() {"value":24}
+  recordmax:u64 = const() {"value":1073741648}
+  slotsmax:u64 = const() {"value":1073741800}
+  pair:u64 = bit.or(record,slots)
+  low:u64 = bit.and(pair,mask)
+  aligned:bool = compare.eq(low,zero)
+  recordnz:bool = compare.ne(record,zero)
+  slotsnz:bool = compare.ne(slots,zero)
+  recordfits:bool = compare.le(record,recordmax)
+  slotsfit:bool = compare.le(slots,slotsmax)
+  recordend:u64 = int.add.wrap(record,recordsize)
+  slotsend:u64 = int.add.wrap(slots,slotssize)
+  left:bool = compare.le(recordend,slots)
+  right:bool = compare.le(slotsend,record)
+  separate:bool = bool.or(left,right)
+  nz:bool = bool.and(recordnz,slotsnz)
+  fits:bool = bool.and(recordfits,slotsfit)
+  geom:bool = bool.and(separate,aligned)
+  ranges:bool = bool.and(nz,fits)
+  valid:bool = bool.and(geom,ranges)
+  branch valid held(record,slots,current,frame0,frame1) refuse()
+block held(r1:u64,s1:u64,c1:u64,t01:u64,t11:u64)
+  three:u64 = const() {"value":3}
+  heldoffset:u64 = const() {"value":128}
+  token:u64 = call(r1,heldoffset) {"function":"f1"}
+  heldok:bool = compare.eq(token,three)
+  branch heldok epoch(r1,s1,c1,t01,t11) refuse()
+block epoch(r2:u64,s2:u64,c2:u64,t02:u64,t12:u64)
+  heldvalue:u64 = const() {"value":3}
+  epochoffset:u64 = const() {"value":104}
+  epochvalue:u64 = call(r2,epochoffset) {"function":"f1"}
+  epochok:bool = compare.eq(epochvalue,heldvalue)
+  branch epochok registrationlo(r2,s2,c2,t02,t12) refuse()
+block registrationlo(r3:u64,s3:u64,c3:u64,t03:u64,t13:u64)
+  rlo:u64 = const() {"value":826366246}
+  rlooffset:u64 = const() {"value":0}
+  first:u64 = call(r3,rlooffset) {"function":"f1"}
+  rlook:bool = compare.eq(first,rlo)
+  branch rlook registrationhi(r3,s3,c3,t03,t13) refuse()
+block registrationhi(r4:u64,s4:u64,c4:u64,t04:u64,t14:u64)
+  rhi:u64 = const() {"value":655894552}
+  rhioffset:u64 = const() {"value":88}
+  second:u64 = call(r4,rhioffset) {"function":"f1"}
+  rhiok:bool = compare.eq(second,rhi)
+  branch rhiok epochlo(r4,s4,c4,t04,t14) refuse()
+block epochlo(r5:u64,s5:u64,c5:u64,t05:u64,t15:u64)
+  elo:u64 = const() {"value":370672441}
+  elooffset:u64 = const() {"value":96}
+  third:u64 = call(r5,elooffset) {"function":"f1"}
+  elook:bool = compare.eq(third,elo)
+  branch elook epochhi(r5,s5,c5,t05,t15) refuse()
+block epochhi(r6:u64,s6:u64,c6:u64,t06:u64,t16:u64)
+  ehi:u64 = const() {"value":336863541}
+  ehioffset:u64 = const() {"value":112}
+  fourth:u64 = call(r6,ehioffset) {"function":"f1"}
+  ehiok:bool = compare.eq(fourth,ehi)
+  branch ehiok generation(r6,s6,c6,t06,t16) refuse()
+block generation(r7:u64,s7:u64,c7:u64,t07:u64,t17:u64)
+  prioroffset:u64 = const() {"value":152}
+  prior:u64 = call(r7,prioroffset) {"function":"f1"}
+  last:u64 = const() {"value":18446744073709551613}
+  advance:bool = compare.le(prior,last)
+  branch advance active(r7,s7,c7,t07,t17,prior) refuse()
+block active(r8:u64,s8:u64,c8:u64,t08:u64,t18:u64,p8:u64)
+  one:u64 = const() {"value":1}
+  activeoffset:u64 = const() {"value":16}
+  actual:u64 = call(s8,activeoffset) {"function":"f1"}
+  successor:u64 = int.add.wrap(p8,one)
+  matches:bool = compare.eq(actual,successor)
+  branch matches recaptured(r8,s8,c8,t08,t18,p8) refuse()
+block recaptured(r9:u64,s9:u64,c9:u64,t09:u64,t19:u64,p9:u64)
+  frameoffset:u64 = const() {"value":168}
+  selected:u64 = call(r9,frameoffset) {"function":"f1"}
+  returned:bool = compare.eq(selected,c9)
+  branch returned choose(r9,s9,t09,t19,p9) refuse()
+block choose(r10:u64,s10:u64,t010:u64,t110:u64,p10:u64)
+  bit:u64 = const() {"value":1}
+  stride:u64 = const() {"value":8}
+  base:u64 = const() {"value":0}
+  parity:u64 = bit.and(p10,bit)
+  odd:bool = compare.eq(parity,bit)
+  branch odd observe(r10,s10,base,stride,t110) observe(r10,s10,stride,base,t010)
+block observe(r11:u64,s11:u64,emptyoffset:u64,parkedoffset:u64,parkedframe:u64)
+  celloffset:u64 = const() {"value":160}
+  observedcell:u64 = call(r11,celloffset) {"function":"f1"}
+  expectedcell:u64 = int.add.wrap(s11,emptyoffset)
+  cellok:bool = compare.eq(observedcell,expectedcell)
+  branch cellok empty(expectedcell,s11,parkedoffset,parkedframe) refuse()
+block empty(cell:u64,s12:u64,otheroffset:u64,otherframe:u64)
+  nil:u64 = const() {"value":0}
+  slot:u64 = call(cell,nil) {"function":"f1"}
+  free:bool = compare.eq(slot,nil)
+  branch free parked(s12,otheroffset,otherframe) refuse()
+block parked(s13:u64,occupied:u64,expected:u64)
+  frame:u64 = call(s13,occupied) {"function":"f1"}
+  parkedok:bool = compare.eq(frame,expected)
+  branch parkedok accept() refuse()
+block accept()
+  yes:u64 = const() {"value":1}
+  ret(yes)
+block refuse()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
+fn f1(ptr:u64,offset:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(ptr:u64,offset:u64)
+  zero:u64 = const() {"value":0}
+  address:u64 = int.add.wrap(ptr,offset)
+  observed:u64 = x86.atomic.cmpxchg64(address,zero,zero)
+  ret(observed)
+end
