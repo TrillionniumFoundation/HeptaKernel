@@ -1,0 +1,102 @@
+import accounting_route(u64,u64) -> (bool) effects()
+import accounting_dispatch(mutbuf,mutbuf,u64) -> (u64) effects(read,write,trap)
+  compare_ops:bool = call(n,command) {"function":"accounting_route"}
+  accounting_request:bool = call(kct_n,kct_o) {"function":"accounting_route"}
+  branch accounting_request accounting(kct_u,kct_c,kct_n) memlimit_test(kct_u,kct_c,kct_n,kct_o,kct_a)
+block accounting(acc_u:mutbuf,acc_c:mutbuf,acc_n:u64)
+  acc_result:u64 = call(acc_u,acc_c,acc_n) {"function":"accounting_dispatch"}
+  ret(acc_result)
+fn accounting_route(n:u64,command:u64) -> (bool) effects() entry(start)
+block start(n:u64,command:u64)
+  compare:bool = call(n) {"function":"kcmp_call"}
+  child:bool = call(n) {"function":"child_accounting_call"}
+  claim:bool = bool.or(compare,child)
+  ret(claim)
+end
+fn accounting_dispatch(u:mutbuf,c:mutbuf,n:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64)
+  first_at:usize = const() {"value":79160}
+  first:u64 = call(c,first_at) {"function":"uc_frame_read_frame"}
+  mask:u64 = const() {"value":4294967295}
+  command:u64 = bit.and(first,mask)
+  comparison:bool = call(n) {"function":"kcmp_call"}
+  branch comparison compare(u,c,command) child_test(u,c,n,command,first)
+block compare(ku:mutbuf,kc:mutbuf,kp:u64)
+  ordering:u64 = call(ku,kc,kp) {"function":"kcmp_apply"}
+  ret(ordering)
+block child_test(tu:mutbuf,tc:mutbuf,tn:u64,to:u64,ta:u64)
+  child_request:bool = call(tn) {"function":"child_accounting_call"}
+  branch child_request child(tu,tc,tn,to) unknown()
+block child(cu:mutbuf,cc:mutbuf,cn:u64,co:u64)
+  child_result:u64 = call(cu,cc,cn,co) {"function":"child_accounting"}
+  ret(child_result)
+block unknown()
+  enosys:u64 = const() {"value":18446744073709551578}
+  ret(enosys)
+end
+fn child_accounting_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  wait4:u64 = const() {"value":61}
+  getrusage:u64 = const() {"value":98}
+  wait:bool = compare.eq(n,wait4)
+  usage:bool = compare.eq(n,getrusage)
+  selected:bool = bool.or(wait,usage)
+  ret(selected)
+end
+fn child_accounting(u:mutbuf,c:mutbuf,n:u64,arg:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64,arg:u64)
+  wait4:u64 = const() {"value":61}
+  waiting:bool = compare.eq(n,wait4)
+  branch waiting wait(c,arg) usage(u,c,arg)
+block wait(wc:mutbuf,wp:u64)
+  rdx:usize = const() {"value":79176}
+  options:u64 = call(wc,rdx) {"function":"uc_frame_read_frame"}
+  invalid_mask:u64 = const() {"value":536870900}
+  extra:u64 = bit.and(options,invalid_mask)
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.eq(extra,zero)
+  branch valid pid(wp) invalid()
+block pid(pp:u64)
+  minimum:u64 = const() {"value":2147483648}
+  overflow:bool = compare.eq(pp,minimum)
+  esrch:u64 = const() {"value":18446744073709551613}
+  echild:u64 = const() {"value":18446744073709551606}
+  result:u64 = select(overflow,esrch,echild)
+  ret(result)
+block usage(uu:mutbuf,uc:mutbuf,who:u64)
+  children:u64 = const() {"value":4294967295}
+  thread:u64 = const() {"value":1}
+  reaped:bool = compare.eq(who,children)
+  alive:bool = compare.le(who,thread)
+  branch reaped address(uu,uc) current(alive)
+block current(cs:bool)
+  branch cs unsupported() invalid()
+block address(au:mutbuf,ac:mutbuf)
+  rsi:usize = const() {"value":79168}
+  ptr:u64 = call(ac,rsi) {"function":"uc_frame_read_frame"}
+  base:u64 = const() {"value":6291456}
+  length:u64 = const() {"value":4096}
+  offset:u64 = int.sub.wrap(ptr,base)
+  inside:bool = compare.lt(offset,length)
+  pos:usize = int.cast(offset) {"mode":"wrap"}
+  branch inside copy(au,pos) fault()
+block copy(pu:mutbuf,pa:usize)
+  bytes:usize = const() {"value":144}
+  size:usize = const() {"value":4096}
+  left:usize = int.sub.wrap(size,pa)
+  full:bool = compare.le(bytes,left)
+  count:usize = select(full,bytes,left)
+  cleared:u64 = call(pu,pa,count) {"function":"dir_clear"}
+  branch full done(cleared) fault()
+block done(ok:u64)
+  ret(ok)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block unsupported()
+  enotsupp:u64 = const() {"value":18446744073709551521}
+  ret(enotsupp)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
