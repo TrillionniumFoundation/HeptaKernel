@@ -80,15 +80,15 @@ def verify_build(build):
     return report
 
 
-def host(library, with_task, *, memlock=False):
+def host(library, with_task, *, memlock=False, personality=False):
     # Run the limit oracle in a separate process so the runner keeps its descriptor budget.
     oracle = int(subprocess.check_output([sys.executable, "-I", "-S", "-B", limit.__file__,
                                          "--linux-child", library], timeout=30))
-    topology = cpu.host_checks(library, memlock=memlock)
+    topology = cpu.host_checks(library, memlock=memlock, personality=personality)
     limits = topology["retained"]
     names = limits["retained"]
     identity = names["retained"]
-    io = streams.exercise(library)
+    io = streams.exercise(library, personality=personality)
     require(io["retained"] == names, "base regressions differ")
     counts = dict(credentials=sum(identity["triples_by_completed_stores"]) +
                   sum(identity[k] for k in ("groups", "identities", "shape_refusals", "stopped_refusals")),

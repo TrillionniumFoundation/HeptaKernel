@@ -22,7 +22,7 @@ SAVED = frames.SAVED
 REGISTERS = [14, 13, 8, 9, 10, 11, 7, 6, 5, 3, 2, 1, 0, 12, 4, 18]
 
 
-def exercise(path):
+def exercise(path, *, personality=False):
     fn = C.CDLL(str(path.resolve())).native_disk_init_usercopy_frame
     fn.argtypes = [C.c_void_p, C.c_size_t] * 3
     fn.restype = C.c_uint32
@@ -58,7 +58,7 @@ def exercise(path):
                 count += 1
         counts[nr] = count
     require(counts == {40: 2302, 326: 2412}, "unexpected case count")
-    return dict(transfer_calls=counts, retained=uname.host_checks(path))
+    return dict(transfer_calls=counts, retained=uname.host_checks(path, direct=personality))
 
 
 if __name__ == "__main__":

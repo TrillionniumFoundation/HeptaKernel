@@ -58,7 +58,7 @@ def verify(fn, nr, args, rc, page=frames.PAGE, output=None, limit=NOFILE):
                 f"resource call {nr}, args {args}, expected {rc}")
 
 
-def host_checks(path, *, memlock=False):
+def host_checks(path, *, memlock=False, personality=False):
     fn = subject(path)
     pointers = [0, BASE - 1, BASE, BASE + 1, BASE + 4080, BASE + 4081, BASE + 4095,
                 BASE + (1 << 32), MASK]
@@ -105,7 +105,7 @@ def host_checks(path, *, memlock=False):
             verify(fn, 302, (1, 7, BASE + pos, BASE + pos),
                    -22 if proposal == BAD_LIMITS else -95, bytes(page))
             count += 1
-    return dict(full_frames=count, retained=uname.host_checks(path))
+    return dict(full_frames=count, retained=uname.host_checks(path, direct=personality))
 
 
 def linux_child(path):

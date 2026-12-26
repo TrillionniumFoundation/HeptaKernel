@@ -23,7 +23,7 @@ SCRATCH = 65600 + 320
 LAST = 4096 - len(SNAPSHOT)
 
 
-def host_checks(path):
+def host_checks(path, *, direct=False):
     fn = C.CDLL(str(path.resolve())).native_disk_init_usercopy_frame
     fn.argtypes = [C.c_void_p, C.c_size_t] * 3
     fn.restype = C.c_uint32
@@ -32,7 +32,10 @@ def host_checks(path):
     initial[65600:SCRATCH] = b"\x3d" * 320
     initial[SCRATCH + 4192:frames.SAVED] = b"\x79" * 9024
     expected = bytearray(initial)
-    expected[SCRATCH:SCRATCH + 390] = SNAPSHOT
+    # The personality-aware export writes the user page directly. In that
+    # profile the original staging area must retain all of its canary bytes.
+    if not direct:
+        expected[SCRATCH:SCRATCH + 390] = SNAPSHOT
     source = [14, 13, 8, 9, 10, 11, 7, 6, 5, 3, 2, 1, 0, 12, 4, 18]
     pointers = [BASE + i for i in range(4096)] + [0, BASE - 1, BASE + 4096, BASE + 2**32, MASK]
     success = 0
