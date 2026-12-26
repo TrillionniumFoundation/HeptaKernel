@@ -1,0 +1,111 @@
+  sysfs_ops:bool = call(n) {"function":"sysfs_call"}
+  before_sysfs:bool = bool.or(before_lockall,lockall_ops)
+  claim:bool = bool.or(before_sysfs,sysfs_ops)
+  branch lockall_request lockall(lat_c,lat_n,lat_o) sysfs_test(lat_u,lat_c,lat_n,lat_o,lat_a)
+block sysfs_test(sft_u:mutbuf,sft_c:mutbuf,sft_n:u64,sft_o:u64,sft_a:u64)
+  sysfs_request:bool = call(sft_n) {"function":"sysfs_call"}
+  branch sysfs_request sysfs(sft_u,sft_c,sft_o) family_test(sft_u,sft_c,sft_n,sft_o,sft_a)
+block sysfs(sf_u:mutbuf,sf_c:mutbuf,sf_arg:u64)
+  fs_result:u64 = call(sf_u,sf_c,sf_arg) {"function":"sysfs_apply"}
+  ret(fs_result)
+fn sysfs_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  nr:u64 = const() {"value":139}
+  selected:bool = compare.eq(n,nr)
+  ret(selected)
+end
+fn sysfs_apply(u:mutbuf,c:mutbuf,option:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,option:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  arg:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  dest:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  index:u64 = const() {"value":1}
+  name:u64 = const() {"value":2}
+  count:u64 = const() {"value":3}
+  by_name:bool = compare.eq(option,index)
+  by_index:bool = compare.eq(option,name)
+  size:bool = compare.eq(option,count)
+  branch size total() choose(u,arg,dest,by_name,by_index)
+block total()
+  types:u64 = const() {"value":1}
+  ret(types)
+block choose(cu:mutbuf,ca:u64,cd:u64,cn:bool,ci:bool)
+  branch cn read(cu,ca) check(cu,ca,cd,ci)
+block read(ru:mutbuf,ra:u64)
+  rc:u64 = call(ru,ra) {"function":"sysfs_index"}
+  ret(rc)
+block check(xu:mutbuf,xa:u64,xd:u64,xi:bool)
+  mask:u64 = const() {"value":4294967295}
+  slot:u64 = bit.and(xa,mask)
+  zero:u64 = const() {"value":0}
+  registered:bool = compare.eq(slot,zero)
+  valid:bool = bool.and(xi,registered)
+  branch valid output(xu,xd) invalid()
+block output(ou:mutbuf,od:u64)
+  base:u64 = const() {"value":6291456}
+  size_bytes:u64 = const() {"value":4096}
+  offset:u64 = int.sub.wrap(od,base)
+  inside:bool = compare.lt(offset,size_bytes)
+  position:usize = int.cast(offset) {"mode":"wrap"}
+  branch inside write(ou,position) fault()
+block write(wu:mutbuf,wa:usize)
+  page:usize = const() {"value":4096}
+  width:usize = const() {"value":5}
+  room:usize = int.sub.wrap(page,wa)
+  short:bool = compare.lt(room,width)
+  bytes:usize = select(short,room,width)
+  hkfs:u64 = const() {"value":1936092008}
+  stored:u64 = call(wu,wa,bytes,hkfs) {"function":"attr_partial"}
+  branch short fault() success()
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
+fn sysfs_index(u:mutbuf,ptr:u64) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,ptr:u64)
+  base:u64 = const() {"value":6291456}
+  delta:u64 = int.sub.wrap(ptr,base)
+  first:usize = int.cast(delta) {"mode":"wrap"}
+  jump scan(u,first,first)
+block scan(lu:mutbuf,la:usize,li:usize)
+  page:usize = const() {"value":4096}
+  inside:bool = compare.lt(li,page)
+  branch inside read(lu,la,li) exhausted(la)
+block read(ru:mutbuf,ra:usize,ri:usize)
+  octet:u8 = buffer.load(ru,ri)
+  zero:u8 = const() {"value":0}
+  terminal:bool = compare.eq(octet,zero)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(ri,one)
+  length:usize = int.sub.wrap(ri,ra)
+  branch terminal check(ru,ra,length) scan(ru,ra,next)
+block check(cu:mutbuf,ca:usize,cl:usize)
+  four:usize = const() {"value":4}
+  exact:bool = compare.eq(cl,four)
+  branch exact name(cu,ca) invalid()
+block name(nu:mutbuf,na:usize)
+  word:u64 = call(nu,na) {"function":"sched_read32"}
+  hkfs:u64 = const() {"value":1936092008}
+  same:bool = compare.eq(word,hkfs)
+  branch same found() invalid()
+block exhausted(ea:usize)
+  beginning:usize = const() {"value":0}
+  max:bool = compare.eq(ea,beginning)
+  branch max invalid() fault()
+block found()
+  index:u64 = const() {"value":0}
+  ret(index)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
