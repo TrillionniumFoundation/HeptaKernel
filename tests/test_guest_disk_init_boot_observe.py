@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Exercise the five-site boot migration with real user entry and exec refusal."""
 import argparse
+from hashlib import sha256
 import concurrent.futures
 import json
 from pathlib import Path
@@ -23,6 +24,10 @@ from virtio_blk_legacy_support import elf
 MEMORY = "native_disk_init_memory_paging"
 ALLOCATE = "native_disk_init_memory_start"
 PUBLISH = "native_disk_init_paging_start"
+ACTIVATE = "native_disk_init_device_activate"
+RELOAD = "native_disk_init_cr3_reload"
+PIC = "native_disk_init_pic_mask_all"
+PREPARE = "native_disk_init_device_prepare"
 EVENTS = ("capture", "admitted", "handoff", "returned", "refusal")
 EXPECTED = {"exit": (16, 0), "ud2": (15, 6 << 32), "bad-magic": (7, 2), "dynamic": (7, 2**64 - 8)}
 
@@ -43,6 +48,10 @@ def trace_points(symbols):
     if MEMORY in symbols:
         points.extend(symbols[name] for name in (MEMORY, ALLOCATE, "allocate_return",
                                                   PUBLISH, "publish_return", "memory_paging_call_return"))
+    if ACTIVATE in symbols:
+        points.extend(symbols[name] for name in (ACTIVATE, RELOAD, "reload_return", PIC, "pic_return",
+                                                PREPARE, "prepare_return", "device_activate_call_return"))
+    require(len(points) == len(set(points)), "trace points overlap")
     return points
 
 
@@ -71,6 +80,24 @@ def check_trace(text, symbols, case):
                                RDX=symbols["paging_receipt"], RCX=32)),
                 ("", dict(RIP=points[10], RSP=pre_call, RAX=0)),
                 ("", dict(RIP=points[11], RSP=top, RAX=0)),
+            ])
+        if event == 1 and ACTIVATE in symbols:
+            root = symbols["pml4"]
+            # Export and owner frames consume 128 + 1040 bytes. The private
+            # activation body uses 1120 more before CR3 and PIC calls.
+            outer = top - 1168
+            inner = outer - 1120
+            boundaries.extend([
+                (ACTIVATE, dict(RIP=symbols[ACTIVATE], RSP=top - 8, RDI=symbols["paging_reload_state"],
+                                RSI=32, RDX=symbols["exec_fetch_context"], RCX=512, R8=0x5F0000, R9=256)),
+                (RELOAD, dict(RIP=symbols[RELOAD], RSP=inner - 8, RDI=root, RSI=root, RDX=32, CR3=root)),
+                ("", dict(RIP=symbols["reload_return"], RSP=inner, RAX=0, CR3=root)),
+                (PIC, dict(RIP=symbols[PIC], RSP=inner - 8, CR3=root)),
+                ("", dict(RIP=symbols["pic_return"], RSP=inner, RAX=0, CR3=root)),
+                (PREPARE, dict(RIP=symbols[PREPARE], RSP=outer - 8, RDI=symbols["exec_fetch_context"],
+                               RSI=512, RDX=0x5F0000, RCX=256, CR3=root)),
+                ("", dict(RIP=symbols["prepare_return"], RSP=outer, RAX=0)),
+                ("", dict(RIP=symbols["device_activate_call_return"], RSP=top, RAX=0)),
             ])
     require(len(matches) == len(boundaries) == len(re.findall(r"^\s*Trace\b", text, re.M | re.I)),
             "trace count")
@@ -127,7 +154,8 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     journal = bound_journal((folder / "qmp.jsonl").read_bytes(), (folder / "qmp-wire.jsonl").read_bytes(),
                             row["started_ns"], row["finished_ns"])
     tx = journal["transactions"]
-    require(len(tx) >= 8 and tx[0]["request"]["execute"] == "qmp_capabilities", "QMP startup differs")
+    terminal_commands = 6 + (ACTIVATE in symbols)
+    require(len(tx) >= terminal_commands + 2 and tx[0]["request"]["execute"] == "qmp_capabilities", "QMP startup differs")
     poll = f"xp /32gx 0x{symbols['runtime_state']:x}"
 
     def monitor(item, expected):
@@ -138,12 +166,12 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     # An early poll may observe publication just before HLT. In that case the
     # CPU must be observed stopped, then resumed before any further poll.
     i = 1
-    while i < len(tx) - 6:
+    while i < len(tx) - terminal_commands:
         require(tx[i]["paused_epoch"] is None, "poll while stopped")
         values = physical_words(poll, monitor(tx[i], poll))
         terminal = values[2] == 16 or values[15] != 0
         i += 1
-        if i == len(tx) - 6:
+        if i == len(tx) - terminal_commands:
             require(terminal, "missing terminal poll")
             break
         if terminal:
@@ -153,16 +181,20 @@ def replay(row, qemu, kernel, symbols, output, board, case):
                     ("HLT=1" not in registers or "SMM=0" not in registers) and
                     cont["request"]["execute"] == "cont", "unexpected observation retry")
             i += 3
-            require(i < len(tx) - 6, "missing retry poll")
-    stop, cpu, status, runtime, fault, quit_command = tx[-6:]
+            require(i < len(tx) - terminal_commands, "missing retry poll")
+    stop, cpu, status, runtime, fault, *activation, quit_command = tx[-terminal_commands:]
     require(stop["request"]["execute"] == "stop" and status["request"]["execute"] == "query-status"
             and status["response"]["status"] == "paused" and quit_command["request"]["execute"] == "quit"
             and cpu["paused_epoch"] is not None and
-            all(t["paused_epoch"] == cpu["paused_epoch"] for t in (status, runtime, fault, quit_command)),
+            all(t["paused_epoch"] == cpu["paused_epoch"] for t in (status, runtime, fault, *activation, quit_command)),
             "unbound terminal snapshot")
     fault_read = f"xp /32gx 0x{symbols['fault_record']:x}"
     state = physical_words(poll, monitor(runtime, poll))
     record = physical_words(fault_read, monitor(fault, fault_read))
+    if activation:
+        reads = f"xp /4gx 0x{symbols['paging_reload_state']:x}"
+        require(physical_words(reads, monitor(activation[0], reads)) == [1, 0, 1, 0] and
+                state[6] == state[18] == 1, "activation status or device count differs")
     check_snapshot(case, state, monitor(cpu, "info registers"), symbols, record)
     trace = folder / "trace.log"
     expected = dict(board=board, case=case, started_ns=row["started_ns"], finished_ns=row["finished_ns"],
@@ -205,6 +237,8 @@ def guest(qemu, kernel, symbols, output, board, case):
         require(monitor.command("query-status")["running"] is False, "guest resumed")
         state = monitor.physical(symbols["runtime_state"], 32)
         record = monitor.physical(symbols["fault_record"], 32)
+        if ACTIVATE in symbols:
+            monitor.physical(symbols["paging_reload_state"], 4)
         monitor.command("quit")
         require(proc.wait(timeout=10) == 0, "QEMU quit failed")
     finally:
@@ -237,7 +271,8 @@ def checked_symbols(build):
     kernel = build / "guest32.elf"
     report = strict_json((build / "report.json").read_bytes())
     coordinated = "memory_paging" in report
-    require(report["status"] == "PASS" and report["native_objects"] == 103 + coordinated and
+    activated = "device_activation" in report
+    require(report["status"] == "PASS" and report["native_objects"] == 103 + coordinated + activated and
             report["helper_sha256"] == digest(build / "boot-observe.o") and
             report["source_sha256"] == digest(SOURCE) and report["image_sha256"] == digest(kernel),
             "expected an unchanged observer build")
@@ -254,6 +289,19 @@ def checked_symbols(build):
         calls = list(struct.iter_unpack("<QQq", raw["sections"][".rela.text"]["data"]))
         require(len(calls) == 2, "expected two provider calls")
         symbols["allocate_return"], symbols["publish_return"] = [origin + row[0] + 4 for row in calls]
+    require((ACTIVATE in symbols) == activated, "activation profile mismatch")
+    if activated:
+        import disk_init_device_activate as activation
+        obj = build / "device-activate.o"
+        component = report["device_activation"]
+        require(component["source_sha256"] == sha256(activation.source()).hexdigest() and
+                component["object_sha256"] == digest(obj), "activation changed")
+        raw = obj.read_bytes()
+        origin = symbols[ACTIVATE] - elf(raw)["symbols"][ACTIVATE]["value"]
+        observed = activation.contract.inspect_object(raw, imports=activation.IMPORTS, exports=activation.EXPORTS)
+        returns = {RELOAD: "reload_return", PIC: "pic_return", PREPARE: "prepare_return"}
+        for call in observed["relocations"]:
+            symbols[returns[call["target"]]] = origin + call["offset"] + 4
     return kernel, report, symbols
 
 
