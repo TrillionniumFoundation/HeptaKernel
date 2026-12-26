@@ -1,0 +1,207 @@
+fn f5(arena:u64,size:u64,cpu:u64,frame:u64,ticket:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(arena:u64,size:u64,cpu:u64,frame:u64,ticket:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  width:u64 = const() {"value":131072}
+  low:u64 = const() {"value":5111808}
+  delta:u64 = int.mul.wrap(cpu,width)
+  expected:u64 = int.add.wrap(low,delta)
+  raw:u64 = const() {"value":81760}
+  expected_frame:u64 = int.add.wrap(expected,raw)
+  lane:u64 = const() {"value":65536}
+  active:u64 = const() {"value":570425600}
+  index:u64 = int.add.wrap(cpu,one)
+  owner:u64 = int.mul.wrap(index,lane)
+  before:u64 = bit.or(active,owner)
+  above:bool = compare.ge(cpu,one)
+  below:bool = compare.le(cpu,two)
+  base:bool = compare.eq(arena,expected)
+  complete:bool = compare.eq(size,width)
+  fresh:bool = compare.eq(ticket,before)
+  exact:bool = compare.eq(frame,expected_frame)
+  known:bool = bool.and(above,below)
+  region:bool = bool.and(base,complete)
+  identity:bool = bool.and(fresh,exact)
+  valid:bool = bool.and(known,region)
+  safe:bool = bool.and(identity,valid)
+  branch safe hardware(arena,cpu,frame,ticket,owner,one) fail()
+block hardware(area:u64,id:u64,source:u64,key:u64,role:u64,unit:u64)
+  machine:u64 = call(area,id) {"function":"f6"}
+  local:bool = compare.eq(machine,unit)
+  branch local verify(area,id,source,key,role,unit) fail()
+block verify(page:u64,actor:u64,ptr:u64,task:u64,bits:u64,by:u64)
+  context:u64 = call(ptr,actor) {"function":"f7"}
+  scheduler:u64 = call(page,task) {"function":"f8"}
+  both:u64 = bit.and(context,scheduler)
+  ready:bool = compare.eq(both,by)
+  branch ready finish_a(page,actor,task,bits,by) fail()
+block finish_a(p:u64,c:u64,t:u64,o:u64,inc:u64)
+  bytes:u64 = const() {"value":512}
+  halt:u64 = const() {"value":128}
+  peer:u64 = const() {"value":570425856}
+  next:u64 = bit.or(peer,o)
+  ended:u64 = call(p,bytes,t,halt) {"function":"f3"}
+  closed:bool = compare.eq(ended,inc)
+  branch closed cancel(p,c,bytes,halt,next,inc) fail()
+block cancel(q:u64,ap:u64,n:u64,stop:u64,second:u64,step:u64)
+  start_id:u64 = const() {"value":2}
+  claimed:u64 = call(q,n,ap,start_id) {"function":"f2"}
+  held:bool = compare.eq(claimed,second)
+  branch held finish_b(q,ap,n,stop,second,step) fail()
+block finish_b(b:u64,core:u64,total:u64,dead:u64,sk:u64,each:u64)
+  done:u64 = call(b,total,sk,dead) {"function":"f3"}
+  success:bool = compare.eq(done,each)
+  branch success idle(b,core,total,each) fail()
+block idle(a:u64,local_id:u64,length:u64,first:u64)
+  empty:u64 = const() {"value":0}
+  none:u64 = call(a,length,local_id,first) {"function":"f2"}
+  quiet:bool = compare.eq(none,empty)
+  branch quiet restore(local_id,empty) fail()
+block restore(who:u64,z:u64)
+  kernel:u64 = const() {"value":4464640}
+  dispatch:u32 = const() {"value":3221225730}
+  bottom:u64 = const() {"value":4546560}
+  stride:u64 = const() {"value":65536}
+  offset:u64 = int.mul.wrap(who,stride)
+  top:u64 = int.add.wrap(bottom,offset)
+  _ = x86.msr.write(dispatch,z)
+  _ = x86.cr3.write(kernel)
+  check_gs:u64 = x86.msr.read(dispatch)
+  check_root:u64 = x86.cr3.read()
+  cleared:bool = compare.eq(check_gs,z)
+  original:bool = compare.eq(check_root,kernel)
+  restored:bool = bool.and(cleared,original)
+  result:u64 = select(restored,top,z)
+  ret(result)
+block fail()
+  refused:u64 = const() {"value":0}
+  ret(refused)
+end
+fn f6(base:u64,cpu:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,cpu:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  bit:u64 = const() {"value":512}
+  page:u64 = const() {"value":4096}
+  slot:u64 = const() {"value":2048}
+  top:u64 = const() {"value":16777216}
+  masked:u64 = const() {"value":65584}
+  user:u32 = const() {"value":3221225729}
+  kernel:u32 = const() {"value":3221225730}
+  apic:u64 = const() {"value":4276092960}
+  lvt:u64 = const() {"value":4276093728}
+  isr:u64 = const() {"value":4276093200}
+  initial:u64 = const() {"value":4276093824}
+  expected:u64 = int.mul.wrap(cpu,top)
+  next:u64 = int.add.wrap(masked,cpu)
+  first:u64 = int.add.wrap(base,page)
+  info:u64 = int.add.wrap(base,slot)
+  old:u64 = x86.cr3.read()
+  flags:u64 = x86.rflags.read()
+  enabled:u64 = bit.and(flags,bit)
+  gs:u64 = x86.msr.read(user)
+  other:u64 = x86.msr.read(kernel)
+  id:u32 = x86.mmio.read32(apic)
+  timer:u32 = x86.mmio.read32(lvt)
+  pending:u32 = x86.mmio.read32(isr)
+  count:u32 = x86.mmio.read32(initial)
+  actual:u64 = int.cast(id) {"mode":"wrap"}
+  vector:u64 = int.cast(timer) {"mode":"wrap"}
+  servicing:u64 = int.cast(pending) {"mode":"wrap"}
+  ticks:u64 = int.cast(count) {"mode":"wrap"}
+  a:bool = compare.eq(old,first)
+  b:bool = compare.eq(enabled,zero)
+  c:bool = compare.eq(gs,zero)
+  d:bool = compare.eq(other,info)
+  e:bool = compare.eq(actual,expected)
+  f:bool = compare.eq(vector,next)
+  g:bool = compare.eq(servicing,zero)
+  h:bool = compare.eq(ticks,zero)
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  ef:bool = bool.and(e,f)
+  gh:bool = bool.and(g,h)
+  cpu_ok:bool = bool.and(ab,cd)
+  stopped:bool = bool.and(ef,gh)
+  ok:bool = bool.and(cpu_ok,stopped)
+  result:u64 = select(ok,one,zero)
+  ret(result)
+end
+fn f7(frame:u64,cpu:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64,cpu:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  scale:u64 = const() {"value":256}
+  shifted:u64 = int.mul.wrap(cpu,scale)
+  tag:u64 = int.add.wrap(shifted,one)
+  identity:u64 = x86.atomic.cmpxchg64(frame,zero,zero)
+  tagged:bool = compare.eq(identity,tag)
+  mask:u64 = const() {"value":66050}
+  flags_at:u64 = const() {"value":136}
+  at:u64 = int.add.wrap(frame,flags_at)
+  flags:u64 = x86.atomic.cmpxchg64(at,zero,zero)
+  bits:u64 = bit.and(flags,mask)
+  raised:bool = compare.eq(bits,mask)
+  cpu_ok:bool = bool.and(tagged,raised)
+  ip_delta:u64 = const() {"value":120}
+  ip_slot:u64 = int.add.wrap(frame,ip_delta)
+  ip_raw:u64 = x86.atomic.cmpxchg64(ip_slot,zero,zero)
+  ip_expected:u64 = const() {"value":1073741864}
+  ip_ok:bool = compare.eq(ip_raw,ip_expected)
+  with_ip:bool = bool.and(cpu_ok,ip_ok)
+  cs_delta:u64 = const() {"value":128}
+  cs_slot:u64 = int.add.wrap(frame,cs_delta)
+  cs_raw:u64 = x86.atomic.cmpxchg64(cs_slot,zero,zero)
+  cs_expected:u64 = const() {"value":67}
+  cs_ok:bool = compare.eq(cs_raw,cs_expected)
+  with_cs:bool = bool.and(with_ip,cs_ok)
+  sp_delta:u64 = const() {"value":144}
+  sp_slot:u64 = int.add.wrap(frame,sp_delta)
+  sp_raw:u64 = x86.atomic.cmpxchg64(sp_slot,zero,zero)
+  sp_expected:u64 = const() {"value":1073754112}
+  sp_ok:bool = compare.eq(sp_raw,sp_expected)
+  with_sp:bool = bool.and(with_cs,sp_ok)
+  ss_delta:u64 = const() {"value":152}
+  ss_slot:u64 = int.add.wrap(frame,ss_delta)
+  ss_raw:u64 = x86.atomic.cmpxchg64(ss_slot,zero,zero)
+  ss_expected:u64 = const() {"value":59}
+  ss_ok:bool = compare.eq(ss_raw,ss_expected)
+  with_ss:bool = bool.and(with_sp,ss_ok)
+  result:u64 = select(with_ss,one,zero)
+  ret(result)
+end
+fn f8(base:u64,ticket:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,ticket:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  mark:u64 = const() {"value":1073745936}
+  exit:u64 = x86.atomic.cmpxchg64(mark,zero,zero)
+  terminal:bool = compare.eq(exit,one)
+  owner:u64 = x86.atomic.cmpxchg64(base,zero,zero)
+  local:bool = compare.eq(owner,ticket)
+  cpu_ok:bool = bool.and(local,terminal)
+  peer_delta:u64 = const() {"value":8}
+  peer_slot:u64 = int.add.wrap(base,peer_delta)
+  peer_raw:u64 = x86.atomic.cmpxchg64(peer_slot,zero,zero)
+  peer_expected:u64 = const() {"value":553648640}
+  peer_ok:bool = compare.eq(peer_raw,peer_expected)
+  with_peer:bool = bool.and(cpu_ok,peer_ok)
+  ticks_delta:u64 = const() {"value":1536}
+  ticks_slot:u64 = int.add.wrap(base,ticks_delta)
+  ticks_raw:u64 = x86.atomic.cmpxchg64(ticks_slot,zero,zero)
+  ticks_expected:u64 = const() {"value":64}
+  ticks_ok:bool = compare.eq(ticks_raw,ticks_expected)
+  with_ticks:bool = bool.and(with_peer,ticks_ok)
+  last_delta:u64 = const() {"value":3576}
+  last_slot:u64 = int.add.wrap(base,last_delta)
+  last_raw:u64 = x86.atomic.cmpxchg64(last_slot,zero,zero)
+  last_ok:bool = compare.eq(last_raw,ticket)
+  with_last:bool = bool.and(with_ticks,last_ok)
+  context_delta:u64 = const() {"value":2072}
+  context_slot:u64 = int.add.wrap(base,context_delta)
+  context_raw:u64 = x86.atomic.cmpxchg64(context_slot,zero,zero)
+  context_ok:bool = compare.eq(context_raw,base)
+  with_context:bool = bool.and(with_last,context_ok)
+  result:u64 = select(with_context,one,zero)
+  ret(result)
+end
