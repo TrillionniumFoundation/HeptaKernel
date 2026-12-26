@@ -15,7 +15,7 @@ import test_disk_init_file_create as create
 from build_disk_init_credential_queries import require
 
 PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
-            "mknod", "memfd", "tmpfile", "linkat")
+            "mknod", "memfd", "tmpfile", "linkat", "hardlinks")
 
 
 def workloads(profile="file-create"):
@@ -47,6 +47,9 @@ def workloads(profile="file-create"):
     if stage >= 8:
         import test_disk_init_linkat as linkat
         result["linkat"] = linkat.workload
+    if stage >= 9:
+        import test_disk_init_hardlinks as hardlinks
+        result["hardlinks"] = hardlinks.workload
     return result
 
 
@@ -55,15 +58,20 @@ def host_checks(library, profile="file-create"):
     prior = how.host_checks(library, files=True, creation=stage >= 2, tmpfile=stage >= 7)
     # The newer campaigns already exercise named creation and flock.
     # Reuse their observations when constructing the cumulative result.
-    nodes = anon = temporary = published = None
-    if stage >= 8:
+    nodes = anon = temporary = published = aliases = None
+    if stage >= 9:
+        import test_disk_init_hardlinks as hardlinks
+        aliases = hardlinks.host_checks(library)
+        published = aliases["retained"]
+    elif stage >= 8:
         import test_disk_init_linkat as linkat
         published = linkat.host_checks(library)
+    if published:
         temporary = published["retained"]
-        anon = temporary["retained"]
     elif stage >= 7:
         import test_disk_init_tmpfile as tmpfile
         temporary = tmpfile.host_checks(library)
+    if temporary:
         anon = temporary["retained"]
     elif stage >= 6:
         import test_disk_init_memfd as memfd
@@ -93,7 +101,7 @@ def host_checks(library, profile="file-create"):
         latest = anon["flock"] if anon else flock.host_checks(library)
         latest["retained"] = nested
         nested = latest
-    for observation in (nodes, anon, temporary, published):
+    for observation in (nodes, anon, temporary, published, aliases):
         if observation:
             nested = dict(frames=observation["frames"], retained=nested)
     return nested

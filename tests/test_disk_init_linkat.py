@@ -72,7 +72,7 @@ def verify(ns, rc, *, slot=0, name=b"saved", pos=31, fd=0, dirfd=CWD,
     ns.calls += 1
 
 
-def host_checks(path):
+def host_checks(path, *, hardlinks=False):
     ns = create.sx.namespace(path)
     for nr, slot, flags, length in itertools.product((2, 257, 437), range(2),
                                                       (EMPTY, EMPTY | FOLLOW), range(1, 32)):
@@ -80,7 +80,7 @@ def host_checks(path):
         name = b"/" + b"x" * length
         verify(ns, 0, name=name, slot=slot, flags=flags, pos=4095 - len(name), dirfd=MASK)
         verify(ns, -17, name=name)
-        verify(ns, -95, name=b"second")
+        verify(ns, -28 if hardlinks else -95, name=b"second")
         create.lifetime.entry(ns.ctx, slot, None)
         verify(ns, -2, name=b"again")
     for slot in range(2):
@@ -100,7 +100,7 @@ def host_checks(path):
         verify(ns, -20, dirfd=0)
         verify(ns, -2, flags=0)
         verify(ns, -2, flags=FOLLOW)
-        verify(ns, -95, old=b"named")
+        verify(ns, -20 if hardlinks else -95, old=b"named")
         verify(ns, -22, flags=0xffffffff)
         verify(ns, 0, slot=slot)
     for index in (65647, 65695, create.modes.MODES + 1, GRAPH + 8992):
