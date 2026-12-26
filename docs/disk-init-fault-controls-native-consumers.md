@@ -44,10 +44,16 @@ bound directly. The frame and FIONREAD reports also contain one native
 object. The complete usercopy provider graph is checked, including the
 original scalar, positional, RWF and descriptor owners.
 
-An equal object copied to another pathname is not silently substituted.
-The retained object path and digest must name exactly one object in the
-candidate. Compiled negative-control variants remain host test artifacts;
-they do not acquire production object membership.
+The selector retains both the component's original object identity and the
+candidate image's object identity. An exact path match must have the expected
+whole-object digest. When a coordinator used a separate copy, the complete
+object digest must select exactly one candidate object, and the selector
+reads both entire files and compares every byte. It records the distinct
+paths, the explicit copy relation and the complete byte count. A conflicting
+exact path cannot fall back to another object; ambiguous copies and two graph
+members mapping to one candidate object are rejected. Compiled negative-control
+variants remain host test artifacts; they do not acquire production object
+membership.
 
 ## Original execution and observations
 
@@ -121,9 +127,11 @@ python3 -I -S -B tests/test_host_disk_init_fault_controls_native.py \
   --verify-report /absolute/new-runtime102-native15/report.json
 ```
 
-Ten local controls pass. They check current recipes and exact report operands,
+Thirteen local controls pass. They check current recipes and exact report operands,
 primary-caller membership, changed object bytes, duplicate graph entries,
-same-byte objects at unselected paths, changed component reports, exact
+complete copied-object equality, distinct retained identities, ambiguous or
+altered image copies, conflicting exact paths, repeated mappings, changed
+component reports, exact
 subprocess argument roles, added/changed/symlinked artifacts, CLI
 abbreviations and false subset/runtime/guest promotion. Their inert data
 fixtures execute no native HIA object or kernel.

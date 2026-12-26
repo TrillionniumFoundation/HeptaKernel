@@ -50,7 +50,7 @@ class WorkflowControls(unittest.TestCase):
 
 
 class ObjectIdentityControls(unittest.TestCase):
-    def test_whole_object_membership_rejects_same_bytes_at_another_path(self):
+    def test_whole_object_membership_requires_exact_receipts(self):
         with tempfile.TemporaryDirectory() as tmp:
             path, other = Path(tmp) / 'original.o', Path(tmp) / 'unselected.o'
             path.write_bytes(b'not executed: selected object fixture')
@@ -61,13 +61,66 @@ class ObjectIdentityControls(unittest.TestCase):
             whole = [dict(object_row, text_base=0x101000, text_bytes=37)]
             bound = native.bind_component(component, 'usercopy_frame_report', whole)
             self.assertEqual(bound[0]['object'], receipt)
-            for replacement in ([], whole * 2, [dict(whole[0], path=str(other))],
+            self.assertEqual(bound[0]['image_object'], receipt)
+            self.assertEqual(bound[0]['object_relation'], 'same-path')
+            self.assertEqual(bound[0]['complete_object_bytes_compared'], len(path.read_bytes()))
+            self.assertIs(bound[0]['full_object_bytes_equal'], True)
+            for replacement in ([], whole * 2,
                                 [dict(whole[0], object_sha256='0' * 64)]):
                 with self.subTest(replacement=replacement), self.assertRaisesRegex(ValueError, 'candidate image'):
                     native.bind_component(component, 'usercopy_frame_report', replacement)
             path.write_bytes(path.read_bytes() + b'changed')
             with self.assertRaisesRegex(ValueError, 'digest changed'):
                 native.bind_component(component, 'usercopy_frame_report', whole)
+
+    def test_unique_complete_object_copy_retains_both_distinct_identities(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path, copied = Path(tmp) / 'component.o', Path(tmp) / 'image.o'
+            path.write_bytes(bytes(range(256)) * 3)
+            copied.write_bytes(path.read_bytes())
+            receipt = native.identity(path)
+            component = dict(native=dict(path=str(path), object_sha256=receipt['sha256']))
+            row = dict(path=str(copied), object_sha256=receipt['sha256'], text_base=0x101000)
+            result = native.bind_component(component, 'usercopy_frame_report', [row])[0]
+            self.assertEqual(result['object'], receipt)
+            self.assertEqual(result['image_object'], native.identity(copied))
+            self.assertEqual(result['loaded'], row)
+            self.assertEqual(result['object_relation'], 'identical-object-copy')
+            self.assertEqual(result['complete_object_bytes_compared'], 768)
+            self.assertIs(result['full_object_bytes_equal'], True)
+            for offset in (0, 255, 767):
+                changed = bytearray(path.read_bytes()); changed[offset] ^= 1
+                copied.write_bytes(changed)
+                with self.subTest(offset=offset), self.assertRaisesRegex(ValueError, 'identity changed'):
+                    native.bind_component(component, 'usercopy_frame_report', [row])
+                copied.write_bytes(path.read_bytes())
+
+    def test_ambiguous_copy_and_wrong_same_path_cannot_fall_back(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = [Path(tmp) / name for name in ('component.o', 'image.o', 'duplicate.o')]
+            for path in paths:
+                path.write_bytes(b'complete object copy fixture')
+            receipt = native.identity(paths[0])['sha256']
+            component = dict(native=dict(path=str(paths[0]), object_sha256=receipt))
+            rows = [dict(path=str(path), object_sha256=receipt) for path in paths]
+            for whole in (rows[1:], rows[1:2] * 2,
+                          [dict(rows[0], object_sha256='0' * 64), rows[1]]):
+                with self.subTest(whole=whole), self.assertRaisesRegex(ValueError, 'candidate image'):
+                    native.bind_component(component, 'usercopy_frame_report', whole)
+            bound = native.bind_component(component, 'usercopy_frame_report', rows)
+            self.assertEqual(bound[0]['image_object']['path'], str(paths[0]))
+
+    def test_two_graph_objects_cannot_claim_one_image_object(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = [Path(tmp) / name for name in ('a.o', 'b.o', 'image.o')]
+            for path in paths:
+                path.write_bytes(b'identical retained graph inputs')
+            digest = native.identity(paths[0])['sha256']
+            component = dict(object_paths=[str(path) for path in paths[:2]],
+                             object_sha256=[digest, digest])
+            whole = [dict(path=str(paths[2]), object_sha256=digest)]
+            with self.assertRaisesRegex(ValueError, 'Repeated component mapping'):
+                native.bind_component(component, 'usercopy_providers_report', whole)
 
     def test_primary_caller_and_complete_graph_are_required(self):
         a = dict(path='/fixed/a.o', object_sha256='a' * 64)

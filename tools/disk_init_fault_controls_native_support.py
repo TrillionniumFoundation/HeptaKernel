@@ -106,14 +106,33 @@ def object_records(part, role):
 
 
 def bind_component(part, role, whole):
-    result = []
+    result, selected_paths = [], set()
     for path, digest in object_records(part, role):
         original = identity(path)
         require(original['sha256'] == digest, 'Native component object digest changed')
         matches = [row for row in whole if row['path'] == original['path']]
+        relation = 'same-path'
+        if not matches:
+            # Coordinators retain their own copies of complete input objects.
+            # A copy must be unambiguous in the already verified full image.
+            matches = [row for row in whole if row['object_sha256'] == digest]
+            relation = 'identical-object-copy'
         require(len(matches) == 1 and matches[0]['object_sha256'] == digest,
                 'Native component object does not belong to the candidate image')
-        result.append(dict(object=original, loaded=matches[0]))
+        loaded = matches[0]
+        image_object = identity(loaded['path'])
+        require(image_object['path'] == loaded['path'] and image_object['sha256'] == digest,
+                'Candidate image object identity changed')
+        require(image_object['path'] not in selected_paths,
+                'Repeated component mapping to one candidate image object')
+        original_bytes, image_bytes = read_receipt(original), read_receipt(image_object)
+        require(original_bytes == image_bytes,
+                'Complete component and candidate image object bytes differ')
+        selected_paths.add(image_object['path'])
+        result.append(dict(object=original, image_object=image_object, loaded=loaded,
+                           object_relation=relation,
+                           complete_object_bytes_compared=len(original_bytes),
+                           full_object_bytes_equal=True))
     return result
 
 
