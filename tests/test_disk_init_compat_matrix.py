@@ -366,12 +366,17 @@ def verify(build):
                 and info["previous_sha256"] == matrix.hash_file(objects[101]) == trap.PREVIOUS
                 and info["publisher_sha256"] == matrix.hash_file(objects[87]) == trap.PUBLISH_OBJECT
                 and info["compiler_sha256"] == trap.COMPILER, "fault capture identity")
+    stopvector = "stop_vector" in link
+    if stopvector:
+        import disk_init_entry_vectors as vectors
+        require(faultcall and "entry_vectors" in link and "vector_words" in link.get("bootflow", {})
+                and link["stop_vector"] == vectors.stop_metadata(image), "stop vector identity")
     if faultcall:
         import disk_init_fault_stop as shared
         require(fault and stop, "missing faultcall providers")
         objects[91] = image / "fault-stop.o"
         require(link["faultcall"] == shared.metadata(image, objects[91], image / "fault-capture.o",
-                                                     objects[41]), "nested fault and stop identity")
+                                                     objects[41], vector=stopvector), "nested fault and stop identity")
     if launch:
         import disk_init_launch as setup
         info = link["timer_handoff"]
