@@ -1,0 +1,349 @@
+fn f0(cpu:u64,vector:u64,callback:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(cpu:u64,vector:u64,callback:u64)
+  region:u64 = call(cpu) {"function":"f6"}
+  zero:u64 = const() {"value":0}
+  begin:u64 = const() {"value":1048576}
+  endptr:u64 = const() {"value":2097152}
+  present:bool = compare.ne(region,zero)
+  v0:bool = compare.ge(vector,begin)
+  v1:bool = compare.lt(vector,endptr)
+  c0:bool = compare.ge(callback,begin)
+  c1:bool = compare.lt(callback,endptr)
+  gate_ok:bool = bool.and(v0,v1)
+  cb_ok:bool = bool.and(c0,c1)
+  text:bool = bool.and(gate_ok,cb_ok)
+  known:bool = bool.and(text,present)
+  branch known setup(region,cpu,vector,callback,zero) fail()
+block setup(base:u64,id:u64,v:u64,cb:u64,z:u64)
+  eight:u64 = const() {"value":8}
+  sixteen:u64 = const() {"value":16}
+  table:u64 = const() {"value":2048}
+  first:u64 = const() {"value":48}
+  bound:u64 = const() {"value":1023}
+  lowmask:u64 = const() {"value":65535}
+  highmask:u64 = const() {"value":4294901760}
+  mult:u64 = const() {"value":4294967296}
+  bits:u64 = const() {"value":156130652717056}
+  lo:u64 = bit.and(v,lowmask)
+  hi:u64 = bit.and(v,highmask)
+  top:u64 = int.mul.wrap(hi,mult)
+  attr:u64 = bit.or(bits,lo)
+  gate:u64 = bit.or(attr,top)
+  gs:u64 = int.add.wrap(base,eight)
+  descriptor:u64 = int.add.wrap(base,sixteen)
+  idt:u64 = int.add.wrap(base,table)
+  number:u64 = int.add.wrap(id,first)
+  offset:u64 = int.mul.wrap(number,sixteen)
+  slot:u64 = int.add.wrap(idt,offset)
+  shifted:u64 = int.shl.checked(idt,sixteen)
+  operand:u64 = bit.or(shifted,bound)
+  p0:u64 = x86.atomic.cmpxchg64(slot,z,gate)
+  p1:u64 = x86.atomic.cmpxchg64(descriptor,z,operand)
+  p2:u64 = x86.atomic.cmpxchg64(gs,z,cb)
+  pair:u64 = bit.or(p0,p1)
+  prior:u64 = bit.or(pair,p2)
+  clean:bool = compare.eq(prior,z)
+  branch clean activate(descriptor,gs,number) fail()
+block activate(idtr:u64,dispatch:u64,result:u64)
+  index:u32 = const() {"value":3221225729}
+  spurious:u64 = const() {"value":4276093168}
+  tpr:u64 = const() {"value":4276093056}
+  enabled:u32 = const() {"value":511}
+  none0:u32 = const() {"value":0}
+  _ = x86.msr.write(index,dispatch)
+  _ = x86.idtr.load(idtr)
+  _ = x86.mmio.write32(spurious,enabled)
+  svr:u32 = x86.mmio.read32(spurious)
+  priority:u32 = x86.mmio.read32(tpr)
+  on:bool = compare.eq(svr,enabled)
+  open:bool = compare.eq(priority,none0)
+  accepted:bool = bool.and(on,open)
+  branch accepted done(result) fail()
+block done(value:u64)
+  ret(value)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
+fn f1(cpu:u64,round:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(cpu:u64,round:u64)
+  region:u64 = call(cpu) {"function":"f6"}
+  zero:u64 = const() {"value":0}
+  limit:u64 = const() {"value":24}
+  valid:bool = compare.ne(region,zero)
+  allowed:bool = compare.lt(round,limit)
+  ready:bool = bool.and(valid,allowed)
+  branch ready enter(region,round,zero) fail()
+block enter(base:u64,prior:u64,z:u64)
+  one:u64 = const() {"value":1}
+  budget:u64 = const() {"value":10000000}
+  goal:u64 = int.add.wrap(prior,one)
+  observed:u64 = x86.atomic.cmpxchg64(base,z,z)
+  fresh:bool = compare.eq(observed,prior)
+  branch fresh enable(base,goal,one,z,budget) fail()
+block enable(p:u64,n:u64,o:u64,a:u64,m:u64)
+  _ = x86.irq.enable()
+  jump spin(p,n,o,a,m)
+block spin(ptr:u64,target:u64,unit:u64,nil:u64,left:u64)
+  now:u64 = x86.atomic.cmpxchg64(ptr,nil,nil)
+  next:u64 = int.sub.wrap(left,unit)
+  early:bool = compare.lt(now,target)
+  more:bool = compare.ne(next,nil)
+  again:bool = bool.and(early,more)
+  branch again spin(ptr,target,unit,nil,next) close(now,target)
+block close(count:u64,wanted:u64)
+  _ = x86.irq.disable()
+  complete:bool = compare.eq(count,wanted)
+  branch complete done(count) fail()
+block done(value:u64)
+  ret(value)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
+fn f2(frame:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64)
+  cpu:u64 = const() {"value":1}
+  result:u64 = call(cpu,frame) {"function":"f7"}
+  ret(result)
+end
+fn f3(frame:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64)
+  cpu:u64 = const() {"value":2}
+  result:u64 = call(cpu,frame) {"function":"f7"}
+  ret(result)
+end
+fn f4(frame:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64)
+  cpu:u64 = const() {"value":3}
+  result:u64 = call(cpu,frame) {"function":"f7"}
+  ret(result)
+end
+fn f5(cpu:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(cpu:u64)
+  zero:u64 = const() {"value":0}
+  last:u64 = const() {"value":3}
+  destination:u64 = const() {"value":4276093712}
+  command:u64 = const() {"value":4276093696}
+  pending:u32 = const() {"value":4096}
+  empty:u32 = const() {"value":0}
+  state:u32 = x86.mmio.read32(command)
+  busy:u32 = bit.and(state,pending)
+  idle:bool = compare.eq(busy,empty)
+  valid:bool = compare.gt(cpu,zero)
+  in_range:bool = compare.le(cpu,last)
+  ap:bool = bool.and(valid,in_range)
+  prepared:bool = bool.and(ap,idle)
+  branch prepared send(cpu,destination,command,pending,empty) fail()
+block send(id:u64,high:u64,low:u64,bit:u32,none0:u32)
+  first:u64 = const() {"value":48}
+  shift:u64 = const() {"value":24}
+  vector:u64 = int.add.wrap(first,id)
+  target:u64 = int.shl.checked(id,shift)
+  dest:u32 = int.cast(target) {"mode":"wrap"}
+  fixed:u32 = int.cast(vector) {"mode":"wrap"}
+  _ = x86.mmio.write32(high,dest)
+  _ = x86.mmio.write32(low,fixed)
+  result:u32 = x86.mmio.read32(low)
+  after:u32 = bit.and(result,bit)
+  issued:bool = compare.eq(after,none0)
+  branch issued done(id) fail()
+block done(value:u64)
+  ret(value)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
+fn f6(cpu:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(cpu:u64)
+  zero:u64 = const() {"value":0}
+  last:u64 = const() {"value":3}
+  msr:u32 = const() {"value":27}
+  ap:u64 = const() {"value":4276094976}
+  local:u64 = const() {"value":4276092960}
+  factor:u64 = const() {"value":16777216}
+  flag:u64 = const() {"value":512}
+  first:u64 = const() {"value":4194304}
+  stride:u64 = const() {"value":8192}
+  status:u64 = x86.rflags.read()
+  active:u64 = bit.and(status,flag)
+  mode:u64 = x86.msr.read(msr)
+  raw:u32 = x86.mmio.read32(local)
+  actual:u64 = int.cast(raw) {"mode":"wrap"}
+  expected:u64 = int.mul.wrap(cpu,factor)
+  offset:u64 = int.mul.wrap(cpu,stride)
+  region:u64 = int.add.wrap(first,offset)
+  valid:bool = compare.gt(cpu,zero)
+  fits:bool = compare.le(cpu,last)
+  disabled:bool = compare.eq(active,zero)
+  enabled:bool = compare.eq(mode,ap)
+  same:bool = compare.eq(actual,expected)
+  known:bool = bool.and(valid,fits)
+  apic:bool = bool.and(enabled,same)
+  allowed:bool = bool.and(disabled,known)
+  accepted:bool = bool.and(allowed,apic)
+  result:u64 = select(accepted,region,zero)
+  ret(result)
+end
+fn f7(cpu:u64,frame:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(cpu:u64,frame:u64)
+  region:u64 = call(cpu) {"function":"f6"}
+  zero:u64 = const() {"value":0}
+  stack:u64 = const() {"value":4415488}
+  length:u64 = const() {"value":65536}
+  guard:u64 = const() {"value":128}
+  extent:u64 = const() {"value":65376}
+  off:u64 = int.mul.wrap(cpu,length)
+  lower:u64 = int.add.wrap(stack,off)
+  minimum:u64 = int.add.wrap(lower,guard)
+  maximum:u64 = int.add.wrap(lower,extent)
+  valid:bool = compare.ne(region,zero)
+  above:bool = compare.ge(frame,minimum)
+  below:bool = compare.le(frame,maximum)
+  fits:bool = bool.and(above,below)
+  safe:bool = bool.and(valid,fits)
+  branch safe inspect(region,cpu,frame,zero) fail()
+block inspect(base:u64,id:u64,fp:u64,z:u64)
+  isr_reg:u64 = const() {"value":4276093200}
+  low:u64 = const() {"value":65536}
+  status:u32 = x86.mmio.read32(isr_reg)
+  bits:u64 = int.cast(status) {"mode":"wrap"}
+  expected:u64 = int.shl.checked(low,id)
+  pool:u64 = const() {"value":4681728}
+  width:u64 = const() {"value":69632}
+  step:u64 = const() {"value":1}
+  offset:u64 = const() {"value":16}
+  limit:u64 = const() {"value":24}
+  prior:u64 = x86.atomic.cmpxchg64(base,z,z)
+  current:u64 = call(pool,offset) {"function":"f15"}
+  next:u64 = int.add.wrap(prior,step)
+  exact:bool = compare.eq(bits,expected)
+  room:bool = compare.lt(prior,limit)
+  synced:bool = compare.eq(current,next)
+  allowed:bool = bool.and(exact,room)
+  delivered:bool = bool.and(allowed,synced)
+  branch delivered task(base,id,fp,prior,pool,width,step,bits) fail()
+block task(a:u64,c:u64,f:u64,r:u64,b:u64,n:u64,unit:u64,isr:u64)
+  initial1:u64 = const() {"value":33685760}
+  initial2:u64 = const() {"value":33751552}
+  stride:u64 = const() {"value":33554432}
+  third:u64 = const() {"value":3}
+  diff:u64 = int.mul.wrap(r,stride)
+  first:bool = compare.eq(c,unit)
+  start_key:u64 = select(first,initial1,initial2)
+  ticket:u64 = int.add.wrap(start_key,diff)
+  relay:bool = compare.eq(c,third)
+  branch relay arbitrate(a,c,f,r,b,n,ticket,isr) schedule(a,c,f,r,b,n,ticket,isr)
+block arbitrate(aa:u64,ac:u64,af:u64,ar:u64,ab:u64,an:u64,at:u64,ai:u64)
+  expired:u64 = const() {"value":2}
+  result:u64 = call(ab,an,ac,at,at,af) {"function":"f9"}
+  wanted:u64 = bit.or(at,expired)
+  woke:bool = compare.eq(result,wanted)
+  branch woke record(aa,ac,af,ar,at,result,ai) fail()
+block schedule(sa:u64,sc:u64,sf:u64,sr:u64,sb:u64,sn:u64,sk:u64,si:u64)
+  advance:u64 = const() {"value":16777216}
+  future:u64 = int.add.wrap(sk,advance)
+  sp:u64 = call(sb,sn,sc,sk,future,sf) {"function":"f25"}
+  bottom:u64 = const() {"value":4694144}
+  top:u64 = const() {"value":4743112}
+  high:bool = compare.ge(sp,bottom)
+  inside:bool = compare.le(sp,top)
+  claimed:bool = bool.and(high,inside)
+  branch claimed record(sa,sc,sf,sr,sk,sp,si) fail()
+block record(p:u64,core:u64,ptr:u64,round:u64,key:u64,outcome:u64,observed:u64)
+  logged:u64 = call(p,round,ptr,key,outcome,observed) {"function":"f8"}
+  one:u64 = const() {"value":1}
+  written:bool = compare.eq(logged,one)
+  branch written acknowledge(p,core,ptr,round,one) fail()
+block acknowledge(addr:u64,actor:u64,return_frame:u64,old:u64,inc:u64)
+  eoi:u64 = const() {"value":4276093104}
+  none0:u32 = const() {"value":0}
+  _ = x86.mmio.write32(eoi,none0)
+  reg:u64 = const() {"value":4276093200}
+  cleared:u32 = x86.mmio.read32(reg)
+  goal:u64 = int.add.wrap(old,inc)
+  before:u64 = x86.atomic.cmpxchg64(addr,old,goal)
+  clean:bool = compare.eq(cleared,none0)
+  updated:bool = compare.eq(before,old)
+  done:bool = bool.and(clean,updated)
+  branch done route(actor,return_frame,inc) fail()
+block route(source:u64,frame_ptr:u64,single:u64)
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  last:bool = compare.eq(source,two)
+  primary:bool = compare.eq(source,single)
+  target:u64 = select(primary,three,two)
+  branch last finish(frame_ptr) issue(target,frame_ptr)
+block issue(dest:u64,original:u64)
+  sent:u64 = call(dest) {"function":"f5"}
+  issued:bool = compare.eq(sent,dest)
+  branch issued finish(original) fail()
+block finish(value:u64)
+  ret(value)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
+fn f8(region:u64,round:u64,frame:u64,ticket:u64,result:u64,isr:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(region:u64,round:u64,frame:u64,ticket:u64,result:u64,isr:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  pc_off:u64 = const() {"value":120}
+  flags_off:u64 = const() {"value":136}
+  sp_off:u64 = const() {"value":144}
+  origin:u64 = const() {"value":4096}
+  stride:u64 = const() {"value":80}
+  id_addr:u64 = const() {"value":4276092960}
+  ticks:u64 = const() {"value":4681744}
+  clock:u64 = x86.atomic.cmpxchg64(ticks,zero,zero)
+  raw:u32 = x86.mmio.read32(id_addr)
+  apic:u64 = int.cast(raw) {"mode":"wrap"}
+  rip:u64 = call(frame,pc_off) {"function":"f15"}
+  flags:u64 = call(frame,flags_off) {"function":"f15"}
+  sp:u64 = call(frame,sp_off) {"function":"f15"}
+  begin:u64 = int.add.wrap(region,origin)
+  offset:u64 = int.mul.wrap(round,stride)
+  first:u64 = int.add.wrap(begin,offset)
+  o0:u64 = const() {"value":0}
+  p0:u64 = int.add.wrap(first,o0)
+  prior0:u64 = x86.atomic.cmpxchg64(p0,zero,ticket)
+  o1:u64 = const() {"value":8}
+  p1:u64 = int.add.wrap(first,o1)
+  prior1:u64 = x86.atomic.cmpxchg64(p1,zero,result)
+  o2:u64 = const() {"value":16}
+  p2:u64 = int.add.wrap(first,o2)
+  prior2:u64 = x86.atomic.cmpxchg64(p2,zero,frame)
+  o3:u64 = const() {"value":24}
+  p3:u64 = int.add.wrap(first,o3)
+  prior3:u64 = x86.atomic.cmpxchg64(p3,zero,rip)
+  o4:u64 = const() {"value":32}
+  p4:u64 = int.add.wrap(first,o4)
+  prior4:u64 = x86.atomic.cmpxchg64(p4,zero,sp)
+  o5:u64 = const() {"value":40}
+  p5:u64 = int.add.wrap(first,o5)
+  prior5:u64 = x86.atomic.cmpxchg64(p5,zero,flags)
+  o6:u64 = const() {"value":48}
+  p6:u64 = int.add.wrap(first,o6)
+  prior6:u64 = x86.atomic.cmpxchg64(p6,zero,isr)
+  o7:u64 = const() {"value":56}
+  p7:u64 = int.add.wrap(first,o7)
+  prior7:u64 = x86.atomic.cmpxchg64(p7,zero,apic)
+  o8:u64 = const() {"value":64}
+  p8:u64 = int.add.wrap(first,o8)
+  prior8:u64 = x86.atomic.cmpxchg64(p8,zero,clock)
+  o9:u64 = const() {"value":72}
+  p9:u64 = int.add.wrap(first,o9)
+  prior9:u64 = x86.atomic.cmpxchg64(p9,zero,region)
+  occupied1:u64 = bit.or(prior0,prior1)
+  occupied2:u64 = bit.or(occupied1,prior2)
+  occupied3:u64 = bit.or(occupied2,prior3)
+  occupied4:u64 = bit.or(occupied3,prior4)
+  occupied5:u64 = bit.or(occupied4,prior5)
+  occupied6:u64 = bit.or(occupied5,prior6)
+  occupied7:u64 = bit.or(occupied6,prior7)
+  occupied8:u64 = bit.or(occupied7,prior8)
+  occupied9:u64 = bit.or(occupied8,prior9)
+  clean:bool = compare.eq(occupied9,zero)
+  answer:u64 = select(clean,one,zero)
+  ret(answer)
+end
