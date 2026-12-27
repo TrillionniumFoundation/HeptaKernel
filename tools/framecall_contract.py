@@ -60,6 +60,10 @@ def records(observe, ingress=False, *, tail=False):
     return OBSERVED_RECORDS if observe else RECORDS
 
 
+def resident(symbols):
+    return TAIL in symbols and "callback_framevector_site" not in symbols
+
+
 def halt_origin(symbols):
     require(TAIL in symbols or (HALT in symbols and PAIR in symbols and "callback_direct_site" in symbols),
             "halt requires the direct paired callback")
@@ -211,11 +215,12 @@ def inspect_object(raw, *, observe=False, ingress=False, vector=False, pair=Fals
 
 def bind_images(images, symbols, raw, *, observe=False, ingress=False, vector=False, pair=False):
     tail = TAIL in symbols
+    captureview = resident(symbols)
     halt = tail or HALT in symbols
-    section_name = abi_section(ingress, vector, pair, halt, tail=tail)
+    section_name = abi_section(ingress, vector, pair, halt, tail=tail, captureview=captureview)
     direct = tail or 'callback_direct_site' in symbols
     observed = inspect_object(raw, observe=observe, ingress=ingress, vector=vector, pair=pair,
-                              direct=direct, halt=halt, tail=tail)
+                              direct=direct, halt=halt, tail=tail, captureview=captureview)
     parsed = elf(raw)
     origin = symbols[SYMBOL] - parsed["symbols"][SYMBOL]["value"]
     wanted = bytearray(parsed["sections"][".text"]["data"])
@@ -227,7 +232,7 @@ def bind_images(images, symbols, raw, *, observe=False, ingress=False, vector=Fa
             returns.append(after)
         struct.pack_into("<i", wanted, offset, symbols[relocation["target"]] - after)
     for image in images:
-        require(section_name in image["sections"] and ("callback_framevector_site" in image["symbols"]) == vector
+        require(section_name in image["sections"] and ("callback_framevector_site" in image["symbols"]) == (vector and not captureview)
                 and (TAIL in image["symbols"]) == tail
                 and (HALT in image["symbols"]) == (halt and not tail)
                 and (PAIR in image["symbols"]) == (pair and not tail) == (PAIR in symbols)
@@ -235,7 +240,7 @@ def bind_images(images, symbols, raw, *, observe=False, ingress=False, vector=Fa
                 "callback convention mismatch")
         section = image["sections"][section_name]
         require((section["type"], section["flags"], section["alignment"]) == (1, 0, 8)
-                and section["data"] == metadata(observe=observe, ingress=ingress, vector=vector, pair=pair, halt=halt, tail=tail), "linked Frame-call metadata differs")
+                and section["data"] == metadata(observe=observe, ingress=ingress, vector=vector, pair=pair, halt=halt, tail=tail, captureview=captureview), "linked Frame-call metadata differs")
         require(binding.section_bytes(image, origin, len(wanted)) == wanted, "linked callback frame body differs")
         if halt:
             require(origin == halt_origin(symbols) and returns[-1] == origin + 0x8da and

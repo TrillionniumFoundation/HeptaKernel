@@ -69,7 +69,8 @@ def controls(args):
                              bootvector=guest.BOOTVECTOR in cls.symbols,
                              boottail=guest.BOOTTAIL in cls.symbols,
                              bootpair=guest.BOOTPAIR in cls.symbols or guest.BOOTTAIL in cls.symbols,
-                             framevector=guest.FRAMEVECTOR in cls.symbols,
+                             framevector=guest.FRAMEVECTOR in cls.symbols or guest.FRAMETAIL in cls.symbols,
+                             captureview=guest.capture_views(cls.symbols),
                              frametail=guest.FRAMETAIL in cls.symbols,
                              framepair=guest.FRAMEPAIR in cls.symbols or guest.FRAMETAIL in cls.symbols,
                              direct_frame=guest.DIRECT_FRAME in cls.symbols or guest.FRAMETAIL in cls.symbols,
@@ -401,7 +402,8 @@ def controls(args):
                     section_name = delivery.contract.PAIR_SECTION
                     if self.flags["haltframe"]:
                         if self.flags["frametail"]:
-                            section_name = delivery.contract.TAIL_SECTION
+                            section_name = (delivery.contract.CAPTURE_SECTION if self.flags["captureview"]
+                                            else delivery.contract.TAIL_SECTION)
                             with self.assertRaises(ValueError):
                                 delivery.contract.inspect_object(objects[0], observe=True, vector=True,
                                                                  pair=True, direct=True, halt=True)
@@ -442,6 +444,8 @@ def controls(args):
             if self.flags["frametail"]:
                 import disk_init_frame_transfer as transfer
                 additions = [field for field in additions if field not in transfer.REMOVED]
+                if self.flags["captureview"]:
+                    additions.remove(guest.FRAMEVECTOR)
                 additions.extend((guest.STOP, "stop_words", "syscall_callback", "trap_0"))
             for field in (guest.FRAMECALL, guest.BRIDGE, guest.CALLBACK_EXIT, "syscall_top", "COPY_BASE",
                           "system_context", "system_context_end", *additions):
@@ -465,6 +469,8 @@ def controls(args):
             size = 0x92 if self.flags["framepair"] else 0x8b
             if self.flags["frametail"]:
                 first, after, size = guest.FRAMEVECTOR, "trap_0", 0xbc
+                if self.flags["captureview"]:
+                    first, size = guest.FRAMETAIL, 0xbe
             elif self.flags["framepair"]:
                 after = "callback_finish_restore_return"
             wrapper = range(s[guest.FRAMECALL], s[guest.FRAMECALL] + size) if self.flags["framevector"] else ()
@@ -508,7 +514,11 @@ def controls(args):
                 import disk_init_frame_transfer as transfer
                 checker = transfer.bind
                 names = (guest.FRAMETAIL, "syscall_callback", guest.FRAMEVECTOR, guest.STOP, "trap_0")
-                regions = ((s[guest.FRAMEVECTOR], bytes(12)), (s[guest.FRAMECALL] + 0xa3, bytes(2)))
+                if self.flags["captureview"]:
+                    names = tuple(name for name in names if name != guest.FRAMEVECTOR)
+                    regions = ((s[guest.FRAMETAIL], bytes(5)), (s[guest.FRAMECALL] + 0x95, bytes(2)))
+                else:
+                    regions = ((s[guest.FRAMEVECTOR], bytes(12)), (s[guest.FRAMECALL] + 0xa3, bytes(2)))
             else:
                 checker = leaf.bind
                 names = (leaf.SITE, "syscall_callback", "callback_observe_arguments_site",
@@ -542,6 +552,25 @@ def controls(args):
                 leaf.check_instruction(SimpleNamespace(operation="pop", operands="rbp"))
             with self.assertRaises(ValueError):
                 leaf.check_instruction(SimpleNamespace(operation="push", operands="rax", raw=b"\x50"))
+
+        def test_capture_views(self):
+            if not self.flags["captureview"]:
+                return
+            import disk_init_frame_transfer as transfer
+            import framecall_contract as frame
+            s = self.symbols
+            self.assertNotIn(guest.FRAMEVECTOR, s)
+            with self.assertRaises(ValueError):
+                transfer.bind(self.image, {**s, guest.FRAMEVECTOR: s[guest.FRAMETAIL]})
+            with self.assertRaises(ValueError):
+                bind_transport(self.image, s, self.base, True, **{**self.flags, "captureview": False})
+            with self.assertRaises(ValueError):
+                frame.inspect_object((args.build / "callback-frame.o").read_bytes(), observe=True,
+                                     vector=True, pair=True, direct=True, halt=True, tail=True)
+            self.assertEqual(len(transfer.bind(self.image, s)), 5)
+            self.assertEqual(tuple(transfer.vectors.values(s)), frame.CAPTURE_WORDS)
+            self.assertEqual(tuple(transfer.vectors.stop_values(s)), frame.STOP_WORDS)
+            self.assertEqual(s["bootflow_words"] + 168, s["stop_words"])
 
         def test_inherited_return(self):
             if not self.flags["frametail"]:
@@ -651,7 +680,8 @@ def controls(args):
             else:
                 target = s["process_exit"]
                 terminal_roots = ("process_halt",)
-            sites = ((guest.FRAMETAIL, guest.FRAMEVECTOR) if self.flags["frametail"] else
+            sites = ((guest.FRAMETAIL, "syscall_callback") if self.flags["captureview"] else
+                     (guest.FRAMETAIL, guest.FRAMEVECTOR) if self.flags["frametail"] else
                      ("callback_dispatch_call_site", "callback_dispatch_call_return"))
             for field in (self.callback_start, "process_state", "runtime_state", "exec_fetch_context",
                           *sites, *terminal_roots):

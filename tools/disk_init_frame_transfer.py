@@ -35,22 +35,38 @@ callback_transfer_site:
 """ + rest
 
 
+def resident(assembly):
+    prior = "callback_framevector_site:\n    leaq callback_words(%rip),%rsi\n"
+    require(assembly.count(prior) == 1, "missing callback argument setup")
+    return assembly.replace(prior, "")
+
+
 def bind(image, s):
     require(not REMOVED.intersection(set(s) | set(image["symbols"])) and
             "boot_transfer_site" in s and ("stop_transfer_site" in s or "trap_direct_end" in s) and
             s[vectors.FRAME] + 40 == s[vectors.STOP], "obsolete callback path or incompatible stop")
-    base, site, owner = s[VECTOR], s[frame.TAIL], s[frame.SYMBOL]
-    require(base == s["boot_flow_end"] == s["syscall_callback"] == site - 7 and
+    fixed = frame.resident(s)
+    base, site, owner = s["syscall_callback"], s[frame.TAIL], s[frame.SYMBOL]
+    require((VECTOR in image["symbols"]) == (not fixed) and (fixed or s[VECTOR] == base),
+            "callback vector marker differs")
+    require(base == s["boot_flow_end"] == s["syscall_callback"] == site - (0 if fixed else 7) and
             site + 5 == s["trap_0"] and s["syscall_top"] == 0x481000 and s["COPY_BASE"] == 0x600000 and
             s["system_context"] == s["runtime_state"] + 3984 and
             s["system_context_end"] == s["runtime_state"] + 126864, "callback layout changed")
     vectors.bind(image, s)
     vectors.bind_stop(image, s)
-    code = b"\x48\x8d\x35" + struct.pack("<i", s[vectors.FRAME] - site)
+    if fixed:
+        require(tuple(vectors.values(s)) == frame.CAPTURE_WORDS and
+                tuple(vectors.stop_values(s)) == frame.STOP_WORDS,
+                "fixed capture views changed")
+        code = b""
+    else:
+        code = b"\x48\x8d\x35" + struct.pack("<i", s[vectors.FRAME] - site)
     code += b"\xe9" + struct.pack("<i", owner - site - 5)
-    wrapper = bytearray(frame.tail_wrapper())
+    wrapper = bytearray(frame.tail_wrapper(captureview=fixed))
     struct.pack_into("<i", wrapper, len(wrapper) - 4, s[frame.STOP] - owner - len(wrapper))
-    for name in ("syscall_callback", VECTOR, frame.TAIL, "trap_0", frame.SYMBOL, frame.STOP):
+    labels = () if fixed else (VECTOR,)
+    for name in ("syscall_callback", *labels, frame.TAIL, "trap_0", frame.SYMBOL, frame.STOP):
         marker = image["symbols"][name]
         require(marker["value"] == s[name] and marker["section"] == image["sections"][".text"]["index"],
                 "callback marker changed")
@@ -67,8 +83,8 @@ def callback(images, s, capture, observation, dispatch):
             "callback frame or incoming return word changed")
     top = s["syscall_top"]
     route = dict(address=s[frame.TAIL], target=owner, target_name=frame.SYMBOL, return_address_bytes=0,
-                 inherited_return=capture["callback_return"], resume_ret=owner + 0xa4, transfer_debt=168)
-    return dict(site=s[VECTOR], bytes=len(code), hex=code.hex(), observation_kind=observation, observer_call=None,
+                 inherited_return=capture["callback_return"], resume_ret=owner + (0x96 if frame.resident(s) else 0xa4), transfer_debt=168)
+    return dict(site=s["syscall_callback"], bytes=len(code), hex=code.hex(), observation_kind=observation, observer_call=None,
                 observer_scalar_frame=top - 160, observer_scalar_rsp=top - 176, capture_entry_debt=168,
                 callback_local_bytes=0, derived_before_native_transfer_bytes=168,
                 dispatch_kind=dispatch, dispatch_transport=route,
@@ -80,18 +96,26 @@ def callback(images, s, capture, observation, dispatch):
 
 def audit(analyzer, instructions, s, capture, saved):
     owner = s[frame.SYMBOL]
+    fixed = frame.resident(s)
     row = analyzer.functions[(owner, "native")]
     calls, failure = row["calls"], row.get("transfers", [])
     require(tuple(saved) == direct.CALLEE_SAVES and len(calls) == len(failure) == row["return_sites"] == 1 and
             calls[0]["target"] == frame.halt_origin(s) and calls[0]["caller_debt"] == 136 and
-            calls[0]["address"] == owner + 0x8b and failure[0]["address"] == owner + 0xb7 and
-            failure[0]["target"] == s[frame.STOP] and failure[0]["caller_debt"] == 8 and
+            calls[0]["address"] == owner + (0x7d if fixed else 0x8b) and
+            failure[0]["address"] == owner + (0xb9 if fixed else 0xb7) and
+            failure[0]["target"] == s[frame.STOP] and failure[0]["caller_debt"] == (40 if fixed else 8) and
             failure[0]["return_address_bytes"] == 0, "callback return count or stack debt changed")
     branch = {owner + n for n in (0x19, 0x69, 0x73, 0x90, 0x97, 0x9e, 0xa1, 0xa3, 0xa4,
                                  0xa5, 0xa6, 0xa8, 0xaf, 0xb0, 0xb7)}
+    if fixed:
+        branch = {owner + n for n in (0x0b, 0x5b, 0x65, 0x82, 0x89, 0x90, 0x93, 0x95, 0x96,
+                                     0x97, 0x98, 0x9a, 0x9b, 0xa2, 0xa7, 0xac, 0xb1, 0xb6, 0xb9)}
     require(branch <= analyzer.decoded_reachable, "callback transfer path unreachable")
     for address in analyzer.decoded_reachable:
-        direct.check_instruction(instructions[address])
+        if fixed and address in analyzer.failure_views:
+            require(instructions[address].raw == analyzer.failure_views[address], "diagnostic view push changed")
+        else:
+            direct.check_instruction(instructions[address])
     return dict(checked_instructions=len(analyzer.decoded_reachable), omitted_saves=list(saved), original_debt=224,
                 transfer_debt=168, observation_debt=176, capture_return=capture["callback_return"],
                 private_call=calls[0], refusal_transfer=failure[0])
@@ -101,15 +125,16 @@ def restore(images, s, previous):
     for image in images:
         bind(image, s)
     owner = s[frame.SYMBOL]
+    resume = owner + (0x95 if frame.resident(s) else 0xa3)
     transport = previous["callback"]["dispatch_transport"]
     proof = previous["callback"]["direct_frame"]
     require(previous["initial_stack_bytes"] == previous["callback_entry_debt"] == 168 and
             proof["transfer_debt"] == transport["transfer_debt"] == 168 and
-            transport["resume_ret"] == owner + 0xa4 and transport["address"] == s[frame.TAIL] and
+            transport["resume_ret"] == resume + 1 and transport["address"] == s[frame.TAIL] and
             transport["target"] == owner and transport["return_address_bytes"] == 0 and
             transport["inherited_return"] == proof["capture_return"] == s["native_syscall_capture"] + 0x178,
             "callback address, return or transfer changed")
-    return dict(site=owner + 0xa3, end=owner + 0xa5, hex="c9c3", epilogue_pop_order=[],
+    return dict(site=resume, end=resume + 2, hex="c9c3", epilogue_pop_order=[],
                 captured_frame_reloaded_after_zero_status=False, captured_frame_address=s["syscall_top"] - 160,
                 callback_entry_debt_after_epilogue=168, inherited_return=transport["inherited_return"],
                 remaining_after_callback_return_bytes=160)

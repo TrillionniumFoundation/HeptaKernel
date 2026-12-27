@@ -222,11 +222,18 @@ class Analyzer:
         self.argument_sites = argument_sites or {}
         self.argument_loads = set()
         self.stop_edges = {}
+        self.failure_views = {}
         self.frame_public = None
         if 'callback_transfer_site' in symbols:
             require('boot_transfer_site' in symbols, 'frame transfer requires terminal boot')
             self.frame_public = symbols['native_disk_init_callback_frame']
-            self.stop_edges[self.frame_public + 0xb7] = (symbols['native_disk_init_stop_start'], 8, 'native')
+            import framecall_contract as frame
+            fixed = frame.resident(symbols)
+            self.frame_jump = self.frame_public + (0xb9 if fixed else 0xb7)
+            self.stop_edges[self.frame_jump] = (symbols['native_disk_init_stop_start'], 40 if fixed else 8, 'native')
+            if fixed:
+                self.failure_views = {self.frame_public + 0xa2 + i * 5: b'\x68' + struct.pack('<i', word)
+                                      for i, word in enumerate(reversed(frame.STOP_WORDS))}
         self.boot_public = None
         if 'boot_transfer_site' in symbols:
             require('stop_transfer_site' in symbols or 'trap_direct_end' in symbols, 'terminal boot without terminal stop')
@@ -350,6 +357,12 @@ class Analyzer:
                     continue
                 else:
                     todo.append((target, debt, bp, r12))
+            elif op == 'push' and address in self.failure_views:
+                index = (address - self.frame_public - 0xa2) // 5
+                require(start == self.frame_public and mode == 'native' and bp is None and debt == 8 + index * 8
+                        and instruction.raw == self.failure_views[address],
+                        'unexpected direct callback diagnostic view')
+                debt += 8
             elif op == 'push':
                 register = push_pop_register(instruction, True)
                 require(register != 'rbp' or (mode == 'native' and address == entry and bp is None),
@@ -572,7 +585,7 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
     stopvector = faultgate or 'stopvector_site' in symbols
     if stopvector:
         import disk_init_fault_stop as shared_stop
-        require(bootvector and 'callback_framevector_site' in symbols, 'wrong boot stop convention')
+        require(bootvector and ('callback_framevector_site' in symbols or 'callback_transfer_site' in symbols), 'wrong boot stop convention')
         profile_sources.update({path: identity(path) for path in shared_stop.source_paths()})
     require(type(entrycall) is bool, 'invalid handoff profile')
     if entrycall:
@@ -747,7 +760,7 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
                 if not stop_contract.direct(symbols):
                     required.remove(symbols['stop_transfer_site'])
                 if analyzer.frame_public is not None:
-                    required.remove(analyzer.frame_public + 0xb7)
+                    required.remove(analyzer.frame_jump)
             else:
                 transfer.edge(root, symbols)
             require(not stops and required <= analyzer.decoded_reachable and

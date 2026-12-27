@@ -393,6 +393,11 @@ def verify(build):
         info = link["callback_frame"]
         objects.insert(-1, image / "callback-frame.o")
         framevector = "vector_words" in info
+        captureview = "resident_words" in info
+        if captureview:
+            require(direct_traps and frametail and info["resident_words"] == 5
+                    and info["refusal_view_bytes"] == 32 and info["vector_loads"] == 0
+                    and delivery.contract.resident(boot_symbols), "resident callback arguments")
         pair = "action_register" in info
         direct = "direct_frame" in info
         haltframe = "native_halt" in info
@@ -402,7 +407,7 @@ def verify(build):
                     "callback halt site")
         if direct:
             import disk_init_direct_frame as leaf
-            require(pair and info["object_sha256"] == (delivery.contract.TAIL_OBJECT if frametail else delivery.contract.HALT_OBJECT if haltframe else leaf.OBJECT), "direct capture provider")
+            require(pair and info["object_sha256"] == (delivery.contract.CAPTURE_OBJECT if captureview else delivery.contract.TAIL_OBJECT if frametail else delivery.contract.HALT_OBJECT if haltframe else leaf.OBJECT), "direct capture provider")
         require(pair == ("value_register" in info) and (not pair or framevector), "callback result shape")
         if pair:
             require((info["value_register"], info["action_register"]) == ("rax", "rdx"),
@@ -417,29 +422,29 @@ def verify(build):
                     and link["entry_vectors"] == vectors.metadata(image)
                     and info["previous_sha256"] == matrix.hash_file(image / "callback-frame.original.o")
                     == delivery.contract.OBSERVED_OBJECT
-                    and matrix.hash_file(image / ("callback-tail.hepta" if frametail else "callback-halt.hepta" if haltframe else "callback-pair.hepta" if pair else "callback-vector.hepta"))
-                    == (delivery.TAIL_SHA if frametail else delivery.HALT_SHA if haltframe else leaf.SOURCE if direct else delivery.PAIR_SHA if pair else delivery.VECTOR_SHA),
+                    and matrix.hash_file(image / ("callback-resident.hepta" if captureview else "callback-tail.hepta" if frametail else "callback-halt.hepta" if haltframe else "callback-pair.hepta" if pair else "callback-vector.hepta"))
+                    == (delivery.CAPTURE_SHA if captureview else delivery.TAIL_SHA if frametail else delivery.HALT_SHA if haltframe else leaf.SOURCE if direct else delivery.PAIR_SHA if pair else delivery.VECTOR_SHA),
                     "callback vector identity")
         if ingress:
             require(info["stack_argument_bytes"] == 16 and info["previous_sha256"] ==
                     matrix.hash_file(image / "callback-frame.original.o") == delivery.contract.OBSERVED_OBJECT
                     and matrix.hash_file(image / "callback-ingress.hepta") == delivery.INGRESS_SHA,
                     "callback ingress identity")
-        delivery.contract.inspect_object(objects[-2].read_bytes(), observe=observed, ingress=ingress, vector=framevector, pair=pair, direct=direct, halt=haltframe, tail=frametail)
+        delivery.contract.inspect_object(objects[-2].read_bytes(), observe=observed, ingress=ingress, vector=framevector, pair=pair, direct=direct, halt=haltframe, tail=frametail, captureview=captureview)
         if observed:
             require(matrix.hash_file(objects[89]) == info["observer_sha256"] == delivery.contract.OBSERVER_SHA
                     and matrix.hash_file(image / "callback-frame.hepta") == delivery.OBSERVED_SHA,
                     "observer identity")
-        require(callback and matrix.hash_file(objects[-2]) == info["object_sha256"] == delivery.contract.object_sha(observed, ingress, vector=framevector, pair=pair, direct=direct, halt=haltframe, tail=frametail)
-                and digest(delivery.owner_source(observed, ingress, vector=framevector, pair=pair, direct=direct, halt=haltframe, tail=frametail)) == info["source_sha256"]
+        require(callback and matrix.hash_file(objects[-2]) == info["object_sha256"] == delivery.contract.object_sha(observed, ingress, vector=framevector, pair=pair, direct=direct, halt=haltframe, tail=frametail, captureview=captureview)
+                and digest(delivery.owner_source(observed, ingress, vector=framevector, pair=pair, direct=direct, halt=haltframe, tail=frametail, captureview=captureview)) == info["source_sha256"]
                 and matrix.hash_file(objects[75]) == info["bridge_sha256"]
                 and matrix.hash_file(objects[-3]) == info["prior_sha256"] == completion.OBJECT
-                and info["compiler_sha256"] == (delivery.contract.TAIL_COMPILER if frametail else
+                and info["compiler_sha256"] == (delivery.contract.CAPTURE_COMPILER if captureview else delivery.contract.TAIL_COMPILER if frametail else
                                                 delivery.contract.HALT_COMPILER if haltframe else
                                                 delivery.contract.PAIR_COMPILER if pair else
                                                 delivery.contract.VECTOR_COMPILER if framevector else
                                                 delivery.contract.INGRESS_COMPILER if ingress else delivery.contract.COMPILER)
-                and info["metadata_sha256"] == digest(delivery.contract.metadata(observe=observed, ingress=ingress, vector=framevector, pair=pair, halt=haltframe, tail=frametail)), "callback frame identity")
+                and info["metadata_sha256"] == digest(delivery.contract.metadata(observe=observed, ingress=ingress, vector=framevector, pair=pair, halt=haltframe, tail=frametail, captureview=captureview)), "callback frame identity")
     if fault:
         import disk_init_fault_capture as trap
         info = link["fault_capture"]

@@ -899,6 +899,10 @@ def callback_rsp(s):
     return s["syscall_top"] - (176 if DIRECT_FRAME in s or FRAMETAIL in s else 224)
 
 
+def capture_views(s):
+    return FRAMETAIL in s and FRAMEVECTOR not in s
+
+
 def frame_stack(s):
     if FRAMECALL not in s:
         return 0
@@ -939,7 +943,7 @@ def boot_record_samples(s, *, entered=False):
         yield s["trap_table"] + 8 * first, values
 
 
-    if FRAMEVECTOR in s:
+    if FRAMEVECTOR in s or FRAMETAIL in s:
         import disk_init_entry_vectors as vectors
         yield s[vectors.FRAME], vectors.values(s)
         if stop_vector(s):
@@ -991,7 +995,7 @@ def callback_argument_samples(s, case):
         # Both original input scalars and all four view words stay live.
         yield before - 144, [*vectors.stop_values(s), 0 if frame else terminal_status(case)[1]]
         yield before - 96, [frame]
-    if FRAMEVECTOR in s and case in EXIT_CASES:
+    if (FRAMEVECTOR in s or FRAMETAIL in s) and case in EXIT_CASES:
         import disk_init_entry_vectors as vectors
         frame = s["syscall_top"] - 160
         saved = callback_rsp(s)
@@ -1001,7 +1005,8 @@ def callback_argument_samples(s, case):
         yield base, [frame, *vectors.values(s), frame]
         yield base + 64, [saved]
         if FRAMETAIL in s:
-            yield saved - 8, [s["stop_words"]]
+            if not capture_views(s):
+                yield saved - 8, [s["stop_words"]]
             yield saved + 8, [0xffff800000000000 + s["native_syscall_capture"] + 0x178]
         if FRAMETAIL in s or HALTFRAME in s:
             # The terminal branch never publishes wrapper results. Read
@@ -1045,10 +1050,13 @@ def frame_trace(s, status, rows):
             resumed = [("", dict(RIP=s["callback_finish_restore_frame_site"], RSP=caller, **result, **cpu))]
     private, returned = [], []
     if FRAMETAIL in s:
-        arguments = dict(RDI=roots["RDI"], RSI=s["callback_words"], **cpu)
+        fixed = capture_views(s)
+        arguments = dict(RDI=roots["RDI"], **cpu)
+        if not fixed:
+            arguments["RSI"] = s["callback_words"]
         private = [("", dict(RIP=s[FRAMECALL] - 0xd74, RSP=saved - 136, RBP=saved,
                              RDI=saved - 128, RSI=saved - 48, RAX=saved, **cpu))]
-        returned = [(FRAMECALL, dict(RIP=s[FRAMECALL] + 0x90, RSP=saved - 128, RBP=saved,
+        returned = [(FRAMECALL, dict(RIP=s[FRAMECALL] + (0x82 if fixed else 0x90), RSP=saved - 128, RBP=saved,
                                      RAX=status, RDX=saved - 48, **cpu))]
     elif FRAMEVECTOR in s:
         arguments = dict(RDI=roots["RDI"], RSI=s["callback_words"], RDX=roots["RDI"], RCX=saved, **cpu)
@@ -1066,7 +1074,7 @@ def frame_trace(s, status, rows):
         if not status:
             if FRAMETAIL in s:
                 # The zero-action branch still has its private RBP here.
-                resumed.append((FRAMECALL, dict(RIP=s[FRAMECALL] + 0xa3, RSP=saved - 128,
+                resumed.append((FRAMECALL, dict(RIP=s[FRAMECALL] + (0x95 if fixed else 0xa3), RSP=saved - 128,
                                                  **{**result, "RBP": saved}, **cpu)))
             else:
                 resumed[0][1].update(preserved)
@@ -1983,7 +1991,11 @@ def checked_symbols(build):
     frametail = FRAMETAIL in symbols
     direct = frametail or DIRECT_FRAME in symbols
     framepair = frametail or FRAMEPAIR in symbols
-    framevector = FRAMEVECTOR in symbols
+    captureview = capture_views(symbols)
+    framevector = captureview or FRAMEVECTOR in symbols
+    require(captureview == ("resident_words" in report.get("callback_frame", {})) ==
+            (build / "callback-resident.hepta").is_file() and (not captureview or direct_traps),
+            "resident callback selection changed")
     require(direct == ("direct_frame" in report.get("callback_frame", {})) and (not direct or framepair),
             "direct frame selection differs")
     if direct:
@@ -2006,9 +2018,18 @@ def checked_symbols(build):
                     report["callback_transfer"] == proof["callback"]["dispatch_transport"] ==
                     dict(address=symbols[FRAMETAIL], target=owner, target_name=FRAMECALL,
                          return_address_bytes=0, inherited_return=observed["capture_return"],
-                         resume_ret=owner + 0xa4, transfer_debt=168), "callback transfer receipt differs")
-            for key, offset, target, debt in (("private_call", 0x8b, owner - 0xd74, 136),
-                                              ("refusal_transfer", 0xb7, symbols[STOP], 8)):
+                         resume_ret=owner + (0x96 if captureview else 0xa4), transfer_debt=168), "callback transfer receipt differs")
+            if captureview:
+                live = proof["callback"]
+                entry = report["callback_frame"]
+                require(live["resident_views"] == [owner + 0x15 + 14 * i for i in range(5)] and
+                        live["refusal_views"] == [owner + 0xa2 + 5 * i for i in range(4)] and
+                        "framevector_reads" not in live and live["result_reads"] == [owner + 0x82, owner + 0x89] and
+                        entry["resident_words"] == 5 and entry["refusal_view_bytes"] == 32 and
+                        entry["vector_loads"] == 0, "fixed callback view receipt differs")
+            for key, offset, target, debt in (("private_call", 0x7d if captureview else 0x8b, owner - 0xd74, 136),
+                                              ("refusal_transfer", 0xb9 if captureview else 0xb7,
+                                               symbols[STOP], 40 if captureview else 8)):
                 edge = observed[key]
                 require(edge["address"] == owner + offset and edge["target"] == target and
                         edge["caller_debt"] == debt and
@@ -2016,7 +2037,8 @@ def checked_symbols(build):
                         "callback private call or refusal transfer differs")
         else:
             leaf.bind(parsed, symbols)
-    require(frametail == ("callback_transfer" in report) == (build / "callback-tail.hepta").is_file() and
+    require(frametail == ("callback_transfer" in report) and
+            (frametail and not captureview) == (build / "callback-tail.hepta").is_file() and
             (not frametail or not (build / "callback-halt.hepta").exists()), "callback transfer profile differs")
     haltframe = frametail or HALTFRAME in symbols
     require(haltframe == ("native_halt" in report.get("callback_frame", {})) ==
@@ -2029,7 +2051,7 @@ def checked_symbols(build):
                 dict(decision=origin + 0x900, terminal=origin + 0x962, halt=origin + 0x963,
                      repeat=origin + 0x964, return_path=origin + 0x925, action=16),
                 "terminal callback proof differs")
-    frame_input = "callback-tail.hepta" if frametail else "callback-halt.hepta" if haltframe else "callback-pair.hepta" if framepair else "callback-vector.hepta"
+    frame_input = "callback-resident.hepta" if captureview else "callback-tail.hepta" if frametail else "callback-halt.hepta" if haltframe else "callback-pair.hepta" if framepair else "callback-vector.hepta"
     require((framepair and not haltframe) == (build / "callback-pair.hepta").is_file() and framepair ==
             ("action_register" in report.get("callback_frame", {})) ==
             ("value_register" in report.get("callback_frame", {})) and
@@ -2079,10 +2101,10 @@ def checked_symbols(build):
             require(component["previous_sha256"] == digest(build / "callback-frame.original.o") ==
                     delivery.contract.OBSERVED_OBJECT and component["stack_argument_bytes"] == 0 and
                     component["vector_words"] == 5 and
-                    digest(build / frame_input) == (delivery.TAIL_SHA if frametail else delivery.HALT_SHA if haltframe else leaf.SOURCE if direct
+                    digest(build / frame_input) == (delivery.CAPTURE_SHA if captureview else delivery.TAIL_SHA if frametail else delivery.HALT_SHA if haltframe else leaf.SOURCE if direct
                                                    else delivery.PAIR_SHA if framepair else delivery.VECTOR_SHA),
                     "callback vector changed")
-            compiler = (delivery.contract.TAIL_COMPILER if frametail else delivery.contract.HALT_COMPILER if haltframe else
+            compiler = (delivery.contract.CAPTURE_COMPILER if captureview else delivery.contract.TAIL_COMPILER if frametail else delivery.contract.HALT_COMPILER if haltframe else
                         delivery.contract.PAIR_COMPILER if framepair else delivery.contract.VECTOR_COMPILER)
             if framepair:
                 require(component["action_register"] == "rdx" and component["value_register"] == "rax",
@@ -2093,11 +2115,11 @@ def checked_symbols(build):
             observer = (build / "native/089-callback-observe.o").read_bytes()
             require(component["observer_sha256"] == sha256(observer).hexdigest() == delivery.contract.OBSERVER_SHA and
                     digest(build / "callback-frame.hepta") == delivery.OBSERVED_SHA, "callback observer changed")
-        require(CALLBACK_EXIT in symbols and component["object_sha256"] == delivery.contract.object_sha(embedded, ingress, vector=framevector, pair=framepair, direct=direct, halt=haltframe, tail=frametail) and
-                component["source_sha256"] == sha256(delivery.owner_source(embedded, ingress, vector=framevector, pair=framepair, direct=direct, halt=haltframe, tail=frametail)).hexdigest() and
+        require(CALLBACK_EXIT in symbols and component["object_sha256"] == delivery.contract.object_sha(embedded, ingress, vector=framevector, pair=framepair, direct=direct, halt=haltframe, tail=frametail, captureview=captureview) and
+                component["source_sha256"] == sha256(delivery.owner_source(embedded, ingress, vector=framevector, pair=framepair, direct=direct, halt=haltframe, tail=frametail, captureview=captureview)).hexdigest() and
                 component["compiler_sha256"] == compiler and
                 component["bridge_sha256"] == digest(bridge) and component["prior_sha256"] == digest(prior) and
-                component["metadata_sha256"] == sha256(delivery.contract.metadata(observe=embedded, ingress=ingress, vector=framevector, pair=framepair, halt=haltframe, tail=frametail)).hexdigest(),
+                component["metadata_sha256"] == sha256(delivery.contract.metadata(observe=embedded, ingress=ingress, vector=framevector, pair=framepair, halt=haltframe, tail=frametail, captureview=captureview)).hexdigest(),
                 "callback frame inputs differ")
         returns = delivery.verify([elf(kernel.read_bytes())], symbols, owner.read_bytes(),
                                   bridge.read_bytes(), prior.read_bytes(), observer=observer)

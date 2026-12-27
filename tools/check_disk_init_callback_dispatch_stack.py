@@ -134,8 +134,12 @@ def prove(executable,physical_binding,*,launch=False,callback_exit=False,usercop
             previous['dispatch_complete_original_provider_chain_bound'] is True and
             previous['return_addresses_included'] is True,
             'callback-dispatch predecessor lacks the complete native stack proof')
-    require(framevector == ('framevector_reads' in previous['callback']) and
-            (not framevector or len(previous['callback']['framevector_reads'])==5),
+    import framecall_contract as frame_contract
+    fixed=frame_contract.resident(physical_binding['symbols'])
+    views='resident_views' if fixed else 'framevector_reads'
+    require(framevector == (views in previous['callback']) and
+            (not framevector or len(previous['callback'][views])==5) and
+            (not fixed or len(previous['callback']['refusal_views'])==4),
             'frame vector proof differs')
     spills=previous['callback'].get('ingress_stack_bytes',0)
     omitted=8*len(previous['callback'].get('direct_frame',{}).get('omitted_saves',[]))

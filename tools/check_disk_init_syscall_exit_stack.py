@@ -109,6 +109,7 @@ def source_paths(*,callback_kind='legacy',launch=False,callback_exit=False,frame
                 paths.update(vectors.source_paths() | nested.source_paths())
                 paths.update((delivery.VECTOR_LOCK,delivery.PAIR_LOCK,delivery.PAIR_SOURCE,
                               delivery.HALT_LOCK,delivery.HALT_SOURCE,delivery.TAIL_LOCK,delivery.TAIL_SOURCE,
+                              delivery.CAPTURE_LOCK,delivery.CAPTURE_SOURCE,
                               ROOT/"tools/disk_init_frame_transfer.py"))
     return paths
 
@@ -326,7 +327,9 @@ def bind_original_objects(images,rows,symbols):
                       info==((6<<32)|4) and set(exports)=={transport.SYMBOL})
             if 'callback_transfer_site' in symbols:
                 import framecall_contract as frame
-                tail=tail or (row['object_sha256']==frame.TAIL_OBJECT and offset==0xe2c and
+                expected,site=((frame.CAPTURE_OBJECT,0xe2e) if frame.resident(symbols)
+                               else (frame.TAIL_OBJECT,0xe2c))
+                tail=tail or (row['object_sha256']==expected and offset==site and
                               info==((6<<32)|4) and set(exports)=={frame.SYMBOL})
             require(wanted[offset-1]==(0xe9 if tail else 0xe8) and wanted[offset:offset+4]==bytes(4),
                     'unexpected native branch relocation')
@@ -979,7 +982,9 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,c
                 not obsolete & set(s) and all(not obsolete & set(image['symbols']) for image in images),
                 'terminal callback retained a call or epilogue')
         names-=obsolete
-        names.update(('callback_transfer_site','callback_framevector_site'))
+        names.add('callback_transfer_site')
+        if not transport.frame.resident(s):
+            names.add('callback_framevector_site')
         if transfer.contract.gated(s):
             names.remove('fatal_status')
             names.add(transfer.contract.DIRECT_END if transfer.contract.direct(s) else 'fatal_trap')
@@ -1023,7 +1028,7 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,c
 def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_callback_kind=CALLBACK_KINDS[1],callback_kind='legacy',launch=False,callback_exit=False,usercopy_sha256=None,frame_observe=False,prepared=False,entrycall=False,ingress=False,framevector=False):
     """Prove a verified exact image; legacy baseline mode is always explicit."""
     frame=usercopy_sha256 is not None
-    require(type(framevector) is bool and framevector==('callback_framevector_site' in physical_binding['symbols'])
+    require(type(framevector) is bool and framevector==('callback_words' in physical_binding['symbols'])
             and (not framevector or (frame_observe and not ingress)), 'callback vector selection differs')
     require(type(ingress) is bool and ingress==('callback_ingress_arguments_site' in physical_binding['symbols'])
             and (not ingress or frame_observe), 'callback ingress selection differs')
@@ -1148,11 +1153,12 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     if tail:
         require(haltstop and dispatch and len(dispatch.get('transfers',()))==1, 'missing callback refusal')
         refusal=dispatch['transfers'][0]
-        require(refusal['target']==s['native_disk_init_stop_start'] and refusal['caller_debt']==8
+        refusal_debt=40 if delivery.contract.resident(s) else 8
+        require(refusal['target']==s['native_disk_init_stop_start'] and refusal['caller_debt']==refusal_debt
                 and refusal['return_address_bytes']==0, 'callback refusal target or debt changed')
         stop_target=refusal['target']
         fatal=analyzer.function(stop_target)
-        require(fatal['return_sites']==0 and refusal['bound']==8+fatal['bytes'], 'callback stop returned')
+        require(fatal['return_sites']==0 and refusal['bound']==refusal_debt+fatal['bytes'], 'callback stop returned')
     else:
         fatal=analyzer.function(s['fatal_status'],'boot')
     if haltstop and not tail:
@@ -1179,12 +1185,21 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
         callback['ingress_argument_reads']=sorted(arguments)
     if framevector:
         base=s[delivery.contract.SYMBOL]
-        loads=[base+(0x23 if tail else 0x15)+i*14 for i in range(5)]
+        fixed=delivery.contract.resident(s)
+        loads=[base+(0x23 if tail and not fixed else 0x15)+i*14 for i in range(5)]
         require(not arguments and spills==0 and all(address in analyzer.decoded_reachable for address in loads),
                 'frame vector load unreachable or extra argument spills')
-        callback['framevector_reads']=loads
+        if fixed:
+            require(all(instructions[address].raw==bytes.fromhex('48 c7 c0')+struct.pack('<i',value)
+                        for address,value in zip(loads,delivery.contract.CAPTURE_WORDS,strict=True)) and
+                    set(analyzer.failure_views)<=analyzer.decoded_reachable,
+                    'resident callback inputs or refusal views changed')
+            callback['resident_views']=loads
+            callback['refusal_views']=sorted(analyzer.failure_views)
+        else:
+            callback['framevector_reads']=loads
         if tail or delivery.contract.PAIR in s:
-            result=[base+0x90,base+0x97] if tail else [base+0x82,base+0x89]
+            result=[base+0x90,base+0x97] if tail and not fixed else [base+0x82,base+0x89]
             require(all(address in analyzer.decoded_reachable for address in result) and
                     (tail or s['callback_finish_restore_return']==s['callback_finish_restore_frame_site']),
                     'unreachable pair load or obsolete recovery read')
@@ -1208,7 +1223,7 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
         callback_prefix=debt,callback_observation=debt+(8+observer['bytes'] if observer else 0),
         bridge_call=debt+8+bridge['bytes'],
         terminal_publication=debt+(8+publisher['bytes'] if publisher else 0),
-        same_stack_fail_stop=debt-spills+alignment+fatal['bytes'])
+        same_stack_fail_stop=debt-spills+(refusal_debt if tail else alignment)+fatal['bytes'])
     if dispatch is not None:bounds['callback_dispatch']=debt+dispatch_word+dispatch['bytes']
     if callback_exit:
         # The caller and its private frame stay live across publication.
