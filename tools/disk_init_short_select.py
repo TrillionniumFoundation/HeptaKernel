@@ -63,6 +63,9 @@ def provider(build, objects, compiler, pin):
 
 
 def metadata(build, images):
+    if (build / "short-select/slots").exists():
+        import disk_init_slot_select as slots
+        return slots.metadata(build, images)
     old = (build / "native" / NAME).read_bytes()
     pin = short.sha(old)
     _, data = sources(pin)
@@ -82,7 +85,8 @@ def metadata(build, images):
 
 def verify(build, images, report):
     if "short_select" not in report:
-        require(report["frame_bridge_sha256"] not in OBJECTS.values(), "missing short select receipt")
+        require(report["frame_bridge_sha256"] not in OBJECTS.values() and
+                not (build / "short-select/slots").exists(), "missing short select receipt")
         if "short_views" in report and report["replaced_frame_bridge"]:
             old = (build / "native" / NAME).read_bytes()
             require(short.sha(old) == report["frame_bridge_sha256"], "wrong frame identity")

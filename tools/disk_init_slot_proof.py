@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""Compare exact UserViews instructions after assigning block-local stack slots."""
+"""Compare exact HIA instructions after assigning block-local stack slots."""
 from collections import defaultdict
 from functools import lru_cache
 import shutil
@@ -72,11 +72,11 @@ def branch(row):
 
 
 @lru_cache(maxsize=2)
-def compare(old, new):
+def compare(old, new, *, abi=".hia.uabi"):
     """Align instructions, skipping only the removed stack page probes."""
     before, after = short.frames.elf(old), short.frames.elf(new)
     sections = before["sections"]
-    require(".hia.uabi" in sections and tuple(sections) == tuple(after["sections"]), "slot ABI inventory")
+    require(abi in (".hia.abi", ".hia.uabi") and abi in sections and tuple(sections) == tuple(after["sections"]), "slot ABI inventory")
     for name, section in sections.items():
         other = after["sections"][name]
         for field, value in section.items():
@@ -181,4 +181,4 @@ def compare(old, new):
                       probes_removed=probes, branches=len(branches), relocations=len(relocs),
                       instructions_before=len(a), instructions_after=len(b),
                       text_before=len(left), text_after=len(right),
-                      abi_sha256=short.sha(sections[".hia.uabi"]["data"])).items())
+                      abi_sha256=short.sha(sections[abi]["data"])).items())

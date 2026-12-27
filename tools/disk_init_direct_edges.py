@@ -87,7 +87,7 @@ def copy_words(a, b, i, j, size, *, forward=False):
 
 @lru_cache(maxsize=40)
 def compare(old, new, *, abi=".hia.abi", forward=False):
-    require(not forward or abi == ".hia.uabi", "forward copies require slot UserViews")
+    require(not forward or abi in (".hia.uabi", ".hia.abi"), "unsupported slot frame ABI")
     before, after = short.frames.elf(old), short.frames.elf(new)
     sections = before["sections"]
     require(abi in (".hia.abi", ".hia.vabi", ".hia.uabi") and abi in sections and tuple(sections) == tuple(after["sections"]), "edge ABI inventory")
