@@ -45,8 +45,17 @@ passes four actual PC/Q35 boots with 204 completion calls, 202 user returns
 and two terminal publications, followed by independent saved replay and
 55 image/report/trace refusals. The [source publication and measured result](validation/callback-complete-v1-runtime-20261227/SOURCE_PUBLICATION.md)
 record the complete raw archive's transfer status. The broader runtime103
-matrix and additive runtime104 user-access deactivation retain separate
-qualification; they contribute no credit to the runtime102 matrix above.
+matrix retains separate qualification.
+
+The additive runtime104 image now executes HIA user-access deactivation after
+real process exit. Four production guests retain 204 completion calls, 202
+ordinary returns and two terminal deactivations; two separate privileged
+fixtures observe 22 calls, including 20 admission refusals. Both fresh saved
+replays pass. The [frozen sources and execution receipt](validation/native-disk-init-exit-deactivate-v1-20261227/README.md)
+retain the exact r7 inputs while the complete raw dependency archive is being
+prepared. This campaign releases no physical pages or claims and includes no
+post-deactivation CPL3 access probe. These separate103/104 campaigns contribute
+no credit to the runtime102 matrix above.
 
 See the [current progress and remaining work](docs/full-hia-rewrite-progress-20261227-a51f.md)
 and [exact 83-target evidence snapshot](validation/runtime102-frontier-20261227-a51f/snapshot-v3.json).

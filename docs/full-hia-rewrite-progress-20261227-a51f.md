@@ -29,8 +29,17 @@ boots: 204 completion calls, 202 user returns and two terminal publications.
 Fresh-process replay, 28 image/report refusals and 27 trace refusals also pass.
 The [source publication](../validation/callback-complete-v1-runtime-20261227/SOURCE_PUBLICATION.md)
 records the original summary and the full raw archive's transfer status.
-The full 34-case matrix and additive runtime104 exit-deactivation owner have
-their own integration campaigns and attribution.
+The full 34-case matrix retains its own integration campaign and attribution.
+
+The [runtime104 HIA exit-deactivation owner](../validation/native-disk-init-exit-deactivate-v1-20261227/README.md)
+now passes four production guests and two independent privileged fixtures.
+Production execution records 204 completion calls, 202 ordinary returns and
+two terminal deactivations. The fixtures record 22 calls: two successes and
+20 refusals. Both saved reports pass fresh-process replay. The 13 executed
+source files, original campaign journal and exact image/report identities are
+published; the complete raw dependency archive remains pending. This r7
+batch retains every physical page and allocator claim. Actual post-deactivation
+CPL3 probes and production reclamation remain separate work.
 
 The [v8 task-lifetime campaign](../validation/native-owner-task-generation-v8-20261227/README.md)
 runs native frame construction, actual IRQ/IRET handoff, second retirement and
