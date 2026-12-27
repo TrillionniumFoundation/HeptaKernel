@@ -79,10 +79,10 @@ def copy_words(a, b, i, j, size):
 
 
 @lru_cache(maxsize=40)
-def compare(old, new):
+def compare(old, new, *, abi=".hia.abi"):
     before, after = short.frames.elf(old), short.frames.elf(new)
     sections = before["sections"]
-    require(".hia.abi" in sections and tuple(sections) == tuple(after["sections"]), "edge ABI inventory")
+    require(abi in (".hia.abi", ".hia.vabi") and abi in sections and tuple(sections) == tuple(after["sections"]), "edge ABI inventory")
     for name, section in sections.items():
         other = after["sections"][name]
         for field, value in section.items():
@@ -155,4 +155,4 @@ def compare(old, new):
     return tuple(dict(edges=edges, words=words, branches=len(branches), relocations=len(relocs),
                       instructions_before=len(a), instructions_after=len(b),
                       text_before=len(left), text_after=len(right),
-                      abi_sha256=short.sha(sections[".hia.abi"]["data"])).items())
+                      abi_sha256=short.sha(sections[abi]["data"])).items())

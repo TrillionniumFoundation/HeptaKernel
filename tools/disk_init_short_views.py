@@ -48,7 +48,7 @@ def compare(old, new, *, abi=".hia.abi"):
     """Require one-to-one complete disassembly and the same symbolic target graph."""
     before, after = frames.elf(old), frames.elf(new)
     sections = before["sections"]
-    require(abi in (".hia.abi", ".hia.uabi") and abi in sections and
+    require(abi in (".hia.abi", ".hia.uabi", ".hia.vabi") and abi in sections and
             tuple(sections) == tuple(after["sections"]), "short views changed object sections")
     for name, item in sections.items():
         other = after["sections"][name]
