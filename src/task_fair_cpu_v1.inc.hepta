@@ -1,0 +1,287 @@
+fn cpu_validate(table:readbuf,layout:readbuf,mode:u64) -> (u64) effects(read,trap) entry(start)
+block start(table:readbuf,layout:readbuf,mode:u64)
+  zero:u64 = const() {"value":0}
+  header:u64 = const() {"value":16}
+  capacity:usize = buffer.len(layout)
+  bytes:u64 = int.cast(capacity) {"mode":"wrap"}
+  shape:u64 = call(table) {"function":"tree_shape"}
+  proper:bool = compare.ne(shape,zero)
+  space:bool = compare.ge(bytes,header)
+  valid:bool = bool.and(proper,space)
+  branch valid inspect(table,layout,mode,bytes,header,zero) fail()
+block inspect(rows:readbuf,plan:readbuf,kind:u64,length:u64,at:u64,nil:u64)
+  eight:u64 = const() {"value":8}
+  stride:u64 = const() {"value":24}
+  maximum:u64 = const() {"value":64}
+  cpus:u64 = call(plan,nil) {"function":"fair_get64"}
+  focus:u64 = call(plan,eight) {"function":"fair_get64"}
+  tasks:u64 = call(rows,eight) {"function":"fair_get64"}
+  placing:bool = compare.eq(kind,nil)
+  limit:u64 = select(placing,tasks,cpus)
+  range:bool = compare.lt(focus,limit)
+  positive:bool = compare.ne(cpus,nil)
+  upper:bool = compare.le(cpus,maximum)
+  known:bool = bool.and(positive,upper)
+  sizes:u64 = int.mul.wrap(cpus,eight)
+  start_at:u64 = int.add.wrap(at,sizes)
+  records:u64 = int.mul.wrap(tasks,stride)
+  total:u64 = int.add.wrap(start_at,records)
+  exact:bool = compare.eq(total,length)
+  legal:bool = bool.and(range,exact)
+  ok:bool = bool.and(legal,known)
+  branch ok processors(plan,at,start_at,length,cpus) fail()
+block processors(data:readbuf,p:u64,first:u64,end:u64,count:u64)
+  unit:u64 = const() {"value":8}
+  z:u64 = const() {"value":0}
+  max:u64 = const() {"value":1024}
+  value:u64 = call(data,p) {"function":"fair_get64"}
+  nonzero:bool = compare.ne(value,z)
+  small:bool = compare.le(value,max)
+  fits:bool = bool.and(nonzero,small)
+  after:u64 = int.add.wrap(p,unit)
+  active:bool = compare.lt(after,first)
+  branch fits more(data,after,first,end,count,active) fail()
+block more(list:readbuf,next:u64,begin:u64,stop:u64,num:u64,again:bool)
+  branch again processors(list,next,begin,stop,num) assignment(list,begin,stop,num)
+block assignment(items:readbuf,q:u64,bound:u64,n:u64)
+  blank:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  cap:u64 = const() {"value":1024}
+  affinity:u64 = const() {"value":8}
+  target:u64 = const() {"value":16}
+  demand:u64 = call(items,q) {"function":"fair_get64"}
+  mask:u64 = call(items,q,affinity) {"function":"tree_read"}
+  owner:u64 = call(items,q,target) {"function":"tree_read"}
+  last:u64 = int.sub.wrap(n,one)
+  beyond:u64 = int.shr.checked(mask,last)
+  possible:bool = compare.ne(mask,blank)
+  bounded:bool = compare.le(beyond,one)
+  allowed:bool = bool.and(possible,bounded)
+  low:bool = compare.ne(demand,blank)
+  high:bool = compare.le(demand,cap)
+  weight:bool = bool.and(low,high)
+  local:bool = compare.le(owner,n)
+  within:bool = bool.and(allowed,weight)
+  checked:bool = bool.and(within,local)
+  branch checked verify(items,q,bound,n,owner,mask,blank,one) fail()
+block verify(ar:readbuf,off:u64,size:u64,k:u64,cpu:u64,bits:u64,none:u64,step:u64)
+  width:u64 = const() {"value":24}
+  absent:bool = compare.eq(cpu,none)
+  ordinal:u64 = select(absent,step,cpu)
+  index:u64 = int.sub.wrap(ordinal,step)
+  bit:u64 = int.shl.checked(step,index)
+  member:u64 = bit.and(bits,bit)
+  included:bool = compare.ne(member,none)
+  acceptable:bool = bool.or(absent,included)
+  following:u64 = int.add.wrap(off,width)
+  remain:bool = compare.lt(following,size)
+  branch acceptable advance(ar,following,size,k,remain) fail()
+block advance(a:readbuf,ptr:u64,extent:u64,workers:u64,left:bool)
+  branch left assignment(a,ptr,extent,workers) done(workers)
+block done(result:u64)
+  ret(result)
+block fail()
+  error:u64 = const() {"value":0}
+  ret(error)
+end
+fn cpu_stat(table:readbuf,layout:readbuf,cpu:u64,query:u64) -> (u64) effects(read,trap) entry(start)
+block start(table:readbuf,layout:readbuf,cpu:u64,query:u64)
+  zero:u64 = const() {"value":0}
+  eight:u64 = const() {"value":8}
+  header:u64 = const() {"value":16}
+  root:u64 = const() {"value":24}
+  stride:u64 = const() {"value":56}
+  cpus:u64 = call(layout,zero) {"function":"fair_get64"}
+  groups:u64 = call(table,zero) {"function":"fair_get64"}
+  tasks:u64 = call(table,eight) {"function":"fair_get64"}
+  enabled:u64 = call(table,root,groups,zero,zero) {"function":"tree_mask"}
+  delta:u64 = int.mul.wrap(groups,stride)
+  skip:u64 = int.mul.wrap(cpus,eight)
+  base:u64 = int.add.wrap(root,delta)
+  first:u64 = int.add.wrap(header,skip)
+  jump scan(table,layout,cpu,query,enabled,tasks,base,first,zero,zero)
+block scan(rows:readbuf,plan:readbuf,who:u64,field:u64,allowed:u64,n:u64,p:u64,q:u64,i:u64,sum:u64)
+  z:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  owner_at:u64 = const() {"value":16}
+  width:u64 = const() {"value":24}
+  label:u64 = const() {"value":48}
+  step:u64 = const() {"value":56}
+  runnable:u64 = call(rows,p) {"function":"fair_get64"}
+  group:u64 = call(rows,p,label) {"function":"tree_read"}
+  demand:u64 = call(plan,q) {"function":"fair_get64"}
+  owner:u64 = call(plan,q,owner_at) {"function":"tree_read"}
+  unit:u64 = int.shl.checked(one,group)
+  permitted:u64 = bit.and(allowed,unit)
+  on:bool = compare.ne(permitted,z)
+  ready:bool = compare.ne(runnable,z)
+  active:bool = bool.and(on,ready)
+  all:bool = compare.eq(who,z)
+  match:bool = compare.eq(who,owner)
+  local:bool = bool.or(all,match)
+  include:bool = bool.and(active,local)
+  parent:bool = compare.eq(field,two)
+  load:bool = compare.eq(field,z)
+  task_bit:u64 = int.shl.checked(one,i)
+  bit:u64 = select(parent,unit,task_bit)
+  added:u64 = int.add.wrap(sum,demand)
+  joined:u64 = bit.or(sum,bit)
+  result:u64 = select(load,added,joined)
+  total:u64 = select(include,result,sum)
+  next:u64 = int.add.wrap(i,one)
+  a:u64 = int.add.wrap(p,step)
+  b:u64 = int.add.wrap(q,width)
+  more:bool = compare.lt(next,n)
+  branch more scan(rows,plan,who,field,allowed,n,a,b,next,total) done(total)
+block done(answer:u64)
+  ret(answer)
+end
+fn native_fair_place_v1(table:readbuf,layout:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(table:readbuf,layout:readbuf,output:mutbuf)
+  zero:u64 = const() {"value":0}
+  width:usize = const() {"value":48}
+  size:usize = buffer.len(output)
+  count:u64 = call(table,layout,zero) {"function":"cpu_validate"}
+  fits:bool = compare.eq(size,width)
+  valid:bool = compare.ne(count,zero)
+  proper:bool = bool.and(fits,valid)
+  branch proper inspect(table,layout,output,count,zero) fail()
+block inspect(rows:readbuf,plan:readbuf,result:mutbuf,cpus:u64,z:u64)
+  eight:u64 = const() {"value":8}
+  header:u64 = const() {"value":16}
+  record:u64 = const() {"value":24}
+  one:u64 = const() {"value":1}
+  focus:u64 = call(plan,eight) {"function":"fair_get64"}
+  groups:u64 = call(rows,plan,z,one) {"function":"cpu_stat"}
+  bit:u64 = int.shl.checked(one,focus)
+  available:u64 = bit.and(groups,bit)
+  runnable:bool = compare.ne(available,z)
+  span:u64 = int.mul.wrap(cpus,eight)
+  base:u64 = int.add.wrap(header,span)
+  skip:u64 = int.mul.wrap(focus,record)
+  at:u64 = int.add.wrap(base,skip)
+  demand:u64 = call(plan,at) {"function":"fair_get64"}
+  affinity:u64 = call(plan,at,eight) {"function":"tree_read"}
+  current:u64 = call(plan,at,header) {"function":"tree_read"}
+  branch runnable scan(rows,plan,result,cpus,groups,demand,affinity,current,z,z,z,z,z,z) emit(result,groups,current,z,z,z,z)
+block scan(data:readbuf,map:readbuf,out:mutbuf,n:u64,active:u64,amount:u64,mask:u64,prior:u64,i:u64,best:u64,numerator:u64,weight:u64,source:u64,dest:u64)
+  nil:u64 = const() {"value":0}
+  unit:u64 = const() {"value":1}
+  step:u64 = const() {"value":8}
+  origin:u64 = const() {"value":16}
+  cpu:u64 = int.add.wrap(i,unit)
+  pos:u64 = int.mul.wrap(i,step)
+  capacity:u64 = call(map,origin,pos) {"function":"tree_read"}
+  load:u64 = call(data,map,cpu,nil) {"function":"cpu_stat"}
+  owner:bool = compare.eq(cpu,prior)
+  without:u64 = int.sub.wrap(load,amount)
+  others:u64 = select(owner,without,load)
+  charged:u64 = int.add.wrap(others,amount)
+  cost:u64 = int.add.wrap(charged,others)
+  old_load:u64 = select(owner,load,source)
+  cpu_bit:u64 = int.shl.checked(unit,i)
+  permitted:u64 = bit.and(mask,cpu_bit)
+  possible:bool = compare.ne(permitted,nil)
+  a:u64 = int.mul.wrap(cost,weight)
+  b:u64 = int.mul.wrap(numerator,capacity)
+  lower:bool = compare.lt(a,b)
+  same:bool = compare.eq(a,b)
+  keep:bool = bool.and(same,owner)
+  better:bool = bool.or(lower,keep)
+  empty:bool = compare.eq(best,nil)
+  prefer:bool = bool.or(empty,better)
+  pick:bool = bool.and(prefer,possible)
+  target:u64 = select(pick,cpu,best)
+  score:u64 = select(pick,cost,numerator)
+  divisor:u64 = select(pick,capacity,weight)
+  projected:u64 = select(pick,charged,dest)
+  more:bool = compare.lt(cpu,n)
+  branch more scan(data,map,out,n,active,amount,mask,prior,cpu,target,score,divisor,old_load,projected) emit(out,active,prior,target,old_load,projected,divisor)
+block emit(output_row:mutbuf,live_set:u64,old_cpu:u64,new_cpu:u64,before:u64,after:u64,chosen_capacity:u64)
+  pos0:u64 = const() {"value":0}
+  put0:u32 = call(output_row,pos0,live_set) {"function":"fair_put64"}
+  pos1:u64 = const() {"value":8}
+  put1:u32 = call(output_row,pos1,old_cpu) {"function":"fair_put64"}
+  pos2:u64 = const() {"value":16}
+  put2:u32 = call(output_row,pos2,new_cpu) {"function":"fair_put64"}
+  pos3:u64 = const() {"value":24}
+  put3:u32 = call(output_row,pos3,before) {"function":"fair_put64"}
+  pos4:u64 = const() {"value":32}
+  put4:u32 = call(output_row,pos4,after) {"function":"fair_put64"}
+  pos5:u64 = const() {"value":40}
+  put5:u32 = call(output_row,pos5,chosen_capacity) {"function":"fair_put64"}
+  success:u64 = const() {"value":1}
+  ret(success)
+block fail()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
+fn native_fair_cpu_v1(table:readbuf,layout:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(table:readbuf,layout:readbuf,output:mutbuf)
+  width:usize = const() {"value":48}
+  capacity:usize = buffer.len(output)
+  zero:u64 = const() {"value":0}
+  mode_cpu:u64 = const() {"value":1}
+  valid:u64 = call(table,layout,mode_cpu) {"function":"cpu_validate"}
+  proper:bool = compare.ne(valid,zero)
+  fits:bool = compare.eq(capacity,width)
+  ready:bool = bool.and(proper,fits)
+  branch ready root(table,layout,output,zero) fail()
+block root(data:readbuf,plan:readbuf,result:mutbuf,z:u64)
+  header:u64 = const() {"value":24}
+  eight:u64 = const() {"value":8}
+  sixteen:u64 = const() {"value":16}
+  stride:u64 = const() {"value":56}
+  one:u64 = const() {"value":1}
+  groups:u64 = call(data,z) {"function":"fair_get64"}
+  tasks:u64 = call(data,eight) {"function":"fair_get64"}
+  cursor:u64 = call(data,sixteen) {"function":"fair_get64"}
+  skip:u64 = int.mul.wrap(groups,stride)
+  leaves:u64 = int.add.wrap(header,skip)
+  two:u64 = const() {"value":2}
+  index:u64 = call(plan,eight) {"function":"fair_get64"}
+  cpu:u64 = int.add.wrap(index,one)
+  occupied:u64 = call(data,plan,cpu,one) {"function":"cpu_stat"}
+  active:u64 = call(data,plan,cpu,two) {"function":"cpu_stat"}
+  any:bool = compare.ne(active,z)
+  branch any parent(data,result,header,groups,cursor,leaves,tasks,occupied,active,z) emit(result,occupied,z,z,z,z,z)
+block parent(rows:readbuf,target:mutbuf,base:u64,count:u64,head:u64,first:u64,total:u64,used:u64,live:u64,nil:u64)
+  eligible:u64 = call(rows,base,live) {"function":"tree_eligible"}
+  winner:u64 = call(rows,base,count,head,eligible) {"function":"tree_pick"}
+  bounded:bool = compare.ne(winner,nil)
+  branch bounded child(rows,target,base,first,total,used,live,eligible,winner,nil) fail()
+block child(q:readbuf,out:mutbuf,at:u64,origin:u64,n:u64,seen:u64,parents:u64,qualified:u64,group:u64,none:u64)
+  unit:u64 = const() {"value":1}
+  mode:u64 = const() {"value":2}
+  record:u64 = const() {"value":56}
+  tag:u64 = const() {"value":48}
+  owner:u64 = int.sub.wrap(group,unit)
+  delta:u64 = int.mul.wrap(owner,record)
+  ptr:u64 = int.add.wrap(at,delta)
+  begin:u64 = call(q,ptr,tag) {"function":"tree_read"}
+  candidates:u64 = call(q,origin,n,mode,owner) {"function":"tree_mask"}
+  members:u64 = bit.and(candidates,seen)
+  choices:u64 = call(q,origin,members) {"function":"tree_eligible"}
+  task:u64 = call(q,origin,n,begin,choices) {"function":"tree_pick"}
+  found:bool = compare.ne(task,none)
+  branch found emit(out,seen,parents,qualified,group,choices,task) fail()
+block emit(output_row:mutbuf,assigned:u64,active_set:u64,eligible_set:u64,selected:u64,leaf_set:u64,selected_leaf:u64)
+  pos0:u64 = const() {"value":0}
+  put0:u32 = call(output_row,pos0,assigned) {"function":"fair_put64"}
+  pos1:u64 = const() {"value":8}
+  put1:u32 = call(output_row,pos1,active_set) {"function":"fair_put64"}
+  pos2:u64 = const() {"value":16}
+  put2:u32 = call(output_row,pos2,eligible_set) {"function":"fair_put64"}
+  pos3:u64 = const() {"value":24}
+  put3:u32 = call(output_row,pos3,selected) {"function":"fair_put64"}
+  pos4:u64 = const() {"value":32}
+  put4:u32 = call(output_row,pos4,leaf_set) {"function":"fair_put64"}
+  pos5:u64 = const() {"value":40}
+  put5:u32 = call(output_row,pos5,selected_leaf) {"function":"fair_put64"}
+  success:u64 = const() {"value":1}
+  ret(success)
+block fail()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
