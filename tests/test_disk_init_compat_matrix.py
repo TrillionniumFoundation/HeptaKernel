@@ -135,7 +135,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "event_select": (6788, 409),
                "event_ops": (1984, 245),
                "pipe_pair": (4282, 259),
-               "pipe_vectors": (8588, 168)}
+               "pipe_vectors": (8588, 168),
+               "pipe_splice": (681, 131)}
 
 
 def extra_programs(selection):
