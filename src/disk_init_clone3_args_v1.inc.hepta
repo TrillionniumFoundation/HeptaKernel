@@ -1,0 +1,117 @@
+fn clone3_arguments(page:mutbuf,size:u64) -> (u64) effects(read,trap) entry(start)
+block start(page:mutbuf,size:u64)
+  required:usize = const() {"value":4096}
+  first:u64 = const() {"value":64}
+  next:u64 = const() {"value":80}
+  last:u64 = const() {"value":88}
+  count:usize = buffer.len(page)
+  whole:bool = compare.eq(count,required)
+  v0:bool = compare.eq(size,first)
+  v1:bool = compare.eq(size,next)
+  v2:bool = compare.eq(size,last)
+  extended:bool = bool.or(v1,v2)
+  known:bool = bool.or(v0,extended)
+  bounded:bool = bool.and(whole,known)
+  branch bounded tail(page,extended,v2) fail()
+block tail(view:mutbuf,longer:bool,latest:bool)
+  branch longer ids(view,latest) initial(view)
+block ids(mapping:mutbuf,full:bool)
+  tid_at:u64 = const() {"value":128}
+  count_at:u64 = const() {"value":136}
+  nil:u64 = const() {"value":0}
+  requested:u64 = call(mapping,tid_at) {"function":"read_value"}
+  depth:u64 = call(mapping,count_at) {"function":"read_value"}
+  either:u64 = bit.or(requested,depth)
+  omitted:bool = compare.eq(either,nil)
+  branch omitted cgroup(mapping,full,nil) fail()
+block cgroup(user:mutbuf,check:bool,nothing:u64)
+  branch check group(user,nothing) initial(user)
+block group(space:mutbuf,empty:u64)
+  group_at:u64 = const() {"value":144}
+  descriptor:u64 = call(space,group_at) {"function":"read_value"}
+  unused:bool = compare.eq(descriptor,empty)
+  branch unused initial(space) fail()
+block initial(data:mutbuf)
+  zero:u64 = const() {"value":0}
+  base:u64 = const() {"value":331520}
+  fixed:u64 = const() {"value":18446744073689628671}
+  parent_mask:u64 = const() {"value":1048576}
+  child_mask:u64 = const() {"value":18874368}
+  flags_at:u64 = const() {"value":64}
+  pid_at:u64 = const() {"value":72}
+  child_at:u64 = const() {"value":80}
+  parent_at:u64 = const() {"value":88}
+  signal_at:u64 = const() {"value":96}
+  stack_at:u64 = const() {"value":104}
+  bytes_at:u64 = const() {"value":112}
+  tls_at:u64 = const() {"value":120}
+  flags:u64 = call(data,flags_at) {"function":"read_value"}
+  pid:u64 = call(data,pid_at) {"function":"read_value"}
+  child:u64 = call(data,child_at) {"function":"read_value"}
+  parent:u64 = call(data,parent_at) {"function":"read_value"}
+  signal:u64 = call(data,signal_at) {"function":"read_value"}
+  stack:u64 = call(data,stack_at) {"function":"read_value"}
+  bytes:u64 = call(data,bytes_at) {"function":"read_value"}
+  tls:u64 = call(data,tls_at) {"function":"read_value"}
+  common:u64 = bit.and(flags,fixed)
+  p_write:u64 = bit.and(flags,parent_mask)
+  c_write:u64 = bit.and(flags,child_mask)
+  p_set:bool = compare.ne(p_write,zero)
+  c_set:bool = compare.ne(c_write,zero)
+  p:u64 = call(parent,p_set) {"function":"clone3_slot"}
+  c:u64 = call(child,c_set) {"function":"clone3_slot"}
+  slots:u64 = const() {"value":8}
+  c_start:u64 = const() {"value":1073764352}
+  d_start:u64 = const() {"value":1073760256}
+  capacity:u64 = const() {"value":2032}
+  reserved:u64 = bit.or(pid,signal)
+  other:u64 = bit.or(reserved,tls)
+  plain:bool = compare.eq(other,zero)
+  allowed:bool = compare.eq(common,base)
+  parent_ok:bool = compare.lt(p,slots)
+  child_ok:bool = compare.lt(c,slots)
+  third:bool = compare.eq(stack,c_start)
+  fourth:bool = compare.eq(stack,d_start)
+  fits:bool = compare.eq(bytes,capacity)
+  place:bool = bool.or(third,fourth)
+  separate:bool = bool.and(fits,place)
+  supported:bool = bool.and(plain,allowed)
+  addresses:bool = bool.and(parent_ok,child_ok)
+  valid:bool = bool.and(supported,addresses)
+  accept:bool = bool.and(valid,separate)
+  branch accept pack(flags,p,c,fourth,zero) fail()
+block pack(mask:u64,p_slot:u64,c_slot:u64,final:bool,clear:u64)
+  p_bits:u64 = const() {"value":25}
+  c_bits:u64 = const() {"value":28}
+  high:u64 = const() {"value":2147483648}
+  p_index:u64 = int.shl.checked(p_slot,p_bits)
+  c_index:u64 = int.shl.checked(c_slot,c_bits)
+  choice:u64 = select(final,high,clear)
+  fields:u64 = bit.or(p_index,c_index)
+  args:u64 = bit.or(choice,fields)
+  result:u64 = bit.or(mask,args)
+  ret(result)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
+fn clone3_slot(address:u64,enabled:bool) -> (u64) effects(trap) entry(start)
+block start(address:u64,enabled:bool)
+  zero:u64 = const() {"value":0}
+  width:u64 = const() {"value":2}
+  low:u64 = const() {"value":3}
+  page:u64 = const() {"value":6291456}
+  upper:u64 = const() {"value":28}
+  invalid:u64 = const() {"value":8}
+  offset:u64 = int.sub.wrap(address,page)
+  residue:u64 = bit.and(offset,low)
+  slot:u64 = int.shr.checked(offset,width)
+  aligned:bool = compare.eq(residue,zero)
+  fits:bool = compare.le(offset,upper)
+  valid:bool = bool.and(aligned,fits)
+  empty:bool = compare.eq(address,zero)
+  active:u64 = select(valid,slot,invalid)
+  off:u64 = select(empty,zero,invalid)
+  result:u64 = select(enabled,active,off)
+  ret(result)
+end
