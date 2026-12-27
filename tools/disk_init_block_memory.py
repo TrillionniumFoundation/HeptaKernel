@@ -104,3 +104,38 @@ def checked_object(output, i):
             prefix.with_suffix(".hepta").read_bytes() == current and
             sha256(raw).hexdigest() == pins()[i], "boot memory artifacts differ")
     return raw
+
+
+def bind(output, image, symbols, component):
+    graph = json.loads((output / "capture-admission/graph.json").read_bytes())["prelink"]
+    require(component.get("block12_memory") == evidence() and
+            graph["admitted_object_sha256"] == component["admitted_object_sha256"] ==
+            [component["object_sha256"], *pins()] and
+            (graph["code"], graph["objects"], graph["records"], graph["relocations"]) == (0, 6, 11, 5),
+            "boot memory admission differs")
+    sites = {}
+    for i, name in enumerate(SYMBOLS):
+        parsed = blocks.frames.elf(checked_object(output, i))
+        body = bytearray(parsed["sections"][".text"]["data"])
+        public = parsed["symbols"][name]["value"]
+        base = symbols[name] - public
+        calls = list(struct.iter_unpack("<QQq", parsed["sections"][".rela.text"]["data"]))
+        require(len(calls) == len(EDGES[i]), "unexpected memory relocation count")
+        for j, (offset, info, addend) in zip(EDGES[i], calls, strict=True):
+            require(info & 0xffffffff == 4 and addend == -4 and
+                    parsed["records"][info >> 32]["name"] == SYMBOLS[j] and
+                    body[offset - 1:offset + 4] == b"\xe8" + bytes(4), "memory relocation differs")
+            after = base + offset + 4
+            struct.pack_into("<i", body, offset, symbols[SYMBOLS[j]] - after)
+            sites["memory_" + KINDS[j] + "_return"] = after
+        require(image["symbols"][name]["value"] == symbols[name] and
+                binding.section_bytes(image, base, len(body)) == body, "linked memory code differs")
+        pattern = bytes.fromhex("48 8d bd c0 ff ff ff 48 8d b5 f0 ff ff ff e8")
+        require(body.count(pattern, public) == 1 and
+                body[public:public + 11] == bytes.fromhex("55 48 89 e5 48 81 ec 40 00 00 00"),
+                "memory export layout differs")
+        end = body.index(pattern, public) + len(pattern) + 4
+        require(end + struct.unpack_from("<i", body, end - 4)[0] == 0, "memory private entry differs")
+        sites["memory_" + KINDS[i] + "_private"] = base
+        sites["memory_" + KINDS[i] + "_private_return"] = base + end
+    return sites

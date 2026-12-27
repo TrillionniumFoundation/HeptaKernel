@@ -152,6 +152,10 @@ def verify(build):
     report = strict_json((build / "compat.json").read_bytes())
     link, image = report["link"], build / "image"
     admit = "capture_admit" in link
+    block_memory = "block12_memory" in link.get("capture_admit", {})
+    require(not block_memory or "block12_claim" in link["boot_resources"], "boot memory prerequisites")
+    if not block_memory:
+        require(not list(image.glob("boot-memory-*")), "unexpected memory providers")
     execute = "exec_result" in link
     imported = link.get("exec_result", {}).get("imports_vfs", False)
     anon = "anon_stack" in link
@@ -390,6 +394,15 @@ def verify(build):
         import disk_init_capture_admit as capture
         objects.insert(-1, image / "capture-admit.o")
         info = link["capture_admit"]
+        if block_memory:
+            import disk_init_block_memory as boot_memory
+            require(boot_memory.SLOTS == capture.OBJECT_INDICES
+                    and boot_memory.evidence() == info["block12_memory"]
+                    and tuple(matrix.hash_file(objects[i]) for i in boot_memory.SLOTS)
+                    == boot_memory.pins("archived_sha256"), "boot memory predecessor identity")
+            for i, slot in enumerate(boot_memory.SLOTS):
+                boot_memory.checked_object(image, i)
+                objects[slot] = image / ("boot-memory-" + boot_memory.KINDS[i] + ".o")
         hashes = [matrix.hash_file(objects[i]) for i in (-2, *capture.OBJECT_INDICES)]
         require(info["object_sha256"] == hashes[0] and info["admitted_object_sha256"] == hashes
                 and matrix.hash_file(capture.SOURCE) == info["source_sha256"]

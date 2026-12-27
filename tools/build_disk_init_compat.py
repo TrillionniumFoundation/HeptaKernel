@@ -58,7 +58,7 @@ def compose():
 def build(output, kernel, disjoint, core, resource, task, extended=False, *, timer=None, usercopy=None,
           descriptor=None, poll=False, snapshot=False, select=False, anon=None, capture=False, exec_result=False,
           stop=False, anon_context=False, loader_context=False, timer_roots=False, file_ops=False,
-          pages=None, edge=None, file_profile="mknod", snapcall=None, importer=None, import_request=False, import_block_size=False, launch=None, fault=None, callback=False, framecall=None, frame_observe=False, ready=None, early=None, entry=None, compact_fetch=False, imagecall=None, memory=None, early_start=None, wide=None, block12=None, block14=None, pipeline=None, deep=None, flow=None, faultcall=None, ingress=None, bootstrap=None, records=False, initialize=False, spans=False, pmm=False, block_pmm=False, arguments=False, stubs=False, direct_traps=False, vector=None, framevector=None, stopvector=None, haltstop=None, faultgate=None, framepair=None, direct=False, bootpair=None, boottail=None, bootroot=None, bootview=None, start32=None, trapbank=None, layout=None, constructors=False, haltframe=None, frametail=None, captureview=None, native_callback=False):
+          pages=None, edge=None, file_profile="mknod", snapcall=None, importer=None, import_request=False, import_block_size=False, launch=None, fault=None, callback=False, framecall=None, frame_observe=False, ready=None, early=None, entry=None, compact_fetch=False, imagecall=None, memory=None, early_start=None, wide=None, block12=None, block14=None, pipeline=None, deep=None, flow=None, faultcall=None, ingress=None, bootstrap=None, records=False, initialize=False, spans=False, pmm=False, block_pmm=False, block_memory=False, arguments=False, stubs=False, direct_traps=False, vector=None, framevector=None, stopvector=None, haltstop=None, faultgate=None, framepair=None, direct=False, bootpair=None, boottail=None, bootroot=None, bootview=None, start32=None, trapbank=None, layout=None, constructors=False, haltframe=None, frametail=None, captureview=None, native_callback=False):
     require(importer is None or exec_result, "combined import needs --exec-result")
     require(snapcall is None or (snapshot and descriptor and extended),
             "Snap-call requires the extended snapshot and descriptor profile")
@@ -108,7 +108,7 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
                       file_ops_compiler=(edge or disjoint) if file_ops else None, pages_compiler=pages,
                       file_profile=file_profile, snapcall_compiler=snapcall, import_compiler=importer, import_request=import_request,
                       import_block_size=import_block_size, compact_fetch=compact_fetch, launch_compiler=launch, fault_compiler=fault, faultcall_compiler=faultcall, stopvector_compiler=stopvector, haltstop_compiler=haltstop, faultgate_compiler=faultgate,
-                      callback_compiler=disjoint if callback else None, ingress_compiler=ingress, framevector_compiler=framevector, framepair_compiler=framepair, haltframe_compiler=haltframe, frametail_compiler=frametail, captureview_compiler=captureview, native_callback=native_callback, direct_frame=direct, bootstrap_compiler=bootstrap, boot_records=records, early_records=initialize, ownership_spans=spans, compact_pmm=pmm, block_pmm=block_pmm, boot_arguments=arguments, trap_stubs=stubs, direct_traps=direct_traps, framecall_compiler=framecall,
+                      callback_compiler=disjoint if callback else None, ingress_compiler=ingress, framevector_compiler=framevector, framepair_compiler=framepair, haltframe_compiler=haltframe, frametail_compiler=frametail, captureview_compiler=captureview, native_callback=native_callback, direct_frame=direct, bootstrap_compiler=bootstrap, boot_records=records, early_records=initialize, ownership_spans=spans, compact_pmm=pmm, block_pmm=block_pmm, block_memory=block_memory, boot_arguments=arguments, trap_stubs=stubs, direct_traps=direct_traps, framecall_compiler=framecall,
                       frame_observe=frame_observe, ready_compiler=ready, admit_compiler=early,
                       entry_compiler=entry, image_compiler=imagecall, compact_memory_compiler=memory, early_compiler=early_start, compact12_compiler=wide, block12_compiler=block12, block14_compiler=block14, pipeline_compiler=pipeline, compact14_compiler=deep, bootflow_compiler=flow, bootvector_compiler=vector, bootpair_compiler=bootpair, boottail_compiler=boottail, bootroot_compiler=bootroot, bootview_compiler=bootview, start32_compiler=start32, trapbank_compiler=trapbank, bootdata_compiler=layout, native_constructors=constructors)
     extras = int(timer is not None) + int(descriptor is not None) + int(snapshot) + int(anon is not None)
@@ -180,6 +180,7 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
             and ("pages_loader" in link) == (pages is not None)
             and ("stop_outcome" in link) == stop
             and (not stop or link["stop_outcome"]["observer_linked"] == (not omit_observer))
+            and ("block12_memory" in link.get("capture_admit", {})) == block_memory
             and ("capture_admit" in link) == capture and ("exec_result" in link) == exec_result
             and ("file_operations" in link) == file_ops
             and ("metadata" in link.get("file_operations", {})) == metadata
@@ -255,6 +256,12 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
         objects.insert(-1, image / "anon-stack.o")
     if capture:
         objects.insert(-1, image / "capture-admit.o")
+        if block_memory:
+            import disk_init_block_memory as admitted
+            require(link["capture_admit"]["block12_memory"] == admitted.evidence(), "boot memory identity")
+            for i, slot in enumerate(admitted.SLOTS):
+                admitted.checked_object(image, i)
+                objects[slot] = image / ("boot-memory-" + admitted.KINDS[i] + ".o")
     if exec_result:
         objects.insert(-1, image / ("import-exec.o" if importer else "exec-result.o"))
     if loader_context:
@@ -336,6 +343,7 @@ if __name__ == "__main__":
     parser.add_argument("--direct-traps", action="store_true", help="transfer all 256 trap vectors directly to the HIA stop entry")
     parser.add_argument("--trap-stubs", action="store_true", help="use HIA-generated x86 trap vectors")
     parser.add_argument("--boot-arguments", action="store_true", help="link all sixteen boot arguments computed by HIA")
+    parser.add_argument("--block-memory", action="store_true", help="reuse firmware memory frames")
     parser.add_argument("--block-pmm", action="store_true", help="reuse physical memory provider frame slots")
     parser.add_argument("--compact-pmm", action="store_true", help="use compact discovery, PMM and physical page allocation")
     parser.add_argument("--ownership-spans", action="store_true", help="use the bounded HIA page ownership scanner")
@@ -388,5 +396,5 @@ if __name__ == "__main__":
                            file_profile=args.file_profile, edge=args.edge_compiler, snapcall=args.snapcall_compiler, importer=args.import_compiler,
                            import_request=args.import_request, import_block_size=args.import_block_size,
                            launch=args.launch_compiler, fault=args.fault_compiler, faultcall=args.faultcall_compiler, stopvector=args.stopvector_compiler, haltstop=args.haltstop_compiler, faultgate=args.faultgate_compiler, callback=args.callback_exit,
-                           initialize=args.early_records, spans=args.ownership_spans, pmm=args.compact_pmm, block_pmm=args.block_pmm, arguments=args.boot_arguments, stubs=args.trap_stubs, direct_traps=args.direct_traps, vector=args.bootvector_compiler, bootpair=args.bootpair_compiler, boottail=args.boottail_compiler, bootroot=args.bootroot_compiler, bootview=args.bootview_compiler, start32=args.start32_compiler, trapbank=args.trapbank_compiler, layout=args.bootdata_compiler, constructors=args.native_constructors, records=args.boot_records, bootstrap=args.bootstrap_compiler, ingress=args.ingress_compiler, framevector=args.framevector_compiler, framepair=args.framepair_compiler, haltframe=args.haltframe_compiler, frametail=args.frametail_compiler, captureview=args.captureview_compiler, native_callback=args.native_callback, direct=args.direct_frame, framecall=args.framecall_compiler, frame_observe=args.frame_observe, ready=args.ready_compiler,
+                           initialize=args.early_records, spans=args.ownership_spans, pmm=args.compact_pmm, block_pmm=args.block_pmm, block_memory=args.block_memory, arguments=args.boot_arguments, stubs=args.trap_stubs, direct_traps=args.direct_traps, vector=args.bootvector_compiler, bootpair=args.bootpair_compiler, boottail=args.boottail_compiler, bootroot=args.bootroot_compiler, bootview=args.bootview_compiler, start32=args.start32_compiler, trapbank=args.trapbank_compiler, layout=args.bootdata_compiler, constructors=args.native_constructors, records=args.boot_records, bootstrap=args.bootstrap_compiler, ingress=args.ingress_compiler, framevector=args.framevector_compiler, framepair=args.framepair_compiler, haltframe=args.haltframe_compiler, frametail=args.frametail_compiler, captureview=args.captureview_compiler, native_callback=args.native_callback, direct=args.direct_frame, framecall=args.framecall_compiler, frame_observe=args.frame_observe, ready=args.ready_compiler,
                            early=args.admit_compiler, entry=args.entry_compiler, compact_fetch=args.compact_fetch, imagecall=args.image_compiler, memory=args.compact_memory_compiler, early_start=args.early_compiler, wide=args.compact12_compiler, block12=args.block12_compiler, block14=args.block14_compiler, pipeline=args.pipeline_compiler, deep=args.compact14_compiler, flow=args.bootflow_compiler)["link"], sort_keys=True))

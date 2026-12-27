@@ -3,6 +3,7 @@
 """Negative controls on an already executed boot-observation campaign."""
 import argparse
 import json
+import re
 import tarfile
 import struct
 from copy import deepcopy
@@ -1661,7 +1662,8 @@ def controls(args):
             trace = self.trace
             rows = list(guest.TRACE.finditer(trace))
             i = next(i for i, row in enumerate(rows) if row[6] == guest.CAPTURE)
-            start, provider, done, leave = [row.start() for row in rows[i:i + 4]]
+            done_index = i + 2 + len(guest.boot_memory_trace(self.symbols, 0, 0, "pc"))
+            start, provider, done, leave = [rows[j].start() for j in (i, i + 1, done_index, done_index + 1)]
             mutations = [
                 trace[:start] + trace[provider:],
                 trace[:provider] + trace[done:],
@@ -1851,7 +1853,7 @@ def controls(args):
                 return
             for board in ("pc", "q35"):
                 command = guest.strict_json((args.output / (board + "-dynamic") / "command.json").read_bytes())
-                shift = 2 if "block14_ownership" in s else 3
+                shift = 4 if "memory_owner_private" in s else 2 if "block14_ownership" in s else 3
                 self.assertEqual(command[command.index("-icount") + 1], f"shift={shift},align=off,sleep=on")
             import disk_init_block12 as blocks
             report = guest.strict_json((args.build / "report.json").read_bytes())
@@ -2618,6 +2620,66 @@ def controls(args):
                         guest.check_trace(changed, self.symbols, "dynamic")
             with self.assertRaises(ValueError):
                 guest.check_trace(self.trace, self.symbols, "bad-magic")
+
+        def test_block_memory(self):
+            s = self.symbols
+            if "memory_owner_private" not in s:
+                return
+            import disk_init_block_memory as memory
+            report = guest.strict_json((args.build / "report.json").read_bytes())
+            component = report["capture_admit"]
+            sites = memory.bind(args.build, self.image, s, component)
+            self.assertEqual(sites, {key: s[key] for key in sites})
+            for i, kind in enumerate(memory.KINDS):
+                raw = memory.checked_object(args.build, i)
+                old = (args.build / "native" / memory.ARCHIVE[i]).read_bytes()
+                prefix = args.build / ("boot-memory-" + kind)
+                prior = prefix.with_suffix(".compact.o").read_bytes()
+                proof = guest.strict_json(prefix.with_suffix(".json").read_bytes())
+                self.assertEqual(proof, memory.compare(i, old, prior, raw))
+                for field in component["block12_memory"]["providers"][kind]:
+                    wrong = deepcopy(component)
+                    wrong["block12_memory"]["providers"][kind][field] = 0
+                    with self.subTest(kind=kind, field=field), self.assertRaises(ValueError):
+                        memory.bind(args.build, self.image, s, wrong)
+                wrong = deepcopy(component)
+                wrong["admitted_object_sha256"][i + 1] = memory.pins("archived_sha256")[i]
+                with self.subTest(admitted=kind), self.assertRaises(ValueError):
+                    memory.bind(args.build, self.image, s, wrong)
+            for key, address in sites.items():
+                for offset in (-5, -1) if key.endswith("_return") else (0, 7):
+                    image = deepcopy(self.image)
+                    section = image["sections"][".text"]
+                    data = bytearray(section["data"])
+                    data[address + offset - section["address"]] ^= 1
+                    section["data"] = bytes(data)
+                    with self.subTest(key=key, offset=offset), self.assertRaises(ValueError):
+                        memory.bind(args.build, image, s, component)
+            for board, case in (("pc", "dynamic"), ("q35", "low-admit")):
+                folder = args.output / (board + "-" + case)
+                if not folder.exists():
+                    continue
+                data = (folder / "trace.log").read_text()
+                markers = list(guest.TRACE.finditer(data))
+                addresses = {*sites.values(), *(s[k] for k in memory.SYMBOLS[1:])}
+                targets = [i for i, m in enumerate(markers) if int(m[3], 16) in addresses]
+                self.assertEqual(len(targets), 62 if case == "low-admit" else 66)
+                for i in targets:
+                    a, b = markers[i].start(), markers[i+1].start()
+                    with self.subTest(board=board, memory_boundary=i), self.assertRaises(ValueError):
+                        guest.check_trace(data[:a] + data[b:], s, case, board=board)
+                    if markers[i][6] in memory.SYMBOLS[1:]:
+                        text = data[a:b]
+                        address = int(markers[i][3], 16)
+                        # Both public entry and the private return carry the
+                        # public symbol. R9 is live only at the call boundary.
+                        entry = address in {s[k] for k in memory.SYMBOLS[1:]}
+                        register = "R9 " if entry else "RAX"
+                        field = re.search(register + r"=(\w{16})", text)
+                        self.assertIsNotNone(field)
+                        changed = text[:field.start(1)] + f"{int(field[1], 16) ^ 1:016x}" + text[field.end(1):]
+                        with self.subTest(board=board, memory_register=register, site=i), self.assertRaises(ValueError):
+                            guest.check_trace(data[:a] + changed + data[b:], s, case, board=board)
 
         def test_block_pmm(self):
             s = self.symbols

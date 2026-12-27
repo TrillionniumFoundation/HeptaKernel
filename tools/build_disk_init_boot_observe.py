@@ -351,7 +351,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
           snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, compact_fetch=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False,
-          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None, frametail_compiler=None, faultgate_compiler=None, direct_traps=False, captureview_compiler=None, native_callback=False, bootroot_compiler=None, start32_compiler=None, trapbank_compiler=None, bootdata_compiler=None, native_constructors=False, bootview_compiler=None, block12_compiler=None, block_pmm=False, block14_compiler=None):
+          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None, frametail_compiler=None, faultgate_compiler=None, direct_traps=False, captureview_compiler=None, native_callback=False, bootroot_compiler=None, start32_compiler=None, trapbank_compiler=None, bootdata_compiler=None, native_constructors=False, bootview_compiler=None, block12_compiler=None, block_pmm=False, block14_compiler=None, block_memory=False):
     import disk_init_boot_view as view
     bootview = bootview_compiler is not None
     require(not bootview or bootroot_compiler is None, "--bootview-compiler replaces --bootroot-compiler")
@@ -474,6 +474,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     compact12 = compact12_compiler is not None
     block12 = block12_compiler is not None
     require(not block12 or compact12, "--block12-compiler requires --compact12-compiler")
+    require(type(block_memory) is bool and (not block_memory or (block12 and capture_admit)),
+            "--block-memory requires --block12-compiler and --capture-compiler")
     require(type(compact_pmm) is bool and (not compact_pmm or compact12),
             "--compact-pmm requires --compact12-compiler")
     require(type(block_pmm) is bool and (not block_pmm or (compact_pmm and block12)),
@@ -623,7 +625,11 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         import disk_init_capture_admit as capture
         caller = capture.compose(caller)
         capture_object, admission, capture_info = capture.compile_capture(
-            output, capture_compiler, core_compiler, objects, base)
+            output, capture_compiler, core_compiler, objects, base,
+            compact12_compiler=compact12_compiler if block_memory else None,
+            block12_compiler=block12_compiler if block_memory else None)
+        if block_memory:
+            import disk_init_block_memory as boot_memory
     if exec_result:
         import disk_init_exec_result as execute
         caller = execute.compose(caller)
@@ -869,6 +875,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             expected = exec_info["block12_import" if block12 else "compact12_import" if compact12 else "block_size"]["object_sha256"]
         if index in (27, 60) and compact14:
             expected = parser_digest if index == 27 else ownership_digest
+        if block_memory and index in boot_memory.SLOTS:
+            expected = boot_memory.pins()[boot_memory.SLOTS.index(index)]
         if compact_pmm and index in pmm.SLOTS:
             expected = pmm_pins[pmm.SLOTS.index(index)]
         if index == 56 and compact12:
@@ -1406,6 +1414,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 digest(capture_compiler) == capture_info["compiler_sha256"] and
                 digest(core_compiler) == capture_info["core_sha256"] and
                 digest(capture_object) == capture_info["object_sha256"], "capture inputs changed")
+        if block_memory:
+            require(all(name in functions for name in boot_memory.SYMBOLS), "unreachable boot memory provider")
+            for candidate in images:
+                boot_memory.bind(output, candidate, symbols, capture_info)
         report["capture_admit"] = dict(capture_info, bytes_including_call=functions[capture.SYMBOL] + 8)
     if descriptor_admit:
         require(early.contract.SYMBOL in functions and tables.SYMBOL in functions and
@@ -1583,6 +1595,7 @@ if __name__ == "__main__":
     parser.add_argument("--ownership-spans", action="store_true", help="reduce peak anonymous ownership scan stack")
     parser.add_argument("--block14-compiler", type=Path, help="reuse parser and ownership block slots")
     parser.add_argument("--compact14-compiler", type=Path, help="compact ext2 parser and VM ownership checker")
+    parser.add_argument("--block-memory", action="store_true", help="reuse HIA block slots for boot memory admission")
     parser.add_argument("--block-pmm", action="store_true", help="reuse block slots in three PMM providers")
     parser.add_argument("--compact-pmm", action="store_true", help="use compact12 discovery, PMM and page allocation")
     parser.add_argument("--block12-compiler", type=Path, help="reuse block-local slots in import and memory claim")
@@ -1677,6 +1690,6 @@ if __name__ == "__main__":
                            bootstrap_compiler=args.bootstrap_compiler, boot_records=args.boot_records,
                            boot_arguments=args.boot_arguments, trap_stubs=args.trap_stubs,
                            early_records=args.early_records, ownership_spans=args.ownership_spans, compact_pmm=args.compact_pmm,
-                           block_pmm=args.block_pmm,
+                           block_pmm=args.block_pmm, block_memory=args.block_memory,
                            callback_compiler=args.callback_compiler, ingress_compiler=args.ingress_compiler,
                            framecall_compiler=args.framecall_compiler, frame_observe=args.frame_observe), sort_keys=True))

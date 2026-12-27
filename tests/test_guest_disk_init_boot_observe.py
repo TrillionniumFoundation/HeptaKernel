@@ -764,7 +764,56 @@ def anon_observations(read, symbols, state, entered):
     return page
 
 
-def capture_trace(s, low=False):
+def boot_memory_trace(s, before, status, board):
+    if "memory_owner_private" not in s:
+        return []
+    import disk_init_block_memory as memory
+    work, end = s["boot_work"], s["__kernel_end"]
+    # The two boards expose seven and nine 24-byte Multiboot records.
+    size = {"pc": 168, "q35": 216}[board]
+
+    def private(i, caller, result):
+        name = "memory_" + memory.KINDS[i] + "_private"
+        return [
+            ("", dict(RIP=s[name], RSP=caller - 88, RBP=caller - 16, RDI=caller - 80, RSI=caller - 32)),
+            (memory.SYMBOLS[i], dict(RIP=s[name + "_return"], RSP=caller - 80, RBP=caller - 16, RAX=result)),
+        ]
+
+    def call(i, caller, result, arguments):
+        symbol = memory.SYMBOLS[i]
+        first, last = private(i, caller, result)
+        regs = dict(zip(("RDI", "RSI", "RDX", "RCX", "R8", "R9"), arguments, strict=True))
+        return [(symbol, dict(RIP=s[symbol], RSP=caller - 8, CR3=s["pml4"], **regs)),
+                first, last, ("", dict(RIP=s["memory_" + memory.KINDS[i] + "_return"],
+                                       RSP=caller, RAX=result))]
+
+    enter, leave = private(0, before, status)
+    owner = before - (80 + 528)
+    rows = call(1, owner, status, (0, 1048576, end, 0x5DF000 - end, work, 16384))
+    stage = owner - (80 + 400)
+    body = []
+    for output in (3072, size):
+        body.extend(call(2, stage - (464 + 496 + 448), 0,
+                         (work + 160, size + 32, work + 3776, 24, work + 3800, output)))
+
+    def region(debt, result=0):
+        body.extend(call(3, stage - (debt + 608 + 464), result,
+                         (work + 6872, size + 24, work + 9968, 16, work + 11072, 16)))
+
+    region(352)  # Extra RAM
+    for _ in range(4):
+        region(624)  # Loader metadata
+    for index in range(4):
+        # The 12 MiB map refuses the last critical range before reservation.
+        refused = index == 3 and status == ENOMEM
+        region(416, 5 if refused else 0)
+        if not refused:
+            body.extend(call(4, stage - (416 + 720 + 464), 0,
+                             (work + 9984, 48, work + 11056, 16, work + 11072, 16)))
+    return [enter, *rows[:2], *body, *rows[2:], leave]
+
+
+def capture_trace(s, low=False, *, board="pc"):
     top, end = early_top(s) - (1440 if EARLY in s else 0), s["__kernel_end"]
     # The public wrapper occupies 128 bytes and the private body 1,232.
     before = top - 1360
@@ -773,6 +822,7 @@ def capture_trace(s, low=False):
     rows = [
         (CAPTURE, dict(RIP=s[CAPTURE], RSP=top - 8, **arguments)),
         (ADMIT, dict(RIP=s[ADMIT], RSP=before - 8, **arguments)),
+        *boot_memory_trace(s, before, status, board),
         ("", dict(RIP=s["capture_provider_return"], RSP=before, RAX=status)),
         ("", dict(RIP=s["early_capture_return" if EARLY in s else "memory_call_return"], RSP=top, RAX=status)),
     ]
@@ -1332,7 +1382,16 @@ def trace_points(symbols, case=None):
         startup = list(dict.fromkeys(startup))
     points.extend(startup)
     if CAPTURE in symbols:
-        points.extend(expected["RIP"] for _, expected in capture_trace(symbols))
+        capture = [row["RIP"] for _, row in capture_trace(symbols)]
+        if "memory_owner_private" in symbols:
+            import disk_init_block_memory as memory
+            for i, count in ((2, 2), (3, 9), (4, 4)):
+                prefix = "memory_" + memory.KINDS[i]
+                for name in (memory.SYMBOLS[i], prefix + "_private", prefix + "_private_return", prefix + "_return"):
+                    require(capture.count(symbols[name]) == count, "memory admission call count differs")
+            require(len(capture) - len(set(capture)) == 48, "memory admission sites overlap")
+            capture = list(dict.fromkeys(capture))
+        points.extend(capture)
     elif case in LOW_MEMORY or PHASE in symbols:
         points.extend((symbols[ADMIT], symbols["memory_call_return"]))
     if HANDOFF in symbols:
@@ -1405,7 +1464,7 @@ def check_trace(text, symbols, case, *, stack_page=None, board="pc"):
         if event == 4 and EXEC in symbols:
             continue
         if event == 0 and CAPTURE in symbols:
-            boundaries.extend(capture_trace(symbols, case == "low-admit"))
+            boundaries.extend(capture_trace(symbols, case == "low-admit", board=board))
             continue
         if event == 2 and (LOADER in symbols or PAGES_LOADER in symbols):
             boundaries.extend(loader_trace(symbols))
@@ -1578,6 +1637,10 @@ def command(qemu, board, kernel, folder, symbols, fd, case=None):
             # Preserve all CPU trace rows across the paired block providers.
             # The PC exit path repeats a row at shifts 3 and 4 in the six-object build.
             shift = 2
+        if "memory_owner_private" in symbols:
+            # At shift 3 the PC clock stops immediately before the second
+            # Multiboot map invocation. Pin both boards to the same rate.
+            shift = 4
         args += ["-icount", f"shift={shift},align=off,sleep=on"]
     return args
 
@@ -2671,6 +2734,14 @@ def checked_symbols(build):
         offset, _, addend = struct.unpack("<QQq", body["sections"][".rela.text"]["data"])
         require(addend == -4, "admission displacement differs")
         symbols["capture_provider_return"] = origin + offset + 4
+        local = "block12_memory" in component
+        require(local == (build / "boot-memory-admit.o").is_file() and (not local or block_claim),
+                "incomplete boot memory group")
+        if local:
+            import disk_init_block_memory as memory
+            sites = memory.bind(build, elf(kernel.read_bytes()), symbols, component)
+            require(not set(sites).intersection(symbols), "memory markers shadow linked symbols")
+            symbols.update(sites)
     require((EXEC in symbols) == executed and ("boot_observe_refusal_call" in symbols) != executed,
             "exec profile mismatch")
     if executed:

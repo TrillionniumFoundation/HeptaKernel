@@ -15,7 +15,7 @@ PROVIDER = "native_disk_init_memory_admit"
 OBJECT_INDICES = (80, 45, 46, 47, 48)
 
 
-def compile_capture(output, compiler, core, objects, baseline):
+def compile_capture(output, compiler, core, objects, baseline, *, compact12_compiler=None, block12_compiler=None):
     compiler, core = compiler.resolve(strict=True), core.resolve(strict=True)
     check_compiler(compiler, PROFILE)
     check_compiler(core, CORE)
@@ -27,6 +27,16 @@ def compile_capture(output, compiler, core, objects, baseline):
     obj.write_bytes(raw)
     paths = [obj, *(objects[i] for i in OBJECT_INDICES)]
     hashes = [digest(obj), *(baseline["sealed_inputs"]["object_sha256"][i] for i in OBJECT_INDICES)]
+    require((compact12_compiler is None) == (block12_compiler is None), "incomplete boot memory compilers")
+    if block12_compiler is not None:
+        import disk_init_block_memory as memory
+        require(memory.SLOTS == OBJECT_INDICES and memory.SYMBOLS[0] == PROVIDER and
+                hashes[1:] == list(memory.pins("archived_sha256")), "boot memory slot order differs")
+        group = memory.compile_group(output, compact12_compiler, block12_compiler, paths[1:])
+        for index, path in zip(OBJECT_INDICES, group, strict=True):
+            objects[index] = path
+        paths[1:] = group
+        hashes[1:] = memory.pins()
     directory = output / "capture-admission"
     directory.mkdir()
     graph = admission.admit_and_link(core, directory, paths, exported=SYMBOL,
@@ -41,6 +51,8 @@ def compile_capture(output, compiler, core, objects, baseline):
     info = dict(source_sha256=sha256(data).hexdigest(), object_sha256=hashes[0],
                 compiler_sha256=digest(compiler), core_sha256=digest(core), admitted_object_sha256=hashes,
                 admitted_records=gate["records"], admitted_relocations=gate["relocations"])
+    if block12_compiler is not None:
+        info["block12_memory"] = memory.evidence()
     return obj, graph, info
 
 
