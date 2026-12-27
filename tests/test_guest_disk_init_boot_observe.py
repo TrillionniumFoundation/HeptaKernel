@@ -64,7 +64,28 @@ PUBLISH_EXIT = "native_disk_init_exit_publish"
 FINISH = "native_disk_init_callback_finish"
 RESUME = "getpid-exit"
 EXIT_CASES = ("exit", RESUME)
-USER_CASES = (*EXIT_CASES, "ud2")
+REGISTER_FAULT = "ud2-registers"
+FAULT_CASES = ("ud2", REGISTER_FAULT)
+USER_CASES = (*EXIT_CASES, *FAULT_CASES)
+
+# MOVABS register numbering and the final memory order are independent
+# oracles. RSP stays on the user stack selected by the loader.
+GPR_NUMBERS = ("RAX", "RCX", "RDX", "RBX", "RSP", "RBP", "RSI", "RDI",
+               *(f"R{i}" for i in range(8, 16)))
+FAULT_SLOTS = (*(f"R{i}" for i in range(15, 7, -1)), "RBP", "RDI", "RSI", "RDX", "RCX", "RBX", "RAX")
+
+
+def fault_gprs(case):
+    return {name: (0xA180709004030201 | (number << 48)) if case == REGISTER_FAULT else 0
+            for number, name in enumerate(GPR_NUMBERS) if name != "RSP"}
+
+
+def register_stimulus():
+    values = fault_gprs(REGISTER_FAULT)
+    return b"".join(struct.pack("<BBQ", 0x48 + (i >> 3), 0xb8 + (i & 7), values[name])
+                    for i, name in enumerate(GPR_NUMBERS) if name in values) + bytes.fromhex("0f0b")
+
+
 PHASE = "boot_resources_owns_phase"
 HANDOFF = "native_disk_init_timer_handoff"
 READY = "native_disk_init_prepare_user"
@@ -117,11 +138,13 @@ EXPECTED = {"exit": (16, 0), "ud2": (15, 6 << 32), "bad-magic": (7, 2), "dynamic
 
 def stimulus(case):
     # exit(42), followed by UD2 if the guest ever returns.
-    code = bytes.fromhex("0f0b" if case == "ud2" else "bf 2a000000 b8 3c000000 0f05 0f0b")
+    code = bytes.fromhex("0f0b" if case in FAULT_CASES else "bf 2a000000 b8 3c000000 0f05 0f0b")
     if case == RESUME:
         # getpid(), then exit(42) iff the restored userspace frame carries PID 1.
         # Any other result skips the 12-byte exit sequence and reaches UD2.
         code = bytes.fromhex("b8 27000000 0f05 4883f801 750c") + code
+    if case == REGISTER_FAULT:
+        code = register_stimulus()
     program = bytearray(init_elf(code))
     if case == "bad-magic":
         program[0] = 0
@@ -860,6 +883,8 @@ def terminal_status(case):
         return 5, ENOENT
     if case == MISSING_VFS:
         return 4, ENOENT
+    if case == REGISTER_FAULT:
+        return EXPECTED["ud2"]
     return EXPECTED["exit" if case == RESUME else case]
 
 
@@ -954,7 +979,7 @@ def check_frame_inputs(s, case, words):
 def callback_argument_samples(s, case):
     if HALTSTOP in s and case not in EXIT_CASES:
         import disk_init_entry_vectors as vectors
-        frame = s["fault_top"] - 208 if case == "ud2" else 0
+        frame = s["fault_top"] - 208 if case in FAULT_CASES else 0
         before = frame or s["boot_top"]
         # Both original input scalars and all four view words stay live.
         yield before - 144, [*vectors.stop_values(s), 0 if frame else terminal_status(case)[1]]
@@ -1096,13 +1121,15 @@ def callback_exit_trace(s):
     ])
 
 
-def trap_trace(s):
+def trap_trace(s, case="ud2"):
     # UD2 enters IST1 from CPL3. The processor deposits five 64-bit
     # words. The vector stub supplies the missing error and the vector.
     controls = dict(CR0=0x80010011, CR2=0, CR3=s["pml4"], CR4=0x20)
+    if case == REGISTER_FAULT:
+        controls.update(fault_gprs(case))
     stub, top = s["trap_6"], s["fault_top"]
     rows = [("", dict(RIP=stub, RSP=top - 40, **controls))]
-    if "ud2" in s.get("_trace_one_instruction", ()):
+    if case in s.get("_trace_one_instruction", ()):
         # With a contiguous trap filter, single-instruction TCG also
         # reports the second push and the near jump. Verify both stacks.
         rows.extend([("", dict(RIP=stub + 2, RSP=top - 48, **controls)),
@@ -1132,9 +1159,10 @@ def fault_trace(s):
     ]
 
 
-def check_fault_record(s, frame, record):
+def check_fault_record(s, frame, record, case="ud2"):
     if fault_gate(s):
-        require(frame[:15] == [0] * 15, "fault gate corrupted GPRs before capture")
+        values = fault_gprs(case)
+        require(frame[:15] == [values[name] for name in FAULT_SLOTS], "fault gate corrupted GPRs before capture")
     require(len(frame) == 22 and record[:22] == frame and
             record[22:] == [0, s["pml4"], 0x80010011, 0x20] + [0] * 6, "fault publication differs")
 
@@ -1146,17 +1174,15 @@ def stop_trace(s, case):
     vector = stop_vector(s)
     shared = shared_fault(s)
     frame = s["fault_top"] - (208 if shared else 176)
-    tag = frame if shared and case == "ud2" else 0
-    before = (frame if case == "ud2" else s["boot_top"]) - (0 if vector else 16)
+    tag = frame if shared and case in FAULT_CASES else 0
+    before = (frame if case in FAULT_CASES else s["boot_top"]) - (0 if vector else 16)
     if HALTSTOP in s:
         import faultcall_contract as contract
         body = contract.private(s)
         state = dict(RSP=before - 608, RBP=before - 160, RAX=0)
         arguments = dict(RSP=before, RDI=s["stop_words"], RAX=0 if tag else diagnostic, RDX=tag)
         if fault_gate(s) and tag:
-            import disk_init_fault_gate as gate
-            # The UD2 fixture traps before the first GPR write in CPL3.
-            incoming = {reg.upper(): 0 for reg in gate.SAVED}
+            incoming = fault_gprs(case)
             incoming.update(RSP=s["fault_top"] - 56, CR3=s["pml4"])
             public = [(STOP, dict(RIP=s[STOP] + delta, **incoming)) for delta in (0, 9)]
         else:
@@ -1340,14 +1366,14 @@ def check_trace(text, symbols, case, *, stack_page=None, board="pc"):
         if case == RESUME:
             boundaries.extend(callback_resume_trace(symbols))
         boundaries.extend(callback_exit_trace(symbols))
-    if TRAP_STUBS in symbols and case == "ud2":
-        boundaries.extend(trap_trace(symbols))
-    if shared_fault(symbols) and case == "ud2":
+    if TRAP_STUBS in symbols and case in FAULT_CASES:
+        boundaries.extend(trap_trace(symbols, case))
+    if shared_fault(symbols) and case in FAULT_CASES:
         stops = stop_trace(symbols, case)
         split = 3 if fault_gate(symbols) else 2 if stop_vector(symbols) else 1
         boundaries.extend([*stops[:split], *fault_trace(symbols), *stops[split:]])
     else:
-        if FAULT_CAPTURE in symbols and case == "ud2":
+        if FAULT_CAPTURE in symbols and case in FAULT_CASES:
             boundaries.extend(fault_trace(symbols))
         if has_stop(symbols) and case not in EXIT_CASES:
             boundaries.extend(stop_trace(symbols, case))
@@ -1397,8 +1423,9 @@ def check_snapshot(case, state, cpu, symbols, record):
         require(state[4:6] == [1 + resumed, resumed] and state[14] == resumed and
                 state[23:26] == [callback_rsp(symbols), symbols["syscall_top"] - 160,
                                  symbols["syscall_top"] - 160 if resumed else 0], "callback publication differs")
-    if case == "ud2":
-        require(record[15:19] == [6, 0, ENTRY, 0x43], "guest fault was not a CPL3 UD2")
+    if case in FAULT_CASES:
+        trap_pc = ENTRY + (150 if case == REGISTER_FAULT else 0)
+        require(record[15:19] == [6, 0, trap_pc, 0x43], "guest fault was not a CPL3 UD2")
     else:
         require(record == [0] * 32, "unexpected fault record")
     if HALTSTOP in symbols:
@@ -1447,6 +1474,8 @@ def command(qemu, board, kernel, folder, symbols, fd, case=None):
         shift = 1 if symbols.get("_trace_two_ns") else 0
         if shared_fault(symbols):
             shift = 4 if TRAP_STUBS in symbols else 1
+            if case == REGISTER_FAULT:
+                shift = symbols.get("_register_shift", shift)
         args += ["-icount", f"shift={shift},align=off,sleep=on"]
     return args
 
@@ -1473,7 +1502,7 @@ def replay(row, qemu, kernel, symbols, output, board, case):
         terminal_commands += len(list(boot_record_samples(symbols, entered=case in USER_CASES)))
     if BOOT_TABLES in symbols:
         terminal_commands += len(initial_table_samples(symbols))
-    terminal_commands += FAULT_CAPTURE in symbols and case == "ud2"
+    terminal_commands += FAULT_CAPTURE in symbols and case in FAULT_CASES
     terminal_commands += HANDOFF in symbols
     terminal_commands += 2 * (DESCRIPTOR in symbols)
     terminal_commands += (SNAPSHOT in symbols or SNAPSHOT_VIEWS in symbols)
@@ -1569,9 +1598,9 @@ def replay(row, qemu, kernel, symbols, output, board, case):
         require(physical_words(read, monitor(activation[-1], read))[1:3] == state[27:29] == [42, 60],
                 "terminal publication differs from process root")
         activation = activation[:-1]
-    if FAULT_CAPTURE in symbols and case == "ud2":
+    if FAULT_CAPTURE in symbols and case in FAULT_CASES:
         read = f"xp /22gx 0x{symbols['fault_top'] - 176:x}"
-        check_fault_record(symbols, physical_words(read, monitor(activation[-1], read)), record)
+        check_fault_record(symbols, physical_words(read, monitor(activation[-1], read)), record, case)
         activation = activation[:-1]
     if ACTIVATE in symbols or RESOURCES in symbols:
         reads = f"xp /4gx 0x{symbols['paging_reload_state']:x}"
@@ -1721,7 +1750,7 @@ def guest(qemu, kernel, symbols, output, board, case):
             monitor.physical(symbols["stop_report_state"], 2)
         if CALLBACK_EXIT in symbols and case in EXIT_CASES:
             monitor.physical(symbols["process_state"], 4)
-        if FAULT_CAPTURE in symbols and case == "ud2":
+        if FAULT_CAPTURE in symbols and case in FAULT_CASES:
             monitor.physical(symbols["fault_top"] - 176, 22)
         if "callback_recovery_slot" in symbols:
             check_frame_inputs(symbols, case, monitor.physical(symbols["callback_frame_input"], 3))
@@ -2562,6 +2591,10 @@ def checked_symbols(build):
         # Q35 exit can log the same entry block on both sides of a TCG refill.
         # Keep every boundary check, including the raw trace count.
         symbols["_trace_one_instruction"] = ("exit",)
+    if ("fault_gate" in report and "direct_target" not in report.get("trap_stubs", {})
+            and report.get("file_operations", {}).get("profile") == "msg_info"):
+        # Avoid crossing a TCG budget refill during the register probe.
+        symbols["_register_shift"] = 3
     return kernel, report, symbols
 
 
@@ -2573,6 +2606,8 @@ def main():
     parser.add_argument("--replay", action="store_true", help="check saved files without launching guests")
     parser.add_argument("--resource-refusals", action="store_true",
                         help="also boot with insufficient admission and first-claim RAM")
+    parser.add_argument("--fault-registers-only", action="store_true",
+                        help="run the two distinct-GPR UD2 cases on the IST1 gate")
     args = parser.parse_args()
     output = args.output.resolve()
     build = args.build.resolve()
@@ -2590,6 +2625,10 @@ def main():
         cases += [(board, MISSING) for board in ("pc", "q35")]
     if IMPORT_COPY in symbols:
         cases += [(board, MISSING_VFS) for board in ("pc", "q35")]
+    if args.fault_registers_only:
+        require(fault_gate(symbols) and not args.resource_refusals,
+                "the GPR-only run requires the IST1 gate and excludes resource refusals")
+        cases = [(board, REGISTER_FAULT) for board in ("pc", "q35")]
     if args.replay:
         saved = strict_json((output / "report.json").read_bytes())
         rows = [replay(row, qemu, kernel, symbols, output, board, case)
@@ -2611,9 +2650,10 @@ def main():
                   cases=rows, full_linux_acceptance="HOLD")
     if TRAP_STUBS in symbols:
         # The jump to fatal_trap is an exception path, outside the call count.
-        entries = sum(case == "ud2" for _, case in cases)
+        entries = sum(case in FAULT_CASES for _, case in cases)
         result["trap_entries"] = entries
-        result["native_calls"] -= entries * (len(trap_trace(symbols)) // 2)
+        result["native_calls"] -= sum(len(trap_trace(symbols, case)) // 2
+                                      for _, case in cases if case in FAULT_CASES)
     if DIRECT_FRAME in symbols or FRAMETAIL in symbols:
         # The resume epilogue and its return to native capture are two
         # extra CPU boundaries, with no additional call in the guest.

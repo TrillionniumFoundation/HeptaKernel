@@ -53,3 +53,23 @@ and obsolete fatal-status handler. The assembly jump from the trap
 stubs, the boot and callback entry jumps, and other architecture setup
 still remain. One synchronous CPL3 vector cannot establish coverage of
 all exceptions or asynchronous interrupt nesting.
+
+## Distinct-register fault test
+
+Run the following additional PC and Q35 cases against the same kernel.
+Use a separate directory to preserve the ordinary campaign.
+
+```sh
+set -- --build "$BUILD" --qemu "$QEMU" --output "$REG_OUTPUT"
+python3 -I -S -B tests/test_guest_disk_init_boot_observe.py "$@" --fault-registers-only
+python3 -I -S -B tests/test_guest_disk_init_boot_observe.py "$@" --fault-registers-only --replay
+python3 -I -S -B tests/test_disk_init_fault_register_controls.py "$@"
+```
+
+The CPL3 fixture loads distinct 64-bit values into all 15 non-stack
+GPRs before UD2. Their high bits make truncation visible. Checks cover
+the vector stub, shared jump, native entry and IST1 branch. The raw
+22-word frame and its published copy must match the independent memory
+order, the exact fault PC and the original control-register checks.
+The negative tests alter each observed GPR and swap every pair of
+saved slots in both copies simultaneously.
