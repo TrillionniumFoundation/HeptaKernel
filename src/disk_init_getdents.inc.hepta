@@ -1,0 +1,246 @@
+  listing_ops:bool = call(n) {"function":"getdents_call"}
+  before_listing:bool = bool.or(before_itimer,itimer_ops)
+  claim:bool = bool.or(before_listing,listing_ops)
+
+  listing_request:bool = call(dn) {"function":"getdents_call"}
+  branch listing_request listing(du,dc,dn,id_option) initial(du,dc,dn,id_option,id_arg)
+block listing(dl_u:mutbuf,dl_c:mutbuf,dl_n:u64,dl_fd:u64)
+  listing_rc:u64 = call(dl_u,dl_c,dl_n,dl_fd) {"function":"getdents_apply"}
+  ret(listing_rc)
+block initial(di_u:mutbuf,di_c:mutbuf,di_n:u64,di_o:u64,di_a:u64)
+  rseq_request:bool = call(di_n) {"function":"rseq_call"}
+  branch rseq_request rseq(di_u,di_c,di_a) stack_test(di_u,di_c,di_n,di_o,di_a)
+
+fn getdents_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  legacy:u64 = const() {"value":78}
+  modern:u64 = const() {"value":217}
+  old:bool = compare.eq(n,legacy)
+  new:bool = compare.eq(n,modern)
+  selected:bool = bool.or(old,new)
+  ret(selected)
+end
+fn getdents_apply(u:mutbuf,c:mutbuf,n:u64,fd:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64,fd:u64)
+  inode:u64 = call(c,fd) {"function":"process_file_inode"}
+  two:u64 = const() {"value":2}
+  live:bool = compare.le(inode,two)
+  branch live classify(u,c,n,fd,inode) done(inode)
+block classify(ku:mutbuf,kc:mutbuf,kn:u64,kd:u64,ki:u64)
+  left:usize = const() {"value":119592}
+  right:usize = const() {"value":119600}
+  one:u64 = const() {"value":1}
+  is_first:bool = compare.eq(ki,one)
+  field:usize = select(is_first,left,right)
+  marker:u64 = call(kc,field) {"function":"uc_frame_read_frame"}
+  tag:u64 = const() {"value":1493172224}
+  directory:bool = compare.eq(marker,tag)
+  enotdir:u64 = const() {"value":18446744073709551596}
+  branch directory prepare(ku,kc,kn,kd) done(enotdir)
+block prepare(pu:mutbuf,pc:mutbuf,pn:u64,pd:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  ptr:u64 = call(pc,rsi) {"function":"uc_frame_read_frame"}
+  raw:u64 = call(pc,rdx) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  count:u64 = bit.and(raw,low)
+  origin:u64 = const() {"value":6291456}
+  pos:u64 = int.sub.wrap(ptr,origin)
+  width:u64 = const() {"value":32}
+  table:u64 = const() {"value":70120}
+  relative:u64 = int.mul.wrap(pd,width)
+  index:u64 = int.add.wrap(table,relative)
+  record:usize = int.cast(index) {"mode":"wrap"}
+  obj:u64 = call(pc,record) {"function":"uc_frame_read_frame"}
+  stride:u64 = const() {"value":48}
+  first:u64 = const() {"value":70464}
+  skip:u64 = int.mul.wrap(obj,stride)
+  address:u64 = int.add.wrap(first,skip)
+  field_at:usize = int.cast(address) {"mode":"wrap"}
+  cursor:u64 = call(pc,field_at) {"function":"uc_frame_read_frame"}
+  number:u64 = const() {"value":217}
+  modern:bool = compare.eq(pn,number)
+  initial:u64 = const() {"value":0}
+  jump list(pu,pc,modern,field_at,cursor,pos,count,initial)
+block list(lu:mutbuf,lc:mutbuf,lm:bool,lf:usize,li:u64,lp:u64,ln:u64,lt:u64)
+  maximum:u64 = const() {"value":12}
+  more:bool = compare.lt(li,maximum)
+  branch more emit(lu,lc,lm,lf,li,lp,ln,lt) done(lt)
+block emit(eu:mutbuf,ec:mutbuf,em:bool,ef:usize,ei:u64,ep:u64,en:u64,et:u64)
+  written:u64 = call(eu,ec,em,ei,ep,en) {"function":"getdents_entry"}
+  limit:u64 = const() {"value":56}
+  success:bool = compare.le(written,limit)
+  none:u64 = const() {"value":0}
+  skipped:bool = compare.eq(written,none)
+  prior:bool = compare.ne(et,none)
+  result:u64 = select(prior,et,written)
+  step:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ei,step)
+  branch skipped list(eu,ec,em,ef,next,ep,en,et) check(eu,ec,em,ef,next,ep,en,et,written,success,result)
+block check(cu:mutbuf,cc:mutbuf,cm:bool,cf:usize,ci:u64,cp:u64,cn:u64,ct:u64,cw:u64,cs:bool,cr:u64)
+  branch cs advance(cu,cc,cm,cf,ci,cp,cn,ct,cw) done(cr)
+block advance(au:mutbuf,ac:mutbuf,am:bool,af:usize,ai:u64,ap:u64,an:u64,at:u64,aw:u64)
+  updated:u32 = call(ac,af,ai) {"function":"uc_frame_write_word"}
+  out:u64 = int.add.wrap(ap,aw)
+  left_count:u64 = int.sub.wrap(an,aw)
+  total:u64 = int.add.wrap(at,aw)
+  jump list(au,ac,am,af,ai,out,left_count,total)
+block done(value:u64)
+  ret(value)
+end
+fn getdents_entry(u:mutbuf,c:mutbuf,modern:bool,index:u64,pos:u64,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,modern:bool,index:u64,pos:u64,count:u64)
+  first:u64 = const() {"value":2}
+  dot:bool = compare.lt(index,first)
+  step:u64 = const() {"value":1}
+  cookie:u64 = int.add.wrap(index,step)
+  slot:u64 = int.sub.wrap(index,first)
+  branch dot synthetic(u,c,modern,pos,count,cookie) ordinary(u,c,modern,pos,count,cookie,slot)
+block synthetic(su:mutbuf,sc:mutbuf,sm:bool,sp:u64,sn:u64,si:u64)
+  root:u64 = const() {"value":11}
+  none:usize = const() {"value":0}
+  directory:u8 = const() {"value":4}
+  jump output(su,sc,sm,sp,sn,si,root,directory,none,si)
+block ordinary(ou:mutbuf,oc:mutbuf,om:bool,op:u64,on:u64,oi:u64,os:u64)
+  width:u64 = const() {"value":48}
+  two:u64 = const() {"value":2}
+  is_file:bool = compare.lt(os,two)
+  files:u64 = const() {"value":65600}
+  directories:u64 = const() {"value":118976}
+  bias:u64 = select(is_file,files,directories)
+  delta:u64 = int.mul.wrap(os,width)
+  absolute:u64 = int.add.wrap(bias,delta)
+  base:usize = int.cast(absolute) {"mode":"wrap"}
+  eight:usize = const() {"value":8}
+  size_at:usize = int.add.wrap(base,eight)
+  name:usize = int.add.wrap(size_at,eight)
+  kind:u64 = call(oc,base) {"function":"uc_frame_read_frame"}
+  size:u64 = call(oc,size_at) {"function":"uc_frame_read_frame"}
+  word:u64 = call(oc,name) {"function":"uc_frame_read_frame"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  single:u64 = const() {"value":46}
+  pair:u64 = const() {"value":11822}
+  a:bool = compare.eq(word,single)
+  b:bool = compare.eq(word,pair)
+  short:bool = compare.eq(size,one)
+  twice:bool = compare.eq(size,two)
+  hidden_a:bool = bool.and(a,short)
+  hidden_b:bool = bool.and(b,twice)
+  hidden:bool = bool.or(hidden_a,hidden_b)
+  empty:bool = compare.eq(kind,zero)
+  omit:bool = bool.or(hidden,empty)
+  file_type:u8 = const() {"value":8}
+  dir_type:u8 = const() {"value":4}
+  type:u8 = select(is_file,file_type,dir_type)
+  dir_inode:u64 = int.add.wrap(os,one)
+  inode:u64 = select(is_file,kind,dir_inode)
+  no_name:bool = compare.eq(size,zero)
+  vacant:bool = bool.and(empty,no_name)
+  dir_min:u64 = const() {"value":16384}
+  dir_max:u64 = const() {"value":20479}
+  dir_lower:bool = compare.le(dir_min,kind)
+  dir_upper:bool = compare.le(kind,dir_max)
+  dir_used:bool = bool.and(dir_lower,dir_upper)
+  dir_ok:bool = bool.or(vacant,dir_used)
+  present:bool = compare.ne(kind,zero)
+  known:bool = compare.le(kind,two)
+  file_ok:bool = bool.and(present,known)
+  consistent:bool = select(is_file,file_ok,dir_ok)
+  branch consistent filter(ou,oc,om,op,on,oi,inode,type,name,size,omit) corrupt()
+block filter(fu:mutbuf,fc:mutbuf,fm:bool,fp:u64,fnr:u64,fi:u64,fd:u64,ft:u8,fa:usize,fs:u64,fo:bool)
+  blank:u64 = const() {"value":0}
+  branch fo done(blank) verify(fu,fc,fm,fp,fnr,fi,fd,ft,fa,fs)
+block verify(vu:mutbuf,vc:mutbuf,vm:bool,vp:u64,vn:u64,vi:u64,vd:u64,vt:u8,va:usize,vs:u64)
+  min:u64 = const() {"value":1}
+  max:u64 = const() {"value":31}
+  positive:bool = compare.le(min,vs)
+  bounded:bool = compare.le(vs,max)
+  valid:bool = bool.and(positive,bounded)
+  branch valid validate(vu,vc,vm,vp,vn,vi,vd,vt,va,vs) corrupt()
+block validate(xu:mutbuf,xc:mutbuf,xm:bool,xp:u64,xn:u64,xi:u64,xd:u64,xt:u8,xa:usize,xs:u64)
+  sane:bool = call(xc,xa,xs) {"function":"getdents_name"}
+  branch sane output(xu,xc,xm,xp,xn,xi,xd,xt,xa,xs) corrupt()
+block output(wu:mutbuf,wc:mutbuf,wm:bool,wp:u64,wn:u64,wi:u64,wd:u64,wt:u8,wa:usize,ws:u64)
+  align:u64 = const() {"value":27}
+  mask:u64 = const() {"value":18446744073709551608}
+  raw:u64 = int.add.wrap(ws,align)
+  record:u64 = bit.and(raw,mask)
+  page:u64 = const() {"value":4096}
+  last:u64 = int.sub.wrap(page,record)
+  mapped:bool = compare.le(wp,last)
+  maximum:u64 = const() {"value":2147483647}
+  normal:bool = compare.le(wn,maximum)
+  fits:bool = compare.le(record,wn)
+  available:bool = bool.and(normal,fits)
+  writable:bool = bool.and(available,mapped)
+  einval:u64 = const() {"value":18446744073709551594}
+  efault:u64 = const() {"value":18446744073709551602}
+  error:u64 = select(available,efault,einval)
+  address:usize = int.cast(wp) {"mode":"wrap"}
+  branch writable store(wu,wc,wm,address,wi,wd,wt,wa,ws,record) done(error)
+block store(ru:mutbuf,rc:mutbuf,rm:bool,rp:usize,ri:u64,rd:u64,rt:u8,ra:usize,rs:u64,rr:u64)
+  word_size:usize = const() {"value":8}
+  unit:usize = const() {"value":1}
+  off_at:usize = int.add.wrap(rp,word_size)
+  len_at:usize = int.add.wrap(off_at,word_size)
+  high_at:usize = int.add.wrap(len_at,unit)
+  modern_type:usize = int.add.wrap(high_at,unit)
+  modern_name:usize = int.add.wrap(modern_type,unit)
+  name_at:usize = select(rm,modern_name,modern_type)
+  length:usize = int.cast(rr) {"mode":"wrap"}
+  end_at:usize = int.add.wrap(rp,length)
+  old_type:usize = int.sub.wrap(end_at,unit)
+  type_at:usize = select(rm,modern_type,old_type)
+  lo:u8 = int.cast(rr) {"mode":"wrap"}
+  hi:u8 = const() {"value":0}
+  id:u32 = call(ru,rp,rd) {"function":"uc_frame_write_word"}
+  off:u32 = call(ru,off_at,ri) {"function":"uc_frame_write_word"}
+  _ = buffer.store(ru,len_at,lo)
+  _ = buffer.store(ru,high_at,hi)
+  _ = buffer.store(ru,type_at,rt)
+  empty_source:usize = const() {"value":0}
+  dots:bool = compare.eq(ra,empty_source)
+  jump copy(ru,rc,name_at,ra,rs,rr,dots)
+block copy(cu:mutbuf,cc:mutbuf,cd:usize,ca:usize,cn:u64,cr:u64,ct:bool)
+  dot_byte:u8 = const() {"value":46}
+  input:u8 = buffer.load(cc,ca)
+  byte:u8 = select(ct,dot_byte,input)
+  _ = buffer.store(cu,cd,byte)
+  single_step:usize = const() {"value":1}
+  increment:u64 = const() {"value":1}
+  next:usize = int.add.wrap(ca,single_step)
+  out:usize = int.add.wrap(cd,single_step)
+  remaining:u64 = int.sub.wrap(cn,increment)
+  more:bool = compare.ne(cn,increment)
+  branch more copy(cu,cc,out,next,remaining,cr,ct) terminate(cu,out,cr)
+block terminate(tu:mutbuf,td:usize,tr:u64)
+  z:u8 = const() {"value":0}
+  _ = buffer.store(tu,td,z)
+  ret(tr)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+block done(value:u64)
+  ret(value)
+end
+fn getdents_name(ctx:mutbuf,begin:usize,len:u64) -> (bool) effects(read,trap) entry(init)
+block init(ctx:mutbuf,begin:usize,len:u64)
+  jump start(ctx,begin,len)
+block start(c:mutbuf,name:usize,size:u64)
+  byte:u8 = buffer.load(c,name)
+  zero:u8 = const() {"value":0}
+  slash:u8 = const() {"value":47}
+  present:bool = compare.ne(byte,zero)
+  legal:bool = compare.ne(byte,slash)
+  valid:bool = bool.and(present,legal)
+  one:u64 = const() {"value":1}
+  more:bool = compare.ne(size,one)
+  next:u64 = int.sub.wrap(size,one)
+  step:usize = const() {"value":1}
+  following:usize = int.add.wrap(name,step)
+  repeat:bool = bool.and(valid,more)
+  branch repeat start(c,following,next) done(valid)
+block done(answer:bool)
+  ret(answer)
+end
