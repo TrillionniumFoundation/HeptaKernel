@@ -1,0 +1,46 @@
+name: Native HIA Linux bitmap shifts
+on:
+  push:
+    paths:
+      - 'src/linux_bitmap_shift_v1.hepta'
+      - 'tests/*linux_bitmap_shift*'
+      - 'tests/fixtures/linux_bitmap_shift_v1/**'
+      - 'tools/linux_bitmap_shift_v1.mk'
+      - 'tests/hia_primitives_native.py'
+      - '.github/workflows/linux-bitmap-shift-v1.yml'
+  pull_request:
+    paths:
+      - 'src/linux_bitmap_shift_v1.hepta'
+      - 'tests/*linux_bitmap_shift*'
+      - 'tests/fixtures/linux_bitmap_shift_v1/**'
+      - 'tools/linux_bitmap_shift_v1.mk'
+      - 'tests/hia_primitives_native.py'
+      - '.github/workflows/linux-bitmap-shift-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check exact catalog replay
+        run: make -f tools/linux_bitmap_shift_v1.mk test-linux-bitmap-shift-replay
+      - name: Restore pinned HIA tools
+        run: make -f tools/linux_bitmap_shift_v1.mk restore-linux-bitmap-shift-tools HIA_SHIFT_TOOLS="$RUNNER_TEMP/shift-tools"
+      - name: Compile and execute HIA shifts
+        run: make -f tools/linux_bitmap_shift_v1.mk test-native-linux-bitmap-shift HIA_SHIFT_TOOLS="$RUNNER_TEMP/shift-tools" HIA_SHIFT_OUTPUT="$RUNNER_TEMP/shift-native"
+      - name: Replay retained observations
+        run: make -f tools/linux_bitmap_shift_v1.mk replay-native-linux-bitmap-shift HIA_SHIFT_OUTPUT="$RUNNER_TEMP/shift-native"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-bitmap-shift-v1-native
+          path: |
+            ${{ runner.temp }}/shift-native
+            ${{ runner.temp }}/shift-tools
+          if-no-files-found: error
