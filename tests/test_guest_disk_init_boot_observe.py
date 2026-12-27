@@ -2231,6 +2231,9 @@ def checked_symbols(build):
         import disk_init_short_file_ops as file_short
         require("file_operations" in report, "short file operation profile is missing")
         file_short.verify(build, [kernel_elf, elf((build / "guest.elf").read_bytes())], report)
+    if "anon_stack" in report or "short_vm_frame" in report:
+        import disk_init_short_vm_frame as vm_frame
+        vm_frame.verify(build, [kernel_elf, elf((build / "guest.elf").read_bytes())], report)
     if "short_views" in report or "short_vm" in report:
         import disk_init_short_vm as vm_short
         vm_short.verify(build, [kernel_elf, elf((build / "guest.elf").read_bytes())], report)
@@ -2699,7 +2702,8 @@ def checked_symbols(build):
         if "scan_sha256" in report["anon_stack"]["compact14_ownership"]:
             import disk_init_ownership_spans as spans
             symbols["span_scanner"] = symbols["compact14_ownership"] + spans.ENTRIES["f4"][0]
-        symbols["live_ownership_return"], symbols["staged_ownership_return"] = deep.ownership_returns(
+        caller = vm_frame if "short_vm_frame" in report else deep
+        symbols["live_ownership_return"], symbols["staged_ownership_return"] = caller.ownership_returns(
             build, image, symbols)
     wide_claim = "compact12_claim" in report.get("boot_resources", {})
     wide_import = "compact12_import" in report.get("exec_result", {})
@@ -3233,7 +3237,7 @@ def checked_symbols(build):
     require("_names_dynamic_clock" not in symbols, "reserved socket names clock setting")
     require("_direct_edges_clock" not in symbols, "reserved direct edge clock setting")
     if ("direct_edges" in report.get("short_views", {}) and "short_vm" in report and
-            "short_io" in report and "short_select" in report and "short_vm_frame" not in report):
+            "short_io" in report and "short_select" in report):
         symbols["_direct_edges_clock"] = True
         if report.get("file_operations", {}).get("profile") == "socket_names":
             symbols["_names_dynamic_clock"] = 5

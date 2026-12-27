@@ -1874,11 +1874,13 @@ def controls(args):
                     text["data"] = bytes(body)
                     with self.assertRaises(ValueError):
                         deep.bind(args.build, image, s, component, kind)
-            self.assertEqual(deep.ownership_returns(args.build, self.image, s),
+            import disk_init_short_vm_frame as vm_frame
+            checker = vm_frame if "short_vm_frame" in report else deep
+            self.assertEqual(checker.ownership_returns(args.build, self.image, s),
                              [s["live_ownership_return"], s["staged_ownership_return"]])
             for name in (guest.INIT, guest.OWNERSHIP):
                 with self.subTest(name=name), self.assertRaises(ValueError):
-                    deep.ownership_returns(args.build, self.image, {**s, name: s[name] + 1})
+                    checker.ownership_returns(args.build, self.image, {**s, name: s[name] + 1})
             for name in ("live_ownership_return", "staged_ownership_return"):
                 for byte in range(5):
                     image = deepcopy(self.image)
@@ -1887,7 +1889,7 @@ def controls(args):
                     body[s[name] - 5 + byte - text["address"]] ^= 1
                     text["data"] = bytes(body)
                     with self.subTest(site=name, byte=byte), self.assertRaises(ValueError):
-                        deep.ownership_returns(args.build, image, s)
+                        checker.ownership_returns(args.build, image, s)
 
         def test_ownership_spans(self):
             s = self.symbols
@@ -1928,6 +1930,46 @@ def controls(args):
                         self.assertNotEqual(changed, trace[a:b])
                         with self.assertRaises(ValueError):
                             guest.check_trace(trace[:a] + changed + trace[b:], s, "exit", stack_page=self.stack_page)
+
+        def test_short_vm_frame(self):
+            report = guest.strict_json((args.build / "report.json").read_bytes())
+            if "short_vm_frame" not in report:
+                return
+            import disk_init_short_vm_frame as vm
+            images = [self.image, guest.elf((args.build / "guest.elf").read_bytes())]
+            vm.verify(args.build, images, report)
+            for key in ("short_vm_frame", "anon_stack"):
+                changed = deepcopy(report)
+                del changed[key]
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    vm.verify(args.build, images, changed)
+            caller = report["short_vm_frame"]
+            for field in caller:
+                changed = deepcopy(report)
+                changed["short_vm_frame"][field] = None
+                with self.subTest(field=field), self.assertRaises(ValueError):
+                    vm.verify(args.build, images, changed)
+            self.assertEqual(caller["direct_proof"]["edges"], 136)
+            self.assertEqual(caller["ownership_returns"], [caller["base"] + k for k in vm.RETURNS])
+            raw = (args.build / "short-vm-frame" / vm.NAME).read_bytes()
+            calls = vm.short.relocations(vm.short.frames.elf(raw))
+            self.assertEqual(len(calls), 11)
+            for i, (at, _, _) in enumerate(calls):
+                image = deepcopy(images[i % 2])
+                section = image["sections"][".text"]
+                data = bytearray(section["data"])
+                data[caller["base"] + at - section["address"]] ^= 1
+                section["data"] = bytes(data)
+                with self.subTest(at=at), self.assertRaises(ValueError):
+                    vm.short.bind(image, raw)
+            for i in range(2):
+                altered = deepcopy(images)
+                abi = altered[i]["sections"][".hia.vabi"]
+                raw = bytearray(abi["data"])
+                raw[-1] ^= 1
+                abi["data"] = bytes(raw)
+                with self.assertRaises(ValueError):
+                    vm.verify(args.build, altered, report)
 
         def test_direct_edges(self):
             report = guest.strict_json((args.build / "report.json").read_bytes())

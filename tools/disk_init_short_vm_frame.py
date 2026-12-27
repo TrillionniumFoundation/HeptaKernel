@@ -98,6 +98,8 @@ def ownership_returns(build, image, symbols):
     require(short.sha(raw) == ACTIVE, "VM frame ownership input")
     origin = short.bind(image, raw)["base"]
     init = "native_disk_init_anon_init"
+    owner = "native_disk_init_anon_ownership"
+    require(symbols[owner] == image["symbols"][owner]["value"], "wrong ownership provider")
     require(origin == symbols[init] - short.frames.elf(raw)["symbols"][init]["value"],
             "wrong VM initialization base")
     return [origin + offset for offset in RETURNS]

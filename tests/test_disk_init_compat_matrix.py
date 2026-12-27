@@ -415,6 +415,7 @@ def verify(build):
                 and info["prepare_sha256"] == matrix.hash_file(objects[96])
                 and info["previous_sha256"] == matrix.hash_file(objects[36])
                 and all(info[key] == value for key, value in prior.items()), "snapshot identity")
+    require("short_vm_frame" not in link or anon, "missing caller of shortened VM frame")
     if anon:
         import disk_init_anon_stack as stack
         objects.insert(-1, image / "anon-stack.o")
@@ -438,6 +439,9 @@ def verify(build):
                 require(scanned, "block14 ownership needs spans")
                 paired.checked_object(image, info, "ownership")
                 objects[60] = image / "block14-ownership.o"
+        if "short_vm_frame" in link:
+            import disk_init_short_vm_frame as vm_frame
+            vm_frame.select(image, objects, link)
         require(matrix.hash_file(objects[-2]) == info["object_sha256"]
                 and digest(stack.source(context, prepared=prepared)) == matrix.hash_file(image / "anon-stack.hepta") == info["source_sha256"]
                 and info["metadata_records"] == 5 + context and info["relocations"] == 3 + context

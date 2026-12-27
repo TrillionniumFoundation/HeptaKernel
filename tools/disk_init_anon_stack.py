@@ -66,11 +66,18 @@ def source(context=False, *, prepared=False):
     return result
 
 
-def compile_owner(output, compiler, objects, *, context=False, prepared=False):
+def compile_owner(output, compiler, objects, *, context=False, prepared=False, short_vm_frame=False):
     compiler = compiler.resolve(strict=True)
     lock = json.loads((ROOT / "compatibility/hia-anoncall/toolchain-lock.json").read_bytes())
     require(digest(compiler) == lock["compiler_sha256"] == COMPILER, "wrong Anon-call compiler")
-    require(all(digest(objects[i]) == expected for i, expected in PINNED.items()), "provider differs")
+    pins = dict(PINNED)
+    if short_vm_frame:
+        import disk_init_short_vm_frame as vm_frame
+        require(objects[63] == output / "short-vm-frame" / vm_frame.NAME and
+                digest(output / "native" / vm_frame.NAME) == pins[63] == vm_frame.PREVIOUS,
+                "wrong archived VM frame")
+        pins[63] = vm_frame.ACTIVE
+    require(all(digest(objects[i]) == expected for i, expected in pins.items()), "provider differs")
     previous = run(compiler, input=ANON.read_bytes(), cwd=output, env={"PATH": ""})
     require(previous == objects[85].read_bytes(), "original anonymous initializer differs")
     if context:
@@ -96,7 +103,7 @@ def compile_owner(output, compiler, objects, *, context=False, prepared=False):
     obj = output / "anon-stack.o"
     obj.write_bytes(raw)
     info = dict(source_sha256=sha256(data).hexdigest(), compiler_sha256=COMPILER, ordinary_bindings=ordinary,
-                object_sha256=digest(obj), previous_sha256=PINNED[85], vm_sha256=PINNED[63],
+                object_sha256=digest(obj), previous_sha256=PINNED[85], vm_sha256=pins[63],
                 stack_sha256=PINNED[82], stack_provider_sha256=PINNED[31])
     if context:
         info.update(context_sha256=CONTEXT_PINNED[83], context_provider_sha256=CONTEXT_PINNED[52])
