@@ -1895,7 +1895,7 @@ def controls(args):
                     with self.assertRaises(ValueError):
                         deep.bind(args.build, image, s, component, kind)
             import disk_init_short_vm_frame as vm_frame
-            checker = vm_frame if "short_vm_frame" in report else deep
+            checker = vm_frame.selected(report) if "short_vm_frame" in report else deep
             self.assertEqual(checker.ownership_returns(args.build, self.image, s),
                              [s["live_ownership_return"], s["staged_ownership_return"]])
             for name in (guest.INIT, guest.OWNERSHIP):
@@ -1969,9 +1969,24 @@ def controls(args):
                 changed["short_vm_frame"][field] = None
                 with self.subTest(field=field), self.assertRaises(ValueError):
                     vm.verify(args.build, images, changed)
-            self.assertEqual(caller["direct_proof"]["edges"], 136)
-            self.assertEqual(caller["ownership_returns"], [caller["base"] + k for k in vm.RETURNS])
-            raw = (args.build / "short-vm-frame" / vm.NAME).read_bytes()
+            mode = vm.selected(report)
+            if "slots" in caller:
+                self.assertEqual(caller["slots"]["smaller_frames"], 25)
+                for key in caller["slots"]:
+                    changed = deepcopy(report)
+                    changed["short_vm_frame"]["slots"][key] = None
+                    with self.subTest(slot_field=key), self.assertRaises(ValueError):
+                        vm.verify(args.build, images, changed)
+                if "compact14_ownership" in self.symbols:
+                    changed = dict(self.symbols)
+                    self.assertEqual(changed.pop("_slot_vm_frame"), 1)
+                    trace = (args.output / "pc-exit/trace.log").read_text()
+                    guest.check_trace(trace, self.symbols, "exit", stack_page=self.stack_page)
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(trace, changed, "exit", stack_page=self.stack_page)
+            self.assertEqual(caller["direct_proof"]["edges"], 134 if "slots" in caller else 136)
+            self.assertEqual(caller["ownership_returns"], [caller["base"] + k for k in mode.RETURNS])
+            raw = (args.build / mode.DIRECTORY / vm.NAME).read_bytes()
             calls = vm.short.relocations(vm.short.frames.elf(raw))
             self.assertEqual(len(calls), 11)
             for i, (at, _, _) in enumerate(calls):

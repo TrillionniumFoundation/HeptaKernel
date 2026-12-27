@@ -66,14 +66,18 @@ def source(context=False, *, prepared=False):
     return result
 
 
-def compile_owner(output, compiler, objects, *, context=False, prepared=False, short_vm_frame=False):
+def compile_owner(output, compiler, objects, *, context=False, prepared=False, short_vm_frame=False, slot_vm_frame=False):
     compiler = compiler.resolve(strict=True)
     lock = json.loads((ROOT / "compatibility/hia-anoncall/toolchain-lock.json").read_bytes())
     require(digest(compiler) == lock["compiler_sha256"] == COMPILER, "wrong Anon-call compiler")
     pins = dict(PINNED)
+    require(not slot_vm_frame or short_vm_frame, "VM slot provider without short parent")
     if short_vm_frame:
-        import disk_init_short_vm_frame as vm_frame
-        require(objects[63] == output / "short-vm-frame" / vm_frame.NAME and
+        if slot_vm_frame:
+            import disk_init_slot_vm_frame as vm_frame
+        else:
+            import disk_init_short_vm_frame as vm_frame
+        require(objects[63] == output / vm_frame.DIRECTORY / vm_frame.NAME and
                 digest(output / "native" / vm_frame.NAME) == pins[63] == vm_frame.PREVIOUS,
                 "wrong archived VM frame")
         pins[63] = vm_frame.ACTIVE

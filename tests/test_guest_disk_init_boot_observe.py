@@ -791,7 +791,7 @@ def anon_trace(s, page):
     ]
     if "compact14_ownership" in s:
         # VM export, initial setup and staged owner-set check.
-        stage = vm - (128 + 1488 + 720)
+        stage = vm - (128 + (864 if s.get("_slot_vm_frame") else 1488) + 720)
         rows[2:2] = [
             (OWNERSHIP, dict(RIP=s[OWNERSHIP], RSP=stage - 8, RDI=s["pmm_work"], RSI=12288,
                              RDX=s["user_memory_work"], RCX=12288, R8=s["system_context"] + 12288, R9=4640)),
@@ -2247,6 +2247,9 @@ def checked_symbols(build):
     if "anon_stack" in report or "short_vm_frame" in report:
         import disk_init_short_vm_frame as vm_frame
         vm_frame.verify(build, [kernel_elf, elf((build / "guest.elf").read_bytes())], report)
+        require("_slot_vm_frame" not in symbols, "reserved VM stack marker")
+        if "slots" in report.get("short_vm_frame", {}):
+            symbols["_slot_vm_frame"] = 1
     if "short_views" in report or "short_vm" in report:
         import disk_init_short_vm as vm_short
         vm_short.verify(build, [kernel_elf, elf((build / "guest.elf").read_bytes())], report)
@@ -2715,7 +2718,7 @@ def checked_symbols(build):
         if "scan_sha256" in report["anon_stack"]["compact14_ownership"]:
             import disk_init_ownership_spans as spans
             symbols["span_scanner"] = symbols["compact14_ownership"] + spans.ENTRIES["f4"][0]
-        caller = vm_frame if "short_vm_frame" in report else deep
+        caller = vm_frame.selected(report) if "short_vm_frame" in report else deep
         symbols["live_ownership_return"], symbols["staged_ownership_return"] = caller.ownership_returns(
             build, image, symbols)
     wide_claim = "compact12_claim" in report.get("boot_resources", {})

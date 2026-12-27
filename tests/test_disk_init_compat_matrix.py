@@ -427,6 +427,8 @@ def verify(build):
                 and info["prepare_sha256"] == matrix.hash_file(objects[96])
                 and info["previous_sha256"] == matrix.hash_file(objects[36])
                 and all(info[key] == value for key, value in prior.items()), "snapshot identity")
+    require(("slots" in link.get("short_vm_frame", {})) == (image / "slot-vm-frame").is_dir(),
+            "VM slot inventory")
     require("short_vm_frame" not in link or anon, "missing caller of shortened VM frame")
     if anon:
         import disk_init_anon_stack as stack
