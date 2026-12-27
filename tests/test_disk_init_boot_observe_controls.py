@@ -2270,6 +2270,15 @@ def controls(args):
                 with self.subTest(field=field), self.assertRaises(ValueError):
                     ops.verify(args.build, images, altered)
             selected = report["short_file_ops"]
+            if "slots" in selected:
+                actual = selected["slots"]["providers"]
+                self.assertEqual(len(actual), len(selected["providers"]))
+                for i, record in enumerate(actual):
+                    for key in record:
+                        altered = deepcopy(report)
+                        altered["short_file_ops"]["slots"]["providers"][i][key] = None
+                        with self.subTest(provider=i, field=key), self.assertRaises(ValueError):
+                            ops.verify(args.build, images, altered)
             for field in selected:
                 altered = deepcopy(report)
                 altered["short_file_ops"][field] = None
