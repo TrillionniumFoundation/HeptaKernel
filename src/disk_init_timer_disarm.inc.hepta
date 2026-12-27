@@ -1,0 +1,96 @@
+  disarm_ops:bool = call(n) {"function":"timer_disarm_call"}
+  before_disarm:bool = bool.or(before_ptimer,ptimer_ops)
+  claim:bool = bool.or(before_disarm,disarm_ops)
+  branch ptimer_request timer_action(ptmr_u,ptmr_c,ptmr_n,ptmr_o) disarm_test(ptmr_u,ptmr_c,ptmr_n,ptmr_o)
+block disarm_test(dsm_u:mutbuf,dsm_c:mutbuf,dsm_n:u64,dsm_id:u64)
+  disarm_request:bool = call(dsm_n) {"function":"timer_disarm_call"}
+  branch disarm_request disarm_action(dsm_u,dsm_c,dsm_id) unknown()
+block disarm_action(dsma_u:mutbuf,dsma_c:mutbuf,dsma_id:u64)
+  disarmed:u64 = call(dsma_u,dsma_c,dsma_id) {"function":"timer_disarm"}
+  ret(disarmed)
+fn timer_disarm_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  settime:u64 = const() {"value":223}
+  selected:bool = compare.eq(n,settime)
+  ret(selected)
+end
+fn valid_timespec(seconds:u64,nanos:u64) -> (bool) effects() entry(start)
+block start(seconds:u64,nanos:u64)
+  sign:u64 = const() {"value":9223372036854775808}
+  billion:u64 = const() {"value":1000000000}
+  nonnegative:bool = compare.lt(seconds,sign)
+  normalized:bool = compare.lt(nanos,billion)
+  valid:bool = bool.and(nonnegative,normalized)
+  ret(valid)
+end
+fn timer_disarm(u:mutbuf,c:mutbuf,id:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,id:u64)
+  rdx:usize = const() {"value":79176}
+  new_spec:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  zero:u64 = const() {"value":0}
+  omitted:bool = compare.eq(new_spec,zero)
+  branch omitted invalid() source(u,c,id,new_spec)
+block source(su:mutbuf,sc:mutbuf,si:u64,sp:u64)
+  base:u64 = const() {"value":6291456}
+  last:u64 = const() {"value":4064}
+  delta:u64 = int.sub.wrap(sp,base)
+  mapped:bool = compare.le(delta,last)
+  pos:usize = int.cast(delta) {"mode":"wrap"}
+  branch mapped inspect(su,sc,si,pos) fault()
+block inspect(iu:mutbuf,ic:mutbuf,ii:u64,ip:usize)
+  word:usize = const() {"value":8}
+  p1:usize = int.add.wrap(ip,word)
+  p2:usize = int.add.wrap(p1,word)
+  p3:usize = int.add.wrap(p2,word)
+  a:u64 = call(iu,ip) {"function":"uc_frame_read_frame"}
+  b:u64 = call(iu,p1) {"function":"uc_frame_read_frame"}
+  x:u64 = call(iu,p2) {"function":"uc_frame_read_frame"}
+  y:u64 = call(iu,p3) {"function":"uc_frame_read_frame"}
+  interval:bool = call(a,b) {"function":"valid_timespec"}
+  value:bool = call(x,y) {"function":"valid_timespec"}
+  valid:bool = bool.and(interval,value)
+  none:u64 = const() {"value":0}
+  sx:bool = compare.eq(x,none)
+  sy:bool = compare.eq(y,none)
+  reset:bool = bool.and(sx,sy)
+  branch valid lookup(iu,ic,ii,reset) invalid()
+block lookup(lu:mutbuf,lc:mutbuf,li:u64,lr:bool)
+  overrun:u64 = const() {"value":225}
+  status:u64 = call(lu,lc,overrun,li) {"function":"posix_timer"}
+  expected:u64 = const() {"value":0}
+  live:bool = compare.eq(status,expected)
+  branch live action(lu,lc,lr) error(status)
+block error(rc:u64)
+  ret(rc)
+block action(au:mutbuf,ac:mutbuf,ar:bool)
+  branch ar result(au,ac) unsupported()
+block result(ru:mutbuf,rcx:mutbuf)
+  r10:usize = const() {"value":79200}
+  old_spec:u64 = call(rcx,r10) {"function":"uc_frame_read_frame"}
+  nil:u64 = const() {"value":0}
+  skip:bool = compare.eq(old_spec,nil)
+  branch skip success() span(ru,old_spec)
+block span(ou:mutbuf,op:u64)
+  address:u64 = const() {"value":6291456}
+  maximum:u64 = const() {"value":4064}
+  offset:u64 = int.sub.wrap(op,address)
+  writable:bool = compare.le(offset,maximum)
+  index:usize = int.cast(offset) {"mode":"wrap"}
+  branch writable clear(ou,index) fault()
+block clear(wu:mutbuf,wi:usize)
+  count:usize = const() {"value":32}
+  cleared:u64 = call(wu,wi,count) {"function":"dir_clear"}
+  ret(cleared)
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block unsupported()
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  ret(eopnotsupp)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end

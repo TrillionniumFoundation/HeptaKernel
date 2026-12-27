@@ -20,7 +20,7 @@ PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
             "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow",
             "memfd_exec", "open_status", "priorities", "scheduler_policy",
             "scheduler_attr", "scheduler_cpu", "thread_addresses", "futex_words",
-            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier", "itimer", "accounting_ops", "cachestat", "file_attr", "file_attr_path", "listmount", "statmount", "listns", "file_handle", "ustat", "memory_seal", "task_policy", "private_resources", "mdwe", "semaphore", "semop", "sem_undo", "sem_metadata", "sem_info", "msg_queue", "msg_send", "msg_receive", "msg_info", "msg_copy", "msg_key", "shm_segment", "shm_info", "sem_key", "shm_lock", "posix_timer")
+            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier", "itimer", "accounting_ops", "cachestat", "file_attr", "file_attr_path", "listmount", "statmount", "listns", "file_handle", "ustat", "memory_seal", "task_policy", "private_resources", "mdwe", "semaphore", "semop", "sem_undo", "sem_metadata", "sem_info", "msg_queue", "msg_send", "msg_receive", "msg_info", "msg_copy", "msg_key", "shm_segment", "shm_info", "sem_key", "shm_lock", "posix_timer", "timer_disarm")
 
 
 def workloads(profile="file-create"):
@@ -277,6 +277,9 @@ def workloads(profile="file-create"):
     if stage >= 84:
         import test_disk_init_posix_timer as posix_timer
         result["posix_timer"] = posix_timer.workload
+    if stage >= 85:
+        import test_disk_init_timer_disarm as timer_disarm
+        result["timer_disarm"] = timer_disarm.workload
     return result
 
 
@@ -580,4 +583,7 @@ def _host_checks(library, stage):
     if stage >= 84:
         import test_disk_init_posix_timer as posix_timer
         nested = dict(frames=posix_timer.host_checks(library)["frames"], retained=nested)
+    if stage >= 85:
+        import test_disk_init_timer_disarm as timer_disarm
+        nested = dict(frames=timer_disarm.host_checks(library)["frames"], retained=nested)
     return nested
