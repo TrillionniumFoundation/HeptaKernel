@@ -1,0 +1,121 @@
+  create:u64 = const() {"value":434}
+  signal:bool = compare.eq(n,number)
+  open:bool = compare.eq(n,create)
+  selected:bool = bool.or(signal,open)
+
+  branch pidfd_request pidfd_action(pfs_u,pfs_c,pfs_n) queue_test(pfs_u,pfs_c,pfs_n)
+block pidfd_action(pfa_u:mutbuf,pfa_c:mutbuf,pfa_n:u64)
+  pidfd_open_nr:u64 = const() {"value":434}
+  pidfd_allocate:bool = compare.eq(pfa_n,pidfd_open_nr)
+  branch pidfd_allocate pidfd_create(pfa_u,pfa_c) pidfd_send(pfa_u,pfa_c)
+block pidfd_create(pfo_u:mutbuf,pfo_c:mutbuf)
+  pidfd_new:u64 = call(pfo_u,pfo_c) {"function":"pidfd_open"}
+  ret(pidfd_new)
+
+  active_inode:u64 = call(rc,pidfd) {"function":"seal_inode"}
+  marker:u64 = call(rc,active_inode) {"function":"local_tag"}
+  process_tag:u64 = const() {"value":1476395008}
+  thread_tag:u64 = const() {"value":1476395009}
+  thread_fd:bool = compare.eq(marker,thread_tag)
+  process_fd:bool = compare.eq(marker,process_tag)
+  task_magic:bool = compare.eq(pidfd,self)
+  process_magic:bool = compare.eq(pidfd,leader)
+  task:bool = bool.or(task_magic,thread_fd)
+  process:bool = bool.or(process_magic,process_fd)
+
+  active_inode:u64 = call(tc,pidfd) {"function":"seal_inode"}
+  marker:u64 = call(tc,active_inode) {"function":"local_tag"}
+  process_tag:u64 = const() {"value":1476395008}
+  thread_tag:u64 = const() {"value":1476395009}
+  thread_fd:bool = compare.eq(marker,thread_tag)
+  process_fd:bool = compare.eq(marker,process_tag)
+  task_magic:bool = compare.eq(pidfd,self)
+  process_magic:bool = compare.eq(pidfd,leader)
+  task:bool = bool.or(task_magic,thread_fd)
+  group:bool = bool.or(process_magic,process_fd)
+
+  thread_tag:u64 = const() {"value":1476395009}
+  thread:bool = compare.eq(marker,thread_tag)
+  excl:u64 = const() {"value":128}
+  old_result:u64 = select(counter,event_flags,ordinary)
+  with_thread:u64 = bit.or(old_result,excl)
+  result:u64 = select(thread,with_thread,old_result)
+
+fn pidfd_open(u:mutbuf,c:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf)
+  rdi:usize = const() {"value":79160}
+  rsi:usize = const() {"value":79168}
+  raw_pid:u64 = call(c,rdi) {"function":"uc_frame_read_frame"}
+  raw_flags:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  pid:u64 = bit.and(raw_pid,low)
+  flags:u64 = bit.and(raw_flags,low)
+  supported:u64 = const() {"value":2176}
+  masked:u64 = bit.and(flags,supported)
+  known:bool = compare.eq(masked,flags)
+  sign:u64 = const() {"value":2147483648}
+  one:u64 = const() {"value":1}
+  zero_based:u64 = int.sub.wrap(pid,one)
+  last:u64 = int.sub.wrap(sign,one)
+  positive:bool = compare.lt(zero_based,last)
+  self:bool = compare.eq(pid,one)
+  legal:bool = bool.and(positive,known)
+  einval:u64 = const() {"value":18446744073709551594}
+  branch legal lookup(u,c,self,flags) done(einval)
+block lookup(lu:mutbuf,lc:mutbuf,ls:bool,lf:u64)
+  esrch:u64 = const() {"value":18446744073709551613}
+  branch ls allocate(lu,lc,lf) done(esrch)
+block allocate(au:mutbuf,ac:mutbuf,af:u64)
+  reserve:u64 = const() {"value":240}
+  fd:u64 = call(au,ac,reserve) {"function":"mq_event_call"}
+  bound:u64 = const() {"value":8}
+  created:bool = compare.lt(fd,bound)
+  branch created publish(ac,fd,af) done(fd)
+block publish(pc:mutbuf,pd:u64,pf:u64)
+  inode:u64 = call(pc,pd) {"function":"seal_inode"}
+  at:usize = call(inode) {"function":"mq_position"}
+  thread:u64 = const() {"value":128}
+  bit:u64 = bit.and(pf,thread)
+  local:bool = compare.eq(bit,thread)
+  task:u64 = const() {"value":1476395009}
+  group:u64 = const() {"value":1476395008}
+  tag:u64 = select(local,task,group)
+  marker:u32 = call(pc,at,tag) {"function":"uc_frame_write_word"}
+  mode:u64 = const() {"value":524290}
+  options:u64 = bit.or(pf,mode)
+  none:u64 = const() {"value":0}
+  result:u64 = call(pc,pd,none,options) {"function":"local_bind"}
+  ret(result)
+block done(value:u64)
+  ret(value)
+end
+
+  pidfd:bool = call(marker) {"function":"pidfd_marker"}
+  prior_special:bool = bool.or(old_types,queue)
+  special:bool = bool.or(prior_special,pidfd)
+
+  pidfd:bool = call(tag) {"function":"pidfd_marker"}
+  no_events:bool = bool.or(timer,pidfd)
+  standard:u64 = select(no_events,silent,regular)
+
+  pidfd:bool = call(tag) {"function":"pidfd_marker"}
+  branch pidfd process_file(n) queue_check(u,c,n,fd,inode,tag,accepts,reject,timer_output)
+block process_file(pfd_n:u64)
+  pfd_seek_nr:u64 = const() {"value":8}
+  pfd_seek:bool = compare.eq(pfd_n,pfd_seek_nr)
+  pfd_espipe:u64 = const() {"value":18446744073709551587}
+  pfd_invalid:u64 = const() {"value":18446744073709551594}
+  pfd_rc:u64 = select(pfd_seek,pfd_espipe,pfd_invalid)
+  ret(pfd_rc)
+block queue_check(q_u:mutbuf,q_c:mutbuf,q_n:u64,q_d:u64,q_i:u64,q_t:u64,q_a:bool,q_r:bool,q_w:bool)
+  mq:bool = call(q_t) {"function":"mq_marker"}
+  branch mq mq_bytes(q_w) old_io(q_u,q_c,q_n,q_d,q_i,q_t,q_a,q_r)
+
+fn pidfd_marker(tag:u64) -> (bool) effects() entry(start)
+block start(tag:u64)
+  base:u64 = const() {"value":1476395008}
+  offset:u64 = int.sub.wrap(tag,base)
+  last:u64 = const() {"value":1}
+  valid:bool = compare.le(offset,last)
+  ret(valid)
+end
