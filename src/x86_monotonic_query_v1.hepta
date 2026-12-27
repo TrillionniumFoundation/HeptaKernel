@@ -1,0 +1,174 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_x86_monotonic_query_v1)
+fn native_x86_monotonic_query_v1(nr:u64,raw_id:u64,cycles:u64,hz:u64,out:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(nr:u64,raw_id:u64,cycles:u64,hz:u64,out:mutbuf)
+  read_nr:u64 = const() {"value":228}
+  res_nr:u64 = const() {"value":229}
+  reading:bool = compare.eq(nr,read_nr)
+  resolution:bool = compare.eq(nr,res_nr)
+  supported:bool = bool.or(reading,resolution)
+  branch supported query(raw_id,cycles,hz,out,resolution) unknown()
+block query(q_id:u64,q_time:u64,q_rate:u64,q_output:mutbuf,q_res:bool)
+  mask:u64 = const() {"value":4294967295}
+  ident:u64 = bit.and(q_id,mask)
+  mono:u64 = const() {"value":1}
+  one_hz:u64 = const() {"value":1}
+  max_hz:u64 = const() {"value":1000000000}
+  right_id:bool = compare.eq(ident,mono)
+  high:bool = compare.gt(q_rate,one_hz)
+  low:bool = compare.le(q_rate,max_hz)
+  rate_ok:bool = bool.and(low,high)
+  valid:bool = bool.and(rate_ok,right_id)
+  branch valid shape(q_time,q_rate,q_output,q_res) invalid()
+block shape(s_time:u64,s_rate:u64,s_output:mutbuf,s_res:bool)
+  extent:usize = buffer.len(s_output)
+  required:usize = const() {"value":16}
+  empty:usize = const() {"value":0}
+  null:bool = compare.eq(extent,empty)
+  optional:bool = bool.and(null,s_res)
+  full:bool = compare.eq(extent,required)
+  branch full select(s_time,s_rate,s_output,s_res) short_output(optional)
+block short_output(is_optional:bool)
+  branch is_optional success() fault()
+block select(a_time:u64,a_rate:u64,a_output:mutbuf,a_res:bool)
+  branch a_res precision(a_rate,a_output) elapsed(a_time,a_rate,a_output)
+block precision(r_rate:u64,r_output:mutbuf)
+  seconds_zero:u64 = const() {"value":0}
+  base:u64 = const() {"value":999999999}
+  rounded:u64 = int.add.wrap(base,r_rate)
+  step:u64 = call(rounded,r_rate) {"function":"mono_div"}
+  jump publish(r_output,seconds_zero,step)
+block elapsed(e_time:u64,e_rate:u64,e_output:mutbuf)
+  seconds:u64 = call(e_time,e_rate) {"function":"mono_div"}
+  full_ticks:u64 = int.mul.wrap(seconds,e_rate)
+  fraction:u64 = int.sub.wrap(e_time,full_ticks)
+  billion:u64 = const() {"value":1000000000}
+  scaled:u64 = int.mul.wrap(fraction,billion)
+  nanos:u64 = call(scaled,e_rate) {"function":"mono_div"}
+  jump publish(e_output,seconds,nanos)
+block publish(p_output:mutbuf,p_seconds:u64,p_nanos:u64)
+  address_0:usize = const() {"value":0}
+  shift_0:u64 = const() {"value":0}
+  value_0:u64 = int.shr.checked(p_seconds,shift_0)
+  octet_0:u8 = int.cast(value_0) {"mode":"wrap"}
+  _ = buffer.store(p_output,address_0,octet_0)
+  address_1:usize = const() {"value":1}
+  shift_1:u64 = const() {"value":8}
+  value_1:u64 = int.shr.checked(p_seconds,shift_1)
+  octet_1:u8 = int.cast(value_1) {"mode":"wrap"}
+  _ = buffer.store(p_output,address_1,octet_1)
+  address_2:usize = const() {"value":2}
+  shift_2:u64 = const() {"value":16}
+  value_2:u64 = int.shr.checked(p_seconds,shift_2)
+  octet_2:u8 = int.cast(value_2) {"mode":"wrap"}
+  _ = buffer.store(p_output,address_2,octet_2)
+  address_3:usize = const() {"value":3}
+  shift_3:u64 = const() {"value":24}
+  value_3:u64 = int.shr.checked(p_seconds,shift_3)
+  octet_3:u8 = int.cast(value_3) {"mode":"wrap"}
+  _ = buffer.store(p_output,address_3,octet_3)
+  address_4:usize = const() {"value":4}
+  shift_4:u64 = const() {"value":32}
+  value_4:u64 = int.shr.checked(p_seconds,shift_4)
+  octet_4:u8 = int.cast(value_4) {"mode":"wrap"}
+  _ = buffer.store(p_output,address_4,octet_4)
+  address_5:usize = const() {"value":5}
+  shift_5:u64 = const() {"value":40}
+  value_5:u64 = int.shr.checked(p_seconds,shift_5)
+  octet_5:u8 = int.cast(value_5) {"mode":"wrap"}
+  _ = buffer.store(p_output,address_5,octet_5)
+  address_6:usize = const() {"value":6}
+  shift_6:u64 = const() {"value":48}
+  value_6:u64 = int.shr.checked(p_seconds,shift_6)
+  octet_6:u8 = int.cast(value_6) {"mode":"wrap"}
+  _ = buffer.store(p_output,address_6,octet_6)
+  address_7:usize = const() {"value":7}
+  shift_7:u64 = const() {"value":56}
+  value_7:u64 = int.shr.checked(p_seconds,shift_7)
+  octet_7:u8 = int.cast(value_7) {"mode":"wrap"}
+  _ = buffer.store(p_output,address_7,octet_7)
+  address_8:usize = const() {"value":8}
+  shift_8:u64 = const() {"value":0}
+  value_8:u64 = int.shr.checked(p_nanos,shift_8)
+  octet_8:u8 = int.cast(value_8) {"mode":"wrap"}
+  _ = buffer.store(p_output,address_8,octet_8)
+  address_9:usize = const() {"value":9}
+  shift_9:u64 = const() {"value":8}
+  value_9:u64 = int.shr.checked(p_nanos,shift_9)
+  octet_9:u8 = int.cast(value_9) {"mode":"wrap"}
+  _ = buffer.store(p_output,address_9,octet_9)
+  address_10:usize = const() {"value":10}
+  shift_10:u64 = const() {"value":16}
+  value_10:u64 = int.shr.checked(p_nanos,shift_10)
+  octet_10:u8 = int.cast(value_10) {"mode":"wrap"}
+  _ = buffer.store(p_output,address_10,octet_10)
+  address_11:usize = const() {"value":11}
+  shift_11:u64 = const() {"value":24}
+  value_11:u64 = int.shr.checked(p_nanos,shift_11)
+  octet_11:u8 = int.cast(value_11) {"mode":"wrap"}
+  _ = buffer.store(p_output,address_11,octet_11)
+  address_12:usize = const() {"value":12}
+  shift_12:u64 = const() {"value":32}
+  value_12:u64 = int.shr.checked(p_nanos,shift_12)
+  octet_12:u8 = int.cast(value_12) {"mode":"wrap"}
+  _ = buffer.store(p_output,address_12,octet_12)
+  address_13:usize = const() {"value":13}
+  shift_13:u64 = const() {"value":40}
+  value_13:u64 = int.shr.checked(p_nanos,shift_13)
+  octet_13:u8 = int.cast(value_13) {"mode":"wrap"}
+  _ = buffer.store(p_output,address_13,octet_13)
+  address_14:usize = const() {"value":14}
+  shift_14:u64 = const() {"value":48}
+  value_14:u64 = int.shr.checked(p_nanos,shift_14)
+  octet_14:u8 = int.cast(value_14) {"mode":"wrap"}
+  _ = buffer.store(p_output,address_14,octet_14)
+  address_15:usize = const() {"value":15}
+  shift_15:u64 = const() {"value":56}
+  value_15:u64 = int.shr.checked(p_nanos,shift_15)
+  octet_15:u8 = int.cast(value_15) {"mode":"wrap"}
+  _ = buffer.store(p_output,address_15,octet_15)
+  jump success()
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block unknown()
+  enosys:u64 = const() {"value":18446744073709551578}
+  ret(enosys)
+end
+fn mono_div(value:u64,den:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,den:u64)
+  bit_count:u64 = const() {"value":64}
+  initial_quotient:u64 = const() {"value":0}
+  initial_remainder:u64 = const() {"value":0}
+  jump loop(value,bit_count,initial_quotient,initial_remainder,den)
+block loop(loop_value:u64,loop_index:u64,loop_quotient:u64,loop_remainder:u64,loop_den:u64)
+  zero:u64 = const() {"value":0}
+  more:bool = compare.gt(loop_index,zero)
+  branch more next_bit(loop_value,loop_index,loop_quotient,loop_remainder,loop_den) done(loop_quotient)
+block next_bit(bit_value:u64,bit_index:u64,bit_quotient:u64,bit_remainder:u64,divisor:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  next_index:u64 = int.sub.wrap(bit_index,one)
+  shifted_value:u64 = int.shr.checked(bit_value,next_index)
+  digit:u64 = bit.and(shifted_value,one)
+  doubled_remainder:u64 = int.mul.wrap(bit_remainder,two)
+  remainder_candidate:u64 = int.add.wrap(doubled_remainder,digit)
+  doubled_quotient:u64 = int.mul.wrap(bit_quotient,two)
+  takes_one:bool = compare.ge(remainder_candidate,divisor)
+  branch takes_one subtract(bit_value,next_index,doubled_quotient,remainder_candidate,divisor) keep(bit_value,next_index,doubled_quotient,remainder_candidate,divisor)
+block subtract(subtract_value:u64,subtract_index:u64,subtract_quotient:u64,subtract_remainder:u64,subtract_divisor:u64)
+  subtract_one:u64 = const() {"value":1}
+  advanced_quotient:u64 = int.add.wrap(subtract_quotient,subtract_one)
+  reduced_remainder:u64 = int.sub.wrap(subtract_remainder,subtract_divisor)
+  jump loop(subtract_value,subtract_index,advanced_quotient,reduced_remainder,subtract_divisor)
+block keep(keep_value:u64,keep_index:u64,keep_quotient:u64,keep_remainder:u64,keep_divisor:u64)
+  jump loop(keep_value,keep_index,keep_quotient,keep_remainder,keep_divisor)
+block done(done_quotient:u64)
+  ret(done_quotient)
+end
