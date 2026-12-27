@@ -2507,6 +2507,11 @@ def checked_symbols(build):
         # Q35 crosses a TCG refill at a tracked return with live startup writes.
         # Preserve the strict raw count by using single-instruction blocks.
         symbols["_trace_one_instruction"] = (*USER_CASES, "dynamic")
+    if ("boot_transfer" in report and "fault_gate" not in report
+            and report.get("file_operations", {}).get("profile") == "msg_info"):
+        # Q35 exit can log the same entry block on both sides of a TCG refill.
+        # Keep every boundary check, including the raw trace count.
+        symbols["_trace_one_instruction"] = ("exit",)
     return kernel, report, symbols
 
 
