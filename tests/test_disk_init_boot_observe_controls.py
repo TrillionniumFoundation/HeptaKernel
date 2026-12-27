@@ -2567,6 +2567,43 @@ def controls(args):
                             guest.context_observations(read, s, True)
                         values[i] ^= 1
 
+        def test_loader_claim(self):
+            s = self.symbols
+            if "las_provider_entry" not in s:
+                return
+            import disk_init_loader_claim as claim
+            report = guest.strict_json((args.build / "report.json").read_bytes())
+            component = report["loader_context"]
+            linked = {key: value for key, value in s.items() if key in self.image["symbols"]}
+            sites = claim.bind(args.build, self.image, linked, component)
+            self.assertEqual(sites, {key: s[key] for key in sites})
+            for field in claim.evidence():
+                altered = deepcopy(component)
+                altered["loader_claim"][field] = "f" * 64
+                with self.subTest(field=field), self.assertRaises(ValueError):
+                    claim.bind(args.build, self.image, linked, altered)
+            for key, address in sites.items():
+                image = deepcopy(self.image)
+                section = image["sections"][".text"]
+                data = bytearray(section["data"])
+                data[address - section["address"] - int(key.endswith("_return"))] ^= 1
+                section["data"] = bytes(data)
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    claim.bind(args.build, image, linked, component)
+            trace = (args.output / "pc-exit/trace.log").read_text()
+            markers = list(guest.TRACE.finditer(trace))
+            points = [row for _, row in guest.pages_loader_trace(s) if row["RIP"] in sites.values()]
+            self.assertEqual(len(points), 14)
+            for row in points:
+                index, = [j for j, item in enumerate(markers) if int(item[3], 16) == row["RIP"]]
+                a, b = markers[index].start(), markers[index+1].start()
+                for field, value in row.items():
+                    before, after = f"{field}={value:016x}", f"{field}={value ^ 1:016x}"
+                    changed = trace[:a] + trace[a:b].replace(before, after, 1) + trace[b:]
+                    self.assertNotEqual(trace, changed)
+                    with self.subTest(index=index, field=field), self.assertRaises(ValueError):
+                        guest.check_trace(changed, s, "exit", stack_page=self.stack_page)
+
         def test_loader_context(self):
             if not self.loader:
                 return
@@ -2589,7 +2626,9 @@ def controls(args):
             terminal = guest.VIEWS_LOADER if self.pages else guest.LOADER
             length = "0258" if self.pages else "0050"
             index = next(m.start() for m in guest.TRACE.finditer(trace) if m[6] == terminal)
-            start, called, done, end = [m.start() for m in guest.TRACE.finditer(trace, index)][:4]
+            extra = 14 if "las_provider_entry" in self.symbols else 0
+            rows = [m.start() for m in guest.TRACE.finditer(trace, index)][:4 + extra]
+            start, called, done, end = rows[0], rows[1], rows[-2], rows[-1]
             changes = [
                 trace[:start] + trace[called:],
                 trace[:called] + trace[end:],
@@ -2718,7 +2757,8 @@ def controls(args):
                 extended = guest.pages_loader_trace(s)[2:40]
                 self.assertEqual(len(extended), 38)
                 self.assertEqual(extended[-1][1]["RIP"], s["page_pages_private_return"])
-            offsets = [m.start() for m in guest.TRACE.finditer(trace, start)][:9 + len(extended)]
+            extra = 14 if "las_provider_entry" in s else 0
+            offsets = [m.start() for m in guest.TRACE.finditer(trace, start)][:9 + len(extended) + extra]
             changes = [trace[:a] + trace[b:] for a, b in zip(offsets, offsets[1:])]
             for i, (_, expected) in enumerate(extended, 2):
                 a, b = offsets[i:i + 2]
@@ -2729,6 +2769,8 @@ def controls(args):
             for i, name, old in ((0, "RSI", 600), (1, "RSI", 512), (1, "R8 ", 0x610000),
                                  (1, "R9 ", 20480), (2, "RAX", 0), (3, "RCX", 66792),
                                  (3, "RDX", 0x4c11d0), (6, "RAX", 0), (7, "RAX", 0)):
+                if i >= 5:
+                    i += extra
                 if i >= 2:
                     i += len(extended)
                 a, b = offsets[i:i + 2]

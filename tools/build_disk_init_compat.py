@@ -57,7 +57,7 @@ def compose():
 
 def build(output, kernel, disjoint, core, resource, task, extended=False, *, timer=None, usercopy=None,
           descriptor=None, poll=False, snapshot=False, snapshot_start=False, snapshot_direct=False, snapshot_copy=False, block_pages=False, select=False, anon=None, capture=False, exec_result=False,
-          stop=False, anon_context=False, loader_context=False, timer_roots=False, file_ops=False,
+          stop=False, anon_context=False, loader_context=False, loader_claim=False, timer_roots=False, file_ops=False,
           pages=None, edge=None, file_profile="mknod", snapcall=None, importer=None, import_request=False, import_block_size=False, launch=None, fault=None, callback=False, framecall=None, frame_observe=False, ready=None, early=None, entry=None, compact_fetch=False, imagecall=None, memory=None, early_start=None, wide=None, block12=None, block14=None, pipeline=None, deep=None, flow=None, faultcall=None, ingress=None, bootstrap=None, records=False, initialize=False, spans=False, pmm=False, block_pmm=False, block_memory=False, block_elf=False, arguments=False, stubs=False, direct_traps=False, vector=None, framevector=None, stopvector=None, haltstop=None, faultgate=None, framepair=None, direct=False, bootpair=None, boottail=None, bootroot=None, bootview=None, start32=None, trapbank=None, layout=None, constructors=False, haltframe=None, frametail=None, captureview=None, native_callback=False):
     require(importer is None or exec_result, "combined import needs --exec-result")
     require(snapcall is None or (snapshot and descriptor and extended),
@@ -104,7 +104,7 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
                       capture_compiler=disjoint if capture else None,
                       exec_compiler=disjoint if exec_result else None,
                       stop_compiler=resource if stop else None, anon_context=anon_context,
-                      loader_compiler=kernel if loader_context else None, timer_roots=timer_roots,
+                      loader_compiler=kernel if loader_context else None, loader_claim=loader_claim, timer_roots=timer_roots,
                       file_ops_compiler=(edge or disjoint) if file_ops else None, pages_compiler=pages,
                       file_profile=file_profile, snapcall_compiler=snapcall, import_compiler=importer, import_request=import_request,
                       import_block_size=import_block_size, compact_fetch=compact_fetch, launch_compiler=launch, fault_compiler=fault, faultcall_compiler=faultcall, stopvector_compiler=stopvector, haltstop_compiler=haltstop, faultgate_compiler=faultgate,
@@ -191,6 +191,7 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
             and link.get("file_operations", {}).get("profile", "mknod") == file_profile
             and link.get("timer_handoff", {}).get("fixed_roots", False) == timer_roots
             and ("loader_context" in link) == loader_context
+            and ("loader_claim" in link.get("loader_context", {})) == loader_claim
             and ("anon_stack" in link) == (anon is not None)
             and ("context_sha256" in link.get("anon_stack", {})) == anon_context
             and ("snapshot_import" in link) == snapshot
@@ -289,6 +290,10 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
         objects.insert(-1, image / ("import-exec.o" if importer else "exec-result.o"))
     if loader_context:
         objects.insert(-1, image / "loader-context.o")
+        if loader_claim:
+            import disk_init_loader_claim as claim_check
+            claim_check.verified(image, link["loader_context"]["loader_claim"])
+            objects[-2] = image / "loader-claim.o"
     if pages is not None:
         objects.insert(-1, image / "pages-loader.o")
         if block_pages:
@@ -409,6 +414,7 @@ if __name__ == "__main__":
     parser.add_argument("--file-profile", choices=tuple(OBJECTS), default="mknod")
     parser.add_argument("--file-ops", action="store_true", help="split file operations and add mknod to signal-wait")
     parser.add_argument("--timer-roots", action="store_true", help="use fixed timer hardware roots")
+    parser.add_argument("--loader-claim", action="store_true", help="split alias retirement claim checks")
     parser.add_argument("--loader-context", action="store_true", help="transfer the context during alias retirement")
     parser.add_argument("--anon-context", action="store_true", help="initialize the first user context in HIA")
     parser.add_argument("--stop", action="store_true", help="tag user-entry returns in the HIA stop path")
@@ -425,7 +431,7 @@ if __name__ == "__main__":
                            descriptor=args.descriptor_compiler, poll=args.poll,
                            snapshot=args.snapshot, snapshot_start=args.snapshot_start, snapshot_direct=args.snapshot_direct, snapshot_copy=args.snapshot_copy, block_pages=args.block_pages, select=args.select, anon=args.anon_compiler,
                            capture=args.capture, exec_result=args.exec_result, stop=args.stop,
-                           anon_context=args.anon_context, loader_context=args.loader_context,
+                           anon_context=args.anon_context, loader_context=args.loader_context, loader_claim=args.loader_claim,
                            timer_roots=args.timer_roots, file_ops=args.file_ops, pages=args.pages_compiler,
                            file_profile=args.file_profile, edge=args.edge_compiler, snapcall=args.snapcall_compiler, importer=args.import_compiler,
                            import_request=args.import_request, import_block_size=args.import_block_size,

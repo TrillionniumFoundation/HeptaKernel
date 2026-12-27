@@ -317,6 +317,10 @@ def verify(build):
         for ext in ("hepta", "json", "o"):
             require((image / f"block14-{kind}.{ext}").is_file() == block_pages, "block page inventory")
     transfer = "loader_context" in link
+    claimed = "loader_claim" in link.get("loader_context", {})
+    require(not claimed or pages, "loader claim requires Load-call")
+    if not claimed:
+        require(not list(image.glob("loader-claim.*")), "orphaned loader claim inputs")
     context = "context_sha256" in link.get("anon_stack", {})
     timer = "timer_handoff" in link
     launch = link.get("timer_handoff", {}).get("launch", False)
@@ -526,6 +530,10 @@ def verify(build):
         objects.insert(-1, image / "loader-context.o")
         info = link["loader_context"]
         retirement = loader.private_binding(objects[99], objects[-2], views=pages)
+        if claimed:
+            import disk_init_loader_claim as claim_check
+            claim_check.verified(image, info["loader_claim"])
+            objects[-2] = image / "loader-claim.o"
         require(context and info["object_sha256"] == matrix.hash_file(objects[-2])
                 and info["source_sha256"] == matrix.hash_file(image / "loader-context.hepta") == digest(loader.source(pages))
                 and info["previous_sha256"] == loader.PARENT == matrix.hash_file(objects[99])
@@ -550,7 +558,7 @@ def verify(build):
                 and info["compiler_sha256"] == startup.contract.COMPILER
                 and info["source_sha256"] == matrix.hash_file(startup.SOURCE)
                 and info["pages_sha256"] == matrix.hash_file(objects[84]) == page_hash
-                and info["views_sha256"] == matrix.hash_file(objects[-3]) == startup.contract.VIEW_OBJECT
+                and info["views_sha256"] == matrix.hash_file(objects[-3]) == (claim_check.OBJECT if claimed else startup.contract.VIEW_OBJECT)
                 and all(info[k] == v for k, v in record.items()), "page loader identity")
     if callback:
         import disk_init_callback_exit as completion

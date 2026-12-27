@@ -696,6 +696,28 @@ def page_provider_trace(s, owner):
             ("", dict(RIP=s["page_prefix_return"], RSP=prefix, RBP=owner - 96, RAX=0)), pages_last]
 
 
+def loader_claim_trace(s, before):
+    if "las_provider_entry" not in s:
+        return []
+    import disk_init_loader_claim as checks
+
+    def edges(name, caller, frame, code=1):
+        return (("", dict(RIP=s[name + "_entry"], RSP=caller - 8, RBP=frame - 16,
+                          RDI=caller, RSI=caller + 512, CR3=s["pml4"])),
+                ("", dict(RIP=s[name + "_return"], RSP=caller, RBP=frame - 16, RAX=code, CR3=s["pml4"])))
+
+    provider = before - 864
+    request = provider - 1616
+    validate = request - 1952
+    first, last = edges("las_provider", provider, before, 0)
+    begin, end = edges("las_retire_request", request, provider)
+    start, done = edges(checks.CHECK, validate, request)
+    rows = [first, begin, start]
+    for name in checks.GROUPS:
+        rows.extend(edges(name, validate - 864, validate))
+    return [*rows, done, end, last]
+
+
 def pages_loader_trace(s):
     top, cr3 = exec_top(s) - (336 if IMAGE_PREPARE in s else 0), s["pml4"]
     owner = top - 1184
@@ -709,6 +731,7 @@ def pages_loader_trace(s):
         ("", dict(RIP=s["load_pages_return"], RSP=owner, RAX=0, CR3=cr3)),
         (VIEWS_LOADER, dict(RIP=s[VIEWS_LOADER], RSP=owner - 8, RSI=600, **views)),
         ("", dict(RIP=s["loader_private"], RSP=before - 8, RDI=before, RSI=before + 512, CR3=cr3)),
+        *loader_claim_trace(s, before),
         ("", dict(RIP=s["loader_private_return"], RSP=before, RAX=0, CR3=cr3)),
         ("", dict(RIP=s["load_views_return"], RSP=owner, RAX=0, CR3=cr3)),
         ("", dict(RIP=s["pages_loader_call_return"], RSP=top, RAX=0, CR3=cr3)),
@@ -724,6 +747,7 @@ def loader_trace(s):
     return [
         (LOADER, dict(RIP=s[LOADER], RSP=top - 8, RDI=s["user_context_request"], RSI=80, CR3=cr3)),
         ("", dict(RIP=s["loader_private"], RSP=before - 8, RDI=before, RSI=before + 512, CR3=cr3)),
+        *loader_claim_trace(s, before),
         ("", dict(RIP=s["loader_private_return"], RSP=before, RAX=0, CR3=cr3)),
         ("", dict(RIP=s["loader_context_call_return"], RSP=top, RAX=0, CR3=cr3)),
     ]
@@ -2146,6 +2170,8 @@ def checked_symbols(build):
     executed = "exec_result" in report
     stopped = "stop_outcome" in report
     loader = "loader_context" in report
+    loader_claim = "loader_claim" in report.get("loader_context", {})
+    require(not loader_claim or "pages_loader" in report, "loader checks require page handoff")
     pages = "pages_loader" in report
     linked = report.get("stop_outcome", {}).get("observer_linked", True)
     require(not (combined and (coordinated or activated)), "conflicting resource profiles")
@@ -3022,6 +3048,10 @@ def checked_symbols(build):
         obj = build / "pages-loader.o"
         component = report["pages_loader"]
         pages_sha = owner.contract.PAGE_OBJECT
+        views_sha = owner.contract.VIEW_OBJECT
+        if loader_claim:
+            import disk_init_loader_claim as claim_check
+            views_sha = claim_check.OBJECT
         if "block14_pages" in component:
             import disk_init_block_pages as page_group
             pages_sha = page_group.pins()[0]
@@ -3031,7 +3061,8 @@ def checked_symbols(build):
                 component["object_sha256"] == digest(obj) == owner.contract.OBJECT and
                 component["pages_sha256"] == pages_sha and
                 digest(build / "native/084-pages-start.o") == owner.contract.PAGE_OBJECT and
-                component["views_sha256"] == digest(build / "loader-context.o") == owner.contract.VIEW_OBJECT,
+                component["views_sha256"] == views_sha and
+                digest(build / "loader-context.o") == owner.contract.VIEW_OBJECT,
                 "Load-call object or source changed")
         binding = owner.contract.inspect_object(obj.read_bytes())
         require(all(component[k] == v for k, v in binding.items()), "Load-call metadata differs")
@@ -3044,12 +3075,18 @@ def checked_symbols(build):
                 "loader transfer requires the extended context entry")
         obj = build / "loader-context.o"
         component = report["loader_context"]
+        binding = transport.private_binding(build / "native/099-loader-alias-start.o", obj, views=pages)
+        if loader_claim:
+            obj = build / "loader-claim.o"
+            symbols.update(claim_check.bind(build, elf(kernel.read_bytes()), symbols, component))
         require(component["source_sha256"] == sha256(transport.source(pages)).hexdigest() and
                 component["object_sha256"] == digest(obj), "loader source or object changed")
-        binding = transport.private_binding(build / "native/099-loader-alias-start.o", obj, views=pages)
         require(all(component[key] == value for key, value in binding.items()), "retirement body differs")
         terminal = VIEWS_LOADER if pages else LOADER
         origin = symbols[terminal] - elf(obj.read_bytes())["symbols"][terminal]["value"]
+        body = elf(obj.read_bytes())["sections"][".text"]["data"]
+        require(transport.binding.section_bytes(elf(kernel.read_bytes()), origin, len(body)) == body,
+                "loader provider changed")
         symbols["loader_private"] = origin + binding["retire_offset"]
         symbols["loader_private_return"] = origin + binding["retire_return"]
     require("_trace_two_ns" not in symbols, "reserved clock setting")
