@@ -1,0 +1,74 @@
+fn f71(frame:u64,pc:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(frame:u64,pc:u64)
+  first:u64 = const() {"value":1073742082}
+  last:u64 = const() {"value":1073745919}
+  return_at:u64 = const() {"value":96}
+  rcx:u64 = call(frame,return_at) {"function":"load64"}
+  low:bool = compare.ge(pc,first)
+  high:bool = compare.le(pc,last)
+  matched:bool = compare.eq(rcx,pc)
+  interval:bool = bool.and(low,high)
+  valid:bool = bool.and(matched,interval)
+  ret(valid)
+end
+fn f72(frame:u64,number:u64) -> () effects(privilege,read,write,trap) entry(start)
+block start(frame:u64,number:u64)
+  base:u64 = const() {"value":5054464}
+  pc_at:u64 = const() {"value":120}
+  first_at:u64 = const() {"value":72}
+  third_at:u64 = const() {"value":88}
+  pc_record:u64 = const() {"value":1120}
+  request_record:u64 = const() {"value":1128}
+  syscall_record:u64 = const() {"value":1136}
+  plain:u64 = const() {"value":35}
+  specific:u64 = const() {"value":230}
+  empty:u64 = const() {"value":0}
+  one:bool = compare.eq(number,plain)
+  two:bool = compare.eq(number,specific)
+  sleeping:bool = bool.or(one,two)
+  arg_at:u64 = select(two,third_at,first_at)
+  argument:u64 = call(frame,arg_at) {"function":"load64"}
+  pc:u64 = call(frame,pc_at) {"function":"load64"}
+  saved_pc:u64 = select(sleeping,pc,empty)
+  saved_ptr:u64 = select(sleeping,argument,empty)
+  saved_nr:u64 = select(sleeping,number,empty)
+  _ = call(base,pc_record,saved_pc) {"function":"store64"}
+  _ = call(base,request_record,saved_ptr) {"function":"store64"}
+  _ = call(base,syscall_record,saved_nr) {"function":"store64"}
+  ret()
+end
+fn f73(frame:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(frame:u64)
+  base:u64 = const() {"value":5054464}
+  pc_at:u64 = const() {"value":120}
+  first_at:u64 = const() {"value":72}
+  third_at:u64 = const() {"value":88}
+  pc_record:u64 = const() {"value":1120}
+  request_record:u64 = const() {"value":1128}
+  syscall_record:u64 = const() {"value":1136}
+  tag_at:u64 = const() {"value":1096}
+  plain:u64 = const() {"value":35}
+  specific:u64 = const() {"value":230}
+  zero:u64 = const() {"value":0}
+  saved_pc:u64 = call(base,pc_record) {"function":"load64"}
+  saved_ptr:u64 = call(base,request_record) {"function":"load64"}
+  saved_nr:u64 = call(base,syscall_record) {"function":"load64"}
+  mode:u64 = call(base,tag_at) {"function":"load64"}
+  pc:u64 = call(frame,pc_at) {"function":"load64"}
+  one:bool = compare.eq(saved_nr,plain)
+  two:bool = compare.eq(saved_nr,specific)
+  direct:bool = compare.eq(mode,zero)
+  indirect:bool = compare.eq(mode,specific)
+  matches_a:bool = bool.and(one,direct)
+  matches_b:bool = bool.and(two,indirect)
+  consistent:bool = bool.or(matches_a,matches_b)
+  arg_at:u64 = select(two,third_at,first_at)
+  argument:u64 = call(frame,arg_at) {"function":"load64"}
+  pointer:bool = compare.eq(argument,saved_ptr)
+  site:bool = compare.eq(pc,saved_pc)
+  admissible:bool = call(frame,pc) {"function":"f71"}
+  identity:bool = bool.and(pointer,consistent)
+  location:bool = bool.and(site,admissible)
+  valid:bool = bool.and(location,identity)
+  ret(valid)
+end

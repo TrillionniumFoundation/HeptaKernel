@@ -55,6 +55,9 @@ static void initialize(uint64_t ms, uint64_t start)
     packet[11] = ms;
     packet[14] = 7;
     packet[15] = 0x400001e7;
+#ifdef SLEEP_SITES
+    packet[12] = packet[15];
+#endif
     packet[16] = 0x43;
     packet[17] = 0x246;
     packet[18] = 0x40006ff0;

@@ -76,6 +76,20 @@ SECONDS_PINS = {
     'sleep': '03ac38411ed619be7e077ff5940bb48a03b77b0d524be9be82f3abfefe39aa54',
 }
 
+SITES_PINS = {
+    'sleep-adapter.hepta': 'd9c006ef27deb758d2e1f5239b3f1191f638ce492bbec4266ada534d3615ade5',
+    'sleep-route.raw.o': '6c9365d9c756b0d7f22b3ef67e0f5815804429984ee62c9da3b7cec5a5058926',
+    'sleep-route.o': '1f114df17eb132a8fe1ee5af0b1cee0c947f71b9bb4a49fea87556335b33640f',
+    'sleep.hepta': '18cead44bfe4b445d52e84b9017d2a7bd7756681ef0fa11eb94d62be054ffd08',
+    'sleep.raw.o': '9632028a780b60de24bbdde10b3cc06e86879da268fc1cb286151a355b55d010',
+    'sleep.o': '9876011a71f4e6b96fe5c32124a6c1def57e1941bb9fea850758b14e4b96ae36',
+    'sleep.elf': '997095f9abe1d13ffde13715e78031aeda5af30135a6f9801f333555b1b96a7a',
+    'sleep': '14e27cf6790ad1323dd6ea3ed62fbd6dde1c471d53c4b76d330c17bcd79e27b9',
+}
+
+# Number of separate SYSCALL instructions and which variant comes first.
+MIX = {'mixed3': (3, 0), 'mixed6': (6, 0), 'mixed34': (34, 1), 'mixed48': (48, 0)}
+
 WRAPS = {
     'after63': (230, 1, 63),
     'after64': (35, 10, 64),
@@ -136,6 +150,21 @@ CASES = {
     'large': (0, 60000001, 0x600000, -38),
     'longer': (1, 1, 0x600000, -38),
 }
+
+
+def last_site(task):
+    if task in MIX:
+        rounds, flip = MIX[task]
+        i = rounds-1
+        return 0x40000100+370+64*i, 0x600000+16*i, (230 if (i+flip)&1 else 35)
+    if task in SEQUENCES or task in WRAPS:
+        nr, _, rounds = (SEQUENCES | WRAPS)[task]
+        return 0x400001e7, 0x600000+16*(rounds-1), nr
+    if task in CASES or task in CLOCKS:
+        sec, ns, addr, err = (CASES | CLOCKS)[task][:4]
+        if (sec or ns) and not err:
+            return 0x400001e7, addr, 230 if task in CLOCKS else 35
+    return 0, 0, 0
 
 
 def enable_seconds():
@@ -201,7 +230,7 @@ def linux_wraps():
     return count
 
 
-def model(work, compiler, data, clocks, series=False, ring=False, seconds=False):
+def model(work, compiler, data, clocks, series=False, ring=False, seconds=False, sites=False):
     # Mirror the claim test's single substitution for host execution.
     trial = once(data, b'exports(f0,f44)\n', b'exports(f0,f44,f31,f32)\n')
     trial = once(trial, b'  _ = x86.tlb.invlpg(page)',
@@ -217,6 +246,9 @@ def model(work, compiler, data, clocks, series=False, ring=False, seconds=False)
     if seconds:
         trials[0] = ('nanosleep', b'72 nanosleep calls, 690 stale receipts refused\n')
         options.append('-DWIDE_TIMESPEC')
+    if sites:
+        options.append('-DSLEEP_SITES')
+        trials.append(('sleep_sites', b'7676 sleep sites, 61440 refused\n'))
     if clocks:
         trials.append(('clock_sleep', b'32 clock sleeps, 224 stale receipts refused\n'))
     if ring:
@@ -257,13 +289,18 @@ def build(args, work):
         require(digest(data) == RING_PINS['sleep.hepta'] and
                 digest(adapter) == RING_PINS['sleep-adapter.hepta'], 'parent ring inputs')
         data, adapter, pins = wide.compose(data), wide.route(adapter), SECONDS_PINS
+    if args.sleep_sites:
+        import compose_disk_init_sleep_sites as sites
+        require(digest(data) == SECONDS_PINS['sleep.hepta'] and
+                digest(adapter) == SECONDS_PINS['sleep-adapter.hepta'], 'parent seconds inputs')
+        data, pins = sites.compose(data), SITES_PINS
     for name, exe, code, target in [('sleep', compiler, data, 'sleep'),
                                     ('sleep-adapter', work/'yieldcall-2', adapter, 'sleep-route')]:
         (work/(name+'.hepta')).write_bytes(code)
         raw = run(exe, cwd=work, input=code, env={'PATH': ''})
         require(raw == run(exe, cwd=work, input=code, env={'PATH': ''}), 'HIA repeat '+name)
         (work/(target+'.raw.o')).write_bytes(raw)
-    model(work, compiler, data, args.relative_clocks, args.sleep_series, args.sleep_ring, args.sleep_seconds)
+    model(work, compiler, data, args.relative_clocks, args.sleep_series, args.sleep_ring, args.sleep_seconds, args.sleep_sites)
     run('objcopy', '--redefine-sym', 'native_disk_init_usercopy_frame=__real_native_disk_init_usercopy_frame',
         '--redefine-sym', 'native_disk_init_yield_adapter=__wrap_native_disk_init_usercopy_frame',
         'sleep-route.raw.o', 'sleep-route.o', cwd=work)
@@ -296,6 +333,9 @@ def build(args, work):
     if args.sleep_seconds:
         expected.update(native_disk_init_timer_irq=0x25512b, native_disk_init_yield=0x255166,
                         native_disk_init_usercopy_frame=0x32a927, __wrap_native_disk_init_usercopy_frame=0x34f6c2)
+    if args.sleep_sites:
+        expected.update(native_disk_init_timer_irq=0x255c0b, native_disk_init_yield=0x255c46,
+                        native_disk_init_usercopy_frame=0x32b407, __wrap_native_disk_init_usercopy_frame=0x3501a2)
     require(expected.items() <= syms.items(), 'dedicated HPET tables or dispatch addresses')
     for task, (sec, ns, addr, expected) in CASES.items():
         run('as', '--64', '--defsym', f'nanos={ns}', '--defsym', f'address={addr}', '--defsym',
@@ -318,11 +358,27 @@ def build(args, work):
                 '-o', task+'.o', cwd=work)
             run('objcopy', '-O', 'binary', '-j', '.text', task+'.o', task+'.bin', cwd=work)
             disks[task] = prior.disk(prior.init_elf((work/(task+'.bin')).read_bytes()))
+    if args.sleep_sites:
+        for task, (rounds, flip) in MIX.items():
+            run('as', '--64', '--defsym', f'rounds={rounds}', '--defsym', f'flip={flip}',
+                HERE/'fixtures/disk_init_sleep_sites.S', '-o', task+'.o', cwd=work)
+            run('objcopy', '-O', 'binary', '-j', '.text', task+'.o', task+'.bin', cwd=work)
+            code = (work/(task+'.bin')).read_bytes()
+            for i in range(rounds):
+                pos = 368+64*i
+                require(code[pos:pos+2] == b'\x0f\x05', 'instruction site')
+            disks[task] = prior.disk(prior.init_elf(code))
     return disks, timer.stack_bounds(work/'sleep.elf', syms, reads=9 if args.relative_clocks else 7)
 
 
 def series_snapshot(areas, cpu_text, trace, task, ring):
-    nr, ns, budget = (SEQUENCES | WRAPS)[task]
+    ip = 0x400001e7
+    if task in MIX:
+        budget, _ = MIX[task]
+        ip, _, nr = last_site(task)
+        ns = 11+(budget-1)*500000
+    else:
+        nr, ns, budget = (SEQUENCES | WRAPS)[task]
     require(len(areas) == 13 and len(areas[7]) == 172, 'series extent')
     runtime, faults, irq = areas[:3]
     pages = areas[3:7]+[areas[7][:32]]
@@ -335,10 +391,13 @@ def series_snapshot(areas, cpu_text, trace, task, ring):
     durations = []
     prior_tick, last_sample = len(prior.SLOTS), 0
     total_elapsed = 0
+    requested_ns = 0
     for index in range(skipped, completed):
         offset = 8+(index & 31)*4
         origin, previous, current, tick = clock[offset:offset+4]
-        due = origin+(ns+9)//10
+        request_ns = 11+index*500000 if task in MIX else ns
+        requested_ns += request_ns
+        due = origin+(request_ns+9)//10
         span = tick-prior_tick
         require(last_sample <= origin <= previous < due <= current, 'successive HPET crossings')
         if index == skipped and skipped:
@@ -356,7 +415,7 @@ def series_snapshot(areas, cpu_text, trace, task, ring):
     kept = completed-skipped
     require(clock[:8] == [ns, due, previous, current, origin, tick-span, tick, completed] and
             clock[8+4*kept:] == [0]*(128-4*kept)+[ns]+tag, 'series clock receipt')
-    require(total_elapsed >= ns*kept, 'early completion')
+    require(total_elapsed >= requested_ns, 'early completion')
     count = len(prior.SLOTS)+sum(durations)
     with patch.object(prior, 'SLOTS', list(prior.SLOTS)+[1]*sum(durations)):
         saved, last = prior.frames(trace, True)
@@ -398,7 +457,7 @@ def series_snapshot(areas, cpu_text, trace, task, ring):
                  R12=0, R13=1, R14=live, R15=0x101).items() <= cpu.items()
             and 'GS =0000 00000000004c1000' in cpu_text, 'series terminal CPU')
     expected = bytearray(2304)
-    saved[0] = old.syscall_frame(0x101, live, 0x400001e7, 0x246, 0)
+    saved[0] = old.syscall_frame(0x101, live, ip, 0x246, 0)
     if nr == 230:
         saved[0][5] = 0x600800
         saved[0][9:12] = [1, 0, final_ptr]
@@ -422,10 +481,14 @@ def series_snapshot(areas, cpu_text, trace, task, ring):
 
 
 def snapshot(areas, cpu_text, trace, task, ring=False):
-    if task in SEQUENCES or (ring and task in WRAPS):
+    require(len(areas) == 13 and len(areas[7]) == old.AREAS[7][1], 'scheduler or mapping extent')
+    if len(areas[7]) == 175:
+        require(areas[7][-3:] == list(last_site(task)), 'sleep site binding')
+        areas = list(areas)
+        areas[7] = areas[7][:-3]
+    if task in SEQUENCES or (ring and task in WRAPS) or task in MIX:
         return series_snapshot(areas, cpu_text, trace, task, ring)
     explicit = task in CLOCKS
-    require(len(areas) == 13 and len(areas[7]) == old.AREAS[7][1], 'scheduler or mapping extent')
     if len(areas[7]) == 172:
         saved = [0, 0, 0]
         if explicit:
@@ -564,6 +627,8 @@ def portable(capture, board, name):
 
 
 def selected_pins(args):
+    if args.sleep_sites:
+        return SITES_PINS
     if args.sleep_seconds:
         return SECONDS_PINS
     if args.sleep_ring:
@@ -579,6 +644,8 @@ def campaign(args, work, captures):
         extra = SEQUENCES | extra
     if args.sleep_ring:
         extra = WRAPS | extra
+    if args.sleep_sites:
+        extra = MIX | extra
     output = args.output.resolve()
     records, kept = [], {}
     standard = prior.qemu_args
@@ -630,6 +697,9 @@ def campaign(args, work, captures):
                                             for r in records if 'retained_waits' in r))
     if args.sleep_seconds:
         summary.update(host_calls=2415, host_refusals=23884, parent_sha256=RING_PINS['sleep'])
+    if args.sleep_sites:
+        summary.update(host_calls=10091, host_refusals=85324, parent_sha256=SECONDS_PINS['sleep'],
+                       mixed_waits=2*sum(n for n, _ in MIX.values()))
     return json_bytes(summary), kept
 
 
@@ -647,7 +717,9 @@ def main():
     parser.add_argument('--sleep-series', action='store_true')
     parser.add_argument('--sleep-ring', action='store_true')
     parser.add_argument('--sleep-seconds', action='store_true')
+    parser.add_argument('--sleep-sites', action='store_true')
     args = parser.parse_args()
+    args.sleep_seconds = args.sleep_seconds or args.sleep_sites
     if args.sleep_seconds:
         enable_seconds()
         args.sleep_ring = True
@@ -658,7 +730,7 @@ def main():
     # Include the exact request word beyond the 32 four-word clock receipts.
     old.AREAS = list(old.AREAS)
     require(old.AREAS[7] == (0x4d1f00, 32), 'scheduler capture extent')
-    old.AREAS[7] = (0x4d1f00, 172 if args.relative_clocks else 169)
+    old.AREAS[7] = (0x4d1f00, 175 if args.sleep_sites else 172 if args.relative_clocks else 169)
     old.qemu_args, old.QMP, old.bound_journal = prior.qemu_args, prior.QMP, prior.bound_journal
     old.physical_words, old.strict_json = prior.physical_words, prior.strict_json
     old.AREAS.extend([(0x420018, 1), (0x4d3fb0, 1), (0x4d4800, 1)])
