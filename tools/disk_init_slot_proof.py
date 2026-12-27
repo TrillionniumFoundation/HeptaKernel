@@ -76,7 +76,13 @@ def compare(old, new, *, abi=".hia.uabi"):
     """Align instructions, skipping only the removed stack page probes."""
     before, after = short.frames.elf(old), short.frames.elf(new)
     sections = before["sections"]
-    require(abi in (".hia.abi", ".hia.uabi") and abi in sections and tuple(sections) == tuple(after["sections"]), "slot ABI inventory")
+    require(tuple(sections) == tuple(after["sections"]), "slot section inventory")
+    if abi is None:
+        require(set(sections) == {"", ".text", ".note.GNU-stack", ".symtab", ".strtab",
+                                  ".shstrtab", ".rela.text"} and not short.relocations(before),
+                "kernel-tlb slot ABI inventory")
+    else:
+        require(abi in (".hia.abi", ".hia.uabi") and abi in sections, "slot ABI inventory")
     for name, section in sections.items():
         other = after["sections"][name]
         for field, value in section.items():
@@ -181,4 +187,4 @@ def compare(old, new, *, abi=".hia.uabi"):
                       probes_removed=probes, branches=len(branches), relocations=len(relocs),
                       instructions_before=len(a), instructions_after=len(b),
                       text_before=len(left), text_after=len(right),
-                      abi_sha256=short.sha(sections[abi]["data"])).items())
+                      abi_sha256=short.sha(sections[abi]["data"]) if abi else None).items())
