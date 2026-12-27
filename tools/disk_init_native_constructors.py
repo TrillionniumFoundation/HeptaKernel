@@ -23,6 +23,8 @@ def providers(*, include_elf32=False):
     if include_elf32:
         import disk_init_elf32 as writer
         specs[writer.STEM] = writer.OBJECT, writer.SYMBOL
+        import disk_init_elf_export as exports
+        specs[exports.STEM] = exports.OBJECT, exports.SYMBOL
     return specs
 
 

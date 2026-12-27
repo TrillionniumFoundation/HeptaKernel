@@ -1,0 +1,672 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_elf_export)
+fn native_disk_init_elf_export(file:readbuf,name_file:readbuf,out:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(file:readbuf,name_file:readbuf,out:mutbuf)
+  size:usize = buffer.len(file)
+  space:usize = buffer.len(out)
+  length:usize = buffer.len(name_file)
+  n656:usize = const() {"value":656}
+  min:bool = compare.ge(size,n656)
+  n1048576:usize = const() {"value":1048576}
+  max:bool = compare.le(size,n1048576)
+  n64:usize = const() {"value":64}
+  required:usize = int.add.checked(size,n64)
+  capacity:bool = compare.eq(space,required)
+  n8:usize = const() {"value":8}
+  long:bool = compare.ge(length,n8)
+  n63:usize = const() {"value":63}
+  short:bool = compare.le(length,n63)
+  bound1:bool = bool.and(min,max)
+  bound2:bool = bool.and(bound1,capacity)
+  bound3:bool = bool.and(bound2,long)
+  bound4:bool = bool.and(bound3,short)
+  branch bound4 header(file,name_file,out,size,length) invalid()
+block header(h_file:readbuf,h_name_file:readbuf,h_out:mutbuf,bytes:usize,width:usize)
+  header_n448:usize = const() {"value":448}
+  header_table:usize = int.sub.checked(bytes,header_n448)
+  header_n0:usize = const() {"value":0}
+  header_n4:usize = const() {"value":4}
+  header_word0:usize = call(h_file,header_n0,header_n4) {"function":"export_read"}
+  header_n1179403647:usize = const() {"value":1179403647}
+  header_word0_ok:bool = compare.eq(header_word0,header_n1179403647)
+  header_word1:usize = call(h_file,header_n4,header_n4) {"function":"export_read"}
+  header_n65794:usize = const() {"value":65794}
+  header_word1_ok:bool = compare.eq(header_word1,header_n65794)
+  header_n8:usize = const() {"value":8}
+  header_word2:usize = call(h_file,header_n8,header_n4) {"function":"export_read"}
+  header_word2_ok:bool = compare.eq(header_word2,header_n0)
+  header_n12:usize = const() {"value":12}
+  header_word3:usize = call(h_file,header_n12,header_n4) {"function":"export_read"}
+  header_word3_ok:bool = compare.eq(header_word3,header_n0)
+  header_n16:usize = const() {"value":16}
+  header_word4:usize = call(h_file,header_n16,header_n4) {"function":"export_read"}
+  header_n4063233:usize = const() {"value":4063233}
+  header_word4_ok:bool = compare.eq(header_word4,header_n4063233)
+  header_n20:usize = const() {"value":20}
+  header_word5:usize = call(h_file,header_n20,header_n4) {"function":"export_read"}
+  header_n1:usize = const() {"value":1}
+  header_word5_ok:bool = compare.eq(header_word5,header_n1)
+  header_n24:usize = const() {"value":24}
+  header_word6:usize = call(h_file,header_n24,header_n4) {"function":"export_read"}
+  header_word6_ok:bool = compare.eq(header_word6,header_n0)
+  header_n28:usize = const() {"value":28}
+  header_word7:usize = call(h_file,header_n28,header_n4) {"function":"export_read"}
+  header_word7_ok:bool = compare.eq(header_word7,header_n0)
+  header_n32:usize = const() {"value":32}
+  header_word8:usize = call(h_file,header_n32,header_n4) {"function":"export_read"}
+  header_word8_ok:bool = compare.eq(header_word8,header_n0)
+  header_n36:usize = const() {"value":36}
+  header_word9:usize = call(h_file,header_n36,header_n4) {"function":"export_read"}
+  header_word9_ok:bool = compare.eq(header_word9,header_n0)
+  header_n40:usize = const() {"value":40}
+  header_word10:usize = call(h_file,header_n40,header_n4) {"function":"export_read"}
+  header_word10_ok:bool = compare.eq(header_word10,header_table)
+  header_n44:usize = const() {"value":44}
+  header_word11:usize = call(h_file,header_n44,header_n4) {"function":"export_read"}
+  header_word11_ok:bool = compare.eq(header_word11,header_n0)
+  header_n48:usize = const() {"value":48}
+  header_word12:usize = call(h_file,header_n48,header_n4) {"function":"export_read"}
+  header_word12_ok:bool = compare.eq(header_word12,header_n0)
+  header_n52:usize = const() {"value":52}
+  header_word13:usize = call(h_file,header_n52,header_n4) {"function":"export_read"}
+  header_n64:usize = const() {"value":64}
+  header_word13_ok:bool = compare.eq(header_word13,header_n64)
+  header_n56:usize = const() {"value":56}
+  header_word14:usize = call(h_file,header_n56,header_n4) {"function":"export_read"}
+  header_n4194304:usize = const() {"value":4194304}
+  header_word14_ok:bool = compare.eq(header_word14,header_n4194304)
+  header_n60:usize = const() {"value":60}
+  header_word15:usize = call(h_file,header_n60,header_n4) {"function":"export_read"}
+  header_n262151:usize = const() {"value":262151}
+  header_word15_ok:bool = compare.eq(header_word15,header_n262151)
+  header_ok1:bool = bool.and(header_word0_ok,header_word1_ok)
+  header_ok2:bool = bool.and(header_ok1,header_word2_ok)
+  header_ok3:bool = bool.and(header_ok2,header_word3_ok)
+  header_ok4:bool = bool.and(header_ok3,header_word4_ok)
+  header_ok5:bool = bool.and(header_ok4,header_word5_ok)
+  header_ok6:bool = bool.and(header_ok5,header_word6_ok)
+  header_ok7:bool = bool.and(header_ok6,header_word7_ok)
+  header_ok8:bool = bool.and(header_ok7,header_word8_ok)
+  header_ok9:bool = bool.and(header_ok8,header_word9_ok)
+  header_ok10:bool = bool.and(header_ok9,header_word10_ok)
+  header_ok11:bool = bool.and(header_ok10,header_word11_ok)
+  header_ok12:bool = bool.and(header_ok11,header_word12_ok)
+  header_ok13:bool = bool.and(header_ok12,header_word13_ok)
+  header_ok14:bool = bool.and(header_ok13,header_word14_ok)
+  header_ok15:bool = bool.and(header_ok14,header_word15_ok)
+  branch header_ok15 map(h_file,h_name_file,h_out,header_table,width) invalid()
+block map(m_file:readbuf,m_name_file:readbuf,m_out:mutbuf,index:usize,length_at:usize)
+  map_n96:usize = const() {"value":96}
+  map_text_at:usize = int.add.checked(index,map_n96)
+  map_n4:usize = const() {"value":4}
+  map_text:usize = call(m_file,map_text_at,map_n4) {"function":"export_read"}
+  map_n64:usize = const() {"value":64}
+  map_end:usize = int.add.checked(map_text,map_n64)
+  map_n7:usize = const() {"value":7}
+  map_sym_max:usize = int.add.checked(map_end,map_n7)
+  map_n8:usize = const() {"value":8}
+  map_sym_units:usize = int.div.checked(map_sym_max,map_n8)
+  map_sym:usize = int.mul.checked(map_sym_units,map_n8)
+  map_n72:usize = const() {"value":72}
+  map_str:usize = int.add.checked(map_sym,map_n72)
+  map_names:usize = int.add.checked(map_str,map_n4)
+  map_n60:usize = const() {"value":60}
+  map_after:usize = int.add.checked(map_names,map_n60)
+  map_complete:bool = compare.eq(map_after,index)
+  map_n1:usize = const() {"value":1}
+  map_present:bool = compare.ge(map_text,map_n1)
+  map_layout1:bool = bool.and(map_complete,map_present)
+  branch map_layout1 validate(m_file,m_name_file,m_out,index,length_at,map_text,map_sym,map_str,map_names) invalid()
+block validate(v_file:readbuf,v_name_file:readbuf,v_out:mutbuf,at:usize,count:usize,size_text:usize,symbols:usize,strings:usize,labels:usize)
+  validate_n64:usize = const() {"value":64}
+  validate_payload_end:usize = int.add.checked(size_text,validate_n64)
+  validate_padding:bool = call(v_file,validate_payload_end,symbols) {"function":"elf_export_padding"}
+  validate_sections:bool = call(v_file,at,size_text,symbols,strings,labels) {"function":"elf_export_sections"}
+  validate_symbols:bool = call(v_file,symbols,size_text) {"function":"elf_export_symbols"}
+  validate_strings:bool = call(v_file,strings) {"function":"elf_export_strings"}
+  validate_name:bool = call(v_name_file,count) {"function":"elf_export_label"}
+  validate_checked1:bool = bool.and(validate_padding,validate_sections)
+  validate_checked2:bool = bool.and(validate_checked1,validate_symbols)
+  validate_checked3:bool = bool.and(validate_checked2,validate_strings)
+  validate_checked4:bool = bool.and(validate_checked3,validate_name)
+  branch validate_checked4 emit(v_file,v_name_file,v_out,at,count,size_text,strings,labels) invalid()
+block emit(e_file:readbuf,e_name_file:readbuf,e_out:mutbuf,old_sh:usize,name_size:usize,text_bytes:usize,from_str:usize,from_names:usize)
+  emit_n2:usize = const() {"value":2}
+  emit_strbytes:usize = int.add.checked(name_size,emit_n2)
+  emit_names:usize = int.add.checked(from_str,emit_strbytes)
+  emit_n49:usize = const() {"value":49}
+  emit_tail:usize = int.add.checked(emit_names,emit_n49)
+  emit_n7:usize = const() {"value":7}
+  emit_table_max:usize = int.add.checked(emit_tail,emit_n7)
+  emit_n8:usize = const() {"value":8}
+  emit_table_units:usize = int.div.checked(emit_table_max,emit_n8)
+  emit_table:usize = int.mul.checked(emit_table_units,emit_n8)
+  emit_n1:usize = const() {"value":1}
+  emit_until:usize = int.add.checked(from_str,emit_n1)
+  emit_n0:usize = const() {"value":0}
+  emit_copied:usize = call(e_file,e_out,emit_n0,emit_n0,emit_until) {"function":"export_copy"}
+  emit_named:usize = call(e_name_file,e_out,emit_n0,emit_copied,name_size) {"function":"export_copy"}
+  emit_sep:usize = call(e_out,emit_named,emit_n0,emit_n2) {"function":"export_write"}
+  emit_sym_word:usize = int.add.checked(from_names,emit_n7)
+  emit_names_start:usize = int.add.checked(emit_names,emit_n1)
+  emit_n26:usize = const() {"value":26}
+  emit_symbol_names:usize = call(e_file,e_out,emit_sym_word,emit_names_start,emit_n26) {"function":"export_copy"}
+  emit_text_word:usize = int.add.checked(from_names,emit_n1)
+  emit_n6:usize = const() {"value":6}
+  emit_text_name:usize = call(e_file,e_out,emit_text_word,emit_symbol_names,emit_n6) {"function":"export_copy"}
+  emit_n33:usize = const() {"value":33}
+  emit_stack_word:usize = int.add.checked(from_names,emit_n33)
+  emit_n16:usize = const() {"value":16}
+  emit_stack_name:usize = call(e_file,e_out,emit_stack_word,emit_text_name,emit_n16) {"function":"export_copy"}
+  emit_padding:usize = call(e_out,emit_stack_name,emit_table) {"function":"export_zero"}
+  emit_n40:usize = const() {"value":40}
+  emit_n4:usize = const() {"value":4}
+  emit_shoff:usize = call(e_out,emit_n40,emit_table,emit_n4) {"function":"export_write"}
+  emit_n60:usize = const() {"value":60}
+  emit_n327686:usize = const() {"value":327686}
+  emit_sections:usize = call(e_out,emit_n60,emit_n327686,emit_n4) {"function":"export_write"}
+  emit_extent:usize = call(e_file,e_out,old_sh,emit_table,text_bytes,emit_strbytes,emit_names) {"function":"elf_export_headers"}
+  emit_returned:u64 = int.cast(emit_extent) {"mode":"wrap"}
+  ret(emit_returned)
+block invalid()
+  invalid_value:u64 = const() {"value":18446744073709551594}
+  ret(invalid_value)
+end
+fn elf_export_headers(file:readbuf,out:mutbuf,prior:usize,target:usize,text_size:usize,name_bytes:usize,names:usize) -> (usize) effects(read,write,trap) entry(start)
+block start(file:readbuf,out:mutbuf,prior:usize,target:usize,text_size:usize,name_bytes:usize,names:usize)
+  n128:usize = const() {"value":128}
+  header:usize = call(file,out,prior,target,n128) {"function":"export_copy"}
+  n320:usize = const() {"value":320}
+  old_stack:usize = int.add.checked(prior,n320)
+  n64:usize = const() {"value":64}
+  stack:usize = call(file,out,old_stack,header,n64) {"function":"export_copy"}
+  old_sym:usize = int.add.checked(prior,n128)
+  n192:usize = const() {"value":192}
+  tables:usize = call(file,out,old_sym,stack,n192) {"function":"export_copy"}
+  text_name_at:usize = int.add.checked(target,n64)
+  n27:usize = const() {"value":27}
+  n4:usize = const() {"value":4}
+  text_name:usize = call(out,text_name_at,n27,n4) {"function":"export_write"}
+  text_end:usize = int.add.checked(text_size,n64)
+  n152:usize = const() {"value":152}
+  stack_offset_at:usize = int.add.checked(target,n152)
+  stack_offset:usize = call(out,stack_offset_at,text_end,n4) {"function":"export_write"}
+  sym_name_at:usize = int.add.checked(target,n192)
+  n1:usize = const() {"value":1}
+  sym_name:usize = call(out,sym_name_at,n1,n4) {"function":"export_write"}
+  n232:usize = const() {"value":232}
+  sym_link_at:usize = int.add.checked(target,n232)
+  sym_link:usize = call(out,sym_link_at,n4,n4) {"function":"export_write"}
+  n256:usize = const() {"value":256}
+  str_name_at:usize = int.add.checked(target,n256)
+  n9:usize = const() {"value":9}
+  str_name:usize = call(out,str_name_at,n9,n4) {"function":"export_write"}
+  n288:usize = const() {"value":288}
+  str_size_at:usize = int.add.checked(target,n288)
+  str_size:usize = call(out,str_size_at,name_bytes,n4) {"function":"export_write"}
+  names_word_at:usize = int.add.checked(target,n320)
+  n17:usize = const() {"value":17}
+  names_word:usize = call(out,names_word_at,n17,n4) {"function":"export_write"}
+  n344:usize = const() {"value":344}
+  names_offset_at:usize = int.add.checked(target,n344)
+  names_offset:usize = call(out,names_offset_at,names,n4) {"function":"export_write"}
+  n352:usize = const() {"value":352}
+  names_size_at:usize = int.add.checked(target,n352)
+  n49:usize = const() {"value":49}
+  names_size:usize = call(out,names_size_at,n49,n4) {"function":"export_write"}
+  ret(tables)
+end
+fn elf_export_section(file:readbuf,at:usize,name:usize,kind:usize,flags:usize,offset:usize,size:usize,link:usize,info:usize,alignment:usize,stride:usize) -> (bool) effects(read,trap) entry(start)
+block start(file:readbuf,at:usize,name:usize,kind:usize,flags:usize,offset:usize,size:usize,link:usize,info:usize,alignment:usize,stride:usize)
+  n4:usize = const() {"value":4}
+  word0:usize = call(file,at,n4) {"function":"export_read"}
+  word0_ok:bool = compare.eq(word0,name)
+  word1_at:usize = int.add.checked(at,n4)
+  word1:usize = call(file,word1_at,n4) {"function":"export_read"}
+  word1_ok:bool = compare.eq(word1,kind)
+  n8:usize = const() {"value":8}
+  word2_at:usize = int.add.checked(at,n8)
+  word2:usize = call(file,word2_at,n4) {"function":"export_read"}
+  word2_ok:bool = compare.eq(word2,flags)
+  n12:usize = const() {"value":12}
+  word3_at:usize = int.add.checked(at,n12)
+  word3:usize = call(file,word3_at,n4) {"function":"export_read"}
+  n0:usize = const() {"value":0}
+  word3_ok:bool = compare.eq(word3,n0)
+  n16:usize = const() {"value":16}
+  word4_at:usize = int.add.checked(at,n16)
+  word4:usize = call(file,word4_at,n4) {"function":"export_read"}
+  word4_ok:bool = compare.eq(word4,n0)
+  n20:usize = const() {"value":20}
+  word5_at:usize = int.add.checked(at,n20)
+  word5:usize = call(file,word5_at,n4) {"function":"export_read"}
+  word5_ok:bool = compare.eq(word5,n0)
+  n24:usize = const() {"value":24}
+  word6_at:usize = int.add.checked(at,n24)
+  word6:usize = call(file,word6_at,n4) {"function":"export_read"}
+  word6_ok:bool = compare.eq(word6,offset)
+  n28:usize = const() {"value":28}
+  word7_at:usize = int.add.checked(at,n28)
+  word7:usize = call(file,word7_at,n4) {"function":"export_read"}
+  word7_ok:bool = compare.eq(word7,n0)
+  n32:usize = const() {"value":32}
+  word8_at:usize = int.add.checked(at,n32)
+  word8:usize = call(file,word8_at,n4) {"function":"export_read"}
+  word8_ok:bool = compare.eq(word8,size)
+  n36:usize = const() {"value":36}
+  word9_at:usize = int.add.checked(at,n36)
+  word9:usize = call(file,word9_at,n4) {"function":"export_read"}
+  word9_ok:bool = compare.eq(word9,n0)
+  n40:usize = const() {"value":40}
+  word10_at:usize = int.add.checked(at,n40)
+  word10:usize = call(file,word10_at,n4) {"function":"export_read"}
+  word10_ok:bool = compare.eq(word10,link)
+  n44:usize = const() {"value":44}
+  word11_at:usize = int.add.checked(at,n44)
+  word11:usize = call(file,word11_at,n4) {"function":"export_read"}
+  word11_ok:bool = compare.eq(word11,info)
+  n48:usize = const() {"value":48}
+  word12_at:usize = int.add.checked(at,n48)
+  word12:usize = call(file,word12_at,n4) {"function":"export_read"}
+  word12_ok:bool = compare.eq(word12,alignment)
+  n52:usize = const() {"value":52}
+  word13_at:usize = int.add.checked(at,n52)
+  word13:usize = call(file,word13_at,n4) {"function":"export_read"}
+  word13_ok:bool = compare.eq(word13,n0)
+  n56:usize = const() {"value":56}
+  word14_at:usize = int.add.checked(at,n56)
+  word14:usize = call(file,word14_at,n4) {"function":"export_read"}
+  word14_ok:bool = compare.eq(word14,stride)
+  n60:usize = const() {"value":60}
+  word15_at:usize = int.add.checked(at,n60)
+  word15:usize = call(file,word15_at,n4) {"function":"export_read"}
+  word15_ok:bool = compare.eq(word15,n0)
+  valid1:bool = bool.and(word0_ok,word1_ok)
+  valid2:bool = bool.and(valid1,word2_ok)
+  valid3:bool = bool.and(valid2,word3_ok)
+  valid4:bool = bool.and(valid3,word4_ok)
+  valid5:bool = bool.and(valid4,word5_ok)
+  valid6:bool = bool.and(valid5,word6_ok)
+  valid7:bool = bool.and(valid6,word7_ok)
+  valid8:bool = bool.and(valid7,word8_ok)
+  valid9:bool = bool.and(valid8,word9_ok)
+  valid10:bool = bool.and(valid9,word10_ok)
+  valid11:bool = bool.and(valid10,word11_ok)
+  valid12:bool = bool.and(valid11,word12_ok)
+  valid13:bool = bool.and(valid12,word13_ok)
+  valid14:bool = bool.and(valid13,word14_ok)
+  valid15:bool = bool.and(valid14,word15_ok)
+  ret(valid15)
+end
+fn elf_export_sections(file:readbuf,at:usize,text_size:usize,sym:usize,str:usize,names:usize) -> (bool) effects(read,trap) entry(start)
+block start(file:readbuf,at:usize,text_size:usize,sym:usize,str:usize,names:usize)
+  n0:usize = const() {"value":0}
+  section0:bool = call(file,at,n0,n0,n0,n0,n0,n0,n0,n0,n0) {"function":"elf_export_section"}
+  n64:usize = const() {"value":64}
+  item1_at:usize = int.add.checked(at,n64)
+  n1:usize = const() {"value":1}
+  n6:usize = const() {"value":6}
+  n16:usize = const() {"value":16}
+  section1:bool = call(file,item1_at,n1,n1,n6,n64,text_size,n0,n0,n16,n0) {"function":"elf_export_section"}
+  n128:usize = const() {"value":128}
+  item2_at:usize = int.add.checked(at,n128)
+  n7:usize = const() {"value":7}
+  n2:usize = const() {"value":2}
+  n72:usize = const() {"value":72}
+  n3:usize = const() {"value":3}
+  n8:usize = const() {"value":8}
+  n24:usize = const() {"value":24}
+  section2:bool = call(file,item2_at,n7,n2,n0,sym,n72,n3,n2,n8,n24) {"function":"elf_export_section"}
+  n192:usize = const() {"value":192}
+  item3_at:usize = int.add.checked(at,n192)
+  n15:usize = const() {"value":15}
+  n4:usize = const() {"value":4}
+  section3:bool = call(file,item3_at,n15,n3,n0,str,n4,n0,n0,n1,n0) {"function":"elf_export_section"}
+  n256:usize = const() {"value":256}
+  item4_at:usize = int.add.checked(at,n256)
+  n23:usize = const() {"value":23}
+  n60:usize = const() {"value":60}
+  section4:bool = call(file,item4_at,n23,n3,n0,names,n60,n0,n0,n1,n0) {"function":"elf_export_section"}
+  n320:usize = const() {"value":320}
+  item5_at:usize = int.add.checked(at,n320)
+  n33:usize = const() {"value":33}
+  section5:bool = call(file,item5_at,n33,n1,n0,at,n0,n0,n0,n1,n0) {"function":"elf_export_section"}
+  n384:usize = const() {"value":384}
+  item6_at:usize = int.add.checked(at,n384)
+  n49:usize = const() {"value":49}
+  section6:bool = call(file,item6_at,n49,n4,n0,at,n0,n2,n1,n8,n24) {"function":"elf_export_section"}
+  shape1:bool = bool.and(section0,section1)
+  shape2:bool = bool.and(shape1,section2)
+  shape3:bool = bool.and(shape2,section3)
+  shape4:bool = bool.and(shape3,section4)
+  shape5:bool = bool.and(shape4,section5)
+  shape6:bool = bool.and(shape5,section6)
+  ret(shape6)
+end
+fn elf_export_symbols(file:readbuf,at:usize,text_size:usize) -> (bool) effects(read,trap) entry(start)
+block start(file:readbuf,at:usize,text_size:usize)
+  n4:usize = const() {"value":4}
+  word0:usize = call(file,at,n4) {"function":"export_read"}
+  n0:usize = const() {"value":0}
+  word0_ok:bool = compare.eq(word0,n0)
+  word1_at:usize = int.add.checked(at,n4)
+  word1:usize = call(file,word1_at,n4) {"function":"export_read"}
+  word1_ok:bool = compare.eq(word1,n0)
+  n8:usize = const() {"value":8}
+  word2_at:usize = int.add.checked(at,n8)
+  word2:usize = call(file,word2_at,n4) {"function":"export_read"}
+  word2_ok:bool = compare.eq(word2,n0)
+  n12:usize = const() {"value":12}
+  word3_at:usize = int.add.checked(at,n12)
+  word3:usize = call(file,word3_at,n4) {"function":"export_read"}
+  word3_ok:bool = compare.eq(word3,n0)
+  n16:usize = const() {"value":16}
+  word4_at:usize = int.add.checked(at,n16)
+  word4:usize = call(file,word4_at,n4) {"function":"export_read"}
+  word4_ok:bool = compare.eq(word4,n0)
+  n20:usize = const() {"value":20}
+  word5_at:usize = int.add.checked(at,n20)
+  word5:usize = call(file,word5_at,n4) {"function":"export_read"}
+  word5_ok:bool = compare.eq(word5,n0)
+  n24:usize = const() {"value":24}
+  word6_at:usize = int.add.checked(at,n24)
+  word6:usize = call(file,word6_at,n4) {"function":"export_read"}
+  word6_ok:bool = compare.eq(word6,n0)
+  n28:usize = const() {"value":28}
+  word7_at:usize = int.add.checked(at,n28)
+  word7:usize = call(file,word7_at,n4) {"function":"export_read"}
+  n65539:usize = const() {"value":65539}
+  word7_ok:bool = compare.eq(word7,n65539)
+  n32:usize = const() {"value":32}
+  word8_at:usize = int.add.checked(at,n32)
+  word8:usize = call(file,word8_at,n4) {"function":"export_read"}
+  word8_ok:bool = compare.eq(word8,n0)
+  n36:usize = const() {"value":36}
+  word9_at:usize = int.add.checked(at,n36)
+  word9:usize = call(file,word9_at,n4) {"function":"export_read"}
+  word9_ok:bool = compare.eq(word9,n0)
+  n40:usize = const() {"value":40}
+  word10_at:usize = int.add.checked(at,n40)
+  word10:usize = call(file,word10_at,n4) {"function":"export_read"}
+  word10_ok:bool = compare.eq(word10,n0)
+  n44:usize = const() {"value":44}
+  word11_at:usize = int.add.checked(at,n44)
+  word11:usize = call(file,word11_at,n4) {"function":"export_read"}
+  word11_ok:bool = compare.eq(word11,n0)
+  n48:usize = const() {"value":48}
+  word12_at:usize = int.add.checked(at,n48)
+  word12:usize = call(file,word12_at,n4) {"function":"export_read"}
+  n1:usize = const() {"value":1}
+  word12_ok:bool = compare.eq(word12,n1)
+  n52:usize = const() {"value":52}
+  word13_at:usize = int.add.checked(at,n52)
+  word13:usize = call(file,word13_at,n4) {"function":"export_read"}
+  n65554:usize = const() {"value":65554}
+  word13_ok:bool = compare.eq(word13,n65554)
+  n60:usize = const() {"value":60}
+  word15_at:usize = int.add.checked(at,n60)
+  word15:usize = call(file,word15_at,n4) {"function":"export_read"}
+  word15_ok:bool = compare.eq(word15,n0)
+  n68:usize = const() {"value":68}
+  word17_at:usize = int.add.checked(at,n68)
+  word17:usize = call(file,word17_at,n4) {"function":"export_read"}
+  word17_ok:bool = compare.eq(word17,n0)
+  n56:usize = const() {"value":56}
+  value_at:usize = int.add.checked(at,n56)
+  value:usize = call(file,value_at,n4) {"function":"export_read"}
+  n64:usize = const() {"value":64}
+  size_at:usize = int.add.checked(at,n64)
+  size:usize = call(file,size_at,n4) {"function":"export_read"}
+  nonempty:bool = compare.gt(size,n0)
+  stop:usize = int.add.checked(value,size)
+  tail:bool = compare.eq(stop,text_size)
+  valid1:bool = bool.and(word0_ok,word1_ok)
+  valid2:bool = bool.and(valid1,word2_ok)
+  valid3:bool = bool.and(valid2,word3_ok)
+  valid4:bool = bool.and(valid3,word4_ok)
+  valid5:bool = bool.and(valid4,word5_ok)
+  valid6:bool = bool.and(valid5,word6_ok)
+  valid7:bool = bool.and(valid6,word7_ok)
+  valid8:bool = bool.and(valid7,word8_ok)
+  valid9:bool = bool.and(valid8,word9_ok)
+  valid10:bool = bool.and(valid9,word10_ok)
+  valid11:bool = bool.and(valid10,word11_ok)
+  valid12:bool = bool.and(valid11,word12_ok)
+  valid13:bool = bool.and(valid12,word13_ok)
+  valid14:bool = bool.and(valid13,word15_ok)
+  valid15:bool = bool.and(valid14,word17_ok)
+  valid16:bool = bool.and(valid15,nonempty)
+  valid17:bool = bool.and(valid16,tail)
+  ret(valid17)
+end
+fn elf_export_strings(file:readbuf,at:usize) -> (bool) effects(read,trap) entry(start)
+block start(file:readbuf,at:usize)
+  n4:usize = const() {"value":4}
+  tag0:usize = call(file,at,n4) {"function":"export_read"}
+  n3171840:usize = const() {"value":3171840}
+  tag0_ok:bool = compare.eq(tag0,n3171840)
+  tag1_at:usize = int.add.checked(at,n4)
+  tag1:usize = call(file,tag1_at,n4) {"function":"export_read"}
+  n1702112768:usize = const() {"value":1702112768}
+  tag1_ok:bool = compare.eq(tag1,n1702112768)
+  n8:usize = const() {"value":8}
+  tag2_at:usize = int.add.checked(at,n8)
+  tag2:usize = call(file,tag2_at,n4) {"function":"export_read"}
+  n771781752:usize = const() {"value":771781752}
+  tag2_ok:bool = compare.eq(tag2,n771781752)
+  n12:usize = const() {"value":12}
+  tag3_at:usize = int.add.checked(at,n12)
+  tag3:usize = call(file,tag3_at,n4) {"function":"export_read"}
+  n1953331571:usize = const() {"value":1953331571}
+  tag3_ok:bool = compare.eq(tag3,n1953331571)
+  n16:usize = const() {"value":16}
+  tag4_at:usize = int.add.checked(at,n16)
+  tag4:usize = call(file,tag4_at,n4) {"function":"export_read"}
+  n771777121:usize = const() {"value":771777121}
+  tag4_ok:bool = compare.eq(tag4,n771777121)
+  n20:usize = const() {"value":20}
+  tag5_at:usize = int.add.checked(at,n20)
+  tag5:usize = call(file,tag5_at,n4) {"function":"export_read"}
+  n1953657971:usize = const() {"value":1953657971}
+  tag5_ok:bool = compare.eq(tag5,n1953657971)
+  n24:usize = const() {"value":24}
+  tag6_at:usize = int.add.checked(at,n24)
+  tag6:usize = call(file,tag6_at,n4) {"function":"export_read"}
+  tag6_ok:bool = compare.eq(tag6,n771777121)
+  n28:usize = const() {"value":28}
+  tag7_at:usize = int.add.checked(at,n28)
+  tag7:usize = call(file,tag7_at,n4) {"function":"export_read"}
+  n1953720435:usize = const() {"value":1953720435}
+  tag7_ok:bool = compare.eq(tag7,n1953720435)
+  n32:usize = const() {"value":32}
+  tag8_at:usize = int.add.checked(at,n32)
+  tag8:usize = call(file,tag8_at,n4) {"function":"export_read"}
+  n1650553970:usize = const() {"value":1650553970}
+  tag8_ok:bool = compare.eq(tag8,n1650553970)
+  n36:usize = const() {"value":36}
+  tag9_at:usize = int.add.checked(at,n36)
+  tag9:usize = call(file,tag9_at,n4) {"function":"export_read"}
+  n1869491712:usize = const() {"value":1869491712}
+  tag9_ok:bool = compare.eq(tag9,n1869491712)
+  n40:usize = const() {"value":40}
+  tag10_at:usize = int.add.checked(at,n40)
+  tag10:usize = call(file,tag10_at,n4) {"function":"export_read"}
+  n1194222964:usize = const() {"value":1194222964}
+  tag10_ok:bool = compare.eq(tag10,n1194222964)
+  n44:usize = const() {"value":44}
+  tag11_at:usize = int.add.checked(at,n44)
+  tag11:usize = call(file,tag11_at,n4) {"function":"export_read"}
+  n1932350798:usize = const() {"value":1932350798}
+  tag11_ok:bool = compare.eq(tag11,n1932350798)
+  n48:usize = const() {"value":48}
+  tag12_at:usize = int.add.checked(at,n48)
+  tag12:usize = call(file,tag12_at,n4) {"function":"export_read"}
+  n1801675124:usize = const() {"value":1801675124}
+  tag12_ok:bool = compare.eq(tag12,n1801675124)
+  n52:usize = const() {"value":52}
+  tag13_at:usize = int.add.checked(at,n52)
+  tag13:usize = call(file,tag13_at,n4) {"function":"export_read"}
+  n1701981696:usize = const() {"value":1701981696}
+  tag13_ok:bool = compare.eq(tag13,n1701981696)
+  n56:usize = const() {"value":56}
+  tag14_at:usize = int.add.checked(at,n56)
+  tag14:usize = call(file,tag14_at,n4) {"function":"export_read"}
+  n1949196652:usize = const() {"value":1949196652}
+  tag14_ok:bool = compare.eq(tag14,n1949196652)
+  n60:usize = const() {"value":60}
+  tag15_at:usize = int.add.checked(at,n60)
+  tag15:usize = call(file,tag15_at,n4) {"function":"export_read"}
+  n7632997:usize = const() {"value":7632997}
+  tag15_ok:bool = compare.eq(tag15,n7632997)
+  match1:bool = bool.and(tag0_ok,tag1_ok)
+  match2:bool = bool.and(match1,tag2_ok)
+  match3:bool = bool.and(match2,tag3_ok)
+  match4:bool = bool.and(match3,tag4_ok)
+  match5:bool = bool.and(match4,tag5_ok)
+  match6:bool = bool.and(match5,tag6_ok)
+  match7:bool = bool.and(match6,tag7_ok)
+  match8:bool = bool.and(match7,tag8_ok)
+  match9:bool = bool.and(match8,tag9_ok)
+  match10:bool = bool.and(match9,tag10_ok)
+  match11:bool = bool.and(match10,tag11_ok)
+  match12:bool = bool.and(match11,tag12_ok)
+  match13:bool = bool.and(match12,tag13_ok)
+  match14:bool = bool.and(match13,tag14_ok)
+  match15:bool = bool.and(match14,tag15_ok)
+  ret(match15)
+end
+fn elf_export_label(file:readbuf,size:usize) -> (bool) effects(read,trap) entry(start)
+block start(file:readbuf,size:usize)
+  n7:usize = const() {"value":7}
+  n0:usize = const() {"value":0}
+  n4:usize = const() {"value":4}
+  native:usize = call(file,n0,n4) {"function":"export_read"}
+  n1769234798:usize = const() {"value":1769234798}
+  native_ok:bool = compare.eq(native,n1769234798)
+  n3:usize = const() {"value":3}
+  part:usize = call(file,n4,n3) {"function":"export_read"}
+  n6251894:usize = const() {"value":6251894}
+  part_ok:bool = compare.eq(part,n6251894)
+  prefix1:bool = bool.and(native_ok,part_ok)
+  branch prefix1 letters(file,size,n7) invalid()
+block letters(s_file:readbuf,limit:usize,index:usize)
+  letters_n1:usize = const() {"value":1}
+  letters_char:usize = call(s_file,index,letters_n1) {"function":"export_read"}
+  letters_n95:usize = const() {"value":95}
+  letters_underscore:bool = compare.eq(letters_char,letters_n95)
+  letters_n48:usize = const() {"value":48}
+  letters_digit:bool = compare.ge(letters_char,letters_n48)
+  letters_n57:usize = const() {"value":57}
+  letters_small:bool = compare.le(letters_char,letters_n57)
+  letters_number1:bool = bool.and(letters_digit,letters_small)
+  letters_n97:usize = const() {"value":97}
+  letters_lower:bool = compare.ge(letters_char,letters_n97)
+  letters_n122:usize = const() {"value":122}
+  letters_ascii:bool = compare.le(letters_char,letters_n122)
+  letters_letter1:bool = bool.and(letters_lower,letters_ascii)
+  letters_allowed1:bool = bool.or(letters_underscore,letters_number1)
+  letters_allowed2:bool = bool.or(letters_allowed1,letters_letter1)
+  branch letters_allowed2 next(s_file,limit,index) invalid()
+block next(n_file:readbuf,length:usize,previous:usize)
+  next_n1:usize = const() {"value":1}
+  next_index:usize = int.add.checked(previous,next_n1)
+  next_more:bool = compare.lt(next_index,length)
+  branch next_more letters(n_file,length,next_index) done()
+block done()
+  done_n1:usize = const() {"value":1}
+  done_valid:bool = compare.eq(done_n1,done_n1)
+  ret(done_valid)
+block invalid()
+  invalid_n0:usize = const() {"value":0}
+  invalid_n1:usize = const() {"value":1}
+  invalid_false:bool = compare.eq(invalid_n0,invalid_n1)
+  ret(invalid_false)
+end
+fn elf_export_padding(file:readbuf,start_at:usize,stop:usize) -> (bool) effects(read,trap) entry(start)
+block start(file:readbuf,start_at:usize,stop:usize)
+  more:bool = compare.lt(start_at,stop)
+  branch more check(file,start_at,stop) done()
+block check(c_file:readbuf,cursor:usize,limit:usize)
+  check_n1:usize = const() {"value":1}
+  check_zero:usize = call(c_file,cursor,check_n1) {"function":"export_read"}
+  check_n0:usize = const() {"value":0}
+  check_zero_ok:bool = compare.eq(check_zero,check_n0)
+  branch check_zero_ok loop(c_file,cursor,limit) invalid()
+block loop(p_file:readbuf,index:usize,end_at:usize)
+  loop_n1:usize = const() {"value":1}
+  loop_next:usize = int.add.checked(index,loop_n1)
+  loop_more:bool = compare.lt(loop_next,end_at)
+  branch loop_more check(p_file,loop_next,end_at) done()
+block done()
+  done_n0:usize = const() {"value":0}
+  done_ok:bool = compare.eq(done_n0,done_n0)
+  ret(done_ok)
+block invalid()
+  invalid_n0:usize = const() {"value":0}
+  invalid_n1:usize = const() {"value":1}
+  invalid_false:bool = compare.eq(invalid_n0,invalid_n1)
+  ret(invalid_false)
+end
+fn export_zero(out:mutbuf,begin:usize,end_at:usize) -> (usize) effects(write,trap) entry(start)
+block start(out:mutbuf,begin:usize,end_at:usize)
+  space:bool = compare.lt(begin,end_at)
+  branch space loop(out,begin,end_at) done(end_at)
+block loop(z_out:mutbuf,index:usize,limit:usize)
+  loop_zero:u8 = const() {"value":0}
+  _ = buffer.store(z_out,index,loop_zero)
+  loop_n1:usize = const() {"value":1}
+  loop_following:usize = int.add.checked(index,loop_n1)
+  loop_more:bool = compare.lt(loop_following,limit)
+  branch loop_more loop(z_out,loop_following,limit) done(limit)
+block done(result:usize)
+  ret(result)
+end
+fn export_read(file:readbuf,at:usize,width:usize) -> (usize) effects(read,trap) entry(start)
+block start(file:readbuf,at:usize,width:usize)
+  end_at:usize = int.add.checked(at,width)
+  zero:usize = const() {"value":0}
+  jump loop(file,at,end_at,zero)
+block loop(src:readbuf,first:usize,limit:usize,value:usize)
+  one:usize = const() {"value":1}
+  index:usize = int.sub.checked(limit,one)
+  byte:u8 = buffer.load(src,index)
+  low:usize = int.cast(byte) {"mode":"wrap"}
+  bits:usize = const() {"value":8}
+  upper:usize = int.shl.checked(value,bits)
+  combined:usize = bit.or(upper,low)
+  more:bool = compare.gt(index,first)
+  branch more loop(src,first,index,combined) done(combined)
+block done(result:usize)
+  ret(result)
+end
+fn export_write(out:mutbuf,at:usize,value:usize,width:usize) -> (usize) effects(write,trap) entry(start)
+block start(out:mutbuf,at:usize,value:usize,width:usize)
+  end_at:usize = int.add.checked(at,width)
+  jump loop(out,at,end_at,value)
+block loop(dst:mutbuf,index:usize,limit:usize,word:usize)
+  byte:u8 = int.cast(word) {"mode":"wrap"}
+  _ = buffer.store(dst,index,byte)
+  bits:usize = const() {"value":8}
+  high:usize = int.shr.checked(word,bits)
+  one:usize = const() {"value":1}
+  next:usize = int.add.checked(index,one)
+  more:bool = compare.lt(next,limit)
+  branch more loop(dst,next,limit,high) done(next)
+block done(result:usize)
+  ret(result)
+end
+fn export_copy(file:readbuf,out:mutbuf,from_at:usize,to_at:usize,count:usize) -> (usize) effects(read,write,trap) entry(start)
+block start(file:readbuf,out:mutbuf,from_at:usize,to_at:usize,count:usize)
+  limit:usize = int.add.checked(from_at,count)
+  jump loop(file,out,from_at,to_at,limit)
+block loop(src:readbuf,dst:mutbuf,index:usize,cursor:usize,end_at:usize)
+  byte:u8 = buffer.load(src,index)
+  _ = buffer.store(dst,cursor,byte)
+  one:usize = const() {"value":1}
+  next:usize = int.add.checked(index,one)
+  following:usize = int.add.checked(cursor,one)
+  more:bool = compare.lt(next,end_at)
+  branch more loop(src,dst,next,following,end_at) done(following)
+block done(result:usize)
+  ret(result)
+end
