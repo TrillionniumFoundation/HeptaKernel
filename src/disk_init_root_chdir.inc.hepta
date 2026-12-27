@@ -1,0 +1,101 @@
+  listed:bool = bool.or(old,new)
+  by_name:u64 = const() {"value":80}
+  by_handle:u64 = const() {"value":81}
+  path:bool = compare.eq(n,by_name)
+  file:bool = compare.eq(n,by_handle)
+  cwd:bool = bool.or(path,file)
+  selected:bool = bool.or(listed,cwd)
+
+  pathname:u64 = const() {"value":80}
+  by_name:bool = compare.eq(n,pathname)
+  branch by_name path(u,c) descriptor(u,c,n,fd)
+block path(yu:mutbuf,yc:mutbuf)
+  path_first:usize = const() {"value":79160}
+  path_pointer:u64 = call(yc,path_first) {"function":"uc_frame_read_frame"}
+  slot:u64 = call(yu,yc,path_pointer) {"function":"cwd_walk"}
+  root:u64 = const() {"value":19}
+  found:bool = compare.eq(slot,root)
+  two_files:u64 = const() {"value":2}
+  regular:bool = compare.lt(slot,two_files)
+  ordinary:bool = compare.lt(slot,root)
+  enotdir_rc:u64 = const() {"value":18446744073709551596}
+  unsupported:u64 = const() {"value":18446744073709551521}
+  invalid:u64 = select(regular,enotdir_rc,unsupported)
+  path_err:u64 = select(ordinary,invalid,slot)
+  ok:u64 = const() {"value":0}
+  path_rc:u64 = select(found,ok,path_err)
+  ret(path_rc)
+block descriptor(ou:mutbuf,oc:mutbuf,on:u64,od:u64)
+  inode:u64 = call(oc,od) {"function":"process_file_inode"}
+
+  branch directory valid(ku,kc,kn,kd) done(enotdir)
+block valid(vu:mutbuf,vc:mutbuf,vn:u64,vd:u64)
+  command:u64 = const() {"value":81}
+  fchdir:bool = compare.eq(vn,command)
+  success_rc:u64 = const() {"value":0}
+  branch fchdir done(success_rc) prepare(vu,vc,vn,vd)
+
+fn cwd_walk(u:mutbuf,c:mutbuf,ptr:u64) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,ptr:u64)
+  base:u64 = const() {"value":6291456}
+  page:u64 = const() {"value":4096}
+  offset:u64 = int.sub.wrap(ptr,base)
+  mapped:bool = compare.lt(offset,page)
+  begin:usize = int.cast(offset) {"mode":"wrap"}
+  path_first:bool = const() {"value":true}
+  branch mapped loop(u,c,begin,begin,path_first,path_first) fault()
+block loop(lu:mutbuf,lc:mutbuf,ls:usize,la:usize,ld:bool,li:bool)
+  end:usize = const() {"value":4096}
+  inside:bool = compare.lt(la,end)
+  branch inside read(lu,lc,ls,la,ld,li) fault()
+block read(ru:mutbuf,rc:mutbuf,rs:usize,ra:usize,rd:bool,ri:bool)
+  byte:u8 = buffer.load(ru,ra)
+  zero:u8 = const() {"value":0}
+  dot:u8 = const() {"value":46}
+  slash:u8 = const() {"value":47}
+  nul:bool = compare.eq(byte,zero)
+  dotted:bool = compare.eq(byte,dot)
+  all_dots:bool = bool.and(rd,dotted)
+  split:bool = compare.eq(byte,slash)
+  size:usize = int.sub.wrap(ra,rs)
+  two:usize = const() {"value":2}
+  short:bool = compare.le(size,two)
+  special:bool = bool.and(rd,short)
+  step:usize = const() {"value":1}
+  next:usize = int.add.wrap(ra,step)
+  branch nul finish(ru,rc,rs,size,special,ri) advance(ru,rc,rs,size,next,special,split,all_dots)
+block advance(au:mutbuf,ac:mutbuf,as0:usize,an:usize,aa:usize,ar:bool,ap:bool,ad:bool)
+  limit:usize = const() {"value":31}
+  fits:bool = compare.lt(an,limit)
+  same:bool = bool.not(ap)
+  accepted:bool = bool.or(ar,same)
+  valid:bool = bool.and(accepted,fits)
+  dot_prefix:bool = bool.or(ap,ad)
+  continued:bool = const() {"value":false}
+  origin:usize = select(ap,aa,as0)
+  unsupported:u64 = const() {"value":18446744073709551521}
+  long:u64 = const() {"value":18446744073709551580}
+  error:u64 = select(fits,unsupported,long)
+  branch valid loop(au,ac,origin,aa,dot_prefix,continued) done(error)
+block finish(fu:mutbuf,fc:mutbuf,fs:usize,fnr:usize,fr:bool,fi:bool)
+  root:u64 = const() {"value":19}
+  empty:u64 = const() {"value":18446744073709551614}
+  result:u64 = select(fi,empty,root)
+  length:u64 = int.cast(fnr) {"mode":"wrap"}
+  branch fr done(result) lookup(fu,fc,fs,length)
+block lookup(ku:mutbuf,kc:mutbuf,ks:usize,kn:u64)
+  slot:u64 = call(ku,kc,ks,kn) {"function":"dir_lookup"}
+  low:u64 = const() {"value":10}
+  high:u64 = const() {"value":18}
+  lower:bool = compare.le(low,slot)
+  upper:bool = compare.le(slot,high)
+  missing:bool = bool.and(lower,upper)
+  enoent:u64 = const() {"value":18446744073709551614}
+  answer:u64 = select(missing,enoent,slot)
+  ret(answer)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block done(value:u64)
+  ret(value)
+end
