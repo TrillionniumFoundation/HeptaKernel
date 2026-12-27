@@ -22,6 +22,7 @@ SHARED = {
 
 
 TARGETS = {**SHARED,
+           "graph-link": "f5180335859d9ba848f7aad4fd785be3174a01427aded6cc0704abc2e4066c96",
            "kernel-link": "258010cde532e23a2ea790d6db35623e184556b68147d401a850f666b9cd8ee0",
            "boot-finalize": "ba3d809f151d2b66d4f476d9209b979d64eeb2c0f66a56b96324b9c891cedae6"}
 

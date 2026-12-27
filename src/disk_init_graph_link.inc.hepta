@@ -1,0 +1,1012 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_graph_link)
+fn native_disk_init_graph_link(file:readbuf,work_out:mutbuf,image_out:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(file:readbuf,work_out:mutbuf,image_out:mutbuf)
+  length:usize = buffer.len(file)
+  scratch:usize = buffer.len(work_out)
+  space:usize = buffer.len(image_out)
+  n1024:usize = const() {"value":1024}
+  min:bool = compare.ge(length,n1024)
+  n8388608:usize = const() {"value":8388608}
+  max:bool = compare.le(length,n8388608)
+  n1048576:usize = const() {"value":1048576}
+  arena:bool = compare.eq(scratch,n1048576)
+  room:bool = compare.eq(space,n8388608)
+  bounds1:bool = bool.and(min,max)
+  bounds2:bool = bool.and(bounds1,arena)
+  bounds3:bool = bool.and(bounds2,room)
+  branch bounds3 index(file,work_out,image_out,length) bad()
+block index(b1_file:readbuf,b2_work_out:mutbuf,b3_image_out:mutbuf,b4_length:usize)
+  index_n0:usize = const() {"value":0}
+  index_n4:usize = const() {"value":4}
+  index_count:usize = call(b1_file,index_n0,index_n4) {"function":"kernel_read"}
+  index_n1048576:usize = const() {"value":1048576}
+  index_clear:usize = call(b2_work_out,index_n0,index_n1048576) {"function":"kernel_zero"}
+  index_n8388608:usize = const() {"value":8388608}
+  index_clear_image:usize = call(b3_image_out,index_n0,index_n8388608) {"function":"kernel_zero"}
+  index_n2:usize = const() {"value":2}
+  index_enough:bool = compare.ge(index_count,index_n2)
+  index_n256:usize = const() {"value":256}
+  index_limited:bool = compare.le(index_count,index_n256)
+  index_size1:bool = bool.and(index_enough,index_limited)
+  branch index_size1 load(b1_file,b2_work_out,b3_image_out,b4_length,index_count) bad()
+block load(b5_file:readbuf,b6_work_out:mutbuf,b7_image_out:mutbuf,b8_extent:usize,b9_count:usize)
+  load_n0:usize = const() {"value":0}
+  load_n4:usize = const() {"value":4}
+  load_remember:usize = call(b6_work_out,load_n0,b9_count,load_n4) {"function":"kernel_write"}
+  load_end:usize = call(b5_file,b6_work_out,b9_count,b8_extent) {"function":"kernel_index"}
+  load_n4112:usize = const() {"value":4112}
+  load_floor:bool = compare.gt(load_end,load_n4112)
+  load_n6291456:usize = const() {"value":6291456}
+  load_limit:bool = compare.le(load_end,load_n6291456)
+  load_span1:bool = bool.and(load_floor,load_limit)
+  branch load_span1 layout(b5_file,b6_work_out,b7_image_out,b9_count,load_end) bad()
+block layout(b10_file:readbuf,b11_work_out:mutbuf,b12_image_out:mutbuf,b13_count:usize,b14_end_at:usize)
+  layout_n4:usize = const() {"value":4}
+  layout_text_end:usize = call(b11_work_out,layout_n4,b14_end_at,layout_n4) {"function":"kernel_write"}
+  jump payload(b10_file,b11_work_out,b12_image_out,b13_count,b14_end_at)
+block payload(b15_file:readbuf,b16_work_out:mutbuf,b17_image_out:mutbuf,b18_count:usize,b19_end_at:usize)
+  payload_wrote:usize = call(b15_file,b16_work_out,b17_image_out,b18_count) {"function":"kernel_text"}
+  payload_text:bool = compare.eq(payload_wrote,b19_end_at)
+  branch payload_text symbols(b15_file,b16_work_out,b17_image_out,b18_count,b19_end_at) bad()
+block symbols(b20_file:readbuf,b21_work_out:mutbuf,b22_image_out:mutbuf,b23_count:usize,b24_end_at:usize)
+  symbols_sym:usize = call(b20_file,b21_work_out,b23_count) {"function":"kernel_symbols"}
+  symbols_n0:usize = const() {"value":0}
+  symbols_present:bool = compare.gt(symbols_sym,symbols_n0)
+  branch symbols_present relocate(b20_file,b21_work_out,b22_image_out,b23_count,b24_end_at) bad()
+block relocate(b25_file:readbuf,b26_work_out:mutbuf,b27_image_out:mutbuf,b28_count:usize,b29_end_at:usize)
+  relocate_applied:usize = call(b25_file,b26_work_out,b27_image_out,b28_count) {"function":"kernel_relocate"}
+  relocate_n0:usize = const() {"value":0}
+  relocate_applied_all:bool = compare.gt(relocate_applied,relocate_n0)
+  branch relocate_applied_all tables(b25_file,b26_work_out,b27_image_out,b29_end_at) bad()
+block tables(b30_file:readbuf,b31_work_out:mutbuf,b32_image_out:mutbuf,b33_end_at:usize)
+  tables_length:usize = call(b30_file,b31_work_out,b32_image_out) {"function":"kernel_image"}
+  tables_n0:usize = const() {"value":0}
+  tables_complete:bool = compare.gt(tables_length,tables_n0)
+  branch tables_complete done(tables_length) bad()
+block done(b34_used:usize)
+  done_returned:u64 = int.cast(b34_used) {"mode":"wrap"}
+  ret(done_returned)
+block bad()
+  bad_refuse:u64 = const() {"value":18446744073709551594}
+  ret(bad_refuse)
+end
+fn kernel_inspect(file:readbuf,work_out:mutbuf,slot:usize,index:usize,raw:usize,bytes:usize,end_at:usize) -> (usize) effects(read,write,trap) entry(start)
+block start(file:readbuf,work_out:mutbuf,slot:usize,index:usize,raw:usize,bytes:usize,end_at:usize)
+  n40:usize = const() {"value":40}
+  header_at:usize = int.add.checked(raw,n40)
+  n4:usize = const() {"value":4}
+  header:usize = call(file,header_at,n4) {"function":"kernel_read"}
+  n60:usize = const() {"value":60}
+  sections_at:usize = int.add.checked(raw,n60)
+  n2:usize = const() {"value":2}
+  sections:usize = call(file,sections_at,n2) {"function":"kernel_read"}
+  n64:usize = const() {"value":64}
+  tables:usize = int.mul.checked(sections,n64)
+  tail:usize = int.add.checked(header,tables)
+  word0:usize = call(file,raw,n4) {"function":"kernel_read"}
+  n1179403647:usize = const() {"value":1179403647}
+  word0_ok:bool = compare.eq(word0,n1179403647)
+  word1_at:usize = int.add.checked(raw,n4)
+  word1:usize = call(file,word1_at,n4) {"function":"kernel_read"}
+  n65794:usize = const() {"value":65794}
+  word1_ok:bool = compare.eq(word1,n65794)
+  n8:usize = const() {"value":8}
+  word2_at:usize = int.add.checked(raw,n8)
+  word2:usize = call(file,word2_at,n4) {"function":"kernel_read"}
+  n0:usize = const() {"value":0}
+  word2_ok:bool = compare.eq(word2,n0)
+  n12:usize = const() {"value":12}
+  word3_at:usize = int.add.checked(raw,n12)
+  word3:usize = call(file,word3_at,n4) {"function":"kernel_read"}
+  word3_ok:bool = compare.eq(word3,n0)
+  n16:usize = const() {"value":16}
+  word4_at:usize = int.add.checked(raw,n16)
+  word4:usize = call(file,word4_at,n4) {"function":"kernel_read"}
+  n4063233:usize = const() {"value":4063233}
+  word4_ok:bool = compare.eq(word4,n4063233)
+  n20:usize = const() {"value":20}
+  word5_at:usize = int.add.checked(raw,n20)
+  word5:usize = call(file,word5_at,n4) {"function":"kernel_read"}
+  n1:usize = const() {"value":1}
+  word5_ok:bool = compare.eq(word5,n1)
+  n24:usize = const() {"value":24}
+  word6_at:usize = int.add.checked(raw,n24)
+  word6:usize = call(file,word6_at,n4) {"function":"kernel_read"}
+  word6_ok:bool = compare.eq(word6,n0)
+  n28:usize = const() {"value":28}
+  word7_at:usize = int.add.checked(raw,n28)
+  word7:usize = call(file,word7_at,n4) {"function":"kernel_read"}
+  word7_ok:bool = compare.eq(word7,n0)
+  n32:usize = const() {"value":32}
+  word8_at:usize = int.add.checked(raw,n32)
+  word8:usize = call(file,word8_at,n4) {"function":"kernel_read"}
+  word8_ok:bool = compare.eq(word8,n0)
+  n36:usize = const() {"value":36}
+  word9_at:usize = int.add.checked(raw,n36)
+  word9:usize = call(file,word9_at,n4) {"function":"kernel_read"}
+  word9_ok:bool = compare.eq(word9,n0)
+  word10_at:usize = int.add.checked(raw,n40)
+  word10:usize = call(file,word10_at,n4) {"function":"kernel_read"}
+  word10_ok:bool = compare.eq(word10,header)
+  n44:usize = const() {"value":44}
+  word11_at:usize = int.add.checked(raw,n44)
+  word11:usize = call(file,word11_at,n4) {"function":"kernel_read"}
+  word11_ok:bool = compare.eq(word11,n0)
+  n48:usize = const() {"value":48}
+  word12_at:usize = int.add.checked(raw,n48)
+  word12:usize = call(file,word12_at,n4) {"function":"kernel_read"}
+  word12_ok:bool = compare.eq(word12,n0)
+  n52:usize = const() {"value":52}
+  word13_at:usize = int.add.checked(raw,n52)
+  word13:usize = call(file,word13_at,n4) {"function":"kernel_read"}
+  word13_ok:bool = compare.eq(word13,n64)
+  n56:usize = const() {"value":56}
+  word14_at:usize = int.add.checked(raw,n56)
+  word14:usize = call(file,word14_at,n4) {"function":"kernel_read"}
+  n4194304:usize = const() {"value":4194304}
+  word14_ok:bool = compare.eq(word14,n4194304)
+  table:bool = compare.ge(header,n64)
+  end:bool = compare.eq(tail,bytes)
+  n6:usize = const() {"value":6}
+  simple:bool = compare.eq(sections,n6)
+  full:bool = compare.eq(sections,n8)
+  sections1:bool = bool.or(simple,full)
+  elf1:bool = bool.and(word0_ok,word1_ok)
+  elf2:bool = bool.and(elf1,word2_ok)
+  elf3:bool = bool.and(elf2,word3_ok)
+  elf4:bool = bool.and(elf3,word4_ok)
+  elf5:bool = bool.and(elf4,word5_ok)
+  elf6:bool = bool.and(elf5,word6_ok)
+  elf7:bool = bool.and(elf6,word7_ok)
+  elf8:bool = bool.and(elf7,word8_ok)
+  elf9:bool = bool.and(elf8,word9_ok)
+  elf10:bool = bool.and(elf9,word10_ok)
+  elf11:bool = bool.and(elf10,word11_ok)
+  elf12:bool = bool.and(elf11,word12_ok)
+  elf13:bool = bool.and(elf12,word13_ok)
+  elf14:bool = bool.and(elf13,word14_ok)
+  elf15:bool = bool.and(elf14,table)
+  elf16:bool = bool.and(elf15,end)
+  elf17:bool = bool.and(elf16,sections1)
+  table_at:usize = int.add.checked(raw,header)
+  branch elf17 kind(file,work_out,slot,index,raw,bytes,end_at,table_at,sections) bad()
+block kind(b1_file:readbuf,b2_work_out:mutbuf,b3_slot:usize,b4_index:usize,b5_raw:usize,b6_bytes:usize,b7_end_at:usize,b8_table:usize,b9_count:usize)
+  kind_n4:usize = const() {"value":4}
+  kind_begin:usize = call(b2_work_out,b3_slot,b5_raw,kind_n4) {"function":"kernel_write"}
+  kind_length_at:usize = int.add.checked(b3_slot,kind_n4)
+  kind_length:usize = call(b2_work_out,kind_length_at,b6_bytes,kind_n4) {"function":"kernel_write"}
+  kind_n96:usize = const() {"value":96}
+  kind_size_at:usize = int.add.checked(b8_table,kind_n96)
+  kind_size:usize = call(b1_file,kind_size_at,kind_n4) {"function":"kernel_read"}
+  kind_n112:usize = const() {"value":112}
+  kind_alignment_at:usize = int.add.checked(b8_table,kind_n112)
+  kind_alignment:usize = call(b1_file,kind_alignment_at,kind_n4) {"function":"kernel_read"}
+  kind_n68:usize = const() {"value":68}
+  kind_kind_at:usize = int.add.checked(b8_table,kind_n68)
+  kind_kind:usize = call(b1_file,kind_kind_at,kind_n4) {"function":"kernel_read"}
+  kind_n1:usize = const() {"value":1}
+  kind_kind_ok:bool = compare.eq(kind_kind,kind_n1)
+  kind_n72:usize = const() {"value":72}
+  kind_flags_at:usize = int.add.checked(b8_table,kind_n72)
+  kind_flags:usize = call(b1_file,kind_flags_at,kind_n4) {"function":"kernel_read"}
+  kind_n6:usize = const() {"value":6}
+  kind_flags_ok:bool = compare.eq(kind_flags,kind_n6)
+  kind_n88:usize = const() {"value":88}
+  kind_offset_at:usize = int.add.checked(b8_table,kind_n88)
+  kind_offset:usize = call(b1_file,kind_offset_at,kind_n4) {"function":"kernel_read"}
+  kind_n64:usize = const() {"value":64}
+  kind_offset_ok:bool = compare.eq(kind_offset,kind_n64)
+  kind_n92:usize = const() {"value":92}
+  kind_offset_hi_at:usize = int.add.checked(b8_table,kind_n92)
+  kind_offset_hi:usize = call(b1_file,kind_offset_hi_at,kind_n4) {"function":"kernel_read"}
+  kind_n0:usize = const() {"value":0}
+  kind_offset_hi_ok:bool = compare.eq(kind_offset_hi,kind_n0)
+  kind_n100:usize = const() {"value":100}
+  kind_length_hi_at:usize = int.add.checked(b8_table,kind_n100)
+  kind_length_hi:usize = call(b1_file,kind_length_hi_at,kind_n4) {"function":"kernel_read"}
+  kind_length_hi_ok:bool = compare.eq(kind_length_hi,kind_n0)
+  kind_present:bool = compare.gt(kind_size,kind_n0)
+  kind_last:usize = int.add.checked(kind_size,kind_n64)
+  kind_bound:bool = compare.le(kind_last,b6_bytes)
+  kind_text1:bool = bool.and(kind_kind_ok,kind_flags_ok)
+  kind_text2:bool = bool.and(kind_text1,kind_offset_ok)
+  kind_text3:bool = bool.and(kind_text2,kind_offset_hi_ok)
+  kind_text4:bool = bool.and(kind_text3,kind_length_hi_ok)
+  kind_text5:bool = bool.and(kind_text4,kind_present)
+  kind_text6:bool = bool.and(kind_text5,kind_bound)
+  kind_n16:usize = const() {"value":16}
+  kind_align:bool = compare.eq(kind_alignment,kind_n16)
+  kind_valid1:bool = bool.and(kind_text6,kind_align)
+  kind_n15:usize = const() {"value":15}
+  kind_aligned_max:usize = int.add.checked(b7_end_at,kind_n15)
+  kind_aligned_units:usize = int.div.checked(kind_aligned_max,kind_n16)
+  kind_aligned:usize = int.mul.checked(kind_aligned_units,kind_n16)
+  branch kind_valid1 select(b1_file,b2_work_out,b3_slot,b5_raw,b6_bytes,b8_table,b9_count,kind_aligned,kind_size) bad()
+block select(b10_file:readbuf,b11_work_out:mutbuf,b12_slot:usize,b13_raw:usize,b14_bytes:usize,b15_table:usize,b16_count:usize,b17_aligned:usize,b18_size:usize)
+  select_n6:usize = const() {"value":6}
+  select_plain:bool = compare.eq(b16_count,select_n6)
+  branch select_plain named(b10_file,b11_work_out,b12_slot,b13_raw,b14_bytes,b15_table,b17_aligned,b18_size) extended(b10_file,b11_work_out,b12_slot,b13_raw,b14_bytes,b15_table,b17_aligned,b18_size)
+block named(b19_file:readbuf,b20_work_out:mutbuf,b21_slot:usize,b22_raw:usize,b23_bytes:usize,b24_table:usize,b25_aligned:usize,b26_size:usize)
+  named_n62:usize = const() {"value":62}
+  named_table_id_at:usize = int.add.checked(b22_raw,named_n62)
+  named_n2:usize = const() {"value":2}
+  named_table_id:usize = call(b19_file,named_table_id_at,named_n2) {"function":"kernel_read"}
+  named_n5:usize = const() {"value":5}
+  named_table_id_ok:bool = compare.eq(named_table_id,named_n5)
+  named_n3:usize = const() {"value":3}
+  named_n0:usize = const() {"value":0}
+  named_rows:usize = call(b19_file,b20_work_out,b21_slot,b22_raw,b23_bytes,b24_table,named_n3,named_n0) {"function":"kernel_directory"}
+  named_n1:usize = const() {"value":1}
+  named_rows_ok:bool = compare.eq(named_rows,named_n1)
+  named_valid1:bool = bool.and(named_table_id_ok,named_rows_ok)
+  branch named_valid1 commit(b20_work_out,b21_slot,b25_aligned,b26_size) bad()
+block extended(b27_file:readbuf,b28_work_out:mutbuf,b29_slot:usize,b30_raw:usize,b31_bytes:usize,b32_table:usize,b33_aligned:usize,b34_size:usize)
+  extended_n62:usize = const() {"value":62}
+  extended_table_id_at:usize = int.add.checked(b30_raw,extended_n62)
+  extended_n2:usize = const() {"value":2}
+  extended_table_id:usize = call(b27_file,extended_table_id_at,extended_n2) {"function":"kernel_read"}
+  extended_n4:usize = const() {"value":4}
+  extended_table_id_ok:bool = compare.eq(extended_table_id,extended_n4)
+  extended_n7:usize = const() {"value":7}
+  extended_rows:usize = call(b27_file,b28_work_out,b29_slot,b30_raw,b31_bytes,b32_table,extended_n2,extended_n7) {"function":"kernel_directory"}
+  extended_n1:usize = const() {"value":1}
+  extended_rows_ok:bool = compare.eq(extended_rows,extended_n1)
+  extended_valid1:bool = bool.and(extended_table_id_ok,extended_rows_ok)
+  branch extended_valid1 commit(b28_work_out,b29_slot,b33_aligned,b34_size) bad()
+block commit(b35_work_out:mutbuf,b36_slot:usize,b37_aligned:usize,b38_size:usize)
+  commit_n8:usize = const() {"value":8}
+  commit_text_at:usize = int.add.checked(b36_slot,commit_n8)
+  commit_n4:usize = const() {"value":4}
+  commit_text:usize = call(b35_work_out,commit_text_at,b37_aligned,commit_n4) {"function":"kernel_write"}
+  commit_n12:usize = const() {"value":12}
+  commit_size_at:usize = int.add.checked(b36_slot,commit_n12)
+  commit_size:usize = call(b35_work_out,commit_size_at,b38_size,commit_n4) {"function":"kernel_write"}
+  commit_after:usize = int.add.checked(b37_aligned,b38_size)
+  ret(commit_after)
+block bad()
+  bad_n0:usize = const() {"value":0}
+  ret(bad_n0)
+end
+fn kernel_symbols(file:readbuf,work_out:mutbuf,count:usize) -> (usize) effects(read,write,trap) entry(start)
+block start(file:readbuf,work_out:mutbuf,count:usize)
+  n20:usize = const() {"value":20}
+  n1:usize = const() {"value":1}
+  n4:usize = const() {"value":4}
+  strings:usize = call(work_out,n20,n1,n4) {"function":"kernel_write"}
+  n24:usize = const() {"value":24}
+  symbols:usize = call(work_out,n24,n1,n4) {"function":"kernel_write"}
+  n28:usize = const() {"value":28}
+  globals:usize = call(work_out,n28,n1,n4) {"function":"kernel_write"}
+  n0:usize = const() {"value":0}
+  jump each(file,work_out,count,n0)
+block each(b1_file:readbuf,b2_work_out:mutbuf,b3_count:usize,b4_index:usize)
+  each_n64:usize = const() {"value":64}
+  each_slot_delta:usize = int.mul.checked(b4_index,each_n64)
+  each_n4096:usize = const() {"value":4096}
+  each_slot:usize = int.add.checked(each_n4096,each_slot_delta)
+  each_n1:usize = const() {"value":1}
+  each_added:usize = call(b1_file,b2_work_out,each_slot,each_n1) {"function":"kernel_symbols_for"}
+  each_n0:usize = const() {"value":0}
+  each_valid:bool = compare.gt(each_added,each_n0)
+  branch each_valid advance(b1_file,b2_work_out,b3_count,b4_index) bad()
+block advance(b5_file:readbuf,b6_work_out:mutbuf,b7_count:usize,b8_index:usize)
+  advance_n1:usize = const() {"value":1}
+  advance_next:usize = int.add.checked(b8_index,advance_n1)
+  advance_more:bool = compare.lt(advance_next,b7_count)
+  branch advance_more each(b5_file,b6_work_out,b7_count,advance_next) done(b6_work_out)
+block done(b9_work_out:mutbuf)
+  done_n24:usize = const() {"value":24}
+  done_n4:usize = const() {"value":4}
+  done_total:usize = call(b9_work_out,done_n24,done_n4) {"function":"kernel_slot"}
+  ret(done_total)
+block bad()
+  bad_n0:usize = const() {"value":0}
+  ret(bad_n0)
+end
+fn kernel_symbol(file:readbuf,work_out:mutbuf,slot:usize,entry:usize,name:usize,section:usize,info:usize) -> (usize) effects(read,write,trap) entry(start)
+block start(file:readbuf,work_out:mutbuf,slot:usize,entry:usize,name:usize,section:usize,info:usize)
+  n28:usize = const() {"value":28}
+  bytes_at:usize = int.add.checked(slot,n28)
+  n4:usize = const() {"value":4}
+  bytes:usize = call(work_out,bytes_at,n4) {"function":"kernel_slot"}
+  fit:bool = compare.lt(name,bytes)
+  n20:usize = const() {"value":20}
+  high_at:usize = int.add.checked(entry,n20)
+  high:usize = call(file,high_at,n4) {"function":"kernel_read"}
+  n0:usize = const() {"value":0}
+  high_ok:bool = compare.eq(high,n0)
+  local:bool = compare.eq(info,n0)
+  n16:usize = const() {"value":16}
+  label:bool = compare.eq(info,n16)
+  n18:usize = const() {"value":18}
+  func:bool = compare.eq(info,n18)
+  kind1:bool = bool.or(local,label)
+  kind2:bool = bool.or(kind1,func)
+  valid1:bool = bool.and(fit,high_ok)
+  valid2:bool = bool.and(valid1,kind2)
+  n24:usize = const() {"value":24}
+  base_at:usize = int.add.checked(slot,n24)
+  base:usize = call(work_out,base_at,n4) {"function":"kernel_slot"}
+  branch valid2 string(file,work_out,slot,entry,name,section,info,base,bytes) bad()
+block string(b1_file:readbuf,b2_work_out:mutbuf,b3_slot:usize,b4_entry:usize,b5_name:usize,b6_section:usize,b7_info:usize,b8_source:usize,b9_bytes:usize)
+  string_begin:usize = int.add.checked(b8_source,b5_name)
+  string_remain:usize = int.sub.checked(b9_bytes,b5_name)
+  string_size:usize = call(b1_file,string_begin,string_remain) {"function":"kernel_string"}
+  string_n20:usize = const() {"value":20}
+  string_n4:usize = const() {"value":4}
+  string_position:usize = call(b2_work_out,string_n20,string_n4) {"function":"kernel_slot"}
+  string_after:usize = int.add.checked(string_position,string_size)
+  string_n2:usize = const() {"value":2}
+  string_length:bool = compare.ge(string_size,string_n2)
+  string_n131072:usize = const() {"value":131072}
+  string_limit:bool = compare.le(string_after,string_n131072)
+  string_bounds1:bool = bool.and(string_length,string_limit)
+  branch string_bounds1 copy(b1_file,b2_work_out,b3_slot,b4_entry,b6_section,b7_info,string_begin,string_size,string_position,string_after) bad()
+block copy(b10_file:readbuf,b11_work_out:mutbuf,b12_slot:usize,b13_entry:usize,b14_section:usize,b15_info:usize,b16_begin:usize,b17_size:usize,b18_name:usize,b19_tail:usize)
+  copy_n196608:usize = const() {"value":196608}
+  copy_position:usize = int.add.checked(b18_name,copy_n196608)
+  copy_label:usize = call(b10_file,b11_work_out,b16_begin,copy_position,b17_size) {"function":"kernel_copy"}
+  copy_n20:usize = const() {"value":20}
+  copy_n4:usize = const() {"value":4}
+  copy_tail:usize = call(b11_work_out,copy_n20,b19_tail,copy_n4) {"function":"kernel_write"}
+  copy_n8:usize = const() {"value":8}
+  copy_offset_at:usize = int.add.checked(b13_entry,copy_n8)
+  copy_offset:usize = call(b10_file,copy_offset_at,copy_n4) {"function":"kernel_read"}
+  copy_n16:usize = const() {"value":16}
+  copy_size_bytes_at:usize = int.add.checked(b13_entry,copy_n16)
+  copy_size_bytes:usize = call(b10_file,copy_size_bytes_at,copy_n4) {"function":"kernel_read"}
+  copy_base_at:usize = int.add.checked(b12_slot,copy_n8)
+  copy_base:usize = call(b11_work_out,copy_base_at,copy_n4) {"function":"kernel_slot"}
+  copy_address:usize = int.add.checked(copy_base,copy_offset)
+  copy_n1:usize = const() {"value":1}
+  copy_text:bool = compare.eq(b14_section,copy_n1)
+  copy_n18:usize = const() {"value":18}
+  copy_global:bool = compare.eq(b15_info,copy_n18)
+  copy_n12:usize = const() {"value":12}
+  copy_high_at:usize = int.add.checked(b13_entry,copy_n12)
+  copy_high:usize = call(b10_file,copy_high_at,copy_n4) {"function":"kernel_read"}
+  copy_n0:usize = const() {"value":0}
+  copy_high_ok:bool = compare.eq(copy_high,copy_n0)
+  copy_end:usize = int.add.checked(copy_offset,copy_size_bytes)
+  copy_bytes_at:usize = int.add.checked(b12_slot,copy_n12)
+  copy_bytes:usize = call(b11_work_out,copy_bytes_at,copy_n4) {"function":"kernel_slot"}
+  copy_fit:bool = compare.le(copy_end,copy_bytes)
+  copy_valid1:bool = bool.and(copy_text,copy_global)
+  copy_valid2:bool = bool.and(copy_valid1,copy_high_ok)
+  copy_valid3:bool = bool.and(copy_valid2,copy_fit)
+  branch copy_valid3 record(b11_work_out,b18_name,b15_info,copy_address,copy_size_bytes) bad()
+block record(b20_work_out:mutbuf,b21_name:usize,b22_info:usize,b23_value:usize,b24_extent:usize)
+  record_n1:usize = const() {"value":1}
+  record_n0:usize = const() {"value":0}
+  record_push:usize = call(b20_work_out,b21_name,b22_info,record_n1,b23_value,record_n0,b24_extent) {"function":"kernel_push"}
+  ret(record_push)
+block bad()
+  bad_n0:usize = const() {"value":0}
+  ret(bad_n0)
+end
+fn kernel_relocate(file:readbuf,work_out:mutbuf,image_out:mutbuf,count:usize) -> (usize) effects(read,write,trap) entry(start)
+block start(file:readbuf,work_out:mutbuf,image_out:mutbuf,count:usize)
+  n0:usize = const() {"value":0}
+  jump each(file,work_out,image_out,count,n0,n0)
+block each(b1_file:readbuf,b2_work_out:mutbuf,b3_image_out:mutbuf,b4_count:usize,b5_index:usize,b6_total:usize)
+  each_n64:usize = const() {"value":64}
+  each_slot_delta:usize = int.mul.checked(b5_index,each_n64)
+  each_n4096:usize = const() {"value":4096}
+  each_slot:usize = int.add.checked(each_n4096,each_slot_delta)
+  each_n36:usize = const() {"value":36}
+  each_number_at:usize = int.add.checked(each_slot,each_n36)
+  each_n4:usize = const() {"value":4}
+  each_number:usize = call(b2_work_out,each_number_at,each_n4) {"function":"kernel_slot"}
+  each_n0:usize = const() {"value":0}
+  each_any:bool = compare.gt(each_number,each_n0)
+  each_n32:usize = const() {"value":32}
+  each_records_at:usize = int.add.checked(each_slot,each_n32)
+  each_records:usize = call(b2_work_out,each_records_at,each_n4) {"function":"kernel_slot"}
+  branch each_any next(b1_file,b2_work_out,b3_image_out,b4_count,b5_index,b6_total,each_slot,each_records,each_number) advance(b1_file,b2_work_out,b3_image_out,b4_count,b5_index,b6_total)
+block next(b7_file:readbuf,b8_work_out:mutbuf,b9_image_out:mutbuf,b10_count:usize,b11_index:usize,b12_total:usize,b13_slot:usize,b14_cursor:usize,b15_remaining:usize)
+  next_applied:usize = call(b7_file,b8_work_out,b9_image_out,b13_slot,b14_cursor) {"function":"kernel_fix"}
+  next_n0:usize = const() {"value":0}
+  next_ok:bool = compare.gt(next_applied,next_n0)
+  next_n1:usize = const() {"value":1}
+  next_more:usize = int.add.checked(b12_total,next_n1)
+  branch next_ok step(b7_file,b8_work_out,b9_image_out,b10_count,b11_index,next_more,b13_slot,b14_cursor,b15_remaining) bad()
+block step(b16_file:readbuf,b17_work_out:mutbuf,b18_image_out:mutbuf,b19_count:usize,b20_index:usize,b21_total:usize,b22_slot:usize,b23_cursor:usize,b24_remaining:usize)
+  step_n1:usize = const() {"value":1}
+  step_more:bool = compare.gt(b24_remaining,step_n1)
+  step_n24:usize = const() {"value":24}
+  step_cursor:usize = int.add.checked(b23_cursor,step_n24)
+  step_rest:usize = int.sub.checked(b24_remaining,step_n1)
+  branch step_more next(b16_file,b17_work_out,b18_image_out,b19_count,b20_index,b21_total,b22_slot,step_cursor,step_rest) advance(b16_file,b17_work_out,b18_image_out,b19_count,b20_index,b21_total)
+block advance(b25_file:readbuf,b26_work_out:mutbuf,b27_image_out:mutbuf,b28_count:usize,b29_index:usize,b30_total:usize)
+  advance_n1:usize = const() {"value":1}
+  advance_next:usize = int.add.checked(b29_index,advance_n1)
+  advance_more:bool = compare.lt(advance_next,b28_count)
+  branch advance_more each(b25_file,b26_work_out,b27_image_out,b28_count,advance_next,b30_total) done(b26_work_out,b30_total)
+block done(b31_work_out:mutbuf,b32_total:usize)
+  done_n40:usize = const() {"value":40}
+  done_n4:usize = const() {"value":4}
+  done_applied:usize = call(b31_work_out,done_n40,b32_total,done_n4) {"function":"kernel_write"}
+  done_n1:usize = const() {"value":1}
+  done_success:usize = int.add.checked(b32_total,done_n1)
+  ret(done_success)
+block bad()
+  bad_n0:usize = const() {"value":0}
+  ret(bad_n0)
+end
+fn kernel_fix(file:readbuf,work_out:mutbuf,image_out:mutbuf,slot:usize,record:usize) -> (usize) effects(read,write,trap) entry(start)
+block start(file:readbuf,work_out:mutbuf,image_out:mutbuf,slot:usize,record:usize)
+  n4:usize = const() {"value":4}
+  offset:usize = call(file,record,n4) {"function":"kernel_read"}
+  n12:usize = const() {"value":12}
+  symbol_at:usize = int.add.checked(record,n12)
+  symbol:usize = call(file,symbol_at,n4) {"function":"kernel_read"}
+  n8:usize = const() {"value":8}
+  type_at:usize = int.add.checked(record,n8)
+  type:usize = call(file,type_at,n4) {"function":"kernel_read"}
+  narrow_at:usize = int.add.checked(record,n4)
+  narrow:usize = call(file,narrow_at,n4) {"function":"kernel_read"}
+  n0:usize = const() {"value":0}
+  narrow_ok:bool = compare.eq(narrow,n0)
+  tail:usize = int.add.checked(offset,n4)
+  length_at:usize = int.add.checked(slot,n12)
+  length:usize = call(work_out,length_at,n4) {"function":"kernel_slot"}
+  room:bool = compare.le(tail,length)
+  present:bool = compare.gt(symbol,n0)
+  n20:usize = const() {"value":20}
+  count_at:usize = int.add.checked(slot,n20)
+  count:usize = call(work_out,count_at,n4) {"function":"kernel_slot"}
+  table:bool = compare.lt(symbol,count)
+  fields1:bool = bool.and(narrow_ok,room)
+  fields2:bool = bool.and(fields1,present)
+  fields3:bool = bool.and(fields2,table)
+  n16:usize = const() {"value":16}
+  sym_at:usize = int.add.checked(slot,n16)
+  sym:usize = call(work_out,sym_at,n4) {"function":"kernel_slot"}
+  n24:usize = const() {"value":24}
+  entry_delta:usize = int.mul.checked(symbol,n24)
+  entry:usize = int.add.checked(sym,entry_delta)
+  branch fields3 symbol(file,work_out,image_out,slot,record,type,offset,entry) bad()
+block symbol(b1_file:readbuf,b2_work_out:mutbuf,b3_image_out:mutbuf,b4_slot:usize,b5_record:usize,b6_kind:usize,b7_offset:usize,b8_entry:usize)
+  symbol_n4:usize = const() {"value":4}
+  symbol_raw:usize = call(b2_work_out,b4_slot,symbol_n4) {"function":"kernel_slot"}
+  symbol_n64:usize = const() {"value":64}
+  symbol_base:usize = int.add.checked(symbol_raw,symbol_n64)
+  symbol_site:usize = int.add.checked(symbol_base,b7_offset)
+  symbol_address:usize = call(b1_file,b2_work_out,b4_slot,b8_entry) {"function":"kernel_resolve"}
+  symbol_n8:usize = const() {"value":8}
+  symbol_text_at:usize = int.add.checked(b4_slot,symbol_n8)
+  symbol_text:usize = call(b2_work_out,symbol_text_at,symbol_n4) {"function":"kernel_slot"}
+  symbol_destination:usize = int.add.checked(symbol_text,b7_offset)
+  symbol_blank:usize = call(b1_file,symbol_site,symbol_n4) {"function":"kernel_read"}
+  symbol_n0:usize = const() {"value":0}
+  symbol_blank_ok:bool = compare.eq(symbol_blank,symbol_n0)
+  symbol_n4112:usize = const() {"value":4112}
+  symbol_minimum:bool = compare.ge(symbol_address,symbol_n4112)
+  symbol_n6291456:usize = const() {"value":6291456}
+  symbol_maximum:bool = compare.lt(symbol_address,symbol_n6291456)
+  symbol_valid1:bool = bool.and(symbol_blank_ok,symbol_minimum)
+  symbol_valid2:bool = bool.and(symbol_valid1,symbol_maximum)
+  branch symbol_valid2 relative(b1_file,b3_image_out,b4_slot,b5_record,b6_kind,symbol_address,symbol_destination) bad()
+block relative(b9_file:readbuf,b10_image_out:mutbuf,b11_slot:usize,b12_record:usize,b13_kind:usize,b14_target:usize,b15_at:usize)
+  relative_n4:usize = const() {"value":4}
+  relative_origin:usize = int.add.checked(b15_at,relative_n4)
+  relative_n4294967296:usize = const() {"value":4294967296}
+  relative_positive:usize = int.add.checked(b14_target,relative_n4294967296)
+  relative_displacement:usize = int.sub.checked(relative_positive,relative_origin)
+  relative_n16:usize = const() {"value":16}
+  relative_minus4_at:usize = int.add.checked(b12_record,relative_n16)
+  relative_minus4:usize = call(b9_file,relative_minus4_at,relative_n4) {"function":"kernel_read"}
+  relative_n4294967292:usize = const() {"value":4294967292}
+  relative_minus4_ok:bool = compare.eq(relative_minus4,relative_n4294967292)
+  relative_n20:usize = const() {"value":20}
+  relative_signed_at:usize = int.add.checked(b12_record,relative_n20)
+  relative_signed:usize = call(b9_file,relative_signed_at,relative_n4) {"function":"kernel_read"}
+  relative_n4294967295:usize = const() {"value":4294967295}
+  relative_signed_ok:bool = compare.eq(relative_signed,relative_n4294967295)
+  relative_plt:bool = compare.eq(b13_kind,relative_n4)
+  relative_valid1:bool = bool.and(relative_minus4_ok,relative_signed_ok)
+  relative_valid2:bool = bool.and(relative_valid1,relative_plt)
+  branch relative_valid2 apply(b10_image_out,b15_at,relative_displacement) bad()
+block apply(b16_image_out:mutbuf,b17_at:usize,b18_displacement:usize)
+  apply_n4:usize = const() {"value":4}
+  apply_write:usize = call(b16_image_out,b17_at,b18_displacement,apply_n4) {"function":"kernel_write"}
+  ret(apply_write)
+block bad()
+  bad_n0:usize = const() {"value":0}
+  ret(bad_n0)
+end
+fn kernel_resolve(file:readbuf,work_out:mutbuf,slot:usize,entry:usize) -> (usize) effects(read,write,trap) entry(start)
+block start(file:readbuf,work_out:mutbuf,slot:usize,entry:usize)
+  n6:usize = const() {"value":6}
+  defined_at:usize = int.add.checked(entry,n6)
+  n2:usize = const() {"value":2}
+  defined:usize = call(file,defined_at,n2) {"function":"kernel_read"}
+  n0:usize = const() {"value":0}
+  import:bool = compare.eq(defined,n0)
+  branch import imported(file,work_out,slot,entry) bad()
+block imported(b1_file:readbuf,b2_work_out:mutbuf,b3_slot:usize,b4_entry:usize)
+  imported_n4:usize = const() {"value":4}
+  imported_name:usize = call(b1_file,b4_entry,imported_n4) {"function":"kernel_read"}
+  imported_n28:usize = const() {"value":28}
+  imported_length_at:usize = int.add.checked(b3_slot,imported_n28)
+  imported_length:usize = call(b2_work_out,imported_length_at,imported_n4) {"function":"kernel_slot"}
+  imported_n0:usize = const() {"value":0}
+  imported_nonempty:bool = compare.gt(imported_name,imported_n0)
+  imported_valid:bool = compare.lt(imported_name,imported_length)
+  imported_bounds1:bool = bool.and(imported_nonempty,imported_valid)
+  imported_n24:usize = const() {"value":24}
+  imported_strings_at:usize = int.add.checked(b3_slot,imported_n24)
+  imported_strings:usize = call(b2_work_out,imported_strings_at,imported_n4) {"function":"kernel_slot"}
+  imported_source:usize = int.add.checked(imported_strings,imported_name)
+  branch imported_bounds1 name(b1_file,b2_work_out,imported_source,imported_length,imported_name) bad()
+block name(b5_file:readbuf,b6_work_out:mutbuf,b7_source:usize,b8_limit:usize,b9_pos:usize)
+  name_available:usize = int.sub.checked(b8_limit,b9_pos)
+  name_width:usize = call(b5_file,b7_source,name_available) {"function":"kernel_string"}
+  name_n1:usize = const() {"value":1}
+  name_named:bool = compare.gt(name_width,name_n1)
+  name_n28:usize = const() {"value":28}
+  name_n4:usize = const() {"value":4}
+  name_first:usize = call(b6_work_out,name_n28,name_n4) {"function":"kernel_slot"}
+  name_n24:usize = const() {"value":24}
+  name_count:usize = call(b6_work_out,name_n24,name_n4) {"function":"kernel_slot"}
+  name_n0:usize = const() {"value":0}
+  branch name_named search(b5_file,b6_work_out,b7_source,name_width,name_first,name_count,name_n0) bad()
+block search(b10_file:readbuf,b11_work_out:mutbuf,b12_source:usize,b13_size:usize,b14_current:usize,b15_count:usize,b16_found:usize)
+  search_n24:usize = const() {"value":24}
+  search_entry_delta:usize = int.mul.checked(b14_current,search_n24)
+  search_n65536:usize = const() {"value":65536}
+  search_entry:usize = int.add.checked(search_n65536,search_entry_delta)
+  search_n4:usize = const() {"value":4}
+  search_name:usize = call(b11_work_out,search_entry,search_n4) {"function":"kernel_slot"}
+  search_n196608:usize = const() {"value":196608}
+  search_other:usize = int.add.checked(search_name,search_n196608)
+  search_match:usize = call(b10_file,b11_work_out,b12_source,search_other,b13_size) {"function":"kernel_equal"}
+  search_n0:usize = const() {"value":0}
+  search_equal:bool = compare.gt(search_match,search_n0)
+  branch search_equal found(b10_file,b11_work_out,b12_source,b13_size,b14_current,b15_count,b16_found,search_entry) advance(b10_file,b11_work_out,b12_source,b13_size,b14_current,b15_count,b16_found)
+block found(b17_file:readbuf,b18_work_out:mutbuf,b19_source:usize,b20_size:usize,b21_current:usize,b22_count:usize,b23_found:usize,b24_entry:usize)
+  found_n0:usize = const() {"value":0}
+  found_new:bool = compare.eq(b23_found,found_n0)
+  found_n12:usize = const() {"value":12}
+  found_high_at:usize = int.add.checked(b24_entry,found_n12)
+  found_n4:usize = const() {"value":4}
+  found_high:usize = call(b18_work_out,found_high_at,found_n4) {"function":"kernel_slot"}
+  found_upper:bool = compare.eq(found_high,found_n0)
+  found_unique1:bool = bool.and(found_new,found_upper)
+  found_n8:usize = const() {"value":8}
+  found_value_at:usize = int.add.checked(b24_entry,found_n8)
+  found_value:usize = call(b18_work_out,found_value_at,found_n4) {"function":"kernel_slot"}
+  branch found_unique1 advance(b17_file,b18_work_out,b19_source,b20_size,b21_current,b22_count,found_value) bad()
+block advance(b25_file:readbuf,b26_work_out:mutbuf,b27_source:usize,b28_size:usize,b29_current:usize,b30_count:usize,b31_found:usize)
+  advance_n1:usize = const() {"value":1}
+  advance_next:usize = int.add.checked(b29_current,advance_n1)
+  advance_more:bool = compare.lt(advance_next,b30_count)
+  branch advance_more search(b25_file,b26_work_out,b27_source,b28_size,advance_next,b30_count,b31_found) done(b31_found)
+block done(b32_address:usize)
+  ret(b32_address)
+block bad()
+  bad_n0:usize = const() {"value":0}
+  ret(bad_n0)
+end
+fn kernel_image(file:readbuf,work_out:mutbuf,image_out:mutbuf) -> (usize) effects(read,write,trap) entry(start)
+block start(file:readbuf,work_out:mutbuf,image_out:mutbuf)
+  n16:usize = const() {"value":16}
+  n4:usize = const() {"value":4}
+  groups:usize = call(work_out,n16,n4) {"function":"kernel_slot"}
+  n24:usize = const() {"value":24}
+  symbols:usize = call(work_out,n24,n4) {"function":"kernel_slot"}
+  n1:usize = const() {"value":1}
+  present:bool = compare.ge(groups,n1)
+  nonempty:bool = compare.gt(symbols,n1)
+  use1:bool = bool.and(present,nonempty)
+  branch use1 plan(file,work_out,image_out,groups,symbols) bad()
+block plan(b1_file:readbuf,b2_work_out:mutbuf,b3_image_out:mutbuf,b4_groups:usize,b5_symbols:usize)
+  plan_n20:usize = const() {"value":20}
+  plan_n4:usize = const() {"value":4}
+  plan_bytes:usize = call(b2_work_out,plan_n20,plan_n4) {"function":"kernel_slot"}
+  plan_n24:usize = const() {"value":24}
+  plan_symbols:usize = int.mul.checked(b5_symbols,plan_n24)
+  plan_code_end:usize = call(b2_work_out,plan_n4,plan_n4) {"function":"kernel_slot"}
+  plan_n4095:usize = const() {"value":4095}
+  plan_hash_max:usize = int.add.checked(plan_code_end,plan_n4095)
+  plan_n4096:usize = const() {"value":4096}
+  plan_hash_units:usize = int.div.checked(plan_hash_max,plan_n4096)
+  plan_hash:usize = int.mul.checked(plan_hash_units,plan_n4096)
+  plan_chains:usize = int.mul.checked(b5_symbols,plan_n4)
+  plan_n12:usize = const() {"value":12}
+  plan_hash_size:usize = int.add.checked(plan_chains,plan_n12)
+  plan_after:usize = int.add.checked(plan_hash,plan_hash_size)
+  plan_n7:usize = const() {"value":7}
+  plan_ds_max:usize = int.add.checked(plan_after,plan_n7)
+  plan_n8:usize = const() {"value":8}
+  plan_ds_units:usize = int.div.checked(plan_ds_max,plan_n8)
+  plan_ds:usize = int.mul.checked(plan_ds_units,plan_n8)
+  plan_dstr:usize = int.add.checked(plan_ds,plan_symbols)
+  plan_end:usize = int.add.checked(plan_dstr,plan_bytes)
+  plan_dynamic_max:usize = int.add.checked(plan_end,plan_n4095)
+  plan_dynamic_units:usize = int.div.checked(plan_dynamic_max,plan_n4096)
+  plan_dynamic:usize = int.mul.checked(plan_dynamic_units,plan_n4096)
+  plan_metadata:usize = int.add.checked(plan_dynamic,plan_n4096)
+  plan_n48:usize = const() {"value":48}
+  plan_store_hash:usize = call(b2_work_out,plan_n48,plan_hash,plan_n4) {"function":"kernel_write"}
+  plan_n52:usize = const() {"value":52}
+  plan_store_hash_size:usize = call(b2_work_out,plan_n52,plan_hash_size,plan_n4) {"function":"kernel_write"}
+  plan_n56:usize = const() {"value":56}
+  plan_store_ds:usize = call(b2_work_out,plan_n56,plan_ds,plan_n4) {"function":"kernel_write"}
+  plan_n60:usize = const() {"value":60}
+  plan_store_dstr:usize = call(b2_work_out,plan_n60,plan_dstr,plan_n4) {"function":"kernel_write"}
+  plan_n64:usize = const() {"value":64}
+  plan_store_end:usize = call(b2_work_out,plan_n64,plan_end,plan_n4) {"function":"kernel_write"}
+  plan_n68:usize = const() {"value":68}
+  plan_store_dyn:usize = call(b2_work_out,plan_n68,plan_dynamic,plan_n4) {"function":"kernel_write"}
+  plan_sym:usize = call(b2_work_out,b4_groups,plan_metadata,plan_n64) {"function":"kernel_plan"}
+  plan_n44:usize = const() {"value":44}
+  plan_labels:usize = call(b2_work_out,plan_n44,plan_n4) {"function":"kernel_slot"}
+  plan_str:usize = int.add.checked(plan_sym,plan_symbols)
+  plan_name:usize = int.add.checked(plan_str,plan_bytes)
+  plan_names_end:usize = int.add.checked(plan_name,plan_labels)
+  plan_sh_max:usize = int.add.checked(plan_names_end,plan_n7)
+  plan_sh_units:usize = int.div.checked(plan_sh_max,plan_n8)
+  plan_sh:usize = int.mul.checked(plan_sh_units,plan_n8)
+  plan_n9:usize = const() {"value":9}
+  plan_sections:usize = int.add.checked(b4_groups,plan_n9)
+  plan_rows:usize = int.mul.checked(plan_sections,plan_n64)
+  plan_limit:usize = int.add.checked(plan_sh,plan_rows)
+  plan_n8388608:usize = const() {"value":8388608}
+  plan_bound:bool = compare.le(plan_limit,plan_n8388608)
+  branch plan_bound tables(b1_file,b2_work_out,b3_image_out,plan_sym,plan_symbols,plan_str,plan_bytes,plan_name,plan_labels,plan_sh,plan_sections,plan_limit) bad()
+block tables(b6_file:readbuf,b7_work_out:mutbuf,b8_image_out:mutbuf,b9_symtab:usize,b10_sym_size:usize,b11_strtab:usize,b12_str_size:usize,b13_labels:usize,b14_name_size:usize,b15_table:usize,b16_count:usize,b17_extent:usize)
+  tables_n65536:usize = const() {"value":65536}
+  tables_symbols:usize = call(b7_work_out,b8_image_out,tables_n65536,b9_symtab,b10_sym_size) {"function":"kernel_move"}
+  tables_n196608:usize = const() {"value":196608}
+  tables_strings:usize = call(b7_work_out,b8_image_out,tables_n196608,b11_strtab,b12_str_size) {"function":"kernel_move"}
+  tables_n56:usize = const() {"value":56}
+  tables_n4:usize = const() {"value":4}
+  tables_dsyms_at:usize = call(b7_work_out,tables_n56,tables_n4) {"function":"kernel_slot"}
+  tables_dsyms:usize = call(b7_work_out,b8_image_out,tables_n65536,tables_dsyms_at,b10_sym_size) {"function":"kernel_move"}
+  tables_n60:usize = const() {"value":60}
+  tables_dstrs_at:usize = call(b7_work_out,tables_n60,tables_n4) {"function":"kernel_slot"}
+  tables_dstrs:usize = call(b7_work_out,b8_image_out,tables_n196608,tables_dstrs_at,b12_str_size) {"function":"kernel_move"}
+  tables_n2037591552:usize = const() {"value":2037591552}
+  tables_name0:usize = call(b8_image_out,b13_labels,tables_n2037591552,tables_n4) {"function":"kernel_write"}
+  tables_name4_at:usize = int.add.checked(b13_labels,tables_n4)
+  tables_n1650553965:usize = const() {"value":1650553965}
+  tables_name4:usize = call(b8_image_out,tables_name4_at,tables_n1650553965,tables_n4) {"function":"kernel_write"}
+  tables_n8:usize = const() {"value":8}
+  tables_name8_at:usize = int.add.checked(b13_labels,tables_n8)
+  tables_n1953705472:usize = const() {"value":1953705472}
+  tables_name8:usize = call(b8_image_out,tables_name8_at,tables_n1953705472,tables_n4) {"function":"kernel_write"}
+  tables_n12:usize = const() {"value":12}
+  tables_name12_at:usize = int.add.checked(b13_labels,tables_n12)
+  tables_n1650553970:usize = const() {"value":1650553970}
+  tables_name12:usize = call(b8_image_out,tables_name12_at,tables_n1650553970,tables_n4) {"function":"kernel_write"}
+  tables_n16:usize = const() {"value":16}
+  tables_name16_at:usize = int.add.checked(b13_labels,tables_n16)
+  tables_n1752378880:usize = const() {"value":1752378880}
+  tables_name16:usize = call(b8_image_out,tables_name16_at,tables_n1752378880,tables_n4) {"function":"kernel_write"}
+  tables_n20:usize = const() {"value":20}
+  tables_name20_at:usize = int.add.checked(b13_labels,tables_n20)
+  tables_n1953657971:usize = const() {"value":1953657971}
+  tables_name20:usize = call(b8_image_out,tables_name20_at,tables_n1953657971,tables_n4) {"function":"kernel_write"}
+  tables_n24:usize = const() {"value":24}
+  tables_name24_at:usize = int.add.checked(b13_labels,tables_n24)
+  tables_n771777121:usize = const() {"value":771777121}
+  tables_name24:usize = call(b8_image_out,tables_name24_at,tables_n771777121,tables_n4) {"function":"kernel_write"}
+  tables_n28:usize = const() {"value":28}
+  tables_name28_at:usize = int.add.checked(b13_labels,tables_n28)
+  tables_n1954047348:usize = const() {"value":1954047348}
+  tables_name28:usize = call(b8_image_out,tables_name28_at,tables_n1954047348,tables_n4) {"function":"kernel_write"}
+  tables_n32:usize = const() {"value":32}
+  tables_name32_at:usize = int.add.checked(b13_labels,tables_n32)
+  tables_n1634217472:usize = const() {"value":1634217472}
+  tables_name32:usize = call(b8_image_out,tables_name32_at,tables_n1634217472,tables_n4) {"function":"kernel_write"}
+  tables_n36:usize = const() {"value":36}
+  tables_name36_at:usize = int.add.checked(b13_labels,tables_n36)
+  tables_n771778675:usize = const() {"value":771778675}
+  tables_name36:usize = call(b8_image_out,tables_name36_at,tables_n771778675,tables_n4) {"function":"kernel_write"}
+  tables_n40:usize = const() {"value":40}
+  tables_name40_at:usize = int.add.checked(b13_labels,tables_n40)
+  tables_n1936619876:usize = const() {"value":1936619876}
+  tables_name40:usize = call(b8_image_out,tables_name40_at,tables_n1936619876,tables_n4) {"function":"kernel_write"}
+  tables_n44:usize = const() {"value":44}
+  tables_name44_at:usize = int.add.checked(b13_labels,tables_n44)
+  tables_n771779961:usize = const() {"value":771779961}
+  tables_name44:usize = call(b8_image_out,tables_name44_at,tables_n771779961,tables_n4) {"function":"kernel_write"}
+  tables_n48:usize = const() {"value":48}
+  tables_name48_at:usize = int.add.checked(b13_labels,tables_n48)
+  tables_name48:usize = call(b8_image_out,tables_name48_at,tables_n1936619876,tables_n4) {"function":"kernel_write"}
+  tables_n52:usize = const() {"value":52}
+  tables_name52_at:usize = int.add.checked(b13_labels,tables_n52)
+  tables_n771781236:usize = const() {"value":771781236}
+  tables_name52:usize = call(b8_image_out,tables_name52_at,tables_n771781236,tables_n4) {"function":"kernel_write"}
+  tables_name56_at:usize = int.add.checked(b13_labels,tables_n56)
+  tables_n1634629988:usize = const() {"value":1634629988}
+  tables_name56:usize = call(b8_image_out,tables_name56_at,tables_n1634629988,tables_n4) {"function":"kernel_write"}
+  tables_name60_at:usize = int.add.checked(b13_labels,tables_n60)
+  tables_n6515053:usize = const() {"value":6515053}
+  tables_name60:usize = call(b8_image_out,tables_name60_at,tables_n6515053,tables_n4) {"function":"kernel_write"}
+  tables_elf:usize = call(b7_work_out,b8_image_out,b15_table,b16_count) {"function":"kernel_header"}
+  tables_primary:usize = call(b7_work_out,b8_image_out,b15_table,b10_sym_size,b12_str_size) {"function":"kernel_primary"}
+  tables_base:usize = call(b7_work_out,tables_n48,tables_n4) {"function":"kernel_slot"}
+  tables_total:usize = call(b7_work_out,tables_n24,tables_n4) {"function":"kernel_slot"}
+  tables_hash:usize = call(b8_image_out,tables_base,tables_total) {"function":"kernel_hash"}
+  tables_dynamic:usize = call(b7_work_out,b8_image_out) {"function":"kernel_dynamic"}
+  tables_n1:usize = const() {"value":1}
+  tables_tail:usize = call(b8_image_out,b15_table,b16_count,b9_symtab,b10_sym_size,b11_strtab,b12_str_size,b13_labels,b14_name_size,tables_n1) {"function":"kernel_tail"}
+  tables_added:usize = call(b6_file,b7_work_out,b8_image_out,b15_table,b13_labels) {"function":"kernel_abi"}
+  tables_n0:usize = const() {"value":0}
+  tables_success:bool = compare.gt(tables_added,tables_n0)
+  branch tables_success done(b17_extent) bad()
+block done(b18_length:usize)
+  ret(b18_length)
+block bad()
+  bad_n0:usize = const() {"value":0}
+  ret(bad_n0)
+end
+fn kernel_header(work_out:mutbuf,image_out:mutbuf,table:usize,count:usize) -> (usize) effects(read,write,trap) entry(start)
+block start(work_out:mutbuf,image_out:mutbuf,table:usize,count:usize)
+  n1:usize = const() {"value":1}
+  last:usize = int.sub.checked(count,n1)
+  n65536:usize = const() {"value":65536}
+  name_id:usize = int.mul.checked(last,n65536)
+  descriptor:usize = int.add.checked(count,name_id)
+  n4:usize = const() {"value":4}
+  end:usize = call(work_out,n4,n4) {"function":"kernel_slot"}
+  n4112:usize = const() {"value":4112}
+  load:usize = int.sub.checked(end,n4112)
+  n48:usize = const() {"value":48}
+  ro:usize = call(work_out,n48,n4) {"function":"kernel_slot"}
+  n64:usize = const() {"value":64}
+  ro_end:usize = call(work_out,n64,n4) {"function":"kernel_slot"}
+  filesz:usize = int.sub.checked(ro_end,ro)
+  n68:usize = const() {"value":68}
+  dynamic:usize = call(work_out,n68,n4) {"function":"kernel_slot"}
+  n0:usize = const() {"value":0}
+  n1179403647:usize = const() {"value":1179403647}
+  field0:usize = call(image_out,n0,n1179403647,n4) {"function":"kernel_write"}
+  n65794:usize = const() {"value":65794}
+  field1:usize = call(image_out,n4,n65794,n4) {"function":"kernel_write"}
+  n16:usize = const() {"value":16}
+  n4063235:usize = const() {"value":4063235}
+  field4:usize = call(image_out,n16,n4063235,n4) {"function":"kernel_write"}
+  n20:usize = const() {"value":20}
+  field5:usize = call(image_out,n20,n1,n4) {"function":"kernel_write"}
+  n32:usize = const() {"value":32}
+  field8:usize = call(image_out,n32,n64,n4) {"function":"kernel_write"}
+  n40:usize = const() {"value":40}
+  field10:usize = call(image_out,n40,table,n4) {"function":"kernel_write"}
+  n52:usize = const() {"value":52}
+  n3670080:usize = const() {"value":3670080}
+  field13:usize = call(image_out,n52,n3670080,n4) {"function":"kernel_write"}
+  n56:usize = const() {"value":56}
+  n4194311:usize = const() {"value":4194311}
+  field14:usize = call(image_out,n56,n4194311,n4) {"function":"kernel_write"}
+  n60:usize = const() {"value":60}
+  field15:usize = call(image_out,n60,descriptor,n4) {"function":"kernel_write"}
+  segment0_0:usize = call(image_out,n64,n1,n4) {"function":"kernel_write"}
+  segment0_1:usize = call(image_out,n68,n4,n4) {"function":"kernel_write"}
+  n96:usize = const() {"value":96}
+  n4096:usize = const() {"value":4096}
+  segment0_8:usize = call(image_out,n96,n4096,n4) {"function":"kernel_write"}
+  n104:usize = const() {"value":104}
+  segment0_10:usize = call(image_out,n104,n4096,n4) {"function":"kernel_write"}
+  n112:usize = const() {"value":112}
+  segment0_12:usize = call(image_out,n112,n4096,n4) {"function":"kernel_write"}
+  n120:usize = const() {"value":120}
+  segment1_0:usize = call(image_out,n120,n1,n4) {"function":"kernel_write"}
+  n124:usize = const() {"value":124}
+  n5:usize = const() {"value":5}
+  segment1_1:usize = call(image_out,n124,n5,n4) {"function":"kernel_write"}
+  n128:usize = const() {"value":128}
+  segment1_2:usize = call(image_out,n128,n4112,n4) {"function":"kernel_write"}
+  n136:usize = const() {"value":136}
+  segment1_4:usize = call(image_out,n136,n4112,n4) {"function":"kernel_write"}
+  n144:usize = const() {"value":144}
+  segment1_6:usize = call(image_out,n144,n4112,n4) {"function":"kernel_write"}
+  n152:usize = const() {"value":152}
+  segment1_8:usize = call(image_out,n152,load,n4) {"function":"kernel_write"}
+  n160:usize = const() {"value":160}
+  segment1_10:usize = call(image_out,n160,load,n4) {"function":"kernel_write"}
+  n168:usize = const() {"value":168}
+  segment1_12:usize = call(image_out,n168,n4096,n4) {"function":"kernel_write"}
+  n176:usize = const() {"value":176}
+  segment2_0:usize = call(image_out,n176,n1,n4) {"function":"kernel_write"}
+  n180:usize = const() {"value":180}
+  segment2_1:usize = call(image_out,n180,n4,n4) {"function":"kernel_write"}
+  n184:usize = const() {"value":184}
+  segment2_2:usize = call(image_out,n184,ro,n4) {"function":"kernel_write"}
+  n192:usize = const() {"value":192}
+  segment2_4:usize = call(image_out,n192,ro,n4) {"function":"kernel_write"}
+  n200:usize = const() {"value":200}
+  segment2_6:usize = call(image_out,n200,ro,n4) {"function":"kernel_write"}
+  n208:usize = const() {"value":208}
+  segment2_8:usize = call(image_out,n208,filesz,n4) {"function":"kernel_write"}
+  n216:usize = const() {"value":216}
+  segment2_10:usize = call(image_out,n216,filesz,n4) {"function":"kernel_write"}
+  n224:usize = const() {"value":224}
+  segment2_12:usize = call(image_out,n224,n4096,n4) {"function":"kernel_write"}
+  n232:usize = const() {"value":232}
+  segment3_0:usize = call(image_out,n232,n1,n4) {"function":"kernel_write"}
+  n236:usize = const() {"value":236}
+  n6:usize = const() {"value":6}
+  segment3_1:usize = call(image_out,n236,n6,n4) {"function":"kernel_write"}
+  n240:usize = const() {"value":240}
+  segment3_2:usize = call(image_out,n240,dynamic,n4) {"function":"kernel_write"}
+  n248:usize = const() {"value":248}
+  segment3_4:usize = call(image_out,n248,dynamic,n4) {"function":"kernel_write"}
+  n256:usize = const() {"value":256}
+  segment3_6:usize = call(image_out,n256,dynamic,n4) {"function":"kernel_write"}
+  n264:usize = const() {"value":264}
+  segment3_8:usize = call(image_out,n264,n112,n4) {"function":"kernel_write"}
+  n272:usize = const() {"value":272}
+  segment3_10:usize = call(image_out,n272,n4096,n4) {"function":"kernel_write"}
+  n280:usize = const() {"value":280}
+  segment3_12:usize = call(image_out,n280,n4096,n4) {"function":"kernel_write"}
+  n288:usize = const() {"value":288}
+  n2:usize = const() {"value":2}
+  segment4_0:usize = call(image_out,n288,n2,n4) {"function":"kernel_write"}
+  n292:usize = const() {"value":292}
+  segment4_1:usize = call(image_out,n292,n6,n4) {"function":"kernel_write"}
+  n296:usize = const() {"value":296}
+  segment4_2:usize = call(image_out,n296,dynamic,n4) {"function":"kernel_write"}
+  n304:usize = const() {"value":304}
+  segment4_4:usize = call(image_out,n304,dynamic,n4) {"function":"kernel_write"}
+  n312:usize = const() {"value":312}
+  segment4_6:usize = call(image_out,n312,dynamic,n4) {"function":"kernel_write"}
+  n320:usize = const() {"value":320}
+  segment4_8:usize = call(image_out,n320,n112,n4) {"function":"kernel_write"}
+  n328:usize = const() {"value":328}
+  segment4_10:usize = call(image_out,n328,n112,n4) {"function":"kernel_write"}
+  n336:usize = const() {"value":336}
+  n8:usize = const() {"value":8}
+  segment4_12:usize = call(image_out,n336,n8,n4) {"function":"kernel_write"}
+  n344:usize = const() {"value":344}
+  n1685382481:usize = const() {"value":1685382481}
+  segment5_0:usize = call(image_out,n344,n1685382481,n4) {"function":"kernel_write"}
+  n348:usize = const() {"value":348}
+  segment5_1:usize = call(image_out,n348,n6,n4) {"function":"kernel_write"}
+  n392:usize = const() {"value":392}
+  segment5_12:usize = call(image_out,n392,n16,n4) {"function":"kernel_write"}
+  n400:usize = const() {"value":400}
+  n1685382482:usize = const() {"value":1685382482}
+  segment6_0:usize = call(image_out,n400,n1685382482,n4) {"function":"kernel_write"}
+  n404:usize = const() {"value":404}
+  segment6_1:usize = call(image_out,n404,n4,n4) {"function":"kernel_write"}
+  n408:usize = const() {"value":408}
+  segment6_2:usize = call(image_out,n408,dynamic,n4) {"function":"kernel_write"}
+  n416:usize = const() {"value":416}
+  segment6_4:usize = call(image_out,n416,dynamic,n4) {"function":"kernel_write"}
+  n424:usize = const() {"value":424}
+  segment6_6:usize = call(image_out,n424,dynamic,n4) {"function":"kernel_write"}
+  n432:usize = const() {"value":432}
+  segment6_8:usize = call(image_out,n432,n112,n4) {"function":"kernel_write"}
+  n440:usize = const() {"value":440}
+  segment6_10:usize = call(image_out,n440,n4096,n4) {"function":"kernel_write"}
+  n448:usize = const() {"value":448}
+  segment6_12:usize = call(image_out,n448,n1,n4) {"function":"kernel_write"}
+  n456:usize = const() {"value":456}
+  ret(n456)
+end
+fn kernel_primary(work_out:mutbuf,image_out:mutbuf,table:usize,sym_size:usize,str_size:usize) -> (usize) effects(read,write,trap) entry(start)
+block start(work_out:mutbuf,image_out:mutbuf,table:usize,sym_size:usize,str_size:usize)
+  n4:usize = const() {"value":4}
+  end:usize = call(work_out,n4,n4) {"function":"kernel_slot"}
+  n4112:usize = const() {"value":4112}
+  length:usize = int.sub.checked(end,n4112)
+  n48:usize = const() {"value":48}
+  hash:usize = call(work_out,n48,n4) {"function":"kernel_slot"}
+  n52:usize = const() {"value":52}
+  hash_size:usize = call(work_out,n52,n4) {"function":"kernel_slot"}
+  n56:usize = const() {"value":56}
+  ds:usize = call(work_out,n56,n4) {"function":"kernel_slot"}
+  n60:usize = const() {"value":60}
+  strings:usize = call(work_out,n60,n4) {"function":"kernel_slot"}
+  n68:usize = const() {"value":68}
+  dyn:usize = call(work_out,n68,n4) {"function":"kernel_slot"}
+  n64:usize = const() {"value":64}
+  first:usize = int.add.checked(table,n64)
+  n27:usize = const() {"value":27}
+  n1:usize = const() {"value":1}
+  n6:usize = const() {"value":6}
+  n0:usize = const() {"value":0}
+  n16:usize = const() {"value":16}
+  section0:usize = call(image_out,first,n27,n1,n6,n4112,n4112,length,n0,n0,n16,n0) {"function":"kernel_section"}
+  n33:usize = const() {"value":33}
+  n5:usize = const() {"value":5}
+  n2:usize = const() {"value":2}
+  n3:usize = const() {"value":3}
+  n8:usize = const() {"value":8}
+  section1:usize = call(image_out,section0,n33,n5,n2,hash,hash,hash_size,n3,n0,n8,n4) {"function":"kernel_section"}
+  n39:usize = const() {"value":39}
+  n11:usize = const() {"value":11}
+  n24:usize = const() {"value":24}
+  section2:usize = call(image_out,section1,n39,n11,n2,ds,ds,sym_size,n4,n1,n8,n24) {"function":"kernel_section"}
+  n47:usize = const() {"value":47}
+  section3:usize = call(image_out,section2,n47,n3,n2,strings,strings,str_size,n0,n0,n1,n0) {"function":"kernel_section"}
+  n55:usize = const() {"value":55}
+  n112:usize = const() {"value":112}
+  section4:usize = call(image_out,section3,n55,n6,n3,dyn,dyn,n112,n4,n0,n8,n16) {"function":"kernel_section"}
+  ret(section4)
+end
+fn kernel_dynamic(work_out:mutbuf,image_out:mutbuf) -> (usize) effects(read,write,trap) entry(start)
+block start(work_out:mutbuf,image_out:mutbuf)
+  n68:usize = const() {"value":68}
+  n4:usize = const() {"value":4}
+  dyn:usize = call(work_out,n68,n4) {"function":"kernel_slot"}
+  n48:usize = const() {"value":48}
+  hash:usize = call(work_out,n48,n4) {"function":"kernel_slot"}
+  n60:usize = const() {"value":60}
+  str:usize = call(work_out,n60,n4) {"function":"kernel_slot"}
+  n56:usize = const() {"value":56}
+  sym:usize = call(work_out,n56,n4) {"function":"kernel_slot"}
+  n20:usize = const() {"value":20}
+  size:usize = call(work_out,n20,n4) {"function":"kernel_slot"}
+  type0:usize = call(image_out,dyn,n4,n4) {"function":"kernel_write"}
+  n8:usize = const() {"value":8}
+  value0_at:usize = int.add.checked(dyn,n8)
+  value0:usize = call(image_out,value0_at,hash,n4) {"function":"kernel_write"}
+  n16:usize = const() {"value":16}
+  type1_at:usize = int.add.checked(dyn,n16)
+  n5:usize = const() {"value":5}
+  type1:usize = call(image_out,type1_at,n5,n4) {"function":"kernel_write"}
+  n24:usize = const() {"value":24}
+  value1_at:usize = int.add.checked(dyn,n24)
+  value1:usize = call(image_out,value1_at,str,n4) {"function":"kernel_write"}
+  n32:usize = const() {"value":32}
+  type2_at:usize = int.add.checked(dyn,n32)
+  n6:usize = const() {"value":6}
+  type2:usize = call(image_out,type2_at,n6,n4) {"function":"kernel_write"}
+  n40:usize = const() {"value":40}
+  value2_at:usize = int.add.checked(dyn,n40)
+  value2:usize = call(image_out,value2_at,sym,n4) {"function":"kernel_write"}
+  type3_at:usize = int.add.checked(dyn,n48)
+  n10:usize = const() {"value":10}
+  type3:usize = call(image_out,type3_at,n10,n4) {"function":"kernel_write"}
+  value3_at:usize = int.add.checked(dyn,n56)
+  value3:usize = call(image_out,value3_at,size,n4) {"function":"kernel_write"}
+  n64:usize = const() {"value":64}
+  type4_at:usize = int.add.checked(dyn,n64)
+  n11:usize = const() {"value":11}
+  type4:usize = call(image_out,type4_at,n11,n4) {"function":"kernel_write"}
+  n72:usize = const() {"value":72}
+  value4_at:usize = int.add.checked(dyn,n72)
+  value4:usize = call(image_out,value4_at,n24,n4) {"function":"kernel_write"}
+  n80:usize = const() {"value":80}
+  type5_at:usize = int.add.checked(dyn,n80)
+  n30:usize = const() {"value":30}
+  type5:usize = call(image_out,type5_at,n30,n4) {"function":"kernel_write"}
+  n88:usize = const() {"value":88}
+  value5_at:usize = int.add.checked(dyn,n88)
+  n2:usize = const() {"value":2}
+  value5:usize = call(image_out,value5_at,n2,n4) {"function":"kernel_write"}
+  n112:usize = const() {"value":112}
+  ret(n112)
+end
+fn kernel_hash(image_out:mutbuf,base:usize,count:usize) -> (usize) effects(read,write,trap) entry(start)
+block start(image_out:mutbuf,base:usize,count:usize)
+  n1:usize = const() {"value":1}
+  n4:usize = const() {"value":4}
+  buckets:usize = call(image_out,base,n1,n4) {"function":"kernel_write"}
+  chains_at:usize = int.add.checked(base,n4)
+  chains:usize = call(image_out,chains_at,count,n4) {"function":"kernel_write"}
+  n8:usize = const() {"value":8}
+  first_at:usize = int.add.checked(base,n8)
+  first:usize = call(image_out,first_at,n1,n4) {"function":"kernel_write"}
+  n16:usize = const() {"value":16}
+  list:usize = int.add.checked(base,n16)
+  n2:usize = const() {"value":2}
+  jump each(image_out,list,count,n2)
+block each(b1_image_out:mutbuf,b2_at:usize,b3_count:usize,b4_next:usize)
+  each_more:bool = compare.lt(b4_next,b3_count)
+  branch each_more append(b1_image_out,b2_at,b3_count,b4_next) done(b2_at)
+block append(b5_image_out:mutbuf,b6_at:usize,b7_count:usize,b8_next:usize)
+  append_n4:usize = const() {"value":4}
+  append_chain:usize = call(b5_image_out,b6_at,b8_next,append_n4) {"function":"kernel_write"}
+  append_following:usize = int.add.checked(b6_at,append_n4)
+  append_n1:usize = const() {"value":1}
+  append_index:usize = int.add.checked(b8_next,append_n1)
+  jump each(b5_image_out,append_following,b7_count,append_index)
+block done(b9_extent:usize)
+  ret(b9_extent)
+end
