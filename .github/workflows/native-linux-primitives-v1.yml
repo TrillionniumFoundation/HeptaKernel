@@ -8,6 +8,7 @@ on:
       - Makefile
       - src/linux_string_v1.hepta
       - src/linux_list_v1.hepta
+      - src/linux_list_extended_v1.hepta
       - src/disk_init_device_prepare_string_v1.hepta
       - compatibility/disk-init-device-prepare-string-v1-abi.json
       - tests/disk_init_device_prepare_string_v1_build_support.py
@@ -27,11 +28,13 @@ on:
       - src/hia_*prelink*.hepta
       - compatibility/native-linux-string-v1-abi.json
       - compatibility/native-linux-list-v1-abi.json
+      - compatibility/native-linux-list-extended-v1-abi.json
       - compatibility/native-linux-bitmap-replace-v1-linux-source-lock.json
       - compatibility/disk-init-boot-stack-abi.json
       - compatibility/hia-*.json
       - tests/*linux_string_v1*
       - tests/*linux_list_v1*
+      - tests/*linux_list_extended_v1*
       - tests/*hia_primitives_native*
       - tests/hia_link_*_support.py
       - tests/test_hia_link_scalar.py
@@ -40,6 +43,8 @@ on:
       - tests/linux_reference/bitmap_replace_locked/lib/string.c
       - tools/linux_string_v1.mk
       - tools/linux_list_v1.mk
+      - tools/linux_list_extended_v1.mk
+      - tools/author_linux_list_extended_v1.py
       - tools/bootstrap_hia*.py
       - tools/author_hia*.py
       - tools/hia_*.py
@@ -54,6 +59,7 @@ on:
       - Makefile
       - src/linux_string_v1.hepta
       - src/linux_list_v1.hepta
+      - src/linux_list_extended_v1.hepta
       - src/disk_init_device_prepare_string_v1.hepta
       - compatibility/disk-init-device-prepare-string-v1-abi.json
       - tests/disk_init_device_prepare_string_v1_build_support.py
@@ -73,11 +79,13 @@ on:
       - src/hia_*prelink*.hepta
       - compatibility/native-linux-string-v1-abi.json
       - compatibility/native-linux-list-v1-abi.json
+      - compatibility/native-linux-list-extended-v1-abi.json
       - compatibility/native-linux-bitmap-replace-v1-linux-source-lock.json
       - compatibility/disk-init-boot-stack-abi.json
       - compatibility/hia-*.json
       - tests/*linux_string_v1*
       - tests/*linux_list_v1*
+      - tests/*linux_list_extended_v1*
       - tests/*hia_primitives_native*
       - tests/hia_link_*_support.py
       - tests/test_hia_link_scalar.py
@@ -86,6 +94,8 @@ on:
       - tests/linux_reference/bitmap_replace_locked/lib/string.c
       - tools/linux_string_v1.mk
       - tools/linux_list_v1.mk
+      - tools/linux_list_extended_v1.mk
+      - tools/author_linux_list_extended_v1.py
       - tools/bootstrap_hia*.py
       - tools/author_hia*.py
       - tools/hia_*.py
@@ -111,6 +121,8 @@ jobs:
             runner: tests/test_linux_string_v1_native.py
           - primitive: list
             runner: tests/test_linux_list_v1_native.py
+          - primitive: list_extended
+            runner: tests/test_linux_list_extended_v1_native.py
           - primitive: device_prepare_string
             runner: tests/test_disk_init_device_prepare_string_v1.py
     env:
@@ -137,6 +149,12 @@ jobs:
           mkdir -m 700 "$evidence"
           python3 -I -S -B tools/run_ext2_dir_fd_stat_enumeration_v1_ci.py \
             --restore-tools --output "$evidence/tools" 2>&1 | tee "$evidence/restore.log"
+      - name: Verify generated queue source
+        if: matrix.primitive == 'list_extended'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/author_linux_list_extended_v1.py --check
       - name: Compile and execute native primitives
         shell: bash
         run: |
