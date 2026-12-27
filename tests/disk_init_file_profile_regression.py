@@ -20,7 +20,7 @@ PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
             "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow",
             "memfd_exec", "open_status", "priorities", "scheduler_policy",
             "scheduler_attr", "scheduler_cpu", "thread_addresses", "futex_words",
-            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier", "itimer", "accounting_ops", "cachestat", "file_attr", "file_attr_path", "listmount", "statmount", "listns", "file_handle", "ustat", "memory_seal", "task_policy", "private_resources", "mdwe", "semaphore", "semop", "sem_undo", "sem_metadata", "sem_info", "msg_queue", "msg_send", "msg_receive", "msg_info", "msg_copy", "msg_key", "shm_segment", "shm_info", "sem_key", "shm_lock", "posix_timer", "timer_disarm", "zero_sleep", "process_advice", "pidfd_signal")
+            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier", "itimer", "accounting_ops", "cachestat", "file_attr", "file_attr_path", "listmount", "statmount", "listns", "file_handle", "ustat", "memory_seal", "task_policy", "private_resources", "mdwe", "semaphore", "semop", "sem_undo", "sem_metadata", "sem_info", "msg_queue", "msg_send", "msg_receive", "msg_info", "msg_copy", "msg_key", "shm_segment", "shm_info", "sem_key", "shm_lock", "posix_timer", "timer_disarm", "zero_sleep", "process_advice", "pidfd_signal", "queued_signals")
 
 
 def workloads(profile="file-create"):
@@ -289,6 +289,9 @@ def workloads(profile="file-create"):
     if stage >= 88:
         import test_disk_init_pidfd_signal as pidfd_signal
         result["pidfd_signal"] = pidfd_signal.workload
+    if stage >= 89:
+        import test_disk_init_queued_signals as queued_signals
+        result["queued_signals"] = queued_signals.workload
     return result
 
 
@@ -604,4 +607,7 @@ def _host_checks(library, stage):
     if stage >= 88:
         import test_disk_init_pidfd_signal as pidfd_signal
         nested = dict(frames=pidfd_signal.host_checks(library)["frames"], retained=nested)
+    if stage >= 89:
+        import test_disk_init_queued_signals as queued_signals
+        nested = dict(frames=queued_signals.host_checks(library)["frames"], retained=nested)
     return nested

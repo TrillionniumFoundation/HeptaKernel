@@ -19,6 +19,9 @@ def campaign(compiler, disjoint, qemu, output, profile):
     if profile == "pidfd_signal":
         import build_disk_init_pidfd_signal as builder
         import test_disk_init_pidfd_signal as tests
+    elif profile == "queued_signals":
+        import build_disk_init_queued_signals as builder
+        import test_disk_init_queued_signals as tests
     else:
         raise ValueError("unknown blocked signal profile")
 
@@ -48,5 +51,5 @@ if __name__ == "__main__":
     parser.add_argument("--disjoint", type=Path, required=True)
     parser.add_argument("--qemu", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--profile", choices=("pidfd_signal",), default="pidfd_signal")
+    parser.add_argument("--profile", choices=("pidfd_signal", "queued_signals"), default="pidfd_signal")
     print(json.dumps(campaign(**vars(parser.parse_args())), sort_keys=True))

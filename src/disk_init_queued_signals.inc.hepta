@@ -1,0 +1,116 @@
+  queued_signal_ops:bool = call(n) {"function":"queued_signal_call"}
+  before_queued_signal:bool = bool.or(before_pidfd_signal,pidfd_signal_ops)
+  claim:bool = bool.or(before_queued_signal,queued_signal_ops)
+  branch pidfd_request pidfd_send(pfs_u,pfs_c) queue_test(pfs_u,pfs_c,pfs_n)
+block queue_test(qsi_u:mutbuf,qsi_c:mutbuf,qsi_n:u64)
+  queued_request:bool = call(qsi_n) {"function":"queued_signal_call"}
+  branch queued_request queue_send(qsi_u,qsi_c,qsi_n) previous_call(qsi_u,qsi_c,qsi_n)
+block queue_send(qsa_u:mutbuf,qsa_c:mutbuf,qsa_n:u64)
+  queued_rc:u64 = call(qsa_u,qsa_c,qsa_n) {"function":"queued_signal"}
+  ret(queued_rc)
+fn queued_signal_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  process:u64 = const() {"value":129}
+  thread:u64 = const() {"value":297}
+  a:bool = compare.eq(n,process)
+  b:bool = compare.eq(n,thread)
+  selected:bool = bool.or(a,b)
+  ret(selected)
+end
+fn queued_signal(u:mutbuf,c:mutbuf,n:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64)
+  rdi:usize = const() {"value":79160}
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  a:u64 = call(c,rdi) {"function":"uc_frame_read_frame"}
+  b:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  d:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  e:u64 = call(c,r10) {"function":"uc_frame_read_frame"}
+  thread:u64 = const() {"value":297}
+  local:bool = compare.eq(n,thread)
+  raw_pid:u64 = select(local,b,a)
+  raw_signal:u64 = select(local,d,b)
+  pointer:u64 = select(local,e,d)
+  low:u64 = const() {"value":4294967295}
+  group:u64 = bit.and(a,low)
+  pid:u64 = bit.and(raw_pid,low)
+  sig:u64 = bit.and(raw_signal,low)
+  base:u64 = const() {"value":6291456}
+  last:u64 = const() {"value":3968}
+  offset:u64 = int.sub.wrap(pointer,base)
+  mapped:bool = compare.le(offset,last)
+  pos:usize = int.cast(offset) {"mode":"wrap"}
+  branch mapped target(u,c,local,pos,group,pid,sig) fault()
+block target(tu:mutbuf,tc:mutbuf,tl:bool,tp:usize,tg:u64,ti:u64,ts:u64)
+  one:u64 = const() {"value":1}
+  leader:bool = compare.eq(tg,one)
+  self:bool = compare.eq(ti,one)
+  same:bool = bool.and(leader,self)
+  sign:u64 = const() {"value":2147483648}
+  ga:u64 = int.sub.wrap(tg,one)
+  ia:u64 = int.sub.wrap(ti,one)
+  high:u64 = int.sub.wrap(sign,one)
+  gv:bool = compare.lt(ga,high)
+  iv:bool = compare.lt(ia,high)
+  positive:bool = bool.and(gv,iv)
+  branch same inspect(tu,tc,tl,tp,ts) other(positive,tl)
+block other(ov:bool,ot:bool)
+  branch ov unsupported() bad_target(ot)
+block bad_target(bt:bool)
+  branch bt invalid() unsupported()
+block inspect(iu:mutbuf,ic:mutbuf,il:bool,ip:usize,isig:u64)
+  canonical:bool = call(iu,ip,il) {"function":"self_siginfo"}
+  branch canonical deliver(ic,il,isig) unsupported()
+block deliver(dc:mutbuf,dl:bool,ds:u64)
+  status:u64 = call(dc,dl,ds) {"function":"self_post"}
+  ret(status)
+block unsupported()
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  ret(eopnotsupp)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
+fn self_siginfo(u:mutbuf,pos:usize,local:bool) -> (bool) effects(read,trap) entry(start)
+block start(u:mutbuf,pos:usize,local:bool)
+  word:usize = const() {"value":8}
+  code_at:usize = int.add.wrap(pos,word)
+  sender_at:usize = int.add.wrap(code_at,word)
+  tail:usize = int.add.wrap(sender_at,word)
+  size:usize = const() {"value":128}
+  end_at:usize = int.add.wrap(pos,size)
+  first:u64 = call(u,pos) {"function":"uc_frame_read_frame"}
+  code:u64 = call(u,code_at) {"function":"uc_frame_read_frame"}
+  sender:u64 = call(u,sender_at) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  tkill:u64 = const() {"value":4294967290}
+  want:u64 = select(local,tkill,zero)
+  no_error:bool = compare.le(first,low)
+  known:bool = compare.eq(code,want)
+  own:bool = compare.eq(sender,one)
+  header:bool = bool.and(no_error,known)
+  valid:bool = bool.and(header,own)
+  branch valid check(u,tail,end_at) reject()
+block check(cu:mutbuf,cp:usize,ce:usize)
+  next_word:u64 = call(cu,cp) {"function":"uc_frame_read_frame"}
+  none:u64 = const() {"value":0}
+  blank:bool = compare.eq(next_word,none)
+  width:usize = const() {"value":8}
+  next:usize = int.add.wrap(cp,width)
+  done:bool = compare.eq(next,ce)
+  branch blank again(cu,next,ce,done) reject()
+block again(au:mutbuf,ap:usize,ae:usize,ad:bool)
+  branch ad accept() check(au,ap,ae)
+block accept()
+  yes:bool = const() {"value":true}
+  ret(yes)
+block reject()
+  no:bool = const() {"value":false}
+  ret(no)
+end
