@@ -15,10 +15,10 @@ remain unfinished.
 ## Current execution frontier — 2026-12-27
 
 The retained fault-controls runtime102 workflow has complete published evidence for
-**65 of its 83 targets**: **64 candidate-bound targets and one independent
+**68 of its 83 targets**: **67 candidate-bound targets and one independent
 reference-model target**. The candidate-bound total comprises 26 guest targets,
-14 fresh native targets, eight retained native qualifications, 15 static
-binding targets and one separately booted arena-owner fixture target. Eighteen
+17 fresh native targets, eight retained native qualifications, 15 static
+binding targets and one separately booted arena-owner fixture target. Fifteen
 workflow targets remain outside this complete published snapshot.
 These counts describe this specific workflow, not full Linux completion.
 
@@ -32,15 +32,15 @@ replay. Entry-stack, startup and resource-layout controls reject 97, 370 and
 21 altered inputs respectively. PMM and user-memory claim add 889 actual
 native calls with complete saved-catalog/lifetime replay.
 
-Five further original component targets have passed execution and independent
-saved replay: exec fetch/preparation adds 527 calls, user paging/context adds
-4,866 calls, and cold boot memory adds 105 calls plus a separate prelink gate.
-Their frozen sources and execution summaries are now published. Complete raw
-archives have been verified on the execution host; local transfer remains
-pending, so they are not added to the 65-target complete-evidence snapshot.
-See [exec acquisition](validation/runtime102-exec-acquire-20261227/SOURCE_PUBLICATION.md),
-[user boot](docs/disk-init-fault-controls-user-boot.md), and
-[boot memory](docs/disk-init-fault-controls-boot-memory.md).
+The published [user paging/context](docs/disk-init-fault-controls-user-boot.md)
+archive retains 4,866 calls; the [cold boot memory](docs/disk-init-fault-controls-boot-memory.md)
+archive retains 105 calls plus a separate prelink gate. All 743 and 787 archive
+members, exact execution sources, original reports and fresh replay logs have
+been checked locally, bringing three targets into the complete snapshot.
+Two further [exec acquisition targets](validation/runtime102-exec-acquire-20261227/SOURCE_PUBLICATION.md)
+have passed execution and two independent 527-record replays. Their complete
+archive is verified on the execution host; local transfer remains pending,
+so they remain outside the complete-evidence total.
 
 The separate v8 terminal-lifecycle fixture now runs a second native task
 lifetime on reclaimed stacks. Six PC/Q35 guests observe 64 real APIC IRQs,
@@ -74,7 +74,7 @@ post-deactivation CPL3 access probe. These separate103/104 campaigns contribute
 no credit to the runtime102 matrix above.
 
 See the [current progress and remaining work](docs/full-hia-rewrite-progress-20261227-a51f.md)
-and [exact 83-target evidence snapshot](validation/runtime102-frontier-20261227-a51f/snapshot-v3.json).
+and [exact 83-target evidence snapshot](validation/runtime102-frontier-20261227-a51f/snapshot-v4.json).
 All seventeen whole-system gates, 422 syscall rows and 659 source-family
 obligations retain their existing full-scope pending states. Full Linux
 acceptance remains **HOLD**. Historical checkpoints below keep their original

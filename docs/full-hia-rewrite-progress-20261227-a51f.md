@@ -3,11 +3,11 @@
 Native work now moves callback completion and terminal publication into HIA
 and establishes a second task lifetime on reclaimed stacks in the dedicated
 owner fixture. Real disk-process integration is advancing through user-access
-revocation. The retained runtime102 workflow has **65 completed targets out of
-83**: **64 candidate-bound targets plus one independent reference model**.
-Eighteen workflow targets remain outside the complete published snapshot.
-Five of them now have accepted execution and replay with raw archive transfer
-pending; their frozen source publications are recorded below.
+revocation. The retained runtime102 workflow has **68 completed targets out of
+83**: **67 candidate-bound targets plus one independent reference model**.
+Fifteen workflow targets remain outside the complete published snapshot.
+The exec fetch/preparation pair has accepted execution and replay with raw
+archive transfer pending; its frozen source publication is recorded below.
 
 Full Linux acceptance remains `HOLD`. The pinned Linux 7.3.4 coverage file
 continues to record `full_rewrite_complete=false` and `inventory_complete=false`.
@@ -67,20 +67,20 @@ and general process lifecycle integration retain separate obligations.
 
 ## Exact runtime102 workflow coverage
 
-The [83-target snapshot](../validation/runtime102-frontier-20261227-a51f/snapshot-v3.json)
+The [83-target snapshot](../validation/runtime102-frontier-20261227-a51f/snapshot-v4.json)
 binds each completed target to an exact report/hash and lists every outstanding
 target. Its categories remain separate:
 
 | Evidence category | Targets |
 | --- | ---: |
 | Retained runtime-image guest targets | 26 |
-| Fresh ordinary-native targets | 14 |
+| Fresh ordinary-native targets | 17 |
 | Retained native qualifications rebound to whole objects | 8 |
 | Static binding/control targets | 15 |
 | Standalone candidate-owner guest fixture | 1 |
 | Independent reference model | 1 |
-| **Completed workflow targets** | **65** |
-| **Outstanding targets** | **18** |
+| **Completed workflow targets** | **68** |
+| **Outstanding targets** | **15** |
 
 Nine runtime102 image campaigns retain 152 PC/Q35 boots, 4,506 syscalls,
 4,496 returns and ten terminal calls. Of these, 144 boots use the unchanged
@@ -105,7 +105,7 @@ scratch allowances. Saved canary bytes, lifetime request postimages and PMM
 lifetime boot/work postimages receive no saved-data replay credit. This PMM
 batch adds no compilation, linking or guest execution.
 
-### Executed source batches awaiting raw transfer
+### Latest original-component evidence
 
 | Batch | Actual execution | Independent saved readback |
 | --- | --- | --- |
@@ -113,12 +113,13 @@ batch adds no compilation, linking or guest execution.
 | [User paging / context](disk-init-fault-controls-user-boot.md) | 4,866 calls: 4,853 ordinary, seven protected children, six compiled mutations | All ordinary records and 90,093,219 payload bytes, plus separately bounded child records and mutation hashes |
 | [Cold boot memory](disk-init-fault-controls-boot-memory.md) | 105 original calls plus one separate prelink-gate call | All 105 records and 23 receipt-reuse refusals; 20,160 guard bytes before and after calls |
 
-Each raw archive has been generated and every member verified on ai395.
-The sources and compact execution records are published; local raw transfer
-and member verification remain pending because the file-read connector has
-not completed these transfers. These five targets remain outside snapshot-v3
-until that delivery boundary closes. No execution count is duplicated into
-the retained guest totals.
+User paging/context and boot memory now include their complete compressed
+archives. Root streamed all 743 and 787 members, checked each size, mode and
+SHA-256, compared all eight executing sources byte for byte, and bound the
+original reports and fresh replay logs. Their three targets enter snapshot-v4;
+snapshot-v3 is retained unchanged. Exec acquisition retains its verified
+remote archive while local transfer continues. No execution count is
+duplicated into the retained guest totals.
 
 Static derivatives retain exact source pins, reversible edits, distinct view
 schemas and explicit original-main flags. Original101 component proofs and
@@ -129,28 +130,30 @@ in the individual evidence READMEs.
 
 ## Remaining workflow work
 
-These 18 targets remain outside the complete published evidence snapshot.
-The five targets in the preceding table have passed execution and readback
-and await raw transfer. The other thirteen retain outstanding execution or
-qualification work. Source availability alone does not complete qualification.
+These 15 targets remain outside the complete published evidence snapshot.
+Exec fetch/preparation awaits raw transfer. Frame bridge and memory
+admission/start have passed original execution and separate readbacks, with
+their new publications being prepared. The other ten retain outstanding
+execution, qualification or publication work. Source availability alone does
+not complete qualification.
 
 | Group | Remaining targets |
 | --- | --- |
 | Acquisition / ELF preparation | `test-native-disk-init-exec-fetch`, `test-native-disk-init-exec-prepare` |
-| Boot memory / paging / context | `test-native-disk-boot-memory`, `test-native-disk-init-user-paging`, `test-native-disk-init-elf-pages`, `test-native-disk-init-user-context` |
+| ELF page preparation | `test-native-disk-init-elf-pages` |
 | VFS ordinary consumers | `test-native-vfs-fstat`, `test-native-vfs-frame-bridge`, `test-native-vfs-path-stat`, `test-native-vfs-newfstatat` |
 | Memory admission / startup | `test-native-disk-init-memory-admit`, `test-native-disk-init-memory-start` |
 | Anonymous memory | `test-native-disk-init-anon-model`, `test-native-disk-init-anon-ownership`, `test-native-disk-init-anon-coordinator`, `test-native-disk-init-anon-zero-readers` |
 | Usercopy plan | `test-native-disk-init-usercopy-plan` |
 | Runtime cache | `test-disk-init-runtime-cache` |
 
-Original acquisition/preparation execution and paging/context qualification
-are proceeding as independent batches. Runtime103 is advancing to the full
-unchanged 34-case ordinary/process/timer matrix. Runtime104's next physical
-boundary is an actual CPL3 access attempt after revocation; instruction-fetch
-faults and any separately constructed read/write probes require their own
-architectural evidence. Physical freeing and stack reuse follow ownership and
-reachability checks on the production path.
+The complete runtime103 baseline34 matrix now has separate accepted
+qualification, as recorded above. The accepted runtime104 r7 batch remains
+separate from later unqualified attempts. Its
+[read-only handoff](runtime104-readonly-handoff-20261227.md) preserves their
+exact failure states. Further work on that post-deactivation/reclamation lane
+was stopped by platform safety review; the active component batches do not
+resume it. Production physical reclamation remains unfinished.
 
 ## Full Linux acceptance boundary
 

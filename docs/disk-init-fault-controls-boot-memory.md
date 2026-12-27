@@ -105,11 +105,14 @@ and library, and both runtime images/build reports are retained. The
 packager reopened the archive and checked every member's size, SHA256 and
 mode. External compiler and baseline trees remain external.
 
-The local summary marks raw transfer and local member verification pending
-because bounded connector file reads have not returned. The remote archive
-is complete and verified; its exact identity and that of the remote compact
-receipt are recorded. No local raw-archive availability or standalone
-portable execution environment is claimed.
+The complete archive is now published as
+[`boot-memory-producer-r1.tar.xz`](../validation/runtime102-boot-memory-20261227/raw/boot-memory-producer-r1.tar.xz).
+The original source-publication summary retains its historical pending marker.
+The added transfer, archive verification and independent root verification
+receipts resolve that marker. Root streamed all 787 members, checked each
+size, mode and SHA-256, and matched all four executing sources byte for byte.
+The exact remote compact receipt is published as `remote-compact.json`.
+The archive still uses the external dependency trees documented below.
 
 ## Reproduction
 

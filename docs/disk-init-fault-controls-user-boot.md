@@ -100,10 +100,14 @@ executing sources, selected retained objects/library, and both runtime
 images and build reports. Full external compiler/baseline trees remain
 external; portable standalone execution is not claimed.
 
-The local `report.json` explicitly records local raw transfer and local
-member verification as pending. The remote archive is complete and verified;
-the exact remote compact receipt identity is retained. Bounded connector
-file reads have not returned, so local archive availability is not claimed.
+The complete archive is now published as
+[`user-boot-producer-r1.tar.xz`](../validation/runtime102-user-boot-20261227/raw/user-boot-producer-r1.tar.xz).
+The exact remote compact receipt is retained as `remote-compact.json`.
+The original source-publication `report.json` remains unchanged; its earlier
+pending marker is superseded by `archive-transfer.json`, `archive-verification.json`
+and the independent `root-archive-verification.json`. Root streamed all 743
+members, checked their bytes, sizes and modes, and compared all four executed
+source files exactly. External dependencies retain their documented scope.
 
 ## Reproduction and remaining scope
 
