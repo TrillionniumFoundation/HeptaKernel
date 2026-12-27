@@ -1,0 +1,28 @@
+  timeout_at:u64 = const() {"value":40}
+  operation_at:u64 = const() {"value":80}
+  timed_address:u64 = const() {"value":6291464}
+  wait_op:u64 = const() {"value":128}
+  address:u64 = call(fp,timeout_at) {"function":"read_value"}
+  operation:u64 = call(fp,operation_at) {"function":"read_value"}
+  timed:bool = compare.eq(address,timed_address)
+  waiting:bool = compare.eq(operation,wait_op)
+  requested:bool = bool.and(timed,waiting)
+  branch requested deadline(fp,data,ctx,op,sampled,prior) request(fp,data,ctx,op,tagged,prior)
+block deadline(raw:mutbuf,shared:mutbuf,area:mutbuf,command:u64,initial:u64,sentinel:u64)
+  nil:u64 = const() {"value":0}
+  seconds_at:u64 = const() {"value":8}
+  nanos_at:u64 = const() {"value":16}
+  shift:u64 = const() {"value":32}
+  limit:u64 = const() {"value":60000000}
+  timed_mask:u64 = const() {"value":4611686018427387904}
+  seconds:u64 = call(shared,seconds_at) {"function":"read_value"}
+  ns:u64 = call(shared,nanos_at) {"function":"read_value"}
+  subsecond:bool = compare.eq(seconds,nil)
+  small:bool = compare.le(ns,limit)
+  nonzero:bool = compare.ne(ns,nil)
+  duration:bool = bool.and(small,nonzero)
+  supported:bool = bool.and(subsecond,duration)
+  upper:u64 = int.shl.checked(ns,shift)
+  combined:u64 = bit.or(upper,initial)
+  argument:u64 = bit.or(combined,timed_mask)
+  branch supported request(raw,shared,area,command,argument,sentinel) fail()

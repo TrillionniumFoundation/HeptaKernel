@@ -1,0 +1,22 @@
+fn read_value(bytes:mutbuf,location:u64) -> (u64) effects(read,trap) entry(start)
+block start(bytes:mutbuf,location:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(bytes,zero,zero,location)
+block loop(data:mutbuf,i:u64,accum:u64,start_at:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(i,width)
+  branch more byte(data,i,accum,width,start_at) done(accum)
+block byte(src:mutbuf,index:u64,value:u64,bits:u64,at:u64)
+  one:u64 = const() {"value":1}
+  pos:u64 = int.add.wrap(at,index)
+  offset:usize = int.cast(pos) {"mode":"wrap"}
+  octet:u8 = buffer.load(src,offset)
+  wide:u64 = int.cast(octet) {"mode":"wrap"}
+  shift:u64 = int.mul.wrap(index,bits)
+  part:u64 = int.shl.checked(wide,shift)
+  combined:u64 = bit.or(value,part)
+  next:u64 = int.add.wrap(index,one)
+  jump loop(src,next,combined,at)
+block done(answer:u64)
+  ret(answer)
+end
