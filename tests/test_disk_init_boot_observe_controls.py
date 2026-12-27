@@ -1980,6 +1980,49 @@ def controls(args):
                                 guest.import_observations(read, s, case)
                             values[i] ^= 1
 
+        def test_block_elf(self):
+            s = self.symbols
+            if "elf_prepare_private" not in s:
+                return
+            import disk_init_block_elf as group
+            report = guest.strict_json((args.build / "report.json").read_bytes())
+            component = report["exec_result"]
+            sites = group.bind(args.build, self.image, s, component)
+            self.assertEqual(sites, {key: s[key] for key in sites})
+            for i, kind in enumerate(group.KINDS):
+                raw = group.checked_object(args.build, i)
+                ref = (args.build / ("compact14-" + kind + ".o")).read_bytes()
+                proof = guest.strict_json((args.build / ("block14-" + kind + ".json")).read_bytes())
+                self.assertEqual(group.blocks.compare(ref, raw, kind), proof)
+                for field in group.evidence()["providers"][kind]:
+                    wrong = deepcopy(component)
+                    wrong["block14_elf"]["providers"][kind][field] = 0
+                    with self.subTest(kind=kind, field=field), self.assertRaises(ValueError):
+                        group.bind(args.build, self.image, s, wrong)
+                wrong = deepcopy(component)
+                wrong["admitted_object_sha256"][i+4] = group.pins("archived_sha256")[i]
+                with self.subTest(index=i), self.assertRaises(ValueError):
+                    group.bind(args.build, self.image, s, wrong)
+            for key, address in sites.items():
+                for off in (-5, -1) if key.endswith("_return") else (0, 7):
+                    image = deepcopy(self.image)
+                    section = image["sections"][".text"]
+                    data = bytearray(section["data"])
+                    data[address + off - section["address"]] ^= 1
+                    section["data"] = bytes(data)
+                    with self.subTest(key=key, offset=off), self.assertRaises(ValueError):
+                        group.bind(args.build, image, s, component)
+            for case in ("bad-magic", "dynamic", "exit"):
+                trace = (args.output / ("pc-" + case) / "trace.log").read_text()
+                markers = list(guest.TRACE.finditer(trace))
+                targets = {*sites.values(), *(s[k] for k in group.SYMBOLS[1:])}
+                indices = [i for i, m in enumerate(markers) if int(m[3], 16) in targets]
+                self.assertEqual(len(indices), 6 if case == "bad-magic" else 10)
+                for i in indices:
+                    a, b = markers[i].start(), markers[i+1].start()
+                    with self.subTest(case=case, boundary=i), self.assertRaises(ValueError):
+                        guest.check_trace(trace[:a] + trace[b:], s, case, stack_page=self.stack_page)
+
         def test_fetch_binding(self):
             if not self.imported:
                 return
@@ -2058,7 +2101,9 @@ def controls(args):
             parser_points = 2 * traced + 2 * ("compact14_parser" in self.symbols)
             normal_end = 2 + skip + 2 * parser_points
             missing_end = 2 + skip + parser_points
-            done, prepare, finished, end = positions[normal_end:normal_end + 4]
+            private = len(guest.elf_provider_trace(self.symbols, 0, "dynamic", guest.EXPECTED["dynamic"][1]))
+            done, prepare = positions[normal_end:normal_end + 2]
+            finished, end = positions[normal_end + 2 + private:normal_end + 4 + private]
             failed, left = [m.start() for m in guest.TRACE.finditer(missing, index)][missing_end:missing_end + 2]
             changes = [
                 trace[:entry] + trace[fetch:],

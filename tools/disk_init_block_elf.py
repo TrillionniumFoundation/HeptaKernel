@@ -72,3 +72,13 @@ def checked_object(output, i):
             prefix.with_suffix(".hepta").read_bytes() == sources(i)[1], "ELF reference artifacts differ")
     record = {"block14_" + kind: blocks.evidence(kind)}
     return blocks.checked_object(output, record, kind)
+
+
+def bind(output, image, symbols, component):
+    graph = json.loads((output / "import-exec-admission/graph.json").read_bytes())["prelink"]
+    require(component.get("block14_elf") == evidence() and "block14_parser" in component and
+            graph["admitted_object_sha256"] == component["admitted_object_sha256"] and
+            component["admitted_object_sha256"][4:] == list(pins()) and
+            (graph["code"], graph["objects"], graph["records"], graph["relocations"]) == (0, 7, 13, 7),
+            "ELF provider admission differs")
+    return blocks.slots.bind_exports(output, image, symbols, KINDS, SYMBOLS, EDGES, checked_object, "elf")

@@ -173,6 +173,11 @@ def verify(build):
     for kind in ("parser", "ownership"):
         for ext in ("hepta", "json", "o"):
             require((image / f"block14-{kind}.{ext}").is_file() == block14, "block14 inventory")
+    block_elf = "block14_elf" in link.get("exec_result", {})
+    require(not block_elf or block14, "ELF providers require paired parser and ownership")
+    for kind in ("prepare", "load", "layout"):
+        for ext in ("hepta", "json", "o"):
+            require((image / f"block14-{kind}.{ext}").is_file() == block_elf, "block ELF inventory")
     if block14:
         import disk_init_block14 as paired
     compact12 = "compact12_claim" in link["boot_resources"]
@@ -447,6 +452,15 @@ def verify(build):
             if block14:
                 paired.checked_object(image, info, "parser")
                 objects[27] = image / "block14-parser.o"
+        if block_elf:
+            import disk_init_block_elf as elf_group
+            require(elf_group.SLOTS == importer.OBJECT_INDICES[3:]
+                    and elf_group.evidence() == info["block14_elf"]
+                    and tuple(matrix.hash_file(objects[i]) for i in elf_group.SLOTS)
+                    == elf_group.pins("archived_sha256"), "ELF predecessor identity")
+            for i, slot in enumerate(elf_group.SLOTS):
+                elf_group.checked_object(image, i)
+                objects[slot] = image / ("block14-" + elf_group.KINDS[i] + ".o")
         initializes = info.get("initializes_request", False)
         expected = importer.INITIALIZED_OBJECT if initializes else importer.OBJECT
         hashes = [matrix.hash_file(objects[i]) for i in (-2, *importer.OBJECT_INDICES)]

@@ -46,7 +46,7 @@ def request():
 
 def compile_owner(output, compiler, disjoint, core, objects, baseline, *,
                   initialize=False, block_size=False, compact_fetch=False, compact12_compiler=None,
-                  compact14_compiler=None, block12_compiler=None, block14_compiler=None):
+                  compact14_compiler=None, block12_compiler=None, block14_compiler=None, block_elf=False):
     compiler = compiler.resolve(strict=True)
     require(digest(compiler) == COMPILER, "wrong compact compiler")
     data = source(initialize)
@@ -96,6 +96,17 @@ def compile_owner(output, compiler, disjoint, core, objects, baseline, *,
         require(compact14_compiler is not None, "block14 parser requires a compact14 reference")
         objects[27] = block_parser.compile_provider(output, block14_compiler, "parser", objects[27])
         pins[3] = block_parser.OBJECTS["parser"]
+    require(type(block_elf) is bool and (not block_elf or block14_compiler is not None),
+            "block ELF requires block14 parser")
+    if block_elf:
+        import disk_init_block_elf as elf_group
+        require(OBJECT_INDICES[3:] == elf_group.SLOTS and pins[4:] == list(elf_group.pins("archived_sha256")),
+                "unexpected ELF inputs")
+        paths = elf_group.compile_group(output, compact14_compiler, block14_compiler,
+                                        [objects[i] for i in elf_group.SLOTS])
+        for index, path in zip(elf_group.SLOTS, paths, strict=True):
+            objects[index] = path
+        pins[4:] = elf_group.pins()
     paths = [obj, *(objects[i] for i in OBJECT_INDICES)]
     directory = output / "import-exec-admission"
     directory.mkdir()
@@ -124,6 +135,8 @@ def compile_owner(output, compiler, disjoint, core, objects, baseline, *,
         info["compact14_parser"] = deep.evidence("parser")
     if block14_compiler is not None:
         info["block14_parser"] = block_parser.evidence("parser")
+    if block_elf:
+        info["block14_elf"] = elf_group.evidence()
     if initialize:
         info["initializes_request"] = True
     return obj, graph, info

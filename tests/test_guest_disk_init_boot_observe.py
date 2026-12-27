@@ -910,6 +910,38 @@ def image_trace(s):
     ]
 
 
+def elf_provider_trace(s, before, case, status):
+    if "elf_prepare_private" not in s:
+        return []
+    import disk_init_block_elf as group
+
+    def private(i, caller, result):
+        key = "elf_" + group.KINDS[i] + "_private"
+        return [
+            ("", dict(RIP=s[key], RSP=caller - 88, RBP=caller - 16, RDI=caller - 80, RSI=caller - 32)),
+            (group.SYMBOLS[i], dict(RIP=s[key + "_return"], RSP=caller - 80, RBP=caller - 16, RAX=result)),
+        ]
+
+    first, last = private(0, before, status)
+    # The prepare wrapper and its single active 576-byte private frame.
+    caller = before - 80 - 16 - 576
+    startup = s["startup"]
+    load = 2 if case == "bad-magic" else 0
+    layout = 8 if case == "dynamic" else 0
+    rows = [first]
+    for i, result, offset, size in ((1, load, 88, 64), (2, layout, 32, 40)):
+        symbol = group.SYMBOLS[i]
+        rows.extend([
+            (symbol, dict(RIP=s[symbol], RSP=caller - 8, RDI=s["elf_file"], RSI=4352,
+                          RDX=startup, RCX=32, R8=startup + offset, R9=size, CR3=s["pml4"])),
+            *private(i, caller, result),
+            ("", dict(RIP=s["elf_" + group.KINDS[i] + "_return"], RSP=caller, RAX=result)),
+        ])
+        if result:
+            break
+    return [*rows, last]
+
+
 def exec_trace(s, case=None):
     top, runtime = exec_top(s), s["runtime_state"]
     imported = IMPORT_COPY in s
@@ -946,6 +978,7 @@ def exec_trace(s, case=None):
         rows.extend([
             (ELF_PREPARE, dict(RIP=s[ELF_PREPARE], RSP=prepare - 8, RDI=s["elf_file"], RSI=4352,
                                R8=s["startup"], R9=152, **shared)),
+            *elf_provider_trace(s, prepare, case, status),
             ("", dict(RIP=s["exec_prepare_return"], RSP=prepare, RAX=status)),
         ])
     rows.append(("", dict(RIP=s["exec_result_call_return"], RSP=top, RAX=status)))
@@ -2761,6 +2794,14 @@ def checked_symbols(build):
             reader.bind(build, elf(kernel.read_bytes()), symbols, component)
             import disk_init_compact_fetch as fetch
             returns = fetch.bind(build, elf(kernel.read_bytes()), symbols, component)
+            local = "block14_elf" in component
+            require(local == (build / "block14-prepare.o").is_file() and (not local or block_parser),
+                    "incomplete block14 ELF group")
+            if local:
+                import disk_init_block_elf as elf_group
+                sites = elf_group.bind(build, elf(kernel.read_bytes()), symbols, component)
+                require(not set(sites).intersection(symbols), "ELF sites shadow linked symbols")
+                symbols.update(sites)
             if "compact_fetch" in component:
                 symbols["fetch_stat_return"], symbols["fetch_read_return"] = returns
         else:

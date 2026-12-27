@@ -220,3 +220,35 @@ def compile_pmm(output, compiler, references):
     require(tuple(map(digest, references)) == pmm.OBJECTS, "PMM reference order differs")
     return [compile_provider(output, compiler, name, path)
             for name, path in zip(PMM, references, strict=True)]
+
+
+def bind_exports(output, image, symbols, kinds, names, edges, checked_object, prefix):
+    """Validate the ordinary compact export wrappers and their direct calls."""
+    import check_disk_init_fault_stack as binding
+    require(len(kinds) == len(names) == len(edges), "invalid provider group")
+    sites = {}
+    for i, name in enumerate(names):
+        parsed = frames.elf(checked_object(output, i))
+        body = bytearray(parsed["sections"][".text"]["data"])
+        public = parsed["symbols"][name]["value"]
+        base = symbols[name] - public
+        calls = list(struct.iter_unpack("<QQq", parsed["sections"][".rela.text"]["data"]))
+        require(len(calls) == len(edges[i]), "unexpected provider relocation count")
+        for j, (offset, info, addend) in zip(edges[i], calls, strict=True):
+            require(info & 0xffffffff == 4 and addend == -4 and
+                    parsed["records"][info >> 32]["name"] == names[j] and
+                    body[offset - 1:offset + 4] == b"\xe8" + bytes(4), "provider relocation differs")
+            after = base + offset + 4
+            struct.pack_into("<i", body, offset, symbols[names[j]] - after)
+            sites[prefix + "_" + kinds[j] + "_return"] = after
+        require(image["symbols"][name]["value"] == symbols[name] and
+                binding.section_bytes(image, base, len(body)) == body, "linked provider code differs")
+        pattern = bytes.fromhex("48 8d bd c0 ff ff ff 48 8d b5 f0 ff ff ff e8")
+        require(body.count(pattern, public) == 1 and
+                body[public:public + 11] == bytes.fromhex("55 48 89 e5 48 81 ec 40 00 00 00"),
+                "provider export layout differs")
+        end = body.index(pattern, public) + len(pattern) + 4
+        require(end + struct.unpack_from("<i", body, end - 4)[0] == 0, "provider private entry differs")
+        sites[prefix + "_" + kinds[i] + "_private"] = base
+        sites[prefix + "_" + kinds[i] + "_private_return"] = base + end
+    return sites
