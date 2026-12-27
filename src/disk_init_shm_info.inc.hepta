@@ -1,0 +1,63 @@
+fn shm_info(u:mutbuf,c:mutbuf,id:u64,cmd:u64,arg:u64,current:u64,mode:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,id:u64,cmd:u64,arg:u64,current:u64,mode:u64)
+  ipc_info:u64 = const() {"value":3}
+  shm_info_nr:u64 = const() {"value":14}
+  config:bool = compare.eq(cmd,ipc_info)
+  use:bool = compare.eq(cmd,shm_info_nr)
+  query:bool = bool.or(config,use)
+  branch query report(u,id,arg,current,mode,use) other(u,c,id,cmd,arg,current,mode)
+block other(ou:mutbuf,oc:mutbuf,oi:u64,ot:u64,oa:u64,oid:u64,om:u64)
+  result:u64 = call(ou,oc,oi,ot,oa,oid,om) {"function":"shm_ctl"}
+  ret(result)
+block report(ru:mutbuf,ri:u64,ra:u64,rid:u64,rm:u64,rs:bool)
+  top:u64 = const() {"value":2147483647}
+  positive:bool = compare.le(ri,top)
+  branch positive pointer(ru,ra,rid,rm,rs) invalid()
+block pointer(pu:mutbuf,pa:u64,pi:u64,pm:u64,ps:bool)
+  base:u64 = const() {"value":6291456}
+  config_last:u64 = const() {"value":4024}
+  usage_last:u64 = const() {"value":4048}
+  limit:u64 = select(ps,usage_last,config_last)
+  delta:u64 = int.sub.wrap(pa,base)
+  mapped:bool = compare.le(delta,limit)
+  pos:usize = int.cast(delta) {"mode":"wrap"}
+  branch mapped output(pu,pos,pi,pm,ps) fault()
+block output(xu:mutbuf,xp:usize,xi:u64,xm:u64,xs:bool)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  mask:u64 = const() {"value":32767}
+  active:bool = compare.ne(xm,zero)
+  used:u64 = select(active,one,zero)
+  current_index:u64 = bit.and(xi,mask)
+  last:u64 = select(active,current_index,zero)
+  usage_size:usize = const() {"value":48}
+  config_size:usize = const() {"value":72}
+  width:usize = select(xs,usage_size,config_size)
+  cleared:u64 = call(xu,xp,width) {"function":"dir_clear"}
+  page:u64 = const() {"value":4096}
+  first:u64 = select(xs,used,page)
+  second:u64 = select(xs,used,one)
+  word:usize = const() {"value":8}
+  next:usize = int.add.wrap(xp,word)
+  wrote_max:u64 = call(xu,xp,word,first) {"function":"mount_put"}
+  wrote_min:u64 = call(xu,next,word,second) {"function":"mount_put"}
+  branch xs done(last) limits(xu,next,last)
+block limits(lu:mutbuf,lp:usize,ll:u64)
+  step:usize = const() {"value":8}
+  mni:usize = int.add.wrap(lp,step)
+  seg:usize = int.add.wrap(mni,step)
+  total:usize = int.add.wrap(seg,step)
+  single:u8 = const() {"value":1}
+  _ = buffer.store(lu,mni,single)
+  _ = buffer.store(lu,seg,single)
+  _ = buffer.store(lu,total,single)
+  ret(ll)
+block done(answer:u64)
+  ret(answer)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
