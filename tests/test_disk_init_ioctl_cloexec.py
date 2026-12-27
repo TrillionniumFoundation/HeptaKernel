@@ -37,7 +37,7 @@ METADATA, CONTROLS = parent.METADATA, parent.CONTROLS
 abi_checks = parent.abi_checks
 
 
-def selector_checks(library, *, extra=frozenset()):
+def selector_checks(library, *, extra=frozenset(), metadata_only=frozenset()):
     lib = C.CDLL(str(library))
     total = claimed = 0
     commands = (*range(1040), 21531, 21536, 21537, 21538, CLEAR, SET, LOW)
@@ -45,7 +45,7 @@ def selector_checks(library, *, extra=frozenset()):
     selector.argtypes = [C.c_uint64, C.c_uint64]
     selector.restype = C.c_uint8
     direct_calls = DIRECT | extra
-    metadata = direct_calls | METADATA | set(route.DIRECT)
+    metadata = direct_calls | METADATA | set(route.DIRECT) | metadata_only
     controls = OPTIONS | CONTROLS
     for nr, cmd in itertools.product((*range(512), LOW), commands):
         expected = (nr in metadata or (nr == 72 and cmd in route.FCNTL)

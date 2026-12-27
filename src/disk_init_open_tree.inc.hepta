@@ -1,0 +1,285 @@
+  tree_number:u64 = const() {"value":428}
+  tree_call:bool = compare.eq(n,tree_number)
+  ordinary_request:bool = bool.or(before_event_create,event_claim)
+  claim:bool = bool.or(ordinary_request,tree_call)
+
+  root_selected:bool = bool.or(root_plain,root_at)
+  tree_number:u64 = const() {"value":428}
+  tree:bool = compare.eq(n,tree_number)
+  branch tree tree_open(u,c,arg) root_select(u,c,n,cmd,ram,take,root_selected,root_at)
+block root_select(rs_u:mutbuf,rs_c:mutbuf,rs_n:u64,rs_k:u64,rs_m:bool,rs_t:bool,rs_root:bool,rs_at:bool)
+  branch rs_root root_open(rs_u,rs_c,rs_at) before_root(rs_u,rs_c,rs_n,rs_k,rs_m,rs_t)
+block tree_open(to_u:mutbuf,to_c:mutbuf,to_p:u64)
+  to_dx:usize = const() {"value":79176}
+  to_raw:u64 = call(to_c,to_dx) {"function":"uc_frame_read_frame"}
+  to_low:u64 = const() {"value":4294967295}
+  to_flags:u64 = bit.and(to_raw,to_low)
+  to_known:u64 = const() {"value":530688}
+  to_bits:u64 = bit.and(to_flags,to_known)
+  to_ok:bool = compare.eq(to_bits,to_flags)
+  to_clone:u64 = const() {"value":1}
+  to_copy:u64 = bit.and(to_flags,to_clone)
+  to_cloning:bool = compare.eq(to_copy,to_clone)
+  to_unsup:u64 = const() {"value":18446744073709551521}
+  to_inval:u64 = const() {"value":18446744073709551594}
+  to_error:u64 = select(to_cloning,to_unsup,to_inval)
+  branch to_ok tree_pointer(to_u,to_c,to_p,to_flags) error(to_error)
+block tree_pointer(tp_u:mutbuf,tp_c:mutbuf,tp_p:u64,tp_f:u64)
+  tp_origin:u64 = const() {"value":6291456}
+  tp_offset:u64 = int.sub.wrap(tp_p,tp_origin)
+  tp_page:u64 = const() {"value":4096}
+  tp_mapped:bool = compare.lt(tp_offset,tp_page)
+  tp_at:usize = int.cast(tp_offset) {"mode":"wrap"}
+  tp_fault:u64 = const() {"value":18446744073709551602}
+  branch tp_mapped tree_name(tp_u,tp_c,tp_at,tp_f) error(tp_fault)
+block tree_name(tn_u:mutbuf,tn_c:mutbuf,tn_at:usize,tn_f:u64)
+  tn_ch:u8 = buffer.load(tn_u,tn_at)
+  tn_nul:u8 = const() {"value":0}
+  tn_empty:bool = compare.eq(tn_ch,tn_nul)
+  tn_flag:u64 = const() {"value":4096}
+  tn_bit:u64 = bit.and(tn_f,tn_flag)
+  tn_allow:bool = compare.eq(tn_bit,tn_flag)
+  tn_one:usize = const() {"value":1}
+  tn_next:usize = int.add.wrap(tn_at,tn_one)
+  tn_page:usize = const() {"value":4096}
+  tn_room:bool = compare.lt(tn_next,tn_page)
+  tn_last:usize = select(tn_empty,tn_at,tn_next)
+  tn_valid:bool = bool.or(tn_room,tn_empty)
+  tn_fault:u64 = const() {"value":18446744073709551602}
+  branch tn_valid tree_end(tn_u,tn_c,tn_last,tn_f,tn_ch,tn_empty,tn_allow) error(tn_fault)
+block tree_end(te_u:mutbuf,te_c:mutbuf,te_i:usize,te_f:u64,te_ch:u8,te_empty:bool,te_allowed:bool)
+  te_end:u8 = buffer.load(te_u,te_i)
+  te_nul:u8 = const() {"value":0}
+  te_dot:u8 = const() {"value":46}
+  te_slash:u8 = const() {"value":47}
+  te_term:bool = compare.eq(te_end,te_nul)
+  te_abs:bool = compare.eq(te_ch,te_slash)
+  te_rel:bool = compare.eq(te_ch,te_dot)
+  te_path:bool = bool.or(te_rel,te_abs)
+  te_blank:bool = bool.and(te_empty,te_allowed)
+  te_requested:bool = bool.or(te_blank,te_path)
+  te_valid:bool = bool.and(te_requested,te_term)
+  te_missing:u64 = const() {"value":18446744073709551614}
+  te_unsup:u64 = const() {"value":18446744073709551521}
+  te_rc:u64 = select(te_empty,te_missing,te_unsup)
+  branch te_valid tree_base(te_u,te_c,te_f,te_abs,te_empty) error(te_rc)
+block tree_base(tb_u:mutbuf,tb_c:mutbuf,tb_f:u64,tb_abs:bool,tb_empty:bool)
+  tb_di:usize = const() {"value":79160}
+  tb_raw:u64 = call(tb_c,tb_di) {"function":"uc_frame_read_frame"}
+  tb_low:u64 = const() {"value":4294967295}
+  tb_fd:u64 = bit.and(tb_raw,tb_low)
+  tb_cwd:u64 = const() {"value":4294967196}
+  tb_current:bool = compare.eq(tb_fd,tb_cwd)
+  tb_direct:bool = bool.or(tb_abs,tb_current)
+  tb_true:bool = const() {"value":true}
+  branch tb_direct root_allocate(tb_u,tb_c,tb_f,tb_true) tree_fd(tb_u,tb_c,tb_f,tb_fd,tb_empty)
+block tree_fd(tf_u:mutbuf,tf_c:mutbuf,tf_f:u64,tf_d:u64,tf_e:bool)
+  tf_inode:u64 = call(tf_c,tf_d) {"function":"seal_inode"}
+  tf_tag:u64 = call(tf_c,tf_inode) {"function":"local_tag"}
+  tf_root:u64 = const() {"value":1493172224}
+  tf_ok:bool = compare.eq(tf_tag,tf_root)
+  tf_two:u64 = const() {"value":2}
+  tf_live:bool = compare.le(tf_inode,tf_two)
+  tf_unsupported:u64 = const() {"value":18446744073709551521}
+  tf_notdir:u64 = const() {"value":18446744073709551596}
+  tf_other:u64 = select(tf_e,tf_unsupported,tf_notdir)
+  tf_rc:u64 = select(tf_live,tf_other,tf_inode)
+  branch tf_ok root_allocate(tf_u,tf_c,tf_f,tf_ok) error(tf_rc)
+block root_open(ro_u:mutbuf,ro_c:mutbuf,ro_at:bool)
+  ro_si:usize = const() {"value":79168}
+  ro_dx:usize = const() {"value":79176}
+  ro_arg:usize = select(ro_at,ro_dx,ro_si)
+  ro_flags:u64 = call(ro_c,ro_arg) {"function":"uc_frame_read_frame"}
+  ro_tree:bool = const() {"value":false}
+  jump root_allocate(ro_u,ro_c,ro_flags,ro_tree)
+block root_allocate(ro_page:mutbuf,ro_ctx:mutbuf,ro_bits:u64,ro_path:bool)
+  ro_allocate:u64 = const() {"value":240}
+  ro_fd:u64 = call(ro_page,ro_ctx,ro_allocate) {"function":"mq_event_call"}
+  ro_limit:u64 = const() {"value":8}
+  ro_created:bool = compare.lt(ro_fd,ro_limit)
+  branch ro_created root_publish(ro_ctx,ro_fd,ro_bits,ro_path) error(ro_fd)
+block root_publish(rw_c:mutbuf,rw_fd:u64,rw_flags:u64,rw_tree:bool)
+  rw_inode:u64 = call(rw_c,rw_fd) {"function":"seal_inode"}
+  rw_at:usize = call(rw_inode) {"function":"mq_position"}
+  rw_root:u64 = const() {"value":1493172224}
+  rw_marker:u32 = call(rw_c,rw_at,rw_root) {"function":"uc_frame_write_word"}
+  rw_zero:u64 = const() {"value":0}
+  rw_clo:u64 = const() {"value":524288}
+  rw_only:u64 = bit.and(rw_flags,rw_clo)
+  rw_options:u64 = select(rw_tree,rw_only,rw_flags)
+  rw_start:usize = call(rw_inode) {"function":"local_storage"}
+  rw_path:u64 = const() {"value":2097152}
+  rw_value:u64 = select(rw_tree,rw_path,rw_zero)
+  rw_saved:u32 = call(rw_c,rw_start,rw_value) {"function":"uc_frame_write_word"}
+  rw_rc:u64 = call(rw_c,rw_fd,rw_zero,rw_options) {"function":"local_bind"}
+  ret(rw_rc)
+
+  path_at:usize = call(id) {"function":"local_storage"}
+  path_type:u64 = call(c,path_at) {"function":"uc_frame_read_frame"}
+  path_flags:u64 = const() {"value":2097152}
+  path_only:bool = compare.eq(path_type,path_flags)
+  root_status:u64 = select(path_only,path_flags,all_flags)
+  result:u64 = select(directory,root_status,earlier_result)
+
+  branch ready tree_check(r,u,c) pass()
+block tree_check(tree_r:mutbuf,tu:mutbuf,tc:mutbuf)
+  tree_denied:bool = call(tree_r,tc) {"function":"tree_guard"}
+  branch tree_denied tree_reject() modes(tree_r,tu,tc)
+block tree_reject()
+  tree_badf:u64 = const() {"value":18446744073709551607}
+  ret(tree_badf)
+
+fn tree_guard(r:mutbuf,c:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(r:mutbuf,c:mutbuf)
+  rdi:usize = const() {"value":72}
+  raw:u64 = call(r,rdi) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  fd:u64 = bit.and(raw,low)
+  count:u64 = const() {"value":8}
+  bounded:bool = compare.lt(fd,count)
+  branch bounded object(r,c,fd) pass()
+block object(oraw:mutbuf,oc:mutbuf,od:u64)
+  first:u64 = const() {"value":70120}
+  width:u64 = const() {"value":32}
+  delta:u64 = int.mul.wrap(od,width)
+  offset:u64 = int.add.wrap(first,delta)
+  index:usize = int.cast(offset) {"mode":"wrap"}
+  ofd:u64 = call(oc,index) {"function":"uc_frame_read_frame"}
+  zero:u64 = const() {"value":0}
+  limit:u64 = const() {"value":8}
+  set:bool = compare.ne(ofd,zero)
+  small:bool = compare.le(ofd,limit)
+  live:bool = bool.and(set,small)
+  branch live inode(oraw,oc,ofd) pass()
+block inode(iraw:mutbuf,ic:mutbuf,io:u64)
+  base:u64 = const() {"value":70456}
+  stride:u64 = const() {"value":48}
+  extra:u64 = int.mul.wrap(io,stride)
+  pos:u64 = int.add.wrap(base,extra)
+  at:usize = int.cast(pos) {"mode":"wrap"}
+  id:u64 = call(ic,at) {"function":"uc_frame_read_frame"}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  left:bool = compare.eq(id,one)
+  right:bool = compare.eq(id,two)
+  known:bool = bool.or(left,right)
+  tag1:usize = const() {"value":119592}
+  tag2:usize = const() {"value":119600}
+  where:usize = select(left,tag1,tag2)
+  tag:u64 = call(ic,where) {"function":"uc_frame_read_frame"}
+  root:u64 = const() {"value":1493172224}
+  folder:bool = compare.eq(tag,root)
+  data1:usize = const() {"value":70896}
+  data2:usize = const() {"value":75008}
+  field:usize = select(left,data1,data2)
+  flags:u64 = call(ic,field) {"function":"uc_frame_read_frame"}
+  path:u64 = const() {"value":2097152}
+  special:bool = compare.eq(flags,path)
+  valid:bool = bool.and(known,folder)
+  reference:bool = bool.and(valid,special)
+  branch reference check(iraw) pass()
+block check(cr:mutbuf)
+  ax:usize = const() {"value":112}
+  si:usize = const() {"value":80}
+  mask:u64 = const() {"value":4294967295}
+  syscall:u64 = call(cr,ax) {"function":"uc_frame_read_frame"}
+  argument:u64 = call(cr,si) {"function":"uc_frame_read_frame"}
+  number:u64 = bit.and(syscall,mask)
+  cmd:u64 = bit.and(argument,mask)
+  protected:bool = call(number,cmd) {"function":"tree_restricted"}
+  ret(protected)
+block pass()
+  unrestricted:bool = const() {"value":false}
+  ret(unrestricted)
+end
+fn tree_restricted(n:u64,cmd:u64) -> (bool) effects() entry(start)
+block start(n:u64,cmd:u64)
+  fcntl:u64 = const() {"value":72}
+  control:bool = compare.eq(n,fcntl)
+  getfl:u64 = const() {"value":3}
+  dup_cloexec:u64 = const() {"value":1030}
+  simple:bool = compare.le(cmd,getfl)
+  duplicate:bool = compare.eq(cmd,dup_cloexec)
+  supported:bool = bool.or(simple,duplicate)
+  blocked:bool = bool.not(supported)
+  restricted:bool = bool.and(control,blocked)
+  read_write_nr:u64 = const() {"value":1}
+  read_write:bool = compare.le(n,read_write_nr)
+  deny_read_write:bool = bool.or(restricted,read_write)
+  seek_nr:u64 = const() {"value":8}
+  seek:bool = compare.eq(n,seek_nr)
+  deny_seek:bool = bool.or(deny_read_write,seek)
+  ioctl_vectors_lo:u64 = const() {"value":16}
+  ioctl_vectors_hi:u64 = const() {"value":20}
+  ioctl_vectors_a:bool = compare.ge(n,ioctl_vectors_lo)
+  ioctl_vectors_b:bool = compare.le(n,ioctl_vectors_hi)
+  ioctl_vectors:bool = bool.and(ioctl_vectors_a,ioctl_vectors_b)
+  deny_ioctl_vectors:bool = bool.or(deny_seek,ioctl_vectors)
+  sendfile_nr:u64 = const() {"value":40}
+  sendfile:bool = compare.eq(n,sendfile_nr)
+  deny_sendfile:bool = bool.or(deny_ioctl_vectors,sendfile)
+  lock_sync_lo:u64 = const() {"value":73}
+  lock_sync_hi:u64 = const() {"value":75}
+  lock_sync_a:bool = compare.ge(n,lock_sync_lo)
+  lock_sync_b:bool = compare.le(n,lock_sync_hi)
+  lock_sync:bool = bool.and(lock_sync_a,lock_sync_b)
+  deny_lock_sync:bool = bool.or(deny_sendfile,lock_sync)
+  resize_entries_lo:u64 = const() {"value":77}
+  resize_entries_hi:u64 = const() {"value":78}
+  resize_entries_a:bool = compare.ge(n,resize_entries_lo)
+  resize_entries_b:bool = compare.le(n,resize_entries_hi)
+  resize_entries:bool = bool.and(resize_entries_a,resize_entries_b)
+  deny_resize_entries:bool = bool.or(deny_lock_sync,resize_entries)
+  chmod_nr:u64 = const() {"value":91}
+  chmod:bool = compare.eq(n,chmod_nr)
+  deny_chmod:bool = bool.or(deny_resize_entries,chmod)
+  chown_nr:u64 = const() {"value":93}
+  chown:bool = compare.eq(n,chown_nr)
+  deny_chown:bool = bool.or(deny_chmod,chown)
+  readahead_nr:u64 = const() {"value":187}
+  readahead:bool = compare.eq(n,readahead_nr)
+  deny_readahead:bool = bool.or(deny_chown,readahead)
+  setxattr_nr:u64 = const() {"value":190}
+  setxattr:bool = compare.eq(n,setxattr_nr)
+  deny_setxattr:bool = bool.or(deny_readahead,setxattr)
+  getxattr_nr:u64 = const() {"value":193}
+  getxattr:bool = compare.eq(n,getxattr_nr)
+  deny_getxattr:bool = bool.or(deny_setxattr,getxattr)
+  listxattr_nr:u64 = const() {"value":196}
+  listxattr:bool = compare.eq(n,listxattr_nr)
+  deny_listxattr:bool = bool.or(deny_getxattr,listxattr)
+  removexattr_nr:u64 = const() {"value":199}
+  removexattr:bool = compare.eq(n,removexattr_nr)
+  deny_removexattr:bool = bool.or(deny_listxattr,removexattr)
+  entries64_nr:u64 = const() {"value":217}
+  entries64:bool = compare.eq(n,entries64_nr)
+  deny_entries64:bool = bool.or(deny_removexattr,entries64)
+  advise_nr:u64 = const() {"value":221}
+  advise:bool = compare.eq(n,advise_nr)
+  deny_advise:bool = bool.or(deny_entries64,advise)
+  splice_lo:u64 = const() {"value":275}
+  splice_hi:u64 = const() {"value":278}
+  splice_a:bool = compare.ge(n,splice_lo)
+  splice_b:bool = compare.le(n,splice_hi)
+  splice:bool = bool.and(splice_a,splice_b)
+  deny_splice:bool = bool.or(deny_advise,splice)
+  allocate_nr:u64 = const() {"value":285}
+  allocate:bool = compare.eq(n,allocate_nr)
+  deny_allocate:bool = bool.or(deny_splice,allocate)
+  vectors_lo:u64 = const() {"value":295}
+  vectors_hi:u64 = const() {"value":296}
+  vectors_a:bool = compare.ge(n,vectors_lo)
+  vectors_b:bool = compare.le(n,vectors_hi)
+  vectors:bool = bool.and(vectors_a,vectors_b)
+  deny_vectors:bool = bool.or(deny_allocate,vectors)
+  syncfs_nr:u64 = const() {"value":306}
+  syncfs:bool = compare.eq(n,syncfs_nr)
+  deny_syncfs:bool = bool.or(deny_vectors,syncfs)
+  copy_vectors_lo:u64 = const() {"value":326}
+  copy_vectors_hi:u64 = const() {"value":328}
+  copy_vectors_a:bool = compare.ge(n,copy_vectors_lo)
+  copy_vectors_b:bool = compare.le(n,copy_vectors_hi)
+  copy_vectors:bool = bool.and(copy_vectors_a,copy_vectors_b)
+  deny_copy_vectors:bool = bool.or(deny_syncfs,copy_vectors)
+  ret(deny_copy_vectors)
+end
