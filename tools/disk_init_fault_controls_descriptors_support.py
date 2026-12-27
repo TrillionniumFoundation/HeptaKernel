@@ -56,6 +56,55 @@ def target_recipe(root):
     return recipe
 
 
+def protected_output_roots(*values):
+    result = {str(ROOT)}
+    def visit(value):
+        if type(value) is dict:
+            if type(value.get('path')) is str and Path(value['path']).is_absolute():
+                result.add(str(Path(value['path']).resolve().parent))
+            for child in value.values():
+                visit(child)
+        elif type(value) in (list, tuple):
+            for child in value:
+                visit(child)
+    for value in values:
+        visit(value)
+    return sorted(result)
+
+
+def admit_output(output, protected):
+    output = Path(output).resolve()
+    for name in protected:
+        root = Path(name).resolve()
+        require(not output.is_relative_to(root) and not root.is_relative_to(output),
+                'Descriptor output overlaps source, toolchain or prior evidence: ' + str(root))
+    return output
+
+
+def wrapper_scope(receipt):
+    require(receipt['full_linux_acceptance'] == 'HOLD' and
+            receipt['consumer_runtime_qualified'] is None and receipt['selection'] is None and
+            receipt['selected_open'] is None, 'Descriptor original wrapper qualification differs')
+
+
+def process_result(launch):
+    require(type(launch['pid']) is int and launch['pid'] > 0,
+            'Descriptor original process id is invalid')
+    raw = read(launch['stdout'])
+    require(not read(launch['stderr']) and raw.endswith(b'\n') and len(raw.splitlines()) == 2,
+            'Descriptor original process diagnostics or terminal summaries differ')
+    ordinary, wrapper = [roles.strict_json(line) for line in raw.splitlines()]
+    require(ordinary == dict(status='PASS', native_calls=5482, accepted_calls=113,
+                refusal_calls=5369, complete_root_bytes_compared=35084800) and
+            wrapper == dict(schema='heptakernel.disk-init-runtime-profile-consumer.v1',
+                status='PASS', profile='frozen-open', consumer_status='PASS', runtime_qualified=False,
+                guest_credit_transferred=False) and
+            all(type(ordinary[k]) is int for k in ('native_calls', 'accepted_calls', 'refusal_calls',
+                'complete_root_bytes_compared')) and wrapper['runtime_qualified'] is False and
+            wrapper['guest_credit_transferred'] is False,
+            'Descriptor original process terminal counts or scope differ')
+
+
 def select(runtime_path):
     candidate, matrix, built, previous = roles.select(runtime_path)
     original = candidate.BASELINE_ROOT.resolve()
@@ -111,6 +160,9 @@ def select(runtime_path):
         original_main_required=True, validator_functions_replaced=False,
         guest_credit_transferred=False, runtime_qualified=False,
         actual_runtime102_guest_image_executed=False)
+    selected['baseline_image'] = base['executable']['image']
+    selected['protected_output_roots'] = sorted(set(protected_output_roots(built, base, selected)) |
+        {str(original), str(Path(previous['source_roles']['candidate_verifier']['path']).parents[1])})
     return candidate, matrix, built, observer, selected
 
 
@@ -137,6 +189,7 @@ def control_readback(observer, report, directory, selected):
             'Descriptor compiled-control catalog differs')
     results = []
     for row, (name, old, new) in zip(report['compiled_controls'], trace.CONTROLS, strict=True):
+        trace.allocation_ranges(row['allocation_ranges'])
         require(source.count(old) == 1, 'Descriptor source mutation is ambiguous')
         expected_source = source.replace(old, new).encode()
         folder = directory / 'controls' / name
@@ -179,6 +232,7 @@ def check_original(observer, directory, selected):
     report = roles.strict_json(report_path.read_bytes())
     selection_path = directory.with_name(directory.name + '-selection.json')
     receipt = roles.strict_json(selection_path.read_bytes())
+    wrapper_scope(receipt)
     baseline = selected['runtime_selection']['baseline_report']
     argv = command(selected, '/unused/python', directory)
     require(receipt['status'] == receipt['consumer_status'] == report['status'] == 'PASS' and
@@ -187,6 +241,7 @@ def check_original(observer, directory, selected):
             receipt['profile_report'] == receipt['runtime_report'] == baseline and
             receipt['consumer_report'] == identity(report_path) and receipt['output'] == str(directory) and
             receipt['native_linked_object_count'] == 101 and receipt['argv'] == argv[argv.index('--')+1:] and
+            receipt['image'] == selected['baseline_image'] and
             receipt['argument_binding'] == dict(runtime_components={'runtime-report': baseline}, independent_input_reports={}) and
             receipt['source_inputs'] == selected['wrapper_sources'] and
             all(receipt[k] is True for k in ('original_consumer_main_executed', 'full_runtime_preflight_and_readback',

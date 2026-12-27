@@ -108,4 +108,47 @@ class DescriptorEvidenceControls(unittest.TestCase):
             self.assertEqual((folder/'stdout').read_text(),'before-failure\n')
             self.assertEqual((folder/'stderr').read_text(),'diagnostic\n')
 
+    def test_wrapper_scope_cannot_promote_the_original_consumer(self):
+        valid=dict(full_linux_acceptance='HOLD',consumer_runtime_qualified=None,selection=None,selected_open=None)
+        support.wrapper_scope(valid)
+        for key,value in [('full_linux_acceptance','PASS'),('consumer_runtime_qualified',False),
+                ('consumer_runtime_qualified',True),('selection',{}),('selected_open','candidate')]:
+            with self.subTest(key=key,value=value),self.assertRaises(ValueError):
+                support.wrapper_scope(dict(valid,**{key:value}))
+
+    def test_process_terminal_records_and_positive_pid_are_required(self):
+        ordinary=dict(status='PASS',native_calls=5482,accepted_calls=113,refusal_calls=5369,complete_root_bytes_compared=35084800)
+        wrapper=dict(schema='heptakernel.disk-init-runtime-profile-consumer.v1',status='PASS',profile='frozen-open',
+            consumer_status='PASS',runtime_qualified=False,guest_credit_transferred=False)
+        with tempfile.TemporaryDirectory() as temp:
+            folder=Path(temp);stdout=folder/'stdout';stderr=folder/'stderr'
+            def check(first=ordinary,second=wrapper,pid=123,diagnostics=b'',extra=b''):
+                stdout.write_bytes((json.dumps(first)+'\n'+json.dumps(second)+'\n').encode()+extra)
+                stderr.write_bytes(diagnostics)
+                support.process_result(dict(pid=pid,stdout=support.identity(stdout),stderr=support.identity(stderr)))
+            check()
+            for kwargs in ({'pid':False},{'pid':0},{'pid':-1},{'diagnostics':b'warning'},
+                    {'extra':b'{}\n'},{'first':dict(ordinary,native_calls=5481)},
+                    {'second':dict(wrapper,runtime_qualified=True)},{'second':dict(wrapper,guest_credit_transferred=0)}):
+                with self.subTest(kwargs=kwargs),self.assertRaises(ValueError):check(**kwargs)
+
+    def test_compiled_control_allocations_use_the_same_complete_geometry(self):
+        valid=row_for(self.cases[0])['allocation_ranges'];trace.allocation_ranges(valid)
+        for ranges in (valid[:2],valid[::-1],[[0,2192],*valid[1:]],
+                [[True,2192],*valid[1:]],[[1,2193],[2192,6456],valid[2]]):
+            with self.subTest(ranges=ranges),self.assertRaises(ValueError):trace.allocation_ranges(ranges)
+
+    def test_output_cannot_overlap_sources_toolchains_or_prior_evidence(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder=Path(temp)
+            roots=[folder/name for name in ('original','candidate','baseline','toolchain')]
+            for root in roots:root.mkdir()
+            protected=support.protected_output_roots({'records':[{'path':str(root/'file')} for root in roots]})
+            self.assertEqual(support.admit_output(folder/'new',protected),folder/'new')
+            for root in roots:
+                with self.assertRaises(ValueError):support.admit_output(root/'new',protected)
+            with self.assertRaises(ValueError):support.admit_output(folder,protected)
+            (folder/'alias').symlink_to(roots[0],target_is_directory=True)
+            with self.assertRaises(ValueError):support.admit_output(folder/'alias'/'new',protected)
+
 if __name__=='__main__':unittest.main(verbosity=2)

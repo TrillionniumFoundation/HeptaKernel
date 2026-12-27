@@ -41,6 +41,7 @@ def verify(value):
             'Descriptor complete source inventory changed')
     output = Path(report['output'])
     require(output.is_absolute() and output.resolve() == output, 'Descriptor output root is not canonical')
+    support.admit_output(output, selected['protected_output_roots'])
     for index, (name, row) in enumerate(sources.items()):
         snapshot = report['input_snapshots'][name]
         expected = output/'inputs'/('%04d-%s' % (index, Path(name).name))
@@ -68,6 +69,7 @@ def verify(value):
     for stream in ('stdout', 'stderr'):
         require(launch[stream]['path'] == str(output/(support.TARGET+'.'+stream)), 'Descriptor log role differs')
         roles.read_receipt(launch[stream])
+    support.process_result(launch)
     require(report['artifact_files'] == native.census(output, ('report.json',)), 'Descriptor artifact inventory changed')
     require(report['observation'] == support.check_original(observer, directory, selected),
             'Descriptor original observations or independent replay differ')
@@ -91,7 +93,8 @@ def main(argv=None):
         print(json.dumps(verify(args.verify_report), sort_keys=True)); return
     require(args.runtime_report and args.output and 0 < args.timeout <= 3600, 'Missing descriptor execution inputs')
     candidate, matrix, built, observer, selected = support.select(args.runtime_report)
-    output = args.output.resolve(); output.mkdir(parents=True, exist_ok=False)
+    output = support.admit_output(args.output, selected['protected_output_roots'])
+    output.mkdir(parents=True, exist_ok=False)
     report = dict(schema=SCHEMA, status='FAIL', target=support.TARGET, output=str(output), selection=selected,
         runtime_report=selected['runtime_selection']['runtime_report'], runtime_image=built['executable']['image'],
         failed_launch=None, candidate_native_objects=102, runtime_qualified=False, default_profile_changed=False,

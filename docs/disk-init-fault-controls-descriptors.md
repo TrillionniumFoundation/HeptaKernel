@@ -42,9 +42,13 @@ than complete output roots. The guard child likewise retains aggregate
 results rather than guard bytes. Readback preserves these distinctions: it
 does not claim to replay saved canary bytes or reexecute those calls.
 
-The saved verifier checks the process command, source root, Python and linker
-identities, environment, ordered monotonic timestamps, all source snapshots,
-and the complete artifact inventory before and after semantic readback.
+The saved verifier checks the process command and positive process id, source
+root, Python and linker identities, environment, ordered monotonic timestamps,
+both exact terminal JSON records and empty stderr, all source snapshots, and
+the complete artifact inventory before and after semantic readback. Both
+ordinary and mutation allocation ranges must have the complete guard extent
+and be strictly typed and disjoint. Output admission refuses overlap with
+source trees, toolchains, the prior baseline and retained candidate artifacts.
 
 ## Run
 
@@ -64,7 +68,7 @@ The synthetic evidence controls are run with:
 python -I -S -B tests/test_disk_init_fault_controls_descriptors.py
 ```
 
-The source controls passed 12 tests with zero skips. They execute no HIA
+The source controls passed 16 tests with zero skips. They execute no HIA
 owner or guest. Native descriptor publication in this campaign remains a
 host operation; no LIDT/LTR activation, guest execution, or physical-address
 provenance is credited. The default profile and full-runtime qualification

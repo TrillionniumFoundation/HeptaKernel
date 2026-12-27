@@ -136,13 +136,16 @@ def trace_row(oracle, row, expected):
             'Descriptor ordered case, status, lengths or root hashes differ')
     require(row['before_hex'] == [v.hex() for v in before] and row['after_hex'] == [v.hex() for v in after],
             'Descriptor complete source or destination bytes differ')
-    ranges = row['allocation_ranges']
+    allocation_ranges(row['allocation_ranges'])
+    return summary
+
+
+def allocation_ranges(ranges):
     require(type(ranges) is list and len(ranges) == 3 and all(type(r) is list and len(r) == 2 and
             all(type(v) is int for v in r) and 0 < r[0] < r[1] <= MASK for r in ranges) and
             ranges == sorted(ranges) and all(a[1] <= b[0] for a, b in zip(ranges, ranges[1:])) and
             sorted(b - a for a, b in ranges) == sorted(n + 64 for n in ROOT_BYTES),
             'Descriptor guarded allocation ranges differ')
-    return summary
 
 
 def readback(oracle, report, directory):
