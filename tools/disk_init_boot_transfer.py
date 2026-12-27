@@ -69,6 +69,8 @@ def bind(image, s):
             "obsolete returning boot transport")
     site, public = s[boot.TAIL], s[boot.SYMBOL]
     end = s["boot_flow_end"]
+    import disk_init_boot_view as view
+    resident = view.selected(image)
     root = boot.rooted(s)
     require(boot.rooted(image["symbols"]) == root and s["bootflow_words"] + 168 == s["stop_words"] and
             end == s["user_context_guard_return"] == s["syscall_start_arguments_site"] and
@@ -76,7 +78,7 @@ def bind(image, s):
     if root:
         removed = {"long64", boot.VECTOR, "bootflow_arguments_site", "bootflow_copy_site"}
         require(not removed.intersection(set(s) | set(image["symbols"])) and
-                site + 7 == end == s["trap_0"] and s["trap_direct_end"] < boot.private_address(s) and
+                site + 7 == end == s["trap_0"] and s["trap_direct_end"] < (view.origin(s) if resident else boot.private_address(s)) and
                 s["boot_top"] == 0x43d000 and s["loader_request_address"] == 0x4002c0 and
                 s["user_context_request"] + 192 == s["bootflow_words"] and
                 section_bytes(image, site, 7) == far_jump(s), "direct long-mode branch or roots changed")
@@ -90,7 +92,7 @@ def bind(image, s):
         row = image["symbols"][name]
         require(row["value"] == s[name] and row["section"] == image["sections"][".text"]["index"],
                 "boot transfer symbol changed")
-    wrapper = bytearray(boot.tail_wrapper(root=root))
+    wrapper = bytearray(view.wrapper() if resident else boot.tail_wrapper(root=root))
     struct.pack_into("<i", wrapper, len(wrapper) - 4, s[stop.SYMBOL] - public - len(wrapper))
     require(section_bytes(image, public, len(wrapper)) == wrapper,
             "stop-vector capture, private boot call or terminal branch changed")
@@ -104,7 +106,9 @@ def protected_edge(prefix, s, bound):
                 caller_debt=0, return_address_bytes=0, bound=bound)
 
 
-def edges(analyzer, root, s, *, protected=None):
+def edges(analyzer, root, s, *, protected=None, resident=False):
+    import disk_init_boot_view as view
+    require(not resident or boot.rooted(s), "resident boot requires direct entry")
     public = s[boot.SYMBOL]
     wrapper = analyzer.functions[(public, "native")]
     extra = boot.prefix(s)
@@ -121,10 +125,10 @@ def edges(analyzer, root, s, *, protected=None):
     outgoing = wrapper.get("transfers", [])
     require(len(incoming) == len(outgoing) == 1 and
             incoming[0]["address"] == s[boot.TAIL] and incoming[0]["target"] == public and
-            outgoing[0]["address"] == public + extra + 0x123 and outgoing[0]["target"] == s[stop.SYMBOL] and
+            outgoing[0]["address"] == public + extra + (0x3c if resident else 0x123) and outgoing[0]["target"] == s[stop.SYMBOL] and
             all(edge["caller_debt"] == edge["return_address_bytes"] == 0 for edge in (*incoming, *outgoing)) and
-            len(wrapper["calls"]) == 1 and wrapper["calls"][0]["target"] == boot.private_address(s) and
-            wrapper["calls"][0]["address"] == public + extra + 0x107 and
-            wrapper["calls"][0]["caller_debt"] == 208 and wrapper["return_sites"] == 0,
+            len(wrapper["calls"]) == 1 and wrapper["calls"][0]["target"] == (view.origin(s) if resident else boot.private_address(s)) and
+            wrapper["calls"][0]["address"] == public + extra + (0x20 if resident else 0x107) and
+            wrapper["calls"][0]["caller_debt"] == (64 if resident else 208) and wrapper["return_sites"] == 0,
             "boot tail stack or continuation changed")
     return dict(entry=incoming[0], continuation=outgoing[0], private_call=wrapper["calls"][0])

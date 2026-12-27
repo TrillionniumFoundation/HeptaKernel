@@ -222,6 +222,16 @@ def verify(build):
         require(bootroot and "boot_records" in link and link["start32"]["compiler_sha256"] == entry32.COMPILER
                 and link["start32"]["object_sha256"] == matrix.hash_file(image / "start32.o") == entry32.OBJECT
                 and link["start32"]["relocation_type"] == "R_X86_64_32", "HIA Multiboot object")
+    bootview = "resident_views" in link.get("bootflow", {})
+    require(bootview == (image / "bootview.hepta").is_file()
+            and (bootroot and not bootview) == (image / "bootroot.hepta").is_file(),
+            "resident boot input inventory")
+    if bootview:
+        import disk_init_boot_view as view
+        require(bootroot and link["bootflow"]["resident_views"] is True
+                and link["bootflow"]["wrapper_input_copies"] == 0
+                and link["boot_transfer"]["private_call"]["caller_debt"] == 64,
+                "resident boot transfer")
     if bootroot:
         require(boottail and link["bootflow"]["long_mode_assembly_instructions"] == 0
                 and link["bootflow"]["selector"] == link["boot_transfer"]["entry"]["selector"] == 24
@@ -642,20 +652,26 @@ def verify(build):
                     and info["entry_frame_bytes"] == 416, "boot return registers")
         if vector:
             proof = strict_json((image / "boot.json").read_bytes())
+            if bootview:
+                require(proof["bootflow_wrapper_copies"] == 0 and proof["image_call_debt"] == 440
+                        and proof["boot_transfer"] == link["boot_transfer"], "resident boot call frame")
             require("boot_arguments" in link and info["vector_words"] == 16 and
                     len(proof["bootflow_vector_reads"]) == 16 and not proof["bootflow_argument_reads"] and
                     proof["bootflow_transfer_debt" if boottail else "bootflow_call_debt"] == 0 and
-                    (image / ("bootroot.hepta" if bootroot else "boottail.hepta" if boottail else "bootpair.hepta" if paired else "bootvector.hepta")).read_bytes() == startup.source(True, paired, tail=boottail, root=bootroot), "boot vector access")
-        startup.contract.inspect_object(objects[-2].read_bytes(), vector=vector, pair=paired, tail=boottail, root=bootroot)
+                    (image / ("bootview.hepta" if bootview else "bootroot.hepta" if bootroot else "boottail.hepta" if boottail else "bootpair.hepta" if paired else "bootvector.hepta")).read_bytes() == startup.source(True, paired, tail=boottail, root=bootroot, resident=bootview), "boot vector access")
+        if bootview:
+            view.inspect_object(objects[-2].read_bytes())
+        else:
+            startup.contract.inspect_object(objects[-2].read_bytes(), vector=vector, pair=paired, tail=boottail, root=bootroot)
         require(early_start and imagecall and entrycall and compact12 and compact14 and not pipeline and info["stack_argument_bytes"] == (0 if vector else 80)
-                and matrix.hash_file(objects[-2]) == info["object_sha256"] == startup.pins(initialized, vector=vector, pair=paired, tail=boottail, root=bootroot)[0]
-                and matrix.hash_file(startup.SOURCE) == startup.SOURCE_SHA
-                and digest(startup.source(vector, paired, tail=boottail, root=bootroot)) == info["source_sha256"]
+                and matrix.hash_file(objects[-2]) == info["object_sha256"] == startup.pins(initialized, vector=vector, pair=paired, tail=boottail, root=bootroot, resident=bootview)[0]
+                and (matrix.hash_file(view.SOURCE) == view.SOURCE_SHA if bootview else matrix.hash_file(startup.SOURCE) == startup.SOURCE_SHA)
+                and digest(startup.source(vector, paired, tail=boottail, root=bootroot, resident=bootview)) == info["source_sha256"]
                 and matrix.hash_file(image / "early-start.o") == info["early_sha256"] == initial.pins(initialized)[0]
                 and matrix.hash_file(image / "image-prepare.o") == info["image_sha256"] == startup.PINS[2]
                 and matrix.hash_file(image / "user-entry.o") == info["entry_sha256"] == startup.PINS[3]
-                and info["compiler_sha256"] == (startup.contract.ROOT_COMPILER if bootroot else startup.contract.TAIL_COMPILER if boottail else startup.contract.PAIR_COMPILER if paired else startup.contract.VECTOR_COMPILER if vector else startup.contract.COMPILER)
-                and info["metadata_sha256"] == digest(startup.contract.metadata(vector, paired, tail=boottail, root=bootroot)), "bootflow identity")
+                and info["compiler_sha256"] == (view.COMPILER if bootview else startup.contract.ROOT_COMPILER if bootroot else startup.contract.TAIL_COMPILER if boottail else startup.contract.PAIR_COMPILER if paired else startup.contract.VECTOR_COMPILER if vector else startup.contract.COMPILER)
+                and info["metadata_sha256"] == digest(view.metadata() if bootview else startup.contract.metadata(vector, paired, tail=boottail, root=bootroot)), "bootflow identity")
     if "compact_memory" in link["boot_resources"]:
         import disk_init_compact_memory as allocation
         require(matrix.hash_file(objects[79]) == allocation.ARCHIVED

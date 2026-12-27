@@ -70,6 +70,7 @@ def controls(args):
                              direct_traps=guest.DIRECT_TRAPS in cls.symbols,
                              bootvector=guest.boot.vectored(cls.symbols),
                              bootroot=guest.boot.rooted(cls.symbols),
+                             bootview=guest.BOOTVIEW in cls.symbols,
                              start32=guest.START32 in cls.symbols,
                              trapbank=bank.ABI in cls.image["sections"],
                              bootdata=data_owner.ABI in cls.image["sections"],
@@ -346,7 +347,8 @@ def controls(args):
 
             guest.check_boot_record_samples(read, s, entered=True)
             for i in range(16 if self.flags["bootvector"] else 10):
-                stacked = sample[s["boot_top"] - (208 if self.flags["bootvector"] else 80)]
+                stacked = (sample[s[guest.BOOT_ARGUMENTS]] if self.flags["bootview"]
+                           else sample[s["boot_top"] - (208 if self.flags["bootvector"] else 80)])
                 stacked[i] ^= 1 << 32
                 with self.subTest(stacked_argument=i), self.assertRaises(ValueError):
                     guest.check_boot_record_samples(read, s, entered=True)
@@ -1171,10 +1173,13 @@ def controls(args):
             first = guest.BOOTTAIL if self.flags["bootroot"] else owner.SITES[0]
             ranges = [(s[first], s[owner.SITES[3]])]
             if self.bootflow:
-                ranges.append((body + 0x96d, body + 0x9ae))
+                handoff = guest.view.USER_CALL if self.flags["bootview"] else 0x9a9
+                ranges.append((body + handoff - 0x3c, body + handoff + 5))
+                if self.flags["bootview"]:
+                    ranges.append((body + guest.view.READS[0], body + guest.view.READS[-1] + 14))
             if self.flags["bootvector"]:
                 first = s[owner.contract.SYMBOL]
-                ranges.append((first, body + (0x15a5 + guest.boot.prefix(s) if self.flags["boottail"] else 0x158b if self.flags["bootpair"] else 0x14f8)))
+                ranges.append((first, body + (guest.view.EXTENT if self.flags["bootview"] else 0x15a5 + guest.boot.prefix(s) if self.flags["boottail"] else 0x158b if self.flags["bootpair"] else 0x14f8)))
                 with self.assertRaises(ValueError):
                     changed = ({**s, guest.BOOTVECTOR: s[guest.BOOTFLOW]} if self.flags["bootroot"]
                                else {k: v for k, v in s.items() if k != guest.BOOTVECTOR})
@@ -1183,7 +1188,7 @@ def controls(args):
                 for offset, _ in owner.READS:
                     first = s[owner.contract.SYMBOL] + offset
                     ranges.append((first, first + 14))
-            edges = owner.contract.PAIR_EDGES if self.flags["bootpair"] else owner.contract.STACK_EDGES
+            edges = guest.view.EDGES if self.flags["bootview"] else owner.contract.PAIR_EDGES if self.flags["bootpair"] else owner.contract.STACK_EDGES
             for first, call, _ in edges.values():
                 ranges.append((body + first, body + call + 9))
             for first, end in ranges:
@@ -1198,7 +1203,7 @@ def controls(args):
             sections = guest.elf(raw)["sections"]
             abi = owner.contract.VECTOR_SECTION if self.flags["bootvector"] else owner.contract.SECTION
             if self.flags["bootpair"]:
-                abi = (owner.contract.ROOT_SECTION if self.flags["bootroot"] else
+                abi = (guest.view.ABI if self.flags["bootview"] else owner.contract.ROOT_SECTION if self.flags["bootroot"] else
                        owner.contract.TAIL_SECTION if self.flags["boottail"] else owner.contract.PAIR_SECTION)
             for name in (abi, ".rela.text"):
                 section = sections[name]
@@ -1245,7 +1250,8 @@ def controls(args):
             rows = guest.check_trace(trace, s, "exit", stack_page=self.stack_page)
             indexed = {row["RIP"]: (i, row) for i, row in enumerate(rows)}
             self.assertEqual(indexed[s["bootflow_offset_return"]][1]["RAX"], self.stack_page - 0xc01000)
-            for name in ("bootflow_offset", "bootflow_offset_return", "bootflow_image_return", "bootflow_check_return"):
+            image_return = "image_prepare_call_return" if self.flags["bootview"] else "bootflow_image_return"
+            for name in ("bootflow_offset", "bootflow_offset_return", image_return, "bootflow_check_return"):
                 i, row = indexed[s[name]]
                 a, b = markers[i].start(), markers[i + 1].start()
                 with self.assertRaises(ValueError):
@@ -2180,6 +2186,29 @@ def controls(args):
                                 ValueError, f"boundary {i} {register} differs"):
                             guest.check_trace(altered, s, "dynamic", board=board)
 
+        def test_resident_boot(self):
+            if not self.flags["bootview"]:
+                return
+            s = self.symbols
+            with self.assertRaises(ValueError):
+                bind_transport(self.image, s, self.base, True, **{**self.flags, "bootview": False})
+            proof = guest.strict_json((args.build / "boot.json").read_bytes())
+            origin = s["bootflow_private"]
+            self.assertEqual(proof["bootflow_vector_reads"], [origin + offset for offset in guest.view.READS])
+            self.assertEqual(proof["bootflow_wrapper_copies"], 0)
+            self.assertEqual(proof["image_call_debt"], 440)
+            self.assertNotIn("bootflow_image_return", s)
+            samples = dict(guest.boot_record_samples(s, entered=True))
+            self.assertNotIn(s["boot_top"] - 208, samples)
+            self.assertEqual(samples[s["boot_top"] - 16], [s["stop_words"]])
+            self.assertEqual(len(samples[s[guest.BOOT_ARGUMENTS]]), 16)
+            for board in ("pc", "q35"):
+                rows = guest.strict_json((args.output / (board + "-exit/result.json")).read_bytes())["boundaries"]
+                by_pc = {row["RIP"]: row for row in rows}
+                self.assertEqual(by_pc[origin]["RDI"], s[guest.BOOT_ARGUMENTS])
+                self.assertEqual(by_pc[origin]["RSI"], s["boot_top"] - 56)
+                self.assertEqual(by_pc[origin]["RSP"], s["boot_top"] - 72)
+
         def test_long_entry(self):
             if not self.flags["bootroot"]:
                 return
@@ -2235,7 +2264,7 @@ def controls(args):
                 analyzer = SimpleNamespace(functions={(s[guest.BOOTFLOW], "native"): wrapper})
                 if self.flags["bootroot"]:
                     wrapper.update(entry_instructions=7, bytes=proof["maximum_stack_bytes"])
-                    return tails.edges(analyzer, wrapper, s, protected=links["entry"])
+                    return tails.edges(analyzer, wrapper, s, protected=links["entry"], resident=self.flags["bootview"])
                 return tails.edges(analyzer, root, s)
             self.assertEqual(edges, check(edges))
             for name, edge in edges.items():

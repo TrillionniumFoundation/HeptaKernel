@@ -208,7 +208,7 @@ class Analyzer:
     not guessed prologues. Every reachable instruction belongs to a fully bound
     native object or one of the two explicitly modeled assembly regions.
     """
-    def __init__(self, instructions, spans, symbols, terminal, limit, *, argument_sites=None, fault_gate=False):
+    def __init__(self, instructions, spans, symbols, terminal, limit, *, argument_sites=None, fault_gate=False, bootview=False):
         self.instructions = instructions
         self.spans = spans
         self.symbols = symbols
@@ -244,7 +244,7 @@ class Analyzer:
                 self.boot_prefix = boot.ROOT_ENTRY
             else:
                 self.stop_edges[symbols['boot_transfer_site']] = (self.boot_public, 0, 'boot')
-            self.stop_edges[self.boot_public + len(self.boot_prefix) + 0x123] = (
+            self.stop_edges[self.boot_public + len(self.boot_prefix) + (0x3c if bootview else 0x123)] = (
                 symbols['native_disk_init_stop_start'], 0, 'native')
         self.stop_private = None
         self.gate_public = None
@@ -556,9 +556,11 @@ def bootstrap_prefix(symbols, *, bootstrap=False):
 
 def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imagecall=False, earlycall=False, pipeline=False,
           bootflow=False, bootstrap=False, boot_records=False, early_records=False, boot_arguments=False,
-          bootvector=False, startup_object=None, vector_object=None, layout_object=None):
+          bootvector=False, startup_object=None, vector_object=None, layout_object=None, bootview=False):
     import bootflow_contract as boot
     bootroot = boot.rooted(symbols)
+    import disk_init_boot_view as view
+    require(type(bootview) is bool and (not bootview or bootroot), 'missing direct entry for resident views')
     require(type(bootvector) is bool and bootvector == boot.vectored(symbols) and
             (not bootvector or boot_arguments), 'boot vector profile differs')
     require(type(boot_arguments) is bool and boot_arguments == ('bootflow_words' in symbols) and
@@ -586,9 +588,10 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
     if bootflow:
         import disk_init_bootflow as coordinator
         profiles['bootflow'] = (coordinator, 0 if bootvector else 80, 200)
-        nested = coordinator.contract.PAIR_EDGES if bootpair else coordinator.contract.STACK_EDGES
-        origin = coordinator.contract.private_address(symbols)
-        native_frames = {coordinator.contract.EARLY: 416 if bootpair else 928, coordinator.contract.IMAGE: 352}
+        nested = view.EDGES if bootview else coordinator.contract.PAIR_EDGES if bootpair else coordinator.contract.STACK_EDGES
+        origin = view.origin(symbols) if bootview else coordinator.contract.private_address(symbols)
+        native_frames = {coordinator.contract.EARLY: 416 if bootpair else 928,
+                         coordinator.contract.IMAGE: 416 if bootview else 352}
     if pipeline:
         import disk_init_pipeline as coordinator
         profiles['pipeline'] = (coordinator, 64, 184)
@@ -603,6 +606,8 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         profiles['early'] = (startup, 32, 152)
     profile_sources = {path: identity(path) for profile, _, _ in profiles.values()
                        for path in profile.source_paths()}
+    if bootview:
+        profile_sources.update({path: identity(path) for path in view.source_paths()})
     import disk_init_bootdata as data_owner
     if layout_object is not None:
         require(vector_object is not None and layout_object.name == 'runtime.o',
@@ -730,6 +735,7 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
     if boot_records:
         digests = [records.bind(image, symbols) for image in parsed_images]
         require(digests[0] == digests[1], 'initialized system records differ')
+    require(all(view.selected(image) == bootview for image in parsed_images), 'wrong resident view profile')
     require(all((data_owner.ABI in image['sections']) == (layout_object is not None) for image in parsed_images),
             'native data layout object selection differs')
     if layout_object is not None:
@@ -813,7 +819,7 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         for offset, disp in incoming:
             require(owner + offset not in argument_sites, 'overlapping stack loads')
             argument_sites[owner + offset] = (owner, depth, disp)
-    analyzer = Analyzer(instructions, spans, symbols, terminal, wanted, argument_sites=argument_sites)
+    analyzer = Analyzer(instructions, spans, symbols, terminal, wanted, argument_sites=argument_sites, bootview=bootview)
     root = (analyzer.function(symbols[boot.SYMBOL], 'native') if bootroot else
             analyzer.function(start + len(long_prefix), 'boot'))
     if stopvector:
@@ -825,7 +831,7 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
             if boottail:
                 import disk_init_boot_transfer as tails
                 protected = tails.protected_edge(prefix, symbols, root['bytes']) if bootroot else None
-                boot_edges = tails.edges(analyzer, root, symbols, protected=protected)
+                boot_edges = tails.edges(analyzer, root, symbols, protected=protected, resident=bootview)
                 # The assembly stop jump remains reachable only from fault and callback paths.
                 if not stop_contract.direct(symbols):
                     required.remove(symbols['stop_transfer_site'])
@@ -845,8 +851,9 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
                     'boot arguments must follow the bootstrap prefix')
         if bootroot:
             owner = symbols[boot.SYMBOL]
+            first_lane = origin + view.READS[0] if bootview else owner + boot.prefix(symbols) + 25
             require(owner + 15 in analyzer.decoded_reachable and owner + 23 in analyzer.decoded_reachable and
-                    all(owner + boot.prefix(symbols) + 25 + 7 * i in analyzer.decoded_reachable for i in range(32)),
+                    all(first_lane + 7 * i in analyzer.decoded_reachable for i in range(32)),
                     'unreachable root pointer or lane transfer')
         elif bootvector:
             site = symbols['bootvector_site']
@@ -877,7 +884,7 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
                     first, call, _ = nested[profile.contract.SYMBOL]
                     lower, upper = origin + first, origin + call + 9
                 elif bootroot and profile is coordinator:
-                    lower, upper = symbols[boot.SYMBOL], symbols[boot.SYMBOL] + boot.prefix(symbols) + 0x10c
+                    lower, upper = symbols[boot.SYMBOL], symbols[boot.SYMBOL] + boot.prefix(symbols) + (0x25 if bootview else 0x10c)
                 else:
                     first, _, _, end, _ = profile.SITES
                     lower, upper = symbols[first], symbols[end]
@@ -939,10 +946,15 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
                 'stack argument bindings changed')
         if bootvector and key == 'bootflow':
             owner += boot.prefix(symbols)
-            argument_proof['bootflow_vector_reads'] = [owner + (25 if boottail else 11) + i * 14 for i in range(16)]
+            if bootview:
+                argument_proof['bootflow_vector_reads'] = [origin + offset for offset in view.READS]
+                argument_proof['bootflow_wrapper_copies'] = 0
+            else:
+                argument_proof['bootflow_vector_reads'] = [owner + (25 if boottail else 11) + i * 14 for i in range(16)]
             argument_proof['bootflow_argument_reads'] = []
             if boottail:
-                result_reads = [owner + 0x10c, owner + 0x113]
+                result_reads = ([origin + offset for offset in view.RESULT_READS] if bootview
+                                else [owner + 0x10c, owner + 0x113])
                 require(all(site in analyzer.decoded_reachable for site in result_reads),
                         'unreachable boot result or tag')
                 argument_proof['boot_result_reads'] = result_reads
@@ -963,10 +975,11 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         lo, hi = analyzer._span(target)
         calls = [call for row in analyzer.functions.values() for call in row['calls']
                  if lo <= call['target'] < hi and not lo <= call['address'] < hi]
-        require(len(calls) == 1 and calls[0]['target'] == target and calls[0]['address'] == origin + 0x9a9
+        user_call = origin + (view.USER_CALL if bootview else 0x9a9)
+        require(len(calls) == 1 and calls[0]['target'] == target and calls[0]['address'] == user_call
                 and calls[0]['caller_debt'] == (424 if bootpair else 936), 'unbound user entry caller')
         require(not any(ins.operation in ('jmp', *CONDITIONAL) and
-                        origin + 0x96d < direct_target(ins) <= origin + 0x9a9
+                        user_call - 0x3c < direct_target(ins) <= user_call
                         for ins in (instructions[at] for at in analyzer.decoded_reachable)),
                 'user entry call bypasses its arguments')
         argument_proof['user_entry_call_site'] = calls[0]['address']

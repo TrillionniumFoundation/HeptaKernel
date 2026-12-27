@@ -120,7 +120,9 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
                    pipeline=False, bootflow=False, faultcall=False, ingress=False, bootstrap=False, boot_records=False,
                    early_records=False, boot_arguments=False, trap_stubs=False, bootvector=False, framevector=False, stopvector=False,
                    framepair=False, direct_frame=False, bootpair=False, haltframe=False, haltstop=False, boottail=False, frametail=False, faultgate=False,
-                   direct_traps=False, captureview=False, native_callback=False, bootroot=False, start32=False, trapbank=False, bootdata=False):
+                   direct_traps=False, captureview=False, native_callback=False, bootroot=False, start32=False, trapbank=False, bootdata=False, bootview=False):
+    import disk_init_boot_view as view
+    require(view.selected(image) == bootview and (not bootview or bootroot), "resident boot profile differs")
     import disk_init_bootdata as data_owner
     require(bootdata == (data_owner.ABI in image["sections"]) and (not bootdata or trapbank),
             "native data layout profile differs")
@@ -349,7 +351,12 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
           snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, compact_fetch=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False,
-          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None, frametail_compiler=None, faultgate_compiler=None, direct_traps=False, captureview_compiler=None, native_callback=False, bootroot_compiler=None, start32_compiler=None, trapbank_compiler=None, bootdata_compiler=None, native_constructors=False):
+          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None, frametail_compiler=None, faultgate_compiler=None, direct_traps=False, captureview_compiler=None, native_callback=False, bootroot_compiler=None, start32_compiler=None, trapbank_compiler=None, bootdata_compiler=None, native_constructors=False, bootview_compiler=None):
+    import disk_init_boot_view as view
+    bootview = bootview_compiler is not None
+    require(not bootview or bootroot_compiler is None, "--bootview-compiler replaces --bootroot-compiler")
+    if bootview:
+        bootroot_compiler = bootview_compiler
     require(type(native_constructors) is bool and (not native_constructors or bootdata_compiler is not None),
             "--native-constructors requires --bootdata-compiler")
     bootdata = bootdata_compiler is not None
@@ -681,8 +688,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         import disk_init_bootflow as flow
         caller = flow.compose(caller)
         flow_object = flow.compile_owner(output, flow_compiler, early_object, image_object, entry_object,
-                                         initialized=early_records, vector=bootvector, pair=bootpair, tail=boottail, root=bootroot)
-        flow_hash = flow.pins(early_records, vector=bootvector, pair=bootpair, tail=boottail, root=bootroot)[0]
+                                         initialized=early_records, vector=bootvector, pair=bootpair, tail=boottail, root=bootroot, resident=bootview)
+        flow_hash = flow.pins(early_records, vector=bootvector, pair=bootpair, tail=boottail, root=bootroot, resident=bootview)[0]
     if bootstrap:
         import disk_init_boot_tables as initial_tables
         initial_tables.materialize(output, bootstrap_compiler, native=native_constructors)
@@ -900,7 +907,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         bind_transport(parsed, symbols, base, observe, coordinated, activation, resources,
                        resource_phase, timer_handoff, descriptor, snapshot, anon_stack, capture_admit, exec_result,
                        stop_outcome, anon_context, loader_context, timer_roots, pages_loader, snapcall, import_exec,
-                       import_request, launch, fault_capture, callback_exit, framecall, frame_observe, prepared, descriptor_admit, entrycall, imagecall, earlycall, pipeline, bootflow, faultcall, ingress, bootstrap, boot_records, early_records, boot_arguments, trap_stubs, bootvector, framevector, stopvector, framepair, direct_frame, bootpair, haltframe, haltstop, boottail, frametail, faultgate, direct_traps, captureview, native_callback, bootroot, start32, trapbank, bootdata)
+                       import_request, launch, fault_capture, callback_exit, framecall, frame_observe, prepared, descriptor_admit, entrycall, imagecall, earlycall, pipeline, bootflow, faultcall, ingress, bootstrap, boot_records, early_records, boot_arguments, trap_stubs, bootvector, framevector, stopvector, framepair, direct_frame, bootpair, haltframe, haltstop, boottail, frametail, faultgate, direct_traps, captureview, native_callback, bootroot, start32, trapbank, bootdata, bootview)
     if timer_handoff:
         if launch:
             timer_info = setup.metadata(objects, pinned, images, symbols, timer_object)
@@ -989,7 +996,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if bootflow:
         index = objects.index(flow_object)
         require([call["target"] for call in rows[index]["relocations"]] ==
-                [flow.contract.EARLY, flow.contract.ENTRY, flow.contract.IMAGE] + ([stop.SYMBOL] if boottail else []) and
+                (list(view.ORIGINS) if bootview else
+                 [flow.contract.EARLY, flow.contract.ENTRY, flow.contract.IMAGE] + ([stop.SYMBOL] if boottail else [])) and
                 pinned[index] == flow_hash, "bootflow closure differs")
         flow.bind_owners(images, symbols, rows)
     tails_count = sum(call.get("kind") == "tail" for r in rows for call in r["relocations"])
@@ -1053,7 +1061,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                                  early_records=early_records, boot_arguments=boot_arguments, bootvector=bootvector,
                                  startup_object=architecture[0] if start32 else None,
                                  vector_object=vector_objects[0] if trapbank else None,
-                                 layout_object=start if bootdata else None),
+                                 layout_object=start if bootdata else None, bootview=bootview),
                   fault=fault.prove(executable, physical, stopvector=stopvector, expected_capture_kind=(
                       fault.SHARED_KIND if faultcall else fault.COMBINED_KIND if fault_capture else fault.CAPTURE_KINDS[2])),
                   syscall=syscall.prove(executable, physical, callback_kind="native-dispatch",
@@ -1398,7 +1406,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         functions = {row["name"]: row["bytes"] for row in proofs["boot"]["functions"]}
         require(all(symbol in functions for symbol in prepare.EXTERNAL) and
                 digest(image_compiler) == prepare.contract.COMPILER and
-                digest(image_object) == prepare.contract.OBJECT and proofs["boot"]["image_call_debt"] == (376 if bootflow else 680 if pipeline else 16),
+                digest(image_object) == prepare.contract.OBJECT and proofs["boot"]["image_call_debt"] == (440 if bootview else 376 if bootflow else 680 if pipeline else 16),
                 "image stack proof or inputs differ")
         report["image_prepare"] = dict(source_sha256=prepare.SOURCE_SHA, object_sha256=prepare.contract.OBJECT,
                 compiler_sha256=prepare.contract.COMPILER, exec_sha256=prepare.PINS[1], pages_sha256=prepare.PINS[2],
@@ -1415,14 +1423,14 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 bytes_including_arguments_and_call=functions[sequence.contract.SYMBOL] + 72)
     if bootflow:
         debt = 0 if bootvector else 80
-        expected = (flow.contract.ROOT_COMPILER if bootroot else flow.contract.TAIL_COMPILER if boottail else flow.contract.PAIR_COMPILER if bootpair else
+        expected = (view.COMPILER if bootview else flow.contract.ROOT_COMPILER if bootroot else flow.contract.TAIL_COMPILER if boottail else flow.contract.PAIR_COMPILER if bootpair else
                     flow.contract.VECTOR_COMPILER if bootvector else flow.contract.COMPILER)
         require(all(name in functions for name in flow.EXTERNAL) and digest(flow_compiler) == expected
                 and digest(flow_object) == flow_hash and proofs["boot"]["bootflow_transfer_debt" if boottail else "bootflow_call_debt"] == debt
                 and proofs["boot"]["user_entry_call_debt"] == (424 if bootpair else 936), "bootflow inputs or stack differ")
-        report["bootflow"] = dict(source_sha256=boot.sha(flow.source(bootvector, bootpair, tail=boottail, root=bootroot)), object_sha256=flow_hash,
+        report["bootflow"] = dict(source_sha256=boot.sha(flow.source(bootvector, bootpair, tail=boottail, root=bootroot, resident=bootview)), object_sha256=flow_hash,
                 compiler_sha256=expected, early_sha256=early_pins[0], image_sha256=flow.PINS[2],
-                entry_sha256=flow.PINS[3], metadata_sha256=boot.sha(flow.contract.metadata(bootvector, bootpair, tail=boottail, root=bootroot)),
+                entry_sha256=flow.PINS[3], metadata_sha256=boot.sha(view.metadata() if bootview else flow.contract.metadata(bootvector, bootpair, tail=boottail, root=bootroot)),
                 stack_argument_bytes=debt)
         if boottail:
             require(caller.count("    jmp " + flow.contract.SYMBOL + "\n") == int(not bootroot) and
@@ -1433,6 +1441,11 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                         proofs["boot"]["boot_transfer"]["entry"]["selector"] == 24,
                         "missing long entry proof")
                 report["bootflow"].update(selector=24, long_mode_assembly_instructions=0)
+            if bootview:
+                require(proofs["boot"]["bootflow_wrapper_copies"] == 0 and
+                        proofs["boot"]["boot_transfer"]["private_call"]["caller_debt"] == 64 and
+                        proofs["boot"]["image_call_debt"] == 440, "resident boot debts differ")
+                report["bootflow"].update(resident_views=True, wrapper_input_copies=0)
             report["boot_transfer"] = proofs["boot"]["boot_transfer"]
             report["external_native_jumps"] = tails_count
             report["bootflow"]["bytes_at_transfer"] = functions[flow.contract.SYMBOL]
@@ -1441,8 +1454,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         if bootvector:
             require(len(proofs["boot"]["bootflow_vector_reads"]) == 16 and
                     proofs["boot"]["bootflow_argument_reads"] == [] and
-                    (output / ("bootroot.hepta" if bootroot else "boottail.hepta" if boottail else "bootpair.hepta" if bootpair else "bootvector.hepta")).read_bytes() ==
-                    flow.source(True, bootpair, tail=boottail, root=bootroot), "vector loads or source differ")
+                    (output / ("bootview.hepta" if bootview else "bootroot.hepta" if bootroot else "boottail.hepta" if boottail else "bootpair.hepta" if bootpair else "bootvector.hepta")).read_bytes() ==
+                    flow.source(True, bootpair, tail=boottail, root=bootroot, resident=bootview), "vector loads or source differ")
             report["bootflow"]["vector_words"] = 16
             if bootpair:
                 require(len(proofs["boot"]["boot_result_reads"]) == 2, "boot pair loads differ")
@@ -1582,6 +1595,7 @@ if __name__ == "__main__":
     parser.add_argument("--bootdata-compiler", type=Path, help="compile the kernel data layout as a native HIA object")
     parser.add_argument("--trapbank-compiler", type=Path, help="link all 256 HIA exception vectors as a separate object")
     parser.add_argument("--start32-compiler", type=Path, help="link a native HIA Multiboot entry object")
+    parser.add_argument("--bootview-compiler", type=Path, help="keep the boot views in place through the private HIA call")
     parser.add_argument("--bootroot-compiler", type=Path, help="enter the HIA bootflow directly from protected mode")
     parser.add_argument("--boottail-compiler", type=Path, help="jump to an HIA bootflow with a terminal stop continuation")
     parser.add_argument("--bootpair-compiler", type=Path, help="classify the stop tag in the HIA bootflow")
@@ -1623,7 +1637,7 @@ if __name__ == "__main__":
                            image_compiler=args.image_compiler, early_compiler=args.early_compiler,
                            pipeline_compiler=args.pipeline_compiler, bootflow_compiler=args.bootflow_compiler,
                            bootvector_compiler=args.bootvector_compiler, framevector_compiler=args.framevector_compiler,
-                           boottail_compiler=args.boottail_compiler, bootroot_compiler=args.bootroot_compiler, start32_compiler=args.start32_compiler, trapbank_compiler=args.trapbank_compiler, bootdata_compiler=args.bootdata_compiler, native_constructors=args.native_constructors,
+                           boottail_compiler=args.boottail_compiler, bootroot_compiler=args.bootroot_compiler, bootview_compiler=args.bootview_compiler, start32_compiler=args.start32_compiler, trapbank_compiler=args.trapbank_compiler, bootdata_compiler=args.bootdata_compiler, native_constructors=args.native_constructors,
                            bootpair_compiler=args.bootpair_compiler,
                            framepair_compiler=args.framepair_compiler, direct_frame=args.direct_frame,
                            frametail_compiler=args.frametail_compiler, captureview_compiler=args.captureview_compiler, native_callback=args.native_callback,

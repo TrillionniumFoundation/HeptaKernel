@@ -53,13 +53,21 @@ def source_paths():
             initial.source_paths() | prepare.source_paths() | entry.source_paths())
 
 
-def pins(initialized, *, vector=False, pair=False, tail=False, root=False):
+def pins(initialized, *, vector=False, pair=False, tail=False, root=False, resident=False):
+    if resident:
+        import disk_init_boot_view as view
+        require(root, "resident views require direct boot")
+        return (view.OBJECT, *pins(initialized, vector=vector, pair=pair, tail=tail, root=root)[1:])
     require(not tail or (pair and vector), "invalid boot transfer profile")
     require(not root or tail, "direct entry needs terminal boot")
     return (contract.ROOT_OBJECT if root else contract.TAIL_OBJECT if tail else contract.PAIR_OBJECT if pair else contract.VECTOR_OBJECT if vector else contract.OBJECT, initial.pins(initialized)[0], *PINS[2:])
 
 
-def source(vector=False, pair=False, *, tail=False, root=False):
+def source(vector=False, pair=False, *, tail=False, root=False, resident=False):
+    if resident:
+        import disk_init_boot_view as view
+        require(root and tail and vector and pair, "resident views require direct boot")
+        return view.source()
     if root:
         prior = source(vector, pair, tail=tail)
         data = ROOT_SOURCE.read_bytes()
@@ -88,7 +96,7 @@ def source(vector=False, pair=False, *, tail=False, root=False):
     return data
 
 
-def compile_owner(output, compiler, startup, image, user, *, initialized=False, vector=False, pair=False, tail=False, root=False):
+def compile_owner(output, compiler, startup, image, user, *, initialized=False, vector=False, pair=False, tail=False, root=False, resident=False):
     compiler = compiler.resolve(strict=True)
     lock, lock_hash = (VECTOR_LOCK, VECTOR_LOCK_SHA) if vector else (LOCK, LOCK_SHA)
     if pair:
@@ -98,11 +106,17 @@ def compile_owner(output, compiler, startup, image, user, *, initialized=False, 
     if root:
         lock, lock_hash = ROOT_LOCK, ROOT_LOCK_SHA
     expected = contract.ROOT_COMPILER if root else contract.TAIL_COMPILER if tail else contract.PAIR_COMPILER if pair else contract.VECTOR_COMPILER if vector else contract.COMPILER
+    if resident:
+        import disk_init_boot_view as view
+        require(root and tail and vector and pair, "incomplete resident boot")
+        lock, lock_hash, expected = view.LOCK, view.LOCK_SHA, view.COMPILER
     require(digest(lock) == lock_hash and digest(compiler) == json.loads(lock.read_bytes())["compiler_sha256"]
             == expected and (digest(startup), digest(image), digest(user)) == pins(initialized)[1:], "bootflow inputs differ")
     initial.contract.inspect_object(startup.read_bytes(), initialized=initialized)
     prepare.contract.inspect_object(image.read_bytes())
     entry.contract.inspect_object(user.read_bytes())
+    if resident:
+        return view.compile_owner(output, compiler)
     data = source(vector, pair, tail=tail, root=root)
     raw = run(compiler, input=data, cwd=output, env={"PATH": ""})
     require(raw == run(compiler, input=data, cwd=output, env={"PATH": ""}) and
@@ -190,7 +204,11 @@ def bind(image, s):
     prepare.execute.execute.bind_roots(s, imported=True)
     prepare.execute.bind(image, s, initialize=True)
     prepare.pages.bind_roots(image, s)
-    contract.bind_nested(image, s)
+    import disk_init_boot_view as view
+    if view.selected(image):
+        view.bind_nested(image, s)
+    else:
+        contract.bind_nested(image, s)
     tail = contract.TAIL in s
     if tail:
         import disk_init_boot_transfer as transfer
@@ -275,7 +293,12 @@ def verify(images, symbols, raw):
         source(True, True, tail=True, root=contract.rooted(symbols))
     if contract.paired(symbols):
         require(digest(PAIR_LOCK) == PAIR_LOCK_SHA and digest(PAIR_SOURCE) == PAIR_SHA, "paired boot owner changed")
-    returns = contract.bind_images(images, symbols, raw)
+    import disk_init_boot_view as view
+    if view.selected(images[0]):
+        view.source()
+        returns = view.bind_images(images, symbols, raw)
+    else:
+        returns = contract.bind_images(images, symbols, raw)
     for image in images:
         bind(image, symbols)
         if contract.vectored(symbols):
@@ -289,8 +312,9 @@ def verify(images, symbols, raw):
 
 def bind_owners(images, symbols, rows):
     payloads = []
+    import disk_init_boot_view as view
     expected_objects = pins(initial.LIVE in symbols, vector=contract.vectored(symbols), pair=contract.paired(symbols),
-                            tail=contract.TAIL in symbols, root=contract.rooted(symbols))
+                            tail=contract.TAIL in symbols, root=contract.rooted(symbols), resident=view.selected(images[0]))
     for name, expected in zip(EXTERNAL, expected_objects, strict=True):
         owners = [row for row in rows if name in row["exports"]]
         require(len(owners) == 1 and owners[0]["object_sha256"] == expected and

@@ -96,3 +96,39 @@ def compile_owner(output, compiler):
     obj = output / "bootflow.o"
     obj.write_bytes(raw)
     return obj
+
+
+def selected(image):
+    return ABI in image["sections"]
+
+
+def origin(s):
+    return s[boot.SYMBOL] - PUBLIC
+
+
+def bind_nested(image, s):
+    require(boot.rooted(s) and boot.rooted(image["symbols"]) and selected(image)
+            and not {boot.VECTOR, boot.PAIR}.intersection(s) and not {boot.VECTOR, boot.PAIR}.intersection(image["symbols"])
+            and not {boot.SECTION, boot.VECTOR_SECTION, boot.PAIR_SECTION, boot.TAIL_SECTION,
+                     boot.ROOT_SECTION}.intersection(image["sections"]), "mixed resident boot profile")
+    row = image["sections"][ABI]
+    require((row["type"], row["flags"], row["alignment"], row["data"]) == (1, 0, 8, metadata()),
+            "linked resident boot ABI changed")
+    start = origin(s)
+    code = bytearray(boot.binding.section_bytes(image, start, EXTENT))
+    text = image["sections"][".text"]["index"]
+    for name in (boot.SYMBOL, *ORIGINS):
+        target = image["symbols"][name]
+        require(target["section"] == text and target["value"] == s[name], "resident provider moved")
+    for name, pos in ORIGINS.items():
+        require(start + pos + 5 + struct.unpack_from("<i", code, pos+1)[0] == s[name], "wrong resident transfer")
+        code[pos+1:pos+5] = bytes(4)
+    verify_text(code)
+
+
+def bind_images(images, s, raw):
+    inspect_object(raw)
+    for image in images:
+        bind_nested(image, s)
+    # Preserve the existing API order regardless of source call order.
+    return [origin(s) + ORIGINS[name] + 5 for name in (boot.EARLY, boot.ENTRY, boot.IMAGE)]
