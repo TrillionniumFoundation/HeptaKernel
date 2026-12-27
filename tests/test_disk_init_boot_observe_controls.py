@@ -177,6 +177,28 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             bind_transport(self.image, changed, self.base, True, **self.flags)
 
+        def test_boot_finalize(self):
+            import disk_init_boot_finalize as finalize
+            report = guest.strict_json((args.build / "report.json").read_bytes())
+            finalize.verify(args.build, report)
+            if "boot_finalize" not in report:
+                return
+            for key in ("boot_finalize", "constructor_link", "native_constructors"):
+                changed = deepcopy(report)
+                del changed[key]
+                with self.subTest(field=key), self.assertRaises(ValueError):
+                    finalize.verify(args.build, changed)
+            for key in report["boot_finalize"]:
+                changed = deepcopy(report)
+                changed["boot_finalize"][key] = None
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    finalize.verify(args.build, changed)
+            for key in report["boot_finalize"]["writer"]:
+                changed = deepcopy(report)
+                changed["boot_finalize"]["writer"][key] = None
+                with self.subTest(writer=key), self.assertRaises(ValueError):
+                    finalize.verify(args.build, changed)
+
         def test_constructor_link(self):
             import disk_init_constructor_link as linker
             report = guest.strict_json((args.build / "report.json").read_bytes())

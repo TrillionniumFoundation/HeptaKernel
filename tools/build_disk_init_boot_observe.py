@@ -1071,7 +1071,14 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             arguments.materialize(output, bootstrap_compiler, layout, native=native_constructors)
     if bootdata:
         caller_digest = sha256(data_owner.source(data_owner.inputs(output))).hexdigest()
-    link(linked)
+    resolve_records = native_constructors and boot_records and boot_arguments
+    if resolve_records:
+        import disk_init_boot_finalize as finalize
+        require(data_owner.compile_owner(output, bootdata_compiler, data_owner.inputs(output)) == start,
+                "boot record object misplaced")
+        final_receipt = finalize.materialize(output, bootstrap_compiler)
+    else:
+        link(linked)
     require(not run("nm", "-u", linked).strip(), "unresolved kernel imports")
     if native_constructors:
         import disk_init_elf32 as writer
@@ -1335,6 +1342,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         import disk_init_constructor_link as constructor_link
         report["constructor_link"] = constructor_link.metadata(output)
         constructor_link.verify(output, report)
+        if resolve_records:
+            report["boot_finalize"] = final_receipt
+            finalize.verify(output, report)
     if bootdata:
         report["bootdata"] = data_owner.metadata(output, images, symbols)
         require(digest(bootdata_compiler) == data_owner.COMPILER and
