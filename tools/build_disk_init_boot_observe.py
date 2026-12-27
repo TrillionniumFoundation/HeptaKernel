@@ -351,7 +351,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
           snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, compact_fetch=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False,
-          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None, frametail_compiler=None, faultgate_compiler=None, direct_traps=False, captureview_compiler=None, native_callback=False, bootroot_compiler=None, start32_compiler=None, trapbank_compiler=None, bootdata_compiler=None, native_constructors=False, bootview_compiler=None, block12_compiler=None, block_pmm=False, block14_compiler=None, block_memory=False, block_elf=False, snapshot_start=False, block_pages=False, snapshot_direct=False, snapshot_copy=False, loader_claim=False, short_views_compiler=None):
+          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None, frametail_compiler=None, faultgate_compiler=None, direct_traps=False, captureview_compiler=None, native_callback=False, bootroot_compiler=None, start32_compiler=None, trapbank_compiler=None, bootdata_compiler=None, native_constructors=False, bootview_compiler=None, block12_compiler=None, block_pmm=False, block14_compiler=None, block_memory=False, block_elf=False, snapshot_start=False, block_pages=False, snapshot_direct=False, snapshot_copy=False, loader_claim=False, short_views_compiler=None, short_file_ops=False):
     import disk_init_boot_view as view
     bootview = bootview_compiler is not None
     require(not bootview or bootroot_compiler is None, "--bootview-compiler replaces --bootroot-compiler")
@@ -532,6 +532,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     coordinated = memory_compiler is not None
     require(not (resources and (coordinated or activation)), "select one startup implementation")
     short_views = short_views_compiler is not None
+    require(type(short_file_ops) is bool and (not short_file_ops or (short_views and file_ops_compiler is not None)),
+            "short file operations require short views and an active split profile")
     require((coordinated or resources or capture_admit or exec_result or callback_exit or short_views)
             == (core_compiler is not None),
             "the requested disjoint call graph requires a core compiler")
@@ -911,6 +913,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         edge_count = sum(path.name.startswith("edge-") for path in objects[:shortened.GROUP])
         short_rows = shortened.records(edge_count)
         short_graph = shortened.providers(output, objects, short_views_compiler, core_compiler, edge_count=edge_count)
+    if short_file_ops:
+        import disk_init_short_file_ops as file_short
+        active_files = file_short.providers(output, objects, short_views_compiler, file_info)
     pinned = [digest(path) for path in objects]
     caller_digest = None if bootdata else digest(source)
     for index, original in enumerate(base["sealed_inputs"]["object_sha256"]):
@@ -1238,18 +1243,26 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         if usercopy is not None:
             report["task_controls"]["profile"] = usercopy
         if file_ops_compiler is not None:
-            require(objects[102:102 + len(file_ops)] == file_ops and pinned[102] == file_info["object_sha256"]
+            actual_files = active_files if short_file_ops else file_ops
+            require(objects[102:102 + len(file_ops)] == actual_files, "file operation selection changed")
+            predecessor_pins = [digest(path) for path in file_ops]
+            require(predecessor_pins[0] == file_info["object_sha256"]
                     and digest(output / "file-ops.hepta") == file_info["source_sha256"]
                     and digest(file_ops_compiler) == file_info["compiler_sha256"], "file provider drift")
             split.verify_metadata(output, file_info)
             if "metadata" in file_info:
-                require(pinned[103] == file_info["metadata"]["object_sha256"], "metadata provider drift")
+                require(predecessor_pins[1] == file_info["metadata"]["object_sha256"], "metadata provider drift")
             if "process" in file_info:
-                require(pinned[104] == file_info["process"]["object_sha256"], "process provider drift")
+                require(predecessor_pins[2] == file_info["process"]["object_sha256"], "process provider drift")
             if "accounting" in file_info:
-                require(pinned[105] == file_info["accounting"]["object_sha256"], "accounting provider drift")
+                require(predecessor_pins[3] == file_info["accounting"]["object_sha256"], "accounting provider drift")
             if "event" in file_info:
-                require(pinned[106] == file_info["event"]["object_sha256"], "event provider drift")
+                require(predecessor_pins[4] == file_info["event"]["object_sha256"], "event provider drift")
+            if short_file_ops:
+                report["short_file_ops"] = file_short.metadata(output, images, file_info)
+                selected = report["short_file_ops"]["providers"]
+                require([row["object_sha256"] for row in selected.values()] == pinned[102:102+len(file_ops)],
+                        "short file operation group changed during proof")
             report["file_operations"] = file_info
             if owner_metadata is not None:
                 report["vfs_owner_edges"] = owner_metadata
@@ -1668,7 +1681,6 @@ if __name__ == "__main__":
     parser.add_argument("--ownership-spans", action="store_true", help="reduce peak anonymous ownership scan stack")
     parser.add_argument("--block14-compiler", type=Path, help="reuse parser and ownership block slots")
     parser.add_argument("--compact14-compiler", type=Path, help="compact ext2 parser and VM ownership checker")
-    parser.add_argument("--short-views-compiler", type=Path, help="use HIA short VFS address modes")
     parser.add_argument("--loader-claim", action="store_true", help="split HIA loader claim validation")
     parser.add_argument("--block-pages", action="store_true", help="reuse HIA block slots for ELF pages")
     parser.add_argument("--block-elf", action="store_true", help="reuse HIA block slots for ELF preparation")
@@ -1685,6 +1697,8 @@ if __name__ == "__main__":
     parser.add_argument("--descriptor-compiler", type=Path, help="construct and activate IDT/TSS in one HIA entry")
     parser.add_argument("--snapshot-copy", action="store_true", help="copy the completed HIA sector by word")
     parser.add_argument("--snapshot-direct", action="store_true", help="specialize the three HIA snapshot calls")
+    parser.add_argument("--short-file-ops", action="store_true", help="shorten active split file providers")
+    parser.add_argument("--short-views-compiler", type=Path, help="use HIA short VFS address modes")
     parser.add_argument("--snapshot-start", action="store_true", help="split HIA virtio startup frames")
     parser.add_argument("--snapshot-compiler", type=Path, help="read the disk and publish import readiness in HIA")
     parser.add_argument("--anon-compiler", type=Path, help="initialize anonymous memory and the initial stack in HIA")
@@ -1746,7 +1760,7 @@ if __name__ == "__main__":
                            compact12_compiler=args.compact12_compiler, block12_compiler=args.block12_compiler, compact14_compiler=args.compact14_compiler,
                            block14_compiler=args.block14_compiler, block_elf=args.block_elf,
                            block_pages=args.block_pages, loader_claim=args.loader_claim,
-                           short_views_compiler=args.short_views_compiler,
+                           short_views_compiler=args.short_views_compiler, short_file_ops=args.short_file_ops,
                            resource_phase=args.resource_phase, timer_compiler=args.timer_compiler,
                            descriptor_compiler=args.descriptor_compiler, admit_compiler=args.admit_compiler,
                            snapshot_copy=args.snapshot_copy, snapshot_direct=args.snapshot_direct,

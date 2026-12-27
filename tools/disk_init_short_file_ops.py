@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Bind shortened file-operation groups to their existing HIA profile locks."""
+from contextlib import contextmanager
 from functools import lru_cache
+from tempfile import TemporaryDirectory
 from pathlib import Path
 
 import disk_init_short_views as short
@@ -117,3 +119,14 @@ def select(build, objects, report):
     prior = [row[1] for row in rows]
     require(objects[START:START+len(rows)] == prior, "file operation group order changed")
     objects[START:START+len(rows)] = [build / "short-file-ops" / p.name for p in prior]
+
+
+@contextmanager
+def projection(build, objects):
+    """Expose the selected link inputs under the ABI checkers' original slot names."""
+    with TemporaryDirectory(prefix="file-abi-") as tmp:
+        target = Path(tmp)
+        for original in sorted((build / "native").glob("*.o")):
+            slot = int(original.name.split("-", 1)[0])
+            (target / original.name).write_bytes(objects[slot].read_bytes())
+        yield target

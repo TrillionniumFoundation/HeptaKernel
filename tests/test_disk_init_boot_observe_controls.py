@@ -1927,6 +1927,39 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             guest.check_trace(trace[:a] + changed + trace[b:], s, "exit", stack_page=self.stack_page)
 
+        def test_short_file_ops(self):
+            report = guest.strict_json((args.build / "report.json").read_bytes())
+            if "short_file_ops" not in report:
+                return
+            import disk_init_short_file_ops as ops
+            images = [self.image, guest.elf((args.build / "guest.elf").read_bytes())]
+            ops.verify(args.build, images, report)
+            for field in ("short_file_ops", "short_views"):
+                altered = deepcopy(report)
+                del altered[field]
+                with self.subTest(field=field), self.assertRaises(ValueError):
+                    ops.verify(args.build, images, altered)
+            selected = report["short_file_ops"]
+            for field in selected:
+                altered = deepcopy(report)
+                altered["short_file_ops"][field] = None
+                with self.subTest(field=field), self.assertRaises(ValueError):
+                    ops.verify(args.build, images, altered)
+            for kind, item in selected["providers"].items():
+                slot = item["slot"]
+                raw = (args.build / f"short-file-ops/{slot}-{kind}-ops.o").read_bytes()
+                base = item["base"]
+                addresses = [base, base + item["proof"]["text_after"] - 1]
+                addresses.extend(base + at for at, _, _ in ops.short.relocations(ops.short.frames.elf(raw)))
+                for address in addresses:
+                    image = deepcopy(images[slot % 2])
+                    section = image["sections"][".text"]
+                    data = bytearray(section["data"])
+                    data[address - section["address"]] ^= 1
+                    section["data"] = bytes(data)
+                    with self.subTest(kind=kind, address=address), self.assertRaises(ValueError):
+                        ops.short.bind(image, raw)
+
         def test_block12(self):
             s = self.symbols
             if "block12_claim" not in s:

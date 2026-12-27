@@ -2210,6 +2210,10 @@ def checked_symbols(build):
     symbols = {k: r["value"] for k, r in elf(kernel.read_bytes())["symbols"].items()}
     import disk_init_start32 as entry32
     kernel_elf = elf(kernel.read_bytes())
+    if "short_file_ops" in report or ("file_operations" in report and "short_views" in report):
+        import disk_init_short_file_ops as file_short
+        require("file_operations" in report, "short file operation profile is missing")
+        file_short.verify(build, [kernel_elf, elf((build / "guest.elf").read_bytes())], report)
     import disk_init_short_views as short
     short.verify(build, [kernel_elf, elf((build / "guest.elf").read_bytes())] if "short_views" in report
                  else [kernel_elf], report)

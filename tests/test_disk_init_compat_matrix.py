@@ -833,6 +833,10 @@ def verify(build):
             if block_pmm:
                 blocks.checked_object(image, link["boot_resources"], "pmm-" + kind)
                 objects[slot] = block_object
+    original_files = objects[102:107]
+    if "short_file_ops" in link:
+        import disk_init_short_file_ops as file_short
+        file_short.select(image, objects, link)
     require(len(objects) == len(report["providers"]) == link["native_objects"] and
             {p.name: matrix.hash_file(p) for p in objects} == report["providers"], "provider inventory")
     source = compat.compose
@@ -866,42 +870,45 @@ def verify(build):
         require(controls.get("profile") == "signal-wait"
                 and controls["compiler_sha256"] == files.task_compiler_sha(file_profile)
                 and matrix.hash_file(objects[75]) == frame_hash
-                and matrix.hash_file(objects[102]) == info["object_sha256"] == file_hash
+                and matrix.hash_file(original_files[0]) == info["object_sha256"] == file_hash
                 and matrix.hash_file(image / "file-ops.hepta") == info["source_sha256"] == digest(ordinary)
                 and info["compiler_sha256"] == files.compiler_sha(file_profile)
                 and info["frame"] == files.split.measure(user)
                 and info["files"] == files.split.measure(ordinary), "file operations identity")
-        if metadata:
-            module = importlib.import_module("test_disk_init_" + file_profile)
-            if accounting:
-                binding = module.abi_checks(image, image / "native", *objects[103:107 if events else 106])
-                if events:
-                    require(binding["event_bindings"] == 2 and binding["events"]["relocations"] == 2,
-                            "event descriptor linkage")
-                lookup = tuple(files.OBJECTS).index(file_profile) >= tuple(files.OBJECTS).index("file_attr_path")
-                required_calls = 1 + lookup
-                require(binding["process_bindings"] == 4 and binding["process"]["relocations"] == 5
-                        and binding["accounting_bindings"] == required_calls
-                        and binding["accounting"]["relocations"] == required_calls
-                        and binding["metadata"]["relocations"] == (15 if events else 10), "accounting linkage")
-            elif process:
-                binding = module.abi_checks(image, image / "native", objects[103], objects[104])
-                require(binding["process_bindings"] == 2 and binding["process"]["relocations"] == 2
-                        and binding["metadata"]["relocations"] == 10, "process linkage")
+        from contextlib import nullcontext
+        selected = file_short.projection(image, objects) if "short_file_ops" in link else nullcontext(image / "native")
+        with selected as directory:
+            if metadata:
+                module = importlib.import_module("test_disk_init_" + file_profile)
+                if accounting:
+                    binding = module.abi_checks(image, directory, *objects[103:107 if events else 106])
+                    if events:
+                        require(binding["event_bindings"] == 2 and binding["events"]["relocations"] == 2,
+                                "event descriptor linkage")
+                    lookup = tuple(files.OBJECTS).index(file_profile) >= tuple(files.OBJECTS).index("file_attr_path")
+                    required_calls = 1 + lookup
+                    require(binding["process_bindings"] == 4 and binding["process"]["relocations"] == 5
+                            and binding["accounting_bindings"] == required_calls
+                            and binding["accounting"]["relocations"] == required_calls
+                            and binding["metadata"]["relocations"] == (15 if events else 10), "accounting linkage")
+                elif process:
+                    binding = module.abi_checks(image, directory, objects[103], objects[104])
+                    require(binding["process_bindings"] == 2 and binding["process"]["relocations"] == 2
+                            and binding["metadata"]["relocations"] == 10, "process linkage")
+                else:
+                    binding = module.abi_checks(image, directory, objects[103])
+                routed = tuple(files.OBJECTS).index(file_profile) >= tuple(files.OBJECTS).index("metadata_route")
+                sealed = tuple(files.OBJECTS).index(file_profile) >= tuple(files.OBJECTS).index("memfd_write")
+                require(binding["bindings"] == 15 + routed + sealed and binding["metadata_bindings"] == 5 + 2 * process + 4 * events
+                        and binding["relocations"] == 51 + routed + sealed, "metadata linkage")
+            elif file_profile == "mknod":
+                binding = split_abi.abi_checks(image, directory)
+                require(binding["ordinary_bindings"] == 31 and binding["file_bindings"] == 2
+                        and binding["new_exports"] == 14 and binding["relocations"] == 50, "split linkage")
             else:
-                binding = module.abi_checks(image, image / "native", objects[103])
-            routed = tuple(files.OBJECTS).index(file_profile) >= tuple(files.OBJECTS).index("metadata_route")
-            sealed = tuple(files.OBJECTS).index(file_profile) >= tuple(files.OBJECTS).index("memfd_write")
-            require(binding["bindings"] == 15 + routed + sealed and binding["metadata_bindings"] == 5 + 2 * process + 4 * events
-                    and binding["relocations"] == 51 + routed + sealed, "metadata linkage")
-        elif file_profile == "mknod":
-            binding = split_abi.abi_checks(image, image / "native")
-            require(binding["ordinary_bindings"] == 31 and binding["file_bindings"] == 2
-                    and binding["new_exports"] == 14 and binding["relocations"] == 50, "split linkage")
-        else:
-            import test_disk_init_memfd as memfd
-            binding = memfd.abi_checks(image, image / "native")
-            require(binding["bindings"] == 15 and binding["relocations"] == 51, "anonymous ABI")
+                import test_disk_init_memfd as memfd
+                binding = memfd.abi_checks(image, directory)
+                require(binding["bindings"] == 15 and binding["relocations"] == 51, "anonymous ABI")
         from functools import partial
         composer = partial(files.frame, file_profile)
     elif "profile" in controls:
