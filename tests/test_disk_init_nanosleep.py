@@ -32,6 +32,39 @@ PINS = {
     'sleep': 'bdb30f9bb9f3b4c24f217b212537b86a01fc9df6fb9a7577c74c8b4c6d4c479f',
 }
 
+CLOCK_PINS = {
+    'sleep-adapter.hepta': '0fb04c12afff65f28ce58425561bcc176052fa5d43cf73739dd022619a57b08b',
+    'sleep-route.raw.o': '308c145f76f26bd091d5cc19c4cf0b6fe7786c046f6f3db9a57386f225b845d1',
+    'sleep-route.o': '3b582717b29496c8f34240439f07d7a189e7bc65ed33be4acb47a4dd121cf63a',
+    'sleep.hepta': '1d683353772e3731a389c69de94d7eaa2ce1bb8c478d21fef21f2e2096fbf9cd',
+    'sleep.raw.o': '42b2213451d483a0cd29ac426a8dc95179a241a435732b3a2bc600b362fe0261',
+    'sleep.o': 'c88c939071e71147bbe0747ab8118f2cc2bf1926741b4c9f13f201244a8945c2',
+    'sleep.elf': '8eb4903357d49f56519e15a8b982a077cda5419b33081589e7ace3ef39aa2e2c',
+    'sleep': '4e5ea515728eff74114281c584e0cf447a82d7a6dd3ced77c58815b6ecb9e63e',
+}
+
+# tv_sec, tv_nsec, user address, signed result, clock id, flags
+CLOCKS = {
+    'real': (0, 1, 0x600000, 0, 0, 0),
+    'mono': (0, 10000001, 0x600ff0, 0, 1, 0),
+    'boot': (0, 60000000, 0x600003, 0, 7, 0),
+    'tai': (0, 11, 0x600010, 0, 11, 0),
+    'no_wait': (0, 0, 0x600001, 0, 1, 0),
+    'badtime': (0, -1, 0x600000, -22, 1, 0),
+    'badsec': (-1, 0, 0x600010, -22, 7, 0),
+    'badnano': (0, 1000000000, 0x600018, -22, 0, 0),
+    'thread': (0, 1, 0x600008, -95, 3, 0),
+    'raw_clock': (0, 1, 0x600008, -95, 4, 0),
+    'coarse_real': (0, 1, 0x600010, -95, 5, 0),
+    'coarse_mono': (0, 1, 0x600010, -95, 6, 0),
+    'invalid_id': (0, 1, 0x600000, -22, 12, 0),
+    'reserved_id': (0, 1, 0x600000, -22, 15, 0),
+    'badaddr': (0, 0, 0, -14, 1, 0),
+    'partial': (0, 1, 0x600ff1, -14, 11, 0),
+    'absolute': (0, 10, 0x600000, -38, 1, 1),
+    'over': (0, 60000001, 0x600000, -38, 0, 0),
+}
+
 # tv_sec, tv_nsec, user address, signed result
 CASES = {
     'nano': (0, 1, 0x600000, 0),
@@ -52,28 +85,32 @@ CASES = {
 }
 
 
-def linux():
+def linux(clocks=False):
     require(platform.system() == 'Linux' and platform.machine() == 'x86_64', 'Linux x86-64 oracle')
     syscall = ctypes.CDLL(None, use_errno=True).syscall
     syscall.restype = ctypes.c_long
     checks = 0
-    for seconds, ns, addr, expected in CASES.values():
+    inputs = list(CASES.values())
+    if clocks:
+        inputs.extend(CLOCKS.values())
+    for seconds, ns, addr, expected, *options in inputs:
         # A missing byte in our window need not be inaccessible on Linux.
         if expected == -38 or (expected == -14 and addr):
             continue
         data = (ctypes.c_long * 2)(seconds, ns)
         rem = (ctypes.c_long * 2)(17, 29)
         start = time.monotonic_ns()
-        rc = syscall(35, ctypes.byref(data) if addr else None, ctypes.byref(rem))
+        params = [230, *options] if options else [35]
+        rc = syscall(*params, ctypes.byref(data) if addr else None, ctypes.byref(rem))
         elapsed = time.monotonic_ns() - start
         require((-ctypes.get_errno() if rc == -1 else rc) == expected and list(rem) == [17, 29],
-                'Linux result or remainder')
+                f'Linux result or remainder {params} {expected=} {rc=} {ctypes.get_errno()=}')
         require(expected or elapsed >= ns, 'early return from Linux')
         checks += 1
     return checks
 
 
-def model(work, compiler, data):
+def model(work, compiler, data, clocks):
     # Mirror the claim test's single substitution for host execution.
     trial = once(data, b'exports(f0,f44)\n', b'exports(f0,f44,f31,f32)\n')
     trial = once(trial, b'  _ = x86.tlb.invlpg(page)',
@@ -84,8 +121,11 @@ def model(work, compiler, data):
                     tasks=0x4d1700, wait_clock=0x4d2000, test_pdpt=0x420000,
                     test_pd=0x4d3000, test_pt=0x4d4000, test_flush=0x4d5000)
     options = [f'-Wl,--section-start=.{name}={address:#x}' for name, address in sections.items()]
-    for name, expected in [('nanosleep', b'42 nanosleep calls, 390 stale receipts refused\n'),
-                           ('hpet_claim', b'9 clean retries\n560 waits, 2808 receipts, 33033 refusals\n')]:
+    trials = [('nanosleep', b'42 nanosleep calls, 390 stale receipts refused\n'),
+                           ('hpet_claim', b'9 clean retries\n560 waits, 2808 receipts, 33033 refusals\n')]
+    if clocks:
+        trials.append(('clock_sleep', b'32 clock sleeps, 224 stale receipts refused\n'))
+    for name, expected in trials:
         run('cc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-O2', '-fno-pie', '-no-pie',
             '-Wl,-Ttext-segment=0x200000', '-Wl,-z,noexecstack', *options,
             HERE/f'fixtures/disk_init_{name}.c', 'sleep-host.o', '-o', 'sleep-model', cwd=work)
@@ -97,13 +137,20 @@ def build(args, work):
     compiler = args.compiler.resolve()
     data = compose((work/'claim.hepta').read_bytes())
     adapter = route((work/'timed-adapter.hepta').read_bytes())
+    pins = PINS
+    if args.relative_clocks:
+        import compose_disk_init_clock_sleep as clocks
+        require(digest(data) == PINS['sleep.hepta'] and digest(adapter) == PINS['sleep-adapter.hepta'],
+                'parent sleep inputs')
+        data, adapter = clocks.compose(data), clocks.route(adapter)
+        pins = CLOCK_PINS
     for name, exe, code, target in [('sleep', compiler, data, 'sleep'),
                                     ('sleep-adapter', work/'yieldcall-2', adapter, 'sleep-route')]:
         (work/(name+'.hepta')).write_bytes(code)
         raw = run(exe, cwd=work, input=code, env={'PATH': ''})
         require(raw == run(exe, cwd=work, input=code, env={'PATH': ''}), 'HIA repeat '+name)
         (work/(target+'.raw.o')).write_bytes(raw)
-    model(work, compiler, data)
+    model(work, compiler, data, args.relative_clocks)
     run('objcopy', '--redefine-sym', 'native_disk_init_usercopy_frame=__real_native_disk_init_usercopy_frame',
         '--redefine-sym', 'native_disk_init_yield_adapter=__wrap_native_disk_init_usercopy_frame',
         'sleep-route.raw.o', 'sleep-route.o', cwd=work)
@@ -116,7 +163,7 @@ def build(args, work):
         '--wrap=native_disk_init_usercopy_frame', '-o', 'sleep.elf', 'runtime.o', *objects,
         'sleep-route.o', cwd=work)
     run('objcopy', '-O', 'elf32-i386', 'sleep.elf', 'sleep', cwd=work)
-    for key, expected in PINS.items():
+    for key, expected in pins.items():
         require(digest((work / key).read_bytes()) == expected, 'clock build '+key)
     syms = {key: int(addr, 16) for addr, key in re.findall(
         r'^([0-9a-f]+) . (\w+)$', run('nm', work/'sleep.elf').decode(), re.M)}
@@ -124,6 +171,9 @@ def build(args, work):
                     task_work=0x4d1700, task_end=0x4d2000, __kernel_end=0x4d5000,
                     native_disk_init_timer_irq=0x2533f1, native_disk_init_yield=0x25342c,
                     native_disk_init_usercopy_frame=0x328be7, __wrap_native_disk_init_usercopy_frame=0x34d11c)
+    if args.relative_clocks:
+        expected.update(native_disk_init_timer_irq=0x253fe8, native_disk_init_yield=0x254023,
+                        native_disk_init_usercopy_frame=0x3297e7, __wrap_native_disk_init_usercopy_frame=0x34e51d)
     require(expected.items() <= syms.items(), 'dedicated HPET tables or dispatch addresses')
     for task, (sec, ns, addr, expected) in CASES.items():
         run('as', '--64', '--defsym', f'nanos={ns}', '--defsym', f'address={addr}', '--defsym',
@@ -131,17 +181,37 @@ def build(args, work):
             '-o', task+'.o', cwd=work)
         run('objcopy', '-O', 'binary', '-j', '.text', task+'.o', task+'.bin', cwd=work)
         disks[task] = prior.disk(prior.init_elf((work/(task+'.bin')).read_bytes()))
-    return disks, timer.stack_bounds(work/'sleep.elf', syms, reads=7)
+    if args.relative_clocks:
+        for task, (sec, ns, addr, rc, clock_id, flags) in CLOCKS.items():
+            run('as', '--64', '--defsym', f'nanos={ns}', '--defsym', f'address={addr}', '--defsym',
+                f'seconds={sec}', '--defsym', f'expected={rc}', '--defsym', f'clock_id={clock_id}',
+                '--defsym', f'clock_flags={flags}', HERE/'fixtures/disk_init_clock_sleep.S',
+                '-o', task+'.o', cwd=work)
+            run('objcopy', '-O', 'binary', '-j', '.text', task+'.o', task+'.bin', cwd=work)
+            disks[task] = prior.disk(prior.init_elf((work/(task+'.bin')).read_bytes()))
+    return disks, timer.stack_bounds(work/'sleep.elf', syms, reads=9 if args.relative_clocks else 7)
 
 
 def snapshot(areas, cpu_text, trace, task):
-    require(len(areas) == 13 and len(areas[7]) == 169, 'scheduler or mapping extent')
-    if task not in CASES:
+    explicit = task in CLOCKS
+    require(len(areas) == 13 and len(areas[7]) == old.AREAS[7][1], 'scheduler or mapping extent')
+    if len(areas[7]) == 172:
+        saved = [0, 0, 0]
+        if explicit:
+            sec, ns, addr, code, which, flags = CLOCKS[task]
+            if not code and ns:
+                saved = [230, which, addr]
+        require(areas[7][-3:] == saved, 'relative clock binding')
+        areas = list(areas)
+        areas[7] = areas[7][:-3]
+    else:
+        require(not explicit and len(areas[7]) == 169, 'clock record missing')
+    if task not in CASES and not explicit:
         require(areas[7][-1] == 0, 'poll profile set nanoseconds')
         reduced = list(areas)
         reduced[7] = areas[7][:-1]
         return claim.snapshot(reduced, cpu_text, trace, task)
-    seconds, ns, addr, rc = CASES[task]
+    seconds, ns, addr, rc = CLOCKS[task][:4] if explicit else CASES[task]
     clock = areas[7][32:]
     runtime, faults, irq = areas[:3]
     pages = areas[3:7]+[areas[7][:32]]
@@ -170,10 +240,18 @@ def snapshot(areas, cpu_text, trace, task):
     expect[4:6] = [4, 3]
     expect[14], expect[28] = rc % (1 << 64), 231
     terminal = old.syscall_frame(0x101, live, 0x4000020c, 0x246, 231, 42)
-    terminal[10:12] = [0x600040, 0x12345678]
+    if explicit:
+        terminal[5] = 0x600040
+        terminal[10:12] = [flags, addr]
+    else:
+        terminal[10:12] = [0x600040, 0x12345678]
     if span:
         saved[0] = old.syscall_frame(0x101, live, 0x400001e7, 0x246, 0)
-        saved[0][9:12] = [addr, 0x600040, 0x12345678]
+        if explicit:
+            saved[0][5] = 0x600040
+            saved[0][9:12] = [which, flags, addr]
+        else:
+            saved[0][9:12] = [addr, 0x600040, 0x12345678]
         ready = [0x0b000180, 0x0b000280]
         receipts = [2, 0x0a010100, 0x0a010200, 0x0b010100, 0x0b010200, 0, 0, 231]
         struct.pack_into('<5Q', expected, 856, len(prior.SLOTS), count, count, delay, count)
@@ -214,7 +292,7 @@ def check(capture, name, board, task, disk_hash):
     with patch.object(old, 'snapshot', observe):
         result = old.verify(capture, name, board, 'sleep', task, disk_hash)
     rows, cpu, trace, _ = saved
-    for i in range(32, 169):
+    for i in range(32, len(rows[7])):
         changed = [r.copy() for r in rows]
         changed[7][i] ^= 1 << 63
         try:
@@ -254,6 +332,8 @@ def portable(capture, board, name):
 
 def campaign(args, work, captures):
     disks, bound = build(args, work)
+    pins = CLOCK_PINS if args.relative_clocks else PINS
+    extra = CLOCKS if args.relative_clocks else {}
     output = args.output.resolve()
     records, kept = [], {}
     standard = prior.qemu_args
@@ -264,7 +344,7 @@ def campaign(args, work, captures):
         return argv
 
     for board in ('pc', 'q35'):
-        for task in (*CASES, 'absent', 'wait10', 'twice'):
+        for task in (*CASES, *extra, 'absent', 'wait10', 'twice'):
             name = board+'-'+task
             disk = disks['wait10' if task == 'absent' else task]
             folder = output / name
@@ -275,7 +355,7 @@ def campaign(args, work, captures):
                 else:
                     if not args.replay:
                         info = old.launch(args.qemu.resolve(), work/'sleep', disk, board, folder)
-                        info.update(disk_sha256=digest(disk), image_sha256=PINS['sleep'], qemu_sha256=QEMU)
+                        info.update(disk_sha256=digest(disk), image_sha256=pins['sleep'], qemu_sha256=QEMU)
                         (folder/'times.json').write_bytes(json_bytes(info))
                     require((folder/'ext2.img').read_bytes() == disk, 'disk drift')
                     capture = portable(read_capture(folder), board, name)
@@ -285,14 +365,16 @@ def campaign(args, work, captures):
                 records.append(result)
                 kept[name] = capture
     require(captures is None or kept == captures, 'observation count')
-    summary = dict(host_calls=42, host_refusals=390, linux_comparisons=linux(), records=records, boots=len(records), stack_bound=bound,
+    summary = dict(host_calls=42, host_refusals=390, linux_comparisons=linux(args.relative_clocks), records=records, boots=len(records), stack_bound=bound,
                    interrupts=sum(r['irq0'] for r in records),
                    switches=sum(r['switched'] for r in records),
                    mutations_rejected=sum(r['mutations_rejected'] for r in records),
                    absent=sum(r['launch'].endswith('-absent') for r in records),
-                   compiler_sha256=COMPILER, qemu_sha256=QEMU, image_sha256=PINS['sleep'],
+                   compiler_sha256=COMPILER, qemu_sha256=QEMU, image_sha256=pins['sleep'],
                    parent_sha256=claim.PINS['claim'], full_linux_acceptance='HOLD',
                    default_profile_changed=False)
+    if args.relative_clocks:
+        summary.update(host_calls=74, host_refusals=614, parent_sha256=PINS['sleep'])
     return json_bytes(summary), kept
 
 
@@ -306,17 +388,18 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--replay', action='store_true')
     parser.add_argument('--pack', type=Path)
+    parser.add_argument('--relative-clocks', action='store_true')
     args = parser.parse_args()
     prior.setup(args.root.resolve())
     timer.threads.disk, timer.threads.init_elf = prior.disk, prior.init_elf
     # Include the exact request word beyond the 32 four-word clock receipts.
     old.AREAS = list(old.AREAS)
     require(old.AREAS[7] == (0x4d1f00, 32), 'scheduler capture extent')
-    old.AREAS[7] = (0x4d1f00, 169)
+    old.AREAS[7] = (0x4d1f00, 172 if args.relative_clocks else 169)
     old.qemu_args, old.QMP, old.bound_journal = prior.qemu_args, prior.QMP, prior.bound_journal
     old.physical_words, old.strict_json = prior.physical_words, prior.strict_json
     old.AREAS.extend([(0x420018, 1), (0x4d3fb0, 1), (0x4d4800, 1)])
-    old.PINS = dict(old.PINS, sleep=PINS['sleep'])
+    old.PINS = dict(old.PINS, sleep=(CLOCK_PINS if args.relative_clocks else PINS)['sleep'])
     output = args.output.resolve()
     if args.replay:
         packed = output/'captures.bin.xz'

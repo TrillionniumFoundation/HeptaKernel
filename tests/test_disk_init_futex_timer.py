@@ -125,7 +125,7 @@ def stack_bounds(path, syms, *, reads=4):
                       + f'{wrapper:x} <__wrap_native_disk_init_usercopy_frame>', body), 'adapter call')
     require(len(calls[wrapper]) == 1, 'single adapter entry')
     inner = calls[wrapper][0]
-    require(reads in (4, 7) and len(calls[inner]) == reads+4 and calls[inner][1+reads:] == [scheduler, bridge, scheduler]
+    require(reads in (4, 7, 9) and len(calls[inner]) == reads+4 and calls[inner][1+reads:] == [scheduler, bridge, scheduler]
             and len(set(calls[inner][1:1+reads])) == 1 and calls[inner][1] != calls[inner][0],
             'read number, bounded reads, preflight, bridge then dispatch')
     irq = 160+depth(syms['native_disk_init_timer_irq'])

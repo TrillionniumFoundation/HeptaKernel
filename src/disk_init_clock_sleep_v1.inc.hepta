@@ -1,0 +1,76 @@
+fn f65(frame:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(frame:u64)
+  arg:u64 = const() {"value":72}
+  options:u64 = const() {"value":80}
+  req:u64 = const() {"value":88}
+  zero:u64 = const() {"value":0}
+  mono:u64 = const() {"value":1}
+  boot:u64 = const() {"value":7}
+  tai:u64 = const() {"value":11}
+  low:u64 = const() {"value":4294967295}
+  raw:u64 = call(frame,arg) {"function":"load64"}
+  mode:u64 = call(frame,options) {"function":"load64"}
+  address:u64 = call(frame,req) {"function":"load64"}
+  id:u64 = bit.and(raw,low)
+  flags:u64 = bit.and(mode,low)
+  a:bool = compare.eq(id,zero)
+  b:bool = compare.eq(id,mono)
+  c:bool = compare.eq(id,boot)
+  d:bool = compare.eq(id,tai)
+  relative:bool = compare.eq(flags,zero)
+  ab:bool = bool.or(a,b)
+  cd:bool = bool.or(c,d)
+  valid:bool = bool.or(ab,cd)
+  accepted:bool = bool.and(valid,relative)
+  pointer:u64 = select(accepted,address,zero)
+  ret(pointer)
+end
+fn f66(frame:u64) -> () effects(privilege,read,write,trap) entry(start)
+block start(frame:u64)
+  result_at:u64 = const() {"value":112}
+  sleep:u64 = const() {"value":230}
+  nr:u64 = call(frame,result_at) {"function":"load64"}
+  yes:bool = compare.eq(nr,sleep)
+  branch yes remember(frame,sleep) done()
+block remember(input:u64,clock_call:u64)
+  clock:u64 = const() {"value":5054464}
+  tag_at:u64 = const() {"value":1096}
+  id_at:u64 = const() {"value":1104}
+  ptr_at:u64 = const() {"value":1112}
+  arg:u64 = const() {"value":72}
+  req:u64 = const() {"value":88}
+  id:u64 = call(input,arg) {"function":"load64"}
+  ptr:u64 = call(input,req) {"function":"load64"}
+  _ = call(clock,id_at,id) {"function":"store64"}
+  _ = call(clock,ptr_at,ptr) {"function":"store64"}
+  _ = call(clock,tag_at,clock_call) {"function":"store64"}
+  ret()
+block done()
+  ret()
+end
+fn f67(frame:u64,fd:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(frame:u64,fd:u64)
+  clock:u64 = const() {"value":5054464}
+  tag_at:u64 = const() {"value":1096}
+  id_at:u64 = const() {"value":1104}
+  ptr_at:u64 = const() {"value":1112}
+  sleep:u64 = const() {"value":230}
+  zero:u64 = const() {"value":0}
+  tag:u64 = call(clock,tag_at) {"function":"load64"}
+  id:u64 = call(clock,id_at) {"function":"load64"}
+  req:u64 = call(clock,ptr_at) {"function":"load64"}
+  ptr:u64 = call(frame) {"function":"f65"}
+  a:bool = compare.eq(tag,sleep)
+  b:bool = compare.eq(id,fd)
+  c:bool = compare.eq(req,ptr)
+  d:bool = compare.eq(tag,zero)
+  e:bool = compare.eq(id,zero)
+  f:bool = compare.eq(req,zero)
+  bc:bool = bool.and(b,c)
+  ef:bool = bool.and(e,f)
+  exact:bool = bool.and(a,bc)
+  old:bool = bool.and(d,ef)
+  arg:u64 = select(old,fd,zero)
+  result:u64 = select(exact,ptr,arg)
+  ret(result)
+end

@@ -1,0 +1,43 @@
+  clock_nr:u64 = const() {"value":230}
+  clock_op:bool = compare.eq(nr,clock_nr)
+  branch clock_op relative(entry_frame,mapping,storage,nr,preflight) fallback(entry_frame,mapping,storage,nr,preflight)
+block relative(clock_frame:mutbuf,clock_page:mutbuf,clock_ctx:mutbuf,clock_id:u64,clock_pass:u64)
+  id_at:u64 = const() {"value":72}
+  mode_at:u64 = const() {"value":80}
+  low32:u64 = const() {"value":4294967295}
+  realtime:u64 = const() {"value":0}
+  monotonic:u64 = const() {"value":1}
+  boottime:u64 = const() {"value":7}
+  tai:u64 = const() {"value":11}
+  perthread:u64 = const() {"value":3}
+  unsupported_clock:u64 = const() {"value":18446744073709551521}
+  unavailable:u64 = const() {"value":18446744073709551578}
+  which:u64 = call(clock_frame,id_at) {"function":"read_value"}
+  flags:u64 = call(clock_frame,mode_at) {"function":"read_value"}
+  id:u64 = bit.and(which,low32)
+  mode:u64 = bit.and(flags,low32)
+  real:bool = compare.eq(id,realtime)
+  mono:bool = compare.eq(id,monotonic)
+  boot:bool = compare.eq(id,boottime)
+  atomic_time:bool = compare.eq(id,tai)
+  coarse:u64 = const() {"value":6}
+  invalid_limit:u64 = const() {"value":31}
+  invalid_clock:u64 = const() {"value":18446744073709551594}
+  above:bool = compare.ge(id,perthread)
+  below:bool = compare.le(id,coarse)
+  noclock:bool = bool.and(above,below)
+  outside:bool = compare.gt(id,tai)
+  fixed:bool = compare.le(id,invalid_limit)
+  invalid:bool = bool.and(outside,fixed)
+  relative_only:bool = compare.eq(mode,realtime)
+  wall:bool = bool.or(real,atomic_time)
+  elapsed:bool = bool.or(mono,boot)
+  recognized:bool = bool.or(wall,elapsed)
+  simple:bool = bool.and(relative_only,recognized)
+  other:u64 = select(invalid,invalid_clock,unavailable)
+  refusal:u64 = select(noclock,unsupported_clock,other)
+  branch simple timespec(clock_frame,clock_page,clock_ctx,clock_id,clock_pass) request(clock_frame,clock_page,clock_ctx,clock_id,refusal,clock_pass)
+block fallback(regular_frame:mutbuf,regular_page:mutbuf,regular_ctx:mutbuf,regular_nr:u64,regular_pass:u64)
+  sleep_nr:u64 = const() {"value":35}
+  sleep_op:bool = compare.eq(regular_nr,sleep_nr)
+  branch sleep_op timespec(regular_frame,regular_page,regular_ctx,regular_nr,regular_pass) original(regular_frame,regular_page,regular_ctx,regular_nr,regular_pass)
