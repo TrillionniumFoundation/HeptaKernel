@@ -1929,6 +1929,40 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             guest.check_trace(trace[:a] + changed + trace[b:], s, "exit", stack_page=self.stack_page)
 
+        def test_short_vm(self):
+            report = guest.strict_json((args.build / "report.json").read_bytes())
+            if "short_vm" not in report:
+                return
+            import disk_init_short_vm as vm
+            images = [self.image, guest.elf((args.build / "guest.elf").read_bytes())]
+            vm.verify(args.build, images, report)
+            for field in ("short_vm", "short_views"):
+                changed = deepcopy(report)
+                del changed[field]
+                with self.subTest(field=field), self.assertRaises(ValueError):
+                    vm.verify(args.build, images, changed)
+            group = report["short_vm"]
+            self.assertEqual((group["admitted_objects"], group["records"], group["relocations"]), (4, 4, 0))
+            for field in group:
+                changed = deepcopy(report)
+                changed["short_vm"][field] = "invalid"
+                with self.subTest(field=field), self.assertRaises(ValueError):
+                    vm.verify(args.build, images, changed)
+            for entry, row in zip(group["providers"], vm.records()["providers"], strict=True):
+                raw = (args.build / "short-vm" / row["filename"]).read_bytes()
+                for offset in (0, row["proof"]["text_after"] - 1):
+                    image = deepcopy(images[(entry["slot"] + offset) % 2])
+                    section = image["sections"][".text"]
+                    data = bytearray(section["data"])
+                    data[entry["base"] + offset - section["address"]] ^= 1
+                    section["data"] = bytes(data)
+                    with self.subTest(slot=entry["slot"], offset=offset), self.assertRaises(ValueError):
+                        vm.short.bind(image, raw)
+            if group["paging"]:
+                paging = (args.build / "short-vm" / vm.records()["providers"][0]["filename"]).read_bytes()
+                with self.assertRaises(ValueError):
+                    vm.paging_receipt(args.build, group["paging"]["mode"], paging + bytes(1), images)
+
         def test_short_io(self):
             report = guest.strict_json((args.build / "report.json").read_bytes())
             if "short_io" not in report:
@@ -2008,11 +2042,12 @@ def controls(args):
                 if self.symbols.get("_short_pair_resume"):
                     path = args.output / (board + "-exit") / "command.json"
                     argv = guest.strict_json(path.read_bytes())
-                    self.assertEqual(argv[argv.index("-icount")+1], "shift=6,align=off,sleep=on")
+                    rate = 4 if self.symbols["_short_pair_resume"] == 7 else 6
+                    self.assertEqual(argv[argv.index("-icount")+1], f"shift={rate},align=off,sleep=on")
                 path = args.output / (board + "-" + guest.RESUME) / "command.json"
                 argv = guest.strict_json(path.read_bytes())
                 if self.symbols.get("_short_pair_resume") or self.symbols.get("_short_user_clock"):
-                    rate = 6 if self.symbols.get("_short_pair_resume") else 5
+                    rate = self.symbols.get("_short_pair_resume", 5)
                     self.assertEqual(argv[argv.index("-icount")+1], f"shift={rate},align=off,sleep=on")
             if self.symbols.get("_short_user_clock"):
                 for board in ("pc", "q35"):

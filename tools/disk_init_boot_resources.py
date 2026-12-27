@@ -34,7 +34,7 @@ def source(resource_phase=False):
 
 def compile_resources(output, compiler, core, objects, base, *, resource_phase=False,
                       compact_memory_compiler=None, compact12_compiler=None, compact_pmm=False,
-                      block12_compiler=None, block_pmm=False):
+                      block12_compiler=None, block_pmm=False, short_vm=False):
     compiler, core = compiler.resolve(strict=True), core.resolve(strict=True)
     memory.check_compiler(compiler, ("compatibility/hia-bootcall/toolchain-lock.json", device.COMPILER))
     memory.check_compiler(core, memory.CORE)
@@ -47,6 +47,10 @@ def compile_resources(output, compiler, core, objects, base, *, resource_phase=F
     obj.write_bytes(raw)
     observed = device.contract.inspect_object(raw, imports=IMPORTS, exports=EXPORTS)
     pins = [base["sealed_inputs"]["object_sha256"][i] for i in OBJECT_INDICES]
+    if short_vm:
+        import disk_init_short_vm as vm
+        index = OBJECT_INDICES.index(50)
+        pins[index] = vm.paging_pin(output, objects[50], pins[index])
     extra = {}
     if compact_memory_compiler is not None:
         import disk_init_compact_memory as compact

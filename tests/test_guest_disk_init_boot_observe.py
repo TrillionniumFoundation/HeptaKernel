@@ -1827,7 +1827,7 @@ def command(qemu, board, kernel, folder, symbols, fd, case=None):
         if case in (RESUME, "exit") and symbols.get("_short_pair_resume"):
             # The PC and Q35 refill at different execution boundaries at
             # shifts five and four. Preserve every observed row on both.
-            shift = 6
+            shift = symbols["_short_pair_resume"] if case == RESUME else (4 if symbols["_short_pair_resume"] == 7 else 6)
         args += ["-icount", f"shift={shift},align=off,sleep=on"]
     return args
 
@@ -2227,6 +2227,9 @@ def checked_symbols(build):
         import disk_init_short_file_ops as file_short
         require("file_operations" in report, "short file operation profile is missing")
         file_short.verify(build, [kernel_elf, elf((build / "guest.elf").read_bytes())], report)
+    if "short_views" in report or "short_vm" in report:
+        import disk_init_short_vm as vm_short
+        vm_short.verify(build, [kernel_elf, elf((build / "guest.elf").read_bytes())], report)
     if "short_views" in report or "short_io" in report:
         import disk_init_short_io as io_short
         io_short.verify(build, [kernel_elf, elf((build / "guest.elf").read_bytes())], report)
@@ -3221,7 +3224,7 @@ def checked_symbols(build):
         symbols["_short_user_clock"] = True
     require("_short_pair_resume" not in symbols, "reserved socket pair clock setting")
     if ("short_user_views" in report and report.get("file_operations", {}).get("profile") == "socket_pair"):
-        symbols["_short_pair_resume"] = True
+        symbols["_short_pair_resume"] = 7 if "short_vm" in report else 6
     return kernel, report, symbols
 
 

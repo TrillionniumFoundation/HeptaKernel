@@ -838,6 +838,9 @@ def verify(build):
             if block_pmm:
                 blocks.checked_object(image, link["boot_resources"], "pmm-" + kind)
                 objects[slot] = block_object
+    if "short_vm" in link:
+        import disk_init_short_vm as vm_short
+        vm_short.select(image, objects, link)
     if "short_io" in link:
         import disk_init_short_io as io_short
         io_short.select(image, objects, link)
