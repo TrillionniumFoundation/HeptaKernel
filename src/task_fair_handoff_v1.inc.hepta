@@ -1,0 +1,119 @@
+fn native_fair_handoff_v1(record:readbuf,destination:u64,grant:u64,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(record:readbuf,destination:u64,grant:u64,output:mutbuf)
+  width:usize = const() {"value":376}
+  capacity:usize = const() {"value":96}
+  size:usize = buffer.len(record)
+  bytes:usize = buffer.len(output)
+  cpus:u64 = const() {"value":4}
+  layout:bool = compare.eq(size,width)
+  fits:bool = compare.eq(bytes,capacity)
+  owner:bool = compare.lt(destination,cpus)
+  proper:bool = bool.and(layout,fits)
+  valid:bool = bool.and(proper,owner)
+  branch valid inspect(record,destination,grant,output) fail()
+block inspect(rows:readbuf,target:u64,mask:u64,result:mutbuf)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  phase_at:u64 = const() {"value":16}
+  source:u64 = call(rows,zero) {"function":"fair_get64"}
+  phase:u64 = call(rows,phase_at) {"function":"fair_get64"}
+  parity:u64 = bit.and(target,one)
+  base:u64 = int.sub.wrap(target,parity)
+  reverse:u64 = int.sub.wrap(one,parity)
+  partner:u64 = int.add.wrap(base,reverse)
+  permit:u64 = int.shl.checked(three,base)
+  legal:bool = compare.eq(phase,two)
+  distinct:bool = compare.eq(partner,source)
+  granted:bool = compare.eq(mask,permit)
+  peers:bool = bool.and(legal,distinct)
+  accepted:bool = bool.and(peers,granted)
+  branch accepted stacks(rows,target,source,result,mask,one) fail()
+block stacks(data:readbuf,cpu:u64,old:u64,out:mutbuf,pair:u64,unit:u64)
+  head:u64 = const() {"value":4546560}
+  area:u64 = const() {"value":5701632}
+  controller_size:u64 = const() {"value":65536}
+  span:u64 = const() {"value":32768}
+  slot:u64 = const() {"value":16384}
+  old_frame:u64 = const() {"value":56}
+  frame:u64 = const() {"value":72}
+  cdelta:u64 = int.mul.wrap(old,controller_size)
+  tdelta:u64 = int.mul.wrap(old,span)
+  controller:u64 = int.add.wrap(head,cdelta)
+  saved:u64 = int.sub.wrap(controller,old_frame)
+  origin:u64 = int.add.wrap(area,tdelta)
+  top:u64 = int.add.wrap(origin,slot)
+  first:u64 = int.sub.wrap(top,frame)
+  second:u64 = int.add.wrap(first,slot)
+  bit:u64 = int.shl.checked(unit,old)
+  number:u64 = int.add.wrap(old,unit)
+  at0:u64 = const() {"value":8}
+  word0:u64 = call(data,at0) {"function":"fair_get64"}
+  match0:bool = compare.eq(word0,controller)
+  at1:u64 = const() {"value":32}
+  word1:u64 = call(data,at1) {"function":"fair_get64"}
+  match1:bool = compare.eq(word1,saved)
+  ok1:bool = bool.and(match0,match1)
+  at2:u64 = const() {"value":40}
+  word2:u64 = call(data,at2) {"function":"fair_get64"}
+  match2:bool = compare.eq(word2,first)
+  ok2:bool = bool.and(ok1,match2)
+  at3:u64 = const() {"value":48}
+  word3:u64 = call(data,at3) {"function":"fair_get64"}
+  match3:bool = compare.eq(word3,second)
+  ok3:bool = bool.and(ok2,match3)
+  at4:u64 = const() {"value":264}
+  word4:u64 = call(data,at4) {"function":"fair_get64"}
+  match4:bool = compare.eq(word4,old)
+  ok4:bool = bool.and(ok3,match4)
+  at5:u64 = const() {"value":312}
+  word5:u64 = call(data,at5) {"function":"fair_get64"}
+  match5:bool = compare.eq(word5,bit)
+  ok5:bool = bool.and(ok4,match5)
+  at6:u64 = const() {"value":320}
+  word6:u64 = call(data,at6) {"function":"fair_get64"}
+  match6:bool = compare.eq(word6,number)
+  ok6:bool = bool.and(ok5,match6)
+  at7:u64 = const() {"value":336}
+  word7:u64 = call(data,at7) {"function":"fair_get64"}
+  match7:bool = compare.eq(word7,bit)
+  ok7:bool = bool.and(ok6,match7)
+  at8:u64 = const() {"value":344}
+  word8:u64 = call(data,at8) {"function":"fair_get64"}
+  match8:bool = compare.eq(word8,number)
+  ok8:bool = bool.and(ok7,match8)
+  target_owner:u64 = int.add.wrap(cpu,unit)
+  branch ok8 publish(out,cpu,pair,target_owner,unit) fail()
+block publish(layout_out:mutbuf,chosen:u64,authority:u64,index:u64,success:u64)
+  count:u64 = const() {"value":4}
+  weight:u64 = const() {"value":1024}
+  pos0:u64 = const() {"value":0}
+  put0:u32 = call(layout_out,pos0,count) {"function":"fair_put64"}
+  pos1:u64 = const() {"value":8}
+  put1:u32 = call(layout_out,pos1,chosen) {"function":"fair_put64"}
+  pos2:u64 = const() {"value":16}
+  put2:u32 = call(layout_out,pos2,weight) {"function":"fair_put64"}
+  pos3:u64 = const() {"value":24}
+  put3:u32 = call(layout_out,pos3,weight) {"function":"fair_put64"}
+  pos4:u64 = const() {"value":32}
+  put4:u32 = call(layout_out,pos4,weight) {"function":"fair_put64"}
+  pos5:u64 = const() {"value":40}
+  put5:u32 = call(layout_out,pos5,weight) {"function":"fair_put64"}
+  pos6:u64 = const() {"value":48}
+  put6:u32 = call(layout_out,pos6,success) {"function":"fair_put64"}
+  pos7:u64 = const() {"value":56}
+  put7:u32 = call(layout_out,pos7,authority) {"function":"fair_put64"}
+  pos8:u64 = const() {"value":64}
+  put8:u32 = call(layout_out,pos8,index) {"function":"fair_put64"}
+  pos9:u64 = const() {"value":72}
+  put9:u32 = call(layout_out,pos9,success) {"function":"fair_put64"}
+  pos10:u64 = const() {"value":80}
+  put10:u32 = call(layout_out,pos10,authority) {"function":"fair_put64"}
+  pos11:u64 = const() {"value":88}
+  put11:u32 = call(layout_out,pos11,index) {"function":"fair_put64"}
+  ret(success)
+block fail()
+  rejected:u64 = const() {"value":0}
+  ret(rejected)
+end
