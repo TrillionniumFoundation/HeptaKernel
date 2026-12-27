@@ -1,0 +1,205 @@
+  batch:bool = call(n) {"function":"socket_batch_nr"}
+  more:bool = bool.or(option,batch)
+  all:bool = bool.or(matched,more)
+
+  batch_op:bool = call(rn) {"function":"socket_batch_nr"}
+  branch batch_op batch(ru,ctx,rn,rf,ri) regular(ru,ctx,rn,rf,ri,shutdown,data_op,option_op)
+block batch(bu:mutbuf,bc:mutbuf,bn:u64,bd:u64,bi:u64)
+  batch_rc:u64 = call(bu,bc,bn,bd,bi) {"function":"socket_batch"}
+  ret(batch_rc)
+block regular(vu:mutbuf,vc:mutbuf,vn:u64,vd:u64,vi:u64,vs:bool,vm:bool,vo:bool)
+  branch vo option(vu,vc,vn,vd,vi) known(vu,vc,vn,vd,vi,vs,vm)
+
+  error_option:u64 = const() {"value":4}
+  pending:bool = compare.eq(name,error_option)
+  immutable:bool = bool.or(unit,nil)
+  constants:bool = bool.or(immutable,pending)
+  recognized:bool = bool.or(writable,constants)
+
+  error_key:u64 = const() {"value":4}
+  read_error:bool = compare.eq(hk,error_key)
+  branch write update(hu,hc,hp,hl,hw,at) decide(hu,hc,hp,hl,hw,at,hv,read_error)
+block decide(du:mutbuf,dc:mutbuf,dp:u64,dl:u64,dw:bool,da:usize,dv:bool,de:bool)
+  branch de error_get(du,dc,dp,dl,da) fetch(du,dc,dp,dl,dw,da,dv)
+block error_get(eu:mutbuf,ec:mutbuf,ep:u64,el:u64,ea:usize)
+  size:u64 = call(eu,el) {"function":"socket_int"}
+  sign:u64 = const() {"value":2147483648}
+  valid:bool = compare.lt(size,sign)
+  branch valid take_error(eu,ec,ep,el,ea) check_error(eu,ep,el)
+block check_error(ku:mutbuf,kp:u64,kl:u64)
+  blank:u8 = const() {"value":0}
+  jump report(ku,kp,kl,blank)
+block take_error(tu:mutbuf,tc:mutbuf,tp:u64,tl:u64,ta:usize)
+  old:u8 = buffer.load(tc,ta)
+  reset:u8 = const() {"value":0}
+  _ = buffer.store(tc,ta,reset)
+  jump report(tu,tp,tl,old)
+
+  error_at:usize = call(slot,side) {"function":"socket_error_at"}
+  pending:u8 = buffer.load(c,error_at)
+  nil:u8 = const() {"value":0}
+  error:bool = compare.ne(pending,nil)
+  pollerr:u64 = const() {"value":8}
+  exceptional:u64 = select(error,pollerr,zero)
+  previous:u64 = bit.or(interest,mandatory)
+  result:u64 = bit.or(previous,exceptional)
+
+fn socket_error_at(slot:usize,side:u64) -> (usize) effects() entry(start)
+block start(slot:usize,side:u64)
+  start_at:usize = const() {"value":28}
+  stride:usize = const() {"value":16}
+  which:usize = int.cast(side) {"mode":"wrap"}
+  delta:usize = int.mul.wrap(which,stride)
+  first:usize = int.add.wrap(slot,start_at)
+  pos:usize = int.add.wrap(first,delta)
+  ret(pos)
+end
+fn socket_batch_nr(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  sendmmsg:u64 = const() {"value":307}
+  recvmmsg:u64 = const() {"value":299}
+  send:bool = compare.eq(n,sendmmsg)
+  recv:bool = compare.eq(n,recvmmsg)
+  matched:bool = bool.or(send,recv)
+  ret(matched)
+end
+fn socket_batch(u:mutbuf,c:mutbuf,n:u64,fd:u64,inode:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64,fd:u64,inode:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  r8:usize = const() {"value":79184}
+  vec:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  raw:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  input:u64 = call(c,r10) {"function":"uc_frame_read_frame"}
+  timeout:u64 = call(c,r8) {"function":"uc_frame_read_frame"}
+  sendmmsg:u64 = const() {"value":307}
+  send:bool = compare.eq(n,sendmmsg)
+  max:u64 = const() {"value":1024}
+  low:u64 = const() {"value":4294967295}
+  requested:u64 = bit.and(raw,low)
+  large:bool = compare.lt(max,requested)
+  clamp:bool = bool.and(send,large)
+  count:u64 = select(clamp,max,requested)
+  flags:u64 = bit.and(input,low)
+  zero:u64 = const() {"value":0}
+  untimed:bool = compare.eq(timeout,zero)
+  supported:bool = bool.or(send,untimed)
+  side:u64 = call(c,fd) {"function":"socket_side"}
+  slot:usize = call(inode) {"function":"epoll_storage"}
+  errpos:usize = call(slot,side) {"function":"socket_error_at"}
+  branch supported incoming(u,c,fd,inode,send,vec,count,flags,errpos) unsupported()
+block incoming(iu:mutbuf,ic:mutbuf,id:u64,ii:u64,isend:bool,iv:u64,il:u64,iflag:u64,ip:usize)
+  pending:u8 = buffer.load(ic,ip)
+  nil:u8 = const() {"value":0}
+  normal:bool = compare.eq(pending,nil)
+  proceed:bool = bool.or(isend,normal)
+  first:u64 = const() {"value":0}
+  branch proceed loop(iu,ic,id,ii,isend,iv,il,iflag,ip,first) report(ic,ip,pending)
+block report(rc:mutbuf,rp:usize,re:u8)
+  none:u8 = const() {"value":0}
+  _ = buffer.store(rc,rp,none)
+  empty:u64 = const() {"value":0}
+  errno:u64 = int.cast(re) {"mode":"wrap"}
+  error:u64 = int.sub.wrap(empty,errno)
+  ret(error)
+block loop(lu:mutbuf,lc:mutbuf,ld:u64,li:u64,ls:bool,lv:u64,ll:u64,lf:u64,lp:usize,total:u64)
+  finished:bool = compare.eq(total,ll)
+  branch finished done(total) issue(lu,lc,ld,li,ls,lv,ll,lf,lp,total)
+block issue(mu:mutbuf,mc:mutbuf,md:u64,mi:u64,ms:bool,mv:u64,ml:u64,mf:u64,mp:usize,mt:u64)
+  wait_bit:u64 = const() {"value":65536}
+  fast:u64 = const() {"value":64}
+  stripped:u64 = const() {"value":4294901759}
+  until_first:u64 = bit.and(mf,wait_bit)
+  wait:bool = compare.eq(until_first,wait_bit)
+  receive:u64 = bit.and(mf,stripped)
+  mode:u64 = select(ms,mf,receive)
+  nonblock:u64 = bit.or(mode,fast)
+  next_flags:u64 = select(wait,nonblock,mode)
+  bytes:u64 = call(mu,mc,md,mi,ms,mv,mode) {"function":"socket_batch_one"}
+  high:u64 = const() {"value":9223372036854775808}
+  success:bool = compare.lt(bytes,high)
+  branch success store(mu,mc,md,mi,ms,mv,ml,next_flags,mp,mt,bytes) failed(mc,ms,mp,mt,bytes)
+block store(su:mutbuf,sc:mutbuf,sd:u64,si:u64,ss:bool,sv:u64,sl:u64,sf:u64,sp:usize,st:u64,sb:u64)
+  origin:u64 = const() {"value":6291456}
+  finish:u64 = const() {"value":4036}
+  delta:u64 = int.sub.wrap(sv,origin)
+  inside:bool = compare.le(delta,finish)
+  pos:usize = int.cast(delta) {"mode":"wrap"}
+  efault:u64 = const() {"value":18446744073709551602}
+  branch inside publish(su,sc,sd,si,ss,sv,sl,sf,sp,st,sb,pos) failed(sc,ss,sp,st,efault)
+block publish(pu:mutbuf,pc:mutbuf,pd:u64,pi:u64,ps:bool,pv:u64,pl:u64,pf:u64,pp:usize,pt:u64,pb:u64,pa:usize)
+  full:bool = call(pu,pa,pb,ps) {"function":"socket_batch_publish"}
+  stride:u64 = const() {"value":64}
+  next:u64 = int.add.wrap(pv,stride)
+  one:u64 = const() {"value":1}
+  updated:u64 = int.add.wrap(pt,one)
+  branch full loop(pu,pc,pd,pi,ps,next,pl,pf,pp,updated) done(updated)
+block failed(fc:mutbuf,fs:bool,fp:usize,ft:u64,fe:u64)
+  nothing:u64 = const() {"value":0}
+  initial:bool = compare.eq(ft,nothing)
+  eagain:u64 = const() {"value":18446744073709551605}
+  retry:bool = compare.eq(fe,eagain)
+  immediate:bool = bool.or(initial,fs)
+  discard:bool = bool.or(immediate,retry)
+  result:u64 = select(initial,fe,ft)
+  negated:u64 = int.sub.wrap(nothing,fe)
+  cause:u8 = int.cast(negated) {"mode":"wrap"}
+  branch discard done(result) defer(fc,fp,cause,result)
+block defer(dc:mutbuf,dp:usize,de:u8,dr:u64)
+  _ = buffer.store(dc,dp,de)
+  ret(dr)
+block unsupported()
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  ret(eopnotsupp)
+block done(answer:u64)
+  ret(answer)
+end
+fn socket_batch_one(u:mutbuf,c:mutbuf,fd:u64,inode:u64,send:bool,ptr:u64,flags:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,fd:u64,inode:u64,send:bool,ptr:u64,flags:u64)
+  sendmsg:u64 = const() {"value":46}
+  recvmsg:u64 = const() {"value":47}
+  op:u64 = select(send,sendmsg,recvmsg)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  saved_ptr:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  saved_arg:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  set_ptr:u32 = call(c,rsi,ptr) {"function":"uc_frame_write_word"}
+  set_arg:u32 = call(c,rdx,flags) {"function":"uc_frame_write_word"}
+  result:u64 = call(u,c,op,fd,inode) {"function":"socket_msg"}
+  restore_ptr:u32 = call(c,rsi,saved_ptr) {"function":"uc_frame_write_word"}
+  restore_arg:u32 = call(c,rdx,saved_arg) {"function":"uc_frame_write_word"}
+  ret(result)
+end
+fn socket_batch_publish(u:mutbuf,pos:usize,bytes:u64,send:bool) -> (bool) effects(read,write,trap) entry(start)
+block start(u:mutbuf,pos:usize,bytes:u64,send:bool)
+  ready:bool = const() {"value":true}
+  branch send requested(u,pos,bytes) store(u,pos,bytes,ready)
+block requested(ru:mutbuf,rp:usize,rb:u64)
+  step:usize = const() {"value":16}
+  next:usize = const() {"value":24}
+  vec_at:usize = int.add.wrap(rp,step)
+  len_at:usize = int.add.wrap(rp,next)
+  vec:u64 = call(ru,vec_at) {"function":"uc_frame_read_frame"}
+  count:u64 = call(ru,len_at) {"function":"uc_frame_read_frame"}
+  origin:u64 = const() {"value":6291456}
+  delta:u64 = int.sub.wrap(vec,origin)
+  at:usize = int.cast(delta) {"mode":"wrap"}
+  expected:u64 = call(ru,at,count) {"function":"advice_import"}
+  full:bool = compare.eq(rb,expected)
+  jump store(ru,rp,rb,full)
+block store(su:mutbuf,sp:usize,sb:u64,sf:bool)
+  offset:usize = const() {"value":56}
+  length:usize = int.add.wrap(sp,offset)
+  byte:usize = const() {"value":1}
+  second:usize = int.add.wrap(length,byte)
+  four:usize = const() {"value":4}
+  cleared:u64 = call(su,length,four) {"function":"dir_clear"}
+  shift:u64 = const() {"value":8}
+  upper:u64 = int.shr.checked(sb,shift)
+  low:u8 = int.cast(sb) {"mode":"wrap"}
+  high:u8 = int.cast(upper) {"mode":"wrap"}
+  _ = buffer.store(su,length,low)
+  _ = buffer.store(su,second,high)
+  ret(sf)
+end
