@@ -192,7 +192,7 @@ def private_queue(ns):
     require(verify(ns, CTL, ident, REMOVE) == 0, "guest queue removal")
 
 
-def host_checks(path):
+def host_checks(path, *, lookup=None):
     ns = fixture(path)
     for mode in range(512):
         ident = verify(ns, GET, 0, mode)
@@ -204,7 +204,10 @@ def host_checks(path):
         verify(ns, CTL, ident, REMOVE)
         verify(ns, CTL, ident, STAT)
     for key, flags in itertools.product((1, 19, LOW), (0, 512, LOW)):
-        verify(ns, GET, key, flags)
+        if lookup is None:
+            verify(ns, GET, key, flags)
+        else:
+            lookup(ns, key, flags)
     for ident, cmd, arg in itertools.product(
             (0, 32767, 32768, 0x7fffffff), (SET, STAT, ANY, INDEX, REMOVE, 7, LOW),
             (0, MASK, BASE, BASE + 3976, BASE + 3977)):
