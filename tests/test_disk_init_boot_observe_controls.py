@@ -1988,7 +1988,8 @@ def controls(args):
                         special = self.symbols.get("_short_pair_resume") and path.parent.name in (
                             board + "-exit", board + "-" + guest.RESUME)
                         rate = 6 if special else 0
-                        if path.parent.name == board + "-dynamic" and self.symbols.get("_names_dynamic_clock"):
+                        if ((path.parent.name == board + "-dynamic" and self.symbols.get("_names_dynamic_clock")) or
+                                (path.parent.name == board + "-ud2" and self.symbols.get("_shutdown_fault_clock"))):
                             rate = 5
                         self.assertEqual(argv[argv.index("-icount")+1], f"shift={rate},align=off,sleep=on")
             for key, module in (("short_views", short), ("short_vm", vm), ("short_io", io)):

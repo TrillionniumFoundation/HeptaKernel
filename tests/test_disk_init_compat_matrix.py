@@ -144,7 +144,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "inotify_oneshot": (230, 230),
                "inotify_close": (888, 888),
                "socket_pair": (4460, 294),
-               "socket_names": (1080, 150)}
+               "socket_names": (1080, 150),
+               "socket_shutdown": (1830, 1824)}
 
 
 def extra_programs(selection):
