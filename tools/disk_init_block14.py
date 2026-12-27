@@ -26,10 +26,16 @@ PROOFS = {
 }
 
 
+def group_for(kind):
+    import disk_init_block_elf as elf
+    import disk_init_block_pages as pages
+    require((kind in elf.KINDS) != (kind in pages.KINDS), "unknown or ambiguous block14 provider")
+    return elf if kind in elf.KINDS else pages
+
+
 def evidence(kind):
     if kind not in PREVIOUS:
-        import disk_init_block_elf as group
-        require(kind in group.KINDS, "invalid ELF provider")
+        group = group_for(kind)
         row = group.evidence()["providers"][kind]
         return dict(compiler_sha256=COMPILER, source_sha256=row["block_source_sha256"],
                     previous_sha256=row["compact_object_sha256"], object_sha256=row["object_sha256"],
@@ -41,8 +47,7 @@ def evidence(kind):
 def source(kind):
     require(digest(LOCK) == LOCK_SHA, "invalid block14 compiler lock")
     if kind not in PREVIOUS:
-        import disk_init_block_elf as group
-        require(kind in group.KINDS, "invalid block14 provider")
+        group = group_for(kind)
         i = group.KINDS.index(kind)
         prior = group.sources(i)[1]
         data = prior.replace(b".compact14.v1", b".block14.v1", 1)
