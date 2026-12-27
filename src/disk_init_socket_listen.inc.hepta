@@ -1,0 +1,72 @@
+  listen_nr:u64 = const() {"value":50}
+  listen:bool = compare.eq(n,listen_nr)
+  served:bool = bool.or(bind,listen)
+  ret(served)
+
+  listen_nr:u64 = const() {"value":50}
+  listen:bool = compare.eq(an,listen_nr)
+  branch listen serve(ac,ai) bind(au,ac,ai)
+block serve(lc:mutbuf,li:u64)
+  listening:u64 = call(lc,li) {"function":"socket_listen"}
+  ret(listening)
+block bind(bu:mutbuf,bc:mutbuf,bi:u64)
+  result:u64 = call(bu,bc,bi) {"function":"socket_attach"}
+
+fn socket_listen(c:mutbuf,inode:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,inode:u64)
+  slot:usize = call(inode) {"function":"local_storage"}
+  name:usize = const() {"value":56}
+  at:usize = int.add.wrap(slot,name)
+  size:u64 = call(c,at) {"function":"uc_frame_read_frame"}
+  minimum:u64 = const() {"value":3}
+  maximum:u64 = const() {"value":110}
+  lower:bool = compare.le(minimum,size)
+  upper:bool = compare.le(size,maximum)
+  bound:bool = bool.and(lower,upper)
+  branch bound enable(c,slot) invalid()
+block enable(ec:mutbuf,es:usize)
+  rsi:usize = const() {"value":79168}
+  raw:u64 = call(ec,rsi) {"function":"uc_frame_read_frame"}
+  mask:u64 = const() {"value":4294967295}
+  requested:u64 = bit.and(raw,mask)
+  max:u64 = const() {"value":4096}
+  legal:bool = compare.le(requested,max)
+  backlog:u64 = select(legal,requested,max)
+  one:u64 = const() {"value":1}
+  value:u64 = int.add.wrap(backlog,one)
+  field:usize = const() {"value":48}
+  pos:usize = int.add.wrap(es,field)
+  set:u32 = call(ec,pos,value) {"function":"uc_frame_write_word"}
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
+
+  previous_unit:bool = bool.or(typ,family)
+  serving:bool = call(c,inode) {"function":"socket_listening"}
+  listener:bool = bool.and(listening,serving)
+  unit:bool = bool.or(previous_unit,listener)
+
+  listener:bool = call(c,inode) {"function":"socket_listening"}
+  present:bool = bool.or(live,listener)
+  viable:bool = bool.and(half,present)
+
+  unconnected:u64 = select(single,unused,closed)
+  server:u64 = select(taking,zero,shutdown_in)
+  detached:u64 = select(listener,server,unconnected)
+
+fn socket_listening(c:mutbuf,inode:u64) -> (bool) effects(read,trap) entry(start)
+block start(c:mutbuf,inode:u64)
+  tag:u64 = call(c,inode) {"function":"event_tag"}
+  single:bool = call(tag) {"function":"socket_single"}
+  slot:usize = call(inode) {"function":"epoll_storage"}
+  field:usize = const() {"value":48}
+  at:usize = int.add.wrap(slot,field)
+  value:u64 = call(c,at) {"function":"uc_frame_read_frame"}
+  zero:u64 = const() {"value":0}
+  enabled:bool = compare.ne(value,zero)
+  present:bool = bool.and(single,enabled)
+  ret(present)
+end
