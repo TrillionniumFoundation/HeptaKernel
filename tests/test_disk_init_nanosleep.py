@@ -76,6 +76,17 @@ SECONDS_PINS = {
     'sleep': '03ac38411ed619be7e077ff5940bb48a03b77b0d524be9be82f3abfefe39aa54',
 }
 
+EXIT_PINS = {
+    'sleep-adapter.hepta': 'd9c006ef27deb758d2e1f5239b3f1191f638ce492bbec4266ada534d3615ade5',
+    'sleep-route.raw.o': '6c9365d9c756b0d7f22b3ef67e0f5815804429984ee62c9da3b7cec5a5058926',
+    'sleep-route.o': '1f114df17eb132a8fe1ee5af0b1cee0c947f71b9bb4a49fea87556335b33640f',
+    'sleep.hepta': '38327dacaa651c989e4e8065d64b163cd049a3bbf4b631951d0c326b6d993497',
+    'sleep.raw.o': '99eadc6d1231f33e60754531bf0ad0b96c83815da4060486fb0181b287727842',
+    'sleep.o': '879d74c361719ccefbb81241130003547c7b0b65ed9b1a5aa0f7d5cd1da48d3d',
+    'sleep.elf': 'b6553718d09e2f6db8e887813d7c22c88bfc0209aeac1f4ef95a21e45fd7b1a1',
+    'sleep': 'e9b9c1e59aec8de31f0d6e8c499e289e20d5bb19b920c9a3f3227766fcea45c1',
+}
+
 GPR_PINS = {
     'sleep-adapter.hepta': 'd9c006ef27deb758d2e1f5239b3f1191f638ce492bbec4266ada534d3615ade5',
     'sleep-route.raw.o': '6c9365d9c756b0d7f22b3ef67e0f5815804429984ee62c9da3b7cec5a5058926',
@@ -96,6 +107,13 @@ GPR = {
     'general_high': (230, 9999999, 255, 1, 1 << 63),
     'general_max': (35, 11, 509, 3, 0xffffffffffffffff),
     'general_mix': (230, 1, 510, 2, 0xabcdeffedcba1357),
+}
+
+# Run the same eight register patterns, exiting without unwinding.
+# The last field is the exit_group syscall offset in the user code.
+LEAVES = {
+    'leaf'+str(args[2]): (*args, offset)
+    for args, offset in zip(GPR.values(), (704, 776, 801, 1025, 2031, 2816, 3451, 3836), strict=True)
 }
 
 REGISTER_PINS = {
@@ -223,8 +241,8 @@ CASES = {
 
 
 def last_site(task):
-    if task in GPR:
-        return 0x400002f2, 0x600003, GPR[task][0]
+    if task in GPR or task in LEAVES:
+        return 0x400002f2, 0x600003, NESTED[task][0]
     if task in NESTED:
         return (0x400002aa if task in REGISTER else 0x40000292), 0x600003, NESTED[task][0]
     if task in MIX:
@@ -304,7 +322,7 @@ def linux_wraps():
     return count
 
 
-def model(work, compiler, data, clocks, series=False, ring=False, seconds=False, sites=False, stack=False, register=False, gpr=False):
+def model(work, compiler, data, clocks, series=False, ring=False, seconds=False, sites=False, stack=False, register=False, gpr=False, leaf=False):
     # Mirror the claim test's single substitution for host execution.
     trial = once(data, b'exports(f0,f44)\n', b'exports(f0,f44,f31,f32)\n')
     trial = once(trial, b'  _ = x86.tlb.invlpg(page)',
@@ -331,6 +349,8 @@ def model(work, compiler, data, clocks, series=False, ring=False, seconds=False,
         trials.append(('sleep_register', b'438 register waits, 1168 refused\n'))
     if gpr:
         trials.append(('sleep_gpr', b'260 GPR waits, 7540 refused\n'))
+    if leaf:
+        trials.append(('sleep_exit', b'3838 leaf exits, 81422 refused\n'))
     if clocks:
         trials.append(('clock_sleep', b'32 clock sleeps, 224 stale receipts refused\n'))
     if ring:
@@ -338,7 +358,8 @@ def model(work, compiler, data, clocks, series=False, ring=False, seconds=False,
     elif series:
         trials.append(('sleep_series', b'560 consecutive calls, 3169 refused\n'))
     for name, expected in trials:
-        run('cc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-O2', '-fno-pie', '-no-pie',
+        process = ['-Wl,--section-start=.process_state=0x4145b0'] if name == 'sleep_exit' else []
+        run('cc', *process, '-std=c11', '-Wall', '-Wextra', '-Werror', '-O2', '-fno-pie', '-no-pie',
             '-Wl,-Ttext-segment=0x200000', '-Wl,-z,noexecstack', *options,
             HERE/f'fixtures/disk_init_{name}.c', 'sleep-host.o', '-o', 'sleep-model', cwd=work)
         require(run(work/'sleep-model') == expected, 'host model '+name)
@@ -391,13 +412,18 @@ def build(args, work):
         require(digest(data) == REGISTER_PINS['sleep.hepta'] and
                 digest(adapter) == REGISTER_PINS['sleep-adapter.hepta'], 'parent register inputs')
         data, pins = general.compose(data), GPR_PINS
+    if args.sleep_exit:
+        import compose_disk_init_sleep_exit as leaf
+        require(digest(data) == GPR_PINS['sleep.hepta'] and
+                digest(adapter) == GPR_PINS['sleep-adapter.hepta'], 'parent GPR inputs')
+        data, pins = leaf.compose(data), EXIT_PINS
     for name, exe, code, target in [('sleep', compiler, data, 'sleep'),
                                     ('sleep-adapter', work/'yieldcall-2', adapter, 'sleep-route')]:
         (work/(name+'.hepta')).write_bytes(code)
         raw = run(exe, cwd=work, input=code, env={'PATH': ''})
         require(raw == run(exe, cwd=work, input=code, env={'PATH': ''}), 'HIA repeat '+name)
         (work/(target+'.raw.o')).write_bytes(raw)
-    model(work, compiler, data, args.relative_clocks, args.sleep_series, args.sleep_ring, args.sleep_seconds, args.sleep_sites, args.sleep_stack, args.sleep_register, args.sleep_gpr)
+    model(work, compiler, data, args.relative_clocks, args.sleep_series, args.sleep_ring, args.sleep_seconds, args.sleep_sites, args.sleep_stack, args.sleep_register, args.sleep_gpr, args.sleep_exit)
     run('objcopy', '--redefine-sym', 'native_disk_init_usercopy_frame=__real_native_disk_init_usercopy_frame',
         '--redefine-sym', 'native_disk_init_yield_adapter=__wrap_native_disk_init_usercopy_frame',
         'sleep-route.raw.o', 'sleep-route.o', cwd=work)
@@ -442,6 +468,9 @@ def build(args, work):
     if args.sleep_gpr:
         expected.update(native_disk_init_timer_irq=0x256fc9, native_disk_init_yield=0x257004,
                         native_disk_init_usercopy_frame=0x32c7c7, __wrap_native_disk_init_usercopy_frame=0x351562)
+    if args.sleep_exit:
+        expected.update(native_disk_init_timer_irq=0x2575aa, native_disk_init_yield=0x2575e5,
+                        native_disk_init_usercopy_frame=0x32cda7, __wrap_native_disk_init_usercopy_frame=0x351b42)
     require(expected.items() <= syms.items(), 'dedicated HPET tables or dispatch addresses')
     for task, (sec, ns, addr, expected) in CASES.items():
         run('as', '--64', '--defsym', f'nanos={ns}', '--defsym', f'address={addr}', '--defsym',
@@ -477,7 +506,11 @@ def build(args, work):
     if args.sleep_stack:
         for task, (nr, ns, depth, shape) in NESTED.items():
             source, offset, params = 'stack', 400, []
-            if task in GPR:
+            if task in LEAVES:
+                source, offset = 'exit', 496
+                token, site = LEAVES[task][-2:]
+                params = ['--defsym', f'token={token:#x}', '--defsym', f'site={site}']
+            elif task in GPR:
                 source, offset = 'gpr', 496
                 params = ['--defsym', f'token={GPR[task][-1]:#x}']
             elif task in REGISTER:
@@ -488,7 +521,11 @@ def build(args, work):
                 *params, HERE/f'fixtures/disk_init_sleep_{source}.S', '-o', task+'.o', cwd=work)
             run('objcopy', '-O', 'binary', '-j', '.text', task+'.o', task+'.bin', cwd=work)
             code = (work/(task+'.bin')).read_bytes()
-            require(code[offset:offset+3] == b'\x0f\x05\xc3', 'nested return site')
+            if task in LEAVES:
+                require(code[offset:offset+2] == b'\x0f\x05' and code[site:] == b'\x0f\x05\x0f\x0b',
+                        'leaf sleep and exit sites')
+            else:
+                require(code[offset:offset+3] == b'\x0f\x05\xc3', 'nested return site')
             disks[task] = prior.disk(prior.init_elf(code))
     return disks, timer.stack_bounds(work/'sleep.elf', syms, reads=9 if args.relative_clocks else 7)
 
@@ -608,6 +645,8 @@ def snapshot(areas, cpu_text, trace, task, ring=False):
     token = REGISTER[task][-1] if task in REGISTER else 0
     if task in GPR:
         token = GPR[task][-1]
+    if task in LEAVES:
+        token = LEAVES[task][-2]
     if len(areas[7]) == 192:
         shadow = areas[4][:14] if last_site(task)[0] else [0]*14
         require(areas[7][-14:] == shadow, 'saved general-purpose registers')
@@ -692,12 +731,17 @@ def snapshot(areas, cpu_text, trace, task, ring=False):
         terminal[10:12] = [0x600040, 0x12345678]
     if span:
         saved[0] = old.syscall_frame(0x101, live, last_site(task)[0], flags, 0)
-        if task in GPR:
+        if task in GPR or task in LEAVES:
             for at, mask in ((0, 0xabababababababab), (1, 0x1234812348123456),
                              (2, 0xfedcba9876543210), (6, 0x8000000000000001),
                              (7, 0x7777777777777777), (8, 0x5555555555555555),
                              (13, 0x3333333333333333)):
                 saved[0][at] = token ^ mask
+                if task in LEAVES:
+                    terminal[at] = saved[0][at]
+        if task in LEAVES:
+            terminal[12] = terminal[15] = 0x40000102 + LEAVES[task][-1]
+            terminal[18] = sp
         saved[0][3] = token
         saved[0][18] = sp
         if explicit:
@@ -718,7 +762,7 @@ def snapshot(areas, cpu_text, trace, task, ring=False):
     require(irq == [1, count, 1, 0, count+1, 0, 0x4c1000, 0x4c0f60, 11932, 0, 0, 0]+last, 'IRQ snapshot')
     cpu = prior.registers(cpu_text)
     require(dict(CPL=0, HLT=1, CS=8, SS=16, RIP=0x100529, RSP=0x480f20,
-                 R12=token, R13=1, R14=terminal[1], R15=terminal[0]).items() <= cpu.items()
+                 R12=token, R13=terminal[2], R14=terminal[1], R15=terminal[0]).items() <= cpu.items()
             and 'GS =0000 00000000004c1000' in cpu_text, 'CPU terminal state')
     struct.pack_into('<2Q', expected, 0, *ready)
     struct.pack_into('<40Q', expected, 512, *saved[0], *saved[1])
@@ -784,6 +828,8 @@ def portable(capture, board, name):
 
 
 def selected_pins(args):
+    if args.sleep_exit:
+        return EXIT_PINS
     if args.sleep_gpr:
         return GPR_PINS
     if args.sleep_register:
@@ -874,6 +920,9 @@ def campaign(args, work, captures):
     if args.sleep_gpr:
         summary.update(host_calls=14885, host_refusals=122768, parent_sha256=REGISTER_PINS['sleep'],
                        general_register_waits=2*len(GPR))
+    if args.sleep_exit:
+        summary.update(host_calls=18723, host_refusals=204190, parent_sha256=GPR_PINS['sleep'],
+                       leaf_exits=2*len(LEAVES))
     return json_bytes(summary), kept
 
 
@@ -895,7 +944,11 @@ def main():
     parser.add_argument('--sleep-stack', action='store_true')
     parser.add_argument('--sleep-register', action='store_true')
     parser.add_argument('--sleep-gpr', action='store_true')
+    parser.add_argument('--sleep-exit', action='store_true')
     args = parser.parse_args()
+    if args.sleep_exit:
+        args.sleep_gpr = True
+        NESTED.update({k: v[:4] for k, v in LEAVES.items()})
     if args.sleep_gpr:
         args.sleep_register = True
         NESTED.update({k: v[:4] for k, v in GPR.items()})

@@ -1,0 +1,41 @@
+fn f81(frame:u64,queue:u64,turn:u64,terminal:bool,prior:bool) -> (bool) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64,queue:u64,turn:u64,terminal:bool,prior:bool)
+  clock:u64 = const() {"value":5054464}
+  duration_at:u64 = const() {"value":1088}
+  sleep_at:u64 = const() {"value":1136}
+  zero:u64 = const() {"value":0}
+  interval:u64 = call(clock,duration_at) {"function":"load64"}
+  number:u64 = call(clock,sleep_at) {"function":"load64"}
+  either:u64 = bit.or(interval,number)
+  armed:bool = compare.ne(either,zero)
+  resumed:bool = bool.and(terminal,armed)
+  branch resumed context(frame,queue,turn) original(prior)
+block original(unchanged:bool)
+  ret(unchanged)
+block context(fp:u64,base:u64,round:u64)
+  nr_at:u64 = const() {"value":112}
+  rip_at:u64 = const() {"value":120}
+  cs_at:u64 = const() {"value":128}
+  ss_at:u64 = const() {"value":152}
+  tick_at:u64 = const() {"value":856}
+  group:u64 = const() {"value":231}
+  code:u64 = const() {"value":67}
+  data:u64 = const() {"value":59}
+  nr:u64 = call(fp,nr_at) {"function":"load64"}
+  pc:u64 = call(fp,rip_at) {"function":"load64"}
+  cs:u64 = call(fp,cs_at) {"function":"load64"}
+  ss:u64 = call(fp,ss_at) {"function":"load64"}
+  began:u64 = call(base,tick_at) {"function":"load64"}
+  complete:bool = call(base,round,began) {"function":"f68"}
+  site:bool = call(fp,pc) {"function":"f71"}
+  stack:bool = call(fp) {"function":"f74"}
+  request:bool = compare.eq(nr,group)
+  user_code:bool = compare.eq(cs,code)
+  user_data:bool = compare.eq(ss,data)
+  segments:bool = bool.and(user_code,user_data)
+  position:bool = bool.and(site,stack)
+  action:bool = bool.and(complete,request)
+  mapped:bool = bool.and(position,segments)
+  ok:bool = bool.and(action,mapped)
+  ret(ok)
+end
