@@ -1,0 +1,112 @@
+  address_query:bool = call(n) {"function":"socket_request"}
+  combined:bool = bool.or(address_query,socket_pair)
+  signal:bool = bool.or(signal_events,combined)
+
+  request:bool = call(n) {"function":"socket_request"}
+  branch request socket_call(u,c,n) pair_test(u,c,socket_pair,n)
+block socket_call(csu:mutbuf,csc:mutbuf,csn:u64)
+  socket_reply:u64 = call(csu,csc,csn) {"function":"socket_call"}
+  ret(socket_reply)
+block pair_test(tu:mutbuf,tc:mutbuf,tp:bool,tn:u64)
+  branch tp pair(tu,tc) other_pair(tu,tc,tn)
+
+fn socket_request(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  local:u64 = const() {"value":51}
+  peer:u64 = const() {"value":52}
+  getsockname:bool = compare.eq(n,local)
+  getpeername:bool = compare.eq(n,peer)
+  names:bool = bool.or(getsockname,getpeername)
+  ret(names)
+end
+fn socket_call(u:mutbuf,c:mutbuf,n:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64)
+  rdi:usize = const() {"value":79160}
+  raw:u64 = call(c,rdi) {"function":"uc_frame_read_frame"}
+  mask:u64 = const() {"value":4294967295}
+  fd:u64 = bit.and(raw,mask)
+  inode:u64 = call(c,fd) {"function":"seal_inode"}
+  tag:u64 = call(c,inode) {"function":"event_tag"}
+  valid:bool = call(tag) {"function":"socket_marker"}
+  branch valid request(u,c,n,fd,inode) reject(c,fd)
+block reject(rc:mutbuf,rd:u64)
+  object:u64 = call(rc,rd) {"function":"query_object"}
+  none:u64 = const() {"value":0}
+  missing:bool = compare.eq(object,none)
+  ebadf:u64 = const() {"value":18446744073709551607}
+  enotsock:u64 = const() {"value":18446744073709551528}
+  error:u64 = select(missing,ebadf,enotsock)
+  ret(error)
+block request(ru:mutbuf,ctx:mutbuf,rn:u64,rf:u64,ri:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  addr:u64 = call(ctx,rsi) {"function":"uc_frame_read_frame"}
+  size:u64 = call(ctx,rdx) {"function":"uc_frame_read_frame"}
+  answer:u64 = call(ru,addr,size) {"function":"socket_address"}
+  ret(answer)
+end
+fn socket_address(u:mutbuf,address:u64,lenp:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,address:u64,lenp:u64)
+  origin:u64 = const() {"value":6291456}
+  last:u64 = const() {"value":4092}
+  size_at:u64 = int.sub.wrap(lenp,origin)
+  mapped:bool = compare.le(size_at,last)
+  offset:usize = int.cast(size_at) {"mode":"wrap"}
+  delta:u64 = int.sub.wrap(address,origin)
+  branch mapped inspect(u,offset,delta) fault()
+block inspect(iu:mutbuf,ip:usize,ia:u64)
+  step:usize = const() {"value":1}
+  b1:usize = int.add.wrap(ip,step)
+  b2:usize = int.add.wrap(b1,step)
+  b3:usize = int.add.wrap(b2,step)
+  low:u8 = buffer.load(iu,ip)
+  second:u8 = buffer.load(iu,b1)
+  third:u8 = buffer.load(iu,b2)
+  high:u8 = buffer.load(iu,b3)
+  signed:u8 = const() {"value":128}
+  valid:bool = compare.lt(high,signed)
+  upper_a:u8 = bit.or(second,third)
+  upper:u8 = bit.or(upper_a,high)
+  nil:u8 = const() {"value":0}
+  one:u8 = const() {"value":1}
+  small:bool = compare.eq(upper,nil)
+  low_zero:bool = compare.eq(low,nil)
+  low_one:bool = compare.eq(low,one)
+  empty:bool = bool.and(small,low_zero)
+  short:bool = bool.and(small,low_one)
+  branch valid report(iu,ip,b1,b2,b3,ia,empty,short) invalid()
+block report(ru:mutbuf,r0:usize,r1:usize,r2:usize,r3:usize,ra:u64,re:bool,rs:bool)
+  two:u8 = const() {"value":2}
+  zero:u8 = const() {"value":0}
+  _ = buffer.store(ru,r0,two)
+  _ = buffer.store(ru,r1,zero)
+  _ = buffer.store(ru,r2,zero)
+  _ = buffer.store(ru,r3,zero)
+  branch re success() span(ru,ra,rs)
+block span(su:mutbuf,sa:u64,ss:bool)
+  single:u64 = const() {"value":4095}
+  both:u64 = const() {"value":4094}
+  bound:u64 = select(ss,single,both)
+  inside:bool = compare.le(sa,bound)
+  pos:usize = int.cast(sa) {"mode":"wrap"}
+  branch inside copy(su,pos,ss) fault()
+block copy(cu:mutbuf,cp:usize,cs:bool)
+  family:u8 = const() {"value":1}
+  _ = buffer.store(cu,cp,family)
+  branch cs success() tail(cu,cp)
+block tail(tu:mutbuf,tp:usize)
+  byte:usize = const() {"value":1}
+  next:usize = int.add.wrap(tp,byte)
+  unused:u8 = const() {"value":0}
+  _ = buffer.store(tu,next,unused)
+  jump success()
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
