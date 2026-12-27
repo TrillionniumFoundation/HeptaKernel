@@ -104,7 +104,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "semaphore": (14127, 109),
                "semop": (6914, 521),
                "sem_undo": (3819, 60),
-               "sem_metadata": (11538, 71)}
+               "sem_metadata": (11538, 71),
+               "sem_info": (10600, 132)}
 
 
 def extra_programs(selection):
