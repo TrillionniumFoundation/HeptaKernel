@@ -1,0 +1,403 @@
+fn f81(frame:u64,sampled:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64,sampled:u64)
+  queue:u64 = const() {"value":5052160}
+  goal_at:u64 = const() {"value":2472}
+  turn_at:u64 = const() {"value":2240}
+  one:u64 = const() {"value":1}
+  three:u64 = const() {"value":3}
+  goal:u64 = call(queue,goal_at) {"function":"load64"}
+  turn:u64 = call(queue,turn_at) {"function":"load64"}
+  active:bool = call(goal) {"function":"f76"}
+  floor:u64 = int.sub.wrap(goal,one)
+  first:u64 = int.mul.wrap(floor,three)
+  slot:u64 = int.sub.wrap(turn,first)
+  live:bool = compare.lt(slot,three)
+  supported:bool = bool.and(active,live)
+  branch supported validate(frame,sampled,queue,turn,goal,first,slot) fail()
+block validate(input:u64,tag:u64,base:u64,step:u64,total:u64,begin:u64,index:u64)
+  nil:u64 = const() {"value":0}
+  i:u64 = const() {"value":1}
+  ii:u64 = const() {"value":2}
+  futex:u64 = const() {"value":202}
+  typed:u64 = const() {"value":8589934592}
+  waited:u64 = const() {"value":1179997272}
+  period:u64 = const() {"value":7}
+  initial:u64 = const() {"value":1414660096}
+  id:u64 = int.add.wrap(index,i)
+  a:bool = compare.eq(index,nil)
+  b:bool = compare.eq(index,i)
+  c:bool = compare.eq(index,ii)
+  before:u64 = int.sub.wrap(total,ii)
+  charged:u64 = int.mul.wrap(before,period)
+  stamp:u64 = int.add.wrap(charged,initial)
+  word:u64 = int.add.wrap(begin,i)
+  other:u64 = int.add.wrap(word,i)
+  sample:u64 = select(c,other,word)
+  typed_word:u64 = int.add.wrap(sample,typed)
+  ids:u64 = select(a,word,step)
+  changes_at:u64 = const() {"value":832}
+  changes:u64 = call(base,changes_at) {"function":"load64"}
+  changes_expected:u64 = const() {"value":16}
+  changes_ok:bool = compare.eq(changes,changes_expected)
+  phase_at:u64 = const() {"value":840}
+  phase:u64 = call(base,phase_at) {"function":"load64"}
+  phase_expected:u64 = const() {"value":2}
+  phase_ok:bool = compare.eq(phase,phase_expected)
+  old_b_at:u64 = const() {"value":2248}
+  old_b:u64 = call(base,old_b_at) {"function":"load64"}
+  old_c_at:u64 = const() {"value":2256}
+  old_c:u64 = call(base,old_c_at) {"function":"load64"}
+  ended_at:u64 = const() {"value":2296}
+  ended:u64 = call(base,ended_at) {"function":"load64"}
+  ended_expected:u64 = const() {"value":0}
+  ended_ok:bool = compare.eq(ended,ended_expected)
+  magic_at:u64 = const() {"value":2464}
+  magic:u64 = call(base,magic_at) {"function":"load64"}
+  magic_expected:u64 = const() {"value":1414678863}
+  magic_ok:bool = compare.eq(magic,magic_expected)
+  queries_at:u64 = const() {"value":2480}
+  queries:u64 = call(base,queries_at) {"function":"load64"}
+  queries_ok:bool = compare.eq(queries,ids)
+  timer_at:u64 = const() {"value":2504}
+  timer:u64 = call(base,timer_at) {"function":"load64"}
+  timer_ok:bool = compare.eq(timer,stamp)
+  kind_at:u64 = const() {"value":2512}
+  kind:u64 = call(base,kind_at) {"function":"load64"}
+  status_at:u64 = const() {"value":2552}
+  status:u64 = call(base,status_at) {"function":"load64"}
+  status_ok:bool = compare.eq(status,index)
+  key_at:u64 = const() {"value":2488}
+  key:u64 = call(base,key_at) {"function":"load64"}
+  arg_at:u64 = const() {"value":88}
+  arg:u64 = call(input,arg_at) {"function":"load64"}
+  fields1:bool = bool.and(changes_ok,phase_ok)
+  fields2:bool = bool.and(ended_ok,magic_ok)
+  fields3:bool = bool.and(queries_ok,timer_ok)
+  fields4:bool = bool.and(fields1,fields2)
+  fields5:bool = bool.and(fields3,status_ok)
+  metadata:bool = bool.and(fields4,fields5)
+  success:bool = compare.eq(kind,waited)
+  sleeping:bool = bool.and(b,success)
+  present:bool = compare.eq(tag,typed_word)
+  current:u64 = call(base,step,total,sleeping) {"function":"f84"}
+  known:bool = compare.ne(current,nil)
+  prior_key:u64 = select(b,old_b,old_c)
+  expect:u64 = select(a,current,prior_key)
+  owner:bool = compare.eq(key,expect)
+  equal:bool = compare.eq(arg,word)
+  different:bool = compare.eq(arg,other)
+  permitted:bool = bool.or(equal,different)
+  waking:bool = compare.eq(arg,i)
+  legal:bool = select(a,permitted,waking)
+  caller:bool = call(input,total,id,arg,futex) {"function":"f82"}
+  proof1:bool = bool.and(metadata,present)
+  proof2:bool = bool.and(known,owner)
+  proof3:bool = bool.and(legal,caller)
+  proof4:bool = bool.and(proof1,proof2)
+  certified:bool = bool.and(proof4,proof3)
+  branch certified choose(input,base,step,current,id,word,total,equal,a,success,sleeping) fail()
+block choose(packet:u64,area:u64,n:u64,held:u64,actor:u64,observed:u64,rounds:u64,match:bool,wait:bool,worked:bool,pending:bool)
+  branch wait park(packet,area,n,held,observed,match) notify(packet,area,held,actor,observed,rounds,worked,pending)
+block park(raw:u64,table:u64,t:u64,leader:u64,seen:u64,same:bool)
+  parked:u64 = call(raw,table,t,leader,seen,same) {"function":"f83"}
+  ret(parked)
+block notify(fp:u64,rows:u64,ticket:u64,tid:u64,expected:u64,limit:u64,was_parked:bool,asleep:bool)
+  notified:u64 = call(fp,rows,ticket,tid,expected,limit,was_parked,asleep) {"function":"f87"}
+  ret(notified)
+block fail()
+  error:u64 = const() {"value":22}
+  ret(error)
+end
+fn f82(frame:u64,goal:u64,id:u64,sample:u64,sys:u64) -> (bool) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64,goal:u64,id:u64,sample:u64,sys:u64)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  tag_base:u64 = const() {"value":256}
+  wait_op:u64 = const() {"value":128}
+  wake_op:u64 = const() {"value":129}
+  parent:bool = compare.eq(id,one)
+  tag:u64 = int.add.wrap(tag_base,id)
+  sp:u64 = call(id) {"function":"f68"}
+  earlier:u64 = int.sub.wrap(goal,one)
+  iter:u64 = select(parent,goal,earlier)
+  op:u64 = select(parent,wait_op,wake_op)
+  r15_at:u64 = const() {"value":0}
+  r15:u64 = call(frame,r15_at) {"function":"load64"}
+  r15_ok:bool = compare.eq(r15,tag)
+  r14_at:u64 = const() {"value":8}
+  r14:u64 = call(frame,r14_at) {"function":"load64"}
+  r13_at:u64 = const() {"value":16}
+  r13:u64 = call(frame,r13_at) {"function":"load64"}
+  r13_expected:u64 = const() {"value":1}
+  r13_ok:bool = compare.eq(r13,r13_expected)
+  r12_at:u64 = const() {"value":24}
+  r12:u64 = call(frame,r12_at) {"function":"load64"}
+  r12_ok:bool = compare.eq(r12,goal)
+  r11_at:u64 = const() {"value":32}
+  r11:u64 = call(frame,r11_at) {"function":"load64"}
+  r11_expected:u64 = const() {"value":582}
+  r11_ok:bool = compare.eq(r11,r11_expected)
+  r10_at:u64 = const() {"value":40}
+  r10:u64 = call(frame,r10_at) {"function":"load64"}
+  r10_expected:u64 = const() {"value":0}
+  r10_ok:bool = compare.eq(r10,r10_expected)
+  r9_at:u64 = const() {"value":48}
+  r9:u64 = call(frame,r9_at) {"function":"load64"}
+  r9_ok:bool = compare.eq(r9,iter)
+  r8_at:u64 = const() {"value":56}
+  r8:u64 = call(frame,r8_at) {"function":"load64"}
+  r8_expected:u64 = const() {"value":0}
+  r8_ok:bool = compare.eq(r8,r8_expected)
+  rbp_at:u64 = const() {"value":64}
+  rbp:u64 = call(frame,rbp_at) {"function":"load64"}
+  rbp_expected:u64 = const() {"value":0}
+  rbp_ok:bool = compare.eq(rbp,rbp_expected)
+  rdi_at:u64 = const() {"value":72}
+  rdi:u64 = call(frame,rdi_at) {"function":"load64"}
+  rdi_expected:u64 = const() {"value":6291456}
+  rdi_ok:bool = compare.eq(rdi,rdi_expected)
+  rsi_at:u64 = const() {"value":80}
+  rsi:u64 = call(frame,rsi_at) {"function":"load64"}
+  rsi_ok:bool = compare.eq(rsi,op)
+  rdx_at:u64 = const() {"value":88}
+  rdx:u64 = call(frame,rdx_at) {"function":"load64"}
+  rdx_ok:bool = compare.eq(rdx,sample)
+  rcx_at:u64 = const() {"value":96}
+  rcx:u64 = call(frame,rcx_at) {"function":"load64"}
+  rcx_expected:u64 = const() {"value":1073743431}
+  rcx_ok:bool = compare.eq(rcx,rcx_expected)
+  rbx_at:u64 = const() {"value":104}
+  rbx:u64 = call(frame,rbx_at) {"function":"load64"}
+  rbx_expected:u64 = const() {"value":0}
+  rbx_ok:bool = compare.eq(rbx,rbx_expected)
+  rax_at:u64 = const() {"value":112}
+  rax:u64 = call(frame,rax_at) {"function":"load64"}
+  rax_ok:bool = compare.eq(rax,sys)
+  rip_at:u64 = const() {"value":120}
+  rip:u64 = call(frame,rip_at) {"function":"load64"}
+  rip_expected:u64 = const() {"value":1073743431}
+  rip_ok:bool = compare.eq(rip,rip_expected)
+  cs_at:u64 = const() {"value":128}
+  cs:u64 = call(frame,cs_at) {"function":"load64"}
+  cs_expected:u64 = const() {"value":67}
+  cs_ok:bool = compare.eq(cs,cs_expected)
+  flags_at:u64 = const() {"value":136}
+  flags:u64 = call(frame,flags_at) {"function":"load64"}
+  flags_expected:u64 = const() {"value":582}
+  flags_ok:bool = compare.eq(flags,flags_expected)
+  rsp_at:u64 = const() {"value":144}
+  rsp:u64 = call(frame,rsp_at) {"function":"load64"}
+  rsp_ok:bool = compare.eq(rsp,sp)
+  ss_at:u64 = const() {"value":152}
+  ss:u64 = call(frame,ss_at) {"function":"load64"}
+  ss_expected:u64 = const() {"value":59}
+  ss_ok:bool = compare.eq(ss,ss_expected)
+  fields1:bool = bool.and(r15_ok,r13_ok)
+  fields2:bool = bool.and(r12_ok,r11_ok)
+  fields3:bool = bool.and(r10_ok,r9_ok)
+  fields4:bool = bool.and(r8_ok,rbp_ok)
+  fields5:bool = bool.and(rdi_ok,rsi_ok)
+  fields6:bool = bool.and(rdx_ok,rcx_ok)
+  fields7:bool = bool.and(rbx_ok,rax_ok)
+  fields8:bool = bool.and(rip_ok,cs_ok)
+  fields9:bool = bool.and(flags_ok,rsp_ok)
+  fields10:bool = bool.and(fields1,fields2)
+  fields11:bool = bool.and(fields3,fields4)
+  fields12:bool = bool.and(fields5,fields6)
+  fields13:bool = bool.and(fields7,fields8)
+  fields14:bool = bool.and(fields9,ss_ok)
+  fields15:bool = bool.and(fields10,fields11)
+  fields16:bool = bool.and(fields12,fields13)
+  fields17:bool = bool.and(fields15,fields16)
+  registers:bool = bool.and(fields17,fields14)
+  prior:bool = compare.ne(r14,zero)
+  valid:bool = bool.and(registers,prior)
+  ret(valid)
+end
+fn f85(base:u64,turn:u64,total:u64) -> (bool) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,turn:u64,total:u64)
+  start_at:u64 = const() {"value":2512}
+  end_at:u64 = const() {"value":2560}
+  zero:u64 = const() {"value":0}
+  tag:u64 = call(base,start_at) {"function":"load64"}
+  empty:bool = compare.eq(tag,zero)
+  branch empty unused(base,start_at,end_at) active(base,turn,total,tag)
+block unused(rows:u64,begin:u64,limit:u64)
+  free:bool = call(rows,begin,limit) {"function":"f72"}
+  ret(free)
+block active(tasks:u64,n:u64,goal:u64,stamp:u64)
+  miss:u64 = const() {"value":1179997253}
+  waited:u64 = const() {"value":1179997272}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  nine:u64 = const() {"value":9}
+  unit:u64 = const() {"value":16777216}
+  parent:u64 = const() {"value":65792}
+  worker:u64 = const() {"value":66048}
+  third:u64 = const() {"value":66304}
+  nil:u64 = const() {"value":0}
+  valid:bool = call(goal) {"function":"f76"}
+  mismatch:bool = compare.eq(stamp,miss)
+  parked:bool = compare.eq(stamp,waited)
+  supported:bool = bool.or(mismatch,parked)
+  earlier:u64 = int.sub.wrap(goal,one)
+  start:u64 = int.mul.wrap(earlier,three)
+  next:u64 = int.add.wrap(start,one)
+  last:u64 = int.add.wrap(start,two)
+  end_turn:u64 = int.add.wrap(start,three)
+  active_a:bool = compare.eq(n,start)
+  active_b:bool = compare.eq(n,next)
+  active_c:bool = compare.eq(n,last)
+  closed:bool = compare.eq(n,end_turn)
+  waiting_a:bool = bool.and(active_a,mismatch)
+  first_leg:bool = bool.or(waiting_a,active_b)
+  second_leg:bool = bool.or(active_b,active_c)
+  final_leg:bool = bool.or(active_c,closed)
+  step_at:u64 = const() {"value":2552}
+  step:u64 = call(tasks,step_at) {"function":"load64"}
+  before_wake:bool = compare.eq(step,one)
+  woken:bool = compare.eq(step,two)
+  confirmed:bool = compare.eq(step,three)
+  pending:bool = bool.and(before_wake,first_leg)
+  normal:bool = bool.and(woken,second_leg)
+  done:bool = bool.and(confirmed,final_leg)
+  after:bool = bool.or(normal,done)
+  current:bool = bool.or(pending,after)
+  common_age:u64 = int.add.wrap(goal,nine)
+  third_age:u64 = int.add.wrap(goal,one)
+  a_b:u64 = int.mul.wrap(common_age,unit)
+  c:u64 = int.mul.wrap(third_age,unit)
+  parent_key:u64 = int.add.wrap(a_b,parent)
+  b_key:u64 = int.add.wrap(a_b,worker)
+  c_key:u64 = int.add.wrap(c,third)
+  first_key:u64 = select(after,b_key,nil)
+  second_key:u64 = select(done,c_key,nil)
+  a_receipt_at:u64 = const() {"value":2520}
+  a_receipt:u64 = call(tasks,a_receipt_at) {"function":"load64"}
+  a_receipt_ok:bool = compare.eq(a_receipt,parent_key)
+  b_receipt_at:u64 = const() {"value":2528}
+  b_receipt:u64 = call(tasks,b_receipt_at) {"function":"load64"}
+  b_receipt_ok:bool = compare.eq(b_receipt,first_key)
+  c_receipt_at:u64 = const() {"value":2536}
+  c_receipt:u64 = call(tasks,c_receipt_at) {"function":"load64"}
+  c_receipt_ok:bool = compare.eq(c_receipt,second_key)
+  observed_at:u64 = const() {"value":2544}
+  observed:u64 = call(tasks,observed_at) {"function":"load64"}
+  observed_ok:bool = compare.eq(observed,next)
+  check1:bool = bool.and(a_receipt_ok,b_receipt_ok)
+  check2:bool = bool.and(c_receipt_ok,observed_ok)
+  complete:bool = bool.and(check1,check2)
+  guard1:bool = bool.and(valid,supported)
+  guard2:bool = bool.and(current,complete)
+  intact:bool = bool.and(guard1,guard2)
+  ret(intact)
+end
+fn f86(frame:u64,base:u64,turn:u64,id:u64) -> (bool) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64,base:u64,turn:u64,id:u64)
+  kind_at:u64 = const() {"value":2512}
+  parked:u64 = const() {"value":1179997272}
+  one:u64 = const() {"value":1}
+  marker:u64 = call(base,kind_at) {"function":"load64"}
+  sleeper:bool = compare.eq(marker,parked)
+  parent:bool = compare.eq(id,one)
+  resume:bool = bool.and(sleeper,parent)
+  branch resume wake(frame,base,turn,id) regular(frame,base,turn,id)
+block regular(fp:u64,tasks:u64,n:u64,tid:u64)
+  old:bool = call(fp,tasks,n,tid) {"function":"f70"}
+  ret(old)
+block wake(packet:u64,queue:u64,step:u64,actor:u64)
+  goal_at:u64 = const() {"value":2472}
+  position:u64 = const() {"value":2552}
+  three:u64 = const() {"value":3}
+  zero:u64 = const() {"value":0}
+  goal:u64 = call(queue,goal_at) {"function":"load64"}
+  state:u64 = call(queue,position) {"function":"load64"}
+  whole:u64 = int.mul.wrap(goal,three)
+  value:u64 = int.sub.wrap(step,actor)
+  next:u64 = int.add.wrap(step,actor)
+  correct:bool = compare.eq(next,whole)
+  woken:bool = compare.eq(state,three)
+  saved:bool = call(packet,goal,actor,value,zero) {"function":"f82"}
+  final1:bool = bool.and(correct,woken)
+  ok:bool = bool.and(final1,saved)
+  ret(ok)
+end
+fn f83(frame:u64,base:u64,turn:u64,ticket:u64,word:u64,equal:bool) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64,base:u64,turn:u64,ticket:u64,word:u64,equal:bool)
+  sibling:u64 = const() {"value":5052832}
+  two:u64 = const() {"value":2}
+  valid_b:bool = call(sibling,base,turn,two) {"function":"f75"}
+  branch valid_b decide(frame,base,turn,ticket,word,equal) fail()
+block decide(packet:u64,tasks:u64,n:u64,key:u64,observed:u64,same:bool)
+  branch same suspend(packet,tasks,n,key,observed) mismatch(packet,tasks,key,observed)
+block suspend(view:u64,table:u64,step:u64,held:u64,sample:u64)
+  width:u64 = const() {"value":512}
+  mask:u64 = const() {"value":1}
+  prepared:u64 = call(table,width,held,mask) {"function":"f3"}
+  sleeping:bool = compare.eq(prepared,mask)
+  branch sleeping switch(view,table,step,held,sample,mask) fail()
+block switch(live:u64,queue:u64,sequence:u64,owner:u64,input:u64,parent:u64)
+  zero:u64 = const() {"value":0}
+  waited:u64 = const() {"value":1179997272}
+  closing:bool = compare.ne(zero,zero)
+  result:u64 = call(live,queue,sequence,owner,parent,closing) {"function":"f69"}
+  ok:bool = compare.eq(result,zero)
+  branch ok publish(queue,owner,input,waited) fail()
+block mismatch(source:u64,rows:u64,original:u64,value:u64)
+  miss:u64 = const() {"value":1179997253}
+  answer_at:u64 = const() {"value":112}
+  again:u64 = const() {"value":18446744073709551605}
+  _ = call(source,answer_at,again) {"function":"store64"}
+  jump publish(rows,original,value,miss)
+block publish(area:u64,prior:u64,content:u64,stamp:u64)
+  kind_at:u64 = const() {"value":2512}
+  ticket_at:u64 = const() {"value":2520}
+  word_at:u64 = const() {"value":2544}
+  state_at:u64 = const() {"value":2552}
+  first:u64 = const() {"value":1}
+  nil:u64 = const() {"value":0}
+  _ = call(area,kind_at,stamp) {"function":"store64"}
+  _ = call(area,ticket_at,prior) {"function":"store64"}
+  _ = call(area,word_at,content) {"function":"store64"}
+  _ = call(area,state_at,first) {"function":"store64"}
+  ret(nil)
+block fail()
+  error:u64 = const() {"value":22}
+  ret(error)
+end
+fn f87(frame:u64,base:u64,ticket:u64,id:u64,word:u64,goal:u64,parked:bool,pending:bool) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64,base:u64,ticket:u64,id:u64,word:u64,goal:u64,parked:bool,pending:bool)
+  parent:u64 = const() {"value":5052672}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  three:u64 = const() {"value":3}
+  bound:u64 = int.mul.wrap(goal,three)
+  last:u64 = int.sub.wrap(bound,one)
+  waiting:bool = call(parent,goal,one,word,zero) {"function":"f82"}
+  yielded:bool = call(parent,base,last,one) {"function":"f70"}
+  saved:bool = select(parked,waiting,yielded)
+  expected:u64 = select(pending,one,zero)
+  branch saved wake(frame,base,ticket,id,expected) fail()
+block wake(packet:u64,rows:u64,held:u64,tid:u64,count:u64)
+  width:u64 = const() {"value":512}
+  leader:u64 = const() {"value":1}
+  result:u64 = call(rows,width,leader,leader) {"function":"f1"}
+  exact:bool = compare.eq(result,count)
+  branch exact publish(packet,rows,held,tid,result) fail()
+block publish(fp:u64,queue:u64,key:u64,actor:u64,number:u64)
+  record:u64 = const() {"value":2512}
+  stride:u64 = const() {"value":8}
+  state:u64 = const() {"value":2552}
+  rax:u64 = const() {"value":112}
+  nil:u64 = const() {"value":0}
+  offset:u64 = int.mul.wrap(actor,stride)
+  location:u64 = int.add.wrap(record,offset)
+  _ = call(fp,rax,number) {"function":"store64"}
+  _ = call(queue,location,key) {"function":"store64"}
+  _ = call(queue,state,actor) {"function":"store64"}
+  ret(nil)
+block fail()
+  error:u64 = const() {"value":22}
+  ret(error)
+end
