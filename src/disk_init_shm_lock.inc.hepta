@@ -1,0 +1,83 @@
+  unlocked_mask:u64 = const() {"value":4294966271}
+  unmarked:u64 = bit.and(mode,unlocked_mask)
+  low:bool = compare.le(first,unmarked)
+  high:bool = compare.le(unmarked,last)
+fn shm_lock(u:mutbuf,c:mutbuf,id:u64,cmd:u64,arg:u64,current:u64,mode:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,id:u64,cmd:u64,arg:u64,current:u64,mode:u64)
+  lock_cmd:u64 = const() {"value":11}
+  unlock_cmd:u64 = const() {"value":12}
+  lock:bool = compare.eq(cmd,lock_cmd)
+  unlock:bool = compare.eq(cmd,unlock_cmd)
+  change:bool = bool.or(lock,unlock)
+  flag:u64 = const() {"value":1024}
+  prior:u64 = bit.and(mode,flag)
+  held:bool = compare.eq(prior,flag)
+  branch change lookup(c,id,current,mode,lock,held) other(u,c,id,cmd,arg,current,mode,held)
+block other(ou:mutbuf,oc:mutbuf,oi:u64,ot:u64,oa:u64,oid:u64,om:u64,oh:bool)
+  result:u64 = call(ou,oc,oi,ot,oa,oid,om) {"function":"shm_info"}
+  set:u64 = const() {"value":1}
+  success:u64 = const() {"value":0}
+  updated:bool = compare.eq(ot,set)
+  ok:bool = compare.eq(result,success)
+  written:bool = bool.and(updated,ok)
+  restore:bool = bool.and(written,oh)
+  branch restore preserve(oc) done(result)
+block preserve(pc:mutbuf)
+  high_at:usize = const() {"value":119493}
+  marked:u8 = const() {"value":4}
+  old:u8 = buffer.load(pc,high_at)
+  value:u8 = bit.or(old,marked)
+  _ = buffer.store(pc,high_at,value)
+  restored:u64 = const() {"value":0}
+  ret(restored)
+block lookup(lc:mutbuf,li:u64,lk:u64,lm:u64,ll:bool,lh:bool)
+  nil:u64 = const() {"value":0}
+  active:bool = compare.ne(lm,nil)
+  same:bool = compare.eq(li,lk)
+  found:bool = bool.and(active,same)
+  permission_mask:u64 = const() {"value":1023}
+  unlocked:u64 = bit.and(lm,permission_mask)
+  branch found operation(lc,unlocked,ll,lh) invalid()
+block operation(rc:mutbuf,rm:u64,rl:bool,rh:bool)
+  branch rl limit(rc,rm,rh) publish(rc,rm)
+block limit(tc:mutbuf,tm:u64,th:bool)
+  soft_at:usize = const() {"value":122768}
+  hard_at:usize = const() {"value":122776}
+  soft_gap:u64 = call(tc,soft_at) {"function":"uc_frame_read_frame"}
+  hard_gap:u64 = call(tc,hard_at) {"function":"uc_frame_read_frame"}
+  page:u64 = const() {"value":4096}
+  zero:u64 = const() {"value":0}
+  order:bool = compare.le(hard_gap,soft_gap)
+  bounded:bool = compare.le(soft_gap,page)
+  valid:bool = bool.and(order,bounded)
+  forbidden:bool = compare.eq(soft_gap,page)
+  full:bool = compare.eq(soft_gap,zero)
+  allowed:bool = bool.or(th,full)
+  mark:u64 = const() {"value":1024}
+  locked:u64 = bit.or(tm,mark)
+  branch valid check(tc,locked,forbidden,allowed) corrupt()
+block check(cc:mutbuf,cm:u64,cf:bool,ca:bool)
+  branch cf denied() charge(cc,cm,ca)
+block charge(ac:mutbuf,am:u64,aa:bool)
+  branch aa publish(ac,am) exhausted()
+block publish(wc:mutbuf,wm:u64)
+  at:usize = const() {"value":119492}
+  width:usize = const() {"value":4}
+  saved:u64 = call(wc,at,width,wm) {"function":"mount_put"}
+  accepted:u64 = const() {"value":0}
+  ret(accepted)
+block done(answer:u64)
+  ret(answer)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block denied()
+  eperm:u64 = const() {"value":18446744073709551615}
+  ret(eperm)
+block exhausted()
+  enomem:u64 = const() {"value":18446744073709551604}
+  ret(enomem)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
