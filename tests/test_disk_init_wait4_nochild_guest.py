@@ -249,14 +249,56 @@ def launch_binding(row,built,qemu):
         content=image_owner.read_receipt(receipt['file']);require(len(content)==receipt['bytes'],'Guest dump length differs')
     require(machine['started_monotonic_ns']>=row['program']['created_monotonic_ns'] and
             machine['finished_monotonic_ns']>machine['started_monotonic_ns'],'Actual guest ordering differs')
-    journal=journal_binding(Path(machine['cpu_registers_snapshot']['path']).parent,machine)
+    journal=journal_binding(Path(machine['cpu_registers_snapshot']['path']).parent,machine,
+                            built['physical_binding']['symbols'])
     return dict(qemu_command=command,image=built['executable']['image'],qemu_returncode=0,
         captured_kernel_memory_sha256=machine['dumps']['kernel-memory']['file']['sha256'],
         actual_syscalls=row['observations']['actual_syscalls'],completed_returns=row['observations']['completed_returns'],
         qmp_stop_dump_quit=True,guest_memory_mutation_by_observer=False,qmp_journal=journal)
 
 
-def journal_binding(directory,machine):
+def prediction_dump_binding(directory,machine,symbols):
+    """Bind the original observer's four loader snapshots before live polling."""
+    root=directory/'user-memory-prediction';path=root/'prediction.json'
+    if not root.exists():
+        require(machine['stopped_reason']!='user-owned-pause-loop','Missing live-user prediction snapshots')
+        return [],None
+    require(root.resolve()==root and path.is_file() and not path.is_symlink(),
+            'Prediction source path escaped')
+    prediction=json.loads(path.read_bytes())
+    require(set(prediction)=={'physical_pages','inputs','from_actual_loader_records_and_independent_allocator',
+                             'from_native_claim_receipt','physical_frame_contents_used_for_prediction'} and
+            prediction['from_actual_loader_records_and_independent_allocator'] is True and
+            prediction['from_native_claim_receipt'] is False and
+            prediction['physical_frame_contents_used_for_prediction'] is False,
+            'Original prediction premise differs')
+    # This order is the unchanged predict_live_user_pages loop, whose source
+    # is already part of the pinned original observer cohort.
+    ranges=(('low-memory',0,1048576),
+            ('extra-metadata',symbols['__kernel_end'],0x5df000-symbols['__kernel_end']),
+            ('boot-request',symbols['boot_request'],32),('boot-work',symbols['boot_work'],16384))
+    require(set(prediction['inputs'])=={name for name,_,_ in ranges},'Prediction dump inventory differs')
+    records=[];payloads={}
+    for name,address,size in ranges:
+        row=prediction['inputs'][name];target=root/(name+'.bin')
+        require(set(row)=={'address','bytes','file','monitor_response'} and
+                type(row['address']) is int and row['address']==address and
+                type(row['bytes']) is int and row['bytes']==size and
+                row['file']['path']==str(target) and target.resolve()==target and
+                row['monitor_response']=='','Prediction dump binding differs: '+name)
+        content=image_owner.read_receipt(row['file'])
+        require(len(content)==size,'Prediction dump size differs: '+name)
+        payloads[name]=content;records.append(row)
+    predicted=support.pmm_observer.predict_user_pages(payloads['low-memory'],payloads['extra-metadata'],
+        payloads['boot-request'],payloads['boot-work'],symbols)
+    same(prediction['physical_pages'],predicted,'Saved live-user prediction differs from the original model')
+    same(machine['user_memory_dump_prediction']['physical_pages'],predicted,
+         'Live-user and stopped-machine page predictions differ')
+    return records,dict(report=identity(path),inputs=prediction['inputs'],physical_pages=predicted,
+                        original_loader_model_reexecuted=True,physical_frame_contents_used_for_prediction=False)
+
+
+def journal_binding(directory,machine,symbols):
     rows=[json.loads(line) for line in (directory/'qmp.jsonl').read_text().splitlines()]
     require(rows and rows[0]['kind']=='greeting' and 'QMP' in rows[0]['value'],'Missing real QMP greeting')
     requests={};replies={};commands=[];human={};last_time=0
@@ -282,16 +324,31 @@ def journal_binding(directory,machine):
         else:raise ValueError('Unexpected QMP journal record')
     require(set(requests)==set(replies) and commands[0]=='qmp_capabilities' and commands[-1]=='quit' and
             'stop' in commands and 'query-status' in commands,'Incomplete QMP stop/dump/quit journal')
-    dumps={f'pmemsave 0x{row["address"]:x} {row["bytes"]} "{row["file"]["path"]}"' for row in machine['dumps'].values()}
-    observed=[text for text in human.values() if text.startswith('pmemsave ')]
-    require(set(observed)==dumps and len(observed)==len(dumps),'Actual physical dump inventory differs')
+    prediction,prediction_binding=prediction_dump_binding(directory,machine,symbols)
+    command=lambda row:f'pmemsave 0x{row["address"]:x} {row["bytes"]} "{row["file"]["path"]}"'
+    preceding=[command(row) for row in prediction]
+    final={command(row):row for row in machine['dumps'].values()}
+    require(len(final)==len(machine['dumps']) and not set(preceding)&set(final),'Duplicate physical dump binding')
+    observed=[(number,text) for number,text in human.items() if text.startswith('pmemsave ')]
+    require([text for _,text in observed[:len(preceding)]]==preceding,
+            'Original prediction dump order differs')
+    if preceding:
+        numbers=[number for number,_ in observed[:len(preceding)]]
+        require(numbers==list(range(numbers[0],numbers[0]+4)),'Original prediction requests are not consecutive')
+    trailing=[text for _,text in observed[len(preceding):]]
+    require(set(trailing)==set(final) and len(trailing)==len(final),'Actual physical dump inventory differs')
+    bound={**dict(zip(preceding,prediction,strict=True)),**final}
+    for number,text in observed:
+        same(replies[number],bound[text]['monitor_response'],'Physical dump reply differs from its receipt')
     for text,key in (('info registers','cpu_registers_snapshot'),('info pic','pic_registers_snapshot')):
         selected=[number for number,value in human.items() if value==text];require(selected,'Missing actual CPU/PIC observation')
         same(replies[selected[-1]].encode(),image_owner.read_receipt(machine[key]),'Saved CPU/PIC bytes differ from QMP')
     stopped=[replies[number] for number,value in requests.items() if value['execute']=='query-status']
     require(stopped and stopped[-1]['running'] is False,'Guest was not actually stopped for observation')
     return dict(journal=identity(directory/'qmp.jsonl'),requests=len(requests),complete_replies=len(replies),
-                memory_dump_requests=len(dumps),read_only_memory_commands=True,stop_resume_quit_only_control=True)
+                memory_dump_requests=len(observed),prediction_memory_dump_requests=len(prediction),
+                final_memory_dump_requests=len(final),prediction=prediction_binding,
+                read_only_memory_commands=True,stop_resume_quit_only_control=True)
 
 
 def artifact_manifest(output):

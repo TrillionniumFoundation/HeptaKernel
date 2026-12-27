@@ -44,6 +44,7 @@ SOURCE_CHECKS = (
     'tools/author_disk_init_wait4_nochild_frame.py',
     'tests/test_disk_init_wait4_nochild_frame.py',
     'tests/test_disk_init_wait4_nochild_integration_sources.py',
+    'tests/test_disk_init_wait4_nochild_guest_journal.py',
     'tests/test_disk_init_wait4_nochild_routing.py',
     'tests/test_disk_init_wait4_nochild_tool_environment.py',
     'tests/test_disk_init_wait4_nochild_tool_qualification.py',
