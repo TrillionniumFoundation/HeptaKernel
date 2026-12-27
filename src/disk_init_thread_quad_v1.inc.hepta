@@ -1,0 +1,230 @@
+fn f97(base:u64,turn:u64,total:u64,ending:bool) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,turn:u64,total:u64,ending:bool)
+  four:u64 = const() {"value":4}
+  width:u64 = call(base) {"function":"f99"}
+  extended:bool = compare.eq(width,four)
+  branch extended inspect(base,turn,total,ending,four) older(base,turn,total,ending)
+block older(queue:u64,index:u64,goal:u64,close:bool)
+  trio:u64 = call(queue,index,goal,close) {"function":"f96"}
+  ret(trio)
+block inspect(table:u64,count:u64,budget:u64,stop:bool,stride:u64)
+  z:u64 = const() {"value":0}
+  i:u64 = const() {"value":1}
+  slots:u64 = const() {"value":32}
+  end_slots:u64 = const() {"value":512}
+  start_time:u64 = const() {"value":848}
+  end_time:u64 = const() {"value":896}
+  start_record:u64 = const() {"value":2496}
+  end_record:u64 = const() {"value":2560}
+  start_end:u64 = const() {"value":2744}
+  extent:u64 = const() {"value":2816}
+  last:u64 = int.mul.wrap(budget,stride)
+  round:u64 = int.div.checked(count,stride)
+  offset:u64 = int.mul.wrap(round,stride)
+  position:u64 = int.sub.wrap(count,offset)
+  current:u64 = int.add.wrap(position,i)
+  final:bool = compare.eq(count,last)
+  within:bool = compare.le(count,last)
+  allowed:bool = select(stop,final,within)
+  vacant:bool = call(table,slots,end_slots) {"function":"f72"}
+  unarmed:bool = call(table,start_time,end_time) {"function":"f72"}
+  unused:bool = call(table,start_record,end_record) {"function":"f72"}
+  clear:bool = call(table,start_end,extent) {"function":"f72"}
+  group_at:u64 = const() {"value":2288}
+  group:u64 = call(table,group_at) {"function":"load64"}
+  group_ok:bool = compare.eq(group,z)
+  pad_at:u64 = const() {"value":2728}
+  pad:u64 = call(table,pad_at) {"function":"load64"}
+  pad_ok:bool = compare.eq(pad,z)
+  clean:bool = bool.and(group_ok,pad_ok)
+  first:bool = bool.and(vacant,unarmed)
+  second:bool = bool.and(unused,clear)
+  third:bool = bool.and(allowed,clean)
+  spare:bool = bool.and(first,second)
+  valid:bool = bool.and(spare,third)
+  branch valid scan(table,count,round,budget,current,i,z) fail()
+block scan(rows:u64,step:u64,r:u64,limit:u64,active:u64,id:u64,answer:u64)
+  nil:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  size:u64 = const() {"value":8}
+  unit:u64 = const() {"value":16777216}
+  cpu:u64 = const() {"value":65536}
+  terminal:u64 = const() {"value":128}
+  key:u64 = const() {"value":256}
+  parent_age:u64 = const() {"value":10}
+  worker_age:u64 = const() {"value":9}
+  log:u64 = const() {"value":2240}
+  fourth_log:u64 = const() {"value":2720}
+  leader:bool = compare.eq(id,one)
+  worker:bool = compare.gt(id,one)
+  pair:bool = compare.eq(id,two)
+  outer:bool = compare.gt(id,three)
+  held:bool = compare.eq(active,id)
+  served:bool = compare.lt(id,active)
+  announced:bool = compare.le(id,active)
+  later:bool = bool.and(worker,announced)
+  extra:u64 = select(later,one,nil)
+  advanced:u64 = int.add.wrap(r,extra)
+  younger:u64 = select(pair,worker_age,one)
+  origin:u64 = select(leader,parent_age,younger)
+  age:u64 = int.add.wrap(origin,advanced)
+  boundary:u64 = int.add.wrap(r,one)
+  final_round:bool = compare.eq(boundary,limit)
+  passed:bool = bool.and(final_round,served)
+  over:bool = compare.eq(r,limit)
+  retired:bool = bool.or(passed,over)
+  left:bool = bool.and(retired,worker)
+  result:u64 = select(left,id,nil)
+  high:u64 = int.mul.wrap(age,unit)
+  tag:u64 = int.mul.wrap(id,key)
+  ready:u64 = int.add.wrap(high,tag)
+  ticket:u64 = int.add.wrap(ready,cpu)
+  unlocked:u64 = int.add.wrap(ready,terminal)
+  free:u64 = select(left,unlocked,ready)
+  entry:u64 = select(held,ticket,free)
+  previous:u64 = int.sub.wrap(ticket,unit)
+  prior:u64 = select(held,previous,ticket)
+  yielded:bool = compare.ge(step,id)
+  receipt:u64 = select(yielded,prior,nil)
+  record:u64 = int.mul.wrap(id,size)
+  slot:u64 = int.sub.wrap(record,size)
+  location:u64 = int.add.wrap(record,log)
+  receipt_at:u64 = select(outer,fourth_log,location)
+  status_delta:u64 = int.mul.wrap(size,two)
+  sibling_at:u64 = int.add.wrap(receipt_at,status_delta)
+  exit_at:u64 = select(leader,receipt_at,sibling_at)
+  stored:u64 = call(rows,slot) {"function":"load64"}
+  released:u64 = call(rows,receipt_at) {"function":"load64"}
+  value:u64 = call(rows,exit_at) {"function":"load64"}
+  wanted:u64 = select(leader,released,result)
+  live:bool = compare.eq(stored,entry)
+  agreed:bool = compare.eq(released,receipt)
+  reported:bool = compare.eq(value,wanted)
+  credentials:bool = bool.and(live,agreed)
+  ok:bool = bool.and(reported,credentials)
+  owner:u64 = select(held,ticket,answer)
+  next:u64 = int.add.wrap(id,one)
+  branch ok advance(rows,step,r,limit,active,next,owner,outer) fail()
+block advance(tasks:u64,n:u64,cycle:u64,rounds:u64,actor:u64,tid:u64,credential:u64,done:bool)
+  branch done success(credential) scan(tasks,n,cycle,rounds,actor,tid,credential)
+block success(token:u64)
+  ret(token)
+block fail()
+  error:u64 = const() {"value":0}
+  ret(error)
+end
+fn f98(frame:u64,base:u64,goal:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64,base:u64,goal:u64)
+  marker_at:u64 = const() {"value":2464}
+  trio:u64 = const() {"value":1414678863}
+  state:u64 = call(base,marker_at) {"function":"load64"}
+  prior:bool = compare.eq(state,trio)
+  branch prior check(frame,base,goal) original(frame,base,goal)
+block original(source:u64,table:u64,budget:u64)
+  earlier:u64 = call(source,table,budget) {"function":"f66"}
+  ret(earlier)
+block check(fp:u64,rows:u64,total:u64)
+  z:u64 = const() {"value":0}
+  i:u64 = const() {"value":1}
+  third:u64 = const() {"value":3}
+  new_tid:u64 = const() {"value":4}
+  expected:u64 = const() {"value":167837952}
+  saved:u64 = const() {"value":5054464}
+  low:u64 = const() {"value":2480}
+  high:u64 = const() {"value":2816}
+  child:u64 = call(new_tid) {"function":"f68"}
+  owner:u64 = call(rows,z,total) {"function":"f67"}
+  pair:bool = call(rows) {"function":"f43"}
+  sibling:bool = call(saved,rows,i,third) {"function":"f70"}
+  clean:bool = call(rows,low,high) {"function":"f72"}
+  leader:bool = compare.eq(owner,expected)
+  tag_at:u64 = const() {"value":0}
+  tag:u64 = call(fp,tag_at) {"function":"load64"}
+  tag_expected:u64 = const() {"value":257}
+  tag_ok:bool = compare.eq(tag,tag_expected)
+  work_at:u64 = const() {"value":8}
+  work:u64 = call(fp,work_at) {"function":"load64"}
+  iteration_at:u64 = const() {"value":48}
+  iteration:u64 = call(fp,iteration_at) {"function":"load64"}
+  iteration_ok:bool = compare.eq(iteration,z)
+  flags_at:u64 = const() {"value":72}
+  flags:u64 = call(fp,flags_at) {"function":"load64"}
+  flags_expected:u64 = const() {"value":331520}
+  flags_ok:bool = compare.eq(flags,flags_expected)
+  requested_at:u64 = const() {"value":80}
+  requested:u64 = call(fp,requested_at) {"function":"load64"}
+  argument_at:u64 = const() {"value":88}
+  argument:u64 = call(fp,argument_at) {"function":"load64"}
+  argument_ok:bool = compare.eq(argument,z)
+  parent_sp_at:u64 = const() {"value":144}
+  parent_sp:u64 = call(fp,parent_sp_at) {"function":"load64"}
+  parent_sp_expected:u64 = const() {"value":1073770480}
+  parent_sp_ok:bool = compare.eq(parent_sp,parent_sp_expected)
+  turn_at:u64 = const() {"value":2240}
+  turn:u64 = call(rows,turn_at) {"function":"load64"}
+  turn_ok:bool = compare.eq(turn,z)
+  pending_at:u64 = const() {"value":2296}
+  pending:u64 = call(rows,pending_at) {"function":"load64"}
+  pending_ok:bool = compare.eq(pending,z)
+  limit_at:u64 = const() {"value":2472}
+  limit:u64 = call(rows,limit_at) {"function":"load64"}
+  limit_ok:bool = compare.eq(limit,total)
+  fields_0:bool = bool.and(tag_ok,iteration_ok)
+  fields_1:bool = bool.and(flags_ok,argument_ok)
+  fields_2:bool = bool.and(parent_sp_ok,turn_ok)
+  fields_3:bool = bool.and(pending_ok,limit_ok)
+  fields_4:bool = bool.and(fields_0,fields_1)
+  fields_5:bool = bool.and(fields_2,fields_3)
+  fields:bool = bool.and(fields_4,fields_5)
+  active:bool = compare.ne(work,z)
+  request:bool = bool.and(active,fields)
+  others:bool = bool.and(pair,sibling)
+  pool:bool = bool.and(clean,leader)
+  current:bool = bool.and(others,pool)
+  ok:bool = bool.and(request,current)
+  separate:bool = compare.eq(requested,child)
+  branch ok choose(fp,rows,new_tid,separate,child) fail()
+block choose(packet:u64,queue:u64,id:u64,available:bool,top:u64)
+  branch available add(packet,queue,id,top) invalid(packet)
+block invalid(bad:u64)
+  ret_at:u64 = const() {"value":112}
+  zero:u64 = const() {"value":0}
+  einval:u64 = const() {"value":18446744073709551594}
+  _ = call(bad,ret_at,einval) {"function":"store64"}
+  ret(zero)
+block add(view:u64,tasks:u64,member:u64,stack:u64)
+  width:u64 = const() {"value":512}
+  one:u64 = const() {"value":1}
+  installed:u64 = call(tasks,width,member) {"function":"f5"}
+  assigned:bool = compare.eq(installed,one)
+  branch assigned publish(view,tasks,member,stack) fail()
+block publish(parent:u64,task_set:u64,tid:u64,sp:u64)
+  destination:u64 = const() {"value":5054720}
+  nil:u64 = const() {"value":0}
+  sp_at:u64 = const() {"value":144}
+  answer_at:u64 = const() {"value":112}
+  magic_at:u64 = const() {"value":2464}
+  magic:u64 = const() {"value":1364541764}
+  copied:u64 = call(parent,destination) {"function":"f12"}
+  _ = call(destination,sp_at,sp) {"function":"store64"}
+  _ = call(destination,answer_at,nil) {"function":"store64"}
+  _ = call(parent,answer_at,tid) {"function":"store64"}
+  _ = call(task_set,magic_at,magic) {"function":"store64"}
+  ret(copied)
+block fail()
+  error:u64 = const() {"value":22}
+  ret(error)
+end
+fn f99(base:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64)
+  marker_at:u64 = const() {"value":2464}
+  four:u64 = const() {"value":4}
+  three:u64 = const() {"value":3}
+  quad:u64 = const() {"value":1364541764}
+  marker:u64 = call(base,marker_at) {"function":"load64"}
+  active:bool = compare.eq(marker,quad)
+  members:u64 = select(active,four,three)
+  ret(members)
+end
