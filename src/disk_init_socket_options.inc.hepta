@@ -1,0 +1,203 @@
+  option:bool = call(n) {"function":"socket_option_nr"}
+  all:bool = bool.or(matched,option)
+  ret(all)
+
+  option_op:bool = call(rn) {"function":"socket_option_nr"}
+  branch option_op option(ru,ctx,rn,rf,ri) known(ru,ctx,rn,rf,ri,shutdown,data_op)
+block option(ou:mutbuf,oc:mutbuf,on:u64,od:u64,oi:u64)
+  option_rc:u64 = call(ou,oc,on,od,oi) {"function":"socket_option"}
+  ret(option_rc)
+block known(ku:mutbuf,kc:mutbuf,kn:u64,kd:u64,ki:u64,ks:bool,km:bool)
+  branch km data(ku,kc,kn,kd,ki) control(ku,kc,kn,kd,ki,ks)
+
+fn socket_option_nr(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  set:u64 = const() {"value":54}
+  get:u64 = const() {"value":55}
+  write:bool = compare.eq(n,set)
+  read:bool = compare.eq(n,get)
+  option:bool = bool.or(write,read)
+  ret(option)
+end
+fn socket_option(u:mutbuf,c:mutbuf,n:u64,fd:u64,inode:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64,fd:u64,inode:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  r8:usize = const() {"value":79184}
+  scope:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  raw:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  ptr:u64 = call(c,r10) {"function":"uc_frame_read_frame"}
+  length:u64 = call(c,r8) {"function":"uc_frame_read_frame"}
+  mask:u64 = const() {"value":4294967295}
+  level:u64 = bit.and(scope,mask)
+  name:u64 = bit.and(raw,mask)
+  sol_socket:u64 = const() {"value":1}
+  reuseaddr:u64 = const() {"value":2}
+  type:u64 = const() {"value":3}
+  dontroute:u64 = const() {"value":5}
+  broadcast:u64 = const() {"value":6}
+  keepalive:u64 = const() {"value":9}
+  acceptconn:u64 = const() {"value":30}
+  protocol:u64 = const() {"value":38}
+  domain:u64 = const() {"value":39}
+  socket:bool = compare.eq(level,sol_socket)
+  a:bool = compare.eq(name,reuseaddr)
+  b:bool = compare.eq(name,dontroute)
+  d:bool = compare.eq(name,broadcast)
+  e:bool = compare.eq(name,keepalive)
+  typ:bool = compare.eq(name,type)
+  family:bool = compare.eq(name,domain)
+  listening:bool = compare.eq(name,acceptconn)
+  proto:bool = compare.eq(name,protocol)
+  first:bool = bool.or(a,b)
+  later:bool = bool.or(d,e)
+  writable:bool = bool.or(first,later)
+  unit:bool = bool.or(typ,family)
+  nil:bool = bool.or(listening,proto)
+  immutable:bool = bool.or(unit,nil)
+  recognized:bool = bool.or(writable,immutable)
+  supported:bool = bool.and(recognized,socket)
+  branch supported handle(u,c,n,fd,inode,name,ptr,length,writable,unit) unsupported()
+block handle(hu:mutbuf,hc:mutbuf,hn:u64,hd:u64,hi:u64,hk:u64,hp:u64,hl:u64,hw:bool,hv:bool)
+  set:u64 = const() {"value":54}
+  write:bool = compare.eq(hn,set)
+  side:u64 = call(hc,hd) {"function":"socket_side"}
+  slot:usize = call(hi) {"function":"epoll_storage"}
+  start_at:u64 = const() {"value":24}
+  stride:u64 = const() {"value":16}
+  step:u64 = int.mul.wrap(side,stride)
+  group:u64 = int.add.wrap(step,start_at)
+  skip:u64 = int.add.wrap(group,hk)
+  offset:usize = int.cast(skip) {"mode":"wrap"}
+  at:usize = int.add.wrap(slot,offset)
+  branch write update(hu,hc,hp,hl,hw,at) fetch(hu,hc,hp,hl,hw,at,hv)
+block update(wu:mutbuf,wc:mutbuf,wp:u64,wl:u64,ww:bool,wa:usize)
+  low:u64 = const() {"value":4294967295}
+  amount:u64 = bit.and(wl,low)
+  four:u64 = const() {"value":4}
+  signed:u64 = const() {"value":2147483648}
+  plenty:bool = compare.le(four,amount)
+  positive:bool = compare.lt(amount,signed)
+  enough:bool = bool.and(plenty,positive)
+  branch enough import_value(wu,wc,wp,ww,wa) invalid()
+block import_value(iu:mutbuf,ic:mutbuf,ip:u64,iw:bool,ia:usize)
+  value:u64 = call(iu,ip) {"function":"socket_int"}
+  bound:u64 = const() {"value":4294967295}
+  loaded:bool = compare.le(value,bound)
+  branch loaded change(ic,ia,value,iw) fault()
+block change(cc:mutbuf,ca:usize,cv:u64,cw:bool)
+  branch cw apply(cc,ca,cv) readonly()
+block apply(ac:mutbuf,aa:usize,av:u64)
+  zero:u64 = const() {"value":0}
+  enabled:bool = compare.ne(av,zero)
+  yes:u8 = const() {"value":1}
+  no:u8 = const() {"value":0}
+  state:u8 = select(enabled,yes,no)
+  _ = buffer.store(ac,aa,state)
+  ret(zero)
+block fetch(fu:mutbuf,fc:mutbuf,fp:u64,fl:u64,fw:bool,fa:usize,fv:bool)
+  branch fw saved(fu,fc,fp,fl,fa) fixed(fu,fp,fl,fv)
+block saved(su:mutbuf,sc:mutbuf,sp:u64,sl:u64,sa:usize)
+  stored:u8 = buffer.load(sc,sa)
+  jump report(su,sp,sl,stored)
+block fixed(xu:mutbuf,xp:u64,xl:u64,xv:bool)
+  one:u8 = const() {"value":1}
+  none:u8 = const() {"value":0}
+  answer:u8 = select(xv,one,none)
+  jump report(xu,xp,xl,answer)
+block report(ru:mutbuf,rp:u64,rl:u64,rv:u8)
+  result:u64 = call(ru,rp,rl,rv) {"function":"socket_opt_out"}
+  ret(result)
+block readonly()
+  enoprotoopt:u64 = const() {"value":18446744073709551524}
+  ret(enoprotoopt)
+block unsupported()
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  ret(eopnotsupp)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
+fn socket_int(u:mutbuf,ptr:u64) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,ptr:u64)
+  origin:u64 = const() {"value":6291456}
+  last:u64 = const() {"value":4092}
+  offset:u64 = int.sub.wrap(ptr,origin)
+  at:usize = int.cast(offset) {"mode":"wrap"}
+  inside:bool = compare.le(offset,last)
+  branch inside import_value(u,at) fault()
+block import_value(iu:mutbuf,ip:usize)
+  step:usize = const() {"value":1}
+  b:usize = int.add.wrap(ip,step)
+  c:usize = int.add.wrap(b,step)
+  d:usize = int.add.wrap(c,step)
+  low:u8 = buffer.load(iu,ip)
+  second:u8 = buffer.load(iu,b)
+  third:u8 = buffer.load(iu,c)
+  high:u8 = buffer.load(iu,d)
+  a0:u64 = int.cast(low) {"mode":"wrap"}
+  a1:u64 = int.cast(second) {"mode":"wrap"}
+  a2:u64 = int.cast(third) {"mode":"wrap"}
+  a3:u64 = int.cast(high) {"mode":"wrap"}
+  factor:u64 = const() {"value":256}
+  high_part:u64 = int.mul.wrap(a3,factor)
+  pair:u64 = int.add.wrap(high_part,a2)
+  middle:u64 = int.mul.wrap(pair,factor)
+  trio:u64 = int.add.wrap(middle,a1)
+  upper:u64 = int.mul.wrap(trio,factor)
+  value:u64 = int.add.wrap(upper,a0)
+  ret(value)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
+fn socket_opt_out(u:mutbuf,ptr:u64,lenp:u64,value:u8) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,ptr:u64,lenp:u64,value:u8)
+  capacity:u64 = call(u,lenp) {"function":"socket_int"}
+  sign:u64 = const() {"value":2147483648}
+  bound:u64 = const() {"value":4294967295}
+  mapped:bool = compare.le(capacity,bound)
+  signed:bool = compare.lt(capacity,sign)
+  einval:u64 = const() {"value":18446744073709551594}
+  efault:u64 = const() {"value":18446744073709551602}
+  error:u64 = select(mapped,einval,efault)
+  branch signed span(u,ptr,lenp,capacity,value) done(error)
+block span(su:mutbuf,sp:u64,sl:u64,sc:u64,sv:u8)
+  origin:u64 = const() {"value":6291456}
+  four:u64 = const() {"value":4}
+  page:u64 = const() {"value":4096}
+  offset:u64 = int.sub.wrap(sp,origin)
+  size_at:u64 = int.sub.wrap(sl,origin)
+  size_pos:usize = int.cast(size_at) {"mode":"wrap"}
+  short:bool = compare.lt(sc,four)
+  count:u64 = select(short,sc,four)
+  last:u64 = int.sub.wrap(page,count)
+  inside:bool = compare.le(offset,last)
+  nil:u64 = const() {"value":0}
+  empty:bool = compare.eq(count,nil)
+  pos:usize = int.cast(offset) {"mode":"wrap"}
+  width:usize = int.cast(count) {"mode":"wrap"}
+  low:u8 = int.cast(count) {"mode":"wrap"}
+  branch empty length(su,size_pos,low) check(su,pos,width,sv,size_pos,low,inside)
+block check(cu:mutbuf,cp:usize,cw:usize,cv:u8,cl:usize,cb:u8,ok:bool)
+  branch ok store(cu,cp,cw,cv,cl,cb) fault()
+block store(wu:mutbuf,wp:usize,ww:usize,wv:u8,wl:usize,wb:u8)
+  filled:u64 = call(wu,wp,ww) {"function":"dir_clear"}
+  _ = buffer.store(wu,wp,wv)
+  jump length(wu,wl,wb)
+block length(lu:mutbuf,lp:usize,lv:u8)
+  n:usize = const() {"value":4}
+  clear:u64 = call(lu,lp,n) {"function":"dir_clear"}
+  _ = buffer.store(lu,lp,lv)
+  success:u64 = const() {"value":0}
+  ret(success)
+block fault()
+  fault_rc:u64 = const() {"value":18446744073709551602}
+  ret(fault_rc)
+block done(result:u64)
+  ret(result)
+end
