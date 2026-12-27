@@ -303,6 +303,11 @@ OBJECTS = {
                     "f8776fc75721294fd8c8d123b65cfbd620021ffb9356cbb0ddd3316abb258650",
                     "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
                     "d9f01e03fd6437e17a0973a9c8e7ee8105174a5b5a4057a056dfc52f1a121db0"),
+    "sem_key": ("9430c49dee67b3b8e784d32c3f39296446527808685b481e53cb1c4b7d7b0847",
+                    "9d4577ebd0345fb1c76b8ff3edb65fe842e66d7f7c4fe61d01c75b182015e870",
+                    "f8776fc75721294fd8c8d123b65cfbd620021ffb9356cbb0ddd3316abb258650",
+                    "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
+                    "1feb569222fd6b3cb89224e3e400f4cd389d1c05ab1a708326b274d86d325f91"),
 }
 
 
@@ -542,6 +547,9 @@ def source(profile="mknod"):
     if stage >= 76:
         import build_disk_init_shm_info as shm_info
         pair = shm_info.augment(*pair)
+    if stage >= 77:
+        import build_disk_init_sem_key as sem_key
+        pair = sem_key.augment(*pair)
     if stage >= 55:
         original = b"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\n"
         dense = b"hia-asm.v1 hepta.hia.program.edge.v1 selfhost_elf\n"
