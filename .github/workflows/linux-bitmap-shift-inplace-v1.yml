@@ -1,0 +1,48 @@
+name: Native HIA in-place Linux bitmap shifts
+on:
+  push:
+    paths:
+      - 'src/linux_bitmap_shift*_v1.hepta'
+      - 'tests/*linux_bitmap_shift*'
+      - 'tests/fixtures/linux_bitmap_shift_v1/**'
+      - 'tools/*linux_bitmap_shift_inplace_v1*'
+      - 'compatibility/native-linux-bitmap-shift*-v1*.json'
+      - 'tests/hia_primitives_native.py'
+      - '.github/workflows/linux-bitmap-shift-inplace-v1.yml'
+  pull_request:
+    paths:
+      - 'src/linux_bitmap_shift*_v1.hepta'
+      - 'tests/*linux_bitmap_shift*'
+      - 'tests/fixtures/linux_bitmap_shift_v1/**'
+      - 'tools/*linux_bitmap_shift_inplace_v1*'
+      - 'compatibility/native-linux-bitmap-shift*-v1*.json'
+      - 'tests/hia_primitives_native.py'
+      - '.github/workflows/linux-bitmap-shift-inplace-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check authoring and replay controls
+        run: make -f tools/linux_bitmap_shift_inplace_v1.mk test-linux-bitmap-shift-inplace-replay
+      - name: Restore pinned HIA tools
+        run: make -f tools/linux_bitmap_shift_inplace_v1.mk restore-linux-bitmap-shift-inplace-tools HIA_SHIFT_INPLACE_TOOLS="$RUNNER_TEMP/shift-inplace-tools"
+      - name: Execute in-place HIA and independent C
+        run: make -f tools/linux_bitmap_shift_inplace_v1.mk test-native-linux-bitmap-shift-inplace HIA_SHIFT_INPLACE_TOOLS="$RUNNER_TEMP/shift-inplace-tools" HIA_SHIFT_INPLACE_OUTPUT="$RUNNER_TEMP/shift-inplace-native"
+      - name: Replay complete retained observations
+        run: make -f tools/linux_bitmap_shift_inplace_v1.mk replay-native-linux-bitmap-shift-inplace HIA_SHIFT_INPLACE_OUTPUT="$RUNNER_TEMP/shift-inplace-native"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-bitmap-shift-inplace-v1-native
+          path: |
+            ${{ runner.temp }}/shift-inplace-native
+            ${{ runner.temp }}/shift-inplace-tools
+          if-no-files-found: error
