@@ -578,7 +578,9 @@ def check_descriptor_registers(block, symbols, index):
 def startup_driver_trace(s, before):
     if "initialize_entry" not in s:
         return []
-    reader, driver = before - 2704, before - 2704 - 1792
+    direct = "snapshot_begin_entry" in s
+    reader = before - (2464 if direct else 2704)
+    driver = reader - (768 if direct else 1792)
     stage = driver - 768
 
     def enter(name, top, base):
@@ -589,11 +591,14 @@ def startup_driver_trace(s, before):
         return ("", dict(RIP=s[name + "_return"], RSP=top, RBP=base - 16,
                          RAX=code, CR3=s["pml4"]))
 
-    return [enter("initialize", driver, reader),
+    rows = [enter("initialize", driver, reader),
             enter("snapshot_probe", stage, driver), leave("snapshot_probe", stage, driver, 0xc000),
             enter("snapshot_negotiate", stage, driver), leave("snapshot_negotiate", stage, driver),
             enter("snapshot_activate", stage, driver), leave("snapshot_activate", stage, driver),
             leave("initialize", driver, reader)]
+    if direct:
+        return [enter("snapshot_begin", reader, before), *rows, leave("snapshot_begin", reader, before)]
+    return rows
 
 
 def snapshot_trace(s, short=False):
@@ -1659,6 +1664,23 @@ def check_trace(text, symbols, case, *, stack_page=None, board="pc"):
     return observed
 
 
+def check_disk_progress(case, board, words):
+    require(len(words) == 24, "incomplete disk progress")
+    if case in LOW_MEMORY:
+        require(words == [0] * 24, "disk started after memory refusal")
+        return
+    saved = {"pc": 0x8000005c, "q35": 0x80000060}[board]
+    require(words[:8] == [3688501078796288598, 1, 0x80002000, 0xc000, 0x107, 0x107, 0x79006e74, 32] and
+            words[8:11] == [1024, 1504, 8191 if case == SHORT else 8192] and
+            words[22:] == [7, saved], "disk initialization differs")
+    if case == SHORT:
+        require(words[11:22] == [0] * 9 + [255, 0], "short disk submitted a read")
+    else:
+        require(words[11:17] == [8192, 8192, 8191, 1, 8192, 8192] and
+                8192 <= words[17] <= 8192 * 1000000 and words[18:22] == [0, 513, 0, 1],
+                "virtio read progress or completion differs")
+
+
 def check_snapshot(case, state, cpu, symbols, record):
     require(case != MISSING or EXEC in symbols, "missing-init requires the exec profile")
     require(case != MISSING_VFS or IMPORT_COPY in symbols, "missing-vfs requires import + exec")
@@ -1786,6 +1808,7 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     terminal_commands += HANDOFF in symbols
     terminal_commands += 2 * (DESCRIPTOR in symbols)
     terminal_commands += (SNAPSHOT in symbols or SNAPSHOT_VIEWS in symbols)
+    terminal_commands += "snapshot_begin_entry" in symbols
     entered = case in USER_CASES
     anon_reads = (5 if entered else 2) if ANON in symbols else 0
     anon_reads += 4 * (CONTEXT_COPY in symbols) + 2 * (PAGES_LOADER in symbols)
@@ -1921,6 +1944,10 @@ def replay(row, qemu, kernel, symbols, output, board, case):
         import_observations(import_read, symbols, case)
         require(next(imported, None) is None, "unexpected import observations")
         activation = activation[:-4]
+    if "snapshot_begin_entry" in symbols:
+        reads = f"xp /24gx 0x{symbols['CTX']:x}"
+        check_disk_progress(case, board, physical_words(reads, monitor(activation[-1], reads)))
+        activation = activation[:-1]
     if (SNAPSHOT in symbols or SNAPSHOT_VIEWS in symbols):
         reads = f"xp /1gx 0x{symbols['CTX'] + 80:x}"
         expected = 0 if case in LOW_MEMORY else (8191 if case == SHORT else 8192)
@@ -2021,6 +2048,8 @@ def guest(qemu, kernel, symbols, output, board, case):
             monitor.physical(symbols["activation_state"], 4)
         if (SNAPSHOT in symbols or SNAPSHOT_VIEWS in symbols):
             monitor.physical(symbols["CTX"] + 80, 1)
+            if "snapshot_begin_entry" in symbols:
+                monitor.physical(symbols["CTX"], 24)
         if IMPORT_COPY in symbols:
             import_observations(monitor.physical, symbols, case)
         stack_page = None
@@ -2081,6 +2110,8 @@ def checked_symbols(build):
     descriptor = "descriptor_activation" in report
     snapshot = "snapshot_import" in report
     phased_snapshot = "snapshot_start" in report.get("snapshot_import", {})
+    direct_snapshot = "snapshot_direct" in report.get("snapshot_import", {})
+    require(not direct_snapshot or phased_snapshot, "direct reader requires staged startup")
     snapcall = report.get("boot_resources", {}).get("reads_snapshot", False)
     require(not phased_snapshot or snapcall, "split startup requires Snap-call")
     anon = "anon_stack" in report
@@ -2654,6 +2685,9 @@ def checked_symbols(build):
             observed = owner.contract.inspect_object(raw, phase)
             import disk_init_snapshot_start as stages
             terminal = stages.OBJECT if phased_snapshot else owner.contract.TERMINAL
+            if direct_snapshot:
+                import disk_init_snapshot_direct as direct_driver
+                terminal = direct_driver.OBJECT
             require(component["metadata_sha256"] == observed["metadata_sha256"] and
                     component["snapshot_sha256"] == terminal and
                     digest(build / "snapshot-import.o") == owner.contract.TERMINAL and
@@ -2798,7 +2832,10 @@ def checked_symbols(build):
         obj = build / "snapshot-import.o"
         component = report["snapshot_import"]
         prior = reader.private_binding(build / "native/036-named.o", obj, views=snapcall)
-        if phased_snapshot:
+        if direct_snapshot:
+            obj = build / "snapshot-direct.o"
+            symbols.update(direct_driver.bind(build, elf(kernel.read_bytes()), symbols, component))
+        elif phased_snapshot:
             obj = build / "snapshot-start.o"
             symbols.update(stages.bind(build, elf(kernel.read_bytes()), symbols, component))
         require(component["source_sha256"] == sha256(reader.source(snapcall)).hexdigest() and

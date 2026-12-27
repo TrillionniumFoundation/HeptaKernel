@@ -1455,6 +1455,49 @@ def controls(args):
                     with self.assertRaises(ValueError):
                         guest.check_trace(changed, self.symbols, "dynamic")
 
+        def test_snapshot_direct(self):
+            s = self.symbols
+            if "snapshot_begin_entry" not in s:
+                return
+            import disk_init_snapshot_direct as driver
+            component = guest.strict_json((args.build / "report.json").read_bytes())["snapshot_import"]
+            linked = {key: value for key, value in s.items() if key in self.image["symbols"]}
+            sites = driver.bind(args.build, self.image, linked, component)
+            self.assertEqual(sites, {key: s[key] for key in sites})
+            for key in driver.evidence():
+                wrong = deepcopy(component)
+                wrong["snapshot_direct"][key] = "0" * 64
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    driver.bind(args.build, self.image, linked, wrong)
+            for key, address in sites.items():
+                image = deepcopy(self.image)
+                section = image["sections"][".text"]
+                body = bytearray(section["data"])
+                body[address - section["address"] - int(key.endswith("_return"))] ^= 1
+                section["data"] = bytes(body)
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    driver.bind(args.build, image, linked, component)
+            for board in ("pc", "q35"):
+                for case in ("exit", guest.SHORT, *guest.LOW_MEMORY):
+                    journal = (args.output / (board + "-" + case) / "qmp.jsonl").read_bytes()
+                    rows = [guest.strict_json(line) for line in journal.splitlines()]
+                    cmd = f"xp /24gx 0x{s['CTX']:x}"
+                    reply, = [rows[i + 1]["value"]["return"] for i, row in enumerate(rows)
+                              if row["value"].get("arguments", {}).get("command-line") == cmd]
+                    words = guest.physical_words(cmd, reply)
+                    guest.check_disk_progress(case, board, words)
+                    for i in range(len(words)):
+                        changed = list(words)
+                        changed[i] ^= 1 << 63
+                        with self.subTest(board=board, case=case, word=i), self.assertRaises(ValueError):
+                            guest.check_disk_progress(case, board, changed)
+                    if case == "exit":
+                        for polls in (8191, 8192 * 1000000 + 1):
+                            changed = list(words)
+                            changed[17] = polls
+                            with self.assertRaises(ValueError):
+                                guest.check_disk_progress(case, board, changed)
+
         def test_snapshot_import(self):
             if not self.snapshot:
                 return
