@@ -3,10 +3,9 @@
 """Check ordered mask imports for single-node migrate_pages."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
-import ctypes as C
 import itertools
 import json
-import mmap
+from tempfile import TemporaryDirectory
 from pathlib import Path
 import struct
 import subprocess
@@ -106,20 +105,24 @@ def host_checks(library):
 
 def linux_child(path):
     ns = create.sx.namespace(path)
-    linux = C.CDLL(None, use_errno=True)
-    linux.syscall.restype = C.c_long
-    with mmap.mmap(-1, 4096, flags=mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS) as page:
-        address = C.addressof(C.c_char.from_buffer(page))
+    # migrate_pages acts on the caller's entire address space. Do not let
+    # shared libraries and unrelated Python mappings become part of the test.
+    source = ROOT / "tests/fixtures/disk_init_migrate_oracle.S"
+    with TemporaryDirectory(dir=path.resolve().parent) as tmp:
+        exe = Path(tmp) / "migrate"
+        subprocess.run(["cc", "-nostdlib", "-static", "-no-pie", "-Wl,-z,noexecstack",
+                        f"-Wl,--section-start=.probe={BASE:#x}", source, "-o", exe], check=True)
+        with subprocess.Popen([exe], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as child:
+            def call(args, data):
+                child.stdin.write(struct.pack("<4Q", *args) + data)
+                child.stdin.flush()
+                result, = struct.unpack("<q", child.stdout.read(8))
+                return result, child.stdout.read(4096)
 
-        def call(args, data):
-            page[:] = data
-            raw = [C.c_ulong(address + a - BASE if i >= 2 and BASE <= a < BASE + 4096 else a)
-                   for i, a in enumerate(args)]
-            result = linux.syscall(MIGRATE, *raw)
-            return (-C.get_errno() if result == -1 else result), page[:]
-
-        for vector in vectors():
-            verify(ns, *vector, linux=call)
+            for vector in vectors():
+                verify(ns, *vector, linux=call)
+            child.stdin.close()
+            require(child.stdout.read() == b"" and child.wait(timeout=5) == 0, "Linux reference exit")
     print(json.dumps(ns.calls))
 
 
