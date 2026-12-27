@@ -1,0 +1,46 @@
+fn f96(base:u64,turn:u64,total:u64,stop:bool) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,turn:u64,total:u64,stop:bool)
+  low:u64 = const() {"value":0}
+  bit:u64 = const() {"value":1}
+  parent:u64 = call(base,low) {"function":"load64"}
+  waiting:u64 = bit.and(parent,bit)
+  parked:bool = compare.eq(waiting,bit)
+  closing:bool = bool.and(stop,parked)
+  branch closing inspect(base,turn,total,parked) normal(base,turn,total)
+block normal(rows:u64,count:u64,goal:u64)
+  current:u64 = call(rows,count,goal) {"function":"f67"}
+  ret(current)
+block inspect(queue:u64,n:u64,budget:u64,sleeping:bool)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  packet_at:u64 = const() {"value":512}
+  result_at:u64 = const() {"value":888}
+  kind_at:u64 = const() {"value":2512}
+  phase_at:u64 = const() {"value":2552}
+  waited:u64 = const() {"value":1179997272}
+  limit:u64 = int.mul.wrap(budget,three)
+  target:u64 = int.sub.wrap(limit,two)
+  here:bool = compare.eq(n,target)
+  kind:u64 = call(queue,kind_at) {"function":"load64"}
+  phase:u64 = call(queue,phase_at) {"function":"load64"}
+  result:u64 = call(queue,result_at) {"function":"load64"}
+  pending:bool = compare.eq(result,zero)
+  blocked:bool = compare.eq(kind,waited)
+  first:bool = compare.eq(phase,one)
+  where:bool = bool.and(here,first)
+  status:bool = bool.and(blocked,pending)
+  eligible:bool = bool.and(where,status)
+  branch eligible admit(queue,n,budget,sleeping,packet_at) fail()
+block admit(tasks:u64,step:u64,rounds:u64,held:bool,offset:u64)
+  nil:u64 = const() {"value":0}
+  owner:u64 = call(tasks,step,rounds,held) {"function":"f84"}
+  packet:u64 = int.add.wrap(tasks,offset)
+  valid:bool = call(packet,tasks,rounds,step) {"function":"f92"}
+  accepted:u64 = select(valid,owner,nil)
+  ret(accepted)
+block fail()
+  error:u64 = const() {"value":0}
+  ret(error)
+end
