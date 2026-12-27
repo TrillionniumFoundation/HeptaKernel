@@ -2599,6 +2599,10 @@ def checked_symbols(build):
             and report.get("file_operations", {}).get("profile") == "msg_key"):
         # Preserve the callback boundary over a Q35 instruction budget refill.
         symbols["_trace_one_instruction"] = ("getpid-exit",)
+    if ("fault_gate" in report and "direct_target" not in report.get("trap_stubs", {})
+            and report.get("file_operations", {}).get("profile") == "shm_segment"):
+        # Preserve the callback boundary over a PC instruction budget refill.
+        symbols["_trace_one_instruction"] = ("exit",)
     return kernel, report, symbols
 
 
