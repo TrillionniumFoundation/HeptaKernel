@@ -149,7 +149,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "socket_messages": (696, 500),
                "socket_options": (1602, 1426),
                "socket_stat": (646, 34),
-               "socket_vectors": (492, 178)}
+               "socket_vectors": (492, 178),
+               "socket_batch": (434, 166)}
 
 
 def extra_programs(selection):

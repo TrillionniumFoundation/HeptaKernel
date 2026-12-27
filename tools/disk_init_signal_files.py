@@ -500,6 +500,12 @@ OBJECTS = {
                     "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
                     "5936574aa79899d09459027cc1bbd20276bccf964b72ae33d81b07648af57ff1",
                     "ebfa85bf7c2a285192f3d4698093ad0d5f80d4e9de66a3ccc3b377926432662b"),
+    "socket_batch": ("e268182dc7e2aefedb40d5a85bbcdee47dd967bcf6a134d21af05a29c4b61331",
+                    "9ebdbfa49d1e1bd74ad398fbf28e78caff55811a6ef9d97419a87e5c9739b284",
+                    "c1a4ee4d86f28e2008ddca47ff4f8fa4edae94da124d587d82302489093c953f",
+                    "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
+                    "5936574aa79899d09459027cc1bbd20276bccf964b72ae33d81b07648af57ff1",
+                    "7e0b6fbcbc6628b740a3e3667cfb89b0cef00d2fe6f93c6ead0cc171dd95f78b"),
 }
 
 
@@ -847,6 +853,9 @@ def source(profile="mknod"):
     if stage >= 112:
         import build_disk_init_socket_vectors as socket_vectors
         pair = socket_vectors.augment(*pair)
+    if stage >= 113:
+        import build_disk_init_socket_batch as socket_batch
+        pair = socket_batch.augment(*pair)
     if stage >= 55:
         original = b"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\n"
         dense = b"hia-asm.v1 hepta.hia.program.edge.v1 selfhost_elf\n"
