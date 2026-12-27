@@ -87,6 +87,9 @@ PROFILES = {
     "framevector": ("compatibility/hia-framevector/toolchain-lock.json", "tools/hia_framevector_overlay.py",
                     "src/disk_init_callback_ingress.hepta",
                     "b4b29b29f7da134afbcbe556ba55c0d860ba088635068928e30843bbded69f83"),
+    "bootview": ("compatibility/hia-bootview/toolchain-lock.json", "tools/hia_bootview_overlay.py",
+                    "src/disk_init_boot_view.hepta",
+                    "085ac36f004335194fd03e4a7a6479330dcc8e9e7e574b254cf337e85d6561f3"),
     "bootdata": ("compatibility/hia-bootdata/toolchain-lock.json", "tools/hia_bootdata_overlay.py",
                     "src/disk_init_bootdata.hepta",
                     "a92dc2a2d84ef0fbc41b53af7ad1504395f2eac9355d1f40f2a8c8dad69c7222"),
@@ -221,6 +224,12 @@ BOOTDATA_INPUTS = {
     "tools/hia_bootdata_overlay.py": "1cc88465fec08db0f80e0aa3ec8aefcc850130fcd876a90cb9e7a6c82447f262",
     "src/disk_init_bootdata.hepta": "906c064586068d056b042c2f192b839fcb4527abc67434659d63c0f5943ed1e3",
 }
+BOOTVIEW_INPUTS = {
+    **BOOTROOT_INPUTS,
+    "compatibility/hia-bootview/toolchain-lock.json": "e631d503468b2364830a1597fc44076989d276fed510e90e26fb5de65b3d4654",
+    "tools/hia_bootview_overlay.py": "03378245304cfbf651bc4a021bf18e297d1bbce5845e584db724b6319e3ffe85",
+    "src/disk_init_boot_view.hepta": "c8239ab7e5fe58fe710b07ca9eac87b760f542b095eb9c22687a070c95d77089",
+}
 PIPELINE_INPUTS = {
     "compatibility/hia-pipeline/toolchain-lock.json": "8aaa6ee0cac9e3a5761d755e05b6a4b14855fbdd888643233757f40256e42dfb",
     "tools/hia_pipeline_overlay.py": "752be07f3a79d2f77263623cfb39ba69513e0c884b3d0fb5a3a0565db0f2e0c3",
@@ -306,7 +315,7 @@ def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loa
            with_snapcall=False, with_launchcall=False, with_framecall=False, with_readycall=False, with_admitcall=False, with_entrycall=False,
            with_imagecall=False, with_earlycall=False, with_pipeline=False, with_bootflow=False,
            with_faultcall=False, with_ingresscall=False, with_bootvector=False, with_framevector=False, with_stopvector=False, with_framepair=False, with_bootpair=False, with_haltframe=False,
-           with_haltstop=False, with_boottail=False, with_frametail=False, with_faultgate=False, with_captureview=False, with_bootroot=False, with_start32=False, with_trapbank=False, with_bootdata=False):
+           with_haltstop=False, with_boottail=False, with_frametail=False, with_faultgate=False, with_captureview=False, with_bootroot=False, with_start32=False, with_trapbank=False, with_bootdata=False, with_bootview=False):
     manifest = json.loads(checked(MANIFEST, MANIFEST_SHA))
     if with_timer:
         manifest["kernel"].update(TIMER_INPUTS)
@@ -344,6 +353,8 @@ def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loa
         manifest["kernel"].update(STOPVECTOR_INPUTS)
     if with_framevector:
         manifest["kernel"].update(FRAMEVECTOR_INPUTS)
+    if with_bootview:
+        manifest["kernel"].update(BOOTVIEW_INPUTS)
     if with_bootdata:
         manifest["kernel"].update(BOOTDATA_INPUTS)
     if with_trapbank:
@@ -395,6 +406,7 @@ def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loa
                 or (name == "haltframe" and not with_haltframe)
                 or (name == "framepair" and not with_framepair)
                 or (name == "framevector" and not with_framevector)
+                or (name == "bootview" and not with_bootview)
                 or (name == "bootdata" and not with_bootdata)
                 or (name == "trapbank" and not with_trapbank)
                 or (name == "start32" and not with_start32)
@@ -512,7 +524,7 @@ def restore(root, kernel_compiler, output, verify=False, *, with_timer=False, wi
            with_snapcall=False, with_launchcall=False, with_framecall=False, with_readycall=False, with_admitcall=False, with_entrycall=False,
            with_imagecall=False, with_earlycall=False, with_pipeline=False, with_bootflow=False,
            with_faultcall=False, with_ingresscall=False, with_bootvector=False, with_framevector=False, with_stopvector=False, with_framepair=False, with_bootpair=False, with_haltframe=False,
-           with_haltstop=False, with_boottail=False, with_frametail=False, with_faultgate=False, with_captureview=False, with_bootroot=False, with_start32=False, with_trapbank=False, with_bootdata=False):
+           with_haltstop=False, with_boottail=False, with_frametail=False, with_faultgate=False, with_captureview=False, with_bootroot=False, with_start32=False, with_trapbank=False, with_bootdata=False, with_bootview=False):
     require(not output.is_symlink(), "linked compiler root")
     output = output.resolve()
     options = dict(with_timer=with_timer, with_anon=with_anon, with_loader=with_loader,
@@ -527,7 +539,8 @@ def restore(root, kernel_compiler, output, verify=False, *, with_timer=False, wi
                    with_bootroot=with_bootroot,
                    with_start32=with_start32,
                    with_trapbank=with_trapbank,
-                   with_bootdata=with_bootdata)
+                   with_bootdata=with_bootdata,
+                   with_bootview=with_bootview)
     files, producer, locks = inputs(root, kernel_compiler, **options)
     if not verify:
         if output.exists():
@@ -579,6 +592,7 @@ if __name__ == "__main__":
     parser.add_argument("--with-haltframe", action="store_true", help="also reproduce the callback halt terminator")
     parser.add_argument("--with-framepair", action="store_true", help="also reproduce the paired callback result ABI")
     parser.add_argument("--with-framevector", action="store_true", help="also reproduce the callback view vector ABI")
+    parser.add_argument("--with-bootview", action="store_true", help="also reproduce the resident boot view compiler")
     parser.add_argument("--with-bootdata", action="store_true", help="also reproduce the data-only image layout compiler")
     parser.add_argument("--with-trapbank", action="store_true", help="also reproduce the relocatable exception vector compiler")
     parser.add_argument("--with-start32", action="store_true", help="also reproduce the 32-bit Multiboot entry compiler")
@@ -612,4 +626,5 @@ if __name__ == "__main__":
                               with_bootroot=args.with_bootroot,
                               with_start32=args.with_start32,
                               with_trapbank=args.with_trapbank,
-                              with_bootdata=args.with_bootdata), sort_keys=True))
+                              with_bootdata=args.with_bootdata,
+                              with_bootview=args.with_bootview), sort_keys=True))
