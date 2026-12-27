@@ -19,10 +19,31 @@ import test_pmm_multi_arena as arena
 import test_pmm_multi_init as discover
 
 
-def suite(output, compiler):
+def suite(output, compiler, block12_compiler=None):
     _, previous, _ = inputs(output)
     paths = pmm.compile_providers(output, compiler, [previous[i] for i in pmm.SLOTS])
-    common = ("cc", "-shared", "-nostdlib", "-Wl,-z,defs,-z,noexecstack,-Bsymbolic")
+    expected_pins = pmm.OBJECTS
+    comparison = {}
+    if block12_compiler is not None:
+        import disk_init_block12 as blocks
+        prior = paths
+        paths = blocks.compile_pmm(output, block12_compiler, prior)
+        expected_pins = blocks.pmm_objects()
+        for kind, old, obj in zip(blocks.PMM, prior, paths, strict=True):
+            raw = blocks.checked_object(output, {"block12_pmm": blocks.pmm_evidence()}, kind)
+            proof = blocks.compare(old.read_bytes(), raw, kind)
+            require(proof == json.loads(obj.with_suffix(".json").read_bytes()), "unstable PMM proof")
+            comparison[kind] = {key: value for key, value in proof.items() if key != "frames"}
+            text = blocks.frames.elf(raw)["sections"][".text"]
+            for off in (7, 46, text["size"] - 1):
+                changed = bytearray(raw)
+                changed[text["offset"] + off] ^= 1
+                try:
+                    blocks.compare(old.read_bytes(), bytes(changed), kind)
+                except (ValueError, AssertionError):
+                    continue
+                raise AssertionError(f"{kind} changed instruction accepted at {off}")
+    common = ("ld", "-shared", "-nostdlib", "-z", "defs", "-z", "noexecstack", "-Bsymbolic")
     library = output / "pmm.so"
     run(*common, *paths, "-o", library)
     module = C.CDLL(str(library))
@@ -49,7 +70,7 @@ def suite(output, compiler):
     libraries = []
     for i in (1, 2):
         path = output / (pmm.KINDS[i] + ".so")
-        run(*common, paths[i], "-Wl,--defsym,f0=" + pmm.SYMBOLS[i], "-o", path)
+        run(*common, paths[i], "--defsym=f0=" + pmm.SYMBOLS[i], "-o", path)
         handle = C.CDLL(str(path))
         require(C.cast(handle.f0, C.c_void_p).value == C.cast(getattr(handle, pmm.SYMBOLS[i]), C.c_void_p).value,
                 "provider alias differs")
@@ -57,14 +78,19 @@ def suite(output, compiler):
     discovery = discover.model_suite(*libraries)
     allocation = arena.run_model(libraries[1])
     guards = [discover.guarded_suite(libraries[0]), arena.run_guards(libraries[1])]
-    require(tuple(map(digest, paths)) == pmm.OBJECTS and digest(compiler) == pmm.wide.COMPILER,
+    require(tuple(map(digest, paths)) == expected_pins and digest(compiler) == pmm.wide.COMPILER,
             "PMM inputs changed")
-    return dict(status="PASS", coordinator_calls=calls, successful_publications=successes,
+    if block12_compiler is not None:
+        require(digest(block12_compiler) == blocks.COMPILER and tuple(map(digest, prior)) == pmm.OBJECTS,
+                "PMM compiler or reference changed")
+    return dict(**({"block12_pmm": comparison} if comparison else {}), status="PASS", coordinator_calls=calls, successful_publications=successes,
                 lifetime_calls=transitions, discovery=discovery, allocation=allocation, guards=guards)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--compact12-compiler", required=True, type=Path)
+    parser.add_argument("--block12-compiler", type=Path)
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        print(json.dumps(suite(Path(tmp), parser.parse_args().compact12_compiler), sort_keys=True))
+        print(json.dumps(suite(Path(tmp), args.compact12_compiler, args.block12_compiler), sort_keys=True))
