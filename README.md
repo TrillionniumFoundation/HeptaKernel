@@ -40,9 +40,13 @@ retired while the new lifetime uses a separate registration. This fixed BSP
 CPL0 fixture retains its own qualification.
 
 A new HIA callback-completion owner has passed 274 native calls and 385
-separate original-provider reference calls. Its linked runtime103 regression
-and the additive runtime104 user-access deactivation remain separate active
-integration work; they contribute no credit to the runtime102 matrix above.
+separate original-provider reference calls. Its linked runtime103 image now
+passes four actual PC/Q35 boots with 204 completion calls, 202 user returns
+and two terminal publications, followed by independent saved replay and
+55 image/report/trace refusals. The [source publication and measured result](validation/callback-complete-v1-runtime-20261227/SOURCE_PUBLICATION.md)
+record the complete raw archive's transfer status. The broader runtime103
+matrix and additive runtime104 user-access deactivation retain separate
+qualification; they contribute no credit to the runtime102 matrix above.
 
 See the [current progress and remaining work](docs/full-hia-rewrite-progress-20261227-a51f.md)
 and [exact 83-target evidence snapshot](validation/runtime102-frontier-20261227-a51f/snapshot-v3.json).

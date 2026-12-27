@@ -24,8 +24,13 @@ inverse checks all remaining caller bytes.
 The component completed 274 new-owner calls: 35 normal outcomes, 163 terminal
 outcomes, 24 bridge errors and 52 refusals. A separate comparison uses 222 cases
 and 385 original-provider calls. Full 4 KiB pages, compiler outputs and native
-text are retained. Linked runtime103 regressions and the additive runtime104
-exit-deactivation owner have their own integration campaigns and attribution.
+text are retained. Its linked runtime103 image has now passed four PC/Q35
+boots: 204 completion calls, 202 user returns and two terminal publications.
+Fresh-process replay, 28 image/report refusals and 27 trace refusals also pass.
+The [source publication](../validation/callback-complete-v1-runtime-20261227/SOURCE_PUBLICATION.md)
+records the original summary and the full raw archive's transfer status.
+The full 34-case matrix and additive runtime104 exit-deactivation owner have
+their own integration campaigns and attribution.
 
 The [v8 task-lifetime campaign](../validation/native-owner-task-generation-v8-20261227/README.md)
 runs native frame construction, actual IRQ/IRET handoff, second retirement and
