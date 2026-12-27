@@ -1,0 +1,54 @@
+  tree_attr_nr:u64 = const() {"value":467}
+  extended_tree:bool = compare.eq(n,tree_attr_nr)
+  open_reference:bool = bool.or(tree_call,extended_tree)
+  claim:bool = bool.or(ordinary_request,open_reference)
+
+  tree_attr_nr:u64 = const() {"value":467}
+  with_attrs:bool = compare.eq(n,tree_attr_nr)
+  branch with_attrs tree_arguments(u,c,arg) tree_original(u,c,n,cmd,ram,take,root_selected,root_at,tree,arg)
+block tree_arguments(ta_u:mutbuf,ta_c:mutbuf,ta_p:u64)
+  ta_r10:usize = const() {"value":79200}
+  ta_r8:usize = const() {"value":79184}
+  ta_attr:u64 = call(ta_c,ta_r10) {"function":"uc_frame_read_frame"}
+  ta_size:u64 = call(ta_c,ta_r8) {"function":"uc_frame_read_frame"}
+  ta_zero:u64 = const() {"value":0}
+  ta_empty:bool = compare.eq(ta_attr,ta_zero)
+  ta_nonzero:bool = compare.ne(ta_size,ta_zero)
+  ta_invalid:bool = bool.and(ta_empty,ta_nonzero)
+  ta_einval:u64 = const() {"value":18446744073709551594}
+  branch ta_invalid error(ta_einval) tree_open(ta_u,ta_c,ta_p)
+block tree_original(t0_u:mutbuf,t0_c:mutbuf,t0_n:u64,t0_k:u64,t0_m:bool,t0_t:bool,t0_ro:bool,t0_at:bool,t0_tr:bool,t0_p:u64)
+  branch t0_tr tree_open(t0_u,t0_c,t0_p) root_select(t0_u,t0_c,t0_n,t0_k,t0_m,t0_t,t0_ro,t0_at)
+
+  to_clone:u64 = const() {"value":3}
+  to_copy:u64 = bit.and(to_flags,to_clone)
+  to_zero:u64 = const() {"value":0}
+  to_cloning:bool = compare.ne(to_copy,to_zero)
+
+block root_allocate(ra_u:mutbuf,ra_c:mutbuf,ra_f:u64,ra_t:bool)
+  ra_num:usize = const() {"value":79136}
+  ra_raw:u64 = call(ra_c,ra_num) {"function":"uc_frame_read_frame"}
+  ra_low:u64 = const() {"value":4294967295}
+  ra_nr:u64 = bit.and(ra_raw,ra_low)
+  ra_call:u64 = const() {"value":467}
+  ra_new:bool = compare.eq(ra_nr,ra_call)
+  ra_r10:usize = const() {"value":79200}
+  ra_pointer:u64 = call(ra_c,ra_r10) {"function":"uc_frame_read_frame"}
+  ra_zero:u64 = const() {"value":0}
+  ra_present:bool = compare.ne(ra_pointer,ra_zero)
+  ra_check:bool = bool.and(ra_new,ra_present)
+  branch ra_check tree_attribute_size(ra_c) root_commit(ra_u,ra_c,ra_f,ra_t)
+block tree_attribute_size(tz_c:mutbuf)
+  tz_at:usize = const() {"value":79184}
+  tz_size:u64 = call(tz_c,tz_at) {"function":"uc_frame_read_frame"}
+  tz_min:u64 = const() {"value":32}
+  tz_max:u64 = const() {"value":4096}
+  tz_short:bool = compare.lt(tz_size,tz_min)
+  tz_long:bool = compare.lt(tz_max,tz_size)
+  tz_einval:u64 = const() {"value":18446744073709551594}
+  tz_e2big:u64 = const() {"value":18446744073709551609}
+  tz_eperm:u64 = const() {"value":18446744073709551615}
+  tz_gate:u64 = select(tz_long,tz_e2big,tz_eperm)
+  tz_result:u64 = select(tz_short,tz_einval,tz_gate)
+  ret(tz_result)
+block root_commit(ro_page:mutbuf,ro_ctx:mutbuf,ro_bits:u64,ro_path:bool)

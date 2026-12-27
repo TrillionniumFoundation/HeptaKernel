@@ -44,7 +44,8 @@ def selector_checks(library, *, extra=frozenset(), metadata_only=frozenset()):
                                     metadata_only=metadata_only | {TREE})
 
 
-def open_tree(ns, name, flags, rc, *, slot=0, fd=CWD, ptr=BASE + 17, libc=None, actual=None):
+def open_tree(ns, name, flags, rc, *, slot=0, fd=CWD, ptr=BASE + 17, libc=None, actual=None,
+              number=TREE, attr=0, size=0):
     page, ctx = bytearray(frames.PAGE), bytearray(ns.ctx)
     if name is None:
         ptr = 0
@@ -52,7 +53,11 @@ def open_tree(ns, name, flags, rc, *, slot=0, fd=CWD, ptr=BASE + 17, libc=None, 
         index = ptr - BASE
         page[index:index + len(name) + 1] = name + b"\0"
         require(len(page) == 4096, "path test exceeded page")
-    args = TAG | fd, ptr, TAG | flags, MASK
+    args = ((TAG | fd, ptr, TAG | flags, MASK) if number == TREE else
+            (TAG | fd, ptr, TAG | flags, attr, size))
+    if attr:
+        require(attr == BASE + 256, "attribute address")
+        page[256:288] = bytes(32)
     if rc >= 0:
         graph = create.GRAPH
         struct.pack_into("<4Q", ctx, graph + 32 * rc, 1, rc + 1, 1, 0)
@@ -69,15 +74,17 @@ def open_tree(ns, name, flags, rc, *, slot=0, fd=CWD, ptr=BASE + 17, libc=None, 
         ctx[119696 + 704 * slot:120400 + 704 * slot] = bytes(704)
         struct.pack_into("<Q", ctx, 122128 + slot * 8, 0)
         ctx[122744 + slot] = 0
-    sem.frame_check(ns, TREE, args, page, page, ctx, rc)
+    sem.frame_check(ns, number, args, page, page, ctx, rc)
     if libc:
         path = name if name != b"/" else os.getcwdb()
         value = C.create_string_buffer(path) if name is not None else None
         address = C.addressof(value) if value is not None else 0
         selected = actual if actual is not None else fd
-        got = sem.syscall(libc, TREE, TAG | selected, address, TAG | flags)
+        attributes = C.create_string_buffer(4096) if attr else None
+        extra = () if number == TREE else (C.addressof(attributes) if attr else 0, size)
+        got = sem.syscall(libc, number, TAG | selected, address, TAG | flags, *extra)
         require(got >= 0 if rc >= 0 else got == rc,
-                f"Linux open_tree {fd} {name} {flags} got {got} expected {rc}")
+                f"Linux tree syscall {number} fd {fd} {name} {flags} got {got} expected {rc}")
         if got >= 0:
             return libc, got
     return None
