@@ -1,0 +1,298 @@
+fn fanotify_marker(tag:u64) -> (bool) effects() entry(start)
+block start(tag:u64)
+  base:u64 = const() {"value":1509949440}
+  ready:u64 = const() {"value":1509949492}
+  empty:bool = compare.eq(tag,base)
+  pending:bool = compare.eq(tag,ready)
+  listener:bool = bool.or(empty,pending)
+  ret(listener)
+end
+
+  left_ino:bool = call(tag) {"function":"inotify_marker"}
+  left_fan:bool = call(tag) {"function":"fanotify_marker"}
+  left:bool = bool.or(left_ino,left_fan)
+
+  fan:bool = call(tag) {"function":"fanotify_marker"}
+  group:bool = bool.or(listener,fan)
+  watching:bool = bool.and(regular,group)
+  fan_header:usize = const() {"value":16}
+  fan_record:usize = int.add.wrap(slot,fan_header)
+  tracking:usize = select(fan,fan_record,slot)
+  branch watching verify(tc,id,te,tracking,marker,generation,tb,fan) ignore()
+block verify(vc:mutbuf,vi:u64,ve:u64,vs:usize,vm:usize,vg:usize,vb:u64,vf:bool)
+
+  branch send choose(vc,vs,vm,wd,ve,mask_at,once,vf,vi) ignore()
+block choose(xc:mutbuf,xs:usize,xm:usize,xw:u64,xe:u64,xa:usize,xo:bool,xf:bool,xi:u64)
+  branch xf fan_event(xc,xs,xm,xe,xi) publish(xc,xs,xm,xw,xe,xa,xo)
+block fan_event(fc:mutbuf,fs:usize,fm:usize,fe:u64,fi:u64)
+  offset:usize = const() {"value":48}
+  stride_f:usize = const() {"value":8}
+  meta:usize = int.add.wrap(fs,offset)
+  events_at:usize = int.add.wrap(meta,stride_f)
+  actor_at:usize = int.add.wrap(events_at,stride_f)
+  fid_at:usize = int.add.wrap(actor_at,stride_f)
+  bytes_at:usize = int.add.wrap(fid_at,stride_f)
+  handle_at:usize = int.add.wrap(bytes_at,stride_f)
+  suffix_at:usize = int.add.wrap(handle_at,stride_f)
+  ready:u64 = const() {"value":1509949492}
+  prior_tag:u64 = call(fc,fm) {"function":"uc_frame_read_frame"}
+  prior_mask:u64 = call(fc,events_at) {"function":"uc_frame_read_frame"}
+  pending:bool = compare.eq(prior_tag,ready)
+  sum:u64 = bit.or(prior_mask,fe)
+  merged:u64 = select(pending,sum,fe)
+  prefix:u64 = const() {"value":6755412325957684}
+  actor:u64 = const() {"value":8589934591}
+  info:u64 = const() {"value":4296802305}
+  length:u64 = const() {"value":34359738368}
+  fid_type:u64 = const() {"value":1}
+  shift:u64 = const() {"value":32}
+  high:u64 = int.shl.checked(fi,shift)
+  fid:u64 = bit.or(high,fid_type)
+  suffix:u64 = const() {"value":0}
+  w0:u32 = call(fc,meta,prefix) {"function":"uc_frame_write_word"}
+  w1:u32 = call(fc,events_at,merged) {"function":"uc_frame_write_word"}
+  w2:u32 = call(fc,actor_at,actor) {"function":"uc_frame_write_word"}
+  w3:u32 = call(fc,fid_at,info) {"function":"uc_frame_write_word"}
+  w4:u32 = call(fc,bytes_at,length) {"function":"uc_frame_write_word"}
+  w5:u32 = call(fc,handle_at,fid) {"function":"uc_frame_write_word"}
+  w6:u32 = call(fc,suffix_at,suffix) {"function":"uc_frame_write_word"}
+  emit:u32 = call(fc,fm,ready) {"function":"uc_frame_write_word"}
+  ret(suffix)
+
+  inotify:bool = bool.or(a,b)
+  mark_nr:u64 = const() {"value":301}
+  fan:bool = compare.eq(n,mark_nr)
+  active:bool = bool.or(inotify,fan)
+  ret(active)
+end
+fn watch_change(
+
+  mark_nr:u64 = const() {"value":301}
+  fan:bool = compare.eq(n,mark_nr)
+  branch fan mark(u,c,fd,watch,d) original(u,c,fd,watch,b,mask,deleting,allowed)
+block mark(fu:mutbuf,fc:mutbuf,fd0:u64,flags:u64,events:u64)
+  marked:u64 = call(fu,fc,fd0,flags,events) {"function":"fanotify_mark"}
+  ret(marked)
+block original(ou:mutbuf,oc:mutbuf,od:u64,ow:u64,ob:u64,om:u64,or0:bool,oa:bool)
+  branch oa lookup(ou,oc,od,ow,ob,om,or0) invalid()
+
+  fan_tag:u64 = const() {"value":1509949492}
+  pending:bool = compare.eq(tag,fan_tag)
+  prior_events:u64 = select(watch,queue,standard)
+  fallback:u64 = select(pending,input,prior_events)
+
+  branch fan fan_io(nt_u,nt_c,nt_n,nt_d,nt_i,nt_t) notify_queue(nt_u,nt_c,nt_n,nt_d,nt_i,nt_t,nt_a,nt_r)
+block fan_io(f_u:mutbuf,f_c:mutbuf,f_n:u64,f_d:u64,f_i:u64,f_t:u64)
+  f_read:u64 = const() {"value":0}
+  f_readv:u64 = const() {"value":19}
+  f_in:bool = compare.eq(f_n,f_read)
+  f_vector:bool = compare.eq(f_n,f_readv)
+  f_marker:u64 = const() {"value":1509949492}
+  f_ready:bool = compare.eq(f_t,f_marker)
+  branch f_in fan_read(f_u,f_c,f_d,f_i,f_ready) fan_other(f_c,f_n,f_vector)
+block fan_read(fr_u:mutbuf,fr_c:mutbuf,fr_d:u64,fr_i:u64,fr_ready:bool)
+  branch fr_ready fan_size(fr_u,fr_c,fr_i) fan_wait(fr_c,fr_d)
+block fan_size(fz_u:mutbuf,fz_c:mutbuf,fz_i:u64)
+  fz_rdx:usize = const() {"value":79176}
+  fz_count:u64 = call(fz_c,fz_rdx) {"function":"uc_frame_read_frame"}
+  fz_required:u64 = const() {"value":52}
+  fz_fits:bool = compare.le(fz_required,fz_count)
+  branch fz_fits fan_consume(fz_u,fz_c,fz_i,fz_required) invalid()
+block fan_consume(fq_u:mutbuf,fq_c:mutbuf,fq_i:u64,fq_len:u64)
+  fq_rsi:usize = const() {"value":79168}
+  fq_ptr:u64 = call(fq_c,fq_rsi) {"function":"uc_frame_read_frame"}
+  fq_base:u64 = const() {"value":6291456}
+  fq_last:u64 = const() {"value":4044}
+  fq_relative:u64 = int.sub.wrap(fq_ptr,fq_base)
+  fq_safe:bool = compare.le(fq_relative,fq_last)
+  fq_at:usize = int.cast(fq_relative) {"mode":"wrap"}
+  fq_base_tag:u64 = const() {"value":1509949440}
+  fq_clear:u32 = call(fq_c,fq_i,fq_base_tag) {"function":"pipe_update"}
+  branch fq_safe fan_copy(fq_u,fq_c,fq_i,fq_at,fq_len) fault()
+block fan_copy(fp_u:mutbuf,fp_c:mutbuf,fp_i:u64,fp_at:usize,fp_len:u64)
+  fp_storage:usize = call(fp_i) {"function":"epoll_storage"}
+  fp_offset:usize = const() {"value":64}
+  fp_src:usize = int.add.wrap(fp_storage,fp_offset)
+  fp_direction:bool = const() {"value":true}
+  fp_zero:u64 = const() {"value":0}
+  fp_rc:u64 = call(fp_u,fp_c,fp_at,fp_src,fp_zero,fp_len,fp_direction) {"function":"pipe_copy"}
+  ret(fp_rc)
+
+fn fanotify_mark(u:mutbuf,c:mutbuf,fd:u64,flags:u64,mask:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,fd:u64,flags:u64,mask:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  low:u64 = const() {"value":3}
+  op:u64 = bit.and(flags,low)
+  add:bool = compare.eq(op,one)
+  remove:bool = compare.eq(op,two)
+  action:bool = bool.or(add,remove)
+  flush_bit:u64 = const() {"value":128}
+  flush:bool = compare.eq(flags,flush_bit)
+  allowed:u64 = const() {"value":15}
+  selected:u64 = bit.and(flags,allowed)
+  basic:bool = compare.eq(selected,flags)
+  no:u64 = const() {"value":0}
+  nonempty:bool = compare.ne(mask,no)
+  enabled:bool = bool.and(action,basic)
+  regular:bool = bool.and(enabled,nonempty)
+  valid:bool = bool.or(regular,flush)
+  mount_flags:u64 = const() {"value":272}
+  needs_admin:u64 = bit.and(flags,mount_flags)
+  restricted:bool = compare.ne(needs_admin,no)
+  privileged:bool = bool.and(action,restricted)
+  branch valid lookup(u,c,fd,flags,mask,add,flush) other(privileged)
+block other(admin:bool)
+  permission:u64 = const() {"value":18446744073709551615}
+  bad_flags:u64 = const() {"value":18446744073709551594}
+  result:u64 = select(admin,permission,bad_flags)
+  ret(result)
+block lookup(lu:mutbuf,lc:mutbuf,ld:u64,lf:u64,lm:u64,la:bool,lx:bool)
+  inode:u64 = call(lc,ld) {"function":"seal_inode"}
+  last:u64 = const() {"value":2}
+  live:bool = compare.le(inode,last)
+  branch live group(lu,lc,inode,lf,lm,la,lx) badfd()
+block group(gu:mutbuf,gc:mutbuf,gi:u64,gf:u64,gm:u64,ga:bool,gx:bool)
+  tag:u64 = call(gc,gi) {"function":"event_tag"}
+  fan:bool = call(tag) {"function":"fanotify_marker"}
+  start_at:usize = call(gi) {"function":"epoll_storage"}
+  branch fan request(gu,gc,start_at,gf,gm,ga,gx) invalid()
+block request(ru:mutbuf,rc:mutbuf,rs:usize,rf:u64,rm:u64,ra:bool,rx:bool)
+  offset:usize = const() {"value":24}
+  at:usize = int.add.wrap(rs,offset)
+  empty:u64 = const() {"value":0}
+  branch rx clear(rc,at,empty) flags_check(ru,rc,rs,rf,rm,ra,at)
+block clear(hc:mutbuf,hp:usize,hz:u64)
+  cleared:u32 = call(hc,hp,hz) {"function":"uc_frame_write_word"}
+  ret(hz)
+block flags_check(qu:mutbuf,qc:mutbuf,qs:usize,qf:u64,qm:u64,qa:bool,qp:usize)
+  init:u64 = call(qc,qs) {"function":"uc_frame_read_frame"}
+  ident:u64 = const() {"value":7680}
+  kind:u64 = bit.and(init,ident)
+  fid:u64 = const() {"value":512}
+  by_fid:bool = compare.eq(kind,fid)
+  file_mask:u64 = const() {"value":59}
+  subset:u64 = bit.and(qm,file_mask)
+  events:bool = compare.eq(subset,qm)
+  supported:bool = bool.and(events,by_fid)
+  known_mask:u64 = const() {"value":1207967743}
+  visible:u64 = bit.and(qm,known_mask)
+  recognized:bool = compare.eq(visible,qm)
+  branch recognized choose(qu,qc,qf,qm,qa,qp,supported) invalid()
+block choose(cu:mutbuf,cc:mutbuf,cf:u64,cm:u64,ca:bool,cp:usize,cv:bool)
+  branch cv address(cu,cc,cf,cm,ca,cp) unsupported()
+block address(au:mutbuf,ac:mutbuf,af:u64,am:u64,aa:bool,ap:usize)
+  r10:usize = const() {"value":79200}
+  r8:usize = const() {"value":79184}
+  dword:u64 = call(ac,r10) {"function":"uc_frame_read_frame"}
+  ptr:u64 = call(ac,r8) {"function":"uc_frame_read_frame"}
+  low_word:u64 = const() {"value":4294967295}
+  directory:u64 = bit.and(dword,low_word)
+  nil:u64 = const() {"value":0}
+  direct:bool = compare.eq(ptr,nil)
+  branch direct handle(ac,af,am,aa,ap,directory) pathname(au,ac,af,am,aa,ap,directory,ptr)
+block handle(dc:mutbuf,df:u64,dm:u64,da:bool,dp:usize,dd:u64)
+  file:u64 = call(dc,dd) {"function":"seal_inode"}
+  limit:u64 = const() {"value":2}
+  opened:bool = compare.le(file,limit)
+  branch opened verify(dc,df,dm,da,dp,file) badfd()
+block pathname(pu:mutbuf,pc:mutbuf,pf:u64,pm:u64,pa:bool,pp:usize,pd:u64,pt:u64)
+  origin:u64 = const() {"value":6291456}
+  delta:u64 = int.sub.wrap(pt,origin)
+  page:u64 = const() {"value":4096}
+  inside:bool = compare.lt(delta,page)
+  index:usize = int.cast(delta) {"mode":"wrap"}
+  branch inside first(pu,pc,pf,pm,pa,pp,pd,pt,index) fault()
+block first(fu:mutbuf,fc:mutbuf,ff:u64,fm:u64,fa:bool,fp:usize,fd1:u64,ft:u64,fi:usize)
+  lead:u8 = buffer.load(fu,fi)
+  slash:u8 = const() {"value":47}
+  root:bool = compare.eq(lead,slash)
+  cwd:u64 = const() {"value":4294967196}
+  current:bool = compare.eq(fd1,cwd)
+  relative:bool = bool.or(current,root)
+  step:u64 = const() {"value":1}
+  trimmed:u64 = int.add.wrap(ft,step)
+  name:u64 = select(root,trimmed,ft)
+  branch relative resolve(fu,fc,ff,fm,fa,fp,name) dirfd(fc,fd1)
+block dirfd(tc:mutbuf,td:u64)
+  object:u64 = call(tc,td) {"function":"query_object"}
+  max:u64 = const() {"value":8}
+  min:u64 = const() {"value":1}
+  upper:bool = compare.le(object,max)
+  lower:bool = compare.le(min,object)
+  live_fd:bool = bool.and(lower,upper)
+  branch live_fd notdir() badfd()
+block resolve(su:mutbuf,sc:mutbuf,sf:u64,sm:u64,sa:bool,sp:usize,sn:u64)
+  target:u64 = call(su,sc,sn) {"function":"watch_path"}
+  count:u64 = const() {"value":2}
+  named:bool = compare.le(target,count)
+  branch named verify(sc,sf,sm,sa,sp,target) done(target)
+block verify(vc:mutbuf,vf:u64,vm:u64,va:bool,vp:usize,vi:u64)
+  onlydir:u64 = const() {"value":8}
+  option:u64 = bit.and(vf,onlydir)
+  force_dir:bool = compare.eq(option,onlydir)
+  marker:u64 = call(vc,vi) {"function":"event_tag"}
+  special:bool = call(marker) {"function":"event_special"}
+  mode_a:usize = const() {"value":119472}
+  mode_b:usize = const() {"value":119480}
+  first_id:u64 = const() {"value":1}
+  left:bool = compare.eq(vi,first_id)
+  mode_at:usize = select(left,mode_a,mode_b)
+  mode:u64 = call(vc,mode_at) {"function":"uc_frame_read_frame"}
+  link_mode:u64 = const() {"value":41471}
+  symbolic:bool = compare.eq(mode,link_mode)
+  skip:bool = bool.or(special,symbolic)
+  branch skip unsupported() file_check(vc,vm,va,vp,vi,force_dir)
+block file_check(kc:mutbuf,km:u64,ka:bool,kp:usize,ki:u64,kd:bool)
+  branch kd notdir() update(kc,km,ka,kp,ki)
+block update(wc:mutbuf,wm:u64,wa:bool,wp:usize,wi:u64)
+  width:usize = const() {"value":8}
+  inode_at:usize = int.add.wrap(wp,width)
+  generation_at:usize = int.add.wrap(inode_at,width)
+  data:usize = call(wi) {"function":"epoll_storage"}
+  header:usize = const() {"value":16}
+  stamp:usize = int.sub.wrap(data,header)
+  generation:u64 = call(wc,stamp) {"function":"uc_frame_read_frame"}
+  active:u64 = call(wc,wp) {"function":"uc_frame_read_frame"}
+  saved_inode:u64 = call(wc,inode_at) {"function":"uc_frame_read_frame"}
+  saved_gen:u64 = call(wc,generation_at) {"function":"uc_frame_read_frame"}
+  same:bool = compare.eq(wi,saved_inode)
+  fresh:bool = compare.eq(generation,saved_gen)
+  matches:bool = bool.and(same,fresh)
+  zero:u64 = const() {"value":0}
+  present:bool = compare.ne(active,zero)
+  exists:bool = bool.and(matches,present)
+  possible:bool = bool.or(wa,exists)
+  prior:u64 = select(exists,active,zero)
+  added:u64 = bit.or(prior,wm)
+  overlap:u64 = bit.and(prior,wm)
+  removed:u64 = int.sub.wrap(prior,overlap)
+  updated:u64 = select(wa,added,removed)
+  branch possible save(wc,wp,inode_at,generation_at,updated,wi,generation) missing()
+block save(bc:mutbuf,bp:usize,bi:usize,bg:usize,bm:u64,bt:u64,bv:u64)
+  write_mask:u32 = call(bc,bp,bm) {"function":"uc_frame_write_word"}
+  write_id:u32 = call(bc,bi,bt) {"function":"uc_frame_write_word"}
+  write_gen:u32 = call(bc,bg,bv) {"function":"uc_frame_write_word"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block done(value:u64)
+  ret(value)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block badfd()
+  ebadf:u64 = const() {"value":18446744073709551607}
+  ret(ebadf)
+block missing()
+  enoent:u64 = const() {"value":18446744073709551614}
+  ret(enoent)
+block notdir()
+  enotdir:u64 = const() {"value":18446744073709551596}
+  ret(enotdir)
+block unsupported()
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  ret(eopnotsupp)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
