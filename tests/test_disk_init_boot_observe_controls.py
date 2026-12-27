@@ -1485,14 +1485,22 @@ def controls(args):
                 ("dynamic", self.trace.replace(extra, "")),
             ]
             if self.snapcall:
-                offsets = [m.start() for m in guest.TRACE.finditer(self.trace, at)][:6]
+                stages = guest.startup_driver_trace(self.symbols, before)
+                offsets = [m.start() for m in guest.TRACE.finditer(self.trace, at)][:6 + len(stages)]
                 for first, last in zip(offsets, offsets[1:]):
                     changes.append(("dynamic", self.trace[:first] + self.trace[last:]))
                 for name, value in (("RDX", 0x5F0000), ("RCX", 256), ("CR3", 0x41F000)):
                     orig = f"{name}={value:016x}"
                     altered = f"{name}={value + 8:016x}"
                     changes.append(("dynamic", self.trace[:at] + self.trace[at:].replace(orig, altered, 1)))
-                for index in (3, 4):
+                for index, (_, record) in enumerate(stages, 2):
+                    first, last = offsets[index:index + 2]
+                    for register, value in record.items():
+                        token = f"{register}={value:016x}"
+                        altered = f"{register}={value ^ 1:016x}"
+                        changed = self.trace[first:last].replace(token, altered, 1)
+                        changes.append(("dynamic", self.trace[:first] + changed + self.trace[last:]))
+                for index in (3 + len(stages), 4 + len(stages)):
                     first, last = offsets[index:index + 2]
                     changed = self.trace[first:last].replace("RAX=0000000000000000", "RAX=0000000100000000", 1)
                     changes.append(("dynamic", self.trace[:first] + changed + self.trace[last:]))

@@ -575,6 +575,27 @@ def check_descriptor_registers(block, symbols, index):
                 f"unexpected {name} register at boundary {index}")
 
 
+def startup_driver_trace(s, before):
+    if "initialize_entry" not in s:
+        return []
+    reader, driver = before - 2704, before - 2704 - 1792
+    stage = driver - 768
+
+    def enter(name, top, base):
+        return ("", dict(RIP=s[name + "_entry"], RSP=top - 8, RBP=base - 16,
+                         RDI=top, RSI=top + 512, CR3=s["pml4"]))
+
+    def leave(name, top, base, code=0):
+        return ("", dict(RIP=s[name + "_return"], RSP=top, RBP=base - 16,
+                         RAX=code, CR3=s["pml4"]))
+
+    return [enter("initialize", driver, reader),
+            enter("snapshot_probe", stage, driver), leave("snapshot_probe", stage, driver, 0xc000),
+            enter("snapshot_negotiate", stage, driver), leave("snapshot_negotiate", stage, driver),
+            enter("snapshot_activate", stage, driver), leave("snapshot_activate", stage, driver),
+            leave("initialize", driver, reader)]
+
+
 def snapshot_trace(s, short=False):
     top = early_top(s)
     # kernel-tlb uses separate argument and result areas for its private calls.
@@ -587,6 +608,7 @@ def snapshot_trace(s, short=False):
     calls = [
         (name, dict(RIP=s[name], RSP=root - 8, RDI=s["runtime_state"], RSI=512, **device)),
         ("", dict(RIP=s["snapshot_private"], RSP=before - 8, RDI=before, RSI=before + 512)),
+        *startup_driver_trace(s, before),
         ("", dict(RIP=s["snapshot_private_return"], RSP=before, RAX=result)),
     ]
     if views:
@@ -1998,7 +2020,9 @@ def checked_symbols(build):
     timer = "timer_handoff" in report
     descriptor = "descriptor_activation" in report
     snapshot = "snapshot_import" in report
+    phased_snapshot = "snapshot_start" in report.get("snapshot_import", {})
     snapcall = report.get("boot_resources", {}).get("reads_snapshot", False)
+    require(not phased_snapshot or snapcall, "split startup requires Snap-call")
     anon = "anon_stack" in report
     captured = "capture_admit" in report
     executed = "exec_result" in report
@@ -2568,8 +2592,11 @@ def checked_symbols(build):
         origin = symbols[owner.SYMBOL] - elf(raw)["symbols"][owner.SYMBOL]["value"]
         if snapcall:
             observed = owner.contract.inspect_object(raw, phase)
+            import disk_init_snapshot_start as stages
+            terminal = stages.OBJECT if phased_snapshot else owner.contract.TERMINAL
             require(component["metadata_sha256"] == observed["metadata_sha256"] and
-                    component["snapshot_sha256"] == digest(build / "snapshot-import.o") == owner.contract.TERMINAL and
+                    component["snapshot_sha256"] == terminal and
+                    digest(build / "snapshot-import.o") == owner.contract.TERMINAL and
                     component["compiler_sha256"] == owner.contract.COMPILER, "Snap-call evidence differs")
         else:
             observed = bootcall_contract.inspect_object(raw, imports=owner.IMPORTS, exports=owner.EXPORTS)
@@ -2710,12 +2737,18 @@ def checked_symbols(build):
         import disk_init_snapshot_import as reader
         obj = build / "snapshot-import.o"
         component = report["snapshot_import"]
+        prior = reader.private_binding(build / "native/036-named.o", obj, views=snapcall)
+        if phased_snapshot:
+            obj = build / "snapshot-start.o"
+            symbols.update(stages.bind(build, elf(kernel.read_bytes()), symbols, component))
         require(component["source_sha256"] == sha256(reader.source(snapcall)).hexdigest() and
                 component["object_sha256"] == digest(obj), "snapshot source or object changed")
-        prior = reader.private_binding(build / "native/036-named.o", obj, views=snapcall)
         require(all(component[key] == value for key, value in prior.items()), "snapshot body differs")
         name = SNAPSHOT_VIEWS if snapcall else SNAPSHOT
         origin = symbols[name] - elf(obj.read_bytes())["symbols"][name]["value"]
+        body = elf(obj.read_bytes())["sections"][".text"]["data"]
+        require(reader.binding.section_bytes(elf(kernel.read_bytes()), origin, len(body)) == body,
+                "snapshot provider changed")
         symbols["snapshot_private"] = origin + prior["snapshot_offset"]
         symbols["snapshot_private_return"] = origin + prior["snapshot_return"]
     require((ANON in symbols) == anon and ("anon_init_call_site" in symbols) != anon,

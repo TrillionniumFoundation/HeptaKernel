@@ -312,6 +312,10 @@ def verify(build):
     omit_observer = stop and admit and execute and timer
     descriptor = "descriptor_activation" in link
     snapshot = "snapshot_import" in link
+    phased = "snapshot_start" in link.get("snapshot_import", {})
+    require(not phased or snapcall, "snapshot startup requires the resource handoff")
+    if not phased:
+        require(not list(image.glob("snapshot-start.*")), "unexpected staged snapshot inputs")
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
             and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + metadata + process + accounting + events + pages + fault + callback + framecall + prepared + combined_admit + entrycall + imagecall + early_start + pipeline + bootflow
@@ -359,6 +363,10 @@ def verify(build):
         objects.insert(-1, image / "snapshot-import.o")
         info = link["snapshot_import"]
         prior = reader.private_binding(objects[36], objects[-2], views=snapcall)
+        if phased:
+            import disk_init_snapshot_start as startup_io
+            startup_io.verified(image, info["snapshot_start"])
+            objects[-2] = image / "snapshot-start.o"
         require(matrix.hash_file(objects[-2]) == info["object_sha256"]
                 and digest(reader.source(snapcall)) == matrix.hash_file(image / "snapshot-import.hepta") == info["source_sha256"]
                 and info["prepare_sha256"] == matrix.hash_file(objects[96])
@@ -865,7 +873,8 @@ def verify(build):
                 and resources["object_sha256"] == matrix.hash_file(objects[-1])
                 and resources["previous_sha256"] == matrix.hash_file(image / "boot-resources.o")
                 and resources["previous_compiler_sha256"] == link["descriptor_activation"]["compiler_sha256"]
-                and resources["snapshot_sha256"] == io.contract.TERMINAL == matrix.hash_file(image / "snapshot-import.o")
+                and io.contract.TERMINAL == matrix.hash_file(image / "snapshot-import.o")
+                and resources["snapshot_sha256"] == (startup_io.OBJECT if phased else io.contract.TERMINAL)
                 and resources["ordinary_bindings"] == io.contract.bind_ordinary(
                     [objects[i] for i in io.resource.OBJECT_INDICES]), "snapcall resource identity")
     else:

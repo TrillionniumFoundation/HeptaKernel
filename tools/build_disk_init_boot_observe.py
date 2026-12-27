@@ -351,7 +351,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
           snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, compact_fetch=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False,
-          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None, frametail_compiler=None, faultgate_compiler=None, direct_traps=False, captureview_compiler=None, native_callback=False, bootroot_compiler=None, start32_compiler=None, trapbank_compiler=None, bootdata_compiler=None, native_constructors=False, bootview_compiler=None, block12_compiler=None, block_pmm=False, block14_compiler=None, block_memory=False, block_elf=False):
+          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None, frametail_compiler=None, faultgate_compiler=None, direct_traps=False, captureview_compiler=None, native_callback=False, bootroot_compiler=None, start32_compiler=None, trapbank_compiler=None, bootdata_compiler=None, native_constructors=False, bootview_compiler=None, block12_compiler=None, block_pmm=False, block14_compiler=None, block_memory=False, block_elf=False, snapshot_start=False):
     import disk_init_boot_view as view
     bootview = bootview_compiler is not None
     require(not bootview or bootroot_compiler is None, "--bootview-compiler replaces --bootroot-compiler")
@@ -406,6 +406,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     launch = launch_compiler is not None
     require(not launch or timer_roots, "the launch coordinator requires --timer-roots")
     descriptor = descriptor_compiler is not None
+    require(type(snapshot_start) is bool and (not snapshot_start or snapcall_compiler is not None),
+            "--snapshot-start requires --snapcall-compiler")
     snapshot = snapshot_compiler is not None
     anon_stack = anon_compiler is not None
     prepared = ready_compiler is not None
@@ -602,6 +604,11 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         caller = io.compose(caller)
         resource_object, startup = io.compile_owner(output, snapcall_compiler, objects, resource_object,
                                                     startup, snapshot_object, phase=resource_phase)
+        if snapshot_start:
+            import disk_init_snapshot_start as stages
+            snapshot_object = stages.compile_owner(output, snapshot_compiler, snapshot_object)
+            reader_info.update(snapshot_start=stages.evidence(), object_sha256=stages.OBJECT)
+            startup["snapshot_sha256"] = stages.OBJECT
     if anon_stack:
         import disk_init_anon_stack as anon
         caller = anon.compose(caller, context=anon_context)
@@ -983,7 +990,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         expected = [io.contract.RECORDS[n - 2][0] for n in io.contract.ORDER]
         require([call["target"] for call in rows[index]["relocations"]] == expected and
                 pinned[index] == io.contract.OBJECTS[resource_phase] and
-                pinned[objects.index(snapshot_object)] == io.contract.TERMINAL, "Snap-call binding differs")
+                pinned[objects.index(snapshot_object)] == (stages.OBJECT if snapshot_start else io.contract.TERMINAL),
+                "Snap-call binding differs")
     if callback_exit:
         index = objects.index(callback_object)
         require([call["target"] for call in rows[index]["relocations"]] == list(completion.PROVIDERS[:2]) and
@@ -1372,6 +1380,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 digest(output / "snapshot-import.hepta") == reader_info["source_sha256"] and
                 digest(snapshot_compiler) == reader_info["compiler_sha256"] and
                 digest(snapshot_object) == reader_info["object_sha256"], "snapshot inputs changed during proof")
+        if snapshot_start:
+            for candidate in images:
+                stages.bind(output, candidate, symbols, reader_info)
         report["snapshot_import"] = dict(reader_info, bytes_including_call=functions[reader_symbol] + 8)
     if anon_stack:
         functions = {row["name"]: row["bytes"] for row in proofs["boot"]["functions"]}
@@ -1615,6 +1626,7 @@ if __name__ == "__main__":
     parser.add_argument("--timer-compiler", type=Path, help="publish phase 11 after timer success in HIA")
     parser.add_argument("--admit-compiler", type=Path, help="activate tables and admit memory from HIA")
     parser.add_argument("--descriptor-compiler", type=Path, help="construct and activate IDT/TSS in one HIA entry")
+    parser.add_argument("--snapshot-start", action="store_true", help="split HIA virtio startup frames")
     parser.add_argument("--snapshot-compiler", type=Path, help="read the disk and publish import readiness in HIA")
     parser.add_argument("--anon-compiler", type=Path, help="initialize anonymous memory and the initial stack in HIA")
     parser.add_argument("--capture-compiler", type=Path, help="capture BSP RSP and admit memory in HIA")
@@ -1676,7 +1688,8 @@ if __name__ == "__main__":
                            block14_compiler=args.block14_compiler, block_elf=args.block_elf,
                            resource_phase=args.resource_phase, timer_compiler=args.timer_compiler,
                            descriptor_compiler=args.descriptor_compiler, admit_compiler=args.admit_compiler,
-                           snapshot_compiler=args.snapshot_compiler, anon_compiler=args.anon_compiler,
+                           snapshot_start=args.snapshot_start, snapshot_compiler=args.snapshot_compiler,
+                           anon_compiler=args.anon_compiler,
                            capture_compiler=args.capture_compiler, exec_compiler=args.exec_compiler,
                            stop_compiler=args.stop_compiler, anon_context=args.anon_context,
                            loader_compiler=args.loader_compiler, timer_roots=args.timer_roots,
