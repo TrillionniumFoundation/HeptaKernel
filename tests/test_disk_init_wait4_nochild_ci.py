@@ -7,6 +7,7 @@ import copy
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -110,6 +111,74 @@ class CandidateCiBoundaries(unittest.TestCase):
                 self.assertEqual(current['argv'][5:], old['argv'][5:])
                 self.assertEqual(current['name'], old['name'])
                 self.assertEqual(current['timeout_seconds'], old['timeout_seconds'])
+
+    def original_guest_source_binding(self, baseline):
+        """Exercise the real failing import/source capture in an isolated process."""
+        script = '''
+import json, sys
+from pathlib import Path
+root, baseline = map(Path, sys.argv[1:])
+sys.path[:0] = [str(root / 'tools'), str(root / 'tests')]
+import test_disk_init_wait4_nochild_guest as guest
+closure = guest.image_owner.configure(baseline)
+modules = guest.import_observers()
+original = {str(baseline / name): guest.identity(baseline / name) for name in closure['files']}
+sources, derivations = guest.source_binding({'source_inputs': original}, modules)
+template = guest.support.disk.USER_PROGRAM_TEMPLATE
+print(json.dumps(dict(template=str(template), receipt=sources[str(template)],
+                      observer_root=str(guest.support.ROOT), original_sources=len(original),
+                      retained_observers=len(derivations), guest_executions=0)))
+'''
+        return subprocess.run([sys.executable, '-I', '-S', '-B', '-c', script, str(ROOT), str(baseline)],
+                              capture_output=True, text=True, timeout=60)
+
+    def test_original_guest_source_capture_needs_separately_pinned_fixture(self):
+        baseline = self.root / 'baseline-repository'
+        sources = subject.frozen_baseline(baseline)
+        self.assertEqual(len(sources), 554)
+        self.assertFalse(set(sources) & set(subject.GUEST_FIXTURES))
+        before = self.original_guest_source_binding(baseline)
+        self.assertNotEqual(before.returncode, 0)
+        self.assertIn('FileNotFoundError', before.stderr)
+        self.assertIn(str(baseline / 'tests/fixtures/x86_ext2_vfs_bridge.S'), before.stderr)
+
+        receipt = subject.materialize_guest_fixtures(baseline)
+        after = self.original_guest_source_binding(baseline)
+        self.assertEqual(after.returncode, 0, after.stderr)
+        captured = json.loads(after.stdout)
+        name = 'tests/fixtures/x86_ext2_vfs_bridge.S'
+        self.assertEqual(captured['template'], str(baseline / name))
+        self.assertEqual(captured['observer_root'], str(baseline))
+        self.assertEqual(captured['receipt'], receipt['materialized_files'][name])
+        self.assertEqual(captured['original_sources'], 554)
+        self.assertEqual(captured['retained_observers'], 15)
+        self.assertEqual(captured['guest_executions'], 0)
+        self.assertEqual(receipt['source_commit'], '0956416dfd9789696ed1ccac06ba23f29cd96f2f')
+        self.assertEqual(receipt['source_inputs'][name], subject.identity(ROOT / name))
+        self.assertEqual(receipt['original_runtime_source_count'], 554)
+        self.assertEqual(receipt['guest_executions'], 0)
+        for relative, row in sources.items():
+            self.assertEqual((baseline / relative).read_bytes(), Path(row['path']).read_bytes(), relative)
+
+    def test_changed_guest_fixture_is_rejected_before_materialization(self):
+        baseline = self.root / 'baseline'; baseline.mkdir()
+        source_root = self.root / 'source'
+        name = 'tests/fixtures/x86_ext2_vfs_bridge.S'
+        source = source_root / name; source.parent.mkdir(parents=True)
+        original = (ROOT / name).read_bytes()
+        source.write_bytes(bytes([original[0] ^ 1]) + original[1:])
+        with patch.object(subject, 'ROOT', source_root), self.assertRaisesRegex(ValueError, 'Guest fixture source changed'):
+            subject.materialize_guest_fixtures(baseline)
+        self.assertFalse((baseline / name).exists())
+
+    def test_existing_guest_fixture_is_never_overwritten(self):
+        baseline = self.root / 'baseline'; baseline.mkdir()
+        subject.materialize_guest_fixtures(baseline)
+        target = baseline / 'tests/fixtures/x86_ext2_vfs_bridge.S'
+        target.write_bytes(b'retained earlier attempt\n')
+        with self.assertRaisesRegex(ValueError, 'Guest fixture destination already exists'):
+            subject.materialize_guest_fixtures(baseline)
+        self.assertEqual(target.read_bytes(), b'retained earlier attempt\n')
 
     def test_synthetic_count_admission_retains_scope(self):
         observed = subject.result_counts(*reports())

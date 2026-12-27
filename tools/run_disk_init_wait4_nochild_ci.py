@@ -30,6 +30,16 @@ SCHEMA = 'heptakernel.disk-init-wait4-nochild-cold-ci.v1'
 CLOSURE = ROOT / 'compatibility/disk-init-wait4-nochild-default101-source-closure.json'
 CLOSURE_SHA = 'aa96c6aa3f498bd7c658261ca3160e4ad5f33e49464332169f930eea6fcc2fc6'
 FROZEN_COMPILER_PROFILES = ('views', 'subviews', 'disjoint')
+# The original observer resolves this stimulus relative to the frozen root.
+# It is an input to guest program authorship, not one of runtime101's 554
+# producer inputs. Keep that domain and its closure digest unchanged.
+GUEST_FIXTURE_COMMIT = '0956416dfd9789696ed1ccac06ba23f29cd96f2f'
+GUEST_FIXTURES = {
+    'tests/fixtures/x86_ext2_vfs_bridge.S': dict(
+        bytes=19474,
+        sha256='84fe5800c5a4f7f39bf0941c641848bfd12ff26df4be77501760b8a5c360ea0d',
+        gitblob='e52a26f4cd89d33493965c9c0e0315ed1d7c9528'),
+}
 SOURCE_CHECKS = (
     'tools/author_disk_init_wait4_nochild_frame.py',
     'tests/test_disk_init_wait4_nochild_frame.py',
@@ -61,6 +71,43 @@ def frozen_baseline(destination):
         require({key: observed[key] for key in ('bytes', 'sha256')} == closure['files'][name],
                 'Baseline copy changed: ' + name)
     return records
+
+
+def materialize_guest_fixtures(destination):
+    """Copy separately pinned observer data without enlarging runtime101's domain."""
+    destination = Path(destination)
+    require(destination.is_dir() and destination.resolve() == destination,
+            'Guest fixture destination must be the existing canonical baseline')
+    require(not set(GUEST_FIXTURES) & set(read_json(CLOSURE)['files']),
+            'Guest fixture overlaps the original runtime source domain')
+    sources, payloads = {}, {}
+    for name, pin in GUEST_FIXTURES.items():
+        relative = Path(name)
+        require(not relative.is_absolute() and '..' not in relative.parts and relative.as_posix() == name,
+                'Guest fixture path escaped')
+        source = ROOT / relative; row = identity(source); data = source.read_bytes()
+        require(len(data) == pin['bytes'] == row['bytes'] and
+                hashlib.sha256(data).hexdigest() == pin['sha256'] == row['sha256'] and
+                hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest() == pin['gitblob'],
+                'Guest fixture source changed: ' + name)
+        target = destination / relative
+        require(not target.exists() and not target.is_symlink(), 'Guest fixture destination already exists: ' + name)
+        sources[name] = row; payloads[name] = data
+    copied = {}
+    for name, data in payloads.items():
+        target = destination / name; target.parent.mkdir(parents=True, exist_ok=True)
+        require(target.resolve() == target, 'Guest fixture destination escaped')
+        with target.open('xb') as stream:
+            stream.write(data)
+        target.chmod(Path(sources[name]['path']).stat().st_mode & 0o777)
+        observed = identity(target)
+        require({key: observed[key] for key in ('bytes', 'sha256')} ==
+                {key: GUEST_FIXTURES[name][key] for key in ('bytes', 'sha256')},
+                'Guest fixture copy changed: ' + name)
+        copied[name] = observed
+    common.unchanged(sources)
+    return dict(source_commit=GUEST_FIXTURE_COMMIT, source_inputs=sources, materialized_files=copied,
+                original_runtime_source_count=554, guest_executions=0)
 
 
 def compiler_flags(output):
@@ -187,6 +234,7 @@ def run(args):
             ROOT / 'tools/runtime_build_processes.py', ROOT / 'tools/bootstrap_hia_kernel.py',
             ROOT / 'tools/archive_qualified_qemu.py', ROOT / 'tools/qualify_disk_init_wait4_nochild_tools.py',
             ROOT / 'tests/test_disk_init_wait4_nochild_ci.py',
+            *(ROOT / name for name in GUEST_FIXTURES),
             *(ROOT / name for name in SOURCE_CHECKS),
             *(ROOT / 'compatibility' / name for name in common.LOCKS.values())}
         baseline = output / 'baseline-repository'
@@ -202,6 +250,7 @@ def run(args):
         report.update(source_commit=commit, core_commit=common.CORE_COMMIT, kernel_commit=common.KERNEL_COMMIT,
                       source_inputs=sources, plan=plan)
         report['baseline_sources'] = frozen_baseline(output / 'baseline-repository')
+        report['guest_fixture_materialization'] = materialize_guest_fixtures(baseline)
         for path in source_paths:
             target = output / 'ci-inputs' / path.relative_to(ROOT)
             target.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(path, target)
@@ -227,6 +276,7 @@ def run(args):
         require(replay['report'] == identities['host'] and
                 reports['guest-readback']['report'] == identities['guest'], 'Readback used another run')
         common.unchanged(sources); common.unchanged(report['baseline_sources'])
+        common.unchanged(report['guest_fixture_materialization']['materialized_files'])
         report.update(status='PASS_EXECUTED_AND_REPLAYED', reports=identities,
                       observed_counts=counts, complete_sources_reread=True,
                       original_compiler_profiles_reproduced=13)
