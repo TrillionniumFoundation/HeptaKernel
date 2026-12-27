@@ -1,0 +1,10 @@
+block forward(entry_frame:mutbuf,mapping:mutbuf,storage:mutbuf)
+  nr:u64 = call(entry_frame) {"function":"read_number"}
+  preflight:u64 = const() {"value":4294967296}
+  decision:u64 = call(entry_frame,nr,preflight) {"function":"native_disk_init_yield"}
+  regular:bool = compare.eq(decision,preflight)
+  branch regular bridge(entry_frame,mapping,storage,nr) serviced(decision)
+block serviced(answer:u64)
+  code:u32 = int.cast(answer) {"mode":"wrap"}
+  ret(code)
+block bridge(packet:mutbuf,window:mutbuf,base:mutbuf,number:u64)
