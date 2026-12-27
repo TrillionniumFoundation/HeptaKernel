@@ -141,7 +141,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "pipe_control": (8380, 176),
                "inotify_init": (1727, 133),
                "inotify_watch": (1260, 58),
-               "inotify_oneshot": (230, 230)}
+               "inotify_oneshot": (230, 230),
+               "inotify_close": (888, 888)}
 
 
 def extra_programs(selection):
