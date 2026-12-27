@@ -114,7 +114,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "msg_key": (8413, 131),
                "shm_segment": (14101, 195),
                "shm_info": (9538, 126),
-               "sem_key": (8941, 93)}
+               "sem_key": (8941, 93),
+               "shm_lock": (21240, 40)}
 
 
 def extra_programs(selection):
