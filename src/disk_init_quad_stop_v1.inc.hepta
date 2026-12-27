@@ -1,0 +1,20 @@
+fn f101(base:u64,prior:u64,caller:u64) -> (bool) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,prior:u64,caller:u64)
+  four:u64 = const() {"value":4}
+  three:u64 = const() {"value":3}
+  width:u64 = call(base) {"function":"f99"}
+  extended:bool = compare.eq(width,four)
+  old:bool = compare.eq(width,three)
+  branch extended close(base,prior,caller) done(old)
+block close(rows:u64,entry:u64,owner:u64)
+  offset:u64 = const() {"value":24}
+  address:u64 = int.add.wrap(rows,offset)
+  cleared:bool = call(address,entry,owner) {"function":"f80"}
+  branch cleared publish(rows,entry,cleared) done(cleared)
+block publish(table:u64,ticket:u64,accepted:bool)
+  original:u64 = const() {"value":2728}
+  _ = call(table,original,ticket) {"function":"store64"}
+  ret(accepted)
+block done(result:bool)
+  ret(result)
+end
