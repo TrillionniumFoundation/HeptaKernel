@@ -1914,7 +1914,11 @@ def checked_symbols(build):
     import disk_init_start32 as entry32
     kernel_elf = elf(kernel.read_bytes())
     import disk_init_trapbank as bank
+    import disk_init_bootdata as data_owner
+    bootdata = data_owner.ABI in kernel_elf["sections"]
     trapbank = bank.ABI in kernel_elf["sections"]
+    require(bootdata == ("bootdata" in report) == (build / "runtime.hepta").is_file() and
+            (not bootdata or trapbank), "data layout selection differs")
     start32 = entry32.ABI in kernel_elf["sections"]
     require(trapbank == ("trapbank" in report) == (build / "trapbank.o").is_file() and
             (not trapbank or start32), "relocatable vector selection differs")
@@ -1933,6 +1937,18 @@ def checked_symbols(build):
             require(report["trapbank"] == bank.metadata(build, [elf(linked_elf.read_bytes()), kernel_elf], symbols)
                     and proof["trapbank_object_sha256"] == bank.OBJECT and proof["vector_instructions"] == 758
                     and proof["assembly_instructions"] == 0, "native vector owner or proof changed")
+        if bootdata:
+            # HIGH_ALIAS narrows to zero in ELF32. Validate the linked image
+            # with the full symbol map, then compare the guest's own ELF32 rows.
+            linked_layout = elf(linked_elf.read_bytes())
+            layout_symbols = {k: row["value"] for k, row in linked_layout["symbols"].items()}
+            data_layout = data_owner.metadata(build, [linked_layout, kernel_elf], layout_symbols)
+            require(report["bootdata"] == data_layout and
+                    report["caller_sha256"] == data_layout["expanded_sha256"] and
+                    proof["bootdata_object_sha256"] == data_layout["object_sha256"] and
+                    proof["bootdata_symbols"] == data_layout["layout_symbols"] == 168 and
+                    proof["bootdata_executable_bytes"] == data_layout["executable_bytes"] ==
+                    report["assembly_calls"] == 0, "native data layout proof differs")
         symbols[START32] = entry32.EXTENT
     require((BOOT_TABLES in symbols) == ("boot_tables" in report), "boot table profile mismatch")
     if BOOT_TABLES in symbols:
@@ -2249,8 +2265,15 @@ def checked_symbols(build):
             import disk_init_fault_stop as shared
             shared.bind(parsed, symbols)
             if haltstop:
-                assembly = [row.split()[1] for row in (build / "runtime.S").read_text().splitlines()
-                            if row.startswith("    call ")]
+                if bootdata:
+                    # The pinned data-only object cannot contain an instruction
+                    # or a relocation so no caller can originate in this object.
+                    require(data_layout["executable_bytes"] == 0 and not (build / "runtime.S").exists(),
+                            "unexpected executable layout")
+                    assembly = []
+                else:
+                    assembly = [row.split()[1] for row in (build / "runtime.S").read_text().splitlines()
+                                if row.startswith("    call ")]
                 proof = strict_json((build / "fault.json").read_bytes())
                 if gate:
                     import disk_init_fault_gate as handler

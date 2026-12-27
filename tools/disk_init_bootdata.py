@@ -88,3 +88,63 @@ def compile_owner(output, compiler, payload):
     obj = output / "runtime.o"
     obj.write_bytes(raw)
     return obj
+
+
+def bind(image, symbols):
+    sections = image["sections"]
+    require(ABI in sections and "boot_flow_end" in symbols and "trap_0" in symbols and
+            symbols["boot_flow_end"] == symbols["trap_0"], "data layout without native startup")
+    meta = sections[ABI]
+    require((meta["type"], meta["flags"], meta["alignment"], meta["data"]) ==
+            (1, 0, 8, CONTRACT), "data layout ABI differs")
+    for name, n, flags, alignment, address in (
+            (".multiboot", 12, 2, 4, 0x100000),
+            (".rodata", 2560, 2, 16, (sections[".text"]["address"] + sections[".text"]["size"] + 15) & -16),
+            (".data", 139264, 3, 4096, 0x400000),
+            (".bss", 720896, 3, 4096, 0x422000)):
+        require(name in sections, "missing data region")
+        row = sections[name]
+        require((row["type"], row["size"], row["flags"], row["alignment"], row["address"]) ==
+                (8 if name == ".bss" else 1, n, flags, alignment, address), f"changed {name} region")
+
+
+def linked(image, symbols, obj):
+    bind(image, symbols)
+    for name in (".multiboot", ".data", ".rodata"):
+        require(image["sections"][name]["data"] == obj["sections"][name]["data"],
+                f"linked layout {name} differs")
+    section_name = {2: ".data", 3: ".bss", 5: ".text", 6: ".rodata"}
+    for name, row in obj["symbols"].items():
+        require(name in image["symbols"] and name in symbols, f"missing layout symbol {name}")
+        index, value = row["section"], row["value"]
+        if index != 65521:
+            target = image["sections"][section_name[index]]
+            value += symbols["boot_flow_end"] if index == 5 else target["address"]
+            index = target["index"]
+        actual = image["symbols"][name]
+        narrow = value & ((1 << image["bits"]) - 1)
+        require(actual["section"] == index and actual["value"] == narrow and symbols[name] in (value, narrow)
+                and actual["info"] == row["info"] and actual["other"] == actual["size"] == 0,
+                f"wrong linked layout symbol {name}")
+
+
+def proof_inputs(output):
+    return source_paths() | {output / n for n, _ in FIELDS.values()} | {
+        output / "runtime.hepta", output / "runtime.o"}
+
+
+def metadata(output, images, symbols):
+    require(not (output / "runtime.S").exists() and len(images) == 2 and
+            {image["bits"] for image in images} == {32, 64}, "layout requires both ELF images and no assembly")
+    payload = inputs(output)
+    data = source(payload)
+    require((output / "runtime.hepta").read_bytes() == data, "data layout source changed")
+    raw = (output / "runtime.o").read_bytes()
+    obj = inspect_object(raw, payload)
+    for image in images:
+        linked(image, symbols, obj)
+    return dict(source_sha256=SOURCE_SHA, compiler_sha256=COMPILER, object_sha256=sha256(raw).hexdigest(),
+                blank_sha256=BLANK, expanded_sha256=sha256(data).hexdigest(),
+                metadata_sha256=sha256(CONTRACT).hexdigest(), layout_symbols=len(obj["symbols"]),
+                executable_bytes=sum(s["size"] for s in obj["sections"].values() if s["flags"] & 4),
+                buffers={k: sha256(v).hexdigest() for k, v in payload.items()})

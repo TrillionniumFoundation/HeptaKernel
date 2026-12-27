@@ -190,6 +190,15 @@ def verify(build):
     bootroot = "long_mode_assembly_instructions" in link.get("bootflow", {})
     require(("start32" in link) == (image / "start32.o").is_file(), "bootstrap object inventory")
     require(("trapbank" in link) == (image / "trapbank.o").is_file(), "trap vector object inventory")
+    require(("bootdata" in link) == (image / "runtime.hepta").is_file(), "HIA layout input inventory")
+    if "bootdata" in link:
+        import disk_init_bootdata as data_owner
+        layout_info = link["bootdata"]
+        require("trapbank" in link and layout_info["compiler_sha256"] == data_owner.COMPILER
+                and layout_info["object_sha256"] == matrix.hash_file(image / "runtime.o")
+                and layout_info["expanded_sha256"] == matrix.hash_file(image / "runtime.hepta") == link["caller_sha256"]
+                and layout_info["executable_bytes"] == link["assembly_calls"] == 0
+                and not (image / "runtime.S").exists(), "native data-only boot layout")
     if "trapbank" in link:
         import disk_init_trapbank as bank
         vectors = link["trapbank"]

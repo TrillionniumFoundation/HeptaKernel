@@ -556,7 +556,7 @@ def bootstrap_prefix(symbols, *, bootstrap=False):
 
 def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imagecall=False, earlycall=False, pipeline=False,
           bootflow=False, bootstrap=False, boot_records=False, early_records=False, boot_arguments=False,
-          bootvector=False, startup_object=None, vector_object=None):
+          bootvector=False, startup_object=None, vector_object=None, layout_object=None):
     import bootflow_contract as boot
     bootroot = boot.rooted(symbols)
     require(type(bootvector) is bool and bootvector == boot.vectored(symbols) and
@@ -603,6 +603,11 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         profiles['early'] = (startup, 32, 152)
     profile_sources = {path: identity(path) for profile, _, _ in profiles.values()
                        for path in profile.source_paths()}
+    import disk_init_bootdata as data_owner
+    if layout_object is not None:
+        require(vector_object is not None and layout_object.name == 'runtime.o',
+                'native data layout requires the vector object')
+        profile_sources.update({path: identity(path) for path in data_owner.proof_inputs(layout_object.parent)})
     import disk_init_trapbank as bank
     if vector_object is not None:
         require(startup_object is not None, 'vector object requires native startup')
@@ -725,6 +730,11 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
     if boot_records:
         digests = [records.bind(image, symbols) for image in parsed_images]
         require(digests[0] == digests[1], 'initialized system records differ')
+    require(all((data_owner.ABI in image['sections']) == (layout_object is not None) for image in parsed_images),
+            'native data layout object selection differs')
+    if layout_object is not None:
+        layout = data_owner.metadata(layout_object.parent, parsed_images, symbols)
+        require(layout['executable_bytes'] == 0 and layout['layout_symbols'] == 168, 'unexpected layout contents')
     require(all((bank.ABI in image['sections']) == (vector_object is not None) for image in parsed_images),
             'unbound exception vector object')
     if vector_object is not None:
@@ -893,6 +903,10 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
                     decoded == 3 * 256 - len(bank.direct.fault.ERROR_VECTORS), 'vector code span differs')
             argument_proof.update(assembly_instructions=0, vector_instructions=decoded,
                                   trapbank_object_sha256=bank.OBJECT)
+            if layout_object is not None:
+                argument_proof.update(bootdata_object_sha256=layout['object_sha256'],
+                                      bootdata_symbols=layout['layout_symbols'],
+                                      bootdata_executable_bytes=layout['executable_bytes'])
         else:
             argument_proof['assembly_instructions'] = decoded
     for key, (profile, stack_bytes, _) in profiles.items():

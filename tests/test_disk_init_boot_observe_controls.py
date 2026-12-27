@@ -41,6 +41,7 @@ def controls(args):
             cls.pages = guest.PAGES_LOADER in cls.symbols
             cls.imagecall = guest.IMAGE_PREPARE in cls.symbols
             cls.pipeline = guest.PIPELINE in cls.symbols
+            import disk_init_bootdata as data_owner
             import disk_init_trapbank as bank
             cls.bootflow = guest.BOOTFLOW in cls.symbols
             cls.nested = cls.pipeline or cls.bootflow
@@ -71,6 +72,7 @@ def controls(args):
                              bootroot=guest.boot.rooted(cls.symbols),
                              start32=guest.START32 in cls.symbols,
                              trapbank=bank.ABI in cls.image["sections"],
+                             bootdata=data_owner.ABI in cls.image["sections"],
                              boottail=guest.BOOTTAIL in cls.symbols,
                              bootpair=guest.BOOTPAIR in cls.symbols or guest.BOOTTAIL in cls.symbols,
                              framevector=guest.FRAMEVECTOR in cls.symbols or guest.frame_transfer(cls.symbols),
@@ -172,6 +174,41 @@ def controls(args):
                         changed[field] += 8
                         with self.assertRaises(ValueError):
                             bind_transport(self.image, changed, self.base, True, **self.flags)
+
+        def test_data_layout(self):
+            if not self.flags["bootdata"]:
+                return
+            import disk_init_bootdata as owner
+            s = self.symbols
+            with self.assertRaises(ValueError):
+                bind_transport(self.image, s, self.base, True, **{**self.flags, "bootdata": False})
+            obj = owner.inspect_object((args.build / "runtime.o").read_bytes(), owner.inputs(args.build))
+            self.assertFalse((args.build / "runtime.S").exists())
+            image = deepcopy(self.image)
+            owner.linked(image, s, obj)
+            for name in obj["symbols"]:
+                row = image["symbols"][name]
+                for key in ("section", "value", "info"):
+                    row[key] ^= 1
+                    with self.subTest(label=name, key=key), self.assertRaises(ValueError):
+                        owner.linked(image, s, obj)
+                    row[key] ^= 1
+            for name in (".multiboot", ".rodata", ".data", ".bss", owner.ABI):
+                row = image["sections"][name]
+                for key in ("type", "alignment", "flags"):
+                    row[key] ^= 1
+                    with self.subTest(section=name, key=key), self.assertRaises(ValueError):
+                        owner.linked(image, s, obj)
+                    row[key] ^= 1
+                if name != ".bss":
+                    original = row["data"]
+                    for pos in (range(len(original)) if name == owner.ABI else (0, len(original)//2, len(original)-1)):
+                        data = bytearray(original)
+                        data[pos] ^= 1
+                        row["data"] = bytes(data)
+                        with self.subTest(section=name, offset=pos), self.assertRaises(ValueError):
+                            owner.linked(image, s, obj)
+                    row["data"] = original
 
         def test_vector_object(self):
             if not self.flags["trapbank"]:
