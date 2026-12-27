@@ -1,0 +1,32 @@
+  shared_at:u64 = const() {"value":2296}
+  shared:u64 = call(area,shared_at) {"function":"load64"}
+  one_shared:u64 = const() {"value":1}
+  joined:bool = compare.eq(shared,one_shared)
+  untimed:bool = bool.and(known,neither)
+  shared_profile:bool = bool.and(joined,untimed)
+  turn_at:u64 = const() {"value":2240}
+  turn:u64 = call(area,turn_at) {"function":"load64"}
+  third:u64 = const() {"value":3}
+  beyond_pair:bool = compare.ge(turn,third)
+  registered:bool = bool.and(shared_profile,beyond_pair)
+  branch registered series(ptr,clock_state,n,area,turn) classic(ptr,clock_state,n,area,beginning,mark,timed,empty,known)
+block classic(old_ptr:u64,old_clock:u64,old_n:u64,old_rows:u64,old_begin:u64,old_mark:u64,old_timed:bool,old_zero:u64,old_ok:bool)
+  branch old_ok choose(old_ptr,old_clock,old_n,old_rows,old_begin,old_mark,old_timed,old_zero) fail()
+block series(task_frame:u64,task_clock:u64,tick_count:u64,pool:u64,phase_count:u64)
+  odd_mask:u64 = const() {"value":1}
+  limit:u64 = const() {"value":126}
+  zero_mark:u64 = const() {"value":0}
+  tid_position:u64 = const() {"value":2264}
+  tid_word:u64 = const() {"value":6291456}
+  parity:u64 = bit.and(phase_count,odd_mask)
+  running_b:bool = compare.eq(parity,odd_mask)
+  cycles:u64 = int.shr.checked(phase_count,odd_mask)
+  earlier:u64 = int.add.wrap(cycles,odd_mask)
+  next:u64 = int.add.wrap(earlier,odd_mask)
+  published:u64 = call(pool,tid_position) {"function":"load64"}
+  present:bool = compare.eq(published,tid_word)
+  counter_ok:bool = compare.le(phase_count,limit)
+  owner:u64 = call(pool,earlier,next,running_b,present) {"function":"f64"}
+  owner_ok:bool = compare.ne(owner,zero_mark)
+  validated:bool = bool.and(counter_ok,owner_ok)
+  branch validated completed(task_frame,task_clock,tick_count) fail()
