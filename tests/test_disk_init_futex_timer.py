@@ -167,13 +167,17 @@ def build(args, work):
     return raw, stack_bounds(work/'timed.elf', syms), controls
 
 
-def snapshot(areas, cpu_text, trace, task):
+def snapshot(areas, cpu_text, trace, task, *, clock_ticks=None):
     runtime, faults, irq, *pages = areas[:-2]
     process, request = areas[-2:]
     ns, passive = DURATIONS[task]
     refused = ns > 60000000
     active = not passive and not refused
     extra = 1+(ns+9999999)//10000000 if passive else 0
+    if clock_ticks is not None:
+        require(type(clock_ticks) is int and (1 <= clock_ticks <= 64 if passive else clock_ticks == 0),
+                'monotonic delivery window')
+        extra = clock_ticks
     ticks = 35+extra
     with patch.object(prior, 'SLOTS', list(prior.SLOTS)+[1]*extra):
         saved, last = prior.frames(trace, True)

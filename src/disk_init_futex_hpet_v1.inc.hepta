@@ -1,0 +1,110 @@
+fn f49(ns:u64,tick:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(ns:u64,tick:u64)
+  top:u64 = const() {"value":4325376}
+  third:u64 = const() {"value":24}
+  empty:u64 = const() {"value":0}
+  existing:u64 = call(top,third) {"function":"load64"}
+  unused:bool = compare.eq(existing,empty)
+  branch unused map(ns,tick,top,third,empty) fail()
+block map(duration:u64,begin:u64,pdpt:u64,entry3:u64,nil:u64)
+  directory:u64 = const() {"value":5058560}
+  leaf:u64 = const() {"value":5062656}
+  entry502:u64 = const() {"value":4016}
+  entry256:u64 = const() {"value":2048}
+  hpet:u64 = const() {"value":9223372041129820187}
+  link_pt:u64 = const() {"value":5062659}
+  link_pd:u64 = const() {"value":5058563}
+  _ = call(leaf,entry256,hpet) {"function":"store64"}
+  _ = call(directory,entry502,link_pt) {"function":"store64"}
+  _ = call(pdpt,entry3,link_pd) {"function":"store64"}
+  clock:u64 = const() {"value":5054464}
+  status:u64 = call(clock) {"function":"f50"}
+  ready:bool = compare.eq(status,nil)
+  branch ready schedule(clock,duration,begin,nil) fail()
+block schedule(base:u64,request:u64,first:u64,zero:u64)
+  epoch_at:u64 = const() {"value":32}
+  origin:u64 = call(base,epoch_at) {"function":"load64"}
+  step:u64 = const() {"value":10}
+  pad:u64 = const() {"value":9}
+  rounded:u64 = int.add.wrap(request,pad)
+  delta:u64 = call(rounded,step) {"function":"f52"}
+  deadline:u64 = int.add.wrap(origin,delta)
+  grows:bool = compare.gt(deadline,origin)
+  branch grows arm(base,request,first,zero,origin,deadline) fail()
+block arm(target:u64,span:u64,stamp:u64,ok:u64,initial:u64,end_time:u64)
+  timeout_at:u64 = const() {"value":8}
+  before_at:u64 = const() {"value":16}
+  last_at:u64 = const() {"value":24}
+  started_at:u64 = const() {"value":40}
+  seen_at:u64 = const() {"value":48}
+  _ = call(target,ok,span) {"function":"store64"}
+  _ = call(target,timeout_at,end_time) {"function":"store64"}
+  _ = call(target,before_at,initial) {"function":"store64"}
+  _ = call(target,last_at,initial) {"function":"store64"}
+  _ = call(target,started_at,stamp) {"function":"store64"}
+  _ = call(target,seen_at,stamp) {"function":"store64"}
+  ret(ok)
+block fail()
+  error:u64 = const() {"value":22}
+  ret(error)
+end
+fn f53(queue:u64,begin:u64,prior:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(queue:u64,begin:u64,prior:u64)
+  clock:u64 = const() {"value":5054464}
+  zero:u64 = const() {"value":0}
+  timeout_at:u64 = const() {"value":8}
+  last_at:u64 = const() {"value":24}
+  epoch_at:u64 = const() {"value":32}
+  started_at:u64 = const() {"value":40}
+  seen_at:u64 = const() {"value":48}
+  budget_at:u64 = const() {"value":2288}
+  started:u64 = call(clock,started_at) {"function":"load64"}
+  seen:u64 = call(clock,seen_at) {"function":"load64"}
+  span:u64 = call(clock,zero) {"function":"load64"}
+  ns:u64 = call(queue,budget_at) {"function":"load64"}
+  initial:u64 = call(clock,epoch_at) {"function":"load64"}
+  deadline:u64 = call(clock,timeout_at) {"function":"load64"}
+  last:u64 = call(clock,last_at) {"function":"load64"}
+  pad:u64 = const() {"value":9}
+  step:u64 = const() {"value":10}
+  rounded:u64 = int.add.wrap(ns,pad)
+  duration:u64 = call(rounded,step) {"function":"f52"}
+  expected:u64 = int.add.wrap(initial,duration)
+  start_ok:bool = compare.eq(begin,started)
+  count_ok:bool = compare.eq(prior,seen)
+  request_ok:bool = compare.eq(ns,span)
+  exact:bool = compare.eq(expected,deadline)
+  live:bool = compare.lt(last,deadline)
+  begun:bool = compare.ge(last,initial)
+  a:bool = bool.and(start_ok,count_ok)
+  b:bool = bool.and(request_ok,exact)
+  c:bool = bool.and(live,begun)
+  d:bool = bool.and(a,b)
+  valid:bool = bool.and(c,d)
+  branch valid sample(last) fail()
+block sample(lower:u64)
+  tries:u64 = const() {"value":3}
+  current:u64 = call(tries) {"function":"f51"}
+  err:u64 = const() {"value":18446744073709551605}
+  success:bool = compare.lt(current,err)
+  forward:bool = compare.ge(current,lower)
+  good:bool = bool.and(forward,success)
+  branch good done(current) fail()
+block done(answer:u64)
+  ret(answer)
+block fail()
+  sentinel:u64 = const() {"value":18446744073709551615}
+  ret(sentinel)
+end
+fn f54(sample:u64,tick:u64) -> () effects(privilege,read,write,trap) entry(start)
+block start(sample:u64,tick:u64)
+  clock:u64 = const() {"value":5054464}
+  before_at:u64 = const() {"value":16}
+  last_at:u64 = const() {"value":24}
+  seen_at:u64 = const() {"value":48}
+  previous:u64 = call(clock,last_at) {"function":"load64"}
+  _ = call(clock,before_at,previous) {"function":"store64"}
+  _ = call(clock,last_at,sample) {"function":"store64"}
+  _ = call(clock,seen_at,tick) {"function":"store64"}
+  ret()
+end
