@@ -1,0 +1,73 @@
+{
+  "start": {
+    "audit_recorded": true,
+    "job": {
+      "args": [
+        "-c",
+        "import datetime,hashlib,json,os,pathlib,stat,subprocess,sys,tarfile,time\nsource=pathlib.Path('/home/qq/hka51f-native-pmm-source-r1')\nrun=pathlib.Path('/home/qq/hka51f-native-pmm-run-r1')\nproducer=pathlib.Path('/home/qq/hka51f-native-pmm-execution-r1')\nreplay=pathlib.Path('/home/qq/hka51f-native-pmm-replay-r1')\ntemporary=pathlib.Path('/home/qq/hka51f-native-pmm-replay-temp-r1')\nevidence=pathlib.Path('/home/qq/hka51f-native-pmm-evidence-r1')\nfor path in (replay,temporary,evidence):path.mkdir(parents=True,exist_ok=False)\ndef write(path,value):path.write_text(json.dumps(value,sort_keys=True,indent=2)+'\\n')\ndef identity(path):\n raw=path.read_bytes();return dict(path=str(path.resolve()),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\nrecord=dict(status='WAITING_FOR_PRODUCER',producer=str(producer),source=str(source),output=str(run),temporary=str(temporary),started_utc=datetime.datetime.now(datetime.timezone.utc).isoformat())\nwrite(replay/'execution.json',record)\ndeadline=time.monotonic()+5000\nwhile True:\n value=json.loads((producer/'execution.json').read_text())\n if value.get('status')=='PASS':break\n if value.get('attempts') and value['attempts'][-1]['returncode']!=0:\n  record.update(status='BLOCKED',reason='Original producer exited unsuccessfully');write(replay/'execution.json',record);sys.exit(1)\n if time.monotonic()>deadline:raise TimeoutError('Original producer did not complete')\n time.sleep(5)\ncommand=[sys.executable,'-I','-S','-B',str(source/'tests/test_host_disk_init_fault_controls_native_pmm.py'),'--verify-report',str(run/'report.json')]\nrecord.update(status='RUNNING',command=command,started_replay_utc=datetime.datetime.now(datetime.timezone.utc).isoformat())\nwrite(replay/'execution.json',record);before=time.monotonic()\nwith (replay/'stdout').open('xb') as out,(replay/'stderr').open('xb') as err:\n result=subprocess.run(command,cwd=source,env=dict(os.environ,TMPDIR=str(temporary)),stdout=out,stderr=err,timeout=1800)\nrecord.update(returncode=result.returncode,elapsed_seconds=time.monotonic()-before,finished_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),status='PASS' if result.returncode==0 else 'FAIL')\nwrite(replay/'execution.json',record)\nprint(json.dumps(record,sort_keys=True),flush=True)\nif result.returncode:sys.exit(result.returncode)\nassert not (replay/'stderr').read_bytes()\nreadback=json.loads((replay/'stdout').read_bytes());assert readback['status']=='PASS' and readback['new_native_calls']==0\nreport=json.loads((run/'report.json').read_text())\nitems={}\nfor prefix,root in (('run',run),('execution',producer),('replay',replay)):\n for path in sorted(root.rglob('*')):\n  assert not path.is_symlink()\n  if path.is_file():items[prefix+'/'+str(path.relative_to(root))]=path\nfor name in value['source_overlay']:items['source/'+name]=source/name\nretained={}\nfor kind,binding in report['selection']['component_bindings'].items():\n retained[binding['library']['path']]=binding['library']\n for obj in binding['objects']:\n  for role in ('object','image_object'):retained[obj[role]['path']]=obj[role]\nfor index,(path,wanted) in enumerate(sorted(retained.items())):\n actual=identity(pathlib.Path(path));assert actual==wanted\n items['retained-native/%03d-%s'%(index,pathlib.Path(path).name)]=pathlib.Path(path)\nfor name,wanted in (('candidate-build.json',report['runtime_report']),('baseline-build.json',report['selection']['runtime_selection']['baseline_report']),\n                    ('candidate-image.elf',report['runtime_image']),('baseline-image.elf',report['selection']['baseline_image'])):\n path=pathlib.Path(wanted['path']);assert identity(path)==wanted;items['retained-runtime/'+name]=path\nmembers={name:dict(identity(path),mode=stat.S_IMODE(path.stat().st_mode)) for name,path in sorted(items.items())}\nmanifest=dict(schema='heptakernel.complete-native-pmm-evidence-archive.v1',members=members,\n original_member_count=len(members),original_member_bytes=sum(row['bytes'] for row in members.values()),\n complete_original_outputs_retained=True,complete_original_trace_streams_retained=True,\n compiler_and_full_external_baseline_dependency_trees_included=False)\nwrite(evidence/'manifest.json',manifest);items['manifest.json']=evidence/'manifest.json'\narchive=evidence/'native-pmm-producer-r1.tar.xz'\nwith tarfile.open(archive,'w:xz',preset=6) as tar:\n for name,path in sorted(items.items()):tar.add(path,arcname=name,recursive=False)\nwith tarfile.open(archive,'r:xz') as tar:\n records=tar.getmembers();assert len(records)==len(items) and len({r.name for r in records})==len(items)\n for member in records:\n  path=items[member.name];raw=tar.extractfile(member).read();assert member.isfile()\n  assert member.mode==stat.S_IMODE(path.stat().st_mode) and raw==path.read_bytes()\nreceipt=dict(status='PASS',archive=identity(archive),producer_report=identity(run/'report.json'),\n manifest=identity(evidence/'manifest.json'),archive_members=len(items),\n original_member_bytes=manifest['original_member_bytes'],manifest_member_bytes=(evidence/'manifest.json').stat().st_size,\n all_archive_member_bytes=sum(path.stat().st_size for path in items.values()),\n original_member_count=manifest['original_member_count'],all_archive_members_verified=True,\n complete_original_artifacts=True,retained_native_file_count=len(retained),saved_replay=readback)\nwrite(evidence/'archive.json',receipt)\nprint(json.dumps(receipt,sort_keys=True),flush=True)\n"
+      ],
+      "created_unix_ms": 1798369531199,
+      "cwd": null,
+      "env_keys": [],
+      "executable": "/usr/bin/python3",
+      "execution_mode": "operator",
+      "host": "ai395",
+      "id": "1a2b72d553f-d253-3d201",
+      "idempotency_key": "hka51f-native-pmm-replay-and-archive-r1",
+      "launch_error": null,
+      "launch_state": "launched",
+      "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2b72d553f-d253-3d201",
+      "request_digest": "28d495a9b419c868cb2b667ff3f0c7bbf9ca5636171ea643a418167d2afead58",
+      "request_fingerprint": 2942141012683376600,
+      "ssh_target": "ai395-lan",
+      "system_jobctl": false,
+      "unit": "hepta-runtime-job-1a2b72d553f-d253-3d201"
+    },
+    "launch": {
+      "backend": "systemd",
+      "launcher_pid": null,
+      "ok": true,
+      "unit": "hepta-runtime-job-1a2b72d553f-d253-3d201"
+    },
+    "local_record_pending": false,
+    "reused": false
+  },
+  "terminal": {
+    "at_unix_ms": 1798370015662,
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "cancelled": false,
+    "exit_code": 0,
+    "job_id": "1a2b72d553f-d253-3d201",
+    "launch_nonce": "140a5b946b55b25133d1ccac1b00fc2a",
+    "log_bytes": {
+      "stderr": {
+        "seen": 0,
+        "stored": 0
+      },
+      "stdout": {
+        "seen": 1956,
+        "stored": 1956
+      }
+    },
+    "log_errors": {
+      "stderr": null,
+      "stdout": null
+    },
+    "log_synced": {
+      "stderr": true,
+      "stdout": true
+    },
+    "log_truncated": {
+      "stderr": false,
+      "stdout": false
+    },
+    "output_complete": true,
+    "output_durable": true,
+    "state": "succeeded",
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "timed_out": false
+  }
+}
+

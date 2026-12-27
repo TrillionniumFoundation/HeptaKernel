@@ -12,29 +12,43 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
-## Current execution frontier — 2026-12-26
+## Current execution frontier — 2026-12-27
 
-The fault-controls runtime102 graph has completed evidence for 46 of the current
-workflow's 83 targets: 26 guest targets, eight freshly executed native targets,
-eight retained native qualifications rebound to the exact graph, and four
-static binding targets. Nine guest campaigns made 152 PC/Q35 boots, 4,506
-syscalls, 4,496 returns and ten terminal calls. The original unchanged image
-runs in 144 boots; eight explicit CR3/alias refusal caller variants preserve
-all 102 native objects. Each evidence type keeps its original attribution.
+The retained fault-controls runtime102 workflow now has completed evidence for
+**65 of its 83 targets**: **64 candidate-bound targets and one independent
+reference-model target**. The candidate-bound total comprises 26 guest targets,
+14 fresh native targets, eight retained native qualifications, 15 static
+binding targets and one separately booted arena-owner fixture target. Eighteen
+workflow targets still lack completed candidate evidence in this snapshot.
+These counts describe this specific workflow, not full Linux completion.
 
-The separate terminal lifecycle now executes native source quiescence, SIDT
-admission, all 256 IDT-gate detachments, quiet admission and lease release.
-V5 calls the qualified HIA restore-frame provider for the actual IRET handoff
-between allocations; both original task stacks remain allocated. A new
-HIA page recycler passed eight PC/Q35 boots, including six deliberate faulty
-variants. Registration retirement and proven unreachable stack reuse remain
-active integration work.
+The nine runtime102 image campaigns retain their original 152 PC/Q35 boots,
+4,506 syscalls, 4,496 returns and ten terminal calls: 144 original-image boots
+plus eight explicit caller variants retaining all 102 native objects. The four
+new arena fixture boots, 98 actual candidate-owner calls and 98 separate legacy
+control calls retain distinct attribution. New layout/initial-stack evidence
+adds 91 original native calls and an independent complete 85-case payload
+replay. Entry-stack, startup and resource-layout controls reject 97, 370 and
+21 altered inputs respectively. PMM and user-memory claim add 889 actual
+native calls with complete saved-catalog/lifetime replay.
 
-See the [current progress and remaining integration boundaries](docs/full-hia-rewrite-progress-20261226.md)
-and [exact target/evidence snapshot](validation/runtime102-frontier-20261226/snapshot-v2.json).
-The full Linux rewrite remains unfinished: all seventeen whole-system gates,
-422 syscall rows and 659 source-family obligations retain their existing
-full-scope pending states. Earlier checkpoints below keep their original
+The separate v8 terminal-lifecycle fixture now runs a second native task
+lifetime on reclaimed stacks. Six PC/Q35 guests observe 64 real APIC IRQs,
+including 16 in the new lifetime; positive runs reclaim and scrub eight pages
+twice, ending at allocator generation three. The old tombstone/epoch remains
+retired while the new lifetime uses a separate registration. This fixed BSP
+CPL0 fixture retains its own qualification.
+
+A new HIA callback-completion owner has passed 274 native calls and 385
+separate original-provider reference calls. Its linked runtime103 regression
+and the additive runtime104 user-access deactivation remain separate active
+integration work; they contribute no credit to the runtime102 matrix above.
+
+See the [current progress and remaining work](docs/full-hia-rewrite-progress-20261227-a51f.md)
+and [exact 83-target evidence snapshot](validation/runtime102-frontier-20261227-a51f/snapshot-v3.json).
+All seventeen whole-system gates, 422 syscall rows and 659 source-family
+obligations retain their existing full-scope pending states. Full Linux
+acceptance remains **HOLD**. Historical checkpoints below keep their original
 source and execution attribution.
 
 ## Checkpoint 255 — HIA fault-control capture source candidate

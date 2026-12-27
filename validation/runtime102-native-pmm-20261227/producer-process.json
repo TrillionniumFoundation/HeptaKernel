@@ -1,0 +1,73 @@
+{
+  "start": {
+    "audit_recorded": true,
+    "job": {
+      "args": [
+        "-c",
+        "import base64,hashlib,json,os,pathlib,shutil,subprocess,sys,time,datetime\npayload=json.loads(sys.stdin.read())\nbase=pathlib.Path('/home/qq/hka51f-layout-stack-source-r2')\nsource=pathlib.Path('/home/qq/hka51f-native-pmm-source-r1')\nexecution=pathlib.Path('/home/qq/hka51f-native-pmm-execution-r1')\noutput=pathlib.Path('/home/qq/hka51f-native-pmm-run-r1')\ntemporary=pathlib.Path('/home/qq/hka51f-native-pmm-temp-r1')\nassert base.is_dir() and not any(p.exists() for p in (source,execution,output,temporary))\nshutil.copytree(base,source,ignore=shutil.ignore_patterns('.git','build','.toolchain','__pycache__'),symlinks=False)\nexecution.mkdir();temporary.mkdir()\nfor name,row in payload.items():\n p=source/name;raw=base64.b64decode(row['base64']);assert hashlib.sha256(raw).hexdigest()==row['sha256'];assert not p.exists();p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(raw)\nenv=dict(os.environ,TMPDIR=str(temporary))\ncommands=[\n [sys.executable,'-I','-S','-B',str(source/'tests/test_disk_init_fault_controls_native_pmm.py')],\n [sys.executable,'-I','-S','-B',str(source/'tests/test_host_disk_init_fault_controls_native_pmm.py'),'--runtime-report','/tmp/heptakernel-f6ac-cache/actual-r1/revisions/20261226T114632Z-ed0467259cea/build/report.json','--output',str(output),'--timeout','3300']\n]\nrecord=dict(source_base=str(base),source=str(source),output=str(output),temporary=str(temporary),source_overlay={k:dict(bytes=len(base64.b64decode(v['base64'])),sha256=v['sha256']) for k,v in payload.items()},commands=commands,started_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),attempts=[])\npath=execution/'execution.json'\ndef save():path.write_text(json.dumps(record,sort_keys=True,indent=2)+'\\n')\nsave()\nfor index,command in enumerate(commands):\n before=time.monotonic_ns()\n with (execution/f'{index}.stdout').open('wb') as out,(execution/f'{index}.stderr').open('wb') as err:\n  result=subprocess.run(command,cwd=source,env=env,stdout=out,stderr=err,timeout=4200)\n row=dict(command=command,returncode=result.returncode,elapsed_seconds=(time.monotonic_ns()-before)/1e9)\n record['attempts'].append(row);save();print(json.dumps(row),flush=True)\n if result.returncode:sys.exit(result.returncode)\nrecord['finished_utc']=datetime.datetime.now(datetime.timezone.utc).isoformat();record['status']='PASS';save()\nprint(json.dumps(dict(status='PASS',output=str(output),execution=str(execution))),flush=True)\n"
+      ],
+      "created_unix_ms": 1798369111568,
+      "cwd": null,
+      "env_keys": [],
+      "executable": "/usr/bin/python3",
+      "execution_mode": "operator",
+      "host": "ai395",
+      "id": "1a2b726ee10-d253-3d12a",
+      "idempotency_key": "hka51f-native-pmm-producer-r1-20261227",
+      "launch_error": null,
+      "launch_state": "launched",
+      "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2b726ee10-d253-3d12a",
+      "request_digest": "cfe8af39890cf08be2964e88ac371ae2a4b1bdf1c40527451339b632575668cf",
+      "request_fingerprint": 14981416822095278000,
+      "ssh_target": "ai395-lan",
+      "system_jobctl": false,
+      "unit": "hepta-runtime-job-1a2b726ee10-d253-3d12a"
+    },
+    "launch": {
+      "backend": "systemd",
+      "launcher_pid": null,
+      "ok": true,
+      "unit": "hepta-runtime-job-1a2b726ee10-d253-3d12a"
+    },
+    "local_record_pending": false,
+    "reused": false
+  },
+  "terminal": {
+    "at_unix_ms": 1798369828490,
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "cancelled": false,
+    "exit_code": 0,
+    "job_id": "1a2b726ee10-d253-3d12a",
+    "launch_nonce": "24a2b235d9d668ce3e0dd8678acad0f5",
+    "log_bytes": {
+      "stderr": {
+        "seen": 0,
+        "stored": 0
+      },
+      "stdout": {
+        "seen": 700,
+        "stored": 700
+      }
+    },
+    "log_errors": {
+      "stderr": null,
+      "stdout": null
+    },
+    "log_synced": {
+      "stderr": true,
+      "stdout": true
+    },
+    "log_truncated": {
+      "stderr": false,
+      "stdout": false
+    },
+    "output_complete": true,
+    "output_durable": true,
+    "state": "succeeded",
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "timed_out": false
+  }
+}
+
