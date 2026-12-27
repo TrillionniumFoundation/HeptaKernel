@@ -58,6 +58,16 @@ def mutations(build, group, shared):
         directory = build / ("short-" + group)
         raw = (directory / row["filename"]).read_bytes()
         prior = (directory / "staged" / row["filename"]).read_bytes()
+        archive = directory / "slots"
+        if archive.exists():
+            import disk_init_slot_providers as slots
+            payloads = [(archive / name / row["filename"]).read_bytes() for name in slots.ARCHIVE] + [raw]
+            slots.check(row["slot"], *payloads)
+            for i in range(len(payloads)):
+                changed = list(payloads)
+                changed[i] = changed[i][:-1]
+                n += refused(slots.check, row["slot"], *changed)
+            prior = payloads[2]
         proof.short.bind(linked, raw)
         sections = proof.short.frames.elf(raw)["sections"]
         for name in (".text", ".rela.text", ".hia.abi"):
@@ -65,11 +75,14 @@ def mutations(build, group, shared):
             if section["size"]:
                 changed = bytearray(raw)
                 changed[section["offset"]] ^= 1
-                n += refused(proof.compare, prior, bytes(changed))
+                if archive.exists():
+                    n += refused(slots.check, row["slot"], *payloads[:3], bytes(changed))
+                else:
+                    n += refused(proof.compare, prior, bytes(changed))
     return n
 
 
-def exercise(output, compiler, core, edge):
+def exercise(output, compiler, core, edge, *, slot_compiler=None):
     functions, receipts, libraries = views.oracle.support.originals(core, output / "originals")
     require(len(libraries) == len(receipts) == len(functions), "missing VFS reference")
     refused_copies = controls()
@@ -80,7 +93,7 @@ def exercise(output, compiler, core, edge):
         _, objects, _ = views.build.inputs(case)
         if count:
             views.short.edges.providers(case, objects, edge, scalar=count >= 6, descriptors=count == 14)
-        native = direct.providers(case, objects, compiler, core, "views", edge_count=count)
+        native = direct.providers(case, objects, compiler, core, "views", edge_count=count, slot_compiler=slot_compiler)
         shared = Path(native["linked"]["path"])
         library, fn, receipt = views.oracle.load_checked(shared)
         directed = views.oracle.campaign(fn, functions, case)
@@ -92,11 +105,11 @@ def exercise(output, compiler, core, edge):
         if count:
             continue
         refused_copies += mutations(case, "views", shared)
-        graph = direct.providers(case, objects, compiler, core, "io")
+        graph = direct.providers(case, objects, compiler, core, "io", slot_compiler=slot_compiler)
         path = Path(graph["linked"]["path"])
         refused_copies += mutations(case, "io", path)
         io_calls = io.calls(path)
-        graph = direct.providers(case, objects, compiler, core, "vm")
+        graph = direct.providers(case, objects, compiler, core, "vm", slot_compiler=slot_compiler)
         path = Path(graph["linked"]["path"])
         refused_copies += mutations(case, "vm", path)
         lib, table = vm.descriptor.load_function(path)
@@ -118,7 +131,8 @@ if __name__ == "__main__":
     p.add_argument("--compiler", type=Path, required=True)
     p.add_argument("--core-compiler", type=Path, required=True)
     p.add_argument("--edge-compiler", type=Path, required=True)
+    p.add_argument("--slot-views-compiler", type=Path)
     args = p.parse_args()
     with tempfile.TemporaryDirectory(prefix="direct-edges-") as folder:
         print(json.dumps(exercise(Path(folder), args.compiler.resolve(), args.core_compiler.resolve(),
-                                  args.edge_compiler.resolve()), sort_keys=True))
+                                  args.edge_compiler.resolve(), slot_compiler=args.slot_views_compiler), sort_keys=True))

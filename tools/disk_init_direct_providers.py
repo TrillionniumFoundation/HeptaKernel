@@ -36,12 +36,19 @@ def pin(slot):
     return lock()["providers"][str(slot)]["object_sha256"]
 
 
+def active_pin(build, group, slot):
+    if (build / ("short-" + group) / "slots").exists():
+        import disk_init_slot_providers as slots
+        return slots.pin(slot)
+    return pin(slot)
+
+
 def dependencies(build, count, ownership):
     import disk_init_short_io as io
     owners = io.records()["owners"]
     require(ownership in owners, "wrong direct I/O owner")
     paths = [build / "short-views" / row["filename"] for row in short.records(count)[1:3]] + [build / ownership]
-    require([digest(p) for p in paths] == [pin(1), pin(2), owners[ownership]], "direct I/O dependencies differ")
+    require([digest(p) for p in paths] == [active_pin(build, "views", 1), active_pin(build, "views", 2), owners[ownership]], "direct I/O dependencies differ")
     return paths
 
 
@@ -70,7 +77,11 @@ def check(row, candidate, old, staged, new):
 
 
 def gate_receipt(directory, payloads):
-    expected = lock()["admission"]
+    if (directory / "slots").exists():
+        import disk_init_slot_providers as slots
+        expected = slots.lock()["admission"]
+    else:
+        expected = lock()["admission"]
     gate = directory / "gate"
     bundle = short.dispatch.bundle(payloads)
     key = short.sha(bundle)
@@ -79,13 +90,16 @@ def gate_receipt(directory, payloads):
     return {"bundle.bin": key, **expected[key]}
 
 
-def providers(build, objects, compiler, core, group, *, edge_count=0):
+def providers(build, objects, compiler, core, group, *, edge_count=0, slot_compiler=None):
     compiler, core = compiler.resolve(strict=True), core.resolve(strict=True)
     require(digest(compiler) == short.COMPILER and digest(core) == short.CORE, "direct edge compilers")
     rows, pins = records(group, edge_count), lock()["providers"]
     directory = build / ("short-" + group)
     staged = directory / "staged"
     staged.mkdir(parents=True)
+    if slot_compiler is not None:
+        import disk_init_slot_providers as slots
+        slot_compiler = slots.begin(build, group, slot_compiler)
     paths = []
     if group == "io":
         paths = dependencies(build, edge_count, objects[60].relative_to(build).as_posix())
@@ -106,12 +120,16 @@ def providers(build, objects, compiler, core, group, *, edge_count=0):
         require(run(compiler, input=data, cwd=directory, env={"PATH": ""}) == raw and
                 run(compiler, input=intermediate, cwd=directory, env={"PATH": ""}) == step,
                 "direct edge build is not reproducible")
+        if slot_compiler is not None:
+            data, raw = slots.provider(build, group, row, compiler, slot_compiler, data, raw)
         for folder, obj, program in ((staged, step, intermediate), (directory, raw, data)):
             path = folder / row["filename"]
             path.write_bytes(obj)
             path.with_suffix(".hepta").write_bytes(program)
         paths.append(directory / row["filename"])
-        hashes.append(candidate["object_sha256"])
+        hashes.append(slots.pin(slot) if slot_compiler is not None else candidate["object_sha256"])
+    if slot_compiler is not None:
+        require(digest(slot_compiler) == slots.COMPILER, "slot compiler changed during build")
     gate = directory / "gate"
     gate.mkdir()
     symbol, *counts = GATES[group]
@@ -131,6 +149,10 @@ def metadata(build, images, group, *, edge_count=0, mode=None, ownership=None):
     directory = build / ("short-" + group)
     bound, payloads = [], []
     details = {}
+    local = (directory / "slots").exists()
+    if local:
+        import disk_init_slot_providers as slots
+        slot_rows = []
     if group == "io":
         payloads = [p.read_bytes() for p in dependencies(build, edge_count, ownership)]
         for raw in payloads:
@@ -144,24 +166,36 @@ def metadata(build, images, group, *, edge_count=0, mode=None, ownership=None):
         path = directory / row["filename"]
         step, raw = staged.read_bytes(), path.read_bytes()
         _, intermediate, data = sources(row, candidate)
+        if local:
+            parent, data, record = slots.read(build, group, row, data, raw)
+            slot_rows.append(record)
+        else:
+            parent = raw
         require(staged.with_suffix(".hepta").read_bytes() == intermediate and
                 path.with_suffix(".hepta").read_bytes() == data, "direct edge sources changed")
-        changed, copied = check(row, candidate, previous, step, raw)
+        changed, copied = check(row, candidate, previous, step, parent)
+        if local:
+            proof = record["outgoing"]
+            changed, copied = proof["edges"], proof["words"]
+        else:
+            proof = candidate["proof"]
         edges += changed
         words += copied
-        first, last = row["proof"]["text_before"], candidate["proof"]["text_after"]
+        first, last = row["proof"]["text_before"], proof["text_after"]
         before += first
         after += last
         aligned += ((first + 15) & ~15) - ((last + 15) & ~15)
-        instructions += candidate["proof"]["instructions_after"]
+        instructions += proof["instructions_after"]
         bindings = [short.bind(img, raw) for img in images]
         require(len(bindings) == 2 and bindings[0] == bindings[1], "direct edge images differ")
         bound.append(dict(**bindings[0], slot=row["slot"], previous_sha256=row["old_object"],
-                          staged_sha256=row["object_sha256"], object_sha256=candidate["object_sha256"]))
+                          staged_sha256=row["object_sha256"], object_sha256=short.sha(raw)))
         payloads.append(raw)
     if group == "vm":
         import disk_init_short_vm as vm
         details["paging"] = vm.paging_receipt(build, mode, payloads[0], images)
+    if local:
+        details["slots"] = slots.receipt(slot_rows)
     admission = gate_receipt(directory, payloads)
     _, objects, records_count, relocations = GATES[group]
     return dict(compiler_sha256=short.COMPILER, core_sha256=short.CORE, lock_sha256=LOCK_SHA,
