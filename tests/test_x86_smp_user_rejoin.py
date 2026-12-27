@@ -280,13 +280,19 @@ def rejoin_capture(raw):
                        lease, 1, lease, page+8192, 1]+[mask]*6+[controller, controller,
                        stack-8, 0, 0x559280+cpu*256, 0, cpu, 0, 0x1a106a]+[mask]*6)
         # Compare every byte of the post-user slots with the verified
-        # pre-user kernel snapshot, advancing only the two generations.
+        # pre-user snapshot after dispatch and both generation changes.
         at = 154432+(cpu-1)*32768
         slot = bytearray(raw[at:at+32768])
         for offset in (0, 56+task*8):
             require(struct.unpack_from('<Q', slot, offset)[0] == 0x13000080 | task << 8,
                     'slot predecessor')
             struct.pack_into('<Q', slot, offset, 0x14000080 | task << 8)
+        # The roster can leave this CPU's peak at zero for this slot.
+        # Dispatch samples the pristine frame exactly once, before the
+        # yield saves the deeper frame. The peer retains the peak.
+        peak = 576+2048+8*cpu
+        previous, = struct.unpack_from('<Q', slot, peak)
+        struct.pack_into('<Q', slot, peak, max(previous, 64))
         pages.extend(slot)
     return struct.pack('<96Q', *report)+bytes(pages)
 

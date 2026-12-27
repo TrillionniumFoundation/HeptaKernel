@@ -26,7 +26,13 @@ The controllers resume, check the saved frames and retire their jobs.
 The BSP acknowledges AP1. AP3 acknowledges AP2. Each peer verifies
 that early release fails, then acknowledges and recycles its peer's
 slot once. All 65,536 bytes of the two slots must match the earlier
-verified kernel capture except the four expected generation changes.
+verified kernel capture after four generation changes and the exact
+per-CPU peak updates. The [stack selector](../src/x86_task_stack_selector_v1.hepta)
+samples the incoming frame at dispatch. Its depth is 64 bytes.
+A CPU that never ran this slot in the earlier roster advances its
+zero peak to 64. Larger peaks remain unchanged. The outgoing 72-byte
+frame is never dispatched again. The [paired peak test](../tests/test_x86_smp_user_rejoin_peak.py)
+checks all combinations of six previous values for each AP.
 The code retains the earlier timer and user evidence. No interrupts
 are enabled during the returning jobs.
 
@@ -50,6 +56,7 @@ observer still provides the bootstrap and native call sites.
 ## Reproduction
 
 ~~~sh
+python3 -IB tests/test_x86_smp_user_rejoin_peak.py
 function verify_smp_rejoin() {
     python3 -IB tests/test_x86_smp_user_rejoin.py --compiler "$K" --qemu "$QEMU" \
         --switch-object "$TASK/switch-task.o" --clock-gate "$CLOCK/clock-entry.o" \
