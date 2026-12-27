@@ -1455,18 +1455,47 @@ def controls(args):
                     with self.assertRaises(ValueError):
                         guest.check_trace(changed, self.symbols, "dynamic")
 
+        def test_snapshot_copy(self):
+            s = self.symbols
+            if "snapshot_copy_entry" not in s:
+                return
+            for board in ("pc", "q35"):
+                for case in ("exit", guest.SHORT, guest.MISSING, *guest.LOW_MEMORY):
+                    folder = args.output / (board + "-" + case)
+                    dump = folder / "snapshot.bin"
+                    if case in guest.LOW_MEMORY:
+                        self.assertFalse(dump.exists())
+                        continue
+                    content = (folder / "ext2.img").read_bytes()
+                    original = dump.read_bytes()
+                    expected = guest.check_sector_bytes(case, content, original)
+                    self.assertEqual(guest.strict_json((folder / "result.json").read_bytes())["snapshot_sha256"],
+                                     expected)
+                    for offset in (0, 3, 4, 511, 512, 1024, 4095, 4096, 53248, len(original)-1):
+                        changed = bytearray(original)
+                        changed[offset] ^= 1
+                        with self.subTest(board=board, case=case, offset=offset), self.assertRaises(ValueError):
+                            guest.check_sector_bytes(case, content, changed)
+                    with self.assertRaises(ValueError):
+                        guest.check_sector_bytes(case, content, original[:-1])
+
         def test_snapshot_direct(self):
             s = self.symbols
             if "snapshot_begin_entry" not in s:
                 return
-            import disk_init_snapshot_direct as driver
+            driver_key = "snapshot_direct"
+            if "snapshot_copy_entry" in s:
+                import disk_init_snapshot_copy as driver
+                driver_key = "snapshot_copy"
+            else:
+                import disk_init_snapshot_direct as driver
             component = guest.strict_json((args.build / "report.json").read_bytes())["snapshot_import"]
             linked = {key: value for key, value in s.items() if key in self.image["symbols"]}
             sites = driver.bind(args.build, self.image, linked, component)
             self.assertEqual(sites, {key: s[key] for key in sites})
             for key in driver.evidence():
                 wrong = deepcopy(component)
-                wrong["snapshot_direct"][key] = "0" * 64
+                wrong[driver_key][key] = "0" * 64
                 with self.subTest(key=key), self.assertRaises(ValueError):
                     driver.bind(args.build, self.image, linked, wrong)
             for key, address in sites.items():

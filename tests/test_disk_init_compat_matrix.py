@@ -324,6 +324,10 @@ def verify(build):
     snapshot = "snapshot_import" in link
     phased = "snapshot_start" in link.get("snapshot_import", {})
     specialized = "snapshot_direct" in link.get("snapshot_import", {})
+    word_copy = "snapshot_copy" in link.get("snapshot_import", {})
+    require(not word_copy or specialized, "word copy requires the direct driver")
+    if not word_copy:
+        require(not list(image.glob("snapshot-copy.*")), "unexpected sector copy inputs")
     require(not specialized or phased, "snapshot direct requires the staged startup")
     if not specialized:
         require(not list(image.glob("snapshot-direct.*")), "unexpected direct snapshot inputs")
@@ -385,6 +389,10 @@ def verify(build):
             import disk_init_snapshot_direct as direct_driver
             direct_driver.verified(image, link["snapshot_import"]["snapshot_direct"])
             objects[-2] = image / "snapshot-direct.o"
+        if word_copy:
+            import disk_init_snapshot_copy as sector_copy
+            sector_copy.verified(image, link["snapshot_import"]["snapshot_copy"])
+            objects[-2] = image / "snapshot-copy.o"
         require(matrix.hash_file(objects[-2]) == info["object_sha256"]
                 and digest(reader.source(snapcall)) == matrix.hash_file(image / "snapshot-import.hepta") == info["source_sha256"]
                 and info["prepare_sha256"] == matrix.hash_file(objects[96])
@@ -903,7 +911,7 @@ def verify(build):
                 and resources["previous_sha256"] == matrix.hash_file(image / "boot-resources.o")
                 and resources["previous_compiler_sha256"] == link["descriptor_activation"]["compiler_sha256"]
                 and io.contract.TERMINAL == matrix.hash_file(image / "snapshot-import.o")
-                and resources["snapshot_sha256"] == (direct_driver.OBJECT if specialized else startup_io.OBJECT if phased else io.contract.TERMINAL)
+                and resources["snapshot_sha256"] == (sector_copy.OBJECT if word_copy else direct_driver.OBJECT if specialized else startup_io.OBJECT if phased else io.contract.TERMINAL)
                 and resources["ordinary_bindings"] == io.contract.bind_ordinary(
                     [objects[i] for i in io.resource.OBJECT_INDICES]), "snapcall resource identity")
     else:

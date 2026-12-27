@@ -579,7 +579,7 @@ def startup_driver_trace(s, before):
     if "initialize_entry" not in s:
         return []
     direct = "snapshot_begin_entry" in s
-    reader = before - (2464 if direct else 2704)
+    reader = before - (2080 if "snapshot_copy_entry" in s else 2464 if direct else 2704)
     driver = reader - (768 if direct else 1792)
     stage = driver - 768
 
@@ -1664,6 +1664,16 @@ def check_trace(text, symbols, case, *, stack_page=None, board="pc"):
     return observed
 
 
+def snapshot_dump(symbols, case):
+    return "snapshot_copy_entry" in symbols and case not in LOW_MEMORY
+
+
+def check_sector_bytes(case, disk, captured):
+    expected = bytes(4194304) if case == SHORT else disk
+    require(len(captured) == 4194304 and captured == expected, "physical snapshot differs")
+    return sha256(captured).hexdigest()
+
+
 def check_disk_progress(case, board, words):
     require(len(words) == 24, "incomplete disk progress")
     if case in LOW_MEMORY:
@@ -1811,6 +1821,7 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     terminal_commands += 2 * (DESCRIPTOR in symbols)
     terminal_commands += (SNAPSHOT in symbols or SNAPSHOT_VIEWS in symbols)
     terminal_commands += "snapshot_begin_entry" in symbols
+    terminal_commands += snapshot_dump(symbols, case)
     entered = case in USER_CASES
     anon_reads = (5 if entered else 2) if ANON in symbols else 0
     anon_reads += 4 * (CONTEXT_COPY in symbols) + 2 * (PAGES_LOADER in symbols)
@@ -1946,6 +1957,12 @@ def replay(row, qemu, kernel, symbols, output, board, case):
         import_observations(import_read, symbols, case)
         require(next(imported, None) is None, "unexpected import observations")
         activation = activation[:-4]
+    if snapshot_dump(symbols, case):
+        destination = (folder / "snapshot.bin").resolve()
+        capture = f'pmemsave 0x{symbols["DISK"]:x} {symbols["DISK_BYTES"]} "{destination}"'
+        require(monitor(activation[-1], capture) == "", "unsuccessful disk read-back")
+        captured = check_sector_bytes(case, image.read_bytes(), destination.read_bytes())
+        activation = activation[:-1]
     if "snapshot_begin_entry" in symbols:
         reads = f"xp /24gx 0x{symbols['CTX']:x}"
         check_disk_progress(case, board, physical_words(reads, monitor(activation[-1], reads)))
@@ -1975,6 +1992,8 @@ def replay(row, qemu, kernel, symbols, output, board, case):
                     disk_sha256=digest(image), trace_sha256=digest(trace),
                     boundaries=check_trace(trace.read_text(), symbols, case, stack_page=stack_page, board=board),
                     requests=len(tx), status="PASS")
+    if snapshot_dump(symbols, case):
+        expected["snapshot_sha256"] = captured
     require(row == expected == strict_json((folder / "result.json").read_bytes()), "saved case differs")
     return expected
 
@@ -2052,6 +2071,8 @@ def guest(qemu, kernel, symbols, output, board, case):
             monitor.physical(symbols["CTX"] + 80, 1)
             if "snapshot_begin_entry" in symbols:
                 monitor.physical(symbols["CTX"], 24)
+            if snapshot_dump(symbols, case):
+                monitor.dump(symbols["DISK"], symbols["DISK_BYTES"], folder / "snapshot.bin")
         if IMPORT_COPY in symbols:
             import_observations(monitor.physical, symbols, case)
         stack_page = None
@@ -2098,6 +2119,8 @@ def guest(qemu, kernel, symbols, output, board, case):
                diagnostic=state[3], entry_count=state[13], stack_pointer=state[29],
                disk_sha256=initial, trace_sha256=digest(trace), boundaries=boundaries,
                requests=len(session["transactions"]), status="PASS")
+    if snapshot_dump(symbols, case):
+        row["snapshot_sha256"] = check_sector_bytes(case, image.read_bytes(), (folder / "snapshot.bin").read_bytes())
     (folder / "result.json").write_text(json.dumps(row, sort_keys=True, indent=2) + "\n")
     return replay(row, qemu, kernel, symbols, output, board, case)
 
@@ -2113,6 +2136,8 @@ def checked_symbols(build):
     snapshot = "snapshot_import" in report
     phased_snapshot = "snapshot_start" in report.get("snapshot_import", {})
     direct_snapshot = "snapshot_direct" in report.get("snapshot_import", {})
+    copy_snapshot = "snapshot_copy" in report.get("snapshot_import", {})
+    require(not copy_snapshot or direct_snapshot, "sector transfer requires direct disk operations")
     require(not direct_snapshot or phased_snapshot, "direct reader requires staged startup")
     snapcall = report.get("boot_resources", {}).get("reads_snapshot", False)
     require(not phased_snapshot or snapcall, "split startup requires Snap-call")
@@ -2690,6 +2715,9 @@ def checked_symbols(build):
             if direct_snapshot:
                 import disk_init_snapshot_direct as direct_driver
                 terminal = direct_driver.OBJECT
+                if copy_snapshot:
+                    import disk_init_snapshot_copy as sector_copy
+                    terminal = sector_copy.OBJECT
             require(component["metadata_sha256"] == observed["metadata_sha256"] and
                     component["snapshot_sha256"] == terminal and
                     digest(build / "snapshot-import.o") == owner.contract.TERMINAL and
@@ -2834,7 +2862,10 @@ def checked_symbols(build):
         obj = build / "snapshot-import.o"
         component = report["snapshot_import"]
         prior = reader.private_binding(build / "native/036-named.o", obj, views=snapcall)
-        if direct_snapshot:
+        if copy_snapshot:
+            obj = build / "snapshot-copy.o"
+            symbols.update(sector_copy.bind(build, elf(kernel.read_bytes()), symbols, component))
+        elif direct_snapshot:
             obj = build / "snapshot-direct.o"
             symbols.update(direct_driver.bind(build, elf(kernel.read_bytes()), symbols, component))
         elif phased_snapshot:
