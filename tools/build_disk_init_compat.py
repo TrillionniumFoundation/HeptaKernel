@@ -73,8 +73,14 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
     output.mkdir(parents=True, exist_ok=False)
     disjoint = disjoint.resolve(strict=True)
     require(digest(disjoint.read_bytes()) == COMPILER, "disjoint profile")
+    import disk_init_signal_files as providers
+    compact_select = select and providers.edge_select(file_profile)
+    if compact_select:
+        require(file_ops and edge is not None and digest(edge.read_bytes()) == providers.EDGE_COMPILER,
+                "compact select requires the pinned edge compiler")
     if select:
-        from disk_init_select import compose as frame_source
+        def frame_source():
+            return providers.select_frame(file_profile)
     elif poll:
         from disk_init_poll import compose as frame_source
     else:
@@ -82,9 +88,9 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
     source = frame_source()
     (output / "bridge.hepta").write_bytes(source)
     frame = output / "frame.o"
-    frame.write_bytes(compile_bridge(disjoint, source))
+    frame.write_bytes(compile_bridge(edge if compact_select else disjoint, source))
     if select:
-        require(digest(frame.read_bytes()) == "ca8ae4f8841d2b439aea879655088f0ba68bd015af951fe834e1452e9eba4adb",
+        require(digest(frame.read_bytes()) == (providers.EDGE_SELECT_FRAME if compact_select else providers.SELECT_FRAME),
                 "select frame identity")
     elif poll:
         require(digest(frame.read_bytes()) == "3819edc00e781dbb8b9fbcb75eb2681cf4ea331797c0207d2ac5770711c0920f",
@@ -108,7 +114,6 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
     extras = int(timer is not None) + int(descriptor is not None) + int(snapshot) + int(anon is not None)
     extras += int(capture) + int(exec_result)
     omit_observer = stop and capture and exec_result and timer is not None
-    import disk_init_signal_files as providers
     metadata = len(providers.OBJECTS[file_profile]) >= 3
     process = len(providers.OBJECTS[file_profile]) >= 4
     accounting = len(providers.OBJECTS[file_profile]) == 5

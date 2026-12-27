@@ -437,10 +437,16 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             "Snap-call requires --resource-compiler and --snapshot-compiler")
     require(type(resource_phase) is bool and (not resource_phase or resources),
             "HIA phase publication requires the resource profile")
+    compact_select = False
+    if file_ops_compiler is not None and usercopy == "signal-wait":
+        import disk_init_signal_files as select_profiles
+        compact_select = (select_profiles.edge_select(file_profile) and
+                          frame_sha256 == select_profiles.EDGE_SELECT_FRAME and
+                          digest(file_ops_compiler) == select_profiles.EDGE_COMPILER)
     require(not directory_statx or (directory_rename and frame_bridge is not None and
-            frame_sha256 in ("83c530f08fcbf9cbb393907354d7087b46e418992abd727ba524fd6de2548b5d",
+            (compact_select or frame_sha256 in ("83c530f08fcbf9cbb393907354d7087b46e418992abd727ba524fd6de2548b5d",
                              "3819edc00e781dbb8b9fbcb75eb2681cf4ea331797c0207d2ac5770711c0920f",
-                             "ca8ae4f8841d2b439aea879655088f0ba68bd015af951fe834e1452e9eba4adb")),
+                             "ca8ae4f8841d2b439aea879655088f0ba68bd015af951fe834e1452e9eba4adb"))),
             "live directory statx requires the paired inode layout and rename provider")
     require(not directory_rename or task_compiler is not None, "directory operations require task compiler")
     activation = activation_compiler is not None

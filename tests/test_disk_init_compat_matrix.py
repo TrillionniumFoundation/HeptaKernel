@@ -105,7 +105,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "semop": (6914, 521),
                "sem_undo": (3819, 60),
                "sem_metadata": (11538, 71),
-               "sem_info": (10600, 132)}
+               "sem_info": (10600, 132),
+               "msg_queue": (13532, 169)}
 
 
 def extra_programs(selection):
@@ -594,10 +595,13 @@ def verify(build):
             {p.name: matrix.hash_file(p) for p in objects} == report["providers"], "provider inventory")
     source = compat.compose
     if "select" in report:
-        import disk_init_select
-        require(report["select"] is True and report.get("poll") is True and link["frame_bridge_sha256"] ==
-                "ca8ae4f8841d2b439aea879655088f0ba68bd015af951fe834e1452e9eba4adb", "select frame identity")
-        source = disk_init_select.compose
+        import disk_init_signal_files as files
+        profile = link.get("file_operations", {}).get("profile", "mknod")
+        expected = files.EDGE_SELECT_FRAME if files.edge_select(profile) else files.SELECT_FRAME
+        require(report["select"] is True and report.get("poll") is True
+                and link["frame_bridge_sha256"] == expected, "select frame identity")
+        def source():
+            return files.select_frame(profile)
     elif "poll" in report:
         import disk_init_poll
         require(report["poll"] is True and link["frame_bridge_sha256"] ==

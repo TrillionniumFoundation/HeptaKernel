@@ -263,6 +263,11 @@ OBJECTS = {
                     "f8776fc75721294fd8c8d123b65cfbd620021ffb9356cbb0ddd3316abb258650",
                     "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
                     "08c47bf8429ce86d96485b8ca3c9cff18fb5a32c842775665ecee7d6938630b5"),
+    "msg_queue": ("9430c49dee67b3b8e784d32c3f39296446527808685b481e53cb1c4b7d7b0847",
+                    "9d4577ebd0345fb1c76b8ff3edb65fe842e66d7f7c4fe61d01c75b182015e870",
+                    "f8776fc75721294fd8c8d123b65cfbd620021ffb9356cbb0ddd3316abb258650",
+                    "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
+                    "47e61884b98156310231663033f2aa245406d2e787069d890b0860cf793846f8"),
 }
 
 
@@ -478,12 +483,37 @@ def source(profile="mknod"):
     if stage >= 68:
         import build_disk_init_sem_info as sem_info
         pair = sem_info.augment(*pair)
+    if stage >= 69:
+        import build_disk_init_msg_queue as msg_queue
+        pair = msg_queue.augment(*pair)
     if stage >= 55:
         original = b"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\n"
         dense = b"hia-asm.v1 hepta.hia.program.edge.v1 selfhost_elf\n"
         require(all(s.startswith(original) for s in pair[1:]), "unexpected provider header")
         return (pair[0], *(dense + s[len(original):] for s in pair[1:]))
     return pair
+
+
+SELECT_FRAME = "ca8ae4f8841d2b439aea879655088f0ba68bd015af951fe834e1452e9eba4adb"
+EDGE_SELECT_FRAME = "1221db9ec50da35174a36d52a863caae291450e1836c26e61218bb73904ad373"
+
+
+def edge_select(profile):
+    # Preserve earlier profiles and keep the message queues below the fixed GDT.
+    return tuple(OBJECTS).index(profile) >= tuple(OBJECTS).index("msg_queue")
+
+
+def select_frame(profile):
+    import disk_init_select
+    raw = disk_init_select.compose()
+    if not edge_select(profile):
+        return raw
+    head = b"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\n"
+    require(raw.startswith(head), "unexpected select frame header")
+    source = b"hia-asm.v1 hepta.hia.program.edge.v1 selfhost_elf\n" + raw[len(head):]
+    require(digest(source) == "752e5f5c18d6a8f14990a271fcfd2e1ff8135307d501eea9707801474a891871",
+            "select frame source changed")
+    return source
 
 
 def compiler_sha(profile):
