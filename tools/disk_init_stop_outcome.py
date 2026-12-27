@@ -77,6 +77,11 @@ def bind(image, s):
     if "boot_transfer_site" in s:
         import disk_init_boot_transfer as terminal
         terminal.bind(image, s)
+        import faultcall_contract as shared
+        if shared.gated(s):
+            import disk_init_fault_gate as gate
+            gate.bind(image, s)
+            return
         target = s["stop_report_arguments_site"]
         pair = True
     else:

@@ -922,7 +922,7 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,c
     s=physical['symbols']
     if 'stop_transfer_site' in s:
         import disk_init_stop_transfer as transfer
-        require(('bootpair_site' in s or 'boot_transfer_site' in s) and 'stopvector_site' in s, 'stop transfer without boot pair')
+        require(('bootpair_site' in s or 'boot_transfer_site' in s) and ('stopvector_site' in s or transfer.contract.gated(s)), 'stop transfer without boot pair')
         checked=transfer.bind_symbols(images,physical)
     else:
         checked=image_binding.bind_symbols(images,physical,FAULT_CAPTURE_KIND)
@@ -980,6 +980,9 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,c
                 'terminal callback retained a call or epilogue')
         names-=obsolete
         names.update(('callback_transfer_site','callback_framevector_site'))
+        if transfer.contract.gated(s):
+            names.remove('fatal_status')
+            names.add('fatal_trap')
     elif 'callback_halt_site' in s:
         obsolete={'process_exit','process_halt'}
         require(frame_observe and frame and 'callback_direct_site' in s and
@@ -1124,12 +1127,18 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     if exit_binding['call'] is not None:
         publisher=analyzer.function(s[PUBLISHER_EXPORT])
         require(publisher['return_sites']>0, 'ordinary exit publisher cannot return')
-    # A publication refusal reaches fatal_status on this same syscall stack,
-    # without the hardware/stub/GPR debt of the separate IST1 fault path.
-    require(image_binding.section_bytes(images[0],s['fatal_status'],1)==b'\xfa' and
-            (haltstop or image_binding.section_bytes(images[0],s['halt_forever'],4)==bytes.fromhex('fa f4 eb fc')),
-            'same-stack fail-stop envelope changed')
-    stopvector='stopvector_site' in s
+    faultgate=haltstop and transfer.contract.gated(s)
+    if faultgate:
+        require(tail and analyzer.gate_proof and not analyzer.gate_proof['fault'] and
+                not analyzer.gate_proof['additional_bytes'], 'callback entered the IST1 save sequence')
+        callback['ist1']=analyzer.gate_proof
+    else:
+        # A publication refusal reaches fatal_status on this same syscall stack,
+        # without the hardware/stub/GPR debt of the separate IST1 fault path.
+        require(image_binding.section_bytes(images[0],s['fatal_status'],1)==b'\xfa' and
+                (haltstop or image_binding.section_bytes(images[0],s['halt_forever'],4)==bytes.fromhex('fa f4 eb fc')),
+                'same-stack fail-stop envelope changed')
+    stopvector=faultgate or 'stopvector_site' in s
     if stopvector:
         import disk_init_fault_stop as nested
         require(framevector and debt+omitted+alignment==224 and spills==0 and s['syscall_top']%16==0,
@@ -1225,7 +1234,7 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
         expected_exit_kind=expected_exit_kind,expected_callback_kind=expected_callback_kind,
         expected_dispatch_kind=expected_dispatch_kind),sort_keys=True,separators=(',',':')).encode())==before_digest,
         'syscall input receipt changed during proof')
-    functions=[dict(row,name=names.get(address,'fatal_status' if address==s['fatal_status'] else 'function@'+hex(address)))
+    functions=[dict(row,name=names.get(address,'fatal_status' if address==s.get('fatal_status') else 'function@'+hex(address)))
         for (address,mode),row in sorted(analyzer.functions.items())]
     result=dict(schema='heptakernel.disk-init-syscall-exit-stack-proof.v2',status='PASS',
         scope=policy['scope'],expected_exit_kind=expected_exit_kind,actual_exit_kind=exit_binding['kind'],

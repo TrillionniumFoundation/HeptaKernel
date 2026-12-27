@@ -36,6 +36,10 @@ stop_transfer_end:
 
 def bind(image, s):
     require(not OBSOLETE.intersection(set(s) | set(image["symbols"])), "obsolete stop call or assembly halt")
+    if contract.gated(s):
+        import disk_init_fault_gate as gate
+        gate.bind(image, s)
+        return
     site, finish = s[contract.TRANSFER], s[contract.TRANSFER_END]
     start = s[contract.VECTOR]
     require(start == s["stop_report_arguments_site"] == site - 7 and finish == site + 5,
@@ -63,6 +67,10 @@ def bind_symbols(images, physical):
             "native_disk_init_irq_user", contract.SYMBOL, contract.CAPTURE, contract.REPORT, PUBLISH_EXPORT,
             "fault_publish_arguments_site", "fault_publish_restore_return", "faultcall_arguments_site",
             "fault_capture_arguments_site"}
+    gated = contract.gated(s)
+    if gated:
+        import disk_init_fault_gate as gate
+        code -= gate.REMOVED
     code.update("trap_" + str(i) for i in range(256))
     names = code | {"fault_record", "runtime_state", "exec_fetch_context", "exec_fetch_context_end",
                     "stop_report_state", "descriptor_request", "trap_table", "gdt", "idt", "tss", "idt_ptr",
@@ -71,8 +79,8 @@ def bind_symbols(images, physical):
     names.update(row["name"] for row in physical["resident_roots"])
     require(names <= set(s) and "invoke_parser" not in s, "missing terminal stop inventory")
     require(s["_start"] < s["long64"] < s["boot_flow_end"] == s["syscall_callback"] < s["trap_0"] <
-            s["fatal_trap"] < s["fatal_status"] < s["stop_report_arguments_site"] <
-            s[contract.TRANSFER] < s[contract.TRANSFER_END] <= contract.private(s),
+            s["fatal_trap"] and s[contract.TRANSFER] < s[contract.TRANSFER_END] <= contract.private(s) and
+            (gated or s["fatal_trap"] < s["fatal_status"] < s["stop_report_arguments_site"] < s[contract.TRANSFER]),
             "terminal stop text ordering differs")
     for image in images:
         require(names <= set(image["symbols"]) and "invoke_parser" not in image["symbols"] and

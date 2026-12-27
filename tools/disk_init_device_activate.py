@@ -54,7 +54,8 @@ def compile_activation(output, compiler, device):
 
 def bind_metadata(objects, pinned, images, report=None, activation_object=None, *,
                   imports=IMPORTS, exports=EXPORTS, descriptor=None, stop=None, faultcall=False, stopvector=False,
-                  haltstop=False):
+                  haltstop=False, faultgate=False):
+    require(not faultgate or haltstop, "IST1 requires terminal stop")
     require(not haltstop or stopvector, "stop transfer requires the stop vector")
     require(not stopvector or faultcall, "stop vector requires the nested capture")
     specs = [
@@ -67,7 +68,7 @@ def bind_metadata(objects, pinned, images, report=None, activation_object=None, 
     ]
     if faultcall:
         import disk_init_fault_stop as shared
-        expected = (shared.contract.HALT_OBJECT if haltstop else
+        expected = (shared.contract.GATE_OBJECT if faultgate else shared.contract.HALT_OBJECT if haltstop else
                     shared.contract.VECTOR_OBJECT if stopvector else shared.contract.OBJECT)
         require(stop is not None and pinned[91] == expected and
                 pinned[41] == shared.stop.PROVIDER == stop["reporter_sha256"] and

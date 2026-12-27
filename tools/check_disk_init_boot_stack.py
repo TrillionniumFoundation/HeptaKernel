@@ -208,7 +208,7 @@ class Analyzer:
     not guessed prologues. Every reachable instruction belongs to a fully bound
     native object or one of the two explicitly modeled assembly regions.
     """
-    def __init__(self, instructions, spans, symbols, terminal, limit, *, argument_sites=None):
+    def __init__(self, instructions, spans, symbols, terminal, limit, *, argument_sites=None, fault_gate=False):
         self.instructions = instructions
         self.spans = spans
         self.symbols = symbols
@@ -234,6 +234,9 @@ class Analyzer:
             self.stop_edges[symbols['boot_transfer_site']] = (self.boot_public, 0, 'boot')
             self.stop_edges[self.boot_public + 0x123] = (symbols['native_disk_init_stop_start'], 0, 'native')
         self.stop_private = None
+        self.gate_public = None
+        self.gate_proof = None
+        self.fault_gate = fault_gate
         if 'stop_transfer_site' in symbols:
             import faultcall_contract as stop
             # source -> (destination, live bytes, source mode). These edges
@@ -241,7 +244,11 @@ class Analyzer:
             public = symbols[stop.SYMBOL]
             self.stop_edges[symbols[stop.TRANSFER]] = (public, 0, 'boot')
             self.stop_private = stop.private(symbols)
+            if stop.gated(symbols):
+                self.gate_public = public
+                public += stop.GATE_SIZE
             self.stop_edges[public + stop.JUMP_OFFSET] = (self.stop_private, 152, 'native')
+        require(not self.fault_gate or self.gate_public is not None, 'unbound IST1 classifier')
 
     def _span(self, address):
         matches = [(lo, hi) for lo, hi in self.spans if lo <= address < hi]
@@ -254,9 +261,16 @@ class Analyzer:
         if key in self.functions:
             return self.functions[key]
         self.active.add(key)
+        entry = start
         if mode == 'native':
             lower, upper = self._span(start)
-            first = self.instructions.get(start)
+            if start == self.gate_public:
+                import disk_init_fault_gate as gate
+                self.gate_proof = gate.decode(self.instructions, self.symbols, self.fault_gate)
+                self.decoded_reachable.update(self.gate_proof['visited'])
+                entry = self.gate_proof['common']
+                require(lower <= start < entry < upper, 'IST1 selector leaves the stop owner')
+            first = self.instructions.get(entry)
             second = self.instructions.get(first.following) if first else None
             require(first is not None and first.raw == b'\x55' and first.operation == 'push' and first.operands == 'rbp',
                     f'native target lacks supported frame entry at {start:#x}')
@@ -269,14 +283,15 @@ class Analyzer:
             boundary = self.symbols.get('boot_flow_end', self.symbols.get('invoke_parser'))
             require(boundary is not None, 'missing explicit boot-flow boundary')
             end = self.symbols['stop_transfer_end'] if self.stop_edges else self.symbols['halt_forever'] + 4
-            regions = ((start, boundary), (self.symbols['fatal_status'], end))
+            fatal = 'fatal_trap' if self.gate_public is not None else 'fatal_status'
+            regions = ((start, boundary), (self.symbols[fatal], end))
         else:
             raise ProofError('unknown assembly entry mode')
         # RSP origin is 16-byte aligned at boot entry, and 8 mod 16 after CALL.
         aligned_entry = self.stop_edges and start in (self.boot_public, self.symbols['native_disk_init_stop_start'])
         origin_modulo = 0 if mode == 'boot' or aligned_entry else 8
         transfers = []
-        todo = [(start, 0, None, None)]
+        todo = [(entry, 0, None, None)]
         states, calls, maximum, chain, returns = {}, [], 0, [start], 0
         branches, divisions = {}, set()
         while todo:
@@ -334,7 +349,7 @@ class Analyzer:
                     todo.append((target, debt, bp, r12))
             elif op == 'push':
                 register = push_pop_register(instruction, True)
-                require(register != 'rbp' or (mode == 'native' and address == start and bp is None),
+                require(register != 'rbp' or (mode == 'native' and address == entry and bp is None),
                         'unexpected saved frame-pointer push')
                 require(register != 'r12' or (mode == 'boot' and address == self.symbols['stop_report_arguments_site']),
                         'unmodeled saved-register push')
@@ -423,7 +438,7 @@ class Analyzer:
                     else:
                         raise ProofError(f'unmodeled stack pointer mutation at {address:#x}: {op} {args}')
                 elif op not in READ_ONLY and destination in BP_NAMES:
-                    require(mode == 'native' and address == start + 1 and op == 'mov' and args == 'rbp,rsp' and debt == 8,
+                    require(mode == 'native' and address == entry + 1 and op == 'mov' and args == 'rbp,rsp' and debt == 8,
                             'unmodeled frame pointer mutation')
                     bp = debt
                 elif op not in READ_ONLY and destination in R12_NAMES:
@@ -459,6 +474,9 @@ class Analyzer:
                     and not branches.get(site), 'entry inside unsigned division guard')
         result = dict(start=start, mode=mode, bytes=maximum, chain=chain,
                       instructions=len(states), return_sites=returns, calls=calls)
+        if start == self.gate_public:
+            result['instructions'] += len(self.gate_proof['visited'])
+            result['ist1'] = self.gate_proof
         if transfers:
             result['transfers'] = transfers
         self.active.remove(key)
@@ -510,8 +528,9 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
             (not bootflow or (imagecall and earlycall and entrycall and not pipeline)),
             'incomplete boot flow transport')
     boottail = 'boot_transfer_site' in symbols
+    faultgate = 'stop_transfer_site' in symbols and symbols['stop_transfer_site'] == symbols.get('fatal_trap')
     bootpair = boottail or 'bootpair_site' in symbols
-    require(not bootpair or (bootvector and 'stopvector_site' in symbols), 'unbound boot result pair')
+    require(not bootpair or (bootvector and (faultgate or 'stopvector_site' in symbols)), 'unbound boot result pair')
     profiles = {}
     nested = {}
     if bootflow:
@@ -546,7 +565,7 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
     if boot_arguments:
         import disk_init_boot_arguments as arguments
         profile_sources.update({path: identity(path) for path in arguments.source_paths()})
-    stopvector = 'stopvector_site' in symbols
+    stopvector = faultgate or 'stopvector_site' in symbols
     if stopvector:
         import disk_init_fault_stop as shared_stop
         require(bootvector and 'callback_framevector_site' in symbols, 'wrong boot stop convention')
@@ -590,6 +609,9 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         require(stopvector and bootpair, 'stop transfer requires paired boot result')
         symbol_names = tuple(name for name in symbol_names if name not in ('halt_forever', 'stop_report_restore_return'))
         symbol_names += ('stop_transfer_site', 'stop_transfer_end', 'native_disk_init_stop_start')
+        if faultgate:
+            symbol_names = tuple(name for name in symbol_names if name not in ('fatal_status', 'stop_report_arguments_site'))
+            symbol_names += ('fatal_trap',)
     if entrycall:
         require('boot_flow_end' in symbols and 'enter_call_site' not in symbols, 'ambiguous HIA handoff profile')
         symbol_names = tuple(name for name in symbol_names if name != 'enter_call_site') + (
@@ -765,6 +787,20 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
                         'boot call bypasses its argument or return sequence')
     require(analyzer.argument_loads == set(argument_sites), 'unreachable stack argument load')
     argument_proof = {}
+    if faultgate:
+        require(analyzer.gate_proof and not analyzer.gate_proof['fault'] and
+                analyzer.gate_proof['additional_bytes'] == 0, 'boot entered the IST1 save sequence')
+        argument_proof['ist1'] = analyzer.gate_proof
+        # The 32-bit prefix is byte-bound above. Decode every subsequent
+        # architecture instruction through the last exception jump.
+        current, decoded = start, 0
+        while current < assembly_end:
+            instruction = instructions[current]
+            require(not instruction.operation.startswith(('call', 'ret')) and
+                    current < instruction.following <= assembly_end, 'assembly CALL or return remains')
+            current = instruction.following
+            decoded += 1
+        argument_proof['assembly_instructions'] = decoded
     for key, (profile, stack_bytes, _) in profiles.items():
         owner = symbols[profile.contract.SYMBOL]
         lo, hi = analyzer._span(owner)

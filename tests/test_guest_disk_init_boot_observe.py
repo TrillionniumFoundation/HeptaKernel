@@ -247,6 +247,18 @@ def allocation_trace(s, before, refusal, *, board="pc"):
     ]
 
 
+def fault_gate(s):
+    return HALTSTOP in s and s[HALTSTOP] == s.get("fatal_trap")
+
+
+def shared_fault(s):
+    return FAULTCALL in s or fault_gate(s)
+
+
+def stop_vector(s):
+    return STOPVECTOR in s or fault_gate(s)
+
+
 def has_stop(s):
     return OUTCOME in s or BOOTTAIL in s
 
@@ -898,7 +910,7 @@ def boot_record_samples(s, *, entered=False):
     if FRAMEVECTOR in s:
         import disk_init_entry_vectors as vectors
         yield s[vectors.FRAME], vectors.values(s)
-        if STOPVECTOR in s:
+        if stop_vector(s):
             yield s[vectors.STOP], vectors.stop_values(s)
     if BOOT_ARGUMENTS in s:
         import disk_init_boot_arguments as arguments
@@ -1101,7 +1113,7 @@ def trap_trace(s):
 
 def fault_trace(s):
     frame = s["fault_top"] - 208
-    before = frame - (608 if HALTSTOP in s else 624 if STOPVECTOR in s else 640 if FAULTCALL in s else 0)
+    before = frame - (608 if HALTSTOP in s else 624 if stop_vector(s) else 640 if shared_fault(s) else 0)
     owner = before - 1376
     origin = s["fault_capture_origin"]
     controls = dict(CR0=0x80010011, CR2=0, CR3=s["pml4"], CR4=0x20)
@@ -1115,12 +1127,14 @@ def fault_trace(s):
         ("", dict(RIP=origin + 0x27C, RSP=owner, RAX=176, **controls)),
         ("", dict(RIP=origin + 0x4AC, **private)),
         ("", dict(RIP=origin + 0x2DF, RSP=owner, RAX=32, **controls)),
-        ("", dict(RIP=s["nested_capture_return" if FAULTCALL in s else "fault_capture_call_return"],
+        ("", dict(RIP=s["nested_capture_return" if shared_fault(s) else "fault_capture_call_return"],
                   RSP=before, RAX=6 << 32, **controls)),
     ]
 
 
 def check_fault_record(s, frame, record):
+    if fault_gate(s):
+        require(frame[:15] == [0] * 15, "fault gate corrupted GPRs before capture")
     require(len(frame) == 22 and record[:22] == frame and
             record[22:] == [0, s["pml4"], 0x80010011, 0x20] + [0] * 6, "fault publication differs")
 
@@ -1129,8 +1143,8 @@ def stop_trace(s, case):
     phase, diagnostic = terminal_status(case)
     # The shared route retains the 32-byte control prefix until halt.
     # The vector convention has aligned callers and needs no R12 save.
-    vector = STOPVECTOR in s
-    shared = FAULTCALL in s
+    vector = stop_vector(s)
+    shared = shared_fault(s)
     frame = s["fault_top"] - (208 if shared else 176)
     tag = frame if shared and case == "ud2" else 0
     before = (frame if case == "ud2" else s["boot_top"]) - (0 if vector else 16)
@@ -1138,8 +1152,19 @@ def stop_trace(s, case):
         import faultcall_contract as contract
         body = contract.private(s)
         state = dict(RSP=before - 608, RBP=before - 160, RAX=0)
+        arguments = dict(RSP=before, RDI=s["stop_words"], RAX=0 if tag else diagnostic, RDX=tag)
+        if fault_gate(s) and tag:
+            import disk_init_fault_gate as gate
+            # The UD2 fixture traps before the first GPR write in CPL3.
+            incoming = {reg.upper(): 0 for reg in gate.SAVED}
+            incoming.update(RSP=s["fault_top"] - 56, CR3=s["pml4"])
+            public = [(STOP, dict(RIP=s[STOP] + delta, **incoming)) for delta in (0, 9)]
+        else:
+            public = [(STOP, dict(RIP=s[STOP], **arguments))]
+            if fault_gate(s):
+                public.append((STOP, dict(RIP=s[STOP] + contract.GATE_SIZE, **arguments)))
         return [
-            (STOP, dict(RIP=s[STOP], RSP=before, RDI=s["stop_words"], RAX=0 if tag else diagnostic, RDX=tag)),
+            *public,
             ("", dict(RIP=body, RSP=before - 152, RBP=before - 8,
                       RDI=before - 144, RSI=before - 80, RAX=16, RDX=tag)),
             (REPORT, dict(RIP=s[REPORT], RSP=before - 1016, RDI=phase, RSI=diagnostic)),
@@ -1185,6 +1210,8 @@ def trace_points(symbols, case=None):
         if BOOTTAIL not in symbols:
             points.append(symbols[OUTCOME])
         points.extend(expected["RIP"] for _, expected in stop_trace(symbols, "dynamic"))
+        if fault_gate(symbols):
+            points.append(symbols[STOP] + 9)
     startup = [expected["RIP"] for _, expected in startup_trace(symbols)]
     if "pmm_coordinator_private" in symbols:
         # Discovery runs twice and the page provider handles nine operations.
@@ -1315,9 +1342,9 @@ def check_trace(text, symbols, case, *, stack_page=None, board="pc"):
         boundaries.extend(callback_exit_trace(symbols))
     if TRAP_STUBS in symbols and case == "ud2":
         boundaries.extend(trap_trace(symbols))
-    if FAULTCALL in symbols and case == "ud2":
+    if shared_fault(symbols) and case == "ud2":
         stops = stop_trace(symbols, case)
-        split = 2 if STOPVECTOR in symbols else 1
+        split = 3 if fault_gate(symbols) else 2 if stop_vector(symbols) else 1
         boundaries.extend([*stops[:split], *fault_trace(symbols), *stops[split:]])
     else:
         if FAULT_CAPTURE in symbols and case == "ud2":
@@ -1418,7 +1445,7 @@ def command(qemu, board, kernel, folder, symbols, fd, case=None):
         # the PC page allocator. Trace every recorded translation block,
         # including any repeated one, at a fixed rate for the whole profile.
         shift = 1 if symbols.get("_trace_two_ns") else 0
-        if FAULTCALL in symbols:
+        if shared_fault(symbols):
             shift = 4 if TRAP_STUBS in symbols else 1
         args += ["-icount", f"shift={shift},align=off,sleep=on"]
     return args
@@ -1826,7 +1853,7 @@ def checked_symbols(build):
     require((BOOTVECTOR in symbols) == ("vector_words" in report.get("bootflow", {})) ==
             (build / boot_input).is_file(), "boot vector profile differs")
     require(bootpair == (boottail or (build / "bootpair.hepta").is_file()) == ("tag_register" in report.get("bootflow", {}))
-            and (not bootpair or (BOOTVECTOR in symbols and STOPVECTOR in symbols and
+            and (not bootpair or (BOOTVECTOR in symbols and stop_vector(symbols) and
                                   not (build / "bootvector.hepta").exists())), "boot pair profile differs")
     require((BOOTFLOW in symbols) == ("bootflow" in report), "bootflow profile mismatch")
     if BOOTFLOW in symbols:
@@ -1968,9 +1995,13 @@ def checked_symbols(build):
         require(BOOT_RECORDS in symbols and FRAMECALL in symbols and INGRESS not in symbols and
                 report["entry_vectors"] == vectors.metadata(build) and
                 vectors.bind(parsed, symbols) == report["entry_vectors"]["data_sha256"], "callback words changed")
-    stopvector = STOPVECTOR in symbols
+    stopvector = stop_vector(symbols)
     haltstop = HALTSTOP in symbols
-    require(haltstop == ("stop_transfer" in report) == (build / "haltstop.hepta").is_file() and
+    gate = fault_gate(symbols)
+    require(gate == ("fault_gate" in report) == (build / "faultgate.hepta").is_file() and
+            (not gate or (frametail and TRAP_STUBS in symbols and not (build / "haltstop.hepta").exists())),
+            "fault gate compiler profile differs")
+    require(haltstop == ("stop_transfer" in report) == (gate or (build / "haltstop.hepta").is_file()) and
             (not haltstop or (stopvector and bootpair)) and
             (stopvector and not haltstop) == (build / "stopvector.hepta").is_file(),
             "terminal stop compiler selection differs")
@@ -1978,7 +2009,7 @@ def checked_symbols(build):
             (build / "stop-vector.bin").is_file() ==
             (build / "stop-vector.o").is_file(), "stop vector profile differs")
     if stopvector:
-        require(framevector and BOOTVECTOR in symbols and FAULTCALL in symbols and
+        require(framevector and BOOTVECTOR in symbols and shared_fault(symbols) and
                 report["stop_vector"] == vectors.stop_metadata(build) and
                 vectors.bind_stop(parsed, symbols) == report["stop_vector"]["data_sha256"], "stop words differ")
     if FRAMECALL in symbols:
@@ -2045,19 +2076,38 @@ def checked_symbols(build):
         require(addend == -4, "finish relocation differs")
         symbols["exit_finish_return"] = origin + offset + 4
     require((FAULT_CAPTURE in symbols) == ("fault_capture" in report), "fault profile mismatch")
-    require((FAULTCALL in symbols) == ("faultcall" in report) and
-            (FAULTCALL not in symbols or (stopped and FAULT_CAPTURE in symbols)), "shared stop profile mismatch")
+    require((shared_fault(symbols)) == ("faultcall" in report) and
+            (not shared_fault(symbols) or (stopped and FAULT_CAPTURE in symbols)), "shared stop profile mismatch")
     if FAULT_CAPTURE in symbols:
         import disk_init_fault_capture as fault
         component = report["fault_capture"]
         parsed = elf(kernel.read_bytes())
-        if FAULTCALL in symbols:
+        if shared_fault(symbols):
             import disk_init_fault_stop as shared
             shared.bind(parsed, symbols)
             if haltstop:
                 assembly = [row.split()[1] for row in (build / "runtime.S").read_text().splitlines()
                             if row.startswith("    call ")]
                 proof = strict_json((build / "fault.json").read_bytes())
+                if gate:
+                    import disk_init_fault_gate as handler
+                    boot_proof = strict_json((build / "boot.json").read_bytes())
+                    callback = strict_json((build / "syscall.json").read_bytes())
+                    gate_report = report["fault_gate"]
+                    entry = proof["ist1"]
+                    require(gate_report["ist1"] == entry and entry["fault"] and not assembly and
+                            gate_report["ordinary"] == boot_proof["ist1"] == callback["callback"]["ist1"] and
+                            gate_report["assembly_instructions"] == boot_proof["assembly_instructions"] > 256 and
+                            gate_report["assembly_returns"] == 0 and
+                            not boot_proof["ist1"]["fault"] and not boot_proof["ist1"]["additional_bytes"] and
+                            entry["saved_registers"] == list(handler.SAVED) and
+                            entry["view_words"] == vectors.stop_values(symbols) and
+                            entry["normalized_rsp"] == symbols["fault_top"] - 56 and
+                            entry["normalized_bytes"] == proof["initial_stack_bytes"] == 56 and
+                            entry["fault_stack_bytes"] == entry["additional_bytes"] + 56 == 208 and
+                            entry["common"] == symbols[STOP] + shared.contract.GATE_SIZE and
+                            entry["return_address_bytes"] == 0 and proof["fatal_entry_rsp_modulo_16"] == 8 and
+                            proof["fatal_prefix"] == handler.prefix(symbols), "IST1 receipt differs")
                 terminal = shared.contract.terminal(symbols)
                 require(report["stop_transfer"] == dict(site=symbols[HALTSTOP], target=symbols[STOP],
                         private=shared.contract.private(symbols), terminal=terminal, assembly_jumps=1,
@@ -2408,10 +2458,10 @@ def checked_symbols(build):
         raw = obj.read_bytes()
         origin = symbols[STOP] - elf(raw)["symbols"][STOP]["value"]
         observed = stop.contract.inspect_object(raw, imports=stop.IMPORTS, exports=stop.EXPORTS)
-        if FAULTCALL in symbols:
+        if shared_fault(symbols):
             replacement = build / "fault-stop.o"
             require(report["faultcall"] == shared.metadata(build, replacement, build / "fault-capture.o",
-                                                           build / "native/041-named.o", vector=stopvector, halt=haltstop),
+                                                           build / "native/041-named.o", vector=stopvector, halt=haltstop, gate=gate),
                     "fault-call input or report differs")
             returns = shared.contract.bind_images([parsed], symbols, replacement.read_bytes())
             symbols["nested_capture_return"], symbols["stop_reporter_return"] = returns
@@ -2555,7 +2605,8 @@ def main():
     # into bootflow. Exclude the extra boundary before pairing the events.
     result = dict(status="PASS", image_sha256=digest(kernel), qemu_sha256=digest(qemu),
                   boots=len(rows), native_calls=sum(
-                      (len(row["boundaries"]) - int(BOOTTAIL in symbols and case not in USER_CASES)) // 2
+                      (len(row["boundaries"]) - int(BOOTTAIL in symbols and case not in USER_CASES)
+                       - int(fault_gate(symbols) and case not in EXIT_CASES)) // 2
                       for row, (_, case) in zip(rows, cases, strict=True)),
                   cases=rows, full_linux_acceptance="HOLD")
     if TRAP_STUBS in symbols:
@@ -2576,6 +2627,9 @@ def main():
         if BOOTTAIL in symbols:
             result["boot_transfers"] = len(rows)
             result["boot_stop_jumps"] = via_boot
+        if fault_gate(symbols):
+            result["ist1_entries"] = result["trap_entries"]
+            result["ist1_bypasses"] = handoffs - result["ist1_entries"]
         result["stop_transfers"] = handoffs - via_boot
         result["stop_tail_jumps"] = handoffs
         result["native_calls"] -= 2 * handoffs

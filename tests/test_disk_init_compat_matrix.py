@@ -173,6 +173,10 @@ def verify(build):
     haltstop = "stop_transfer" in link
     boottail = "boot_transfer" in link
     frametail = "callback_transfer" in link
+    faultgate = "fault_gate" in link
+    if faultgate:
+        require(frametail and "trap_stubs" in link and (image / "faultgate.hepta").is_file(),
+                "fault entry profile")
     if frametail:
         require(boottail and "native_halt" in link.get("callback_frame", {})
                 and link["callback_transfer"]["transfer_debt"] == 168
@@ -438,7 +442,7 @@ def verify(build):
         require(fault and stop, "missing faultcall providers")
         objects[91] = image / "fault-stop.o"
         require(link["faultcall"] == shared.metadata(image, objects[91], image / "fault-capture.o",
-                                                     objects[41], vector=stopvector, halt=haltstop), "nested fault and stop identity")
+                                                     objects[41], vector=stopvector, halt=haltstop, gate=faultgate), "nested fault and stop identity")
     if launch:
         import disk_init_launch as setup
         info = link["timer_handoff"]

@@ -119,7 +119,9 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
                    frame_observe=False, prepared=False, descriptor_admit=False, entrycall=False, imagecall=False, earlycall=False,
                    pipeline=False, bootflow=False, faultcall=False, ingress=False, bootstrap=False, boot_records=False,
                    early_records=False, boot_arguments=False, trap_stubs=False, bootvector=False, framevector=False, stopvector=False,
-                   framepair=False, direct_frame=False, bootpair=False, haltframe=False, haltstop=False, boottail=False, frametail=False):
+                   framepair=False, direct_frame=False, bootpair=False, haltframe=False, haltstop=False, boottail=False, frametail=False, faultgate=False):
+    require(faultgate == ("stop_transfer_site" in s and s["stop_transfer_site"] == s.get("fatal_trap")) and
+            (not faultgate or (frametail and haltstop and trap_stubs)), "IST1 profile differs")
     require(frametail == ("callback_transfer_site" in s) and (not frametail or (boottail and haltframe)),
             "callback transfer profile differs")
     require(boottail == ("boot_transfer_site" in s) and (not boottail or (bootpair and haltstop)),
@@ -134,7 +136,7 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
             "direct frame selection differs")
     require(framepair == (frametail or "callback_framepair_site" in s) and (not framepair or framevector),
             "paired result convention differs")
-    require(stopvector == ("stopvector_site" in s) == ("stop_words" in s) and
+    require(stopvector == (faultgate or "stopvector_site" in s) == ("stop_words" in s) and
             (not stopvector or (bootvector and framevector and faultcall)), "stop vector convention differs")
     require(framevector == ("callback_framevector_site" in s) == ("callback_words" in s) and
             (not framevector or (frame_observe and not ingress and boot_records)), "frame vector convention differs")
@@ -161,7 +163,7 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
         require(fault.section_bytes(image, s["_start"], len(prefix)) == prefix, "boot activation bytes differ")
     require(ingress == ("callback_ingress_arguments_site" in s) and (not ingress or frame_observe),
             "live callback arguments differ")
-    require(faultcall == ("faultcall_arguments_site" in s) and (not faultcall or (fault_capture and stop_outcome)),
+    require(faultcall == (faultgate or "faultcall_arguments_site" in s) and (not faultcall or (fault_capture and stop_outcome)),
             "shared fault and stop profile differs")
     require(bootflow == ("native_disk_init_bootflow" in s) and
             (not bootflow or (entrycall and earlycall and imagecall and not pipeline)), "bootflow profile differs")
@@ -317,7 +319,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
           snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, compact_fetch=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False,
-          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None, frametail_compiler=None):
+          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None, frametail_compiler=None, faultgate_compiler=None):
     require(file_ops_compiler is not None or file_profile == "mknod", "missing split provider")
     require(file_ops_compiler is None or usercopy == "signal-wait", "file operations require signal-wait")
     require(type(trap_stubs) is bool and (not trap_stubs or boot_records), "--trap-stubs requires --boot-records")
@@ -375,7 +377,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             "compact fetch requires --import-compiler")
     require(not import_exec or exec_result, "the compact import path requires --exec-compiler")
     stop_outcome = stop_compiler is not None
-    haltstop = haltstop_compiler is not None
+    faultgate = faultgate_compiler is not None
+    require(not faultgate or (haltstop_compiler is None and frametail and trap_stubs),
+            "--faultgate-compiler replaces --haltstop-compiler and requires --frametail-compiler and --trap-stubs")
+    haltstop = faultgate or haltstop_compiler is not None
     boottail = boottail_compiler is not None
     require(not boottail or (haltstop and bootpair_compiler is None),
             "--boottail-compiler replaces --bootpair-compiler and requires --haltstop-compiler")
@@ -387,7 +392,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             "--bootpair-compiler replaces --bootvector-compiler and requires --stopvector-compiler")
     require(not stopvector or (framevector and (bootpair or bootvector_compiler is not None) and faultcall_compiler is None),
             "--stopvector-compiler replaces --faultcall-compiler and needs both boot and frame vectors")
-    nested_compiler = haltstop_compiler if haltstop else stopvector_compiler if stopvector else faultcall_compiler
+    nested_compiler = faultgate_compiler if faultgate else haltstop_compiler if haltstop else stopvector_compiler if stopvector else faultcall_compiler
     faultcall = nested_compiler is not None
     require(not faultcall or (fault_capture and stop_outcome),
             "nested fault transport requires --stop-compiler and --fault-compiler")
@@ -569,7 +574,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         import disk_init_fault_stop as nested
         caller = nested.compose(caller)
         require(stop_info["object_sha256"] == nested.owner.PREVIOUS, "tagged stop predecessor changed")
-        objects[91] = nested.owner.compile_owner(output, nested_compiler, vector=stopvector, halt=haltstop)
+        objects[91] = nested.owner.compile_owner(output, nested_compiler, vector=stopvector, halt=haltstop, gate=faultgate)
     if loader_context:
         import disk_init_loader_context as loader
         caller = loader.compose(caller)
@@ -661,6 +666,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                         if frametail:
                             import disk_init_frame_transfer as frame_transfer
                             caller = frame_transfer.compose(caller)
+                            if faultgate:
+                                import disk_init_fault_gate as gate
+                                caller = gate.compose(caller)
     source.write_text(caller)
     if frame_bridge is not None:
         require(objects[26].name == "026-frame-bridge.o", "frame bridge index differs")
@@ -755,7 +763,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         if index == 77 and compact_fetch:
             expected = exec_info["compact_fetch"]["object_sha256"]
         if index == 91 and stop_outcome:
-            expected = (nested.contract.HALT_OBJECT if haltstop else nested.contract.VECTOR_OBJECT if stopvector else
+            expected = (nested.contract.GATE_OBJECT if faultgate else nested.contract.HALT_OBJECT if haltstop else nested.contract.VECTOR_OBJECT if stopvector else
                         nested.contract.OBJECT if faultcall else stop_info["object_sha256"])
         if index == 75 and task_compiler is not None:
             expected = sha256(task_raw).hexdigest()
@@ -795,7 +803,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         bind_transport(parsed, symbols, base, observe, coordinated, activation, resources,
                        resource_phase, timer_handoff, descriptor, snapshot, anon_stack, capture_admit, exec_result,
                        stop_outcome, anon_context, loader_context, timer_roots, pages_loader, snapcall, import_exec,
-                       import_request, launch, fault_capture, callback_exit, framecall, frame_observe, prepared, descriptor_admit, entrycall, imagecall, earlycall, pipeline, bootflow, faultcall, ingress, bootstrap, boot_records, early_records, boot_arguments, trap_stubs, bootvector, framevector, stopvector, framepair, direct_frame, bootpair, haltframe, haltstop, boottail, frametail)
+                       import_request, launch, fault_capture, callback_exit, framecall, frame_observe, prepared, descriptor_admit, entrycall, imagecall, earlycall, pipeline, bootflow, faultcall, ingress, bootstrap, boot_records, early_records, boot_arguments, trap_stubs, bootvector, framevector, stopvector, framepair, direct_frame, bootpair, haltframe, haltstop, boottail, frametail, faultgate)
     if timer_handoff:
         if launch:
             timer_info = setup.metadata(objects, pinned, images, symbols, timer_object)
@@ -807,7 +815,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         anon_info.update(anon.metadata(objects, pinned, images, anon_object, context=anon_context))
     if activation or (resources and not snapcall) or descriptor or stop_outcome:
         from disk_init_device_activate import bind_metadata
-        parts = dict(descriptor=descriptor_part, stop=stop_info, faultcall=faultcall, stopvector=stopvector, haltstop=haltstop)
+        parts = dict(descriptor=descriptor_part, stop=stop_info, faultcall=faultcall, stopvector=stopvector, haltstop=haltstop, faultgate=faultgate)
         if activation:
             metadata = bind_metadata(objects, pinned, images, activated, activation_object, **parts)
         elif resources and not snapcall:
@@ -1327,11 +1335,11 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 digest(stop_compiler) == stop_info["compiler_sha256"] and
                 digest(output / "native/091-stop-start.o") == stop_info["object_sha256"], "stop inputs changed")
         if faultcall:
-            expected = (nested.contract.HALT_COMPILER if haltstop else
+            expected = (nested.contract.GATE_COMPILER if faultgate else nested.contract.HALT_COMPILER if haltstop else
                         nested.contract.VECTOR_COMPILER if stopvector else nested.contract.COMPILER)
             require(digest(nested_compiler) == expected, "nested stop compiler changed")
             nested.contract.bind_images(images, symbols, objects[91].read_bytes())
-            report["faultcall"] = nested.metadata(output, objects[91], fault_object, objects[41], vector=stopvector, halt=haltstop)
+            report["faultcall"] = nested.metadata(output, objects[91], fault_object, objects[41], vector=stopvector, halt=haltstop, gate=faultgate)
             if stopvector:
                 report["stop_vector"] = vectors.stop_metadata(output)
                 require(all(vectors.bind_stop(candidate, symbols) == report["stop_vector"]["data_sha256"]
@@ -1345,6 +1353,13 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             report["stop_transfer"] = dict(site=symbols[nested.contract.TRANSFER], target=symbols[stop.SYMBOL],
                 private=nested.contract.private(symbols), terminal=nested.contract.terminal(symbols),
                 assembly_jumps=1, native_tail_jumps=1, return_address_bytes=0, assembly_call_targets=assembly)
+            if faultgate:
+                require(proofs["fault"]["ist1"]["fault"] and not proofs["boot"]["ist1"]["fault"] and
+                        proofs["boot"]["ist1"] == proofs["syscall"]["callback"]["ist1"] and not assembly and
+                        proofs["fault"]["ist1"]["fault_stack_bytes"] == 208,
+                        "ordinary stop and fault paths differ")
+                report["fault_gate"] = dict(ist1=proofs["fault"]["ist1"], ordinary=proofs["boot"]["ist1"],
+                        assembly_instructions=proofs["boot"]["assembly_instructions"], assembly_returns=0)
         bound = {"bytes_at_transfer": functions[stop.SYMBOL]} if haltstop else {"bytes_including_call": functions[stop.SYMBOL] + 8}
         report["stop_outcome"] = dict(stop_info, **bound,
             observer_linked=SYMBOL in symbols, metadata_sha256=metadata["metadata_sha256"],
@@ -1408,6 +1423,7 @@ if __name__ == "__main__":
     parser.add_argument("--ingress-compiler", type=Path, help="pass live callback inputs to HIA as scalar arguments")
     parser.add_argument("--framecall-compiler", type=Path, help="call usercopy and callback exit from HIA")
     parser.add_argument("--callback-compiler", type=Path, help="dispatch and publish exit from one disjoint HIA call")
+    parser.add_argument("--faultgate-compiler", type=Path, help="receive the normalized IST1 frame in the HIA stop export")
     parser.add_argument("--haltstop-compiler", type=Path, help="jump to a terminal HIA stop owner")
     parser.add_argument("--stopvector-compiler", type=Path, help="load fixed stop views in the HIA export")
     parser.add_argument("--faultcall-compiler", type=Path, help="carry the fault frame through the tagged stop entry")
@@ -1446,6 +1462,7 @@ if __name__ == "__main__":
                            import_block_size=args.import_block_size, compact_fetch=args.compact_fetch,
                            launch_compiler=args.launch_compiler, fault_compiler=args.fault_compiler,
                            faultcall_compiler=args.faultcall_compiler, stopvector_compiler=args.stopvector_compiler,
+                           faultgate_compiler=args.faultgate_compiler,
                            haltstop_compiler=args.haltstop_compiler,
                            ready_compiler=args.ready_compiler, entry_compiler=args.entry_compiler,
                            image_compiler=args.image_compiler, early_compiler=args.early_compiler,

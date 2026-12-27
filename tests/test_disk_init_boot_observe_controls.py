@@ -59,7 +59,7 @@ def controls(args):
                              frame_observe="callback_recovery_slot" in cls.symbols, prepared=guest.READY in cls.symbols,
                              descriptor_admit=guest.EARLY in cls.symbols, entrycall=guest.ENTRYCALL in cls.symbols,
                              imagecall=cls.imagecall, earlycall=guest.EARLY_START in cls.symbols, pipeline=cls.pipeline,
-                             bootflow=cls.bootflow, faultcall=guest.FAULTCALL in cls.symbols,
+                             bootflow=cls.bootflow, faultcall=guest.shared_fault(cls.symbols),
                              ingress=guest.INGRESS in cls.symbols, bootstrap=guest.BOOT_TABLES in cls.symbols,
                              boot_records=guest.BOOT_RECORDS in cls.symbols,
                              early_records=guest.EARLY_RECORDS in cls.symbols,
@@ -74,7 +74,7 @@ def controls(args):
                              direct_frame=guest.DIRECT_FRAME in cls.symbols or guest.FRAMETAIL in cls.symbols,
                              haltframe=guest.HALTFRAME in cls.symbols or guest.FRAMETAIL in cls.symbols,
                              haltstop=guest.HALTSTOP in cls.symbols,
-                             stopvector=guest.STOPVECTOR in cls.symbols)
+                             stopvector=guest.stop_vector(cls.symbols), faultgate=guest.fault_gate(cls.symbols))
             cls.callback_start = guest.FRAMECALL if cls.flags["framecall"] else guest.CALLBACK_EXIT
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
@@ -137,6 +137,9 @@ def controls(args):
             if self.flags["boottail"]:
                 import disk_init_boot_transfer as tails
                 sites = [name for name in sites if name not in tails.REMOVED] + [guest.BOOTTAIL]
+            if self.flags["faultgate"]:
+                import disk_init_fault_gate as handler
+                sites = [name for name in sites if name not in handler.REMOVED] + ["fatal_trap"]
             for site in sites:
                 with self.subTest(boundary=site):
                     image = deepcopy(self.image)
@@ -682,15 +685,18 @@ def controls(args):
                 return
             import disk_init_fault_capture as fault
             s = self.symbols
-            if guest.FAULTCALL in s:
+            if guest.shared_fault(s):
                 import disk_init_fault_stop as transport
             else:
                 transport = fault
             labels = transport.LABELS
             if self.flags["haltstop"]:
                 labels = (*labels[:3], *labels[5:], guest.HALTSTOP, "stop_transfer_end")
-            for field in (*labels, fault.SYMBOL, "fault_top", "fault_stack", "runtime_state",
-                          "fault_record", "fault_publish_restore_return"):
+            if self.flags["faultgate"]:
+                labels = ("fatal_trap", guest.HALTSTOP, "stop_transfer_end")
+            else:
+                labels = (*labels, "fault_publish_restore_return")
+            for field in (*labels, fault.SYMBOL, "fault_top", "fault_stack", "runtime_state", "fault_record"):
                 with self.subTest(fault_root=field):
                     changed = dict(s)
                     changed[field] += 8
@@ -698,8 +704,8 @@ def controls(args):
                         transport.bind(self.image, changed)
             raw = (args.build / "fault-capture.o").read_bytes()
             origin = fault.bind_object([self.image], s, raw)
-            if guest.FAULTCALL in s:
-                sites = range(s["fatal_trap"], s["fatal_status"])
+            if guest.shared_fault(s):
+                sites = range(s["fatal_trap"], s["stop_transfer_end" if self.flags["faultgate"] else "fatal_status"])
             else:
                 sites = (s["fault_capture_call_site"], s["fault_capture_call_return"])
             for address in (origin, *sites):
@@ -712,7 +718,7 @@ def controls(args):
                     with self.assertRaises(ValueError):
                         transport.bind(image, s)
                         fault.bind_object([image], s, raw)
-            frame = list(range(22))
+            frame = [0] * 15 + list(range(15, 22)) if self.flags["faultgate"] else list(range(22))
             record = frame + [0, s["pml4"], 0x80010011, 0x20] + [0] * 6
             guest.check_fault_record(s, frame, record)
             for position in range(32):
@@ -742,9 +748,43 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             guest.check_trace(changed, s, "ud2", stack_page=self.stack_page)
 
+        def test_ist_gate(self):
+            if not self.flags["faultgate"]:
+                return
+            import disk_init_fault_gate as handler
+            import disk_init_fault_stop as shared
+            s = self.symbols
+            self.assertEqual(s["fatal_trap"] + 5, s["stop_transfer_end"])
+            for name in handler.REMOVED:
+                self.assertNotIn(name, s)
+                self.assertNotIn(name, self.image["symbols"])
+                with self.subTest(obsolete=name), self.assertRaises(ValueError):
+                    shared.bind(self.image, {**s, name: s["fatal_trap"]})
+            for flag in ("frametail", "boottail", "trap_stubs", "haltstop", "faultgate"):
+                with self.subTest(profile=flag), self.assertRaises(ValueError):
+                    bind_transport(self.image, s, self.base, True, **{**self.flags, flag: False})
+            with self.assertRaises(ValueError):
+                shared.contract.inspect_object((args.build / "fault-stop.o").read_bytes(), vector=True, halt=True)
+            trace = (args.output / "pc-ud2/trace.log").read_text()
+            marks = list(guest.TRACE.finditer(trace))
+            for label, expected in guest.stop_trace(s, "ud2")[:2]:
+                self.assertEqual(label, guest.STOP)
+                index, = [i for i, match in enumerate(marks) if int(match[3], 16) == expected["RIP"]]
+                start, end = marks[index].start(), marks[index + 1].start()
+                with self.assertRaises(ValueError):
+                    guest.check_trace(trace[:start] + trace[end:], s, "ud2", stack_page=self.stack_page)
+                for field in handler.SAVED:
+                    name = field.upper()
+                    old = f"{name:<3}={expected[name]:016x}"
+                    new = f"{name:<3}={expected[name] ^ (1 << 63):016x}"
+                    changed = trace[:start] + trace[start:end].replace(old, new, 1) + trace[end:]
+                    self.assertNotEqual(trace, changed)
+                    with self.subTest(ist1=expected["RIP"], register=name), self.assertRaises(ValueError):
+                        guest.check_trace(changed, s, "ud2", stack_page=self.stack_page)
+
         def test_nested_fault_stop(self):
             s = self.symbols
-            if guest.FAULTCALL not in s:
+            if not guest.shared_fault(s):
                 return
             import disk_init_fault_stop as shared
             raw = (args.build / "fault-stop.o").read_bytes()
@@ -758,7 +798,7 @@ def controls(args):
                         shared.contract.bind_images([self.image], changed, raw)
             # Check both rel32 calls including every byte of their displacement,
             # the following instruction and the corresponding signatures.
-            abi = shared.contract.HALT_SECTION if self.flags["haltstop"] else (
+            abi = shared.contract.GATE_SECTION if self.flags["faultgate"] else shared.contract.HALT_SECTION if self.flags["haltstop"] else (
                 shared.contract.VECTOR_SECTION if self.flags["stopvector"] else shared.contract.SECTION)
             for section, offsets in (
                     (".text", [address + i for address in returns for i in range(-5, 2)]),
@@ -1783,14 +1823,15 @@ def controls(args):
             for flag in ("stopvector", "bootvector", "framevector", "faultcall"):
                 with self.subTest(stop_selector=flag), self.assertRaises(ValueError):
                     bind_transport(self.image, s, self.base, True, **{**self.flags, flag: False})
-            for name in (vectors.STOP, vectors.FRAME, guest.STOPVECTOR, "stop_report_state", "exec_fetch_context"):
+            vector_site = guest.HALTSTOP if self.flags["faultgate"] else guest.STOPVECTOR
+            for name in (vectors.STOP, vectors.FRAME, vector_site, "stop_report_state", "exec_fetch_context"):
                 with self.subTest(stop_root=name), self.assertRaises(ValueError):
                     shared.bind(self.image, {**s, name: s[name] + 8})
             self.assertEqual(vectors.bind_stop(self.image, s), vectors.STOP_DATA_SHA)
             if self.flags["haltstop"]:
                 self.assertEqual(s["stop_transfer_end"], s[guest.HALTSTOP] + 5)
                 end = s["stop_transfer_end"]
-                size = len(shared.contract.transfer_wrapper())
+                size = len(shared.contract.transfer_wrapper(gate=self.flags["faultgate"]))
             else:
                 self.assertEqual(s["stop_report_call_return"], s["halt_forever"])
                 end, size = s["halt_forever"] + 4, 0x73
@@ -1800,7 +1841,7 @@ def controls(args):
             image = deepcopy(self.image)
             if self.flags["bootpair"]:
                 for address in (*range(s[guest.BOOTTAIL if self.flags["boottail"] else guest.BOOTPAIR], s["boot_flow_end"]),
-                                *range(s["fatal_status"], s[guest.STOPVECTOR])):
+                                *range(s["fatal_trap" if self.flags["faultgate"] else "fatal_status"], s[vector_site])):
                     row = image["sections"][".text"]
                     data = bytearray(row["data"])
                     offset = address - row["address"]
@@ -1810,7 +1851,7 @@ def controls(args):
                         shared.bind(image, s)
                     image = deepcopy(self.image)
             for section, first, end in ((".rodata", s[vectors.STOP], s[vectors.STOP] + vectors.STOP_EXTENT),
-                                        (".text", s[guest.STOPVECTOR], end),
+                                        (".text", s[vector_site], end),
                                         (".text", s[guest.STOP], s[guest.STOP] + size)):
                 row = image["sections"][section]
                 data = bytearray(row["data"])
@@ -1908,9 +1949,10 @@ def controls(args):
                 return
             stop_ends = ((guest.HALTSTOP, "stop_transfer_end") if self.flags["haltstop"]
                          else ("halt_forever", "stop_report_restore_return"))
+            sites = (("fatal_trap", "stop_words") if self.flags["faultgate"] else
+                     ("fault_publish_restore_return", "stop_report_arguments_site"))
             for field in (guest.BOOTTAIL if self.flags["boottail"] else "enter_call_return",
-                          "fault_publish_restore_return", "stop_report_state",
-                          *stop_ends, "stop_report_arguments_site", guest.STOP):
+                          "stop_report_state", *stop_ends, *sites, guest.STOP):
                 with self.subTest(root=field):
                     changed = dict(self.symbols)
                     changed[field] += 8
@@ -2000,7 +2042,7 @@ def controls(args):
             if not self.loader:
                 return
             roots = ("paging_request", "pml4", "loader_alias_retire_state", "loader_alias_retire_receipt",
-                     "loader_alias_retire_guard_return", "fatal_status")
+                     "loader_alias_retire_guard_return", "fatal_trap" if self.flags["faultgate"] else "fatal_status")
             if self.pages:
                 arguments = "image_prepare_arguments_site" if self.imagecall else "elf_pages_arguments_site"
                 roots += ("loader_request_address", arguments, guest.PAGES_LOADER,

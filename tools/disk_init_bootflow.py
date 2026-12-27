@@ -280,7 +280,7 @@ def bind_owners(images, symbols, rows):
     if contract.TAIL in symbols:
         import faultcall_contract as stop
         stops = [row for row in rows if stop.SYMBOL in row["exports"]]
-        require(len(stops) == 1 and stops[0]["object_sha256"] == stop.HALT_OBJECT and
+        require(len(stops) == 1 and stops[0]["object_sha256"] == stop.owner_sha(symbols) and
                 stops[0]["exports"][stop.SYMBOL] == symbols[stop.SYMBOL], "terminal stop owner differs")
         stop.bind_images(images, symbols, Path(stops[0]["path"]).read_bytes())
     initial.contract.bind_images(images, symbols, payloads[1], initialized=initial.LIVE in symbols)

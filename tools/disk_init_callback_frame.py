@@ -435,7 +435,7 @@ def bind_owners(images, symbols, bound, bridge_sha256, *, observe=False):
     if tail:
         import faultcall_contract as stop
         stops = [row for row in bound if contract.STOP in row["exports"]]
-        require(len(stops) == 1 and stops[0]["object"]["sha256"] == stop.HALT_OBJECT,
+        require(len(stops) == 1 and stops[0]["object"]["sha256"] == stop.owner_sha(symbols),
                 "unqualified stop target")
         stop.bind_images(images, symbols, Path(stops[0]["object"]["path"]).read_bytes())
     verify(images, symbols, *payloads[:3], observer=payloads[3] if observe else None)

@@ -16,7 +16,8 @@ REPORT_DEBT = 1024
 def source_paths():
     import disk_init_entry_vectors as vectors
     import disk_init_stop_transfer as transfer
-    return vectors.source_paths() | {Path(transfer.__file__).resolve(), owner.HALT_SOURCE, owner.HALT_LOCK, owner.VECTOR_LOCK, Path(__file__).resolve(), Path(owner.__file__).resolve(), Path(contract.__file__).resolve(),
+    return vectors.source_paths() | {Path(transfer.__file__).resolve(), owner.HALT_SOURCE, owner.HALT_LOCK, owner.VECTOR_LOCK,
+            owner.GATE_SOURCE, owner.GATE_LOCK, ROOT / "tools/disk_init_fault_gate.py", Path(__file__).resolve(), Path(owner.__file__).resolve(), Path(contract.__file__).resolve(),
             Path(stop.__file__).resolve(), owner.SOURCE, stop.SOURCE, stop.PRIOR,
             ROOT / "compatibility/hia-faultcall/toolchain-lock.json"}
 
@@ -118,6 +119,10 @@ def prefix(s):
             "fault and stop roots differ")
     require(not any(name.startswith(("fault_controls_", "fault_capture_call_")) for name in s),
             "obsolete direct fault transport")
+    if contract.gated(s):
+        import disk_init_fault_gate as gate
+        return gate.prefix(s)
+    require(set(LABELS[:3]).issubset(s), "inconsistent fault entry labels")
     start = s["fatal_trap"]
     pushes = bytes.fromhex("50 53 51 52 56 57 55 41 50 41 51 41 52 41 53 41 54 41 55 41 56 41 57 fc")
     require(start + len(pushes) == s[LABELS[0]] == s[LABELS[1]] == s[LABELS[2]], "fault entry differs")
@@ -145,6 +150,8 @@ def bind(image, s):
             "shared stop prefix differs")
     stop.bind(image, s)
     labels = LABELS[:3] + LABELS[5:] if contract.TRANSFER in s else LABELS
+    if contract.gated(s):
+        labels = ("fatal_trap", contract.TRANSFER, contract.TRANSFER_END)
     for name in (capture.SYMBOL, stop.SYMBOL, stop.REPORTER, *labels):
         actual = image["symbols"][name]
         require(actual["value"] == s[name] and actual["section"] == image["sections"][".text"]["index"],
@@ -183,18 +190,18 @@ def bind_stack(analyzer, s, capture_return, reporter_return):
     return capture_debt
 
 
-def metadata(output, obj, capture_obj, reporter, *, vector=False, halt=False):
-    expected = contract.HALT_OBJECT if halt else contract.VECTOR_OBJECT if vector else contract.OBJECT
-    compiler = contract.HALT_COMPILER if halt else contract.VECTOR_COMPILER if vector else contract.COMPILER
-    data = owner.source(vector, halt=halt)
+def metadata(output, obj, capture_obj, reporter, *, vector=False, halt=False, gate=False):
+    expected = contract.GATE_OBJECT if gate else contract.HALT_OBJECT if halt else contract.VECTOR_OBJECT if vector else contract.OBJECT
+    compiler = contract.GATE_COMPILER if gate else contract.HALT_COMPILER if halt else contract.VECTOR_COMPILER if vector else contract.COMPILER
+    data = owner.source(vector, halt=halt, gate=gate)
     if vector:
-        name = "haltstop.hepta" if halt else "stopvector.hepta"
+        name = "faultgate.hepta" if gate else "haltstop.hepta" if halt else "stopvector.hepta"
         require((output / name).read_bytes() == data, "wrong stop vector unit")
     require(digest(output / "native/091-stop-start.o") == owner.PREVIOUS and digest(obj) == expected
             and digest(reporter) == stop.PROVIDER and digest(capture_obj) == capture.OBJECT,
             "fault or stop provider changed")
     return dict(source_sha256=sha256(data).hexdigest(), object_sha256=expected,
                 previous_sha256=owner.PREVIOUS, compiler_sha256=compiler, capture_sha256=capture.OBJECT,
-                reporter_sha256=stop.PROVIDER, metadata_sha256=sha256(contract.metadata(vector, halt=halt)).hexdigest(),
+                reporter_sha256=stop.PROVIDER, metadata_sha256=sha256(contract.metadata(vector, halt=halt, gate=gate)).hexdigest(),
                 capture_frame_bytes=208, capture_debt_bytes=608 if halt else CAPTURE_DEBT,
                 reporter_debt_bytes=1008 if halt else REPORT_DEBT)

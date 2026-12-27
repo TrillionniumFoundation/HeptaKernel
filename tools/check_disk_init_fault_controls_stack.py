@@ -182,8 +182,12 @@ def bind_capture_prefix(images, symbols, capture_kind):
     for image in images:
         require(section_bytes(image, prefix['site'], prefix['bytes']) == bytes.fromhex(prefix['hex']),
                 'fatal capture prefix byte binding failed')
-        require(section_bytes(image, symbols['fatal_status'], 1) == b'\xfa',
-                'fatal_status does not begin with CLI')
+        if capture_kind == SHARED_KIND and nested.contract.gated(symbols):
+            require(section_bytes(image, symbols[nested.contract.SYMBOL] + 9, 2) == b'\xfa\xfc',
+                    'IST1 does not disable interrupts and clear direction')
+        else:
+            require(section_bytes(image, symbols['fatal_status'], 1) == b'\xfa',
+                    'fatal_status does not begin with CLI')
         if 'stop_transfer_site' in symbols:
             import disk_init_stop_transfer as transfer
             require(capture_kind == SHARED_KIND, 'terminal stop needs shared fault capture')
@@ -210,7 +214,8 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[2
     require(identity(Path(original.__file__).resolve())['sha256'] == ORIGINAL_CHECKER_SHA256,
             'original fault-stack checker identity changed')
     symbols = physical_binding['symbols']
-    require(type(stopvector) is bool and stopvector == ('stopvector_site' in symbols) and
+    gate = 'stop_transfer_site' in symbols and symbols['stop_transfer_site'] == symbols.get('fatal_trap')
+    require(type(stopvector) is bool and stopvector == (gate or 'stopvector_site' in symbols) and
             (not stopvector or (shared and retained == 208 and symbols['fault_top'] % 16 == 0)),
             'stop vector fault stack differs')
     required_symbols = {'_start', '__kernel_start', '__kernel_end', 'fatal_trap', 'fatal_status',
@@ -221,6 +226,8 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[2
         require(stopvector and shared, 'stop transfer requires nested fault capture')
         required_symbols.remove('halt_forever')
         required_symbols.update(('stop_transfer_site', 'stop_transfer_end'))
+    if gate:
+        required_symbols.remove('fatal_status')
     require(required_symbols <= set(symbols), 'missing fault proof entry symbols')
     input_digest = sha(json.dumps(dict(executable=executable, physical=physical_binding),
                                  sort_keys=True, separators=(',', ':')).encode())
@@ -237,11 +244,11 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[2
     objdump = Path(objdump_name).resolve()
     decoder_before = identity(objdump)
     python_before = identity(Path(sys.executable).resolve())
-    start = symbols['fatal_status']
+    start = symbols['fatal_trap' if gate else 'fatal_status']
     section = images[0]['sections']['.text']
     suffix = section_bytes(images[0], start, section['address'] + section['size'] - start)
     instructions = boot_stack.decode(suffix, start, objdump)
-    analyzer = boot_stack.Analyzer(instructions, spans, symbols, -1, 16384 - retained)
+    analyzer = boot_stack.Analyzer(instructions, spans, symbols, -1, 16384 - retained, fault_gate=gate)
     root = analyzer.function(start, 'boot')
     require(not analyzer.handoff_sites, 'fault path reaches an external stack handoff')
     require(root['return_sites'] == 0, 'fault path returns to the interrupted context')
@@ -295,11 +302,11 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[2
         require(direct_name == nested.contract.SYMBOL, 'wrong shared stop entry')
         matches = [row for row in native_rows if direct_name in row['exports']]
         reports = [row for row in native_rows if nested.stop.REPORTER in row['exports']]
-        obj = nested.contract.HALT_OBJECT if halt else nested.contract.VECTOR_OBJECT if stopvector else nested.contract.OBJECT
-        src = nested.owner.HALT_SHA if halt else nested.owner.VECTOR_SHA if stopvector else nested.owner.SOURCE_SHA
+        obj = nested.contract.owner_sha(symbols) if halt else nested.contract.VECTOR_OBJECT if stopvector else nested.contract.OBJECT
+        src = nested.owner.GATE_SHA if gate else nested.owner.HALT_SHA if halt else nested.owner.VECTOR_SHA if stopvector else nested.owner.SOURCE_SHA
         require(len(matches) == len(reports) == 1 and reports[0]['object_sha256'] == nested.stop.PROVIDER and
                 matches[0]['object_sha256'] == obj and
-                sha(nested.owner.source(stopvector, halt=halt)) == src, 'shared stop inputs differ')
+                sha(nested.owner.source(stopvector, halt=halt, gate=gate)) == src, 'shared stop inputs differ')
         returns = nested.contract.bind_images(images, symbols, Path(matches[0]['path']).read_bytes())
         debt = nested.bind_stack(analyzer, symbols, *returns)
         before = retained + call['caller_debt'] + debt
@@ -310,6 +317,14 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[2
             native_transitive_bound_bytes=publisher['bytes'], maximum_stack_bytes=publication_maximum,
             restored_caller_bytes=before, retained_frame_bytes=retained)
         fatal_path_kind = 'hia-terminal-fault-stop-v1' if halt else 'hia-shared-fault-stop-v1'
+        if gate:
+            entry = analyzer.gate_proof
+            require(entry and entry['fault'] and entry['normalized_bytes'] == 56 and
+                    entry['additional_bytes'] == prefix['native_stack_bytes'] == 152 and
+                    entry['fault_stack_bytes'] == retained == entry['normalized_bytes'] + entry['additional_bytes'] and
+                    prefix['stack_bytes'] == 0 and prefix['end'] == symbols['stop_transfer_end'],
+                    'native IST1 stack accounting differs')
+            fatal_path_kind = 'hia-ist1-stop-v1'
     if expected_capture_kind == CAPTURE_KINDS[2]:
         require(names.get(symbols[CONTROLS_EXPORT]) == CONTROLS_EXPORT,
                 'native fault controls helper missing from complete inventory')
@@ -348,7 +363,7 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[2
     require(sha(json.dumps(dict(executable=executable, physical=physical_binding),
                            sort_keys=True, separators=(',', ':')).encode()) == input_digest,
             'fault in-memory image or physical receipt changed')
-    functions = [{**row, 'name': names.get(address, 'fatal_status' if address == start else 'function@' + hex(address))}
+    functions = [{**row, 'name': names.get(address, ('fatal_trap' if gate else 'fatal_status') if address == start else 'function@' + hex(address))}
                  for (address, mode), row in sorted(analyzer.functions.items())]
     longest_chain = root['chain']
     if publisher is not None and publication_maximum > retained + root['bytes']:
@@ -358,6 +373,7 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[2
     return dict(schema='heptakernel.disk-init-fault-controls-stack-proof.v1', status='PASS',
         scope=policy['scope'], baseline_runtime_verification_required=True,
         fatal_path_kind=fatal_path_kind,
+        **({'ist1': analyzer.gate_proof} if gate else {}),
         **({'fatal_root_transfer': dict(call, target_name=direct_name), 'native_halt': terminal} if halt
            else {'fatal_root_call': dict(call, target_name=direct_name)}),
         capture_path_kind=expected_capture_kind, native_capture_call=capture_call,
@@ -373,10 +389,11 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[2
         guest_executions=0, privileged_host_executions=0, changed_image_executions=0,
         configured_stack_bytes=16384, evaluated_stack_bytes=16384,
         fault_stack_address=symbols['fault_stack'], fault_top_address=symbols['fault_top'],
-        initial_stack_bytes=retained, fatal_transitive_bound_bytes=root['bytes'],
+        initial_stack_bytes=56 if gate else retained,
+        fatal_transitive_bound_bytes=root['bytes'] + (prefix['native_stack_bytes'] if gate else 0),
         maximum_stack_bytes=maximum, required_stack_bytes=required,
         unused_stack_bytes=16384 - maximum, minimum_capacity_multiple=3,
-        additional_reserve_bytes=4096, fatal_entry_rsp_modulo_16=0,
+        additional_reserve_bytes=4096, fatal_entry_rsp_modulo_16=8 if gate else 0,
         hardware_frame_bytes=40, normalized_stub_frame_bytes=56, saved_gpr_bytes=120,
         stubs=stubs, fatal_prefix=prefix, bound_stub_count=256,
         physical_binding=physical, relevant_symbol_binding=symbol_binding,
@@ -385,7 +402,7 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[2
         complete_loaded_text_sha256=sha(section['data']),
         functions=functions, reachable_functions=len(functions),
         reachable_instructions=len(analyzer.decoded_reachable),
-        longest_path=[names.get(address, 'fatal_status' if address == start else 'function@' + hex(address))
+        longest_path=[names.get(address, ('fatal_trap' if gate else 'fatal_status') if address == start else 'function@' + hex(address))
                       for address in longest_chain],
         synchronous_trap_sites=sorted(analyzer.trap_sites),
         further_exception_is_precondition_violation=True, handoff_sites=[],
