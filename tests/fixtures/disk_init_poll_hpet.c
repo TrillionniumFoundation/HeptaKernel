@@ -209,4 +209,5 @@ int main(void)
         round_trip(n);
     assert(munmap(mapped, 4096) == 0);
     printf("%u waits, %u receipts, %u refusals\n", accepted, deliveries, refusals);
+    return 0;
 }

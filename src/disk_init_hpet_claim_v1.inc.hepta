@@ -1,0 +1,46 @@
+fn f59() -> (bool) effects(privilege,read,trap) entry(start)
+block start()
+  directory:u64 = const() {"value":5058560}
+  leaf:u64 = const() {"value":5062656}
+  entry502:u64 = const() {"value":4016}
+  entry256:u64 = const() {"value":2048}
+  clock:u64 = const() {"value":5054464}
+  epoch_at:u64 = const() {"value":32}
+  zero:u64 = const() {"value":0}
+  dir:u64 = call(directory,entry502) {"function":"load64"}
+  pte:u64 = call(leaf,entry256) {"function":"load64"}
+  origin:u64 = call(clock,epoch_at) {"function":"load64"}
+  a:bool = compare.eq(dir,zero)
+  b:bool = compare.eq(pte,zero)
+  c:bool = compare.eq(origin,zero)
+  clean:bool = bool.and(a,b)
+  unused:bool = bool.and(clean,c)
+  ret(unused)
+end
+fn f60(owned:bool) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(owned:bool)
+  branch owned disable() release()
+block disable()
+  cfg:u64 = const() {"value":4275044368}
+  disabled:u32 = const() {"value":0}
+  _ = x86.mmio.write32(cfg,disabled)
+  jump release()
+block release()
+  pdpt:u64 = const() {"value":4325376}
+  entry3:u64 = const() {"value":24}
+  directory:u64 = const() {"value":5058560}
+  leaf:u64 = const() {"value":5062656}
+  entry502:u64 = const() {"value":4016}
+  entry256:u64 = const() {"value":2048}
+  page:u64 = const() {"value":4275044352}
+  clock:u64 = const() {"value":5054464}
+  epoch_at:u64 = const() {"value":32}
+  zero:u64 = const() {"value":0}
+  code:u64 = const() {"value":22}
+  _ = call(pdpt,entry3,zero) {"function":"store64"}
+  _ = call(directory,entry502,zero) {"function":"store64"}
+  _ = call(leaf,entry256,zero) {"function":"store64"}
+  _ = x86.tlb.invlpg(page)
+  _ = call(clock,epoch_at,zero) {"function":"store64"}
+  ret(code)
+end
