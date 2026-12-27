@@ -65,6 +65,7 @@ def controls(args):
                              early_records=guest.EARLY_RECORDS in cls.symbols,
                              boot_arguments=guest.BOOT_ARGUMENTS in cls.symbols,
                              trap_stubs=guest.TRAP_STUBS in cls.symbols,
+                             direct_traps=guest.DIRECT_TRAPS in cls.symbols,
                              bootvector=guest.BOOTVECTOR in cls.symbols,
                              boottail=guest.BOOTTAIL in cls.symbols,
                              bootpair=guest.BOOTPAIR in cls.symbols or guest.BOOTTAIL in cls.symbols,
@@ -73,7 +74,7 @@ def controls(args):
                              framepair=guest.FRAMEPAIR in cls.symbols or guest.FRAMETAIL in cls.symbols,
                              direct_frame=guest.DIRECT_FRAME in cls.symbols or guest.FRAMETAIL in cls.symbols,
                              haltframe=guest.HALTFRAME in cls.symbols or guest.FRAMETAIL in cls.symbols,
-                             haltstop=guest.HALTSTOP in cls.symbols,
+                             haltstop=guest.terminal_stop(cls.symbols),
                              stopvector=guest.stop_vector(cls.symbols), faultgate=guest.fault_gate(cls.symbols))
             cls.callback_start = guest.FRAMECALL if cls.flags["framecall"] else guest.CALLBACK_EXIT
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
@@ -139,7 +140,12 @@ def controls(args):
                 sites = [name for name in sites if name not in tails.REMOVED] + [guest.BOOTTAIL]
             if self.flags["faultgate"]:
                 import disk_init_fault_gate as handler
-                sites = [name for name in sites if name not in handler.REMOVED] + ["fatal_trap"]
+                sites = [name for name in sites if name not in handler.REMOVED]
+                if self.flags["direct_traps"]:
+                    sites.remove(guest.HALTSTOP)
+                    sites += ["trap_6", guest.STOP]
+                else:
+                    sites.append("fatal_trap")
             for site in sites:
                 with self.subTest(boundary=site):
                     image = deepcopy(self.image)
@@ -162,12 +168,24 @@ def controls(args):
         def test_trap_stubs(self):
             if not self.flags["trap_stubs"]:
                 return
-            import disk_init_trap_stubs as stubs
             s = self.symbols
-            self.assertEqual(stubs.bind(self.image, s), stubs.DATA_SHA)
+            if self.flags["direct_traps"]:
+                import disk_init_trap_direct as stubs
+                bound = stubs.metadata(args.build, s)["data_sha256"]
+                ends = (stubs.END, guest.STOP)
+                with self.assertRaises(ValueError):
+                    bind_transport(self.image, s, self.base, True, **{**self.flags, "direct_traps": False})
+                for name in stubs.OBSOLETE:
+                    with self.subTest(old_trap_label=name), self.assertRaises(ValueError):
+                        stubs.bind(self.image, {**s, name: s[stubs.END]})
+            else:
+                import disk_init_trap_stubs as stubs
+                bound = stubs.DATA_SHA
+                ends = ("fatal_trap",)
+            self.assertEqual(stubs.bind(self.image, s), bound)
             with self.assertRaises(ValueError):
                 bind_transport(self.image, s, self.base, True, **{**self.flags, "trap_stubs": False})
-            for name in (*stubs.VECTORS, stubs.MARKER, "fatal_trap"):
+            for name in (*stubs.VECTORS, stubs.MARKER, *ends):
                 with self.subTest(trap_label=name), self.assertRaises(ValueError):
                     stubs.bind(self.image, {**s, name: s[name] + 1})
             image = deepcopy(self.image)
@@ -693,7 +711,8 @@ def controls(args):
             if self.flags["haltstop"]:
                 labels = (*labels[:3], *labels[5:], guest.HALTSTOP, "stop_transfer_end")
             if self.flags["faultgate"]:
-                labels = ("fatal_trap", guest.HALTSTOP, "stop_transfer_end")
+                labels = ((guest.DIRECT_TRAPS, guest.TRAP_STUBS, guest.STOP) if self.flags["direct_traps"]
+                          else ("fatal_trap", guest.HALTSTOP, "stop_transfer_end"))
             else:
                 labels = (*labels, "fault_publish_restore_return")
             for field in (*labels, fault.SYMBOL, "fault_top", "fault_stack", "runtime_state", "fault_record"):
@@ -704,7 +723,9 @@ def controls(args):
                         transport.bind(self.image, changed)
             raw = (args.build / "fault-capture.o").read_bytes()
             origin = fault.bind_object([self.image], s, raw)
-            if guest.shared_fault(s):
+            if self.flags["direct_traps"]:
+                sites = range(s[guest.STOP], s[guest.STOP] + transport.contract.GATE_SIZE)
+            elif guest.shared_fault(s):
                 sites = range(s["fatal_trap"], s["stop_transfer_end" if self.flags["faultgate"] else "fatal_status"])
             else:
                 sites = (s["fault_capture_call_site"], s["fault_capture_call_return"])
@@ -754,12 +775,16 @@ def controls(args):
             import disk_init_fault_gate as handler
             import disk_init_fault_stop as shared
             s = self.symbols
-            self.assertEqual(s["fatal_trap"] + 5, s["stop_transfer_end"])
+            if self.flags["direct_traps"]:
+                import disk_init_trap_direct as stubs
+                self.assertEqual(s[guest.TRAP_STUBS] + stubs.CODE, s[stubs.END])
+            else:
+                self.assertEqual(s["fatal_trap"] + 5, s["stop_transfer_end"])
             for name in handler.REMOVED:
                 self.assertNotIn(name, s)
                 self.assertNotIn(name, self.image["symbols"])
                 with self.subTest(obsolete=name), self.assertRaises(ValueError):
-                    shared.bind(self.image, {**s, name: s["fatal_trap"]})
+                    shared.bind(self.image, {**s, name: s[guest.STOP]})
             for flag in ("frametail", "boottail", "trap_stubs", "haltstop", "faultgate"):
                 with self.subTest(profile=flag), self.assertRaises(ValueError):
                     bind_transport(self.image, s, self.base, True, **{**self.flags, flag: False})
@@ -1823,14 +1848,19 @@ def controls(args):
             for flag in ("stopvector", "bootvector", "framevector", "faultcall"):
                 with self.subTest(stop_selector=flag), self.assertRaises(ValueError):
                     bind_transport(self.image, s, self.base, True, **{**self.flags, flag: False})
-            vector_site = guest.HALTSTOP if self.flags["faultgate"] else guest.STOPVECTOR
+            direct = self.flags["direct_traps"]
+            vector_site = (guest.DIRECT_TRAPS if direct else guest.HALTSTOP if self.flags["faultgate"]
+                           else guest.STOPVECTOR)
             for name in (vectors.STOP, vectors.FRAME, vector_site, "stop_report_state", "exec_fetch_context"):
                 with self.subTest(stop_root=name), self.assertRaises(ValueError):
                     shared.bind(self.image, {**s, name: s[name] + 8})
             self.assertEqual(vectors.bind_stop(self.image, s), vectors.STOP_DATA_SHA)
             if self.flags["haltstop"]:
-                self.assertEqual(s["stop_transfer_end"], s[guest.HALTSTOP] + 5)
-                end = s["stop_transfer_end"]
+                if direct:
+                    end = s[guest.DIRECT_TRAPS]
+                else:
+                    self.assertEqual(s["stop_transfer_end"], s[guest.HALTSTOP] + 5)
+                    end = s["stop_transfer_end"]
                 size = len(shared.contract.transfer_wrapper(gate=self.flags["faultgate"]))
             else:
                 self.assertEqual(s["stop_report_call_return"], s["halt_forever"])
@@ -1841,7 +1871,8 @@ def controls(args):
             image = deepcopy(self.image)
             if self.flags["bootpair"]:
                 for address in (*range(s[guest.BOOTTAIL if self.flags["boottail"] else guest.BOOTPAIR], s["boot_flow_end"]),
-                                *range(s["fatal_trap" if self.flags["faultgate"] else "fatal_status"], s[vector_site])):
+                                *range(s[vector_site] if direct else
+                                       s["fatal_trap" if self.flags["faultgate"] else "fatal_status"], s[vector_site])):
                     row = image["sections"][".text"]
                     data = bytearray(row["data"])
                     offset = address - row["address"]
@@ -1891,7 +1922,7 @@ def controls(args):
             for name in transfer.OBSOLETE:
                 self.assertNotIn(name, s)
                 with self.subTest(obsolete=name), self.assertRaises(ValueError):
-                    transfer.bind(self.image, {**s, name: s[guest.HALTSTOP]})
+                    transfer.bind(self.image, {**s, name: s[guest.STOP]})
             with self.assertRaises(ValueError):
                 shared.contract.inspect_object((args.build / "fault-stop.o").read_bytes(), vector=True)
             for address in range(shared.contract.private(s) + 0x47e, shared.contract.terminal(s) + 4):
@@ -1903,11 +1934,24 @@ def controls(args):
                 with self.subTest(stop_terminal=address), self.assertRaises(ValueError):
                     shared.contract.bind_images([image], s, (args.build / "fault-stop.o").read_bytes())
             proof = guest.strict_json((args.build / "fault.json").read_bytes())
-            edge = proof["fatal_root_transfer"]
-            transfer.edge({"transfers": [edge]}, s)
-            for field in ("address", "target", "caller_debt", "return_address_bytes"):
-                with self.subTest(stop_edge=field), self.assertRaises(ValueError):
-                    transfer.edge({"transfers": [{**edge, field: edge[field] + 8}]}, s)
+            if self.flags["direct_traps"]:
+                edge = proof["fatal_root_vectors"]
+                sites = transfer.vector_edges(self.image, s, edge)
+                self.assertEqual(len(sites), 256)
+                for i in range(256):
+                    changed = sites.copy()
+                    changed[i] += 1
+                    with self.subTest(vector=i), self.assertRaises(ValueError):
+                        transfer.vector_edges(self.image, s, {**edge, "sites": changed})
+                for field in ("target", "caller_debt", "return_address_bytes"):
+                    with self.subTest(stop_edge=field), self.assertRaises(ValueError):
+                        transfer.vector_edges(self.image, s, {**edge, field: edge[field] + 8})
+            else:
+                edge = proof["fatal_root_transfer"]
+                transfer.edge({"transfers": [edge]}, s)
+                for field in ("address", "target", "caller_debt", "return_address_bytes"):
+                    with self.subTest(stop_edge=field), self.assertRaises(ValueError):
+                        transfer.edge({"transfers": [{**edge, field: edge[field] + 8}]}, s)
             for case in ("dynamic", "ud2"):
                 samples = dict(guest.callback_argument_samples(s, case))
                 self.assertEqual([len(words) for words in samples.values()], [5, 1])
@@ -1947,9 +1991,11 @@ def controls(args):
         def test_stop_outcome(self):
             if not self.stopped:
                 return
-            stop_ends = ((guest.HALTSTOP, "stop_transfer_end") if self.flags["haltstop"]
+            stop_ends = ((guest.DIRECT_TRAPS, guest.TRAP_STUBS) if self.flags["direct_traps"] else
+                         (guest.HALTSTOP, "stop_transfer_end") if self.flags["haltstop"]
                          else ("halt_forever", "stop_report_restore_return"))
-            sites = (("fatal_trap", "stop_words") if self.flags["faultgate"] else
+            sites = (("trap_6", "stop_words") if self.flags["direct_traps"] else
+                     ("fatal_trap", "stop_words") if self.flags["faultgate"] else
                      ("fault_publish_restore_return", "stop_report_arguments_site"))
             for field in (guest.BOOTTAIL if self.flags["boottail"] else "enter_call_return",
                           "stop_report_state", *stop_ends, *sites, guest.STOP):
@@ -2042,7 +2088,8 @@ def controls(args):
             if not self.loader:
                 return
             roots = ("paging_request", "pml4", "loader_alias_retire_state", "loader_alias_retire_receipt",
-                     "loader_alias_retire_guard_return", "fatal_trap" if self.flags["faultgate"] else "fatal_status")
+                     "loader_alias_retire_guard_return", guest.DIRECT_TRAPS if self.flags["direct_traps"] else
+                     "fatal_trap" if self.flags["faultgate"] else "fatal_status")
             if self.pages:
                 arguments = "image_prepare_arguments_site" if self.imagecall else "elf_pages_arguments_site"
                 roots += ("loader_request_address", arguments, guest.PAGES_LOADER,

@@ -16,7 +16,8 @@ REPORT_DEBT = 1024
 def source_paths():
     import disk_init_entry_vectors as vectors
     import disk_init_stop_transfer as transfer
-    return vectors.source_paths() | {Path(transfer.__file__).resolve(), owner.HALT_SOURCE, owner.HALT_LOCK, owner.VECTOR_LOCK,
+    import disk_init_trap_direct as direct
+    return direct.source_paths() | vectors.source_paths() | {Path(transfer.__file__).resolve(), owner.HALT_SOURCE, owner.HALT_LOCK, owner.VECTOR_LOCK,
             owner.GATE_SOURCE, owner.GATE_LOCK, ROOT / "tools/disk_init_fault_gate.py", Path(__file__).resolve(), Path(owner.__file__).resolve(), Path(contract.__file__).resolve(),
             Path(stop.__file__).resolve(), owner.SOURCE, stop.SOURCE, stop.PRIOR,
             ROOT / "compatibility/hia-faultcall/toolchain-lock.json"}
@@ -131,7 +132,7 @@ def prefix(s):
                                    "fa 48 83 ec 20 49 89 e1 31 c0 eb 04")
     require(start + len(code) == s["fatal_status"] == s[LABELS[5]] == s["stop_report_arguments_site"] - (3 if pair else 4),
             "exception continuation differs")
-    if contract.TRANSFER in s:
+    if contract.terminal_transfer(s):
         require(pair and contract.VECTOR in s and not set(LABELS[3:5]).intersection(s), "stop transfer profile differs")
     else:
         require(s[LABELS[3]] == s["stop_report_call_site"] and s[LABELS[4]] == s["stop_report_call_return"],
@@ -151,7 +152,8 @@ def bind(image, s):
     stop.bind(image, s)
     labels = LABELS[:3] + LABELS[5:] if contract.TRANSFER in s else LABELS
     if contract.gated(s):
-        labels = ("fatal_trap", contract.TRANSFER, contract.TRANSFER_END)
+        labels = ((contract.DIRECT_END,) if contract.direct(s) else
+                  ("fatal_trap", contract.TRANSFER, contract.TRANSFER_END))
     for name in (capture.SYMBOL, stop.SYMBOL, stop.REPORTER, *labels):
         actual = image["symbols"][name]
         require(actual["value"] == s[name] and actual["section"] == image["sections"][".text"]["index"],
@@ -169,7 +171,7 @@ def bind_stack(analyzer, s, capture_return, reporter_return):
         # Include the word pushed by the incoming call to this parent.
         return debt + incoming
 
-    if contract.TRANSFER in s:
+    if contract.terminal_transfer(s):
         private = contract.private(s)
         wrapper = analyzer.functions[(s[stop.SYMBOL], "native")]
         tail = wrapper.get("transfers", [])

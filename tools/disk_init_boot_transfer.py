@@ -35,7 +35,7 @@ stop_outcome_returned:
 
 
 def bind(image, s):
-    require(not set(REMOVED).intersection(set(s) | set(image["symbols"])) and stop.TRANSFER in s,
+    require(not set(REMOVED).intersection(set(s) | set(image["symbols"])) and stop.terminal_transfer(s),
             "obsolete returning boot transport")
     site, public = s[boot.TAIL], s[boot.SYMBOL]
     end = s["boot_flow_end"]

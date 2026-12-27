@@ -229,7 +229,7 @@ class Analyzer:
             self.stop_edges[self.frame_public + 0xb7] = (symbols['native_disk_init_stop_start'], 8, 'native')
         self.boot_public = None
         if 'boot_transfer_site' in symbols:
-            require('stop_transfer_site' in symbols, 'terminal boot without terminal stop')
+            require('stop_transfer_site' in symbols or 'trap_direct_end' in symbols, 'terminal boot without terminal stop')
             self.boot_public = symbols['native_disk_init_bootflow']
             self.stop_edges[symbols['boot_transfer_site']] = (self.boot_public, 0, 'boot')
             self.stop_edges[self.boot_public + 0x123] = (symbols['native_disk_init_stop_start'], 0, 'native')
@@ -237,12 +237,13 @@ class Analyzer:
         self.gate_public = None
         self.gate_proof = None
         self.fault_gate = fault_gate
-        if 'stop_transfer_site' in symbols:
+        if 'stop_transfer_site' in symbols or 'trap_direct_end' in symbols:
             import faultcall_contract as stop
             # source -> (destination, live bytes, source mode). These edges
             # are not calls. Neither pushes a word or has a continuation.
             public = symbols[stop.SYMBOL]
-            self.stop_edges[symbols[stop.TRANSFER]] = (public, 0, 'boot')
+            if not stop.direct(symbols):
+                self.stop_edges[symbols[stop.TRANSFER]] = (public, 0, 'boot')
             self.stop_private = stop.private(symbols)
             if stop.gated(symbols):
                 self.gate_public = public
@@ -282,9 +283,11 @@ class Analyzer:
         elif mode == 'boot':
             boundary = self.symbols.get('boot_flow_end', self.symbols.get('invoke_parser'))
             require(boundary is not None, 'missing explicit boot-flow boundary')
-            end = self.symbols['stop_transfer_end'] if self.stop_edges else self.symbols['halt_forever'] + 4
-            fatal = 'fatal_trap' if self.gate_public is not None else 'fatal_status'
-            regions = ((start, boundary), (self.symbols[fatal], end))
+            regions = ((start, boundary),)
+            if 'trap_direct_end' not in self.symbols:
+                end = self.symbols['stop_transfer_end'] if self.stop_edges else self.symbols['halt_forever'] + 4
+                fatal = 'fatal_trap' if self.gate_public is not None else 'fatal_status'
+                regions += ((self.symbols[fatal], end),)
         else:
             raise ProofError('unknown assembly entry mode')
         # RSP origin is 16-byte aligned at boot entry, and 8 mod 16 after CALL.
@@ -528,7 +531,8 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
             (not bootflow or (imagecall and earlycall and entrycall and not pipeline)),
             'incomplete boot flow transport')
     boottail = 'boot_transfer_site' in symbols
-    faultgate = 'stop_transfer_site' in symbols and symbols['stop_transfer_site'] == symbols.get('fatal_trap')
+    import faultcall_contract as stop_contract
+    faultgate = stop_contract.gated(symbols)
     bootpair = boottail or 'bootpair_site' in symbols
     require(not bootpair or (bootvector and (faultgate or 'stopvector_site' in symbols)), 'unbound boot result pair')
     profiles = {}
@@ -603,15 +607,17 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         'syscall_callback', 'fatal_status', 'halt_forever', 'stop_report_arguments_site',
         'stop_report_restore_return', 'enter_call_site', 'initial_frame', 'user_context',
         '__kernel_start', '__kernel_end')
-    haltstop = 'stop_transfer_site' in symbols
+    haltstop = stop_contract.terminal_transfer(symbols)
     if haltstop:
         import disk_init_stop_transfer as transfer
         require(stopvector and bootpair, 'stop transfer requires paired boot result')
         symbol_names = tuple(name for name in symbol_names if name not in ('halt_forever', 'stop_report_restore_return'))
-        symbol_names += ('stop_transfer_site', 'stop_transfer_end', 'native_disk_init_stop_start')
+        symbol_names += ('native_disk_init_stop_start',)
+        if not stop_contract.direct(symbols):
+            symbol_names += ('stop_transfer_site', 'stop_transfer_end')
         if faultgate:
             symbol_names = tuple(name for name in symbol_names if name not in ('fatal_status', 'stop_report_arguments_site'))
-            symbol_names += ('fatal_trap',)
+            symbol_names += (stop_contract.DIRECT_END if stop_contract.direct(symbols) else 'fatal_trap',)
     if entrycall:
         require('boot_flow_end' in symbols and 'enter_call_site' not in symbols, 'ambiguous HIA handoff profile')
         symbol_names = tuple(name for name in symbol_names if name != 'enter_call_site') + (
@@ -664,7 +670,7 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
     long_prefix += struct.pack('<i', symbols['boot_top'] - (symbols['long64'] + len(long_prefix) + 4))
     require(take(symbols['long64'], len(long_prefix)) == long_prefix, 'unmodeled initial RSP setup')
     if haltstop:
-        assembly_end = symbols['stop_transfer_end']
+        assembly_end = stop_contract.assembly_end(symbols)
         for image in parsed_images:
             transfer.bind(image, symbols)
     else:
@@ -738,7 +744,8 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
                 import disk_init_boot_transfer as tails
                 boot_edges = tails.edges(analyzer, root, symbols)
                 # The assembly stop jump remains reachable only from fault and callback paths.
-                required.remove(symbols['stop_transfer_site'])
+                if not stop_contract.direct(symbols):
+                    required.remove(symbols['stop_transfer_site'])
                 if analyzer.frame_public is not None:
                     required.remove(analyzer.frame_public + 0xb7)
             else:

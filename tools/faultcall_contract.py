@@ -44,8 +44,23 @@ def record(signature, index, contract):
                        effects, *slots, name.encode(), index, int(index != 2), contract)
 
 
+DIRECT_END = "trap_direct_end"
+
+
+def direct(s):
+    return DIRECT_END in s
+
+
+def terminal_transfer(s):
+    return direct(s) or TRANSFER in s
+
+
 def gated(s):
-    return TRANSFER in s and s[TRANSFER] == s.get("fatal_trap")
+    return direct(s) or (TRANSFER in s and s[TRANSFER] == s.get("fatal_trap"))
+
+
+def assembly_end(s):
+    return s[DIRECT_END if direct(s) else TRANSFER_END]
 
 
 def owner_sha(s):
@@ -53,7 +68,7 @@ def owner_sha(s):
 
 
 def private(s):
-    require(TRANSFER in s and (VECTOR in s or gated(s)) and ("bootpair_site" in s or "boot_transfer_site" in s),
+    require(terminal_transfer(s) and (VECTOR in s or gated(s)) and ("bootpair_site" in s or "boot_transfer_site" in s),
             "stop transfer requires the two-word boot ABI")
     return s[SYMBOL] - PRIVATE_OFFSET
 
@@ -107,7 +122,7 @@ def inspect_object(raw, *, vector=False, halt=False, gate=False):
 def bind_images(images, symbols, raw):
     gate = gated(symbols)
     vector = gate or VECTOR in symbols
-    halt = TRANSFER in symbols
+    halt = terminal_transfer(symbols)
     observed = inspect_object(raw, vector=vector, halt=halt, gate=gate)
     parsed = elf(raw)
     origin = symbols[SYMBOL] - parsed["symbols"][SYMBOL]["value"]
@@ -121,7 +136,8 @@ def bind_images(images, symbols, raw):
     for image in images:
         abi = GATE_SECTION if gate else HALT_SECTION if halt else VECTOR_SECTION if vector else SECTION
         require(abi in image["sections"] and (VECTOR in image["symbols"]) == (vector and not gate) and
-                (TRANSFER in image["symbols"]) == halt,
+                (TRANSFER in image["symbols"]) == (halt and not direct(symbols)) and
+                direct(image["symbols"]) == direct(symbols),
                 "wrong linked stop convention")
         section = image["sections"][abi]
         require((section["type"], section["flags"], section["alignment"]) == (1, 0, 8)

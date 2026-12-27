@@ -189,11 +189,22 @@ def verify(build):
                 and not link["stop_transfer"]["assembly_call_targets"], "callback transfer profile")
     if boottail:
         require(haltstop and link["external_native_jumps"] == 1 + frametail, "boot transfer profile")
+    direct_traps = "direct_target" in link.get("trap_stubs", {})
+    if direct_traps:
+        import disk_init_trap_direct as stubgen
+        from test_guest_disk_init_boot_observe import elf
+        require(haltstop and faultgate and "boot_records" in link, "direct vectors without fault gate")
+        table = stubgen.metadata(image, boot_symbols)
+        require(link["trap_stubs"] == table and table["vectors"] == 256, "direct vector provenance")
+        sites = [row["jump_address"] for row in stubgen.bind_stubs(elf((image / "guest.elf").read_bytes()), boot_symbols)]
+        require(link["stop_transfer"].get("vector_sites") == sites and len(set(sites)) == 256
+                and link["stop_transfer"]["target"] == table["direct_target"]
+                and "site" not in link["stop_transfer"], "direct fault transfers")
     if haltstop:
         jump = link["stop_transfer"]
         require(faultcall and "stop_vector" in link and "tag_register" in link.get("bootflow", {})
                 and jump["return_address_bytes"] == 0 and jump["native_tail_jumps"] == 1
-                and jump["assembly_jumps"] == 1, "terminal stop transfer")
+                and jump["assembly_jumps"] == int(not direct_traps), "terminal stop transfer")
     split = "file_operations" in link
     metadata = "metadata" in link.get("file_operations", {})
     process = "process" in link.get("file_operations", {})

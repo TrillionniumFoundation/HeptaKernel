@@ -71,6 +71,9 @@ def bind_symbols(images, physical):
     if gated:
         import disk_init_fault_gate as gate
         code -= gate.REMOVED
+        if contract.direct(s):
+            code -= {"fatal_trap", contract.TRANSFER, contract.TRANSFER_END}
+            code.update((contract.DIRECT_END, "trap_stubs_start"))
     code.update("trap_" + str(i) for i in range(256))
     names = code | {"fault_record", "runtime_state", "exec_fetch_context", "exec_fetch_context_end",
                     "stop_report_state", "descriptor_request", "trap_table", "gdt", "idt", "tss", "idt_ptr",
@@ -79,9 +82,11 @@ def bind_symbols(images, physical):
     names.update(row["name"] for row in physical["resident_roots"])
     require(names <= set(s) and "invoke_parser" not in s, "missing terminal stop inventory")
     require(s["_start"] < s["long64"] < s["boot_flow_end"] == s["syscall_callback"] < s["trap_0"] <
-            s["fatal_trap"] and s[contract.TRANSFER] < s[contract.TRANSFER_END] <= contract.private(s) and
-            (gated or s["fatal_trap"] < s["fatal_status"] < s["stop_report_arguments_site"] < s[contract.TRANSFER]),
-            "terminal stop text ordering differs")
+            contract.assembly_end(s) <= contract.private(s), "terminal stop text ordering differs")
+    if not contract.direct(s):
+        require(s["trap_0"] < s["fatal_trap"] <= s[contract.TRANSFER] < s[contract.TRANSFER_END] and
+                (gated or s["fatal_trap"] < s["fatal_status"] < s["stop_report_arguments_site"] < s[contract.TRANSFER]),
+                "shared jump text ordering differs")
     for image in images:
         require(names <= set(image["symbols"]) and "invoke_parser" not in image["symbols"] and
                 all(image["symbols"][name]["value"] == s[name] for name in names) and
@@ -89,6 +94,15 @@ def bind_symbols(images, physical):
                 "terminal inventory differs from loaded ELF")
         bind(image, s)
     return {name: s[name] for name in sorted(names)}
+
+
+def vector_edges(image, s, receipt):
+    import disk_init_trap_direct as direct
+    rows = direct.bind_stubs(image, s)
+    sites = [row["jump_address"] for row in rows]
+    require(receipt == dict(sites=sites, target=s[contract.SYMBOL], target_name=contract.SYMBOL,
+                            caller_debt=0, return_address_bytes=0), "direct fault entry transfers changed")
+    return sites
 
 
 def edge(root, s):
@@ -100,13 +114,13 @@ def edge(root, s):
 
 
 # The immutable fault checker locates the start of native text from its
-# assembly halt. This profile uses the first byte after the terminal JMP.
+# assembly halt. The last jump is either shared or inside vector 255.
 def bind_native(images, rows, symbols):
     require(rows, 'fault proof has no bound native objects')
     spans, exports, named_addresses, bound = [], {}, {}, []
     for row in rows:
         base, size = row['text_base'], row['text_bytes']
-        require(size > 0 and base >= symbols[contract.TRANSFER_END], 'native text overlaps fault assembly or is empty')
+        require(size > 0 and base >= contract.assembly_end(symbols), 'native text overlaps fault assembly or is empty')
         raw = section_bytes(images[0], base, size)
         require(sha(raw) == row['loaded_text_sha256'], 'bound native text changed')
         require(section_bytes(images[1], base, size) == raw, 'fault native text differs across images')
@@ -130,7 +144,7 @@ def bind_native(images, rows, symbols):
     for image in images:
         actual = {name: row['value'] for name, row in image['symbols'].items()
                   if row['info'] == 18 and row['section'] == image['sections']['.text']['index']
-                  and row['value'] >= symbols[contract.TRANSFER_END]}
+                  and row['value'] >= contract.assembly_end(symbols)}
         require(actual == exports, 'fault native export inventory is incomplete or changed')
     require(exports.get('native_disk_init_stop_report') == symbols['native_disk_init_stop_report'],
             'original stop reporter missing from complete native inventory')

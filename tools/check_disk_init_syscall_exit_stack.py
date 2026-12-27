@@ -920,7 +920,7 @@ def bind_exit(images,s,expected_kind,*,nested_publication=None):
 
 def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,callback_kind='legacy',*,launch=False,callback_exit=False,frame=False,frame_observe=False,entrycall=False):
     s=physical['symbols']
-    if 'stop_transfer_site' in s:
+    if ('stop_transfer_site' in s or 'trap_direct_end' in s):
         import disk_init_stop_transfer as transfer
         require(('bootpair_site' in s or 'boot_transfer_site' in s) and ('stopvector_site' in s or transfer.contract.gated(s)), 'stop transfer without boot pair')
         checked=transfer.bind_symbols(images,physical)
@@ -943,7 +943,7 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,c
     else:
         names.update(('syscall_start_call_site','syscall_start_call_return','syscall_start_guard_return'))
     if 'boot_transfer_site' in s:
-        require(launch and entrycall and 'stop_transfer_site' in s, 'terminal boot profile differs')
+        require(launch and entrycall and ('stop_transfer_site' in s or 'trap_direct_end' in s), 'terminal boot profile differs')
         names -= {'timer_handoff_call_site', 'timer_handoff_call_return', 'enter_call_return', 'stop_outcome_returned'}
         names.add('boot_transfer_site')
     if callback_exit:
@@ -982,7 +982,7 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,c
         names.update(('callback_transfer_site','callback_framevector_site'))
         if transfer.contract.gated(s):
             names.remove('fatal_status')
-            names.add('fatal_trap')
+            names.add(transfer.contract.DIRECT_END if transfer.contract.direct(s) else 'fatal_trap')
     elif 'callback_halt_site' in s:
         obsolete={'process_exit','process_halt'}
         require(frame_observe and frame and 'callback_direct_site' in s and
@@ -1050,7 +1050,7 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     symbols=bind_relevant_symbols(images,physical_binding,expected_exit_kind,expected_callback_kind,callback_kind,
         launch=launch,callback_exit=callback_exit,frame=frame,frame_observe=frame_observe,entrycall=entrycall)
     physical=bind_physical(images,physical_binding,frame_observe=frame_observe)
-    haltstop='stop_transfer_site' in s
+    haltstop=('stop_transfer_site' in s or 'trap_direct_end' in s)
     if haltstop:
         import disk_init_stop_transfer as transfer
         spans,names,bound_text=transfer.bind_native(images,rows,s)

@@ -37,7 +37,7 @@ callback_transfer_site:
 
 def bind(image, s):
     require(not REMOVED.intersection(set(s) | set(image["symbols"])) and
-            "boot_transfer_site" in s and "stop_transfer_site" in s and
+            "boot_transfer_site" in s and ("stop_transfer_site" in s or "trap_direct_end" in s) and
             s[vectors.FRAME] + 40 == s[vectors.STOP], "obsolete callback path or incompatible stop")
     base, site, owner = s[VECTOR], s[frame.TAIL], s[frame.SYMBOL]
     require(base == s["boot_flow_end"] == s["syscall_callback"] == site - 7 and

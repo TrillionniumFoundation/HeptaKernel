@@ -41,7 +41,7 @@ def main():
                                  row["boundaries"])
                 blocks = list(guest.TRACE.finditer(trace))
                 points = [r["RIP"] for _, r in guest.trap_trace(s, case) + guest.stop_trace(s, case)[:2]]
-                self.assertEqual(len(set(points)), 4)
+                self.assertEqual(len(set(points)), 3 if guest.DIRECT_TRAPS in s else 4)
                 for point in points:
                     (index,) = [i for i, m in enumerate(blocks) if int(m[3], 16) == point]
                     left, right = blocks[index].end(), blocks[index + 1].start()
@@ -77,7 +77,8 @@ def main():
     result = unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromTestCase(Controls))
     if not result.wasSuccessful():
         raise SystemExit(1)
-    print("120 altered register observations and 210 paired frame swaps refused")
+    changes = 90 if guest.DIRECT_TRAPS in s else 120
+    print(f"{changes} altered register observations and 210 paired frame swaps refused")
 
 
 if __name__ == "__main__":

@@ -270,8 +270,15 @@ def allocation_trace(s, before, refusal, *, board="pc"):
     ]
 
 
+DIRECT_TRAPS = "trap_direct_end"
+
+
+def terminal_stop(s):
+    return DIRECT_TRAPS in s or HALTSTOP in s
+
+
 def fault_gate(s):
-    return HALTSTOP in s and s[HALTSTOP] == s.get("fatal_trap")
+    return DIRECT_TRAPS in s or (HALTSTOP in s and s[HALTSTOP] == s.get("fatal_trap"))
 
 
 def shared_fault(s):
@@ -977,7 +984,7 @@ def check_frame_inputs(s, case, words):
 
 
 def callback_argument_samples(s, case):
-    if HALTSTOP in s and case not in EXIT_CASES:
+    if terminal_stop(s) and case not in EXIT_CASES:
         import disk_init_entry_vectors as vectors
         frame = s["fault_top"] - 208 if case in FAULT_CASES else 0
         before = frame or s["boot_top"]
@@ -1134,13 +1141,14 @@ def trap_trace(s, case="ud2"):
         # reports the second push and the near jump. Verify both stacks.
         rows.extend([("", dict(RIP=stub + 2, RSP=top - 48, **controls)),
                      ("", dict(RIP=stub + 4, RSP=top - 56, **controls))])
-    rows.append(("", dict(RIP=s["fatal_trap"], RSP=top - 56, **controls)))
+    if DIRECT_TRAPS not in s:
+        rows.append(("", dict(RIP=s["fatal_trap"], RSP=top - 56, **controls)))
     return rows
 
 
 def fault_trace(s):
     frame = s["fault_top"] - 208
-    before = frame - (608 if HALTSTOP in s else 624 if stop_vector(s) else 640 if shared_fault(s) else 0)
+    before = frame - (608 if terminal_stop(s) else 624 if stop_vector(s) else 640 if shared_fault(s) else 0)
     owner = before - 1376
     origin = s["fault_capture_origin"]
     controls = dict(CR0=0x80010011, CR2=0, CR3=s["pml4"], CR4=0x20)
@@ -1176,7 +1184,7 @@ def stop_trace(s, case):
     frame = s["fault_top"] - (208 if shared else 176)
     tag = frame if shared and case in FAULT_CASES else 0
     before = (frame if case in FAULT_CASES else s["boot_top"]) - (0 if vector else 16)
-    if HALTSTOP in s:
+    if terminal_stop(s):
         import faultcall_contract as contract
         body = contract.private(s)
         state = dict(RSP=before - 608, RBP=before - 160, RAX=0)
@@ -1228,7 +1236,8 @@ def trace_points(symbols, case=None):
                                     callback_resume_trace(symbols) + callback_exit_trace(symbols)))
     if TRAP_STUBS in symbols:
         points.extend(symbols[f"trap_{i}"] for i in range(256))
-        points.append(symbols["fatal_trap"])
+        if DIRECT_TRAPS not in symbols:
+            points.append(symbols["fatal_trap"])
     if FAULT_CAPTURE in symbols:
         # The frame and control copies use the same private entry.
         points.extend(dict.fromkeys(expected["RIP"] for _, expected in fault_trace(symbols)))
@@ -1264,7 +1273,7 @@ def trace_points(symbols, case=None):
         if BOOTTAIL not in symbols:
             require(symbols["enter_call_return"] == symbols[OUTCOME], "unexpected user-return boundary")
         if BOOTTAIL in symbols:
-            require(OUTCOME not in symbols and "enter_call_return" not in symbols and HALTSTOP in symbols,
+            require(OUTCOME not in symbols and "enter_call_return" not in symbols and terminal_stop(symbols),
                     "terminal boot retains returning transport")
         elif BOOTPAIR in symbols:
             # Both labels now denote the same instruction. Its single
@@ -1428,7 +1437,7 @@ def check_snapshot(case, state, cpu, symbols, record):
         require(record[15:19] == [6, 0, trap_pc, 0x43], "guest fault was not a CPL3 UD2")
     else:
         require(record == [0] * 32, "unexpected fault record")
-    if HALTSTOP in symbols:
+    if terminal_stop(symbols):
         import faultcall_contract as stop_contract
         halt = stop_contract.terminal(symbols) + 2
     else:
@@ -1448,8 +1457,10 @@ def trace_filter(symbols, case):
     if TRAP_STUBS not in symbols:
         return ",".join(f"0x{x:x}+1" for x in points)
     # QEMU tests each filter on each translation block. One contiguous
-    # range covers all 256 entries, their interiors and the capture entry.
-    first, last = symbols[TRAP_STUBS], symbols["fatal_trap"]
+    # range covers all 256 entries and their interiors. Include the
+    # shared jump when present. The native IST1 gate has its own filter.
+    first = symbols[TRAP_STUBS]
+    last = symbols[DIRECT_TRAPS] - 1 if DIRECT_TRAPS in symbols else symbols["fatal_trap"]
     spans = [f"0x{x:x}+1" for x in points if x < first or x > last]
     spans.append(f"0x{first:x}+{last + 1 - first}")
     return ",".join(spans)
@@ -1866,9 +1877,17 @@ def checked_symbols(build):
                 "linked boot arguments differ")
     require((TRAP_STUBS in symbols) == ("trap_stubs" in report) == (build / "trap-stubs.bin").is_file(),
             "trap entry profile differs")
+    direct_traps = DIRECT_TRAPS in symbols
+    require(direct_traps == (build / "trap-links.bin").is_file() and
+            (not direct_traps or TRAP_STUBS in symbols), "direct trap links differ")
     if TRAP_STUBS in symbols:
-        import disk_init_trap_stubs as stubs
-        require(BOOT_RECORDS in symbols and report["trap_stubs"] == stubs.metadata(build) and
+        if direct_traps:
+            import disk_init_trap_direct as stubs
+            stub_info = stubs.metadata(build, symbols)
+        else:
+            import disk_init_trap_stubs as stubs
+            stub_info = stubs.metadata(build)
+        require(BOOT_RECORDS in symbols and report["trap_stubs"] == stub_info and
                 stubs.bind(parsed, symbols) == report["trap_stubs"]["data_sha256"], "linked trap stubs differ")
     initialized = EARLY_RECORDS in symbols
     require(initialized == ("initialized_bytes" in report.get("early_start", {})) and
@@ -1876,7 +1895,7 @@ def checked_symbols(build):
     boottail = BOOTTAIL in symbols
     bootpair = boottail or BOOTPAIR in symbols
     require(boottail == ("boot_transfer" in report) == (build / "boottail.hepta").is_file()
-            and (not boottail or (BOOTPAIR not in symbols and HALTSTOP in symbols and
+            and (not boottail or (BOOTPAIR not in symbols and terminal_stop(symbols) and
                                   not (build / "bootpair.hepta").exists())), "terminal boot profile differs")
     boot_input = "boottail.hepta" if boottail else "bootpair.hepta" if bootpair else "bootvector.hepta"
     require((BOOTVECTOR in symbols) == ("vector_words" in report.get("bootflow", {})) ==
@@ -2025,7 +2044,7 @@ def checked_symbols(build):
                 report["entry_vectors"] == vectors.metadata(build) and
                 vectors.bind(parsed, symbols) == report["entry_vectors"]["data_sha256"], "callback words changed")
     stopvector = stop_vector(symbols)
-    haltstop = HALTSTOP in symbols
+    haltstop = terminal_stop(symbols)
     gate = fault_gate(symbols)
     require(gate == ("fault_gate" in report) == (build / "faultgate.hepta").is_file() and
             (not gate or (frametail and TRAP_STUBS in symbols and not (build / "haltstop.hepta").exists())),
@@ -2138,13 +2157,23 @@ def checked_symbols(build):
                             entry["return_address_bytes"] == 0 and proof["fatal_entry_rsp_modulo_16"] == 8 and
                             proof["fatal_prefix"] == handler.prefix(symbols), "IST1 receipt differs")
                 terminal = shared.contract.terminal(symbols)
-                require(report["stop_transfer"] == dict(site=symbols[HALTSTOP], target=symbols[STOP],
-                        private=shared.contract.private(symbols), terminal=terminal, assembly_jumps=1,
+                if direct_traps:
+                    rows = stubs.bind_stubs(parsed, symbols)
+                    import disk_init_stop_transfer as transfer
+                    sites = transfer.vector_edges(parsed, symbols, proof["fatal_root_vectors"])
+                    require(proof["stubs"] == rows and "fatal_root_transfer" not in proof,
+                            "direct vector entries changed")
+                    incoming = dict(vector_sites=sites)
+                else:
+                    require(proof["fatal_root_transfer"]["address"] == symbols[HALTSTOP] and
+                            proof["fatal_root_transfer"]["return_address_bytes"] == 0 and
+                            "fatal_root_vectors" not in proof, "shared trap jump changed")
+                    incoming = dict(site=symbols[HALTSTOP])
+                require(report["stop_transfer"] == dict(**incoming, target=symbols[STOP],
+                        private=shared.contract.private(symbols), terminal=terminal, assembly_jumps=int(not direct_traps),
                         native_tail_jumps=1, return_address_bytes=0, assembly_call_targets=assembly) and
                         report["assembly_calls"] == len(assembly) and STOP not in assembly and
-                        proof["native_halt"] == terminal and "fatal_root_call" not in proof and
-                        proof["fatal_root_transfer"]["address"] == symbols[HALTSTOP] and
-                        proof["fatal_root_transfer"]["return_address_bytes"] == 0,
+                        proof["native_halt"] == terminal and "fatal_root_call" not in proof,
                         "stop transfer receipt differs")
         else:
             fault.bind(parsed, symbols)
@@ -2593,7 +2622,7 @@ def checked_symbols(build):
         symbols["_trace_one_instruction"] = ("exit",)
     if ("fault_gate" in report and "direct_target" not in report.get("trap_stubs", {})
             and report.get("file_operations", {}).get("profile") == "msg_info"):
-        # Avoid crossing a TCG budget refill during the register probe.
+        # The register probe can straddle a TCG refill on the PC board.
         symbols["_register_shift"] = 3
     if ("fault_gate" in report and "direct_target" not in report.get("trap_stubs", {})
             and report.get("file_operations", {}).get("profile") == "msg_key"):
@@ -2653,13 +2682,17 @@ def main():
     result = dict(status="PASS", image_sha256=digest(kernel), qemu_sha256=digest(qemu),
                   boots=len(rows), native_calls=sum(
                       (len(row["boundaries"]) - int(BOOTTAIL in symbols and case not in USER_CASES)
-                       - int(fault_gate(symbols) and case not in EXIT_CASES)) // 2
+                       - int(fault_gate(symbols) and case not in EXIT_CASES)
+                       - int(DIRECT_TRAPS in symbols and case in FAULT_CASES)) // 2
                       for row, (_, case) in zip(rows, cases, strict=True)),
                   cases=rows, full_linux_acceptance="HOLD")
     if TRAP_STUBS in symbols:
-        # The jump to fatal_trap is an exception path, outside the call count.
+        # Shared entries add two non-call observations. Direct entries
+        # only add the vector observation excluded before pairing.
         entries = sum(case in FAULT_CASES for _, case in cases)
         result["trap_entries"] = entries
+        if DIRECT_TRAPS in symbols:
+            result["direct_trap_jumps"] = entries
         result["native_calls"] -= sum(len(trap_trace(symbols, case)) // 2
                                       for _, case in cases if case in FAULT_CASES)
     if DIRECT_FRAME in symbols or FRAMETAIL in symbols:
@@ -2667,7 +2700,7 @@ def main():
         # extra CPU boundaries, with no additional call in the guest.
         result["capture_returns"] = sum(case == RESUME for _, case in cases)
         result["native_calls"] -= result["capture_returns"]
-    if HALTSTOP in symbols:
+    if terminal_stop(symbols):
         # Each non-exit stop has two jump boundaries and the two
         # publication/terminal observations outside the reporter pair.
         handoffs = sum(case not in EXIT_CASES for _, case in cases)
