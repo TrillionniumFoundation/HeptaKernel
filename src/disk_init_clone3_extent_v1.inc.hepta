@@ -1,0 +1,65 @@
+fn clone3_extent(page:mutbuf,size:u64) -> (u64) effects(read,trap) entry(start)
+block start(page:mutbuf,size:u64)
+  required:usize = const() {"value":4096}
+  actual:usize = buffer.len(page)
+  whole:bool = compare.eq(actual,required)
+  branch whole measure(page,size) fault()
+block measure(view:mutbuf,bytes:u64)
+  minimum:u64 = const() {"value":64}
+  limit:u64 = const() {"value":4096}
+  small:bool = compare.lt(bytes,minimum)
+  large:bool = compare.gt(bytes,limit)
+  branch small invalid() upper(view,bytes,large)
+block upper(user:mutbuf,count:u64,oversize:bool)
+  usable:u64 = const() {"value":4032}
+  inside:bool = compare.le(count,usable)
+  branch oversize excess() bound(user,count,inside)
+block bound(area:mutbuf,span:u64,valid:bool)
+  branch valid suffix(area,span) fault()
+block suffix(data:mutbuf,extent:u64)
+  known:u64 = const() {"value":88}
+  offset:u64 = const() {"value":64}
+  first_extra:u64 = const() {"value":152}
+  end_at:u64 = int.add.wrap(offset,extent)
+  larger:bool = compare.gt(extent,known)
+  common:u64 = select(larger,first_extra,end_at)
+  clean:bool = call(data,first_extra,end_at) {"function":"clone3_empty"}
+  branch clean optional(data,common,offset) excess()
+block optional(contents:mutbuf,known_end:u64,initial:u64)
+  optional_at:u64 = const() {"value":128}
+  supported:bool = call(contents,optional_at,known_end) {"function":"clone3_empty"}
+  branch supported fields(contents,initial) invalid()
+block fields(source:mutbuf,fixed:u64)
+  empty:u64 = const() {"value":0}
+  error:u64 = const() {"value":22}
+  parsed:u64 = call(source,fixed) {"function":"clone3_arguments"}
+  failed:bool = compare.eq(parsed,empty)
+  result:u64 = select(failed,error,parsed)
+  ret(result)
+block fault()
+  efault:u64 = const() {"value":14}
+  ret(efault)
+block excess()
+  e2big:u64 = const() {"value":7}
+  ret(e2big)
+block invalid()
+  einval:u64 = const() {"value":22}
+  ret(einval)
+end
+fn clone3_empty(view:mutbuf,start_at:u64,end_at:u64) -> (bool) effects(read,trap) entry(start)
+block start(view:mutbuf,start_at:u64,end_at:u64)
+  jump check(view,start_at,end_at)
+block check(data:mutbuf,position:u64,limit:u64)
+  finished:bool = compare.ge(position,limit)
+  branch finished done(finished) scan(data,position,limit)
+block scan(page:mutbuf,index:u64,stop:u64)
+  zero:u8 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  at:usize = int.cast(index) {"mode":"wrap"}
+  byte:u8 = buffer.load(page,at)
+  ok:bool = compare.eq(byte,zero)
+  next:u64 = int.add.wrap(index,one)
+  branch ok check(page,next,stop) done(ok)
+block done(clean:bool)
+  ret(clean)
+end
