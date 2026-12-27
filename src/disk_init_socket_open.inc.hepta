@@ -1,0 +1,108 @@
+  socket_open_nr:u64 = const() {"value":41}
+  socket_open:bool = compare.eq(n,socket_open_nr)
+  sockets:bool = bool.or(socket_open,socket_pair)
+  combined:bool = bool.or(address_query,sockets)
+
+  sn_open:u64 = const() {"value":41}
+  sn_create:bool = compare.eq(n,sn_open)
+  branch sn_create create_socket(u,c) test_socket(u,c,n,request,socket_pair)
+block create_socket(cou:mutbuf,coc:mutbuf)
+  opened:u64 = call(cou,coc) {"function":"socket_open"}
+  ret(opened)
+block test_socket(tsu:mutbuf,tsc:mutbuf,tsn:u64,tsr:bool,tsp:bool)
+  branch tsr socket_call(tsu,tsc,tsn) pair_test(tsu,tsc,tsp,tsn)
+
+  paired:bool = compare.eq(tag,marker)
+  single:bool = call(tag) {"function":"socket_single"}
+  result:bool = bool.or(paired,single)
+
+  single:bool = call(tag) {"function":"socket_single"}
+  peer_name:u64 = const() {"value":52}
+  peer:bool = compare.eq(n,peer_name)
+  absent:bool = bool.and(single,peer)
+  branch absent no_peer() identify(u,c,n,fd,inode,valid)
+block no_peer()
+  enotconn:u64 = const() {"value":18446744073709551509}
+  ret(enotconn)
+block identify(uu:mutbuf,uc:mutbuf,un:u64,ud:u64,ui:u64,uv:bool)
+  branch uv request(uu,uc,un,ud,ui) reject(uc,ud)
+
+  marker:u64 = call(c,inode) {"function":"event_tag"}
+  single:bool = call(marker) {"function":"socket_single"}
+  unused:u64 = select(taking,output,closed)
+  detached:u64 = select(single,unused,closed)
+  available:u64 = select(live,normal,detached)
+
+  marker:u64 = call(sc,si) {"function":"event_tag"}
+  single:bool = call(marker) {"function":"socket_single"}
+  detached:bool = bool.and(single,success)
+  branch detached isolated(sr,sm,positive) connected(su,sc,sd,si,sr,sv,count,sf,active)
+block isolated(ir:bool,im:bool,ip:bool)
+  enotconn:u64 = const() {"value":18446744073709551509}
+  einval:u64 = const() {"value":18446744073709551594}
+  noop:u64 = const() {"value":0}
+  input:bool = bool.or(im,ip)
+  invalid:u64 = select(input,einval,noop)
+  unconnected:u64 = select(ir,invalid,enotconn)
+  ret(unconnected)
+block connected(yu:mutbuf,yc:mutbuf,yd:u64,yi:u64,yr:bool,yv:bool,yn:u64,yf:u64,ya:bool)
+  branch ya check(yu,yc,yd,yi,yr,yv,yn,yf) done(yn)
+
+fn socket_single(tag:u64) -> (bool) effects() entry(start)
+block start(tag:u64)
+  marker:u64 = const() {"value":1426063360}
+  result:bool = compare.eq(tag,marker)
+  ret(result)
+end
+fn socket_open(u:mutbuf,c:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf)
+  rdi:usize = const() {"value":79160}
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  a:u64 = call(c,rdi) {"function":"uc_frame_read_frame"}
+  b:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  d:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  family:u64 = bit.and(a,low)
+  type:u64 = bit.and(b,low)
+  protocol:u64 = bit.and(d,low)
+  one:u64 = const() {"value":1}
+  allowed:u64 = const() {"value":526351}
+  options:u64 = bit.and(type,allowed)
+  valid:bool = compare.eq(type,options)
+  mask:u64 = const() {"value":15}
+  kind:u64 = bit.and(type,mask)
+  local:bool = compare.eq(family,one)
+  stream:bool = compare.eq(kind,one)
+  accepted:bool = compare.le(protocol,one)
+  supported:bool = bool.and(local,stream)
+  branch valid check(u,c,type,supported,accepted) invalid()
+block check(ku:mutbuf,kc:mutbuf,kt:u64,ks:bool,ka:bool)
+  branch ks protocol_check(ku,kc,kt,ka) unsupported()
+block protocol_check(vu:mutbuf,vc:mutbuf,vt:u64,va:bool)
+  branch va reserve(vu,vc,vt) wrong_protocol()
+block reserve(ru:mutbuf,rc:mutbuf,rt:u64)
+  plain:u64 = const() {"value":282}
+  fd:u64 = call(ru,rc,plain) {"function":"event_allocate"}
+  limit:u64 = const() {"value":8}
+  created:bool = compare.lt(fd,limit)
+  branch created publish(rc,fd,rt) done(fd)
+block publish(pc:mutbuf,pd:u64,pt:u64)
+  side:u64 = const() {"value":0}
+  inode:u64 = call(pc,pd) {"function":"seal_inode"}
+  bound:u64 = call(pc,pd,side,pt) {"function":"socket_bind"}
+  marker:u64 = const() {"value":1426063360}
+  tagged:u32 = call(pc,inode,marker) {"function":"pipe_update"}
+  ret(pd)
+block done(result:u64)
+  ret(result)
+block wrong_protocol()
+  eprotonosupport:u64 = const() {"value":18446744073709551523}
+  ret(eprotonosupport)
+block unsupported()
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  ret(eopnotsupp)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
