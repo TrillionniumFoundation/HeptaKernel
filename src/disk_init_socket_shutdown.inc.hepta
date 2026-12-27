@@ -1,0 +1,79 @@
+  shutdown_nr:u64 = const() {"value":48}
+  shutdown:bool = compare.eq(n,shutdown_nr)
+  operation:bool = bool.or(names,shutdown)
+  ret(operation)
+
+  shutdown_nr:u64 = const() {"value":48}
+  shutdown:bool = compare.eq(rn,shutdown_nr)
+  branch shutdown stop(ctx,rf,ri) describe(ru,ctx)
+block stop(sc:mutbuf,sd:u64,si:u64)
+  closed:u64 = call(sc,sd,si) {"function":"socket_shutdown"}
+  ret(closed)
+block describe(name_u:mutbuf,name_c:mutbuf)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  addr:u64 = call(name_c,rsi) {"function":"uc_frame_read_frame"}
+  size:u64 = call(name_c,rdx) {"function":"uc_frame_read_frame"}
+  answer:u64 = call(name_u,addr,size) {"function":"socket_address"}
+  ret(answer)
+
+  taking:bool = call(c,slot,side) {"function":"socket_receives"}
+  sending:bool = call(c,slot,peer) {"function":"socket_receives"}
+  half:bool = bool.or(taking,sending)
+  viable:bool = bool.and(half,live)
+  shutdown_in:u64 = const() {"value":8257}
+  queued:u64 = select(buffered,input,zero)
+  read:u64 = select(taking,queued,shutdown_in)
+
+  mandatory:u64 = select(viable,zero,hangup)
+
+  peer_live:bool = call(kc,ki,side) {"function":"socket_peer"}
+
+  accepting:bool = call(kc,slot,queue) {"function":"socket_receives"}
+  live:bool = bool.and(peer_live,accepting)
+  at:usize = call(slot,queue) {"function":"socket_queue"}
+
+fn socket_receives(c:mutbuf,slot:usize,side:u64) -> (bool) effects(read,trap) entry(start)
+block start(c:mutbuf,slot:usize,side:u64)
+  step:usize = const() {"value":16}
+  at:usize = int.add.wrap(slot,step)
+  state:u64 = call(c,at) {"function":"uc_frame_read_frame"}
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  bit:u64 = int.add.wrap(side,one)
+  value:u64 = bit.and(state,bit)
+  open:bool = compare.eq(value,zero)
+  ret(open)
+end
+fn socket_shutdown(c:mutbuf,fd:u64,inode:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,fd:u64,inode:u64)
+  rsi:usize = const() {"value":79168}
+  raw:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  mask:u64 = const() {"value":4294967295}
+  mode:u64 = bit.and(raw,mask)
+  limit:u64 = const() {"value":2}
+  valid:bool = compare.le(mode,limit)
+  branch valid stop(c,fd,inode,mode) invalid()
+block stop(sc:mutbuf,sd:u64,si:u64,sm:u64)
+  side:u64 = call(sc,sd) {"function":"socket_side"}
+  slot:usize = call(si) {"function":"epoll_storage"}
+  step:usize = const() {"value":16}
+  at:usize = int.add.wrap(slot,step)
+  state:u64 = call(sc,at) {"function":"uc_frame_read_frame"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  both:u64 = const() {"value":3}
+  read:bool = compare.eq(sm,zero)
+  full:bool = compare.eq(sm,two)
+  local:u64 = int.add.wrap(one,side)
+  peer:u64 = int.sub.wrap(two,side)
+  direction:u64 = select(read,local,peer)
+  bits:u64 = select(full,both,direction)
+  next:u64 = bit.or(state,bits)
+  applied:u32 = call(sc,at,next) {"function":"uc_frame_write_word"}
+  ret(zero)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
