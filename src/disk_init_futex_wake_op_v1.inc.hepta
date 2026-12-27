@@ -1,0 +1,90 @@
+fn f137(old:u64,encoded:u64) -> (u64) effects(trap) entry(start)
+block start(old:u64,encoded:u64)
+  max:u64 = const() {"value":4294967295}
+  fit_old:bool = compare.le(old,max)
+  fit_code:bool = compare.le(encoded,max)
+  valid:bool = bool.and(fit_old,fit_code)
+  branch valid evaluate(old,encoded,max) invalid()
+block evaluate(value:u64,request:u64,mask:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  four:u64 = const() {"value":4}
+  five:u64 = const() {"value":5}
+  seven:u64 = const() {"value":7}
+  twelve:u64 = const() {"value":12}
+  fifteen:u64 = const() {"value":15}
+  twenty_four:u64 = const() {"value":24}
+  twenty_eight:u64 = const() {"value":28}
+  thirty_one:u64 = const() {"value":31}
+  sign:u64 = const() {"value":2147483648}
+  unit:u64 = const() {"value":4294967296}
+  operator_bits:u64 = int.shr.checked(request,twenty_eight)
+  operation:u64 = bit.and(operator_bits,seven)
+  compare_bits:u64 = int.shr.checked(request,twenty_four)
+  relation:u64 = bit.and(compare_bits,fifteen)
+  arg_bits:u64 = int.shr.checked(request,twelve)
+  delta:u64 = call(arg_bits) {"function":"f138"}
+  limit:u64 = call(request) {"function":"f138"}
+  bit:u64 = bit.and(delta,thirty_one)
+  shifted:u64 = int.shl.checked(one,bit)
+  use_shift:bool = compare.ge(request,sign)
+  operand:u64 = select(use_shift,shifted,delta)
+  supported:bool = compare.le(operation,four)
+  set:bool = compare.eq(operation,zero)
+  add:bool = compare.eq(operation,one)
+  union:bool = compare.eq(operation,two)
+  remove:bool = compare.eq(operation,three)
+  total:u64 = int.add.wrap(value,operand)
+  sum:u64 = bit.and(total,mask)
+  either:u64 = bit.or(value,operand)
+  common:u64 = bit.and(value,operand)
+  clear:u64 = int.sub.wrap(value,common)
+  toggle:u64 = int.sub.wrap(either,common)
+  digits:u64 = select(remove,clear,toggle)
+  logical:u64 = select(union,either,digits)
+  updated:u64 = select(add,sum,logical)
+  result:u64 = select(set,operand,updated)
+  biased_old:u64 = int.add.wrap(value,sign)
+  biased_limit:u64 = int.add.wrap(limit,sign)
+  left:u64 = bit.and(biased_old,mask)
+  right:u64 = bit.and(biased_limit,mask)
+  eq:bool = compare.eq(left,right)
+  ne:bool = compare.ne(left,right)
+  lt:bool = compare.lt(left,right)
+  le:bool = compare.le(left,right)
+  gt:bool = compare.gt(left,right)
+  ge:bool = compare.ge(left,right)
+  mode_eq:bool = compare.eq(relation,zero)
+  mode_ne:bool = compare.eq(relation,one)
+  mode_lt:bool = compare.eq(relation,two)
+  mode_le:bool = compare.eq(relation,three)
+  mode_gt:bool = compare.eq(relation,four)
+  known:bool = compare.le(relation,five)
+  c4:bool = select(mode_gt,gt,ge)
+  c3:bool = select(mode_le,le,c4)
+  c2:bool = select(mode_lt,lt,c3)
+  c1:bool = select(mode_ne,ne,c2)
+  match:bool = select(mode_eq,eq,c1)
+  normal:u64 = select(match,two,one)
+  status:u64 = select(known,normal,three)
+  high:u64 = int.mul.wrap(status,unit)
+  combined:u64 = bit.or(high,result)
+  answer:u64 = select(supported,combined,zero)
+  ret(answer)
+block invalid()
+  error:u64 = const() {"value":0}
+  ret(error)
+end
+fn f138(raw:u64) -> (u64) effects() entry(start)
+block start(raw:u64)
+  low:u64 = const() {"value":4095}
+  high:u64 = const() {"value":4294963200}
+  sign:u64 = const() {"value":2048}
+  value:u64 = bit.and(raw,low)
+  negative:bool = compare.ge(value,sign)
+  extended:u64 = bit.or(value,high)
+  result:u64 = select(negative,extended,value)
+  ret(result)
+end
