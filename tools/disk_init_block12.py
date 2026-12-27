@@ -64,13 +64,15 @@ def slots(prior):
     return result
 
 
-def frame_plan(old, prior):
-    info = frames.inspect(old, prior, compact=True, slots=12)
+def frame_plan(old, prior, *, capacity=12):
+    require(capacity in (12, 14), "unsupported edge capacity")
+    scratch = (capacity + 1) * 16
+    info = frames.inspect(old, prior, compact=True, slots=capacity)
     layout = slots(prior)
     result = []
     for row in info["functions"]:
         indices = layout[row["name"]]
-        old_size, size = row["frame_bytes"], SCRATCH + 16 * (max(indices) + 2)
+        old_size, size = row["frame_bytes"], scratch + 16 * (max(indices) + 2)
         require(len(indices) == row["variables"] and size <= old_size, "invalid block allocation")
         old_probes = (old_size + 4095) // 4096
         new_probes = (size + 4095) // 4096
@@ -80,7 +82,12 @@ def frame_plan(old, prior):
 
 def compare(old, raw, kind):
     require(sha256(old).hexdigest() == reference(kind)[1], "unbound predecessor")
-    plan = frame_plan(old, reference(kind)[0])
+    return compare_layout(old, raw, reference(kind)[0], capacity=12)
+
+
+def compare_layout(old, raw, prior, *, capacity):
+    plan = frame_plan(old, prior, capacity=capacity)
+    scratch = (capacity + 1) * 16
     before, after = frames.elf(old), frames.elf(raw)
     sections = before["sections"]
     require(tuple(sections) == tuple(after["sections"]) and
@@ -128,12 +135,12 @@ def compare(old, raw, kind):
             require(len(ins.raw) == 7 and ins.operation in ("mov", "lea"), "unexpected private access")
             disp, = struct.unpack_from("<i", ins.raw, 3)
             require(-row["frame_bytes"] <= disp < 0 and disp % 8 == 0, "access outside old frame")
-            if disp < -row["frame_bytes"] + SCRATCH:
+            if disp < -row["frame_bytes"] + scratch:
                 new = disp + row["frame_bytes"] - size
             elif disp <= -24:
                 logical = (-disp - 24) // 16
                 new = -32 - indices[logical] * 16 + (disp & 8)
-                require(-size + SCRATCH <= new <= -24, "slot overlaps scratch or result pointer")
+                require(-size + scratch <= new <= -24, "slot overlaps scratch or result pointer")
             else:
                 new = disp
             changed += int(new != disp)
