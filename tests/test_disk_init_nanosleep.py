@@ -76,6 +76,28 @@ SECONDS_PINS = {
     'sleep': '03ac38411ed619be7e077ff5940bb48a03b77b0d524be9be82f3abfefe39aa54',
 }
 
+GPR_PINS = {
+    'sleep-adapter.hepta': 'd9c006ef27deb758d2e1f5239b3f1191f638ce492bbec4266ada534d3615ade5',
+    'sleep-route.raw.o': '6c9365d9c756b0d7f22b3ef67e0f5815804429984ee62c9da3b7cec5a5058926',
+    'sleep-route.o': '1f114df17eb132a8fe1ee5af0b1cee0c947f71b9bb4a49fea87556335b33640f',
+    'sleep.hepta': '928d1384f59f66ff57272de1a4f4ebb7c3f726cc99e296aaa3b407cc26b4d007',
+    'sleep.raw.o': '7ec78a84cfc6c1ff6a90b337be339c3a6f42fa5a170492fabfcd3e73061151e1',
+    'sleep.o': 'e3945e33481ef2e37d04f373ff6fe77b7d124a0ab2169781672e44f5fa9945da',
+    'sleep.elf': '9b747a14437692a09fa007ef842d361dd7a8717fe8721ecf633400675f6f84f7',
+    'sleep': '6f63b30fb4c9a6246f7e0936e67343616828627aa85b568287a0aee3d1b04d85',
+}
+
+GPR = {
+    'general_zero': (35, 1, 1, 0, 0),
+    'general_one': (230, 11, 2, 2, 1),
+    'general_empty_marker': (35, 999999, 4, 1, 0xfedcba9876543210),
+    'general_empty_tag': (230, 1000001, 9, 3, 0xabababababababab),
+    'general_empty_live': (35, 4000011, 128, 0, 0x1234812348123456),
+    'general_high': (230, 9999999, 255, 1, 1 << 63),
+    'general_max': (35, 11, 509, 3, 0xffffffffffffffff),
+    'general_mix': (230, 1, 510, 2, 0xabcdeffedcba1357),
+}
+
 REGISTER_PINS = {
     'sleep-adapter.hepta': 'd9c006ef27deb758d2e1f5239b3f1191f638ce492bbec4266ada534d3615ade5',
     'sleep-route.raw.o': '6c9365d9c756b0d7f22b3ef67e0f5815804429984ee62c9da3b7cec5a5058926',
@@ -201,6 +223,8 @@ CASES = {
 
 
 def last_site(task):
+    if task in GPR:
+        return 0x400002f2, 0x600003, GPR[task][0]
     if task in NESTED:
         return (0x400002aa if task in REGISTER else 0x40000292), 0x600003, NESTED[task][0]
     if task in MIX:
@@ -280,7 +304,7 @@ def linux_wraps():
     return count
 
 
-def model(work, compiler, data, clocks, series=False, ring=False, seconds=False, sites=False, stack=False, register=False):
+def model(work, compiler, data, clocks, series=False, ring=False, seconds=False, sites=False, stack=False, register=False, gpr=False):
     # Mirror the claim test's single substitution for host execution.
     trial = once(data, b'exports(f0,f44)\n', b'exports(f0,f44,f31,f32)\n')
     trial = once(trial, b'  _ = x86.tlb.invlpg(page)',
@@ -305,6 +329,8 @@ def model(work, compiler, data, clocks, series=False, ring=False, seconds=False,
     if register:
         options.append('-DSLEEP_REGISTER')
         trials.append(('sleep_register', b'438 register waits, 1168 refused\n'))
+    if gpr:
+        trials.append(('sleep_gpr', b'260 GPR waits, 7540 refused\n'))
     if clocks:
         trials.append(('clock_sleep', b'32 clock sleeps, 224 stale receipts refused\n'))
     if ring:
@@ -360,13 +386,18 @@ def build(args, work):
         require(digest(data) == STACK_PINS['sleep.hepta'] and
                 digest(adapter) == STACK_PINS['sleep-adapter.hepta'], 'parent stack inputs')
         data, pins = preserve.compose(data), REGISTER_PINS
+    if args.sleep_gpr:
+        import compose_disk_init_sleep_gpr as general
+        require(digest(data) == REGISTER_PINS['sleep.hepta'] and
+                digest(adapter) == REGISTER_PINS['sleep-adapter.hepta'], 'parent register inputs')
+        data, pins = general.compose(data), GPR_PINS
     for name, exe, code, target in [('sleep', compiler, data, 'sleep'),
                                     ('sleep-adapter', work/'yieldcall-2', adapter, 'sleep-route')]:
         (work/(name+'.hepta')).write_bytes(code)
         raw = run(exe, cwd=work, input=code, env={'PATH': ''})
         require(raw == run(exe, cwd=work, input=code, env={'PATH': ''}), 'HIA repeat '+name)
         (work/(target+'.raw.o')).write_bytes(raw)
-    model(work, compiler, data, args.relative_clocks, args.sleep_series, args.sleep_ring, args.sleep_seconds, args.sleep_sites, args.sleep_stack, args.sleep_register)
+    model(work, compiler, data, args.relative_clocks, args.sleep_series, args.sleep_ring, args.sleep_seconds, args.sleep_sites, args.sleep_stack, args.sleep_register, args.sleep_gpr)
     run('objcopy', '--redefine-sym', 'native_disk_init_usercopy_frame=__real_native_disk_init_usercopy_frame',
         '--redefine-sym', 'native_disk_init_yield_adapter=__wrap_native_disk_init_usercopy_frame',
         'sleep-route.raw.o', 'sleep-route.o', cwd=work)
@@ -408,6 +439,9 @@ def build(args, work):
     if args.sleep_register:
         expected.update(native_disk_init_timer_irq=0x256777, native_disk_init_yield=0x2567b2,
                         native_disk_init_usercopy_frame=0x32bf77, __wrap_native_disk_init_usercopy_frame=0x350d12)
+    if args.sleep_gpr:
+        expected.update(native_disk_init_timer_irq=0x256fc9, native_disk_init_yield=0x257004,
+                        native_disk_init_usercopy_frame=0x32c7c7, __wrap_native_disk_init_usercopy_frame=0x351562)
     require(expected.items() <= syms.items(), 'dedicated HPET tables or dispatch addresses')
     for task, (sec, ns, addr, expected) in CASES.items():
         run('as', '--64', '--defsym', f'nanos={ns}', '--defsym', f'address={addr}', '--defsym',
@@ -443,7 +477,10 @@ def build(args, work):
     if args.sleep_stack:
         for task, (nr, ns, depth, shape) in NESTED.items():
             source, offset, params = 'stack', 400, []
-            if task in REGISTER:
+            if task in GPR:
+                source, offset = 'gpr', 496
+                params = ['--defsym', f'token={GPR[task][-1]:#x}']
+            elif task in REGISTER:
                 source, offset = 'register', 424
                 params = ['--defsym', f'token={REGISTER[task][-1]:#x}']
             run('as', '--64', '--defsym', f'nanos={ns}', '--defsym', f'depth={depth}',
@@ -569,6 +606,13 @@ def snapshot(areas, cpu_text, trace, task, ring=False):
     require(len(areas) == 13 and len(areas[7]) == old.AREAS[7][1], 'scheduler or mapping extent')
     sp, flags = 0x40006ff0, 0x246
     token = REGISTER[task][-1] if task in REGISTER else 0
+    if task in GPR:
+        token = GPR[task][-1]
+    if len(areas[7]) == 192:
+        shadow = areas[4][:14] if last_site(task)[0] else [0]*14
+        require(areas[7][-14:] == shadow, 'saved general-purpose registers')
+        areas = list(areas)
+        areas[7] = areas[7][:-14]
     if len(areas[7]) == 178:
         require(areas[7][-1] == token, 'preserved R12')
         areas = list(areas)
@@ -648,6 +692,12 @@ def snapshot(areas, cpu_text, trace, task, ring=False):
         terminal[10:12] = [0x600040, 0x12345678]
     if span:
         saved[0] = old.syscall_frame(0x101, live, last_site(task)[0], flags, 0)
+        if task in GPR:
+            for at, mask in ((0, 0xabababababababab), (1, 0x1234812348123456),
+                             (2, 0xfedcba9876543210), (6, 0x8000000000000001),
+                             (7, 0x7777777777777777), (8, 0x5555555555555555),
+                             (13, 0x3333333333333333)):
+                saved[0][at] = token ^ mask
         saved[0][3] = token
         saved[0][18] = sp
         if explicit:
@@ -734,6 +784,8 @@ def portable(capture, board, name):
 
 
 def selected_pins(args):
+    if args.sleep_gpr:
+        return GPR_PINS
     if args.sleep_register:
         return REGISTER_PINS
     if args.sleep_stack:
@@ -819,6 +871,9 @@ def campaign(args, work, captures):
     if args.sleep_register:
         summary.update(host_calls=14625, host_refusals=115228, parent_sha256=STACK_PINS['sleep'],
                        register_waits=2*len(REGISTER))
+    if args.sleep_gpr:
+        summary.update(host_calls=14885, host_refusals=122768, parent_sha256=REGISTER_PINS['sleep'],
+                       general_register_waits=2*len(GPR))
     return json_bytes(summary), kept
 
 
@@ -839,7 +894,11 @@ def main():
     parser.add_argument('--sleep-sites', action='store_true')
     parser.add_argument('--sleep-stack', action='store_true')
     parser.add_argument('--sleep-register', action='store_true')
+    parser.add_argument('--sleep-gpr', action='store_true')
     args = parser.parse_args()
+    if args.sleep_gpr:
+        args.sleep_register = True
+        NESTED.update({k: v[:4] for k, v in GPR.items()})
     if args.sleep_register:
         args.sleep_stack = True
         NESTED.update({k: v[:4] for k, v in REGISTER.items()})
@@ -855,7 +914,7 @@ def main():
     # Include the exact request word beyond the 32 four-word clock receipts.
     old.AREAS = list(old.AREAS)
     require(old.AREAS[7] == (0x4d1f00, 32), 'scheduler capture extent')
-    old.AREAS[7] = (0x4d1f00, 178 if args.sleep_register else 177 if args.sleep_stack else 175 if args.sleep_sites
+    old.AREAS[7] = (0x4d1f00, 192 if args.sleep_gpr else 178 if args.sleep_register else 177 if args.sleep_stack else 175 if args.sleep_sites
                     else 172 if args.relative_clocks else 169)
     old.qemu_args, old.QMP, old.bound_journal = prior.qemu_args, prior.QMP, prior.bound_journal
     old.physical_words, old.strict_json = prior.physical_words, prior.strict_json

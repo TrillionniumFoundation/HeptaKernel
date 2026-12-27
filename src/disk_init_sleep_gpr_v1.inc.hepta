@@ -1,0 +1,53 @@
+fn f78(frame:u64,active:bool) -> () effects(privilege,read,write,trap) entry(start)
+block start(frame:u64,active:bool)
+  first:u64 = const() {"value":0}
+  dest:u64 = const() {"value":5055632}
+  jump save(frame,dest,first,active)
+block save(input:u64,output:u64,index:u64,sleeping:bool)
+  zero:u64 = const() {"value":0}
+  step:u64 = const() {"value":8}
+  limit:u64 = const() {"value":112}
+  word:u64 = call(input,index) {"function":"load64"}
+  expected:u64 = select(sleeping,word,zero)
+  _ = call(output,index,expected) {"function":"store64"}
+  next:u64 = int.add.wrap(index,step)
+  more:bool = compare.lt(next,limit)
+  branch more save(input,output,next,sleeping) done()
+block done()
+  ret()
+end
+fn f79(frame:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(frame:u64)
+  first:u64 = const() {"value":0}
+  copy:u64 = const() {"value":5055632}
+  jump check(frame,copy,first)
+block check(fp:u64,base:u64,index:u64)
+  step:u64 = const() {"value":8}
+  limit:u64 = const() {"value":112}
+  actual:u64 = call(fp,index) {"function":"load64"}
+  prior:u64 = call(base,index) {"function":"load64"}
+  same:bool = compare.eq(actual,prior)
+  next:u64 = int.add.wrap(index,step)
+  fits:bool = compare.lt(next,limit)
+  more:bool = bool.and(same,fits)
+  branch more check(fp,base,next) done(same)
+block done(ok:bool)
+  ret(ok)
+end
+fn f80(frame:u64) -> () effects(privilege,read,write,trap) entry(start)
+block start(frame:u64)
+  clock:u64 = const() {"value":5054464}
+  exact_at:u64 = const() {"value":1088}
+  word_at:u64 = const() {"value":1184}
+  register_at:u64 = const() {"value":16}
+  zero:u64 = const() {"value":0}
+  ns:u64 = call(clock,exact_at) {"function":"load64"}
+  active:bool = compare.ne(ns,zero)
+  branch active restore(frame,clock,word_at,register_at) done()
+block restore(packet:u64,source:u64,offset:u64,where:u64)
+  saved:u64 = call(source,offset) {"function":"load64"}
+  _ = call(packet,where,saved) {"function":"store64"}
+  ret()
+block done()
+  ret()
+end
