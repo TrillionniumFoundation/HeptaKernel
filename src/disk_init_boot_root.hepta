@@ -1,0 +1,141 @@
+hia-asm.v1 hepta.hia.program.bootroot.v1 selfhost_elf
+exports(native_disk_init_bootflow)
+import native_disk_init_early_start(readbuf,readbuf,mutbuf,mutbuf,mutbuf) -> (u64) effects(privilege,atomic,read,write,trap)
+import native_disk_init_image_prepare(readbuf,mutbuf,mutbuf,mutbuf) -> (u64) effects(privilege,read,write,trap)
+import native_disk_init_user_entry(mutbuf,mutbuf,mutbuf) -> (u64) effects(privilege,read,write,trap)
+import native_disk_init_stop_start(mutbuf,mutbuf,u64,u64) -> () effects(privilege,read,write,trap)
+tailto native_disk_init_stop_start
+bootroot(16,4444160,4195008,192)
+fn native_disk_init_bootflow(low:readbuf,high:readbuf,area:mutbuf,late:mutbuf,device:mutbuf,disk:mutbuf,pages:mutbuf,window:mutbuf) -> (u64,u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(low:readbuf,high:readbuf,area:mutbuf,late:mutbuf,device:mutbuf,disk:mutbuf,pages:mutbuf,window:mutbuf)
+  valid:bool = call(area,late,disk,pages,window) {"function":"bootflow_shape"}
+  branch valid admit(low,high,area,late,device,disk,pages,window) invalid()
+block admit(first:readbuf,upper:readbuf,storage:mutbuf,records:mutbuf,control:mutbuf,media:mutbuf,aliases:mutbuf,physical:mutbuf)
+  journal_at:usize = const() {"value":1120}
+  journal_size:usize = const() {"value":464}
+  receipts:mutbuf = borrow.mut_range(records,journal_at,journal_size)
+  status:u64 = call(first,upper,storage,receipts,control) {"function":"native_disk_init_early_start"}
+  _ = loan.end(receipts)
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.eq(status,zero)
+  branch ready load(storage,records,media,aliases,physical) outcome(status)
+block load(work:mutbuf,late_state:mutbuf,medium:mutbuf,frames:mutbuf,memory:mutbuf)
+  image:u64 = call(work,late_state,medium,frames) {"function":"bootflow_image"}
+  offset:usize = call(work) {"function":"bootflow_stack_offset"}
+  checked:u64 = call(image,offset) {"function":"bootflow_checked"}
+  success:u64 = const() {"value":0}
+  accepted:bool = compare.eq(checked,success)
+  branch accepted handoff(work,late_state,memory,offset) outcome(checked)
+block handoff(boot:mutbuf,final:mutbuf,arena:mutbuf,index:usize)
+  begin:usize = const() {"value":112}
+  length:usize = const() {"value":69584}
+  runtime:mutbuf = borrow.mut_range(boot,begin,length)
+  start_at:usize = const() {"value":0}
+  extent:usize = const() {"value":1680}
+  context:mutbuf = borrow.mut_range(final,start_at,extent)
+  page_size:usize = const() {"value":4096}
+  stack:mutbuf = borrow.mut_range(arena,index,page_size)
+  result:u64 = call(runtime,context,stack) {"function":"native_disk_init_user_entry"}
+  _ = loan.end(stack)
+  _ = loan.end(context)
+  _ = loan.end(runtime)
+  jump outcome(result)
+block outcome(reason:u64)
+  ordinary:u64 = const() {"value":0}
+  unexpected:u64 = const() {"value":1}
+  returned:bool = compare.eq(reason,ordinary)
+  tag:u64 = select(returned,unexpected,ordinary)
+  ret(reason,tag)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  jump outcome(einval)
+end
+fn bootflow_shape(area:mutbuf,late:mutbuf,disk:mutbuf,pages:mutbuf,window:mutbuf) -> (bool) effects(read) entry(start)
+block start(area:mutbuf,late:mutbuf,disk:mutbuf,pages:mutbuf,window:mutbuf)
+  a:usize = buffer.len(area)
+  aw:usize = const() {"value":184320}
+  av:bool = compare.eq(a,aw)
+  b:usize = buffer.len(late)
+  bw:usize = const() {"value":67256}
+  bv:bool = compare.eq(b,bw)
+  c:usize = buffer.len(disk)
+  cw:usize = const() {"value":4194304}
+  cv:bool = compare.eq(c,cw)
+  d:usize = buffer.len(pages)
+  dw:usize = const() {"value":20480}
+  dv:bool = compare.eq(d,dw)
+  ab:bool = bool.and(av,bv)
+  cd:bool = bool.and(cv,dv)
+  both:bool = bool.and(ab,cd)
+  e:usize = buffer.len(window)
+  ew:usize = const() {"value":54521856}
+  ev:bool = compare.eq(e,ew)
+  valid:bool = bool.and(both,ev)
+  ret(valid)
+end
+fn bootflow_image(runtime:mutbuf,late:mutbuf,snapshot:mutbuf,quarters:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(runtime:mutbuf,late:mutbuf,snapshot:mutbuf,quarters:mutbuf)
+  at:usize = const() {"value":112}
+  size:usize = const() {"value":83120}
+  state:mutbuf = borrow.mut_range(runtime,at,size)
+  first:usize = const() {"value":464}
+  count:usize = const() {"value":66792}
+  output:mutbuf = borrow.mut_range(late,first,count)
+  bytes:readbuf = borrow.read(snapshot)
+  result:u64 = call(bytes,state,output,quarters) {"function":"native_disk_init_image_prepare"}
+  _ = loan.end(bytes)
+  _ = loan.end(output)
+  _ = loan.end(state)
+  ret(result)
+end
+fn bootflow_checked(status:u64,offset:usize) -> (u64) effects(read) entry(start)
+block start(status:u64,offset:usize)
+  zero:u64 = const() {"value":0}
+  loaded:bool = compare.eq(status,zero)
+  branch loaded validate(offset) done(status)
+block validate(position:usize)
+  size:usize = const() {"value":54521856}
+  inside:bool = compare.lt(position,size)
+  mask:usize = const() {"value":4095}
+  tail:usize = bit.and(position,mask)
+  none:usize = const() {"value":0}
+  aligned:bool = compare.eq(tail,none)
+  valid:bool = bool.and(inside,aligned)
+  branch valid accept() reject()
+block accept()
+  success:u64 = const() {"value":0}
+  ret(success)
+block reject()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block done(previous:u64)
+  ret(previous)
+end
+fn bootflow_stack_offset(source:mutbuf) -> (usize) effects(read,trap) entry(start)
+block start(source:mutbuf)
+  at:usize = const() {"value":57536}
+  first:usize = const() {"value":0}
+  zero:u64 = const() {"value":0}
+  jump loop(source,at,first,zero)
+block loop(data:mutbuf,offset:usize,index:usize,word:u64)
+  count:usize = const() {"value":8}
+  more:bool = compare.lt(index,count)
+  branch more byte(data,offset,index,word) done(word)
+block byte(input:mutbuf,base:usize,i:usize,prior:u64)
+  position:usize = int.add.wrap(base,i)
+  b:u8 = buffer.load(input,position)
+  w:u64 = int.cast(b) {"mode":"wrap"}
+  ix:u64 = int.cast(i) {"mode":"wrap"}
+  width:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(ix,width)
+  high:u64 = int.shl.checked(w,shift)
+  next:u64 = bit.or(prior,high)
+  one:usize = const() {"value":1}
+  following:usize = int.add.wrap(i,one)
+  jump loop(input,base,following,next)
+block done(value:u64)
+  minimum:u64 = const() {"value":12587008}
+  relative:u64 = int.sub.wrap(value,minimum)
+  result:usize = int.cast(relative) {"mode":"wrap"}
+  ret(result)
+end
