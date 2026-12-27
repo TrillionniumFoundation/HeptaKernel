@@ -18,6 +18,20 @@ therefore establishes 91 new native calls, 12 HIA compiler executions and six
 linker executions. These are acceptance requirements; source tests alone do
 not establish that an actual campaign has passed.
 
+## Actual execution on 2026-12-27
+
+The complete campaign and an independent saved-data replay have now passed.
+Both unchanged original mains made **91 native calls**, with **12 actual HIA
+compiler processes** and **six linker processes** for the semantic controls.
+Replay checked all **85 ordinary cases / 463,865 payload bytes** and the six
+compiled-control output hashes. Original guest executions remain zero.
+
+The [complete execution evidence](../validation/runtime102-layout-stack-20261227/README.md)
+retains the unmodified reports, original failure, source snapshots and a
+1,303-file archive. The initial materialization failure was resolved by copying
+eight exact retained Linux reference inputs; no original test or verifier was
+changed. Full execution replay needs the retained absolute dependency paths.
+
 ## Saved evidence checks
 
 Readback reconstructs the ordered 85-case input catalog, including the
