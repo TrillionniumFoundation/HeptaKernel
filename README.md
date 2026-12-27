@@ -54,8 +54,14 @@ separate original-provider reference calls. Its linked runtime103 image now
 passes four actual PC/Q35 boots with 204 completion calls, 202 user returns
 and two terminal publications, followed by independent saved replay and
 55 image/report/trace refusals. The [source publication and measured result](validation/callback-complete-v1-runtime-20261227/SOURCE_PUBLICATION.md)
-record the complete raw archive's transfer status. The broader runtime103
-matrix retains separate qualification.
+record the complete raw archive's transfer status. The separate
+[complete baseline34 campaign](docs/native-disk-init-callback-complete-v1-baseline34.md)
+now passes 34 actual boots, 1,074 system calls and 1,068 completed returns.
+An independent qualification runs the frozen original reader, enforces exact
+scope booleans and the QEMU launcher/binary pair, rejects ten altered inputs,
+and passes a second process readback. Its sources, complete qualification
+report and process receipts are published; its large raw guest archive remains
+on the execution host. Qualification readbacks add no guest execution credit.
 
 The additive runtime104 image now executes HIA user-access deactivation after
 real process exit. Four production guests retain 204 completion calls, 202

@@ -31,7 +31,16 @@ boots: 204 completion calls, 202 user returns and two terminal publications.
 Fresh-process replay, 28 image/report refusals and 27 trace refusals also pass.
 The [source publication](../validation/callback-complete-v1-runtime-20261227/SOURCE_PUBLICATION.md)
 records the original summary and the full raw archive's transfer status.
-The full 34-case matrix retains its own integration campaign and attribution.
+The separate [full 34-case campaign](native-disk-init-callback-complete-v1-baseline34.md)
+now has 34 actual guests, 1,074 system calls and 1,068 completed returns:
+12 writable, 12 read-only, six process and four timer cases. Independent
+qualification runs the frozen original complete reader, checks exact scope
+booleans and the qualified QEMU launcher/binary pair, and rejects ten changed
+inputs. A fresh process replays the qualification. Exact original execution
+sources and later qualification sources retain separate identities. Source,
+complete qualification reports and durable process receipts are published;
+the raw guest archive remains on the execution host. These 34 guests are
+distinct from the earlier four, and readbacks add zero execution credit.
 
 The [runtime104 HIA exit-deactivation owner](../validation/native-disk-init-exit-deactivate-v1-20261227/README.md)
 now passes four production guests and two independent privileged fixtures.
