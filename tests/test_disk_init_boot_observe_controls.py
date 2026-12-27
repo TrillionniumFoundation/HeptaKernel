@@ -2588,6 +2588,40 @@ def controls(args):
             with self.assertRaises(ValueError):
                 guest.check_trace(self.trace, self.symbols, "bad-magic")
 
+        def test_block_pmm(self):
+            s = self.symbols
+            if "block12_pmm" not in s:
+                return
+            import disk_init_block12 as blocks
+            import disk_init_compact_pmm as pmm
+            report = guest.strict_json((args.build / "report.json").read_bytes())
+            component = report["boot_resources"]
+            self.assertEqual(s["block12_pmm"], s["pmm_coordinator_private"])
+            for key in ("compact_pmm", "block12_pmm", "block12_claim"):
+                wrong = deepcopy(component)
+                del wrong[key]
+                with self.subTest(missing=key), self.assertRaises(ValueError):
+                    pmm.bind(args.build, self.image, s, wrong)
+            for kind, provider in zip(pmm.KINDS, blocks.PMM, strict=True):
+                raw = blocks.checked_object(args.build, component, provider)
+                old = (args.build / ("compact-pmm-" + kind + ".o")).read_bytes()
+                proof = guest.strict_json((args.build / ("block12-" + provider + ".json")).read_bytes())
+                self.assertEqual(proof, blocks.compare(old, raw, provider))
+                for field in blocks.evidence(provider):
+                    wrong = deepcopy(component)
+                    wrong["block12_pmm"][kind][field] = 0
+                    with self.subTest(kind=kind, field=field), self.assertRaises(ValueError):
+                        pmm.bind(args.build, self.image, s, wrong)
+                wrong = deepcopy(component)
+                del wrong["block12_pmm"][kind]
+                with self.subTest(kind=kind), self.assertRaises(ValueError):
+                    pmm.bind(args.build, self.image, s, wrong)
+            original = {key: value for key, value in s.items() if key != "block12_pmm"}
+            for board in ("pc", "q35"):
+                data = (args.output / (board + "-dynamic") / "trace.log").read_text()
+                with self.subTest(board=board), self.assertRaises(ValueError):
+                    guest.check_trace(data, original, "dynamic", board=board)
+
         def test_compact_pmm(self):
             s = self.symbols
             if "pmm_coordinator_private" not in s:

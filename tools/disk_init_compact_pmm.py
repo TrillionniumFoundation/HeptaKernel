@@ -76,12 +76,26 @@ def compile_providers(output, compiler, previous):
     return objects
 
 
+def pins(block_pmm):
+    if block_pmm:
+        import disk_init_block12 as blocks
+        return blocks.pmm_objects()
+    return OBJECTS
+
+
 def bind(output, image, symbols, component):
     require(component.get("compact_pmm") == evidence() and "compact12_claim" in component and
             "compact_memory" in component, "compact PMM profile differs")
     graph = json.loads((output / "boot-resources-admission/graph.json").read_bytes())
     admitted = graph["prelink"]["admitted_object_sha256"]
-    require(len(admitted) == 8 and tuple(admitted[i] for i in GRAPH) == OBJECTS,
+    local = "block12_pmm" in component
+    require(all((output / ("block12-pmm-" + kind + ".o")).is_file() == local for kind in KINDS),
+            "inconsistent PMM block objects")
+    if local:
+        import disk_init_block12 as blocks
+        require(component["block12_pmm"] == blocks.pmm_evidence() and
+                component.get("block12_claim") == blocks.evidence("claim"), "invalid PMM block profile")
+    require(len(admitted) == 8 and tuple(admitted[i] for i in GRAPH) == pins(local),
             "PMM object graph differs")
     sites = {}
     for i, kind in enumerate(KINDS):
@@ -89,6 +103,8 @@ def bind(output, image, symbols, component):
         raw = prefix.with_suffix(".o").read_bytes()
         require(sha256(raw).hexdigest() == OBJECTS[i] and prefix.with_suffix(".hepta").read_bytes() == source(i)[1]
                 and digest(output / f"native/{SLOTS[i]:03d}-{kind}.o") == PREVIOUS[i], "PMM artifacts differ")
+        if local:
+            raw = blocks.checked_object(output, component, blocks.PMM[i])
         parsed = frames.elf(raw)
         body = bytearray(parsed["sections"][".text"]["data"])
         symbol = SYMBOLS[i]

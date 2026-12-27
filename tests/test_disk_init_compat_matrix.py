@@ -709,12 +709,14 @@ def verify(build):
         if block12:
             blocks.checked_object(image, link["boot_resources"], "claim")
             objects[56] = image / "block12-claim.o"
+    block_pmm = "block12_pmm" in link["boot_resources"]
+    require(not block_pmm or (block12 and "compact_pmm" in link["boot_resources"]), "block PMM prerequisites")
     if "compact_pmm" in link["boot_resources"]:
         import disk_init_compact_pmm as compact
         require(compact12 and link["boot_resources"]["compact_pmm"] == compact.evidence(), "PMM configuration")
         graph = strict_json((image / "boot-resources-admission/graph.json").read_bytes())
         admitted = graph["prelink"]["admitted_object_sha256"]
-        require(len(admitted) == 8 and tuple(admitted[i] for i in compact.GRAPH) == compact.OBJECTS,
+        require(len(admitted) == 8 and tuple(admitted[i] for i in compact.GRAPH) == compact.pins(block_pmm),
                 "compact PMM admission")
         for i, (slot, kind) in enumerate(zip(compact.SLOTS, compact.KINDS, strict=True)):
             prefix = image / ("compact-pmm-" + kind)
@@ -722,6 +724,11 @@ def verify(build):
                     prefix.with_suffix(".hepta").read_bytes() == compact.source(i)[1], "compact PMM source")
             objects[slot] = prefix.with_suffix(".o")
             require(matrix.hash_file(objects[slot]) == compact.OBJECTS[i], "compact PMM object")
+            block_object = image / ("block12-pmm-" + kind + ".o")
+            require(block_object.is_file() == block_pmm, "PMM block inventory")
+            if block_pmm:
+                blocks.checked_object(image, link["boot_resources"], "pmm-" + kind)
+                objects[slot] = block_object
     require(len(objects) == len(report["providers"]) == link["native_objects"] and
             {p.name: matrix.hash_file(p) for p in objects} == report["providers"], "provider inventory")
     source = compat.compose

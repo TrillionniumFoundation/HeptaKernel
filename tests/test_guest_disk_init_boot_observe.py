@@ -248,7 +248,8 @@ def pmm_trace(s, before, refusal, *, claim=False, board="pc"):
         return rows
     entry, leave = pmm_private(s, "coordinator", PMM, before)
     rows.append(entry)
-    stage = before - (80 + 896 + 1600 + 416)
+    coordinator, stage_debt = (464, 704) if "block12_pmm" in s else (896, 1600)
+    stage = before - (80 + coordinator + stage_debt + 416)
     root = s["pmm_work"]
     # Size the arenas, initialize the measured extent, count free pages.
     for capacity in (4096, used):
@@ -2436,9 +2437,15 @@ def checked_symbols(build):
             memory_returns = allocation.bind(build, elf(kernel.read_bytes()), symbols, component)
             if "compact_memory" in component:
                 symbols["memory_pmm_return"], symbols["memory_claim_return"] = memory_returns
+            block_pmm = "block12_pmm" in component
+            require(not block_pmm or (block_claim and "compact_pmm" in component),
+                    "incomplete PMM block providers")
             if "compact_pmm" in component:
                 import disk_init_compact_pmm as pmm
                 symbols.update(pmm.bind(build, elf(kernel.read_bytes()), symbols, component))
+                if block_pmm:
+                    require("block12_pmm" not in symbols, "PMM block marker shadows linked symbol")
+                    symbols["block12_pmm"] = symbols["pmm_coordinator_private"]
             returns.update({ALLOCATE: "allocate_return", PUBLISH: "publish_return"})
         else:
             import disk_init_device_activate as owner

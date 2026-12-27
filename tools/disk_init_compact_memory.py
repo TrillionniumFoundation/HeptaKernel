@@ -73,11 +73,13 @@ def bind(output, image, symbols, component):
         if "block12_claim" in component:
             import disk_init_block12 as blocks
             claim = blocks.OBJECTS["claim"]
+    block_pmm = "block12_pmm" in component
+    require(not block_pmm or "compact_pmm" in component, "PMM block reference missing")
     coordinator = PMM_SHA
     if "compact_pmm" in component:
         import disk_init_compact_pmm as pmm
         pmm.bind(output, image, symbols, component)
-        coordinator = pmm.OBJECTS[0]
+        coordinator = pmm.pins(block_pmm)[0]
     raw = obj.read_bytes()
     graph = json.loads((output / "boot-resources-admission/graph.json").read_bytes())
     admitted = graph["prelink"]["admitted_object_sha256"]
