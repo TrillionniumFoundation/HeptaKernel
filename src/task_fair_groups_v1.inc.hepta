@@ -1,0 +1,348 @@
+fn tree_shape(table:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(table:readbuf)
+  size:usize = buffer.len(table)
+  used:u64 = int.cast(size) {"mode":"wrap"}
+  header:u64 = const() {"value":24}
+  fits:bool = compare.ge(used,header)
+  branch fits count(table,used,header) fail()
+block count(rows:readbuf,length:u64,base:u64)
+  zero:u64 = const() {"value":0}
+  eight:u64 = const() {"value":8}
+  sixteen:u64 = const() {"value":16}
+  cap:u64 = const() {"value":64}
+  groups:u64 = call(rows,zero) {"function":"fair_get64"}
+  tasks:u64 = call(rows,eight) {"function":"fair_get64"}
+  cursor:u64 = call(rows,sixteen) {"function":"fair_get64"}
+  head:bool = compare.lt(cursor,groups)
+  positive:bool = compare.ne(tasks,zero)
+  g_ok:bool = compare.le(groups,cap)
+  t_ok:bool = compare.le(tasks,cap)
+  both:bool = bool.and(head,positive)
+  bounds:bool = bool.and(g_ok,t_ok)
+  valid:bool = bool.and(both,bounds)
+  branch valid measure(rows,length,base,groups,tasks) fail()
+block measure(data:readbuf,n:u64,at:u64,g:u64,t:u64)
+  width:u64 = const() {"value":56}
+  units:u64 = int.add.wrap(g,t)
+  bytes:u64 = int.mul.wrap(units,width)
+  need:u64 = int.add.wrap(at,bytes)
+  gap:u64 = int.mul.wrap(g,width)
+  leaves:u64 = int.add.wrap(at,gap)
+  exact:bool = compare.eq(n,need)
+  branch exact inspect(data,at,leaves,g,t) fail()
+block inspect(array:readbuf,root:u64,first:u64,num:u64,total:u64)
+  a:u64 = call(array,root,num,total) {"function":"tree_records"}
+  b:u64 = call(array,first,total,num) {"function":"tree_records"}
+  answer:u64 = bit.and(a,b)
+  ret(answer)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
+fn tree_records(table:readbuf,base:u64,count:u64,limit:u64) -> (u64) effects(read,trap) entry(start)
+block start(table:readbuf,base:u64,count:u64,limit:u64)
+  jump inspect(table,base,count,limit)
+block inspect(rows:readbuf,p:u64,n:u64,upper:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  fraction:u64 = const() {"value":32}
+  delay:u64 = const() {"value":40}
+  field:u64 = const() {"value":48}
+  cap:u64 = const() {"value":100000000}
+  level:u64 = call(rows,p,eight) {"function":"tree_read"}
+  flag:u64 = call(rows,p) {"function":"fair_get64"}
+  part:u64 = call(rows,p,fraction) {"function":"tree_read"}
+  request:u64 = call(rows,p,delay) {"function":"tree_read"}
+  link:u64 = call(rows,p,field) {"function":"tree_read"}
+  weight:u64 = call(level) {"function":"native_fair_weight_v1"}
+  proper:bool = compare.lt(part,weight)
+  active:bool = compare.le(flag,one)
+  local:bool = compare.lt(link,upper)
+  positive:bool = compare.ne(request,zero)
+  finite:bool = compare.le(request,cap)
+  shape:bool = bool.and(proper,active)
+  duration:bool = bool.and(positive,finite)
+  valid:bool = bool.and(shape,duration)
+  ready:bool = bool.and(valid,local)
+  branch ready check(rows,p,n,upper,part,request,weight,zero,one) fail()
+block check(data:readbuf,at:u64,left:u64,last:u64,r:u64,work:u64,w:u64,z:u64,inc:u64)
+  stride:u64 = const() {"value":56}
+  time:u64 = const() {"value":16}
+  score:u64 = const() {"value":24}
+  scale:u64 = const() {"value":1024}
+  cpu:u64 = call(data,at,time) {"function":"tree_read"}
+  whole:u64 = call(data,at,score) {"function":"tree_read"}
+  after:u64 = int.add.wrap(cpu,work)
+  amount:u64 = int.mul.wrap(work,scale)
+  numerator:u64 = int.add.wrap(amount,r)
+  delta:u64 = int.div.checked(numerator,w)
+  deadline:u64 = int.add.wrap(whole,delta)
+  charged:bool = compare.ge(after,cpu)
+  exact:bool = compare.ge(deadline,whole)
+  fits:bool = bool.and(charged,exact)
+  following:u64 = int.add.wrap(at,stride)
+  remain:u64 = int.sub.wrap(left,inc)
+  more:bool = compare.ne(remain,z)
+  branch fits advance(data,following,remain,last,more,inc) fail()
+block advance(list:readbuf,next:u64,k:u64,bound:u64,again:bool,unit:u64)
+  branch again inspect(list,next,k,bound) done(unit)
+block done(ok:u64)
+  ret(ok)
+block fail()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
+fn tree_read(table:readbuf,base:u64,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(table:readbuf,base:u64,offset:u64)
+  address:u64 = int.add.wrap(base,offset)
+  value:u64 = call(table,address) {"function":"fair_get64"}
+  ret(value)
+end
+fn tree_mask(table:readbuf,base:u64,count:u64,mode:u64,target:u64) -> (u64) effects(read,trap) entry(start)
+block start(table:readbuf,base:u64,count:u64,mode:u64,target:u64)
+  zero:u64 = const() {"value":0}
+  jump scan(table,base,count,mode,target,zero,zero)
+block scan(data:readbuf,ptr:u64,n:u64,kind:u64,group:u64,i:u64,bits:u64)
+  step:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  nil:u64 = const() {"value":0}
+  stride:u64 = const() {"value":56}
+  last:u64 = const() {"value":48}
+  flag:u64 = call(data,ptr) {"function":"fair_get64"}
+  tag:u64 = call(data,ptr,last) {"function":"tree_read"}
+  active:bool = compare.eq(flag,step)
+  owners:bool = compare.eq(kind,step)
+  filter:bool = compare.ne(kind,two)
+  matches:bool = compare.eq(tag,group)
+  allowed:bool = bool.or(filter,matches)
+  include:bool = bool.and(active,allowed)
+  index:u64 = select(owners,tag,i)
+  bit:u64 = int.shl.checked(step,index)
+  chosen:u64 = select(include,bit,nil)
+  mask:u64 = bit.or(bits,chosen)
+  next:u64 = int.add.wrap(ptr,stride)
+  position:u64 = int.add.wrap(i,step)
+  more:bool = compare.lt(position,n)
+  branch more scan(data,next,n,kind,group,position,mask) finish(mask)
+block finish(answer:u64)
+  ret(answer)
+end
+fn tree_stat(table:readbuf,base:u64,mask:u64,field:u64) -> (u64) effects(read,trap) entry(start)
+block start(table:readbuf,base:u64,mask:u64,field:u64)
+  zero:u64 = const() {"value":0}
+  max:u64 = const() {"value":18446744073709551615}
+  jump scan(table,base,mask,field,max,zero,zero,zero)
+block scan(rows:readbuf,ptr:u64,bits:u64,kind:u64,low:u64,high:u64,sum:u64,mass:u64)
+  nil:u64 = const() {"value":0}
+  unit:u64 = const() {"value":1}
+  width:u64 = const() {"value":56}
+  include:u64 = bit.and(bits,unit)
+  next:u64 = int.add.wrap(ptr,width)
+  after:u64 = int.shr.checked(bits,unit)
+  selected:bool = compare.eq(include,unit)
+  more:bool = compare.ne(bits,nil)
+  branch more inspect(rows,ptr,next,after,kind,low,high,sum,mass,selected) done(kind,sum,mass,low,nil,unit)
+block inspect(data:readbuf,p:u64,q:u64,remaining:u64,what:u64,origin:u64,latest:u64,score:u64,load:u64,active:bool)
+  branch active read(data,p,q,remaining,what,origin,latest,score,load) scan(data,q,remaining,what,origin,latest,score,load)
+block read(array:readbuf,position:u64,following:u64,left:u64,mode:u64,old_lo:u64,old_hi:u64,numerator:u64,weight:u64)
+  off_n:u64 = const() {"value":8}
+  off_v:u64 = const() {"value":24}
+  off_r:u64 = const() {"value":32}
+  bound:u64 = const() {"value":1099511627776}
+  level:u64 = call(array,position,off_n) {"function":"tree_read"}
+  v:u64 = call(array,position,off_v) {"function":"tree_read"}
+  r:u64 = call(array,position,off_r) {"function":"tree_read"}
+  w:u64 = call(level) {"function":"native_fair_weight_v1"}
+  earlier:bool = compare.lt(v,old_lo)
+  later:bool = compare.gt(v,old_hi)
+  lo:u64 = select(earlier,v,old_lo)
+  hi:u64 = select(later,v,old_hi)
+  distance:u64 = int.sub.wrap(hi,lo)
+  fits:bool = compare.lt(distance,bound)
+  branch fits add(array,following,left,mode,old_lo,lo,hi,numerator,weight,w,v,r) fail()
+block add(items:readbuf,offset:u64,count:u64,k:u64,before:u64,first:u64,last:u64,prior:u64,total:u64,item_w:u64,item_v:u64,item_r:u64)
+  shift:u64 = int.sub.wrap(before,first)
+  adjust:u64 = int.mul.wrap(total,shift)
+  diff:u64 = int.sub.wrap(item_v,first)
+  integral:u64 = int.mul.wrap(item_w,diff)
+  part:u64 = int.add.wrap(integral,item_r)
+  subtotal:u64 = int.add.wrap(adjust,prior)
+  combined:u64 = int.add.wrap(subtotal,part)
+  weight_sum:u64 = int.add.wrap(total,item_w)
+  jump scan(items,offset,count,k,first,last,combined,weight_sum)
+block done(which:u64,value:u64,size:u64,least:u64,z:u64,one:u64)
+  primary:bool = compare.eq(which,z)
+  secondary:bool = compare.eq(which,one)
+  other:u64 = select(secondary,size,least)
+  answer:u64 = select(primary,value,other)
+  ret(answer)
+block fail()
+  error:u64 = const() {"value":18446744073709551615}
+  ret(error)
+end
+fn tree_eligible(table:readbuf,base:u64,mask:u64) -> (u64) effects(read,trap) entry(start)
+block start(table:readbuf,base:u64,mask:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  max:u64 = const() {"value":18446744073709551615}
+  weight:u64 = call(table,base,mask,one) {"function":"tree_stat"}
+  populated:bool = compare.ne(weight,zero)
+  bounded:bool = compare.ne(weight,max)
+  valid:bool = bool.and(populated,bounded)
+  branch valid prepare(table,base,mask,weight,zero,two) done(zero)
+block prepare(array:readbuf,offset:u64,members:u64,total:u64,nil:u64,field:u64)
+  sum:u64 = call(array,offset,members,nil) {"function":"tree_stat"}
+  low:u64 = call(array,offset,members,field) {"function":"tree_stat"}
+  whole:u64 = int.div.checked(sum,total)
+  rem:u64 = int.rem.checked(sum,total)
+  centre:u64 = int.add.wrap(low,whole)
+  jump scan(array,offset,members,total,centre,rem,nil,nil)
+block scan(q:readbuf,at:u64,left:u64,weight_sum:u64,mean:u64,tail:u64,index:u64,bits:u64)
+  z:u64 = const() {"value":0}
+  unit:u64 = const() {"value":1}
+  stride:u64 = const() {"value":56}
+  off_n:u64 = const() {"value":8}
+  off_v:u64 = const() {"value":24}
+  off_r:u64 = const() {"value":32}
+  nice:u64 = call(q,at,off_n) {"function":"tree_read"}
+  v:u64 = call(q,at,off_v) {"function":"tree_read"}
+  r:u64 = call(q,at,off_r) {"function":"tree_read"}
+  w:u64 = call(nice) {"function":"native_fair_weight_v1"}
+  flag:u64 = bit.and(left,unit)
+  active:bool = compare.eq(flag,unit)
+  relative:u64 = int.mul.wrap(r,weight_sum)
+  threshold:u64 = int.mul.wrap(tail,w)
+  lower:bool = compare.lt(v,mean)
+  equal:bool = compare.eq(v,mean)
+  within:bool = compare.le(relative,threshold)
+  exact:bool = bool.and(equal,within)
+  allowed:bool = bool.or(lower,exact)
+  eligible:bool = bool.and(active,allowed)
+  flag_bit:u64 = int.shl.checked(unit,index)
+  chosen_bit:u64 = select(eligible,flag_bit,z)
+  next_bits:u64 = bit.or(bits,chosen_bit)
+  next:u64 = int.add.wrap(at,stride)
+  rest:u64 = int.shr.checked(left,unit)
+  slot:u64 = int.add.wrap(index,unit)
+  more:bool = compare.ne(rest,z)
+  branch more scan(q,next,rest,weight_sum,mean,tail,slot,next_bits) done(next_bits)
+block done(answer:u64)
+  ret(answer)
+end
+fn tree_pick(table:readbuf,base:u64,count:u64,cursor:u64,eligible_set:u64) -> (u64) effects(read,trap) entry(start)
+block start(table:readbuf,base:u64,count:u64,cursor:u64,eligible_set:u64)
+  zero:u64 = const() {"value":0}
+  jump scan(table,base,count,cursor,eligible_set,count,zero,zero,zero,zero)
+block scan(q:readbuf,origin:u64,n:u64,index:u64,bits:u64,left:u64,best:u64,finish:u64,last:u64,divisor:u64)
+  nil:u64 = const() {"value":0}
+  unit:u64 = const() {"value":1}
+  stride:u64 = const() {"value":56}
+  off_n:u64 = const() {"value":8}
+  off_v:u64 = const() {"value":24}
+  off_r:u64 = const() {"value":32}
+  off_d:u64 = const() {"value":40}
+  scale:u64 = const() {"value":1024}
+  offset:u64 = int.mul.wrap(index,stride)
+  at:u64 = int.add.wrap(origin,offset)
+  nice:u64 = call(q,at,off_n) {"function":"tree_read"}
+  v:u64 = call(q,at,off_v) {"function":"tree_read"}
+  r:u64 = call(q,at,off_r) {"function":"tree_read"}
+  duration:u64 = call(q,at,off_d) {"function":"tree_read"}
+  w:u64 = call(nice) {"function":"native_fair_weight_v1"}
+  bit:u64 = int.shl.checked(unit,index)
+  chosen:u64 = bit.and(bits,bit)
+  eligible:bool = compare.ne(chosen,nil)
+  charge:u64 = int.mul.wrap(duration,scale)
+  value:u64 = int.add.wrap(charge,r)
+  extra:u64 = int.div.checked(value,w)
+  residual:u64 = int.rem.checked(value,w)
+  deadline:u64 = int.add.wrap(v,extra)
+  a:u64 = int.mul.wrap(residual,divisor)
+  b:u64 = int.mul.wrap(last,w)
+  earlier:bool = compare.lt(deadline,finish)
+  tied:bool = compare.eq(deadline,finish)
+  smaller:bool = compare.lt(a,b)
+  precedes:bool = bool.and(tied,smaller)
+  prior:bool = bool.or(earlier,precedes)
+  empty:bool = compare.eq(best,nil)
+  prefer:bool = bool.or(empty,prior)
+  take:bool = bool.and(eligible,prefer)
+  slot:u64 = int.add.wrap(index,unit)
+  winner:u64 = select(take,slot,best)
+  whole_d:u64 = select(take,deadline,finish)
+  carry_d:u64 = select(take,residual,last)
+  weight_d:u64 = select(take,w,divisor)
+  end:bool = compare.eq(slot,n)
+  following:u64 = select(end,nil,slot)
+  remain:u64 = int.sub.wrap(left,unit)
+  again:bool = compare.ne(remain,nil)
+  branch again scan(q,origin,n,following,bits,remain,winner,whole_d,carry_d,weight_d) done(winner)
+block done(answer:u64)
+  ret(answer)
+end
+fn native_fair_groups_v1(table:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(table:readbuf,output:mutbuf)
+  width:usize = const() {"value":48}
+  capacity:usize = buffer.len(output)
+  zero:u64 = const() {"value":0}
+  valid:u64 = call(table) {"function":"tree_shape"}
+  proper:bool = compare.ne(valid,zero)
+  fits:bool = compare.eq(capacity,width)
+  ready:bool = bool.and(proper,fits)
+  branch ready root(table,output,zero) fail()
+block root(data:readbuf,result:mutbuf,z:u64)
+  header:u64 = const() {"value":24}
+  eight:u64 = const() {"value":8}
+  sixteen:u64 = const() {"value":16}
+  stride:u64 = const() {"value":56}
+  one:u64 = const() {"value":1}
+  groups:u64 = call(data,z) {"function":"fair_get64"}
+  tasks:u64 = call(data,eight) {"function":"fair_get64"}
+  cursor:u64 = call(data,sixteen) {"function":"fair_get64"}
+  skip:u64 = int.mul.wrap(groups,stride)
+  leaves:u64 = int.add.wrap(header,skip)
+  enabled:u64 = call(data,header,groups,z,z) {"function":"tree_mask"}
+  occupied:u64 = call(data,leaves,tasks,one,z) {"function":"tree_mask"}
+  active:u64 = bit.and(enabled,occupied)
+  any:bool = compare.ne(active,z)
+  branch any parent(data,result,header,groups,cursor,leaves,tasks,occupied,active,z) emit(result,occupied,z,z,z,z,z)
+block parent(rows:readbuf,target:mutbuf,base:u64,count:u64,head:u64,first:u64,total:u64,used:u64,live:u64,nil:u64)
+  eligible:u64 = call(rows,base,live) {"function":"tree_eligible"}
+  winner:u64 = call(rows,base,count,head,eligible) {"function":"tree_pick"}
+  bounded:bool = compare.ne(winner,nil)
+  branch bounded child(rows,target,base,first,total,used,live,eligible,winner,nil) fail()
+block child(q:readbuf,out:mutbuf,at:u64,origin:u64,n:u64,seen:u64,parents:u64,qualified:u64,group:u64,none:u64)
+  unit:u64 = const() {"value":1}
+  mode:u64 = const() {"value":2}
+  record:u64 = const() {"value":56}
+  tag:u64 = const() {"value":48}
+  owner:u64 = int.sub.wrap(group,unit)
+  delta:u64 = int.mul.wrap(owner,record)
+  ptr:u64 = int.add.wrap(at,delta)
+  begin:u64 = call(q,ptr,tag) {"function":"tree_read"}
+  members:u64 = call(q,origin,n,mode,owner) {"function":"tree_mask"}
+  choices:u64 = call(q,origin,members) {"function":"tree_eligible"}
+  task:u64 = call(q,origin,n,begin,choices) {"function":"tree_pick"}
+  found:bool = compare.ne(task,none)
+  branch found emit(out,seen,parents,qualified,group,choices,task) fail()
+block emit(output_row:mutbuf,nonempty:u64,active_set:u64,eligible_set:u64,selected:u64,leaf_set:u64,selected_leaf:u64)
+  pos0:u64 = const() {"value":0}
+  put0:u32 = call(output_row,pos0,nonempty) {"function":"fair_put64"}
+  pos1:u64 = const() {"value":8}
+  put1:u32 = call(output_row,pos1,active_set) {"function":"fair_put64"}
+  pos2:u64 = const() {"value":16}
+  put2:u32 = call(output_row,pos2,eligible_set) {"function":"fair_put64"}
+  pos3:u64 = const() {"value":24}
+  put3:u32 = call(output_row,pos3,selected) {"function":"fair_put64"}
+  pos4:u64 = const() {"value":32}
+  put4:u32 = call(output_row,pos4,leaf_set) {"function":"fair_put64"}
+  pos5:u64 = const() {"value":40}
+  put5:u32 = call(output_row,pos5,selected_leaf) {"function":"fair_put64"}
+  success:u64 = const() {"value":1}
+  ret(success)
+block fail()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
