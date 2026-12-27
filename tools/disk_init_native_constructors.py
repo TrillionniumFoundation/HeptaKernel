@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""Bind the six native HIA constructors without a compiler driver."""
+"""Bind the native HIA constructors without a compiler driver."""
 from hashlib import sha256
 import struct
 
@@ -11,7 +11,7 @@ import disk_init_native_callback as callback
 import disk_init_trap_direct as traps
 
 
-def providers():
+def providers(*, include_elf32=False):
     specs = {
         "boot-tables": (tables.OBJECT, tables.SYMBOL),
         "entry-vectors": (vectors.OBJECT, vectors.SYMBOL),
@@ -20,12 +20,15 @@ def providers():
     }
     for kind in (callback.RECORDS, callback.ARGUMENTS):
         specs[kind] = callback.INPUTS[kind][1], "native_disk_init_" + kind.replace("-", "_")
+    if include_elf32:
+        import disk_init_elf32 as writer
+        specs[writer.STEM] = writer.OBJECT, writer.SYMBOL
     return specs
 
 
 def verify(stem, raw, shared):
-    require(stem in providers(), "unknown constructor")
-    expected, name = providers()[stem]
+    require(stem in providers(include_elf32=True), "unknown constructor")
+    expected, name = providers(include_elf32=True)[stem]
     require(sha256(raw).hexdigest() == expected, "wrong constructor object")
     require(shared[:7] == b"\x7fELF\x02\x01\x01" and struct.unpack_from("<HH", shared, 16) == (3, 62),
             "expected a native shared ELF")
@@ -66,7 +69,7 @@ def verify(stem, raw, shared):
 def link(obj, lib):
     stem = obj.stem
     raw = obj.read_bytes()
-    require(stem in providers() and sha256(raw).hexdigest() == providers()[stem][0]
+    require(stem in providers(include_elf32=True) and sha256(raw).hexdigest() == providers(include_elf32=True)[stem][0]
             and lib == obj.with_suffix(".so"), "wrong constructor or output")
     run("ld", "--build-id=none", "-shared", "-nostdlib", "-z", "defs", "-Bsymbolic", "-z", "noexecstack",
         obj, "-o", lib)

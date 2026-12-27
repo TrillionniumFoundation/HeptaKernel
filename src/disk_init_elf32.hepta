@@ -1,0 +1,828 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_elf32)
+fn native_disk_init_elf32(file:readbuf,out:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(file:readbuf,out:mutbuf)
+  input_len:usize = buffer.len(file)
+  output_len:usize = buffer.len(out)
+  n4096:usize = const() {"value":4096}
+  enough:bool = compare.ge(input_len,n4096)
+  n8388608:usize = const() {"value":8388608}
+  bounded:bool = compare.le(input_len,n8388608)
+  equal:bool = compare.eq(input_len,output_len)
+  shape1:bool = bool.and(enough,bounded)
+  shape2:bool = bool.and(shape1,equal)
+  branch shape2 header(file,out,input_len) invalid()
+block header(h_file:readbuf,h_out:mutbuf,length:usize)
+  header_n60:usize = const() {"value":60}
+  header_n2:usize = const() {"value":2}
+  header_count:usize = call(h_file,header_n60,header_n2) {"function":"elf32_read"}
+  header_n40:usize = const() {"value":40}
+  header_n4:usize = const() {"value":4}
+  header_table:usize = call(h_file,header_n40,header_n4) {"function":"elf32_read"}
+  header_n0:usize = const() {"value":0}
+  header_magic:usize = call(h_file,header_n0,header_n4) {"function":"elf32_read"}
+  header_n1179403647:usize = const() {"value":1179403647}
+  header_magic_ok:bool = compare.eq(header_magic,header_n1179403647)
+  header_class:usize = call(h_file,header_n4,header_n4) {"function":"elf32_read"}
+  header_n65794:usize = const() {"value":65794}
+  header_class_ok:bool = compare.eq(header_class,header_n65794)
+  header_n8:usize = const() {"value":8}
+  header_abi:usize = call(h_file,header_n8,header_n4) {"function":"elf32_read"}
+  header_abi_ok:bool = compare.eq(header_abi,header_n0)
+  header_n12:usize = const() {"value":12}
+  header_pad:usize = call(h_file,header_n12,header_n4) {"function":"elf32_read"}
+  header_pad_ok:bool = compare.eq(header_pad,header_n0)
+  header_n16:usize = const() {"value":16}
+  header_machine:usize = call(h_file,header_n16,header_n4) {"function":"elf32_read"}
+  header_n4063234:usize = const() {"value":4063234}
+  header_machine_ok:bool = compare.eq(header_machine,header_n4063234)
+  header_n20:usize = const() {"value":20}
+  header_version:usize = call(h_file,header_n20,header_n4) {"function":"elf32_read"}
+  header_n1:usize = const() {"value":1}
+  header_version_ok:bool = compare.eq(header_version,header_n1)
+  header_n24:usize = const() {"value":24}
+  header_entry:usize = call(h_file,header_n24,header_n4) {"function":"elf32_read"}
+  header_n1048592:usize = const() {"value":1048592}
+  header_entry_ok:bool = compare.eq(header_entry,header_n1048592)
+  header_n28:usize = const() {"value":28}
+  header_entry_hi:usize = call(h_file,header_n28,header_n4) {"function":"elf32_read"}
+  header_entry_hi_ok:bool = compare.eq(header_entry_hi,header_n0)
+  header_n32:usize = const() {"value":32}
+  header_ph:usize = call(h_file,header_n32,header_n4) {"function":"elf32_read"}
+  header_n64:usize = const() {"value":64}
+  header_ph_ok:bool = compare.eq(header_ph,header_n64)
+  header_n36:usize = const() {"value":36}
+  header_ph_hi:usize = call(h_file,header_n36,header_n4) {"function":"elf32_read"}
+  header_ph_hi_ok:bool = compare.eq(header_ph_hi,header_n0)
+  header_n44:usize = const() {"value":44}
+  header_table_hi:usize = call(h_file,header_n44,header_n4) {"function":"elf32_read"}
+  header_table_hi_ok:bool = compare.eq(header_table_hi,header_n0)
+  header_n48:usize = const() {"value":48}
+  header_flags:usize = call(h_file,header_n48,header_n4) {"function":"elf32_read"}
+  header_flags_ok:bool = compare.eq(header_flags,header_n0)
+  header_n52:usize = const() {"value":52}
+  header_ph_size:usize = call(h_file,header_n52,header_n4) {"function":"elf32_read"}
+  header_n3670080:usize = const() {"value":3670080}
+  header_ph_size_ok:bool = compare.eq(header_ph_size,header_n3670080)
+  header_n56:usize = const() {"value":56}
+  header_sh_size:usize = call(h_file,header_n56,header_n4) {"function":"elf32_read"}
+  header_n4194306:usize = const() {"value":4194306}
+  header_sh_size_ok:bool = compare.eq(header_sh_size,header_n4194306)
+  header_n62:usize = const() {"value":62}
+  header_names:usize = call(h_file,header_n62,header_n2) {"function":"elf32_read"}
+  header_names_count:usize = int.add.checked(header_names,header_n1)
+  header_last:bool = compare.eq(header_names_count,header_count)
+  header_n9:usize = const() {"value":9}
+  header_min:bool = compare.ge(header_count,header_n9)
+  header_n256:usize = const() {"value":256}
+  header_max:bool = compare.le(header_count,header_n256)
+  header_n4096:usize = const() {"value":4096}
+  header_body:bool = compare.ge(header_table,header_n4096)
+  header_over:usize = int.rem.checked(header_table,header_n8)
+  header_aligned:bool = compare.eq(header_over,header_n0)
+  header_extent_delta:usize = int.mul.checked(header_count,header_n64)
+  header_extent:usize = int.add.checked(header_table,header_extent_delta)
+  header_size:bool = compare.eq(header_extent,length)
+  header_ok1:bool = bool.and(header_magic_ok,header_class_ok)
+  header_ok2:bool = bool.and(header_ok1,header_abi_ok)
+  header_ok3:bool = bool.and(header_ok2,header_pad_ok)
+  header_ok4:bool = bool.and(header_ok3,header_machine_ok)
+  header_ok5:bool = bool.and(header_ok4,header_version_ok)
+  header_ok6:bool = bool.and(header_ok5,header_entry_ok)
+  header_ok7:bool = bool.and(header_ok6,header_entry_hi_ok)
+  header_ok8:bool = bool.and(header_ok7,header_ph_ok)
+  header_ok9:bool = bool.and(header_ok8,header_ph_hi_ok)
+  header_ok10:bool = bool.and(header_ok9,header_table_hi_ok)
+  header_ok11:bool = bool.and(header_ok10,header_flags_ok)
+  header_ok12:bool = bool.and(header_ok11,header_ph_size_ok)
+  header_ok13:bool = bool.and(header_ok12,header_sh_size_ok)
+  header_ok14:bool = bool.and(header_ok13,header_last)
+  header_ok15:bool = bool.and(header_ok14,header_min)
+  header_ok16:bool = bool.and(header_ok15,header_max)
+  header_ok17:bool = bool.and(header_ok16,header_body)
+  header_ok18:bool = bool.and(header_ok17,header_aligned)
+  header_ok19:bool = bool.and(header_ok18,header_size)
+  branch header_ok19 layout(h_file,h_out,header_table,header_count) invalid()
+block layout(l_file:readbuf,l_out:mutbuf,table_at:usize,num:usize)
+  layout_n3:usize = const() {"value":3}
+  layout_index:usize = int.sub.checked(num,layout_n3)
+  layout_n64:usize = const() {"value":64}
+  layout_sym_delta:usize = int.mul.checked(layout_index,layout_n64)
+  layout_sym:usize = int.add.checked(table_at,layout_sym_delta)
+  layout_n24:usize = const() {"value":24}
+  layout_begin_at:usize = int.add.checked(layout_sym,layout_n24)
+  layout_n4:usize = const() {"value":4}
+  layout_begin:usize = call(l_file,layout_begin_at,layout_n4) {"function":"elf32_read"}
+  layout_n32:usize = const() {"value":32}
+  layout_bytes_at:usize = int.add.checked(layout_sym,layout_n32)
+  layout_bytes:usize = call(l_file,layout_bytes_at,layout_n4) {"function":"elf32_read"}
+  layout_n88:usize = const() {"value":88}
+  layout_strings_at:usize = int.add.checked(layout_sym,layout_n88)
+  layout_strings:usize = call(l_file,layout_strings_at,layout_n4) {"function":"elf32_read"}
+  layout_n96:usize = const() {"value":96}
+  layout_text_size_at:usize = int.add.checked(layout_sym,layout_n96)
+  layout_text_size:usize = call(l_file,layout_text_size_at,layout_n4) {"function":"elf32_read"}
+  layout_n152:usize = const() {"value":152}
+  layout_names_at:usize = int.add.checked(layout_sym,layout_n152)
+  layout_names:usize = call(l_file,layout_names_at,layout_n4) {"function":"elf32_read"}
+  layout_n160:usize = const() {"value":160}
+  layout_name_size_at:usize = int.add.checked(layout_sym,layout_n160)
+  layout_name_size:usize = call(l_file,layout_name_size_at,layout_n4) {"function":"elf32_read"}
+  layout_last:usize = int.add.checked(layout_names,layout_name_size)
+  layout_symbols_at:usize = int.add.checked(layout_sym,layout_n4)
+  layout_symbols:usize = call(l_file,layout_symbols_at,layout_n4) {"function":"elf32_read"}
+  layout_n2:usize = const() {"value":2}
+  layout_symbols_ok:bool = compare.eq(layout_symbols,layout_n2)
+  layout_n68:usize = const() {"value":68}
+  layout_strings_kind_at:usize = int.add.checked(layout_sym,layout_n68)
+  layout_strings_kind:usize = call(l_file,layout_strings_kind_at,layout_n4) {"function":"elf32_read"}
+  layout_strings_kind_ok:bool = compare.eq(layout_strings_kind,layout_n3)
+  layout_n132:usize = const() {"value":132}
+  layout_names_kind_at:usize = int.add.checked(layout_sym,layout_n132)
+  layout_names_kind:usize = call(l_file,layout_names_kind_at,layout_n4) {"function":"elf32_read"}
+  layout_names_kind_ok:bool = compare.eq(layout_names_kind,layout_n3)
+  layout_n56:usize = const() {"value":56}
+  layout_entry_width_at:usize = int.add.checked(layout_sym,layout_n56)
+  layout_entry_width:usize = call(l_file,layout_entry_width_at,layout_n4) {"function":"elf32_read"}
+  layout_entry_width_ok:bool = compare.eq(layout_entry_width,layout_n24)
+  layout_n48:usize = const() {"value":48}
+  layout_sym_align_at:usize = int.add.checked(layout_sym,layout_n48)
+  layout_sym_align:usize = call(l_file,layout_sym_align_at,layout_n4) {"function":"elf32_read"}
+  layout_n8:usize = const() {"value":8}
+  layout_sym_align_ok:bool = compare.eq(layout_sym_align,layout_n8)
+  layout_n1:usize = const() {"value":1}
+  layout_str_index:usize = int.add.checked(layout_index,layout_n1)
+  layout_n40:usize = const() {"value":40}
+  layout_sym_link_at:usize = int.add.checked(layout_sym,layout_n40)
+  layout_sym_link:usize = call(l_file,layout_sym_link_at,layout_n4) {"function":"elf32_read"}
+  layout_sym_link_ok:bool = compare.eq(layout_sym_link,layout_str_index)
+  layout_n4096:usize = const() {"value":4096}
+  layout_sym_min:bool = compare.ge(layout_begin,layout_n4096)
+  layout_over:usize = int.rem.checked(layout_begin,layout_n8)
+  layout_n0:usize = const() {"value":0}
+  layout_aligned:bool = compare.eq(layout_over,layout_n0)
+  layout_not_empty:bool = compare.ge(layout_bytes,layout_n24)
+  layout_partial:usize = int.rem.checked(layout_bytes,layout_n24)
+  layout_whole:bool = compare.eq(layout_partial,layout_n0)
+  layout_after_sym:usize = int.add.checked(layout_begin,layout_bytes)
+  layout_adjacent:bool = compare.eq(layout_after_sym,layout_strings)
+  layout_str_min:bool = compare.ge(layout_text_size,layout_n1)
+  layout_has_names:bool = compare.ge(layout_name_size,layout_n1)
+  layout_after_str:usize = int.add.checked(layout_strings,layout_text_size)
+  layout_after:bool = compare.eq(layout_after_str,layout_names)
+  layout_n7:usize = const() {"value":7}
+  layout_aligned_end_max:usize = int.add.checked(layout_last,layout_n7)
+  layout_aligned_end_units:usize = int.div.checked(layout_aligned_end_max,layout_n8)
+  layout_aligned_end:usize = int.mul.checked(layout_aligned_end_units,layout_n8)
+  layout_padded:bool = compare.eq(layout_aligned_end,table_at)
+  layout_ok1:bool = bool.and(layout_symbols_ok,layout_strings_kind_ok)
+  layout_ok2:bool = bool.and(layout_ok1,layout_names_kind_ok)
+  layout_ok3:bool = bool.and(layout_ok2,layout_entry_width_ok)
+  layout_ok4:bool = bool.and(layout_ok3,layout_sym_align_ok)
+  layout_ok5:bool = bool.and(layout_ok4,layout_sym_link_ok)
+  layout_ok6:bool = bool.and(layout_ok5,layout_sym_min)
+  layout_ok7:bool = bool.and(layout_ok6,layout_aligned)
+  layout_ok8:bool = bool.and(layout_ok7,layout_not_empty)
+  layout_ok9:bool = bool.and(layout_ok8,layout_whole)
+  layout_ok10:bool = bool.and(layout_ok9,layout_adjacent)
+  layout_ok11:bool = bool.and(layout_ok10,layout_str_min)
+  layout_ok12:bool = bool.and(layout_ok11,layout_has_names)
+  layout_ok13:bool = bool.and(layout_ok12,layout_after)
+  layout_ok14:bool = bool.and(layout_ok13,layout_padded)
+  branch layout_ok14 verify(l_file,l_out,table_at,num,layout_begin,layout_bytes,layout_strings,layout_text_size,layout_name_size,layout_last) invalid()
+block verify(v_file:readbuf,v_out:mutbuf,sections:usize,total:usize,symbols:usize,symbytes:usize,strings:usize,strbytes:usize,namebytes:usize,end_at:usize)
+  verify_loads:bool = call(v_file,symbols) {"function":"elf32_segments"}
+  verify_sections:bool = call(v_file,sections,total,namebytes) {"function":"elf32_sections"}
+  verify_symbols:bool = call(v_file,symbols,strings,strbytes) {"function":"elf32_symbols"}
+  verify_ok1:bool = bool.and(verify_loads,verify_sections)
+  verify_ok2:bool = bool.and(verify_ok1,verify_symbols)
+  branch verify_ok2 publish(v_file,v_out,sections,total,symbols,symbytes,strings,end_at) invalid()
+block publish(p_file:readbuf,p_out:mutbuf,shoff:usize,nsec:usize,symoff:usize,nbytes:usize,stroff:usize,endstr:usize)
+  publish_n3:usize = const() {"value":3}
+  publish_delta:usize = int.div.checked(nbytes,publish_n3)
+  publish_tail:usize = int.sub.checked(endstr,publish_delta)
+  publish_table_max:usize = int.add.checked(publish_tail,publish_n3)
+  publish_n4:usize = const() {"value":4}
+  publish_table_units:usize = int.div.checked(publish_table_max,publish_n4)
+  publish_table:usize = int.mul.checked(publish_table_units,publish_n4)
+  publish_head:usize = call(p_file,p_out,publish_table,nsec) {"function":"elf32_header"}
+  publish_n64:usize = const() {"value":64}
+  publish_first:usize = call(p_file,p_out,publish_n64,publish_head) {"function":"elf32_program"}
+  publish_n120:usize = const() {"value":120}
+  publish_second:usize = call(p_file,p_out,publish_n120,publish_first) {"function":"elf32_program"}
+  publish_n176:usize = const() {"value":176}
+  publish_gap:usize = call(p_out,publish_second,publish_n176) {"function":"elf32_zero"}
+  publish_length:usize = int.sub.checked(symoff,publish_n176)
+  publish_body:usize = call(p_file,p_out,publish_n176,publish_n176,publish_length) {"function":"elf32_copy"}
+  publish_names:usize = call(p_file,p_out,symoff,stroff) {"function":"elf32_symtab"}
+  publish_size:usize = int.sub.checked(endstr,stroff)
+  publish_after:usize = call(p_file,p_out,stroff,publish_names,publish_size) {"function":"elf32_copy"}
+  publish_pad:usize = call(p_out,publish_after,publish_table) {"function":"elf32_zero"}
+  publish_size_out:usize = call(p_file,p_out,shoff,publish_table,nsec,publish_delta) {"function":"elf32_table"}
+  publish_result:u64 = int.cast(publish_size_out) {"mode":"wrap"}
+  ret(publish_result)
+block invalid()
+  invalid_value:u64 = const() {"value":18446744073709551594}
+  ret(invalid_value)
+end
+fn elf32_segments(file:readbuf,end_at:usize) -> (bool) effects(read,trap) entry(start)
+block start(file:readbuf,end_at:usize)
+  n72:usize = const() {"value":72}
+  n4:usize = const() {"value":4}
+  rx_at:usize = call(file,n72,n4) {"function":"elf32_read"}
+  n96:usize = const() {"value":96}
+  rx_file:usize = call(file,n96,n4) {"function":"elf32_read"}
+  n104:usize = const() {"value":104}
+  rx_memory:usize = call(file,n104,n4) {"function":"elf32_read"}
+  n64:usize = const() {"value":64}
+  rx_load:usize = call(file,n64,n4) {"function":"elf32_read"}
+  n1:usize = const() {"value":1}
+  rx_load_ok:bool = compare.eq(rx_load,n1)
+  n68:usize = const() {"value":68}
+  rx_flags:usize = call(file,n68,n4) {"function":"elf32_read"}
+  n5:usize = const() {"value":5}
+  rx_flags_ok:bool = compare.eq(rx_flags,n5)
+  n80:usize = const() {"value":80}
+  rx_va:usize = call(file,n80,n4) {"function":"elf32_read"}
+  n1048576:usize = const() {"value":1048576}
+  rx_va_ok:bool = compare.eq(rx_va,n1048576)
+  n88:usize = const() {"value":88}
+  rx_pa:usize = call(file,n88,n4) {"function":"elf32_read"}
+  rx_pa_ok:bool = compare.eq(rx_pa,n1048576)
+  n112:usize = const() {"value":112}
+  rx_alignment:usize = call(file,n112,n4) {"function":"elf32_read"}
+  n4096:usize = const() {"value":4096}
+  rx_alignment_ok:bool = compare.eq(rx_alignment,n4096)
+  rx_pad:usize = int.rem.checked(rx_at,n4096)
+  n0:usize = const() {"value":0}
+  rx_pages:bool = compare.eq(rx_pad,n0)
+  rx_offset:bool = compare.eq(rx_at,n4096)
+  rx_present:bool = compare.gt(rx_file,n0)
+  rx_covered:bool = compare.le(rx_file,rx_memory)
+  rx_end:usize = int.add.checked(rx_at,rx_file)
+  rx_in_file:bool = compare.le(rx_end,end_at)
+  rx_top:usize = int.add.checked(n1048576,rx_memory)
+  n4194304:usize = const() {"value":4194304}
+  rx_low:bool = compare.le(rx_top,n4194304)
+  n76:usize = const() {"value":76}
+  rx_high12:usize = call(file,n76,n4) {"function":"elf32_read"}
+  rx_high12_ok:bool = compare.eq(rx_high12,n0)
+  n84:usize = const() {"value":84}
+  rx_high20:usize = call(file,n84,n4) {"function":"elf32_read"}
+  rx_high20_ok:bool = compare.eq(rx_high20,n0)
+  n92:usize = const() {"value":92}
+  rx_high28:usize = call(file,n92,n4) {"function":"elf32_read"}
+  rx_high28_ok:bool = compare.eq(rx_high28,n0)
+  n100:usize = const() {"value":100}
+  rx_high36:usize = call(file,n100,n4) {"function":"elf32_read"}
+  rx_high36_ok:bool = compare.eq(rx_high36,n0)
+  n108:usize = const() {"value":108}
+  rx_high44:usize = call(file,n108,n4) {"function":"elf32_read"}
+  rx_high44_ok:bool = compare.eq(rx_high44,n0)
+  n116:usize = const() {"value":116}
+  rx_high52:usize = call(file,n116,n4) {"function":"elf32_read"}
+  rx_high52_ok:bool = compare.eq(rx_high52,n0)
+  n128:usize = const() {"value":128}
+  rw_at:usize = call(file,n128,n4) {"function":"elf32_read"}
+  n152:usize = const() {"value":152}
+  rw_file:usize = call(file,n152,n4) {"function":"elf32_read"}
+  n160:usize = const() {"value":160}
+  rw_memory:usize = call(file,n160,n4) {"function":"elf32_read"}
+  n120:usize = const() {"value":120}
+  rw_load:usize = call(file,n120,n4) {"function":"elf32_read"}
+  rw_load_ok:bool = compare.eq(rw_load,n1)
+  n124:usize = const() {"value":124}
+  rw_flags:usize = call(file,n124,n4) {"function":"elf32_read"}
+  n6:usize = const() {"value":6}
+  rw_flags_ok:bool = compare.eq(rw_flags,n6)
+  n136:usize = const() {"value":136}
+  rw_va:usize = call(file,n136,n4) {"function":"elf32_read"}
+  rw_va_ok:bool = compare.eq(rw_va,n4194304)
+  n144:usize = const() {"value":144}
+  rw_pa:usize = call(file,n144,n4) {"function":"elf32_read"}
+  rw_pa_ok:bool = compare.eq(rw_pa,n4194304)
+  n168:usize = const() {"value":168}
+  rw_alignment:usize = call(file,n168,n4) {"function":"elf32_read"}
+  rw_alignment_ok:bool = compare.eq(rw_alignment,n4096)
+  rw_pad:usize = int.rem.checked(rw_at,n4096)
+  rw_pages:bool = compare.eq(rw_pad,n0)
+  rw_offset:bool = compare.gt(rw_at,n4096)
+  rw_present:bool = compare.gt(rw_file,n0)
+  rw_covered:bool = compare.le(rw_file,rw_memory)
+  rw_end:usize = int.add.checked(rw_at,rw_file)
+  rw_in_file:bool = compare.le(rw_end,end_at)
+  rw_top:usize = int.add.checked(n4194304,rw_memory)
+  n16777216:usize = const() {"value":16777216}
+  rw_low:bool = compare.le(rw_top,n16777216)
+  n132:usize = const() {"value":132}
+  rw_high12:usize = call(file,n132,n4) {"function":"elf32_read"}
+  rw_high12_ok:bool = compare.eq(rw_high12,n0)
+  n140:usize = const() {"value":140}
+  rw_high20:usize = call(file,n140,n4) {"function":"elf32_read"}
+  rw_high20_ok:bool = compare.eq(rw_high20,n0)
+  n148:usize = const() {"value":148}
+  rw_high28:usize = call(file,n148,n4) {"function":"elf32_read"}
+  rw_high28_ok:bool = compare.eq(rw_high28,n0)
+  n156:usize = const() {"value":156}
+  rw_high36:usize = call(file,n156,n4) {"function":"elf32_read"}
+  rw_high36_ok:bool = compare.eq(rw_high36,n0)
+  n164:usize = const() {"value":164}
+  rw_high44:usize = call(file,n164,n4) {"function":"elf32_read"}
+  rw_high44_ok:bool = compare.eq(rw_high44,n0)
+  n172:usize = const() {"value":172}
+  rw_high52:usize = call(file,n172,n4) {"function":"elf32_read"}
+  rw_high52_ok:bool = compare.eq(rw_high52,n0)
+  separate:bool = compare.le(rx_end,rw_at)
+  n16:usize = const() {"value":16}
+  header_in_rx:bool = compare.ge(rx_file,n16)
+  multiboot:usize = call(file,n4096,n4) {"function":"elf32_read"}
+  n464367618:usize = const() {"value":464367618}
+  multiboot_ok:bool = compare.eq(multiboot,n464367618)
+  n4100:usize = const() {"value":4100}
+  boot_flags:usize = call(file,n4100,n4) {"function":"elf32_read"}
+  n3:usize = const() {"value":3}
+  boot_flags_ok:bool = compare.eq(boot_flags,n3)
+  n4104:usize = const() {"value":4104}
+  checksum:usize = call(file,n4104,n4) {"function":"elf32_read"}
+  n3830599675:usize = const() {"value":3830599675}
+  checksum_ok:bool = compare.eq(checksum,n3830599675)
+  valid1:bool = bool.and(rx_load_ok,rx_flags_ok)
+  valid2:bool = bool.and(valid1,rx_va_ok)
+  valid3:bool = bool.and(valid2,rx_pa_ok)
+  valid4:bool = bool.and(valid3,rx_alignment_ok)
+  valid5:bool = bool.and(valid4,rx_pages)
+  valid6:bool = bool.and(valid5,rx_offset)
+  valid7:bool = bool.and(valid6,rx_present)
+  valid8:bool = bool.and(valid7,rx_covered)
+  valid9:bool = bool.and(valid8,rx_in_file)
+  valid10:bool = bool.and(valid9,rx_low)
+  valid11:bool = bool.and(valid10,rx_high12_ok)
+  valid12:bool = bool.and(valid11,rx_high20_ok)
+  valid13:bool = bool.and(valid12,rx_high28_ok)
+  valid14:bool = bool.and(valid13,rx_high36_ok)
+  valid15:bool = bool.and(valid14,rx_high44_ok)
+  valid16:bool = bool.and(valid15,rx_high52_ok)
+  valid17:bool = bool.and(valid16,rw_load_ok)
+  valid18:bool = bool.and(valid17,rw_flags_ok)
+  valid19:bool = bool.and(valid18,rw_va_ok)
+  valid20:bool = bool.and(valid19,rw_pa_ok)
+  valid21:bool = bool.and(valid20,rw_alignment_ok)
+  valid22:bool = bool.and(valid21,rw_pages)
+  valid23:bool = bool.and(valid22,rw_offset)
+  valid24:bool = bool.and(valid23,rw_present)
+  valid25:bool = bool.and(valid24,rw_covered)
+  valid26:bool = bool.and(valid25,rw_in_file)
+  valid27:bool = bool.and(valid26,rw_low)
+  valid28:bool = bool.and(valid27,rw_high12_ok)
+  valid29:bool = bool.and(valid28,rw_high20_ok)
+  valid30:bool = bool.and(valid29,rw_high28_ok)
+  valid31:bool = bool.and(valid30,rw_high36_ok)
+  valid32:bool = bool.and(valid31,rw_high44_ok)
+  valid33:bool = bool.and(valid32,rw_high52_ok)
+  valid34:bool = bool.and(valid33,separate)
+  valid35:bool = bool.and(valid34,header_in_rx)
+  valid36:bool = bool.and(valid35,multiboot_ok)
+  valid37:bool = bool.and(valid36,boot_flags_ok)
+  valid38:bool = bool.and(valid37,checksum_ok)
+  ret(valid38)
+end
+fn elf32_sections(file:readbuf,table:usize,count:usize,names:usize) -> (bool) effects(read,trap) entry(start)
+block start(file:readbuf,table:usize,count:usize,names:usize)
+  jump check(file,table,table,count,names)
+block check(s_file:readbuf,start_at:usize,at:usize,left:usize,name_limit:usize)
+  check_n4:usize = const() {"value":4}
+  check_kind_at:usize = int.add.checked(at,check_n4)
+  check_kind:usize = call(s_file,check_kind_at,check_n4) {"function":"elf32_read"}
+  check_n24:usize = const() {"value":24}
+  check_address_at:usize = int.add.checked(at,check_n24)
+  check_address:usize = call(s_file,check_address_at,check_n4) {"function":"elf32_read"}
+  check_n32:usize = const() {"value":32}
+  check_bytes_at:usize = int.add.checked(at,check_n32)
+  check_bytes:usize = call(s_file,check_bytes_at,check_n4) {"function":"elf32_read"}
+  check_extent:usize = int.add.checked(check_address,check_bytes)
+  check_n8:usize = const() {"value":8}
+  check_nobits:bool = compare.eq(check_kind,check_n8)
+  check_bounded:bool = compare.le(check_extent,start_at)
+  check_fits1:bool = bool.or(check_nobits,check_bounded)
+  check_n0:usize = const() {"value":0}
+  check_type0:bool = compare.eq(check_kind,check_n0)
+  check_n1:usize = const() {"value":1}
+  check_type1:bool = compare.eq(check_kind,check_n1)
+  check_n2:usize = const() {"value":2}
+  check_type2:bool = compare.eq(check_kind,check_n2)
+  check_n3:usize = const() {"value":3}
+  check_type3:bool = compare.eq(check_kind,check_n3)
+  check_type8:bool = compare.eq(check_kind,check_n8)
+  check_kind_ok1:bool = bool.or(check_type0,check_type1)
+  check_kind_ok2:bool = bool.or(check_kind_ok1,check_type2)
+  check_kind_ok3:bool = bool.or(check_kind_ok2,check_type3)
+  check_kind_ok4:bool = bool.or(check_kind_ok3,check_type8)
+  check_offset:bool = compare.le(check_address,start_at)
+  check_name:usize = call(s_file,at,check_n4) {"function":"elf32_read"}
+  check_name_bound:bool = compare.lt(check_name,name_limit)
+  check_n12:usize = const() {"value":12}
+  check_high12_at:usize = int.add.checked(at,check_n12)
+  check_high12:usize = call(s_file,check_high12_at,check_n4) {"function":"elf32_read"}
+  check_high12_ok:bool = compare.eq(check_high12,check_n0)
+  check_n20:usize = const() {"value":20}
+  check_high20_at:usize = int.add.checked(at,check_n20)
+  check_high20:usize = call(s_file,check_high20_at,check_n4) {"function":"elf32_read"}
+  check_high20_ok:bool = compare.eq(check_high20,check_n0)
+  check_n28:usize = const() {"value":28}
+  check_high28_at:usize = int.add.checked(at,check_n28)
+  check_high28:usize = call(s_file,check_high28_at,check_n4) {"function":"elf32_read"}
+  check_high28_ok:bool = compare.eq(check_high28,check_n0)
+  check_n36:usize = const() {"value":36}
+  check_high36_at:usize = int.add.checked(at,check_n36)
+  check_high36:usize = call(s_file,check_high36_at,check_n4) {"function":"elf32_read"}
+  check_high36_ok:bool = compare.eq(check_high36,check_n0)
+  check_n52:usize = const() {"value":52}
+  check_high52_at:usize = int.add.checked(at,check_n52)
+  check_high52:usize = call(s_file,check_high52_at,check_n4) {"function":"elf32_read"}
+  check_high52_ok:bool = compare.eq(check_high52,check_n0)
+  check_n60:usize = const() {"value":60}
+  check_high60_at:usize = int.add.checked(at,check_n60)
+  check_high60:usize = call(s_file,check_high60_at,check_n4) {"function":"elf32_read"}
+  check_high60_ok:bool = compare.eq(check_high60,check_n0)
+  check_ok1:bool = bool.and(check_fits1,check_kind_ok4)
+  check_ok2:bool = bool.and(check_ok1,check_offset)
+  check_ok3:bool = bool.and(check_ok2,check_name_bound)
+  check_ok4:bool = bool.and(check_ok3,check_high12_ok)
+  check_ok5:bool = bool.and(check_ok4,check_high20_ok)
+  check_ok6:bool = bool.and(check_ok5,check_high28_ok)
+  check_ok7:bool = bool.and(check_ok6,check_high36_ok)
+  check_ok8:bool = bool.and(check_ok7,check_high52_ok)
+  check_ok9:bool = bool.and(check_ok8,check_high60_ok)
+  branch check_ok9 next(s_file,start_at,at,left,name_limit) invalid()
+block next(n_file:readbuf,first:usize,pos:usize,remaining:usize,max_name:usize)
+  next_n64:usize = const() {"value":64}
+  next_step:usize = int.add.checked(pos,next_n64)
+  next_n1:usize = const() {"value":1}
+  next_left:usize = int.sub.checked(remaining,next_n1)
+  next_n0:usize = const() {"value":0}
+  next_more:bool = compare.gt(next_left,next_n0)
+  branch next_more check(n_file,first,next_step,next_left,max_name) done()
+block done()
+  done_n1:usize = const() {"value":1}
+  done_valid:bool = compare.eq(done_n1,done_n1)
+  ret(done_valid)
+block invalid()
+  invalid_n0:usize = const() {"value":0}
+  invalid_n1:usize = const() {"value":1}
+  invalid_false:bool = compare.eq(invalid_n0,invalid_n1)
+  ret(invalid_false)
+end
+fn elf32_symbols(file:readbuf,begin:usize,end_at:usize,names:usize) -> (bool) effects(read,trap) entry(start)
+block start(file:readbuf,begin:usize,end_at:usize,names:usize)
+  jump check(file,begin,end_at,names)
+block check(s_file:readbuf,at:usize,limit:usize,strings:usize)
+  check_n4:usize = const() {"value":4}
+  check_name:usize = call(s_file,at,check_n4) {"function":"elf32_read"}
+  check_n12:usize = const() {"value":12}
+  check_high_at:usize = int.add.checked(at,check_n12)
+  check_high:usize = call(s_file,check_high_at,check_n4) {"function":"elf32_read"}
+  check_named:bool = compare.lt(check_name,strings)
+  check_n20:usize = const() {"value":20}
+  check_size_at:usize = int.add.checked(at,check_n20)
+  check_size:usize = call(s_file,check_size_at,check_n4) {"function":"elf32_read"}
+  check_n0:usize = const() {"value":0}
+  check_size_ok:bool = compare.eq(check_size,check_n0)
+  check_ok1:bool = bool.and(check_named,check_size_ok)
+  branch check_ok1 high(s_file,at,limit,strings,check_name,check_high) invalid()
+block high(h_file:readbuf,pos:usize,endpos:usize,strbytes:usize,index:usize,upper:usize)
+  high_n0:usize = const() {"value":0}
+  high_low:bool = compare.eq(upper,high_n0)
+  branch high_low next(h_file,pos,endpos,strbytes) alias(h_file,pos,endpos,strbytes,index,upper)
+block alias(a_file:readbuf,sym:usize,endtab:usize,length:usize,start:usize,high_bits:usize)
+  alias_n4294934528:usize = const() {"value":4294934528}
+  alias_value:bool = compare.eq(high_bits,alias_n4294934528)
+  alias_n8:usize = const() {"value":8}
+  alias_zero_at:usize = int.add.checked(sym,alias_n8)
+  alias_n4:usize = const() {"value":4}
+  alias_zero:usize = call(a_file,alias_zero_at,alias_n4) {"function":"elf32_read"}
+  alias_n0:usize = const() {"value":0}
+  alias_zero_ok:bool = compare.eq(alias_zero,alias_n0)
+  alias_type_at:usize = int.add.checked(sym,alias_n4)
+  alias_type:usize = call(a_file,alias_type_at,alias_n4) {"function":"elf32_read"}
+  alias_n4293984256:usize = const() {"value":4293984256}
+  alias_type_ok:bool = compare.eq(alias_type,alias_n4293984256)
+  alias_n16:usize = const() {"value":16}
+  alias_size_at:usize = int.add.checked(sym,alias_n16)
+  alias_size:usize = call(a_file,alias_size_at,alias_n4) {"function":"elf32_read"}
+  alias_size_ok:bool = compare.eq(alias_size,alias_n0)
+  alias_n11:usize = const() {"value":11}
+  alias_after:usize = int.add.checked(start,alias_n11)
+  alias_within:bool = compare.le(alias_after,length)
+  alias_alias1:bool = bool.and(alias_value,alias_zero_ok)
+  alias_alias2:bool = bool.and(alias_alias1,alias_type_ok)
+  alias_alias3:bool = bool.and(alias_alias2,alias_size_ok)
+  alias_alias4:bool = bool.and(alias_alias3,alias_within)
+  branch alias_alias4 match(a_file,sym,endtab,length,start) invalid()
+block match(m_file:readbuf,origin:usize,after:usize,total:usize,offset:usize)
+  match_name:usize = int.add.checked(after,offset)
+  match_n4:usize = const() {"value":4}
+  match_high:usize = call(m_file,match_name,match_n4) {"function":"elf32_read"}
+  match_n1212631368:usize = const() {"value":1212631368}
+  match_high_ok:bool = compare.eq(match_high,match_n1212631368)
+  match_ali_at:usize = int.add.checked(match_name,match_n4)
+  match_ali:usize = call(m_file,match_ali_at,match_n4) {"function":"elf32_read"}
+  match_n1229734239:usize = const() {"value":1229734239}
+  match_ali_ok:bool = compare.eq(match_ali,match_n1229734239)
+  match_n8:usize = const() {"value":8}
+  match_end_at:usize = int.add.checked(match_name,match_n8)
+  match_n3:usize = const() {"value":3}
+  match_end:usize = call(m_file,match_end_at,match_n3) {"function":"elf32_read"}
+  match_n21313:usize = const() {"value":21313}
+  match_end_ok:bool = compare.eq(match_end,match_n21313)
+  match_ok1:bool = bool.and(match_high_ok,match_ali_ok)
+  match_ok2:bool = bool.and(match_ok1,match_end_ok)
+  branch match_ok2 next(m_file,origin,after,total) invalid()
+block next(n_file:readbuf,current:usize,final:usize,extent:usize)
+  next_n24:usize = const() {"value":24}
+  next_pos:usize = int.add.checked(current,next_n24)
+  next_more:bool = compare.lt(next_pos,final)
+  branch next_more check(n_file,next_pos,final,extent) done()
+block done()
+  done_n1:usize = const() {"value":1}
+  done_valid:bool = compare.eq(done_n1,done_n1)
+  ret(done_valid)
+block invalid()
+  invalid_n0:usize = const() {"value":0}
+  invalid_n1:usize = const() {"value":1}
+  invalid_false:bool = compare.eq(invalid_n0,invalid_n1)
+  ret(invalid_false)
+end
+fn elf32_zero(out:mutbuf,begin:usize,end_at:usize) -> (usize) effects(write,trap) entry(start)
+block start(out:mutbuf,begin:usize,end_at:usize)
+  space:bool = compare.lt(begin,end_at)
+  branch space loop(out,begin,end_at) done(end_at)
+block loop(z_out:mutbuf,index:usize,limit:usize)
+  loop_zero:u8 = const() {"value":0}
+  _ = buffer.store(z_out,index,loop_zero)
+  loop_n1:usize = const() {"value":1}
+  loop_following:usize = int.add.checked(index,loop_n1)
+  loop_more:bool = compare.lt(loop_following,limit)
+  branch loop_more loop(z_out,loop_following,limit) done(limit)
+block done(result:usize)
+  ret(result)
+end
+fn elf32_header(file:readbuf,out:mutbuf,table:usize,count:usize) -> (usize) effects(read,write,trap) entry(start)
+block start(file:readbuf,out:mutbuf,table:usize,count:usize)
+  n0:usize = const() {"value":0}
+  n4:usize = const() {"value":4}
+  identity:usize = call(file,n0,n4) {"function":"elf32_read"}
+  magic:usize = call(out,n0,identity,n4) {"function":"elf32_write"}
+  n65793:usize = const() {"value":65793}
+  encoding:usize = call(out,n4,n65793,n4) {"function":"elf32_write"}
+  n8:usize = const() {"value":8}
+  abi:usize = call(out,n8,n0,n4) {"function":"elf32_write"}
+  n12:usize = const() {"value":12}
+  reserved:usize = call(out,n12,n0,n4) {"function":"elf32_write"}
+  n16:usize = const() {"value":16}
+  n196610:usize = const() {"value":196610}
+  machine:usize = call(out,n16,n196610,n4) {"function":"elf32_write"}
+  n20:usize = const() {"value":20}
+  n1:usize = const() {"value":1}
+  version:usize = call(out,n20,n1,n4) {"function":"elf32_write"}
+  n24:usize = const() {"value":24}
+  address:usize = call(file,n24,n4) {"function":"elf32_read"}
+  entry:usize = call(out,n24,address,n4) {"function":"elf32_write"}
+  n28:usize = const() {"value":28}
+  n52:usize = const() {"value":52}
+  program:usize = call(out,n28,n52,n4) {"function":"elf32_write"}
+  n32:usize = const() {"value":32}
+  sections:usize = call(out,n32,table,n4) {"function":"elf32_write"}
+  n36:usize = const() {"value":36}
+  flags:usize = call(out,n36,n0,n4) {"function":"elf32_write"}
+  names:usize = int.sub.checked(count,n1)
+  n40:usize = const() {"value":40}
+  n2:usize = const() {"value":2}
+  field0:usize = call(out,n40,n52,n2) {"function":"elf32_write"}
+  n42:usize = const() {"value":42}
+  field1:usize = call(out,n42,n32,n2) {"function":"elf32_write"}
+  n44:usize = const() {"value":44}
+  field2:usize = call(out,n44,n2,n2) {"function":"elf32_write"}
+  n46:usize = const() {"value":46}
+  field3:usize = call(out,n46,n40,n2) {"function":"elf32_write"}
+  n48:usize = const() {"value":48}
+  field4:usize = call(out,n48,count,n2) {"function":"elf32_write"}
+  n50:usize = const() {"value":50}
+  field5:usize = call(out,n50,names,n2) {"function":"elf32_write"}
+  ret(field5)
+end
+fn elf32_program(file:readbuf,out:mutbuf,start_at:usize,target:usize) -> (usize) effects(read,write,trap) entry(start)
+block start(file:readbuf,out:mutbuf,start_at:usize,target:usize)
+  n4:usize = const() {"value":4}
+  get_type:usize = call(file,start_at,n4) {"function":"elf32_read"}
+  put_type:usize = call(out,target,get_type,n4) {"function":"elf32_write"}
+  n8:usize = const() {"value":8}
+  get_offset_at:usize = int.add.checked(start_at,n8)
+  get_offset:usize = call(file,get_offset_at,n4) {"function":"elf32_read"}
+  put_offset_at:usize = int.add.checked(target,n4)
+  put_offset:usize = call(out,put_offset_at,get_offset,n4) {"function":"elf32_write"}
+  n16:usize = const() {"value":16}
+  get_virtual_at:usize = int.add.checked(start_at,n16)
+  get_virtual:usize = call(file,get_virtual_at,n4) {"function":"elf32_read"}
+  put_virtual_at:usize = int.add.checked(target,n8)
+  put_virtual:usize = call(out,put_virtual_at,get_virtual,n4) {"function":"elf32_write"}
+  n24:usize = const() {"value":24}
+  get_physical_at:usize = int.add.checked(start_at,n24)
+  get_physical:usize = call(file,get_physical_at,n4) {"function":"elf32_read"}
+  n12:usize = const() {"value":12}
+  put_physical_at:usize = int.add.checked(target,n12)
+  put_physical:usize = call(out,put_physical_at,get_physical,n4) {"function":"elf32_write"}
+  n32:usize = const() {"value":32}
+  get_filesz_at:usize = int.add.checked(start_at,n32)
+  get_filesz:usize = call(file,get_filesz_at,n4) {"function":"elf32_read"}
+  put_filesz_at:usize = int.add.checked(target,n16)
+  put_filesz:usize = call(out,put_filesz_at,get_filesz,n4) {"function":"elf32_write"}
+  n40:usize = const() {"value":40}
+  get_memsz_at:usize = int.add.checked(start_at,n40)
+  get_memsz:usize = call(file,get_memsz_at,n4) {"function":"elf32_read"}
+  n20:usize = const() {"value":20}
+  put_memsz_at:usize = int.add.checked(target,n20)
+  put_memsz:usize = call(out,put_memsz_at,get_memsz,n4) {"function":"elf32_write"}
+  get_flags_at:usize = int.add.checked(start_at,n4)
+  get_flags:usize = call(file,get_flags_at,n4) {"function":"elf32_read"}
+  put_flags_at:usize = int.add.checked(target,n24)
+  put_flags:usize = call(out,put_flags_at,get_flags,n4) {"function":"elf32_write"}
+  n48:usize = const() {"value":48}
+  get_align_at:usize = int.add.checked(start_at,n48)
+  get_align:usize = call(file,get_align_at,n4) {"function":"elf32_read"}
+  n28:usize = const() {"value":28}
+  put_align_at:usize = int.add.checked(target,n28)
+  put_align:usize = call(out,put_align_at,get_align,n4) {"function":"elf32_write"}
+  ret(put_align)
+end
+fn elf32_symtab(file:readbuf,out:mutbuf,begin:usize,end_at:usize) -> (usize) effects(read,write,trap) entry(start)
+block start(file:readbuf,out:mutbuf,begin:usize,end_at:usize)
+  jump loop(file,out,begin,begin,end_at)
+block loop(s_file:readbuf,s_out:mutbuf,from_at:usize,to_at:usize,limit:usize)
+  loop_n4:usize = const() {"value":4}
+  loop_get_name:usize = call(s_file,from_at,loop_n4) {"function":"elf32_read"}
+  loop_put_name:usize = call(s_out,to_at,loop_get_name,loop_n4) {"function":"elf32_write"}
+  loop_n8:usize = const() {"value":8}
+  loop_get_value_at:usize = int.add.checked(from_at,loop_n8)
+  loop_get_value:usize = call(s_file,loop_get_value_at,loop_n4) {"function":"elf32_read"}
+  loop_put_value_at:usize = int.add.checked(to_at,loop_n4)
+  loop_put_value:usize = call(s_out,loop_put_value_at,loop_get_value,loop_n4) {"function":"elf32_write"}
+  loop_n16:usize = const() {"value":16}
+  loop_get_size_at:usize = int.add.checked(from_at,loop_n16)
+  loop_get_size:usize = call(s_file,loop_get_size_at,loop_n4) {"function":"elf32_read"}
+  loop_put_size_at:usize = int.add.checked(to_at,loop_n8)
+  loop_put_size:usize = call(s_out,loop_put_size_at,loop_get_size,loop_n4) {"function":"elf32_write"}
+  loop_get_info_at:usize = int.add.checked(from_at,loop_n4)
+  loop_get_info:usize = call(s_file,loop_get_info_at,loop_n4) {"function":"elf32_read"}
+  loop_n12:usize = const() {"value":12}
+  loop_put_info_at:usize = int.add.checked(to_at,loop_n12)
+  loop_put_info:usize = call(s_out,loop_put_info_at,loop_get_info,loop_n4) {"function":"elf32_write"}
+  loop_n24:usize = const() {"value":24}
+  loop_next:usize = int.add.checked(from_at,loop_n24)
+  loop_more:bool = compare.lt(loop_next,limit)
+  branch loop_more loop(s_file,s_out,loop_next,loop_put_info,limit) done(loop_put_info)
+block done(result:usize)
+  ret(result)
+end
+fn elf32_table(file:readbuf,out:mutbuf,begin:usize,target:usize,total:usize,delta:usize) -> (usize) effects(read,write,trap) entry(start)
+block start(file:readbuf,out:mutbuf,begin:usize,target:usize,total:usize,delta:usize)
+  jump loop(file,out,begin,target,total,delta)
+block loop(s_file:readbuf,s_out:mutbuf,from_at:usize,to_at:usize,remaining:usize,shrink:usize)
+  loop_n4:usize = const() {"value":4}
+  loop_get_name:usize = call(s_file,from_at,loop_n4) {"function":"elf32_read"}
+  loop_put_name:usize = call(s_out,to_at,loop_get_name,loop_n4) {"function":"elf32_write"}
+  loop_get_type_at:usize = int.add.checked(from_at,loop_n4)
+  loop_get_type:usize = call(s_file,loop_get_type_at,loop_n4) {"function":"elf32_read"}
+  loop_put_type_at:usize = int.add.checked(to_at,loop_n4)
+  loop_put_type:usize = call(s_out,loop_put_type_at,loop_get_type,loop_n4) {"function":"elf32_write"}
+  loop_n8:usize = const() {"value":8}
+  loop_get_flags_at:usize = int.add.checked(from_at,loop_n8)
+  loop_get_flags:usize = call(s_file,loop_get_flags_at,loop_n4) {"function":"elf32_read"}
+  loop_put_flags_at:usize = int.add.checked(to_at,loop_n8)
+  loop_put_flags:usize = call(s_out,loop_put_flags_at,loop_get_flags,loop_n4) {"function":"elf32_write"}
+  loop_n16:usize = const() {"value":16}
+  loop_get_addr_at:usize = int.add.checked(from_at,loop_n16)
+  loop_get_addr:usize = call(s_file,loop_get_addr_at,loop_n4) {"function":"elf32_read"}
+  loop_n12:usize = const() {"value":12}
+  loop_put_addr_at:usize = int.add.checked(to_at,loop_n12)
+  loop_put_addr:usize = call(s_out,loop_put_addr_at,loop_get_addr,loop_n4) {"function":"elf32_write"}
+  loop_n24:usize = const() {"value":24}
+  loop_get_offset_at:usize = int.add.checked(from_at,loop_n24)
+  loop_get_offset:usize = call(s_file,loop_get_offset_at,loop_n4) {"function":"elf32_read"}
+  loop_put_offset_at:usize = int.add.checked(to_at,loop_n16)
+  loop_put_offset:usize = call(s_out,loop_put_offset_at,loop_get_offset,loop_n4) {"function":"elf32_write"}
+  loop_n32:usize = const() {"value":32}
+  loop_get_size_at:usize = int.add.checked(from_at,loop_n32)
+  loop_get_size:usize = call(s_file,loop_get_size_at,loop_n4) {"function":"elf32_read"}
+  loop_n20:usize = const() {"value":20}
+  loop_put_size_at:usize = int.add.checked(to_at,loop_n20)
+  loop_put_size:usize = call(s_out,loop_put_size_at,loop_get_size,loop_n4) {"function":"elf32_write"}
+  loop_n40:usize = const() {"value":40}
+  loop_get_link_at:usize = int.add.checked(from_at,loop_n40)
+  loop_get_link:usize = call(s_file,loop_get_link_at,loop_n4) {"function":"elf32_read"}
+  loop_put_link_at:usize = int.add.checked(to_at,loop_n24)
+  loop_put_link:usize = call(s_out,loop_put_link_at,loop_get_link,loop_n4) {"function":"elf32_write"}
+  loop_n44:usize = const() {"value":44}
+  loop_get_info_at:usize = int.add.checked(from_at,loop_n44)
+  loop_get_info:usize = call(s_file,loop_get_info_at,loop_n4) {"function":"elf32_read"}
+  loop_n28:usize = const() {"value":28}
+  loop_put_info_at:usize = int.add.checked(to_at,loop_n28)
+  loop_put_info:usize = call(s_out,loop_put_info_at,loop_get_info,loop_n4) {"function":"elf32_write"}
+  loop_n48:usize = const() {"value":48}
+  loop_get_align_at:usize = int.add.checked(from_at,loop_n48)
+  loop_get_align:usize = call(s_file,loop_get_align_at,loop_n4) {"function":"elf32_read"}
+  loop_put_align_at:usize = int.add.checked(to_at,loop_n32)
+  loop_put_align:usize = call(s_out,loop_put_align_at,loop_get_align,loop_n4) {"function":"elf32_write"}
+  loop_n56:usize = const() {"value":56}
+  loop_get_entsize_at:usize = int.add.checked(from_at,loop_n56)
+  loop_get_entsize:usize = call(s_file,loop_get_entsize_at,loop_n4) {"function":"elf32_read"}
+  loop_n36:usize = const() {"value":36}
+  loop_put_entsize_at:usize = int.add.checked(to_at,loop_n36)
+  loop_put_entsize:usize = call(s_out,loop_put_entsize_at,loop_get_entsize,loop_n4) {"function":"elf32_write"}
+  loop_n64:usize = const() {"value":64}
+  loop_next:usize = int.add.checked(from_at,loop_n64)
+  loop_n1:usize = const() {"value":1}
+  loop_left:usize = int.sub.checked(remaining,loop_n1)
+  loop_n3:usize = const() {"value":3}
+  loop_sym:bool = compare.eq(remaining,loop_n3)
+  branch loop_sym symbols(s_file,s_out,loop_next,to_at,loop_left,shrink,loop_get_size) other(s_file,s_out,loop_next,to_at,loop_left,shrink,loop_get_offset)
+block symbols(y_file:readbuf,y_out:mutbuf,y_pos:usize,y_at:usize,y_left:usize,y_delta:usize,y_size:usize)
+  symbols_compact:usize = int.sub.checked(y_size,y_delta)
+  symbols_n20:usize = const() {"value":20}
+  symbols_size_at:usize = int.add.checked(y_at,symbols_n20)
+  symbols_n4:usize = const() {"value":4}
+  symbols_size:usize = call(y_out,symbols_size_at,symbols_compact,symbols_n4) {"function":"elf32_write"}
+  symbols_n32:usize = const() {"value":32}
+  symbols_align_at:usize = int.add.checked(y_at,symbols_n32)
+  symbols_align:usize = call(y_out,symbols_align_at,symbols_n4,symbols_n4) {"function":"elf32_write"}
+  symbols_n36:usize = const() {"value":36}
+  symbols_stride_at:usize = int.add.checked(y_at,symbols_n36)
+  symbols_n16:usize = const() {"value":16}
+  symbols_stride:usize = call(y_out,symbols_stride_at,symbols_n16,symbols_n4) {"function":"elf32_write"}
+  jump loop(y_file,y_out,y_pos,symbols_stride,y_left,y_delta)
+block other(o_file:readbuf,o_out:mutbuf,o_pos:usize,o_at:usize,o_left:usize,o_delta:usize,o_offset:usize)
+  other_n40:usize = const() {"value":40}
+  other_next:usize = int.add.checked(o_at,other_n40)
+  other_n2:usize = const() {"value":2}
+  other_shift:bool = compare.lt(o_left,other_n2)
+  branch other_shift strings(o_file,o_out,o_pos,o_at,o_left,o_delta,o_offset,other_next) loop(o_file,o_out,o_pos,other_next,o_left,o_delta)
+block strings(t_file:readbuf,t_out:mutbuf,t_pos:usize,t_at:usize,t_left:usize,t_delta:usize,t_offset:usize,cursor:usize)
+  strings_compact:usize = int.sub.checked(t_offset,t_delta)
+  strings_n16:usize = const() {"value":16}
+  strings_offset_at:usize = int.add.checked(t_at,strings_n16)
+  strings_n4:usize = const() {"value":4}
+  strings_offset:usize = call(t_out,strings_offset_at,strings_compact,strings_n4) {"function":"elf32_write"}
+  strings_n0:usize = const() {"value":0}
+  strings_more:bool = compare.gt(t_left,strings_n0)
+  branch strings_more loop(t_file,t_out,t_pos,cursor,t_left,t_delta) done(cursor)
+block done(result:usize)
+  ret(result)
+end
+fn elf32_read(file:readbuf,at:usize,width:usize) -> (usize) effects(read,trap) entry(start)
+block start(file:readbuf,at:usize,width:usize)
+  end_at:usize = int.add.checked(at,width)
+  zero:usize = const() {"value":0}
+  jump loop(file,at,end_at,zero)
+block loop(src:readbuf,first:usize,limit:usize,value:usize)
+  one:usize = const() {"value":1}
+  index:usize = int.sub.checked(limit,one)
+  byte:u8 = buffer.load(src,index)
+  low:usize = int.cast(byte) {"mode":"wrap"}
+  bits:usize = const() {"value":8}
+  upper:usize = int.shl.checked(value,bits)
+  combined:usize = bit.or(upper,low)
+  more:bool = compare.gt(index,first)
+  branch more loop(src,first,index,combined) done(combined)
+block done(result:usize)
+  ret(result)
+end
+fn elf32_write(out:mutbuf,at:usize,value:usize,width:usize) -> (usize) effects(write,trap) entry(start)
+block start(out:mutbuf,at:usize,value:usize,width:usize)
+  end_at:usize = int.add.checked(at,width)
+  jump loop(out,at,end_at,value)
+block loop(dst:mutbuf,index:usize,limit:usize,word:usize)
+  byte:u8 = int.cast(word) {"mode":"wrap"}
+  _ = buffer.store(dst,index,byte)
+  bits:usize = const() {"value":8}
+  high:usize = int.shr.checked(word,bits)
+  one:usize = const() {"value":1}
+  next:usize = int.add.checked(index,one)
+  more:bool = compare.lt(next,limit)
+  branch more loop(dst,next,limit,high) done(next)
+block done(result:usize)
+  ret(result)
+end
+fn elf32_copy(file:readbuf,out:mutbuf,from_at:usize,to_at:usize,count:usize) -> (usize) effects(read,write,trap) entry(start)
+block start(file:readbuf,out:mutbuf,from_at:usize,to_at:usize,count:usize)
+  limit:usize = int.add.checked(from_at,count)
+  jump loop(file,out,from_at,to_at,limit)
+block loop(src:readbuf,dst:mutbuf,index:usize,cursor:usize,end_at:usize)
+  byte:u8 = buffer.load(src,index)
+  _ = buffer.store(dst,cursor,byte)
+  one:usize = const() {"value":1}
+  next:usize = int.add.checked(index,one)
+  following:usize = int.add.checked(cursor,one)
+  more:bool = compare.lt(next,end_at)
+  branch more loop(src,dst,next,following,end_at) done(following)
+block done(result:usize)
+  ret(result)
+end
