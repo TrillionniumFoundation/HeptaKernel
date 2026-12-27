@@ -4,6 +4,9 @@ The independent reference builder `tests/vfs_path_stat_support.py` finishes
 with `status = COMPILED`. The runtime consumer wrapper accepts only `PASS`
 and `BUILT`. Routing this reference build through that wrapper therefore
 rejects its successful terminal state before the metadata consumer can run.
+In the public Makefile this affects `normalized-open`, whose consumer macro
+invokes that wrapper. The default `frozen-open` macro already invokes Python
+directly; it is not claimed to have failed at this status gate.
 
 `tools/disk_init_runtime.mk` now invokes only the independent reference
 builder with `$(PYTHON) -B`. Its compiler arguments and output directory are
