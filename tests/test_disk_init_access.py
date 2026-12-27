@@ -3,6 +3,8 @@
 """Compare owner permission decisions with Linux access-family calls."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from contextvars import ContextVar
 import ctypes as C
 import itertools
 import json
@@ -25,6 +27,17 @@ from build_disk_init_access import build, require
 
 BASE, MASK, TAG, CWD = dirs.BASE, dirs.MASK, dirs.TAG, dirs.CWD
 P = BASE + 11
+ROOT_COMPONENTS = ContextVar("access_root_components", default=False)
+
+
+@contextmanager
+def root_components(enabled):
+    """Scope dot-component expectations to the corresponding RAM root profiles."""
+    token = ROOT_COMPONENTS.set(enabled)
+    try:
+        yield
+    finally:
+        ROOT_COMPONENTS.reset(token)
 
 
 def access_result(granted, mode):
@@ -70,7 +83,8 @@ def host_checks(path, *, file_modes=False, files=False):
             ns.verify(nr, arguments(nr, 8, ptr=p), -22)
         for flags in (1, 0x800, 0x1001, 0x80000000):
             ns.verify(439, arguments(439, 0, flags, ptr=p), -22)
-    for name, result in ((b"a/b", -95), (b".", -95), (b"a" * 32, -36)):
+    dot = 0 if ROOT_COMPONENTS.get() else -95
+    for name, result in ((b"a/b", -95), (b".", dot), (b"a" * 32, -36)):
         ns.verify(269, arguments(269, 0), result, name)
     ns.ctx[dirs.DIR + 1] = 0xff
     ns.verify(21, arguments(21, 0), -5, b"dir0")

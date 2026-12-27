@@ -1,0 +1,69 @@
+  sq_stat_at:bool = bool.or(sq_at,sq_x)
+  sq_faccess:u64 = const() {"value":269}
+  sq_faccess2:u64 = const() {"value":439}
+  sq_by_fd:bool = compare.eq(sq_n,sq_faccess)
+  sq_by_fd2:bool = compare.eq(sq_n,sq_faccess2)
+  sq_access_at:bool = bool.or(sq_by_fd,sq_by_fd2)
+  sq_query:bool = bool.or(sq_stat_at,sq_access_at)
+
+  sq_direct_stat:bool = bool.or(sq_stat_call,sq_link_call)
+  sq_access:u64 = const() {"value":21}
+  sq_access_call:bool = compare.eq(sq_n,sq_access)
+  sq_direct:bool = bool.or(sq_direct_stat,sq_access_call)
+
+  hq_access:u64 = const() {"value":21}
+  hq_faccess:u64 = const() {"value":269}
+  hq_faccess2:u64 = const() {"value":439}
+  hq_direct_access:bool = compare.eq(hq_n,hq_access)
+  hq_at_access:bool = compare.eq(hq_n,hq_faccess)
+  hq_at2_access:bool = compare.eq(hq_n,hq_faccess2)
+  hq_older:bool = bool.or(hq_direct_access,hq_at_access)
+  hq_perms:bool = bool.or(hq_older,hq_at2_access)
+  branch hq_perms root_access(hq_u,hq_c,hq_arg,hq_direct_access,hq_at2_access) stat_continue(hq_u,hq_c,hq_n,hq_cmd,hq_ram,hq_take,hq_root_selected,hq_root_at,hq_tree,hq_arg,hq_known,query_extended,hq_direct)
+block stat_continue(co_u:mutbuf,co_c:mutbuf,co_n:u64,co_cmd:u64,co_ram:bool,co_take:bool,co_root:bool,co_at:bool,co_tree:bool,co_arg:u64,co_known:bool,co_extended:bool,co_direct:bool)
+  branch co_known stat_arguments(co_u,co_c,co_extended,co_arg,co_direct) tree_original(co_u,co_c,co_n,co_cmd,co_ram,co_take,co_root,co_at,co_tree,co_arg)
+block root_access(ax_u:mutbuf,ax_c:mutbuf,ax_arg:u64,ax_direct:bool,ax_at2:bool)
+  ax_dx:usize = const() {"value":79176}
+  ax_r10:usize = const() {"value":79200}
+  ax_third:u64 = call(ax_c,ax_dx) {"function":"uc_frame_read_frame"}
+  ax_fourth:u64 = call(ax_c,ax_r10) {"function":"uc_frame_read_frame"}
+  ax_mode_raw:u64 = select(ax_direct,ax_arg,ax_third)
+  ax_low:u64 = const() {"value":4294967295}
+  ax_zero:u64 = const() {"value":0}
+  ax_mode:u64 = bit.and(ax_mode_raw,ax_low)
+  ax_flags_raw:u64 = select(ax_at2,ax_fourth,ax_zero)
+  ax_flags:u64 = bit.and(ax_flags_raw,ax_low)
+  ax_max:u64 = const() {"value":7}
+  ax_allowed:u64 = const() {"value":4864}
+  ax_bits:u64 = bit.and(ax_flags,ax_allowed)
+  ax_modes:bool = compare.le(ax_mode,ax_max)
+  ax_known:bool = compare.eq(ax_flags,ax_bits)
+  ax_valid:bool = bool.and(ax_modes,ax_known)
+  ax_inval:u64 = const() {"value":18446744073709551594}
+  branch ax_valid access_operand(ax_u,ax_arg,ax_flags,ax_direct) error(ax_inval)
+block access_operand(ao_u:mutbuf,ao_arg:u64,ao_flags:u64,ao_direct:bool)
+  ao_base:u64 = const() {"value":6291456}
+  ao_page:u64 = const() {"value":4096}
+  ao_diff:u64 = int.sub.wrap(ao_arg,ao_base)
+  ao_index:usize = int.cast(ao_diff) {"mode":"wrap"}
+  ao_inside:bool = compare.lt(ao_diff,ao_page)
+  ao_valid:bool = bool.or(ao_direct,ao_inside)
+  ao_fault:u64 = const() {"value":18446744073709551602}
+  branch ao_valid access_path(ao_u,ao_index,ao_flags,ao_direct) error(ao_fault)
+block access_path(ap_u:mutbuf,ap_index:usize,ap_flags:u64,ap_direct:bool)
+  ap_empty:u64 = const() {"value":4096}
+  ap_bit:u64 = bit.and(ap_flags,ap_empty)
+  ap_granted:bool = compare.eq(ap_bit,ap_empty)
+  ap_allowed:bool = bool.or(ap_direct,ap_granted)
+  branch ap_allowed access_granted() access_name(ap_u,ap_index)
+block access_granted()
+  ap_ok:u64 = const() {"value":0}
+  ret(ap_ok)
+block access_name(an_u:mutbuf,an_at:usize)
+  an_first:u8 = buffer.load(an_u,an_at)
+  an_zero:u8 = const() {"value":0}
+  an_empty:bool = compare.eq(an_first,an_zero)
+  an_ok:u64 = const() {"value":0}
+  an_missing:u64 = const() {"value":18446744073709551614}
+  an_result:u64 = select(an_empty,an_missing,an_ok)
+  ret(an_result)
