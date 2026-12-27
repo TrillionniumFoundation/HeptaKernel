@@ -1,0 +1,60 @@
+  large:u64 = const() {"value":4096}
+  status_shift:u64 = const() {"value":32}
+  saved_length:u64 = int.shr.checked(signature,status_shift)
+  below_limit:bool = compare.le(saved_length,large)
+  low_length:u64 = const() {"value":33}
+  extended:bool = compare.le(low_length,saved_length)
+  bounded_length:bool = bool.and(extended,below_limit)
+  empty_length:bool = compare.eq(saved_length,zero)
+  clean:bool = bool.or(empty_length,bounded_length)
+
+  original:u64 = const() {"value":32}
+  large_enough:bool = compare.ge(fl,original)
+  legacy:bool = compare.eq(fl,original)
+  short_mask:u64 = const() {"value":31}
+  long_mask:u64 = const() {"value":63}
+  align:u64 = select(legacy,short_mask,long_mask)
+  bottom:u64 = bit.and(fp,align)
+  nil:u64 = const() {"value":0}
+  aligned:bool = compare.eq(bottom,nil)
+  valid_size:bool = bool.and(large_enough,aligned)
+  admitted:bool = bool.and(valid_size,attempt)
+  encoded_len:u64 = select(legacy,nil,fl)
+  high_bits:u64 = const() {"value":32}
+  prefix:u64 = int.shl.checked(encoded_len,high_bits)
+  packed:u64 = bit.or(prefix,fs)
+  branch fb shape(fu,fc,fp,packed,admitted,fl) corrupt()
+block shape(hu:mutbuf,hc:mutbuf,hp:u64,hs:u64,hv:bool,hl:u64)
+  branch hv version(hu,hc,hp,hs,hl) invalid()
+block version(vu:mutbuf,vc:mutbuf,vp:u64,vs:u64,vl:u64)
+  user:u64 = const() {"value":6291456}
+  offset:u64 = int.sub.wrap(vp,user)
+  page:u64 = const() {"value":4096}
+  small:bool = compare.le(vl,page)
+  last:u64 = int.sub.wrap(page,vl)
+  fits:bool = compare.le(offset,last)
+  pos:usize = int.cast(offset) {"mode":"wrap"}
+  branch small range(vu,vc,vp,vs,pos,fits) unsupported()
+
+  shift:u64 = const() {"value":32}
+  encoded:u64 = int.shr.checked(ag,shift)
+  none:u64 = const() {"value":0}
+  short:bool = compare.eq(encoded,none)
+  legacy_size:u64 = const() {"value":32}
+  size:u64 = select(short,legacy_size,encoded)
+  capacity:u64 = const() {"value":4096}
+  max:u64 = int.sub.wrap(capacity,size)
+  inside:bool = compare.le(off,max)
+  minimum:u64 = const() {"value":31}
+  extended_mask:u64 = const() {"value":63}
+  low:u64 = select(short,minimum,extended_mask)
+  bottom_bits:u64 = bit.and(off,low)
+  proper:bool = compare.eq(bottom_bits,none)
+  addr:bool = bool.and(inside,proper)
+  healthy:bool = bool.and(addr,ak)
+  right_size:bool = compare.eq(al,size)
+  same:bool = compare.eq(ao,ap)
+  match:bool = bool.and(right_size,same)
+  sig_mask:u64 = const() {"value":4294967295}
+  active_sig:u64 = bit.and(ag,sig_mask)
+  equal:bool = compare.eq(active_sig,asig)

@@ -56,7 +56,8 @@ def verify(ns, ptr, length, flags, sig, rc, page=frames.PAGE):
         struct.pack_into("<2Q", ctx, STATE, 0, 0)
     elif rc == 0:
         expected[off:off + 28] = bytes(28)
-        struct.pack_into("<2Q", ctx, STATE, ptr, sig)
+        packed = sig | (length << 32 if length > SIZE else 0)
+        struct.pack_into("<2Q", ctx, STATE, ptr, packed)
     for i, (buf, data) in enumerate(zip(buffers, (struct.pack("<20Q", *frame), expected, ctx),
                                         strict=True)):
         require(buf.raw[:64] == buf.raw[-64:] == frames.CANARY, "canary")
@@ -86,7 +87,7 @@ def cycle(ptr, flag, sig):
     )
 
 
-def host_checks(library):
+def host_checks(library, *, extended=False):
     ns = create.sx.namespace(library)
     ns.ctx[STATE - 8:STATE] = b"previous"
     ns.ctx[STATE + 16:STATE + 24] = b"adjacent"
@@ -101,14 +102,16 @@ def host_checks(library):
             (0, MASK, BASE - SIZE, BASE, BASE + 4096), (0, 1, 31, 32, 64), (0, 1, 2, 3, LOW)):
         if flags not in (0, 2) or ptr % SIZE or length < SIZE:
             rc = -22
-        elif length > SIZE:
+        elif length > SIZE and not extended:
             rc = -95
+        elif length > SIZE and ptr % 64:
+            rc = -22
         else:
             rc = 0 if ptr == BASE else -14
         page = verify(ns, ptr, length, flags, LOW, rc)
         if not rc:
             page[8:20] = b"preservehere"
-            verify(ns, ptr, SIZE, 1, LOW, 0, page)
+            verify(ns, ptr, length, 1, LOW, 0, page)
     for pointer, signature in ((0, 1), (BASE + 1, 0), (BASE - SIZE, 0),
                                (BASE + 4096, SIG), (BASE, 1 << 32)):
         struct.pack_into("<2Q", ns.ctx, STATE, pointer, signature)
@@ -158,7 +161,7 @@ def linux_child(path):
     print(json.dumps(ns.calls))
 
 
-def workload():
+def workload(*, extended=False):
     code = ["cld", "movl $4096, %ecx", "movl $0x600000, %edi", "movb $0xa5, %al",
             "rep stosb"]
     page = bytearray(frames.PAGE)
@@ -168,7 +171,15 @@ def workload():
     calls.extend([
         (RSEQ, (0, 32, 0, 0), -14), (RSEQ, (BASE + 1, 32, 0, 0), -22),
         (RSEQ, (BASE + 4096, 32, 0, 0), -14), (RSEQ, (BASE, 31, 0, 0), -22),
-        (RSEQ, (BASE, 64, 0, 0), -95), (RSEQ, (BASE + 4064, 32, 2, LOW), 0),
+    ])
+    if extended:
+        calls.extend([(RSEQ, (BASE, 64, 0, 0), 0), (RSEQ, (BASE, 64, 1, 0), 0)])
+        page[:28] = bytes(28)
+        struct.pack_into("<I", page, 4, LOW)
+    else:
+        calls.append((RSEQ, (BASE, 64, 0, 0), -95))
+    calls.extend([
+        (RSEQ, (BASE + 4064, 32, 2, LOW), 0),
         (RSEQ, (BASE + 4064, 32, 0, LOW), -16),
     ])
     page[32:60] = bytes(28)
