@@ -1,0 +1,173 @@
+fn f49(frame:u64,length:u64,number:u64,status:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64,length:u64,number:u64,status:u64)
+  preflight:u64 = const() {"value":4294967296}
+  clone:u64 = const() {"value":56}
+  requested:bool = compare.eq(number,clone)
+  entering:bool = compare.eq(status,preflight)
+  creation:bool = bool.and(requested,entering)
+  branch creation validate(frame,length) regular(frame,length,number,status)
+block regular(raw:u64,count:u64,sys:u64,code:u64)
+  outcome:u64 = call(raw,count,sys,code) {"function":"f44"}
+  ret(outcome)
+block validate(packet:u64,size:u64)
+  origin:u64 = const() {"value":4722528}
+  width:u64 = const() {"value":160}
+  exact:bool = compare.eq(packet,origin)
+  whole:bool = compare.eq(size,width)
+  valid:bool = bool.and(exact,whole)
+  branch valid inspect(packet) fail()
+block inspect(fp:u64)
+  tag_at:u64 = const() {"value":0}
+  tag:u64 = call(fp,tag_at) {"function":"load64"}
+  tag_expected:u64 = const() {"value":257}
+  tag_ok:bool = compare.eq(tag,tag_expected)
+  marker_at:u64 = const() {"value":16}
+  marker:u64 = call(fp,marker_at) {"function":"load64"}
+  marker_expected:u64 = const() {"value":0}
+  marker_ok:bool = compare.eq(marker,marker_expected)
+  flags_copy_at:u64 = const() {"value":32}
+  flags_copy:u64 = call(fp,flags_copy_at) {"function":"load64"}
+  flags_copy_expected:u64 = const() {"value":582}
+  flags_copy_ok:bool = compare.eq(flags_copy,flags_copy_expected)
+  address_copy_at:u64 = const() {"value":96}
+  address_copy:u64 = call(fp,address_copy_at) {"function":"load64"}
+  address_copy_expected:u64 = const() {"value":1073742151}
+  address_copy_ok:bool = compare.eq(address_copy,address_copy_expected)
+  nr_at:u64 = const() {"value":112}
+  nr:u64 = call(fp,nr_at) {"function":"load64"}
+  nr_expected:u64 = const() {"value":56}
+  nr_ok:bool = compare.eq(nr,nr_expected)
+  pc_at:u64 = const() {"value":120}
+  pc:u64 = call(fp,pc_at) {"function":"load64"}
+  pc_expected:u64 = const() {"value":1073742151}
+  pc_ok:bool = compare.eq(pc,pc_expected)
+  cs_at:u64 = const() {"value":128}
+  cs:u64 = call(fp,cs_at) {"function":"load64"}
+  cs_expected:u64 = const() {"value":67}
+  cs_ok:bool = compare.eq(cs,cs_expected)
+  flags_at:u64 = const() {"value":136}
+  flags:u64 = call(fp,flags_at) {"function":"load64"}
+  flags_expected:u64 = const() {"value":582}
+  flags_ok:bool = compare.eq(flags,flags_expected)
+  sp_at:u64 = const() {"value":144}
+  sp:u64 = call(fp,sp_at) {"function":"load64"}
+  sp_expected:u64 = const() {"value":1073770480}
+  sp_ok:bool = compare.eq(sp,sp_expected)
+  ss_at:u64 = const() {"value":152}
+  ss:u64 = call(fp,ss_at) {"function":"load64"}
+  ss_expected:u64 = const() {"value":59}
+  ss_ok:bool = compare.eq(ss,ss_expected)
+  and1:bool = bool.and(tag_ok,marker_ok)
+  and2:bool = bool.and(flags_copy_ok,address_copy_ok)
+  and3:bool = bool.and(nr_ok,pc_ok)
+  and4:bool = bool.and(cs_ok,flags_ok)
+  and5:bool = bool.and(sp_ok,ss_ok)
+  and6:bool = bool.and(and1,and2)
+  and7:bool = bool.and(and3,and4)
+  and8:bool = bool.and(and6,and7)
+  caller:bool = bool.and(and8,and5)
+  branch caller arguments(fp) fail()
+block arguments(input:u64)
+  options_at:u64 = const() {"value":72}
+  options:u64 = call(input,options_at) {"function":"load64"}
+  options_expected:u64 = const() {"value":331520}
+  options_ok:bool = compare.eq(options,options_expected)
+  child_sp_at:u64 = const() {"value":80}
+  child_sp:u64 = call(input,child_sp_at) {"function":"load64"}
+  child_sp_expected:u64 = const() {"value":1073774576}
+  child_sp_ok:bool = compare.eq(child_sp,child_sp_expected)
+  parent_tid_at:u64 = const() {"value":88}
+  parent_tid:u64 = call(input,parent_tid_at) {"function":"load64"}
+  parent_tid_expected:u64 = const() {"value":0}
+  parent_tid_ok:bool = compare.eq(parent_tid,parent_tid_expected)
+  child_tid_at:u64 = const() {"value":40}
+  child_tid:u64 = call(input,child_tid_at) {"function":"load64"}
+  child_tid_expected:u64 = const() {"value":0}
+  child_tid_ok:bool = compare.eq(child_tid,child_tid_expected)
+  tls_at:u64 = const() {"value":56}
+  tls:u64 = call(input,tls_at) {"function":"load64"}
+  tls_expected:u64 = const() {"value":0}
+  tls_ok:bool = compare.eq(tls,tls_expected)
+  arguments_and1:bool = bool.and(options_ok,child_sp_ok)
+  arguments_and2:bool = bool.and(parent_tid_ok,child_tid_ok)
+  arguments_and3:bool = bool.and(arguments_and1,arguments_and2)
+  supported:bool = bool.and(arguments_and3,tls_ok)
+  branch supported check(input,child_sp) invalid(input)
+block check(source:u64,stack:u64)
+  tasks:u64 = const() {"value":5052160}
+  fresh:bool = call(tasks) {"function":"f50"}
+  branch fresh start_pair(source,tasks,stack) full(source)
+block start_pair(view:u64,table:u64,top:u64)
+  started:u64 = call(view,table,top) {"function":"f51"}
+  ret(started)
+block invalid(unsupported:u64)
+  einval:u64 = const() {"value":18446744073709551594}
+  jump error(unsupported,einval)
+block full(duplicate:u64)
+  eagain:u64 = const() {"value":18446744073709551605}
+  jump error(duplicate,eagain)
+block error(target:u64,errno:u64)
+  result_at:u64 = const() {"value":112}
+  zero:u64 = const() {"value":0}
+  _ = call(target,result_at,errno) {"function":"store64"}
+  ret(zero)
+block fail()
+  diagnostic:u64 = const() {"value":22}
+  ret(diagnostic)
+end
+fn f50(base:u64) -> (bool) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64)
+  size:u64 = const() {"value":2304}
+  step:u64 = const() {"value":8}
+  zero:u64 = const() {"value":0}
+  jump scan(base,zero,size,step,zero)
+block scan(table:u64,at:u64,bytes:u64,width:u64,nil:u64)
+  value:u64 = call(table,at) {"function":"load64"}
+  free:bool = compare.eq(value,nil)
+  next:u64 = int.add.wrap(at,width)
+  branch free advance(table,next,bytes,width,nil,free) done(free)
+block advance(rows:u64,offset:u64,total:u64,word:u64,none:u64,empty:bool)
+  more:bool = compare.lt(offset,total)
+  branch more scan(rows,offset,total,word,none) done(empty)
+block done(answer:bool)
+  ret(answer)
+end
+fn f51(frame:u64,base:u64,stack:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64,base:u64,stack:u64)
+  zero:u64 = const() {"value":0}
+  first:u64 = const() {"value":1}
+  second:u64 = const() {"value":2}
+  width:u64 = const() {"value":512}
+  parent:u64 = const() {"value":33620224}
+  expected_b:u64 = const() {"value":16777728}
+  offset:u64 = const() {"value":8}
+  child_frame:u64 = const() {"value":5052832}
+  a:u64 = call(base,width,first) {"function":"f5"}
+  b:u64 = call(base,width,second) {"function":"f5"}
+  held:u64 = call(base,width,zero,first) {"function":"f2"}
+  waiting:u64 = call(base,offset) {"function":"load64"}
+  created:bool = compare.eq(a,first)
+  ready:bool = compare.eq(b,first)
+  initial:bool = compare.eq(held,parent)
+  deferred:bool = compare.eq(waiting,expected_b)
+  both:bool = bool.and(created,ready)
+  pair:bool = bool.and(initial,deferred)
+  committed:bool = bool.and(both,pair)
+  branch committed copy(frame,base,stack,child_frame,zero,first,second) fail()
+block copy(packet:u64,table:u64,top:u64,dest:u64,nil:u64,leader:u64,tid:u64)
+  status:u64 = call(packet,dest) {"function":"f12"}
+  copied:bool = compare.eq(status,nil)
+  branch copied publish(packet,table,top,dest,nil,leader,tid) fail()
+block publish(source:u64,tasks:u64,rsp:u64,child:u64,nothing:u64,active:u64,id:u64)
+  rsp_at:u64 = const() {"value":144}
+  rax_at:u64 = const() {"value":112}
+  phase_at:u64 = const() {"value":840}
+  _ = call(child,rsp_at,rsp) {"function":"store64"}
+  _ = call(child,rax_at,nothing) {"function":"store64"}
+  _ = call(source,rax_at,id) {"function":"store64"}
+  _ = call(tasks,phase_at,active) {"function":"store64"}
+  ret(nothing)
+block fail()
+  refused:u64 = const() {"value":22}
+  ret(refused)
+end
