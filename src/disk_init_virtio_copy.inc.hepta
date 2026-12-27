@@ -1,0 +1,22 @@
+fn snapshot_copy(index:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(index:u64)
+  payload:u64 = const() {"value":6193664}
+  snapshot:u64 = const() {"value":8388608}
+  width:u64 = const() {"value":512}
+  offset:u64 = int.mul.wrap(index,width)
+  first:u64 = int.add.wrap(snapshot,offset)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(index,one)
+  jump transfer(payload,first,next)
+block transfer(source:u64,destination:u64,next_index:u64)
+  word:u32 = x86.mmio.read32(source)
+  _ = x86.mmio.write32(destination,word)
+  stride:u64 = const() {"value":4}
+  following:u64 = int.add.wrap(source,stride)
+  target:u64 = int.add.wrap(destination,stride)
+  end_source:u64 = const() {"value":6194176}
+  more:bool = compare.lt(following,end_source)
+  branch more transfer(following,target,next_index) done(next_index)
+block done(result:u64)
+  ret(result)
+end

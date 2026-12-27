@@ -110,6 +110,10 @@ def bind(build, image, symbols, record):
     obj, proof = verified(build, record["snapshot_direct"])
     require(record["object_sha256"] == OBJECT and sha256(original).hexdigest() == stages.OBJECT,
             "wrong snapshot selection")
+    return bind_text(image, symbols, record, obj, proof, old_proof)
+
+
+def bind_text(image, symbols, record, obj, proof, old_proof):
     parsed = elf(obj)
     origin = symbols[stages.reader.VIEWS] - parsed["symbols"][stages.reader.VIEWS]["value"]
     text = parsed["sections"][".text"]["data"]

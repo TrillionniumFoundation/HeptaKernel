@@ -15,7 +15,8 @@ import disk_init_snapshot_start as start
 from disk_init_boot_observe import require
 
 MASK = (1 << 64) - 1
-OPS = {"bool.or": operator.or_, "bool.not": operator.not_,
+OPS = {"int.mul.wrap": lambda a, b: (a * b) & MASK, "int.sub.wrap": lambda a, b: (a - b) & MASK,
+       "bool.or": operator.or_, "bool.not": operator.not_,
        "compare.eq": operator.eq, "compare.ge": operator.ge, "compare.le": operator.le,
        "compare.lt": operator.lt, "compare.gt": operator.gt, "bit.and": operator.and_,
        "bool.and": operator.and_, "bit.or": operator.or_, "int.shr.checked": operator.rshift,
