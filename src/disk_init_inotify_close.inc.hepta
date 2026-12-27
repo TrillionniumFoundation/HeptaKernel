@@ -1,0 +1,91 @@
+  closing:u64 = call(cr,cc,nr) {"function":"watch_close"}
+  jump dispatch(cr,cu,cc,closing)
+
+  sentinel:u64 = const() {"value":4294967296}
+  state:u64 = int.sub.wrap(n0,sentinel)
+  max_token:u64 = const() {"value":15}
+  final_close:bool = compare.le(state,max_token)
+  branch final_close after_close(r0,c0,state,b0) normal(r0,c0,n0,b0)
+block after_close(zr:mutbuf,zc:mutbuf,zt:u64,zb:u64)
+  z_at:usize = const() {"value":112}
+  z_rc:u64 = call(zr,z_at) {"function":"uc_frame_read_frame"}
+  z_zero:u64 = const() {"value":0}
+  z_ok:bool = compare.eq(z_rc,z_zero)
+  z_mask:u64 = const() {"value":3}
+  z_id:u64 = bit.and(zt,z_mask)
+  z_write:u64 = const() {"value":8}
+  z_nowrite:u64 = const() {"value":16}
+  z_bit:u64 = bit.and(zt,z_write)
+  z_writable:bool = compare.eq(z_bit,z_write)
+  z_event:u64 = select(z_writable,z_write,z_nowrite)
+  branch z_ok target_inode(zc,z_id,z_event,zb) ignore()
+block normal(raw:mutbuf,c:mutbuf,n:u64,before:u64)
+
+block target(tr_c:mutbuf,to:u64,tr_e:u64,tr_b:u64)
+  base:u64 = const() {"value":70456}
+  stride:u64 = const() {"value":48}
+  index:u64 = int.mul.wrap(to,stride)
+  location:u64 = int.add.wrap(base,index)
+  field:usize = int.cast(location) {"mode":"wrap"}
+  selected:u64 = call(tr_c,field) {"function":"uc_frame_read_frame"}
+  jump target_inode(tr_c,selected,tr_e,tr_b)
+block target_inode(tc:mutbuf,id:u64,te:u64,tb:u64)
+
+fn watch_close(raw:mutbuf,c:mutbuf,n:u64) -> (u64) effects(read,trap) entry(start)
+block start(raw:mutbuf,c:mutbuf,n:u64)
+  close:u64 = const() {"value":3}
+  requested:bool = compare.eq(n,close)
+  size:usize = buffer.len(c)
+  full:usize = const() {"value":122880}
+  mapped:bool = compare.eq(size,full)
+  inspect:bool = bool.and(requested,mapped)
+  branch inspect handle(raw,c,n) done(n)
+block handle(hr:mutbuf,hc:mutbuf,hn:u64)
+  addr:usize = const() {"value":72}
+  value:u64 = call(hr,addr) {"function":"uc_frame_read_frame"}
+  mask:u64 = const() {"value":4294967295}
+  fd:u64 = bit.and(value,mask)
+  limit:u64 = const() {"value":8}
+  inside:bool = compare.lt(fd,limit)
+  branch inside lookup(hc,hn,fd) done(hn)
+block lookup(lc:mutbuf,ln:u64,ld:u64)
+  first:u64 = const() {"value":70120}
+  width:u64 = const() {"value":32}
+  delta:u64 = int.mul.wrap(ld,width)
+  at:u64 = int.add.wrap(first,delta)
+  pos:usize = int.cast(at) {"mode":"wrap"}
+  object:u64 = call(lc,pos) {"function":"uc_frame_read_frame"}
+  one:u64 = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  lower:bool = compare.le(one,object)
+  upper:bool = compare.le(object,eight)
+  valid:bool = bool.and(lower,upper)
+  branch valid inspect(lc,ln,object) done(ln)
+block inspect(ic:mutbuf,inr:u64,io:u64)
+  base:u64 = const() {"value":70456}
+  stride:u64 = const() {"value":48}
+  skip:u64 = int.mul.wrap(io,stride)
+  location:u64 = int.add.wrap(base,skip)
+  inode_at:usize = int.cast(location) {"mode":"wrap"}
+  pair:usize = const() {"value":16}
+  mode_at:usize = int.add.wrap(inode_at,pair)
+  refs_at:usize = int.add.wrap(mode_at,pair)
+  inode:u64 = call(ic,inode_at) {"function":"uc_frame_read_frame"}
+  mode:u64 = call(ic,mode_at) {"function":"uc_frame_read_frame"}
+  refs:u64 = call(ic,refs_at) {"function":"uc_frame_read_frame"}
+  first_ref:u64 = const() {"value":1}
+  final:bool = compare.eq(refs,first_ref)
+  four:u64 = const() {"value":4}
+  access:u64 = int.mul.wrap(mode,four)
+  packed:u64 = bit.or(inode,access)
+  tag:u64 = const() {"value":4294967296}
+  token:u64 = bit.or(packed,tag)
+  result:u64 = select(final,token,inr)
+  ret(result)
+block done(number:u64)
+  ret(number)
+end
+
+  allowed:u64 = const() {"value":3003121723}
+
+  interest:u64 = const() {"value":59}
