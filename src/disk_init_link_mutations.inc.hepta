@@ -1,0 +1,35 @@
+  change:u64 = const() {"value":90}
+  relative_change:u64 = const() {"value":268}
+  with_flags:u64 = const() {"value":452}
+  resize:u64 = const() {"value":76}
+  cm:bool = compare.eq(nr,change)
+  cma:bool = compare.eq(nr,relative_change)
+  cm2:bool = compare.eq(nr,with_flags)
+  tr:bool = compare.eq(nr,resize)
+  modes_at:bool = bool.or(cma,cm2)
+  modifying:bool = bool.or(cm,tr)
+  any_plain:bool = bool.or(plain,modifying)
+  any_at:bool = bool.or(at,modes_at)
+  flagged:bool = bool.or(fourth,cm2)
+  supported:bool = bool.or(any_at,any_plain)
+  branch supported args(sr,su,sc,any_at,open_kind,flagged,sx,cm2,tr) pass()
+block args(ar:mutbuf,au:mutbuf,actx:mutbuf,aat:bool,aopen:bool,afour:bool,asx:bool,achange:bool,aresize:bool)
+
+  ordinary:u64 = bit.and(raw_flags,low)
+  not_follow:bool = bool.not(follow)
+  unsupported:bool = bool.and(achange,not_follow)
+  reject:u64 = const() {"value":4294967296}
+  selected:u64 = select(unsupported,reject,ordinary)
+  positive_limit:u64 = const() {"value":9223372036854775807}
+  negative:bool = compare.lt(positive_limit,second)
+  invalid_size:bool = bool.and(aresize,negative)
+  allowed:u64 = const() {"value":4352}
+  bits:u64 = bit.and(flags,low)
+  known:u64 = bit.and(bits,allowed)
+  reserved:bool = compare.ne(known,bits)
+  invalid_modes:bool = bool.and(achange,reserved)
+  invalid:bool = bool.or(invalid_size,invalid_modes)
+  valid_request:bool = bool.not(invalid)
+  check:bool = bool.or(achange,follow)
+  needed:bool = bool.and(check,valid_request)
+  branch needed begin(au,actx,dfd,address,selected) pass()
