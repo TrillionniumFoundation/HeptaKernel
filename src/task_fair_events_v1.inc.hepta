@@ -1,0 +1,223 @@
+fn native_fair_child_v1(table:readbuf,group:u64,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(table:readbuf,group:u64,output:mutbuf)
+  zero:u64 = const() {"value":0}
+  valid:u64 = call(table) {"function":"tree_shape"}
+  known:bool = compare.ne(valid,zero)
+  branch known inspect(table,group,output,zero) fail()
+block inspect(rows:readbuf,owner:u64,result:mutbuf,z:u64)
+  eight:u64 = const() {"value":8}
+  root:u64 = const() {"value":24}
+  flat:u64 = const() {"value":48}
+  stride:u64 = const() {"value":56}
+  groups:u64 = call(rows,z) {"function":"fair_get64"}
+  tasks:u64 = call(rows,eight) {"function":"fair_get64"}
+  size:usize = buffer.len(result)
+  capacity:u64 = int.cast(size) {"mode":"wrap"}
+  bytes:u64 = int.mul.wrap(tasks,flat)
+  gap:u64 = int.mul.wrap(groups,stride)
+  leaves:u64 = int.add.wrap(root,gap)
+  fits:bool = compare.eq(bytes,capacity)
+  local:bool = compare.lt(owner,groups)
+  possible:bool = bool.and(fits,local)
+  branch possible copy(rows,owner,result,leaves,z,bytes,z) fail()
+block copy(data:readbuf,target:u64,dest:mutbuf,at:u64,p:u64,bound:u64,offset:u64)
+  nil:u64 = const() {"value":0}
+  step:u64 = const() {"value":8}
+  tag:u64 = const() {"value":48}
+  width:u64 = const() {"value":56}
+  parent:u64 = call(data,at,tag) {"function":"tree_read"}
+  word:u64 = call(data,at,offset) {"function":"tree_read"}
+  match:bool = compare.eq(parent,target)
+  payload:bool = compare.ne(offset,nil)
+  keep:bool = bool.or(match,payload)
+  selected:u64 = select(keep,word,nil)
+  stored:u32 = call(dest,p,selected) {"function":"fair_put64"}
+  after:u64 = int.add.wrap(offset,step)
+  done:bool = compare.eq(after,tag)
+  next:u64 = int.add.wrap(p,step)
+  following:u64 = int.add.wrap(at,width)
+  ptr:u64 = select(done,following,at)
+  field:u64 = select(done,nil,after)
+  more:bool = compare.lt(next,bound)
+  branch more copy(data,target,dest,ptr,next,bound,field) finish()
+block finish()
+  ok:u64 = const() {"value":1}
+  ret(ok)
+block fail()
+  rejected:u64 = const() {"value":0}
+  ret(rejected)
+end
+fn event_matches(table:readbuf,at:u64,change:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(table:readbuf,at:u64,change:readbuf)
+  zero:u64 = const() {"value":0}
+  jump inspect(table,at,change,zero)
+block inspect(rows:readbuf,base:u64,delta:readbuf,offset:u64)
+  nil:u64 = const() {"value":0}
+  step:u64 = const() {"value":8}
+  before:u64 = const() {"value":16}
+  score:u64 = const() {"value":24}
+  carry:u64 = const() {"value":32}
+  width:u64 = const() {"value":48}
+  after:u64 = const() {"value":64}
+  original:u64 = call(rows,base,offset) {"function":"tree_read"}
+  expected:u64 = call(delta,before,offset) {"function":"tree_read"}
+  proposed:u64 = call(delta,after,offset) {"function":"tree_read"}
+  live:u64 = call(delta,after) {"function":"fair_get64"}
+  stable:bool = compare.eq(original,expected)
+  matches:bool = compare.eq(original,proposed)
+  flag:bool = compare.eq(offset,nil)
+  integral:bool = compare.eq(offset,score)
+  residue:bool = compare.eq(offset,carry)
+  variable:bool = bool.or(integral,residue)
+  waking:bool = compare.ne(live,nil)
+  changing:bool = bool.and(variable,waking)
+  patch:bool = bool.or(flag,changing)
+  allowed:bool = bool.or(patch,matches)
+  proper:bool = bool.and(stable,allowed)
+  next:u64 = int.add.wrap(offset,step)
+  more:bool = compare.lt(next,width)
+  branch proper proceed(rows,base,delta,next,more) fail()
+block proceed(data:readbuf,ptr:u64,record:readbuf,field:u64,again:bool)
+  branch again inspect(data,ptr,record,field) finish()
+block finish()
+  ok:u64 = const() {"value":1}
+  ret(ok)
+block fail()
+  rejected:u64 = const() {"value":0}
+  ret(rejected)
+end
+fn native_fair_event_v1(table:readbuf,change:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(table:readbuf,change:readbuf,output:mutbuf)
+  zero:u64 = const() {"value":0}
+  width:usize = const() {"value":112}
+  size:usize = buffer.len(table)
+  capacity:usize = buffer.len(output)
+  length:usize = buffer.len(change)
+  valid:u64 = call(table) {"function":"tree_shape"}
+  proper:bool = compare.ne(valid,zero)
+  fits:bool = compare.eq(size,capacity)
+  exact:bool = compare.eq(length,width)
+  bounds:bool = bool.and(fits,exact)
+  allowed:bool = bool.and(proper,bounds)
+  branch allowed locate(table,change,output,zero) fail()
+block locate(rows:readbuf,record:readbuf,result:mutbuf,z:u64)
+  eight:u64 = const() {"value":8}
+  root:u64 = const() {"value":24}
+  step:u64 = const() {"value":56}
+  groups:u64 = call(rows,z) {"function":"fair_get64"}
+  tasks:u64 = call(rows,eight) {"function":"fair_get64"}
+  slot:u64 = call(record,z) {"function":"fair_get64"}
+  group:u64 = call(record,eight) {"function":"fair_get64"}
+  i_ok:bool = compare.lt(slot,tasks)
+  g_ok:bool = compare.lt(group,groups)
+  local:bool = bool.and(i_ok,g_ok)
+  skip:u64 = int.mul.wrap(groups,step)
+  leaves:u64 = int.add.wrap(root,skip)
+  group_gap:u64 = int.mul.wrap(group,step)
+  task_gap:u64 = int.mul.wrap(slot,step)
+  group_ptr:u64 = int.add.wrap(root,group_gap)
+  task_ptr:u64 = int.add.wrap(leaves,task_gap)
+  branch local inspect(rows,record,result,root,groups,leaves,tasks,group,group_ptr,task_ptr,z) fail()
+block inspect(data:readbuf,delta:readbuf,out:mutbuf,base:u64,n:u64,first:u64,t:u64,g:u64,parent:u64,item:u64,nil:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  label:u64 = const() {"value":48}
+  after:u64 = const() {"value":64}
+  max:u64 = const() {"value":18446744073709551615}
+  before:u64 = call(data,item) {"function":"fair_get64"}
+  next:u64 = call(delta,after) {"function":"fair_get64"}
+  owner:u64 = call(data,item,label) {"function":"tree_read"}
+  check:u64 = call(data,item,delta) {"function":"event_matches"}
+  flags:u64 = call(data,base,n,nil,nil) {"function":"tree_mask"}
+  occupied:u64 = call(data,first,t,one,nil) {"function":"tree_mask"}
+  active:u64 = bit.and(flags,occupied)
+  members:u64 = call(data,first,t,two,g) {"function":"tree_mask"}
+  top:u64 = call(data,base,active,one) {"function":"tree_stat"}
+  load:u64 = call(data,first,members,one) {"function":"tree_stat"}
+  matches:bool = compare.eq(owner,g)
+  checked:bool = compare.eq(check,one)
+  old_ok:bool = bool.and(matches,checked)
+  different:bool = compare.ne(before,next)
+  boolean:bool = compare.le(next,one)
+  new_ok:bool = bool.and(boolean,different)
+  root_ok:bool = compare.ne(top,max)
+  child_ok:bool = compare.ne(load,max)
+  ranges:bool = bool.and(root_ok,child_ok)
+  states:bool = bool.and(old_ok,new_ok)
+  ready:bool = bool.and(ranges,states)
+  branch ready place(data,delta,out,base,parent,item,first,active,members,next,nil) fail()
+block place(ar:readbuf,patch:readbuf,res:mutbuf,origin:u64,grp:u64,ptr:u64,leaf:u64,peers:u64,kids:u64,flag:u64,blank:u64)
+  off_n:u64 = const() {"value":8}
+  off_v:u64 = const() {"value":24}
+  off_r:u64 = const() {"value":32}
+  at_v:u64 = const() {"value":88}
+  at_r:u64 = const() {"value":96}
+  enabled:u64 = call(ar,grp) {"function":"fair_get64"}
+  nice:u64 = call(ar,ptr,off_n) {"function":"tree_read"}
+  old_v:u64 = call(ar,ptr,off_v) {"function":"tree_read"}
+  old_r:u64 = call(ar,ptr,off_r) {"function":"tree_read"}
+  v:u64 = call(patch,at_v) {"function":"fair_get64"}
+  r:u64 = call(patch,at_r) {"function":"fair_get64"}
+  weight:u64 = call(nice) {"function":"native_fair_weight_v1"}
+  close:u64 = call(ar,leaf,kids,v) {"function":"move_span"}
+  possible:u64 = call(ar,ptr,v,r,weight) {"function":"move_due"}
+  bounded:u64 = bit.and(close,possible)
+  proper_r:bool = compare.lt(r,weight)
+  near:bool = compare.ne(bounded,blank)
+  limits:bool = bool.and(proper_r,near)
+  same_v:bool = compare.eq(old_v,v)
+  same_r:bool = compare.eq(old_r,r)
+  same:bool = bool.and(same_v,same_r)
+  has_members:bool = compare.ne(kids,blank)
+  policy:bool = bool.or(same,has_members)
+  safe:bool = bool.and(limits,policy)
+  idle:bool = compare.eq(kids,blank)
+  visible:bool = compare.ne(enabled,blank)
+  busy:bool = compare.ne(peers,blank)
+  competition:bool = bool.and(busy,visible)
+  join:bool = bool.and(idle,competition)
+  branch safe parent_state(ar,res,origin,grp,ptr,peers,flag,v,r,blank,join) fail()
+block parent_state(q:readbuf,d:mutbuf,head:u64,where:u64,who:u64,survivors:u64,state:u64,score:u64,carry:u64,nothing:u64,joining:bool)
+  branch joining rebase(q,d,head,where,who,survivors,state,score,carry,nothing) keep(q,d,where,who,state,score,carry,nothing)
+block rebase(src:readbuf,dst:mutbuf,root_at:u64,group_at:u64,task_at:u64,others:u64,on:u64,whole:u64,part:u64,none:u64)
+  offset:u64 = const() {"value":8}
+  level:u64 = call(src,group_at,offset) {"function":"tree_read"}
+  w:u64 = call(level) {"function":"native_fair_weight_v1"}
+  centre:u64 = call(src,root_at,others,none) {"function":"move_mean"}
+  remainder:u64 = call(src,root_at,others,w) {"function":"move_mean"}
+  completion:u64 = call(src,group_at,centre,remainder,w) {"function":"move_due"}
+  ok:bool = compare.ne(completion,none)
+  branch ok copy(src,dst,group_at,task_at,on,whole,part,centre,remainder,none) fail()
+block keep(snapshot:readbuf,target:mutbuf,address:u64,actor:u64,requested:u64,value:u64,tail:u64,empty:u64)
+  score_at:u64 = const() {"value":24}
+  carry_at:u64 = const() {"value":32}
+  preserve_v:u64 = call(snapshot,address,score_at) {"function":"tree_read"}
+  preserve_r:u64 = call(snapshot,address,carry_at) {"function":"tree_read"}
+  jump copy(snapshot,target,address,actor,requested,value,tail,preserve_v,preserve_r,empty)
+block copy(input:readbuf,buf:mutbuf,g_at:u64,t_at:u64,live:u64,new_v:u64,new_r:u64,parent_v:u64,parent_r:u64,p:u64)
+  unit:u64 = const() {"value":8}
+  extent:usize = buffer.len(input)
+  bytes:u64 = int.cast(extent) {"mode":"wrap"}
+  word:u64 = call(input,p) {"function":"fair_get64"}
+  copied:u32 = call(buf,p,word) {"function":"fair_put64"}
+  following:u64 = int.add.wrap(p,unit)
+  more:bool = compare.lt(following,bytes)
+  branch more copy(input,buf,g_at,t_at,live,new_v,new_r,parent_v,parent_r,following) commit(buf,g_at,t_at,live,new_v,new_r,parent_v,parent_r)
+block commit(updated:mutbuf,gp:u64,tp:u64,active_flag:u64,task_v:u64,task_r:u64,group_v:u64,group_r:u64)
+  a:u64 = const() {"value":24}
+  b:u64 = const() {"value":32}
+  tv:u64 = int.add.wrap(tp,a)
+  tr:u64 = int.add.wrap(tp,b)
+  gv:u64 = int.add.wrap(gp,a)
+  gr:u64 = int.add.wrap(gp,b)
+  wrote0:u32 = call(updated,tp,active_flag) {"function":"fair_put64"}
+  wrote1:u32 = call(updated,tv,task_v) {"function":"fair_put64"}
+  wrote2:u32 = call(updated,tr,task_r) {"function":"fair_put64"}
+  wrote3:u32 = call(updated,gv,group_v) {"function":"fair_put64"}
+  wrote4:u32 = call(updated,gr,group_r) {"function":"fair_put64"}
+  success:u64 = const() {"value":1}
+  ret(success)
+block fail()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

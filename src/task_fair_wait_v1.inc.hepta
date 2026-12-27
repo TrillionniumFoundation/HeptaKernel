@@ -1,0 +1,153 @@
+fn wait_valid(waiting:readbuf,pending:u64) -> (u64) effects(read,trap) entry(start)
+block start(waiting:readbuf,pending:u64)
+  zero:u64 = const() {"value":0}
+  eight:u64 = const() {"value":8}
+  min:u64 = const() {"value":16}
+  max:u64 = const() {"value":520}
+  size:usize = buffer.len(waiting)
+  bytes:u64 = int.cast(size) {"mode":"wrap"}
+  rem:u64 = int.rem.checked(bytes,eight)
+  full:bool = compare.eq(rem,zero)
+  low:bool = compare.ge(bytes,min)
+  high:bool = compare.le(bytes,max)
+  fits:bool = bool.and(low,high)
+  known:bool = bool.and(fits,full)
+  branch known inspect(waiting,pending,bytes,eight,zero) fail()
+block inspect(rows:readbuf,mask:u64,length:u64,width:u64,z:u64)
+  bound:u64 = const() {"value":1024}
+  limit:u64 = call(rows,z) {"function":"fair_get64"}
+  data:u64 = int.sub.wrap(length,width)
+  count:u64 = int.div.checked(data,width)
+  cutoff:u64 = int.add.wrap(limit,count)
+  positive:bool = compare.ne(limit,z)
+  acceptable:bool = compare.le(limit,bound)
+  proper:bool = bool.and(positive,acceptable)
+  branch proper scan(rows,mask,width,length,count,cutoff) fail()
+block scan(table:readbuf,bits:u64,p:u64,end:u64,n:u64,exclusive:u64)
+  one:u64 = const() {"value":1}
+  step:u64 = const() {"value":8}
+  age:u64 = call(table,p) {"function":"fair_get64"}
+  inc:u64 = bit.and(bits,one)
+  after:u64 = int.add.wrap(age,inc)
+  before_ok:bool = compare.lt(age,exclusive)
+  after_ok:bool = compare.lt(after,exclusive)
+  valid:bool = bool.and(before_ok,after_ok)
+  next:u64 = int.add.wrap(p,step)
+  rest:u64 = int.shr.checked(bits,one)
+  more:bool = compare.lt(next,end)
+  branch valid advance(table,rest,next,end,n,exclusive,more) fail()
+block advance(ar:readbuf,left:u64,at:u64,extent:u64,k:u64,cap:u64,again:bool)
+  branch again scan(ar,left,at,extent,k,cap) done(k)
+block done(answer:u64)
+  ret(answer)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
+fn wait_mask(count:u64) -> (u64) effects(trap) entry(start)
+block start(count:u64)
+  width:u64 = const() {"value":64}
+  max:u64 = const() {"value":18446744073709551615}
+  shift:u64 = int.sub.wrap(width,count)
+  bits:u64 = int.shr.checked(max,shift)
+  ret(bits)
+end
+fn native_fair_wait_pick_v1(waiting:readbuf,assigned:u64,baseline:u64) -> (u64) effects(read,trap) entry(start)
+block start(waiting:readbuf,assigned:u64,baseline:u64)
+  zero:u64 = const() {"value":0}
+  n:u64 = call(waiting,zero) {"function":"wait_valid"}
+  known:bool = compare.ne(n,zero)
+  local:bool = compare.le(baseline,n)
+  proper:bool = bool.and(known,local)
+  branch proper inspect(waiting,assigned,baseline,n,zero) fail()
+block inspect(rows:readbuf,mask:u64,original:u64,count:u64,z:u64)
+  one:u64 = const() {"value":1}
+  valid:u64 = call(count) {"function":"wait_mask"}
+  none:bool = compare.eq(mask,z)
+  missing:bool = compare.eq(original,z)
+  empty:bool = bool.and(none,missing)
+  safe:u64 = select(missing,one,original)
+  index:u64 = int.sub.wrap(safe,one)
+  bit:u64 = int.shl.checked(one,index)
+  included:u64 = bit.and(bit,mask)
+  present:bool = compare.ne(included,z)
+  chosen:bool = compare.ne(original,z)
+  member:bool = bool.and(present,chosen)
+  bounded:bool = compare.le(mask,valid)
+  ready:bool = bool.and(bounded,member)
+  threshold:u64 = call(rows,z) {"function":"fair_get64"}
+  branch empty idle() prepare(rows,mask,original,count,threshold,z,ready)
+block prepare(data:readbuf,bits:u64,slot:u64,num:u64,cutoff:u64,nil:u64,allowed:bool)
+  branch allowed scan(data,bits,slot,num,cutoff,nil,nil,nil) fail()
+block scan(table:readbuf,left:u64,usual:u64,total:u64,budget:u64,i:u64,best:u64,longest:u64)
+  width:u64 = const() {"value":8}
+  unit:u64 = const() {"value":1}
+  blank:u64 = const() {"value":0}
+  ordinal:u64 = int.add.wrap(i,unit)
+  offset:u64 = int.mul.wrap(ordinal,width)
+  age:u64 = call(table,offset) {"function":"fair_get64"}
+  first:u64 = bit.and(left,unit)
+  attached:bool = compare.ne(first,blank)
+  overdue:bool = compare.ge(age,budget)
+  older:bool = compare.gt(age,longest)
+  ahead:bool = bool.and(overdue,older)
+  take:bool = bool.and(attached,ahead)
+  winner:u64 = select(take,ordinal,best)
+  value:u64 = select(take,age,longest)
+  picked:bool = compare.ne(winner,blank)
+  selected:u64 = select(picked,winner,usual)
+  remaining:u64 = int.shr.checked(left,unit)
+  more:bool = compare.lt(ordinal,total)
+  branch more scan(table,remaining,usual,total,budget,ordinal,winner,value) done(selected)
+block done(answer:u64)
+  ret(answer)
+block idle()
+  empty_cpu:u64 = const() {"value":65}
+  ret(empty_cpu)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
+fn native_fair_wait_step_v1(waiting:readbuf,active:u64,served:u64,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(waiting:readbuf,active:u64,served:u64,output:mutbuf)
+  zero:u64 = const() {"value":0}
+  length:usize = buffer.len(waiting)
+  size:usize = buffer.len(output)
+  members:u64 = bit.and(active,served)
+  pending:u64 = int.sub.wrap(active,members)
+  n:u64 = call(waiting,pending) {"function":"wait_valid"}
+  proper:bool = compare.ne(n,zero)
+  subset:bool = compare.eq(members,served)
+  fits:bool = compare.eq(length,size)
+  checked:bool = bool.and(proper,subset)
+  valid:bool = bool.and(fits,checked)
+  branch valid inspect(waiting,output,n,active,pending,zero) fail()
+block inspect(rows:readbuf,dest:mutbuf,count:u64,mask:u64,idle:u64,z:u64)
+  bits:u64 = call(count) {"function":"wait_mask"}
+  known:bool = compare.le(mask,bits)
+  branch known commit(rows,dest,count,idle,z) fail()
+block commit(data:readbuf,result:mutbuf,slots:u64,unserved:u64,nil:u64)
+  budget:u64 = call(data,nil) {"function":"fair_get64"}
+  stored:u32 = call(result,nil,budget) {"function":"fair_put64"}
+  jump scan(data,result,slots,unserved,nil)
+block scan(table:readbuf,target:mutbuf,total:u64,left:u64,i:u64)
+  one:u64 = const() {"value":1}
+  width:u64 = const() {"value":8}
+  none:u64 = const() {"value":0}
+  next:u64 = int.add.wrap(i,one)
+  offset:u64 = int.mul.wrap(next,width)
+  before:u64 = call(table,offset) {"function":"fair_get64"}
+  first:u64 = bit.and(left,one)
+  waiting_more:bool = compare.ne(first,none)
+  after:u64 = int.add.wrap(before,one)
+  value:u64 = select(waiting_more,after,none)
+  written:u32 = call(target,offset,value) {"function":"fair_put64"}
+  rest:u64 = int.shr.checked(left,one)
+  again:bool = compare.lt(next,total)
+  branch again scan(table,target,total,rest,next) done(one)
+block done(answer:u64)
+  ret(answer)
+block fail()
+  refused:u64 = const() {"value":0}
+  ret(refused)
+end
