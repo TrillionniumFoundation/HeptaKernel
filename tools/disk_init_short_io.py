@@ -136,6 +136,8 @@ def verify(build, images, report):
         short.bind(images[0], raw)
         return
     count = len(report.get("vfs_owner_edges", {}))
+    require(("slots" in report["short_io"]) == ("slots" in report.get("short_views", {})),
+            "provider frame modes disagree")
     require("short_views" in report and report["short_views"]["edge_count"] == count and
             report["short_io"] == metadata(build, images, edge_count=count, ownership=owner(report),
                                             direct_edges="direct_edges" in report["short_views"]),

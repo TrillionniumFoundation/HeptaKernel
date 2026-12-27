@@ -24,7 +24,7 @@ def paging_pin(build, path, predecessor, *, direct_edges=False):
     row = records()["providers"][0]
     if direct_edges:
         import disk_init_direct_providers as direct
-        row = dict(row, object_sha256=direct.pin(50))
+        row = dict(row, object_sha256=direct.active_pin(build, "vm", 50))
     require(path == build / "short-vm" / row["filename"] and
             digest(build / "native" / row["filename"]) == predecessor == row["old_object"] and
             digest(path) == row["object_sha256"], "short VM paging selection")
@@ -134,6 +134,8 @@ def verify(build, images, report):
         short.bind(images[0], raw)
         return
     mode = "boot-resources" if "boot_resources" in report else "memory-paging" if "memory_paging" in report else None
+    require(("slots" in report["short_vm"]) == ("slots" in report.get("short_views", {})),
+            "provider frame modes disagree")
     require("short_views" in report and report["short_vm"] == metadata(
                 build, images, mode=mode, direct_edges="direct_edges" in report["short_views"]),
             "short VM evidence differs")

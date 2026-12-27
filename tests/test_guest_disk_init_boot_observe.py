@@ -1832,6 +1832,8 @@ def command(qemu, board, kernel, folder, symbols, fd, case=None):
                 shift = symbols.get("_shutdown_fault_clock", symbols["_direct_edges_shift"])
             if case == MISSING:
                 shift = symbols.get("_slot_missing_clock", symbols["_direct_edges_shift"])
+            if case == MISSING_VFS and symbols.get("_provider_missing_vfs_clock"):
+                shift = symbols["_provider_missing_vfs_clock"]
         if case in (RESUME, "exit") and symbols.get("_short_pair_resume"):
             # The PC and Q35 refill at different execution boundaries at
             # shifts five and four. Preserve every observed row on both.
@@ -3238,6 +3240,7 @@ def checked_symbols(build):
     if ("short_user_views" in report and report.get("file_operations", {}).get("profile") == "socket_pair"):
         symbols["_short_pair_resume"] = (7 if "short_vm" in report and
                                           "direct_edges" not in report.get("short_views", {}) else 6)
+    require("_provider_missing_vfs_clock" not in symbols, "reserved provider loader clock")
     require("_slot_missing_clock" not in symbols, "reserved slot loader clock")
     require("_shutdown_fault_clock" not in symbols, "reserved socket shutdown clock setting")
     require("_names_dynamic_clock" not in symbols, "reserved socket names clock setting")
@@ -3258,6 +3261,9 @@ def checked_symbols(build):
         if (report.get("file_operations", {}).get("profile") == "socket_shutdown" and
                 "slots" in report.get("short_user_views", {}) and "slots" not in report.get("short_select", {})):
             symbols["_slot_missing_clock"] = 5
+        if (report.get("file_operations", {}).get("profile") == "socket_messages" and
+                "slots" in report.get("short_views", {}) and "slots" not in report.get("short_file_ops", {})):
+            symbols["_provider_missing_vfs_clock"] = 5
     return kernel, report, symbols
 
 

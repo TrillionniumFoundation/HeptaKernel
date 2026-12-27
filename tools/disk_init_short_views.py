@@ -247,6 +247,8 @@ def verify(build, images, report):
         require(report["vfs_owner_edges"] == edges.metadata(scalar=count >= 6, descriptors=count == 14),
                 "short views require the exact VFS edge predecessor")
     direct_edges = "direct_edges" in report["short_views"]
+    if "slots" in report["short_views"]:
+        require(direct_edges and "slots" in report.get("short_select", {}), "missing slot compiler selection")
     require(report["short_views"] == metadata(build, images, edge_count=count, direct_edges=direct_edges),
             "short views evidence differs")
 

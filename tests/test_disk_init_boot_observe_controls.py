@@ -1994,7 +1994,8 @@ def controls(args):
                         rate = 6 if special else shift
                         if ((path.parent.name == board + "-dynamic" and self.symbols.get("_names_dynamic_clock")) or
                                 (path.parent.name == board + "-ud2" and self.symbols.get("_shutdown_fault_clock")) or
-                                (path.parent.name == board + "-" + guest.MISSING and self.symbols.get("_slot_missing_clock"))):
+                                (path.parent.name == board + "-" + guest.MISSING and self.symbols.get("_slot_missing_clock")) or
+                                (path.parent.name == board + "-" + guest.MISSING_VFS and self.symbols.get("_provider_missing_vfs_clock"))):
                             rate = 5
                         self.assertEqual(argv[argv.index("-icount")+1], f"shift={rate},align=off,sleep=on")
             for key, module in (("short_views", short), ("short_vm", vm), ("short_io", io)):
@@ -2002,6 +2003,19 @@ def controls(args):
                     continue
                 group = report[key]
                 copies = group["direct_edges"]
+                if "slots" in group:
+                    receipt = group["slots"]
+                    self.assertEqual(len(receipt["providers"]), len(group["providers"]))
+                    for field in receipt:
+                        changed = deepcopy(report)
+                        changed[key]["slots"][field] = None
+                        with self.subTest(group=key, slot_field=field), self.assertRaises(ValueError):
+                            module.verify(args.build, images, changed)
+                    for i, row in enumerate(receipt["providers"]):
+                        changed = deepcopy(report)
+                        changed[key]["slots"]["providers"][i]["assignment"]["loads"] += 1
+                        with self.subTest(group=key, slot=row["slot"]), self.assertRaises(ValueError):
+                            module.verify(args.build, images, changed)
                 self.assertGreater(copies["edges"], 0)
                 self.assertEqual(copies["bytes_removed"], 14 * copies["words"])
                 self.assertEqual(copies["instructions_removed"], 2 * copies["words"])
