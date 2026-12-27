@@ -1,0 +1,57 @@
+fn f74(frame:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(frame:u64)
+  first:u64 = const() {"value":1073766400}
+  beyond:u64 = const() {"value":1073770496}
+  stack_at:u64 = const() {"value":144}
+  flags_at:u64 = const() {"value":136}
+  original_at:u64 = const() {"value":32}
+  arithmetic:u64 = const() {"value":2261}
+  fixed:u64 = const() {"value":514}
+  sp:u64 = call(frame,stack_at) {"function":"load64"}
+  flags:u64 = call(frame,flags_at) {"function":"load64"}
+  r11:u64 = call(frame,original_at) {"function":"load64"}
+  changing:u64 = bit.and(flags,arithmetic)
+  permitted:u64 = bit.or(changing,fixed)
+  low:bool = compare.ge(sp,first)
+  high:bool = compare.lt(sp,beyond)
+  valid:bool = compare.eq(flags,permitted)
+  exact:bool = compare.eq(flags,r11)
+  location:bool = bool.and(low,high)
+  resume:bool = bool.and(valid,exact)
+  ready:bool = bool.and(location,resume)
+  ret(ready)
+end
+fn f75(frame:u64,active:bool) -> () effects(privilege,read,write,trap) entry(start)
+block start(frame:u64,active:bool)
+  base:u64 = const() {"value":5054464}
+  stack_at:u64 = const() {"value":144}
+  flags_at:u64 = const() {"value":136}
+  stack_record:u64 = const() {"value":1144}
+  flags_record:u64 = const() {"value":1152}
+  zero:u64 = const() {"value":0}
+  sp:u64 = call(frame,stack_at) {"function":"load64"}
+  flags:u64 = call(frame,flags_at) {"function":"load64"}
+  stack:u64 = select(active,sp,zero)
+  state:u64 = select(active,flags,zero)
+  _ = call(base,stack_record,stack) {"function":"store64"}
+  _ = call(base,flags_record,state) {"function":"store64"}
+  ret()
+end
+fn f76(frame:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(frame:u64)
+  base:u64 = const() {"value":5054464}
+  stack_at:u64 = const() {"value":144}
+  flags_at:u64 = const() {"value":136}
+  stack_record:u64 = const() {"value":1144}
+  flags_record:u64 = const() {"value":1152}
+  sp:u64 = call(frame,stack_at) {"function":"load64"}
+  flags:u64 = call(frame,flags_at) {"function":"load64"}
+  stack:u64 = call(base,stack_record) {"function":"load64"}
+  state:u64 = call(base,flags_record) {"function":"load64"}
+  good:bool = call(frame) {"function":"f74"}
+  a:bool = compare.eq(sp,stack)
+  b:bool = compare.eq(flags,state)
+  matches:bool = bool.and(a,b)
+  valid:bool = bool.and(good,matches)
+  ret(valid)
+end

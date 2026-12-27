@@ -60,6 +60,9 @@ static void initialize(uint64_t ms, uint64_t start)
 #endif
     packet[16] = 0x43;
     packet[17] = 0x246;
+#ifdef SLEEP_STACK
+    packet[4] = packet[17];
+#endif
     packet[18] = 0x40006ff0;
     packet[19] = 0x3b;
     tasks[0] = 0x0a010100;
