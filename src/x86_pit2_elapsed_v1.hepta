@@ -1,0 +1,50 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f4)
+fn f4(reload:u64) -> (u64) effects(privilege,trap) entry(start)
+block start(reload:u64)
+  minimum:u64 = const() {"value":1024}
+  maximum:u64 = const() {"value":60000}
+  ge:bool = compare.ge(reload,minimum)
+  le:bool = compare.le(reload,maximum)
+  admitted:bool = bool.and(ge,le)
+  branch admitted gate(reload) invalid()
+block gate(initial:u64)
+  control:u16 = const() {"value":97}
+  before:u64 = x86.io.in8(control)
+  bits:u64 = const() {"value":35}
+  armed:u64 = const() {"value":1}
+  state:u64 = bit.and(before,bits)
+  ready:bool = compare.eq(state,armed)
+  branch ready sample(initial) retry()
+block sample(initial_count:u64)
+  command:u16 = const() {"value":67}
+  latch:u8 = const() {"value":128}
+  _ = x86.io.out8(command,latch)
+  channel:u16 = const() {"value":66}
+  first:u64 = x86.io.in8(channel)
+  second:u64 = x86.io.in8(channel)
+  shift:u64 = const() {"value":8}
+  high:u64 = int.shl.checked(second,shift)
+  value:u64 = bit.or(first,high)
+  port:u16 = const() {"value":97}
+  after:u64 = x86.io.in8(port)
+  low_mask:u64 = const() {"value":35}
+  active:u64 = const() {"value":1}
+  flags:u64 = bit.and(after,low_mask)
+  current:bool = compare.eq(active,flags)
+  zero:u64 = const() {"value":0}
+  positive:bool = compare.gt(value,zero)
+  inside:bool = compare.le(value,initial_count)
+  range:bool = bool.and(positive,inside)
+  safe:bool = bool.and(range,current)
+  branch safe convert(initial_count,value) retry()
+block convert(prior:u64,down:u64)
+  ticks:u64 = int.sub.wrap(prior,down)
+  ret(ticks)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block retry()
+  eagain:u64 = const() {"value":18446744073709551605}
+  ret(eagain)
+end

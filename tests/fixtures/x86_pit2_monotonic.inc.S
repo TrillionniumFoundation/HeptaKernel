@@ -1,0 +1,79 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * QEMU-only observer at long64 in the pinned PIT channel 2 fixture.
+ * Each HIA sample is bracketed by two independent counter latches.
+ */
+    inb $0x61,%al
+    andb $0xfc,%al
+    outb %al,$0x61
+    mov $1023,%edi
+    call f4
+    cmp $-22,%rax
+    jne abort
+    mov $60000,%edi
+    call f4
+    cmp $-11,%rax
+    jne abort
+    mov $60000,%edi
+    call f0
+    test %rax,%rax
+    jnz abort
+    call f1
+    test %rax,%rax
+    jnz abort
+    lea mono_records(%rip),%r12
+    mov $16,%r13d
+mono_next:
+    call latch_count
+    mov %rax,0(%r12)
+    mov $60000,%edi
+    call f4
+    mov %rax,8(%r12)
+    call latch_count
+    mov %rax,16(%r12)
+    mov $228,%edi
+    mov $1,%esi
+    mov 8(%r12),%rdx
+    mov $1193182,%ecx
+    lea 24(%r12),%r8
+    mov $16,%r9d
+    call native_x86_monotonic_query_v1
+    test %rax,%rax
+    jnz abort
+    add $40,%r12
+    sub $1,%r13d
+    jnz mono_next
+    mov $229,%edi
+    mov $1,%esi
+    xor %edx,%edx
+    mov $1193182,%ecx
+    mov %r12,%r8
+    mov $16,%r9d
+    call native_x86_monotonic_query_v1
+    test %rax,%rax
+    jnz abort
+    mov $8388608,%edi
+    call f2
+    test %rax,%rax
+    jnz abort
+    mov $60000,%edi
+    call f4
+    cmp $-11,%rax
+    jne abort
+    call f3
+    test %rax,%rax
+    jnz abort
+    mov $60000,%edi
+    call f4
+    cmp $-11,%rax
+    jne abort
+    lea mono_records(%rip),%rsi
+    mov $656,%ecx
+    mov $0xe9,%dx
+    rep outsb
+    mov $'M',%bl
+    mov $0x10,%eax
+    jmp finish
+.pushsection .bss
+.balign 16
+mono_records: .skip 656
+.popsection
