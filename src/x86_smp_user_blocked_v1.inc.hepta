@@ -1,0 +1,79 @@
+fn f19(cell:u64,base:u64,ticket:u64,cpu:u64,action:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(cell:u64,base:u64,ticket:u64,cpu:u64,action:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  seven:u64 = const() {"value":7}
+  width:u64 = const() {"value":512}
+  byte:u64 = const() {"value":8}
+  mask:u64 = const() {"value":255}
+  marks:u64 = const() {"value":1664}
+  present:bool = compare.ne(action,zero)
+  state:u64 = x86.atomic.cmpxchg64(cell,zero,zero)
+  shifted:u64 = int.shr.checked(state,byte)
+  a:u64 = bit.and(state,mask)
+  b:u64 = bit.and(shifted,mask)
+  count:u64 = int.add.wrap(a,b)
+  old:bool = compare.gt(count,seven)
+  offset:u64 = int.mul.wrap(count,byte)
+  first:u64 = int.add.wrap(cell,marks)
+  target:u64 = int.add.wrap(first,offset)
+  branch present early(base,ticket,cpu,count,target,one,two,seven,zero,width,old) fail()
+block early(ready:u64,token:u64,core:u64,index:u64,log:u64,unit:u64,pair:u64,deadline:u64,z:u64,size:u64,later:bool)
+  initial:bool = compare.eq(index,unit)
+  branch later done(unit) test(ready,token,core,index,log,unit,pair,deadline,z,size,initial)
+block test(r:u64,t:u64,c:u64,n:u64,h:u64,i:u64,m:u64,d:u64,nil:u64,len:u64,arm:bool)
+  branch arm mark(r,t,h,i,nil,len) inspect(r,c,n,h,i,m,d,nil,len)
+block mark(q:u64,held:u64,dst:u64,inc:u64,empty:u64,bytes:u64)
+  prior:u64 = const() {"value":16777216}
+  stale:u64 = int.sub.wrap(held,prior)
+  invalid:u64 = call(q,bytes,stale,inc) {"function":"f3"}
+  set:u64 = call(q,bytes,held,inc) {"function":"f3"}
+  twice:u64 = call(q,bytes,held,inc) {"function":"f3"}
+  errors:u64 = bit.or(invalid,twice)
+  expected:u64 = bit.or(held,inc)
+  current:u64 = x86.atomic.cmpxchg64(q,empty,empty)
+  rejected:bool = compare.eq(errors,empty)
+  success:bool = compare.eq(set,inc)
+  exact:bool = compare.eq(current,expected)
+  checks:bool = bool.and(success,rejected)
+  marked:bool = bool.and(checks,exact)
+  branch marked record(dst,current,empty,inc) fail()
+block inspect(arena:u64,owner:u64,turn:u64,at:u64,task:u64,other:u64,alarm:u64,blank:u64,span:u64)
+  asleep:u64 = const() {"value":33554689}
+  word:u64 = x86.atomic.cmpxchg64(arena,blank,blank)
+  valid:bool = compare.eq(word,asleep)
+  due:bool = compare.eq(turn,alarm)
+  branch valid probe(arena,owner,at,task,other,blank,span,due,word) fail()
+block probe(root:u64,ap:u64,addr:u64,id:u64,bad:u64,none:u64,amount:u64,expired:bool,observed:u64)
+  refused:u64 = call(root,amount,id,bad) {"function":"f1"}
+  missed:u64 = call(root,amount,ap,id) {"function":"f2"}
+  before:u64 = x86.atomic.cmpxchg64(root,none,none)
+  denied:u64 = bit.or(refused,missed)
+  denied_ok:bool = compare.eq(denied,none)
+  unchanged:bool = compare.eq(before,observed)
+  safe:bool = bool.and(denied_ok,unchanged)
+  branch safe decide(root,addr,id,none,amount,expired,before) fail()
+block decide(table:u64,output:u64,job:u64,no:u64,capacity:u64,wake:bool,blocked:u64)
+  branch wake signal(table,output,job,no,capacity) record(output,blocked,no,job)
+block signal(ptr:u64,trace:u64,slot:u64,reset:u64,total:u64)
+  runnable:u64 = const() {"value":33554688}
+  woke:u64 = call(ptr,total,slot,slot) {"function":"f1"}
+  duplicate:u64 = call(ptr,total,slot,slot) {"function":"f1"}
+  after:u64 = x86.atomic.cmpxchg64(ptr,reset,reset)
+  once:bool = compare.eq(woke,slot)
+  single:bool = compare.eq(duplicate,reset)
+  eligible:bool = compare.eq(after,runnable)
+  fresh:bool = bool.and(once,single)
+  active:bool = bool.and(fresh,eligible)
+  branch active record(trace,after,reset,slot) fail()
+block record(place:u64,value:u64,null:u64,yes:u64)
+  previous:u64 = x86.atomic.cmpxchg64(place,null,value)
+  recorded:bool = compare.eq(previous,null)
+  branch recorded done(yes) fail()
+block done(ok:u64)
+  ret(ok)
+block fail()
+  rejected_action:u64 = const() {"value":0}
+  ret(rejected_action)
+end
