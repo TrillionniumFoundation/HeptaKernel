@@ -1,0 +1,218 @@
+  stream_open:bool = call(n) {"function":"pipe_call"}
+  join:bool = call(n) {"function":"pipe_join_call"}
+  stream:bool = bool.or(stream_open,join)
+
+  splice:bool = call(n) {"function":"pipe_join_call"}
+  branch splice splice_entry(c,n) pipe_candidate(u,c,n)
+block splice_entry(sj_c:mutbuf,sj_n:u64)
+  sj_result:u64 = call(sj_c,sj_n) {"function":"pipe_join"}
+  ret(sj_result)
+block pipe_candidate(pj_u:mutbuf,pj_c:mutbuf,pj_n:u64)
+  pipe_open:bool = call(pj_n) {"function":"pipe_call"}
+  branch pipe_open pipe_entry(pj_u,pj_c,pj_n) counter_test(pj_u,pj_c,pj_n)
+
+fn pipe_join_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  splice:u64 = const() {"value":275}
+  tee:u64 = const() {"value":276}
+  a:bool = compare.eq(n,splice)
+  b:bool = compare.eq(n,tee)
+  hit:bool = bool.or(a,b)
+  ret(hit)
+end
+fn pipe_join(c:mutbuf,n:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,n:u64)
+  splice:u64 = const() {"value":275}
+  move:bool = compare.eq(n,splice)
+  rdi:usize = const() {"value":79160}
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  r8:usize = const() {"value":79184}
+  r9:usize = const() {"value":79192}
+  r10:usize = const() {"value":79200}
+  a:u64 = call(c,rdi) {"function":"uc_frame_read_frame"}
+  b:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  d:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  f:u64 = call(c,r10) {"function":"uc_frame_read_frame"}
+  g:u64 = call(c,r8) {"function":"uc_frame_read_frame"}
+  h:u64 = call(c,r9) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  src:u64 = bit.and(a,low)
+  output:u64 = select(move,d,b)
+  dst:u64 = bit.and(output,low)
+  len:u64 = select(move,g,d)
+  options:u64 = select(move,h,f)
+  flags:u64 = bit.and(options,low)
+  valid_mask:u64 = const() {"value":15}
+  valid:bool = compare.le(flags,valid_mask)
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(len,zero)
+  skip:bool = bool.and(empty,move)
+  admissible:bool = bool.or(skip,valid)
+  nonblock:u64 = const() {"value":2}
+  force:u64 = bit.and(flags,nonblock)
+  fast:bool = compare.eq(force,nonblock)
+  offset_in:u64 = select(move,b,zero)
+  offset_out:u64 = select(move,f,zero)
+  branch admissible size(c,src,dst,len,fast,move,offset_in,offset_out,empty) invalid()
+block size(sc:mutbuf,ss:u64,sd:u64,sn:u64,sf:bool,sm:bool,si:u64,so:u64,se:bool)
+  branch se success() lookup(sc,ss,sd,sn,sf,sm,si,so)
+block lookup(lc:mutbuf,ls:u64,ld:u64,ln:u64,lf:bool,lm:bool,li:u64,lo:u64)
+  left:u64 = call(lc,ls) {"function":"seal_inode"}
+  right:u64 = call(lc,ld) {"function":"seal_inode"}
+  max:u64 = const() {"value":2}
+  source:bool = compare.le(left,max)
+  dest:bool = compare.le(right,max)
+  active:bool = bool.and(source,dest)
+  branch active kind(lc,ls,ld,ln,lf,lm,li,lo,left,right) badfd()
+block kind(kc:mutbuf,ks:u64,kd:u64,kn:u64,kf:bool,km:bool,ki:u64,ko:u64,ka:u64,kb:u64)
+  first:u64 = call(kc,ka) {"function":"event_tag"}
+  second:u64 = call(kc,kb) {"function":"event_tag"}
+  from_pipe:bool = call(first) {"function":"pipe_marker"}
+  into_pipe:bool = call(second) {"function":"pipe_marker"}
+  pair:bool = bool.and(from_pipe,into_pipe)
+  pipe:bool = bool.or(from_pipe,into_pipe)
+  mixed:bool = bool.and(pipe,km)
+  nil:u64 = const() {"value":0}
+  source_offset:bool = compare.ne(ki,nil)
+  target_offset:bool = compare.ne(ko,nil)
+  in_seek:bool = bool.and(source_offset,from_pipe)
+  out_seek:bool = bool.and(target_offset,into_pipe)
+  position:bool = bool.or(in_seek,out_seek)
+  branch position seek() access(kc,ks,kd,kn,kf,km,ka,kb,first,second,pair,mixed)
+block access(ac:mutbuf,asrc:u64,ad:u64,an:u64,af:bool,am:bool,aa:u64,ab:u64,at:u64,au:u64,ap:bool,ax:bool)
+  from_mode:u64 = call(ac,asrc) {"function":"pipe_mode"}
+  to_mode:u64 = call(ac,ad) {"function":"pipe_mode"}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  reading:u64 = bit.and(from_mode,one)
+  writing:u64 = bit.and(to_mode,two)
+  read:bool = compare.eq(reading,one)
+  write:bool = compare.eq(writing,two)
+  permitted:bool = bool.and(read,write)
+  branch permitted classify(ac,asrc,ad,an,af,am,aa,ab,at,au,ap,ax) badfd()
+block classify(cc:mutbuf,cs:u64,cd:u64,cn:u64,cf:bool,cm:bool,ca:u64,cb:u64,ct:u64,cu:u64,cp:bool,cx:bool)
+  separate:bool = compare.ne(ca,cb)
+  allowed:bool = bool.and(separate,cp)
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  einval:u64 = const() {"value":18446744073709551594}
+  mismatch:u64 = select(cx,eopnotsupp,einval)
+  code:u64 = select(cp,einval,mismatch)
+  branch allowed prepare(cc,cs,cd,cn,cf,cm,ca,cb,ct,cu) done(code)
+block prepare(pc:mutbuf,ps:u64,pd:u64,pn:u64,pf:bool,pm:bool,pa:u64,pb:u64,pt:u64,pu:u64)
+  fast_a:bool = call(pc,ps) {"function":"pipe_nonblock"}
+  fast_b:bool = call(pc,pd) {"function":"pipe_nonblock"}
+  fast_any:bool = bool.or(fast_a,fast_b)
+  now:bool = bool.or(fast_any,pf)
+  result:u64 = call(pc,pa,pb,pt,pu,pn,now,pm) {"function":"pipe_join_data"}
+  ret(result)
+block invalid()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+block badfd()
+  ebadf:u64 = const() {"value":18446744073709551607}
+  ret(ebadf)
+block success()
+  nothing:u64 = const() {"value":0}
+  ret(nothing)
+block seek()
+  espipe:u64 = const() {"value":18446744073709551587}
+  ret(espipe)
+block done(errno:u64)
+  ret(errno)
+end
+fn pipe_nonblock(c:mutbuf,fd:u64) -> (bool) effects(read,trap) entry(start)
+block start(c:mutbuf,fd:u64)
+  object:u64 = call(c,fd) {"function":"query_object"}
+  stride:u64 = const() {"value":8}
+  skip:u64 = int.mul.wrap(object,stride)
+  table:u64 = const() {"value":122152}
+  address:u64 = int.add.wrap(table,skip)
+  status_at:usize = int.cast(address) {"mode":"wrap"}
+  flags:u64 = call(c,status_at) {"function":"uc_frame_read_frame"}
+  nb:u64 = const() {"value":2048}
+  fast:u64 = bit.and(flags,nb)
+  now:bool = compare.eq(fast,nb)
+  ret(now)
+end
+fn pipe_join_data(c:mutbuf,inode:u64,out:u64,src:u64,dst:u64,len:u64,fast:bool,move:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,inode:u64,out:u64,src:u64,dst:u64,len:u64,fast:bool,move:bool)
+  readers:u64 = call(c,out) {"function":"pipe_peers"}
+  writers:u64 = call(c,inode) {"function":"pipe_peers"}
+  pair:u64 = const() {"value":3}
+  feeding:bool = compare.eq(writers,pair)
+  draining:bool = compare.eq(readers,pair)
+  mask:u64 = const() {"value":8191}
+  page:u64 = const() {"value":4096}
+  occupied:u64 = bit.and(src,mask)
+  queued:u64 = bit.and(dst,mask)
+  room:u64 = int.sub.wrap(page,queued)
+  limited:bool = compare.lt(len,occupied)
+  avail:u64 = select(limited,len,occupied)
+  short:bool = compare.lt(room,avail)
+  amount:u64 = select(short,room,avail)
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.ne(amount,zero)
+  transfer:bool = bool.and(ready,draining)
+  empty:bool = compare.eq(occupied,zero)
+  block_input:bool = bool.and(empty,feeding)
+  full:bool = compare.eq(room,zero)
+  blocked:bool = bool.or(block_input,full)
+  eagain:u64 = const() {"value":18446744073709551605}
+  unsupported:u64 = const() {"value":18446744073709551521}
+  retry:u64 = select(fast,eagain,unsupported)
+  eof:u64 = select(blocked,retry,zero)
+  check_output:bool = bool.or(draining,block_input)
+  refusal:u64 = select(check_output,eof,unsupported)
+  branch transfer load(c,inode,out,src,dst,occupied,queued,amount,move) done(refusal)
+block load(lc:mutbuf,li:u64,lo:u64,ls:u64,ld:u64,ln:u64,lq:u64,la:u64,lm:bool)
+  shift:u64 = const() {"value":13}
+  wrap:u64 = const() {"value":4095}
+  r:u64 = int.shr.checked(ls,shift)
+  w:u64 = int.shr.checked(ld,shift)
+  head:u64 = bit.and(r,wrap)
+  tail:u64 = int.add.wrap(w,lq)
+  from:usize = call(li) {"function":"epoll_storage"}
+  to:usize = call(lo) {"function":"epoll_storage"}
+  copied:u64 = call(lc,from,to,head,tail,la) {"function":"pipe_bridge_copy"}
+  out_state:u64 = int.add.wrap(ld,copied)
+  saved:u32 = call(lc,lo,out_state) {"function":"pipe_update"}
+  branch lm consume(lc,li,head,ln,copied) done(copied)
+block consume(cc:mutbuf,ci:u64,ch:u64,cn:u64,ca:u64)
+  raw:u64 = int.add.wrap(ch,ca)
+  bound:u64 = const() {"value":4095}
+  next:u64 = bit.and(raw,bound)
+  bits:u64 = const() {"value":13}
+  high:u64 = int.shl.checked(next,bits)
+  remain:u64 = int.sub.wrap(cn,ca)
+  packed:u64 = bit.or(high,remain)
+  marker:u64 = const() {"value":1342177280}
+  state:u64 = bit.or(marker,packed)
+  retired:u32 = call(cc,ci,state) {"function":"pipe_update"}
+  ret(ca)
+block done(result:u64)
+  ret(result)
+end
+fn pipe_bridge_copy(c:mutbuf,from:usize,to:usize,head:u64,tail:u64,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,from:usize,to:usize,head:u64,tail:u64,count:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(c,from,to,head,tail,count,zero)
+block loop(lc:mutbuf,li:usize,lo:usize,lh:u64,lt:u64,ln:u64,index:u64)
+  input:u64 = int.add.wrap(lh,index)
+  output:u64 = int.add.wrap(lt,index)
+  mask:u64 = const() {"value":4095}
+  i:u64 = bit.and(input,mask)
+  o:u64 = bit.and(output,mask)
+  r:usize = int.cast(i) {"mode":"wrap"}
+  w:usize = int.cast(o) {"mode":"wrap"}
+  src:usize = int.add.wrap(li,r)
+  dst:usize = int.add.wrap(lo,w)
+  value:u8 = buffer.load(lc,src)
+  _ = buffer.store(lc,dst,value)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(index,one)
+  more:bool = compare.lt(next,ln)
+  branch more loop(lc,li,lo,lh,lt,ln,next) finish(ln)
+block finish(amount:u64)
+  ret(amount)
+end
