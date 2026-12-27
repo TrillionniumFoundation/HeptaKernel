@@ -6,7 +6,7 @@ Linux-wide scope and coverage ledger remain authoritative. Later historical
 checkpoint wording below the README's current section refers to its original
 source and execution stage.
 
-## One runtime image, six completed guest campaigns
+## One native graph, nine completed guest campaigns
 
 The selected runtime102 image contains 2,519,212 bytes and has SHA-256
 `11bcfd4b7e908ce15a429b989cee1015092aed7ed351976cc4da4a9be83399ee`.
@@ -24,7 +24,16 @@ original call relocations, physical layout and source roles. The original
 | [VFS and usercopy](../validation/runtime102-vfs14-20261226/README.md) | 4 | 14 | 554 | 550 | 4 |
 | [Owned file and pathname state](../validation/runtime102-owned20-20261226/README.md) | 5 | 20 | 670 | 670 | 0 |
 | [Vector I/O, FIONREAD and cloexec](../validation/runtime102-vector40-20261226/README.md) | 5 | 40 | 1,312 | 1,312 | 0 |
-| Total for this exact image | 23 | 134 | 4,506 | 4,496 | 10 |
+| [CR3 refusal variants](../validation/runtime102-cr34-20261226/README.md) | 1 | 4 | 0 | 0 | 0 |
+| [Loader-alias retirement refusals](../validation/runtime102-alias4-20261226/README.md) | 1 | 4 | 0 | 0 | 0 |
+| [Executable-fetch failures](../validation/runtime102-exec-fetch10-20261226/README.md) | 1 | 10 | 0 | 0 | 0 |
+| Total for this exact native graph | 26 | 152 | 4,506 | 4,496 | 10 |
+
+The unchanged original image runs in 144 boots. Four CR3 and four alias boots
+use explicit caller variants preserving all 102 native objects. Their complete
+changed and unchanged bytes have separate admission. The alias run makes six
+native retirement calls and frees zero pages. The fetch run observes ten real
+stat and six real read entries across five failure fixtures on both boards.
 
 Every row has its own original durable job, exit code zero, exact launch
 command, complete small logs, case inventory and successful saved-observation
@@ -32,12 +41,12 @@ replay. The new adapters call the original full observers and independently
 check the machine, whole disk, physical dumps, source and tool identities.
 They do not execute the older baseline-only consumer mains.
 
-The [machine-readable snapshot](../validation/runtime102-frontier-20261226/snapshot.json)
-lists all 83 current workflow targets, the twenty-three covered by these complete
-adapter campaigns, every original job/report identity, and the source ledger
-counts. The remaining sixty have no completed candidate evidence in this
-snapshot. This label describes this snapshot's evidence boundary; it does
-not erase older component qualifications or label all sixty unimplemented.
+The [new snapshot](../validation/runtime102-frontier-20261226/snapshot-v2.json)
+lists all 83 targets and 46 with completed evidence: 26 guest targets, eight
+fresh native targets, eight retained native readbacks and four static targets.
+The remaining 37 have no completed candidate evidence in this snapshot; this
+preserves their older component qualifications. The original six-campaign
+snapshot and its original receipt identities remain unchanged.
 
 The committed compact receipts are not substitutes for the raw guest corpus.
 The complete original reports, source copies, QMP/trace observations, disk
@@ -52,6 +61,28 @@ observes 302 errno returns and 28,060 native copied bytes. The latter also
 rechecks the complete retained Linux cloexec reference: 738 observations across
 the original host, PC and Q35 runs. Those reference runs are not new Linux
 executions or additional HIA guest credit.
+
+## Native consumers and static bindings
+
+The [native15 evidence](../validation/runtime102-native15-20261226/README.md)
+retains three separate completed campaigns. Seven original mains ran freshly:
+exec-start, owned-path, owned-open, iovec, piov, piov2 and FIONREAD. Eight earlier
+qualifications were read back against unchanged runtime102 objects, adding no
+new native calls. Original owner, coordinator and instrumented-import counts
+stay separate; import doubles do not establish real VFS provider execution.
+
+The [ioctl/cloexec caller](../validation/runtime102-cloexec-caller-20261226/README.md)
+adds 522 cases and 734 actual native calls, including 668 real owner entries.
+Its independent readback covers artifacts, complete case catalogs and root
+blobs. Saved guard bytes are absent; original live guard comparisons are not
+counted as a new complete semantic replay.
+
+The [publication bindings](../validation/runtime102-publication3-20261226/README.md)
+pass 134 original refusal controls across callback, exit and fault publication.
+The [boot-stack target](../validation/runtime102-boot-stack-20261226/README.md)
+passes five positive controls and 48 refusals, with a 20,272-byte maximum stack
+use and a 64,912-byte requirement under the original policy. Independent saved
+replay passes both. These four targets add no guest or native executions.
 
 ## Native terminal release after the real final IRET
 
@@ -87,39 +118,48 @@ The [124-member archive](../validation/native-owner-terminal-teardown-v3-2026122
 contains all 84 qualified-output files and the native prerequisites. New-process
 replay, 28 native source/object controls and 15 reader controls pass.
 
-V3's actual CPU snapshots bind the loaded IDTR at each detachment boundary as
-an explicit caller premise. A following native SIDT admission is being
-implemented to move that condition into the HIA entry itself. This work does
-not alter the frozen v3 code or recorded execution.
+The completed [v4 SIDT admission](native-x86-owner-terminal-teardown-v4.md)
+moves loaded-IDTR checks into HIA. Two actual PC/Q35 boots observe eight SIDT
+stores, ten private admissions and eight public route calls. Scratch-alias,
+wrong-limit and wrong-callback controls refuse at their original boundaries.
+The [178-member archive](../validation/native-owner-terminal-teardown-v4-20261226/README.md)
+retains the complete guest and native prerequisite evidence.
 
-The terminal task/context storage remains permanent. This result establishes
-the bounded one-BSP release path; it does not free physical task pages or
-install a general concurrent scheduler into the default runtime.
+The completed [v5 restore handoff](native-x86-owner-terminal-restore-v5.md)
+calls the unchanged 300-byte HIA restore provider. Two terminal handoffs restore
+all 15 GPRs, RSP, selectors and flags. The exact IRET suffix and resulting
+control entry bind the transition. Its
+[167-member archive](../validation/native-owner-terminal-restore-v5-20261226/README.md)
+retains full execution and independent replay. Both abandoned return records
+and all old task frames remain allocated in their original stacks.
 
-## Next integration boundaries and implemented execution routes
+The new [generation-safe page recycler](native-x86-page-recycle-v1.md) owns
+claim, retire, scrub, full zero verification and next-generation publication
+in native HIA. Eight actual PC/Q35 boots cover the positive provider and three
+deliberately faulty providers on both boards. Its
+[complete evidence](../validation/native-page-recycle-v1-20261226/README.md)
+remains separate from terminal lifecycle and runtime102 execution counts.
 
-The next routes have executable entry points and local controls. Their
-completion requires their own actual producer and retained evidence:
+## Remaining integration work
 
-| Route | Required execution | Implementation |
-| --- | --- | --- |
-| CR3 admission refusals | Four actual boots of exact operand-only variants | [CR3 adapter](disk-init-fault-controls-cr3-matrix.md) |
-| Loader-alias retirement refusals | Four actual boots with complete original observer replay | [Alias adapter](disk-init-fault-controls-alias-matrix.md) |
-| Executable-fetch failures | Ten actual boots with exact ext2 fixture mutations | [Exec-fetch adapter](disk-init-fault-controls-exec-fetch-matrix.md) |
-| Remaining ordinary-native components | Seven original component mains with exact whole-object membership | [Native15 adapter](disk-init-fault-controls-native-consumers.md) |
-| Eight earlier native passes | Complete original evidence replay against unchanged runtime102 objects | [Retained native reader](disk-init-fault-controls-retained-native.md) |
+The 37 pending workflow targets are enumerated individually in the snapshot.
+They include startup, memory, paging and context bindings; syscall/fault stack
+controls; resource and arena controls; remaining native memory, ELF and VFS
+components; managed runtime cache; loader-alias reference execution; and
+owned-stat metadata. Each needs exact-object admission and completed original
+execution or saved verification. Whole-runtime and default-profile promotion
+remain separate acceptance decisions after the complete matrix.
 
-Remaining native/runtime binding and stack checks, managed-cache integration,
-and the complete current 83-target
-qualification remain part of the candidate's acceptance work. Whole-runtime
-and default-profile promotion are separate from a collection of passed
-guest or native targets.
+The owner path proceeds from native handoff to registration retirement and
+storage reuse. Retained registration copies, frame roots, old continuations
+and generation exhaustion must be handled before old task storage enters the
+recycler. V5 task/context storage remains permanent. The bounded recycler does
+not establish general scheduler reachability removal or SMP safety.
 
-On the owner path, source quiescence and callback/IDT detachment now execute
-in bounded native HIA. The architectural nonreturning stack pivot and native
-loaded-descriptor admission remain integration obligations. Dynamic physical allocation
-ownership, reclamation after all hardware reachability is removed, and
-connection to the production task lifecycle follow that boundary.
+The separately rebuilt wait4/no-child candidate also has 102 native objects
+but is a different image. Its build, native calls, guest observations and
+owned-caller checks are recorded separately. They add no evidence to this
+fault-controls graph. Composition requires a new image and qualification.
 
 ## Whole-Linux scope remains unchanged
 

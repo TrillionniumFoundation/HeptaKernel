@@ -14,22 +14,24 @@ remain unfinished.
 
 ## Current execution frontier — 2026-12-26
 
-The fault-controls runtime102 candidate now has six completed guest campaigns
-on one exact image: 134 PC/Q35 boots, 4,506 syscalls, 4,496 returns and ten
-nonreturning terminal calls. They cover twenty-three original targets in the
-current 83-target workflow. Original observers, exact source/image roles,
-durable process completion and complete saved observations are retained.
+The fault-controls runtime102 graph has completed evidence for 46 of the current
+workflow's 83 targets: 26 guest targets, eight freshly executed native targets,
+eight retained native qualifications rebound to the exact graph, and four
+static binding targets. Nine guest campaigns made 152 PC/Q35 boots, 4,506
+syscalls, 4,496 returns and ten terminal calls. The original unchanged image
+runs in 144 boots; eight explicit CR3/alias refusal caller variants preserve
+all 102 native objects. Each evidence type keeps its original attribution.
 
-The separate terminal-teardown v3 fixture executes interrupt-source quiescence,
-callback and all 256 IDT-gate detachments in native HIA, then retains the v2
-quiet-admission and lease-release transaction after the real IRQ/IRET path.
-Both PC and Q35 pass parameter refusals and successful teardown, dirty-admission
-refusal, healthy release and stale refusal. Its complete 124-member raw archive
-is committed. Task storage stays permanent; loaded-IDTR admission within HIA,
-default runtime adoption and physical reclamation remain integration work.
+The separate terminal lifecycle now executes native source quiescence, SIDT
+admission, all 256 IDT-gate detachments, quiet admission and lease release.
+V5 calls the qualified HIA restore-frame provider for the actual IRET handoff
+between allocations; both original task stacks remain allocated. A new
+HIA page recycler passed eight PC/Q35 boots, including six deliberate faulty
+variants. Registration retirement and proven unreachable stack reuse remain
+active integration work.
 
 See the [current progress and remaining integration boundaries](docs/full-hia-rewrite-progress-20261226.md)
-and [exact target/evidence snapshot](validation/runtime102-frontier-20261226/snapshot.json).
+and [exact target/evidence snapshot](validation/runtime102-frontier-20261226/snapshot-v2.json).
 The full Linux rewrite remains unfinished: all seventeen whole-system gates,
 422 syscall rows and 659 source-family obligations retain their existing
 full-scope pending states. Earlier checkpoints below keep their original
