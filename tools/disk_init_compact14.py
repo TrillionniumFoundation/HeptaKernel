@@ -77,6 +77,12 @@ def bind(output, image, symbols, component, kind):
         require(component["compact14_" + kind] == evidence(kind), "compact14 evidence differs")
         raw = prefix.with_suffix(".o").read_bytes()
         require(sha256(raw).hexdigest() == OBJECTS[kind], "compact14 object differs")
+    local = "block14_" + kind in component
+    require(local == (output / ("block14-" + kind + ".o")).is_file(), "inconsistent block14 provider")
+    if local:
+        import disk_init_block14 as blocks
+        require(sha256(raw).hexdigest() == blocks.PREVIOUS[kind], "block14 predecessor differs")
+        raw = blocks.checked_object(output, component, kind)
     parsed = frames.elf(raw)
     symbol = SYMBOLS[kind]
     site = parsed["symbols"][symbol]["value"]

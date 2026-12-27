@@ -195,8 +195,9 @@ def ownership_span_trace(s, before):
     # and the staged metadata in order. Each successful scan returns 1.
     import disk_init_ownership_spans as spans
     root, scan = s["compact14_ownership"], s["span_scanner"]
-    checker = before - 80 - 16 - 3856
-    child = checker - 16 - 608
+    owner_debt, scan_debt = (400, 384) if "block14_ownership" in s else (3856, 608)
+    checker = before - 80 - 16 - owner_debt
+    child = checker - 16 - scan_debt
     cpu = dict(CR3=s["pml4"], EFER=0xD00)
     rows = []
     for end in spans.RETURNS:
@@ -1573,6 +1574,10 @@ def command(qemu, board, kernel, folder, symbols, fd, case=None):
             # With fourteen VFS providers the PC timer can split the same
             # translated block at shift four. Retain every trace row.
             shift = 3
+        if "block14_ownership" in symbols:
+            # Preserve all CPU trace rows across the paired block providers.
+            # The PC exit path repeats a row at shifts 3 and 4 in the six-object build.
+            shift = 2
         args += ["-icount", f"shift={shift},align=off,sleep=on"]
     return args
 
@@ -2373,6 +2378,12 @@ def checked_symbols(build):
     parser_profile = "compact14_parser" in report.get("exec_result", {})
     owner_profile = "compact14_ownership" in report.get("anon_stack", {})
     require(parser_profile == owner_profile, "incomplete compact14 profile")
+    block_parser = "block14_parser" in report.get("exec_result", {})
+    block_owner = "block14_ownership" in report.get("anon_stack", {})
+    require(block_parser == block_owner == (build / "block14-parser.o").is_file() ==
+            (build / "block14-ownership.o").is_file() and (not block_owner or
+            (owner_profile and "scan_sha256" in report["anon_stack"]["compact14_ownership"])),
+            "incomplete block14 providers")
     if parser_profile:
         import disk_init_compact14 as deep
         require("compact_fetch" in report["exec_result"] and READY in symbols,
@@ -2381,6 +2392,9 @@ def checked_symbols(build):
         for kind, key in (("parser", "exec_result"), ("ownership", "anon_stack")):
             sites = deep.bind(build, image, symbols, report[key], kind)
             symbols["compact14_" + kind], symbols["compact14_" + kind + "_return"] = sites
+            if block_owner:
+                require("block14_" + kind not in symbols, "block14 marker shadows linked symbol")
+                symbols["block14_" + kind] = sites[0]
         if "scan_sha256" in report["anon_stack"]["compact14_ownership"]:
             import disk_init_ownership_spans as spans
             symbols["span_scanner"] = symbols["compact14_ownership"] + spans.ENTRIES["f4"][0]

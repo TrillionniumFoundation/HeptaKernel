@@ -61,6 +61,9 @@ def bind(output, image, symbols, component):
         require("compact_fetch" in component, "missing parser caller")
         deep.bind(output, image, symbols, component, "parser")
         parser = deep.OBJECTS["parser"]
+        if "block14_parser" in component:
+            import disk_init_block14 as blocks
+            parser = blocks.OBJECTS["parser"]
     if "compact_fetch" in component:
         require(component["compact_fetch"] == evidence(parser=parser) and (output / "compact-fetch.hepta").read_bytes() == source(),
                 "fetch profile differs")

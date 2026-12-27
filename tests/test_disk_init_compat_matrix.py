@@ -163,6 +163,14 @@ def verify(build):
     if compact14:
         import disk_init_compact14 as deep
         require("compact_fetch" in link["exec_result"] and prepared, "incomplete fourteen-slot profile")
+    block14 = "block14_parser" in link.get("exec_result", {})
+    require(block14 == ("block14_ownership" in link.get("anon_stack", {}))
+            and (not block14 or compact14), "partial block parser or ownership profile")
+    for kind in ("parser", "ownership"):
+        for ext in ("hepta", "json", "o"):
+            require((image / f"block14-{kind}.{ext}").is_file() == block14, "block14 inventory")
+    if block14:
+        import disk_init_block14 as paired
     compact12 = "compact12_claim" in link["boot_resources"]
     require(compact12 == ("compact12_import" in link.get("exec_result", {})), "partial compact providers")
     block12 = "block12_claim" in link["boot_resources"]
@@ -364,6 +372,10 @@ def verify(build):
             if scanned:
                 objects[60] = image / "ownership-spans.o"
                 require(matrix.hash_file(objects[60]) == spans.OBJECT, "scanned ownership identity")
+            if block14:
+                require(scanned, "block14 ownership needs spans")
+                paired.checked_object(image, info, "ownership")
+                objects[60] = image / "block14-ownership.o"
         require(matrix.hash_file(objects[-2]) == info["object_sha256"]
                 and digest(stack.source(context, prepared=prepared)) == matrix.hash_file(image / "anon-stack.hepta") == info["source_sha256"]
                 and info["metadata_records"] == 5 + context and info["relocations"] == 3 + context
@@ -406,7 +418,7 @@ def verify(build):
                 objects[25] = image / "block12-import.o"
         if "compact_fetch" in info:
             import disk_init_compact_fetch as fetch
-            parser = deep.OBJECTS["parser"] if compact14 else fetch.PARSER_SHA
+            parser = paired.OBJECTS["parser"] if block14 else deep.OBJECTS["parser"] if compact14 else fetch.PARSER_SHA
             require(matrix.hash_file(objects[77]) == fetch.ARCHIVED and matrix.hash_file(objects[27]) == fetch.PARSER_SHA
                     and (image / "compact-fetch.hepta").read_bytes() == fetch.source()
                     and info["compact_fetch"] == fetch.evidence(parser=parser), "fetch source identity")
@@ -419,6 +431,9 @@ def verify(build):
                     "ext2 parser source")
             objects[27] = image / "compact14-parser.o"
             require(matrix.hash_file(objects[27]) == deep.OBJECTS["parser"], "ext2 parser identity")
+            if block14:
+                paired.checked_object(image, info, "parser")
+                objects[27] = image / "block14-parser.o"
         initializes = info.get("initializes_request", False)
         expected = importer.INITIALIZED_OBJECT if initializes else importer.OBJECT
         hashes = [matrix.hash_file(objects[i]) for i in (-2, *importer.OBJECT_INDICES)]

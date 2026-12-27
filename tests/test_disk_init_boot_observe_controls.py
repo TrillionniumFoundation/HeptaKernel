@@ -1740,6 +1740,34 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             reader.bind(args.build, self.image, s, wrong)
 
+        def test_block14(self):
+            s = self.symbols
+            if "block14_parser" not in s:
+                return
+            import disk_init_block14 as blocks
+            report = guest.strict_json((args.build / "report.json").read_bytes())
+            for kind, key, previous in (("parser", "exec_result", "compact14-parser.o"),
+                                        ("ownership", "anon_stack", "ownership-spans.o")):
+                component = report[key]
+                raw = blocks.checked_object(args.build, component, kind)
+                old = (args.build / previous).read_bytes()
+                proof = guest.strict_json((args.build / ("block14-" + kind + ".json")).read_bytes())
+                self.assertEqual(proof, blocks.compare(old, raw, kind))
+                self.assertEqual(s["block14_" + kind], s["compact14_" + kind])
+                for field in blocks.evidence(kind):
+                    changed = deepcopy(component)
+                    changed["block14_" + kind][field] = 0
+                    with self.subTest(kind=kind, field=field), self.assertRaises(ValueError):
+                        blocks.previous.bind(args.build, self.image, s, changed, kind)
+                changed = deepcopy(component)
+                del changed["block14_" + kind]
+                with self.subTest(missing=kind), self.assertRaises(ValueError):
+                    blocks.previous.bind(args.build, self.image, s, changed, kind)
+            original = {key: value for key, value in s.items() if key != "block14_ownership"}
+            data = (args.output / "pc-exit/trace.log").read_text()
+            with self.assertRaises(ValueError):
+                guest.check_trace(data, original, "exit", stack_page=self.stack_page)
+
         def test_compact14(self):
             s = self.symbols
             if "compact14_parser" not in s:
@@ -1785,6 +1813,8 @@ def controls(args):
             import disk_init_ownership_spans as spans
             with self.assertRaises(ValueError):
                 deep.bind(args.build, self.image, s, {"compact14_ownership": deep.evidence("ownership")}, "ownership")
+            component = guest.strict_json((args.build / "report.json").read_bytes())["anon_stack"]
+            self.assertEqual(component["compact14_ownership"], spans.evidence())
             for site in [*spans.RETURNS, *(at for at, _ in spans.ENTRIES.values())]:
                 image = deepcopy(self.image)
                 code = image["sections"][".text"]
@@ -1792,7 +1822,7 @@ def controls(args):
                 body[s["compact14_ownership"] + site - code["address"]] ^= 1
                 code["data"] = bytes(body)
                 with self.subTest(scan_offset=site), self.assertRaises(ValueError):
-                    deep.bind(args.build, image, s, {"compact14_ownership": spans.evidence()}, "ownership")
+                    deep.bind(args.build, image, s, component, "ownership")
             trace = (args.output / "pc-exit/trace.log").read_text()
             before = next(row["RSP"] + 8 for _, row in guest.anon_trace(s, self.stack_page)
                           if row["RIP"] == s[guest.OWNERSHIP])
@@ -1821,7 +1851,8 @@ def controls(args):
                 return
             for board in ("pc", "q35"):
                 command = guest.strict_json((args.output / (board + "-dynamic") / "command.json").read_bytes())
-                self.assertEqual(command[command.index("-icount") + 1], "shift=3,align=off,sleep=on")
+                shift = 2 if "block14_ownership" in s else 3
+                self.assertEqual(command[command.index("-icount") + 1], f"shift={shift},align=off,sleep=on")
             import disk_init_block12 as blocks
             report = guest.strict_json((args.build / "report.json").read_bytes())
             for kind, key in (("claim", "boot_resources"), ("import", "exec_result")):
