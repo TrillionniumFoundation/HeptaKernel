@@ -1,0 +1,83 @@
+name: Native HIA Linux bitmap PMM guests
+on:
+  push:
+    paths:
+      - 'src/pmm_contiguous_linux_bitmap_v2.hepta'
+      - 'src/e820_region.hepta'
+      - 'src/hia_view_prelink24.hepta'
+      - 'arch/x86_64/linker.ld'
+      - 'compatibility/**'
+      - 'tests/*pmm*'
+      - 'tests/fixtures/pmm*.S'
+      - 'tests/hia_link_*support.py'
+      - 'tests/test_hia_link_scalar.py'
+      - 'tests/vfs*support.py'
+      - 'tests/virtio_blk_legacy_support.py'
+      - 'tools/*pmm*'
+      - 'tools/bootstrap_hia_*.py'
+      - 'tools/hia_*.py'
+      - 'tools/check_stack_unsigned_core_arithmetic.py'
+      - 'tools/build_hia_vfs_linked_io.py'
+      - 'tools/run_ext2_dir_fd_stat_enumeration_v1_ci.py'
+      - 'validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**'
+      - '.github/workflows/pmm-linux-bitmap-v2.yml'
+  pull_request:
+    paths:
+      - 'src/pmm_contiguous_linux_bitmap_v2.hepta'
+      - 'src/e820_region.hepta'
+      - 'src/hia_view_prelink24.hepta'
+      - 'arch/x86_64/linker.ld'
+      - 'compatibility/**'
+      - 'tests/*pmm*'
+      - 'tests/fixtures/pmm*.S'
+      - 'tests/hia_link_*support.py'
+      - 'tests/test_hia_link_scalar.py'
+      - 'tests/vfs*support.py'
+      - 'tests/virtio_blk_legacy_support.py'
+      - 'tools/*pmm*'
+      - 'tools/bootstrap_hia_*.py'
+      - 'tools/hia_*.py'
+      - 'tools/check_stack_unsigned_core_arithmetic.py'
+      - 'tools/build_hia_vfs_linked_io.py'
+      - 'tools/run_ext2_dir_fd_stat_enumeration_v1_ci.py'
+      - 'validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**'
+      - '.github/workflows/pmm-linux-bitmap-v2.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  guests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      HIA_PMM_TOOLS: ${{ runner.temp }}/pmm-linux-bitmap-v2-tools
+      HIA_PMM_BUILD: ${{ runner.temp }}/pmm-linux-bitmap-v2-build
+      HIA_PMM_EXECUTION: ${{ runner.temp }}/pmm-linux-bitmap-v2-execution
+      HIA_PMM_REPLAY: ${{ runner.temp }}/pmm-linux-bitmap-v2-replay.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install guest build and execution tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes binutils gcc make qemu-system-x86
+      - name: Restore pinned HIA tools
+        run: make -f tools/pmm_linux_bitmap_v2.mk restore-pmm-linux-bitmap-v2-tools
+      - name: Compile allocator and bind nine guest images
+        run: make -f tools/pmm_linux_bitmap_v2.mk build-pmm-linux-bitmap-v2-guests
+      - name: Run all eighteen PC and Q35 guest boots
+        run: make -f tools/pmm_linux_bitmap_v2.mk run-pmm-linux-bitmap-v2-guests
+      - name: Replay actual returns and refuse changed evidence
+        run: make -f tools/pmm_linux_bitmap_v2.mk replay-pmm-linux-bitmap-v2-guests
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pmm-linux-bitmap-v2-guest-evidence
+          path: |
+            ${{ runner.temp }}/pmm-linux-bitmap-v2-tools
+            ${{ runner.temp }}/pmm-linux-bitmap-v2-build
+            ${{ runner.temp }}/pmm-linux-bitmap-v2-execution
+            ${{ runner.temp }}/pmm-linux-bitmap-v2-replay.json
+          if-no-files-found: error
