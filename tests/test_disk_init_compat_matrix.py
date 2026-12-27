@@ -256,6 +256,7 @@ def verify(build):
     native_link.verify(image, link)
     import disk_init_native_admission as native_admission
     native_admission.verify(image, link)
+    native_admission.graph_link.verify(image, link)
     if "native_constructors" in link:
         import disk_init_native_constructors as native_host
         require("bootdata" in link and not (image / "trap-labels.inc").exists()
@@ -1001,7 +1002,10 @@ def verify(build):
                 and resources["object_sha256"] == matrix.hash_file(objects[-1]), "startup identity")
     with TemporaryDirectory() as tmp:
         lib = Path(tmp) / "providers.so"
-        run("ld", "-shared", "-z", "noexecstack", "-z", "defs", "-o", lib, *objects)
+        if "graph_link" in link:
+            native_admission.graph_link.compatibility(image, objects, lib, link)
+        else:
+            run("ld", "-shared", "-z", "noexecstack", "-z", "defs", "-o", lib, *objects)
         require(matrix.hash_file(lib) == report["host_sha256"] == matrix.hash_file(build / "providers.so"),
                 "different host projection")
         if process:

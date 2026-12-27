@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Native disk-init admission using the same sealed providers and gate outputs."""
-import ctypes as C
 from functools import partial
 from hashlib import sha256
 from struct import unpack_from
@@ -8,13 +7,14 @@ from struct import unpack_from
 from disk_init_boot_observe import digest, require
 import build_hia_linux_vfs_dispatch as dispatch
 import disk_init_gate_link as gate_link
+import disk_init_graph_link as graph_link
 
 
 def prepare(directory, compiler):
-    return partial(admit_and_link, gate_link.prepare(directory, compiler))
+    return partial(admit_and_link, gate_link.prepare(directory, compiler), graph_link.compile_writer(directory, compiler))
 
 
-def admit_and_link(linker, core_compiler, output, objects, exported=dispatch.EXPORT, *, expected_object_sha256):
+def admit_and_link(linker, writer, core_compiler, output, objects, exported=dispatch.EXPORT, *, expected_object_sha256):
     count = len(objects)
     require(1 <= count <= 32, "disk-init admission object count")
     capacity = 24 if count <= 24 else 32
@@ -41,9 +41,8 @@ def admit_and_link(linker, core_compiler, output, objects, exported=dispatch.EXP
         dispatch.verify_originals(objects, snapshot["payloads"])
         target = output / "linked"
         target.mkdir()
-        linked = dispatch.observe_generic(target, snapshot["paths"], exported,
-                                          [C.c_void_p, C.c_size_t]*3, C.c_uint64, [],
-                                          pass_fds=snapshot["descriptors"])
+        linked = graph_link.produce(writer, snapshot["payloads"], target / (exported + ".so"),
+                                    group=True, export=exported)
         require([r["object_sha256"] for r in linked["bindings"]] == snapshot["sha256"],
                 "admitted and linked objects differ")
         dispatch.verify_originals(objects, snapshot["payloads"])

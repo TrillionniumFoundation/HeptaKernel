@@ -132,6 +132,7 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
             and ("boot_finalize" in link) == (constructors and records and arguments)
             and ("kernel_link" in link) == kernel_link
             and ("gate_link" in link) == kernel_link
+            and ("graph_link" in link) == kernel_link
             and ("bootdata" in link) == (layout is not None)
             and ("trapbank" in link) == (trapbank is not None)
             and ("start32" in link) == (start32 is not None)
@@ -382,7 +383,11 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
         import disk_init_short_select as short_bridge
         short_bridge.select(image, objects, link)
     library = output / "providers.so"
-    run("ld", "-shared", "-z", "noexecstack", "-z", "defs", "-o", library, *objects)
+    if kernel_link:
+        import disk_init_graph_link as graph_link
+        graph_link.compatibility(image, objects, library, link)
+    else:
+        run("ld", "-shared", "-z", "noexecstack", "-z", "defs", "-o", library, *objects)
     result = dict(link=link, functions=source.count(b"\nfn "), source=digest(source),
                   host_sha256=digest(library.read_bytes()),
                   providers={p.name: digest(p.read_bytes()) for p in objects})

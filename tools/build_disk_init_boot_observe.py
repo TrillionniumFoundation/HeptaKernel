@@ -1364,6 +1364,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 native_link.verify(output, report)
                 report["gate_link"] = native_admission.metadata(output)
                 native_admission.verify(output, report)
+                report["graph_link"] = native_admission.graph_link.metadata(output)
+                native_admission.graph_link.verify(output, report)
     if bootdata:
         report["bootdata"] = data_owner.metadata(output, images, symbols)
         require(digest(bootdata_compiler) == data_owner.COMPILER and
