@@ -54,6 +54,7 @@ DIRECT_FRAME = "callback_direct_site"
 BOOT_TABLES = "boot_tables_ready"
 BOOT_RECORDS = "boot_records_verified"
 EARLY_RECORDS = "early_records_site"
+START32 = "start32_bytes"
 BOOT_ARGUMENTS = "bootflow_words"
 BOOTVECTOR = "bootvector_site"
 BOOTPAIR = "bootpair_site"
@@ -1256,6 +1257,29 @@ def stop_trace(s, case):
     ]
 
 
+def start32_trace(s):
+    if START32 not in s:
+        return []
+    # The 32-bit blocks precede the first native long-mode block. Keep
+    # the common RIP key for trace consumers and check it against EIP.
+    start, protected, ready = s["_start"], s["protected32"], s[BOOT_TABLES]
+    positions = (start, protected, protected + 6, protected + 8, protected + 10,
+                 ready, ready + 14, ready + 22, ready + 36, s[BOOTTAIL])
+    values = (0x2badb002, 0x2badb002, *([0x2bad0010] * 4), 0x20, s["pml4"], 0x900, 0x80010011)
+    result = []
+    for index, (pc, eax) in enumerate(zip(positions, values, strict=True)):
+        row = dict(RIP=pc, EAX=eax, EBX=0x9500, CS=8, DS=16, ES=16, SS=16,
+                   CR0=0x80010011 if index == 9 else 0x11, CR3=s["pml4"] if index >= 7 else 0,
+                   CR4=0x20 if index >= 6 else 0, EFER=0xd00 if index == 9 else 0x900 if index == 8 else 0,
+                   II=int(index == 4))
+        if index >= 5:
+            row["ESP"] = s["boot_top"]
+        if index >= 8:
+            row.update(ECX=0xc0000080, EDX=0)
+        result.append(("_start", row))
+    return result
+
+
 def trace_points(symbols, case=None):
     points = [symbols[SYMBOL]] if SYMBOL in symbols else []
     for event, owner in zip(EVENTS, (CAPTURE, PHASE, HANDOFF, BOOTTAIL if BOOTTAIL in symbols else OUTCOME, EXEC), strict=True):
@@ -1359,7 +1383,8 @@ def check_trace(text, symbols, case, *, stack_page=None, board="pc"):
         events = (0, 1)
     points = trace_points(symbols, case)
     top = symbols["boot_top"]
-    boundaries = descriptor_trace(symbols) if DESCRIPTOR in symbols else []
+    initial = start32_trace(symbols)
+    boundaries = initial + (descriptor_trace(symbols) if DESCRIPTOR in symbols else [])
     for event in events:
         if event == 4 and EXEC in symbols:
             continue
@@ -1425,15 +1450,20 @@ def check_trace(text, symbols, case, *, stack_page=None, board="pc"):
         require((match[6] or "") == label, "trace label differs")
         end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
         block = text[match.end():end]
-        if DESCRIPTOR in symbols:
-            check_descriptor_registers(block, symbols, i)
+        if i < len(initial):
+            require(len(re.findall(r"^CS .*\bCS32\b", block, re.M)) == 1, "not a protected-mode block")
+            if i:
+                check_descriptor_registers(block, symbols, -1)
+        elif DESCRIPTOR in symbols:
+            check_descriptor_registers(block, symbols, i - len(initial))
         if BOOTFLOW in symbols and expected["RIP"] == symbols["bootflow_offset_return"] and stack_page is not None:
             expected["RAX"] = stack_page - 0xc01000
-        if BOOT_TABLES in symbols and not i:
+        if BOOT_TABLES in symbols and i == len(initial):
             expected.update(CR0=0x80010011, CR3=symbols["pml4"], CR4=0x20, EFER=0xD00)
         expected.setdefault("CPL", 0)
         for register, wanted in expected.items():
-            actual = re.findall(r"\b" + register + r"\s*=([0-9a-f]+)", block, re.I)
+            key = "EIP" if i < len(initial) and register == "RIP" else register
+            actual = re.findall(r"\b" + key + r"\s*=([0-9a-f]+)", block, re.I)
             require(len(actual) == 1 and int(actual[0], 16) == wanted,
                     f"boundary {i} {register} differs: {actual!r} expected {wanted:#x}")
         observed.append(dict(expected))
@@ -1493,6 +1523,9 @@ def trace_filter(symbols, case):
     last = symbols[DIRECT_TRAPS] - 1 if DIRECT_TRAPS in symbols else symbols["fatal_trap"]
     spans = [f"0x{x:x}+1" for x in points if x < first or x > last]
     spans.append(f"0x{first:x}+{last + 1 - first}")
+    if START32 in symbols:
+        # Cover the whole entry, including any unexpected extra blocks.
+        spans.append(f"0x{symbols['_start']:x}+{symbols[START32]}")
     return ",".join(spans)
 
 
@@ -1878,6 +1911,21 @@ def checked_symbols(build):
         require(report["helper_sha256"] == digest(build / "boot-observe.o") and
                 report["source_sha256"] == digest(SOURCE), "expected an unchanged observer build")
     symbols = {k: r["value"] for k, r in elf(kernel.read_bytes())["symbols"].items()}
+    import disk_init_start32 as entry32
+    kernel_elf = elf(kernel.read_bytes())
+    start32 = entry32.ABI in kernel_elf["sections"]
+    require(start32 == ("start32" in report) == (build / "start32.o").is_file()
+            and START32 not in symbols, "startup artifact selection differs")
+    if start32:
+        linked_elf = build / "guest.elf"
+        proof = strict_json((build / "boot.json").read_bytes())
+        require(boot.rooted(symbols) and BOOT_TABLES in symbols and
+                digest(linked_elf) == report["linked_sha256"] and
+                report["start32"] == entry32.metadata(build, [elf(linked_elf.read_bytes()), kernel_elf], symbols)
+                and report["start32"]["resolved_sha256"] == proof["bootstrap_prefix_sha256"] and
+                proof["bootstrap_absolute_relocations"] == 7 and
+                proof["bootstrap_object_sha256"] == entry32.OBJECT, "startup object or proof changed")
+        symbols[START32] = entry32.EXTENT
     require((BOOT_TABLES in symbols) == ("boot_tables" in report), "boot table profile mismatch")
     if BOOT_TABLES in symbols:
         import disk_init_boot_tables as initial_tables
@@ -2740,12 +2788,14 @@ def main():
     # into bootflow. Exclude the extra boundary before pairing the events.
     result = dict(status="PASS", image_sha256=digest(kernel), qemu_sha256=digest(qemu),
                   boots=len(rows), native_calls=sum(
-                      (len(row["boundaries"]) - int(BOOTTAIL in symbols and case not in USER_CASES)
+                      (len(row["boundaries"]) - len(start32_trace(symbols)) - int(BOOTTAIL in symbols and case not in USER_CASES)
                        - int(fault_gate(symbols) and case not in EXIT_CASES)
                        - int(DIRECT_TRAPS in symbols and case in FAULT_CASES)
                        - (int(case in EXIT_CASES) + int(case == RESUME) if native_callback.direct(symbols) else 0)) // 2
                       for row, (_, case) in zip(rows, cases, strict=True)),
                   cases=rows, full_linux_acceptance="HOLD")
+    if START32 in symbols:
+        result["protected_mode_blocks"] = len(start32_trace(symbols)) * len(rows)
     if TRAP_STUBS in symbols:
         # Shared entries add two non-call observations. Direct entries
         # only add the vector observation excluded before pairing.

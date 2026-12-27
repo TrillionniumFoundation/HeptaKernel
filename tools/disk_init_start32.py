@@ -83,3 +83,80 @@ def relocate(raw, s):
         require(0 < address < 1 << 32, "startup address out of range")
         struct.pack_into("<I", code, edge["offset"], address)
     return bytes(code)
+
+
+def compose(assembly):
+    begin, end = ".code32\n", ".code64\n"
+    require(assembly.count(begin) == assembly.count(end) == 1, "unexpected bootstrap mode boundaries")
+    first, last = assembly.index(begin), assembly.index(end) + len(end)
+    require(sha256(assembly[first:last].encode()).hexdigest() ==
+            "ebe88102946c688153381410a58d1db424e31407fa78708365dbcdfea4aa0dc2",
+            "protected-mode parent changed")
+    # These three records previously had only local references. The
+    # separately compiled entry needs their addresses resolved by ld.
+    return assembly[:first] + ".global boot_request,gdt_ptr,pml4\n" + assembly[last:]
+
+
+def bind(image, s):
+    import check_disk_init_boot_stack as stack
+    import bootflow_contract as boot
+    import check_disk_init_fault_stack as binding
+    required = {ENTRY, *EXTERNAL, *LOCAL, "boot_flow_end", "trap_0"}
+    require(ABI in image["sections"] and required <= set(image["symbols"]) and required <= set(s)
+            and boot.rooted(s) and s[ENTRY] == image["entry"] == image["sections"][".text"]["address"]
+            and s[ENTRY] + EXTENT == s["boot_flow_end"] == s["trap_0"],
+            "direct i386 entry or size changed")
+    for name in required:
+        row = image["symbols"][name]
+        section = {"gdt_ptr": ".rodata", "boot_request": ".data", "pml4": ".data",
+                   "boot_top": ".bss"}.get(name, ".text")
+        require(row["value"] == s[name] and row["section"] == image["sections"][section]["index"],
+                "startup symbol layout changed")
+        if name in LOCAL:
+            require(row["info"] == 0 and row["size"] == 0 and s[name] == s[ENTRY] + LOCAL[name],
+                    "local startup label changed")
+        if name == ENTRY:
+            require(row["info"] == 18 and row["size"] == EXTENT, "startup export differs")
+        if name in EXTERNAL:
+            require(row["info"] >> 4 == 1, "startup target lacks global binding")
+    meta = image["sections"][ABI]
+    require((meta["type"], meta["flags"], meta["alignment"], meta["data"]) == (1, 0, 8, CONTRACT),
+            "linked startup ABI differs")
+    loaded = binding.section_bytes(image, s[ENTRY], EXTENT)
+    require(loaded == stack.bootstrap_prefix(s, bootstrap=True), "startup bytes changed")
+    return loaded
+
+
+def verify(images, s, raw):
+    resolved = relocate(raw, s)
+    require(len(images) == 2 and {image["bits"] for image in images} == {32, 64} and
+            all(bind(image, s) == resolved for image in images),
+            "loaded startup disagrees with the compiled object")
+    return sha256(resolved).hexdigest()
+
+
+def layout_object(output, s):
+    # The remaining layout file contributes generated trap bytes only.
+    # In particular it may contain no startup symbol, instruction prefix
+    # or executable section with relocations.
+    import disk_init_trap_direct as direct
+    data = (output / "trap-stubs.bin").read_bytes()
+    direct.verify(data, s[direct.MARKER], s[direct.STOP])
+    obj = elf((output / "runtime.o").read_bytes())
+    executable = [row for row in obj["sections"].values() if row["flags"] & 4 and row["size"]]
+    require(len(executable) == 1 and executable[0]["name"] == ".text.boot" and
+            executable[0]["data"] == data[:direct.CODE]
+            and not {ENTRY, *LOCAL}.intersection(obj["symbols"]) and
+            not any(section["type"] in (4, 9) and section["info"] == executable[0]["index"]
+                    for section in obj["sections"].values()), "unexpected code in startup layout object")
+
+
+def metadata(output, images, s):
+    raw = (output / "start32.o").read_bytes()
+    require(digest(SOURCE) == SOURCE_SHA and digest(LOCK) == LOCK_SHA, "startup inputs differ")
+    layout_object(output, s)
+    resolved = verify(images, s, raw)
+    return dict(source_sha256=SOURCE_SHA, compiler_sha256=COMPILER, object_sha256=OBJECT,
+                entry=s[ENTRY], entry_bytes=EXTENT, resolved_sha256=resolved, relocation_type="R_X86_64_32",
+                relocations=inspect_object(raw)[1], metadata_sha256=sha256(CONTRACT).hexdigest(),
+                bootstrap_stack_accesses=0, handwritten_boot_instructions=0)

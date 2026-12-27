@@ -185,6 +185,12 @@ def verify(build):
     haltstop = "stop_transfer" in link
     boottail = "boot_transfer" in link
     bootroot = "long_mode_assembly_instructions" in link.get("bootflow", {})
+    require(("start32" in link) == (image / "start32.o").is_file(), "bootstrap object inventory")
+    if "start32" in link:
+        import disk_init_start32 as entry32
+        require(bootroot and "boot_records" in link and link["start32"]["compiler_sha256"] == entry32.COMPILER
+                and link["start32"]["object_sha256"] == matrix.hash_file(image / "start32.o") == entry32.OBJECT
+                and link["start32"]["relocation_type"] == "R_X86_64_32", "HIA Multiboot object")
     if bootroot:
         require(boottail and link["bootflow"]["long_mode_assembly_instructions"] == 0
                 and link["bootflow"]["selector"] == link["boot_transfer"]["entry"]["selector"] == 24

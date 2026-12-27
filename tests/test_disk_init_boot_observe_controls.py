@@ -68,6 +68,7 @@ def controls(args):
                              direct_traps=guest.DIRECT_TRAPS in cls.symbols,
                              bootvector=guest.boot.vectored(cls.symbols),
                              bootroot=guest.boot.rooted(cls.symbols),
+                             start32=guest.START32 in cls.symbols,
                              boottail=guest.BOOTTAIL in cls.symbols,
                              bootpair=guest.BOOTPAIR in cls.symbols or guest.BOOTTAIL in cls.symbols,
                              framevector=guest.FRAMEVECTOR in cls.symbols or guest.frame_transfer(cls.symbols),
@@ -363,7 +364,7 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             guest.check_initial_table_samples(read, s)
                         observed[address] = word
-            first = next(guest.TRACE.finditer(self.trace))
+            first = list(guest.TRACE.finditer(self.trace))[len(guest.start32_trace(s))]
             after = next(guest.TRACE.finditer(self.trace, first.end())).start()
             for field in ("CR0", "CR3", "CR4", "EFER"):
                 with self.subTest(activation_register=field):
@@ -1291,7 +1292,8 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             early.verify([image], s, *objects, earlycall=self.flags["earlycall"])
             rows = list(guest.TRACE.finditer(self.trace))
-            for i, (_, expected) in enumerate(guest.descriptor_trace(s) + guest.capture_trace(s)):
+            for i, (_, expected) in enumerate(guest.descriptor_trace(s) + guest.capture_trace(s),
+                                               start=len(guest.start32_trace(s))):
                 start, end = rows[i].start(), rows[i + 1].start()
                 with self.subTest(admission_entry=i):
                     with self.assertRaises(ValueError):
@@ -2049,6 +2051,47 @@ def controls(args):
                             guest.check_callback_arguments(lambda a, count: samples[a][:count], s, case)
                         words[i] ^= 1 << 32
 
+        def test_start32(self):
+            if not self.flags["start32"]:
+                return
+            import re
+            import disk_init_start32 as entry32
+            s = self.symbols
+            with self.assertRaises(ValueError):
+                bind_transport(self.image, s, self.base, True, **{**self.flags, "start32": False})
+            for name in (entry32.ENTRY, *entry32.LOCAL, *entry32.EXTERNAL):
+                for key in ("value", "section"):
+                    image = deepcopy(self.image)
+                    image["symbols"][name][key] ^= 1
+                    with self.subTest(name=name, key=key), self.assertRaises(ValueError):
+                        entry32.bind(image, s)
+            for index in range(len(entry32.CONTRACT)):
+                image = deepcopy(self.image)
+                row = image["sections"][entry32.ABI]
+                raw = bytearray(row["data"])
+                raw[index] ^= 1
+                row["data"] = bytes(raw)
+                with self.subTest(startup_abi=index), self.assertRaises(ValueError):
+                    entry32.bind(image, s)
+            rows = guest.start32_trace(s)
+            self.assertEqual(len(rows), 10)
+            for board in ("pc", "q35"):
+                path = args.output / f"{board}-dynamic/trace.log"
+                data = path.read_text()
+                marks = list(guest.TRACE.finditer(data))
+                for i, (_, registers) in enumerate(rows):
+                    left, right = marks[i].start(), marks[i + 1].start()
+                    with self.subTest(board=board, missing=i), self.assertRaisesRegex(ValueError, "trace count"):
+                        guest.check_trace(data[:left] + data[right:], s, "dynamic", board=board)
+                    for register, value in registers.items():
+                        key = "EIP" if register == "RIP" else register
+                        (item,) = re.finditer(r"\b" + key + r"\s*=([0-9a-f]+)", data[left:right], re.I)
+                        self.assertEqual(int(item[1], 16), value)
+                        altered = data[:left + item.start(1)] + f"{value ^ 1:x}" + data[left + item.end(1):]
+                        with self.subTest(board=board, index=i, field=key), self.assertRaisesRegex(
+                                ValueError, f"boundary {i} {register} differs"):
+                            guest.check_trace(altered, s, "dynamic", board=board)
+
         def test_long_entry(self):
             if not self.flags["bootroot"]:
                 return
@@ -2075,7 +2118,8 @@ def controls(args):
                 path = args.output / f"{board}-{case}/trace.log"
                 data = path.read_text()
                 marks = list(guest.TRACE.finditer(data))
-                for i in range(2):
+                begin = len(guest.start32_trace(s))
+                for i in range(begin, begin + 2):
                     left, right = marks[i].start(), marks[i + 1].start()
                     for name, value in (("CS", 24), ("DS", 16), ("ES", 16), ("SS", 16)):
                         key = f"{name} ={value:04x}"

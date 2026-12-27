@@ -556,7 +556,7 @@ def bootstrap_prefix(symbols, *, bootstrap=False):
 
 def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imagecall=False, earlycall=False, pipeline=False,
           bootflow=False, bootstrap=False, boot_records=False, early_records=False, boot_arguments=False,
-          bootvector=False):
+          bootvector=False, startup_object=None):
     import bootflow_contract as boot
     bootroot = boot.rooted(symbols)
     require(type(bootvector) is bool and bootvector == boot.vectored(symbols) and
@@ -603,6 +603,10 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         profiles['early'] = (startup, 32, 152)
     profile_sources = {path: identity(path) for profile, _, _ in profiles.values()
                        for path in profile.source_paths()}
+    import disk_init_start32 as entry32
+    if startup_object is not None:
+        require(bootroot, 'protected-mode compiler requires the direct native entry')
+        profile_sources.update({path: identity(path) for path in entry32.source_paths() | {startup_object}})
     if early_records:
         import disk_init_early_records as live
         profile_sources.update({path: identity(path) for path in live.source_paths()})
@@ -717,7 +721,12 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
     if boot_records:
         digests = [records.bind(image, symbols) for image in parsed_images]
         require(digests[0] == digests[1], 'initialized system records differ')
+    require(all((entry32.ABI in image['sections']) == (startup_object is not None) for image in parsed_images),
+            'unbound protected-mode entry')
     prefix = bootstrap_prefix(symbols, bootstrap=bootstrap)
+    if startup_object is not None:
+        require(entry32.verify(parsed_images, symbols, startup_object.read_bytes()) == sha(prefix),
+                'protected-mode object differs from stack prefix')
     require(take(symbols['_start'], len(prefix)) == prefix, 'unmodeled 32-bit bootstrap')
     if not bootroot:
         long_prefix = bytes.fromhex('66 b8 10 00 8e d8 8e c0 8e d0 48 8d 25')
@@ -978,6 +987,8 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         interrupt_flag_cannot_be_enabled_before_handoff=True,
         **argument_proof,
         bootstrap_32bit_stack_accesses=0, bootstrap_prefix_sha256=sha(prefix),
+        **(dict(bootstrap_object_sha256=entry32.OBJECT, bootstrap_absolute_relocations=7)
+           if startup_object is not None else {}),
         **(dict(early_records_sha256=live.SOURCE_SHA, early_records_bytes=672) if early_records else {}),
         **(dict(boot_records_sha256=digests[0], boot_vector_count=256) if boot_records else {}),
         **(dict(boot_arguments_sha256=arg_hashes[0], boot_arguments_copy_bytes=0 if bootvector else 128,
