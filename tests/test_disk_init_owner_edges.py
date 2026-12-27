@@ -16,6 +16,7 @@ sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tests")]
 import disk_init_owner_edges as edge
 from disk_init_owner_edges import require
 import vfs_native_preadv2_support as rwf
+import test_x86_vfs_open_syscalls as opening
 
 
 def pair(root, compiler, i):
@@ -42,7 +43,15 @@ def pair(root, compiler, i):
         functions.append(fn)
     require(abis[0] == abis[1] and len(abis[0]) == 352, "external ABI changed")
     require(sizes == ([141807, 115263], [149490, 121784], [60816, 50120],
-                      [70885, 57921], [86528, 70974], [33281, 26505])[i], "unexpected owner text size")
+                      [70885, 57921], [86528, 70974], [33281, 26505],
+                      [35073, 28731],
+                      [34024, 28816],
+                      [22434, 18262],
+                      [30710, 26020],
+                      [17762, 14584],
+                      [15911, 13195],
+                      [24308, 20248],
+                      [14136, 11798])[i], "unexpected owner text size")
     return functions, sizes
 
 
@@ -125,6 +134,55 @@ def run(compiler, root):
         require(accepted and changed, f"no successful VFS operations for {i}")
         totals.append(dict(name=edge.SYMBOLS[i], text_bytes=sizes, accepted=accepted, writes=changed,
                            comparisons=2048))
+    graphs = [opening.occupied(mask, shared) for mask in (0, 1, 3, 5, 14, 127, 254, 255)
+              for shared in (False, True)]
+    require(len(edge.metadata(scalar=True, descriptors=True)) == 14, "VFS descriptor inventory")
+    for i, slot in enumerate(edge.DESCRIPTOR_SLOTS[6:], 6):
+        pair_fns, sizes = pair(root, compiler, i)
+        rng = random.Random(79051 + slot)
+        accepted = changed = truncated = 0
+        for n in range(2048):
+            fd = rng.choice((0, 1, 2, 3, 7, 8, 64, (1 << 64) - 1))
+            other = rng.choice((0, 1, 2, 5, 7, 8, 4096, 0xffffffff))
+            model = graphs[n % len(graphs)]
+            active = rng.choice((None, 0, 1, 2)) if slot in (3, 6) else None
+            state = opening.state(model, active)
+            if slot == 3:
+                q, out = opening.request(name=rng.choice((b"alpha\0", b"beta\0", b"absent\0")),
+                                         flags=rng.choice((0, 1, 2, 514, 524288, 3)),
+                                         pointer=rng.choice((None, None, 0x601000)), seed=n)
+            else:
+                q = bytearray(128)
+                out = rng.randbytes(4096 if slot == 12 else 96)
+                nr, second, third = {
+                    5: (rng.choice((3, 32)), 0, 0),
+                    6: (77, rng.choice((0, 1, 128, 4096, 4097, (1 << 64) - 1)), 0),
+                    7: (rng.choice((33, 292)), other, rng.choice((0, 524288, 7))),
+                    9: (72, rng.choice((3, 4)), rng.choice((0, 1024, 2048, 0xffffffff))),
+                    10: (72, 1027, other),
+                    11: (436, other, rng.choice((0, 2, 4, 6, 7))),
+                    12: (16, 21531, rng.choice((0x600000, 0x600fff, 0x600ffc, 0))),
+                }[slot]
+                struct.pack_into("<Q", q, 0, nr)
+                struct.pack_into("<3Q", q, 24, fd, second, third)
+            if n >= 1536:
+                if n % 3 == 0:
+                    state = state[:-1]
+                elif n % 3 == 1:
+                    out = out[:-1]
+                else:
+                    q = q[:rng.randrange(len(q))]
+                truncated += 1
+            a, b = [call(fn, bytes(q), out, state) for fn in pair_fns]
+            require(a == b, f"descriptor differential case {slot}/{n}")
+            if n >= 1536:
+                require(a[1:] == (out, state), f"short input wrote buffers {slot}/{n}")
+            else:
+                accepted += int(a[0] < 8 if slot == 3 else a[0] == 0)
+                changed += int(a[1] != out or a[2] != state)
+        require(accepted and changed and truncated == 512, f"no descriptor coverage for {slot}")
+        totals.append(dict(name=edge.SYMBOLS[i], text_bytes=sizes, accepted=accepted, writes=changed,
+                           comparisons=2048, truncated=truncated))
     return totals
 
 
