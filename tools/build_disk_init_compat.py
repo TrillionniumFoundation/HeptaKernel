@@ -58,7 +58,7 @@ def compose():
 def build(output, kernel, disjoint, core, resource, task, extended=False, *, timer=None, usercopy=None,
           descriptor=None, poll=False, snapshot=False, snapshot_start=False, snapshot_direct=False, snapshot_copy=False, block_pages=False, select=False, anon=None, capture=False, exec_result=False,
           stop=False, anon_context=False, loader_context=False, loader_claim=False, timer_roots=False, file_ops=False,
-          pages=None, edge=None, short_views=None, short_file_ops=False, file_profile="mknod", snapcall=None, importer=None, import_request=False, import_block_size=False, launch=None, fault=None, callback=False, framecall=None, frame_observe=False, ready=None, early=None, entry=None, compact_fetch=False, imagecall=None, memory=None, early_start=None, wide=None, block12=None, block14=None, pipeline=None, deep=None, flow=None, faultcall=None, ingress=None, bootstrap=None, records=False, initialize=False, spans=False, pmm=False, block_pmm=False, block_memory=False, block_elf=False, arguments=False, stubs=False, direct_traps=False, vector=None, framevector=None, stopvector=None, haltstop=None, faultgate=None, framepair=None, direct=False, bootpair=None, boottail=None, bootroot=None, bootview=None, start32=None, trapbank=None, layout=None, constructors=False, haltframe=None, frametail=None, captureview=None, native_callback=False, short_user_views_compiler=None, short_select=False, short_io=False, short_vm=False, direct_edges=False, short_vm_views_compiler=None, slot_user_views_compiler=None):
+          pages=None, edge=None, short_views=None, short_file_ops=False, file_profile="mknod", snapcall=None, importer=None, import_request=False, import_block_size=False, launch=None, fault=None, callback=False, framecall=None, frame_observe=False, ready=None, early=None, entry=None, compact_fetch=False, imagecall=None, memory=None, early_start=None, wide=None, block12=None, block14=None, pipeline=None, deep=None, flow=None, faultcall=None, ingress=None, bootstrap=None, records=False, initialize=False, spans=False, pmm=False, block_pmm=False, block_memory=False, block_elf=False, arguments=False, stubs=False, direct_traps=False, vector=None, framevector=None, stopvector=None, haltstop=None, faultgate=None, framepair=None, direct=False, bootpair=None, boottail=None, bootroot=None, bootview=None, start32=None, trapbank=None, layout=None, constructors=False, haltframe=None, frametail=None, captureview=None, native_callback=False, short_user_views_compiler=None, short_select=False, short_io=False, short_vm=False, direct_edges=False, short_vm_views_compiler=None, slot_user_views_compiler=None, slot_views_compiler=None):
     require(importer is None or exec_result, "combined import needs --exec-result")
     require(snapcall is None or (snapshot and descriptor and extended),
             "Snap-call requires the extended snapshot and descriptor profile")
@@ -99,7 +99,7 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
                 "poll frame identity")
     image = output / "image"
     link = boot.build(image, kernel, frame, digest(frame.read_bytes()), core_compiler=core,
-                      short_user_views_compiler=short_user_views_compiler, short_select=short_select, short_io=short_io, short_vm=short_vm, direct_edges=direct_edges, short_vm_views_compiler=short_vm_views_compiler, slot_user_views_compiler=slot_user_views_compiler,
+                      short_user_views_compiler=short_user_views_compiler, short_select=short_select, short_io=short_io, short_vm=short_vm, direct_edges=direct_edges, short_vm_views_compiler=short_vm_views_compiler, slot_user_views_compiler=slot_user_views_compiler, slot_views_compiler=slot_views_compiler,
                       resource_compiler=resource, task_compiler=task, directory_rename=usercopy is None,
                       resource_phase=extended, directory_statx=extended and usercopy is None,
                       timer_compiler=timer, usercopy=usercopy, descriptor_compiler=descriptor,
@@ -359,6 +359,8 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
         import disk_init_short_io as io_short
         io_short.select(image, objects, link)
     require(("short_select" in link) == short_select, "short select profile")
+    require(("slots" in link.get("short_select", {})) == (slot_views_compiler is not None),
+            "slot select profile")
     if short_select:
         import disk_init_short_select as short_bridge
         short_bridge.select(image, objects, link)
@@ -393,6 +395,7 @@ if __name__ == "__main__":
     parser.add_argument("--direct-edges", action="store_true", help="use direct block copies on disjoint short HIA edges")
     parser.add_argument("--short-vm", action="store_true", help="use shorter paging, descriptor and VM providers")
     parser.add_argument("--short-io", action="store_true", help="use shorter HIA read, write, stat and copy plan providers")
+    parser.add_argument("--slot-views-compiler", type=Path, help="reuse per-block stack slots in the select bridge")
     parser.add_argument("--short-select", action="store_true", help="shorten the sealed HIA select frame")
     parser.add_argument("--short-file-ops", action="store_true", help="shorten the split file operations group")
     parser.add_argument("--snapshot-start", action="store_true", help="split virtio startup into separate HIA stages")
@@ -472,7 +475,7 @@ if __name__ == "__main__":
                            args.resource_compiler, args.task_compiler, args.extended,
                            timer=args.timer_compiler, usercopy=args.usercopy,
                            descriptor=args.descriptor_compiler, poll=args.poll,
-                           snapshot=args.snapshot, short_user_views_compiler=args.short_user_views_compiler, short_select=args.short_select, short_io=args.short_io, short_vm=args.short_vm, direct_edges=args.direct_edges, short_vm_views_compiler=args.short_vm_views_compiler, slot_user_views_compiler=args.slot_user_views_compiler, snapshot_start=args.snapshot_start, snapshot_direct=args.snapshot_direct, snapshot_copy=args.snapshot_copy, block_pages=args.block_pages, select=args.select, anon=args.anon_compiler,
+                           snapshot=args.snapshot, short_user_views_compiler=args.short_user_views_compiler, short_select=args.short_select, short_io=args.short_io, short_vm=args.short_vm, direct_edges=args.direct_edges, short_vm_views_compiler=args.short_vm_views_compiler, slot_user_views_compiler=args.slot_user_views_compiler, slot_views_compiler=args.slot_views_compiler, snapshot_start=args.snapshot_start, snapshot_direct=args.snapshot_direct, snapshot_copy=args.snapshot_copy, block_pages=args.block_pages, select=args.select, anon=args.anon_compiler,
                            capture=args.capture, exec_result=args.exec_result, stop=args.stop,
                            anon_context=args.anon_context, loader_context=args.loader_context, loader_claim=args.loader_claim,
                            timer_roots=args.timer_roots, file_ops=args.file_ops, pages=args.pages_compiler,

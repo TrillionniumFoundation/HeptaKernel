@@ -351,7 +351,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
           snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, compact_fetch=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False,
-          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None, frametail_compiler=None, faultgate_compiler=None, direct_traps=False, captureview_compiler=None, native_callback=False, bootroot_compiler=None, start32_compiler=None, trapbank_compiler=None, bootdata_compiler=None, native_constructors=False, bootview_compiler=None, block12_compiler=None, block_pmm=False, block14_compiler=None, block_memory=False, block_elf=False, snapshot_start=False, block_pages=False, snapshot_direct=False, snapshot_copy=False, loader_claim=False, short_views_compiler=None, short_file_ops=False, short_user_views_compiler=None, short_select=False, short_io=False, short_vm=False, direct_edges=False, short_vm_views_compiler=None, slot_user_views_compiler=None):
+          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None, frametail_compiler=None, faultgate_compiler=None, direct_traps=False, captureview_compiler=None, native_callback=False, bootroot_compiler=None, start32_compiler=None, trapbank_compiler=None, bootdata_compiler=None, native_constructors=False, bootview_compiler=None, block12_compiler=None, block_pmm=False, block14_compiler=None, block_memory=False, block_elf=False, snapshot_start=False, block_pages=False, snapshot_direct=False, snapshot_copy=False, loader_claim=False, short_views_compiler=None, short_file_ops=False, short_user_views_compiler=None, short_select=False, short_io=False, short_vm=False, direct_edges=False, short_vm_views_compiler=None, slot_user_views_compiler=None, slot_views_compiler=None):
     import disk_init_boot_view as view
     bootview = bootview_compiler is not None
     require(not bootview or bootroot_compiler is None, "--bootview-compiler replaces --bootroot-compiler")
@@ -543,6 +543,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         import disk_init_direct_providers as direct_groups
     require(type(short_vm) is bool and (not short_vm or short_views), "--short-vm requires --short-views-compiler")
     require(type(short_io) is bool and (not short_io or short_views), "--short-io requires --short-views-compiler")
+    slot_select = slot_views_compiler is not None
+    require(not slot_select or short_select, "slot views require --short-select")
     require(type(short_select) is bool and (not short_select or (short_views and frame_bridge is not None)),
             "short select requires the short VFS compiler and a sealed frame")
     require(type(short_file_ops) is bool and (not short_file_ops or (short_views and file_ops_compiler is not None)),
@@ -947,6 +949,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if short_select:
         import disk_init_short_select as short_bridge
         short_bridge.provider(output, objects, short_views_compiler, frame_sha256)
+        if slot_select:
+            import disk_init_slot_select as local_bridge
+            local_bridge.provider(output, objects, short_views_compiler, slot_views_compiler, frame_sha256)
     if short_io:
         import disk_init_short_io as io_short
         io_rows = io_short.records()["providers"]
@@ -969,7 +974,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             require(row["old_object"] == expected, "I/O predecessor differs")
             expected = direct_groups.pin(index) if direct_edges else row["object_sha256"]
         if short_select and index == 26:
-            expected = short_bridge.OBJECTS[frame_sha256]
+            expected = local_bridge.ACTIVE if slot_select else short_bridge.OBJECTS[frame_sha256]
         if short_views and index < shortened.GROUP:
             require(expected == short_rows[index]["old_object"], "VFS predecessor differs")
             expected = direct_groups.pin(index) if direct_edges else short_rows[index]["object_sha256"]
@@ -1248,6 +1253,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         report["short_io"] = info
     if short_select:
         report["short_select"] = short_bridge.metadata(output, images)
+        require(("slots" in report["short_select"]) == slot_select and
+                (not slot_select or digest(slot_views_compiler) == local_bridge.COMPILER),
+                "slot select compiler or evidence changed")
         require(report["short_select"]["object_sha256"] == pinned[26] and
                 report["short_select"]["previous_sha256"] == frame_sha256, "short select image changed")
     if bootstrap:
@@ -1778,6 +1786,7 @@ if __name__ == "__main__":
     parser.add_argument("--direct-edges", action="store_true", help="use direct block copies on disjoint short HIA edges")
     parser.add_argument("--short-vm", action="store_true", help="use shorter paging, descriptor and VM providers")
     parser.add_argument("--short-io", action="store_true", help="use shorter HIA read, write, stat and copy plan providers")
+    parser.add_argument("--slot-views-compiler", type=Path, help="reuse per-block stack slots in the select bridge")
     parser.add_argument("--short-select", action="store_true", help="shorten the sealed HIA select frame")
     parser.add_argument("--short-file-ops", action="store_true", help="shorten active split file providers")
     parser.add_argument("--short-views-compiler", type=Path, help="use HIA short VFS address modes")
@@ -1842,7 +1851,7 @@ if __name__ == "__main__":
                            compact12_compiler=args.compact12_compiler, block12_compiler=args.block12_compiler, compact14_compiler=args.compact14_compiler,
                            block14_compiler=args.block14_compiler, block_elf=args.block_elf,
                            block_pages=args.block_pages, loader_claim=args.loader_claim,
-                           short_views_compiler=args.short_views_compiler, short_file_ops=args.short_file_ops, short_user_views_compiler=args.short_user_views_compiler, short_select=args.short_select, short_io=args.short_io, short_vm=args.short_vm, direct_edges=args.direct_edges, short_vm_views_compiler=args.short_vm_views_compiler, slot_user_views_compiler=args.slot_user_views_compiler,
+                           short_views_compiler=args.short_views_compiler, short_file_ops=args.short_file_ops, short_user_views_compiler=args.short_user_views_compiler, short_select=args.short_select, short_io=args.short_io, short_vm=args.short_vm, direct_edges=args.direct_edges, short_vm_views_compiler=args.short_vm_views_compiler, slot_user_views_compiler=args.slot_user_views_compiler, slot_views_compiler=args.slot_views_compiler,
                            resource_phase=args.resource_phase, timer_compiler=args.timer_compiler,
                            descriptor_compiler=args.descriptor_compiler, admit_compiler=args.admit_compiler,
                            snapshot_copy=args.snapshot_copy, snapshot_direct=args.snapshot_direct,

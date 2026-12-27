@@ -1985,9 +1985,13 @@ def controls(args):
                     self.assertTrue(commands)
                     for path in commands:
                         argv = guest.strict_json(path.read_bytes())
+                        shift = 4 if (
+                            "slots" in report.get("short_select", {}) and "slots" not in report["short_views"]
+                            and "slots" not in report.get("short_file_ops", {})) else 0
+                        self.assertEqual(self.symbols["_direct_edges_shift"], shift)
                         special = self.symbols.get("_short_pair_resume") and path.parent.name in (
                             board + "-exit", board + "-" + guest.RESUME)
-                        rate = 6 if special else 0
+                        rate = 6 if special else shift
                         if ((path.parent.name == board + "-dynamic" and self.symbols.get("_names_dynamic_clock")) or
                                 (path.parent.name == board + "-ud2" and self.symbols.get("_shutdown_fault_clock")) or
                                 (path.parent.name == board + "-" + guest.MISSING and self.symbols.get("_slot_missing_clock"))):
@@ -2129,6 +2133,19 @@ def controls(args):
             images = [self.image, guest.elf((args.build / "guest.elf").read_bytes())]
             bridge.verify(args.build, images, report)
             selected = report["short_select"]
+            if "slots" in selected:
+                proof = selected["slots"]["assignment"]
+                self.assertGreater(proof["largest_before"], proof["largest_after"])
+                for field in proof:
+                    changed = deepcopy(report)
+                    changed["short_select"]["slots"]["assignment"][field] = None
+                    with self.subTest(field=field), self.assertRaises(ValueError):
+                        bridge.verify(args.build, images, changed)
+                for field in selected["slots"]:
+                    changed = deepcopy(report)
+                    changed["short_select"]["slots"][field] = None
+                    with self.subTest(section=field), self.assertRaises(ValueError):
+                        bridge.verify(args.build, images, changed)
             for key in ("short_views", "short_select"):
                 changed = deepcopy(report)
                 del changed[key]
@@ -2276,7 +2293,7 @@ def controls(args):
                     resume = guest.strict_json((args.output / (board + "-" + guest.RESUME) / "command.json").read_bytes())
                     self.assertEqual(resume[resume.index("-icount") + 1], f"shift={shift},align=off,sleep=on")
                 if s.get("_direct_edges_clock"):
-                    shift = s.get("_names_dynamic_clock", 0)
+                    shift = s.get("_names_dynamic_clock", s["_direct_edges_shift"])
                 self.assertEqual(command[command.index("-icount") + 1], f"shift={shift},align=off,sleep=on")
             import disk_init_block12 as blocks
             report = guest.strict_json((args.build / "report.json").read_bytes())

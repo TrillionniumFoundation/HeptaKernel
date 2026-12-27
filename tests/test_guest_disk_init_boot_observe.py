@@ -1827,11 +1827,11 @@ def command(qemu, board, kernel, folder, symbols, fd, case=None):
         if symbols.get("_direct_edges_clock") and case != REGISTER_FAULT:
             # Keep both boards at one fixed rate. Otherwise the PC can
             # refill its budget between recording and executing a block.
-            shift = symbols.get("_names_dynamic_clock", 0) if case == "dynamic" else 0
+            shift = symbols.get("_names_dynamic_clock", symbols["_direct_edges_shift"]) if case == "dynamic" else symbols["_direct_edges_shift"]
             if case == "ud2":
-                shift = symbols.get("_shutdown_fault_clock", 0)
+                shift = symbols.get("_shutdown_fault_clock", symbols["_direct_edges_shift"])
             if case == MISSING:
-                shift = symbols.get("_slot_missing_clock", 0)
+                shift = symbols.get("_slot_missing_clock", symbols["_direct_edges_shift"])
         if case in (RESUME, "exit") and symbols.get("_short_pair_resume"):
             # The PC and Q35 refill at different execution boundaries at
             # shifts five and four. Preserve every observed row on both.
@@ -3245,6 +3245,12 @@ def checked_symbols(build):
     if ("direct_edges" in report.get("short_views", {}) and "short_vm" in report and
             "short_io" in report and "short_select" in report):
         symbols["_direct_edges_clock"] = True
+        require("_direct_edges_shift" not in symbols, "reserved direct edge clock rate")
+        # The block-local select bridge can exhaust a PC budget at
+        # 0x21ed80 at shift zero. Keep every raw row on both boards.
+        symbols["_direct_edges_shift"] = 4 if (
+            "slots" in report["short_select"] and "slots" not in report["short_views"]
+            and "slots" not in report.get("short_file_ops", {})) else 0
         if report.get("file_operations", {}).get("profile") == "socket_names":
             symbols["_names_dynamic_clock"] = 5
         if report.get("file_operations", {}).get("profile") == "socket_shutdown" and "slots" not in report.get("short_user_views", {}):
