@@ -1,0 +1,142 @@
+  legacy:bool = bool.or(a,b)
+  with_mask:bool = call(n) {"function":"epwait_call"}
+  selected:bool = bool.or(legacy,with_mask)
+  ret(selected)
+end
+
+  with_mask:bool = call(epn) {"function":"epwait_call"}
+  branch with_mask signal_wait(epu,epc,epn) regular(epu,epc,epn)
+block signal_wait(sw_u:mutbuf,sw_c:mutbuf,sw_n:u64)
+  result_mask:u64 = call(sw_u,sw_c,sw_n) {"function":"epwait_apply"}
+  ret(result_mask)
+block regular(u:mutbuf,c:mutbuf,n:u64)
+
+fn epwait_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  wait:u64 = const() {"value":281}
+  wait2:u64 = const() {"value":441}
+  a:bool = compare.eq(n,wait)
+  b:bool = compare.eq(n,wait2)
+  selected:bool = bool.or(a,b)
+  ret(selected)
+end
+fn epwait_apply(u:mutbuf,c:mutbuf,n:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64)
+  r10:usize = const() {"value":79200}
+  arg:u64 = call(c,r10) {"function":"uc_frame_read_frame"}
+  wait:u64 = const() {"value":281}
+  ms:bool = compare.eq(n,wait)
+  duration:u64 = call(u,arg,ms) {"function":"epwait_timeout"}
+  one:u64 = const() {"value":1}
+  valid:bool = compare.le(duration,one)
+  branch valid mask(u,c,duration) failed(duration)
+block mask(mu:mutbuf,mc:mutbuf,mt:u64)
+  r8:usize = const() {"value":79184}
+  r9:usize = const() {"value":79192}
+  address:u64 = call(mc,r8) {"function":"uc_frame_read_frame"}
+  size:u64 = call(mc,r9) {"function":"uc_frame_read_frame"}
+  status:u64 = call(mu,mc,address,size) {"function":"epwait_mask"}
+  zero:u64 = const() {"value":0}
+  ok:bool = compare.eq(status,zero)
+  branch ok wait(mu,mc,mt) failed(status)
+block wait(wu:mutbuf,wc:mutbuf,wt:u64)
+  rdi:usize = const() {"value":79160}
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  a:u64 = call(wc,rdi) {"function":"uc_frame_read_frame"}
+  ptr:u64 = call(wc,rsi) {"function":"uc_frame_read_frame"}
+  d:u64 = call(wc,rdx) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  epfd:u64 = bit.and(a,low)
+  maximum:u64 = bit.and(d,low)
+  inode:u64 = call(wc,epfd) {"function":"seal_inode"}
+  marker:u64 = call(wc,inode) {"function":"event_tag"}
+  poll:bool = call(marker) {"function":"epoll_marker"}
+  answer:u64 = call(wu,wc,ptr,maximum,wt,inode,poll) {"function":"epoll_wait"}
+  ret(answer)
+block failed(error:u64)
+  ret(error)
+end
+fn epwait_timeout(u:mutbuf,arg:u64,ms:bool) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,arg:u64,ms:bool)
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(arg,zero)
+  low:u64 = const() {"value":4294967295}
+  word:u64 = bit.and(arg,low)
+  one:u64 = const() {"value":1}
+  first:u64 = select(ms,word,one)
+  quick:bool = bool.or(ms,empty)
+  branch quick finish(first) span(u,arg)
+block span(su:mutbuf,sa:u64)
+  base:u64 = const() {"value":6291456}
+  last:u64 = const() {"value":4080}
+  offset:u64 = int.sub.wrap(sa,base)
+  mapped:bool = compare.le(offset,last)
+  pos:usize = int.cast(offset) {"mode":"wrap"}
+  branch mapped read(su,pos) fault()
+block read(ru:mutbuf,rp:usize)
+  bytes:usize = const() {"value":8}
+  at:usize = int.add.wrap(rp,bytes)
+  sec:u64 = call(ru,rp) {"function":"uc_frame_read_frame"}
+  nsec:u64 = call(ru,at) {"function":"uc_frame_read_frame"}
+  sign:u64 = const() {"value":9223372036854775808}
+  billion:u64 = const() {"value":1000000000}
+  positive:bool = compare.lt(sec,sign)
+  bounded:bool = compare.lt(nsec,billion)
+  valid:bool = bool.and(positive,bounded)
+  bits:u64 = bit.or(sec,nsec)
+  branch valid finish(bits) invalid()
+block finish(value:u64)
+  none:u64 = const() {"value":0}
+  nonzero:bool = compare.ne(value,none)
+  future:u64 = const() {"value":1}
+  duration:u64 = select(nonzero,future,none)
+  ret(duration)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
+fn epwait_mask(u:mutbuf,c:mutbuf,ptr:u64,size:u64) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,ptr:u64,size:u64)
+  zero:u64 = const() {"value":0}
+  absent:bool = compare.eq(ptr,zero)
+  eight:u64 = const() {"value":8}
+  exact:bool = compare.eq(size,eight)
+  branch absent done() check(u,c,ptr,exact)
+block check(cu:mutbuf,cc:mutbuf,cp:u64,ce:bool)
+  branch ce span(cu,cc,cp) invalid()
+block span(su:mutbuf,sc:mutbuf,sp:u64)
+  base:u64 = const() {"value":6291456}
+  last:u64 = const() {"value":4088}
+  offset:u64 = int.sub.wrap(sp,base)
+  mapped:bool = compare.le(offset,last)
+  pos:usize = int.cast(offset) {"mode":"wrap"}
+  branch mapped read(su,sc,pos) fault()
+block read(ru:mutbuf,rc:mutbuf,rp:usize)
+  mask:u64 = call(ru,rp) {"function":"uc_frame_read_frame"}
+  allowed:u64 = const() {"value":18446744073709289215}
+  blocked:u64 = bit.and(mask,allowed)
+  shared:usize = const() {"value":119576}
+  local:usize = const() {"value":119584}
+  group:u64 = call(rc,shared) {"function":"uc_frame_read_frame"}
+  thread:u64 = call(rc,local) {"function":"uc_frame_read_frame"}
+  pending:u64 = bit.or(group,thread)
+  retained:u64 = bit.and(pending,blocked)
+  safe:bool = compare.eq(retained,pending)
+  branch safe done() unsupported()
+block done()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block unsupported()
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  ret(eopnotsupp)
+end
