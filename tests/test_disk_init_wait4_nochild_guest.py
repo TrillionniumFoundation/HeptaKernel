@@ -28,6 +28,7 @@ if sys.flags.optimize or not __debug__:
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 import build_disk_init_wait4_nochild_runtime as image_owner
+import disk_init_wait4_nochild_guest_sources as guest_sources
 require,same,identity,sha=image_owner.require,image_owner.same,image_owner.identity,image_owner.sha
 SCHEMA='heptakernel.disk-init-wait4-nochild-default102-guest.v1'
 PINS=ROOT/'compatibility/disk-init-wait4-nochild-guest-source-pins.json'
@@ -142,11 +143,15 @@ def image_view(report,path):
         source_report_is_unchanged_original101=False)
 
 
-def source_binding(image,modules):
+def source_binding(image,modules,domains=None):
     pins=json.loads(PINS.read_bytes());require(pins['commit']=='0956416dfd9789696ed1ccac06ba23f29cd96f2f',
                                             'Original guest source cohort differs')
     result=dict(image['source_inputs'])
-    for module in tuple(sys.modules.values()):
+    if domains is not None:
+        domains.verify()
+        for rows in (domains.baseline_inputs,domains.observer_inputs,domains.adapter_inputs):
+            result.update((row['path'],row) for row in rows.values())
+    for module in (() if domains is not None else tuple(sys.modules.values())):
         filename=getattr(module,'__file__',None)
         if not filename:continue
         path=Path(filename).resolve()
@@ -162,7 +167,8 @@ def source_binding(image,modules):
         elif str(path) in image['source_inputs']:
             same(identity(path),image['source_inputs'][str(path)],'Retained default source differs')
         else:
-            require('wait4_nochild' in name,'Unpinned original observer import: '+name)
+            require('wait4_nochild' in name or name in guest_sources.ADAPTERS,
+                    'Unpinned original observer import: '+name)
         result[str(path)]=identity(path)
     for path in (Path(__file__).resolve(),PINS,support.disk.USER_PROGRAM_TEMPLATE):result[str(path)]=identity(path)
     derivations={name:dict(module=identity(module.__file__),
@@ -357,7 +363,11 @@ def artifact_manifest(output):
 
 
 def run(args):
-    output=args.output.resolve();output.mkdir(parents=True,exist_ok=False)
+    output=args.output.resolve()
+    observer=(getattr(args,'observer_repository',None) or
+              output.with_name(output.name+'-observer-repository')).resolve()
+    guest_sources.admit(args.image_report,output,observer)
+    output.mkdir(parents=True,exist_ok=False);domains=None
     report=dict(schema=SCHEMA,status='FAIL',output=str(output),results=[],commands=[],guest_cases_started=0,guest_boots_started=0,
         guest_boots_completed=0,actual_syscalls=0,completed_returns=0,actual_wait4_syscalls=0,
         actual_component_host_calls=0,hia_compiler_invocations=0,default_runtime_integrated=False,
@@ -366,9 +376,17 @@ def run(args):
     save=lambda:support.write_json(output/'report.json',report)
     try:
         image_raw=args.image_report.read_bytes();image=json.loads(image_raw)
-        report['image_readback']=image_owner.verify(image);built=image_view(image,args.image_report)
+        verified=guest_sources.verify_image(args.image_report,output/'image-verifier')
+        report['image_readback']=verified['readback'];report['image_readback_execution']=verified
+        built=image_view(image,args.image_report)
         require(args.image_report.read_bytes()==image_raw,'New image report changed during readback')
+        domains,prepared=guest_sources.prepare(args.image_report,output,observer)
+        image_owner.write_json(output/'observer-source-receipt.json',prepared)
+        report['observer_repository']=str(observer)
+        report['observer_source_receipt']=identity(output/'observer-source-receipt.json')
+        domains.install()
         modules=import_observers();report['image_view']=built;report['image_report']=identity(args.image_report)
+        report['original_open_profile']=guest_sources.original_open_profile(domains)
         report['tool_binding']=tools_binding(args.tool_qualification,args.qemu,args.qemu_binary)
         selected_tools=qualified_guest_environment(image,report['tool_binding'])
         os.environ.update(selected_tools['environment']);host_tools=selected_tools['host_tools']
@@ -376,10 +394,9 @@ def run(args):
         report.update(host_tools=host_tools,guest_tool_environment=selected_tools['environment'],
                       guest_executable_bindings=selected_tools['executables'])
         report['guest_observer_derivation']=guest_author.check()
-        sources,derivations=source_binding(image,modules);report.update(source_inputs=sources,retained_observers=derivations)
+        sources,derivations=source_binding(image,modules,domains);report.update(source_inputs=sources,retained_observers=derivations)
         for filename,row in sources.items():
-            p=Path(filename);relative=(Path('candidate')/p.relative_to(ROOT) if p.is_relative_to(ROOT)
-                                      else Path('original')/p.relative_to(image_owner.BASELINE_ROOT))
+            relative=guest_sources.capture_path(image,filename,observer)
             destination=output/'inputs'/relative;destination.parent.mkdir(parents=True,exist_ok=True)
             destination.write_bytes(image_owner.read_receipt(row))
         version=image_owner.run(output,'qemu-version',[host_tools['python3']['path'],'-I','-S','-B',args.qemu,'--version'],report['commands'])
@@ -423,6 +440,9 @@ def run(args):
         active_guest_environment(image,report['tool_binding'],selected_tools)
         same(identity(args.image_report),report['image_report'],'Qualified image report changed during guest campaign')
         for key in ('linked','image'):image_owner.read_receipt(image[key])
+        same(guest_sources.original_open_profile(domains),report['original_open_profile'],
+             'Original open-profile bindings changed during guests')
+        report['actual_observer_imports']=domains.verify()
         report.update(status='PASS',wait4_linux_return_counts=dict(counters),actual_syscall_numbers=dict(numbers),
             new_wait4_guest_boots=7,retained_regression_guest_boots=34,one_new_image_for_all_guests=True,
             complete_sources_and_tools_reread=True,all_observed_guests_bound_to_new_102_image=True)
@@ -431,6 +451,7 @@ def run(args):
     except BaseException as error:
         report['error']=repr(error);raise
     finally:
+        if domains is not None:domains.uninstall()
         # A case can fail after an actual completed QEMU stop/dump/quit. Keep
         # that execution count even when its functional observer rejects it.
         completed_machines=[]
@@ -454,19 +475,30 @@ def verify_saved(path,review_output):
     path=Path(path).resolve();before=path.read_bytes();report=json.loads(before)
     require(report['schema']==SCHEMA and report['status']=='PASS','Expected a completed102 guest campaign')
     original_output=Path(report['output']);require(original_output==path.parent,'Saved guest output differs')
-    review_output=Path(review_output).resolve();review_output.mkdir(parents=True,exist_ok=False)
+    review_output=Path(review_output).resolve();observer=Path(report['observer_repository'])
+    guest_sources.sources.execution_output(review_output,{'original guest evidence':original_output})
+    guest_sources.admit(report['image_report']['path'],review_output,observer)
+    review_output.mkdir(parents=True,exist_ok=False);domains=None
     result=dict(schema='heptakernel.disk-init-wait4-nochild-guest-readback.v1',status='FAIL',
                 report=identity(path),new_guest_boots=0,new_component_calls=0,new_hia_compiles=0,results=[])
     try:
         image=json.loads(image_owner.read_receipt(report['image_report']))
-        result['image_readback']=image_owner.verify(image);modules=import_observers()
+        verified=guest_sources.verify_image(report['image_report']['path'],review_output/'image-verifier')
+        result['image_readback']=verified['readback'];result['image_readback_execution']=verified
+        domains,prepared=guest_sources.prepare(report['image_report']['path'],review_output,observer,create=False)
+        original_preparation=json.loads(image_owner.read_receipt(report['observer_source_receipt']))
+        for key,value in prepared.items():
+            if key!='created_files':same(value,original_preparation[key],'Saved guest observer source closure differs: '+key)
+        domains.install();modules=import_observers()
+        same(guest_sources.original_open_profile(domains),report['original_open_profile'],
+             'Saved original open-profile bindings changed')
         built=report['image_view'];expected_view=image_view(image,report['image_report']['path'])
         for key,value in expected_view.items():
             if key!='image_frozen_monotonic_ns':same(built[key],value,'Saved new-image observer view differs: '+key)
         require(type(built['image_frozen_monotonic_ns']) is int and
                 built['image_frozen_monotonic_ns']<report['all_inputs_frozen_monotonic_ns'],
                 'Image/observer freeze order differs')
-        sources,derivations=source_binding(image,modules)
+        sources,derivations=source_binding(image,modules,domains)
         same(sources,report['source_inputs'],'Complete original/new guest source closure differs')
         same(derivations,report['retained_observers'],'Original per-case observer source changed')
         same(guest_author.check(),report['guest_observer_derivation'],'Full original observer inverse changed')
@@ -479,8 +511,7 @@ def verify_saved(path,review_output):
         same(selected_tools['executables'],report['guest_executable_bindings'],
              'Saved guest executable selection differs')
         for filename,row in sources.items():
-            p=Path(filename);relative=(Path('candidate')/p.relative_to(ROOT) if p.is_relative_to(ROOT)
-                                      else Path('original')/p.relative_to(image_owner.BASELINE_ROOT))
+            relative=guest_sources.capture_path(image,filename,observer)
             same((original_output/'inputs'/relative).read_bytes(),image_owner.read_receipt(row),'Captured guest source differs')
         same(artifact_manifest(original_output),report['artifact_manifest'],'Whole saved guest artifact manifest differs')
         require(report['actual_component_host_calls']==report['hia_compiler_invocations']==0 and
@@ -545,18 +576,23 @@ def verify_saved(path,review_output):
         same(dict(numbers),report['actual_syscall_numbers'],'Saved syscall number inventory differs')
         same(dict(errors),report['wait4_linux_return_counts'],'Saved Linux result counts differ')
         same(artifact_manifest(original_output),report['artifact_manifest'],'Source guest evidence changed during readback')
+        same(domains.verify(),report['actual_observer_imports'],'Actual original observer imports changed')
+        same(guest_sources.original_open_profile(domains),report['original_open_profile'],
+             'Original open-profile bindings changed during readback')
         require(path.read_bytes()==before,'Saved guest report changed during readback')
         result.update(status='READBACK_PASS',observed_guest_boots=41,observed_actual_syscalls=syscalls,
             observed_completed_returns=returns,observed_actual_wait4_syscalls=wait4_calls,
             full_root_source_evidence_unchanged=True,original_observers_and_models_unchanged=True)
     except BaseException as error:result['error']=repr(error);raise
-    finally:image_owner.write_json(review_output/'report.json',result)
+    finally:
+        if domains is not None:domains.uninstall()
+        image_owner.write_json(review_output/'report.json',result)
     return result
 
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    for name in ('image-report','qemu','qemu-binary','tool-qualification','output'):
+    for name in ('image-report','qemu','qemu-binary','tool-qualification','output','observer-repository'):
         p.add_argument('--'+name,type=Path)
     p.add_argument('--verify-report',type=Path)
     args=p.parse_args()
@@ -564,7 +600,8 @@ def main():
         if isinstance(value,Path):setattr(args,name,value.resolve())
     if args.verify_report:
         require(args.output is not None and all(getattr(args,key) is None for key in
-                ('image_report','qemu','qemu_binary','tool_qualification')),'Readback requires only saved report and new output')
+                ('image_report','qemu','qemu_binary','tool_qualification','observer_repository')),
+                'Readback requires only saved report and new output')
         result=verify_saved(args.verify_report,args.output)
         print(json.dumps({key:result[key] for key in ('status','observed_guest_boots','observed_actual_syscalls',
             'observed_actual_wait4_syscalls','new_guest_boots')},sort_keys=True));return

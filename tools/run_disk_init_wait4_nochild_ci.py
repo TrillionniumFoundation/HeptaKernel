@@ -45,6 +45,7 @@ SOURCE_CHECKS = (
     'tests/test_disk_init_wait4_nochild_frame.py',
     'tests/test_disk_init_wait4_nochild_integration_sources.py',
     'tests/test_disk_init_wait4_nochild_guest_journal.py',
+    'tests/test_disk_init_wait4_nochild_guest_sources.py',
     'tests/test_disk_init_wait4_nochild_routing.py',
     'tests/test_disk_init_wait4_nochild_tool_environment.py',
     'tests/test_disk_init_wait4_nochild_tool_qualification.py',
@@ -235,6 +236,9 @@ def run(args):
             ROOT / 'tools/runtime_build_processes.py', ROOT / 'tools/bootstrap_hia_kernel.py',
             ROOT / 'tools/archive_qualified_qemu.py', ROOT / 'tools/qualify_disk_init_wait4_nochild_tools.py',
             ROOT / 'tests/test_disk_init_wait4_nochild_ci.py',
+            ROOT / 'tests/disk_init_wait4_nochild_guest_sources.py',
+            ROOT / 'tests/disk_init_wait4_owned_caller_support.py',
+            ROOT / 'tools/run_disk_init_wait4_owned_callers.py',
             *(ROOT / name for name in GUEST_FIXTURES),
             *(ROOT / name for name in SOURCE_CHECKS),
             *(ROOT / 'compatibility' / name for name in common.LOCKS.values())}
