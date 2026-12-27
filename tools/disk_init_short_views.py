@@ -44,11 +44,12 @@ def encoding(raw):
     return "unchanged", raw
 
 
-def compare(old, new):
+def compare(old, new, *, abi=".hia.abi"):
     """Require one-to-one complete disassembly and the same symbolic target graph."""
     before, after = frames.elf(old), frames.elf(new)
     sections = before["sections"]
-    require(tuple(sections) == tuple(after["sections"]), "short views changed object sections")
+    require(abi in (".hia.abi", ".hia.uabi") and abi in sections and
+            tuple(sections) == tuple(after["sections"]), "short views changed object sections")
     for name, item in sections.items():
         other = after["sections"][name]
         for key in item:
@@ -99,7 +100,7 @@ def compare(old, new):
     require(len(a) - len(b) == 3 * (counts["disp8"] + counts["sign_extend"]) + 5 * counts["zero_extend"],
             "short view byte accounting")
     return dict(**counts, instructions=len(original), relocations=len(calls),
-                text_before=len(a), text_after=len(b), abi_sha256=sha(sections[".hia.abi"]["data"]))
+                text_before=len(a), text_after=len(b), abi_sha256=sha(sections[abi]["data"]))
 
 
 def records(edge_count):
