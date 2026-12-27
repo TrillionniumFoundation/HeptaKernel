@@ -1,0 +1,231 @@
+  vector_advice:bool = call(n) {"function":"process_advice_call"}
+  before_vector_advice:bool = bool.or(ordinary,delegated)
+  claim:bool = bool.or(before_vector_advice,vector_advice)
+  branch process tasks(du,dc,dn) advice_test(du,dc,dn)
+block advice_test(adv_u:mutbuf,adv_c:mutbuf,adv_n:u64)
+  advice_request:bool = call(adv_n) {"function":"process_advice_call"}
+  branch advice_request advice(adv_u,adv_c) previous_call(adv_u,adv_c,adv_n)
+block advice(adv_user:mutbuf,adv_ctx:mutbuf)
+  advice_rc:u64 = call(adv_user,adv_ctx) {"function":"process_advice"}
+  ret(advice_rc)
+fn process_advice_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  number:u64 = const() {"value":440}
+  selected:bool = compare.eq(n,number)
+  ret(selected)
+end
+fn process_advice(u:mutbuf,c:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf)
+  r8:usize = const() {"value":79184}
+  rdx:usize = const() {"value":79176}
+  raw:u64 = call(c,r8) {"function":"uc_frame_read_frame"}
+  bound:u64 = const() {"value":4294967295}
+  flags:u64 = bit.and(raw,bound)
+  count:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  max:u64 = const() {"value":1024}
+  acceptable:bool = compare.le(count,max)
+  zero:u64 = const() {"value":0}
+  plain:bool = compare.eq(flags,zero)
+  ok:bool = bool.and(acceptable,plain)
+  branch ok span(u,c,count) invalid()
+block span(su:mutbuf,sc:mutbuf,sn:u64)
+  rsi:usize = const() {"value":79168}
+  ptr:u64 = call(sc,rsi) {"function":"uc_frame_read_frame"}
+  base:u64 = const() {"value":6291456}
+  page:u64 = const() {"value":4096}
+  width:u64 = const() {"value":16}
+  none:u64 = const() {"value":0}
+  offset:u64 = int.sub.wrap(ptr,base)
+  in_page:bool = compare.lt(offset,page)
+  bytes:u64 = int.mul.wrap(sn,width)
+  room:u64 = int.sub.wrap(page,offset)
+  fits:bool = compare.le(bytes,room)
+  mapped:bool = bool.and(in_page,fits)
+  empty:bool = compare.eq(sn,none)
+  readable:bool = bool.or(mapped,empty)
+  pos:usize = int.cast(offset) {"mode":"wrap"}
+  branch readable scan(su,sc,sn,pos) fault()
+block scan(vu:mutbuf,vc:mutbuf,vn:u64,vp:usize)
+  total:u64 = call(vu,vp,vn) {"function":"advice_import"}
+  limit:u64 = const() {"value":9223372036854775808}
+  accepted:bool = compare.lt(total,limit)
+  branch accepted target(vu,vc,vp,total) done(total)
+block target(tu:mutbuf,tc:mutbuf,tp:usize,tt:u64)
+  rdi:usize = const() {"value":79160}
+  r10:usize = const() {"value":79200}
+  first:u64 = call(tc,rdi) {"function":"uc_frame_read_frame"}
+  fourth:u64 = call(tc,r10) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  pidfd:u64 = bit.and(first,low)
+  mode:u64 = bit.and(fourth,low)
+  self:u64 = const() {"value":4294957296}
+  leader:u64 = const() {"value":4294957295}
+  task:bool = compare.eq(pidfd,self)
+  group:bool = compare.eq(pidfd,leader)
+  same:bool = bool.or(task,group)
+  branch same action(tu,tc,tp,tt,mode) badfd()
+block action(au:mutbuf,ac:mutbuf,ap:usize,at:u64,am:u64)
+  three:u64 = const() {"value":3}
+  four:u64 = const() {"value":4}
+  read:u64 = const() {"value":22}
+  write:u64 = const() {"value":23}
+  locked:u64 = const() {"value":24}
+  need:bool = compare.eq(am,three)
+  fetch:bool = compare.eq(am,read)
+  store:bool = compare.eq(am,write)
+  populate:bool = bool.or(fetch,store)
+  warm:bool = bool.or(need,populate)
+  discard:bool = compare.eq(am,four)
+  force:bool = compare.eq(am,locked)
+  clear:bool = bool.or(discard,force)
+  supported:bool = bool.or(warm,clear)
+  branch supported prepare(au,ac,ap,at,clear,discard) reject(am)
+block reject(kind:u64)
+  max_std:u64 = const() {"value":25}
+  eight:u64 = const() {"value":8}
+  last:u64 = const() {"value":4}
+  special:u64 = const() {"value":100}
+  three_more:u64 = const() {"value":3}
+  ordinary:bool = compare.le(kind,last)
+  ext_low:bool = compare.le(eight,kind)
+  ext_high:bool = compare.le(kind,max_std)
+  ext:bool = bool.and(ext_low,ext_high)
+  delta:u64 = int.sub.wrap(kind,special)
+  specific:bool = compare.le(delta,three_more)
+  others:bool = bool.or(ordinary,ext)
+  known:bool = bool.or(others,specific)
+  branch known unsupported() invalid()
+block prepare(pu:mutbuf,pc:mutbuf,pp:usize,pt:u64,px:bool,pd:bool)
+  field:usize = const() {"value":122728}
+  lock:u64 = call(pc,field) {"function":"uc_frame_read_frame"}
+  nil:u64 = const() {"value":0}
+  check:u64 = select(pd,lock,nil)
+  result:u64 = call(pu,pp,pt,check) {"function":"advice_walk"}
+  prefix:bool = compare.le(result,pt)
+  changed:bool = compare.lt(nil,result)
+  success:bool = bool.and(changed,prefix)
+  apply:bool = bool.and(px,success)
+  branch apply erase(pu,result) done(result)
+block erase(eu:mutbuf,er:u64)
+  first_byte:usize = const() {"value":0}
+  size:usize = const() {"value":4096}
+  cleared:u64 = call(eu,first_byte,size) {"function":"dir_clear"}
+  jump done(er)
+block done(value:u64)
+  ret(value)
+block badfd()
+  ebadf:u64 = const() {"value":18446744073709551607}
+  ret(ebadf)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block unsupported()
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  ret(eopnotsupp)
+end
+fn advice_import(u:mutbuf,pos:usize,n:u64) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,pos:usize,n:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(u,pos,n,zero)
+block loop(lu:mutbuf,lp:usize,ln:u64,lt:u64)
+  none:u64 = const() {"value":0}
+  empty:bool = compare.eq(ln,none)
+  branch empty done(lt) inspect(lu,lp,ln,lt)
+block inspect(iu:mutbuf,ip:usize,in_count:u64,it:u64)
+  word:usize = const() {"value":8}
+  at:usize = int.add.wrap(ip,word)
+  addr:u64 = call(iu,ip) {"function":"uc_frame_read_frame"}
+  len:u64 = call(iu,at) {"function":"uc_frame_read_frame"}
+  sign:u64 = const() {"value":9223372036854775808}
+  positive:bool = compare.lt(len,sign)
+  limit:u64 = const() {"value":140737488355328}
+  available:u64 = int.sub.wrap(limit,addr)
+  user:bool = compare.lt(addr,limit)
+  within:bool = compare.le(len,available)
+  valid:bool = bool.and(user,within)
+  one:u64 = const() {"value":1}
+  remaining:u64 = int.sub.wrap(in_count,one)
+  next:usize = int.add.wrap(at,word)
+  total:u64 = int.add.wrap(it,len)
+  branch positive check(iu,next,remaining,total,valid) invalid()
+block check(cu:mutbuf,cp:usize,cn:u64,ct:u64,cv:bool)
+  branch cv loop(cu,cp,cn,ct) fault()
+block done(result:u64)
+  ret(result)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
+fn advice_walk(u:mutbuf,pos:usize,total:u64,locked:u64) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,pos:usize,total:u64,locked:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(u,pos,total,locked,zero)
+block loop(lu:mutbuf,lp:usize,lt:u64,ll:u64,lr:u64)
+  finished:bool = compare.eq(lt,lr)
+  branch finished done(lr) check(lu,lp,lt,ll,lr)
+block check(cu:mutbuf,cp:usize,ct:u64,cl:u64,cr:u64)
+  word:usize = const() {"value":8}
+  at:usize = int.add.wrap(cp,word)
+  addr:u64 = call(cu,cp) {"function":"uc_frame_read_frame"}
+  len:u64 = call(cu,at) {"function":"uc_frame_read_frame"}
+  ok:u64 = call(addr,len,cl) {"function":"advice_segment"}
+  none:u64 = const() {"value":0}
+  valid:bool = compare.eq(ok,none)
+  first:bool = compare.eq(cr,none)
+  stop:u64 = select(first,ok,cr)
+  next:usize = int.add.wrap(at,word)
+  amount:u64 = int.add.wrap(cr,len)
+  branch valid loop(cu,next,ct,cl,amount) done(stop)
+block done(value:u64)
+  ret(value)
+end
+fn advice_segment(addr:u64,len:u64,locked:u64) -> (u64) effects() entry(start)
+block start(addr:u64,len:u64,locked:u64)
+  mask:u64 = const() {"value":4095}
+  offset:u64 = bit.and(addr,mask)
+  zero:u64 = const() {"value":0}
+  aligned:bool = compare.eq(offset,zero)
+  empty:bool = compare.eq(len,zero)
+  branch aligned inspect(addr,len,locked,empty) invalid()
+block inspect(ia:u64,il:u64,ik:u64,ie:bool)
+  branch ie success() target(ia,il,ik)
+block target(ta:u64,tl:u64,tk:u64)
+  base:u64 = const() {"value":6291456}
+  page:u64 = const() {"value":4096}
+  hole:bool = compare.lt(ta,base)
+  owned:bool = compare.eq(ta,base)
+  fits:bool = compare.le(tl,page)
+  mapped:bool = bool.and(owned,fits)
+  branch hole missing() check(tk,mapped)
+block check(ck:u64,cm:bool)
+  branch cm guard(ck) unsupported()
+block guard(gk:u64)
+  maximum:u64 = const() {"value":2}
+  none:u64 = const() {"value":0}
+  healthy:bool = compare.le(gk,maximum)
+  available:bool = compare.eq(gk,none)
+  branch healthy decide(available) corrupt()
+block decide(free:bool)
+  branch free success() invalid()
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block missing()
+  enomem:u64 = const() {"value":18446744073709551604}
+  ret(enomem)
+block unsupported()
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  ret(eopnotsupp)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
