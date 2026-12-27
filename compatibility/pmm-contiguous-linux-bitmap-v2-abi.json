@@ -1,0 +1,65 @@
+{
+  "default_runtime_integrated": false,
+  "export": {
+    "effects": [
+      "read",
+      "write",
+      "trap"
+    ],
+    "name": "pmm_contiguous",
+    "parameters": [
+      "request:readbuf",
+      "reply:mutbuf",
+      "state:mutbuf"
+    ],
+    "result": "u32"
+  },
+  "full_linux_acceptance": "HOLD",
+  "generator": "tools/author_linux_bitmap_zero_area_v1.py",
+  "guest_execution": false,
+  "inherited_oracle": {
+    "path": "tests/test_pmm_contiguous.py",
+    "sha256": "1b207c5191afbfcd450f1af76e9c0aef4460286cd078eb640e5b1d90345a50de"
+  },
+  "inherited_source": {
+    "path": "src/pmm_contiguous.hepta",
+    "sha256": "6b4159b9f6b2716b9c04745be32fd3f22e81ef14195dd2e504be9c4dcbd0936d"
+  },
+  "limitations": [
+    "The old source has a free-count bitmap, not per-page reference counts; no new reference counting is claimed.",
+    "The native harness manipulates resident descriptor bytes only; no physical page allocation, unmapping, recycling or guest execution occurs.",
+    "Requires the same exclusive serialized state ownership as the original component.",
+    "Source-level caller adoption is qualified here; default kernel object graph adoption requires a separate image binding."
+  ],
+  "linux_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "linux_source_lock": "compatibility/native-linux-bitmap-zero-area-v1-linux-source-lock.json",
+  "mapping": {
+    "align_mask": "validated power-of-two alignment minus one",
+    "align_offset": "validated physical base >>12",
+    "map": "state bytes beginning at offset64",
+    "nr": "requested contiguous page count",
+    "size": "validated pages",
+    "start": "validated reserved prefix"
+  },
+  "ordinary_user_mode_only": true,
+  "original_abi_preserved": {
+    "maximum_pages": 65536,
+    "reply_bytes": 24,
+    "request_bytes": 32,
+    "state_header_bytes": 64,
+    "statuses": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ]
+  },
+  "replacement": "Only claim search blocks are replaced by the shared template. Request/reply/state representation, status precedence, metadata/full-bitmap validation, claim publication and whole-range release validation remain inherited.",
+  "schema": "heptakernel.pmm-contiguous-linux-bitmap-v2-abi.v1",
+  "source": "src/pmm_contiguous_linux_bitmap_v2.hepta",
+  "source_sha256": "a7449e65a13ae432997523863804a63f5d0e461ecd362a594eae4ca71eddf32c"
+}

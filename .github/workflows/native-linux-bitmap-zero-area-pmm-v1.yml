@@ -1,0 +1,59 @@
+name: Native HIA bitmap and contiguous PMM
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/native-linux-bitmap-zero-area-pmm-v1.yml
+      - src/linux_bitmap_zero_area_v1.hepta
+      - src/pmm_contiguous*.hepta
+      - tests/*linux_bitmap_zero_area_v1*.py
+      - tests/*pmm_contiguous*.py
+      - tools/author_linux_bitmap_zero_area_v1.py
+      - tools/linux_bitmap_zero_area_v1.mk
+      - compatibility/*linux-bitmap-zero-area*.json
+      - compatibility/pmm-contiguous-linux-bitmap-v2-abi.json
+permissions:
+  contents: read
+concurrency:
+  group: native-linux-bitmap-zero-area-pmm-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            tests
+            tools
+            arch
+            compatibility
+            docs
+            .github
+            validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3
+      - name: Restore, compile and execute the complete component campaign
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence="$RUNNER_TEMP/hia-bitmap-pmm/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -p "$evidence"
+          git rev-parse HEAD > "$evidence/commit.txt"
+          args=(-f tools/linux_bitmap_zero_area_v1.mk "HIA_BITMAP_TOOLS=$evidence/tools" "HIA_BITMAP_OUTPUT=$evidence/native")
+          make "${args[@]}" test-linux-bitmap-zero-area-models 2>&1 | tee "$evidence/models.log"
+          make "${args[@]}" restore-linux-bitmap-tools 2>&1 | tee "$evidence/restore.log"
+          make "${args[@]}" test-native-linux-bitmap-zero-area 2>&1 | tee "$evidence/native.log"
+          make "${args[@]}" replay-native-linux-bitmap-zero-area 2>&1 | tee "$evidence/saved-replay.log"
+      - name: Retain native observations and failed attempts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-linux-bitmap-pmm-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-bitmap-pmm/${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7
