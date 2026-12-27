@@ -23,7 +23,7 @@ def refuse(fn, *args):
     raise AssertionError("short file operation mutation accepted")
 
 
-def exercise(base, compiler, directory):
+def exercise(base, compiler, directory, *, user_compiler=None):
     import test_disk_init_compat_matrix as matrix
     report = matrix.verify(base)
     image = base / "image"
@@ -44,6 +44,11 @@ def exercise(base, compiler, directory):
         (directory / f"{kind}-ops.hepta").write_bytes(source)
     group = ops.providers(directory, paths, compiler, info)
     require(group == paths[ops.START:ops.START+len(rows)], "wrong short provider slots")
+    if user_compiler is not None:
+        import disk_init_short_user_views as user
+        (directory / "task.hepta").write_bytes((image / "task.hepta").read_bytes())
+        user.provider(directory, paths, user_compiler, info)
+        group.append(paths[75])
     objects = []
     for name, expected in report["providers"].items():
         choices = [p for p in image.rglob(name) if p.name == name and digest(p) == expected]
@@ -54,19 +59,22 @@ def exercise(base, compiler, directory):
     run("ld", "-shared", "-Bsymbolic", "-z", "noexecstack", "-z", "defs", "-o", shared, *objects)
     host = elf(shared.read_bytes())
     mutated, saved, changed = 0, 0, 0
-    for i, path in enumerate(group):
+    for path in group:
+        slot = int(path.name.split("-", 1)[0])
         raw = path.read_bytes()
-        prior = old[ops.START+i].read_bytes()
+        prior = old[slot].read_bytes()
+        check = user.proof if slot == 75 else ops.proof
+        abi = ".hia.uabi" if slot == 75 else ".hia.abi"
         ops.short.bind(host, raw)
-        comparison = dict(ops.proof(prior, raw))
+        comparison = dict(check(prior, raw))
         saved += comparison["text_before"] - comparison["text_after"]
         changed += comparison["instructions"]
         obj = ops.short.frames.elf(raw)
-        for section in (".text", ".hia.abi", ".rela.text"):
+        for section in (".text", abi, ".rela.text"):
             if obj["sections"][section]["size"]:
                 damaged = bytearray(raw)
                 damaged[obj["sections"][section]["offset"]] ^= 1
-                refuse(ops.proof, prior, bytes(damaged))
+                refuse(check, prior, bytes(damaged))
                 mutated += 1
     require(saved > 0, "no savings")
     module = importlib.import_module("test_disk_init_" + profile)
@@ -81,6 +89,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build", required=True, type=Path)
     parser.add_argument("--compiler", required=True, type=Path)
+    parser.add_argument("--short-user-views-compiler", type=Path, help="also shorten the usercopy frame")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="short-file-ops-") as tmp:
-        print(json.dumps(exercise(args.build.resolve(), args.compiler.resolve(), Path(tmp)), sort_keys=True))
+        print(json.dumps(exercise(args.build.resolve(), args.compiler.resolve(), Path(tmp),
+                                  user_compiler=args.short_user_views_compiler), sort_keys=True))
