@@ -1,0 +1,24 @@
+  allowed:u64 = const() {"value":1073741855}
+  subset:u64 = bit.and(mask,allowed)
+  supported:bool = compare.eq(mask,subset)
+
+  oneshot:u64 = const() {"value":1073741824}
+  mode:u64 = bit.and(events,oneshot)
+  disarm:bool = compare.ne(mode,none)
+  retained:u64 = select(disarm,mode,events)
+  branch any span(ru,rp,selected,data,rc,rf,retained) empty(rt)
+block span(su:mutbuf,sp:u64,sm:u64,sd:u64,sc:mutbuf,sf:usize,sv:u64)
+  base:u64 = const() {"value":6291456}
+  last:u64 = const() {"value":4084}
+  offset:u64 = int.sub.wrap(sp,base)
+  mapped:bool = compare.le(offset,last)
+  index:usize = int.cast(offset) {"mode":"wrap"}
+  branch mapped emit(su,index,sm,sd,sc,sf,sv) fault()
+block emit(eu:mutbuf,ep:usize,em:u64,ed:u64,ec:mutbuf,ef:usize,ev:u64)
+  first:u32 = call(eu,ep,em) {"function":"uc_frame_write_word"}
+  four:usize = const() {"value":4}
+  where:usize = int.add.wrap(ep,four)
+  second:u32 = call(eu,where,ed) {"function":"uc_frame_write_word"}
+  updated:u32 = call(ec,ef,ev) {"function":"uc_frame_write_word"}
+  delivered:u64 = const() {"value":1}
+  ret(delivered)
