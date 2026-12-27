@@ -278,6 +278,11 @@ OBJECTS = {
                     "f8776fc75721294fd8c8d123b65cfbd620021ffb9356cbb0ddd3316abb258650",
                     "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
                     "78b2a32bbbe021e4785f42e913b79f0973783bf5965948645ee44a7ff99b41ba"),
+    "msg_info": ("9430c49dee67b3b8e784d32c3f39296446527808685b481e53cb1c4b7d7b0847",
+                    "9d4577ebd0345fb1c76b8ff3edb65fe842e66d7f7c4fe61d01c75b182015e870",
+                    "f8776fc75721294fd8c8d123b65cfbd620021ffb9356cbb0ddd3316abb258650",
+                    "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
+                    "e851add19fd3b3ecc35772daa01cc2be95567585016f44ffbb6b2092af935a36"),
 }
 
 
@@ -502,6 +507,9 @@ def source(profile="mknod"):
     if stage >= 71:
         import build_disk_init_msg_receive as msg_receive
         pair = msg_receive.augment(*pair)
+    if stage >= 72:
+        import build_disk_init_msg_info as msg_info
+        pair = msg_info.augment(*pair)
     if stage >= 55:
         original = b"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\n"
         dense = b"hia-asm.v1 hepta.hia.program.edge.v1 selfhost_elf\n"
