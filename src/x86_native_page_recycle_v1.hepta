@@ -1,0 +1,181 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(page:u64,generation:u64,operation:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(page:u64,generation:u64,operation:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  mask:u64 = const() {"value":4095}
+  maxgen:u64 = const() {"value":18014398509481983}
+  bits:u64 = bit.and(page,mask)
+  aligned:bool = compare.eq(bits,zero)
+  genlo:bool = compare.ne(generation,zero)
+  genhi:bool = compare.le(generation,maxgen)
+  two:u64 = const() {"value":2}
+  opok:bool = compare.le(operation,two)
+  ga:bool = bool.and(genlo,genhi)
+  ao:bool = bool.and(aligned,opok)
+  good:bool = bool.and(ga,ao)
+  branch good recycle_bound(page,generation,operation) bad()
+block recycle_bound(bp:u64,bg:u64,bo:u64)
+  recycleop:u64 = const() {"value":2}
+  isrecycle:bool = compare.eq(bo,recycleop)
+  branch isrecycle recycle_generation(bp,bg,bo) cpu_mode(bp,bg,bo)
+block recycle_generation(gp:u64,gg:u64,go:u64)
+  last:u64 = const() {"value":18014398509481983}
+  room:bool = compare.lt(gg,last)
+  branch room recycle_if(gp,gg,go) bad()
+block recycle_if(fp:u64,fg:u64,fo:u64)
+  flags:u64 = x86.rflags.read()
+  ifmask:u64 = const() {"value":512}
+  ifbits:u64 = bit.and(flags,ifmask)
+  ifzero:u64 = const() {"value":0}
+  disabled:bool = compare.eq(ifbits,ifzero)
+  branch disabled cpu_mode(fp,fg,fo) bad()
+block cpu_mode(mp:u64,mg:u64,mo:u64)
+  apic_msr:u32 = const() {"value":27}
+  apic:u64 = x86.msr.read(apic_msr)
+  modemask:u64 = const() {"value":18446744073709550592}
+  filtered:u64 = bit.and(apic,modemask)
+  expectedmode:u64 = const() {"value":4276094976}
+  modeok:bool = compare.eq(filtered,expectedmode)
+  branch modeok readid(mp,mg,mo) bad()
+block readid(ip:u64,ig:u64,io:u64)
+  idaddr:u64 = const() {"value":4276092960}
+  raw:u32 = x86.mmio.read32(idaddr)
+  idmask:u32 = const() {"value":4278190080}
+  actual:u32 = bit.and(raw,idmask)
+  id0:u32 = const() {"value":0}
+  id1:u32 = const() {"value":16777216}
+  first:bool = compare.eq(actual,id0)
+  second:bool = compare.eq(actual,id1)
+  branch first bsp(ip,ig,io) other(ip,ig,io,second)
+block bsp(bp:u64,bg:u64,bo:u64)
+  own0:u64 = const() {"value":1}
+  delta0:u64 = const() {"value":0}
+  jump root(bp,bg,bo,own0,delta0)
+block other(op:u64,og:u64,oo:u64,isap:bool)
+  branch isap ap(op,og,oo) bad()
+block ap(apg:u64,agg:u64,aop:u64)
+  own1:u64 = const() {"value":2}
+  delta1:u64 = const() {"value":32}
+  jump root(apg,agg,aop,own1,delta1)
+block root(rp:u64,rg:u64,ro:u64,rown:u64,rd:u64)
+  fsidx:u32 = const() {"value":3221225728}
+  fs:u64 = x86.msr.read(fsidx)
+  z:u64 = const() {"value":0}
+  psize:u64 = const() {"value":4096}
+  pmask:u64 = const() {"value":4095}
+  maxroot:u64 = const() {"value":1789952}
+  align:u64 = bit.and(fs,pmask)
+  al:bool = compare.eq(align,z)
+  rlo:bool = compare.ge(fs,psize)
+  rhi:bool = compare.le(fs,maxroot)
+  lr:bool = bool.and(rlo,rhi)
+  rootok:bool = bool.and(al,lr)
+  branch rootok binding(rp,rg,ro,rown,rd,fs) bad()
+block binding(xp:u64,xg:u64,xo:u64,xown:u64,xd:u64,xf:u64)
+  gsidx:u32 = const() {"value":3221225729}
+  gs:u64 = x86.msr.read(gsidx)
+  wantgs:u64 = int.add.wrap(xf,xd)
+  bound:bool = compare.eq(gs,wantgs)
+  branch bound pool(xp,xg,xo,xown,xf) bad()
+block pool(pp:u64,pg:u64,po:u64,pown:u64,pf:u64)
+  slabsize:u64 = const() {"value":45056}
+  poolsize:u64 = const() {"value":262144}
+  base:u64 = int.add.wrap(pf,slabsize)
+  end:u64 = int.add.wrap(base,poolsize)
+  inlo:bool = compare.ge(pp,base)
+  inhi:bool = compare.lt(pp,end)
+  inside:bool = bool.and(inlo,inhi)
+  branch inside slot(pp,pg,po,pown,pf,base) bad()
+block slot(sp:u64,sg:u64,so:u64,sown:u64,sf:u64,sbase:u64)
+  page_shift:u64 = const() {"value":12}
+  stride:u64 = const() {"value":8}
+  ledger_offset:u64 = const() {"value":3584}
+  diff:u64 = int.sub.wrap(sp,sbase)
+  index:u64 = int.shr.checked(diff,page_shift)
+  delta:u64 = int.mul.wrap(index,stride)
+  ledger:u64 = int.add.wrap(sf,ledger_offset)
+  ptr:u64 = int.add.wrap(ledger,delta)
+  scale:u64 = const() {"value":1024}
+  freeword:u64 = int.mul.wrap(sg,scale)
+  owned:u64 = bit.or(freeword,sown)
+  claimop:u64 = const() {"value":0}
+  isclaim:bool = compare.eq(so,claimop)
+  branch isclaim claim(ptr,freeword,owned) release_kind(ptr,owned,sp,sg,so)
+block release_kind(rptr:u64,rown:u64,rpage:u64,rgen:u64,rop:u64)
+  retireop:u64 = const() {"value":1}
+  isretire:bool = compare.eq(rop,retireop)
+  branch isretire retire(rptr,rown) recycle_lock(rptr,rown,rpage,rgen)
+block claim(cp:u64,cf:u64,co:u64)
+  seen:u64 = x86.atomic.cmpxchg64(cp,cf,co)
+  won:bool = compare.eq(seen,cf)
+  branch won success() stale()
+block retire(tp:u64,to:u64)
+  retired_bit:u64 = const() {"value":512}
+  retired:u64 = bit.or(to,retired_bit)
+  old:u64 = x86.atomic.cmpxchg64(tp,to,retired)
+  ok:bool = compare.eq(old,to)
+  branch ok success() stale()
+block recycle_lock(lp:u64,lo:u64,lpage:u64,lgen:u64)
+  retired_bit:u64 = const() {"value":512}
+  scrubbing_bit:u64 = const() {"value":256}
+  retired:u64 = bit.or(lo,retired_bit)
+  busy:u64 = bit.or(retired,scrubbing_bit)
+  old:u64 = x86.atomic.cmpxchg64(lp,retired,busy)
+  locked:bool = compare.eq(old,retired)
+  branch locked scrub_start(lp,busy,lpage,lgen) stale()
+block scrub_start(lp:u64,lbusy:u64,lpage:u64,lgen:u64)
+  initial:u64 = const() {"value":0}
+  jump scrub(lp,lbusy,lpage,lgen,initial)
+block scrub(sptr:u64,sbusy:u64,spage:u64,sgen:u64,offset:u64)
+  address:u64 = int.add.wrap(spage,offset)
+  zero:u64 = const() {"value":0}
+  previous:u64 = x86.atomic.cmpxchg64(address,zero,zero)
+  observed:u64 = x86.atomic.cmpxchg64(address,previous,zero)
+  unchanged:bool = compare.eq(observed,previous)
+  branch unchanged scrub_next(sptr,sbusy,spage,sgen,offset) quarantine()
+block scrub_next(nptr:u64,nbusy:u64,npage:u64,ngen:u64,noffset:u64)
+  stride:u64 = const() {"value":8}
+  length:u64 = const() {"value":4096}
+  next:u64 = int.add.wrap(noffset,stride)
+  more:bool = compare.lt(next,length)
+  branch more scrub(nptr,nbusy,npage,ngen,next) check_start(nptr,nbusy,npage,ngen)
+block check_start(cptr:u64,cbusy:u64,cpage:u64,cgen:u64)
+  _ = x86.fence.mfence()
+  initial:u64 = const() {"value":0}
+  jump check_zero(cptr,cbusy,cpage,cgen,initial)
+block check_zero(cptr:u64,cbusy:u64,cpage:u64,cgen:u64,coffset:u64)
+  address:u64 = int.add.wrap(cpage,coffset)
+  zero:u64 = const() {"value":0}
+  contents:u64 = x86.atomic.cmpxchg64(address,zero,zero)
+  clear:bool = compare.eq(contents,zero)
+  branch clear check_next(cptr,cbusy,cpage,cgen,coffset) quarantine()
+block check_next(cptr:u64,cbusy:u64,cpage:u64,cgen:u64,coffset:u64)
+  stride:u64 = const() {"value":8}
+  length:u64 = const() {"value":4096}
+  next:u64 = int.add.wrap(coffset,stride)
+  more:bool = compare.lt(next,length)
+  branch more check_zero(cptr,cbusy,cpage,cgen,next) publish(cptr,cbusy,cgen)
+block publish(pptr:u64,pbusy:u64,pgen:u64)
+  one:u64 = const() {"value":1}
+  scale:u64 = const() {"value":1024}
+  nextgen:u64 = int.add.wrap(pgen,one)
+  available:u64 = int.mul.wrap(nextgen,scale)
+  _ = x86.fence.mfence()
+  previous:u64 = x86.atomic.cmpxchg64(pptr,pbusy,available)
+  won:bool = compare.eq(previous,pbusy)
+  branch won success() quarantine()
+block quarantine()
+  fail:u64 = const() {"value":10}
+  ret(fail)
+block success()
+  okcode:u64 = const() {"value":0}
+  ret(okcode)
+block stale()
+  stalecode:u64 = const() {"value":9}
+  ret(stalecode)
+block bad()
+  fail:u64 = const() {"value":6}
+  ret(fail)
+end
