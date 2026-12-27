@@ -1,0 +1,152 @@
+  scalar:bool = bool.or(a,b)
+  vectors:bool = call(n) {"function":"socket_msg_nr"}
+  data:bool = bool.or(scalar,vectors)
+
+  direct_vector:bool = compare.le(offset,one)
+  msg_vector:bool = call(n) {"function":"socket_msg_nr"}
+  vector:bool = bool.or(direct_vector,msg_vector)
+  op:u64 = select(direct_vector,offset,n)
+
+  recvmsg:u64 = const() {"value":47}
+  scalar_recv:bool = compare.eq(n,receive)
+  vector_recv:bool = compare.eq(n,recvmsg)
+  receiving:bool = bool.or(scalar_recv,vector_recv)
+
+block start(vu:mutbuf,vc:mutbuf,vn:u64,vd:u64,vi:u64)
+  vectored:bool = call(vn) {"function":"socket_msg_nr"}
+  branch vectored message(vu,vc,vn,vd,vi) scalar(vu,vc,vn,vd,vi)
+block message(mu:mutbuf,mc:mutbuf,mn:u64,md:u64,mi:u64)
+  message_rc:u64 = call(mu,mc,mn,md,mi) {"function":"socket_msg"}
+  ret(message_rc)
+block scalar(u:mutbuf,c:mutbuf,n:u64,fd:u64,inode:u64)
+
+fn socket_msg_nr(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  sendmsg:u64 = const() {"value":46}
+  recvmsg:u64 = const() {"value":47}
+  send:bool = compare.eq(n,sendmsg)
+  recv:bool = compare.eq(n,recvmsg)
+  matched:bool = bool.or(send,recv)
+  ret(matched)
+end
+fn socket_msg(u:mutbuf,c:mutbuf,n:u64,fd:u64,inode:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64,fd:u64,inode:u64)
+  rsi:usize = const() {"value":79168}
+  ptr:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  origin:u64 = const() {"value":6291456}
+  last:u64 = const() {"value":4040}
+  offset:u64 = int.sub.wrap(ptr,origin)
+  inside:bool = compare.le(offset,last)
+  pos:usize = int.cast(offset) {"mode":"wrap"}
+  branch inside header(u,c,n,fd,inode,pos) fault()
+block header(hu:mutbuf,hc:mutbuf,hn:u64,hd:u64,hi:u64,hp:usize)
+  step:usize = const() {"value":8}
+  width_at:usize = int.add.wrap(hp,step)
+  vec_at:usize = int.add.wrap(width_at,step)
+  count_at:usize = int.add.wrap(vec_at,step)
+  ctl_at:usize = int.add.wrap(count_at,step)
+  ctl_len:usize = int.add.wrap(ctl_at,step)
+  addr:u64 = call(hu,hp) {"function":"uc_frame_read_frame"}
+  name_info:u64 = call(hu,width_at) {"function":"uc_frame_read_frame"}
+  vec:u64 = call(hu,vec_at) {"function":"uc_frame_read_frame"}
+  count:u64 = call(hu,count_at) {"function":"uc_frame_read_frame"}
+  control:u64 = call(hu,ctl_len) {"function":"uc_frame_read_frame"}
+  mask:u64 = const() {"value":4294967295}
+  width:u64 = bit.and(name_info,mask)
+  zero:u64 = const() {"value":0}
+  high:u64 = const() {"value":2147483648}
+  absent:bool = compare.eq(addr,zero)
+  valid_len:bool = compare.lt(width,high)
+  valid:bool = bool.or(absent,valid_len)
+  sendmsg:u64 = const() {"value":46}
+  send:bool = compare.eq(hn,sendmsg)
+  named:bool = compare.ne(addr,zero)
+  explicit:bool = compare.ne(width,zero)
+  target:bool = bool.and(named,explicit)
+  destination:bool = bool.and(send,target)
+  ancillary:bool = compare.ne(control,zero)
+  rights:bool = bool.and(ancillary,send)
+  branch valid name(hu,hc,hn,hd,hi,hp,vec,count,rights,named,destination,addr,width) invalid()
+block name(au:mutbuf,ac:mutbuf,an:u64,ad:u64,ai:u64,ap:usize,av:u64,al:u64,ar:bool,ax:bool,ay:bool,aa:u64,aw:u64)
+  branch ay conflict(aa,aw) vectors(au,ac,an,ad,ai,ap,av,al,ar,ax)
+block conflict(ca:u64,cw:u64)
+  limit:u64 = const() {"value":128}
+  fits:bool = compare.le(cw,limit)
+  amount:u64 = select(fits,cw,limit)
+  base:u64 = const() {"value":6291456}
+  page:u64 = const() {"value":4096}
+  delta:u64 = int.sub.wrap(ca,base)
+  bound:u64 = int.sub.wrap(page,amount)
+  mapped:bool = compare.le(delta,bound)
+  branch mapped connected() fault()
+block vectors(vu:mutbuf,vc:mutbuf,vn:u64,vd:u64,vi:u64,vp:usize,vv:u64,vl:u64,vr:bool,vx:bool)
+  max:u64 = const() {"value":1024}
+  legal:bool = compare.le(vl,max)
+  branch legal options(vu,vc,vn,vd,vi,vp,vv,vl,vr,vx) too_many()
+block options(ou:mutbuf,oc:mutbuf,on:u64,od:u64,oi:u64,op:usize,ov:u64,ol:u64,orr:bool,ox:bool)
+  rdx:usize = const() {"value":79176}
+  raw:u64 = call(oc,rdx) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  flags:u64 = bit.and(raw,low)
+  snd:u64 = const() {"value":46}
+  sending:bool = compare.eq(on,snd)
+  send_flags:u64 = const() {"value":16448}
+  recv_flags:u64 = const() {"value":66}
+  allowed:u64 = select(sending,send_flags,recv_flags)
+  selected:u64 = bit.and(flags,allowed)
+  known:bool = compare.eq(selected,flags)
+  plain:bool = bool.not(orr)
+  supported:bool = bool.and(known,plain)
+  branch supported transfer(ou,oc,on,od,oi,op,ov,ol,ox) unsupported()
+block transfer(tu:mutbuf,tc:mutbuf,tn:u64,td:u64,ti:u64,tp:usize,tv:u64,tl:u64,tx:bool)
+  vec_arg:usize = const() {"value":79168}
+  len_arg:usize = const() {"value":79176}
+  flag_arg:usize = const() {"value":79200}
+  saved_vec:u64 = call(tc,vec_arg) {"function":"uc_frame_read_frame"}
+  saved_len:u64 = call(tc,len_arg) {"function":"uc_frame_read_frame"}
+  saved_flag:u64 = call(tc,flag_arg) {"function":"uc_frame_read_frame"}
+  set_vec:u32 = call(tc,vec_arg,tv) {"function":"uc_frame_write_word"}
+  set_len:u32 = call(tc,len_arg,tl) {"function":"uc_frame_write_word"}
+  set_flag:u32 = call(tc,flag_arg,saved_len) {"function":"uc_frame_write_word"}
+  result:u64 = call(tu,tc,tn,td,ti) {"function":"socket_transfer"}
+  restore_vec:u32 = call(tc,vec_arg,saved_vec) {"function":"uc_frame_write_word"}
+  restore_len:u32 = call(tc,len_arg,saved_len) {"function":"uc_frame_write_word"}
+  restore_flag:u32 = call(tc,flag_arg,saved_flag) {"function":"uc_frame_write_word"}
+  sign:u64 = const() {"value":9223372036854775808}
+  recvmsg:u64 = const() {"value":47}
+  receive:bool = compare.eq(tn,recvmsg)
+  success:bool = compare.lt(result,sign)
+  output:bool = bool.and(receive,success)
+  branch output write(tu,tp,tx,result) done(result)
+block write(wu:mutbuf,wp:usize,wx:bool,wr:u64)
+  skip:usize = const() {"value":8}
+  name_pos:usize = int.add.wrap(wp,skip)
+  branch wx clear_name(wu,wp,name_pos,wr) clear_control(wu,wp,wr)
+block clear_name(nu:mutbuf,np:usize,na:usize,nr:u64)
+  four:usize = const() {"value":4}
+  erased:u64 = call(nu,na,four) {"function":"dir_clear"}
+  jump clear_control(nu,np,nr)
+block clear_control(cu:mutbuf,cp:usize,cr:u64)
+  ctl_skip:usize = const() {"value":40}
+  twelve:usize = const() {"value":12}
+  location:usize = int.add.wrap(cp,ctl_skip)
+  cleared:u64 = call(cu,location,twelve) {"function":"dir_clear"}
+  ret(cr)
+block done(code:u64)
+  ret(code)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block too_many()
+  emsgsize:u64 = const() {"value":18446744073709551526}
+  ret(emsgsize)
+block connected()
+  eisconn:u64 = const() {"value":18446744073709551510}
+  ret(eisconn)
+block unsupported()
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  ret(eopnotsupp)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
