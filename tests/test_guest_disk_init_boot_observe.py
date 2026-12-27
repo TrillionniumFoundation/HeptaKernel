@@ -579,9 +579,9 @@ def startup_driver_trace(s, before):
     if "initialize_entry" not in s:
         return []
     direct = "snapshot_begin_entry" in s
-    reader = before - (2080 if "snapshot_copy_entry" in s else 2464 if direct else 2704)
-    driver = reader - (768 if direct else 1792)
-    stage = driver - 768
+    reader = before - (2080 if "snapshot_copy_entry" in s else 2464 if direct else 960 if s.get("_slot_snapshot") else 2704)
+    driver = reader - (768 if direct else 928 if s.get("_slot_snapshot") else 1792)
+    stage = driver - (672 if s.get("_slot_snapshot") else 768)
 
     def enter(name, top, base):
         return ("", dict(RIP=s[name + "_entry"], RSP=top - 8, RBP=base - 16,
@@ -607,7 +607,9 @@ def snapshot_trace(s, short=False):
     views = SNAPSHOT_VIEWS in s
     name = SNAPSHOT_VIEWS if views else SNAPSHOT
     root = top - (1552 if PHASE in s else 1504) - 1120 if views else top
-    before = root - (1312 if views else 1152)
+    # The pinned wrapper takes 128 bytes. Count both call prologues
+    # and the measured f0 frame, 832 or 1152 bytes for the view ABI.
+    before = root - (992 if s.get("_slot_snapshot") else 1312 if views else 1152)
     device = dict(RDX=0x5F0000, RCX=256, CR3=s["pml4"]) if views else {}
     result = EINVAL if short else 0
     calls = [
@@ -2187,6 +2189,11 @@ def checked_symbols(build):
     copy_snapshot = "snapshot_copy" in report.get("snapshot_import", {})
     require(not copy_snapshot or direct_snapshot, "sector transfer requires direct disk operations")
     require(not direct_snapshot or phased_snapshot, "direct reader requires staged startup")
+    slot_snapshot = "slot_tlb" in report.get("snapshot_import", {})
+    require(not slot_snapshot or phased_snapshot, "slot snapshot without split startup")
+    if not slot_snapshot:
+        require(not list(build.glob("slot-snapshot.*")), "unexpected slot snapshot files")
+    require(not (slot_snapshot and direct_snapshot), "conflicting snapshot providers")
     snapcall = report.get("boot_resources", {}).get("reads_snapshot", False)
     require(not phased_snapshot or snapcall, "split startup requires Snap-call")
     anon = "anon_stack" in report
@@ -2783,7 +2790,10 @@ def checked_symbols(build):
         origin = symbols[owner.SYMBOL] - elf(raw)["symbols"][owner.SYMBOL]["value"]
         if snapcall:
             observed = owner.contract.inspect_object(raw, phase)
-            import disk_init_snapshot_start as stages
+            if slot_snapshot:
+                import disk_init_slot_snapshot as stages
+            else:
+                import disk_init_snapshot_start as stages
             terminal = stages.OBJECT if phased_snapshot else owner.contract.TERMINAL
             if direct_snapshot:
                 import disk_init_snapshot_direct as direct_driver
@@ -2942,8 +2952,11 @@ def checked_symbols(build):
             obj = build / "snapshot-direct.o"
             symbols.update(direct_driver.bind(build, elf(kernel.read_bytes()), symbols, component))
         elif phased_snapshot:
-            obj = build / "snapshot-start.o"
+            obj = build / ("slot-snapshot.o" if slot_snapshot else "snapshot-start.o")
             symbols.update(stages.bind(build, elf(kernel.read_bytes()), symbols, component))
+            require("_slot_snapshot" not in symbols, "reserved snapshot marker")
+            if slot_snapshot:
+                symbols["_slot_snapshot"] = 1
         require(component["source_sha256"] == sha256(reader.source(snapcall)).hexdigest() and
                 component["object_sha256"] == digest(obj), "snapshot source or object changed")
         require(all(component[key] == value for key, value in prior.items()), "snapshot body differs")
@@ -3260,6 +3273,11 @@ def checked_symbols(build):
             symbols["_shutdown_fault_clock"] = 5
         if (report.get("file_operations", {}).get("profile") == "socket_shutdown" and
                 "slots" in report.get("short_user_views", {}) and "slots" not in report.get("short_select", {})):
+            symbols["_slot_missing_clock"] = 5
+        if ("slot_tlb" in report.get("snapshot_import", {}) and
+                report.get("file_operations", {}).get("profile") == "socket_options" and
+                "slots" not in report.get("short_vm_frame", {}) and
+                "snapshot_direct" not in report["snapshot_import"]):
             symbols["_slot_missing_clock"] = 5
         if (report.get("file_operations", {}).get("profile") == "socket_messages" and
                 "slots" in report.get("short_views", {}) and "slots" not in report.get("short_file_ops", {})):

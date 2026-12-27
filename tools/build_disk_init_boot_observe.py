@@ -351,7 +351,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
           snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, compact_fetch=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False,
-          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None, frametail_compiler=None, faultgate_compiler=None, direct_traps=False, captureview_compiler=None, native_callback=False, bootroot_compiler=None, start32_compiler=None, trapbank_compiler=None, bootdata_compiler=None, native_constructors=False, bootview_compiler=None, block12_compiler=None, block_pmm=False, block14_compiler=None, block_memory=False, block_elf=False, snapshot_start=False, block_pages=False, snapshot_direct=False, snapshot_copy=False, loader_claim=False, short_views_compiler=None, short_file_ops=False, short_user_views_compiler=None, short_select=False, short_io=False, short_vm=False, direct_edges=False, short_vm_views_compiler=None, slot_user_views_compiler=None, slot_views_compiler=None, slot_providers=False, slot_file_ops=False):
+          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None, frametail_compiler=None, faultgate_compiler=None, direct_traps=False, captureview_compiler=None, native_callback=False, bootroot_compiler=None, start32_compiler=None, trapbank_compiler=None, bootdata_compiler=None, native_constructors=False, bootview_compiler=None, block12_compiler=None, block_pmm=False, block14_compiler=None, block_memory=False, block_elf=False, snapshot_start=False, block_pages=False, snapshot_direct=False, snapshot_copy=False, loader_claim=False, short_views_compiler=None, short_file_ops=False, short_user_views_compiler=None, short_select=False, short_io=False, short_vm=False, direct_edges=False, short_vm_views_compiler=None, slot_user_views_compiler=None, slot_views_compiler=None, slot_providers=False, slot_file_ops=False, slot_tlb_compiler=None):
     import disk_init_boot_view as view
     bootview = bootview_compiler is not None
     require(not bootview or bootroot_compiler is None, "--bootview-compiler replaces --bootroot-compiler")
@@ -410,6 +410,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             "--snapshot-copy requires --snapshot-direct")
     require(type(snapshot_direct) is bool and (not snapshot_direct or snapshot_start),
             "--snapshot-direct requires --snapshot-start")
+    require(slot_tlb_compiler is None or snapshot_start, "--slot-tlb-compiler requires --snapshot-start")
+    require(slot_tlb_compiler is None or not snapshot_direct, "slot-tlb and snapshot-direct require distinct providers")
     require(type(snapshot_start) is bool and (not snapshot_start or snapcall_compiler is not None),
             "--snapshot-start requires --snapcall-compiler")
     snapshot = snapshot_compiler is not None
@@ -649,6 +651,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             import disk_init_snapshot_start as stages
             snapshot_object = stages.compile_owner(output, snapshot_compiler, snapshot_object)
             reader_info.update(snapshot_start=stages.evidence(), object_sha256=stages.OBJECT)
+            if slot_tlb_compiler is not None:
+                import disk_init_slot_snapshot as active_stages
+                snapshot_object = active_stages.compile_owner(output, slot_tlb_compiler, snapshot_object)
+                reader_info.update(slot_tlb=active_stages.evidence(), object_sha256=active_stages.OBJECT)
             if snapshot_direct:
                 import disk_init_snapshot_direct as direct_driver
                 snapshot_object = direct_driver.compile_owner(output, snapshot_compiler, snapshot_object)
@@ -657,7 +663,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 import disk_init_snapshot_copy as sector_copy
                 snapshot_object = sector_copy.compile_owner(output, snapshot_compiler, snapshot_object)
                 reader_info.update(snapshot_copy=sector_copy.evidence(), object_sha256=sector_copy.OBJECT)
-            driver_mode = sector_copy if snapshot_copy else direct_driver if snapshot_direct else stages
+            driver_mode = sector_copy if snapshot_copy else direct_driver if snapshot_direct else active_stages if slot_tlb_compiler is not None else stages
             startup["snapshot_sha256"] = reader_info["object_sha256"]
     if anon_stack:
         import disk_init_anon_stack as anon
@@ -1821,6 +1827,7 @@ if __name__ == "__main__":
     parser.add_argument("--short-select", action="store_true", help="shorten the sealed HIA select frame")
     parser.add_argument("--short-file-ops", action="store_true", help="shorten active split file providers")
     parser.add_argument("--short-views-compiler", type=Path, help="use HIA short VFS address modes")
+    parser.add_argument("--slot-tlb-compiler", type=Path, help="use block-local slots for split virtio startup")
     parser.add_argument("--snapshot-start", action="store_true", help="split HIA virtio startup frames")
     parser.add_argument("--snapshot-compiler", type=Path, help="read the disk and publish import readiness in HIA")
     parser.add_argument("--anon-compiler", type=Path, help="initialize anonymous memory and the initial stack in HIA")
@@ -1886,7 +1893,7 @@ if __name__ == "__main__":
                            resource_phase=args.resource_phase, timer_compiler=args.timer_compiler,
                            descriptor_compiler=args.descriptor_compiler, admit_compiler=args.admit_compiler,
                            snapshot_copy=args.snapshot_copy, snapshot_direct=args.snapshot_direct,
-                           snapshot_start=args.snapshot_start,
+                           snapshot_start=args.snapshot_start, slot_tlb_compiler=args.slot_tlb_compiler,
                            snapshot_compiler=args.snapshot_compiler,
                            anon_compiler=args.anon_compiler,
                            capture_compiler=args.capture_compiler, exec_compiler=args.exec_compiler,

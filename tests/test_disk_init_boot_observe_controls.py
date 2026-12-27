@@ -1528,6 +1528,26 @@ def controls(args):
                             changed[17] = polls
                             with self.assertRaises(ValueError):
                                 guest.check_disk_progress(case, board, changed)
+        def test_slot_snapshot(self):
+            report = guest.strict_json((args.build / "report.json").read_bytes())
+            selected = report.get("snapshot_import", {}).get("slot_tlb")
+            if selected is None:
+                return
+            import disk_init_slot_snapshot as local
+            local.verified(args.build, selected)
+            changed = dict(self.symbols)
+            self.assertEqual(changed.pop("_slot_snapshot"), 1)
+            with self.assertRaises(ValueError):
+                guest.check_trace(self.trace, changed, "dynamic")
+            for field in selected:
+                changed = dict(selected, **{field: None})
+                with self.subTest(field=field), self.assertRaises(ValueError):
+                    local.verified(args.build, changed)
+            for field in selected["previous"]:
+                changed = deepcopy(selected)
+                changed["previous"][field] = None
+                with self.subTest(prior=field), self.assertRaises(ValueError):
+                    local.verified(args.build, changed)
 
         def test_snapshot_import(self):
             if not self.snapshot:
