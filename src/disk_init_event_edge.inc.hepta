@@ -1,0 +1,74 @@
+  allowed:u64 = const() {"value":3221225503}
+
+  eligible:u64 = bit.and(events,available)
+  none:u64 = const() {"value":0}
+  consumed:u64 = const() {"value":4294967296}
+  pending:u64 = bit.and(events,consumed)
+  armed:bool = compare.eq(pending,none)
+  selected:u64 = select(armed,eligible,none)
+  any:bool = compare.ne(selected,none)
+  oneshot:u64 = const() {"value":1073741824}
+  edge:u64 = const() {"value":2147483648}
+  mode:u64 = bit.and(events,oneshot)
+  policy:u64 = bit.and(events,edge)
+  private:u64 = bit.or(mode,policy)
+  disarm:bool = compare.ne(mode,none)
+  triggered:bool = compare.ne(policy,none)
+  drained:u64 = bit.or(events,consumed)
+  next:u64 = select(triggered,drained,events)
+  retained:u64 = select(disarm,private,next)
+
+  read_mask:u64 = const() {"value":4}
+  emptied:u32 = call(cc,ca,cv,read_mask) {"function":"event_notify"}
+
+  write_mask:u64 = const() {"value":1}
+  saved:u32 = call(bc,ba,bv,write_mask) {"function":"event_notify"}
+
+  vector_read_mask:u64 = const() {"value":4}
+  consumed:u32 = call(sc,sa,sn,vector_read_mask) {"function":"event_notify"}
+
+  vector_write_mask:u64 = const() {"value":1}
+  stored:u32 = call(cc,ca,cv,vector_write_mask) {"function":"event_notify"}
+
+fn event_notify(c:mutbuf,at:usize,value:u64,wakeup:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(c:mutbuf,at:usize,value:u64,wakeup:u64)
+  result:u32 = call(c,at,value) {"function":"uc_frame_write_word"}
+  left:usize = const() {"value":70896}
+  first:bool = compare.eq(at,left)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  other:u64 = select(first,two,one)
+  marker:u64 = call(c,other) {"function":"event_tag"}
+  watch:bool = call(marker) {"function":"epoll_marker"}
+  branch watch inspect(c,at,other,wakeup,result) done(result)
+block inspect(ic:mutbuf,ia:usize,io:u64,iw:u64,ir:u32)
+  slot:usize = call(io) {"function":"epoll_storage"}
+  word:usize = const() {"value":8}
+  distance:usize = const() {"value":16}
+  header:usize = int.sub.wrap(ia,distance)
+  gen_at:usize = int.add.wrap(slot,word)
+  flags_at:usize = int.add.wrap(gen_at,word)
+  key:u64 = call(ic,slot) {"function":"uc_frame_read_frame"}
+  epoch:u64 = call(ic,gen_at) {"function":"uc_frame_read_frame"}
+  generation:u64 = call(ic,header) {"function":"uc_frame_read_frame"}
+  flags:u64 = call(ic,flags_at) {"function":"uc_frame_read_frame"}
+  zero:u64 = const() {"value":0}
+  registered:bool = compare.ne(key,zero)
+  current:bool = compare.eq(epoch,generation)
+  live:bool = bool.and(registered,current)
+  interest:u64 = bit.and(flags,iw)
+  matches:bool = compare.ne(interest,zero)
+  consumed:u64 = const() {"value":4294967296}
+  dormant:u64 = bit.and(flags,consumed)
+  needs_edge:bool = compare.eq(dormant,consumed)
+  relevant:bool = bool.and(needs_edge,matches)
+  signal:bool = bool.and(live,relevant)
+  low:u64 = const() {"value":4294967295}
+  reset:u64 = bit.and(flags,low)
+  branch signal enable(ic,flags_at,reset,ir) done(ir)
+block enable(ec:mutbuf,ea:usize,ef:u64,er:u32)
+  updated:u32 = call(ec,ea,ef) {"function":"uc_frame_write_word"}
+  jump done(er)
+block done(status:u32)
+  ret(status)
+end
