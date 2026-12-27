@@ -1,0 +1,297 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0,f6)
+fn f0(frame:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(frame:u64)
+  gs_index:u32 = const() {"value":3221225729}
+  state:u64 = x86.msr.read(gs_index)
+  stack_at:u64 = const() {"value":8}
+  top:u64 = call(state,stack_at) {"function":"f1"}
+  frame_size:u64 = const() {"value":160}
+  expected:u64 = int.sub.wrap(top,frame_size)
+  current:bool = compare.eq(expected,frame)
+  branch current context(state,frame) refuse()
+block context(owner:u64,input:u64)
+  cs_at:u64 = const() {"value":128}
+  ss_at:u64 = const() {"value":152}
+  cs:u64 = call(input,cs_at) {"function":"f1"}
+  ss:u64 = call(input,ss_at) {"function":"f1"}
+  code:u64 = const() {"value":67}
+  data:u64 = const() {"value":59}
+  user_code:bool = compare.eq(cs,code)
+  user_data:bool = compare.eq(ss,data)
+  ring3:bool = bool.and(user_code,user_data)
+  branch ring3 arguments(owner,input) refuse()
+block arguments(header:u64,saved:u64)
+  call_at:u64 = const() {"value":112}
+  clock_at:u64 = const() {"value":72}
+  ptr_at:u64 = const() {"value":80}
+  window_at:u64 = const() {"value":24}
+  number:u64 = call(saved,call_at) {"function":"f1"}
+  raw_id:u64 = call(saved,clock_at) {"function":"f1"}
+  ptr:u64 = call(saved,ptr_at) {"function":"f1"}
+  page:u64 = call(header,window_at) {"function":"f1"}
+  status:u64 = call(number,raw_id,ptr,page,header) {"function":"f5"}
+  _ = call(saved,call_at,status) {"function":"f2"}
+  count_at:u64 = const() {"value":16}
+  count:u64 = call(header,count_at) {"function":"f1"}
+  unit:u64 = const() {"value":1}
+  updated:u64 = int.add.wrap(count,unit)
+  _ = call(header,count_at,updated) {"function":"f2"}
+  ret(saved)
+block refuse()
+  refused:u64 = const() {"value":0}
+  ret(refused)
+end
+fn f5(nr:u64,raw:u64,out:u64,base:u64,owner:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(nr:u64,raw:u64,out:u64,base:u64,owner:u64)
+  get:u64 = const() {"value":228}
+  res:u64 = const() {"value":229}
+  get_time:bool = compare.eq(nr,get)
+  get_res:bool = compare.eq(nr,res)
+  supported:bool = bool.or(get_time,get_res)
+  branch supported clock(raw,out,base,owner,get_res) unknown()
+block clock(c_raw:u64,c_ptr:u64,c_page:u64,c_state:u64,c_res:bool)
+  mask:u64 = const() {"value":4294967295}
+  which:u64 = bit.and(c_raw,mask)
+  mono:u64 = const() {"value":1}
+  valid:bool = compare.eq(which,mono)
+  branch valid admit(c_ptr,c_page,c_state,c_res) invalid()
+block admit(a_ptr:u64,a_base:u64,a_owner:u64,a_res:bool)
+  zero:u64 = const() {"value":0}
+  null:bool = compare.eq(a_ptr,zero)
+  optional:bool = bool.and(null,a_res)
+  branch optional ok() range(a_ptr,a_base,a_owner,a_res)
+block range(r_ptr:u64,r_base:u64,r_state:u64,r_res:bool)
+  alignment:u64 = const() {"value":4095}
+  min_page:u64 = const() {"value":4096}
+  max_page:u64 = const() {"value":140737488351232}
+  offset:u64 = bit.and(r_base,alignment)
+  aligned_zero:u64 = const() {"value":0}
+  page_ok:bool = compare.eq(offset,aligned_zero)
+  above:bool = compare.ge(r_base,min_page)
+  below:bool = compare.le(r_base,max_page)
+  user:bool = bool.and(above,below)
+  mapped:bool = bool.and(user,page_ok)
+  limit:u64 = const() {"value":4080}
+  relative:u64 = int.sub.wrap(r_ptr,r_base)
+  within:bool = compare.le(relative,limit)
+  allowed:bool = bool.and(within,mapped)
+  branch allowed choose(r_ptr,r_state,r_res) fault()
+block choose(destination:u64,state:u64,precision:bool)
+  branch precision quantum(destination) read(destination,state)
+block quantum(q_target:u64)
+  nanos:u64 = const() {"value":10}
+  sec_zero:u64 = const() {"value":0}
+  jump publish(q_target,sec_zero,nanos)
+block read(target:u64,descriptor:u64)
+  retries:u64 = const() {"value":3}
+  ticks:u64 = call(retries) {"function":"f4"}
+  failed:u64 = const() {"value":18446744073709551605}
+  sample_failed:bool = compare.eq(ticks,failed)
+  branch sample_failed retry() convert(target,descriptor,ticks)
+block convert(dest:u64,record:u64,current:u64)
+  epoch:u64 = const() {"value":32}
+  origin:u64 = call(record,epoch) {"function":"f1"}
+  elapsed:u64 = int.sub.wrap(current,origin)
+  freq:u64 = const() {"value":100000000}
+  seconds:u64 = call(elapsed,freq) {"function":"f3"}
+  whole:u64 = int.mul.wrap(seconds,freq)
+  fraction:u64 = int.sub.wrap(elapsed,whole)
+  ten:u64 = const() {"value":10}
+  ns:u64 = int.mul.wrap(fraction,ten)
+  count_index:u64 = const() {"value":16}
+  seq:u64 = call(record,count_index) {"function":"f1"}
+  log_mask:u64 = const() {"value":31}
+  index:u64 = bit.and(seq,log_mask)
+  size:u64 = const() {"value":8}
+  displacement:u64 = int.mul.wrap(index,size)
+  ring:u64 = const() {"value":256}
+  entry:u64 = int.add.wrap(displacement,ring)
+  _ = call(record,entry,elapsed) {"function":"f2"}
+  jump publish(dest,seconds,ns)
+block publish(output:u64,sec:u64,nsec:u64)
+  residue_mask:u64 = const() {"value":3}
+  residue:u64 = bit.and(output,residue_mask)
+  aligned_residue:u64 = const() {"value":0}
+  aligned:bool = compare.eq(residue,aligned_residue)
+  branch aligned direct(output,sec,nsec) unaligned(output,sec,nsec,residue)
+block unaligned(u_dest:u64,u_sec:u64,u_ns:u64,u_delta:u64)
+  u_start:u64 = int.sub.wrap(u_dest,u_delta)
+  u_extent:u64 = const() {"value":16}
+  u_end:u64 = int.add.wrap(u_start,u_extent)
+  u_left:u32 = x86.mmio.read32(u_start)
+  u_right:u32 = x86.mmio.read32(u_end)
+  u_l64:u64 = int.cast(u_left) {"mode":"wrap"}
+  u_r64:u64 = int.cast(u_right) {"mode":"wrap"}
+  u_one:u64 = const() {"value":1}
+  u_byte:u64 = const() {"value":8}
+  u_bits:u64 = int.mul.wrap(u_delta,u_byte)
+  u_span:u64 = int.shl.checked(u_one,u_bits)
+  u_lower:u64 = int.sub.wrap(u_span,u_one)
+  u_full:u64 = const() {"value":4294967295}
+  u_upper:u64 = int.sub.wrap(u_full,u_lower)
+  u_saved:u64 = bit.and(u_l64,u_lower)
+  u_time:u64 = int.shl.checked(u_sec,u_bits)
+  u_first:u64 = bit.or(u_time,u_saved)
+  u_last:u64 = bit.and(u_r64,u_upper)
+  u_last32:u32 = int.cast(u_last) {"mode":"wrap"}
+  u_encoded:u64 = int.shl.checked(u_ns,u_bits)
+  u_zero:u64 = const() {"value":0}
+  _ = call(u_start,u_zero,u_first) {"function":"f2"}
+  _ = call(u_start,u_byte,u_encoded) {"function":"f2"}
+  _ = x86.mmio.write32(u_end,u_last32)
+  jump ok()
+block direct(d_output:u64,d_sec:u64,d_nsec:u64)
+  first:u64 = const() {"value":0}
+  next:u64 = const() {"value":8}
+  _ = call(d_output,first,d_sec) {"function":"f2"}
+  _ = call(d_output,next,d_nsec) {"function":"f2"}
+  jump ok()
+block ok()
+  success:u64 = const() {"value":0}
+  ret(success)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block unknown()
+  enosys:u64 = const() {"value":18446744073709551578}
+  ret(enosys)
+block retry()
+  eagain:u64 = const() {"value":18446744073709551605}
+  ret(eagain)
+end
+fn f1(base:u64,offset:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(base:u64,offset:u64)
+  address:u64 = int.add.wrap(base,offset)
+  four:u64 = const() {"value":4}
+  high_address:u64 = int.add.wrap(address,four)
+  low32:u32 = x86.mmio.read32(address)
+  high32:u32 = x86.mmio.read32(high_address)
+  low:u64 = int.cast(low32) {"mode":"wrap"}
+  high:u64 = int.cast(high32) {"mode":"wrap"}
+  shift:u64 = const() {"value":32}
+  shifted:u64 = int.shl.checked(high,shift)
+  result:u64 = bit.or(low,shifted)
+  ret(result)
+end
+fn f2(base:u64,offset:u64,value:u64) -> () effects(privilege,write,trap) entry(start)
+block start(base:u64,offset:u64,value:u64)
+  address:u64 = int.add.wrap(base,offset)
+  four:u64 = const() {"value":4}
+  high_address:u64 = int.add.wrap(address,four)
+  shift:u64 = const() {"value":32}
+  shifted:u64 = int.shr.checked(value,shift)
+  low:u32 = int.cast(value) {"mode":"wrap"}
+  high:u32 = int.cast(shifted) {"mode":"wrap"}
+  _ = x86.mmio.write32(address,low)
+  _ = x86.mmio.write32(high_address,high)
+  ret()
+end
+fn f3(value:u64,den:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,den:u64)
+  bit_count:u64 = const() {"value":64}
+  initial_quotient:u64 = const() {"value":0}
+  initial_remainder:u64 = const() {"value":0}
+  jump loop(value,bit_count,initial_quotient,initial_remainder,den)
+block loop(loop_value:u64,loop_index:u64,loop_quotient:u64,loop_remainder:u64,loop_den:u64)
+  zero:u64 = const() {"value":0}
+  more:bool = compare.gt(loop_index,zero)
+  branch more next_bit(loop_value,loop_index,loop_quotient,loop_remainder,loop_den) done(loop_quotient)
+block next_bit(bit_value:u64,bit_index:u64,bit_quotient:u64,bit_remainder:u64,divisor:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  next_index:u64 = int.sub.wrap(bit_index,one)
+  shifted_value:u64 = int.shr.checked(bit_value,next_index)
+  digit:u64 = bit.and(shifted_value,one)
+  doubled_remainder:u64 = int.mul.wrap(bit_remainder,two)
+  remainder_candidate:u64 = int.add.wrap(doubled_remainder,digit)
+  doubled_quotient:u64 = int.mul.wrap(bit_quotient,two)
+  takes_one:bool = compare.ge(remainder_candidate,divisor)
+  branch takes_one subtract(bit_value,next_index,doubled_quotient,remainder_candidate,divisor) keep(bit_value,next_index,doubled_quotient,remainder_candidate,divisor)
+block subtract(subtract_value:u64,subtract_index:u64,subtract_quotient:u64,subtract_remainder:u64,subtract_divisor:u64)
+  subtract_one:u64 = const() {"value":1}
+  advanced_quotient:u64 = int.add.wrap(subtract_quotient,subtract_one)
+  reduced_remainder:u64 = int.sub.wrap(subtract_remainder,subtract_divisor)
+  jump loop(subtract_value,subtract_index,advanced_quotient,reduced_remainder,subtract_divisor)
+block keep(keep_value:u64,keep_index:u64,keep_quotient:u64,keep_remainder:u64,keep_divisor:u64)
+  jump loop(keep_value,keep_index,keep_quotient,keep_remainder,keep_divisor)
+block done(done_quotient:u64)
+  ret(done_quotient)
+end
+fn f6(owner:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(owner:u64)
+  cap_addr:u64 = const() {"value":4275044352}
+  period_addr:u64 = const() {"value":4275044356}
+  caps:u32 = x86.mmio.read32(cap_addr)
+  period:u32 = x86.mmio.read32(period_addr)
+  cap_word:u64 = int.cast(caps) {"mode":"wrap"}
+  width_bit:u64 = const() {"value":8192}
+  width:u64 = bit.and(cap_word,width_bit)
+  wide:bool = compare.eq(width,width_bit)
+  ten_ns:u32 = const() {"value":10000000}
+  right_rate:bool = compare.eq(period,ten_ns)
+  valid:bool = bool.and(wide,right_rate)
+  branch valid enable(owner) missing()
+block enable(active:u64)
+  cfg:u64 = const() {"value":4275044368}
+  status:u32 = x86.mmio.read32(cfg)
+  idle:u32 = const() {"value":0}
+  stopped:bool = compare.eq(status,idle)
+  branch stopped begin(active,cfg) busy()
+block begin(descriptor:u64,address:u64)
+  enabled:u32 = const() {"value":1}
+  _ = x86.mmio.write32(address,enabled)
+  verify:u32 = x86.mmio.read32(address)
+  ready:bool = compare.eq(verify,enabled)
+  branch ready sample(descriptor) missing()
+block sample(base:u64)
+  budget:u64 = const() {"value":3}
+  origin:u64 = call(budget) {"function":"f4"}
+  error:u64 = const() {"value":18446744073709551605}
+  unavailable:bool = compare.eq(origin,error)
+  branch unavailable missing() record(base,origin)
+block record(target:u64,initial:u64)
+  epoch:u64 = const() {"value":32}
+  _ = call(target,epoch,initial) {"function":"f2"}
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block missing()
+  enodev:u64 = const() {"value":18446744073709551597}
+  ret(enodev)
+block busy()
+  ebusy:u64 = const() {"value":18446744073709551600}
+  ret(ebusy)
+end
+fn f4(initial:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(initial:u64)
+  jump loop(initial)
+block loop(attempts:u64)
+  zero:u64 = const() {"value":0}
+  available:bool = compare.gt(attempts,zero)
+  branch available sample(attempts) failed()
+block sample(remaining:u64)
+  high_at:u64 = const() {"value":4275044596}
+  low_at:u64 = const() {"value":4275044592}
+  high1:u32 = x86.mmio.read32(high_at)
+  low:u32 = x86.mmio.read32(low_at)
+  high2:u32 = x86.mmio.read32(high_at)
+  equal:bool = compare.eq(high1,high2)
+  branch equal combine(high1,low) retry(remaining)
+block retry(budget:u64)
+  one:u64 = const() {"value":1}
+  next:u64 = int.sub.wrap(budget,one)
+  jump loop(next)
+block combine(msb:u32,lsb:u32)
+  upper:u64 = int.cast(msb) {"mode":"wrap"}
+  lower:u64 = int.cast(lsb) {"mode":"wrap"}
+  bits:u64 = const() {"value":32}
+  high:u64 = int.shl.checked(upper,bits)
+  value:u64 = bit.or(high,lower)
+  ret(value)
+block failed()
+  eagain:u64 = const() {"value":18446744073709551605}
+  ret(eagain)
+end
