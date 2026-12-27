@@ -52,7 +52,7 @@ RAW = "62e2c87bee1d3e4dcfb9944314ed2a5ce17ad6ad14ee4831a503fc0c191abd86"
 OBJECT = "8027afa318120792ea2617689026c73a603d405dcac19e438ff3d330ec751391"
 
 
-def inventory(data, raw):
+def inventory(data, raw, public=reader.VIEWS):
     import shutil
     import compact_frames
     obj = elf(raw)
@@ -61,7 +61,7 @@ def inventory(data, raw):
     names = [name.decode() for name in re.findall(rb"^fn (\w+)\(", data, re.M)] + ["wrapper"]
     starts = [pc for pc in instructions if text.startswith(bytes.fromhex("554889e54881ec"), pc)]
     require(len(starts) == len(names) == len(set(names)) and starts[0] == 0 and
-            starts[-1] == obj["symbols"][reader.VIEWS]["value"], "snapshot function map changed")
+            starts[-1] == obj["symbols"][public]["value"], "snapshot function map changed")
     by_pc = dict(zip(starts, names, strict=True))
     normalized, calls, sizes = {}, {}, {}
     for name, start, end in zip(names, starts, starts[1:] + [len(text)], strict=True):
