@@ -1816,6 +1816,8 @@ def command(qemu, board, kernel, folder, symbols, fd, case=None):
             # Use a fixed clock on both boards and keep every raw trace row.
             shift = 5
         shift = symbols.get("_page_clock", shift)
+        if case == "dynamic":
+            shift = symbols.get("_pair_loader_clock", shift)
         if case == RESUME and "_notify_clock" in symbols:
             shift = symbols["_notify_clock"]
         args += ["-icount", f"shift={shift},align=off,sleep=on"]
@@ -3192,6 +3194,11 @@ def checked_symbols(build):
         # A TCG budget refill at callback entry logs an extra pre-execution
         # record at shifts 4 through 7. Keep strict trace counts on both boards.
         symbols["_notify_clock"] = 8
+    if ("short_file_ops" in report and report.get("file_operations", {}).get("profile") == "socket_pair"
+            and "short_user_views" not in report):
+        # The dynamic loader can lose its first instruction budget at a
+        # traced boundary on Q35. Keep raw counts strict on both boards.
+        symbols["_pair_loader_clock"] = 5
     return kernel, report, symbols
 
 

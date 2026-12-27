@@ -1968,6 +1968,7 @@ def controls(args):
                 command = guest.strict_json((args.output / (board + "-dynamic") / "command.json").read_bytes())
                 shift = 4 if "memory_owner_private" in s else 2 if "block14_ownership" in s else 3
                 shift = s.get("_page_clock", shift)
+                shift = s.get("_pair_loader_clock", shift)
                 if "_notify_clock" in s:
                     resume = guest.strict_json((args.output / (board + "-" + guest.RESUME) / "command.json").read_bytes())
                     self.assertEqual(resume[resume.index("-icount") + 1], "shift=8,align=off,sleep=on")
