@@ -1,0 +1,105 @@
+  rooted:u64 = call(dr,du,dc) {"function":"root_lookup_begin"}
+  link_action:u64 = call(dr,du,dc) {"function":"follow_plan"}
+
+  restored:u64 = call(dc,installed) {"function":"follow_alias"}
+  rebound:u64 = call(dr,dc,rooted) {"function":"root_lookup_end"}
+
+  guard_only:bool = const() {"value":false}
+  tree_denied:bool = call(tree_r,tc,guard_only) {"function":"tree_guard"}
+
+fn tree_guard(r:mutbuf,c:mutbuf,inspect:bool) -> (bool) effects(read,trap) entry(start)
+block start(r:mutbuf,c:mutbuf,inspect:bool)
+
+  branch bounded object(r,c,fd,inspect) pass()
+block object(oraw:mutbuf,oc:mutbuf,od:u64,oin:bool)
+
+  branch live inode(oraw,oc,ofd,oin) pass()
+block inode(iraw:mutbuf,ic:mutbuf,io:u64,iinspect:bool)
+
+  branch iinspect report(valid) restrict(iraw,reference)
+block report(is_root:bool)
+  ret(is_root)
+block restrict(raw_frame:mutbuf,is_reference:bool)
+  branch is_reference check(raw_frame) pass()
+
+fn root_lookup_begin(r:mutbuf,u:mutbuf,c:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(r:mutbuf,u:mutbuf,c:mutbuf)
+  raw:usize = buffer.len(r)
+  page:usize = buffer.len(u)
+  ctx:usize = buffer.len(c)
+  frame:usize = const() {"value":160}
+  size:usize = const() {"value":4096}
+  total:usize = const() {"value":122880}
+  a:bool = compare.eq(raw,frame)
+  b:bool = compare.eq(page,size)
+  d:bool = compare.eq(ctx,total)
+  ab:bool = bool.and(a,b)
+  ready:bool = bool.and(ab,d)
+  branch ready select_at(r,u,c) skip()
+block select_at(sr:mutbuf,su:mutbuf,sc:mutbuf)
+  ax:usize = const() {"value":112}
+  nr:u64 = call(sr,ax) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  call_nr:u64 = bit.and(nr,low)
+  op:u64 = const() {"value":257}
+  how:u64 = const() {"value":437}
+  st:u64 = const() {"value":262}
+  sx:u64 = const() {"value":332}
+  ac:u64 = const() {"value":269}
+  ac2:u64 = const() {"value":439}
+  open:bool = compare.eq(call_nr,op)
+  open2:bool = compare.eq(call_nr,how)
+  stat:bool = compare.eq(call_nr,st)
+  statx:bool = compare.eq(call_nr,sx)
+  faccess:bool = compare.eq(call_nr,ac)
+  faccess2:bool = compare.eq(call_nr,ac2)
+  opening:bool = bool.or(open,open2)
+  reading:bool = bool.or(stat,statx)
+  access:bool = bool.or(faccess,faccess2)
+  metadata:bool = bool.or(reading,access)
+  accepted:bool = bool.or(opening,metadata)
+  branch accepted check(sr,su,sc) skip()
+block check(cr:mutbuf,cu:mutbuf,cc:mutbuf)
+  inspect:bool = const() {"value":true}
+  root:bool = call(cr,cc,inspect) {"function":"tree_guard"}
+  si:usize = const() {"value":80}
+  ptr:u64 = call(cr,si) {"function":"uc_frame_read_frame"}
+  base:u64 = const() {"value":6291456}
+  span:u64 = const() {"value":4096}
+  delta:u64 = int.sub.wrap(ptr,base)
+  mapped:bool = compare.lt(delta,span)
+  valid:bool = bool.and(root,mapped)
+  at:usize = int.cast(delta) {"mode":"wrap"}
+  branch valid prefix(cr,cu,at) skip()
+block prefix(pr:mutbuf,pu:mutbuf,pi:usize)
+  first:u8 = buffer.load(pu,pi)
+  zero:u8 = const() {"value":0}
+  slash:u8 = const() {"value":47}
+  named:bool = compare.ne(first,zero)
+  local:bool = compare.ne(first,slash)
+  relative:bool = bool.and(named,local)
+  branch relative bind(pr) skip()
+block bind(br:mutbuf)
+  di:usize = const() {"value":72}
+  fd:u64 = call(br,di) {"function":"uc_frame_read_frame"}
+  cwd:u64 = const() {"value":4294967196}
+  assigned:u32 = call(br,di,cwd) {"function":"uc_frame_write_word"}
+  ret(fd)
+block skip()
+  none:u64 = const() {"value":18446744073709551615}
+  ret(none)
+end
+fn root_lookup_end(r:mutbuf,c:mutbuf,fd:u64) -> (u64) effects(write,trap) entry(start)
+block start(r:mutbuf,c:mutbuf,fd:u64)
+  none:u64 = const() {"value":18446744073709551615}
+  changed:bool = compare.ne(fd,none)
+  branch changed restore(r,c,fd) done(fd)
+block restore(rr:mutbuf,rc:mutbuf,rd:u64)
+  di:usize = const() {"value":72}
+  saved:usize = const() {"value":79160}
+  raw:u32 = call(rr,di,rd) {"function":"uc_frame_write_word"}
+  task:u32 = call(rc,saved,rd) {"function":"uc_frame_write_word"}
+  jump done(rd)
+block done(value:u64)
+  ret(value)
+end
