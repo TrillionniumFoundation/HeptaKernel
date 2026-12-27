@@ -15,7 +15,8 @@ import disk_init_snapshot_start as start
 from disk_init_boot_observe import require
 
 MASK = (1 << 64) - 1
-OPS = {"compare.eq": operator.eq, "compare.ge": operator.ge, "compare.le": operator.le,
+OPS = {"bool.or": operator.or_, "bool.not": operator.not_,
+       "compare.eq": operator.eq, "compare.ge": operator.ge, "compare.le": operator.le,
        "compare.lt": operator.lt, "compare.gt": operator.gt, "bit.and": operator.and_,
        "bool.and": operator.and_, "bit.or": operator.or_, "int.shr.checked": operator.rshift,
        "int.shl.checked": operator.lshift, "int.add.wrap": lambda a, b: (a + b) & MASK}
@@ -72,11 +73,11 @@ def arguments(text):
     return tuple(field.split(":")[0] for field in text.split(",") if field)
 
 
-def parse(data):
+def parse(data, selected=("initialize", *start.STAGES)):
     result = {}
     for fn in data.decode().split("\nfn ")[1:]:
         name = fn.split("(", 1)[0]
-        if name not in ("initialize", *start.STAGES):
+        if name not in selected:
             continue
         header, *rest = fn.split("\nblock ")
         blocks = {}
@@ -108,7 +109,10 @@ def run(program, device, name="initialize", values=()):
             elif op == "call":
                 callee = meta["function"]
                 value = run(program, device, callee, args) if callee in program else device.event(callee, args)
-            elif op == "x86.fence.mfence":
+            elif op == "int.cast":
+                require(meta == {"mode": "wrap"} and len(args) == 1, "unexpected PCI conversion")
+                value = args[0] & 0xffffffff
+            elif op.startswith("x86."):
                 value = device.event(op, args)
             else:
                 if op.endswith(".checked"):

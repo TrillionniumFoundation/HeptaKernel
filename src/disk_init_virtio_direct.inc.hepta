@@ -1,0 +1,74 @@
+fn snapshot_begin() -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start()
+  flags:u64 = x86.rflags.read()
+  mask:u64 = const() {"value":1536}
+  forbidden:u64 = bit.and(flags,mask)
+  zero:u64 = const() {"value":0}
+  allowed:bool = compare.eq(forbidden,zero)
+  branch allowed execute() busy()
+block execute()
+  address:u16 = const() {"value":3320}
+  saved:u64 = x86.io.in32(address)
+  result:u64 = call() {"function":"initialize"}
+  status:u64 = call(result,saved) {"function":"snapshot_restore"}
+  ret(status)
+block busy()
+  error:u64 = const() {"value":18446744073709551600}
+  ret(error)
+end
+fn snapshot_submit(sector:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(sector:u64)
+  flags:u64 = x86.rflags.read()
+  mask:u64 = const() {"value":1536}
+  forbidden:u64 = bit.and(flags,mask)
+  zero:u64 = const() {"value":0}
+  allowed:bool = compare.eq(forbidden,zero)
+  branch allowed execute(sector) busy()
+block execute(number:u64)
+  address:u16 = const() {"value":3320}
+  saved:u64 = x86.io.in32(address)
+  read:u64 = const() {"value":1}
+  result:u64 = call(read,number) {"function":"submit_request"}
+  status:u64 = call(result,saved) {"function":"snapshot_restore"}
+  ret(status)
+block busy()
+  error:u64 = const() {"value":18446744073709551600}
+  ret(error)
+end
+fn snapshot_poll() -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start()
+  flags:u64 = x86.rflags.read()
+  mask:u64 = const() {"value":1536}
+  forbidden:u64 = bit.and(flags,mask)
+  zero:u64 = const() {"value":0}
+  allowed:bool = compare.eq(forbidden,zero)
+  branch allowed execute() busy()
+block execute()
+  address:u16 = const() {"value":3320}
+  saved:u64 = x86.io.in32(address)
+  result:u64 = call() {"function":"poll_request"}
+  status:u64 = call(result,saved) {"function":"snapshot_restore"}
+  ret(status)
+block busy()
+  error:u64 = const() {"value":18446744073709551600}
+  ret(error)
+end
+fn snapshot_restore(result:u64,saved:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(restore)
+block restore(result:u64,saved:u64)
+  port:u16 = const() {"value":3320}
+  config:u32 = int.cast(saved) {"mode":"wrap"}
+  _ = x86.io.out32(port,config)
+  first:u64 = const() {"value":0}
+  tag:u64 = call(first) {"function":"ctx_read"}
+  magic:u64 = const() {"value":3688501078796288598}
+  valid:bool = compare.eq(tag,magic)
+  branch valid record(result,saved) done(result)
+block record(code:u64,value:u64)
+  result_at:u64 = const() {"value":168}
+  stored:u64 = call(result_at,code) {"function":"ctx_write"}
+  port_at:u64 = const() {"value":184}
+  captured:u64 = call(port_at,value) {"function":"ctx_write"}
+  ret(code)
+block done(status:u64)
+  ret(status)
+end
