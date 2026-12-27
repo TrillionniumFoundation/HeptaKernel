@@ -318,6 +318,11 @@ OBJECTS = {
                     "f8776fc75721294fd8c8d123b65cfbd620021ffb9356cbb0ddd3316abb258650",
                     "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
                     "21d8b2d5093c1fabda33c6d3a140c0f9f91ce2e99c841f3db1ed22d93d134540"),
+    "timer_disarm": ("18a0017713c23174cfb1044579e25f8bc24c85070f38e8e987649731ffa0d0a1",
+                    "9d4577ebd0345fb1c76b8ff3edb65fe842e66d7f7c4fe61d01c75b182015e870",
+                    "f8776fc75721294fd8c8d123b65cfbd620021ffb9356cbb0ddd3316abb258650",
+                    "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
+                    "d6013442aa15e208ecff74d44b76d618dcffdb52ed963c7f1ffd96593e4769be"),
 }
 
 
@@ -566,6 +571,9 @@ def source(profile="mknod"):
     if stage >= 79:
         import build_disk_init_posix_timer as posix_timer
         pair = posix_timer.augment(*pair)
+    if stage >= 80:
+        import build_disk_init_timer_disarm as timer_disarm
+        pair = timer_disarm.augment(*pair)
     if stage >= 55:
         original = b"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\n"
         dense = b"hia-asm.v1 hepta.hia.program.edge.v1 selfhost_elf\n"
