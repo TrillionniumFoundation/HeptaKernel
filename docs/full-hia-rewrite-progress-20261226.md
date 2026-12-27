@@ -140,6 +140,16 @@ deliberately faulty providers on both boards. Its
 [complete evidence](../validation/native-page-recycle-v1-20261226/README.md)
 remains separate from terminal lifecycle and runtime102 execution counts.
 
+The completed [old-stack reclamation v2](native-x86-stack-reclaim-v2.md) now
+composes that recycler with the real native restore provider in a closed
+caller. Execution leaves four actual task-stack pages for a separate permanent
+control stack, admits the complete restored register state, scrubs the old
+pages, reuses all 16 KiB, and scrubs them again at the next generation. Its
+[eight-boot evidence](../validation/native-stack-reclaim-v2-20261226/README.md)
+includes six real negative controls and 25 independent admission/evidence
+checks. The original v5 lifecycle still has separate registration/frame roots;
+this closed-caller result does not free its permanently allocated stacks.
+
 ## Remaining integration work
 
 The 37 pending workflow targets are enumerated individually in the snapshot.
