@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Compare both native VFS owner emitters on canonical and malformed requests."""
+"""Compare two HIA lowerings of the native VFS providers on canonical and malformed requests."""
 import argparse
 import ctypes as C
 import json
@@ -41,7 +41,8 @@ def pair(root, compiler, i):
         fn.restype = C.c_uint32
         functions.append(fn)
     require(abis[0] == abis[1] and len(abis[0]) == 352, "external ABI changed")
-    require(sizes == ([141807, 115263], [149490, 121784])[i], "unexpected owner text size")
+    require(sizes == ([141807, 115263], [149490, 121784], [60816, 50120],
+                      [70885, 57921], [86528, 70974], [33281, 26505])[i], "unexpected owner text size")
     return functions, sizes
 
 
@@ -87,6 +88,42 @@ def run(compiler, root):
             changed += int(a[1] != out)
         require(accepted and changed, "no successful owner operations")
         totals.append(dict(name=edge.SYMBOLS[i], text_bytes=sizes, accepted=accepted, result_writes=changed,
+                           comparisons=2048))
+    full = [rwf.spec_case(s)[-1] for s in samples[:32]]
+    for i in range(2, 6):
+        pair_fns, sizes = pair(root, compiler, i)
+        rng = random.Random(119719 + i)
+        accepted = changed = 0
+        for n in range(2048):
+            fd = (0, 1, 2, 64, (1 << 64) - 1)[(n // 8) % 5]
+            amount = (0, 1, 5, 63, 4096, 4097)[(n // 40) % 6]
+            q = bytearray(128)
+            if i < 4:
+                struct.pack_into("<Q", q, 0, (17 if i == 3 else 0) + n % 2)
+                struct.pack_into("<3Q", q, 24, fd, 0x600000 + n % 3, amount)
+                if i == 3:
+                    struct.pack_into("<Q", q, 64, n % 19)
+                state = full[n % len(full)]
+                out = rng.randbytes(4096)
+            else:
+                cmd = (0, 1, 2, 1030)[n % 4] if i == 4 else amount
+                struct.pack_into("<Q", q, 0, 72 if i == 4 else 8)
+                struct.pack_into("<3Q", q, 24, fd, cmd, amount if i == 4 else n % 5)
+                state = states[n % len(states)]
+                out = rng.randbytes(96)
+            if n >= 1536:
+                if n % 3 == 0:
+                    state = state[:-1]
+                if n % 5 == 0:
+                    out = out[:-1]
+                if n % 7 == 0:
+                    q = q[:n % 127]
+            a, b = [call(fn, bytes(q), out, state) for fn in pair_fns]
+            require(a == b, f"VFS differential case {i}/{n}")
+            accepted += int(a[0] == 0)
+            changed += int(a[1] != out or a[2] != state)
+        require(accepted and changed, f"no successful VFS operations for {i}")
+        totals.append(dict(name=edge.SYMBOLS[i], text_bytes=sizes, accepted=accepted, writes=changed,
                            comparisons=2048))
     return totals
 
