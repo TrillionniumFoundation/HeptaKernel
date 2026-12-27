@@ -1,0 +1,155 @@
+  message:bool = call(n) {"function":"socket_data_nr"}
+  matched:bool = bool.or(operation,message)
+  ret(matched)
+
+  data_op:bool = call(rn) {"function":"socket_data_nr"}
+  branch data_op data(ru,ctx,rn,rf,ri) control(ru,ctx,rn,rf,ri,shutdown)
+block data(du:mutbuf,dc:mutbuf,dn:u64,df:u64,di:u64)
+  transferred:u64 = call(du,dc,dn,df,di) {"function":"socket_message"}
+  ret(transferred)
+block control(cu:mutbuf,cc:mutbuf,cn:u64,cd:u64,ci:u64,stop_it:bool)
+  branch stop_it stop(cc,cd,ci) describe(cu,cc)
+
+  receive:u64 = const() {"value":45}
+  receiving:bool = compare.eq(n,receive)
+  message:bool = call(n) {"function":"socket_data_nr"}
+  read_io:bool = compare.eq(op,zero)
+  reading:bool = bool.or(receiving,read_io)
+  io:bool = bool.or(direct,vector)
+  ordinary:bool = bool.or(io,message)
+  r10:usize = const() {"value":79200}
+  supplied:u64 = call(c,r10) {"function":"uc_frame_read_frame"}
+  flags:u64 = select(message,supplied,zero)
+  branch ordinary size(u,c,fd,inode,reading,vector,flags,message) seek()
+block size(su:mutbuf,sc:mutbuf,sd:u64,si:u64,sr:bool,sv:bool,sf:u64,sm:bool)
+
+  requested:bool = bool.or(positive,sm)
+  active:bool = bool.and(success,requested)
+  branch active check(su,sc,sd,si,sr,sv,count,sf) done(count)
+block check(ku:mutbuf,kc:mutbuf,kd:u64,ki:u64,kr:bool,kv:bool,kn:u64,kf:u64)
+
+  normal:bool = call(kc,kd) {"function":"pipe_nonblock"}
+  dontwait:u64 = const() {"value":64}
+  nosignal:u64 = const() {"value":16384}
+  observe:u64 = const() {"value":2}
+  fast_bit:u64 = bit.and(kf,dontwait)
+  quiet_bit:u64 = bit.and(kf,nosignal)
+  peek_bit:u64 = bit.and(kf,observe)
+  immediate:bool = compare.ne(fast_bit,none)
+  fast:bool = bool.or(normal,immediate)
+  quiet:bool = compare.ne(quiet_bit,none)
+  peek:bool = compare.ne(peek_bit,none)
+  eagain:u64 = const() {"value":18446744073709551605}
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  epipe:u64 = const() {"value":18446744073709551584}
+  wait:u64 = select(fast,eagain,eopnotsupp)
+  no_bytes:bool = compare.eq(kn,none)
+  writing:bool = bool.not(kr)
+  has_data:bool = compare.ne(used,none)
+  zero_ok:bool = bool.or(writing,has_data)
+  no_transfer:bool = bool.and(no_bytes,zero_ok)
+  blocked:u64 = select(no_transfer,none,wait)
+  broken:u64 = select(quiet,epipe,eopnotsupp)
+  closed:u64 = select(kr,none,broken)
+  refusal:u64 = select(live,blocked,closed)
+
+  branch sound ready(ku,kc,kr,kv,amount,data,at,used,can_copy,refusal,peek) corrupt()
+block ready(ru:mutbuf,rc:mutbuf,rr:bool,rv:bool,rn:u64,rs:usize,ra:usize,rd:u64,rok:bool,re:u64,rp:bool)
+  branch rok span(ru,rc,rr,rv,rn,rs,ra,rd,rp) done(re)
+block span(pu:mutbuf,pc:mutbuf,pr:bool,pv:bool,pn:u64,ps:usize,pa:usize,pd:u64,pp:bool)
+
+  branch mapped copy(pu,pc,pr,pv,pn,ps,pa,pd,pos,pp) fault()
+block copy(cu:mutbuf,cc:mutbuf,cr:bool,cv:bool,cn:u64,cs:usize,ca:usize,cd:u64,cp:usize,ck:bool)
+
+  consuming:bool = bool.not(ck)
+  commit_bytes:bool = bool.and(complete,consuming)
+  branch commit_bytes commit(cc,cr,cn,cs,ca,cd) done(copied)
+
+fn socket_data_nr(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  sendto:u64 = const() {"value":44}
+  recvfrom:u64 = const() {"value":45}
+  a:bool = compare.eq(n,sendto)
+  b:bool = compare.eq(n,recvfrom)
+  data:bool = bool.or(a,b)
+  ret(data)
+end
+fn socket_message(u:mutbuf,c:mutbuf,n:u64,fd:u64,inode:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64,fd:u64,inode:u64)
+  r8:usize = const() {"value":79184}
+  r9:usize = const() {"value":79192}
+  r10:usize = const() {"value":79200}
+  address:u64 = call(c,r8) {"function":"uc_frame_read_frame"}
+  size:u64 = call(c,r9) {"function":"uc_frame_read_frame"}
+  raw:u64 = call(c,r10) {"function":"uc_frame_read_frame"}
+  mask:u64 = const() {"value":4294967295}
+  flags:u64 = bit.and(raw,mask)
+  width:u64 = bit.and(size,mask)
+  sendto:u64 = const() {"value":44}
+  send:bool = compare.eq(n,sendto)
+  send_flags:u64 = const() {"value":16448}
+  read_flags:u64 = const() {"value":66}
+  allowed:u64 = select(send,send_flags,read_flags)
+  supported:u64 = bit.and(flags,allowed)
+  recognized:bool = compare.eq(supported,flags)
+  zero:u64 = const() {"value":0}
+  supplied:bool = compare.ne(address,zero)
+  nonempty:bool = compare.ne(width,zero)
+  explicit:bool = bool.and(supplied,nonempty)
+  destination:bool = bool.and(send,explicit)
+  branch destination connected(address,width) options(u,c,n,fd,inode,recognized,supplied,size)
+block connected(da:u64,dw:u64)
+  maximum:u64 = const() {"value":128}
+  fits:bool = compare.le(dw,maximum)
+  origin:u64 = const() {"value":6291456}
+  page:u64 = const() {"value":4096}
+  delta:u64 = int.sub.wrap(da,origin)
+  last:u64 = int.sub.wrap(page,dw)
+  mapped:bool = compare.le(delta,last)
+  einval:u64 = const() {"value":18446744073709551594}
+  efault:u64 = const() {"value":18446744073709551602}
+  eisconn:u64 = const() {"value":18446744073709551510}
+  conflict:u64 = select(mapped,eisconn,efault)
+  error:u64 = select(fits,conflict,einval)
+  ret(error)
+block options(ou:mutbuf,oc:mutbuf,on:u64,od:u64,oi:u64,ok:bool,oa:bool,os:u64)
+  branch ok transfer(ou,oc,on,od,oi,oa,os) unsupported()
+block transfer(tu:mutbuf,tc:mutbuf,tn:u64,td:u64,ti:u64,ta:bool,ts:u64)
+  count:u64 = call(tu,tc,tn,td,ti) {"function":"socket_transfer"}
+  recvfrom:u64 = const() {"value":45}
+  receive:bool = compare.eq(tn,recvfrom)
+  output:bool = bool.and(receive,ta)
+  high:u64 = const() {"value":9223372036854775808}
+  success:bool = compare.lt(count,high)
+  update:bool = bool.and(output,success)
+  branch update length(tu,ts,count) done(count)
+block length(lu:mutbuf,ls:u64,lc:u64)
+  base:u64 = const() {"value":6291456}
+  limit:u64 = const() {"value":4092}
+  offset:u64 = int.sub.wrap(ls,base)
+  inside:bool = compare.le(offset,limit)
+  pos:usize = int.cast(offset) {"mode":"wrap"}
+  branch inside capacity(lu,pos,lc) fault()
+block capacity(cu:mutbuf,cp:usize,cc:u64)
+  step:usize = const() {"value":3}
+  sign_at:usize = int.add.wrap(cp,step)
+  top:u8 = buffer.load(cu,sign_at)
+  signed:u8 = const() {"value":128}
+  valid:bool = compare.lt(top,signed)
+  branch valid store(cu,cp,cc) invalid()
+block store(su:mutbuf,sp:usize,sc:u64)
+  four:usize = const() {"value":4}
+  clear:u64 = call(su,sp,four) {"function":"dir_clear"}
+  ret(sc)
+block done(result:u64)
+  ret(result)
+block unsupported()
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  ret(eopnotsupp)
+block fault()
+  fault_rc:u64 = const() {"value":18446744073709551602}
+  ret(fault_rc)
+block invalid()
+  invalid_rc:u64 = const() {"value":18446744073709551594}
+  ret(invalid_rc)
+end
