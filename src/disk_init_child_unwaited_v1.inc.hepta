@@ -1,0 +1,10 @@
+  branch origin decide(frame,base) fail()
+block decide(call_frame:u64,queue:u64)
+  parent_at:u64 = const() {"value":0}
+  released_parent:u64 = const() {"value":167772416}
+  active_parent:u64 = call(queue,parent_at) {"function":"load64"}
+  not_asleep:bool = compare.eq(active_parent,released_parent)
+  branch not_asleep early_exit(call_frame,queue) validate(call_frame,queue)
+block early_exit(thread_frame:u64,ready_table:u64)
+  outcome:u64 = call(thread_frame,ready_table) {"function":"f56"}
+  ret(outcome)
