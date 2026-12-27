@@ -23,7 +23,7 @@ def check_compiler(path, profile):
             "wrong compiler for " + lock)
 
 
-def compile_coordinator(output, compiler, core, objects, baseline, *, short_vm=False, direct_edges=False):
+def compile_coordinator(output, compiler, core, objects, baseline, *, short_vm=False, direct_edges=False, admitter=None):
     compiler, core = compiler.resolve(strict=True), core.resolve(strict=True)
     check_compiler(compiler, PROFILE)
     check_compiler(core, CORE)
@@ -41,7 +41,7 @@ def compile_coordinator(output, compiler, core, objects, baseline, *, short_vm=F
         hashes[index] = vm.paging_pin(output, objects[50], hashes[index], direct_edges=direct_edges)
     directory = output / "memory-paging-admission"
     directory.mkdir()
-    graph = admission.admit_and_link(core, directory, paths, exported=SYMBOL,
+    graph = (admitter or admission.admit_and_link)(core, directory, paths, exported=SYMBOL,
                                      expected_object_sha256=hashes)
     gate = graph["prelink"]
     require((gate["code"], gate["objects"], gate["records"], gate["relocations"]) == (0, 8, 16, 8)

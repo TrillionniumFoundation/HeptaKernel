@@ -132,11 +132,11 @@ def source(row):
     return raw, data
 
 
-def providers(build, objects, compiler, core, *, edge_count=0, direct_edges=False):
+def providers(build, objects, compiler, core, *, edge_count=0, direct_edges=False, admitter=None):
     """Prove, recompile, then seal the entire VFS group before substituting it."""
     if direct_edges:
         import disk_init_direct_providers as direct
-        return direct.providers(build, objects, compiler, core, "views", edge_count=edge_count)
+        return direct.providers(build, objects, compiler, core, "views", edge_count=edge_count, admitter=admitter)
     compiler, core = compiler.resolve(strict=True), core.resolve(strict=True)
     rows = records(edge_count)
     require(digest(compiler) == COMPILER and digest(core) == CORE, "unexpected short view compilers")
@@ -162,7 +162,7 @@ def providers(build, objects, compiler, core, *, edge_count=0, direct_edges=Fals
     graph = directory / "gate"
     graph.mkdir()
     pins = [r["object_sha256"] for r in rows]
-    native = dispatch.admit_and_link(core, graph, outputs, expected_object_sha256=pins)
+    native = (admitter or dispatch.admit_and_link)(core, graph, outputs, expected_object_sha256=pins)
     gate = native["prelink"]
     require((gate["code"], gate["objects"], gate["records"], gate["relocations"]) == (0, 25, 56, 36)
             and gate["admitted_object_sha256"] == pins, "short view prelink changed")

@@ -26,7 +26,7 @@ PINS = (OBJECT, "8fef3e8d4596cf3ddf0293857849c1c82d7e3d6bd3ef789a8eada55d70906a8
 EXTENT = 83296
 
 
-def compile_owner(output, compiler, core, objects):
+def compile_owner(output, compiler, core, objects, *, admitter=None):
     compiler, core = compiler.resolve(strict=True), core.resolve(strict=True)
     check_compiler(compiler, PROFILE)
     check_compiler(core, CORE)
@@ -40,7 +40,7 @@ def compile_owner(output, compiler, core, objects):
     paths = [obj, *(objects[i] for i in INDEX)]
     directory = output / "callback-exit-admission"
     directory.mkdir()
-    graph = admission.admit_and_link(core, directory, paths, exported=SYMBOL, expected_object_sha256=list(PINS))
+    graph = (admitter or admission.admit_and_link)(core, directory, paths, exported=SYMBOL, expected_object_sha256=list(PINS))
     gate = graph["prelink"]
     require((gate["code"], gate["objects"], gate["records"], gate["relocations"]) == (0, 4, 7, 3)
             and gate["admitted_object_sha256"] == list(PINS), "post-bridge native closure differs")

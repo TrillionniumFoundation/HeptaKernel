@@ -27,7 +27,7 @@ def source():
     return header.replace(OLD.encode(), SYMBOL.encode()) + SOURCE.read_bytes() + helpers
 
 
-def compile_exec(output, compiler, core, objects, baseline):
+def compile_exec(output, compiler, core, objects, baseline, *, admitter=None):
     compiler, core = compiler.resolve(strict=True), core.resolve(strict=True)
     check_compiler(compiler, PROFILE)
     check_compiler(core, CORE)
@@ -45,7 +45,7 @@ def compile_exec(output, compiler, core, objects, baseline):
     hashes = [digest(obj), *(originals[i] for i in OBJECT_INDICES)]
     directory = output / "exec-result-admission"
     directory.mkdir()
-    graph = admission.admit_and_link(core, directory, paths, exported=SYMBOL,
+    graph = (admitter or admission.admit_and_link)(core, directory, paths, exported=SYMBOL,
                                      expected_object_sha256=hashes)
     gate = graph["prelink"]
     require((gate["code"], gate["objects"], gate["records"], gate["relocations"]) == (0, 6, 11, 6)

@@ -36,10 +36,10 @@ def proof(old, new):
     return tuple(short.compare(old, new).items())
 
 
-def providers(build, objects, compiler, core, *, direct_edges=False):
+def providers(build, objects, compiler, core, *, direct_edges=False, admitter=None):
     if direct_edges:
         import disk_init_direct_providers as direct
-        return direct.providers(build, objects, compiler, core, "vm")
+        return direct.providers(build, objects, compiler, core, "vm", admitter=admitter)
     compiler, core = compiler.resolve(strict=True), core.resolve(strict=True)
     rows = records()["providers"]
     require(digest(compiler) == short.COMPILER and digest(core) == short.CORE, "short VM compilers")
@@ -63,7 +63,7 @@ def providers(build, objects, compiler, core, *, direct_edges=False):
     gate = directory / "gate"
     gate.mkdir()
     pins = [row["object_sha256"] for row in rows]
-    native = short.dispatch.admit_and_link(core, gate, paths, "native_disk_init_user_paging",
+    native = (admitter or short.dispatch.admit_and_link)(core, gate, paths, "native_disk_init_user_paging",
                                           expected_object_sha256=pins)
     receipt = native["prelink"]
     require(tuple(receipt[k] for k in ("code", "objects", "records", "relocations")) == (0, 4, 4, 0)

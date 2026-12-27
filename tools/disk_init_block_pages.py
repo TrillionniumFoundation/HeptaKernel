@@ -48,7 +48,7 @@ def check_graph(graph):
             gate["admitted_object_sha256"] == list(pins()), "ELF page admission differs")
 
 
-def compile_group(output, compact, compiler, core, archived):
+def compile_group(output, compact, compiler, core, archived, *, admitter=None):
     compact, core = compact.resolve(strict=True), core.resolve(strict=True)
     execute.check_compiler(core, execute.CORE)
     require(digest(compact) == blocks.previous.COMPILER and
@@ -71,7 +71,7 @@ def compile_group(output, compact, compiler, core, archived):
         results.append(blocks.compile_provider(output, compiler, kind, prefix.with_suffix(".o")))
     directory = output / "block-pages-admission"
     directory.mkdir()
-    graph = execute.admission.admit_and_link(core, directory, results, exported=SYMBOLS[0],
+    graph = (admitter or execute.admission.admit_and_link)(core, directory, results, exported=SYMBOLS[0],
                                             expected_object_sha256=list(pins()))
     check_graph(graph)
     require(tuple(map(digest, results)) == pins() and tuple(map(digest, archived)) == pins("archived_sha256") and

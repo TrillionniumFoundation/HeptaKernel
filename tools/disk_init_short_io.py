@@ -55,10 +55,10 @@ def proof(previous, candidate):
     return tuple(short.compare(previous, candidate).items())
 
 
-def providers(build, objects, compiler, core, *, edge_count, direct_edges=False):
+def providers(build, objects, compiler, core, *, edge_count, direct_edges=False, admitter=None):
     if direct_edges:
         import disk_init_direct_providers as direct
-        return direct.providers(build, objects, compiler, core, "io", edge_count=edge_count)
+        return direct.providers(build, objects, compiler, core, "io", edge_count=edge_count, admitter=admitter)
     compiler, core = compiler.resolve(strict=True), core.resolve(strict=True)
     require(digest(compiler) == short.COMPILER and digest(core) == short.CORE, "short I/O compilers")
     rows = records()
@@ -85,7 +85,7 @@ def providers(build, objects, compiler, core, *, edge_count, direct_edges=False)
         paths.append(target)
     gate = directory / "gate"
     gate.mkdir()
-    native = short.dispatch.admit_and_link(core, gate, paths, "vfs_pio_commit", expected_object_sha256=pins)
+    native = (admitter or short.dispatch.admit_and_link)(core, gate, paths, "vfs_pio_commit", expected_object_sha256=pins)
     receipt = native["prelink"]
     require(tuple(receipt[k] for k in ("code", "objects", "records", "relocations")) == (0, 14, 23, 9)
             and receipt["admitted_object_sha256"] == pins, "short I/O prelink differs")

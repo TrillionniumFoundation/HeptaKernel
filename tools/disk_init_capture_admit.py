@@ -15,7 +15,7 @@ PROVIDER = "native_disk_init_memory_admit"
 OBJECT_INDICES = (80, 45, 46, 47, 48)
 
 
-def compile_capture(output, compiler, core, objects, baseline, *, compact12_compiler=None, block12_compiler=None):
+def compile_capture(output, compiler, core, objects, baseline, *, compact12_compiler=None, block12_compiler=None, admitter=None):
     compiler, core = compiler.resolve(strict=True), core.resolve(strict=True)
     check_compiler(compiler, PROFILE)
     check_compiler(core, CORE)
@@ -39,7 +39,7 @@ def compile_capture(output, compiler, core, objects, baseline, *, compact12_comp
         hashes[1:] = memory.pins()
     directory = output / "capture-admission"
     directory.mkdir()
-    graph = admission.admit_and_link(core, directory, paths, exported=SYMBOL,
+    graph = (admitter or admission.admit_and_link)(core, directory, paths, exported=SYMBOL,
                                      expected_object_sha256=hashes)
     gate = graph["prelink"]
     require((gate["code"], gate["objects"], gate["records"], gate["relocations"]) == (0, 6, 11, 5)

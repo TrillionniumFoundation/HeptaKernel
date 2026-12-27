@@ -34,7 +34,7 @@ def source(resource_phase=False):
 
 def compile_resources(output, compiler, core, objects, base, *, resource_phase=False,
                       compact_memory_compiler=None, compact12_compiler=None, compact_pmm=False,
-                      block12_compiler=None, block_pmm=False, short_vm=False, direct_edges=False):
+                      block12_compiler=None, block_pmm=False, short_vm=False, direct_edges=False, admitter=None):
     compiler, core = compiler.resolve(strict=True), core.resolve(strict=True)
     memory.check_compiler(compiler, ("compatibility/hia-bootcall/toolchain-lock.json", device.COMPILER))
     memory.check_compiler(core, memory.CORE)
@@ -91,7 +91,7 @@ def compile_resources(output, compiler, core, objects, base, *, resource_phase=F
     providers = [objects[i] for i in OBJECT_INDICES]
     directory = output / "boot-resources-admission"
     directory.mkdir()
-    graph = memory.admission.admit_and_link(core, directory, providers, exported=ALLOCATE,
+    graph = (admitter or memory.admission.admit_and_link)(core, directory, providers, exported=ALLOCATE,
                                             expected_object_sha256=pins)
     gate = graph["prelink"]
     require((gate["code"], gate["objects"], gate["records"], gate["relocations"]) == (0, 8, 14, 6)

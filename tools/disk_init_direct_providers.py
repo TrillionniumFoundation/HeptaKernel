@@ -90,7 +90,7 @@ def gate_receipt(directory, payloads):
     return {"bundle.bin": key, **expected[key]}
 
 
-def providers(build, objects, compiler, core, group, *, edge_count=0, slot_compiler=None):
+def providers(build, objects, compiler, core, group, *, edge_count=0, slot_compiler=None, admitter=None):
     compiler, core = compiler.resolve(strict=True), core.resolve(strict=True)
     require(digest(compiler) == short.COMPILER and digest(core) == short.CORE, "direct edge compilers")
     rows, pins = records(group, edge_count), lock()["providers"]
@@ -133,7 +133,7 @@ def providers(build, objects, compiler, core, group, *, edge_count=0, slot_compi
     gate = directory / "gate"
     gate.mkdir()
     symbol, *counts = GATES[group]
-    graph = short.dispatch.admit_and_link(core, gate, paths, symbol, expected_object_sha256=hashes)
+    graph = (admitter or short.dispatch.admit_and_link)(core, gate, paths, symbol, expected_object_sha256=hashes)
     receipt = graph["prelink"]
     require([receipt[k] for k in ("code", "objects", "records", "relocations")] == [0, *counts]
             and receipt["admitted_object_sha256"] == hashes, "direct edge prelink differs")

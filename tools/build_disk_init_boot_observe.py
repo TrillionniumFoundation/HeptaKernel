@@ -576,6 +576,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     require(digest(PARENT) == PARENT_SHA, "unexpected assembly parent")
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=False)
+    admitter = None
+    if kernel_link:
+        import disk_init_native_admission as native_admission
+        admitter = native_admission.prepare(output, bootstrap_compiler)
     export_writer = None
     if native_constructors:
         import disk_init_elf_export as exports
@@ -586,7 +590,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if callback_exit:
         import disk_init_callback_exit as completion
         caller = completion.compose(caller)
-        callback_object, callback_graph = completion.compile_owner(output, callback_compiler, core_compiler, objects)
+        callback_object, callback_graph = completion.compile_owner(output, callback_compiler, core_compiler, objects, admitter=admitter)
     if framecall:
         import disk_init_callback_frame as delivery
         caller = delivery.compose(caller)
@@ -605,13 +609,13 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         vm_rows = vm_short.records()["providers"]
         if slot_providers:
             direct_groups.providers(output, objects, short_views_compiler, core_compiler, "vm",
-                                     slot_compiler=slot_views_compiler)
+                                     slot_compiler=slot_views_compiler, admitter=admitter)
         else:
-            vm_short.providers(output, objects, short_views_compiler, core_compiler, direct_edges=direct_edges)
+            vm_short.providers(output, objects, short_views_compiler, core_compiler, direct_edges=direct_edges, admitter=admitter)
     if coordinated:
         import disk_init_memory_paging as memory
         caller = memory.compose(caller)
-        coordinator, graph = memory.compile_coordinator(output, memory_compiler, core_compiler, objects, base, short_vm=short_vm, direct_edges=direct_edges)
+        coordinator, graph = memory.compile_coordinator(output, memory_compiler, core_compiler, objects, base, short_vm=short_vm, direct_edges=direct_edges, admitter=admitter)
     if activation:
         import disk_init_device_activate as device
         caller = device.compose(caller)
@@ -629,7 +633,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                                                                compact12_compiler=compact12_compiler,
                                                                compact_pmm=compact_pmm,
                                                                block12_compiler=block12_compiler,
-                                                               block_pmm=block_pmm)
+                                                               block_pmm=block_pmm, admitter=admitter)
         if compact_pmm:
             import disk_init_compact_pmm as pmm
             pmm_pins = pmm.pins(block_pmm)
@@ -710,14 +714,14 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         capture_object, admission, capture_info = capture.compile_capture(
             output, capture_compiler, core_compiler, objects, base,
             compact12_compiler=compact12_compiler if block_memory else None,
-            block12_compiler=block12_compiler if block_memory else None)
+            block12_compiler=block12_compiler if block_memory else None, admitter=admitter)
         if block_memory:
             import disk_init_block_memory as boot_memory
     if exec_result:
         import disk_init_exec_result as execute
         caller = execute.compose(caller)
         exec_object, exec_graph, exec_info = execute.compile_exec(
-            output, exec_compiler, core_compiler, objects, base)
+            output, exec_compiler, core_compiler, objects, base, admitter=admitter)
     if import_exec:
         import disk_init_import_exec as importer
         prior_exec = exec_info
@@ -725,7 +729,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             output, import_compiler, exec_compiler, core_compiler, objects, base,
             initialize=import_request, block_size=import_block_size, compact_fetch=compact_fetch,
             compact12_compiler=compact12_compiler, compact14_compiler=compact14_compiler,
-            block12_compiler=block12_compiler, block14_compiler=block14_compiler, block_elf=block_elf)
+            block12_compiler=block12_compiler, block14_compiler=block14_compiler, block_elf=block_elf, admitter=admitter)
         if block_elf:
             import disk_init_block_elf as elf_group
         exec_info.update(previous_sha256=prior_exec["object_sha256"], disjoint_sha256=prior_exec["compiler_sha256"])
@@ -755,7 +759,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         if block_pages:
             import disk_init_block_pages as page_group
             page_objects, _ = page_group.compile_group(output, compact14_compiler, block14_compiler,
-                                                       core_compiler, [objects[i] for i in page_group.SLOTS])
+                                                       core_compiler, [objects[i] for i in page_group.SLOTS], admitter=admitter)
             for index, path in zip(page_group.SLOTS, page_objects, strict=True):
                 objects[index] = path
             pages_info.update(pages_sha256=page_group.pins()[0], block14_pages=page_group.evidence())
@@ -968,9 +972,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         short_rows = shortened.records(edge_count)
         if slot_providers:
             short_graph = direct_groups.providers(output, objects, short_views_compiler, core_compiler, "views", edge_count=edge_count,
-                                     slot_compiler=slot_views_compiler)
+                                     slot_compiler=slot_views_compiler, admitter=admitter)
         else:
-            short_graph = shortened.providers(output, objects, short_views_compiler, core_compiler, edge_count=edge_count, direct_edges=direct_edges)
+            short_graph = shortened.providers(output, objects, short_views_compiler, core_compiler, edge_count=edge_count, direct_edges=direct_edges, admitter=admitter)
     if short_file_ops:
         import disk_init_short_file_ops as file_short
         active_files = file_short.providers(output, objects, short_views_compiler, file_info)
@@ -995,9 +999,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         io_rows = io_short.records()["providers"]
         if slot_providers:
             direct_groups.providers(output, objects, short_views_compiler, core_compiler, "io", edge_count=edge_count,
-                                     slot_compiler=slot_views_compiler)
+                                     slot_compiler=slot_views_compiler, admitter=admitter)
         else:
-            io_short.providers(output, objects, short_views_compiler, core_compiler, edge_count=edge_count, direct_edges=direct_edges)
+            io_short.providers(output, objects, short_views_compiler, core_compiler, edge_count=edge_count, direct_edges=direct_edges, admitter=admitter)
     pinned = [digest(path) for path in objects]
     caller_digest = None if bootdata else digest(source)
     if direct_edges:
@@ -1358,6 +1362,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 report["kernel_link"] = native_link.metadata(output, link_inputs)
                 require(report["kernel_link"]["object_sha256"][3:] == pinned, "linked provider list changed")
                 native_link.verify(output, report)
+                report["gate_link"] = native_admission.metadata(output)
+                native_admission.verify(output, report)
     if bootdata:
         report["bootdata"] = data_owner.metadata(output, images, symbols)
         require(digest(bootdata_compiler) == data_owner.COMPILER and

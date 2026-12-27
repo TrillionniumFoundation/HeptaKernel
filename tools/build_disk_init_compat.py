@@ -131,6 +131,7 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
             and ("constructor_link" in link) == constructors
             and ("boot_finalize" in link) == (constructors and records and arguments)
             and ("kernel_link" in link) == kernel_link
+            and ("gate_link" in link) == kernel_link
             and ("bootdata" in link) == (layout is not None)
             and ("trapbank" in link) == (trapbank is not None)
             and ("start32" in link) == (start32 is not None)

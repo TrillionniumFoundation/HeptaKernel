@@ -46,7 +46,7 @@ def request():
 
 def compile_owner(output, compiler, disjoint, core, objects, baseline, *,
                   initialize=False, block_size=False, compact_fetch=False, compact12_compiler=None,
-                  compact14_compiler=None, block12_compiler=None, block14_compiler=None, block_elf=False):
+                  compact14_compiler=None, block12_compiler=None, block14_compiler=None, block_elf=False, admitter=None):
     compiler = compiler.resolve(strict=True)
     require(digest(compiler) == COMPILER, "wrong compact compiler")
     data = source(initialize)
@@ -111,7 +111,7 @@ def compile_owner(output, compiler, disjoint, core, objects, baseline, *,
     directory = output / "import-exec-admission"
     directory.mkdir()
     (directory / "frames.json").write_text(json.dumps(comparison, sort_keys=True, indent=2) + "\n")
-    graph = execute.admission.admit_and_link(core.resolve(), directory, paths, exported=SYMBOL,
+    graph = (admitter or execute.admission.admit_and_link)(core.resolve(), directory, paths, exported=SYMBOL,
                                              expected_object_sha256=pins)
     gate = graph["prelink"]
     require((gate["code"], gate["objects"], gate["records"], gate["relocations"]) == (0, 7, 13, 7)
