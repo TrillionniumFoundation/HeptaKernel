@@ -1,0 +1,99 @@
+  how_nr:u64 = const() {"value":437}
+  root_how:bool = compare.eq(root_nr,how_nr)
+  branch root_how how_address(root_r,root_u,root_c) ordinary_class(root_r,root_u,root_c,root_nr,root_mask,root_request,root_at)
+block ordinary_class(oc_r:mutbuf,oc_u:mutbuf,oc_c:mutbuf,oc_n:u64,oc_mask:u64,oc_req:bool,oc_at:bool)
+  branch oc_req root_args(oc_r,oc_u,oc_c,oc_at,oc_mask) root_query(oc_r,oc_u,oc_c,oc_n,oc_mask)
+block how_address(ha_r:mutbuf,ha_u:mutbuf,ha_c:mutbuf)
+  ha_dx:usize = const() {"value":88}
+  ha_ten:usize = const() {"value":40}
+  ha_ptr:u64 = call(ha_r,ha_dx) {"function":"uc_frame_read_frame"}
+  ha_size:u64 = call(ha_r,ha_ten) {"function":"uc_frame_read_frame"}
+  ha_base:u64 = const() {"value":6291456}
+  ha_page:u64 = const() {"value":4096}
+  ha_min:u64 = const() {"value":24}
+  ha_delta:u64 = int.sub.wrap(ha_ptr,ha_base)
+  ha_last:u64 = int.sub.wrap(ha_page,ha_size)
+  ha_lo:bool = compare.le(ha_min,ha_size)
+  ha_hi:bool = compare.le(ha_size,ha_page)
+  ha_mapped:bool = compare.le(ha_delta,ha_last)
+  ha_valid:bool = bool.and(ha_lo,ha_hi)
+  ha_full:bool = bool.and(ha_valid,ha_mapped)
+  ha_index:usize = int.cast(ha_delta) {"mode":"wrap"}
+  ha_length:usize = int.cast(ha_size) {"mode":"wrap"}
+  branch ha_full how_header(ha_r,ha_u,ha_c,ha_index,ha_length) original(ha_r,ha_u,ha_c)
+block how_header(hh_r:mutbuf,hh_u:mutbuf,hh_c:mutbuf,hh_i:usize,hh_n:usize)
+  hh_step:usize = const() {"value":8}
+  hh_second:usize = int.add.wrap(hh_i,hh_step)
+  hh_third:usize = int.add.wrap(hh_second,hh_step)
+  hh_extra:usize = int.add.wrap(hh_third,hh_step)
+  hh_limit:usize = int.add.wrap(hh_i,hh_n)
+  hh_flags:u64 = call(hh_u,hh_i) {"function":"uc_frame_read_frame"}
+  hh_mode:u64 = call(hh_u,hh_second) {"function":"uc_frame_read_frame"}
+  hh_resolve:u64 = call(hh_u,hh_third) {"function":"uc_frame_read_frame"}
+  hh_plain:u64 = const() {"value":624640}
+  hh_path:u64 = const() {"value":2818048}
+  hh_ref:u64 = const() {"value":2097152}
+  hh_test:u64 = bit.and(hh_flags,hh_ref)
+  hh_only:bool = compare.eq(hh_test,hh_ref)
+  hh_mask:u64 = select(hh_only,hh_path,hh_plain)
+  hh_bits:u64 = bit.and(hh_flags,hh_mask)
+  hh_zero:u64 = const() {"value":0}
+  hh_allowed:u64 = const() {"value":7}
+  hh_known:bool = compare.eq(hh_flags,hh_bits)
+  hh_none:bool = compare.eq(hh_mode,hh_zero)
+  hh_simple:bool = compare.le(hh_resolve,hh_allowed)
+  hh_basic:bool = bool.and(hh_known,hh_none)
+  hh_root:bool = bool.and(hh_basic,hh_simple)
+  branch hh_root how_tail(hh_r,hh_u,hh_c,hh_extra,hh_limit) original(hh_r,hh_u,hh_c)
+block how_tail(ht_r:mutbuf,ht_u:mutbuf,ht_c:mutbuf,ht_i:usize,ht_end:usize)
+  ht_remaining:bool = compare.lt(ht_i,ht_end)
+  branch ht_remaining how_byte(ht_r,ht_u,ht_c,ht_i,ht_end) how_name(ht_r,ht_u,ht_c)
+block how_byte(hb_r:mutbuf,hb_u:mutbuf,hb_c:mutbuf,hb_i:usize,hb_end:usize)
+  hb_data:u8 = buffer.load(hb_u,hb_i)
+  hb_zero:u8 = const() {"value":0}
+  hb_blank:bool = compare.eq(hb_data,hb_zero)
+  hb_step:usize = const() {"value":1}
+  hb_next:usize = int.add.wrap(hb_i,hb_step)
+  branch hb_blank how_tail(hb_r,hb_u,hb_c,hb_next,hb_end) original(hb_r,hb_u,hb_c)
+block how_name(hn_r:mutbuf,hn_u:mutbuf,hn_c:mutbuf)
+  hn_di:usize = const() {"value":72}
+  hn_si:usize = const() {"value":80}
+  hn_low:u64 = const() {"value":4294967295}
+  hn_cwd:u64 = const() {"value":4294967196}
+  hn_raw:u64 = call(hn_r,hn_di) {"function":"uc_frame_read_frame"}
+  hn_path:u64 = call(hn_r,hn_si) {"function":"uc_frame_read_frame"}
+  hn_fd:u64 = bit.and(hn_raw,hn_low)
+  hn_inode:u64 = call(hn_c,hn_fd) {"function":"seal_inode"}
+  hn_tag:u64 = call(hn_c,hn_inode) {"function":"local_tag"}
+  hn_directory:u64 = const() {"value":1493172224}
+  hn_root:bool = compare.eq(hn_tag,hn_directory)
+  hn_here:bool = compare.eq(hn_fd,hn_cwd)
+  hn_relative:bool = bool.or(hn_root,hn_here)
+  hn_origin:u64 = const() {"value":6291456}
+  hn_max:u64 = const() {"value":4094}
+  hn_index:u64 = int.sub.wrap(hn_path,hn_origin)
+  hn_valid:bool = compare.le(hn_index,hn_max)
+  hn_at:usize = int.cast(hn_index) {"mode":"wrap"}
+  branch hn_valid root_path(hn_r,hn_u,hn_c,hn_at,hn_relative) original(hn_r,hn_u,hn_c)
+
+  how_number:u64 = const() {"value":437}
+  how_selected:bool = compare.eq(n,how_number)
+  branch how_selected how_root(u,c) other_root(u,c,n,cmd,ram,take,root_selected,root_at,tree,arg,with_attrs)
+block other_root(og_u:mutbuf,og_c:mutbuf,og_n:u64,og_cmd:u64,og_m:bool,og_t:bool,og_root:bool,og_at:bool,og_tree:bool,og_arg:u64,og_extra:bool)
+  branch og_extra tree_arguments(og_u,og_c,og_arg) stat_query(og_u,og_c,og_n,og_cmd,og_m,og_t,og_root,og_at,og_tree,og_arg)
+block how_root(hr_u:mutbuf,hr_c:mutbuf)
+  hr_dx:usize = const() {"value":79176}
+  hr_raw:u64 = call(hr_c,hr_dx) {"function":"uc_frame_read_frame"}
+  hr_origin:u64 = const() {"value":6291456}
+  hr_delta:u64 = int.sub.wrap(hr_raw,hr_origin)
+  hr_at:usize = int.cast(hr_delta) {"mode":"wrap"}
+  hr_limit:u64 = const() {"value":4072}
+  hr_safe:bool = compare.le(hr_delta,hr_limit)
+  hr_fault:u64 = const() {"value":18446744073709551602}
+  branch hr_safe how_flags(hr_u,hr_c,hr_at) error(hr_fault)
+block how_flags(hf_u:mutbuf,hf_c:mutbuf,hf_i:usize)
+  hf_flags:u64 = call(hf_u,hf_i) {"function":"uc_frame_read_frame"}
+  hf_mask:u64 = const() {"value":2097152}
+  hf_path:u64 = bit.and(hf_flags,hf_mask)
+  hf_tree:bool = compare.eq(hf_path,hf_mask)
+  jump root_allocate(hf_u,hf_c,hf_flags,hf_tree)

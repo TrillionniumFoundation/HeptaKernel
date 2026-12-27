@@ -83,7 +83,7 @@ def verify(ns, rc, flags=0, mode=0, resolve=0, name=b"alpha", *, size=24, fd=CWD
 
 
 def host_checks(path, *, files=False, creation=False, tmpfile=False, nonblock=False,
-                nofollow=False):
+                nofollow=False, root_how=False):
     ns = sx.namespace(path)
     for off in range(4096):
         length = 24 + (off % 41)
@@ -130,7 +130,7 @@ def host_checks(path, *, files=False, creation=False, tmpfile=False, nonblock=Fa
     verify(ns, -2, name=b"")
     verify(ns, -36, name=b"x" * 32)
     verify(ns, -95, name=b"a/b")
-    verify(ns, -95, name=b".")
+    verify(ns, -28 if root_how else -95, name=b".")
     modes.verify(ns, 91, (7, 0o400), b"", inode=1, mode=0o400)
     verify(ns, 2)
     verify(ns, -13, os.O_RDWR)
