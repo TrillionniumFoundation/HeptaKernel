@@ -1,0 +1,31 @@
+fn f17(local:u64,remote:u64,slot:u64,frame:u64,expected:u64,tag:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(local:u64,remote:u64,slot:u64,frame:u64,expected:u64,tag:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  count:u64 = const() {"value":100000000}
+  task:u64 = x86.atomic.cmpxchg64(slot,zero,zero)
+  saved:u64 = x86.atomic.cmpxchg64(frame,zero,zero)
+  same:bool = compare.eq(task,expected)
+  correct:bool = compare.eq(saved,tag)
+  valid:bool = bool.and(same,correct)
+  branch valid announce(local,remote,expected,count,one,zero) fail()
+block announce(source:u64,target:u64,stamp:u64,left:u64,unit:u64,nil:u64)
+  before:u64 = x86.atomic.cmpxchg64(source,nil,stamp)
+  published:bool = compare.eq(before,nil)
+  branch published wait(target,stamp,left,unit,nil) fail()
+block wait(peer:u64,want:u64,remaining:u64,step:u64,z:u64)
+  seen:u64 = x86.atomic.cmpxchg64(peer,z,z)
+  blank:bool = compare.eq(seen,z)
+  limit:u64 = int.sub.wrap(remaining,step)
+  room:bool = compare.gt(limit,z)
+  retry:bool = bool.and(blank,room)
+  branch retry wait(peer,want,limit,step,z) confirm(seen,want,step)
+block confirm(observed:u64,epoch:u64,yes:u64)
+  matches:bool = compare.eq(observed,epoch)
+  branch matches done(yes) fail()
+block done(ok:u64)
+  ret(ok)
+block fail()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
