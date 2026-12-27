@@ -1,0 +1,162 @@
+fn seal_guard(root_r:mutbuf,root_u:mutbuf,root_c:mutbuf) -> (u64) effects(read,trap) entry(start)
+block start(root_r:mutbuf,root_u:mutbuf,root_c:mutbuf)
+  root_rax:usize = const() {"value":112}
+  root_raw:u64 = call(root_r,root_rax) {"function":"uc_frame_read_frame"}
+  root_mask:u64 = const() {"value":4294967295}
+  root_nr:u64 = bit.and(root_raw,root_mask)
+  root_open:u64 = const() {"value":2}
+  root_openat:u64 = const() {"value":257}
+  root_direct:bool = compare.eq(root_nr,root_open)
+  root_at:bool = compare.eq(root_nr,root_openat)
+  root_request:bool = bool.or(root_direct,root_at)
+  branch root_request root_args(root_r,root_u,root_c,root_at,root_mask) original(root_r,root_u,root_c)
+block root_args(ra_r:mutbuf,ra_u:mutbuf,ra_c:mutbuf,ra_at:bool,ra_mask:u64)
+  ra_di:usize = const() {"value":72}
+  ra_si:usize = const() {"value":80}
+  ra_dx:usize = const() {"value":88}
+  ra_a:u64 = call(ra_r,ra_di) {"function":"uc_frame_read_frame"}
+  ra_b:u64 = call(ra_r,ra_si) {"function":"uc_frame_read_frame"}
+  ra_d:u64 = call(ra_r,ra_dx) {"function":"uc_frame_read_frame"}
+  ra_ptr:u64 = select(ra_at,ra_b,ra_a)
+  ra_raw:u64 = select(ra_at,ra_d,ra_b)
+  ra_flags:u64 = bit.and(ra_raw,ra_mask)
+  ra_optional:u64 = const() {"value":559104}
+  ra_bits:u64 = bit.and(ra_flags,ra_optional)
+  ra_required:u64 = int.sub.wrap(ra_flags,ra_bits)
+  ra_directory:u64 = const() {"value":65536}
+  ra_selected:bool = compare.eq(ra_required,ra_directory)
+  ra_origin:u64 = const() {"value":6291456}
+  ra_last:u64 = const() {"value":4094}
+  ra_delta:u64 = int.sub.wrap(ra_ptr,ra_origin)
+  ra_mapped:bool = compare.le(ra_delta,ra_last)
+  ra_possible:bool = bool.and(ra_selected,ra_mapped)
+  ra_pos:usize = int.cast(ra_delta) {"mode":"wrap"}
+  ra_cwd:u64 = const() {"value":4294967196}
+  ra_fd:u64 = bit.and(ra_a,ra_mask)
+  ra_same:bool = compare.eq(ra_fd,ra_cwd)
+  ra_direct:bool = bool.not(ra_at)
+  ra_relative:bool = bool.or(ra_direct,ra_same)
+  branch ra_possible root_path(ra_r,ra_u,ra_c,ra_pos,ra_relative) original(ra_r,ra_u,ra_c)
+block root_path(rp_r:mutbuf,rp_u:mutbuf,rp_c:mutbuf,rp_i:usize,rp_relative:bool)
+  rp_step:usize = const() {"value":1}
+  rp_next:usize = int.add.wrap(rp_i,rp_step)
+  rp_head:u8 = buffer.load(rp_u,rp_i)
+  rp_tail:u8 = buffer.load(rp_u,rp_next)
+  rp_dot:u8 = const() {"value":46}
+  rp_slash:u8 = const() {"value":47}
+  rp_zero:u8 = const() {"value":0}
+  rp_local:bool = compare.eq(rp_head,rp_dot)
+  rp_absolute:bool = compare.eq(rp_head,rp_slash)
+  rp_complete:bool = compare.eq(rp_tail,rp_zero)
+  rp_here:bool = bool.and(rp_local,rp_relative)
+  rp_match:bool = bool.or(rp_absolute,rp_here)
+  rp_root:bool = bool.and(rp_match,rp_complete)
+  branch rp_root root_request_done() original(rp_r,rp_u,rp_c)
+block root_request_done()
+  root_capture:u64 = const() {"value":5064260}
+  ret(root_capture)
+block original(r:mutbuf,u:mutbuf,c:mutbuf)
+
+  root_open_nr:u64 = const() {"value":2}
+  root_openat_nr:u64 = const() {"value":257}
+  root_plain:bool = compare.eq(n,root_open_nr)
+  root_at:bool = compare.eq(n,root_openat_nr)
+  root_selected:bool = bool.or(root_plain,root_at)
+  branch root_selected root_open(u,c,root_at) before_root(u,c,n,cmd,ram,take)
+block root_open(ro_u:mutbuf,ro_c:mutbuf,ro_at:bool)
+  ro_si:usize = const() {"value":79168}
+  ro_dx:usize = const() {"value":79176}
+  ro_arg:usize = select(ro_at,ro_dx,ro_si)
+  ro_flags:u64 = call(ro_c,ro_arg) {"function":"uc_frame_read_frame"}
+  ro_allocate:u64 = const() {"value":240}
+  ro_fd:u64 = call(ro_u,ro_c,ro_allocate) {"function":"mq_event_call"}
+  ro_limit:u64 = const() {"value":8}
+  ro_created:bool = compare.lt(ro_fd,ro_limit)
+  branch ro_created root_publish(ro_c,ro_fd,ro_flags) error(ro_fd)
+block root_publish(rw_c:mutbuf,rw_fd:u64,rw_flags:u64)
+  rw_inode:u64 = call(rw_c,rw_fd) {"function":"seal_inode"}
+  rw_at:usize = call(rw_inode) {"function":"mq_position"}
+  rw_root:u64 = const() {"value":1493172224}
+  rw_marker:u32 = call(rw_c,rw_at,rw_root) {"function":"uc_frame_write_word"}
+  rw_zero:u64 = const() {"value":0}
+  rw_rc:u64 = call(rw_c,rw_fd,rw_zero,rw_flags) {"function":"local_bind"}
+  ret(rw_rc)
+block before_root(br_u:mutbuf,br_c:mutbuf,br_n:u64,br_k:u64,br_r:bool,br_t:bool)
+  mq_call:bool = call(br_n) {"function":"mq_name_nr"}
+  branch mq_call queue_action(br_u,br_c,br_n) pre_socket(br_u,br_c,br_n,br_k,br_r,br_t)
+
+  root_tag:u64 = const() {"value":1493172224}
+  directory:bool = compare.eq(marker,root_tag)
+  root_flags:u64 = const() {"value":98304}
+  all_flags:u64 = bit.or(root_flags,event_flags)
+  earlier_result:u64 = select(thread,with_thread,old_result)
+  result:u64 = select(directory,all_flags,earlier_result)
+
+  root_marker:u64 = const() {"value":1493172224}
+  root_io:bool = compare.eq(mq_tag,root_marker)
+  mq_type:bool = compare.le(mq_delta,mq_bound)
+  mq_found:bool = bool.or(mq_type,root_io)
+
+  root_id:u64 = const() {"value":1493172224}
+  root_tag:u64 = call(c,inode) {"function":"local_tag"}
+  root:bool = compare.eq(root_tag,root_id)
+  branch root directory(n,c,at,cursor,value,third,position) other(u,c,n,inode,at,cursor,value,third,position)
+block directory(dir_n:u64,dir_c:mutbuf,dir_a:usize,dir_p:u64,dir_v:u64,dir_t:u64,dir_s:bool)
+  dir_mask:u64 = const() {"value":4294967295}
+  dir_whence:u64 = bit.and(dir_t,dir_mask)
+  dir_one:u64 = const() {"value":1}
+  dir_supported:bool = compare.le(dir_whence,dir_one)
+  dir_allowed:bool = bool.and(dir_s,dir_supported)
+  branch dir_allowed seek(dir_c,dir_a,dir_p,dir_v,dir_t) directory_io(dir_n,dir_s)
+block directory_io(dio_n:u64,dio_s:bool)
+  dio_read:u64 = const() {"value":0}
+  dio_pread:u64 = const() {"value":17}
+  dio_a:bool = compare.eq(dio_n,dio_read)
+  dio_b:bool = compare.eq(dio_n,dio_pread)
+  dio_input:bool = bool.or(dio_a,dio_b)
+  dio_eisdir:u64 = const() {"value":18446744073709551595}
+  dio_ebadf:u64 = const() {"value":18446744073709551607}
+  dio_rc:u64 = select(dio_input,dio_eisdir,dio_ebadf)
+  branch dio_s invalid() done(dio_rc)
+block other(x0_u:mutbuf,x0_c:mutbuf,x0_n:u64,x0_i:u64,x0_a:usize,x0_p:u64,x0_v:u64,x0_t:u64,x0_s:bool)
+  branch x0_s seek(x0_c,x0_a,x0_p,x0_v,x0_t) access(x0_u,x0_c,x0_n,x0_i,x0_a,x0_p,x0_v,x0_t)
+
+  dir_marker:u64 = const() {"value":1493172224}
+  dir_kind:bool = compare.eq(marker,dir_marker)
+  streams_or_pid:bool = bool.or(prior_special,pidfd)
+  special:bool = bool.or(streams_or_pid,dir_kind)
+
+  s_dir_tag:u64 = const() {"value":1493172224}
+  s_directory:bool = compare.eq(s_tag,s_dir_tag)
+  s_stat:bool = bool.or(s_socket,s_directory)
+  branch s_stat apply() pass()
+
+  dir_cookie:u64 = const() {"value":1493172224}
+  dir_tag:u64 = call(c,inode) {"function":"event_tag"}
+  root:bool = compare.eq(dir_tag,dir_cookie)
+  root_id:u64 = const() {"value":11}
+  socket_id:u64 = int.add.wrap(first,side)
+  ino:u64 = select(root,root_id,socket_id)
+
+  branch mapped write(u,pos,ino,root) fault()
+block write(wu:mutbuf,wp:usize,wi:u64,wr:bool)
+
+  socket_dev:u64 = const() {"value":10}
+  socket_links:u64 = const() {"value":1}
+  socket_mode:u64 = const() {"value":49663}
+  directory_mode:u64 = const() {"value":16877}
+  directory_links:u64 = const() {"value":2}
+  directory_length:u64 = const() {"value":96}
+  socket_length:u64 = const() {"value":0}
+  length_field:usize = const() {"value":48}
+  length_at:usize = int.add.wrap(wp,length_field)
+  length:u64 = select(wr,directory_length,socket_length)
+  dev:u64 = select(wr,socket_links,socket_dev)
+  one:u64 = select(wr,directory_links,socket_links)
+  mode:u64 = select(wr,directory_mode,socket_mode)
+  len_saved:u32 = call(wu,length_at,length) {"function":"uc_frame_write_word"}
+
+  directory_tag:u64 = const() {"value":1493172224}
+  root:bool = compare.eq(q_t,directory_tag)
+  vector_unsupported:bool = bool.or(mq,root)
+  branch vector_unsupported mq_bytes(q_w) old_io(q_u,q_c,q_n,q_d,q_i,q_t,q_a,q_r)
