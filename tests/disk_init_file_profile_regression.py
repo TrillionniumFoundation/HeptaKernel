@@ -20,7 +20,7 @@ PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
             "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow",
             "memfd_exec", "open_status", "priorities", "scheduler_policy",
             "scheduler_attr", "scheduler_cpu", "thread_addresses", "futex_words",
-            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier", "itimer", "accounting_ops", "cachestat", "file_attr", "file_attr_path", "listmount", "statmount", "listns", "file_handle", "ustat", "memory_seal", "task_policy", "private_resources", "mdwe", "semaphore", "semop", "sem_undo", "sem_metadata", "sem_info", "msg_queue", "msg_send", "msg_receive", "msg_info", "msg_copy", "msg_key", "shm_segment", "shm_info", "sem_key", "shm_lock", "posix_timer", "timer_disarm", "zero_sleep", "process_advice", "pidfd_signal", "queued_signals", "keep_caps", "event_counter", "event_vectors", "event_poll", "event_pwait", "event_oneshot", "event_edge", "event_pollfd", "timerfd", "signalfd", "event_select", "event_ops", "pipe_pair", "pipe_vectors", "pipe_splice", "pipe_vmsplice", "pipe_control", "inotify_init", "inotify_watch", "inotify_oneshot", "inotify_close", "socket_pair", "socket_names", "socket_shutdown", "socket_messages", "socket_options", "socket_stat", "socket_vectors", "socket_batch", "socket_open", "socket_bind", "socket_listen", "socket_accept", "socket_connect", "mq_open", "mq_attributes", "mq_transfer", "mq_notify", "mq_access", "mq_status", "pidfd_open", "pidfd_getfd", "root_open", "getdents", "directory_ops", "root_chdir", "proc_links", "anon_links", "ioctl_cloexec", "symlink", "inode_checks", "link_follow", "link_mutations", "open_tree", "open_tree_attr", "path_directory", "root_stat_at", "root_lookup", "root_mutations", "root_rename", "root_attributes", "root_xattr", "root_components", "root_access", "root_readonly", "fanotify_init", "fanotify_mark")
+            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier", "itimer", "accounting_ops", "cachestat", "file_attr", "file_attr_path", "listmount", "statmount", "listns", "file_handle", "ustat", "memory_seal", "task_policy", "private_resources", "mdwe", "semaphore", "semop", "sem_undo", "sem_metadata", "sem_info", "msg_queue", "msg_send", "msg_receive", "msg_info", "msg_copy", "msg_key", "shm_segment", "shm_info", "sem_key", "shm_lock", "posix_timer", "timer_disarm", "zero_sleep", "process_advice", "pidfd_signal", "queued_signals", "keep_caps", "event_counter", "event_vectors", "event_poll", "event_pwait", "event_oneshot", "event_edge", "event_pollfd", "timerfd", "signalfd", "event_select", "event_ops", "pipe_pair", "pipe_vectors", "pipe_splice", "pipe_vmsplice", "pipe_control", "inotify_init", "inotify_watch", "inotify_oneshot", "inotify_close", "socket_pair", "socket_names", "socket_shutdown", "socket_messages", "socket_options", "socket_stat", "socket_vectors", "socket_batch", "socket_open", "socket_bind", "socket_listen", "socket_accept", "socket_connect", "mq_open", "mq_attributes", "mq_transfer", "mq_notify", "mq_access", "mq_status", "pidfd_open", "pidfd_getfd", "root_open", "getdents", "directory_ops", "root_chdir", "proc_links", "anon_links", "ioctl_cloexec", "symlink", "inode_checks", "link_follow", "link_mutations", "open_tree", "open_tree_attr", "path_directory", "root_stat_at", "root_lookup", "root_mutations", "root_rename", "root_attributes", "root_xattr", "root_components", "root_access", "root_readonly", "fanotify_init", "fanotify_mark", "fanotify_links")
 
 
 def workloads(profile="file-create"):
@@ -493,6 +493,9 @@ def workloads(profile="file-create"):
     if stage >= 156:
         import test_disk_init_fanotify_mark as fanotify_mark
         result["fanotify_mark"] = fanotify_mark.workload
+    if stage >= 157:
+        import test_disk_init_fanotify_links as fanotify_links
+        result["fanotify_links"] = fanotify_links.workload
     return result
 
 
@@ -1013,4 +1016,7 @@ def _host_checks(library, stage):
     if stage >= 156:
         import test_disk_init_fanotify_mark as fanotify_mark
         nested = dict(frames=fanotify_mark.host_checks(library)["frames"], retained=nested)
+    if stage >= 157:
+        import test_disk_init_fanotify_links as fanotify_links
+        nested = dict(frames=fanotify_links.host_checks(library)["frames"], retained=nested)
     return nested
