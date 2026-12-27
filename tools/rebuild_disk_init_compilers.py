@@ -66,6 +66,9 @@ PROFILES = {
     "stopvector": ("compatibility/hia-stopvector/toolchain-lock.json", "tools/hia_stopvector_overlay.py",
                    "src/disk_init_faultcall.hepta",
                    "8ea6e0038d4279566722ce9b0f8bd5d2d5f383181cce432f754c298a615f31eb"),
+    "faultgate": ("compatibility/hia-faultgate/toolchain-lock.json", "tools/hia_faultgate_overlay.py",
+                  "src/disk_init_fault_gate.hepta",
+                  "baafcea16a912021ef7ecc7d191ef7a856626cf4b261e75bf60a6d2c8368797d"),
     "haltstop": ("compatibility/hia-haltstop/toolchain-lock.json", "tools/hia_haltstop_overlay.py",
                  "src/disk_init_halt_stop.hepta",
                  "a797f01a13c70b53e58ca0452de21be87b107f8b2f76d13168a9e5e5a6e00e46"),
@@ -154,6 +157,12 @@ BOOTVECTOR_INPUTS = {
     **BOOTFLOW_INPUTS,
     "compatibility/hia-bootvector/toolchain-lock.json": "07b23d5ce1a54a6dab4273ce7e08a8058bf50330cff67fe5e84a751fdfae1daf",
     "tools/hia_bootvector_overlay.py": "337643a66dea0b421fd13fe1fa9e118ebbf7714ad4e8e0c5707bd2f10b4398b5",
+}
+FAULTGATE_INPUTS = {
+    **HALTSTOP_INPUTS,
+    "compatibility/hia-faultgate/toolchain-lock.json": "5a22e320b19ec10ff4449e37ee917c8cfccd529fe10043c9e2d89772d550f488",
+    "tools/hia_faultgate_overlay.py": "8469c2b6c557f9e45e156e47e0dddef06d3dd3c8a750db3d4bbcce9d4b9d2e1e",
+    "src/disk_init_fault_gate.hepta": "1de97b6f37d21b136efb3d7c7f5f98efd9fc843bf1dde6083683bb03dbeb2634",
 }
 BOOTPAIR_INPUTS = {
     **BOOTVECTOR_INPUTS,
@@ -253,7 +262,7 @@ def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loa
            with_snapcall=False, with_launchcall=False, with_framecall=False, with_readycall=False, with_admitcall=False, with_entrycall=False,
            with_imagecall=False, with_earlycall=False, with_pipeline=False, with_bootflow=False,
            with_faultcall=False, with_ingresscall=False, with_bootvector=False, with_framevector=False, with_stopvector=False, with_framepair=False, with_bootpair=False, with_haltframe=False,
-           with_haltstop=False, with_boottail=False, with_frametail=False):
+           with_haltstop=False, with_boottail=False, with_frametail=False, with_faultgate=False):
     manifest = json.loads(checked(MANIFEST, MANIFEST_SHA))
     if with_timer:
         manifest["kernel"].update(TIMER_INPUTS)
@@ -275,6 +284,8 @@ def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loa
         manifest["kernel"].update(INGRESSCALL_INPUTS)
     if with_faultcall:
         manifest["kernel"].update(FAULTCALL_INPUTS)
+    if with_faultgate:
+        manifest["kernel"].update(FAULTGATE_INPUTS)
     if with_haltstop:
         manifest["kernel"].update(HALTSTOP_INPUTS)
     if with_frametail:
@@ -323,6 +334,7 @@ def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loa
                 or (name == "earlycall" and not with_earlycall) or (name == "pipeline" and not with_pipeline)
                 or (name == "bootflow" and not with_bootflow) or (name == "faultcall" and not with_faultcall)
                 or (name == "stopvector" and not with_stopvector)
+                or (name == "faultgate" and not with_faultgate)
                 or (name == "haltstop" and not with_haltstop)
                 or (name == "frametail" and not with_frametail)
                 or (name == "haltframe" and not with_haltframe)
@@ -441,7 +453,7 @@ def restore(root, kernel_compiler, output, verify=False, *, with_timer=False, wi
            with_snapcall=False, with_launchcall=False, with_framecall=False, with_readycall=False, with_admitcall=False, with_entrycall=False,
            with_imagecall=False, with_earlycall=False, with_pipeline=False, with_bootflow=False,
            with_faultcall=False, with_ingresscall=False, with_bootvector=False, with_framevector=False, with_stopvector=False, with_framepair=False, with_bootpair=False, with_haltframe=False,
-           with_haltstop=False, with_boottail=False, with_frametail=False):
+           with_haltstop=False, with_boottail=False, with_frametail=False, with_faultgate=False):
     require(not output.is_symlink(), "linked compiler root")
     output = output.resolve()
     options = dict(with_timer=with_timer, with_anon=with_anon, with_loader=with_loader,
@@ -451,7 +463,7 @@ def restore(root, kernel_compiler, output, verify=False, *, with_timer=False, wi
                    with_pipeline=with_pipeline, with_bootflow=with_bootflow, with_faultcall=with_faultcall,
                    with_ingresscall=with_ingresscall, with_bootvector=with_bootvector, with_framevector=with_framevector,
                    with_stopvector=with_stopvector, with_framepair=with_framepair, with_bootpair=with_bootpair, with_haltframe=with_haltframe,
-                   with_haltstop=with_haltstop, with_boottail=with_boottail, with_frametail=with_frametail)
+                   with_haltstop=with_haltstop, with_boottail=with_boottail, with_frametail=with_frametail, with_faultgate=with_faultgate)
     files, producer, locks = inputs(root, kernel_compiler, **options)
     if not verify:
         if output.exists():
@@ -496,6 +508,7 @@ if __name__ == "__main__":
     parser.add_argument("--with-ingresscall", action="store_true", help="also reproduce the callback ingress compiler")
     parser.add_argument("--with-faultcall", action="store_true", help="also reproduce the fault and stop compiler")
     parser.add_argument("--with-stopvector", action="store_true", help="also reproduce the stop view vector ABI")
+    parser.add_argument("--with-faultgate", action="store_true", help="also reproduce the HIA IST1 entry compiler")
     parser.add_argument("--with-haltstop", action="store_true", help="also reproduce the terminal stop compiler")
     parser.add_argument("--with-frametail", action="store_true", help="also reproduce the callback return and stop transfer")
     parser.add_argument("--with-haltframe", action="store_true", help="also reproduce the callback halt terminator")
@@ -525,4 +538,4 @@ if __name__ == "__main__":
                               with_bootvector=args.with_bootvector, with_framevector=args.with_framevector,
                               with_stopvector=args.with_stopvector, with_framepair=args.with_framepair, with_bootpair=args.with_bootpair,
                               with_haltframe=args.with_haltframe, with_haltstop=args.with_haltstop,
-                              with_boottail=args.with_boottail, with_frametail=args.with_frametail), sort_keys=True))
+                              with_boottail=args.with_boottail, with_frametail=args.with_frametail, with_faultgate=args.with_faultgate), sort_keys=True))
