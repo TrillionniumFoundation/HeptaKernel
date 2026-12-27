@@ -1,0 +1,17 @@
+fn initialize() -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start()
+  probe_result:u64 = call() {"function":"snapshot_probe"}
+  largest_port:u64 = const() {"value":65508}
+  admitted_port:bool = compare.le(probe_result,largest_port)
+  branch admitted_port negotiate(probe_result) refused(probe_result)
+block negotiate(io:u64)
+  status:u64 = call(io) {"function":"snapshot_negotiate"}
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.eq(status,zero)
+  branch ready activate(io) refused(status)
+block activate(base:u64)
+  result:u64 = call(base) {"function":"snapshot_activate"}
+  ret(result)
+block refused(error:u64)
+  ret(error)
+end
