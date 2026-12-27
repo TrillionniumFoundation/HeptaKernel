@@ -119,18 +119,20 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
                    frame_observe=False, prepared=False, descriptor_admit=False, entrycall=False, imagecall=False, earlycall=False,
                    pipeline=False, bootflow=False, faultcall=False, ingress=False, bootstrap=False, boot_records=False,
                    early_records=False, boot_arguments=False, trap_stubs=False, bootvector=False, framevector=False, stopvector=False,
-                   framepair=False, direct_frame=False, bootpair=False, haltframe=False, haltstop=False, boottail=False):
+                   framepair=False, direct_frame=False, bootpair=False, haltframe=False, haltstop=False, boottail=False, frametail=False):
+    require(frametail == ("callback_transfer_site" in s) and (not frametail or (boottail and haltframe)),
+            "callback transfer profile differs")
     require(boottail == ("boot_transfer_site" in s) and (not boottail or (bootpair and haltstop)),
             "boot transfer profile differs")
     require(haltstop == ("stop_transfer_site" in s) and (not haltstop or (bootpair and stopvector)),
             "stop transfer profile differs")
     require(bootpair == (boottail or "bootpair_site" in s) and (not bootpair or (bootvector and stopvector)),
             "boot pair selection differs")
-    require(haltframe == ("callback_halt_site" in s) and (not haltframe or direct_frame),
+    require(haltframe == (frametail or "callback_halt_site" in s) and (not haltframe or direct_frame),
             "callback terminal selection differs")
-    require(direct_frame == ("callback_direct_site" in s) and (not direct_frame or framepair),
+    require(direct_frame == (frametail or "callback_direct_site" in s) and (not direct_frame or framepair),
             "direct frame selection differs")
-    require(framepair == ("callback_framepair_site" in s) and (not framepair or framevector),
+    require(framepair == (frametail or "callback_framepair_site" in s) and (not framepair or framevector),
             "paired result convention differs")
     require(stopvector == ("stopvector_site" in s) == ("stop_words" in s) and
             (not stopvector or (bootvector and framevector and faultcall)), "stop vector convention differs")
@@ -315,7 +317,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
           snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, compact_fetch=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False,
-          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None):
+          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None, frametail_compiler=None):
     require(file_ops_compiler is not None or file_profile == "mknod", "missing split provider")
     require(file_ops_compiler is None or usercopy == "signal-wait", "file operations require signal-wait")
     require(type(trap_stubs) is bool and (not trap_stubs or boot_records), "--trap-stubs requires --boot-records")
@@ -328,13 +330,16 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     callback_exit = callback_compiler is not None
     framecall = framecall_compiler is not None
     ingress = ingress_compiler is not None
-    haltframe = haltframe_compiler is not None
+    frametail = frametail_compiler is not None
+    require(not frametail or (haltframe_compiler is None and boottail_compiler is not None),
+            "--frametail-compiler replaces --haltframe-compiler and requires --boottail-compiler")
+    haltframe = frametail or haltframe_compiler is not None
     require(not haltframe or (direct_frame and framepair_compiler is None),
             "--haltframe-compiler replaces --framepair-compiler and requires --direct-frame")
     framepair = haltframe or framepair_compiler is not None
     require(not direct_frame or framepair, "--direct-frame requires a paired callback compiler")
     require(not framepair or framevector_compiler is None, "paired callbacks replace --framevector-compiler")
-    vector_compiler = haltframe_compiler if haltframe else framepair_compiler if framepair else framevector_compiler
+    vector_compiler = frametail_compiler if frametail else haltframe_compiler if haltframe else framepair_compiler if framepair else framevector_compiler
     framevector = vector_compiler is not None
     require(not framevector or (not ingress and frame_observe and boot_records),
             "--framevector-compiler replaces --ingress-compiler with --frame-observe and --boot-records")
@@ -469,7 +474,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         frame_object = delivery.compile_owner(output, framecall_compiler, callback_object, observe=frame_observe,
                                               ingress_compiler=ingress_compiler, framevector_compiler=framevector_compiler,
                                               framepair_compiler=framepair_compiler, direct=direct_frame,
-                                              haltframe_compiler=haltframe_compiler)
+                                              haltframe_compiler=haltframe_compiler, frametail_compiler=frametail_compiler)
     descriptor_part = None
     if descriptor:
         import disk_init_descriptor_activate as tables
@@ -647,6 +652,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                     if boottail:
                         import disk_init_boot_transfer as tails
                         caller = tails.compose(caller)
+                        if frametail:
+                            import disk_init_frame_transfer as frame_transfer
+                            caller = frame_transfer.compose(caller)
     source.write_text(caller)
     if frame_bridge is not None:
         require(objects[26].name == "026-frame-bridge.o", "frame bridge index differs")
@@ -781,7 +789,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         bind_transport(parsed, symbols, base, observe, coordinated, activation, resources,
                        resource_phase, timer_handoff, descriptor, snapshot, anon_stack, capture_admit, exec_result,
                        stop_outcome, anon_context, loader_context, timer_roots, pages_loader, snapcall, import_exec,
-                       import_request, launch, fault_capture, callback_exit, framecall, frame_observe, prepared, descriptor_admit, entrycall, imagecall, earlycall, pipeline, bootflow, faultcall, ingress, bootstrap, boot_records, early_records, boot_arguments, trap_stubs, bootvector, framevector, stopvector, framepair, direct_frame, bootpair, haltframe, haltstop, boottail)
+                       import_request, launch, fault_capture, callback_exit, framecall, frame_observe, prepared, descriptor_admit, entrycall, imagecall, earlycall, pipeline, bootflow, faultcall, ingress, bootstrap, boot_records, early_records, boot_arguments, trap_stubs, bootvector, framevector, stopvector, framepair, direct_frame, bootpair, haltframe, haltstop, boottail, frametail)
     if timer_handoff:
         if launch:
             timer_info = setup.metadata(objects, pinned, images, symbols, timer_object)
@@ -834,8 +842,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if framecall:
         frame_index = objects.index(frame_object)
         require([call["target"] for call in rows[frame_index]["relocations"]] ==
-                [sig[0] for sig in delivery.contract.records(frame_observe, ingress or framevector)[1:]] and
-                pinned[frame_index] == delivery.contract.object_sha(frame_observe, ingress, vector=framevector, pair=framepair, direct=direct_frame, halt=haltframe),
+                [sig[0] for sig in delivery.contract.records(frame_observe, ingress or framevector, tail=frametail)[1:]] and
+                pinned[frame_index] == delivery.contract.object_sha(frame_observe, ingress, vector=framevector, pair=framepair, direct=direct_frame, halt=haltframe, tail=frametail),
                 "frame closure differs")
         delivery.verify(images, symbols, frame_object.read_bytes(), objects[75].read_bytes(), callback_object.read_bytes(),
                         observer=objects[89].read_bytes() if frame_observe else None)
@@ -874,7 +882,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 pinned[index] == flow_hash, "bootflow closure differs")
         flow.bind_owners(images, symbols, rows)
     tails_count = sum(call.get("kind") == "tail" for r in rows for call in r["relocations"])
-    require(tails_count == int(boottail), "native transfer inventory differs")
+    require(tails_count == int(boottail) + int(frametail), "native transfer inventory differs")
     calls = sum(len(r["relocations"]) for r in rows) - tails_count
     if coordinated:
         require([call["target"] for call in rows[-1]["relocations"]] == list(memory.PROVIDERS)
@@ -956,7 +964,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                   assembly_calls=(31 if observe else 26) - coordinated - activation - 3 * resources
                   - (observe and resource_phase) - (observe and timer_handoff) - (observe and capture_admit)
                   - (observe and exec_result) - (observe and stop_outcome) - descriptor - snapshot
-                  - anon_stack - anon_context - pages_loader - snapcall - import_exec - launch - fault_capture - faultcall - callback_exit - framecall - frame_observe - prepared - descriptor_admit - entrycall - imagecall - earlycall - pipeline - 2 * bootflow - haltstop - boottail,
+                  - anon_stack - anon_context - pages_loader - snapcall - import_exec - launch - fault_capture - faultcall - callback_exit - framecall - frame_observe - prepared - descriptor_admit - entrycall - imagecall - earlycall - pipeline - 2 * bootflow - haltstop - boottail - frametail,
                   caller_sha256=digest(source),
                   frame_bridge_sha256=pinned[26], replaced_frame_bridge=frame_bridge is not None,
                   source_sha256=digest(SOURCE) if observe else None,
@@ -1066,24 +1074,30 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 admitted_object_sha256=list(completion.PINS), admitted_records=7, admitted_relocations=3,
                 bytes_including_call=functions[completion.SYMBOL] + 8)
     if framecall:
-        frame_source = delivery.owner_source(frame_observe, ingress, vector=framevector, pair=framepair, direct=direct_frame, halt=haltframe)
+        frame_source = delivery.owner_source(frame_observe, ingress, vector=framevector, pair=framepair, direct=direct_frame, halt=haltframe, tail=frametail)
         frame_digest = delivery.contract.INGRESS_COMPILER if ingress else delivery.contract.COMPILER
         if framevector:
-            frame_digest = (delivery.contract.HALT_COMPILER if haltframe else
+            frame_digest = (delivery.contract.TAIL_COMPILER if frametail else delivery.contract.HALT_COMPILER if haltframe else
                             delivery.contract.PAIR_COMPILER if framepair else delivery.contract.VECTOR_COMPILER)
-        require(all(shape[0] in functions for shape in delivery.contract.records(frame_observe, ingress or framevector)) and
-                digest(frame_object) == delivery.contract.object_sha(frame_observe, ingress, vector=framevector, pair=framepair, direct=direct_frame, halt=haltframe)
+        require(all(shape[0] in functions for shape in delivery.contract.records(frame_observe, ingress or framevector, tail=frametail)) and
+                digest(frame_object) == delivery.contract.object_sha(frame_observe, ingress, vector=framevector, pair=framepair, direct=direct_frame, halt=haltframe, tail=frametail)
                 and digest(framecall_compiler) == delivery.contract.COMPILER, "callback frame inputs differ")
         report["callback_frame"] = dict(source_sha256=boot.sha(frame_source), object_sha256=pinned[frame_index],
                 compiler_sha256=frame_digest, bridge_sha256=pinned[75], prior_sha256=completion.OBJECT,
-                metadata_sha256=boot.sha(delivery.contract.metadata(observe=frame_observe, ingress=ingress, vector=framevector, pair=framepair, halt=haltframe)),
-                bytes_including_call=functions[delivery.contract.SYMBOL] + 8)
+                metadata_sha256=boot.sha(delivery.contract.metadata(observe=frame_observe, ingress=ingress, vector=framevector, pair=framepair, halt=haltframe, tail=frametail)),
+                **({"bytes_at_transfer": functions[delivery.contract.SYMBOL]} if frametail else
+                   {"bytes_including_call": functions[delivery.contract.SYMBOL] + 8}))
+        if frametail:
+            require(not any(row.strip().startswith("call ") for row in caller.splitlines()) and
+                    caller.count("    jmp " + delivery.contract.SYMBOL + "\n") == 1 and
+                    proofs["callback"]["dispatch_call_return_bytes"] == 0, "callback transfer inventory differs")
+            report["callback_transfer"] = proofs["callback"]["dispatch_transport"]
         if frame_observe:
             report["callback_frame"]["observer_sha256"] = pinned[89]
         if framevector:
             require(digest(output / "callback-frame.original.o") == delivery.contract.OBSERVED_OBJECT and
                     digest(vector_compiler) == frame_digest and
-                    (output / ("callback-halt.hepta" if haltframe else "callback-pair.hepta" if framepair
+                    (output / ("callback-tail.hepta" if frametail else "callback-halt.hepta" if haltframe else "callback-pair.hepta" if framepair
                                else "callback-vector.hepta")).read_bytes() == frame_source and
                     len(proofs["syscall"]["callback"]["framevector_reads"]) == 5, "callback vector changed")
             report["callback_frame"].update(previous_sha256=delivery.contract.OBSERVED_OBJECT,
@@ -1095,8 +1109,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 report["callback_frame"].update(value_register="rax", action_register="rdx")
             if direct_frame:
                 proof = proofs["syscall"]["callback"]["direct_frame"]
-                require(proof["call_debt"] == 176 and not proofs["callback"]["transport"]["epilogue_pop_order"]
-                        and digest(frame_object) == (delivery.contract.HALT_OBJECT if haltframe else leaf.OBJECT),
+                require((proof["transfer_debt"] == 168 if frametail else proof["call_debt"] == 176) and not proofs["callback"]["transport"]["epilogue_pop_order"]
+                        and digest(frame_object) == (delivery.contract.TAIL_OBJECT if frametail else delivery.contract.HALT_OBJECT if haltframe else leaf.OBJECT),
                         "direct frame proof changed")
                 report["callback_frame"]["direct_frame"] = proof
                 if haltframe:
@@ -1381,6 +1395,7 @@ if __name__ == "__main__":
     parser.add_argument("--boot-records", action="store_true", help="resolve HIA-generated boot records at link time")
     parser.add_argument("--bootstrap-compiler", type=Path, help="generate initialized boot page tables using HIA")
     parser.add_argument("--direct-frame", action="store_true", help="verify and omit redundant callback saves")
+    parser.add_argument("--frametail-compiler", type=Path, help="reuse the callback return word and transfer refusals in HIA")
     parser.add_argument("--haltframe-compiler", type=Path, help="terminate action 16 inside the direct HIA frame")
     parser.add_argument("--framepair-compiler", type=Path, help="return the checked frame and action directly")
     parser.add_argument("--framevector-compiler", type=Path, help="load callback view words in the HIA export")
@@ -1433,6 +1448,7 @@ if __name__ == "__main__":
                            boottail_compiler=args.boottail_compiler,
                            bootpair_compiler=args.bootpair_compiler,
                            framepair_compiler=args.framepair_compiler, direct_frame=args.direct_frame,
+                           frametail_compiler=args.frametail_compiler,
                            haltframe_compiler=args.haltframe_compiler,
                            bootstrap_compiler=args.bootstrap_compiler, boot_records=args.boot_records,
                            boot_arguments=args.boot_arguments, trap_stubs=args.trap_stubs,

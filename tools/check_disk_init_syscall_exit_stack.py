@@ -108,7 +108,8 @@ def source_paths(*,callback_kind='legacy',launch=False,callback_exit=False,frame
                 paths.add(Path(leaf.__file__).resolve())
                 paths.update(vectors.source_paths() | nested.source_paths())
                 paths.update((delivery.VECTOR_LOCK,delivery.PAIR_LOCK,delivery.PAIR_SOURCE,
-                              delivery.HALT_LOCK,delivery.HALT_SOURCE))
+                              delivery.HALT_LOCK,delivery.HALT_SOURCE,delivery.TAIL_LOCK,delivery.TAIL_SOURCE,
+                              ROOT/"tools/disk_init_frame_transfer.py"))
     return paths
 
 
@@ -323,6 +324,10 @@ def bind_original_objects(images,rows,symbols):
                 import bootflow_contract as transport
                 tail=(row['object_sha256']==transport.TAIL_OBJECT and offset==0x15a1 and
                       info==((6<<32)|4) and set(exports)=={transport.SYMBOL})
+            if 'callback_transfer_site' in symbols:
+                import framecall_contract as frame
+                tail=tail or (row['object_sha256']==frame.TAIL_OBJECT and offset==0xe2c and
+                              info==((6<<32)|4) and set(exports)=={frame.SYMBOL})
             require(wanted[offset-1]==(0xe9 if tail else 0xe8) and wanted[offset:offset+4]==bytes(4),
                     'unexpected native branch relocation')
             indexed={section['index']:section for section in original['sections'].values()}
@@ -693,6 +698,11 @@ def analyze_dispatch(analyzer,s,owners):
 
 def bind_callback(images,s,capture,instructions,expected_callback_kind,callback_kind='legacy',*,callback_exit=False,frame=False,frame_observe=False):
     expected_dispatch_kind=dispatch_kind(callback_kind)
+    if 'callback_transfer_site' in s:
+        import disk_init_frame_transfer as transfer
+        require(frame and frame_observe and callback_exit and expected_callback_kind==CALLBACK_KINDS[1]
+                and expected_dispatch_kind==DISPATCH_KINDS[1], 'invalid frame transfer context')
+        return transfer.callback(images,s,capture,expected_callback_kind,expected_dispatch_kind)
     base=s['syscall_callback'];code,parts,emit,rip=sequence(base)
     derived=0
     direct='callback_direct_site' in s
@@ -859,7 +869,8 @@ def bind_exit(images,s,expected_kind,*,nested_publication=None):
     require(not present or present==new_names, 'partial HIA exit publication symbols')
     kind=KINDS[1] if present else KINDS[0]
     require(kind==expected_kind, 'actual exit path differs from explicitly requested proof kind')
-    halt='callback_halt_site' in s
+    tail='callback_transfer_site' in s
+    halt=tail or 'callback_halt_site' in s
     if halt:
         import framecall_contract as contract
         require(nested_publication is not None and kind==KINDS[1], 'native halt without publication')
@@ -896,7 +907,8 @@ def bind_exit(images,s,expected_kind,*,nested_publication=None):
     emit('repeat_halt',bytes.fromhex('eb fd'))
     if halt:
         require(base+len(code)==contract.halt_origin(s)+0x966 and
-                s['callback_finish_return_end']==s['trap_0'], 'native callback halt boundary differs')
+                (s['callback_transfer_site']+5 if tail else s['callback_finish_return_end'])==s['trap_0'],
+                'native callback halt boundary differs')
     else:
         require(base+len(code)==s['trap_0'], 'exit terminal has unbound bytes before trap stubs')
     for image in images:
@@ -960,7 +972,15 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,c
                     names.add('callback_direct_site')
             if delivery.INGRESS_SITE in s:
                 names.update((delivery.INGRESS_SITE,delivery.INGRESS_RELEASE))
-    if 'callback_halt_site' in s:
+    if 'callback_transfer_site' in s:
+        import disk_init_frame_transfer as transport
+        obsolete={'process_exit','process_halt'} | transport.REMOVED
+        require(frame_observe and frame and 'boot_transfer_site' in s and
+                not obsolete & set(s) and all(not obsolete & set(image['symbols']) for image in images),
+                'terminal callback retained a call or epilogue')
+        names-=obsolete
+        names.update(('callback_transfer_site','callback_framevector_site'))
+    elif 'callback_halt_site' in s:
         obsolete={'process_exit','process_halt'}
         require(frame_observe and frame and 'callback_direct_site' in s and
                 not obsolete & set(s) and all(not obsolete & set(image['symbols']) for image in images),
@@ -1069,13 +1089,16 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
         callback['observer_call']=dict(address=site,return_site=site+5,target=s[OBSERVER_EXPORT],
             target_name=OBSERVER_EXPORT,caller=delivery.contract.SYMBOL)
     exit_binding=bind_exit(images,s,expected_exit_kind,nested_publication=nested_publication)
-    debt=callback['derived_before_native_call_bytes']
+    tail='callback_transfer_site' in s
+    debt=callback['derived_before_native_transfer_bytes' if tail else 'derived_before_native_call_bytes']
     spills=callback.get('ingress_stack_bytes',0)
-    direct='callback_direct_site' in s
+    direct=tail or 'callback_direct_site' in s
+    dispatch_word=0 if tail else 8
+    alignment=8 if tail else 0
     omitted=8*len(SAVED) if direct else 0
-    require(not direct or (framevector and delivery.contract.PAIR in s and omitted==48 and debt==176),
+    require(not direct or (framevector and (tail or delivery.contract.PAIR in s) and omitted==48 and debt+alignment==176),
             'direct callback stack contract differs')
-    require(debt-spills+omitted==policy['expected_derived_callback_debt'] and spills==(16 if ingress else 0),
+    require(debt-spills+omitted+alignment==policy['expected_derived_callback_debt'] and spills==(16 if ingress else 0),
             'callback debt differs from checked policy')
     arguments={}
     if ingress:
@@ -1109,15 +1132,24 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     stopvector='stopvector_site' in s
     if stopvector:
         import disk_init_fault_stop as nested
-        require(framevector and debt+omitted==224 and spills==0 and s['syscall_top']%16==0,
+        require(framevector and debt+omitted+alignment==224 and spills==0 and s['syscall_top']%16==0,
                 'unaligned callback stop convention')
         for image in images:
             nested.bind(image,s)
-    fatal=analyzer.function(s['fatal_status'],'boot')
-    if haltstop:
+    if tail:
+        require(haltstop and dispatch and len(dispatch.get('transfers',()))==1, 'missing callback refusal')
+        refusal=dispatch['transfers'][0]
+        require(refusal['target']==s['native_disk_init_stop_start'] and refusal['caller_debt']==8
+                and refusal['return_address_bytes']==0, 'callback refusal target or debt changed')
+        stop_target=refusal['target']
+        fatal=analyzer.function(stop_target)
+        require(fatal['return_sites']==0 and refusal['bound']==8+fatal['bytes'], 'callback stop returned')
+    else:
+        fatal=analyzer.function(s['fatal_status'],'boot')
+    if haltstop and not tail:
         require(fatal['return_sites']==0 and not fatal['calls'], 'terminal refusal returned or made a call')
         stop_target=transfer.edge(fatal,s)['target']
-    else:
+    elif not tail:
         require(fatal['return_sites']==0 and len(fatal['calls'])==1 and
                 fatal['calls'][0]['address']==s['stop_report_call_site'] and
                 fatal['calls'][0]['caller_debt']==(0 if stopvector else 16), 'same-stack stop-report envelope changed')
@@ -1138,20 +1170,23 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
         callback['ingress_argument_reads']=sorted(arguments)
     if framevector:
         base=s[delivery.contract.SYMBOL]
-        loads=[base+0x15+i*14 for i in range(5)]
+        loads=[base+(0x23 if tail else 0x15)+i*14 for i in range(5)]
         require(not arguments and spills==0 and all(address in analyzer.decoded_reachable for address in loads),
                 'frame vector load unreachable or extra argument spills')
         callback['framevector_reads']=loads
-        if delivery.contract.PAIR in s:
-            result=[base+0x82,base+0x89]
+        if tail or delivery.contract.PAIR in s:
+            result=[base+0x90,base+0x97] if tail else [base+0x82,base+0x89]
             require(all(address in analyzer.decoded_reachable for address in result) and
-                    s['callback_finish_restore_return']==s['callback_finish_restore_frame_site'],
+                    (tail or s['callback_finish_restore_return']==s['callback_finish_restore_frame_site']),
                     'unreachable pair load or obsolete recovery read')
             callback['result_reads']=result
             if direct:
-                import disk_init_direct_frame as leaf
+                if tail:
+                    import disk_init_frame_transfer as leaf
+                else:
+                    import disk_init_direct_frame as leaf
                 callback['direct_frame']=leaf.audit(analyzer,instructions,s,capture,SAVED)
-                if delivery.contract.HALT in s:
+                if tail or delivery.contract.HALT in s:
                     origin=delivery.contract.halt_origin(s)
                     sites=[origin+i for i in (0x8da,0x900,0x91a,0x920,0x925,0x962,0x963,0x964,0x966)]
                     require(set(sites)<=analyzer.decoded_reachable and
@@ -1164,8 +1199,8 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
         callback_prefix=debt,callback_observation=debt+(8+observer['bytes'] if observer else 0),
         bridge_call=debt+8+bridge['bytes'],
         terminal_publication=debt+(8+publisher['bytes'] if publisher else 0),
-        same_stack_fail_stop=debt-spills+fatal['bytes'])
-    if dispatch is not None:bounds['callback_dispatch']=debt+8+dispatch['bytes']
+        same_stack_fail_stop=debt-spills+alignment+fatal['bytes'])
+    if dispatch is not None:bounds['callback_dispatch']=debt+dispatch_word+dispatch['bytes']
     if callback_exit:
         # The caller and its private frame stay live across publication.
         bounds['terminal_publication']=bounds['callback_dispatch']

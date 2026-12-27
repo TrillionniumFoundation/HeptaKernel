@@ -139,12 +139,18 @@ def prove(executable,physical_binding,*,launch=False,callback_exit=False,usercop
             'frame vector proof differs')
     spills=previous['callback'].get('ingress_stack_bytes',0)
     omitted=8*len(previous['callback'].get('direct_frame',{}).get('omitted_saves',[]))
-    require(omitted==(48 if 'callback_direct_site' in physical_binding['symbols'] else 0) and
-            spills==(16 if ingress else 0) and previous['initial_stack_bytes']-spills+omitted==policy['expected_callback_debt'],
+    tail='callback_transfer_site' in physical_binding['symbols']
+    dispatch_word=0 if tail else 8
+    require(omitted==(48 if tail or 'callback_direct_site' in physical_binding['symbols'] else 0) and
+            spills==(16 if ingress else 0) and previous['initial_stack_bytes']-spills+omitted+(8 if tail else 0)==policy['expected_callback_debt'],
             'derived callback-dispatch stack debt changed')
     symbols=physical_binding['symbols']
     images,raw_images,rows=image_binding.bind_images(executable,symbols)
-    transport=bind_restore(images,symbols,previous,frame_observe=frame_observe)
+    if tail:
+        import disk_init_frame_transfer as transfer
+        transport=transfer.restore(images,symbols,previous)
+    else:
+        transport=bind_restore(images,symbols,previous,frame_observe=frame_observe)
     owners=prior.bind_dispatch_objects(previous['complete_raw_object_binding'],symbols)
     caller,provider=owners[EXPORT],owners[PROVIDER]
     provider_functions=[row for row in previous['functions'] if row['name']==PROVIDER]
@@ -155,7 +161,7 @@ def prove(executable,physical_binding,*,launch=False,callback_exit=False,usercop
             provider_call['bound']==provider_call['caller_debt']+8+provider_functions[0]['bytes'] and
             provider_call['bound']<=previous['dispatch_transitive_bound_bytes'],
             'dispatch finish-provider frame or return-address cost changed')
-    peak=previous['initial_stack_bytes']+8+previous['dispatch_transitive_bound_bytes']
+    peak=previous['initial_stack_bytes']+dispatch_word+previous['dispatch_transitive_bound_bytes']
     require(peak==previous['dispatch_peak_stack_bytes'], 'dispatch transitive stack contribution changed')
     bounds=dict(previous['component_bounds'],normal_callback_completion=peak)
     maximum=max(bounds.values())
@@ -185,7 +191,7 @@ def prove(executable,physical_binding,*,launch=False,callback_exit=False,usercop
         dispatch_peak_stack_bytes=peak,finish_transitive_bound_bytes=provider_functions[0]['bytes'],
         finish_peak_stack_bytes=peak if callback_exit else previous['initial_stack_bytes']+8+provider_call['bound'],
         dispatch_provider_call=provider_call,return_addresses_included=True,
-        dispatch_call_return_bytes=8,finish_provider_call_return_bytes=8,
+        dispatch_call_return_bytes=dispatch_word,finish_provider_call_return_bytes=8,
         component_bounds=bounds,maximum_stack_bytes=maximum,required_stack_bytes=required,
         minimum_capacity_multiple=policy['minimum_capacity_multiple'],
         additional_reserve_bytes=policy['additional_reserve_bytes'],
@@ -199,7 +205,7 @@ def prove(executable,physical_binding,*,launch=False,callback_exit=False,usercop
         unchanged_boot_and_fault_policies=True,all_inputs_reread=True,
         preconditions=prior.load_policy()['preconditions'][:6]+[
             ('The paired result carries the validated frame on resume and diagnostic on refusal.'
-             if 'callback_framepair_site' in symbols else
+             if tail or 'callback_framepair_site' in symbols else
              'The captured-frame slot stays unchanged between observer, bridge, dispatch and reload.'),
             'The original bridge preserves caller-owned frame and runtime roots on its normal path.'],
         limitations=[

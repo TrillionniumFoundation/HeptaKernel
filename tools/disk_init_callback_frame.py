@@ -101,14 +101,16 @@ def owner_source(observe, ingress=False, *, vector=False, pair=False, direct=Fal
 
 
 def compile_owner(output, compiler, previous, *, observe=False, ingress_compiler=None, framevector_compiler=None,
-                  framepair_compiler=None, direct=False, haltframe_compiler=None):
-    halt = haltframe_compiler is not None
+                  framepair_compiler=None, direct=False, haltframe_compiler=None, frametail_compiler=None):
+    tail = frametail_compiler is not None
+    require(not tail or haltframe_compiler is None, "mixed callback exports")
+    halt = tail or haltframe_compiler is not None
     require(not halt or (direct and framepair_compiler is None), "halt frame requires a dedicated direct compiler")
     pair = halt or framepair_compiler is not None
     require(not direct or pair, "direct frame requires the pair compiler")
     require(not pair or framevector_compiler is None, "mixed frame result conventions")
     if pair:
-        framevector_compiler = haltframe_compiler if halt else framepair_compiler
+        framevector_compiler = frametail_compiler if tail else haltframe_compiler if halt else framepair_compiler
     require(ingress_compiler is None or framevector_compiler is None, "mixed frame calling conventions")
     compiler = compiler.resolve(strict=True)
     require(digest(compiler) == json.loads(LOCK.read_bytes())["compiler_sha256"] == contract.COMPILER and
@@ -124,15 +126,15 @@ def compile_owner(output, compiler, previous, *, observe=False, ingress_compiler
         require(observe, "frame vector needs --frame-observe")
         (output / "callback-frame.original.o").write_bytes(raw)
         compiler = framevector_compiler.resolve(strict=True)
-        expected = contract.HALT_COMPILER if halt else contract.PAIR_COMPILER if pair else contract.VECTOR_COMPILER
+        expected = contract.TAIL_COMPILER if tail else contract.HALT_COMPILER if halt else contract.PAIR_COMPILER if pair else contract.VECTOR_COMPILER
         require(digest(compiler) == expected, "wrong frame vector compiler")
-        source = owner_source(True, vector=True, pair=pair, direct=direct, halt=halt)
+        source = owner_source(True, vector=True, pair=pair, direct=direct, halt=halt, tail=tail)
         raw = run(compiler, input=source, cwd=output, env={"PATH": ""})
-        contract.inspect_object(raw, observe=True, vector=True, pair=pair, direct=direct, halt=halt)
+        contract.inspect_object(raw, observe=True, vector=True, pair=pair, direct=direct, halt=halt, tail=tail)
         require(raw == run(compiler, input=source, cwd=output, env={"PATH": ""}) and
-                digest(compiler) == expected and owner_source(True, vector=True, pair=pair, direct=direct, halt=halt) == source,
+                digest(compiler) == expected and owner_source(True, vector=True, pair=pair, direct=direct, halt=halt, tail=tail) == source,
                 "unstable frame vector build")
-        name = "callback-halt.hepta" if halt else "callback-pair.hepta" if pair else "callback-vector.hepta"
+        name = "callback-tail.hepta" if tail else "callback-halt.hepta" if halt else "callback-pair.hepta" if pair else "callback-vector.hepta"
         (output / name).write_bytes(source)
     if ingress_compiler is not None:
         require(observe, "ingress requires --frame-observe")
@@ -294,7 +296,8 @@ callback_dispatch_action_site:""")
 
 
 def bind_observation(image, s):
-    start = s["callback_observe_arguments_site"]
+    tail = contract.TAIL in s
+    start = s[VECTOR_SITE if tail else "callback_observe_arguments_site"]
     require(not ({"callback_observe_call_site", "callback_observe_call_return"} & (set(s) | set(image["symbols"]))),
             "obsolete direct callback observer")
     for i, name in enumerate(SLOTS):
@@ -312,6 +315,10 @@ def bind_observation(image, s):
     vector = VECTOR_SITE in s
     require(vector == (VECTOR_SITE in image["symbols"]) == ("callback_words" in s) and
             not (vector and ingress), "callback vector selection changed")
+    if tail:
+        import disk_init_frame_transfer as transfer
+        transfer.bind(image, s)
+        return
     if vector:
         require(image["symbols"][VECTOR_SITE]["value"] == s[VECTOR_SITE] == start and
                 image["symbols"][VECTOR_SITE]["section"] == image["sections"][".text"]["index"] and
@@ -355,6 +362,10 @@ def bind_observation(image, s):
 
 def bind(image, s, *, observe=False):
     completion.bind(image, s, frame=True)
+    if contract.TAIL in s:
+        require(observe, "callback transfer requires the observer")
+        bind_observation(image, s)
+        return
     require(("callback_direct_site" in s) == ("callback_direct_site" in image["symbols"]), "mixed callback prefix")
     if "callback_direct_site" in s:
         import disk_init_direct_frame as leaf
@@ -394,8 +405,9 @@ def verify(images, symbols, raw, bridge, prior, *, observer=None):
     observe = observer is not None
     ingress = INGRESS_SITE in symbols
     vector = VECTOR_SITE in symbols
-    pair = contract.PAIR in symbols
-    owner_source(observe, ingress, vector=vector, pair=pair, direct="callback_direct_site" in symbols, halt=contract.HALT in symbols)
+    tail = contract.TAIL in symbols
+    pair = tail or contract.PAIR in symbols
+    owner_source(observe, ingress, vector=vector, pair=pair, direct=tail or "callback_direct_site" in symbols, halt=tail or contract.HALT in symbols, tail=tail)
     require(sha256(prior).hexdigest() == completion.OBJECT and digest(SOURCE) == SOURCE_SHA,
             "post-bridge provider or frame source changed")
     contract.providers(bridge, prior, observer=observer)
@@ -405,9 +417,10 @@ def verify(images, symbols, raw, bridge, prior, *, observer=None):
 
 
 def bind_owners(images, symbols, bound, bridge_sha256, *, observe=False):
+    tail = contract.TAIL in symbols
     owners, payloads = {}, []
-    expected = contract.object_sha(observe, INGRESS_SITE in symbols, vector=VECTOR_SITE in symbols, pair=contract.PAIR in symbols,
-                                   direct="callback_direct_site" in symbols, halt=contract.HALT in symbols)
+    expected = contract.object_sha(observe, INGRESS_SITE in symbols, vector=VECTOR_SITE in symbols, pair=tail or contract.PAIR in symbols,
+                                   direct=tail or "callback_direct_site" in symbols, halt=tail or contract.HALT in symbols, tail=tail)
     expected_objects = [(contract.SYMBOL, expected), (contract.BRIDGE, bridge_sha256),
                         (contract.EXIT, completion.OBJECT)]
     if observe:
@@ -419,6 +432,12 @@ def bind_owners(images, symbols, bound, bridge_sha256, *, observe=False):
         raw = Path(matches[0]["object"]["path"]).read_bytes()
         require(sha256(raw).hexdigest() == expected, "changed frame object")
         payloads.append(raw)
+    if tail:
+        import faultcall_contract as stop
+        stops = [row for row in bound if contract.STOP in row["exports"]]
+        require(len(stops) == 1 and stops[0]["object"]["sha256"] == stop.HALT_OBJECT,
+                "unqualified stop target")
+        stop.bind_images(images, symbols, Path(stops[0]["object"]["path"]).read_bytes())
     verify(images, symbols, *payloads[:3], observer=payloads[3] if observe else None)
     return owners
 
@@ -431,9 +450,10 @@ def analyze(analyzer, symbols, owner, prior, *, observe=False):
     external = [(call["address"], call["target"])
                 for (address, mode), row in analyzer.functions.items() if mode == "native" and base <= address < stop
                 for call in row["calls"] if not base <= call["target"] < stop]
-    expected = [(base + row["offset"] - 1, symbols[row["target"]]) for row in owner["relocations"]]
+    expected = [(base + row["offset"] - 1, symbols[row["target"]]) for row in owner["relocations"]
+                if row.get("kind") != "tail"]
     require(sorted(external) == expected and
             [row["target"] for row in owner["relocations"]] == [
-                shape[0] for shape in contract.records(observe, INGRESS_SITE in symbols or VECTOR_SITE in symbols)[1:]],
+                shape[0] for shape in contract.records(observe, INGRESS_SITE in symbols or VECTOR_SITE in symbols, tail=contract.TAIL in symbols)[1:]],
             "frame coordinator calls differ from admitted targets")
     return dict(root, provider_call=prior["provider_call"])

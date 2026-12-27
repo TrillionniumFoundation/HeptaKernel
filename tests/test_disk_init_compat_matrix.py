@@ -164,8 +164,13 @@ def verify(build):
     faultcall = "faultcall" in link
     haltstop = "stop_transfer" in link
     boottail = "boot_transfer" in link
+    frametail = "callback_transfer" in link
+    if frametail:
+        require(boottail and "native_halt" in link.get("callback_frame", {})
+                and link["callback_transfer"]["transfer_debt"] == 168
+                and not link["stop_transfer"]["assembly_call_targets"], "callback transfer profile")
     if boottail:
-        require(haltstop and link["external_native_jumps"] == 1, "boot transfer profile")
+        require(haltstop and link["external_native_jumps"] == 1 + frametail, "boot transfer profile")
     if haltstop:
         jump = link["stop_transfer"]
         require(faultcall and "stop_vector" in link and "tag_register" in link.get("bootflow", {})
@@ -189,7 +194,7 @@ def verify(build):
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
             and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + metadata + process + accounting + pages + fault + callback + framecall + prepared + combined_admit + entrycall + imagecall + early_start + pipeline + bootflow
-            and link["assembly_calls"] == 27 - boottail - haltstop - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported - launch - fault - faultcall - callback - framecall - observed - prepared - combined_admit - entrycall - imagecall - early_start - pipeline - 2 * bootflow, "profile mismatch")
+            and link["assembly_calls"] == 27 - frametail - boottail - haltstop - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported - launch - fault - faultcall - callback - framecall - observed - prepared - combined_admit - entrycall - imagecall - early_start - pipeline - 2 * bootflow, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
     matrix.verify_images(image, link)
@@ -368,7 +373,7 @@ def verify(build):
                     "callback halt site")
         if direct:
             import disk_init_direct_frame as leaf
-            require(pair and info["object_sha256"] == (delivery.contract.HALT_OBJECT if haltframe else leaf.OBJECT), "direct capture provider")
+            require(pair and info["object_sha256"] == (delivery.contract.TAIL_OBJECT if frametail else delivery.contract.HALT_OBJECT if haltframe else leaf.OBJECT), "direct capture provider")
         require(pair == ("value_register" in info) and (not pair or framevector), "callback result shape")
         if pair:
             require((info["value_register"], info["action_register"]) == ("rax", "rdx"),
@@ -383,28 +388,29 @@ def verify(build):
                     and link["entry_vectors"] == vectors.metadata(image)
                     and info["previous_sha256"] == matrix.hash_file(image / "callback-frame.original.o")
                     == delivery.contract.OBSERVED_OBJECT
-                    and matrix.hash_file(image / ("callback-halt.hepta" if haltframe else "callback-pair.hepta" if pair else "callback-vector.hepta"))
-                    == (delivery.HALT_SHA if haltframe else leaf.SOURCE if direct else delivery.PAIR_SHA if pair else delivery.VECTOR_SHA),
+                    and matrix.hash_file(image / ("callback-tail.hepta" if frametail else "callback-halt.hepta" if haltframe else "callback-pair.hepta" if pair else "callback-vector.hepta"))
+                    == (delivery.TAIL_SHA if frametail else delivery.HALT_SHA if haltframe else leaf.SOURCE if direct else delivery.PAIR_SHA if pair else delivery.VECTOR_SHA),
                     "callback vector identity")
         if ingress:
             require(info["stack_argument_bytes"] == 16 and info["previous_sha256"] ==
                     matrix.hash_file(image / "callback-frame.original.o") == delivery.contract.OBSERVED_OBJECT
                     and matrix.hash_file(image / "callback-ingress.hepta") == delivery.INGRESS_SHA,
                     "callback ingress identity")
-        delivery.contract.inspect_object(objects[-2].read_bytes(), observe=observed, ingress=ingress, vector=framevector, pair=pair, direct=direct, halt=haltframe)
+        delivery.contract.inspect_object(objects[-2].read_bytes(), observe=observed, ingress=ingress, vector=framevector, pair=pair, direct=direct, halt=haltframe, tail=frametail)
         if observed:
             require(matrix.hash_file(objects[89]) == info["observer_sha256"] == delivery.contract.OBSERVER_SHA
                     and matrix.hash_file(image / "callback-frame.hepta") == delivery.OBSERVED_SHA,
                     "observer identity")
-        require(callback and matrix.hash_file(objects[-2]) == info["object_sha256"] == delivery.contract.object_sha(observed, ingress, vector=framevector, pair=pair, direct=direct, halt=haltframe)
-                and digest(delivery.owner_source(observed, ingress, vector=framevector, pair=pair, direct=direct, halt=haltframe)) == info["source_sha256"]
+        require(callback and matrix.hash_file(objects[-2]) == info["object_sha256"] == delivery.contract.object_sha(observed, ingress, vector=framevector, pair=pair, direct=direct, halt=haltframe, tail=frametail)
+                and digest(delivery.owner_source(observed, ingress, vector=framevector, pair=pair, direct=direct, halt=haltframe, tail=frametail)) == info["source_sha256"]
                 and matrix.hash_file(objects[75]) == info["bridge_sha256"]
                 and matrix.hash_file(objects[-3]) == info["prior_sha256"] == completion.OBJECT
-                and info["compiler_sha256"] == (delivery.contract.HALT_COMPILER if haltframe else
+                and info["compiler_sha256"] == (delivery.contract.TAIL_COMPILER if frametail else
+                                                delivery.contract.HALT_COMPILER if haltframe else
                                                 delivery.contract.PAIR_COMPILER if pair else
                                                 delivery.contract.VECTOR_COMPILER if framevector else
                                                 delivery.contract.INGRESS_COMPILER if ingress else delivery.contract.COMPILER)
-                and info["metadata_sha256"] == digest(delivery.contract.metadata(observe=observed, ingress=ingress, vector=framevector, pair=pair, halt=haltframe)), "callback frame identity")
+                and info["metadata_sha256"] == digest(delivery.contract.metadata(observe=observed, ingress=ingress, vector=framevector, pair=pair, halt=haltframe, tail=frametail)), "callback frame identity")
     if fault:
         import disk_init_fault_capture as trap
         info = link["fault_capture"]

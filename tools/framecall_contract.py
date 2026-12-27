@@ -56,7 +56,7 @@ def records(observe, ingress=False, *, tail=False):
 
 
 def halt_origin(symbols):
-    require(HALT in symbols and PAIR in symbols and "callback_direct_site" in symbols,
+    require(TAIL in symbols or (HALT in symbols and PAIR in symbols and "callback_direct_site" in symbols),
             "halt requires the direct paired callback")
     return symbols[SYMBOL] - HALT_OFFSET
 
@@ -188,10 +188,12 @@ def inspect_object(raw, *, observe=False, ingress=False, vector=False, pair=Fals
 
 
 def bind_images(images, symbols, raw, *, observe=False, ingress=False, vector=False, pair=False):
-    halt = HALT in symbols
-    section_name = abi_section(ingress, vector, pair, halt)
-    direct = 'callback_direct_site' in symbols
-    observed = inspect_object(raw, observe=observe, ingress=ingress, vector=vector, pair=pair, direct=direct, halt=halt)
+    tail = TAIL in symbols
+    halt = tail or HALT in symbols
+    section_name = abi_section(ingress, vector, pair, halt, tail=tail)
+    direct = tail or 'callback_direct_site' in symbols
+    observed = inspect_object(raw, observe=observe, ingress=ingress, vector=vector, pair=pair,
+                              direct=direct, halt=halt, tail=tail)
     parsed = elf(raw)
     origin = symbols[SYMBOL] - parsed["symbols"][SYMBOL]["value"]
     wanted = bytearray(parsed["sections"][".text"]["data"])
@@ -199,17 +201,19 @@ def bind_images(images, symbols, raw, *, observe=False, ingress=False, vector=Fa
     for relocation in observed["relocations"]:
         offset = relocation["offset"]
         after = origin + offset + 4
-        returns.append(after)
+        if relocation.get("kind") != "tail":
+            returns.append(after)
         struct.pack_into("<i", wanted, offset, symbols[relocation["target"]] - after)
     for image in images:
         require(section_name in image["sections"] and ("callback_framevector_site" in image["symbols"]) == vector
-                and (HALT in image["symbols"]) == halt
-                and (PAIR in image["symbols"]) == pair == (PAIR in symbols)
-                and ('callback_direct_site' in image['symbols']) == direct,
+                and (TAIL in image["symbols"]) == tail
+                and (HALT in image["symbols"]) == (halt and not tail)
+                and (PAIR in image["symbols"]) == (pair and not tail) == (PAIR in symbols)
+                and ('callback_direct_site' in image['symbols']) == (direct and not tail),
                 "callback convention mismatch")
         section = image["sections"][section_name]
         require((section["type"], section["flags"], section["alignment"]) == (1, 0, 8)
-                and section["data"] == metadata(observe=observe, ingress=ingress, vector=vector, pair=pair, halt=halt), "linked Frame-call metadata differs")
+                and section["data"] == metadata(observe=observe, ingress=ingress, vector=vector, pair=pair, halt=halt, tail=tail), "linked Frame-call metadata differs")
         require(binding.section_bytes(image, origin, len(wanted)) == wanted, "linked callback frame body differs")
         if halt:
             require(origin == halt_origin(symbols) and returns[-1] == origin + 0x8da and
@@ -217,7 +221,10 @@ def bind_images(images, symbols, raw, *, observe=False, ingress=False, vector=Fa
                     wanted[0x91a:0x925] == bytes.fromhex("0f 84 05 00 00 00 e9 3d 00 00 00") and
                     wanted[0x962:0x966] == bytes.fromhex("fa f4 eb fd"),
                     "native terminal decision or halt differs")
-        if vector:
+        if tail:
+            import disk_init_frame_transfer as transfer
+            transfer.bind(image, symbols)
+        elif vector:
             wrapper = bytearray(bytes.fromhex("55 48 89 e5 48 81 ec 90 00 00 00"))
             sources = [bytes.fromhex("48 89 f8")]
             sources.extend(b"\x48\x8b\x86" + struct.pack("<i", i * 8) for i in range(5))

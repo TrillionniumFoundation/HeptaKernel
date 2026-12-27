@@ -222,6 +222,11 @@ class Analyzer:
         self.argument_sites = argument_sites or {}
         self.argument_loads = set()
         self.stop_edges = {}
+        self.frame_public = None
+        if 'callback_transfer_site' in symbols:
+            require('boot_transfer_site' in symbols, 'frame transfer requires terminal boot')
+            self.frame_public = symbols['native_disk_init_callback_frame']
+            self.stop_edges[self.frame_public + 0xb7] = (symbols['native_disk_init_stop_start'], 8, 'native')
         self.boot_public = None
         if 'boot_transfer_site' in symbols:
             require('stop_transfer_site' in symbols, 'terminal boot without terminal stop')
@@ -301,7 +306,7 @@ class Analyzer:
                     destination, live, source_mode = self.stop_edges[address]
                     require(op == 'jmp' and mode == source_mode and target == destination and
                             instruction.raw[:1] == b'\xe9' and len(instruction.raw) == 5 and
-                            debt == live and (((mode == 'boot' or start == self.boot_public) and bp is None) or
+                            debt == live and (((mode == 'boot' or start in (self.boot_public, self.frame_public)) and bp is None) or
                                               (aligned_entry and start != self.boot_public and bp == 8)),
                             'wrong terminal transfer or stack alignment')
                     child = self.function(target, 'native')
@@ -365,7 +370,7 @@ class Analyzer:
                     import faultcall_contract as stop
                     require(address == stop.terminal(self.symbols) + 1 and bp == 8 and debt == 456 and
                             instruction.raw == b'\xf4', 'unbound terminal stop frame')
-                elif mode == 'native' and 'callback_halt_site' in self.symbols:
+                elif mode == 'native' and (self.frame_public is not None or 'callback_halt_site' in self.symbols):
                     import framecall_contract as contract
                     require(start == contract.halt_origin(self.symbols) and
                             address == contract.halt_site(self.symbols) + 1 and bp == 8 and debt == 632 and
@@ -712,6 +717,8 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
                 boot_edges = tails.edges(analyzer, root, symbols)
                 # The assembly stop jump remains reachable only from fault and callback paths.
                 required.remove(symbols['stop_transfer_site'])
+                if analyzer.frame_public is not None:
+                    required.remove(analyzer.frame_public + 0xb7)
             else:
                 transfer.edge(root, symbols)
             require(not stops and required <= analyzer.decoded_reachable and

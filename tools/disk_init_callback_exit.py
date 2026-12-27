@@ -72,6 +72,14 @@ def bind(image, s, *, frame=False):
             s["process_state"] + 32 < s["syscall_stack"], "callback runtime or process extent differs")
     require(not any(name.startswith("exit_publish_") for name in (*s, *image["symbols"])),
             "obsolete exit caller retained")
+    if "callback_transfer_site" in s:
+        import disk_init_frame_transfer as transfer
+        require(frame and not ({"process_exit", "process_halt"} & (set(s) | set(image["symbols"]))),
+                "obsolete callback process exit")
+        transfer.bind(image, s)
+        require(binding.section_bytes(image, transfer.frame.halt_site(s), 4) == bytes.fromhex("fa f4 eb fd"),
+                "terminal callback changed")
+        return
     site = s["callback_dispatch_call_site"]
     target = "native_disk_init_callback_frame" if frame else SYMBOL
     call = b"\xe8" + struct.pack("<i", s[target] - site - 5)
