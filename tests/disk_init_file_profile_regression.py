@@ -20,7 +20,7 @@ PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
             "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow",
             "memfd_exec", "open_status", "priorities", "scheduler_policy",
             "scheduler_attr", "scheduler_cpu", "thread_addresses", "futex_words",
-            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier", "itimer", "accounting_ops", "cachestat", "file_attr", "file_attr_path", "listmount", "statmount", "listns", "file_handle", "ustat", "memory_seal", "task_policy", "private_resources", "mdwe", "semaphore", "semop", "sem_undo", "sem_metadata", "sem_info", "msg_queue", "msg_send", "msg_receive", "msg_info", "msg_copy", "msg_key", "shm_segment", "shm_info", "sem_key", "shm_lock", "posix_timer", "timer_disarm", "zero_sleep", "process_advice", "pidfd_signal", "queued_signals")
+            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier", "itimer", "accounting_ops", "cachestat", "file_attr", "file_attr_path", "listmount", "statmount", "listns", "file_handle", "ustat", "memory_seal", "task_policy", "private_resources", "mdwe", "semaphore", "semop", "sem_undo", "sem_metadata", "sem_info", "msg_queue", "msg_send", "msg_receive", "msg_info", "msg_copy", "msg_key", "shm_segment", "shm_info", "sem_key", "shm_lock", "posix_timer", "timer_disarm", "zero_sleep", "process_advice", "pidfd_signal", "queued_signals", "keep_caps")
 
 
 def workloads(profile="file-create"):
@@ -292,6 +292,9 @@ def workloads(profile="file-create"):
     if stage >= 89:
         import test_disk_init_queued_signals as queued_signals
         result["queued_signals"] = queued_signals.workload
+    if stage >= 90:
+        import test_disk_init_keep_caps as keep_caps
+        result["keep_caps"] = keep_caps.workload
     return result
 
 
@@ -610,4 +613,7 @@ def _host_checks(library, stage):
     if stage >= 89:
         import test_disk_init_queued_signals as queued_signals
         nested = dict(frames=queued_signals.host_checks(library)["frames"], retained=nested)
+    if stage >= 90:
+        import test_disk_init_keep_caps as keep_caps
+        nested = dict(frames=keep_caps.host_checks(library)["frames"], retained=nested)
     return nested

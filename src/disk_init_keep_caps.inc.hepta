@@ -1,0 +1,81 @@
+  keep_caps_ops:bool = call(n,command) {"function":"keep_caps_call"}
+  before_keep_caps:bool = bool.or(before_queued_signal,queued_signal_ops)
+  claim:bool = bool.or(before_keep_caps,keep_caps_ops)
+  branch queued_request queue_send(qsi_u,qsi_c,qsi_n) keep_caps_test(qsi_u,qsi_c,qsi_n)
+block keep_caps_test(kct_u:mutbuf,kct_c:mutbuf,kct_n:u64)
+  kct_at:usize = const() {"value":79160}
+  kct_raw:u64 = call(kct_c,kct_at) {"function":"uc_frame_read_frame"}
+  kct_low:u64 = const() {"value":4294967295}
+  kct_opt:u64 = bit.and(kct_raw,kct_low)
+  keep_caps_request:bool = call(kct_n,kct_opt) {"function":"keep_caps_call"}
+  branch keep_caps_request keep_caps(kct_c,kct_opt) previous_call(kct_u,kct_c,kct_n)
+block keep_caps(kca_c:mutbuf,kca_opt:u64)
+  keep_caps_rc:u64 = call(kca_c,kca_opt) {"function":"keep_caps_apply"}
+  ret(keep_caps_rc)
+fn keep_caps_call(n:u64,option:u64) -> (bool) effects() entry(start)
+block start(n:u64,option:u64)
+  prctl:u64 = const() {"value":157}
+  get:u64 = const() {"value":7}
+  set:u64 = const() {"value":8}
+  securebits:u64 = const() {"value":27}
+  control:bool = compare.eq(n,prctl)
+  read:bool = compare.eq(option,get)
+  write:bool = compare.eq(option,set)
+  secure:bool = compare.eq(option,securebits)
+  keep:bool = bool.or(read,write)
+  known:bool = bool.or(keep,secure)
+  selected:bool = bool.and(control,known)
+  ret(selected)
+end
+fn keep_caps_apply(c:mutbuf,option:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,option:u64)
+  at:usize = const() {"value":119468}
+  raw:u8 = buffer.load(c,at)
+  word:u64 = int.cast(raw) {"mode":"wrap"}
+  keep:u64 = const() {"value":16}
+  lock:u64 = const() {"value":32}
+  allowed:u64 = const() {"value":48}
+  masked:u64 = bit.and(word,allowed)
+  valid:bool = compare.eq(masked,word)
+  current:u64 = bit.and(word,keep)
+  locked:u64 = bit.and(word,lock)
+  active:bool = compare.eq(current,keep)
+  immutable:bool = compare.eq(locked,lock)
+  branch valid route(c,at,option,word,active,immutable) corrupt()
+block route(rc:mutbuf,ra:usize,ro:u64,rw:u64,ren:bool,rl:bool)
+  set:u64 = const() {"value":8}
+  change:bool = compare.eq(ro,set)
+  branch change update(rc,ra,rl) read(ro,rw,ren)
+block read(qo:u64,qw:u64,qe:bool)
+  get:u64 = const() {"value":7}
+  single:bool = compare.eq(qo,get)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  enabled:u64 = select(qe,one,zero)
+  result:u64 = select(single,enabled,qw)
+  ret(result)
+block update(uc:mutbuf,ua:usize,ul:bool)
+  rsi:usize = const() {"value":79168}
+  arg:u64 = call(uc,rsi) {"function":"uc_frame_read_frame"}
+  high:u64 = const() {"value":1}
+  supported:bool = compare.le(arg,high)
+  branch supported guard(uc,ua,arg,ul) invalid()
+block guard(gc:mutbuf,ga:usize,gv:u64,gl:bool)
+  branch gl refused() commit(gc,ga,gv)
+block commit(cc:mutbuf,ca:usize,cv:u64)
+  bit:u64 = const() {"value":16}
+  value:u64 = int.mul.wrap(cv,bit)
+  byte:u8 = int.cast(value) {"mode":"wrap"}
+  _ = buffer.store(cc,ca,byte)
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block refused()
+  eperm:u64 = const() {"value":18446744073709551615}
+  ret(eperm)
+end
