@@ -125,7 +125,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "keep_caps": (4692, 43),
                "event_counter": (9571, 152),
                "event_vectors": (8779, 204),
-               "event_poll": (10001, 186)}
+               "event_poll": (10001, 186),
+               "event_pwait": (9153, 159)}
 
 
 def extra_programs(selection):
@@ -279,7 +280,8 @@ def verify(build):
     require(("vfs_owner_edges" in link) == file_profiles.owner_edges(selected_profile), "VFS owner profile")
     if "vfs_owner_edges" in link:
         import disk_init_owner_edges as owner_edges
-        require(owner_edges.providers(image, objects) == link["vfs_owner_edges"], "VFS owner binding")
+        require(owner_edges.providers(image, objects, scalar=file_profiles.scalar_edges(selected_profile)) ==
+                link["vfs_owner_edges"], "VFS owner binding")
     if stop:
         import disk_init_stop_outcome as outcome
         info = link["stop_outcome"]

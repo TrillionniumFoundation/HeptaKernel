@@ -363,6 +363,11 @@ OBJECTS = {
                     "46c4ae77892549ef3eb0f5d7c1cd9af5c6144c4dc809892c3da482760669c71f",
                     "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
                     "149342d725d11aeeff3ac8cc8d5aa2bafe7752aab6aaba2084d2420e37ca2ec3"),
+    "event_pwait": ("18a0017713c23174cfb1044579e25f8bc24c85070f38e8e987649731ffa0d0a1",
+                    "91c0dcaaeab807651126907c65e782fe5eb483885864f135f83e985293f19662",
+                    "6621f5746ace00b4a7cb2b8949f0af52e1513acfcb58fbb75cd142c45a3a06f4",
+                    "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
+                    "149342d725d11aeeff3ac8cc8d5aa2bafe7752aab6aaba2084d2420e37ca2ec3"),
 }
 
 
@@ -638,6 +643,9 @@ def source(profile="mknod"):
     if stage >= 88:
         import build_disk_init_event_poll as event_poll
         pair = event_poll.augment(*pair)
+    if stage >= 89:
+        import build_disk_init_event_pwait as event_pwait
+        pair = event_pwait.augment(*pair)
     if stage >= 55:
         original = b"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\n"
         dense = b"hia-asm.v1 hepta.hia.program.edge.v1 selfhost_elf\n"
@@ -664,6 +672,10 @@ def task_compiler_sha(profile):
         from rebuild_disk_init_viewedge import COMPILER as viewedge
         return viewedge
     return split.task.COMPILER
+
+
+def scalar_edges(profile):
+    return tuple(OBJECTS).index(profile) >= tuple(OBJECTS).index("event_pwait")
 
 
 def owner_edges(profile):

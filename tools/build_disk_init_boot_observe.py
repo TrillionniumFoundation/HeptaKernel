@@ -830,13 +830,15 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     owner_metadata = None
     if file_ops_compiler is not None and split.owner_edges(file_profile):
         import disk_init_owner_edges as owner_edges
-        owner_metadata = owner_edges.providers(output, objects, file_ops_compiler)
+        scalar = split.scalar_edges(file_profile)
+        edge_slots = owner_edges.ALL_SLOTS if scalar else owner_edges.SLOTS
+        owner_metadata = owner_edges.providers(output, objects, file_ops_compiler, scalar=scalar)
     pinned = [digest(path) for path in objects]
     caller_digest = None if bootdata else digest(source)
     for index, original in enumerate(base["sealed_inputs"]["object_sha256"]):
         expected = frame_sha256 if index == 26 and frame_bridge is not None else original
-        if owner_metadata is not None and index in owner_edges.SLOTS:
-            expected = owner_edges.OBJECTS[owner_edges.SLOTS.index(index)]
+        if owner_metadata is not None and index in edge_slots:
+            expected = owner_edges.OBJECTS[edge_slots.index(index)]
         if index == 25 and import_block_size:
             expected = exec_info["compact12_import" if compact12 else "block_size"]["object_sha256"]
         if index in (27, 60) and compact14:
