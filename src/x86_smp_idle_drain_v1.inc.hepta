@@ -1,0 +1,91 @@
+fn f61(prior:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(prior:u64)
+  cpu:u64 = const() {"value":3}
+  home:u64 = const() {"value":4218880}
+  sum:u64 = const() {"value":11862016}
+  gate:u64 = const() {"value":5901680}
+  active:u64 = const() {"value":5901632}
+  descriptor:u64 = const() {"value":5966848}
+  msr:u32 = const() {"value":3221225729}
+  isr:u64 = const() {"value":4276093200}
+  tpr:u64 = const() {"value":4276093056}
+  open:u32 = const() {"value":0}
+  z:u64 = const() {"value":0}
+  next:u64 = int.sub.wrap(sum,prior)
+  owner:u64 = call(cpu) {"function":"f6"}
+  current:u64 = x86.msr.read(msr)
+  irq:u32 = x86.mmio.read32(isr)
+  priority:u32 = x86.mmio.read32(tpr)
+  nominated:u64 = x86.atomic.cmpxchg64(gate,z,z)
+  busy:u64 = x86.atomic.cmpxchg64(active,z,z)
+  a:bool = compare.eq(owner,home)
+  b:bool = compare.eq(current,descriptor)
+  c:bool = compare.eq(irq,open)
+  d:bool = compare.eq(priority,open)
+  e:bool = compare.eq(nominated,next)
+  f:bool = compare.eq(busy,z)
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  ef:bool = bool.and(e,f)
+  local:bool = bool.and(ab,cd)
+  ready:bool = bool.and(local,ef)
+  branch ready verify(next,prior,cpu,active,tpr,z) fail()
+block verify(q:u64,previous:u64,id:u64,pending:u64,register:u64,zero:u64)
+  message:u64 = const() {"value":3088}
+  woke:u64 = const() {"value":33554688}
+  masked:u32 = const() {"value":48}
+  source:u64 = int.add.wrap(q,message)
+  posted:u64 = x86.atomic.cmpxchg64(source,zero,zero)
+  word:u64 = x86.atomic.cmpxchg64(q,zero,zero)
+  _ = x86.mmio.write32(register,masked)
+  level:u32 = x86.mmio.read32(register)
+  signal:bool = compare.eq(posted,woke)
+  runnable:bool = compare.eq(word,woke)
+  elevated:bool = compare.eq(level,masked)
+  valid:bool = bool.and(signal,runnable)
+  legal:bool = bool.and(valid,elevated)
+  branch legal dispatch(q,previous,id,pending,zero) fail()
+block dispatch(base:u64,old:u64,ap:u64,slot:u64,nil:u64)
+  width:u64 = const() {"value":512}
+  length:u64 = const() {"value":2560}
+  offset:u64 = const() {"value":32696}
+  old_key:u64 = const() {"value":33816832}
+  expected:u64 = const() {"value":50594048}
+  i:u64 = const() {"value":1}
+  table:u64 = int.add.wrap(base,width)
+  stack:u64 = int.add.wrap(base,offset)
+  ticket:u64 = call(base,width,ap,i) {"function":"f12"}
+  again:u64 = call(base,width,ap,i) {"function":"f12"}
+  other:u64 = call(base,width,table,length,ticket,i) {"function":"f21"}
+  stale:u64 = call(base,width,table,length,old_key,ap) {"function":"f21"}
+  selected:u64 = call(base,width,table,length,ticket,ap) {"function":"f20"}
+  first:u64 = bit.or(again,other)
+  errors:u64 = bit.or(first,stale)
+  assigned:bool = compare.eq(ticket,expected)
+  refused:bool = compare.eq(errors,nil)
+  same:bool = compare.eq(selected,stack)
+  fitted:bool = bool.and(assigned,same)
+  unique:bool = bool.and(fitted,refused)
+  branch unique commit(base,old,slot,nil,ticket,selected) fail()
+block commit(worker:u64,predecessor:u64,target:u64,blank:u64,key:u64,chosen:u64)
+  ticket_at:u64 = const() {"value":3096}
+  stack_at:u64 = const() {"value":3104}
+  handoff_at:u64 = const() {"value":3432}
+  direct:u64 = const() {"value":3}
+  key_ptr:u64 = int.add.wrap(worker,ticket_at)
+  sp_ptr:u64 = int.add.wrap(worker,stack_at)
+  receipt:u64 = int.add.wrap(worker,handoff_at)
+  a0:u64 = x86.atomic.cmpxchg64(key_ptr,blank,key)
+  a1:u64 = x86.atomic.cmpxchg64(sp_ptr,blank,chosen)
+  a2:u64 = x86.atomic.cmpxchg64(receipt,blank,predecessor)
+  a3:u64 = x86.atomic.cmpxchg64(target,blank,worker)
+  low:u64 = bit.or(a0,a1)
+  high:u64 = bit.or(a2,a3)
+  occupied:u64 = bit.or(low,high)
+  clean:bool = compare.eq(occupied,blank)
+  answer:u64 = select(clean,direct,blank)
+  ret(answer)
+block fail()
+  bad:u64 = const() {"value":0}
+  ret(bad)
+end

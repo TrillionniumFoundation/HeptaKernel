@@ -1,0 +1,92 @@
+fn f23(home:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(home:u64)
+  a:u64 = const() {"value":5898240}
+  b:u64 = const() {"value":5963776}
+  first:bool = compare.eq(home,a)
+  second:bool = compare.eq(home,b)
+  known:bool = bool.or(first,second)
+  branch known publish(home) fail()
+block publish(q:u64)
+  turn:u64 = const() {"value":5901680}
+  z:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  old:u64 = x86.atomic.cmpxchg64(turn,z,q)
+  won:bool = compare.eq(old,z)
+  branch won done(one) race(q,old)
+block race(me:u64,observed:u64)
+  answer:u64 = call(me,observed) {"function":"f24"}
+  ret(answer)
+block done(status:u64)
+  ret(status)
+block fail()
+  error:u64 = const() {"value":0}
+  ret(error)
+end
+fn f24(home:u64,prior:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(home:u64,prior:u64)
+  a:u64 = const() {"value":5898240}
+  b:u64 = const() {"value":5963776}
+  first:bool = compare.eq(home,a)
+  second:bool = compare.eq(home,b)
+  left:bool = compare.eq(prior,a)
+  right:bool = compare.eq(prior,b)
+  l:bool = bool.and(first,right)
+  r:bool = bool.and(second,left)
+  distinct:bool = bool.or(l,r)
+  branch distinct join(home,prior) fail()
+block join(me:u64,peer:u64)
+  gate:u64 = const() {"value":5901680}
+  nil:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  marked:u64 = bit.or(peer,one)
+  current:u64 = x86.atomic.cmpxchg64(gate,peer,marked)
+  queued:bool = compare.eq(current,peer)
+  ended:bool = compare.eq(current,nil)
+  branch queued done(two) decide(me,gate,nil,ended)
+block decide(waiter:u64,addr:u64,blank:u64,released:bool)
+  branch released retry(waiter,addr,blank) fail()
+block retry(worker:u64,slot:u64,empty:u64)
+  three:u64 = const() {"value":3}
+  now:u64 = x86.atomic.cmpxchg64(slot,empty,worker)
+  fresh:bool = compare.eq(now,empty)
+  action:u64 = select(fresh,three,empty)
+  ret(action)
+block done(success:u64)
+  ret(success)
+block fail()
+  bad:u64 = const() {"value":0}
+  ret(bad)
+end
+fn f60(completed:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(completed:u64)
+  a:u64 = const() {"value":5898240}
+  b:u64 = const() {"value":5963776}
+  first:bool = compare.eq(completed,a)
+  second:bool = compare.eq(completed,b)
+  known:bool = bool.or(first,second)
+  next:u64 = select(first,b,a)
+  branch known release(completed,next) fail()
+block release(owner:u64,peer:u64)
+  gate:u64 = const() {"value":5901680}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  prior:u64 = x86.atomic.cmpxchg64(gate,owner,zero)
+  marked:u64 = bit.or(owner,one)
+  alone:bool = compare.eq(prior,owner)
+  waiting:bool = compare.eq(prior,marked)
+  branch alone done(one) check(waiting,gate,marked,peer,zero)
+block check(coalesced:bool,ptr:u64,key:u64,worker:u64,none:u64)
+  branch coalesced transfer(ptr,key,worker,none) fail()
+block transfer(slot:u64,winner:u64,following:u64,nil:u64)
+  two:u64 = const() {"value":2}
+  existing:u64 = x86.atomic.cmpxchg64(slot,winner,following)
+  ours:bool = compare.eq(existing,winner)
+  result:u64 = select(ours,two,nil)
+  ret(result)
+block done(status:u64)
+  ret(status)
+block fail()
+  error:u64 = const() {"value":0}
+  ret(error)
+end
