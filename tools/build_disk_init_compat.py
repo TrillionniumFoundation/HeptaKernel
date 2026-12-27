@@ -116,9 +116,10 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
     omit_observer = stop and capture and exec_result and timer is not None
     metadata = len(providers.OBJECTS[file_profile]) >= 3
     process = len(providers.OBJECTS[file_profile]) >= 4
-    accounting = len(providers.OBJECTS[file_profile]) == 5
+    accounting = len(providers.OBJECTS[file_profile]) >= 5
+    events = len(providers.OBJECTS[file_profile]) == 6
     direct_boot = bootroot is not None or bootview is not None
-    count = 104 + extras - omit_observer + loader_context + file_ops + metadata + process + accounting + callback + (framecall is not None) + (ready is not None) + (early is not None) + (entry is not None) + (imagecall is not None) + (early_start is not None) + (pipeline is not None) + (flow is not None or vector is not None or bootpair is not None or boottail is not None or direct_boot) + (pages is not None) + (fault is not None)
+    count = 104 + extras - omit_observer + loader_context + file_ops + metadata + process + accounting + events + callback + (framecall is not None) + (ready is not None) + (early is not None) + (entry is not None) + (imagecall is not None) + (early_start is not None) + (pipeline is not None) + (flow is not None or vector is not None or bootpair is not None or boottail is not None or direct_boot) + (pages is not None) + (fault is not None)
     require(link["native_objects"] == count and link["assembly_calls"] == 28 - (frametail is not None or captureview is not None) - (boottail is not None or direct_boot) - (haltstop is not None or faultgate is not None) - int(extended) - extras - stop - anon_context - (pages is not None) - (snapcall is not None) - (importer is not None) - (launch is not None) - (fault is not None) - (faultcall is not None or stopvector is not None or haltstop is not None or faultgate is not None) - callback - (framecall is not None) - frame_observe - (ready is not None) - (early is not None) - (entry is not None) - (imagecall is not None) - (early_start is not None) - (pipeline is not None) - 2 * (flow is not None or vector is not None or bootpair is not None or boottail is not None or direct_boot)
             and ("stop_transfer" in link) == (haltstop is not None or faultgate is not None)
             and ("native_constructors" in link) == constructors
@@ -181,6 +182,7 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
             and ("metadata" in link.get("file_operations", {})) == metadata
             and ("process" in link.get("file_operations", {})) == process
             and ("accounting" in link.get("file_operations", {})) == accounting
+            and ("event" in link.get("file_operations", {})) == events
             and link.get("file_operations", {}).get("profile", "mknod") == file_profile
             and link.get("timer_handoff", {}).get("fixed_roots", False) == timer_roots
             and ("loader_context" in link) == loader_context

@@ -398,6 +398,12 @@ OBJECTS = {
                     "792e69875b140a445c2ecc3983c118d4b97e7369c51b2d6e64d85f728c898359",
                     "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
                     "149342d725d11aeeff3ac8cc8d5aa2bafe7752aab6aaba2084d2420e37ca2ec3"),
+    "event_ops": ("18a0017713c23174cfb1044579e25f8bc24c85070f38e8e987649731ffa0d0a1",
+                    "48bcc85b0703d5772d88c9db0ea9786777731c75aa469328c6ed8c11de623cab",
+                    "9d0b562221e6bee64efb0f7779fe45db322df4c68ca68df0809066aebfd37fb5",
+                    "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
+                    "149342d725d11aeeff3ac8cc8d5aa2bafe7752aab6aaba2084d2420e37ca2ec3",
+                    "8af9390921ceb7eb48eee6fae6e6768cd07283c0152d2198bd06a822bbc625b4"),
 }
 
 
@@ -694,6 +700,9 @@ def source(profile="mknod"):
     if stage >= 95:
         import build_disk_init_event_select as event_select
         pair = event_select.augment(*pair)
+    if stage >= 96:
+        import build_disk_init_event_ops as event_ops
+        pair = event_ops.augment(*pair)
     if stage >= 55:
         original = b"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\n"
         dense = b"hia-asm.v1 hepta.hia.program.edge.v1 selfhost_elf\n"
@@ -767,7 +776,7 @@ def build(directory, compiler, disjoint, profile="mknod"):
             "split compiler identity")
     sources = source(profile)
     expected = OBJECTS[profile]
-    require(len(sources) == len(expected) and len(expected) in (2, 3, 4, 5), "unexpected file partition")
+    require(len(sources) == len(expected) and len(expected) in (2, 3, 4, 5, 6), "unexpected file partition")
     raw = compile_bridge(compiler, sources[0])
     others = [compile_bridge(disjoint, s) for s in sources[1:]]
     require(sources == source(profile) and tuple(map(digest, (raw, *others))) == expected,
@@ -777,7 +786,7 @@ def build(directory, compiler, disjoint, profile="mknod"):
         info["profile"] = profile
     paths = []
     for index, data in enumerate(others, 1):
-        kind = ("file", "metadata", "process", "accounting")[index - 1]
+        kind = ("file", "metadata", "process", "accounting", "event")[index - 1]
         path = directory / f"native/{101 + index}-{kind}-ops.o"
         path.write_bytes(data)
         paths.append(path)
@@ -796,13 +805,14 @@ def verify_metadata(image, info):
     require(info.get("compiler_sha256") == compiler_sha(profile), "provider compiler drift")
     require(("metadata" in info) == (len(expected) >= 3)
             and ("process" in info) == (len(expected) >= 4)
-            and ("accounting" in info) == (len(expected) == 5), "metadata profile mismatch")
+            and ("accounting" in info) == (len(expected) >= 5)
+            and ("event" in info) == (len(expected) == 6), "metadata profile mismatch")
     if len(expected) == 2:
         return
     sources = source(profile)
     require(len(sources) == len(expected), "provider count changed")
     for index, unit in enumerate(sources[2:], 2):
-        kind = ("metadata", "process", "accounting")[index - 2]
+        kind = ("metadata", "process", "accounting", "event")[index - 2]
         extra = info[kind]
         obj = image / f"native/{101 + index}-{kind}-ops.o"
         require(extra["shape"] == split.measure(unit)

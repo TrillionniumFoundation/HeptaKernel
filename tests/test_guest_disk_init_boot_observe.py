@@ -1920,6 +1920,7 @@ def checked_symbols(build):
         expected_objects += "metadata" in extra
         expected_objects += "process" in extra
         expected_objects += "accounting" in extra
+        expected_objects += "event" in extra
         front, ordinary = files.source(profile)[:2]
         frame_hash, file_hash = files.OBJECTS[profile][:2]
         require(report["task_controls"].get("profile") == "signal-wait"

@@ -1166,6 +1166,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 require(pinned[104] == file_info["process"]["object_sha256"], "process provider drift")
             if "accounting" in file_info:
                 require(pinned[105] == file_info["accounting"]["object_sha256"], "accounting provider drift")
+            if "event" in file_info:
+                require(pinned[106] == file_info["event"]["object_sha256"], "event provider drift")
             report["file_operations"] = file_info
             if owner_metadata is not None:
                 report["vfs_owner_edges"] = owner_metadata

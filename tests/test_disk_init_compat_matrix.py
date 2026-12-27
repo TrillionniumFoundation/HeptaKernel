@@ -132,7 +132,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "event_pollfd": (5834, 160),
                "timerfd": (8931, 340),
                "signalfd": (10358, 93),
-               "event_select": (6788, 409)}
+               "event_select": (6788, 409),
+               "event_ops": (1984, 245)}
 
 
 def extra_programs(selection):
@@ -279,6 +280,8 @@ def verify(build):
     metadata = "metadata" in link.get("file_operations", {})
     process = "process" in link.get("file_operations", {})
     accounting = "accounting" in link.get("file_operations", {})
+    events = "event" in link.get("file_operations", {})
+    require(not events or accounting, "event provider needs accounting")
     require(not accounting or process, "accounting provider needs process operations")
     require(not process or metadata, "process provider needs metadata")
     pages = "pages_loader" in link
@@ -292,7 +295,7 @@ def verify(build):
     snapshot = "snapshot_import" in link
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
-            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + metadata + process + accounting + pages + fault + callback + framecall + prepared + combined_admit + entrycall + imagecall + early_start + pipeline + bootflow
+            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + metadata + process + accounting + events + pages + fault + callback + framecall + prepared + combined_admit + entrycall + imagecall + early_start + pipeline + bootflow
             and link["assembly_calls"] == 27 - frametail - boottail - haltstop - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported - launch - fault - faultcall - callback - framecall - observed - prepared - combined_admit - entrycall - imagecall - early_start - pipeline - 2 * bootflow, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
@@ -760,13 +763,16 @@ def verify(build):
         if metadata:
             module = importlib.import_module("test_disk_init_" + file_profile)
             if accounting:
-                binding = module.abi_checks(image, image / "native", objects[103], objects[104], objects[105])
+                binding = module.abi_checks(image, image / "native", *objects[103:107 if events else 106])
+                if events:
+                    require(binding["event_bindings"] == 2 and binding["events"]["relocations"] == 2,
+                            "event descriptor linkage")
                 lookup = tuple(files.OBJECTS).index(file_profile) >= tuple(files.OBJECTS).index("file_attr_path")
                 required_calls = 1 + lookup
                 require(binding["process_bindings"] == 4 and binding["process"]["relocations"] == 5
                         and binding["accounting_bindings"] == required_calls
                         and binding["accounting"]["relocations"] == required_calls
-                        and binding["metadata"]["relocations"] == 10, "accounting linkage")
+                        and binding["metadata"]["relocations"] == (15 if events else 10), "accounting linkage")
             elif process:
                 binding = module.abi_checks(image, image / "native", objects[103], objects[104])
                 require(binding["process_bindings"] == 2 and binding["process"]["relocations"] == 2
@@ -775,7 +781,7 @@ def verify(build):
                 binding = module.abi_checks(image, image / "native", objects[103])
             routed = tuple(files.OBJECTS).index(file_profile) >= tuple(files.OBJECTS).index("metadata_route")
             sealed = tuple(files.OBJECTS).index(file_profile) >= tuple(files.OBJECTS).index("memfd_write")
-            require(binding["bindings"] == 15 + routed + sealed and binding["metadata_bindings"] == 5 + 2 * process
+            require(binding["bindings"] == 15 + routed + sealed and binding["metadata_bindings"] == 5 + 2 * process + 4 * events
                     and binding["relocations"] == 51 + routed + sealed, "metadata linkage")
         elif file_profile == "mknod":
             binding = split_abi.abi_checks(image, image / "native")
