@@ -1929,6 +1929,86 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             guest.check_trace(trace[:a] + changed + trace[b:], s, "exit", stack_page=self.stack_page)
 
+        def test_direct_edges(self):
+            report = guest.strict_json((args.build / "report.json").read_bytes())
+            if "direct_edges" not in report.get("short_views", {}):
+                return
+            import disk_init_short_views as short
+            import disk_init_short_vm as vm
+            import disk_init_short_io as io
+            images = [self.image, guest.elf((args.build / "guest.elf").read_bytes())]
+            if self.symbols.get("_direct_edges_clock"):
+                for board in ("pc", "q35"):
+                    commands = sorted(args.output.glob(board + "-*/command.json"))
+                    self.assertTrue(commands)
+                    for path in commands:
+                        argv = guest.strict_json(path.read_bytes())
+                        special = self.symbols.get("_short_pair_resume") and path.parent.name in (
+                            board + "-exit", board + "-" + guest.RESUME)
+                        rate = 6 if special else 0
+                        self.assertEqual(argv[argv.index("-icount")+1], f"shift={rate},align=off,sleep=on")
+            for key, module in (("short_views", short), ("short_vm", vm), ("short_io", io)):
+                if key not in report:
+                    continue
+                group = report[key]
+                copies = group["direct_edges"]
+                self.assertGreater(copies["edges"], 0)
+                self.assertEqual(copies["bytes_removed"], 14 * copies["words"])
+                self.assertEqual(copies["instructions_removed"], 2 * copies["words"])
+                if key == "short_views":
+                    changed = deepcopy(report)
+                    del changed[key]["direct_edges"]
+                    with self.assertRaises(ValueError):
+                        module.verify(args.build, images, changed)
+                for field in copies:
+                    changed = deepcopy(report)
+                    changed[key]["direct_edges"][field] += 1
+                    with self.subTest(group=key, field=field), self.assertRaises(ValueError):
+                        module.verify(args.build, images, changed)
+                for i in range(len(group["providers"])):
+                    changed = deepcopy(report)
+                    changed[key]["providers"][i]["staged_sha256"] = "0" * 64
+                    with self.subTest(group=key, index=i), self.assertRaises(ValueError):
+                        module.verify(args.build, images, changed)
+
+        def test_short_views(self):
+            report = guest.strict_json((args.build / "report.json").read_bytes())
+            if "short_views" not in report:
+                return
+            import disk_init_short_views as short
+            images = [self.image, guest.elf((args.build / "guest.elf").read_bytes())]
+            selected = report["short_views"]
+            short.verify(args.build, images, report)
+            missing = deepcopy(report)
+            del missing["short_views"]
+            with self.assertRaises(ValueError):
+                short.verify(args.build, images, missing)
+            for name in selected:
+                altered = deepcopy(report)
+                altered["short_views"][name] = None
+                with self.subTest(name=name), self.assertRaises(ValueError):
+                    short.verify(args.build, images, altered)
+            if "vfs_owner_edges" in report:
+                missing = deepcopy(report)
+                del missing["vfs_owner_edges"]
+                with self.assertRaises(ValueError):
+                    short.verify(args.build, images, missing)
+            rows = short.records(selected["edge_count"])
+            for i, row in enumerate(rows):
+                path = args.build / "short-views" / row["filename"]
+                obj = path.read_bytes()
+                base = selected["providers"][i]["base"]
+                targets = [base, base + short.frames.elf(obj)["sections"][".text"]["size"] - 1]
+                targets.extend(base + at for at, _, _ in short.relocations(short.frames.elf(obj)))
+                for address in targets:
+                    img = deepcopy(images[i % 2])
+                    section = img["sections"][".text"]
+                    data = bytearray(section["data"])
+                    data[address - section["address"]] ^= 1
+                    section["data"] = bytes(data)
+                    with self.subTest(slot=i, address=address), self.assertRaises(ValueError):
+                        short.bind(img, obj)
+
         def test_short_vm(self):
             report = guest.strict_json((args.build / "report.json").read_bytes())
             if "short_vm" not in report:
@@ -1950,7 +2030,7 @@ def controls(args):
                     vm.verify(args.build, images, changed)
             for entry, row in zip(group["providers"], vm.records()["providers"], strict=True):
                 raw = (args.build / "short-vm" / row["filename"]).read_bytes()
-                for offset in (0, row["proof"]["text_after"] - 1):
+                for offset in (0, vm.short.frames.elf(raw)["sections"][".text"]["size"] - 1):
                     image = deepcopy(images[(entry["slot"] + offset) % 2])
                     section = image["sections"][".text"]
                     data = bytearray(section["data"])
@@ -1984,7 +2064,7 @@ def controls(args):
                     io.verify(args.build, images, changed)
             for entry, row in zip(group["providers"], io.records()["providers"], strict=True):
                 raw = (args.build / "short-io" / row["filename"]).read_bytes()
-                positions = [0, row["proof"]["text_after"] - 1]
+                positions = [0, io.short.frames.elf(raw)["sections"][".text"]["size"] - 1]
                 positions.extend(r[0] for r in io.short.relocations(io.short.frames.elf(raw)))
                 for offset in positions:
                     image = deepcopy(images[(entry["slot"] + offset) % 2])
@@ -2121,6 +2201,8 @@ def controls(args):
                     shift = 5
                     resume = guest.strict_json((args.output / (board + "-" + guest.RESUME) / "command.json").read_bytes())
                     self.assertEqual(resume[resume.index("-icount") + 1], f"shift={shift},align=off,sleep=on")
+                if s.get("_direct_edges_clock"):
+                    shift = 0
                 self.assertEqual(command[command.index("-icount") + 1], f"shift={shift},align=off,sleep=on")
             import disk_init_block12 as blocks
             report = guest.strict_json((args.build / "report.json").read_bytes())
@@ -2749,44 +2831,6 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             guest.context_observations(read, s, True)
                         values[i] ^= 1
-
-        def test_short_views(self):
-            report = guest.strict_json((args.build / "report.json").read_bytes())
-            if "short_views" not in report:
-                return
-            import disk_init_short_views as short
-            images = [self.image, guest.elf((args.build / "guest.elf").read_bytes())]
-            selected = report["short_views"]
-            short.verify(args.build, images, report)
-            missing = deepcopy(report)
-            del missing["short_views"]
-            with self.assertRaises(ValueError):
-                short.verify(args.build, images, missing)
-            for name in selected:
-                altered = deepcopy(report)
-                altered["short_views"][name] = None
-                with self.subTest(name=name), self.assertRaises(ValueError):
-                    short.verify(args.build, images, altered)
-            if "vfs_owner_edges" in report:
-                missing = deepcopy(report)
-                del missing["vfs_owner_edges"]
-                with self.assertRaises(ValueError):
-                    short.verify(args.build, images, missing)
-            rows = short.records(selected["edge_count"])
-            for i, row in enumerate(rows):
-                path = args.build / "short-views" / row["filename"]
-                obj = path.read_bytes()
-                base = selected["providers"][i]["base"]
-                targets = [base, base + row["proof"]["text_after"] - 1]
-                targets.extend(base + at for at, _, _ in short.relocations(short.frames.elf(obj)))
-                for address in targets:
-                    img = deepcopy(images[i % 2])
-                    section = img["sections"][".text"]
-                    data = bytearray(section["data"])
-                    data[address - section["address"]] ^= 1
-                    section["data"] = bytes(data)
-                    with self.subTest(slot=i, address=address), self.assertRaises(ValueError):
-                        short.bind(img, obj)
 
         def test_loader_claim(self):
             s = self.symbols

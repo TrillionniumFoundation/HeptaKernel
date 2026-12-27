@@ -1824,6 +1824,10 @@ def command(qemu, board, kernel, folder, symbols, fd, case=None):
             # The PC can refill its budget before reporting ELF or process status.
             # Keep all raw rows and use one rate for these cases on both boards.
             shift = 5
+        if symbols.get("_direct_edges_clock") and case != REGISTER_FAULT:
+            # Keep both boards at one fixed rate. Otherwise the PC can
+            # refill its budget between recording and executing a block.
+            shift = 0
         if case in (RESUME, "exit") and symbols.get("_short_pair_resume"):
             # The PC and Q35 refill at different execution boundaries at
             # shifts five and four. Preserve every observed row on both.
@@ -3224,7 +3228,12 @@ def checked_symbols(build):
         symbols["_short_user_clock"] = True
     require("_short_pair_resume" not in symbols, "reserved socket pair clock setting")
     if ("short_user_views" in report and report.get("file_operations", {}).get("profile") == "socket_pair"):
-        symbols["_short_pair_resume"] = 7 if "short_vm" in report else 6
+        symbols["_short_pair_resume"] = (7 if "short_vm" in report and
+                                          "direct_edges" not in report.get("short_views", {}) else 6)
+    require("_direct_edges_clock" not in symbols, "reserved direct edge clock setting")
+    if ("direct_edges" in report.get("short_views", {}) and "short_vm" in report and
+            "short_io" in report and "short_select" in report and "short_vm_frame" not in report):
+        symbols["_direct_edges_clock"] = True
     return kernel, report, symbols
 
 

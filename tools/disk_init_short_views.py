@@ -132,8 +132,11 @@ def source(row):
     return raw, data
 
 
-def providers(build, objects, compiler, core, *, edge_count=0):
+def providers(build, objects, compiler, core, *, edge_count=0, direct_edges=False):
     """Prove, recompile, then seal the entire VFS group before substituting it."""
+    if direct_edges:
+        import disk_init_direct_providers as direct
+        return direct.providers(build, objects, compiler, core, "views", edge_count=edge_count)
     compiler, core = compiler.resolve(strict=True), core.resolve(strict=True)
     rows = records(edge_count)
     require(digest(compiler) == COMPILER and digest(core) == CORE, "unexpected short view compilers")
@@ -192,7 +195,10 @@ def prior(build, row):
     return (build if row["filename"].startswith("edge-") else build / "native") / row["filename"]
 
 
-def metadata(build, images, *, edge_count=0):
+def metadata(build, images, *, edge_count=0, direct_edges=False):
+    if direct_edges:
+        import disk_init_direct_providers as direct
+        return direct.metadata(build, images, "views", edge_count=edge_count)
     rows = records(edge_count)
     directory = build / "short-views"
     bound, proofs, payloads = [], [], []
@@ -240,7 +246,9 @@ def verify(build, images, report):
     if count:
         require(report["vfs_owner_edges"] == edges.metadata(scalar=count >= 6, descriptors=count == 14),
                 "short views require the exact VFS edge predecessor")
-    require(report["short_views"] == metadata(build, images, edge_count=count), "short views evidence differs")
+    direct_edges = "direct_edges" in report["short_views"]
+    require(report["short_views"] == metadata(build, images, edge_count=count, direct_edges=direct_edges),
+            "short views evidence differs")
 
 
 def select(build, objects, report):

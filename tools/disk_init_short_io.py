@@ -55,7 +55,10 @@ def proof(previous, candidate):
     return tuple(short.compare(previous, candidate).items())
 
 
-def providers(build, objects, compiler, core, *, edge_count):
+def providers(build, objects, compiler, core, *, edge_count, direct_edges=False):
+    if direct_edges:
+        import disk_init_direct_providers as direct
+        return direct.providers(build, objects, compiler, core, "io", edge_count=edge_count)
     compiler, core = compiler.resolve(strict=True), core.resolve(strict=True)
     require(digest(compiler) == short.COMPILER and digest(core) == short.CORE, "short I/O compilers")
     rows = records()
@@ -92,7 +95,10 @@ def providers(build, objects, compiler, core, *, edge_count):
     return native
 
 
-def metadata(build, images, *, edge_count, ownership):
+def metadata(build, images, *, edge_count, ownership, direct_edges=False):
+    if direct_edges:
+        import disk_init_direct_providers as direct
+        return direct.metadata(build, images, "io", edge_count=edge_count, ownership=ownership)
     rows = records()
     paths, pins = dependencies(build, rows, edge_count, ownership)
     payloads = [p.read_bytes() for p in paths]
@@ -131,14 +137,20 @@ def verify(build, images, report):
         return
     count = len(report.get("vfs_owner_edges", {}))
     require("short_views" in report and report["short_views"]["edge_count"] == count and
-            report["short_io"] == metadata(build, images, edge_count=count, ownership=owner(report)),
+            report["short_io"] == metadata(build, images, edge_count=count, ownership=owner(report),
+                                            direct_edges="direct_edges" in report["short_views"]),
             "short I/O evidence differs")
 
 
 def select(build, objects, report):
     from virtio_blk_legacy_support import elf
     require("short_io" in report and objects[60] == build / owner(report), "wrong short I/O owner")
-    deps, _ = dependencies(build, records(), len(report.get("vfs_owner_edges", {})), owner(report))
+    count = len(report.get("vfs_owner_edges", {}))
+    if "direct_edges" in report.get("short_views", {}):
+        import disk_init_direct_providers as direct
+        deps = direct.dependencies(build, count, owner(report))
+    else:
+        deps, _ = dependencies(build, records(), count, owner(report))
     require(deps[:2] == objects[1:3], "wrong short I/O dispatchers")
     rows = records()["providers"]
     require(objects[SLOTS.start:SLOTS.stop] == [build / "native" / r["filename"] for r in rows],

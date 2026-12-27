@@ -23,7 +23,7 @@ def check_compiler(path, profile):
             "wrong compiler for " + lock)
 
 
-def compile_coordinator(output, compiler, core, objects, baseline, *, short_vm=False):
+def compile_coordinator(output, compiler, core, objects, baseline, *, short_vm=False, direct_edges=False):
     compiler, core = compiler.resolve(strict=True), core.resolve(strict=True)
     check_compiler(compiler, PROFILE)
     check_compiler(core, CORE)
@@ -38,7 +38,7 @@ def compile_coordinator(output, compiler, core, objects, baseline, *, short_vm=F
     if short_vm:
         import disk_init_short_vm as vm
         index = 1 + OBJECT_INDICES.index(50)
-        hashes[index] = vm.paging_pin(output, objects[50], hashes[index])
+        hashes[index] = vm.paging_pin(output, objects[50], hashes[index], direct_edges=direct_edges)
     directory = output / "memory-paging-admission"
     directory.mkdir()
     graph = admission.admit_and_link(core, directory, paths, exported=SYMBOL,

@@ -20,8 +20,11 @@ def records():
     return rows
 
 
-def paging_pin(build, path, predecessor):
+def paging_pin(build, path, predecessor, *, direct_edges=False):
     row = records()["providers"][0]
+    if direct_edges:
+        import disk_init_direct_providers as direct
+        row = dict(row, object_sha256=direct.pin(50))
     require(path == build / "short-vm" / row["filename"] and
             digest(build / "native" / row["filename"]) == predecessor == row["old_object"] and
             digest(path) == row["object_sha256"], "short VM paging selection")
@@ -33,7 +36,10 @@ def proof(old, new):
     return tuple(short.compare(old, new).items())
 
 
-def providers(build, objects, compiler, core):
+def providers(build, objects, compiler, core, *, direct_edges=False):
+    if direct_edges:
+        import disk_init_direct_providers as direct
+        return direct.providers(build, objects, compiler, core, "vm")
     compiler, core = compiler.resolve(strict=True), core.resolve(strict=True)
     rows = records()["providers"]
     require(digest(compiler) == short.COMPILER and digest(core) == short.CORE, "short VM compilers")
@@ -88,7 +94,10 @@ def paging_receipt(build, mode, raw, images):
     return dict(mode=mode, slot=slot, input_sha256=short.sha(data), paging_sha256=short.sha(raw))
 
 
-def metadata(build, images, *, mode):
+def metadata(build, images, *, mode, direct_edges=False):
+    if direct_edges:
+        import disk_init_direct_providers as direct
+        return direct.metadata(build, images, "vm", mode=mode)
     rows = records()
     directory = build / "short-vm"
     payloads, providers = [], []
@@ -125,7 +134,8 @@ def verify(build, images, report):
         short.bind(images[0], raw)
         return
     mode = "boot-resources" if "boot_resources" in report else "memory-paging" if "memory_paging" in report else None
-    require("short_views" in report and report["short_vm"] == metadata(build, images, mode=mode),
+    require("short_views" in report and report["short_vm"] == metadata(
+                build, images, mode=mode, direct_edges="direct_edges" in report["short_views"]),
             "short VM evidence differs")
 
 
