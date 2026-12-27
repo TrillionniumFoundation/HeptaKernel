@@ -21,6 +21,9 @@ SHARED = {
 }
 
 
+TARGETS = {**SHARED, "boot-finalize": "ba3d809f151d2b66d4f476d9209b979d64eeb2c0f66a56b96324b9c891cedae6"}
+
+
 def prepare(directory, compiler):
     compiler = compiler.resolve(strict=True)
     linker = directory / NAME
@@ -42,11 +45,12 @@ def prepare(directory, compiler):
 
 def emit(directory, compiler, stem, raw):
     import disk_init_native_constructors as host
-    require(stem in SHARED and sha256(raw).hexdigest() == host.providers(include_elf32=True)[stem][0],
+    require(stem in TARGETS and sha256(raw).hexdigest() ==
+            host.providers(include_elf32=True, include_finalize=True)[stem][0],
             "wrong constructor linker input")
     linker = prepare(directory, compiler)
     shared = run(linker, cwd=directory, input=raw, env={"PATH": ""})
-    require(sha256(shared).hexdigest() == SHARED[stem] and
+    require(sha256(shared).hexdigest() == TARGETS[stem] and
             shared == run(linker, cwd=directory, input=raw, env={"PATH": ""}) and
             digest(linker) == EXECUTABLE, "constructor output changed")
     host.verify(stem, raw, shared)

@@ -11,7 +11,7 @@ import disk_init_native_callback as callback
 import disk_init_trap_direct as traps
 
 
-def providers(*, include_elf32=False):
+def providers(*, include_elf32=False, include_finalize=False):
     specs = {
         "boot-tables": (tables.OBJECT, tables.SYMBOL),
         "entry-vectors": (vectors.OBJECT, vectors.SYMBOL),
@@ -25,12 +25,15 @@ def providers(*, include_elf32=False):
         specs[writer.STEM] = writer.OBJECT, writer.SYMBOL
         import disk_init_elf_export as exports
         specs[exports.STEM] = exports.OBJECT, exports.SYMBOL
+    if include_finalize:
+        import disk_init_boot_finalize as finalize
+        specs[finalize.STEM] = finalize.OBJECT, finalize.SYMBOL
     return specs
 
 
 def verify(stem, raw, shared):
-    require(stem in providers(include_elf32=True), "unknown constructor")
-    expected, name = providers(include_elf32=True)[stem]
+    require(stem in providers(include_elf32=True, include_finalize=True), "unknown constructor")
+    expected, name = providers(include_elf32=True, include_finalize=True)[stem]
     require(sha256(raw).hexdigest() == expected, "wrong constructor object")
     require(shared[:7] == b"\x7fELF\x02\x01\x01" and struct.unpack_from("<HH", shared, 16) == (3, 62),
             "expected a native shared ELF")
@@ -71,7 +74,7 @@ def verify(stem, raw, shared):
 def link(obj, lib, *, compiler=None):
     stem = obj.stem
     raw = obj.read_bytes()
-    require(stem in providers(include_elf32=True) and sha256(raw).hexdigest() == providers(include_elf32=True)[stem][0]
+    require(stem in providers(include_elf32=True, include_finalize=True) and sha256(raw).hexdigest() == providers(include_elf32=True, include_finalize=True)[stem][0]
             and lib == obj.with_suffix(".so"), "wrong constructor or output")
     if compiler is None:
         # Standalone comparison against the historical system linker.
