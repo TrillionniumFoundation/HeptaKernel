@@ -182,7 +182,7 @@ def private_set(ns):
     require(verify(ns, CTL, ident, 0, REMOVE) == 0, "remove guest semaphore")
 
 
-def host_checks(library, *, metadata=None):
+def host_checks(library, *, metadata=None, lookup=None):
     ns = fixture(library)
     for mode in range(512):
         ident = verify(ns, GET, 0, 1, mode)
@@ -199,7 +199,10 @@ def host_checks(library, *, metadata=None):
     for index, cmd, value in itertools.product((0, 1, LOW), range(1, 22), (0, 32767, 32768, MASK)):
         verify(ns, CTL, ident, index, cmd, value, metadata=metadata)
     for key, count, flags in itertools.product((0, 1, LOW), (0, 1, 2, LOW), (0, 512, LOW)):
-        verify(ns, GET, key, count, flags)
+        if lookup is None:
+            verify(ns, GET, key, count, flags)
+        else:
+            lookup(ns, key, count, flags)
     for raw in ((0, 1, 0, 0), (1, 0, 1, 0), (0, 512, 9, 0), (0, 512, 32768, 1),
                 (1 << 31, 0, 0, 0), (LOW, 0, 0, 0)):
         update(ns.ctx, *raw)

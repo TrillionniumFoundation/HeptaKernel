@@ -1,0 +1,95 @@
+fn sem_key(u:mutbuf,c:mutbuf,n:u64,id:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64,id:u64)
+  get:u64 = const() {"value":64}
+  acquire:bool = compare.eq(n,get)
+  key_at:usize = const() {"value":119464}
+  current:u64 = call(c,key_at) {"function":"sched_read32"}
+  rdx:usize = const() {"value":79176}
+  command:u64 = call(c,rdx) {"function":"sched_read32"}
+  branch acquire lookup(u,c,n,id,current,command) control(u,c,n,id,current,command)
+block lookup(lu:mutbuf,lc:mutbuf,ln:u64,lk:u64,ly:u64,lf:u64)
+  mode:u64 = call(lc) {"function":"sem_mode"}
+  max:u64 = const() {"value":1023}
+  good:bool = compare.le(mode,max)
+  rsi:usize = const() {"value":79168}
+  count:u64 = call(lc,rsi) {"function":"sched_read32"}
+  one:u64 = const() {"value":1}
+  legal:bool = compare.le(count,one)
+  zero:u64 = const() {"value":0}
+  private:bool = compare.eq(lk,zero)
+  active:bool = compare.ne(mode,zero)
+  same:bool = compare.eq(ly,lk)
+  exists:bool = bool.and(active,same)
+  named:bool = compare.ne(lk,zero)
+  hit:bool = bool.and(exists,named)
+  create_bit:u64 = const() {"value":512}
+  create_bits:u64 = bit.and(lf,create_bit)
+  create:bool = compare.ne(create_bits,zero)
+  allocate:bool = bool.or(private,create)
+  branch good size(lu,lc,ln,lk,lf,mode,legal,hit,allocate) done(mode)
+block size(su:mutbuf,sc:mutbuf,sn:u64,sk:u64,sf:u64,sm:u64,sv:bool,sh:bool,sa:bool)
+  branch sv route(su,sc,sn,sk,sf,sm,sh,sa) invalid()
+block route(ru:mutbuf,rc:mutbuf,rn:u64,rk:u64,rf:u64,rm:u64,rh:bool,ra:bool)
+  branch rh present(rc,rf,rm) missing(ru,rc,rn,rk,ra)
+block present(pc:mutbuf,pf:u64,pm:u64)
+  id_at:usize = const() {"value":119680}
+  identity:u64 = call(pc,id_at) {"function":"sched_read32"}
+  exclusive:u64 = const() {"value":1536}
+  conflict:u64 = bit.and(pf,exclusive)
+  duplicate:bool = compare.eq(conflict,exclusive)
+  rights:bool = call(pm,pf) {"function":"ipc_owner_access"}
+  eexist:u64 = const() {"value":18446744073709551599}
+  eacces:u64 = const() {"value":18446744073709551603}
+  access:u64 = select(rights,identity,eacces)
+  result:u64 = select(duplicate,eexist,access)
+  ret(result)
+block missing(mu:mutbuf,mc:mutbuf,mn:u64,mk:u64,ma:bool)
+  branch ma reserve(mu,mc,mn,mk) absent()
+block reserve(au:mutbuf,ac:mutbuf,an:u64,ak:u64)
+  nil:u64 = const() {"value":0}
+  acquired:u64 = call(au,ac,an,nil) {"function":"sem_apply"}
+  last:u64 = const() {"value":2147483647}
+  success:bool = compare.le(acquired,last)
+  branch success publish(ac,ak,acquired) done(acquired)
+block control(tu:mutbuf,tc:mutbuf,tn:u64,ti:u64,tk:u64,tt:u64)
+  answer:u64 = call(tu,tc,tn,ti) {"function":"sem_apply"}
+  top:u64 = const() {"value":2147483647}
+  ok:bool = compare.le(answer,top)
+  remove:u64 = const() {"value":0}
+  retire:bool = compare.eq(tt,remove)
+  clear:bool = bool.and(ok,retire)
+  stat:u64 = const() {"value":2}
+  index:u64 = const() {"value":18}
+  any:u64 = const() {"value":20}
+  by_id:bool = compare.eq(tt,stat)
+  by_index:bool = compare.eq(tt,index)
+  all:bool = compare.eq(tt,any)
+  indexed:bool = bool.or(by_index,all)
+  status:bool = bool.or(indexed,by_id)
+  emit:bool = bool.and(ok,status)
+  branch clear publish(tc,remove,answer) inspect(tu,tc,tk,answer,emit)
+block inspect(iu:mutbuf,ic:mutbuf,ik:u64,ir:u64,ie:bool)
+  branch ie output(iu,ic,ik,ir) done(ir)
+block output(ou:mutbuf,oc:mutbuf,okey:u64,orr:u64)
+  r10:usize = const() {"value":79200}
+  ptr:u64 = call(oc,r10) {"function":"uc_frame_read_frame"}
+  base:u64 = const() {"value":6291456}
+  delta:u64 = int.sub.wrap(ptr,base)
+  pos:usize = int.cast(delta) {"mode":"wrap"}
+  bytes:usize = const() {"value":4}
+  written:u64 = call(ou,pos,bytes,okey) {"function":"mount_put"}
+  ret(orr)
+block publish(wc:mutbuf,wk:u64,wr:u64)
+  at:usize = const() {"value":119464}
+  width:usize = const() {"value":4}
+  saved:u64 = call(wc,at,width,wk) {"function":"mount_put"}
+  ret(wr)
+block absent()
+  enoent:u64 = const() {"value":18446744073709551614}
+  ret(enoent)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block done(value:u64)
+  ret(value)
+end

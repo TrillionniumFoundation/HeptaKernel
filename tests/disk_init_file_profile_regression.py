@@ -20,7 +20,7 @@ PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
             "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow",
             "memfd_exec", "open_status", "priorities", "scheduler_policy",
             "scheduler_attr", "scheduler_cpu", "thread_addresses", "futex_words",
-            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier", "itimer", "accounting_ops", "cachestat", "file_attr", "file_attr_path", "listmount", "statmount", "listns", "file_handle", "ustat", "memory_seal", "task_policy", "private_resources", "mdwe", "semaphore", "semop", "sem_undo", "sem_metadata", "sem_info", "msg_queue", "msg_send", "msg_receive", "msg_info", "msg_copy", "msg_key", "shm_segment", "shm_info")
+            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier", "itimer", "accounting_ops", "cachestat", "file_attr", "file_attr_path", "listmount", "statmount", "listns", "file_handle", "ustat", "memory_seal", "task_policy", "private_resources", "mdwe", "semaphore", "semop", "sem_undo", "sem_metadata", "sem_info", "msg_queue", "msg_send", "msg_receive", "msg_info", "msg_copy", "msg_key", "shm_segment", "shm_info", "sem_key")
 
 
 def workloads(profile="file-create"):
@@ -268,6 +268,9 @@ def workloads(profile="file-create"):
     if stage >= 81:
         import test_disk_init_shm_info as shm_info
         result["shm_info"] = shm_info.workload
+    if stage >= 82:
+        import test_disk_init_sem_key as sem_key
+        result["sem_key"] = sem_key.workload
     return result
 
 
@@ -512,7 +515,12 @@ def _host_checks(library, stage):
             import test_disk_init_sem_info as metadata
         elif stage >= 72:
             import test_disk_init_sem_metadata as metadata
-        nested = dict(frames=semaphore.host_checks(library, metadata=metadata)["frames"], retained=nested)
+        key_lookup = None
+        if stage >= 82:
+            import test_disk_init_sem_key as sem_key
+            key_lookup = sem_key.lookup
+        host = semaphore.host_checks(library, metadata=metadata, lookup=key_lookup)
+        nested = dict(frames=host["frames"], retained=nested)
     if stage >= 70:
         import test_disk_init_semop as semop
         adjustment = None
@@ -557,4 +565,7 @@ def _host_checks(library, stage):
     if stage >= 81:
         import test_disk_init_shm_info as shm_info
         nested = dict(frames=shm_info.host_checks(library)["frames"], retained=nested)
+    if stage >= 82:
+        import test_disk_init_sem_key as sem_key
+        nested = dict(frames=sem_key.host_checks(library)["frames"], retained=nested)
     return nested
