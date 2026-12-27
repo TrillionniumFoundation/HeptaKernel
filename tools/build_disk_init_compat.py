@@ -127,6 +127,7 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
             and ("stop_transfer" in link) == (haltstop is not None or faultgate is not None)
             and ("native_constructors" in link) == constructors
             and ("multiboot_elf32" in link) == constructors
+            and ("native_exports" in link) == constructors
             and ("bootdata" in link) == (layout is not None)
             and ("trapbank" in link) == (trapbank is not None)
             and ("start32" in link) == (start32 is not None)

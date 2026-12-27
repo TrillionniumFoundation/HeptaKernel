@@ -84,7 +84,7 @@ def verified(build, record):
     return (build / "loader-claim.o").read_bytes(), json.loads((build / "loader-claim.json").read_bytes())
 
 
-def compile_owner(output, compiler, predecessor):
+def compile_owner(output, compiler, predecessor, *, writer=None):
     compiler = compiler.resolve(strict=True)
     require(digest(compiler) == COMPILER and digest(predecessor) == VIEW_OBJECT, "unexpected loader inputs")
     data = source()
@@ -92,7 +92,7 @@ def compile_owner(output, compiler, predecessor):
     raw = run(compiler, input=data, cwd=output, env={"PATH": ""})
     require(sha256(raw).hexdigest() == RAW and raw == run(compiler, input=data, cwd=output, env={"PATH": ""}) and
             source() == data and digest(compiler) == COMPILER, "unstable loader claim compilation")
-    obj = loader.alias(output, raw, "loader-claim", loader.VIEWS)
+    obj = loader.alias(output, raw, "loader-claim", loader.VIEWS, writer=writer)
     proof = compare(predecessor.read_bytes(), obj.read_bytes())
     (output / "loader-claim.hepta").write_bytes(data)
     (output / "loader-claim.json").write_text(json.dumps(proof, indent=2, sort_keys=True) + "\n")

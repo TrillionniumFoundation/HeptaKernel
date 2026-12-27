@@ -2270,6 +2270,8 @@ def checked_symbols(build):
             (not bootdata or trapbank), "data layout selection differs")
     import disk_init_elf32 as writer
     writer.verify(build, report)
+    import disk_init_elf_export as exports
+    exports.verify(build, report)
     constructors = (build / "trap-directory.bin").is_file()
     require(constructors == ("native_constructors" in report) and (not constructors or bootdata),
             "constructor mode or data layout differs")

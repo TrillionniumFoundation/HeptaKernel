@@ -38,19 +38,19 @@ def source():
     return data
 
 
-def compile_owner(output, compiler, objects):
+def compile_owner(output, compiler, objects, *, writer=None):
     compiler = compiler.resolve(strict=True)
     require(digest(compiler) == COMPILER and digest(objects[101]) == PREVIOUS and
             digest(objects[87]) == PUBLISH_OBJECT, "fault input differs")
     raw = run(compiler, input=CONTROLS.read_bytes(), cwd=output, env={"PATH": ""})
-    old = snapshot.alias(output, raw, "controls-original", "native_disk_init_fault_controls")
+    old = snapshot.alias(output, raw, "controls-original", "native_disk_init_fault_controls", writer=writer)
     require(old.read_bytes() == objects[101].read_bytes(), "fault controls rebuild differs")
     data = source()
     raw = run(compiler, input=data, cwd=output, env={"PATH": ""})
     require(sha256(raw).hexdigest() == RAW and raw == run(compiler, input=data, cwd=output, env={"PATH": ""})
             and source() == data and digest(compiler) == COMPILER, "unstable fault compiler result")
     (output / "fault-capture.hepta").write_bytes(data)
-    obj = snapshot.alias(output, raw, "fault-capture", SYMBOL)
+    obj = snapshot.alias(output, raw, "fault-capture", SYMBOL, writer=writer)
     require(digest(obj) == OBJECT, "fault object changed")
     return obj
 

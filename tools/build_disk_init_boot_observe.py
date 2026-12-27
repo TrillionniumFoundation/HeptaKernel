@@ -575,6 +575,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     require(digest(PARENT) == PARENT_SHA, "unexpected assembly parent")
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=False)
+    export_writer = None
+    if native_constructors:
+        import disk_init_elf_export as exports
+        export_writer = exports.compile_writer(output, bootstrap_compiler)
     source = output / ("runtime.hepta" if bootdata else "runtime.S")
     caller = caller_source() if observe else PARENT.read_text()
     base, objects, linker = inputs(output)
@@ -631,7 +635,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if fault_capture:
         import disk_init_fault_capture as trap
         caller = trap.compose(caller)
-        fault_object = trap.compile_owner(output, fault_compiler, objects)
+        fault_object = trap.compile_owner(output, fault_compiler, objects, writer=export_writer)
     if timer_handoff:
         import disk_init_timer_handoff as timer
         caller = timer.compose(caller, observe, fixed=timer_roots)
@@ -643,7 +647,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if snapshot:
         import disk_init_snapshot_import as reader
         caller = reader.compose(caller)
-        snapshot_object, reader_info = reader.compile_snapshot(output, snapshot_compiler, objects, views=snapcall)
+        snapshot_object, reader_info = reader.compile_snapshot(output, snapshot_compiler, objects, views=snapcall, writer=export_writer)
     if snapcall:
         import disk_init_resource_snapshot as io
         caller = io.compose(caller)
@@ -651,19 +655,19 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                                                     startup, snapshot_object, phase=resource_phase)
         if snapshot_start:
             import disk_init_snapshot_start as stages
-            snapshot_object = stages.compile_owner(output, snapshot_compiler, snapshot_object)
+            snapshot_object = stages.compile_owner(output, snapshot_compiler, snapshot_object, writer=export_writer)
             reader_info.update(snapshot_start=stages.evidence(), object_sha256=stages.OBJECT)
             if slot_tlb_compiler is not None:
                 import disk_init_slot_snapshot as active_stages
-                snapshot_object = active_stages.compile_owner(output, slot_tlb_compiler, snapshot_object)
+                snapshot_object = active_stages.compile_owner(output, slot_tlb_compiler, snapshot_object, writer=export_writer)
                 reader_info.update(slot_tlb=active_stages.evidence(), object_sha256=active_stages.OBJECT)
             if snapshot_direct:
                 import disk_init_snapshot_direct as direct_driver
-                snapshot_object = direct_driver.compile_owner(output, snapshot_compiler, snapshot_object)
+                snapshot_object = direct_driver.compile_owner(output, snapshot_compiler, snapshot_object, writer=export_writer)
                 reader_info.update(snapshot_direct=direct_driver.evidence(), object_sha256=direct_driver.OBJECT)
             if snapshot_copy:
                 import disk_init_snapshot_copy as sector_copy
-                snapshot_object = sector_copy.compile_owner(output, snapshot_compiler, snapshot_object)
+                snapshot_object = sector_copy.compile_owner(output, snapshot_compiler, snapshot_object, writer=export_writer)
                 reader_info.update(snapshot_copy=sector_copy.evidence(), object_sha256=sector_copy.OBJECT)
             driver_mode = sector_copy if snapshot_copy else direct_driver if snapshot_direct else active_stages if slot_tlb_compiler is not None else stages
             startup["snapshot_sha256"] = reader_info["object_sha256"]
@@ -734,14 +738,14 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if loader_context:
         import disk_init_loader_context as loader
         caller = loader.compose(caller)
-        loader_object, loader_info = loader.compile_loader(output, loader_compiler, objects, views=pages_loader)
+        loader_object, loader_info = loader.compile_loader(output, loader_compiler, objects, views=pages_loader, writer=export_writer)
     if pages_loader:
         import disk_init_pages_loader as pages
         caller = pages.compose(caller)
         pages_object, pages_info = pages.compile_owner(output, pages_compiler, objects, loader_object)
         if loader_claim:
             import disk_init_loader_claim as claim_check
-            loader_object = claim_check.compile_owner(output, loader_compiler, loader_object)
+            loader_object = claim_check.compile_owner(output, loader_compiler, loader_object, writer=export_writer)
             loader_info.update(loader_claim=claim_check.evidence(), object_sha256=claim_check.OBJECT)
             pages_info["views_sha256"] = claim_check.OBJECT
         if block_pages:
@@ -901,7 +905,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         require(task_input == compose_task(), "task inputs changed")
         objects[75].write_bytes(task_raw)
     if observe:
-        observer = compile_observer(compiler, output)
+        observer = compile_observer(compiler, output, writer=export_writer)
         if not folded:
             objects.append(observer)
     if descriptor:
@@ -1321,6 +1325,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         report["native_constructors"] = host.metadata(output)
         report["multiboot_elf32"] = packaged
         writer.verify(output, report)
+        report["native_exports"] = exports.metadata(output)
+        exports.verify(output, report)
     if bootdata:
         report["bootdata"] = data_owner.metadata(output, images, symbols)
         require(digest(bootdata_compiler) == data_owner.COMPILER and

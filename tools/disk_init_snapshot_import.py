@@ -38,11 +38,15 @@ def source(views=False):
     return HEADER + caller + body
 
 
-def alias(output, data, stem, symbol):
+def alias(output, data, stem, symbol, *, writer=None):
     raw = output / (stem + ".raw.o")
     obj = output / (stem + ".o")
     raw.write_bytes(data)
-    run("objcopy", "--redefine-sym", "f0=" + symbol, raw, obj)
+    if writer is None:
+        run("objcopy", "--redefine-sym", "f0=" + symbol, raw, obj)
+    else:
+        import disk_init_elf_export as exports
+        exports.rename(writer, raw, obj, symbol)
     require(not run("nm", "-u", obj).strip() and
             run("nm", "-g", "--defined-only", obj).split()[1:] == [b"T", symbol.encode()],
             "unexpected snapshot symbol")
@@ -67,19 +71,19 @@ def private_binding(original, obj, *, views=False):
                 snapshot_offset=first, snapshot_return=calls[0] + 5)
 
 
-def compile_snapshot(output, compiler, objects, *, views=False):
+def compile_snapshot(output, compiler, objects, *, views=False, writer=None):
     compiler = compiler.resolve(strict=True)
     lock = json.loads((ROOT / "compatibility/hia-kernel-toolchain-lock.json").read_bytes())
     require(digest(compiler) == lock["compiler_sha256"] == COMPILER and digest(objects[96]) == OLD_PREPARE,
             "wrong kernel compiler or import predecessor")
     prior = run(compiler, input=predecessor(), cwd=output, env={"PATH": ""})
-    prior_object = alias(output, prior, "snapshot-original", SNAPSHOT)
+    prior_object = alias(output, prior, "snapshot-original", SNAPSHOT, writer=writer)
     require(digest(prior_object) == digest(objects[36]) == PARENT, "could not reproduce original snapshot")
     data = source(views)
     raw = run(compiler, input=data, cwd=output, env={"PATH": ""})
     require(raw and raw == run(compiler, input=data, cwd=output, env={"PATH": ""}) and
             digest(compiler) == COMPILER and source(views) == data, "unstable snapshot compilation")
-    obj = alias(output, raw, "snapshot-import", VIEWS if views else SYMBOL)
+    obj = alias(output, raw, "snapshot-import", VIEWS if views else SYMBOL, writer=writer)
     (output / "snapshot-import.hepta").write_bytes(data)
     return obj, dict(source_sha256=sha256(data).hexdigest(), object_sha256=digest(obj),
                      compiler_sha256=COMPILER, previous_sha256=PARENT, prepare_sha256=OLD_PREPARE,

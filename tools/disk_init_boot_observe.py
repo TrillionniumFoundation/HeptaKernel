@@ -26,7 +26,7 @@ def run(*args, **kwargs):
     return result.stdout
 
 
-def compile_observer(compiler, directory):
+def compile_observer(compiler, directory, *, writer=None):
     compiler = compiler.resolve(strict=True)
     lock = json.loads((ROOT / "compatibility/hia-kernel-toolchain-lock.json").read_bytes())
     require(digest(compiler) == lock["compiler_sha256"] == COMPILER, "wrong kernel compiler")
@@ -38,12 +38,20 @@ def compile_observer(compiler, directory):
     require(first and first == second, "different compiler outputs")
     require(SOURCE.read_bytes() == source and digest(compiler) == COMPILER, "inputs changed")
     raw.write_bytes(first)
-    run("objcopy", "--redefine-sym", "f0=" + SYMBOL, raw, obj)
+    if writer is None:
+        run("objcopy", "--redefine-sym", "f0=" + SYMBOL, raw, obj)
+    else:
+        import disk_init_elf_export as exports
+        exports.rename(writer, raw, obj, SYMBOL)
     require(not run("nm", "-u", obj).strip(), "unresolved helper imports")
     require(run("nm", "-g", "--defined-only", obj).split()[1:] ==
             [b"T", SYMBOL.encode()], "unexpected observer export")
     for path in (raw, obj):
-        run("objcopy", "-O", "binary", "-j", ".text", path, path.with_suffix(".text"))
+        if writer is None:
+            run("objcopy", "-O", "binary", "-j", ".text", path, path.with_suffix(".text"))
+        else:
+            sections = exports.host.elf(path.read_bytes())["sections"]
+            path.with_suffix(".text").write_bytes(sections[".text"]["data"])
     require(raw.with_suffix(".text").read_bytes() == obj.with_suffix(".text").read_bytes(),
             "alias changed machine code")
     return obj

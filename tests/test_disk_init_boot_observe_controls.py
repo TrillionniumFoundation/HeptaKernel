@@ -177,6 +177,29 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             bind_transport(self.image, changed, self.base, True, **self.flags)
 
+        def test_kernel_exports(self):
+            import disk_init_elf_export as exports
+            report = guest.strict_json((args.build / "report.json").read_bytes())
+            exports.verify(args.build, report)
+            if "native_exports" not in report:
+                return
+            for field in ("native_exports", "multiboot_elf32", "native_constructors"):
+                mutated = deepcopy(report)
+                del mutated[field]
+                with self.subTest(field=field), self.assertRaises(ValueError):
+                    exports.verify(args.build, mutated)
+            for key in report["native_exports"]:
+                mutated = deepcopy(report)
+                mutated["native_exports"][key] = None
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    exports.verify(args.build, mutated)
+            for section in ("writer", "objects"):
+                for key in report["native_exports"][section]:
+                    mutated = deepcopy(report)
+                    mutated["native_exports"][section][key] = None
+                    with self.subTest(section=section, key=key), self.assertRaises(ValueError):
+                        exports.verify(args.build, mutated)
+
         def test_multiboot_elf32(self):
             import disk_init_elf32 as writer
             report = guest.strict_json((args.build / "report.json").read_bytes())

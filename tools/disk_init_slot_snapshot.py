@@ -68,7 +68,7 @@ def verified(build, record):
     return obj, proof
 
 
-def compile_owner(output, compiler, predecessor):
+def compile_owner(output, compiler, predecessor, *, writer=None):
     previous, _ = baseline.verified(output, baseline.evidence())
     compiler = compiler.resolve(strict=True)
     require(digest(compiler) == COMPILER and digest(predecessor) == baseline.OBJECT,
@@ -80,7 +80,7 @@ def compile_owner(output, compiler, predecessor):
     active = run(compiler, input=data, cwd=output, env={"PATH": ""})
     require(sha256(active).hexdigest() == RAW and digest(compiler) == COMPILER and
             active == run(compiler, input=data, cwd=output, env={"PATH": ""}), "unstable slot compilation")
-    obj = baseline.reader.alias(output, active, STEM, baseline.reader.VIEWS)
+    obj = baseline.reader.alias(output, active, STEM, baseline.reader.VIEWS, writer=writer)
     proof = compare(previous, obj.read_bytes(), raw, active)
     (output / (STEM + ".hepta")).write_bytes(data)
     (output / (STEM + ".json")).write_text(proof)

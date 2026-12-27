@@ -241,6 +241,8 @@ def verify(build):
     require(("bootdata" in link) == (image / "runtime.hepta").is_file(), "HIA layout input inventory")
     import disk_init_elf32 as writer
     writer.verify(image, link)
+    import disk_init_elf_export as exports
+    exports.verify(image, link)
     if "native_constructors" in link:
         import disk_init_native_constructors as native_host
         require("bootdata" in link and not (image / "trap-labels.inc").exists()

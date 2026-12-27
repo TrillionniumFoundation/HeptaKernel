@@ -45,18 +45,18 @@ def private_binding(original, obj, *, views=False):
                 retire_bytes=len(old), retire_sha256=sha256(old).hexdigest())
 
 
-def compile_loader(output, compiler, objects, *, views=False):
+def compile_loader(output, compiler, objects, *, views=False, writer=None):
     compiler = compiler.resolve(strict=True)
     lock = json.loads((ROOT / "compatibility/hia-kernel-toolchain-lock.json").read_bytes())
     require(digest(compiler) == lock["compiler_sha256"] == COMPILER, "wrong loader compiler")
     old = run(compiler, input=RETIRE.read_bytes(), cwd=output, env={"PATH": ""})
-    previous = alias(output, old, "loader-original", PREVIOUS)
+    previous = alias(output, old, "loader-original", PREVIOUS, writer=writer)
     require(digest(previous) == digest(objects[99]) == PARENT, "original retirement was not reproduced")
     data = source(views)
     raw = run(compiler, input=data, cwd=output, env={"PATH": ""})
     require(raw and raw == run(compiler, input=data, cwd=output, env={"PATH": ""}) and
             digest(compiler) == COMPILER and source(views) == data, "unstable loader compilation")
-    obj = alias(output, raw, "loader-context", VIEWS if views else SYMBOL)
+    obj = alias(output, raw, "loader-context", VIEWS if views else SYMBOL, writer=writer)
     (output / "loader-context.hepta").write_bytes(data)
     return obj, dict(source_sha256=sha256(data).hexdigest(), object_sha256=digest(obj),
                      compiler_sha256=COMPILER, previous_sha256=PARENT,

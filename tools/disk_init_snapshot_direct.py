@@ -89,7 +89,7 @@ def verified(build, record):
     return (build / "snapshot-direct.o").read_bytes(), json.loads((build / "snapshot-direct.json").read_bytes())
 
 
-def compile_owner(output, compiler, predecessor):
+def compile_owner(output, compiler, predecessor, *, writer=None):
     compiler = compiler.resolve(strict=True)
     require(digest(compiler) == COMPILER and digest(predecessor) == stages.OBJECT, "unexpected snapshot inputs")
     data = source()
@@ -97,7 +97,7 @@ def compile_owner(output, compiler, predecessor):
     raw = run(compiler, input=data, cwd=output, env={"PATH": ""})
     require(sha256(raw).hexdigest() == RAW and raw == run(compiler, input=data, cwd=output, env={"PATH": ""}) and
             source() == data and digest(compiler) == COMPILER, "unstable direct snapshot compilation")
-    obj = stages.reader.alias(output, raw, "snapshot-direct", stages.reader.VIEWS)
+    obj = stages.reader.alias(output, raw, "snapshot-direct", stages.reader.VIEWS, writer=writer)
     proof = compare(predecessor.read_bytes(), obj.read_bytes())
     (output / "snapshot-direct.hepta").write_bytes(data)
     (output / "snapshot-direct.json").write_text(json.dumps(proof, indent=2, sort_keys=True) + "\n")

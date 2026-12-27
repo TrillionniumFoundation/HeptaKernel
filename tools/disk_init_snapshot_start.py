@@ -109,7 +109,7 @@ def compare(original, current):
                 previous_frame=old["initialize"], frames={name: sizes[name] for name in ordered}, sites=sites)
 
 
-def compile_owner(output, compiler, predecessor):
+def compile_owner(output, compiler, predecessor, *, writer=None):
     compiler = compiler.resolve(strict=True)
     require(digest(compiler) == COMPILER and digest(predecessor) == ORIGINAL, "unexpected snapshot inputs")
     data = source()
@@ -117,7 +117,7 @@ def compile_owner(output, compiler, predecessor):
     raw = run(compiler, input=data, cwd=output, env={"PATH": ""})
     require(sha256(raw).hexdigest() == RAW and raw == run(compiler, input=data, cwd=output, env={"PATH": ""}) and
             source() == data and digest(compiler) == COMPILER, "unstable snapshot compilation")
-    obj = reader.alias(output, raw, "snapshot-start", reader.VIEWS)
+    obj = reader.alias(output, raw, "snapshot-start", reader.VIEWS, writer=writer)
     proof = compare(predecessor.read_bytes(), obj.read_bytes())
     (output / "snapshot-start.hepta").write_bytes(data)
     (output / "snapshot-start.json").write_text(json.dumps(proof, indent=2, sort_keys=True) + "\n")

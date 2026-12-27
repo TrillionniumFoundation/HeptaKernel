@@ -73,7 +73,7 @@ def verified(build, record):
     return (build / "snapshot-copy.o").read_bytes(), json.loads((build / "snapshot-copy.json").read_bytes())
 
 
-def compile_owner(output, compiler, predecessor):
+def compile_owner(output, compiler, predecessor, *, writer=None):
     compiler = compiler.resolve(strict=True)
     require(digest(compiler) == COMPILER and digest(predecessor) == direct.OBJECT, "unexpected copy inputs")
     data = source()
@@ -81,7 +81,7 @@ def compile_owner(output, compiler, predecessor):
     raw = run(compiler, input=data, cwd=output, env={"PATH": ""})
     require(sha256(raw).hexdigest() == RAW and raw == run(compiler, input=data, cwd=output, env={"PATH": ""}) and
             source() == data and digest(compiler) == COMPILER, "unstable sector copy compilation")
-    obj = direct.stages.reader.alias(output, raw, "snapshot-copy", direct.stages.reader.VIEWS)
+    obj = direct.stages.reader.alias(output, raw, "snapshot-copy", direct.stages.reader.VIEWS, writer=writer)
     proof = compare(predecessor.read_bytes(), obj.read_bytes())
     (output / "snapshot-copy.hepta").write_bytes(data)
     (output / "snapshot-copy.json").write_text(json.dumps(proof, indent=2, sort_keys=True) + "\n")
