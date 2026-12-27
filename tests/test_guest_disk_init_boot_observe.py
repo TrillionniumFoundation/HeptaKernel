@@ -579,9 +579,14 @@ def startup_driver_trace(s, before):
     if "initialize_entry" not in s:
         return []
     direct = "snapshot_begin_entry" in s
-    reader = before - (2080 if "snapshot_copy_entry" in s else 2464 if direct else 960 if s.get("_slot_snapshot") else 2704)
-    driver = reader - (768 if direct else 928 if s.get("_slot_snapshot") else 1792)
-    stage = driver - (672 if s.get("_slot_snapshot") else 768)
+    if s.get("_slot_snapshot"):
+        reader = before - 960
+        driver = reader - (688 if direct else 928)
+        stage = driver - 672
+    else:
+        reader = before - (2080 if "snapshot_copy_entry" in s else 2464 if direct else 2704)
+        driver = reader - (768 if direct else 1792)
+        stage = driver - 768
 
     def enter(name, top, base):
         return ("", dict(RIP=s[name + "_entry"], RSP=top - 8, RBP=base - 16,
@@ -2193,7 +2198,6 @@ def checked_symbols(build):
     require(not slot_snapshot or phased_snapshot, "slot snapshot without split startup")
     if not slot_snapshot:
         require(not list(build.glob("slot-snapshot.*")), "unexpected slot snapshot files")
-    require(not (slot_snapshot and direct_snapshot), "conflicting snapshot providers")
     snapcall = report.get("boot_resources", {}).get("reads_snapshot", False)
     require(not phased_snapshot or snapcall, "split startup requires Snap-call")
     anon = "anon_stack" in report
@@ -2801,13 +2805,16 @@ def checked_symbols(build):
                 import disk_init_slot_snapshot as stages
             else:
                 import disk_init_snapshot_start as stages
-            terminal = stages.OBJECT if phased_snapshot else owner.contract.TERMINAL
-            if direct_snapshot:
+            if slot_snapshot:
+                terminal = stages.terminal(report["snapshot_import"])
+            elif direct_snapshot:
                 import disk_init_snapshot_direct as direct_driver
                 terminal = direct_driver.OBJECT
                 if copy_snapshot:
                     import disk_init_snapshot_copy as sector_copy
                     terminal = sector_copy.OBJECT
+            else:
+                terminal = stages.OBJECT if phased_snapshot else owner.contract.TERMINAL
             require(component["metadata_sha256"] == observed["metadata_sha256"] and
                     component["snapshot_sha256"] == terminal and
                     digest(build / "snapshot-import.o") == owner.contract.TERMINAL and
@@ -2952,15 +2959,16 @@ def checked_symbols(build):
         obj = build / "snapshot-import.o"
         component = report["snapshot_import"]
         prior = reader.private_binding(build / "native/036-named.o", obj, views=snapcall)
-        if copy_snapshot:
-            obj = build / "snapshot-copy.o"
-            symbols.update(sector_copy.bind(build, elf(kernel.read_bytes()), symbols, component))
-        elif direct_snapshot:
-            obj = build / "snapshot-direct.o"
-            symbols.update(direct_driver.bind(build, elf(kernel.read_bytes()), symbols, component))
-        elif phased_snapshot:
-            obj = build / ("slot-snapshot.o" if slot_snapshot else "snapshot-start.o")
-            symbols.update(stages.bind(build, elf(kernel.read_bytes()), symbols, component))
+        if phased_snapshot:
+            if slot_snapshot:
+                obj, driver = build / "slot-snapshot.o", stages
+            elif copy_snapshot:
+                obj, driver = build / "snapshot-copy.o", sector_copy
+            elif direct_snapshot:
+                obj, driver = build / "snapshot-direct.o", direct_driver
+            else:
+                obj, driver = build / "snapshot-start.o", stages
+            symbols.update(driver.bind(build, elf(kernel.read_bytes()), symbols, component))
             require("_slot_snapshot" not in symbols, "reserved snapshot marker")
             if slot_snapshot:
                 symbols["_slot_snapshot"] = 1

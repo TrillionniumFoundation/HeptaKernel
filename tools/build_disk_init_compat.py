@@ -291,10 +291,6 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
             import disk_init_snapshot_start as startup_io
             startup_io.verified(image, link["snapshot_import"]["snapshot_start"])
             objects[-2] = image / "snapshot-start.o"
-            if slot_tlb_compiler is not None:
-                import disk_init_slot_snapshot as slot_io
-                slot_io.verified(image, link["snapshot_import"]["slot_tlb"])
-                objects[-2] = image / "slot-snapshot.o"
         if snapshot_direct:
             import disk_init_snapshot_direct as direct_driver
             direct_driver.verified(image, link["snapshot_import"]["snapshot_direct"])
@@ -303,6 +299,12 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
             import disk_init_snapshot_copy as sector_copy
             sector_copy.verified(image, link["snapshot_import"]["snapshot_copy"])
             objects[-2] = image / "snapshot-copy.o"
+        if slot_tlb_compiler is not None:
+            import disk_init_slot_snapshot as slot_io
+            snapshot_info = link["snapshot_import"]
+            slot_io.terminal(snapshot_info)
+            slot_io.verified(image, snapshot_info["slot_tlb"], slot_io.predecessor(snapshot_info))
+            objects[-2] = image / "slot-snapshot.o"
     if anon is not None:
         objects.insert(-1, image / "anon-stack.o")
     if capture:

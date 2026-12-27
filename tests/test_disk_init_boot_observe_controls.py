@@ -1538,13 +1538,17 @@ def controls(args):
                 import disk_init_snapshot_direct as driver
             component = guest.strict_json((args.build / "report.json").read_bytes())["snapshot_import"]
             linked = {key: value for key, value in s.items() if key in self.image["symbols"]}
-            sites = driver.bind(args.build, self.image, linked, component)
+            bind = driver.bind
+            if "slot_tlb" in component:
+                import disk_init_slot_snapshot as slots
+                bind = slots.bind
+            sites = bind(args.build, self.image, linked, component)
             self.assertEqual(sites, {key: s[key] for key in sites})
             for key in driver.evidence():
                 wrong = deepcopy(component)
                 wrong[driver_key][key] = "0" * 64
                 with self.subTest(key=key), self.assertRaises(ValueError):
-                    driver.bind(args.build, self.image, linked, wrong)
+                    bind(args.build, self.image, linked, wrong)
             for key, address in sites.items():
                 image = deepcopy(self.image)
                 section = image["sections"][".text"]
@@ -1552,7 +1556,7 @@ def controls(args):
                 body[address - section["address"] - int(key.endswith("_return"))] ^= 1
                 section["data"] = bytes(body)
                 with self.subTest(key=key), self.assertRaises(ValueError):
-                    driver.bind(args.build, image, linked, component)
+                    bind(args.build, image, linked, component)
             for board in ("pc", "q35"):
                 for case in ("exit", guest.SHORT, *guest.LOW_MEMORY):
                     journal = (args.output / (board + "-" + case) / "qmp.jsonl").read_bytes()
@@ -1579,7 +1583,17 @@ def controls(args):
             if selected is None:
                 return
             import disk_init_slot_snapshot as local
-            local.verified(args.build, selected)
+            component = report["snapshot_import"]
+            prior = local.predecessor(component)
+            local.verified(args.build, selected, prior)
+            for other in local.PINS:
+                if other is not prior:
+                    with self.assertRaises(ValueError):
+                        local.terminal(dict(component, slot_tlb=local.evidence(other)))
+            for key in ("snapshot_start", "snapshot_direct", "snapshot_copy", "object_sha256"):
+                if key in component:
+                    with self.subTest(chain=key), self.assertRaises(ValueError):
+                        local.terminal(dict(component, **{key: None}))
             changed = dict(self.symbols)
             self.assertEqual(changed.pop("_slot_snapshot"), 1)
             with self.assertRaises(ValueError):
@@ -1587,12 +1601,12 @@ def controls(args):
             for field in selected:
                 changed = dict(selected, **{field: None})
                 with self.subTest(field=field), self.assertRaises(ValueError):
-                    local.verified(args.build, changed)
+                    local.verified(args.build, changed, prior)
             for field in selected["previous"]:
                 changed = deepcopy(selected)
                 changed["previous"][field] = None
                 with self.subTest(prior=field), self.assertRaises(ValueError):
-                    local.verified(args.build, changed)
+                    local.verified(args.build, changed, prior)
 
         def test_snapshot_import(self):
             if not self.snapshot:

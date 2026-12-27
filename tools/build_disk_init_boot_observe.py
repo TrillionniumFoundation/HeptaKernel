@@ -411,7 +411,6 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     require(type(snapshot_direct) is bool and (not snapshot_direct or snapshot_start),
             "--snapshot-direct requires --snapshot-start")
     require(slot_tlb_compiler is None or snapshot_start, "--slot-tlb-compiler requires --snapshot-start")
-    require(slot_tlb_compiler is None or not snapshot_direct, "slot-tlb and snapshot-direct require distinct providers")
     require(type(snapshot_start) is bool and (not snapshot_start or snapcall_compiler is not None),
             "--snapshot-start requires --snapcall-compiler")
     snapshot = snapshot_compiler is not None
@@ -657,10 +656,6 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             import disk_init_snapshot_start as stages
             snapshot_object = stages.compile_owner(output, snapshot_compiler, snapshot_object, writer=export_writer)
             reader_info.update(snapshot_start=stages.evidence(), object_sha256=stages.OBJECT)
-            if slot_tlb_compiler is not None:
-                import disk_init_slot_snapshot as active_stages
-                snapshot_object = active_stages.compile_owner(output, slot_tlb_compiler, snapshot_object, writer=export_writer)
-                reader_info.update(slot_tlb=active_stages.evidence(), object_sha256=active_stages.OBJECT)
             if snapshot_direct:
                 import disk_init_snapshot_direct as direct_driver
                 snapshot_object = direct_driver.compile_owner(output, snapshot_compiler, snapshot_object, writer=export_writer)
@@ -669,7 +664,14 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 import disk_init_snapshot_copy as sector_copy
                 snapshot_object = sector_copy.compile_owner(output, snapshot_compiler, snapshot_object, writer=export_writer)
                 reader_info.update(snapshot_copy=sector_copy.evidence(), object_sha256=sector_copy.OBJECT)
-            driver_mode = sector_copy if snapshot_copy else direct_driver if snapshot_direct else active_stages if slot_tlb_compiler is not None else stages
+            driver_mode = sector_copy if snapshot_copy else direct_driver if snapshot_direct else stages
+            if slot_tlb_compiler is not None:
+                import disk_init_slot_snapshot as active_stages
+                snapshot_object = active_stages.compile_owner(output, slot_tlb_compiler, snapshot_object,
+                                                              prior=driver_mode, writer=export_writer)
+                record = active_stages.evidence(driver_mode)
+                reader_info.update(slot_tlb=record, object_sha256=record["object_sha256"])
+                driver_mode = active_stages
             startup["snapshot_sha256"] = reader_info["object_sha256"]
     if anon_stack:
         import disk_init_anon_stack as anon
@@ -1130,7 +1132,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 "Load-call object binding differs")
     if snapcall:
         io.contract.bind_images(images)
-        snapshot_pin = driver_mode.OBJECT if snapshot_start else io.contract.TERMINAL
+        if slot_tlb_compiler is not None:
+            snapshot_pin = driver_mode.terminal(reader_info)
+        else:
+            snapshot_pin = driver_mode.OBJECT if snapshot_start else io.contract.TERMINAL
         index = objects.index(resource_object)
         expected = [io.contract.RECORDS[n - 2][0] for n in io.contract.ORDER]
         require([call["target"] for call in rows[index]["relocations"]] == expected and

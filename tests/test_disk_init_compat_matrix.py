@@ -350,7 +350,6 @@ def verify(build):
         require(not list(image.glob("snapshot-direct.*")), "unexpected direct snapshot inputs")
     require(not phased or snapcall, "snapshot startup requires the resource handoff")
     slot_snapshot = "slot_tlb" in link.get("snapshot_import", {})
-    require(not (slot_snapshot and specialized), "overlapping snapshot modes")
     require(not slot_snapshot or phased, "slot snapshot requires staged startup")
     if not slot_snapshot:
         require(not list(image.glob("slot-snapshot.*")), "unexpected slot snapshot inputs")
@@ -415,10 +414,6 @@ def verify(build):
             import disk_init_snapshot_start as startup_io
             startup_io.verified(image, info["snapshot_start"])
             objects[-2] = image / "snapshot-start.o"
-            if slot_snapshot:
-                import disk_init_slot_snapshot as slot_io
-                slot_io.verified(image, info["slot_tlb"])
-                objects[-2] = image / "slot-snapshot.o"
         if specialized:
             import disk_init_snapshot_direct as direct_driver
             direct_driver.verified(image, link["snapshot_import"]["snapshot_direct"])
@@ -427,6 +422,12 @@ def verify(build):
             import disk_init_snapshot_copy as sector_copy
             sector_copy.verified(image, link["snapshot_import"]["snapshot_copy"])
             objects[-2] = image / "snapshot-copy.o"
+        if slot_snapshot:
+            import disk_init_slot_snapshot as slot_io
+            snapshot_info = link["snapshot_import"]
+            slot_io.terminal(snapshot_info)
+            slot_io.verified(image, snapshot_info["slot_tlb"], slot_io.predecessor(snapshot_info))
+            objects[-2] = image / "slot-snapshot.o"
         require(matrix.hash_file(objects[-2]) == info["object_sha256"]
                 and digest(reader.source(snapcall)) == matrix.hash_file(image / "snapshot-import.hepta") == info["source_sha256"]
                 and info["prepare_sha256"] == matrix.hash_file(objects[96])
@@ -974,7 +975,10 @@ def verify(build):
                 and resources["previous_sha256"] == matrix.hash_file(image / "boot-resources.o")
                 and resources["previous_compiler_sha256"] == link["descriptor_activation"]["compiler_sha256"]
                 and io.contract.TERMINAL == matrix.hash_file(image / "snapshot-import.o")
-                and resources["snapshot_sha256"] == (sector_copy.OBJECT if word_copy else direct_driver.OBJECT if specialized else slot_io.OBJECT if slot_snapshot else startup_io.OBJECT if phased else io.contract.TERMINAL)
+                and resources["snapshot_sha256"] == (
+                    slot_io.terminal(link["snapshot_import"]) if slot_snapshot else
+                    sector_copy.OBJECT if word_copy else direct_driver.OBJECT if specialized else
+                    startup_io.OBJECT if phased else io.contract.TERMINAL)
                 and resources["ordinary_bindings"] == io.contract.bind_ordinary(
                     [objects[i] for i in io.resource.OBJECT_INDICES]), "snapcall resource identity")
     else:
