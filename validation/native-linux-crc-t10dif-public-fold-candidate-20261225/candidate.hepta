@@ -1,0 +1,88 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_crc_t10dif_supplied_values_v1)
+fn native_linux_crc_t10dif_supplied_values_v1(input:readbuf,seed:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,seed:u64)
+  cap:usize = const() {"value":16384}
+  max:u64 = const() {"value":65535}
+  len:usize = buffer.len(input)
+  lok:bool = compare.le(len,cap)
+  sok:bool = compare.le(seed,max)
+  ok:bool = bool.and(lok,sok)
+  z:usize = const() {"value":0}
+  branch ok loop(input,len,z,seed) invalid()
+block loop(l_input:readbuf,l_len:usize,l_i:usize,l_crc:u64)
+  more:bool = compare.lt(l_i,l_len)
+  branch more step(l_input,l_len,l_i,l_crc) done(l_crc)
+block step(s_input:readbuf,s_len:usize,s_i:usize,s_crc:u64)
+  one:usize = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  b:u8 = buffer.load(s_input,s_i)
+  u:u64 = int.cast(b) {"mode":"wrap"}
+  high:u64 = int.shl.checked(u,eight)
+  mix:u64 = bit.xor(s_crc,high)
+  out:u64 = call(mix) {"function":"round_byte"}
+  next:usize = int.add.wrap(s_i,one)
+  jump loop(s_input,s_len,next,out)
+block done(d_crc:u64)
+  ret(d_crc)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn round_byte(v:u64) -> (u64) effects(trap) entry(start)
+block start(v:u64)
+  eight:u64 = const() {"value":8}
+  mask:u64 = const() {"value":65535}
+  z:u64 = const() {"value":0}
+  sh:u64 = int.shl.checked(v,eight)
+  r0:u64 = bit.and(sh,mask)
+  m0:u64 = const() {"value":256}
+  t0:u64 = bit.and(v,m0)
+  c0:bool = compare.ne(t0,z)
+  k0:u64 = const() {"value":35767}
+  s0:u64 = select(c0,k0,z)
+  r1:u64 = bit.xor(r0,s0)
+  m1:u64 = const() {"value":512}
+  t1:u64 = bit.and(v,m1)
+  c1:bool = compare.ne(t1,z)
+  k1:u64 = const() {"value":40153}
+  s1:u64 = select(c1,k1,z)
+  r2:u64 = bit.xor(r1,s1)
+  m2:u64 = const() {"value":1024}
+  t2:u64 = bit.and(v,m2)
+  c2:bool = compare.ne(t2,z)
+  k2:u64 = const() {"value":45573}
+  s2:u64 = select(c2,k2,z)
+  r3:u64 = bit.xor(r2,s2)
+  m3:u64 = const() {"value":2048}
+  t3:u64 = bit.and(v,m3)
+  c3:bool = compare.ne(t3,z)
+  k3:u64 = const() {"value":61373}
+  s3:u64 = select(c3,k3,z)
+  r4:u64 = bit.xor(r3,s3)
+  m4:u64 = const() {"value":4096}
+  t4:u64 = bit.and(v,m4)
+  c4:bool = compare.ne(t4,z)
+  k4:u64 = const() {"value":21709}
+  s4:u64 = select(c4,k4,z)
+  r5:u64 = bit.xor(r4,s4)
+  m5:u64 = const() {"value":8192}
+  t5:u64 = bit.and(v,m5)
+  c5:bool = compare.ne(t5,z)
+  k5:u64 = const() {"value":43418}
+  s5:u64 = select(c5,k5,z)
+  r6:u64 = bit.xor(r5,s5)
+  m6:u64 = const() {"value":16384}
+  t6:u64 = bit.and(v,m6)
+  c6:bool = compare.ne(t6,z)
+  k6:u64 = const() {"value":55427}
+  s6:u64 = select(c6,k6,z)
+  r7:u64 = bit.xor(r6,s6)
+  m7:u64 = const() {"value":32768}
+  t7:u64 = bit.and(v,m7)
+  c7:bool = compare.ne(t7,z)
+  k7:u64 = const() {"value":15025}
+  s7:u64 = select(c7,k7,z)
+  r8:u64 = bit.xor(r7,s7)
+  ret(r8)
+end

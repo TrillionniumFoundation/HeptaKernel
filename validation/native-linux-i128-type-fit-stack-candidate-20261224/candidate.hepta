@@ -1,0 +1,120 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_i128_overflows_type_v1,native_linux_i128_castable_type_v1)
+import native_linux_type_min_bits_v1(u64) -> (u64) effects(trap)
+import native_linux_type_max_bits_v1(u64) -> (u64) effects(trap)
+fn i128_negative_fit(dst:u64,ah:u64,al:u64) -> (u64) effects(trap) entry(start)
+block start(dst:u64,ah:u64,al:u64)
+  ten:u64 = const() {"value":10}
+  same:bool = compare.eq(dst,ten)
+  branch same yes() classify(dst,ah,al)
+block classify(cd:u64,ch:u64,cl:u64)
+  four:u64 = const() {"value":4}
+  seven:u64 = const() {"value":7}
+  lower:bool = compare.le(four,cd)
+  upper:bool = compare.le(cd,seven)
+  signed:bool = bool.and(lower,upper)
+  branch signed narrow(cd,ch,cl) no()
+block narrow(nd:u64,nh:u64,nl:u64)
+  mask:u64 = const() {"value":18446744073709551615}
+  high:bool = compare.eq(nh,mask)
+  branch high fits(nd,nl) no()
+block fits(fd:u64,fl:u64)
+  min:u64 = call(fd) {"function":"native_linux_type_min_bits_v1"}
+  good:bool = compare.le(min,fl)
+  branch good yes() no()
+block yes()
+  one:u64 = const() {"value":1}
+  ret(one)
+block no()
+  z:u64 = const() {"value":0}
+  ret(z)
+end
+fn i128_positive_fit(dst:u64,ah:u64,al:u64) -> (u64) effects(trap) entry(start)
+block start(dst:u64,ah:u64,al:u64)
+  eight:u64 = const() {"value":8}
+  wide:bool = compare.lt(eight,dst)
+  branch wide yes() narrow(dst,ah,al)
+block narrow(nd:u64,nh:u64,nl:u64)
+  zero:u64 = const() {"value":0}
+  high:bool = compare.ne(nh,zero)
+  branch high no() fits(nd,nl)
+block fits(fd:u64,fl:u64)
+  max:u64 = call(fd) {"function":"native_linux_type_max_bits_v1"}
+  good:bool = compare.le(fl,max)
+  branch good yes() no()
+block yes()
+  one:u64 = const() {"value":1}
+  ret(one)
+block no()
+  z:u64 = const() {"value":0}
+  ret(z)
+end
+fn native_linux_i128_overflows_type_v1(mode:u64,dst:u64,ah:u64,al:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,dst:u64,ah:u64,al:u64)
+  one:u64 = const() {"value":1}
+  ten:u64 = const() {"value":10}
+  mok:bool = compare.le(mode,one)
+  dok:bool = compare.le(dst,ten)
+  ok:bool = bool.and(mok,dok)
+  branch ok boolcheck(mode,dst,ah,al) invalid()
+block boolcheck(bm:u64,bd:u64,bh:u64,bl:u64)
+  eight:u64 = const() {"value":8}
+  boolean:bool = compare.eq(bd,eight)
+  branch boolean unsupported() classify(bm,bd,bh,bl)
+block classify(cm:u64,cd:u64,ch:u64,cl:u64)
+  sign:u64 = const() {"value":9223372036854775808}
+  neg:bool = compare.le(sign,ch)
+  branch neg negative(cd,ch,cl) positive(cm,cd,ch,cl)
+block negative(nd:u64,nh:u64,nl:u64)
+  fit:u64 = call(nd,nh,nl) {"function":"i128_negative_fit"}
+  one2:u64 = const() {"value":1}
+  overflow:u64 = bit.xor(fit,one2)
+  ret(overflow)
+block positive(pm:u64,pd:u64,ph:u64,pl:u64)
+  fitp:u64 = call(pd,ph,pl) {"function":"i128_positive_fit"}
+  onep:u64 = const() {"value":1}
+  r:u64 = bit.xor(fitp,onep)
+  ret(r)
+block invalid()
+  two:u64 = const() {"value":2}
+  ret(two)
+block unsupported()
+  three:u64 = const() {"value":3}
+  ret(three)
+end
+fn native_linux_i128_castable_type_v1(mode:u64,dst:u64,ah:u64,al:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,dst:u64,ah:u64,al:u64)
+  one:u64 = const() {"value":1}
+  ten:u64 = const() {"value":10}
+  mok:bool = compare.le(mode,one)
+  dok:bool = compare.le(dst,ten)
+  ok:bool = bool.and(mok,dok)
+  branch ok choose(mode,dst,ah,al) invalid()
+block choose(cm:u64,cd:u64,ch:u64,cl:u64)
+  one2:u64 = const() {"value":1}
+  literal:bool = compare.eq(cm,one2)
+  branch literal classify(cm,cd,ch,cl) variable(cd)
+block classify(xm:u64,xd:u64,xh:u64,xl:u64)
+  sign:u64 = const() {"value":9223372036854775808}
+  neg:bool = compare.le(sign,xh)
+  branch neg negative(xd,xh,xl) positive(xm,xd,xh,xl)
+block negative(nd:u64,nh:u64,nl:u64)
+  r:u64 = call(nd,nh,nl) {"function":"i128_negative_fit"}
+  ret(r)
+block positive(pm:u64,pd:u64,ph:u64,pl:u64)
+  pr:u64 = call(pd,ph,pl) {"function":"i128_positive_fit"}
+  ret(pr)
+block variable(d:u64)
+  ten2:u64 = const() {"value":10}
+  same:bool = compare.eq(d,ten2)
+  branch same yes() no()
+block yes()
+  y:u64 = const() {"value":1}
+  ret(y)
+block no()
+  n:u64 = const() {"value":0}
+  ret(n)
+block invalid()
+  two:u64 = const() {"value":2}
+  ret(two)
+end

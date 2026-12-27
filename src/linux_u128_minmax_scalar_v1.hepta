@@ -1,0 +1,72 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_u128_less_value_v1,native_linux_u128_minmax_low_v1,native_linux_u128_minmax_high_v1)
+fn native_linux_u128_less_value_v1(ah:u64,al:u64,bh:u64,bl:u64) -> (bool) effects() entry(start)
+block start(ah:u64,al:u64,bh:u64,bl:u64)
+  equal:bool = compare.eq(ah,bh)
+  branch equal low(al,bl) high(ah,bh)
+block low(la:u64,lb:u64)
+  lr:bool = compare.lt(la,lb)
+  ret(lr)
+block high(ha:u64,hb:u64)
+  hr:bool = compare.lt(ha,hb)
+  ret(hr)
+end
+fn u128_choose_left(mode:u64,ah:u64,al:u64,bh:u64,bl:u64) -> (bool) effects() entry(start)
+block start(mode:u64,ah:u64,al:u64,bh:u64,bl:u64)
+  two:u64 = const() {"value":2}
+  nzmode:bool = compare.eq(mode,two)
+  branch nzmode nz(ah,al,bh,bl) choose(mode,ah,al,bh,bl)
+block nz(na:u64,nal:u64,nb:u64,nbl:u64)
+  z:u64 = const() {"value":0}
+  abits:u64 = bit.or(na,nal)
+  bbits:u64 = bit.or(nb,nbl)
+  az:bool = compare.eq(abits,z)
+  bz:bool = compare.eq(bbits,z)
+  branch az right() nz2(na,nal,nb,nbl,bz)
+block nz2(n2a:u64,n2al:u64,n2b:u64,n2bl:u64,bzero:bool)
+  branch bzero left() minimum(n2a,n2al,n2b,n2bl)
+block choose(cm:u64,ca:u64,cal:u64,cb:u64,cbl:u64)
+  zero:u64 = const() {"value":0}
+  ismin:bool = compare.eq(cm,zero)
+  branch ismin minimum(ca,cal,cb,cbl) maximum(ca,cal,cb,cbl)
+block minimum(ma:u64,mal:u64,mb:u64,mbl:u64)
+  minr:bool = call(ma,mal,mb,mbl) {"function":"native_linux_u128_less_value_v1"}
+  ret(minr)
+block maximum(xa:u64,xal:u64,xb:u64,xbl:u64)
+  maxr:bool = call(xb,xbl,xa,xal) {"function":"native_linux_u128_less_value_v1"}
+  ret(maxr)
+block right()
+  no:bool = const() {"value":false}
+  ret(no)
+block left()
+  yes:bool = const() {"value":true}
+  ret(yes)
+end
+fn native_linux_u128_minmax_low_v1(mode:u64,ah:u64,al:u64,bh:u64,bl:u64) -> (u64) effects() entry(start)
+block start(mode:u64,ah:u64,al:u64,bh:u64,bl:u64)
+  two:u64 = const() {"value":2}
+  valid:bool = compare.le(mode,two)
+  branch valid calc(mode,ah,al,bh,bl) invalid()
+block invalid()
+  z:u64 = const() {"value":0}
+  ret(z)
+block calc(cm:u64,ca:u64,cal:u64,cb:u64,cbl:u64)
+  choose:bool = call(cm,ca,cal,cb,cbl) {"function":"u128_choose_left"}
+  branch choose done(cal) done(cbl)
+block done(r:u64)
+  ret(r)
+end
+fn native_linux_u128_minmax_high_v1(mode:u64,ah:u64,al:u64,bh:u64,bl:u64) -> (u64) effects() entry(start)
+block start(mode:u64,ah:u64,al:u64,bh:u64,bl:u64)
+  two:u64 = const() {"value":2}
+  valid:bool = compare.le(mode,two)
+  branch valid calc(mode,ah,al,bh,bl) invalid()
+block invalid()
+  z:u64 = const() {"value":0}
+  ret(z)
+block calc(cm:u64,ca:u64,cal:u64,cb:u64,cbl:u64)
+  choose:bool = call(cm,ca,cal,cb,cbl) {"function":"u128_choose_left"}
+  branch choose done(ca) done(cb)
+block done(r:u64)
+  ret(r)
+end

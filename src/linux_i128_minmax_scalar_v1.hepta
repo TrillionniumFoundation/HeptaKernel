@@ -1,0 +1,76 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_i128_less_value_v1,native_linux_i128_minmax_low_v1,native_linux_i128_minmax_high_v1)
+import native_linux_u128_less_value_v1(u64,u64,u64,u64) -> (bool) effects()
+import native_linux_u128_minmax_low_v1(u64,u64,u64,u64,u64) -> (u64) effects()
+import native_linux_u128_minmax_high_v1(u64,u64,u64,u64,u64) -> (u64) effects()
+fn native_linux_i128_less_value_v1(ah:u64,al:u64,bh:u64,bl:u64) -> (bool) effects() entry(start)
+block start(ah:u64,al:u64,bh:u64,bl:u64)
+  sign:u64 = const() {"value":9223372036854775808}
+  a:u64 = bit.xor(ah,sign)
+  b:u64 = bit.xor(bh,sign)
+  r:bool = call(a,al,b,bl) {"function":"native_linux_u128_less_value_v1"}
+  ret(r)
+end
+fn native_linux_i128_minmax_low_v1(mode:u64,ah:u64,al:u64,bh:u64,bl:u64) -> (u64) effects() entry(start)
+block start(mode:u64,ah:u64,al:u64,bh:u64,bl:u64)
+  two:u64 = const() {"value":2}
+  valid:bool = compare.le(mode,two)
+  branch valid choose(mode,ah,al,bh,bl) invalid()
+block invalid()
+  z:u64 = const() {"value":0}
+  ret(z)
+block choose(cm:u64,ca:u64,cal:u64,cb:u64,cbl:u64)
+  t:u64 = const() {"value":2}
+  nz:bool = compare.eq(cm,t)
+  branch nz nonzero(ca,cal,cb,cbl) project(cm,ca,cal,cb,cbl)
+block nonzero(na:u64,nal:u64,nb:u64,nbl:u64)
+  zero:u64 = const() {"value":0}
+  abits:u64 = bit.or(na,nal)
+  bbits:u64 = bit.or(nb,nbl)
+  az:bool = compare.eq(abits,zero)
+  bz:bool = compare.eq(bbits,zero)
+  branch az done(nbl) other(bz,na,nal,nb,nbl)
+block other(oz:bool,oa:u64,oal:u64,ob:u64,obl:u64)
+  min_mode:u64 = const() {"value":0}
+  branch oz done(oal) project(min_mode,oa,oal,ob,obl)
+block project(pm:u64,pa:u64,pal:u64,pb:u64,pbl:u64)
+  sign:u64 = const() {"value":9223372036854775808}
+  a:u64 = bit.xor(pa,sign)
+  b:u64 = bit.xor(pb,sign)
+  selected:u64 = call(pm,a,pal,b,pbl) {"function":"native_linux_u128_minmax_low_v1"}
+  ret(selected)
+block done(r:u64)
+  ret(r)
+end
+fn native_linux_i128_minmax_high_v1(mode:u64,ah:u64,al:u64,bh:u64,bl:u64) -> (u64) effects() entry(start)
+block start(mode:u64,ah:u64,al:u64,bh:u64,bl:u64)
+  two:u64 = const() {"value":2}
+  valid:bool = compare.le(mode,two)
+  branch valid choose(mode,ah,al,bh,bl) invalid()
+block invalid()
+  z:u64 = const() {"value":0}
+  ret(z)
+block choose(cm:u64,ca:u64,cal:u64,cb:u64,cbl:u64)
+  t:u64 = const() {"value":2}
+  nz:bool = compare.eq(cm,t)
+  branch nz nonzero(ca,cal,cb,cbl) project(cm,ca,cal,cb,cbl)
+block nonzero(na:u64,nal:u64,nb:u64,nbl:u64)
+  zero:u64 = const() {"value":0}
+  abits:u64 = bit.or(na,nal)
+  bbits:u64 = bit.or(nb,nbl)
+  az:bool = compare.eq(abits,zero)
+  bz:bool = compare.eq(bbits,zero)
+  branch az done(nb) other(bz,na,nal,nb,nbl)
+block other(oz:bool,oa:u64,oal:u64,ob:u64,obl:u64)
+  min_mode:u64 = const() {"value":0}
+  branch oz done(oa) project(min_mode,oa,oal,ob,obl)
+block project(pm:u64,pa:u64,pal:u64,pb:u64,pbl:u64)
+  sign:u64 = const() {"value":9223372036854775808}
+  a:u64 = bit.xor(pa,sign)
+  b:u64 = bit.xor(pb,sign)
+  selected:u64 = call(pm,a,pal,b,pbl) {"function":"native_linux_u128_minmax_high_v1"}
+  high:u64 = bit.xor(selected,sign)
+  ret(high)
+block done(r:u64)
+  ret(r)
+end

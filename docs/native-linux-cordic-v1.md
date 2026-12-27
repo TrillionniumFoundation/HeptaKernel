@@ -1,0 +1,17 @@
+# Linux CORDIC ordinary integer trigonometric values
+
+The original Linux v7.3.4 lib/math/cordic.c and include/linux/cordic.h are unchanged and content/blob locked to commit 7595a62d45ee1a2297eafa5f2ef5d0a45142d84d. Copyright (c) 2011 Broadcom Corporation; the original license notice for the translated numeric algorithm is retained in native-linux-cordic-v1.LICENSE. The pinned root Makefile line 1166 adds -fno-strict-overflow to KBUILD_CFLAGS (blob/content identity also recorded in the lock).
+
+This candidate preserves the original signed fixed-point Q16 angle calculation profile: signed32 wrap on initial degree-to-Q16 shift and normalization addition, C division/remainder truncation, angle rounding, quadrant correction, then precisely 18 integer CORDIC iterations with arithmetic signed right shifts. Both coordinates are returned as numerical values only. There is no signal generation, device access, network path or privileged code.
+
+The full signed32 input is qualified only under original GCC Linux -fno-strict-overflow arithmetic, for which the low 16-bit degree alias property is reproduced. The strict C arithmetic domain for the initial conversion and normalization addition is 0..32587 degrees; negative signed left shift and excessive positive shift/addition are not ISO C-defined. Signed right shifts of negative values are implementation-defined, here matched to ordinary GCC/x86 arithmetic-shift behavior. Four separate strict UBSan original processes reject -1, 32768, 32767 and 32588; these are not counted as strict-domain successes. The two cold HIA builds match the Linux wrap profile on 115,546 comparisons (all signed16 patterns, explicit edges, seeded full signed32), and the strict three-profile comparison separately covers 32,589 rows in its valid domain. The coordinate recurrence itself is bounded: each step grows |i|+|q| by a factor at most (1+2^-iter) plus 2 from arithmetic rounding; across 18 steps the factor product is <2e, so the integer coordinate values remain far inside signed32. Angle magnitude is bounded by the sum of the 18 tabulated angles.
+
+The original 18 arctangent constants and initial gain are independently reproduced by 85-digit Decimal arctangent/Machin-pi and square root calculations; the translated table is deterministically generated. For all normal integer angles -180..180 the maximum observed component error versus floating-point sin/cos reference is 5 Q16 counts. This is observed numeric approximation error, not a broader analytic bound.
+
+Reproduce with ordinary HIA compiler SHA-256 f890e615797ba5c11496ce45f3fb98eb4acaee05fb62c9fee48149fe6c137c07:
+
+    python3 tests/test_linux_cordic_v1_native.py --compiler /path/to/compiler --build /path/to/scratch
+
+The original complete C file is compiled with the actual locked header and minimal type/module shims; strict GCC O0/O2/UBSan only in its defined arithmetic domain and GCC kernel -fno-strict-overflow O0/O2/UBSan for full numeric wrap-domain parity. The ordinary HIA scalar packs two signed32 coordinate bits, and a checked little-endian adapter imports it via actual R_X86_64_PLT32 relocation and projects signed64 coordinate values. Malformed input widths/lengths are rejected without output mutation. Link/type refusals, four separately compiled scalar mutations and output/input canaries are checked.
+
+Scope: ordinary x86-64 userspace numerical values only. No signal generation, real device or kernel caller adoption, or kernel boot claims.

@@ -1,0 +1,274 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_minmax_mixed_flags_v1,native_linux_minmax_mixed_value_v1)
+import native_linux_integer_normalize_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_integer_common_kind_v1(u64,u64) -> (u64) effects()
+fn native_linux_minmax_mixed_flags_v1(mode:u64,kx:u64,ky:u64,kz:u64) -> (u64) effects() entry(start)
+block start(mode:u64,kx:u64,ky:u64,kz:u64)
+  five:u64 = const() {"value":5}
+  eight:u64 = const() {"value":8}
+  mok:bool = compare.le(mode,five)
+  xok:bool = compare.le(kx,eight)
+  yok:bool = compare.le(ky,eight)
+  xy:bool = bool.and(xok,yok)
+  ok:bool = bool.and(mok,xy)
+  branch ok modecheck(mode,kx,ky,kz) invalid()
+block modecheck(m:u64,x:u64,y:u64,z:u64)
+  two:u64 = const() {"value":2}
+  five2:u64 = const() {"value":5}
+  below:bool = compare.lt(m,two)
+  nonzero_mode:bool = compare.eq(m,five2)
+  pair:bool = bool.or(below,nonzero_mode)
+  branch pair paircheck(x,y) triplecheck(x,y,z)
+block paircheck(px:u64,py:u64)
+  a:u64 = call(px) {"function":"minmix_typeclass"}
+  b:u64 = call(py) {"function":"minmix_typeclass"}
+  result:u64 = bit.and(a,b)
+  jump compatible(result)
+block triplecheck(tx:u64,ty:u64,tz:u64)
+  eight2:u64 = const() {"value":8}
+  zok:bool = compare.le(tz,eight2)
+  branch zok triple(tx,ty,tz) invalid()
+block triple(cx:u64,cy:u64,cz:u64)
+  ax:u64 = call(cx) {"function":"minmix_typeclass"}
+  by:u64 = call(cy) {"function":"minmix_typeclass"}
+  zz:u64 = call(cz) {"function":"minmix_typeclass"}
+  ab:u64 = bit.and(ax,by)
+  xyz:u64 = bit.and(ab,zz)
+  jump compatible(xyz)
+block compatible(bits:u64)
+  zero:u64 = const() {"value":0}
+  good:bool = compare.ne(bits,zero)
+  branch good fits(zero) incompatible()
+block fits(r:u64)
+  ret(r)
+block incompatible()
+  flag_two:u64 = const() {"value":2}
+  ret(flag_two)
+block invalid()
+  flag_one:u64 = const() {"value":1}
+  ret(flag_one)
+end
+fn native_linux_minmax_mixed_value_v1(mode:u64,typecode:u64,x:u64,y:u64,z:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,typecode:u64,x:u64,y:u64,z:u64)
+  max_code:u64 = const() {"value":4095}
+  code_ok:bool = compare.le(typecode,max_code)
+  initial_zero:u64 = const() {"value":0}
+  branch code_ok decode(mode,typecode,x,y,z) refuse(initial_zero)
+block decode(dmode:u64,code:u64,dx:u64,dy:u64,dz:u64)
+  mask:u64 = const() {"value":15}
+  four_shift:u64 = const() {"value":4}
+  eight_shift:u64 = const() {"value":8}
+  kx:u64 = bit.and(code,mask)
+  middle:u64 = int.shr.checked(code,four_shift)
+  top:u64 = int.shr.checked(code,eight_shift)
+  ky:u64 = bit.and(middle,mask)
+  kz:u64 = bit.and(top,mask)
+  good:bool = call(dmode,kx,ky,kz) {"function":"minmix_value_valid"}
+  zero:u64 = const() {"value":0}
+  branch good prepare(dmode,kx,ky,kz,dx,dy,dz) refuse(zero)
+block refuse(rz:u64)
+  ret(rz)
+block prepare(pm:u64,pkx:u64,pky:u64,pkz:u64,px:u64,py:u64,pz:u64)
+  xx:u64 = call(pkx,px) {"function":"minmix_normalize"}
+  yy:u64 = call(pky,py) {"function":"minmix_normalize"}
+  two:u64 = const() {"value":2}
+  five:u64 = const() {"value":5}
+  below:bool = compare.lt(pm,two)
+  nonzero_mode:bool = compare.eq(pm,five)
+  pair:bool = bool.or(below,nonzero_mode)
+  branch pair separate_pair(pm,pkx,pky,xx,yy) separate_triple(pm,pkx,pky,pkz,xx,yy,pz)
+block separate_pair(m:u64,k1:u64,k2:u64,a:u64,b:u64)
+  nzmode:u64 = const() {"value":5}
+  isnz:bool = compare.eq(m,nzmode)
+  branch isnz nonzero(k1,k2,a,b) minmax_pair(m,k1,k2,a,b)
+block nonzero(nk1:u64,nk2:u64,na:u64,nb:u64)
+  nzero:u64 = const() {"value":0}
+  xzero:bool = compare.eq(na,nzero)
+  yzero:bool = compare.eq(nb,nzero)
+  common:u64 = call(nk1,nk2) {"function":"native_linux_integer_common_kind_v1"}
+  branch xzero finish(common,nb) rightcheck(nk1,nk2,na,nb,common,yzero)
+block rightcheck(rk1:u64,rk2:u64,ra:u64,rb:u64,rc:u64,ryz:bool)
+  branch ryz finish(rc,ra) min_nonzero(rk1,rk2,ra,rb)
+block min_nonzero(mk1:u64,mk2:u64,ma:u64,mb:u64)
+  no:bool = const() {"value":false}
+  result:u64 = call(mk1,mk2,ma,mb,no) {"function":"minmix_choose"}
+  ret(result)
+block minmax_pair(mm:u64,kk1:u64,kk2:u64,pa:u64,pb:u64)
+  one:u64 = const() {"value":1}
+  max:bool = compare.eq(mm,one)
+  r:u64 = call(kk1,kk2,pa,pb,max) {"function":"minmix_choose"}
+  ret(r)
+block separate_triple(tm:u64,tk1:u64,tk2:u64,tk3:u64,ta:u64,tb:u64,tz:u64)
+  cc:u64 = call(tk3,tz) {"function":"minmix_normalize"}
+  four:u64 = const() {"value":4}
+  clamp:bool = compare.eq(tm,four)
+  branch clamp clamp_hi(tk1,tk2,tk3,ta,tb,cc) minmax_triple(tm,tk1,tk2,tk3,ta,tb,cc)
+block minmax_triple(ttm:u64,ttk1:u64,ttk2:u64,ttk3:u64,tta:u64,ttb:u64,ttc:u64)
+  three:u64 = const() {"value":3}
+  tmax:bool = compare.eq(ttm,three)
+  inner:u64 = call(ttk2,ttk3,ttb,ttc,tmax) {"function":"minmix_choose"}
+  ik:u64 = call(ttk2,ttk3) {"function":"native_linux_integer_common_kind_v1"}
+  final:u64 = call(ttk1,ik,tta,inner,tmax) {"function":"minmix_choose"}
+  ret(final)
+block clamp_hi(hk1:u64,hk2:u64,hk3:u64,ha:u64,hb:u64,hc:u64)
+  inner_kind:u64 = call(hk1,hk2) {"function":"native_linux_integer_common_kind_v1"}
+  final_kind:u64 = call(inner_kind,hk3) {"function":"native_linux_integer_common_kind_v1"}
+  lesshi:bool = call(hk1,hk3,ha,hc) {"function":"minmix_less"}
+  branch lesshi clamp_lo(hk1,hk2,ha,hb,final_kind) finish(final_kind,hc)
+block clamp_lo(lk1:u64,lk2:u64,la:u64,lb:u64,lf:u64)
+  abovelo:bool = call(lk2,lk1,lb,la) {"function":"minmix_less"}
+  branch abovelo finish(lf,la) finish(lf,lb)
+block finish(fk:u64,fv:u64)
+  out:u64 = call(fk,fv) {"function":"native_linux_integer_normalize_v1"}
+  ret(out)
+end
+fn minmix_value_valid(mode:u64,kx:u64,ky:u64,kz:u64) -> (bool) effects(trap) entry(start)
+block start(mode:u64,kx:u64,ky:u64,kz:u64)
+  five:u64 = const() {"value":5}
+  valid_mode:bool = compare.le(mode,five)
+  one:u64 = const() {"value":1}
+  xb:u64 = int.shl.checked(one,kx)
+  yb:u64 = int.shl.checked(one,ky)
+  zb:u64 = int.shl.checked(one,kz)
+  xy:u64 = bit.or(xb,yb)
+  xyz:u64 = bit.or(xy,zb)
+  two:u64 = const() {"value":2}
+  below:bool = compare.lt(mode,two)
+  nz:bool = compare.eq(mode,five)
+  pair:bool = bool.or(below,nz)
+  branch pair admit(xy,valid_mode) admit(xyz,valid_mode)
+block admit(bits:u64,vm:bool)
+  bu:u64 = const() {"value":65264}
+  bs:u64 = const() {"value":65036}
+  ux:u64 = bit.and(bits,bu)
+  sx:u64 = bit.and(bits,bs)
+  zero:u64 = const() {"value":0}
+  uok:bool = compare.eq(ux,zero)
+  sok:bool = compare.eq(sx,zero)
+  good:bool = bool.or(uok,sok)
+  ok:bool = bool.and(good,vm)
+  ret(ok)
+end
+fn minmix_typeclass(k:u64) -> (u64) effects() entry(start)
+block start(k:u64)
+  two:u64 = const() {"value":2}
+  eight:u64 = const() {"value":8}
+  narrow:bool = compare.lt(k,two)
+  boolean:bool = compare.eq(k,eight)
+  both:bool = bool.or(narrow,boolean)
+  branch both both_sides() other(k)
+block both_sides()
+  three:u64 = const() {"value":3}
+  ret(three)
+block other(ok:u64)
+  four:u64 = const() {"value":4}
+  signed:bool = compare.le(four,ok)
+  branch signed signed_only() unsigned_only()
+block signed_only()
+  s:u64 = const() {"value":2}
+  ret(s)
+block unsigned_only()
+  u:u64 = const() {"value":1}
+  ret(u)
+end
+fn minmix_normalize(k:u64,v:u64) -> (u64) effects(trap) entry(start)
+block start(k:u64,v:u64)
+  eight:u64 = const() {"value":8}
+  boolean:bool = compare.eq(k,eight)
+  branch boolean bool_norm(v) ordinary(k,v)
+block bool_norm(bv:u64)
+  z:u64 = const() {"value":0}
+  iszero:bool = compare.eq(bv,z)
+  one:u64 = const() {"value":1}
+  branch iszero done(z) done(one)
+block ordinary(ok:u64,ov:u64)
+  three:u64 = const() {"value":3}
+  unit:u64 = const() {"value":8}
+  lane:u64 = bit.and(ok,three)
+  width:u64 = int.shl.checked(unit,lane)
+  full:u64 = const() {"value":64}
+  shift:u64 = int.sub.wrap(full,width)
+  high:u64 = int.shl.checked(ov,shift)
+  four:u64 = const() {"value":4}
+  signed:bool = compare.le(four,ok)
+  branch signed signedroute(high,shift) unsignedroute(high,shift)
+block signedroute(sh:u64,ss:u64)
+  si:i64 = int.cast(sh) {"mode":"wrap"}
+  is:i64 = int.cast(ss) {"mode":"wrap"}
+  r:i64 = int.shr.checked(si,is)
+  t:u64 = int.cast(r) {"mode":"wrap"}
+  ret(t)
+block unsignedroute(uh:u64,us:u64)
+  q:u64 = int.shr.checked(uh,us)
+  ret(q)
+block done(result:u64)
+  ret(result)
+end
+fn minmix_less(kx:u64,ky:u64,x:u64,y:u64) -> (bool) effects(trap) entry(start)
+block start(kx:u64,ky:u64,x:u64,y:u64)
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  seven:u64 = const() {"value":7}
+  ax3:bool = compare.eq(kx,three)
+  ay3:bool = compare.eq(ky,three)
+  any3:bool = bool.or(ax3,ay3)
+  no3:bool = bool.not(any3)
+  ax7:bool = compare.eq(kx,seven)
+  ay7:bool = compare.eq(ky,seven)
+  any7:bool = bool.or(ax7,ay7)
+  ax2:bool = compare.eq(kx,two)
+  ay2:bool = compare.eq(ky,two)
+  any2:bool = bool.or(ax2,ay2)
+  no2:bool = bool.not(any2)
+  either:bool = bool.or(any7,no2)
+  signed:bool = bool.and(no3,either)
+  branch signed signedcmp(x,y) unsignedcmp(x,y)
+block signedcmp(sa:u64,sb:u64)
+  aa:i64 = int.cast(sa) {"mode":"wrap"}
+  bb:i64 = int.cast(sb) {"mode":"wrap"}
+  sl:bool = compare.lt(aa,bb)
+  ret(sl)
+block unsignedcmp(ua:u64,ub:u64)
+  ul:bool = compare.lt(ua,ub)
+  ret(ul)
+end
+fn minmix_choose(kx:u64,ky:u64,x:u64,y:u64,max:bool) -> (u64) effects(trap) entry(start)
+block start(kx:u64,ky:u64,x:u64,y:u64,max:bool)
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  seven:u64 = const() {"value":7}
+  ax3:bool = compare.eq(kx,three)
+  ay3:bool = compare.eq(ky,three)
+  any3:bool = bool.or(ax3,ay3)
+  no3:bool = bool.not(any3)
+  ax7:bool = compare.eq(kx,seven)
+  ay7:bool = compare.eq(ky,seven)
+  any7:bool = bool.or(ax7,ay7)
+  ax2:bool = compare.eq(kx,two)
+  ay2:bool = compare.eq(ky,two)
+  any2:bool = bool.or(ax2,ay2)
+  no2:bool = bool.not(any2)
+  either:bool = bool.or(any7,no2)
+  signed:bool = bool.and(no3,either)
+  branch signed signedcmp(x,y,max) unsignedcmp(x,y,max)
+block signedcmp(sa:u64,sb:u64,sm:bool)
+  si:i64 = int.cast(sa) {"mode":"wrap"}
+  sj:i64 = int.cast(sb) {"mode":"wrap"}
+  lt:bool = compare.lt(si,sj)
+  gt:bool = compare.lt(sj,si)
+  nsm:bool = bool.not(sm)
+  minwin:bool = bool.and(nsm,lt)
+  maxwin:bool = bool.and(sm,gt)
+  take:bool = bool.or(minwin,maxwin)
+  branch take done(sa) done(sb)
+block unsignedcmp(ua:u64,ub:u64,um:bool)
+  ult:bool = compare.lt(ua,ub)
+  ugt:bool = compare.lt(ub,ua)
+  num:bool = bool.not(um)
+  umin:bool = bool.and(num,ult)
+  umax:bool = bool.and(um,ugt)
+  utake:bool = bool.or(umin,umax)
+  branch utake done(ua) done(ub)
+block done(r:u64)
+  ret(r)
+end

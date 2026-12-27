@@ -1,0 +1,7 @@
+# Independent immutable remote replay: ordinary U128 min3/max3 one pair selection
+
+15 GitHub plugin text fetches, exact blob and SHA256. Two newly rebuilt old/new two-object graphs in independent orders, whole 9-export strict before native and every full source-mutant graph before invocation. Both previous machine static receipts and full semantic/control receipt are byte-identical. Candidate max 16,264 B in original 16,384 B conservative formula, unchanged 120 B margin. Original 12,735 dynamic C rows (including 2,031 reverse clamps), 13 inverse constant O0 rows and original optimized constant rejection, all original three C profiles and original transcript, new-independent 8,320 exhaustive tiny proof cases, 14 compiled full graph mutants detected, four missing provider and four typed mismatch refusals. Four actual protected 16 KiB + 4 KiB host stacks, 101,984 scalar calls zero mismatches, wrong expectation exit 1 and both guard pages fault. Timing not repeated.
+
+Fresh actual guard binary SHA differs from prior only by embedded absolute assertion source path; all actual observations and linked graph SHAs match. Exact same original source recompiled with GCC -ffile-prefix-map of the fresh source path to the historical source path yielded the exact prior executable SHA, recorded. No gate changes, other scope, kernel/system data or production adoption.
+
+Recreate downloaded named files as in remote-pins.json and use replay.py with qualified workspace and historical build-path string. Only original guard portion is executed, not timing.

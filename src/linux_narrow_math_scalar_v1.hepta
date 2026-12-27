@@ -1,0 +1,69 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_mul_u32_u32_scalar_v1,native_linux_add_u64_u32_scalar_v1,native_linux_mul_u64_u32_div_scalar_v1,native_linux_mul_u64_u32_div_fit_scalar_v1)
+import native_linux_div_u64_scalar_v1(u64,u32) -> (u64) effects(trap)
+import native_linux_div_u64_remainder_scalar_v1(u64,u32) -> (u32) effects(trap)
+fn native_linux_mul_u32_u32_scalar_v1(a:u32,b:u32) -> (u64) effects() entry(start)
+block start(a:u32,b:u32)
+  aw:u64 = int.cast(a) {"mode":"wrap"}
+  bw:u64 = int.cast(b) {"mode":"wrap"}
+  p:u64 = int.mul.wrap(aw,bw)
+  ret(p)
+end
+fn native_linux_add_u64_u32_scalar_v1(a:u64,b:u32) -> (u64) effects() entry(start)
+block start(a:u64,b:u32)
+  bw:u64 = int.cast(b) {"mode":"wrap"}
+  sum:u64 = int.add.wrap(a,bw)
+  ret(sum)
+end
+fn native_linux_mul_u64_u32_div_scalar_v1(a:u64,m:u32,d:u32) -> (u64) effects(trap) entry(start)
+block start(a:u64,m:u32,d:u32)
+  lo:u64 = call(a,m) {"function":"narrow_low"}
+  hi:u64 = call(a,m,lo) {"function":"narrow_high"}
+  qhigh:u64 = call(hi,d) {"function":"native_linux_div_u64_scalar_v1"}
+  rhigh:u32 = call(hi,d) {"function":"native_linux_div_u64_remainder_scalar_v1"}
+  rwide:u64 = int.cast(rhigh) {"mode":"wrap"}
+  shift:u64 = const() {"value":32}
+  mask:u64 = const() {"value":4294967295}
+  packed_hi:u64 = int.shl.checked(rwide,shift)
+  lowhalf:u64 = bit.and(lo,mask)
+  numerator:u64 = bit.or(packed_hi,lowhalf)
+  qlow:u64 = call(numerator,d) {"function":"native_linux_div_u64_scalar_v1"}
+  highbits:u64 = bit.and(qhigh,mask)
+  upper:u64 = int.shl.checked(highbits,shift)
+  result:u64 = bit.or(upper,qlow)
+  ret(result)
+end
+fn native_linux_mul_u64_u32_div_fit_scalar_v1(a:u64,m:u32,d:u32) -> (bool) effects(trap) entry(start)
+block start(a:u64,m:u32,d:u32)
+  lo:u64 = call(a,m) {"function":"narrow_low"}
+  hi:u64 = call(a,m,lo) {"function":"narrow_high"}
+  zero:u32 = const() {"value":0}
+  nz:bool = compare.ne(d,zero)
+  branch nz eval(hi,d) invalid()
+block eval(eh:u64,ed:u32)
+  q:u64 = call(eh,ed) {"function":"native_linux_div_u64_scalar_v1"}
+  max:u64 = const() {"value":4294967295}
+  fits:bool = compare.le(q,max)
+  ret(fits)
+block invalid()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn narrow_low(a:u64,m:u32) -> (u64) effects() entry(start)
+block start(a:u64,m:u32)
+  mask:u64 = const() {"value":4294967295}
+  a0:u64 = bit.and(a,mask)
+  mw:u64 = int.cast(m) {"mode":"wrap"}
+  p:u64 = int.mul.wrap(a0,mw)
+  ret(p)
+end
+fn narrow_high(a:u64,m:u32,lo:u64) -> (u64) effects(trap) entry(start)
+block start(a:u64,m:u32,lo:u64)
+  shift:u64 = const() {"value":32}
+  a1:u64 = int.shr.checked(a,shift)
+  mw:u64 = int.cast(m) {"mode":"wrap"}
+  p:u64 = int.mul.wrap(a1,mw)
+  carry:u64 = int.shr.checked(lo,shift)
+  hi:u64 = int.add.wrap(p,carry)
+  ret(hi)
+end

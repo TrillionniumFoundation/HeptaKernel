@@ -1,0 +1,79 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_mult_frac_u32_scalar_v1,native_linux_mult_frac_i32_wrap_scalar_v1,native_linux_mult_frac_i32_strict_ok_v1,native_linux_mult_frac_i32_domain_ok_v1)
+import native_linux_div_u64_scalar_v1(u64,u32) -> (u64) effects(trap)
+import native_linux_div_u64_remainder_scalar_v1(u64,u32) -> (u32) effects(trap)
+import native_linux_div_s64_scalar_v1(i64,i32) -> (i64) effects(trap)
+import native_linux_div_s64_remainder_scalar_v1(i64,i32) -> (i32) effects(trap)
+fn native_linux_mult_frac_u32_scalar_v1(x:u32,n:u32,d:u32) -> (u32) effects(trap) entry(start)
+block start(x:u32,n:u32,d:u32)
+  wide:u64 = int.cast(x) {"mode":"wrap"}
+  q64:u64 = call(wide,d) {"function":"native_linux_div_u64_scalar_v1"}
+  q:u32 = int.cast(q64) {"mode":"wrap"}
+  r:u32 = call(wide,d) {"function":"native_linux_div_u64_remainder_scalar_v1"}
+  qp:u32 = int.mul.wrap(q,n)
+  rp:u32 = int.mul.wrap(r,n)
+  rw:u64 = int.cast(rp) {"mode":"wrap"}
+  div64:u64 = call(rw,d) {"function":"native_linux_div_u64_scalar_v1"}
+  div:u32 = int.cast(div64) {"mode":"wrap"}
+  out:u32 = int.add.wrap(qp,div)
+  ret(out)
+end
+fn native_linux_mult_frac_i32_wrap_scalar_v1(x:i32,n:i32,d:i32) -> (i32) effects(trap) entry(start)
+block start(x:i32,n:i32,d:i32)
+  wide:i64 = int.cast(x) {"mode":"wrap"}
+  q64:i64 = call(wide,d) {"function":"native_linux_div_s64_scalar_v1"}
+  q:i32 = int.cast(q64) {"mode":"wrap"}
+  r:i32 = call(wide,d) {"function":"native_linux_div_s64_remainder_scalar_v1"}
+  qp:i32 = int.mul.wrap(q,n)
+  rp:i32 = int.mul.wrap(r,n)
+  rw:i64 = int.cast(rp) {"mode":"wrap"}
+  div64:i64 = call(rw,d) {"function":"native_linux_div_s64_scalar_v1"}
+  div:i32 = int.cast(div64) {"mode":"wrap"}
+  out:i32 = int.add.wrap(qp,div)
+  ret(out)
+end
+fn native_linux_mult_frac_i32_strict_ok_v1(x:i32,n:i32,d:i32) -> (bool) effects(trap) entry(start)
+block start(x:i32,n:i32,d:i32)
+  valid:bool = call(x,n,d) {"function":"native_linux_mult_frac_i32_domain_ok_v1"}
+  branch valid products(x,n,d) invalid()
+block products(px:i32,pn:i32,pd:i32)
+  xx:i64 = int.cast(px) {"mode":"wrap"}
+  nn:i64 = int.cast(pn) {"mode":"wrap"}
+  q:i64 = call(xx,pd) {"function":"native_linux_div_s64_scalar_v1"}
+  r:i32 = call(xx,pd) {"function":"native_linux_div_s64_remainder_scalar_v1"}
+  rr:i64 = int.cast(r) {"mode":"wrap"}
+  qp:i64 = int.mul.wrap(q,nn)
+  rp:i64 = int.mul.wrap(rr,nn)
+  qlow:i32 = int.cast(qp) {"mode":"wrap"}
+  rlow:i32 = int.cast(rp) {"mode":"wrap"}
+  qnorm:i64 = int.cast(qlow) {"mode":"wrap"}
+  rnorm:i64 = int.cast(rlow) {"mode":"wrap"}
+  qok:bool = compare.eq(qp,qnorm)
+  rok:bool = compare.eq(rp,rnorm)
+  good:bool = bool.and(qok,rok)
+  branch good sum(qp,rp,pd) invalid()
+block sum(sq:i64,sr:i64,sd:i32)
+  div:i64 = call(sr,sd) {"function":"native_linux_div_s64_scalar_v1"}
+  total:i64 = int.add.wrap(sq,div)
+  low:i32 = int.cast(total) {"mode":"wrap"}
+  norm:i64 = int.cast(low) {"mode":"wrap"}
+  sumok:bool = compare.eq(total,norm)
+  ret(sumok)
+block invalid()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn native_linux_mult_frac_i32_domain_ok_v1(x:i32,n:i32,d:i32) -> (bool) effects() entry(start)
+block start(x:i32,n:i32,d:i32)
+  xb:u32 = int.cast(x) {"mode":"wrap"}
+  min:u32 = const() {"value":2147483648}
+  minusone:i32 = const() {"value":-1}
+  z:i32 = const() {"value":0}
+  xm:bool = compare.eq(xb,min)
+  dm:bool = compare.eq(d,minusone)
+  over:bool = bool.and(xm,dm)
+  dz:bool = compare.eq(d,z)
+  bad:bool = bool.or(over,dz)
+  ok:bool = bool.not(bad)
+  ret(ok)
+end

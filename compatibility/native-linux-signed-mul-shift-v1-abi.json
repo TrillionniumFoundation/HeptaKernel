@@ -1,0 +1,12 @@
+{
+  "schema":"heptakernel.native-linux-signed-mul-shift-v1",
+  "provider":"src/linux_signed_mul_shift_scalar_v1.hepta",
+  "adapter":"src/linux_signed_mul_shift_values_v1.hepta",
+  "source_lock":"compatibility/native-linux-signed-mul-shift-v1-linux-source-lock.json",
+  "target":"x86_64 ordinary SysV LP64",
+  "scalar":{"symbol":"native_linux_mul_s64_u64_shr_scalar_v1","arguments":["i64 a","u64 b","u32 shift"],"returns":"u64 original GCC kernel wrap-profile sign restored bit pattern","effects":["trap"],"precondition":"shift<=127; signed MIN and sign restoration wrap according to Linux/GCC -fno-strict-overflow, not strict C-defined semantics"},
+  "buffer":{"symbol":"native_linux_signed_mul_shift_values_v1","input_bytes":32,"input_layout":"four little endian u64 words: mode, signed64 a bits, b, shift<=UINT32_MAX. Mode0 strict/native128; 1 strict/fallback; 2 kernel-wrap/native128; 3 kernel-wrap/fallback.","output_bytes":8,"output_layout":"little endian u64 result","returns":{"0":"success","18446744073709551594":"EINVAL unknown mode/length/shift domain or strict signed-overflow input; output unchanged"}},
+  "domain_note":"Strict modes exclude a=LONG_MIN and negative a with post-shift magnitude equal to 2^63; GCC signed conversion of high-bit u64 is implementation-defined and preserved. Native128 shift<=127; original fallback shift>=64 uses high>>(shift&63).",
+  "host_contract":"valid non-overlapping accessible buffers",
+  "production_integration":false
+}

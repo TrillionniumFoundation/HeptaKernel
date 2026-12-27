@@ -1,0 +1,319 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_intlog2_scalar_v1,native_linux_intlog10_scalar_v1,native_linux_int_log_v1)
+fn native_linux_intlog2_scalar_v1(value:u32) -> (u32) effects(trap) entry(start)
+block start(value:u32)
+  prepared:u64 = call(value) {"function":"log_prepare"}
+  r:u32 = call(prepared) {"function":"log_compute"}
+  ret(r)
+end
+fn native_linux_intlog10_scalar_v1(value:u32) -> (u32) effects(trap) entry(start)
+block start(value:u32)
+  prepared:u64 = call(value) {"function":"log_prepare"}
+  l2:u32 = call(prepared) {"function":"log_compute"}
+  r:u32 = call(l2) {"function":"log_scale10"}
+  ret(r)
+end
+fn log_prepare(value:u32) -> (u64) effects(trap) entry(start)
+block start(value:u32)
+  w:u64 = int.cast(value) {"mode":"wrap"}
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(w,zero)
+  msb:u64 = const() {"value":31}
+  branch empty zero_result() normalize(w,msb)
+block zero_result()
+  zr:u64 = const() {"value":0}
+  ret(zr)
+block normalize(nv:u64,nm:u64)
+  top:u64 = const() {"value":2147483648}
+  more:bool = compare.lt(nv,top)
+  branch more shift(nv,nm) pack(nv,nm)
+block shift(sv:u64,sm:u64)
+  one:u64 = const() {"value":1}
+  shifted:u64 = int.shl.checked(sv,one)
+  next_m:u64 = int.sub.wrap(sm,one)
+  jump normalize(shifted,next_m)
+block pack(pv:u64,pm:u64)
+  five:u64 = const() {"value":5}
+  high:u64 = int.shl.checked(pv,five)
+  packed:u64 = bit.or(high,pm)
+  ret(packed)
+end
+fn log_compute(prepared:u64) -> (u32) effects(trap) entry(start)
+block start(prepared:u64)
+  bits28:u64 = const() {"value":28}
+  high:u64 = int.shr.checked(prepared,bits28)
+  mask8:u64 = const() {"value":255}
+  idx:u64 = bit.and(high,mask8)
+  table0:u64 = call(idx) {"function":"log_table"}
+  one_i:u64 = const() {"value":1}
+  next_raw:u64 = int.add.wrap(idx,one_i)
+  next_idx:u64 = bit.and(next_raw,mask8)
+  table1:u64 = call(next_idx) {"function":"log_table"}
+  r:u32 = call(prepared,table0,table1) {"function":"log_finish"}
+  ret(r)
+end
+fn log_finish(prepared:u64,table0:u64,table1:u64) -> (u32) effects(trap) entry(start)
+block start(prepared:u64,table0:u64,table1:u64)
+  five:u64 = const() {"value":5}
+  mask5:u64 = const() {"value":31}
+  iv:u64 = int.shr.checked(prepared,five)
+  im:u64 = bit.and(prepared,mask5)
+  delta_raw:u64 = int.sub.wrap(table1,table0)
+  mask16:u64 = const() {"value":65535}
+  delta:u64 = bit.and(delta_raw,mask16)
+  mask23:u64 = const() {"value":8388607}
+  low:u64 = bit.and(iv,mask23)
+  product:u64 = int.mul.wrap(low,delta)
+  bits15:u64 = const() {"value":15}
+  interpolation:u64 = int.shr.checked(product,bits15)
+  bits24:u64 = const() {"value":24}
+  integral:u64 = int.shl.checked(im,bits24)
+  bits8:u64 = const() {"value":8}
+  table_scaled:u64 = int.shl.checked(table0,bits8)
+  sum:u64 = int.add.wrap(integral,table_scaled)
+  total:u64 = int.add.wrap(sum,interpolation)
+  result:u32 = int.cast(total) {"mode":"wrap"}
+  ret(result)
+end
+fn log_scale10(l2:u32) -> (u32) effects(trap) entry(start)
+block start(l2:u32)
+  logwide:u64 = int.cast(l2) {"mode":"wrap"}
+  coefficient:u64 = const() {"value":646456993}
+  prod:u64 = int.mul.wrap(logwide,coefficient)
+  shift:u64 = const() {"value":31}
+  q:u64 = int.shr.checked(prod,shift)
+  r:u32 = int.cast(q) {"mode":"wrap"}
+  ret(r)
+end
+fn native_linux_int_log_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  wanti:usize = const() {"value":8}
+  wanto:usize = const() {"value":24}
+  iok:bool = compare.eq(il,wanti)
+  ook:bool = compare.eq(ol,wanto)
+  both:bool = bool.and(iok,ook)
+  branch both parse(input,output) invalid()
+block parse(pi:readbuf,po:mutbuf)
+  prepared:u64 = call(pi) {"function":"log_input_prepare"}
+  sentinel:u64 = const() {"value":18446744073709551615}
+  good:bool = compare.ne(prepared,sentinel)
+  branch good evaluate(po,prepared) invalid()
+block evaluate(eo:mutbuf,ep:u64)
+  log2:u32 = call(ep) {"function":"log_compute"}
+  status:u64 = call(eo,ep,log2) {"function":"log_pair_store"}
+  ret(status)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn log_input_prepare(input:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf)
+  offset:u64 = const() {"value":0}
+  val:u64 = call(input,offset) {"function":"log_read"}
+  max:u64 = const() {"value":4294967295}
+  good:bool = compare.le(val,max)
+  branch good prepare(val) invalid()
+block prepare(v:u64)
+  v32:u32 = int.cast(v) {"mode":"wrap"}
+  p:u64 = call(v32) {"function":"log_prepare"}
+  ret(p)
+block invalid()
+  sentinel:u64 = const() {"value":18446744073709551615}
+  ret(sentinel)
+end
+fn log_pair_store(out:mutbuf,value:u64,l2:u32) -> (u64) effects(write,trap) entry(start)
+block start(out:mutbuf,value:u64,l2:u32)
+  l2wide:u64 = int.cast(l2) {"mode":"wrap"}
+  coefficient:u64 = const() {"value":646456993}
+  product:u64 = int.mul.wrap(l2wide,coefficient)
+  shift:u64 = const() {"value":31}
+  l10:u64 = int.shr.checked(product,shift)
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(value,zero)
+  two:u64 = const() {"value":2}
+  branch empty write(out,l2wide,l10,two) write(out,l2wide,l10,zero)
+block write(wo:mutbuf,w2:u64,w10:u64,warnings:u64)
+  o0:u64 = const() {"value":0}
+  o8:u64 = const() {"value":8}
+  o16:u64 = const() {"value":16}
+  x0:u32 = call(wo,o0,w2) {"function":"log_write"}
+  x1:u32 = call(wo,o8,w10) {"function":"log_write"}
+  x2:u32 = call(wo,o16,warnings) {"function":"log_write"}
+  ret(o0)
+end
+fn log_table(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  jump n_0_16(index)
+block n_0_16(i_0_16:u64)
+  threshold_0_16:u64 = const() {"value":128}
+  lt_0_16:bool = compare.lt(i_0_16,threshold_0_16)
+  branch lt_0_16 n_0_8(i_0_16) n_8_16(i_0_16)
+block n_0_8(i_0_8:u64)
+  threshold_0_8:u64 = const() {"value":64}
+  lt_0_8:bool = compare.lt(i_0_8,threshold_0_8)
+  branch lt_0_8 n_0_4(i_0_8) n_4_8(i_0_8)
+block n_0_4(i_0_4:u64)
+  p_0_4:u64 = call(i_0_4) {"function":"log_chunk_0"}
+  jump unpack(i_0_4,p_0_4)
+block n_4_8(i_4_8:u64)
+  p_4_8:u64 = call(i_4_8) {"function":"log_chunk_1"}
+  jump unpack(i_4_8,p_4_8)
+block n_8_16(i_8_16:u64)
+  threshold_8_16:u64 = const() {"value":192}
+  lt_8_16:bool = compare.lt(i_8_16,threshold_8_16)
+  branch lt_8_16 n_8_12(i_8_16) n_12_16(i_8_16)
+block n_8_12(i_8_12:u64)
+  p_8_12:u64 = call(i_8_12) {"function":"log_chunk_2"}
+  jump unpack(i_8_12,p_8_12)
+block n_12_16(i_12_16:u64)
+  p_12_16:u64 = call(i_12_16) {"function":"log_chunk_3"}
+  jump unpack(i_12_16,p_12_16)
+block unpack(ui:u64,up:u64)
+  fifteen:u64 = const() {"value":15}
+  lane:u64 = bit.and(ui,fifteen)
+  mask16:u64 = const() {"value":65535}
+  base:u64 = bit.and(up,mask16)
+  sixteen:u64 = const() {"value":16}
+  step_raw:u64 = int.shr.checked(up,sixteen)
+  mask9:u64 = const() {"value":511}
+  step:u64 = bit.and(step_raw,mask9)
+  linear:u64 = int.mul.wrap(step,lane)
+  twentyfive:u64 = const() {"value":25}
+  curve_raw:u64 = int.shr.checked(up,twentyfive)
+  mask6:u64 = const() {"value":63}
+  curve:u64 = bit.and(curve_raw,mask6)
+  one:u64 = const() {"value":1}
+  previous:u64 = int.sub.wrap(lane,one)
+  pair:u64 = int.mul.wrap(lane,previous)
+  term:u64 = int.mul.wrap(pair,curve)
+  six:u64 = const() {"value":6}
+  quadratic:u64 = int.shr.checked(term,six)
+  two:u64 = const() {"value":2}
+  shift0:u64 = int.mul.wrap(lane,two)
+  thirtyone:u64 = const() {"value":31}
+  shift:u64 = int.add.wrap(shift0,thirtyone)
+  residual_raw:u64 = int.shr.checked(up,shift)
+  mask2:u64 = const() {"value":3}
+  residual:u64 = bit.and(residual_raw,mask2)
+  sum:u64 = int.add.wrap(base,linear)
+  corrected:u64 = int.sub.wrap(sum,quadratic)
+  v:u64 = int.add.wrap(corrected,residual)
+  ret(v)
+end
+fn log_chunk_0(index:u64) -> (u64) effects() entry(start)
+block start(index:u64)
+  t0:u64 = const() {"value":16}
+  t1:u64 = const() {"value":32}
+  t2:u64 = const() {"value":48}
+  a:bool = compare.lt(index,t0)
+  b:bool = compare.lt(index,t1)
+  c:bool = compare.lt(index,t2)
+  p0:u64 = const() {"value":3086316676605542400}
+  p1:u64 = const() {"value":5371246289543173731}
+  p2:u64 = const() {"value":3123245595352312704}
+  p3:u64 = const() {"value":6148913922032680824}
+  x:u64 = select(a,p0,p1)
+  y:u64 = select(c,p2,p3)
+  r:u64 = select(b,x,y)
+  ret(r)
+end
+fn log_chunk_1(index:u64) -> (u64) effects() entry(start)
+block start(index:u64)
+  t0:u64 = const() {"value":80}
+  t1:u64 = const() {"value":96}
+  t2:u64 = const() {"value":112}
+  a:bool = compare.lt(index,t0)
+  b:bool = compare.lt(index,t1)
+  c:bool = compare.lt(index,t2)
+  p0:u64 = const() {"value":5368468888439181929}
+  p1:u64 = const() {"value":2210651530350}
+  p2:u64 = const() {"value":3073885563138110877}
+  p3:u64 = const() {"value":192892453706040840}
+  x:u64 = select(a,p0,p1)
+  y:u64 = select(c,p2,p3)
+  r:u64 = select(b,x,y)
+  ret(r)
+end
+fn log_chunk_2(index:u64) -> (u64) effects() entry(start)
+block start(index:u64)
+  t0:u64 = const() {"value":144}
+  t1:u64 = const() {"value":160}
+  t2:u64 = const() {"value":176}
+  a:bool = compare.lt(index,t0)
+  b:bool = compare.lt(index,t1)
+  c:bool = compare.lt(index,t2)
+  p0:u64 = const() {"value":39031207479383486}
+  p1:u64 = const() {"value":563511066141907}
+  p2:u64 = const() {"value":622097643004474191}
+  p3:u64 = const() {"value":204163134881710400}
+  x:u64 = select(a,p0,p1)
+  y:u64 = select(c,p2,p3)
+  r:u64 = select(b,x,y)
+  ret(r)
+end
+fn log_chunk_3(index:u64) -> (u64) effects() entry(start)
+block start(index:u64)
+  t0:u64 = const() {"value":208}
+  t1:u64 = const() {"value":224}
+  t2:u64 = const() {"value":240}
+  a:bool = compare.lt(index,t0)
+  b:bool = compare.lt(index,t1)
+  c:bool = compare.lt(index,t2)
+  p0:u64 = const() {"value":5368290767113801390}
+  p1:u64 = const() {"value":51040749630512036}
+  p2:u64 = const() {"value":3218009594245015592}
+  p3:u64 = const() {"value":780625993764107333}
+  x:u64 = select(a,p0,p1)
+  y:u64 = select(c,p2,p3)
+  r:u64 = select(b,x,y)
+  ret(r)
+end
+fn log_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn log_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end

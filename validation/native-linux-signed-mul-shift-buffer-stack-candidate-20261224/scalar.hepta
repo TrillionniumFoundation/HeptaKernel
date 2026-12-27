@@ -1,0 +1,43 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_mul_s64_u64_shr_scalar_v1)
+import native_linux_wide_product_low_v1(u64,u64,u64) -> (u64) effects()
+import native_linux_wide_product_high_v1(u64,u64,u64) -> (u64) effects(trap)
+fn native_linux_mul_s64_u64_shr_scalar_v1(a:i64,b:u64,s:u32) -> (u64) effects(trap) entry(start)
+block start(a:i64,b:u64,s:u32)
+  sixty3:i64 = const() {"value":63}
+  sign:i64 = int.shr.checked(a,sixty3)
+  mask:u64 = int.cast(sign) {"mode":"wrap"}
+  bits:u64 = int.cast(a) {"mode":"wrap"}
+  toggled:u64 = bit.xor(bits,mask)
+  mag:u64 = int.sub.wrap(toggled,mask)
+  z:u64 = const() {"value":0}
+  lo:u64 = call(mag,b,z) {"function":"native_linux_wide_product_low_v1"}
+  hi:u64 = call(mag,b,z) {"function":"native_linux_wide_product_high_v1"}
+  res:u64 = call(lo,hi,s) {"function":"wide_shift_parts"}
+  outbits:u64 = bit.xor(res,mask)
+  result:u64 = int.sub.wrap(outbits,mask)
+  ret(result)
+end
+fn wide_shift_parts(lo:u64,hi:u64,s:u32) -> (u64) effects(trap) entry(start)
+block start(lo:u64,hi:u64,s:u32)
+  shift:u64 = int.cast(s) {"mode":"wrap"}
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(shift,zero)
+  branch empty done(lo) select(lo,hi,shift)
+block select(sl:u64,sh:u64,ss:u64)
+  width:u64 = const() {"value":64}
+  narrow:bool = compare.lt(ss,width)
+  branch narrow combine(sl,sh,ss,width) upper(sh,ss,width)
+block combine(cl:u64,ch:u64,cs:u64,cw:u64)
+  from_low:u64 = int.shr.checked(cl,cs)
+  comp:u64 = int.sub.wrap(cw,cs)
+  from_hi:u64 = int.shl.checked(ch,comp)
+  combined:u64 = bit.or(from_low,from_hi)
+  ret(combined)
+block upper(uh:u64,us:u64,uw:u64)
+  off:u64 = int.sub.wrap(us,uw)
+  top:u64 = int.shr.checked(uh,off)
+  ret(top)
+block done(result:u64)
+  ret(result)
+end

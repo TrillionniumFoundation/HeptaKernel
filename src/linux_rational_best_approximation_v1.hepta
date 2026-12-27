@@ -1,0 +1,137 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_rational_best_approximation_v1)
+fn native_linux_rational_best_approximation_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  size32:usize = const() {"value":32}
+  size16:usize = const() {"value":16}
+  li:bool = compare.eq(il,size32)
+  lo:bool = compare.eq(ol,size16)
+  ok:bool = bool.and(li,lo)
+  branch ok parse(input,output) invalid()
+block parse(pi:readbuf,po:mutbuf)
+  p0:u64 = const() {"value":0}
+  p8:u64 = const() {"value":8}
+  p16:u64 = const() {"value":16}
+  p24:u64 = const() {"value":24}
+  n:u64 = call(pi,p0) {"function":"rat_read"}
+  d:u64 = call(pi,p8) {"function":"rat_read"}
+  maxn:u64 = call(pi,p16) {"function":"rat_read"}
+  maxd:u64 = call(pi,p24) {"function":"rat_read"}
+  one:u64 = const() {"value":1}
+  jump loop(po,n,d,maxn,maxd,p0,one,one,p0)
+block loop(lout:mutbuf,ln:u64,ld:u64,lmn:u64,lmd:u64,ln0:u64,ld0:u64,ln1:u64,ld1:u64)
+  zero:u64 = const() {"value":0}
+  end:bool = compare.eq(ld,zero)
+  branch end write(lout,ln1,ld1) term(lout,ln,ld,lmn,lmd,ln0,ld0,ln1,ld1)
+block term(tout:mutbuf,tn:u64,td:u64,tmn:u64,tmd:u64,tn0:u64,td0:u64,tn1:u64,td1:u64)
+  a:u64 = int.div.checked(tn,td)
+  product:u64 = int.mul.wrap(a,td)
+  rem:u64 = int.sub.wrap(tn,product)
+  axn1:u64 = int.mul.wrap(a,tn1)
+  axd1:u64 = int.mul.wrap(a,td1)
+  n2:u64 = int.add.wrap(tn0,axn1)
+  d2:u64 = int.add.wrap(td0,axd1)
+  exceed_n:bool = compare.lt(tmn,n2)
+  exceed_d:bool = compare.lt(tmd,d2)
+  exceed:bool = bool.or(exceed_n,exceed_d)
+  branch exceed limit_d(tout,td,rem,tmn,tmd,tn0,td0,tn1,td1,a) loop(tout,td,rem,tmn,tmd,tn1,td1,n2,d2)
+block limit_d(dout:mutbuf,ddp:u64,dd:u64,dmn:u64,dmd:u64,dn0:u64,dd0:u64,dn1:u64,dd1:u64,da:u64)
+  all:u64 = const() {"value":18446744073709551615}
+  dzero:u64 = const() {"value":0}
+  no_d1:bool = compare.eq(dd1,dzero)
+  branch no_d1 limit_n(dout,ddp,dd,dmn,dn0,dd0,dn1,dd1,da,all) calc_d(dout,ddp,dd,dmn,dmd,dn0,dd0,dn1,dd1,da)
+block calc_d(cout:mutbuf,cdp:u64,cd:u64,cmn:u64,cmd:u64,cn0:u64,cd0:u64,cn1:u64,cd1:u64,ca:u64)
+  spare_d:u64 = int.sub.wrap(cmd,cd0)
+  quotient_d:u64 = int.div.checked(spare_d,cd1)
+  jump limit_n(cout,cdp,cd,cmn,cn0,cd0,cn1,cd1,ca,quotient_d)
+block limit_n(nout:mutbuf,ndp:u64,nd:u64,nmn:u64,nn0:u64,nd0:u64,nn1:u64,nd1:u64,na:u64,nt:u64)
+  nzero:u64 = const() {"value":0}
+  no_n1:bool = compare.eq(nn1,nzero)
+  branch no_n1 choose(nout,ndp,nd,nn0,nd0,nn1,nd1,na,nt) calc_n(nout,ndp,nd,nmn,nn0,nd0,nn1,nd1,na,nt)
+block calc_n(kout:mutbuf,kdp:u64,kd:u64,kmn:u64,kn0:u64,kd0:u64,kn1:u64,kd1:u64,ka:u64,kt:u64)
+  spare_n:u64 = int.sub.wrap(kmn,kn0)
+  quotient_n:u64 = int.div.checked(spare_n,kn1)
+  use_n:bool = compare.lt(quotient_n,kt)
+  branch use_n choose(kout,kdp,kd,kn0,kd0,kn1,kd1,ka,quotient_n) choose(kout,kdp,kd,kn0,kd0,kn1,kd1,ka,kt)
+block choose(hout:mutbuf,hdp:u64,hd:u64,hn0:u64,hd0:u64,hn1:u64,hd1:u64,ha:u64,ht:u64)
+  hzero:u64 = const() {"value":0}
+  first:bool = compare.eq(hd1,hzero)
+  branch first semi(hout,hn0,hd0,hn1,hd1,ht) midpoint(hout,hdp,hd,hn0,hd0,hn1,hd1,ha,ht)
+block midpoint(mout:mutbuf,mdp:u64,md:u64,mn0:u64,md0:u64,mn1:u64,md1:u64,ma:u64,mt:u64)
+  two:u64 = const() {"value":2}
+  doubled:u64 = int.mul.wrap(mt,two)
+  greater:bool = compare.lt(ma,doubled)
+  equal:bool = compare.eq(doubled,ma)
+  branch greater semi(mout,mn0,md0,mn1,md1,mt) tie_or_previous(mout,mdp,md,mn0,md0,mn1,md1,mt,equal)
+block tie_or_previous(pout:mutbuf,pdp:u64,pd:u64,pn0:u64,pd0:u64,pn1:u64,pd1:u64,pt:u64,peq:bool)
+  branch peq tie(pout,pdp,pd,pn0,pd0,pn1,pd1,pt) write(pout,pn1,pd1)
+block tie(qout:mutbuf,qdp:u64,qd:u64,qn0:u64,qd0:u64,qn1:u64,qd1:u64,qt:u64)
+  left:u64 = int.mul.wrap(qd0,qdp)
+  right:u64 = int.mul.wrap(qd1,qd)
+  semi_closer:bool = compare.lt(right,left)
+  branch semi_closer semi(qout,qn0,qd0,qn1,qd1,qt) write(qout,qn1,qd1)
+block semi(sout:mutbuf,sn0:u64,sd0:u64,sn1:u64,sd1:u64,st:u64)
+  snprod:u64 = int.mul.wrap(sn1,st)
+  sdprod:u64 = int.mul.wrap(sd1,st)
+  bestn:u64 = int.add.wrap(sn0,snprod)
+  bestd:u64 = int.add.wrap(sd0,sdprod)
+  jump write(sout,bestn,bestd)
+block write(wout:mutbuf,wn:u64,wd:u64)
+  w0:u64 = const() {"value":0}
+  w8:u64 = const() {"value":8}
+  x0:u32 = call(wout,w0,wn) {"function":"rat_write"}
+  x1:u32 = call(wout,w8,wd) {"function":"rat_write"}
+  ret(w0)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn rat_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn rat_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end

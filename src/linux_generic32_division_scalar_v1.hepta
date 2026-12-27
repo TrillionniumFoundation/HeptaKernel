@@ -1,0 +1,115 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_generic32_div_s64_v1,native_linux_generic32_div_s64_rem_v1,native_linux_generic32_div64_s64_v1,native_linux_generic32_div64_s64_rem_v1,native_linux_generic32_div_s64_strict_ok_v1,native_linux_generic32_div64_s64_strict_ok_v1)
+import native_linux_div_u64_scalar_v1(u64,u32) -> (u64) effects(trap)
+import native_linux_div_u64_remainder_scalar_v1(u64,u32) -> (u32) effects(trap)
+import native_linux_div64_u64_scalar_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_div64_u64_remainder_scalar_v1(u64,u64) -> (u64) effects(trap)
+fn native_linux_generic32_div_s64_v1(n:i64,d:i32) -> (i64) effects(trap) entry(start)
+block start(n:i64,d:i32)
+  d64:i64 = int.cast(d) {"mode":"wrap"}
+  nmag:u64 = call(n) {"function":"generic32_abs_bits"}
+  dmag:u64 = call(d64) {"function":"generic32_abs_bits"}
+  dword:u32 = int.cast(dmag) {"mode":"wrap"}
+  result:u64 = call(nmag,dword) {"function":"native_linux_div_u64_scalar_v1"}
+  z:i64 = const() {"value":0}
+  ns:bool = compare.lt(n,z)
+  ds:bool = compare.lt(d64,z)
+  notns:bool = bool.not(ns)
+  notds:bool = bool.not(ds)
+  a:bool = bool.and(ns,notds)
+  b:bool = bool.and(notns,ds)
+  negative:bool = bool.or(a,b)
+  restored:u64 = call(result,negative) {"function":"generic32_restore"}
+  signed:i64 = int.cast(restored) {"mode":"wrap"}
+  ret(signed)
+end
+fn native_linux_generic32_div_s64_rem_v1(n:i64,d:i32) -> (i32) effects(trap) entry(start)
+block start(n:i64,d:i32)
+  d64:i64 = int.cast(d) {"mode":"wrap"}
+  nmag:u64 = call(n) {"function":"generic32_abs_bits"}
+  dmag:u64 = call(d64) {"function":"generic32_abs_bits"}
+  dword:u32 = int.cast(dmag) {"mode":"wrap"}
+  result:u32 = call(nmag,dword) {"function":"native_linux_div_u64_remainder_scalar_v1"}
+  bits:u64 = int.cast(result) {"mode":"wrap"}
+  z:i64 = const() {"value":0}
+  ns:bool = compare.lt(n,z)
+  restored:u64 = call(bits,ns) {"function":"generic32_restore"}
+  signed:i32 = int.cast(restored) {"mode":"wrap"}
+  ret(signed)
+end
+fn native_linux_generic32_div_s64_strict_ok_v1(n:i64,d:i32) -> (bool) effects() entry(start)
+block start(n:i64,d:i32)
+  nb:u64 = int.cast(n) {"mode":"wrap"}
+  db:u32 = int.cast(d) {"mode":"wrap"}
+  nmin:u64 = const() {"value":9223372036854775808}
+  dmin:u32 = const() {"value":2147483648}
+  zero:u32 = const() {"value":0}
+  nbad:bool = compare.eq(nb,nmin)
+  dbad:bool = compare.eq(db,dmin)
+  dz:bool = compare.eq(db,zero)
+  bad:bool = bool.or(nbad,dbad)
+  allbad:bool = bool.or(bad,dz)
+  ok:bool = bool.not(allbad)
+  ret(ok)
+end
+fn native_linux_generic32_div64_s64_v1(n:i64,d:i64) -> (i64) effects(trap) entry(start)
+block start(n:i64,d:i64)
+  nmag:u64 = call(n) {"function":"generic32_abs_bits"}
+  dmag:u64 = call(d) {"function":"generic32_abs_bits"}
+  result:u64 = call(nmag,dmag) {"function":"native_linux_div64_u64_scalar_v1"}
+  z:i64 = const() {"value":0}
+  ns:bool = compare.lt(n,z)
+  ds:bool = compare.lt(d,z)
+  notns:bool = bool.not(ns)
+  notds:bool = bool.not(ds)
+  a:bool = bool.and(ns,notds)
+  b:bool = bool.and(notns,ds)
+  negative:bool = bool.or(a,b)
+  restored:u64 = call(result,negative) {"function":"generic32_restore"}
+  signed:i64 = int.cast(restored) {"mode":"wrap"}
+  ret(signed)
+end
+fn native_linux_generic32_div64_s64_rem_v1(n:i64,d:i64) -> (i64) effects(trap) entry(start)
+block start(n:i64,d:i64)
+  nmag:u64 = call(n) {"function":"generic32_abs_bits"}
+  dmag:u64 = call(d) {"function":"generic32_abs_bits"}
+  result:u64 = call(nmag,dmag) {"function":"native_linux_div64_u64_remainder_scalar_v1"}
+  z:i64 = const() {"value":0}
+  ns:bool = compare.lt(n,z)
+  restored:u64 = call(result,ns) {"function":"generic32_restore"}
+  signed:i64 = int.cast(restored) {"mode":"wrap"}
+  ret(signed)
+end
+fn native_linux_generic32_div64_s64_strict_ok_v1(n:i64,d:i64) -> (bool) effects() entry(start)
+block start(n:i64,d:i64)
+  nb:u64 = int.cast(n) {"mode":"wrap"}
+  db:u64 = int.cast(d) {"mode":"wrap"}
+  nmin:u64 = const() {"value":9223372036854775808}
+  dmin:u64 = const() {"value":9223372036854775808}
+  zero:u64 = const() {"value":0}
+  nbad:bool = compare.eq(nb,nmin)
+  dbad:bool = compare.eq(db,dmin)
+  dz:bool = compare.eq(db,zero)
+  bad:bool = bool.or(nbad,dbad)
+  allbad:bool = bool.or(bad,dz)
+  ok:bool = bool.not(allbad)
+  ret(ok)
+end
+fn generic32_abs_bits(v:i64) -> (u64) effects() entry(start)
+block start(v:i64)
+  bits:u64 = int.cast(v) {"mode":"wrap"}
+  z:i64 = const() {"value":0}
+  neg:bool = compare.lt(v,z)
+  out:u64 = call(bits,neg) {"function":"generic32_restore"}
+  ret(out)
+end
+fn generic32_restore(bits:u64,negative:bool) -> (u64) effects() entry(start)
+block start(bits:u64,negative:bool)
+  branch negative negate(bits) positive(bits)
+block negate(nb:u64)
+  z:u64 = const() {"value":0}
+  r:u64 = int.sub.wrap(z,nb)
+  ret(r)
+block positive(pb:u64)
+  ret(pb)
+end

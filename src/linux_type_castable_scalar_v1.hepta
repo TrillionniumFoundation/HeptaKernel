@@ -1,0 +1,63 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_overflows_type_projection_v1,native_linux_castable_type_projection_v1)
+import native_linux_type_overflows_value_v1(u64,u64,u64) -> (u64) effects(trap)
+fn native_linux_overflows_type_projection_v1(mode:u64,src:u64,dst:u64,bits:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,src:u64,dst:u64,bits:u64)
+  one:u64 = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  mok:bool = compare.le(mode,one)
+  sok:bool = compare.le(src,eight)
+  dok:bool = compare.le(dst,eight)
+  ms:bool = bool.and(mok,sok)
+  good:bool = bool.and(ms,dok)
+  branch good boolcheck(src,dst,bits) invalid()
+block boolcheck(bs:u64,bd:u64,bv:u64)
+  eight2:u64 = const() {"value":8}
+  boolean:bool = compare.eq(bd,eight2)
+  branch boolean unsupported() compute(bs,bd,bv)
+block unsupported()
+  three:u64 = const() {"value":3}
+  ret(three)
+block compute(cs:u64,cd:u64,cv:u64)
+  result:u64 = call(cv,cs,cd) {"function":"native_linux_type_overflows_value_v1"}
+  ret(result)
+block invalid()
+  two:u64 = const() {"value":2}
+  ret(two)
+end
+fn native_linux_castable_type_projection_v1(mode:u64,src:u64,dst:u64,bits:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,src:u64,dst:u64,bits:u64)
+  one:u64 = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  mok:bool = compare.le(mode,one)
+  sok:bool = compare.le(src,eight)
+  dok:bool = compare.le(dst,eight)
+  ms:bool = bool.and(mok,sok)
+  good:bool = bool.and(ms,dok)
+  branch good choose(mode,src,dst,bits) invalid()
+block choose(cm:u64,cs:u64,cd:u64,cv:u64)
+  literal_one:u64 = const() {"value":1}
+  literal:bool = compare.eq(cm,literal_one)
+  branch literal valuefit(cs,cd,cv) variable(cs,cd)
+block valuefit(vs:u64,vd:u64,vb:u64)
+  overflow:u64 = call(vb,vs,vd) {"function":"native_linux_type_overflows_value_v1"}
+  invalid_code:u64 = const() {"value":2}
+  bad:bool = compare.eq(overflow,invalid_code)
+  branch bad invalid() invert(overflow)
+block invert(iv:u64)
+  zero:u64 = const() {"value":0}
+  goodfit:bool = compare.eq(iv,zero)
+  branch goodfit yes() no()
+block variable(us:u64,ud:u64)
+  same:bool = compare.eq(us,ud)
+  branch same yes() no()
+block yes()
+  y:u64 = const() {"value":1}
+  ret(y)
+block no()
+  n:u64 = const() {"value":0}
+  ret(n)
+block invalid()
+  two:u64 = const() {"value":2}
+  ret(two)
+end

@@ -1,0 +1,210 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_math64_round_values_v1)
+import native_linux_div_u64_scalar_v1(u64,u32) -> (u64) effects(trap)
+import native_linux_div64_u64_scalar_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_div_s64_scalar_v1(i64,i32) -> (i64) effects(trap)
+import native_linux_mul_u64_add_u64_div_u64_generic_scalar_v1(u64,u64,u64,u64) -> (u64) effects(trap)
+import native_linux_mul_u64_add_u64_div_u64_fit_scalar_v1(u64,u64,u64,u64) -> (bool) effects(trap)
+fn native_linux_math64_round_values_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  wanti:usize = const() {"value":32}
+  wanto:usize = const() {"value":16}
+  iok:bool = compare.eq(il,wanti)
+  ook:bool = compare.eq(ol,wanto)
+  both:bool = bool.and(iok,ook)
+  branch both parse(input,output) invalid()
+block parse(pi:readbuf,po:mutbuf)
+  p0:u64 = const() {"value":0}
+  p8:u64 = const() {"value":8}
+  p16:u64 = const() {"value":16}
+  p24:u64 = const() {"value":24}
+  mode:u64 = call(pi,p0) {"function":"round_read"}
+  a:u64 = call(pi,p8) {"function":"round_read"}
+  b:u64 = call(pi,p16) {"function":"round_read"}
+  d:u64 = call(pi,p24) {"function":"round_read"}
+  maxmode:u64 = const() {"value":8}
+  known:bool = compare.le(mode,maxmode)
+  nz:bool = compare.ne(d,p0)
+  good:bool = bool.and(known,nz)
+  branch good split(po,mode,a,b,d) invalid()
+block split(abo:mutbuf,ak:u64,aa:u64,ab:u64,ad:u64)
+  seven:u64 = const() {"value":7}
+  wide:bool = compare.le(seven,ak)
+  branch wide wide_check(abo,ak,aa,ab,ad) reserved(abo,ak,aa,ab,ad)
+block reserved(ro:mutbuf,rk:u64,ra:u64,rb:u64,rd:u64)
+  rz:u64 = const() {"value":0}
+  bzero:bool = compare.eq(rb,rz)
+  branch bzero other(ro,rk,ra,rd) invalid()
+block other(oo:mutbuf,ok:u64,on:u64,od:u64)
+  five:u64 = const() {"value":5}
+  signed:bool = compare.le(five,ok)
+  branch signed signed_input(oo,ok,on,od) unsigned_input(oo,ok,on,od)
+block unsigned_input(uo:mutbuf,uk:u64,un:u64,ud:u64)
+  zero:u64 = const() {"value":0}
+  two:u64 = const() {"value":2}
+  wide0:bool = compare.eq(uk,zero)
+  wide2:bool = compare.eq(uk,two)
+  full:bool = bool.or(wide0,wide2)
+  branch full unsigned_round(uo,uk,un,ud,full) unsigned_width(uo,uk,un,ud)
+block unsigned_width(wo:mutbuf,wk:u64,wn:u64,wd:u64)
+  max:u64 = const() {"value":4294967295}
+  fits:bool = compare.le(wd,max)
+  branch fits unsigned_narrow(wo,wk,wn,wd) invalid()
+block unsigned_narrow(no:mutbuf,nk:u64,nn:u64,nd:u64)
+  iswide:bool = const() {"value":false}
+  jump unsigned_round(no,nk,nn,nd,iswide)
+block unsigned_round(qo:mutbuf,qk:u64,qn:u64,qd:u64,qwide:bool)
+  twoq:u64 = const() {"value":2}
+  threeq:u64 = const() {"value":3}
+  c2:bool = compare.eq(qk,twoq)
+  c3:bool = compare.eq(qk,threeq)
+  closest:bool = bool.or(c2,c3)
+  branch closest unsigned_half(qo,qk,qn,qd,qwide) unsigned_up(qo,qk,qn,qd,qwide)
+block unsigned_half(ho:mutbuf,hk:u64,hn:u64,hd:u64,hw:bool)
+  oneh:u64 = const() {"value":1}
+  half:u64 = int.shr.checked(hd,oneh)
+  rounded:u64 = int.add.wrap(hn,half)
+  jump unsigned_divide(ho,hk,rounded,hd,hw)
+block unsigned_up(fo:mutbuf,fk:u64,fn:u64,fd:u64,fw:bool)
+  onef:u64 = const() {"value":1}
+  adjust:u64 = int.sub.wrap(fd,onef)
+  adjusted:u64 = int.add.wrap(fn,adjust)
+  jump unsigned_divide(fo,fk,adjusted,fd,fw)
+block unsigned_divide(xo:mutbuf,xk:u64,xn:u64,xd:u64,xwide:bool)
+  branch xwide full_div(xo,xn,xd) small_div(xo,xk,xn,xd)
+block full_div(go:mutbuf,gn:u64,gd:u64)
+  quotient:u64 = call(gn,gd) {"function":"native_linux_div64_u64_scalar_v1"}
+  jump success(go,quotient)
+block small_div(so:mutbuf,sk:u64,sn:u64,sd:u64)
+  d32:u32 = int.cast(sd) {"mode":"wrap"}
+  smallq:u64 = call(sn,d32) {"function":"native_linux_div_u64_scalar_v1"}
+  four:u64 = const() {"value":4}
+  roundup:bool = compare.eq(sk,four)
+  branch roundup roundup_mul(so,smallq,sd) success(so,smallq)
+block roundup_mul(mo:mutbuf,mq:u64,md:u64)
+  rounded_up:u64 = int.mul.wrap(mq,md)
+  jump success(mo,rounded_up)
+block signed_input(io:mutbuf,ik:u64,in:u64,id:u64)
+  sx:i64 = int.cast(in) {"mode":"wrap"}
+  dwide:i64 = int.cast(id) {"mode":"wrap"}
+  di:i32 = int.cast(dwide) {"mode":"wrap"}
+  back:i64 = int.cast(di) {"mode":"wrap"}
+  dwok:bool = compare.eq(dwide,back)
+  branch dwok signed_delta(io,ik,sx,di,dwide) invalid()
+block signed_delta(eo:mutbuf,ek:u64,ex:i64,ed:i32,edw:i64)
+  z:i64 = const() {"value":0}
+  twoi:i64 = const() {"value":2}
+  halfi:i64 = int.div.checked(edw,twoi)
+  xpositive:bool = compare.lt(z,ex)
+  dpositive:bool = compare.lt(z,edw)
+  same:bool = compare.eq(xpositive,dpositive)
+  neg_half:i64 = int.sub.wrap(z,halfi)
+  branch same signed_adjust(eo,ek,ex,ed,halfi) signed_adjust(eo,ek,ex,ed,neg_half)
+block signed_adjust(ta:mutbuf,tk:u64,tx:i64,td:i32,delta:i64)
+  sum:i64 = int.add.wrap(tx,delta)
+  iz:i64 = const() {"value":0}
+  positive:bool = compare.lt(iz,delta)
+  branch positive signed_pos(ta,tk,tx,td,sum) signed_nonpos(ta,tk,tx,td,sum)
+block signed_pos(vpo:mutbuf,vpk:u64,vpx:i64,vpd:i32,vps:i64)
+  pos_ok:bool = compare.le(vpx,vps)
+  jump signed_domain(vpo,vpk,vpd,vps,pos_ok)
+block signed_nonpos(vno:mutbuf,vnk:u64,vnx:i64,vnd:i32,vns:i64)
+  nonpos_ok:bool = compare.le(vns,vnx)
+  jump signed_domain(vno,vnk,vnd,vns,nonpos_ok)
+block signed_domain(yo:mutbuf,yk:u64,yd:i32,ys:i64,yok:bool)
+  strictmode:u64 = const() {"value":5}
+  strict:bool = compare.eq(yk,strictmode)
+  overflowed:bool = bool.not(yok)
+  strictbad:bool = bool.and(strict,overflowed)
+  branch strictbad invalid() signed_div_guard(yo,yd,ys)
+block signed_div_guard(bo:mutbuf,bd:i32,bs:i64)
+  minbits:u64 = const() {"value":9223372036854775808}
+  min:i64 = int.cast(minbits) {"mode":"wrap"}
+  minu:bool = compare.eq(bs,min)
+  negword:u32 = const() {"value":4294967295}
+  negone:i32 = int.cast(negword) {"mode":"wrap"}
+  negdiv:bool = compare.eq(bd,negone)
+  ub:bool = bool.and(minu,negdiv)
+  branch ub invalid() signed_div(bo,bd,bs)
+block signed_div(lo:mutbuf,ld:i32,ls:i64)
+  result_i:i64 = call(ls,ld) {"function":"native_linux_div_s64_scalar_v1"}
+  result_u:u64 = int.cast(result_i) {"mode":"wrap"}
+  jump success(lo,result_u)
+block wide_check(vo:mutbuf,vk:u64,va:u64,vb:u64,vd:u64)
+  onev:u64 = const() {"value":1}
+  addend:u64 = int.sub.wrap(vd,onev)
+  representable:bool = call(va,vb,addend,vd) {"function":"native_linux_mul_u64_add_u64_div_u64_fit_scalar_v1"}
+  branch representable wide_fit(vo,va,vb,addend,vd) wide_overflow(vo,vk,va,vb,addend,vd)
+block wide_fit(zo:mutbuf,za:u64,zb:u64,zc:u64,zd:u64)
+  zq:u64 = call(za,zb,zc,zd) {"function":"native_linux_mul_u64_add_u64_div_u64_generic_scalar_v1"}
+  jump success(zo,zq)
+block wide_overflow(jo:mutbuf,jk:u64,ja:u64,jb:u64,jc:u64,jd:u64)
+  sevenj:u64 = const() {"value":7}
+  generic:bool = compare.eq(jk,sevenj)
+  branch generic wide_generic(jo,ja,jb,jc,jd) invalid()
+block wide_generic(ko2:mutbuf,ka2:u64,kb2:u64,kc2:u64,kd2:u64)
+  sat:u64 = call(ka2,kb2,kc2,kd2) {"function":"native_linux_mul_u64_add_u64_div_u64_generic_scalar_v1"}
+  flag:u64 = const() {"value":1}
+  jump write(ko2,sat,flag)
+block success(so2:mutbuf,sv:u64)
+  zflag:u64 = const() {"value":0}
+  jump write(so2,sv,zflag)
+block write(out:mutbuf,value:u64,statusflag:u64)
+  o0:u64 = const() {"value":0}
+  o8:u64 = const() {"value":8}
+  w0:u32 = call(out,o0,value) {"function":"round_write"}
+  w1:u32 = call(out,o8,statusflag) {"function":"round_write"}
+  ret(o0)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn round_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn round_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end

@@ -1,0 +1,16 @@
+{
+  "schema":"heptakernel.native-linux-reciprocal-div-v1",
+  "provider":"src/linux_reciprocal_div_scalar_v1.hepta",
+  "adapter":"src/linux_reciprocal_div_values_v1.hepta",
+  "source_lock":"compatibility/native-linux-reciprocal-div-v1-linux-source-lock.json",
+  "target":"x86_64 ordinary SysV LP64",
+  "provider_exports":[
+    {"symbol":"native_linux_reciprocal_value_packed_v1","arguments":["u32 divisor"],"returns":"u64 packed m bits 0..31, sh1 bits 32..39, sh2 bits 40..47; higher bits zero","precondition":"nonzero divisor"},
+    {"symbol":"native_linux_reciprocal_divide_scalar_v1","arguments":["u32 dividend","u32 multiplier","u8 sh1","u8 sh2"],"returns":"u32 quotient-like value","precondition":"sh1 and sh2 <=31; arbitrary multiplier is allowed but actual quotient identity requires generated reciprocal"}
+  ],
+  "scalar_effects":["trap"],
+  "buffer":{"symbol":"native_linux_reciprocal_div_values_v1","input_bytes":40,"input_layout":"five little endian u64: kind, dividend, divisor or multiplier, sh1, sh2. Kind0 generates reciprocal from nonzero u32 divisor, reserved shifts 0; kind1 uses arbitrary u32 multiplier and shifts<=31. Dividend u32 in both modes.","output_bytes":32,"output_layout":"four little endian u64: multiplier, sh1, sh2, value","returns":{"0":"success","18446744073709551594":"EINVAL; invalid encoding or original undefined domain, output unchanged"}},
+  "host_contract":"valid non-overlapping accessible buffers",
+  "advanced_reciprocal_value_adv_or_jit":false,
+  "production_integration":false
+}

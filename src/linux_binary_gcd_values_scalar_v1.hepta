@@ -1,0 +1,52 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_binary_gcd32_value_v1,native_linux_binary_gcd64_value_v1)
+import native_linux_ffs64_nonzero_v1(u64) -> (u64) effects(trap)
+fn native_linux_binary_gcd32_value_v1(a:u64,b:u64) -> (u64) effects(trap) entry(start)
+block start(a:u64,b:u64)
+  mask:u64 = const() {"value":4294967295}
+  x:u64 = bit.and(a,mask)
+  y:u64 = bit.and(b,mask)
+  r:u64 = call(x,y) {"function":"native_linux_binary_gcd64_value_v1"}
+  ret(r)
+end
+fn native_linux_binary_gcd64_value_v1(a:u64,b:u64) -> (u64) effects(trap) entry(start)
+block start(a:u64,b:u64)
+  both:u64 = bit.or(a,b)
+  z:u64 = const() {"value":0}
+  az:bool = compare.eq(a,z)
+  bz:bool = compare.eq(b,z)
+  either:bool = bool.or(az,bz)
+  branch either done(both) normalize_b(a,b,both)
+block normalize_b(na:u64,nb:u64,nr:u64)
+  b_shift:u64 = call(nb) {"function":"native_linux_ffs64_nonzero_v1"}
+  odd_b:u64 = int.shr.checked(nb,b_shift)
+  one:u64 = const() {"value":1}
+  b_one:bool = compare.eq(odd_b,one)
+  branch b_one lowbit(nr) loop(na,odd_b,nr)
+block loop(la:u64,lb:u64,lr:u64)
+  a_shift:u64 = call(la) {"function":"native_linux_ffs64_nonzero_v1"}
+  odd_a:u64 = int.shr.checked(la,a_shift)
+  l_one:u64 = const() {"value":1}
+  a_one:bool = compare.eq(odd_a,l_one)
+  branch a_one lowbit(lr) equal(odd_a,lb,lr)
+block equal(ea:u64,eb:u64,er:u64)
+  same:bool = compare.eq(ea,eb)
+  branch same finish(ea,er) order(ea,eb,er)
+block finish(fa:u64,fr:u64)
+  r_shift:u64 = call(fr) {"function":"native_linux_ffs64_nonzero_v1"}
+  scaled:u64 = int.shl.checked(fa,r_shift)
+  ret(scaled)
+block order(oa:u64,ob:u64,orr:u64)
+  less:bool = compare.lt(oa,ob)
+  branch less subtract(ob,oa,orr) subtract(oa,ob,orr)
+block subtract(sa:u64,sb:u64,sr:u64)
+  difference:u64 = int.sub.wrap(sa,sb)
+  jump loop(difference,sb,sr)
+block lowbit(lrword:u64)
+  lz:u64 = const() {"value":0}
+  neg:u64 = int.sub.wrap(lz,lrword)
+  low:u64 = bit.and(lrword,neg)
+  ret(low)
+block done(dr:u64)
+  ret(dr)
+end

@@ -1,0 +1,220 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_intlog2_scalar_v1)
+fn native_linux_intlog2_scalar_v1(value:u32) -> (u32) effects(trap) entry(start)
+block start(value:u32)
+  prepared:u64 = call(value) {"function":"log_prepare"}
+  r:u32 = call(prepared) {"function":"log_compute"}
+  ret(r)
+end
+fn log_prepare(value:u32) -> (u64) effects(trap) entry(start)
+block start(value:u32)
+  w:u64 = int.cast(value) {"mode":"wrap"}
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(w,zero)
+  branch empty zero_result() normalize(w)
+block zero_result()
+  zr:u64 = const() {"value":0}
+  ret(zr)
+block normalize(v:u64)
+  nz:u64 = const() {"value":0}
+  threshold16:u64 = const() {"value":65536}
+  below16:bool = compare.lt(v,threshold16)
+  bits16:u64 = const() {"value":16}
+  take16:u64 = select(below16,bits16,nz)
+  normalized16:u64 = int.shl.checked(v,take16)
+  count16:u64 = int.add.wrap(nz,take16)
+  threshold8:u64 = const() {"value":16777216}
+  below8:bool = compare.lt(normalized16,threshold8)
+  bits8:u64 = const() {"value":8}
+  take8:u64 = select(below8,bits8,nz)
+  normalized8:u64 = int.shl.checked(normalized16,take8)
+  count8:u64 = int.add.wrap(count16,take8)
+  threshold4:u64 = const() {"value":268435456}
+  below4:bool = compare.lt(normalized8,threshold4)
+  bits4:u64 = const() {"value":4}
+  take4:u64 = select(below4,bits4,nz)
+  normalized4:u64 = int.shl.checked(normalized8,take4)
+  count4:u64 = int.add.wrap(count8,take4)
+  threshold2:u64 = const() {"value":1073741824}
+  below2:bool = compare.lt(normalized4,threshold2)
+  bits2:u64 = const() {"value":2}
+  take2:u64 = select(below2,bits2,nz)
+  normalized2:u64 = int.shl.checked(normalized4,take2)
+  count2:u64 = int.add.wrap(count4,take2)
+  threshold1:u64 = const() {"value":2147483648}
+  below1:bool = compare.lt(normalized2,threshold1)
+  bits1:u64 = const() {"value":1}
+  take1:u64 = select(below1,bits1,nz)
+  normalized1:u64 = int.shl.checked(normalized2,take1)
+  count1:u64 = int.add.wrap(count2,take1)
+  maxmsb:u64 = const() {"value":31}
+  msb:u64 = int.sub.wrap(maxmsb,count1)
+  five:u64 = const() {"value":5}
+  high:u64 = int.shl.checked(normalized1,five)
+  packed:u64 = bit.or(high,msb)
+  ret(packed)
+end
+fn log_compute(prepared:u64) -> (u32) effects(trap) entry(start)
+block start(prepared:u64)
+  bits28:u64 = const() {"value":28}
+  high:u64 = int.shr.checked(prepared,bits28)
+  mask8:u64 = const() {"value":255}
+  idx:u64 = bit.and(high,mask8)
+  table0:u64 = call(idx) {"function":"log_table"}
+  one_i:u64 = const() {"value":1}
+  next_raw:u64 = int.add.wrap(idx,one_i)
+  next_idx:u64 = bit.and(next_raw,mask8)
+  table1:u64 = call(next_idx) {"function":"log_table"}
+  r:u32 = call(prepared,table0,table1) {"function":"log_finish"}
+  ret(r)
+end
+fn log_finish(prepared:u64,table0:u64,table1:u64) -> (u32) effects(trap) entry(start)
+block start(prepared:u64,table0:u64,table1:u64)
+  five:u64 = const() {"value":5}
+  mask5:u64 = const() {"value":31}
+  iv:u64 = int.shr.checked(prepared,five)
+  im:u64 = bit.and(prepared,mask5)
+  delta_raw:u64 = int.sub.wrap(table1,table0)
+  mask16:u64 = const() {"value":65535}
+  delta:u64 = bit.and(delta_raw,mask16)
+  mask23:u64 = const() {"value":8388607}
+  low:u64 = bit.and(iv,mask23)
+  product:u64 = int.mul.wrap(low,delta)
+  bits15:u64 = const() {"value":15}
+  interpolation:u64 = int.shr.checked(product,bits15)
+  bits24:u64 = const() {"value":24}
+  integral:u64 = int.shl.checked(im,bits24)
+  bits8:u64 = const() {"value":8}
+  table_scaled:u64 = int.shl.checked(table0,bits8)
+  sum:u64 = int.add.wrap(integral,table_scaled)
+  total:u64 = int.add.wrap(sum,interpolation)
+  result:u32 = int.cast(total) {"mode":"wrap"}
+  ret(result)
+end
+fn log_table(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  jump n_0_16(index)
+block n_0_16(i_0_16:u64)
+  threshold_0_16:u64 = const() {"value":128}
+  lt_0_16:bool = compare.lt(i_0_16,threshold_0_16)
+  branch lt_0_16 n_0_8(i_0_16) n_8_16(i_0_16)
+block n_0_8(i_0_8:u64)
+  threshold_0_8:u64 = const() {"value":64}
+  lt_0_8:bool = compare.lt(i_0_8,threshold_0_8)
+  branch lt_0_8 n_0_4(i_0_8) n_4_8(i_0_8)
+block n_0_4(i_0_4:u64)
+  p_0_4:u64 = call(i_0_4) {"function":"log_chunk_0"}
+  jump unpack(i_0_4,p_0_4)
+block n_4_8(i_4_8:u64)
+  p_4_8:u64 = call(i_4_8) {"function":"log_chunk_1"}
+  jump unpack(i_4_8,p_4_8)
+block n_8_16(i_8_16:u64)
+  threshold_8_16:u64 = const() {"value":192}
+  lt_8_16:bool = compare.lt(i_8_16,threshold_8_16)
+  branch lt_8_16 n_8_12(i_8_16) n_12_16(i_8_16)
+block n_8_12(i_8_12:u64)
+  p_8_12:u64 = call(i_8_12) {"function":"log_chunk_2"}
+  jump unpack(i_8_12,p_8_12)
+block n_12_16(i_12_16:u64)
+  p_12_16:u64 = call(i_12_16) {"function":"log_chunk_3"}
+  jump unpack(i_12_16,p_12_16)
+block unpack(ui:u64,up:u64)
+  fifteen:u64 = const() {"value":15}
+  lane:u64 = bit.and(ui,fifteen)
+  mask16:u64 = const() {"value":65535}
+  base:u64 = bit.and(up,mask16)
+  sixteen:u64 = const() {"value":16}
+  step_raw:u64 = int.shr.checked(up,sixteen)
+  mask9:u64 = const() {"value":511}
+  step:u64 = bit.and(step_raw,mask9)
+  linear:u64 = int.mul.wrap(step,lane)
+  twentyfive:u64 = const() {"value":25}
+  curve_raw:u64 = int.shr.checked(up,twentyfive)
+  mask6:u64 = const() {"value":63}
+  curve:u64 = bit.and(curve_raw,mask6)
+  one:u64 = const() {"value":1}
+  previous:u64 = int.sub.wrap(lane,one)
+  pair:u64 = int.mul.wrap(lane,previous)
+  term:u64 = int.mul.wrap(pair,curve)
+  six:u64 = const() {"value":6}
+  quadratic:u64 = int.shr.checked(term,six)
+  two:u64 = const() {"value":2}
+  shift0:u64 = int.mul.wrap(lane,two)
+  thirtyone:u64 = const() {"value":31}
+  shift:u64 = int.add.wrap(shift0,thirtyone)
+  residual_raw:u64 = int.shr.checked(up,shift)
+  mask2:u64 = const() {"value":3}
+  residual:u64 = bit.and(residual_raw,mask2)
+  sum:u64 = int.add.wrap(base,linear)
+  corrected:u64 = int.sub.wrap(sum,quadratic)
+  v:u64 = int.add.wrap(corrected,residual)
+  ret(v)
+end
+fn log_chunk_0(index:u64) -> (u64) effects() entry(start)
+block start(index:u64)
+  t0:u64 = const() {"value":16}
+  t1:u64 = const() {"value":32}
+  t2:u64 = const() {"value":48}
+  a:bool = compare.lt(index,t0)
+  b:bool = compare.lt(index,t1)
+  c:bool = compare.lt(index,t2)
+  p0:u64 = const() {"value":3086316676605542400}
+  p1:u64 = const() {"value":5371246289543173731}
+  p2:u64 = const() {"value":3123245595352312704}
+  p3:u64 = const() {"value":6148913922032680824}
+  x:u64 = select(a,p0,p1)
+  y:u64 = select(c,p2,p3)
+  r:u64 = select(b,x,y)
+  ret(r)
+end
+fn log_chunk_1(index:u64) -> (u64) effects() entry(start)
+block start(index:u64)
+  t0:u64 = const() {"value":80}
+  t1:u64 = const() {"value":96}
+  t2:u64 = const() {"value":112}
+  a:bool = compare.lt(index,t0)
+  b:bool = compare.lt(index,t1)
+  c:bool = compare.lt(index,t2)
+  p0:u64 = const() {"value":5368468888439181929}
+  p1:u64 = const() {"value":2210651530350}
+  p2:u64 = const() {"value":3073885563138110877}
+  p3:u64 = const() {"value":192892453706040840}
+  x:u64 = select(a,p0,p1)
+  y:u64 = select(c,p2,p3)
+  r:u64 = select(b,x,y)
+  ret(r)
+end
+fn log_chunk_2(index:u64) -> (u64) effects() entry(start)
+block start(index:u64)
+  t0:u64 = const() {"value":144}
+  t1:u64 = const() {"value":160}
+  t2:u64 = const() {"value":176}
+  a:bool = compare.lt(index,t0)
+  b:bool = compare.lt(index,t1)
+  c:bool = compare.lt(index,t2)
+  p0:u64 = const() {"value":39031207479383486}
+  p1:u64 = const() {"value":563511066141907}
+  p2:u64 = const() {"value":622097643004474191}
+  p3:u64 = const() {"value":204163134881710400}
+  x:u64 = select(a,p0,p1)
+  y:u64 = select(c,p2,p3)
+  r:u64 = select(b,x,y)
+  ret(r)
+end
+fn log_chunk_3(index:u64) -> (u64) effects() entry(start)
+block start(index:u64)
+  t0:u64 = const() {"value":208}
+  t1:u64 = const() {"value":224}
+  t2:u64 = const() {"value":240}
+  a:bool = compare.lt(index,t0)
+  b:bool = compare.lt(index,t1)
+  c:bool = compare.lt(index,t2)
+  p0:u64 = const() {"value":5368290767113801390}
+  p1:u64 = const() {"value":51040749630512036}
+  p2:u64 = const() {"value":3218009594245015592}
+  p3:u64 = const() {"value":780625993764107333}
+  x:u64 = select(a,p0,p1)
+  y:u64 = select(c,p2,p3)
+  r:u64 = select(b,x,y)
+  ret(r)
+end

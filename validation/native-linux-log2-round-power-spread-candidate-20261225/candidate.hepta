@@ -1,0 +1,142 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_ilog2_u32_fallback_v1,native_linux_ilog2_u64_fallback_v1,native_linux_ilog2_literal_value_v1,native_linux_is_power_of_2_v1,native_linux_roundup_pow2_value_v1,native_linux_rounddown_pow2_value_v1,native_linux_order_base_2_v1,native_linux_bits_per_v1,native_linux_max_pow2_factor_u32_v1)
+import native_linux_fls32_v1(u64) -> (u64) effects(trap)
+import native_linux_fls64_v1(u64) -> (u64) effects(trap)
+fn native_linux_ilog2_u32_fallback_v1(n:u32) -> (i32) effects(trap) entry(start)
+block start(n:u32)
+  wide:u64 = int.cast(n) {"mode":"wrap"}
+  loc:u64 = call(wide) {"function":"native_linux_fls32_v1"}
+  loc32:i32 = int.cast(loc) {"mode":"wrap"}
+  one:i32 = const() {"value":1}
+  r:i32 = int.sub.wrap(loc32,one)
+  ret(r)
+end
+fn native_linux_ilog2_u64_fallback_v1(n:u64) -> (i32) effects(trap) entry(start)
+block start(n:u64)
+  loc:u64 = call(n) {"function":"native_linux_fls64_v1"}
+  loc32:i32 = int.cast(loc) {"mode":"wrap"}
+  one:i32 = const() {"value":1}
+  r:i32 = int.sub.wrap(loc32,one)
+  ret(r)
+end
+fn native_linux_ilog2_literal_value_v1(n:u64) -> (i32) effects(trap) entry(start)
+block start(n:u64)
+  two:u64 = const() {"value":2}
+  small:bool = compare.lt(n,two)
+  branch small zero() compute(n)
+block zero()
+  z:i32 = const() {"value":0}
+  ret(z)
+block compute(cn:u64)
+  r:i32 = call(cn) {"function":"native_linux_ilog2_u64_fallback_v1"}
+  ret(r)
+end
+fn native_linux_is_power_of_2_v1(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  one:u64 = const() {"value":1}
+  before:u64 = int.sub.wrap(n,one)
+  toggled:u64 = bit.xor(n,before)
+  is:bool = compare.lt(before,toggled)
+  ret(is)
+end
+fn native_linux_roundup_pow2_value_v1(n:u64) -> (u64) effects(trap) entry(start)
+block start(n:u64)
+  zero:u64 = const() {"value":0}
+  top:u64 = const() {"value":9223372036854775808}
+  too_small:bool = compare.eq(n,zero)
+  too_big:bool = compare.gt(n,top)
+  bad:bool = bool.or(too_small,too_big)
+  branch bad refuse() compute(n)
+block refuse()
+  sentinel:u64 = const() {"value":0}
+  ret(sentinel)
+block compute(cn:u64)
+  one:u64 = const() {"value":1}
+  v0:u64 = int.sub.wrap(cn,one)
+  shift0:u64 = const() {"value":1}
+  part0:u64 = int.shr.checked(v0,shift0)
+  spread0:u64 = bit.or(v0,part0)
+  shift1:u64 = const() {"value":2}
+  part1:u64 = int.shr.checked(spread0,shift1)
+  spread1:u64 = bit.or(spread0,part1)
+  shift2:u64 = const() {"value":4}
+  part2:u64 = int.shr.checked(spread1,shift2)
+  spread2:u64 = bit.or(spread1,part2)
+  shift3:u64 = const() {"value":8}
+  part3:u64 = int.shr.checked(spread2,shift3)
+  spread3:u64 = bit.or(spread2,part3)
+  shift4:u64 = const() {"value":16}
+  part4:u64 = int.shr.checked(spread3,shift4)
+  spread4:u64 = bit.or(spread3,part4)
+  shift5:u64 = const() {"value":32}
+  part5:u64 = int.shr.checked(spread4,shift5)
+  spread5:u64 = bit.or(spread4,part5)
+  result:u64 = int.add.wrap(spread5,one)
+  ret(result)
+end
+fn native_linux_rounddown_pow2_value_v1(n:u64) -> (u64) effects(trap) entry(start)
+block start(n:u64)
+  z:u64 = const() {"value":0}
+  bad:bool = compare.eq(n,z)
+  branch bad refuse(z) compute(n)
+block refuse(rz:u64)
+  ret(rz)
+block compute(cn:u64)
+  shift0:u64 = const() {"value":1}
+  part0:u64 = int.shr.checked(cn,shift0)
+  spread0:u64 = bit.or(cn,part0)
+  shift1:u64 = const() {"value":2}
+  part1:u64 = int.shr.checked(spread0,shift1)
+  spread1:u64 = bit.or(spread0,part1)
+  shift2:u64 = const() {"value":4}
+  part2:u64 = int.shr.checked(spread1,shift2)
+  spread2:u64 = bit.or(spread1,part2)
+  shift3:u64 = const() {"value":8}
+  part3:u64 = int.shr.checked(spread2,shift3)
+  spread3:u64 = bit.or(spread2,part3)
+  shift4:u64 = const() {"value":16}
+  part4:u64 = int.shr.checked(spread3,shift4)
+  spread4:u64 = bit.or(spread3,part4)
+  shift5:u64 = const() {"value":32}
+  part5:u64 = int.shr.checked(spread4,shift5)
+  spread5:u64 = bit.or(spread4,part5)
+  half:u64 = int.shr.checked(spread5,shift0)
+  result:u64 = int.sub.wrap(spread5,half)
+  ret(result)
+end
+fn native_linux_order_base_2_v1(n:u64) -> (i32) effects(trap) entry(start)
+block start(n:u64)
+  one:u64 = const() {"value":1}
+  small:bool = compare.le(n,one)
+  branch small zero() compute(n,one)
+block zero()
+  z:i32 = const() {"value":0}
+  ret(z)
+block compute(cn:u64,co:u64)
+  before:u64 = int.sub.wrap(cn,co)
+  floor:i32 = call(before) {"function":"native_linux_ilog2_u64_fallback_v1"}
+  one32:i32 = const() {"value":1}
+  ceil:i32 = int.add.wrap(floor,one32)
+  ret(ceil)
+end
+fn native_linux_bits_per_v1(n:u64) -> (i32) effects(trap) entry(start)
+block start(n:u64)
+  two:u64 = const() {"value":2}
+  small:bool = compare.lt(n,two)
+  branch small one() compute(n)
+block one()
+  o:i32 = const() {"value":1}
+  ret(o)
+block compute(cn:u64)
+  floor:i32 = call(cn) {"function":"native_linux_ilog2_u64_fallback_v1"}
+  one32:i32 = const() {"value":1}
+  r:i32 = int.add.wrap(floor,one32)
+  ret(r)
+end
+fn native_linux_max_pow2_factor_u32_v1(n:u32) -> (u32) effects() entry(start)
+block start(n:u32)
+  z:u32 = const() {"value":0}
+  neg:u32 = int.sub.wrap(z,n)
+  r:u32 = bit.and(n,neg)
+  ret(r)
+end

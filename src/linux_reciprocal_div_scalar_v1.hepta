@@ -1,0 +1,60 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_reciprocal_value_packed_v1,native_linux_reciprocal_divide_scalar_v1)
+fn native_linux_reciprocal_value_packed_v1(divisor:u32) -> (u64) effects(trap) entry(start)
+block start(divisor:u32)
+  d:u64 = int.cast(divisor) {"mode":"wrap"}
+  one:u64 = const() {"value":1}
+  dec:u64 = int.sub.wrap(d,one)
+  zero:u64 = const() {"value":0}
+  jump bits(d,dec,zero)
+block bits(bd:u64,bv:u64,bc:u64)
+  zerob:u64 = const() {"value":0}
+  done:bool = compare.eq(bv,zerob)
+  branch done multiplier(bd,bc) count(bd,bv,bc)
+block count(cd:u64,cv:u64,cc:u64)
+  onec:u64 = const() {"value":1}
+  nextv:u64 = int.shr.checked(cv,onec)
+  nextc:u64 = int.add.wrap(cc,onec)
+  jump bits(cd,nextv,nextc)
+block multiplier(md:u64,ml:u64)
+  onem:u64 = const() {"value":1}
+  pow2:u64 = int.shl.checked(onem,ml)
+  diff:u64 = int.sub.wrap(pow2,md)
+  shiftm:u64 = const() {"value":32}
+  numerator:u64 = int.shl.checked(diff,shiftm)
+  q:u64 = int.div.checked(numerator,md)
+  m_raw:u64 = int.add.wrap(q,onem)
+  mask:u64 = const() {"value":4294967295}
+  m:u64 = bit.and(m_raw,mask)
+  zerom:u64 = const() {"value":0}
+  lzero:bool = compare.eq(ml,zerom)
+  branch lzero packed(m,zerom,zerom) shifts(m,ml)
+block shifts(sm:u64,sl:u64)
+  ones:u64 = const() {"value":1}
+  sh2:u64 = int.sub.wrap(sl,ones)
+  jump packed(sm,ones,sh2)
+block packed(pm:u64,ps1:u64,ps2:u64)
+  b32:u64 = const() {"value":32}
+  b40:u64 = const() {"value":40}
+  a:u64 = int.shl.checked(ps1,b32)
+  b:u64 = int.shl.checked(ps2,b40)
+  inter:u64 = bit.or(pm,a)
+  out:u64 = bit.or(inter,b)
+  ret(out)
+end
+fn native_linux_reciprocal_divide_scalar_v1(dividend:u32,m:u32,sh1:u8,sh2:u8) -> (u32) effects(trap) entry(start)
+block start(dividend:u32,m:u32,sh1:u8,sh2:u8)
+  n:u64 = int.cast(dividend) {"mode":"wrap"}
+  mu:u64 = int.cast(m) {"mode":"wrap"}
+  s1:u64 = int.cast(sh1) {"mode":"wrap"}
+  s2:u64 = int.cast(sh2) {"mode":"wrap"}
+  prod:u64 = int.mul.wrap(n,mu)
+  bits32:u64 = const() {"value":32}
+  t:u64 = int.shr.checked(prod,bits32)
+  delta:u64 = int.sub.wrap(n,t)
+  reduced:u64 = int.shr.checked(delta,s1)
+  sum:u64 = int.add.wrap(t,reduced)
+  q:u64 = int.shr.checked(sum,s2)
+  out:u32 = int.cast(q) {"mode":"wrap"}
+  ret(out)
+end

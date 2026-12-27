@@ -1,0 +1,15 @@
+# Linux mul_s64_u64_shr: explicit signed arithmetic profiles
+
+Original Linux v7.3.4 include/linux/math64.h and include/linux/math.h are content/blob locked to 7595a62d45ee1a2297eafa5f2ef5d0a45142d84d. The exact original signed multiplication-shift inline restores sign after calling the unsigned helper with abs(a). This candidate genuinely imports the independently qualified canonical unsigned shift and shared product modules (exact source/blob and compiler object hashes recorded) without modifying their pinned versions.
+
+Native128 unsigned shift is C-defined for <=127; original wide fallback uses high>>(shift&63) for all shifts >=64, including beyond 127. These profiles remain separate. Strict signed C arithmetic excludes LONG_MIN at abs(a) and negative a when the shifted low64 magnitude equals 2^63, for which the subsequent signed negation overflows. Conversion of high-bit u64 to signed64 is implementation-defined, and the observed ordinary x86 GCC conversion semantics are retained. Linux's pinned Makefile enables -fno-strict-overflow, and GCC with this flag preserves original signed wrap behavior for those cases (validated separately). The signed scalar is a kernel-wrap numerical projection: convert a to its modulo-64 bits, compute unsigned magnitude with 0-a if negative, call the canonical unsigned shift, and restore sign with unsigned 0-result. For the original strict arithmetic domain this coincides with the signed formula; for out-of-domain signed overflow it follows measured Linux/GCC wrap semantics, not an ISO C correctness claim.
+
+The adapter supports four modes: strict/native128, strict/fallback, kernel-wrap/native128, kernel-wrap/fallback. It refuses invalid shift width, strict LONG_MIN and strict sign-restoration overflow without mutating output. Result bits are u64, as the original function returns an unsigned word even for negative signed input.
+
+Reproduce with ordinary compiler SHA-256 f890e615797ba5c11496ce45f3fb98eb4acaee05fb62c9fee48149fe6c137c07:
+
+    python3 tests/test_linux_signed_mul_shift_v1_native.py --compiler /path/to/compiler --build /path/to/scratch
+
+The exact original signed inline, abs macros, unsigned native/fallback section and original header dependencies are compiled into original native128/fallback x strict/kernel flags x GCC O0/O2/UBSan profiles. 151,152 valid original profile comparisons (36,492/37,500 strict and 38,040/39,120 kernel-wrap) match independent Python integer arithmetic and actual native typed HIA. A further 3,168 strict signed-undefined rows are refused without write across three linked builds (9,504 calls); 5 separate original strict UBSan process failures and 4 original GCC kernel-wrap UBSan nonfailures confirm explicit domain differences. Four compiled semantic mutations, three additional actual external PLT32 relocations, two cold equivalent object sets and both link orders, missing/typed mismatch controls, and 204 other no-write guard calls are measured.
+
+Ordinary x86-64 userspace numerical values; not live Linux caller adoption or full cross-platform profile acceptance.

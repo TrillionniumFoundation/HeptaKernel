@@ -1,0 +1,55 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_linear_range_count_array2_value_v1)
+fn native_linux_linear_range_count_array2_value_v1(lo0:u32,hi0:u32,lo1:u32,hi1:u32,n:u64) -> (u64) effects(trap) entry(start)
+block start(lo0:u32,hi0:u32,lo1:u32,hi1:u32,n:u64)
+  two:u64 = const() {"value":2}
+  valid:bool = compare.le(n,two)
+  branch valid check(lo0,hi0,lo1,hi1,n) invalid()
+block invalid()
+  no:u64 = const() {"value":18446744073709551615}
+  ret(no)
+block check(cl:u32,ch:u32,sl:u32,sh:u32,cn:u64)
+  z:u64 = const() {"value":0}
+  empty:bool = compare.eq(cn,z)
+  branch empty zero() first(cl,ch,sl,sh,cn)
+block zero()
+  z2:u64 = const() {"value":0}
+  ret(z2)
+block first(fl:u32,fh:u32,tl:u32,th:u32,fn:u64)
+  one:u64 = const() {"value":1}
+  onea:u32 = const() {"value":1}
+  deltaa:u32 = int.sub.wrap(fh,fl)
+  counta:u32 = int.add.wrap(deltaa,onea)
+  a:u64 = int.cast(counta) {"mode":"wrap"}
+  z3:u64 = const() {"value":0}
+  firstzero:bool = compare.eq(a,z3)
+  single:bool = compare.eq(fn,one)
+  done:bool = bool.or(firstzero,single)
+  branch done finish(a) second(a,tl,th)
+block finish(v:u64)
+  ret(v)
+block second(sa:u64,sl2:u32,sh2:u32)
+  oneb:u32 = const() {"value":1}
+  deltab:u32 = int.sub.wrap(sh2,sl2)
+  countb:u32 = int.add.wrap(deltab,oneb)
+  b:u64 = int.cast(countb) {"mode":"wrap"}
+  z4:u64 = const() {"value":0}
+  secondzero:bool = compare.eq(b,z4)
+  branch secondzero zero() sum(sa,b)
+block sum(x:u64,y:u64)
+  xi:i32 = int.cast(x) {"mode":"wrap"}
+  yi:i32 = int.cast(y) {"mode":"wrap"}
+  xw:i64 = int.cast(xi) {"mode":"wrap"}
+  yw:i64 = int.cast(yi) {"mode":"wrap"}
+  total:i64 = int.add.wrap(xw,yw)
+  lo:i64 = const() {"value":-2147483648}
+  hi:i64 = const() {"value":2147483647}
+  ge:bool = compare.ge(total,lo)
+  le:bool = compare.le(total,hi)
+  fit:bool = bool.and(ge,le)
+  branch fit result(total) invalid()
+block result(rt:i64)
+  raw:u32 = int.cast(rt) {"mode":"wrap"}
+  out:u64 = int.cast(raw) {"mode":"wrap"}
+  ret(out)
+end

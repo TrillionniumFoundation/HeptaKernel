@@ -1,0 +1,148 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_math64_round_mixed_flags_v1,native_linux_math64_round_mixed_kernel_value_v1)
+import native_linux_integer_normalize_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_integer_common_kind_v1(u64,u64) -> (u64) effects()
+import native_linux_integer_addsub_signed_overflow_v1(u64,u64,u64,u64,u64,bool) -> (bool) effects()
+import native_linux_bool_to_u64_v1(bool) -> (u64) effects()
+import native_linux_div64_u64_scalar_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_div_u64_scalar_v1(u64,u32) -> (u64) effects(trap)
+fn native_linux_math64_round_mixed_flags_v1(mode:u64,kx:u64,ky:u64,x:u64,y:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,kx:u64,ky:u64,x:u64,y:u64)
+  three:u64 = const() {"value":3}
+  seven:u64 = const() {"value":7}
+  m:bool = compare.le(mode,three)
+  a:bool = compare.le(kx,seven)
+  b:bool = compare.le(ky,seven)
+  ab:bool = bool.and(a,b)
+  ok:bool = bool.and(m,ab)
+  branch ok check(mode,kx,ky,x,y) invalid()
+block invalid()
+  bad:u64 = const() {"value":1}
+  ret(bad)
+block check(cm:u64,cx:u64,cy:u64,rx:u64,ry:u64)
+  ay:u64 = call(cy,ry) {"function":"native_linux_integer_normalize_v1"}
+  one:u64 = const() {"value":1}
+  narrow:u64 = bit.and(cm,one)
+  zero:u64 = const() {"value":0}
+  iswide:bool = compare.eq(narrow,zero)
+  branch iswide wide(ay) small(cm,cx,rx,ay)
+block wide(wy:u64)
+  wz:u64 = const() {"value":0}
+  zero64:bool = compare.eq(wy,wz)
+  two:u64 = const() {"value":2}
+  branch zero64 done(two) done(wz)
+block small(sm:u64,sk:u64,sx:u64,sy:u64)
+  mask:u64 = const() {"value":4294967295}
+  dy:u64 = bit.and(sy,mask)
+  dz:u64 = const() {"value":0}
+  zero32:bool = compare.eq(dy,dz)
+  changed:bool = compare.ne(sy,dy)
+  zw:u64 = call(zero32) {"function":"native_linux_bool_to_u64_v1"}
+  cw:u64 = call(changed) {"function":"native_linux_bool_to_u64_v1"}
+  shift1:u64 = const() {"value":1}
+  shift3:u64 = const() {"value":3}
+  zf:u64 = int.shl.checked(zw,shift1)
+  cf:u64 = int.shl.checked(cw,shift3)
+  baseflag:u64 = bit.or(zf,cf)
+  one2:u64 = const() {"value":1}
+  up:bool = compare.eq(sm,one2)
+  branch up narrowup(sk,sx,dy,baseflag) done(baseflag)
+block narrowup(nk:u64,nx:u64,ny:u64,nf:u64)
+  ax:u64 = call(nk,nx) {"function":"native_linux_integer_normalize_v1"}
+  two2:u64 = const() {"value":2}
+  k:u64 = call(nk,two2) {"function":"native_linux_integer_common_kind_v1"}
+  xx:u64 = call(k,ax) {"function":"native_linux_integer_normalize_v1"}
+  yy:u64 = call(k,ny) {"function":"native_linux_integer_normalize_v1"}
+  rawsum:u64 = int.add.wrap(xx,yy)
+  sum:u64 = call(k,rawsum) {"function":"native_linux_integer_normalize_v1"}
+  add:bool = const() {"value":true}
+  ov1:bool = call(k,xx,yy,rawsum,sum,add) {"function":"native_linux_integer_addsub_signed_overflow_v1"}
+  one3:u64 = const() {"value":1}
+  rawsub:u64 = int.sub.wrap(sum,one3)
+  sub:u64 = call(k,rawsub) {"function":"native_linux_integer_normalize_v1"}
+  minus:bool = const() {"value":false}
+  ov2:bool = call(k,sum,one3,rawsub,sub,minus) {"function":"native_linux_integer_addsub_signed_overflow_v1"}
+  ow1:u64 = call(ov1) {"function":"native_linux_bool_to_u64_v1"}
+  ow2:u64 = call(ov2) {"function":"native_linux_bool_to_u64_v1"}
+  shift2:u64 = const() {"value":2}
+  shift4:u64 = const() {"value":4}
+  f1:u64 = int.shl.checked(ow1,shift2)
+  f2:u64 = int.shl.checked(ow2,shift4)
+  f12:u64 = bit.or(f1,f2)
+  result:u64 = bit.or(f12,nf)
+  jump done(result)
+block done(r:u64)
+  ret(r)
+end
+fn native_linux_math64_round_mixed_kernel_value_v1(mode:u64,kx:u64,ky:u64,x:u64,y:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,kx:u64,ky:u64,x:u64,y:u64)
+  three:u64 = const() {"value":3}
+  seven:u64 = const() {"value":7}
+  m:bool = compare.le(mode,three)
+  kinds:u64 = bit.or(kx,ky)
+  kok:bool = compare.le(kinds,seven)
+  ok:bool = bool.and(m,kok)
+  branch ok calc(mode,kx,ky,x,y) refuse()
+block refuse()
+  rz:u64 = const() {"value":0}
+  ret(rz)
+block calc(cm:u64,cx:u64,cy:u64,rx:u64,ry:u64)
+  ax:u64 = call(cx,rx) {"function":"native_linux_integer_normalize_v1"}
+  ay:u64 = call(cy,ry) {"function":"native_linux_integer_normalize_v1"}
+  one:u64 = const() {"value":1}
+  narrow:u64 = bit.and(cm,one)
+  z:u64 = const() {"value":0}
+  wide:bool = compare.eq(narrow,z)
+  branch wide widecalc(cm,ax,ay) small(cm,cx,ax,ay)
+block widecalc(wm:u64,wx:u64,wy:u64)
+  wz:u64 = const() {"value":0}
+  up:bool = compare.eq(wm,wz)
+  branch up wideup(wx,wy) wideclose(wx,wy)
+block wideup(wux:u64,wuy:u64)
+  wsum:u64 = int.add.wrap(wux,wuy)
+  wone:u64 = const() {"value":1}
+  wn:u64 = int.sub.wrap(wsum,wone)
+  jump wdiv(wn,wuy)
+block wideclose(wcx:u64,wcy:u64)
+  wshift:u64 = const() {"value":1}
+  whalf:u64 = int.shr.checked(wcy,wshift)
+  wcsum:u64 = int.add.wrap(wcx,whalf)
+  jump wdiv(wcsum,wcy)
+block wdiv(wnum:u64,wden:u64)
+  wz2:u64 = const() {"value":0}
+  empty:bool = compare.eq(wden,wz2)
+  branch empty refuse() dividewide(wnum,wden)
+block dividewide(dwn:u64,dwd:u64)
+  wq:u64 = call(dwn,dwd) {"function":"native_linux_div64_u64_scalar_v1"}
+  ret(wq)
+block small(sm:u64,sk:u64,sx:u64,sy:u64)
+  smask:u64 = const() {"value":4294967295}
+  sd:u64 = bit.and(sy,smask)
+  sone:u64 = const() {"value":1}
+  sup:bool = compare.eq(sm,sone)
+  branch sup smallup(sk,sx,sd) smallclose(sx,sd)
+block smallup(uk:u64,ux:u64,uy:u64)
+  two:u64 = const() {"value":2}
+  k:u64 = call(uk,two) {"function":"native_linux_integer_common_kind_v1"}
+  xx:u64 = call(k,ux) {"function":"native_linux_integer_normalize_v1"}
+  yy:u64 = call(k,uy) {"function":"native_linux_integer_normalize_v1"}
+  rawsum:u64 = int.add.wrap(xx,yy)
+  sum:u64 = call(k,rawsum) {"function":"native_linux_integer_normalize_v1"}
+  uone:u64 = const() {"value":1}
+  rawsub:u64 = int.sub.wrap(sum,uone)
+  un:u64 = call(k,rawsub) {"function":"native_linux_integer_normalize_v1"}
+  jump sdiv(un,uy)
+block smallclose(scx:u64,scy:u64)
+  sshift:u64 = const() {"value":1}
+  half:u64 = int.shr.checked(scy,sshift)
+  scsum:u64 = int.add.wrap(scx,half)
+  jump sdiv(scsum,scy)
+block sdiv(sn:u64,sdv:u64)
+  d32:u32 = int.cast(sdv) {"mode":"wrap"}
+  sz:u32 = const() {"value":0}
+  empty32:bool = compare.eq(d32,sz)
+  branch empty32 refuse() divide32(sn,d32)
+block divide32(dsn:u64,dsd:u32)
+  sq:u64 = call(dsn,dsd) {"function":"native_linux_div_u64_scalar_v1"}
+  ret(sq)
+end

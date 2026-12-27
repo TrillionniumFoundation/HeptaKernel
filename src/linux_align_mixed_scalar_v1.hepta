@@ -1,0 +1,132 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_align_mixed_projection_v1)
+import native_linux_integer_normalize_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_integer_common_kind_v1(u64,u64) -> (u64) effects()
+import native_linux_integer_addsub_signed_overflow_v1(u64,u64,u64,u64,u64,bool) -> (bool) effects()
+import native_linux_bool_to_u64_v1(bool) -> (u64) effects()
+fn align_arithmetic(sel:u64,k:u64,a:u64,b:u64,add:bool) -> (u64) effects(trap) entry(start)
+block start(sel:u64,k:u64,a:u64,b:u64,add:bool)
+  branch add plus(sel,k,a,b) minus(sel,k,a,b)
+block plus(ps:u64,pk:u64,pa:u64,pb:u64)
+  r:u64 = int.add.wrap(pa,pb)
+  t:bool = const() {"value":true}
+  jump result(ps,pk,pa,pb,r,t)
+block minus(ms:u64,mk:u64,ma:u64,mb:u64)
+  rr:u64 = int.sub.wrap(ma,mb)
+  f:bool = const() {"value":false}
+  jump result(ms,mk,ma,mb,rr,f)
+block result(rs:u64,rk:u64,ra:u64,rb:u64,raw:u64,addition:bool)
+  v:u64 = call(rk,raw) {"function":"native_linux_integer_normalize_v1"}
+  zero:u64 = const() {"value":0}
+  value:bool = compare.eq(rs,zero)
+  branch value done(v) flag(rk,ra,rb,raw,v,addition)
+block flag(fk:u64,fa:u64,fb:u64,fr:u64,fv:u64,ad:bool)
+  overflow:bool = call(fk,fa,fb,fr,fv,ad) {"function":"native_linux_integer_addsub_signed_overflow_v1"}
+  w:u64 = call(overflow) {"function":"native_linux_bool_to_u64_v1"}
+  one:u64 = const() {"value":1}
+  out:u64 = int.shl.checked(w,one)
+  ret(out)
+block done(dv:u64)
+  ret(dv)
+end
+fn native_linux_align_mixed_projection_v1(sel:u64,mode:u64,kx:u64,ky:u64,x:u64,y:u64) -> (u64) effects(trap) entry(start)
+block start(sel:u64,mode:u64,kx:u64,ky:u64,x:u64,y:u64)
+  one:u64 = const() {"value":1}
+  three:u64 = const() {"value":3}
+  seven:u64 = const() {"value":7}
+  a:bool = compare.le(sel,one)
+  b:bool = compare.le(mode,three)
+  c:bool = compare.le(kx,seven)
+  d:bool = compare.le(ky,seven)
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  valid:bool = bool.and(ab,cd)
+  branch valid normalize(sel,mode,kx,ky,x,y) invalid(sel)
+block invalid(is:u64)
+  onebad:u64 = const() {"value":1}
+  zbad:u64 = const() {"value":0}
+  wantflags:bool = compare.eq(is,onebad)
+  branch wantflags done(onebad) done(zbad)
+block normalize(ns:u64,nm:u64,nx:u64,ny:u64,rx:u64,ry:u64)
+  ax:u64 = call(nx,rx) {"function":"native_linux_integer_normalize_v1"}
+  ay:u64 = call(ny,ry) {"function":"native_linux_integer_normalize_v1"}
+  one2:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  down:bool = compare.eq(nm,one2)
+  maskmode:bool = compare.eq(nm,two)
+  branch down down_prepare(ns,nx,ny,ax,ay) selectmask(ns,nm,nx,ny,ax,ay,maskmode)
+block selectmask(ss:u64,sm:u64,sx:u64,sy:u64,xx:u64,yy:u64,ismask:bool)
+  branch ismask rawmask(ss,sx,sy,xx,yy) prepare(ss,sm,sx,xx,yy)
+block prepare(ps:u64,pm:u64,pk:u64,px:u64,py:u64)
+  z:u64 = const() {"value":0}
+  jump castmask(ps,pm,pk,px,py,z)
+block down_prepare(ds:u64,dx:u64,dy:u64,da:u64,db:u64)
+  six:u64 = const() {"value":6}
+  py_kind:u64 = call(dy,six) {"function":"native_linux_integer_common_kind_v1"}
+  by:u64 = call(py_kind,db) {"function":"native_linux_integer_normalize_v1"}
+  z2:u64 = const() {"value":0}
+  o2:u64 = const() {"value":1}
+  sub:bool = const() {"value":false}
+  dec:u64 = call(z2,py_kind,by,o2,sub) {"function":"align_arithmetic"}
+  f1:u64 = call(o2,py_kind,by,o2,sub) {"function":"align_arithmetic"}
+  ck:u64 = call(dx,py_kind) {"function":"native_linux_integer_common_kind_v1"}
+  n1:u64 = call(ck,da) {"function":"native_linux_integer_normalize_v1"}
+  n2:u64 = call(ck,dec) {"function":"native_linux_integer_normalize_v1"}
+  pre:u64 = call(z2,ck,n1,n2,sub) {"function":"align_arithmetic"}
+  f2:u64 = call(o2,ck,n1,n2,sub) {"function":"align_arithmetic"}
+  ff:u64 = bit.or(f1,f2)
+  jump castmask(ds,o2,ck,pre,db,ff)
+block castmask(cs:u64,cm:u64,ckind:u64,cx:u64,cy:u64,cf:u64)
+  cast:u64 = call(ckind,cy) {"function":"native_linux_integer_normalize_v1"}
+  changed:bool = compare.ne(cast,cy)
+  cw:u64 = call(changed) {"function":"native_linux_bool_to_u64_v1"}
+  two2:u64 = const() {"value":2}
+  castflag:u64 = int.shl.checked(cw,two2)
+  six2:u64 = const() {"value":6}
+  kp:u64 = call(ckind,six2) {"function":"native_linux_integer_common_kind_v1"}
+  maskpre:u64 = call(kp,cast) {"function":"native_linux_integer_normalize_v1"}
+  xv:u64 = call(kp,cx) {"function":"native_linux_integer_normalize_v1"}
+  z3:u64 = const() {"value":0}
+  o3:u64 = const() {"value":1}
+  sub2:bool = const() {"value":false}
+  mask:u64 = call(z3,kp,maskpre,o3,sub2) {"function":"align_arithmetic"}
+  mf:u64 = call(o3,kp,maskpre,o3,sub2) {"function":"align_arithmetic"}
+  mflags:u64 = bit.or(cf,castflag)
+  total:u64 = bit.or(mflags,mf)
+  three2:u64 = const() {"value":3}
+  test:bool = compare.eq(cm,three2)
+  branch test testaligned(cs,xv,mask,total) combine(cs,kp,kp,xv,mask,total)
+block testaligned(ts:u64,tx:u64,tm:u64,tf:u64)
+  bits:u64 = bit.and(tx,tm)
+  zz:u64 = const() {"value":0}
+  aligned:bool = compare.eq(bits,zz)
+  v:u64 = call(aligned) {"function":"native_linux_bool_to_u64_v1"}
+  want:bool = compare.eq(ts,zz)
+  branch want done(v) done(tf)
+block rawmask(rs:u64,rkx:u64,rky:u64,ra:u64,rb:u64)
+  six3:u64 = const() {"value":6}
+  maskkind:u64 = call(rky,six3) {"function":"native_linux_integer_common_kind_v1"}
+  common:u64 = call(rkx,rky) {"function":"native_linux_integer_common_kind_v1"}
+  rawx:u64 = call(common,ra) {"function":"native_linux_integer_normalize_v1"}
+  rawm:u64 = call(maskkind,rb) {"function":"native_linux_integer_normalize_v1"}
+  z4:u64 = const() {"value":0}
+  jump combine(rs,common,maskkind,rawx,rawm,z4)
+block combine(bs:u64,bk:u64,bmk:u64,bx:u64,bm:u64,bf:u64)
+  am:u64 = call(bk,bm) {"function":"native_linux_integer_normalize_v1"}
+  ones:u64 = const() {"value":18446744073709551615}
+  complement:u64 = bit.xor(bm,ones)
+  typedcomp:u64 = call(bmk,complement) {"function":"native_linux_integer_normalize_v1"}
+  nc:u64 = call(bk,typedcomp) {"function":"native_linux_integer_normalize_v1"}
+  z5:u64 = const() {"value":0}
+  o5:u64 = const() {"value":1}
+  plus2:bool = const() {"value":true}
+  sum:u64 = call(z5,bk,bx,am,plus2) {"function":"align_arithmetic"}
+  sf:u64 = call(o5,bk,bx,am,plus2) {"function":"align_arithmetic"}
+  flags:u64 = bit.or(bf,sf)
+  bits2:u64 = bit.and(sum,nc)
+  result:u64 = call(bk,bits2) {"function":"native_linux_integer_normalize_v1"}
+  wantval:bool = compare.eq(bs,z5)
+  branch wantval done(result) done(flags)
+block done(out:u64)
+  ret(out)
+end

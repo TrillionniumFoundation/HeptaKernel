@@ -1,0 +1,123 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_minmax_explicit_type_flags_v1,native_linux_minmax_explicit_type_value_v1)
+import native_linux_integer_normalize_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_bool_to_u64_v1(bool) -> (u64) effects()
+import native_linux_min_t_value_linked_v1(u64,u64,u64) -> (u64) effects(trap)
+import native_linux_max_t_value_linked_v1(u64,u64,u64) -> (u64) effects(trap)
+import native_linux_clamp_t_value_linked_v1(u64,u64,u64,u64) -> (u64) effects(trap)
+fn explicit_norm(k:u64,v:u64) -> (u64) effects(trap) entry(start)
+block start(k:u64,v:u64)
+  eight:u64 = const() {"value":8}
+  boolean:bool = compare.eq(k,eight)
+  branch boolean bnorm(v) inorm(k,v)
+block bnorm(bv:u64)
+  z:u64 = const() {"value":0}
+  nz:bool = compare.ne(bv,z)
+  r:u64 = call(nz) {"function":"native_linux_bool_to_u64_v1"}
+  ret(r)
+block inorm(ik:u64,iv:u64)
+  i:u64 = call(ik,iv) {"function":"native_linux_integer_normalize_v1"}
+  ret(i)
+end
+fn native_linux_minmax_explicit_type_flags_v1(mode:u64,types:u64,proof:u64,x:u64,y:u64,z:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,types:u64,proof:u64,x:u64,y:u64,z:u64)
+  three:u64 = const() {"value":3}
+  maxcode:u64 = const() {"value":65535}
+  one:u64 = const() {"value":1}
+  mok:bool = compare.le(mode,three)
+  tok:bool = compare.le(types,maxcode)
+  pok:bool = compare.le(proof,one)
+  mt:bool = bool.and(mok,tok)
+  ok:bool = bool.and(mt,pok)
+  branch ok decoded(mode,types,proof,y,z) invalid()
+block invalid()
+  bad:u64 = const() {"value":1}
+  ret(bad)
+block decoded(dm:u64,dt:u64,dp:u64,dy:u64,dz:u64)
+  mask:u64 = const() {"value":15}
+  four:u64 = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  twelve:u64 = const() {"value":12}
+  ka:u64 = bit.and(dt,mask)
+  mid:u64 = int.shr.checked(dt,four)
+  high:u64 = int.shr.checked(dt,eight)
+  kd:u64 = int.shr.checked(dt,twelve)
+  kb:u64 = bit.and(mid,mask)
+  kc:u64 = bit.and(high,mask)
+  k1:bool = compare.le(ka,eight)
+  k2:bool = compare.le(kb,eight)
+  k3:bool = compare.le(kc,eight)
+  k4:bool = compare.le(kd,eight)
+  k12:bool = bool.and(k1,k2)
+  k34:bool = bool.and(k3,k4)
+  kall:bool = bool.and(k12,k34)
+  branch kall modecheck(dm,ka,kb,kc,kd,dp,dy,dz) invalid()
+block modecheck(cm:u64,ca:u64,cb:u64,cc:u64,cd:u64,cp:u64,cy:u64,cz:u64)
+  three2:u64 = const() {"value":3}
+  valmode:bool = compare.eq(cm,three2)
+  same:bool = compare.eq(ca,cd)
+  notval:bool = bool.not(valmode)
+  valid:bool = bool.or(notval,same)
+  branch valid proofcheck(cm,cb,cc,cd,cp,cy,cz) invalid()
+block proofcheck(pm:u64,pb:u64,pc:u64,pd:u64,pp:u64,py:u64,pz:u64)
+  zero:u64 = const() {"value":0}
+  nop:bool = compare.eq(pp,zero)
+  branch nop done(zero) inverted(pm,pb,pc,pd,py,pz)
+block inverted(im:u64,ib:u64,ic:u64,id:u64,iy:u64,iz:u64)
+  two:u64 = const() {"value":2}
+  clamp:bool = compare.le(two,im)
+  branch clamp actual(ib,ic,id,iy,iz) invalid()
+block actual(ab:u64,ac:u64,ad:u64,ay:u64,az:u64)
+  yb:u64 = call(ab,ay) {"function":"explicit_norm"}
+  zc:u64 = call(ac,az) {"function":"explicit_norm"}
+  yy:u64 = call(ad,yb) {"function":"explicit_norm"}
+  zz:u64 = call(ad,zc) {"function":"explicit_norm"}
+  minv:u64 = call(ad,yy,zz) {"function":"native_linux_min_t_value_linked_v1"}
+  ishi:bool = compare.eq(minv,zz)
+  diff:bool = compare.ne(yy,zz)
+  reversed:bool = bool.and(ishi,diff)
+  four2:u64 = const() {"value":4}
+  eight2:u64 = const() {"value":8}
+  branch reversed done(four2) done(eight2)
+block done(out:u64)
+  ret(out)
+end
+fn native_linux_minmax_explicit_type_value_v1(mode:u64,types:u64,proof:u64,x:u64,y:u64,z:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,types:u64,proof:u64,x:u64,y:u64,z:u64)
+  flags:u64 = call(mode,types,proof,x,y,z) {"function":"native_linux_minmax_explicit_type_flags_v1"}
+  zero:u64 = const() {"value":0}
+  ok:bool = compare.eq(flags,zero)
+  branch ok calc(mode,types,x,y,z) refuse(zero)
+block refuse(rz:u64)
+  ret(rz)
+block calc(cm:u64,ct:u64,cx:u64,cy:u64,cz:u64)
+  mask:u64 = const() {"value":15}
+  four:u64 = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  twelve:u64 = const() {"value":12}
+  ka:u64 = bit.and(ct,mask)
+  mid:u64 = int.shr.checked(ct,four)
+  high:u64 = int.shr.checked(ct,eight)
+  kb:u64 = bit.and(mid,mask)
+  kc:u64 = bit.and(high,mask)
+  kd:u64 = int.shr.checked(ct,twelve)
+  aa:u64 = call(ka,cx) {"function":"explicit_norm"}
+  bb:u64 = call(kb,cy) {"function":"explicit_norm"}
+  cc:u64 = call(kc,cz) {"function":"explicit_norm"}
+  z0:u64 = const() {"value":0}
+  minmode:bool = compare.eq(cm,z0)
+  branch minmode minimum(kd,aa,bb) other(cm,kd,aa,bb,cc)
+block minimum(mk:u64,mx:u64,my:u64)
+  minv:u64 = call(mk,mx,my) {"function":"native_linux_min_t_value_linked_v1"}
+  ret(minv)
+block other(om:u64,otherk:u64,oa:u64,ob:u64,oc:u64)
+  one:u64 = const() {"value":1}
+  maxmode:bool = compare.eq(om,one)
+  branch maxmode maximum(otherk,oa,ob) clampv(otherk,oa,ob,oc)
+block maximum(xk:u64,xx:u64,xy:u64)
+  maxv:u64 = call(xk,xx,xy) {"function":"native_linux_max_t_value_linked_v1"}
+  ret(maxv)
+block clampv(ck:u64,cv:u64,cl:u64,ch:u64)
+  r:u64 = call(ck,cv,cl,ch) {"function":"native_linux_clamp_t_value_linked_v1"}
+  ret(r)
+end

@@ -1,0 +1,117 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_min_t_value_v1,native_linux_max_t_value_v1,native_linux_min3_value_v1,native_linux_max3_value_v1,native_linux_min_not_zero_value_v1,native_linux_clamp_t_value_v1)
+fn native_linux_min_t_value_v1(kind:u64,a:u64,b:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64,a:u64,b:u64)
+  aa:u64 = call(kind,a) {"function":"minmax_normalize"}
+  bb:u64 = call(kind,b) {"function":"minmax_normalize"}
+  less:bool = call(kind,aa,bb) {"function":"minmax_less"}
+  branch less finish(aa) finish(bb)
+block finish(v:u64)
+  ret(v)
+end
+fn native_linux_max_t_value_v1(kind:u64,a:u64,b:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64,a:u64,b:u64)
+  aa:u64 = call(kind,a) {"function":"minmax_normalize"}
+  bb:u64 = call(kind,b) {"function":"minmax_normalize"}
+  greater:bool = call(kind,bb,aa) {"function":"minmax_less"}
+  branch greater finish(aa) finish(bb)
+block finish(v:u64)
+  ret(v)
+end
+fn native_linux_min3_value_v1(kind:u64,a:u64,b:u64,c:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64,a:u64,b:u64,c:u64)
+  inner:u64 = call(kind,b,c) {"function":"native_linux_min_t_value_v1"}
+  r:u64 = call(kind,a,inner) {"function":"native_linux_min_t_value_v1"}
+  ret(r)
+end
+fn native_linux_max3_value_v1(kind:u64,a:u64,b:u64,c:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64,a:u64,b:u64,c:u64)
+  inner:u64 = call(kind,b,c) {"function":"native_linux_max_t_value_v1"}
+  r:u64 = call(kind,a,inner) {"function":"native_linux_max_t_value_v1"}
+  ret(r)
+end
+fn native_linux_min_not_zero_value_v1(kind:u64,a:u64,b:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64,a:u64,b:u64)
+  aa:u64 = call(kind,a) {"function":"minmax_normalize"}
+  bb:u64 = call(kind,b) {"function":"minmax_normalize"}
+  z:u64 = const() {"value":0}
+  leftzero:bool = compare.eq(aa,z)
+  branch leftzero finish(bb) nonzero(kind,aa,bb)
+block nonzero(k:u64,x:u64,y:u64)
+  nz:u64 = const() {"value":0}
+  rightzero:bool = compare.eq(y,nz)
+  branch rightzero finish(x) compare(k,x,y)
+block compare(ck:u64,cx:u64,cy:u64)
+  r:u64 = call(ck,cx,cy) {"function":"native_linux_min_t_value_v1"}
+  ret(r)
+block finish(v:u64)
+  ret(v)
+end
+fn native_linux_clamp_t_value_v1(kind:u64,val:u64,lo:u64,hi:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64,val:u64,lo:u64,hi:u64)
+  v:u64 = call(kind,val) {"function":"minmax_normalize"}
+  l:u64 = call(kind,lo) {"function":"minmax_normalize"}
+  h:u64 = call(kind,hi) {"function":"minmax_normalize"}
+  belowhi:bool = call(kind,v,h) {"function":"minmax_less"}
+  branch belowhi further(kind,v,l) done(h)
+block further(fk:u64,fv:u64,fl:u64)
+  abovelo:bool = call(fk,fl,fv) {"function":"minmax_less"}
+  branch abovelo done(fv) done(fl)
+block done(r:u64)
+  ret(r)
+end
+fn minmax_normalize(kind:u64,v:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64,v:u64)
+  eight:u64 = const() {"value":8}
+  boolkind:bool = compare.eq(kind,eight)
+  branch boolkind normalize_bool(v) ordinary(kind,v)
+block normalize_bool(bv:u64)
+  z:u64 = const() {"value":0}
+  iszero:bool = compare.eq(bv,z)
+  one:u64 = const() {"value":1}
+  branch iszero done(z) done(one)
+block ordinary(k:u64,x:u64)
+  three:u64 = const() {"value":3}
+  base:u64 = const() {"value":8}
+  lane:u64 = bit.and(k,three)
+  w:u64 = int.shl.checked(base,lane)
+  sixtyfour:u64 = const() {"value":64}
+  full:bool = compare.eq(w,sixtyfour)
+  branch full done(x) truncate(k,x,w)
+block truncate(tk:u64,tx:u64,tw:u64)
+  tone:u64 = const() {"value":1}
+  pow:u64 = int.shl.checked(tone,tw)
+  mask:u64 = int.sub.wrap(pow,tone)
+  low:u64 = bit.and(tx,mask)
+  four:u64 = const() {"value":4}
+  signed:bool = compare.le(four,tk)
+  branch signed signextend(low,pow,tw) done(low)
+block signextend(sl:u64,sp:u64,sw:u64)
+  sone:u64 = const() {"value":1}
+  shift:u64 = int.sub.wrap(sw,sone)
+  signbit:u64 = int.shl.checked(sone,shift)
+  neg:bool = compare.le(signbit,sl)
+  branch neg negative(sl,sp) done(sl)
+block negative(nl:u64,np:u64)
+  r:u64 = int.sub.wrap(nl,np)
+  ret(r)
+block done(dr:u64)
+  ret(dr)
+end
+fn minmax_less(kind:u64,a:u64,b:u64) -> (bool) effects() entry(start)
+block start(kind:u64,a:u64,b:u64)
+  four:u64 = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  lower:bool = compare.le(four,kind)
+  upper:bool = compare.lt(kind,eight)
+  signed:bool = bool.and(lower,upper)
+  branch signed signedcompare(a,b) unsignedcompare(a,b)
+block signedcompare(sa:u64,sb:u64)
+  aa:i64 = int.cast(sa) {"mode":"wrap"}
+  bb:i64 = int.cast(sb) {"mode":"wrap"}
+  sl:bool = compare.lt(aa,bb)
+  ret(sl)
+block unsignedcompare(ua:u64,ub:u64)
+  ul:bool = compare.lt(ua,ub)
+  ret(ul)
+end

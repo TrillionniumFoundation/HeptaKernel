@@ -1,0 +1,11 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_xprod64_scalar_v1)
+import native_linux_wide_product_high_v1(u64,u64,u64) -> (u64) effects(trap)
+fn native_linux_xprod64_scalar_v1(m:u64,n:u64,bias:bool) -> (u64) effects(trap) entry(start)
+block start(m:u64,n:u64,bias:bool)
+  zero:u64 = const() {"value":0}
+  branch bias calc(m,n,m) calc(m,n,zero)
+block calc(cm:u64,cn:u64,ca:u64)
+  r:u64 = call(cm,cn,ca) {"function":"native_linux_wide_product_high_v1"}
+  ret(r)
+end

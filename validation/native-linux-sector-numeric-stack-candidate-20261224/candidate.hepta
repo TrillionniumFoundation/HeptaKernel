@@ -1,0 +1,144 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sector_round_alias_flags_v1,native_linux_sector_round_alias_value_v1,native_linux_sector_div_alias_flags_v1,native_linux_sector_div_alias_quotient_v1,native_linux_sector_div_alias_remainder_v1)
+import native_linux_integer_normalize_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_div64_u64_scalar_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_div_u64_scalar_v1(u64,u32) -> (u64) effects(trap)
+import native_linux_div_u64_remainder_scalar_v1(u64,u32) -> (u32) effects(trap)
+fn alias32_flags(d:u64) -> (u64) effects() entry(start)
+block start(d:u64)
+  mask:u64 = const() {"value":4294967295}
+  low:u64 = bit.and(d,mask)
+  z:u64 = const() {"value":0}
+  empty:bool = compare.eq(low,z)
+  changed:bool = compare.ne(low,d)
+  eight:u64 = const() {"value":8}
+  branch changed zero(empty,eight) zero(empty,z)
+block zero(ze:bool,zf:u64)
+  two:u64 = const() {"value":2}
+  f:u64 = bit.or(zf,two)
+  branch ze done(f) done(zf)
+block done(r:u64)
+  ret(r)
+end
+fn native_linux_sector_round_alias_flags_v1(profile:u64,kind:u64,n:u64,d:u64) -> (u64) effects(trap) entry(start)
+block start(profile:u64,kind:u64,n:u64,d:u64)
+  one:u64 = const() {"value":1}
+  seven:u64 = const() {"value":7}
+  pok:bool = compare.le(profile,one)
+  kok:bool = compare.le(kind,seven)
+  good:bool = bool.and(pok,kok)
+  branch good route(profile,kind,d) invalid()
+block route(p:u64,k:u64,y:u64)
+  nd:u64 = call(k,y) {"function":"native_linux_integer_normalize_v1"}
+  zero:u64 = const() {"value":0}
+  lp:bool = compare.eq(p,zero)
+  branch lp lp64(k,nd) ilp32(nd)
+block lp64(lk:u64,ld:u64)
+  z:u64 = const() {"value":0}
+  empty:bool = compare.eq(ld,z)
+  branch empty zero64() nonzero64(lk,ld)
+block zero64()
+  eight:u64 = const() {"value":8}
+  ret(eight)
+block nonzero64(nk:u64,nv:u64)
+  four:u64 = const() {"value":4}
+  hi:u64 = const() {"value":9223372036854775808}
+  signed:bool = compare.le(four,nk)
+  neg:bool = compare.le(hi,nv)
+  bad:bool = bool.and(signed,neg)
+  two:u64 = const() {"value":2}
+  zz:u64 = const() {"value":0}
+  branch bad done(two) done(zz)
+block ilp32(id:u64)
+  ir:u64 = call(id) {"function":"alias32_flags"}
+  ret(ir)
+block invalid()
+  badflag:u64 = const() {"value":1}
+  ret(badflag)
+block done(r:u64)
+  ret(r)
+end
+fn native_linux_sector_round_alias_value_v1(profile:u64,kind:u64,n:u64,d:u64) -> (u64) effects(trap) entry(start)
+block start(profile:u64,kind:u64,n:u64,d:u64)
+  one:u64 = const() {"value":1}
+  seven:u64 = const() {"value":7}
+  pok:bool = compare.le(profile,one)
+  kok:bool = compare.le(kind,seven)
+  good:bool = bool.and(pok,kok)
+  branch good route(profile,kind,n,d) invalid()
+block route(p:u64,k:u64,x:u64,y:u64)
+  nd:u64 = call(k,y) {"function":"native_linux_integer_normalize_v1"}
+  sum:u64 = int.add.wrap(x,nd)
+  one2:u64 = const() {"value":1}
+  num:u64 = int.sub.wrap(sum,one2)
+  zero:u64 = const() {"value":0}
+  lp:bool = compare.eq(p,zero)
+  branch lp lp64(num,nd) ilp32(num,nd)
+block lp64(ln:u64,ld:u64)
+  z:u64 = const() {"value":0}
+  empty:bool = compare.eq(ld,z)
+  branch empty invalid() divide64(ln,ld)
+block divide64(dn:u64,dd:u64)
+  q:u64 = call(dn,dd) {"function":"native_linux_div64_u64_scalar_v1"}
+  ret(q)
+block ilp32(inumer:u64,id:u64)
+  low:u32 = int.cast(id) {"mode":"wrap"}
+  z32:u32 = const() {"value":0}
+  empty32:bool = compare.eq(low,z32)
+  branch empty32 invalid() divide32(inumer,low)
+block divide32(yn:u64,yd:u32)
+  ir:u64 = call(yn,yd) {"function":"native_linux_div_u64_scalar_v1"}
+  ret(ir)
+block invalid()
+  out:u64 = const() {"value":0}
+  ret(out)
+end
+fn native_linux_sector_div_alias_flags_v1(kind:u64,n:u64,d:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64,n:u64,d:u64)
+  seven:u64 = const() {"value":7}
+  valid:bool = compare.le(kind,seven)
+  branch valid project(kind,d) invalid()
+block project(pk:u64,pd:u64)
+  norm:u64 = call(pk,pd) {"function":"native_linux_integer_normalize_v1"}
+  r:u64 = call(norm) {"function":"alias32_flags"}
+  ret(r)
+block invalid()
+  bad:u64 = const() {"value":1}
+  ret(bad)
+end
+fn native_linux_sector_div_alias_quotient_v1(kind:u64,n:u64,d:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64,n:u64,d:u64)
+  seven:u64 = const() {"value":7}
+  valid:bool = compare.le(kind,seven)
+  branch valid compute(kind,n,d) invalid()
+block compute(ck:u64,cn:u64,cd:u64)
+  norm:u64 = call(ck,cd) {"function":"native_linux_integer_normalize_v1"}
+  low:u32 = int.cast(norm) {"mode":"wrap"}
+  z:u32 = const() {"value":0}
+  empty:bool = compare.eq(low,z)
+  branch empty invalid() divide(cn,low)
+block divide(dn:u64,dd:u32)
+  r:u64 = call(dn,dd) {"function":"native_linux_div_u64_scalar_v1"}
+  ret(r)
+block invalid()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn native_linux_sector_div_alias_remainder_v1(kind:u64,n:u64,d:u64) -> (u32) effects(trap) entry(start)
+block start(kind:u64,n:u64,d:u64)
+  seven:u64 = const() {"value":7}
+  valid:bool = compare.le(kind,seven)
+  branch valid compute(kind,n,d) invalid()
+block compute(ck:u64,cn:u64,cd:u64)
+  norm:u64 = call(ck,cd) {"function":"native_linux_integer_normalize_v1"}
+  low:u32 = int.cast(norm) {"mode":"wrap"}
+  z:u32 = const() {"value":0}
+  empty:bool = compare.eq(low,z)
+  branch empty invalid() divide(cn,low)
+block divide(dn:u64,dd:u32)
+  r:u32 = call(dn,dd) {"function":"native_linux_div_u64_remainder_scalar_v1"}
+  ret(r)
+block invalid()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end

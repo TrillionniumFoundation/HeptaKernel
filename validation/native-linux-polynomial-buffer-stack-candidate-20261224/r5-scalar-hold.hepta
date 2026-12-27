@@ -1,0 +1,104 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_mult_frac_u64_scalar_v1,native_linux_mult_frac_i64_wrap_scalar_v1,native_linux_mult_frac_i64_strict_ok_v1,native_linux_mult_frac_i64_domain_ok_v1)
+import native_linux_div64_u64_scalar_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_div64_s64_scalar_v1(i64,i64) -> (i64) effects(trap)
+fn native_linux_mult_frac_u64_scalar_v1(x:u64,n:u64,d:u64) -> (u64) effects(trap) entry(start)
+block start(x:u64,n:u64,d:u64)
+  q:u64 = call(x,d) {"function":"native_linux_div64_u64_scalar_v1"}
+  p:u64 = int.mul.wrap(q,d)
+  r:u64 = int.sub.wrap(x,p)
+  qprod:u64 = int.mul.wrap(q,n)
+  rprod:u64 = int.mul.wrap(r,n)
+  part:u64 = call(rprod,d) {"function":"native_linux_div64_u64_scalar_v1"}
+  sum:u64 = int.add.wrap(qprod,part)
+  ret(sum)
+end
+fn native_linux_mult_frac_i64_wrap_scalar_v1(x:i64,n:i64,d:i64) -> (i64) effects(trap) entry(start)
+block start(x:i64,n:i64,d:i64)
+  q:i64 = call(x,d) {"function":"native_linux_div64_s64_scalar_v1"}
+  p:i64 = int.mul.wrap(q,d)
+  r:i64 = int.sub.wrap(x,p)
+  qprod:i64 = int.mul.wrap(q,n)
+  rprod:i64 = int.mul.wrap(r,n)
+  part:i64 = call(rprod,d) {"function":"native_linux_div64_s64_scalar_v1"}
+  sum:i64 = int.add.wrap(qprod,part)
+  ret(sum)
+end
+fn native_linux_mult_frac_i64_strict_ok_v1(a:i64,x:i64,d:i64) -> (bool) effects(trap) entry(start)
+block start(a:i64,x:i64,d:i64)
+  dvalid:bool = call(a,d) {"function":"frac_div_ok"}
+  one:i64 = const() {"value":1}
+  safe_d:i64 = select(dvalid,d,one)
+  q:i64 = int.div.checked(a,safe_d)
+  prod:i64 = int.mul.wrap(q,safe_d)
+  r:i64 = int.sub.wrap(a,prod)
+  o1:bool = call(q,x) {"function":"frac_mul_ok"}
+  o2:bool = call(r,x) {"function":"frac_mul_ok"}
+  both:bool = bool.and(o1,o2)
+  qprod:i64 = int.mul.wrap(q,x)
+  rprod:i64 = int.mul.wrap(r,x)
+  valid:bool = call(rprod,d) {"function":"frac_div_ok"}
+  safe_second:i64 = select(valid,d,one)
+  next:i64 = int.div.checked(rprod,safe_second)
+  addition:bool = call(qprod,next) {"function":"frac_add_ok"}
+  first:bool = bool.and(dvalid,both)
+  second:bool = bool.and(valid,addition)
+  result:bool = bool.and(first,second)
+  ret(result)
+end
+fn native_linux_mult_frac_i64_domain_ok_v1(x:i64,n:i64,d:i64) -> (bool) effects(trap) entry(start)
+block start(x:i64,n:i64,d:i64)
+  first:bool = call(x,d) {"function":"frac_div_ok"}
+  branch first step(x,n,d) invalid()
+block step(sx:i64,sn:i64,sd:i64)
+  q:i64 = call(sx,sd) {"function":"native_linux_div64_s64_scalar_v1"}
+  prod:i64 = int.mul.wrap(q,sd)
+  r:i64 = int.sub.wrap(sx,prod)
+  rprod:i64 = int.mul.wrap(r,sn)
+  valid:bool = call(rprod,sd) {"function":"frac_div_ok"}
+  ret(valid)
+block invalid()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn frac_div_ok(a:i64,b:i64) -> (bool) effects() entry(start)
+block start(a:i64,b:i64)
+  z:i64 = const() {"value":0}
+  min_i:i64 = const() {"value":-9223372036854775808}
+  neg_i:i64 = const() {"value":-1}
+  nz:bool = compare.ne(b,z)
+  is_min:bool = compare.eq(a,min_i)
+  is_neg1:bool = compare.eq(b,neg_i)
+  danger:bool = bool.and(is_min,is_neg1)
+  safe:bool = bool.not(danger)
+  res:bool = bool.and(nz,safe)
+  ret(res)
+end
+fn frac_add_ok(a:i64,b:i64) -> (bool) effects() entry(start)
+block start(a:i64,b:i64)
+  sum:i64 = int.add.wrap(a,b)
+  z:i64 = const() {"value":0}
+  nonneg:bool = compare.le(z,b)
+  up:bool = compare.le(a,sum)
+  down:bool = compare.le(sum,a)
+  valid:bool = select(nonneg,up,down)
+  ret(valid)
+end
+fn frac_mul_ok(a:i64,b:i64) -> (bool) effects(trap) entry(start)
+block start(a:i64,b:i64)
+  zero:i64 = const() {"value":0}
+  neg:i64 = const() {"value":-1}
+  one:i64 = const() {"value":1}
+  minval:i64 = const() {"value":-9223372036854775808}
+  empty:bool = compare.eq(b,zero)
+  minus:bool = compare.eq(b,neg)
+  special:bool = bool.or(empty,minus)
+  safe_b:i64 = select(special,one,b)
+  prod:i64 = int.mul.wrap(a,b)
+  q:i64 = int.div.checked(prod,safe_b)
+  normal:bool = compare.eq(q,a)
+  notmin:bool = compare.ne(a,minval)
+  special_ok:bool = bool.or(empty,notmin)
+  valid:bool = select(special,special_ok,normal)
+  ret(valid)
+end

@@ -1,0 +1,13 @@
+# Anonymous narrow 96-bit fitting predicate: threshold candidate
+
+Independent ordinary-number candidate, exact v23 objects 7/48/49. No changes to v23, original source, compiler, adapter, other three exported primitive bodies, actual kernel or production. No device, resource address, real system state, network, or security use. Original Linux source and numeric profiles fixed by the existing narrow-math lock.
+
+For a in [0,2^64-1], m,d in [0,2^32-1], existing decomposition computes hi=floor(a*m/2^32) exactly (upper product plus carry fits u64). For d>0, floor(hi/d)<=2^32-1 iff hi<d*2^32 iff a*m<d*2^64. Since d is u32 the threshold d<<32 fits u64. No divider call needed. Zero still returns false. Strict less-than is required: a=2^63,m=2,d=1 lies at exact threshold and does NOT fit.
+
+Original O0/O2/UBSan generic/x86 C profiles and full historical transcript replayed, three failure processes, seven original compiled mutations (historical provider for old mutations), typed/missing import rejection. Three new compact links and original compact provider compare every historical row. Legacy adapter only rebuilt for original identity, not linked with new candidate. Full old/new graphs pass independent conservative machine stack analysis before any new execution. Two cold objects identical. ABI differs only actual div import count (offset 1616 3→2), signatures/effects unchanged; PLT32 8→7.
+
+56,864 original division rows (38,815 x86-defined; 18,049 modulo-only overflow), 20,081 mul and 20,108 add rows; transcript 3747bbf6 unchanged. Four actual old/new guards each 153,987 calls, 18,119 no-write refusals, zero mismatches, actual 16KiB + verified 4KiB reserve, 2 guard faults per run. Twelve direct d=0 fit cases false. Additional compiled <= mutant fails exact threshold.
+
+Same dlopen/dlsym C caller, same 56,864 inputs, 128 loops/process, separate processes ABBA/BAAB. C comparator is independent unsigned __uint128 product/threshold, NOT original Linux fit function (none); actual original C quotient and defined-domain/overflow profiles verified separately. Baseline old/C comparator 10.33–10.93x; new/old .671–.675, new/C 5.97–6.06x. 58,228,736 baseline calls +116,457,472 comparison calls. Wall-clock includes caller/indirect-call overhead, not a kernel benchmark or universal speed claim. Candidate not selected for v23 or production.
+
+Reproduce from original checkout and exact known v23 object archive: baseline.py, static.py, replay.py, verify.py each accepts workspace root; redirect stdout as corresponding JSON. replay generates locked replay/receipt.json and guard rows. No binary or generated corpus committed.

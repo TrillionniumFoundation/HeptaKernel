@@ -1,0 +1,102 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_int_pow_v1,native_linux_int_pow_scalar_v1)
+fn native_linux_int_pow_scalar_v1(base:u64,exp:u32) -> (u64) effects(trap) entry(start)
+block start(base:u64,exp:u32)
+  wide:u64 = int.cast(exp) {"mode":"wrap"}
+  one:u64 = const() {"value":1}
+  jump loop(base,wide,one)
+block loop(b:u64,e:u64,r:u64)
+  zero:u64 = const() {"value":0}
+  more:bool = compare.ne(e,zero)
+  branch more bit(b,e,r) done(r)
+block bit(bb:u64,ee:u64,rr:u64)
+  mask:u64 = const() {"value":1}
+  low:u64 = bit.and(ee,mask)
+  odd:bool = compare.eq(low,mask)
+  branch odd mul(bb,ee,rr) square(bb,ee,rr)
+block mul(mb:u64,me:u64,mr:u64)
+  prod:u64 = int.mul.wrap(mr,mb)
+  jump square(mb,me,prod)
+block square(sb:u64,se:u64,sr:u64)
+  shift:u64 = const() {"value":1}
+  next:u64 = int.shr.checked(se,shift)
+  nextb:u64 = int.mul.wrap(sb,sb)
+  jump loop(nextb,next,sr)
+block done(result:u64)
+  ret(result)
+end
+fn native_linux_int_pow_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  input_size:usize = buffer.len(input)
+  output_size:usize = buffer.len(output)
+  want_input:usize = const() {"value":16}
+  want_output:usize = const() {"value":8}
+  input_ok:bool = compare.eq(input_size,want_input)
+  output_ok:bool = compare.eq(output_size,want_output)
+  good:bool = bool.and(input_ok,output_ok)
+  branch good parse(input,output) invalid()
+block parse(pi:readbuf,po:mutbuf)
+  off0:u64 = const() {"value":0}
+  off8:u64 = const() {"value":8}
+  base64:u64 = call(pi,off0) {"function":"pow_read"}
+  exp64:u64 = call(pi,off8) {"function":"pow_read"}
+  max32:u64 = const() {"value":4294967295}
+  exp_ok:bool = compare.le(exp64,max32)
+  branch exp_ok execute(po,base64,exp64) invalid()
+block execute(eo:mutbuf,eb:u64,ee:u64)
+  ee32:u32 = int.cast(ee) {"mode":"wrap"}
+  power:u64 = call(eb,ee32) {"function":"native_linux_int_pow_scalar_v1"}
+  offset:u64 = const() {"value":0}
+  stored:u32 = call(eo,offset,power) {"function":"pow_write"}
+  ret(offset)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn pow_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn pow_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end

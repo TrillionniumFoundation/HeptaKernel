@@ -1,0 +1,11 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_reciprocal_scale_typed_v1)
+import native_linux_mul_u32_u32_scalar_v1(u32,u32) -> (u64) effects()
+fn native_linux_reciprocal_scale_typed_v1(v:u32,ep:u32) -> (u32) effects(trap) entry(start)
+block start(v:u32,ep:u32)
+  product:u64 = call(v,ep) {"function":"native_linux_mul_u32_u32_scalar_v1"}
+  shift:u64 = const() {"value":32}
+  scaled:u64 = int.shr.checked(product,shift)
+  r:u32 = int.cast(scaled) {"mode":"wrap"}
+  ret(r)
+end

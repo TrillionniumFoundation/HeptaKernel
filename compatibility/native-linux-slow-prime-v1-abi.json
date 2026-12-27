@@ -1,0 +1,17 @@
+{
+  "schema":"heptakernel.native-linux-slow-prime-v1",
+  "provider":"src/linux_slow_prime_scalar_v1.hepta",
+  "adapter":"src/linux_slow_prime_values_v1.hepta",
+  "source_lock":"compatibility/native-linux-slow-prime-v1-linux-source-lock.json",
+  "target":"x86_64 ordinary SysV LP64",
+  "provider_exports":[
+    {"symbol":"native_linux_slow_is_prime_number_v1","arguments":["u64"],"returns":"bool","semantics":"exact original slow helper; 1 yields true, unlike mathematical primality"},
+    {"symbol":"native_linux_slow_next_prime_number_v1","arguments":["u64"],"returns":"u64","semantics":"exact original slow helper; next(0)=1 and ULONG_MAX sentinel returned at limit"}
+  ],
+  "scalar_effects":["trap"],
+  "dependency":"native_linux_int_sqrt64_v1(u64)->(u64) effects(trap) from existing pinned src/linux_int_sqrt_v1.hepta",
+  "buffer":{"symbol":"native_linux_slow_prime_values_v1","input_bytes":16,"input_layout":"two little endian u64: selector 0 predicate, 1 next; x","output_bytes":8,"output_layout":"little endian u64 0/1 predicate or next value","returns":{"0":"success","18446744073709551594":"EINVAL invalid selector or length, output unchanged"}},
+  "performance_note":"Original slow helper trial division and search may be extremely slow for large u64 inputs. No full-width worst-case performance guarantee or public cache replacement.",
+  "host_contract":"valid non-overlapping accessible buffers",
+  "production_integration":false
+}

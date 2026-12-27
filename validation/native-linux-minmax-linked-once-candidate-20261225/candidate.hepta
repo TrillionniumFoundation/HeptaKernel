@@ -1,0 +1,110 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_min_t_value_linked_v1,native_linux_max_t_value_linked_v1,native_linux_min3_value_linked_v1,native_linux_max3_value_linked_v1,native_linux_min_not_zero_value_linked_v1,native_linux_clamp_t_value_linked_v1)
+import native_linux_integer_normalize_v1(u64,u64) -> (u64) effects(trap)
+fn native_linux_min_t_value_linked_v1(kind:u64,a:u64,b:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64,a:u64,b:u64)
+  aa:u64 = call(kind,a) {"function":"minmax_normalize"}
+  bb:u64 = call(kind,b) {"function":"minmax_normalize"}
+  less:bool = call(kind,aa,bb) {"function":"minmax_less"}
+  branch less finish(aa) finish(bb)
+block finish(v:u64)
+  ret(v)
+end
+fn native_linux_max_t_value_linked_v1(kind:u64,a:u64,b:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64,a:u64,b:u64)
+  aa:u64 = call(kind,a) {"function":"minmax_normalize"}
+  bb:u64 = call(kind,b) {"function":"minmax_normalize"}
+  greater:bool = call(kind,bb,aa) {"function":"minmax_less"}
+  branch greater finish(aa) finish(bb)
+block finish(v:u64)
+  ret(v)
+end
+fn native_linux_min3_value_linked_v1(kind:u64,a:u64,b:u64,c:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64,a:u64,b:u64,c:u64)
+  bb:u64 = call(kind,b) {"function":"minmax_normalize"}
+  cc:u64 = call(kind,c) {"function":"minmax_normalize"}
+  pickb:bool = call(kind,bb,cc) {"function":"minmax_less"}
+  branch pickb choose(kind,a,bb) choose(kind,a,cc)
+block choose(k:u64,raw:u64,iv:u64)
+  aa:u64 = call(k,raw) {"function":"minmax_normalize"}
+  picka:bool = call(k,aa,iv) {"function":"minmax_less"}
+  branch picka done(aa) done(iv)
+block done(r:u64)
+  ret(r)
+end
+fn native_linux_max3_value_linked_v1(kind:u64,a:u64,b:u64,c:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64,a:u64,b:u64,c:u64)
+  bb:u64 = call(kind,b) {"function":"minmax_normalize"}
+  cc:u64 = call(kind,c) {"function":"minmax_normalize"}
+  pickb:bool = call(kind,cc,bb) {"function":"minmax_less"}
+  branch pickb choose(kind,a,bb) choose(kind,a,cc)
+block choose(k:u64,raw:u64,iv:u64)
+  aa:u64 = call(k,raw) {"function":"minmax_normalize"}
+  picka:bool = call(k,iv,aa) {"function":"minmax_less"}
+  branch picka done(aa) done(iv)
+block done(r:u64)
+  ret(r)
+end
+fn native_linux_min_not_zero_value_linked_v1(kind:u64,a:u64,b:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64,a:u64,b:u64)
+  aa:u64 = call(kind,a) {"function":"minmax_normalize"}
+  bb:u64 = call(kind,b) {"function":"minmax_normalize"}
+  z:u64 = const() {"value":0}
+  leftzero:bool = compare.eq(aa,z)
+  branch leftzero finish(bb) nonzero(kind,aa,bb)
+block nonzero(k:u64,x:u64,y:u64)
+  nz:u64 = const() {"value":0}
+  rightzero:bool = compare.eq(y,nz)
+  branch rightzero finish(x) compare(k,x,y)
+block compare(ck:u64,cx:u64,cy:u64)
+  less:bool = call(ck,cx,cy) {"function":"minmax_less"}
+  branch less finish(cx) finish(cy)
+block finish(v:u64)
+  ret(v)
+end
+fn native_linux_clamp_t_value_linked_v1(kind:u64,val:u64,lo:u64,hi:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64,val:u64,lo:u64,hi:u64)
+  v:u64 = call(kind,val) {"function":"minmax_normalize"}
+  l:u64 = call(kind,lo) {"function":"minmax_normalize"}
+  h:u64 = call(kind,hi) {"function":"minmax_normalize"}
+  belowhi:bool = call(kind,v,h) {"function":"minmax_less"}
+  branch belowhi further(kind,v,l) done(h)
+block further(fk:u64,fv:u64,fl:u64)
+  abovelo:bool = call(fk,fl,fv) {"function":"minmax_less"}
+  branch abovelo done(fv) done(fl)
+block done(r:u64)
+  ret(r)
+end
+fn minmax_normalize(kind:u64,v:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64,v:u64)
+  eight:u64 = const() {"value":8}
+  boolkind:bool = compare.eq(kind,eight)
+  branch boolkind normalize_bool(v) ordinary(kind,v)
+block normalize_bool(bv:u64)
+  z:u64 = const() {"value":0}
+  iszero:bool = compare.eq(bv,z)
+  one:u64 = const() {"value":1}
+  branch iszero done(z) done(one)
+block ordinary(k:u64,x:u64)
+  r:u64 = call(k,x) {"function":"native_linux_integer_normalize_v1"}
+  ret(r)
+block done(dr:u64)
+  ret(dr)
+end
+fn minmax_less(kind:u64,a:u64,b:u64) -> (bool) effects() entry(start)
+block start(kind:u64,a:u64,b:u64)
+  four:u64 = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  lower:bool = compare.le(four,kind)
+  upper:bool = compare.lt(kind,eight)
+  signed:bool = bool.and(lower,upper)
+  branch signed signedcompare(a,b) unsignedcompare(a,b)
+block signedcompare(sa:u64,sb:u64)
+  aa:i64 = int.cast(sa) {"mode":"wrap"}
+  bb:i64 = int.cast(sb) {"mode":"wrap"}
+  sl:bool = compare.lt(aa,bb)
+  ret(sl)
+block unsignedcompare(ua:u64,ub:u64)
+  ul:bool = compare.lt(ua,ub)
+  ret(ul)
+end

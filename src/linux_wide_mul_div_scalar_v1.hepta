@@ -1,0 +1,102 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_mul_u64_add_u64_div_u64_generic_scalar_v1,native_linux_mul_u64_u64_div_u64_scalar_v1,native_linux_mul_u64_add_u64_div_u64_fit_scalar_v1)
+fn native_linux_mul_u64_add_u64_div_u64_generic_scalar_v1(a:u64,b:u64,c:u64,d:u64) -> (u64) effects(trap) entry(start)
+block start(a:u64,b:u64,c:u64,d:u64)
+  hi:u64 = call(a,b,c) {"function":"wide_high"}
+  product:u64 = int.mul.wrap(a,b)
+  lo:u64 = int.add.wrap(product,c)
+  zero:u64 = const() {"value":0}
+  d_zero:bool = compare.eq(d,zero)
+  branch d_zero bad_divisor(lo,d) check_hi(hi,lo,d)
+block bad_divisor(bn:u64,bd:u64)
+  fail:u64 = int.div.checked(bn,bd)
+  ret(fail)
+block check_hi(ch:u64,cl:u64,cd:u64)
+  z:u64 = const() {"value":0}
+  narrow:bool = compare.eq(ch,z)
+  branch narrow fast(cl,cd) fit(ch,cl,cd)
+block fast(fl:u64,fd:u64)
+  direct:u64 = int.div.checked(fl,fd)
+  ret(direct)
+block fit(fh:u64,flw:u64,fdv:u64)
+  good:bool = compare.lt(fh,fdv)
+  branch good initial(fh,flw,fdv) overflow()
+block overflow()
+  sentinel:u64 = const() {"value":18446744073709551615}
+  ret(sentinel)
+block initial(ih:u64,il:u64,id:u64)
+  width:u64 = const() {"value":64}
+  empty:u64 = const() {"value":0}
+  jump loop(ih,il,id,width,empty)
+block loop(lr:u64,ll:u64,ld:u64,li:u64,lq:u64)
+  end_zero:u64 = const() {"value":0}
+  more:bool = compare.ne(li,end_zero)
+  branch more take_bit(lr,ll,ld,li,lq) done(lq)
+block take_bit(tr:u64,tl:u64,td:u64,ti:u64,tq:u64)
+  one:u64 = const() {"value":1}
+  sixty3:u64 = const() {"value":63}
+  top:u64 = int.shr.checked(tr,sixty3)
+  carry:bool = compare.eq(top,one)
+  next_i:u64 = int.sub.wrap(ti,one)
+  low_bits:u64 = int.shr.checked(tl,next_i)
+  digit:u64 = bit.and(low_bits,one)
+  doubled:u64 = int.shl.checked(tr,one)
+  new_r:u64 = bit.or(doubled,digit)
+  new_q:u64 = int.shl.checked(tq,one)
+  large:bool = compare.le(td,new_r)
+  reduce:bool = bool.or(carry,large)
+  branch reduce subtract(new_r,tl,td,next_i,new_q) loop(new_r,tl,td,next_i,new_q)
+block subtract(sr:u64,sl:u64,sd:u64,si:u64,sq:u64)
+  remainder:u64 = int.sub.wrap(sr,sd)
+  oneq:u64 = const() {"value":1}
+  with_bit:u64 = bit.or(sq,oneq)
+  jump loop(remainder,sl,sd,si,with_bit)
+block done(q:u64)
+  ret(q)
+end
+fn native_linux_mul_u64_u64_div_u64_scalar_v1(a:u64,b:u64,d:u64) -> (u64) effects(trap) entry(start)
+block start(a:u64,b:u64,d:u64)
+  zero:u64 = const() {"value":0}
+  q:u64 = call(a,b,zero,d) {"function":"native_linux_mul_u64_add_u64_div_u64_generic_scalar_v1"}
+  ret(q)
+end
+fn native_linux_mul_u64_add_u64_div_u64_fit_scalar_v1(a:u64,b:u64,c:u64,d:u64) -> (bool) effects(trap) entry(start)
+block start(a:u64,b:u64,c:u64,d:u64)
+  high:u64 = call(a,b,c) {"function":"wide_high"}
+  fits:bool = compare.lt(high,d)
+  ret(fits)
+end
+fn wide_high(a:u64,b:u64,c:u64) -> (u64) effects(trap) entry(start)
+block start(a:u64,b:u64,c:u64)
+  mask:u64 = const() {"value":4294967295}
+  shift:u64 = const() {"value":32}
+  a0:u64 = bit.and(a,mask)
+  b0:u64 = bit.and(b,mask)
+  a1:u64 = int.shr.checked(a,shift)
+  b1:u64 = int.shr.checked(b,shift)
+  p0:u64 = int.mul.wrap(a0,b0)
+  p1:u64 = int.mul.wrap(a0,b1)
+  p2:u64 = int.mul.wrap(a1,b0)
+  p3:u64 = int.mul.wrap(a1,b1)
+  p0hi:u64 = int.shr.checked(p0,shift)
+  p1lo:u64 = bit.and(p1,mask)
+  p2lo:u64 = bit.and(p2,mask)
+  p1hi:u64 = int.shr.checked(p1,shift)
+  p2hi:u64 = int.shr.checked(p2,shift)
+  partial:u64 = int.add.wrap(p0hi,p1lo)
+  mid:u64 = int.add.wrap(partial,p2lo)
+  midhi:u64 = int.shr.checked(mid,shift)
+  h0:u64 = int.add.wrap(p3,p1hi)
+  h1:u64 = int.add.wrap(h0,p2hi)
+  h2:u64 = int.add.wrap(h1,midhi)
+  low:u64 = int.mul.wrap(a,b)
+  added:u64 = int.add.wrap(low,c)
+  carry:bool = compare.lt(added,low)
+  branch carry inc(h2) done(h2)
+block inc(ih:u64)
+  oneh:u64 = const() {"value":1}
+  hi_adj:u64 = int.add.wrap(ih,oneh)
+  ret(hi_adj)
+block done(dh:u64)
+  ret(dh)
+end

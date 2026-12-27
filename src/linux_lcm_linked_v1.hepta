@@ -1,0 +1,81 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_lcm32_linked_v1,native_linux_lcm64_linked_v1,native_linux_lcm_not_zero32_linked_v1,native_linux_lcm_not_zero64_linked_v1)
+import native_linux_gcd32_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_gcd64_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_div64_u64_scalar_v1(u64,u64) -> (u64) effects(trap)
+fn native_linux_lcm32_linked_v1(left:u64,right:u64) -> (u64) effects(trap) entry(start)
+block start(left:u64,right:u64)
+  word_mask:u64 = const() {"value":4294967295}
+  normalized_left:u64 = bit.and(left,word_mask)
+  normalized_right:u64 = bit.and(right,word_mask)
+  initial_zero:u64 = const() {"value":0}
+  left_is_zero:bool = compare.eq(normalized_left,initial_zero)
+  branch left_is_zero done(initial_zero) nonzero_left(normalized_left,normalized_right)
+block nonzero_left(nz_left:u64,nz_right:u64)
+  second_zero:u64 = const() {"value":0}
+  right_is_zero:bool = compare.eq(nz_right,second_zero)
+  branch right_is_zero done(second_zero) compute(nz_left,nz_right)
+block compute(co_left:u64,co_right:u64)
+  common_divisor:u64 = call(co_left,co_right) {"function":"native_linux_gcd32_v1"}
+  exact_quotient:u64 = call(co_left,common_divisor) {"function":"native_linux_div64_u64_scalar_v1"}
+  wrapped_product:u64 = int.mul.wrap(exact_quotient,co_right)
+  output_mask:u64 = const() {"value":4294967295}
+  selected_product:u64 = bit.and(wrapped_product,output_mask)
+  ret(selected_product)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn native_linux_lcm64_linked_v1(left:u64,right:u64) -> (u64) effects(trap) entry(start)
+block start(left:u64,right:u64)
+  word_mask:u64 = const() {"value":18446744073709551615}
+  normalized_left:u64 = bit.and(left,word_mask)
+  normalized_right:u64 = bit.and(right,word_mask)
+  initial_zero:u64 = const() {"value":0}
+  left_is_zero:bool = compare.eq(normalized_left,initial_zero)
+  branch left_is_zero done(initial_zero) nonzero_left(normalized_left,normalized_right)
+block nonzero_left(nz_left:u64,nz_right:u64)
+  second_zero:u64 = const() {"value":0}
+  right_is_zero:bool = compare.eq(nz_right,second_zero)
+  branch right_is_zero done(second_zero) compute(nz_left,nz_right)
+block compute(co_left:u64,co_right:u64)
+  common_divisor:u64 = call(co_left,co_right) {"function":"native_linux_gcd64_v1"}
+  exact_quotient:u64 = call(co_left,common_divisor) {"function":"native_linux_div64_u64_scalar_v1"}
+  wrapped_product:u64 = int.mul.wrap(exact_quotient,co_right)
+  output_mask:u64 = const() {"value":18446744073709551615}
+  selected_product:u64 = bit.and(wrapped_product,output_mask)
+  ret(selected_product)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn native_linux_lcm_not_zero32_linked_v1(left:u64,right:u64) -> (u64) effects(trap) entry(start)
+block start(left:u64,right:u64)
+  word_mask:u64 = const() {"value":4294967295}
+  normalized_left:u64 = bit.and(left,word_mask)
+  normalized_right:u64 = bit.and(right,word_mask)
+  lcm_value:u64 = call(normalized_left,normalized_right) {"function":"native_linux_lcm32_linked_v1"}
+  initial_zero:u64 = const() {"value":0}
+  lcm_is_nonzero:bool = compare.gt(lcm_value,initial_zero)
+  branch lcm_is_nonzero done(lcm_value) fallback(normalized_left,normalized_right)
+block fallback(fallback_left:u64,fallback_right:u64)
+  fallback_zero:u64 = const() {"value":0}
+  right_is_nonzero:bool = compare.gt(fallback_right,fallback_zero)
+  branch right_is_nonzero done(fallback_right) done(fallback_left)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn native_linux_lcm_not_zero64_linked_v1(left:u64,right:u64) -> (u64) effects(trap) entry(start)
+block start(left:u64,right:u64)
+  word_mask:u64 = const() {"value":18446744073709551615}
+  normalized_left:u64 = bit.and(left,word_mask)
+  normalized_right:u64 = bit.and(right,word_mask)
+  lcm_value:u64 = call(normalized_left,normalized_right) {"function":"native_linux_lcm64_linked_v1"}
+  initial_zero:u64 = const() {"value":0}
+  lcm_is_nonzero:bool = compare.gt(lcm_value,initial_zero)
+  branch lcm_is_nonzero done(lcm_value) fallback(normalized_left,normalized_right)
+block fallback(fallback_left:u64,fallback_right:u64)
+  fallback_zero:u64 = const() {"value":0}
+  right_is_nonzero:bool = compare.gt(fallback_right,fallback_zero)
+  branch right_is_nonzero done(fallback_right) done(fallback_left)
+block done(done_value:u64)
+  ret(done_value)
+end
