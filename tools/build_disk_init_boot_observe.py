@@ -1067,7 +1067,11 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         caller_digest = sha256(data_owner.source(data_owner.inputs(output))).hexdigest()
     link(linked)
     require(not run("nm", "-u", linked).strip(), "unresolved kernel imports")
-    run("objcopy", "-O", "elf32-i386", linked, image)
+    if native_constructors:
+        import disk_init_elf32 as writer
+        packaged = writer.package(output, bootstrap_compiler, linked, image)
+    else:
+        run("objcopy", "-O", "elf32-i386", linked, image)
     images = [boot.elf(p.read_bytes()) for p in (linked, image)]
     symbols = {name: row["value"] for name, row in images[0]["symbols"].items()}
     require(symbols["runtime_state"] == symbols["exec_fetch_context"] == 0x400070 and
@@ -1315,6 +1319,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         require((output / "trap-directory.bin").is_file() and not (output / "trap-labels.inc").exists(),
                 "expected a binary vector directory")
         report["native_constructors"] = host.metadata(output)
+        report["multiboot_elf32"] = packaged
+        writer.verify(output, report)
     if bootdata:
         report["bootdata"] = data_owner.metadata(output, images, symbols)
         require(digest(bootdata_compiler) == data_owner.COMPILER and

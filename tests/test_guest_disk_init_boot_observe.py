@@ -2268,6 +2268,8 @@ def checked_symbols(build):
     trapbank = bank.ABI in kernel_elf["sections"]
     require(bootdata == ("bootdata" in report) == (build / "runtime.hepta").is_file() and
             (not bootdata or trapbank), "data layout selection differs")
+    import disk_init_elf32 as writer
+    writer.verify(build, report)
     constructors = (build / "trap-directory.bin").is_file()
     require(constructors == ("native_constructors" in report) and (not constructors or bootdata),
             "constructor mode or data layout differs")

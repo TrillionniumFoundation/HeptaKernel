@@ -177,6 +177,28 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             bind_transport(self.image, changed, self.base, True, **self.flags)
 
+        def test_multiboot_elf32(self):
+            import disk_init_elf32 as writer
+            report = guest.strict_json((args.build / "report.json").read_bytes())
+            writer.verify(args.build, report)
+            if "multiboot_elf32" not in report:
+                return
+            for field in ("multiboot_elf32", "native_constructors"):
+                mutated = deepcopy(report)
+                del mutated[field]
+                with self.subTest(field=field), self.assertRaises(ValueError):
+                    writer.verify(args.build, mutated)
+            for key in report["multiboot_elf32"]:
+                mutated = deepcopy(report)
+                mutated["multiboot_elf32"][key] = None
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    writer.verify(args.build, mutated)
+            for key in report["multiboot_elf32"]["writer"]:
+                mutated = deepcopy(report)
+                mutated["multiboot_elf32"]["writer"][key] = None
+                with self.subTest(writer=key), self.assertRaises(ValueError):
+                    writer.verify(args.build, mutated)
+
         def test_host_constructors(self):
             directory = args.build / "trap-directory.bin"
             if not directory.exists():
