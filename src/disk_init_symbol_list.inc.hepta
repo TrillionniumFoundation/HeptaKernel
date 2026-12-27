@@ -1,0 +1,167 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_symbol_list)
+fn native_disk_init_symbol_list(file:readbuf,out:mutbuf,summary:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(file:readbuf,out:mutbuf,summary:mutbuf)
+  size:usize = buffer.len(file)
+  space:usize = buffer.len(out)
+  count_space:usize = buffer.len(summary)
+  n512:usize = const() {"value":512}
+  n8m:usize = const() {"value":8388608}
+  n128k:usize = const() {"value":131072}
+  n16:usize = const() {"value":16}
+  min:bool = compare.ge(size,n512)
+  max:bool = compare.le(size,n8m)
+  room:bool = compare.eq(space,n128k)
+  counts:bool = compare.eq(count_space,n16)
+  file_ok:bool = bool.and(min,max)
+  outputs_ok:bool = bool.and(room,counts)
+  sizes_ok:bool = bool.and(file_ok,outputs_ok)
+  branch sizes_ok header(file,out,summary,size) invalid()
+block header(h_file:readbuf,h_out:mutbuf,h_summary:mutbuf,h_bytes:usize)
+  h0:usize = const() {"value":0}
+  h2:usize = const() {"value":2}
+  h4:usize = const() {"value":4}
+  h16:usize = const() {"value":16}
+  h40:usize = const() {"value":40}
+  h44:usize = const() {"value":44}
+  h58:usize = const() {"value":58}
+  h60:usize = const() {"value":60}
+  h64:usize = const() {"value":64}
+  h256:usize = const() {"value":256}
+  magic:usize = call(h_file,h0,h4) {"function":"kernel_read"}
+  format:usize = call(h_file,h4,h4) {"function":"kernel_read"}
+  type_machine:usize = call(h_file,h16,h4) {"function":"kernel_read"}
+  table:usize = call(h_file,h40,h4) {"function":"kernel_read"}
+  high:usize = call(h_file,h44,h4) {"function":"kernel_read"}
+  stride:usize = call(h_file,h58,h2) {"function":"kernel_read"}
+  sections:usize = call(h_file,h60,h2) {"function":"kernel_read"}
+  h_magic:usize = const() {"value":1179403647}
+  h_format:usize = const() {"value":65794}
+  rel:usize = const() {"value":4063233}
+  exe:usize = const() {"value":4063234}
+  valid_magic:bool = compare.eq(magic,h_magic)
+  valid_format:bool = compare.eq(format,h_format)
+  object:bool = compare.eq(type_machine,rel)
+  executable:bool = compare.eq(type_machine,exe)
+  valid_type:bool = bool.or(object,executable)
+  valid_high:bool = compare.eq(high,h0)
+  valid_stride:bool = compare.eq(stride,h64)
+  valid_count:bool = compare.le(sections,h256)
+  table_size:usize = int.mul.checked(sections,h64)
+  table_end:usize = int.add.checked(table,table_size)
+  valid_size:bool = compare.eq(table_end,h_bytes)
+  valid1:bool = bool.and(valid_magic,valid_format)
+  valid2:bool = bool.and(valid1,valid_type)
+  valid3:bool = bool.and(valid2,valid_high)
+  valid4:bool = bool.and(valid3,valid_stride)
+  valid5:bool = bool.and(valid4,valid_count)
+  valid6:bool = bool.and(valid5,valid_size)
+  branch valid6 directory(h_file,h_out,h_summary,table,sections,table) invalid()
+block directory(d_file:readbuf,d_out:mutbuf,d_summary:mutbuf,d_table:usize,d_count:usize,d_at:usize)
+  d_size:usize = buffer.len(d_file)
+  d_more:bool = compare.lt(d_at,d_size)
+  branch d_more kind(d_file,d_out,d_summary,d_table,d_count,d_at) invalid()
+block kind(k_file:readbuf,k_out:mutbuf,k_summary:mutbuf,k_table:usize,k_count:usize,k_at:usize)
+  k2:usize = const() {"value":2}
+  k4:usize = const() {"value":4}
+  k64:usize = const() {"value":64}
+  k_type:usize = int.add.checked(k_at,k4)
+  k_kind:usize = call(k_file,k_type,k4) {"function":"kernel_read"}
+  k_next:usize = int.add.checked(k_at,k64)
+  k_symtab:bool = compare.eq(k_kind,k2)
+  branch k_symtab symbols(k_file,k_out,k_summary,k_table,k_count,k_at) directory(k_file,k_out,k_summary,k_table,k_count,k_next)
+block symbols(s_file:readbuf,s_out:mutbuf,s_summary:mutbuf,s_table:usize,s_count:usize,s_at:usize)
+  s4:usize = const() {"value":4}
+  s24:usize = const() {"value":24}
+  s32:usize = const() {"value":32}
+  s40:usize = const() {"value":40}
+  s48:usize = const() {"value":48}
+  s56:usize = const() {"value":56}
+  s64:usize = const() {"value":64}
+  s_pos:usize = int.add.checked(s_at,s24)
+  s_len:usize = int.add.checked(s_at,s32)
+  s_link:usize = int.add.checked(s_at,s40)
+  s_width:usize = int.add.checked(s_at,s56)
+  symtab:usize = call(s_file,s_pos,s4) {"function":"kernel_read"}
+  extent:usize = call(s_file,s_len,s4) {"function":"kernel_read"}
+  string_index:usize = call(s_file,s_link,s4) {"function":"kernel_read"}
+  width:usize = call(s_file,s_width,s4) {"function":"kernel_read"}
+  limit:usize = int.add.checked(symtab,extent)
+  fit:bool = compare.le(limit,s_table)
+  nonempty:bool = compare.ge(extent,s48)
+  linked:bool = compare.lt(string_index,s_count)
+  symbol_width:bool = compare.eq(width,s24)
+  s_ok1:bool = bool.and(fit,nonempty)
+  s_ok2:bool = bool.and(s_ok1,linked)
+  s_ok3:bool = bool.and(s_ok2,symbol_width)
+  index_bytes:usize = int.mul.checked(string_index,s64)
+  strrow:usize = int.add.checked(s_table,index_bytes)
+  branch s_ok3 strings(s_file,s_out,s_summary,s_table,strrow,symtab,limit) invalid()
+block strings(t_file:readbuf,t_out:mutbuf,t_summary:mutbuf,t_table:usize,t_at:usize,t_start:usize,t_end:usize)
+  t0:usize = const() {"value":0}
+  t3:usize = const() {"value":3}
+  t4:usize = const() {"value":4}
+  t8:usize = const() {"value":8}
+  t12:usize = const() {"value":12}
+  t24:usize = const() {"value":24}
+  t32:usize = const() {"value":32}
+  t_kind:usize = int.add.checked(t_at,t4)
+  t_pos:usize = int.add.checked(t_at,t24)
+  t_len:usize = int.add.checked(t_at,t32)
+  t_type:usize = call(t_file,t_kind,t4) {"function":"kernel_read"}
+  strtab:usize = call(t_file,t_pos,t4) {"function":"kernel_read"}
+  strsize:usize = call(t_file,t_len,t4) {"function":"kernel_read"}
+  strend:usize = int.add.checked(strtab,strsize)
+  t_valid:bool = compare.eq(t_type,t3)
+  t_fit:bool = compare.le(strend,t_table)
+  t_ok:bool = bool.and(t_valid,t_fit)
+  t_first:usize = int.add.checked(t_start,t24)
+  t_sum1:usize = call(t_summary,t0,t_start,t4) {"function":"kernel_write"}
+  t_sum2:usize = call(t_summary,t4,t_end,t4) {"function":"kernel_write"}
+  t_sum3:usize = call(t_summary,t8,strtab,t4) {"function":"kernel_write"}
+  t_sum4:usize = call(t_summary,t12,strend,t4) {"function":"kernel_write"}
+  branch t_ok each(t_file,t_out,strtab,strend,t_first,t_end,t0) invalid()
+block each(e_file:readbuf,e_out:mutbuf,e_str:usize,e_stop:usize,e_at:usize,e_end:usize,e_cursor:usize)
+  e24:usize = const() {"value":24}
+  e_next:usize = int.add.checked(e_at,e24)
+  e_fit:bool = compare.le(e_next,e_end)
+  branch e_fit fields(e_file,e_out,e_str,e_stop,e_at,e_next,e_end,e_cursor) invalid()
+block fields(f_file:readbuf,f_out:mutbuf,f_str:usize,f_stop:usize,f_at:usize,f_next:usize,f_end:usize,f_cursor:usize)
+  f0:usize = const() {"value":0}
+  f2:usize = const() {"value":2}
+  f4:usize = const() {"value":4}
+  f6:usize = const() {"value":6}
+  f_index:usize = call(f_file,f_at,f4) {"function":"kernel_read"}
+  f_name:usize = int.add.checked(f_str,f_index)
+  f_info:usize = int.add.checked(f_at,f4)
+  f_ndx:usize = int.add.checked(f_at,f6)
+  f_section:usize = call(f_file,f_ndx,f2) {"function":"kernel_read"}
+  f_defined:bool = compare.gt(f_section,f0)
+  f_named:bool = compare.lt(f_name,f_stop)
+  f_valid:bool = bool.and(f_defined,f_named)
+  branch f_valid label(f_file,f_out,f_str,f_stop,f_name,f_info,f_next,f_end,f_cursor) invalid()
+block label(l_file:readbuf,l_out:mutbuf,l_str:usize,l_stop:usize,l_name:usize,l_info:usize,l_next:usize,l_end:usize,l_cursor:usize)
+  l0:usize = const() {"value":0}
+  l20:usize = const() {"value":20}
+  l_remaining:usize = int.sub.checked(l_stop,l_name)
+  l_size:usize = call(l_file,l_name,l_remaining) {"function":"kernel_string"}
+  l_text:usize = int.add.checked(l_cursor,l20)
+  l_after:usize = int.add.checked(l_text,l_size)
+  l_capacity:usize = buffer.len(l_out)
+  l_found:bool = compare.gt(l_size,l0)
+  l_fits:bool = compare.le(l_after,l_capacity)
+  l_ready:bool = bool.and(l_found,l_fits)
+  branch l_ready emit(l_file,l_out,l_str,l_stop,l_name,l_size,l_info,l_next,l_end,l_cursor) invalid()
+block emit(w_file:readbuf,w_out:mutbuf,w_str:usize,w_stop:usize,w_name:usize,w_size:usize,w_info:usize,w_next:usize,w_end:usize,w_cursor:usize)
+  w20:usize = const() {"value":20}
+  w_dest:usize = call(w_file,w_out,w_info,w_cursor,w20) {"function":"kernel_copy"}
+  w_after:usize = call(w_file,w_out,w_name,w_dest,w_size) {"function":"kernel_copy"}
+  w_last:bool = compare.eq(w_next,w_end)
+  branch w_last done(w_after) each(w_file,w_out,w_str,w_stop,w_next,w_end,w_after)
+block done(total:usize)
+  result:u64 = int.cast(total) {"mode":"wrap"}
+  ret(result)
+block invalid()
+  bad:u64 = const() {"value":0}
+  ret(bad)
+end

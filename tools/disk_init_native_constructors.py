@@ -32,6 +32,8 @@ def providers(*, include_elf32=False, include_finalize=False):
         specs[kernel.STEM] = kernel.OBJECT, kernel.SYMBOL
         import disk_init_graph_link as graph
         specs[graph.STEM] = graph.OBJECT, graph.SYMBOL
+        import disk_init_symbol_list as symbols
+        specs[symbols.STEM] = symbols.OBJECT, symbols.SYMBOL
     return specs
 
 
