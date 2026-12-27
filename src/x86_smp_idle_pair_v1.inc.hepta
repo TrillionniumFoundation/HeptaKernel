@@ -1,0 +1,218 @@
+fn f0(handler:u64,base:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(handler:u64,base:u64)
+  first:u64 = const() {"value":5898240}
+  second:u64 = const() {"value":5963776}
+  a:bool = compare.eq(base,first)
+  b:bool = compare.eq(base,second)
+  branch a left(handler) check(handler,b)
+block left(cb:u64)
+  initial:u64 = call(cb) {"function":"f40"}
+  ret(initial)
+block check(entry:u64,known:bool)
+  branch known right(entry) fail()
+block right(callback:u64)
+  added:u64 = call(callback) {"function":"f50"}
+  ret(added)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
+fn f1(saved:u64,base:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(saved:u64,base:u64)
+  first:u64 = const() {"value":5898240}
+  second:u64 = const() {"value":5963776}
+  a:bool = compare.eq(base,first)
+  b:bool = compare.eq(base,second)
+  branch a left(saved) check(saved,b)
+block left(sp:u64)
+  initial:u64 = call(sp) {"function":"f41"}
+  ret(initial)
+block check(entry:u64,known:bool)
+  branch known right(entry) fail()
+block right(after:u64)
+  added:u64 = call(after) {"function":"f51"}
+  ret(added)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
+fn f2(frame:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64)
+  isr:u64 = const() {"value":4276093200}
+  v33:u32 = const() {"value":524288}
+  v34:u32 = const() {"value":1048576}
+  a:u64 = const() {"value":5898240}
+  b:u64 = const() {"value":5963776}
+  active:u64 = const() {"value":5901632}
+  zero:u64 = const() {"value":0}
+  status:u32 = x86.mmio.read32(isr)
+  ap1:bool = compare.eq(status,v33)
+  ap2:bool = compare.eq(status,v34)
+  known:bool = bool.or(ap1,ap2)
+  worker:u64 = select(ap1,a,b)
+  prior:u64 = x86.atomic.cmpxchg64(active,zero,zero)
+  empty:bool = compare.eq(prior,zero)
+  available:bool = bool.and(known,empty)
+  branch available defer(frame,worker,active,zero,ap1) fail()
+block defer(at:u64,task:u64,pending:u64,off:u64,use_first:bool)
+  priority:u64 = const() {"value":4276093056}
+  level:u32 = const() {"value":48}
+  initial:u32 = const() {"value":0}
+  old_priority:u32 = x86.mmio.read32(priority)
+  _ = x86.mmio.write32(priority,level)
+  current_priority:u32 = x86.mmio.read32(priority)
+  open:bool = compare.eq(old_priority,initial)
+  deferred:bool = compare.eq(current_priority,level)
+  established:bool = bool.and(open,deferred)
+  branch established route(at,task,pending,off,use_first) fail()
+block route(ptr:u64,root:u64,slot:u64,z:u64,left:bool)
+  branch left first(ptr,root,slot,z) second(ptr,root,slot,z)
+block first(fa:u64,da:u64,addr1:u64,z1:u64)
+  left_result:u64 = call(fa) {"function":"f42"}
+  jump inspect(fa,da,addr1,z1,left_result)
+block second(fb:u64,db:u64,addr2:u64,z2:u64)
+  right_result:u64 = call(fb) {"function":"f52"}
+  jump inspect(fb,db,addr2,z2,right_result)
+block inspect(fp:u64,context:u64,p:u64,nil:u64,answer:u64)
+  success:bool = compare.eq(answer,fp)
+  branch success commit(fp,context,p,nil) fail()
+block commit(input:u64,base:u64,target:u64,unused:u64)
+  previous:u64 = x86.atomic.cmpxchg64(target,unused,base)
+  unique:bool = compare.eq(previous,unused)
+  result:u64 = select(unique,input,unused)
+  ret(result)
+block fail()
+  bad:u64 = const() {"value":0}
+  ret(bad)
+end
+fn f3(finished:u64,base:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(finished:u64,base:u64)
+  active:u64 = const() {"value":5901632}
+  first:u64 = const() {"value":5898240}
+  second:u64 = const() {"value":5963776}
+  zero:u64 = const() {"value":0}
+  prior:u64 = x86.atomic.cmpxchg64(active,zero,zero)
+  left:bool = compare.eq(base,first)
+  right:bool = compare.eq(base,second)
+  known:bool = bool.or(left,right)
+  mine:bool = compare.eq(prior,base)
+  valid:bool = bool.and(known,mine)
+  branch valid select_worker(finished,base,active,zero,left) fail()
+block select_worker(sp:u64,task:u64,current:u64,z:u64,a:bool)
+  branch a worker_a(sp,task,current,z) worker_b(sp,task,current,z)
+block worker_a(first_sp:u64,first_task:u64,first_slot:u64,z1:u64)
+  a_done:u64 = call(first_sp) {"function":"f43"}
+  jump release(first_task,first_slot,z1,a_done)
+block worker_b(next_sp:u64,next_task:u64,next_slot:u64,z2:u64)
+  b_done:u64 = call(next_sp) {"function":"f53"}
+  jump release(next_task,next_slot,z2,b_done)
+block release(root:u64,owner:u64,nil:u64,result:u64)
+  one:u64 = const() {"value":1}
+  retired:bool = compare.eq(result,one)
+  branch retired publish(root,owner,nil,one) fail()
+block publish(done:u64,handoff:u64,blank:u64,unit:u64)
+  arrival:u64 = const() {"value":5901640}
+  cleared:u64 = x86.atomic.cmpxchg64(handoff,done,blank)
+  first_arrival:u64 = x86.atomic.cmpxchg64(arrival,blank,done)
+  fresh:bool = compare.eq(first_arrival,blank)
+  idle:bool = compare.eq(cleared,done)
+  branch idle reopen(done,first_arrival,blank,unit,fresh) fail()
+block reopen(completed:u64,prior_task:u64,off:u64,step:u64,first_done:bool)
+  priority:u64 = const() {"value":4276093056}
+  masked:u32 = const() {"value":48}
+  open:u32 = const() {"value":0}
+  pending_reg:u64 = const() {"value":4276093456}
+  pending_at:u64 = const() {"value":3416}
+  high:u64 = const() {"value":32}
+  state:u32 = x86.mmio.read32(priority)
+  queue:u32 = x86.mmio.read32(pending_reg)
+  level:u64 = int.cast(state) {"mode":"wrap"}
+  bits:u64 = int.cast(queue) {"mode":"wrap"}
+  half:u64 = int.shl.checked(level,high)
+  observed:u64 = bit.or(half,bits)
+  receipt:u64 = int.add.wrap(completed,pending_at)
+  prior_receipt:u64 = x86.atomic.cmpxchg64(receipt,off,observed)
+  recorded:bool = compare.eq(prior_receipt,off)
+  _ = x86.mmio.write32(priority,open)
+  actual:u32 = x86.mmio.read32(priority)
+  deferred:bool = compare.eq(state,masked)
+  released:bool = compare.eq(actual,open)
+  unmasked:bool = bool.and(deferred,released)
+  allowed:bool = bool.and(unmasked,recorded)
+  branch allowed order(completed,prior_task,off,step,first_done) fail()
+block order(who:u64,previous:u64,unused:u64,single:u64,initial:bool)
+  branch initial ready(single) another(who,previous,unused)
+block another(job:u64,earlier:u64,no:u64)
+  next:u64 = const() {"value":5901648}
+  two:u64 = const() {"value":2}
+  old:u64 = x86.atomic.cmpxchg64(next,no,job)
+  different:bool = compare.ne(job,earlier)
+  empty:bool = compare.eq(old,no)
+  ok:bool = bool.and(different,empty)
+  outcome:u64 = select(ok,two,no)
+  ret(outcome)
+block ready(value:u64)
+  ret(value)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
+fn f4(operation:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(operation:u64)
+  cpu:u64 = const() {"value":3}
+  home:u64 = const() {"value":4218880}
+  gs:u32 = const() {"value":3221225729}
+  owner:u64 = const() {"value":5966848}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  current:u64 = call(cpu) {"function":"f6"}
+  descriptor:u64 = x86.msr.read(gs)
+  rebuild:bool = compare.eq(operation,zero)
+  allowed:bool = compare.le(operation,one)
+  local:bool = compare.eq(current,home)
+  owned:bool = compare.eq(descriptor,owner)
+  ap:bool = bool.and(local,owned)
+  valid:bool = bool.and(ap,allowed)
+  branch valid inspect(gs,zero,one,rebuild) fail()
+block inspect(index:u32,z:u64,unit:u64,install:bool)
+  primary:u64 = const() {"value":4221744}
+  extension:u64 = const() {"value":4221760}
+  reserved:u64 = const() {"value":4221768}
+  expected:u64 = const() {"value":5785630186984968}
+  gate:u64 = x86.atomic.cmpxchg64(primary,z,z)
+  high:u64 = x86.atomic.cmpxchg64(reserved,z,z)
+  entry:bool = compare.eq(gate,expected)
+  vacant:bool = compare.eq(high,z)
+  accepted:bool = bool.and(entry,vacant)
+  branch accepted decide(extension,gate,index,z,unit,install) fail()
+block decide(target:u64,word:u64,msr:u32,empty:u64,yes:u64,arming:bool)
+  branch arming prepare(target,word,empty,yes) check(target,word,msr,empty,yes)
+block prepare(location:u64,copy:u64,nil:u64,ok:u64)
+  old:u64 = x86.atomic.cmpxchg64(location,nil,copy)
+  fresh:bool = compare.eq(old,nil)
+  result:u64 = select(fresh,ok,nil)
+  ret(result)
+block check(address:u64,input:u64,reg:u32,off:u64,good:u64)
+  task1:u64 = const() {"value":5898240}
+  task2:u64 = const() {"value":5963776}
+  terminal:u64 = const() {"value":50332032}
+  left:u64 = x86.atomic.cmpxchg64(task1,off,off)
+  right:u64 = x86.atomic.cmpxchg64(task2,off,off)
+  a:bool = compare.eq(left,terminal)
+  b:bool = compare.eq(right,terminal)
+  done:bool = bool.and(a,b)
+  branch done restore(address,input,reg,off,good) fail()
+block restore(slot:u64,enabled:u64,gs_id:u32,nothing:u64,success:u64)
+  kernel:u64 = const() {"value":4220424}
+  prior:u64 = x86.atomic.cmpxchg64(slot,enabled,nothing)
+  _ = x86.msr.write(gs_id,kernel)
+  actual:u64 = x86.msr.read(gs_id)
+  exact:bool = compare.eq(prior,enabled)
+  original:bool = compare.eq(actual,kernel)
+  restored:bool = bool.and(exact,original)
+  status:u64 = select(restored,success,nothing)
+  ret(status)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
