@@ -7,6 +7,9 @@ group marker predicate with the notification provider. Empty and ready
 groups have the same name. A duplicated descriptor keeps that name after
 the original descriptor closes.
 
+The group uses token 9 so that tokens 7 and 8 continue to identify the
+two symbolic link slots. The test checks both kinds of link.
+
 The existing process-link limits still apply. Only the current task and
 its RAM descriptors are visible. The selected profile does not mount
 procfs or enumerate other tasks.

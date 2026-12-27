@@ -18,6 +18,7 @@ import test_disk_init_file_create as create
 import test_disk_init_msg_queue as queue
 import test_disk_init_event_poll as ep
 import test_disk_init_proc_links as proc
+import test_disk_init_symlink as sy
 import test_disk_init_fanotify_init as groups
 import test_disk_init_fanotify_mark as parent
 from test_disk_init_credential_guest import check
@@ -46,6 +47,11 @@ def inspect(ns, target):
 
 def exercise(ns, libc=None):
     for slot in (0, 1):
+        sy.setup(ns, (slot,))
+        name = b"first" if not slot else b"second"
+        sy.verify(ns, sy.SYMLINK, b"../beta", name, slot=slot, libc=libc)
+        proc.verify(ns, READLINK, name, b"../beta", libc=libc)
+        proc.verify(ns, READLINKAT, name, b"../beta", 3, libc=libc)
         target = parent.prepare(ns, slot, libc)
         try:
             if target:
@@ -94,11 +100,14 @@ def workload():
             data = int.from_bytes(pair[i:i + 8], "little")
             code.extend([f"movabs ${data:#x}, %rax", f"movq %rax, {BASE + pos + i:#x}"])
         page[pos:pos + 16] = pair
+    page[271:275] = b"beta"
     page[301:301 + len(NAME)] = NAME
     page[341:341 + len(NAME)] = NAME
     page[381:398] = NAME[:17]
     calls = [
-        (87, (BASE,), 0), (groups.INIT, (parent.GROUP, 0), 0),
+        (87, (BASE,), 0), (sy.SYMLINK, (BASE + 8, BASE), 0),
+        (READLINK, (BASE, BASE + 271, 64), 4), (87, (BASE,), 0),
+        (groups.INIT, (parent.GROUP, 0), 0),
         (READLINK, (BASE + 91, BASE + 301, 64), len(NAME)),
         (parent.MARK, (0, parent.ADD, parent.OPEN, parent.CWD, BASE + 8), 0),
         (2, (BASE + 8, 0, 0), 1), (3, (1,), 0),

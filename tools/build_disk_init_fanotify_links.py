@@ -20,7 +20,7 @@ PINS = ("5b105cf687b431f49f428e911940686a40efa0f228a9d686888ff059eef4a11e",
         "f16729fcb18381666e7b6703c5fff8dd39b87a5bf490251bf2036f0eed14fe4f",
         "71636f59cfd075dc002d1a240fa86f28e5f16fa235c8c8e67423bcdb8e1c0c14",
         "1c9030ea29e2917437dcf15c8bcee4ab0bb20dacd542655eae99657c97e250a7",
-        "5b415e7db1400b51066d537e62732ca37bec53ce213b64a2a33e114667aa6912")
+        "4e166daeb9e46120a2be68444355a1e745ca2fd8d79d21fd60c99565218fa648")
 PARENT = ("c95b4b0ee12c4e906b324344fea51a0163b7285879e8507a7b093f4b942dd4fd",
           "e629a7f5b80d88888fc9fd35d3419b014125ce0049df1bcc181e4c64552845b6",
           "90441d15354d7f03f8c36c974ab34a68e27d03ff2c6b9e5827ef3fb0a926689b",
@@ -36,8 +36,8 @@ def augment(frame, files, metadata, processes, attrs, events, directories):
     require(events.count(marker) == 1, "changed fanotify marker")
     directories = change(directories, b"fn proc_anon_type(", marker + b"\nfn proc_anon_type(")
     directories = change(directories, b"  result:u64 = select(pidfd,pid,special)", kind)
-    directories = change(directories, b'  upper:u64 = const() {"value":6}\n'
-                         b"  inside:bool = compare.le(lower,kind)", upper)
+    # Tokens 7 and 8 belong to the two symbolic link slots.
+    directories = change(directories, b"  match:bool = bool.and(inside,bounded)", upper)
     directories = change(directories, b"  long:u64 = select(s,twenty_one,normal)", length)
     directories = change(directories, b"  middle:u64 = select(d,pid_mid,c)", middle)
     directories = change(directories, b"  suffix:u64 = select(d,pid_end,tail)", ending.rstrip())

@@ -1,12 +1,14 @@
   prior:u64 = select(pidfd,pid,special)
   listener:bool = call(tag) {"function":"fanotify_marker"}
-  fanotify:u64 = const() {"value":7}
+  fanotify:u64 = const() {"value":9}
   result:u64 = select(listener,fanotify,prior)
 
-  upper:u64 = const() {"value":7}
-  inside:bool = compare.le(lower,kind)
+  standard:bool = bool.and(inside,bounded)
+  group_kind:u64 = const() {"value":9}
+  is_group:bool = compare.eq(kind,group_kind)
+  match:bool = bool.or(standard,is_group)
 
-  group:u64 = const() {"value":7}
+  group:u64 = const() {"value":9}
   fan:bool = compare.eq(sk,group)
   use_long:bool = bool.or(s,fan)
   long:u64 = select(use_long,twenty_one,normal)
