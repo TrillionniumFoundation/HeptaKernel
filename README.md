@@ -14,6 +14,12 @@ remain unfinished.
 
 ## Current execution frontier — 2026-12-27
 
+The [native queue batch](docs/native-linux-queues-progress-20261227.md) adds
+13 HIA list/hlist operations with 49,331 selected ordinary native calls,
+193 protected-memory calls and 17 detected compiled incorrect implementations.
+Its component evidence and pending FD/PMM integration are recorded separately
+from the runtime workflow counts below.
+
 The retained fault-controls runtime102 workflow has complete published evidence for
 **68 of its 83 targets**: **67 candidate-bound targets and one independent
 reference-model target**. The candidate-bound total comprises 26 guest targets,
