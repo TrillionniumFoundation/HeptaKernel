@@ -1,0 +1,94 @@
+  earlier:bool = compare.le(offset,one)
+  attrs:u64 = const() {"value":245}
+  selected:bool = compare.eq(n,attrs)
+  name:bool = bool.or(earlier,selected)
+
+  attrs_nr:u64 = const() {"value":245}
+  attrs:bool = compare.eq(n,attrs_nr)
+  branch attrs attributes(u,c) names(u,c,n)
+block attributes(qu:mutbuf,qc:mutbuf)
+  attr_rc:u64 = call(qu,qc) {"function":"mq_attributes"}
+  ret(attr_rc)
+block names(uu:mutbuf,cc:mutbuf,nn:u64)
+
+fn mq_attributes(u:mutbuf,c:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf)
+  rdi:usize = const() {"value":79160}
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  raw:u64 = call(c,rdi) {"function":"uc_frame_read_frame"}
+  next:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  previous:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  fd:u64 = bit.and(raw,low)
+  origin:u64 = const() {"value":6291456}
+  delta:u64 = int.sub.wrap(next,origin)
+  out:u64 = int.sub.wrap(previous,origin)
+  end_at:u64 = const() {"value":4032}
+  mapped:bool = compare.le(delta,end_at)
+  writable:bool = compare.le(out,end_at)
+  at:usize = int.cast(delta) {"mode":"wrap"}
+  pos:usize = int.cast(out) {"mode":"wrap"}
+  zero:u64 = const() {"value":0}
+  update:bool = compare.ne(next,zero)
+  report:bool = compare.ne(previous,zero)
+  branch update inspect(u,c,fd,at,mapped,pos,report,writable,update) identify(u,c,fd,pos,report,writable,update,zero)
+block inspect(iu:mutbuf,ic:mutbuf,id:u64,ia:usize,im:bool,ip:usize,ir:bool,iw:bool,it:bool)
+  branch im load(iu,ic,id,ia,ip,ir,iw,it) fault()
+block load(lu:mutbuf,lc:mutbuf,ld:u64,la:usize,lp:usize,lr:bool,lw:bool,lt:bool)
+  requested:u64 = call(lu,la) {"function":"uc_frame_read_frame"}
+  nb:u64 = const() {"value":2048}
+  masked:u64 = bit.and(requested,nb)
+  valid:bool = compare.eq(requested,masked)
+  branch valid identify(lu,lc,ld,lp,lr,lw,lt,requested) invalid()
+block identify(du:mutbuf,dc:mutbuf,dd:u64,dp:usize,dr:bool,dw:bool,dt:bool,dn:u64)
+  inode:u64 = call(dc,dd) {"function":"seal_inode"}
+  tag:u64 = call(dc,inode) {"function":"local_tag"}
+  named:u64 = const() {"value":1459617792}
+  kind:u64 = int.sub.wrap(tag,named)
+  limit:u64 = const() {"value":1}
+  queue:bool = compare.le(kind,limit)
+  branch queue status(du,dc,dd,dp,dr,dw,dt,dn,inode) bad()
+block status(su:mutbuf,sc:mutbuf,sd:u64,sp:usize,sr:bool,sw:bool,st:bool,sn:u64,si:u64)
+  obj:u64 = call(sc,sd) {"function":"query_object"}
+  index:usize = int.cast(obj) {"mode":"wrap"}
+  table:usize = const() {"value":122152}
+  size:usize = const() {"value":8}
+  offset:usize = int.mul.wrap(index,size)
+  field:usize = int.add.wrap(table,offset)
+  flags:u64 = call(sc,field) {"function":"uc_frame_read_frame"}
+  bit:u64 = const() {"value":2048}
+  prior:u64 = bit.and(flags,bit)
+  kept:u64 = int.sub.wrap(flags,prior)
+  current:u64 = bit.or(kept,sn)
+  slot:usize = call(si) {"function":"local_storage"}
+  branch st set(su,sc,sp,sr,sw,slot,prior,current,field) output(su,sc,sp,sr,sw,slot,prior)
+block set(tu:mutbuf,tc:mutbuf,tp:usize,tr:bool,tw:bool,ts:usize,tf:u64,tn:u64,ta:usize)
+  saved:u32 = call(tc,ta,tn) {"function":"uc_frame_write_word"}
+  jump output(tu,tc,tp,tr,tw,ts,tf)
+block output(ou:mutbuf,oc:mutbuf,op:usize,oreq:bool,ow:bool,os:usize,of:u64)
+  branch oreq check(ou,oc,op,ow,os,of) success()
+block check(ku:mutbuf,kc:mutbuf,kp:usize,kw:bool,ks:usize,kf:u64)
+  branch kw publish(ku,kc,kp,ks,kf) fault()
+block publish(pu:mutbuf,pc:mutbuf,pp:usize,ps:usize,pf:u64)
+  total:usize = const() {"value":64}
+  eight:usize = const() {"value":8}
+  count:u64 = const() {"value":24}
+  base:usize = int.add.wrap(pp,eight)
+  cleared:u64 = call(pu,pp,total) {"function":"dir_clear"}
+  stored:u32 = call(pu,pp,pf) {"function":"uc_frame_write_word"}
+  copied:u64 = call(pc,pu,ps,base,count) {"function":"xattr_copy"}
+  jump success()
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block bad()
+  ebadf:u64 = const() {"value":18446744073709551607}
+  ret(ebadf)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
