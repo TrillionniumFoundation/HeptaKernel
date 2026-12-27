@@ -1,0 +1,12 @@
+fn f27(frame:u64,length:u64,number:u64,status:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64,length:u64,number:u64,status:u64)
+  bytes:u64 = const() {"value":160}
+  valid:bool = compare.eq(length,bytes)
+  branch valid handle(frame,number,status) fail()
+block handle(packet:u64,request:u64,code:u64)
+  result:u64 = call(packet,request,code) {"function":"f23"}
+  ret(result)
+block fail()
+  error:u64 = const() {"value":22}
+  ret(error)
+end

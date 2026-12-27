@@ -1,0 +1,52 @@
+hia-asm.v1 hepta.hia.program.yieldcall.v1 selfhost_elf
+exports(native_disk_init_yield_adapter)
+import native_disk_init_usercopy_frame(mutbuf,mutbuf,mutbuf) -> (u32) effects(privilege,read,write,trap)
+import native_disk_init_yield(mutbuf,u64,u64) -> (u64) effects(privilege,atomic,read,write,trap)
+fn native_disk_init_yield_adapter(frame:mutbuf,user:mutbuf,context:mutbuf) -> (u32) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:mutbuf,user:mutbuf,context:mutbuf)
+  fl:usize = buffer.len(frame)
+  ul:usize = buffer.len(user)
+  cl:usize = buffer.len(context)
+  frame_bytes:usize = const() {"value":160}
+  user_bytes:usize = const() {"value":4096}
+  context_bytes:usize = const() {"value":122880}
+  f:bool = compare.eq(fl,frame_bytes)
+  u:bool = compare.eq(ul,user_bytes)
+  c:bool = compare.eq(cl,context_bytes)
+  both:bool = bool.and(f,u)
+  valid:bool = bool.and(both,c)
+  branch valid forward(frame,user,context) fail()
+block forward(packet:mutbuf,window:mutbuf,base:mutbuf)
+  number:u64 = call(packet) {"function":"read_number"}
+  status:u32 = call(packet,window,base) {"function":"native_disk_init_usercopy_frame"}
+  wide:u64 = int.cast(status) {"mode":"wrap"}
+  value:u64 = call(packet,number,wide) {"function":"native_disk_init_yield"}
+  result:u32 = int.cast(value) {"mode":"wrap"}
+  ret(result)
+block fail()
+  error:u32 = const() {"value":22}
+  ret(error)
+end
+fn read_number(bytes:mutbuf) -> (u64) effects(read,trap) entry(start)
+block start(bytes:mutbuf)
+  zero:u64 = const() {"value":0}
+  jump loop(bytes,zero,zero)
+block loop(data:mutbuf,i:u64,accum:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(i,width)
+  branch more byte(data,i,accum,width) done(accum)
+block byte(src:mutbuf,index:u64,value:u64,bits:u64)
+  at:u64 = const() {"value":112}
+  one:u64 = const() {"value":1}
+  pos:u64 = int.add.wrap(at,index)
+  offset:usize = int.cast(pos) {"mode":"wrap"}
+  octet:u8 = buffer.load(src,offset)
+  wide:u64 = int.cast(octet) {"mode":"wrap"}
+  shift:u64 = int.mul.wrap(index,bits)
+  part:u64 = int.shl.checked(wide,shift)
+  combined:u64 = bit.or(value,part)
+  next:u64 = int.add.wrap(index,one)
+  jump loop(src,next,combined)
+block done(answer:u64)
+  ret(answer)
+end
