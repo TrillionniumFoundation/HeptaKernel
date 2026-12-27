@@ -46,7 +46,7 @@ def request():
 
 def compile_owner(output, compiler, disjoint, core, objects, baseline, *,
                   initialize=False, block_size=False, compact_fetch=False, compact12_compiler=None,
-                  compact14_compiler=None):
+                  compact14_compiler=None, block12_compiler=None):
     compiler = compiler.resolve(strict=True)
     require(digest(compiler) == COMPILER, "wrong compact compiler")
     data = source(initialize)
@@ -75,6 +75,11 @@ def compile_owner(output, compiler, disjoint, core, objects, baseline, *,
         require(block_size, "compact12 requires a specialized importer")
         objects[25] = wide.compile_provider(output, compact12_compiler, "import", objects[25])
         pins[1] = wide.OBJECTS["import"]
+    if block12_compiler is not None:
+        import disk_init_block12 as blocks
+        require(compact12_compiler is not None, "block slot import requires a compact12 reference")
+        objects[25] = blocks.compile_provider(output, block12_compiler, "import", objects[25])
+        pins[1] = blocks.OBJECTS["import"]
     if compact_fetch:
         import disk_init_compact_fetch as fetch
         require(OBJECT_INDICES[1:3] == (77, 27) and pins[2:4] == [fetch.ARCHIVED, fetch.PARSER_SHA],
@@ -106,6 +111,8 @@ def compile_owner(output, compiler, disjoint, core, objects, baseline, *,
         info["block_size"] = reader.evidence()
     if compact12_compiler is not None:
         info["compact12_import"] = wide.evidence("import")
+    if block12_compiler is not None:
+        info["block12_import"] = blocks.evidence("import")
     if compact_fetch:
         info["compact_fetch"] = fetch.evidence(parser=pins[3])
     if compact14_compiler is not None:

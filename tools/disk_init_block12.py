@@ -153,4 +153,26 @@ def compile_provider(output, compiler, kind, predecessor):
     prefix.with_suffix(".hepta").write_bytes(data)
     prefix.with_suffix(".o").write_bytes(raw)
     prefix.with_suffix(".json").write_text(json.dumps(proof, sort_keys=True, indent=2) + "\n")
+    require(digest(prefix.with_suffix(".json")) == PROOFS[kind], "block comparison differs")
     return prefix.with_suffix(".o")
+
+
+PROOFS = {
+    "import": "7ae33e56454776f83e5fd44f9d9549dd56de6010fd819240831e8f40c1f9a870",
+    "claim": "979ee534d261845a85d913816c2630b58d35ceed52d33dcef0f42797f9cf5bb0",
+}
+
+
+def evidence(kind):
+    return dict(compiler_sha256=COMPILER, source_sha256=SOURCES[kind], previous_sha256=previous.OBJECTS[kind],
+                object_sha256=OBJECTS[kind], proof_sha256=PROOFS[kind], private_scratch_bytes=SCRATCH)
+
+
+def checked_object(output, component, kind):
+    prefix = output / ("block12-" + kind)
+    require(component.get("block12_" + kind) == evidence(kind) and
+            prefix.with_suffix(".hepta").read_bytes() == source(kind) and
+            digest(prefix.with_suffix(".json")) == PROOFS[kind], "block frame proof or source changed")
+    raw = prefix.with_suffix(".o").read_bytes()
+    require(sha256(raw).hexdigest() == OBJECTS[kind], "block object changed")
+    return raw

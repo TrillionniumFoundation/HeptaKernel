@@ -71,6 +71,11 @@ def bind(output, image, symbols, component, kind):
             prefix.with_suffix(".hepta").read_bytes() == source(kind)[1], "compact12 profile differs")
     raw = prefix.with_suffix(".o").read_bytes()
     require(sha256(raw).hexdigest() == OBJECTS[kind], "compact12 object differs")
+    local = "block12_" + kind in component
+    require(local == (output / ("block12-" + kind + ".o")).is_file(), "inconsistent block provider")
+    if local:
+        import disk_init_block12 as blocks
+        raw = blocks.checked_object(output, component, kind)
     parsed = frames.elf(raw)
     symbol = SYMBOLS[kind]
     origin = symbols[symbol] - parsed["symbols"][symbol]["value"]

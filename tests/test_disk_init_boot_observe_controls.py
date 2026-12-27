@@ -1815,6 +1815,41 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             guest.check_trace(trace[:a] + changed + trace[b:], s, "exit", stack_page=self.stack_page)
 
+        def test_block12(self):
+            s = self.symbols
+            if "block12_claim" not in s:
+                return
+            for board in ("pc", "q35"):
+                command = guest.strict_json((args.output / (board + "-dynamic") / "command.json").read_bytes())
+                self.assertEqual(command[command.index("-icount") + 1], "shift=3,align=off,sleep=on")
+            import disk_init_block12 as blocks
+            report = guest.strict_json((args.build / "report.json").read_bytes())
+            for kind, key in (("claim", "boot_resources"), ("import", "exec_result")):
+                component = report[key]
+                raw = blocks.checked_object(args.build, component, kind)
+                old = (args.build / ("compact12-" + kind + ".o")).read_bytes()
+                proof = guest.strict_json((args.build / ("block12-" + kind + ".json")).read_bytes())
+                self.assertEqual(proof, blocks.compare(old, raw, kind))
+                self.assertEqual(s["block12_" + kind], s["compact12_" + kind])
+                self.assertTrue(all(size <= original for original, size in proof["frames"].values()))
+                for field in blocks.evidence(kind):
+                    wrong = deepcopy(component)
+                    wrong["block12_" + kind][field] = 0
+                    with self.subTest(provider=kind, key=field), self.assertRaises(ValueError):
+                        blocks.previous.bind(args.build, self.image, s, wrong, kind)
+                wrong = deepcopy(component)
+                del wrong["block12_" + kind]
+                with self.assertRaises(ValueError):
+                    blocks.previous.bind(args.build, self.image, s, wrong, kind)
+                for i in (7, 11, 36, 49):
+                    image = deepcopy(self.image)
+                    text = image["sections"][".text"]
+                    data = bytearray(text["data"])
+                    data[s["block12_" + kind] + i - text["address"]] ^= 1
+                    text["data"] = bytes(data)
+                    with self.subTest(kind=kind, offset=i), self.assertRaises(ValueError):
+                        blocks.previous.bind(args.build, image, s, component, kind)
+
         def test_compact12(self):
             s = self.symbols
             if "compact12_import" not in s:

@@ -33,7 +33,7 @@ def source(resource_phase=False):
 
 
 def compile_resources(output, compiler, core, objects, base, *, resource_phase=False,
-                      compact_memory_compiler=None, compact12_compiler=None, compact_pmm=False):
+                      compact_memory_compiler=None, compact12_compiler=None, compact_pmm=False, block12_compiler=None):
     compiler, core = compiler.resolve(strict=True), core.resolve(strict=True)
     memory.check_compiler(compiler, ("compatibility/hia-bootcall/toolchain-lock.json", device.COMPILER))
     memory.check_compiler(core, memory.CORE)
@@ -61,6 +61,12 @@ def compile_resources(output, compiler, core, objects, base, *, resource_phase=F
         objects[56] = wide.compile_provider(output, compact12_compiler, "claim", objects[56])
         pins[3] = wide.OBJECTS["claim"]
         extra["compact12_claim"] = wide.evidence("claim")
+    if block12_compiler is not None:
+        import disk_init_block12 as blocks
+        require(compact12_compiler is not None, "block slot claim requires a compact12 reference")
+        objects[56] = blocks.compile_provider(output, block12_compiler, "claim", objects[56])
+        pins[3] = blocks.OBJECTS["claim"]
+        extra["block12_claim"] = blocks.evidence("claim")
     require(type(compact_pmm) is bool and (not compact_pmm or compact12_compiler is not None),
             "compact PMM requires the compact12 claim")
     if compact_pmm:

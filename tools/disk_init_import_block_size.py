@@ -64,7 +64,11 @@ def bind(output, image, symbols, component):
         obj, expected = archived, ARCHIVED
     if "compact12_import" in component:
         import disk_init_compact12 as wide
-        require("block_size" in component and component["admitted_object_sha256"][1] == wide.OBJECTS["import"],
+        expected = wide.OBJECTS["import"]
+        if "block12_import" in component:
+            import disk_init_block12 as blocks
+            expected = blocks.OBJECTS["import"]
+        require("block_size" in component and component["admitted_object_sha256"][1] == expected,
                 "unexpected compact12 importer")
         return wide.bind(output, image, symbols, component, "import")
     raw = obj.read_bytes()

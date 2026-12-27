@@ -239,7 +239,8 @@ def pmm_trace(s, before, refusal, *, claim=False, board="pc"):
     if claim:
         # Check availability, allocate six pages, then check the final count.
         if not refusal:
-            stage = before - (80 + 1456 + 2192 + 416 + 768)
+            frames = (576, 816, 416, 464) if "block12_claim" in s else (1456, 2192, 416, 768)
+            stage = before - 80 - sum(frames)
             root = s["user_memory_work"]
             for _ in range(8):
                 invoke("pages", pages, stage, s["compact12_claim"] + 32119, RDI=root + 256,
@@ -1563,6 +1564,10 @@ def command(qemu, board, kernel, folder, symbols, fd, case=None):
             shift = 4 if TRAP_STUBS in symbols else 1
             if case == REGISTER_FAULT:
                 shift = symbols.get("_register_shift", shift)
+        if "block12_claim" in symbols:
+            # At shift 4 the PC timer expires at the new claim's page
+            # return. Keep every TB in both board traces at a fixed rate.
+            shift = 3
         if symbols.get("_descriptor_clock"):
             # With fourteen VFS providers the PC timer can split the same
             # translated block at shift four. Retain every trace row.
@@ -2382,6 +2387,11 @@ def checked_symbols(build):
     wide_claim = "compact12_claim" in report.get("boot_resources", {})
     wide_import = "compact12_import" in report.get("exec_result", {})
     require(wide_claim == wide_import, "incomplete compact12 profile")
+    block_claim = "block12_claim" in report.get("boot_resources", {})
+    block_import = "block12_import" in report.get("exec_result", {})
+    require(block_claim == block_import == (build / "block12-claim.o").is_file() ==
+            (build / "block12-import.o").is_file() and (not block_claim or wide_claim),
+            "incomplete block-local providers")
     if wide_claim:
         import disk_init_compact12 as wide
         require("compact_memory" in report["boot_resources"] and "compact_fetch" in report["exec_result"],
@@ -2389,6 +2399,9 @@ def checked_symbols(build):
         for kind, key in (("claim", "boot_resources"), ("import", "exec_result")):
             sites = wide.bind(build, elf(kernel.read_bytes()), symbols, report[key], kind)
             symbols["compact12_" + kind], symbols["compact12_" + kind + "_return"] = sites
+            if block_claim:
+                require("block12_" + kind not in symbols, "block marker shadows linked symbol")
+                symbols["block12_" + kind] = sites[0]
     require((MEMORY in symbols) == coordinated, "memory profile mismatch")
     if coordinated:
         from disk_init_memory_paging import SOURCE as coordinator

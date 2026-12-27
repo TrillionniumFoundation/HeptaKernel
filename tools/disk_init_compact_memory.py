@@ -70,6 +70,9 @@ def bind(output, image, symbols, component):
         require("compact_memory" in component, "claim profile requires compact memory")
         wide.bind(output, image, symbols, component, "claim")
         claim = wide.OBJECTS["claim"]
+        if "block12_claim" in component:
+            import disk_init_block12 as blocks
+            claim = blocks.OBJECTS["claim"]
     coordinator = PMM_SHA
     if "compact_pmm" in component:
         import disk_init_compact_pmm as pmm

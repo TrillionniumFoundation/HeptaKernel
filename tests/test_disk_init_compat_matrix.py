@@ -163,6 +163,14 @@ def verify(build):
         require("compact_fetch" in link["exec_result"] and prepared, "incomplete fourteen-slot profile")
     compact12 = "compact12_claim" in link["boot_resources"]
     require(compact12 == ("compact12_import" in link.get("exec_result", {})), "partial compact providers")
+    block12 = "block12_claim" in link["boot_resources"]
+    require(block12 == ("block12_import" in link.get("exec_result", {}))
+            and (not block12 or compact12), "partial block frame providers")
+    for kind in ("import", "claim"):
+        for ext in ("hepta", "json", "o"):
+            require((image / f"block12-{kind}.{ext}").is_file() == block12, "block frame inventory")
+    if block12:
+        import disk_init_block12 as blocks
     if compact12:
         import disk_init_compact12 as wide
         require("compact_memory" in link["boot_resources"] and "compact_fetch" in link["exec_result"]
@@ -389,6 +397,9 @@ def verify(build):
                     "compact importer source")
             objects[25] = image / "compact12-import.o"
             require(matrix.hash_file(objects[25]) == wide.OBJECTS["import"], "compact importer identity")
+            if block12:
+                blocks.checked_object(image, info, "import")
+                objects[25] = image / "block12-import.o"
         if "compact_fetch" in info:
             import disk_init_compact_fetch as fetch
             parser = deep.OBJECTS["parser"] if compact14 else fetch.PARSER_SHA
@@ -691,6 +702,9 @@ def verify(build):
                 "compact page claim source")
         objects[56] = image / "compact12-claim.o"
         require(matrix.hash_file(objects[56]) == wide.OBJECTS["claim"], "compact page claim identity")
+        if block12:
+            blocks.checked_object(image, link["boot_resources"], "claim")
+            objects[56] = image / "block12-claim.o"
     if "compact_pmm" in link["boot_resources"]:
         import disk_init_compact_pmm as compact
         require(compact12 and link["boot_resources"]["compact_pmm"] == compact.evidence(), "PMM configuration")
