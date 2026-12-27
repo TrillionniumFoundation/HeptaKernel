@@ -50,9 +50,10 @@ def prepare(ns, free):
 def publish(ctx, slot, fd, name, flags, attr):
     graph = create.GRAPH
     inode = slot + 1
-    struct.pack_into("<4Q", ctx, graph + 32 * fd, 1, fd + 1, 3, 0)
+    mode = (flags & 3) + 1
+    struct.pack_into("<4Q", ctx, graph + 32 * fd, 1, fd + 1, mode, 0)
     struct.pack_into("<2Q", ctx, graph + 256 + 16 * fd, 1, 1)
-    struct.pack_into("<6Q", ctx, graph + 384 + 48 * fd, 1, inode, 0, 3, 0, 1)
+    struct.pack_into("<6Q", ctx, graph + 384 + 48 * fd, 1, inode, 0, mode, 0, 1)
     struct.pack_into("<Q", ctx, event.STATUS + 8 * fd, flags & NONBLOCK)
     if attr is not None:
         start = event.data_at(inode)
@@ -69,9 +70,9 @@ def publish(ctx, slot, fd, name, flags, attr):
     ctx[event.data_at(inode) + 296 + fd] = int(bool(flags & CLOEXEC))
 
 
-def flags_at(ns, fd, flags, target=None):
+def flags_at(ns, fd, flags, target=None, *, access=RDWR):
     page = bytearray(frames.PAGE)
-    for command, expected in ((1, 1), (3, RDWR | (flags & (NONBLOCK | CLOEXEC)))):
+    for command, expected in ((1, 1), (3, access | (flags & (NONBLOCK | CLOEXEC)))):
         if target:
             libc, descriptor = target
             got = sem.syscall(libc, 72, descriptor, command)

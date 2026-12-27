@@ -1,0 +1,17 @@
+  valid_mode:bool = compare.le(mode,rdwr)
+
+  mask:u64 = const() {"value":3}
+  access:u64 = bit.and(pf,mask)
+  rw:u64 = int.add.wrap(access,read)
+
+  child:u64 = call(uc,fd,side,mode) {"function":"local_bind"}
+
+  branch mq access(du,dc,dd,db,dl,dv,dr,de,slot) bad()
+block access(h_u:mutbuf,h_c:mutbuf,h_d:u64,h_b:u64,h_l:u64,h_v:u64,h_r:bool,h_e:bool,h_s:usize)
+  h_mode:u64 = call(h_c,h_d) {"function":"pipe_mode"}
+  h_input:u64 = const() {"value":1}
+  h_output:u64 = const() {"value":2}
+  h_required:u64 = select(h_r,h_input,h_output)
+  h_bits:u64 = bit.and(h_mode,h_required)
+  h_valid:bool = compare.eq(h_bits,h_required)
+  branch h_valid sizes(h_u,h_c,h_d,h_b,h_l,h_v,h_r,h_e,h_s) bad()
