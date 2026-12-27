@@ -146,7 +146,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "socket_pair": (4460, 294),
                "socket_names": (1080, 150),
                "socket_shutdown": (1830, 1824),
-               "socket_messages": (696, 500)}
+               "socket_messages": (696, 500),
+               "socket_options": (1602, 1426)}
 
 
 def extra_programs(selection):
