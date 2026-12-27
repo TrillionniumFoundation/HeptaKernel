@@ -1,0 +1,2 @@
+# Actual SuperH SH4a LE32 copied statfs reuse
+Fixed original SH4 GCC -ml -m4 and actual emitted ELF32 SH4a flags; real qemu-sh4 exit-only probe returned 7. Both original C statfs modes compile/run on actual SH4a LE target, two cold sets each O0/O2 and changed expected O2 negative. Compact internal84/public64/84, existing native32 copied-value exports reused in actual 165 provider. 1346 values, 289 overflow/no-write, 24 guards, 540 wide nonzero input spare bytes preserved. No new export. No live filesystem/user memory/kernel API or physical HIA claim.

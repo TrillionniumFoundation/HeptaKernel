@@ -1,0 +1,306 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_rlimit_compat32_to_native64_v1,native_linux_rlimit_native64_to_compat32_v1,native_linux_rlimit_native64_to_old_compat32_v1,native_linux_rlimit_native32_to_old_native32_v1,native_linux_rlimit_native64_to_old_native64_v1,native_linux_rlimit_native32_to_rlim64_v1,native_linux_rlimit_rlim64_to_native32_v1,native_linux_rlimit_native64_to_rlim64_v1,native_linux_rlimit_rlim64_to_native64_v1)
+fn native_linux_rlimit_compat32_to_native64_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":8}
+  so:usize = const() {"value":16}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid project(input,output) invalid()
+block project(pi:readbuf,po:mutbuf)
+  z:u64 = const() {"value":0}
+  isize:u64 = const() {"value":4}
+  osize:u64 = const() {"value":8}
+  cur:u64 = call(pi,z,isize) {"function":"rl_read"}
+  max:u64 = call(pi,isize,isize) {"function":"rl_read"}
+  c:u64 = call(cur) {"function":"rl_promote"}
+  m:u64 = call(max) {"function":"rl_promote"}
+  p1:u32 = call(po,z,c,osize) {"function":"rl_write"}
+  p2:u32 = call(po,osize,m,osize) {"function":"rl_write"}
+  ret(z)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn native_linux_rlimit_native64_to_compat32_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":16}
+  so:usize = const() {"value":8}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid project(input,output) invalid()
+block project(pi:readbuf,po:mutbuf)
+  z:u64 = const() {"value":0}
+  isize:u64 = const() {"value":8}
+  osize:u64 = const() {"value":4}
+  cur:u64 = call(pi,z,isize) {"function":"rl_read"}
+  max:u64 = call(pi,isize,isize) {"function":"rl_read"}
+  c:u64 = call(cur) {"function":"rl_clamp32"}
+  m:u64 = call(max) {"function":"rl_clamp32"}
+  p1:u32 = call(po,z,c,osize) {"function":"rl_write"}
+  p2:u32 = call(po,osize,m,osize) {"function":"rl_write"}
+  ret(z)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn native_linux_rlimit_native64_to_old_compat32_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":16}
+  so:usize = const() {"value":8}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid project(input,output) invalid()
+block project(pi:readbuf,po:mutbuf)
+  z:u64 = const() {"value":0}
+  isize:u64 = const() {"value":8}
+  osize:u64 = const() {"value":4}
+  cur:u64 = call(pi,z,isize) {"function":"rl_read"}
+  max:u64 = call(pi,isize,isize) {"function":"rl_read"}
+  c:u64 = call(cur) {"function":"rl_clamp31"}
+  m:u64 = call(max) {"function":"rl_clamp31"}
+  p1:u32 = call(po,z,c,osize) {"function":"rl_write"}
+  p2:u32 = call(po,osize,m,osize) {"function":"rl_write"}
+  ret(z)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn native_linux_rlimit_native32_to_old_native32_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":8}
+  so:usize = const() {"value":8}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid project(input,output) invalid()
+block project(pi:readbuf,po:mutbuf)
+  z:u64 = const() {"value":0}
+  isize:u64 = const() {"value":4}
+  osize:u64 = const() {"value":4}
+  cur:u64 = call(pi,z,isize) {"function":"rl_read"}
+  max:u64 = call(pi,isize,isize) {"function":"rl_read"}
+  c:u64 = call(cur) {"function":"rl_clamp31"}
+  m:u64 = call(max) {"function":"rl_clamp31"}
+  p1:u32 = call(po,z,c,osize) {"function":"rl_write"}
+  p2:u32 = call(po,osize,m,osize) {"function":"rl_write"}
+  ret(z)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn native_linux_rlimit_native64_to_old_native64_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":16}
+  so:usize = const() {"value":16}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid project(input,output) invalid()
+block project(pi:readbuf,po:mutbuf)
+  z:u64 = const() {"value":0}
+  isize:u64 = const() {"value":8}
+  osize:u64 = const() {"value":8}
+  cur:u64 = call(pi,z,isize) {"function":"rl_read"}
+  max:u64 = call(pi,isize,isize) {"function":"rl_read"}
+  c:u64 = call(cur) {"function":"rl_clamp31"}
+  m:u64 = call(max) {"function":"rl_clamp31"}
+  p1:u32 = call(po,z,c,osize) {"function":"rl_write"}
+  p2:u32 = call(po,osize,m,osize) {"function":"rl_write"}
+  ret(z)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn native_linux_rlimit_native32_to_rlim64_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":8}
+  so:usize = const() {"value":16}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid project(input,output) invalid()
+block project(pi:readbuf,po:mutbuf)
+  z:u64 = const() {"value":0}
+  isize:u64 = const() {"value":4}
+  osize:u64 = const() {"value":8}
+  cur:u64 = call(pi,z,isize) {"function":"rl_read"}
+  max:u64 = call(pi,isize,isize) {"function":"rl_read"}
+  c:u64 = call(cur) {"function":"rl_promote"}
+  m:u64 = call(max) {"function":"rl_promote"}
+  p1:u32 = call(po,z,c,osize) {"function":"rl_write"}
+  p2:u32 = call(po,osize,m,osize) {"function":"rl_write"}
+  ret(z)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn native_linux_rlimit_rlim64_to_native32_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":16}
+  so:usize = const() {"value":8}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid project(input,output) invalid()
+block project(pi:readbuf,po:mutbuf)
+  z:u64 = const() {"value":0}
+  isize:u64 = const() {"value":8}
+  osize:u64 = const() {"value":4}
+  cur:u64 = call(pi,z,isize) {"function":"rl_read"}
+  max:u64 = call(pi,isize,isize) {"function":"rl_read"}
+  c:u64 = call(cur) {"function":"rl_clamp32"}
+  m:u64 = call(max) {"function":"rl_clamp32"}
+  p1:u32 = call(po,z,c,osize) {"function":"rl_write"}
+  p2:u32 = call(po,osize,m,osize) {"function":"rl_write"}
+  ret(z)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn native_linux_rlimit_native64_to_rlim64_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":16}
+  so:usize = const() {"value":16}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid project(input,output) invalid()
+block project(pi:readbuf,po:mutbuf)
+  z:u64 = const() {"value":0}
+  isize:u64 = const() {"value":8}
+  osize:u64 = const() {"value":8}
+  cur:u64 = call(pi,z,isize) {"function":"rl_read"}
+  max:u64 = call(pi,isize,isize) {"function":"rl_read"}
+  c:u64 = call(cur) {"function":"rl_identity"}
+  m:u64 = call(max) {"function":"rl_identity"}
+  p1:u32 = call(po,z,c,osize) {"function":"rl_write"}
+  p2:u32 = call(po,osize,m,osize) {"function":"rl_write"}
+  ret(z)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn native_linux_rlimit_rlim64_to_native64_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":16}
+  so:usize = const() {"value":16}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid project(input,output) invalid()
+block project(pi:readbuf,po:mutbuf)
+  z:u64 = const() {"value":0}
+  isize:u64 = const() {"value":8}
+  osize:u64 = const() {"value":8}
+  cur:u64 = call(pi,z,isize) {"function":"rl_read"}
+  max:u64 = call(pi,isize,isize) {"function":"rl_read"}
+  c:u64 = call(cur) {"function":"rl_identity"}
+  m:u64 = call(max) {"function":"rl_identity"}
+  p1:u32 = call(po,z,c,osize) {"function":"rl_write"}
+  p2:u32 = call(po,osize,m,osize) {"function":"rl_write"}
+  ret(z)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn rl_promote(x:u64) -> (u64) effects() entry(start)
+block start(x:u64)
+  cap:u64 = const() {"value":4294967295}
+  sentinel:bool = compare.eq(x,cap)
+  branch sentinel infinity() finite(x)
+block infinity()
+  inf:u64 = const() {"value":18446744073709551615}
+  ret(inf)
+block finite(f:u64)
+  ret(f)
+end
+fn rl_clamp32(x:u64) -> (u64) effects() entry(start)
+block start(x:u64)
+  cap:u64 = const() {"value":4294967295}
+  overflow:bool = compare.gt(x,cap)
+  branch overflow saturation(cap) finite(x)
+block saturation(s:u64)
+  ret(s)
+block finite(f:u64)
+  ret(f)
+end
+fn rl_clamp31(x:u64) -> (u64) effects() entry(start)
+block start(x:u64)
+  cap:u64 = const() {"value":2147483647}
+  overflow:bool = compare.gt(x,cap)
+  branch overflow saturation(cap) finite(x)
+block saturation(s:u64)
+  ret(s)
+block finite(f:u64)
+  ret(f)
+end
+fn rl_identity(x:u64) -> (u64) effects() entry(start)
+block start(x:u64)
+  ret(x)
+end
+fn rl_read(input:readbuf,offset:u64,count:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,offset:u64,count:u64)
+  first:u64 = const() {"value":0}
+  jump loop(input,offset,count,first,first)
+block loop(li:readbuf,lo:u64,lc:u64,ln:u64,lv:u64)
+  more:bool = compare.lt(ln,lc)
+  branch more read_byte(li,lo,lc,ln,lv) done(lv)
+block read_byte(bi:readbuf,bo:u64,bc:u64,bn:u64,bv:u64)
+  pos:u64 = int.add.wrap(bo,bn)
+  address:usize = int.cast(pos) {"mode":"wrap"}
+  octet:u8 = buffer.load(bi,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(bn,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(bv,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(bn,one)
+  jump loop(bi,bo,bc,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn rl_write(output:mutbuf,offset:u64,value:u64,count:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64,count:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,count,first)
+block loop(lo:mutbuf,lf:u64,lv:u64,lc:u64,ln:u64)
+  more:bool = compare.lt(ln,lc)
+  branch more write_byte(lo,lf,lv,lc,ln) done()
+block write_byte(bo:mutbuf,bf:u64,bv:u64,bc:u64,bn:u64)
+  pos:u64 = int.add.wrap(bf,bn)
+  address:usize = int.cast(pos) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(bn,bits)
+  shifted:u64 = int.shr.checked(bv,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(bo,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(bn,one)
+  jump loop(bo,bf,bv,bc,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end

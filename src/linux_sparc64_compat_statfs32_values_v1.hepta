@@ -1,0 +1,47 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_statfs_sparc64_compat32_values_v1)
+import native_linux_statfs_compat32_v1(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_linux_statfs_sparc64_compat32_values_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  status:u64 = call(input,output) {"function":"native_linux_statfs_compat32_v1"}
+  zero:u64 = const() {"value":0}
+  ok:bool = compare.eq(status,zero)
+  branch ok loop(output,zero) reject(status)
+block loop(lo:mutbuf,ln:u64)
+  limit:u64 = const() {"value":48}
+  more:bool = compare.lt(ln,limit)
+  branch more flip_next(lo,ln) success()
+block flip_next(fo:mutbuf,fn_:u64)
+  retcode:u32 = call(fo,fn_) {"function":"flip_word"}
+  step:u64 = const() {"value":4}
+  next:u64 = int.add.wrap(fn_,step)
+  jump loop(fo,next)
+block success()
+  z:u64 = const() {"value":0}
+  ret(z)
+block reject(rc:u64)
+  ret(rc)
+end
+fn flip_word(output:mutbuf,offset:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(output:mutbuf,offset:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  q1:u64 = int.add.wrap(offset,one)
+  q2:u64 = int.add.wrap(offset,two)
+  q3:u64 = int.add.wrap(offset,three)
+  p0:usize = int.cast(offset) {"mode":"wrap"}
+  p1:usize = int.cast(q1) {"mode":"wrap"}
+  p2:usize = int.cast(q2) {"mode":"wrap"}
+  p3:usize = int.cast(q3) {"mode":"wrap"}
+  a:u8 = buffer.load(output,p0)
+  b:u8 = buffer.load(output,p1)
+  c:u8 = buffer.load(output,p2)
+  d:u8 = buffer.load(output,p3)
+  _ = buffer.store(output,p0,d)
+  _ = buffer.store(output,p1,c)
+  _ = buffer.store(output,p2,b)
+  _ = buffer.store(output,p3,a)
+  z:u32 = const() {"value":0}
+  ret(z)
+end

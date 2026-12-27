@@ -1,0 +1,188 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_compat_rusage_values_v1,native_linux_compat_rusage_checked_values_v1,native_linux_rusage_ilp32_copied_values_v1,native_linux_rusage_who_value_v1)
+fn native_linux_compat_rusage_values_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":144}
+  so:usize = const() {"value":72}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid project(input,output) invalid()
+block project(pi:readbuf,po:mutbuf)
+  zero:u64 = const() {"value":0}
+  jump loop(pi,po,zero)
+block loop(li:readbuf,lo:mutbuf,ln:u64)
+  cap:u64 = const() {"value":72}
+  more:bool = compare.lt(ln,cap)
+  branch more project_field(li,lo,ln) done()
+block project_field(fi:readbuf,fo:mutbuf,findex:u64)
+  two:u64 = const() {"value":2}
+  eight:u64 = const() {"value":8}
+  three:u64 = const() {"value":3}
+  base:u64 = const() {"value":0}
+  field_index:u64 = int.shr.checked(findex,two)
+  byte_index:u64 = bit.and(findex,three)
+  inpos:u64 = int.mul.wrap(field_index,eight)
+  offp:u64 = int.add.wrap(inpos,base)
+  full:u64 = int.add.wrap(offp,byte_index)
+  ia:usize = int.cast(full) {"mode":"wrap"}
+  oa:usize = int.cast(findex) {"mode":"wrap"}
+  v:u8 = buffer.load(fi,ia)
+  _ = buffer.store(fo,oa,v)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(findex,one)
+  jump loop(fi,fo,advanced)
+block done()
+  result:u64 = const() {"value":0}
+  ret(result)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn native_linux_compat_rusage_checked_values_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":148}
+  so:usize = const() {"value":72}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid check_who(input,output) invalid()
+block check_who(ci:readbuf,co:mutbuf)
+  wrc:u64 = call(ci) {"function":"ru_who"}
+  wz:u64 = const() {"value":0}
+  ok:bool = compare.eq(wrc,wz)
+  branch ok project(ci,co) invalid()
+block project(pi:readbuf,po:mutbuf)
+  zero:u64 = const() {"value":0}
+  jump loop(pi,po,zero)
+block loop(li:readbuf,lo:mutbuf,ln:u64)
+  cap:u64 = const() {"value":72}
+  more:bool = compare.lt(ln,cap)
+  branch more project_field(li,lo,ln) done()
+block project_field(fi:readbuf,fo:mutbuf,findex:u64)
+  two:u64 = const() {"value":2}
+  eight:u64 = const() {"value":8}
+  three:u64 = const() {"value":3}
+  base:u64 = const() {"value":4}
+  field_index:u64 = int.shr.checked(findex,two)
+  byte_index:u64 = bit.and(findex,three)
+  inpos:u64 = int.mul.wrap(field_index,eight)
+  offp:u64 = int.add.wrap(inpos,base)
+  full:u64 = int.add.wrap(offp,byte_index)
+  ia:usize = int.cast(full) {"mode":"wrap"}
+  oa:usize = int.cast(findex) {"mode":"wrap"}
+  v:u8 = buffer.load(fi,ia)
+  _ = buffer.store(fo,oa,v)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(findex,one)
+  jump loop(fi,fo,advanced)
+block done()
+  result:u64 = const() {"value":0}
+  ret(result)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn native_linux_rusage_ilp32_copied_values_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":76}
+  so:usize = const() {"value":72}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid check_who(input,output) invalid()
+block check_who(ci:readbuf,co:mutbuf)
+  wrc:u64 = call(ci) {"function":"ru_who"}
+  wz:u64 = const() {"value":0}
+  ok:bool = compare.eq(wrc,wz)
+  branch ok project(ci,co) invalid()
+block project(pi:readbuf,po:mutbuf)
+  z:u64 = const() {"value":0}
+  jump loop(pi,po,z)
+block loop(li:readbuf,lo:mutbuf,ln:u64)
+  cap:u64 = const() {"value":72}
+  more:bool = compare.lt(ln,cap)
+  branch more byte_copy(li,lo,ln) done()
+block byte_copy(bi:readbuf,bo:mutbuf,bn:u64)
+  base:u64 = const() {"value":4}
+  ip:u64 = int.add.wrap(bn,base)
+  ia:usize = int.cast(ip) {"mode":"wrap"}
+  oa:usize = int.cast(bn) {"mode":"wrap"}
+  v:u8 = buffer.load(bi,ia)
+  _ = buffer.store(bo,oa,v)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(bn,one)
+  jump loop(bi,bo,advanced)
+block done()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn native_linux_rusage_who_value_v1(input:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf)
+  il:usize = buffer.len(input)
+  si:usize = const() {"value":4}
+  valid:bool = compare.eq(il,si)
+  branch valid check(input) invalid()
+block check(ci:readbuf)
+  wrc:u64 = call(ci) {"function":"ru_who"}
+  wz:u64 = const() {"value":0}
+  ok:bool = compare.eq(wrc,wz)
+  branch ok success() invalid()
+block success()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn ru_who(input:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf)
+  z:u64 = const() {"value":0}
+  four:u64 = const() {"value":4}
+  who:u64 = call(input,z,four) {"function":"ru_read"}
+  child:u64 = const() {"value":4294967295}
+  thread:u64 = const() {"value":1}
+  selfok:bool = compare.eq(who,z)
+  childok:bool = compare.eq(who,child)
+  threadok:bool = compare.eq(who,thread)
+  first:bool = bool.or(selfok,childok)
+  all:bool = bool.or(first,threadok)
+  branch all good() bad()
+block good()
+  g:u64 = const() {"value":0}
+  ret(g)
+block bad()
+  b:u64 = const() {"value":18446744073709551594}
+  ret(b)
+end
+fn ru_read(input:readbuf,offset:u64,count:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,offset:u64,count:u64)
+  first:u64 = const() {"value":0}
+  jump loop(input,offset,count,first,first)
+block loop(li:readbuf,lo:u64,lc:u64,ln:u64,lv:u64)
+  more:bool = compare.lt(ln,lc)
+  branch more read_byte(li,lo,lc,ln,lv) done(lv)
+block read_byte(bi:readbuf,bo:u64,bc:u64,bn:u64,bv:u64)
+  pos:u64 = int.add.wrap(bo,bn)
+  address:usize = int.cast(pos) {"mode":"wrap"}
+  octet:u8 = buffer.load(bi,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(bn,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(bv,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(bn,one)
+  jump loop(bi,bo,bc,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
