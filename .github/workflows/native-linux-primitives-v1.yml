@@ -1,4 +1,4 @@
-name: Native HIA Linux byte, list and device composition v1
+name: Native HIA Linux byte, queue and device composition v1
 on:
   workflow_dispatch:
   push:
@@ -10,6 +10,8 @@ on:
       - src/linux_list_v1.hepta
       - src/linux_list_extended_v1.hepta
       - src/linux_hlist_v1.hepta
+      - src/linux_hlist_insert_v1.hepta
+      - src/linux_list_partition_v1.hepta
       - src/disk_init_device_prepare_string_v1.hepta
       - compatibility/disk-init-device-prepare-string-v1-abi.json
       - tests/disk_init_device_prepare_string_v1_build_support.py
@@ -31,6 +33,8 @@ on:
       - compatibility/native-linux-list-v1-abi.json
       - compatibility/native-linux-list-extended-v1-abi.json
       - compatibility/native-linux-hlist-v1-abi.json
+      - compatibility/native-linux-hlist-insert-v1-abi.json
+      - compatibility/native-linux-list-partition-v1-abi.json
       - compatibility/native-linux-bitmap-replace-v1-linux-source-lock.json
       - compatibility/disk-init-boot-stack-abi.json
       - compatibility/hia-*.json
@@ -38,7 +42,10 @@ on:
       - tests/*linux_list_v1*
       - tests/*linux_list_extended_v1*
       - tests/*linux_hlist_v1*
+      - tests/*linux_hlist_insert_v1*
+      - tests/*linux_list_partition_v1*
       - tests/test_linux_queue_contracts_v1.py
+      - tests/test_linux_queue_partition_contracts_v1.py
       - tests/*hia_primitives_native*
       - tests/hia_link_*_support.py
       - tests/test_hia_link_scalar.py
@@ -51,6 +58,10 @@ on:
       - tools/author_linux_list_extended_v1.py
       - tools/linux_hlist_v1.mk
       - tools/author_linux_hlist_v1.py
+      - tools/linux_hlist_insert_v1.mk
+      - tools/author_linux_hlist_insert_v1.py
+      - tools/linux_list_partition_v1.mk
+      - tools/author_linux_list_partition_v1.py
       - tools/bootstrap_hia*.py
       - tools/author_hia*.py
       - tools/hia_*.py
@@ -67,6 +78,8 @@ on:
       - src/linux_list_v1.hepta
       - src/linux_list_extended_v1.hepta
       - src/linux_hlist_v1.hepta
+      - src/linux_hlist_insert_v1.hepta
+      - src/linux_list_partition_v1.hepta
       - src/disk_init_device_prepare_string_v1.hepta
       - compatibility/disk-init-device-prepare-string-v1-abi.json
       - tests/disk_init_device_prepare_string_v1_build_support.py
@@ -88,6 +101,8 @@ on:
       - compatibility/native-linux-list-v1-abi.json
       - compatibility/native-linux-list-extended-v1-abi.json
       - compatibility/native-linux-hlist-v1-abi.json
+      - compatibility/native-linux-hlist-insert-v1-abi.json
+      - compatibility/native-linux-list-partition-v1-abi.json
       - compatibility/native-linux-bitmap-replace-v1-linux-source-lock.json
       - compatibility/disk-init-boot-stack-abi.json
       - compatibility/hia-*.json
@@ -95,7 +110,10 @@ on:
       - tests/*linux_list_v1*
       - tests/*linux_list_extended_v1*
       - tests/*linux_hlist_v1*
+      - tests/*linux_hlist_insert_v1*
+      - tests/*linux_list_partition_v1*
       - tests/test_linux_queue_contracts_v1.py
+      - tests/test_linux_queue_partition_contracts_v1.py
       - tests/*hia_primitives_native*
       - tests/hia_link_*_support.py
       - tests/test_hia_link_scalar.py
@@ -108,6 +126,10 @@ on:
       - tools/author_linux_list_extended_v1.py
       - tools/linux_hlist_v1.mk
       - tools/author_linux_hlist_v1.py
+      - tools/linux_hlist_insert_v1.mk
+      - tools/author_linux_hlist_insert_v1.py
+      - tools/linux_list_partition_v1.mk
+      - tools/author_linux_list_partition_v1.py
       - tools/bootstrap_hia*.py
       - tools/author_hia*.py
       - tools/hia_*.py
@@ -137,6 +159,10 @@ jobs:
             runner: tests/test_linux_list_extended_v1_native.py
           - primitive: hlist
             runner: tests/test_linux_hlist_v1_native.py
+          - primitive: hlist_insert
+            runner: tests/test_linux_hlist_insert_v1_native.py
+          - primitive: list_partition
+            runner: tests/test_linux_list_partition_v1_native.py
           - primitive: device_prepare_string
             runner: tests/test_disk_init_device_prepare_string_v1.py
     env:
@@ -164,7 +190,7 @@ jobs:
           python3 -I -S -B tools/run_ext2_dir_fd_stat_enumeration_v1_ci.py \
             --restore-tools --output "$evidence/tools" 2>&1 | tee "$evidence/restore.log"
       - name: Verify generated queue source
-        if: matrix.primitive == 'list_extended' || matrix.primitive == 'hlist'
+        if: matrix.primitive == 'list_extended' || matrix.primitive == 'hlist' || matrix.primitive == 'list_partition' || matrix.primitive == 'hlist_insert'
         shell: bash
         run: |
           set -euo pipefail
@@ -196,6 +222,19 @@ jobs:
             hlist) report_argument=--hlist-build-report ;;
           esac
           python3 -I -S -B tests/test_linux_queue_contracts_v1.py \
+            "$report_argument" "$evidence/native/build/report.json" \
+            --output "$evidence/contracts" 2>&1 | tee "$evidence/contracts.log"
+      - name: Check independent queue partition and insertion contracts
+        if: matrix.primitive == 'list_partition' || matrix.primitive == 'hlist_insert'
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/native-linux-primitives-v1/$HIA_PRIMITIVE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          case "$HIA_PRIMITIVE" in
+            list_partition) report_argument=--partition-build-report ;;
+            hlist_insert) report_argument=--hlist-insert-build-report ;;
+          esac
+          python3 -I -S -B tests/test_linux_queue_partition_contracts_v1.py \
             "$report_argument" "$evidence/native/build/report.json" \
             --output "$evidence/contracts" 2>&1 | tee "$evidence/contracts.log"
       - name: Check candidate source, call transport and guest case selection

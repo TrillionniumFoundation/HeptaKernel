@@ -1,0 +1,90 @@
+{
+  "schema": "heptakernel.native-linux-hlist-insert-v1-abi.v1",
+  "source": "src/linux_hlist_insert_v1.hepta",
+  "profile": "hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf",
+  "exports": {
+    "native_linux_hlist_add_before_v1": {
+      "parameters": [
+        "arena:mutbuf",
+        "new_node:u64",
+        "next_node:u64",
+        "head:u64"
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    },
+    "native_linux_hlist_add_behind_v1": {
+      "parameters": [
+        "arena:mutbuf",
+        "new_node:u64",
+        "prev_node:u64",
+        "head:u64"
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    }
+  },
+  "arena": {
+    "minimum_bytes": 16,
+    "maximum_bytes": 65536,
+    "length_multiple": 16,
+    "slot_bytes": 16,
+    "relative_slot_alignment": 16,
+    "physical_view_alignment": "any",
+    "link_encoding": "offset + 1",
+    "null_token": 0,
+    "node_layout": {
+      "next": 0,
+      "pprev": 8
+    },
+    "head_layout": {
+      "first": 0,
+      "preserved_padding": 8
+    }
+  },
+  "result": {
+    "success": 0,
+    "invalid": "18446744073709551594 (u64 -EINVAL)"
+  },
+  "preconditions": [
+    "Caller exclusively owns a live arena and assigns disjoint head/node roles, with no concurrent reader/writer or external alias.",
+    "All three arguments must name distinct in-range slots.",
+    "new_node must be canonically detached: next=pprev=0.",
+    "The complete source chain must be acyclic with exact predecessor links, contain the neighbor, and exclude new_node."
+  ],
+  "behavior": {
+    "add_before": "Insert immediately before the next_node belonging to head, updating the former predecessor's next field, new next/pprev and neighbor pprev.",
+    "add_behind": "Insert immediately after prev_node belonging to head, updating previous next, new next/pprev and the former successor pprev when present.",
+    "admission": "The entire chain is validated before the first store; traversal is bounded by slot capacity.",
+    "refusal": "Ordinary refusal performs no stores and preserves the complete arena.",
+    "padding": "Head padding and all unrelated slots remain unchanged."
+  },
+  "qualified_helpers": {
+    "source": "src/linux_hlist_v1.hepta",
+    "sha256": "c0795f1ae35e51db6fd0c60e29475fa7b0f8957aea6d602e6223aaa7dce9f67f",
+    "functions": [
+      "valid",
+      "load",
+      "store",
+      "chain"
+    ],
+    "derivation": "Copied and renamed into a closed native object; no runtime provider import."
+  },
+  "linux_reference": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "path": "include/linux/list.h",
+    "blob": "77fb62f79928ac65d3d04d30fcbbcfb3794d1422"
+  },
+  "scope": "Single-owner checked-offset valid hlist insertion semantics. Explicit owner-head admission is an extension over the Linux raw-pointer helpers. No RCU, lockless or global alias/allocator ownership proof.",
+  "default_runtime_integrated": false,
+  "full_linux_acceptance": "HOLD"
+}

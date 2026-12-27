@@ -1,0 +1,60 @@
+{
+  "schema": "heptakernel.native-linux-list-partition-v1-abi.v1",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "source": "src/linux_list_partition_v1.hepta",
+  "arena": {
+    "minimum_bytes": 16,
+    "maximum_bytes": 65536,
+    "byte_multiple": 16,
+    "node_bytes": 16,
+    "next_u64_le_offset": 0,
+    "prev_u64_le_offset": 8,
+    "links": "full-width unsigned byte offsets relative to the same arena",
+    "exclusive_mutable_ownership": true
+  },
+  "exports": {
+    "native_linux_list_cut_position_v1": [
+      "arena:mutbuf",
+      "destination_head:u64",
+      "source_head:u64",
+      "entry:u64"
+    ],
+    "native_linux_list_rotate_to_front_v1": [
+      "arena:mutbuf",
+      "entry:u64",
+      "head:u64"
+    ]
+  },
+  "result": "u64; success 0, validation refusal two's-complement -22",
+  "semantics": {
+    "cut_position": "Move source prefix through entry inclusive into a distinct initialized empty destination. Entry must belong to the source ring including the source head. Entry equal to source head is an unchanged success, including an empty source.",
+    "rotate_to_front": "Rotate the complete source entry sequence so that entry is first. Entry must be a non-head member. Already-first is an unchanged success; an empty ring has no admitted entry."
+  },
+  "mutation_prechecks": [
+    "arena geometry and all full-width aligned scalar node offsets before loads",
+    "cut destination is distinct from source and exactly self-linked",
+    "every source-ring node has addressable reciprocal next and previous links",
+    "complete source cycle returns to its specified head within arena_bytes/16 visits",
+    "target entry is encountered and the complete remaining cycle is still validated",
+    "cut destination is excluded from every source-ring visit"
+  ],
+  "maximum_source_ring_visits": 4096,
+  "failure_preserves_entire_arena": true,
+  "complete_source_ring_validation": true,
+  "imports": 0,
+  "linux_reference": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "path": "include/linux/list.h",
+    "git_blob": "77fb62f79928ac65d3d04d30fcbbcfb3794d1422",
+    "functions": [
+      "list_cut_position",
+      "list_rotate_to_front"
+    ],
+    "valid_domain": "Valid owned rings, existing source member, distinct empty cut destination; rotation entry is not the head."
+  },
+  "concurrency_qualified": false,
+  "pointer_abi_compatible": false,
+  "default_runtime_integrated": false,
+  "full_linux_acceptance": "HOLD"
+}
