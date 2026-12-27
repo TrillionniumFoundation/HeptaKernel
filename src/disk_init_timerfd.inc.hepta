@@ -1,0 +1,238 @@
+  timerfd_ops:bool = call(n) {"function":"timerfd_call"}
+  before_timerfd:bool = bool.or(before_epoll,epoll_ops)
+  claim:bool = bool.or(before_timerfd,timerfd_ops)
+
+  branch poll_request poll_action(pt_u,pt_c,pt_n) timerfd_test(pt_u,pt_c,pt_n)
+block timerfd_test(tft_u:mutbuf,tft_c:mutbuf,tft_n:u64)
+  tft_update:bool = call(tft_n) {"function":"timerfd_control"}
+  branch tft_update timerfd_action(tft_u,tft_c,tft_n) previous_call(tft_u,tft_c,tft_n)
+block timerfd_action(tfa_u:mutbuf,tfa_c:mutbuf,tfa_n:u64)
+  timerfd_rc:u64 = call(tfa_u,tfa_c,tfa_n) {"function":"timerfd_apply"}
+  ret(timerfd_rc)
+
+  branch eto_e reserve_event(eto_c,eto_f,eto_flags) timerfd_select(eto_u,eto_c,eto_n,eto_d,eto_p,eto_f,eto_a,eto_b,eto_s,eto_l,eto_t)
+block timerfd_select(tfs_u:mutbuf,tfs_c:mutbuf,tfs_n:u64,tfs_d:u64,tfs_p:u64,tfs_f:u64,tfs_a:u64,tfs_b:u64,tfs_s:bool,tfs_l:bool,tfs_t:bool)
+  tfs_nr:u64 = const() {"value":283}
+  tfs_hit:bool = compare.eq(tfs_n,tfs_nr)
+  branch tfs_hit timerfd_open(tfs_c,tfs_f,tfs_b) stamp_test(tfs_u,tfs_c,tfs_n,tfs_d,tfs_p,tfs_f,tfs_a,tfs_b,tfs_s,tfs_l,tfs_t)
+block timerfd_open(tfo_c:mutbuf,tfo_clock:u64,tfo_flags:u64)
+  tfo_fd:u64 = call(tfo_c,tfo_clock,tfo_flags) {"function":"timerfd_reserve"}
+  ret(tfo_fd)
+
+fn timerfd_reserve(c:mutbuf,clock:u64,flags:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,clock:u64,flags:u64)
+  one:u64 = const() {"value":1}
+  boot:u64 = const() {"value":7}
+  alarm:u64 = const() {"value":8}
+  suspended:u64 = const() {"value":9}
+  common:bool = compare.le(clock,one)
+  boottime:bool = compare.eq(clock,boot)
+  realtime_alarm:bool = compare.eq(clock,alarm)
+  boottime_alarm:bool = compare.eq(clock,suspended)
+  privileged:bool = bool.or(realtime_alarm,boottime_alarm)
+  ordinary:bool = bool.or(common,boottime)
+  known:bool = bool.or(ordinary,privileged)
+  allowed:u64 = const() {"value":526336}
+  bits:u64 = bit.and(flags,allowed)
+  supported:bool = compare.eq(flags,bits)
+  valid:bool = bool.and(known,supported)
+  branch valid check(c,clock,flags,privileged) invalid()
+block check(ac:mutbuf,ai:u64,af:u64,ap:bool)
+  branch ap denied() allocate(ac,ai,af)
+block allocate(bc:mutbuf,bi:u64,bf:u64)
+  zero:u64 = const() {"value":0}
+  fd:u64 = call(bc,zero,bf) {"function":"eventfd_reserve"}
+  bound:u64 = const() {"value":8}
+  created:bool = compare.lt(fd,bound)
+  branch created mark(bc,bi,fd) done(fd)
+block mark(mc:mutbuf,mi:u64,md:u64)
+  inode:u64 = call(mc,md) {"function":"file_fd"}
+  field:usize = call(inode) {"function":"memfd_position"}
+  marker:u64 = const() {"value":1073741827}
+  tagged:u32 = call(mc,field,marker) {"function":"uc_frame_write_word"}
+  left:u64 = const() {"value":1}
+  first:bool = compare.eq(inode,left)
+  low:usize = const() {"value":70920}
+  high:usize = const() {"value":75032}
+  data:usize = select(first,low,high)
+  saved:u32 = call(mc,data,mi) {"function":"uc_frame_write_word"}
+  jump done(md)
+block done(result:u64)
+  ret(result)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block denied()
+  eperm:u64 = const() {"value":18446744073709551615}
+  ret(eperm)
+end
+
+  timer:bool = call(marker) {"function":"timerfd_marker"}
+  anonymous:bool = bool.or(counter,poll)
+  special:bool = bool.or(anonymous,timer)
+
+  live:bool = call(tag) {"function":"event_marker"}
+  timer_kind:bool = call(tag) {"function":"timerfd_marker"}
+  timer_write:u64 = const() {"value":1}
+  timer_writev:u64 = const() {"value":20}
+  timer_scalar:bool = compare.eq(n,timer_write)
+  timer_vector:bool = compare.eq(n,timer_writev)
+  timer_output:bool = bool.or(timer_scalar,timer_vector)
+  accepts:bool = bool.or(live,timer_kind)
+  reject:bool = bool.and(timer_kind,timer_output)
+  branch reject invalid() routed(u,c,n,fd,inode,tag,accepts)
+block routed(tf_u:mutbuf,tf_c:mutbuf,tf_n:u64,tf_d:u64,tf_i:u64,tf_t:u64,tf_a:bool)
+  branch tf_a operation(tf_u,tf_c,tf_n,tf_d,tf_i,tf_t) epoll_check(tf_c,tf_n,tf_t)
+
+  timer:bool = call(marker) {"function":"timerfd_marker"}
+  watchable:bool = bool.or(counter,timer)
+  both:bool = bool.and(ts,watchable)
+
+  regular:u64 = const() {"value":325}
+  timer:bool = call(tag) {"function":"timerfd_marker"}
+  silent:u64 = const() {"value":0}
+  ordinary:u64 = select(timer,silent,regular)
+
+fn timerfd_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  create:u64 = const() {"value":283}
+  reserve:bool = compare.eq(n,create)
+  control:bool = call(n) {"function":"timerfd_control"}
+  selected:bool = bool.or(reserve,control)
+  ret(selected)
+end
+fn timerfd_control(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  set:u64 = const() {"value":286}
+  get:u64 = const() {"value":287}
+  a:bool = compare.eq(n,set)
+  b:bool = compare.eq(n,get)
+  selected:bool = bool.or(a,b)
+  ret(selected)
+end
+fn timerfd_marker(tag:u64) -> (bool) effects() entry(start)
+block start(tag:u64)
+  marker:u64 = const() {"value":1073741827}
+  timer:bool = compare.eq(tag,marker)
+  ret(timer)
+end
+fn timerfd_apply(u:mutbuf,c:mutbuf,n:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64)
+  rdi:usize = const() {"value":79160}
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  a:u64 = call(c,rdi) {"function":"uc_frame_read_frame"}
+  b:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  new:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  old:u64 = call(c,r10) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  fd:u64 = bit.and(a,low)
+  flags:u64 = bit.and(b,low)
+  set:u64 = const() {"value":286}
+  update:bool = compare.eq(n,set)
+  inode:u64 = call(c,fd) {"function":"seal_inode"}
+  zero:u64 = const() {"value":0}
+  branch update span(u,c,inode,flags,new,old) descriptor(u,c,inode,update,b,zero,zero,zero,zero)
+block span(su:mutbuf,sc:mutbuf,si:u64,sf:u64,sn:u64,so:u64)
+  base:u64 = const() {"value":6291456}
+  last:u64 = const() {"value":4064}
+  delta:u64 = int.sub.wrap(sn,base)
+  mapped:bool = compare.le(delta,last)
+  at:usize = int.cast(delta) {"mode":"wrap"}
+  branch mapped input(su,sc,si,sf,at,so) fault()
+block input(iu:mutbuf,ic:mutbuf,ii:u64,ifl:u64,ip:usize,io:u64)
+  size:usize = const() {"value":8}
+  q:usize = int.add.wrap(ip,size)
+  r:usize = int.add.wrap(q,size)
+  s:usize = int.add.wrap(r,size)
+  period_sec:u64 = call(iu,ip) {"function":"uc_frame_read_frame"}
+  period_ns:u64 = call(iu,q) {"function":"uc_frame_read_frame"}
+  value_sec:u64 = call(iu,r) {"function":"uc_frame_read_frame"}
+  value_ns:u64 = call(iu,s) {"function":"uc_frame_read_frame"}
+  high:u64 = const() {"value":9223372036854775808}
+  billion:u64 = const() {"value":1000000000}
+  seconds:u64 = bit.or(period_sec,value_sec)
+  valid_sec:bool = compare.lt(seconds,high)
+  valid_a:bool = compare.lt(period_ns,billion)
+  valid_b:bool = compare.lt(value_ns,billion)
+  valid_ns:bool = bool.and(valid_a,valid_b)
+  three:u64 = const() {"value":3}
+  valid_f:bool = compare.le(ifl,three)
+  valid_time:bool = bool.and(valid_sec,valid_ns)
+  valid:bool = bool.and(valid_time,valid_f)
+  expiration:u64 = bit.or(value_sec,value_ns)
+  branch valid descriptor(iu,ic,ii,valid,io,period_sec,period_ns,expiration,ifl) invalid()
+block descriptor(du:mutbuf,dc:mutbuf,di:u64,ds:bool,dp:u64,da:u64,db:u64,dt:u64,df:u64)
+  tag:u64 = call(dc,di) {"function":"event_tag"}
+  timer:bool = call(tag) {"function":"timerfd_marker"}
+  two:u64 = const() {"value":2}
+  live:bool = compare.le(di,two)
+  branch live kind(du,dc,di,ds,dp,da,db,dt,df,timer) finished(di)
+block kind(ku:mutbuf,kc:mutbuf,ki:u64,ks:bool,kp:u64,ka:u64,kb:u64,kt:u64,kf:u64,km:bool)
+  branch km fetch(ku,kc,ki,ks,kp,ka,kb,kt,kf) invalid()
+block fetch(fu:mutbuf,fc:mutbuf,fi:u64,fs:bool,fp:u64,fa:u64,fb:u64,ft:u64,ff:u64)
+  slot:usize = call(fi) {"function":"epoll_storage"}
+  word:usize = const() {"value":8}
+  x:usize = int.add.wrap(slot,word)
+  y:usize = int.add.wrap(x,word)
+  prior_sec:u64 = call(fc,x) {"function":"uc_frame_read_frame"}
+  prior_ns:u64 = call(fc,y) {"function":"uc_frame_read_frame"}
+  branch fs check(fu,fc,slot,fp,fa,fb,ft,ff,prior_sec,prior_ns) copy(fu,fp,prior_sec,prior_ns)
+block check(cu:mutbuf,cc:mutbuf,ca:usize,cp:u64,cs:u64,cn:u64,ct:u64,cf:u64,co:u64,cr:u64)
+  nil:u64 = const() {"value":0}
+  disarmed:bool = compare.eq(ct,nil)
+  max:u64 = const() {"value":9223372035}
+  small:bool = compare.le(cs,max)
+  accepted:bool = bool.and(disarmed,small)
+  branch accepted submit(cu,cc,ca,cp,cs,cn,cf,co,cr) unsupported()
+block submit(tu:mutbuf,tc:mutbuf,ta:usize,tp:u64,ts:u64,tn:u64,tf:u64,to:u64,tr:u64)
+  width:usize = const() {"value":8}
+  options:usize = const() {"value":32}
+  seconds_at:usize = int.add.wrap(ta,width)
+  nanos_at:usize = int.add.wrap(seconds_at,width)
+  flags_at:usize = int.add.wrap(ta,options)
+  v1:u32 = call(tc,seconds_at,ts) {"function":"uc_frame_write_word"}
+  v2:u32 = call(tc,nanos_at,tn) {"function":"uc_frame_write_word"}
+  v3:u32 = call(tc,flags_at,tf) {"function":"uc_frame_write_word"}
+  none:u64 = const() {"value":0}
+  omitted:bool = compare.eq(tp,none)
+  branch omitted finished(none) copy(tu,tp,to,tr)
+block copy(ou:mutbuf,op:u64,os:u64,on:u64)
+  response:u64 = call(ou,op,os,on) {"function":"timerfd_copy"}
+  ret(response)
+block finished(code:u64)
+  ret(code)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block unsupported()
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  ret(eopnotsupp)
+end
+fn timerfd_copy(u:mutbuf,ptr:u64,sec:u64,ns:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,ptr:u64,sec:u64,ns:u64)
+  base:u64 = const() {"value":6291456}
+  last:u64 = const() {"value":4064}
+  delta:u64 = int.sub.wrap(ptr,base)
+  mapped:bool = compare.le(delta,last)
+  at:usize = int.cast(delta) {"mode":"wrap"}
+  branch mapped copy(u,at,sec,ns) fault()
+block copy(cu:mutbuf,cp:usize,cs:u64,cn:u64)
+  size:usize = const() {"value":8}
+  q:usize = int.add.wrap(cp,size)
+  r:usize = int.add.wrap(q,size)
+  s:usize = int.add.wrap(r,size)
+  zero:u64 = const() {"value":0}
+  a:u32 = call(cu,cp,cs) {"function":"uc_frame_write_word"}
+  b:u32 = call(cu,q,cn) {"function":"uc_frame_write_word"}
+  d:u32 = call(cu,r,zero) {"function":"uc_frame_write_word"}
+  e:u32 = call(cu,s,zero) {"function":"uc_frame_write_word"}
+  ret(zero)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
