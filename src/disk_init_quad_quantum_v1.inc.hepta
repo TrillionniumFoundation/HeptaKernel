@@ -1,0 +1,58 @@
+fn f100(base:u64,count:u64,total:u64) -> (bool) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,count:u64,total:u64)
+  at:u64 = const() {"value":2504}
+  zero:u64 = const() {"value":0}
+  low:u64 = const() {"value":2496}
+  first:u64 = const() {"value":2512}
+  high:u64 = const() {"value":2560}
+  exit_key:u64 = call(base,low) {"function":"load64"}
+  empty:bool = compare.eq(exit_key,zero)
+  unused:bool = call(base,first,high) {"function":"f72"}
+  open:bool = bool.and(empty,unused)
+  stamp:u64 = call(base,at) {"function":"load64"}
+  initial:bool = compare.eq(stamp,zero)
+  branch initial done(open) check(stamp,count,total,open)
+block check(receipt:u64,turn:u64,rounds:u64,intact:bool)
+  offset:u64 = const() {"value":1414660096}
+  last:u64 = const() {"value":1414660144}
+  nil:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  four:u64 = const() {"value":4}
+  six:u64 = const() {"value":6}
+  seven:u64 = const() {"value":7}
+  eight:u64 = const() {"value":8}
+  minimum:bool = compare.gt(receipt,offset)
+  maximum:bool = compare.le(receipt,last)
+  range:bool = bool.and(minimum,maximum)
+  supported:bool = call(rounds) {"function":"f76"}
+  charged:u64 = int.sub.wrap(receipt,offset)
+  cycles:u64 = int.div.checked(charged,eight)
+  full:u64 = int.mul.wrap(cycles,eight)
+  elapsed:u64 = int.sub.wrap(charged,full)
+  a:bool = compare.lt(elapsed,four)
+  b:bool = compare.lt(elapsed,six)
+  c:bool = compare.lt(elapsed,seven)
+  tail:u64 = select(c,two,three)
+  peer:u64 = select(b,one,tail)
+  active:u64 = select(a,nil,peer)
+  running:u64 = int.add.wrap(cycles,one)
+  prefix:u64 = int.mul.wrap(running,four)
+  current:u64 = int.add.wrap(prefix,active)
+  weighted:u64 = int.sub.wrap(rounds,two)
+  bound:u64 = int.mul.wrap(weighted,eight)
+  earlier:bool = compare.lt(charged,bound)
+  final:bool = compare.eq(charged,bound)
+  exact:bool = compare.eq(turn,current)
+  later:bool = compare.ge(turn,current)
+  before:bool = bool.and(earlier,exact)
+  after:bool = bool.and(final,later)
+  in_phase:bool = bool.or(before,after)
+  schedule:bool = bool.and(supported,in_phase)
+  valid:bool = bool.and(intact,range)
+  accepted:bool = bool.and(valid,schedule)
+  ret(accepted)
+block done(answer:bool)
+  ret(answer)
+end
