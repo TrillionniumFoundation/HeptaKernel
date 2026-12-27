@@ -77,3 +77,48 @@ def compile_owner(output, compiler):
     obj = output / "trapbank.o"
     obj.write_bytes(raw)
     return obj
+
+
+def compose(assembly):
+    old = """trap_stubs_start:
+.include "trap-labels.inc"
+.incbin "trap-stubs.bin",0,2668
+trap_direct_end:
+"""
+    require(assembly.count(old) == 1 and "_start:" not in assembly.splitlines(),
+            "unexpected trap layout transport")
+    return assembly.replace(old, "")
+
+
+def bind(image, s):
+    require(ABI in image["sections"] and not {"long64", "syscall_callback"}.intersection(s)
+            and s["boot_flow_end"] == s[direct.MARKER], "vector object selected without native entry")
+    section = image["sections"][ABI]
+    require((section["type"], section["flags"], section["alignment"], section["data"]) ==
+            (1, 0, 8, CONTRACT), "linked vector ABI differs")
+    data = direct.payload(image, s)
+    direct.verify(data, s[direct.MARKER], s[direct.STOP])
+    offsets = direct.offsets(data)
+    for i, name in enumerate(direct.VECTORS):
+        row = image["symbols"][name]
+        require(row["info"] == 0 and row["size"] == offsets[i+1] - offsets[i],
+                f"wrong linked vector span at {i}")
+    return data
+
+
+def verify(images, s, raw):
+    data = relocate(raw, s[direct.MARKER], s[direct.STOP])
+    require(len(images) == 2 and {image["bits"] for image in images} == {32, 64}
+            and all(bind(image, s) == data for image in images), "vector object differs from linked images")
+    return sha256(data).hexdigest()
+
+
+def metadata(output, images, s):
+    raw = (output / "trapbank.o").read_bytes()
+    reference = direct.metadata(output, s)
+    require(digest(SOURCE) == SOURCE_SHA and digest(LOCK) == LOCK_SHA and
+            verify(images, s, raw) == reference["data_sha256"], "linked table differs from HIA reference")
+    return dict(source_sha256=SOURCE_SHA, compiler_sha256=COMPILER, object_sha256=OBJECT,
+                metadata_sha256=sha256(CONTRACT).hexdigest(), vectors=len(direct.VECTORS),
+                pc_relative_relocations=256, relocation_type="R_X86_64_PC32",
+                gate=s[direct.STOP], data_sha256=reference["data_sha256"], reference_linked=False)

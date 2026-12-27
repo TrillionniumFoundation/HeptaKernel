@@ -135,7 +135,7 @@ def verify(images, s, raw):
     return sha256(resolved).hexdigest()
 
 
-def layout_object(output, s):
+def layout_object(output, s, *, bank=False):
     # The remaining layout file contributes generated trap bytes only.
     # In particular it may contain no startup symbol, instruction prefix
     # or executable section with relocations.
@@ -144,6 +144,11 @@ def layout_object(output, s):
     direct.verify(data, s[direct.MARKER], s[direct.STOP])
     obj = elf((output / "runtime.o").read_bytes())
     executable = [row for row in obj["sections"].values() if row["flags"] & 4 and row["size"]]
+    if bank:
+        import disk_init_trapbank as vectors
+        require(not executable and not {ENTRY, *LOCAL, *vectors.LABELS}.intersection(obj["symbols"]),
+                "layout object still contributes executable bytes or entry labels")
+        return
     require(len(executable) == 1 and executable[0]["name"] == ".text.boot" and
             executable[0]["data"] == data[:direct.CODE]
             and not {ENTRY, *LOCAL}.intersection(obj["symbols"]) and
@@ -154,7 +159,10 @@ def layout_object(output, s):
 def metadata(output, images, s):
     raw = (output / "start32.o").read_bytes()
     require(digest(SOURCE) == SOURCE_SHA and digest(LOCK) == LOCK_SHA, "startup inputs differ")
-    layout_object(output, s)
+    import disk_init_trapbank as vectors
+    bank = vectors.ABI in images[0]["sections"]
+    require(all((vectors.ABI in image["sections"]) == bank for image in images), "mixed vector ABI")
+    layout_object(output, s, bank=bank)
     resolved = verify(images, s, raw)
     return dict(source_sha256=SOURCE_SHA, compiler_sha256=COMPILER, object_sha256=OBJECT,
                 entry=s[ENTRY], entry_bytes=EXTENT, resolved_sha256=resolved, relocation_type="R_X86_64_32",

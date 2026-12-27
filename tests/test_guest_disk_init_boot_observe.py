@@ -1913,7 +1913,11 @@ def checked_symbols(build):
     symbols = {k: r["value"] for k, r in elf(kernel.read_bytes())["symbols"].items()}
     import disk_init_start32 as entry32
     kernel_elf = elf(kernel.read_bytes())
+    import disk_init_trapbank as bank
+    trapbank = bank.ABI in kernel_elf["sections"]
     start32 = entry32.ABI in kernel_elf["sections"]
+    require(trapbank == ("trapbank" in report) == (build / "trapbank.o").is_file() and
+            (not trapbank or start32), "relocatable vector selection differs")
     require(start32 == ("start32" in report) == (build / "start32.o").is_file()
             and START32 not in symbols, "startup artifact selection differs")
     if start32:
@@ -1925,6 +1929,10 @@ def checked_symbols(build):
                 and report["start32"]["resolved_sha256"] == proof["bootstrap_prefix_sha256"] and
                 proof["bootstrap_absolute_relocations"] == 7 and
                 proof["bootstrap_object_sha256"] == entry32.OBJECT, "startup object or proof changed")
+        if trapbank:
+            require(report["trapbank"] == bank.metadata(build, [elf(linked_elf.read_bytes()), kernel_elf], symbols)
+                    and proof["trapbank_object_sha256"] == bank.OBJECT and proof["vector_instructions"] == 758
+                    and proof["assembly_instructions"] == 0, "native vector owner or proof changed")
         symbols[START32] = entry32.EXTENT
     require((BOOT_TABLES in symbols) == ("boot_tables" in report), "boot table profile mismatch")
     if BOOT_TABLES in symbols:
@@ -2252,7 +2260,9 @@ def checked_symbols(build):
                     entry = proof["ist1"]
                     require(gate_report["ist1"] == entry and entry["fault"] and not assembly and
                             gate_report["ordinary"] == boot_proof["ist1"] == callback["callback"]["ist1"] and
-                            gate_report["assembly_instructions"] == boot_proof["assembly_instructions"] > 256 and
+                            gate_report["assembly_instructions"] == boot_proof["assembly_instructions"] and
+                            (gate_report["assembly_instructions"] == 0 if trapbank else
+                             gate_report["assembly_instructions"] > 256) and
                             gate_report["assembly_returns"] == 0 and
                             not boot_proof["ist1"]["fault"] and not boot_proof["ist1"]["additional_bytes"] and
                             entry["saved_registers"] == list(handler.SAVED) and

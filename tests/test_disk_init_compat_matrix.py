@@ -187,6 +187,14 @@ def verify(build):
     boottail = "boot_transfer" in link
     bootroot = "long_mode_assembly_instructions" in link.get("bootflow", {})
     require(("start32" in link) == (image / "start32.o").is_file(), "bootstrap object inventory")
+    require(("trapbank" in link) == (image / "trapbank.o").is_file(), "trap vector object inventory")
+    if "trapbank" in link:
+        import disk_init_trapbank as bank
+        vectors = link["trapbank"]
+        require("start32" in link and vectors["object_sha256"] == matrix.hash_file(image / "trapbank.o") == bank.OBJECT
+                and vectors["compiler_sha256"] == bank.COMPILER and vectors["pc_relative_relocations"] == vectors["vectors"] == 256
+                and vectors["relocation_type"] == "R_X86_64_PC32" and vectors["reference_linked"] is False,
+                "HIA trap vector object")
     if "start32" in link:
         import disk_init_start32 as entry32
         require(bootroot and "boot_records" in link and link["start32"]["compiler_sha256"] == entry32.COMPILER

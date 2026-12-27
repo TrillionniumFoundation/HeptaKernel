@@ -556,7 +556,7 @@ def bootstrap_prefix(symbols, *, bootstrap=False):
 
 def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imagecall=False, earlycall=False, pipeline=False,
           bootflow=False, bootstrap=False, boot_records=False, early_records=False, boot_arguments=False,
-          bootvector=False, startup_object=None):
+          bootvector=False, startup_object=None, vector_object=None):
     import bootflow_contract as boot
     bootroot = boot.rooted(symbols)
     require(type(bootvector) is bool and bootvector == boot.vectored(symbols) and
@@ -603,6 +603,10 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         profiles['early'] = (startup, 32, 152)
     profile_sources = {path: identity(path) for profile, _, _ in profiles.values()
                        for path in profile.source_paths()}
+    import disk_init_trapbank as bank
+    if vector_object is not None:
+        require(startup_object is not None, 'vector object requires native startup')
+        profile_sources.update({path: identity(path) for path in bank.source_paths() | {vector_object}})
     import disk_init_start32 as entry32
     if startup_object is not None:
         require(bootroot, 'protected-mode compiler requires the direct native entry')
@@ -721,6 +725,10 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
     if boot_records:
         digests = [records.bind(image, symbols) for image in parsed_images]
         require(digests[0] == digests[1], 'initialized system records differ')
+    require(all((bank.ABI in image['sections']) == (vector_object is not None) for image in parsed_images),
+            'unbound exception vector object')
+    if vector_object is not None:
+        bank.verify(parsed_images, symbols, vector_object.read_bytes())
     require(all((entry32.ABI in image['sections']) == (startup_object is not None) for image in parsed_images),
             'unbound protected-mode entry')
     prefix = bootstrap_prefix(symbols, bootstrap=bootstrap)
@@ -880,7 +888,13 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
                     current < instruction.following <= assembly_end, 'assembly CALL or return remains')
             current = instruction.following
             decoded += 1
-        argument_proof['assembly_instructions'] = decoded
+        if vector_object is not None:
+            require(start == symbols['trap_stubs_start'] and current == symbols['trap_direct_end'] and
+                    decoded == 3 * 256 - len(bank.direct.fault.ERROR_VECTORS), 'vector code span differs')
+            argument_proof.update(assembly_instructions=0, vector_instructions=decoded,
+                                  trapbank_object_sha256=bank.OBJECT)
+        else:
+            argument_proof['assembly_instructions'] = decoded
     for key, (profile, stack_bytes, _) in profiles.items():
         owner = symbols[profile.contract.SYMBOL]
         lo, hi = analyzer._span(owner)

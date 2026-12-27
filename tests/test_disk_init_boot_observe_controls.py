@@ -41,6 +41,7 @@ def controls(args):
             cls.pages = guest.PAGES_LOADER in cls.symbols
             cls.imagecall = guest.IMAGE_PREPARE in cls.symbols
             cls.pipeline = guest.PIPELINE in cls.symbols
+            import disk_init_trapbank as bank
             cls.bootflow = guest.BOOTFLOW in cls.symbols
             cls.nested = cls.pipeline or cls.bootflow
             cls.loader = guest.LOADER in cls.symbols or cls.pages
@@ -69,6 +70,7 @@ def controls(args):
                              bootvector=guest.boot.vectored(cls.symbols),
                              bootroot=guest.boot.rooted(cls.symbols),
                              start32=guest.START32 in cls.symbols,
+                             trapbank=bank.ABI in cls.image["sections"],
                              boottail=guest.BOOTTAIL in cls.symbols,
                              bootpair=guest.BOOTPAIR in cls.symbols or guest.BOOTTAIL in cls.symbols,
                              framevector=guest.FRAMEVECTOR in cls.symbols or guest.frame_transfer(cls.symbols),
@@ -170,6 +172,30 @@ def controls(args):
                         changed[field] += 8
                         with self.assertRaises(ValueError):
                             bind_transport(self.image, changed, self.base, True, **self.flags)
+
+        def test_vector_object(self):
+            if not self.flags["trapbank"]:
+                return
+            import disk_init_trapbank as bank
+            s = self.symbols
+            with self.assertRaises(ValueError):
+                bind_transport(self.image, s, self.base, True, **{**self.flags, "trapbank": False})
+            image = deepcopy(self.image)
+            for name in bank.direct.VECTORS:
+                image["symbols"][name]["size"] += 1
+                with self.subTest(vector=name), self.assertRaises(ValueError):
+                    bank.bind(image, s)
+                image["symbols"][name]["size"] -= 1
+            section = image["sections"][bank.ABI]
+            for index in range(len(bank.CONTRACT)):
+                data = bytearray(bank.CONTRACT)
+                data[index] ^= 1
+                section["data"] = bytes(data)
+                with self.subTest(vector_abi=index), self.assertRaises(ValueError):
+                    bank.bind(image, s)
+            raw = bank.elf((args.build / "runtime.o").read_bytes())
+            self.assertFalse(any(row["flags"] & 4 and row["size"] for row in raw["sections"].values()))
+            self.assertFalse(set(bank.LABELS).intersection(raw["symbols"]))
 
         def test_trap_stubs(self):
             if not self.flags["trap_stubs"]:
