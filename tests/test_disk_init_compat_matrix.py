@@ -357,6 +357,11 @@ def verify(build):
         require(owner_edges.providers(image, objects, scalar=file_profiles.scalar_edges(selected_profile),
                                       descriptors=file_profiles.descriptor_edges(selected_profile)) ==
                 link["vfs_owner_edges"], "VFS owner binding")
+    if "short_views" in link:
+        import disk_init_short_views as short
+        short.select(image, objects, link)
+    else:
+        require(not (image / "short-views").exists(), "orphaned short VFS providers")
     if stop:
         import disk_init_stop_outcome as outcome
         info = link["stop_outcome"]

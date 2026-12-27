@@ -232,6 +232,10 @@ def verify(build, images, report):
         bind(images[0], raw)
         return
     count = len(report.get("vfs_owner_edges", {}))
+    require(type(report["short_views"]) is dict and
+            type(report["short_views"].get("edge_count")) is int and
+            report["short_views"]["edge_count"] == count,
+            "VFS edge predecessor count differs from the short group")
     if count:
         require(report["vfs_owner_edges"] == edges.metadata(scalar=count >= 6, descriptors=count == 14),
                 "short views require the exact VFS edge predecessor")

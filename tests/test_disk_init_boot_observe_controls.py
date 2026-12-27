@@ -1938,6 +1938,10 @@ def controls(args):
                 if "_notify_clock" in s:
                     resume = guest.strict_json((args.output / (board + "-" + guest.RESUME) / "command.json").read_bytes())
                     self.assertEqual(resume[resume.index("-icount") + 1], "shift=8,align=off,sleep=on")
+                if s.get("_short_vfs_clock"):
+                    shift = 5
+                    resume = guest.strict_json((args.output / (board + "-" + guest.RESUME) / "command.json").read_bytes())
+                    self.assertEqual(resume[resume.index("-icount") + 1], f"shift={shift},align=off,sleep=on")
                 self.assertEqual(command[command.index("-icount") + 1], f"shift={shift},align=off,sleep=on")
             import disk_init_block12 as blocks
             report = guest.strict_json((args.build / "report.json").read_bytes())
@@ -2566,6 +2570,44 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             guest.context_observations(read, s, True)
                         values[i] ^= 1
+
+        def test_short_views(self):
+            report = guest.strict_json((args.build / "report.json").read_bytes())
+            if "short_views" not in report:
+                return
+            import disk_init_short_views as short
+            images = [self.image, guest.elf((args.build / "guest.elf").read_bytes())]
+            selected = report["short_views"]
+            short.verify(args.build, images, report)
+            missing = deepcopy(report)
+            del missing["short_views"]
+            with self.assertRaises(ValueError):
+                short.verify(args.build, images, missing)
+            for name in selected:
+                altered = deepcopy(report)
+                altered["short_views"][name] = None
+                with self.subTest(name=name), self.assertRaises(ValueError):
+                    short.verify(args.build, images, altered)
+            if "vfs_owner_edges" in report:
+                missing = deepcopy(report)
+                del missing["vfs_owner_edges"]
+                with self.assertRaises(ValueError):
+                    short.verify(args.build, images, missing)
+            rows = short.records(selected["edge_count"])
+            for i, row in enumerate(rows):
+                path = args.build / "short-views" / row["filename"]
+                obj = path.read_bytes()
+                base = selected["providers"][i]["base"]
+                targets = [base, base + row["proof"]["text_after"] - 1]
+                targets.extend(base + at for at, _, _ in short.relocations(short.frames.elf(obj)))
+                for address in targets:
+                    img = deepcopy(images[i % 2])
+                    section = img["sections"][".text"]
+                    data = bytearray(section["data"])
+                    data[address - section["address"]] ^= 1
+                    section["data"] = bytes(data)
+                    with self.subTest(slot=i, address=address), self.assertRaises(ValueError):
+                        short.bind(img, obj)
 
         def test_loader_claim(self):
             s = self.symbols

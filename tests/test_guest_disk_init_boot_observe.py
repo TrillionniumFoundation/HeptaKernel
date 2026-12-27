@@ -1811,6 +1811,10 @@ def command(qemu, board, kernel, folder, symbols, fd, case=None):
             # At shift 3 the PC clock stops immediately before the second
             # Multiboot map invocation. Pin both boards to the same rate.
             shift = 4
+        if symbols.get("_short_vfs_clock") and case in ("dynamic", RESUME):
+            # Q35 can refill the TCG budget at ELF parser or callback entry.
+            # Use a fixed clock on both boards and keep every raw trace row.
+            shift = 5
         shift = symbols.get("_page_clock", shift)
         if case == RESUME and "_notify_clock" in symbols:
             shift = symbols["_notify_clock"]
@@ -2206,6 +2210,9 @@ def checked_symbols(build):
     symbols = {k: r["value"] for k, r in elf(kernel.read_bytes())["symbols"].items()}
     import disk_init_start32 as entry32
     kernel_elf = elf(kernel.read_bytes())
+    import disk_init_short_views as short
+    short.verify(build, [kernel_elf, elf((build / "guest.elf").read_bytes())] if "short_views" in report
+                 else [kernel_elf], report)
     import disk_init_trapbank as bank
     import disk_init_bootdata as data_owner
     bootdata = data_owner.ABI in kernel_elf["sections"]
@@ -3165,6 +3172,9 @@ def checked_symbols(build):
             and report.get("file_operations", {}).get("profile") == "shm_segment"):
         # Preserve the callback boundary over a PC instruction budget refill.
         symbols["_trace_one_instruction"] = ("exit",)
+    require("_short_vfs_clock" not in symbols, "reserved short VFS trace setting")
+    if "short_views" in report and loader_claim and "file_operations" not in report:
+        symbols["_short_vfs_clock"] = True
     if "page_pages_private" in symbols and "snapshot_direct" not in report.get("snapshot_import", {}):
         # A TCG instruction budget refill may record a boundary twice,
         # before its first instruction executes. Use fixed timings per
