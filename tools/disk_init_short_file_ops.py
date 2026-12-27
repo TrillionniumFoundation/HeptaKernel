@@ -79,6 +79,9 @@ def providers(build, objects, compiler, info):
 
 
 def metadata(build, images, info):
+    if (build / "short-file-ops/slots").exists():
+        import disk_init_slot_file_ops as local
+        return local.metadata(build, images, info)
     result = {}
     saved, aligned = 0, 0
     for i, (kind, original, source, pin) in enumerate(inputs(build, info)):
@@ -105,6 +108,8 @@ def verify(build, images, report):
     if "short_file_ops" not in report:
         short.bind(images[0], (build / "native/102-file-ops.o").read_bytes())
         return
+    if "slots" in report["short_file_ops"]:
+        require("slots" in report.get("short_select", {}), "missing file slot compiler")
     require("short_views" in report and report["short_file_ops"] == metadata(build, images, info),
             "short file group changed")
 
