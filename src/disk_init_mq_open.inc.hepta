@@ -1,0 +1,389 @@
+fn mq_vacant(c:mutbuf,hidden:u64) -> (u64) effects(read,trap) entry(start)
+block start(c:mutbuf,hidden:u64)
+  a:usize = const() {"value":119592}
+  b:usize = const() {"value":119600}
+  left:u64 = call(c,a) {"function":"uc_frame_read_frame"}
+  right:u64 = call(c,b) {"function":"uc_frame_read_frame"}
+  tag:u64 = const() {"value":1459617792}
+  first:bool = compare.eq(left,tag)
+  second:bool = compare.eq(right,tag)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  zero:u64 = const() {"value":0}
+  low:u64 = select(first,zero,one)
+  high:u64 = select(second,zero,two)
+  permitted:u64 = bit.or(low,high)
+  three:u64 = const() {"value":3}
+  bits:u64 = bit.and(hidden,three)
+  high_bits:u64 = int.sub.wrap(hidden,bits)
+  slots:u64 = bit.and(hidden,permitted)
+  result:u64 = bit.or(high_bits,slots)
+  ret(result)
+end
+
+  named_tag:u64 = const() {"value":1459617792}
+  name_a:bool = compare.eq(previous,named_tag)
+  name_b:bool = compare.eq(other,named_tag)
+  active_a:bool = compare.eq(a,one)
+  active_b:bool = compare.eq(b,two)
+  retain_a:bool = bool.or(active_a,name_a)
+  retain_b:bool = bool.or(active_b,name_b)
+
+  queue:bool = call(n) {"function":"mq_name_nr"}
+  local_meta:bool = bool.or(old_claim,socket_meta)
+  ordinary:bool = bool.or(local_meta,queue)
+
+  mq_call:bool = call(n) {"function":"mq_name_nr"}
+  branch mq_call queue_action(u,c,n) pre_socket(u,c,n,cmd,ram,take)
+block queue_action(mu:mutbuf,mc:mutbuf,mn:u64)
+  mq_result:u64 = call(mu,mc,mn) {"function":"mq_namespace"}
+  ret(mq_result)
+block pre_socket(su0:mutbuf,sc0:mutbuf,sn0:u64,sm0:u64,sr0:bool,st0:bool)
+  socket_req:bool = call(sn0) {"function":"socket_meta_call"}
+  branch socket_req socket_action(su0,sc0,sn0) classify_socket(su0,sc0,sm0,sn0,sr0,st0)
+
+  mq_open:u64 = const() {"value":240}
+  mq_new:bool = compare.eq(pc_nn,mq_open)
+  branch mq_new queue_alloc(pc_uu,pc_cc) controls(pc_uu,pc_cc,pc_nn)
+block queue_alloc(q_u:mutbuf,q_c:mutbuf)
+  plain:u64 = const() {"value":282}
+  mq_fd:u64 = call(q_u,q_c,plain) {"function":"event_allocate"}
+  ret(mq_fd)
+block controls(c_uu:mutbuf,c_cc:mutbuf,c_nn:u64)
+
+  queue:bool = call(marker) {"function":"mq_marker"}
+  old_types:bool = bool.or(old_special,sock)
+  special:bool = bool.or(old_types,queue)
+
+  mq:bool = call(tag) {"function":"mq_marker"}
+  branch mq mq_bytes(timer_output) old_io(u,c,n,fd,inode,tag,accepts,reject)
+block mq_bytes(mq_write:bool)
+  branch mq_write invalid() signal_unsupported()
+block old_io(m_u:mutbuf,m_c:mutbuf,m_n:u64,m_d:u64,m_i:u64,m_t:u64,m_a:bool,m_r:bool)
+  socket:bool = call(m_t) {"function":"socket_marker"}
+  branch socket socket_io(m_u,m_c,m_n,m_d,m_i) notify_test(m_u,m_c,m_n,m_d,m_i,m_t,m_a,m_r)
+
+  mq:bool = call(tag) {"function":"mq_marker"}
+  branch mq queue_ready(kc,inode,ke) other_poll(kc,kd,inode,tag,ke,counter,epoll,ordinary)
+block queue_ready(qc:mutbuf,qi:u64,qe:u64)
+  data:usize = call(qi) {"function":"epoll_storage"}
+  max:u64 = call(qc,data) {"function":"uc_frame_read_frame"}
+  step:usize = const() {"value":16}
+  at:usize = int.add.wrap(data,step)
+  size:u64 = call(qc,at) {"function":"uc_frame_read_frame"}
+  zero_q:u64 = const() {"value":0}
+  has_data:bool = compare.ne(size,zero_q)
+  space:bool = compare.lt(size,max)
+  in_mask:u64 = const() {"value":65}
+  out_mask:u64 = const() {"value":260}
+  in_flags:u64 = select(has_data,in_mask,zero_q)
+  out_flags:u64 = select(space,out_mask,zero_q)
+  flags_q:u64 = bit.or(in_flags,out_flags)
+  jump filter(qe,flags_q)
+block other_poll(xc:mutbuf,xd:u64,xi:u64,xt:u64,xe:u64,xa:bool,xb:bool,xo:u64)
+  socket:bool = call(xt) {"function":"socket_marker"}
+  branch socket socket_ready(xc,xd,xi,xe) pipe_poll_test(xc,xd,xi,xt,xe,xa,xb,xo)
+
+fn mq_marker(tag:u64) -> (bool) effects() entry(start)
+block start(tag:u64)
+  named:u64 = const() {"value":1459617792}
+  offset:u64 = int.sub.wrap(tag,named)
+  one:u64 = const() {"value":1}
+  known:bool = compare.le(offset,one)
+  ret(known)
+end
+
+fn mq_name_nr(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  open:u64 = const() {"value":240}
+  offset:u64 = int.sub.wrap(n,open)
+  one:u64 = const() {"value":1}
+  name:bool = compare.le(offset,one)
+  ret(name)
+end
+fn mq_position(inode:u64) -> (usize) effects() entry(start)
+block start(inode:u64)
+  one:u64 = const() {"value":1}
+  low:usize = const() {"value":119592}
+  high:usize = const() {"value":119600}
+  first:bool = compare.eq(inode,one)
+  state:usize = select(first,low,high)
+  ret(state)
+end
+fn mq_name(u:mutbuf,pos:usize) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,pos:usize)
+  zero:u64 = const() {"value":0}
+  jump scan(u,pos,zero)
+block scan(su:mutbuf,sp:usize,sn:u64)
+  page:usize = const() {"value":4096}
+  inside:bool = compare.lt(sp,page)
+  branch inside check(su,sp,sn) fault()
+block check(cu:mutbuf,cp:usize,cn:u64)
+  char:u8 = buffer.load(cu,cp)
+  slash:u8 = const() {"value":47}
+  nil:u8 = const() {"value":0}
+  forbidden:bool = compare.eq(char,slash)
+  end_name:bool = compare.eq(char,nil)
+  branch forbidden denied() test(cu,cp,cn,end_name)
+block test(tu:mutbuf,tp:usize,tn:u64,te:bool)
+  branch te finish(tn) next(tu,tp,tn)
+block next(nu:mutbuf,np:usize,nn:u64)
+  step:usize = const() {"value":1}
+  one:u64 = const() {"value":1}
+  max:u64 = const() {"value":255}
+  after:usize = int.add.wrap(np,step)
+  length:u64 = int.add.wrap(nn,one)
+  fits:bool = compare.le(length,max)
+  branch fits scan(nu,after,length) range()
+block finish(count:u64)
+  empty:u64 = const() {"value":0}
+  blank:bool = compare.eq(count,empty)
+  enoent:u64 = const() {"value":18446744073709551614}
+  value:u64 = select(blank,enoent,count)
+  ret(value)
+block denied()
+  eacces:u64 = const() {"value":18446744073709551603}
+  ret(eacces)
+block range()
+  enametoolong:u64 = const() {"value":18446744073709551580}
+  ret(enametoolong)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
+fn mq_match(u:mutbuf,c:mutbuf,inode:u64,pos:usize,len:u64) -> (bool) effects(read,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,inode:u64,pos:usize,len:u64)
+  tag:u64 = call(c,inode) {"function":"local_tag"}
+  named:u64 = const() {"value":1459617792}
+  live:bool = compare.eq(tag,named)
+  branch live inspect(u,c,inode,pos,len) missing()
+block inspect(iu:mutbuf,ic:mutbuf,ii:u64,ip:usize,il:u64)
+  base:usize = call(ii) {"function":"local_storage"}
+  field:usize = const() {"value":24}
+  at:usize = int.add.wrap(base,field)
+  size:u64 = call(ic,at) {"function":"uc_frame_read_frame"}
+  equal:bool = call(iu,ic,ip,at,il,size) {"function":"xattr_equal"}
+  ret(equal)
+block missing()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn mq_namespace(u:mutbuf,c:mutbuf,n:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64)
+  rdi:usize = const() {"value":79160}
+  ptr:u64 = call(c,rdi) {"function":"uc_frame_read_frame"}
+  origin:u64 = const() {"value":6291456}
+  delta:u64 = int.sub.wrap(ptr,origin)
+  pos:usize = int.cast(delta) {"mode":"wrap"}
+  len:u64 = call(u,pos) {"function":"mq_name"}
+  limit:u64 = const() {"value":255}
+  valid:bool = compare.le(len,limit)
+  branch valid lookup(u,c,n,pos,len) done(len)
+block lookup(lu:mutbuf,lc:mutbuf,ln:u64,lp:usize,ll:u64)
+  first:u64 = const() {"value":1}
+  second:u64 = const() {"value":2}
+  left:bool = call(lu,lc,first,lp,ll) {"function":"mq_match"}
+  right:bool = call(lu,lc,second,lp,ll) {"function":"mq_match"}
+  found:bool = bool.or(left,right)
+  inode:u64 = select(left,first,second)
+  remove:u64 = const() {"value":241}
+  unlink:bool = compare.eq(ln,remove)
+  branch unlink target(lc,inode,found) request(lu,lc,lp,ll,inode,found)
+block target(tc:mutbuf,ti:u64,tf:bool)
+  branch tf hide(tc,ti) missing()
+block hide(hc:mutbuf,hi:u64)
+  refs:u64 = call(hc,hi) {"function":"local_peers"}
+  none:u64 = const() {"value":0}
+  live:bool = compare.ne(refs,none)
+  retired:u64 = const() {"value":1459617793}
+  marker:u64 = select(live,retired,none)
+  state:usize = call(hi) {"function":"mq_position"}
+  update:u32 = call(hc,state,marker) {"function":"uc_frame_write_word"}
+  ret(none)
+block request(ru:mutbuf,rc:mutbuf,rp:usize,rl:u64,ri:u64,rf:bool)
+  rsi:usize = const() {"value":79168}
+  r10:usize = const() {"value":79200}
+  raw:u64 = call(rc,rsi) {"function":"uc_frame_read_frame"}
+  attr:u64 = call(rc,r10) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  flags:u64 = bit.and(raw,low)
+  base:u64 = const() {"value":6291456}
+  offset:u64 = int.sub.wrap(attr,base)
+  end_at:u64 = const() {"value":4032}
+  mapped:bool = compare.le(offset,end_at)
+  zero:u64 = const() {"value":0}
+  absent:bool = compare.eq(attr,zero)
+  accessible:bool = bool.or(absent,mapped)
+  at:usize = int.cast(offset) {"mode":"wrap"}
+  branch accessible open(ru,rc,rp,rl,ri,rf,flags,at,mapped) fault()
+block open(ou:mutbuf,oc:mutbuf,op:usize,ol:u64,oi:u64,of:bool,options:u64,oa:usize,om:bool)
+  create:u64 = const() {"value":64}
+  exclusive:u64 = const() {"value":192}
+  group:u64 = bit.and(options,exclusive)
+  both:bool = compare.eq(group,exclusive)
+  conflict:bool = bool.and(of,both)
+  bit:u64 = bit.and(options,create)
+  allocate:bool = compare.eq(bit,create)
+  available:bool = bool.or(of,allocate)
+  branch conflict exists() check(ou,oc,op,ol,oi,of,options,oa,om,available)
+block check(ku:mutbuf,kc:mutbuf,kp:usize,kl:u64,ki:u64,kf:bool,kg:u64,ka:usize,km:bool,kv:bool)
+  allowed:u64 = const() {"value":526528}
+  unsupported:u64 = const() {"value":18446744073709551521}
+  bits:u64 = bit.and(kg,allowed)
+  mode:u64 = int.sub.wrap(kg,bits)
+  rdwr:u64 = const() {"value":2}
+  valid_mode:bool = compare.eq(mode,rdwr)
+  branch kv mode_check(ku,kc,kp,kl,ki,kf,kg,ka,km,valid_mode,unsupported) missing()
+block mode_check(mu:mutbuf,mc:mutbuf,mp:usize,ml:u64,mi:u64,mf:bool,mg:u64,ma:usize,mm:bool,mv:bool,me:u64)
+  branch mv action(mu,mc,mp,ml,mi,mf,mg,ma,mm) done(me)
+block action(au:mutbuf,ac:mutbuf,ap:usize,al:u64,ai:u64,af:bool,ag:u64,aa:usize,am:bool)
+  branch af reopen(ac,ai,ag) create_queue(au,ac,ap,al,ag,aa,am)
+block reopen(bc:mutbuf,bi:u64,bg:u64)
+  fd:u64 = call(bc,bi,bg) {"function":"mq_reopen"}
+  ret(fd)
+block create_queue(vu:mutbuf,vc:mutbuf,vp:usize,vl:u64,vg:u64,va:usize,vm:bool)
+  created:u64 = call(vu,vc,vp,vl,vg,va,vm) {"function":"mq_create"}
+  ret(created)
+block exists()
+  eexist:u64 = const() {"value":18446744073709551599}
+  ret(eexist)
+block missing()
+  enoent:u64 = const() {"value":18446744073709551614}
+  ret(enoent)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block done(code:u64)
+  ret(code)
+end
+fn mq_reopen(c:mutbuf,inode:u64,flags:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,inode:u64,flags:u64)
+  at:usize = const() {"value":70112}
+  bytes:usize = const() {"value":9024}
+  graph:mutbuf = borrow.mut_range(c,at,bytes)
+  plan:u64 = call(graph) {"function":"netop_allocate"}
+  _ = loan.end(graph)
+  limit:u64 = const() {"value":2048}
+  room:bool = compare.lt(plan,limit)
+  branch room publish(c,inode,flags,plan) done(plan)
+block publish(pc:mutbuf,pi:u64,pf:u64,pp:u64)
+  base:usize = const() {"value":70112}
+  size:usize = const() {"value":9024}
+  state:mutbuf = borrow.mut_range(pc,base,size)
+  raw:u32 = call(state,pp,pf,pi) {"function":"netop_publish"}
+  _ = loan.end(state)
+  fd:u64 = int.cast(raw) {"mode":"wrap"}
+  bound:u64 = call(pc,fd,pi,pf) {"function":"mq_bind"}
+  ret(bound)
+block done(code:u64)
+  ret(code)
+end
+fn mq_create(u:mutbuf,c:mutbuf,pos:usize,len:u64,flags:u64,attr:usize,explicit:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,pos:usize,len:u64,flags:u64,attr:usize,explicit:bool)
+  rdx:usize = const() {"value":79176}
+  supplied:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4095}
+  mode:u64 = bit.and(supplied,low)
+  private:u64 = const() {"value":384}
+  owner:bool = compare.eq(mode,private)
+  allowed:bool = bool.and(owner,explicit)
+  branch allowed sizes(u,c,pos,len,flags,attr) unsupported()
+block sizes(su:mutbuf,sc:mutbuf,sp:usize,sl:u64,sf:u64,sa:usize)
+  eight:usize = const() {"value":8}
+  sixteen:usize = const() {"value":16}
+  ca:usize = int.add.wrap(sa,eight)
+  ma:usize = int.add.wrap(sa,sixteen)
+  capacity:u64 = call(su,ca) {"function":"uc_frame_read_frame"}
+  message:u64 = call(su,ma) {"function":"uc_frame_read_frame"}
+  one:u64 = const() {"value":1}
+  count:u64 = int.sub.wrap(capacity,one)
+  length:u64 = int.sub.wrap(message,one)
+  maximum:u64 = const() {"value":10}
+  bytes:u64 = const() {"value":8192}
+  a:bool = compare.lt(count,maximum)
+  b:bool = compare.lt(length,bytes)
+  valid:bool = bool.and(a,b)
+  limit:u64 = const() {"value":320}
+  fits:bool = compare.le(message,limit)
+  branch valid check(su,sc,sp,sl,sf,capacity,message,fits) invalid()
+block check(ku:mutbuf,kc:mutbuf,kp:usize,kl:u64,kf:u64,kn:u64,km:u64,kb:bool)
+  branch kb reserve(ku,kc,kp,kl,kf,kn,km) unsupported()
+block reserve(ru:mutbuf,rc:mutbuf,rp:usize,rl:u64,rf:u64,rn:u64,rm:u64)
+  open:u64 = const() {"value":240}
+  fd:u64 = call(ru,rc,open) {"function":"mq_event_call"}
+  bound:u64 = const() {"value":8}
+  created:bool = compare.lt(fd,bound)
+  branch created publish(ru,rc,rp,rl,rf,rn,rm,fd) done(fd)
+block publish(pu:mutbuf,pc:mutbuf,pp:usize,pl:u64,pf:u64,pn:u64,pm:u64,pd:u64)
+  inode:u64 = call(pc,pd) {"function":"seal_inode"}
+  slot:usize = call(inode) {"function":"local_storage"}
+  marker_at:usize = call(inode) {"function":"mq_position"}
+  width:usize = const() {"value":8}
+  span:usize = const() {"value":24}
+  skip:usize = const() {"value":40}
+  size_at:usize = int.add.wrap(slot,width)
+  length_at:usize = int.add.wrap(slot,span)
+  name_at:usize = int.add.wrap(slot,skip)
+  marker:u64 = const() {"value":1459617792}
+  tag:u32 = call(pc,marker_at,marker) {"function":"uc_frame_write_word"}
+  stored:u32 = call(pc,slot,pn) {"function":"uc_frame_write_word"}
+  saved:u32 = call(pc,size_at,pm) {"function":"uc_frame_write_word"}
+  written:u32 = call(pc,length_at,pl) {"function":"uc_frame_write_word"}
+  copy:u64 = call(pu,pc,pp,name_at,pl) {"function":"xattr_copy"}
+  result:u64 = call(pc,pd,inode,pf) {"function":"mq_bind"}
+  ret(result)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block unsupported()
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  ret(eopnotsupp)
+block done(code:u64)
+  ret(code)
+end
+fn mq_event_call(u:mutbuf,c:mutbuf,n:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64)
+  answer:u64 = call(u,c,n) {"function":"event_dispatch"}
+  ret(answer)
+end
+fn mq_extra_at(inode:u64,obj:u64) -> (usize) effects() entry(start)
+block start(inode:u64,obj:u64)
+  slot:usize = call(inode) {"function":"local_storage"}
+  base:usize = const() {"value":295}
+  first:usize = int.add.wrap(slot,base)
+  index:usize = int.cast(obj) {"mode":"wrap"}
+  at:usize = int.add.wrap(first,index)
+  ret(at)
+end
+fn mq_bind(c:mutbuf,fd:u64,inode:u64,flags:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,fd:u64,inode:u64,flags:u64)
+  obj:u64 = call(c,fd) {"function":"query_object"}
+  pos:usize = call(inode,obj) {"function":"mq_extra_at"}
+  clo:u64 = const() {"value":524288}
+  bit:u64 = bit.and(flags,clo)
+  explicit:bool = compare.eq(bit,clo)
+  yes:u8 = const() {"value":1}
+  no:u8 = const() {"value":0}
+  mark:u8 = select(explicit,yes,no)
+  _ = buffer.store(c,pos,mark)
+  fixed:u64 = bit.or(flags,clo)
+  zero:u64 = const() {"value":0}
+  result:u64 = call(c,fd,zero,fixed) {"function":"local_bind"}
+  ret(result)
+end
+
+  queue:u64 = const() {"value":1459617792}
+  delta:u64 = int.sub.wrap(marker,queue)
+  mq:bool = compare.le(delta,one)
+  branch mq queue_flags(c,id,obj,result) done(result)
+block queue_flags(qc:mutbuf,qi:u64,qo:u64,qr:u64)
+  pos:usize = call(qi,qo) {"function":"mq_extra_at"}
+  mark:u8 = buffer.load(qc,pos)
+  yes:u8 = const() {"value":1}
+  explicit:bool = compare.eq(mark,yes)
+  clo:u64 = const() {"value":524288}
+  both:u64 = bit.or(qr,clo)
+  flags:u64 = select(explicit,both,qr)
+  ret(flags)
+block done(value:u64)
+  ret(value)
