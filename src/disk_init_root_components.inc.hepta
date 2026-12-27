@@ -1,0 +1,91 @@
+  sq_plain:u64 = const() {"value":4}
+  sq_link:u64 = const() {"value":6}
+  sq_stat_call:bool = compare.eq(sq_n,sq_plain)
+  sq_link_call:bool = compare.eq(sq_n,sq_link)
+  sq_direct:bool = bool.or(sq_stat_call,sq_link_call)
+  sq_wanted:bool = bool.or(sq_direct,sq_query)
+  branch sq_wanted query_inode(sq_r,sq_u,sq_c,sq_mask,sq_direct) original(sq_r,sq_u,sq_c)
+block query_inode(qi_r:mutbuf,qi_u:mutbuf,qi_c:mutbuf,qi_mask:u64,qi_direct:bool)
+
+  qi_current:u64 = const() {"value":4294967196}
+  qi_cwd:bool = compare.eq(qi_fd,qi_current)
+  qi_known:bool = bool.or(qi_cwd,qi_match)
+  qi_here:bool = bool.or(qi_known,qi_direct)
+  qi_at:bool = bool.not(qi_direct)
+  qi_empty:bool = bool.and(qi_at,qi_match)
+  qi_si:usize = const() {"value":80}
+  qi_pos:usize = select(qi_direct,qi_di,qi_si)
+  jump query_name(qi_r,qi_u,qi_c,qi_pos,qi_here,qi_empty)
+block query_name(qn_r:mutbuf,qn_u:mutbuf,qn_c:mutbuf,qn_si:usize,qn_here:bool,qn_empty:bool)
+
+  branch qn_mapped query_byte(qn_r,qn_u,qn_c,qn_at,qn_here,qn_empty) query_empty(qn_r,qn_u,qn_c,qn_empty)
+block query_byte(qb_r:mutbuf,qb_u:mutbuf,qb_c:mutbuf,qb_at:usize,qb_here:bool,qb_fd:bool)
+
+  qb_slash:u8 = const() {"value":47}
+  qb_absolute:bool = compare.eq(qb_first,qb_slash)
+  qb_root:bool = bool.or(qb_absolute,qb_here)
+  qb_zeroes:usize = const() {"value":0}
+  qb_seen:bool = const() {"value":false}
+  branch qb_empty query_empty(qb_r,qb_u,qb_c,qb_fd) dot_start(qb_r,qb_u,qb_c,qb_at,qb_zeroes,qb_seen,qb_root)
+block query_empty(qe_r:mutbuf,qe_u:mutbuf,qe_c:mutbuf,qe_fd:bool)
+  branch qe_fd root_request_done() original(qe_r,qe_u,qe_c)
+block dot_start(ds_r:mutbuf,ds_u:mutbuf,ds_c:mutbuf,ds_i:usize,ds_n:usize,ds_seen:bool,ds_valid:bool)
+  ds_limit:usize = const() {"value":4096}
+  ds_inside:bool = compare.lt(ds_i,ds_limit)
+  ds_safe:bool = bool.and(ds_inside,ds_valid)
+  branch ds_safe dot_read(ds_r,ds_u,ds_c,ds_i,ds_n,ds_seen) original(ds_r,ds_u,ds_c)
+block dot_read(dp_r:mutbuf,dp_u:mutbuf,dp_c:mutbuf,dp_i:usize,dp_n:usize,dp_seen:bool)
+  dp_ch:u8 = buffer.load(dp_u,dp_i)
+  dp_nul:u8 = const() {"value":0}
+  dp_dot:u8 = const() {"value":46}
+  dp_slash:u8 = const() {"value":47}
+  dp_done:bool = compare.eq(dp_ch,dp_nul)
+  dp_part:bool = compare.eq(dp_ch,dp_dot)
+  dp_separator:bool = compare.eq(dp_ch,dp_slash)
+  dp_max:usize = const() {"value":2}
+  dp_zero:usize = const() {"value":0}
+  dp_one:usize = const() {"value":1}
+  dp_short:bool = compare.lt(dp_n,dp_max)
+  dp_ok:bool = bool.and(dp_part,dp_short)
+  dp_more:bool = bool.or(dp_ok,dp_separator)
+  dp_match:bool = bool.or(dp_seen,dp_part)
+  dp_added:usize = int.add.wrap(dp_n,dp_one)
+  dp_count:usize = select(dp_separator,dp_zero,dp_added)
+  dp_next:usize = int.add.wrap(dp_i,dp_one)
+  branch dp_done query_empty(dp_r,dp_u,dp_c,dp_seen) dot_start(dp_r,dp_u,dp_c,dp_next,dp_count,dp_match,dp_more)
+
+  hq_plain:u64 = const() {"value":4}
+  hq_link:u64 = const() {"value":6}
+  hq_stat:bool = compare.eq(hq_n,hq_plain)
+  hq_lstat:bool = compare.eq(hq_n,hq_link)
+  hq_direct:bool = bool.or(hq_stat,hq_lstat)
+  hq_known:bool = bool.or(hq_direct,query_at)
+  branch hq_known stat_arguments(hq_u,hq_c,query_extended,hq_arg,hq_direct) tree_original(hq_u,hq_c,hq_n,hq_cmd,hq_ram,hq_take,hq_root_selected,hq_root_at,hq_tree,hq_arg)
+block stat_arguments(sa_u:mutbuf,sa_c:mutbuf,sa_x:bool,sa_name:u64,sa_plain:bool)
+
+  sa_at_dst:u64 = select(sa_x,sa_fifth,sa_third)
+  sa_dst:u64 = select(sa_plain,sa_name,sa_at_dst)
+  sa_at_raw:u64 = select(sa_x,sa_third,sa_fourth)
+  sa_none:u64 = const() {"value":0}
+  sa_raw:u64 = select(sa_plain,sa_none,sa_at_raw)
+  sa_di:usize = const() {"value":79160}
+  sa_first:u64 = call(sa_c,sa_di) {"function":"uc_frame_read_frame"}
+  sa_ptr:u64 = select(sa_plain,sa_first,sa_name)
+
+  branch sa_reject error(sa_einval) stat_component(sa_u,sa_x,sa_ptr,sa_flags,sa_dst,sa_bad)
+block stat_component(sc_u:mutbuf,sc_x:bool,sc_ptr:u64,sc_flags:u64,sc_dst:u64,sc_bad:bool)
+  sc_base:u64 = const() {"value":6291456}
+  sc_span:u64 = const() {"value":4096}
+  sc_diff:u64 = int.sub.wrap(sc_ptr,sc_base)
+  sc_valid:bool = compare.lt(sc_diff,sc_span)
+  sc_at:usize = int.cast(sc_diff) {"mode":"wrap"}
+  branch sc_valid stat_byte(sc_u,sc_x,sc_ptr,sc_flags,sc_dst,sc_bad,sc_at) stat_pointer(sc_u,sc_x,sc_ptr,sc_flags,sc_dst,sc_bad)
+block stat_byte(sb_u:mutbuf,sb_x:bool,sb_ptr:u64,sb_flags:u64,sb_dst:u64,sb_bad:bool,sb_at:usize)
+  sb_ch:u8 = buffer.load(sb_u,sb_at)
+  sb_zero:u8 = const() {"value":0}
+  sb_named:bool = compare.ne(sb_ch,sb_zero)
+  sb_reject:bool = bool.and(sb_named,sb_bad)
+  sb_einval:u64 = const() {"value":18446744073709551594}
+  sb_ok:u64 = const() {"value":4096}
+  sb_pass:u64 = select(sb_named,sb_ok,sb_flags)
+  branch sb_reject error(sb_einval) stat_pointer(sb_u,sb_x,sb_ptr,sb_pass,sb_dst,sb_bad)
