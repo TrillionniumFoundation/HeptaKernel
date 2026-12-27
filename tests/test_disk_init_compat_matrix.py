@@ -131,7 +131,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "event_edge": (11664, 810),
                "event_pollfd": (5834, 160),
                "timerfd": (8931, 340),
-               "signalfd": (10358, 93)}
+               "signalfd": (10358, 93),
+               "event_select": (6788, 409)}
 
 
 def extra_programs(selection):
