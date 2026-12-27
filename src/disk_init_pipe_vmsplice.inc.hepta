@@ -1,0 +1,83 @@
+  vmsplice:u64 = const() {"value":278}
+  scatter:bool = compare.eq(n,vmsplice)
+  bridge:bool = bool.or(a,b)
+  hit:bool = bool.or(bridge,scatter)
+  ret(hit)
+end
+fn pipe_vmsplice(u:mutbuf,c:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf)
+  rdi:usize = const() {"value":79160}
+  r10:usize = const() {"value":79200}
+  raw_fd:u64 = call(c,rdi) {"function":"uc_frame_read_frame"}
+  raw_flags:u64 = call(c,r10) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  fd:u64 = bit.and(raw_fd,low)
+  flags:u64 = bit.and(raw_flags,low)
+  mask:u64 = const() {"value":15}
+  accepted:bool = compare.le(flags,mask)
+  nonblock:u64 = const() {"value":2}
+  selected:u64 = bit.and(flags,nonblock)
+  fast:bool = compare.eq(selected,nonblock)
+  branch accepted lookup(u,c,fd,fast) invalid()
+block lookup(lu:mutbuf,lc:mutbuf,ld:u64,lf:bool)
+  inode:u64 = call(lc,ld) {"function":"seal_inode"}
+  limit:u64 = const() {"value":2}
+  open:bool = compare.le(inode,limit)
+  branch open import(lu,lc,ld,lf,inode) badfd()
+block import(iu:mutbuf,ic:mutbuf,id:u64,ifast:bool,ii:u64)
+  vector:bool = const() {"value":true}
+  length:u64 = call(iu,ic,vector) {"function":"pipe_length"}
+  zero:u64 = const() {"value":0}
+  sign:u64 = const() {"value":9223372036854775808}
+  valid:bool = compare.lt(length,sign)
+  nonempty:bool = compare.ne(length,zero)
+  transfer:bool = bool.and(valid,nonempty)
+  branch transfer kind(iu,ic,id,ifast,ii) done(length)
+block kind(ku:mutbuf,kc:mutbuf,kd:u64,kf:bool,ki:u64)
+  tag:u64 = call(kc,ki) {"function":"event_tag"}
+  pipe:bool = call(tag) {"function":"pipe_marker"}
+  branch pipe mode(ku,kc,kd,kf,ki,tag) badfd()
+block mode(mu:mutbuf,mc:mutbuf,md:u64,mf:bool,mi:u64,mt:u64)
+  access:u64 = call(mc,md) {"function":"pipe_mode"}
+  one:u64 = const() {"value":1}
+  reader:bool = compare.eq(access,one)
+  branch reader available(mu,mc,md,mf,mi,mt) unsupported()
+block available(au:mutbuf,ac:mutbuf,ad:u64,af:bool,ai:u64,at:u64)
+  size_mask:u64 = const() {"value":8191}
+  size:u64 = bit.and(at,size_mask)
+  none:u64 = const() {"value":0}
+  ready:bool = compare.ne(size,none)
+  peers:u64 = call(ac,ai) {"function":"pipe_peers"}
+  both:u64 = const() {"value":3}
+  live:bool = compare.eq(peers,both)
+  eagain:u64 = const() {"value":18446744073709551605}
+  fail:u64 = const() {"value":18446744073709551521}
+  retry:u64 = select(af,eagain,fail)
+  wait:u64 = select(live,retry,none)
+  branch ready scatter(au,ac,ad,ai,at) done(wait)
+block scatter(su:mutbuf,sc:mutbuf,sd:u64,si:u64,st:u64)
+  readv:u64 = const() {"value":19}
+  amount:u64 = call(su,sc,readv,sd,si,st) {"function":"pipe_transfer"}
+  ret(amount)
+block done(rc:u64)
+  ret(rc)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block unsupported()
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  ret(eopnotsupp)
+block badfd()
+  ebadf:u64 = const() {"value":18446744073709551607}
+  ret(ebadf)
+end
+
+  splice:bool = call(n) {"function":"pipe_join_call"}
+  branch splice splice_kind(u,c,n) pipe_candidate(u,c,n)
+block splice_kind(sk_u:mutbuf,sk_c:mutbuf,sk_n:u64)
+  vm_call:u64 = const() {"value":278}
+  to_user:bool = compare.eq(sk_n,vm_call)
+  branch to_user vm_entry(sk_u,sk_c) splice_entry(sk_c,sk_n)
+block vm_entry(vm_u:mutbuf,vm_c:mutbuf)
+  vm_result:u64 = call(vm_u,vm_c) {"function":"pipe_vmsplice"}
+  ret(vm_result)
