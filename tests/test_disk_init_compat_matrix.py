@@ -178,6 +178,12 @@ def verify(build):
     faultcall = "faultcall" in link
     haltstop = "stop_transfer" in link
     boottail = "boot_transfer" in link
+    bootroot = "long_mode_assembly_instructions" in link.get("bootflow", {})
+    if bootroot:
+        require(boottail and link["bootflow"]["long_mode_assembly_instructions"] == 0
+                and link["bootflow"]["selector"] == link["boot_transfer"]["entry"]["selector"] == 24
+                and "long64" not in boot_symbols and "bootvector_site" not in boot_symbols
+                and "bootflow_arguments_site" not in boot_symbols, "direct HIA boot entry")
     frametail = "callback_transfer" in link
     faultgate = "fault_gate" in link
     if faultgate:
@@ -589,17 +595,17 @@ def verify(build):
             require("boot_arguments" in link and info["vector_words"] == 16 and
                     len(proof["bootflow_vector_reads"]) == 16 and not proof["bootflow_argument_reads"] and
                     proof["bootflow_transfer_debt" if boottail else "bootflow_call_debt"] == 0 and
-                    (image / ("boottail.hepta" if boottail else "bootpair.hepta" if paired else "bootvector.hepta")).read_bytes() == startup.source(True, paired, tail=boottail), "boot vector access")
-        startup.contract.inspect_object(objects[-2].read_bytes(), vector=vector, pair=paired, tail=boottail)
+                    (image / ("bootroot.hepta" if bootroot else "boottail.hepta" if boottail else "bootpair.hepta" if paired else "bootvector.hepta")).read_bytes() == startup.source(True, paired, tail=boottail, root=bootroot), "boot vector access")
+        startup.contract.inspect_object(objects[-2].read_bytes(), vector=vector, pair=paired, tail=boottail, root=bootroot)
         require(early_start and imagecall and entrycall and compact12 and compact14 and not pipeline and info["stack_argument_bytes"] == (0 if vector else 80)
-                and matrix.hash_file(objects[-2]) == info["object_sha256"] == startup.pins(initialized, vector=vector, pair=paired, tail=boottail)[0]
+                and matrix.hash_file(objects[-2]) == info["object_sha256"] == startup.pins(initialized, vector=vector, pair=paired, tail=boottail, root=bootroot)[0]
                 and matrix.hash_file(startup.SOURCE) == startup.SOURCE_SHA
-                and digest(startup.source(vector, paired, tail=boottail)) == info["source_sha256"]
+                and digest(startup.source(vector, paired, tail=boottail, root=bootroot)) == info["source_sha256"]
                 and matrix.hash_file(image / "early-start.o") == info["early_sha256"] == initial.pins(initialized)[0]
                 and matrix.hash_file(image / "image-prepare.o") == info["image_sha256"] == startup.PINS[2]
                 and matrix.hash_file(image / "user-entry.o") == info["entry_sha256"] == startup.PINS[3]
-                and info["compiler_sha256"] == (startup.contract.TAIL_COMPILER if boottail else startup.contract.PAIR_COMPILER if paired else startup.contract.VECTOR_COMPILER if vector else startup.contract.COMPILER)
-                and info["metadata_sha256"] == digest(startup.contract.metadata(vector, paired, tail=boottail)), "bootflow identity")
+                and info["compiler_sha256"] == (startup.contract.ROOT_COMPILER if bootroot else startup.contract.TAIL_COMPILER if boottail else startup.contract.PAIR_COMPILER if paired else startup.contract.VECTOR_COMPILER if vector else startup.contract.COMPILER)
+                and info["metadata_sha256"] == digest(startup.contract.metadata(vector, paired, tail=boottail, root=bootroot)), "bootflow identity")
     if "compact_memory" in link["boot_resources"]:
         import disk_init_compact_memory as allocation
         require(matrix.hash_file(objects[79]) == allocation.ARCHIVED

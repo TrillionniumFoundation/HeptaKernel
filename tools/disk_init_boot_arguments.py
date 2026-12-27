@@ -6,6 +6,7 @@ from pathlib import Path
 import struct
 
 import disk_init_native_callback as native_callback
+import bootflow_contract as boot
 from disk_init_boot_observe import ROOT, digest, require, run
 import disk_init_boot_records as records
 import disk_init_import_exec as importer
@@ -95,7 +96,8 @@ def metadata(output, symbols):
         require(digest(output / "boot-arguments.o") == OBJECT and
                 (output / "boot-arguments.hepta").read_bytes() == source(), "boot argument provider changed")
         source_hash, object_hash = SOURCE, OBJECT
-    convention = (dict(register_words=1, stack_words=0, vector_words=16) if "bootvector_site" in symbols else
+    convention = (dict(register_words=0, stack_words=0, vector_words=16, slot=symbols["loader_request_address"])
+                  if boot.rooted(symbols) else dict(register_words=1, stack_words=0, vector_words=16) if "bootvector_site" in symbols else
                   dict(register_words=6, stack_words=10))
     return dict(source_sha256=source_hash, object_sha256=object_hash, compiler_sha256=records.tables.COMPILER,
                 links_sha256=sha256(links).hexdigest(), data_sha256=sha256(data).hexdigest(),
@@ -154,10 +156,11 @@ bootflow_words: .incbin "boot-arguments.bin",0,128
 
 
 def bind(image, s):
-    vector = "bootvector_site" in s
-    site = "bootvector_site" if vector else "bootflow_copy_site"
+    root, vector = boot.rooted(s), boot.vectored(s)
+    site = boot.SYMBOL if root else "bootvector_site" if vector else "bootflow_copy_site"
     require(SYMBOL not in image["symbols"] and MARKER in s and site in s and
-            ("bootvector_site" in image["symbols"]) == vector and
+            boot.rooted(image["symbols"]) == root and
+            ("bootvector_site" in image["symbols"]) == ("bootvector_site" in s) == (vector and not root) and
             ("bootflow_copy_site" in s) == ("bootflow_copy_site" in image["symbols"]) == (not vector) and
             all(image["symbols"][name]["value"] == s[name] for name in native_callback.names(s, NAMES)) and
             s[MARKER] == (s["import_request_end"] + 7) & ~7 and

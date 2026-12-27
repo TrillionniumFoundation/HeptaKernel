@@ -235,11 +235,17 @@ class Analyzer:
                 self.failure_views = {self.frame_public + 0xa2 + i * 5: b'\x68' + struct.pack('<i', word)
                                       for i, word in enumerate(reversed(frame.STOP_WORDS))}
         self.boot_public = None
+        self.boot_prefix = b''
         if 'boot_transfer_site' in symbols:
             require('stop_transfer_site' in symbols or 'trap_direct_end' in symbols, 'terminal boot without terminal stop')
             self.boot_public = symbols['native_disk_init_bootflow']
-            self.stop_edges[symbols['boot_transfer_site']] = (self.boot_public, 0, 'boot')
-            self.stop_edges[self.boot_public + 0x123] = (symbols['native_disk_init_stop_start'], 0, 'native')
+            import bootflow_contract as boot
+            if boot.rooted(symbols):
+                self.boot_prefix = boot.ROOT_ENTRY
+            else:
+                self.stop_edges[symbols['boot_transfer_site']] = (self.boot_public, 0, 'boot')
+            self.stop_edges[self.boot_public + len(self.boot_prefix) + 0x123] = (
+                symbols['native_disk_init_stop_start'], 0, 'native')
         self.stop_private = None
         self.gate_public = None
         self.gate_proof = None
@@ -278,6 +284,19 @@ class Analyzer:
                 self.decoded_reachable.update(self.gate_proof['visited'])
                 entry = self.gate_proof['common']
                 require(lower <= start < entry < upper, 'IST1 selector leaves the stop owner')
+            if self.boot_prefix and start == self.boot_public:
+                # The first four instructions set the data selectors, the
+                # fifth establishes the aligned 32-bit stack, the last two
+                # read the bound request and compute the view-vector base.
+                for offset, size, op in ((0, 4, 'mov'), (4, 2, 'mov'), (6, 2, 'mov'),
+                                         (8, 2, 'mov'), (10, 5, 'mov'), (15, 8, 'mov'), (23, 7, 'add')):
+                    ins = self.instructions.get(entry)
+                    require(ins and ins.operation == op and ins.raw == self.boot_prefix[offset:offset+size] and
+                            entry == start + offset and ins.following <= upper, 'unbound long-mode entry')
+                    self.decoded_reachable.add(entry)
+                    entry = ins.following
+                require(entry == start + len(self.boot_prefix) and self.symbols['boot_top'] == 0x43d000,
+                        'direct boot stack differs')
             first = self.instructions.get(entry)
             second = self.instructions.get(first.following) if first else None
             require(first is not None and first.raw == b'\x55' and first.operation == 'push' and first.operands == 'rbp',
@@ -490,6 +509,9 @@ class Analyzer:
                     and not branches.get(site), 'entry inside unsigned division guard')
         result = dict(start=start, mode=mode, bytes=maximum, chain=chain,
                       instructions=len(states), return_sites=returns, calls=calls)
+        if self.boot_prefix and start == self.boot_public:
+            result['entry_instructions'] = 7
+            result['instructions'] += 7
         if start == self.gate_public:
             result['instructions'] += len(self.gate_proof['visited'])
             result['ist1'] = self.gate_proof
@@ -519,15 +541,25 @@ def bootstrap_prefix(symbols, *, bootstrap=False):
         value += bytes.fromhex('b8 83 00 00 00 b9 00 02 00 00 89 07 05 00 00 20 00 83 c7 08 e2 f4')
     value += bytes.fromhex('0f 20 e0 25 ff ef de ff 83 c8 20 0f 22 e0 b8') + u32(symbols['pml4'])
     value += bytes.fromhex('0f 22 d8 b9 80 00 00 c0 0f 32 0d 00 09 00 00 0f 30 0f 20 c0 0d 00 00 01 80 0f 22 c0 ea')
-    value += u32(symbols['long64']) + bytes.fromhex('18 00')
-    require(symbols['_start'] + len(value) == symbols['long64'], 'long64 entry moved')
+    import bootflow_contract as boot
+    if boot.rooted(symbols):
+        require(bootstrap and symbols['_start'] + len(value) - 1 == symbols[boot.TAIL],
+                'missing protected-mode boot selector')
+        value += u32(symbols[boot.SYMBOL]) + bytes.fromhex('18 00')
+        require(symbols['_start'] + len(value) == symbols['boot_flow_end'] == symbols['trap_0'],
+                'direct entry leaves extra transport')
+    else:
+        value += u32(symbols['long64']) + bytes.fromhex('18 00')
+        require(symbols['_start'] + len(value) == symbols['long64'], 'long64 entry moved')
     return bytes(value)
 
 
 def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imagecall=False, earlycall=False, pipeline=False,
           bootflow=False, bootstrap=False, boot_records=False, early_records=False, boot_arguments=False,
           bootvector=False):
-    require(type(bootvector) is bool and bootvector == ('bootvector_site' in symbols) and
+    import bootflow_contract as boot
+    bootroot = boot.rooted(symbols)
+    require(type(bootvector) is bool and bootvector == boot.vectored(symbols) and
             (not bootvector or boot_arguments), 'boot vector profile differs')
     require(type(boot_arguments) is bool and boot_arguments == ('bootflow_words' in symbols) and
             (not boot_arguments or (bootflow and boot_records)), 'argument startup profile differs')
@@ -621,6 +653,10 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         native_callback.name(symbols), 'fatal_status', 'halt_forever', 'stop_report_arguments_site',
         'stop_report_restore_return', 'enter_call_site', 'initial_frame', 'user_context',
         '__kernel_start', '__kernel_end')
+    if bootroot:
+        require(native_callback.direct(symbols) and boot_arguments and bootstrap and
+                not {boot.VECTOR, 'bootflow_arguments_site'}.intersection(symbols), 'unsupported direct entry')
+        symbol_names = tuple(name for name in symbol_names if name != 'long64')
     haltstop = stop_contract.terminal_transfer(symbols)
     if haltstop:
         import disk_init_stop_transfer as transfer
@@ -644,7 +680,9 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         if profile.contract.SYMBOL in nested:
             symbol_names += profile.EXTERNAL
         elif boottail and profile is coordinator:
-            symbol_names += (profile.SITES[0], *profile.SITES[3:], *profile.EXTERNAL)
+            if not bootroot:
+                symbol_names += (profile.SITES[0],)
+            symbol_names += (*profile.SITES[3:], *profile.EXTERNAL)
         else:
             symbol_names += profile.SITES + profile.EXTERNAL
     if imagecall:
@@ -657,7 +695,7 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         require(symbols['boot_flow_end'] == symbols[successor],
                 'native-fetch boot flow ends at the wrong entry')
         symbol_names += ('boot_flow_end',)
-        assembly_flow = 'native-exec-fetch-v1'
+        assembly_flow = 'direct-long-entry-v1' if bootroot else 'native-exec-fetch-v1'
     else:
         require('invoke_parser' in symbols and symbols['long64'] < symbols['invoke_parser'] < symbols['syscall_callback'],
                 'missing legacy parser-shim boundary')
@@ -681,9 +719,10 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         require(digests[0] == digests[1], 'initialized system records differ')
     prefix = bootstrap_prefix(symbols, bootstrap=bootstrap)
     require(take(symbols['_start'], len(prefix)) == prefix, 'unmodeled 32-bit bootstrap')
-    long_prefix = bytes.fromhex('66 b8 10 00 8e d8 8e c0 8e d0 48 8d 25')
-    long_prefix += struct.pack('<i', symbols['boot_top'] - (symbols['long64'] + len(long_prefix) + 4))
-    require(take(symbols['long64'], len(long_prefix)) == long_prefix, 'unmodeled initial RSP setup')
+    if not bootroot:
+        long_prefix = bytes.fromhex('66 b8 10 00 8e d8 8e c0 8e d0 48 8d 25')
+        long_prefix += struct.pack('<i', symbols['boot_top'] - (symbols['long64'] + len(long_prefix) + 4))
+        require(take(symbols['long64'], len(long_prefix)) == long_prefix, 'unmodeled initial RSP setup')
     if haltstop:
         assembly_end = stop_contract.assembly_end(symbols)
         for image in parsed_images:
@@ -735,7 +774,7 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
     tool_before = identity(objdump)
     # Decode one complete 64-bit suffix; branch reachability selects the proof
     # domain. 32-bit bytes are handled only by the exact prefix binding above.
-    start = symbols['long64']
+    start = symbols['trap_0' if bootroot else 'long64']
     instructions = decode(take(start, text_base + len(text) - start), start, objdump)
     profiles_bound, argument_sites = {}, {}
     for key, (profile, stack_bytes, depth) in profiles.items():
@@ -748,7 +787,8 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
             require(owner + offset not in argument_sites, 'overlapping stack loads')
             argument_sites[owner + offset] = (owner, depth, disp)
     analyzer = Analyzer(instructions, spans, symbols, terminal, wanted, argument_sites=argument_sites)
-    root = analyzer.function(start + len(long_prefix), 'boot')
+    root = (analyzer.function(symbols[boot.SYMBOL], 'native') if bootroot else
+            analyzer.function(start + len(long_prefix), 'boot'))
     if stopvector:
         for image in parsed_images:
             shared_stop.bind(image, symbols)
@@ -757,7 +797,8 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
             required = set(analyzer.stop_edges)
             if boottail:
                 import disk_init_boot_transfer as tails
-                boot_edges = tails.edges(analyzer, root, symbols)
+                protected = tails.protected_edge(prefix, symbols, root['bytes']) if bootroot else None
+                boot_edges = tails.edges(analyzer, root, symbols, protected=protected)
                 # The assembly stop jump remains reachable only from fault and callback paths.
                 if not stop_contract.direct(symbols):
                     required.remove(symbols['stop_transfer_site'])
@@ -772,9 +813,15 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
             require(len(stops) == 1 and stops[0]['address'] == symbols['stop_report_call_site'] and
                     stops[0]['caller_debt'] == 0, 'boot stop alignment changed')
     if boot_arguments:
-        require(symbols['bootflow_arguments_site'] == start + len(long_prefix),
-                'boot arguments must follow the bootstrap prefix')
-        if bootvector:
+        if not bootroot:
+            require(symbols['bootflow_arguments_site'] == start + len(long_prefix),
+                    'boot arguments must follow the bootstrap prefix')
+        if bootroot:
+            owner = symbols[boot.SYMBOL]
+            require(owner + 15 in analyzer.decoded_reachable and owner + 23 in analyzer.decoded_reachable and
+                    all(owner + boot.prefix(symbols) + 25 + 7 * i in analyzer.decoded_reachable for i in range(32)),
+                    'unreachable root pointer or lane transfer')
+        elif bootvector:
             site = symbols['bootvector_site']
             owner = symbols[coordinator.contract.SYMBOL]
             require(site == start + len(long_prefix) and site in analyzer.decoded_reachable and
@@ -802,6 +849,8 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
                 if profile.contract.SYMBOL in nested:
                     first, call, _ = nested[profile.contract.SYMBOL]
                     lower, upper = origin + first, origin + call + 9
+                elif bootroot and profile is coordinator:
+                    lower, upper = symbols[boot.SYMBOL], symbols[boot.SYMBOL] + boot.prefix(symbols) + 0x10c
                 else:
                     first, _, _, end, _ = profile.SITES
                     lower, upper = symbols[first], symbols[end]
@@ -839,9 +888,9 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
             require(8 * len(lanes) == stack_bytes, 'wrong nested argument stack size')
         elif boottail and key == 'bootflow':
             require(not sites and stack_bytes == 0, 'terminal boot still has a caller')
-            sites = root['transfers']
+            sites = [boot_edges['entry']] if bootroot else root['transfers']
             site, debt = symbols['boot_transfer_site'], 0
-            required_sites = [symbols['bootflow_arguments_site'], site]
+            required_sites = [owner, owner + 15, owner + 23] if bootroot else [symbols['bootflow_arguments_site'], site]
         else:
             site, debt = symbols[profile.SITES[1]], stack_bytes
             required_sites = [symbols[name] for name in profile.SITES]
@@ -852,6 +901,7 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         require(profile.bind_owners(parsed_images, symbols, rows) == profiles_bound[key],
                 'stack argument bindings changed')
         if bootvector and key == 'bootflow':
+            owner += boot.prefix(symbols)
             argument_proof['bootflow_vector_reads'] = [owner + (25 if boottail else 11) + i * 14 for i in range(16)]
             argument_proof['bootflow_argument_reads'] = []
             if boottail:

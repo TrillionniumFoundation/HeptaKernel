@@ -66,7 +66,8 @@ def controls(args):
                              boot_arguments=guest.BOOT_ARGUMENTS in cls.symbols,
                              trap_stubs=guest.TRAP_STUBS in cls.symbols,
                              direct_traps=guest.DIRECT_TRAPS in cls.symbols,
-                             bootvector=guest.BOOTVECTOR in cls.symbols,
+                             bootvector=guest.boot.vectored(cls.symbols),
+                             bootroot=guest.boot.rooted(cls.symbols),
                              boottail=guest.BOOTTAIL in cls.symbols,
                              bootpair=guest.BOOTPAIR in cls.symbols or guest.BOOTTAIL in cls.symbols,
                              framevector=guest.FRAMEVECTOR in cls.symbols or guest.frame_transfer(cls.symbols),
@@ -140,6 +141,8 @@ def controls(args):
             if self.flags["boottail"]:
                 import disk_init_boot_transfer as tails
                 sites = [name for name in sites if name not in tails.REMOVED] + [guest.BOOTTAIL]
+                if self.flags["bootroot"]:
+                    sites.remove("bootflow_arguments_site")
             if self.flags["faultgate"]:
                 import disk_init_fault_gate as handler
                 sites = [name for name in sites if name not in handler.REMOVED]
@@ -227,7 +230,8 @@ def controls(args):
             arguments.bind(self.image, s)
             with self.assertRaises(ValueError):
                 bind_transport(self.image, s, self.base, True, **{**self.flags, "boot_arguments": False})
-            site = guest.BOOTVECTOR if self.flags["bootvector"] else "bootflow_copy_site"
+            site = (guest.BOOTFLOW if self.flags["bootroot"] else
+                    guest.BOOTVECTOR if self.flags["bootvector"] else "bootflow_copy_site")
             with self.assertRaises(ValueError):
                 bind_transport(self.image, s, self.base, True,
                                **{**self.flags, "bootvector": not self.flags["bootvector"]})
@@ -331,7 +335,7 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             initial.bind(image, s)
             for name, offsets in (
-                    (".text", range(s["_start"], s["long64"])),
+                    (".text", range(s["_start"], s["boot_flow_end" if self.flags["bootroot"] else "long64"])),
                     (".data", [s[root] + byte for root in initial.ROOTS[:3] for byte in (0, 7, 2048, 4095)])):
                 for address in offsets:
                     with self.subTest(table_activation=name, at=address):
@@ -1047,7 +1051,7 @@ def controls(args):
                 extra = owner.CALL + owner.RETURN
                 if self.flags["boottail"]:
                     extra = (guest.BOOTTAIL, "boot_flow_end", guest.STOP)
-                    self.assertEqual(s["boot_flow_end"] - s[guest.BOOTTAIL], 5)
+                    self.assertEqual(s["boot_flow_end"] - s[guest.BOOTTAIL], 7 if self.flags["bootroot"] else 5)
                     for flag in ("boottail", "bootpair", "haltstop"):
                         with self.subTest(profile=flag), self.assertRaises(ValueError):
                             bind_transport(self.image, s, self.base, True, **{**self.flags, flag: False})
@@ -1068,21 +1072,24 @@ def controls(args):
                              [s["early_start_call_return"], *pending, s["image_prepare_call_return"]])
             sites = owner.SITES
             if self.flags["boottail"]:
-                sites = (sites[0], *sites[3:])
+                sites = sites[3:] if self.flags["bootroot"] else (sites[0], *sites[3:])
             for name in (*sites, *owner.EXTERNAL, *owner.BEGIN, *owner.END, *extra):
                 with self.subTest(site=name), self.assertRaises(ValueError):
                     owner.verify([self.image], {**s, name: s[name] + 1}, raw)
             with self.assertRaises(ValueError):
                 bind_transport(self.image, s, self.base, True, **{**self.flags, prefix: False})
             body = s[prefix + "_private"]
-            ranges = [(s[owner.SITES[0]], s[owner.SITES[3]])]
+            first = guest.BOOTTAIL if self.flags["bootroot"] else owner.SITES[0]
+            ranges = [(s[first], s[owner.SITES[3]])]
             if self.bootflow:
                 ranges.append((body + 0x96d, body + 0x9ae))
             if self.flags["bootvector"]:
                 first = s[owner.contract.SYMBOL]
-                ranges.append((first, body + (0x15a5 if self.flags["boottail"] else 0x158b if self.flags["bootpair"] else 0x14f8)))
+                ranges.append((first, body + (0x15a5 + guest.boot.prefix(s) if self.flags["boottail"] else 0x158b if self.flags["bootpair"] else 0x14f8)))
                 with self.assertRaises(ValueError):
-                    owner.verify([self.image], {k: v for k, v in s.items() if k != guest.BOOTVECTOR}, raw)
+                    changed = ({**s, guest.BOOTVECTOR: s[guest.BOOTFLOW]} if self.flags["bootroot"]
+                               else {k: v for k, v in s.items() if k != guest.BOOTVECTOR})
+                    owner.verify([self.image], changed, raw)
             else:
                 for offset, _ in owner.READS:
                     first = s[owner.contract.SYMBOL] + offset
@@ -1102,7 +1109,8 @@ def controls(args):
             sections = guest.elf(raw)["sections"]
             abi = owner.contract.VECTOR_SECTION if self.flags["bootvector"] else owner.contract.SECTION
             if self.flags["bootpair"]:
-                abi = owner.contract.TAIL_SECTION if self.flags["boottail"] else owner.contract.PAIR_SECTION
+                abi = (owner.contract.ROOT_SECTION if self.flags["bootroot"] else
+                       owner.contract.TAIL_SECTION if self.flags["boottail"] else owner.contract.PAIR_SECTION)
             for name in (abi, ".rela.text"):
                 section = sections[name]
                 for offset in range(0, section["size"], 8):
@@ -1128,8 +1136,12 @@ def controls(args):
                         guest.check_trace(data[:a] + data[b:], s, case)
                     for key, value in values.items():
                         with self.subTest(case=case, point=point, register=key):
-                            before = f"{key:3}={value:016x}"
-                            after = f"{key:3}={value ^ (1 << 32):016x}"
+                            if key in ("CS", "DS", "ES", "SS"):
+                                before = f"{key:3}={value:04x}"
+                                after = f"{key:3}={value ^ 8:04x}"
+                            else:
+                                before = f"{key:3}={value:016x}"
+                                after = f"{key:3}={value ^ (1 << 32):016x}"
                             section = data[a:b].replace(before, after, 1)
                             self.assertNotEqual(data[a:b], section)
                             with self.assertRaises(ValueError):
@@ -1287,8 +1299,12 @@ def controls(args):
                 for field, value in expected.items():
                     if field == "RIP":
                         continue
-                    old = f"{field:<3}={value:016x}"
-                    new = f"{field:<3}={value ^ (1 << 32):016x}"
+                    if field in ("CS", "DS", "ES", "SS"):
+                        old = f"{field:<3}={value:04x}"
+                        new = f"{field:<3}={value ^ 8:04x}"
+                    else:
+                        old = f"{field:<3}={value:016x}"
+                        new = f"{field:<3}={value ^ (1 << 32):016x}"
                     changed = self.trace[:start] + self.trace[start:end].replace(old, new, 1) + self.trace[end:]
                     with self.subTest(admission_entry=i, register=field):
                         self.assertNotEqual(changed, self.trace)
@@ -2033,6 +2049,41 @@ def controls(args):
                             guest.check_callback_arguments(lambda a, count: samples[a][:count], s, case)
                         words[i] ^= 1 << 32
 
+        def test_long_entry(self):
+            if not self.flags["bootroot"]:
+                return
+            import disk_init_boot_transfer as tails
+            s = self.symbols
+            self.assertEqual(s["boot_flow_end"], s["trap_0"])
+            self.assertEqual(s["user_context_request"] + 192, s[guest.BOOT_ARGUMENTS])
+            with self.assertRaises(ValueError):
+                bind_transport(self.image, s, self.base, True, **{**self.flags, "bootroot": False})
+            for name in ("long64", "bootflow_arguments_site", guest.BOOTVECTOR, "bootflow_copy_site"):
+                self.assertNotIn(name, self.image["symbols"])
+                self.assertNotIn(name, s)
+                with self.subTest(removed=name), self.assertRaises(ValueError):
+                    tails.bind(self.image, {**s, name: s[guest.BOOTFLOW]})
+            for name in ("loader_request_address", "boot_top", "user_context_request", guest.BOOT_ARGUMENTS):
+                with self.subTest(root=name), self.assertRaises(ValueError):
+                    tails.bind(self.image, {**s, name: s[name] + 8})
+            sample = dict(guest.boot_record_samples(s, entered=True))
+            sample[s["loader_request_address"]][0] += 8
+            with self.assertRaisesRegex(ValueError, "physical boot record changed"):
+                guest.check_boot_record_samples(lambda addr, count: sample[addr], s, entered=True)
+            for board in ("pc", "q35"):
+                case = "dynamic"
+                path = args.output / f"{board}-{case}/trace.log"
+                data = path.read_text()
+                marks = list(guest.TRACE.finditer(data))
+                for i in range(2):
+                    left, right = marks[i].start(), marks[i + 1].start()
+                    for name, value in (("CS", 24), ("DS", 16), ("ES", 16), ("SS", 16)):
+                        key = f"{name} ={value:04x}"
+                        altered = data[:left] + data[left:right].replace(key, f"{name} =0000", 1) + data[right:]
+                        with self.subTest(board=board, boundary=i, selector=name), self.assertRaisesRegex(
+                                ValueError, f"boundary {i} {name} differs"):
+                            guest.check_trace(altered, s, case, board=board)
+
         def test_terminal_boot(self):
             if not self.flags["boottail"]:
                 return
@@ -2050,6 +2101,9 @@ def controls(args):
                 root = dict(transfers=[links["entry"]], calls=[])
                 wrapper = dict(transfers=[links["continuation"]], calls=[links["private_call"]], return_sites=0)
                 analyzer = SimpleNamespace(functions={(s[guest.BOOTFLOW], "native"): wrapper})
+                if self.flags["bootroot"]:
+                    wrapper.update(entry_instructions=7, bytes=proof["maximum_stack_bytes"])
+                    return tails.edges(analyzer, wrapper, s, protected=links["entry"])
                 return tails.edges(analyzer, root, s)
             self.assertEqual(edges, check(edges))
             for name, edge in edges.items():

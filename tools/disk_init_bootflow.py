@@ -195,10 +195,12 @@ def bind(image, s):
     if tail:
         import disk_init_boot_transfer as transfer
         transfer.bind(image, s)
-        start = s["bootflow_arguments_site"]
         call, after = s[contract.TAIL], s["boot_flow_end"]
+        start = after if contract.rooted(s) else s["bootflow_arguments_site"]
         end, continuation = s[SITES[3]], s[SITES[4]]
-        transport = (SITES[0], contract.TAIL, "boot_flow_end", *SITES[3:])
+        transport = (contract.TAIL, "boot_flow_end", *SITES[3:])
+        if not contract.rooted(s):
+            transport = (SITES[0], *transport)
     else:
         start, call, after, end, continuation = [s[name] for name in SITES]
         transport = (*SITES, *CALL, *RETURN)
@@ -219,6 +221,11 @@ def bind(image, s):
                 "exec_result_call_site", "pages_loader_call_site", "loader_context_call_site",
                 "context_request_copy_site", "loader_alias_retire_call_site", "pages_call_site",
                 "native_disk_init_loader_context")), "bootflow transport differs")
+    if contract.rooted(s):
+        # transfer.bind has checked the far branch, fixed pointer slot,
+        # linked arguments and the compiler-generated long-mode prefix.
+        require(after == end and "bootflow_words" in s, "rooted entry does not reach the vector")
+        return
     code = bytearray(bytes.fromhex("31 ff"))
 
     def rel(opcode, target):

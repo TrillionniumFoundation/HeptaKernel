@@ -63,7 +63,9 @@ def bind_symbols(images, physical):
     # root and trap inventory. This profile has no assembly return markers.
     s = physical["symbols"]
     import disk_init_native_callback as native_callback
-    code = {"_start", "long64", "boot_flow_end", native_callback.name(s), "fatal_trap", "fatal_status",
+    import bootflow_contract as boot
+    transition = boot.TAIL if boot.rooted(s) else "long64"
+    code = {"_start", transition, "boot_flow_end", native_callback.name(s), "fatal_trap", "fatal_status",
             "stop_report_arguments_site", contract.VECTOR, contract.TRANSFER, contract.TRANSFER_END,
             "native_disk_init_irq_user", contract.SYMBOL, contract.CAPTURE, contract.REPORT, PUBLISH_EXPORT,
             "fault_publish_arguments_site", "fault_publish_restore_return", "faultcall_arguments_site",
@@ -87,7 +89,7 @@ def bind_symbols(images, physical):
                 "missing direct native callback")
     else:
         require(s["boot_flow_end"] == s["syscall_callback"] < s["trap_0"], "callback boundary differs")
-    require(s["_start"] < s["long64"] < s["boot_flow_end"] <= s["trap_0"] <
+    require(s["_start"] < s[transition] < s["boot_flow_end"] <= s["trap_0"] <
             contract.assembly_end(s) <= contract.private(s), "terminal stop text ordering differs")
     if not contract.direct(s):
         require(s["trap_0"] < s["fatal_trap"] <= s[contract.TRANSFER] < s[contract.TRANSFER_END] and

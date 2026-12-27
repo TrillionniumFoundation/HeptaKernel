@@ -325,7 +325,8 @@ def bind_original_objects(images,rows,symbols):
             tail=False
             if 'boot_transfer_site' in symbols:
                 import bootflow_contract as transport
-                tail=(row['object_sha256']==transport.TAIL_OBJECT and offset==0x15a1 and
+                expected=transport.ROOT_OBJECT if transport.rooted(symbols) else transport.TAIL_OBJECT
+                tail=(row['object_sha256']==expected and offset==0x15a1+transport.prefix(symbols) and
                       info==((6<<32)|4) and set(exports)=={transport.SYMBOL})
             if frame_contract.transferred(symbols):
                 import framecall_contract as frame

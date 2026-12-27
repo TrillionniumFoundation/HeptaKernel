@@ -16,6 +16,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tests")]
 import disk_init_native_callback as native_callback
+import bootflow_contract as boot
 from disk_init_boot_observe import SOURCE, SYMBOL, digest, require
 from disk_init_boot_observe_fixture import ENTRY, disk, init_elf, qemu_args
 from disk_init_fault_controls_guest_evidence import TRACE
@@ -295,7 +296,7 @@ def has_stop(s):
 
 
 def bootflow_caller(s):
-    return s["boot_top"] - (0 if BOOTVECTOR in s else 80)
+    return s["boot_top"] - (0 if boot.vectored(s) else 80)
 
 
 def boot_private_size(s):
@@ -309,7 +310,11 @@ def bootflow_top(s):
 def bootflow_trace(s):
     top, end = bootflow_caller(s), s["__kernel_end"]
     incoming = top if BOOTTAIL in s else top - 8
-    if BOOTVECTOR in s:
+    if boot.rooted(s):
+        # The first long-mode block observes the freshly installed CR0
+        # in EAX. No caller-supplied vector pointer is consumed.
+        arguments = dict(RAX=0x80010011, CS=24, DS=16, ES=16, SS=16)
+    elif boot.vectored(s):
         arguments = dict(RDI=s[BOOT_ARGUMENTS])
     else:
         arguments = dict(RDI=0, RSI=s["user_context_request"], RDX=end, RCX=0x5DF000 - end, R8=s["gdt"], R9=184320)
@@ -319,7 +324,8 @@ def bootflow_trace(s):
     return [
         (BOOTFLOW, dict(RIP=s[BOOTFLOW], RSP=incoming, **arguments, CR3=s["pml4"], EFER=0xD00)),
         ("", dict(RIP=s["bootflow_private"], RSP=top - 216, RBP=incoming - 8, RDI=top - 208,
-                  RSI=incoming - 72, RAX=54521856, CR3=s["pml4"], EFER=0xD00)),
+                  RSI=incoming - 72, RAX=54521856, CR3=s["pml4"], EFER=0xD00,
+                  **(dict(CS=24, DS=16, ES=16, SS=16) if boot.rooted(s) else {}))),
     ]
 
 
@@ -957,9 +963,11 @@ def boot_record_samples(s, *, entered=False):
         import disk_init_boot_arguments as arguments
         words = list(struct.unpack_from("<16Q", arguments.expected(s)))
         yield s[BOOT_ARGUMENTS], words
+        if boot.rooted(s):
+            yield s["loader_request_address"], [s["user_context_request"]]
         # A return to the boot stack can reuse this storage. After user
         # entry the vector wrapper keeps all sixteen copied words live.
-        if entered and BOOTVECTOR in s:
+        if entered and boot.vectored(s):
             yield s["boot_top"] - 208, words
             if BOOTTAIL in s:
                 yield s["boot_top"] - 16, [s["stop_words"]]
@@ -1914,56 +1922,65 @@ def checked_symbols(build):
     initialized = EARLY_RECORDS in symbols
     require(initialized == ("initialized_bytes" in report.get("early_start", {})) and
             (not initialized or EARLY_START in symbols), "early record profile differs")
+    bootroot = boot.rooted(symbols)
+    require(bootroot == (build / "bootroot.hepta").is_file() == ("selector" in report.get("bootflow", {}))
+            and (not bootroot or (native_callback.direct(symbols) and report["bootflow"]["selector"] == 24 and
+                 report["bootflow"]["long_mode_assembly_instructions"] == 0 and BOOTVECTOR not in symbols)),
+            "long entry profile differs")
     boottail = BOOTTAIL in symbols
     bootpair = boottail or BOOTPAIR in symbols
-    require(boottail == ("boot_transfer" in report) == (build / "boottail.hepta").is_file()
+    require(boottail == ("boot_transfer" in report) and (boottail and not bootroot) == (build / "boottail.hepta").is_file()
             and (not boottail or (BOOTPAIR not in symbols and terminal_stop(symbols) and
                                   not (build / "bootpair.hepta").exists())), "terminal boot profile differs")
-    boot_input = "boottail.hepta" if boottail else "bootpair.hepta" if bootpair else "bootvector.hepta"
-    require((BOOTVECTOR in symbols) == ("vector_words" in report.get("bootflow", {})) ==
+    boot_input = "bootroot.hepta" if bootroot else "boottail.hepta" if boottail else "bootpair.hepta" if bootpair else "bootvector.hepta"
+    require((boot.vectored(symbols)) == ("vector_words" in report.get("bootflow", {})) ==
             (build / boot_input).is_file(), "boot vector profile differs")
     require(bootpair == (boottail or (build / "bootpair.hepta").is_file()) == ("tag_register" in report.get("bootflow", {}))
-            and (not bootpair or (BOOTVECTOR in symbols and stop_vector(symbols) and
+            and (not bootpair or (boot.vectored(symbols) and stop_vector(symbols) and
                                   not (build / "bootvector.hepta").exists())), "boot pair profile differs")
     require((BOOTFLOW in symbols) == ("bootflow" in report), "bootflow profile mismatch")
     if BOOTFLOW in symbols:
         import disk_init_bootflow as flow
         meta = report["bootflow"]
         obj = build / "bootflow.o"
-        vector = BOOTVECTOR in symbols
+        vector = boot.vectored(symbols)
         if vector:
             require(BOOT_ARGUMENTS in symbols and meta["vector_words"] == 16 and
-                    (build / boot_input).read_bytes() == flow.source(True, bootpair, tail=boottail), "boot vector source differs")
+                    (build / boot_input).read_bytes() == flow.source(True, bootpair, tail=boottail, root=bootroot), "boot vector source differs")
         compiler = flow.contract.VECTOR_COMPILER if vector else flow.contract.COMPILER
         if bootpair:
             require(meta["status_register"] == "rax" and meta["tag_register"] == "rdx" and
                     meta["entry_frame_bytes"] == boot_private_size(symbols), "boot pair metadata differs")
-            compiler = flow.contract.TAIL_COMPILER if boottail else flow.contract.PAIR_COMPILER
+            compiler = flow.contract.ROOT_COMPILER if bootroot else flow.contract.TAIL_COMPILER if boottail else flow.contract.PAIR_COMPILER
         require(PIPELINE not in symbols and ENTRYCALL in symbols and IMAGE_PREPARE in symbols and EARLY_START in symbols
                 and "compact12_import" in report.get("exec_result", {}) and "compact14_parser" in report["exec_result"]
-                and meta["source_sha256"] == sha256(flow.source(vector, bootpair, tail=boottail)).hexdigest() and meta["compiler_sha256"] == compiler
-                and meta["metadata_sha256"] == sha256(flow.contract.metadata(vector, bootpair, tail=boottail)).hexdigest()
+                and meta["source_sha256"] == sha256(flow.source(vector, bootpair, tail=boottail, root=bootroot)).hexdigest() and meta["compiler_sha256"] == compiler
+                and meta["metadata_sha256"] == sha256(flow.contract.metadata(vector, bootpair, tail=boottail, root=bootroot)).hexdigest()
                 and meta["stack_argument_bytes"] == (0 if vector else 80)
                 and (meta["object_sha256"], meta["early_sha256"], meta["image_sha256"], meta["entry_sha256"])
-                == flow.pins(initialized, vector=vector, pair=bootpair, tail=boottail), "bootflow metadata differs")
+                == flow.pins(initialized, vector=vector, pair=bootpair, tail=boottail, root=bootroot), "bootflow metadata differs")
         returns = flow.verify([elf(kernel.read_bytes())], symbols, obj.read_bytes())
         origin = flow.contract.private_address(symbols)
         if boottail:
             proof = strict_json((build / "boot.json").read_bytes())
             edges = report["boot_transfer"]
+            if bootroot:
+                require(edges["entry"]["selector"] == 24 and proof["assembly_boot_flow"] == "direct-long-entry-v1"
+                        and proof["bootflow_vector_reads"] == [symbols[BOOTFLOW] + 55 + 14 * i for i in range(16)]
+                        and report["boot_arguments"]["register_words"] == 0, "direct entry receipt differs")
             require(proof["boot_transfer"] == edges and proof["bootflow_transfer_site"] == symbols[BOOTTAIL]
                     and proof["bootflow_transfer_debt"] == 0 and "bootflow_call_site" not in proof
                     and report["external_native_jumps"] == 1 + (frame_transfer(symbols)) and edges["entry"]["bound"] == meta["bytes_at_transfer"]
                     and "bytes_including_arguments_and_call" not in meta, "terminal boot receipt differs")
             for name, site, target in (("entry", symbols[BOOTTAIL], symbols[BOOTFLOW]),
-                                       ("continuation", symbols[BOOTFLOW] + 0x123, symbols[STOP])):
+                                       ("continuation", symbols[BOOTFLOW] + boot.prefix(symbols) + 0x123, symbols[STOP])):
                 edge = edges[name]
                 require(edge["address"] == site and edge["target"] == target and
                         edge["caller_debt"] == edge["return_address_bytes"] == 0, "terminal boot branch differs")
             require(edges["private_call"]["target"] == origin and edges["private_call"]["caller_debt"] == 208 and
-                    edges["private_call"]["address"] == symbols[BOOTFLOW] + 0x107, "private boot call differs")
+                    edges["private_call"]["address"] == symbols[BOOTFLOW] + boot.prefix(symbols) + 0x107, "private boot call differs")
         symbols["bootflow_private"] = origin
-        symbols["bootflow_private_return"] = origin + (0x1589 if boottail else 0x157b if bootpair else 0x14ef if vector else 0x14d7)
+        symbols["bootflow_private_return"] = origin + (0x1589 + boot.prefix(symbols) if boottail else 0x157b if bootpair else 0x14ef if vector else 0x14d7)
         symbols["bootflow_image_return"] = origin + 0x677
         symbols["bootflow_offset"] = origin + (0x10cf if bootpair else 0x1043)
         symbols["bootflow_offset_return"] = origin + 0x6b4
@@ -2099,7 +2116,7 @@ def checked_symbols(build):
             (build / "stop-vector.bin").is_file() ==
             (build / "stop-vector.o").is_file(), "stop vector profile differs")
     if stopvector:
-        require(framevector and BOOTVECTOR in symbols and shared_fault(symbols) and
+        require(framevector and boot.vectored(symbols) and shared_fault(symbols) and
                 report["stop_vector"] == vectors.stop_metadata(build) and
                 vectors.bind_stop(parsed, symbols) == report["stop_vector"]["data_sha256"], "stop words differ")
     if FRAMECALL in symbols:
