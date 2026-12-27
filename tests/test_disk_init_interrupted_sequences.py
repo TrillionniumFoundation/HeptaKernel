@@ -26,6 +26,10 @@ SECOND = ROOT / "validation/disk-init-file-sequences-interrupted-20261227/pairs.
 SECOND_HASH = "09ebe73faa1a54805a24db9c595314df9e484d3680a71f2b63d0fe0be2373d2d"
 
 
+THIRD = ROOT / "validation/disk-init-file-sequences-interrupted-20261227-0545/pairs.jsonl.xz"
+THIRD_HASH = "e8dffbb113dbb6156d0c556667c4494e03f9493fb3755ac56b0a8528a7a6cd07"
+
+
 def journal(raw, *, start=START, count=COUNT, receipts=RECEIPTS):
     require(digest(raw) == receipts and raw.endswith(b"\n"), "receipt bytes differ")
     rows = [json.loads(line) for line in raw.splitlines()]
@@ -59,13 +63,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--linux-volume", type=Path, required=True)
     parser.add_argument("--workers", type=int, default=2)
-    parser.add_argument("--run", choices=("20261226", "20261227"), default="20261226",
-                        help="Check exactly one interrupted interval, identified by its UTC end date")
+    parser.add_argument("--run", choices=("20261226", "20261227", "20261227-0545"), default="20261226",
+                        help="Check exactly one interrupted interval, identified by its UTC date or date and time")
     args = parser.parse_args()
     require(1 <= args.workers <= 16, "worker count")
     require(digest(Path(seq.__file__).read_bytes()) == SOURCE, "workload generator changed")
     volume = args.linux_volume.resolve(strict=True)
-    if args.run == "20261227":
+    if args.run == "20261227-0545":
+        start, count, path, receipt = 13172, 783, THIRD, THIRD_HASH
+    elif args.run == "20261227":
         start, count, path, receipt = 6332, 6840, SECOND, SECOND_HASH
     else:
         start, count, path, receipt = START, COUNT, ARCHIVE, RECEIPTS
