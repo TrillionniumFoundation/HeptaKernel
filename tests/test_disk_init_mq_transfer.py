@@ -45,7 +45,7 @@ def selector_checks(library):
 
 def transaction(ns, slot, nr, length, priority=0, *, fd=0, pointer=BASE + 171,
                 priority_ptr=BASE + 61, timeout=None, time_ptr=BASE + 17,
-                seed=11, target=None, bad_fd=False):
+                seed=11, target=None, bad_fd=False, clear_notify=False):
     page, ctx = bytearray(frames.PAGE), bytearray(ns.ctx)
     base = event.data_at(slot + 1)
     limit, size, depth, _, serial = struct.unpack_from("<5Q", ctx, base)
@@ -81,6 +81,8 @@ def transaction(ns, slot, nr, length, priority=0, *, fd=0, pointer=BASE + 171,
         rc = -75
     elif send:
         at = next(at for s, _, _, at in records if not s)
+        if clear_notify and not depth:
+            struct.pack_into("<Q", ctx, base + 304, 0)
         struct.pack_into("<Q", ctx, base + 16, depth + 1)
         struct.pack_into("<Q", ctx, base + 32, serial + 1)
         struct.pack_into("<3Q", ctx, at, serial + 1, length, priority)

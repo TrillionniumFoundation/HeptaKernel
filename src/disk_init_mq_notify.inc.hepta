@@ -1,0 +1,117 @@
+  note_first:usize = const() {"value":119592}
+  note_second:usize = const() {"value":119600}
+  note_left:bool = compare.eq(inode,first_ref)
+  note_at:usize = select(note_left,note_first,note_second)
+  note_tag:u64 = call(ic,note_at) {"function":"uc_frame_read_frame"}
+  note_kind:u64 = const() {"value":1459617792}
+  note_delta:u64 = int.sub.wrap(note_tag,note_kind)
+  note_queue:bool = compare.le(note_delta,first_ref)
+  note_begin:u64 = const() {"value":4294967312}
+  note_token:u64 = bit.or(note_begin,inode)
+  ordinary:u64 = select(final,token,inr)
+  result:u64 = select(note_queue,note_token,ordinary)
+
+  note_base:u64 = const() {"value":17}
+  note_offset:u64 = int.sub.wrap(state,note_base)
+  note_last:u64 = const() {"value":1}
+  note_close:bool = compare.le(note_offset,note_last)
+  branch note_close queue_close(r0,c0,note_offset) other_close(r0,c0,n0,b0,state,final_close)
+block queue_close(qr:mutbuf,qc:mutbuf,qi:u64)
+  q_return:usize = const() {"value":112}
+  q_value:u64 = call(qr,q_return) {"function":"uc_frame_read_frame"}
+  q_zero:u64 = const() {"value":0}
+  q_success:bool = compare.eq(q_value,q_zero)
+  q_low:usize = const() {"value":71200}
+  q_high:usize = const() {"value":75312}
+  q_first:bool = compare.eq(qi,q_zero)
+  q_at:usize = select(q_first,q_low,q_high)
+  branch q_success clear_queue(qc,q_at,q_zero) ignore()
+block clear_queue(mqc:mutbuf,mqp:usize,mqz:u64)
+  mq_released:u32 = call(mqc,mqp,mqz) {"function":"uc_frame_write_word"}
+  jump ignore()
+block other_close(orr:mutbuf,occ:mutbuf,onn:u64,obb:u64,oss:u64,off:bool)
+  branch off after_close(orr,occ,oss,obb) normal(orr,occ,onn,obb)
+
+  notify:u64 = const() {"value":244}
+  extra:bool = compare.eq(n,notify)
+  earlier:bool = bool.or(old_signal,mq)
+  signal:bool = bool.or(earlier,extra)
+
+  notify_op:u64 = const() {"value":244}
+  notification:bool = compare.eq(pc_nn,notify_op)
+  branch notification control_notice(pc_uu,pc_cc) test_queue(pc_uu,pc_cc,pc_nn)
+block control_notice(nu0:mutbuf,nc0:mutbuf)
+  notify_rc:u64 = call(nu0,nc0) {"function":"mq_notify"}
+  ret(notify_rc)
+block test_queue(tu0:mutbuf,tc0:mutbuf,tn0:u64)
+  transfer:bool = call(tn0) {"function":"mq_transfer_nr"}
+  branch transfer queue_op(tu0,tc0,tn0) pre_open(tu0,tc0,tn0)
+
+  notification:usize = const() {"value":304}
+  note_at:usize = int.add.wrap(islot,notification)
+  registration:u64 = call(ic,note_at) {"function":"uc_frame_read_frame"}
+  empty:bool = compare.eq(inr,zero)
+  pending:u64 = select(empty,zero,registration)
+  stored:u32 = call(ic,note_at,pending) {"function":"uc_frame_write_word"}
+  blank:bool = compare.eq(il,zero)
+
+fn mq_notify(u:mutbuf,c:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf)
+  rdi:usize = const() {"value":79160}
+  rsi:usize = const() {"value":79168}
+  raw:u64 = call(c,rdi) {"function":"uc_frame_read_frame"}
+  ptr:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  fd:u64 = bit.and(raw,low)
+  none:u64 = const() {"value":0}
+  remove:bool = compare.eq(ptr,none)
+  branch remove identify(c,fd,none) validate(u,c,fd,ptr)
+block validate(vu:mutbuf,vc:mutbuf,vd:u64,vp:u64)
+  origin:u64 = const() {"value":6291456}
+  last:u64 = const() {"value":4032}
+  offset:u64 = int.sub.wrap(vp,origin)
+  at:usize = int.cast(offset) {"mode":"wrap"}
+  mapped:bool = compare.le(offset,last)
+  branch mapped inspect(vu,vc,vd,at) fault()
+block inspect(iu:mutbuf,ic:mutbuf,id:u64,ip:usize)
+  field:usize = const() {"value":8}
+  address:usize = int.add.wrap(ip,field)
+  pair:u64 = call(iu,address) {"function":"uc_frame_read_frame"}
+  shift:u64 = const() {"value":32}
+  method:u64 = int.shr.checked(pair,shift)
+  one:u64 = const() {"value":1}
+  no_signal:bool = compare.eq(method,one)
+  max:u64 = const() {"value":2}
+  recognized:bool = compare.le(method,max)
+  einval:u64 = const() {"value":18446744073709551594}
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  unsupported:u64 = select(recognized,eopnotsupp,einval)
+  branch no_signal identify(ic,id,one) done(unsupported)
+block identify(dc:mutbuf,dd:u64,dv:u64)
+  inode:u64 = call(dc,dd) {"function":"seal_inode"}
+  tag:u64 = call(dc,inode) {"function":"event_tag"}
+  queue:bool = call(tag) {"function":"mq_marker"}
+  branch queue apply(dc,inode,dv) bad()
+block apply(ac:mutbuf,ai:u64,av:u64)
+  slot:usize = call(ai) {"function":"epoll_storage"}
+  field_at:usize = const() {"value":304}
+  state:usize = int.add.wrap(slot,field_at)
+  old:u64 = call(ac,state) {"function":"uc_frame_read_frame"}
+  zero:u64 = const() {"value":0}
+  armed:bool = compare.ne(old,zero)
+  register:bool = compare.ne(av,zero)
+  conflict:bool = bool.and(armed,register)
+  ebusy:u64 = const() {"value":18446744073709551600}
+  branch conflict done(ebusy) save(ac,state,av,zero)
+block save(sc:mutbuf,sp:usize,sv:u64,sz:u64)
+  stored:u32 = call(sc,sp,sv) {"function":"uc_frame_write_word"}
+  ret(sz)
+block done(code:u64)
+  ret(code)
+block bad()
+  ebadf:u64 = const() {"value":18446744073709551607}
+  ret(ebadf)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
