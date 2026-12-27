@@ -1,0 +1,195 @@
+fn f35(frame:u64,base:u64,turn:u64,started:u64,delay:u64) -> (bool) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64,base:u64,turn:u64,started:u64,delay:u64)
+  z:u64 = const() {"value":0}
+  i:u64 = const() {"value":1}
+  max_turn:u64 = const() {"value":64}
+  counter_at:u64 = const() {"value":24}
+  total_at:u64 = const() {"value":2288}
+  bounded:bool = compare.lt(turn,max_turn)
+  side:u64 = bit.and(turn,i)
+  parked:bool = compare.eq(side,z)
+  valid:bool = bool.and(bounded,parked)
+  remaining:u64 = call(frame,counter_at) {"function":"load64"}
+  initial:u64 = call(base,total_at) {"function":"load64"}
+  fresh:bool = compare.eq(turn,z)
+  branch valid verify(base,started,turn,delay,remaining,initial,fresh,z,i) done(valid)
+block verify(table:u64,begin:u64,n:u64,ms:u64,number:u64,length:u64,first:bool,none:u64,step:u64)
+  branch first new(begin,ms,number,length,none) resume(table,begin,n,ms,number,length,none,step)
+block new(seen:u64,timeout:u64,left:u64,original:u64,blank:u64)
+  a:bool = compare.eq(seen,blank)
+  b:bool = compare.eq(original,blank)
+  single:bool = compare.eq(left,blank)
+  correct:bool = compare.eq(timeout,left)
+  c:bool = bool.or(single,correct)
+  unused:bool = bool.and(a,b)
+  clean:bool = bool.and(unused,c)
+  ret(clean)
+block resume(queue:u64,at:u64,count:u64,requested:u64,current:u64,total:u64,zero:u64,one:u64)
+  due_at:u64 = const() {"value":864}
+  last_at:u64 = const() {"value":872}
+  ms_at:u64 = const() {"value":880}
+  fired_at:u64 = const() {"value":888}
+  max:u64 = const() {"value":60}
+  due:u64 = call(queue,due_at) {"function":"load64"}
+  prior:u64 = call(queue,last_at) {"function":"load64"}
+  previous:u64 = call(queue,ms_at) {"function":"load64"}
+  fired:u64 = call(queue,fired_at) {"function":"load64"}
+  rounds:u64 = int.shr.checked(count,one)
+  sum:u64 = int.add.wrap(current,rounds)
+  before:u64 = int.add.wrap(current,one)
+  active:bool = compare.ne(at,zero)
+  reached:bool = compare.eq(prior,due)
+  finished:bool = compare.eq(fired,due)
+  advanced:bool = compare.gt(due,at)
+  positive:bool = compare.ne(current,zero)
+  same:bool = compare.eq(current,requested)
+  old:bool = compare.eq(before,previous)
+  sequence:bool = compare.eq(sum,total)
+  short:bool = compare.le(total,max)
+  aa:bool = bool.and(active,reached)
+  bb:bool = bool.and(finished,advanced)
+  cc:bool = bool.and(positive,same)
+  dd:bool = bool.and(old,sequence)
+  clock:bool = bool.and(aa,bb)
+  counter:bool = bool.and(cc,dd)
+  next:bool = bool.and(clock,counter)
+  actual:bool = call(queue,count) {"function":"f38"}
+  range_ok:bool = bool.and(actual,short)
+  accepted:bool = bool.and(next,range_ok)
+  ret(accepted)
+block done(answer:bool)
+  ret(answer)
+end
+fn f24(base:u64,count:u64,slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,count:u64,slot:u64)
+  bound:u64 = const() {"value":64}
+  z:u64 = const() {"value":0}
+  i:u64 = const() {"value":1}
+  capped:bool = compare.le(count,bound)
+  side:u64 = bit.and(count,i)
+  owner:bool = compare.eq(side,slot)
+  valid:bool = bool.and(capped,owner)
+  branch valid inspect(base,count,side,z,i) fail(z)
+block inspect(queue:u64,turn:u64,index:u64,nil:u64,one:u64)
+  word:u64 = const() {"value":8}
+  bits:u64 = const() {"value":24}
+  ticket_a:u64 = const() {"value":167837952}
+  ticket_b:u64 = const() {"value":167838208}
+  free_a:u64 = const() {"value":167772416}
+  free_b:u64 = const() {"value":150995456}
+  age:u64 = int.shr.checked(turn,one)
+  delta:u64 = int.shl.checked(age,bits)
+  other:bool = compare.eq(index,one)
+  key:u64 = select(other,ticket_b,ticket_a)
+  peer:u64 = select(other,free_a,free_b)
+  position:u64 = int.mul.wrap(index,word)
+  second:u64 = int.sub.wrap(word,position)
+  expected:u64 = int.add.wrap(key,delta)
+  ready:u64 = int.add.wrap(peer,delta)
+  actual:u64 = call(queue,position) {"function":"load64"}
+  candidate:u64 = call(queue,second) {"function":"load64"}
+  current:bool = compare.eq(actual,expected)
+  available:bool = compare.eq(candidate,ready)
+  complete:bool = bool.and(current,available)
+  answer:u64 = select(complete,actual,nil)
+  ret(answer)
+block fail(zero:u64)
+  ret(zero)
+end
+fn f36(frame:u64,base:u64,count:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64,base:u64,count:u64)
+  z:u64 = const() {"value":0}
+  i:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  limit:u64 = const() {"value":64}
+  counter_at:u64 = const() {"value":24}
+  total_at:u64 = const() {"value":2288}
+  fired_at:u64 = const() {"value":888}
+  deadline_at:u64 = const() {"value":864}
+  rounds:u64 = int.shr.checked(count,i)
+  total:u64 = call(base,total_at) {"function":"load64"}
+  remaining:u64 = call(frame,counter_at) {"function":"load64"}
+  fired:u64 = call(base,fired_at) {"function":"load64"}
+  deadline:u64 = call(base,deadline_at) {"function":"load64"}
+  final:bool = compare.eq(rounds,total)
+  empty:bool = compare.eq(remaining,z)
+  owner:u64 = bit.and(count,i)
+  even:bool = compare.eq(owner,z)
+  occurred:bool = compare.ne(fired,z)
+  expired:bool = compare.eq(fired,deadline)
+  timed:bool = bool.and(occurred,expired)
+  done:bool = bool.and(final,empty)
+  right:bool = bool.and(timed,even)
+  receipts:bool = call(base,count) {"function":"f38"}
+  checked:bool = bool.and(receipts,right)
+  complete:bool = bool.and(done,checked)
+  upper:u64 = select(complete,limit,two)
+  ret(upper)
+end
+fn f38(base:u64,turn:u64) -> (bool) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,turn:u64)
+  first_at:u64 = const() {"value":2248}
+  second_at:u64 = const() {"value":2256}
+  start_at:u64 = const() {"value":856}
+  target_at:u64 = const() {"value":864}
+  ms_at:u64 = const() {"value":880}
+  timer:u64 = const() {"value":4986112}
+  ticks_at:u64 = const() {"value":8}
+  one:u64 = const() {"value":1}
+  ten:u64 = const() {"value":10}
+  nine:u64 = const() {"value":9}
+  bits:u64 = const() {"value":24}
+  a:u64 = const() {"value":151060736}
+  b:u64 = const() {"value":151060992}
+  first:u64 = call(base,first_at) {"function":"load64"}
+  second:u64 = call(base,second_at) {"function":"load64"}
+  start:u64 = call(base,start_at) {"function":"load64"}
+  target:u64 = call(base,target_at) {"function":"load64"}
+  delay:u64 = call(base,ms_at) {"function":"load64"}
+  ticks:u64 = call(timer,ticks_at) {"function":"load64"}
+  age:u64 = int.shr.checked(turn,one)
+  offset:u64 = int.shl.checked(age,bits)
+  left:u64 = int.add.wrap(a,offset)
+  right:u64 = int.add.wrap(b,offset)
+  rounded:u64 = int.add.wrap(delay,nine)
+  periods:u64 = int.div.checked(rounded,ten)
+  span:u64 = int.add.wrap(periods,one)
+  elapsed:u64 = int.sub.wrap(target,start)
+  a_ok:bool = compare.eq(first,left)
+  b_ok:bool = compare.eq(second,right)
+  wait_ok:bool = compare.eq(elapsed,span)
+  clock_ok:bool = compare.ge(ticks,target)
+  held:bool = bool.and(a_ok,b_ok)
+  expired:bool = bool.and(wait_ok,clock_ok)
+  valid:bool = bool.and(held,expired)
+  ret(valid)
+end
+fn f39(base:u64,turn:u64) -> (bool) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,turn:u64)
+  total_at:u64 = const() {"value":2288}
+  saved_at:u64 = const() {"value":536}
+  delay_at:u64 = const() {"value":600}
+  ms_at:u64 = const() {"value":880}
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  limit:u64 = const() {"value":60}
+  total:u64 = call(base,total_at) {"function":"load64"}
+  saved:u64 = call(base,saved_at) {"function":"load64"}
+  delay:u64 = call(base,delay_at) {"function":"load64"}
+  current:u64 = call(base,ms_at) {"function":"load64"}
+  completed:u64 = int.shr.checked(turn,one)
+  left:u64 = int.sub.wrap(total,completed)
+  single:bool = compare.eq(total,zero)
+  bounded:bool = compare.le(total,limit)
+  next:bool = compare.gt(total,completed)
+  legal:bool = bool.or(single,next)
+  same:bool = compare.eq(delay,current)
+  counter:bool = compare.eq(left,saved)
+  requested:bool = compare.eq(delay,left)
+  fits:bool = bool.or(single,requested)
+  job:bool = bool.and(counter,fits)
+  budget:bool = bool.and(bounded,legal)
+  valid:bool = bool.and(job,budget)
+  exact:bool = bool.and(valid,same)
+  ret(exact)
+end
