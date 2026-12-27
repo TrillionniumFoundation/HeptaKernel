@@ -14,6 +14,31 @@ def digest(raw):return hashlib.sha256(raw).hexdigest()
 def identity(path):
  path=Path(path).resolve();raw=path.read_bytes()
  return dict(path=str(path),bytes=len(raw),sha256=digest(raw))
+
+LOADER_REL="tests/test_ext2_regular_fd_read_dispatch_v1_enumeration.py"
+LOADER_SHA256="f9eb3d4874b9be6093a9ee84bf7473dc02cf5527fb3d2ba9691638a2fff07bfd"
+LOADER_GIT_BLOB="9c0549581410f46fd8ff365ddc02de3eed13281f"
+def original_loader():
+ path=ROOT/LOADER_REL;raw=path.read_bytes()
+ assert len(raw)==85494 and digest(raw)==LOADER_SHA256
+ assert hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()==LOADER_GIT_BLOB
+ import test_ext2_regular_fd_read_dispatch_v1_enumeration as loader
+ assert Path(loader.__file__).resolve()==path.resolve()
+ assert loader.frozen_library.__globals__ is vars(loader)
+ assert loader.loaded_file_binding.__globals__ is vars(loader)
+ return loader
+def graph_exports(graph,builder):
+ composition=graph["binding"]["composition"]
+ assert (composition["objects"],composition["records"],composition["relocations"],
+  composition["export_count"],composition["metadata_bytes"])==(7,18,7,11,5984)
+ names=[name for role in builder.LINK_ORDER for name in builder.ROLE_EXPORTS[role]]
+ assert names==composition["exports"] and len(names)==len(set(names))==11
+ assert set(model.EXPORTS)<=set(names)
+ return names
+def executable_identity(file_bytes,text):
+ return dict(file_bytes=len(file_bytes),file_sha256=digest(file_bytes),
+  sealed_file_sha256=digest(file_bytes),loaded_text_bytes=len(text),loaded_text_sha256=digest(text))
+
 def write_json(path,value):
  Path(path).write_text(json.dumps(value,indent=2,sort_keys=True)+"\n")
 class Blobs:
@@ -35,7 +60,9 @@ def roots(store,row,which):
   assert 64<=start and 0<=length<=32*1024*1024 and start+max(1,length)+64==len(raw)
   result.append(raw[start:start+length])
  return tuple(result)
-def validate_record(store,row,override=None):
+def validate_record(store,row,override=None,executable_binding=None):
+ assert row["executable_before"]==row["executable_after"]
+ if executable_binding is not None:assert row["executable_before"]==executable_binding
  before=roots(store,row,"before");after=roots(store,row,"after") if override is None else override
  code,context,output=model.oracle(row["entry"],*before)
  assert row["return"]==code,(row["name"],row["return"],code)
@@ -51,20 +78,38 @@ def caller_delta(previous,current):
  before,after=previous[1],current[1]
  assert len(before)==len(after)==model.CONTEXT
  assert before[8:24]==after[8:24] and before[56:]==after[56:]
-def verify_journal(store,rows):
- prior={};addresses={};counts=Counter()
- for row in rows:
-  before,after=validate_record(store,row)
-  flow=row["flow"]
-  if row["retained"]:
-   pointers=tuple((a["pointer"],a["offset"],a["length"]) for a in row["allocations"])
-   if flow in prior:
-    caller_delta(prior[flow],before)
-    assert addresses[flow]==pointers
-   addresses[flow]=pointers;prior[flow]=after
-  counts[row["entry"]]+=1
- return dict(calls=len(rows),entry_counts=dict(counts),retained_flows=len(prior),
-  retained_calls=sum(row["retained"] for row in rows))
+def verify_journal(store,rows,executable_binding):
+ counts=Counter();position=0;retained_count=0;flows=0
+ def checked(expected,inputs,*,retained,flow,category):
+  nonlocal position
+  assert position<len(rows)
+  row=rows[position]
+  assert row["index"]==position and row["name"]==expected[0] and row["entry"]==expected[1]
+  assert row["retained"] is retained and row["flow"]==flow and row["category"]==category
+  before,after=validate_record(store,row,executable_binding=executable_binding)
+  assert before==inputs,(row["name"],"saved inputs differ from the bound case or retained request")
+  counts[row["entry"]]+=1;position+=1
+  return row,after
+ for expected in model.isolated_cases():
+  checked((expected["name"],expected["entry"]),expected["inputs"],retained=False,
+   flow=expected["name"],category=expected["category"])
+ for block in (1024,2048,4096):
+  image,context,output,steps=model.lifecycle(block);flow=f"native-lifecycle-{block}"
+  pointers=None;prior=None;flows+=1
+  for name,entry,patch in steps:
+   inputs=(image,model.apply_request(context,patch),output)
+   row,after=checked((flow+"/"+name,entry),inputs,retained=True,flow=flow,
+    category="retained-native-lifecycle")
+   current=tuple((v["pointer"],v["offset"],v["length"]) for v in row["allocations"])
+   if pointers is not None:
+    assert current==pointers;caller_delta(prior,inputs)
+   pointers=current;prior=after;image,context,output=after;retained_count+=1
+  assert all(model.word(context,model.STATE+i*32+8)==0 for i in range(8))
+  assert context[model.ROWS:model.STATE]==bytes(model.STATE-model.ROWS)
+ assert position==len(rows)
+ return dict(calls=len(rows),entry_counts=dict(counts),retained_flows=flows,
+  retained_calls=retained_count,complete_source_case_inventory_bound=True,
+  complete_loaded_text_and_files_checked_per_call=True)
 def saved_controls(store,rows):
  selected=next(row for row in rows if row["category"]=="flags" and
   model.word(roots(store,row,"before")[1],32)==2 and
@@ -115,12 +160,12 @@ def linux_reference():
   pinned_linux_executed=False,setup_and_cleanup_calls_excluded=True)
 def execute(graph_report,output):
  import ctypes
- import ext2_typed_fd_flags_v1_build_support as builder
  output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
  report=dict(schema=SCHEMA,status="RUNNING",output=str(output),calls=0,
+  library_load_attempts=0,new_library_loads=0,admitted_library_loads=0,
   new_hia_compilers=0,new_native_gate_calls=0,guest_executions=0,
   default_runtime_integrated=False,full_linux_acceptance="HOLD")
- rows=[];store=Blobs(output/"blobs",create=True);library=None
+ rows=[];store=Blobs(output/"blobs",create=True);loader=None
  class Allocation:
   def __init__(self,body,alignment):
    self.length=len(body);self.offset=64+alignment
@@ -140,80 +185,150 @@ def execute(graph_report,output):
   record=dict(index=len(rows),name=name,entry=entry,flow=flow,retained=retained,
    category=category,allocations=[dict(pointer=a.pointer,offset=a.offset,
     length=a.length,before=store.put(a.complete())) for a in allocations])
+  record["executable_before"]=text_check()
   write_json(output/"pending-call.json",record)
   args=[]
   for a in allocations:args.extend((a.pointer,a.length))
   code=int(functions[entry](*args));record["return"]=code
   for a,allocation in zip(allocations,record["allocations"]):allocation["after"]=store.put(a.complete())
+  text_error=None
+  try:record["executable_after"]=text_check()
+  except BaseException as error:
+   text_error=error;record["executable_error"]=repr(error)
   rows.append(record)
   with (output/"journal.jsonl").open("a") as stream:stream.write(json.dumps(record,sort_keys=True)+"\n")
   report["calls"]=len(rows);write_json(output/"report.json",report)
+  if text_error is not None:raise text_error
   actual=tuple(a.body() for a in allocations)
   assert (code,actual[1],actual[2])==predicted,(name,code,predicted[0])
-  validate_record(store,record)
+  validate_record(store,record,executable_binding=executable_binding)
   return actual
  try:
-  graph_path=Path(graph_report).resolve()
-  graph=json.loads(graph_path.read_bytes());builder.verify(graph)
+  # The original loader forbids unrelated CDLL calls. Finish this separately
+  # attributed reference before importing its unchanged audit hook.
+  report["linux_reference"]=linux_reference()
+  report["raw_linux_reference_calls"]=report["linux_reference"]["raw_syscall_calls"]
+  report["linux_reference_before_frozen_loader"]=True
+  loader=original_loader();assert not loader.NATIVE_EVENTS
+  report["original_loader"]=identity(ROOT/LOADER_REL)
+  loader.AUDIT_PHASE="graph-verification"
+  import ext2_typed_fd_flags_v1_build_support as builder
+  graph_path=Path(graph_report).resolve();graph_raw=graph_path.read_bytes()
+  graph=json.loads(graph_raw);builder.verify(graph);exports=graph_exports(graph,builder)
   report["graph_report"]=identity(graph_path)
   report["graph_library"]=identity(graph["graph"]["linked"]["path"])
   report["fresh_stack"]=graph["stack"]
-  library=ctypes.CDLL(report["graph_library"]["path"])
-  functions={}
-  for name in model.EXPORTS:
-   function=getattr(library,name);function.argtypes=[ctypes.c_void_p,ctypes.c_uint64]*3
-   function.restype=ctypes.c_uint64;functions[name]=function
+  report["declared_export_names"]=exports
+  original_file=Path(report["graph_library"]["path"]).read_bytes()
+  original_text=loader.elf_text(original_file)[1]
+  executable_binding=executable_identity(original_file,original_text)
+  report["executable_binding"]=executable_binding
   source_paths=set(builder.source_paths())|builder.local_imports({
-   Path(__file__).resolve(),Path(model.__file__).resolve()})
+   Path(__file__).resolve(),Path(model.__file__).resolve(),ROOT/LOADER_REL})
   report["source_inputs"]={str(p.relative_to(ROOT)):identity(p) for p in sorted(source_paths)}
-  for index,row in enumerate(model.isolated_cases()):
-   allocations=[Allocation(raw,(index+j)%8) for j,raw in enumerate(row["inputs"])]
-   invoke(row["name"],row["entry"],allocations,flow=row["name"],retained=False,category=row["category"])
-  for block in (1024,2048,4096):
-   image,context,out,steps=model.lifecycle(block);flow=f"native-lifecycle-{block}"
-   allocations=[Allocation(raw,0) for raw in (image,context,out)]
-   for name,entry,patch in steps:
-    allocations[1].write(model.apply_request(allocations[1].body(),patch))
-    invoke(flow+"/"+name,entry,allocations,flow=flow,retained=True,category="retained-native-lifecycle")
-   final=allocations[1].body()
-   assert all(model.word(final,model.STATE+i*32+8)==0 for i in range(8))
-   assert final[model.ROWS:model.STATE]==bytes(model.STATE-model.ROWS)
-  report["journal_verification"]=verify_journal(store,rows)
+  loader.AUDIT_PHASE="native"
+  with loader.frozen_library(Path(report["graph_library"]["path"]),output,report,
+                            export_names=exports) as (functions,receipt):
+   assert set(model.EXPORTS)<=set(functions)
+   complete_text=loader.checked(receipt["loaded_text"]);assert complete_text==original_text
+   loaded_address=int(receipt["loaded_text_base"],16)
+   def text_check():
+    file_now=Path(report["graph_library"]["path"]).read_bytes()
+    sealed_now=os.pread(receipt["fd"],len(original_file)+1,0)
+    loaded_now=ctypes.string_at(loaded_address,len(complete_text))
+    assert file_now==sealed_now==original_file and loaded_now==complete_text
+    return executable_identity(file_now,loaded_now)
+   assert text_check()==executable_binding
+   for index,row in enumerate(model.isolated_cases()):
+    allocations=[Allocation(raw,(index+j)%8) for j,raw in enumerate(row["inputs"])]
+    invoke(row["name"],row["entry"],allocations,flow=row["name"],retained=False,category=row["category"])
+   for block in (1024,2048,4096):
+    image,context,out,steps=model.lifecycle(block);flow=f"native-lifecycle-{block}"
+    allocations=[Allocation(raw,0) for raw in (image,context,out)]
+    for name,entry,patch in steps:
+     allocations[1].write(model.apply_request(allocations[1].body(),patch))
+     invoke(flow+"/"+name,entry,allocations,flow=flow,retained=True,category="retained-native-lifecycle")
+    final=allocations[1].body()
+    assert all(model.word(final,model.STATE+i*32+8)==0 for i in range(8))
+    assert final[model.ROWS:model.STATE]==bytes(model.STATE-model.ROWS)
+   assert text_check()==executable_binding
+  report["loaded_library"]=loader.loaded_file_binding(graph,output)
+  report["loaded_artifacts"]={name:identity(output/name) for name in
+   ("loaded-library.json","loaded-text.bin","loaded-text-after.bin")}
+  report["journal_verification"]=verify_journal(store,rows,executable_binding)
   report["saved_observation_controls"]=saved_controls(store,rows)
-  report["linux_reference"]=linux_reference()
-  report["actual_subject_library_loads"]=1;report["subject_export_calls"]=len(rows)
-  report["raw_linux_reference_calls"]=report["linux_reference"]["raw_syscall_calls"]
+  report["native_library_events"]=list(loader.NATIVE_EVENTS)
+  assert loader.NATIVE_EVENTS==[dict(path=report["loaded_library"]["sealed_path"],phase="native")]
+  assert report["library_load_attempts"]==report["new_library_loads"]==report["admitted_library_loads"]==1
+  report["actual_subject_library_loads"]=report["new_library_loads"]
+  report["subject_export_calls"]=len(rows)
+  loader.AUDIT_PHASE="graph-verification";builder.verify(graph)
+  assert graph_path.read_bytes()==graph_raw
   assert identity(report["graph_library"]["path"])==report["graph_library"]
-  assert identity(graph_path)==report["graph_report"]
   for name,row in report["source_inputs"].items():assert identity(ROOT/name)==row
   report["journal"]=identity(output/"journal.jsonl")
+  report["loader_contract"]="original-memfd-sealed-full-text-v1"
   report["status"]="PASS";return report
  except BaseException as error:
   report.update(status="FAIL",error=repr(error),traceback=traceback.format_exc());raise
  finally:
+  if loader is not None:loader.AUDIT_PHASE="finalize"
   report["calls"]=len(rows);write_json(output/"report.json",report)
 def replay(report_path,output):
- report_path=Path(report_path).resolve();saved=json.loads(report_path.read_bytes())
- assert saved["schema"]==SCHEMA and saved["status"]=="PASS"
+ report_path=Path(report_path).resolve()
  output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
- for name,row in saved["source_inputs"].items():assert identity(ROOT/name)==row
- assert identity(saved["graph_report"]["path"])==saved["graph_report"]
- assert identity(saved["graph_library"]["path"])==saved["graph_library"]
- assert identity(saved["journal"]["path"])==saved["journal"]
- rows=[json.loads(line) for line in Path(saved["journal"]["path"]).read_text().splitlines()]
- assert len(rows)==saved["calls"]==saved["subject_export_calls"]
- assert [r["index"] for r in rows]==list(range(len(rows)))
- store=Blobs(Path(saved["output"])/"blobs")
- result=verify_journal(store,rows)
- assert result==saved["journal_verification"]
- assert saved_controls(store,rows)==saved["saved_observation_controls"]
- for row in saved["linux_reference"]["rows"]:
-  if row["expected"] is not None:assert row["result"]==row["expected"]
- report=dict(schema=SCHEMA+".saved",status="PASS",original_report=identity(report_path),
-  replayed_calls=len(rows),journal_verification=result,
-  new_hia_compilers=0,new_native_gate_calls=0,new_subject_library_loads=0,new_subject_calls=0,
-  new_linux_reference_calls=0,new_guests=0,full_linux_acceptance="HOLD")
- write_json(output/"report.json",report);return report
+ result=dict(schema=SCHEMA+".saved",status="RUNNING",
+  new_hia_compilers=0,new_native_gate_calls=0,new_subject_library_loads=0,
+  new_subject_calls=0,new_linux_reference_calls=0,new_guests=0,full_linux_acceptance="HOLD")
+ loader=None
+ try:
+  saved=json.loads(report_path.read_bytes())
+  assert saved["schema"]==SCHEMA and saved["status"]=="PASS"
+  assert saved["loader_contract"]=="original-memfd-sealed-full-text-v1"
+  for name,row in saved["source_inputs"].items():assert identity(ROOT/name)==row
+  assert identity(saved["graph_report"]["path"])==saved["graph_report"]
+  assert identity(saved["graph_library"]["path"])==saved["graph_library"]
+  assert identity(saved["journal"]["path"])==saved["journal"]
+  assert saved["linux_reference_before_frozen_loader"] is True
+  loader=original_loader();assert not loader.NATIVE_EVENTS
+  assert identity(ROOT/LOADER_REL)==saved["original_loader"]
+  loader.AUDIT_PHASE="graph-verification"
+  import ext2_typed_fd_flags_v1_build_support as builder
+  graph=json.loads(Path(saved["graph_report"]["path"]).read_bytes());builder.verify(graph)
+  exports=graph_exports(graph,builder);assert exports==saved["declared_export_names"]
+  native_output=Path(saved["output"]).resolve()
+  for name,row in saved["loaded_artifacts"].items():
+   assert name in ("loaded-library.json","loaded-text.bin","loaded-text-after.bin")
+   assert identity(native_output/name)==row
+  assert set(saved["loaded_artifacts"])=={"loaded-library.json","loaded-text.bin","loaded-text-after.bin"}
+  loaded=loader.loaded_file_binding(graph,native_output)
+  assert loaded==saved["loaded_library"]
+  library_bytes=Path(saved["graph_library"]["path"]).read_bytes()
+  executable_binding=executable_identity(library_bytes,loader.elf_text(library_bytes)[1])
+  assert executable_binding==saved["executable_binding"]
+  assert saved["native_library_events"]==[dict(path=loaded["sealed_path"],phase="native")]
+  assert saved["library_load_attempts"]==saved["new_library_loads"]==saved["admitted_library_loads"]==saved["actual_subject_library_loads"]==1
+  loader.AUDIT_PHASE="saved-replay"
+  rows=[json.loads(line) for line in Path(saved["journal"]["path"]).read_text().splitlines()]
+  assert len(rows)==saved["calls"]==saved["subject_export_calls"]
+  store=Blobs(native_output/"blobs")
+  checked=verify_journal(store,rows,executable_binding)
+  assert checked==saved["journal_verification"]
+  assert saved_controls(store,rows)==saved["saved_observation_controls"]
+  for row in saved["linux_reference"]["rows"]:
+   if row["expected"] is not None:assert row["result"]==row["expected"]
+  assert not loader.NATIVE_EVENTS
+  result.update(status="PASS",original_report=identity(report_path),replayed_calls=len(rows),
+   journal_verification=checked,original_loader=identity(ROOT/LOADER_REL),
+   original_loaded_artifacts=saved["loaded_artifacts"],complete_graph_verified=True,
+   complete_loaded_text_and_files_bound=True,all_eleven_exports_bound=True,
+   exact_case_inputs_and_retained_requests_bound=True)
+  return result
+ except BaseException as error:
+  result.update(status="FAIL",error=repr(error),traceback=traceback.format_exc());raise
+ finally:
+  if loader is not None:loader.AUDIT_PHASE="finalize"
+  write_json(output/"report.json",result)
 def main():
  p=argparse.ArgumentParser(description=__doc__)
  p.add_argument("--graph-report");p.add_argument("--verify-only");p.add_argument("--output",required=True)

@@ -1,0 +1,246 @@
+name: Native HIA kernel runtime candidates v1
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - hia/kernel-runtime-candidates-20261227
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-kernel-runtime-candidates-v1-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  flags:
+    name: Typed FD flags
+    if: github.ref == 'refs/heads/hia/kernel-runtime-candidates-20261227'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      HIA_CANDIDATE_LANE: flags
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            src
+            tests
+            tools
+            arch
+            compatibility
+            docs
+            validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3
+      - name: Restore the committed compiler capsule
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence="$RUNNER_TEMP/native-kernel-runtime-candidates-v1/$HIA_CANDIDATE_LANE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -p "$(dirname "$evidence")"
+          mkdir -m 700 "$evidence"
+          git rev-parse HEAD > "$evidence/checked-out-commit.txt"
+          python3 -I -S -B tools/run_ext2_dir_fd_stat_enumeration_v1_ci.py \
+            --restore-tools --output "$evidence/tools" \
+            2>&1 | tee "$evidence/restore-tools.log"
+      - name: Check the flag source and independent model
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence="$RUNNER_TEMP/native-kernel-runtime-candidates-v1/$HIA_CANDIDATE_LANE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tools/author_ext2_typed_fd_flags_v1.py --check \
+            2>&1 | tee "$evidence/source-check.log"
+          python3 -I -S -B tests/test_ext2_typed_fd_flags_v1_model.py \
+            2>&1 | tee "$evidence/model.log"
+      - name: Build the seven object graph and verify its stack
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence="$RUNNER_TEMP/native-kernel-runtime-candidates-v1/$HIA_CANDIDATE_LANE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tests/ext2_typed_fd_flags_v1_build_support.py \
+            --core-compiler "$evidence/tools/qualified-tools/core/native-compiler-rebuilt-2" \
+            --views-compiler-dir "$evidence/tools/qualified-tools/views" \
+            --disjoint-compiler-dir "$evidence/tools/qualified-tools/disjoint" \
+            --output "$evidence/graph" \
+            2>&1 | tee "$evidence/graph-build.log"
+      - name: Execute retained native descriptor flag calls
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence="$RUNNER_TEMP/native-kernel-runtime-candidates-v1/$HIA_CANDIDATE_LANE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tests/test_ext2_typed_fd_flags_v1_native.py \
+            --graph-report "$evidence/graph/report.json" \
+            --output "$evidence/native" \
+            2>&1 | tee "$evidence/native.log"
+      - name: Replay the saved flag observations in a fresh process
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence="$RUNNER_TEMP/native-kernel-runtime-candidates-v1/$HIA_CANDIDATE_LANE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tests/test_ext2_typed_fd_flags_v1_native.py \
+            --verify-only "$evidence/native/report.json" \
+            --output "$evidence/native-replay" \
+            2>&1 | tee "$evidence/native-replay.log"
+      - name: Preserve complete candidate evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-kernel-candidates-flags-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/native-kernel-runtime-candidates-v1/flags/${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7
+
+  lifecycle:
+    name: Typed FD lifecycle
+    if: github.ref == 'refs/heads/hia/kernel-runtime-candidates-20261227'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      HIA_CANDIDATE_LANE: lifecycle
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            src
+            tests
+            tools
+            arch
+            compatibility
+            docs
+            validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3
+      - name: Restore the committed compiler capsule
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence="$RUNNER_TEMP/native-kernel-runtime-candidates-v1/$HIA_CANDIDATE_LANE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -p "$(dirname "$evidence")"
+          mkdir -m 700 "$evidence"
+          git rev-parse HEAD > "$evidence/checked-out-commit.txt"
+          python3 -I -S -B tools/run_ext2_dir_fd_stat_enumeration_v1_ci.py \
+            --restore-tools --output "$evidence/tools" \
+            2>&1 | tee "$evidence/restore-tools.log"
+      - name: Check the typed lifecycle source
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence="$RUNNER_TEMP/native-kernel-runtime-candidates-v1/$HIA_CANDIDATE_LANE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tools/author_ext2_typed_fd_lifecycle_v1.py --check \
+            2>&1 | tee "$evidence/source-check.log"
+          python3 -I -S -B tests/test_ext2_typed_fd_lifecycle_v1_contracts.py --help \
+            2>&1 | tee "$evidence/contracts-cli.log"
+      - name: Build the eight object graph and verify its stack
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence="$RUNNER_TEMP/native-kernel-runtime-candidates-v1/$HIA_CANDIDATE_LANE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tests/ext2_typed_fd_lifecycle_v1_build_support.py \
+            --core-compiler "$evidence/tools/qualified-tools/core/native-compiler-rebuilt-2" \
+            --views-compiler-dir "$evidence/tools/qualified-tools/views" \
+            --disjoint-compiler-dir "$evidence/tools/qualified-tools/disjoint" \
+            --output "$evidence/graph" \
+            2>&1 | tee "$evidence/graph-build.log"
+      - name: Execute independent retained typed lifecycle contracts
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence="$RUNNER_TEMP/native-kernel-runtime-candidates-v1/$HIA_CANDIDATE_LANE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tests/test_ext2_typed_fd_lifecycle_v1_contracts.py \
+            --graph-report "$evidence/graph/report.json" \
+            --output "$evidence/contracts" \
+            2>&1 | tee "$evidence/contracts.log"
+      - name: Preserve complete candidate evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-kernel-candidates-lifecycle-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/native-kernel-runtime-candidates-v1/lifecycle/${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7
+
+  bitmap:
+    name: Linux bitmap and contiguous PMM
+    if: github.ref == 'refs/heads/hia/kernel-runtime-candidates-20261227'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      HIA_CANDIDATE_LANE: bitmap
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            src
+            tests
+            tools
+            arch
+            compatibility
+            docs
+            validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3
+      - name: Restore the committed compiler capsule
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence="$RUNNER_TEMP/native-kernel-runtime-candidates-v1/$HIA_CANDIDATE_LANE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -p "$(dirname "$evidence")"
+          mkdir -m 700 "$evidence"
+          git rev-parse HEAD > "$evidence/checked-out-commit.txt"
+          python3 -I -S -B tools/run_ext2_dir_fd_stat_enumeration_v1_ci.py \
+            --restore-tools --output "$evidence/tools" \
+            2>&1 | tee "$evidence/restore-tools.log"
+      - name: Emit and check the bitmap donor and PMM borrower
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence="$RUNNER_TEMP/native-kernel-runtime-candidates-v1/$HIA_CANDIDATE_LANE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tools/author_linux_bitmap_zero_area_v1.py \
+            2>&1 | tee "$evidence/generation.log"
+          python3 -I -S -B tools/author_linux_bitmap_zero_area_v1.py --check \
+            2>&1 | tee "$evidence/source-check.log"
+          mkdir -p "$evidence/generated/src" "$evidence/generated/compatibility" "$evidence/generated/tests"
+          cp src/linux_bitmap_zero_area_v1.hepta src/pmm_contiguous_linux_bitmap_v2.hepta \
+            "$evidence/generated/src/"
+          cp compatibility/native-linux-bitmap-zero-area-v1-abi.json \
+            compatibility/pmm-contiguous-linux-bitmap-v2-abi.json \
+            "$evidence/generated/compatibility/"
+          cp tests/pmm_contiguous_linux_bitmap_v2_native_support.py "$evidence/generated/tests/"
+          python3 -I -S -B tests/test_linux_bitmap_zero_area_v1_models.py \
+            2>&1 | tee "$evidence/model.log"
+      - name: Compile and execute the bitmap and PMM native campaigns
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence="$RUNNER_TEMP/native-kernel-runtime-candidates-v1/$HIA_CANDIDATE_LANE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tests/test_linux_bitmap_zero_area_v1_native.py \
+            --core-compiler "$evidence/tools/qualified-tools/core/native-compiler-rebuilt-2" \
+            --compiler-directory "$evidence/tools/qualified-tools/disjoint" \
+            --output "$evidence/native" \
+            2>&1 | tee "$evidence/native.log"
+      - name: Replay the saved bitmap and PMM observations in a fresh process
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence="$RUNNER_TEMP/native-kernel-runtime-candidates-v1/$HIA_CANDIDATE_LANE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tests/test_linux_bitmap_zero_area_v1_native.py \
+            --verify-saved "$evidence/native" \
+            2>&1 | tee "$evidence/native-replay.log"
+      - name: Preserve complete candidate evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-kernel-candidates-bitmap-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/native-kernel-runtime-candidates-v1/bitmap/${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7
+

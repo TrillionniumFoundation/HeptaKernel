@@ -1,0 +1,40 @@
+{
+  "schema": "heptakernel.linux-zero-area-source-lock.v1",
+  "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "repository": "https://github.com/gregkh/linux",
+  "license": "GPL-2.0",
+  "definitions": [
+    {
+      "upstream_path": "lib/bitmap.c",
+      "first_line": 415,
+      "last_line": 456,
+      "file_git_blob": "ed685127a1073b175f8a15352b59749b790dd8d4",
+      "text": "/**\n * bitmap_find_next_zero_area_off - find a contiguous aligned zero area\n * @map: The address to base the search on\n * @size: The bitmap size in bits\n * @start: The bitnumber to start searching at\n * @nr: The number of zeroed bits we're looking for\n * @align_mask: Alignment mask for zero area\n * @align_offset: Alignment offset for zero area.\n *\n * The @align_mask should be one less than a power of 2; the effect is that\n * the bit offset of all zero areas this function finds plus @align_offset\n * is multiple of that power of 2.\n *\n * Return: The bit offset of the found area or a value greater than or equal\n * to @size if no area is found.\n */\nunsigned long bitmap_find_next_zero_area_off(unsigned long *map,\n\t\t\t\t\t     unsigned long size,\n\t\t\t\t\t     unsigned long start,\n\t\t\t\t\t     unsigned int nr,\n\t\t\t\t\t     unsigned long align_mask,\n\t\t\t\t\t     unsigned long align_offset)\n{\n\tunsigned long end, i, off;\n\n\tfor_each_clear_bit_from(start, map, size) {\n\t\tstart = __ALIGN_MASK(start + align_offset, align_mask) - align_offset;\n\t\tend = start + nr;\n\t\tif (end > size)\n\t\t\tbreak;\n\n\t\toff = round_down(start, BITS_PER_LONG);\n\t\ti = find_last_bit(map + start / BITS_PER_LONG, end - off) + off;\n\t\tif (i >= end || i < start)\n\t\t\treturn start;\n\n\t\tstart = i;\n\t}\n\n\treturn size;\n}\nEXPORT_SYMBOL(bitmap_find_next_zero_area_off);\n",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/lib/bitmap.c"
+    },
+    {
+      "upstream_path": "include/linux/find.h",
+      "first_line": 610,
+      "last_line": 612,
+      "file_git_blob": "a129f8205fb6c6698db29195b841f353462b73d3",
+      "text": "/* same as for_each_clear_bit() but use bit as value to start with */\n#define for_each_clear_bit_from(bit, addr, size) \\\n\tfor (; (bit) = find_next_zero_bit((addr), (size), (bit)), (bit) < (size); (bit)++)\n",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/linux/find.h"
+    },
+    {
+      "upstream_path": "include/linux/find.h",
+      "first_line": 395,
+      "last_line": 414,
+      "file_git_blob": "a129f8205fb6c6698db29195b841f353462b73d3",
+      "text": "#ifndef find_last_bit\n/**\n * find_last_bit - find the last set bit in a memory region\n * @addr: The address to start the search at\n * @size: The number of bits to search\n *\n * Returns the bit number of the last set bit, or size.\n */\nstatic __always_inline\nunsigned long find_last_bit(const unsigned long *addr, unsigned long size)\n{\n\tif (small_const_nbits(size)) {\n\t\tunsigned long val = *addr & GENMASK(size - 1, 0);\n\n\t\treturn val ? __fls(val) : size;\n\t}\n\n\treturn _find_last_bit(addr, size);\n}\n#endif\n",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/linux/find.h"
+    },
+    {
+      "upstream_path": "include/vdso/align.h",
+      "first_line": 1,
+      "last_line": 15,
+      "file_git_blob": "02dd8626b5c5aa59d2ee0b15799b6e9adb343f65",
+      "text": "/* SPDX-License-Identifier: GPL-2.0 */\n#ifndef __VDSO_ALIGN_H\n#define __VDSO_ALIGN_H\n\n#include <vdso/const.h>\n\n/* @a is a power of 2 value */\n#define ALIGN(x, a)\t\t__ALIGN_KERNEL((x), (a))\n#define ALIGN_DOWN(x, a)\t__ALIGN_KERNEL((x) - ((a) - 1), (a))\n#define __ALIGN_MASK(x, mask)\t__ALIGN_KERNEL_MASK((x), (mask))\n#define PTR_ALIGN(p, a)\t\t((typeof(p))ALIGN((unsigned long)(p), (a)))\n#define PTR_ALIGN_DOWN(p, a)\t((typeof(p))ALIGN_DOWN((unsigned long)(p), (a)))\n#define IS_ALIGNED(x, a)\t\t(((x) & ((typeof(x))(a) - 1)) == 0)\n\n#endif\t/* __VDSO_ALIGN_H */\n",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/vdso/align.h"
+    }
+  ]
+}
