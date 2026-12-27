@@ -2595,6 +2595,10 @@ def checked_symbols(build):
             and report.get("file_operations", {}).get("profile") == "msg_info"):
         # Avoid crossing a TCG budget refill during the register probe.
         symbols["_register_shift"] = 3
+    if ("fault_gate" in report and "direct_target" not in report.get("trap_stubs", {})
+            and report.get("file_operations", {}).get("profile") == "msg_key"):
+        # Preserve the callback boundary over a Q35 instruction budget refill.
+        symbols["_trace_one_instruction"] = ("getpid-exit",)
     return kernel, report, symbols
 
 
