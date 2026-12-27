@@ -251,25 +251,26 @@ def verify(capture, name, board, kernel, task, disk_hash):
 
     reads = [f'xp /{n}gx {a:#x}' for a, n in AREAS]
     terminal = ['stop', 'info registers', 'query-status']+reads+['quit']
-    require(command(tx[0]) == 'qmp_capabilities' and len(tx) >= 16 and
-            list(map(command, tx[-14:])) == terminal and tx[-12]['response']['running'] is False and
-            tx[-1]['paused_epoch'] and all(t['paused_epoch'] == tx[-1]['paused_epoch'] for t in tx[-13:]),
+    span = len(terminal)
+    require(len(tx) >= span+2 and command(tx[0]) == 'qmp_capabilities' and
+            list(map(command, tx[-span:])) == terminal and tx[2-span]['response']['running'] is False and
+            tx[-1]['paused_epoch'] and all(t['paused_epoch'] == tx[-1]['paused_epoch'] for t in tx[1-span:]),
             'terminal QMP sequence')
     i = 1
-    while i < len(tx)-14:
+    while i < len(tx)-span:
         require(command(tx[i]) == reads[0] and tx[i]['paused_epoch'] is None, 'poll')
         poll = physical_words(reads[0], tx[i]['response'])
         i += 1
         visible = bool(poll[15]) or poll[2] == 16
-        if i == len(tx)-14:
+        if i == len(tx)-span:
             require(visible, 'terminal transition')
         elif visible:
             require(list(map(command, tx[i:i+3])) == ['stop', 'info registers', 'cont'] and
                     'HLT=1' not in tx[i+1]['response'], 'premature terminal transition')
             i += 3
-    require(i == len(tx)-14, 'poll boundary')
-    areas = [physical_words(cmd, t['response']) for cmd, t in zip(reads, tx[-11:-1], strict=True)]
-    regs, trace, variant = tx[-13]['response'], capture['interrupts.log'], task
+    require(i == len(tx)-span, 'poll boundary')
+    areas = [physical_words(cmd, t['response']) for cmd, t in zip(reads, tx[3-span:-1], strict=True)]
+    regs, trace, variant = tx[1-span]['response'], capture['interrupts.log'], task
     observed = snapshot(areas, regs, trace, variant)
     rejected = 0
     changes = [(0, 27), (1, 1), (2, 4), (2, 30), (3, 0), (4, 18), (4, 38), (4, 40),
