@@ -351,13 +351,17 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
           snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, compact_fetch=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False,
-          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None, frametail_compiler=None, faultgate_compiler=None, direct_traps=False, captureview_compiler=None, native_callback=False, bootroot_compiler=None, start32_compiler=None, trapbank_compiler=None, bootdata_compiler=None, native_constructors=False, kernel_link=False, native_entry_compilers=None, bootview_compiler=None, block12_compiler=None, block_pmm=False, block14_compiler=None, block_memory=False, block_elf=False, snapshot_start=False, block_pages=False, snapshot_direct=False, snapshot_copy=False, loader_claim=False, short_views_compiler=None, short_file_ops=False, short_user_views_compiler=None, short_select=False, short_io=False, short_vm=False, direct_edges=False, short_vm_views_compiler=None, slot_user_views_compiler=None, slot_views_compiler=None, slot_providers=False, slot_file_ops=False, slot_tlb_compiler=None, slot_vm_views_compiler=None):
+          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None, frametail_compiler=None, faultgate_compiler=None, direct_traps=False, captureview_compiler=None, native_callback=False, bootroot_compiler=None, start32_compiler=None, trapbank_compiler=None, bootdata_compiler=None, native_constructors=False, kernel_link=False, native_entry_compilers=None, source_runtime=False, bootview_compiler=None, block12_compiler=None, block_pmm=False, block14_compiler=None, block_memory=False, block_elf=False, snapshot_start=False, block_pages=False, snapshot_direct=False, snapshot_copy=False, loader_claim=False, short_views_compiler=None, short_file_ops=False, short_user_views_compiler=None, short_select=False, short_io=False, short_vm=False, direct_edges=False, short_vm_views_compiler=None, slot_user_views_compiler=None, slot_views_compiler=None, slot_providers=False, slot_file_ops=False, slot_tlb_compiler=None, slot_vm_views_compiler=None):
     import disk_init_boot_view as view
     bootview = bootview_compiler is not None
     require(not bootview or bootroot_compiler is None, "--bootview-compiler replaces --bootroot-compiler")
     if bootview:
         bootroot_compiler = bootview_compiler
     require(native_entry_compilers is None or kernel_link, "--native-entry-compilers requires --kernel-link")
+    require(type(source_runtime) is bool and (not source_runtime or (
+            native_entry_compilers and anon_compiler and resource_compiler and timer_compiler
+            and short_user_views_compiler and short_vm_views_compiler)),
+            "--source-runtime requires the entry, startup and short user and VM view compilers")
     require(type(kernel_link) is bool and (not kernel_link or (native_constructors and boot_records and boot_arguments)),
             "--kernel-link requires native constructors with boot records and arguments")
     require(type(native_constructors) is bool and (not native_constructors or bootdata_compiler is not None),
@@ -594,7 +598,12 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             compiler or snapshot_compiler or fault_compiler, bootstrap_compiler, anon_compiler,
             resource_compiler, timer_compiler, entries=native_entry_compilers)
         rebuilt = source_owner.compile_all(output, export_writer, source_compilers)
-    base, objects, linker = inputs(output, rebuilt)
+    if source_runtime:
+        import disk_init_native_predecessors as predecessors
+        base, objects, linker = predecessors.materialize(output, rebuilt, source_compilers,
+                                                          short_user_views_compiler, short_vm_views_compiler)
+    else:
+        base, objects, linker = inputs(output, rebuilt)
     if callback_exit:
         import disk_init_callback_exit as completion
         caller = completion.compose(caller)
@@ -1376,6 +1385,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 native_admission.graph_link.verify(output, report)
                 report["native_sources"] = source_owner.metadata(output, set(source_compilers), report["kernel_link"])
                 source_owner.verify(output, report)
+                if source_runtime:
+                    report["native_predecessors"] = predecessors.metadata(output)
+                    predecessors.verify(output, report)
     if bootdata:
         report["bootdata"] = data_owner.metadata(output, images, symbols)
         require(digest(bootdata_compiler) == data_owner.COMPILER and
@@ -1931,6 +1943,8 @@ if __name__ == "__main__":
     parser.add_argument("--kernel-link", action="store_true", help="link the disk-init ELF64 executable in HIA")
     parser.add_argument("--native-entry-compilers", type=Path,
                         help="rebuild syscall-capture, user-frame and irq-user from source for --kernel-link")
+    parser.add_argument("--source-runtime", action="store_true",
+                        help="build every runtime102 provider from HIA without opening the original archive")
     parser.add_argument("--native-constructors", action="store_true", help="link the six host HIA constructors directly")
     parser.add_argument("--bootdata-compiler", type=Path, help="compile the kernel data layout as a native HIA object")
     parser.add_argument("--trapbank-compiler", type=Path, help="link all 256 HIA exception vectors as a separate object")
@@ -1983,7 +1997,7 @@ if __name__ == "__main__":
                            image_compiler=args.image_compiler, early_compiler=args.early_compiler,
                            pipeline_compiler=args.pipeline_compiler, bootflow_compiler=args.bootflow_compiler,
                            bootvector_compiler=args.bootvector_compiler, framevector_compiler=args.framevector_compiler,
-                           boottail_compiler=args.boottail_compiler, bootroot_compiler=args.bootroot_compiler, bootview_compiler=args.bootview_compiler, start32_compiler=args.start32_compiler, trapbank_compiler=args.trapbank_compiler, bootdata_compiler=args.bootdata_compiler, native_constructors=args.native_constructors, kernel_link=args.kernel_link, native_entry_compilers=args.native_entry_compilers,
+                           boottail_compiler=args.boottail_compiler, bootroot_compiler=args.bootroot_compiler, bootview_compiler=args.bootview_compiler, start32_compiler=args.start32_compiler, trapbank_compiler=args.trapbank_compiler, bootdata_compiler=args.bootdata_compiler, native_constructors=args.native_constructors, kernel_link=args.kernel_link, native_entry_compilers=args.native_entry_compilers, source_runtime=args.source_runtime,
                            bootpair_compiler=args.bootpair_compiler,
                            framepair_compiler=args.framepair_compiler, direct_frame=args.direct_frame,
                            frametail_compiler=args.frametail_compiler, captureview_compiler=args.captureview_compiler, native_callback=args.native_callback,
