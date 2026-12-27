@@ -2289,6 +2289,8 @@ def checked_symbols(build):
     source_owner.verify(build, report)
     import disk_init_native_predecessors as predecessors
     predecessors.verify(build, report)
+    import disk_init_native_transport as native_transport
+    native_transport.verify(build, report)
     constructors = (build / "trap-directory.bin").is_file()
     require(constructors == ("native_constructors" in report) and (not constructors or bootdata),
             "constructor mode or data layout differs")

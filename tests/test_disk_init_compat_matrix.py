@@ -263,6 +263,8 @@ def verify(build):
     source_owner.verify(image, link)
     import disk_init_native_predecessors as predecessors
     predecessors.verify(image, link)
+    import disk_init_native_transport as native_transport
+    native_transport.verify(image, link)
     if "native_constructors" in link:
         import disk_init_native_constructors as native_host
         require("bootdata" in link and not (image / "trap-labels.inc").exists()

@@ -578,7 +578,11 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if frame_bridge is not None:
         replacement = frame_bridge.read_bytes()
         require(boot.sha(replacement) == frame_sha256, "frame object differs from supplied SHA-256")
-    require(digest(PARENT) == PARENT_SHA, "unexpected assembly parent")
+    if source_runtime:
+        require(bootdata and start32 and trapbank and bootroot and native_callback and direct_traps and haltstop,
+                "source runtime requires HIA entry, data, vectors, callback and terminal")
+    else:
+        require(digest(PARENT) == PARENT_SHA, "unexpected assembly parent")
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     admitter = None
@@ -590,7 +594,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         import disk_init_elf_export as exports
         export_writer = exports.compile_writer(output, bootstrap_compiler)
     source = output / ("runtime.hepta" if bootdata else "runtime.S")
-    caller = caller_source() if observe else PARENT.read_text()
+    # The original profiles still compose and check their assembly caller.
+    # Source builds verify the populated HIA objects against the final images.
+    if not source_runtime:
+        caller = caller_source() if observe else PARENT.read_text()
     rebuilt = None
     if kernel_link:
         import disk_init_native_sources as source_owner
@@ -606,11 +613,13 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         base, objects, linker = inputs(output, rebuilt)
     if callback_exit:
         import disk_init_callback_exit as completion
-        caller = completion.compose(caller)
+        if not source_runtime:
+            caller = completion.compose(caller)
         callback_object, callback_graph = completion.compile_owner(output, callback_compiler, core_compiler, objects, admitter=admitter)
     if framecall:
         import disk_init_callback_frame as delivery
-        caller = delivery.compose(caller)
+        if not source_runtime:
+            caller = delivery.compose(caller)
         frame_object = delivery.compile_owner(output, framecall_compiler, callback_object, observe=frame_observe,
                                               ingress_compiler=ingress_compiler, framevector_compiler=framevector_compiler,
                                               framepair_compiler=framepair_compiler, direct=direct_frame,
@@ -619,7 +628,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     descriptor_part = None
     if descriptor:
         import disk_init_descriptor_activate as tables
-        caller = tables.compose(caller)
+        if not source_runtime:
+            caller = tables.compose(caller)
         descriptor_part = tables.compile_descriptor(output, descriptor_compiler, objects)
     if short_vm:
         import disk_init_short_vm as vm_short
@@ -631,19 +641,22 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             vm_short.providers(output, objects, short_views_compiler, core_compiler, direct_edges=direct_edges, admitter=admitter)
     if coordinated:
         import disk_init_memory_paging as memory
-        caller = memory.compose(caller)
+        if not source_runtime:
+            caller = memory.compose(caller)
         coordinator, graph = memory.compile_coordinator(output, memory_compiler, core_compiler, objects, base, short_vm=short_vm, direct_edges=direct_edges, admitter=admitter)
     if activation:
         import disk_init_device_activate as device
-        caller = device.compose(caller)
+        if not source_runtime:
+            caller = device.compose(caller)
         activation_object, activated = device.compile_activation(output, activation_compiler, objects[95])
     if resources:
         import disk_init_boot_resources as resource
-        if resource_phase:
-            phase = transport(1) if observe else "    PHASE 2"
-            require(caller.count(phase) == 1, "lost phase publication")
-            caller = caller.replace(phase, "boot_resources_owns_phase:")
-        caller = resource.compose(caller)
+        if not source_runtime:
+            if resource_phase:
+                phase = transport(1) if observe else "    PHASE 2"
+                require(caller.count(phase) == 1, "lost phase publication")
+                caller = caller.replace(phase, "boot_resources_owns_phase:")
+            caller = resource.compose(caller)
         resource_object, startup = resource.compile_resources(output, resource_compiler, core_compiler,
                                                                objects, base, resource_phase=resource_phase, short_vm=short_vm, direct_edges=direct_edges,
                                                                compact_memory_compiler=compact_memory_compiler,
@@ -656,23 +669,28 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             pmm_pins = pmm.pins(block_pmm)
     if fault_capture:
         import disk_init_fault_capture as trap
-        caller = trap.compose(caller)
+        if not source_runtime:
+            caller = trap.compose(caller)
         fault_object = trap.compile_owner(output, fault_compiler, objects, writer=export_writer)
     if timer_handoff:
         import disk_init_timer_handoff as timer
-        caller = timer.compose(caller, observe, fixed=timer_roots)
+        if not source_runtime:
+            caller = timer.compose(caller, observe, fixed=timer_roots)
         timer_object = timer.compile_timer(output, timer_compiler, fixed=timer_roots)
     if launch:
         import disk_init_launch as setup
-        caller = setup.compose(caller)
+        if not source_runtime:
+            caller = setup.compose(caller)
         timer_object = setup.compile_owner(output, launch_compiler, timer_object)
     if snapshot:
         import disk_init_snapshot_import as reader
-        caller = reader.compose(caller)
+        if not source_runtime:
+            caller = reader.compose(caller)
         snapshot_object, reader_info = reader.compile_snapshot(output, snapshot_compiler, objects, views=snapcall, writer=export_writer)
     if snapcall:
         import disk_init_resource_snapshot as io
-        caller = io.compose(caller)
+        if not source_runtime:
+            caller = io.compose(caller)
         resource_object, startup = io.compile_owner(output, snapcall_compiler, objects, resource_object,
                                                     startup, snapshot_object, phase=resource_phase)
         if snapshot_start:
@@ -698,7 +716,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             startup["snapshot_sha256"] = reader_info["object_sha256"]
     if anon_stack:
         import disk_init_anon_stack as anon
-        caller = anon.compose(caller, context=anon_context)
+        if not source_runtime:
+            caller = anon.compose(caller, context=anon_context)
         if short_vm_frame:
             import disk_init_short_vm_frame as vm_parent
             vm_parent.provider(output, objects, short_vm_views_compiler)
@@ -727,7 +746,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 parser_digest = block_deep.OBJECTS["parser"]
     if capture_admit:
         import disk_init_capture_admit as capture
-        caller = capture.compose(caller)
+        if not source_runtime:
+            caller = capture.compose(caller)
         capture_object, admission, capture_info = capture.compile_capture(
             output, capture_compiler, core_compiler, objects, base,
             compact12_compiler=compact12_compiler if block_memory else None,
@@ -736,7 +756,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             import disk_init_block_memory as boot_memory
     if exec_result:
         import disk_init_exec_result as execute
-        caller = execute.compose(caller)
+        if not source_runtime:
+            caller = execute.compose(caller)
         exec_object, exec_graph, exec_info = execute.compile_exec(
             output, exec_compiler, core_compiler, objects, base, admitter=admitter)
     if import_exec:
@@ -753,20 +774,24 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     stop_info = None
     if stop_outcome:
         import disk_init_stop_outcome as stop
-        caller = stop.compose(caller)
+        if not source_runtime:
+            caller = stop.compose(caller)
         stop_info = stop.compile_stop(output, stop_compiler, objects)
     if faultcall:
         import disk_init_fault_stop as nested
-        caller = nested.compose(caller)
+        if not source_runtime:
+            caller = nested.compose(caller)
         require(stop_info["object_sha256"] == nested.owner.PREVIOUS, "tagged stop predecessor changed")
         objects[91] = nested.owner.compile_owner(output, nested_compiler, vector=stopvector, halt=haltstop, gate=faultgate)
     if loader_context:
         import disk_init_loader_context as loader
-        caller = loader.compose(caller)
+        if not source_runtime:
+            caller = loader.compose(caller)
         loader_object, loader_info = loader.compile_loader(output, loader_compiler, objects, views=pages_loader, writer=export_writer)
     if pages_loader:
         import disk_init_pages_loader as pages
-        caller = pages.compose(caller)
+        if not source_runtime:
+            caller = pages.compose(caller)
         pages_object, pages_info = pages.compile_owner(output, pages_compiler, objects, loader_object)
         if loader_claim:
             import disk_init_loader_claim as claim_check
@@ -781,12 +806,14 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 objects[index] = path
             pages_info.update(pages_sha256=page_group.pins()[0], block14_pages=page_group.evidence())
     if import_exec:
-        caller = importer.compose(caller, initialize=import_request)
+        if not source_runtime:
+            caller = importer.compose(caller, initialize=import_request)
     if imagecall:
         import disk_init_image_prepare as prepare
-        caller = prepare.compose(caller)
+        if not source_runtime:
+            caller = prepare.compose(caller)
         image_object = prepare.compile_owner(output, image_compiler, exec_object, pages_object)
-    if frame_observe:
+    if frame_observe and not source_runtime:
         caller = delivery.observe_frame(caller)
         if ingress:
             caller = delivery.ingress_frame(caller)
@@ -801,49 +828,60 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                         caller = delivery.terminal_frame(caller)
     if prepared:
         import disk_init_prepare_user as ready
-        caller = ready.compose(caller)
+        if not source_runtime:
+            caller = ready.compose(caller)
         ready_object = ready.compile_owner(output, ready_compiler, anon_object, timer_object)
     if descriptor_admit:
         import disk_init_descriptor_admit as early
-        caller = early.compose(caller)
+        if not source_runtime:
+            caller = early.compose(caller)
         admit_object = early.compile_owner(output, admit_compiler, descriptor_part[0], capture_object)
     if earlycall:
         import disk_init_early_start as initial
-        caller = initial.compose(caller)
+        if not source_runtime:
+            caller = initial.compose(caller)
         early_object = initial.compile_owner(output, early_compiler, admit_object, resource_object,
                                              initialized=early_records)
         early_pins = initial.pins(early_records)
         if early_records:
             import disk_init_early_records as live
-            caller = live.compose(caller)
+            if not source_runtime:
+                caller = live.compose(caller)
     if pipeline:
         import disk_init_pipeline as sequence
-        caller = sequence.compose(caller)
+        if not source_runtime:
+            caller = sequence.compose(caller)
         pipeline_object = sequence.compile_owner(output, pipeline_compiler, early_object, image_object,
                                                  initialized=early_records)
     if entrycall:
         import disk_init_user_entry as entry
-        caller = entry.compose(caller)
+        if not source_runtime:
+            caller = entry.compose(caller)
         entry_object = entry.compile_owner(output, entry_compiler, ready_object, objects[35])
     if bootflow:
         import disk_init_bootflow as flow
-        caller = flow.compose(caller)
+        if not source_runtime:
+            caller = flow.compose(caller)
         flow_object = flow.compile_owner(output, flow_compiler, early_object, image_object, entry_object,
                                          initialized=early_records, vector=bootvector, pair=bootpair, tail=boottail, root=bootroot, resident=bootview)
         flow_hash = flow.pins(early_records, vector=bootvector, pair=bootpair, tail=boottail, root=bootroot, resident=bootview)[0]
     if bootstrap:
         import disk_init_boot_tables as initial_tables
         initial_tables.materialize(output, bootstrap_compiler, native=native_constructors)
-        caller = initial_tables.compose(caller)
+        if not source_runtime:
+            caller = initial_tables.compose(caller)
     if boot_records:
         import disk_init_boot_records as records
-        caller = records.compose(caller)
+        if not source_runtime:
+            caller = records.compose(caller)
     if boot_arguments:
         import disk_init_boot_arguments as arguments
-        caller = arguments.compose(caller, vector=bootvector)
+        if not source_runtime:
+            caller = arguments.compose(caller, vector=bootvector)
     if trap_stubs:
         import disk_init_trap_stubs as legacy_stubs
-        caller = legacy_stubs.compose(caller)
+        if not source_runtime:
+            caller = legacy_stubs.compose(caller)
         if direct_traps:
             import disk_init_trap_direct as stubs
             generator = stubs.prepare(output, bootstrap_compiler, native=native_constructors)
@@ -853,50 +891,56 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if framevector:
         import disk_init_entry_vectors as vectors
         vectors.materialize(output, bootstrap_compiler, native=native_constructors)
-        caller = vectors.compose(caller)
+        if not source_runtime:
+            caller = vectors.compose(caller)
         if stopvector:
             vectors.materialize(output, bootstrap_compiler, stop=True, native=native_constructors)
-            caller = nested.compose_vector(caller)
-            if bootpair:
-                caller = nested.compose_pair(caller)
-                if haltstop:
-                    import disk_init_stop_transfer as transfer
-                    caller = transfer.compose(caller)
-                    if boottail:
-                        import disk_init_boot_transfer as tails
-                        caller = tails.compose(caller)
-                        if frametail:
-                            import disk_init_frame_transfer as frame_transfer
-                            caller = frame_transfer.compose(caller)
-                            if faultgate:
-                                import disk_init_fault_gate as gate
-                                caller = gate.compose(caller)
-                                if direct_traps:
-                                    caller = stubs.compose(caller)
-                                    if captureview:
-                                        caller = frame_transfer.resident(caller)
-                                        if native_callback:
-                                            import disk_init_native_callback as capture_transport
-                                            caller = capture_transport.compose(caller)
-    if bootroot:
+            if haltstop:
+                import disk_init_stop_transfer as transfer
+            if not source_runtime:
+                caller = nested.compose_vector(caller)
+                if bootpair:
+                    caller = nested.compose_pair(caller)
+                    if haltstop:
+                        caller = transfer.compose(caller)
+                        if boottail:
+                            import disk_init_boot_transfer as tails
+                            caller = tails.compose(caller)
+                            if frametail:
+                                import disk_init_frame_transfer as frame_transfer
+                                caller = frame_transfer.compose(caller)
+                                if faultgate:
+                                    import disk_init_fault_gate as gate
+                                    caller = gate.compose(caller)
+                                    if direct_traps:
+                                        caller = stubs.compose(caller)
+                                        if captureview:
+                                            caller = frame_transfer.resident(caller)
+                                            if native_callback:
+                                                import disk_init_native_callback as capture_transport
+                                                caller = capture_transport.compose(caller)
+    if bootroot and not source_runtime:
         caller = tails.direct_entry(caller)
     architecture = ()
     if start32:
         import disk_init_start32 as entry32
         architecture = (entry32.compile_owner(output, start32_compiler),)
-        caller = entry32.compose(caller)
+        if not source_runtime:
+            caller = entry32.compose(caller)
     vector_objects = ()
     if trapbank:
         import disk_init_trapbank as bank
         vector_objects = (bank.compile_owner(output, trapbank_compiler),)
-        caller = bank.compose(caller)
+        if not source_runtime:
+            caller = bank.compose(caller)
     if bootdata:
         import disk_init_bootdata as data_owner
-        # Retain the previous profile's composition checks as an independent
-        # boundary only. Never write or assemble that text on the native path.
-        require(sha256(caller.encode()).hexdigest() ==
-                "c2d40938344e84f549ab8734367b43af14cbbee8c4227897a65f388dd9110063",
-                "parent data layout changed")
+        if not source_runtime:
+            # Retain the previous profile's composition checks as an independent
+            # boundary only. Never write or assemble that text on the native path.
+            require(sha256(caller.encode()).hexdigest() ==
+                    "c2d40938344e84f549ab8734367b43af14cbbee8c4227897a65f388dd9110063",
+                    "parent data layout changed")
     else:
         source.write_text(caller)
     if frame_bridge is not None:
@@ -1308,7 +1352,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         observer_rows = [r for r in proofs["boot"]["functions"] if r["name"] == SYMBOL]
         require(len(observer_rows) == 1, "observer absent from boot graph")
         summary["boot"]["observer_bytes_including_call"] = observer_rows[0]["bytes"] + 8
-    require(digest(source) == caller_digest and digest(PARENT) == PARENT_SHA, "caller changed")
+    require(digest(source) == caller_digest and (source_runtime or digest(PARENT) == PARENT_SHA), "caller changed")
     report = dict(status="PASS", native_objects=len(objects), external_native_calls=calls,
                   assembly_calls=(31 if observe else 26) - coordinated - activation - 3 * resources
                   - (observe and resource_phase) - (observe and timer_handoff) - (observe and capture_admit)
@@ -1539,9 +1583,11 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 **({"bytes_at_transfer": functions[delivery.contract.SYMBOL]} if frametail else
                    {"bytes_including_call": functions[delivery.contract.SYMBOL] + 8}))
         if frametail:
-            require(not any(row.strip().startswith("call ") for row in caller.splitlines()) and
-                    caller.count("    jmp " + delivery.contract.SYMBOL + "\n") == int(not native_callback) and
-                    proofs["callback"]["dispatch_call_return_bytes"] == 0, "callback transfer inventory differs")
+            require(proofs["callback"]["dispatch_call_return_bytes"] == 0, "callback return edge differs")
+            if not source_runtime:
+                require(not any(row.strip().startswith("call ") for row in caller.splitlines()) and
+                        caller.count("    jmp " + delivery.contract.SYMBOL + "\n") == int(not native_callback),
+                        "callback transfer inventory differs")
             report["callback_transfer"] = proofs["callback"]["dispatch_transport"]
             if native_callback:
                 require(report["callback_transfer"]["return_address_bytes"] == 8 and
@@ -1749,9 +1795,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 entry_sha256=flow.PINS[3], metadata_sha256=boot.sha(view.metadata() if bootview else flow.contract.metadata(bootvector, bootpair, tail=boottail, root=bootroot)),
                 stack_argument_bytes=debt)
         if boottail:
-            require(caller.count("    jmp " + flow.contract.SYMBOL + "\n") == int(not bootroot) and
-                    caller.count("    ljmp $0x18,$" + flow.contract.SYMBOL + "\n") == int(bootroot and not start32),
-                    "boot transfer count changed")
+            if not source_runtime:
+                require(caller.count("    jmp " + flow.contract.SYMBOL + "\n") == int(not bootroot) and
+                        caller.count("    ljmp $0x18,$" + flow.contract.SYMBOL + "\n") == int(bootroot and not start32),
+                        "boot transfer count changed")
             if bootroot:
                 require(proofs["boot"]["assembly_boot_flow"] == "direct-long-entry-v1" and
                         proofs["boot"]["boot_transfer"]["entry"]["selector"] == 24,
@@ -1819,9 +1866,14 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 require(all(vectors.bind_stop(candidate, symbols) == report["stop_vector"]["data_sha256"]
                             for candidate in images), "stop vector words changed")
         if haltstop:
-            assembly = [row.split()[1] for row in caller.splitlines() if row.startswith("    call ")]
+            if source_runtime:
+                require(proofs["boot"]["assembly_instructions"] == 0, "unexpected assembly instructions")
+                assembly = []
+            else:
+                assembly = [row.split()[1] for row in caller.splitlines() if row.startswith("    call ")]
+                require(caller.count("    jmp " + stop.SYMBOL + "\n") == int(not direct_traps),
+                        "stop transfer inventory changed")
             require(len(assembly) == report["assembly_calls"] and
-                    caller.count("    jmp " + stop.SYMBOL + "\n") == int(not direct_traps) and
                     proofs["fault"]["native_halt"] == nested.contract.terminal(symbols),
                     "assembly transfer or terminal inventory changed")
             if direct_traps:
@@ -1864,6 +1916,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             for candidate in images:
                 page_group.bind(output, candidate, symbols, pages_info)
         report["pages_loader"] = dict(pages_info, bytes_including_call=functions[pages.SYMBOL] + 8)
+    if source_runtime:
+        import disk_init_native_transport as native_transport
+        report["native_transport"] = native_transport.metadata(output, report)
     (output / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     return report
 
