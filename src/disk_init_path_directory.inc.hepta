@@ -1,0 +1,43 @@
+  ra_plain:bool = compare.eq(ra_required,ra_directory)
+  ra_path_flag:u64 = const() {"value":2097152}
+  ra_path_bit:u64 = bit.and(ra_flags,ra_path_flag)
+  ra_path_only:bool = compare.eq(ra_path_bit,ra_path_flag)
+  ra_selected:bool = bool.or(ra_plain,ra_path_only)
+
+  ra_local:bool = bool.or(ra_direct,ra_same)
+  ra_relative:bool = bool.or(ra_local,ra_path_only)
+
+  ro_path_mask:u64 = const() {"value":2097152}
+  ro_path_bit:u64 = bit.and(ro_flags,ro_path_mask)
+  ro_tree:bool = compare.eq(ro_path_bit,ro_path_mask)
+  ro_check:bool = bool.and(ro_tree,ro_at)
+  branch ro_check path_at(ro_u,ro_c,ro_flags) root_allocate(ro_u,ro_c,ro_flags,ro_tree)
+block path_at(oa_u:mutbuf,oa_c:mutbuf,oa_f:u64)
+  oa_si:usize = const() {"value":79168}
+  oa_ptr:u64 = call(oa_c,oa_si) {"function":"uc_frame_read_frame"}
+  oa_origin:u64 = const() {"value":6291456}
+  oa_offset:u64 = int.sub.wrap(oa_ptr,oa_origin)
+  oa_pos:usize = int.cast(oa_offset) {"mode":"wrap"}
+  oa_page:u64 = const() {"value":4096}
+  oa_ok:bool = compare.lt(oa_offset,oa_page)
+  oa_fault:u64 = const() {"value":18446744073709551602}
+  branch oa_ok root_component(oa_u,oa_c,oa_f,oa_pos) error(oa_fault)
+block root_component(oc_user:mutbuf,oc_ctx:mutbuf,oc_bits:u64,oc_pos:usize)
+  oa_ch:u8 = buffer.load(oc_user,oc_pos)
+  oa_slash:u8 = const() {"value":47}
+  oa_abs:bool = compare.eq(oa_ch,oa_slash)
+  oa_empty:bool = const() {"value":false}
+  jump tree_base(oc_user,oc_ctx,oc_bits,oa_abs,oa_empty)
+
+  rw_path:u64 = const() {"value":2097152}
+  rw_visible:u64 = const() {"value":196608}
+  rw_kept:u64 = bit.and(rw_flags,rw_visible)
+  rw_status:u64 = bit.or(rw_path,rw_kept)
+  rw_value:u64 = select(rw_tree,rw_status,rw_zero)
+
+  path_masked:u64 = bit.and(path_type,path_flags)
+  path_only:bool = compare.eq(path_masked,path_flags)
+  root_status:u64 = select(path_only,path_type,all_flags)
+
+  path_bit:u64 = bit.and(flags,path)
+  special:bool = compare.eq(path_bit,path)
