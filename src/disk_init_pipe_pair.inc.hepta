@@ -1,0 +1,422 @@
+  branch tfs_hit timerfd_open(tfs_c,tfs_f,tfs_b) pipe_select(tfs_u,tfs_c,tfs_n,tfs_d,tfs_p,tfs_f,tfs_a,tfs_b,tfs_s,tfs_l,tfs_t)
+block pipe_select(pp_u:mutbuf,pp_c:mutbuf,pp_n:u64,pp_d:u64,pp_p:u64,pp_f:u64,pp_a:u64,pp_b:u64,pp_s:bool,pp_l:bool,pp_t:bool)
+  pp_legacy:u64 = const() {"value":22}
+  pp_modern:u64 = const() {"value":293}
+  pp_old:bool = compare.eq(pp_n,pp_legacy)
+  pp_new:bool = compare.eq(pp_n,pp_modern)
+  pp_hit:bool = bool.or(pp_old,pp_new)
+  pp_zero:u64 = const() {"value":0}
+  pp_flags:u64 = select(pp_new,pp_b,pp_zero)
+  branch pp_hit pipe_open(pp_c,pp_flags) stamp_test(pp_u,pp_c,pp_n,pp_d,pp_p,pp_f,pp_a,pp_b,pp_s,pp_l,pp_t)
+block pipe_open(ppc_c:mutbuf,ppc_f:u64)
+  pp_pair:u64 = call(ppc_c,ppc_f) {"function":"pipe_reserve"}
+  ret(pp_pair)
+
+  normal_flags:u64 = select(tmp_anonymous,tmp_status,tmp_memfd)
+  fifo:u64 = const() {"value":4480}
+  pipe:bool = compare.eq(pm,fifo)
+  readonly:u64 = int.sub.wrap(tmp_memfd,readwrite)
+  open_flags:u64 = select(pipe,readonly,normal_flags)
+
+  regular:bool = bool.and(lower,upper)
+  fifo:u64 = const() {"value":4480}
+  stream:bool = compare.eq(actual,fifo)
+  valid:bool = bool.or(regular,stream)
+  branch valid done(actual) bad()
+
+  hidden_links:u8 = select(vl_flag,hl_zero,hl_live)
+  file_mode:u64 = call(vm,vi) {"function":"file_word"}
+  fifo:u64 = const() {"value":4480}
+  pipe_inode:bool = compare.eq(file_mode,fifo)
+  hl_links:u8 = select(pipe_inode,hl_one,hidden_links)
+
+fn pipe_reserve(c:mutbuf,flags:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,flags:u64)
+  clo:u64 = const() {"value":524288}
+  close:u64 = bit.and(flags,clo)
+  marked:bool = compare.eq(close,clo)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  option:u64 = select(marked,one,zero)
+  fifo:u64 = const() {"value":4480}
+  reader:u64 = call(c,option,fifo) {"function":"memfd_create"}
+  bound:u64 = const() {"value":8}
+  allocated:bool = compare.lt(reader,bound)
+  branch allocated pair(c,flags,reader,one) done(reader)
+block pair(pc:mutbuf,pf:u64,pr:u64,po:u64)
+  inode:u64 = call(pc,pr) {"function":"file_fd"}
+  writer_flags:u64 = bit.or(pf,po)
+  at:usize = const() {"value":70112}
+  size:usize = const() {"value":9024}
+  graph:mutbuf = borrow.mut_range(pc,at,size)
+  plan:u64 = call(graph) {"function":"op_allocate"}
+  _ = loan.end(graph)
+  limit:u64 = const() {"value":2048}
+  valid:bool = compare.lt(plan,limit)
+  branch valid publish(pc,pr,pf,inode,writer_flags,plan) done(plan)
+block publish(uc:mutbuf,ur:u64,uf:u64,ui:u64,uw:u64,up:u64)
+  base:usize = const() {"value":70112}
+  bytes:usize = const() {"value":9024}
+  state:mutbuf = borrow.mut_range(uc,base,bytes)
+  result:u32 = call(state,up,uw,ui) {"function":"op_publish"}
+  _ = loan.end(state)
+  writer:u64 = int.cast(result) {"mode":"wrap"}
+  a:u64 = call(uc,ur,uf) {"function":"nb_opened"}
+  b:u64 = call(uc,writer,uf) {"function":"nb_opened"}
+  field:usize = call(ui) {"function":"memfd_position"}
+  marker:u64 = const() {"value":1342177280}
+  tagged:u32 = call(uc,field,marker) {"function":"uc_frame_write_word"}
+  shift:u64 = const() {"value":32}
+  high:u64 = int.shl.checked(b,shift)
+  pair_fd:u64 = bit.or(a,high)
+  ret(pair_fd)
+block done(code:u64)
+  ret(code)
+end
+
+  stream:bool = call(n) {"function":"pipe_call"}
+  signal_fd:bool = call(n) {"function":"signalfd_call"}
+  signal:bool = bool.or(signal_fd,stream)
+
+  pipe_open:bool = call(n) {"function":"pipe_call"}
+  branch pipe_open pipe_entry(u,c,n) counter_test(u,c,n)
+block pipe_entry(pe_u:mutbuf,pe_c:mutbuf,pe_n:u64)
+  pipe_pair:u64 = call(pe_u,pe_c,pe_n) {"function":"pipe_apply"}
+  ret(pipe_pair)
+
+  stream:bool = call(marker) {"function":"pipe_marker"}
+  older:bool = bool.or(conventional,signal)
+  special:bool = bool.or(older,stream)
+
+  is_pipe:bool = call(tag) {"function":"pipe_marker"}
+  branch is_pipe pipe_io(u,c,n,fd,inode,tag) signal_check(u,c,n,fd,inode,tag,accepts,reject)
+block pipe_io(ppo_u:mutbuf,ppo_c:mutbuf,ppo_n:u64,ppo_d:u64,ppo_i:u64,ppo_t:u64)
+  pipe_result:u64 = call(ppo_u,ppo_c,ppo_n,ppo_d,ppo_i,ppo_t) {"function":"pipe_transfer"}
+  ret(pipe_result)
+block signal_check(ss_u:mutbuf,ss_c:mutbuf,ss_n:u64,ss_d:u64,ss_i:u64,ss_t:u64,ss_a:bool,ss_r:bool)
+  signal_kind:bool = call(ss_t) {"function":"signalfd_marker"}
+  branch signal_kind signal_io(ss_u,ss_c,ss_n,ss_d,ss_i) timer_io(ss_u,ss_c,ss_n,ss_d,ss_i,ss_t,ss_a,ss_r)
+
+  stream:bool = call(tag) {"function":"pipe_marker"}
+  branch stream pipe_ready(kc,kd,inode,tag,ke) other_events(kc,inode,ke,counter,epoll,ordinary)
+block pipe_ready(ph_c:mutbuf,ph_d:u64,ph_i:u64,ph_t:u64,ph_e:u64)
+  pipe_mask:u64 = call(ph_c,ph_d,ph_i,ph_t,ph_e) {"function":"pipe_poll"}
+  ret(pipe_mask)
+block other_events(oe_c:mutbuf,oe_i:u64,oe_e:u64,oe_a:bool,oe_b:bool,oe_f:u64)
+  branch oe_a event(oe_c,oe_i,oe_e) other(oe_c,oe_i,oe_e,oe_b,oe_f)
+
+fn event_allocate(u:mutbuf,c:mutbuf,n:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64)
+  result:u64 = call(u,c,n) {"function":"before_xattr"}
+  ret(result)
+end
+fn pipe_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  legacy:u64 = const() {"value":22}
+  modern:u64 = const() {"value":293}
+  a:bool = compare.eq(n,legacy)
+  b:bool = compare.eq(n,modern)
+  selected:bool = bool.or(a,b)
+  ret(selected)
+end
+fn pipe_marker(tag:u64) -> (bool) effects() entry(start)
+block start(tag:u64)
+  base:u64 = const() {"value":1342177280}
+  delta:u64 = int.sub.wrap(tag,base)
+  limit:u64 = const() {"value":33554432}
+  range:bool = compare.lt(delta,limit)
+  mask:u64 = const() {"value":8191}
+  size:u64 = bit.and(tag,mask)
+  page:u64 = const() {"value":4096}
+  valid:bool = compare.le(size,page)
+  ok:bool = bool.and(range,valid)
+  ret(ok)
+end
+fn pipe_apply(u:mutbuf,c:mutbuf,n:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64)
+  rdi:usize = const() {"value":79160}
+  rsi:usize = const() {"value":79168}
+  ptr:u64 = call(c,rdi) {"function":"uc_frame_read_frame"}
+  raw:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  options:u64 = bit.and(raw,low)
+  new:u64 = const() {"value":293}
+  modern:bool = compare.eq(n,new)
+  zero:u64 = const() {"value":0}
+  flags:u64 = select(modern,options,zero)
+  allowed:u64 = const() {"value":542848}
+  subset:u64 = bit.and(flags,allowed)
+  valid:bool = compare.eq(flags,subset)
+  mask:u64 = const() {"value":526336}
+  ordinary:u64 = bit.and(flags,mask)
+  supported:bool = compare.eq(flags,ordinary)
+  branch valid kind(u,c,n,ptr,supported) invalid()
+block kind(ku:mutbuf,kc:mutbuf,kn:u64,kp:u64,ks:bool)
+  branch ks span(ku,kc,kn,kp) unsupported()
+block span(su:mutbuf,sc:mutbuf,sn:u64,sp:u64)
+  base:u64 = const() {"value":6291456}
+  last:u64 = const() {"value":4088}
+  delta:u64 = int.sub.wrap(sp,base)
+  mapped:bool = compare.le(delta,last)
+  at:usize = int.cast(delta) {"mode":"wrap"}
+  branch mapped reserve(su,sc,sn,at) fault()
+block reserve(ru:mutbuf,rc:mutbuf,rn:u64,rp:usize)
+  descriptors:usize = const() {"value":70112}
+  width:usize = const() {"value":32}
+  objects:usize = const() {"value":70496}
+  stride:usize = const() {"value":48}
+  a:u64 = call(rc,descriptors,width) {"function":"pipe_room"}
+  b:u64 = call(rc,objects,stride) {"function":"pipe_room"}
+  none:u64 = const() {"value":0}
+  first:bool = compare.ne(a,none)
+  status:u64 = select(first,a,b)
+  ok:bool = compare.eq(status,none)
+  branch ok open(ru,rc,rn,rp) error(status)
+block open(ou:mutbuf,oc:mutbuf,on:u64,op:usize)
+  result:u64 = call(ou,oc,on) {"function":"event_allocate"}
+  high:u64 = const() {"value":9223372036854775808}
+  success:bool = compare.lt(result,high)
+  branch success publish(ou,op,result) error(result)
+block publish(pu:mutbuf,pp:usize,pair:u64)
+  saved:u32 = call(pu,pp,pair) {"function":"uc_frame_write_word"}
+  done:u64 = const() {"value":0}
+  ret(done)
+block error(code:u64)
+  ret(code)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block unsupported()
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  ret(eopnotsupp)
+end
+fn pipe_room(c:mutbuf,base:usize,width:usize) -> (u64) effects(read,trap) entry(start)
+block start(c:mutbuf,base:usize,width:usize)
+  zero:u64 = const() {"value":0}
+  eight:u64 = const() {"value":8}
+  jump scan(c,base,width,zero,eight)
+block scan(sc:mutbuf,at:usize,step:usize,found:u64,left:u64)
+  word:usize = const() {"value":8}
+  address:usize = int.add.wrap(at,word)
+  value:u64 = call(sc,address) {"function":"uc_frame_read_frame"}
+  generation:u64 = call(sc,at) {"function":"uc_frame_read_frame"}
+  none:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  limit:u64 = const() {"value":18446744073709551615}
+  free:bool = compare.eq(value,none)
+  exhausted:bool = compare.eq(generation,limit)
+  bad:bool = bool.and(free,exhausted)
+  add:u64 = select(free,one,none)
+  total:u64 = int.add.wrap(found,add)
+  ready:bool = compare.eq(total,two)
+  next:usize = int.add.wrap(at,step)
+  remaining:u64 = int.sub.wrap(left,one)
+  last:bool = compare.eq(remaining,none)
+  stop:bool = bool.or(ready,last)
+  emfile:u64 = const() {"value":18446744073709551592}
+  result:u64 = select(ready,none,emfile)
+  branch bad overflow() advance(sc,next,step,total,remaining,stop,result)
+block advance(ac:mutbuf,aa:usize,asize:usize,an:u64,ar:u64,ad:bool,ae:u64)
+  branch ad done(ae) scan(ac,aa,asize,an,ar)
+block overflow()
+  eoverflow:u64 = const() {"value":18446744073709551541}
+  ret(eoverflow)
+block done(status:u64)
+  ret(status)
+end
+fn pipe_mode(c:mutbuf,fd:u64) -> (u64) effects(read,trap) entry(start)
+block start(c:mutbuf,fd:u64)
+  width:u64 = const() {"value":32}
+  start_at:u64 = const() {"value":70128}
+  delta:u64 = int.mul.wrap(fd,width)
+  addr:u64 = int.add.wrap(start_at,delta)
+  at:usize = int.cast(addr) {"mode":"wrap"}
+  mode:u64 = call(c,at) {"function":"uc_frame_read_frame"}
+  ret(mode)
+end
+fn pipe_peers(c:mutbuf,inode:u64) -> (u64) effects(read,trap) entry(start)
+block start(c:mutbuf,inode:u64)
+  first:usize = const() {"value":70504}
+  zero:u64 = const() {"value":0}
+  jump scan(c,inode,first,zero)
+block scan(sc:mutbuf,si:u64,at:usize,live:u64)
+  sixteen:usize = const() {"value":16}
+  mode_at:usize = int.add.wrap(at,sixteen)
+  id:u64 = call(sc,at) {"function":"uc_frame_read_frame"}
+  mode:u64 = call(sc,mode_at) {"function":"uc_frame_read_frame"}
+  same:bool = compare.eq(id,si)
+  both:u64 = bit.or(live,mode)
+  found:u64 = select(same,both,live)
+  stride:usize = const() {"value":48}
+  next:usize = int.add.wrap(at,stride)
+  end_at:usize = const() {"value":70888}
+  more:bool = compare.lt(next,end_at)
+  branch more scan(sc,si,next,found) done(found)
+block done(flags:u64)
+  ret(flags)
+end
+fn pipe_poll(c:mutbuf,fd:u64,inode:u64,tag:u64,events:u64) -> (u64) effects(read,trap) entry(start)
+block start(c:mutbuf,fd:u64,inode:u64,tag:u64,events:u64)
+  mode:u64 = call(c,fd) {"function":"pipe_mode"}
+  live:u64 = call(c,inode) {"function":"pipe_peers"}
+  both:u64 = const() {"value":3}
+  paired:bool = compare.eq(live,both)
+  one:u64 = const() {"value":1}
+  reader:bool = compare.eq(mode,one)
+  zero:u64 = const() {"value":0}
+  mask:u64 = const() {"value":8191}
+  size:u64 = bit.and(tag,mask)
+  page:u64 = const() {"value":4096}
+  data:bool = compare.ne(size,zero)
+  room:bool = compare.lt(size,page)
+  ready:bool = select(reader,data,room)
+  input:u64 = const() {"value":65}
+  output:u64 = const() {"value":260}
+  available:u64 = select(reader,input,output)
+  interest:u64 = bit.and(available,events)
+  selected:u64 = select(ready,interest,zero)
+  hangup:u64 = const() {"value":16}
+  err:u64 = const() {"value":8}
+  failure:u64 = select(reader,hangup,err)
+  status:u64 = select(paired,zero,failure)
+  result:u64 = bit.or(status,selected)
+  ret(result)
+end
+fn pipe_transfer(u:mutbuf,c:mutbuf,n:u64,fd:u64,inode:u64,tag:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64,fd:u64,inode:u64,tag:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  direct:bool = compare.le(n,one)
+  vector:u64 = const() {"value":19}
+  scatter:bool = compare.le(vector,n)
+  requested:u64 = int.add.wrap(n,one)
+  mode:u64 = call(c,fd) {"function":"pipe_mode"}
+  allowed:bool = compare.eq(requested,mode)
+  read:bool = compare.eq(n,zero)
+  branch direct check(u,c,fd,inode,tag,read,allowed) other(scatter)
+block other(vector_io:bool)
+  espipe:u64 = const() {"value":18446744073709551587}
+  no:u64 = const() {"value":18446744073709551521}
+  unavailable:u64 = select(vector_io,no,espipe)
+  ret(unavailable)
+block check(ku:mutbuf,kc:mutbuf,kd:u64,ki:u64,kt:u64,kr:bool,ka:bool)
+  branch ka count(ku,kc,kd,ki,kt,kr) denied()
+block count(cu:mutbuf,cc:mutbuf,cd:u64,ci:u64,ct:u64,cr:bool)
+  rdx:usize = const() {"value":79176}
+  length:u64 = call(cc,rdx) {"function":"uc_frame_read_frame"}
+  nil:u64 = const() {"value":0}
+  empty:bool = compare.eq(length,nil)
+  branch empty done(nil) inspect(cu,cc,cd,ci,ct,cr,length)
+block inspect(iu:mutbuf,ic:mutbuf,id:u64,ii:u64,it:u64,ir:bool,in_len:u64)
+  object:u64 = call(ic,id) {"function":"query_object"}
+  stride:u64 = const() {"value":8}
+  skip:u64 = int.mul.wrap(object,stride)
+  table:u64 = const() {"value":122152}
+  address:u64 = int.add.wrap(table,skip)
+  status_at:usize = int.cast(address) {"mode":"wrap"}
+  flags:u64 = call(ic,status_at) {"function":"uc_frame_read_frame"}
+  nb:u64 = const() {"value":2048}
+  fast:u64 = bit.and(flags,nb)
+  now:bool = compare.eq(fast,nb)
+  eagain:u64 = const() {"value":18446744073709551605}
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  wait:u64 = select(now,eagain,eopnotsupp)
+  peers:u64 = call(ic,ii) {"function":"pipe_peers"}
+  both:u64 = const() {"value":3}
+  paired:bool = compare.eq(peers,both)
+  absent:u64 = const() {"value":0}
+  mask:u64 = const() {"value":8191}
+  used:u64 = bit.and(it,mask)
+  available:bool = compare.ne(used,absent)
+  enough:bool = compare.le(in_len,used)
+  amount:u64 = select(enough,in_len,used)
+  read_rc:u64 = select(paired,wait,absent)
+  page:u64 = const() {"value":4096}
+  free:u64 = int.sub.wrap(page,used)
+  fits:bool = compare.le(in_len,free)
+  bounded:bool = compare.le(in_len,page)
+  valid:bool = bool.and(paired,bounded)
+  writable:bool = bool.and(valid,fits)
+  write_rc:u64 = select(valid,wait,eopnotsupp)
+  proceed:bool = select(ir,available,writable)
+  refusal:u64 = select(ir,read_rc,write_rc)
+  actual:u64 = select(ir,amount,in_len)
+  branch proceed span(iu,ic,ii,it,ir,used,actual) done(refusal)
+block span(su:mutbuf,sc:mutbuf,si:u64,st:u64,sr:bool,ss:u64,sn:u64)
+  rsi:usize = const() {"value":79168}
+  ptr:u64 = call(sc,rsi) {"function":"uc_frame_read_frame"}
+  base:u64 = const() {"value":6291456}
+  capacity:u64 = const() {"value":4096}
+  delta:u64 = int.sub.wrap(ptr,base)
+  last:u64 = int.sub.wrap(capacity,sn)
+  mapped:bool = compare.le(delta,last)
+  pos:usize = int.cast(delta) {"mode":"wrap"}
+  branch mapped transfer(su,sc,si,st,sr,ss,sn,pos) fault()
+block transfer(tu:mutbuf,tc:mutbuf,ti:u64,tt:u64,tr:bool,ts:u64,tn:u64,tp:usize)
+  shift:u64 = const() {"value":13}
+  offset:u64 = int.shr.checked(tt,shift)
+  wrap:u64 = const() {"value":4095}
+  head:u64 = bit.and(offset,wrap)
+  tail:u64 = int.add.wrap(head,ts)
+  begin:u64 = select(tr,head,tail)
+  data:usize = call(ti) {"function":"epoll_storage"}
+  copied:u64 = call(tu,tc,tp,data,begin,tn,tr) {"function":"pipe_copy"}
+  front:u64 = int.add.wrap(head,copied)
+  rotated:u64 = bit.and(front,wrap)
+  new_head:u64 = select(tr,rotated,head)
+  larger:u64 = int.add.wrap(ts,copied)
+  smaller:u64 = int.sub.wrap(ts,copied)
+  new_size:u64 = select(tr,smaller,larger)
+  high:u64 = int.shl.checked(new_head,shift)
+  packed:u64 = bit.or(high,new_size)
+  marker:u64 = const() {"value":1342177280}
+  state:u64 = bit.or(marker,packed)
+  first:u64 = const() {"value":1}
+  left:bool = compare.eq(ti,first)
+  a:usize = const() {"value":119592}
+  b:usize = const() {"value":119600}
+  field:usize = select(left,a,b)
+  saved:u32 = call(tc,field,state) {"function":"uc_frame_write_word"}
+  jump done(copied)
+block done(status:u64)
+  ret(status)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block denied()
+  ebadf:u64 = const() {"value":18446744073709551607}
+  ret(ebadf)
+end
+fn pipe_copy(u:mutbuf,c:mutbuf,pos:usize,slot:usize,begin:u64,count:u64,read:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,pos:usize,slot:usize,begin:u64,count:u64,read:bool)
+  zero:u64 = const() {"value":0}
+  jump loop(u,c,pos,slot,begin,count,read,zero)
+block loop(lu:mutbuf,lc:mutbuf,lp:usize,ls:usize,lb:u64,ln:u64,lr:bool,index:u64)
+  step:usize = int.cast(index) {"mode":"wrap"}
+  user:usize = int.add.wrap(lp,step)
+  position:u64 = int.add.wrap(lb,index)
+  mask:u64 = const() {"value":4095}
+  offset:u64 = bit.and(position,mask)
+  delta:usize = int.cast(offset) {"mode":"wrap"}
+  at:usize = int.add.wrap(ls,delta)
+  branch lr source_pipe(lu,lc,lp,ls,lb,ln,lr,index,user,at) source_user(lu,lc,lp,ls,lb,ln,lr,index,user,at)
+block source_pipe(ru:mutbuf,rc:mutbuf,rp:usize,rs:usize,rb:u64,rn:u64,rr:bool,ri:u64,ra:usize,rd:usize)
+  from_pipe:u8 = buffer.load(rc,rd)
+  _ = buffer.store(ru,ra,from_pipe)
+  jump advance(ru,rc,rp,rs,rb,rn,rr,ri)
+block source_user(wu:mutbuf,wc:mutbuf,wp:usize,ws:usize,wb:u64,wn:u64,wr:bool,wi:u64,wa:usize,wd:usize)
+  from_user:u8 = buffer.load(wu,wa)
+  _ = buffer.store(wc,wd,from_user)
+  jump advance(wu,wc,wp,ws,wb,wn,wr,wi)
+block advance(au:mutbuf,ac:mutbuf,ap:usize,aslot:usize,ab:u64,an:u64,ar:bool,ai:u64)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ai,one)
+  more:bool = compare.lt(next,an)
+  branch more loop(au,ac,ap,aslot,ab,an,ar,next) done(an)
+block done(copied:u64)
+  ret(copied)
+end
