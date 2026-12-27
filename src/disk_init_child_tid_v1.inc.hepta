@@ -1,0 +1,22 @@
+  publish_tid:u64 = const() {"value":4294967297}
+  clear_tid:u64 = const() {"value":4294967298}
+  writing_tid:bool = compare.eq(decision,publish_tid)
+  clearing_tid:bool = compare.eq(decision,clear_tid)
+  update_tid:bool = bool.or(writing_tid,clearing_tid)
+  branch update_tid store_tid(view,writing_tid) other(input,view,system,sys,decision,regular)
+block store_tid(bytes_out:mutbuf,setting:bool)
+  first:usize = const() {"value":0}
+  second:usize = const() {"value":1}
+  third:usize = const() {"value":2}
+  fourth:usize = const() {"value":3}
+  child_id:u8 = const() {"value":2}
+  empty:u8 = const() {"value":0}
+  success:u32 = const() {"value":0}
+  tid_byte:u8 = select(setting,child_id,empty)
+  _ = buffer.store(bytes_out,first,tid_byte)
+  _ = buffer.store(bytes_out,second,empty)
+  _ = buffer.store(bytes_out,third,empty)
+  _ = buffer.store(bytes_out,fourth,empty)
+  ret(success)
+block other(user_frame:mutbuf,dirty:mutbuf,state:mutbuf,num:u64,outcome:u64,fallback:bool)
+  branch fallback bridge(user_frame,dirty,state,num) serviced(outcome)

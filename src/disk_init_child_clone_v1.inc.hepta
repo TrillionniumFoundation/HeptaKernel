@@ -1,0 +1,26 @@
+  child_mask:u64 = const() {"value":19205888}
+  shared_tid:u64 = const() {"value":6291456}
+  has_tid:bool = compare.eq(options,child_mask)
+  tid_address:bool = compare.eq(child_tid,shared_tid)
+  set_clear:bool = bool.and(has_tid,tid_address)
+  without_tls:bool = bool.and(parent_tid_ok,tls_ok)
+  fields:bool = bool.and(set_clear,without_tls)
+  child_profile:bool = bool.and(fields,child_sp_ok)
+  branch supported check(input,child_sp) profile(input,child_sp,child_profile)
+block profile(raw_frame:u64,child_top:u64,permitted:bool)
+  branch permitted child_slot(raw_frame,child_top) invalid(raw_frame)
+block child_slot(try_frame:u64,try_stack:u64)
+  child_tasks:u64 = const() {"value":5052160}
+  vacant:bool = call(child_tasks) {"function":"f50"}
+  branch vacant spawn(try_frame,child_tasks,try_stack) full(try_frame)
+block spawn(parent_frame:u64,shared_table:u64,stack_top:u64)
+  success:u64 = const() {"value":0}
+  initialized:u64 = call(parent_frame,shared_table,stack_top) {"function":"f51"}
+  valid_pair:bool = compare.eq(initialized,success)
+  branch valid_pair register_tid(shared_table) fail()
+block register_tid(active_table:u64)
+  tid_slot:u64 = const() {"value":2264}
+  tid_word:u64 = const() {"value":6291456}
+  publish_child:u64 = const() {"value":4294967297}
+  _ = call(active_table,tid_slot,tid_word) {"function":"store64"}
+  ret(publish_child)
