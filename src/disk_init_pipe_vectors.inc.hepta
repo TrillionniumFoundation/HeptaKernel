@@ -1,0 +1,173 @@
+  offset_op:u64 = int.sub.wrap(n,vector)
+  scatter:bool = compare.le(offset_op,one)
+  op:u64 = select(scatter,offset_op,n)
+  active:bool = bool.or(direct,scatter)
+  requested:u64 = int.add.wrap(op,one)
+  mode:u64 = call(c,fd) {"function":"pipe_mode"}
+  allowed:bool = compare.eq(requested,mode)
+  read:bool = compare.eq(op,zero)
+  branch active check(u,c,fd,inode,tag,read,allowed,scatter) other()
+block other()
+  espipe:u64 = const() {"value":18446744073709551587}
+  ret(espipe)
+block check(ku:mutbuf,kc:mutbuf,kd:u64,ki:u64,kt:u64,kr:bool,ka:bool,kv:bool)
+  branch ka count(ku,kc,kd,ki,kt,kr,kv) denied()
+block count(cu:mutbuf,cc:mutbuf,cd:u64,ci:u64,ct:u64,cr:bool,cv:bool)
+  length:u64 = call(cu,cc,cv) {"function":"pipe_length"}
+  nil:u64 = const() {"value":0}
+  sign:u64 = const() {"value":9223372036854775808}
+  ok:bool = compare.lt(length,sign)
+  nonempty:bool = compare.ne(length,nil)
+  proceed_io:bool = bool.and(ok,nonempty)
+  branch proceed_io inspect(cu,cc,cd,ci,ct,cr,length,cv) done(length)
+block inspect(iu:mutbuf,ic:mutbuf,id:u64,ii:u64,it:u64,ir:bool,in_len:u64,iv:bool)
+
+  branch proceed span(iu,ic,ii,it,ir,used,actual,iv) done(refusal)
+block span(su:mutbuf,sc:mutbuf,si:u64,st:u64,sr:bool,ss:u64,sn:u64,sv:bool)
+
+  usable:bool = bool.or(mapped,sv)
+  branch usable transfer(su,sc,si,st,sr,ss,sn,pos,sv) fault()
+block transfer(tu:mutbuf,tc:mutbuf,ti:u64,tt:u64,tr:bool,ts:u64,tn:u64,tp:usize,tv:bool)
+
+  bytes:u64 = call(tu,tc,tp,data,begin,tn,tr,tv) {"function":"pipe_bytes"}
+  complete:bool = compare.eq(bytes,tn)
+  branch complete advance(tc,ti,ts,tr,bytes,head,shift,wrap) done(bytes)
+block advance(out_c:mutbuf,out_i:u64,out_s:u64,out_r:bool,copied:u64,old_head:u64,bits:u64,bound:u64)
+  front:u64 = int.add.wrap(old_head,copied)
+  rotated:u64 = bit.and(front,bound)
+  new_head:u64 = select(out_r,rotated,old_head)
+  larger:u64 = int.add.wrap(out_s,copied)
+  smaller:u64 = int.sub.wrap(out_s,copied)
+  new_size:u64 = select(out_r,smaller,larger)
+  high:u64 = int.shl.checked(new_head,bits)
+  packed:u64 = bit.or(high,new_size)
+  marker:u64 = const() {"value":1342177280}
+  state:u64 = bit.or(marker,packed)
+  saved:u32 = call(out_c,out_i,state) {"function":"pipe_update"}
+  jump done(copied)
+
+fn pipe_update(c:mutbuf,inode:u64,state:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(c:mutbuf,inode:u64,state:u64)
+  first:u64 = const() {"value":1}
+  left:bool = compare.eq(inode,first)
+  a:usize = const() {"value":119592}
+  b:usize = const() {"value":119600}
+  field:usize = select(left,a,b)
+  saved:u32 = call(c,field,state) {"function":"uc_frame_write_word"}
+  ret(saved)
+end
+fn pipe_length(u:mutbuf,c:mutbuf,vector:bool) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,vector:bool)
+  rdx:usize = const() {"value":79176}
+  count:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  nil:u64 = const() {"value":0}
+  nonempty:bool = compare.ne(count,nil)
+  scan:bool = bool.and(vector,nonempty)
+  bound:u64 = const() {"value":140737488355328}
+  reasonable:bool = compare.lt(count,bound)
+  too_large:u64 = const() {"value":18446744073709551602}
+  direct:u64 = select(reasonable,count,too_large)
+  branch scan span(u,c,count) done(direct)
+block span(su:mutbuf,sc:mutbuf,sn:u64)
+  rsi:usize = const() {"value":79168}
+  ptr:u64 = call(sc,rsi) {"function":"uc_frame_read_frame"}
+  origin:u64 = const() {"value":6291456}
+  max:u64 = const() {"value":1024}
+  page:u64 = const() {"value":4096}
+  entry:u64 = const() {"value":16}
+  offset:u64 = int.sub.wrap(ptr,origin)
+  inside:bool = compare.lt(offset,page)
+  bytes:u64 = int.mul.wrap(sn,entry)
+  space:u64 = int.sub.wrap(page,offset)
+  fits:bool = compare.le(bytes,space)
+  valid:bool = compare.le(sn,max)
+  mapped:bool = bool.and(inside,fits)
+  importable:bool = bool.and(mapped,valid)
+  pos:usize = int.cast(offset) {"mode":"wrap"}
+  einval:u64 = const() {"value":18446744073709551594}
+  efault:u64 = const() {"value":18446744073709551602}
+  code:u64 = select(valid,efault,einval)
+  branch importable descriptors(su,pos,sn) done(code)
+block descriptors(du:mutbuf,dp:usize,dn:u64)
+  total:u64 = call(du,dp,dn) {"function":"advice_import"}
+  ret(total)
+block done(retval:u64)
+  ret(retval)
+end
+fn pipe_bytes(u:mutbuf,c:mutbuf,pos:usize,slot:usize,begin:u64,count:u64,reading:bool,vector:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,pos:usize,slot:usize,begin:u64,count:u64,reading:bool,vector:bool)
+  branch vector preflight(u,c,pos,slot,begin,count,reading) simple(u,c,pos,slot,begin,count,reading)
+block simple(su:mutbuf,sc:mutbuf,sp:usize,ss:usize,sb:u64,sn:u64,sr:bool)
+  actual:u64 = call(su,sc,sp,ss,sb,sn,sr) {"function":"pipe_copy"}
+  ret(actual)
+block preflight(pu:mutbuf,pc:mutbuf,pp:usize,ps:usize,pb:u64,pn:u64,pr:bool)
+  rdx:usize = const() {"value":79176}
+  entries:u64 = call(pc,rdx) {"function":"uc_frame_read_frame"}
+  width:u64 = const() {"value":16}
+  span:u64 = int.mul.wrap(entries,width)
+  length:usize = int.cast(span) {"mode":"wrap"}
+  end_at:usize = int.add.wrap(pp,length)
+  dry:bool = const() {"value":false}
+  rc:u64 = call(pu,pc,pp,ps,pb,pn,pr,end_at,dry) {"function":"pipe_segments"}
+  zero:u64 = const() {"value":0}
+  ok:bool = compare.eq(rc,zero)
+  branch ok transfer(pu,pc,pp,ps,pb,pn,pr,end_at) error(rc)
+block transfer(tu:mutbuf,tc:mutbuf,tp:usize,ts:usize,tb:u64,tn:u64,tr:bool,te:usize)
+  commit:bool = const() {"value":true}
+  copied:u64 = call(tu,tc,tp,ts,tb,tn,tr,te,commit) {"function":"pipe_segments"}
+  ret(tn)
+block error(errno:u64)
+  ret(errno)
+end
+fn pipe_segments(bu:mutbuf,bc:mutbuf,bpos:usize,bslot:usize,bbegin:u64,bleft:u64,bread:bool,bend_at:usize,bcommit:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(bu:mutbuf,bc:mutbuf,bpos:usize,bslot:usize,bbegin:u64,bleft:u64,bread:bool,bend_at:usize,bcommit:bool)
+  jump scan(bu,bc,bpos,bslot,bbegin,bleft,bread,bend_at,bcommit)
+block scan(u:mutbuf,c:mutbuf,pos:usize,slot:usize,begin:u64,left:u64,read:bool,end_at:usize,commit:bool)
+  word:usize = const() {"value":8}
+  length_at:usize = int.add.wrap(pos,word)
+  next:usize = int.add.wrap(length_at,word)
+  addr:u64 = call(u,pos) {"function":"uc_frame_read_frame"}
+  len:u64 = call(u,length_at) {"function":"uc_frame_read_frame"}
+  shorter:bool = compare.le(len,left)
+  actual:u64 = select(shorter,len,left)
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(len,zero)
+  branch empty scan(u,c,next,slot,begin,left,read,end_at,commit) span(u,c,next,slot,begin,left,read,end_at,commit,addr,actual)
+block span(su:mutbuf,sc:mutbuf,sp:usize,ss:usize,sb:u64,sl:u64,sr:bool,se:usize,sd:bool,sa:u64,sn:u64)
+  base:u64 = const() {"value":6291456}
+  page:u64 = const() {"value":4096}
+  offset:u64 = int.sub.wrap(sa,base)
+  last:u64 = int.sub.wrap(page,sn)
+  mapped:bool = compare.le(offset,last)
+  user:usize = int.cast(offset) {"mode":"wrap"}
+  limit:u64 = int.add.wrap(offset,sn)
+  high:usize = int.cast(limit) {"mode":"wrap"}
+  before:bool = compare.lt(sp,high)
+  after:bool = compare.lt(user,se)
+  touches:bool = bool.and(before,after)
+  more:bool = compare.lt(sn,sl)
+  overlap:bool = bool.and(touches,more)
+  alias:bool = bool.and(overlap,sr)
+  branch mapped validate(su,sc,sp,ss,sb,sl,sr,se,sd,user,sn,alias) fault()
+block validate(vu:mutbuf,vc:mutbuf,vp:usize,vs:usize,vb:u64,vl:u64,vr:bool,ve:usize,vd:bool,va:usize,vn:u64,vx:bool)
+  branch vx reject() choose(vu,vc,vp,vs,vb,vl,vr,ve,vd,va,vn)
+block choose(qu:mutbuf,qc:mutbuf,qp:usize,qs:usize,qb:u64,ql:u64,qr:bool,qe:usize,qd:bool,qa:usize,qn:u64)
+  branch qd transfer(qu,qc,qp,qs,qb,ql,qr,qe,qd,qa,qn) advance(qu,qc,qp,qs,qb,ql,qr,qe,qd,qn)
+block transfer(tu:mutbuf,tc:mutbuf,tp:usize,ts:usize,tb:u64,tl:u64,tr:bool,te:usize,td:bool,ta:usize,tn:u64)
+  copied:u64 = call(tu,tc,ta,ts,tb,tn,tr) {"function":"pipe_copy"}
+  jump advance(tu,tc,tp,ts,tb,tl,tr,te,td,copied)
+block advance(au:mutbuf,ac:mutbuf,ap:usize,aslot:usize,ab:u64,al:u64,ar:bool,ae:usize,ad:bool,an:u64)
+  remaining:u64 = int.sub.wrap(al,an)
+  from:u64 = int.add.wrap(ab,an)
+  none:u64 = const() {"value":0}
+  finished:bool = compare.eq(remaining,none)
+  branch finished done(none) scan(au,ac,ap,aslot,from,remaining,ar,ae,ad)
+block done(status:u64)
+  ret(status)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block reject()
+  unsupported:u64 = const() {"value":18446744073709551521}
+  ret(unsupported)
+end
