@@ -17,6 +17,10 @@ EXTENT = 126864
 OBSERVE = ROOT / "src/disk_init_callback_observe_frame.inc.hepta"
 INGRESS = ROOT / "src/disk_init_callback_ingress.hepta"
 INGRESS_SHA = "73ed5c5a34ba601fbcf40ecdeb05b33a90d10f04820b920c539c8a4bf051d631"
+CAPTURE_SOURCE = ROOT / "src/disk_init_capture_view.hepta"
+CAPTURE_LOCK = ROOT / "compatibility/hia-captureview/toolchain-lock.json"
+CAPTURE_SHA = "19f7e677d62faeaf597bae7055486f26d39ebc12f6f37749dda0589cc839c5ff"
+CAPTURE_LOCK_SHA = "606be4f9b07c8bfaf1768cff715cc3de674a3a5c4c6fd918ee51ebd808002572"
 TAIL_SOURCE = ROOT / "src/disk_init_frame_tail.hepta"
 TAIL_LOCK = ROOT / "compatibility/hia-frametail/toolchain-lock.json"
 TAIL_SHA = "7cb31e51a8b671b2c7633da30a292dd50b58699791d88af1d41419766ac95f37"
@@ -39,7 +43,16 @@ OBSERVED_SHA = "1d2b91d5b17d6d07b560e2d918753a5b5f8b78b3ccfe4cabf481f034802c2671
 SLOTS = ("callback_frame_input", "callback_stack_input", "callback_recovery_slot")
 
 
-def owner_source(observe, ingress=False, *, vector=False, pair=False, direct=False, halt=False, tail=False):
+def owner_source(observe, ingress=False, *, vector=False, pair=False, direct=False, halt=False, tail=False,
+                 captureview=False):
+    if captureview:
+        require(tail and digest(CAPTURE_LOCK) == CAPTURE_LOCK_SHA, "invalid fixed callback views")
+        prior = owner_source(observe, ingress, vector=vector, pair=pair, direct=direct, halt=halt, tail=True)
+        data = CAPTURE_SOURCE.read_bytes()
+        start = b"fn native_disk_init_callback_frame("
+        require(sha256(data).hexdigest() == CAPTURE_SHA and data[data.index(start):] == prior[prior.index(start):],
+                "fixed callback provider changed")
+        return data
     if tail:
         require(halt and digest(TAIL_LOCK) == TAIL_LOCK_SHA, "invalid frame transfer selection")
         prior = owner_source(observe, ingress, vector=vector, pair=pair, direct=direct, halt=True)
