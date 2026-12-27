@@ -1,0 +1,116 @@
+  branch directory done(zero) classify(mc,mi,normal,tag)
+block classify(tc:mutbuf,ti:u64,tn:bool,tt:u64)
+  subtype:u64 = call(tt) {"function":"proc_anon_type"}
+  none:u64 = const() {"value":0}
+  known:bool = compare.ne(subtype,none)
+  branch known done(subtype) evaluate(tc,ti,tn)
+
+  placed:u64 = call(eu,er,eo,en) {"function":"proc_anon_try"}
+  declined:u64 = const() {"value":0}
+  regular:bool = compare.eq(placed,declined)
+  branch regular plain(eu,ec,er,eo,en) done(placed)
+block plain(wu:mutbuf,wc:mutbuf,wr:u64,wo:u64,wn:u64)
+  written:u64 = call(wu,wc,wr,wo,wn) {"function":"proc_link_emit"}
+
+fn proc_anon_type(tag:u64) -> (u64) effects() entry(start)
+block start(tag:u64)
+  event:u64 = const() {"value":1073741824}
+  relative:u64 = int.sub.wrap(tag,event)
+  signal:u64 = const() {"value":4}
+  ordinary:bool = compare.le(relative,signal)
+  single:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  regular:bool = compare.eq(relative,zero)
+  counter:u64 = select(regular,single,relative)
+  kernel:u64 = select(ordinary,counter,zero)
+  notify:bool = call(tag) {"function":"inotify_marker"}
+  watch:u64 = const() {"value":5}
+  special:u64 = select(notify,watch,kernel)
+  process:u64 = const() {"value":1476395008}
+  code:u64 = int.sub.wrap(tag,process)
+  pidfd:bool = compare.le(code,single)
+  pid:u64 = const() {"value":6}
+  result:u64 = select(pidfd,pid,special)
+  ret(result)
+end
+fn proc_anon_try(u:mutbuf,kind:u64,ptr:u64,capacity:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,kind:u64,ptr:u64,capacity:u64)
+  lower:u64 = const() {"value":1}
+  upper:u64 = const() {"value":6}
+  inside:bool = compare.le(lower,kind)
+  bounded:bool = compare.le(kind,upper)
+  match:bool = bool.and(inside,bounded)
+  pass:u64 = const() {"value":0}
+  branch match select_name(u,kind,ptr,capacity) done(pass)
+block select_name(su:mutbuf,sk:u64,sp:u64,sn:u64)
+  poll:u64 = const() {"value":2}
+  timer:u64 = const() {"value":3}
+  signal:u64 = const() {"value":4}
+  notify:u64 = const() {"value":5}
+  pid:u64 = const() {"value":6}
+  p:bool = compare.eq(sk,poll)
+  t:bool = compare.eq(sk,timer)
+  s:bool = compare.eq(sk,signal)
+  w:bool = compare.eq(sk,notify)
+  d:bool = compare.eq(sk,pid)
+  short:bool = bool.or(w,d)
+  eighteen:u64 = const() {"value":18}
+  twenty:u64 = const() {"value":20}
+  twenty_one:u64 = const() {"value":21}
+  twenty_two:u64 = const() {"value":22}
+  normal:u64 = select(p,twenty_two,twenty)
+  long:u64 = select(s,twenty_one,normal)
+  length:u64 = select(short,eighteen,long)
+  limited:bool = compare.lt(sn,length)
+  count:u64 = select(limited,sn,length)
+  prefix:u64 = const() {"value":8029471044243779169}
+  event_mid:u64 = const() {"value":7954894494514177380}
+  timer_mid:u64 = const() {"value":7308613718759859556}
+  signal_mid:u64 = const() {"value":7955443210945979748}
+  watch_mid:u64 = const() {"value":7598820991283389796}
+  pid_mid:u64 = const() {"value":7378138020827522404}
+  a:u64 = select(t,timer_mid,event_mid)
+  b:u64 = select(s,signal_mid,a)
+  c:u64 = select(w,watch_mid,b)
+  middle:u64 = select(d,pid_mid,c)
+  event_end:u64 = const() {"value":1566860916}
+  poll_end:u64 = const() {"value":102720257093748}
+  timer_end:u64 = const() {"value":1566860914}
+  signal_end:u64 = const() {"value":401116392545}
+  watch_end:u64 = const() {"value":31078}
+  pid_end:u64 = const() {"value":23908}
+  x:u64 = select(p,poll_end,event_end)
+  y:u64 = select(t,timer_end,x)
+  z:u64 = select(s,signal_end,y)
+  tail:u64 = select(w,watch_end,z)
+  suffix:u64 = select(d,pid_end,tail)
+  base:u64 = const() {"value":6291456}
+  offset:u64 = int.sub.wrap(sp,base)
+  page:u64 = const() {"value":4096}
+  limit:u64 = int.sub.wrap(page,count)
+  fits:bool = compare.le(offset,limit)
+  initial:u64 = const() {"value":0}
+  fault:u64 = const() {"value":18446744073709551602}
+  branch fits next(su,offset,count,initial,prefix,middle,suffix) done(fault)
+block next(nu:mutbuf,no:u64,nn:u64,ni:u64,na:u64,nb:u64,nc:u64)
+  eight:u64 = const() {"value":8}
+  sixteen:u64 = const() {"value":16}
+  first:bool = compare.lt(ni,eight)
+  second:bool = compare.lt(ni,sixteen)
+  rest:u64 = select(second,nb,nc)
+  word:u64 = select(first,na,rest)
+  seven:u64 = const() {"value":7}
+  part:u64 = bit.and(ni,seven)
+  bits:u64 = int.mul.wrap(part,eight)
+  shifted:u64 = int.shr.checked(word,bits)
+  byte:u8 = int.cast(shifted) {"mode":"wrap"}
+  addr:u64 = int.add.wrap(no,ni)
+  at:usize = int.cast(addr) {"mode":"wrap"}
+  _ = buffer.store(nu,at,byte)
+  step:u64 = const() {"value":1}
+  following:u64 = int.add.wrap(ni,step)
+  more:bool = compare.lt(following,nn)
+  branch more next(nu,no,nn,following,na,nb,nc) done(nn)
+block done(answer:u64)
+  ret(answer)
+end
