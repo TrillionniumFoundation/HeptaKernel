@@ -33,7 +33,7 @@ def frame_size(code, index):
     return size
 
 
-def copy_words(a, b, i, j, size):
+def copy_words(a, b, i, j, size, *, forward=False):
     """Prove one straight-line sequence ending in the same near jump.
 
     The old sequence copies locals to temporary slots and then to the
@@ -73,16 +73,24 @@ def copy_words(a, b, i, j, size):
             require(destinations and dest == destinations[-1] + 8, "edge view destination changed")
         destinations.append(dest)
         require(b[j+2*m:j+2*m+2] == [a[i+2*m], a[at+1]], "direct edge does not match staged copy")
-    require(len(set(destinations)) == n and set(sources).isdisjoint(destinations), "overlapping edge")
+    require(len(set(destinations)) == n, "repeated edge destination")
+    if forward:
+        # Slot lowering writes parameters in order. A later source may
+        # alias its own slot, but never an already-written destination.
+        require(all(src not in destinations[:k] for k, src in enumerate(sources)),
+                "earlier direct store overwrites source")
+    else:
+        require(set(sources).isdisjoint(destinations), "overlapping edge")
     require(a[i+4*n][:1] == b[j+2*n][:1] == b"\xe9", "copy must terminate at a direct block edge")
     return n
 
 
 @lru_cache(maxsize=40)
-def compare(old, new, *, abi=".hia.abi"):
+def compare(old, new, *, abi=".hia.abi", forward=False):
+    require(not forward or abi == ".hia.uabi", "forward copies require slot UserViews")
     before, after = short.frames.elf(old), short.frames.elf(new)
     sections = before["sections"]
-    require(abi in (".hia.abi", ".hia.vabi") and abi in sections and tuple(sections) == tuple(after["sections"]), "edge ABI inventory")
+    require(abi in (".hia.abi", ".hia.vabi", ".hia.uabi") and abi in sections and tuple(sections) == tuple(after["sections"]), "edge ABI inventory")
     for name, section in sections.items():
         other = after["sections"][name]
         for field, value in section.items():
@@ -110,7 +118,7 @@ def compare(old, new, *, abi=".hia.abi"):
             size = frame_size(a, i)
         if (size and i+1 < len(a) and j+1 < len(b) and a[i+1] != b[j+1] and
                 displacement(a[i], LOAD) is not None and displacement(a[i+1], STORE) == -size):
-            n = copy_words(a, b, i, j, size)
+            n = copy_words(a, b, i, j, size, forward=forward)
             edges += 1
             words += n
             i += 4*n

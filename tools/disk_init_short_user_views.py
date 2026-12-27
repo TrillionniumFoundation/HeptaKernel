@@ -61,6 +61,9 @@ def provider(build, objects, compiler, info):
 
 
 def metadata(build, images, info):
+    if (build / "short-user-views/slots").exists():
+        import disk_init_slot_user_views as slots
+        return slots.metadata(build, images, info)
     original, source, data, pin = inputs(build, info)
     path = build / "short-user-views" / NAME
     before, after = original.read_bytes(), path.read_bytes()
