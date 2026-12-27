@@ -2227,6 +2227,9 @@ def checked_symbols(build):
         import disk_init_short_file_ops as file_short
         require("file_operations" in report, "short file operation profile is missing")
         file_short.verify(build, [kernel_elf, elf((build / "guest.elf").read_bytes())], report)
+    if "short_views" in report or "short_io" in report:
+        import disk_init_short_io as io_short
+        io_short.verify(build, [kernel_elf, elf((build / "guest.elf").read_bytes())], report)
     if "short_views" in report or "short_select" in report:
         import disk_init_short_select as short_bridge
         short_bridge.verify(build, [kernel_elf, elf((build / "guest.elf").read_bytes())], report)

@@ -1929,6 +1929,38 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             guest.check_trace(trace[:a] + changed + trace[b:], s, "exit", stack_page=self.stack_page)
 
+        def test_short_io(self):
+            report = guest.strict_json((args.build / "report.json").read_bytes())
+            if "short_io" not in report:
+                return
+            import disk_init_short_io as io
+            images = [self.image, guest.elf((args.build / "guest.elf").read_bytes())]
+            io.verify(args.build, images, report)
+            for field in ("short_io", "short_views"):
+                changed = deepcopy(report)
+                del changed[field]
+                with self.subTest(field=field), self.assertRaises(ValueError):
+                    io.verify(args.build, images, changed)
+            group = report["short_io"]
+            self.assertEqual((group["admitted_objects"], group["records"], group["relocations"]), (14, 23, 9))
+            for field in group:
+                changed = deepcopy(report)
+                changed["short_io"][field] = None
+                with self.subTest(field=field), self.assertRaises(ValueError):
+                    io.verify(args.build, images, changed)
+            for entry, row in zip(group["providers"], io.records()["providers"], strict=True):
+                raw = (args.build / "short-io" / row["filename"]).read_bytes()
+                positions = [0, row["proof"]["text_after"] - 1]
+                positions.extend(r[0] for r in io.short.relocations(io.short.frames.elf(raw)))
+                for offset in positions:
+                    image = deepcopy(images[(entry["slot"] + offset) % 2])
+                    section = image["sections"][".text"]
+                    data = bytearray(section["data"])
+                    data[entry["base"] + offset - section["address"]] ^= 1
+                    section["data"] = bytes(data)
+                    with self.subTest(slot=entry["slot"], offset=offset), self.assertRaises(ValueError):
+                        io.short.bind(image, raw)
+
         def test_short_select(self):
             report = guest.strict_json((args.build / "report.json").read_bytes())
             if "short_select" not in report:
