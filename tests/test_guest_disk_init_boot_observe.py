@@ -2790,6 +2790,8 @@ def main():
     parser.add_argument("--replay", action="store_true", help="check saved files without launching guests")
     parser.add_argument("--resource-refusals", action="store_true",
                         help="also boot with insufficient admission and first-claim RAM")
+    parser.add_argument("--guest-workers", type=int, choices=(1, 2), default=2,
+                        help="maximum simultaneous guests, use one on a busy host")
     parser.add_argument("--fault-registers-only", action="store_true",
                         help="run the two distinct-GPR UD2 cases on the IST1 gate")
     args = parser.parse_args()
@@ -2819,7 +2821,7 @@ def main():
                 for row, (board, case) in zip(saved["cases"], cases, strict=True)]
     else:
         output.mkdir(parents=True, exist_ok=False)
-        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=args.guest_workers) as pool:
             futures = [pool.submit(guest, qemu, kernel, symbols, output, board, case)
                        for board, case in cases]
             rows = [future.result() for future in futures]
