@@ -20,6 +20,7 @@ import test_disk_init_credential_queries as frames
 import test_disk_init_directories as dirs
 import test_disk_init_directory_statx as sx
 import test_disk_init_file_modes as modes
+import test_disk_init_access as access
 from test_disk_init_credential_guest import check
 from build_disk_init_file_lifetime import build, require
 
@@ -129,8 +130,9 @@ def host_checks(path):
     for name in NAMES:
         ns.verify(87, (LEFT,), -2, name)
         sx.verify(ns, name, CWD, 0, 0x7ff, sx.BUFFER, -2, direct=False)
+    dot = 0 if access.ROOT_COMPONENTS.get() else -95
     for name in (b".", b"..", b"/.", b"/.."):
-        ns.verify(21, (LEFT, 0), -95, name)
+        ns.verify(21, (LEFT, 0), dot, name)
     modes.verify(ns, 91, (7, 0o700), b"", inode=1, mode=0o700)
     metadata(ns, 1, 73, 0o700, False)
     ns.ctx[70112:79136] = sx.Case(pin=1).buffers()[2]
