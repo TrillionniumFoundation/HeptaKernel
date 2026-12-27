@@ -72,9 +72,10 @@ def expected(s):
     return struct.pack("<19Q", *lanes, request, s[native_callback.name(s)], s["native_syscall_capture"]) + importer.request()
 
 
-def materialize(output, compiler, preliminary):
+def materialize(output, compiler, preliminary, *, native=False):
     symbols = {key: record["value"] for key, record in preliminary["symbols"].items()}
-    fn = (native_callback.compile_owner(output, compiler, native_callback.ARGUMENTS)
+    require(not native or native_callback.direct(symbols), "native constructor requires a native callback")
+    fn = (native_callback.compile_owner(output, compiler, native_callback.ARGUMENTS, native=native)
           if native_callback.direct(symbols) else compile_owner(output, compiler))
     links = layout(symbols)
     table = C.create_string_buffer(links, LINK_BYTES)

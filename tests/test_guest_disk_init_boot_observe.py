@@ -1919,6 +1919,13 @@ def checked_symbols(build):
     trapbank = bank.ABI in kernel_elf["sections"]
     require(bootdata == ("bootdata" in report) == (build / "runtime.hepta").is_file() and
             (not bootdata or trapbank), "data layout selection differs")
+    constructors = (build / "trap-directory.bin").is_file()
+    require(constructors == ("native_constructors" in report) and (not constructors or bootdata),
+            "constructor mode or data layout differs")
+    if constructors:
+        import disk_init_native_constructors as host
+        require(report["native_constructors"] == host.metadata(build) and not (build / "trap-labels.inc").exists(),
+                "native constructor code or directory mode differs")
     start32 = entry32.ABI in kernel_elf["sections"]
     require(trapbank == ("trapbank" in report) == (build / "trapbank.o").is_file() and
             (not trapbank or start32), "relocatable vector selection differs")

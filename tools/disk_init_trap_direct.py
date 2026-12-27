@@ -31,7 +31,7 @@ def source_paths():
     return {Path(__file__).resolve(), SOURCE, Path(previous.__file__).resolve()}
 
 
-def compile_owner(output, compiler):
+def compile_owner(output, compiler, *, native=False):
     compiler = compiler.resolve(strict=True)
     data = SOURCE.read_bytes()
     require(digest(compiler) == COMPILER and sha256(data).hexdigest() == SOURCE_SHA, "wrong direct trap inputs")
@@ -40,7 +40,11 @@ def compile_owner(output, compiler):
             and digest(compiler) == COMPILER and digest(SOURCE) == SOURCE_SHA, "direct trap build differs")
     obj, lib = output / "trap-stubs.o", output / "trap-stubs.so"
     obj.write_bytes(raw)
-    run("cc", "-shared", "-nostdlib", "-Wl,-z,defs,-Bsymbolic,-z,noexecstack", obj, "-o", lib)
+    if native:
+        import disk_init_native_constructors as host
+        host.link(obj, lib)
+    else:
+        run("cc", "-shared", "-nostdlib", "-Wl,-z,defs,-Bsymbolic,-z,noexecstack", obj, "-o", lib)
     fn = getattr(C.CDLL(str(lib.resolve())), SYMBOL)
     fn.argtypes = [C.c_void_p, C.c_size_t, C.c_void_p, C.c_size_t]
     fn.restype = C.c_uint64
@@ -85,12 +89,24 @@ def render(fn, base, target):
     return prior
 
 
-def prepare(output, compiler):
+def directory(output, data):
+    binary = output / "trap-directory.bin"
+    include = output / "trap-labels.inc"
+    if binary.exists():
+        return (not include.exists() and (output / "runtime.hepta").is_file() and
+                (output / "trapbank.o").is_file() and binary.read_bytes() == data[CODE:])
+    return include.read_bytes() == labels(data).encode()
+
+
+def prepare(output, compiler, *, native=False):
     # Generate the real directory once for the preliminary link. Only
     # the fixed-width branch displacements depend on the final layout.
-    fn = compile_owner(output, compiler)
+    fn = compile_owner(output, compiler, native=native)
     data = render(fn, 0x100000, 0x100000 + CODE)
-    (output / "trap-labels.inc").write_text(labels(data))
+    if native:
+        (output / "trap-directory.bin").write_bytes(data[CODE:])
+    else:
+        (output / "trap-labels.inc").write_text(labels(data))
     (output / "trap-stubs.bin").write_bytes(bytes(CODE))
     return fn
 
@@ -99,7 +115,7 @@ def materialize(output, fn, layout):
     roots = layout["symbols"]
     base, target = roots[MARKER]["value"], roots[STOP]["value"]
     data = render(fn, base, target)
-    require((output / "trap-labels.inc").read_bytes() == labels(data).encode() and
+    require(directory(output, data) and
             roots[END]["value"] == base + CODE, "direct vector directory moved")
     (output / "trap-links.bin").write_bytes(LINKS.pack(base, target))
     (output / "trap-stubs.bin").write_bytes(data)
@@ -156,7 +172,7 @@ def metadata(output, s):
     data = (output / "trap-stubs.bin").read_bytes()
     bound = verify(data, s[MARKER], s[STOP])
     require((output / "trap-links.bin").read_bytes() == links and
-            (output / "trap-labels.inc").read_bytes() == labels(data).encode() and
+            directory(output, data) and
             digest(SOURCE) == SOURCE_SHA and digest(output / "trap-stubs.o") == OBJECT,
             "direct trap links or input files differ")
     return dict(source_sha256=SOURCE_SHA, compiler_sha256=COMPILER, object_sha256=OBJECT,

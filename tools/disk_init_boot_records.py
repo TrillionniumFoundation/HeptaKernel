@@ -99,9 +99,10 @@ def expected(s):
     return header + gdt + pointers + descriptor + vectors + context + struct.pack("<4Q", 0, 0, k, end)
 
 
-def materialize(output, compiler, preliminary):
+def materialize(output, compiler, preliminary, *, native=False):
     symbols = {k: row["value"] for k, row in preliminary["symbols"].items()}
-    fn = (native_callback.compile_owner(output, compiler, native_callback.RECORDS)
+    require(not native or native_callback.direct(symbols), "native constructor requires a native callback")
+    fn = (native_callback.compile_owner(output, compiler, native_callback.RECORDS, native=native)
           if native_callback.direct(symbols) else compile_owner(output, compiler))
     links = layout(symbols)
     source = C.create_string_buffer(links, len(links))

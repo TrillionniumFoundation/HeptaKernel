@@ -349,7 +349,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
           snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, compact_fetch=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False,
-          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None, frametail_compiler=None, faultgate_compiler=None, direct_traps=False, captureview_compiler=None, native_callback=False, bootroot_compiler=None, start32_compiler=None, trapbank_compiler=None, bootdata_compiler=None):
+          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None, frametail_compiler=None, faultgate_compiler=None, direct_traps=False, captureview_compiler=None, native_callback=False, bootroot_compiler=None, start32_compiler=None, trapbank_compiler=None, bootdata_compiler=None, native_constructors=False):
+    require(type(native_constructors) is bool and (not native_constructors or bootdata_compiler is not None),
+            "--native-constructors requires --bootdata-compiler")
     bootdata = bootdata_compiler is not None
     require(not bootdata or trapbank_compiler is not None, "--bootdata-compiler requires --trapbank-compiler")
     trapbank = trapbank_compiler is not None
@@ -683,7 +685,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         flow_hash = flow.pins(early_records, vector=bootvector, pair=bootpair, tail=boottail, root=bootroot)[0]
     if bootstrap:
         import disk_init_boot_tables as initial_tables
-        initial_tables.materialize(output, bootstrap_compiler)
+        initial_tables.materialize(output, bootstrap_compiler, native=native_constructors)
         caller = initial_tables.compose(caller)
     if boot_records:
         import disk_init_boot_records as records
@@ -696,16 +698,16 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         caller = legacy_stubs.compose(caller)
         if direct_traps:
             import disk_init_trap_direct as stubs
-            generator = stubs.prepare(output, bootstrap_compiler)
+            generator = stubs.prepare(output, bootstrap_compiler, native=native_constructors)
         else:
             stubs = legacy_stubs
             stubs.materialize(output, bootstrap_compiler)
     if framevector:
         import disk_init_entry_vectors as vectors
-        vectors.materialize(output, bootstrap_compiler)
+        vectors.materialize(output, bootstrap_compiler, native=native_constructors)
         caller = vectors.compose(caller)
         if stopvector:
-            vectors.materialize(output, bootstrap_compiler, stop=True)
+            vectors.materialize(output, bootstrap_compiler, stop=True, native=native_constructors)
             caller = nested.compose_vector(caller)
             if bootpair:
                 caller = nested.compose_pair(caller)
@@ -875,9 +877,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         layout = boot.elf(preliminary.read_bytes())
         if direct_traps:
             stubs.materialize(output, generator, layout)
-        records.materialize(output, bootstrap_compiler, layout)
+        records.materialize(output, bootstrap_compiler, layout, native=native_constructors)
         if boot_arguments:
-            arguments.materialize(output, bootstrap_compiler, layout)
+            arguments.materialize(output, bootstrap_compiler, layout, native=native_constructors)
     if bootdata:
         caller_digest = sha256(data_owner.source(data_owner.inputs(output))).hexdigest()
     link(linked)
@@ -1094,6 +1096,11 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 proofs["boot"]["bootstrap_object_sha256"] == entry32.OBJECT and
                 proofs["boot"]["bootstrap_prefix_sha256"] == report["start32"]["resolved_sha256"],
                 "protected-mode proof differs")
+    if native_constructors:
+        import disk_init_native_constructors as host
+        require((output / "trap-directory.bin").is_file() and not (output / "trap-labels.inc").exists(),
+                "expected a binary vector directory")
+        report["native_constructors"] = host.metadata(output)
     if bootdata:
         report["bootdata"] = data_owner.metadata(output, images, symbols)
         require(digest(bootdata_compiler) == data_owner.COMPILER and
@@ -1569,6 +1576,7 @@ if __name__ == "__main__":
     parser.add_argument("--stopvector-compiler", type=Path, help="load fixed stop views in the HIA export")
     parser.add_argument("--faultcall-compiler", type=Path, help="carry the fault frame through the tagged stop entry")
     parser.add_argument("--fault-compiler", type=Path, help="capture and publish a fault in one kernel-tlb entry")
+    parser.add_argument("--native-constructors", action="store_true", help="link the six host HIA constructors directly")
     parser.add_argument("--bootdata-compiler", type=Path, help="compile the kernel data layout as a native HIA object")
     parser.add_argument("--trapbank-compiler", type=Path, help="link all 256 HIA exception vectors as a separate object")
     parser.add_argument("--start32-compiler", type=Path, help="link a native HIA Multiboot entry object")
@@ -1613,7 +1621,7 @@ if __name__ == "__main__":
                            image_compiler=args.image_compiler, early_compiler=args.early_compiler,
                            pipeline_compiler=args.pipeline_compiler, bootflow_compiler=args.bootflow_compiler,
                            bootvector_compiler=args.bootvector_compiler, framevector_compiler=args.framevector_compiler,
-                           boottail_compiler=args.boottail_compiler, bootroot_compiler=args.bootroot_compiler, start32_compiler=args.start32_compiler, trapbank_compiler=args.trapbank_compiler, bootdata_compiler=args.bootdata_compiler,
+                           boottail_compiler=args.boottail_compiler, bootroot_compiler=args.bootroot_compiler, start32_compiler=args.start32_compiler, trapbank_compiler=args.trapbank_compiler, bootdata_compiler=args.bootdata_compiler, native_constructors=args.native_constructors,
                            bootpair_compiler=args.bootpair_compiler,
                            framepair_compiler=args.framepair_compiler, direct_frame=args.direct_frame,
                            frametail_compiler=args.frametail_compiler, captureview_compiler=args.captureview_compiler, native_callback=args.native_callback,

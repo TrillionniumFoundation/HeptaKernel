@@ -175,6 +175,31 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             bind_transport(self.image, changed, self.base, True, **self.flags)
 
+        def test_host_constructors(self):
+            directory = args.build / "trap-directory.bin"
+            if not directory.exists():
+                return
+            import disk_init_native_constructors as host
+            import disk_init_trap_direct as stubs
+            self.assertTrue(self.flags["bootdata"])
+            self.assertFalse((args.build / "trap-labels.inc").exists())
+            raw = (args.build / "trap-stubs.bin").read_bytes()
+            self.assertEqual(directory.read_bytes(), raw[stubs.CODE:])
+            for i in range(stubs.CODE, len(raw), 2):
+                changed = bytearray(raw)
+                changed[i] ^= 1
+                with self.subTest(vector_offset=i):
+                    self.assertFalse(stubs.directory(args.build, changed))
+            for stem in host.providers():
+                obj = (args.build / (stem + ".o")).read_bytes()
+                lib = (args.build / (stem + ".so")).read_bytes()
+                row = host.elf(lib)["sections"][".text"]
+                for i in (0, row["size"]//2, row["size"]-1):
+                    changed = bytearray(lib)
+                    changed[row["offset"]+i] ^= 1
+                    with self.subTest(constructor=stem, i=i), self.assertRaises(ValueError):
+                        host.verify(stem, obj, changed)
+
         def test_data_layout(self):
             if not self.flags["bootdata"]:
                 return

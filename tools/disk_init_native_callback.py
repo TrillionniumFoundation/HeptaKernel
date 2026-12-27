@@ -64,7 +64,7 @@ def source(kind):
     return data
 
 
-def compile_owner(output, compiler, kind):
+def compile_owner(output, compiler, kind, *, native=False):
     compiler = compiler.resolve(strict=True)
     data = source(kind)
     require(digest(compiler) == COMPILER, "unexpected callback record compiler")
@@ -75,7 +75,11 @@ def compile_owner(output, compiler, kind):
     (output / (kind + ".hepta")).write_bytes(data)
     obj, lib = output / (kind + ".o"), output / (kind + ".so")
     obj.write_bytes(raw)
-    run("cc", "-shared", "-nostdlib", "-Wl,-z,defs,-Bsymbolic,-z,noexecstack", obj, "-o", lib)
+    if native:
+        import disk_init_native_constructors as host
+        host.link(obj, lib)
+    else:
+        run("cc", "-shared", "-nostdlib", "-Wl,-z,defs,-Bsymbolic,-z,noexecstack", obj, "-o", lib)
     fn = getattr(C.CDLL(str(lib.resolve())), "native_disk_init_" + kind.replace("-", "_"))
     fn.argtypes = [C.c_void_p, C.c_size_t] * 2
     fn.restype = C.c_uint64

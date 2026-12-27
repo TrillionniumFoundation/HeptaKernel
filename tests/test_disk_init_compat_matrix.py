@@ -192,6 +192,12 @@ def verify(build):
     require(("start32" in link) == (image / "start32.o").is_file(), "bootstrap object inventory")
     require(("trapbank" in link) == (image / "trapbank.o").is_file(), "trap vector object inventory")
     require(("bootdata" in link) == (image / "runtime.hepta").is_file(), "HIA layout input inventory")
+    if "native_constructors" in link:
+        import disk_init_native_constructors as native_host
+        require("bootdata" in link and not (image / "trap-labels.inc").exists()
+                and len(link["native_constructors"]) == 6
+                and link["native_constructors"] == native_host.metadata(image),
+                "native disk constructor bindings")
     if "bootdata" in link:
         import disk_init_bootdata as data_owner
         layout_info = link["bootdata"]

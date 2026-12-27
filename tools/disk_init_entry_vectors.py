@@ -39,7 +39,7 @@ def source(stop):
     return data
 
 
-def compile_owner(output, compiler, *, stop=False):
+def compile_owner(output, compiler, *, stop=False, native=False):
     compiler = compiler.resolve(strict=True)
     data = source(stop)
     expected = STOP_OBJECT if stop else OBJECT
@@ -50,15 +50,19 @@ def compile_owner(output, compiler, *, stop=False):
     stem = "stop-vector" if stop else "entry-vectors"
     obj, lib = output / (stem + ".o"), output / (stem + ".so")
     obj.write_bytes(raw)
-    run("cc", "-shared", "-nostdlib", "-Wl,-z,defs,-Bsymbolic,-z,noexecstack", obj, "-o", lib)
+    if native:
+        import disk_init_native_constructors as host
+        host.link(obj, lib)
+    else:
+        run("cc", "-shared", "-nostdlib", "-Wl,-z,defs,-Bsymbolic,-z,noexecstack", obj, "-o", lib)
     fn = getattr(C.CDLL(str(lib.resolve())), STOP_SYMBOL if stop else SYMBOL)
     fn.argtypes = [C.c_void_p, C.c_size_t]
     fn.restype = C.c_uint64
     return fn
 
 
-def materialize(output, compiler, *, stop=False):
-    fn = compile_owner(output, compiler, stop=stop)
+def materialize(output, compiler, *, stop=False, native=False):
+    fn = compile_owner(output, compiler, stop=stop, native=native)
     size, expected = (STOP_EXTENT, STOP_DATA_SHA) if stop else (EXTENT, DATA_SHA)
     for poison in (0x55, 0xaa):
         data = C.create_string_buffer(bytes([poison]) * size, size)

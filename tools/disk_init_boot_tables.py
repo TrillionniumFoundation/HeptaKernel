@@ -34,7 +34,7 @@ def check_tables(data):
     require(sha256(data).hexdigest() == TABLE_SHA, "boot table digest differs")
 
 
-def materialize(output, compiler):
+def materialize(output, compiler, *, native=False):
     compiler = compiler.resolve(strict=True)
     data = SOURCE.read_bytes()
     require(digest(compiler) == COMPILER and sha256(data).hexdigest() == SOURCE_SHA,
@@ -45,7 +45,11 @@ def materialize(output, compiler):
     obj = output / "boot-tables.o"
     obj.write_bytes(raw)
     lib = output / "boot-tables.so"
-    run("cc", "-shared", "-nostdlib", "-Wl,-z,defs,-Bsymbolic,-z,noexecstack", obj, "-o", lib)
+    if native:
+        import disk_init_native_constructors as host
+        host.link(obj, lib)
+    else:
+        run("cc", "-shared", "-nostdlib", "-Wl,-z,defs,-Bsymbolic,-z,noexecstack", obj, "-o", lib)
     fn = getattr(C.CDLL(str(lib.resolve())), SYMBOL)
     fn.argtypes = [C.c_void_p, C.c_size_t, C.c_uint64]
     fn.restype = C.c_uint64
