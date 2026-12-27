@@ -1,0 +1,214 @@
+fn las_retire_claim_valid(request:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(request:u64)
+  header:bool = call(request) {"function":"las_claim_header"}
+  arenas_at:u64 = const() {"value":104}
+  arenas:u64 = call(request,arenas_at) {"function":"las_retire_load64"}
+  arenas_minimum:u64 = const() {"value":1}
+  arenas_maximum:u64 = const() {"value":32}
+  arenas_minimum_ok:bool = compare.ge(arenas,arenas_minimum)
+  arenas_maximum_ok:bool = compare.le(arenas,arenas_maximum)
+  layout:bool = call(request) {"function":"las_claim_layout"}
+  frames:bool = call(request) {"function":"las_claim_frames"}
+  indices:bool = call(request,arenas) {"function":"las_claim_indices"}
+  bounded:bool = bool.and(arenas_minimum_ok,arenas_maximum_ok)
+  counts:bool = bool.and(header,bounded)
+  pages:bool = bool.and(layout,frames)
+  valid:bool = bool.and(counts,pages)
+  result:bool = bool.and(valid,indices)
+  ret(result)
+end
+fn las_claim_header(request:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(request:u64)
+  magic_at:u64 = const() {"value":64}
+  magic:u64 = call(request,magic_at) {"function":"las_retire_load64"}
+  version_at:u64 = const() {"value":72}
+  version:u64 = call(request,version_at) {"function":"las_retire_load64"}
+  page_count_at:u64 = const() {"value":80}
+  page_count:u64 = call(request,page_count_at) {"function":"las_retire_load64"}
+  page_bytes_at:u64 = const() {"value":88}
+  page_bytes:u64 = call(request,page_bytes_at) {"function":"las_retire_load64"}
+  used_at:u64 = const() {"value":96}
+  used:u64 = call(request,used_at) {"function":"las_retire_load64"}
+  expected_magic:u64 = const() {"value":3544386036884130632}
+  magic_ok:bool = compare.eq(magic,expected_magic)
+  expected_version:u64 = const() {"value":1}
+  version_ok:bool = compare.eq(version,expected_version)
+  expected_page_count:u64 = const() {"value":6}
+  page_count_ok:bool = compare.eq(page_count,expected_page_count)
+  expected_page_bytes:u64 = const() {"value":4096}
+  page_bytes_ok:bool = compare.eq(page_bytes,expected_page_bytes)
+  used_minimum:u64 = const() {"value":105}
+  used_maximum:u64 = const() {"value":4096}
+  used_minimum_ok:bool = compare.ge(used,used_minimum)
+  used_maximum_ok:bool = compare.le(used,used_maximum)
+  combined0:bool = bool.and(magic_ok,version_ok)
+  combined1:bool = bool.and(combined0,page_count_ok)
+  combined2:bool = bool.and(combined1,page_bytes_ok)
+  combined3:bool = bool.and(combined2,used_minimum_ok)
+  combined4:bool = bool.and(combined3,used_maximum_ok)
+  ret(combined4)
+end
+fn las_claim_layout(request:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(request:u64)
+  before_at:u64 = const() {"value":112}
+  before:u64 = call(request,before_at) {"function":"las_retire_load64"}
+  after_at:u64 = const() {"value":120}
+  after:u64 = call(request,after_at) {"function":"las_retire_load64"}
+  alignment_at:u64 = const() {"value":128}
+  alignment:u64 = call(request,alignment_at) {"function":"las_retire_load64"}
+  purpose_at:u64 = const() {"value":136}
+  purpose:u64 = call(request,purpose_at) {"function":"las_retire_load64"}
+  pool_start_at:u64 = const() {"value":144}
+  pool_start:u64 = call(request,pool_start_at) {"function":"las_retire_load64"}
+  pool_end_at:u64 = const() {"value":152}
+  pool_end:u64 = call(request,pool_end_at) {"function":"las_retire_load64"}
+  stack_virtual_at:u64 = const() {"value":160}
+  stack_virtual:u64 = call(request,stack_virtual_at) {"function":"las_retire_load64"}
+  code_virtual_at:u64 = const() {"value":168}
+  code_virtual:u64 = call(request,code_virtual_at) {"function":"las_retire_load64"}
+  data_virtual_at:u64 = const() {"value":176}
+  data_virtual:u64 = call(request,data_virtual_at) {"function":"las_retire_load64"}
+  loader_alias_at:u64 = const() {"value":184}
+  loader_alias:u64 = call(request,loader_alias_at) {"function":"las_retire_load64"}
+  expected_alignment:u64 = const() {"value":1}
+  alignment_ok:bool = compare.eq(alignment,expected_alignment)
+  expected_purpose:u64 = const() {"value":2}
+  purpose_ok:bool = compare.eq(purpose,expected_purpose)
+  expected_pool_start:u64 = const() {"value":12587008}
+  pool_start_ok:bool = compare.eq(pool_start,expected_pool_start)
+  expected_pool_end:u64 = const() {"value":67108864}
+  pool_end_ok:bool = compare.eq(pool_end,expected_pool_end)
+  expected_stack_virtual:u64 = const() {"value":1073750016}
+  stack_virtual_ok:bool = compare.eq(stack_virtual,expected_stack_virtual)
+  expected_code_virtual:u64 = const() {"value":1073741824}
+  code_virtual_ok:bool = compare.eq(code_virtual,expected_code_virtual)
+  expected_data_virtual:u64 = const() {"value":1073758208}
+  data_virtual_ok:bool = compare.eq(data_virtual,expected_data_virtual)
+  expected_loader_alias:u64 = const() {"value":6356992}
+  loader_alias_ok:bool = compare.eq(loader_alias,expected_loader_alias)
+  before_minimum:u64 = const() {"value":6}
+  before_maximum:u64 = const() {"value":13311}
+  before_minimum_ok:bool = compare.ge(before,before_minimum)
+  before_maximum_ok:bool = compare.le(before,before_maximum)
+  decrement:u64 = const() {"value":6}
+  expected_after:u64 = int.sub.wrap(before,decrement)
+  after_ok:bool = compare.eq(after,expected_after)
+  combined0:bool = bool.and(alignment_ok,purpose_ok)
+  combined1:bool = bool.and(combined0,pool_start_ok)
+  combined2:bool = bool.and(combined1,pool_end_ok)
+  combined3:bool = bool.and(combined2,stack_virtual_ok)
+  combined4:bool = bool.and(combined3,code_virtual_ok)
+  combined5:bool = bool.and(combined4,data_virtual_ok)
+  combined6:bool = bool.and(combined5,loader_alias_ok)
+  combined7:bool = bool.and(combined6,before_minimum_ok)
+  combined8:bool = bool.and(combined7,before_maximum_ok)
+  combined9:bool = bool.and(combined8,after_ok)
+  ret(combined9)
+end
+fn las_claim_frames(request:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(request:u64)
+  stack_at:u64 = const() {"value":192}
+  stack:u64 = call(request,stack_at) {"function":"las_retire_load64"}
+  code_at:u64 = const() {"value":200}
+  code:u64 = call(request,code_at) {"function":"las_retire_load64"}
+  data0_at:u64 = const() {"value":208}
+  data0:u64 = call(request,data0_at) {"function":"las_retire_load64"}
+  data1_at:u64 = const() {"value":216}
+  data1:u64 = call(request,data1_at) {"function":"las_retire_load64"}
+  data2_at:u64 = const() {"value":224}
+  data2:u64 = call(request,data2_at) {"function":"las_retire_load64"}
+  data3_at:u64 = const() {"value":232}
+  data3:u64 = call(request,data3_at) {"function":"las_retire_load64"}
+  expected_page_bytes:u64 = const() {"value":4096}
+  expected_pool_start:u64 = const() {"value":12587008}
+  expected_pool_end:u64 = const() {"value":67108864}
+  stack_physical_ok:bool = call(expected_pool_start,expected_pool_end,stack,expected_page_bytes) {"function":"las_retire_extent"}
+  code_physical_ok:bool = call(expected_pool_start,expected_pool_end,code,expected_page_bytes) {"function":"las_retire_extent"}
+  data0_physical_ok:bool = call(expected_pool_start,expected_pool_end,data0,expected_page_bytes) {"function":"las_retire_extent"}
+  data1_physical_ok:bool = call(expected_pool_start,expected_pool_end,data1,expected_page_bytes) {"function":"las_retire_extent"}
+  data2_physical_ok:bool = call(expected_pool_start,expected_pool_end,data2,expected_page_bytes) {"function":"las_retire_extent"}
+  data3_physical_ok:bool = call(expected_pool_start,expected_pool_end,data3,expected_page_bytes) {"function":"las_retire_extent"}
+  stack_code_distinct:bool = compare.ne(stack,code)
+  stack_data0_distinct:bool = compare.ne(stack,data0)
+  stack_data1_distinct:bool = compare.ne(stack,data1)
+  stack_data2_distinct:bool = compare.ne(stack,data2)
+  stack_data3_distinct:bool = compare.ne(stack,data3)
+  code_data0_distinct:bool = compare.ne(code,data0)
+  code_data1_distinct:bool = compare.ne(code,data1)
+  code_data2_distinct:bool = compare.ne(code,data2)
+  code_data3_distinct:bool = compare.ne(code,data3)
+  data0_data1_distinct:bool = compare.ne(data0,data1)
+  data0_data2_distinct:bool = compare.ne(data0,data2)
+  data0_data3_distinct:bool = compare.ne(data0,data3)
+  data1_data2_distinct:bool = compare.ne(data1,data2)
+  data1_data3_distinct:bool = compare.ne(data1,data3)
+  data2_data3_distinct:bool = compare.ne(data2,data3)
+  combined0:bool = bool.and(stack_physical_ok,code_physical_ok)
+  combined1:bool = bool.and(combined0,data0_physical_ok)
+  combined2:bool = bool.and(combined1,data1_physical_ok)
+  combined3:bool = bool.and(combined2,data2_physical_ok)
+  combined4:bool = bool.and(combined3,data3_physical_ok)
+  combined5:bool = bool.and(combined4,stack_code_distinct)
+  combined6:bool = bool.and(combined5,stack_data0_distinct)
+  combined7:bool = bool.and(combined6,stack_data1_distinct)
+  combined8:bool = bool.and(combined7,stack_data2_distinct)
+  combined9:bool = bool.and(combined8,stack_data3_distinct)
+  combined10:bool = bool.and(combined9,code_data0_distinct)
+  combined11:bool = bool.and(combined10,code_data1_distinct)
+  combined12:bool = bool.and(combined11,code_data2_distinct)
+  combined13:bool = bool.and(combined12,code_data3_distinct)
+  combined14:bool = bool.and(combined13,data0_data1_distinct)
+  combined15:bool = bool.and(combined14,data0_data2_distinct)
+  combined16:bool = bool.and(combined15,data0_data3_distinct)
+  combined17:bool = bool.and(combined16,data1_data2_distinct)
+  combined18:bool = bool.and(combined17,data1_data3_distinct)
+  combined19:bool = bool.and(combined18,data2_data3_distinct)
+  ret(combined19)
+end
+fn las_claim_indices(request:u64,arenas:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(request:u64,arenas:u64)
+  stack_arena_at:u64 = const() {"value":240}
+  stack_arena:u64 = call(request,stack_arena_at) {"function":"las_retire_load64"}
+  code_arena_at:u64 = const() {"value":248}
+  code_arena:u64 = call(request,code_arena_at) {"function":"las_retire_load64"}
+  data0_arena_at:u64 = const() {"value":256}
+  data0_arena:u64 = call(request,data0_arena_at) {"function":"las_retire_load64"}
+  data1_arena_at:u64 = const() {"value":264}
+  data1_arena:u64 = call(request,data1_arena_at) {"function":"las_retire_load64"}
+  data2_arena_at:u64 = const() {"value":272}
+  data2_arena:u64 = call(request,data2_arena_at) {"function":"las_retire_load64"}
+  data3_arena_at:u64 = const() {"value":280}
+  data3_arena:u64 = call(request,data3_arena_at) {"function":"las_retire_load64"}
+  reserved0_at:u64 = const() {"value":288}
+  reserved0:u64 = call(request,reserved0_at) {"function":"las_retire_load64"}
+  reserved1_at:u64 = const() {"value":296}
+  reserved1:u64 = call(request,reserved1_at) {"function":"las_retire_load64"}
+  reserved2_at:u64 = const() {"value":304}
+  reserved2:u64 = call(request,reserved2_at) {"function":"las_retire_load64"}
+  reserved3_at:u64 = const() {"value":312}
+  reserved3:u64 = call(request,reserved3_at) {"function":"las_retire_load64"}
+  expected_reserved0:u64 = const() {"value":0}
+  reserved0_ok:bool = compare.eq(reserved0,expected_reserved0)
+  expected_reserved1:u64 = const() {"value":0}
+  reserved1_ok:bool = compare.eq(reserved1,expected_reserved1)
+  expected_reserved2:u64 = const() {"value":0}
+  reserved2_ok:bool = compare.eq(reserved2,expected_reserved2)
+  expected_reserved3:u64 = const() {"value":0}
+  reserved3_ok:bool = compare.eq(reserved3,expected_reserved3)
+  stack_arena_ok:bool = compare.lt(stack_arena,arenas)
+  code_arena_ok:bool = compare.lt(code_arena,arenas)
+  data0_arena_ok:bool = compare.lt(data0_arena,arenas)
+  data1_arena_ok:bool = compare.lt(data1_arena,arenas)
+  data2_arena_ok:bool = compare.lt(data2_arena,arenas)
+  data3_arena_ok:bool = compare.lt(data3_arena,arenas)
+  combined0:bool = bool.and(reserved0_ok,reserved1_ok)
+  combined1:bool = bool.and(combined0,reserved2_ok)
+  combined2:bool = bool.and(combined1,reserved3_ok)
+  combined3:bool = bool.and(combined2,stack_arena_ok)
+  combined4:bool = bool.and(combined3,code_arena_ok)
+  combined5:bool = bool.and(combined4,data0_arena_ok)
+  combined6:bool = bool.and(combined5,data1_arena_ok)
+  combined7:bool = bool.and(combined6,data2_arena_ok)
+  combined8:bool = bool.and(combined7,data3_arena_ok)
+  ret(combined8)
+end
