@@ -14,12 +14,12 @@ remain unfinished.
 
 ## Current execution frontier — 2026-12-27
 
-The retained fault-controls runtime102 workflow now has completed evidence for
+The retained fault-controls runtime102 workflow has complete published evidence for
 **65 of its 83 targets**: **64 candidate-bound targets and one independent
 reference-model target**. The candidate-bound total comprises 26 guest targets,
 14 fresh native targets, eight retained native qualifications, 15 static
 binding targets and one separately booted arena-owner fixture target. Eighteen
-workflow targets still lack completed candidate evidence in this snapshot.
+workflow targets remain outside this complete published snapshot.
 These counts describe this specific workflow, not full Linux completion.
 
 The nine runtime102 image campaigns retain their original 152 PC/Q35 boots,
@@ -31,6 +31,16 @@ adds 91 original native calls and an independent complete 85-case payload
 replay. Entry-stack, startup and resource-layout controls reject 97, 370 and
 21 altered inputs respectively. PMM and user-memory claim add 889 actual
 native calls with complete saved-catalog/lifetime replay.
+
+Five further original component targets have passed execution and independent
+saved replay: exec fetch/preparation adds 527 calls, user paging/context adds
+4,866 calls, and cold boot memory adds 105 calls plus a separate prelink gate.
+Their frozen sources and execution summaries are now published. Complete raw
+archives have been verified on the execution host; local transfer remains
+pending, so they are not added to the 65-target complete-evidence snapshot.
+See [exec acquisition](validation/runtime102-exec-acquire-20261227/SOURCE_PUBLICATION.md),
+[user boot](docs/disk-init-fault-controls-user-boot.md), and
+[boot memory](docs/disk-init-fault-controls-boot-memory.md).
 
 The separate v8 terminal-lifecycle fixture now runs a second native task
 lifetime on reclaimed stacks. Six PC/Q35 guests observe 64 real APIC IRQs,

@@ -5,7 +5,9 @@ and establishes a second task lifetime on reclaimed stacks in the dedicated
 owner fixture. Real disk-process integration is advancing through user-access
 revocation. The retained runtime102 workflow has **65 completed targets out of
 83**: **64 candidate-bound targets plus one independent reference model**.
-Eighteen workflow targets retain an outstanding state in this snapshot.
+Eighteen workflow targets remain outside the complete published snapshot.
+Five of them now have accepted execution and replay with raw archive transfer
+pending; their frozen source publications are recorded below.
 
 Full Linux acceptance remains `HOLD`. The pinned Linux 7.3.4 coverage file
 continues to record `full_rewrite_complete=false` and `inventory_complete=false`.
@@ -94,6 +96,21 @@ scratch allowances. Saved canary bytes, lifetime request postimages and PMM
 lifetime boot/work postimages receive no saved-data replay credit. This PMM
 batch adds no compilation, linking or guest execution.
 
+### Executed source batches awaiting raw transfer
+
+| Batch | Actual execution | Independent saved readback |
+| --- | --- | --- |
+| [Exec fetch / prepare](../validation/runtime102-exec-acquire-20261227/SOURCE_PUBLICATION.md) | 319 fetch and 208 prepare calls | Two complete 527-record replays; 22,911,838 root bytes and 76,032 import-observation bytes per replay; 38 separate read-only debugfs references per replay |
+| [User paging / context](disk-init-fault-controls-user-boot.md) | 4,866 calls: 4,853 ordinary, seven protected children, six compiled mutations | All ordinary records and 90,093,219 payload bytes, plus separately bounded child records and mutation hashes |
+| [Cold boot memory](disk-init-fault-controls-boot-memory.md) | 105 original calls plus one separate prelink-gate call | All 105 records and 23 receipt-reuse refusals; 20,160 guard bytes before and after calls |
+
+Each raw archive has been generated and every member verified on ai395.
+The sources and compact execution records are published; local raw transfer
+and member verification remain pending because the file-read connector has
+not completed these transfers. These five targets remain outside snapshot-v3
+until that delivery boundary closes. No execution count is duplicated into
+the retained guest totals.
+
 Static derivatives retain exact source pins, reversible edits, distinct view
 schemas and explicit original-main flags. Original101 component proofs and
 actual102 executable/physical/stack proofs keep their respective identities;
@@ -103,8 +120,10 @@ in the individual evidence READMEs.
 
 ## Remaining workflow work
 
-These 18 targets still need their complete candidate-bound execution and
-readback. Their source availability alone does not complete qualification.
+These 18 targets remain outside the complete published evidence snapshot.
+The five targets in the preceding table have passed execution and readback
+and await raw transfer. The other thirteen retain outstanding execution or
+qualification work. Source availability alone does not complete qualification.
 
 | Group | Remaining targets |
 | --- | --- |
