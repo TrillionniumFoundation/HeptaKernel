@@ -60,6 +60,14 @@ candidate branch has its own CI entry for fresh qualification. Its first
 [run 52120945631](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/52120945631)
 was confirmed queued against the candidate commit.
 
+The final execution-access check (2026-12-27 14:15:23 UTC) returned the concrete
+controller error `Tunnel-client has not been seen for 300 seconds`.
+Local process creation still returned `No such file or directory`. The three
+candidate jobs — typed flags, typed lifecycle and bitmap/PMM — all remained
+`queued` with no conclusion. Native qualification therefore requires a restored
+runtime tunnel or an executing CI runner. The candidate jobs and exact error
+are preserved in the aggregate receipt.
+
 ## Whole-Linux boundary
 
 The [coverage inventory](../compatibility/coverage.json), blob
