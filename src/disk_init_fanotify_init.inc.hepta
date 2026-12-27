@@ -1,0 +1,140 @@
+  legacy:bool = bool.or(plain,options)
+  fan_init:u64 = const() {"value":300}
+  group:bool = compare.eq(n,fan_init)
+  call:bool = bool.or(legacy,group)
+
+  fan_nr:u64 = const() {"value":300}
+  group:bool = compare.eq(n,fan_nr)
+  branch group fan_request(u,c,bits) old_request(u,c,flags,known)
+block old_request(ou:mutbuf,oc:mutbuf,of:u64,ok:bool)
+  blank:u64 = const() {"value":0}
+  branch ok allocate(ou,oc,of,blank,blank) invalid()
+block fan_request(fu:mutbuf,fc:mutbuf,ff:u64)
+  privilege_mask:u64 = const() {"value":8700}
+  restricted:u64 = bit.and(ff,privilege_mask)
+  report_mask:u64 = const() {"value":24064}
+  report:u64 = bit.and(ff,report_mask)
+  nil:u64 = const() {"value":0}
+  permitted:bool = compare.eq(restricted,nil)
+  identifies:bool = compare.ne(report,nil)
+  basic:bool = bool.and(permitted,identifies)
+  branch basic fan_report(fu,fc,ff,report) denied()
+block fan_report(ru:mutbuf,rc:mutbuf,rf:u64,rr:u64)
+  rsi:usize = const() {"value":79168}
+  event_word:u64 = call(rc,rsi) {"function":"uc_frame_read_frame"}
+  rlow:u64 = const() {"value":4294967295}
+  args:u64 = bit.and(event_word,rlow)
+  event_mask:u64 = const() {"value":1874947}
+  event_flags:u64 = bit.and(args,event_mask)
+  access_mask:u64 = const() {"value":3}
+  access_mode:u64 = bit.and(args,access_mask)
+  valid_access:bool = compare.ne(access_mode,access_mask)
+  valid_bits:bool = compare.eq(args,event_flags)
+  parameters:bool = bool.and(valid_bits,valid_access)
+  init_mask:u64 = const() {"value":24067}
+  init_flags:u64 = bit.and(rf,init_mask)
+  clean:bool = compare.eq(init_flags,rf)
+  fid:u64 = const() {"value":512}
+  dfid:u64 = const() {"value":1024}
+  either:u64 = const() {"value":1536}
+  named:u64 = const() {"value":3072}
+  both:u64 = const() {"value":3584}
+  target:u64 = const() {"value":7680}
+  mount:u64 = const() {"value":16384}
+  a:bool = compare.eq(rr,fid)
+  b:bool = compare.eq(rr,dfid)
+  d:bool = compare.eq(rr,either)
+  e:bool = compare.eq(rr,named)
+  g:bool = compare.eq(rr,both)
+  h:bool = compare.eq(rr,target)
+  m:bool = compare.eq(rr,mount)
+  individual:bool = bool.or(a,b)
+  unnamed:bool = bool.or(individual,d)
+  names:bool = bool.or(e,g)
+  detailed:bool = bool.or(names,h)
+  fids:bool = bool.or(unnamed,detailed)
+  valid_report:bool = bool.or(m,fids)
+  recognized:bool = bool.and(valid_report,clean)
+  supported:bool = bool.and(recognized,parameters)
+  branch supported options(ru,rc,rf,event_flags,m) invalid()
+block options(vu:mutbuf,vc:mutbuf,vf:u64,ve:u64,vm:bool)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  ce:u64 = bit.and(vf,one)
+  fast:u64 = bit.and(vf,two)
+  ce_scale:u64 = const() {"value":524288}
+  nb_scale:u64 = const() {"value":1024}
+  fd_clo:u64 = int.mul.wrap(ce,ce_scale)
+  ofd_nb:u64 = int.mul.wrap(fast,nb_scale)
+  translated:u64 = bit.or(fd_clo,ofd_nb)
+  unsupported:u64 = const() {"value":18446744073709551521}
+  branch vm done(unsupported) allocate(vu,vc,translated,vf,ve)
+block denied()
+  eperm:u64 = const() {"value":18446744073709551615}
+  ret(eperm)
+block allocate(au:mutbuf,ac:mutbuf,af:u64,ai:u64,ae:u64)
+
+  branch created publish(ac,af,fd,ai,ae) done(fd)
+block publish(pc:mutbuf,pf:u64,pd:u64,pi:u64,pe:u64)
+
+  read_write:u64 = const() {"value":3}
+  fan:bool = compare.ne(pi,none)
+  mode:u64 = select(fan,read_write,read)
+  apply_fd:u32 = call(pc,fd_at,mode) {"function":"uc_frame_write_word"}
+  apply_ofd:u32 = call(pc,ofd_at,mode) {"function":"uc_frame_write_word"}
+
+  inotify:u64 = const() {"value":1375731712}
+  fanotify:u64 = const() {"value":1509949440}
+  marker:u64 = select(fan,fanotify,inotify)
+  tagged:u32 = call(pc,inode,marker) {"function":"pipe_update"}
+  branch fan retain(pc,pd,inode,pi,pe) done(pd)
+block retain(sc:mutbuf,sd:u64,si:u64,sf:u64,se:u64)
+  slot:usize = call(si) {"function":"epoll_storage"}
+  step:usize = const() {"value":8}
+  next:usize = int.add.wrap(slot,step)
+  saved_init:u32 = call(sc,slot,sf) {"function":"uc_frame_write_word"}
+  saved_event:u32 = call(sc,next,se) {"function":"uc_frame_write_word"}
+  ret(sd)
+
+  fan:bool = call(marker) {"function":"fanotify_marker"}
+  listener:bool = bool.or(dir_kind,fan)
+  special:bool = bool.or(streams_or_pid,listener)
+
+  cp_fan:bool = call(cp_marker) {"function":"fanotify_marker"}
+  cp_notify:bool = bool.or(watch,cp_fan)
+  cp_old:bool = bool.or(cp_pipe,cp_notify)
+
+  fan:bool = call(tag) {"function":"fanotify_marker"}
+  listener:bool = bool.or(watcher,fan)
+  is_queue:bool = bool.or(listener,socket)
+
+  fan:bool = call(tag) {"function":"fanotify_marker"}
+  inactive:bool = bool.or(timer,pidfd)
+  no_events:bool = bool.or(inactive,fan)
+
+  fan:bool = call(nt_t) {"function":"fanotify_marker"}
+  branch fan fan_io(nt_c,nt_n,nt_d) notify_queue(nt_u,nt_c,nt_n,nt_d,nt_i,nt_t,nt_a,nt_r)
+block fan_io(f_c:mutbuf,f_n:u64,f_d:u64)
+  f_read:u64 = const() {"value":0}
+  f_readv:u64 = const() {"value":19}
+  f_in:bool = compare.eq(f_n,f_read)
+  f_vector:bool = compare.eq(f_n,f_readv)
+  branch f_in fan_wait(f_c,f_d) fan_other(f_c,f_n,f_vector)
+block fan_wait(fw_c:mutbuf,fw_d:u64)
+  fw_fast:bool = call(fw_c,fw_d) {"function":"pipe_nonblock"}
+  fw_again:u64 = const() {"value":18446744073709551605}
+  fw_blocking:u64 = const() {"value":18446744073709551521}
+  fw_rc:u64 = select(fw_fast,fw_again,fw_blocking)
+  ret(fw_rc)
+block fan_other(fo_c:mutbuf,fo_n:u64,fo_v:bool)
+  branch fo_v signal_unsupported() epoll_io(fo_c,fo_n)
+block notify_queue(nq_u:mutbuf,nq_c:mutbuf,nq_n:u64,nq_d:u64,nq_i:u64,nq_t:u64,nq_a:bool,nq_r:bool)
+  watch:bool = call(nq_t) {"function":"inotify_marker"}
+  branch watch notify_io(nq_u,nq_c,nq_n,nq_d,nq_i,nq_t) pipe_test(nq_u,nq_c,nq_n,nq_d,nq_i,nq_t,nq_a,nq_r)
+
+fn fanotify_marker(tag:u64) -> (bool) effects() entry(start)
+block start(tag:u64)
+  base:u64 = const() {"value":1509949440}
+  listener:bool = compare.eq(tag,base)
+  ret(listener)
+end
