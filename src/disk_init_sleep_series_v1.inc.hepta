@@ -1,0 +1,57 @@
+fn f68(table:u64,turn:u64,start_tick:u64) -> (bool) effects(privilege,atomic,read,write,trap) entry(start)
+block start(table:u64,turn:u64,start_tick:u64)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  max_turn:u64 = const() {"value":64}
+  parity:u64 = bit.and(turn,one)
+  bounded:bool = compare.le(turn,max_turn)
+  active:bool = compare.ne(turn,zero)
+  even:bool = compare.eq(parity,zero)
+  range:bool = bool.and(active,bounded)
+  ready:bool = bool.and(range,even)
+  branch ready prior(table,turn,start_tick,one,zero) fail(ready)
+block prior(base:u64,step:u64,first:u64,unit:u64,nil:u64)
+  expected_at:u64 = const() {"value":864}
+  observed_at:u64 = const() {"value":872}
+  end_at:u64 = const() {"value":888}
+  due:u64 = call(base,expected_at) {"function":"load64"}
+  observed:u64 = call(base,observed_at) {"function":"load64"}
+  final:u64 = call(base,end_at) {"function":"load64"}
+  started:bool = compare.ne(first,nil)
+  after:bool = compare.gt(due,first)
+  reached:bool = compare.eq(observed,due)
+  fired:bool = compare.eq(final,due)
+  ran:bool = bool.and(started,after)
+  ended:bool = bool.and(reached,fired)
+  valid:bool = call(base,step) {"function":"f38"}
+  next_step:u64 = int.add.wrap(step,unit)
+  saved:bool = call(base,next_step) {"function":"f64"}
+  hp:u64 = const() {"value":5054464}
+  span_at:u64 = const() {"value":1088}
+  span:u64 = call(hp,span_at) {"function":"load64"}
+  previous_ns:u64 = call(hp,nil) {"function":"load64"}
+  requested:bool = compare.ne(span,nil)
+  intact:bool = compare.eq(span,previous_ns)
+  sleep:bool = bool.and(requested,intact)
+  live:bool = bool.and(valid,saved)
+  owner:bool = bool.and(live,sleep)
+  time:bool = bool.and(ran,ended)
+  ok:bool = bool.and(time,owner)
+  ret(ok)
+block fail(no:bool)
+  ret(no)
+end
+fn f69(step:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(step:u64)
+  clock:u64 = const() {"value":5054464}
+  offset:u64 = const() {"value":56}
+  count:u64 = call(clock,offset) {"function":"load64"}
+  limit:u64 = const() {"value":32}
+  one:u64 = const() {"value":1}
+  previous:u64 = int.add.wrap(count,count)
+  active:u64 = int.add.wrap(previous,one)
+  same:bool = compare.eq(step,active)
+  bounded:bool = compare.le(count,limit)
+  valid:bool = bool.and(bounded,same)
+  ret(valid)
+end

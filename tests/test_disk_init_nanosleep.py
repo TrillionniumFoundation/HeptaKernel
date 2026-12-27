@@ -43,6 +43,29 @@ CLOCK_PINS = {
     'sleep': '4e5ea515728eff74114281c584e0cf447a82d7a6dd3ced77c58815b6ecb9e63e',
 }
 
+SERIES_PINS = {
+    'sleep-adapter.hepta': '0fb04c12afff65f28ce58425561bcc176052fa5d43cf73739dd022619a57b08b',
+    'sleep-route.raw.o': '308c145f76f26bd091d5cc19c4cf0b6fe7786c046f6f3db9a57386f225b845d1',
+    'sleep-route.o': '3b582717b29496c8f34240439f07d7a189e7bc65ed33be4acb47a4dd121cf63a',
+    'sleep.hepta': 'd20c3f228b77d6b542737adffb96ff514b4b8f61830c256fca18ecf16dede0d0',
+    'sleep.raw.o': 'fe32b29e6ff5cdf09f81e5c0a703448a1a98279a9c250e647307678a585142b6',
+    'sleep.o': '794292df698f5c5922e1699e3d1556d5cfee3d7bbe3806b0672ecc36a8317646',
+    'sleep.elf': 'ead1505ead8de96836447025c3ac5738f895fe51b75c4bb52ebb560647dccc48',
+    'sleep': 'f9346ace47b7b0f3c0c23730f0cfd7a47229cd343ccc26c0484fcbae9b3fdfb6',
+}
+
+# syscall, nanoseconds per request, consecutive calls
+SEQUENCES = {
+    'duo': (35, 1, 2),
+    'eight': (230, 1000001, 8),
+    'coarse': (35, 10000001, 3),
+    'long_pair': (230, 60000000, 2),
+    'limit32': (35, 11, 32),
+    'clock32': (230, 999999, 32),
+    'over32': (35, 10, 33),
+    'clock33': (230, 1, 33),
+}
+
 # tv_sec, tv_nsec, user address, signed result, clock id, flags
 CLOCKS = {
     'real': (0, 1, 0x600000, 0, 0, 0),
@@ -110,7 +133,7 @@ def linux(clocks=False):
     return checks
 
 
-def model(work, compiler, data, clocks):
+def model(work, compiler, data, clocks, series=False):
     # Mirror the claim test's single substitution for host execution.
     trial = once(data, b'exports(f0,f44)\n', b'exports(f0,f44,f31,f32)\n')
     trial = once(trial, b'  _ = x86.tlb.invlpg(page)',
@@ -125,6 +148,8 @@ def model(work, compiler, data, clocks):
                            ('hpet_claim', b'9 clean retries\n560 waits, 2808 receipts, 33033 refusals\n')]
     if clocks:
         trials.append(('clock_sleep', b'32 clock sleeps, 224 stale receipts refused\n'))
+    if series:
+        trials.append(('sleep_series', b'560 consecutive calls, 3169 refused\n'))
     for name, expected in trials:
         run('cc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-O2', '-fno-pie', '-no-pie',
             '-Wl,-Ttext-segment=0x200000', '-Wl,-z,noexecstack', *options,
@@ -144,13 +169,18 @@ def build(args, work):
                 'parent sleep inputs')
         data, adapter = clocks.compose(data), clocks.route(adapter)
         pins = CLOCK_PINS
+    if args.sleep_series:
+        import compose_disk_init_sleep_series as sequence
+        require(digest(data) == CLOCK_PINS['sleep.hepta'] and
+                digest(adapter) == CLOCK_PINS['sleep-adapter.hepta'], 'parent clock inputs')
+        data, pins = sequence.compose(data), SERIES_PINS
     for name, exe, code, target in [('sleep', compiler, data, 'sleep'),
                                     ('sleep-adapter', work/'yieldcall-2', adapter, 'sleep-route')]:
         (work/(name+'.hepta')).write_bytes(code)
         raw = run(exe, cwd=work, input=code, env={'PATH': ''})
         require(raw == run(exe, cwd=work, input=code, env={'PATH': ''}), 'HIA repeat '+name)
         (work/(target+'.raw.o')).write_bytes(raw)
-    model(work, compiler, data, args.relative_clocks)
+    model(work, compiler, data, args.relative_clocks, args.sleep_series)
     run('objcopy', '--redefine-sym', 'native_disk_init_usercopy_frame=__real_native_disk_init_usercopy_frame',
         '--redefine-sym', 'native_disk_init_yield_adapter=__wrap_native_disk_init_usercopy_frame',
         'sleep-route.raw.o', 'sleep-route.o', cwd=work)
@@ -174,6 +204,9 @@ def build(args, work):
     if args.relative_clocks:
         expected.update(native_disk_init_timer_irq=0x253fe8, native_disk_init_yield=0x254023,
                         native_disk_init_usercopy_frame=0x3297e7, __wrap_native_disk_init_usercopy_frame=0x34e51d)
+    if args.sleep_series:
+        expected.update(native_disk_init_timer_irq=0x2549ca, native_disk_init_yield=0x254a05,
+                        native_disk_init_usercopy_frame=0x32a1c7, __wrap_native_disk_init_usercopy_frame=0x34eefd)
     require(expected.items() <= syms.items(), 'dedicated HPET tables or dispatch addresses')
     for task, (sec, ns, addr, expected) in CASES.items():
         run('as', '--64', '--defsym', f'nanos={ns}', '--defsym', f'address={addr}', '--defsym',
@@ -189,10 +222,109 @@ def build(args, work):
                 '-o', task+'.o', cwd=work)
             run('objcopy', '-O', 'binary', '-j', '.text', task+'.o', task+'.bin', cwd=work)
             disks[task] = prior.disk(prior.init_elf((work/(task+'.bin')).read_bytes()))
+    if args.sleep_series:
+        for task, (nr, ns, rounds) in SEQUENCES.items():
+            run('as', '--64', '--defsym', f'nanos={ns}', '--defsym', f'rounds={rounds}',
+                '--defsym', f'mode={nr}', HERE/'fixtures/disk_init_sleep_series.S',
+                '-o', task+'.o', cwd=work)
+            run('objcopy', '-O', 'binary', '-j', '.text', task+'.o', task+'.bin', cwd=work)
+            disks[task] = prior.disk(prior.init_elf((work/(task+'.bin')).read_bytes()))
     return disks, timer.stack_bounds(work/'sleep.elf', syms, reads=9 if args.relative_clocks else 7)
 
 
+def series_snapshot(areas, cpu_text, trace, task):
+    nr, ns, budget = SEQUENCES[task]
+    require(len(areas) == 13 and len(areas[7]) == 172, 'series extent')
+    runtime, faults, irq = areas[:3]
+    pages = areas[3:7]+[areas[7][:32]]
+    process, request = areas[8:10]
+    require(areas[-3:] == [[0x4d3023], [0x4d4023], [0x80000000fed0007b]], 'series mapping')
+    clock = areas[7][32:]
+    completed = min(32, budget)
+    rejected = budget > completed
+    durations = []
+    prior_tick, last_sample = len(prior.SLOTS), 0
+    total_elapsed = 0
+    for index in range(completed):
+        offset = 8+index*4
+        origin, previous, current, tick = clock[offset:offset+4]
+        due = origin+(ns+9)//10
+        span = tick-prior_tick
+        require(0 < span <= 16 and last_sample <= origin <= previous < due <= current and
+                (previous == origin) == (span == 1), 'successive HPET crossings')
+        durations.append(span)
+        total_elapsed += (current-origin)*10
+        last_sample, prior_tick = current, tick
+    final_ptr = 0x600000+16*(completed-1)
+    tag = [230, 1, final_ptr] if nr == 230 else [0]*3
+    require(clock[:8] == [ns, due, previous, current, origin, tick-span, tick, completed] and
+            clock[8+4*completed:] == [0]*(128-4*completed)+[ns]+tag, 'series clock receipt')
+    require(total_elapsed >= ns*completed, 'early completion')
+    count = len(prior.SLOTS)+sum(durations)
+    with patch.object(prior, 'SLOTS', list(prior.SLOTS)+[1]*sum(durations)):
+        saved, last = prior.frames(trace, True)
+    live = saved[0][1]+int(saved[0][15] in (0x40000180, 0x4000018a))
+    expect = list(prior.RUNTIME)
+    entries = 3+completed
+    expect[4:6] = [entries, entries-1]
+    expect[14] = 0
+    generation = (10+completed) << 24
+    old_generation = generation-(1 << 24)
+    if rejected:
+        expect[2:4] = [12, 22]
+        expect[15] = 1
+        expect[27:29] = [0, 0]
+        terminal = old.syscall_frame(0x101, live, 0x400001e7, 0x246, nr)
+        ready = [generation+0x10100, old_generation+0x200]
+        retired = [0, 0]
+    else:
+        expect[28] = 231
+        terminal = old.syscall_frame(0x101, live, 0x4000020c, 0x246, 231, 42)
+        ready = [generation+0x180, generation+0x280]
+        retired = [generation+0x10100, generation+0x10200]
+    if nr == 230:
+        terminal[5] = 0x600800
+        terminal[11] = final_ptr+16
+        if rejected:
+            terminal[9] = 1
+    else:
+        terminal[10:12] = [0x600800, 0x12345678]
+        if rejected:
+            terminal[9] = final_ptr+16
+    require(process == ([0]*4 if rejected else [1, 42, 231, 0]) and request == terminal,
+            'series terminal status')
+    require(runtime == expect and faults == [0]*32, 'series runtime')
+    require(irq == [1, count, 1, 0, count+1, 0, 0x4c1000, 0x4c0f60, 11932, 0, 0, 0]+last,
+            'series IRQ record')
+    cpu = prior.registers(cpu_text)
+    require(dict(CPL=0, HLT=1, CS=8, SS=16, RIP=0x100fed if rejected else 0x100529, RSP=0x480f20,
+                 R12=0, R13=1, R14=live, R15=0x101).items() <= cpu.items()
+            and 'GS =0000 00000000004c1000' in cpu_text, 'series terminal CPU')
+    expected = bytearray(2304)
+    saved[0] = old.syscall_frame(0x101, live, 0x400001e7, 0x246, 0)
+    if nr == 230:
+        saved[0][5] = 0x600800
+        saved[0][9:12] = [1, 0, final_ptr]
+    else:
+        saved[0][9:12] = [final_ptr, 0x600800, 0x12345678]
+    struct.pack_into('<2Q', expected, 0, *ready)
+    struct.pack_into('<40Q', expected, 512, *saved[0], *saved[1])
+    struct.pack_into('<8Q', expected, 832, 16, 2, 0, count-durations[-1], count, count, (ns+999999)//1000000, count)
+    expected[896:896+len(prior.RECORDS)] = prior.RECORDS
+    struct.pack_into('<7Q', expected, 896+1288, 0x2010101, *([0x2000101]*5), 0x2000100)
+    struct.pack_into('<8Q', expected, 2240, completed*2, old_generation+0x10100, old_generation+0x10200,
+                     *retired, 0, 0, 0 if rejected else 231)
+    actual = struct.pack('<288Q', *sum(pages, []))
+    require(actual == expected, 'series generation and timeout history')
+    return dict(irq0=count, switched=16+completed*2, yields=0, syscall_entries=runtime[4],
+                syscall_returns=runtime[5], tag=terminal[0], diagnostic=runtime[3],
+                exit_code=None if rejected else 42, series_waits=completed, waiting_ticks=sum(durations),
+                generation=10+completed, hpet_elapsed_ns=total_elapsed, workspace_sha256=digest(actual))
+
+
 def snapshot(areas, cpu_text, trace, task):
+    if task in SEQUENCES:
+        return series_snapshot(areas, cpu_text, trace, task)
     explicit = task in CLOCKS
     require(len(areas) == 13 and len(areas[7]) == old.AREAS[7][1], 'scheduler or mapping extent')
     if len(areas[7]) == 172:
@@ -332,8 +464,10 @@ def portable(capture, board, name):
 
 def campaign(args, work, captures):
     disks, bound = build(args, work)
-    pins = CLOCK_PINS if args.relative_clocks else PINS
+    pins = SERIES_PINS if args.sleep_series else CLOCK_PINS if args.relative_clocks else PINS
     extra = CLOCKS if args.relative_clocks else {}
+    if args.sleep_series:
+        extra = SEQUENCES | extra
     output = args.output.resolve()
     records, kept = [], {}
     standard = prior.qemu_args
@@ -375,6 +509,9 @@ def campaign(args, work, captures):
                    default_profile_changed=False)
     if args.relative_clocks:
         summary.update(host_calls=74, host_refusals=614, parent_sha256=PINS['sleep'])
+    if args.sleep_series:
+        summary.update(host_calls=634, host_refusals=3783, parent_sha256=CLOCK_PINS['sleep'],
+                       series_waits=sum(r.get('series_waits', 0) for r in records))
     return json_bytes(summary), kept
 
 
@@ -389,7 +526,9 @@ def main():
     parser.add_argument('--replay', action='store_true')
     parser.add_argument('--pack', type=Path)
     parser.add_argument('--relative-clocks', action='store_true')
+    parser.add_argument('--sleep-series', action='store_true')
     args = parser.parse_args()
+    args.relative_clocks = args.relative_clocks or args.sleep_series
     prior.setup(args.root.resolve())
     timer.threads.disk, timer.threads.init_elf = prior.disk, prior.init_elf
     # Include the exact request word beyond the 32 four-word clock receipts.
@@ -399,7 +538,7 @@ def main():
     old.qemu_args, old.QMP, old.bound_journal = prior.qemu_args, prior.QMP, prior.bound_journal
     old.physical_words, old.strict_json = prior.physical_words, prior.strict_json
     old.AREAS.extend([(0x420018, 1), (0x4d3fb0, 1), (0x4d4800, 1)])
-    old.PINS = dict(old.PINS, sleep=(CLOCK_PINS if args.relative_clocks else PINS)['sleep'])
+    old.PINS = dict(old.PINS, sleep=(SERIES_PINS if args.sleep_series else CLOCK_PINS if args.relative_clocks else PINS)['sleep'])
     output = args.output.resolve()
     if args.replay:
         packed = output/'captures.bin.xz'
