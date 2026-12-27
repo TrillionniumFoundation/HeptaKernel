@@ -2,12 +2,14 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Pack or replay the 105-object guest observations with a locally rebuilt image."""
 import argparse
+import base64
 import json
 import lzma
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+import zlib
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,13 +28,15 @@ CAPTURE = "observations.json.xz"
 EVIDENCE = ROOT / "validation/disk-init-integrated-queries-20261226"
 
 
-def layout(families=FAMILIES, cases=boot.EXPECTED):
+def layout(families=FAMILIES, cases=boot.EXPECTED, snapshots=False):
     yield "boot/report.json"
     yield "query/report.json"
     for board in BOARDS:
         for case in cases:
             for name in ("command.json", "result.json", "trace.log", "qemu.log", "qmp.jsonl", "qmp-wire.jsonl"):
                 yield f"boot/{board}-{case}/{name}"
+            if snapshots and case not in boot.LOW_MEMORY:
+                yield f"boot/{board}-{case}/snapshot.bin"
         for family in families:
             for name in ("run.json", "journal.jsonl", "wire.jsonl", "qemu.stderr"):
                 yield f"query/{family}/{board}/{name}"
@@ -66,12 +70,51 @@ def paths(build, wrapper, bootdir, querydir):
             (str(bootdir), "@BOOT@"), (str(querydir), "@QUERY@")]
 
 
-def capture(build, wrapper, bootdir, querydir, *, families=FAMILIES, cases=boot.EXPECTED):
+def encode_snapshot(data):
+    require(len(data) == 4194304, "physical capture size")
+    return base64.b64encode(zlib.compress(data)).decode("ascii")
+
+
+def decode_snapshot(text):
+    payload = base64.b64decode(text, validate=True)
+    codec = zlib.decompressobj()
+    data = codec.decompress(payload, 4194305)
+    require(len(data) == 4194304 and codec.eof and not codec.unused_data
+            and not codec.unconsumed_tail, "physical capture framing")
+    return data
+
+
+def snapshot_path(text, name, old, new):
+    # Preserve the full QMP journal. Wire requests carry one extra JSON
+    # escape layer around the request. Replace only the monitor destination.
+    _, test, log = name.split("/")
+    if test in {f"{board}-{case}" for board in BOARDS for case in boot.LOW_MEMORY}:
+        require("pmemsave" not in text, "unexpected memory read on refusal")
+        return text
+
+    def quoted(root):
+        value = f'"{root}/{test}/snapshot.bin"'
+        for _ in range(2 if log == "qmp-wire.jsonl" else 1):
+            value = json.dumps(value)[1:-1]
+        return value
+
+    source = quoted(old)
+    require(text.count("pmemsave ") == text.count(source) == 1, "physical capture destination")
+    return text.replace(source, quoted(new))
+
+
+def capture(build, wrapper, bootdir, querydir, *, families=FAMILIES, cases=boot.EXPECTED, snapshots=False):
     raw = {}
     roots = dict(boot=bootdir, query=querydir)
-    for name in layout(families, cases):
+    for name in layout(families, cases, snapshots):
         group, path = name.split("/", 1)
-        text = (roots[group] / path).read_bytes().decode("utf-8")
+        data = (roots[group] / path).read_bytes()
+        if name.endswith("/snapshot.bin"):
+            raw[name] = encode_snapshot(data)
+            continue
+        text = data.decode("utf-8")
+        if snapshots and name.endswith(("/qmp.jsonl", "/qmp-wire.jsonl")):
+            text = snapshot_path(text, name, bootdir, "@BOOT@")
         if name.endswith(("/command.json", "/run.json")):
             text = translate(text, paths(build, wrapper, bootdir, querydir))
         raw[name] = text
@@ -92,17 +135,19 @@ def decode_observations(raw, families):
     return decoded
 
 
-def restore(raw, build, wrapper, output, *, families=FAMILIES, cases=boot.EXPECTED):
+def restore(raw, build, wrapper, output, *, families=FAMILIES, cases=boot.EXPECTED, snapshots=False):
     entries = strict_json(decode_observations(raw, families))
-    require(set(entries) == set(layout(families, cases)), "observation inventory")
+    require(set(entries) == set(layout(families, cases, snapshots)), "observation inventory")
     bootdir, querydir = output / "boot", output / "query"
     reverse = [(y, x) for x, y in paths(build, wrapper, bootdir, querydir)]
-    for name in layout(families, cases):
+    for name in layout(families, cases, snapshots):
         path, text = output / name, entries[name]
         if name.endswith(("/command.json", "/run.json")):
             text = translate(text, reverse)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(text.encode("utf-8"))
+        if snapshots and name.endswith(("/qmp.jsonl", "/qmp-wire.jsonl")):
+            text = snapshot_path(text, name, "@BOOT@", bootdir)
+        path.write_bytes(decode_snapshot(text) if name.endswith("/snapshot.bin") else text.encode("utf-8"))
     for board in BOARDS:
         for case in cases:
             (bootdir / f"{board}-{case}" / "ext2.img").write_bytes(boot.stimulus(case))
