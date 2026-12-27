@@ -22,13 +22,13 @@ def refused(function, *args, **kwargs):
     raise AssertionError("accepted mutated snapshot")
 
 
-def test(build, compiler, output):
+def test(build, compiler, output, prior=m.baseline):
     output = output.resolve()
-    m.baseline.verified(build, m.baseline.evidence())
-    for name in m.baseline.FILES:
+    prior.verified(build, prior.evidence())
+    for name in prior.FILES:
         shutil.copyfile(build / name, output / name)
-    previous = output / "snapshot-start.o"
-    obj = m.compile_owner(output, compiler, previous)
+    previous = output / (m.PINS[prior][0] + ".o")
+    obj = m.compile_owner(output, compiler, previous, prior=prior)
     counted = 0
     # Only invalid public tuples may execute on the host. The accepted
     # tuple reaches PCI, DMA and the disk, and is exercised inside QEMU.
@@ -45,16 +45,20 @@ def test(build, compiler, output):
                 require(args != original and entry(*args) == -22, "invalid public input accepted")
                 counted += 1
     errors = 0
-    for field in m.evidence():
-        errors += refused(m.verified, output, dict(m.evidence(), **{field: None}))
-    for name in (*m.baseline.FILES, *m.FILES):
+    for other in m.PINS:
+        if prior is not other:
+            errors += refused(m.verified, output, m.evidence(other), prior)
+            errors += refused(m.verified, output, m.evidence(prior), other)
+    for field in m.evidence(prior):
+        errors += refused(m.verified, output, dict(m.evidence(prior), **{field: None}), prior)
+    for name in (*prior.FILES, *m.FILES):
         path = output / name
         valid = path.read_bytes()
         path.write_bytes(valid[:-1] + bytes([valid[-1] ^ 1]))
-        errors += refused(m.verified, output, m.evidence())
+        errors += refused(m.verified, output, m.evidence(prior), prior)
         path.write_bytes(valid)
-    m.verified(output, m.evidence())
-    before = (output / "snapshot-start.raw.o").read_bytes()
+    m.verified(output, m.evidence(prior), prior)
+    before = previous.with_suffix(".raw.o").read_bytes()
     after = (output / "slot-snapshot.raw.o").read_bytes()
     code = m.slots.short.frames.elf(after)["sections"][".text"]
     rows = m.slots.short.frames.decode(code["data"], 0, shutil.which("objdump"))
@@ -78,6 +82,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build", type=Path, required=True, help="existing --snapshot-start image directory")
     parser.add_argument("--slot-tlb-compiler", type=Path, required=True)
+    choices = {value[0]: module for module, value in m.PINS.items()}
+    parser.add_argument("--prior", choices=tuple(choices), default="snapshot-start")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as temp:
-        print(json.dumps(test(args.build, args.slot_tlb_compiler, Path(temp)), sort_keys=True))
+        print(json.dumps(test(args.build, args.slot_tlb_compiler, Path(temp), choices[args.prior]), sort_keys=True))

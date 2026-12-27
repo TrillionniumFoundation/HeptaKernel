@@ -95,6 +95,10 @@ def bind(build, image, symbols, record):
     obj, proof = verified(build, record["snapshot_copy"])
     require(record["object_sha256"] == OBJECT and staged["sites"][READER] == previous["sites"][READER],
             "sector copy predecessor differs")
+    return bind_text(image, symbols, record, obj, proof, previous)
+
+
+def bind_text(image, symbols, record, obj, proof, previous):
     points = direct.bind_text(image, symbols, record, obj, proof, previous)
     # Copy runs 8192 times in an ordinary complete snapshot. Use this marker
     # to select the reader frame and the separate disk read-back checks.
