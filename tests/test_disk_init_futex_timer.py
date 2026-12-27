@@ -87,7 +87,7 @@ def candidate(work, compiler, views):
     return raw
 
 
-def stack_bounds(path, syms):
+def stack_bounds(path, syms, *, reads=4):
     # Sum every 4 KiB probe step as well as the residual frame subtraction.
     # The existing bridge and the scheduler execute as siblings in the adapter.
     body = run('objdump', '-d', '-M', 'intel', '--no-show-raw-insn', path).decode()
@@ -125,9 +125,9 @@ def stack_bounds(path, syms):
                       + f'{wrapper:x} <__wrap_native_disk_init_usercopy_frame>', body), 'adapter call')
     require(len(calls[wrapper]) == 1, 'single adapter entry')
     inner = calls[wrapper][0]
-    require(len(calls[inner]) == 8 and calls[inner][5:] == [scheduler, bridge, scheduler]
-            and len(set(calls[inner][1:5])) == 1 and calls[inner][1] != calls[inner][0],
-            'read number, four bounded reads, preflight, bridge then dispatch')
+    require(reads in (4, 7) and len(calls[inner]) == reads+4 and calls[inner][1+reads:] == [scheduler, bridge, scheduler]
+            and len(set(calls[inner][1:1+reads])) == 1 and calls[inner][1] != calls[inner][0],
+            'read number, bounded reads, preflight, bridge then dispatch')
     irq = 160+depth(syms['native_disk_init_timer_irq'])
     syscall = 224+depth(wrapper)
     prelude = 224+frames[wrapper]+frames[inner]

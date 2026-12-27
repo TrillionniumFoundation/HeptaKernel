@@ -1,0 +1,342 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Observe a relative nanosleep in one live pair on the disk-init image."""
+import argparse
+import ctypes
+import platform
+from pathlib import Path
+import re
+import struct
+import sys
+from tempfile import TemporaryDirectory
+import time
+from unittest.mock import patch
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent / 'tools')]
+import test_disk_init_hpet_claim_boot as claim
+from compose_disk_init_nanosleep import compose, route, once
+from test_disk_init_timed_pair import (
+    COMPILER, QEMU, compressed_snapshot, digest, json_bytes, read_capture, require, run, unpack,
+)
+
+prior, old, timer = claim.prior, claim.old, claim.timer
+PINS = {
+    'sleep-adapter.hepta': '0eff19221f35327243eb89c8265de1ec5f4ce0f643fbc3cd724dddc8e9057a32',
+    'sleep-route.raw.o': 'e5a3e75342263d7e373ed39d66638dc66e90b51d837ce89079c548029271aa13',
+    'sleep-route.o': '7b72e798ddd3bb79f10190ca02f6d8e2fb8fedc915438bc553efb09a9abf752b',
+    'sleep.hepta': 'fe69b9efc2dfe8cf47c5bf05485faa9fe1c2c49d8597bca42f929c9abeddb75e',
+    'sleep.raw.o': 'ee1998f35ddce0fbaf0efcc65ec1caca1a98af8a79d55248d28c8ef818c42281',
+    'sleep.o': '9ccb70c61b2ab9b1b6cedfbc39ce3f135ebe3df0dae5f964f817377b1ac2eec8',
+    'sleep.elf': '6b0d4c3655c22e3f519e12943f5f172c8dbeacfdd72df8bcd39b76c5bc234fac',
+    'sleep': 'bdb30f9bb9f3b4c24f217b212537b86a01fc9df6fb9a7577c74c8b4c6d4c479f',
+}
+
+# tv_sec, tv_nsec, user address, signed result
+CASES = {
+    'nano': (0, 1, 0x600000, 0),
+    'one_tick': (0, 10, 0x600008, 0),
+    'rounded': (0, 11, 0x600003, 0),
+    'short': (0, 999999, 0x600010, 0),
+    'edge_ns': (0, 10000001, 0x600ff0, 0),
+    'limit': (0, 60000000, 0x600800, 0),
+    'zero': (0, 0, 0x600001, 0),
+    'null': (0, 0, 0, -14),
+    'below': (0, 1, 0x5fffff, -14),
+    'overlap': (0, 1, 0x600ff1, -14),
+    'seconds': (-1, 0, 0x600000, -22),
+    'negative': (0, -1, 0x600000, -22),
+    'billion': (0, 1000000000, 0x600000, -22),
+    'large': (0, 60000001, 0x600000, -38),
+    'longer': (1, 1, 0x600000, -38),
+}
+
+
+def linux():
+    require(platform.system() == 'Linux' and platform.machine() == 'x86_64', 'Linux x86-64 oracle')
+    syscall = ctypes.CDLL(None, use_errno=True).syscall
+    syscall.restype = ctypes.c_long
+    checks = 0
+    for seconds, ns, addr, expected in CASES.values():
+        # A missing byte in our window need not be inaccessible on Linux.
+        if expected == -38 or (expected == -14 and addr):
+            continue
+        data = (ctypes.c_long * 2)(seconds, ns)
+        rem = (ctypes.c_long * 2)(17, 29)
+        start = time.monotonic_ns()
+        rc = syscall(35, ctypes.byref(data) if addr else None, ctypes.byref(rem))
+        elapsed = time.monotonic_ns() - start
+        require((-ctypes.get_errno() if rc == -1 else rc) == expected and list(rem) == [17, 29],
+                'Linux result or remainder')
+        require(expected or elapsed >= ns, 'early return from Linux')
+        checks += 1
+    return checks
+
+
+def model(work, compiler, data):
+    # Mirror the claim test's single substitution for host execution.
+    trial = once(data, b'exports(f0,f44)\n', b'exports(f0,f44,f31,f32)\n')
+    trial = once(trial, b'  _ = x86.tlb.invlpg(page)',
+                 b'''  watch:u64 = const() {"value":5066752}
+  _ = call(watch,zero,page) {"function":"store64"}''')
+    (work/'sleep-host.o').write_bytes(run(compiler, cwd=work, input=trial, env={'PATH': ''}))
+    sections = dict(packet=0x480f60, interrupt=0x4c0f60, clock_state=0x4c1500,
+                    tasks=0x4d1700, wait_clock=0x4d2000, test_pdpt=0x420000,
+                    test_pd=0x4d3000, test_pt=0x4d4000, test_flush=0x4d5000)
+    options = [f'-Wl,--section-start=.{name}={address:#x}' for name, address in sections.items()]
+    for name, expected in [('nanosleep', b'42 nanosleep calls, 390 stale receipts refused\n'),
+                           ('hpet_claim', b'9 clean retries\n560 waits, 2808 receipts, 33033 refusals\n')]:
+        run('cc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-O2', '-fno-pie', '-no-pie',
+            '-Wl,-Ttext-segment=0x200000', '-Wl,-z,noexecstack', *options,
+            HERE/f'fixtures/disk_init_{name}.c', 'sleep-host.o', '-o', 'sleep-model', cwd=work)
+        require(run(work/'sleep-model') == expected, 'host model '+name)
+
+
+def build(args, work):
+    disks, _ = claim.build(args, work)
+    compiler = args.compiler.resolve()
+    data = compose((work/'claim.hepta').read_bytes())
+    adapter = route((work/'timed-adapter.hepta').read_bytes())
+    for name, exe, code, target in [('sleep', compiler, data, 'sleep'),
+                                    ('sleep-adapter', work/'yieldcall-2', adapter, 'sleep-route')]:
+        (work/(name+'.hepta')).write_bytes(code)
+        raw = run(exe, cwd=work, input=code, env={'PATH': ''})
+        require(raw == run(exe, cwd=work, input=code, env={'PATH': ''}), 'HIA repeat '+name)
+        (work/(target+'.raw.o')).write_bytes(raw)
+    model(work, compiler, data)
+    run('objcopy', '--redefine-sym', 'native_disk_init_usercopy_frame=__real_native_disk_init_usercopy_frame',
+        '--redefine-sym', 'native_disk_init_yield_adapter=__wrap_native_disk_init_usercopy_frame',
+        'sleep-route.raw.o', 'sleep-route.o', cwd=work)
+    run('objcopy', '--redefine-sym', 'f0=native_disk_init_timer_irq', '--redefine-sym',
+        'f44=native_disk_init_yield', 'sleep.raw.o', 'sleep.o', cwd=work)
+    objects = sorted((work / 'native').glob('*.o'))[:101]
+    require(len(objects) == 101 and objects[44].name == '044-named.o', 'object position')
+    objects[44] = work / 'sleep.o'
+    run('ld', '-nostdlib', '-z', 'noexecstack', '-z', 'max-page-size=0x1000', '-T', 'hp.ld',
+        '--wrap=native_disk_init_usercopy_frame', '-o', 'sleep.elf', 'runtime.o', *objects,
+        'sleep-route.o', cwd=work)
+    run('objcopy', '-O', 'elf32-i386', 'sleep.elf', 'sleep', cwd=work)
+    for key, expected in PINS.items():
+        require(digest((work / key).read_bytes()) == expected, 'clock build '+key)
+    syms = {key: int(addr, 16) for addr, key in re.findall(
+        r'^([0-9a-f]+) . (\w+)$', run('nm', work/'sleep.elf').decode(), re.M)}
+    expected = dict(wait_clock=0x4d2000, hpet_pd=0x4d3000, hpet_pt=0x4d4000, pdpt=0x420000,
+                    task_work=0x4d1700, task_end=0x4d2000, __kernel_end=0x4d5000,
+                    native_disk_init_timer_irq=0x2533f1, native_disk_init_yield=0x25342c,
+                    native_disk_init_usercopy_frame=0x328be7, __wrap_native_disk_init_usercopy_frame=0x34d11c)
+    require(expected.items() <= syms.items(), 'dedicated HPET tables or dispatch addresses')
+    for task, (sec, ns, addr, expected) in CASES.items():
+        run('as', '--64', '--defsym', f'nanos={ns}', '--defsym', f'address={addr}', '--defsym',
+            f'seconds={sec}', '--defsym', f'expected={expected}', HERE/'fixtures/disk_init_nanosleep.S',
+            '-o', task+'.o', cwd=work)
+        run('objcopy', '-O', 'binary', '-j', '.text', task+'.o', task+'.bin', cwd=work)
+        disks[task] = prior.disk(prior.init_elf((work/(task+'.bin')).read_bytes()))
+    return disks, timer.stack_bounds(work/'sleep.elf', syms, reads=7)
+
+
+def snapshot(areas, cpu_text, trace, task):
+    require(len(areas) == 13 and len(areas[7]) == 169, 'scheduler or mapping extent')
+    if task not in CASES:
+        require(areas[7][-1] == 0, 'poll profile set nanoseconds')
+        reduced = list(areas)
+        reduced[7] = areas[7][:-1]
+        return claim.snapshot(reduced, cpu_text, trace, task)
+    seconds, ns, addr, rc = CASES[task]
+    clock = areas[7][32:]
+    runtime, faults, irq = areas[:3]
+    pages = areas[3:7]+[areas[7][:32]]
+    process, request = areas[8:10]
+    delay = (ns+999999)//1000000 if not rc else 0
+    span, elapsed = 0, 0
+    if delay:
+        origin, previous, current, tick = clock[8:12]
+        due = origin+(ns+9)//10
+        span = tick-len(prior.SLOTS)
+        require(0 < span <= 16 and 0 <= origin <= previous < due <= current and
+                (previous == origin) == (span == 1), 'first observed HPET crossing')
+        require(clock == [ns, due, previous, current, origin, len(prior.SLOTS), tick, 1,
+                          origin, previous, current, tick]+[0]*124+[ns], 'sleep records')
+        require(areas[-3:] == [[0x4d3023], [0x4d4023], [0x80000000fed0007b]], 'active mapping')
+        elapsed = (current-origin)*10
+        require(ns <= elapsed, 'early nanosleep return')
+    else:
+        require(clock == [0]*137 and areas[-3:] == [[0], [0], [0]], 'unexpected clock claim')
+    count = len(prior.SLOTS)+span
+    with patch.object(prior, 'SLOTS', list(prior.SLOTS)+[1]*span):
+        saved, last = prior.frames(trace, True)
+    live = saved[0][1]+int(saved[0][15] in (0x40000180, 0x4000018a))
+    expect = list(prior.RUNTIME)
+    expected = bytearray(2304)
+    expect[4:6] = [4, 3]
+    expect[14], expect[28] = rc % (1 << 64), 231
+    terminal = old.syscall_frame(0x101, live, 0x4000020c, 0x246, 231, 42)
+    terminal[10:12] = [0x600040, 0x12345678]
+    if span:
+        saved[0] = old.syscall_frame(0x101, live, 0x400001e7, 0x246, 0)
+        saved[0][9:12] = [addr, 0x600040, 0x12345678]
+        ready = [0x0b000180, 0x0b000280]
+        receipts = [2, 0x0a010100, 0x0a010200, 0x0b010100, 0x0b010200, 0, 0, 231]
+        struct.pack_into('<5Q', expected, 856, len(prior.SLOTS), count, count, delay, count)
+    else:
+        ready = [0x0a000180, 0x0a000280]
+        receipts = [0, 0, 0, 0x0a010100, 0x0a010200, 0, 0, 231]
+    struct.pack_into('<8Q', expected, 2240, *receipts)
+    require(process == [1, 42, 231, 0] and request == terminal,
+            'process and nanosleep frame')
+    require(runtime == expect and faults == [0]*32, 'runtime transition')
+    require(irq == [1, count, 1, 0, count+1, 0, 0x4c1000, 0x4c0f60, 11932, 0, 0, 0]+last, 'IRQ snapshot')
+    cpu = prior.registers(cpu_text)
+    require(dict(CPL=0, HLT=1, CS=8, SS=16, RIP=0x100529, RSP=0x480f20,
+                 R13=1, R14=terminal[1], R15=terminal[0]).items() <= cpu.items()
+            and 'GS =0000 00000000004c1000' in cpu_text, 'CPU terminal state')
+    struct.pack_into('<2Q', expected, 0, *ready)
+    struct.pack_into('<40Q', expected, 512, *saved[0], *saved[1])
+    struct.pack_into('<3Q', expected, 832, 16, 2, 0)
+    expected[896:896+len(prior.RECORDS)] = prior.RECORDS
+    struct.pack_into('<7Q', expected, 896+1288, 0x2010101, *([0x2000101]*5), 0x2000100)
+    actual = struct.pack('<288Q', *sum(pages, []))
+    require(actual == expected, 'timeout, retirement or frame history')
+    return dict(irq0=count, switched=18 if span else 16, yields=0, syscall_entries=runtime[4],
+                syscall_returns=runtime[5], tag=terminal[0], diagnostic=runtime[3],
+                exit_code=42, seconds=seconds, nanoseconds=ns, result=rc, waiting_ticks=span,
+                hpet_elapsed_ns=elapsed, workspace_sha256=digest(actual))
+
+
+def check(capture, name, board, task, disk_hash):
+    saved = []
+
+    def observe(*args):
+        result = snapshot(*args)
+        if not saved:
+            saved.extend(args)
+        return result
+
+    with patch.object(old, 'snapshot', observe):
+        result = old.verify(capture, name, board, 'sleep', task, disk_hash)
+    rows, cpu, trace, _ = saved
+    for i in range(32, 169):
+        changed = [r.copy() for r in rows]
+        changed[7][i] ^= 1 << 63
+        try:
+            snapshot(changed, cpu, trace, task)
+        except ValueError:
+            result['mutations_rejected'] += 1
+        else:
+            raise ValueError(('damaged sleep clock', i, name))
+    for page in (10, 11, 12):
+        for bit in (0, 1, 2, 12, 63):
+            changed = [r.copy() for r in rows]
+            changed[page][0] ^= 1 << bit
+            try:
+                snapshot(changed, cpu, trace, task)
+            except ValueError:
+                result['mutations_rejected'] += 1
+            else:
+                raise ValueError('altered page table entry')
+    return result
+
+
+def portable(capture, board, name):
+    # Bind the raw launch first. Only the paths of the four local files
+    # are changed, including the nested block descriptor.
+    command = prior.strict_json(capture['command.json'])
+    folder = Path(command[-1]).parent
+    image = folder.parent/'build'/'sleep'
+    original = prior.qemu_args(command[0], board, image, folder/'ext2.img')
+    require(folder.name == name and command[:len(original)] == original and
+            command[-2:] == ['-D', str(folder/'interrupts.log')], 'unexpected QEMU file layout')
+    target = Path('/observations') / name
+    portable_args = prior.qemu_args('/tools/qemu', board, target.parent/'build'/'sleep',
+                                    target/'ext2.img')
+    args = portable_args + command[len(original):-1] + [str(target/'interrupts.log')]
+    return dict(capture, **{'command.json': json_bytes(args).decode()})
+
+
+def campaign(args, work, captures):
+    disks, bound = build(args, work)
+    output = args.output.resolve()
+    records, kept = [], {}
+    standard = prior.qemu_args
+
+    def disabled(*args):
+        argv = standard(*args)
+        argv[argv.index('-machine')+1] += ',hpet=off'
+        return argv
+
+    for board in ('pc', 'q35'):
+        for task in (*CASES, 'absent', 'wait10', 'twice'):
+            name = board+'-'+task
+            disk = disks['wait10' if task == 'absent' else task]
+            folder = output / name
+            launch = disabled if task == 'absent' else standard
+            with patch.object(old, 'qemu_args', launch), patch.object(prior, 'qemu_args', launch):
+                if captures is not None:
+                    capture = captures[name]
+                else:
+                    if not args.replay:
+                        info = old.launch(args.qemu.resolve(), work/'sleep', disk, board, folder)
+                        info.update(disk_sha256=digest(disk), image_sha256=PINS['sleep'], qemu_sha256=QEMU)
+                        (folder/'times.json').write_bytes(json_bytes(info))
+                    require((folder/'ext2.img').read_bytes() == disk, 'disk drift')
+                    capture = portable(read_capture(folder), board, name)
+                require(portable(capture, board, name) == capture, 'noncanonical capture')
+                result = check(capture, name, board, task, digest(disk))
+                print(name, result['irq0'], result['diagnostic'], flush=True)
+                records.append(result)
+                kept[name] = capture
+    require(captures is None or kept == captures, 'observation count')
+    summary = dict(host_calls=42, host_refusals=390, linux_comparisons=linux(), records=records, boots=len(records), stack_bound=bound,
+                   interrupts=sum(r['irq0'] for r in records),
+                   switches=sum(r['switched'] for r in records),
+                   mutations_rejected=sum(r['mutations_rejected'] for r in records),
+                   absent=sum(r['launch'].endswith('-absent') for r in records),
+                   compiler_sha256=COMPILER, qemu_sha256=QEMU, image_sha256=PINS['sleep'],
+                   parent_sha256=claim.PINS['claim'], full_linux_acceptance='HOLD',
+                   default_profile_changed=False)
+    return json_bytes(summary), kept
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--root', type=Path, default=HERE.parent)
+    parser.add_argument('--compiler', type=Path, required=True)
+    parser.add_argument('--bootcall', type=Path, required=True)
+    parser.add_argument('--hepta', type=Path, required=True)
+    parser.add_argument('--qemu', type=Path)
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--replay', action='store_true')
+    parser.add_argument('--pack', type=Path)
+    args = parser.parse_args()
+    prior.setup(args.root.resolve())
+    timer.threads.disk, timer.threads.init_elf = prior.disk, prior.init_elf
+    # Include the exact request word beyond the 32 four-word clock receipts.
+    old.AREAS = list(old.AREAS)
+    require(old.AREAS[7] == (0x4d1f00, 32), 'scheduler capture extent')
+    old.AREAS[7] = (0x4d1f00, 169)
+    old.qemu_args, old.QMP, old.bound_journal = prior.qemu_args, prior.QMP, prior.bound_journal
+    old.physical_words, old.strict_json = prior.physical_words, prior.strict_json
+    old.AREAS.extend([(0x420018, 1), (0x4d3fb0, 1), (0x4d4800, 1)])
+    old.PINS = dict(old.PINS, sleep=PINS['sleep'])
+    output = args.output.resolve()
+    if args.replay:
+        packed = output/'captures.bin.xz'
+        records = unpack(packed.read_bytes()) if packed.exists() else None
+        with TemporaryDirectory(prefix='disk-yield-') as tmp:
+            report, captures = campaign(args, Path(tmp), records)
+        require((output/'summary.json').read_bytes() == report, 'summary drift')
+        if args.pack:
+            args.pack.mkdir(parents=True, exist_ok=False)
+            (args.pack/'captures.bin.xz').write_bytes(compressed_snapshot(captures))
+            (args.pack/'summary.json').write_bytes(report)
+    else:
+        require(not args.pack and args.qemu and digest(args.qemu.read_bytes()) == QEMU, 'fresh arguments')
+        output.mkdir(parents=True, exist_ok=False)
+        work = output/'build'
+        work.mkdir()
+        report, _ = campaign(args, work, None)
+        (output/'summary.json').write_bytes(report)
+    print('disk nanosleep', 'replay' if args.replay else 'fresh', digest(report))
+
+
+if __name__ == '__main__':
+    main()

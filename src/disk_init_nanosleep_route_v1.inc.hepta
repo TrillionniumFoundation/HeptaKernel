@@ -1,0 +1,39 @@
+  sleep_nr:u64 = const() {"value":35}
+  sleep_op:bool = compare.eq(nr,sleep_nr)
+  branch sleep_op timespec(entry_frame,mapping,storage,nr,preflight) original(entry_frame,mapping,storage,nr,preflight)
+block timespec(sleep_frame:mutbuf,sleep_page:mutbuf,sleep_ctx:mutbuf,sleep_id:u64,passthrough:u64)
+  arg_at:u64 = const() {"value":72}
+  ptr:u64 = call(sleep_frame,arg_at) {"function":"read_value"}
+  user_base:u64 = const() {"value":6291456}
+  end_offset:u64 = const() {"value":4080}
+  offset:u64 = int.sub.wrap(ptr,user_base)
+  in_page:bool = compare.le(offset,end_offset)
+  branch in_page decode(sleep_frame,sleep_page,sleep_ctx,sleep_id,passthrough,offset) fault(sleep_frame,sleep_page,sleep_ctx,sleep_id,passthrough)
+block fault(fault_frame:mutbuf,fault_page:mutbuf,fault_ctx:mutbuf,fault_nr:u64,skip:u64)
+  address_error:u64 = const() {"value":18446744073709551602}
+  jump request(fault_frame,fault_page,fault_ctx,fault_nr,address_error,skip)
+block decode(call_frame:mutbuf,page:mutbuf,owner:mutbuf,sleep_call:u64,call_pass:u64,at:u64)
+  eight:u64 = const() {"value":8}
+  none:u64 = const() {"value":0}
+  negative:u64 = const() {"value":9223372036854775808}
+  billion:u64 = const() {"value":1000000000}
+  cap:u64 = const() {"value":60000000}
+  bad:u64 = const() {"value":18446744073709551594}
+  beyond:u64 = const() {"value":18446744073709551578}
+  sleep_nanos:u64 = int.add.wrap(at,eight)
+  sec:u64 = call(page,at) {"function":"read_value"}
+  nsec:u64 = call(page,sleep_nanos) {"function":"read_value"}
+  positive:bool = compare.lt(sec,negative)
+  exact:bool = compare.lt(nsec,billion)
+  valid_time:bool = bool.and(positive,exact)
+  short_seconds:bool = compare.eq(sec,none)
+  short_nanos:bool = compare.le(nsec,cap)
+  bounded:bool = bool.and(short_seconds,short_nanos)
+  tagged_ns:u64 = bit.or(nsec,negative)
+  limited:u64 = select(bounded,tagged_ns,beyond)
+  event:u64 = select(valid_time,limited,bad)
+  jump request(call_frame,page,owner,sleep_call,event,call_pass)
+block original(original_frame:mutbuf,original_page:mutbuf,original_owner:mutbuf,original_nr:u64,original_preflight:u64)
+  futex:u64 = const() {"value":202}
+  needed:bool = compare.eq(original_nr,futex)
+  branch needed word(original_frame,original_page,original_owner,original_nr,original_preflight) request(original_frame,original_page,original_owner,original_nr,original_preflight,original_preflight)

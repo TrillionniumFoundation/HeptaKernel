@@ -1,0 +1,82 @@
+fn f61(ns:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(ns:u64)
+  pad:u64 = const() {"value":999999}
+  unit:u64 = const() {"value":1000000}
+  rounded:u64 = int.add.wrap(ns,pad)
+  value:u64 = call(rounded,unit) {"function":"f52"}
+  ret(value)
+end
+fn f62(ms:u64,ns:u64,first:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(ms:u64,ns:u64,first:u64)
+  blank:u64 = const() {"value":0}
+  empty:bool = compare.eq(ns,blank)
+  branch empty poll(ms,first) sleep(ns,first,blank)
+block poll(millis:u64,started:u64)
+  ordinary:u64 = call(millis,started) {"function":"f55"}
+  ret(ordinary)
+block sleep(nanos:u64,begin:u64,nil:u64)
+  status:u64 = call(nanos,begin) {"function":"f49"}
+  ok:bool = compare.eq(status,nil)
+  branch ok publish(nanos,nil) fail(status)
+block publish(duration:u64,done:u64)
+  clock:u64 = const() {"value":5054464}
+  field:u64 = const() {"value":1088}
+  _ = call(clock,field,duration) {"function":"store64"}
+  ret(done)
+block fail(code:u64)
+  ret(code)
+end
+fn f63(ms:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(ms:u64)
+  clock:u64 = const() {"value":5054464}
+  field:u64 = const() {"value":1088}
+  zero:u64 = const() {"value":0}
+  unit:u64 = const() {"value":1000000}
+  raw:u64 = call(clock,field) {"function":"load64"}
+  ordinary:u64 = int.mul.wrap(ms,unit)
+  poll:bool = compare.eq(raw,zero)
+  exact:u64 = select(poll,ordinary,raw)
+  ret(exact)
+end
+fn f64(queue:u64,turn:u64) -> (bool) effects(privilege,atomic,read,write,trap) entry(start)
+block start(queue:u64,turn:u64)
+  clock:u64 = const() {"value":5054464}
+  field:u64 = const() {"value":1088}
+  arg_at:u64 = const() {"value":584}
+  ns:u64 = call(clock,field) {"function":"load64"}
+  pointer:u64 = call(queue,arg_at) {"function":"load64"}
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(ns,zero)
+  branch empty poll(queue,turn,pointer,zero) sleep(queue,turn,ns,zero,pointer)
+block poll(tasks:u64,round:u64,fd:u64,blank:u64)
+  clear:bool = compare.eq(fd,blank)
+  valid:bool = call(tasks,round) {"function":"f39"}
+  good:bool = bool.and(clear,valid)
+  ret(good)
+block sleep(base:u64,step:u64,span:u64,nil:u64,addr:u64)
+  one:u64 = const() {"value":1}
+  low:u64 = const() {"value":6291456}
+  high:u64 = const() {"value":6295536}
+  cap:u64 = const() {"value":60000000}
+  counter_at:u64 = const() {"value":536}
+  delay_at:u64 = const() {"value":880}
+  total_at:u64 = const() {"value":2288}
+  counter:u64 = call(base,counter_at) {"function":"load64"}
+  delay:u64 = call(base,delay_at) {"function":"load64"}
+  total:u64 = call(base,total_at) {"function":"load64"}
+  wanted:u64 = call(span) {"function":"f61"}
+  a:bool = compare.ge(addr,low)
+  b:bool = compare.le(addr,high)
+  c:bool = compare.eq(step,one)
+  d:bool = compare.eq(counter,nil)
+  e:bool = compare.eq(total,nil)
+  f:bool = compare.le(span,cap)
+  g:bool = compare.eq(delay,wanted)
+  user:bool = bool.and(a,b)
+  caller:bool = bool.and(c,d)
+  state:bool = bool.and(e,f)
+  owner:bool = bool.and(user,caller)
+  budget:bool = bool.and(g,state)
+  ok:bool = bool.and(owner,budget)
+  ret(ok)
+end
