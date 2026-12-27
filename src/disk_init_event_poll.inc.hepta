@@ -1,0 +1,344 @@
+  epoll_ops:bool = call(n) {"function":"epoll_call"}
+  before_epoll:bool = bool.or(before_event_create,event_create_ops)
+  claim:bool = bool.or(before_epoll,epoll_ops)
+
+  branch counter_request counter_io(evt_u,evt_c,evt_n) epoll_test(evt_u,evt_c,evt_n)
+block epoll_test(ept_u:mutbuf,ept_c:mutbuf,ept_n:u64)
+  epoll_request:bool = call(ept_n) {"function":"epoll_existing"}
+  branch epoll_request epoll_action(ept_u,ept_c,ept_n) previous_call(ept_u,ept_c,ept_n)
+block epoll_action(epa_u:mutbuf,epa_c:mutbuf,epa_n:u64)
+  epoll_rc:u64 = call(epa_u,epa_c,epa_n) {"function":"epoll_apply"}
+  ret(epoll_rc)
+
+  branch live operation(u,c,n,fd,inode,tag) epoll_check(c,n,tag)
+block epoll_check(epc_c:mutbuf,epc_n:u64,epc_tag:u64)
+  epc_epoll:bool = call(epc_tag) {"function":"epoll_marker"}
+  branch epc_epoll epoll_io(epc_c,epc_n) corrupt()
+block epoll_io(epi_c:mutbuf,epi_n:u64)
+  epi_seek:u64 = const() {"value":8}
+  epi_read:u64 = const() {"value":17}
+  epi_write:u64 = const() {"value":18}
+  epi_position:bool = compare.eq(epi_n,epi_seek)
+  epi_pos_read:bool = compare.eq(epi_n,epi_read)
+  epi_pos_write:bool = compare.eq(epi_n,epi_write)
+  epi_special:bool = bool.or(epi_pos_read,epi_pos_write)
+  epi_other:bool = bool.or(epi_position,epi_special)
+  branch epi_other seek_result(epi_c,epi_position) invalid()
+
+  ep_create:u64 = const() {"value":213}
+  ep_create1:u64 = const() {"value":291}
+  ep_old:bool = compare.eq(n,ep_create)
+  ep_new:bool = compare.eq(n,ep_create1)
+  ep_open:bool = bool.or(ep_old,ep_new)
+  branch ep_open reserve_epoll(c,fd,ep_old) event_test(u,c,n,h_fd,h_path,fd,first,arg,seals,link_call,time_request,ev_open,ev_bits)
+block reserve_epoll(epr_c:mutbuf,epr_a:u64,epr_old:bool)
+  ep_fd:u64 = call(epr_c,epr_a,epr_old) {"function":"epoll_reserve"}
+  ret(ep_fd)
+block event_test(eto_u:mutbuf,eto_c:mutbuf,eto_n:u64,eto_d:u64,eto_p:u64,eto_f:u64,eto_a:u64,eto_b:u64,eto_s:bool,eto_l:bool,eto_t:bool,eto_e:bool,eto_flags:u64)
+  branch eto_e reserve_event(eto_c,eto_f,eto_flags) stamp_test(eto_u,eto_c,eto_n,eto_d,eto_p,eto_f,eto_a,eto_b,eto_s,eto_l,eto_t)
+
+fn epoll_reserve(c:mutbuf,arg:u64,legacy:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,arg:u64,legacy:bool)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  maximum:u64 = const() {"value":2147483647}
+  clo:u64 = const() {"value":524288}
+  positive:bool = compare.le(one,arg)
+  small:bool = compare.le(arg,maximum)
+  sized:bool = bool.and(positive,small)
+  plain:bool = compare.eq(arg,zero)
+  close:bool = compare.eq(arg,clo)
+  flags:bool = bool.or(plain,close)
+  valid:bool = select(legacy,sized,flags)
+  flag:u64 = select(close,one,zero)
+  options:u64 = select(legacy,zero,flag)
+  branch valid publish(c,options) invalid()
+block publish(pc:mutbuf,po:u64)
+  mode:u64 = const() {"value":33152}
+  fd:u64 = call(pc,po,mode) {"function":"memfd_create"}
+  bound:u64 = const() {"value":8}
+  created:bool = compare.lt(fd,bound)
+  branch created mark(pc,fd) done(fd)
+block mark(mc:mutbuf,md:u64)
+  inode:u64 = call(mc,md) {"function":"file_fd"}
+  field:usize = call(inode) {"function":"memfd_position"}
+  marker:u64 = const() {"value":1073741826}
+  tagged:u32 = call(mc,field,marker) {"function":"uc_frame_write_word"}
+  jump done(md)
+block done(value:u64)
+  ret(value)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
+
+fn epoll_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  legacy:u64 = const() {"value":213}
+  regular:u64 = const() {"value":291}
+  a:bool = compare.eq(n,legacy)
+  b:bool = compare.eq(n,regular)
+  create:bool = bool.or(a,b)
+  active:bool = call(n) {"function":"epoll_existing"}
+  selected:bool = bool.or(create,active)
+  ret(selected)
+end
+fn epoll_existing(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  wait:u64 = const() {"value":232}
+  ctl:u64 = const() {"value":233}
+  a:bool = compare.eq(n,wait)
+  b:bool = compare.eq(n,ctl)
+  selected:bool = bool.or(a,b)
+  ret(selected)
+end
+fn epoll_marker(marker:u64) -> (bool) effects() entry(start)
+block start(marker:u64)
+  epoll:u64 = const() {"value":1073741826}
+  special:bool = compare.eq(marker,epoll)
+  ret(special)
+end
+fn event_special(marker:u64) -> (bool) effects() entry(start)
+block start(marker:u64)
+  counter:bool = call(marker) {"function":"event_marker"}
+  poll:bool = call(marker) {"function":"epoll_marker"}
+  special:bool = bool.or(counter,poll)
+  ret(special)
+end
+fn epoll_storage(inode:u64) -> (usize) effects() entry(start)
+block start(inode:u64)
+  left:usize = const() {"value":70896}
+  right:usize = const() {"value":75008}
+  one:u64 = const() {"value":1}
+  first:bool = compare.eq(inode,one)
+  at:usize = select(first,left,right)
+  ret(at)
+end
+fn epoll_apply(u:mutbuf,c:mutbuf,n:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64)
+  rdi:usize = const() {"value":79160}
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  a:u64 = call(c,rdi) {"function":"uc_frame_read_frame"}
+  b:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  d:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  e:u64 = call(c,r10) {"function":"uc_frame_read_frame"}
+  bound:u64 = const() {"value":4294967295}
+  epfd:u64 = bit.and(a,bound)
+  op:u64 = bit.and(b,bound)
+  third:u64 = bit.and(d,bound)
+  timeout:u64 = bit.and(e,bound)
+  ctl:u64 = const() {"value":233}
+  edit:bool = compare.eq(n,ctl)
+  inode:u64 = call(c,epfd) {"function":"seal_inode"}
+  marker:u64 = call(c,inode) {"function":"event_tag"}
+  poll:bool = call(marker) {"function":"epoll_marker"}
+  branch edit control(u,c,op,third,e,inode,poll) wait(u,c,b,third,timeout,inode,poll)
+block control(cu:mutbuf,cc:mutbuf,co:u64,cf:u64,cp:u64,ci:u64,ce:bool)
+  result:u64 = call(cu,cc,co,cf,cp,ci,ce) {"function":"epoll_ctl"}
+  ret(result)
+block wait(wu:mutbuf,wc:mutbuf,wp:u64,wn:u64,wt:u64,wi:u64,we:bool)
+  answer:u64 = call(wu,wc,wp,wn,wt,wi,we) {"function":"epoll_wait"}
+  ret(answer)
+end
+fn epoll_ctl(u:mutbuf,c:mutbuf,op:u64,fd:u64,ptr:u64,inode:u64,poll:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,op:u64,fd:u64,ptr:u64,inode:u64,poll:bool)
+  base:u64 = const() {"value":6291456}
+  last:u64 = const() {"value":4084}
+  delta:u64 = int.sub.wrap(ptr,base)
+  pos:usize = int.cast(delta) {"mode":"wrap"}
+  mapped:bool = compare.le(delta,last)
+  two:u64 = const() {"value":2}
+  remove:bool = compare.eq(op,two)
+  acceptable:bool = bool.or(remove,mapped)
+  active:bool = compare.le(inode,two)
+  branch acceptable descriptor(u,c,op,fd,pos,inode,poll,active) fault()
+block descriptor(du:mutbuf,dc:mutbuf,do_cmd:u64,df:u64,dp:usize,di:u64,ds:bool,da:bool)
+  branch da target(du,dc,do_cmd,df,dp,di,ds) error(di)
+block target(tu:mutbuf,tc:mutbuf,to:u64,tf:u64,tp:usize,ti:u64,ts:bool)
+  other:u64 = call(tc,tf) {"function":"seal_inode"}
+  marker:u64 = call(tc,other) {"function":"event_tag"}
+  counter:bool = call(marker) {"function":"event_marker"}
+  special:bool = call(marker) {"function":"event_special"}
+  maximum:u64 = const() {"value":2}
+  live:bool = compare.le(other,maximum)
+  both:bool = bool.and(ts,counter)
+  branch live verify(tu,tc,to,tf,tp,ti,other,special,both) error(other)
+block verify(vu:mutbuf,vc:mutbuf,vo:u64,vf:u64,vp:usize,vi:u64,vt:u64,vs:bool,vb:bool)
+  branch vs kinds(vu,vc,vo,vf,vp,vi,vt,vb) denied()
+block kinds(ku:mutbuf,kc:mutbuf,ko:u64,kf:u64,kp:usize,ki:u64,kt:u64,kb:bool)
+  branch kb lookup(ku,kc,ko,kf,kp,ki,kt) invalid()
+block lookup(lu:mutbuf,lc:mutbuf,lo:u64,lf:u64,lp:usize,li:u64,lt:u64)
+  slot:usize = call(li) {"function":"epoll_storage"}
+  source:usize = call(lt) {"function":"epoll_storage"}
+  offset:usize = const() {"value":16}
+  size:usize = const() {"value":8}
+  header:usize = int.sub.wrap(source,offset)
+  gen_at:usize = int.add.wrap(slot,size)
+  registration:u64 = call(lc,slot) {"function":"uc_frame_read_frame"}
+  before:u64 = call(lc,gen_at) {"function":"uc_frame_read_frame"}
+  current:u64 = call(lc,header) {"function":"uc_frame_read_frame"}
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  key:u64 = int.add.wrap(lf,one)
+  recorded:bool = compare.ne(registration,zero)
+  fresh:bool = compare.eq(before,current)
+  full:bool = bool.and(recorded,fresh)
+  equal:bool = compare.eq(registration,key)
+  found:bool = bool.and(equal,fresh)
+  create:bool = compare.eq(lo,one)
+  three:u64 = const() {"value":3}
+  upper:bool = compare.le(lo,three)
+  lower:bool = compare.le(one,lo)
+  known:bool = bool.and(lower,upper)
+  branch known command(lu,lc,lo,lp,slot,key,current,create,full,found) invalid()
+block command(qu:mutbuf,qc:mutbuf,qo:u64,qp:usize,qa:usize,qk:u64,qg:u64,qn:bool,qf:bool,qm:bool)
+  collision:bool = bool.and(qn,qf)
+  possible:bool = bool.or(qn,qm)
+  branch collision occupied(qm) choose(qu,qc,qo,qp,qa,qk,qg,possible)
+block occupied(duplicate:bool)
+  eexist:u64 = const() {"value":18446744073709551599}
+  enospc:u64 = const() {"value":18446744073709551588}
+  limited:u64 = select(duplicate,eexist,enospc)
+  ret(limited)
+block choose(xu:mutbuf,xc:mutbuf,xo:u64,xp:usize,xa:usize,xk:u64,xg:u64,xy:bool)
+  branch xy apply(xu,xc,xo,xp,xa,xk,xg) missing()
+block apply(au:mutbuf,ac:mutbuf,ao:u64,ap:usize,aa:usize,ak:u64,ag:u64)
+  del:u64 = const() {"value":2}
+  clear:bool = compare.eq(ao,del)
+  branch clear erase(ac,aa) store(au,ac,ap,aa,ak,ag)
+block erase(ec:mutbuf,ea:usize)
+  bytes:usize = const() {"value":32}
+  wiped:u64 = call(ec,ea,bytes) {"function":"dir_clear"}
+  ret(wiped)
+block store(su:mutbuf,sc:mutbuf,sp:usize,sa:usize,sk:u64,sg:u64)
+  saved:u64 = call(su,sc,sp,sa,sk,sg) {"function":"epoll_store"}
+  ret(saved)
+block missing()
+  enoent:u64 = const() {"value":18446744073709551614}
+  ret(enoent)
+block denied()
+  eperm:u64 = const() {"value":18446744073709551615}
+  ret(eperm)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block error(code:u64)
+  ret(code)
+end
+fn epoll_store(u:mutbuf,c:mutbuf,pos:usize,slot:usize,key:u64,generation:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,pos:usize,slot:usize,key:u64,generation:u64)
+  four:usize = const() {"value":4}
+  second:usize = int.add.wrap(pos,four)
+  raw:u64 = call(u,pos) {"function":"uc_frame_read_frame"}
+  data:u64 = call(u,second) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  mask:u64 = bit.and(raw,low)
+  allowed:u64 = const() {"value":31}
+  supported:bool = compare.le(mask,allowed)
+  branch supported publish(c,slot,key,generation,mask,data) unsupported()
+block publish(pc:mutbuf,pa:usize,pk:u64,pg:u64,pm:u64,pd:u64)
+  word:usize = const() {"value":8}
+  gen_at:usize = int.add.wrap(pa,word)
+  events:usize = int.add.wrap(gen_at,word)
+  cookie:usize = int.add.wrap(events,word)
+  a:u32 = call(pc,pa,pk) {"function":"uc_frame_write_word"}
+  b:u32 = call(pc,gen_at,pg) {"function":"uc_frame_write_word"}
+  d:u32 = call(pc,events,pm) {"function":"uc_frame_write_word"}
+  e:u32 = call(pc,cookie,pd) {"function":"uc_frame_write_word"}
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block unsupported()
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  ret(eopnotsupp)
+end
+fn epoll_wait(u:mutbuf,c:mutbuf,ptr:u64,max:u64,timeout:u64,inode:u64,poll:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,ptr:u64,max:u64,timeout:u64,inode:u64,poll:bool)
+  two:u64 = const() {"value":2}
+  live:bool = compare.le(inode,two)
+  one:u64 = const() {"value":1}
+  limit:u64 = const() {"value":178956970}
+  a:bool = compare.le(one,max)
+  b:bool = compare.le(max,limit)
+  count:bool = bool.and(a,b)
+  valid:bool = bool.and(count,poll)
+  branch live check(u,c,ptr,timeout,inode,valid) error(inode)
+block check(cu:mutbuf,cc:mutbuf,cp:u64,ct:u64,ci:u64,cv:bool)
+  branch cv inspect(cu,cc,cp,ct,ci) invalid()
+block inspect(iu:mutbuf,ic:mutbuf,ip:u64,it:u64,ii:u64)
+  slot:usize = call(ii) {"function":"epoll_storage"}
+  three:u64 = const() {"value":3}
+  target:u64 = int.sub.wrap(three,ii)
+  marker:u64 = call(ic,target) {"function":"event_tag"}
+  counter:bool = call(marker) {"function":"event_marker"}
+  source:usize = call(target) {"function":"epoll_storage"}
+  distance:usize = const() {"value":16}
+  header:usize = int.sub.wrap(source,distance)
+  word:usize = const() {"value":8}
+  gen_at:usize = int.add.wrap(slot,word)
+  flags_at:usize = int.add.wrap(gen_at,word)
+  data_at:usize = int.add.wrap(flags_at,word)
+  key:u64 = call(ic,slot) {"function":"uc_frame_read_frame"}
+  epoch:u64 = call(ic,gen_at) {"function":"uc_frame_read_frame"}
+  generation:u64 = call(ic,header) {"function":"uc_frame_read_frame"}
+  zero:u64 = const() {"value":0}
+  registered:bool = compare.ne(key,zero)
+  current:bool = compare.eq(epoch,generation)
+  matched:bool = bool.and(current,counter)
+  active:bool = bool.and(registered,matched)
+  branch active ready(iu,ic,ip,it,source,flags_at,data_at) empty(it)
+block ready(ru:mutbuf,rc:mutbuf,rp:u64,rt:u64,rs:usize,rf:usize,rd:usize)
+  events:u64 = call(rc,rf) {"function":"uc_frame_read_frame"}
+  data:u64 = call(rc,rd) {"function":"uc_frame_read_frame"}
+  value:u64 = call(rc,rs) {"function":"uc_frame_read_frame"}
+  available:u64 = call(value) {"function":"event_ready"}
+  selected:u64 = bit.and(events,available)
+  none:u64 = const() {"value":0}
+  any:bool = compare.ne(selected,none)
+  branch any span(ru,rp,selected,data) empty(rt)
+block span(su:mutbuf,sp:u64,sm:u64,sd:u64)
+  base:u64 = const() {"value":6291456}
+  last:u64 = const() {"value":4084}
+  offset:u64 = int.sub.wrap(sp,base)
+  mapped:bool = compare.le(offset,last)
+  index:usize = int.cast(offset) {"mode":"wrap"}
+  branch mapped emit(su,index,sm,sd) fault()
+block emit(eu:mutbuf,ep:usize,em:u64,ed:u64)
+  first:u32 = call(eu,ep,em) {"function":"uc_frame_write_word"}
+  four:usize = const() {"value":4}
+  where:usize = int.add.wrap(ep,four)
+  second:u32 = call(eu,where,ed) {"function":"uc_frame_write_word"}
+  delivered:u64 = const() {"value":1}
+  ret(delivered)
+block empty(duration:u64)
+  immediate:u64 = const() {"value":0}
+  now:bool = compare.eq(duration,immediate)
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  result:u64 = select(now,immediate,eopnotsupp)
+  ret(result)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block error(code:u64)
+  ret(code)
+end
+fn event_ready(value:u64) -> (u64) effects() entry(start)
+block start(value:u64)
+  zero:u64 = const() {"value":0}
+  read:u64 = const() {"value":1}
+  write:u64 = const() {"value":4}
+  high:u64 = const() {"value":18446744073709551614}
+  readable:bool = compare.lt(zero,value)
+  writable:bool = compare.lt(value,high)
+  input:u64 = select(readable,read,zero)
+  output:u64 = select(writable,write,zero)
+  both:u64 = bit.or(input,output)
+  ret(both)
+end

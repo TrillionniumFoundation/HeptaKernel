@@ -20,7 +20,7 @@ PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
             "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow",
             "memfd_exec", "open_status", "priorities", "scheduler_policy",
             "scheduler_attr", "scheduler_cpu", "thread_addresses", "futex_words",
-            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier", "itimer", "accounting_ops", "cachestat", "file_attr", "file_attr_path", "listmount", "statmount", "listns", "file_handle", "ustat", "memory_seal", "task_policy", "private_resources", "mdwe", "semaphore", "semop", "sem_undo", "sem_metadata", "sem_info", "msg_queue", "msg_send", "msg_receive", "msg_info", "msg_copy", "msg_key", "shm_segment", "shm_info", "sem_key", "shm_lock", "posix_timer", "timer_disarm", "zero_sleep", "process_advice", "pidfd_signal", "queued_signals", "keep_caps", "event_counter", "event_vectors")
+            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier", "itimer", "accounting_ops", "cachestat", "file_attr", "file_attr_path", "listmount", "statmount", "listns", "file_handle", "ustat", "memory_seal", "task_policy", "private_resources", "mdwe", "semaphore", "semop", "sem_undo", "sem_metadata", "sem_info", "msg_queue", "msg_send", "msg_receive", "msg_info", "msg_copy", "msg_key", "shm_segment", "shm_info", "sem_key", "shm_lock", "posix_timer", "timer_disarm", "zero_sleep", "process_advice", "pidfd_signal", "queued_signals", "keep_caps", "event_counter", "event_vectors", "event_poll")
 
 
 def workloads(profile="file-create"):
@@ -301,6 +301,9 @@ def workloads(profile="file-create"):
     if stage >= 92:
         import test_disk_init_event_vectors as event_vectors
         result["event_vectors"] = event_vectors.workload
+    if stage >= 93:
+        import test_disk_init_event_poll as event_poll
+        result["event_poll"] = event_poll.workload
     return result
 
 
@@ -628,4 +631,7 @@ def _host_checks(library, stage):
     if stage >= 92:
         import test_disk_init_event_vectors as event_vectors
         nested = dict(frames=event_vectors.host_checks(library)["frames"], retained=nested)
+    if stage >= 93:
+        import test_disk_init_event_poll as event_poll
+        nested = dict(frames=event_poll.host_checks(library)["frames"], retained=nested)
     return nested
