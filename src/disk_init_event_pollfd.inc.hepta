@@ -1,0 +1,212 @@
+  poll_request:bool = call(n) {"function":"event_poll_call"}
+  branch poll_request check_events(c) ordinary(r,c,direct,transfer,stream,relevant)
+block check_events(pe_c:mutbuf)
+  present:bool = call(pe_c) {"function":"event_present"}
+  branch present apply() pass()
+block ordinary(po_r:mutbuf,po_c:mutbuf,po_d:bool,po_t:bool,po_s:bool,po_ok:bool)
+  branch po_ok first(po_r,po_c,po_d,po_t,po_s) pass()
+
+  branch epoll_request epoll_action(ept_u,ept_c,ept_n) poll_test(ept_u,ept_c,ept_n)
+block poll_test(pt_u:mutbuf,pt_c:mutbuf,pt_n:u64)
+  poll_request:bool = call(pt_n) {"function":"event_poll_call"}
+  branch poll_request poll_action(pt_u,pt_c,pt_n) previous_call(pt_u,pt_c,pt_n)
+block poll_action(pa_u:mutbuf,pa_c:mutbuf,pa_n:u64)
+  poll_rc:u64 = call(pa_u,pa_c,pa_n) {"function":"event_poll_apply"}
+  ret(poll_rc)
+
+fn event_poll_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  poll:u64 = const() {"value":7}
+  ppoll:u64 = const() {"value":271}
+  a:bool = compare.eq(n,poll)
+  b:bool = compare.eq(n,ppoll)
+  selected:bool = bool.or(a,b)
+  ret(selected)
+end
+fn event_present(c:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(c:mutbuf)
+  zero:u64 = const() {"value":0}
+  jump scan(c,zero)
+block scan(sc:mutbuf,fd:u64)
+  inode:u64 = call(sc,fd) {"function":"seal_inode"}
+  tag:u64 = call(sc,inode) {"function":"event_tag"}
+  special:bool = call(tag) {"function":"event_special"}
+  one:u64 = const() {"value":1}
+  limit:u64 = const() {"value":8}
+  next:u64 = int.add.wrap(fd,one)
+  last:bool = compare.eq(next,limit)
+  stop:bool = bool.or(special,last)
+  branch stop done(special) scan(sc,next)
+block done(found:bool)
+  ret(found)
+end
+fn event_poll_apply(u:mutbuf,c:mutbuf,n:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64)
+  rdx:usize = const() {"value":79176}
+  timeout:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  poll:u64 = const() {"value":7}
+  ms:bool = compare.eq(n,poll)
+  duration:u64 = call(u,timeout,ms) {"function":"epwait_timeout"}
+  zero:u64 = const() {"value":0}
+  now:bool = compare.eq(duration,zero)
+  branch now choose(u,c,ms) nonzero(duration)
+block nonzero(time:u64)
+  one:u64 = const() {"value":1}
+  wait:bool = compare.eq(time,one)
+  no:u64 = const() {"value":18446744073709551521}
+  declined:u64 = select(wait,no,time)
+  ret(declined)
+block choose(cu:mutbuf,cc:mutbuf,cm:bool)
+  branch cm count(cu,cc) mask(cu,cc)
+block mask(mu:mutbuf,mc:mutbuf)
+  r10:usize = const() {"value":79200}
+  r8:usize = const() {"value":79184}
+  addr:u64 = call(mc,r10) {"function":"uc_frame_read_frame"}
+  size:u64 = call(mc,r8) {"function":"uc_frame_read_frame"}
+  status:u64 = call(mu,mc,addr,size) {"function":"epwait_mask"}
+  none:u64 = const() {"value":0}
+  permitted:bool = compare.eq(status,none)
+  branch permitted count(mu,mc) done(status)
+block count(ku:mutbuf,kc:mutbuf)
+  rsi:usize = const() {"value":79168}
+  raw:u64 = call(kc,rsi) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  number:u64 = bit.and(raw,low)
+  max:u64 = const() {"value":8}
+  valid:bool = compare.le(number,max)
+  nil:u64 = const() {"value":0}
+  empty:bool = compare.eq(number,nil)
+  branch valid check(ku,kc,number,empty) invalid()
+block check(hu:mutbuf,hc:mutbuf,hn:u64,he:bool)
+  branch he done(hn) span(hu,hc,hn)
+block span(su:mutbuf,sc:mutbuf,sn:u64)
+  rdi:usize = const() {"value":79160}
+  ptr:u64 = call(sc,rdi) {"function":"uc_frame_read_frame"}
+  base:u64 = const() {"value":6291456}
+  page:u64 = const() {"value":4096}
+  width:u64 = const() {"value":8}
+  bytes:u64 = int.mul.wrap(sn,width)
+  last:u64 = int.sub.wrap(page,bytes)
+  delta:u64 = int.sub.wrap(ptr,base)
+  mapped:bool = compare.le(delta,last)
+  pos:usize = int.cast(delta) {"mode":"wrap"}
+  branch mapped scan(su,sc,sn,pos) fault()
+block scan(au:mutbuf,ac:mutbuf,an:u64,ap:usize)
+  ready:u64 = call(au,ac,an,ap) {"function":"event_poll_scan"}
+  ret(ready)
+block done(result:u64)
+  ret(result)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
+fn event_poll_scan(u:mutbuf,c:mutbuf,count:u64,pos:usize) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,count:u64,pos:usize)
+  zero:u64 = const() {"value":0}
+  jump loop(u,c,count,pos,zero)
+block loop(lu:mutbuf,lc:mutbuf,left:u64,at:usize,total:u64)
+  entry:u64 = call(lu,at) {"function":"uc_frame_read_frame"}
+  mask:u64 = const() {"value":4294967295}
+  fd:u64 = bit.and(entry,mask)
+  offset:u64 = const() {"value":32}
+  events:u64 = int.shr.checked(entry,offset)
+  flags:u64 = call(lc,fd,events) {"function":"event_poll_result"}
+  six:usize = const() {"value":6}
+  seven:usize = const() {"value":7}
+  a:usize = int.add.wrap(at,six)
+  b:usize = int.add.wrap(at,seven)
+  low:u8 = int.cast(flags) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  high:u64 = int.shr.checked(flags,bits)
+  upper:u8 = int.cast(high) {"mode":"wrap"}
+  _ = buffer.store(lu,a,low)
+  _ = buffer.store(lu,b,upper)
+  nil:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  ready:bool = compare.ne(flags,nil)
+  increment:u64 = select(ready,one,nil)
+  sum:u64 = int.add.wrap(total,increment)
+  remaining:u64 = int.sub.wrap(left,one)
+  more:bool = compare.ne(remaining,nil)
+  step:usize = const() {"value":8}
+  next:usize = int.add.wrap(at,step)
+  branch more loop(lu,lc,remaining,next,sum) done(sum)
+block done(result:u64)
+  ret(result)
+end
+fn event_poll_result(c:mutbuf,fd:u64,events:u64) -> (u64) effects(read,trap) entry(start)
+block start(c:mutbuf,fd:u64,events:u64)
+  sign:u64 = const() {"value":2147483648}
+  negative:bool = compare.ge(fd,sign)
+  zero:u64 = const() {"value":0}
+  branch negative done(zero) identify(c,fd,events)
+block identify(ic:mutbuf,ifd:u64,ie:u64)
+  object:u64 = call(ic,ifd) {"function":"query_object"}
+  low:u64 = const() {"value":1}
+  high:u64 = const() {"value":8}
+  a:bool = compare.le(low,object)
+  b:bool = compare.le(object,high)
+  valid:bool = bool.and(a,b)
+  invalid:u64 = const() {"value":32}
+  branch valid kind(ic,ifd,ie) done(invalid)
+block kind(kc:mutbuf,kd:u64,ke:u64)
+  inode:u64 = call(kc,kd) {"function":"seal_inode"}
+  tag:u64 = call(kc,inode) {"function":"event_tag"}
+  counter:bool = call(tag) {"function":"event_marker"}
+  epoll:bool = call(tag) {"function":"epoll_marker"}
+  ordinary:u64 = const() {"value":325}
+  branch counter event(kc,inode,ke) other(kc,inode,ke,epoll,ordinary)
+block event(ec:mutbuf,ei:u64,ee:u64)
+  slot:usize = call(ei) {"function":"epoll_storage"}
+  count:u64 = call(ec,slot) {"function":"uc_frame_read_frame"}
+  flags:u64 = call(count) {"function":"event_ready"}
+  jump filter(ee,flags)
+block other(oc:mutbuf,oi:u64,oe:u64,op:bool,of:u64)
+  branch op watch(oc,oi,oe) filter(oe,of)
+block watch(wc:mutbuf,wi:u64,we:u64)
+  ready:u64 = call(wc,wi) {"function":"event_watch_ready"}
+  jump filter(we,ready)
+block filter(request:u64,allowed:u64)
+  selected:u64 = bit.and(request,allowed)
+  jump done(selected)
+block done(value:u64)
+  ret(value)
+end
+fn event_watch_ready(c:mutbuf,inode:u64) -> (u64) effects(read,trap) entry(start)
+block start(c:mutbuf,inode:u64)
+  slot:usize = call(inode) {"function":"epoll_storage"}
+  three:u64 = const() {"value":3}
+  target:u64 = int.sub.wrap(three,inode)
+  tag:u64 = call(c,target) {"function":"event_tag"}
+  counter:bool = call(tag) {"function":"event_marker"}
+  source:usize = call(target) {"function":"epoll_storage"}
+  distance:usize = const() {"value":16}
+  header:usize = int.sub.wrap(source,distance)
+  word:usize = const() {"value":8}
+  gen_at:usize = int.add.wrap(slot,word)
+  flags_at:usize = int.add.wrap(gen_at,word)
+  key:u64 = call(c,slot) {"function":"uc_frame_read_frame"}
+  epoch:u64 = call(c,gen_at) {"function":"uc_frame_read_frame"}
+  generation:u64 = call(c,header) {"function":"uc_frame_read_frame"}
+  flags:u64 = call(c,flags_at) {"function":"uc_frame_read_frame"}
+  zero:u64 = const() {"value":0}
+  registered:bool = compare.ne(key,zero)
+  current:bool = compare.eq(epoch,generation)
+  matched:bool = bool.and(current,counter)
+  active:bool = bool.and(registered,matched)
+  consumed:u64 = const() {"value":4294967296}
+  stale:u64 = bit.and(flags,consumed)
+  armed:bool = compare.eq(stale,zero)
+  live:bool = bool.and(active,armed)
+  value:u64 = call(c,source) {"function":"uc_frame_read_frame"}
+  available:u64 = call(value) {"function":"event_ready"}
+  selected:u64 = bit.and(flags,available)
+  any:bool = compare.ne(selected,zero)
+  ready:bool = bool.and(live,any)
+  readable:u64 = const() {"value":65}
+  result:u64 = select(ready,readable,zero)
+  ret(result)
+end
