@@ -11,6 +11,7 @@ import rebuild_disk_init_short_vm_views as compiler_lock
 
 NAME = "063-vm-frame.o"
 SLOT = 63
+DIRECTORY = "short-vm-frame"
 PREVIOUS = "7ae28a6d2a7dafaa9beab69c44d3f5dff0e3ec69dce12dc94d1e0d52823b30c0"
 STAGED = "1bb8de36c432f3a21a3baa9a04efcc387208d320e92c4760d1df9f2227a5bad4"
 ACTIVE = "d28792f00f8ff3517256865eb914b3ea03f8f6c10f8ede694bf4d087fcdfcafc"
@@ -80,32 +81,52 @@ def metadata(build, images):
     require(((directory / "staged.hepta").read_bytes(), (directory / NAME).with_suffix(".hepta").read_bytes())
             == sources()[1:], "VM frame sources changed")
     first, second = map(dict, check(old, staged, raw))
+    binding = image_binding(raw, images)
+    return dict(compiler_sha256=COMPILER, source_sha256=PROGRAMS[-1], slot=SLOT, previous_sha256=PREVIOUS,
+                staged_sha256=STAGED, object_sha256=ACTIVE, address_proof=first, direct_proof=second,
+                text_savings=first["text_before"] - second["text_after"],
+                aligned_savings=((first["text_before"] + 15) & ~15) - ((second["text_after"] + 15) & ~15),
+                ownership_returns=[binding["base"] + k for k in RETURNS], **binding)
+
+
+def image_binding(raw, images):
     bindings = [short.bind(image, raw) for image in images]
     require(len(bindings) == 2 and bindings[0] == bindings[1], "VM frame image pair differs")
     for image in images:
         section = image["sections"][".hia.vabi"]
         require(section["data"] == short.frames.elf(raw)["sections"][".hia.vabi"]["data"],
                 "VM view records differ in the final image")
-    return dict(compiler_sha256=COMPILER, source_sha256=PROGRAMS[-1], slot=SLOT, previous_sha256=PREVIOUS,
-                staged_sha256=STAGED, object_sha256=ACTIVE, address_proof=first, direct_proof=second,
-                text_savings=first["text_before"] - second["text_after"],
-                aligned_savings=((first["text_before"] + 15) & ~15) - ((second["text_after"] + 15) & ~15),
-                ownership_returns=[bindings[0]["base"] + k for k in RETURNS], **bindings[0])
+    return bindings[0]
 
 
 def ownership_returns(build, image, symbols):
     raw = (build / "short-vm-frame" / NAME).read_bytes()
     require(short.sha(raw) == ACTIVE, "VM frame ownership input")
+    return call_returns(raw, image, symbols, RETURNS)
+
+
+def call_returns(raw, image, symbols, returns):
     origin = short.bind(image, raw)["base"]
     init = "native_disk_init_anon_init"
     owner = "native_disk_init_anon_ownership"
     require(symbols[owner] == image["symbols"][owner]["value"], "wrong ownership provider")
     require(origin == symbols[init] - short.frames.elf(raw)["symbols"][init]["value"],
             "wrong VM initialization base")
-    return [origin + offset for offset in RETURNS]
+    return [origin + offset for offset in returns]
+
+
+def selected(report):
+    if "slots" in report.get("short_vm_frame", {}):
+        import disk_init_slot_vm_frame as mode
+    else:
+        import disk_init_short_vm_frame as mode
+    return mode
 
 
 def verify(build, images, report):
+    mode = selected(report)
+    require((build / "slot-vm-frame").exists() == (mode.DIRECTORY == "slot-vm-frame"),
+            "VM slot evidence presence")
     active = "short_vm_frame" in report
     stack = report.get("anon_stack", {})
     if not active:
@@ -116,7 +137,7 @@ def verify(build, images, report):
             require(short.sha(old) == PREVIOUS, "wrong original VM frame")
             short.bind(images[0], old)
         return
-    require(stack.get("vm_sha256") == ACTIVE and report["short_vm_frame"] == metadata(build, images),
+    require(stack.get("vm_sha256") == mode.ACTIVE and report["short_vm_frame"] == mode.metadata(build, images),
             "VM frame evidence differs")
 
 
@@ -125,4 +146,4 @@ def select(build, objects, report):
     require("short_vm_frame" in report and objects[SLOT] == build / "native" / NAME,
             "wrong VM frame predecessor")
     verify(build, [elf((build / name).read_bytes()) for name in ("guest.elf", "guest32.elf")], report)
-    objects[SLOT] = build / "short-vm-frame" / NAME
+    objects[SLOT] = build / selected(report).DIRECTORY / NAME

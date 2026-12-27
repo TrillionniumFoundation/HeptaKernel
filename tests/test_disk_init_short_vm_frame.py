@@ -44,9 +44,13 @@ def double(name, result):
     return source.encode()
 
 
-def controls(compiler, output, staged, raw):
+def controls(compiler, output, staged, raw, *, slots=False):
     rejected = 0
-    for data in vm.sources()[1:]:
+    if slots:
+        import disk_init_slot_vm_frame as active
+    else:
+        active = vm
+    for data in active.sources()[1:]:
         for bad in (data.replace(b"anon_publish", b"anon_unknown"),
                     data.replace(b"anon_zero", b"anon_other"),
                     data.replace(b"anon_publish(readbuf,mutbuf,readbuf)", b"anon_publish(readbuf,readbuf,readbuf)"),
@@ -62,7 +66,7 @@ def controls(compiler, output, staged, raw):
         changed = bytearray(raw)
         changed[sections[name]["offset"]] ^= 1
         try:
-            vm.direct.compare(staged, bytes(changed), abi=".hia.vabi")
+            vm.direct.compare(staged, bytes(changed), abi=".hia.vabi", forward=slots)
         except ValueError:
             rejected += 1
             continue
@@ -94,7 +98,7 @@ def route(lib):
     return count
 
 
-def exercise(base, compiler, output):
+def exercise(base, compiler, output, *, slot_compiler=None):
     parent = matrix.verify(base)
     image = base / "image"
     (output / "native").mkdir()
@@ -102,9 +106,14 @@ def exercise(base, compiler, output):
     archived.write_bytes((image / "native" / vm.NAME).read_bytes())
     objects = [None] * vm.SLOT + [archived]
     vm.provider(output, objects, compiler)
+    if slot_compiler is not None:
+        import disk_init_slot_vm_frame as local
+        local.provider(output, objects, slot_compiler)
+        compiler = slot_compiler
     frame = objects[vm.SLOT]
     raw = frame.read_bytes()
-    rejected = controls(compiler, output, (frame.parent / "staged.o").read_bytes(), raw)
+    rejected = controls(compiler, output, (frame.parent / "staged.o").read_bytes(), raw,
+                        slots=slot_compiler is not None)
     # Use the actual selected anonymous VM and PMM objects. Neither privileged
     # terminal is mapped into this process.
     ordinary = []
@@ -152,6 +161,8 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--build", type=Path, required=True)
     p.add_argument("--compiler", type=Path, required=True)
+    p.add_argument("--slot-vm-views-compiler", type=Path)
     args = p.parse_args()
+    selected = args.slot_vm_views_compiler.resolve() if args.slot_vm_views_compiler else None
     with tempfile.TemporaryDirectory(prefix="short-vm-frame-") as tmp:
-        print(json.dumps(exercise(args.build.resolve(), args.compiler.resolve(), Path(tmp)), sort_keys=True))
+        print(json.dumps(exercise(args.build.resolve(), args.compiler.resolve(), Path(tmp), slot_compiler=selected), sort_keys=True))

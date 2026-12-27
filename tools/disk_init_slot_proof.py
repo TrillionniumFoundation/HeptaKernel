@@ -82,7 +82,7 @@ def compare(old, new, *, abi=".hia.uabi"):
                                   ".shstrtab", ".rela.text"} and not short.relocations(before),
                 "kernel-tlb slot ABI inventory")
     else:
-        require(abi in (".hia.abi", ".hia.uabi") and abi in sections, "slot ABI inventory")
+        require(abi in (".hia.abi", ".hia.uabi", ".hia.vabi") and abi in sections, "slot ABI inventory")
     for name, section in sections.items():
         other = after["sections"][name]
         for field, value in section.items():
