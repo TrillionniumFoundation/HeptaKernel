@@ -1,0 +1,21 @@
+  ra_directory_only:bool = compare.eq(ra_required,ra_directory)
+  ra_zero:u64 = const() {"value":0}
+  ra_read_only:bool = compare.eq(ra_required,ra_zero)
+  ra_plain:bool = bool.or(ra_directory_only,ra_read_only)
+
+  rp_count:usize = const() {"value":0}
+  rp_seen:bool = const() {"value":false}
+  branch rp_root root_request_done() dot_start(rp_r,rp_u,rp_c,rp_i,rp_count,rp_seen,rp_match)
+
+  rw_directory:u64 = const() {"value":65536}
+  rw_dir_bit:u64 = bit.and(rw_flags,rw_directory)
+  rw_implicit:bool = compare.eq(rw_dir_bit,rw_zero)
+  rw_large:u64 = const() {"value":32768}
+  rw_plain:u64 = select(rw_implicit,rw_large,rw_zero)
+  rw_value:u64 = select(rw_tree,rw_status,rw_plain)
+
+  plain_large:u64 = const() {"value":32768}
+  implicit_dir:bool = compare.eq(path_type,plain_large)
+  plain_flags:u64 = bit.or(plain_large,event_flags)
+  ordinary_dir:u64 = select(implicit_dir,plain_flags,all_flags)
+  root_status:u64 = select(path_only,path_type,ordinary_dir)
