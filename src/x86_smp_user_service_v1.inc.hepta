@@ -1,0 +1,45 @@
+fn f18(cell:u64,turn:u64,slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(cell:u64,turn:u64,slot:u64)
+  first:u64 = const() {"value":5611520}
+  second:u64 = const() {"value":5613568}
+  one:u64 = const() {"value":1}
+  maximum:u64 = const() {"value":64}
+  at_first:bool = compare.eq(cell,first)
+  at_second:bool = compare.eq(cell,second)
+  known:bool = bool.or(at_first,at_second)
+  current:u64 = bit.and(turn,one)
+  matches:bool = compare.eq(current,slot)
+  room:bool = compare.lt(turn,maximum)
+  allowed:bool = bool.and(matches,room)
+  valid:bool = bool.and(known,allowed)
+  branch valid charge(at_first,turn,slot,one) fail()
+block charge(home:bool,prior:u64,task:u64,unit:u64)
+  a:u64 = const() {"value":5613120}
+  b:u64 = const() {"value":5615168}
+  zero:u64 = const() {"value":0}
+  low:u64 = const() {"value":8}
+  high:u64 = const() {"value":24}
+  limit:u64 = const() {"value":320}
+  after:bool = compare.ge(prior,low)
+  before:bool = compare.lt(prior,high)
+  away:bool = bool.and(after,before)
+  first_counter:u64 = select(home,a,b)
+  other_counter:u64 = select(home,b,a)
+  chosen:u64 = select(away,other_counter,first_counter)
+  old:u64 = x86.atomic.cmpxchg64(chosen,zero,zero)
+  space:bool = compare.lt(old,limit)
+  branch space publish(chosen,old,task,away,unit,zero) fail()
+block publish(pointer:u64,expected:u64,inc:u64,remote:bool,yes:u64,nil:u64)
+  used:u64 = int.add.wrap(expected,inc)
+  actual:u64 = x86.atomic.cmpxchg64(pointer,expected,used)
+  right:bool = compare.eq(actual,expected)
+  visiting:u64 = select(remote,yes,nil)
+  shifted:u64 = int.shl.checked(used,yes)
+  receipt:u64 = bit.or(shifted,visiting)
+  branch right done(receipt) fail()
+block done(value:u64)
+  ret(value)
+block fail()
+  invalid:u64 = const() {"value":1024}
+  ret(invalid)
+end
