@@ -1,0 +1,138 @@
+  pidfd_signal_ops:bool = call(n) {"function":"pidfd_signal_call"}
+  before_pidfd_signal:bool = bool.or(before_vector_advice,vector_advice)
+  claim:bool = bool.or(before_pidfd_signal,pidfd_signal_ops)
+  branch advice_request advice(adv_u,adv_c) pidfd_test(adv_u,adv_c,adv_n)
+block pidfd_test(pfs_u:mutbuf,pfs_c:mutbuf,pfs_n:u64)
+  pidfd_request:bool = call(pfs_n) {"function":"pidfd_signal_call"}
+  branch pidfd_request pidfd_send(pfs_u,pfs_c) previous_call(pfs_u,pfs_c,pfs_n)
+block pidfd_send(pfs_user:mutbuf,pfs_ctx:mutbuf)
+  pidfd_rc:u64 = call(pfs_user,pfs_ctx) {"function":"pidfd_signal"}
+  ret(pidfd_rc)
+fn pidfd_signal_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  number:u64 = const() {"value":424}
+  selected:bool = compare.eq(n,number)
+  ret(selected)
+end
+fn pidfd_signal(u:mutbuf,c:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf)
+  r10:usize = const() {"value":79200}
+  fourth:u64 = call(c,r10) {"function":"uc_frame_read_frame"}
+  bound:u64 = const() {"value":4294967295}
+  flags:u64 = bit.and(fourth,bound)
+  group:u64 = const() {"value":4}
+  target:u64 = const() {"value":2}
+  pgid:bool = compare.eq(flags,group)
+  direct:bool = compare.le(flags,target)
+  valid:bool = bool.or(pgid,direct)
+  branch valid resolve(u,c,flags,pgid) invalid()
+block resolve(ru:mutbuf,rc:mutbuf,rf:u64,rp:bool)
+  rdi:usize = const() {"value":79160}
+  first:u64 = call(rc,rdi) {"function":"uc_frame_read_frame"}
+  word:u64 = const() {"value":4294967295}
+  pidfd:u64 = bit.and(first,word)
+  self:u64 = const() {"value":4294957296}
+  leader:u64 = const() {"value":4294957295}
+  task:bool = compare.eq(pidfd,self)
+  process:bool = compare.eq(pidfd,leader)
+  same:bool = bool.or(task,process)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  implied:bool = compare.eq(rf,zero)
+  explicit:bool = compare.eq(rf,one)
+  local:bool = select(implied,task,explicit)
+  branch same fields(ru,rc,local,rp) badfd()
+block fields(fu:mutbuf,fc:mutbuf,fl:bool,fp:bool)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  second:u64 = call(fc,rsi) {"function":"uc_frame_read_frame"}
+  mask:u64 = const() {"value":4294967295}
+  sig:u64 = bit.and(second,mask)
+  info:u64 = call(fc,rdx) {"function":"uc_frame_read_frame"}
+  none:u64 = const() {"value":0}
+  automatic:bool = compare.eq(info,none)
+  branch automatic scope(fc,fl,sig,fp) inspect(fu,sig,info)
+block inspect(iu:mutbuf,isig:u64,ip:u64)
+  base:u64 = const() {"value":6291456}
+  limit:u64 = const() {"value":3968}
+  offset:u64 = int.sub.wrap(ip,base)
+  present:bool = compare.le(offset,limit)
+  pos:usize = int.cast(offset) {"mode":"wrap"}
+  branch present identity(iu,isig,pos) fault()
+block identity(xu:mutbuf,xs:u64,xp:usize)
+  raw:u64 = call(xu,xp) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  signo:u64 = bit.and(raw,low)
+  matches:bool = compare.eq(xs,signo)
+  branch matches unsupported() invalid()
+block scope(sc:mutbuf,sl:bool,ss:u64,sp:bool)
+  branch sp unsupported() deliver(sc,sl,ss)
+block deliver(dc:mutbuf,dl:bool,ds:u64)
+  status:u64 = call(dc,dl,ds) {"function":"self_post"}
+  ret(status)
+block unsupported()
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  ret(eopnotsupp)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block badfd()
+  ebadf:u64 = const() {"value":18446744073709551607}
+  ret(ebadf)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
+fn self_post(c:mutbuf,local:bool,sig:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,local:bool,sig:u64)
+  max:u64 = const() {"value":64}
+  valid:bool = compare.le(sig,max)
+  zero:u64 = const() {"value":0}
+  probe:bool = compare.eq(sig,zero)
+  branch valid check(c,local,sig,probe) invalid()
+block check(pc:mutbuf,pl:bool,ps:u64,pp:bool)
+  branch pp success() masks(pc,pl,ps)
+block masks(mc:mutbuf,ml:bool,ms:u64)
+  blocked_at:usize = const() {"value":119568}
+  shared_at:usize = const() {"value":119576}
+  thread_at:usize = const() {"value":119584}
+  blocked:u64 = call(mc,blocked_at) {"function":"uc_frame_read_frame"}
+  shared:u64 = call(mc,shared_at) {"function":"uc_frame_read_frame"}
+  thread:u64 = call(mc,thread_at) {"function":"uc_frame_read_frame"}
+  all:u64 = bit.or(shared,thread)
+  pending:u64 = bit.and(blocked,all)
+  safe:bool = compare.eq(all,pending)
+  forbidden:u64 = const() {"value":262400}
+  bad:u64 = bit.and(blocked,forbidden)
+  none:u64 = const() {"value":0}
+  canonical:bool = compare.eq(bad,none)
+  healthy:bool = bool.and(safe,canonical)
+  at:usize = select(ml,thread_at,shared_at)
+  before:u64 = select(ml,thread,shared)
+  branch healthy allow(mc,ms,blocked,at,before) corrupt()
+block allow(ac:mutbuf,asig:u64,am:u64,aa:usize,ab:u64)
+  one:u64 = const() {"value":1}
+  shift:u64 = int.sub.wrap(asig,one)
+  bit:u64 = int.shl.checked(one,shift)
+  supported:u64 = const() {"value":31235}
+  allowed:u64 = bit.and(am,supported)
+  masked:u64 = bit.and(allowed,bit)
+  ready:bool = compare.eq(masked,bit)
+  after:u64 = bit.or(ab,bit)
+  branch ready queue(ac,aa,after) unsupported()
+block queue(qc:mutbuf,qa:usize,qm:u64)
+  saved:u32 = call(qc,qa,qm) {"function":"uc_frame_write_word"}
+  jump success()
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block unsupported()
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  ret(eopnotsupp)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
