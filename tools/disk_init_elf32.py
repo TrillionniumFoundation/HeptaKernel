@@ -89,7 +89,7 @@ def compile_writer(directory, compiler):
     obj = directory / (STEM + ".o")
     obj.write_bytes(raw)
     lib = obj.with_suffix(".so")
-    host.link(obj, lib)
+    host.link(obj, lib, compiler=compiler)
     writer = getattr(C.CDLL(str(lib.resolve(strict=True))), SYMBOL)
     writer.argtypes = [C.c_void_p, C.c_size_t] * 2
     writer.restype = C.c_int64

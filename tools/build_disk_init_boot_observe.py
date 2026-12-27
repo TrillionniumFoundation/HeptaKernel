@@ -1332,6 +1332,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         writer.verify(output, report)
         report["native_exports"] = exports.metadata(output)
         exports.verify(output, report)
+        import disk_init_constructor_link as constructor_link
+        report["constructor_link"] = constructor_link.metadata(output)
+        constructor_link.verify(output, report)
     if bootdata:
         report["bootdata"] = data_owner.metadata(output, images, symbols)
         require(digest(bootdata_compiler) == data_owner.COMPILER and

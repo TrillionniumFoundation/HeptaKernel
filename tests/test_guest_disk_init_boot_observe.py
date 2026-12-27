@@ -2276,6 +2276,8 @@ def checked_symbols(build):
     writer.verify(build, report)
     import disk_init_elf_export as exports
     exports.verify(build, report)
+    import disk_init_constructor_link as constructor_link
+    constructor_link.verify(build, report)
     constructors = (build / "trap-directory.bin").is_file()
     require(constructors == ("native_constructors" in report) and (not constructors or bootdata),
             "constructor mode or data layout differs")

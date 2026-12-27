@@ -77,7 +77,7 @@ def compile_owner(output, compiler, kind, *, native=False):
     obj.write_bytes(raw)
     if native:
         import disk_init_native_constructors as host
-        host.link(obj, lib)
+        host.link(obj, lib, compiler=compiler)
     else:
         run("cc", "-shared", "-nostdlib", "-Wl,-z,defs,-Bsymbolic,-z,noexecstack", obj, "-o", lib)
     fn = getattr(C.CDLL(str(lib.resolve())), "native_disk_init_" + kind.replace("-", "_"))

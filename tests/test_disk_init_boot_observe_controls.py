@@ -177,6 +177,28 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             bind_transport(self.image, changed, self.base, True, **self.flags)
 
+        def test_constructor_link(self):
+            import disk_init_constructor_link as linker
+            report = guest.strict_json((args.build / "report.json").read_bytes())
+            linker.verify(args.build, report)
+            if "constructor_link" not in report:
+                return
+            for key in ("native_exports", "native_constructors", "multiboot_elf32", "constructor_link"):
+                changed = deepcopy(report)
+                del changed[key]
+                with self.subTest(field=key), self.assertRaises(ValueError):
+                    linker.verify(args.build, changed)
+            for key in report["constructor_link"]:
+                changed = deepcopy(report)
+                changed["constructor_link"][key] = None
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    linker.verify(args.build, changed)
+            for stem in linker.SHARED:
+                changed = deepcopy(report)
+                changed["constructor_link"]["shared_sha256"][stem] = None
+                with self.subTest(stem=stem), self.assertRaises(ValueError):
+                    linker.verify(args.build, changed)
+
         def test_kernel_exports(self):
             import disk_init_elf_export as exports
             report = guest.strict_json((args.build / "report.json").read_bytes())

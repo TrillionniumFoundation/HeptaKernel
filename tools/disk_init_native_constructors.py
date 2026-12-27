@@ -68,13 +68,18 @@ def verify(stem, raw, shared):
                 text_sha256=sha256(code["data"]).hexdigest(), text_bytes=len(code["data"]))
 
 
-def link(obj, lib):
+def link(obj, lib, *, compiler=None):
     stem = obj.stem
     raw = obj.read_bytes()
     require(stem in providers(include_elf32=True) and sha256(raw).hexdigest() == providers(include_elf32=True)[stem][0]
             and lib == obj.with_suffix(".so"), "wrong constructor or output")
-    run("ld", "--build-id=none", "-shared", "-nostdlib", "-z", "defs", "-Bsymbolic", "-z", "noexecstack",
-        obj, "-o", lib)
+    if compiler is None:
+        # Standalone comparison against the historical system linker.
+        run("ld", "--build-id=none", "-shared", "-nostdlib", "-z", "defs", "-Bsymbolic", "-z", "noexecstack",
+            obj, "-o", lib)
+    else:
+        import disk_init_constructor_link as linker
+        lib.write_bytes(linker.emit(obj.parent, compiler, stem, raw))
     require(obj.read_bytes() == raw, "constructor changed during link")
     return verify(stem, raw, lib.read_bytes())
 

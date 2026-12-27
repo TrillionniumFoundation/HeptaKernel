@@ -47,7 +47,7 @@ def materialize(output, compiler, *, native=False):
     lib = output / "boot-tables.so"
     if native:
         import disk_init_native_constructors as host
-        host.link(obj, lib)
+        host.link(obj, lib, compiler=compiler)
     else:
         run("cc", "-shared", "-nostdlib", "-Wl,-z,defs,-Bsymbolic,-z,noexecstack", obj, "-o", lib)
     fn = getattr(C.CDLL(str(lib.resolve())), SYMBOL)
