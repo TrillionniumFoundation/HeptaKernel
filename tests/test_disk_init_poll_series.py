@@ -101,7 +101,7 @@ def build(args, work):
     return raw, threads.stack_bounds(work/'series.elf', syms), controls
 
 
-def snapshot(areas, cpu_text, trace, task):
+def snapshot(areas, cpu_text, trace, task, *, clock_durations=None):
     if task not in ROUNDS:
         return poll.snapshot(areas, cpu_text, trace, task)
     runtime, faults, irq, *pages = areas[:-2]
@@ -110,7 +110,12 @@ def snapshot(areas, cpu_text, trace, task):
     completed = min(32, budget)
     rejected = budget > completed
     delays = [budget-j for j in range(completed)]
-    durations = [1+(delay+9)//10 for delay in delays]
+    if clock_durations is None:
+        durations = [1+(delay+9)//10 for delay in delays]
+    else:
+        require(len(clock_durations) == completed and
+                all(type(n) is int and 0 < n <= 16 for n in clock_durations), 'clock history')
+        durations = clock_durations
     count = len(prior.SLOTS)+sum(durations)
     with patch.object(prior, 'SLOTS', list(prior.SLOTS)+[1]*sum(durations)):
         saved, last = prior.frames(trace, True)

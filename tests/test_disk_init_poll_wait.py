@@ -102,7 +102,7 @@ def build(args, work):
     return raw, threads.stack_bounds(work/'poll.elf', syms), controls
 
 
-def snapshot(areas, cpu_text, trace, task):
+def snapshot(areas, cpu_text, trace, task, *, clock_ticks=None):
     if task not in DELAYS:
         return threads.snapshot(areas, cpu_text, trace, task)
     runtime, faults, irq, *pages = areas[:-2]
@@ -110,6 +110,10 @@ def snapshot(areas, cpu_text, trace, task):
     rejected = task in ('unsupported', 'badtag')
     delay = DELAYS[task]
     span = (delay+9)//10+1 if delay and not rejected else 0
+    if clock_ticks is not None:
+        require(type(clock_ticks) is int and 0 <= clock_ticks <= 16 and
+                bool(span) == bool(clock_ticks), 'poll delivery count')
+        span = clock_ticks
     count = len(prior.SLOTS)+span
     with patch.object(prior, 'SLOTS', list(prior.SLOTS)+[1]*span):
         saved, last = prior.frames(trace, True)

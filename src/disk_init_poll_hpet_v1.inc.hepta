@@ -1,0 +1,122 @@
+fn f55(ms:u64,tick:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(ms:u64,tick:u64)
+  base:u64 = const() {"value":5054464}
+  completed_at:u64 = const() {"value":56}
+  unit:u64 = const() {"value":1000000}
+  zero:u64 = const() {"value":0}
+  count:u64 = call(base,completed_at) {"function":"load64"}
+  ns:u64 = int.mul.wrap(ms,unit)
+  fresh:bool = compare.eq(count,zero)
+  branch fresh activate(ns,tick) again(base,count,ns,tick,zero)
+block activate(nanos:u64,first:u64)
+  status:u64 = call(nanos,first) {"function":"f49"}
+  ret(status)
+block again(clock:u64,rounds:u64,duration:u64,stamp:u64,nil:u64)
+  limit:u64 = const() {"value":32}
+  last_at:u64 = const() {"value":24}
+  seen_at:u64 = const() {"value":48}
+  last:u64 = call(clock,last_at) {"function":"load64"}
+  seen:u64 = call(clock,seen_at) {"function":"load64"}
+  attempts:u64 = const() {"value":3}
+  now:u64 = call(attempts) {"function":"f51"}
+  ten:u64 = const() {"value":10}
+  delta:u64 = int.div.checked(duration,ten)
+  deadline:u64 = int.add.wrap(now,delta)
+  grows:bool = compare.gt(deadline,now)
+  sequence:bool = compare.eq(seen,stamp)
+  monotone:bool = compare.ge(now,last)
+  room:bool = compare.lt(rounds,limit)
+  timeline:bool = bool.and(grows,monotone)
+  generation:bool = bool.and(sequence,room)
+  valid:bool = bool.and(timeline,generation)
+  branch valid update(clock,duration,stamp,nil,now,deadline) fail()
+block update(ptr:u64,span:u64,begin:u64,ok:u64,initial:u64,end_time:u64)
+  due_pos:u64 = const() {"value":8}
+  prior_pos:u64 = const() {"value":16}
+  last_pos:u64 = const() {"value":24}
+  epoch_pos:u64 = const() {"value":32}
+  begin_pos:u64 = const() {"value":40}
+  _ = call(ptr,ok,span) {"function":"store64"}
+  _ = call(ptr,due_pos,end_time) {"function":"store64"}
+  _ = call(ptr,prior_pos,initial) {"function":"store64"}
+  _ = call(ptr,last_pos,initial) {"function":"store64"}
+  _ = call(ptr,epoch_pos,initial) {"function":"store64"}
+  _ = call(ptr,begin_pos,begin) {"function":"store64"}
+  ret(ok)
+block fail()
+  error:u64 = const() {"value":22}
+  ret(error)
+end
+fn f57(queue:u64,sample:u64,tick:u64,expired:bool) -> () effects(privilege,read,write,trap) entry(start)
+block start(queue:u64,sample:u64,tick:u64,expired:bool)
+  _ = call(sample,tick) {"function":"f54"}
+  branch expired record(queue,sample,tick) done()
+block record(table:u64,instant:u64,stamp:u64)
+  clock:u64 = const() {"value":5054464}
+  completed_at:u64 = const() {"value":56}
+  rounds:u64 = call(clock,completed_at) {"function":"load64"}
+  limit:u64 = const() {"value":32}
+  valid:bool = compare.lt(rounds,limit)
+  branch valid log(table,instant,stamp,clock,rounds,completed_at) done()
+block log(base:u64,actual:u64,now:u64,ptr:u64,index:u64,slot:u64)
+  target_at:u64 = const() {"value":864}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  offset:u64 = const() {"value":64}
+  size:u64 = const() {"value":32}
+  second:u64 = const() {"value":8}
+  third:u64 = const() {"value":16}
+  fourth:u64 = const() {"value":24}
+  epoch:u64 = call(ptr,size) {"function":"load64"}
+  before:u64 = call(ptr,third) {"function":"load64"}
+  count:u64 = int.add.wrap(index,one)
+  distance:u64 = int.mul.wrap(index,size)
+  first:u64 = int.add.wrap(ptr,offset)
+  row:u64 = int.add.wrap(first,distance)
+  _ = call(row,zero,epoch) {"function":"store64"}
+  _ = call(row,second,before) {"function":"store64"}
+  _ = call(row,third,actual) {"function":"store64"}
+  _ = call(row,fourth,now) {"function":"store64"}
+  _ = call(base,target_at,now) {"function":"store64"}
+  _ = call(ptr,slot,count) {"function":"store64"}
+  ret()
+block done()
+  ret()
+end
+fn f58(first:u64,final:u64,ms:u64,rounds:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(first:u64,final:u64,ms:u64,rounds:u64)
+  clock:u64 = const() {"value":5054464}
+  epoch_at:u64 = const() {"value":32}
+  before_at:u64 = const() {"value":16}
+  last_at:u64 = const() {"value":24}
+  due_at:u64 = const() {"value":8}
+  began_at:u64 = const() {"value":40}
+  fired_at:u64 = const() {"value":48}
+  count_at:u64 = const() {"value":56}
+  scale:u64 = const() {"value":100000}
+  count:u64 = call(clock,count_at) {"function":"load64"}
+  began:u64 = call(clock,began_at) {"function":"load64"}
+  fired:u64 = call(clock,fired_at) {"function":"load64"}
+  epoch:u64 = call(clock,epoch_at) {"function":"load64"}
+  before:u64 = call(clock,before_at) {"function":"load64"}
+  last:u64 = call(clock,last_at) {"function":"load64"}
+  due:u64 = call(clock,due_at) {"function":"load64"}
+  delta:u64 = int.mul.wrap(ms,scale)
+  expected:u64 = int.add.wrap(epoch,delta)
+  a:bool = compare.eq(count,rounds)
+  b:bool = compare.eq(began,first)
+  c:bool = compare.eq(fired,final)
+  d:bool = compare.gt(final,first)
+  e:bool = compare.eq(due,expected)
+  f:bool = compare.ge(before,epoch)
+  g:bool = compare.lt(before,due)
+  h:bool = compare.ge(last,due)
+  ag:bool = bool.and(a,b)
+  ticks:bool = bool.and(c,d)
+  initial:bool = bool.and(e,f)
+  crossing:bool = bool.and(g,h)
+  owner:bool = bool.and(ag,ticks)
+  timing:bool = bool.and(initial,crossing)
+  valid:bool = bool.and(owner,timing)
+  ret(valid)
+end
