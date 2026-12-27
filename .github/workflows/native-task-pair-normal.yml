@@ -117,6 +117,7 @@ jobs:
               'tests/task_pair_normal_guest_build_support.py',
               'tests/task_pair_normal_guest_binding.py',
               'tools/check_task_pair_normal_stacks.py',
+              'tools/verify_task_pair_source_closure.py','tests/test_task_pair_source_closure.py',
               'tests/task_pair_normal_oracle.py','tests/test_task_pair_normal_guest.py',
               'tests/test_task_pair_tr_cache.py','tests/test_task_pair_qmp_stdio.py'):
               ast.parse(Path(name).read_bytes(),filename=name)
@@ -129,6 +130,7 @@ jobs:
             --verify build/task-pair-tr-cache-text
           python3 -I -S -B tests/test_task_pair_qmp_stdio.py \
             --output build/task-pair-qmp-stdio
+          python3 -I -S -B tests/test_task_pair_source_closure.py
       - name: Reproduce the unchanged Core and kernel producer locks
         run: |
           python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta-core --output build/core-compiler
@@ -166,6 +168,7 @@ jobs:
           import task_pair_normal_guest_build_support as images
           import test_task_pair_normal_guest as guest
           import test_task_pair_tr_cache as tr_text
+          from verify_task_pair_source_closure import verify_source_closure
           read=lambda p:json.loads(Path(p).read_bytes())
           built=read('build/task-pair-authority-native/report.json')
           static=read('build/task-pair-normal-images/report.json')
@@ -188,7 +191,10 @@ jobs:
           assert constructed['runtime_qualified'] is False
           assert static['original_native_report']==guest.identity('build/task-pair-authority-native/report.json')
           assert prepared['image_report']==guest.identity('build/task-pair-normal-images/report.json')
-          assert (len(built['source_inputs']),len(static['source_inputs']),len(prepared['source_inputs']))==(179,207,213)
+          source_counts=dict(
+              native=verify_source_closure(built,native.source_paths(),native.ROOT),
+              image=verify_source_closure(static,images.source_paths(),images.ROOT),
+              observation=verify_source_closure(prepared,guest.source_paths(),guest.ROOT))
           assert guest.identity('/usr/bin/qemu-system-x86_64')['sha256']=='d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067'
           out=Path('build/task-pair-preflight');out.mkdir()
           receipt=dict(schema='heptakernel.task-pair-normal-preflight.v1',status='PASS',
@@ -197,7 +203,7 @@ jobs:
               image_report=guest.identity('build/task-pair-normal-images/report.json'),
               prepared_report=guest.identity('build/task-pair-normal-prepared/report.json'),
               model_replay=model,tr_cache_text_report=guest.identity('build/task-pair-tr-cache-text/report.json'),
-              tr_cache_text_replay=parser_replay,source_counts=dict(native=179,image=207,observation=213),
+              tr_cache_text_replay=parser_replay,source_counts=source_counts,
               guest_executions=0,owner_entry_calls=0,runtime_qualified=False,
               bounded_task_pair_runtime_qualified=False,default_wait4_qualified=False)
           (out/'report.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
@@ -227,6 +233,7 @@ jobs:
           import task_pair_normal_guest_build_support as images
           import test_task_pair_normal_guest as guest
           import test_task_pair_tr_cache as tr_text
+          from verify_task_pair_source_closure import verify_source_closure
           def read(path,schema,status):
               value=json.loads(Path(path).read_bytes())
               assert value['schema']==schema and value['status']==status
@@ -254,7 +261,11 @@ jobs:
           assert preflight['tr_cache_text_replay']==parser_replay
           assert preflight['runtime_qualified'] is preflight['bounded_task_pair_runtime_qualified'] is preflight['default_wait4_qualified'] is False
           assert prepared['source_inputs']==observed['source_inputs']
-          assert (len(built['source_inputs']),len(static['source_inputs']),len(prepared['source_inputs']))==(179,207,213)
+          source_counts=dict(
+              native=verify_source_closure(built,native.source_paths(),native.ROOT),
+              image=verify_source_closure(static,images.source_paths(),images.ROOT),
+              observation=verify_source_closure(prepared,guest.source_paths(),guest.ROOT))
+          assert preflight['source_counts']==source_counts
           gate=built['graph']['prelink']
           assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(3,12,4,24,0)
           assert gate['admitted_object_sha256']==[built[n]['object_sha256'] for n in native.LINK_ORDER]
@@ -355,7 +366,7 @@ jobs:
               native_report=built_id,image_report=static_id,prepared_report=prepared_id,guest_report=observed_id,
               preflight_report=preflight_id,model_replay=model,observation_replay=replay,
               tr_cache_text_report=preflight['tr_cache_text_report'],tr_cache_text_replay=parser_replay,
-              source_counts=dict(native=179,image=207,observation=213),
+              source_counts=source_counts,
               ordinary_graph=dict(objects=3,records=12,relocations=4,capacity=24),
               whole_image_native_objects=19,ordinary_object_compiles=6,core_native_compiles=32,
               original_ordinary_objects_reused_without_recompiling=3,
@@ -416,11 +427,13 @@ jobs:
             tests/task_pair_normal_guest_binding.py
             tests/fixtures/task_pair_normal.inc.S
             tools/check_task_pair_normal_stacks.py
+            tools/verify_task_pair_source_closure.py
             tools/archive_qualified_qemu.py
             tests/task_pair_normal_oracle.py
             tests/test_task_pair_normal_guest.py
             tests/test_task_pair_tr_cache.py
             tests/test_task_pair_qmp_stdio.py
+            tests/test_task_pair_source_closure.py
             docs/native-task-pair-authority.md
             docs/native-task-pair-normal-guest.md
             docs/native-task-pair-normal-guest-observation.md
