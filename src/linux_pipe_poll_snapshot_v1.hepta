@@ -1,0 +1,135 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_pipe_poll_snapshot_v1)
+fn native_linux_pipe_poll_snapshot_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  input_len:usize = buffer.len(input)
+  output_len:usize = buffer.len(output)
+  input_extent:usize = const() {"value":64}
+  output_extent:usize = const() {"value":16}
+  input_ok:bool = compare.eq(input_len,input_extent)
+  output_ok:bool = compare.eq(output_len,output_extent)
+  shape_ok:bool = bool.and(input_ok,output_ok)
+  branch shape_ok decode(input,output) invalid()
+block decode(d_input:readbuf,d_output:mutbuf)
+  head_offset:u64 = const() {"value":0}
+  head:u64 = call(d_input,head_offset) {"function":"pipe_poll_read"}
+  tail_offset:u64 = const() {"value":8}
+  tail:u64 = call(d_input,tail_offset) {"function":"pipe_poll_read"}
+  limit_offset:u64 = const() {"value":16}
+  limit:u64 = call(d_input,limit_offset) {"function":"pipe_poll_read"}
+  readers_offset:u64 = const() {"value":24}
+  readers:u64 = call(d_input,readers_offset) {"function":"pipe_poll_read"}
+  writers_offset:u64 = const() {"value":32}
+  writers:u64 = call(d_input,writers_offset) {"function":"pipe_poll_read"}
+  generation_offset:u64 = const() {"value":40}
+  generation:u64 = call(d_input,generation_offset) {"function":"pipe_poll_read"}
+  f_pipe_offset:u64 = const() {"value":48}
+  f_pipe:u64 = call(d_input,f_pipe_offset) {"function":"pipe_poll_read"}
+  mode_offset:u64 = const() {"value":56}
+  mode:u64 = call(d_input,mode_offset) {"function":"pipe_poll_read"}
+  hi_0:u64 = bit.or(head,tail)
+  hi_1:u64 = bit.or(limit,readers)
+  hi_2:u64 = bit.or(writers,generation)
+  hi_3:u64 = bit.or(hi_0,hi_1)
+  hi_4:u64 = bit.or(hi_2,mode)
+  native_fields:u64 = bit.or(hi_3,hi_4)
+  mask32:u64 = const() {"value":4294967295}
+  width_ok:bool = compare.le(native_fields,mask32)
+  branch width_ok evaluate(d_output,head,tail,limit,readers,writers,generation,f_pipe,mode) invalid()
+block evaluate(e_output:mutbuf,e_head:u64,e_tail:u64,e_limit:u64,e_readers:u64,e_writers:u64,e_generation:u64,e_f_pipe:u64,e_mode:u64)
+  u32_mask:u64 = const() {"value":4294967295}
+  difference:u64 = int.sub.wrap(e_head,e_tail)
+  occupancy:u64 = bit.and(difference,u32_mask)
+  zero:u64 = const() {"value":0}
+  read_bit:u64 = const() {"value":1}
+  write_bit:u64 = const() {"value":2}
+  read_flag:u64 = bit.and(e_mode,read_bit)
+  write_flag:u64 = bit.and(e_mode,write_bit)
+  read_mode:bool = compare.ne(read_flag,zero)
+  write_mode:bool = compare.ne(write_flag,zero)
+  nonempty:bool = compare.ne(occupancy,zero)
+  nonfull:bool = compare.lt(occupancy,e_limit)
+  no_writers:bool = compare.eq(e_writers,zero)
+  changed_generation:bool = compare.ne(e_f_pipe,e_generation)
+  no_readers:bool = compare.eq(e_readers,zero)
+  can_read:bool = bool.and(read_mode,nonempty)
+  can_write:bool = bool.and(write_mode,nonfull)
+  hup_raw:bool = bool.and(no_writers,changed_generation)
+  hup:bool = bool.and(read_mode,hup_raw)
+  err:bool = bool.and(write_mode,no_readers)
+  in_mask:u64 = const() {"value":65}
+  out_mask:u64 = const() {"value":260}
+  hup_mask:u64 = const() {"value":16}
+  err_mask:u64 = const() {"value":8}
+  in_value:u64 = call(can_read,in_mask) {"function":"pipe_poll_if"}
+  out_value:u64 = call(can_write,out_mask) {"function":"pipe_poll_if"}
+  hup_value:u64 = call(hup,hup_mask) {"function":"pipe_poll_if"}
+  err_value:u64 = call(err,err_mask) {"function":"pipe_poll_if"}
+  rmask:u64 = bit.or(in_value,hup_value)
+  wmask:u64 = bit.or(out_value,err_value)
+  ready_mask:u64 = bit.or(rmask,wmask)
+  occupancy_offset:u64 = const() {"value":0}
+  mask_offset:u64 = const() {"value":8}
+  occupancy_written:u32 = call(e_output,occupancy_offset,occupancy) {"function":"pipe_poll_write"}
+  mask_written:u32 = call(e_output,mask_offset,ready_mask) {"function":"pipe_poll_write"}
+  ret(zero)
+block invalid()
+  invalid_errno:u64 = const() {"value":18446744073709551594}
+  ret(invalid_errno)
+end
+fn pipe_poll_if(condition:bool,value:u64) -> (u64) effects() entry(start)
+block start(condition:bool,value:u64)
+  branch condition yes(value) no()
+block yes(v:u64)
+  ret(v)
+block no()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn pipe_poll_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn pipe_poll_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end

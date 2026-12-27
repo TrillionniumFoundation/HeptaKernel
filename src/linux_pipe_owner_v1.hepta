@@ -1,0 +1,718 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_pipe_owner_init_v1,native_linux_pipe_owner_step_v1,native_linux_pipe_owner_poll_v1)
+import native_linux_pipe_poll_snapshot_v1(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_linux_pipe_owner_init_v1(start_owner:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(start_owner:mutbuf)
+  start_length:usize = buffer.len(start_owner)
+  start_extent:usize = const() {"value":16768}
+  start_shape:bool = compare.eq(start_length,start_extent)
+  branch start_shape inspect(start_owner) invalid()
+block inspect(inspect_i_owner:mutbuf)
+  inspect_read:readbuf = borrow.read(inspect_i_owner)
+  inspect_offset:u64 = const() {"value":0}
+  inspect_size:u64 = const() {"value":16768}
+  inspect_empty:bool = call(inspect_read,inspect_offset,inspect_size) {"function":"po_zero_span"}
+  _ = loan.end(inspect_read)
+  branch inspect_empty initialize(inspect_i_owner) busy()
+block initialize(initialize_n_owner:mutbuf)
+  initialize_magic:u64 = const() {"value":5785243454948199985}
+  initialize_first:u64 = const() {"value":1}
+  initialize_zero:u64 = const() {"value":0}
+  initialize_init_magic_at:u64 = const() {"value":0}
+  initialize_init_magic_written:u32 = call(initialize_n_owner,initialize_init_magic_at,initialize_magic) {"function":"po_put"}
+  initialize_init_epoch_at:u64 = const() {"value":8}
+  initialize_init_epoch_written:u32 = call(initialize_n_owner,initialize_init_epoch_at,initialize_first) {"function":"po_put"}
+  initialize_init_generation_at:u64 = const() {"value":48}
+  initialize_init_generation_written:u32 = call(initialize_n_owner,initialize_init_generation_at,initialize_first) {"function":"po_put"}
+  ret(initialize_zero)
+block invalid()
+  invalid_ei:u64 = const() {"value":18446744073709551594}
+  ret(invalid_ei)
+block busy()
+  busy_eb:u64 = const() {"value":18446744073709551600}
+  ret(busy_eb)
+end
+fn po_check(start_owner:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(start_owner:readbuf)
+  start_magic_at:u64 = const() {"value":0}
+  start_magic:u64 = call(start_owner,start_magic_at) {"function":"po_word"}
+  start_epoch_at:u64 = const() {"value":8}
+  start_epoch:u64 = call(start_owner,start_epoch_at) {"function":"po_word"}
+  start_head_at:u64 = const() {"value":16}
+  start_head:u64 = call(start_owner,start_head_at) {"function":"po_word"}
+  start_tail_at:u64 = const() {"value":24}
+  start_tail:u64 = call(start_owner,start_tail_at) {"function":"po_word"}
+  start_readers_at:u64 = const() {"value":32}
+  start_readers:u64 = call(start_owner,start_readers_at) {"function":"po_word"}
+  start_writers_at:u64 = const() {"value":40}
+  start_writers:u64 = call(start_owner,start_writers_at) {"function":"po_word"}
+  start_wgen_at:u64 = const() {"value":48}
+  start_wgen:u64 = call(start_owner,start_wgen_at) {"function":"po_word"}
+  start_reserved_at:u64 = const() {"value":56}
+  start_reserved:u64 = call(start_owner,start_reserved_at) {"function":"po_word"}
+  start_expected_magic:u64 = const() {"value":5785243454948199985}
+  start_zero:u64 = const() {"value":0}
+  start_mask32:u64 = const() {"value":4294967295}
+  start_max_slots:u64 = const() {"value":4}
+  start_magic_ok:bool = compare.eq(start_magic,start_expected_magic)
+  start_epoch_ok:bool = compare.ne(start_epoch,start_zero)
+  start_reserved_ok:bool = compare.eq(start_reserved,start_zero)
+  start_wh_0:u64 = bit.or(start_head,start_tail)
+  start_wh_1:u64 = bit.or(start_readers,start_writers)
+  start_wh_2:u64 = bit.or(start_wh_0,start_wh_1)
+  start_wh_all:u64 = bit.or(start_wh_2,start_wgen)
+  start_width_ok:bool = compare.le(start_wh_all,start_mask32)
+  start_diff:u64 = int.sub.wrap(start_head,start_tail)
+  start_occupancy:u64 = bit.and(start_diff,start_mask32)
+  start_ring_ok:bool = compare.le(start_occupancy,start_max_slots)
+  start_a:bool = bool.and(start_magic_ok,start_epoch_ok)
+  start_b:bool = bool.and(start_reserved_ok,start_width_ok)
+  start_c:bool = bool.and(start_a,start_b)
+  start_valid:bool = bool.and(start_c,start_ring_ok)
+  branch start_valid rows(start_owner,start_zero,start_zero,start_zero,start_readers,start_writers,start_head,start_tail,start_wgen,start_occupancy) invalid()
+block rows(rows_r_owner:readbuf,rows_r_index:u64,rows_r_read:u64,rows_r_write:u64,rows_r_expected_read:u64,rows_r_expected_write:u64,rows_r_head:u64,rows_r_tail:u64,rows_r_wgen:u64,rows_r_occupancy:u64)
+  rows_count:u64 = const() {"value":8}
+  rows_left:bool = compare.lt(rows_r_index,rows_count)
+  branch rows_left inspect_row(rows_r_owner,rows_r_index,rows_r_read,rows_r_write,rows_r_expected_read,rows_r_expected_write,rows_r_head,rows_r_tail,rows_r_wgen,rows_r_occupancy) counts(rows_r_owner,rows_r_read,rows_r_write,rows_r_expected_read,rows_r_expected_write,rows_r_head,rows_r_tail,rows_r_wgen,rows_r_occupancy)
+block inspect_row(inspect_row_x_owner:readbuf,inspect_row_x_index:u64,inspect_row_x_read:u64,inspect_row_x_write:u64,inspect_row_x_expected_read:u64,inspect_row_x_expected_write:u64,inspect_row_x_head:u64,inspect_row_x_tail:u64,inspect_row_x_wgen:u64,inspect_row_x_occupancy:u64)
+  inspect_row_stride:u64 = const() {"value":40}
+  inspect_row_header:u64 = const() {"value":64}
+  inspect_row_product:u64 = int.mul.wrap(inspect_row_x_index,inspect_row_stride)
+  inspect_row_rowbase:u64 = int.add.wrap(inspect_row_header,inspect_row_product)
+  inspect_row_x_gen_delta:u64 = const() {"value":0}
+  inspect_row_x_gen_at:u64 = int.add.wrap(inspect_row_rowbase,inspect_row_x_gen_delta)
+  inspect_row_x_gen:u64 = call(inspect_row_x_owner,inspect_row_x_gen_at) {"function":"po_word"}
+  inspect_row_x_obj_delta:u64 = const() {"value":8}
+  inspect_row_x_obj_at:u64 = int.add.wrap(inspect_row_rowbase,inspect_row_x_obj_delta)
+  inspect_row_x_obj:u64 = call(inspect_row_x_owner,inspect_row_x_obj_at) {"function":"po_word"}
+  inspect_row_x_mode_delta:u64 = const() {"value":16}
+  inspect_row_x_mode_at:u64 = int.add.wrap(inspect_row_rowbase,inspect_row_x_mode_delta)
+  inspect_row_x_mode:u64 = call(inspect_row_x_owner,inspect_row_x_mode_at) {"function":"po_word"}
+  inspect_row_x_reserved_delta:u64 = const() {"value":24}
+  inspect_row_x_reserved_at:u64 = int.add.wrap(inspect_row_rowbase,inspect_row_x_reserved_delta)
+  inspect_row_x_reserved:u64 = call(inspect_row_x_owner,inspect_row_x_reserved_at) {"function":"po_word"}
+  inspect_row_x_fpipe_delta:u64 = const() {"value":32}
+  inspect_row_x_fpipe_at:u64 = int.add.wrap(inspect_row_rowbase,inspect_row_x_fpipe_delta)
+  inspect_row_x_fpipe:u64 = call(inspect_row_x_owner,inspect_row_x_fpipe_at) {"function":"po_word"}
+  inspect_row_z:u64 = const() {"value":0}
+  inspect_row_one:u64 = const() {"value":1}
+  inspect_row_two:u64 = const() {"value":2}
+  inspect_row_three:u64 = const() {"value":3}
+  inspect_row_width:u64 = const() {"value":4294967295}
+  inspect_row_mode_valid:bool = compare.le(inspect_row_x_mode,inspect_row_three)
+  inspect_row_row_reserved:bool = compare.eq(inspect_row_x_reserved,inspect_row_z)
+  inspect_row_zero_mode:bool = compare.eq(inspect_row_x_mode,inspect_row_z)
+  inspect_row_zero_obj:bool = compare.eq(inspect_row_x_obj,inspect_row_z)
+  inspect_row_zero_fpipe:bool = compare.eq(inspect_row_x_fpipe,inspect_row_z)
+  inspect_row_inactive_pair:bool = bool.and(inspect_row_zero_obj,inspect_row_zero_fpipe)
+  inspect_row_inactive_ok:bool = bool.and(inspect_row_zero_mode,inspect_row_inactive_pair)
+  inspect_row_expected_obj:u64 = int.add.wrap(inspect_row_x_index,inspect_row_one)
+  inspect_row_obj_ok:bool = compare.eq(inspect_row_x_obj,inspect_row_expected_obj)
+  inspect_row_gen_ok:bool = compare.ne(inspect_row_x_gen,inspect_row_z)
+  inspect_row_mode_live:bool = bool.not(inspect_row_zero_mode)
+  inspect_row_fpipe_width:bool = compare.le(inspect_row_x_fpipe,inspect_row_width)
+  inspect_row_read_only:bool = compare.eq(inspect_row_x_mode,inspect_row_one)
+  inspect_row_fpipe_ok:bool = bool.or(inspect_row_read_only,inspect_row_zero_fpipe)
+  inspect_row_live_a:bool = bool.and(inspect_row_obj_ok,inspect_row_gen_ok)
+  inspect_row_live_b:bool = bool.and(inspect_row_mode_live,inspect_row_fpipe_width)
+  inspect_row_live_c:bool = bool.and(inspect_row_live_a,inspect_row_live_b)
+  inspect_row_active_ok:bool = bool.and(inspect_row_live_c,inspect_row_fpipe_ok)
+  inspect_row_any_good:bool = bool.or(inspect_row_inactive_ok,inspect_row_active_ok)
+  inspect_row_general_good:bool = bool.and(inspect_row_mode_valid,inspect_row_row_reserved)
+  inspect_row_row_good:bool = bool.and(inspect_row_any_good,inspect_row_general_good)
+  inspect_row_rm:u64 = bit.and(inspect_row_x_mode,inspect_row_one)
+  inspect_row_wm:u64 = bit.and(inspect_row_x_mode,inspect_row_two)
+  inspect_row_rm_on:bool = compare.ne(inspect_row_rm,inspect_row_z)
+  inspect_row_wm_on:bool = compare.ne(inspect_row_wm,inspect_row_z)
+  inspect_row_ri:u64 = select(inspect_row_rm_on,inspect_row_one,inspect_row_z)
+  inspect_row_wi:u64 = select(inspect_row_wm_on,inspect_row_one,inspect_row_z)
+  inspect_row_nr:u64 = int.add.wrap(inspect_row_x_read,inspect_row_ri)
+  inspect_row_nw:u64 = int.add.wrap(inspect_row_x_write,inspect_row_wi)
+  inspect_row_ni:u64 = int.add.wrap(inspect_row_x_index,inspect_row_one)
+  branch inspect_row_row_good rows(inspect_row_x_owner,inspect_row_ni,inspect_row_nr,inspect_row_nw,inspect_row_x_expected_read,inspect_row_x_expected_write,inspect_row_x_head,inspect_row_x_tail,inspect_row_x_wgen,inspect_row_x_occupancy) invalid()
+block counts(counts_c_owner:readbuf,counts_c_read:u64,counts_c_write:u64,counts_c_expected_read:u64,counts_c_expected_write:u64,counts_c_head:u64,counts_c_tail:u64,counts_c_wgen:u64,counts_c_occupancy:u64)
+  counts_rmatch:bool = compare.eq(counts_c_read,counts_c_expected_read)
+  counts_wmatch:bool = compare.eq(counts_c_write,counts_c_expected_write)
+  counts_matches:bool = bool.and(counts_rmatch,counts_wmatch)
+  counts_zc:u64 = const() {"value":0}
+  counts_total:u64 = bit.or(counts_c_read,counts_c_write)
+  counts_no_files:bool = compare.eq(counts_total,counts_zc)
+  branch counts_matches empty_check(counts_c_owner,counts_no_files,counts_c_head,counts_c_tail,counts_c_wgen,counts_c_occupancy) invalid()
+block empty_check(empty_check_e_owner:readbuf,empty_check_e_no_files:bool,empty_check_e_head:u64,empty_check_e_tail:u64,empty_check_e_wgen:u64,empty_check_e_occupancy:u64)
+  empty_check_ez:u64 = const() {"value":0}
+  empty_check_eo:u64 = const() {"value":1}
+  empty_check_ht:u64 = bit.or(empty_check_e_head,empty_check_e_tail)
+  empty_check_no_ring:bool = compare.eq(empty_check_ht,empty_check_ez)
+  empty_check_initial:bool = compare.eq(empty_check_e_wgen,empty_check_eo)
+  empty_check_empty_good:bool = bool.and(empty_check_no_ring,empty_check_initial)
+  empty_check_files:bool = bool.not(empty_check_e_no_files)
+  empty_check_allow:bool = bool.or(empty_check_files,empty_check_empty_good)
+  branch empty_check_allow ring_slots(empty_check_e_owner,empty_check_ez,empty_check_e_tail,empty_check_e_occupancy) invalid()
+block ring_slots(ring_slots_g_owner:readbuf,ring_slots_g_i:u64,ring_slots_g_tail:u64,ring_slots_g_occupancy:u64)
+  ring_slots_four:u64 = const() {"value":4}
+  ring_slots_more:bool = compare.lt(ring_slots_g_i,ring_slots_four)
+  branch ring_slots_more ring_slot(ring_slots_g_owner,ring_slots_g_i,ring_slots_g_tail,ring_slots_g_occupancy) valid()
+block ring_slot(ring_slot_u_owner:readbuf,ring_slot_u_i:u64,ring_slot_u_tail:u64,ring_slot_u_occupancy:u64)
+  ring_slot_three:u64 = const() {"value":3}
+  ring_slot_relative_delta:u64 = int.sub.wrap(ring_slot_u_i,ring_slot_u_tail)
+  ring_slot_relative:u64 = bit.and(ring_slot_relative_delta,ring_slot_three)
+  ring_slot_occupied:bool = compare.lt(ring_slot_relative,ring_slot_u_occupancy)
+  ring_slot_one:u64 = const() {"value":1}
+  ring_slot_next:u64 = int.add.wrap(ring_slot_u_i,ring_slot_one)
+  branch ring_slot_occupied ring_slots(ring_slot_u_owner,ring_slot_next,ring_slot_u_tail,ring_slot_u_occupancy) free_slot(ring_slot_u_owner,ring_slot_u_i,ring_slot_next,ring_slot_u_tail,ring_slot_u_occupancy)
+block free_slot(free_slot_f_owner:readbuf,free_slot_f_i:u64,free_slot_f_next:u64,free_slot_f_tail:u64,free_slot_f_occupancy:u64)
+  free_slot_page:u64 = const() {"value":4096}
+  free_slot_ringbase:u64 = const() {"value":384}
+  free_slot_p:u64 = int.mul.wrap(free_slot_f_i,free_slot_page)
+  free_slot_off:u64 = int.add.wrap(free_slot_ringbase,free_slot_p)
+  free_slot_clear:bool = call(free_slot_f_owner,free_slot_off,free_slot_page) {"function":"po_zero_span"}
+  branch free_slot_clear ring_slots(free_slot_f_owner,free_slot_f_next,free_slot_f_tail,free_slot_f_occupancy) invalid()
+block valid()
+  valid_yes_word:u64 = const() {"value":0}
+  valid_yes:bool = compare.eq(valid_yes_word,valid_yes_word)
+  ret(valid_yes)
+block invalid()
+  invalid_no_word:u64 = const() {"value":0}
+  invalid_no:bool = compare.ne(invalid_no_word,invalid_no_word)
+  ret(invalid_no)
+end
+fn native_linux_pipe_owner_step_v1(start_request:readbuf,start_owner:mutbuf,start_reply:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(start_request:readbuf,start_owner:mutbuf,start_reply:mutbuf)
+  start_qlen:usize = buffer.len(start_request)
+  start_olen:usize = buffer.len(start_owner)
+  start_rlen:usize = buffer.len(start_reply)
+  start_qsize:usize = const() {"value":4136}
+  start_osize:usize = const() {"value":16768}
+  start_rsize:usize = const() {"value":4128}
+  start_qok:bool = compare.eq(start_qlen,start_qsize)
+  start_ook:bool = compare.eq(start_olen,start_osize)
+  start_rok:bool = compare.eq(start_rlen,start_rsize)
+  start_qr:bool = bool.and(start_qok,start_rok)
+  start_shape:bool = bool.and(start_qr,start_ook)
+  branch start_shape validate(start_request,start_owner,start_reply) invalid()
+block validate(validate_v_request:readbuf,validate_v_owner:mutbuf,validate_v_reply:mutbuf)
+  validate_v_view:readbuf = borrow.read(validate_v_owner)
+  validate_valid:bool = call(validate_v_view) {"function":"po_check"}
+  _ = loan.end(validate_v_view)
+  branch validate_valid decode(validate_v_request,validate_v_owner,validate_v_reply) invalid()
+block decode(decode_d_request:readbuf,decode_d_owner:mutbuf,decode_d_reply:mutbuf)
+  decode_op_at:u64 = const() {"value":0}
+  decode_op:u64 = call(decode_d_request,decode_op_at) {"function":"po_word"}
+  decode_fd_at:u64 = const() {"value":8}
+  decode_fd:u64 = call(decode_d_request,decode_fd_at) {"function":"po_word"}
+  decode_expected_gen_at:u64 = const() {"value":16}
+  decode_expected_gen:u64 = call(decode_d_request,decode_expected_gen_at) {"function":"po_word"}
+  decode_expected_epoch_at:u64 = const() {"value":24}
+  decode_expected_epoch:u64 = call(decode_d_request,decode_expected_epoch_at) {"function":"po_word"}
+  decode_req_mode_at:u64 = const() {"value":32}
+  decode_req_mode:u64 = call(decode_d_request,decode_req_mode_at) {"function":"po_word"}
+  decode_z:u64 = const() {"value":0}
+  decode_one:u64 = const() {"value":1}
+  decode_three:u64 = const() {"value":3}
+  decode_four:u64 = const() {"value":4}
+  decode_eight:u64 = const() {"value":8}
+  decode_fd_ok:bool = compare.lt(decode_fd,decode_eight)
+  decode_op_lo:bool = compare.ge(decode_op,decode_one)
+  decode_op_hi:bool = compare.le(decode_op,decode_four)
+  decode_known:bool = bool.and(decode_op_lo,decode_op_hi)
+  decode_isopen:bool = compare.eq(decode_op,decode_one)
+  decode_lower:bool = compare.ge(decode_req_mode,decode_one)
+  decode_upper:bool = compare.le(decode_req_mode,decode_three)
+  decode_open_mode:bool = bool.and(decode_lower,decode_upper)
+  decode_zero_mode:bool = compare.eq(decode_req_mode,decode_z)
+  decode_not_open:bool = bool.not(decode_isopen)
+  decode_open_ok:bool = bool.and(decode_isopen,decode_open_mode)
+  decode_nonopen_ok:bool = bool.and(decode_not_open,decode_zero_mode)
+  decode_modeok:bool = bool.or(decode_open_ok,decode_nonopen_ok)
+  decode_op_ok:bool = bool.and(decode_known,decode_modeok)
+  branch decode_op_ok fd_range(decode_d_request,decode_d_owner,decode_d_reply,decode_op,decode_fd,decode_expected_gen,decode_expected_epoch,decode_req_mode,decode_fd_ok) invalid()
+block fd_range(fd_range_f_request:readbuf,fd_range_f_owner:mutbuf,fd_range_f_reply:mutbuf,fd_range_f_op:u64,fd_range_f_fd:u64,fd_range_f_gen:u64,fd_range_f_epoch:u64,fd_range_f_mode:u64,fd_range_f_ok:bool)
+  branch fd_range_f_ok state(fd_range_f_request,fd_range_f_owner,fd_range_f_reply,fd_range_f_op,fd_range_f_fd,fd_range_f_gen,fd_range_f_epoch,fd_range_f_mode) badfd()
+block state(state_s_request:readbuf,state_s_owner:mutbuf,state_s_reply:mutbuf,state_s_op:u64,state_s_fd:u64,state_s_expected_gen:u64,state_s_expected_epoch:u64,state_s_mode:u64)
+  state_stride:u64 = const() {"value":40}
+  state_hdr:u64 = const() {"value":64}
+  state_index:u64 = int.mul.wrap(state_s_fd,state_stride)
+  state_base:u64 = int.add.wrap(state_hdr,state_index)
+  state_view:readbuf = borrow.read(state_s_owner)
+  state_epoch_at:u64 = const() {"value":8}
+  state_epoch:u64 = call(state_view,state_epoch_at) {"function":"po_word"}
+  state_head_at:u64 = const() {"value":16}
+  state_head:u64 = call(state_view,state_head_at) {"function":"po_word"}
+  state_tail_at:u64 = const() {"value":24}
+  state_tail:u64 = call(state_view,state_tail_at) {"function":"po_word"}
+  state_readers_at:u64 = const() {"value":32}
+  state_readers:u64 = call(state_view,state_readers_at) {"function":"po_word"}
+  state_writers_at:u64 = const() {"value":40}
+  state_writers:u64 = call(state_view,state_writers_at) {"function":"po_word"}
+  state_wgen_at:u64 = const() {"value":48}
+  state_wgen:u64 = call(state_view,state_wgen_at) {"function":"po_word"}
+  state_gen_delta:u64 = const() {"value":0}
+  state_gen_at:u64 = int.add.wrap(state_base,state_gen_delta)
+  state_gen:u64 = call(state_view,state_gen_at) {"function":"po_word"}
+  state_obj_delta:u64 = const() {"value":8}
+  state_obj_at:u64 = int.add.wrap(state_base,state_obj_delta)
+  state_obj:u64 = call(state_view,state_obj_at) {"function":"po_word"}
+  state_mode_delta:u64 = const() {"value":16}
+  state_mode_at:u64 = int.add.wrap(state_base,state_mode_delta)
+  state_mode:u64 = call(state_view,state_mode_at) {"function":"po_word"}
+  state_reserved_delta:u64 = const() {"value":24}
+  state_reserved_at:u64 = int.add.wrap(state_base,state_reserved_delta)
+  state_reserved:u64 = call(state_view,state_reserved_at) {"function":"po_word"}
+  state_fpipe_delta:u64 = const() {"value":32}
+  state_fpipe_at:u64 = int.add.wrap(state_base,state_fpipe_delta)
+  state_fpipe:u64 = call(state_view,state_fpipe_at) {"function":"po_word"}
+  _ = loan.end(state_view)
+  state_epoch_match:bool = compare.eq(state_epoch,state_s_expected_epoch)
+  state_gen_match:bool = compare.eq(state_gen,state_s_expected_gen)
+  branch state_epoch_match identity(state_s_request,state_s_owner,state_s_reply,state_s_op,state_s_fd,state_s_mode,state_base,state_epoch,state_head,state_tail,state_readers,state_writers,state_wgen,state_gen,state_mode,state_gen_match) stale()
+block identity(identity_i_request:readbuf,identity_i_owner:mutbuf,identity_i_reply:mutbuf,identity_i_op:u64,identity_i_fd:u64,identity_i_mode:u64,identity_i_base:u64,identity_i_epoch:u64,identity_i_head:u64,identity_i_tail:u64,identity_i_readers:u64,identity_i_writers:u64,identity_i_wgen:u64,identity_i_gen:u64,identity_i_oldmode:u64,identity_i_match:bool)
+  branch identity_i_match dispatch(identity_i_request,identity_i_owner,identity_i_reply,identity_i_op,identity_i_fd,identity_i_mode,identity_i_base,identity_i_epoch,identity_i_head,identity_i_tail,identity_i_readers,identity_i_writers,identity_i_wgen,identity_i_gen,identity_i_oldmode) badfd()
+block dispatch(dispatch_a_request:readbuf,dispatch_a_owner:mutbuf,dispatch_a_reply:mutbuf,dispatch_a_op:u64,dispatch_a_fd:u64,dispatch_a_mode:u64,dispatch_a_base:u64,dispatch_a_epoch:u64,dispatch_a_head:u64,dispatch_a_tail:u64,dispatch_a_readers:u64,dispatch_a_writers:u64,dispatch_a_wgen:u64,dispatch_a_gen:u64,dispatch_a_oldmode:u64)
+  dispatch_one:u64 = const() {"value":1}
+  dispatch_isopen:bool = compare.eq(dispatch_a_op,dispatch_one)
+  branch dispatch_isopen open_check(dispatch_a_owner,dispatch_a_reply,dispatch_a_fd,dispatch_a_mode,dispatch_a_base,dispatch_a_epoch,dispatch_a_readers,dispatch_a_writers,dispatch_a_wgen,dispatch_a_gen,dispatch_a_oldmode) live(dispatch_a_request,dispatch_a_owner,dispatch_a_reply,dispatch_a_op,dispatch_a_base,dispatch_a_epoch,dispatch_a_head,dispatch_a_tail,dispatch_a_readers,dispatch_a_writers,dispatch_a_wgen,dispatch_a_gen,dispatch_a_oldmode)
+block open_check(open_check_o_owner:mutbuf,open_check_o_reply:mutbuf,open_check_o_fd:u64,open_check_o_mode:u64,open_check_o_base:u64,open_check_o_epoch:u64,open_check_o_readers:u64,open_check_o_writers:u64,open_check_o_wgen:u64,open_check_o_gen:u64,open_check_o_oldmode:u64)
+  open_check_z:u64 = const() {"value":0}
+  open_check_two:u64 = const() {"value":2}
+  open_check_free:bool = compare.eq(open_check_o_oldmode,open_check_z)
+  open_check_only_write:bool = compare.eq(open_check_o_mode,open_check_two)
+  open_check_no_readers:bool = compare.eq(open_check_o_readers,open_check_z)
+  open_check_no_partner:bool = bool.and(open_check_only_write,open_check_no_readers)
+  branch open_check_free open_partner(open_check_o_owner,open_check_o_reply,open_check_o_fd,open_check_o_mode,open_check_o_base,open_check_o_epoch,open_check_o_readers,open_check_o_writers,open_check_o_wgen,open_check_o_gen,open_check_no_partner) busy()
+block open_partner(open_partner_p_owner:mutbuf,open_partner_p_reply:mutbuf,open_partner_p_fd:u64,open_partner_p_mode:u64,open_partner_p_base:u64,open_partner_p_epoch:u64,open_partner_p_readers:u64,open_partner_p_writers:u64,open_partner_p_wgen:u64,open_partner_p_gen:u64,open_partner_p_no_partner:bool)
+  branch open_partner_p_no_partner enxio() open_limit(open_partner_p_owner,open_partner_p_reply,open_partner_p_fd,open_partner_p_mode,open_partner_p_base,open_partner_p_epoch,open_partner_p_readers,open_partner_p_writers,open_partner_p_wgen,open_partner_p_gen)
+block open_limit(open_limit_l_owner:mutbuf,open_limit_l_reply:mutbuf,open_limit_l_fd:u64,open_limit_l_mode:u64,open_limit_l_base:u64,open_limit_l_epoch:u64,open_limit_l_readers:u64,open_limit_l_writers:u64,open_limit_l_wgen:u64,open_limit_l_gen:u64)
+  open_limit_max:u64 = const() {"value":18446744073709551615}
+  open_limit_eok:bool = compare.lt(open_limit_l_epoch,open_limit_max)
+  open_limit_gok:bool = compare.lt(open_limit_l_gen,open_limit_max)
+  open_limit_capacity:bool = bool.and(open_limit_eok,open_limit_gok)
+  branch open_limit_capacity open_commit(open_limit_l_owner,open_limit_l_reply,open_limit_l_fd,open_limit_l_mode,open_limit_l_base,open_limit_l_epoch,open_limit_l_readers,open_limit_l_writers,open_limit_l_wgen,open_limit_l_gen) overflow()
+block open_commit(open_commit_k_owner:mutbuf,open_commit_k_reply:mutbuf,open_commit_k_fd:u64,open_commit_k_mode:u64,open_commit_k_base:u64,open_commit_k_epoch:u64,open_commit_k_readers:u64,open_commit_k_writers:u64,open_commit_k_wgen:u64,open_commit_k_gen:u64)
+  open_commit_kz:u64 = const() {"value":0}
+  open_commit_ko:u64 = const() {"value":1}
+  open_commit_kt:u64 = const() {"value":2}
+  open_commit_km:u64 = const() {"value":4294967295}
+  open_commit_kr:u64 = bit.and(open_commit_k_mode,open_commit_ko)
+  open_commit_kw:u64 = bit.and(open_commit_k_mode,open_commit_kt)
+  open_commit_kr_on:bool = compare.ne(open_commit_kr,open_commit_kz)
+  open_commit_kw_on:bool = compare.ne(open_commit_kw,open_commit_kz)
+  open_commit_ri:u64 = select(open_commit_kr_on,open_commit_ko,open_commit_kz)
+  open_commit_wi:u64 = select(open_commit_kw_on,open_commit_ko,open_commit_kz)
+  open_commit_new_r:u64 = int.add.wrap(open_commit_k_readers,open_commit_ri)
+  open_commit_new_w:u64 = int.add.wrap(open_commit_k_writers,open_commit_wi)
+  open_commit_raw_wgen:u64 = int.add.wrap(open_commit_k_wgen,open_commit_wi)
+  open_commit_new_wgen:u64 = bit.and(open_commit_raw_wgen,open_commit_km)
+  open_commit_old_no_w:bool = compare.eq(open_commit_k_writers,open_commit_kz)
+  open_commit_reader_only:bool = compare.eq(open_commit_k_mode,open_commit_ko)
+  open_commit_record_gen:bool = bool.and(open_commit_reader_only,open_commit_old_no_w)
+  open_commit_f_pipe:u64 = select(open_commit_record_gen,open_commit_k_wgen,open_commit_kz)
+  open_commit_new_epoch:u64 = int.add.wrap(open_commit_k_epoch,open_commit_ko)
+  open_commit_new_gen:u64 = int.add.wrap(open_commit_k_gen,open_commit_ko)
+  open_commit_new_obj:u64 = int.add.wrap(open_commit_k_fd,open_commit_ko)
+  open_commit_oe_at:u64 = const() {"value":8}
+  open_commit_oe_written:u32 = call(open_commit_k_owner,open_commit_oe_at,open_commit_new_epoch) {"function":"po_put"}
+  open_commit_or_at:u64 = const() {"value":32}
+  open_commit_or_written:u32 = call(open_commit_k_owner,open_commit_or_at,open_commit_new_r) {"function":"po_put"}
+  open_commit_ow_at:u64 = const() {"value":40}
+  open_commit_ow_written:u32 = call(open_commit_k_owner,open_commit_ow_at,open_commit_new_w) {"function":"po_put"}
+  open_commit_owg_at:u64 = const() {"value":48}
+  open_commit_owg_written:u32 = call(open_commit_k_owner,open_commit_owg_at,open_commit_new_wgen) {"function":"po_put"}
+  open_commit_og_delta:u64 = const() {"value":0}
+  open_commit_og_at:u64 = int.add.wrap(open_commit_k_base,open_commit_og_delta)
+  open_commit_og_written:u32 = call(open_commit_k_owner,open_commit_og_at,open_commit_new_gen) {"function":"po_put"}
+  open_commit_oo_delta:u64 = const() {"value":8}
+  open_commit_oo_at:u64 = int.add.wrap(open_commit_k_base,open_commit_oo_delta)
+  open_commit_oo_written:u32 = call(open_commit_k_owner,open_commit_oo_at,open_commit_new_obj) {"function":"po_put"}
+  open_commit_om_delta:u64 = const() {"value":16}
+  open_commit_om_at:u64 = int.add.wrap(open_commit_k_base,open_commit_om_delta)
+  open_commit_om_written:u32 = call(open_commit_k_owner,open_commit_om_at,open_commit_k_mode) {"function":"po_put"}
+  open_commit_of_delta:u64 = const() {"value":32}
+  open_commit_of_at:u64 = int.add.wrap(open_commit_k_base,open_commit_of_delta)
+  open_commit_of_written:u32 = call(open_commit_k_owner,open_commit_of_at,open_commit_f_pipe) {"function":"po_put"}
+  open_commit_opublished:u32 = call(open_commit_k_reply,open_commit_new_epoch,open_commit_new_gen,open_commit_kz,open_commit_k_mode) {"function":"po_reply"}
+  ret(open_commit_kz)
+block live(live_v_request:readbuf,live_v_owner:mutbuf,live_v_reply:mutbuf,live_v_op:u64,live_v_base:u64,live_v_epoch:u64,live_v_head:u64,live_v_tail:u64,live_v_readers:u64,live_v_writers:u64,live_v_wgen:u64,live_v_gen:u64,live_v_mode:u64)
+  live_zv:u64 = const() {"value":0}
+  live_two:u64 = const() {"value":2}
+  live_occupied:bool = compare.ne(live_v_mode,live_zv)
+  live_isclose:bool = compare.eq(live_v_op,live_two)
+  branch live_occupied close_or_io(live_v_request,live_v_owner,live_v_reply,live_v_op,live_v_base,live_v_epoch,live_v_head,live_v_tail,live_v_readers,live_v_writers,live_v_wgen,live_v_gen,live_v_mode,live_isclose) badfd()
+block close_or_io(close_or_io_b_request:readbuf,close_or_io_b_owner:mutbuf,close_or_io_b_reply:mutbuf,close_or_io_b_op:u64,close_or_io_b_base:u64,close_or_io_b_epoch:u64,close_or_io_b_head:u64,close_or_io_b_tail:u64,close_or_io_b_readers:u64,close_or_io_b_writers:u64,close_or_io_b_wgen:u64,close_or_io_b_gen:u64,close_or_io_b_mode:u64,close_or_io_b_isclose:bool)
+  branch close_or_io_b_isclose close_limit(close_or_io_b_owner,close_or_io_b_reply,close_or_io_b_base,close_or_io_b_epoch,close_or_io_b_readers,close_or_io_b_writers,close_or_io_b_gen,close_or_io_b_mode) io_mode(close_or_io_b_request,close_or_io_b_owner,close_or_io_b_reply,close_or_io_b_op,close_or_io_b_epoch,close_or_io_b_head,close_or_io_b_tail,close_or_io_b_readers,close_or_io_b_writers,close_or_io_b_gen,close_or_io_b_mode)
+block close_limit(close_limit_c_owner:mutbuf,close_limit_c_reply:mutbuf,close_limit_c_base:u64,close_limit_c_epoch:u64,close_limit_c_readers:u64,close_limit_c_writers:u64,close_limit_c_gen:u64,close_limit_c_mode:u64)
+  close_limit_cm:u64 = const() {"value":18446744073709551615}
+  close_limit_ce:bool = compare.lt(close_limit_c_epoch,close_limit_cm)
+  close_limit_cg:bool = compare.lt(close_limit_c_gen,close_limit_cm)
+  close_limit_cok:bool = bool.and(close_limit_ce,close_limit_cg)
+  branch close_limit_cok close_commit(close_limit_c_owner,close_limit_c_reply,close_limit_c_base,close_limit_c_epoch,close_limit_c_readers,close_limit_c_writers,close_limit_c_gen,close_limit_c_mode) overflow()
+block close_commit(close_commit_h_owner:mutbuf,close_commit_h_reply:mutbuf,close_commit_h_base:u64,close_commit_h_epoch:u64,close_commit_h_readers:u64,close_commit_h_writers:u64,close_commit_h_gen:u64,close_commit_h_mode:u64)
+  close_commit_hz:u64 = const() {"value":0}
+  close_commit_ho:u64 = const() {"value":1}
+  close_commit_ht:u64 = const() {"value":2}
+  close_commit_hr:u64 = bit.and(close_commit_h_mode,close_commit_ho)
+  close_commit_hw:u64 = bit.and(close_commit_h_mode,close_commit_ht)
+  close_commit_rr:bool = compare.ne(close_commit_hr,close_commit_hz)
+  close_commit_rw:bool = compare.ne(close_commit_hw,close_commit_hz)
+  close_commit_rd:u64 = select(close_commit_rr,close_commit_ho,close_commit_hz)
+  close_commit_wd:u64 = select(close_commit_rw,close_commit_ho,close_commit_hz)
+  close_commit_remain_r:u64 = int.sub.wrap(close_commit_h_readers,close_commit_rd)
+  close_commit_remain_w:u64 = int.sub.wrap(close_commit_h_writers,close_commit_wd)
+  close_commit_he:u64 = int.add.wrap(close_commit_h_epoch,close_commit_ho)
+  close_commit_hg:u64 = int.add.wrap(close_commit_h_gen,close_commit_ho)
+  close_commit_cepoch_at:u64 = const() {"value":8}
+  close_commit_cepoch_written:u32 = call(close_commit_h_owner,close_commit_cepoch_at,close_commit_he) {"function":"po_put"}
+  close_commit_cread_at:u64 = const() {"value":32}
+  close_commit_cread_written:u32 = call(close_commit_h_owner,close_commit_cread_at,close_commit_remain_r) {"function":"po_put"}
+  close_commit_cwrite_at:u64 = const() {"value":40}
+  close_commit_cwrite_written:u32 = call(close_commit_h_owner,close_commit_cwrite_at,close_commit_remain_w) {"function":"po_put"}
+  close_commit_cgen_delta:u64 = const() {"value":0}
+  close_commit_cgen_at:u64 = int.add.wrap(close_commit_h_base,close_commit_cgen_delta)
+  close_commit_cgen_written:u32 = call(close_commit_h_owner,close_commit_cgen_at,close_commit_hg) {"function":"po_put"}
+  close_commit_cobj_delta:u64 = const() {"value":8}
+  close_commit_cobj_at:u64 = int.add.wrap(close_commit_h_base,close_commit_cobj_delta)
+  close_commit_cobj_written:u32 = call(close_commit_h_owner,close_commit_cobj_at,close_commit_hz) {"function":"po_put"}
+  close_commit_cmode_delta:u64 = const() {"value":16}
+  close_commit_cmode_at:u64 = int.add.wrap(close_commit_h_base,close_commit_cmode_delta)
+  close_commit_cmode_written:u32 = call(close_commit_h_owner,close_commit_cmode_at,close_commit_hz) {"function":"po_put"}
+  close_commit_cfpipe_delta:u64 = const() {"value":32}
+  close_commit_cfpipe_at:u64 = int.add.wrap(close_commit_h_base,close_commit_cfpipe_delta)
+  close_commit_cfpipe_written:u32 = call(close_commit_h_owner,close_commit_cfpipe_at,close_commit_hz) {"function":"po_put"}
+  close_commit_remaining:u64 = bit.or(close_commit_remain_r,close_commit_remain_w)
+  close_commit_last:bool = compare.eq(close_commit_remaining,close_commit_hz)
+  branch close_commit_last close_reset(close_commit_h_owner,close_commit_h_reply,close_commit_he,close_commit_hg) close_reply(close_commit_h_reply,close_commit_he,close_commit_hg)
+block close_reset(close_reset_j_owner:mutbuf,close_reset_j_reply:mutbuf,close_reset_j_epoch:u64,close_reset_j_gen:u64)
+  close_reset_jz:u64 = const() {"value":0}
+  close_reset_jo:u64 = const() {"value":1}
+  close_reset_resethead_at:u64 = const() {"value":16}
+  close_reset_resethead_written:u32 = call(close_reset_j_owner,close_reset_resethead_at,close_reset_jz) {"function":"po_put"}
+  close_reset_resettail_at:u64 = const() {"value":24}
+  close_reset_resettail_written:u32 = call(close_reset_j_owner,close_reset_resettail_at,close_reset_jz) {"function":"po_put"}
+  close_reset_resetwgen_at:u64 = const() {"value":48}
+  close_reset_resetwgen_written:u32 = call(close_reset_j_owner,close_reset_resetwgen_at,close_reset_jo) {"function":"po_put"}
+  close_reset_ring_at:usize = const() {"value":384}
+  close_reset_ring_length:usize = const() {"value":16384}
+  close_reset_ring:mutbuf = borrow.mut_range(close_reset_j_owner,close_reset_ring_at,close_reset_ring_length)
+  close_reset_zero_byte:u8 = const() {"value":0}
+  _ = buffer.fill(close_reset_ring,close_reset_zero_byte)
+  _ = loan.end(close_reset_ring)
+  jump close_reply(close_reset_j_reply,close_reset_j_epoch,close_reset_j_gen)
+block close_reply(close_reply_q_reply:mutbuf,close_reply_q_epoch:u64,close_reply_q_gen:u64)
+  close_reply_qz:u64 = const() {"value":0}
+  close_reply_qpub:u32 = call(close_reply_q_reply,close_reply_q_epoch,close_reply_q_gen,close_reply_qz,close_reply_qz) {"function":"po_reply"}
+  ret(close_reply_qz)
+block io_mode(io_mode_m_request:readbuf,io_mode_m_owner:mutbuf,io_mode_m_reply:mutbuf,io_mode_m_op:u64,io_mode_m_epoch:u64,io_mode_m_head:u64,io_mode_m_tail:u64,io_mode_m_readers:u64,io_mode_m_writers:u64,io_mode_m_gen:u64,io_mode_m_mode:u64)
+  io_mode_three:u64 = const() {"value":3}
+  io_mode_iswrite:bool = compare.eq(io_mode_m_op,io_mode_three)
+  io_mode_one:u64 = const() {"value":1}
+  io_mode_two:u64 = const() {"value":2}
+  io_mode_zero:u64 = const() {"value":0}
+  io_mode_need:u64 = select(io_mode_iswrite,io_mode_two,io_mode_one)
+  io_mode_enabled:u64 = bit.and(io_mode_m_mode,io_mode_need)
+  io_mode_mode_allowed:bool = compare.ne(io_mode_enabled,io_mode_zero)
+  branch io_mode_mode_allowed io_dir(io_mode_m_request,io_mode_m_owner,io_mode_m_reply,io_mode_m_epoch,io_mode_m_head,io_mode_m_tail,io_mode_m_readers,io_mode_m_writers,io_mode_m_gen,io_mode_m_mode,io_mode_iswrite) badfd()
+block io_dir(io_dir_d_request:readbuf,io_dir_d_owner:mutbuf,io_dir_d_reply:mutbuf,io_dir_d_epoch:u64,io_dir_d_head:u64,io_dir_d_tail:u64,io_dir_d_readers:u64,io_dir_d_writers:u64,io_dir_d_gen:u64,io_dir_d_mode:u64,io_dir_d_write:bool)
+  io_dir_mask:u64 = const() {"value":4294967295}
+  io_dir_diff:u64 = int.sub.wrap(io_dir_d_head,io_dir_d_tail)
+  io_dir_occ:u64 = bit.and(io_dir_diff,io_dir_mask)
+  branch io_dir_d_write write_peer(io_dir_d_request,io_dir_d_owner,io_dir_d_reply,io_dir_d_epoch,io_dir_d_head,io_dir_d_readers,io_dir_d_gen,io_dir_d_mode,io_dir_occ) read_available(io_dir_d_owner,io_dir_d_reply,io_dir_d_epoch,io_dir_d_tail,io_dir_d_writers,io_dir_d_gen,io_dir_d_mode,io_dir_occ)
+block write_peer(write_peer_w_request:readbuf,write_peer_w_owner:mutbuf,write_peer_w_reply:mutbuf,write_peer_w_epoch:u64,write_peer_w_head:u64,write_peer_w_readers:u64,write_peer_w_gen:u64,write_peer_w_mode:u64,write_peer_w_occ:u64)
+  write_peer_wz:u64 = const() {"value":0}
+  write_peer_peer:bool = compare.ne(write_peer_w_readers,write_peer_wz)
+  branch write_peer_peer write_space(write_peer_w_request,write_peer_w_owner,write_peer_w_reply,write_peer_w_epoch,write_peer_w_head,write_peer_w_gen,write_peer_w_mode,write_peer_w_occ) epipe()
+block write_space(write_space_s_request:readbuf,write_space_s_owner:mutbuf,write_space_s_reply:mutbuf,write_space_s_epoch:u64,write_space_s_head:u64,write_space_s_gen:u64,write_space_s_mode:u64,write_space_s_occ:u64)
+  write_space_four:u64 = const() {"value":4}
+  write_space_room:bool = compare.lt(write_space_s_occ,write_space_four)
+  branch write_space_room write_limit(write_space_s_request,write_space_s_owner,write_space_s_reply,write_space_s_epoch,write_space_s_head,write_space_s_gen,write_space_s_mode) again()
+block write_limit(write_limit_l_request:readbuf,write_limit_l_owner:mutbuf,write_limit_l_reply:mutbuf,write_limit_l_epoch:u64,write_limit_l_head:u64,write_limit_l_gen:u64,write_limit_l_mode:u64)
+  write_limit_max:u64 = const() {"value":18446744073709551615}
+  write_limit_ok:bool = compare.lt(write_limit_l_epoch,write_limit_max)
+  branch write_limit_ok write_commit(write_limit_l_request,write_limit_l_owner,write_limit_l_reply,write_limit_l_epoch,write_limit_l_head,write_limit_l_gen,write_limit_l_mode) overflow()
+block write_commit(write_commit_t_request:readbuf,write_commit_t_owner:mutbuf,write_commit_t_reply:mutbuf,write_commit_t_epoch:u64,write_commit_t_head:u64,write_commit_t_gen:u64,write_commit_t_mode:u64)
+  write_commit_ring_offset:usize = call(write_commit_t_head) {"function":"po_slot"}
+  write_commit_data_offset:usize = const() {"value":40}
+  write_commit_page:usize = const() {"value":4096}
+  write_commit_data:readbuf = borrow.read_range(write_commit_t_request,write_commit_data_offset,write_commit_page)
+  write_commit_target:mutbuf = borrow.mut_range(write_commit_t_owner,write_commit_ring_offset,write_commit_page)
+  _ = buffer.copy(write_commit_target,write_commit_data,write_commit_page)
+  _ = loan.end(write_commit_target)
+  _ = loan.end(write_commit_data)
+  write_commit_one:u64 = const() {"value":1}
+  write_commit_wrap:u64 = const() {"value":4294967295}
+  write_commit_raw_head:u64 = int.add.wrap(write_commit_t_head,write_commit_one)
+  write_commit_next_head:u64 = bit.and(write_commit_raw_head,write_commit_wrap)
+  write_commit_next_epoch:u64 = int.add.wrap(write_commit_t_epoch,write_commit_one)
+  write_commit_zero:u64 = const() {"value":0}
+  write_commit_count:u64 = const() {"value":4096}
+  write_commit_writehead_at:u64 = const() {"value":16}
+  write_commit_writehead_written:u32 = call(write_commit_t_owner,write_commit_writehead_at,write_commit_next_head) {"function":"po_put"}
+  write_commit_writeepoch_at:u64 = const() {"value":8}
+  write_commit_writeepoch_written:u32 = call(write_commit_t_owner,write_commit_writeepoch_at,write_commit_next_epoch) {"function":"po_put"}
+  write_commit_writepub:u32 = call(write_commit_t_reply,write_commit_next_epoch,write_commit_t_gen,write_commit_count,write_commit_t_mode) {"function":"po_reply"}
+  ret(write_commit_zero)
+block read_available(read_available_r_owner:mutbuf,read_available_r_reply:mutbuf,read_available_r_epoch:u64,read_available_r_tail:u64,read_available_r_writers:u64,read_available_r_gen:u64,read_available_r_mode:u64,read_available_r_occ:u64)
+  read_available_rz:u64 = const() {"value":0}
+  read_available_data_ready:bool = compare.ne(read_available_r_occ,read_available_rz)
+  branch read_available_data_ready read_limit(read_available_r_owner,read_available_r_reply,read_available_r_epoch,read_available_r_tail,read_available_r_gen,read_available_r_mode) empty_read(read_available_r_reply,read_available_r_epoch,read_available_r_writers,read_available_r_gen,read_available_r_mode)
+block empty_read(empty_read_e_reply:mutbuf,empty_read_e_epoch:u64,empty_read_e_writers:u64,empty_read_e_gen:u64,empty_read_e_mode:u64)
+  empty_read_ez:u64 = const() {"value":0}
+  empty_read_no_writer:bool = compare.eq(empty_read_e_writers,empty_read_ez)
+  branch empty_read_no_writer eof(empty_read_e_reply,empty_read_e_epoch,empty_read_e_gen,empty_read_e_mode) again()
+block eof(eof_f_reply:mutbuf,eof_f_epoch:u64,eof_f_gen:u64,eof_f_mode:u64)
+  eof_fz:u64 = const() {"value":0}
+  eof_fpub:u32 = call(eof_f_reply,eof_f_epoch,eof_f_gen,eof_fz,eof_f_mode) {"function":"po_reply"}
+  ret(eof_fz)
+block read_limit(read_limit_k_owner:mutbuf,read_limit_k_reply:mutbuf,read_limit_k_epoch:u64,read_limit_k_tail:u64,read_limit_k_gen:u64,read_limit_k_mode:u64)
+  read_limit_km:u64 = const() {"value":18446744073709551615}
+  read_limit_kvalid:bool = compare.lt(read_limit_k_epoch,read_limit_km)
+  branch read_limit_kvalid read_commit(read_limit_k_owner,read_limit_k_reply,read_limit_k_epoch,read_limit_k_tail,read_limit_k_gen,read_limit_k_mode) overflow()
+block read_commit(read_commit_n_owner:mutbuf,read_commit_n_reply:mutbuf,read_commit_n_epoch:u64,read_commit_n_tail:u64,read_commit_n_gen:u64,read_commit_n_mode:u64)
+  read_commit_ring_offset:usize = call(read_commit_n_tail) {"function":"po_slot"}
+  read_commit_out_at:usize = const() {"value":32}
+  read_commit_page:usize = const() {"value":4096}
+  read_commit_source:readbuf = borrow.read_range(read_commit_n_owner,read_commit_ring_offset,read_commit_page)
+  read_commit_destination:mutbuf = borrow.mut_range(read_commit_n_reply,read_commit_out_at,read_commit_page)
+  _ = buffer.copy(read_commit_destination,read_commit_source,read_commit_page)
+  _ = loan.end(read_commit_destination)
+  _ = loan.end(read_commit_source)
+  read_commit_cleared:mutbuf = borrow.mut_range(read_commit_n_owner,read_commit_ring_offset,read_commit_page)
+  read_commit_zero_byte:u8 = const() {"value":0}
+  _ = buffer.fill(read_commit_cleared,read_commit_zero_byte)
+  _ = loan.end(read_commit_cleared)
+  read_commit_one:u64 = const() {"value":1}
+  read_commit_wrap:u64 = const() {"value":4294967295}
+  read_commit_raw_tail:u64 = int.add.wrap(read_commit_n_tail,read_commit_one)
+  read_commit_next_tail:u64 = bit.and(read_commit_raw_tail,read_commit_wrap)
+  read_commit_next_epoch:u64 = int.add.wrap(read_commit_n_epoch,read_commit_one)
+  read_commit_zero:u64 = const() {"value":0}
+  read_commit_count:u64 = const() {"value":4096}
+  read_commit_readtail_at:u64 = const() {"value":24}
+  read_commit_readtail_written:u32 = call(read_commit_n_owner,read_commit_readtail_at,read_commit_next_tail) {"function":"po_put"}
+  read_commit_readepoch_at:u64 = const() {"value":8}
+  read_commit_readepoch_written:u32 = call(read_commit_n_owner,read_commit_readepoch_at,read_commit_next_epoch) {"function":"po_put"}
+  read_commit_readpub:u32 = call(read_commit_n_reply,read_commit_next_epoch,read_commit_n_gen,read_commit_count,read_commit_n_mode) {"function":"po_reply"}
+  ret(read_commit_zero)
+block invalid()
+  invalid_error_invalid:u64 = const() {"value":18446744073709551594}
+  ret(invalid_error_invalid)
+block badfd()
+  badfd_error_badfd:u64 = const() {"value":18446744073709551607}
+  ret(badfd_error_badfd)
+block stale()
+  stale_error_stale:u64 = const() {"value":18446744073709551500}
+  ret(stale_error_stale)
+block busy()
+  busy_error_busy:u64 = const() {"value":18446744073709551600}
+  ret(busy_error_busy)
+block enxio()
+  enxio_error_enxio:u64 = const() {"value":18446744073709551610}
+  ret(enxio_error_enxio)
+block overflow()
+  overflow_error_overflow:u64 = const() {"value":18446744073709551541}
+  ret(overflow_error_overflow)
+block epipe()
+  epipe_error_epipe:u64 = const() {"value":18446744073709551584}
+  ret(epipe_error_epipe)
+block again()
+  again_error_again:u64 = const() {"value":18446744073709551605}
+  ret(again_error_again)
+end
+fn native_linux_pipe_owner_poll_v1(start_request:readbuf,start_owner:readbuf,start_reply:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(start_request:readbuf,start_owner:readbuf,start_reply:mutbuf)
+  start_ql:usize = buffer.len(start_request)
+  start_ol:usize = buffer.len(start_owner)
+  start_rl:usize = buffer.len(start_reply)
+  start_qn:usize = const() {"value":24}
+  start_on:usize = const() {"value":16768}
+  start_rn:usize = const() {"value":80}
+  start_qo:bool = compare.eq(start_ql,start_qn)
+  start_oo:bool = compare.eq(start_ol,start_on)
+  start_ro:bool = compare.eq(start_rl,start_rn)
+  start_a:bool = bool.and(start_qo,start_oo)
+  start_shape:bool = bool.and(start_a,start_ro)
+  branch start_shape validate(start_request,start_owner,start_reply) invalid()
+block validate(validate_v_request:readbuf,validate_v_owner:readbuf,validate_v_reply:mutbuf)
+  validate_valid:bool = call(validate_v_owner) {"function":"po_check"}
+  branch validate_valid decode(validate_v_request,validate_v_owner,validate_v_reply) invalid()
+block decode(decode_d_request:readbuf,decode_d_owner:readbuf,decode_d_reply:mutbuf)
+  decode_fd_at:u64 = const() {"value":0}
+  decode_fd:u64 = call(decode_d_request,decode_fd_at) {"function":"po_word"}
+  decode_expected_gen_at:u64 = const() {"value":8}
+  decode_expected_gen:u64 = call(decode_d_request,decode_expected_gen_at) {"function":"po_word"}
+  decode_expected_epoch_at:u64 = const() {"value":16}
+  decode_expected_epoch:u64 = call(decode_d_request,decode_expected_epoch_at) {"function":"po_word"}
+  decode_eight:u64 = const() {"value":8}
+  decode_in_range:bool = compare.lt(decode_fd,decode_eight)
+  branch decode_in_range capture(decode_d_owner,decode_d_reply,decode_fd,decode_expected_gen,decode_expected_epoch) badfd()
+block capture(capture_c_owner:readbuf,capture_c_reply:mutbuf,capture_c_fd:u64,capture_c_expected_gen:u64,capture_c_expected_epoch:u64)
+  capture_stride:u64 = const() {"value":40}
+  capture_header:u64 = const() {"value":64}
+  capture_row:u64 = int.mul.wrap(capture_c_fd,capture_stride)
+  capture_base:u64 = int.add.wrap(capture_header,capture_row)
+  capture_epoch_at:u64 = const() {"value":8}
+  capture_epoch:u64 = call(capture_c_owner,capture_epoch_at) {"function":"po_word"}
+  capture_head_at:u64 = const() {"value":16}
+  capture_head:u64 = call(capture_c_owner,capture_head_at) {"function":"po_word"}
+  capture_tail_at:u64 = const() {"value":24}
+  capture_tail:u64 = call(capture_c_owner,capture_tail_at) {"function":"po_word"}
+  capture_readers_at:u64 = const() {"value":32}
+  capture_readers:u64 = call(capture_c_owner,capture_readers_at) {"function":"po_word"}
+  capture_writers_at:u64 = const() {"value":40}
+  capture_writers:u64 = call(capture_c_owner,capture_writers_at) {"function":"po_word"}
+  capture_wgen_at:u64 = const() {"value":48}
+  capture_wgen:u64 = call(capture_c_owner,capture_wgen_at) {"function":"po_word"}
+  capture_gen_delta:u64 = const() {"value":0}
+  capture_gen_at:u64 = int.add.wrap(capture_base,capture_gen_delta)
+  capture_gen:u64 = call(capture_c_owner,capture_gen_at) {"function":"po_word"}
+  capture_obj_delta:u64 = const() {"value":8}
+  capture_obj_at:u64 = int.add.wrap(capture_base,capture_obj_delta)
+  capture_obj:u64 = call(capture_c_owner,capture_obj_at) {"function":"po_word"}
+  capture_mode_delta:u64 = const() {"value":16}
+  capture_mode_at:u64 = int.add.wrap(capture_base,capture_mode_delta)
+  capture_mode:u64 = call(capture_c_owner,capture_mode_at) {"function":"po_word"}
+  capture_reserved_delta:u64 = const() {"value":24}
+  capture_reserved_at:u64 = int.add.wrap(capture_base,capture_reserved_delta)
+  capture_reserved:u64 = call(capture_c_owner,capture_reserved_at) {"function":"po_word"}
+  capture_fpipe_delta:u64 = const() {"value":32}
+  capture_fpipe_at:u64 = int.add.wrap(capture_base,capture_fpipe_delta)
+  capture_fpipe:u64 = call(capture_c_owner,capture_fpipe_at) {"function":"po_word"}
+  capture_zero:u64 = const() {"value":0}
+  capture_epoch_match:bool = compare.eq(capture_epoch,capture_c_expected_epoch)
+  capture_same:bool = compare.eq(capture_gen,capture_c_expected_gen)
+  capture_live:bool = compare.ne(capture_mode,capture_zero)
+  capture_available:bool = bool.and(capture_same,capture_live)
+  branch capture_epoch_match identity(capture_c_reply,capture_head,capture_tail,capture_readers,capture_writers,capture_wgen,capture_fpipe,capture_mode,capture_available) stale()
+block identity(identity_i_reply:mutbuf,identity_i_head:u64,identity_i_tail:u64,identity_i_readers:u64,identity_i_writers:u64,identity_i_wgen:u64,identity_i_fpipe:u64,identity_i_mode:u64,identity_i_available:bool)
+  branch identity_i_available snapshot(identity_i_reply,identity_i_head,identity_i_tail,identity_i_readers,identity_i_writers,identity_i_wgen,identity_i_fpipe,identity_i_mode) badfd()
+block snapshot(snapshot_s_reply:mutbuf,snapshot_s_head:u64,snapshot_s_tail:u64,snapshot_s_readers:u64,snapshot_s_writers:u64,snapshot_s_wgen:u64,snapshot_s_fpipe:u64,snapshot_s_mode:u64)
+  snapshot_four:u64 = const() {"value":4}
+  snapshot_sh_at:u64 = const() {"value":0}
+  snapshot_sh_written:u32 = call(snapshot_s_reply,snapshot_sh_at,snapshot_s_head) {"function":"po_put"}
+  snapshot_st_at:u64 = const() {"value":8}
+  snapshot_st_written:u32 = call(snapshot_s_reply,snapshot_st_at,snapshot_s_tail) {"function":"po_put"}
+  snapshot_sc_at:u64 = const() {"value":16}
+  snapshot_sc_written:u32 = call(snapshot_s_reply,snapshot_sc_at,snapshot_four) {"function":"po_put"}
+  snapshot_sr_at:u64 = const() {"value":24}
+  snapshot_sr_written:u32 = call(snapshot_s_reply,snapshot_sr_at,snapshot_s_readers) {"function":"po_put"}
+  snapshot_sw_at:u64 = const() {"value":32}
+  snapshot_sw_written:u32 = call(snapshot_s_reply,snapshot_sw_at,snapshot_s_writers) {"function":"po_put"}
+  snapshot_sg_at:u64 = const() {"value":40}
+  snapshot_sg_written:u32 = call(snapshot_s_reply,snapshot_sg_at,snapshot_s_wgen) {"function":"po_put"}
+  snapshot_sf_at:u64 = const() {"value":48}
+  snapshot_sf_written:u32 = call(snapshot_s_reply,snapshot_sf_at,snapshot_s_fpipe) {"function":"po_put"}
+  snapshot_sm_at:u64 = const() {"value":56}
+  snapshot_sm_written:u32 = call(snapshot_s_reply,snapshot_sm_at,snapshot_s_mode) {"function":"po_put"}
+  snapshot_zero:usize = const() {"value":0}
+  snapshot_snap_len:usize = const() {"value":64}
+  snapshot_result_len:usize = const() {"value":16}
+  snapshot_snap:readbuf = borrow.read_range(snapshot_s_reply,snapshot_zero,snapshot_snap_len)
+  snapshot_result:mutbuf = borrow.mut_range(snapshot_s_reply,snapshot_snap_len,snapshot_result_len)
+  snapshot_status:u64 = call(snapshot_snap,snapshot_result) {"function":"native_linux_pipe_poll_snapshot_v1"}
+  _ = loan.end(snapshot_result)
+  _ = loan.end(snapshot_snap)
+  ret(snapshot_status)
+block invalid()
+  invalid_error_invalid:u64 = const() {"value":18446744073709551594}
+  ret(invalid_error_invalid)
+block badfd()
+  badfd_error_badfd:u64 = const() {"value":18446744073709551607}
+  ret(badfd_error_badfd)
+block stale()
+  stale_error_stale:u64 = const() {"value":18446744073709551500}
+  ret(stale_error_stale)
+end
+fn po_reply(start_out:mutbuf,start_epoch:u64,start_gen:u64,start_count:u64,start_mode:u64) -> (u32) effects(write,trap) entry(start)
+block start(start_out:mutbuf,start_epoch:u64,start_gen:u64,start_count:u64,start_mode:u64)
+  start_re_at:u64 = const() {"value":0}
+  start_re_written:u32 = call(start_out,start_re_at,start_epoch) {"function":"po_put"}
+  start_rg_at:u64 = const() {"value":8}
+  start_rg_written:u32 = call(start_out,start_rg_at,start_gen) {"function":"po_put"}
+  start_rc_at:u64 = const() {"value":16}
+  start_rc_written:u32 = call(start_out,start_rc_at,start_count) {"function":"po_put"}
+  start_rm_at:u64 = const() {"value":24}
+  start_rm_written:u32 = call(start_out,start_rm_at,start_mode) {"function":"po_put"}
+  start_zero:u32 = const() {"value":0}
+  ret(start_zero)
+end
+fn po_slot(start_sequence:u64) -> (usize) effects() entry(start)
+block start(start_sequence:u64)
+  start_mask:u64 = const() {"value":3}
+  start_page:u64 = const() {"value":4096}
+  start_base:u64 = const() {"value":384}
+  start_slot:u64 = bit.and(start_sequence,start_mask)
+  start_at:u64 = int.mul.wrap(start_slot,start_page)
+  start_off:u64 = int.add.wrap(start_base,start_at)
+  start_address:usize = int.cast(start_off) {"mode":"wrap"}
+  ret(start_address)
+end
+fn po_zero_span(start_source:readbuf,start_offset:u64,start_size:u64) -> (bool) effects(read,trap) entry(start)
+block start(start_source:readbuf,start_offset:u64,start_size:u64)
+  start_first:u64 = const() {"value":0}
+  jump loop(start_source,start_offset,start_size,start_first)
+block loop(loop_l_source:readbuf,loop_l_offset:u64,loop_l_size:u64,loop_l_i:u64)
+  loop_more:bool = compare.lt(loop_l_i,loop_l_size)
+  branch loop_more byte(loop_l_source,loop_l_offset,loop_l_size,loop_l_i) success()
+block byte(byte_b_source:readbuf,byte_b_offset:u64,byte_b_size:u64,byte_b_i:u64)
+  byte_at:u64 = int.add.wrap(byte_b_offset,byte_b_i)
+  byte_address:usize = int.cast(byte_at) {"mode":"wrap"}
+  byte_actual:u8 = buffer.load(byte_b_source,byte_address)
+  byte_zero:u8 = const() {"value":0}
+  byte_zeroed:bool = compare.eq(byte_actual,byte_zero)
+  byte_one:u64 = const() {"value":1}
+  byte_next:u64 = int.add.wrap(byte_b_i,byte_one)
+  branch byte_zeroed loop(byte_b_source,byte_b_offset,byte_b_size,byte_next) fail()
+block success()
+  success_s:u64 = const() {"value":0}
+  success_yes:bool = compare.eq(success_s,success_s)
+  ret(success_yes)
+block fail()
+  fail_f:u64 = const() {"value":0}
+  fail_no:bool = compare.ne(fail_f,fail_f)
+  ret(fail_no)
+end
+fn po_word(start_snapshot:readbuf,start_offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_snapshot:readbuf,start_offset:u64)
+  start_first:u64 = const() {"value":0}
+  start_empty:u64 = const() {"value":0}
+  jump loop(start_snapshot,start_offset,start_first,start_empty)
+block loop(loop_l_snapshot:readbuf,loop_l_offset:u64,loop_l_index:u64,loop_l_word:u64)
+  loop_width:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_l_index,loop_width)
+  branch loop_more read_byte(loop_l_snapshot,loop_l_offset,loop_l_index,loop_l_word) done(loop_l_word)
+block read_byte(read_byte_b_snapshot:readbuf,read_byte_b_offset:u64,read_byte_b_index:u64,read_byte_b_word:u64)
+  read_byte_position:u64 = int.add.wrap(read_byte_b_offset,read_byte_b_index)
+  read_byte_address:usize = int.cast(read_byte_position) {"mode":"wrap"}
+  read_byte_octet:u8 = buffer.load(read_byte_b_snapshot,read_byte_address)
+  read_byte_widened:u64 = int.cast(read_byte_octet) {"mode":"wrap"}
+  read_byte_bits:u64 = const() {"value":8}
+  read_byte_shift:u64 = int.mul.wrap(read_byte_b_index,read_byte_bits)
+  read_byte_shifted:u64 = int.shl.checked(read_byte_widened,read_byte_shift)
+  read_byte_combined:u64 = bit.or(read_byte_b_word,read_byte_shifted)
+  read_byte_one:u64 = const() {"value":1}
+  read_byte_advanced:u64 = int.add.wrap(read_byte_b_index,read_byte_one)
+  jump loop(read_byte_b_snapshot,read_byte_b_offset,read_byte_advanced,read_byte_combined)
+block done(done_word:u64)
+  ret(done_word)
+end
+fn po_put(start_output:mutbuf,start_offset:u64,start_value:u64) -> (u32) effects(write,trap) entry(start)
+block start(start_output:mutbuf,start_offset:u64,start_value:u64)
+  start_first:u64 = const() {"value":0}
+  jump loop(start_output,start_offset,start_value,start_first)
+block loop(loop_l_output:mutbuf,loop_l_offset:u64,loop_l_value:u64,loop_l_index:u64)
+  loop_width:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_l_index,loop_width)
+  branch loop_more write_byte(loop_l_output,loop_l_offset,loop_l_value,loop_l_index) done()
+block write_byte(write_byte_b_output:mutbuf,write_byte_b_offset:u64,write_byte_b_value:u64,write_byte_b_index:u64)
+  write_byte_position:u64 = int.add.wrap(write_byte_b_offset,write_byte_b_index)
+  write_byte_address:usize = int.cast(write_byte_position) {"mode":"wrap"}
+  write_byte_bits:u64 = const() {"value":8}
+  write_byte_shift:u64 = int.mul.wrap(write_byte_b_index,write_byte_bits)
+  write_byte_shifted:u64 = int.shr.checked(write_byte_b_value,write_byte_shift)
+  write_byte_octet:u8 = int.cast(write_byte_shifted) {"mode":"wrap"}
+  _ = buffer.store(write_byte_b_output,write_byte_address,write_byte_octet)
+  write_byte_one:u64 = const() {"value":1}
+  write_byte_advanced:u64 = int.add.wrap(write_byte_b_index,write_byte_one)
+  jump loop(write_byte_b_output,write_byte_b_offset,write_byte_b_value,write_byte_advanced)
+block done()
+  done_zero:u32 = const() {"value":0}
+  ret(done_zero)
+end

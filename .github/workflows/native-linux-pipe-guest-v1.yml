@@ -1,0 +1,63 @@
+name: Isolated native pipe raw CPL3 syscall frame
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'codex/native-pipe-poll-snapshot-20261224']
+    paths:
+      - 'src/linux_pipe_*'
+      - 'tests/*pipe*'
+      - 'tests/linux_reference/pipe_guest_locked/**'
+      - 'compatibility/native-linux-pipe-guest*'
+      - 'tools/linux_pipe_guest_v1.mk'
+      - '.github/workflows/native-linux-pipe-guest-v1.yml'
+  pull_request:
+    paths:
+      - 'src/linux_pipe_*'
+      - 'tests/*pipe*'
+      - 'tests/linux_reference/pipe_guest_locked/**'
+      - 'compatibility/native-linux-pipe-guest*'
+      - 'tools/linux_pipe_guest_v1.mk'
+      - '.github/workflows/native-linux-pipe-guest-v1.yml'
+permissions:
+  contents: read
+jobs:
+  isolated-pipe-frame:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/pipe-kernel
+          persist-credentials: false
+      - name: Restore exact ordinary compiler and rebuild locked raw-entry compilers
+        shell: bash
+        run: |
+          set -euo pipefail
+          make -f tools/linux_time64_native.mk restore-linux-time64-native-tools TIME64_NATIVE_WORK="$RUNNER_TEMP/pipe-guest-tools"
+          python3 -I -S -B tools/bootstrap_hia_kernel_checked.py --root .upstream/pipe-kernel --output "$RUNNER_TEMP/pipe-kernel-compiler"
+          python3 -I -S -B tools/bootstrap_hia_syscall_capture.py --root .upstream/pipe-kernel --base-compiler-dir "$RUNNER_TEMP/pipe-kernel-compiler" --output "$RUNNER_TEMP/pipe-capture-compiler"
+      - name: Restore original qualified QEMU capsule with exact existing verifier
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/ext2_dir_cpl3_ci.py --extract qemu --output "$RUNNER_TEMP/pipe-qemu-restore.py"
+          python3 -I -S -B "$RUNNER_TEMP/pipe-qemu-restore.py"
+      - name: Execute exact native and actual guest regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          make -f tools/linux_pipe_guest_v1.mk test-native-linux-pipe-guest             PIPE_GUEST_OUTPUT="$RUNNER_TEMP/pipe-guest-result"             PIPE_GUEST_DISJOINT="$RUNNER_TEMP/pipe-guest-tools/restored-tools/qualified-tools/disjoint/compiler-rebuilt-2"             PIPE_GUEST_KERNEL="$RUNNER_TEMP/pipe-kernel-compiler/compiler-rebuilt-2"             PIPE_GUEST_CAPTURE="$RUNNER_TEMP/pipe-capture-compiler/compiler-rebuilt-2"             PIPE_GUEST_QEMU="$PWD/build/ext2-dir-cpl3-ci/qualified-qemu/runtime/run-qemu"             PIPE_GUEST_QEMU_BINARY="$PWD/build/ext2-dir-cpl3-ci/qualified-qemu/runtime/usr/bin/qemu-system-x86_64"
+      - name: Replay committed synthetic guest byte records
+        run: make -f tools/linux_pipe_guest_v1.mk replay-native-linux-pipe-guest
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: native-linux-pipe-guest-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pipe-guest-result
+          retention-days: 30
+          if-no-files-found: error

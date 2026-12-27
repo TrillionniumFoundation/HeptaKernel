@@ -1,0 +1,43 @@
+{
+  "schema": "heptakernel.native-linux-pipe-owner-v1-abi.v1",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "source": "src/linux_pipe_owner_v1.hepta",
+  "source_lock": "compatibility/native-linux-pipe-owner-v1-source-lock.json",
+  "owner_bytes": 16768,
+  "header": [0, 64],
+  "header_words_le64": [
+    "magic_PIPEOWN1", "owner_epoch", "head_u32", "tail_u32",
+    "readers_u32", "writers_u32", "w_counter_u32", "reserved_zero"
+  ],
+  "file_rows": [64, 8, 40],
+  "file_row_words_le64": ["slot_generation", "one_based_private_object_token", "mode", "reserved_zero", "file_f_pipe"],
+  "ring_pages": [384, 4, 4096],
+  "empty_slots_zeroed": true,
+  "step_request_bytes": 4136,
+  "step_request_words_le64": ["operation", "slot", "expected_slot_generation", "expected_owner_epoch", "open_mode"],
+  "step_request_payload": [40, 4096],
+  "step_reply_bytes": 4128,
+  "step_reply_words_le64": ["current_owner_epoch", "current_slot_generation", "transferred_bytes", "current_mode"],
+  "step_reply_read_payload": [32, 4096],
+  "step_operations": {"open_nonblock": 1, "close": 2, "write_one_full_page": 3, "read_one_full_page": 4},
+  "poll_request_bytes": 24,
+  "poll_request_words_le64": ["slot", "expected_slot_generation", "expected_owner_epoch"],
+  "poll_reply_bytes": 80,
+  "poll_reply_snapshot": [0, 64],
+  "poll_reply_occupancy_and_mask": [64, 16],
+  "exports": {
+    "native_linux_pipe_owner_init_v1": {"parameters": [7], "result": 1, "effects": 14, "register_words": 2},
+    "native_linux_pipe_owner_step_v1": {"parameters": [6, 7, 7], "result": 1, "effects": 14, "register_words": 6},
+    "native_linux_pipe_owner_poll_v1": {"parameters": [6, 6, 7], "result": 1, "effects": 14, "register_words": 6}
+  },
+  "imports": {"native_linux_pipe_poll_snapshot_v1": {"parameters": [6, 7], "result": 1, "effects": 14, "register_words": 4, "actual_relocations": 1}},
+  "metadata_contract": 1,
+  "status": "u64 Linux errno representation or zero",
+  "refusal_preserves_all_owner_and_reply_bytes": true,
+  "nonmutating_EOF_preserves_epoch": true,
+  "source_and_mutable_roots_require_disjoint_stable_exclusive_views": true,
+  "owner_epoch_is_private_serialized_CAS_contract_not_linux_abi": true,
+  "only_full_page_operations": true,
+  "default_guest_route_integrated": false,
+  "full_linux_acceptance": "HOLD"
+}
