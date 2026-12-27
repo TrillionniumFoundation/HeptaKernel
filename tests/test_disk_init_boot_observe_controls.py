@@ -1989,7 +1989,8 @@ def controls(args):
                             board + "-exit", board + "-" + guest.RESUME)
                         rate = 6 if special else 0
                         if ((path.parent.name == board + "-dynamic" and self.symbols.get("_names_dynamic_clock")) or
-                                (path.parent.name == board + "-ud2" and self.symbols.get("_shutdown_fault_clock"))):
+                                (path.parent.name == board + "-ud2" and self.symbols.get("_shutdown_fault_clock")) or
+                                (path.parent.name == board + "-" + guest.MISSING and self.symbols.get("_slot_missing_clock"))):
                             rate = 5
                         self.assertEqual(argv[argv.index("-icount")+1], f"shift={rate},align=off,sleep=on")
             for key, module in (("short_views", short), ("short_vm", vm), ("short_io", io)):
@@ -2149,6 +2150,34 @@ def controls(args):
                 section["data"] = bytes(data)
                 with self.subTest(offset=offset), self.assertRaises(ValueError):
                     bridge.short.bind(image, raw)
+
+        def test_slot_user_views(self):
+            report = guest.strict_json((args.build / "report.json").read_bytes())
+            if "slots" not in report.get("short_user_views", {}):
+                return
+            import disk_init_short_user_views as user
+            images = [self.image, guest.elf((args.build / "guest.elf").read_bytes())]
+            selected = report["short_user_views"]["slots"]
+            self.assertGreater(selected["assignment"]["largest_before"],
+                               selected["assignment"]["largest_after"])
+            for field in selected["assignment"]:
+                altered = deepcopy(report)
+                altered["short_user_views"]["slots"]["assignment"][field] = None
+                with self.subTest(field=field), self.assertRaises(ValueError):
+                    user.verify(args.build, images, altered)
+            for i in range(len(selected["providers"])):
+                altered = deepcopy(report)
+                altered["short_user_views"]["slots"]["providers"][i]["object_sha256"] = "0" * 64
+                with self.subTest(provider=i), self.assertRaises(ValueError):
+                    user.verify(args.build, images, altered)
+            for i in range(2):
+                altered = deepcopy(images)
+                table = altered[i]["sections"][".hia.uabi"]
+                wrong = bytearray(table["data"])
+                wrong[-1] ^= 1
+                table["data"] = bytes(wrong)
+                with self.subTest(image=i), self.assertRaises(ValueError):
+                    user.verify(args.build, altered, report)
 
         def test_short_user_views(self):
             report = guest.strict_json((args.build / "report.json").read_bytes())
