@@ -476,6 +476,12 @@ OBJECTS = {
                     "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
                     "5936574aa79899d09459027cc1bbd20276bccf964b72ae33d81b07648af57ff1",
                     "33374ce3782eecfb9f7b182cbdb7f70d53a1142c5fbe199477b5832383dc4474"),
+    "socket_messages": ("e268182dc7e2aefedb40d5a85bbcdee47dd967bcf6a134d21af05a29c4b61331",
+                    "9ebdbfa49d1e1bd74ad398fbf28e78caff55811a6ef9d97419a87e5c9739b284",
+                    "c1a4ee4d86f28e2008ddca47ff4f8fa4edae94da124d587d82302489093c953f",
+                    "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
+                    "5936574aa79899d09459027cc1bbd20276bccf964b72ae33d81b07648af57ff1",
+                    "bcf85f3509a959a1acd61f325dd02de5c3ea5d912b4bba273c2e7a866d17a11f"),
 }
 
 
@@ -811,6 +817,9 @@ def source(profile="mknod"):
     if stage >= 108:
         import build_disk_init_socket_shutdown as socket_shutdown
         pair = socket_shutdown.augment(*pair)
+    if stage >= 109:
+        import build_disk_init_socket_messages as socket_messages
+        pair = socket_messages.augment(*pair)
     if stage >= 55:
         original = b"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\n"
         dense = b"hia-asm.v1 hepta.hia.program.edge.v1 selfhost_elf\n"
