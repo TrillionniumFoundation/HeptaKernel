@@ -1862,6 +1862,7 @@ def controls(args):
             for board in ("pc", "q35"):
                 command = guest.strict_json((args.output / (board + "-dynamic") / "command.json").read_bytes())
                 shift = 4 if "memory_owner_private" in s else 2 if "block14_ownership" in s else 3
+                shift = s.get("_page_clock", shift)
                 self.assertEqual(command[command.index("-icount") + 1], f"shift={shift},align=off,sleep=on")
             import disk_init_block12 as blocks
             report = guest.strict_json((args.build / "report.json").read_bytes())
@@ -2601,17 +2602,60 @@ def controls(args):
                             with self.assertRaises(ValueError):
                                 guest.check_trace(data[:a] + section + data[b:], s, case, stack_page=stack)
 
+        def test_block_pages(self):
+            s = self.symbols
+            if "page_pages_private" not in s:
+                return
+            import disk_init_block_pages as group
+            report = guest.strict_json((args.build / "report.json").read_bytes())
+            component = report["pages_loader"]
+            linked = {key: value for key, value in s.items() if key in self.image["symbols"]}
+            sites = group.bind(args.build, self.image, linked, component)
+            self.assertEqual(sites, {key: s[key] for key in sites})
+            for i, kind in enumerate(group.KINDS):
+                raw = group.checked_object(args.build, i)
+                ref = (args.build / ("compact14-" + kind + ".o")).read_bytes()
+                proof = guest.strict_json((args.build / ("block14-" + kind + ".json")).read_bytes())
+                self.assertEqual(group.blocks.compare(ref, raw, kind), proof)
+                for field in group.evidence()["providers"][kind]:
+                    wrong = deepcopy(component)
+                    wrong["block14_pages"]["providers"][kind][field] = 0
+                    with self.subTest(kind=kind, field=field), self.assertRaises(ValueError):
+                        group.bind(args.build, self.image, linked, wrong)
+            for key, address in sites.items():
+                for off in (-5, -1) if "_return" in key else (0, 7):
+                    image = deepcopy(self.image)
+                    section = image["sections"][".text"]
+                    data = bytearray(section["data"])
+                    data[address + off - section["address"]] ^= 1
+                    section["data"] = bytes(data)
+                    with self.subTest(key=key, offset=off), self.assertRaises(ValueError):
+                        group.bind(args.build, image, linked, component)
+
         def test_pages_loader(self):
             if not self.pages:
                 return
             s = self.symbols
             trace = (args.output / "pc-exit/trace.log").read_text()
             start = next(m.start() for m in guest.TRACE.finditer(trace) if m[6] == guest.PAGES_LOADER)
-            offsets = [m.start() for m in guest.TRACE.finditer(trace, start)][:9]
+            extended = []
+            if "page_pages_private" in s:
+                extended = guest.pages_loader_trace(s)[2:40]
+                self.assertEqual(len(extended), 38)
+                self.assertEqual(extended[-1][1]["RIP"], s["page_pages_private_return"])
+            offsets = [m.start() for m in guest.TRACE.finditer(trace, start)][:9 + len(extended)]
             changes = [trace[:a] + trace[b:] for a, b in zip(offsets, offsets[1:])]
+            for i, (_, expected) in enumerate(extended, 2):
+                a, b = offsets[i:i + 2]
+                for field, value in expected.items():
+                    before = f"{field:<3}={value:016x}"
+                    after = f"{field:<3}={value ^ 1:016x}"
+                    changes.append(trace[:a] + trace[a:b].replace(before, after, 1) + trace[b:])
             for i, name, old in ((0, "RSI", 600), (1, "RSI", 512), (1, "R8 ", 0x610000),
                                  (1, "R9 ", 20480), (2, "RAX", 0), (3, "RCX", 66792),
                                  (3, "RDX", 0x4c11d0), (6, "RAX", 0), (7, "RAX", 0)):
+                if i >= 2:
+                    i += len(extended)
                 a, b = offsets[i:i + 2]
                 before, after = f"{name}={old:016x}", f"{name}={old ^ (1 << 32):016x}"
                 changes.append(trace[:a] + trace[a:b].replace(before, after, 1) + trace[b:])

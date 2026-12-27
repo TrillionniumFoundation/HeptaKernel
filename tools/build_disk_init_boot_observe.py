@@ -351,7 +351,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
           snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, compact_fetch=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False,
-          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None, frametail_compiler=None, faultgate_compiler=None, direct_traps=False, captureview_compiler=None, native_callback=False, bootroot_compiler=None, start32_compiler=None, trapbank_compiler=None, bootdata_compiler=None, native_constructors=False, bootview_compiler=None, block12_compiler=None, block_pmm=False, block14_compiler=None, block_memory=False, block_elf=False, snapshot_start=False):
+          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None, frametail_compiler=None, faultgate_compiler=None, direct_traps=False, captureview_compiler=None, native_callback=False, bootroot_compiler=None, start32_compiler=None, trapbank_compiler=None, bootdata_compiler=None, native_constructors=False, bootview_compiler=None, block12_compiler=None, block_pmm=False, block14_compiler=None, block_memory=False, block_elf=False, snapshot_start=False, block_pages=False):
     import disk_init_boot_view as view
     bootview = bootview_compiler is not None
     require(not bootview or bootroot_compiler is None, "--bootview-compiler replaces --bootroot-compiler")
@@ -470,6 +470,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     require(type(ownership_spans) is bool and (not ownership_spans or compact14),
             "--ownership-spans requires --compact14-compiler")
     block14 = block14_compiler is not None
+    require(type(block_pages) is bool and (not block_pages or (block14 and pages_loader and core_compiler)),
+            "--block-pages requires --block14-compiler, --pages-compiler and --core-compiler")
     require(type(block_elf) is bool and (not block_elf or block14), "--block-elf requires --block14-compiler")
     require(not block14 or ownership_spans, "--block14-compiler requires --ownership-spans")
     require(not compact14 or (compact_fetch and prepared),
@@ -672,6 +674,13 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         import disk_init_pages_loader as pages
         caller = pages.compose(caller)
         pages_object, pages_info = pages.compile_owner(output, pages_compiler, objects, loader_object)
+        if block_pages:
+            import disk_init_block_pages as page_group
+            page_objects, _ = page_group.compile_group(output, compact14_compiler, block14_compiler,
+                                                       core_compiler, [objects[i] for i in page_group.SLOTS])
+            for index, path in zip(page_group.SLOTS, page_objects, strict=True):
+                objects[index] = path
+            pages_info.update(pages_sha256=page_group.pins()[0], block14_pages=page_group.evidence())
     if import_exec:
         caller = importer.compose(caller, initialize=import_request)
     if imagecall:
@@ -885,6 +894,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             expected = exec_info["block12_import" if block12 else "compact12_import" if compact12 else "block_size"]["object_sha256"]
         if index in (27, 60) and compact14:
             expected = parser_digest if index == 27 else ownership_digest
+        if block_pages and index in page_group.SLOTS:
+            expected = page_group.pins()[page_group.SLOTS.index(index)]
         if block_elf and index in elf_group.SLOTS:
             expected = elf_group.pins()[elf_group.SLOTS.index(index)]
         if block_memory and index in boot_memory.SLOTS:
@@ -981,7 +992,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         pages.contract.bind_images(images)
         index = objects.index(pages_object)
         require([call["target"] for call in rows[index]["relocations"]] == [pages.PAGES, pages.VIEWS]
-                and pinned[index] == pages.contract.OBJECT and pinned[84] == pages.contract.PAGE_OBJECT
+                and pinned[index] == pages.contract.OBJECT
+                and pinned[84] == (page_group.pins()[0] if block_pages else pages.contract.PAGE_OBJECT)
                 and pinned[objects.index(loader_object)] == pages.contract.VIEW_OBJECT,
                 "Load-call object binding differs")
     if snapcall:
@@ -1597,6 +1609,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 "Load-call reachability differs")
         require(digest(pages.SOURCE) == pages_info["source_sha256"] and digest(pages_object) == pages.contract.OBJECT
                 and digest(pages_compiler) == pages.contract.COMPILER, "Load-call inputs changed during proof")
+        if block_pages:
+            for candidate in images:
+                page_group.bind(output, candidate, symbols, pages_info)
         report["pages_loader"] = dict(pages_info, bytes_including_call=functions[pages.SYMBOL] + 8)
     (output / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     return report
@@ -1614,6 +1629,7 @@ if __name__ == "__main__":
     parser.add_argument("--ownership-spans", action="store_true", help="reduce peak anonymous ownership scan stack")
     parser.add_argument("--block14-compiler", type=Path, help="reuse parser and ownership block slots")
     parser.add_argument("--compact14-compiler", type=Path, help="compact ext2 parser and VM ownership checker")
+    parser.add_argument("--block-pages", action="store_true", help="reuse HIA block slots for ELF pages")
     parser.add_argument("--block-elf", action="store_true", help="reuse HIA block slots for ELF preparation")
     parser.add_argument("--block-memory", action="store_true", help="reuse HIA block slots for boot memory admission")
     parser.add_argument("--block-pmm", action="store_true", help="reuse block slots in three PMM providers")
@@ -1686,6 +1702,7 @@ if __name__ == "__main__":
                            resource_compiler=args.resource_compiler, compact_memory_compiler=args.compact_memory_compiler,
                            compact12_compiler=args.compact12_compiler, block12_compiler=args.block12_compiler, compact14_compiler=args.compact14_compiler,
                            block14_compiler=args.block14_compiler, block_elf=args.block_elf,
+                           block_pages=args.block_pages,
                            resource_phase=args.resource_phase, timer_compiler=args.timer_compiler,
                            descriptor_compiler=args.descriptor_compiler, admit_compiler=args.admit_compiler,
                            snapshot_start=args.snapshot_start, snapshot_compiler=args.snapshot_compiler,

@@ -645,6 +645,52 @@ def image_return(s, status):
     return rows + pipeline_return(s, status)
 
 
+def page_provider_trace(s, owner):
+    if "page_pages_private" not in s:
+        return []
+    import disk_init_block_pages as group
+
+    def wrapper(i, top):
+        key = "page_" + group.KINDS[i] + "_private"
+        return (("", dict(RIP=s[key], RSP=top - 88, RBP=top - 16, RDI=top - 80, RSI=top - 32)),
+                (group.SYMBOLS[i], dict(RIP=s[key + "_return"], RSP=top - 80, RBP=top - 16, RAX=0)))
+
+    # Every private call has distinct arguments and one result cell after
+    # its fourteen edge slots. The unrolled selectors all precede first fill.
+    prefix = owner - 80 - 480
+    plan = prefix - 432
+    helper = plan - 80 - 544
+    select, fill = helper - 656, helper - 752
+    pages_first, pages_last = wrapper(0, owner)
+    plan_first, plan_last = wrapper(1, plan)
+    fill_first, fill_last = wrapper(2, fill)
+    args = dict(RDI=s["startup"] + 1216, RSI=4352 + 40, CR3=s["pml4"])
+    rows = [
+        pages_first,
+        ("", dict(RIP=s["page_prefix"], RSP=prefix - 8, RBP=owner - 96, RDI=prefix, RSI=prefix + 224)),
+        (group.SYMBOLS[1], dict(RIP=s[group.SYMBOLS[1]], RSP=plan - 8, RDX=s["USER_LOAD"], RCX=20480,
+                                R8=s["startup"] + 160, R9=488, **args)),
+        plan_first,
+    ]
+    for i in range(5):
+        rows.extend([
+            ("", dict(RIP=s["page_select"], RSP=select - 8, RBP=helper - 16, RDI=select, RSI=select + 224)),
+            ("", dict(RIP=s["page_select_return_" + str(i)], RSP=select, RBP=helper - 16, RAX=0)),
+        ])
+    for i in range(5):
+        rows.extend([
+            (group.SYMBOLS[2], dict(RIP=s[group.SYMBOLS[2]], RSP=fill - 8,
+                                    RDX=s["startup"] + 480 + i * 16, RCX=16,
+                                    R8=s["USER_LOAD"] + i * 4096, R9=4096, **args)),
+            fill_first,
+            fill_last,
+            ("", dict(RIP=s["page_fill_return_" + str(i)], RSP=fill, RBP=helper - 16, RAX=0)),
+        ])
+    return [*rows, plan_last,
+            ("", dict(RIP=s["page_plan_return"], RSP=plan, RBP=prefix - 16, RAX=0)),
+            ("", dict(RIP=s["page_prefix_return"], RSP=prefix, RBP=owner - 96, RAX=0)), pages_last]
+
+
 def pages_loader_trace(s):
     top, cr3 = exec_top(s) - (336 if IMAGE_PREPARE in s else 0), s["pml4"]
     owner = top - 1184
@@ -654,6 +700,7 @@ def pages_loader_trace(s):
     return [
         (PAGES_LOADER, dict(RIP=s[PAGES_LOADER], RSP=top - 8, RSI=600, **views, **aliases)),
         (PAGES, dict(RIP=s[PAGES], RSP=owner - 8, RSI=512, **views, **aliases)),
+        *page_provider_trace(s, owner),
         ("", dict(RIP=s["load_pages_return"], RSP=owner, RAX=0, CR3=cr3)),
         (VIEWS_LOADER, dict(RIP=s[VIEWS_LOADER], RSP=owner - 8, RSI=600, **views)),
         ("", dict(RIP=s["loader_private"], RSP=before - 8, RDI=before, RSI=before + 512, CR3=cr3)),
@@ -1483,7 +1530,19 @@ def trace_points(symbols, case=None):
                 parser_seen.add(expected["RIP"])
             points.append(expected["RIP"])
     if LOADER in symbols or PAGES_LOADER in symbols:
-        points.extend(expected["RIP"] for _, expected in loader_trace(symbols))
+        repeated = {}
+        if "page_pages_private" in symbols:
+            repeated = {symbols[key]: 0 for key in ("page_select", "native_disk_exec_fill",
+                                                     "page_fill_private", "page_fill_private_return")}
+            require(len(repeated) == 4, "unexpected overlapping page stages")
+        for _, expected in loader_trace(symbols):
+            address = expected["RIP"]
+            if address in repeated:
+                repeated[address] += 1
+                if repeated[address] > 1:
+                    continue
+            points.append(address)
+        require(all(count == 5 for count in repeated.values()), "page stage multiplicity differs")
     if ANON in symbols:
         # The three metadata scans share the scanner and header code.
         repeat = set()
@@ -1696,6 +1755,7 @@ def command(qemu, board, kernel, folder, symbols, fd, case=None):
             # At shift 3 the PC clock stops immediately before the second
             # Multiboot map invocation. Pin both boards to the same rate.
             shift = 4
+        shift = symbols.get("_page_clock", shift)
         args += ["-icount", f"shift={shift},align=off,sleep=on"]
     return args
 
@@ -2891,10 +2951,16 @@ def checked_symbols(build):
         import disk_init_pages_loader as owner
         obj = build / "pages-loader.o"
         component = report["pages_loader"]
+        pages_sha = owner.contract.PAGE_OBJECT
+        if "block14_pages" in component:
+            import disk_init_block_pages as page_group
+            pages_sha = page_group.pins()[0]
+            symbols.update(page_group.bind(build, elf(kernel.read_bytes()), symbols, component))
         require(component["source_sha256"] == digest(owner.SOURCE) and
                 component["compiler_sha256"] == owner.contract.COMPILER and
                 component["object_sha256"] == digest(obj) == owner.contract.OBJECT and
-                component["pages_sha256"] == digest(build / "native/084-pages-start.o") == owner.contract.PAGE_OBJECT and
+                component["pages_sha256"] == pages_sha and
+                digest(build / "native/084-pages-start.o") == owner.contract.PAGE_OBJECT and
                 component["views_sha256"] == digest(build / "loader-context.o") == owner.contract.VIEW_OBJECT,
                 "Load-call object or source changed")
         binding = owner.contract.inspect_object(obj.read_bytes())
@@ -2992,6 +3058,13 @@ def checked_symbols(build):
             and report.get("file_operations", {}).get("profile") == "shm_segment"):
         # Preserve the callback boundary over a PC instruction budget refill.
         symbols["_trace_one_instruction"] = ("exit",)
+    if "page_pages_private" in symbols and "snapshot_direct" not in report.get("snapshot_import", {}):
+        # A TCG instruction budget refill may record a boundary twice,
+        # before its first instruction executes. Use fixed timings per
+        # build on both boards and keep the strict raw trace count.
+        profile = report.get("file_operations", {}).get("profile")
+        if profile in ("pipe_splice", "pipe_vmsplice"):
+            symbols["_page_clock"] = 6 if profile == "pipe_splice" else 5
     return kernel, report, symbols
 
 

@@ -305,6 +305,12 @@ def verify(build):
     require(not accounting or process, "accounting provider needs process operations")
     require(not process or metadata, "process provider needs metadata")
     pages = "pages_loader" in link
+    block_pages = "block14_pages" in link.get("pages_loader", {})
+    require(not block_pages or "block14_parser" in link.get("exec_result", {}), "block page prerequisites")
+    require((image / "block-pages-admission/graph.json").is_file() == block_pages, "page group graph")
+    for kind in ("pages", "plan", "fill"):
+        for ext in ("hepta", "json", "o"):
+            require((image / f"block14-{kind}.{ext}").is_file() == block_pages, "block page inventory")
     transfer = "loader_context" in link
     context = "context_sha256" in link.get("anon_stack", {})
     timer = "timer_handoff" in link
@@ -507,11 +513,22 @@ def verify(build):
         import disk_init_pages_loader as startup
         objects.insert(-1, image / "pages-loader.o")
         info = link["pages_loader"]
+        page_hash = startup.contract.PAGE_OBJECT
+        if block_pages:
+            import disk_init_block_pages as page_group
+            require(page_group.evidence() == info["block14_pages"] and
+                    tuple(matrix.hash_file(objects[i]) for i in page_group.SLOTS) == page_group.pins("archived_sha256"),
+                    "block page inputs")
+            page_group.check_graph(json.loads((image / "block-pages-admission/graph.json").read_bytes()))
+            for i, slot in enumerate(page_group.SLOTS):
+                page_group.checked_object(image, i)
+                objects[slot] = image / ("block14-" + page_group.KINDS[i] + ".o")
+            page_hash = page_group.pins()[0]
         record = startup.contract.inspect_object(objects[-2].read_bytes())
         require(transfer and info["object_sha256"] == matrix.hash_file(objects[-2]) == startup.contract.OBJECT
                 and info["compiler_sha256"] == startup.contract.COMPILER
                 and info["source_sha256"] == matrix.hash_file(startup.SOURCE)
-                and info["pages_sha256"] == matrix.hash_file(objects[84]) == startup.contract.PAGE_OBJECT
+                and info["pages_sha256"] == matrix.hash_file(objects[84]) == page_hash
                 and info["views_sha256"] == matrix.hash_file(objects[-3]) == startup.contract.VIEW_OBJECT
                 and all(info[k] == v for k, v in record.items()), "page loader identity")
     if callback:
