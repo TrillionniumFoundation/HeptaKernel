@@ -1,0 +1,38 @@
+fn f70(count:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(count:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  base:u64 = const() {"value":5054464}
+  record:u64 = const() {"value":64}
+  stride:u64 = const() {"value":32}
+  mask:u64 = const() {"value":31}
+  last:u64 = int.sub.wrap(count,one)
+  slot:u64 = bit.and(last,mask)
+  delta:u64 = int.mul.wrap(slot,stride)
+  begin:u64 = int.add.wrap(base,record)
+  prior:u64 = int.add.wrap(begin,delta)
+  eight:u64 = const() {"value":8}
+  sixteen:u64 = const() {"value":16}
+  twenty_four:u64 = const() {"value":24}
+  final_at:u64 = const() {"value":48}
+  count_at:u64 = const() {"value":56}
+  observed:u64 = call(base,count_at) {"function":"load64"}
+  epoch:u64 = call(base,stride) {"function":"load64"}
+  before:u64 = call(base,sixteen) {"function":"load64"}
+  current:u64 = call(base,twenty_four) {"function":"load64"}
+  time:u64 = call(base,final_at) {"function":"load64"}
+  a:u64 = call(prior,zero) {"function":"load64"}
+  b:u64 = call(prior,eight) {"function":"load64"}
+  c:u64 = call(prior,sixteen) {"function":"load64"}
+  d:u64 = call(prior,twenty_four) {"function":"load64"}
+  head:bool = compare.eq(observed,count)
+  first:bool = compare.eq(a,epoch)
+  early:bool = compare.eq(b,before)
+  final:bool = compare.eq(c,current)
+  tick:bool = compare.eq(d,time)
+  start_ok:bool = bool.and(first,early)
+  end_ok:bool = bool.and(final,tick)
+  exact:bool = bool.and(start_ok,end_ok)
+  verified:bool = bool.and(head,exact)
+  ret(verified)
+end
