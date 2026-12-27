@@ -1946,6 +1946,8 @@ def controls(args):
                         special = self.symbols.get("_short_pair_resume") and path.parent.name in (
                             board + "-exit", board + "-" + guest.RESUME)
                         rate = 6 if special else 0
+                        if path.parent.name == board + "-dynamic" and self.symbols.get("_names_dynamic_clock"):
+                            rate = 5
                         self.assertEqual(argv[argv.index("-icount")+1], f"shift={rate},align=off,sleep=on")
             for key, module in (("short_views", short), ("short_vm", vm), ("short_io", io)):
                 if key not in report:
@@ -2202,7 +2204,7 @@ def controls(args):
                     resume = guest.strict_json((args.output / (board + "-" + guest.RESUME) / "command.json").read_bytes())
                     self.assertEqual(resume[resume.index("-icount") + 1], f"shift={shift},align=off,sleep=on")
                 if s.get("_direct_edges_clock"):
-                    shift = 0
+                    shift = s.get("_names_dynamic_clock", 0)
                 self.assertEqual(command[command.index("-icount") + 1], f"shift={shift},align=off,sleep=on")
             import disk_init_block12 as blocks
             report = guest.strict_json((args.build / "report.json").read_bytes())

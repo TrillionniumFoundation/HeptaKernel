@@ -1827,7 +1827,7 @@ def command(qemu, board, kernel, folder, symbols, fd, case=None):
         if symbols.get("_direct_edges_clock") and case != REGISTER_FAULT:
             # Keep both boards at one fixed rate. Otherwise the PC can
             # refill its budget between recording and executing a block.
-            shift = 0
+            shift = symbols.get("_names_dynamic_clock", 0) if case == "dynamic" else 0
         if case in (RESUME, "exit") and symbols.get("_short_pair_resume"):
             # The PC and Q35 refill at different execution boundaries at
             # shifts five and four. Preserve every observed row on both.
@@ -3230,10 +3230,13 @@ def checked_symbols(build):
     if ("short_user_views" in report and report.get("file_operations", {}).get("profile") == "socket_pair"):
         symbols["_short_pair_resume"] = (7 if "short_vm" in report and
                                           "direct_edges" not in report.get("short_views", {}) else 6)
+    require("_names_dynamic_clock" not in symbols, "reserved socket names clock setting")
     require("_direct_edges_clock" not in symbols, "reserved direct edge clock setting")
     if ("direct_edges" in report.get("short_views", {}) and "short_vm" in report and
             "short_io" in report and "short_select" in report and "short_vm_frame" not in report):
         symbols["_direct_edges_clock"] = True
+        if report.get("file_operations", {}).get("profile") == "socket_names":
+            symbols["_names_dynamic_clock"] = 5
     return kernel, report, symbols
 
 
