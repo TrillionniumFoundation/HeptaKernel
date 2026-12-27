@@ -838,8 +838,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if file_ops_compiler is not None and split.owner_edges(file_profile):
         import disk_init_owner_edges as owner_edges
         scalar = split.scalar_edges(file_profile)
-        edge_slots = owner_edges.ALL_SLOTS if scalar else owner_edges.SLOTS
-        owner_metadata = owner_edges.providers(output, objects, file_ops_compiler, scalar=scalar)
+        descriptors = split.descriptor_edges(file_profile)
+        edge_slots = owner_edges.slots(scalar=scalar, descriptors=descriptors)
+        owner_metadata = owner_edges.providers(output, objects, file_ops_compiler,
+                                               scalar=scalar, descriptors=descriptors)
     pinned = [digest(path) for path in objects]
     caller_digest = None if bootdata else digest(source)
     for index, original in enumerate(base["sealed_inputs"]["object_sha256"]):

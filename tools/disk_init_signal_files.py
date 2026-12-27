@@ -388,6 +388,11 @@ OBJECTS = {
                     "011aaa2c5e0e66eebe1115cec9796fdc085bdd9aea748617b240d7245f96b46e",
                     "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
                     "149342d725d11aeeff3ac8cc8d5aa2bafe7752aab6aaba2084d2420e37ca2ec3"),
+    "signalfd": ("18a0017713c23174cfb1044579e25f8bc24c85070f38e8e987649731ffa0d0a1",
+                    "48bcc85b0703d5772d88c9db0ea9786777731c75aa469328c6ed8c11de623cab",
+                    "3bcabc9dd53261b046cf804e101720d2ea6a9cbebfb8b6eb1f08c75dcf4f12a5",
+                    "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
+                    "149342d725d11aeeff3ac8cc8d5aa2bafe7752aab6aaba2084d2420e37ca2ec3"),
 }
 
 
@@ -678,6 +683,9 @@ def source(profile="mknod"):
     if stage >= 93:
         import build_disk_init_timerfd as timerfd
         pair = timerfd.augment(*pair)
+    if stage >= 94:
+        import build_disk_init_signalfd as signalfd
+        pair = signalfd.augment(*pair)
     if stage >= 55:
         original = b"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\n"
         dense = b"hia-asm.v1 hepta.hia.program.edge.v1 selfhost_elf\n"
@@ -704,6 +712,10 @@ def task_compiler_sha(profile):
         from rebuild_disk_init_viewedge import COMPILER as viewedge
         return viewedge
     return split.task.COMPILER
+
+
+def descriptor_edges(profile):
+    return tuple(OBJECTS).index(profile) >= tuple(OBJECTS).index("signalfd")
 
 
 def scalar_edges(profile):

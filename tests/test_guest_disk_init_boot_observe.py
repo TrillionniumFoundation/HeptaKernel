@@ -1563,6 +1563,10 @@ def command(qemu, board, kernel, folder, symbols, fd, case=None):
             shift = 4 if TRAP_STUBS in symbols else 1
             if case == REGISTER_FAULT:
                 shift = symbols.get("_register_shift", shift)
+        if symbols.get("_descriptor_clock"):
+            # With fourteen VFS providers the PC timer can split the same
+            # translated block at shift four. Retain every trace row.
+            shift = 3
         args += ["-icount", f"shift={shift},align=off,sleep=on"]
     return args
 
@@ -2794,6 +2798,8 @@ def checked_symbols(build):
         # Q35 exit can log the same entry block on both sides of a TCG refill.
         # Keep every boundary check, including the raw trace count.
         symbols["_trace_one_instruction"] = ("exit",)
+    if report.get("file_operations", {}).get("profile") == "signalfd" and len(report.get("vfs_owner_edges", {})) == 14:
+        symbols["_descriptor_clock"] = 1
     if ("fault_gate" in report and "direct_target" not in report.get("trap_stubs", {})
             and report.get("file_operations", {}).get("profile") == "msg_info"):
         # The register probe can straddle a TCG refill on the PC board.
