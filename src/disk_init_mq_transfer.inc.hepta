@@ -1,0 +1,307 @@
+  mq:bool = call(n) {"function":"mq_transfer_nr"}
+  old_signal:bool = bool.or(signal_events,combined)
+  signal:bool = bool.or(old_signal,mq)
+
+  transfer:bool = call(pc_nn) {"function":"mq_transfer_nr"}
+  branch transfer queue_op(pc_uu,pc_cc,pc_nn) pre_open(pc_uu,pc_cc,pc_nn)
+block queue_op(uu0:mutbuf,cc0:mutbuf,nn0:u64)
+  sent:u64 = call(uu0,cc0,nn0) {"function":"mq_transfer"}
+  ret(sent)
+block pre_open(uu1:mutbuf,cc1:mutbuf,nn1:u64)
+  mq_open:u64 = const() {"value":240}
+  mq_new:bool = compare.eq(nn1,mq_open)
+  branch mq_new queue_alloc(uu1,cc1) controls(uu1,cc1,nn1)
+
+fn mq_transfer_nr(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  send:u64 = const() {"value":242}
+  one:u64 = const() {"value":1}
+  offset:u64 = int.sub.wrap(n,send)
+  action:bool = compare.le(offset,one)
+  ret(action)
+end
+fn mq_transfer(u:mutbuf,c:mutbuf,n:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64)
+  r8:usize = const() {"value":79184}
+  ptr:u64 = call(c,r8) {"function":"uc_frame_read_frame"}
+  zero:u64 = const() {"value":0}
+  none:bool = compare.eq(ptr,zero)
+  expired:bool = const() {"value":false}
+  branch none request(u,c,n,expired) timeout(u,c,n,ptr)
+block timeout(tu:mutbuf,tc:mutbuf,tn:u64,tp:u64)
+  origin:u64 = const() {"value":6291456}
+  last:u64 = const() {"value":4080}
+  delta:u64 = int.sub.wrap(tp,origin)
+  inside:bool = compare.le(delta,last)
+  pos:usize = int.cast(delta) {"mode":"wrap"}
+  branch inside inspect(tu,tc,tn,pos) fault()
+block inspect(iu:mutbuf,ic:mutbuf,inr:u64,ip:usize)
+  word:usize = const() {"value":8}
+  at:usize = int.add.wrap(ip,word)
+  sec:u64 = call(iu,ip) {"function":"uc_frame_read_frame"}
+  nsec:u64 = call(iu,at) {"function":"uc_frame_read_frame"}
+  sign:u64 = const() {"value":9223372036854775808}
+  billion:u64 = const() {"value":1000000000}
+  positive:bool = compare.lt(sec,sign)
+  bounded:bool = compare.lt(nsec,billion)
+  valid:bool = bool.and(positive,bounded)
+  sum:u64 = bit.or(sec,nsec)
+  nil:u64 = const() {"value":0}
+  immediate:bool = compare.eq(sum,nil)
+  branch valid request(iu,ic,inr,immediate) invalid()
+block request(ru:mutbuf,rc:mutbuf,rn:u64,re:bool)
+  rdi:usize = const() {"value":79160}
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  raw:u64 = call(rc,rdi) {"function":"uc_frame_read_frame"}
+  buf:u64 = call(rc,rsi) {"function":"uc_frame_read_frame"}
+  len:u64 = call(rc,rdx) {"function":"uc_frame_read_frame"}
+  arg:u64 = call(rc,r10) {"function":"uc_frame_read_frame"}
+  receive:u64 = const() {"value":243}
+  read:bool = compare.eq(rn,receive)
+  low:u64 = const() {"value":4294967295}
+  fd:u64 = bit.and(raw,low)
+  priority:u64 = bit.and(arg,low)
+  limit:u64 = const() {"value":32768}
+  sane:bool = compare.lt(priority,limit)
+  allowed:bool = bool.or(read,sane)
+  value:u64 = select(read,arg,priority)
+  branch allowed identify(ru,rc,fd,buf,len,value,read,re) invalid()
+block identify(du:mutbuf,dc:mutbuf,dd:u64,db:u64,dl:u64,dv:u64,dr:bool,de:bool)
+  inode:u64 = call(dc,dd) {"function":"seal_inode"}
+  tag:u64 = call(dc,inode) {"function":"event_tag"}
+  mq:bool = call(tag) {"function":"mq_marker"}
+  slot:usize = call(inode) {"function":"epoll_storage"}
+  branch mq sizes(du,dc,dd,db,dl,dv,dr,de,slot) bad()
+block sizes(su:mutbuf,sc:mutbuf,sd:u64,sb:u64,sl:u64,sv:u64,sr:bool,se:bool,ss:usize)
+  eight:usize = const() {"value":8}
+  sixteen:usize = const() {"value":16}
+  bound_at:usize = int.add.wrap(ss,eight)
+  count_at:usize = int.add.wrap(ss,sixteen)
+  max:u64 = call(sc,ss) {"function":"uc_frame_read_frame"}
+  width:u64 = call(sc,bound_at) {"function":"uc_frame_read_frame"}
+  used:u64 = call(sc,count_at) {"function":"uc_frame_read_frame"}
+  ten:u64 = const() {"value":10}
+  cap:u64 = const() {"value":320}
+  a:bool = compare.le(max,ten)
+  b:bool = compare.le(width,cap)
+  good:bool = compare.le(used,max)
+  dimensions:bool = bool.and(a,b)
+  sound:bool = bool.and(good,dimensions)
+  input:bool = compare.le(width,sl)
+  output:bool = compare.le(sl,width)
+  enough:bool = select(sr,input,output)
+  branch sound check(su,sc,sd,sb,sl,sv,sr,se,ss,max,used,enough) corrupt()
+block check(ku:mutbuf,kc:mutbuf,kd:u64,kb:u64,kl:u64,kv:u64,kr:bool,ke:bool,ks:usize,km:u64,kn:u64,kok:bool)
+  branch kok span(ku,kc,kd,kb,kl,kv,kr,ke,ks,km,kn) size_error()
+block span(pu:mutbuf,pc:mutbuf,pd:u64,pb:u64,pl:u64,pv:u64,pr:bool,pe:bool,ps:usize,pm:u64,pn:u64)
+  page:u64 = const() {"value":4096}
+  base:u64 = const() {"value":6291456}
+  offset:u64 = int.sub.wrap(pb,base)
+  end_at:u64 = int.sub.wrap(page,pl)
+  mapped:bool = compare.le(offset,end_at)
+  empty:u64 = const() {"value":0}
+  blank:bool = compare.eq(pl,empty)
+  bypass:bool = bool.or(pr,blank)
+  safe:bool = bool.or(mapped,bypass)
+  fast:bool = call(pc,pd) {"function":"pipe_nonblock"}
+  timed:u64 = const() {"value":18446744073709551506}
+  again:u64 = const() {"value":18446744073709551605}
+  unsupported:u64 = const() {"value":18446744073709551521}
+  slow:u64 = select(pe,timed,unsupported)
+  wait:u64 = select(fast,again,slow)
+  pending:bool = compare.ne(pn,empty)
+  space:bool = compare.lt(pn,pm)
+  possible:bool = select(pr,pending,space)
+  branch safe ready(pu,pc,ps,pm,pn,offset,pl,pv,pr,possible,wait) fault()
+block ready(yu:mutbuf,yc:mutbuf,ys:usize,ym:u64,yn:u64,yb:u64,yl:u64,yv:u64,yr:bool,yp:bool,yw:u64)
+  branch yp choose(yu,yc,ys,ym,yn,yb,yl,yv,yr) done(yw)
+block choose(cu:mutbuf,cc:mutbuf,cs:usize,cm:u64,cn:u64,cb:u64,cl:u64,cv:u64,cr:bool)
+  index:usize = call(cc,cs,cm,cr) {"function":"mq_pick"}
+  missing:usize = const() {"value":0}
+  found:bool = compare.ne(index,missing)
+  branch found dispatch(cu,cc,cs,cn,cb,cl,cv,cr,index) corrupt()
+block dispatch(au:mutbuf,ac:mutbuf,as0:usize,an:u64,ab:u64,al:u64,av:u64,ar:bool,ai:usize)
+  branch ar pop(au,ac,as0,an,ab,av,ai) push(au,ac,as0,an,ab,al,av,ai)
+block pop(xu:mutbuf,xc:mutbuf,xs:usize,xn:u64,xb:u64,xv:u64,xi:usize)
+  amount:u64 = call(xu,xc,xs,xn,xb,xv,xi) {"function":"mq_receive"}
+  ret(amount)
+block push(wu:mutbuf,wc:mutbuf,ws:usize,wn:u64,wb:u64,wl:u64,wv:u64,wi:usize)
+  result:u64 = call(wu,wc,ws,wn,wb,wl,wv,wi) {"function":"mq_send"}
+  ret(result)
+block done(code:u64)
+  ret(code)
+block bad()
+  ebadf:u64 = const() {"value":18446744073709551607}
+  ret(ebadf)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block size_error()
+  emsgsize:u64 = const() {"value":18446744073709551526}
+  ret(emsgsize)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
+fn mq_pick(c:mutbuf,slot:usize,count:u64,read:bool) -> (usize) effects(read,trap) entry(start)
+block start(c:mutbuf,slot:usize,count:u64,read:bool)
+  skip:usize = const() {"value":320}
+  first:usize = int.add.wrap(slot,skip)
+  empty:usize = const() {"value":0}
+  zero:u64 = const() {"value":0}
+  jump scan(c,first,count,read,empty,zero,zero)
+block scan(sc:mutbuf,si:usize,sn:u64,sr:bool,sb:usize,sp:u64,ss:u64)
+  nil:u64 = const() {"value":0}
+  more:bool = compare.ne(sn,nil)
+  branch more inspect(sc,si,sn,sr,sb,sp,ss) done(sb)
+block inspect(ic:mutbuf,ii:usize,inr:u64,ir:bool,ib:usize,ip:u64,isn:u64)
+  field:usize = const() {"value":16}
+  at:usize = int.add.wrap(ii,field)
+  serial:u64 = call(ic,ii) {"function":"uc_frame_read_frame"}
+  prio:u64 = call(ic,at) {"function":"uc_frame_read_frame"}
+  none:u64 = const() {"value":0}
+  free:bool = compare.eq(serial,none)
+  active:bool = bool.not(free)
+  absent:bool = compare.eq(isn,none)
+  higher:bool = compare.lt(ip,prio)
+  equal:bool = compare.eq(ip,prio)
+  older:bool = compare.lt(serial,isn)
+  earlier:bool = bool.and(equal,older)
+  wins:bool = bool.or(higher,earlier)
+  eligible:bool = bool.or(wins,absent)
+  candidate:bool = bool.and(active,eligible)
+  select_message:bool = bool.and(ir,candidate)
+  selected:usize = select(select_message,ii,ib)
+  priority:u64 = select(select_message,prio,ip)
+  order:u64 = select(select_message,serial,isn)
+  store:bool = bool.not(ir)
+  stop:bool = bool.and(store,free)
+  stride:usize = const() {"value":344}
+  one:u64 = const() {"value":1}
+  next:usize = int.add.wrap(ii,stride)
+  remaining:u64 = int.sub.wrap(inr,one)
+  branch stop done(ii) scan(ic,next,remaining,ir,selected,priority,order)
+block done(result:usize)
+  ret(result)
+end
+fn mq_send(u:mutbuf,c:mutbuf,slot:usize,count:u64,offset:u64,size:u64,priority:u64,row:usize) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,slot:usize,count:u64,offset:u64,size:u64,priority:u64,row:usize)
+  field:usize = const() {"value":32}
+  serial_at:usize = int.add.wrap(slot,field)
+  prior:u64 = call(c,serial_at) {"function":"uc_frame_read_frame"}
+  one:u64 = const() {"value":1}
+  order:u64 = int.add.wrap(prior,one)
+  none:u64 = const() {"value":0}
+  room:bool = compare.ne(order,none)
+  branch room insert(u,c,slot,count,offset,size,priority,row,serial_at,order) exhausted()
+block insert(iu:mutbuf,ic:mutbuf,islot:usize,inr:u64,ip:u64,il:u64,iv:u64,ii:usize,ia:usize,io:u64)
+  eight:usize = const() {"value":8}
+  sixteen:usize = const() {"value":16}
+  skip:usize = const() {"value":24}
+  length_at:usize = int.add.wrap(ii,eight)
+  priority_at:usize = int.add.wrap(ii,sixteen)
+  data:usize = int.add.wrap(ii,skip)
+  depth_at:usize = int.add.wrap(islot,sixteen)
+  step:u64 = const() {"value":1}
+  depth:u64 = int.add.wrap(inr,step)
+  a:u32 = call(ic,ia,io) {"function":"uc_frame_write_word"}
+  b:u32 = call(ic,depth_at,depth) {"function":"uc_frame_write_word"}
+  d:u32 = call(ic,ii,io) {"function":"uc_frame_write_word"}
+  e:u32 = call(ic,length_at,il) {"function":"uc_frame_write_word"}
+  f:u32 = call(ic,priority_at,iv) {"function":"uc_frame_write_word"}
+  zero:u64 = const() {"value":0}
+  blank:bool = compare.eq(il,zero)
+  pos:usize = int.cast(ip) {"mode":"wrap"}
+  branch blank success() transfer(iu,ic,pos,data,il)
+block transfer(tu:mutbuf,tc:mutbuf,tp:usize,td:usize,tl:u64)
+  start_at:u64 = const() {"value":0}
+  write:bool = const() {"value":false}
+  copied:u64 = call(tu,tc,tp,td,start_at,tl,write) {"function":"pipe_copy"}
+  jump success()
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block exhausted()
+  eoverflow:u64 = const() {"value":18446744073709551541}
+  ret(eoverflow)
+end
+fn mq_receive(u:mutbuf,c:mutbuf,slot:usize,count:u64,offset:u64,priority:u64,row:usize) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,slot:usize,count:u64,offset:u64,priority:u64,row:usize)
+  eight:usize = const() {"value":8}
+  sixteen:usize = const() {"value":16}
+  skip:usize = const() {"value":24}
+  width_at:usize = int.add.wrap(slot,eight)
+  length_at:usize = int.add.wrap(row,eight)
+  priority_at:usize = int.add.wrap(row,sixteen)
+  data:usize = int.add.wrap(row,skip)
+  bound:u64 = call(c,width_at) {"function":"uc_frame_read_frame"}
+  length:u64 = call(c,length_at) {"function":"uc_frame_read_frame"}
+  prio:u64 = call(c,priority_at) {"function":"uc_frame_read_frame"}
+  max:u64 = const() {"value":32768}
+  small:bool = compare.lt(prio,max)
+  fits:bool = compare.le(length,bound)
+  valid:bool = bool.and(small,fits)
+  branch valid remove(u,c,slot,count,offset,priority,row,priority_at,data,length) corrupt()
+block remove(ru:mutbuf,rc:mutbuf,rs:usize,rn:u64,rb:u64,rp:u64,ri:usize,ra:usize,rd:usize,rl:u64)
+  step:u64 = const() {"value":1}
+  delta:usize = const() {"value":16}
+  depth_at:usize = int.add.wrap(rs,delta)
+  next:u64 = int.sub.wrap(rn,step)
+  zero:u64 = const() {"value":0}
+  pop:u32 = call(rc,ri,zero) {"function":"uc_frame_write_word"}
+  update:u32 = call(rc,depth_at,next) {"function":"uc_frame_write_word"}
+  empty:bool = compare.eq(next,zero)
+  branch empty reset(ru,rc,rs,rb,rp,ra,rd,rl) output(ru,rc,rb,rp,ra,rd,rl)
+block reset(su:mutbuf,sc:mutbuf,ss:usize,sb:u64,sp:u64,sa:usize,sd:usize,sl:u64)
+  field:usize = const() {"value":32}
+  serial_at:usize = int.add.wrap(ss,field)
+  none:u64 = const() {"value":0}
+  cleared:u32 = call(sc,serial_at,none) {"function":"uc_frame_write_word"}
+  jump output(su,sc,sb,sp,sa,sd,sl)
+block output(ou:mutbuf,oc:mutbuf,ob:u64,op:u64,oa:usize,od:usize,ol:u64)
+  nil:u64 = const() {"value":0}
+  ignored:bool = compare.eq(op,nil)
+  branch ignored message(ou,oc,ob,od,ol) check(ou,oc,ob,op,oa,od,ol)
+block check(ku:mutbuf,kc:mutbuf,kb:u64,kp:u64,ka:usize,kd:usize,kl:u64)
+  base:u64 = const() {"value":6291456}
+  last:u64 = const() {"value":4092}
+  relative:u64 = int.sub.wrap(kp,base)
+  writable:bool = compare.le(relative,last)
+  at:usize = int.cast(relative) {"mode":"wrap"}
+  branch writable report(ku,kc,kb,at,ka,kd,kl) fault()
+block report(pu:mutbuf,pc:mutbuf,pb:u64,pp:usize,pa:usize,pd:usize,pl:u64)
+  first:u64 = const() {"value":0}
+  four:u64 = const() {"value":4}
+  read:bool = const() {"value":true}
+  stored:u64 = call(pu,pc,pp,pa,first,four,read) {"function":"pipe_copy"}
+  jump message(pu,pc,pb,pd,pl)
+block message(mu:mutbuf,mc:mutbuf,mb:u64,md:usize,ml:u64)
+  origin:u64 = const() {"value":0}
+  blank:bool = compare.eq(ml,origin)
+  branch blank done() span(mu,mc,mb,md,ml)
+block span(vu:mutbuf,vc:mutbuf,vb:u64,vd:usize,vl:u64)
+  page:u64 = const() {"value":4096}
+  end_at:u64 = int.sub.wrap(page,vl)
+  inside:bool = compare.le(vb,end_at)
+  pos:usize = int.cast(vb) {"mode":"wrap"}
+  branch inside copy(vu,vc,pos,vd,vl) fault()
+block copy(cu:mutbuf,cc:mutbuf,cp:usize,cd:usize,cl:u64)
+  begin:u64 = const() {"value":0}
+  recv:bool = const() {"value":true}
+  copied:u64 = call(cu,cc,cp,cd,begin,cl,recv) {"function":"pipe_copy"}
+  ret(copied)
+block done()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
