@@ -1,0 +1,8 @@
+  whole_cap:u64 = const() {"value":9223372036}
+  fits:bool = compare.le(sec,whole_cap)
+  safe_sec:u64 = select(fits,sec,none)
+  whole:u64 = int.mul.wrap(safe_sec,billion)
+  total:u64 = int.add.wrap(whole,nsec)
+  encodable:bool = compare.le(total,cap)
+  bounded:bool = bool.and(fits,encodable)
+  tagged_ns:u64 = bit.or(total,negative)

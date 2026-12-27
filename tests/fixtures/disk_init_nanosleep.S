@@ -27,7 +27,12 @@ pair_loop:
     jne failure
     mov $address,%edi
 .if address >= 0x600000 && address <= 0x600ff0
+.if seconds > 0x7fffffff
+    movabs $seconds,%rax
+    mov %rax,(%rdi)
+.else
     movq $seconds,(%rdi)
+.endif
     movq $nanos,8(%rdi)
 .endif
     mov $0x600040,%esi

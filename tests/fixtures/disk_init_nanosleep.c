@@ -66,6 +66,17 @@ int main(void)
         trial(ns[i], 0x600ff0);
         checks += 3;
     }
+#ifdef WIDE_TIMESPEC
+    const uint64_t last = TAG-4096;
+    const uint64_t wide[] = {60000001, 61000000, 61000001, 999999999, 1000000000,
+                             1000000001, 4294967297, 86400000000000ULL, last-1, last};
+    for (size_t i = 0; i < sizeof wide / sizeof wide[0]; ++i) {
+        trial(wide[i], 0x600000);
+        trial(wide[i], 0x600003);
+        trial(wide[i], 0x600ff0);
+        checks += 3;
+    }
+#endif
     initialize(0,35);
     packet[14] = 35;
     const int errors[] = {-14,-22,-38};
@@ -79,7 +90,20 @@ int main(void)
     packet[9] = 0x600ff1;
     assert(f31(packet, sizeof packet, 35, TAG|1) == 22);
     packet[9] = 0x600000;
+#ifdef WIDE_TIMESPEC
+    assert(f31(packet, sizeof packet, 35, TAG|(last+1)) == 22);
+    clock_state[1] = UINT64_MAX-100;
+    assert(f31(packet, sizeof packet, 35, TAG|1000000000) == 22);
+    clock_state[1] = 35;
+    packet[14] = 7;
+    packet[9] = packet[10] = 0;
+    packet[11] = 61;
+    assert(f31(packet, sizeof packet, 7, UINT64_C(1)<<32) == 22);
+    packet[14] = 35;
+    packet[9] = 0x600000;
+#else
     assert(f31(packet, sizeof packet, 35, TAG|60000001) == 22);
+#endif
     packet[3] = 1;
     assert(f31(packet, sizeof packet, 35, TAG|1) == 22);
     assert(!tasks[107] && !tasks[280] && !test_pdpt[3] && !device[4]);

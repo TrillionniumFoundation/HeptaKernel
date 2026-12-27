@@ -65,6 +65,17 @@ RING_PINS = {
     'sleep': '5323f3707e894107e201bb450157e00a04a3e194969c3bc1ba96d8d9dec7b647',
 }
 
+SECONDS_PINS = {
+    'sleep-adapter.hepta': 'd9c006ef27deb758d2e1f5239b3f1191f638ce492bbec4266ada534d3615ade5',
+    'sleep-route.raw.o': '6c9365d9c756b0d7f22b3ef67e0f5815804429984ee62c9da3b7cec5a5058926',
+    'sleep-route.o': '1f114df17eb132a8fe1ee5af0b1cee0c947f71b9bb4a49fea87556335b33640f',
+    'sleep.hepta': '12abde77ddd46d66ebfc77d3e001fcd8675ae5048b1f9215980160abcd861b1a',
+    'sleep.raw.o': '51419a0bbde157135cb3afc0eab5e0de446b5f67a03a921f2fa28be072fcb26c',
+    'sleep.o': 'fad61652dfc5bdd23c7de1e0a7c752ad990ad075a62b441848edf7755de24ca0',
+    'sleep.elf': 'edc504cb804e0186b87192e60f1166fa259f552959d34fc00ef301b07668589a',
+    'sleep': '03ac38411ed619be7e077ff5940bb48a03b77b0d524be9be82f3abfefe39aa54',
+}
+
 WRAPS = {
     'after63': (230, 1, 63),
     'after64': (35, 10, 64),
@@ -127,6 +138,26 @@ CASES = {
 }
 
 
+def enable_seconds():
+    # Preserve the two old boundary cases at their original addresses.
+    for cases, key in ((CASES, 'large'), (CASES, 'longer'), (CLOCKS, 'over')):
+        sec, ns, addr, _, *extra = cases[key]
+        cases[key] = (sec, ns, addr, 0, *extra)
+    CASES.update(
+        almost_second=(0, 999999999, 0x600ff0, 0),
+        exact_second=(1, 0, 0x600003, 0),
+        invalid_subsecond=(2, 1000000000, 0x600008, -22),
+        above_max=(9223372036, 854771713, 0x600000, -38),
+        too_many=(9223372037, 0, 0x600010, -38),
+        invalid_huge=(9223372037, 1000000000, 0x600010, -22),
+    )
+    CLOCKS.update(
+        clock_second=(1, 999999, 0x600ff0, 0, 1, 0),
+        clock_huge=(9223372037, 0, 0x600003, -38, 7, 0),
+        clock_bad=(1, -1, 0x600010, -22, 11, 0),
+    )
+
+
 def linux(clocks=False):
     require(platform.system() == 'Linux' and platform.machine() == 'x86_64', 'Linux x86-64 oracle')
     syscall = ctypes.CDLL(None, use_errno=True).syscall
@@ -147,7 +178,7 @@ def linux(clocks=False):
         elapsed = time.monotonic_ns() - start
         require((-ctypes.get_errno() if rc == -1 else rc) == expected and list(rem) == [17, 29],
                 f'Linux result or remainder {params} {expected=} {rc=} {ctypes.get_errno()=}')
-        require(expected or elapsed >= ns, 'early return from Linux')
+        require(expected or elapsed >= seconds*1000000000+ns, 'early return from Linux')
         checks += 1
     return checks
 
@@ -170,7 +201,7 @@ def linux_wraps():
     return count
 
 
-def model(work, compiler, data, clocks, series=False, ring=False):
+def model(work, compiler, data, clocks, series=False, ring=False, seconds=False):
     # Mirror the claim test's single substitution for host execution.
     trial = once(data, b'exports(f0,f44)\n', b'exports(f0,f44,f31,f32)\n')
     trial = once(trial, b'  _ = x86.tlb.invlpg(page)',
@@ -183,6 +214,9 @@ def model(work, compiler, data, clocks, series=False, ring=False):
     options = [f'-Wl,--section-start=.{name}={address:#x}' for name, address in sections.items()]
     trials = [('nanosleep', b'42 nanosleep calls, 390 stale receipts refused\n'),
                            ('hpet_claim', b'9 clean retries\n560 waits, 2808 receipts, 33033 refusals\n')]
+    if seconds:
+        trials[0] = ('nanosleep', b'72 nanosleep calls, 690 stale receipts refused\n')
+        options.append('-DWIDE_TIMESPEC')
     if clocks:
         trials.append(('clock_sleep', b'32 clock sleeps, 224 stale receipts refused\n'))
     if ring:
@@ -218,13 +252,18 @@ def build(args, work):
         require(digest(data) == SERIES_PINS['sleep.hepta'] and
                 digest(adapter) == SERIES_PINS['sleep-adapter.hepta'], 'parent series inputs')
         data, pins = ring.compose(data), RING_PINS
+    if args.sleep_seconds:
+        import compose_disk_init_sleep_seconds as wide
+        require(digest(data) == RING_PINS['sleep.hepta'] and
+                digest(adapter) == RING_PINS['sleep-adapter.hepta'], 'parent ring inputs')
+        data, adapter, pins = wide.compose(data), wide.route(adapter), SECONDS_PINS
     for name, exe, code, target in [('sleep', compiler, data, 'sleep'),
                                     ('sleep-adapter', work/'yieldcall-2', adapter, 'sleep-route')]:
         (work/(name+'.hepta')).write_bytes(code)
         raw = run(exe, cwd=work, input=code, env={'PATH': ''})
         require(raw == run(exe, cwd=work, input=code, env={'PATH': ''}), 'HIA repeat '+name)
         (work/(target+'.raw.o')).write_bytes(raw)
-    model(work, compiler, data, args.relative_clocks, args.sleep_series, args.sleep_ring)
+    model(work, compiler, data, args.relative_clocks, args.sleep_series, args.sleep_ring, args.sleep_seconds)
     run('objcopy', '--redefine-sym', 'native_disk_init_usercopy_frame=__real_native_disk_init_usercopy_frame',
         '--redefine-sym', 'native_disk_init_yield_adapter=__wrap_native_disk_init_usercopy_frame',
         'sleep-route.raw.o', 'sleep-route.o', cwd=work)
@@ -254,6 +293,9 @@ def build(args, work):
     if args.sleep_ring:
         expected.update(native_disk_init_timer_irq=0x254ef8, native_disk_init_yield=0x254f33,
                         native_disk_init_usercopy_frame=0x32a6f7, __wrap_native_disk_init_usercopy_frame=0x34f42d)
+    if args.sleep_seconds:
+        expected.update(native_disk_init_timer_irq=0x25512b, native_disk_init_yield=0x255166,
+                        native_disk_init_usercopy_frame=0x32a927, __wrap_native_disk_init_usercopy_frame=0x34f6c2)
     require(expected.items() <= syms.items(), 'dedicated HPET tables or dispatch addresses')
     for task, (sec, ns, addr, expected) in CASES.items():
         run('as', '--64', '--defsym', f'nanos={ns}', '--defsym', f'address={addr}', '--defsym',
@@ -388,7 +430,7 @@ def snapshot(areas, cpu_text, trace, task, ring=False):
         saved = [0, 0, 0]
         if explicit:
             sec, ns, addr, code, which, flags = CLOCKS[task]
-            if not code and ns:
+            if not code and (sec or ns):
                 saved = [230, which, addr]
         require(areas[7][-3:] == saved, 'relative clock binding')
         areas = list(areas)
@@ -405,19 +447,21 @@ def snapshot(areas, cpu_text, trace, task, ring=False):
     runtime, faults, irq = areas[:3]
     pages = areas[3:7]+[areas[7][:32]]
     process, request = areas[8:10]
-    delay = (ns+999999)//1000000 if not rc else 0
+    total_ns = seconds*1000000000+ns
+    delay = (total_ns+999999)//1000000 if not rc else 0
     span, elapsed = 0, 0
     if delay:
         origin, previous, current, tick = clock[8:12]
-        due = origin+(ns+9)//10
+        due = origin+(total_ns+9)//10
         span = tick-len(prior.SLOTS)
-        require(0 < span <= 16 and 0 <= origin <= previous < due <= current and
+        tick_limit = 16 if total_ns <= 60000000 else (total_ns+9999999)//10000000+16
+        require(0 < span <= tick_limit and 0 <= origin <= previous < due <= current and
                 (previous == origin) == (span == 1), 'first observed HPET crossing')
-        require(clock == [ns, due, previous, current, origin, len(prior.SLOTS), tick, 1,
-                          origin, previous, current, tick]+[0]*124+[ns], 'sleep records')
+        require(clock == [total_ns, due, previous, current, origin, len(prior.SLOTS), tick, 1,
+                          origin, previous, current, tick]+[0]*124+[total_ns], 'sleep records')
         require(areas[-3:] == [[0x4d3023], [0x4d4023], [0x80000000fed0007b]], 'active mapping')
         elapsed = (current-origin)*10
-        require(ns <= elapsed, 'early nanosleep return')
+        require(total_ns <= elapsed, 'early nanosleep return')
     else:
         require(clock == [0]*137 and areas[-3:] == [[0], [0], [0]], 'unexpected clock claim')
     count = len(prior.SLOTS)+span
@@ -520,6 +564,8 @@ def portable(capture, board, name):
 
 
 def selected_pins(args):
+    if args.sleep_seconds:
+        return SECONDS_PINS
     if args.sleep_ring:
         return RING_PINS
     return SERIES_PINS if args.sleep_series else CLOCK_PINS if args.relative_clocks else PINS
@@ -582,6 +628,8 @@ def campaign(args, work, captures):
                        linux_series_calls=linux_wraps(),
                        overwritten_rows=sum(r.get('series_waits', 0)-r.get('retained_waits', 0)
                                             for r in records if 'retained_waits' in r))
+    if args.sleep_seconds:
+        summary.update(host_calls=2415, host_refusals=23884, parent_sha256=RING_PINS['sleep'])
     return json_bytes(summary), kept
 
 
@@ -598,7 +646,11 @@ def main():
     parser.add_argument('--relative-clocks', action='store_true')
     parser.add_argument('--sleep-series', action='store_true')
     parser.add_argument('--sleep-ring', action='store_true')
+    parser.add_argument('--sleep-seconds', action='store_true')
     args = parser.parse_args()
+    if args.sleep_seconds:
+        enable_seconds()
+        args.sleep_ring = True
     args.sleep_series = args.sleep_series or args.sleep_ring
     args.relative_clocks = args.relative_clocks or args.sleep_series
     prior.setup(args.root.resolve())
