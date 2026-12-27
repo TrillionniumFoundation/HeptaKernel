@@ -190,6 +190,11 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
             "provider profile")
     objects = [*sorted((image / "native").glob("*.o")), image / "boot-observe.o",
                image / ("resource-snapshot.o" if snapcall else "boot-resources.o")]
+    require(("vfs_owner_edges" in link) == (file_ops and providers.owner_edges(file_profile)),
+            "VFS owner selection")
+    if "vfs_owner_edges" in link:
+        import disk_init_owner_edges as owner_edges
+        require(owner_edges.providers(image, objects) == link["vfs_owner_edges"], "VFS owner binding")
     if memory is not None:
         require(objects[79] == image / "native/079-memory-start.o", "missing archived allocator")
         objects[79] = image / "compact-memory.o"

@@ -122,7 +122,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "process_advice": (13658, 226),
                "pidfd_signal": (18956, 64),
                "queued_signals": (12470, 54),
-               "keep_caps": (4692, 43)}
+               "keep_caps": (4692, 43),
+               "event_counter": (9571, 152)}
 
 
 def extra_programs(selection):
@@ -256,6 +257,12 @@ def verify(build):
     matrix.verify_images(image, link)
     objects = [*sorted((image / "native").glob("*.o")), image / "boot-observe.o",
                image / ("resource-snapshot.o" if snapcall else "boot-resources.o")]
+    import disk_init_signal_files as file_profiles
+    selected_profile = link.get("file_operations", {}).get("profile", "mknod")
+    require(("vfs_owner_edges" in link) == file_profiles.owner_edges(selected_profile), "VFS owner profile")
+    if "vfs_owner_edges" in link:
+        import disk_init_owner_edges as owner_edges
+        require(owner_edges.providers(image, objects) == link["vfs_owner_edges"], "VFS owner binding")
     if stop:
         import disk_init_stop_outcome as outcome
         info = link["stop_outcome"]
