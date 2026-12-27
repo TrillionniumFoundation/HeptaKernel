@@ -1820,6 +1820,14 @@ def command(qemu, board, kernel, folder, symbols, fd, case=None):
             shift = symbols.get("_pair_loader_clock", shift)
         if case == RESUME and "_notify_clock" in symbols:
             shift = symbols["_notify_clock"]
+        if symbols.get("_short_user_clock") and case in ("bad-magic", MISSING, "getpid-exit"):
+            # The PC can refill its budget before reporting ELF or process status.
+            # Keep all raw rows and use one rate for these cases on both boards.
+            shift = 5
+        if case in (RESUME, "exit") and symbols.get("_short_pair_resume"):
+            # The PC and Q35 refill at different execution boundaries at
+            # shifts five and four. Preserve every observed row on both.
+            shift = 6
         args += ["-icount", f"shift={shift},align=off,sleep=on"]
     return args
 
@@ -2212,6 +2220,9 @@ def checked_symbols(build):
     symbols = {k: r["value"] for k, r in elf(kernel.read_bytes())["symbols"].items()}
     import disk_init_start32 as entry32
     kernel_elf = elf(kernel.read_bytes())
+    if "short_user_views" in report or "short_file_ops" in report:
+        import disk_init_short_user_views as user_short
+        user_short.verify(build, [kernel_elf, elf((build / "guest.elf").read_bytes())], report)
     if "short_file_ops" in report or ("file_operations" in report and "short_views" in report):
         import disk_init_short_file_ops as file_short
         require("file_operations" in report, "short file operation profile is missing")
@@ -2521,7 +2532,7 @@ def checked_symbols(build):
     if FRAMECALL in symbols:
         import disk_init_callback_frame as delivery
         component = report["callback_frame"]
-        bridge = build / "native/075-usercopy-frame.o"
+        bridge = build / ("short-user-views" if "short_user_views" in report else "native") / "075-usercopy-frame.o"
         prior = build / "callback-exit.o"
         owner = build / "callback-frame.o"
         embedded = "callback_recovery_slot" in symbols
@@ -3199,6 +3210,12 @@ def checked_symbols(build):
         # The dynamic loader can lose its first instruction budget at a
         # traced boundary on Q35. Keep raw counts strict on both boards.
         symbols["_pair_loader_clock"] = 5
+    require("_short_user_clock" not in symbols, "reserved UserViews clock setting")
+    if "short_user_views" in report and "short_select" not in report:
+        symbols["_short_user_clock"] = True
+    require("_short_pair_resume" not in symbols, "reserved socket pair clock setting")
+    if ("short_user_views" in report and report.get("file_operations", {}).get("profile") == "socket_pair"):
+        symbols["_short_pair_resume"] = True
     return kernel, report, symbols
 
 

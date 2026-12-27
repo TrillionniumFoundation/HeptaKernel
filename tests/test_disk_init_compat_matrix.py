@@ -364,6 +364,9 @@ def verify(build):
         short.select(image, objects, link)
     else:
         require(not (image / "short-views").exists(), "orphaned short VFS providers")
+    if "short_user_views" in link:
+        import disk_init_short_user_views as user_short
+        user_short.select(image, objects, link)
     if stop:
         import disk_init_stop_outcome as outcome
         info = link["stop_outcome"]
@@ -871,7 +874,7 @@ def verify(build):
         frame_hash, file_hash = files.OBJECTS[file_profile][:2]
         require(controls.get("profile") == "signal-wait"
                 and controls["compiler_sha256"] == files.task_compiler_sha(file_profile)
-                and matrix.hash_file(objects[75]) == frame_hash
+                and matrix.hash_file(image / "native/075-usercopy-frame.o") == frame_hash
                 and matrix.hash_file(original_files[0]) == info["object_sha256"] == file_hash
                 and matrix.hash_file(image / "file-ops.hepta") == info["source_sha256"] == digest(ordinary)
                 and info["compiler_sha256"] == files.compiler_sha(file_profile)

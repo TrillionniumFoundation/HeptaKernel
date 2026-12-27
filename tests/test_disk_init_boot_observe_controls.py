@@ -469,8 +469,10 @@ def controls(args):
                 return
             import disk_init_callback_frame as delivery
             s = self.symbols
+            report = guest.strict_json((args.build / "report.json").read_bytes())
+            folder = "short-user-views" if "short_user_views" in report else "native"
             objects = [(args.build / name).read_bytes() for name in
-                       ("callback-frame.o", "native/075-usercopy-frame.o", "callback-exit.o")]
+                       ("callback-frame.o", f"{folder}/075-usercopy-frame.o", "callback-exit.o")]
             observed = self.flags["frame_observe"]
             observer = (args.build / "native/089-callback-observe.o").read_bytes() if observed else None
             returns = delivery.verify([self.image], s, *objects, observer=observer)
@@ -1926,6 +1928,52 @@ def controls(args):
                         self.assertNotEqual(changed, trace[a:b])
                         with self.assertRaises(ValueError):
                             guest.check_trace(trace[:a] + changed + trace[b:], s, "exit", stack_page=self.stack_page)
+
+        def test_short_user_views(self):
+            report = guest.strict_json((args.build / "report.json").read_bytes())
+            if "short_user_views" not in report:
+                return
+            import disk_init_short_user_views as user
+            images = [self.image, guest.elf((args.build / "guest.elf").read_bytes())]
+            user.verify(args.build, images, report)
+            for key in ("short_user_views", "short_file_ops"):
+                altered = deepcopy(report)
+                del altered[key]
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    user.verify(args.build, images, altered)
+            selected = report["short_user_views"]
+            for board in ("pc", "q35"):
+                if self.symbols.get("_short_pair_resume"):
+                    path = args.output / (board + "-exit") / "command.json"
+                    argv = guest.strict_json(path.read_bytes())
+                    self.assertEqual(argv[argv.index("-icount")+1], "shift=6,align=off,sleep=on")
+                path = args.output / (board + "-" + guest.RESUME) / "command.json"
+                argv = guest.strict_json(path.read_bytes())
+                if self.symbols.get("_short_pair_resume") or self.symbols.get("_short_user_clock"):
+                    rate = 6 if self.symbols.get("_short_pair_resume") else 5
+                    self.assertEqual(argv[argv.index("-icount")+1], f"shift={rate},align=off,sleep=on")
+            if self.symbols.get("_short_user_clock"):
+                for board in ("pc", "q35"):
+                    for case in ("bad-magic", guest.MISSING):
+                        path = args.output / (board + "-" + case) / "command.json"
+                        argv = guest.strict_json(path.read_bytes())
+                        self.assertEqual(argv[argv.index("-icount")+1], "shift=5,align=off,sleep=on")
+            for field in selected:
+                altered = deepcopy(report)
+                altered["short_user_views"][field] = None
+                with self.subTest(field=field), self.assertRaises(ValueError):
+                    user.verify(args.build, images, altered)
+            raw = (args.build / "short-user-views" / user.NAME).read_bytes()
+            calls = user.short.relocations(user.short.frames.elf(raw))
+            self.assertEqual(len(calls), selected["proof"]["relocations"])
+            for index, (offset, _, _) in enumerate(calls):
+                image = deepcopy(images[index % 2])
+                section = image["sections"][".text"]
+                data = bytearray(section["data"])
+                data[selected["base"] + offset - section["address"]] ^= 1
+                section["data"] = bytes(data)
+                with self.subTest(offset=offset), self.assertRaises(ValueError):
+                    user.short.bind(image, raw)
 
         def test_short_file_ops(self):
             report = guest.strict_json((args.build / "report.json").read_bytes())
