@@ -117,7 +117,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "sem_key": (8941, 93),
                "shm_lock": (21240, 40),
                "posix_timer": (13151, 83),
-               "timer_disarm": (10646, 172)}
+               "timer_disarm": (10646, 172),
+               "zero_sleep": (11799, 530)}
 
 
 def extra_programs(selection):
