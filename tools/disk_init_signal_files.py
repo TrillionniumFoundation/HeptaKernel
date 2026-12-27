@@ -343,6 +343,11 @@ OBJECTS = {
                     "473b23f1aa36ba8ce0b034262f35d52076bc95ecd99e6b13fb3d60a4950be607",
                     "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
                     "149342d725d11aeeff3ac8cc8d5aa2bafe7752aab6aaba2084d2420e37ca2ec3"),
+    "keep_caps": ("18a0017713c23174cfb1044579e25f8bc24c85070f38e8e987649731ffa0d0a1",
+                    "9d4577ebd0345fb1c76b8ff3edb65fe842e66d7f7c4fe61d01c75b182015e870",
+                    "188f670e5f6103051cf199a24cc7dfb86517481655223b06a65183ef26768db2",
+                    "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
+                    "149342d725d11aeeff3ac8cc8d5aa2bafe7752aab6aaba2084d2420e37ca2ec3"),
 }
 
 
@@ -606,6 +611,9 @@ def source(profile="mknod"):
     if stage >= 84:
         import build_disk_init_queued_signals as queued_signals
         pair = queued_signals.augment(*pair)
+    if stage >= 85:
+        import build_disk_init_keep_caps as keep_caps
+        pair = keep_caps.augment(*pair)
     if stage >= 55:
         original = b"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\n"
         dense = b"hia-asm.v1 hepta.hia.program.edge.v1 selfhost_elf\n"
