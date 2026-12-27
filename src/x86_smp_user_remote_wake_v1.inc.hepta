@@ -1,0 +1,88 @@
+fn f20(cell:u64,local:u64,bytes:u64,slot:u64,foreign:u64,other:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(cell:u64,local:u64,bytes:u64,slot:u64,foreign:u64,other:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  extent:u64 = const() {"value":512}
+  queue1:u64 = const() {"value":5242880}
+  queue2:u64 = const() {"value":5373952}
+  stamp1:u64 = const() {"value":5613240}
+  stamp2:u64 = const() {"value":5615288}
+  task:bool = compare.eq(slot,one)
+  capacity:bool = compare.eq(bytes,extent)
+  format:bool = bool.and(task,capacity)
+  first:bool = compare.eq(local,queue1)
+  second:bool = compare.eq(local,queue2)
+  known:bool = bool.or(first,second)
+  my_cell:u64 = select(first,stamp1,stamp2)
+  their_cell:u64 = select(first,stamp2,stamp1)
+  their_queue:u64 = select(first,queue2,queue1)
+  me:bool = compare.eq(my_cell,cell)
+  partner:bool = compare.eq(their_cell,other)
+  target:bool = compare.eq(their_queue,foreign)
+  inputs:bool = bool.and(format,known)
+  source:bool = bool.and(inputs,me)
+  destinations:bool = bool.and(partner,target)
+  admitted:bool = bool.and(source,destinations)
+  branch admitted inspect(cell,local,bytes,slot,foreign,other,zero) fail()
+block inspect(log:u64,self:u64,span:u64,job:u64,peer:u64,from:u64,z:u64)
+  waiting:u64 = const() {"value":33554689}
+  ready:u64 = const() {"value":33554688}
+  word:u64 = const() {"value":8}
+  twice:u64 = const() {"value":16}
+  my_arrival:u64 = int.add.wrap(log,word)
+  remote_arrival:u64 = int.add.wrap(from,word)
+  my_done:u64 = int.add.wrap(log,twice)
+  remote_done:u64 = int.add.wrap(from,twice)
+  current:u64 = x86.atomic.cmpxchg64(self,z,z)
+  held:bool = compare.eq(current,waiting)
+  branch held join(my_arrival,remote_arrival,my_done,remote_done,self,peer,job,span,waiting,ready,z) fail()
+block join(p:u64,q:u64,m:u64,n:u64,home:u64,away:u64,id:u64,len:u64,asleep:u64,live:u64,nil:u64)
+  prior:u64 = x86.atomic.cmpxchg64(p,nil,home)
+  won:bool = compare.eq(prior,nil)
+  branch won wait_turn(q,m,n,home,away,id,len,asleep,live,nil) fail()
+block wait_turn(receipt:u64,ack:u64,done:u64,us:u64,them:u64,task1:u64,size:u64,expected:u64,next:u64,empty:u64)
+  arrived:u64 = call(receipt,them) {"function":"f21"}
+  before:u64 = x86.atomic.cmpxchg64(them,empty,empty)
+  witnessed:bool = compare.eq(arrived,task1)
+  blocked:bool = compare.eq(before,expected)
+  both:bool = bool.and(witnessed,blocked)
+  branch both signal(ack,done,us,them,task1,size,next,empty) fail()
+block signal(output:u64,input:u64,original:u64,dest:u64,task_a:u64,count:u64,runnable:u64,blank:u64)
+  woke:u64 = call(dest,count,task_a,task_a) {"function":"f1"}
+  word_after:u64 = x86.atomic.cmpxchg64(dest,blank,blank)
+  applied:bool = compare.eq(woke,task_a)
+  unblocked:bool = compare.eq(word_after,runnable)
+  completed:bool = bool.and(applied,unblocked)
+  branch completed publish(output,input,original,dest,task_a,blank) fail()
+block publish(there:u64,here:u64,self_queue:u64,dest_queue:u64,unit:u64,reset:u64)
+  previous:u64 = x86.atomic.cmpxchg64(there,reset,dest_queue)
+  exact:bool = compare.eq(previous,reset)
+  branch exact confirm(here,self_queue,unit) fail()
+block confirm(r:u64,requested:u64,yes:u64)
+  seen:u64 = call(r,requested) {"function":"f21"}
+  success:bool = compare.eq(seen,yes)
+  branch success ok(yes) fail()
+block ok(result:u64)
+  ret(result)
+block fail()
+  refused:u64 = const() {"value":0}
+  ret(refused)
+end
+fn f21(address:u64,want:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(address:u64,want:u64)
+  maximum:u64 = const() {"value":100000000}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  jump wait(address,want,maximum,zero,one)
+block wait(pointer:u64,value:u64,left:u64,z:u64,i:u64)
+  previous:u64 = x86.atomic.cmpxchg64(pointer,z,z)
+  unset:bool = compare.eq(previous,z)
+  remaining:u64 = int.sub.wrap(left,i)
+  room:bool = compare.ne(remaining,z)
+  again:bool = bool.and(unset,room)
+  branch again wait(pointer,value,remaining,z,i) finish(previous,value,z,i)
+block finish(actual:u64,expected:u64,no:u64,yes:u64)
+  equal:bool = compare.eq(actual,expected)
+  answer:u64 = select(equal,yes,no)
+  ret(answer)
+end
