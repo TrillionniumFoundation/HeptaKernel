@@ -160,6 +160,31 @@ print(json.dumps(dict(template=str(template), receipt=sources[str(template)],
         for relative, row in sources.items():
             self.assertEqual((baseline / relative).read_bytes(), Path(row['path']).read_bytes(), relative)
 
+    def test_original_make_fixture_is_the_only_remapped_producer_input(self):
+        closure = subject.read_json(subject.CLOSURE)['files']
+        self.assertEqual(subject.FROZEN_SOURCE_FIXTURES, {
+            'tools/disk_init_runtime.mk': 'tests/fixtures/disk_init_wait4_nochild_original_runtime.mk'})
+        for name, expected in closure.items():
+            path = subject.frozen_source_path(name)
+            self.assertEqual(path, ROOT / subject.FROZEN_SOURCE_FIXTURES.get(name, name))
+            observed = subject.identity(path)
+            self.assertEqual({key: observed[key] for key in ('bytes', 'sha256')}, expected, name)
+        for escaped in ('../tools/disk_init_runtime.mk', '/tools/disk_init_runtime.mk'):
+            with self.assertRaisesRegex(ValueError, 'source path escaped'):
+                subject.frozen_source_path(escaped)
+
+    def test_changed_original_make_fixture_is_refused_before_any_copy(self):
+        source_root = self.root / 'source'
+        subject.frozen_baseline(source_root)
+        fixture = source_root / subject.FROZEN_SOURCE_FIXTURES['tools/disk_init_runtime.mk']
+        fixture.parent.mkdir(parents=True, exist_ok=True)
+        fixture.write_bytes((source_root / 'tools/disk_init_runtime.mk').read_bytes() + b'\nchanged fixture\n')
+        target = self.root / 'rejected-baseline'
+        with patch.object(subject, 'ROOT', source_root), \
+                self.assertRaisesRegex(ValueError, 'Baseline source changed: tools/disk_init_runtime.mk'):
+            subject.frozen_baseline(target)
+        self.assertFalse(target.exists())
+
     def test_changed_guest_fixture_is_rejected_before_materialization(self):
         baseline = self.root / 'baseline'; baseline.mkdir()
         source_root = self.root / 'source'

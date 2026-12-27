@@ -17,6 +17,7 @@ import author_disk_init_wait4_nochild_runtime as author
 import author_disk_init_wait4_nochild_guest as guest_author
 import disk_init_wait4_nochild_guest_oracle as guest_oracle
 import build_disk_init_wait4_nochild_runtime as image_owner
+import run_disk_init_wait4_nochild_ci as ci
 
 
 def function(source,name):
@@ -88,14 +89,14 @@ class IntegrationSources(unittest.TestCase):
         raw=image_owner.CLOSURE.read_bytes();self.assertEqual(hashlib.sha256(raw).hexdigest(),image_owner.CLOSURE_SHA)
         closure=json.loads(raw);self.assertEqual(closure['source_count'],554)
         for name,row in closure['files'].items():
-            payload=(ROOT/name).read_bytes()
+            payload=ci.frozen_source_path(name).read_bytes()
             self.assertEqual((len(payload),hashlib.sha256(payload).hexdigest()),(row['bytes'],row['sha256']),name)
         # A changed production caller is rejected before any original module
         # import. No original or candidate source is edited by this control.
         first=next(iter(closure['files']))
         with tempfile.TemporaryDirectory(prefix='wait4-closed-source-') as directory:
             root=Path(directory);target=root/first;target.parent.mkdir(parents=True)
-            target.write_bytes((ROOT/first).read_bytes()+b'\nchanged future source\n')
+            target.write_bytes(ci.frozen_source_path(first).read_bytes()+b'\nchanged future source\n')
             with self.assertRaisesRegex(ValueError,'Original source cohort changed'):
                 image_owner.configure(root)
 

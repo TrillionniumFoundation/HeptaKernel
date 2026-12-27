@@ -362,6 +362,40 @@ def artifact_manifest(output):
             if path.is_file() and path!=output/'report.json' and path!=output/'progress.json'}
 
 
+def compare_saved_observation(case,observed,saved,source_directory,review_directory):
+    """Bind the three original derived scratch outputs at their new paths.
+
+    Original observers write these files into the supplied review directory.
+    Their complete bytes and all other observation fields must remain equal;
+    this does not rewrite either original reports or the replayed observation.
+    """
+    names={'test_disk_init_owned_iovec_runtime':'expected-iovec-scratch.bin',
+           'test_disk_init_owned_piov_runtime':'expected-piov-scratch.bin',
+           'test_disk_init_owned_piov2_runtime':'expected-piov2-scratch.bin'}
+    comparable=dict(observed);bindings=[];filename=names.get(case.get('module'))
+    if filename is not None:
+        source_directory,review_directory=Path(source_directory),Path(review_directory)
+        require(source_directory.resolve()==source_directory and review_directory.resolve()==review_directory and
+                not source_directory.is_relative_to(review_directory) and
+                not review_directory.is_relative_to(source_directory),'Derived output directories overlap or escape')
+        key='expected_vector_scratch';original=saved.get(key);replayed=observed.get(key)
+        require(type(original) is dict and type(replayed) is dict and
+                set(original)==set(replayed)=={'path','bytes','sha256'},'Derived scratch receipt differs')
+        require(original['path']==str(source_directory/filename) and
+                replayed['path']==str(review_directory/filename),'Derived scratch path differs from the original observer')
+        first=image_owner.read_receipt(original);second=image_owner.read_receipt(replayed)
+        require(first==second,'Complete replayed vector scratch bytes differ')
+        for document,receipt in ((saved,original),(observed,replayed)):
+            size=document.get('complete_vector_scratch_bytes_compared')
+            require(type(size) is int and type(receipt['bytes']) is int and
+                    size==receipt['bytes']==len(first)>0,'Complete derived scratch byte count differs')
+        comparable[key]=dict(original)
+        bindings.append(dict(field=key,filename=filename,original=dict(original),replayed=dict(replayed),
+                             complete_bytes_compared=len(first),original_artifact_unchanged=True))
+    same(comparable,saved,'Saved full original guest observation differs: '+case['name'])
+    return bindings
+
+
 def run(args):
     output=args.output.resolve()
     observer=(getattr(args,'observer_repository',None) or
@@ -557,7 +591,8 @@ def verify_saved(path,review_output):
             else:
                 observed=modules[case['module']].observe(directory,built,fixture,machine,module);count=0
             canonical=json.loads(json.dumps(observed,sort_keys=True))
-            same(canonical,row['observations'],'Saved full original guest observation differs: '+case['name'])
+            derived_outputs=compare_saved_observation(case,canonical,row['observations'],
+                                                      source_directory,directory)
             binding=launch_binding(row,built,qemu);same(binding,saved['launch_binding'],'Actual QEMU transport differs')
             require(saved['actual_syscalls']==observed['actual_syscalls'] and
                     saved['completed_returns']==observed['completed_returns'] and saved['actual_wait4_syscalls']==count,
@@ -567,6 +602,7 @@ def verify_saved(path,review_output):
             syscalls+=observed['actual_syscalls'];returns+=observed['completed_returns'];wait4_calls+=count
             result['results'].append(dict(case=case['name'],status='REPLAY_PASS',actual_syscalls=observed['actual_syscalls'],
                 completed_returns=observed['completed_returns'],actual_wait4_syscalls=count,complete_original_observer_reexecuted=True))
+            result['results'][-1]['derived_output_bindings']=derived_outputs
             image_owner.write_json(review_output/'report.json',result)
         for field,value in dict(guest_cases_started=41,guest_boots_started=41,guest_boots_completed=41,
                 actual_qemu_runs_completed=41,new_wait4_guest_boots=7,retained_regression_guest_boots=34,

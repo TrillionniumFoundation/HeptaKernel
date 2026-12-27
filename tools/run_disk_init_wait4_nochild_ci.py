@@ -30,6 +30,12 @@ SCHEMA = 'heptakernel.disk-init-wait4-nochild-cold-ci.v1'
 CLOSURE = ROOT / 'compatibility/disk-init-wait4-nochild-default101-source-closure.json'
 CLOSURE_SHA = 'aa96c6aa3f498bd7c658261ca3160e4ad5f33e49464332169f930eea6fcc2fc6'
 FROZEN_COMPILER_PROFILES = ('views', 'subviews', 'disjoint')
+# The current Make entrypoint can evolve independently of the exact original
+# runtime101 producer domain. This byte-identical retained input is still
+# checked against that unchanged 554-file closure, never a replacement pin.
+FROZEN_SOURCE_FIXTURES = {
+    'tools/disk_init_runtime.mk': 'tests/fixtures/disk_init_wait4_nochild_original_runtime.mk',
+}
 # The original observer resolves this stimulus relative to the frozen root.
 # It is an input to guest program authorship, not one of runtime101's 554
 # producer inputs. Keep that domain and its closure digest unchanged.
@@ -46,10 +52,18 @@ SOURCE_CHECKS = (
     'tests/test_disk_init_wait4_nochild_integration_sources.py',
     'tests/test_disk_init_wait4_nochild_guest_journal.py',
     'tests/test_disk_init_wait4_nochild_guest_sources.py',
+    'tests/test_disk_init_wait4_nochild_guest_readback.py',
     'tests/test_disk_init_wait4_nochild_routing.py',
     'tests/test_disk_init_wait4_nochild_tool_environment.py',
     'tests/test_disk_init_wait4_nochild_tool_qualification.py',
 )
+
+
+def frozen_source_path(name):
+    relative = Path(name)
+    require(not relative.is_absolute() and '..' not in relative.parts and relative.as_posix() == name,
+            'Baseline source path escaped')
+    return ROOT / FROZEN_SOURCE_FIXTURES.get(name, name)
 
 
 def frozen_baseline(destination):
@@ -59,10 +73,7 @@ def frozen_baseline(destination):
     require(closure['source_count'] == len(closure['files']) == 554, 'Baseline source count differs')
     records = {}
     for name, row in closure['files'].items():
-        relative = Path(name)
-        require(not relative.is_absolute() and '..' not in relative.parts and relative.as_posix() == name,
-                'Baseline source path escaped')
-        current = identity(ROOT / name)
+        current = identity(frozen_source_path(name))
         require({key: current[key] for key in ('bytes', 'sha256')} == row, 'Baseline source changed: ' + name)
         records[name] = current
     destination.mkdir(parents=True, exist_ok=False)
@@ -239,6 +250,7 @@ def run(args):
             ROOT / 'tests/disk_init_wait4_nochild_guest_sources.py',
             ROOT / 'tests/disk_init_wait4_owned_caller_support.py',
             ROOT / 'tools/run_disk_init_wait4_owned_callers.py',
+            *(ROOT / name for name in FROZEN_SOURCE_FIXTURES.values()),
             *(ROOT / name for name in GUEST_FIXTURES),
             *(ROOT / name for name in SOURCE_CHECKS),
             *(ROOT / 'compatibility' / name for name in common.LOCKS.values())}

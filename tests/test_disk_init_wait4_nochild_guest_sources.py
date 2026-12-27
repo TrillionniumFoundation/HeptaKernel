@@ -11,6 +11,8 @@ import tempfile
 import unittest
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'tools'))
+import run_disk_init_wait4_nochild_ci as ci
 
 
 def identity(path):
@@ -26,7 +28,7 @@ class OriginalGuestSourceDomains(unittest.TestCase):
         closure=json.loads((ROOT/'compatibility/disk-init-wait4-nochild-default101-source-closure.json').read_bytes())
         self.before={}
         for name,row in closure['files'].items():
-            raw=(ROOT/name).read_bytes();target=self.baseline/name;target.parent.mkdir(parents=True,exist_ok=True)
+            raw=ci.frozen_source_path(name).read_bytes();target=self.baseline/name;target.parent.mkdir(parents=True,exist_ok=True)
             target.write_bytes(raw);self.before[name]=identity(target)
             self.assertEqual((len(raw),hashlib.sha256(raw).hexdigest()),(row['bytes'],row['sha256']))
         # This is the separately pinned earlier repair, and does not add a
