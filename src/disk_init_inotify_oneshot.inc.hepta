@@ -1,0 +1,20 @@
+  allowed:u64 = const() {"value":3003121699}
+
+  one_shot:u64 = const() {"value":2147483648}
+  once:u64 = bit.and(pm,one_shot)
+  effective:u64 = bit.or(pe,once)
+  branch file kind(pc,ps,pm,pw,pa,pv,effective,inode) done(inode)
+
+  shot:u64 = const() {"value":2147483648}
+  flag:u64 = bit.and(shot,mask)
+  once:bool = compare.eq(shot,flag)
+  branch send publish(vc,vs,vm,wd,ve,mask_at,once) ignore()
+block publish(pc:mutbuf,ps:usize,pm:usize,pw:u64,pe:u64,pa:usize,po:bool)
+  pushed:u64 = call(pc,ps,pm,pw,pe) {"function":"watch_append"}
+  branch po retire(pc,ps,pm,pw,pa) ignore()
+block retire(rc:mutbuf,rs:usize,rm:usize,rw:u64,ra:usize)
+  clear:u64 = const() {"value":0}
+  ignored:u64 = const() {"value":32768}
+  removed:u32 = call(rc,ra,clear) {"function":"uc_frame_write_word"}
+  closed:u64 = call(rc,rs,rm,rw,ignored) {"function":"watch_append"}
+  ret(closed)
