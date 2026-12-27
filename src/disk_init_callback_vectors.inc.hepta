@@ -1,0 +1,35 @@
+fn boot_record_vectors(symbols:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(symbols:readbuf)
+  callback_at:usize = const() {"value":72}
+  callback:u64 = call(symbols,callback_at) {"function":"boot_record_load"}
+  user_irq_at:usize = const() {"value":128}
+  user_irq:u64 = call(symbols,user_irq_at) {"function":"boot_record_load"}
+  first:usize = const() {"value":136}
+  timer_at:usize = const() {"value":104}
+  timer:u64 = call(symbols,timer_at) {"function":"boot_record_load"}
+  first_irq:bool = compare.lt(user_irq,timer)
+  timer_first:bool = compare.lt(timer,callback)
+  order:bool = bool.and(first_irq,timer_first)
+  text:u64 = const() {"value":1048576}
+  branch order loop(symbols,first,text,user_irq) invalid()
+block loop(links:readbuf,slot:usize,previous:u64,limit:u64)
+  bytes:usize = const() {"value":2184}
+  more:bool = compare.lt(slot,bytes)
+  branch more verify(links,slot,previous,limit) done()
+block verify(entries:readbuf,at:usize,low:u64,high:u64)
+  value:u64 = call(entries,at) {"function":"boot_record_load"}
+  after:bool = compare.lt(low,value)
+  before:bool = compare.lt(value,high)
+  valid:bool = bool.and(after,before)
+  width:usize = const() {"value":8}
+  next:usize = int.add.checked(at,width)
+  branch valid loop(entries,next,value,high) invalid()
+block invalid()
+  a:u64 = const() {"value":0}
+  refused:bool = compare.lt(a,a)
+  ret(refused)
+block done()
+  b:u64 = const() {"value":0}
+  accepted:bool = compare.eq(b,b)
+  ret(accepted)
+end
