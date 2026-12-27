@@ -177,6 +177,32 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             bind_transport(self.image, changed, self.base, True, **self.flags)
 
+        def test_kernel_link(self):
+            import disk_init_kernel_link as native_link
+            report = guest.strict_json((args.build / "report.json").read_bytes())
+            native_link.verify(args.build, report)
+            if "kernel_link" not in report:
+                return
+            for key in ("kernel_link", "constructor_link", "boot_finalize"):
+                changed = deepcopy(report)
+                del changed[key]
+                with self.subTest(field=key), self.assertRaises(ValueError):
+                    native_link.verify(args.build, changed)
+            for key in report["kernel_link"]:
+                changed = deepcopy(report)
+                changed["kernel_link"][key] = None
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    native_link.verify(args.build, changed)
+            for name in ("/runtime.o", "../runtime.o", "runtime.o", "trapbank.o"):
+                changed = deepcopy(report)
+                changed["kernel_link"]["names"][3] = name
+                with self.subTest(name=name), self.assertRaises(ValueError):
+                    native_link.verify(args.build, changed)
+            changed = deepcopy(report)
+            changed["kernel_link"]["names"][3:5] = reversed(changed["kernel_link"]["names"][3:5])
+            with self.assertRaises(ValueError):
+                native_link.verify(args.build, changed)
+
         def test_boot_finalize(self):
             import disk_init_boot_finalize as finalize
             report = guest.strict_json((args.build / "report.json").read_bytes())
