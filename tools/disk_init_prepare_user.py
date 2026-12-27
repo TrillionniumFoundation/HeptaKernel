@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import struct
 
+import disk_init_native_callback as native_callback
 from disk_init_boot_observe import ROOT, digest, require, run
 import check_disk_init_fault_stack as binding
 import disk_init_anon_stack as anon
@@ -96,7 +97,7 @@ def bind(image, s, *, entrycall=False):
             s["gdt"] == 0x400000, "prepare-user roots changed")
     removed = ("syscall_start_call_", "timer_activate_call_", "boot_observe_handoff_", "syscall_start_guard_return")
     require(not any(name.startswith(removed) for name in (*s, *image["symbols"])), "duplicate launch path")
-    for i, (name, target) in enumerate(zip(SLOTS, TARGETS, strict=True)):
+    for i, (name, target) in enumerate(zip(SLOTS, native_callback.names(s, TARGETS), strict=True)):
         slot = image["symbols"][name]
         addr = s["runtime_state"] + 744 + 8 * i
         require(s[name] == slot["value"] == addr and slot["section"] == image["sections"][".data"]["index"]

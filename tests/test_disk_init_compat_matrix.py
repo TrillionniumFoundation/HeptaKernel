@@ -393,6 +393,15 @@ def verify(build):
         info = link["callback_frame"]
         objects.insert(-1, image / "callback-frame.o")
         framevector = "vector_words" in info
+        if "assembly_jumps" in info:
+            import disk_init_native_callback as native_cb
+            transfer_info = link["callback_transfer"]
+            require(info["assembly_jumps"] == 0 and "resident_words" in info
+                    and native_cb.direct(boot_symbols) and "callback_transfer_site" not in boot_symbols
+                    and transfer_info["return_address_bytes"] == 8
+                    and transfer_info["address"] == boot_symbols["native_syscall_capture"] + 0x176
+                    and transfer_info["target"] == boot_symbols[delivery.contract.SYMBOL],
+                    "direct callback admission")
         captureview = "resident_words" in info
         if captureview:
             require(direct_traps and frametail and info["resident_words"] == 5

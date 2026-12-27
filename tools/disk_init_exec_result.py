@@ -4,6 +4,7 @@ from hashlib import sha256
 import json
 import struct
 
+import disk_init_native_callback as native_callback
 from disk_init_boot_observe import ROOT, digest, require, run
 from disk_init_memory_paging import CORE, PROFILE, check_compiler
 import build_hia_linux_vfs_dispatch as admission
@@ -91,7 +92,7 @@ def bind_roots(s, *, imported=False):
             s["elf_file"] + 65536 <= s["__kernel_end"], "exec roots differ")
     start = s["exec_result_arguments_site"]
     predecessor = "import_exec_arguments_site" if imported else "import_guard_return"
-    require(start == s[predecessor] and s["boot_flow_end"] == s["syscall_callback"] and
+    require(start == s[predecessor] and s["boot_flow_end"] == s["trap_0" if native_callback.direct(s) else "syscall_callback"] and
             all(k not in s for k in ("exec_start_refusal", "exec_start_call_site", "boot_observe_refusal_call")),
             "old exec refusal retained")
 

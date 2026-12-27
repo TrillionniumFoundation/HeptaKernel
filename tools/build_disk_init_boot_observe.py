@@ -120,16 +120,18 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
                    pipeline=False, bootflow=False, faultcall=False, ingress=False, bootstrap=False, boot_records=False,
                    early_records=False, boot_arguments=False, trap_stubs=False, bootvector=False, framevector=False, stopvector=False,
                    framepair=False, direct_frame=False, bootpair=False, haltframe=False, haltstop=False, boottail=False, frametail=False, faultgate=False,
-                   direct_traps=False, captureview=False):
+                   direct_traps=False, captureview=False, native_callback=False):
     import faultcall_contract as stop_contract
     import framecall_contract as frame_contract
+    require(native_callback == frame_contract.native_callback.direct(s) and (not native_callback or captureview),
+            "native callback profile differs")
     require(captureview == frame_contract.resident(s) and (not captureview or direct_traps),
             "resident callback profile differs")
     require(direct_traps == stop_contract.direct(s) and (not direct_traps or faultgate),
             "direct trap profile differs")
     require(faultgate == stop_contract.gated(s) and
             (not faultgate or (frametail and haltstop and trap_stubs)), "IST1 profile differs")
-    require(frametail == ("callback_transfer_site" in s) and (not frametail or (boottail and haltframe)),
+    require(frametail == frame_contract.transferred(s) and (not frametail or (boottail and haltframe)),
             "callback transfer profile differs")
     require(boottail == ("boot_transfer_site" in s) and (not boottail or (bootpair and haltstop)),
             "boot transfer profile differs")
@@ -329,7 +331,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
           snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, compact_fetch=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False,
-          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None, frametail_compiler=None, faultgate_compiler=None, direct_traps=False, captureview_compiler=None):
+          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None, frametail_compiler=None, faultgate_compiler=None, direct_traps=False, captureview_compiler=None, native_callback=False):
     require(file_ops_compiler is not None or file_profile == "mknod", "missing split provider")
     require(file_ops_compiler is None or usercopy == "signal-wait", "file operations require signal-wait")
     require(type(trap_stubs) is bool and (not trap_stubs or boot_records), "--trap-stubs requires --boot-records")
@@ -343,6 +345,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     framecall = framecall_compiler is not None
     ingress = ingress_compiler is not None
     captureview = captureview_compiler is not None
+    require(type(native_callback) is bool and (not native_callback or captureview),
+            "--native-callback requires --captureview-compiler")
     require(not captureview or (frametail_compiler is None and direct_traps),
             "--captureview-compiler replaces --frametail-compiler and requires --direct-traps")
     frametail = captureview or frametail_compiler is not None
@@ -694,6 +698,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                                     caller = stubs.compose(caller)
                                     if captureview:
                                         caller = frame_transfer.resident(caller)
+                                        if native_callback:
+                                            import disk_init_native_callback as capture_transport
+                                            caller = capture_transport.compose(caller)
     source.write_text(caller)
     if frame_bridge is not None:
         require(objects[26].name == "026-frame-bridge.o", "frame bridge index differs")
@@ -830,7 +837,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         bind_transport(parsed, symbols, base, observe, coordinated, activation, resources,
                        resource_phase, timer_handoff, descriptor, snapshot, anon_stack, capture_admit, exec_result,
                        stop_outcome, anon_context, loader_context, timer_roots, pages_loader, snapcall, import_exec,
-                       import_request, launch, fault_capture, callback_exit, framecall, frame_observe, prepared, descriptor_admit, entrycall, imagecall, earlycall, pipeline, bootflow, faultcall, ingress, bootstrap, boot_records, early_records, boot_arguments, trap_stubs, bootvector, framevector, stopvector, framepair, direct_frame, bootpair, haltframe, haltstop, boottail, frametail, faultgate, direct_traps, captureview)
+                       import_request, launch, fault_capture, callback_exit, framecall, frame_observe, prepared, descriptor_admit, entrycall, imagecall, earlycall, pipeline, bootflow, faultcall, ingress, bootstrap, boot_records, early_records, boot_arguments, trap_stubs, bootvector, framevector, stopvector, framepair, direct_frame, bootpair, haltframe, haltstop, boottail, frametail, faultgate, direct_traps, captureview, native_callback)
     if timer_handoff:
         if launch:
             timer_info = setup.metadata(objects, pinned, images, symbols, timer_object)
@@ -1130,9 +1137,15 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                    {"bytes_including_call": functions[delivery.contract.SYMBOL] + 8}))
         if frametail:
             require(not any(row.strip().startswith("call ") for row in caller.splitlines()) and
-                    caller.count("    jmp " + delivery.contract.SYMBOL + "\n") == 1 and
+                    caller.count("    jmp " + delivery.contract.SYMBOL + "\n") == int(not native_callback) and
                     proofs["callback"]["dispatch_call_return_bytes"] == 0, "callback transfer inventory differs")
             report["callback_transfer"] = proofs["callback"]["dispatch_transport"]
+            if native_callback:
+                require(report["callback_transfer"]["return_address_bytes"] == 8 and
+                        report["callback_transfer"]["address"] == symbols["native_syscall_capture"] + 0x176 and
+                        report["callback_transfer"]["target"] == symbols[delivery.contract.SYMBOL] and
+                        symbols["boot_flow_end"] == symbols["trap_0"], "incorrect direct capture call")
+                report["callback_frame"]["assembly_jumps"] = 0
         if frame_observe:
             report["callback_frame"]["observer_sha256"] = pinned[89]
         if framevector:
@@ -1451,6 +1464,7 @@ if __name__ == "__main__":
     parser.add_argument("--boot-records", action="store_true", help="resolve HIA-generated boot records at link time")
     parser.add_argument("--bootstrap-compiler", type=Path, help="generate initialized boot page tables using HIA")
     parser.add_argument("--direct-frame", action="store_true", help="verify and omit redundant callback saves")
+    parser.add_argument("--native-callback", action="store_true", help="point capture directly at the HIA frame owner")
     parser.add_argument("--captureview-compiler", type=Path, help="compile fixed callback views and the diagnostic stop arguments")
     parser.add_argument("--frametail-compiler", type=Path, help="reuse the callback return word and transfer refusals in HIA")
     parser.add_argument("--haltframe-compiler", type=Path, help="terminate action 16 inside the direct HIA frame")
@@ -1507,7 +1521,7 @@ if __name__ == "__main__":
                            boottail_compiler=args.boottail_compiler,
                            bootpair_compiler=args.bootpair_compiler,
                            framepair_compiler=args.framepair_compiler, direct_frame=args.direct_frame,
-                           frametail_compiler=args.frametail_compiler, captureview_compiler=args.captureview_compiler,
+                           frametail_compiler=args.frametail_compiler, captureview_compiler=args.captureview_compiler, native_callback=args.native_callback,
                            haltframe_compiler=args.haltframe_compiler,
                            bootstrap_compiler=args.bootstrap_compiler, boot_records=args.boot_records,
                            boot_arguments=args.boot_arguments, trap_stubs=args.trap_stubs,

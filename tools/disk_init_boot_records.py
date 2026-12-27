@@ -5,6 +5,7 @@ from hashlib import sha256
 from pathlib import Path
 import struct
 
+import disk_init_native_callback as native_callback
 from disk_init_boot_observe import ROOT, digest, require, run
 import disk_init_boot_tables as tables
 
@@ -23,7 +24,7 @@ SPAN_SHA = ("64cc730acb3bfcf6e69621e584edd9e7ea0738df1bd38094dbc6919cc4dbfa2f",
 
 
 def source_paths():
-    return {Path(__file__).resolve(), SOURCE}
+    return native_callback.source_paths() | {Path(__file__).resolve(), SOURCE}
 
 
 def compose(assembly):
@@ -75,8 +76,9 @@ def compile_owner(output, compiler):
 
 
 def layout(s):
-    require(all(name in s for name in NAMES + VECTORS), "missing record link")
-    return struct.pack("<273Q", *(s[k] for k in NAMES + VECTORS))
+    names = native_callback.names(s, NAMES)
+    require(all(name in s for name in names + VECTORS), "missing record link")
+    return struct.pack("<273Q", *(s[k] for k in names + VECTORS))
 
 
 def expected(s):
@@ -92,14 +94,15 @@ def expected(s):
     addresses = [s[name] for name in VECTORS]
     addresses[32] = s["native_disk_init_irq_user"]
     vectors = struct.pack("<256Q", *addresses)
-    context = struct.pack("<11Q", s["idt_ptr"], 2, k, end, s["syscall_callback"], s["syscall_stack"],
+    context = struct.pack("<11Q", s["idt_ptr"], 2, k, end, s[native_callback.name(s)], s["syscall_stack"],
                           s["syscall_top"], s["user_context"], 0, s["native_disk_init_timer_irq"], s["irq_state"])
     return header + gdt + pointers + descriptor + vectors + context + struct.pack("<4Q", 0, 0, k, end)
 
 
 def materialize(output, compiler, preliminary):
-    fn = compile_owner(output, compiler)
     symbols = {k: row["value"] for k, row in preliminary["symbols"].items()}
+    fn = (native_callback.compile_owner(output, compiler, native_callback.RECORDS)
+          if native_callback.direct(symbols) else compile_owner(output, compiler))
     links = layout(symbols)
     source = C.create_string_buffer(links, len(links))
     for poison in (0x55, 0xaa):
@@ -113,10 +116,12 @@ def materialize(output, compiler, preliminary):
 def metadata(output, symbols):
     data = (output / "boot-records.bin").read_bytes()
     links = (output / "boot-record-links.bin").read_bytes()
+    source_hash, object_hash = (native_callback.verify(output, native_callback.RECORDS)
+                                if native_callback.direct(symbols) else (SOURCE_SHA, OBJECT))
     require(data == expected(symbols) and links == layout(symbols) and
-            digest(output / "boot-records.o") == OBJECT and digest(SOURCE) == SOURCE_SHA,
+            digest(output / "boot-records.o") == object_hash and digest(SOURCE) == SOURCE_SHA,
             "record generator or final link differs")
-    return dict(source_sha256=SOURCE_SHA, compiler_sha256=tables.COMPILER, object_sha256=OBJECT,
+    return dict(source_sha256=source_hash, compiler_sha256=tables.COMPILER, object_sha256=object_hash,
                 data_sha256=sha256(data).hexdigest(), links_sha256=sha256(links).hexdigest(),
                 records_bytes=EXTENT, vectors=256, irq_vector=32, native_build_time_generation=True,
                 idtr_address_linked="descriptor_idtr_address" in symbols, guest_generator_linked=False)
@@ -127,9 +132,9 @@ def bind(image, s):
     wanted = expected(s)
     require(image["sections"][".multiboot"]["address"] == s["__kernel_start"] == 0x100000 and
             image["sections"][".multiboot"]["data"] == wanted[:12], "Multiboot header differs")
-    for name in NAMES + VECTORS:
+    for name in native_callback.names(s, NAMES) + VECTORS:
         require(image["symbols"][name]["value"] == s[name], "record link differs")
-    for name in VECTORS + ("native_disk_init_timer_irq", "native_disk_init_irq_user", "syscall_callback"):
+    for name in VECTORS + ("native_disk_init_timer_irq", "native_disk_init_irq_user", native_callback.name(s)):
         require(image["symbols"][name]["section"] == image["sections"][".text"]["index"],
                 "non-text boot vector")
     fields = [(".data", "gdt", 12, 72), (".rodata", "gdt_ptr", 84, 10),

@@ -117,7 +117,9 @@ def observe(build, board, wrapper):
     require(stop["request"]["execute"] == "stop" and status["request"]["execute"] == "query-status"
             and status["response"]["status"] == "paused" and
             all(r["paused_epoch"] == 2 for r in [status, cpu, *data]), "not stopped")
-    if "callback_halt_site" in names or "callback_transfer_site" in names:
+    if ("callback_halt_site" in names or "callback_transfer_site" in names
+            or ("trap_direct_end" in names and "native_disk_init_callback_frame" in names
+                and "syscall_callback" not in names)):
         import framecall_contract as contract
         require("process_halt" not in names, "ambiguous terminal path")
         # The HIA terminal starts with CLI followed by HLT.

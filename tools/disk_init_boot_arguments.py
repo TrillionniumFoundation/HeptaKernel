@@ -5,6 +5,7 @@ from hashlib import sha256
 from pathlib import Path
 import struct
 
+import disk_init_native_callback as native_callback
 from disk_init_boot_observe import ROOT, digest, require, run
 import disk_init_boot_records as records
 import disk_init_import_exec as importer
@@ -27,7 +28,7 @@ TEMPLATE = "5bd1628d8d1f57d6924b0d5a9b7b7d9cfb257b04a3b4cfeef3b3b30598b45d66"
 
 
 def source_paths():
-    return {Path(__file__).resolve(), PART, records.SOURCE, importer.REQUEST}
+    return native_callback.source_paths() | {Path(__file__).resolve(), PART, records.SOURCE, importer.REQUEST}
 
 
 def source():
@@ -59,7 +60,7 @@ def compile_owner(output, compiler):
 
 
 def layout(s):
-    return struct.pack("<11Q", *(s[k] for k in NAMES))
+    return struct.pack("<11Q", *(s[k] for k in native_callback.names(s, NAMES)))
 
 
 def expected(s):
@@ -67,12 +68,13 @@ def expected(s):
     lanes = (0, request, end, 0x5df000 - end, s["gdt"], s["boot_stack"] - s["gdt"],
              s["user_context"], 67256, s["CTX"], 256, s["DISK"], s["DISK_BYTES"],
              s["USER_LOAD"], 20480, 0xc01000, 54521856)
-    return struct.pack("<19Q", *lanes, request, s["syscall_callback"], s["native_syscall_capture"]) + importer.request()
+    return struct.pack("<19Q", *lanes, request, s[native_callback.name(s)], s["native_syscall_capture"]) + importer.request()
 
 
 def materialize(output, compiler, preliminary):
-    fn = compile_owner(output, compiler)
     symbols = {key: record["value"] for key, record in preliminary["symbols"].items()}
+    fn = (native_callback.compile_owner(output, compiler, native_callback.ARGUMENTS)
+          if native_callback.direct(symbols) else compile_owner(output, compiler))
     links = layout(symbols)
     table = C.create_string_buffer(links, LINK_BYTES)
     for poison in (0x55, 0xaa):
@@ -86,12 +88,16 @@ def materialize(output, compiler, preliminary):
 def metadata(output, symbols):
     data = (output / "boot-arguments.bin").read_bytes()
     links = (output / "boot-argument-links.bin").read_bytes()
-    require(data == expected(symbols) and links == layout(symbols) and
-            digest(output / "boot-arguments.o") == OBJECT and
-            (output / "boot-arguments.hepta").read_bytes() == source(), "argument inputs or final link changed")
+    require(data == expected(symbols) and links == layout(symbols), "argument inputs or final link changed")
+    if native_callback.direct(symbols):
+        source_hash, object_hash = native_callback.verify(output, native_callback.ARGUMENTS)
+    else:
+        require(digest(output / "boot-arguments.o") == OBJECT and
+                (output / "boot-arguments.hepta").read_bytes() == source(), "boot argument provider changed")
+        source_hash, object_hash = SOURCE, OBJECT
     convention = (dict(register_words=1, stack_words=0, vector_words=16) if "bootvector_site" in symbols else
                   dict(register_words=6, stack_words=10))
-    return dict(source_sha256=SOURCE, object_sha256=OBJECT, compiler_sha256=records.tables.COMPILER,
+    return dict(source_sha256=source_hash, object_sha256=object_hash, compiler_sha256=records.tables.COMPILER,
                 links_sha256=sha256(links).hexdigest(), data_sha256=sha256(data).hexdigest(),
                 entry_pointers=3, import_bytes=107, guest_generator_linked=False, **convention)
 
@@ -153,7 +159,7 @@ def bind(image, s):
     require(SYMBOL not in image["symbols"] and MARKER in s and site in s and
             ("bootvector_site" in image["symbols"]) == vector and
             ("bootflow_copy_site" in s) == ("bootflow_copy_site" in image["symbols"]) == (not vector) and
-            all(image["symbols"][name]["value"] == s[name] for name in NAMES) and
+            all(image["symbols"][name]["value"] == s[name] for name in native_callback.names(s, NAMES)) and
             s[MARKER] == (s["import_request_end"] + 7) & ~7 and
             s["import_request"] == s["user_context_request"] + 80 and
             s["import_request_end"] == s["import_request"] + 107 and
@@ -161,7 +167,7 @@ def bind(image, s):
             image["symbols"][site]["value"] == s[site] and
             image["symbols"][site]["section"] == image["sections"][".text"]["index"],
             "argument or copy site changed")
-    for name in NAMES[-2:]:
+    for name in native_callback.names(s, NAMES[-2:]):
         require(image["symbols"][name]["section"] == image["sections"][".text"]["index"],
                 "argument pointer outside executable text")
     desired = expected(s)

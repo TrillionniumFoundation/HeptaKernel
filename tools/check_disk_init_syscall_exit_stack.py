@@ -20,6 +20,8 @@ if sys.flags.optimize or not __debug__:
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'tests')]
 import check_disk_init_boot_stack as stack
+import disk_init_native_callback as native_callback
+import framecall_contract as frame_contract
 import check_disk_init_fault_stack as image_binding
 import author_disk_init_syscall_start as syscall_start_author
 import disk_init_callback_dispatch_build_support as dispatch_component
@@ -288,7 +290,7 @@ def capture_entry(instructions,symbols):
         temporary_guard_bytes=c.maximum-captured,alignment_bytes=alignment,
         callback_call_return_bytes=8,callback_entry_debt=c.debt,
         maximum_before_callback=c.maximum,guards=c.guards,steps=c.steps,
-        target=symbols['syscall_callback'],target_from_bound_gs_descriptor=True,
+        target=symbols[native_callback.name(symbols)],target_from_bound_gs_descriptor=True,
         no_general_indirect_call_admission=True)
 
 
@@ -325,7 +327,7 @@ def bind_original_objects(images,rows,symbols):
                 import bootflow_contract as transport
                 tail=(row['object_sha256']==transport.TAIL_OBJECT and offset==0x15a1 and
                       info==((6<<32)|4) and set(exports)=={transport.SYMBOL})
-            if 'callback_transfer_site' in symbols:
+            if frame_contract.transferred(symbols):
                 import framecall_contract as frame
                 expected,site=((frame.CAPTURE_OBJECT,0xe2e) if frame.resident(symbols)
                                else (frame.TAIL_OBJECT,0xe2c))
@@ -426,7 +428,7 @@ def bind_physical(images,physical,*,frame_observe=False):
         require(all(end<=stack_row['address'] or stack_row['top']<=start for start,end in spans),
                 'entry/publication root aliases an active stack')
     request=struct.pack('<10Q',2,s['__kernel_start'],s['__kernel_end'],
-        s['syscall_callback'],s['syscall_stack'],s['syscall_top'],s['user_context'],0,
+        s[native_callback.name(s)],s['syscall_stack'],s['syscall_top'],s['user_context'],0,
         s['native_disk_init_timer_irq'],s['irq_state'])
     for image in images:
         require(image_binding.section_bytes(image,s['user_context_request'],80,section='.rodata')==request,
@@ -508,7 +510,7 @@ def bind_setup(images,s,*,launch_rows=None,prepared=False,entrycall=False):
         coordinator_export=SYSCALL_START_EXPORT,coordinator_source=identity(SYSCALL_START_SOURCE),
         coordinator_abi=identity(SYSCALL_START_ABI),coordinator_machine_argument_words=5,
         lstar=s[CAPTURE_EXPORT]+HIGH_ALIAS,kernel_gs_base=s['gs_descriptor'],
-        callback=s['syscall_callback'],kernel_stack_top=s['syscall_top'],
+        callback=s[native_callback.name(s)],kernel_stack_top=s['syscall_top'],
         fmask=292608,if_and_df_cleared_by_original_setup=True,
         unchanged_providers=['native_vfs_syscall_gs','native_syscall_setup'],
         original_provider_bodies_retained_by_hia=True,msr_setup_owned_by_hia=True,
@@ -701,7 +703,7 @@ def analyze_dispatch(analyzer,s,owners):
 
 def bind_callback(images,s,capture,instructions,expected_callback_kind,callback_kind='legacy',*,callback_exit=False,frame=False,frame_observe=False):
     expected_dispatch_kind=dispatch_kind(callback_kind)
-    if 'callback_transfer_site' in s:
+    if frame_contract.transferred(s):
         import disk_init_frame_transfer as transfer
         require(frame and frame_observe and callback_exit and expected_callback_kind==CALLBACK_KINDS[1]
                 and expected_dispatch_kind==DISPATCH_KINDS[1], 'invalid frame transfer context')
@@ -872,7 +874,7 @@ def bind_exit(images,s,expected_kind,*,nested_publication=None):
     require(not present or present==new_names, 'partial HIA exit publication symbols')
     kind=KINDS[1] if present else KINDS[0]
     require(kind==expected_kind, 'actual exit path differs from explicitly requested proof kind')
-    tail='callback_transfer_site' in s
+    tail=frame_contract.transferred(s)
     halt=tail or 'callback_halt_site' in s
     if halt:
         import framecall_contract as contract
@@ -910,7 +912,7 @@ def bind_exit(images,s,expected_kind,*,nested_publication=None):
     emit('repeat_halt',bytes.fromhex('eb fd'))
     if halt:
         require(base+len(code)==contract.halt_origin(s)+0x966 and
-                (s['callback_transfer_site']+5 if tail else s['callback_finish_return_end'])==s['trap_0'],
+                (s['boot_flow_end'] if native_callback.direct(s) else s['callback_transfer_site']+5 if tail else s['callback_finish_return_end'])==s['trap_0'],
                 'native callback halt boundary differs')
     else:
         require(base+len(code)==s['trap_0'], 'exit terminal has unbound bytes before trap stubs')
@@ -942,7 +944,7 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,c
         names.update(('launch_arguments_site','timer_fixed_roots','timer_handoff_arguments_site',
             'timer_handoff_call_site','timer_handoff_call_return','native_disk_init_timer_handoff',
             'native_disk_init_timer_start','timer_start_state','irq_state','irq_top','gdt','syscall_top',
-            'pmm_init_state','runtime_state','syscall_callback','fatal_status','boot_flow_end'))
+            'pmm_init_state','runtime_state',native_callback.name(s),'fatal_status','boot_flow_end'))
     else:
         names.update(('syscall_start_call_site','syscall_start_call_return','syscall_start_guard_return'))
     if 'boot_transfer_site' in s:
@@ -975,14 +977,15 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,c
                     names.add('callback_direct_site')
             if delivery.INGRESS_SITE in s:
                 names.update((delivery.INGRESS_SITE,delivery.INGRESS_RELEASE))
-    if 'callback_transfer_site' in s:
+    if frame_contract.transferred(s):
         import disk_init_frame_transfer as transport
         obsolete={'process_exit','process_halt'} | transport.REMOVED
         require(frame_observe and frame and 'boot_transfer_site' in s and
                 not obsolete & set(s) and all(not obsolete & set(image['symbols']) for image in images),
                 'terminal callback retained a call or epilogue')
         names-=obsolete
-        names.add('callback_transfer_site')
+        if not native_callback.direct(s):
+            names.add('callback_transfer_site')
         if not transport.frame.resident(s):
             names.add('callback_framevector_site')
         if transfer.contract.gated(s):
@@ -1076,7 +1079,7 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     objdump=Path(objdump_name).resolve()
     decoder_before=identity(objdump);python_before=identity(Path(sys.executable).resolve())
     section=images[0]['sections']['.text']
-    start=s['syscall_callback'];end=section['address']+section['size']
+    start=s['trap_0' if native_callback.direct(s) else 'syscall_callback'];end=section['address']+section['size']
     instructions=stack.decode(image_binding.section_bytes(images[0],start,end-start),start,objdump)
     capture=capture_entry(instructions,s)
     nested_publication=None
@@ -1097,7 +1100,7 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
         callback['observer_call']=dict(address=site,return_site=site+5,target=s[OBSERVER_EXPORT],
             target_name=OBSERVER_EXPORT,caller=delivery.contract.SYMBOL)
     exit_binding=bind_exit(images,s,expected_exit_kind,nested_publication=nested_publication)
-    tail='callback_transfer_site' in s
+    tail=frame_contract.transferred(s)
     debt=callback['derived_before_native_transfer_bytes' if tail else 'derived_before_native_call_bytes']
     spills=callback.get('ingress_stack_bytes',0)
     direct=tail or 'callback_direct_site' in s

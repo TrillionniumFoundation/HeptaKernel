@@ -4,6 +4,7 @@ from hashlib import sha256
 import json
 import struct
 
+import disk_init_native_callback as native_callback
 from disk_init_boot_observe import ROOT, digest, require, run
 import check_disk_init_fault_stack as binding
 import anoncall_contract as contract
@@ -186,7 +187,7 @@ def bind(image, s, *, context=False, loader=False, prepared=False, entrycall=Fal
                 s["user_context"] == 0x4C1000 == late - 464 and s["user_context_state"] == late + 800 and
                 s["user_context_guard_return"] == s["syscall_start_arguments_site"] and
                 "user_context_call_site" not in s, "context call or view geometry differs")
-        expected = struct.pack("<10Q", 2, s["__kernel_start"], s["__kernel_end"], s["syscall_callback"],
+        expected = struct.pack("<10Q", 2, s["__kernel_start"], s["__kernel_end"], s[native_callback.name(s)],
                                s["syscall_stack"], s["syscall_top"], s["user_context"], 0,
                                s["native_disk_init_timer_irq"], s["irq_state"])
         require(binding.section_bytes(image, s["user_context_request"], 80, section=".rodata") == expected and

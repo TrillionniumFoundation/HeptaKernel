@@ -3,6 +3,7 @@
 from hashlib import sha256
 import struct
 
+import disk_init_native_callback as native_callback
 from disk_init_boot_observe import require
 import check_disk_init_fault_stack as binding
 from hia_link_scalar_support import elf
@@ -60,12 +61,16 @@ def records(observe, ingress=False, *, tail=False):
     return OBSERVED_RECORDS if observe else RECORDS
 
 
+def transferred(symbols):
+    return TAIL in symbols or native_callback.direct(symbols)
+
+
 def resident(symbols):
-    return TAIL in symbols and "callback_framevector_site" not in symbols
+    return transferred(symbols) and "callback_framevector_site" not in symbols
 
 
 def halt_origin(symbols):
-    require(TAIL in symbols or (HALT in symbols and PAIR in symbols and "callback_direct_site" in symbols),
+    require(transferred(symbols) or (HALT in symbols and PAIR in symbols and "callback_direct_site" in symbols),
             "halt requires the direct paired callback")
     return symbols[SYMBOL] - HALT_OFFSET
 
@@ -214,7 +219,7 @@ def inspect_object(raw, *, observe=False, ingress=False, vector=False, pair=Fals
 
 
 def bind_images(images, symbols, raw, *, observe=False, ingress=False, vector=False, pair=False):
-    tail = TAIL in symbols
+    tail = transferred(symbols)
     captureview = resident(symbols)
     halt = tail or HALT in symbols
     section_name = abi_section(ingress, vector, pair, halt, tail=tail, captureview=captureview)
@@ -233,7 +238,7 @@ def bind_images(images, symbols, raw, *, observe=False, ingress=False, vector=Fa
         struct.pack_into("<i", wanted, offset, symbols[relocation["target"]] - after)
     for image in images:
         require(section_name in image["sections"] and ("callback_framevector_site" in image["symbols"]) == (vector and not captureview)
-                and (TAIL in image["symbols"]) == tail
+                and (TAIL in image["symbols"]) == (tail and not native_callback.direct(symbols))
                 and (HALT in image["symbols"]) == (halt and not tail)
                 and (PAIR in image["symbols"]) == (pair and not tail) == (PAIR in symbols)
                 and ('callback_direct_site' in image['symbols']) == (direct and not tail),

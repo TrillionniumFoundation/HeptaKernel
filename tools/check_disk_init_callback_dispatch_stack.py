@@ -143,7 +143,7 @@ def prove(executable,physical_binding,*,launch=False,callback_exit=False,usercop
             'frame vector proof differs')
     spills=previous['callback'].get('ingress_stack_bytes',0)
     omitted=8*len(previous['callback'].get('direct_frame',{}).get('omitted_saves',[]))
-    tail='callback_transfer_site' in physical_binding['symbols']
+    tail=frame_contract.transferred(physical_binding['symbols'])
     dispatch_word=0 if tail else 8
     require(omitted==(48 if tail or 'callback_direct_site' in physical_binding['symbols'] else 0) and
             spills==(16 if ingress else 0) and previous['initial_stack_bytes']-spills+omitted+(8 if tail else 0)==policy['expected_callback_debt'],

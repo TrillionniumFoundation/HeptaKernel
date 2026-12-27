@@ -224,10 +224,10 @@ class Analyzer:
         self.stop_edges = {}
         self.failure_views = {}
         self.frame_public = None
-        if 'callback_transfer_site' in symbols:
+        import framecall_contract as frame
+        if frame.transferred(symbols):
             require('boot_transfer_site' in symbols, 'frame transfer requires terminal boot')
             self.frame_public = symbols['native_disk_init_callback_frame']
-            import framecall_contract as frame
             fixed = frame.resident(symbols)
             self.frame_jump = self.frame_public + (0xb9 if fixed else 0xb7)
             self.stop_edges[self.frame_jump] = (symbols['native_disk_init_stop_start'], 40 if fixed else 8, 'native')
@@ -545,6 +545,7 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
             'incomplete boot flow transport')
     boottail = 'boot_transfer_site' in symbols
     import faultcall_contract as stop_contract
+    import disk_init_native_callback as native_callback
     faultgate = stop_contract.gated(symbols)
     bootpair = boottail or 'bootpair_site' in symbols
     require(not bootpair or (bootvector and (faultgate or 'stopvector_site' in symbols)), 'unbound boot result pair')
@@ -585,7 +586,7 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
     stopvector = faultgate or 'stopvector_site' in symbols
     if stopvector:
         import disk_init_fault_stop as shared_stop
-        require(bootvector and ('callback_framevector_site' in symbols or 'callback_transfer_site' in symbols), 'wrong boot stop convention')
+        require(bootvector and ('callback_framevector_site' in symbols or 'callback_transfer_site' in symbols or native_callback.direct(symbols)), 'wrong boot stop convention')
         profile_sources.update({path: identity(path) for path in shared_stop.source_paths()})
     require(type(entrycall) is bool, 'invalid handoff profile')
     if entrycall:
@@ -617,7 +618,7 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
     symbol_names = ('_start', 'protected32', 'long64', 'boot_request', 'gdt_ptr', 'pdpt',
         'pml4', 'kernel_pd', 'boot_stack', 'boot_top', 'fault_stack', 'fault_top',
         'syscall_stack', 'syscall_top', 'irq_stack', 'irq_top',
-        'syscall_callback', 'fatal_status', 'halt_forever', 'stop_report_arguments_site',
+        native_callback.name(symbols), 'fatal_status', 'halt_forever', 'stop_report_arguments_site',
         'stop_report_restore_return', 'enter_call_site', 'initial_frame', 'user_context',
         '__kernel_start', '__kernel_end')
     haltstop = stop_contract.terminal_transfer(symbols)
@@ -652,8 +653,9 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         symbol_names += ('CTX', 'paging_receipt', 'user_context_request')
     if 'boot_flow_end' in symbols:
         require('invoke_parser' not in symbols, 'ambiguous assembly parser boundary')
-        require(symbols['boot_flow_end'] == symbols['syscall_callback'],
-                'native-fetch boot flow must end exactly at the syscall callback')
+        successor = 'trap_0' if native_callback.direct(symbols) else 'syscall_callback'
+        require(symbols['boot_flow_end'] == symbols[successor],
+                'native-fetch boot flow ends at the wrong entry')
         symbol_names += ('boot_flow_end',)
         assembly_flow = 'native-exec-fetch-v1'
     else:

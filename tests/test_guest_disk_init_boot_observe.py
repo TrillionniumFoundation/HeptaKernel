@@ -15,6 +15,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tests")]
+import disk_init_native_callback as native_callback
 from disk_init_boot_observe import SOURCE, SYMBOL, digest, require
 from disk_init_boot_observe_fixture import ENTRY, disk, init_elf, qemu_args
 from disk_init_fault_controls_guest_evidence import TRACE
@@ -430,7 +431,7 @@ def startup_trace(s, *, memory_refusal=False, board="pc"):
 
 
 def check_ready_slots(s, words):
-    require(words == [s["syscall_callback"], s["native_syscall_capture"]], "prepared entry points differ")
+    require(words == [s[native_callback.name(s)], s["native_syscall_capture"]], "prepared entry points differ")
 
 
 def handoff_trace(s):
@@ -443,10 +444,10 @@ def handoff_trace(s):
         after = dict(CR3=s["pml4"], EFER=0xD01)
         rows = [
             (HANDOFF, dict(RIP=s[HANDOFF], RSP=top - 8, RDI=s["timer_start_state"], RSI=16,
-                           RDX=s["runtime_state"], RCX=512, R8=s["syscall_callback"],
+                           RDX=s["runtime_state"], RCX=512, R8=s[native_callback.name(s)],
                            R9=s["native_syscall_capture"], **before)),
             (SYSCALL_SETUP, dict(RIP=s[SYSCALL_SETUP], RSP=setup - 8, RDI=s["gs_descriptor"],
-                                 RSI=s["syscall_callback"], RDX=s["syscall_top"], RCX=s["gdt"],
+                                 RSI=s[native_callback.name(s)], RDX=s["syscall_top"], RCX=s["gdt"],
                                  R8=s["native_syscall_capture"], **before)),
             ("", dict(RIP=s["launch_syscall_return"], RSP=setup, RAX=0, **after)),
             (TIMER, dict(RIP=s[TIMER], RSP=active - 8, RDI=s["irq_state"],
@@ -698,7 +699,7 @@ def anon_trace(s, page):
 
 
 def context_observations(read, s, entered):
-    request = [2, s["__kernel_start"], s["__kernel_end"], s["syscall_callback"], s["syscall_stack"],
+    request = [2, s["__kernel_start"], s["__kernel_end"], s[native_callback.name(s)], s["syscall_stack"],
                s["syscall_top"], s["user_context"], 0, s["native_disk_init_timer_irq"], s["irq_state"]]
     require(read(s["user_context_request"], 10) == request, "readonly context request changed")
     require(read(s[CONTEXT_COPY], 10) == (request if entered else [0] * 10), "context request copy changed")
@@ -896,17 +897,21 @@ def terminal_status(case):
 
 
 def callback_rsp(s):
-    return s["syscall_top"] - (176 if DIRECT_FRAME in s or FRAMETAIL in s else 224)
+    return s["syscall_top"] - (176 if DIRECT_FRAME in s or frame_transfer(s) else 224)
+
+
+def frame_transfer(s):
+    return FRAMETAIL in s or native_callback.direct(s)
 
 
 def capture_views(s):
-    return FRAMETAIL in s and FRAMEVECTOR not in s
+    return frame_transfer(s) and FRAMEVECTOR not in s
 
 
 def frame_stack(s):
     if FRAMECALL not in s:
         return 0
-    if FRAMETAIL in s:
+    if frame_transfer(s):
         return 128 + 640
     if HALTFRAME in s:
         return 160 + 640
@@ -943,7 +948,7 @@ def boot_record_samples(s, *, entered=False):
         yield s["trap_table"] + 8 * first, values
 
 
-    if FRAMEVECTOR in s or FRAMETAIL in s:
+    if FRAMEVECTOR in s or frame_transfer(s):
         import disk_init_entry_vectors as vectors
         yield s[vectors.FRAME], vectors.values(s)
         if stop_vector(s):
@@ -995,20 +1000,22 @@ def callback_argument_samples(s, case):
         # Both original input scalars and all four view words stay live.
         yield before - 144, [*vectors.stop_values(s), 0 if frame else terminal_status(case)[1]]
         yield before - 96, [frame]
-    if (FRAMEVECTOR in s or FRAMETAIL in s) and case in EXIT_CASES:
+    if (FRAMEVECTOR in s or frame_transfer(s)) and case in EXIT_CASES:
         import disk_init_entry_vectors as vectors
+        if native_callback.direct(s):
+            yield s["gs_descriptor"], [s[FRAMECALL], s["syscall_top"]]
         frame = s["syscall_top"] - 160
         saved = callback_rsp(s)
-        base = saved - (128 if FRAMETAIL in s else 160)
+        base = saved - (128 if frame_transfer(s) else 160)
         # The two scalars occupy separate 16-byte compiler slots. Skip the
         # unused padding after the first one.
         yield base, [frame, *vectors.values(s), frame]
         yield base + 64, [saved]
-        if FRAMETAIL in s:
+        if frame_transfer(s):
             if not capture_views(s):
                 yield saved - 8, [s["stop_words"]]
             yield saved + 8, [0xffff800000000000 + s["native_syscall_capture"] + 0x178]
-        if FRAMETAIL in s or HALTFRAME in s:
+        if frame_transfer(s) or HALTFRAME in s:
             # The terminal branch never publishes wrapper results. Read
             # the live private comparison slots at its final RBP.
             bp = base - 16
@@ -1044,12 +1051,12 @@ def frame_trace(s, status, rows):
     arguments = dict(R8=s["runtime_state"], R9=126864, **roots)
     result = dict(RAX=status)
     resumed = []
-    if FRAMETAIL in s or FRAMEPAIR in s:
+    if frame_transfer(s) or FRAMEPAIR in s:
         result = dict(RAX=status or roots["RDI"], RDX=status)
-        if not status and FRAMETAIL not in s:
+        if not status and not frame_transfer(s):
             resumed = [("", dict(RIP=s["callback_finish_restore_frame_site"], RSP=caller, **result, **cpu))]
     private, returned = [], []
-    if FRAMETAIL in s:
+    if frame_transfer(s):
         fixed = capture_views(s)
         arguments = dict(RDI=roots["RDI"], **cpu)
         if not fixed:
@@ -1065,14 +1072,14 @@ def frame_trace(s, status, rows):
                              RDI=caller - 160, RSI=caller - 80, RAX=saved, **cpu))]
         returned = [(FRAMECALL, dict(RIP=s[FRAMECALL] + 0x82, RSP=caller - 160, RBP=caller - 16,
                                      RAX=status, **cpu))]
-    if DIRECT_FRAME in s or FRAMETAIL in s:
+    if DIRECT_FRAME in s or frame_transfer(s):
         # This workload enters the syscall with all six callee saves zero.
         # Their live values are compared before, during and after the callback.
         preserved = dict(RBX=0, RBP=0, R12=0, R13=0, R14=0, R15=0)
         arguments.update(preserved)
         result.update(preserved)
         if not status:
-            if FRAMETAIL in s:
+            if frame_transfer(s):
                 # The zero-action branch still has its private RBP here.
                 resumed.append((FRAMECALL, dict(RIP=s[FRAMECALL] + (0x95 if fixed else 0xa3), RSP=saved - 128,
                                                  **{**result, "RBP": saved}, **cpu)))
@@ -1080,9 +1087,9 @@ def frame_trace(s, status, rows):
                 resumed[0][1].update(preserved)
             high = 0xffff800000000000 + s["native_syscall_capture"] + 0x178
             resumed.append(("", dict(RIP=high, RSP=roots["RDI"], **result, **cpu)))
-    if FRAMETAIL not in s:
+    if not frame_transfer(s):
         returned.append(("", dict(RIP=s["callback_dispatch_call_return"], RSP=caller, **result, **cpu)))
-    if HALTFRAME in s or FRAMETAIL in s:
+    if HALTFRAME in s or frame_transfer(s):
         import framecall_contract as contract
         origin = contract.halt_origin(s)
         state = dict(RSP=owner, RBP=owner + 624, RAX=int(status == 16), RCX=16, **cpu)
@@ -1090,8 +1097,15 @@ def frame_trace(s, status, rows):
             returned = [("", dict(RIP=origin + offset, **state)) for offset in (0x920, 0x962)]
         else:
             returned[:0] = [("", dict(RIP=origin + offset, **state)) for offset in (0x925, 0x966)]
+    capture = []
+    if native_callback.direct(s):
+        # The last frame guard transfers control to the alignment AND
+        # immediately before CALL RAX, in the high syscall mapping.
+        capture.append(("", dict(RIP=0xffff800000000000 + s["native_syscall_capture"] + 0x172,
+                                 RAX=s[FRAMECALL], RDI=roots["RDI"], RSP=roots["RDI"], **cpu)))
     return [
-        (FRAMECALL, dict(RIP=s[FRAMECALL], RSP=saved + 8 if FRAMETAIL in s else caller - 8, **arguments)),
+        *capture,
+        (FRAMECALL, dict(RIP=s[FRAMECALL], RSP=saved + 8 if frame_transfer(s) else caller - 8, **arguments)),
         *private,
         *observation,
         (BRIDGE, dict(RIP=s[BRIDGE], RSP=owner - 8, R8=s["system_context"], R9=122880, **roots)),
@@ -1451,7 +1465,7 @@ def check_snapshot(case, state, cpu, symbols, record):
     else:
         halt = symbols["halt_forever"] + 2
     if case in EXIT_CASES:
-        if HALTFRAME in symbols or FRAMETAIL in symbols:
+        if HALTFRAME in symbols or frame_transfer(symbols):
             import framecall_contract as contract
             halt = contract.halt_site(symbols) + 2
         else:
@@ -1939,7 +1953,7 @@ def checked_symbols(build):
             edges = report["boot_transfer"]
             require(proof["boot_transfer"] == edges and proof["bootflow_transfer_site"] == symbols[BOOTTAIL]
                     and proof["bootflow_transfer_debt"] == 0 and "bootflow_call_site" not in proof
-                    and report["external_native_jumps"] == 1 + (FRAMETAIL in symbols) and edges["entry"]["bound"] == meta["bytes_at_transfer"]
+                    and report["external_native_jumps"] == 1 + (frame_transfer(symbols)) and edges["entry"]["bound"] == meta["bytes_at_transfer"]
                     and "bytes_including_arguments_and_call" not in meta, "terminal boot receipt differs")
             for name, site, target in (("entry", symbols[BOOTTAIL], symbols[BOOTFLOW]),
                                        ("continuation", symbols[BOOTFLOW] + 0x123, symbols[STOP])):
@@ -1988,10 +2002,16 @@ def checked_symbols(build):
         symbols["exec_result_call_return"], symbols["pages_loader_call_return"] = returns
     require((FRAMECALL in symbols) == ("callback_frame" in report) and
             (INGRESS not in symbols or FRAMECALL in symbols), "callback frame profile mismatch")
-    frametail = FRAMETAIL in symbols
+    frametail = frame_transfer(symbols)
     direct = frametail or DIRECT_FRAME in symbols
     framepair = frametail or FRAMEPAIR in symbols
     captureview = capture_views(symbols)
+    native = native_callback.direct(symbols)
+    require(native == ("assembly_jumps" in report.get("callback_frame", {})) ==
+            (build / "boot-records.hepta").is_file() and (not native or
+            (captureview and report["callback_frame"]["assembly_jumps"] == 0 and
+             symbols["boot_flow_end"] == symbols["trap_0"] and FRAMETAIL not in symbols)),
+            "direct capture selection differs")
     framevector = captureview or FRAMEVECTOR in symbols
     require(captureview == ("resident_words" in report.get("callback_frame", {})) ==
             (build / "callback-resident.hepta").is_file() and (not captureview or direct_traps),
@@ -2016,8 +2036,8 @@ def checked_symbols(build):
             require(boottail and "call_debt" not in observed and observed["observation_debt"] == 176 and
                     report["assembly_calls"] == 0 and report["external_native_jumps"] == 2 and
                     report["callback_transfer"] == proof["callback"]["dispatch_transport"] ==
-                    dict(address=symbols[FRAMETAIL], target=owner, target_name=FRAMECALL,
-                         return_address_bytes=0, inherited_return=observed["capture_return"],
+                    dict(address=symbols["native_syscall_capture"] + 0x176 if native else symbols[FRAMETAIL],
+                         target=owner, target_name=FRAMECALL, return_address_bytes=8 if native else 0, inherited_return=observed["capture_return"],
                          resume_ret=owner + (0x96 if captureview else 0xa4), transfer_debt=168), "callback transfer receipt differs")
             if captureview:
                 live = proof["callback"]
@@ -2705,7 +2725,8 @@ def main():
                   boots=len(rows), native_calls=sum(
                       (len(row["boundaries"]) - int(BOOTTAIL in symbols and case not in USER_CASES)
                        - int(fault_gate(symbols) and case not in EXIT_CASES)
-                       - int(DIRECT_TRAPS in symbols and case in FAULT_CASES)) // 2
+                       - int(DIRECT_TRAPS in symbols and case in FAULT_CASES)
+                       - (int(case in EXIT_CASES) + int(case == RESUME) if native_callback.direct(symbols) else 0)) // 2
                       for row, (_, case) in zip(rows, cases, strict=True)),
                   cases=rows, full_linux_acceptance="HOLD")
     if TRAP_STUBS in symbols:
@@ -2717,7 +2738,7 @@ def main():
             result["direct_trap_jumps"] = entries
         result["native_calls"] -= sum(len(trap_trace(symbols, case)) // 2
                                       for _, case in cases if case in FAULT_CASES)
-    if DIRECT_FRAME in symbols or FRAMETAIL in symbols:
+    if DIRECT_FRAME in symbols or frame_transfer(symbols):
         # The resume epilogue and its return to native capture are two
         # extra CPU boundaries, with no additional call in the guest.
         result["capture_returns"] = sum(case == RESUME for _, case in cases)
@@ -2736,14 +2757,15 @@ def main():
         result["stop_transfers"] = handoffs - via_boot
         result["stop_tail_jumps"] = handoffs
         result["native_calls"] -= 2 * handoffs
-    if HALTFRAME in symbols or FRAMETAIL in symbols:
+    if HALTFRAME in symbols or frame_transfer(symbols):
         # On exit the two selector boundaries replace the two now absent
         # returns. The resume decision contributes two extra boundaries.
         result["native_halts"] = sum(case in EXIT_CASES for _, case in cases)
-        if FRAMETAIL in symbols:
+        if frame_transfer(symbols):
             # A resume has already lost its assembly return boundary.
             # The terminal selector replaces both absent returns on exit.
-            result["callback_transfers"] = result["native_halts"] + result["capture_returns"]
+            key = "resolved_capture_calls" if native_callback.direct(symbols) else "callback_transfers"
+            result[key] = result["native_halts"] + result["capture_returns"]
             result["native_calls"] -= result["native_halts"]
         result["native_calls"] -= result["capture_returns"]
     if args.replay:

@@ -312,8 +312,9 @@ callback_dispatch_action_site:""")
 
 
 def bind_observation(image, s):
-    tail = contract.TAIL in s
-    start = s[contract.TAIL if contract.resident(s) else VECTOR_SITE if tail else "callback_observe_arguments_site"]
+    tail = contract.transferred(s)
+    if not tail:
+        start = s["callback_observe_arguments_site"]
     require(not ({"callback_observe_call_site", "callback_observe_call_return"} & (set(s) | set(image["symbols"]))),
             "obsolete direct callback observer")
     for i, name in enumerate(SLOTS):
@@ -378,7 +379,7 @@ def bind_observation(image, s):
 
 def bind(image, s, *, observe=False):
     completion.bind(image, s, frame=True)
-    if contract.TAIL in s:
+    if contract.transferred(s):
         require(observe, "callback transfer requires the observer")
         bind_observation(image, s)
         return
@@ -421,7 +422,7 @@ def verify(images, symbols, raw, bridge, prior, *, observer=None):
     observe = observer is not None
     ingress = INGRESS_SITE in symbols
     vector = "callback_words" in symbols
-    tail = contract.TAIL in symbols
+    tail = contract.transferred(symbols)
     pair = tail or contract.PAIR in symbols
     owner_source(observe, ingress, vector=vector, pair=pair, direct=tail or "callback_direct_site" in symbols, halt=tail or contract.HALT in symbols, tail=tail, captureview=contract.resident(symbols))
     require(sha256(prior).hexdigest() == completion.OBJECT and digest(SOURCE) == SOURCE_SHA,
@@ -433,7 +434,7 @@ def verify(images, symbols, raw, bridge, prior, *, observer=None):
 
 
 def bind_owners(images, symbols, bound, bridge_sha256, *, observe=False):
-    tail = contract.TAIL in symbols
+    tail = contract.transferred(symbols)
     owners, payloads = {}, []
     expected = contract.object_sha(observe, INGRESS_SITE in symbols, vector="callback_words" in symbols, pair=tail or contract.PAIR in symbols,
                                    direct=tail or "callback_direct_site" in symbols, halt=tail or contract.HALT in symbols, tail=tail, captureview=contract.resident(symbols))
@@ -470,6 +471,6 @@ def analyze(analyzer, symbols, owner, prior, *, observe=False):
                 if row.get("kind") != "tail"]
     require(sorted(external) == expected and
             [row["target"] for row in owner["relocations"]] == [
-                shape[0] for shape in contract.records(observe, INGRESS_SITE in symbols or "callback_words" in symbols, tail=contract.TAIL in symbols)[1:]],
+                shape[0] for shape in contract.records(observe, INGRESS_SITE in symbols or "callback_words" in symbols, tail=contract.transferred(symbols))[1:]],
             "frame coordinator calls differ from admitted targets")
     return dict(root, provider_call=prior["provider_call"])

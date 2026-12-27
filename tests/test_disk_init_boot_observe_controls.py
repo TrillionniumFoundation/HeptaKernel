@@ -69,12 +69,13 @@ def controls(args):
                              bootvector=guest.BOOTVECTOR in cls.symbols,
                              boottail=guest.BOOTTAIL in cls.symbols,
                              bootpair=guest.BOOTPAIR in cls.symbols or guest.BOOTTAIL in cls.symbols,
-                             framevector=guest.FRAMEVECTOR in cls.symbols or guest.FRAMETAIL in cls.symbols,
+                             framevector=guest.FRAMEVECTOR in cls.symbols or guest.frame_transfer(cls.symbols),
                              captureview=guest.capture_views(cls.symbols),
-                             frametail=guest.FRAMETAIL in cls.symbols,
-                             framepair=guest.FRAMEPAIR in cls.symbols or guest.FRAMETAIL in cls.symbols,
-                             direct_frame=guest.DIRECT_FRAME in cls.symbols or guest.FRAMETAIL in cls.symbols,
-                             haltframe=guest.HALTFRAME in cls.symbols or guest.FRAMETAIL in cls.symbols,
+                             native_callback=guest.native_callback.direct(cls.symbols),
+                             frametail=guest.frame_transfer(cls.symbols),
+                             framepair=guest.FRAMEPAIR in cls.symbols or guest.frame_transfer(cls.symbols),
+                             direct_frame=guest.DIRECT_FRAME in cls.symbols or guest.frame_transfer(cls.symbols),
+                             haltframe=guest.HALTFRAME in cls.symbols or guest.frame_transfer(cls.symbols),
                              haltstop=guest.terminal_stop(cls.symbols),
                              stopvector=guest.stop_vector(cls.symbols), faultgate=guest.fault_gate(cls.symbols))
             cls.callback_start = guest.FRAMECALL if cls.flags["framecall"] else guest.CALLBACK_EXIT
@@ -230,7 +231,7 @@ def controls(args):
             with self.assertRaises(ValueError):
                 bind_transport(self.image, s, self.base, True,
                                **{**self.flags, "bootvector": not self.flags["bootvector"]})
-            for name in (*arguments.NAMES, arguments.MARKER, "import_request_end", site):
+            for name in (*guest.native_callback.names(s, arguments.NAMES), arguments.MARKER, "import_request_end", site):
                 with self.subTest(argument_link=name), self.assertRaises(ValueError):
                     arguments.bind(self.image, {**s, name: s[name] + 1})
             for section, name, _, length in arguments.FIELDS:
@@ -264,7 +265,7 @@ def controls(args):
             import disk_init_boot_records as records
             s = self.symbols
             records.bind(self.image, s)
-            for field in records.NAMES + records.VECTORS:
+            for field in guest.native_callback.names(s, records.NAMES) + records.VECTORS:
                 with self.subTest(boot_link=field):
                     changed = dict(s)
                     changed[field] += 1
@@ -409,7 +410,8 @@ def controls(args):
                                                                  pair=True, direct=True, halt=True)
                         else:
                             section_name = delivery.contract.HALT_SECTION
-                        marker = guest.FRAMETAIL if self.flags["frametail"] else guest.HALTFRAME
+                        marker = (guest.FRAMECALL if self.flags["native_callback"] else
+                                  guest.FRAMETAIL if self.flags["frametail"] else guest.HALTFRAME)
                         additions.append(marker)
                         with self.assertRaises(ValueError):
                             delivery.contract.inspect_object(objects[0], observe=True, vector=True, pair=True, direct=True)
@@ -446,7 +448,7 @@ def controls(args):
                 additions = [field for field in additions if field not in transfer.REMOVED]
                 if self.flags["captureview"]:
                     additions.remove(guest.FRAMEVECTOR)
-                additions.extend((guest.STOP, "stop_words", "syscall_callback", "trap_0"))
+                additions.extend((guest.STOP, "stop_words", guest.native_callback.name(s), "trap_0"))
             for field in (guest.FRAMECALL, guest.BRIDGE, guest.CALLBACK_EXIT, "syscall_top", "COPY_BASE",
                           "system_context", "system_context_end", *additions):
                 with self.subTest(frame_root=field):
@@ -470,7 +472,7 @@ def controls(args):
             if self.flags["frametail"]:
                 first, after, size = guest.FRAMEVECTOR, "trap_0", 0xbc
                 if self.flags["captureview"]:
-                    first, size = guest.FRAMETAIL, 0xbe
+                    first, size = ("boot_flow_end" if self.flags["native_callback"] else guest.FRAMETAIL), 0xbe
             elif self.flags["framepair"]:
                 after = "callback_finish_restore_return"
             wrapper = range(s[guest.FRAMECALL], s[guest.FRAMECALL] + size) if self.flags["framevector"] else ()
@@ -514,7 +516,10 @@ def controls(args):
                 import disk_init_frame_transfer as transfer
                 checker = transfer.bind
                 names = (guest.FRAMETAIL, "syscall_callback", guest.FRAMEVECTOR, guest.STOP, "trap_0")
-                if self.flags["captureview"]:
+                if self.flags["native_callback"]:
+                    names = ("boot_flow_end", "native_syscall_capture", guest.FRAMECALL, guest.STOP, "trap_0")
+                    regions = ((s["native_syscall_capture"] + 0x172, bytes(6)), (s[guest.FRAMECALL] + 0x95, bytes(2)))
+                elif self.flags["captureview"]:
                     names = tuple(name for name in names if name != guest.FRAMEVECTOR)
                     regions = ((s[guest.FRAMETAIL], bytes(5)), (s[guest.FRAMECALL] + 0x95, bytes(2)))
                 else:
@@ -553,6 +558,39 @@ def controls(args):
             with self.assertRaises(ValueError):
                 leaf.check_instruction(SimpleNamespace(operation="push", operands="rax", raw=b"\x50"))
 
+        def test_native_callback(self):
+            if not self.flags["native_callback"]:
+                return
+            import disk_init_frame_transfer as transfer
+            s = self.symbols
+            self.assertEqual(s["boot_flow_end"], s["trap_0"])
+            with self.assertRaises(ValueError):
+                bind_transport(self.image, s, self.base, True, **{**self.flags, "native_callback": False})
+            for label in ("syscall_callback", guest.FRAMEVECTOR, guest.FRAMETAIL):
+                self.assertNotIn(label, s)
+                self.assertNotIn(label, self.image["symbols"])
+                with self.subTest(label=label), self.assertRaises(ValueError):
+                    transfer.bind(self.image, {**s, label: s[guest.FRAMECALL]})
+            first = 0xffff800000000000 + s["native_syscall_capture"] + 0x172
+            for board in ("pc", "q35"):
+                for case in guest.EXIT_CASES:
+                    path = args.output / f"{board}-{case}/trace.log"
+                    text = path.read_text()
+                    result = guest.strict_json(path.with_name("result.json").read_bytes())
+                    page, = [r["R8"] for r in result["boundaries"] if r["RIP"] == s[guest.ANON]]
+                    marks = list(guest.TRACE.finditer(text))
+                    edges = [i for i, m in enumerate(marks) if int(m[3], 16) == first]
+                    self.assertEqual(len(edges), 2 if case == guest.RESUME else 1)
+                    for i in edges:
+                        self.assertEqual(int(marks[i + 1][3], 16), s[guest.FRAMECALL])
+                        left, right = marks[i].start(), marks[i + 1].start()
+                        slot = f"RAX={s[guest.FRAMECALL]:016x}"
+                        wrong = f"RAX={s['native_syscall_capture']:016x}"
+                        altered = text[:left] + text[left:right].replace(slot, wrong, 1) + text[right:]
+                        with self.subTest(board=board, case=case, boundary=i), self.assertRaisesRegex(
+                                ValueError, f"boundary {i} RAX differs"):
+                            guest.check_trace(altered, s, case, stack_page=page, board=board)
+
         def test_capture_views(self):
             if not self.flags["captureview"]:
                 return
@@ -561,13 +599,13 @@ def controls(args):
             s = self.symbols
             self.assertNotIn(guest.FRAMEVECTOR, s)
             with self.assertRaises(ValueError):
-                transfer.bind(self.image, {**s, guest.FRAMEVECTOR: s[guest.FRAMETAIL]})
+                transfer.bind(self.image, {**s, guest.FRAMEVECTOR: s[guest.FRAMECALL]})
             with self.assertRaises(ValueError):
                 bind_transport(self.image, s, self.base, True, **{**self.flags, "captureview": False})
             with self.assertRaises(ValueError):
                 frame.inspect_object((args.build / "callback-frame.o").read_bytes(), observe=True,
                                      vector=True, pair=True, direct=True, halt=True, tail=True)
-            self.assertEqual(len(transfer.bind(self.image, s)), 5)
+            self.assertEqual(len(transfer.bind(self.image, s)), 0 if self.flags["native_callback"] else 5)
             self.assertEqual(tuple(transfer.vectors.values(s)), frame.CAPTURE_WORDS)
             self.assertEqual(tuple(transfer.vectors.stop_values(s)), frame.STOP_WORDS)
             self.assertEqual(s["bootflow_words"] + 168, s["stop_words"])
@@ -584,7 +622,7 @@ def controls(args):
                 self.assertNotIn(name, s)
                 self.assertNotIn(name, self.image["symbols"])
                 with self.subTest(retired=name), self.assertRaises(ValueError):
-                    transfer.bind(self.image, {**s, name: s[guest.FRAMETAIL]})
+                    transfer.bind(self.image, {**s, name: s[guest.FRAMECALL]})
             proof = guest.strict_json((args.build / "syscall.json").read_bytes())
             route = proof["callback"]["dispatch_transport"]
             self.assertEqual(transfer.restore([self.image], s, proof)["inherited_return"],
@@ -639,7 +677,8 @@ def controls(args):
             s = self.symbols
             trace = (args.output / f"pc-{guest.RESUME}/trace.log").read_text()
             guest.check_trace(trace, s, guest.RESUME, stack_page=self.stack_page)
-            start = next(m.start() for m in guest.TRACE.finditer(trace) if m[6] == self.callback_start)
+            first = guest.callback_exit_trace(s)[0][1]["RIP"]
+            start = next(m.start() for m in guest.TRACE.finditer(trace) if int(m[3], 16) == first)
             offsets = [m.start() for m in guest.TRACE.finditer(trace, start)] + [len(trace)]
             normal = guest.callback_resume_trace(s)
             terminal = guest.callback_exit_trace(s)
@@ -680,7 +719,8 @@ def controls(args):
             else:
                 target = s["process_exit"]
                 terminal_roots = ("process_halt",)
-            sites = ((guest.FRAMETAIL, "syscall_callback") if self.flags["captureview"] else
+            sites = ((guest.FRAMECALL, "native_syscall_capture") if self.flags["native_callback"] else
+                     (guest.FRAMETAIL, "syscall_callback") if self.flags["captureview"] else
                      (guest.FRAMETAIL, guest.FRAMEVECTOR) if self.flags["frametail"] else
                      ("callback_dispatch_call_site", "callback_dispatch_call_return"))
             for field in (self.callback_start, "process_state", "runtime_state", "exec_fetch_context",
@@ -710,7 +750,8 @@ def controls(args):
                         completion.bind_object([image], s, obj, frame=framed)
             trace = (args.output / "pc-exit/trace.log").read_text()
             guest.check_trace(trace, s, "exit", stack_page=self.stack_page)
-            start = next(m.start() for m in guest.TRACE.finditer(trace) if m[6] == self.callback_start)
+            first = guest.callback_exit_trace(s)[0][1]["RIP"]
+            start = next(m.start() for m in guest.TRACE.finditer(trace) if int(m[3], 16) == first)
             offsets = [m.start() for m in guest.TRACE.finditer(trace, start)] + [len(trace)]
             for i, (_, expected) in enumerate(guest.callback_exit_trace(s)):
                 a, b = offsets[i:i + 2]
@@ -965,7 +1006,7 @@ def controls(args):
             ]
             if guest.LAUNCH in self.symbols:
                 setup, returned = markers[-count + 1:-count + 3]
-                for field in ("syscall_callback", "syscall_top", "gdt", "native_syscall_capture",
+                for field in (guest.native_callback.name(self.symbols), "syscall_top", "gdt", "native_syscall_capture",
                               guest.LAUNCH, *(("boot_flow_end", guest.BOOTTAIL) if self.flags["boottail"] else
                                               ("timer_handoff_call_site", "timer_handoff_call_return"))):
                     with self.subTest(launch_root=field):
@@ -1416,15 +1457,15 @@ def controls(args):
             objects = [(args.build / name).read_bytes() for name in ("prepare-user.o", "anon-stack.o", "launch.o")]
             returns = ready.verify([self.image], s, *objects, entrycall=self.flags["entrycall"])
             self.assertEqual(returns, [s["ready_anon_return"], s["ready_launch_return"]])
-            for name in (guest.READY, guest.ANON, guest.HANDOFF, *ready.SLOTS, *ready.TARGETS):
+            for name in (guest.READY, guest.ANON, guest.HANDOFF, *ready.SLOTS, *guest.native_callback.names(s, ready.TARGETS)):
                 with self.subTest(ready_target=name):
                     changed = dict(s)
                     changed[name] += 8
                     with self.assertRaises(ValueError):
                         ready.verify([self.image], changed, *objects, entrycall=self.flags["entrycall"])
-            for target in ready.TARGETS:
+            for target in guest.native_callback.names(s, ready.TARGETS):
                 with self.assertRaises(ValueError):
-                    guest.check_ready_slots(s, [s[name] ^ ((1 << 32) if name == target else 0) for name in ready.TARGETS])
+                    guest.check_ready_slots(s, [s[name] ^ ((1 << 32) if name == target else 0) for name in guest.native_callback.names(s, ready.TARGETS)])
             sections = {
                 ".data": [s[name] - self.image["sections"][".data"]["address"] for name in ready.SLOTS],
                 ".text": [a - self.image["sections"][".text"]["address"]
@@ -2063,7 +2104,7 @@ def controls(args):
             if not self.context:
                 return
             for field in (guest.CONTEXT_COPY, "user_context", "user_context_state", "user_context_request",
-                          "syscall_callback", "syscall_top", "native_disk_init_timer_irq", "user_context_guard_return"):
+                          guest.native_callback.name(self.symbols), "syscall_top", "native_disk_init_timer_irq", "user_context_guard_return"):
                 with self.subTest(root=field):
                     changed = dict(self.symbols)
                     changed[field] += 8
@@ -2095,7 +2136,7 @@ def controls(args):
                     with self.assertRaises(ValueError):
                         guest.check_trace(changed, self.symbols, "exit", stack_page=self.stack_page)
             s = self.symbols
-            request = [2, s["__kernel_start"], s["__kernel_end"], s["syscall_callback"], s["syscall_stack"],
+            request = [2, s["__kernel_start"], s["__kernel_end"], s[guest.native_callback.name(s)], s["syscall_stack"],
                        s["syscall_top"], s["user_context"], 0, s["native_disk_init_timer_irq"], s["irq_state"]]
             frame = [request[i] for i in (3, 5, 8, 9)] + [0] * 15 + [guest.ENTRY, 67, 514, guest.USER_RSP, 59]
             roots = {s["user_context_request"]: request, s[guest.CONTEXT_COPY]: request.copy(),

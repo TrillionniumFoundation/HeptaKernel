@@ -30,6 +30,7 @@ def compose(assembly):
 
 
 def prefix(s):
+    import framecall_contract as frame_contract
     target = s[stop.SYMBOL]
     if stop.direct(s):
         import disk_init_trap_direct as direct
@@ -46,7 +47,7 @@ def prefix(s):
             s["fault_stack"] == 0x43d000 and s["fault_top"] == 0x441000 and s["fault_record"] == 0x4c10d0 and
             s["exec_fetch_context"] == s["runtime_state"] == 0x400070 and s["stop_report_state"] == 0x4c14a0 and
             s["boot_top"] % 16 == s["syscall_top"] % 16 == 0 and
-            "callback_transfer_site" in s and "boot_transfer_site" in s, "fault gate layout differs")
+            frame_contract.transferred(s) and "boot_transfer_site" in s, "fault gate layout differs")
     return dict(site=start, end=start + len(code), bytes=len(code), hex=code.hex(), sha256=sha256(code).hexdigest(),
                 stack_bytes=0, native_stack_bytes=152, temporary_control_bytes=32, capture_bytes=208,
                 normalized_frame_bytes=56, machine_argument_words=0,

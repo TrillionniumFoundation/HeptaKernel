@@ -21,6 +21,25 @@ INPUTS = {
 }
 
 
+def direct(s):
+    return "trap_direct_end" in s and LEGACY not in s
+
+
+def name(s):
+    return CALLBACK if direct(s) else LEGACY
+
+
+def names(s, labels):
+    return tuple(name(s) if label == LEGACY else label for label in labels)
+
+
+def compose(assembly):
+    stub = "syscall_callback:\ncallback_transfer_site:\n    jmp native_disk_init_callback_frame\n"
+    require(assembly.count(stub) == 1 and assembly.count("trap_direct_end:") == 1,
+            "unexpected resident callback transfer")
+    return assembly.replace(stub, "")
+
+
 def source_paths():
     return {Path(__file__).resolve(), RECORD_PART, ARGUMENT_PART}
 

@@ -72,7 +72,8 @@ def bind(image, s, *, frame=False):
             s["process_state"] + 32 < s["syscall_stack"], "callback runtime or process extent differs")
     require(not any(name.startswith("exit_publish_") for name in (*s, *image["symbols"])),
             "obsolete exit caller retained")
-    if "callback_transfer_site" in s:
+    import framecall_contract as frame_contract
+    if frame_contract.transferred(s):
         import disk_init_frame_transfer as transfer
         require(frame and not ({"process_exit", "process_halt"} & (set(s) | set(image["symbols"]))),
                 "obsolete callback process exit")

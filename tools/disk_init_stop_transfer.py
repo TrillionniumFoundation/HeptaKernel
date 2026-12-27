@@ -62,7 +62,8 @@ def bind_symbols(images, physical):
     # Keep the sealed legacy checker's entire stack, descriptor, resident
     # root and trap inventory. This profile has no assembly return markers.
     s = physical["symbols"]
-    code = {"_start", "long64", "boot_flow_end", "syscall_callback", "fatal_trap", "fatal_status",
+    import disk_init_native_callback as native_callback
+    code = {"_start", "long64", "boot_flow_end", native_callback.name(s), "fatal_trap", "fatal_status",
             "stop_report_arguments_site", contract.VECTOR, contract.TRANSFER, contract.TRANSFER_END,
             "native_disk_init_irq_user", contract.SYMBOL, contract.CAPTURE, contract.REPORT, PUBLISH_EXPORT,
             "fault_publish_arguments_site", "fault_publish_restore_return", "faultcall_arguments_site",
@@ -81,7 +82,12 @@ def bind_symbols(images, physical):
     names.update(stem + suffix for stem in STACKS for suffix in ("_stack", "_top"))
     names.update(row["name"] for row in physical["resident_roots"])
     require(names <= set(s) and "invoke_parser" not in s, "missing terminal stop inventory")
-    require(s["_start"] < s["long64"] < s["boot_flow_end"] == s["syscall_callback"] < s["trap_0"] <
+    if native_callback.direct(s):
+        require(s["boot_flow_end"] == s["trap_0"] and s["trap_direct_end"] <= s[native_callback.CALLBACK],
+                "missing direct native callback")
+    else:
+        require(s["boot_flow_end"] == s["syscall_callback"] < s["trap_0"], "callback boundary differs")
+    require(s["_start"] < s["long64"] < s["boot_flow_end"] <= s["trap_0"] <
             contract.assembly_end(s) <= contract.private(s), "terminal stop text ordering differs")
     if not contract.direct(s):
         require(s["trap_0"] < s["fatal_trap"] <= s[contract.TRANSFER] < s[contract.TRANSFER_END] and
