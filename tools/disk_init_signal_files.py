@@ -333,6 +333,11 @@ OBJECTS = {
                     "82b0a0e91ae2bd7b1332d1acb6b5fbafbb724a87ad7d7f88a2d27ac468e65c3f",
                     "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
                     "149342d725d11aeeff3ac8cc8d5aa2bafe7752aab6aaba2084d2420e37ca2ec3"),
+    "pidfd_signal": ("18a0017713c23174cfb1044579e25f8bc24c85070f38e8e987649731ffa0d0a1",
+                    "9d4577ebd0345fb1c76b8ff3edb65fe842e66d7f7c4fe61d01c75b182015e870",
+                    "30c3fe603449d51b6f4d9e2bf3a82b429d434ce0f178328ab7078bd0b2078e64",
+                    "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
+                    "149342d725d11aeeff3ac8cc8d5aa2bafe7752aab6aaba2084d2420e37ca2ec3"),
 }
 
 
@@ -590,6 +595,9 @@ def source(profile="mknod"):
     if stage >= 82:
         import build_disk_init_process_advice as process_advice
         pair = process_advice.augment(*pair)
+    if stage >= 83:
+        import build_disk_init_pidfd_signal as pidfd_signal
+        pair = pidfd_signal.augment(*pair)
     if stage >= 55:
         original = b"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\n"
         dense = b"hia-asm.v1 hepta.hia.program.edge.v1 selfhost_elf\n"
