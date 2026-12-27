@@ -27,12 +27,27 @@ PROOFS = {
 
 
 def evidence(kind):
+    if kind not in PREVIOUS:
+        import disk_init_block_elf as group
+        require(kind in group.KINDS, "invalid ELF provider")
+        row = group.evidence()["providers"][kind]
+        return dict(compiler_sha256=COMPILER, source_sha256=row["block_source_sha256"],
+                    previous_sha256=row["compact_object_sha256"], object_sha256=row["object_sha256"],
+                    proof_sha256=row["proof_sha256"], private_scratch_bytes=240)
     return dict(compiler_sha256=COMPILER, source_sha256=SOURCES[kind], previous_sha256=PREVIOUS[kind],
                 object_sha256=OBJECTS[kind], proof_sha256=PROOFS[kind], private_scratch_bytes=240)
 
 
 def source(kind):
-    require(kind in PREVIOUS and digest(LOCK) == LOCK_SHA, "invalid block14 input")
+    require(digest(LOCK) == LOCK_SHA, "invalid block14 compiler lock")
+    if kind not in PREVIOUS:
+        import disk_init_block_elf as group
+        require(kind in group.KINDS, "invalid block14 provider")
+        i = group.KINDS.index(kind)
+        prior = group.sources(i)[1]
+        data = prior.replace(b".compact14.v1", b".block14.v1", 1)
+        require(sha256(data).hexdigest() == group.pins("block_source_sha256")[i], "ELF block source differs")
+        return prior, data
     prior = previous.source("parser")[1] if kind == "parser" else spans.source()
     data = prior.replace(b".compact14.v1", b".block14.v1", 1)
     require(sha256(data).hexdigest() == SOURCES[kind], "block14 source differs")
@@ -40,7 +55,7 @@ def source(kind):
 
 
 def compare(old, raw, kind):
-    require(sha256(old).hexdigest() == PREVIOUS[kind], "block14 reference object differs")
+    require(sha256(old).hexdigest() == evidence(kind)["previous_sha256"], "block14 reference object differs")
     proof = slots.compare_layout(old, raw, source(kind)[0], capacity=14)
     if kind == "ownership":
         require(proof["removed_probes"] == 0 and proof["frames"]["f4"] == [608, 384] and
@@ -52,18 +67,18 @@ def checked_object(output, component, kind):
     prefix = output / ("block14-" + kind)
     require(component.get("block14_" + kind) == evidence(kind) and
             prefix.with_suffix(".hepta").read_bytes() == source(kind)[1] and
-            digest(prefix.with_suffix(".json")) == PROOFS[kind], "block14 evidence changed")
+            digest(prefix.with_suffix(".json")) == evidence(kind)["proof_sha256"], "block14 evidence changed")
     raw = prefix.with_suffix(".o").read_bytes()
-    require(sha256(raw).hexdigest() == OBJECTS[kind], "block14 object changed")
+    require(sha256(raw).hexdigest() == evidence(kind)["object_sha256"], "block14 object changed")
     return raw
 
 
 def compile_provider(output, compiler, kind, reference):
     compiler = compiler.resolve(strict=True)
-    require(digest(compiler) == COMPILER and digest(reference) == PREVIOUS[kind], "wrong block14 inputs")
+    require(digest(compiler) == COMPILER and digest(reference) == evidence(kind)["previous_sha256"], "wrong block14 inputs")
     prior, data = source(kind)
     raw = run(compiler, input=data, cwd=output, env={"PATH": ""})
-    require(sha256(raw).hexdigest() == OBJECTS[kind] and
+    require(sha256(raw).hexdigest() == evidence(kind)["object_sha256"] and
             raw == run(compiler, input=data, cwd=output, env={"PATH": ""}) and digest(compiler) == COMPILER and
             source(kind) == (prior, data), "unstable block14 compiler")
     proof = compare(reference.read_bytes(), raw, kind)
@@ -71,5 +86,5 @@ def compile_provider(output, compiler, kind, reference):
     prefix.with_suffix(".hepta").write_bytes(data)
     prefix.with_suffix(".o").write_bytes(raw)
     prefix.with_suffix(".json").write_text(json.dumps(proof, sort_keys=True, indent=2) + "\n")
-    require(digest(prefix.with_suffix(".json")) == PROOFS[kind], "block14 comparison differs")
+    require(digest(prefix.with_suffix(".json")) == evidence(kind)["proof_sha256"], "block14 comparison differs")
     return prefix.with_suffix(".o")
