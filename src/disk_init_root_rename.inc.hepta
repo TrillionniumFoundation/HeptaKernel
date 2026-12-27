@@ -1,0 +1,55 @@
+  first_lookup:bool = const() {"value":false}
+  next_lookup:bool = const() {"value":true}
+  rooted:u64 = call(dr,du,dc,first_lookup) {"function":"root_lookup_begin"}
+  rooted_next:u64 = call(dr,du,dc,next_lookup) {"function":"root_lookup_begin"}
+
+  next_back:u64 = call(dr,dc,rooted_next,next_lookup) {"function":"root_lookup_end"}
+  rebound:u64 = call(dr,dc,rooted,first_lookup) {"function":"root_lookup_end"}
+
+  result:bool = call(r,c,inspect,rdi) {"function":"tree_inspect"}
+  ret(result)
+end
+fn tree_inspect(r:mutbuf,c:mutbuf,inspect:bool,rdi:usize) -> (bool) effects(read,trap) entry(start)
+block start(r:mutbuf,c:mutbuf,inspect:bool,rdi:usize)
+
+fn root_lookup_begin(r:mutbuf,u:mutbuf,c:mutbuf,second:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(r:mutbuf,u:mutbuf,c:mutbuf,second:bool)
+
+  branch ready select_at(r,u,c,second) skip()
+block select_at(sr:mutbuf,su:mutbuf,sc:mutbuf,snext:bool)
+
+  first_ops:bool = bool.or(lookup,directory)
+  rename_nr:u64 = const() {"value":264}
+  rename2_nr:u64 = const() {"value":316}
+  rename:bool = compare.eq(call_nr,rename_nr)
+  rename2:bool = compare.eq(call_nr,rename2_nr)
+  pair:bool = bool.or(rename,rename2)
+  first_base:bool = bool.or(first_ops,pair)
+  accepted:bool = select(snext,pair,first_base)
+  rdi:usize = const() {"value":72}
+  rsi:usize = const() {"value":80}
+  rdx:usize = const() {"value":88}
+  r10:usize = const() {"value":40}
+  base_field:usize = select(snext,rdx,rdi)
+  name_field:usize = select(snext,r10,rsi)
+  branch accepted check(sr,su,sc,base_field,name_field) skip()
+block check(cr:mutbuf,cu:mutbuf,cc:mutbuf,slot:usize,si:usize)
+  inspect:bool = const() {"value":true}
+  root:bool = call(cr,cc,inspect,slot) {"function":"tree_inspect"}
+
+  branch valid prefix(cr,cu,at,slot) skip()
+block prefix(pr:mutbuf,pu:mutbuf,pi:usize,pfield:usize)
+
+  branch relative bind(pr,pfield) skip()
+block bind(br:mutbuf,di:usize)
+
+fn root_lookup_end(r:mutbuf,c:mutbuf,fd:u64,second:bool) -> (u64) effects(write,trap) entry(start)
+block start(r:mutbuf,c:mutbuf,fd:u64,second:bool)
+
+  branch changed restore(r,c,fd,second) done(fd)
+block restore(rr:mutbuf,rc:mutbuf,rd:u64,rnext:bool)
+  first:usize = const() {"value":72}
+  other:usize = const() {"value":88}
+  di:usize = select(rnext,other,first)
+  delta:usize = const() {"value":79088}
+  saved:usize = int.add.wrap(di,delta)
