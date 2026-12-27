@@ -498,7 +498,7 @@ test-disk-init-owned-stat-runtime: disk-init-runtime
 	  --output "$(DISK_INIT_OWNED_STAT_RUNTIME_TEST_OUTPUT)"
 
 test-disk-init-owned-stat-metadata: disk-init-runtime
-	$(disk_init_runtime_consumer) tests/vfs_path_stat_support.py \
+	$(PYTHON) -B tests/vfs_path_stat_support.py \
 	  --core-compiler "$(HEPTA_COMPILER)" \
 	  --views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
 	  --output "$(DISK_INIT_OWNED_STAT_METADATA_TEST_OUTPUT)-original-path"
