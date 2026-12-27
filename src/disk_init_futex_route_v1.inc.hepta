@@ -1,0 +1,39 @@
+block forward(entry_frame:mutbuf,mapping:mutbuf,storage:mutbuf)
+  nr:u64 = call(entry_frame) {"function":"read_number"}
+  preflight:u64 = const() {"value":4294967296}
+  futex:u64 = const() {"value":202}
+  needed:bool = compare.eq(nr,futex)
+  branch needed word(entry_frame,mapping,storage,nr,preflight) request(entry_frame,mapping,storage,nr,preflight,preflight)
+block word(fp:mutbuf,data:mutbuf,ctx:mutbuf,op:u64,prior:u64)
+  a:usize = const() {"value":0}
+  b:usize = const() {"value":1}
+  ci:usize = const() {"value":2}
+  d:usize = const() {"value":3}
+  s8:u64 = const() {"value":8}
+  s16:u64 = const() {"value":16}
+  s24:u64 = const() {"value":24}
+  value_tag:u64 = const() {"value":8589934592}
+  aa:u8 = buffer.load(data,a)
+  bb:u8 = buffer.load(data,b)
+  cc:u8 = buffer.load(data,ci)
+  dd:u8 = buffer.load(data,d)
+  x:u64 = int.cast(aa) {"mode":"wrap"}
+  y:u64 = int.cast(bb) {"mode":"wrap"}
+  p:u64 = int.cast(cc) {"mode":"wrap"}
+  q:u64 = int.cast(dd) {"mode":"wrap"}
+  yy:u64 = int.shl.checked(y,s8)
+  pp:u64 = int.shl.checked(p,s16)
+  qq:u64 = int.shl.checked(q,s24)
+  lo:u64 = bit.or(x,yy)
+  hi:u64 = bit.or(pp,qq)
+  sampled:u64 = bit.or(lo,hi)
+  tagged:u64 = bit.or(sampled,value_tag)
+  jump request(fp,data,ctx,op,tagged,prior)
+block request(input:mutbuf,view:mutbuf,system:mutbuf,sys:u64,observation:u64,pass:u64)
+  decision:u64 = call(input,sys,observation) {"function":"native_disk_init_yield"}
+  regular:bool = compare.eq(decision,pass)
+  branch regular bridge(input,view,system,sys) serviced(decision)
+block serviced(answer:u64)
+  code:u32 = int.cast(answer) {"mode":"wrap"}
+  ret(code)
+block bridge(packet:mutbuf,window:mutbuf,base:mutbuf,number:u64)
