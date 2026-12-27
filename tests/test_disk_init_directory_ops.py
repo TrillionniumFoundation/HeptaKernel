@@ -82,7 +82,8 @@ def selector_checks(library):
 
 
 def abi_checks(output, directory=None, metadata_object=None, process_object=None,
-               accounting_object=None, event_object=None, directory_object=None):
+               accounting_object=None, event_object=None, directory_object=None, *,
+               shared_validation=False):
     directory = directory or output / "native-objects"
     core = directory / "102-file-ops.o"
     extra = metadata_object or directory / "103-metadata-ops.o"
@@ -101,13 +102,17 @@ def abi_checks(output, directory=None, metadata_object=None, process_object=None
     inner = dict(metadata.INNER, file_fd=([7, 1], 1, 10, 3)) | TASKS | EVENTS
     process_imports = process.LOOKUP | ACCOUNTING | DIRECTORY
     lookups = process.LOOKUP
+    directory_imports = DIRECTORY_IMPORTS
+    if shared_validation:
+        lookups = lookups | {"file_rename_ready": ([7], 5, 10, 2)}
+        directory_imports = directory_imports | {"file_rename_ready": ([7], 5, 10, 1)}
     reports = {}
     for key, path, exports, imports in (
             ("files", core, split.BOUNDARY | metadata.INNER, split.OPEN),
             ("metadata", extra, dispatch, inner), ("process", processes, TASKS, process_imports),
             ("accounting", accounting, ACCOUNTING, lookups),
             ("events", event_obj, EVENTS, EVENT_IMPORTS),
-            ("directories", dir_obj, DIRECTORY, DIRECTORY_IMPORTS)):
+            ("directories", dir_obj, DIRECTORY, directory_imports)):
         raw = path.read_bytes()
         reports[key] = metadata.ordinary(raw, linked, exports, imports)
         reports[key]["rejected"] = metadata.negative_checks(raw, linked, exports, imports)
@@ -127,7 +132,7 @@ def abi_checks(output, directory=None, metadata_object=None, process_object=None
     directory_calls = contract.bind_ordinary_providers({"records": directories}, files)
     for calls, names in ((users, direct), (outer, inner.keys()), (task_calls, process_imports.keys()),
                          (usage_calls, lookups.keys()), (event_calls, EVENT_IMPORTS.keys()),
-                         (directory_calls, DIRECTORY_IMPORTS.keys())):
+                         (directory_calls, directory_imports.keys())):
         require(len(calls) == len(names) and {x["name"] for x in calls} == names,
                 "incomplete directory provider binding")
     return dict(linked=binding, bindings=len(users), metadata_bindings=len(outer),
