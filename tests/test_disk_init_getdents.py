@@ -94,7 +94,7 @@ def linux_check(target, nr, ptr, count, page, rc, entries):
         name = record[19 if nr == MODERN else 18:].split(b"\0", 1)[0]
         require(name in {r[3] for r in entries}, "Linux unexpected entry")
         kind = record[18 if nr == MODERN else -1]
-        require(ino == os.stat(name, dir_fd=fd).st_ino, "Linux inode identity")
+        require(ino == os.lstat(name, dir_fd=fd).st_ino, "Linux inode identity")
         require(record == encode(nr, ino, cookie, kind, name), "Linux directory record")
         seen.append((kind, name))
         used += size
