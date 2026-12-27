@@ -123,7 +123,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "pidfd_signal": (18956, 64),
                "queued_signals": (12470, 54),
                "keep_caps": (4692, 43),
-               "event_counter": (9571, 152)}
+               "event_counter": (9571, 152),
+               "event_vectors": (8779, 204)}
 
 
 def extra_programs(selection):
