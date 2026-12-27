@@ -22,12 +22,16 @@ START, COUNT, REQUESTED = 1105, 5227, 145800
 ARCHIVE = ROOT / "validation/disk-init-file-sequences-interrupted-20261226/pairs.jsonl.xz"
 
 
-def journal(raw):
-    require(digest(raw) == RECEIPTS and raw.endswith(b"\n"), "receipt bytes differ")
+SECOND = ROOT / "validation/disk-init-file-sequences-interrupted-20261227/pairs.jsonl.xz"
+SECOND_HASH = "09ebe73faa1a54805a24db9c595314df9e484d3680a71f2b63d0fe0be2373d2d"
+
+
+def journal(raw, *, start=START, count=COUNT, receipts=RECEIPTS):
+    require(digest(raw) == receipts and raw.endswith(b"\n"), "receipt bytes differ")
     rows = [json.loads(line) for line in raw.splitlines()]
-    require(len(rows) == COUNT, "receipt count")
+    require(len(rows) == count, "receipt count")
     previous = 0
-    for seed, row in enumerate(rows, START):
+    for seed, row in enumerate(rows, start):
         seconds = row["elapsed_seconds"]
         require(row["seed"] == seed and row["image_sha256"] == IMAGE and
                 row["calls_per_board"] == 41 and len(row["qmp_requests"]) == 2 and
@@ -35,7 +39,7 @@ def journal(raw):
                 math.isfinite(seconds) and previous < seconds < REQUESTED, "invalid pair record")
         previous = seconds
     for field in ("page_sha256", "disk_sha256"):
-        require(len({row[field] for row in rows}) == COUNT, "duplicate " + field)
+        require(len({row[field] for row in rows}) == count, "duplicate " + field)
     return rows
 
 
@@ -55,21 +59,27 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--linux-volume", type=Path, required=True)
     parser.add_argument("--workers", type=int, default=2)
+    parser.add_argument("--run", choices=("20261226", "20261227"), default="20261226",
+                        help="Check exactly one interrupted interval, identified by its UTC end date")
     args = parser.parse_args()
     require(1 <= args.workers <= 16, "worker count")
     require(digest(Path(seq.__file__).read_bytes()) == SOURCE, "workload generator changed")
     volume = args.linux_volume.resolve(strict=True)
-    rows = journal(lzma.decompress(ARCHIVE.read_bytes()))
+    if args.run == "20261227":
+        start, count, path, receipt = 6332, 6840, SECOND, SECOND_HASH
+    else:
+        start, count, path, receipt = START, COUNT, ARCHIVE, RECEIPTS
+    rows = journal(lzma.decompress(path.read_bytes()), start=start, count=count, receipts=receipt)
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         jobs = ((row, volume) for row in rows)
-        for expected, seed in enumerate(pool.map(reconstruct, jobs, chunksize=8), START):
+        for expected, seed in enumerate(pool.map(reconstruct, jobs, chunksize=8), start):
             require(seed == expected, "workload ordering")
     print(json.dumps(dict(oracle_reconstruction="PASS", full_linux_acceptance="HOLD",
                           run_status="INTERRUPTED", continuous_target_met=False,
                           seconds_requested=REQUESTED, seconds_recorded=rows[-1]["elapsed_seconds"],
-                          pairs=COUNT, first_seed=START, last_seed=rows[-1]["seed"],
+                          pairs=count, first_seed=start, last_seed=rows[-1]["seed"],
                           guest_calls_recorded=2 * sum(r["calls_per_board"] for r in rows),
-                          guest_boots_recorded=COUNT * 2, fresh_boots=0, image_sha256=IMAGE)))
+                          guest_boots_recorded=count * 2, fresh_boots=0, image_sha256=IMAGE)))
 
 
 if __name__ == "__main__":
