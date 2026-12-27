@@ -1,0 +1,267 @@
+fn f31(frame:u64,length:u64,number:u64,status:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64,length:u64,number:u64,status:u64)
+  pre:u64 = const() {"value":4294967296}
+  poll:u64 = const() {"value":7}
+  asking:bool = compare.eq(status,pre)
+  op:bool = compare.eq(number,poll)
+  match:bool = bool.and(asking,op)
+  branch match check(frame,length) prior(frame,length,number,status)
+block prior(packet:u64,size:u64,request:u64,code:u64)
+  old:u64 = call(packet,size,request,code) {"function":"f27"}
+  ret(old)
+block check(ptr:u64,len:u64)
+  bytes:u64 = const() {"value":160}
+  address:u64 = const() {"value":4722528}
+  valid:bool = compare.eq(ptr,address)
+  exact:bool = compare.eq(len,bytes)
+  right:bool = bool.and(valid,exact)
+  branch right inspect(ptr) fail()
+block inspect(fp:u64)
+  base:u64 = const() {"value":5052160}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  sixteen:u64 = const() {"value":16}
+  marker_at:u64 = const() {"value":16}
+  fd_at:u64 = const() {"value":72}
+  count_at:u64 = const() {"value":80}
+  ms_at:u64 = const() {"value":88}
+  ip_at:u64 = const() {"value":120}
+  sp_at:u64 = const() {"value":144}
+  tag:u64 = const() {"value":257}
+  ip:u64 = const() {"value":1073742311}
+  sp:u64 = const() {"value":1073770480}
+  phase_at:u64 = const() {"value":840}
+  switches_at:u64 = const() {"value":832}
+  active_at:u64 = const() {"value":856}
+  turn_at:u64 = const() {"value":2240}
+  limit:u64 = const() {"value":60}
+  phase:u64 = call(base,phase_at) {"function":"load64"}
+  changes:u64 = call(base,switches_at) {"function":"load64"}
+  used:u64 = call(base,active_at) {"function":"load64"}
+  turn:u64 = call(base,turn_at) {"function":"load64"}
+  identity:u64 = call(fp,zero) {"function":"load64"}
+  marker:u64 = call(fp,marker_at) {"function":"load64"}
+  fd:u64 = call(fp,fd_at) {"function":"load64"}
+  count:u64 = call(fp,count_at) {"function":"load64"}
+  delay:u64 = call(fp,ms_at) {"function":"load64"}
+  pc:u64 = call(fp,ip_at) {"function":"load64"}
+  stack:u64 = call(fp,sp_at) {"function":"load64"}
+  ticket:u64 = call(base,zero,zero) {"function":"f24"}
+  a:bool = compare.eq(phase,two)
+  b:bool = compare.eq(changes,sixteen)
+  c:bool = compare.eq(used,zero)
+  d:bool = compare.eq(turn,zero)
+  e:bool = compare.eq(identity,tag)
+  f:bool = compare.eq(marker,one)
+  g:bool = compare.eq(pc,ip)
+  h:bool = compare.eq(stack,sp)
+  j:bool = compare.eq(fd,zero)
+  k:bool = compare.eq(count,zero)
+  l:bool = compare.le(delay,limit)
+  m:bool = compare.ne(ticket,zero)
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  ef:bool = bool.and(e,f)
+  gh:bool = bool.and(g,h)
+  jk:bool = bool.and(j,k)
+  lm:bool = bool.and(l,m)
+  timing:bool = bool.and(ab,cd)
+  caller:bool = bool.and(ef,gh)
+  allowed:bool = bool.and(jk,lm)
+  task:bool = bool.and(timing,caller)
+  ready:bool = bool.and(task,allowed)
+  branch ready choose(fp,base,ticket,delay,zero) fail()
+block choose(src:u64,table:u64,key:u64,ms:u64,nil:u64)
+  instant:bool = compare.eq(ms,nil)
+  branch instant complete(src,nil) arm(src,table,key,ms)
+block complete(input:u64,nothing:u64)
+  result_at:u64 = const() {"value":112}
+  _ = call(input,result_at,nothing) {"function":"store64"}
+  ret(nothing)
+block arm(raw:u64,queue:u64,current:u64,timeout:u64)
+  value:u64 = call(raw,queue,current,timeout) {"function":"f33"}
+  ret(value)
+block fail()
+  error:u64 = const() {"value":22}
+  ret(error)
+end
+fn f33(frame:u64,base:u64,held:u64,ms:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64,base:u64,held:u64,ms:u64)
+  timer:u64 = const() {"value":4986112}
+  ticks_at:u64 = const() {"value":8}
+  ten:u64 = const() {"value":10}
+  nine:u64 = const() {"value":9}
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  maximum:u64 = const() {"value":18446744073709551607}
+  ticks:u64 = call(timer,ticks_at) {"function":"load64"}
+  rounded:u64 = int.add.wrap(ms,nine)
+  periods:u64 = int.div.checked(rounded,ten)
+  span:u64 = int.add.wrap(periods,one)
+  room:bool = compare.le(ticks,maximum)
+  started:bool = compare.ne(ticks,zero)
+  valid:bool = bool.and(room,started)
+  branch valid park(frame,base,held,ms,ticks,span,one,zero) fail()
+block park(packet:u64,table:u64,ticket:u64,delay:u64,now:u64,timeout:u64,unit:u64,z:u64)
+  width:u64 = const() {"value":512}
+  mark:u64 = call(table,width,ticket,unit) {"function":"f3"}
+  sleeping:bool = compare.eq(mark,unit)
+  target:u64 = int.add.wrap(now,timeout)
+  branch sleeping switch(packet,table,ticket,delay,now,target,z) fail()
+block switch(fp:u64,queue:u64,key:u64,amount:u64,t0:u64,end_tick:u64,none:u64)
+  two:u64 = const() {"value":2}
+  changed:u64 = call(fp,queue,none,key,two) {"function":"f25"}
+  ok:bool = compare.eq(changed,none)
+  branch ok record(fp,queue,amount,t0,end_tick,none) fail()
+block record(raw:u64,rows:u64,n:u64,first:u64,last:u64,nil:u64)
+  marker:u64 = const() {"value":16}
+  start_at:u64 = const() {"value":856}
+  deadline_at:u64 = const() {"value":864}
+  observed_at:u64 = const() {"value":872}
+  ms_at:u64 = const() {"value":880}
+  _ = call(raw,marker,nil) {"function":"store64"}
+  _ = call(rows,start_at,first) {"function":"store64"}
+  _ = call(rows,deadline_at,last) {"function":"store64"}
+  _ = call(rows,observed_at,first) {"function":"store64"}
+  _ = call(rows,ms_at,n) {"function":"store64"}
+  ret(nil)
+block fail()
+  error:u64 = const() {"value":22}
+  ret(error)
+end
+fn f32(frame:u64,state:u64,ticks:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64,state:u64,ticks:u64)
+  base:u64 = const() {"value":5052160}
+  start_at:u64 = const() {"value":856}
+  fired_at:u64 = const() {"value":888}
+  zero:u64 = const() {"value":0}
+  began:u64 = call(base,start_at) {"function":"load64"}
+  fired:u64 = call(base,fired_at) {"function":"load64"}
+  armed:bool = compare.ne(began,zero)
+  open:bool = compare.eq(fired,zero)
+  waiting:bool = bool.and(armed,open)
+  branch waiting owner(frame,state,ticks,base,began) ordinary(frame,state,ticks)
+block ordinary(packet:u64,timer:u64,previous:u64)
+  old:u64 = call(packet,timer,previous) {"function":"f20"}
+  ret(old)
+block owner(fp:u64,root:u64,prior:u64,queue:u64,first:u64)
+  raw:u64 = const() {"value":4984672}
+  irq:u64 = const() {"value":4986112}
+  last_at:u64 = const() {"value":872}
+  target_at:u64 = const() {"value":864}
+  ms_at:u64 = const() {"value":880}
+  nine:u64 = const() {"value":9}
+  ten:u64 = const() {"value":10}
+  one:u64 = const() {"value":1}
+  max_ms:u64 = const() {"value":60}
+  seen:u64 = call(queue,last_at) {"function":"load64"}
+  due:u64 = call(queue,target_at) {"function":"load64"}
+  ms:u64 = call(queue,ms_at) {"function":"load64"}
+  rounded:u64 = int.add.wrap(ms,nine)
+  periods:u64 = int.div.checked(rounded,ten)
+  delay:u64 = int.add.wrap(periods,one)
+  delta:u64 = int.sub.wrap(due,first)
+  next:u64 = int.add.wrap(prior,one)
+  a:bool = compare.eq(fp,raw)
+  b:bool = compare.eq(root,irq)
+  c:bool = compare.eq(prior,seen)
+  d:bool = compare.le(next,due)
+  e:bool = compare.ge(prior,first)
+  f:bool = compare.le(ms,max_ms)
+  g:bool = compare.eq(delay,delta)
+  h:bool = compare.ge(ms,one)
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  ef:bool = bool.and(e,f)
+  gh:bool = bool.and(g,h)
+  context:bool = bool.and(ab,cd)
+  duration:bool = bool.and(ef,gh)
+  pending:bool = compare.lt(prior,due)
+  sane:bool = bool.and(pending,duration)
+  valid:bool = bool.and(context,sane)
+  reached:bool = compare.eq(next,due)
+  branch valid service(fp,queue,next,reached) fail()
+block service(ptr:u64,tasks:u64,now:u64,expire:bool)
+  answer:u64 = call(ptr,tasks,now,expire) {"function":"f34"}
+  ret(answer)
+block fail()
+  error:u64 = const() {"value":22}
+  ret(error)
+end
+fn f34(frame:u64,base:u64,now:u64,expire:bool) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64,base:u64,now:u64,expire:bool)
+  z:u64 = const() {"value":0}
+  i:u64 = const() {"value":1}
+  word:u64 = const() {"value":8}
+  turn_at:u64 = const() {"value":2240}
+  ip_at:u64 = const() {"value":120}
+  sp_at:u64 = const() {"value":144}
+  marker_at:u64 = const() {"value":16}
+  tag:u64 = const() {"value":258}
+  stack:u64 = const() {"value":1073774576}
+  sleeping:u64 = const() {"value":167772417}
+  owned:u64 = const() {"value":167838208}
+  ip_a:u64 = const() {"value":1073742208}
+  ip_b:u64 = const() {"value":1073742211}
+  ip_c:u64 = const() {"value":1073742215}
+  ip_d:u64 = const() {"value":1073742218}
+  current:u64 = call(frame,z) {"function":"load64"}
+  marker:u64 = call(frame,marker_at) {"function":"load64"}
+  pc:u64 = call(frame,ip_at) {"function":"load64"}
+  sp:u64 = call(frame,sp_at) {"function":"load64"}
+  left:u64 = call(base,z) {"function":"load64"}
+  right:u64 = call(base,word) {"function":"load64"}
+  step:u64 = call(base,turn_at) {"function":"load64"}
+  a:bool = compare.eq(current,tag)
+  b:bool = compare.eq(marker,z)
+  c:bool = compare.eq(sp,stack)
+  d:bool = compare.eq(step,i)
+  e:bool = compare.eq(left,sleeping)
+  f:bool = compare.eq(right,owned)
+  p:bool = compare.eq(pc,ip_a)
+  q:bool = compare.eq(pc,ip_b)
+  r:bool = compare.eq(pc,ip_c)
+  s:bool = compare.eq(pc,ip_d)
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  ef:bool = bool.and(e,f)
+  pq:bool = bool.or(p,q)
+  rs:bool = bool.or(r,s)
+  origin:bool = bool.or(pq,rs)
+  task:bool = bool.and(ab,cd)
+  pair:bool = bool.and(ef,origin)
+  saved:bool = call(base) {"function":"f30"}
+  resume_ok:bool = bool.and(saved,pair)
+  allowed:bool = bool.and(task,resume_ok)
+  branch allowed trial(frame,base,now,expire,right,z,i) fail()
+block trial(raw:u64,queue:u64,tick:u64,due:bool,ticket:u64,none:u64,first:u64)
+  width:u64 = const() {"value":512}
+  early:u64 = call(queue,width,none,first) {"function":"f2"}
+  blocked:bool = compare.eq(early,none)
+  branch blocked observe(raw,queue,tick,due,ticket,none,first,width) fail()
+block observe(ptr:u64,tasks:u64,value:u64,release:bool,key:u64,nil:u64,unit:u64,size:u64)
+  at:u64 = const() {"value":872}
+  _ = call(tasks,at,value) {"function":"store64"}
+  branch release wake(ptr,tasks,value,key,nil,unit,size) done(nil)
+block wake(fp:u64,table:u64,end_tick:u64,held:u64,zero:u64,one:u64,span:u64)
+  opened:u64 = call(table,span,one,one) {"function":"f1"}
+  repeat:u64 = call(table,span,one,one) {"function":"f1"}
+  awake:bool = compare.eq(opened,one)
+  single:bool = compare.eq(repeat,zero)
+  valid:bool = bool.and(awake,single)
+  branch valid resume(fp,table,end_tick,held,zero,one) fail()
+block resume(packet:u64,rows:u64,stamp:u64,owner:u64,nothing:u64,next:u64)
+  result:u64 = call(packet,rows,next,owner,next) {"function":"f25"}
+  ok:bool = compare.eq(result,nothing)
+  branch ok record(rows,stamp,nothing) fail()
+block record(area:u64,when:u64,ok_value:u64)
+  fired_at:u64 = const() {"value":888}
+  _ = call(area,fired_at,when) {"function":"store64"}
+  ret(ok_value)
+block done(answer:u64)
+  ret(answer)
+block fail()
+  error:u64 = const() {"value":22}
+  ret(error)
+end
