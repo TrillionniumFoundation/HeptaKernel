@@ -351,7 +351,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
           snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, compact_fetch=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False,
-          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None, frametail_compiler=None, faultgate_compiler=None, direct_traps=False, captureview_compiler=None, native_callback=False, bootroot_compiler=None, start32_compiler=None, trapbank_compiler=None, bootdata_compiler=None, native_constructors=False, bootview_compiler=None, block12_compiler=None, block_pmm=False, block14_compiler=None, block_memory=False, block_elf=False, snapshot_start=False, block_pages=False, snapshot_direct=False, snapshot_copy=False, loader_claim=False, short_views_compiler=None, short_file_ops=False, short_user_views_compiler=None):
+          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None, haltframe_compiler=None, haltstop_compiler=None, boottail_compiler=None, frametail_compiler=None, faultgate_compiler=None, direct_traps=False, captureview_compiler=None, native_callback=False, bootroot_compiler=None, start32_compiler=None, trapbank_compiler=None, bootdata_compiler=None, native_constructors=False, bootview_compiler=None, block12_compiler=None, block_pmm=False, block14_compiler=None, block_memory=False, block_elf=False, snapshot_start=False, block_pages=False, snapshot_direct=False, snapshot_copy=False, loader_claim=False, short_views_compiler=None, short_file_ops=False, short_user_views_compiler=None, short_select=False):
     import disk_init_boot_view as view
     bootview = bootview_compiler is not None
     require(not bootview or bootroot_compiler is None, "--bootview-compiler replaces --bootroot-compiler")
@@ -534,6 +534,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     short_user_views = short_user_views_compiler is not None
     require(not short_user_views or short_file_ops, "short UserViews requires the short file group")
     short_views = short_views_compiler is not None
+    require(type(short_select) is bool and (not short_select or (short_views and frame_bridge is not None)),
+            "short select requires the short VFS compiler and a sealed frame")
     require(type(short_file_ops) is bool and (not short_file_ops or (short_views and file_ops_compiler is not None)),
             "short file operations require short views and an active split profile")
     require((coordinated or resources or capture_admit or exec_result or callback_exit or short_views)
@@ -921,12 +923,17 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if short_user_views:
         import disk_init_short_user_views as user_short
         user_pin = user_short.provider(output, objects, short_user_views_compiler, file_info)
+    if short_select:
+        import disk_init_short_select as short_bridge
+        short_bridge.provider(output, objects, short_views_compiler, frame_sha256)
     pinned = [digest(path) for path in objects]
     caller_digest = None if bootdata else digest(source)
     for index, original in enumerate(base["sealed_inputs"]["object_sha256"]):
         expected = frame_sha256 if index == 26 and frame_bridge is not None else original
         if owner_metadata is not None and index in edge_slots:
             expected = owner_edges.OBJECTS[edge_slots.index(index)]
+        if short_select and index == 26:
+            expected = short_bridge.OBJECTS[frame_sha256]
         if short_views and index < shortened.GROUP:
             require(expected == short_rows[index]["old_object"], "VFS predecessor differs")
             expected = short_rows[index]["object_sha256"]
@@ -1193,6 +1200,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 and pinned[:shortened.GROUP] == short_graph["prelink"]["admitted_object_sha256"],
                 "short VFS closure changed during proof")
         report["short_views"] = shortened.metadata(output, images, edge_count=edge_count)
+    if short_select:
+        report["short_select"] = short_bridge.metadata(output, images)
+        require(report["short_select"]["object_sha256"] == pinned[26] and
+                report["short_select"]["previous_sha256"] == frame_sha256, "short select image changed")
     if bootstrap:
         require(digest(bootstrap_compiler) == initial_tables.COMPILER and
                 proofs["boot"]["bootstrap_table_sha256"] == initial_tables.TABLE_SHA,
@@ -1709,6 +1720,7 @@ if __name__ == "__main__":
     parser.add_argument("--snapshot-copy", action="store_true", help="copy the completed HIA sector by word")
     parser.add_argument("--snapshot-direct", action="store_true", help="specialize the three HIA snapshot calls")
     parser.add_argument("--short-user-views-compiler", type=Path, help="apply exact-import HIA shortening to the usercopy frame")
+    parser.add_argument("--short-select", action="store_true", help="shorten the sealed HIA select frame")
     parser.add_argument("--short-file-ops", action="store_true", help="shorten active split file providers")
     parser.add_argument("--short-views-compiler", type=Path, help="use HIA short VFS address modes")
     parser.add_argument("--snapshot-start", action="store_true", help="split HIA virtio startup frames")
@@ -1772,7 +1784,7 @@ if __name__ == "__main__":
                            compact12_compiler=args.compact12_compiler, block12_compiler=args.block12_compiler, compact14_compiler=args.compact14_compiler,
                            block14_compiler=args.block14_compiler, block_elf=args.block_elf,
                            block_pages=args.block_pages, loader_claim=args.loader_claim,
-                           short_views_compiler=args.short_views_compiler, short_file_ops=args.short_file_ops, short_user_views_compiler=args.short_user_views_compiler,
+                           short_views_compiler=args.short_views_compiler, short_file_ops=args.short_file_ops, short_user_views_compiler=args.short_user_views_compiler, short_select=args.short_select,
                            resource_phase=args.resource_phase, timer_compiler=args.timer_compiler,
                            descriptor_compiler=args.descriptor_compiler, admit_compiler=args.admit_compiler,
                            snapshot_copy=args.snapshot_copy, snapshot_direct=args.snapshot_direct,

@@ -1929,6 +1929,36 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             guest.check_trace(trace[:a] + changed + trace[b:], s, "exit", stack_page=self.stack_page)
 
+        def test_short_select(self):
+            report = guest.strict_json((args.build / "report.json").read_bytes())
+            if "short_select" not in report:
+                return
+            import disk_init_short_select as bridge
+            images = [self.image, guest.elf((args.build / "guest.elf").read_bytes())]
+            bridge.verify(args.build, images, report)
+            selected = report["short_select"]
+            for key in ("short_views", "short_select"):
+                changed = deepcopy(report)
+                del changed[key]
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    bridge.verify(args.build, images, changed)
+            for key in selected:
+                changed = deepcopy(report)
+                changed["short_select"][key] = None
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    bridge.verify(args.build, images, changed)
+            raw = (args.build / "short-select" / bridge.NAME).read_bytes()
+            sites = [0, selected["proof"]["text_after"] - 1]
+            sites.extend(at for at, _, _ in bridge.short.relocations(bridge.short.frames.elf(raw)))
+            for i, offset in enumerate(sites):
+                image = deepcopy(images[i % 2])
+                section = image["sections"][".text"]
+                data = bytearray(section["data"])
+                data[selected["base"] + offset - section["address"]] ^= 1
+                section["data"] = bytes(data)
+                with self.subTest(offset=offset), self.assertRaises(ValueError):
+                    bridge.short.bind(image, raw)
+
         def test_short_user_views(self):
             report = guest.strict_json((args.build / "report.json").read_bytes())
             if "short_user_views" not in report:

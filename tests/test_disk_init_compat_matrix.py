@@ -838,6 +838,11 @@ def verify(build):
             if block_pmm:
                 blocks.checked_object(image, link["boot_resources"], "pmm-" + kind)
                 objects[slot] = block_object
+    original_frame = objects[26]
+    if "short_select" in link:
+        import disk_init_short_select as short_bridge
+        require(report.get("select") and "short_views" in link, "short select profile")
+        short_bridge.select(image, objects, link)
     original_files = objects[102:107]
     if "short_file_ops" in link:
         import disk_init_short_file_ops as file_short
@@ -850,7 +855,7 @@ def verify(build):
         profile = link.get("file_operations", {}).get("profile", "mknod")
         expected = files.EDGE_SELECT_FRAME if files.edge_select(profile) else files.SELECT_FRAME
         require(report["select"] is True and report.get("poll") is True
-                and link["frame_bridge_sha256"] == expected, "select frame identity")
+                and matrix.hash_file(original_frame) == expected, "select frame identity")
         def source():
             return files.select_frame(profile)
     elif "poll" in report:
@@ -860,7 +865,8 @@ def verify(build):
         source = disk_init_poll.compose
     require((build / "bridge.hepta").read_bytes() == source()
             and matrix.hash_file(build / "bridge.hepta") == report["source"]
-            and matrix.hash_file(objects[26]) == link["frame_bridge_sha256"] == matrix.hash_file(build / "frame.o"),
+            and matrix.hash_file(original_frame) == matrix.hash_file(build / "frame.o")
+            and matrix.hash_file(objects[26]) == link["frame_bridge_sha256"],
             "frame identity")
     controls = link["task_controls"]
     composer = compose_directory_statx
