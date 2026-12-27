@@ -1,0 +1,45 @@
+fn f111(base:u64,turn:u64) -> (bool) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,turn:u64)
+  width:u64 = call(base) {"function":"f99"}
+  four:u64 = const() {"value":4}
+  five:u64 = const() {"value":5}
+  seven:u64 = const() {"value":7}
+  extended:bool = compare.eq(width,four)
+  lower:bool = compare.ge(turn,five)
+  upper:bool = compare.le(turn,seven)
+  range:bool = bool.and(lower,upper)
+  present:bool = bool.and(extended,range)
+  branch present pending(base,turn,four) previous(present)
+block pending(table:u64,n:u64,offset:u64)
+  state_at:u64 = const() {"value":2744}
+  state:u64 = call(table,state_at) {"function":"load64"}
+  expected:u64 = int.sub.wrap(n,offset)
+  current:bool = compare.eq(state,expected)
+  ret(current)
+block previous(result:bool)
+  ret(result)
+end
+fn f112(base:u64,prior:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,prior:u64)
+  count:u64 = call(base) {"function":"f99"}
+  four:u64 = const() {"value":4}
+  full:bool = compare.eq(count,four)
+  branch full inspect(base) old(prior)
+block old(value:u64)
+  ret(value)
+block inspect(queue:u64)
+  zero:u64 = const() {"value":0}
+  phase_at:u64 = const() {"value":2744}
+  phase:u64 = call(queue,phase_at) {"function":"load64"}
+  empty:bool = compare.eq(phase,zero)
+  branch empty done(zero) cancel(queue,phase_at,phase,zero)
+block cancel(tasks:u64,offset:u64,step:u64,none:u64)
+  cancelled:u64 = const() {"value":8}
+  mask_at:u64 = const() {"value":2800}
+  status:u64 = bit.or(cancelled,step)
+  _ = call(tasks,mask_at,none) {"function":"store64"}
+  _ = call(tasks,offset,status) {"function":"store64"}
+  ret(none)
+block done(nil:u64)
+  ret(nil)
+end
