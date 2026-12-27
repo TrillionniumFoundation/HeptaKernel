@@ -1,0 +1,147 @@
+fn f25(cell:u64,cpu:u64,ticket:u64,home:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(cell:u64,cpu:u64,ticket:u64,home:u64)
+  first:u64 = const() {"value":1}
+  second:u64 = const() {"value":2}
+  mask:u64 = const() {"value":255}
+  shift:u64 = const() {"value":8}
+  log_a:u64 = const() {"value":5611520}
+  log_b:u64 = const() {"value":5613568}
+  left:u64 = const() {"value":5898240}
+  right:u64 = const() {"value":5963776}
+  slot:u64 = const() {"value":3448}
+  ap1:bool = compare.eq(cpu,first)
+  ap2:bool = compare.eq(cpu,second)
+  known:bool = bool.or(ap1,ap2)
+  expected_log:u64 = select(ap1,log_a,log_b)
+  worker:u64 = select(ap1,left,right)
+  ready:bool = compare.eq(worker,home)
+  local:bool = compare.eq(cell,expected_log)
+  pair:bool = bool.and(ready,local)
+  valid:bool = bool.and(known,pair)
+  receipt:u64 = int.add.wrap(worker,slot)
+  field:u64 = int.shr.checked(ticket,shift)
+  owner:u64 = bit.and(field,mask)
+  low_slot:u64 = select(ap1,second,first)
+  paying:bool = compare.eq(owner,low_slot)
+  shift_cpu:u64 = const() {"value":16}
+  code:u64 = int.shr.checked(ticket,shift_cpu)
+  encoded:u64 = bit.and(code,mask)
+  required:u64 = int.add.wrap(cpu,first)
+  exact_cpu:bool = compare.eq(encoded,required)
+  active_a:bool = compare.eq(owner,first)
+  active_b:bool = compare.eq(owner,second)
+  identity:bool = bool.or(active_a,active_b)
+  held:bool = bool.and(exact_cpu,identity)
+  claimed:bool = bool.and(held,valid)
+  branch claimed inspect(cell,receipt,ap1,paying,mask,shift) fail()
+block inspect(source:u64,stamp:u64,lower_b:bool,charged:bool,byte_mask:u64,bits:u64)
+  zero:u64 = const() {"value":0}
+  bound:u64 = const() {"value":160}
+  limit:u64 = const() {"value":12}
+  state:u64 = x86.atomic.cmpxchg64(source,zero,zero)
+  recorded:u64 = x86.atomic.cmpxchg64(stamp,zero,zero)
+  high:u64 = int.shr.checked(state,bits)
+  a:u64 = bit.and(state,byte_mask)
+  b:u64 = bit.and(high,byte_mask)
+  count:u64 = int.add.wrap(a,b)
+  used:u64 = select(lower_b,b,a)
+  active:bool = compare.ne(count,zero)
+  small:bool = compare.le(count,bound)
+  sane:bool = bool.and(active,small)
+  below:bool = compare.lt(used,limit)
+  reached:bool = compare.eq(used,limit)
+  crossing:bool = bool.and(reached,charged)
+  blank:bool = compare.eq(recorded,zero)
+  offset:u64 = int.mul.wrap(count,bits)
+  current:u64 = int.add.wrap(source,offset)
+  branch sane verify(source,current,stamp,state,recorded,lower_b,byte_mask,bits,limit,count,crossing,below,blank,zero) fail()
+block verify(log:u64,entry:u64,destination:u64,actual:u64,seen:u64,alternate:bool,m:u64,width:u64,target:u64,now:u64,due:bool,early:bool,empty:bool,nil:u64)
+  copy:u64 = x86.atomic.cmpxchg64(entry,nil,nil)
+  exact:bool = compare.eq(copy,actual)
+  branch exact route(log,entry,destination,actual,seen,alternate,m,width,target,now,due,early,empty,nil) fail()
+block route(table:u64,at:u64,place:u64,value:u64,prior:u64,other:bool,octet:u64,word:u64,budget:u64,n:u64,trigger:bool,waiting:bool,unused:bool,z:u64)
+  branch waiting before(unused) later(table,at,place,value,prior,other,octet,word,budget,n,trigger,z)
+block before(clear:bool)
+  branch clear skip() fail()
+block later(rows:u64,here:u64,dst:u64,event:u64,previous:u64,flip:bool,low:u64,stride:u64,quota:u64,turn:u64,notify:bool,none:u64)
+  branch notify charge(here,dst,event,flip,low,stride,quota,none) posted(rows,previous,flip,low,stride,quota,turn)
+block charge(row:u64,result:u64,sample:u64,invert:bool,low_mask:u64,size:u64,goal:u64,blank_cell:u64)
+  step:u64 = const() {"value":1}
+  prev_at:u64 = int.sub.wrap(row,size)
+  prev:u64 = x86.atomic.cmpxchg64(prev_at,blank_cell,blank_cell)
+  rotated:u64 = int.shr.checked(prev,size)
+  lane:u64 = select(invert,rotated,prev)
+  old:u64 = bit.and(lane,low_mask)
+  last:u64 = int.sub.wrap(goal,step)
+  right_before:bool = compare.eq(old,last)
+  pair_mask:u64 = const() {"value":65535}
+  second_step:u64 = const() {"value":256}
+  advance:u64 = select(invert,second_step,step)
+  previous_pair:u64 = bit.and(prev,pair_mask)
+  next_pair:u64 = int.add.wrap(previous_pair,advance)
+  actual_pair:u64 = bit.and(sample,pair_mask)
+  same_peer:bool = compare.eq(next_pair,actual_pair)
+  crossed:bool = bool.and(right_before,same_peer)
+  branch crossed publish(result,sample,blank_cell) fail()
+block publish(output:u64,snapshot:u64,unset:u64)
+  send:u64 = const() {"value":2}
+  old_value:u64 = x86.atomic.cmpxchg64(output,unset,snapshot)
+  won:bool = compare.eq(old_value,unset)
+  answer:u64 = select(won,send,unset)
+  ret(answer)
+block posted(history:u64,marked:u64,reverse:bool,bit_mask:u64,unit:u64,threshold:u64,tick:u64)
+  upper:u64 = int.shr.checked(marked,unit)
+  leader:u64 = bit.and(marked,bit_mask)
+  peer:u64 = bit.and(upper,bit_mask)
+  observed:u64 = select(reverse,peer,leader)
+  position:u64 = int.add.wrap(leader,peer)
+  older:bool = compare.lt(position,tick)
+  matched:bool = compare.eq(observed,threshold)
+  recorded_ok:bool = bool.and(older,matched)
+  distance:u64 = int.mul.wrap(position,unit)
+  location:u64 = int.add.wrap(history,distance)
+  branch recorded_ok validate(location,marked) fail()
+block validate(addr:u64,expected:u64)
+  none_read:u64 = const() {"value":0}
+  row_value:u64 = x86.atomic.cmpxchg64(addr,none_read,none_read)
+  same:bool = compare.eq(row_value,expected)
+  branch same skip() fail()
+block skip()
+  proceed:u64 = const() {"value":1}
+  ret(proceed)
+block fail()
+  refused:u64 = const() {"value":0}
+  ret(refused)
+end
+fn f26(cell:u64,cpu:u64,ticket:u64,eligible:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(cell:u64,cpu:u64,ticket:u64,eligible:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  left:u64 = const() {"value":5898240}
+  right:u64 = const() {"value":5963776}
+  first:bool = compare.eq(cpu,one)
+  worker:u64 = select(first,left,right)
+  open:bool = compare.eq(eligible,one)
+  branch open check(cell,cpu,ticket,worker,one,two) fail()
+block check(log:u64,source:u64,held:u64,home:u64,ok:u64,due:u64)
+  state:u64 = call(log,source,held,home) {"function":"f25"}
+  send:bool = compare.eq(state,due)
+  branch send publish(log,home,ok) done(state)
+block publish(table:u64,owner:u64,id:u64)
+  receiver:u64 = const() {"value":3}
+  nil:u64 = const() {"value":0}
+  bad_queue:u64 = call(table,receiver) {"function":"f20"}
+  bad_target:u64 = call(owner,id) {"function":"f20"}
+  sent:u64 = call(owner,receiver) {"function":"f20"}
+  rejected:u64 = bit.or(bad_queue,bad_target)
+  refused:bool = compare.eq(rejected,nil)
+  issued:bool = compare.eq(sent,id)
+  valid:bool = bool.and(refused,issued)
+  result:u64 = select(valid,id,nil)
+  ret(result)
+block done(answer:u64)
+  ret(answer)
+block fail()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
