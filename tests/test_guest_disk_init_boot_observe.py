@@ -1778,6 +1778,8 @@ def command(qemu, board, kernel, folder, symbols, fd, case=None):
             # Multiboot map invocation. Pin both boards to the same rate.
             shift = 4
         shift = symbols.get("_page_clock", shift)
+        if case == RESUME and "_notify_clock" in symbols:
+            shift = symbols["_notify_clock"]
         args += ["-icount", f"shift={shift},align=off,sleep=on"]
     return args
 
@@ -3102,6 +3104,12 @@ def checked_symbols(build):
         profile = report.get("file_operations", {}).get("profile")
         if profile in ("pipe_splice", "pipe_vmsplice"):
             symbols["_page_clock"] = 6 if profile == "pipe_splice" else 5
+    if ("page_pages_private" in symbols and "snapshot_direct" in report.get("snapshot_import", {})
+            and report.get("file_operations", {}).get("profile") == "inotify_init"
+            and "short_views" not in report):
+        # A TCG budget refill at callback entry logs an extra pre-execution
+        # record at shifts 4 through 7. Keep strict trace counts on both boards.
+        symbols["_notify_clock"] = 8
     return kernel, report, symbols
 
 

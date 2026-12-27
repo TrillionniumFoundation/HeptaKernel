@@ -434,6 +434,12 @@ OBJECTS = {
                     "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
                     "5936574aa79899d09459027cc1bbd20276bccf964b72ae33d81b07648af57ff1",
                     "52e2f864371519dd23375cd76d7f80fdfc4074722201c814271b5ea8ffb5c01c"),
+    "inotify_init": ("62c8c7f810f882618a31709989f9f2aa55a410fb97502c1f279d6c8984e5bcff",
+                    "9ebdbfa49d1e1bd74ad398fbf28e78caff55811a6ef9d97419a87e5c9739b284",
+                    "c1a4ee4d86f28e2008ddca47ff4f8fa4edae94da124d587d82302489093c953f",
+                    "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
+                    "5936574aa79899d09459027cc1bbd20276bccf964b72ae33d81b07648af57ff1",
+                    "ced01b0824ea17bcd17362d0ac29a9ec86c89af293e1463dd1e7a3163c63750f"),
 }
 
 
@@ -748,6 +754,9 @@ def source(profile="mknod"):
     if stage >= 101:
         import build_disk_init_pipe_control as pipe_control
         pair = pipe_control.augment(*pair)
+    if stage >= 102:
+        import build_disk_init_inotify_init as inotify_init
+        pair = inotify_init.augment(*pair)
     if stage >= 55:
         original = b"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\n"
         dense = b"hia-asm.v1 hepta.hia.program.edge.v1 selfhost_elf\n"
