@@ -82,7 +82,9 @@ def capture(build, wrapper, bootdir, querydir, *, families=FAMILIES, cases=boot.
 def decode_observations(raw, families):
     # Only the local workload inventory can increase the budget. Each added
     # family carries two boards of JSON, monitor traffic and a run receipt.
-    limit = min(32 << 20, (16 << 20) + max(0, len(families) - 88) * (128 << 10))
+    # The block-memory workload has 130 families and 23,273,930 bytes,
+    # including 5.4 MB of boot traces. Keep the absolute 32 MiB ceiling.
+    limit = min(32 << 20, (16 << 20) + max(0, len(families) - 88) * (192 << 10))
     unpack = lzma.LZMADecompressor(memlimit=64 << 20)
     decoded = unpack.decompress(raw, max_length=limit + 1)
     require(len(decoded) <= limit, "observation inventory exceeds byte budget")
