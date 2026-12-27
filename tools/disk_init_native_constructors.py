@@ -28,6 +28,8 @@ def providers(*, include_elf32=False, include_finalize=False):
     if include_finalize:
         import disk_init_boot_finalize as finalize
         specs[finalize.STEM] = finalize.OBJECT, finalize.SYMBOL
+        import disk_init_kernel_link as kernel
+        specs[kernel.STEM] = kernel.OBJECT, kernel.SYMBOL
     return specs
 
 
