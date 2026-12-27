@@ -1,0 +1,79 @@
+  branch ry duplicate(ru,rc,ri,rp,rn,rt,rw,re,rx) lookup(ru,rc,ri,rp,rn,rt,rw,re,rx)
+block duplicate(du:mutbuf,dc:mutbuf,di:u64,dp:u64,dn:u64,dt:u64,dw:bool,de:bool,dx:bool)
+  branch de invalid() copying(du,dc,di,dp,dn,dt,dw,dx)
+block copying(cu:mutbuf,cc:mutbuf,ci:u64,cp:u64,cn:u64,ct:u64,cw:bool,cx:bool)
+  branch cw peek(cu,cc,ci,cp,cn,ct,cx) invalid()
+block peek(bu:mutbuf,bc:mutbuf,bi:u64,bp:u64,bn:u64,bt:u64,bx:bool)
+  peeked:u64 = call(bu,bc,bi,bp,bn,bt,bx) {"function":"msg_peek"}
+  ret(peeked)
+fn msg_peek(u:mutbuf,c:mutbuf,id:u64,ptr:u64,size:u64,target:u64,truncate:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,id:u64,ptr:u64,size:u64,target:u64,truncate:bool)
+  zero:u64 = const() {"value":0}
+  limit:u64 = const() {"value":16}
+  small:bool = compare.le(size,limit)
+  required:u64 = select(small,size,limit)
+  empty:bool = compare.eq(required,zero)
+  base:u64 = const() {"value":6291456}
+  end:u64 = const() {"value":4096}
+  offset:u64 = int.sub.wrap(ptr,base)
+  last:u64 = int.sub.wrap(end,required)
+  mapped:bool = compare.le(offset,last)
+  readable:bool = bool.or(empty,mapped)
+  first:bool = compare.eq(target,zero)
+  branch readable lookup(u,c,id,ptr,size,first,truncate) fault()
+block lookup(lu:mutbuf,lc:mutbuf,li:u64,lp:u64,ln:u64,lf:bool,lx:bool)
+  id_at:usize = const() {"value":122304}
+  mode_at:usize = const() {"value":122308}
+  current:u64 = call(lc,id_at) {"function":"sched_read32"}
+  mode:u64 = call(lc,mode_at) {"function":"sched_read32"}
+  healthy:bool = call(lc,current,mode) {"function":"msg_valid"}
+  nil:u64 = const() {"value":0}
+  active:bool = compare.ne(mode,nil)
+  same:bool = compare.eq(current,li)
+  exists:bool = bool.and(active,same)
+  bit:u64 = const() {"value":256}
+  permission:u64 = bit.and(mode,bit)
+  allowed:bool = compare.eq(permission,bit)
+  type_at:usize = const() {"value":119608}
+  kind:u64 = call(lc,type_at) {"function":"uc_frame_read_frame"}
+  present:bool = compare.ne(kind,nil)
+  found:bool = bool.and(present,lf)
+  branch healthy access(lu,lc,lp,ln,lx,kind,exists,allowed,found) corrupt()
+block access(au:mutbuf,ac:mutbuf,ap:u64,an:u64,ax:bool,ak:u64,ae:bool,aa:bool,af:bool)
+  branch ae permission_check(au,ac,ap,an,ax,ak,aa,af) invalid()
+block permission_check(pu:mutbuf,pc:mutbuf,pp:u64,pn:u64,px:bool,pk:u64,pa:bool,pf:bool)
+  branch pa match(pu,pc,pp,pn,px,pk,pf) denied()
+block match(mu:mutbuf,mc:mutbuf,mp:u64,mn:u64,mx:bool,mk:u64,mf:bool)
+  branch mf length(mu,mc,mp,mn,mx,mk) missing()
+block length(qu:mutbuf,qc:mutbuf,qp:u64,qn:u64,qx:bool,qk:u64)
+  length_at:usize = const() {"value":122313}
+  marker:u8 = buffer.load(qc,length_at)
+  stored:u64 = int.cast(marker) {"mode":"wrap"}
+  one:u64 = const() {"value":1}
+  bytes:u64 = int.sub.wrap(stored,one)
+  fits:bool = compare.le(bytes,qn)
+  branch fits copy(qu,qc,qp,qk,bytes) too_big(qx)
+block copy(xu:mutbuf,xc:mutbuf,xp:u64,xk:u64,xn:u64)
+  result:u64 = call(xu,xc,xp,xk,xn) {"function":"msg_copyout"}
+  ret(result)
+block too_big(shortened:bool)
+  einval:u64 = const() {"value":18446744073709551594}
+  e2big:u64 = const() {"value":18446744073709551609}
+  error:u64 = select(shortened,einval,e2big)
+  ret(error)
+block missing()
+  enomsg:u64 = const() {"value":18446744073709551574}
+  ret(enomsg)
+block invalid()
+  invalid_id:u64 = const() {"value":18446744073709551594}
+  ret(invalid_id)
+block denied()
+  eacces:u64 = const() {"value":18446744073709551603}
+  ret(eacces)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end

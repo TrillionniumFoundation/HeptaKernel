@@ -20,7 +20,7 @@ PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
             "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow",
             "memfd_exec", "open_status", "priorities", "scheduler_policy",
             "scheduler_attr", "scheduler_cpu", "thread_addresses", "futex_words",
-            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier", "itimer", "accounting_ops", "cachestat", "file_attr", "file_attr_path", "listmount", "statmount", "listns", "file_handle", "ustat", "memory_seal", "task_policy", "private_resources", "mdwe", "semaphore", "semop", "sem_undo", "sem_metadata", "sem_info", "msg_queue", "msg_send", "msg_receive", "msg_info")
+            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier", "itimer", "accounting_ops", "cachestat", "file_attr", "file_attr_path", "listmount", "statmount", "listns", "file_handle", "ustat", "memory_seal", "task_policy", "private_resources", "mdwe", "semaphore", "semop", "sem_undo", "sem_metadata", "sem_info", "msg_queue", "msg_send", "msg_receive", "msg_info", "msg_copy")
 
 
 def workloads(profile="file-create"):
@@ -256,6 +256,9 @@ def workloads(profile="file-create"):
     if stage >= 77:
         import test_disk_init_msg_info as msg_info
         result["msg_info"] = msg_info.workload
+    if stage >= 78:
+        import test_disk_init_msg_copy as msg_copy
+        result["msg_copy"] = msg_copy.workload
     return result
 
 
@@ -529,4 +532,7 @@ def _host_checks(library, stage):
     if stage >= 77:
         import test_disk_init_msg_info as msg_info
         nested = dict(frames=msg_info.host_checks(library)["frames"], retained=nested)
+    if stage >= 78:
+        import test_disk_init_msg_copy as msg_copy
+        nested = dict(frames=msg_copy.host_checks(library)["frames"], retained=nested)
     return nested
