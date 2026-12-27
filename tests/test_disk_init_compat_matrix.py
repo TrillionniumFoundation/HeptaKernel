@@ -115,7 +115,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "shm_segment": (14101, 195),
                "shm_info": (9538, 126),
                "sem_key": (8941, 93),
-               "shm_lock": (21240, 40)}
+               "shm_lock": (21240, 40),
+               "posix_timer": (13151, 83)}
 
 
 def extra_programs(selection):
@@ -666,6 +667,7 @@ def verify(build):
         user, ordinary = files.source(file_profile)[:2]
         frame_hash, file_hash = files.OBJECTS[file_profile][:2]
         require(controls.get("profile") == "signal-wait"
+                and controls["compiler_sha256"] == files.task_compiler_sha(file_profile)
                 and matrix.hash_file(objects[75]) == frame_hash
                 and matrix.hash_file(objects[102]) == info["object_sha256"] == file_hash
                 and matrix.hash_file(image / "file-ops.hepta") == info["source_sha256"] == digest(ordinary)

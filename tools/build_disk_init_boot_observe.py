@@ -1047,9 +1047,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         require(proofs["boot"]["boot_records_sha256"] == report["boot_records"]["data_sha256"],
                 "generated records differ from loaded bytes")
     if task_compiler is not None:
-        require(digest(task_compiler) == task.COMPILER and compose_task() == task_input,
+        task_sha = split.task_compiler_sha(file_profile) if file_ops_compiler is not None else task.COMPILER
+        require(digest(task_compiler) == task_sha and compose_task() == task_input,
                 "changed task compiler or source")
-        report["task_controls"] = dict(object_sha256=pinned[75], compiler_sha256=task.COMPILER,
+        report["task_controls"] = dict(object_sha256=pinned[75], compiler_sha256=task_sha,
                                        source_sha256=sha256(task_input).hexdigest(),
                                        offset=task.OFFSET, size=task.SIZE)
         if directory_rename:

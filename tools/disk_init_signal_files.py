@@ -313,6 +313,11 @@ OBJECTS = {
                     "f8776fc75721294fd8c8d123b65cfbd620021ffb9356cbb0ddd3316abb258650",
                     "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
                     "62619f0e57a9be235af391e717956e04fe4acc76fd3c8822a3588365d5755fed"),
+    "posix_timer": ("18a0017713c23174cfb1044579e25f8bc24c85070f38e8e987649731ffa0d0a1",
+                    "9d4577ebd0345fb1c76b8ff3edb65fe842e66d7f7c4fe61d01c75b182015e870",
+                    "f8776fc75721294fd8c8d123b65cfbd620021ffb9356cbb0ddd3316abb258650",
+                    "0f9d63424dcc1db4e30a03d36c16697fbef67b72918654a25a7914a236aad1b5",
+                    "21d8b2d5093c1fabda33c6d3a140c0f9f91ce2e99c841f3db1ed22d93d134540"),
 }
 
 
@@ -558,16 +563,35 @@ def source(profile="mknod"):
     if stage >= 78:
         import build_disk_init_shm_lock as shm_lock
         pair = shm_lock.augment(*pair)
+    if stage >= 79:
+        import build_disk_init_posix_timer as posix_timer
+        pair = posix_timer.augment(*pair)
     if stage >= 55:
         original = b"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\n"
         dense = b"hia-asm.v1 hepta.hia.program.edge.v1 selfhost_elf\n"
         require(all(s.startswith(original) for s in pair[1:]), "unexpected provider header")
-        return (pair[0], *(dense + s[len(original):] for s in pair[1:]))
+        frame_source = pair[0]
+        if view_edge(profile):
+            parent = b"hia-asm.v1 hepta.hia.program.userviews.v1 selfhost_elf\n"
+            require(frame_source.startswith(parent), "unexpected user-view frame header")
+            frame_source = b"hia-asm.v1 hepta.hia.program.viewedge.v1 selfhost_elf\n" + frame_source[len(parent):]
+        return (frame_source, *(dense + s[len(original):] for s in pair[1:]))
     return pair
 
 
 SELECT_FRAME = "ca8ae4f8841d2b439aea879655088f0ba68bd015af951fe834e1452e9eba4adb"
 EDGE_SELECT_FRAME = "1221db9ec50da35174a36d52a863caae291450e1836c26e61218bb73904ad373"
+
+
+def view_edge(profile):
+    return tuple(OBJECTS).index(profile) >= tuple(OBJECTS).index("posix_timer")
+
+
+def task_compiler_sha(profile):
+    if view_edge(profile):
+        from rebuild_disk_init_viewedge import COMPILER as viewedge
+        return viewedge
+    return split.task.COMPILER
 
 
 def edge_select(profile):
@@ -599,7 +623,7 @@ def frame(profile="mknod"):
 def build(directory, compiler, disjoint, profile="mknod"):
     compiler = compiler.resolve(strict=True)
     disjoint = disjoint.resolve(strict=True)
-    require(digest(compiler.read_bytes()) == split.task.COMPILER and digest(disjoint.read_bytes()) == compiler_sha(profile),
+    require(digest(compiler.read_bytes()) == task_compiler_sha(profile) and digest(disjoint.read_bytes()) == compiler_sha(profile),
             "split compiler identity")
     sources = source(profile)
     expected = OBJECTS[profile]
