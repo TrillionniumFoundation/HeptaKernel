@@ -31,8 +31,11 @@ external calls. The frame shrinks from 169,765 to 155,055 text bytes.
 The host test links all 125 objects with six shortened providers, checks
 139,358 instructions, rejects 18 corruptions and exercises 818 vmsplice
 frames. Boot, syscall, callback and fault stack limits remain unchanged.
-For this profile without short select, the PC may stop at a translated
-block boundary during bad ELF, missing init or getpid-exit. Those cases
-run with the same fixed icount shift 5 on both boards. Trace lengths
-and all rows are checked, including during replay.
+The pipe profile without short select uses icount shift 5 for bad
+ELF, missing init and getpid-exit. In the local socket-pair profile
+with shortened user views and without shortened VM providers, exit
+and getpid-exit use shift 6. The PC and Q35 fixtures use identical
+rates for each case. Replay checks all trace rows and the launch
+arguments. A stop at a translated block boundary can otherwise cause
+the trace to include a second pre-execution record.
 Full Linux acceptance remains HOLD.
