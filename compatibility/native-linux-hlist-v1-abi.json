@@ -1,0 +1,138 @@
+{
+  "schema": "heptakernel.native-linux-hlist-v1-abi.v1",
+  "source": "src/linux_hlist_v1.hepta",
+  "profile": "hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf",
+  "exports": {
+    "native_linux_hlist_init_head_v1": {
+      "parameters": [
+        "mutbuf",
+        "slot:u64"
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    },
+    "native_linux_hlist_init_node_v1": {
+      "parameters": [
+        "mutbuf",
+        "slot:u64"
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    },
+    "native_linux_hlist_add_head_v1": {
+      "parameters": [
+        "mutbuf",
+        "node:u64",
+        "head:u64"
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    },
+    "native_linux_hlist_del_init_v1": {
+      "parameters": [
+        "mutbuf",
+        "node:u64",
+        "head:u64"
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    },
+    "native_linux_hlist_move_list_v1": {
+      "parameters": [
+        "mutbuf",
+        "old_head:u64",
+        "new_head:u64"
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    },
+    "native_linux_hlist_empty_v1": {
+      "parameters": [
+        "mutbuf",
+        "slot:u64"
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "trap"
+      ]
+    },
+    "native_linux_hlist_unhashed_v1": {
+      "parameters": [
+        "mutbuf",
+        "slot:u64"
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "trap"
+      ]
+    }
+  },
+  "arena": {
+    "minimum_bytes": 16,
+    "maximum_bytes": 65536,
+    "length_multiple": 16,
+    "slot_alignment_relative_to_view": 16,
+    "slot_bytes": 16,
+    "physical_view_alignment": "any",
+    "words": "little endian u64",
+    "null_token": 0,
+    "link_token": "byte offset + 1",
+    "head_layout": {
+      "first": 0,
+      "padding": 8
+    },
+    "node_layout": {
+      "next": 0,
+      "pprev": 8
+    },
+    "head_padding_preserved": true
+  },
+  "result": {
+    "success": 0,
+    "predicate_false": 0,
+    "predicate_true": 1,
+    "invalid": "18446744073709551594 (u64 -EINVAL)"
+  },
+  "contracts": {
+    "common": "Caller owns one exclusive, live, initialized arena and assigns disjoint head and node roles; no outside aliases, concurrent readers or writers. Role identity is not stored in the arena. Offsets and declared view shape are validated before buffer accesses.",
+    "init_head": "Initializes only first; caller must own an unlinked head slot. Existing nodes are not scanned or reclaimed.",
+    "init_node": "Initializes next and pprev; caller must own an unlinked node slot.",
+    "add_head": "Requires canonical detached node (next=pprev=0), a distinct valid head, and a complete acyclic source chain with exact pprev tokens; inserts first.",
+    "del_init": "Explicit head is required. Full chain is validated before any write. A canonical detached node is a successful no-op; otherwise the node must belong to the given head. Successful deletion resets both node words.",
+    "move_list": "Distinct source/destination heads, empty destination, and destination absent from the complete source chain are required. Moves the chain and rebinds its first pprev.",
+    "empty": "Reads only first and returns whether it is zero; does not establish full-chain validity.",
+    "unhashed": "Reads only pprev and returns whether it is zero; nonzero next with zero pprev still returns true.",
+    "refusal": "Every ordinary refusal preserves the complete arena. Chain traversal is bounded by arena slot capacity.",
+    "scope": "Checked offset representation of single-owner valid Linux hlist operations; not Linux C raw-pointer ABI, RCU, lockless access, global alias/allocator ownership proof, poison variants, or production scheduler adoption."
+  },
+  "linux_reference": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "path": "include/linux/list.h",
+    "blob": "77fb62f79928ac65d3d04d30fcbbcfb3794d1422"
+  },
+  "default_runtime_integrated": false,
+  "full_linux_acceptance": "HOLD"
+}

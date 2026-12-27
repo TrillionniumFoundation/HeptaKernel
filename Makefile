@@ -3627,6 +3627,7 @@ include tools/linux_string_v1.mk
 # Ordinary native intrusive list primitives over a bounded owned arena.
 include tools/linux_list_v1.mk
 include tools/linux_list_extended_v1.mk
+include tools/linux_hlist_v1.mk
 
 # Device preparation composed with the complete ordinary HIA byte provider.
 include tools/disk_init_device_prepare_string_v1.mk
