@@ -1,0 +1,242 @@
+fn f0(handler:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(handler:u64)
+  id:u64 = const() {"value":3}
+  self:u64 = const() {"value":4218880}
+  index:u32 = const() {"value":3221225729}
+  previous:u64 = const() {"value":4220424}
+  start_ip:u64 = const() {"value":1507328}
+  end_ip:u64 = const() {"value":1572864}
+  binding:u64 = call(id) {"function":"f6"}
+  gs:u64 = x86.msr.read(index)
+  ours:bool = compare.eq(binding,self)
+  old:bool = compare.eq(gs,previous)
+  cpu_ok:bool = bool.and(ours,old)
+  low:bool = compare.ge(handler,start_ip)
+  high:bool = compare.lt(handler,end_ip)
+  native:bool = bool.and(low,high)
+  valid:bool = bool.and(cpu_ok,native)
+  branch valid install(handler,index,id) fail()
+block install(fnptr:u64,gs_id:u32,cpu:u64)
+  slot:u64 = const() {"value":5901312}
+  ready:u64 = const() {"value":5898240}
+  width:u64 = const() {"value":512}
+  table:u64 = const() {"value":5898752}
+  length:u64 = const() {"value":2560}
+  stack:u64 = const() {"value":5914624}
+  entry:u64 = const() {"value":5930944}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  zero:u64 = const() {"value":0}
+  ticket:u64 = const() {"value":33816832}
+  original:u64 = x86.atomic.cmpxchg64(slot,zero,fnptr)
+  fresh:bool = compare.eq(original,zero)
+  branch fresh create(cpu,gs_id,slot,ready,width,table,length,stack,entry,one,two,ticket) fail()
+block create(ap:u64,msr:u32,base:u64,q:u64,n:u64,t:u64,m:u64,page:u64,first:u64,i:u64,pair:u64,key:u64)
+  _ = x86.msr.write(msr,base)
+  bound:u64 = x86.msr.read(msr)
+  made:u64 = call(q,n,i) {"function":"f10"}
+  initialized:u64 = call(t,m,i,page,first) {"function":"f30"}
+  current:u64 = call(q,n,ap,i) {"function":"f12"}
+  selected:u64 = call(q,n,t,m,key,ap) {"function":"f20"}
+  active:bool = compare.eq(base,bound)
+  ok_a:bool = compare.eq(made,i)
+  ok_b:bool = compare.eq(initialized,pair)
+  ok_c:bool = compare.eq(current,key)
+  ok_d:bool = compare.eq(selected,first)
+  a:bool = bool.and(active,ok_a)
+  b:bool = bool.and(ok_b,ok_c)
+  c:bool = bool.and(a,b)
+  accepted:bool = bool.and(c,ok_d)
+  branch accepted success(selected) fail()
+block success(value:u64)
+  ret(value)
+block fail()
+  none:u64 = const() {"value":0}
+  ret(none)
+end
+fn f1(saved:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(saved:u64)
+  sp:u64 = const() {"value":5930936}
+  three:u64 = const() {"value":3}
+  mine:u64 = const() {"value":4218880}
+  local:u64 = call(three) {"function":"f6"}
+  supervisor:bool = compare.eq(local,mine)
+  exact:bool = compare.eq(saved,sp)
+  eligible:bool = bool.and(supervisor,exact)
+  branch eligible store(saved,three) fail()
+block store(current:u64,cpu:u64)
+  ready:u64 = const() {"value":5898240}
+  width:u64 = const() {"value":512}
+  table:u64 = const() {"value":5898752}
+  length:u64 = const() {"value":2560}
+  pristine:u64 = const() {"value":5930944}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  key:u64 = const() {"value":33816832}
+  expected:u64 = const() {"value":33554689}
+  record:u64 = const() {"value":5901320}
+  inactive:u64 = const() {"value":5901568}
+  size:u64 = const() {"value":56}
+  snap:u64 = call(current,inactive,size) {"function":"f7"}
+  advanced:u64 = call(table,length,key,cpu,pristine,current) {"function":"f31"}
+  stale:u64 = call(table,length,key,cpu,pristine,current) {"function":"f31"}
+  marked:u64 = call(ready,width,key,one) {"function":"f13"}
+  parked:u64 = call(ready,width,key,cpu) {"function":"f13"}
+  denied:u64 = call(ready,width,cpu,one) {"function":"f12"}
+  after:u64 = x86.atomic.cmpxchg64(ready,zero,zero)
+  fresh:u64 = x86.atomic.cmpxchg64(record,zero,after)
+  failures:u64 = bit.or(stale,denied)
+  missed:u64 = bit.or(failures,fresh)
+  invalid:u64 = bit.or(missed,snap)
+  a:bool = compare.eq(advanced,cpu)
+  b:bool = compare.eq(marked,one)
+  c:bool = compare.eq(parked,one)
+  d:bool = compare.eq(after,expected)
+  e:bool = compare.eq(invalid,zero)
+  ok_a:bool = bool.and(a,b)
+  ok_b:bool = bool.and(c,d)
+  ok_c:bool = bool.and(ok_a,ok_b)
+  success:bool = bool.and(ok_c,e)
+  result:u64 = select(success,one,zero)
+  ret(result)
+block fail()
+  none:u64 = const() {"value":0}
+  ret(none)
+end
+fn f2(frame:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(frame:u64)
+  cpu:u64 = const() {"value":3}
+  home:u64 = const() {"value":4218880}
+  expected:u64 = const() {"value":4742992}
+  msr:u32 = const() {"value":3221225729}
+  owner:u64 = const() {"value":5901312}
+  isr:u64 = const() {"value":4276093200}
+  bit:u32 = const() {"value":524288}
+  region:u64 = call(cpu) {"function":"f6"}
+  callback:u64 = x86.msr.read(msr)
+  live:u32 = x86.mmio.read32(isr)
+  correct:bool = compare.eq(region,home)
+  valid:bool = compare.eq(frame,expected)
+  good_gs:bool = compare.eq(callback,owner)
+  irq:bool = compare.eq(live,bit)
+  a:bool = bool.and(correct,valid)
+  b:bool = bool.and(good_gs,irq)
+  checks:bool = bool.and(a,b)
+  branch checks inspect(frame,cpu,isr) fail()
+block inspect(ptr:u64,id:u64,reg:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  ready:u64 = const() {"value":5898240}
+  width:u64 = const() {"value":512}
+  message:u64 = const() {"value":5901328}
+  woke:u64 = const() {"value":33554688}
+  signal:u64 = x86.atomic.cmpxchg64(message,zero,zero)
+  before:u64 = x86.atomic.cmpxchg64(ready,zero,zero)
+  posted:bool = compare.eq(signal,woke)
+  available:bool = compare.eq(before,woke)
+  wake:bool = bool.and(posted,available)
+  branch wake dispatch(ptr,id,reg,zero,one,ready,width) fail()
+block dispatch(fp:u64,ap:u64,status:u64,z:u64,i:u64,q:u64,n:u64)
+  table:u64 = const() {"value":5898752}
+  length:u64 = const() {"value":2560}
+  expected_key:u64 = const() {"value":50594048}
+  old_key:u64 = const() {"value":33816832}
+  required:u64 = const() {"value":5930936}
+  ticket:u64 = call(q,n,ap,i) {"function":"f12"}
+  again:u64 = call(q,n,ap,i) {"function":"f12"}
+  other:u64 = call(q,n,table,length,ticket,i) {"function":"f21"}
+  stale:u64 = call(q,n,table,length,old_key,ap) {"function":"f21"}
+  selected:u64 = call(q,n,table,length,ticket,ap) {"function":"f20"}
+  first:u64 = bit.or(again,other)
+  errors:u64 = bit.or(first,stale)
+  assigned:bool = compare.eq(ticket,expected_key)
+  refused:bool = compare.eq(errors,z)
+  same:bool = compare.eq(selected,required)
+  fitted:bool = bool.and(assigned,same)
+  unique:bool = bool.and(fitted,refused)
+  branch unique commit(fp,status,z,ticket,selected) fail()
+block commit(input:u64,source:u64,blank:u64,key:u64,chosen:u64)
+  held:u64 = const() {"value":5901336}
+  target:u64 = const() {"value":5901344}
+  observed:u64 = const() {"value":5901352}
+  eoi:u64 = const() {"value":4276093104}
+  nil:u32 = const() {"value":0}
+  raw_frame:u64 = const() {"value":5901408}
+  frame_size:u64 = const() {"value":160}
+  copy:u64 = call(input,raw_frame,frame_size) {"function":"f7"}
+  a0:u64 = x86.atomic.cmpxchg64(held,blank,key)
+  a1:u64 = x86.atomic.cmpxchg64(target,blank,chosen)
+  a2:u64 = x86.atomic.cmpxchg64(observed,blank,input)
+  _ = x86.mmio.write32(eoi,nil)
+  after:u32 = x86.mmio.read32(source)
+  pair:u64 = bit.or(a0,a1)
+  writes:u64 = bit.or(pair,a2)
+  occupied:u64 = bit.or(writes,copy)
+  clean:bool = compare.eq(occupied,blank)
+  cleared:bool = compare.eq(after,nil)
+  success:bool = bool.and(clean,cleared)
+  result:u64 = select(success,input,blank)
+  ret(result)
+block fail()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
+fn f3(finished:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(finished:u64)
+  worker:u64 = const() {"value":5930936}
+  zero:u64 = const() {"value":0}
+  cpu:u64 = const() {"value":3}
+  base:u64 = const() {"value":4218880}
+  local:u64 = call(cpu) {"function":"f6"}
+  here:bool = compare.eq(local,base)
+  saved:bool = compare.eq(finished,worker)
+  correct:bool = bool.and(here,saved)
+  branch correct retire(cpu,zero) fail()
+block retire(id:u64,z:u64)
+  ready:u64 = const() {"value":5898240}
+  size:u64 = const() {"value":512}
+  one:u64 = const() {"value":1}
+  ticket:u64 = const() {"value":50594048}
+  terminal:u64 = const() {"value":50332032}
+  stop:u64 = const() {"value":128}
+  index:u32 = const() {"value":3221225729}
+  previous:u64 = const() {"value":4220424}
+  done:u64 = call(ready,size,ticket,stop) {"function":"f13"}
+  duplicate:u64 = call(ready,size,ticket,stop) {"function":"f13"}
+  wrong:u64 = call(ready,size,one,one) {"function":"f11"}
+  unused:u64 = call(ready,size,id,one) {"function":"f12"}
+  after:u64 = x86.atomic.cmpxchg64(ready,z,z)
+  _ = x86.msr.write(index,previous)
+  restored:u64 = x86.msr.read(index)
+  first:u64 = bit.or(duplicate,unused)
+  refusals:u64 = bit.or(first,wrong)
+  valid:bool = compare.eq(refusals,z)
+  same:bool = compare.eq(after,terminal)
+  applied:bool = compare.eq(done,one)
+  supervisor:bool = compare.eq(restored,previous)
+  checks:bool = bool.and(valid,same)
+  second:bool = bool.and(applied,supervisor)
+  ok:bool = bool.and(checks,second)
+  value:u64 = select(ok,one,z)
+  ret(value)
+block fail()
+  bad:u64 = const() {"value":0}
+  ret(bad)
+end
+fn f7(source:u64,destination:u64,size:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(source:u64,destination:u64,size:u64)
+  word:u64 = const() {"value":8}
+  zero:u64 = const() {"value":0}
+  jump copy(source,destination,size,word,zero,zero)
+block copy(src:u64,dst:u64,remaining:u64,step:u64,z:u64,occupied:u64)
+  current:u64 = x86.atomic.cmpxchg64(src,z,z)
+  prior:u64 = x86.atomic.cmpxchg64(dst,z,current)
+  dirty:u64 = bit.or(prior,occupied)
+  next:u64 = int.add.wrap(src,step)
+  following:u64 = int.add.wrap(dst,step)
+  left:u64 = int.sub.wrap(remaining,step)
+  more:bool = compare.ne(left,z)
+  branch more copy(next,following,left,step,z,dirty) done(dirty)
+block done(value:u64)
+  ret(value)
+end

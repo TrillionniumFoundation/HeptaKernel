@@ -1,0 +1,52 @@
+fn f20(task:u64,target:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(task:u64,target:u64)
+  home:u64 = const() {"value":5898240}
+  last:u64 = const() {"value":3}
+  core:u64 = const() {"value":1}
+  current:u64 = call(core) {"function":"f22"}
+  self:u64 = const() {"value":4202496}
+  assigned:bool = compare.eq(current,self)
+  local:bool = compare.eq(task,home)
+  remote:bool = compare.eq(target,last)
+  pair:bool = bool.and(local,remote)
+  allowed:bool = bool.and(pair,assigned)
+  branch allowed wake(task,target,core) fail()
+block wake(queue:u64,cpu:u64,slot:u64)
+  zero:u64 = const() {"value":0}
+  size:u64 = const() {"value":512}
+  waiting:u64 = const() {"value":33554689}
+  armed:u64 = const() {"value":5901320}
+  prior:u64 = x86.atomic.cmpxchg64(queue,zero,zero)
+  receipt:u64 = x86.atomic.cmpxchg64(armed,zero,zero)
+  generation:bool = compare.eq(prior,waiting)
+  inactive:bool = compare.eq(receipt,waiting)
+  accepted:bool = bool.and(generation,inactive)
+  branch accepted release(queue,size,cpu,slot,zero) fail()
+block release(q:u64,n:u64,id:u64,one:u64,z:u64)
+  message:u64 = const() {"value":5901328}
+  runnable:u64 = const() {"value":33554688}
+  wrong_mask:u64 = const() {"value":2}
+  wrong:u64 = call(q,n,one,wrong_mask) {"function":"f1"}
+  woke:u64 = call(q,n,one,one) {"function":"f1"}
+  duplicate:u64 = call(q,n,one,one) {"function":"f1"}
+  after:u64 = x86.atomic.cmpxchg64(q,z,z)
+  failures:u64 = bit.or(wrong,duplicate)
+  a:bool = compare.eq(failures,z)
+  b:bool = compare.eq(woke,one)
+  c:bool = compare.eq(after,runnable)
+  d:bool = bool.and(a,b)
+  valid:bool = bool.and(c,d)
+  branch valid publish(message,runnable,id,one,z) fail()
+block publish(at:u64,word:u64,dest:u64,yes:u64,blank:u64)
+  old:u64 = x86.atomic.cmpxchg64(at,blank,word)
+  unique:bool = compare.eq(old,blank)
+  branch unique notify(dest,yes,blank) fail()
+block notify(receiver:u64,success:u64,none:u64)
+  sent:u64 = call(receiver) {"function":"f21"}
+  issued:bool = compare.eq(sent,receiver)
+  result:u64 = select(issued,success,none)
+  ret(result)
+block fail()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
