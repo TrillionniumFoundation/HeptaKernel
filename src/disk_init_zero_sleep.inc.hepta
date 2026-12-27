@@ -1,0 +1,84 @@
+  sleep_ops:bool = call(n) {"function":"zero_sleep_call"}
+  before_sleep:bool = bool.or(before_disarm,disarm_ops)
+  claim:bool = bool.or(before_sleep,sleep_ops)
+  branch disarm_request disarm_action(dsm_u,dsm_c,dsm_id) sleep_test(dsm_u,dsm_c,dsm_n,dsm_id)
+block sleep_test(zs_u:mutbuf,zs_c:mutbuf,zs_n:u64,zs_id:u64)
+  sleep_request:bool = call(zs_n) {"function":"zero_sleep_call"}
+  branch sleep_request zero_sleep(zs_u,zs_c,zs_n,zs_id) unknown()
+block zero_sleep(zsa_u:mutbuf,zsa_c:mutbuf,zsa_n:u64,zsa_id:u64)
+  sleep_rc:u64 = call(zsa_u,zsa_c,zsa_n,zsa_id) {"function":"zero_sleep_apply"}
+  ret(sleep_rc)
+fn zero_sleep_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  plain:u64 = const() {"value":35}
+  by_clock:u64 = const() {"value":230}
+  a:bool = compare.eq(n,plain)
+  b:bool = compare.eq(n,by_clock)
+  selected:bool = bool.or(a,b)
+  ret(selected)
+end
+fn zero_sleep_apply(u:mutbuf,c:mutbuf,n:u64,id:u64) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64,id:u64)
+  plain:u64 = const() {"value":35}
+  simple:bool = compare.eq(n,plain)
+  branch simple first(u,c) by_clock(u,c,id)
+block first(fu:mutbuf,fc:mutbuf)
+  rdi:usize = const() {"value":79160}
+  first_ptr:u64 = call(fc,rdi) {"function":"uc_frame_read_frame"}
+  jump span(fu,first_ptr)
+block by_clock(bu:mutbuf,bc:mutbuf,bi:u64)
+  one:u64 = const() {"value":1}
+  seven:u64 = const() {"value":7}
+  ten:u64 = const() {"value":10}
+  eleven:u64 = const() {"value":11}
+  sign:u64 = const() {"value":2147483648}
+  ordinary:bool = compare.le(bi,one)
+  boot:bool = compare.eq(bi,seven)
+  tai:bool = compare.eq(bi,eleven)
+  other:bool = bool.or(boot,tai)
+  supported:bool = bool.or(ordinary,other)
+  gap:bool = compare.ne(bi,ten)
+  below:bool = compare.le(bi,eleven)
+  standard:bool = bool.and(gap,below)
+  dynamic:bool = compare.le(sign,bi)
+  known:bool = bool.or(standard,dynamic)
+  branch supported third(bu,bc) reject(known)
+block reject(recognized:bool)
+  branch recognized unsupported() invalid()
+block third(tu:mutbuf,tc:mutbuf)
+  rdx:usize = const() {"value":79176}
+  third_ptr:u64 = call(tc,rdx) {"function":"uc_frame_read_frame"}
+  jump span(tu,third_ptr)
+block span(su:mutbuf,sp:u64)
+  base:u64 = const() {"value":6291456}
+  last:u64 = const() {"value":4080}
+  delta:u64 = int.sub.wrap(sp,base)
+  mapped:bool = compare.le(delta,last)
+  pos:usize = int.cast(delta) {"mode":"wrap"}
+  branch mapped inspect(su,pos) fault()
+block inspect(iu:mutbuf,ip:usize)
+  width:usize = const() {"value":8}
+  second:usize = int.add.wrap(ip,width)
+  sec:u64 = call(iu,ip) {"function":"uc_frame_read_frame"}
+  nsec:u64 = call(iu,second) {"function":"uc_frame_read_frame"}
+  valid:bool = call(sec,nsec) {"function":"valid_timespec"}
+  zero:u64 = const() {"value":0}
+  a:bool = compare.eq(sec,zero)
+  b:bool = compare.eq(nsec,zero)
+  immediate:bool = bool.and(a,b)
+  branch valid duration(immediate) invalid()
+block duration(due:bool)
+  branch due success() unsupported()
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block unsupported()
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  ret(eopnotsupp)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
