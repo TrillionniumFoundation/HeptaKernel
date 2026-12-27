@@ -1,0 +1,13 @@
+fn f77(frame:u64,counter:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(frame:u64,counter:u64)
+  nr_at:u64 = const() {"value":112}
+  plain:u64 = const() {"value":35}
+  specific:u64 = const() {"value":230}
+  zero:u64 = const() {"value":0}
+  nr:u64 = call(frame,nr_at) {"function":"load64"}
+  a:bool = compare.eq(nr,plain)
+  b:bool = compare.eq(nr,specific)
+  sleeping:bool = bool.or(a,b)
+  residual:u64 = select(sleeping,zero,counter)
+  ret(residual)
+end

@@ -76,6 +76,30 @@ SECONDS_PINS = {
     'sleep': '03ac38411ed619be7e077ff5940bb48a03b77b0d524be9be82f3abfefe39aa54',
 }
 
+REGISTER_PINS = {
+    'sleep-adapter.hepta': 'd9c006ef27deb758d2e1f5239b3f1191f638ce492bbec4266ada534d3615ade5',
+    'sleep-route.raw.o': '6c9365d9c756b0d7f22b3ef67e0f5815804429984ee62c9da3b7cec5a5058926',
+    'sleep-route.o': '1f114df17eb132a8fe1ee5af0b1cee0c947f71b9bb4a49fea87556335b33640f',
+    'sleep.hepta': 'a47fc3b9a533a5ff0d4e0462848431896b051dacf4614f39650ed6636d203e69',
+    'sleep.raw.o': '27a41ed81357752bbedb9bbdbef5cd7a780dacc7e50a7a4a10e2c9bb2915acd5',
+    'sleep.o': '48be83b5ebef541d86f0015297ea171624a0c71730fd188cae52445a45cec2eb',
+    'sleep.elf': '8672a4e8c70a5a3ad668dece7ecde438b0e9c5cc1b283e610e3c876a3c12eb63',
+    'sleep': '349ea24847df0df3280a3b3de4e80b8e26b611ea44b8651ac409dc525784a22e',
+}
+
+# Include values the poll fixture interprets as counts or refuses.
+# The last field is the preserved R12 value.
+REGISTER = {
+    'cookie1': (35, 1, 1, 1, 1),
+    'cookie60': (230, 11, 2, 0, 60),
+    'cookie61': (35, 899, 9, 2, 61),
+    'cookie32': (230, 10001, 16, 3, 0xffffffff),
+    'cookie63': (35, 100001, 128, 3, 1 << 63),
+    'cookie64': (230, 9999999, 255, 2, 0xffffffffffffffff),
+    'cookie_alt': (35, 1000001, 509, 1, 0xa5a5a5a55a5a5a5a),
+    'cookie_mix': (230, 11, 510, 0, 0xabcdeffedcba1357),
+}
+
 STACK_PINS = {
     'sleep-adapter.hepta': 'd9c006ef27deb758d2e1f5239b3f1191f638ce492bbec4266ada534d3615ade5',
     'sleep-route.raw.o': '6c9365d9c756b0d7f22b3ef67e0f5815804429984ee62c9da3b7cec5a5058926',
@@ -178,7 +202,7 @@ CASES = {
 
 def last_site(task):
     if task in NESTED:
-        return 0x40000292, 0x600003, NESTED[task][0]
+        return (0x400002aa if task in REGISTER else 0x40000292), 0x600003, NESTED[task][0]
     if task in MIX:
         rounds, flip = MIX[task]
         i = rounds-1
@@ -256,7 +280,7 @@ def linux_wraps():
     return count
 
 
-def model(work, compiler, data, clocks, series=False, ring=False, seconds=False, sites=False, stack=False):
+def model(work, compiler, data, clocks, series=False, ring=False, seconds=False, sites=False, stack=False, register=False):
     # Mirror the claim test's single substitution for host execution.
     trial = once(data, b'exports(f0,f44)\n', b'exports(f0,f44,f31,f32)\n')
     trial = once(trial, b'  _ = x86.tlb.invlpg(page)',
@@ -278,6 +302,9 @@ def model(work, compiler, data, clocks, series=False, ring=False, seconds=False,
     if stack:
         options.append('-DSLEEP_STACK')
         trials.append(('sleep_stack', b'4096 user stacks, 28736 refused\n'))
+    if register:
+        options.append('-DSLEEP_REGISTER')
+        trials.append(('sleep_register', b'438 register waits, 1168 refused\n'))
     if clocks:
         trials.append(('clock_sleep', b'32 clock sleeps, 224 stale receipts refused\n'))
     if ring:
@@ -328,13 +355,18 @@ def build(args, work):
         require(digest(data) == SITES_PINS['sleep.hepta'] and
                 digest(adapter) == SITES_PINS['sleep-adapter.hepta'], 'parent site inputs')
         data, pins = nesting.compose(data), STACK_PINS
+    if args.sleep_register:
+        import compose_disk_init_sleep_register as preserve
+        require(digest(data) == STACK_PINS['sleep.hepta'] and
+                digest(adapter) == STACK_PINS['sleep-adapter.hepta'], 'parent stack inputs')
+        data, pins = preserve.compose(data), REGISTER_PINS
     for name, exe, code, target in [('sleep', compiler, data, 'sleep'),
                                     ('sleep-adapter', work/'yieldcall-2', adapter, 'sleep-route')]:
         (work/(name+'.hepta')).write_bytes(code)
         raw = run(exe, cwd=work, input=code, env={'PATH': ''})
         require(raw == run(exe, cwd=work, input=code, env={'PATH': ''}), 'HIA repeat '+name)
         (work/(target+'.raw.o')).write_bytes(raw)
-    model(work, compiler, data, args.relative_clocks, args.sleep_series, args.sleep_ring, args.sleep_seconds, args.sleep_sites, args.sleep_stack)
+    model(work, compiler, data, args.relative_clocks, args.sleep_series, args.sleep_ring, args.sleep_seconds, args.sleep_sites, args.sleep_stack, args.sleep_register)
     run('objcopy', '--redefine-sym', 'native_disk_init_usercopy_frame=__real_native_disk_init_usercopy_frame',
         '--redefine-sym', 'native_disk_init_yield_adapter=__wrap_native_disk_init_usercopy_frame',
         'sleep-route.raw.o', 'sleep-route.o', cwd=work)
@@ -373,6 +405,9 @@ def build(args, work):
     if args.sleep_stack:
         expected.update(native_disk_init_timer_irq=0x2563ff, native_disk_init_yield=0x25643a,
                         native_disk_init_usercopy_frame=0x32bbf7, __wrap_native_disk_init_usercopy_frame=0x350992)
+    if args.sleep_register:
+        expected.update(native_disk_init_timer_irq=0x256777, native_disk_init_yield=0x2567b2,
+                        native_disk_init_usercopy_frame=0x32bf77, __wrap_native_disk_init_usercopy_frame=0x350d12)
     require(expected.items() <= syms.items(), 'dedicated HPET tables or dispatch addresses')
     for task, (sec, ns, addr, expected) in CASES.items():
         run('as', '--64', '--defsym', f'nanos={ns}', '--defsym', f'address={addr}', '--defsym',
@@ -407,12 +442,16 @@ def build(args, work):
             disks[task] = prior.disk(prior.init_elf(code))
     if args.sleep_stack:
         for task, (nr, ns, depth, shape) in NESTED.items():
+            source, offset, params = 'stack', 400, []
+            if task in REGISTER:
+                source, offset = 'register', 424
+                params = ['--defsym', f'token={REGISTER[task][-1]:#x}']
             run('as', '--64', '--defsym', f'nanos={ns}', '--defsym', f'depth={depth}',
                 '--defsym', f'mode={nr}', '--defsym', f'shape={shape}', '--defsym', 'address=6291459',
-                HERE/'fixtures/disk_init_sleep_stack.S', '-o', task+'.o', cwd=work)
+                *params, HERE/f'fixtures/disk_init_sleep_{source}.S', '-o', task+'.o', cwd=work)
             run('objcopy', '-O', 'binary', '-j', '.text', task+'.o', task+'.bin', cwd=work)
             code = (work/(task+'.bin')).read_bytes()
-            require(code[400:403] == b'\x0f\x05\xc3', 'nested return site')
+            require(code[offset:offset+3] == b'\x0f\x05\xc3', 'nested return site')
             disks[task] = prior.disk(prior.init_elf(code))
     return disks, timer.stack_bounds(work/'sleep.elf', syms, reads=9 if args.relative_clocks else 7)
 
@@ -529,6 +568,11 @@ def series_snapshot(areas, cpu_text, trace, task, ring):
 def snapshot(areas, cpu_text, trace, task, ring=False):
     require(len(areas) == 13 and len(areas[7]) == old.AREAS[7][1], 'scheduler or mapping extent')
     sp, flags = 0x40006ff0, 0x246
+    token = REGISTER[task][-1] if task in REGISTER else 0
+    if len(areas[7]) == 178:
+        require(areas[7][-1] == token, 'preserved R12')
+        areas = list(areas)
+        areas[7] = areas[7][:-1]
     if len(areas[7]) == 177:
         if task in NESTED:
             _, _, depth, shape = NESTED[task]
@@ -596,6 +640,7 @@ def snapshot(areas, cpu_text, trace, task, ring=False):
     expect[4:6] = [4, 3]
     expect[14], expect[28] = rc % (1 << 64), 231
     terminal = old.syscall_frame(0x101, live, 0x4000020c, 0x246, 231, 42)
+    terminal[3] = token
     if explicit:
         terminal[5] = 0x600040
         terminal[10:12] = [mode, addr]
@@ -603,6 +648,7 @@ def snapshot(areas, cpu_text, trace, task, ring=False):
         terminal[10:12] = [0x600040, 0x12345678]
     if span:
         saved[0] = old.syscall_frame(0x101, live, last_site(task)[0], flags, 0)
+        saved[0][3] = token
         saved[0][18] = sp
         if explicit:
             saved[0][5] = 0x600040
@@ -622,7 +668,7 @@ def snapshot(areas, cpu_text, trace, task, ring=False):
     require(irq == [1, count, 1, 0, count+1, 0, 0x4c1000, 0x4c0f60, 11932, 0, 0, 0]+last, 'IRQ snapshot')
     cpu = prior.registers(cpu_text)
     require(dict(CPL=0, HLT=1, CS=8, SS=16, RIP=0x100529, RSP=0x480f20,
-                 R13=1, R14=terminal[1], R15=terminal[0]).items() <= cpu.items()
+                 R12=token, R13=1, R14=terminal[1], R15=terminal[0]).items() <= cpu.items()
             and 'GS =0000 00000000004c1000' in cpu_text, 'CPU terminal state')
     struct.pack_into('<2Q', expected, 0, *ready)
     struct.pack_into('<40Q', expected, 512, *saved[0], *saved[1])
@@ -688,6 +734,8 @@ def portable(capture, board, name):
 
 
 def selected_pins(args):
+    if args.sleep_register:
+        return REGISTER_PINS
     if args.sleep_stack:
         return STACK_PINS
     if args.sleep_sites:
@@ -768,6 +816,9 @@ def campaign(args, work, captures):
     if args.sleep_stack:
         summary.update(host_calls=14187, host_refusals=114060, parent_sha256=SITES_PINS['sleep'],
                        nested_waits=2*len(NESTED))
+    if args.sleep_register:
+        summary.update(host_calls=14625, host_refusals=115228, parent_sha256=STACK_PINS['sleep'],
+                       register_waits=2*len(REGISTER))
     return json_bytes(summary), kept
 
 
@@ -787,7 +838,11 @@ def main():
     parser.add_argument('--sleep-seconds', action='store_true')
     parser.add_argument('--sleep-sites', action='store_true')
     parser.add_argument('--sleep-stack', action='store_true')
+    parser.add_argument('--sleep-register', action='store_true')
     args = parser.parse_args()
+    if args.sleep_register:
+        args.sleep_stack = True
+        NESTED.update({k: v[:4] for k, v in REGISTER.items()})
     args.sleep_sites = args.sleep_sites or args.sleep_stack
     args.sleep_seconds = args.sleep_seconds or args.sleep_sites
     if args.sleep_seconds:
@@ -800,7 +855,7 @@ def main():
     # Include the exact request word beyond the 32 four-word clock receipts.
     old.AREAS = list(old.AREAS)
     require(old.AREAS[7] == (0x4d1f00, 32), 'scheduler capture extent')
-    old.AREAS[7] = (0x4d1f00, 177 if args.sleep_stack else 175 if args.sleep_sites
+    old.AREAS[7] = (0x4d1f00, 178 if args.sleep_register else 177 if args.sleep_stack else 175 if args.sleep_sites
                     else 172 if args.relative_clocks else 169)
     old.qemu_args, old.QMP, old.bound_journal = prior.qemu_args, prior.QMP, prior.bound_journal
     old.physical_words, old.strict_json = prior.physical_words, prior.strict_json

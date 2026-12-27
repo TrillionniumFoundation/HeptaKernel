@@ -105,6 +105,9 @@ int main(void)
     assert(f31(packet, sizeof packet, 35, TAG|60000001) == 22);
 #endif
     packet[3] = 1;
+#ifdef SLEEP_REGISTER
+    packet[12] ^= 1;
+#endif
     assert(f31(packet, sizeof packet, 35, TAG|1) == 22);
     assert(!tasks[107] && !tasks[280] && !test_pdpt[3] && !device[4]);
     assert(munmap(mapped,4096)==0);
