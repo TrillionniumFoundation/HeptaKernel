@@ -7,6 +7,8 @@ on:
       - .github/workflows/native-linux-primitives-v1.yml
       - Makefile
       - src/linux_string_v1.hepta
+      - src/linux_string_search_v2.hepta
+      - src/linux_strscpy_v1.hepta
       - src/linux_list_v1.hepta
       - src/linux_list_extended_v1.hepta
       - src/linux_hlist_v1.hepta
@@ -32,6 +34,8 @@ on:
       - docs/native-disk-init-device-prepare-string-v1-stack-controls.md
       - src/hia_*prelink*.hepta
       - compatibility/native-linux-string-v1-abi.json
+      - compatibility/native-linux-string-search-v2-abi.json
+      - compatibility/native-linux-strscpy-v1-abi.json
       - compatibility/native-linux-list-v1-abi.json
       - compatibility/native-linux-list-extended-v1-abi.json
       - compatibility/native-linux-hlist-v1-abi.json
@@ -43,6 +47,8 @@ on:
       - compatibility/disk-init-boot-stack-abi.json
       - compatibility/hia-*.json
       - tests/*linux_string_v1*
+      - tests/*linux_string_search_v2*
+      - tests/*linux_strscpy_v1*
       - tests/*linux_list_v1*
       - tests/*linux_list_extended_v1*
       - tests/*linux_hlist_v1*
@@ -60,7 +66,11 @@ on:
       - tests/vfs_*_syscall_support.py
       - tests/ext2_dir_fd_stat_owner_v1_enumeration_build_support.py
       - tests/linux_reference/bitmap_replace_locked/lib/string.c
+      - tests/linux_reference/bitmap_replace_locked/include/linux/string.h
       - tools/linux_string_v1.mk
+      - tools/linux_string_search_v2.mk
+      - tools/author_linux_string_search_v2.py
+      - tools/linux_strscpy_v1.mk
       - tools/linux_list_v1.mk
       - tools/linux_list_extended_v1.mk
       - tools/author_linux_list_extended_v1.py
@@ -87,6 +97,8 @@ on:
       - .github/workflows/native-linux-primitives-v1.yml
       - Makefile
       - src/linux_string_v1.hepta
+      - src/linux_string_search_v2.hepta
+      - src/linux_strscpy_v1.hepta
       - src/linux_list_v1.hepta
       - src/linux_list_extended_v1.hepta
       - src/linux_hlist_v1.hepta
@@ -112,6 +124,8 @@ on:
       - docs/native-disk-init-device-prepare-string-v1-stack-controls.md
       - src/hia_*prelink*.hepta
       - compatibility/native-linux-string-v1-abi.json
+      - compatibility/native-linux-string-search-v2-abi.json
+      - compatibility/native-linux-strscpy-v1-abi.json
       - compatibility/native-linux-list-v1-abi.json
       - compatibility/native-linux-list-extended-v1-abi.json
       - compatibility/native-linux-hlist-v1-abi.json
@@ -123,6 +137,8 @@ on:
       - compatibility/disk-init-boot-stack-abi.json
       - compatibility/hia-*.json
       - tests/*linux_string_v1*
+      - tests/*linux_string_search_v2*
+      - tests/*linux_strscpy_v1*
       - tests/*linux_list_v1*
       - tests/*linux_list_extended_v1*
       - tests/*linux_hlist_v1*
@@ -140,7 +156,11 @@ on:
       - tests/vfs_*_syscall_support.py
       - tests/ext2_dir_fd_stat_owner_v1_enumeration_build_support.py
       - tests/linux_reference/bitmap_replace_locked/lib/string.c
+      - tests/linux_reference/bitmap_replace_locked/include/linux/string.h
       - tools/linux_string_v1.mk
+      - tools/linux_string_search_v2.mk
+      - tools/author_linux_string_search_v2.py
+      - tools/linux_strscpy_v1.mk
       - tools/linux_list_v1.mk
       - tools/linux_list_extended_v1.mk
       - tools/author_linux_list_extended_v1.py
@@ -177,6 +197,10 @@ jobs:
         include:
           - primitive: string
             runner: tests/test_linux_string_v1_native.py
+          - primitive: string_search_v2
+            runner: tests/test_linux_string_search_v2_native.py
+          - primitive: strscpy
+            runner: tests/test_linux_strscpy_v1_native.py
           - primitive: list
             runner: tests/test_linux_list_v1_native.py
           - primitive: list_extended
@@ -223,6 +247,9 @@ jobs:
         run: |
           set -euo pipefail
           python3 -I -S -B "tools/author_linux_${HIA_PRIMITIVE}_v1.py" --check
+      - name: Verify generated string search source
+        if: matrix.primitive == 'string_search_v2'
+        run: python3 -I -S -B tools/author_linux_string_search_v2.py --check
       - name: Compile and execute native primitives
         shell: bash
         run: |
@@ -308,6 +335,27 @@ jobs:
           evidence="$RUNNER_TEMP/native-linux-primitives-v1/$HIA_PRIMITIVE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           python3 -I -S -B tests/test_linux_string_v1_replay.py \
             --report "$evidence/native/report.json" 2>&1 | tee "$evidence/string-replay-controls.log"
+      - name: Reject corrupted string extension observations
+        if: matrix.primitive == 'string_search_v2' || matrix.primitive == 'strscpy'
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/native-linux-primitives-v1/$HIA_PRIMITIVE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          case "$HIA_PRIMITIVE" in
+            string_search_v2) replay=tests/test_linux_string_search_v2_replay.py ;;
+            strscpy) replay=tests/test_linux_strscpy_v1_replay.py ;;
+          esac
+          python3 -I -S -B "$replay" \
+            --report "$evidence/native/report.json" 2>&1 | tee "$evidence/string-extension-controls.log"
+      - name: Detect compiled incorrect string search implementations
+        if: matrix.primitive == 'string_search_v2'
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/native-linux-primitives-v1/$HIA_PRIMITIVE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tests/test_linux_string_search_v2_mutants.py \
+            --report "$evidence/native/report.json" --output "$evidence/mutants" \
+            2>&1 | tee "$evidence/string-search-mutants.log"
       - name: Preserve complete native evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
