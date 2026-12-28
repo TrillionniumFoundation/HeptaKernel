@@ -169,7 +169,7 @@ The [frozen runtime101 checkpoint](../validation/native-disk-init-callback-dispa
 records 32 PC/Q35 boots and 924 completed syscalls and returns on the
 `0950825` / `da1ceca` source pair. Those results retain that image identity.
 The fresh current-source build and complete saved verification have also
-completed; the current 82-target qualification matrix remains open. Build
+completed; the current 83-target qualification matrix remains open. Build
 reports remain `BUILT` with `runtime_qualified: false`, and guest campaigns
 retain their own source and image bindings.
 
@@ -416,6 +416,13 @@ python3 -I -S -B tools/bootstrap_hia_timercall.py \
 Each compiler bootstrap requires a fresh output directory. Existing validated
 compiler directories can be supplied directly; reproducing them on every
 kernel build is unnecessary.
+
+The [v2 production toolchain restorer](production-runtime-toolchain-restoration-v2.md)
+recovers the thirteen locked profiles from the retained repository capsules and
+also restores Core's original bootstrap report for directory-component consumers.
+Its verified result supplies the original thirteen builder arguments. The nested
+v1 restoration remains independently verifiable; restoring these inputs executes
+no compiler or kernel guest.
 
 ```sh
 make disk-init-runtime \
