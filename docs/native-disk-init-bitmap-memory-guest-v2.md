@@ -123,27 +123,85 @@ make -f tools/disk_init_bitmap_memory_guest_v2.mk
 ```
 
 The target restores the existing qualified compiler capsule, builds, executes,
-then replays in order. Output variables are `HIA_BITMAP_MEMORY_TOOLS`,
+then replays in order. File dependencies preserve that order under parallel
+make, including a request for several stage targets at once. Public execute
+and replay targets also read back their guard receipts when invoked again.
+Use fresh paths for a new campaign; an old failed receipt is not reusable.
+
+Output variables are `HIA_BITMAP_MEMORY_TOOLS`,
 `HIA_BITMAP_MEMORY_BUILD`, `HIA_BITMAP_MEMORY_EXECUTION`,
 `HIA_BITMAP_MEMORY_REPLAY`, and `HIA_BITMAP_MEMORY_TEMP`.
-For already restored tools:
+Independent receipts use `HIA_BITMAP_MEMORY_EXECUTION_GUARD` and
+`HIA_BITMAP_MEMORY_REPLAY_GUARD`; by default they are siblings of the
+original output, with the suffix `.guard.json`.
+For already restored tools, the equivalent qualified entry points are:
 
 ```sh
 python3 -I -S -B tests/test_disk_init_bitmap_memory_guest_v2.py \
   --build /work/bitmap-build --tools /work/qualified-tools
-python3 -I -S -B tests/test_disk_init_bitmap_memory_guest_v2.py \
-  --execute /work/bitmap-build/report.json --output /work/bitmap-execution
-python3 -I -S -B tests/test_disk_init_bitmap_memory_guest_v2.py \
-  --replay /work/bitmap-execution/report.json \
-  --output /work/bitmap-replay.json --controls
+python3 -I -S -B tools/guard_disk_init_bitmap_memory_guest_tools.py \
+  --execute /work/bitmap-build/report.json --output /work/bitmap-execution \
+  --receipt /work/bitmap-execution.guard.json
+python3 -I -S -B tools/guard_disk_init_bitmap_memory_guest_tools.py \
+  --replay /work/bitmap-execution/report.json --output /work/bitmap-replay.json \
+  --receipt /work/bitmap-replay.guard.json
+python3 -I -S -B tools/guard_disk_init_bitmap_memory_guest_tools.py \
+  --verify /work/bitmap-replay.guard.json
 ```
 
-Set TMPDIR to a writable directory if necessary. Replay blocks subject
-compilation, library loading, native gate loading, and guest execution.
-Only the recorded disassembler can run to recompute final-image checks.
-Seventeen controls reject trace truncation/trailing bytes/magic, altered
+Set TMPDIR to a writable directory if necessary. The original runner remains
+unchanged. Its direct execute/replay CLI is the raw internal stage; the guard
+above is the qualified public boundary used by Make and CI.
+
+The guard requires a fixed set of five host tools (`cc`, `ld`, `nm`,
+`objcopy`, `objdump`) and three compilers (`core`, `views`, `disjoint`).
+Those required names are defined independently of the report. Every canonical
+absolute path, exact byte count, and SHA-256 is read before launch and after
+return. The guard also binds the original input/build reports, QEMU, Python,
+the frozen runner, and the complete source catalog. In particular it closes
+the original raw replay omission for the disassembler identity. Prelaunch
+checks repeat immediately before starting the original runner; normal error
+paths retain a failed receipt and attempted post-run readback.
+
+For saved historical evidence, the wrapper invokes the byte-identical
+original runner in its recorded producer directory. It compares every
+cataloged source with the current checkout, retaining the original absolute
+paths. It does not import the runner into its own process or expand the
+runner's frozen dynamic import closure.
+
+Replay blocks subject compilation, library loading, native gate loading, and
+guest execution. Only the recorded disassembler can run to recompute final
+image checks. The guard always requests all seventeen original controls and
+requires their exact names, rejection results, and zero new compiles/calls/
+boots. Those controls reject trace truncation/trailing bytes/magic, altered
 status/state/guards, aliasing or damaged pages, changed operation counts,
 empty source/artifact inventories, and false adoption/execution credit.
+
+The independent guard controls modify isolated file fixtures and forbid
+external/native execution. They cover missing/extra tool names, decoder and
+compiler byte drift, wrong identity types/path/size, runner/report changes,
+prelaunch report drift, post-run decoder drift, error-path readback, and an
+incomplete original control set. They do not add guest-coverage credit:
+
+```sh
+python3 -I -S -B tests/test_disk_init_bitmap_memory_guest_tools.py
+```
+
+A guard `--verify` operation checks receipt bindings and current file
+identities only; it is not another semantic replay. Identity readback is not
+filesystem immutability or protection against a transient concurrent rewrite.
+Full semantic replay and final-image/stack checks remain the original
+runner's responsibility. None of these additions changes the 65,536-byte
+stack, the 26/52/72 coverage, the original 17 controls, or acceptance scope.
+
+The `disk-init-bitmap-memory-guest-v2.yml` workflow first verifies the
+705-file accepted capsule, then uses the same Make entries for qualified
+tool restoration, native build, guarded execution, and guarded saved replay.
+Sparse checkout includes every catalog prefix and only the two required
+validation capsules. Fresh outputs live outside the checkout; complete raw
+outputs and stage/guard receipts are retained on success or failure. QEMU is
+identified by its actual executable and version, without a fixed-version
+claim.
 
 ## Accepted evidence
 
@@ -166,3 +224,13 @@ a fresh bound campaign. Accepted raw directories are
 `/home/qq/heptakernel-bitmap-memory-execution-20261227-r2`; replay is
 `/home/qq/heptakernel-bitmap-memory-replay-20261227-r2.json`.
 Earlier probes and diagnostic failures are excluded from accepted totals.
+
+
+## Additional recorded-tools closure
+
+`validation/disk-init-bitmap-memory-recorded-tools-20261227/` retains the
+independent guard controls and one guarded semantic replay of the original
+accepted r2 evidence. The frozen 705-member capsule is unchanged. This adds
+tool-identity checks around the existing evidence; it credits zero new
+subject compiles, native calls, or guest boots. The new workflow requires a
+separate successful GitHub run before fresh CI execution can be claimed.
