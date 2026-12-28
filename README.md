@@ -14,6 +14,8 @@ remain unfinished.
 
 ## Current execution frontier — 2026-12-28
 
+The [resident stat/lstat string-provider caller](docs/native-vfs-path-stat-root-string-v1.md) now invokes the qualified HIA `strnchr` through a complete two-object graph. Its 28,449 production calls and 146 protected-memory calls match an independently compiled original owner and the independent root-stat model. All 28 owner functions are retained; the changed pathname scan preserves error precedence and page boundaries. The complete old and new stack bounds are both 33,376 / 65,536 bytes. Four compiled incorrect callers and eight saved-replay tests pass.
+
 The [native substring search](docs/native-linux-substring-v1.md) adds `strstr` and `strnstr` with 39,338 ordinary HIA calls, 23,599 pinned Linux C comparisons and 653 separate protected-memory calls. The implementation preserves the original length-limited search across embedded NULs, full-width counts and bounded-view refusal. Four compiled incorrect implementations and seventeen saved-replay tests pass; the maximum stack requirement is 15,568 / 65,536 bytes. Native CI runs the complete component qualification.
 
 The [native byte search, length and character-set spans](docs/native-linux-string-span-v1.md) add six HIA exports: `memchr`, `strlen`, `strnchr`, `strspn`, `strcspn` and `strpbrk`. The selected campaign passes 17,067 ordinary calls (including 297 aliased-view calls), 15,125 pinned Linux C comparisons and 830 separate protected-memory calls. Four compiled incorrect implementations are detected; complete saved replay and twelve replay tests pass. All exports retain the 65,536-byte stack policy with a 12,256-byte maximum. Make and native CI run the complete component campaign.
