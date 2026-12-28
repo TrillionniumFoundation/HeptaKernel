@@ -49,12 +49,24 @@ jobs:
   guests:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    env:
-      HIA_PMM_TOOLS: ${{ runner.temp }}/pmm-linux-bitmap-v2-tools
-      HIA_PMM_BUILD: ${{ runner.temp }}/pmm-linux-bitmap-v2-build
-      HIA_PMM_EXECUTION: ${{ runner.temp }}/pmm-linux-bitmap-v2-execution
-      HIA_PMM_REPLAY: ${{ runner.temp }}/pmm-linux-bitmap-v2-replay.json
     steps:
+      - name: Set isolated work directories
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP'])
+          paths = {
+              'HIA_PMM_TOOLS': root / 'pmm-linux-bitmap-v2-tools',
+              'HIA_PMM_BUILD': root / 'pmm-linux-bitmap-v2-build',
+              'HIA_PMM_EXECUTION': root / 'pmm-linux-bitmap-v2-execution',
+              'HIA_PMM_REPLAY': root / 'pmm-linux-bitmap-v2-replay.json',
+          }
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as stream:
+              for name, path in paths.items():
+                  stream.write(f'{name}={path}\n')
+          PY
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
