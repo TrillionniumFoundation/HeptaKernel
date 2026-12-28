@@ -8,6 +8,7 @@ component gate executes no privileged entrypoint and no guest.
 """
 from __future__ import annotations
 import argparse
+import contextlib
 import json
 from pathlib import Path
 import shutil
@@ -48,6 +49,33 @@ ORDINARY={
     "shadow":("native_disk_init_anon_shadow",[6,7,7],3,14),
     "ownership":("native_disk_init_anon_ownership",[6,6,6],1,10)}
 sha,identity,save=bitmap.sha,bitmap.identity,bitmap.save
+ENTRY_INPUTS=(
+    "tools/disk_init_anon_bitmap_component_v2.mk",
+    ".github/workflows/hia-disk-init-anon-bitmap-component-v2.yml",
+    "tools/run_ext2_dir_fd_stat_enumeration_v1_ci.py",
+    "tools/restore_hia_kernel_vmviews_compilers.py",
+    "tests/test_disk_init_anon_bitmap_component_v2_build_entry.py",
+    "docs/native-disk-init-anon-bitmap-component-v2.md")
+COMPILER_ARGUMENTS=("core_compiler","views_compiler_dir","disjoint_compiler_dir",
+                    "kernel_compiler_dir","vm_views_compiler_dir")
+
+
+@contextlib.contextmanager
+def source_execution_guard(enabled):
+    """Keep source-only validation independent of external/native execution."""
+    events=[]
+    active=[enabled]
+    def audit(event,arguments):
+        if active[0] and event in ("subprocess.Popen","ctypes.dlopen","ctypes.dlsym",
+                                  "os.system","os.exec","os.posix_spawn","os.fork","os.forkpty"):
+            events.append(event)
+            raise AssertionError(("source-only must not execute",event))
+    if enabled:
+        sys.addaudithook(audit)
+    try:
+        yield events
+    finally:
+        active[0]=False
 
 
 def source_binding():
@@ -72,6 +100,7 @@ def source_binding():
 def source_paths():
     paths=set(coordinator.source_paths())
     paths.update((SOURCE,DELTA_ABI,Path(__file__).resolve(),Path(author.__file__).resolve()))
+    paths.update(ROOT/name for name in ENTRY_INPUTS)
     paths.update(ROOT/bitmap.SOURCE_FILES[name] for name in ("adapter","leaf"))
     for spec in author.PARENTS:
         paths.update(ROOT/"src"/(spec[0]+suffix) for suffix in (".hepta","_linux_bitmap_v2.hepta"))
@@ -283,21 +312,24 @@ def run(args):
     assert not output.is_relative_to(ROOT)
     output.mkdir(parents=True,exist_ok=False)
     report=dict(schema=SCHEMA,status="FAIL",output=str(output),source_only=args.source_only,
+        source_only_execution_guard=args.source_only,source_only_execution_events=[],
+        subject_compiler_invocations=0,prelink_gate_compiler_invocations=0,
         actual_subject_calls=0,actual_privileged_executions=0,guest_executions=0,
         provider_doubles=False,default_runtime_installed=False,full_linux_acceptance="HOLD",
         unified_mixed_profile_native_gate=False,physical_ownership_qualified=False,
         final_guest_image_stack_qualified=False)
     try:
-        report["binding"]=source_binding()
-        report["source_inputs"]=freeze_inputs(output)
-        if not args.source_only:
-            assert all(getattr(args,name) for name in ("core_compiler","views_compiler_dir",
-                "disjoint_compiler_dir","kernel_compiler_dir","vm_views_compiler_dir"))
-            core=compile_objects(args,output,report)
-            ordinary=ordinary_admission(core,output,report)
-            parsed=link_component(output,report,ordinary)
-            report["component_stack"]=stack_check(parsed,output,report)
-        verify_inputs(output,report)
+        with source_execution_guard(args.source_only) as events:
+            report["source_only_execution_events"]=events
+            report["binding"]=source_binding()
+            report["source_inputs"]=freeze_inputs(output)
+            if not args.source_only:
+                assert all(getattr(args,name) for name in COMPILER_ARGUMENTS)
+                core=compile_objects(args,output,report)
+                ordinary=ordinary_admission(core,output,report)
+                parsed=link_component(output,report,ordinary)
+                report["component_stack"]=stack_check(parsed,output,report)
+            verify_inputs(output,report)
         report["status"]="PASS"
         return report
     except BaseException as error:
@@ -317,7 +349,13 @@ def main():
         parser.add_argument("--"+family+"-compiler-dir","--"+family+"-compiler-directory",
                             dest=family.replace("-","_")+"_compiler_dir",type=Path)
     parser.add_argument("--output",type=Path,required=True)
-    result=run(parser.parse_args())
+    args=parser.parse_args()
+    if not args.source_only:
+        missing=["--"+name.replace("_","-") for name in COMPILER_ARGUMENTS
+                 if getattr(args,name) is None]
+        if missing:
+            parser.error("native component build requires "+", ".join(missing))
+    result=run(args)
     print(json.dumps({name:result.get(name) for name in
         ("status","source_only","subject_compiler_invocations","actual_subject_calls",
          "actual_privileged_executions","guest_executions","full_linux_acceptance")},sort_keys=True))
