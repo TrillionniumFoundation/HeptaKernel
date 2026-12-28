@@ -1,0 +1,102 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_bitmap_anon_handoff)
+fn native_disk_init_bitmap_anon_handoff(state:mutbuf,phase:mutbuf,cold_status:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(state:mutbuf,phase:mutbuf,cold_status:u64)
+  state_size:usize = buffer.len(state)
+  state_expected:usize = const() {"value":77920}
+  state_ok:bool = compare.eq(state_size,state_expected)
+  phase_size:usize = buffer.len(phase)
+  phase_expected:usize = const() {"value":8}
+  phase_ok:bool = compare.eq(phase_size,phase_expected)
+  shape_ok:bool = bool.and(state_ok,phase_ok)
+  branch shape_ok phase_check(state,phase,cold_status) invalid()
+block phase_check(phase_state:mutbuf,phase_work:mutbuf,phase_cold:u64)
+  phase_at:usize = const() {"value":0}
+  phase_word:u64 = call(phase_work,phase_at) {"function":"handoff_read_word"}
+  phase_zero:u64 = const() {"value":0}
+  phase_fresh:bool = compare.eq(phase_word,phase_zero)
+  branch phase_fresh cold_check(phase_state,phase_work,phase_cold) busy()
+block cold_check(cold_state:mutbuf,cold_phase:mutbuf,cold_result:u64)
+  cold_zero:u64 = const() {"value":0}
+  cold_ok:bool = compare.eq(cold_result,cold_zero)
+  branch cold_ok receipt(cold_state,cold_phase) failed(cold_result)
+block receipt(receipt_state:mutbuf,receipt_phase:mutbuf)
+  pmm_count_at:usize = const() {"value":77888}
+  pmm_status_at:usize = const() {"value":77896}
+  claim_count_at:usize = const() {"value":77904}
+  claim_status_at:usize = const() {"value":77912}
+  pmm_count:u64 = call(receipt_state,pmm_count_at) {"function":"handoff_read_word"}
+  pmm_status:u64 = call(receipt_state,pmm_status_at) {"function":"handoff_read_word"}
+  claim_count:u64 = call(receipt_state,claim_count_at) {"function":"handoff_read_word"}
+  claim_status:u64 = call(receipt_state,claim_status_at) {"function":"handoff_read_word"}
+  count_one:u64 = const() {"value":1}
+  result_zero:u64 = const() {"value":0}
+  pmm_count_ok:bool = compare.eq(pmm_count,count_one)
+  claim_count_ok:bool = compare.eq(claim_count,count_one)
+  pmm_status_ok:bool = compare.eq(pmm_status,result_zero)
+  claim_status_ok:bool = compare.eq(claim_status,result_zero)
+  counts_ok:bool = bool.and(pmm_count_ok,claim_count_ok)
+  statuses_ok:bool = bool.and(pmm_status_ok,claim_status_ok)
+  receipt_ok:bool = bool.and(counts_ok,statuses_ok)
+  branch receipt_ok clear(receipt_state,receipt_phase) invalid()
+block clear(clear_state:mutbuf,clear_phase:mutbuf)
+  context_head_at:usize = const() {"value":12288}
+  context_head_end:usize = const() {"value":16384}
+  context_tail_at:usize = const() {"value":20480}
+  context_tail_end:usize = const() {"value":53248}
+  cleared_head:u32 = call(clear_state,context_head_at,context_head_end) {"function":"handoff_clear"}
+  cleared_tail:u32 = call(clear_state,context_tail_at,context_tail_end) {"function":"handoff_clear"}
+  phase_first:usize = const() {"value":0}
+  committed:u8 = const() {"value":1}
+  _ = buffer.store(clear_phase,phase_first,committed)
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  invalid_status:u64 = const() {"value":18446744073709551594}
+  ret(invalid_status)
+block busy()
+  busy_status:u64 = const() {"value":18446744073709551600}
+  ret(busy_status)
+block failed(status:u64)
+  ret(status)
+end
+fn handoff_read_word(work:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:mutbuf,at:usize)
+  index:usize = const() {"value":0}
+  value:u64 = const() {"value":0}
+  jump loop(work,at,index,value)
+block loop(loop_work:mutbuf,loop_at:usize,loop_index:usize,loop_value:u64)
+  width:usize = const() {"value":8}
+  more:bool = compare.lt(loop_index,width)
+  branch more byte(loop_work,loop_at,loop_index,loop_value) done(loop_value)
+block byte(byte_work:mutbuf,byte_at:usize,byte_index:usize,byte_value:u64)
+  position:usize = int.add.wrap(byte_at,byte_index)
+  shift_width:usize = const() {"value":8}
+  shift_index:usize = int.mul.wrap(byte_index,shift_width)
+  shift:u64 = int.cast(shift_index) {"mode":"wrap"}
+  part:u8 = buffer.load(byte_work,position)
+  wide:u64 = int.cast(part) {"mode":"wrap"}
+  shifted:u64 = int.shl.checked(wide,shift)
+  combined:u64 = bit.or(byte_value,shifted)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(byte_index,one)
+  jump loop(byte_work,byte_at,next,combined)
+block done(result:u64)
+  ret(result)
+end
+fn handoff_clear(work:mutbuf,begin:usize,end_at:usize) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,begin:usize,end_at:usize)
+  jump loop(work,begin,end_at)
+block loop(loop_work:mutbuf,loop_at:usize,loop_end:usize)
+  more:bool = compare.lt(loop_at,loop_end)
+  branch more byte(loop_work,loop_at,loop_end) done()
+block byte(byte_work:mutbuf,byte_at:usize,byte_end:usize)
+  zero:u8 = const() {"value":0}
+  _ = buffer.store(byte_work,byte_at,zero)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(byte_at,one)
+  jump loop(byte_work,next,byte_end)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end
