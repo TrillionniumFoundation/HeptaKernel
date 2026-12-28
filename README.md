@@ -14,6 +14,18 @@ remain unfinished.
 
 ## Current execution frontier — 2026-12-28
 
+The [default production entry](docs/production-kernel-entry-v1.md) now builds
+and verifies a 102-object HIA kernel through bare `make`. Its additional HIA
+configuration owner initializes the anonymous-memory header from admitted
+cold state. The complete 24-case production campaign passes 696 syscall
+entries and returns; independent saved replay and 44 final-image mutation
+controls pass. A fresh five-stage default build produces the exact same two
+kernel images. Its cached verification leaves all 26,533 retained files
+unchanged, and the merged Makefile successfully adopts that composition.
+[Complete entry evidence](validation/production-kernel-entry-v1-20261228/README.md)
+retains the distinct build, cache and adoption identities. This production
+suite is separate from the retained 83-target workflow described below.
+
 The [V7 callback observation producer](docs/native-default-task-callback-producer-tls-v7.md)
 now constructs the existing captured-route receipt and directly composes its
 unchanged V6 completion owner. Its five-object native graph passes 3,868

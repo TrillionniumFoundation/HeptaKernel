@@ -7,6 +7,29 @@ later targets exercise the integrated components described below. Temporary
 GNU assembly bootstrap/transport/observation code remains in `arch/x86_64/`
 and test fixtures. Full Linux acceptance remains a separate HOLD gate.
 
+## Default production kernel
+
+Bare `make` selects the versioned [production entry](production-kernel-entry-v1.md).
+Give it a fresh destination outside the checkout:
+
+```sh
+make PYTHON=python3 HIA_PRODUCTION_OUTPUT=/absolute/heptakernel-production
+```
+
+The entry restores thirteen admitted compiler profiles, builds the original
+101-object runtime, qualifies and independently replays anonymous
+configuration, and composes the 102-object kernel. A repeated invocation
+verifies completed output; a changed entry Makefile or driver requires a new
+entry report. The explicit `disk-init-runtime` target retains the original
+101-object path.
+
+Guest execution is separate. The production-entry guide documents restoration
+of the pinned QEMU runtime, `test-production-kernel`, and saved replay. The
+24-case anonymous-configuration suite passes 696 syscall entries and returns
+on the retained images. Its complete fresh default build, cache readback and
+final-Makefile adoption are linked from the guide. The 24 cases do not replace
+the separate 83-target fault-controls workflow or the whole-Linux gates.
+
 ## Pinned inputs
 
 The machine-readable lock is `compatibility/hia-toolchain-lock.json`.
