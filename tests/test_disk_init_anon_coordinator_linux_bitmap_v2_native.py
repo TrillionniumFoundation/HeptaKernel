@@ -14,6 +14,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import types
 
 if sys.flags.optimize or not __debug__:
     raise SystemExit("Anonymous bitmap component checks require assertions")
@@ -97,6 +98,37 @@ def source_binding():
         ownership=ownership.binding(),privileged_terminals=terminals.source_binding())
 
 
+def local_python_dependencies(entry_module=None):
+    """Return imported local dependencies, independent of the host interpreter.
+
+    A guest builder and a saved reader may import this component alongside
+    unrelated tools. Those tools are not component inputs. Follow module
+    references and the defining modules of imported functions/classes instead
+    of treating every entry in sys.modules as a dependency.
+    """
+    pending=[sys.modules[__name__] if entry_module is None else entry_module]
+    seen=set()
+    paths=set()
+    while pending:
+        module=pending.pop()
+        if id(module) in seen:
+            continue
+        seen.add(id(module))
+        filename=getattr(module,"__file__",None)
+        if not isinstance(filename,str):
+            continue
+        path=Path(filename).resolve()
+        if not path.is_relative_to(ROOT) or path.suffix!=".py" or not path.is_file():
+            continue
+        paths.add(path)
+        for value in tuple(vars(module).values()):
+            dependency=value if isinstance(value,types.ModuleType) else sys.modules.get(
+                getattr(value,"__module__",None))
+            if isinstance(dependency,types.ModuleType):
+                pending.append(dependency)
+    return paths
+
+
 def source_paths():
     paths=set(coordinator.source_paths())
     paths.update((SOURCE,DELTA_ABI,Path(__file__).resolve(),Path(author.__file__).resolve()))
@@ -105,11 +137,7 @@ def source_paths():
     for spec in author.PARENTS:
         paths.update(ROOT/"src"/(spec[0]+suffix) for suffix in (".hepta","_linux_bitmap_v2.hepta"))
     paths.update(native.stack.source_paths())
-    for module in tuple(sys.modules.values()):
-        filename=getattr(module,"__file__",None)
-        if filename:
-            path=Path(filename).resolve()
-            if path.is_relative_to(ROOT) and path.is_file():paths.add(path)
+    paths.update(local_python_dependencies())
     return sorted(paths)
 
 

@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from unittest import mock
 
@@ -29,6 +30,26 @@ def source_args(output):
 
 
 class BuildEntryTests(unittest.TestCase):
+    def test_cli_and_import_collect_identical_sources(self):
+        expected={str(path.relative_to(ROOT)) for path in component.source_paths()}
+        with tempfile.TemporaryDirectory(prefix="anon-bitmap-process-") as name:
+            output=Path(name)/"source"
+            result=subprocess.run([sys.executable,"-I","-S","-B",str(component.__file__),
+                "--source-only","--output",str(output)],capture_output=True,timeout=30)
+            self.assertEqual(result.returncode,0,result.stderr.decode(errors="replace"))
+            report=json.loads((output/"report.json").read_bytes())
+            self.assertEqual(set(report["source_inputs"]),expected)
+            self.assertEqual(report["source_only_execution_events"],[])
+
+    def test_unrelated_import_does_not_change_component_inputs(self):
+        before=component.source_paths()
+        unrelated=types.ModuleType("unrelated_guest_reader")
+        unrelated.__file__=str(ROOT/"tests/test_boot.py")
+        self.assertTrue(Path(unrelated.__file__).is_file())
+        self.assertNotIn(Path(unrelated.__file__),before)
+        with mock.patch.dict(sys.modules,{unrelated.__name__:unrelated}):
+            self.assertEqual(component.source_paths(),before)
+
     def test_real_source_check_has_no_native_or_process_execution(self):
         with tempfile.TemporaryDirectory(prefix="anon-bitmap-source-") as name:
             output=Path(name)/"source"

@@ -30,6 +30,11 @@ bytes and modes. The kernel/VM-views restorer retains all 3,046 original profile
 files. Restoration does not create fresh compiler qualification or subject
 execution credit; the component build runs the existing profile validators.
 
+The component follows its actual local module dependencies when collecting
+source inputs. Importing a separate guest reader does not change that set.
+The regression suite compares the standalone command and imported entry and
+checks that an unrelated local module cannot alter the evidence inventory.
+
 Source and component output directories must be fresh. A repeated invocation
 with the same source/build paths refuses reuse. Existing restored tools can be
 selected with `HIA_ANON_BITMAP_TOOLS` and `HIA_ANON_BITMAP_VM_TOOLS`; every fresh
