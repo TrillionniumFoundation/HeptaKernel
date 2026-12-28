@@ -10,6 +10,7 @@ on:
       - src/linux_string_search_v2.hepta
       - src/linux_strscpy_v1.hepta
       - src/linux_string_span_v1.hepta
+      - src/linux_substring_v1.hepta
       - src/linux_list_v1.hepta
       - src/linux_list_extended_v1.hepta
       - src/linux_hlist_v1.hepta
@@ -38,6 +39,7 @@ on:
       - compatibility/native-linux-string-search-v2-abi.json
       - compatibility/native-linux-strscpy-v1-abi.json
       - compatibility/native-linux-string-span-v1-abi.json
+      - compatibility/native-linux-substring-v1-abi.json
       - compatibility/native-linux-list-v1-abi.json
       - compatibility/native-linux-list-extended-v1-abi.json
       - compatibility/native-linux-hlist-v1-abi.json
@@ -52,6 +54,7 @@ on:
       - tests/*linux_string_search_v2*
       - tests/*linux_strscpy_v1*
       - tests/*linux_string_span_v1*
+      - tests/*linux_substring_v1*
       - tests/*linux_list_v1*
       - tests/*linux_list_extended_v1*
       - tests/*linux_hlist_v1*
@@ -75,6 +78,7 @@ on:
       - tools/author_linux_string_search_v2.py
       - tools/linux_strscpy_v1.mk
       - tools/linux_string_span_v1.mk
+      - tools/linux_substring_v1.mk
       - tools/linux_list_v1.mk
       - tools/linux_list_extended_v1.mk
       - tools/author_linux_list_extended_v1.py
@@ -104,6 +108,7 @@ on:
       - src/linux_string_search_v2.hepta
       - src/linux_strscpy_v1.hepta
       - src/linux_string_span_v1.hepta
+      - src/linux_substring_v1.hepta
       - src/linux_list_v1.hepta
       - src/linux_list_extended_v1.hepta
       - src/linux_hlist_v1.hepta
@@ -132,6 +137,7 @@ on:
       - compatibility/native-linux-string-search-v2-abi.json
       - compatibility/native-linux-strscpy-v1-abi.json
       - compatibility/native-linux-string-span-v1-abi.json
+      - compatibility/native-linux-substring-v1-abi.json
       - compatibility/native-linux-list-v1-abi.json
       - compatibility/native-linux-list-extended-v1-abi.json
       - compatibility/native-linux-hlist-v1-abi.json
@@ -146,6 +152,7 @@ on:
       - tests/*linux_string_search_v2*
       - tests/*linux_strscpy_v1*
       - tests/*linux_string_span_v1*
+      - tests/*linux_substring_v1*
       - tests/*linux_list_v1*
       - tests/*linux_list_extended_v1*
       - tests/*linux_hlist_v1*
@@ -169,6 +176,7 @@ on:
       - tools/author_linux_string_search_v2.py
       - tools/linux_strscpy_v1.mk
       - tools/linux_string_span_v1.mk
+      - tools/linux_substring_v1.mk
       - tools/linux_list_v1.mk
       - tools/linux_list_extended_v1.mk
       - tools/author_linux_list_extended_v1.py
@@ -211,6 +219,8 @@ jobs:
             runner: tests/test_linux_strscpy_v1_native.py
           - primitive: string_span_v1
             runner: tests/test_linux_string_span_v1_native.py
+          - primitive: substring_v1
+            runner: tests/test_linux_substring_v1_native.py
           - primitive: list
             runner: tests/test_linux_list_v1_native.py
           - primitive: list_extended
@@ -346,7 +356,7 @@ jobs:
           python3 -I -S -B tests/test_linux_string_v1_replay.py \
             --report "$evidence/native/report.json" 2>&1 | tee "$evidence/string-replay-controls.log"
       - name: Reject corrupted string extension observations
-        if: matrix.primitive == 'string_search_v2' || matrix.primitive == 'strscpy' || matrix.primitive == 'string_span_v1'
+        if: matrix.primitive == 'string_search_v2' || matrix.primitive == 'strscpy' || matrix.primitive == 'string_span_v1' || matrix.primitive == 'substring_v1'
         shell: bash
         run: |
           set -euo pipefail
@@ -355,6 +365,7 @@ jobs:
             string_search_v2) replay=tests/test_linux_string_search_v2_replay.py ;;
             strscpy) replay=tests/test_linux_strscpy_v1_replay.py ;;
             string_span_v1) replay=tests/test_linux_string_span_v1_replay.py ;;
+            substring_v1) replay=tests/test_linux_substring_v1_replay.py ;;
           esac
           python3 -I -S -B "$replay" \
             --report "$evidence/native/report.json" 2>&1 | tee "$evidence/string-extension-controls.log"
