@@ -3644,3 +3644,5 @@ include tools/disk_init_device_prepare_string_v1.mk
 include tools/linux_string_search_v2.mk
 
 include tools/linux_strscpy_v1.mk
+
+include tools/linux_string_span_v1.mk

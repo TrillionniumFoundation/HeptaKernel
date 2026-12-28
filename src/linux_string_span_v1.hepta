@@ -1,0 +1,144 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_memchr_v1,native_linux_strlen_v1,native_linux_strnchr_v1,native_linux_strspn_v1,native_linux_strcspn_v1,native_linux_strpbrk_v1)
+fn native_linux_memchr_v1(root:readbuf,value:u64,count:u64) -> (u64) effects(read,trap) entry(start)
+block start(root:readbuf,value:u64,count:u64)
+  stop_nul:u64 = const() {"value":0}
+  result:u64 = call(root,value,count,stop_nul) {"function":"find_byte"}
+  ret(result)
+end
+fn native_linux_strnchr_v1(root:readbuf,value:u64,count:u64) -> (u64) effects(read,trap) entry(start)
+block start(root:readbuf,value:u64,count:u64)
+  stop_nul:u64 = const() {"value":1}
+  result:u64 = call(root,value,count,stop_nul) {"function":"find_byte"}
+  ret(result)
+end
+fn native_linux_strlen_v1(root:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(root:readbuf)
+  value:u64 = const() {"value":0}
+  count:u64 = const() {"value":18446744073709551615}
+  stop_nul:u64 = const() {"value":1}
+  result:u64 = call(root,value,count,stop_nul) {"function":"find_byte"}
+  ret(result)
+end
+fn find_byte(root:readbuf,value:u64,count:u64,stop_nul:u64) -> (u64) effects(read,trap) entry(start)
+block start(root:readbuf,value:u64,count:u64,stop_nul:u64)
+  extent:usize = buffer.len(root)
+  length:u64 = int.cast(extent) {"mode":"wrap"}
+  maximum:u64 = const() {"value":9223372036854775807}
+  valid:bool = compare.le(length,maximum)
+  converted:u8 = int.cast(value) {"mode":"wrap"}
+  initial:u64 = const() {"value":0}
+  branch valid loop(root,converted,count,stop_nul,initial) invalid()
+block loop(loop_root:readbuf,loop_value:u8,loop_count:u64,loop_stop:u64,loop_index:u64)
+  more:bool = compare.lt(loop_index,loop_count)
+  branch more bounds(loop_root,loop_value,loop_count,loop_stop,loop_index) missing()
+block bounds(bounds_root:readbuf,bounds_value:u8,bounds_count:u64,bounds_stop:u64,bounds_index:u64)
+  bounds_extent:usize = buffer.len(bounds_root)
+  bounds_length:u64 = int.cast(bounds_extent) {"mode":"wrap"}
+  inside:bool = compare.lt(bounds_index,bounds_length)
+  branch inside inspect(bounds_root,bounds_value,bounds_count,bounds_stop,bounds_index) invalid()
+block inspect(inspect_root:readbuf,inspect_value:u8,inspect_count:u64,inspect_stop:u64,inspect_index:u64)
+  inspect_at:usize = int.cast(inspect_index) {"mode":"wrap"}
+  observed:u8 = buffer.load(inspect_root,inspect_at)
+  matched:bool = compare.eq(observed,inspect_value)
+  branch matched returned(inspect_index) terminator(inspect_root,inspect_value,inspect_count,inspect_stop,inspect_index,observed)
+block terminator(terminal_root:readbuf,terminal_value:u8,terminal_count:u64,terminal_stop:u64,terminal_index:u64,terminal_byte:u8)
+  nul:u8 = const() {"value":0}
+  zero:u64 = const() {"value":0}
+  is_nul:bool = compare.eq(terminal_byte,nul)
+  may_stop:bool = compare.ne(terminal_stop,zero)
+  ended:bool = bool.and(is_nul,may_stop)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(terminal_index,one)
+  branch ended missing() loop(terminal_root,terminal_value,terminal_count,terminal_stop,next)
+block returned(result:u64)
+  ret(result)
+block missing()
+  missing_result:u64 = const() {"value":18446744073709551615}
+  ret(missing_result)
+block invalid()
+  invalid_result:u64 = const() {"value":18446744073709551360}
+  ret(invalid_result)
+end
+fn native_linux_strspn_v1(source:readbuf,characters:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(source:readbuf,characters:readbuf)
+  mode:u64 = const() {"value":0}
+  result:u64 = call(source,characters,mode) {"function":"span"}
+  ret(result)
+end
+fn native_linux_strcspn_v1(source:readbuf,characters:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(source:readbuf,characters:readbuf)
+  mode:u64 = const() {"value":1}
+  result:u64 = call(source,characters,mode) {"function":"span"}
+  ret(result)
+end
+fn native_linux_strpbrk_v1(source:readbuf,characters:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(source:readbuf,characters:readbuf)
+  mode:u64 = const() {"value":2}
+  result:u64 = call(source,characters,mode) {"function":"span"}
+  ret(result)
+end
+fn span(source:readbuf,characters:readbuf,mode:u64) -> (u64) effects(read,trap) entry(start)
+block start(source:readbuf,characters:readbuf,mode:u64)
+  source_extent:usize = buffer.len(source)
+  set_extent:usize = buffer.len(characters)
+  source_length:u64 = int.cast(source_extent) {"mode":"wrap"}
+  set_length:u64 = int.cast(set_extent) {"mode":"wrap"}
+  maximum:u64 = const() {"value":9223372036854775807}
+  source_valid:bool = compare.le(source_length,maximum)
+  set_valid:bool = compare.le(set_length,maximum)
+  valid:bool = bool.and(source_valid,set_valid)
+  initial:u64 = const() {"value":0}
+  branch valid outer(source,characters,mode,initial) invalid()
+block outer(outer_source:readbuf,outer_set:readbuf,outer_mode:u64,outer_index:u64)
+  outer_extent:usize = buffer.len(outer_source)
+  outer_length:u64 = int.cast(outer_extent) {"mode":"wrap"}
+  outer_inside:bool = compare.lt(outer_index,outer_length)
+  branch outer_inside observe(outer_source,outer_set,outer_mode,outer_index) invalid()
+block observe(observe_source:readbuf,observe_set:readbuf,observe_mode:u64,observe_index:u64)
+  observe_at:usize = int.cast(observe_index) {"mode":"wrap"}
+  observe_byte:u8 = buffer.load(observe_source,observe_at)
+  observe_nul:u8 = const() {"value":0}
+  source_ended:bool = compare.eq(observe_byte,observe_nul)
+  inner_initial:u64 = const() {"value":0}
+  branch source_ended finish(observe_mode,observe_index) inner(observe_source,observe_set,observe_mode,observe_index,observe_byte,inner_initial)
+block inner(inner_source:readbuf,inner_set:readbuf,inner_mode:u64,inner_index:u64,inner_byte:u8,inner_position:u64)
+  inner_extent:usize = buffer.len(inner_set)
+  inner_length:u64 = int.cast(inner_extent) {"mode":"wrap"}
+  inner_inside:bool = compare.lt(inner_position,inner_length)
+  branch inner_inside inspect(inner_source,inner_set,inner_mode,inner_index,inner_byte,inner_position) invalid()
+block inspect(inspect_source:readbuf,inspect_set:readbuf,inspect_mode:u64,inspect_index:u64,inspect_byte:u8,inspect_position:u64)
+  set_at:usize = int.cast(inspect_position) {"mode":"wrap"}
+  set_byte:u8 = buffer.load(inspect_set,set_at)
+  found:bool = compare.eq(inspect_byte,set_byte)
+  branch found matched(inspect_source,inspect_set,inspect_mode,inspect_index) terminator(inspect_source,inspect_set,inspect_mode,inspect_index,inspect_byte,inspect_position,set_byte)
+block terminator(term_source:readbuf,term_set:readbuf,term_mode:u64,term_index:u64,term_byte:u8,term_position:u64,term_set_byte:u8)
+  set_nul:u8 = const() {"value":0}
+  set_ended:bool = compare.eq(term_set_byte,set_nul)
+  term_one:u64 = const() {"value":1}
+  term_next:u64 = int.add.wrap(term_position,term_one)
+  branch set_ended absent(term_source,term_set,term_mode,term_index) inner(term_source,term_set,term_mode,term_index,term_byte,term_next)
+block matched(matched_source:readbuf,matched_set:readbuf,matched_mode:u64,matched_index:u64)
+  matched_zero:u64 = const() {"value":0}
+  continue_if_match:bool = compare.eq(matched_mode,matched_zero)
+  branch continue_if_match advance(matched_source,matched_set,matched_mode,matched_index) returned(matched_index)
+block absent(absent_source:readbuf,absent_set:readbuf,absent_mode:u64,absent_index:u64)
+  absent_zero:u64 = const() {"value":0}
+  stop_if_absent:bool = compare.eq(absent_mode,absent_zero)
+  branch stop_if_absent returned(absent_index) advance(absent_source,absent_set,absent_mode,absent_index)
+block advance(advance_source:readbuf,advance_set:readbuf,advance_mode:u64,advance_index:u64)
+  advance_one:u64 = const() {"value":1}
+  advance_next:u64 = int.add.wrap(advance_index,advance_one)
+  jump outer(advance_source,advance_set,advance_mode,advance_next)
+block finish(finish_mode:u64,finish_index:u64)
+  pbrk_mode:u64 = const() {"value":2}
+  pbrk:bool = compare.eq(finish_mode,pbrk_mode)
+  missing_span:u64 = const() {"value":18446744073709551615}
+  finish_result:u64 = select(pbrk,missing_span,finish_index)
+  ret(finish_result)
+block returned(returned_result:u64)
+  ret(returned_result)
+block invalid()
+  invalid_result:u64 = const() {"value":18446744073709551360}
+  ret(invalid_result)
+end
