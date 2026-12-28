@@ -3615,6 +3615,7 @@ include tools/ext2_dir_fd_stat_owner_stack_v1.mk
 
 # Typed ordinary regular-file read/pread dispatch qualification.
 include tools/ext2_regular_fd_read_dispatch_v1.mk
+include tools/ext2_typed_fd_v1.mk
 
 # Ordinary captured-path typed openat source and object-graph checks.
 include tools/ext2_typed_openat_v1.mk

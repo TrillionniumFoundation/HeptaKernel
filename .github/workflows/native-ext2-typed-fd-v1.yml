@@ -1,0 +1,84 @@
+name: Native HIA typed descriptor flags and lifecycle
+
+on:
+  push:
+    branches: ['main']
+    paths:
+      - '.github/workflows/native-ext2-typed-fd-v1.yml'
+      - 'Makefile'
+      - 'src/**'
+      - 'tests/**'
+      - 'tools/**'
+      - 'arch/**'
+      - 'compatibility/**'
+      - 'docs/**'
+      - 'validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**'
+  pull_request:
+    paths:
+      - '.github/workflows/native-ext2-typed-fd-v1.yml'
+      - 'Makefile'
+      - 'src/**'
+      - 'tests/**'
+      - 'tools/**'
+      - 'arch/**'
+      - 'compatibility/**'
+      - 'docs/**'
+      - 'validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  complete-typed-graph:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [flags, lifecycle]
+    env:
+      TYPED_FD_FAMILY: ${{ matrix.family }}
+      TYPED_FD_PYTHON: /usr/bin/python3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          sparse-checkout: |
+            src
+            arch
+            tools
+            tests
+            compatibility
+            docs
+            .github
+            validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3
+      - name: Source, model and original loader controls
+        run: |
+          make check-ext2-typed-fd-v1-source TYPED_FD_V1_FAMILY="$TYPED_FD_FAMILY" TYPED_FD_V1_PYTHON="$TYPED_FD_PYTHON" TYPED_FD_V1_WORK="$RUNNER_TEMP/typed-fd"
+      - name: Restore complete qualified native compiler receipts
+        run: |
+          make restore-ext2-typed-fd-v1-tools TYPED_FD_V1_FAMILY="$TYPED_FD_FAMILY" TYPED_FD_V1_PYTHON="$TYPED_FD_PYTHON" TYPED_FD_V1_WORK="$RUNNER_TEMP/typed-fd"
+      - name: Compile and measure every complete export graph
+        run: |
+          make build-ext2-typed-fd-v1-native TYPED_FD_V1_FAMILY="$TYPED_FD_FAMILY" TYPED_FD_V1_PYTHON="$TYPED_FD_PYTHON" TYPED_FD_V1_WORK="$RUNNER_TEMP/typed-fd"
+      - name: Execute complete guarded native allocations
+        run: |
+          make test-ext2-typed-fd-v1 TYPED_FD_V1_FAMILY="$TYPED_FD_FAMILY" TYPED_FD_V1_PYTHON="$TYPED_FD_PYTHON" TYPED_FD_V1_WORK="$RUNNER_TEMP/typed-fd"
+      - name: Replay complete saved allocations without subject execution
+        run: |
+          make verify-ext2-typed-fd-v1-saved TYPED_FD_V1_FAMILY="$TYPED_FD_FAMILY" TYPED_FD_V1_PYTHON="$TYPED_FD_PYTHON" TYPED_FD_V1_WORK="$RUNNER_TEMP/typed-fd"
+      - name: Execute independent retained-state contracts
+        run: |
+          make test-ext2-typed-fd-v1-contracts TYPED_FD_V1_FAMILY="$TYPED_FD_FAMILY" TYPED_FD_V1_PYTHON="$TYPED_FD_PYTHON" TYPED_FD_V1_WORK="$RUNNER_TEMP/typed-fd"
+      - name: Replay independent flags observations
+        if: matrix.family == 'flags'
+        run: |
+          make verify-ext2-typed-fd-v1-contracts-saved TYPED_FD_V1_FAMILY="$TYPED_FD_FAMILY" TYPED_FD_V1_PYTHON="$TYPED_FD_PYTHON" TYPED_FD_V1_WORK="$RUNNER_TEMP/typed-fd"
+      - name: Retain available execution and failure evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: typed-fd-${{ matrix.family }}-${{ github.sha }}
+          path: ${{ runner.temp }}/typed-fd
+          if-no-files-found: error
+          retention-days: 30
