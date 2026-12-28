@@ -1,5 +1,15 @@
 # Complete tracked-path family accounting proposal
 
+> **Executed qualification, 2026-12-28.** The 16-test source-family suite and the
+> actual accounting command now pass on the frozen inputs. All 96,081 tracked
+> leaves and 6,285 tree positions reproduce the pinned upstream root; the
+> derived family file and coverage output exactly match their existing bytes.
+> The [complete execution evidence](../validation/linux-source-family-execution-20261228/README.md)
+> retains the initial missing-input failure, exact Git-blob materialization,
+> successful execution, all inputs and complete outputs. The original proposal
+> record below retains its contemporaneous pre-execution status. Full Linux
+> acceptance remains `HOLD`.
+
 This candidate closes an inventory-accounting gap. It adds **312 obligations**
 to the existing **347**, producing **659 disjoint tracked-leaf selections**.
 It does not implement Linux behavior or qualify any new execution. All existing
