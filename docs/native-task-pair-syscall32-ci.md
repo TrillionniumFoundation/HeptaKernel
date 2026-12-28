@@ -1,8 +1,9 @@
 # Complete syscall32 task-pair CI
 
 The additive workflow `native-task-pair-syscall32.yml` executes the complete
-syscall32 component and normal PC/Q35 fixture. Original builders, the original
-normal-pair workflow and the fourteen published guest files remain unchanged.
+syscall32 component and normal PC/Q35 fixture. It reuses the original builders
+and normal-pair algorithms. Its derived syscall32 files are bound to the reviewed
+source basis described below.
 
 Adding this workflow is not a remote CI PASS. Its final receipt is authoritative
 only after a successful run at the recorded GitHub commit, run ID and attempt.
@@ -33,12 +34,20 @@ matrix; individual guest timeouts and stack policy are unchanged.
 ## Required campaign counts
 
 | Stage | Complete source inputs | Required result |
-| --- | ---: | --- |
-| Native producer | 188 | Three objects; zero subject executions |
-| Host campaign | 190 | 205 scenarios; 710 attempted, completed, raw-observed and verified calls |
-| Image producer | 233 | Sixteen images; nineteen native objects per image |
-| Prepared models | 233 | Sixteen models; 120 modeled owner entries; zero executions |
-| Actual guests | 233 | PC 16 + Q35 16; 240 owner entries; 112 syscall returns |
+| --- | --- | --- |
+| Native producer | Exact native producer closure | Three objects; zero subject executions |
+| Host campaign | Exact host producer closure | 205 scenarios; 710 attempted, completed, raw-observed and verified calls |
+| Image producer | Exact image producer closure | Sixteen images; nineteen native objects per image |
+| Prepared models | Exact observation closure, matching image inputs | Sixteen models; 120 modeled owner entries; zero executions |
+| Actual guests | Exact observation closure, matching image inputs | PC 16 + Q35 16; 240 owner entries; 112 syscall returns |
+
+Each fresh verifier independently enumerates its original module's source_paths(),
+then rereads every canonical path, byte size and SHA-256. Missing inputs,
+additional inputs, same-count substitutions and changed bytes are rejected.
+The aggregate binds the exact returned path set and records its observed count.
+Final qualification requires the same preflight source counts, report identities
+and source domains. Source growth must be represented in the producer closure;
+historical cardinalities are not acceptance identities.
 
 Host qualification requires 1,325 retained allocations and 685 actual root
 reuses. Its call distribution is 205 init, 120 PIT capture and 385 syscall
@@ -84,6 +93,31 @@ snapshots, logs and the final receipt on both success and failure.
 Only the bounded task-pair fixture can become qualified. Default wait4, general
 runtime, fork, resource reclamation and general scheduling stay unqualified.
 Full Linux acceptance remains `HOLD`.
+
+## Reviewed source-closure update
+
+The normal-pair change d40408ff3ce24dfd5bb1fce926ef11acd352403d added two
+source-closure inputs to the ordinary observer and replaced stale source
+cardinalities in its workflow. The syscall32 generator now pins that complete
+reviewed observer and retains both added files in its own input set. The derived
+observer keeps its complete hardware observation, QMP transport, frame
+interpretation and saved-replay algorithms byte-identical to this basis.
+The workflow regression also pins the exact reviewed normal workflow.
+
+The original failure is retained in source-contract run 52148230367 and native
+run 52148230481: the stale observer pin stopped source checks before any HIA
+compiler, native subject or guest phase. Updating source qualification alone
+provides no new runtime execution result.
+
+## Local repair validation
+
+The 2026-12-27 repair was checked in the isolated syscall worktree against
+main basis 92601feed172ea3b4fa9c95777ea5c694386697c. The full source-contract
+Make target, deterministic nine-file derivation, CI rejection tests and
+sixteen-case source preparation passed. The enumerated inputs were 189 native,
+191 host and 236 image/observation files, with no missing paths. These are
+observations of this source tree, not fixed future acceptance requirements.
+This source repair adds no native calls or guest boots.
 
 ## Lightweight local verification
 

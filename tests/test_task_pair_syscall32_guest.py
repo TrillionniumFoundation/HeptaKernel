@@ -21,6 +21,8 @@ PREPARED_SCHEMA='heptakernel.task-pair-syscall32-guest-prepared-observation.v1'
 DOC=ROOT/'docs/native-task-pair-syscall32-guest.md'
 TR_TEXT_TEST=ROOT/'tests/test_task_pair_syscall32_tr_cache.py'
 QMP_STDIO_TEST=ROOT/'tests/test_task_pair_syscall32_qmp_stdio.py'
+SOURCE_CLOSURE_TOOL=ROOT/'tools/verify_task_pair_source_closure.py'
+SOURCE_CLOSURE_TEST=ROOT/'tests/test_task_pair_source_closure.py'
 WORKFLOW=ROOT/'.github/workflows/task-pair-syscall32-guest-source.yml'
 PASS=b'HIA TASK PAIR NORMAL EXIT WAIT PASS\r\n'
 def sha(raw):return hashlib.sha256(raw).hexdigest()
@@ -34,7 +36,7 @@ def read_saved_registers(path,expected):
     assert raw==encoded,('QMP register bytes changed',len(raw),sha(raw),len(encoded),sha(encoded))
     return raw.decode('utf-8')
 def source_paths():
-    return sorted(set(images.source_paths())|{Path(__file__).resolve(),Path(oracle.__file__).resolve(),DOC,WORKFLOW,TR_TEXT_TEST,QMP_STDIO_TEST})
+    return sorted(set(images.source_paths())|{Path(__file__).resolve(),Path(oracle.__file__).resolve(),DOC,WORKFLOW,TR_TEXT_TEST,QMP_STDIO_TEST,SOURCE_CLOSURE_TOOL,SOURCE_CLOSURE_TEST})
 def snapshot_sources(output):
     result={}
     for p in source_paths():

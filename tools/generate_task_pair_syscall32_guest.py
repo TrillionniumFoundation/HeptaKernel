@@ -21,7 +21,8 @@ ORIGINALS = {
     'tests/task_pair_normal_guest_binding.py': '3cb4439d7b84ef50e45ea15a0535eac4a957a34ef76e643bdc08eed98a7daffa',
     'tests/task_pair_normal_guest_build_support.py': '2e53a9a65a44454007b94b0812b175aa34301117488bdaff53fdbfb8b381f917',
     'tests/task_pair_normal_oracle.py': '7702e04a14b91ef31197c9745caf345802f735b89dc69b64517260159fbdaa4b',
-    'tests/test_task_pair_normal_guest.py': 'b9c1504a0c88c749811906e87f58790860f1a3f4513a1ea4758110de3eeae37c',
+    # Reviewed d40408ff: add source-closure inputs; observation algorithms unchanged.
+    'tests/test_task_pair_normal_guest.py': '7242d6df13d1d8a40fa898825292ebad68d76dadf45a69ef8c3e265f1c3a2e05',
     'tests/test_task_pair_qmp_stdio.py': 'aac16ff339cc5fff5e664958b075aeb9126c1ac8c3e7e88cf61165ad4198466e',
     'tests/test_task_pair_tr_cache.py': 'ef113d445f950ae1fc0fe268bd88840059a39665ccf21ba5c04e5025c0233339',
     'tools/check_task_pair_normal_stacks.py': 'c0b691e3b5cd88fdb977739d78a21ed91f006e030a203ee55384493525ada22c',
@@ -179,7 +180,9 @@ def render():
     return outputs
 
 def source_paths():
-    extra = {ROOT/'tests/test_task_pair_syscall32_guest_source.py',
+    extra = {ROOT/'tools/verify_task_pair_source_closure.py',
+        ROOT/'tests/test_task_pair_source_closure.py',
+        ROOT/'tests/test_task_pair_syscall32_guest_source.py',
         ROOT/'tools/task_pair_syscall32_guest.mk',
         ROOT/'.github/workflows/task-pair-syscall32-guest-source.yml'}
     return sorted({ROOT/name for name in ORIGINALS}|{ROOT/name for name in render()}|{Path(__file__).resolve()}|extra)

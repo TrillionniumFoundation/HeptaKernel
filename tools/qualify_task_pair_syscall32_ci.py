@@ -12,7 +12,8 @@ SAVED_SCHEMA='heptakernel.task-pair-syscall32-ci-saved-readback.v1'
 QEMU_SHA256='d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067'
 CORE_COMMIT='f33d8da316de8fdf27b504371f1a5310997ff548'
 KERNEL_COMMIT='565ee9bb13c06e6aaf748611747617379b76c4c2'
-SOURCE_COUNTS=dict(native=188,host=190,image=233,guest=233)
+SOURCE_ROLES=('native','host','image','prepared','guest')
+SOURCE_CLOSURE_POLICY='exact independently enumerated canonical source_paths identities'
 MODULES=dict(native='task_pair_syscall32_build_support',host='test_task_pair_syscall32',
  image='task_pair_syscall32_guest_build_support',guest='test_task_pair_syscall32_guest',
  prepared='test_task_pair_syscall32_guest',tr_text='test_task_pair_syscall32_tr_cache',
@@ -64,6 +65,21 @@ def source_owner(report,role):
   same((root/name).resolve(),Path(item['path']).resolve(),'Mixed producer roots')
   same(identity(item['path']),item,'Changed source input')
  return root
+def source_closure(report,module):
+ """Verify exact producer inputs before reporting their observed cardinality."""
+ root=Path(module.ROOT).resolve();expected={}
+ for source in module.source_paths():
+  path=Path(source).resolve();name=path.relative_to(root).as_posix()
+  require(name not in expected,'Duplicate expected source '+name)
+  expected[name]=identity(path)
+ require(bool(expected),'Empty expected source closure')
+ same(report['source_inputs'],expected,'Independently enumerated source identities')
+ return dict(paths=sorted(expected),count=len(expected))
+def verified_source_closure(role,report,verified):
+ """Bind aggregate gates to the closure returned by the fresh original worker."""
+ expected=dict(paths=sorted(report['source_inputs']),count=len(report['source_inputs']))
+ same(verified[role]['source_closure'],expected,role+' verified source closure')
+ return expected['count']
 def worker(role,path,producer_report=None):
  report=read(path);owner_role='image' if role=='source_prepared' else role
  owner=read(producer_report) if role=='source_prepared' else report;producer=source_owner(owner,owner_role)
@@ -71,6 +87,7 @@ def worker(role,path,producer_report=None):
  module=importlib.import_module(MODULES[owner_role])
  same(Path(module.__file__).resolve(),producer/'tests'/(MODULES[owner_role]+'.py'),'Imported verifier')
  same(module.ROOT,producer,'Canonical ROOT');before=identity(path)
+ closure=source_closure(owner,module) if owner_role in SOURCE_ROLES else None
  if role=='native':
   module.verify(report);answer=dict(status='PASS',export_names=list(module.EXPORTS),
    raw_wait_object_sha256=module.RAW_OBJECT_SHA256,terminal_object_sha256=module.raw_wait.PROVIDER_OBJECT_SHA256)
@@ -90,7 +107,9 @@ def worker(role,path,producer_report=None):
   answer=dict(status='PASS',cases=7,new_native_calls=0,new_guest_executions=0)
  else:raise AssertionError('Unsupported verifier')
  same(identity(path),before,'Report changed by verification');source_owner(owner,owner_role)
+ if closure is not None:same(source_closure(owner,module),closure,'Source closure changed during original verification')
  return dict(producer_root=str(producer),producer_module=identity(module.__file__),answer=answer,
+  source_closure=closure,
   new_compiler_invocations=0,new_native_subject_entries=0,new_guest_executions=0)
 def invoke(role,path,output,commands,producer_report=None):
  directory=output/'verifiers';directory.mkdir(exist_ok=True)
@@ -110,7 +129,7 @@ def check_counts(bundle,verified):
  """Additional acceptance gates; original verifiers remain authoritative."""
  for role,report in bundle.items():
   same((report['schema'],report['status']),(SCHEMAS[role],STATUSES[role]),role+' schema/status')
-  if role in SOURCE_COUNTS:same(len(report['source_inputs']),SOURCE_COUNTS[role],role+' source count')
+  if role in SOURCE_ROLES:verified_source_closure(role,report,verified)
  built,host,static=(bundle[k] for k in ('native','host','image'))
  sets={k:set(v['source_inputs']) for k,v in bundle.items() if 'source_inputs' in v}
  require(sets['native']<=sets['host'] and sets['native']<=sets['image'],'Native closure preserved')
@@ -188,7 +207,7 @@ def check_counts(bundle,verified):
   stacks.append(dict(case=image['case']['name'],stacks=proof['stacks'],
    syscall_peak=proof['syscall_peak'],IRQ_peak=proof['IRQ_peak']))
  if 'prepared' in bundle:
-  prepared=bundle['prepared'];same(len(prepared['source_inputs']),233,'Model source closure')
+  prepared=bundle['prepared']
   same(prepared['source_inputs'],static['source_inputs'],'Model/image source identities')
   same(verified['prepared']['answer'],MODEL_REPLAY,'Independent model replay')
   same((prepared['actual_owner_entry_calls'],prepared['guest_executions']),(0,0),'Models are not executions')
@@ -281,7 +300,7 @@ def execute(args):
   status='FAIL',phase=args.phase,ci_qualified=False,bounded_task_pair_runtime_qualified=False,
   runtime_qualified=False,default_wait4_qualified=False,full_linux_acceptance='HOLD',
   new_native_subject_entries=0,new_guest_executions=0,new_compiler_invocations=0,
-  required_source_counts=SOURCE_COUNTS,source_counts={},commands={},helper=identity(__file__),saved_reports=snapshots(paths))
+  source_closure_policy=SOURCE_CLOSURE_POLICY,source_counts={},commands={},helper=identity(__file__),saved_reports=snapshots(paths))
  write(output/'report.json',result)
  try:
   expected={'native','host','image'}
@@ -292,7 +311,7 @@ def execute(args):
   if args.phase=='final':result['required_step_outcomes']=step_outcomes(json.loads(os.environ.get('HEPTAKERNEL_CI_STEPS','null')))
   if args.phase!='check-saved':result['github']=github_context()
   bundle={role:read(path) for role,path in paths.items()};identities={role:identity(path) for role,path in paths.items()}
-  result['source_counts']={role:len(value['source_inputs']) for role,value in bundle.items() if role in SOURCE_COUNTS}
+  result['source_counts']={role:len(value['source_inputs']) for role,value in bundle.items() if role in SOURCE_ROLES}
   for role,value in bundle.items():same((value['schema'],value['status']),(SCHEMAS[role],STATUSES[role]),role+' input qualification')
   check_links(bundle,identities);qemu=identity(args.qemu_binary)
   same(qemu['sha256'],QEMU_SHA256,'Exact QEMU 10.0.13 executable');result['qemu_binary']=qemu
@@ -315,8 +334,8 @@ def execute(args):
    same((preflight['schema'],preflight['status']),(PREFLIGHT_SCHEMA,'PASS'),'Preflight status')
    for key in ('github','helper','qemu_binary','qualified_qemu'):same(preflight[key],result[key],'Preflight '+key)
    same(preflight['input_reports'],{role:row for role,row in identities.items() if role!='guest'},'Preflight receipt identities')
-   same(preflight['required_source_counts'],SOURCE_COUNTS,'Preflight source requirements')
-   same(preflight['source_counts'],{role:count for role,count in SOURCE_COUNTS.items() if role!='guest'},'Preflight actual counts')
+   same(preflight['source_closure_policy'],SOURCE_CLOSURE_POLICY,'Preflight source requirements')
+   same(preflight['source_counts'],{role:count for role,count in result['source_counts'].items() if role!='guest'},'Preflight actual counts')
    require(preflight['ci_qualified'] is preflight['bounded_task_pair_runtime_qualified'] is False,'Preflight not runtime')
    result['preflight_report']=identity(args.preflight_report)
   for role,path in paths.items():same(identity(path),identities[role],'Receipt changed during readback')

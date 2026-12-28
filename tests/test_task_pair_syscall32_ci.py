@@ -62,7 +62,10 @@ def fixture():
   terminal_object_sha256='terminal')),host=dict(answer=copy.deepcopy(ci.HOST_REPLAY)),
   image=dict(answer=dict(verification=dict(status='PASS',component_entry_calls=0,guest_executions=0,images=16),cases=cases)),
   guest=dict(answer=copy.deepcopy(ci.GUEST_REPLAY)))
- return dict(native=native,host=host,image=image,guest=guest),verified
+ bundle=dict(native=native,host=host,image=image,guest=guest)
+ for role,report in bundle.items():
+  verified[role]['source_closure']=dict(paths=sorted(report['source_inputs']),count=len(report['source_inputs']))
+ return bundle,verified
 
 def steps(text):
  result=[];current=[]
@@ -92,11 +95,46 @@ class Gates(unittest.TestCase):
     with self.subTest(field=field,value=value):
      b,v=fixture();b['host'][field]=value
      with self.assertRaises(AssertionError):ci.check_counts(b,v)
- def test_exact_source_counts(self):
-  for role in ci.SOURCE_COUNTS:
+ def test_missing_source_rejected_against_verified_closure(self):
+  for role in fixture()[0]:
    with self.subTest(role=role):
     b,v=fixture();b[role]['source_inputs'].pop(next(iter(b[role]['source_inputs'])))
     with self.assertRaises(AssertionError):ci.check_counts(b,v)
+ def test_same_count_substitution_rejected(self):
+  for role in fixture()[0]:
+   with self.subTest(role=role):
+    b,v=fixture();rows=b[role]['source_inputs'];old=next(iter(rows))
+    rows['source/substituted']=rows.pop(old)
+    with self.assertRaises(AssertionError):ci.check_counts(b,v)
+ def test_legitimate_source_growth_requires_worker_closure(self):
+  b,v=fixture();extra=dict(path='/synthetic/source/extra',bytes=1,sha256='f'*64)
+  for role in ('image','guest'):b[role]['source_inputs']['source/extra']=dict(extra)
+  with self.assertRaises(AssertionError):ci.check_counts(b,v)
+  for role in ('image','guest'):
+   rows=b[role]['source_inputs']
+   v[role]['source_closure']=dict(paths=sorted(rows),count=len(rows))
+  self.assertEqual(len(ci.check_counts(b,v)),16)
+ def test_worker_closure_rereads_independent_paths_and_identity(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);first=root/'first.py';second=root/'second.py'
+   first.write_bytes(b'first\n');second.write_bytes(b'second\n')
+   paths=[first,second];module=types.SimpleNamespace(ROOT=root,source_paths=lambda:paths)
+   report=dict(source_inputs={p.name:ci.identity(p) for p in paths})
+   self.assertEqual(ci.source_closure(report,module),dict(paths=['first.py','second.py'],count=2))
+   extra=root/'extra.py';extra.write_bytes(b'extra\n');paths.append(extra)
+   with self.assertRaises(AssertionError):ci.source_closure(report,module)
+   report['source_inputs'][extra.name]=ci.identity(extra)
+   self.assertEqual(ci.source_closure(report,module)['count'],3)
+   first.write_bytes(b'FIRST\n')
+   with self.assertRaises(AssertionError):ci.source_closure(report,module)
+ def test_worker_closure_rejects_duplicate_empty_and_substituted_paths(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);first=root/'first.py';other=root/'other.py'
+   first.write_bytes(b'one\n');other.write_bytes(b'one\n')
+   report=dict(source_inputs={first.name:ci.identity(first)})
+   for paths in ([],[first,first],[other]):
+    with self.subTest(paths=paths),self.assertRaises(AssertionError):
+     ci.source_closure(report,types.SimpleNamespace(ROOT=root,source_paths=lambda:paths))
  def test_mixed_source_bytes(self):
   b,v=fixture();b['host']['source_inputs']['source/000']['sha256']='f'*64
   with self.assertRaises(AssertionError):ci.check_counts(b,v)
@@ -208,7 +246,7 @@ class Workflow(unittest.TestCase):
   cls.new=(ROOT/'.github/workflows/native-task-pair-syscall32.yml').read_text()
  def test_original_workflow_is_exact(self):
   raw=self.old.encode();self.assertEqual(hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest(),
-   'f9c58397e97ab6cc2e84adbaf744a31983269c6d')
+   'a78664f8fe05c65287f6986171fa6f80f5f26c09')
  def test_install_materialization_and_bootstrap_are_unchanged(self):
   for name in ('Install exact existing emulator and native build tools','Materialize explicit pinned bootstrap inputs',
    'Reproduce the unchanged Core and kernel producer locks','Reproduce unchanged borrowed-view compiler locks'):
