@@ -14,6 +14,8 @@ remain unfinished.
 
 ## Current execution frontier — 2026-12-28
 
+The [typed ext2 descriptor flags](docs/native-ext2-typed-fd-flags-v1.md) now pass 509 primary and 432 independent native HIA calls, with complete saved replay of all 941 observations. Their complete seven-object graph passes all eleven export stack checks at the unchanged 65,536-byte budget; the maximum requirement is 65,152 bytes. The [source and raw observations](validation/native-ext2-typed-fd-flags-v1-20261228/README.md) are retained. This increment qualifies exclusive ordinary host calls; default integration and full Linux acceptance remain open.
+
 The [default production entry](docs/production-kernel-entry-v1.md) now builds
 and verifies a 102-object HIA kernel through bare `make`. Its additional HIA
 configuration owner initializes the anonymous-memory header from admitted
