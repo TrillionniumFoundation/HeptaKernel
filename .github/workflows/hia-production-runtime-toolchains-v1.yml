@@ -1,0 +1,290 @@
+name: Restore portable HIA production toolchains
+
+"on":
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/hia-production-runtime-toolchains-v1.yml"
+      - "compatibility/**"
+      - "src/**"
+      - "tests/**"
+      - "tools/**"
+      - "docs/production-runtime-toolchain-restoration-v1*.md"
+      - "validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**"
+      - "validation/qualified-kernel-vmviews-compilers-20261227/**"
+      - "validation/production-runtime-toolchains-v1-20261228/**"
+  pull_request:
+    paths:
+      - ".github/workflows/hia-production-runtime-toolchains-v1.yml"
+      - "compatibility/**"
+      - "src/**"
+      - "tests/**"
+      - "tools/**"
+      - "docs/production-runtime-toolchain-restoration-v1*.md"
+      - "validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**"
+      - "validation/qualified-kernel-vmviews-compilers-20261227/**"
+      - "validation/production-runtime-toolchains-v1-20261228/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-runtime-toolchains-v1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  restore-and-verify:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install restoration host dependencies
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git python3
+      - name: Checkout admitted sources and four pinned capsules
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: true
+          sparse-checkout: |
+            .github
+            compatibility
+            docs
+            src
+            tests
+            tools
+            validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3
+            validation/qualified-kernel-vmviews-compilers-20261227
+            validation/production-runtime-toolchains-v1-20261228
+      - name: Allocate a fresh external evidence directory
+        id: allocate
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/production-runtime-toolchains-v1-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          test ! -e "$root"
+          mkdir -m 700 "$root" "$root/tmp"
+          {
+            printf 'HIA_PRODUCTION_TOOLCHAIN_CI_ROOT=%s\n' "$root"
+            printf 'TMPDIR=%s\n' "$root/tmp"
+          } >> "$GITHUB_ENV"
+      - name: Record source and host identities
+        run: |
+          set -euo pipefail
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib, json, os, stat, subprocess, sys
+          from pathlib import Path, PurePosixPath
+          repo = Path.cwd().resolve()
+          evidence = Path(os.environ["HIA_PRODUCTION_TOOLCHAIN_CI_ROOT"]).resolve()
+          catalog_name = "validation/production-runtime-toolchains-v1-20261228/capsules.json"
+          catalog = json.loads((repo / catalog_name).read_bytes())
+          names = set(catalog["validator_inputs"])
+          names.update(row[field]["path"] for row in catalog["capsules"].values()
+                       for field in ("archive", "manifest"))
+          names.update((catalog_name,
+              "tools/restore_hia_production_runtime_toolchains_v1.py",
+              "tests/test_hia_production_runtime_toolchain_restore_v1.py",
+              ".github/workflows/hia-production-runtime-toolchains-v1.yml",
+              "docs/production-runtime-toolchain-restoration-v1.md",
+              "docs/production-runtime-toolchain-restoration-v1-ci.md"))
+          records = {}
+          for name in sorted(names):
+              relative = PurePosixPath(name)
+              assert name == str(relative) and not relative.is_absolute()
+              assert "\\" not in name and ".." not in relative.parts
+              source = repo / name
+              assert source.resolve(strict=True) == source and repo in source.parents
+              info = source.lstat()
+              assert stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+              raw = source.read_bytes()
+              destination = evidence / "inputs" / name
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              with destination.open("xb") as output:
+                  output.write(raw)
+              destination.chmod(stat.S_IMODE(info.st_mode))
+              assert destination.read_bytes() == raw
+              records[name] = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                                   mode=stat.S_IMODE(info.st_mode))
+          def git(*args):
+              return subprocess.check_output(
+                  ["git", "-c", "safe.directory=" + str(repo), *args], cwd=repo).decode()
+          executable = Path(sys.executable).resolve()
+          context = dict(schema="heptakernel.production-runtime-toolchain-ci-inputs.v1",
+              repository=str(repo), source_commit=git("rev-parse", "HEAD").strip(),
+              tracked_status=git("status", "--porcelain", "--untracked-files=no"),
+              github={key:os.environ.get(key) for key in
+                      ("GITHUB_EVENT_NAME", "GITHUB_SHA", "GITHUB_REF", "GITHUB_RUN_ID",
+                       "GITHUB_RUN_ATTEMPT", "GITHUB_REPOSITORY")},
+              python=dict(path=str(executable), version=sys.version,
+                          sha256=hashlib.sha256(executable.read_bytes()).hexdigest()),
+              os_release=Path("/etc/os-release").read_text(),
+              workflow_container_tag="debian:trixie-slim",
+              checkout_action="d23441a48e516b6c34aea4fa41551a30e30af803",
+              upload_action="ea165f8d65b6e75b540449e92b4886f43607fa02",
+              sources=records)
+          with (evidence / "inputs.json").open("x") as output:
+              json.dump(context, output, indent=2, sort_keys=True)
+              output.write("\n")
+          print(json.dumps(dict(input_files=len(records), source_commit=context["source_commit"])))
+          PYCODE
+      - name: Run ten archive and identity controls
+        run: |
+          set -euo pipefail
+          prefix="$HIA_PRODUCTION_TOOLCHAIN_CI_ROOT/controls"
+          command=("$(command -v python3)" -I -S -B tests/test_hia_production_runtime_toolchain_restore_v1.py)
+          python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${command[@]}" > "$prefix.argv.json"
+          status=0
+          "${command[@]}" > "$prefix.stdout" 2> "$prefix.stderr" || status=$?
+          printf '%s\n' "$status" > "$prefix.exitcode"
+          cat "$prefix.stdout" "$prefix.stderr"
+          exit "$status"
+      - name: Restore and admit all thirteen profiles
+        run: |
+          set -euo pipefail
+          prefix="$HIA_PRODUCTION_TOOLCHAIN_CI_ROOT/fresh"
+          command=("$(command -v python3)" -I -S -B tools/restore_hia_production_runtime_toolchains_v1.py --output "$HIA_PRODUCTION_TOOLCHAIN_CI_ROOT/restored")
+          python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${command[@]}" > "$prefix.argv.json"
+          status=0
+          "${command[@]}" > "$prefix.stdout" 2> "$prefix.stderr" || status=$?
+          printf '%s\n' "$status" > "$prefix.exitcode"
+          cat "$prefix.stdout" "$prefix.stderr"
+          exit "$status"
+      - name: Recheck the complete restored cache
+        run: |
+          set -euo pipefail
+          prefix="$HIA_PRODUCTION_TOOLCHAIN_CI_ROOT/cache"
+          command=("$(command -v python3)" -I -S -B tools/restore_hia_production_runtime_toolchains_v1.py --verify-only "$HIA_PRODUCTION_TOOLCHAIN_CI_ROOT/restored")
+          python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${command[@]}" > "$prefix.argv.json"
+          status=0
+          "${command[@]}" > "$prefix.stdout" 2> "$prefix.stderr" || status=$?
+          printf '%s\n' "$status" > "$prefix.exitcode"
+          cat "$prefix.stdout" "$prefix.stderr"
+          exit "$status"
+      - name: Bind the successful restoration and cache results
+        run: |
+          set -euo pipefail
+          python3 -I -S -B - <<'PYCODE'
+          import ast, hashlib, json, os
+          from pathlib import Path
+          repo = Path.cwd().resolve()
+          evidence = Path(os.environ["HIA_PRODUCTION_TOOLCHAIN_CI_ROOT"]).resolve()
+          def read(name):
+              return json.loads((evidence / name).read_bytes())
+          inputs = read("inputs.json")
+          for name, expected in inputs["sources"].items():
+              raw = (repo / name).read_bytes()
+              assert len(raw) == expected["bytes"]
+              assert hashlib.sha256(raw).hexdigest() == expected["sha256"]
+              assert (evidence / "inputs" / name).read_bytes() == raw
+          methods = [node.name for node in ast.walk(ast.parse(
+              (repo / "tests/test_hia_production_runtime_toolchain_restore_v1.py").read_text()))
+              if isinstance(node, ast.FunctionDef) and node.name.startswith("test_")]
+          assert len(methods) == len(set(methods)) == 10
+          assert "Ran 10 tests" in (evidence / "controls.stderr").read_text()
+          assert (evidence / "controls.stderr").read_text().rstrip().endswith("OK")
+          for stage in ("controls", "fresh", "cache"):
+              assert (evidence / (stage + ".exitcode")).read_text() == "0\n"
+          restored = read("restored/report.json")
+          fresh = read("fresh.stdout")
+          cache = read("cache.stdout")
+          assert restored["status"] == fresh["status"] == "PASS"
+          assert cache["status"] == "RESTORED_READBACK_PASS"
+          assert len(restored["profile_order"]) == cache["profiles"] == 13
+          assert set(restored["qualifications"]) == set(restored["profile_order"])
+          assert all(row["status"] == "PASS" for row in restored["qualifications"].values())
+          assert restored["qualification_validators"] == 12 and restored["core_identity_gates"] == 1
+          assert restored["restored_files"] == fresh["restored_files"] == cache["restored_files"] == 3422
+          assert len(restored["runtime_builder_argv"]) == 26
+          assert restored["runtime_builder_argv"] == fresh["runtime_builder_argv"] == cache["runtime_builder_argv"]
+          assert restored["compilers"] == cache["compilers"]
+          assert sum(row["checked_members"] for row in restored["capsules"].values()) == 6954
+          assert restored["all_profile_historical_trees_available"] is False
+          for result in (restored, fresh, cache):
+              assert all(result[key] == 0 for key in ("compiler_invocations", "subject_calls", "guest_executions"))
+          summary = dict(schema="heptakernel.production-runtime-toolchain-ci-summary.v1",
+              status="PASS", profiles=13, qualification_validators=12, core_identity_gates=1,
+              checked_capsule_members=6954, restored_files=3422, control_test_methods=methods,
+              compiler_invocations=0, subject_calls=0, guest_executions=0,
+              runtime_builder_argv=restored["runtime_builder_argv"],
+              compilers=restored["compilers"], complete_cache_recheck=True,
+              all_profile_historical_trees_available=False,
+              restoration_report_sha256=hashlib.sha256((evidence / "restored/report.json").read_bytes()).hexdigest())
+          with (evidence / "summary.json").open("x") as output:
+              json.dump(summary, output, indent=2, sort_keys=True)
+              output.write("\n")
+          print(json.dumps(dict(status="PASS", profiles=13, controls=10, restored_files=3422)))
+          PYCODE
+      - name: Pack and read back every available evidence file
+        id: pack_evidence
+        if: ${{ always() && env.HIA_PRODUCTION_TOOLCHAIN_CI_ROOT != '' }}
+        run: |
+          set -euo pipefail
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib, io, json, os, stat, tarfile
+          from pathlib import Path
+          root = Path(os.environ["HIA_PRODUCTION_TOOLCHAIN_CI_ROOT"]).resolve(strict=True)
+          archive_path = root.with_name(root.name + ".tar.xz")
+          inventory = {}
+          with archive_path.open("xb") as archive_output:
+              with tarfile.open(fileobj=archive_output, mode="w:xz", format=tarfile.PAX_FORMAT) as archive:
+                  for path in sorted(root.rglob("*")):
+                      info = path.lstat()
+                      if stat.S_ISDIR(info.st_mode):
+                          continue
+                      assert stat.S_ISREG(info.st_mode) and info.st_nlink == 1, str(path)
+                      name = path.relative_to(root).as_posix()
+                      raw = path.read_bytes()
+                      member = tarfile.TarInfo(name)
+                      member.size = len(raw)
+                      member.mode = stat.S_IMODE(info.st_mode)
+                      member.mtime = 0
+                      archive.addfile(member, io.BytesIO(raw))
+                      inventory[name] = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                                             mode=member.mode)
+          observed = set()
+          with tarfile.open(archive_path, "r:xz") as archive:
+              for member in archive:
+                  assert member.name in inventory and member.name not in observed
+                  assert member.type == tarfile.REGTYPE and member.isfile() and not member.issparse()
+                  row = inventory[member.name]
+                  assert member.size == row["bytes"] and member.mode == row["mode"]
+                  raw = archive.extractfile(member).read(member.size + 1)
+                  assert len(raw) == row["bytes"] and hashlib.sha256(raw).hexdigest() == row["sha256"]
+                  assert raw == (root / member.name).read_bytes()
+                  observed.add(member.name)
+          assert observed == set(inventory)
+          raw = archive_path.read_bytes()
+          index = dict(schema="heptakernel.production-runtime-toolchain-ci-archive.v1",
+              status="ARCHIVE_READBACK_PASS", archive=archive_path.name,
+              bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+              members=len(inventory), payload_bytes=sum(row["bytes"] for row in inventory.values()),
+              files=inventory, qualification_summary_present="summary.json" in inventory)
+          with archive_path.with_name(archive_path.name + ".index.json").open("x") as output:
+              json.dump(index, output, indent=2, sort_keys=True)
+              output.write("\n")
+          print(json.dumps({key:value for key,value in index.items() if key != "files"}, sort_keys=True))
+          PYCODE
+      - name: Preserve complete restoration evidence and executable modes
+        if: ${{ always() && steps.pack_evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: production-runtime-toolchains-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.HIA_PRODUCTION_TOOLCHAIN_CI_ROOT }}.tar.xz
+            ${{ env.HIA_PRODUCTION_TOOLCHAIN_CI_ROOT }}.tar.xz.index.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve unpacked diagnostics if evidence packing fails
+        if: ${{ always() && env.HIA_PRODUCTION_TOOLCHAIN_CI_ROOT != '' && steps.pack_evidence.outcome != 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: production-runtime-toolchains-v1-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.HIA_PRODUCTION_TOOLCHAIN_CI_ROOT }}
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
