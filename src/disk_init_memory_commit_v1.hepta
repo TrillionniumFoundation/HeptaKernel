@@ -1,0 +1,40 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_memory_commit)
+import native_disk_init_memory_admit(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_disk_init_memory_commit(low:readbuf,extra:readbuf,startup:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(low:readbuf,extra:readbuf,startup:mutbuf)
+  status:u64 = call(low,extra,startup) {"function":"native_disk_init_memory_admit"}
+  zero:u64 = const() {"value":0}
+  admitted:bool = compare.eq(status,zero)
+  branch admitted publish(startup,status) complete(status)
+block publish(state:mutbuf,published_result:u64)
+  phase_at:usize = const() {"value":48}
+  phase_two:u64 = const() {"value":2}
+  phase_written:u32 = call(state,phase_at,phase_two) {"function":"memory_commit_write_word"}
+  ret(published_result)
+block complete(completed_result:u64)
+  ret(completed_result)
+end
+fn memory_commit_write_word(bytes:mutbuf,offset:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(bytes:mutbuf,offset:usize,value:u64)
+  index_zero:usize = const() {"value":0}
+  jump loop(bytes,offset,value,index_zero)
+block loop(write_bytes:mutbuf,write_offset:usize,write_value:u64,write_index:usize)
+  width:usize = const() {"value":8}
+  has_byte:bool = compare.lt(write_index,width)
+  branch has_byte byte(write_bytes,write_offset,write_value,write_index) done()
+block byte(octets:mutbuf,start_offset:usize,word:u64,index:usize)
+  byte_offset:usize = int.add.wrap(start_offset,index)
+  byte_bits:usize = const() {"value":8}
+  shift_size:usize = int.mul.wrap(index,byte_bits)
+  shift:u64 = int.cast(shift_size) {"mode":"wrap"}
+  shifted:u64 = int.shr.checked(word,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(octets,byte_offset,octet)
+  step:usize = const() {"value":1}
+  next_index:usize = int.add.wrap(index,step)
+  jump loop(octets,start_offset,word,next_index)
+block done()
+  result:u32 = const() {"value":0}
+  ret(result)
+end
