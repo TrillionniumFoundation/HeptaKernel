@@ -12,6 +12,8 @@ on:
       - src/linux_hlist_v1.hepta
       - src/linux_hlist_insert_v1.hepta
       - src/linux_list_partition_v1.hepta
+      - src/linux_list_cut_before_v1.hepta
+      - src/linux_list_bulk_move_v1.hepta
       - src/disk_init_device_prepare_string_v1.hepta
       - compatibility/disk-init-device-prepare-string-v1-abi.json
       - tests/disk_init_device_prepare_string_v1_build_support.py
@@ -35,6 +37,8 @@ on:
       - compatibility/native-linux-hlist-v1-abi.json
       - compatibility/native-linux-hlist-insert-v1-abi.json
       - compatibility/native-linux-list-partition-v1-abi.json
+      - compatibility/native-linux-list-cut-before-v1-abi.json
+      - compatibility/native-linux-list-bulk-move-v1-abi.json
       - compatibility/native-linux-bitmap-replace-v1-linux-source-lock.json
       - compatibility/disk-init-boot-stack-abi.json
       - compatibility/hia-*.json
@@ -44,6 +48,9 @@ on:
       - tests/*linux_hlist_v1*
       - tests/*linux_hlist_insert_v1*
       - tests/*linux_list_partition_v1*
+      - tests/*linux_list_cut_before_v1*
+      - tests/*linux_list_bulk_move_v1*
+      - tests/test_linux_list_transfer_contracts_v1.py
       - tests/test_linux_queue_contracts_v1.py
       - tests/test_linux_queue_partition_contracts_v1.py
       - tests/*hia_primitives_native*
@@ -63,6 +70,10 @@ on:
       - tools/author_linux_hlist_insert_v1.py
       - tools/linux_list_partition_v1.mk
       - tools/author_linux_list_partition_v1.py
+      - tools/linux_list_cut_before_v1.mk
+      - tools/author_linux_list_cut_before_v1.py
+      - tools/linux_list_bulk_move_v1.mk
+      - tools/author_linux_list_bulk_move_v1.py
       - tools/bootstrap_hia*.py
       - tools/author_hia*.py
       - tools/hia_*.py
@@ -81,6 +92,8 @@ on:
       - src/linux_hlist_v1.hepta
       - src/linux_hlist_insert_v1.hepta
       - src/linux_list_partition_v1.hepta
+      - src/linux_list_cut_before_v1.hepta
+      - src/linux_list_bulk_move_v1.hepta
       - src/disk_init_device_prepare_string_v1.hepta
       - compatibility/disk-init-device-prepare-string-v1-abi.json
       - tests/disk_init_device_prepare_string_v1_build_support.py
@@ -104,6 +117,8 @@ on:
       - compatibility/native-linux-hlist-v1-abi.json
       - compatibility/native-linux-hlist-insert-v1-abi.json
       - compatibility/native-linux-list-partition-v1-abi.json
+      - compatibility/native-linux-list-cut-before-v1-abi.json
+      - compatibility/native-linux-list-bulk-move-v1-abi.json
       - compatibility/native-linux-bitmap-replace-v1-linux-source-lock.json
       - compatibility/disk-init-boot-stack-abi.json
       - compatibility/hia-*.json
@@ -113,6 +128,9 @@ on:
       - tests/*linux_hlist_v1*
       - tests/*linux_hlist_insert_v1*
       - tests/*linux_list_partition_v1*
+      - tests/*linux_list_cut_before_v1*
+      - tests/*linux_list_bulk_move_v1*
+      - tests/test_linux_list_transfer_contracts_v1.py
       - tests/test_linux_queue_contracts_v1.py
       - tests/test_linux_queue_partition_contracts_v1.py
       - tests/*hia_primitives_native*
@@ -132,6 +150,10 @@ on:
       - tools/author_linux_hlist_insert_v1.py
       - tools/linux_list_partition_v1.mk
       - tools/author_linux_list_partition_v1.py
+      - tools/linux_list_cut_before_v1.mk
+      - tools/author_linux_list_cut_before_v1.py
+      - tools/linux_list_bulk_move_v1.mk
+      - tools/author_linux_list_bulk_move_v1.py
       - tools/bootstrap_hia*.py
       - tools/author_hia*.py
       - tools/hia_*.py
@@ -165,6 +187,10 @@ jobs:
             runner: tests/test_linux_hlist_insert_v1_native.py
           - primitive: list_partition
             runner: tests/test_linux_list_partition_v1_native.py
+          - primitive: list_cut_before
+            runner: tests/test_linux_list_cut_before_v1_native.py
+          - primitive: list_bulk_move
+            runner: tests/test_linux_list_bulk_move_v1_native.py
           - primitive: device_prepare_string
             runner: tests/test_disk_init_device_prepare_string_v1.py
     env:
@@ -192,7 +218,7 @@ jobs:
           python3 -I -S -B tools/run_ext2_dir_fd_stat_enumeration_v1_ci.py \
             --restore-tools --output "$evidence/tools" 2>&1 | tee "$evidence/restore.log"
       - name: Verify generated queue source
-        if: matrix.primitive == 'list_extended' || matrix.primitive == 'hlist' || matrix.primitive == 'list_partition' || matrix.primitive == 'hlist_insert'
+        if: matrix.primitive == 'list_extended' || matrix.primitive == 'hlist' || matrix.primitive == 'list_partition' || matrix.primitive == 'hlist_insert' || matrix.primitive == 'list_cut_before' || matrix.primitive == 'list_bulk_move'
         shell: bash
         run: |
           set -euo pipefail
@@ -239,6 +265,21 @@ jobs:
           python3 -I -S -B tests/test_linux_queue_partition_contracts_v1.py \
             "$report_argument" "$evidence/native/build/report.json" \
             --output "$evidence/contracts" 2>&1 | tee "$evidence/contracts.log"
+      - name: Check independent list transfer contracts
+        if: matrix.primitive == 'list_cut_before' || matrix.primitive == 'list_bulk_move'
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/native-linux-primitives-v1/$HIA_PRIMITIVE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          case "$HIA_PRIMITIVE" in
+            list_cut_before) report_argument=--cut-build-report ;;
+            list_bulk_move) report_argument=--bulk-build-report ;;
+          esac
+          python3 -I -S -B tests/test_linux_list_transfer_contracts_v1.py \
+            "$report_argument" "$evidence/native/build/report.json" \
+            --output "$evidence/contracts" 2>&1 | tee "$evidence/contracts.log"
+          python3 -I -S -B tests/test_linux_list_transfer_contracts_v1.py \
+            --verify-only "$evidence/contracts/report.json" 2>&1 | tee "$evidence/contracts-saved.log"
       - name: Check candidate source, call transport and guest case selection
         if: matrix.primitive == 'device_prepare_string'
         shell: bash
