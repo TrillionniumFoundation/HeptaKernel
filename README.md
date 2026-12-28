@@ -12,7 +12,26 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
-## Current execution frontier — 2026-12-27
+## Current execution frontier — 2026-12-28
+
+The [cold-to-anonymous bitmap lifecycle](docs/native-disk-init-bitmap-anon-guest-v1.md)
+now links 18 real HIA objects and passes eight PC/Q35 guests at 8, 16, 32 and
+64 MiB. Six guests complete cold discovery, handoff, anonymous initialization,
+mapping, protection changes, middle-page retirement, zeroed reuse and final
+retirement. Both 8 MiB guests refuse with `-ENOMEM` while retaining phase zero.
+Independent replay checks 64 native entry records, 192 complete page records
+and 178 changed semantic traces. The full execution and build archives retain
+their original identities; the reproducible Make/CI entry builds the identical
+machine image. These are single-BSP CPL0 fixture results.
+
+The new [HIA anonymous configuration owner](docs/native-disk-init-bitmap-anon-config-v1.md)
+also passes 990 guarded production calls and seven compiled incorrect
+implementations. It admits the cold receipt and physical layout before writing
+the coordinator header, preserving the live allocator and all state on refusal.
+Its complete ordinary-native archive is published separately; integration of
+this additional owner into the guest receives its own execution record.
+
+### Retained runtime and component campaigns
 
 The [native queue batch](docs/native-linux-queues-progress-20261227.md) adds
 13 HIA list/hlist operations with 49,331 selected ordinary native calls,

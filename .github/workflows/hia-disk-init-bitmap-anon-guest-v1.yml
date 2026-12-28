@@ -1,0 +1,88 @@
+name: Native HIA bitmap anonymous guest lifecycle
+
+"on":
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/hia-disk-init-bitmap-anon-guest-v1.yml"
+      - "src/**"
+      - "tests/**"
+      - "tools/**"
+      - "compatibility/**"
+      - "arch/**"
+      - "toolchains/**"
+      - "third_party/**"
+      - "docs/native-disk-init-anon-bitmap-component-v2.md"
+      - "validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**"
+      - "validation/qualified-kernel-vmviews-compilers-20261227/**"
+  pull_request:
+    paths:
+      - ".github/workflows/hia-disk-init-bitmap-anon-guest-v1.yml"
+      - "src/**"
+      - "tests/**"
+      - "tools/**"
+      - "compatibility/**"
+      - "arch/**"
+      - "toolchains/**"
+      - "third_party/**"
+      - "docs/native-disk-init-anon-bitmap-component-v2.md"
+      - "validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**"
+      - "validation/qualified-kernel-vmviews-compilers-20261227/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bitmap-anon-guest-v1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-lifecycle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout native graph and pinned compiler capsules
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: true
+          sparse-checkout: |
+            .github
+            arch
+            compatibility
+            docs
+            src
+            tests
+            third_party
+            toolchains
+            tools
+            validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3
+            validation/qualified-kernel-vmviews-compilers-20261227
+      - name: Allocate fresh lifecycle evidence directories
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/bitmap-anon-guest-v1-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          test ! -e "$root"
+          mkdir -m 700 "$root" "$root/tmp"
+          {
+            printf 'HIA_ANON_GUEST_ROOT=%s\n' "$root"
+            printf 'TMPDIR=%s\n' "$root/tmp"
+          } >> "$GITHUB_ENV"
+      - name: Install compiler linker and emulator tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes binutils gcc make python3 qemu-system-x86
+      - name: Verify component entry boundaries
+        run: python3 -I -S -B tests/test_disk_init_anon_bitmap_component_v2_build_entry.py
+      - name: Build boot and replay eight native lifecycle cases
+        run: make -j4 -f tools/disk_init_bitmap_anon_guest_v1.mk
+      - name: Preserve complete lifecycle evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bitmap-anon-guest-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/bitmap-anon-guest-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 30
