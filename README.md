@@ -14,6 +14,18 @@ remain unfinished.
 
 ## Current execution frontier — 2026-12-28
 
+The [V7 callback observation producer](docs/native-default-task-callback-producer-tls-v7.md)
+now constructs the existing captured-route receipt and directly composes its
+unchanged V6 completion owner. Its five-object native graph passes 3,868
+production calls, including 36 inaccessible-pointer shape checks, and detects
+three separately compiled incorrect implementations. Both original stack
+budgets pass; the largest requirement is 61,552 of 65,536 bytes. The
+[complete retained capsule](validation/native-default-task-callback-producer-tls-v7-20261228/README.md)
+contains all 467 files from the final and separately attributed earlier
+attempts. Independent saved replay passes. The next integration connects this
+ordinary producer to actual privileged TLS and complete User-view/NONBLOCK
+executions under the captured task's physical lifetime.
+
 The [cold-to-anonymous bitmap lifecycle](docs/native-disk-init-bitmap-anon-guest-v1.md)
 now links 18 real HIA objects and passes eight PC/Q35 guests at 8, 16, 32 and
 64 MiB. Six guests complete cold discovery, handoff, anonymous initialization,

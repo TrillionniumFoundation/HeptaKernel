@@ -3585,6 +3585,9 @@ include tools/disk_init_usercopy_nonblock_v1.mk
 
 include tools/default_task_callback_route_tls_v6.mk
 
+# Native observation producer with direct, unchanged V6 completion.
+include tools/default_task_callback_producer_tls_v7.mk
+
 include tools/default_task_domain_bootstrap_v2.mk
 
 include tools/ext2_dir_owned_count_budget_cpl3.mk

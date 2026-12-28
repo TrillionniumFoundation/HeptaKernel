@@ -128,6 +128,17 @@ and the default selected-frame return still require the connected physical
 caller. The published V5 callback-return guest exercises RETURN and retains
 its independent qualification.
 
+The [V7 observation producer](native-default-task-callback-producer-tls-v7.md)
+now binds the selected original capture, full-width TLS result and complete
+NONBLOCK transport record before constructing that V6 receipt. It calls V6
+directly after successful production. The complete five-object graph passes
+3,868 production calls, with three additional compiled incorrect-implementation
+calls detected, 63 retained backing-allocation continuations and an independent
+saved replay. Its [complete capsule](../validation/native-default-task-callback-producer-tls-v7-20261228/README.md)
+preserves 59 final source inputs and all earlier attempts separately. The
+producer checks the supplied observation's consistency; a physical caller must
+bind those observations to the actual adapter and wrapper invocations.
+
 The next default-process integration must:
 
 1. Connect genuine reserved physical memory, complete loader retirement,
