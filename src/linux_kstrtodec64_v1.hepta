@@ -1,0 +1,318 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_kstrtoudec64_v1,native_linux_kstrtodec64_v1)
+fn native_linux_kstrtoudec64_v1(captured:readbuf,raw_scale:u64,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(captured:readbuf,raw_scale:u64,output:mutbuf)
+  v0:u64 = const() {"value":0}
+  v1:u64 = call(captured,raw_scale,output,v0) {"function":"kstrtodec64_v1_convert"}
+  ret(v1)
+end
+fn native_linux_kstrtodec64_v1(captured:readbuf,raw_scale:u64,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(captured:readbuf,raw_scale:u64,output:mutbuf)
+  v0:u64 = const() {"value":1}
+  v1:u64 = call(captured,raw_scale,output,v0) {"function":"kstrtodec64_v1_convert"}
+  ret(v1)
+end
+fn kstrtodec64_v1_convert(input:readbuf,raw_scale:u64,output:mutbuf,signed:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,raw_scale:u64,output:mutbuf,signed:u64)
+  v0:usize = buffer.len(output)
+  v1:usize = const() {"value":8}
+  v2:bool = compare.eq(v0,v1)
+  branch v2 capture_shape(input,raw_scale,output,signed) invalid()
+block capture_shape(capture_shape_input:readbuf,capture_shape_raw_scale:u64,capture_shape_output:mutbuf,capture_shape_signed:u64)
+  v3:usize = buffer.len(capture_shape_input)
+  v4:usize = const() {"value":0}
+  v5:bool = compare.gt(v3,v4)
+  branch v5 capture_extent(capture_shape_input,capture_shape_raw_scale,capture_shape_output,capture_shape_signed,v3) invalid()
+block capture_extent(capture_extent_input:readbuf,capture_extent_raw_scale:u64,capture_extent_output:mutbuf,capture_extent_signed:u64,capture_extent_length:usize)
+  v6:usize = const() {"value":4096}
+  v7:bool = compare.le(capture_extent_length,v6)
+  branch v7 normalize(capture_extent_input,capture_extent_raw_scale,capture_extent_output,capture_extent_signed) invalid()
+block normalize(normalize_input:readbuf,normalize_raw_scale:u64,normalize_output:mutbuf,normalize_signed:u64)
+  v8:u64 = const() {"value":4294967295}
+  v9:u64 = bit.and(normalize_raw_scale,v8)
+  v10:u64 = call(normalize_input) {"function":"kstrtodec64_v1_nul"}
+  v11:u64 = const() {"value":18446744073709551615}
+  v12:bool = compare.ne(v10,v11)
+  branch v12 sign(normalize_input,normalize_output,v10,v9,normalize_signed) invalid()
+block sign(sign_input:readbuf,sign_output:mutbuf,sign_end:u64,sign_scale:u64,sign_signed:u64)
+  v13:u64 = const() {"value":0}
+  v14:u64 = call(sign_input,sign_end,v13) {"function":"kstrtodec64_v1_at"}
+  v15:u64 = const() {"value":45}
+  v16:bool = compare.eq(v14,v15)
+  branch v16 minus(sign_input,sign_output,sign_end,sign_scale,sign_signed) plus(sign_input,sign_output,sign_end,sign_scale,sign_signed,v14)
+block minus(minus_input:readbuf,minus_output:mutbuf,minus_end:u64,minus_scale:u64,minus_signed:u64)
+  v17:u64 = const() {"value":0}
+  v18:bool = compare.ne(minus_signed,v17)
+  branch v18 negative(minus_input,minus_output,minus_end,minus_scale,minus_signed) invalid()
+block negative(negative_input:readbuf,negative_output:mutbuf,negative_end:u64,negative_scale:u64,negative_signed:u64)
+  v19:u64 = const() {"value":1}
+  jump integer_start(negative_input,negative_output,negative_end,negative_scale,negative_signed,v19,v19)
+block plus(plus_input:readbuf,plus_output:mutbuf,plus_end:u64,plus_scale:u64,plus_signed:u64,plus_character:u64)
+  v20:u64 = const() {"value":43}
+  v21:bool = compare.eq(plus_character,v20)
+  branch v21 after_plus(plus_input,plus_output,plus_end,plus_scale,plus_signed) unsigned_start(plus_input,plus_output,plus_end,plus_scale,plus_signed)
+block after_plus(after_plus_input:readbuf,after_plus_output:mutbuf,after_plus_end:u64,after_plus_scale:u64,after_plus_signed:u64)
+  v22:u64 = const() {"value":0}
+  v23:u64 = const() {"value":1}
+  jump integer_start(after_plus_input,after_plus_output,after_plus_end,after_plus_scale,after_plus_signed,v22,v23)
+block unsigned_start(unsigned_start_input:readbuf,unsigned_start_output:mutbuf,unsigned_start_end:u64,unsigned_start_scale:u64,unsigned_start_signed:u64)
+  v24:u64 = const() {"value":0}
+  jump integer_start(unsigned_start_input,unsigned_start_output,unsigned_start_end,unsigned_start_scale,unsigned_start_signed,v24,v24)
+block integer_start(integer_start_input:readbuf,integer_start_output:mutbuf,integer_start_end:u64,integer_start_scale:u64,integer_start_signed:u64,integer_start_negative:u64,integer_start_first:u64)
+  v25:u64 = const() {"value":0}
+  jump integer_loop(integer_start_input,integer_start_output,integer_start_end,integer_start_scale,integer_start_signed,integer_start_negative,integer_start_first,integer_start_first,v25,v25)
+block integer_loop(integer_loop_input:readbuf,integer_loop_output:mutbuf,integer_loop_end:u64,integer_loop_scale:u64,integer_loop_signed:u64,integer_loop_negative:u64,integer_loop_first:u64,integer_loop_index:u64,integer_loop_value:u64,integer_loop_overflow:u64)
+  v26:u64 = call(integer_loop_input,integer_loop_end,integer_loop_index) {"function":"kstrtodec64_v1_at"}
+  v27:u64 = const() {"value":48}
+  v28:u64 = int.sub.wrap(v26,v27)
+  v29:u64 = const() {"value":9}
+  v30:bool = compare.le(v28,v29)
+  branch v30 integer_bound(integer_loop_input,integer_loop_output,integer_loop_end,integer_loop_scale,integer_loop_signed,integer_loop_negative,integer_loop_first,integer_loop_index,integer_loop_value,integer_loop_overflow,v28) integer_finish(integer_loop_input,integer_loop_output,integer_loop_end,integer_loop_scale,integer_loop_signed,integer_loop_negative,integer_loop_first,integer_loop_index,integer_loop_value,integer_loop_overflow,v26)
+block integer_bound(integer_bound_input:readbuf,integer_bound_output:mutbuf,integer_bound_end:u64,integer_bound_scale:u64,integer_bound_signed:u64,integer_bound_negative:u64,integer_bound_first:u64,integer_bound_index:u64,integer_bound_value:u64,integer_bound_overflow:u64,integer_bound_digit:u64)
+  v31:u64 = const() {"value":1844674407370955161}
+  v32:bool = compare.gt(integer_bound_value,v31)
+  branch v32 integer_saturate(integer_bound_input,integer_bound_output,integer_bound_end,integer_bound_scale,integer_bound_signed,integer_bound_negative,integer_bound_first,integer_bound_index,integer_bound_value,integer_bound_overflow) integer_equal(integer_bound_input,integer_bound_output,integer_bound_end,integer_bound_scale,integer_bound_signed,integer_bound_negative,integer_bound_first,integer_bound_index,integer_bound_value,integer_bound_overflow,integer_bound_digit,v31)
+block integer_equal(integer_equal_input:readbuf,integer_equal_output:mutbuf,integer_equal_end:u64,integer_equal_scale:u64,integer_equal_signed:u64,integer_equal_negative:u64,integer_equal_first:u64,integer_equal_index:u64,integer_equal_value:u64,integer_equal_overflow:u64,integer_equal_digit:u64,integer_equal_limit:u64)
+  v33:bool = compare.eq(integer_equal_value,integer_equal_limit)
+  branch v33 integer_last(integer_equal_input,integer_equal_output,integer_equal_end,integer_equal_scale,integer_equal_signed,integer_equal_negative,integer_equal_first,integer_equal_index,integer_equal_value,integer_equal_overflow,integer_equal_digit) integer_accept(integer_equal_input,integer_equal_output,integer_equal_end,integer_equal_scale,integer_equal_signed,integer_equal_negative,integer_equal_first,integer_equal_index,integer_equal_value,integer_equal_overflow,integer_equal_digit)
+block integer_last(integer_last_input:readbuf,integer_last_output:mutbuf,integer_last_end:u64,integer_last_scale:u64,integer_last_signed:u64,integer_last_negative:u64,integer_last_first:u64,integer_last_index:u64,integer_last_value:u64,integer_last_overflow:u64,integer_last_digit:u64)
+  v34:u64 = const() {"value":5}
+  v35:bool = compare.gt(integer_last_digit,v34)
+  branch v35 integer_saturate(integer_last_input,integer_last_output,integer_last_end,integer_last_scale,integer_last_signed,integer_last_negative,integer_last_first,integer_last_index,integer_last_value,integer_last_overflow) integer_accept(integer_last_input,integer_last_output,integer_last_end,integer_last_scale,integer_last_signed,integer_last_negative,integer_last_first,integer_last_index,integer_last_value,integer_last_overflow,integer_last_digit)
+block integer_accept(integer_accept_input:readbuf,integer_accept_output:mutbuf,integer_accept_end:u64,integer_accept_scale:u64,integer_accept_signed:u64,integer_accept_negative:u64,integer_accept_first:u64,integer_accept_index:u64,integer_accept_value:u64,integer_accept_overflow:u64,integer_accept_digit:u64)
+  v36:u64 = const() {"value":10}
+  v37:u64 = int.mul.wrap(integer_accept_value,v36)
+  v38:u64 = int.add.wrap(v37,integer_accept_digit)
+  v39:u64 = const() {"value":1}
+  v40:u64 = int.add.wrap(integer_accept_index,v39)
+  jump integer_loop(integer_accept_input,integer_accept_output,integer_accept_end,integer_accept_scale,integer_accept_signed,integer_accept_negative,integer_accept_first,v40,v38,integer_accept_overflow)
+block integer_saturate(integer_saturate_input:readbuf,integer_saturate_output:mutbuf,integer_saturate_end:u64,integer_saturate_scale:u64,integer_saturate_signed:u64,integer_saturate_negative:u64,integer_saturate_first:u64,integer_saturate_index:u64,integer_saturate_value:u64,integer_saturate_overflow:u64)
+  v41:u64 = const() {"value":1}
+  v42:u64 = int.add.wrap(integer_saturate_index,v41)
+  v43:u64 = const() {"value":18446744073709551615}
+  jump integer_loop(integer_saturate_input,integer_saturate_output,integer_saturate_end,integer_saturate_scale,integer_saturate_signed,integer_saturate_negative,integer_saturate_first,v42,v43,v41)
+block integer_finish(integer_finish_input:readbuf,integer_finish_output:mutbuf,integer_finish_end:u64,integer_finish_scale:u64,integer_finish_signed:u64,integer_finish_negative:u64,integer_finish_first:u64,integer_finish_index:u64,integer_finish_value:u64,integer_finish_overflow:u64,integer_finish_character:u64)
+  v44:u64 = const() {"value":0}
+  v45:bool = compare.ne(integer_finish_overflow,v44)
+  branch v45 range_error() dot(integer_finish_input,integer_finish_output,integer_finish_end,integer_finish_scale,integer_finish_signed,integer_finish_negative,integer_finish_first,integer_finish_index,integer_finish_value,integer_finish_character)
+block dot(dot_input:readbuf,dot_output:mutbuf,dot_end:u64,dot_scale:u64,dot_signed:u64,dot_negative:u64,dot_first:u64,dot_index:u64,dot_value:u64,dot_character:u64)
+  v46:u64 = int.sub.wrap(dot_index,dot_first)
+  v47:u64 = const() {"value":46}
+  v48:bool = compare.eq(dot_character,v47)
+  branch v48 after_dot(dot_input,dot_output,dot_end,dot_scale,dot_signed,dot_negative,v46,dot_index,dot_value) fraction_start(dot_input,dot_output,dot_end,dot_scale,dot_signed,dot_negative,v46,dot_index,dot_value)
+block after_dot(after_dot_input:readbuf,after_dot_output:mutbuf,after_dot_end:u64,after_dot_scale:u64,after_dot_signed:u64,after_dot_negative:u64,after_dot_integer_count:u64,after_dot_index:u64,after_dot_value:u64)
+  v49:u64 = const() {"value":1}
+  v50:u64 = int.add.wrap(after_dot_index,v49)
+  jump fraction_start(after_dot_input,after_dot_output,after_dot_end,after_dot_scale,after_dot_signed,after_dot_negative,after_dot_integer_count,v50,after_dot_value)
+block fraction_start(fraction_start_input:readbuf,fraction_start_output:mutbuf,fraction_start_end:u64,fraction_start_scale:u64,fraction_start_signed:u64,fraction_start_negative:u64,fraction_start_integer_count:u64,fraction_start_index:u64,fraction_start_value:u64)
+  v51:u64 = const() {"value":0}
+  jump fraction_loop(fraction_start_input,fraction_start_output,fraction_start_end,fraction_start_scale,fraction_start_signed,fraction_start_negative,fraction_start_integer_count,fraction_start_index,fraction_start_index,fraction_start_value,v51)
+block fraction_loop(fraction_loop_input:readbuf,fraction_loop_output:mutbuf,fraction_loop_end:u64,fraction_loop_scale:u64,fraction_loop_signed:u64,fraction_loop_negative:u64,fraction_loop_integer_count:u64,fraction_loop_fraction_start:u64,fraction_loop_index:u64,fraction_loop_value:u64,fraction_loop_overflow:u64)
+  v52:u64 = int.sub.wrap(fraction_loop_index,fraction_loop_fraction_start)
+  v53:bool = compare.lt(v52,fraction_loop_scale)
+  branch v53 fraction_character(fraction_loop_input,fraction_loop_output,fraction_loop_end,fraction_loop_scale,fraction_loop_signed,fraction_loop_negative,fraction_loop_integer_count,fraction_loop_fraction_start,fraction_loop_index,fraction_loop_value,fraction_loop_overflow) fraction_finish(fraction_loop_input,fraction_loop_output,fraction_loop_end,fraction_loop_scale,fraction_loop_signed,fraction_loop_negative,fraction_loop_integer_count,fraction_loop_fraction_start,fraction_loop_index,fraction_loop_value,fraction_loop_overflow)
+block fraction_character(fraction_character_input:readbuf,fraction_character_output:mutbuf,fraction_character_end:u64,fraction_character_scale:u64,fraction_character_signed:u64,fraction_character_negative:u64,fraction_character_integer_count:u64,fraction_character_fraction_start:u64,fraction_character_index:u64,fraction_character_value:u64,fraction_character_overflow:u64)
+  v54:u64 = call(fraction_character_input,fraction_character_end,fraction_character_index) {"function":"kstrtodec64_v1_at"}
+  v55:u64 = const() {"value":48}
+  v56:u64 = int.sub.wrap(v54,v55)
+  v57:u64 = const() {"value":9}
+  v58:bool = compare.le(v56,v57)
+  branch v58 fraction_bound(fraction_character_input,fraction_character_output,fraction_character_end,fraction_character_scale,fraction_character_signed,fraction_character_negative,fraction_character_integer_count,fraction_character_fraction_start,fraction_character_index,fraction_character_value,fraction_character_overflow,v56) fraction_finish(fraction_character_input,fraction_character_output,fraction_character_end,fraction_character_scale,fraction_character_signed,fraction_character_negative,fraction_character_integer_count,fraction_character_fraction_start,fraction_character_index,fraction_character_value,fraction_character_overflow)
+block fraction_bound(fraction_bound_input:readbuf,fraction_bound_output:mutbuf,fraction_bound_end:u64,fraction_bound_scale:u64,fraction_bound_signed:u64,fraction_bound_negative:u64,fraction_bound_integer_count:u64,fraction_bound_fraction_start:u64,fraction_bound_index:u64,fraction_bound_value:u64,fraction_bound_overflow:u64,fraction_bound_digit:u64)
+  v59:u64 = const() {"value":1844674407370955161}
+  v60:bool = compare.gt(fraction_bound_value,v59)
+  branch v60 fraction_saturate(fraction_bound_input,fraction_bound_output,fraction_bound_end,fraction_bound_scale,fraction_bound_signed,fraction_bound_negative,fraction_bound_integer_count,fraction_bound_fraction_start,fraction_bound_index,fraction_bound_value,fraction_bound_overflow) fraction_equal(fraction_bound_input,fraction_bound_output,fraction_bound_end,fraction_bound_scale,fraction_bound_signed,fraction_bound_negative,fraction_bound_integer_count,fraction_bound_fraction_start,fraction_bound_index,fraction_bound_value,fraction_bound_overflow,fraction_bound_digit,v59)
+block fraction_equal(fraction_equal_input:readbuf,fraction_equal_output:mutbuf,fraction_equal_end:u64,fraction_equal_scale:u64,fraction_equal_signed:u64,fraction_equal_negative:u64,fraction_equal_integer_count:u64,fraction_equal_fraction_start:u64,fraction_equal_index:u64,fraction_equal_value:u64,fraction_equal_overflow:u64,fraction_equal_digit:u64,fraction_equal_limit:u64)
+  v61:bool = compare.eq(fraction_equal_value,fraction_equal_limit)
+  branch v61 fraction_last(fraction_equal_input,fraction_equal_output,fraction_equal_end,fraction_equal_scale,fraction_equal_signed,fraction_equal_negative,fraction_equal_integer_count,fraction_equal_fraction_start,fraction_equal_index,fraction_equal_value,fraction_equal_overflow,fraction_equal_digit) fraction_accept(fraction_equal_input,fraction_equal_output,fraction_equal_end,fraction_equal_scale,fraction_equal_signed,fraction_equal_negative,fraction_equal_integer_count,fraction_equal_fraction_start,fraction_equal_index,fraction_equal_value,fraction_equal_overflow,fraction_equal_digit)
+block fraction_last(fraction_last_input:readbuf,fraction_last_output:mutbuf,fraction_last_end:u64,fraction_last_scale:u64,fraction_last_signed:u64,fraction_last_negative:u64,fraction_last_integer_count:u64,fraction_last_fraction_start:u64,fraction_last_index:u64,fraction_last_value:u64,fraction_last_overflow:u64,fraction_last_digit:u64)
+  v62:u64 = const() {"value":5}
+  v63:bool = compare.gt(fraction_last_digit,v62)
+  branch v63 fraction_saturate(fraction_last_input,fraction_last_output,fraction_last_end,fraction_last_scale,fraction_last_signed,fraction_last_negative,fraction_last_integer_count,fraction_last_fraction_start,fraction_last_index,fraction_last_value,fraction_last_overflow) fraction_accept(fraction_last_input,fraction_last_output,fraction_last_end,fraction_last_scale,fraction_last_signed,fraction_last_negative,fraction_last_integer_count,fraction_last_fraction_start,fraction_last_index,fraction_last_value,fraction_last_overflow,fraction_last_digit)
+block fraction_accept(fraction_accept_input:readbuf,fraction_accept_output:mutbuf,fraction_accept_end:u64,fraction_accept_scale:u64,fraction_accept_signed:u64,fraction_accept_negative:u64,fraction_accept_integer_count:u64,fraction_accept_fraction_start:u64,fraction_accept_index:u64,fraction_accept_value:u64,fraction_accept_overflow:u64,fraction_accept_digit:u64)
+  v64:u64 = const() {"value":10}
+  v65:u64 = int.mul.wrap(fraction_accept_value,v64)
+  v66:u64 = int.add.wrap(v65,fraction_accept_digit)
+  v67:u64 = const() {"value":1}
+  v68:u64 = int.add.wrap(fraction_accept_index,v67)
+  jump fraction_loop(fraction_accept_input,fraction_accept_output,fraction_accept_end,fraction_accept_scale,fraction_accept_signed,fraction_accept_negative,fraction_accept_integer_count,fraction_accept_fraction_start,v68,v66,fraction_accept_overflow)
+block fraction_saturate(fraction_saturate_input:readbuf,fraction_saturate_output:mutbuf,fraction_saturate_end:u64,fraction_saturate_scale:u64,fraction_saturate_signed:u64,fraction_saturate_negative:u64,fraction_saturate_integer_count:u64,fraction_saturate_fraction_start:u64,fraction_saturate_index:u64,fraction_saturate_value:u64,fraction_saturate_overflow:u64)
+  v69:u64 = const() {"value":1}
+  v70:u64 = int.add.wrap(fraction_saturate_index,v69)
+  v71:u64 = const() {"value":18446744073709551615}
+  jump fraction_loop(fraction_saturate_input,fraction_saturate_output,fraction_saturate_end,fraction_saturate_scale,fraction_saturate_signed,fraction_saturate_negative,fraction_saturate_integer_count,fraction_saturate_fraction_start,v70,v71,v69)
+block fraction_finish(fraction_finish_input:readbuf,fraction_finish_output:mutbuf,fraction_finish_end:u64,fraction_finish_scale:u64,fraction_finish_signed:u64,fraction_finish_negative:u64,fraction_finish_integer_count:u64,fraction_finish_fraction_start:u64,fraction_finish_index:u64,fraction_finish_value:u64,fraction_finish_overflow:u64)
+  v72:u64 = const() {"value":0}
+  v73:bool = compare.ne(fraction_finish_overflow,v72)
+  branch v73 range_error() presence_integer(fraction_finish_input,fraction_finish_output,fraction_finish_end,fraction_finish_scale,fraction_finish_signed,fraction_finish_negative,fraction_finish_integer_count,fraction_finish_fraction_start,fraction_finish_index,fraction_finish_value,fraction_finish_overflow)
+block presence_integer(presence_integer_input:readbuf,presence_integer_output:mutbuf,presence_integer_end:u64,presence_integer_scale:u64,presence_integer_signed:u64,presence_integer_negative:u64,presence_integer_integer_count:u64,presence_integer_fraction_start:u64,presence_integer_index:u64,presence_integer_value:u64,presence_integer_overflow:u64)
+  v74:u64 = int.sub.wrap(presence_integer_index,presence_integer_fraction_start)
+  v75:u64 = const() {"value":0}
+  v76:bool = compare.ne(presence_integer_integer_count,v75)
+  branch v76 discard(presence_integer_input,presence_integer_output,presence_integer_end,presence_integer_scale,presence_integer_signed,presence_integer_negative,v74,presence_integer_index,presence_integer_value) presence_fraction(presence_integer_input,presence_integer_output,presence_integer_end,presence_integer_scale,presence_integer_signed,presence_integer_negative,v74,presence_integer_index,presence_integer_value)
+block presence_fraction(presence_fraction_input:readbuf,presence_fraction_output:mutbuf,presence_fraction_end:u64,presence_fraction_scale:u64,presence_fraction_signed:u64,presence_fraction_negative:u64,presence_fraction_fraction_count:u64,presence_fraction_index:u64,presence_fraction_value:u64)
+  v77:u64 = const() {"value":0}
+  v78:bool = compare.ne(presence_fraction_fraction_count,v77)
+  branch v78 discard(presence_fraction_input,presence_fraction_output,presence_fraction_end,presence_fraction_scale,presence_fraction_signed,presence_fraction_negative,presence_fraction_fraction_count,presence_fraction_index,presence_fraction_value) presence_truncated(presence_fraction_input,presence_fraction_output,presence_fraction_end,presence_fraction_scale,presence_fraction_signed,presence_fraction_negative,presence_fraction_fraction_count,presence_fraction_index,presence_fraction_value)
+block presence_truncated(presence_truncated_input:readbuf,presence_truncated_output:mutbuf,presence_truncated_end:u64,presence_truncated_scale:u64,presence_truncated_signed:u64,presence_truncated_negative:u64,presence_truncated_fraction_count:u64,presence_truncated_index:u64,presence_truncated_value:u64)
+  v79:u64 = call(presence_truncated_input,presence_truncated_end,presence_truncated_index) {"function":"kstrtodec64_v1_at"}
+  v80:u64 = const() {"value":48}
+  v81:u64 = int.sub.wrap(v79,v80)
+  v82:u64 = const() {"value":9}
+  v83:bool = compare.le(v81,v82)
+  branch v83 discard(presence_truncated_input,presence_truncated_output,presence_truncated_end,presence_truncated_scale,presence_truncated_signed,presence_truncated_negative,presence_truncated_fraction_count,presence_truncated_index,presence_truncated_value) invalid()
+block discard(discard_input:readbuf,discard_output:mutbuf,discard_end:u64,discard_scale:u64,discard_signed:u64,discard_negative:u64,discard_fraction_count:u64,discard_index:u64,discard_value:u64)
+  v84:u64 = call(discard_input,discard_end,discard_index) {"function":"kstrtodec64_v1_at"}
+  v85:u64 = const() {"value":48}
+  v86:u64 = int.sub.wrap(v84,v85)
+  v87:u64 = const() {"value":9}
+  v88:bool = compare.le(v86,v87)
+  branch v88 discard_next(discard_input,discard_output,discard_end,discard_scale,discard_signed,discard_negative,discard_fraction_count,discard_index,discard_value) newline(discard_input,discard_output,discard_end,discard_scale,discard_signed,discard_negative,discard_fraction_count,discard_index,discard_value,v84)
+block discard_next(discard_next_input:readbuf,discard_next_output:mutbuf,discard_next_end:u64,discard_next_scale:u64,discard_next_signed:u64,discard_next_negative:u64,discard_next_fraction_count:u64,discard_next_index:u64,discard_next_value:u64)
+  v89:u64 = const() {"value":1}
+  v90:u64 = int.add.wrap(discard_next_index,v89)
+  jump discard(discard_next_input,discard_next_output,discard_next_end,discard_next_scale,discard_next_signed,discard_next_negative,discard_next_fraction_count,v90,discard_next_value)
+block newline(newline_input:readbuf,newline_output:mutbuf,newline_end:u64,newline_scale:u64,newline_signed:u64,newline_negative:u64,newline_fraction_count:u64,newline_index:u64,newline_value:u64,newline_character:u64)
+  v91:u64 = const() {"value":10}
+  v92:bool = compare.eq(newline_character,v91)
+  branch v92 after_newline(newline_input,newline_output,newline_end,newline_scale,newline_signed,newline_negative,newline_fraction_count,newline_index,newline_value) tail(newline_input,newline_output,newline_end,newline_scale,newline_signed,newline_negative,newline_fraction_count,newline_index,newline_value,newline_character)
+block after_newline(after_newline_input:readbuf,after_newline_output:mutbuf,after_newline_end:u64,after_newline_scale:u64,after_newline_signed:u64,after_newline_negative:u64,after_newline_fraction_count:u64,after_newline_index:u64,after_newline_value:u64)
+  v93:u64 = const() {"value":1}
+  v94:u64 = int.add.wrap(after_newline_index,v93)
+  v95:u64 = call(after_newline_input,after_newline_end,v94) {"function":"kstrtodec64_v1_at"}
+  jump tail(after_newline_input,after_newline_output,after_newline_end,after_newline_scale,after_newline_signed,after_newline_negative,after_newline_fraction_count,after_newline_index,after_newline_value,v95)
+block tail(tail_input:readbuf,tail_output:mutbuf,tail_end:u64,tail_scale:u64,tail_signed:u64,tail_negative:u64,tail_fraction_count:u64,tail_index:u64,tail_value:u64,tail_character:u64)
+  v96:u64 = const() {"value":0}
+  v97:bool = compare.eq(tail_character,v96)
+  branch v97 padding(tail_output,tail_scale,tail_signed,tail_negative,tail_fraction_count,tail_value) invalid()
+block padding(padding_output:mutbuf,padding_scale:u64,padding_signed:u64,padding_negative:u64,padding_fraction_count:u64,padding_value:u64)
+  v98:u64 = const() {"value":0}
+  v99:bool = compare.eq(padding_value,v98)
+  branch v99 signed_range(padding_output,padding_signed,padding_negative,padding_value) padding_extent(padding_output,padding_scale,padding_signed,padding_negative,padding_fraction_count,padding_value)
+block padding_extent(padding_extent_output:mutbuf,padding_extent_scale:u64,padding_extent_signed:u64,padding_extent_negative:u64,padding_extent_fraction_count:u64,padding_extent_value:u64)
+  v100:u64 = int.sub.wrap(padding_extent_scale,padding_extent_fraction_count)
+  v101:u64 = const() {"value":19}
+  v102:bool = compare.le(v100,v101)
+  branch v102 padding_loop(padding_extent_output,padding_extent_signed,padding_extent_negative,padding_extent_value,v100) range_error()
+block padding_loop(padding_loop_output:mutbuf,padding_loop_signed:u64,padding_loop_negative:u64,padding_loop_value:u64,padding_loop_remaining:u64)
+  v103:u64 = const() {"value":0}
+  v104:bool = compare.eq(padding_loop_remaining,v103)
+  branch v104 signed_range(padding_loop_output,padding_loop_signed,padding_loop_negative,padding_loop_value) padding_bound(padding_loop_output,padding_loop_signed,padding_loop_negative,padding_loop_value,padding_loop_remaining)
+block padding_bound(padding_bound_output:mutbuf,padding_bound_signed:u64,padding_bound_negative:u64,padding_bound_value:u64,padding_bound_remaining:u64)
+  v105:u64 = const() {"value":1844674407370955161}
+  v106:bool = compare.le(padding_bound_value,v105)
+  branch v106 padding_multiply(padding_bound_output,padding_bound_signed,padding_bound_negative,padding_bound_value,padding_bound_remaining) range_error()
+block padding_multiply(padding_multiply_output:mutbuf,padding_multiply_signed:u64,padding_multiply_negative:u64,padding_multiply_value:u64,padding_multiply_remaining:u64)
+  v107:u64 = const() {"value":10}
+  v108:u64 = int.mul.wrap(padding_multiply_value,v107)
+  v109:u64 = const() {"value":1}
+  v110:u64 = int.sub.wrap(padding_multiply_remaining,v109)
+  jump padding_loop(padding_multiply_output,padding_multiply_signed,padding_multiply_negative,v108,v110)
+block signed_range(signed_range_output:mutbuf,signed_range_signed:u64,signed_range_negative:u64,signed_range_value:u64)
+  v111:u64 = const() {"value":0}
+  v112:bool = compare.eq(signed_range_signed,v111)
+  branch v112 publish(signed_range_output,signed_range_value) signed_sign(signed_range_output,signed_range_negative,signed_range_value)
+block signed_sign(signed_sign_output:mutbuf,signed_sign_negative:u64,signed_sign_value:u64)
+  v113:u64 = const() {"value":0}
+  v114:bool = compare.ne(signed_sign_negative,v113)
+  branch v114 negative_bound(signed_sign_output,signed_sign_value) positive_bound(signed_sign_output,signed_sign_value)
+block positive_bound(positive_bound_output:mutbuf,positive_bound_value:u64)
+  v115:u64 = const() {"value":9223372036854775807}
+  v116:bool = compare.le(positive_bound_value,v115)
+  branch v116 publish(positive_bound_output,positive_bound_value) range_error()
+block negative_bound(negative_bound_output:mutbuf,negative_bound_value:u64)
+  v117:u64 = const() {"value":9223372036854775808}
+  v118:bool = compare.le(negative_bound_value,v117)
+  branch v118 negate(negative_bound_output,negative_bound_value) range_error()
+block negate(negate_output:mutbuf,negate_value:u64)
+  v119:u64 = const() {"value":0}
+  v120:u64 = int.sub.wrap(v119,negate_value)
+  jump publish(negate_output,v120)
+block publish(publish_output:mutbuf,publish_value:u64)
+  v121:usize = const() {"value":0}
+  v122:u64 = const() {"value":0}
+  v123:u64 = int.shr.checked(publish_value,v122)
+  v124:u8 = int.cast(v123) {"mode":"wrap"}
+  _ = buffer.store(publish_output,v121,v124)
+  v125:usize = const() {"value":1}
+  v126:u64 = const() {"value":8}
+  v127:u64 = int.shr.checked(publish_value,v126)
+  v128:u8 = int.cast(v127) {"mode":"wrap"}
+  _ = buffer.store(publish_output,v125,v128)
+  v129:usize = const() {"value":2}
+  v130:u64 = const() {"value":16}
+  v131:u64 = int.shr.checked(publish_value,v130)
+  v132:u8 = int.cast(v131) {"mode":"wrap"}
+  _ = buffer.store(publish_output,v129,v132)
+  v133:usize = const() {"value":3}
+  v134:u64 = const() {"value":24}
+  v135:u64 = int.shr.checked(publish_value,v134)
+  v136:u8 = int.cast(v135) {"mode":"wrap"}
+  _ = buffer.store(publish_output,v133,v136)
+  v137:usize = const() {"value":4}
+  v138:u64 = const() {"value":32}
+  v139:u64 = int.shr.checked(publish_value,v138)
+  v140:u8 = int.cast(v139) {"mode":"wrap"}
+  _ = buffer.store(publish_output,v137,v140)
+  v141:usize = const() {"value":5}
+  v142:u64 = const() {"value":40}
+  v143:u64 = int.shr.checked(publish_value,v142)
+  v144:u8 = int.cast(v143) {"mode":"wrap"}
+  _ = buffer.store(publish_output,v141,v144)
+  v145:usize = const() {"value":6}
+  v146:u64 = const() {"value":48}
+  v147:u64 = int.shr.checked(publish_value,v146)
+  v148:u8 = int.cast(v147) {"mode":"wrap"}
+  _ = buffer.store(publish_output,v145,v148)
+  v149:usize = const() {"value":7}
+  v150:u64 = const() {"value":56}
+  v151:u64 = int.shr.checked(publish_value,v150)
+  v152:u8 = int.cast(v151) {"mode":"wrap"}
+  _ = buffer.store(publish_output,v149,v152)
+  v153:u64 = const() {"value":0}
+  ret(v153)
+block invalid()
+  v154:u64 = const() {"value":18446744073709551594}
+  ret(v154)
+block range_error()
+  v155:u64 = const() {"value":18446744073709551582}
+  ret(v155)
+end
+fn kstrtodec64_v1_nul(input:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf)
+  length:usize = buffer.len(input)
+  first:usize = const() {"value":0}
+  jump scan(input,length,first)
+block scan(sc_input:readbuf,sc_length:usize,sc_index:usize)
+  sc_inside:bool = compare.lt(sc_index,sc_length)
+  branch sc_inside inspect(sc_input,sc_length,sc_index) absent()
+block inspect(in_input:readbuf,in_length:usize,in_index:usize)
+  in_octet:u8 = buffer.load(in_input,in_index)
+  in_char:u64 = int.cast(in_octet) {"mode":"wrap"}
+  in_zero:u64 = const() {"value":0}
+  in_nul:bool = compare.eq(in_char,in_zero)
+  branch in_nul found(in_index) advance(in_input,in_length,in_index)
+block advance(ad_input:readbuf,ad_length:usize,ad_index:usize)
+  ad_one:usize = const() {"value":1}
+  ad_next:usize = int.add.wrap(ad_index,ad_one)
+  jump scan(ad_input,ad_length,ad_next)
+block found(fo_index:usize)
+  fo_result:u64 = int.cast(fo_index) {"mode":"wrap"}
+  ret(fo_result)
+block absent()
+  ab_missing:u64 = const() {"value":18446744073709551615}
+  ret(ab_missing)
+end
+fn kstrtodec64_v1_at(input:readbuf,end_index:u64,index:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,end_index:u64,index:u64)
+  at_inside:bool = compare.le(index,end_index)
+  branch at_inside load(input,index) beyond()
+block load(lo_input:readbuf,lo_index:u64)
+  lo_address:usize = int.cast(lo_index) {"mode":"wrap"}
+  lo_octet:u8 = buffer.load(lo_input,lo_address)
+  lo_value:u64 = int.cast(lo_octet) {"mode":"wrap"}
+  ret(lo_value)
+block beyond()
+  be_zero:u64 = const() {"value":0}
+  ret(be_zero)
+end
