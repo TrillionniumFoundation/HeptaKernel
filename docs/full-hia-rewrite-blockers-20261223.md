@@ -8,8 +8,8 @@ x86-64 components. The current source ledger records `inventory_complete=false` 
 | Inventory | Current recorded state |
 | --- | --- |
 | Whole-system gates | 17 pending: 13 IN_PROGRESS and four NOT_IMPLEMENTED |
-| x86 syscall-table rows | 422 pending: 41 IN_PROGRESS and 381 NOT_IMPLEMENTED |
-| Source-family obligations | 659 pending: four IN_PROGRESS and 655 NOT_IMPLEMENTED |
+| x86 syscall-table rows | 422 pending: 42 IN_PROGRESS and 380 NOT_IMPLEMENTED |
+| Source-family obligations | 659 pending: five IN_PROGRESS and 654 NOT_IMPLEMENTED |
 | Family distribution | 635 subtree families and 24 direct-leaf buckets; all 24 top-level Linux directories and root-level leaves accounted for |
 
 The [time-family evidence refresh](../validation/kernel-time-coverage-refresh-20261223/source-r1/revision.json)

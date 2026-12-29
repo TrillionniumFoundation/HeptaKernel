@@ -9,8 +9,8 @@ syscall obligation has been marked verified.
 ## Current native integration and scope — 2026-12-25
 
 The current coverage manifest has 13 `IN_PROGRESS` and four `NOT_IMPLEMENTED`
-whole-system gates, 41 `IN_PROGRESS` and 381 `NOT_IMPLEMENTED` syscall rows,
-and four `IN_PROGRESS` and 655 `NOT_IMPLEMENTED` source-family rows.
+whole-system gates, 42 `IN_PROGRESS` and 380 `NOT_IMPLEMENTED` syscall rows,
+and five `IN_PROGRESS` and 654 `NOT_IMPLEMENTED` source-family rows.
 `inventory_complete` and `full_rewrite_complete` remain false. Older dated
 sections below preserve their own inventories and candidate evidence.
 
