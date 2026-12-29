@@ -155,14 +155,54 @@ observations are retained.
 The original first compilation failed before any subject invocation. The
 generator had repeated block-parameter names in two pairs of sibling
 blocks. The repaired generator assigns unique names to every non-entry
-block parameter and checks all block parameters and SSA definitions for
-uniqueness. Removing its new block prefixes exactly reconstructs the
-failed source; arithmetic and control flow were preserved.
+block parameter. Removing its new block prefixes exactly reconstructs
+the failed source; arithmetic and control flow were preserved.
+
+The historical author's added block-name check contained an overescaped
+regular expression. It matched none of the 59 block declarations in the
+correct source, so that check did not cover block parameters. Its dense
+SSA check still ran. This defect in the author's self-check does not
+change the HIA bytes that were compiled and observed in the recorded
+native campaign. The historical author and original reports remain
+frozen in the evidence archive.
+
+The corrected public author calls `validate_definition_names(text)`
+from `generate()`. It parses every function and block header, requires
+nonempty block coverage, checks function-local block-parameter and SSA
+definition uniqueness, and rejects non-dense or noncanonical SSA names.
+The function signature and its entry block intentionally share parameter
+names and are not double-counted. Unparsed or malformed declarations are
+refused. This is a structure and definition-name check, not a replacement
+for the compiler's control-flow, type, memory or ABI checks.
+
+The separate pure Python regression entry is
+`tests/test_linux_rbtree_traverse_v1_author_selfcheck_v2.py`. It compares
+all four HIA variants and their canonically serialized ABIs byte for byte
+against the frozen author, checks the 12-function inventories and block
+counts 59/59/59/61, exercises duplicate parameters and parameter/SSA
+collisions, and injects the historical broken regex to ensure empty
+coverage is refused. It executes no compiler, native subject, target
+library, guest or saved-native replay.
+
+```sh
+python3 -I -S -B tests/test_linux_rbtree_traverse_v1_author_selfcheck_v2.py \
+  --baseline-author /frozen/tools/author_linux_rbtree_traverse_v1.py \
+  --candidate-author tools/author_linux_rbtree_traverse_v1.py \
+  --report /new/output/author-selfcheck-v2.json
+```
+
+The baseline author must have SHA256
+`1f13a30ccea9bfa36241bc7fe2a22bb9d364eee02d5abebbc0dab36dc21d40dd`.
+Its matching frozen source and ABI must also be present in that baseline
+checkout. The existing public Make author `--check` entry automatically
+uses the corrected validator after this patch is published.
 
 The failed author, source, ABI, build report and compiler streams remain
 under the recorded failure/preimage paths. The successful original
-`build-r2` is frozen. The later author uniqueness check changes no
-generated HIA or ABI bytes.
+`build-r2` stays frozen. Historical saved-native replay requires its
+original complete source and toolchain-input closure, including the
+archived pre-fix author. The separate author self-check does not claim a
+new current-checkout native qualification or a new old-path saved replay.
 
 All six correct exports have a conservative reconstructed body bound of
 8,904 bytes. Including the entry return address gives 8,912 bytes, with

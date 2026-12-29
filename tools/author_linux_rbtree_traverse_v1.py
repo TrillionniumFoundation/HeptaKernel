@@ -35,6 +35,86 @@ class Function:
     def branch(self,c,left,la,right,ra):self.lines.append("  branch "+self.arg(c)+" "+left+"("+",".join(self.arg(value) for value in la)+") "+right+"("+",".join(self.arg(value) for value in ra)+")")
     def ret(self,v):self.lines.append("  ret("+self.arg(v)+")")
     def done(self):return "\n".join(self.lines+["end"])+"\n"
+class DefinitionNameError(ValueError):
+    def __init__(self,code,detail):
+        self.code=code
+        super().__init__(code+": "+detail)
+def validate_definition_names(text):
+    """Read all function/block declarations; reject missing or duplicate definitions."""
+    def need(value,code,detail):
+        if not value:raise DefinitionNameError(code,detail)
+    identifier=r"[A-Za-z_][A-Za-z0-9_]*"
+    parameter=re.compile(r"("+identifier+r"):(readbuf|u64)")
+    function_header=re.compile(r"fn ("+identifier+r")\(([^()]*)\) -> \(u64\) effects\(read,trap\) entry\(start\)")
+    block_header=re.compile(r"block ("+identifier+r")\(([^()]*)\)")
+    ssa_line=re.compile(r"  (v[0-9]+):(u64|usize|bool|u8) = [a-z][a-z0-9_.]*\([^()]*\)(?: \{.*\})?")
+    terminator=re.compile(r"  (?:ret\([^()]*\)|jump "+identifier+r"\([^()]*\)|branch "+identifier+r" "+identifier+r"\([^()]*\) "+identifier+r"\([^()]*\))")
+    def params(value):
+        if value=="":return []
+        fields=[]
+        for field in value.split(","):
+            match=parameter.fullmatch(field)
+            need(match is not None,"parameter-syntax",repr(field))
+            fields.append(match.groups())
+        return fields
+    need(type(text) is str,"input-type","Expected text")
+    need(text.isascii(),"non-ascii","ASCII HIA author output required")
+    need(text.endswith("\n"),"final-newline","Missing final newline")
+    lines=text.splitlines()
+    need(len(lines)>=2 and lines[0]=="hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf","header","Missing program header")
+    export_header=re.fullmatch(r"exports\(("+identifier+r"(?:,"+identifier+r")*)\)",lines[1])
+    need(export_header is not None,"exports","Malformed export list")
+    exports=export_header.group(1).split(",")
+    need(len(set(exports))==len(exports),"exports","Duplicate export")
+    current=None;block=None;functions=[]
+    def finish_block():
+        need(block is not None,"missing-block","Function has no parsed blocks")
+        need(block["terminated"],"missing-terminator",block["name"])
+    for lineno,line in enumerate(lines[2:],3):
+        if line.startswith("fn "):
+            need(current is None,"nested-function",str(lineno))
+            match=function_header.fullmatch(line)
+            need(match is not None,"function-syntax",str(lineno))
+            name,signature=match.groups()
+            need(name not in [item["name"] for item in functions],"duplicate-function",name)
+            current=dict(name=name,signature=params(signature),blocks=[],names=set(),ssa=[])
+            block=None
+        elif line.startswith("block "):
+            need(current is not None,"outside-block",str(lineno))
+            if block is not None:finish_block()
+            match=block_header.fullmatch(line)
+            need(match is not None,"block-syntax",str(lineno))
+            name,fields=match.groups();definitions=params(fields)
+            need(name not in current["blocks"],"duplicate-block",name)
+            if not current["blocks"]:
+                need(name=="start","entry-block",name)
+                need(definitions==current["signature"],"entry-parameters",name)
+            for name_,_ in definitions:
+                need(name_ not in current["names"],"duplicate-definition",name_)
+                current["names"].add(name_)
+            current["blocks"].append(name);block=dict(name=name,terminated=False)
+        elif line=="end":
+            need(current is not None,"outside-end",str(lineno));finish_block()
+            need(current["ssa"]==["v"+str(index) for index in range(len(current["ssa"]))],"non-dense-ssa",current["name"])
+            functions.append(dict(name=current["name"],blocks=current["blocks"],
+                                  ssa_definitions=len(current["ssa"]),definitions=len(current["names"])))
+            current=None;block=None
+        else:
+            need(current is not None and block is not None,"unclassified-line",str(lineno))
+            need(not block["terminated"],"after-terminator",str(lineno))
+            match=ssa_line.fullmatch(line)
+            if match is not None:
+                name=match.group(1)
+                need(name not in current["names"],"duplicate-definition",name)
+                current["names"].add(name);current["ssa"].append(name)
+            else:
+                need(terminator.fullmatch(line) is not None,"unclassified-line",str(lineno))
+                block["terminated"]=True
+    need(current is None,"unclosed-function","Missing end")
+    need(bool(functions),"missing-functions","No parsed functions")
+    need(set(exports).issubset(item["name"] for item in functions),"undefined-export","Missing exported function")
+    return dict(functions=functions,function_count=len(functions),
+                block_count=sum(len(item["blocks"]) for item in functions))
 def generate(variant="correct"):
     if variant not in VARIANTS:raise ValueError("Unknown variant")
     out=["hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports("+",".join(EXPORTS)+")\n"]
@@ -158,13 +238,7 @@ def generate(variant="correct"):
     one=f.const(1);index=f.bin("int.add.wrap","bi",one);f.jump("loop","ba","bo",index,value)
     f.block("done","result:u64");f.ret("result");out.append(f.done())
     text="".join(out)
-    for function in text.split("\nfn ")[1:]:
-        ids=[int(x) for x in re.findall(r"(?m)^  v(\d+):",function)]
-        assert ids==list(range(len(ids))),"Non-dense SSA identifiers"
-        block_lists=re.findall(r"(?m)^block \\w+\\(([^)]*)\\)",function)
-        parameter_names=[part.split(":",1)[0] for args in block_lists for part in args.split(",") if part]
-        definitions=parameter_names+["v"+str(index) for index in ids]
-        assert len(set(definitions))==len(definitions),"Repeated block parameter or SSA definition"
+    validate_definition_names(text)
     return text.encode()
 def contract(raw):
     return dict(schema="heptakernel.native-linux-rbtree-traverse-abi.v1",source="src/linux_rbtree_traverse_v1.hepta",
