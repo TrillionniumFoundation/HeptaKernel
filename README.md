@@ -14,6 +14,8 @@ remain unfinished.
 
 ## Current execution frontier — 2026-12-28
 
+The [native truncating concatenation](docs/native-linux-strlcat-v1.md) adds HIA `strlcat`, preserving the complete requested-length return and final NUL under truncation. It passes 4,342 native calls, 2,440 exact Linux C comparisons, 146 protected-memory/shape calls, four compiled incorrect implementations and 17 strict saved-data replay tests. Maximum stack is 10,624 / 65,536 bytes; full roots and original execution artifacts are retained.
+
 The [native typed word fills](docs/native-linux-memset-words-v1.md) add HIA `memset16`, `memset32` and `memset64` with full-width element counts and complete pre-store bounds checks. The retained campaign passes 6,459 ordinary calls, 4,369 exact Linux C comparisons, 503 protected-memory/shape calls and four compiled incorrect implementations. Complete native/oracle replay and 13 changed-evidence controls pass; an independent peer adds 1,566 separate native calls. Maximum stack is 10,144 / 65,536 bytes. Default caller adoption remains separate.
 
 The [native string copy and concatenation](docs/native-linux-string-copy-v1.md) adds HIA `strcpy`, `stpcpy`, `strcat` and `strncat`. Its retained recovery campaign passes 16,083 ordinary calls, 8,569 exact pinned Linux C comparisons, 882 protected-memory/shape calls and four compiled incorrect implementations. Complete saved replay and 20 changed-evidence controls pass; maximum stack is 13,840 / 65,536 bytes. The complete compiler, source and observation capsule is retained. Default caller adoption remains separate.
