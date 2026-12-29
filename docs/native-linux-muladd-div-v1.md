@@ -7,10 +7,16 @@ generic LP64 Linux `mul_u64_add_u64_div_u64` function, and the two original
 `math64.h` macros that select its addend. The target is pure HIA with three
 scalar exports, no buffers, no external symbols, and no memory access.
 
-This document accompanies source authoring and pure Python checks. It does not
-claim that the target has been compiled or executed, that a guest has run, or
-that a kernel runtime has adopted these adapters. Native qualification and
-saved-result replay are separate stages. Full Linux acceptance remains HOLD.
+The correct HIA implementation has been compiled and qualified in an ordinary
+x86-64 host campaign: 9,813 correct-implementation cases match both the fixed
+original Linux C implementation and independent exact-integer models. Three
+deliberately incorrect HIA implementations are detected by their distinguishing
+witnesses. Producer and independent root saved-result replays both pass.
+
+This is qualification of standalone ordinary host adapters. Guest executions
+are zero, default kernel runtime adoption remains false, and full Linux
+acceptance remains HOLD. The earlier source publication is preserved separately
+as commit 7bf635d2f0cf70bbdac3853049dfb46809346b84.
 
 The adapter explicitly defines a numeric refusal for a zero divisor. It does
 not reproduce the original C division-by-zero exception, any architecture
@@ -174,7 +180,8 @@ undeclared changes. contract rejects each incorrect template.
 Pure Python integer checks exercise limb reconstruction and every restoring
 prefix invariant against independent unbounded integer multiplication and
 division. Those checks do not interpret HIA, compile a target or invoke a
-native routine. A native differential campaign remains a separate requirement.
+native routine. The separate native differential campaign and saved replay
+results are recorded below.
 
 ## Three single-site controls
 
@@ -213,3 +220,163 @@ toolchains/hia-wide-memory-v1/generated-input/authoring-source.txt.
 The original empty repository, retained failure reports and process records were preserved. No source
 repository object store, index or ref was modified to repair those failures.
 This source authoring phase did not run compiler, native target or guest code.
+
+## Completed native qualification
+
+The successful campaign is the original durable job
+`1a2c26743e9-49c7-177f2`, with exit code 0 and complete retained output.
+Its full report has 99,509 bytes and SHA-256
+`e9da114d16d986a4c607bcb28ad8b6fcc8a4ef0a7b07c7cfc2521fbb10c64c49`.
+It reuses the previously completed correct build, whose report has 8,334
+bytes and SHA-256
+`edd9458a7e7f2a26665d44e98e0cfd6ea836bf166bec7e38dd778ffae9ba1994`.
+
+| Correct implementation export | Actual cases |
+| --- | ---: |
+| Multiply, add, then divide | 5,371 |
+| Multiply then divide | 2,220 |
+| Multiply then divide, rounding upward | 2,222 |
+| Total correct-implementation cases | 9,813 |
+
+| Exact independent classification | Actual correct cases |
+| --- | ---: |
+| Exact representable maximum | 330 |
+| Saturated maximum | 2,154 |
+| Zero quotient with a positive divisor | 1,058 |
+| Other finite quotient | 5,783 |
+| Adapter refusal of a zero divisor | 488 |
+
+The correct run enters the original algorithm 9,325 times. All 488 zero-divisor
+cases invoke the host wrapper and getter but never enter the undefined
+original division path. The three incorrect HIA witnesses each pair with one
+admitted original call. Across correct and incorrect subjects there are
+9,816 actual HIA calls, 9,816 C-wrapper calls, 9,816 immediately adjacent
+observation-getter calls, and 9,328 original-algorithm entries.
+
+The 29,448 total native entries have 58,896 separate attempt/return records.
+Every record binds the complete scalar arguments, export, phase, ordering
+and returned value. Loaded HIA and C text is checked against the actual ELF
+before and after the campaign. These scalar adapters have no input/output
+buffers or buffer-guard claims.
+
+The C compilation uses exactly 15 retained dependencies, verified from the
+actual GCC dependency output: four unchanged original Linux files, ten
+explicit host headers, and the wrapper. It exports the three reference
+wrappers and their observation getter. The getter's low word records entry;
+its high word is fixed at zero. There is no warning-request counter and no
+claim about kernel warning output or concurrent use.
+
+The successful correct build performs two subject compilations and one
+admission-gate compilation. The native campaign reuses that correct build
+and compiles the three wrong implementations, each with two subject
+compilations and one admission-gate compilation, plus the original-C
+reference. Its final stdout also contains a saved-verifier summary with
+zero new calls; those zeros describe that final verifier, not the preceding
+native campaign.
+
+### Static stack results
+
+The existing 65,536-byte policy limit and reserve rules remain unchanged.
+Each incorrect build is checked independently; these are the correct build's
+three public paths.
+
+| Export | Body peak bytes | Peak including entry | Required policy bytes |
+| --- | ---: | ---: | ---: |
+| Multiply/add/divide | 2,968 | 2,976 | 13,024 |
+| Multiply/divide | 3,736 | 3,744 | 15,328 |
+| Multiply/divide round up | 3,768 | 3,776 | 15,424 |
+
+The correct object contains 4,408 text bytes and 992 metadata bytes.
+These are standalone component bounds; integrating a component into a
+larger call graph requires that graph's own bound.
+
+## Independent saved-result replays and reader correction
+
+Producer job `1a2c2785589-49c7-17a7d` and independent root job
+`1a2c278da03-49c7-17a8c` both finish with exit code 0 and complete logs.
+Each replay verifies all saved observations, the 15 actual C dependencies,
+four original/incorrect static builds and 12 public export paths. Each
+rejects 70 malformed-record controls and four attempted target-execution
+probes. New HIA, C-wrapper, getter, compiler and target-library calls are
+all zero. Four pinned static decoder processes run; they decode saved
+bytes and do not execute target code.
+
+The complete root replay report has 101,708 bytes and SHA-256
+`28c51256484002d28c7a3ed24b66f489d62499491af57cee77621bd188d381ad`.
+Both malformed-control outputs have 208,362 bytes and SHA-256
+`f2ca130ff1084fb1785eb06c54c4c918944ce86f1d649d21969beafc1efe3c5d`.
+
+The first producer and root replay attempts fail in the reader, after the
+native campaign had passed: a JSON comparison helper received Python sets
+while checking three classification keys. Both failed jobs and complete
+logs are retained. The corrected reader changes exactly that one comparison
+to sorted lists of the same unique keys; it adds no source-validation
+exception and changes no native observation.
+
+The original 18,818-byte reader
+(`f25bfd998427af3b3c101282924fbfd6b585a6ad2acecd29cdea2c131798d217`)
+and original Make file remain unchanged in the qualification workspace.
+The corrected 18,824-byte reader
+(`f44c8e4ddc8f6ab2a50d0bfa1064bff2e1e2277fb287da3dead777d1c985c565`)
+runs under the distinct historical path
+`tests/replay_linux_muladd_div_v1_r2.py`, with a separately recorded Make
+entry. The two successful replays still check the original 74 source-input
+identities and their complete snapshots. Native reports are never rewritten.
+
+The published canonical reader `tests/replay_linux_muladd_div_v1.py` uses
+those corrected bytes. The evidence retains both historical paths, the
+single-line diff, the original failures, complete process receipts and the
+exact old/new byte identities. This publication staging is separate from
+the original native workspace.
+
+## Preserved build and input-recovery history
+
+The first correct-build attempt compiles the subject twice but fails before
+the admission-gate compilation because the required prelink24 source is
+missing. After that original fixed input is supplied, the second correct
+build completes. Its original compiler streams and the failed attempt
+remain retained.
+
+The first native attempt fails at import before compilation or target
+execution. A subsequent fixed-input audit finds four absent files and
+70 matching files, with no modified extant inputs. The four original
+files are restored from their fixed Git identities; all 74 inputs then
+match the frozen preflight. The second native attempt fails during the
+unchanged compiler-qualification check because two shared qualification
+source files are absent.
+
+A separate read-only audit checks 35 required shared-profile inputs.
+Only the two absent original files are restored, byte for byte, from the
+already verified reciprocal-division evidence archive. All 35 then match,
+and the original qualification function returns the same qualification as
+the correct build. No compiler binary, validator, threshold, existing
+source or native report is changed by this recovery. Its reports, original
+missing-input observations, fixed-byte acquisitions and actual terminal
+receipts are retained. The successful native campaign is the third attempt.
+The cause of the missing files is not established.
+
+The full retained material is indexed under
+`validation/native-linux-muladd-div-v1-20261228/`. Its manifest binds
+original source, objects, libraries, full process receipts, actual
+observations, failed attempts, corrected readers and both successful
+saved replays.
+
+## Public commands
+
+From a checkout with the documented fixed toolchain prerequisites:
+
+```sh
+make -f tools/linux_muladd_div_v1.mk check-native-linux-muladd-div-v1
+make -f tools/linux_muladd_div_v1.mk native-linux-muladd-div-v1 \
+  HIA_CORE_COMPILER=/absolute/path/to/core/compiler \
+  HIA_DISJOINT_COMPILER_DIR=/absolute/path/to/disjoint/profile \
+  MULADD_DIV_BUILD_REPORT=/absolute/path/to/correct-build/report.json \
+  MULADD_DIV_OUTPUT=/absolute/path/to/new-native-output
+make -f tools/linux_muladd_div_v1.mk verify-native-linux-muladd-div-v1 \
+  MULADD_DIV_SAVED_REPORT=/absolute/path/to/native-output/report.json \
+  MULADD_DIV_REPLAY_OUTPUT=/absolute/path/to/new-replay-output
+```
+
+Native qualification requires an explicitly supplied complete correct-build
+report. Saved replay reads the report's original fixed paths and identities;
+it does not silently relocate an old run or execute its target again.
