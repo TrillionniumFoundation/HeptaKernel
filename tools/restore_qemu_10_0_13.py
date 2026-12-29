@@ -17,6 +17,15 @@ PACKAGES = (
  ("v/vdeplug4/libvdeplug2t64_4.0.1-5.1+b1_amd64.deb",28456,"01291e2c8e28e91eac6b59c983a3a44e29ad0ddb8622699fbb84cbd5f26334a4"),
  ("libe/libexecs/libexecs1_1.4-2+b2_amd64.deb",7820,"05b578fead365a81141fe834c3b3b6df89d17a050784a237f736489fbd426105"),
 )
+HOST_DEPENDENCY_PACKAGES = (
+ ("liba/libaio/libaio1t64_0.3.113-8+b1_amd64.deb",14888,"490c8a2d116001a5f3b0a6d7a7aabf6a7b629366590dc5c3f75b078e931dd129"),
+ ("n/ndctl/libdaxctl1_81-1_amd64.deb",22188,"6296eb5c976743ba0defb7a061ef081238ca072cf569c6bb96fd3f9095c58a30"),
+ ("d/device-tree-compiler/libfdt1_1.7.2-2+b1_amd64.deb",19996,"8e37034d7864807ae2063efcc82fc79aad59069546212e6e0908ed67f9f7e107"),
+ ("n/ndctl/libndctl6_81-1_amd64.deb",62312,"fe60a05d42e61cb9f49a90b872aa5ca569363b13459ee0d405243c37a7de7c93"),
+ ("p/pmdk/libpmem1_1.13.1-1.1+b1_amd64.deb",91708,"7d972d6958e915ce602e4b90debc6b4b91a01dfea1fe003d0b013756e7d9d863"),
+ ("libs/libslirp/libslirp0_4.8.0-1+deb13u1_amd64.deb",66544,"6125698173f8be0d0de01ff897a0df3c5e50fb09f70238b26dd6574aaa0934e1"),
+ ("libu/liburing/liburing2_2.9-1_amd64.deb",26448,"4b589c00c7a51172aace2cb2fb3d3ff32daf86c644023126dcfcaa840cc941ea"),
+)
 LAUNCHER = """#!/usr/bin/python3
 import os,sys
 from pathlib import Path
@@ -63,10 +72,16 @@ def command(root,name,argv,env=None):
     if r.returncode:raise RuntimeError((name,r.returncode,r.stderr.decode(errors="replace")))
     return r.stdout,row
 
-def restore(output,cache):
+def package_specifications(with_host_dependencies):
+    if type(with_host_dependencies) is not bool:
+        raise ValueError("host dependency selection must be boolean")
+    return PACKAGES + (HOST_DEPENDENCY_PACKAGES if with_host_dependencies else ())
+
+def restore(output,cache,with_host_dependencies=False):
     output.mkdir(parents=True,exist_ok=False)
     (output/"packages").mkdir();private=output/"root";private.mkdir()
     report=dict(schema=SCHEMA,status="FAIL",output=str(output),packages=[],
+                with_host_dependencies=with_host_dependencies,
                 global_installation_changed=False,guest_executions=0,
                 scope="private x86 PC/Q35 nodefaults test launcher",
                 system_library_dependencies_retained_by_identity=True)
@@ -74,7 +89,7 @@ def restore(output,cache):
         report["source"]=identity(__file__)
         report["tools"]={name:identity(shutil.which(name)) for name in ("dpkg-deb","ldd")}
         report["tools"]["python"]=identity(sys.executable)
-        for index,(suffix,size,digest) in enumerate(PACKAGES):
+        for index,(suffix,size,digest) in enumerate(package_specifications(with_host_dependencies)):
             url="https://deb.debian.org/debian/pool/main/"+suffix;name=Path(suffix).name
             cached=cache/name if cache else None
             if cached is not None and cached.is_file():
@@ -128,7 +143,7 @@ def verify(output):
     if payload(output)!=report["payload"]:raise ValueError("private payload changed")
     for row in report["shared_libraries"]:
         if identity(row["path"])!=row:raise ValueError(("shared library changed",row["path"]))
-    for suffix,size,digest in PACKAGES:
+    for suffix,size,digest in package_specifications(report.get("with_host_dependencies",False)):
         raw=(output/"packages"/Path(suffix).name).read_bytes()
         if len(raw)!=size or sha(raw)!=digest:raise ValueError(("package changed",suffix))
     return dict(schema=SCHEMA+".readback",status="PASS",binary=report["binary"],
@@ -139,12 +154,17 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     selection=parser.add_mutually_exclusive_group(required=True)
     selection.add_argument("--output",type=Path);selection.add_argument("--verify-only",type=Path)
-    parser.add_argument("--package-cache",type=Path);args=parser.parse_args()
+    parser.add_argument("--package-cache",type=Path)
+    parser.add_argument("--with-host-dependencies",action="store_true",
+                        help="Restore seven pinned libraries missing from minimal Debian hosts")
+    args=parser.parse_args()
     if args.verify_only:
-        if args.package_cache:parser.error("--package-cache belongs to restoration")
+        if args.package_cache or args.with_host_dependencies:
+            parser.error("package selection belongs to restoration; verification uses the saved selection")
         result=verify(args.verify_only.resolve())
     else:
-        result=restore(args.output.resolve(),args.package_cache.resolve() if args.package_cache else None)
+        result=restore(args.output.resolve(),args.package_cache.resolve() if args.package_cache else None,
+                       args.with_host_dependencies)
         save(args.output.resolve()/"readback.json",verify(args.output.resolve()))
         result={key:result[key] for key in ("schema","status","binary","launcher","scope")}
     print(json.dumps(result,sort_keys=True))
