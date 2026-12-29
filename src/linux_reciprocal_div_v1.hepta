@@ -1,0 +1,194 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_reciprocal_value_v1,native_linux_reciprocal_divide_v1,native_linux_reciprocal_value_adv_v1)
+fn native_linux_reciprocal_value_v1(raw_d:u64) -> (u64) effects(trap) entry(start)
+block start(raw_d:u64)
+  entry_mask:u64 = const() {"value":4294967295}
+  entry_zero:u64 = const() {"value":0}
+  basic_d:u64 = bit.and(raw_d,entry_mask)
+  basic_invalid:bool = compare.eq(basic_d,entry_zero)
+  branch basic_invalid invalid() admitted(basic_d)
+block admitted(admitted_d:u64)
+  admitted_one:u64 = const() {"value":1}
+  admitted_zero:u64 = const() {"value":0}
+  admitted_mask:u64 = const() {"value":4294967295}
+  basic_scale:u64 = const() {"value":4294967296}
+  basic_minus_one:u64 = int.sub.wrap(admitted_d,admitted_one)
+  basic_l:u64 = call(basic_minus_one) {"function":"reciprocal32_fls_v1"}
+  basic_power:u64 = int.shl.checked(admitted_one,basic_l)
+  basic_delta:u64 = int.sub.wrap(basic_power,admitted_d)
+  basic_numerator:u64 = int.mul.wrap(basic_scale,basic_delta)
+  basic_quotient:u64 = call(basic_numerator,admitted_d) {"function":"reciprocal64_div_u64_v1"}
+  basic_incremented:u64 = int.add.wrap(basic_quotient,admitted_one)
+  basic_m:u64 = bit.and(basic_incremented,admitted_mask)
+  basic_zero_l:bool = compare.eq(basic_l,admitted_zero)
+  branch basic_zero_l pack_zero(basic_m) pack_nonzero(basic_m,basic_l)
+block pack_zero(zero_m:u64)
+  ret(zero_m)
+block pack_nonzero(nonzero_m:u64,nonzero_l:u64)
+  nonzero_one:u64 = const() {"value":1}
+  nonzero_32:u64 = const() {"value":32}
+  nonzero_40:u64 = const() {"value":40}
+  nonzero_sh2:u64 = int.sub.wrap(nonzero_l,nonzero_one)
+  nonzero_sh1_word:u64 = int.shl.checked(nonzero_one,nonzero_32)
+  nonzero_sh2_word:u64 = int.shl.checked(nonzero_sh2,nonzero_40)
+  nonzero_first:u64 = bit.or(nonzero_m,nonzero_sh1_word)
+  nonzero_result:u64 = bit.or(nonzero_first,nonzero_sh2_word)
+  ret(nonzero_result)
+block invalid()
+  invalid_result:u64 = const() {"value":18446744073709551615}
+  ret(invalid_result)
+end
+fn native_linux_reciprocal_divide_v1(raw_a:u64,packed:u64) -> (u64) effects(trap) entry(start)
+block start(raw_a:u64,packed:u64)
+  entry_48:u64 = const() {"value":48}
+  entry_zero:u64 = const() {"value":0}
+  entry_high:u64 = int.shr.checked(packed,entry_48)
+  entry_invalid:bool = compare.gt(entry_high,entry_zero)
+  branch entry_invalid invalid() shifts(raw_a,packed)
+block shifts(shift_a:u64,shift_packed:u64)
+  shift_32:u64 = const() {"value":32}
+  shift_40:u64 = const() {"value":40}
+  shift_mask:u64 = const() {"value":255}
+  shift_first_word:u64 = int.shr.checked(shift_packed,shift_32)
+  shift_second_word:u64 = int.shr.checked(shift_packed,shift_40)
+  shift_first:u64 = bit.and(shift_first_word,shift_mask)
+  shift_second:u64 = bit.and(shift_second_word,shift_mask)
+  shift_first_invalid:bool = compare.ge(shift_first,shift_32)
+  branch shift_first_invalid invalid() check_second(shift_a,shift_packed,shift_first,shift_second)
+block check_second(second_a:u64,second_packed:u64,second_sh1:u64,second_sh2:u64)
+  second_32:u64 = const() {"value":32}
+  second_invalid:bool = compare.ge(second_sh2,second_32)
+  branch second_invalid invalid() calculate(second_a,second_packed,second_sh1,second_sh2)
+block calculate(calc_a:u64,calc_packed:u64,calc_sh1:u64,calc_sh2:u64)
+  calc_mask:u64 = const() {"value":4294967295}
+  calc_32:u64 = const() {"value":32}
+  calc_zero:u64 = const() {"value":0}
+  calc_dividend:u64 = bit.and(calc_a,calc_mask)
+  calc_m:u64 = bit.and(calc_packed,calc_mask)
+  calc_product:u64 = int.mul.wrap(calc_dividend,calc_m)
+  calc_t:u64 = int.shr.checked(calc_product,calc_32)
+  calc_difference:u64 = int.sub.wrap(calc_dividend,calc_t)
+  calc_difference32:u64 = bit.and(calc_difference,calc_mask)
+  calc_correction:u64 = int.shr.checked(calc_difference32,calc_sh1)
+  calc_sum:u64 = int.add.wrap(calc_t,calc_correction)
+  calc_sum32:u64 = bit.and(calc_sum,calc_mask)
+  calc_result:u64 = int.shr.checked(calc_sum32,calc_sh2)
+  ret(calc_result)
+block invalid()
+  invalid_result:u64 = const() {"value":18446744073709551615}
+  ret(invalid_result)
+end
+fn native_linux_reciprocal_value_adv_v1(raw_d:u64,raw_prec:u64) -> (u64) effects(trap) entry(start)
+block start(raw_d:u64,raw_prec:u64)
+  entry_mask:u64 = const() {"value":4294967295}
+  entry_byte_mask:u64 = const() {"value":255}
+  entry_zero:u64 = const() {"value":0}
+  advanced_d:u64 = bit.and(raw_d,entry_mask)
+  advanced_prec:u64 = bit.and(raw_prec,entry_byte_mask)
+  advanced_zero:bool = compare.eq(advanced_d,entry_zero)
+  branch advanced_zero invalid() upper(advanced_d,advanced_prec)
+block upper(upper_d:u64,upper_prec:u64)
+  upper_limit:u64 = const() {"value":2147483648}
+  upper_invalid:bool = compare.gt(upper_d,upper_limit)
+  branch upper_invalid invalid() normalized(upper_d,upper_prec)
+block normalized(normal_d:u64,normal_prec:u64)
+  normal_one:u64 = const() {"value":1}
+  normal_32:u64 = const() {"value":32}
+  normal_minus_one:u64 = int.sub.wrap(normal_d,normal_one)
+  normal_l:u64 = call(normal_minus_one) {"function":"reciprocal32_fls_v1"}
+  normal_exponent:u64 = int.add.wrap(normal_32,normal_l)
+  normal_invalid:bool = compare.gt(normal_prec,normal_exponent)
+  branch normal_invalid invalid() calculate(normal_d,normal_prec,normal_l,normal_exponent)
+block calculate(calc_d:u64,calc_prec:u64,calc_l:u64,calc_exponent:u64)
+  calc_one:u64 = const() {"value":1}
+  calc_power:u64 = int.shl.checked(calc_one,calc_exponent)
+  calc_low:u64 = call(calc_power,calc_d) {"function":"reciprocal64_div_u64_v1"}
+  calc_extra_exponent:u64 = int.sub.wrap(calc_exponent,calc_prec)
+  calc_extra:u64 = int.shl.checked(calc_one,calc_extra_exponent)
+  calc_high_numerator:u64 = int.add.wrap(calc_power,calc_extra)
+  calc_high:u64 = call(calc_high_numerator,calc_d) {"function":"reciprocal64_div_u64_v1"}
+  jump reduce(calc_low,calc_high,calc_l,calc_l)
+block reduce(reduce_low:u64,reduce_high:u64,reduce_shift:u64,reduce_exp:u64)
+  reduce_zero:u64 = const() {"value":0}
+  reduce_done:bool = compare.eq(reduce_shift,reduce_zero)
+  branch reduce_done pack(reduce_high,reduce_shift,reduce_exp) examine(reduce_low,reduce_high,reduce_shift,reduce_exp)
+block examine(examine_low:u64,examine_high:u64,examine_shift:u64,examine_exp:u64)
+  examine_one:u64 = const() {"value":1}
+  examine_lo:u64 = int.shr.checked(examine_low,examine_one)
+  examine_hi:u64 = int.shr.checked(examine_high,examine_one)
+  advanced_stop:bool = compare.ge(examine_lo,examine_hi)
+  branch advanced_stop pack(examine_high,examine_shift,examine_exp) advance(examine_lo,examine_hi,examine_shift,examine_exp)
+block advance(advance_low:u64,advance_high:u64,advance_shift:u64,advance_exp:u64)
+  advance_one:u64 = const() {"value":1}
+  advance_next_shift:u64 = int.sub.wrap(advance_shift,advance_one)
+  jump reduce(advance_low,advance_high,advance_next_shift,advance_exp)
+block pack(pack_high:u64,pack_shift:u64,pack_exp:u64)
+  pack_mask:u64 = const() {"value":4294967295}
+  pack_32:u64 = const() {"value":32}
+  pack_40:u64 = const() {"value":40}
+  pack_m:u64 = bit.and(pack_high,pack_mask)
+  pack_shift_word:u64 = int.shl.checked(pack_shift,pack_32)
+  pack_exp_word:u64 = int.shl.checked(pack_exp,pack_40)
+  pack_first:u64 = bit.or(pack_m,pack_shift_word)
+  pack_base:u64 = bit.or(pack_first,pack_exp_word)
+  pack_wide:bool = compare.gt(pack_high,pack_mask)
+  branch pack_wide wide(pack_base) done(pack_base)
+block wide(wide_base:u64)
+  wide_bit:u64 = const() {"value":281474976710656}
+  wide_result:u64 = bit.or(wide_base,wide_bit)
+  ret(wide_result)
+block done(done_result:u64)
+  ret(done_result)
+block invalid()
+  invalid_result:u64 = const() {"value":18446744073709551615}
+  ret(invalid_result)
+end
+fn reciprocal32_fls_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  input_mask:u64 = const() {"value":4294967295}
+  input_zero:u64 = const() {"value":0}
+  input_word:u64 = bit.and(value,input_mask)
+  jump loop(input_word,input_zero)
+block loop(loop_word:u64,loop_count:u64)
+  loop_zero:u64 = const() {"value":0}
+  loop_done:bool = compare.eq(loop_word,loop_zero)
+  branch loop_done done(loop_count) next_bit(loop_word,loop_count)
+block next_bit(next_word:u64,next_count:u64)
+  next_one:u64 = const() {"value":1}
+  next_value:u64 = int.shr.checked(next_word,next_one)
+  next_result:u64 = int.add.wrap(next_count,next_one)
+  jump loop(next_value,next_result)
+block done(fls_result:u64)
+  ret(fls_result)
+end
+fn reciprocal64_div_u64_v1(value:u64,divisor:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,divisor:u64)
+  bit_count:u64 = const() {"value":64}
+  initial_quotient:u64 = const() {"value":0}
+  initial_remainder:u64 = const() {"value":0}
+  jump loop(value,bit_count,initial_quotient,initial_remainder,divisor)
+block loop(loop_value:u64,loop_index:u64,loop_quotient:u64,loop_remainder:u64,loop_divisor:u64)
+  zero:u64 = const() {"value":0}
+  more:bool = compare.gt(loop_index,zero)
+  branch more next_bit(loop_value,loop_index,loop_quotient,loop_remainder,loop_divisor) done(loop_quotient)
+block next_bit(bit_value:u64,bit_index:u64,bit_quotient:u64,bit_remainder:u64,bit_divisor:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  next_index:u64 = int.sub.wrap(bit_index,one)
+  shifted_value:u64 = int.shr.checked(bit_value,next_index)
+  digit:u64 = bit.and(shifted_value,one)
+  doubled_remainder:u64 = int.mul.wrap(bit_remainder,two)
+  remainder_candidate:u64 = int.add.wrap(doubled_remainder,digit)
+  doubled_quotient:u64 = int.mul.wrap(bit_quotient,two)
+  takes_one:bool = compare.ge(remainder_candidate,bit_divisor)
+  branch takes_one subtract(bit_value,next_index,doubled_quotient,remainder_candidate,bit_divisor) keep(bit_value,next_index,doubled_quotient,remainder_candidate,bit_divisor)
+block subtract(subtract_value:u64,subtract_index:u64,subtract_quotient:u64,subtract_remainder:u64,subtract_divisor:u64)
+  subtract_one:u64 = const() {"value":1}
+  advanced_quotient:u64 = int.add.wrap(subtract_quotient,subtract_one)
+  reduced_remainder:u64 = int.sub.wrap(subtract_remainder,subtract_divisor)
+  jump loop(subtract_value,subtract_index,advanced_quotient,reduced_remainder,subtract_divisor)
+block keep(keep_value:u64,keep_index:u64,keep_quotient:u64,keep_remainder:u64,keep_divisor:u64)
+  jump loop(keep_value,keep_index,keep_quotient,keep_remainder,keep_divisor)
+block done(done_quotient:u64)
+  ret(done_quotient)
+end
