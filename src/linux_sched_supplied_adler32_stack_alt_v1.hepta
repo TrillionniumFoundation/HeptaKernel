@@ -1,0 +1,96 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_adler32_v1)
+import native_linux_div_u64_remainder_scalar_v1(u64,u32) -> (u32) effects(trap)
+fn native_linux_sched_supplied_adler32_v1(data:readbuf,seed:u64,null_mode:u64,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(data:readbuf,seed:u64,null_mode:u64,output:mutbuf)
+  ol:usize = buffer.len(output)
+  four:usize = const() {"value":4}
+  one:u64 = const() {"value":1}
+  shape:bool = compare.eq(ol,four)
+  mode_ok:bool = compare.le(null_mode,one)
+  ok:bool = bool.and(shape,mode_ok)
+  branch ok classify(data,seed,null_mode,output) invalid()
+block invalid()
+  bad:u64 = const() {"value":18446744073709551594}
+  ret(bad)
+block classify(cd:readbuf,cs:u64,cm:u64,co:mutbuf)
+  len0:usize = buffer.len(cd)
+  n:u64 = int.cast(len0) {"mode":"wrap"}
+  zero:u64 = const() {"value":0}
+  explicit_null:bool = compare.ne(cm,zero)
+  branch explicit_null null_value(co,n) normal(cd,cs,co,n)
+block null_value(no:mutbuf,nn:u64)
+  u32max:u64 = const() {"value":4294967295}
+  len_ok:bool = compare.le(nn,u32max)
+  branch len_ok initial(no) invalid()
+block initial(io:mutbuf)
+  one_i:u64 = const() {"value":1}
+  jump finish(io,one_i)
+block normal(nd:readbuf,ns:u64,nt:mutbuf,nlen:u64)
+  cap:u64 = const() {"value":16384}
+  bounded:bool = compare.le(nlen,cap)
+  branch bounded sums(nd,ns,nt,nlen) invalid()
+block sums(sd:readbuf,ss:u64,so:mutbuf,sn:u64)
+  mask:u64 = const() {"value":65535}
+  sixteen:u64 = const() {"value":16}
+  a:u64 = bit.and(ss,mask)
+  hi:u64 = int.shr.checked(ss,sixteen)
+  b:u64 = bit.and(hi,mask)
+  start:u64 = const() {"value":0}
+  jump outer(sd,so,sn,start,a,b)
+block outer(od:readbuf,oo:mutbuf,on:u64,oi:u64,oa:u64,ob:u64)
+  more:bool = compare.lt(oi,on)
+  branch more chunk(od,oo,on,oi,oa,ob) join(oo,oa,ob)
+block chunk(hd:readbuf,ho:mutbuf,hn:u64,hi0:u64,ha:u64,hb:u64)
+  remaining:u64 = int.sub.wrap(hn,hi0)
+  nmax:u64 = const() {"value":5552}
+  small:bool = compare.lt(remaining,nmax)
+  count:u64 = select(small,remaining,nmax)
+  jump inner(hd,ho,hn,hi0,ha,hb,count)
+block inner(id:readbuf,io0:mutbuf,in0:u64,ii:u64,ia:u64,ib:u64,ic:u64)
+  zero_i:u64 = const() {"value":0}
+  more_i:bool = compare.ne(ic,zero_i)
+  branch more_i next(id,io0,in0,ii,ia,ib,ic) reduce(id,io0,in0,ii,ia,ib)
+block next(bd:readbuf,bo:mutbuf,bn:u64,bi:u64,ba:u64,bb:u64,bc:u64)
+  off:usize = int.cast(bi) {"mode":"wrap"}
+  raw:u8 = buffer.load(bd,off)
+  byte0:u64 = int.cast(raw) {"mode":"wrap"}
+  sum1:u64 = int.add.wrap(ba,byte0)
+  sum2:u64 = int.add.wrap(bb,sum1)
+  one_b:u64 = const() {"value":1}
+  idx:u64 = int.add.wrap(bi,one_b)
+  left:u64 = int.sub.wrap(bc,one_b)
+  jump inner(bd,bo,bn,idx,sum1,sum2,left)
+block reduce(rd:readbuf,ro:mutbuf,rn:u64,ri:u64,ra:u64,rb:u64)
+  base:u32 = const() {"value":65521}
+  rem1:u32 = call(ra,base) {"function":"native_linux_div_u64_remainder_scalar_v1"}
+  rem2:u32 = call(rb,base) {"function":"native_linux_div_u64_remainder_scalar_v1"}
+  na:u64 = int.cast(rem1) {"mode":"wrap"}
+  nb:u64 = int.cast(rem2) {"mode":"wrap"}
+  jump outer(rd,ro,rn,ri,na,nb)
+block join(jo:mutbuf,ja:u64,jb:u64)
+  sixteen_j:u64 = const() {"value":16}
+  shifted:u64 = int.shl.checked(jb,sixteen_j)
+  result:u64 = bit.or(shifted,ja)
+  jump finish(jo,result)
+block finish(fo:mutbuf,fv:u64)
+  offset:usize = const() {"value":0}
+  jump write_loop(fo,fv,offset)
+block write_loop(wo:mutbuf,wv:u64,wi:usize)
+  four_w:usize = const() {"value":4}
+  more_w:bool = compare.lt(wi,four_w)
+  branch more_w write_byte(wo,wv,wi) write_done()
+block write_byte(bo0:mutbuf,bv:u64,bi0:usize)
+  index:u64 = int.cast(bi0) {"mode":"wrap"}
+  eight_b:u64 = const() {"value":8}
+  shift_b:u64 = int.mul.wrap(index,eight_b)
+  part:u64 = int.shr.checked(bv,shift_b)
+  value_b:u8 = int.cast(part) {"mode":"wrap"}
+  _ = buffer.store(bo0,bi0,value_b)
+  one_b0:usize = const() {"value":1}
+  next_b:usize = int.add.wrap(bi0,one_b0)
+  jump write_loop(bo0,bv,next_b)
+block write_done()
+  success:u64 = const() {"value":0}
+  ret(success)
+end

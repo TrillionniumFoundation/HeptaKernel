@@ -1,0 +1,182 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_adler32_v1)
+import native_linux_div_u64_remainder_scalar_v1(u64,u32) -> (u32) effects(trap)
+fn native_linux_sched_supplied_adler32_v1(data:readbuf,seed:u64,null_mode:u64,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(data:readbuf,seed:u64,null_mode:u64,output:mutbuf)
+  ol:usize = buffer.len(output)
+  four:usize = const() {"value":4}
+  one:u64 = const() {"value":1}
+  shape:bool = compare.eq(ol,four)
+  mode_ok:bool = compare.le(null_mode,one)
+  ok:bool = bool.and(shape,mode_ok)
+  branch ok classify(data,seed,null_mode,output) invalid()
+block invalid()
+  bad:u64 = const() {"value":18446744073709551594}
+  ret(bad)
+block classify(cd:readbuf,cs:u64,cm:u64,co:mutbuf)
+  len0:usize = buffer.len(cd)
+  n:u64 = int.cast(len0) {"mode":"wrap"}
+  zero:u64 = const() {"value":0}
+  explicit_null:bool = compare.ne(cm,zero)
+  branch explicit_null null_value(co,n) normal(cd,cs,co,n)
+block null_value(no:mutbuf,nn:u64)
+  u32max:u64 = const() {"value":4294967295}
+  len_ok:bool = compare.le(nn,u32max)
+  branch len_ok initial(no) invalid()
+block initial(io:mutbuf)
+  one_i:u64 = const() {"value":1}
+  jump finish(io,one_i)
+block normal(nd:readbuf,ns:u64,nt:mutbuf,nlen:u64)
+  cap:u64 = const() {"value":16384}
+  bounded:bool = compare.le(nlen,cap)
+  branch bounded sums(nd,ns,nt,nlen) invalid()
+block sums(sd:readbuf,ss:u64,so:mutbuf,sn:u64)
+  mask:u64 = const() {"value":65535}
+  sixteen:u64 = const() {"value":16}
+  a:u64 = bit.and(ss,mask)
+  hi:u64 = int.shr.checked(ss,sixteen)
+  b:u64 = bit.and(hi,mask)
+  sh32:u64 = const() {"value":32}
+  bh:u64 = int.shl.checked(b,sh32)
+  state:u64 = bit.or(a,bh)
+  start:u64 = const() {"value":0}
+  jump outer(sd,so,sn,start,state)
+block outer(od:readbuf,oo:mutbuf,on:u64,oi:u64,os:u64)
+  more:bool = compare.lt(oi,on)
+  branch more chunk(od,oo,on,oi,os) join(oo,os)
+block chunk(hd:readbuf,ho:mutbuf,hn:u64,hi0:u64,hs:u64)
+  remaining:u64 = int.sub.wrap(hn,hi0)
+  nmax:u64 = const() {"value":5552}
+  small:bool = compare.lt(remaining,nmax)
+  count:u64 = select(small,remaining,nmax)
+  jump inner(hd,ho,hn,hi0,hs,count)
+block inner(id:readbuf,io0:mutbuf,in0:u64,ii:u64,is:u64,ic:u64)
+  eight_i:u64 = const() {"value":8}
+  batch_ok:bool = compare.ge(ic,eight_i)
+  branch batch_ok batch(id,io0,in0,ii,is,ic) residual(id,io0,in0,ii,is,ic)
+block batch(bd0:readbuf,bop:mutbuf,bn0:u64,bip:u64,bs0:u64,bc0:u64)
+  weighted:u64 = call(bd0,bip) {"function":"batch8_weighted"}
+  low:u32 = int.cast(bs0) {"mode":"wrap"}
+  aa:u64 = int.cast(low) {"mode":"wrap"}
+  shift35:u64 = const() {"value":35}
+  mult_a:u64 = int.shl.checked(aa,shift35)
+  sum_p:u64 = int.add.wrap(bs0,weighted)
+  updated_p:u64 = int.add.wrap(sum_p,mult_a)
+  step8:u64 = const() {"value":8}
+  next_p:u64 = int.add.wrap(bip,step8)
+  left_p:u64 = int.sub.wrap(bc0,step8)
+  jump inner(bd0,bop,bn0,next_p,updated_p,left_p)
+block residual(rd0:readbuf,ro0:mutbuf,rn0:u64,ri0:u64,rs0:u64,rc0:u64)
+  zero_i:u64 = const() {"value":0}
+  more_i:bool = compare.ne(rc0,zero_i)
+  branch more_i next(rd0,ro0,rn0,ri0,rs0,rc0) reduce(rd0,ro0,rn0,ri0,rs0)
+block next(bd:readbuf,bo:mutbuf,bn:u64,bi:u64,bs:u64,bc:u64)
+  off:usize = int.cast(bi) {"mode":"wrap"}
+  raw:u8 = buffer.load(bd,off)
+  byte0:u64 = int.cast(raw) {"mode":"wrap"}
+  alow:u32 = int.cast(bs) {"mode":"wrap"}
+  au:u64 = int.cast(alow) {"mode":"wrap"}
+  sum1:u64 = int.add.wrap(au,byte0)
+  shift32:u64 = const() {"value":32}
+  add_b:u64 = int.shl.checked(sum1,shift32)
+  plus_a:u64 = int.add.wrap(bs,byte0)
+  updated:u64 = int.add.wrap(plus_a,add_b)
+  one_b:u64 = const() {"value":1}
+  idx:u64 = int.add.wrap(bi,one_b)
+  left:u64 = int.sub.wrap(bc,one_b)
+  jump residual(bd,bo,bn,idx,updated,left)
+block reduce(rd:readbuf,ro:mutbuf,rn:u64,ri:u64,rs:u64)
+  base:u32 = const() {"value":65521}
+  raw_a:u32 = int.cast(rs) {"mode":"wrap"}
+  ra:u64 = int.cast(raw_a) {"mode":"wrap"}
+  shift_r:u64 = const() {"value":32}
+  rb:u64 = int.shr.checked(rs,shift_r)
+  rem1:u32 = call(ra,base) {"function":"native_linux_div_u64_remainder_scalar_v1"}
+  rem2:u32 = call(rb,base) {"function":"native_linux_div_u64_remainder_scalar_v1"}
+  na:u64 = int.cast(rem1) {"mode":"wrap"}
+  nb:u64 = int.cast(rem2) {"mode":"wrap"}
+  nbhi:u64 = int.shl.checked(nb,shift_r)
+  next_s:u64 = bit.or(na,nbhi)
+  jump outer(rd,ro,rn,ri,next_s)
+block join(jo:mutbuf,js:u64)
+  ja32:u32 = int.cast(js) {"mode":"wrap"}
+  ja:u64 = int.cast(ja32) {"mode":"wrap"}
+  shift_j:u64 = const() {"value":32}
+  jb:u64 = int.shr.checked(js,shift_j)
+  sixteen_j:u64 = const() {"value":16}
+  shifted:u64 = int.shl.checked(jb,sixteen_j)
+  result:u64 = bit.or(shifted,ja)
+  jump finish(jo,result)
+block finish(fo:mutbuf,fv:u64)
+  offset:usize = const() {"value":0}
+  jump write_loop(fo,fv,offset)
+block write_loop(wo:mutbuf,wv:u64,wi:usize)
+  four_w:usize = const() {"value":4}
+  more_w:bool = compare.lt(wi,four_w)
+  branch more_w write_byte(wo,wv,wi) write_done()
+block write_byte(bo0:mutbuf,bv:u64,bi0:usize)
+  index:u64 = int.cast(bi0) {"mode":"wrap"}
+  eight_b:u64 = const() {"value":8}
+  shift_b:u64 = int.mul.wrap(index,eight_b)
+  part:u64 = int.shr.checked(bv,shift_b)
+  value_b:u8 = int.cast(part) {"mode":"wrap"}
+  _ = buffer.store(bo0,bi0,value_b)
+  one_b0:usize = const() {"value":1}
+  next_b:usize = int.add.wrap(bi0,one_b0)
+  jump write_loop(bo0,bv,next_b)
+block write_done()
+  success:u64 = const() {"value":0}
+  ret(success)
+end
+fn batch8_weighted(d:readbuf,p:u64) -> (u64) effects(read,trap) entry(start)
+block start(d:readbuf,p:u64)
+  p0:usize = int.cast(p) {"mode":"wrap"}
+  one:usize = const() {"value":1}
+  v0:u8 = buffer.load(d,p0)
+  x0:u64 = int.cast(v0) {"mode":"wrap"}
+  c0:u64 = const() {"value":34359738369}
+  term0:u64 = int.mul.wrap(x0,c0)
+  p1:usize = int.add.wrap(p0,one)
+  v1:u8 = buffer.load(d,p1)
+  x1:u64 = int.cast(v1) {"mode":"wrap"}
+  c1:u64 = const() {"value":30064771073}
+  term1:u64 = int.mul.wrap(x1,c1)
+  accum1:u64 = int.add.wrap(term0,term1)
+  p2:usize = int.add.wrap(p1,one)
+  v2:u8 = buffer.load(d,p2)
+  x2:u64 = int.cast(v2) {"mode":"wrap"}
+  c2:u64 = const() {"value":25769803777}
+  term2:u64 = int.mul.wrap(x2,c2)
+  accum2:u64 = int.add.wrap(accum1,term2)
+  p3:usize = int.add.wrap(p2,one)
+  v3:u8 = buffer.load(d,p3)
+  x3:u64 = int.cast(v3) {"mode":"wrap"}
+  c3:u64 = const() {"value":21474836481}
+  term3:u64 = int.mul.wrap(x3,c3)
+  accum3:u64 = int.add.wrap(accum2,term3)
+  p4:usize = int.add.wrap(p3,one)
+  v4:u8 = buffer.load(d,p4)
+  x4:u64 = int.cast(v4) {"mode":"wrap"}
+  c4:u64 = const() {"value":17179869185}
+  term4:u64 = int.mul.wrap(x4,c4)
+  accum4:u64 = int.add.wrap(accum3,term4)
+  p5:usize = int.add.wrap(p4,one)
+  v5:u8 = buffer.load(d,p5)
+  x5:u64 = int.cast(v5) {"mode":"wrap"}
+  c5:u64 = const() {"value":12884901889}
+  term5:u64 = int.mul.wrap(x5,c5)
+  accum5:u64 = int.add.wrap(accum4,term5)
+  p6:usize = int.add.wrap(p5,one)
+  v6:u8 = buffer.load(d,p6)
+  x6:u64 = int.cast(v6) {"mode":"wrap"}
+  c6:u64 = const() {"value":8589934593}
+  term6:u64 = int.mul.wrap(x6,c6)
+  accum6:u64 = int.add.wrap(accum5,term6)
+  p7:usize = int.add.wrap(p6,one)
+  v7:u8 = buffer.load(d,p7)
+  x7:u64 = int.cast(v7) {"mode":"wrap"}
+  c7:u64 = const() {"value":4294967297}
+  term7:u64 = int.mul.wrap(x7,c7)
+  accum7:u64 = int.add.wrap(accum6,term7)
+  ret(accum7)
+end

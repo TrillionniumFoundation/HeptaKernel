@@ -1,0 +1,40 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_bitmap_weight_v1)
+import native_linux_sched_supplied_memweight_v1(readbuf) -> (u64) effects(read,trap)
+import native_linux_hweight8_value_v1(u64) -> (u64) effects(trap)
+fn native_linux_sched_supplied_bitmap_weight_v1(data:readbuf,nbits:u64) -> (u64) effects(read,trap) entry(start)
+block start(data:readbuf,nbits:u64)
+  cap:u64 = const() {"value":32768}
+  good:bool = compare.le(nbits,cap)
+  branch good shape(data,nbits) invalid()
+block shape(sd:readbuf,sn:u64)
+  seven:u64 = const() {"value":7}
+  three:u64 = const() {"value":3}
+  padded:u64 = int.add.wrap(sn,seven)
+  nr:u64 = int.shr.checked(padded,three)
+  len:usize = int.cast(nr) {"mode":"wrap"}
+  supplied:usize = buffer.len(sd)
+  exact:bool = compare.eq(len,supplied)
+  branch exact count(sd,sn,len) invalid()
+block invalid()
+  err:u64 = const() {"value":18446744073709551615}
+  ret(err)
+block count(cd:readbuf,cn:u64,cl:usize)
+  all:u64 = call(cd) {"function":"native_linux_sched_supplied_memweight_v1"}
+  modulo:u64 = const() {"value":7}
+  rem:u64 = bit.and(cn,modulo)
+  zero:u64 = const() {"value":0}
+  partial:bool = compare.ne(rem,zero)
+  branch partial tail(cd,cl,rem,all) done(all)
+block tail(td:readbuf,tl:usize,tr:u64,ta:u64)
+  one:usize = const() {"value":1}
+  index:usize = int.sub.wrap(tl,one)
+  last:u8 = buffer.load(td,index)
+  word:u64 = int.cast(last) {"mode":"wrap"}
+  high:u64 = int.shr.checked(word,tr)
+  count_high:u64 = call(high) {"function":"native_linux_hweight8_value_v1"}
+  result:u64 = int.sub.wrap(ta,count_high)
+  ret(result)
+block done(value:u64)
+  ret(value)
+end

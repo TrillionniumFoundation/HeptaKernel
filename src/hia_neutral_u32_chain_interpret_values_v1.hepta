@@ -1,0 +1,83 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_hia_neutral_u32_chain_interpret_values_v1)
+fn native_hia_neutral_u32_chain_interpret_values_v1(count:u64,records:readbuf,initial:u32) -> (u64) effects(read,trap) entry(start)
+block start(count:u64,records:readbuf,initial:u32)
+  cap:u64 = const() {"value":16}
+  valid:bool = compare.le(count,cap)
+  branch valid extent(count,records,initial) invalid()
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+block extent(ec:u64,er:readbuf,ex:u32)
+  five:u64 = const() {"value":5}
+  total:u64 = int.mul.wrap(ec,five)
+  length:usize = buffer.len(er)
+  wire:u64 = int.cast(length) {"mode":"wrap"}
+  matches:bool = compare.eq(total,wire)
+  zero:u64 = const() {"value":0}
+  branch matches loop(er,total,zero,ex) invalid()
+block loop(lr:readbuf,ln:u64,lp:u64,lx:u32)
+  more:bool = compare.lt(lp,ln)
+  branch more tag(lr,ln,lp,lx) finish(lx)
+block tag(tr:readbuf,tn:u64,tp:u64,tx:u32)
+  index:usize = int.cast(tp) {"mode":"wrap"}
+  op:u8 = buffer.load(tr,index)
+  four:u8 = const() {"value":4}
+  known:bool = compare.le(op,four)
+  branch known record(tr,tn,tp,tx,op) invalid()
+block record(rr:readbuf,rn:u64,rp:u64,rx:u32,ro:u8)
+  arg:u32 = call(rr,rp) {"function":"read_immediate"}
+  result:u32 = call(rx,arg,ro) {"function":"apply_value"}
+  step:u64 = const() {"value":5}
+  next:u64 = int.add.wrap(rp,step)
+  jump loop(rr,rn,next,result)
+block finish(fx:u32)
+  out:u64 = int.cast(fx) {"mode":"wrap"}
+  ret(out)
+end
+fn read_immediate(rr:readbuf,rp:u64) -> (u32) effects(read,trap) entry(start)
+block start(rr:readbuf,rp:u64)
+  z:u64 = const() {"value":0}
+  z32:u32 = const() {"value":0}
+  jump bytes(rr,rp,z,z32)
+block bytes(br:readbuf,bp:u64,bi:u64,bv:u32)
+  limit:u64 = const() {"value":4}
+  more:bool = compare.lt(bi,limit)
+  branch more byte(br,bp,bi,bv) done(bv)
+block byte(cr:readbuf,cp:u64,ci:u64,cv:u32)
+  one:u64 = const() {"value":1}
+  ni:u64 = int.add.wrap(ci,one)
+  off:u64 = int.add.wrap(cp,ni)
+  idx:usize = int.cast(off) {"mode":"wrap"}
+  raw:u8 = buffer.load(cr,idx)
+  byte32:u32 = int.cast(raw) {"mode":"wrap"}
+  ix:u32 = int.cast(ci) {"mode":"wrap"}
+  eight:u32 = const() {"value":8}
+  shift:u32 = int.mul.wrap(ix,eight)
+  part:u32 = int.shl.checked(byte32,shift)
+  nval:u32 = bit.or(cv,part)
+  jump bytes(cr,cp,ni,nval)
+block done(v:u32)
+  ret(v)
+end
+fn apply_value(x:u32,v:u32,op:u8) -> (u32) effects(trap) entry(start)
+block start(x:u32,v:u32,op:u8)
+  t0:u8 = const() {"value":0}
+  t1:u8 = const() {"value":1}
+  t2:u8 = const() {"value":2}
+  t3:u8 = const() {"value":3}
+  is0:bool = compare.eq(op,t0)
+  is1:bool = compare.eq(op,t1)
+  is2:bool = compare.eq(op,t2)
+  is3:bool = compare.eq(op,t3)
+  add:u32 = int.add.wrap(x,v)
+  xo:u32 = bit.xor(x,v)
+  an:u32 = bit.and(x,v)
+  ore:u32 = bit.or(x,v)
+  sub:u32 = int.sub.wrap(x,v)
+  p3:u32 = select(is3,ore,sub)
+  p2:u32 = select(is2,an,p3)
+  p1:u32 = select(is1,xo,p2)
+  result:u32 = select(is0,add,p1)
+  ret(result)
+end

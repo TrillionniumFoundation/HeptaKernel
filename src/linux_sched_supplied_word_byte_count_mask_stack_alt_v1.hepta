@@ -1,0 +1,71 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_word_byte_count_mask_v1)
+fn native_linux_sched_supplied_word_byte_count_mask_v1(n:u64,mode:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(n:u64,mode:u64,output:mutbuf)
+  three:u64 = const() {"value":3}
+  eight:usize = const() {"value":8}
+  len:usize = buffer.len(output)
+  a:bool = compare.le(mode,three)
+  b:bool = compare.eq(len,eight)
+  ok:bool = bool.and(a,b)
+  branch ok domain(n,mode,output) invalid()
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+block domain(dn:u64,dm:u64,doo:mutbuf)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  bit:u64 = bit.and(dm,one)
+  wide:bool = compare.ne(bit,zero)
+  w32:u64 = const() {"value":32}
+  w64:u64 = const() {"value":64}
+  limit32:u64 = const() {"value":4}
+  limit64:u64 = const() {"value":8}
+  width:u64 = select(wide,w64,w32)
+  limit:u64 = select(wide,limit64,limit32)
+  good:bool = compare.lt(dn,limit)
+  branch good kind(dn,dm,doo,width,wide) invalid()
+block kind(kn:u64,km:u64,ko:mutbuf,kw:u64,kwide:bool)
+  two:u64 = const() {"value":2}
+  eight_k:u64 = const() {"value":8}
+  big:bool = compare.ge(km,two)
+  shift:u64 = int.mul.wrap(kn,eight_k)
+  branch big big_formula(ko,kw,kwide,shift) little_formula(ko,shift)
+block little_formula(lo:mutbuf,ls:u64)
+  one_l:u64 = const() {"value":1}
+  high:u64 = int.shl.checked(one_l,ls)
+  mask:u64 = int.sub.wrap(high,one_l)
+  jump finish(lo,mask)
+block big_formula(bo:mutbuf,bw:u64,bwide:bool,bs:u64)
+  top32:u64 = const() {"value":4294967295}
+  top64:u64 = const() {"value":18446744073709551615}
+  top:u64 = select(bwide,top64,top32)
+  ff:u64 = const() {"value":255}
+  eight_b:u64 = const() {"value":8}
+  inv:u64 = bit.xor(top,ff)
+  part:u64 = int.sub.wrap(bw,eight_b)
+  sh:u64 = int.sub.wrap(part,bs)
+  v:u64 = int.shl.checked(inv,sh)
+  result:u64 = bit.and(v,top)
+  jump finish(bo,result)
+block finish(out_fo:mutbuf,out_fv:u64)
+  out_zero_f:usize = const() {"value":0}
+  jump emit(out_fo,out_fv,out_zero_f)
+block emit(out_eo:mutbuf,out_ev:u64,out_ei:usize)
+  out_size_e:usize = const() {"value":8}
+  out_more:bool = compare.lt(out_ei,out_size_e)
+  branch out_more emit_byte(out_eo,out_ev,out_ei) done()
+block emit_byte(out_bo:mutbuf,out_bv:u64,out_bi:usize)
+  out_idx:u64 = int.cast(out_bi) {"mode":"wrap"}
+  out_eight_b:u64 = const() {"value":8}
+  out_shift:u64 = int.mul.wrap(out_idx,out_eight_b)
+  out_raw:u64 = int.shr.checked(out_bv,out_shift)
+  out_byte:u8 = int.cast(out_raw) {"mode":"wrap"}
+  _ = buffer.store(out_bo,out_bi,out_byte)
+  out_one_i:usize = const() {"value":1}
+  out_next:usize = int.add.wrap(out_bi,out_one_i)
+  jump emit(out_bo,out_bv,out_next)
+block done()
+  out_success:u64 = const() {"value":0}
+  ret(out_success)
+end

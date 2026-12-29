@@ -1,0 +1,126 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_proc_softirq_sum_lp64_v1)
+fn native_linux_sched_proc_softirq_sum_lp64_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":328}
+  so:usize = const() {"value":88}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  shape:bool = bool.and(iok,ook)
+  branch shape decode(input,output) invalid()
+block decode(di:readbuf,do:mutbuf)
+  zero:u64 = const() {"value":0}
+  count:u64 = call(di,zero) {"function":"psir_read"}
+  cap:u64 = const() {"value":4}
+  n_ok:bool = compare.le(count,cap)
+  branch n_ok setup(di,do,count) invalid()
+block setup(si2:readbuf,so2:mutbuf,sn:u64)
+  ten:u64 = const() {"value":10}
+  words:u64 = int.mul.wrap(sn,ten)
+  z:u64 = const() {"value":0}
+  jump validate(si2,so2,sn,words,z,z)
+block validate(vi:readbuf,vo:mutbuf,vn:u64,vwords:u64,vi2:u64,vt:u64)
+  all:bool = compare.eq(vi2,vwords)
+  branch all totals(vi,vo,vn,vt) validate_word(vi,vo,vn,vwords,vi2,vt)
+block validate_word(wi:readbuf,wo:mutbuf,wn:u64,ww:u64,wj:u64,wt:u64)
+  eight:u64 = const() {"value":8}
+  offset0:u64 = int.mul.wrap(wj,eight)
+  offset:u64 = int.add.wrap(offset0,eight)
+  word:u64 = call(wi,offset) {"function":"psir_read"}
+  max32:u64 = const() {"value":4294967295}
+  width:bool = compare.le(word,max32)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(wj,one)
+  total:u64 = int.add.wrap(wt,word)
+  branch width validate(wi,wo,wn,ww,next,total) invalid()
+block totals(ti:readbuf,to:mutbuf,tn:u64,tt:u64)
+  q0:u64 = const() {"value":0}
+  w0:u32 = call(to,q0,tt) {"function":"psir_write"}
+  jump fields(ti,to,tn,q0)
+block fields(fi:readbuf,fo:mutbuf,fn:u64,fj:u64)
+  ten_f:u64 = const() {"value":10}
+  finished:bool = compare.eq(fj,ten_f)
+  branch finished success() rows_start(fi,fo,fn,fj)
+block rows_start(ri:readbuf,ro:mutbuf,rn:u64,rf:u64)
+  zero_r:u64 = const() {"value":0}
+  jump rows(ri,ro,rn,rf,zero_r,zero_r)
+block rows(li:readbuf,lo:mutbuf,ln:u64,lf:u64,lj:u64,ls:u64)
+  done:bool = compare.eq(lj,ln)
+  branch done emit(li,lo,ln,lf,ls) calc(li,lo,ln,lf,lj,ls)
+block calc(ci:readbuf,co:mutbuf,cn:u64,cf:u64,cj:u64,cs:u64)
+  rowbytes:u64 = const() {"value":80}
+  wordbytes:u64 = const() {"value":8}
+  rowoff:u64 = int.mul.wrap(cj,rowbytes)
+  fieldoff:u64 = int.mul.wrap(cf,wordbytes)
+  base:u64 = int.add.wrap(rowoff,wordbytes)
+  pos:u64 = int.add.wrap(base,fieldoff)
+  value:u64 = call(ci,pos) {"function":"psir_read"}
+  sum:u64 = int.add.wrap(cs,value)
+  mask:u64 = const() {"value":4294967295}
+  narrowed:u64 = bit.and(sum,mask)
+  one_c:u64 = const() {"value":1}
+  nextrow:u64 = int.add.wrap(cj,one_c)
+  jump rows(ci,co,cn,cf,nextrow,narrowed)
+block emit(ei:readbuf,eo:mutbuf,en:u64,ef:u64,es:u64)
+  one_e:u64 = const() {"value":1}
+  nextfield:u64 = int.add.wrap(ef,one_e)
+  word_e:u64 = const() {"value":8}
+  outpos:u64 = int.mul.wrap(nextfield,word_e)
+  w1:u32 = call(eo,outpos,es) {"function":"psir_write"}
+  jump fields(ei,eo,en,nextfield)
+block success()
+  successzero:u64 = const() {"value":0}
+  ret(successzero)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn psir_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn psir_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end

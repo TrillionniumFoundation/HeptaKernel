@@ -1,0 +1,50 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_calc_load_n_scalar_lp64_v1)
+import native_linux_sched_calc_load_scalar_lp64_v1(u64,u64,u64) -> (u64) effects(trap)
+fn native_linux_sched_calc_load_n_scalar_lp64_v1(load:u64,exp:u64,active:u64,count:u32) -> (u64) effects(trap) entry(start)
+block start(load:u64,exp:u64,active:u64,count:u32)
+  wide:u64 = int.cast(count) {"mode":"wrap"}
+  frac:u64 = const() {"value":11}
+  fixed:u64 = call(exp,frac,wide) {"function":"fixed_power"}
+  result:u64 = call(load,fixed,active) {"function":"native_linux_sched_calc_load_scalar_lp64_v1"}
+  ret(result)
+end
+fn fixed_power(x:u64,frac:u64,n:u64) -> (u64) effects(trap) entry(start)
+block start(x:u64,frac:u64,n:u64)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  init:u64 = int.shl.checked(one,frac)
+  empty:bool = compare.eq(n,zero)
+  branch empty done(init) prep(x,frac,n,init)
+block prep(px:u64,pf:u64,pn:u64,pr:u64)
+  one_p:u64 = const() {"value":1}
+  prev:u64 = int.sub.wrap(pf,one_p)
+  half:u64 = int.shl.checked(one_p,prev)
+  jump loop(px,pf,pn,pr,half)
+block loop(lx:u64,lf:u64,ln:u64,lr:u64,lh:u64)
+  one_l:u64 = const() {"value":1}
+  masked:u64 = bit.and(ln,one_l)
+  odd:bool = compare.eq(masked,one_l)
+  branch odd multiply(lx,lf,ln,lr,lh) advance(lx,lf,ln,lr,lh)
+block multiply(mx:u64,mf:u64,mn:u64,mr:u64,mh:u64)
+  new_r:u64 = call(mr,mx,mf,mh) {"function":"rounded_product"}
+  jump advance(mx,mf,mn,new_r,mh)
+block advance(ax:u64,af:u64,an:u64,ar:u64,ah:u64)
+  one_a:u64 = const() {"value":1}
+  zero_a:u64 = const() {"value":0}
+  smaller:u64 = int.shr.checked(an,one_a)
+  finished:bool = compare.eq(smaller,zero_a)
+  branch finished done(ar) square(ax,af,smaller,ar,ah)
+block square(sx:u64,sf:u64,sn:u64,sr:u64,sh:u64)
+  squared:u64 = call(sx,sx,sf,sh) {"function":"rounded_product"}
+  jump loop(squared,sf,sn,sr,sh)
+block done(answer:u64)
+  ret(answer)
+end
+fn rounded_product(x:u64,y:u64,frac:u64,half:u64) -> (u64) effects(trap) entry(start)
+block start(x:u64,y:u64,frac:u64,half:u64)
+  prod:u64 = int.mul.wrap(x,y)
+  rounded:u64 = int.add.wrap(prod,half)
+  result:u64 = int.shr.checked(rounded,frac)
+  ret(result)
+end

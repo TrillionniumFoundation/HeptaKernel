@@ -1,0 +1,150 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_bitmap_pair_weight_v2)
+import native_linux_hweight8_value_v1(u64) -> (u64) effects(trap)
+import native_linux_hweight64_value_v1(u64) -> (u64) effects(trap)
+fn native_linux_sched_supplied_bitmap_pair_weight_v2(a:readbuf,b:readbuf,nbits:u64) -> (u64) effects(read,trap) entry(start)
+block start(a:readbuf,b:readbuf,nbits:u64)
+  cap:u64 = const() {"value":32768}
+  ok:bool = compare.le(nbits,cap)
+  branch ok shape(a,b,nbits) invalid()
+block shape(sa:readbuf,sb:readbuf,sn:u64)
+  seven:u64 = const() {"value":7}
+  three:u64 = const() {"value":3}
+  padded:u64 = int.add.wrap(sn,seven)
+  nbytes:u64 = int.shr.checked(padded,three)
+  bytes:usize = int.cast(nbytes) {"mode":"wrap"}
+  al:usize = buffer.len(sa)
+  bl:usize = buffer.len(sb)
+  aok:bool = compare.eq(al,bytes)
+  bok:bool = compare.eq(bl,bytes)
+  both:bool = bool.and(aok,bok)
+  branch both prepare(sa,sb,sn,bytes) invalid()
+block invalid()
+  err:u64 = const() {"value":18446744073709551615}
+  ret(err)
+block prepare(pa:readbuf,pb:readbuf,pn:u64,pbytes:usize)
+  zero:u64 = const() {"value":0}
+  iz:usize = const() {"value":0}
+  jump loop(pa,pb,pn,pbytes,iz,zero,zero)
+block loop(la:readbuf,lb:readbuf,ln:u64,lbytes:usize,li:usize,lc:u64,ld:u64)
+  active:bool = compare.lt(li,lbytes)
+  branch active group_check(la,lb,ln,lbytes,li,lc,ld) done(lc,ld)
+block group_check(qa:readbuf,qb:readbuf,qn:u64,qbytes:usize,qi:usize,qc:u64,qd:u64)
+  qindex:u64 = int.cast(qi) {"mode":"wrap"}
+  qeight:u64 = const() {"value":8}
+  consumed:u64 = int.mul.wrap(qindex,qeight)
+  remaining:u64 = int.sub.wrap(qn,consumed)
+  q64:u64 = const() {"value":64}
+  word_ok:bool = compare.ge(remaining,q64)
+  branch word_ok groups(qa,qb,qn,qbytes,qi,qc,qd) slow(qa,qb,qn,qbytes,qi,qc,qd)
+block slow(ta:readbuf,tb:readbuf,tn:u64,tbytes:usize,ti:usize,tc:u64,td:u64)
+  more:bool = compare.lt(ti,tbytes)
+  branch more item(ta,tb,tn,tbytes,ti,tc,td) done(tc,td)
+block groups(ga:readbuf,gb:readbuf,gn:u64,gbytes:usize,gi:usize,gc:u64,gd:u64)
+  worda:u64 = call(ga,gi) {"function":"pair_read_word"}
+  wordb:u64 = call(gb,gi) {"function":"pair_read_word"}
+  wa:u64 = bit.and(worda,wordb)
+  ones:u64 = const() {"value":18446744073709551615}
+  negb:u64 = bit.xor(wordb,ones)
+  wan:u64 = bit.and(worda,negb)
+  n0:u64 = call(wa) {"function":"native_linux_hweight64_value_v1"}
+  n1:u64 = call(wan) {"function":"native_linux_hweight64_value_v1"}
+  c0:u64 = int.add.wrap(gc,n0)
+  d0:u64 = int.add.wrap(gd,n1)
+  width:usize = const() {"value":8}
+  nxt:usize = int.add.wrap(gi,width)
+  jump loop(ga,gb,gn,gbytes,nxt,c0,d0)
+block item(ia:readbuf,ib:readbuf,inbits:u64,ibytes:usize,ii:usize,ic:u64,id:u64)
+  va:u8 = buffer.load(ia,ii)
+  vb:u8 = buffer.load(ib,ii)
+  xa:u64 = int.cast(va) {"mode":"wrap"}
+  xb:u64 = int.cast(vb) {"mode":"wrap"}
+  all:u64 = const() {"value":255}
+  eight:u64 = const() {"value":8}
+  index:u64 = int.cast(ii) {"mode":"wrap"}
+  used:u64 = int.mul.wrap(index,eight)
+  rem:u64 = int.sub.wrap(inbits,used)
+  partial:bool = compare.lt(rem,eight)
+  branch partial mask(ia,ib,inbits,ibytes,ii,ic,id,xa,xb,rem) count(ia,ib,inbits,ibytes,ii,ic,id,xa,xb,all)
+block mask(ma:readbuf,mb:readbuf,mn:u64,mbytes:usize,mi:usize,mc:u64,md:u64,mx:u64,my:u64,mr:u64)
+  one:u64 = const() {"value":1}
+  up:u64 = int.shl.checked(one,mr)
+  low:u64 = int.sub.wrap(up,one)
+  jump count(ma,mb,mn,mbytes,mi,mc,md,mx,my,low)
+block count(ca:readbuf,cb:readbuf,cn:u64,cbytes:usize,ci:usize,cc:u64,cd:u64,cx:u64,cy:u64,cm:u64)
+  pairbits:u64 = bit.and(cx,cy)
+  allbits:u64 = const() {"value":255}
+  ny:u64 = bit.xor(cy,allbits)
+  left:u64 = bit.and(cx,ny)
+  vb0:u64 = bit.and(pairbits,cm)
+  vl0:u64 = bit.and(left,cm)
+  w0:u64 = call(vb0) {"function":"native_linux_hweight8_value_v1"}
+  w1:u64 = call(vl0) {"function":"native_linux_hweight8_value_v1"}
+  sc:u64 = int.add.wrap(cc,w0)
+  sd:u64 = int.add.wrap(cd,w1)
+  step:usize = const() {"value":1}
+  next:usize = int.add.wrap(ci,step)
+  jump loop(ca,cb,cn,cbytes,next,sc,sd)
+block done(dc:u64,dd:u64)
+  shift:u64 = const() {"value":32}
+  hi:u64 = int.shl.checked(dd,shift)
+  packed:u64 = bit.or(dc,hi)
+  ret(packed)
+end
+fn pair_read_word(buf:readbuf,offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(buf:readbuf,offset:usize)
+  k0:usize = const() {"value":0}
+  o0:usize = int.add.wrap(offset,k0)
+  b0:u8 = buffer.load(buf,o0)
+  v0:u64 = int.cast(b0) {"mode":"wrap"}
+  k1:usize = const() {"value":1}
+  o1:usize = int.add.wrap(offset,k1)
+  b1:u8 = buffer.load(buf,o1)
+  v1:u64 = int.cast(b1) {"mode":"wrap"}
+  sh1:u64 = const() {"value":8}
+  w1:u64 = int.shl.checked(v1,sh1)
+  a1:u64 = int.add.wrap(v0,w1)
+  k2:usize = const() {"value":2}
+  o2:usize = int.add.wrap(offset,k2)
+  b2:u8 = buffer.load(buf,o2)
+  v2:u64 = int.cast(b2) {"mode":"wrap"}
+  sh2:u64 = const() {"value":16}
+  w2:u64 = int.shl.checked(v2,sh2)
+  a2:u64 = int.add.wrap(a1,w2)
+  k3:usize = const() {"value":3}
+  o3:usize = int.add.wrap(offset,k3)
+  b3:u8 = buffer.load(buf,o3)
+  v3:u64 = int.cast(b3) {"mode":"wrap"}
+  sh3:u64 = const() {"value":24}
+  w3:u64 = int.shl.checked(v3,sh3)
+  a3:u64 = int.add.wrap(a2,w3)
+  k4:usize = const() {"value":4}
+  o4:usize = int.add.wrap(offset,k4)
+  b4:u8 = buffer.load(buf,o4)
+  v4:u64 = int.cast(b4) {"mode":"wrap"}
+  sh4:u64 = const() {"value":32}
+  w4:u64 = int.shl.checked(v4,sh4)
+  a4:u64 = int.add.wrap(a3,w4)
+  k5:usize = const() {"value":5}
+  o5:usize = int.add.wrap(offset,k5)
+  b5:u8 = buffer.load(buf,o5)
+  v5:u64 = int.cast(b5) {"mode":"wrap"}
+  sh5:u64 = const() {"value":40}
+  w5:u64 = int.shl.checked(v5,sh5)
+  a5:u64 = int.add.wrap(a4,w5)
+  k6:usize = const() {"value":6}
+  o6:usize = int.add.wrap(offset,k6)
+  b6:u8 = buffer.load(buf,o6)
+  v6:u64 = int.cast(b6) {"mode":"wrap"}
+  sh6:u64 = const() {"value":48}
+  w6:u64 = int.shl.checked(v6,sh6)
+  a6:u64 = int.add.wrap(a5,w6)
+  k7:usize = const() {"value":7}
+  o7:usize = int.add.wrap(offset,k7)
+  b7:u8 = buffer.load(buf,o7)
+  v7:u64 = int.cast(b7) {"mode":"wrap"}
+  sh7:u64 = const() {"value":56}
+  w7:u64 = int.shl.checked(v7,sh7)
+  a7:u64 = int.add.wrap(a6,w7)
+  ret(a7)
+end

@@ -1,0 +1,156 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_tick_decimal_capacity_v1)
+fn native_linux_sched_supplied_tick_decimal_capacity_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  l:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  s2:usize = const() {"value":18}
+  s4:usize = const() {"value":34}
+  outsz:usize = const() {"value":24}
+  p:bool = compare.eq(l,s2)
+  q:bool = compare.eq(l,s4)
+  a:bool = bool.or(p,q)
+  b:bool = compare.eq(ol,outsz)
+  ok:bool = bool.and(a,b)
+  branch ok check(input,output,l,p) invalid()
+block check(ci:readbuf,co:mutbuf,cl:usize,cp:bool)
+  one:usize = const() {"value":1}
+  two:usize = const() {"value":2}
+  sa:usize = int.sub.wrap(cl,two)
+  na:usize = int.sub.wrap(cl,one)
+  s:u8 = buffer.load(ci,sa)
+  n:u8 = buffer.load(ci,na)
+  space:u8 = const() {"value":32}
+  nul:u8 = const() {"value":0}
+  c:bool = compare.eq(s,space)
+  d:bool = compare.eq(n,nul)
+  clean:bool = bool.and(c,d)
+  branch clean pair(ci,co,cp) invalid()
+block pair(pi:readbuf,po:mutbuf,pp:bool)
+  z:u64 = const() {"value":0}
+  e:u64 = const() {"value":8}
+  max:u64 = const() {"value":1844674407370}
+  t0:u64 = call(pi,z) {"function":"plf_read"}
+  t1:u64 = call(pi,e) {"function":"plf_read"}
+  a0:bool = compare.le(t0,max)
+  a1:bool = compare.le(t1,max)
+  good:bool = bool.and(a0,a1)
+  branch good pairlen(pi,po,pp,t0,t1) invalid()
+block pairlen(li:readbuf,lo:mutbuf,lp:bool,l0:u64,l1:u64)
+  d0:u64 = call(l0) {"function":"digits"}
+  d1:u64 = call(l1) {"function":"digits"}
+  sum:u64 = int.add.wrap(d0,d1)
+  spaces:u64 = const() {"value":2}
+  total:u64 = int.add.wrap(sum,spaces)
+  branch lp pairdone(lo,total,d1) quad(li,lo,total)
+block pairdone(pd:mutbuf,pt:u64,pl:u64)
+  minlast:u64 = const() {"value":2}
+  jump bound(pd,pt,pl,minlast)
+block quad(qi:readbuf,qo:mutbuf,qt:u64)
+  a16:u64 = const() {"value":16}
+  a24:u64 = const() {"value":24}
+  m:u64 = const() {"value":1844674407370}
+  t2:u64 = call(qi,a16) {"function":"plf_read"}
+  t3:u64 = call(qi,a24) {"function":"plf_read"}
+  b2:bool = compare.le(t2,m)
+  b3:bool = compare.le(t3,m)
+  ok2:bool = bool.and(b2,b3)
+  branch ok2 quadlen(qo,qt,t2,t3) invalid()
+block quadlen(ql:mutbuf,qs:u64,q2:u64,q3:u64)
+  d2:u64 = call(q2) {"function":"digits"}
+  d3:u64 = call(q3) {"function":"digits"}
+  add:u64 = int.add.wrap(d2,d3)
+  sp:u64 = const() {"value":2}
+  side:u64 = int.add.wrap(add,sp)
+  qt2:u64 = int.add.wrap(qs,side)
+  signed_minlast:u64 = const() {"value":3}
+  jump bound(ql,qt2,d3,signed_minlast)
+block bound(bo:mutbuf,bt:u64,bl:u64,bm:u64)
+  need:bool = compare.lt(bl,bm)
+  branch need more(bo,bt,bl,bm) write(bo,bt,bt)
+block more(mo:mutbuf,mt:u64,ml:u64,mm:u64)
+  extra:u64 = int.sub.wrap(mm,ml)
+  exact:u64 = int.add.wrap(mt,extra)
+  jump write(mo,mt,exact)
+block write(wo:mutbuf,wt:u64,we:u64)
+  one64:u64 = const() {"value":1}
+  non:u64 = int.add.wrap(wt,one64)
+  lt:bool = compare.lt(we,non)
+  branch lt emit(wo,wt,we,non) emit(wo,wt,we,we)
+block emit(eo:mutbuf,et:u64,ee:u64,en:u64)
+  off0:u64 = const() {"value":0}
+  off8:u64 = const() {"value":8}
+  off16:u64 = const() {"value":16}
+  w0:u32 = call(eo,off0,et) {"function":"plf_write"}
+  w1:u32 = call(eo,off8,ee) {"function":"plf_write"}
+  w2:u32 = call(eo,off16,en) {"function":"plf_write"}
+  rz:u64 = const() {"value":0}
+  ret(rz)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn digits(n:u64) -> (u64) effects() entry(start)
+block start(n:u64)
+  first:u64 = const() {"value":1}
+  threshold:u64 = const() {"value":10}
+  jump loop(n,first,threshold)
+block loop(v:u64,d:u64,t:u64)
+  done:bool = compare.lt(v,t)
+  branch done result(d) next(v,d,t)
+block next(nv:u64,nd:u64,nt:u64)
+  one:u64 = const() {"value":1}
+  ten:u64 = const() {"value":10}
+  higher:u64 = int.add.wrap(nd,one)
+  threshold2:u64 = int.mul.wrap(nt,ten)
+  jump loop(nv,higher,threshold2)
+block result(rd:u64)
+  ret(rd)
+end
+fn plf_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn plf_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end

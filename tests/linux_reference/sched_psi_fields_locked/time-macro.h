@@ -1,0 +1,1 @@
+#define NSEC_PER_USEC	1000L

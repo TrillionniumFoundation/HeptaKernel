@@ -1,0 +1,79 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_bitmap_or_equal_v1)
+import native_linux_get_unaligned_le64_v1(readbuf,u64) -> (u64) effects(read,trap)
+fn native_linux_sched_supplied_bitmap_or_equal_v1(a:readbuf,b:readbuf,c:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(a:readbuf,b:readbuf,c:readbuf)
+  view_len:usize = buffer.len(a)
+  min_size:usize = const() {"value":8}
+  header_ok:bool = compare.ge(view_len,min_size)
+  branch header_ok decode(a,b,c) invalid()
+block decode(ha:readbuf,hb:readbuf,hc:readbuf)
+  offset:u64 = const() {"value":0}
+  nbits:u64 = call(ha,offset) {"function":"native_linux_get_unaligned_le64_v1"}
+  cap:u64 = const() {"value":32768}
+  ok:bool = compare.le(nbits,cap)
+  branch ok shape(ha,hb,hc,nbits) invalid()
+block shape(sa:readbuf,sb:readbuf,sc:readbuf,sn:u64)
+  seven:u64 = const() {"value":7}
+  three:u64 = const() {"value":3}
+  padded:u64 = int.add.wrap(sn,seven)
+  bytes:u64 = int.shr.checked(padded,three)
+  need:usize = int.cast(bytes) {"mode":"wrap"}
+  la:usize = buffer.len(sa)
+  lb:usize = buffer.len(sb)
+  lc:usize = buffer.len(sc)
+  prefix:usize = const() {"value":8}
+  need_a:usize = int.add.wrap(need,prefix)
+  aok:bool = compare.eq(la,need_a)
+  bok:bool = compare.eq(lb,need)
+  cok:bool = compare.eq(lc,need)
+  ab:bool = bool.and(aok,bok)
+  exact:bool = bool.and(ab,cok)
+  branch exact setup(sa,sb,sc,sn,need) invalid()
+block invalid()
+  bad:u64 = const() {"value":18446744073709551615}
+  ret(bad)
+block setup(ia:readbuf,ib:readbuf,ic:readbuf,in0:u64,il:usize)
+  zero:usize = const() {"value":0}
+  jump loop(ia,ib,ic,in0,il,zero)
+block loop(da:readbuf,db:readbuf,dc:readbuf,dn:u64,dl:usize,di:usize)
+  more:bool = compare.lt(di,dl)
+  branch more item(da,db,dc,dn,dl,di) equal()
+block item(aa:readbuf,ab0:readbuf,ac:readbuf,an:u64,al:usize,ai:usize)
+  prefix_i:usize = const() {"value":8}
+  addr_a:usize = int.add.wrap(ai,prefix_i)
+  raw_a:u8 = buffer.load(aa,addr_a)
+  raw_b:u8 = buffer.load(ab0,ai)
+  raw_c:u8 = buffer.load(ac,ai)
+  left:u64 = int.cast(raw_a) {"mode":"wrap"}
+  right:u64 = int.cast(raw_b) {"mode":"wrap"}
+  expected:u64 = int.cast(raw_c) {"mode":"wrap"}
+  ored:u64 = bit.or(left,right)
+  diff:u64 = bit.xor(ored,expected)
+  index:u64 = int.cast(ai) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  consumed:u64 = int.mul.wrap(index,eight)
+  remaining:u64 = int.sub.wrap(an,consumed)
+  partial:bool = compare.lt(remaining,eight)
+  branch partial mask(aa,ab0,ac,an,al,ai,diff,remaining) check(aa,ab0,ac,an,al,ai,diff)
+block mask(ma:readbuf,mb:readbuf,mc:readbuf,mn:u64,ml:usize,mi:usize,md:u64,mrem:u64)
+  one:u64 = const() {"value":1}
+  high:u64 = int.shl.checked(one,mrem)
+  keep:u64 = int.sub.wrap(high,one)
+  masked:u64 = bit.and(md,keep)
+  jump check(ma,mb,mc,mn,ml,mi,masked)
+block check(xa:readbuf,xb:readbuf,xc:readbuf,xn:u64,xl:usize,xi:usize,xd:u64)
+  zero_x:u64 = const() {"value":0}
+  same:bool = compare.eq(xd,zero_x)
+  branch same next(xa,xb,xc,xn,xl,xi) different()
+block next(na:readbuf,nb:readbuf,nc:readbuf,nn:u64,nl:usize,ni:usize)
+  one_n:usize = const() {"value":1}
+  step:usize = int.add.wrap(ni,one_n)
+  jump loop(na,nb,nc,nn,nl,step)
+block equal()
+  yes:u64 = const() {"value":1}
+  ret(yes)
+block different()
+  no:u64 = const() {"value":0}
+  ret(no)
+end

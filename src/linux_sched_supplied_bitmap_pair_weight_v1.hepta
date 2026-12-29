@@ -1,0 +1,67 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_bitmap_pair_weight_v1)
+import native_linux_hweight8_value_v1(u64) -> (u64) effects(trap)
+fn native_linux_sched_supplied_bitmap_pair_weight_v1(a:readbuf,b:readbuf,nbits:u64) -> (u64) effects(read,trap) entry(start)
+block start(a:readbuf,b:readbuf,nbits:u64)
+  cap:u64 = const() {"value":32768}
+  ok:bool = compare.le(nbits,cap)
+  branch ok shape(a,b,nbits) invalid()
+block shape(sa:readbuf,sb:readbuf,sn:u64)
+  seven:u64 = const() {"value":7}
+  three:u64 = const() {"value":3}
+  padded:u64 = int.add.wrap(sn,seven)
+  nbytes:u64 = int.shr.checked(padded,three)
+  bytes:usize = int.cast(nbytes) {"mode":"wrap"}
+  al:usize = buffer.len(sa)
+  bl:usize = buffer.len(sb)
+  aok:bool = compare.eq(al,bytes)
+  bok:bool = compare.eq(bl,bytes)
+  both:bool = bool.and(aok,bok)
+  branch both prepare(sa,sb,sn,bytes) invalid()
+block invalid()
+  err:u64 = const() {"value":18446744073709551615}
+  ret(err)
+block prepare(pa:readbuf,pb:readbuf,pn:u64,pbytes:usize)
+  zero:u64 = const() {"value":0}
+  iz:usize = const() {"value":0}
+  jump loop(pa,pb,pn,pbytes,iz,zero,zero)
+block loop(la:readbuf,lb:readbuf,ln:u64,lbytes:usize,li:usize,lc:u64,ld:u64)
+  more:bool = compare.lt(li,lbytes)
+  branch more item(la,lb,ln,lbytes,li,lc,ld) done(lc,ld)
+block item(ia:readbuf,ib:readbuf,inbits:u64,ibytes:usize,ii:usize,ic:u64,id:u64)
+  va:u8 = buffer.load(ia,ii)
+  vb:u8 = buffer.load(ib,ii)
+  xa:u64 = int.cast(va) {"mode":"wrap"}
+  xb:u64 = int.cast(vb) {"mode":"wrap"}
+  all:u64 = const() {"value":255}
+  eight:u64 = const() {"value":8}
+  index:u64 = int.cast(ii) {"mode":"wrap"}
+  used:u64 = int.mul.wrap(index,eight)
+  rem:u64 = int.sub.wrap(inbits,used)
+  partial:bool = compare.lt(rem,eight)
+  branch partial mask(ia,ib,inbits,ibytes,ii,ic,id,xa,xb,rem) count(ia,ib,inbits,ibytes,ii,ic,id,xa,xb,all)
+block mask(ma:readbuf,mb:readbuf,mn:u64,mbytes:usize,mi:usize,mc:u64,md:u64,mx:u64,my:u64,mr:u64)
+  one:u64 = const() {"value":1}
+  up:u64 = int.shl.checked(one,mr)
+  low:u64 = int.sub.wrap(up,one)
+  jump count(ma,mb,mn,mbytes,mi,mc,md,mx,my,low)
+block count(ca:readbuf,cb:readbuf,cn:u64,cbytes:usize,ci:usize,cc:u64,cd:u64,cx:u64,cy:u64,cm:u64)
+  pairbits:u64 = bit.and(cx,cy)
+  allbits:u64 = const() {"value":255}
+  ny:u64 = bit.xor(cy,allbits)
+  left:u64 = bit.and(cx,ny)
+  vb0:u64 = bit.and(pairbits,cm)
+  vl0:u64 = bit.and(left,cm)
+  w0:u64 = call(vb0) {"function":"native_linux_hweight8_value_v1"}
+  w1:u64 = call(vl0) {"function":"native_linux_hweight8_value_v1"}
+  sc:u64 = int.add.wrap(cc,w0)
+  sd:u64 = int.add.wrap(cd,w1)
+  step:usize = const() {"value":1}
+  next:usize = int.add.wrap(ci,step)
+  jump loop(ca,cb,cn,cbytes,next,sc,sd)
+block done(dc:u64,dd:u64)
+  shift:u64 = const() {"value":32}
+  hi:u64 = int.shl.checked(dd,shift)
+  packed:u64 = bit.or(dc,hi)
+  ret(packed)
+end

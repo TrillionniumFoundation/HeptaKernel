@@ -1,0 +1,808 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_fixp_degree_v1)
+import native_linux_div_u64_remainder_scalar_v1(u64,u32) -> (u32) effects(trap)
+import native_linux_put_unaligned_le32_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+fn native_linux_sched_supplied_fixp_degree_v1(degrees:i64,mode:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(degrees:i64,mode:u64,output:mutbuf)
+  low:i64 = const() {"value":-2147483648}
+  high:i64 = const() {"value":2147483647}
+  maxmode:u64 = const() {"value":3}
+  four:usize = const() {"value":4}
+  ol:usize = buffer.len(output)
+  a:bool = compare.ge(degrees,low)
+  b:bool = compare.le(degrees,high)
+  c:bool = compare.le(mode,maxmode)
+  d:bool = compare.eq(ol,four)
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  good:bool = bool.and(ab,cd)
+  branch good classify(degrees,mode,output) invalid()
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+block classify(ad:i64,am:u64,ao:mutbuf)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  zero_u:u64 = const() {"value":0}
+  cosbit:u64 = bit.and(am,one)
+  shortbit:u64 = bit.and(am,two)
+  cos:bool = compare.ne(cosbit,zero_u)
+  shortout:bool = compare.ne(shortbit,zero_u)
+  branch cos check_cos(ad,shortout,ao) calculate(ad,shortout,ao)
+block check_cos(cd0:i64,cs:bool,co:mutbuf)
+  max_cos:i64 = const() {"value":2147483557}
+  safe:bool = compare.le(cd0,max_cos)
+  branch safe cosine(cd0,cs,co) invalid()
+block cosine(dd:i64,ds:bool,doo:mutbuf)
+  n90:i64 = const() {"value":90}
+  shifted:i64 = int.add.wrap(dd,n90)
+  jump calculate(shifted,ds,doo)
+block calculate(ed:i64,es:bool,eo:mutbuf)
+  result:i64 = call(ed) {"function":"fixp_degree_sin"}
+  shift:i64 = const() {"value":16}
+  narrowed:i64 = int.shr.checked(result,shift)
+  taken:i64 = select(es,narrowed,result)
+  bits:u64 = int.cast(taken) {"mode":"wrap"}
+  offset:u64 = const() {"value":0}
+  status:u64 = call(eo,offset,bits) {"function":"native_linux_put_unaligned_le32_v1"}
+  ret(status)
+end
+fn fixp_degree_sin(angle:i64) -> (i64) effects(trap) entry(start)
+block start(angle:i64)
+  zero_s:i64 = const() {"value":0}
+  neg:bool = compare.lt(angle,zero_s)
+  signflip:i64 = int.sub.wrap(zero_s,angle)
+  abs:i64 = select(neg,signflip,angle)
+  magnitude:u64 = int.cast(abs) {"mode":"wrap"}
+  per:u32 = const() {"value":360}
+  mod0:u32 = call(magnitude,per) {"function":"native_linux_div_u64_remainder_scalar_v1"}
+  rem:u64 = int.cast(mod0) {"mode":"wrap"}
+  zero_r:u64 = const() {"value":0}
+  nonzero:bool = compare.ne(rem,zero_r)
+  negative_nonzero:bool = bool.and(neg,nonzero)
+  per_u:u64 = const() {"value":360}
+  reflected:u64 = int.sub.wrap(per_u,rem)
+  normalized:u64 = select(negative_nonzero,reflected,rem)
+  q180:u64 = const() {"value":180}
+  below:bool = compare.gt(normalized,q180)
+  fold0:u64 = int.sub.wrap(normalized,q180)
+  half:u64 = select(below,fold0,normalized)
+  q90:u64 = const() {"value":90}
+  mirror:bool = compare.gt(half,q90)
+  fold1:u64 = int.sub.wrap(q180,half)
+  idx:u64 = select(mirror,fold1,half)
+  raw:u64 = call(idx) {"function":"fixp_degree_table"}
+  v:i64 = int.cast(raw) {"mode":"wrap"}
+  negative:i64 = int.sub.wrap(zero_s,v)
+  sine:i64 = select(below,negative,v)
+  ret(sine)
+end
+fn fixp_degree_table(idx:u64) -> (u64) effects(trap) entry(start)
+block start(idx:u64)
+  jump group0(idx)
+block group0(gi0:u64)
+  end0:u64 = const() {"value":10}
+  hit0:bool = compare.lt(gi0,end0)
+  branch hit0 route0(gi0) group1(gi0)
+block route0(ri0:u64)
+  rv0:u64 = call(ri0) {"function":"fixp_group_0"}
+  ret(rv0)
+block group1(gi1:u64)
+  end1:u64 = const() {"value":20}
+  hit1:bool = compare.lt(gi1,end1)
+  branch hit1 route1(gi1) group2(gi1)
+block route1(ri1:u64)
+  rv1:u64 = call(ri1) {"function":"fixp_group_1"}
+  ret(rv1)
+block group2(gi2:u64)
+  end2:u64 = const() {"value":30}
+  hit2:bool = compare.lt(gi2,end2)
+  branch hit2 route2(gi2) group3(gi2)
+block route2(ri2:u64)
+  rv2:u64 = call(ri2) {"function":"fixp_group_2"}
+  ret(rv2)
+block group3(gi3:u64)
+  end3:u64 = const() {"value":40}
+  hit3:bool = compare.lt(gi3,end3)
+  branch hit3 route3(gi3) group4(gi3)
+block route3(ri3:u64)
+  rv3:u64 = call(ri3) {"function":"fixp_group_3"}
+  ret(rv3)
+block group4(gi4:u64)
+  end4:u64 = const() {"value":50}
+  hit4:bool = compare.lt(gi4,end4)
+  branch hit4 route4(gi4) group5(gi4)
+block route4(ri4:u64)
+  rv4:u64 = call(ri4) {"function":"fixp_group_4"}
+  ret(rv4)
+block group5(gi5:u64)
+  end5:u64 = const() {"value":60}
+  hit5:bool = compare.lt(gi5,end5)
+  branch hit5 route5(gi5) group6(gi5)
+block route5(ri5:u64)
+  rv5:u64 = call(ri5) {"function":"fixp_group_5"}
+  ret(rv5)
+block group6(gi6:u64)
+  end6:u64 = const() {"value":70}
+  hit6:bool = compare.lt(gi6,end6)
+  branch hit6 route6(gi6) group7(gi6)
+block route6(ri6:u64)
+  rv6:u64 = call(ri6) {"function":"fixp_group_6"}
+  ret(rv6)
+block group7(gi7:u64)
+  end7:u64 = const() {"value":80}
+  hit7:bool = compare.lt(gi7,end7)
+  branch hit7 route7(gi7) group8(gi7)
+block route7(ri7:u64)
+  rv7:u64 = call(ri7) {"function":"fixp_group_7"}
+  ret(rv7)
+block group8(gi8:u64)
+  end8:u64 = const() {"value":90}
+  hit8:bool = compare.lt(gi8,end8)
+  branch hit8 route8(gi8) group9(gi8)
+block route8(ri8:u64)
+  rv8:u64 = call(ri8) {"function":"fixp_group_8"}
+  ret(rv8)
+block group9(gi9:u64)
+  jump route9(gi9)
+block route9(ri9:u64)
+  rv9:u64 = call(ri9) {"function":"fixp_group_9"}
+  ret(rv9)
+end
+fn fixp_group_0(idx:u64) -> (u64) effects(trap) entry(start)
+block start(idx:u64)
+  jump case0(idx)
+block case0(ci0:u64)
+  key0:u64 = const() {"value":0}
+  eq0:bool = compare.eq(ci0,key0)
+  branch eq0 value0() case1(ci0)
+block value0()
+  v0:u64 = const() {"value":0}
+  ret(v0)
+block case1(ci1:u64)
+  key1:u64 = const() {"value":1}
+  eq1:bool = compare.eq(ci1,key1)
+  branch eq1 value1() case2(ci1)
+block value1()
+  v1:u64 = const() {"value":37478757}
+  ret(v1)
+block case2(ci2:u64)
+  key2:u64 = const() {"value":2}
+  eq2:bool = compare.eq(ci2,key2)
+  branch eq2 value2() case3(ci2)
+block value2()
+  v2:u64 = const() {"value":74946098}
+  ret(v2)
+block case3(ci3:u64)
+  key3:u64 = const() {"value":3}
+  eq3:bool = compare.eq(ci3,key3)
+  branch eq3 value3() case4(ci3)
+block value3()
+  v3:u64 = const() {"value":112390610}
+  ret(v3)
+block case4(ci4:u64)
+  key4:u64 = const() {"value":4}
+  eq4:bool = compare.eq(ci4,key4)
+  branch eq4 value4() case5(ci4)
+block value4()
+  v4:u64 = const() {"value":149800886}
+  ret(v4)
+block case5(ci5:u64)
+  key5:u64 = const() {"value":5}
+  eq5:bool = compare.eq(ci5,key5)
+  branch eq5 value5() case6(ci5)
+block value5()
+  v5:u64 = const() {"value":187165532}
+  ret(v5)
+block case6(ci6:u64)
+  key6:u64 = const() {"value":6}
+  eq6:bool = compare.eq(ci6,key6)
+  branch eq6 value6() case7(ci6)
+block value6()
+  v6:u64 = const() {"value":224473165}
+  ret(v6)
+block case7(ci7:u64)
+  key7:u64 = const() {"value":7}
+  eq7:bool = compare.eq(ci7,key7)
+  branch eq7 value7() case8(ci7)
+block value7()
+  v7:u64 = const() {"value":261712422}
+  ret(v7)
+block case8(ci8:u64)
+  key8:u64 = const() {"value":8}
+  eq8:bool = compare.eq(ci8,key8)
+  branch eq8 value8() case9(ci8)
+block value8()
+  v8:u64 = const() {"value":298871958}
+  ret(v8)
+block case9(ci9:u64)
+  jump value9()
+block value9()
+  v9:u64 = const() {"value":335940455}
+  ret(v9)
+end
+fn fixp_group_1(idx:u64) -> (u64) effects(trap) entry(start)
+block start(idx:u64)
+  jump case10(idx)
+block case10(ci10:u64)
+  key10:u64 = const() {"value":10}
+  eq10:bool = compare.eq(ci10,key10)
+  branch eq10 value10() case11(ci10)
+block value10()
+  v10:u64 = const() {"value":372906621}
+  ret(v10)
+block case11(ci11:u64)
+  key11:u64 = const() {"value":11}
+  eq11:bool = compare.eq(ci11,key11)
+  branch eq11 value11() case12(ci11)
+block value11()
+  v11:u64 = const() {"value":409759197}
+  ret(v11)
+block case12(ci12:u64)
+  key12:u64 = const() {"value":12}
+  eq12:bool = compare.eq(ci12,key12)
+  branch eq12 value12() case13(ci12)
+block value12()
+  v12:u64 = const() {"value":446486956}
+  ret(v12)
+block case13(ci13:u64)
+  key13:u64 = const() {"value":13}
+  eq13:bool = compare.eq(ci13,key13)
+  branch eq13 value13() case14(ci13)
+block value13()
+  v13:u64 = const() {"value":483078710}
+  ret(v13)
+block case14(ci14:u64)
+  key14:u64 = const() {"value":14}
+  eq14:bool = compare.eq(ci14,key14)
+  branch eq14 value14() case15(ci14)
+block value14()
+  v14:u64 = const() {"value":519523314}
+  ret(v14)
+block case15(ci15:u64)
+  key15:u64 = const() {"value":15}
+  eq15:bool = compare.eq(ci15,key15)
+  branch eq15 value15() case16(ci15)
+block value15()
+  v15:u64 = const() {"value":555809666}
+  ret(v15)
+block case16(ci16:u64)
+  key16:u64 = const() {"value":16}
+  eq16:bool = compare.eq(ci16,key16)
+  branch eq16 value16() case17(ci16)
+block value16()
+  v16:u64 = const() {"value":591926714}
+  ret(v16)
+block case17(ci17:u64)
+  key17:u64 = const() {"value":17}
+  eq17:bool = compare.eq(ci17,key17)
+  branch eq17 value17() case18(ci17)
+block value17()
+  v17:u64 = const() {"value":627863454}
+  ret(v17)
+block case18(ci18:u64)
+  key18:u64 = const() {"value":18}
+  eq18:bool = compare.eq(ci18,key18)
+  branch eq18 value18() case19(ci18)
+block value18()
+  v18:u64 = const() {"value":663608942}
+  ret(v18)
+block case19(ci19:u64)
+  jump value19()
+block value19()
+  v19:u64 = const() {"value":699152287}
+  ret(v19)
+end
+fn fixp_group_2(idx:u64) -> (u64) effects(trap) entry(start)
+block start(idx:u64)
+  jump case20(idx)
+block case20(ci20:u64)
+  key20:u64 = const() {"value":20}
+  eq20:bool = compare.eq(ci20,key20)
+  branch eq20 value20() case21(ci20)
+block value20()
+  v20:u64 = const() {"value":734482664}
+  ret(v20)
+block case21(ci21:u64)
+  key21:u64 = const() {"value":21}
+  eq21:bool = compare.eq(ci21,key21)
+  branch eq21 value21() case22(ci21)
+block value21()
+  v21:u64 = const() {"value":769589311}
+  ret(v21)
+block case22(ci22:u64)
+  key22:u64 = const() {"value":22}
+  eq22:bool = compare.eq(ci22,key22)
+  branch eq22 value22() case23(ci22)
+block value22()
+  v22:u64 = const() {"value":804461533}
+  ret(v22)
+block case23(ci23:u64)
+  key23:u64 = const() {"value":23}
+  eq23:bool = compare.eq(ci23,key23)
+  branch eq23 value23() case24(ci23)
+block value23()
+  v23:u64 = const() {"value":839088708}
+  ret(v23)
+block case24(ci24:u64)
+  key24:u64 = const() {"value":24}
+  eq24:bool = compare.eq(ci24,key24)
+  branch eq24 value24() case25(ci24)
+block value24()
+  v24:u64 = const() {"value":873460289}
+  ret(v24)
+block case25(ci25:u64)
+  key25:u64 = const() {"value":25}
+  eq25:bool = compare.eq(ci25,key25)
+  branch eq25 value25() case26(ci25)
+block value25()
+  v25:u64 = const() {"value":907565806}
+  ret(v25)
+block case26(ci26:u64)
+  key26:u64 = const() {"value":26}
+  eq26:bool = compare.eq(ci26,key26)
+  branch eq26 value26() case27(ci26)
+block value26()
+  v26:u64 = const() {"value":941394869}
+  ret(v26)
+block case27(ci27:u64)
+  key27:u64 = const() {"value":27}
+  eq27:bool = compare.eq(ci27,key27)
+  branch eq27 value27() case28(ci27)
+block value27()
+  v27:u64 = const() {"value":974937174}
+  ret(v27)
+block case28(ci28:u64)
+  key28:u64 = const() {"value":28}
+  eq28:bool = compare.eq(ci28,key28)
+  branch eq28 value28() case29(ci28)
+block value28()
+  v28:u64 = const() {"value":1008182503}
+  ret(v28)
+block case29(ci29:u64)
+  jump value29()
+block value29()
+  v29:u64 = const() {"value":1041120731}
+  ret(v29)
+end
+fn fixp_group_3(idx:u64) -> (u64) effects(trap) entry(start)
+block start(idx:u64)
+  jump case30(idx)
+block case30(ci30:u64)
+  key30:u64 = const() {"value":30}
+  eq30:bool = compare.eq(ci30,key30)
+  branch eq30 value30() case31(ci30)
+block value30()
+  v30:u64 = const() {"value":1073741823}
+  ret(v30)
+block case31(ci31:u64)
+  key31:u64 = const() {"value":31}
+  eq31:bool = compare.eq(ci31,key31)
+  branch eq31 value31() case32(ci31)
+block value31()
+  v31:u64 = const() {"value":1106035843}
+  ret(v31)
+block case32(ci32:u64)
+  key32:u64 = const() {"value":32}
+  eq32:bool = compare.eq(ci32,key32)
+  branch eq32 value32() case33(ci32)
+block value32()
+  v32:u64 = const() {"value":1137992954}
+  ret(v32)
+block case33(ci33:u64)
+  key33:u64 = const() {"value":33}
+  eq33:bool = compare.eq(ci33,key33)
+  branch eq33 value33() case34(ci33)
+block value33()
+  v33:u64 = const() {"value":1169603421}
+  ret(v33)
+block case34(ci34:u64)
+  key34:u64 = const() {"value":34}
+  eq34:bool = compare.eq(ci34,key34)
+  branch eq34 value34() case35(ci34)
+block value34()
+  v34:u64 = const() {"value":1200857615}
+  ret(v34)
+block case35(ci35:u64)
+  key35:u64 = const() {"value":35}
+  eq35:bool = compare.eq(ci35,key35)
+  branch eq35 value35() case36(ci35)
+block value35()
+  v35:u64 = const() {"value":1231746017}
+  ret(v35)
+block case36(ci36:u64)
+  key36:u64 = const() {"value":36}
+  eq36:bool = compare.eq(ci36,key36)
+  branch eq36 value36() case37(ci36)
+block value36()
+  v36:u64 = const() {"value":1262259217}
+  ret(v36)
+block case37(ci37:u64)
+  key37:u64 = const() {"value":37}
+  eq37:bool = compare.eq(ci37,key37)
+  branch eq37 value37() case38(ci37)
+block value37()
+  v37:u64 = const() {"value":1292387920}
+  ret(v37)
+block case38(ci38:u64)
+  key38:u64 = const() {"value":38}
+  eq38:bool = compare.eq(ci38,key38)
+  branch eq38 value38() case39(ci38)
+block value38()
+  v38:u64 = const() {"value":1322122950}
+  ret(v38)
+block case39(ci39:u64)
+  jump value39()
+block value39()
+  v39:u64 = const() {"value":1351455248}
+  ret(v39)
+end
+fn fixp_group_4(idx:u64) -> (u64) effects(trap) entry(start)
+block start(idx:u64)
+  jump case40(idx)
+block case40(ci40:u64)
+  key40:u64 = const() {"value":40}
+  eq40:bool = compare.eq(ci40,key40)
+  branch eq40 value40() case41(ci40)
+block value40()
+  v40:u64 = const() {"value":1380375880}
+  ret(v40)
+block case41(ci41:u64)
+  key41:u64 = const() {"value":41}
+  eq41:bool = compare.eq(ci41,key41)
+  branch eq41 value41() case42(ci41)
+block value41()
+  v41:u64 = const() {"value":1408876036}
+  ret(v41)
+block case42(ci42:u64)
+  key42:u64 = const() {"value":42}
+  eq42:bool = compare.eq(ci42,key42)
+  branch eq42 value42() case43(ci42)
+block value42()
+  v42:u64 = const() {"value":1436947034}
+  ret(v42)
+block case43(ci43:u64)
+  key43:u64 = const() {"value":43}
+  eq43:bool = compare.eq(ci43,key43)
+  branch eq43 value43() case44(ci43)
+block value43()
+  v43:u64 = const() {"value":1464580325}
+  ret(v43)
+block case44(ci44:u64)
+  key44:u64 = const() {"value":44}
+  eq44:bool = compare.eq(ci44,key44)
+  branch eq44 value44() case45(ci44)
+block value44()
+  v44:u64 = const() {"value":1491767490}
+  ret(v44)
+block case45(ci45:u64)
+  key45:u64 = const() {"value":45}
+  eq45:bool = compare.eq(ci45,key45)
+  branch eq45 value45() case46(ci45)
+block value45()
+  v45:u64 = const() {"value":1518500249}
+  ret(v45)
+block case46(ci46:u64)
+  key46:u64 = const() {"value":46}
+  eq46:bool = compare.eq(ci46,key46)
+  branch eq46 value46() case47(ci46)
+block value46()
+  v46:u64 = const() {"value":1544770457}
+  ret(v46)
+block case47(ci47:u64)
+  key47:u64 = const() {"value":47}
+  eq47:bool = compare.eq(ci47,key47)
+  branch eq47 value47() case48(ci47)
+block value47()
+  v47:u64 = const() {"value":1570570114}
+  ret(v47)
+block case48(ci48:u64)
+  key48:u64 = const() {"value":48}
+  eq48:bool = compare.eq(ci48,key48)
+  branch eq48 value48() case49(ci48)
+block value48()
+  v48:u64 = const() {"value":1595891360}
+  ret(v48)
+block case49(ci49:u64)
+  jump value49()
+block value49()
+  v49:u64 = const() {"value":1620726481}
+  ret(v49)
+end
+fn fixp_group_5(idx:u64) -> (u64) effects(trap) entry(start)
+block start(idx:u64)
+  jump case50(idx)
+block case50(ci50:u64)
+  key50:u64 = const() {"value":50}
+  eq50:bool = compare.eq(ci50,key50)
+  branch eq50 value50() case51(ci50)
+block value50()
+  v50:u64 = const() {"value":1645067914}
+  ret(v50)
+block case51(ci51:u64)
+  key51:u64 = const() {"value":51}
+  eq51:bool = compare.eq(ci51,key51)
+  branch eq51 value51() case52(ci51)
+block value51()
+  v51:u64 = const() {"value":1668908243}
+  ret(v51)
+block case52(ci52:u64)
+  key52:u64 = const() {"value":52}
+  eq52:bool = compare.eq(ci52,key52)
+  branch eq52 value52() case53(ci52)
+block value52()
+  v52:u64 = const() {"value":1692240207}
+  ret(v52)
+block case53(ci53:u64)
+  key53:u64 = const() {"value":53}
+  eq53:bool = compare.eq(ci53,key53)
+  branch eq53 value53() case54(ci53)
+block value53()
+  v53:u64 = const() {"value":1715056697}
+  ret(v53)
+block case54(ci54:u64)
+  key54:u64 = const() {"value":54}
+  eq54:bool = compare.eq(ci54,key54)
+  branch eq54 value54() case55(ci54)
+block value54()
+  v54:u64 = const() {"value":1737350765}
+  ret(v54)
+block case55(ci55:u64)
+  key55:u64 = const() {"value":55}
+  eq55:bool = compare.eq(ci55,key55)
+  branch eq55 value55() case56(ci55)
+block value55()
+  v55:u64 = const() {"value":1759115619}
+  ret(v55)
+block case56(ci56:u64)
+  key56:u64 = const() {"value":56}
+  eq56:bool = compare.eq(ci56,key56)
+  branch eq56 value56() case57(ci56)
+block value56()
+  v56:u64 = const() {"value":1780344629}
+  ret(v56)
+block case57(ci57:u64)
+  key57:u64 = const() {"value":57}
+  eq57:bool = compare.eq(ci57,key57)
+  branch eq57 value57() case58(ci57)
+block value57()
+  v57:u64 = const() {"value":1801031329}
+  ret(v57)
+block case58(ci58:u64)
+  key58:u64 = const() {"value":58}
+  eq58:bool = compare.eq(ci58,key58)
+  branch eq58 value58() case59(ci58)
+block value58()
+  v58:u64 = const() {"value":1821169418}
+  ret(v58)
+block case59(ci59:u64)
+  jump value59()
+block value59()
+  v59:u64 = const() {"value":1840752761}
+  ret(v59)
+end
+fn fixp_group_6(idx:u64) -> (u64) effects(trap) entry(start)
+block start(idx:u64)
+  jump case60(idx)
+block case60(ci60:u64)
+  key60:u64 = const() {"value":60}
+  eq60:bool = compare.eq(ci60,key60)
+  branch eq60 value60() case61(ci60)
+block value60()
+  v60:u64 = const() {"value":1859775392}
+  ret(v60)
+block case61(ci61:u64)
+  key61:u64 = const() {"value":61}
+  eq61:bool = compare.eq(ci61,key61)
+  branch eq61 value61() case62(ci61)
+block value61()
+  v61:u64 = const() {"value":1878231518}
+  ret(v61)
+block case62(ci62:u64)
+  key62:u64 = const() {"value":62}
+  eq62:bool = compare.eq(ci62,key62)
+  branch eq62 value62() case63(ci62)
+block value62()
+  v62:u64 = const() {"value":1896115516}
+  ret(v62)
+block case63(ci63:u64)
+  key63:u64 = const() {"value":63}
+  eq63:bool = compare.eq(ci63,key63)
+  branch eq63 value63() case64(ci63)
+block value63()
+  v63:u64 = const() {"value":1913421940}
+  ret(v63)
+block case64(ci64:u64)
+  key64:u64 = const() {"value":64}
+  eq64:bool = compare.eq(ci64,key64)
+  branch eq64 value64() case65(ci64)
+block value64()
+  v64:u64 = const() {"value":1930145516}
+  ret(v64)
+block case65(ci65:u64)
+  key65:u64 = const() {"value":65}
+  eq65:bool = compare.eq(ci65,key65)
+  branch eq65 value65() case66(ci65)
+block value65()
+  v65:u64 = const() {"value":1946281151}
+  ret(v65)
+block case66(ci66:u64)
+  key66:u64 = const() {"value":66}
+  eq66:bool = compare.eq(ci66,key66)
+  branch eq66 value66() case67(ci66)
+block value66()
+  v66:u64 = const() {"value":1961823931}
+  ret(v66)
+block case67(ci67:u64)
+  key67:u64 = const() {"value":67}
+  eq67:bool = compare.eq(ci67,key67)
+  branch eq67 value67() case68(ci67)
+block value67()
+  v67:u64 = const() {"value":1976769119}
+  ret(v67)
+block case68(ci68:u64)
+  key68:u64 = const() {"value":68}
+  eq68:bool = compare.eq(ci68,key68)
+  branch eq68 value68() case69(ci68)
+block value68()
+  v68:u64 = const() {"value":1991112165}
+  ret(v68)
+block case69(ci69:u64)
+  jump value69()
+block value69()
+  v69:u64 = const() {"value":2004848699}
+  ret(v69)
+end
+fn fixp_group_7(idx:u64) -> (u64) effects(trap) entry(start)
+block start(idx:u64)
+  jump case70(idx)
+block case70(ci70:u64)
+  key70:u64 = const() {"value":70}
+  eq70:bool = compare.eq(ci70,key70)
+  branch eq70 value70() case71(ci70)
+block value70()
+  v70:u64 = const() {"value":2017974536}
+  ret(v70)
+block case71(ci71:u64)
+  key71:u64 = const() {"value":71}
+  eq71:bool = compare.eq(ci71,key71)
+  branch eq71 value71() case72(ci71)
+block value71()
+  v71:u64 = const() {"value":2030485679}
+  ret(v71)
+block case72(ci72:u64)
+  key72:u64 = const() {"value":72}
+  eq72:bool = compare.eq(ci72,key72)
+  branch eq72 value72() case73(ci72)
+block value72()
+  v72:u64 = const() {"value":2042378316}
+  ret(v72)
+block case73(ci73:u64)
+  key73:u64 = const() {"value":73}
+  eq73:bool = compare.eq(ci73,key73)
+  branch eq73 value73() case74(ci73)
+block value73()
+  v73:u64 = const() {"value":2053648824}
+  ret(v73)
+block case74(ci74:u64)
+  key74:u64 = const() {"value":74}
+  eq74:bool = compare.eq(ci74,key74)
+  branch eq74 value74() case75(ci74)
+block value74()
+  v74:u64 = const() {"value":2064293772}
+  ret(v74)
+block case75(ci75:u64)
+  key75:u64 = const() {"value":75}
+  eq75:bool = compare.eq(ci75,key75)
+  branch eq75 value75() case76(ci75)
+block value75()
+  v75:u64 = const() {"value":2074309916}
+  ret(v75)
+block case76(ci76:u64)
+  key76:u64 = const() {"value":76}
+  eq76:bool = compare.eq(ci76,key76)
+  branch eq76 value76() case77(ci76)
+block value76()
+  v76:u64 = const() {"value":2083694204}
+  ret(v76)
+block case77(ci77:u64)
+  key77:u64 = const() {"value":77}
+  eq77:bool = compare.eq(ci77,key77)
+  branch eq77 value77() case78(ci77)
+block value77()
+  v77:u64 = const() {"value":2092443780}
+  ret(v77)
+block case78(ci78:u64)
+  key78:u64 = const() {"value":78}
+  eq78:bool = compare.eq(ci78,key78)
+  branch eq78 value78() case79(ci78)
+block value78()
+  v78:u64 = const() {"value":2100555976}
+  ret(v78)
+block case79(ci79:u64)
+  jump value79()
+block value79()
+  v79:u64 = const() {"value":2108028323}
+  ret(v79)
+end
+fn fixp_group_8(idx:u64) -> (u64) effects(trap) entry(start)
+block start(idx:u64)
+  jump case80(idx)
+block case80(ci80:u64)
+  key80:u64 = const() {"value":80}
+  eq80:bool = compare.eq(ci80,key80)
+  branch eq80 value80() case81(ci80)
+block value80()
+  v80:u64 = const() {"value":2114858545}
+  ret(v80)
+block case81(ci81:u64)
+  key81:u64 = const() {"value":81}
+  eq81:bool = compare.eq(ci81,key81)
+  branch eq81 value81() case82(ci81)
+block value81()
+  v81:u64 = const() {"value":2121044559}
+  ret(v81)
+block case82(ci82:u64)
+  key82:u64 = const() {"value":82}
+  eq82:bool = compare.eq(ci82,key82)
+  branch eq82 value82() case83(ci82)
+block value82()
+  v82:u64 = const() {"value":2126584483}
+  ret(v82)
+block case83(ci83:u64)
+  key83:u64 = const() {"value":83}
+  eq83:bool = compare.eq(ci83,key83)
+  branch eq83 value83() case84(ci83)
+block value83()
+  v83:u64 = const() {"value":2131476629}
+  ret(v83)
+block case84(ci84:u64)
+  key84:u64 = const() {"value":84}
+  eq84:bool = compare.eq(ci84,key84)
+  branch eq84 value84() case85(ci84)
+block value84()
+  v84:u64 = const() {"value":2135719506}
+  ret(v84)
+block case85(ci85:u64)
+  key85:u64 = const() {"value":85}
+  eq85:bool = compare.eq(ci85,key85)
+  branch eq85 value85() case86(ci85)
+block value85()
+  v85:u64 = const() {"value":2139311823}
+  ret(v85)
+block case86(ci86:u64)
+  key86:u64 = const() {"value":86}
+  eq86:bool = compare.eq(ci86,key86)
+  branch eq86 value86() case87(ci86)
+block value86()
+  v86:u64 = const() {"value":2142252484}
+  ret(v86)
+block case87(ci87:u64)
+  key87:u64 = const() {"value":87}
+  eq87:bool = compare.eq(ci87,key87)
+  branch eq87 value87() case88(ci87)
+block value87()
+  v87:u64 = const() {"value":2144540595}
+  ret(v87)
+block case88(ci88:u64)
+  key88:u64 = const() {"value":88}
+  eq88:bool = compare.eq(ci88,key88)
+  branch eq88 value88() case89(ci88)
+block value88()
+  v88:u64 = const() {"value":2146175457}
+  ret(v88)
+block case89(ci89:u64)
+  jump value89()
+block value89()
+  v89:u64 = const() {"value":2147156574}
+  ret(v89)
+end
+fn fixp_group_9(idx:u64) -> (u64) effects(trap) entry(start)
+block start(idx:u64)
+  jump case90(idx)
+block case90(ci90:u64)
+  jump value90()
+block value90()
+  v90:u64 = const() {"value":2147483647}
+  ret(v90)
+end

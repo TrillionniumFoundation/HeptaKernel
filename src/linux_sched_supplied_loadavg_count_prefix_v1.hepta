@@ -1,0 +1,97 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_loadavg_count_prefix_v1)
+import native_linux_sched_loadavg_decimal_values_v2(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_linux_seq_put_decimal_ull_v1(mutbuf,readbuf,u64,u64) -> (u64) effects(read,write,trap)
+import native_linux_seq_put_decimal_ll_v1(mutbuf,readbuf,u64,u64) -> (u64) effects(read,write,trap)
+fn native_linux_sched_supplied_loadavg_count_prefix_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":60}
+  so:usize = const() {"value":95}
+  a:bool = compare.eq(il,si)
+  b:bool = compare.eq(ol,so)
+  ok:bool = bool.and(a,b)
+  branch ok check(input,output) invalid()
+block check(ci:readbuf,co:mutbuf)
+  p56:usize = const() {"value":56}
+  p57:usize = const() {"value":57}
+  p58:usize = const() {"value":58}
+  p59:usize = const() {"value":59}
+  s:u8 = buffer.load(ci,p56)
+  z1:u8 = buffer.load(ci,p57)
+  slash:u8 = buffer.load(ci,p58)
+  z2:u8 = buffer.load(ci,p59)
+  c32:u8 = const() {"value":32}
+  c47:u8 = const() {"value":47}
+  zero:u8 = const() {"value":0}
+  e0:bool = compare.eq(s,c32)
+  e1:bool = compare.eq(z1,zero)
+  e2:bool = compare.eq(slash,c47)
+  e3:bool = compare.eq(z2,zero)
+  e01:bool = bool.and(e0,e1)
+  e23:bool = bool.and(e2,e3)
+  good:bool = bool.and(e01,e23)
+  branch good prefix(ci,co) invalid()
+block prefix(pi:readbuf,po:mutbuf)
+  start_at:usize = const() {"value":0}
+  inn:usize = const() {"value":48}
+  outn:usize = const() {"value":72}
+  inview:readbuf = borrow.read_range(pi,start_at,inn)
+  outview:mutbuf = borrow.mut_range(po,start_at,outn)
+  rc:u64 = call(inview,outview) {"function":"native_linux_sched_loadavg_decimal_values_v2"}
+  _ = loan.end(outview)
+  _ = loan.end(inview)
+  maxlen:u64 = const() {"value":71}
+  success:bool = compare.le(rc,maxlen)
+  branch success suffix(pi,po,rc) invalid()
+block suffix(ti:readbuf,to:mutbuf,count:u64)
+  offset:u64 = const() {"value":48}
+  word:u64 = call(ti,offset) {"function":"plf_read"}
+  mask:u64 = const() {"value":4294967295}
+  first:u64 = bit.and(word,mask)
+  shift:u64 = const() {"value":32}
+  raw_signed:u64 = int.shr.checked(word,shift)
+  sign_bit:u64 = const() {"value":2147483648}
+  negative:bool = compare.ge(raw_signed,sign_bit)
+  upper:u64 = const() {"value":18446744069414584320}
+  extended:u64 = bit.or(raw_signed,upper)
+  second:u64 = select(negative,extended,raw_signed)
+  at1:usize = const() {"value":56}
+  size:usize = const() {"value":2}
+  delim1:readbuf = borrow.read_range(ti,at1,size)
+  n1:u64 = call(to,delim1,first,count) {"function":"native_linux_seq_put_decimal_ull_v1"}
+  _ = loan.end(delim1)
+  at2:usize = const() {"value":58}
+  delim2:readbuf = borrow.read_range(ti,at2,size)
+  n2:u64 = call(to,delim2,second,n1) {"function":"native_linux_seq_put_decimal_ll_v1"}
+  _ = loan.end(delim2)
+  ret(n2)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn plf_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end

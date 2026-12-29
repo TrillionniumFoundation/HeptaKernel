@@ -1,0 +1,11 @@
+# Exact ordinary supplied integer table reciprocal bounds
+
+The original 40 pinned nice/priority numerical table pairs (w,m) are treated as data only, with no actual scheduling or policy. Put Q=2^32. Exact integer enumeration of the original table shows strictly descending positive w and ascending m, with residual E=w*m-Q always satisfying |E|<w and |E|<=40. Therefore m is either floor(Q/w) or ceil(Q/w) (exact when the quotient is integral); the relative reciprocal error |m/(Q/w)-1|=|E|/Q is at most 40/2^32. Thirteen entries are above the exact reciprocal, twenty-six below, one exact. Four entries (nice 13,14,16,17) are not even nearest-integer reciprocal approximations; they remain the unchanged original table data.
+
+For an independently supplied unsigned x, the ordinary shifted product y=floor(x*m/Q) approximates unbounded exact integer quotient z=floor(x/w). This is not a scheduler delta formula. The signed real difference before flooring is xE/(wQ), so the sign of y-z follows the sign of E (allowing equality), and
+`|y-z| <= ceil(x|E|/(wQ))`.
+For x<=Q the right hand side is at most one because |E|<w. The original product uses at most a u64 by u32 multiplication, and the shifted result fits u64; no numeric wrap is required. The bound is for the original pinned coefficients, not for arbitrary reciprocal tables.
+
+The three original lookup modes are exercised on all forty entries (120 separate original C/native lookup comparisons). Then 5,520 actual original pinned mul_u64_u32_shr C comparisons, dual-cold native shifted product calls, and independent exact integer bound checks cover each supplied table pair across boundaries, small x, u64 extremes and seeded values. For the small-x finite sample, 219 rows show a one-unit floor difference. Exact #442 shift and wide-product source/receipt/source-lock Git blobs were remotely read back at db64eed5be27f1546cae8b21a5f7f996fd8ba4c4 and both object pins reproduce; no duplicate math source is introduced. The original nice-table provider is unchanged. These are purely ordinary supplied numerical operations and not an actual scheduler action, CPU use, permission/state judgment or control change.
+
+Replay: `tests/test_linux_sched_nice_reciprocal_bound_v1_native.py --compiler <pin> --build <empty-dir> --nice-original <pin> --pelt-original <pin> --math-provider-root <exact-#442-checkout>`.

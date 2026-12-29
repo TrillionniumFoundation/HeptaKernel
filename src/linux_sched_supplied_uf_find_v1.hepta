@@ -1,0 +1,128 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_uf_find_v1)
+import native_linux_get_unaligned_le16_v1(readbuf,u64) -> (u64) effects(read,trap)
+import native_linux_put_unaligned_le16_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+fn native_linux_sched_supplied_uf_find_v1(parents:readbuf,start_index:u64,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(parents:readbuf,start_index:u64,output:mutbuf)
+  il0:usize = buffer.len(parents)
+  ol0:usize = buffer.len(output)
+  il:u64 = int.cast(il0) {"mode":"wrap"}
+  ol:u64 = int.cast(ol0) {"mode":"wrap"}
+  two:u64 = const() {"value":2}
+  one:u64 = const() {"value":1}
+  cap:u64 = const() {"value":128}
+  low:bool = compare.ge(il,two)
+  high:bool = compare.le(il,cap)
+  parity:u64 = bit.and(il,one)
+  zero:u64 = const() {"value":0}
+  even:bool = compare.eq(parity,zero)
+  n:u64 = int.shr.checked(il,one)
+  start_ok:bool = compare.lt(start_index,n)
+  needed:u64 = int.add.wrap(il,two)
+  out_ok:bool = compare.eq(ol,needed)
+  range_ok:bool = bool.and(low,high)
+  p_ok:bool = bool.and(even,start_ok)
+  common:bool = bool.and(range_ok,p_ok)
+  ok:bool = bool.and(common,out_ok)
+  branch ok validate(parents,start_index,output,n) invalid()
+block invalid()
+  bad:u64 = const() {"value":18446744073709551594}
+  ret(bad)
+block validate(vp:readbuf,vs:u64,vo:mutbuf,vn:u64)
+  valid:bool = call(vp,vn) {"function":"uf_validate_forest"}
+  branch valid execute(vp,vs,vo,vn) invalid()
+block execute(ep:readbuf,es:u64,eo:mutbuf,en:u64)
+  copy:u64 = call(ep,eo,en) {"function":"uf_copy_parents"}
+  result:u64 = call(ep,eo,es) {"function":"uf_split_path"}
+  ret(result)
+end
+fn uf_parent(parents:readbuf,index:u64) -> (u64) effects(read,trap) entry(start)
+block start(parents:readbuf,index:u64)
+  two:u64 = const() {"value":2}
+  offset:u64 = int.mul.wrap(index,two)
+  p:u64 = call(parents,offset) {"function":"native_linux_get_unaligned_le16_v1"}
+  ret(p)
+end
+fn uf_store_parent(output:mutbuf,index:u64,parent:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,index:u64,parent:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  payload:u64 = int.add.wrap(index,one)
+  offset:u64 = int.mul.wrap(payload,two)
+  result:u64 = call(output,offset,parent) {"function":"native_linux_put_unaligned_le16_v1"}
+  ret(result)
+end
+fn uf_validate_walk(parents:readbuf,n:u64,index:u64) -> (bool) effects(read,trap) entry(start)
+block start(parents:readbuf,n:u64,index:u64)
+  jump loop(parents,n,index,n)
+block loop(lp:readbuf,ln:u64,li:u64,steps:u64)
+  parent:u64 = call(lp,li) {"function":"uf_parent"}
+  in_range:bool = compare.lt(parent,ln)
+  branch in_range check(lp,ln,li,steps,parent) bad()
+block check(cp:readbuf,cn:u64,ci:u64,cs:u64,pa:u64)
+  root:bool = compare.eq(ci,pa)
+  branch root good() descend(cp,cn,cs,pa)
+block descend(dp:readbuf,dn:u64,ds:u64,dpa:u64)
+  one:u64 = const() {"value":1}
+  more:bool = compare.gt(ds,one)
+  rem:u64 = int.sub.wrap(ds,one)
+  branch more loop(dp,dn,dpa,rem) bad()
+block bad()
+  no:bool = const() {"value":false}
+  ret(no)
+block good()
+  yes:bool = const() {"value":true}
+  ret(yes)
+end
+fn uf_validate_forest(parents:readbuf,n:u64) -> (bool) effects(read,trap) entry(start)
+block start(parents:readbuf,n:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(parents,n,zero)
+block loop(lp:readbuf,ln:u64,li:u64)
+  more:bool = compare.lt(li,ln)
+  branch more node(lp,ln,li) good()
+block node(np:readbuf,nn:u64,ni:u64)
+  valid:bool = call(np,nn,ni) {"function":"uf_validate_walk"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ni,one)
+  branch valid loop(np,nn,next) bad()
+block bad()
+  no:bool = const() {"value":false}
+  ret(no)
+block good()
+  yes:bool = const() {"value":true}
+  ret(yes)
+end
+fn uf_copy_parents(parents:readbuf,output:mutbuf,n:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(parents:readbuf,output:mutbuf,n:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(parents,output,n,zero)
+block loop(lp:readbuf,lo:mutbuf,ln:u64,li:u64)
+  more:bool = compare.lt(li,ln)
+  branch more item(lp,lo,ln,li) done()
+block item(ip:readbuf,io:mutbuf,in0:u64,ii:u64)
+  parent:u64 = call(ip,ii) {"function":"uf_parent"}
+  status:u64 = call(io,ii,parent) {"function":"uf_store_parent"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ii,one)
+  jump loop(ip,io,in0,next)
+block done()
+  zero_d:u64 = const() {"value":0}
+  ret(zero_d)
+end
+fn uf_split_path(parents:readbuf,output:mutbuf,index:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(parents:readbuf,output:mutbuf,index:u64)
+  jump loop(parents,output,index)
+block loop(lp:readbuf,lo:mutbuf,li:u64)
+  parent:u64 = call(lp,li) {"function":"uf_parent"}
+  same:bool = compare.eq(li,parent)
+  branch same root(lo,li) split(lp,lo,li,parent)
+block split(sp:readbuf,so:mutbuf,si:u64,sparent:u64)
+  grand:u64 = call(sp,sparent) {"function":"uf_parent"}
+  status:u64 = call(so,si,grand) {"function":"uf_store_parent"}
+  jump loop(sp,so,sparent)
+block root(ro:mutbuf,ri:u64)
+  zero:u64 = const() {"value":0}
+  status_r:u64 = call(ro,zero,ri) {"function":"native_linux_put_unaligned_le16_v1"}
+  ret(status_r)
+end

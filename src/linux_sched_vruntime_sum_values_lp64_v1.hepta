@@ -1,0 +1,141 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_vruntime_sum_values_lp64_v1)
+fn native_linux_sched_vruntime_sum_values_lp64_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":56}
+  so:usize = const() {"value":48}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  ok:bool = bool.and(iok,ook)
+  branch ok decode(input,output) invalid()
+block decode(di:readbuf,do:mutbuf)
+  p0:u64 = const() {"value":0}
+  p8:u64 = const() {"value":8}
+  p16:u64 = const() {"value":16}
+  p24:u64 = const() {"value":24}
+  p32:u64 = const() {"value":32}
+  p40:u64 = const() {"value":40}
+  p48:u64 = const() {"value":48}
+  mode:u64 = call(di,p0) {"function":"delta_read"}
+  sum:u64 = call(di,p8) {"function":"delta_read"}
+  weight:u64 = call(di,p16) {"function":"delta_read"}
+  zero:u64 = call(di,p24) {"function":"delta_read"}
+  vr:u64 = call(di,p32) {"function":"delta_read"}
+  raw:u64 = call(di,p40) {"function":"delta_read"}
+  shift:u64 = call(di,p48) {"function":"delta_read"}
+  one:u64 = const() {"value":1}
+  max_shift:u64 = const() {"value":10}
+  mode_ok:bool = compare.le(mode,one)
+  shift_ok:bool = compare.le(shift,max_shift)
+  valid:bool = bool.and(mode_ok,shift_ok)
+  branch valid evaluate(do,mode,sum,weight,zero,vr,raw,shift) invalid()
+block evaluate(eo:mutbuf,em:u64,es:u64,ew:u64,ez:u64,ev:u64,er:u64,esh:u64)
+  zero_e:u64 = const() {"value":0}
+  two_e:u64 = const() {"value":2}
+  noshift:bool = compare.eq(esh,zero_e)
+  shifted:u64 = int.shr.checked(er,esh)
+  small:bool = compare.lt(shifted,two_e)
+  floor:u64 = call(small,two_e,shifted) {"function":"group_choose"}
+  actual:u64 = call(noshift,er,floor) {"function":"group_choose"}
+  key:u64 = int.sub.wrap(ev,ez)
+  product:u64 = int.mul.wrap(key,actual)
+  adding:bool = compare.eq(em,zero_e)
+  branch adding add(eo,es,ew,actual,key,product) subtract(eo,es,ew,actual,key,product)
+block add(ao:mutbuf,as:u64,aw:u64,aa:u64,ak:u64,ap:u64)
+  new_sum:u64 = int.add.wrap(as,ap)
+  new_weight:u64 = int.add.wrap(aw,aa)
+  sign:u64 = const() {"value":9223372036854775808}
+  old_neg:bool = compare.le(sign,as)
+  prod_neg:bool = compare.le(sign,ap)
+  new_neg:bool = compare.le(sign,new_sum)
+  same:bool = compare.eq(old_neg,prod_neg)
+  diff:bool = compare.ne(old_neg,new_neg)
+  overflow:bool = bool.and(same,diff)
+  zero_a:u64 = const() {"value":0}
+  one_a:u64 = const() {"value":1}
+  bit62:u64 = const() {"value":4611686018427387904}
+  top:u64 = bit.and(ap,bit62)
+  second:bool = compare.ne(top,zero_a)
+  warn:bool = compare.ne(prod_neg,second)
+  warn_u:u64 = call(warn,one_a,zero_a) {"function":"group_choose"}
+  branch overflow invalid() publish(ao,aa,ak,ap,new_sum,new_weight,warn_u)
+block subtract(so1:mutbuf,ss:u64,sw:u64,sa:u64,sk:u64,sp:u64)
+  ssum:u64 = int.sub.wrap(ss,sp)
+  sweight:u64 = int.sub.wrap(sw,sa)
+  zero_s:u64 = const() {"value":0}
+  jump publish(so1,sa,sk,sp,ssum,sweight,zero_s)
+block publish(po:mutbuf,pa:u64,pk:u64,pp:u64,ps:u64,pw:u64,pwarn:u64)
+  q0:u64 = const() {"value":0}
+  q8:u64 = const() {"value":8}
+  q16:u64 = const() {"value":16}
+  q24:u64 = const() {"value":24}
+  q32:u64 = const() {"value":32}
+  q40:u64 = const() {"value":40}
+  a:u32 = call(po,q0,pa) {"function":"delta_write"}
+  b:u32 = call(po,q8,pk) {"function":"delta_write"}
+  c:u32 = call(po,q16,pp) {"function":"delta_write"}
+  d:u32 = call(po,q24,ps) {"function":"delta_write"}
+  e:u32 = call(po,q32,pw) {"function":"delta_write"}
+  f:u32 = call(po,q40,pwarn) {"function":"delta_write"}
+  ret(q0)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn group_choose(c:bool,a:u64,b:u64) -> (u64) effects() entry(start)
+block start(c:bool,a:u64,b:u64)
+  branch c yes(a) no(b)
+block yes(y:u64)
+  ret(y)
+block no(n:u64)
+  ret(n)
+end
+fn delta_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn delta_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end

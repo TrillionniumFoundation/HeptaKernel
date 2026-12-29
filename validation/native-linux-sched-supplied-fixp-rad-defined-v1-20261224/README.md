@@ -1,0 +1,12 @@
+# Exact supplied interpolation representable-domain theorem
+
+This is a finite numerical proof supplement, not a new original C or native execution receipt. Let v1 and v2 be the exact original adjacent degree sine table projections, dy=v2-v1, dx=floor(twopi/360) in 1..728, and tmp the original nonnegative unsigned32 residual. Let L=-2^31 and H=2^31-1. Original pre-narrowing value is W=v1+trunc(tmp*dy/dx). Since v1 is already representable, if dy>0 only the upper bound can fail; if dy<0 only the lower bound can fail. For positive integers and integer truncation, floor(x/dx)<=k iff x<dx*(k+1). Therefore:
+- dy>0: W is representable iff tmp*dy < dx*(H-v1+1).
+- dy<0: W is representable iff tmp*abs(dy) < dx*(v1-L+1).
+- dy=0: W is always representable.
+
+The largest valid tmp is the minimum of UINT32_MAX and floor((dx*(margin+1)-1)/abs(dy)). The original table's maximal absolute adjacent delta is 37478757, so the full unsigned32 tmp times that delta is at most 160970035572252315, below signed64 max. Enumerating every one of the 360 normalized degrees and 728 positive dx values covers 262080 coefficient pairs. For each, independently evaluate threshold and nearby tmp values against signed truncation; 1831592 boundary checks matched, with thresholds from 1 through 9559750. No actual input-state or signal context is involved.
+
+For adjusted angle a whose unsigned32 times-360 multiplication does not wrap, write 360*a=q*twopi+rho, 0<=rho<twopi. Then original tmp=a-floor(q*twopi/360)=ceil(rho/360)<=dx+1. If tmp<=dx the preconversion value lies between v1 and v2 and is representable. However dx+1 is not universally safe: 1462 coefficient pairs fail at that mathematical residual. Recomputing the exact prior 12136-row observed corpus (not newly executing original C) reproduces the historical original transcript, 10491 strict results, 1645 implementation-defined narrowed outcomes. Notably 546 of those out-of-range cases have no unsigned times-360 wrap. For example, supplied raw 0, mode 1, twopi 719 gives adjusted degree 89, v1=2147156574, v2=2147483647, dx=1,tmp=2, and exact wide 2147810720 beyond H. This is one previously observed value case, not an additional C execution or new physical meaning.
+
+The proof preserves prior strict result semantics and the original held domains; it does not modify the HIA candidate, infer actual system/navigation/signal/control behavior or claim real-kernel results. Run tests/prove_linux_sched_supplied_fixp_rad_defined_v1.py with the exact degree bundle and report path.

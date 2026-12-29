@@ -1,0 +1,141 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_closest_index_lp64_v1)
+fn native_linux_sched_supplied_closest_index_lp64_v1(input:readbuf,query:i64,mode:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,query:i64,mode:u64)
+  bl:usize = buffer.len(input)
+  bytes:u64 = int.cast(bl) {"mode":"wrap"}
+  four:u64 = const() {"value":4}
+  cap:u64 = const() {"value":1024}
+  three:u64 = const() {"value":3}
+  zero:u64 = const() {"value":0}
+  low:i64 = const() {"value":-2147483648}
+  high:i64 = const() {"value":2147483647}
+  a:bool = compare.ge(bytes,four)
+  b:bool = compare.le(bytes,cap)
+  rem:u64 = bit.and(bytes,three)
+  c:bool = compare.eq(rem,zero)
+  d:bool = compare.le(mode,three)
+  e:bool = compare.ge(query,low)
+  f:bool = compare.le(query,high)
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  ef:bool = bool.and(e,f)
+  abcd:bool = bool.and(ab,cd)
+  ok:bool = bool.and(abcd,ef)
+  branch ok configure(input,query,mode,bytes) invalid()
+block configure(ci:readbuf,cq:i64,cm:u64,cb:u64)
+  two:u64 = const() {"value":2}
+  one:u64 = const() {"value":1}
+  zero_c:u64 = const() {"value":0}
+  n:u64 = int.shr.checked(cb,two)
+  last:u64 = int.sub.wrap(n,one)
+  signbit:u64 = bit.and(cm,two)
+  signed_values:bool = compare.eq(signbit,zero_c)
+  dirbit:u64 = bit.and(cm,one)
+  descending:bool = compare.ne(dirbit,zero_c)
+  first:i64 = call(ci,last,zero_c,descending,signed_values) {"function":"closest_value"}
+  jump validate(ci,cq,last,descending,signed_values,zero_c,first)
+block validate(vi:readbuf,vq:i64,vl:u64,vd:bool,vs:bool,vj:u64,vp:i64)
+  more:bool = compare.lt(vj,vl)
+  branch more validate_pair(vi,vq,vl,vd,vs,vj,vp) search_start(vi,vq,vl,vd,vs)
+block validate_pair(pi:readbuf,pq:i64,pl:u64,pd:bool,ps:bool,pj:u64,pp:i64)
+  one_p:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(pj,one_p)
+  current:i64 = call(pi,pl,next,pd,ps) {"function":"closest_value"}
+  sorted:bool = compare.le(pp,current)
+  total:i64 = int.add.wrap(pp,current)
+  min32:i64 = const() {"value":-2147483648}
+  max32:i64 = const() {"value":2147483647}
+  g:bool = compare.ge(total,min32)
+  h:bool = compare.le(total,max32)
+  fits:bool = bool.and(g,h)
+  ns:bool = bool.not(ps)
+  safe:bool = bool.or(ns,fits)
+  ok_p:bool = bool.and(sorted,safe)
+  branch ok_p validate(pi,pq,pl,pd,ps,next,current) invalid()
+block search_start(si:readbuf,sq:i64,sl:u64,sd:bool,ss:bool)
+  zero_s:u64 = const() {"value":0}
+  x:i64 = call(si,sl,zero_s,sd,ss) {"function":"closest_value"}
+  jump search(si,sq,sl,sd,ss,zero_s,x)
+block search(ri:readbuf,rq:i64,rl:u64,rd:bool,rs:bool,rj:u64,rv:i64)
+  more_r:bool = compare.lt(rj,rl)
+  branch more_r pair(ri,rq,rl,rd,rs,rj,rv) finish(rl,rj,rd)
+block pair(ai:readbuf,aq:i64,al:u64,ad:bool,as:bool,aj:u64,av:i64)
+  one_a:u64 = const() {"value":1}
+  next_a:u64 = int.add.wrap(aj,one_a)
+  right:i64 = call(ai,al,next_a,ad,as) {"function":"closest_value"}
+  mid:i64 = call(av,right,as) {"function":"closest_mid"}
+  stop:bool = compare.le(aq,mid)
+  branch stop choose(aq,al,ad,aj,next_a,av,right) search(ai,aq,al,ad,as,next_a,right)
+block choose(cq2:i64,cl2:u64,cd2:bool,cj2:u64,cn2:u64,cv2:i64,cr2:i64)
+  dl:i64 = int.sub.wrap(cq2,cv2)
+  dr:i64 = int.sub.wrap(cr2,cq2)
+  higher:bool = compare.lt(dr,dl)
+  selected:u64 = select(higher,cn2,cj2)
+  jump finish(cl2,selected,cd2)
+block finish(fl:u64,fj:u64,fd:bool)
+  back:u64 = int.sub.wrap(fl,fj)
+  index:u64 = select(fd,back,fj)
+  ret(index)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn closest_value(input:readbuf,last:u64,j:u64,desc:bool,signed_values:bool) -> (i64) effects(read,trap) entry(start)
+block start(input:readbuf,last:u64,j:u64,desc:bool,signed_values:bool)
+  reverse:u64 = int.sub.wrap(last,j)
+  phys:u64 = select(desc,reverse,j)
+  four:u64 = const() {"value":4}
+  offset:u64 = int.mul.wrap(phys,four)
+  address:usize = int.cast(offset) {"mode":"wrap"}
+  one:usize = const() {"value":1}
+  two:usize = const() {"value":2}
+  three:usize = const() {"value":3}
+  p1:usize = int.add.wrap(address,one)
+  p2:usize = int.add.wrap(address,two)
+  p3:usize = int.add.wrap(address,three)
+  b0:u8 = buffer.load(input,address)
+  b1:u8 = buffer.load(input,p1)
+  b2:u8 = buffer.load(input,p2)
+  b3:u8 = buffer.load(input,p3)
+  w0:u32 = int.cast(b0) {"mode":"wrap"}
+  w1:u32 = int.cast(b1) {"mode":"wrap"}
+  w2:u32 = int.cast(b2) {"mode":"wrap"}
+  w3:u32 = int.cast(b3) {"mode":"wrap"}
+  s8:u32 = const() {"value":8}
+  s16:u32 = const() {"value":16}
+  s24:u32 = const() {"value":24}
+  v1:u32 = int.shl.checked(w1,s8)
+  v2:u32 = int.shl.checked(w2,s16)
+  v3:u32 = int.shl.checked(w3,s24)
+  ab:u32 = bit.or(w0,v1)
+  cd:u32 = bit.or(v2,v3)
+  raw:u32 = bit.or(ab,cd)
+  uv:i64 = int.cast(raw) {"mode":"wrap"}
+  sv32:i32 = int.cast(raw) {"mode":"wrap"}
+  sv:i64 = int.cast(sv32) {"mode":"wrap"}
+  ans:i64 = select(signed_values,sv,uv)
+  ret(ans)
+end
+fn closest_mid(left:i64,right:i64,signed_values:bool) -> (i64) effects(trap) entry(start)
+block start(left:i64,right:i64,signed_values:bool)
+  total:i64 = int.add.wrap(left,right)
+  branch signed_values signed_mid(total) unsigned_mid(total)
+block signed_mid(st:i64)
+  one:i64 = const() {"value":1}
+  zero:i64 = const() {"value":0}
+  floor:i64 = int.shr.checked(st,one)
+  odd:i64 = bit.and(st,one)
+  neg:bool = compare.lt(st,zero)
+  rem:bool = compare.ne(odd,zero)
+  correction:bool = bool.and(neg,rem)
+  plus:i64 = int.add.wrap(floor,one)
+  mid:i64 = select(correction,plus,floor)
+  ret(mid)
+block unsigned_mid(ut:i64)
+  raw:u32 = int.cast(ut) {"mode":"wrap"}
+  one_u:u32 = const() {"value":1}
+  mid_u:u32 = int.shr.checked(raw,one_u)
+  mid_i:i64 = int.cast(mid_u) {"mode":"wrap"}
+  ret(mid_i)
+end

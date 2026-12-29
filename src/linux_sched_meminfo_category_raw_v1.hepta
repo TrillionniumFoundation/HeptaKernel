@@ -1,0 +1,266 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_meminfo_category_raw_v1)
+import native_linux_meminfo_pages_kib_value_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_sched_meminfo_decimal_lines_v2(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_linux_sched_meminfo_category_raw_v1(input:readbuf,scratch:mutbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,scratch:mutbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  sl:usize = buffer.len(scratch)
+  ol:usize = buffer.len(output)
+  insz:usize = const() {"value":40}
+  worksz:usize = const() {"value":104}
+  cap:usize = const() {"value":65536}
+  a:bool = compare.eq(il,insz)
+  b:bool = compare.eq(sl,worksz)
+  c:bool = compare.le(ol,cap)
+  ab:bool = bool.and(a,b)
+  shape:bool = bool.and(ab,c)
+  branch shape validate(input,scratch,output) invalid()
+block validate(vi:readbuf,vw:mutbuf,vo:mutbuf)
+  s:u64 = const() {"value":32}
+  shift:u64 = call(vi,s) {"function":"mif_read"}
+  c12:u64 = const() {"value":12}
+  c14:u64 = const() {"value":14}
+  c16:u64 = const() {"value":16}
+  a12:bool = compare.eq(shift,c12)
+  a14:bool = compare.eq(shift,c14)
+  a16:bool = compare.eq(shift,c16)
+  aa:bool = bool.or(a12,a14)
+  good:bool = bool.or(aa,a16)
+  branch good init(vi,vw,vo,shift) invalid()
+block init(ii:readbuf,iw:mutbuf,io:mutbuf,is:u64)
+  z:u64 = const() {"value":0}
+  jump loop(ii,iw,io,is,z)
+block loop(li:readbuf,lw:mutbuf,lo:mutbuf,ls:u64,lp:u64)
+  end:u64 = const() {"value":32}
+  more:bool = compare.lt(lp,end)
+  branch more project(li,lw,lo,ls,lp) labels(lw,lo)
+block project(pi:readbuf,pw:mutbuf,po:mutbuf,ps:u64,pp:u64)
+  v:u64 = call(pi,pp) {"function":"mif_read"}
+  kib:u64 = call(v,ps) {"function":"native_linux_meminfo_pages_kib_value_v1"}
+  w:u32 = call(pw,pp,kib) {"function":"mif_write"}
+  step:u64 = const() {"value":8}
+  next:u64 = int.add.wrap(pp,step)
+  jump loop(pi,pw,po,ps,next)
+block labels(fw:mutbuf,fo:mutbuf)
+  ch0:u8 = const() {"value":0}
+  ch10:u8 = const() {"value":10}
+  ch32:u8 = const() {"value":32}
+  ch40:u8 = const() {"value":40}
+  ch41:u8 = const() {"value":41}
+  ch58:u8 = const() {"value":58}
+  ch65:u8 = const() {"value":65}
+  ch66:u8 = const() {"value":66}
+  ch73:u8 = const() {"value":73}
+  ch97:u8 = const() {"value":97}
+  ch99:u8 = const() {"value":99}
+  ch101:u8 = const() {"value":101}
+  ch102:u8 = const() {"value":102}
+  ch105:u8 = const() {"value":105}
+  ch107:u8 = const() {"value":107}
+  ch108:u8 = const() {"value":108}
+  ch110:u8 = const() {"value":110}
+  ch111:u8 = const() {"value":111}
+  ch116:u8 = const() {"value":116}
+  ch118:u8 = const() {"value":118}
+  p0:usize = const() {"value":32}
+  _ = buffer.store(fw,p0,ch65)
+  p1:usize = const() {"value":33}
+  _ = buffer.store(fw,p1,ch99)
+  p2:usize = const() {"value":34}
+  _ = buffer.store(fw,p2,ch116)
+  p3:usize = const() {"value":35}
+  _ = buffer.store(fw,p3,ch105)
+  p4:usize = const() {"value":36}
+  _ = buffer.store(fw,p4,ch118)
+  p5:usize = const() {"value":37}
+  _ = buffer.store(fw,p5,ch101)
+  p6:usize = const() {"value":38}
+  _ = buffer.store(fw,p6,ch40)
+  p7:usize = const() {"value":39}
+  _ = buffer.store(fw,p7,ch97)
+  p8:usize = const() {"value":40}
+  _ = buffer.store(fw,p8,ch110)
+  p9:usize = const() {"value":41}
+  _ = buffer.store(fw,p9,ch111)
+  p10:usize = const() {"value":42}
+  _ = buffer.store(fw,p10,ch110)
+  p11:usize = const() {"value":43}
+  _ = buffer.store(fw,p11,ch41)
+  p12:usize = const() {"value":44}
+  _ = buffer.store(fw,p12,ch58)
+  p13:usize = const() {"value":45}
+  _ = buffer.store(fw,p13,ch32)
+  p14:usize = const() {"value":46}
+  _ = buffer.store(fw,p14,ch32)
+  p15:usize = const() {"value":47}
+  _ = buffer.store(fw,p15,ch32)
+  p16:usize = const() {"value":48}
+  _ = buffer.store(fw,p16,ch0)
+  p17:usize = const() {"value":49}
+  _ = buffer.store(fw,p17,ch73)
+  p18:usize = const() {"value":50}
+  _ = buffer.store(fw,p18,ch110)
+  p19:usize = const() {"value":51}
+  _ = buffer.store(fw,p19,ch97)
+  p20:usize = const() {"value":52}
+  _ = buffer.store(fw,p20,ch99)
+  p21:usize = const() {"value":53}
+  _ = buffer.store(fw,p21,ch116)
+  p22:usize = const() {"value":54}
+  _ = buffer.store(fw,p22,ch105)
+  p23:usize = const() {"value":55}
+  _ = buffer.store(fw,p23,ch118)
+  p24:usize = const() {"value":56}
+  _ = buffer.store(fw,p24,ch101)
+  p25:usize = const() {"value":57}
+  _ = buffer.store(fw,p25,ch40)
+  p26:usize = const() {"value":58}
+  _ = buffer.store(fw,p26,ch97)
+  p27:usize = const() {"value":59}
+  _ = buffer.store(fw,p27,ch110)
+  p28:usize = const() {"value":60}
+  _ = buffer.store(fw,p28,ch111)
+  p29:usize = const() {"value":61}
+  _ = buffer.store(fw,p29,ch110)
+  p30:usize = const() {"value":62}
+  _ = buffer.store(fw,p30,ch41)
+  p31:usize = const() {"value":63}
+  _ = buffer.store(fw,p31,ch58)
+  p32:usize = const() {"value":64}
+  _ = buffer.store(fw,p32,ch32)
+  p33:usize = const() {"value":65}
+  _ = buffer.store(fw,p33,ch0)
+  p34:usize = const() {"value":66}
+  _ = buffer.store(fw,p34,ch65)
+  p35:usize = const() {"value":67}
+  _ = buffer.store(fw,p35,ch99)
+  p36:usize = const() {"value":68}
+  _ = buffer.store(fw,p36,ch116)
+  p37:usize = const() {"value":69}
+  _ = buffer.store(fw,p37,ch105)
+  p38:usize = const() {"value":70}
+  _ = buffer.store(fw,p38,ch118)
+  p39:usize = const() {"value":71}
+  _ = buffer.store(fw,p39,ch101)
+  p40:usize = const() {"value":72}
+  _ = buffer.store(fw,p40,ch40)
+  p41:usize = const() {"value":73}
+  _ = buffer.store(fw,p41,ch102)
+  p42:usize = const() {"value":74}
+  _ = buffer.store(fw,p42,ch105)
+  p43:usize = const() {"value":75}
+  _ = buffer.store(fw,p43,ch108)
+  p44:usize = const() {"value":76}
+  _ = buffer.store(fw,p44,ch101)
+  p45:usize = const() {"value":77}
+  _ = buffer.store(fw,p45,ch41)
+  p46:usize = const() {"value":78}
+  _ = buffer.store(fw,p46,ch58)
+  p47:usize = const() {"value":79}
+  _ = buffer.store(fw,p47,ch32)
+  p48:usize = const() {"value":80}
+  _ = buffer.store(fw,p48,ch32)
+  p49:usize = const() {"value":81}
+  _ = buffer.store(fw,p49,ch32)
+  p50:usize = const() {"value":82}
+  _ = buffer.store(fw,p50,ch0)
+  p51:usize = const() {"value":83}
+  _ = buffer.store(fw,p51,ch73)
+  p52:usize = const() {"value":84}
+  _ = buffer.store(fw,p52,ch110)
+  p53:usize = const() {"value":85}
+  _ = buffer.store(fw,p53,ch97)
+  p54:usize = const() {"value":86}
+  _ = buffer.store(fw,p54,ch99)
+  p55:usize = const() {"value":87}
+  _ = buffer.store(fw,p55,ch116)
+  p56:usize = const() {"value":88}
+  _ = buffer.store(fw,p56,ch105)
+  p57:usize = const() {"value":89}
+  _ = buffer.store(fw,p57,ch118)
+  p58:usize = const() {"value":90}
+  _ = buffer.store(fw,p58,ch101)
+  p59:usize = const() {"value":91}
+  _ = buffer.store(fw,p59,ch40)
+  p60:usize = const() {"value":92}
+  _ = buffer.store(fw,p60,ch102)
+  p61:usize = const() {"value":93}
+  _ = buffer.store(fw,p61,ch105)
+  p62:usize = const() {"value":94}
+  _ = buffer.store(fw,p62,ch108)
+  p63:usize = const() {"value":95}
+  _ = buffer.store(fw,p63,ch101)
+  p64:usize = const() {"value":96}
+  _ = buffer.store(fw,p64,ch41)
+  p65:usize = const() {"value":97}
+  _ = buffer.store(fw,p65,ch58)
+  p66:usize = const() {"value":98}
+  _ = buffer.store(fw,p66,ch32)
+  p67:usize = const() {"value":99}
+  _ = buffer.store(fw,p67,ch0)
+  p68:usize = const() {"value":100}
+  _ = buffer.store(fw,p68,ch32)
+  p69:usize = const() {"value":101}
+  _ = buffer.store(fw,p69,ch107)
+  p70:usize = const() {"value":102}
+  _ = buffer.store(fw,p70,ch66)
+  p71:usize = const() {"value":103}
+  _ = buffer.store(fw,p71,ch10)
+  at:usize = const() {"value":0}
+  size:usize = const() {"value":104}
+  values:readbuf = borrow.read_range(fw,at,size)
+  n:u64 = call(values,fo) {"function":"native_linux_sched_meminfo_decimal_lines_v2"}
+  _ = loan.end(values)
+  ret(n)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn mif_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn mif_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end

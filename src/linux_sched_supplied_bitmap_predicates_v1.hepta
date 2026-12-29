@@ -1,0 +1,46 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_bitmap_predicates_v1)
+import native_linux_sched_supplied_bitmap_pair_weight_v2(readbuf,readbuf,u64) -> (u64) effects(read,trap)
+import native_linux_sched_supplied_bitmap_weight_v1(readbuf,u64) -> (u64) effects(read,trap)
+fn native_linux_sched_supplied_bitmap_predicates_v1(a:readbuf,b:readbuf,nbits:u64) -> (u64) effects(read,trap) entry(start)
+block start(a:readbuf,b:readbuf,nbits:u64)
+  maxbits:u64 = const() {"value":32768}
+  ok:bool = compare.le(nbits,maxbits)
+  branch ok shape(a,b,nbits) invalid()
+block shape(sa:readbuf,sb:readbuf,sn:u64)
+  seven:u64 = const() {"value":7}
+  three:u64 = const() {"value":3}
+  rounded:u64 = int.add.wrap(sn,seven)
+  nbytes:u64 = int.shr.checked(rounded,three)
+  shape0:usize = int.cast(nbytes) {"mode":"wrap"}
+  len_a:usize = buffer.len(sa)
+  len_b:usize = buffer.len(sb)
+  good_a:bool = compare.eq(len_a,shape0)
+  good_b:bool = compare.eq(len_b,shape0)
+  both:bool = bool.and(good_a,good_b)
+  branch both counts(sa,sb,sn) invalid()
+block invalid()
+  bad:u64 = const() {"value":18446744073709551615}
+  ret(bad)
+block counts(ca:readbuf,cb:readbuf,cn:u64)
+  pair:u64 = call(ca,cb,cn) {"function":"native_linux_sched_supplied_bitmap_pair_weight_v2"}
+  w_b:u64 = call(cb,cn) {"function":"native_linux_sched_supplied_bitmap_weight_v1"}
+  mask:u64 = const() {"value":4294967295}
+  shift:u64 = const() {"value":32}
+  intersection:u64 = bit.and(pair,mask)
+  difference:u64 = int.shr.checked(pair,shift)
+  zero:u64 = const() {"value":0}
+  intersects:bool = compare.ne(intersection,zero)
+  subset:bool = compare.eq(difference,zero)
+  count_equal:bool = compare.eq(intersection,w_b)
+  equal:bool = bool.and(subset,count_equal)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  four:u64 = const() {"value":4}
+  e:u64 = select(equal,one,zero)
+  i:u64 = select(intersects,two,zero)
+  s:u64 = select(subset,four,zero)
+  x:u64 = bit.or(e,i)
+  result:u64 = bit.or(x,s)
+  ret(result)
+end

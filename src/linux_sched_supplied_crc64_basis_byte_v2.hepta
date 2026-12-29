@@ -1,0 +1,189 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_crc64_be_v1,native_linux_sched_supplied_crc64_nvme_v1)
+fn native_linux_sched_supplied_crc64_be_v1(data:readbuf,seed:u64,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(data:readbuf,seed:u64,output:mutbuf)
+  reflected:bool = const() {"value":false}
+  status:u64 = call(data,seed,output,reflected) {"function":"crc64_buffer"}
+  ret(status)
+end
+fn native_linux_sched_supplied_crc64_nvme_v1(data:readbuf,seed:u64,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(data:readbuf,seed:u64,output:mutbuf)
+  reflected:bool = const() {"value":true}
+  status:u64 = call(data,seed,output,reflected) {"function":"crc64_buffer"}
+  ret(status)
+end
+fn crc64_buffer(data:readbuf,seed:u64,output:mutbuf,reflected:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(data:readbuf,seed:u64,output:mutbuf,reflected:bool)
+  il:usize = buffer.len(data)
+  ol:usize = buffer.len(output)
+  cap:usize = const() {"value":16384}
+  eight:usize = const() {"value":8}
+  iok:bool = compare.le(il,cap)
+  ook:bool = compare.eq(ol,eight)
+  ok:bool = bool.and(iok,ook)
+  branch ok init(data,seed,output,reflected,il) invalid()
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+block init(d:readbuf,s:u64,o:mutbuf,r:bool,n:usize)
+  all:u64 = const() {"value":18446744073709551615}
+  inv:u64 = bit.xor(s,all)
+  initial:u64 = select(r,inv,s)
+  zero:usize = const() {"value":0}
+  jump loop(d,o,r,n,zero,initial)
+block loop(ld:readbuf,lo:mutbuf,lr:bool,ln:usize,li:usize,lc:u64)
+  more:bool = compare.lt(li,ln)
+  branch more item(ld,lo,lr,ln,li,lc) done(lo,lr,lc)
+block item(id:readbuf,io:mutbuf,ir:bool,in0:usize,ii:usize,ic:u64)
+  raw:u8 = buffer.load(id,ii)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(ii,one)
+  branch ir nvme(id,io,ir,in0,next,ic,raw) be(id,io,ir,in0,next,ic,raw)
+block be(bd:readbuf,bo:mutbuf,br:bool,bn:usize,bi:usize,bc:u64,byte0:u8)
+  new_b:u64 = call(bc,byte0) {"function":"crc64_be_basis_byte"}
+  jump loop(bd,bo,br,bn,bi,new_b)
+block nvme(nd:readbuf,no:mutbuf,nr:bool,nn:usize,ni:usize,nc:u64,byte1:u8)
+  new_n:u64 = call(nc,byte1) {"function":"crc64_reflected_basis_byte"}
+  jump loop(nd,no,nr,nn,ni,new_n)
+block done(out:mutbuf,fmt:bool,crc:u64)
+  ones:u64 = const() {"value":18446744073709551615}
+  reversed:u64 = bit.xor(crc,ones)
+  answer:u64 = select(fmt,reversed,crc)
+  offset:usize = const() {"value":0}
+  jump write_loop(out,answer,offset)
+block write_loop(wo:mutbuf,wv:u64,wi:usize)
+  eight_w:usize = const() {"value":8}
+  more_w:bool = compare.lt(wi,eight_w)
+  branch more_w write_byte(wo,wv,wi) write_done()
+block write_byte(bo0:mutbuf,bv:u64,bi0:usize)
+  idx:u64 = int.cast(bi0) {"mode":"wrap"}
+  eight_b:u64 = const() {"value":8}
+  sh_b:u64 = int.mul.wrap(idx,eight_b)
+  part:u64 = int.shr.checked(bv,sh_b)
+  v_b:u8 = int.cast(part) {"mode":"wrap"}
+  _ = buffer.store(bo0,bi0,v_b)
+  one_b:usize = const() {"value":1}
+  next_b:usize = int.add.wrap(bi0,one_b)
+  jump write_loop(bo0,bv,next_b)
+block write_done()
+  done_value:u64 = const() {"value":0}
+  ret(done_value)
+end
+fn crc64_be_basis_byte(seed:u64,raw:u8) -> (u64) effects(trap) entry(start)
+block start(seed:u64,raw:u8)
+  byte0:u64 = int.cast(raw) {"mode":"wrap"}
+  sh56:u64 = const() {"value":56}
+  edge:u64 = int.shr.checked(seed,sh56)
+  idx:u64 = bit.xor(edge,byte0)
+  eight:u64 = const() {"value":8}
+  zero:u64 = const() {"value":0}
+  rem0:u64 = int.shl.checked(seed,eight)
+  bit0:u64 = const() {"value":1}
+  set0:u64 = bit.and(idx,bit0)
+  yes0:bool = compare.ne(set0,zero)
+  basis0:u64 = const() {"value":4823603603198064275}
+  term0:u64 = select(yes0,basis0,zero)
+  rem1:u64 = bit.xor(rem0,term0)
+  bit1:u64 = const() {"value":2}
+  set1:u64 = bit.and(idx,bit1)
+  yes1:bool = compare.ne(set1,zero)
+  basis1:u64 = const() {"value":9647207206396128550}
+  term1:u64 = select(yes1,basis1,zero)
+  rem2:u64 = bit.xor(rem1,term1)
+  bit2:u64 = const() {"value":4}
+  set2:u64 = bit.and(idx,bit2)
+  yes2:bool = compare.ne(set2,zero)
+  basis2:u64 = const() {"value":5274672035359026399}
+  term2:u64 = select(yes2,basis2,zero)
+  rem3:u64 = bit.xor(rem2,term2)
+  bit3:u64 = const() {"value":8}
+  set3:u64 = bit.and(idx,bit3)
+  yes3:bool = compare.ne(set3,zero)
+  basis3:u64 = const() {"value":10549344070718052798}
+  term3:u64 = select(yes3,basis3,zero)
+  rem4:u64 = bit.xor(rem3,term3)
+  bit4:u64 = const() {"value":16}
+  set4:u64 = bit.and(idx,bit4)
+  yes4:bool = compare.ne(set4,zero)
+  basis4:u64 = const() {"value":7367177604490692079}
+  term4:u64 = select(yes4,basis4,zero)
+  rem5:u64 = bit.xor(rem4,term4)
+  bit5:u64 = const() {"value":32}
+  set5:u64 = bit.and(idx,bit5)
+  yes5:bool = compare.ne(set5,zero)
+  basis5:u64 = const() {"value":14734355208981384158}
+  term5:u64 = select(yes5,basis5,zero)
+  rem6:u64 = bit.xor(rem5,term5)
+  bit6:u64 = const() {"value":64}
+  set6:u64 = bit.and(idx,bit6)
+  yes6:bool = compare.ne(set6,zero)
+  basis6:u64 = const() {"value":15709965168302367023}
+  term6:u64 = select(yes6,basis6,zero)
+  rem7:u64 = bit.xor(rem6,term6)
+  bit7:u64 = const() {"value":128}
+  set7:u64 = bit.and(idx,bit7)
+  yes7:bool = compare.ne(set7,zero)
+  basis7:u64 = const() {"value":17796789492404876493}
+  term7:u64 = select(yes7,basis7,zero)
+  rem8:u64 = bit.xor(rem7,term7)
+  ret(rem8)
+end
+fn crc64_reflected_basis_byte(seed:u64,raw:u8) -> (u64) effects(trap) entry(start)
+block start(seed:u64,raw:u8)
+  byte0:u64 = int.cast(raw) {"mode":"wrap"}
+  mask:u64 = const() {"value":255}
+  edge:u64 = bit.and(seed,mask)
+  idx:u64 = bit.xor(edge,byte0)
+  eight:u64 = const() {"value":8}
+  zero:u64 = const() {"value":0}
+  rem0:u64 = int.shr.checked(seed,eight)
+  bit0:u64 = const() {"value":1}
+  set0:u64 = bit.and(idx,bit0)
+  yes0:bool = compare.ne(set0,zero)
+  basis0:u64 = const() {"value":9182541432847960441}
+  term0:u64 = select(yes0,basis0,zero)
+  rem1:u64 = bit.xor(rem0,term0)
+  bit1:u64 = const() {"value":2}
+  set1:u64 = bit.and(idx,bit1)
+  yes1:bool = compare.ne(set1,zero)
+  basis1:u64 = const() {"value":18365082865695920882}
+  term1:u64 = select(yes1,basis1,zero)
+  rem2:u64 = bit.xor(rem1,term1)
+  bit2:u64 = const() {"value":4}
+  set2:u64 = bit.and(idx,bit2)
+  yes2:bool = compare.ne(set2,zero)
+  basis2:u64 = const() {"value":14511413233979602575}
+  term2:u64 = select(yes2,basis2,zero)
+  rem3:u64 = bit.xor(rem2,term2)
+  bit3:u64 = const() {"value":8}
+  set3:u64 = bit.and(idx,bit3)
+  yes3:bool = compare.ne(set3,zero)
+  basis3:u64 = const() {"value":11969702169228410485}
+  term3:u64 = select(yes3,basis3,zero)
+  rem4:u64 = bit.xor(rem3,term3)
+  bit4:u64 = const() {"value":16}
+  set4:u64 = bit.and(idx,bit4)
+  yes4:bool = compare.ne(set4,zero)
+  basis4:u64 = const() {"value":8710242310496874369}
+  term4:u64 = select(yes4,basis4,zero)
+  rem5:u64 = bit.xor(rem4,term4)
+  bit5:u64 = const() {"value":32}
+  set5:u64 = bit.and(idx,bit5)
+  yes5:bool = compare.ne(set5,zero)
+  basis5:u64 = const() {"value":17420484620993748738}
+  term5:u64 = select(yes5,basis5,zero)
+  rem6:u64 = bit.xor(rem5,term5)
+  bit6:u64 = const() {"value":64}
+  set6:u64 = bit.and(idx,bit6)
+  yes6:bool = compare.ne(set6,zero)
+  basis6:u64 = const() {"value":15517955973396180335}
+  term6:u64 = select(yes6,basis6,zero)
+  rem7:u64 = bit.xor(rem6,term6)
+  bit7:u64 = const() {"value":128}
+  set7:u64 = bit.and(idx,bit7)
+  yes7:bool = compare.ne(set7,zero)
+  basis7:u64 = const() {"value":11127430586519243189}
+  term7:u64 = select(yes7,basis7,zero)
+  rem8:u64 = bit.xor(rem7,term7)
+  ret(rem8)
+end

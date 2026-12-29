@@ -1,0 +1,22 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_dl_bw_overflow_scalar_lp64_v1)
+fn native_linux_sched_dl_bw_overflow_scalar_lp64_v1(bw:u64,capacity:u64,total:u64,old:u64,new:u64) -> (u64) effects(trap) entry(start)
+block start(bw:u64,capacity:u64,total:u64,old:u64,new:u64)
+  inf:u64 = const() {"value":18446744073709551615}
+  unlimited:bool = compare.eq(bw,inf)
+  branch unlimited no() calc(bw,capacity,total,old,new)
+block calc(cbw:u64,cc:u64,ct:u64,co:u64,cn:u64)
+  product:u64 = int.mul.wrap(cbw,cc)
+  shift:u64 = const() {"value":10}
+  scaled:u64 = int.shr.checked(product,shift)
+  removed:u64 = int.sub.wrap(ct,co)
+  updated:u64 = int.add.wrap(removed,cn)
+  overflow:bool = compare.lt(scaled,updated)
+  branch overflow yes() no()
+block yes()
+  one:u64 = const() {"value":1}
+  ret(one)
+block no()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end

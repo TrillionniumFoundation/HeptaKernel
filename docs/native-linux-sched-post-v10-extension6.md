@@ -1,0 +1,7 @@
+# Mixed reference ordinary supplied-value evidence extension 6
+
+Fourteen historical receipt rows, seventeen exact candidate source modules, 50/50 source/test/receipt/benchmark paths read back at fixed remote 2c56bb1ae28ce028aa0f2092c291427c8d508515. Each principal/new shared module identity matches its native receipt. Historical test comparisons overlap and have different reference strengths; they must not be added as unique original kernel coverage.
+
+Separate classes: 10,908 pinned original C sequence comparisons; 3,858 original numerical C plus libc-format; 560 direct libc-format; 3,346 actual i386 original numerical C under pinned QEMU-user plus host libc-format and x86-64 HIA wire composition. 3,096 i386 math rows and 1,168 repeated standalone helper comparisons separately. Derived numerical capacity 29,246 model/native cases, 83,329 original C capacity cases separately; 4,020 derived fixed-width original C/native comparisons; 8,293 derived convenience-adapter comparisons against original reference predictions. 1,143 guarded shape/domain/literal controls and 26 actual missing-provider linker controls separate. Three counterbalanced timing receipts separate from correctness coverage; mixed latency negative evidence preserved.
+
+All five preceding ledgers and this ledger pass unchanged; missing and duplicate target map entries are rejected. This index is not a new native execution. No physical i386 HIA qualification, real kernel replacement, live scheduler calls, runtime selection or deployment.

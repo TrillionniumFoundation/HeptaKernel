@@ -1,0 +1,9 @@
+# Same-ABI supplied Adler32 fixed-output alternate, scoped ordinary stack PASS
+
+The single structural alternate is mutually exclusive with the same-name baseline ordinary Adler32 numerical export. It changes only the exact four-byte supplied little-endian result emission to a bounded direct byte loop; the NMAX/BASE arithmetic and actual #442 remainder imports, all seeds, explicit NULL mode and noncanonical empty semantics, validation precedence and ordinary input cap remain unchanged. Original and altered source attribution are retained in baseline evidence.
+
+The complete 2606 historical supplied rows were rerun through original exact C six profiles (true i386 ELF32 user-mode and LP64), the independent weighted-sum mathematical model, old native and both cold reverse-order alternate links. Transcript is byte-identical to baseline, including 48 null-mode and noncanonical nonnull empty cases. The alternate reruns the 304 seed-concatenation identities, known value, 16 malformed no-write controls, three compiled semantic mutants including the fixed output bytes, and missing remainder provider refusal.
+
+Both alternate orders pass the same actual 16KiB anonymous host stack, 4KiB live caller reserve, protected read-only 16KiB input ending at the guard boundary, 22 checked calls per order and two actual stack plus two actual input guard faults per order. The independent unchanged fixed-frame conservative analysis bounds the alternate at 3472 B over four frames, improving original 5184 B/six. The original engineering formula improves 19672 B to 3*(3472+8)+4096=14536 B, inside the unchanged 16384 B gate. Thus the scoped ordinary numerical stack gate passes with no threshold relaxation. Baseline historical HOLD remains retained.
+
+No actual compression/decompression state, file/network, cryptographic or security use, kernel stack/IRQ, real kernel migration or production deployment is claimed.

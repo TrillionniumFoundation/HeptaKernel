@@ -1,0 +1,9 @@
+# Copied five meminfo numeric values: ordinary decimal buffer sequence
+
+The exact five previously locked supplied-value expressions Active, Inactive, LowTotal, LowFree and Slab now exercise their full original `show_val_kb` C format helper using ordinary supplied buffers. The actual original C helper and original caller expressions are compiled with the pinned #438 original seq decimal/num_to_str/seq_write extraction, under PAGE_SHIFT 12,14,16 and O0/O2/UBSan for each. No actual memory, page tables, allocator, process, proc file, or original kernel state is accessed. These are just raw supplied integers, not actual machine metrics.
+
+The test-only HIA sequence reuses exactly the #434 KiB provider, #439 five numeric field adapter, and exact #438 native seq decimal width/strlen/decimal graph including #442 quotient. The width=8 decimal append receives prior actual buffer and count; the final four-byte ` kB\n` copied suffix is an ordinary host buffer operation with the exact bounded seq_write condition. No native seq_write replacement or live seq_file is claimed. Original C output uses the full original helper, and an independent model checks full bytes, count, partial writes and guard bytes.
+
+1,279 comparisons from 527 copied input rows with multiple capacities, including 669 count=size (exact fit or overflow) and 610 below capacity. Nine original C profile builds agree with dual cold native links, both missing provider link controls and same-name wrong KiB native mutant pass. Five invalid profile negatives refuse with no writes. Existing source and receipts remain unchanged; the exact original source pin and decimal provider lock are referenced, not duplicated.
+
+Replay using `tests/test_linux_sched_meminfo_decimal_chain_v1_native.py --compiler <pinned> --build <empty-dir> --provider-root <exact-#434-checkout> --original <pinned-source> --decimal-root <exact-#438-checkout>`.

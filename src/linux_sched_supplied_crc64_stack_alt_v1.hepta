@@ -1,0 +1,96 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_crc64_be_v1,native_linux_sched_supplied_crc64_nvme_v1)
+import native_linux_crc64_be_byte_value_v1(u64,u8) -> (u64) effects(trap)
+fn native_linux_sched_supplied_crc64_be_v1(data:readbuf,seed:u64,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(data:readbuf,seed:u64,output:mutbuf)
+  reflected:bool = const() {"value":false}
+  status:u64 = call(data,seed,output,reflected) {"function":"crc64_buffer"}
+  ret(status)
+end
+fn native_linux_sched_supplied_crc64_nvme_v1(data:readbuf,seed:u64,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(data:readbuf,seed:u64,output:mutbuf)
+  reflected:bool = const() {"value":true}
+  status:u64 = call(data,seed,output,reflected) {"function":"crc64_buffer"}
+  ret(status)
+end
+fn crc64_buffer(data:readbuf,seed:u64,output:mutbuf,reflected:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(data:readbuf,seed:u64,output:mutbuf,reflected:bool)
+  il:usize = buffer.len(data)
+  ol:usize = buffer.len(output)
+  cap:usize = const() {"value":16384}
+  eight:usize = const() {"value":8}
+  iok:bool = compare.le(il,cap)
+  ook:bool = compare.eq(ol,eight)
+  ok:bool = bool.and(iok,ook)
+  branch ok init(data,seed,output,reflected,il) invalid()
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+block init(d:readbuf,s:u64,o:mutbuf,r:bool,n:usize)
+  all:u64 = const() {"value":18446744073709551615}
+  inv:u64 = bit.xor(s,all)
+  initial:u64 = select(r,inv,s)
+  zero:usize = const() {"value":0}
+  jump loop(d,o,r,n,zero,initial)
+block loop(ld:readbuf,lo:mutbuf,lr:bool,ln:usize,li:usize,lc:u64)
+  more:bool = compare.lt(li,ln)
+  branch more item(ld,lo,lr,ln,li,lc) done(lo,lr,lc)
+block item(id:readbuf,io:mutbuf,ir:bool,in0:usize,ii:usize,ic:u64)
+  raw:u8 = buffer.load(id,ii)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(ii,one)
+  branch ir nvme(id,io,ir,in0,next,ic,raw) be(id,io,ir,in0,next,ic,raw)
+block be(bd:readbuf,bo:mutbuf,br:bool,bn:usize,bi:usize,bc:u64,byte0:u8)
+  new_b:u64 = call(bc,byte0) {"function":"native_linux_crc64_be_byte_value_v1"}
+  jump loop(bd,bo,br,bn,bi,new_b)
+block nvme(nd:readbuf,no:mutbuf,nr:bool,nn:usize,ni:usize,nc:u64,byte1:u8)
+  new_n:u64 = call(nc,byte1) {"function":"crc64_reflected_byte"}
+  jump loop(nd,no,nr,nn,ni,new_n)
+block done(out:mutbuf,fmt:bool,crc:u64)
+  ones:u64 = const() {"value":18446744073709551615}
+  reversed:u64 = bit.xor(crc,ones)
+  answer:u64 = select(fmt,reversed,crc)
+  offset:usize = const() {"value":0}
+  jump write_loop(out,answer,offset)
+block write_loop(wo:mutbuf,wv:u64,wi:usize)
+  eight_w:usize = const() {"value":8}
+  more_w:bool = compare.lt(wi,eight_w)
+  branch more_w write_byte(wo,wv,wi) write_done()
+block write_byte(bo0:mutbuf,bv:u64,bi0:usize)
+  idx:u64 = int.cast(bi0) {"mode":"wrap"}
+  eight_b:u64 = const() {"value":8}
+  sh_b:u64 = int.mul.wrap(idx,eight_b)
+  part:u64 = int.shr.checked(bv,sh_b)
+  v_b:u8 = int.cast(part) {"mode":"wrap"}
+  _ = buffer.store(bo0,bi0,v_b)
+  one_b:usize = const() {"value":1}
+  next_b:usize = int.add.wrap(bi0,one_b)
+  jump write_loop(bo0,bv,next_b)
+block write_done()
+  done_value:u64 = const() {"value":0}
+  ret(done_value)
+end
+fn crc64_reflected_byte(seed:u64,raw:u8) -> (u64) effects(trap) entry(start)
+block start(seed:u64,raw:u8)
+  byte0:u64 = int.cast(raw) {"mode":"wrap"}
+  initial:u64 = bit.xor(seed,byte0)
+  eight:u64 = const() {"value":8}
+  jump loop(initial,eight)
+block loop(crc:u64,n:u64)
+  zero:u64 = const() {"value":0}
+  more:bool = compare.ne(n,zero)
+  branch more step(crc,n) done(crc)
+block step(c:u64,left:u64)
+  one:u64 = const() {"value":1}
+  zero_s:u64 = const() {"value":0}
+  poly:u64 = const() {"value":11127430586519243189}
+  low:u64 = bit.and(c,one)
+  set:bool = compare.ne(low,zero_s)
+  shifted:u64 = int.shr.checked(c,one)
+  flipped:u64 = bit.xor(shifted,poly)
+  next:u64 = select(set,flipped,shifted)
+  rem:u64 = int.sub.wrap(left,one)
+  jump loop(next,rem)
+block done(value:u64)
+  ret(value)
+end

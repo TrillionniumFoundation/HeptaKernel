@@ -1,0 +1,13 @@
+# Native Linux LP64 vruntime average and ineligible scalar projection V1
+
+Exact original Linux 7.3.4 `avg_vruntime`, `ineligible_vruntime`, `update_zero_vruntime`, previously pinned `avg_vruntime_weight` and `entity_key`, and LP64 signed `div64_long` / `div64_s64` define the copied scalar reference. Full fair and math64 upstream Git blobs are independently verified and exact excerpts are hashed. The C harness uses local field copies only, never a real cfs_rq/task pointer. The ineligible WARN condition is checked before the original code is called.
+
+ABI `native_linux_sched_vruntime_average_values_lp64_v1` takes exactly eight LE u64 words: mode (0 avg/1 ineligible); signed sum_w_vruntime bit pattern; base sum_weight; zero_vruntime; current flag (0 absent / 1 present not on rq / 2 present on rq); current vruntime; current h_load.weight; sum_shift. Require mode in {0,1}, valid flag, base/effective positive load <=INT64_MAX (zero is accepted), sum_shift 0..10; ineligible mode requires active current. For negative runtime, original C uses signed runtime -= weight-1 before truncating signed division, so require that left-bias subtraction remain >=INT64_MIN. Violations and wrong shape return -EINVAL, preserving output. This wrapper domain is explicit and does not invent behavior for original signed UB.
+
+Output four LE u64 words: original return value, signed delta bit pattern, new/copied sum_w_vruntime bit pattern, new/copied zero_vruntime. Mode 0 includes current only when active and base weight nonzero; when no base and a current task it is the average. Its final copied sum update wraps via unsigned original arithmetic `sum - base*delta`. Mode 1 excludes current contribution exactly as original and returns zero_vruntime+delta+1; no copied fields change. Positive floor divides unsigned magnitude; negative floor uses quotient and ceiling of magnitude, keeping the precise original left bias without signed arithmetic overflow. The original domain guard matters: mathematically representable floor alone does not legitimize the original intermediate if it overflowed.
+
+Replay:
+```sh
+python3 tests/test_linux_sched_vruntime_average_values_lp64_v1_native.py --compiler /path/to/qualified/disjoint/compiler --build /tmp/sched-vruntime-average-replay
+```
+Optional matching --fair-original and --pelt-original directories as earlier tests verify full source hashes and extracts (math64.h is in the latter). 7,936 accepted native/C/Python comparisons, including original GCC O0, O2 and O1 UBSan with no recoverable undefined behavior; 4,768 domain and 70 malformed shape refusals; five compiled mutants. No actual scheduler decision, live queue, pointer state, hardware or production mutation is claimed.

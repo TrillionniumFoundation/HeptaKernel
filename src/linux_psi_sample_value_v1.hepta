@@ -1,0 +1,20 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_psi_sample_value_v1)
+import native_linux_div_u64_scalar_v1(u64,u32) -> (u64) effects(trap)
+fn native_linux_psi_sample_value_v1(time:u64,period:u64) -> (u64) effects(trap) entry(start)
+block start(time:u64,period:u64)
+  d:u32 = int.cast(period) {"mode":"wrap"}
+  z:u32 = const() {"value":0}
+  valid:bool = compare.ne(d,z)
+  branch valid calc(time,d) refuse()
+block calc(t:u64,cd:u32)
+  hundred:u64 = const() {"value":100}
+  fixed:u64 = const() {"value":2048}
+  product:u64 = int.mul.wrap(t,hundred)
+  quotient:u64 = call(product,cd) {"function":"native_linux_div_u64_scalar_v1"}
+  result:u64 = int.mul.wrap(quotient,fixed)
+  ret(result)
+block refuse()
+  sentinel:u64 = const() {"value":18446744073709551615}
+  ret(sentinel)
+end

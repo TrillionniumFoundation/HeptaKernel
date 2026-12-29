@@ -1,0 +1,142 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_crc8_populate_msb_supplied_v1,native_linux_crc8_populate_lsb_supplied_v1,native_linux_crc8_supplied_values_v1)
+fn native_linux_crc8_populate_msb_supplied_v1(output:mutbuf,poly:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,poly:u64)
+  mode:u64 = const() {"value":0}
+  out:u64 = call(output,poly,mode) {"function":"populate"}
+  ret(out)
+end
+fn native_linux_crc8_populate_lsb_supplied_v1(output:mutbuf,poly:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,poly:u64)
+  mode:u64 = const() {"value":1}
+  out:u64 = call(output,poly,mode) {"function":"populate"}
+  ret(out)
+end
+fn populate(output:mutbuf,poly:u64,mode:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,poly:u64,mode:u64)
+  extent:u64 = const() {"value":256}
+  cap:u64 = const() {"value":255}
+  z:u64 = const() {"value":0}
+  len0:usize = buffer.len(output)
+  len:u64 = int.cast(len0) {"mode":"wrap"}
+  lok:bool = compare.eq(len,extent)
+  pok:bool = compare.le(poly,cap)
+  ok:bool = bool.and(lok,pok)
+  branch ok loop(output,poly,mode,z) invalid()
+block loop(l_out:mutbuf,l_poly:u64,l_mode:u64,l_i:u64)
+  end:u64 = const() {"value":256}
+  more:bool = compare.lt(l_i,end)
+  branch more write(l_out,l_poly,l_mode,l_i) done()
+block write(w_out:mutbuf,w_poly:u64,w_mode:u64,w_i:u64)
+  crc:u64 = call(w_i,w_poly,w_mode) {"function":"entry_value"}
+  b:u8 = int.cast(crc) {"mode":"wrap"}
+  index:usize = int.cast(w_i) {"mode":"wrap"}
+  _ = buffer.store(w_out,index,b)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(w_i,one)
+  jump loop(w_out,w_poly,w_mode,next)
+block done()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn entry_value(value:u64,poly:u64,mode:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,poly:u64,mode:u64)
+  z:u64 = const() {"value":0}
+  jump bits(value,poly,mode,z)
+block bits(b_v:u64,b_poly:u64,b_mode:u64,b_i:u64)
+  eight:u64 = const() {"value":8}
+  more:bool = compare.lt(b_i,eight)
+  branch more apply(b_v,b_poly,b_mode,b_i) done(b_v)
+block apply(a_v:u64,a_poly:u64,a_mode:u64,a_i:u64)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  top:u64 = const() {"value":128}
+  mask:u64 = const() {"value":255}
+  lsb:u64 = bit.and(a_v,one)
+  msb:u64 = bit.and(a_v,top)
+  is_lsb:bool = compare.eq(a_mode,one)
+  bit:u64 = select(is_lsb,lsb,msb)
+  use_poly:bool = compare.ne(bit,zero)
+  chosen_poly:u64 = select(use_poly,a_poly,zero)
+  left0:u64 = int.shl.checked(a_v,one)
+  left:u64 = bit.and(left0,mask)
+  right:u64 = int.shr.checked(a_v,one)
+  shift:u64 = select(is_lsb,right,left)
+  new:u64 = bit.xor(shift,chosen_poly)
+  next:u64 = int.add.wrap(a_i,one)
+  jump bits(new,a_poly,a_mode,next)
+block done(out:u64)
+  ret(out)
+end
+fn native_linux_crc8_supplied_values_v1(table:readbuf,input:readbuf,crc:u64) -> (u64) effects(read,trap) entry(start)
+block start(table:readbuf,input:readbuf,crc:u64)
+  extent:usize = const() {"value":256}
+  cap:usize = const() {"value":4096}
+  max:u64 = const() {"value":255}
+  tl:usize = buffer.len(table)
+  il:usize = buffer.len(input)
+  t_ok:bool = compare.eq(tl,extent)
+  i_ok:bool = compare.le(il,cap)
+  c_ok:bool = compare.le(crc,max)
+  ti:bool = bool.and(t_ok,i_ok)
+  ok:bool = bool.and(ti,c_ok)
+  z:usize = const() {"value":0}
+  branch ok loop(table,input,il,z,crc) invalid()
+block loop(l_table:readbuf,l_input:readbuf,l_len:usize,l_idx:usize,l_crc:u64)
+  remaining:usize = int.sub.wrap(l_len,l_idx)
+  four:usize = const() {"value":4}
+  has4:bool = compare.ge(remaining,four)
+  branch has4 batch(l_table,l_input,l_len,l_idx,l_crc) tail(l_table,l_input,l_len,l_idx,l_crc)
+block batch(bt:readbuf,bd:readbuf,bn:usize,bp:usize,bc:u64)
+  one_b:usize = const() {"value":1}
+  raw0:u8 = buffer.load(bd,bp)
+  val0:u64 = int.cast(raw0) {"mode":"wrap"}
+  ix0:u64 = bit.xor(bc,val0)
+  off0:usize = int.cast(ix0) {"mode":"wrap"}
+  look0:u8 = buffer.load(bt,off0)
+  crc0:u64 = int.cast(look0) {"mode":"wrap"}
+  pos1:usize = int.add.wrap(bp,one_b)
+  raw1:u8 = buffer.load(bd,pos1)
+  val1:u64 = int.cast(raw1) {"mode":"wrap"}
+  ix1:u64 = bit.xor(crc0,val1)
+  off1:usize = int.cast(ix1) {"mode":"wrap"}
+  look1:u8 = buffer.load(bt,off1)
+  crc1:u64 = int.cast(look1) {"mode":"wrap"}
+  pos2:usize = int.add.wrap(pos1,one_b)
+  raw2:u8 = buffer.load(bd,pos2)
+  val2:u64 = int.cast(raw2) {"mode":"wrap"}
+  ix2:u64 = bit.xor(crc1,val2)
+  off2:usize = int.cast(ix2) {"mode":"wrap"}
+  look2:u8 = buffer.load(bt,off2)
+  crc2:u64 = int.cast(look2) {"mode":"wrap"}
+  pos3:usize = int.add.wrap(pos2,one_b)
+  raw3:u8 = buffer.load(bd,pos3)
+  val3:u64 = int.cast(raw3) {"mode":"wrap"}
+  ix3:u64 = bit.xor(crc2,val3)
+  off3:usize = int.cast(ix3) {"mode":"wrap"}
+  look3:u8 = buffer.load(bt,off3)
+  crc3:u64 = int.cast(look3) {"mode":"wrap"}
+  after:usize = int.add.wrap(pos3,one_b)
+  jump loop(bt,bd,bn,after,crc3)
+block tail(tt:readbuf,td:readbuf,tn:usize,tp:usize,tc:u64)
+  more:bool = compare.lt(tp,tn)
+  branch more step(tt,td,tn,tp,tc) done(tc)
+block step(s_table:readbuf,s_input:readbuf,s_len:usize,s_idx:usize,s_crc:u64)
+  one:usize = const() {"value":1}
+  b:u8 = buffer.load(s_input,s_idx)
+  u:u64 = int.cast(b) {"mode":"wrap"}
+  index0:u64 = bit.xor(s_crc,u)
+  index:usize = int.cast(index0) {"mode":"wrap"}
+  c:u8 = buffer.load(s_table,index)
+  cv:u64 = int.cast(c) {"mode":"wrap"}
+  next:usize = int.add.wrap(s_idx,one)
+  jump tail(s_table,s_input,s_len,next,cv)
+block done(out:u64)
+  ret(out)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end

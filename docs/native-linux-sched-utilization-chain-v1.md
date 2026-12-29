@@ -1,0 +1,13 @@
+# Native Linux LP64 linked copied PELT-utilization-capacity chain V1
+
+This integrates eight independently qualified ordinary native HIA pure value exports by reconstructing each object twice and checking exact prior source/object receipts before real host shared-object linking. The full two cold linked shared binaries match. Original C reference combines only the exact upstream source bodies already pinned by prior source locks; all local copied structs, feature values, timestamps, utilization and capacity/pressure inputs are explicit. No hardware, CPU, kernel scheduler or actual time is queried.
+
+The host verification chain starts from a 23-word explicit snapshot: now, last, prior period, old load/runnable/util sums, load/runnable/running; old load/runnable/util averages, util-est feature, prior task estimate, root estimate, avg load multiplier; clamp min/max, capacity, original capacity, supplied HW/frequency pressure and clamp feature. It performs:
+- actual linked clock projection and independent calls to linked accumulate/decay/segment exports when appropriate to cross-check the copied sums;
+- actual linked average and unchanged-bit clear only when original clock return is 1, otherwise prior averages and flag remain unchanged;
+- actual linked util-est updates and independent enqueue/dequeue projections on that copied value;
+- repeat linked estimator with feature off to obtain post-update task utilization, followed by actual linked capacity/clamp predicate on supplied numbers.
+
+All 21 combined output fields match original C compiled O0/O2 and UBSan no-recovery, plus independent Python scalar models. Invalid copied domain is recognized at the relevant primitive, and subsequent stages are not called. No claim is made that the real Linux scheduler follows this exact full sequence at the same time; this is a deliberately composed, actual native linked **value-chain** verification. Four separately compiled linked mutations are detected, proving the composed acceptance isn't merely reprinting prior isolated receipts.
+
+Replay `python3 tests/test_linux_sched_utilization_chain_lp64_v1_native.py --compiler /path/to/qualified/disjoint/compiler --build /tmp/sched-utilization-chain-replay`. Optional matching --fair-original and --pelt-original verify complete original source identities/excerpts. Results: 28,672 original C/native/model composite rows, seven guarded refusals by stage, 19,502 unchanged-average branches, actual native call counts and exact linked object provenance stored in the checked receipt. Zero live CPU reads, real scheduler calls, task state modifications, actual scheduling decisions or production adoption.

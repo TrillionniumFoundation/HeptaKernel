@@ -1,0 +1,405 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_nice_values_v1)
+fn native_linux_sched_nice_values_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":16}
+  so:usize = const() {"value":40}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  shape:bool = bool.and(iok,ook)
+  branch shape decode(input,output) invalid()
+block decode(di:readbuf,do:mutbuf)
+  modepos:u64 = const() {"value":0}
+  valuepos:u64 = const() {"value":8}
+  mode:u64 = call(di,modepos) {"function":"nice_read"}
+  value:u64 = call(di,valuepos) {"function":"nice_read"}
+  zero:u64 = const() {"value":0}
+  nice_mode:bool = compare.eq(mode,zero)
+  branch nice_mode from_nice(do,value) check_prio(do,mode,value)
+block from_nice(no:mutbuf,nv:u64)
+  twenty:u64 = const() {"value":20}
+  ni:u64 = int.add.wrap(nv,twenty)
+  jump check_index(no,ni)
+block check_prio(po:mutbuf,pm:u64,pv:u64)
+  one:u64 = const() {"value":1}
+  prio_mode:bool = compare.eq(pm,one)
+  branch prio_mode from_prio(po,pv) check_rlimit(po,pm,pv)
+block from_prio(fo:mutbuf,fv:u64)
+  hundred:u64 = const() {"value":100}
+  pi:u64 = int.sub.wrap(fv,hundred)
+  jump check_index(fo,pi)
+block check_rlimit(ro:mutbuf,rm:u64,rv:u64)
+  two:u64 = const() {"value":2}
+  rlimit_mode:bool = compare.eq(rm,two)
+  branch rlimit_mode from_rlimit(ro,rv) invalid()
+block from_rlimit(lo:mutbuf,lv:u64)
+  forty:u64 = const() {"value":40}
+  ri:u64 = int.sub.wrap(forty,lv)
+  jump check_index(lo,ri)
+block check_index(co:mutbuf,ci:u64)
+  last:u64 = const() {"value":39}
+  valid:bool = compare.le(ci,last)
+  branch valid evaluate(co,ci) invalid()
+block evaluate(eo:mutbuf,ei:u64)
+  twenty_e:u64 = const() {"value":20}
+  hundred_e:u64 = const() {"value":100}
+  forty_e:u64 = const() {"value":40}
+  nice:u64 = int.sub.wrap(ei,twenty_e)
+  prio:u64 = int.add.wrap(ei,hundred_e)
+  rlimit:u64 = int.sub.wrap(forty_e,ei)
+  packed:u64 = call(ei) {"function":"nice_weights"}
+  mask:u64 = const() {"value":4294967295}
+  shift:u64 = const() {"value":32}
+  weight:u64 = bit.and(packed,mask)
+  wmult:u64 = int.shr.checked(packed,shift)
+  p0:u64 = const() {"value":0}
+  p1:u64 = const() {"value":8}
+  p2:u64 = const() {"value":16}
+  p3:u64 = const() {"value":24}
+  p4:u64 = const() {"value":32}
+  a:u32 = call(eo,p0,nice) {"function":"nice_write"}
+  b:u32 = call(eo,p1,prio) {"function":"nice_write"}
+  c:u32 = call(eo,p2,rlimit) {"function":"nice_write"}
+  d:u32 = call(eo,p3,weight) {"function":"nice_write"}
+  e:u32 = call(eo,p4,wmult) {"function":"nice_write"}
+  ret(p0)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn nice_weights(idx:u64) -> (u64) effects() entry(start)
+block start(idx:u64)
+  jump case0(idx)
+block case0(i0:u64)
+  k0:u64 = const() {"value":0}
+  eq0:bool = compare.eq(i0,k0)
+  branch eq0 value0() case1(i0)
+block value0()
+  v0:u64 = const() {"value":207824877607609}
+  ret(v0)
+block case1(i1:u64)
+  k1:u64 = const() {"value":1}
+  eq1:bool = compare.eq(i1,k1)
+  branch eq1 value1() case2(i1)
+block value1()
+  v1:u64 = const() {"value":257079562541131}
+  ret(v1)
+block case2(i2:u64)
+  k2:u64 = const() {"value":2}
+  eq2:bool = compare.eq(i2,k2)
+  branch eq2 value2() case3(i2)
+block value2()
+  v2:u64 = const() {"value":326589313244323}
+  ret(v2)
+block case3(i3:u64)
+  k3:u64 = const() {"value":3}
+  eq3:bool = compare.eq(i3,k3)
+  branch eq3 value3() case4(i3)
+block value3()
+  v3:u64 = const() {"value":398650274526401}
+  ret(v3)
+block case4(i4:u64)
+  k4:u64 = const() {"value":4}
+  eq4:bool = compare.eq(i4,k4)
+  branch eq4 value4() case5(i4)
+block value4()
+  v4:u64 = const() {"value":508300789583299}
+  ret(v4)
+block case5(i5:u64)
+  k5:u64 = const() {"value":5}
+  eq5:bool = compare.eq(i5,k5)
+  branch eq5 value5() case6(i5)
+block value5()
+  v5:u64 = const() {"value":632734582075874}
+  ret(v5)
+block case6(i6:u64)
+  k6:u64 = const() {"value":6}
+  eq6:bool = compare.eq(i6,k6)
+  branch eq6 value6() case7(i6)
+block value6()
+  v6:u64 = const() {"value":793271869659862}
+  ret(v6)
+block case7(i7:u64)
+  k7:u64 = const() {"value":7}
+  eq7:bool = compare.eq(i7,k7)
+  branch eq7 value7() case8(i7)
+block value7()
+  v7:u64 = const() {"value":986193210657041}
+  ret(v7)
+block case8(i8:u64)
+  k8:u64 = const() {"value":8}
+  eq8:bool = compare.eq(i8,k8)
+  branch eq8 value8() case9(i8)
+block value8()
+  v8:u64 = const() {"value":1233978463894117}
+  ret(v8)
+block case9(i9:u64)
+  k9:u64 = const() {"value":9}
+  eq9:bool = compare.eq(i9,k9)
+  branch eq9 value9() case10(i9)
+block value9()
+  v9:u64 = const() {"value":1548065127280268}
+  ret(v9)
+block case10(i10:u64)
+  k10:u64 = const() {"value":10}
+  eq10:bool = compare.eq(i10,k10)
+  branch eq10 value10() case11(i10)
+block value10()
+  v10:u64 = const() {"value":1932000843801932}
+  ret(v10)
+block case11(i11:u64)
+  k11:u64 = const() {"value":11}
+  eq11:bool = compare.eq(i11,k11)
+  branch eq11 value11() case12(i11)
+block value11()
+  v11:u64 = const() {"value":2420832546594244}
+  ret(v11)
+block case12(i12:u64)
+  k12:u64 = const() {"value":12}
+  eq12:bool = compare.eq(i12,k12)
+  branch eq12 value12() case13(i12)
+block value12()
+  v12:u64 = const() {"value":3024056408348628}
+  ret(v12)
+block case13(i13:u64)
+  k13:u64 = const() {"value":13}
+  eq13:bool = compare.eq(i13,k13)
+  branch eq13 value13() case14(i13)
+block value13()
+  v13:u64 = const() {"value":3761571012547368}
+  ret(v13)
+block case14(i14:u64)
+  k14:u64 = const() {"value":14}
+  eq14:bool = compare.eq(i14,k14)
+  branch eq14 value14() case15(i14)
+block value14()
+  v14:u64 = const() {"value":4722668729274178}
+  ret(v14)
+block case15(i15:u64)
+  k15:u64 = const() {"value":15}
+  eq15:bool = compare.eq(i15,k15)
+  branch eq15 value15() case16(i15)
+block value15()
+  v15:u64 = const() {"value":5910523539360817}
+  ret(v15)
+block case16(i16:u64)
+  k16:u64 = const() {"value":16}
+  eq16:bool = compare.eq(i16,k16)
+  branch eq16 value16() case17(i16)
+block value16()
+  v16:u64 = const() {"value":7375747337423301}
+  ret(v16)
+block case17(i17:u64)
+  k17:u64 = const() {"value":17}
+  eq17:bool = compare.eq(i17,k17)
+  branch eq17 value17() case18(i17)
+block value17()
+  v17:u64 = const() {"value":9265064796227527}
+  ret(v17)
+block case18(i18:u64)
+  k18:u64 = const() {"value":18}
+  eq18:bool = compare.eq(i18,k18)
+  branch eq18 value18() case19(i18)
+block value18()
+  v18:u64 = const() {"value":11630986185934386}
+  ret(v18)
+block case19(i19:u64)
+  k19:u64 = const() {"value":19}
+  eq19:bool = compare.eq(i19,k19)
+  branch eq19 value19() case20(i19)
+block value19()
+  v19:u64 = const() {"value":14445375175787773}
+  ret(v19)
+block case20(i20:u64)
+  k20:u64 = const() {"value":20}
+  eq20:bool = compare.eq(i20,k20)
+  branch eq20 value20() case21(i20)
+block value20()
+  v20:u64 = const() {"value":18014398509483008}
+  ret(v20)
+block case21(i21:u64)
+  k21:u64 = const() {"value":21}
+  eq21:bool = compare.eq(i21,k21)
+  branch eq21 value21() case22(i21)
+block value21()
+  v21:u64 = const() {"value":22496029379134260}
+  ret(v21)
+block case22(i22:u64)
+  k22:u64 = const() {"value":22}
+  eq22:bool = compare.eq(i22,k22)
+  branch eq22 value22() case23(i22)
+block value22()
+  v22:u64 = const() {"value":28162968143266447}
+  ret(v22)
+block case23(i23:u64)
+  k23:u64 = const() {"value":23}
+  eq23:bool = compare.eq(i23,k23)
+  branch eq23 value23() case24(i23)
+block value23()
+  v23:u64 = const() {"value":35069855375819278}
+  ret(v23)
+block case24(i24:u64)
+  k24:u64 = const() {"value":24}
+  eq24:bool = compare.eq(i24,k24)
+  branch eq24 value24() case25(i24)
+block value24()
+  v24:u64 = const() {"value":43609324102091175}
+  ret(v24)
+block case25(i25:u64)
+  k25:u64 = const() {"value":25}
+  eq25:bool = compare.eq(i25,k25)
+  branch eq25 value25() case26(i25)
+block value25()
+  v25:u64 = const() {"value":55064908118622543}
+  ret(v25)
+block case26(i26:u64)
+  k26:u64 = const() {"value":26}
+  eq26:bool = compare.eq(i26,k26)
+  branch eq26 value26() case27(i26)
+block value26()
+  v26:u64 = const() {"value":67818912288342288}
+  ret(v26)
+block case27(i27:u64)
+  k27:u64 = const() {"value":27}
+  eq27:bool = compare.eq(i27,k27)
+  branch eq27 value27() case28(i27)
+block value27()
+  v27:u64 = const() {"value":85798809325535447}
+  ret(v27)
+block case28(i28:u64)
+  k28:u64 = const() {"value":28}
+  eq28:bool = compare.eq(i28,k28)
+  branch eq28 value28() case29(i28)
+block value28()
+  v28:u64 = const() {"value":107248511656919212}
+  ret(v28)
+block case29(i29:u64)
+  k29:u64 = const() {"value":29}
+  eq29:bool = compare.eq(i29,k29)
+  branch eq29 value29() case30(i29)
+block value29()
+  v29:u64 = const() {"value":134647765895479433}
+  ret(v29)
+block case30(i30:u64)
+  k30:u64 = const() {"value":30}
+  eq30:bool = compare.eq(i30,k30)
+  branch eq30 value30() case31(i30)
+block value30()
+  v30:u64 = const() {"value":167697672382185582}
+  ret(v30)
+block case31(i31:u64)
+  k31:u64 = const() {"value":31}
+  eq31:bool = compare.eq(i31,k31)
+  branch eq31 value31() case32(i31)
+block value31()
+  v31:u64 = const() {"value":212031540287242327}
+  ret(v31)
+block case32(i32:u64)
+  k32:u64 = const() {"value":32}
+  eq32:bool = compare.eq(i32,k32)
+  branch eq32 value32() case33(i32)
+block value32()
+  v32:u64 = const() {"value":263524916811268166}
+  ret(v32)
+block case33(i33:u64)
+  k33:u64 = const() {"value":33}
+  eq33:bool = compare.eq(i33,k33)
+  branch eq33 value33() case34(i33)
+block value33()
+  v33:u64 = const() {"value":329406141719117880}
+  ret(v33)
+block case34(i34:u64)
+  k34:u64 = const() {"value":34}
+  eq34:bool = compare.eq(i34,k34)
+  branch eq34 value34() case35(i34)
+block value34()
+  v34:u64 = const() {"value":409927643123679277}
+  ret(v34)
+block case35(i35:u64)
+  k35:u64 = const() {"value":35}
+  eq35:bool = compare.eq(i35,k35)
+  branch eq35 value35() case36(i35)
+block value35()
+  v35:u64 = const() {"value":512409557125824548}
+  ret(v35)
+block case36(i36:u64)
+  k36:u64 = const() {"value":36}
+  eq36:bool = compare.eq(i36,k36)
+  branch eq36 value36() case37(i36)
+block value36()
+  v36:u64 = const() {"value":636094620861726749}
+  ret(v36)
+block case37(i37:u64)
+  k37:u64 = const() {"value":37}
+  eq37:bool = compare.eq(i37,k37)
+  branch eq37 value37() case38(i37)
+block value37()
+  v37:u64 = const() {"value":802032348789997591}
+  ret(v37)
+block case38(i38:u64)
+  k38:u64 = const() {"value":38}
+  eq38:bool = compare.eq(i38,k38)
+  branch eq38 value38() case39(i38)
+block value38()
+  v38:u64 = const() {"value":1024819114251649042}
+  ret(v38)
+block case39(i39:u64)
+  k39:u64 = const() {"value":39}
+  eq39:bool = compare.eq(i39,k39)
+  branch eq39 value39() impossible()
+block value39()
+  v39:u64 = const() {"value":1229782937960972303}
+  ret(v39)
+block impossible()
+  impossible_zero:u64 = const() {"value":0}
+  ret(impossible_zero)
+end
+fn nice_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn nice_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end
