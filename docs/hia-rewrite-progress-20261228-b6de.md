@@ -1,6 +1,6 @@
 # Full-HIA rewrite progress: b6dee9659703
 
-Reviewed main: [292caa7ccdc203d3cb2f8e834d25272740dc1288](https://github.com/TrillionniumFoundation/HeptaKernel/commit/292caa7ccdc203d3cb2f8e834d25272740dc1288). Baseline: 4b3cdee511cf24e04bd450244f7e51a50b8aa7c0. This run has published 44 implementation and validation batches. Evidence-only publications do not add new native calls. Updates use an expected-parent check followed by independent branch, parent, tree and complete changed-file readback.
+Reviewed main: [31e9a04cb66aba80756f50f703e6e2add3c5073d](https://github.com/TrillionniumFoundation/HeptaKernel/commit/31e9a04cb66aba80756f50f703e6e2add3c5073d). Baseline: 4b3cdee511cf24e04bd450244f7e51a50b8aa7c0. This run has published 46 implementation and validation batches. Evidence-only publications do not add new native calls. Updates use an expected-parent check followed by independent branch, parent, tree and complete changed-file readback.
 
 Full Linux acceptance remains **HOLD**. The completion flags and scope have not been reduced.
 
@@ -79,6 +79,77 @@ Six bounded readonly tree-navigation exports are published in [3e8ca5d](https://
 
 The subsequent independent source review found a concrete author self-check defect: the old overescaped block-header expression matched zero of the 59 actual block headers. The existing HIA source itself had unique definitions, but the old check did not enforce its documented block-parameter coverage. [8f3f8a6](https://github.com/TrillionniumFoundation/HeptaKernel/commit/8f3f8a6a339b0b487afc54242014a70739259f30) replaces that check with complete function/block parsing and function-local definition uniqueness, rejecting unparsed or incomplete structure and noncanonical SSA names. Five positive cases and 38 rejection controls pass, including reinjection of the historical expression. The actual author --check entry passes. All four generated HIA and canonical ABI byte sequences remain identical to their frozen counterparts; this qualification adds zero native, compiler, target-library, guest or saved-reader calls. It is a structure/name check, with type, control-flow and memory verification still provided by the existing compiler pipeline. See [self-check evidence](../validation/native-linux-rbtree-traverse-author-selfcheck-v2-20261228/README.md).
 
+## Native integer powers and fixed-point logarithms
+
+The unsigned integer-power component is published with its complete ordinary
+qualification in [a3461b6](https://github.com/TrillionniumFoundation/HeptaKernel/commit/a3461b6828416cf33cacc3695d4d522f565b3366).
+The two fixed-point logarithm entries and complete evidence are published in
+[31e9a04](https://github.com/TrillionniumFoundation/HeptaKernel/commit/31e9a04cb66aba80756f50f703e6e2add3c5073d).
+Both preserve fixed Linux source at commit
+7595a62d45ee1a2297eafa5f2ef5d0a45142d84d and use the unchanged qualified
+compiler and admission policy.
+
+| Component | Correct HIA calls | Incorrect HIA calls | Original Linux C calls | Actual attempt/return events |
+| --- | ---: | ---: | ---: | ---: |
+| Unsigned integer powers | 3,145 | 3 | 3,148 | 12,592 |
+| Fixed-point binary and decimal logarithms | 5,518 | 3 | 5,521 | 22,084 |
+
+The 1,327-byte power source implements `pow(base, raw_exponent & 0xffffffff, 2**64)`,
+including zero-to-zero returning one and full unsigned multiplication wrap.
+Its whole-domain loop invariant gives at most 32 iterations. The independent
+case schedule retains 2,298 inputs with nonzero high exponent bits and 405
+groups that share selected low exponent bits while retaining distinct raw inputs.
+Its decoded body is 1,192 bytes, entry-inclusive peak 1,200 bytes, and unchanged
+policy requirement 7,696 / 65,536 bytes.
+
+The 36,095-byte logarithm source has two exports, five functions and a complete
+256-entry fixed table represented by 64 packed HIA constants. It preserves
+the original integer interpolation and decimal multiplier, including the wrapped
+last table difference. The versioned scalar return carries the original numeric
+low word and the number of reached warning requests in the high word.
+The original-C wrapper observes actual warning reaches inside the unchanged
+source. The 2,758 binary and 2,760 decimal calls include 34 such requests for
+each entry. Actual loaded C-table bytes are bound to the original table and
+retained before and after. Kernel warning diagnostics remain unintegrated.
+
+| Logarithm export | Decoded body | Entry-inclusive peak | Required policy budget |
+| --- | ---: | ---: | ---: |
+| Binary | 10,024 | 10,032 | 34,192 / 65,536 |
+| Decimal | 10,088 | 10,096 | 34,384 / 65,536 |
+
+Each component's producer and independent root public Make replays pass.
+Power replay rejects 33 malformed records; logarithm replay rejects 44.
+Each passes four execution-blocking probes and checks all four saved builds;
+the logarithm checks eight export-stack paths. Replay adds zero new target,
+compiler, original-C or library-load calls. Original u64 inputs, actual returns,
+events, complete loaded text and source closures remain in their raw records.
+
+| Complete archive | Bytes | Logical files | Unique payloads |
+| --- | ---: | ---: | ---: |
+| [Integer powers](../validation/native-linux-int-pow-v1-20261228/README.md) | 679,372 | 290 | 141 |
+| [Fixed-point logarithms](../validation/native-linux-int-log-v1-20261228/README.md) | 641,816 | 278 | 145 |
+
+Archive SHA-256 values are
+`af26a8d10abf6a9ee8d6d971b54fe9a6dff2da1678eb708c74577abb8d0ca587`
+and
+`e5009454283ab55fec1ad1c9ca050254a41d5bfb21937c8b79732690e2f87efa`,
+respectively. Every archive member was independently read without extraction
+or target execution. After publication, root fetched all 26 power files
+(1,193,714 bytes) and all 29 logarithm files (1,168,340 bytes), including both
+binary archives, and compared every decoded byte with the frozen originals.
+
+The next ordinary component is the fixed-source LP64 rational approximation
+result pair. A current-tree audit found no existing implementation. Its
+independent 6,652-case catalogue and original-C adapter have been written;
+pure Python checks pass 2,744 exact small-domain fraction-distance checks
+and 1,434 closed-form zero cases. The model includes the original reachable
+`2*t` wrap behavior. These are preparation results: no rational HIA/C target
+calls or compiler invocations have yet been performed. HIA authoring and its
+buffer qualification are in progress.
+
+These mathematical components do not change default runtime adoption,
+guest qualification, architecture coverage, or whole-Linux acceptance.
+
 ## Historical input restoration and replay
 
 Three shared disjoint-profile inputs were later found missing. [95ff14b](https://github.com/TrillionniumFoundation/HeptaKernel/commit/95ff14ba594b73361f924f1d75563d85aa5c2c74) first retained their exact historical bytes in a separate directory without modifying the original paths. That record preserves the state at its observation time.
@@ -143,6 +214,9 @@ These are static-control results. Native owner calls, guest executions and defau
 | Native integer sorting | Source, actual native campaign, public saved replay and complete independently reviewed evidence published | General callback/record interfaces and callers remain separate work |
 | Native integer binary search | Source and complete evidence published; 10,315 correct calls, 8,962 actual C calls and independent full archive review pass | Runtime adoption and callback comparators remain open |
 | Red-black tree navigation | Six readonly exports, complete native evidence and independent source review published; 17,405 correct calls and 12,311 actual C calls; strict author self-check and restored-input saved replay pass | Balance repair, RCU and runtime adoption remain open; the platform-stopped mutable branch remains stopped |
+| Native unsigned integer powers | Source and complete original-C qualification published; 3,145 correct calls, 3 incorrect calls, both guarded saved replays and full archive/readback pass | Kernel callers, default adoption and architecture ABI qualification remain open |
+| Native fixed-point logarithms | Both entries and complete original-C qualification published; 5,518 correct calls, exact loaded table and warning requests observed; both guarded replays pass | Actual kernel warnings, callers and default adoption remain open |
+| LP64 rational result pairs | Fixed-source audit and 6,652 independent numerical cases complete; C adapter and shims written; HIA authoring in progress | Actual compiler, memory-buffer and native original-C qualification remain pending |
 
 The capture adapter checks the current return before READY, binds the whole raw frame and captured window, and compares full 64-bit generation against an expected value independently obtained from the same actual owners snapshot at offset 272. Both high-32-bit generation mismatches are refused. A three-call same-allocation sequence records success, current-number refusal preserving an old READY packet, and recovery; the failed call cannot consume old READY.
 
@@ -230,6 +304,8 @@ Saved replay adds zero new native calls/guest boots. C transport success is not 
 | 42 | [076c857](https://github.com/TrillionniumFoundation/HeptaKernel/commit/076c857033a21a2e1f66994e8834793f11589d00) | Retain complete native HIA rbtree navigation archive and independent review (zero new native calls) |
 | 43 | [8f3f8a6](https://github.com/TrillionniumFoundation/HeptaKernel/commit/8f3f8a6a339b0b487afc54242014a70739259f30) | Fix complete block-definition checks in the navigation author with executed regression (zero new native calls) |
 | 44 | [292caa7](https://github.com/TrillionniumFoundation/HeptaKernel/commit/292caa7ccdc203d3cb2f8e834d25272740dc1288) | Restore historical navigation input closure and retain the guarded saved replay (zero new native calls) |
+| 45 | [a3461b6](https://github.com/TrillionniumFoundation/HeptaKernel/commit/a3461b6828416cf33cacc3695d4d522f565b3366) | Implement native HIA unsigned integer powers with complete original-C qualification and retained evidence |
+| 46 | [31e9a04](https://github.com/TrillionniumFoundation/HeptaKernel/commit/31e9a04cb66aba80756f50f703e6e2add3c5073d) | Implement both native HIA fixed-point logarithms with exact numerical and warning-request observations |
 
 The [machine-readable record](../validation/hia-rewrite-progress-20261228-b6de.json) binds the source inventory, batch commits and scope of each result. Later completed batches require a new update. Evidence publication commits preserve their original call counts and add no new native execution.
 
