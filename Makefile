@@ -3662,5 +3662,9 @@ include tools/linux_bitmap_bulk_word_fill_v1.mk
 
 include tools/linux_hex_v1_native.mk
 
+include tools/linux_string_casefold_v1.mk
+
+include tools/linux_find_combined_bit_v1.mk
+
 # Ordinary private execution preparation and saved observation replay.
 include tools/disk_init_production_exec_v1.mk

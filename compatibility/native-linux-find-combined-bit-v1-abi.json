@@ -1,0 +1,90 @@
+{
+  "admission": "Both extents must be at most INT64_MAX and contain all required complete words, even when offset >= nbits; admission precedes every load",
+  "default_runtime_integrated": false,
+  "exports": {
+    "native_linux_find_next_and_bit32_v1": {
+      "effects": 10,
+      "parameters": [
+        6,
+        6,
+        1,
+        1
+      ]
+    },
+    "native_linux_find_next_and_bit64_v1": {
+      "effects": 10,
+      "parameters": [
+        6,
+        6,
+        1,
+        1
+      ]
+    },
+    "native_linux_find_next_andnot_bit32_v1": {
+      "effects": 10,
+      "parameters": [
+        6,
+        6,
+        1,
+        1
+      ]
+    },
+    "native_linux_find_next_andnot_bit64_v1": {
+      "effects": 10,
+      "parameters": [
+        6,
+        6,
+        1,
+        1
+      ]
+    }
+  },
+  "full_linux_acceptance": "HOLD",
+  "guest_executions": 0,
+  "input_stability_required": true,
+  "invalid_marker_collision": "A valid full-u64 result can equal the invalid marker; shape validity distinguishes it",
+  "invalid_result": 18446744073709551360,
+  "linux_definitions": [
+    "lib/find_bit.c:FIND_NEXT_BIT",
+    "lib/find_bit.c:_find_next_and_bit",
+    "lib/find_bit.c:_find_next_andnot_bit",
+    "include/linux/find.h:find_next_and_bit",
+    "include/linux/find.h:find_next_andnot_bit",
+    "include/asm-generic/bitops/__ffs.h:generic___ffs"
+  ],
+  "linux_oracle_32": "Mechanically specialize unsigned long and ~0UL in exact locked C definitions to uint32_t and UINT32_MAX; retain their search algorithm",
+  "linux_oracle_domain": "Only admitted cases with nbits and offset representable in the selected Linux unsigned-long width",
+  "linux_reference_lock": "compatibility/native-linux-find-bit-v1-linux-source-lock.json",
+  "machine_parameter_order": [
+    "lhs_address",
+    "lhs_byte_extent",
+    "rhs_address",
+    "rhs_byte_extent",
+    "nbits",
+    "offset"
+  ],
+  "maximum_root_bytes": 9223372036854775807,
+  "mmio_supported": false,
+  "ordinary_memory_only": true,
+  "overlapping_read_views_supported": true,
+  "parameter_order": [
+    "lhs:readbuf",
+    "rhs:readbuf",
+    "nbits:u64",
+    "offset:u64"
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "read_footprint": "Only bytes from offset // 8 through (nbits - 1) // 8 until a match; no unused complete bytes, final word padding, or extra words are read",
+  "register_words": 6,
+  "required_bytes": "(nbits // word_bits + (nbits % word_bits != 0)) * (word_bits // 8)",
+  "scalar_semantics": "Full unsigned 64-bit nbits and offset in both layouts; no narrowing",
+  "schema": "heptakernel.native-linux-find-combined-bit-v1-abi.v1",
+  "source": "src/linux_find_combined_bit_v1.hepta",
+  "success_result": "First bit >= offset and < nbits in lhs & rhs or lhs & ~rhs; nbits if none",
+  "unused_tail_bits": "Never returned; a tail candidate is clamped to nbits",
+  "word_layouts": {
+    "32": "little-endian 4-byte words",
+    "64": "little-endian 8-byte words"
+  },
+  "writes_memory": false
+}

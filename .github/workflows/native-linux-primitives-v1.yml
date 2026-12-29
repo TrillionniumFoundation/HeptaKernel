@@ -5,6 +5,22 @@ on:
     branches: [main]
     paths:
       - .github/workflows/native-linux-primitives-v1.yml
+      - src/linux_string_casefold_v1.hepta
+      - tests/*linux_string_casefold_v1*
+      - tools/author_linux_string_casefold_v1.py
+      - tools/linux_string_casefold_v1.mk
+      - compatibility/native-linux-string-casefold-v1-abi.json
+      - compatibility/native-linux-kstrtoull-v1-linux-source-lock.json
+      - tests/linux_reference/kstrtoull_locked/**
+      - docs/native-linux-string-casefold-v1.md
+      - src/linux_find_combined_bit_v1.hepta
+      - tests/*linux_find_combined_bit_v1*
+      - tools/author_linux_find_combined_bit_v1.py
+      - tools/linux_find_combined_bit_v1.mk
+      - compatibility/native-linux-find-combined-bit-v1-abi.json
+      - compatibility/native-linux-find-bit-v1-linux-source-lock.json
+      - tests/linux_reference/find_bit_locked/**
+      - docs/native-linux-find-combined-bit-v1.md
       - Makefile
       - src/linux_string_v1.hepta
       - src/linux_string_search_v2.hepta
@@ -119,6 +135,22 @@ on:
   pull_request:
     paths:
       - .github/workflows/native-linux-primitives-v1.yml
+      - src/linux_string_casefold_v1.hepta
+      - tests/*linux_string_casefold_v1*
+      - tools/author_linux_string_casefold_v1.py
+      - tools/linux_string_casefold_v1.mk
+      - compatibility/native-linux-string-casefold-v1-abi.json
+      - compatibility/native-linux-kstrtoull-v1-linux-source-lock.json
+      - tests/linux_reference/kstrtoull_locked/**
+      - docs/native-linux-string-casefold-v1.md
+      - src/linux_find_combined_bit_v1.hepta
+      - tests/*linux_find_combined_bit_v1*
+      - tools/author_linux_find_combined_bit_v1.py
+      - tools/linux_find_combined_bit_v1.mk
+      - compatibility/native-linux-find-combined-bit-v1-abi.json
+      - compatibility/native-linux-find-bit-v1-linux-source-lock.json
+      - tests/linux_reference/find_bit_locked/**
+      - docs/native-linux-find-combined-bit-v1.md
       - Makefile
       - src/linux_string_v1.hepta
       - src/linux_string_search_v2.hepta
@@ -255,6 +287,10 @@ jobs:
             runner: tests/test_linux_substring_v1_native.py
           - primitive: hex_v1
             runner: tests/test_linux_hex_v1_native.py
+          - primitive: string_casefold_v1
+            runner: tests/test_linux_string_casefold_v1_native.py
+          - primitive: find_combined_bit_v1
+            runner: tests/test_linux_find_combined_bit_v1_native.py
           - primitive: vfs_path_stat_root_string
             runner: tests/test_vfs_path_stat_root_string_v1.py
           - primitive: list
@@ -306,6 +342,12 @@ jobs:
       - name: Verify generated string search source
         if: matrix.primitive == 'string_search_v2'
         run: python3 -I -S -B tools/author_linux_string_search_v2.py --check
+      - name: Verify generated case folding and combined bitmap source
+        if: matrix.primitive == 'string_casefold_v1' || matrix.primitive == 'find_combined_bit_v1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B "tools/author_linux_${HIA_PRIMITIVE}.py" --check
       - name: Verify complete root pathname caller migration
         if: matrix.primitive == 'vfs_path_stat_root_string'
         run: python3 -I -S -B tools/author_x86_vfs_path_stat_root_string_v1.py
@@ -342,6 +384,34 @@ jobs:
           python3 -I -S -B tests/test_linux_queue_contracts_v1.py \
             "$report_argument" "$evidence/native/build/report.json" \
             --output "$evidence/contracts" 2>&1 | tee "$evidence/contracts.log"
+      - name: Reject disconnected Linux oracle loader metadata
+        if: matrix.primitive == 'hex_v1' || matrix.primitive == 'string_casefold_v1' || matrix.primitive == 'find_combined_bit_v1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/native-linux-primitives-v1/$HIA_PRIMITIVE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          case "$HIA_PRIMITIVE" in
+            hex_v1)
+              python3 -I -S -B tests/test_hia_primitives_native_oracle.py \
+                --library "$evidence/native/linux-reference.so" \
+                --export oracle_hex_to_bin --export oracle_hex2bin --export oracle_bin2hex \
+                2>&1 | tee "$evidence/oracle-loader-controls.log"
+              ;;
+            string_casefold_v1)
+              python3 -I -S -B tests/test_hia_primitives_native_oracle.py \
+                --library "$evidence/native/linux-reference.so" \
+                --export oracle_strcasecmp --export oracle_strncasecmp \
+                2>&1 | tee "$evidence/oracle-loader-controls.log"
+              ;;
+            find_combined_bit_v1)
+              for width in 32 64; do
+                python3 -I -S -B tests/test_hia_primitives_native_oracle.py \
+                  --library "$evidence/native/linux-reference$width.so" \
+                  --export "oracle${width}_and" --export "oracle${width}_andnot" \
+                  2>&1 | tee "$evidence/oracle-loader-$width-controls.log"
+              done
+              ;;
+          esac
       - name: Check independent queue partition and insertion contracts
         if: matrix.primitive == 'list_partition' || matrix.primitive == 'hlist_insert'
         shell: bash
@@ -421,6 +491,23 @@ jobs:
           evidence="$RUNNER_TEMP/native-linux-primitives-v1/$HIA_PRIMITIVE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           python3 -I -S -B tests/test_linux_hex_v1_native_replay.py \
             --report "$evidence/native/report.json" 2>&1 | tee "$evidence/hex-replay-controls.log"
+      - name: Reject corrupted case folding observations
+        if: matrix.primitive == 'string_casefold_v1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/native-linux-primitives-v1/$HIA_PRIMITIVE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tests/test_linux_string_casefold_v1_replay.py \
+            --report "$evidence/native/report.json" 2>&1 | tee "$evidence/casefold-replay-controls.log"
+      - name: Reject corrupted combined bitmap observations
+        if: matrix.primitive == 'find_combined_bit_v1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/native-linux-primitives-v1/$HIA_PRIMITIVE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tests/test_linux_find_combined_bit_v1_replay.py \
+            --report "$evidence/native/report.json" --output "$evidence/replay-controls" \
+            2>&1 | tee "$evidence/combined-bit-replay-controls.log"
       - name: Detect compiled incorrect string search implementations
         if: matrix.primitive == 'string_search_v2'
         shell: bash

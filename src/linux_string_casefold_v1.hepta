@@ -1,0 +1,175 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_strcasecmp_v1,native_linux_strncasecmp_v1)
+fn native_linux_strcasecmp_v1(left:readbuf,right:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(left:readbuf,right:readbuf)
+  left_extent:usize = buffer.len(left)
+  right_extent:usize = buffer.len(right)
+  left_length:u64 = int.cast(left_extent) {"mode":"wrap"}
+  right_length:u64 = int.cast(right_extent) {"mode":"wrap"}
+  maximum:u64 = const() {"value":9223372036854775807}
+  left_ok:bool = compare.le(left_length,maximum)
+  right_ok:bool = compare.le(right_length,maximum)
+  valid:bool = bool.and(left_ok,right_ok)
+  initial:u64 = const() {"value":0}
+  count:u64 = const() {"value":18446744073709551615}
+  branch valid loop(left,right,count,initial) invalid()
+block loop(loop_left:readbuf,loop_right:readbuf,loop_count:u64,loop_index:u64)
+  more:bool = compare.lt(loop_index,loop_count)
+  branch more bounds(loop_left,loop_right,loop_count,loop_index) equal()
+block bounds(bounded_left:readbuf,bounded_right:readbuf,bounded_count:u64,bounded_index:u64)
+  bounded_left_extent:usize = buffer.len(bounded_left)
+  bounded_right_extent:usize = buffer.len(bounded_right)
+  bounded_left_length:u64 = int.cast(bounded_left_extent) {"mode":"wrap"}
+  bounded_right_length:u64 = int.cast(bounded_right_extent) {"mode":"wrap"}
+  inside_left:bool = compare.lt(bounded_index,bounded_left_length)
+  inside_right:bool = compare.lt(bounded_index,bounded_right_length)
+  inside_both:bool = bool.and(inside_left,inside_right)
+  branch inside_both observe(bounded_left,bounded_right,bounded_count,bounded_index) invalid()
+block observe(observed_left:readbuf,observed_right:readbuf,observed_count:u64,observed_index:u64)
+  observed_offset:usize = int.cast(observed_index) {"mode":"wrap"}
+  left_byte:u8 = buffer.load(observed_left,observed_offset)
+  right_byte:u8 = buffer.load(observed_right,observed_offset)
+  left_raw:u64 = int.cast(left_byte) {"mode":"wrap"}
+  right_raw:u64 = int.cast(right_byte) {"mode":"wrap"}
+  jump fold(observed_left,observed_right,observed_count,observed_index,left_raw,right_raw)
+block fold(fold_left:readbuf,fold_right:readbuf,fold_count:u64,fold_index:u64,fold_left_byte:u64,fold_right_byte:u64)
+  fold_left_byte_ascii_lo:u64 = const() {"value":65}
+  fold_left_byte_ascii_hi:u64 = const() {"value":90}
+  fold_left_byte_latin_lo:u64 = const() {"value":192}
+  fold_left_byte_latin_hi:u64 = const() {"value":222}
+  fold_left_byte_exception:u64 = const() {"value":215}
+  fold_left_byte_delta:u64 = const() {"value":32}
+  fold_left_byte_ascii_above:bool = compare.ge(fold_left_byte,fold_left_byte_ascii_lo)
+  fold_left_byte_ascii_below:bool = compare.le(fold_left_byte,fold_left_byte_ascii_hi)
+  fold_left_byte_ascii:bool = bool.and(fold_left_byte_ascii_above,fold_left_byte_ascii_below)
+  fold_left_byte_latin_above:bool = compare.ge(fold_left_byte,fold_left_byte_latin_lo)
+  fold_left_byte_latin_below:bool = compare.le(fold_left_byte,fold_left_byte_latin_hi)
+  fold_left_byte_latin:bool = bool.and(fold_left_byte_latin_above,fold_left_byte_latin_below)
+  fold_left_byte_not_exception:bool = compare.ne(fold_left_byte,fold_left_byte_exception)
+  fold_left_byte_extended:bool = bool.and(fold_left_byte_latin,fold_left_byte_not_exception)
+  fold_left_byte_upper:bool = bool.or(fold_left_byte_ascii,fold_left_byte_extended)
+  fold_left_byte_lower:u64 = int.add.wrap(fold_left_byte,fold_left_byte_delta)
+  fold_left_byte_folded:u64 = select(fold_left_byte_upper,fold_left_byte_lower,fold_left_byte)
+  fold_right_byte_ascii_lo:u64 = const() {"value":65}
+  fold_right_byte_ascii_hi:u64 = const() {"value":90}
+  fold_right_byte_latin_lo:u64 = const() {"value":192}
+  fold_right_byte_latin_hi:u64 = const() {"value":222}
+  fold_right_byte_exception:u64 = const() {"value":215}
+  fold_right_byte_delta:u64 = const() {"value":32}
+  fold_right_byte_ascii_above:bool = compare.ge(fold_right_byte,fold_right_byte_ascii_lo)
+  fold_right_byte_ascii_below:bool = compare.le(fold_right_byte,fold_right_byte_ascii_hi)
+  fold_right_byte_ascii:bool = bool.and(fold_right_byte_ascii_above,fold_right_byte_ascii_below)
+  fold_right_byte_latin_above:bool = compare.ge(fold_right_byte,fold_right_byte_latin_lo)
+  fold_right_byte_latin_below:bool = compare.le(fold_right_byte,fold_right_byte_latin_hi)
+  fold_right_byte_latin:bool = bool.and(fold_right_byte_latin_above,fold_right_byte_latin_below)
+  fold_right_byte_not_exception:bool = compare.ne(fold_right_byte,fold_right_byte_exception)
+  fold_right_byte_extended:bool = bool.and(fold_right_byte_latin,fold_right_byte_not_exception)
+  fold_right_byte_upper:bool = bool.or(fold_right_byte_ascii,fold_right_byte_extended)
+  fold_right_byte_lower:u64 = int.add.wrap(fold_right_byte,fold_right_byte_delta)
+  fold_right_byte_folded:u64 = select(fold_right_byte_upper,fold_right_byte_lower,fold_right_byte)
+  same:bool = compare.eq(fold_left_byte_folded,fold_right_byte_folded)
+  branch same terminator(fold_left,fold_right,fold_count,fold_index,fold_left_byte_folded) different(fold_left_byte_folded,fold_right_byte_folded)
+block terminator(terminator_left:readbuf,terminator_right:readbuf,terminator_count:u64,terminator_index:u64,terminator_byte:u64)
+  zero:u64 = const() {"value":0}
+  ended:bool = compare.eq(terminator_byte,zero)
+  one:u64 = const() {"value":1}
+  next_index:u64 = int.add.wrap(terminator_index,one)
+  branch ended equal() loop(terminator_left,terminator_right,terminator_count,next_index)
+block different(difference_left:u64,difference_right:u64)
+  result:u64 = int.sub.wrap(difference_left,difference_right)
+  ret(result)
+block equal()
+  equal_result:u64 = const() {"value":0}
+  ret(equal_result)
+block invalid()
+  invalid_result:u64 = const() {"value":18446744073709551360}
+  ret(invalid_result)
+end
+fn native_linux_strncasecmp_v1(left:readbuf,right:readbuf,count:u64) -> (u64) effects(read,trap) entry(start)
+block start(left:readbuf,right:readbuf,count:u64)
+  left_extent:usize = buffer.len(left)
+  right_extent:usize = buffer.len(right)
+  left_length:u64 = int.cast(left_extent) {"mode":"wrap"}
+  right_length:u64 = int.cast(right_extent) {"mode":"wrap"}
+  maximum:u64 = const() {"value":9223372036854775807}
+  left_ok:bool = compare.le(left_length,maximum)
+  right_ok:bool = compare.le(right_length,maximum)
+  valid:bool = bool.and(left_ok,right_ok)
+  initial:u64 = const() {"value":0}
+  branch valid loop(left,right,count,initial) invalid()
+block loop(loop_left:readbuf,loop_right:readbuf,loop_count:u64,loop_index:u64)
+  more:bool = compare.lt(loop_index,loop_count)
+  branch more bounds(loop_left,loop_right,loop_count,loop_index) equal()
+block bounds(bounded_left:readbuf,bounded_right:readbuf,bounded_count:u64,bounded_index:u64)
+  bounded_left_extent:usize = buffer.len(bounded_left)
+  bounded_right_extent:usize = buffer.len(bounded_right)
+  bounded_left_length:u64 = int.cast(bounded_left_extent) {"mode":"wrap"}
+  bounded_right_length:u64 = int.cast(bounded_right_extent) {"mode":"wrap"}
+  inside_left:bool = compare.lt(bounded_index,bounded_left_length)
+  inside_right:bool = compare.lt(bounded_index,bounded_right_length)
+  inside_both:bool = bool.and(inside_left,inside_right)
+  branch inside_both observe(bounded_left,bounded_right,bounded_count,bounded_index) invalid()
+block observe(observed_left:readbuf,observed_right:readbuf,observed_count:u64,observed_index:u64)
+  observed_offset:usize = int.cast(observed_index) {"mode":"wrap"}
+  left_byte:u8 = buffer.load(observed_left,observed_offset)
+  right_byte:u8 = buffer.load(observed_right,observed_offset)
+  left_raw:u64 = int.cast(left_byte) {"mode":"wrap"}
+  right_raw:u64 = int.cast(right_byte) {"mode":"wrap"}
+  raw_zero:u64 = const() {"value":0}
+  left_nul:bool = compare.eq(left_raw,raw_zero)
+  right_nul:bool = compare.eq(right_raw,raw_zero)
+  either_nul:bool = bool.or(left_nul,right_nul)
+  branch either_nul different(left_raw,right_raw) fold(observed_left,observed_right,observed_count,observed_index,left_raw,right_raw)
+block fold(fold_left:readbuf,fold_right:readbuf,fold_count:u64,fold_index:u64,fold_left_byte:u64,fold_right_byte:u64)
+  fold_left_byte_ascii_lo:u64 = const() {"value":65}
+  fold_left_byte_ascii_hi:u64 = const() {"value":90}
+  fold_left_byte_latin_lo:u64 = const() {"value":192}
+  fold_left_byte_latin_hi:u64 = const() {"value":222}
+  fold_left_byte_exception:u64 = const() {"value":215}
+  fold_left_byte_delta:u64 = const() {"value":32}
+  fold_left_byte_ascii_above:bool = compare.ge(fold_left_byte,fold_left_byte_ascii_lo)
+  fold_left_byte_ascii_below:bool = compare.le(fold_left_byte,fold_left_byte_ascii_hi)
+  fold_left_byte_ascii:bool = bool.and(fold_left_byte_ascii_above,fold_left_byte_ascii_below)
+  fold_left_byte_latin_above:bool = compare.ge(fold_left_byte,fold_left_byte_latin_lo)
+  fold_left_byte_latin_below:bool = compare.le(fold_left_byte,fold_left_byte_latin_hi)
+  fold_left_byte_latin:bool = bool.and(fold_left_byte_latin_above,fold_left_byte_latin_below)
+  fold_left_byte_not_exception:bool = compare.ne(fold_left_byte,fold_left_byte_exception)
+  fold_left_byte_extended:bool = bool.and(fold_left_byte_latin,fold_left_byte_not_exception)
+  fold_left_byte_upper:bool = bool.or(fold_left_byte_ascii,fold_left_byte_extended)
+  fold_left_byte_lower:u64 = int.add.wrap(fold_left_byte,fold_left_byte_delta)
+  fold_left_byte_folded:u64 = select(fold_left_byte_upper,fold_left_byte_lower,fold_left_byte)
+  fold_right_byte_ascii_lo:u64 = const() {"value":65}
+  fold_right_byte_ascii_hi:u64 = const() {"value":90}
+  fold_right_byte_latin_lo:u64 = const() {"value":192}
+  fold_right_byte_latin_hi:u64 = const() {"value":222}
+  fold_right_byte_exception:u64 = const() {"value":215}
+  fold_right_byte_delta:u64 = const() {"value":32}
+  fold_right_byte_ascii_above:bool = compare.ge(fold_right_byte,fold_right_byte_ascii_lo)
+  fold_right_byte_ascii_below:bool = compare.le(fold_right_byte,fold_right_byte_ascii_hi)
+  fold_right_byte_ascii:bool = bool.and(fold_right_byte_ascii_above,fold_right_byte_ascii_below)
+  fold_right_byte_latin_above:bool = compare.ge(fold_right_byte,fold_right_byte_latin_lo)
+  fold_right_byte_latin_below:bool = compare.le(fold_right_byte,fold_right_byte_latin_hi)
+  fold_right_byte_latin:bool = bool.and(fold_right_byte_latin_above,fold_right_byte_latin_below)
+  fold_right_byte_not_exception:bool = compare.ne(fold_right_byte,fold_right_byte_exception)
+  fold_right_byte_extended:bool = bool.and(fold_right_byte_latin,fold_right_byte_not_exception)
+  fold_right_byte_upper:bool = bool.or(fold_right_byte_ascii,fold_right_byte_extended)
+  fold_right_byte_lower:u64 = int.add.wrap(fold_right_byte,fold_right_byte_delta)
+  fold_right_byte_folded:u64 = select(fold_right_byte_upper,fold_right_byte_lower,fold_right_byte)
+  same:bool = compare.eq(fold_left_byte_folded,fold_right_byte_folded)
+  branch same terminator(fold_left,fold_right,fold_count,fold_index,fold_left_byte_folded) different(fold_left_byte_folded,fold_right_byte_folded)
+block terminator(terminator_left:readbuf,terminator_right:readbuf,terminator_count:u64,terminator_index:u64,terminator_byte:u64)
+  zero:u64 = const() {"value":0}
+  ended:bool = compare.eq(terminator_byte,zero)
+  one:u64 = const() {"value":1}
+  next_index:u64 = int.add.wrap(terminator_index,one)
+  branch ended equal() loop(terminator_left,terminator_right,terminator_count,next_index)
+block different(difference_left:u64,difference_right:u64)
+  result:u64 = int.sub.wrap(difference_left,difference_right)
+  ret(result)
+block equal()
+  equal_result:u64 = const() {"value":0}
+  ret(equal_result)
+block invalid()
+  invalid_result:u64 = const() {"value":18446744073709551360}
+  ret(invalid_result)
+end
