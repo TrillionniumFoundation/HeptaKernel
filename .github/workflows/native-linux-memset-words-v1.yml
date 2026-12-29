@@ -1,0 +1,78 @@
+name: Native HIA Linux typed word fills
+"on":
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: &paths
+      - .github/workflows/native-linux-memset-words-v1.yml
+      - src/linux_memset_words_v1.hepta
+      - src/hia_view_prelink24.hepta
+      - compatibility/native-linux-memset-words-v1-abi.json
+      - compatibility/native-linux-bitmap-replace-v1-linux-source-lock.json
+      - compatibility/hia-*.json
+      - compatibility/disk-init-boot-stack-abi.json
+      - tests/*linux_memset_words_v1*
+      - tests/hia_primitives_native.py
+      - tests/hia_link_*_support.py
+      - tests/hia_object_snapshot.py
+      - tests/test_hia_link_scalar.py
+      - tests/linux_reference/bitmap_replace_locked/lib/string.c
+      - tools/author_linux_memset_words_v1.py
+      - tools/linux_memset_words_v1.mk
+      - tools/build_hia_vfs_linked_io.py
+      - tools/bootstrap_hia*.py
+      - tools/hia_*.py
+      - tools/check_stack_unsigned_core_arithmetic.py
+      - tools/run_ext2_dir_fd_stat_enumeration_v1_ci.py
+      - validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**
+  pull_request:
+    paths: *paths
+permissions:
+  contents: read
+concurrency:
+  group: native-linux-memset-words-v1-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ordinary-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            tests
+            tools
+            arch
+            compatibility
+            docs
+            validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3
+      - name: Restore qualified compilers and execute complete campaign
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/linux-memset-words-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -m 700 "$evidence"
+          python3 -I -S -B tools/run_ext2_dir_fd_stat_enumeration_v1_ci.py \
+            --restore-tools --output "$evidence/tools" 2>&1 | tee "$evidence/restore.log"
+          make -f tools/linux_memset_words_v1.mk test-linux-memset-words-v1-native \
+            HIA_PRIMITIVES_CORE_COMPILER="$evidence/tools/qualified-tools/core/native-compiler-rebuilt-2" \
+            HIA_PRIMITIVES_DISJOINT_DIR="$evidence/tools/qualified-tools/disjoint" \
+            LINUX_MEMSET_WORDS_NATIVE_OUTPUT="$evidence/native" 2>&1 | tee "$evidence/native.log"
+      - name: Independently replay and reject changed observations
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/linux-memset-words-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          make -f tools/linux_memset_words_v1.mk verify-linux-memset-words-v1-native test-linux-memset-words-v1-replay \
+            LINUX_MEMSET_WORDS_NATIVE_OUTPUT="$evidence/native" 2>&1 | tee "$evidence/replay.log"
+      - name: Preserve original execution and refusal observations
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-linux-memset-words-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/linux-memset-words-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7

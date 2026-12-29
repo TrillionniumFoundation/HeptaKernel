@@ -3647,4 +3647,6 @@ include tools/linux_strscpy_v1.mk
 
 include tools/linux_string_span_v1.mk
 
+include tools/linux_memset_words_v1.mk
+
 include tools/linux_string_copy_v1.mk
