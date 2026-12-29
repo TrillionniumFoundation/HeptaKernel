@@ -3457,6 +3457,7 @@ include tools/hia_view_prelink24.mk
 include tools/hia_view_prelink32.mk
 include tools/vfs_close_range.mk
 include tools/vfs_close_range_guest.mk
+include tools/vfs_reexec_close_range_v1.mk
 include tools/vfs_legacy_open.mk
 include tools/anon_paging_mode.mk
 include tools/vfs_exec_paging_mode.mk
