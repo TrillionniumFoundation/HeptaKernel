@@ -1,0 +1,542 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_intlog2_v1,native_linux_intlog10_v1)
+fn native_linux_intlog2_v1(raw_value:u64) -> (u64) effects(trap) entry(start)
+block start(raw_value:u64)
+  input_mask:u64 = const() {"value":4294967295}
+  selected_value:u64 = bit.and(raw_value,input_mask)
+  input_zero:u64 = const() {"value":0}
+  is_zero:bool = compare.eq(selected_value,input_zero)
+  branch is_zero warn() nonzero(selected_value)
+block warn()
+  warning_result:u64 = call() {"function":"intlog_zero_warning_v1"}
+  ret(warning_result)
+block nonzero(positive_value:u64)
+  binary_log:u64 = call(positive_value) {"function":"intlog2_nonzero_v1"}
+  ret(binary_log)
+end
+fn native_linux_intlog10_v1(raw_value:u64) -> (u64) effects(trap) entry(start)
+block start(raw_value:u64)
+  input_mask:u64 = const() {"value":4294967295}
+  selected_value:u64 = bit.and(raw_value,input_mask)
+  input_zero:u64 = const() {"value":0}
+  is_zero:bool = compare.eq(selected_value,input_zero)
+  branch is_zero warn() nonzero(selected_value)
+block warn()
+  warning_result:u64 = call() {"function":"intlog_zero_warning_v1"}
+  ret(warning_result)
+block nonzero(positive_value:u64)
+  binary_log:u64 = call(positive_value) {"function":"intlog2_nonzero_v1"}
+  decimal_scale:u64 = const() {"value":646456993}
+  decimal_product:u64 = int.mul.wrap(binary_log,decimal_scale)
+  decimal_shift:u64 = const() {"value":31}
+  decimal_log:u64 = int.shr.checked(decimal_product,decimal_shift)
+  ret(decimal_log)
+end
+fn intlog_zero_warning_v1() -> (u64) effects(trap) entry(start)
+block start()
+  zero_warning_word:u64 = const() {"value":4294967296}
+  ret(zero_warning_word)
+end
+fn intlog2_nonzero_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  initial_msb:u64 = const() {"value":0}
+  jump scan(value,value,initial_msb)
+block scan(scan_value:u64,scan_remaining:u64,scan_msb:u64)
+  scan_one:u64 = const() {"value":1}
+  scan_more:bool = compare.gt(scan_remaining,scan_one)
+  branch scan_more advance(scan_value,scan_remaining,scan_msb) compute(scan_value,scan_msb)
+block advance(advance_value:u64,advance_remaining:u64,advance_msb:u64)
+  advance_one:u64 = const() {"value":1}
+  next_remaining:u64 = int.shr.checked(advance_remaining,advance_one)
+  next_msb:u64 = int.add.wrap(advance_msb,advance_one)
+  jump scan(advance_value,next_remaining,next_msb)
+block compute(compute_value:u64,compute_msb:u64)
+  top_bit:u64 = const() {"value":31}
+  normalize_shift:u64 = int.sub.wrap(top_bit,compute_msb)
+  significand:u64 = int.shl.checked(compute_value,normalize_shift)
+  index_shift:u64 = const() {"value":23}
+  wide_index:u64 = int.shr.checked(significand,index_shift)
+  index_mask:u64 = const() {"value":255}
+  table_index:u64 = bit.and(wide_index,index_mask)
+  table_current:u64 = call(table_index) {"function":"intlog_table_v1"}
+  index_one:u64 = const() {"value":1}
+  next_wide_index:u64 = int.add.wrap(table_index,index_one)
+  next_table_index:u64 = bit.and(next_wide_index,index_mask)
+  table_next:u64 = call(next_table_index) {"function":"intlog_table_v1"}
+  table_mask:u64 = const() {"value":65535}
+  wrapped_difference:u64 = int.sub.wrap(table_next,table_current)
+  table_difference:u64 = bit.and(wrapped_difference,table_mask)
+  tail_mask:u64 = const() {"value":8388607}
+  significand_tail:u64 = bit.and(significand,tail_mask)
+  interpolation_product:u64 = int.mul.wrap(significand_tail,table_difference)
+  shift_fifteen:u64 = const() {"value":15}
+  interpolation:u64 = int.shr.checked(interpolation_product,shift_fifteen)
+  integer_shift:u64 = const() {"value":24}
+  integer_part:u64 = int.shl.checked(compute_msb,integer_shift)
+  fraction_shift:u64 = const() {"value":8}
+  fraction_part:u64 = int.shl.checked(table_current,fraction_shift)
+  coarse_result:u64 = int.add.wrap(integer_part,fraction_part)
+  precise_result:u64 = int.add.wrap(coarse_result,interpolation)
+  ret(precise_result)
+end
+fn intlog_table_v1(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  lookup_mask:u64 = const() {"value":255}
+  lookup_index:u64 = bit.and(index,lookup_mask)
+  word_shift:u64 = const() {"value":2}
+  word_index:u64 = int.shr.checked(lookup_index,word_shift)
+  lane_mask:u64 = const() {"value":3}
+  lane_index:u64 = bit.and(lookup_index,lane_mask)
+  lane_width:u64 = const() {"value":16}
+  lane_shift:u64 = int.mul.wrap(lane_index,lane_width)
+  jump select_0_64(word_index,lane_shift)
+block select_0_64(select_0_64_index:u64,select_0_64_shift:u64)
+  select_0_64_middle:u64 = const() {"value":32}
+  select_0_64_upper:bool = compare.ge(select_0_64_index,select_0_64_middle)
+  branch select_0_64_upper select_32_64(select_0_64_index,select_0_64_shift) select_0_32(select_0_64_index,select_0_64_shift)
+block select_0_32(select_0_32_index:u64,select_0_32_shift:u64)
+  select_0_32_middle:u64 = const() {"value":16}
+  select_0_32_upper:bool = compare.ge(select_0_32_index,select_0_32_middle)
+  branch select_0_32_upper select_16_32(select_0_32_index,select_0_32_shift) select_0_16(select_0_32_index,select_0_32_shift)
+block select_0_16(select_0_16_index:u64,select_0_16_shift:u64)
+  select_0_16_middle:u64 = const() {"value":8}
+  select_0_16_upper:bool = compare.ge(select_0_16_index,select_0_16_middle)
+  branch select_0_16_upper select_8_16(select_0_16_index,select_0_16_shift) select_0_8(select_0_16_index,select_0_16_shift)
+block select_0_8(select_0_8_index:u64,select_0_8_shift:u64)
+  select_0_8_middle:u64 = const() {"value":4}
+  select_0_8_upper:bool = compare.ge(select_0_8_index,select_0_8_middle)
+  branch select_0_8_upper select_4_8(select_0_8_index,select_0_8_shift) select_0_4(select_0_8_index,select_0_8_shift)
+block select_0_4(select_0_4_index:u64,select_0_4_shift:u64)
+  select_0_4_middle:u64 = const() {"value":2}
+  select_0_4_upper:bool = compare.ge(select_0_4_index,select_0_4_middle)
+  branch select_0_4_upper select_2_4(select_0_4_index,select_0_4_shift) select_0_2(select_0_4_index,select_0_4_shift)
+block select_0_2(select_0_2_index:u64,select_0_2_shift:u64)
+  select_0_2_middle:u64 = const() {"value":1}
+  select_0_2_upper:bool = compare.ge(select_0_2_index,select_0_2_middle)
+  branch select_0_2_upper select_1_2(select_0_2_index,select_0_2_shift) select_0_1(select_0_2_index,select_0_2_shift)
+block select_0_1(select_0_1_index:u64,select_0_1_shift:u64)
+  packed_word_0:u64 = const() {"value":310188585455255552}
+  jump unpack(packed_word_0,select_0_1_shift)
+block select_1_2(select_1_2_index:u64,select_1_2_shift:u64)
+  packed_word_1:u64 = const() {"value":718052071687128506}
+  jump unpack(packed_word_1,select_1_2_shift)
+block select_2_4(select_2_4_index:u64,select_2_4_shift:u64)
+  select_2_4_middle:u64 = const() {"value":3}
+  select_2_4_upper:bool = compare.ge(select_2_4_index,select_2_4_middle)
+  branch select_2_4_upper select_3_4(select_2_4_index,select_2_4_shift) select_2_3(select_2_4_index,select_2_4_shift)
+block select_2_3(select_2_3_index:u64,select_2_3_shift:u64)
+  packed_word_2:u64 = const() {"value":1119723018235611997}
+  jump unpack(packed_word_2,select_2_3_shift)
+block select_3_4(select_3_4_index:u64,select_3_4_shift:u64)
+  packed_word_3:u64 = const() {"value":1515482895782449387}
+  jump unpack(packed_word_3,select_3_4_shift)
+block select_4_8(select_4_8_index:u64,select_4_8_shift:u64)
+  select_4_8_middle:u64 = const() {"value":6}
+  select_4_8_upper:bool = compare.ge(select_4_8_index,select_4_8_middle)
+  branch select_4_8_upper select_6_8(select_4_8_index,select_4_8_shift) select_4_6(select_4_8_index,select_4_8_shift)
+block select_4_6(select_4_6_index:u64,select_4_6_shift:u64)
+  select_4_6_middle:u64 = const() {"value":5}
+  select_4_6_upper:bool = compare.ge(select_4_6_index,select_4_6_middle)
+  branch select_4_6_upper select_5_6(select_4_6_index,select_4_6_shift) select_4_5(select_4_6_index,select_4_6_shift)
+block select_4_5(select_4_5_index:u64,select_4_5_shift:u64)
+  packed_word_4:u64 = const() {"value":1905331712917706340}
+  jump unpack(packed_word_4,select_4_5_shift)
+block select_5_6(select_5_6_index:u64,select_5_6_shift:u64)
+  packed_word_5:u64 = const() {"value":2289550940323060680}
+  jump unpack(packed_word_5,select_5_6_shift)
+block select_6_8(select_6_8_index:u64,select_6_8_shift:u64)
+  select_6_8_middle:u64 = const() {"value":7}
+  select_6_8_upper:bool = compare.ge(select_6_8_index,select_6_8_middle)
+  branch select_6_8_upper select_7_8(select_6_8_index,select_6_8_shift) select_6_7(select_6_8_index,select_6_8_shift)
+block select_6_7(select_6_7_index:u64,select_6_7_shift:u64)
+  packed_word_6:u64 = const() {"value":2668422061565288729}
+  jump unpack(packed_word_6,select_6_7_shift)
+block select_7_8(select_7_8_index:u64,select_7_8_shift:u64)
+  packed_word_7:u64 = const() {"value":3041945072349357654}
+  jump unpack(packed_word_7,select_7_8_shift)
+block select_8_16(select_8_16_index:u64,select_8_16_shift:u64)
+  select_8_16_middle:u64 = const() {"value":12}
+  select_8_16_upper:bool = compare.ge(select_8_16_index,select_8_16_middle)
+  branch select_8_16_upper select_12_16(select_8_16_index,select_8_16_shift) select_8_12(select_8_16_index,select_8_16_shift)
+block select_8_12(select_8_12_index:u64,select_8_12_shift:u64)
+  select_8_12_middle:u64 = const() {"value":10}
+  select_8_12_upper:bool = compare.ge(select_8_12_index,select_8_12_middle)
+  branch select_8_12_upper select_10_12(select_8_12_index,select_8_12_shift) select_8_10(select_8_12_index,select_8_12_shift)
+block select_8_10(select_8_10_index:u64,select_8_10_shift:u64)
+  select_8_10_middle:u64 = const() {"value":9}
+  select_8_10_upper:bool = compare.ge(select_8_10_index,select_8_10_middle)
+  branch select_8_10_upper select_9_10(select_8_10_index,select_8_10_shift) select_8_9(select_8_10_index,select_8_10_shift)
+block select_8_9(select_8_9_index:u64,select_8_9_shift:u64)
+  packed_word_8:u64 = const() {"value":3410401460537011072}
+  jump unpack(packed_word_8,select_8_9_shift)
+block select_9_10(select_9_10_index:u64,select_9_10_shift:u64)
+  packed_word_9:u64 = const() {"value":3773791217538314392}
+  jump unpack(packed_word_9,select_9_10_shift)
+block select_10_12(select_10_12_index:u64,select_10_12_shift:u64)
+  select_10_12_middle:u64 = const() {"value":11}
+  select_10_12_upper:bool = compare.ge(select_10_12_index,select_10_12_middle)
+  branch select_10_12_upper select_11_12(select_10_12_index,select_10_12_shift) select_10_11(select_10_12_index,select_10_12_shift)
+block select_10_11(select_10_11_index:u64,select_10_11_shift:u64)
+  packed_word_10:u64 = const() {"value":4132114347648234911}
+  jump unpack(packed_word_10,select_10_11_shift)
+block select_11_12(select_11_12_index:u64,select_11_12_shift:u64)
+  packed_word_11:u64 = const() {"value":4485933809410128532}
+  jump unpack(packed_word_11,select_11_12_shift)
+block select_12_16(select_12_16_index:u64,select_12_16_shift:u64)
+  select_12_16_middle:u64 = const() {"value":14}
+  select_12_16_upper:bool = compare.ge(select_12_16_index,select_12_16_middle)
+  branch select_12_16_upper select_14_16(select_12_16_index,select_12_16_shift) select_12_14(select_12_16_index,select_12_16_shift)
+block select_12_14(select_12_14_index:u64,select_12_14_shift:u64)
+  select_12_14_middle:u64 = const() {"value":13}
+  select_12_14_upper:bool = compare.ge(select_12_14_index,select_12_14_middle)
+  branch select_12_14_upper select_13_14(select_12_14_index,select_12_14_shift) select_12_13(select_12_14_index,select_12_14_shift)
+block select_12_13(select_12_13_index:u64,select_12_13_shift:u64)
+  packed_word_12:u64 = const() {"value":4834968123552513912}
+  jump unpack(packed_word_12,select_12_13_shift)
+block select_13_14(select_13_14_index:u64,select_13_14_shift:u64)
+  packed_word_13:u64 = const() {"value":5179498769346937932}
+  jump unpack(packed_word_13,select_13_14_shift)
+block select_14_16(select_14_16_index:u64,select_14_16_shift:u64)
+  select_14_16_middle:u64 = const() {"value":15}
+  select_14_16_upper:bool = compare.ge(select_14_16_index,select_14_16_middle)
+  branch select_14_16_upper select_15_16(select_14_16_index,select_14_16_shift) select_14_15(select_14_16_index,select_14_16_shift)
+block select_14_15(select_14_15_index:u64,select_14_15_shift:u64)
+  packed_word_14:u64 = const() {"value":5519525746793466128}
+  jump unpack(packed_word_14,select_14_15_shift)
+block select_15_16(select_15_16_index:u64,select_15_16_shift:u64)
+  packed_word_15:u64 = const() {"value":5855330535163776453}
+  jump unpack(packed_word_15,select_15_16_shift)
+block select_16_32(select_16_32_index:u64,select_16_32_shift:u64)
+  select_16_32_middle:u64 = const() {"value":24}
+  select_16_32_upper:bool = compare.ge(select_16_32_index,select_16_32_middle)
+  branch select_16_32_upper select_24_32(select_16_32_index,select_16_32_shift) select_16_24(select_16_32_index,select_16_32_shift)
+block select_16_24(select_16_24_index:u64,select_16_24_shift:u64)
+  select_16_24_middle:u64 = const() {"value":20}
+  select_16_24_upper:bool = compare.ge(select_16_24_index,select_16_24_middle)
+  branch select_16_24_upper select_20_24(select_16_24_index,select_16_24_shift) select_16_20(select_16_24_index,select_16_24_shift)
+block select_16_20(select_16_20_index:u64,select_16_20_shift:u64)
+  select_16_20_middle:u64 = const() {"value":18}
+  select_16_20_upper:bool = compare.ge(select_16_20_index,select_16_20_middle)
+  branch select_16_20_upper select_18_20(select_16_20_index,select_16_20_shift) select_16_18(select_16_20_index,select_16_20_shift)
+block select_16_18(select_16_18_index:u64,select_16_18_shift:u64)
+  select_16_18_middle:u64 = const() {"value":17}
+  select_16_18_upper:bool = compare.ge(select_16_18_index,select_16_18_middle)
+  branch select_16_18_upper select_17_18(select_16_18_index,select_16_18_shift) select_16_17(select_16_18_index,select_16_18_shift)
+block select_16_17(select_16_17_index:u64,select_16_17_shift:u64)
+  packed_word_16:u64 = const() {"value":6186913134457999978}
+  jump unpack(packed_word_16,select_16_17_shift)
+block select_17_18(select_17_18_index:u64,select_17_18_shift:u64)
+  packed_word_17:u64 = const() {"value":6514555019652781824}
+  jump unpack(packed_word_17,select_17_18_shift)
+block select_18_20(select_18_20_index:u64,select_18_20_shift:u64)
+  select_18_20_middle:u64 = const() {"value":19}
+  select_18_20_upper:bool = compare.ge(select_18_20_index,select_18_20_middle)
+  branch select_18_20_upper select_19_20(select_18_20_index,select_18_20_shift) select_18_19(select_18_20_index,select_18_20_shift)
+block select_18_19(select_18_19_index:u64,select_18_19_shift:u64)
+  packed_word_18:u64 = const() {"value":6837974720066378633}
+  jump unpack(packed_word_18,select_18_19_shift)
+block select_19_20(select_19_20_index:u64,select_19_20_shift:u64)
+  packed_word_19:u64 = const() {"value":7157735185652342787}
+  jump unpack(packed_word_19,select_19_20_shift)
+block select_20_24(select_20_24_index:u64,select_20_24_shift:u64)
+  select_20_24_middle:u64 = const() {"value":22}
+  select_20_24_upper:bool = compare.ge(select_20_24_index,select_20_24_middle)
+  branch select_20_24_upper select_22_24(select_20_24_index,select_20_24_shift) select_20_22(select_20_24_index,select_20_24_shift)
+block select_20_22(select_20_22_index:u64,select_20_22_shift:u64)
+  select_20_22_middle:u64 = const() {"value":21}
+  select_20_22_upper:bool = compare.ge(select_20_22_index,select_20_22_middle)
+  branch select_20_22_upper select_21_22(select_20_22_index,select_20_22_shift) select_20_21(select_20_22_index,select_20_22_shift)
+block select_20_21(select_20_21_index:u64,select_20_21_shift:u64)
+  packed_word_20:u64 = const() {"value":7473554945728865391}
+  jump unpack(packed_word_20,select_20_21_shift)
+block select_21_22(select_21_22_index:u64,select_21_22_shift:u64)
+  packed_word_21:u64 = const() {"value":7785715470977755342}
+  jump unpack(packed_word_21,select_21_22_shift)
+block select_22_24(select_22_24_index:u64,select_22_24_shift:u64)
+  select_22_24_middle:u64 = const() {"value":23}
+  select_22_24_upper:bool = compare.ge(select_22_24_index,select_22_24_middle)
+  branch select_22_24_upper select_23_24(select_22_24_index,select_22_24_shift) select_22_23(select_22_24_index,select_22_24_shift)
+block select_22_23(select_22_23_index:u64,select_22_23_shift:u64)
+  packed_word_22:u64 = const() {"value":8094498244965592352}
+  jump unpack(packed_word_22,select_22_23_shift)
+block select_23_24(select_23_24_index:u64,select_23_24_shift:u64)
+  packed_word_23:u64 = const() {"value":8399340313444118885}
+  jump unpack(packed_word_23,select_23_24_shift)
+block select_24_32(select_24_32_index:u64,select_24_32_shift:u64)
+  select_24_32_middle:u64 = const() {"value":28}
+  select_24_32_upper:bool = compare.ge(select_24_32_index,select_24_32_middle)
+  branch select_24_32_upper select_28_32(select_24_32_index,select_24_32_shift) select_24_28(select_24_32_index,select_24_32_shift)
+block select_24_28(select_24_28_index:u64,select_24_28_shift:u64)
+  select_24_28_middle:u64 = const() {"value":26}
+  select_24_28_upper:bool = compare.ge(select_24_28_index,select_24_28_middle)
+  branch select_24_28_upper select_26_28(select_24_28_index,select_24_28_shift) select_24_26(select_24_28_index,select_24_28_shift)
+block select_24_26(select_24_26_index:u64,select_24_26_shift:u64)
+  select_24_26_middle:u64 = const() {"value":25}
+  select_24_26_upper:bool = compare.ge(select_24_26_index,select_24_26_middle)
+  branch select_24_26_upper select_25_26(select_24_26_index,select_24_26_shift) select_24_25(select_24_26_index,select_24_26_shift)
+block select_24_25(select_24_25_index:u64,select_24_25_shift:u64)
+  packed_word_24:u64 = const() {"value":8701086101343466909}
+  jump unpack(packed_word_24,select_24_25_shift)
+block select_25_26(select_25_26_index:u64,select_25_26_shift:u64)
+  packed_word_25:u64 = const() {"value":8999172663005116874}
+  jump unpack(packed_word_25,select_25_26_shift)
+block select_26_28(select_26_28_index:u64,select_26_28_shift:u64)
+  select_26_28_middle:u64 = const() {"value":27}
+  select_26_28_upper:bool = compare.ge(select_26_28_index,select_26_28_middle)
+  branch select_26_28_upper select_27_28(select_26_28_index,select_26_28_shift) select_26_27(select_26_28_index,select_26_28_shift)
+block select_26_27(select_26_27_index:u64,select_26_27_shift:u64)
+  packed_word_26:u64 = const() {"value":9294162952677522922}
+  jump unpack(packed_word_26,select_26_27_shift)
+block select_27_28(select_27_28_index:u64,select_27_28_shift:u64)
+  packed_word_27:u64 = const() {"value":9585775491089072639}
+  jump unpack(packed_word_27,select_27_28_shift)
+block select_28_32(select_28_32_index:u64,select_28_32_shift:u64)
+  select_28_32_middle:u64 = const() {"value":30}
+  select_28_32_upper:bool = compare.ge(select_28_32_index,select_28_32_middle)
+  branch select_28_32_upper select_30_32(select_28_32_index,select_28_32_shift) select_28_30(select_28_32_index,select_28_32_shift)
+block select_28_30(select_28_30_index:u64,select_28_30_shift:u64)
+  select_28_30_middle:u64 = const() {"value":29}
+  select_28_30_upper:bool = compare.ge(select_28_30_index,select_28_30_middle)
+  branch select_28_30_upper select_29_30(select_28_30_index,select_28_30_shift) select_28_29(select_28_30_index,select_28_30_shift)
+block select_28_29(select_28_29_index:u64,select_28_29_shift:u64)
+  packed_word_28:u64 = const() {"value":9874291757511443976}
+  jump unpack(packed_word_28,select_28_29_shift)
+block select_29_30(select_29_30_index:u64,select_29_30_shift:u64)
+  packed_word_29:u64 = const() {"value":10159711747649604102}
+  jump unpack(packed_word_29,select_29_30_shift)
+block select_30_32(select_30_32_index:u64,select_30_32_shift:u64)
+  select_30_32_middle:u64 = const() {"value":31}
+  select_30_32_upper:bool = compare.ge(select_30_32_index,select_30_32_middle)
+  branch select_30_32_upper select_31_32(select_30_32_index,select_30_32_shift) select_30_31(select_30_32_index,select_30_32_shift)
+block select_30_31(select_30_31_index:u64,select_30_31_shift:u64)
+  packed_word_30:u64 = const() {"value":10442035470093618682}
+  jump unpack(packed_word_30,select_30_31_shift)
+block select_31_32(select_31_32_index:u64,select_31_32_shift:u64)
+  packed_word_31:u64 = const() {"value":10721544395525165538}
+  jump unpack(packed_word_31,select_31_32_shift)
+block select_32_64(select_32_64_index:u64,select_32_64_shift:u64)
+  select_32_64_middle:u64 = const() {"value":48}
+  select_32_64_upper:bool = compare.ge(select_32_64_index,select_32_64_middle)
+  branch select_32_64_upper select_48_64(select_32_64_index,select_32_64_shift) select_32_48(select_32_64_index,select_32_64_shift)
+block select_32_48(select_32_48_index:u64,select_32_48_shift:u64)
+  select_32_48_middle:u64 = const() {"value":40}
+  select_32_48_upper:bool = compare.ge(select_32_48_index,select_32_48_middle)
+  branch select_32_48_upper select_40_48(select_32_48_index,select_32_48_shift) select_32_40(select_32_48_index,select_32_48_shift)
+block select_32_40(select_32_40_index:u64,select_32_40_shift:u64)
+  select_32_40_middle:u64 = const() {"value":36}
+  select_32_40_upper:bool = compare.ge(select_32_40_index,select_32_40_middle)
+  branch select_32_40_upper select_36_40(select_32_40_index,select_32_40_shift) select_32_36(select_32_40_index,select_32_40_shift)
+block select_32_36(select_32_36_index:u64,select_32_36_shift:u64)
+  select_32_36_middle:u64 = const() {"value":34}
+  select_32_36_upper:bool = compare.ge(select_32_36_index,select_32_36_middle)
+  branch select_32_36_upper select_34_36(select_32_36_index,select_32_36_shift) select_32_34(select_32_36_index,select_32_36_shift)
+block select_32_34(select_32_34_index:u64,select_32_34_shift:u64)
+  select_32_34_middle:u64 = const() {"value":33}
+  select_32_34_upper:bool = compare.ge(select_32_34_index,select_32_34_middle)
+  branch select_32_34_upper select_33_34(select_32_34_index,select_32_34_shift) select_32_33(select_32_34_index,select_32_34_shift)
+block select_32_33(select_32_33_index:u64,select_32_33_shift:u64)
+  packed_word_32:u64 = const() {"value":10997957053262501312}
+  jump unpack(packed_word_32,select_32_33_shift)
+block select_33_34(select_33_34_index:u64,select_33_34_shift:u64)
+  packed_word_33:u64 = const() {"value":11271554918282402196}
+  jump unpack(packed_word_33,select_33_34_shift)
+block select_34_36(select_34_36_index:u64,select_34_36_shift:u64)
+  select_34_36_middle:u64 = const() {"value":35}
+  select_34_36_upper:bool = compare.ge(select_34_36_index,select_34_36_middle)
+  branch select_34_36_upper select_35_36(select_34_36_index,select_34_36_shift) select_34_35(select_34_36_index,select_34_36_shift)
+block select_34_35(select_34_35_index:u64,select_34_35_shift:u64)
+  packed_word_34:u64 = const() {"value":11542337990584933726}
+  jump unpack(packed_word_34,select_34_35_shift)
+block select_35_36(select_35_36_index:u64,select_35_36_shift:u64)
+  packed_word_35:u64 = const() {"value":11810587745146675486}
+  jump unpack(packed_word_35,select_35_36_shift)
+block select_36_40(select_36_40_index:u64,select_36_40_shift:u64)
+  select_36_40_middle:u64 = const() {"value":38}
+  select_36_40_upper:bool = compare.ge(select_36_40_index,select_36_40_middle)
+  branch select_36_40_upper select_38_40(select_36_40_index,select_36_40_shift) select_36_38(select_36_40_index,select_36_40_shift)
+block select_36_38(select_36_38_index:u64,select_36_38_shift:u64)
+  select_36_38_middle:u64 = const() {"value":37}
+  select_36_38_upper:bool = compare.ge(select_36_38_index,select_36_38_middle)
+  branch select_36_38_upper select_37_38(select_36_38_index,select_36_38_shift) select_36_37(select_36_38_index,select_36_38_shift)
+block select_36_37(select_36_37_index:u64,select_36_37_shift:u64)
+  packed_word_36:u64 = const() {"value":12076022706991047892}
+  jump unpack(packed_word_36,select_36_37_shift)
+block select_37_38(select_37_38_index:u64,select_37_38_shift:u64)
+  packed_word_37:u64 = const() {"value":12338924355389663361}
+  jump unpack(packed_word_37,select_37_38_shift)
+block select_38_40(select_38_40_index:u64,select_38_40_shift:u64)
+  select_38_40_middle:u64 = const() {"value":39}
+  select_38_40_upper:bool = compare.ge(select_38_40_index,select_38_40_middle)
+  branch select_38_40_upper select_39_40(select_38_40_index,select_38_40_shift) select_38_39(select_38_40_index,select_38_40_shift)
+block select_38_39(select_38_39_index:u64,select_38_39_shift:u64)
+  packed_word_38:u64 = const() {"value":12599292690342652964}
+  jump unpack(packed_word_38,select_38_39_shift)
+block select_39_40(select_39_40_index:u64,select_39_40_shift:u64)
+  packed_word_39:u64 = const() {"value":12856846236873174974}
+  jump unpack(packed_word_39,select_39_40_shift)
+block select_40_48(select_40_48_index:u64,select_40_48_shift:u64)
+  select_40_48_middle:u64 = const() {"value":44}
+  select_40_48_upper:bool = compare.ge(select_40_48_index,select_40_48_middle)
+  branch select_40_48_upper select_44_48(select_40_48_index,select_40_48_shift) select_40_44(select_40_48_index,select_40_48_shift)
+block select_40_44(select_40_44_index:u64,select_40_44_shift:u64)
+  select_40_44_middle:u64 = const() {"value":42}
+  select_40_44_upper:bool = compare.ge(select_40_44_index,select_40_44_middle)
+  branch select_40_44_upper select_42_44(select_40_44_index,select_40_44_shift) select_40_42(select_40_44_index,select_40_44_shift)
+block select_40_42(select_40_42_index:u64,select_40_42_shift:u64)
+  select_40_42_middle:u64 = const() {"value":41}
+  select_40_42_upper:bool = compare.ge(select_40_42_index,select_40_42_middle)
+  branch select_40_42_upper select_41_42(select_40_42_index,select_40_42_shift) select_40_41(select_40_42_index,select_40_42_shift)
+block select_40_41(select_40_41_index:u64,select_40_41_shift:u64)
+  packed_word_40:u64 = const() {"value":13112147944934716240}
+  jump unpack(packed_word_40,select_40_41_shift)
+block select_41_42(select_41_42_index:u64,select_41_42_shift:u64)
+  packed_word_41:u64 = const() {"value":13365197818822309593}
+  jump unpack(packed_word_41,select_41_42_shift)
+block select_42_44(select_42_44_index:u64,select_42_44_shift:u64)
+  select_42_44_middle:u64 = const() {"value":43}
+  select_42_44_upper:bool = compare.ge(select_42_44_index,select_42_44_middle)
+  branch select_42_44_upper select_43_44(select_42_44_index,select_42_44_shift) select_42_43(select_42_44_index,select_42_44_shift)
+block select_42_43(select_42_43_index:u64,select_42_43_shift:u64)
+  packed_word_42:u64 = const() {"value":13615714379264211545}
+  jump unpack(packed_word_42,select_42_43_shift)
+block select_43_44(select_43_44_index:u64,select_43_44_shift:u64)
+  packed_word_43:u64 = const() {"value":13863697630555389393}
+  jump unpack(packed_word_43,select_43_44_shift)
+block select_44_48(select_44_48_index:u64,select_44_48_shift:u64)
+  select_44_48_middle:u64 = const() {"value":46}
+  select_44_48_upper:bool = compare.ge(select_44_48_index,select_44_48_middle)
+  branch select_44_48_upper select_46_48(select_44_48_index,select_44_48_shift) select_44_46(select_44_48_index,select_44_48_shift)
+block select_44_46(select_44_46_index:u64,select_44_46_shift:u64)
+  select_44_46_middle:u64 = const() {"value":45}
+  select_44_46_upper:bool = compare.ge(select_44_46_index,select_44_46_middle)
+  branch select_44_46_upper select_45_46(select_44_46_index,select_44_46_shift) select_44_45(select_44_46_index,select_44_46_shift)
+block select_44_45(select_44_45_index:u64,select_44_45_shift:u64)
+  packed_word_44:u64 = const() {"value":14109710518354428224}
+  jump unpack(packed_word_44,select_44_45_shift)
+block select_45_46(select_45_46_index:u64,select_45_46_shift:u64)
+  packed_word_45:u64 = const() {"value":14353190097002742952}
+  jump unpack(packed_word_45,select_45_46_shift)
+block select_46_48(select_46_48_index:u64,select_46_48_shift:u64)
+  select_46_48_middle:u64 = const() {"value":47}
+  select_46_48_upper:bool = compare.ge(select_46_48_index,select_46_48_middle)
+  branch select_46_48_upper select_47_48(select_46_48_index,select_46_48_shift) select_46_47(select_46_48_index,select_46_48_shift)
+block select_46_47(select_46_47_index:u64,select_46_47_shift:u64)
+  packed_word_46:u64 = const() {"value":14594699320748853255}
+  jump unpack(packed_word_46,select_46_47_shift)
+block select_47_48(select_47_48_index:u64,select_47_48_shift:u64)
+  packed_word_47:u64 = const() {"value":14833956710321015647}
+  jump unpack(packed_word_47,select_47_48_shift)
+block select_48_64(select_48_64_index:u64,select_48_64_shift:u64)
+  select_48_64_middle:u64 = const() {"value":56}
+  select_48_64_upper:bool = compare.ge(select_48_64_index,select_48_64_middle)
+  branch select_48_64_upper select_56_64(select_48_64_index,select_48_64_shift) select_48_56(select_48_64_index,select_48_64_shift)
+block select_48_56(select_48_56_index:u64,select_48_56_shift:u64)
+  select_48_56_middle:u64 = const() {"value":52}
+  select_48_56_upper:bool = compare.ge(select_48_56_index,select_48_56_middle)
+  branch select_48_56_upper select_52_56(select_48_56_index,select_48_56_shift) select_48_52(select_48_56_index,select_48_56_shift)
+block select_48_52(select_48_52_index:u64,select_48_52_shift:u64)
+  select_48_52_middle:u64 = const() {"value":50}
+  select_48_52_upper:bool = compare.ge(select_48_52_index,select_48_52_middle)
+  branch select_48_52_upper select_50_52(select_48_52_index,select_48_52_shift) select_48_50(select_48_52_index,select_48_52_shift)
+block select_48_50(select_48_50_index:u64,select_48_50_shift:u64)
+  select_48_50_middle:u64 = const() {"value":49}
+  select_48_50_upper:bool = compare.ge(select_48_50_index,select_48_50_middle)
+  branch select_48_50_upper select_49_50(select_48_50_index,select_48_50_shift) select_48_49(select_48_50_index,select_48_50_shift)
+block select_48_49(select_48_49_index:u64,select_48_49_shift:u64)
+  packed_word_48:u64 = const() {"value":15070962265719230127}
+  jump unpack(packed_word_48,select_48_49_shift)
+block select_49_50(select_49_50_index:u64,select_49_50_shift:u64)
+  packed_word_49:u64 = const() {"value":15305997466215174647}
+  jump unpack(packed_word_49,select_49_50_shift)
+block select_50_52(select_50_52_index:u64,select_50_52_shift:u64)
+  select_50_52_middle:u64 = const() {"value":51}
+  select_50_52_upper:bool = compare.ge(select_50_52_index,select_50_52_middle)
+  branch select_50_52_upper select_51_52(select_50_52_index,select_50_52_shift) select_50_51(select_50_52_index,select_50_52_shift)
+block select_50_51(select_50_51_index:u64,select_50_51_shift:u64)
+  packed_word_50:u64 = const() {"value":15538780832537236792}
+  jump unpack(packed_word_50,select_50_51_shift)
+block select_51_52(select_51_52_index:u64,select_51_52_shift:u64)
+  packed_word_51:u64 = const() {"value":15769875318933805170}
+  jump unpack(packed_word_51,select_51_52_shift)
+block select_52_56(select_52_56_index:u64,select_52_56_shift:u64)
+  select_52_56_middle:u64 = const() {"value":54}
+  select_52_56_upper:bool = compare.ge(select_52_56_index,select_52_56_middle)
+  branch select_52_56_upper select_54_56(select_52_56_index,select_52_56_shift) select_52_54(select_52_56_index,select_52_56_shift)
+block select_52_54(select_52_54_index:u64,select_52_54_shift:u64)
+  select_52_54_middle:u64 = const() {"value":53}
+  select_52_54_upper:bool = compare.ge(select_52_54_index,select_52_54_middle)
+  branch select_52_54_upper select_53_54(select_52_54_index,select_52_54_shift) select_52_53(select_52_54_index,select_52_54_shift)
+block select_52_53(select_52_53_index:u64,select_52_53_shift:u64)
+  packed_word_52:u64 = const() {"value":15998717975451458469}
+  jump unpack(packed_word_52,select_52_53_shift)
+block select_53_54(select_53_54_index:u64,select_53_54_shift:u64)
+  packed_word_53:u64 = const() {"value":16225590277066907344}
+  jump unpack(packed_word_53,select_53_54_shift)
+block select_54_56(select_54_56_index:u64,select_54_56_shift:u64)
+  select_54_56_middle:u64 = const() {"value":55}
+  select_54_56_upper:bool = compare.ge(select_54_56_index,select_54_56_middle)
+  branch select_54_56_upper select_55_56(select_54_56_index,select_54_56_shift) select_54_55(select_54_56_index,select_54_56_shift)
+block select_54_55(select_54_55_index:u64,select_54_55_shift:u64)
+  packed_word_54:u64 = const() {"value":16450773703051829749}
+  jump unpack(packed_word_54,select_54_55_shift)
+block select_55_56(select_55_56_index:u64,select_55_56_shift:u64)
+  packed_word_55:u64 = const() {"value":16673986769839580435}
+  jump unpack(packed_word_55,select_55_56_shift)
+block select_56_64(select_56_64_index:u64,select_56_64_shift:u64)
+  select_56_64_middle:u64 = const() {"value":60}
+  select_56_64_upper:bool = compare.ge(select_56_64_index,select_56_64_middle)
+  branch select_56_64_upper select_60_64(select_56_64_index,select_56_64_shift) select_56_60(select_56_64_index,select_56_64_shift)
+block select_56_60(select_56_60_index:u64,select_56_60_shift:u64)
+  select_56_60_middle:u64 = const() {"value":58}
+  select_56_60_upper:bool = compare.ge(select_56_60_index,select_56_60_middle)
+  branch select_56_60_upper select_58_60(select_56_60_index,select_56_60_shift) select_56_58(select_56_60_index,select_56_60_shift)
+block select_56_58(select_56_58_index:u64,select_56_58_shift:u64)
+  select_56_58_middle:u64 = const() {"value":57}
+  select_56_58_upper:bool = compare.ge(select_56_58_index,select_56_58_middle)
+  branch select_56_58_upper select_57_58(select_56_58_index,select_56_58_shift) select_56_57(select_56_58_index,select_56_58_shift)
+block select_56_57(select_56_57_index:u64,select_56_57_shift:u64)
+  packed_word_56:u64 = const() {"value":16895229486020159530}
+  jump unpack(packed_word_56,select_56_57_shift)
+block select_57_58(select_57_58_index:u64,select_57_58_shift:u64)
+  packed_word_57:u64 = const() {"value":17114783326570212155}
+  jump unpack(packed_word_57,select_57_58_shift)
+block select_58_60(select_58_60_index:u64,select_58_60_shift:u64)
+  select_58_60_middle:u64 = const() {"value":59}
+  select_58_60_upper:bool = compare.ge(select_58_60_index,select_58_60_middle)
+  branch select_58_60_upper select_59_60(select_58_60_index,select_58_60_shift) select_58_59(select_58_60_index,select_58_60_shift)
+block select_58_59(select_58_59_index:u64,select_58_59_shift:u64)
+  packed_word_58:u64 = const() {"value":17332366812218060357}
+  jump unpack(packed_word_58,select_58_59_shift)
+block select_59_60(select_59_60_index:u64,select_59_60_shift:u64)
+  packed_word_59:u64 = const() {"value":17548261417940545865}
+  jump unpack(packed_word_59,select_59_60_shift)
+block select_60_64(select_60_64_index:u64,select_60_64_shift:u64)
+  select_60_64_middle:u64 = const() {"value":62}
+  select_60_64_upper:bool = compare.ge(select_60_64_index,select_60_64_middle)
+  branch select_60_64_upper select_62_64(select_60_64_index,select_60_64_shift) select_60_62(select_60_64_index,select_60_64_shift)
+block select_60_62(select_60_62_index:u64,select_60_62_shift:u64)
+  select_60_62_middle:u64 = const() {"value":61}
+  select_60_62_upper:bool = compare.ge(select_60_62_index,select_60_62_middle)
+  branch select_60_62_upper select_61_62(select_60_62_index,select_60_62_shift) select_60_61(select_60_62_index,select_60_62_shift)
+block select_60_61(select_60_61_index:u64,select_60_61_shift:u64)
+  packed_word_60:u64 = const() {"value":17762467152327472198}
+  jump unpack(packed_word_60,select_60_61_shift)
+block select_61_62(select_61_62_index:u64,select_61_62_shift:u64)
+  packed_word_61:u64 = const() {"value":17974984006788970302}
+  jump unpack(packed_word_61,select_61_62_shift)
+block select_62_64(select_62_64_index:u64,select_62_64_shift:u64)
+  select_62_64_middle:u64 = const() {"value":63}
+  select_62_64_upper:bool = compare.ge(select_62_64_index,select_62_64_middle)
+  branch select_62_64_upper select_63_64(select_62_64_index,select_62_64_shift) select_62_63(select_62_64_index,select_62_64_shift)
+block select_62_63(select_62_63_index:u64,select_62_63_shift:u64)
+  packed_word_62:u64 = const() {"value":18185811985619941935}
+  jump unpack(packed_word_62,select_62_63_shift)
+block select_63_64(select_63_64_index:u64,select_63_64_shift:u64)
+  packed_word_63:u64 = const() {"value":18394951093115485466}
+  jump unpack(packed_word_63,select_63_64_shift)
+block unpack(unpack_word:u64,unpack_shift:u64)
+  unpack_mask:u64 = const() {"value":65535}
+  shifted_word:u64 = int.shr.checked(unpack_word,unpack_shift)
+  table_value:u64 = bit.and(shifted_word,unpack_mask)
+  ret(table_value)
+end
