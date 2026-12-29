@@ -1,0 +1,355 @@
+{
+  "blocked_mutator_task_resumed": false,
+  "new_compiler_calls": 0,
+  "new_subject_calls": 0,
+  "phases": [
+    {
+      "label": "first-original-path-repair",
+      "launch": {
+        "audit_recorded": true,
+        "job": {
+          "args": [
+            "-I",
+            "-S",
+            "-B",
+            "-c",
+            "from pathlib import Path\nimport hashlib,json,stat,sys\nbase=Path(\"/home/qq/heptakernel-b6dee9659703\")\nout=base/\"historical-toolchain-original-path-repair-r1\"\nout.mkdir(exist_ok=False)\nrecovery=base/\"historical-toolchain-records-recovery-r1/receipt.json\"\nraw_receipt=recovery.read_bytes()\nassert hashlib.sha256(raw_receipt).hexdigest()==\"856c3b251b71334140778f076ff46db198ba154b1b53cc336f53d0a355e23106\"\nprior=json.loads(raw_receipt);events=[]\ndef guard(event,args):\n if event in (\"subprocess.Popen\",\"os.system\",\"os.fork\",\"os.forkpty\",\"os.posix_spawn\") or event.startswith(\"os.exec\") or event.startswith(\"os.spawn\") or event.startswith(\"ctypes.\") or event.startswith(\"socket.\"):\n  events.append(event);raise PermissionError(\"Historical file restoration permits no native or child execution\")\nsys.addaudithook(guard)\ndef snapshot(path):\n s=path.lstat()\n assert stat.S_ISREG(s.st_mode) and s.st_nlink==1 and path.resolve()==path\n raw=path.read_bytes();z=path.lstat()\n assert (s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns)==(z.st_dev,z.st_ino,z.st_size,z.st_mtime_ns,z.st_ctime_ns)\n return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),mode=stat.S_IMODE(z.st_mode),dev=z.st_dev,inode=z.st_ino,mtime_ns=z.st_mtime_ns,ctime_ns=z.st_ctime_ns),raw\ncompiler_paths=[Path(path) for path,row in prior[\"shared_after\"].items() if row[\"exists\"]]\nbefore={str(path):snapshot(path)[0] for path in compiler_paths}\nfor path,row in before.items():\n assert row[\"bytes\"]==prior[\"shared_after\"][path][\"bytes\"] and row[\"sha256\"]==prior[\"shared_after\"][path][\"sha256\"]\nrecord=dict(schema=\"heptakernel.historical-toolchain-original-path-repair.v1\",status=\"FAIL\",recovery_receipt_sha256=hashlib.sha256(raw_receipt).hexdigest(),restored=[],preexisting_equal=[],compiler_before=before,compiler_calls=0,target_calls=0,guest_calls=0,decoder_calls=0,blocked_mutator_task_resumed=False)\ntry:\n for _,row in sorted(prior[\"records\"].items()):\n  source=Path(row[\"destination\"]);dest=Path(row[\"original_path\"])\n  assert source.is_relative_to(base/\"historical-toolchain-records-recovery-r1/records\")\n  assert dest.is_relative_to(base/\"toolchains-v2/profiles/disjoint\") and dest.parent.resolve()==dest.parent\n  source_info,raw=snapshot(source)\n  assert len(raw)==row[\"bytes\"] and hashlib.sha256(raw).hexdigest()==row[\"sha256\"]\n  assert hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()==row[\"git_blob\"]\n  if dest.exists():\n   info,existing=snapshot(dest);assert existing==raw,\"Existing different file must not be overwritten\"\n   record[\"preexisting_equal\"].append(info);continue\n  dest.parent.mkdir(parents=True,exist_ok=True)\n  with dest.open(\"xb\") as stream:stream.write(raw)\n  dest.chmod(0o644)\n  info,copied=snapshot(dest);assert copied==raw\n  record[\"restored\"].append(dict(source=str(source),git_blob=row[\"git_blob\"],**info))\n after={str(path):snapshot(path)[0] for path in compiler_paths}\n assert after==before\n sys.path.insert(0,str(base/\"rbtree-traverse-v1/repo/tools\"))\n import bootstrap_hia_link_disjoint as qualifier\n qualification=qualifier.validate_compiler(base/\"toolchains-v2/profiles/disjoint\")\n frozen=json.loads((base/\"rbtree-traverse-v1/build-r2/report.json\").read_bytes())\n assert qualification==frozen[\"compiler_qualification\"]\n assert events==[]\n record.update(status=\"PASS\",compiler_after=after,compiler_bytes_and_identities_unchanged=True,qualification=qualification,qualification_equals_original_build=True,qualifier_python_functions_called=1,forbidden_execution_events=events,shared_profile_original_inputs_available=True)\nexcept BaseException as error:\n record[\"error\"]=repr(error);record[\"forbidden_execution_events\"]=events;raise\nfinally:\n data=(json.dumps(record,indent=2,sort_keys=True)+\"\\n\").encode()\n with (out/\"report.json\").open(\"xb\") as stream:stream.write(data)\n print(json.dumps(dict(status=record[\"status\"],restored=len(record[\"restored\"]),preexisting_equal=len(record[\"preexisting_equal\"]),report=str(out/\"report.json\"),bytes=len(data),sha256=hashlib.sha256(data).hexdigest(),compiler_calls=0,target_calls=0,guest_calls=0),sort_keys=True))\n"
+          ],
+          "created_unix_ms": 1798542902868,
+          "cwd": "/home/qq/heptakernel-b6dee9659703",
+          "env_keys": [
+            "TMPDIR"
+          ],
+          "executable": "/usr/bin/python3.14",
+          "execution_mode": "operator",
+          "host": "ai395",
+          "id": "1a2c182c654-49c7-14f69",
+          "idempotency_key": "heptakernel-b6dee9659703-historical-original-input-repair-r1",
+          "launch_error": null,
+          "launch_state": "launched",
+          "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2c182c654-49c7-14f69",
+          "request_digest": "acc594b77de860d9472b9df4e9bdc5150a037739be0f8907313dbfb2356c55bc",
+          "request_fingerprint": 12449520260747911000,
+          "ssh_target": "ai395-lan",
+          "system_jobctl": false,
+          "unit": "hepta-runtime-job-1a2c182c654-49c7-14f69"
+        },
+        "launch": {
+          "backend": "systemd",
+          "launcher_pid": null,
+          "ok": true,
+          "unit": "hepta-runtime-job-1a2c182c654-49c7-14f69"
+        },
+        "local_record_pending": false,
+        "reused": false
+      },
+      "output": {
+        "audit_recorded": true,
+        "job_id": "1a2c182c654-49c7-14f69",
+        "stderr": {
+          "bytes_hex": "54726163656261636b20286d6f737420726563656e742063616c6c206c617374293a0a202046696c6520223c737472696e673e222c206c696e652034352c20696e203c6d6f64756c653e0a202020207175616c696669636174696f6e3d7175616c69666965722e76616c69646174655f636f6d70696c657228626173652f22746f6f6c636861696e732d76322f70726f66696c65732f6469736a6f696e7422290a202046696c6520222f686f6d652f71712f68657074616b65726e656c2d6236646565393635393730332f7262747265652d74726176657273652d76312f7265706f2f746f6f6c732f626f6f7473747261705f6869615f6c696e6b5f6469736a6f696e742e7079222c206c696e652035382c20696e2076616c69646174655f636f6d70696c65720a20202020617373657274207265706f72745b22736f757263655f696e70757473225d203d3d207b6e616d653a207368612828524f4f54202f206e616d65292e726561645f62797465732829290a202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020207e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e5e5e0a202046696c6520222f7573722f6c69622f707974686f6e332e31342f706174686c69622f5f5f696e69745f5f2e7079222c206c696e65203737382c20696e20726561645f62797465730a20202020776974682073656c662e6f70656e286d6f64653d277262272c20627566666572696e673d302920617320663a0a2020202020202020207e7e7e7e7e7e7e7e7e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e0a202046696c6520222f7573722f6c69622f707974686f6e332e31342f706174686c69622f5f5f696e69745f5f2e7079222c206c696e65203737322c20696e206f70656e0a2020202072657475726e20696f2e6f70656e2873656c662c206d6f64652c20627566666572696e672c20656e636f64696e672c206572726f72732c206e65776c696e65290a20202020202020202020207e7e7e7e7e7e7e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e0a46696c654e6f74466f756e644572726f723a205b4572726e6f20325d204e6f20737563682066696c65206f72206469726563746f72793a20272f686f6d652f71712f68657074616b65726e656c2d6236646565393635393730332f7262747265652d74726176657273652d76312f7265706f2f7372632f6869615f766965775f7072656c696e6b2e6865707461270a",
+          "eof": true,
+          "next_offset": 964,
+          "offset": 0,
+          "size": 964,
+          "text": "Traceback (most recent call last):\n  File \"<string>\", line 45, in <module>\n    qualification=qualifier.validate_compiler(base/\"toolchains-v2/profiles/disjoint\")\n  File \"/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/repo/tools/bootstrap_hia_link_disjoint.py\", line 58, in validate_compiler\n    assert report[\"source_inputs\"] == {name: sha((ROOT / name).read_bytes())\n                                                 ~~~~~~~~~~~~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.14/pathlib/__init__.py\", line 778, in read_bytes\n    with self.open(mode='rb', buffering=0) as f:\n         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.14/pathlib/__init__.py\", line 772, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/repo/src/hia_view_prelink.hepta'\n"
+        },
+        "stdout": {
+          "bytes_hex": "7b226279746573223a20343338352c2022636f6d70696c65725f63616c6c73223a20302c202267756573745f63616c6c73223a20302c20227072656578697374696e675f657175616c223a20302c20227265706f7274223a20222f686f6d652f71712f68657074616b65726e656c2d6236646565393635393730332f686973746f726963616c2d746f6f6c636861696e2d6f726967696e616c2d706174682d7265706169722d72312f7265706f72742e6a736f6e222c2022726573746f726564223a20332c2022736861323536223a202231613831383365336131386439333830396432633365313033383437323665656464383834623036396134373238363136636333373735656264393139633365222c2022737461747573223a20224641494c222c20227461726765745f63616c6c73223a20307d0a",
+          "eof": true,
+          "next_offset": 313,
+          "offset": 0,
+          "size": 313,
+          "text": "{\"bytes\": 4385, \"compiler_calls\": 0, \"guest_calls\": 0, \"preexisting_equal\": 0, \"report\": \"/home/qq/heptakernel-b6dee9659703/historical-toolchain-original-path-repair-r1/report.json\", \"restored\": 3, \"sha256\": \"1a8183e3a18d93809d2c3e10384726eedd884b069a4728616cc3775ebd919c3e\", \"status\": \"FAIL\", \"target_calls\": 0}\n"
+        }
+      },
+      "request": {
+        "args": [
+          "-I",
+          "-S",
+          "-B",
+          "-c",
+          "from pathlib import Path\nimport hashlib,json,stat,sys\nbase=Path(\"/home/qq/heptakernel-b6dee9659703\")\nout=base/\"historical-toolchain-original-path-repair-r1\"\nout.mkdir(exist_ok=False)\nrecovery=base/\"historical-toolchain-records-recovery-r1/receipt.json\"\nraw_receipt=recovery.read_bytes()\nassert hashlib.sha256(raw_receipt).hexdigest()==\"856c3b251b71334140778f076ff46db198ba154b1b53cc336f53d0a355e23106\"\nprior=json.loads(raw_receipt);events=[]\ndef guard(event,args):\n if event in (\"subprocess.Popen\",\"os.system\",\"os.fork\",\"os.forkpty\",\"os.posix_spawn\") or event.startswith(\"os.exec\") or event.startswith(\"os.spawn\") or event.startswith(\"ctypes.\") or event.startswith(\"socket.\"):\n  events.append(event);raise PermissionError(\"Historical file restoration permits no native or child execution\")\nsys.addaudithook(guard)\ndef snapshot(path):\n s=path.lstat()\n assert stat.S_ISREG(s.st_mode) and s.st_nlink==1 and path.resolve()==path\n raw=path.read_bytes();z=path.lstat()\n assert (s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns)==(z.st_dev,z.st_ino,z.st_size,z.st_mtime_ns,z.st_ctime_ns)\n return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),mode=stat.S_IMODE(z.st_mode),dev=z.st_dev,inode=z.st_ino,mtime_ns=z.st_mtime_ns,ctime_ns=z.st_ctime_ns),raw\ncompiler_paths=[Path(path) for path,row in prior[\"shared_after\"].items() if row[\"exists\"]]\nbefore={str(path):snapshot(path)[0] for path in compiler_paths}\nfor path,row in before.items():\n assert row[\"bytes\"]==prior[\"shared_after\"][path][\"bytes\"] and row[\"sha256\"]==prior[\"shared_after\"][path][\"sha256\"]\nrecord=dict(schema=\"heptakernel.historical-toolchain-original-path-repair.v1\",status=\"FAIL\",recovery_receipt_sha256=hashlib.sha256(raw_receipt).hexdigest(),restored=[],preexisting_equal=[],compiler_before=before,compiler_calls=0,target_calls=0,guest_calls=0,decoder_calls=0,blocked_mutator_task_resumed=False)\ntry:\n for _,row in sorted(prior[\"records\"].items()):\n  source=Path(row[\"destination\"]);dest=Path(row[\"original_path\"])\n  assert source.is_relative_to(base/\"historical-toolchain-records-recovery-r1/records\")\n  assert dest.is_relative_to(base/\"toolchains-v2/profiles/disjoint\") and dest.parent.resolve()==dest.parent\n  source_info,raw=snapshot(source)\n  assert len(raw)==row[\"bytes\"] and hashlib.sha256(raw).hexdigest()==row[\"sha256\"]\n  assert hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()==row[\"git_blob\"]\n  if dest.exists():\n   info,existing=snapshot(dest);assert existing==raw,\"Existing different file must not be overwritten\"\n   record[\"preexisting_equal\"].append(info);continue\n  dest.parent.mkdir(parents=True,exist_ok=True)\n  with dest.open(\"xb\") as stream:stream.write(raw)\n  dest.chmod(0o644)\n  info,copied=snapshot(dest);assert copied==raw\n  record[\"restored\"].append(dict(source=str(source),git_blob=row[\"git_blob\"],**info))\n after={str(path):snapshot(path)[0] for path in compiler_paths}\n assert after==before\n sys.path.insert(0,str(base/\"rbtree-traverse-v1/repo/tools\"))\n import bootstrap_hia_link_disjoint as qualifier\n qualification=qualifier.validate_compiler(base/\"toolchains-v2/profiles/disjoint\")\n frozen=json.loads((base/\"rbtree-traverse-v1/build-r2/report.json\").read_bytes())\n assert qualification==frozen[\"compiler_qualification\"]\n assert events==[]\n record.update(status=\"PASS\",compiler_after=after,compiler_bytes_and_identities_unchanged=True,qualification=qualification,qualification_equals_original_build=True,qualifier_python_functions_called=1,forbidden_execution_events=events,shared_profile_original_inputs_available=True)\nexcept BaseException as error:\n record[\"error\"]=repr(error);record[\"forbidden_execution_events\"]=events;raise\nfinally:\n data=(json.dumps(record,indent=2,sort_keys=True)+\"\\n\").encode()\n with (out/\"report.json\").open(\"xb\") as stream:stream.write(data)\n print(json.dumps(dict(status=record[\"status\"],restored=len(record[\"restored\"]),preexisting_equal=len(record[\"preexisting_equal\"]),report=str(out/\"report.json\"),bytes=len(data),sha256=hashlib.sha256(data).hexdigest(),compiler_calls=0,target_calls=0,guest_calls=0),sort_keys=True))\n"
+        ],
+        "cwd": "/home/qq/heptakernel-b6dee9659703",
+        "env": {
+          "TMPDIR": "/home/qq/heptakernel-b6dee9659703/tmp"
+        },
+        "executable": "/usr/bin/python3.14",
+        "host": "ai395",
+        "idempotency_key": "heptakernel-b6dee9659703-historical-original-input-repair-r1",
+        "timeout_seconds": 120
+      },
+      "status": {
+        "at_unix_ms": 1798542903329,
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "cancelled": false,
+        "exit_code": 1,
+        "job_id": "1a2c182c654-49c7-14f69",
+        "launch_nonce": "ec10376fd4d19816b19ed1d9be2cb398",
+        "log_bytes": {
+          "stderr": {
+            "seen": 964,
+            "stored": 964
+          },
+          "stdout": {
+            "seen": 313,
+            "stored": 313
+          }
+        },
+        "log_errors": {
+          "stderr": null,
+          "stdout": null
+        },
+        "log_synced": {
+          "stderr": true,
+          "stdout": true
+        },
+        "log_truncated": {
+          "stderr": false,
+          "stdout": false
+        },
+        "output_complete": true,
+        "output_durable": true,
+        "state": "failed",
+        "terminal_publication_confirmed": true,
+        "terminal_publication_protocol": 1,
+        "timed_out": false
+      }
+    },
+    {
+      "label": "complete-frozen-closure-repair",
+      "launch": {
+        "audit_recorded": true,
+        "job": {
+          "args": [
+            "-I",
+            "-S",
+            "-B",
+            "-c",
+            "from pathlib import Path\nimport hashlib,io,json,stat,sys,tarfile\nbase=Path(\"/home/qq/heptakernel-b6dee9659703\")\nwork=base/\"historical-frozen-navigation-input-repair-r2\";work.mkdir(exist_ok=False)\narchive=base/\"rbtree-traverse-v1/repo/validation/native-linux-rbtree-traverse-v1-20261228/evidence.tar.xz\"\nraw=archive.read_bytes()\nassert len(raw)==3761740 and hashlib.sha256(raw).hexdigest()==\"8d0467f7678f94ba35fec7da68efd47c61de10fbb2cbd4af6dc134c8696bb811\"\nevents=[]\ndef guard(event,args):\n if event in (\"subprocess.Popen\",\"os.system\",\"os.fork\",\"os.forkpty\",\"os.posix_spawn\") or event.startswith(\"os.exec\") or event.startswith(\"os.spawn\") or event.startswith(\"ctypes.\") or event.startswith(\"socket.\"):\n  events.append(event);raise PermissionError(\"Frozen evidence repair permits no child or native execution\")\nsys.addaudithook(guard)\ndef sha(data):return hashlib.sha256(data).hexdigest()\ndef git(data):return hashlib.sha1(b\"blob \"+str(len(data)).encode()+b\"\\0\"+data).hexdigest()\ndef snapshot(path):\n if not path.exists():\n  assert not path.is_symlink()\n  return None\n s=path.lstat();assert stat.S_ISREG(s.st_mode) and s.st_nlink==1 and path.resolve()==path\n data=path.read_bytes();z=path.lstat()\n assert (s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns)==(z.st_dev,z.st_ino,z.st_size,z.st_mtime_ns,z.st_ctime_ns)\n return dict(bytes=len(data),sha256=sha(data),git_blob=git(data),mode=stat.S_IMODE(z.st_mode),dev=z.st_dev,inode=z.st_ino,mtime_ns=z.st_mtime_ns,ctime_ns=z.st_ctime_ns)\nrecord=dict(schema=\"heptakernel.frozen-navigation-input-repair.v2\",status=\"FAIL\",archive_sha256=sha(raw),restored=[],compiler_calls=0,target_calls=0,guest_calls=0,decoder_calls=0,blocked_mutator_task_resumed=False)\ntry:\n with tarfile.open(fileobj=io.BytesIO(raw),mode=\"r:xz\") as bundle:\n  members=bundle.getmembers();names=[m.name for m in members]\n  assert len(set(names))==len(names) and all(m.type==tarfile.REGTYPE for m in members)\n  manifest_raw=bundle.extractfile(\"manifest.json\").read()\n  assert sha(manifest_raw)==\"d0eed85d2e461b1c5dc0df7b2474222b1243559be5caaaa7d42637cdbadc562a\"\n  manifest=json.loads(manifest_raw);catalog=manifest[\"files\"]\n  assert len(catalog)==299\n  assert set(names)=={\"manifest.json\"}|{v[\"object\"] for v in catalog.values()}\n  payloads={}\n  for row in catalog.values():\n   name=row[\"object\"]\n   if name not in payloads:payloads[name]=bundle.extractfile(name).read()\n   data=payloads[name]\n   assert len(data)==row[\"bytes\"] and sha(data)==row[\"sha256\"] and git(data)==row[\"git_blob\"]\n  allowed=(base/\"rbtree-traverse-v1\",base/\"toolchains-v2/profiles/core\",base/\"toolchains-v2/profiles/disjoint\")\n  before={};missing=[];different=[]\n  for name,row in sorted(catalog.items()):\n   path=Path(name);assert any(path.is_relative_to(root) for root in allowed) and path.parent.resolve()==path.parent\n   info=snapshot(path);before[name]=info\n   if info is None:missing.append(name)\n   elif any(info[k]!=row[k] for k in (\"bytes\",\"sha256\",\"git_blob\")):different.append(name)\n  systems={}\n  for name,row in manifest[\"system_prerequisites\"].items():\n   info=snapshot(Path(name));assert info is not None and info[\"bytes\"]==row[\"bytes\"] and info[\"sha256\"]==row[\"sha256\"]\n   systems[name]=info\n  record.update(logical_files=len(catalog),unique_payloads=len(payloads),before=before,missing_before=missing,different_present=different,system_prerequisites=systems)\n  assert not different,\"Changed present files are never overwritten\"\n  for name in missing:\n   path=Path(name);row=catalog[name];data=payloads[row[\"object\"]]\n   path.parent.mkdir(parents=True,exist_ok=True)\n   with path.open(\"xb\") as stream:stream.write(data)\n   path.chmod(0o644)\n   info=snapshot(path);assert all(info[k]==row[k] for k in (\"bytes\",\"sha256\",\"git_blob\"))\n   record[\"restored\"].append(dict(path=name,**info))\n  after={name:snapshot(Path(name)) for name in sorted(catalog)}\n  for name,row in catalog.items():\n   assert all(after[name][k]==row[k] for k in (\"bytes\",\"sha256\",\"git_blob\"))\n   if before[name] is not None:assert before[name]==after[name]\n  sys.path.insert(0,str(base/\"rbtree-traverse-v1/repo/tools\"))\n  import bootstrap_hia_link_disjoint as qualifier\n  qualification=qualifier.validate_compiler(base/\"toolchains-v2/profiles/disjoint\")\n  original=json.loads((base/\"rbtree-traverse-v1/build-r2/report.json\").read_bytes())\n  assert qualification==original[\"compiler_qualification\"]\n  assert events==[]\n  record.update(status=\"PASS\",after=after,all_299_original_file_bytes_match=True,existing_input_identities_unchanged=True,qualification=qualification,qualification_equals_original_build=True,qualifier_python_functions_called=1,forbidden_execution_events=events)\nexcept BaseException as error:\n record[\"error\"]=repr(error);record[\"forbidden_execution_events\"]=events;raise\nfinally:\n data=(json.dumps(record,indent=2,sort_keys=True)+\"\\n\").encode()\n with (work/\"report.json\").open(\"xb\") as stream:stream.write(data)\n print(json.dumps(dict(status=record[\"status\"],restored=len(record[\"restored\"]),missing_before=record.get(\"missing_before\",[]),report=str(work/\"report.json\"),bytes=len(data),sha256=sha(data),compiler_calls=0,target_calls=0,guest_calls=0),sort_keys=True))\n"
+          ],
+          "created_unix_ms": 1798543126389,
+          "cwd": "/home/qq/heptakernel-b6dee9659703",
+          "env_keys": [
+            "TMPDIR"
+          ],
+          "executable": "/usr/bin/python3.14",
+          "execution_mode": "operator",
+          "host": "ai395",
+          "id": "1a2c1862f75-49c7-14ff5",
+          "idempotency_key": "heptakernel-b6dee9659703-frozen-navigation-input-repair-r2",
+          "launch_error": null,
+          "launch_state": "launched",
+          "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2c1862f75-49c7-14ff5",
+          "request_digest": "cc6a8aec33dabc541b8cf2989613ff3598c772b4bbde663bb702cc19c3cc9ad6",
+          "request_fingerprint": 14729738278355517000,
+          "ssh_target": "ai395-lan",
+          "system_jobctl": false,
+          "unit": "hepta-runtime-job-1a2c1862f75-49c7-14ff5"
+        },
+        "launch": {
+          "backend": "systemd",
+          "launcher_pid": null,
+          "ok": true,
+          "unit": "hepta-runtime-job-1a2c1862f75-49c7-14ff5"
+        },
+        "local_record_pending": false,
+        "reused": false
+      },
+      "output": {
+        "audit_recorded": true,
+        "job_id": "1a2c1862f75-49c7-14ff5",
+        "stderr": {
+          "bytes_hex": "",
+          "eof": true,
+          "next_offset": 0,
+          "offset": 0,
+          "size": 0,
+          "text": ""
+        },
+        "stdout": {
+          "bytes_hex": "7b226279746573223a203236323439372c2022636f6d70696c65725f63616c6c73223a20302c202267756573745f63616c6c73223a20302c20226d697373696e675f6265666f7265223a205b222f686f6d652f71712f68657074616b65726e656c2d6236646565393635393730332f7262747265652d74726176657273652d76312f6275696c642d72322f61646d697373696f6e2f676174652e6865707461222c20222f686f6d652f71712f68657074616b65726e656c2d6236646565393635393730332f7262747265652d74726176657273652d76312f6275696c642d72322f61646d697373696f6e2f676174652e6f222c20222f686f6d652f71712f68657074616b65726e656c2d6236646565393635393730332f7262747265652d74726176657273652d76312f6275696c642d72322f61646d697373696f6e2f676174652e7374646f7574222c20222f686f6d652f71712f68657074616b65726e656c2d6236646565393635393730332f7262747265652d74726176657273652d76312f6e61746976652d72312f636f6e74726f6c732f66697273742d646972656374696f6e2f6275696c642f61646d697373696f6e2f676174652d776f726b73706163652e62696e222c20222f686f6d652f71712f68657074616b65726e656c2d6236646565393635393730332f7262747265652d74726176657273652d76312f6e61746976652d72312f636f6e74726f6c732f66697273742d646972656374696f6e2f6275696c642f61646d697373696f6e2f676174652e6865707461222c20222f686f6d652f71712f68657074616b65726e656c2d6236646565393635393730332f7262747265652d74726176657273652d76312f6e61746976652d72312f636f6e74726f6c732f66697273742d646972656374696f6e2f6275696c642f61646d697373696f6e2f676174652e6f222c20222f686f6d652f71712f68657074616b65726e656c2d6236646565393635393730332f7262747265652d74726176657273652d76312f6e61746976652d72312f636f6e74726f6c732f66697273742d646972656374696f6e2f6275696c642f61646d697373696f6e2f676174652e7374646f7574222c20222f686f6d652f71712f68657074616b65726e656c2d6236646565393635393730332f7262747265652d74726176657273652d76312f6e61746976652d72312f636f6e74726f6c732f69676e6f72652d656d7074792f6275696c642f61646d697373696f6e2f676174652e6865707461222c20222f686f6d652f71712f68657074616b65726e656c2d6236646565393635393730332f7262747265652d74726176657273652d76312f6e61746976652d72312f636f6e74726f6c732f69676e6f72652d656d7074792f6275696c642f61646d697373696f6e2f676174652e6f222c20222f686f6d652f71712f68657074616b65726e656c2d6236646565393635393730332f7262747265652d74726176657273652d76312f6e61746976652d72312f636f6e74726f6c732f69676e6f72652d656d7074792f6275696c642f61646d697373696f6e2f676174652e7374646f7574222c20222f686f6d652f71712f68657074616b65726e656c2d6236646565393635393730332f7262747265652d74726176657273652d76312f6e61746976652d72312f636f6e74726f6c732f706f73742d72696768742d66697273742f6275696c642f61646d697373696f6e2f676174652e6865707461222c20222f686f6d652f71712f68657074616b65726e656c2d6236646565393635393730332f7262747265652d74726176657273652d76312f6e61746976652d72312f636f6e74726f6c732f706f73742d72696768742d66697273742f6275696c642f61646d697373696f6e2f676174652e6f222c20222f686f6d652f71712f68657074616b65726e656c2d6236646565393635393730332f7262747265652d74726176657273652d76312f6e61746976652d72312f636f6e74726f6c732f706f73742d72696768742d66697273742f6275696c642f61646d697373696f6e2f676174652e7374646f7574222c20222f686f6d652f71712f68657074616b65726e656c2d6236646565393635393730332f7262747265652d74726176657273652d76312f6e61746976652d72312f736f757263652d696e707574732f7372632f6869615f766965775f7072656c696e6b2e6865707461222c20222f686f6d652f71712f68657074616b65726e656c2d6236646565393635393730332f7262747265652d74726176657273652d76312f7265706f2f7372632f6869615f766965775f7072656c696e6b2e6865707461225d2c20227265706f7274223a20222f686f6d652f71712f68657074616b65726e656c2d6236646565393635393730332f686973746f726963616c2d66726f7a656e2d6e617669676174696f6e2d696e7075742d7265706169722d72322f7265706f72742e6a736f6e222c2022726573746f726564223a2031352c2022736861323536223a202234326463373933373862396230366165323136646533356561396561353339303866393036323263633139613661386165653061316437313939393662373134222c2022737461747573223a202250415353222c20227461726765745f63616c6c73223a20307d0a",
+          "eof": true,
+          "next_offset": 1935,
+          "offset": 0,
+          "size": 1935,
+          "text": "{\"bytes\": 262497, \"compiler_calls\": 0, \"guest_calls\": 0, \"missing_before\": [\"/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/build-r2/admission/gate.hepta\", \"/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/build-r2/admission/gate.o\", \"/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/build-r2/admission/gate.stdout\", \"/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/native-r1/controls/first-direction/build/admission/gate-workspace.bin\", \"/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/native-r1/controls/first-direction/build/admission/gate.hepta\", \"/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/native-r1/controls/first-direction/build/admission/gate.o\", \"/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/native-r1/controls/first-direction/build/admission/gate.stdout\", \"/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/native-r1/controls/ignore-empty/build/admission/gate.hepta\", \"/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/native-r1/controls/ignore-empty/build/admission/gate.o\", \"/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/native-r1/controls/ignore-empty/build/admission/gate.stdout\", \"/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/native-r1/controls/post-right-first/build/admission/gate.hepta\", \"/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/native-r1/controls/post-right-first/build/admission/gate.o\", \"/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/native-r1/controls/post-right-first/build/admission/gate.stdout\", \"/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/native-r1/source-inputs/src/hia_view_prelink.hepta\", \"/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/repo/src/hia_view_prelink.hepta\"], \"report\": \"/home/qq/heptakernel-b6dee9659703/historical-frozen-navigation-input-repair-r2/report.json\", \"restored\": 15, \"sha256\": \"42dc79378b9b06ae216de35ea9ea53908f90622cc19a6a8aee0a1d719996b714\", \"status\": \"PASS\", \"target_calls\": 0}\n"
+        }
+      },
+      "request": {
+        "args": [
+          "-I",
+          "-S",
+          "-B",
+          "-c",
+          "from pathlib import Path\nimport hashlib,io,json,stat,sys,tarfile\nbase=Path(\"/home/qq/heptakernel-b6dee9659703\")\nwork=base/\"historical-frozen-navigation-input-repair-r2\";work.mkdir(exist_ok=False)\narchive=base/\"rbtree-traverse-v1/repo/validation/native-linux-rbtree-traverse-v1-20261228/evidence.tar.xz\"\nraw=archive.read_bytes()\nassert len(raw)==3761740 and hashlib.sha256(raw).hexdigest()==\"8d0467f7678f94ba35fec7da68efd47c61de10fbb2cbd4af6dc134c8696bb811\"\nevents=[]\ndef guard(event,args):\n if event in (\"subprocess.Popen\",\"os.system\",\"os.fork\",\"os.forkpty\",\"os.posix_spawn\") or event.startswith(\"os.exec\") or event.startswith(\"os.spawn\") or event.startswith(\"ctypes.\") or event.startswith(\"socket.\"):\n  events.append(event);raise PermissionError(\"Frozen evidence repair permits no child or native execution\")\nsys.addaudithook(guard)\ndef sha(data):return hashlib.sha256(data).hexdigest()\ndef git(data):return hashlib.sha1(b\"blob \"+str(len(data)).encode()+b\"\\0\"+data).hexdigest()\ndef snapshot(path):\n if not path.exists():\n  assert not path.is_symlink()\n  return None\n s=path.lstat();assert stat.S_ISREG(s.st_mode) and s.st_nlink==1 and path.resolve()==path\n data=path.read_bytes();z=path.lstat()\n assert (s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns)==(z.st_dev,z.st_ino,z.st_size,z.st_mtime_ns,z.st_ctime_ns)\n return dict(bytes=len(data),sha256=sha(data),git_blob=git(data),mode=stat.S_IMODE(z.st_mode),dev=z.st_dev,inode=z.st_ino,mtime_ns=z.st_mtime_ns,ctime_ns=z.st_ctime_ns)\nrecord=dict(schema=\"heptakernel.frozen-navigation-input-repair.v2\",status=\"FAIL\",archive_sha256=sha(raw),restored=[],compiler_calls=0,target_calls=0,guest_calls=0,decoder_calls=0,blocked_mutator_task_resumed=False)\ntry:\n with tarfile.open(fileobj=io.BytesIO(raw),mode=\"r:xz\") as bundle:\n  members=bundle.getmembers();names=[m.name for m in members]\n  assert len(set(names))==len(names) and all(m.type==tarfile.REGTYPE for m in members)\n  manifest_raw=bundle.extractfile(\"manifest.json\").read()\n  assert sha(manifest_raw)==\"d0eed85d2e461b1c5dc0df7b2474222b1243559be5caaaa7d42637cdbadc562a\"\n  manifest=json.loads(manifest_raw);catalog=manifest[\"files\"]\n  assert len(catalog)==299\n  assert set(names)=={\"manifest.json\"}|{v[\"object\"] for v in catalog.values()}\n  payloads={}\n  for row in catalog.values():\n   name=row[\"object\"]\n   if name not in payloads:payloads[name]=bundle.extractfile(name).read()\n   data=payloads[name]\n   assert len(data)==row[\"bytes\"] and sha(data)==row[\"sha256\"] and git(data)==row[\"git_blob\"]\n  allowed=(base/\"rbtree-traverse-v1\",base/\"toolchains-v2/profiles/core\",base/\"toolchains-v2/profiles/disjoint\")\n  before={};missing=[];different=[]\n  for name,row in sorted(catalog.items()):\n   path=Path(name);assert any(path.is_relative_to(root) for root in allowed) and path.parent.resolve()==path.parent\n   info=snapshot(path);before[name]=info\n   if info is None:missing.append(name)\n   elif any(info[k]!=row[k] for k in (\"bytes\",\"sha256\",\"git_blob\")):different.append(name)\n  systems={}\n  for name,row in manifest[\"system_prerequisites\"].items():\n   info=snapshot(Path(name));assert info is not None and info[\"bytes\"]==row[\"bytes\"] and info[\"sha256\"]==row[\"sha256\"]\n   systems[name]=info\n  record.update(logical_files=len(catalog),unique_payloads=len(payloads),before=before,missing_before=missing,different_present=different,system_prerequisites=systems)\n  assert not different,\"Changed present files are never overwritten\"\n  for name in missing:\n   path=Path(name);row=catalog[name];data=payloads[row[\"object\"]]\n   path.parent.mkdir(parents=True,exist_ok=True)\n   with path.open(\"xb\") as stream:stream.write(data)\n   path.chmod(0o644)\n   info=snapshot(path);assert all(info[k]==row[k] for k in (\"bytes\",\"sha256\",\"git_blob\"))\n   record[\"restored\"].append(dict(path=name,**info))\n  after={name:snapshot(Path(name)) for name in sorted(catalog)}\n  for name,row in catalog.items():\n   assert all(after[name][k]==row[k] for k in (\"bytes\",\"sha256\",\"git_blob\"))\n   if before[name] is not None:assert before[name]==after[name]\n  sys.path.insert(0,str(base/\"rbtree-traverse-v1/repo/tools\"))\n  import bootstrap_hia_link_disjoint as qualifier\n  qualification=qualifier.validate_compiler(base/\"toolchains-v2/profiles/disjoint\")\n  original=json.loads((base/\"rbtree-traverse-v1/build-r2/report.json\").read_bytes())\n  assert qualification==original[\"compiler_qualification\"]\n  assert events==[]\n  record.update(status=\"PASS\",after=after,all_299_original_file_bytes_match=True,existing_input_identities_unchanged=True,qualification=qualification,qualification_equals_original_build=True,qualifier_python_functions_called=1,forbidden_execution_events=events)\nexcept BaseException as error:\n record[\"error\"]=repr(error);record[\"forbidden_execution_events\"]=events;raise\nfinally:\n data=(json.dumps(record,indent=2,sort_keys=True)+\"\\n\").encode()\n with (work/\"report.json\").open(\"xb\") as stream:stream.write(data)\n print(json.dumps(dict(status=record[\"status\"],restored=len(record[\"restored\"]),missing_before=record.get(\"missing_before\",[]),report=str(work/\"report.json\"),bytes=len(data),sha256=sha(data),compiler_calls=0,target_calls=0,guest_calls=0),sort_keys=True))\n"
+        ],
+        "cwd": "/home/qq/heptakernel-b6dee9659703",
+        "env": {
+          "TMPDIR": "/home/qq/heptakernel-b6dee9659703/tmp"
+        },
+        "executable": "/usr/bin/python3.14",
+        "host": "ai395",
+        "idempotency_key": "heptakernel-b6dee9659703-frozen-navigation-input-repair-r2",
+        "timeout_seconds": 120
+      },
+      "status": {
+        "at_unix_ms": 1798543131165,
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "cancelled": false,
+        "exit_code": 0,
+        "job_id": "1a2c1862f75-49c7-14ff5",
+        "launch_nonce": "eb752058ee2f4dfc36318cf5a0aa73fd",
+        "log_bytes": {
+          "stderr": {
+            "seen": 0,
+            "stored": 0
+          },
+          "stdout": {
+            "seen": 1935,
+            "stored": 1935
+          }
+        },
+        "log_errors": {
+          "stderr": null,
+          "stdout": null
+        },
+        "log_synced": {
+          "stderr": true,
+          "stdout": true
+        },
+        "log_truncated": {
+          "stderr": false,
+          "stdout": false
+        },
+        "output_complete": true,
+        "output_durable": true,
+        "state": "succeeded",
+        "terminal_publication_confirmed": true,
+        "terminal_publication_protocol": 1,
+        "timed_out": false
+      }
+    },
+    {
+      "label": "restored-navigation-saved-replay",
+      "launch": {
+        "audit_recorded": true,
+        "job": {
+          "args": [
+            "-f",
+            "tools/linux_rbtree_traverse_v1.mk",
+            "PYTHON=/usr/bin/python3.14",
+            "RBTREE_TRAVERSE_SAVED_REPORT=/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/native-r1/report.json",
+            "RBTREE_TRAVERSE_REPLAY_OUTPUT=/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/root-restored-inputs-replay-r1",
+            "verify-native-linux-rbtree-traverse-v1"
+          ],
+          "created_unix_ms": 1798543279267,
+          "cwd": "/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/repo",
+          "env_keys": [
+            "TMPDIR"
+          ],
+          "executable": "/usr/bin/make",
+          "execution_mode": "operator",
+          "host": "ai395",
+          "id": "1a2c18884a3-49c7-15058",
+          "idempotency_key": "heptakernel-b6dee9659703-restored-navigation-saved-replay-r1",
+          "launch_error": null,
+          "launch_state": "launched",
+          "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2c18884a3-49c7-15058",
+          "request_digest": "a9dbc3e3c1e6616768363c9138726f59f0cb97184d9ff3af0cee75b63333f63e",
+          "request_fingerprint": 12239591795287548000,
+          "ssh_target": "ai395-lan",
+          "system_jobctl": false,
+          "unit": "hepta-runtime-job-1a2c18884a3-49c7-15058"
+        },
+        "launch": {
+          "backend": "systemd",
+          "launcher_pid": null,
+          "ok": true,
+          "unit": "hepta-runtime-job-1a2c18884a3-49c7-15058"
+        },
+        "local_record_pending": false,
+        "reused": false
+      },
+      "output": {
+        "audit_recorded": true,
+        "job_id": "1a2c18884a3-49c7-15058",
+        "stderr": {
+          "bytes_hex": "",
+          "eof": true,
+          "next_offset": 0,
+          "offset": 0,
+          "size": 0,
+          "text": ""
+        },
+        "stdout": {
+          "bytes_hex": "2f7573722f62696e2f707974686f6e332e3134202d49202d53202d422074657374732f7265706c61795f6c696e75785f7262747265655f74726176657273655f76312e7079202d2d7265706f727420222f686f6d652f71712f68657074616b65726e656c2d6236646565393635393730332f7262747265652d74726176657273652d76312f6e61746976652d72312f7265706f72742e6a736f6e22202d2d6f757470757420222f686f6d652f71712f68657074616b65726e656c2d6236646565393635393730332f7262747265652d74726176657273652d76312f726f6f742d726573746f7265642d696e707574732d7265706c61792d7231220a7b226d616c666f726d65645f636f6e74726f6c73223a7b226279746573223a38313233362c2270617468223a222f686f6d652f71712f68657074616b65726e656c2d6236646565393635393730332f7262747265652d74726176657273652d76312f726f6f742d726573746f7265642d696e707574732d7265706c61792d72312f6d616c666f726d65642d7265636f72642d636f6e74726f6c732e6a736f6e222c22736861323536223a2239346562386364346665306136613038616639366437373963326634316261313961326638383864383165623661626464663436386662666232336537303361227d2c226d616c666f726d65645f7265636f72645f72656a656374696f6e73223a32302c226e65775f636f6d70696c65725f63616c6c73223a302c226e65775f6c6962726172795f6c6f616473223a302c226e65775f6c696e75785f6f7261636c655f63616c6c73223a302c226e65775f7375626a6563745f63616c6c73223a302c2273617665645f696e636f72726563745f63616c6c73223a332c2273617665645f6c696e75785f6f7261636c655f63616c6c73223a31323331312c2273617665645f6f7264696e6172795f63616c6c73223a31373239312c2273617665645f70726f7465637465645f63616c6c73223a3131342c22736368656d61223a2268657074616b65726e656c2e6c696e75782d7262747265652d74726176657273652d7265706c61792e7631222c227374617469635f6275696c64735f7265636f6d7075746564223a342c22737461747573223a2250415353227d0a",
+          "eof": true,
+          "next_offset": 833,
+          "offset": 0,
+          "size": 833,
+          "text": "/usr/bin/python3.14 -I -S -B tests/replay_linux_rbtree_traverse_v1.py --report \"/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/native-r1/report.json\" --output \"/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/root-restored-inputs-replay-r1\"\n{\"malformed_controls\":{\"bytes\":81236,\"path\":\"/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/root-restored-inputs-replay-r1/malformed-record-controls.json\",\"sha256\":\"94eb8cd4fe0a6a08af96d779c2f41ba19a2f888d81eb6abddf468fbfb23e703a\"},\"malformed_record_rejections\":20,\"new_compiler_calls\":0,\"new_library_loads\":0,\"new_linux_oracle_calls\":0,\"new_subject_calls\":0,\"saved_incorrect_calls\":3,\"saved_linux_oracle_calls\":12311,\"saved_ordinary_calls\":17291,\"saved_protected_calls\":114,\"schema\":\"heptakernel.linux-rbtree-traverse-replay.v1\",\"static_builds_recomputed\":4,\"status\":\"PASS\"}\n"
+        }
+      },
+      "request": {
+        "args": [
+          "-f",
+          "tools/linux_rbtree_traverse_v1.mk",
+          "PYTHON=/usr/bin/python3.14",
+          "RBTREE_TRAVERSE_SAVED_REPORT=/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/native-r1/report.json",
+          "RBTREE_TRAVERSE_REPLAY_OUTPUT=/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/root-restored-inputs-replay-r1",
+          "verify-native-linux-rbtree-traverse-v1"
+        ],
+        "cwd": "/home/qq/heptakernel-b6dee9659703/rbtree-traverse-v1/repo",
+        "env": {
+          "TMPDIR": "/home/qq/heptakernel-b6dee9659703/tmp"
+        },
+        "executable": "/usr/bin/make",
+        "host": "ai395",
+        "idempotency_key": "heptakernel-b6dee9659703-restored-navigation-saved-replay-r1",
+        "timeout_seconds": 600
+      },
+      "status": {
+        "at_unix_ms": 1798543284500,
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "cancelled": false,
+        "exit_code": 0,
+        "job_id": "1a2c18884a3-49c7-15058",
+        "launch_nonce": "67519b888a8aeea39c7604f7718f1cb5",
+        "log_bytes": {
+          "stderr": {
+            "seen": 0,
+            "stored": 0
+          },
+          "stdout": {
+            "seen": 833,
+            "stored": 833
+          }
+        },
+        "log_errors": {
+          "stderr": null,
+          "stdout": null
+        },
+        "log_synced": {
+          "stderr": true,
+          "stdout": true
+        },
+        "log_truncated": {
+          "stderr": false,
+          "stdout": false
+        },
+        "output_complete": true,
+        "output_durable": true,
+        "state": "succeeded",
+        "terminal_publication_confirmed": true,
+        "terminal_publication_protocol": 1,
+        "timed_out": false
+      }
+    }
+  ],
+  "schema": "heptakernel.historical-navigation-input-repair-processes.v1"
+}
