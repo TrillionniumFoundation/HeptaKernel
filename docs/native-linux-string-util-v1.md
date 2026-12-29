@@ -4,9 +4,13 @@ This component implements skip_spaces, strim, sysfs_streq and strreplace in
 [src/linux_string_util_v1.hepta](../src/linux_string_util_v1.hepta), tied to complete
 Linux originals at commit 7595a62d45ee1a2297eafa5f2ef5d0a45142d84d.
 
-HIA, the typed author, independent models and actual source interpretation are
-complete. This is a SOURCE_ONLY publication. Native output, original-C execution,
-machine stack measurements and kernel adoption require subsequent actual evidence.
+Source revision R2 separates the left and right sysfs newline blocks so each
+readbuf block parameter retains one fixed entry-view origin. The public ABI
+remains v1. R1 source-interpreter and synthetic-harness results below remain historical
+R1 evidence. R2 now has actual author, source-reference, source-interpreter,
+synthetic-harness, formal build and native differential results. Independent
+public saved replay and the complete evidence archive remain subsequent gates;
+this source publication does not claim those gates have completed.
 Full Linux acceptance remains HOLD.
 
 ## ABI and admission
@@ -45,9 +49,8 @@ It then returns the leading-space offset and does not move bytes. With no traili
 whitespace it still stores at the existing NUL. With all whitespace it stores at
 offset zero and returns zero; other original whitespace remains in the suffix.
 
-Original C strim forms s - 1 on the all-whitespace path. Its future reference must
-pass s after at least one retained prefix byte within the same actual C array
-object. A nearby allocation or an integer-wrapping flag does not supply that
+Original C strim forms s - 1 on the all-whitespace path. The frozen reference
+passes s after one retained prefix byte within the same char[4097] array object. A nearby allocation or an integer-wrapping flag does not supply that
 pointer domain. HIA checks end > 0 before subtraction and uses nonnegative offsets.
 
 For first-NUL prefixes A and B, sysfs_streq accepts exactly A == B, A == B + LF,
@@ -63,17 +66,31 @@ zero represents the original pointer, not a count or terminal cursor.
 
 ## Source binding
 
-The complete source contains nine functions, 58 blocks and 210 instructions,
+The complete R2 source contains nine functions, 59 blocks and 215 instructions,
 including stores and terminators. Calls are acyclic with depth at most three.
 The author accepts only the complete correct template and three explicit wrong
 templates; the ABI additionally requires the correct one. Types, effects, local
 operands, unique definitions, edges, calls and reachability are checked.
 
-The 10,075-byte typed parser/generator region is identical to its frozen helpers
-parent. Five private helpers have only declared namespace/name/read-only-type
-transformations. The source lock binds complete originals, exact function ranges
-and full framework donor files. The author rejects 26 malformed sources, including
-20 controls requiring a typed-parser rejection.
+The frozen donor operands, parameters, validate and generate bodies remain
+unchanged. parse_structure adds one mandatory verify_view_origins call after
+its existing reachability check; the complete parser region is therefore no
+longer described as byte-identical to the donor. Each entry view has a distinct
+origin. A finite worklist propagates origins through actual jump/branch arguments
+and rejects any block view formal receiving different origins, including loop
+backedges. This dialect has no view-valued expressions. This rule addresses the
+confirmed origin join; the original compiler loan analysis remains required.
+
+The 26 original malformed controls are retained, with one added complete-R1
+origin-join counterexample. Its full 13,656-byte SHA256 is checked before direct
+typed parsing, and rejection must specifically name the newline_source origin
+conflict. The R2-only block is removed, so unreachable-code rejection cannot
+mask that check. The new suite actually rejected all 27 malformed sources,
+including 21 direct typed-parser rejections, with the dedicated origin error
+confirmed in its new report.
+Five private helpers retain their declared namespace/name/read-only-type
+transformations. Complete originals, exact regions and framework donors remain
+locked.
 
 | Export | Instruction budget | Conservative ABI bound | Load budget | Store budget |
 | --- | ---: | ---: | ---: | ---: |
@@ -85,7 +102,7 @@ and full framework donor files. The author rejects 26 malformed sources, includi
 These interpreter limits do not measure machine stack. Existing options/helpers
 limits and the 65,536-byte native stack policy are unchanged.
 
-## Independent models and actual source execution
+## Independent models and historical R1 source execution
 
 [Independent models](../tests/linux_string_util_v1_cases.py) import no HIA parser,
 compiler or native target. They use immutable NUL prefixes, ctype-table stripping,
@@ -104,7 +121,9 @@ projections. Every load retains its root tag, little-endian 16-bit index and byt
 Every store retains before/after bytes, instruction number and preceding-load
 ordinal. Ordered replay reconstructs the complete actual post-call roots.
 
-| Actual observation | Count |
+The following counts and maxima belong to the completed R1 source run only.
+
+| R1 actual observation | Count |
 | --- | ---: |
 | Ordinary correct source calls | 3,822 |
 | Correct calls preserving the same allocations | 21 |
@@ -142,8 +161,133 @@ ebb36ea24455eb31d2d3fc445160ddb5a6c6a1c7f1816ba2914faa98a5af476a.
 The event journal is 1,219,741 bytes, SHA256
 be2a9dc373aab8079b9556c3c6cf7fc5ffa590456b650b09860dcb7cd03b591c.
 
-Compiler, native HIA, original-C, target-library and guest calls are zero here.
+Compiler, native HIA, original-C, target-library and guest calls were zero in
+that historical R1 source-interpreter process.
 Model original_entries fields predict reference entry; they do not count executed C.
+
+## Confirmed R1 failure and R2 repair
+
+The first formal R1 correct build failed on its first disjoint subject compile,
+exit 2 with empty stdout/stderr. No target call or core admission gate ran.
+Six later diagnostic compiler invocations isolated sysfs_streq: the independent
+skip_spaces, strim and strreplace dependency closures compiled, while sysfs alone
+failed. Separating its left newline block then compiled both the isolated sysfs
+unit and the complete nine-function source. Diagnostics made zero target/library
+calls and do not establish a complete proof or native qualification.
+
+The qualified frontend loan_transfer checks whether an incoming view origin
+equals the saved BLOCKORIGIN; a mismatch fails with code 62. R1 joined the two
+entry roots at newline_source. R2 sends the left edge to left_newline with the
+same four assignments and branch. The original right block and v38 comparison,
+the other eight functions, and all three wrong-variant edits remain unchanged.
+The source becomes 13,932 bytes, SHA256
+19504ee6031353d852ce9a19bd5d67312a1ba42d745911ab50bf322b3d28adff.
+The five additional static instructions are four assignments plus one branch;
+the executed left-tail path still performs exactly the old operations. The
+source budgets and 65,536-byte native stack limit above are unchanged.
+
+The author regression reconstructs the complete original R1 source and requires
+`View origin conflict: native_linux_sysfs_streq_v1/newline/newline_source` from
+the typed parser itself. The independent string-util-v2/repo is a fixed-input
+snapshot, not a Git clone. R1 files and reports retain their original identities.
+
+Eight logical files change: HIA, author, ABI source/count binding, source-lock
+parser-derivation statement, host-lock source-lock identity, checker host-lock
+hash, main harness host-lock/checker hashes, and this documentation. C compile
+inputs/flags, cases, evaluator, memory module, saved reader and Make are unchanged.
+The two harness/checker hash updates rebind identities without changing gates.
+
+The actual R2 source run retained the author regression, all four templates,
+3,822 ordinary + 21 reuse + 3 wrong source calls, six updates and full roots/traces.
+The source-reference checker and original synthetic preflight also passed.
+Independent root and peer reviews covered the full eight-file delta and the
+source-lock, host-lock, checker and main-harness identity chain before these runs.
+The later actual native campaign bound all thirteen C dependency members and
+five dynamic exports, including empty readonly strim and all-whitespace boundary
+cases. Its observations remain separate from the synthetic record tests.
+
+## Actual R2 source and build results
+
+All four pure phases used fresh output paths beneath the independent
+string-util-v2 work root and exited zero with complete stdout and empty stderr.
+
+| Actual phase | Result | Report SHA256 |
+| --- | --- | --- |
+| Author check | Four templates; 27 malformed rejections, including 21 typed rejections | 5c0eaeaa0edecfa1d7259d271b28c7de7089e222edce79786fdd5d9ff1479093 |
+| Original-C source reference check | Five complete originals, five exact regions and thirteen planned compile inputs | 6340e757ca351cb688ddaee46c10736a0f984ad8e3046147ca7e34fadcfd92f7 |
+| Source interpreter | 3,846 completed calls; 7,698 events including six updates | 94d32f48e918ee1251734d9c60d06d09ac512a44d2b2cdca5ac461063999a6b5 |
+| Synthetic harness | 3,822 ordinary, 264 geometry, 21 reuse and 67 protected specifications; 494 rejected corruptions | f4737963097f206220353f1df6abf306ae66a73f159565197fbc0d9b327e8f64 |
+
+The exact 13,656-byte R1 regression was rejected with
+"View origin conflict: native_linux_sysfs_streq_v1/newline/newline_source".
+Its source hash is 62e2aac3729b2431419ee47d8816935e88ea0c25da5266c19f067d2d4a3a2f7d.
+The new 16-input source closure and 84-input native-harness closure were bound
+and unchanged before/after their respective runs. All 50 fixed baseline files,
+thirteen C compile inputs and C flags retain their previous bytes.
+
+The R2 source run retained 2,723 lossless load-trace files totaling 394,001
+compressed bytes. The four observed instruction/load/store maxima equal the
+historical R1 table above. R2 source-calls.jsonl.gz is 1,271,882 bytes with SHA256
+0e0c880f748e2b2d8ab433d43ee637061d497ae6b9cf1de7c5a83b7adc7e1e65;
+source-events.jsonl.gz is 1,219,949 bytes with SHA256
+67eacba5b66c7b938015c735b7154990128c18703c062ae47b3631286c698efd.
+These are actual Python HIA-source interpretations, not native target calls.
+
+The synthetic campaign reused the original driver with only its ROOT path
+changed. It made zero compiler, target, C, decoder, mapping or child-process
+calls. Its protected-process and address records are explicitly synthetic
+reader fixtures. Existing UUID ELF bytes were parsed as data without loading
+that target. The 494 corruptions exercise saved-record rejection behavior;
+they do not replace public replay over actual native observations.
+
+After those checks, the formal correct build completed with two identical
+subject compiler outputs and one core admission-gate compile. The complete
+14,216-byte subject object has SHA256
+f438eaeb8433000dcc09c15dafbe968c0d22cf856f0a8cf81e9c05ace41106be,
+with 12,006 text bytes and 1,312 metadata bytes. The original prelink gate
+returned code zero. No subject function call or subject-library load occurred
+in that build phase.
+
+| Correct export | Reported body bytes | Required stack bytes |
+| --- | ---: | ---: |
+| native_linux_skip_spaces_v1 | 2,744 | 12,352 |
+| native_linux_strim_v1 | 3,112 | 13,456 |
+| native_linux_strreplace_v1 | 2,488 | 11,584 |
+| native_linux_sysfs_streq_v1 | 3,048 | 13,264 |
+
+All four paths satisfy the unchanged 65,536-byte stack policy. The actual
+build-r1/report.json is 8,451 bytes with SHA256
+c2733e292b2314d0f3542837fa0756c7a84766b75dd8d61224f033feb30981f8.
+The build process 1a2c3f6c621-49c7-1ac7a exited zero with complete 665-byte
+stdout and empty stderr.
+
+## Actual native campaign; independent replay and archive follow separately
+
+The sole native campaign, process 1a2c3f8bbe1-49c7-1acd4, exited zero with
+complete 1,544-byte stdout and empty stderr. It reused that correct build and
+retained all three wrong builds, for four builds and sixteen static export paths.
+Its original C compiler dependency file contained precisely thirteen members.
+
+The campaign performed 4,174 correct and three wrong HIA calls. HIA, C wrapper
+and immediately following observation-getter calls each total 4,177; 3,906
+original algorithms were entered after bounded admission. It retained 25,062
+attempt/return events and six separate caller-update events. The correct schedule
+was 3,822 ordinary, 264 geometry, 21 same-allocation reuse and 67 protected calls.
+All incorrect witnesses produced their specified differences. The fixed-zero
+observation upper word is not a warning counter.
+
+The exact native-r1/report.json is 456838 bytes with SHA256
+78428669837bcc8faa54396c099ea65f6d8456054cc6da131501abd4f35c4a90. Its immutable records, complete roots/guards, loaded
+machine bytes, child receipts, actual compile dependencies and original process
+streams must accompany the evidence archive. A separate independent public
+saved replay is required to validate those saved observations. This source
+publication does not claim that later replay or the complete archive has shipped.
+No additional producer replay or repeated native campaign is included here.
+
+This document is staged in source-publication-r1/repo. The validated v2 source
+snapshot and its preparation-time document remain unchanged. Only the staged
+document adds these later actual results; the other seven published files are
+byte-for-byte copies of the validated R2 files.
 
 ## Reproduction
 
@@ -162,8 +306,8 @@ floating-point round trip.
 
 ## Next qualification boundary
 
-Bind the exact C regions and strim array-prefix domain; compile the correct and
-three wrong HIA variants with established subject/admission compilers; verify all
-four static export paths; then retain full native differential, alignment, reuse
-and protected-page observations. Independent saved replay and artifact readback
+The original-C regions, strim array-prefix domain and public harness are frozen.
+Compile the correct and three wrong HIA variants with the established compilers;
+verify four variants times four exports (sixteen static paths), then retain
+actual native differential, alignment, reuse and protected-page observations. Independent saved replay and artifact readback
 follow the actual campaign. Kernel consumers remain separate integration work.

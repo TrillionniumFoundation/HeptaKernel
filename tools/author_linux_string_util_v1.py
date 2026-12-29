@@ -155,13 +155,19 @@ block left_tail(left_tail_left:readbuf,left_tail_length:u64,left_tail_index:u64)
   v32:u64 = const() {"value":1}
   v33:u64 = int.add.wrap(left_tail_index,v32)
   v34:bool = compare.eq(v33,left_tail_length)
-  branch v34 newline(left_tail_left,left_tail_index) false()
+  branch v34 left_newline(left_tail_left,left_tail_index) false()
 block newline(newline_source:readbuf,newline_index:u64)
   v35:usize = int.cast(newline_index) {"mode":"wrap"}
   v36:u8 = buffer.load(newline_source,v35)
   v37:u8 = const() {"value":10}
   v38:bool = compare.eq(v36,v37)
   branch v38 true() false()
+block left_newline(left_newline_source:readbuf,left_newline_index:u64)
+  v42:usize = int.cast(left_newline_index) {"mode":"wrap"}
+  v43:u8 = buffer.load(left_newline_source,v42)
+  v44:u8 = const() {"value":10}
+  v45:bool = compare.eq(v43,v44)
+  branch v45 true() false()
 block true()
   v39:u64 = const() {"value":1}
   ret(v39)
@@ -372,6 +378,37 @@ def parameters(text):
   values.append(match.groups())
  require(len({name for name,_ in values})==len(values),"Duplicate parameter")
  return values
+def verify_view_origins(fn):
+ """Require one fixed entry-view origin at each block view parameter."""
+ views={"readbuf","mutbuf"}
+ origins={"start":{name:name for name,kind in fn["parameters"] if kind in views}}
+ pending=["start"]
+ while pending:
+  source=pending.pop();block=fn["blocks"][source];available=origins[source]
+  for statement in block["statements"]:
+   require(statement["kind"] not in views,"View-valued expressions need an explicit origin rule")
+  term=block["terminator"]
+  if term[0]=="ret":targets=[]
+  elif term[0]=="jump":targets=[(term[1],term[2])]
+  else:
+   require(term[0]=="branch","Unknown origin-transfer terminator")
+   targets=[(term[2],term[3]),(term[4],term[5])]
+  for target,args in targets:
+   mapped={}
+   for (formal,kind),actual in zip(fn["blocks"][target]["parameters"],args,strict=True):
+    if kind in views:
+     require(actual in available,"Undefined view origin: "+fn["name"]+"/"+source+"/"+actual)
+     mapped[formal]=available[actual]
+   if target in origins:
+    require(set(mapped)==set(origins[target]),"Incomplete block view-origin binding")
+    for formal,origin in mapped.items():
+     require(origins[target][formal]==origin,
+             "View origin conflict: "+fn["name"]+"/"+target+"/"+formal)
+   else:
+    origins[target]=mapped;pending.append(target)
+ require(set(origins)==set(fn["blocks"]),"Unreachable origin-transfer block")
+ return origins
+
 def parse_structure(raw):
  text=raw.decode("ascii");lines=text.splitlines()
  require(raw.endswith(b"\n") and all(lines),"Empty line or missing final LF")
@@ -491,6 +528,7 @@ def parse_structure(raw):
     if edge["source"]==here and edge["target"] not in reached:
      reached.add(edge["target"]);pending.append(edge["target"])
   require(reached==set(fn["blocks"]),"Unreachable block")
+  verify_view_origins(fn)
  active=set();depths={}
  def depth(name):
   require(name not in active,"Recursive call")
@@ -528,7 +566,7 @@ def source_lock():
   inspected_function_regions=[dict(**r,local_path=LOCKED+"/"+r["upstream_path"]) for r in REGIONS],
   compiled_originals=[],compiled_regions=[],original_C_calls=0,frozen_framework_donors=PARENTS,
   published_baseline=dict(repository="TrillionniumFoundation/HeptaKernel",commit=BASE_COMMIT,tree=BASE_TREE),
-  parser_derivation="The complete operands/parameters/parse_structure/validate/generate region is byte-identical to the frozen cmdline-helpers author. This version supplies its own four complete templates, signatures, effects and budgets.",
+  parser_derivation="The frozen donor operands, parameters, validate and generate implementations are retained. parse_structure adds one mandatory verify_view_origins(fn) call after its existing reachability check. The new finite worklist gives each entry view a distinct origin and rejects any block view formal receiving different origins, including loop backedges; this matches the qualified disjoint frontend loan_transfer origin-equality rule. The original R1 shared-newline program is an exact-hash regression and must fail specifically with a view-origin conflict, not an unreachable-block error.",
   HIA_helper_derivations=[
    dict(function="string_util_v1_first_nul_ro",parent="cmdline_helpers_v1_first_nul_ro",change="Namespace only."),
    dict(function="string_util_v1_first_nul_rw",parent="cmdline_helpers_v1_first_nul_rw",change="Namespace only."),
@@ -547,12 +585,21 @@ def contract(raw):
                reference=dict(repository="gregkh/linux",commit=LINUX_COMMIT,lock=str(LOCK.relative_to(ROOT))))
  result["source_bounds"]["budgets"]=SOURCE_BUDGETS
  return result
+def origin_conflict_counterexample():
+ """Reproduce the complete frozen R1 source, including its reachable root join."""
+ text=replace_function(CORRECT,"native_linux_sysfs_streq_v1","  branch v34 left_newline(left_tail_left,left_tail_index) false()","  branch v34 newline(left_tail_left,left_tail_index) false()")
+ text=replace_function(text,"native_linux_sysfs_streq_v1","block left_newline(left_newline_source:readbuf,left_newline_index:u64)\n  v42:usize = int.cast(left_newline_index) {\"mode\":\"wrap\"}\n  v43:u8 = buffer.load(left_newline_source,v42)\n  v44:u8 = const() {\"value\":10}\n  v45:bool = compare.eq(v43,v44)\n  branch v45 true() false()\n","")
+ raw=text.encode("ascii")
+ require(sha(raw)=="62e2aac3729b2431419ee47d8816935e88ea0c25da5266c19f067d2d4a3a2f7d","Origin counterexample no longer reproduces complete R1 bytes")
+ return raw
+
 def structural_controls():
  raw=template();bad=[]
  for item in CONTROL_SPECS:
   changed=replace_function(raw.decode("ascii"),item["function"],item["before"],item["after"]).encode("ascii")
   require(changed!=raw and changed not in {template(v) for v in VARIANTS},"Malformed control unchanged or declared")
   bad.append((item["label"],changed,item["typed"]))
+ bad.append(("original-r1-mixed-view-origin-join",origin_conflict_counterexample(),True))
  bad.extend([("missing-final-LF",raw[:-1],True),("extra-empty-line",raw+b"\n",True),("empty-source",b"",True)])
  result=[]
  for label,changed,typed in bad:
@@ -564,6 +611,9 @@ def structural_controls():
    try:parse_structure(changed)
    except (ValueError,UnicodeError) as error:typed_error=str(error)
    else:raise ValueError("Typed malformed source admitted: "+label)
+  if label=="original-r1-mixed-view-origin-join":
+   require(typed_error=="View origin conflict: native_linux_sysfs_streq_v1/newline/newline_source",
+           "Origin regression was rejected for a different reason")
   result.append(dict(label=label,rejected=True,complete_binding_error=binding_error,
    independent_typed_parser_rejection_required=typed,typed_parser_error=typed_error,
    changed_sha256=sha(changed),changed_bytes=len(changed)))
@@ -580,7 +630,8 @@ def check():
   source=identity(SOURCE),author=identity(Path(__file__).resolve()),abi=identity(ABI),source_lock=identity(LOCK),
   framework_donors=[identity(ROOT/r["local_path"]) for r in PARENTS],originals=fixed_inputs(),variants=variants,
   malformed_source_rejections=len(controls),typed_parser_rejections=sum(r["independent_typed_parser_rejection_required"] for r in controls),
-  controls=controls,source_budgets=SOURCE_BUDGETS,compiler_calls=0,subject_library_loads=0,native_calls=0,original_C_calls=0,
+  controls=controls,view_origin_conflict_rejections=sum(r["label"]=="original-r1-mixed-view-origin-join" for r in controls),
+  source_budgets=SOURCE_BUDGETS,compiler_calls=0,subject_library_loads=0,native_calls=0,original_C_calls=0,
   guest_calls=0,HIA_interpretation=False,machine_stack_not_yet_measured=True)
 def main():
  parser=argparse.ArgumentParser(description=__doc__)

@@ -9,7 +9,7 @@ if sys.flags.optimize or not __debug__:
 ROOT=Path(__file__).resolve().parents[1]
 LOCK=ROOT/"compatibility/native-linux-string-util-v1-host-reference-lock.json"
 SOURCE_LOCK=ROOT/"compatibility/native-linux-string-util-v1-linux-source-lock.json"
-LOCK_SHA256="9b5b2e1d93771fdf987135fe2cff0e2e39301203d8c49dc0eede5e87b904b080"
+LOCK_SHA256="79b83f329578ff3d19169e7648d0f3ec16570cdcc53ed78a7bbea2c60dec454c"
 LINUX_COMMIT="7595a62d45ee1a2297eafa5f2ef5d0a45142d84d"
 EXPORTS=("reference_linux_skip_spaces_v1","reference_linux_strim_v1",
          "reference_linux_sysfs_streq_v1","reference_linux_strreplace_v1",

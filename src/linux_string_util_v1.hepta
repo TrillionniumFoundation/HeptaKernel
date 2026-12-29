@@ -122,13 +122,19 @@ block left_tail(left_tail_left:readbuf,left_tail_length:u64,left_tail_index:u64)
   v32:u64 = const() {"value":1}
   v33:u64 = int.add.wrap(left_tail_index,v32)
   v34:bool = compare.eq(v33,left_tail_length)
-  branch v34 newline(left_tail_left,left_tail_index) false()
+  branch v34 left_newline(left_tail_left,left_tail_index) false()
 block newline(newline_source:readbuf,newline_index:u64)
   v35:usize = int.cast(newline_index) {"mode":"wrap"}
   v36:u8 = buffer.load(newline_source,v35)
   v37:u8 = const() {"value":10}
   v38:bool = compare.eq(v36,v37)
   branch v38 true() false()
+block left_newline(left_newline_source:readbuf,left_newline_index:u64)
+  v42:usize = int.cast(left_newline_index) {"mode":"wrap"}
+  v43:u8 = buffer.load(left_newline_source,v42)
+  v44:u8 = const() {"value":10}
+  v45:bool = compare.eq(v43,v44)
+  branch v45 true() false()
 block true()
   v39:u64 = const() {"value":1}
   ret(v39)
