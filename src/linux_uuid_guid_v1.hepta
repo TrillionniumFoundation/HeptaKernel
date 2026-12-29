@@ -1,0 +1,170 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_uuid_is_valid_v1,native_linux_uuid_parse_v1,native_linux_guid_parse_v1)
+fn native_linux_uuid_is_valid_v1(captured:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(captured:readbuf)
+  length:usize = buffer.len(captured)
+  minimum:usize = const() {"value":36}
+  maximum:usize = const() {"value":9223372036854775807}
+  short:bool = compare.lt(length,minimum)
+  long:bool = compare.gt(length,maximum)
+  bad:bool = bool.or(short,long)
+  branch bad invalid() initialize(captured)
+block initialize(i_captured:readbuf)
+  zero:usize = const() {"value":0}
+  jump check(i_captured,zero)
+block check(c_captured:readbuf,c_index:usize)
+  limit:usize = const() {"value":36}
+  inside:bool = compare.lt(c_index,limit)
+  branch inside load(c_captured,c_index) valid()
+block load(l_captured:readbuf,l_index:usize)
+  character:u8 = buffer.load(l_captured,l_index)
+  eight:usize = const() {"value":8}
+  thirteen:usize = const() {"value":13}
+  eighteen:usize = const() {"value":18}
+  twenty_three:usize = const() {"value":23}
+  is_eight:bool = compare.eq(l_index,eight)
+  is_thirteen:bool = compare.eq(l_index,thirteen)
+  is_eighteen:bool = compare.eq(l_index,eighteen)
+  is_twenty_three:bool = compare.eq(l_index,twenty_three)
+  early:bool = bool.or(is_eight,is_thirteen)
+  late:bool = bool.or(is_eighteen,is_twenty_three)
+  hyphen:bool = bool.or(early,late)
+  branch hyphen dash(l_captured,l_index,character) hexadecimal(l_captured,l_index,character)
+block dash(h_captured:readbuf,h_index:usize,h_character:u8)
+  h_dash:u8 = const() {"value":45}
+  h_match:bool = compare.eq(h_character,h_dash)
+  branch h_match next(h_captured,h_index) invalid()
+block hexadecimal(x_captured:readbuf,x_index:usize,x_character:u8)
+  x_raw:u64 = int.cast(x_character) {"mode":"wrap"}
+  x_digit:u64 = call(x_raw) {"function":"uuid_guid_v1_hex"}
+  x_invalid:u64 = const() {"value":18446744073709551615}
+  x_valid:bool = compare.ne(x_digit,x_invalid)
+  branch x_valid next(x_captured,x_index) invalid()
+block next(n_captured:readbuf,n_index:usize)
+  n_one:usize = const() {"value":1}
+  n_next:usize = int.add.wrap(n_index,n_one)
+  jump check(n_captured,n_next)
+block valid()
+  yes:u64 = const() {"value":1}
+  ret(yes)
+block invalid()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
+fn native_linux_uuid_parse_v1(captured:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(captured:readbuf,output:mutbuf)
+  layout:u64 = const() {"value":0}
+  status:u64 = call(captured,output,layout) {"function":"uuid_guid_v1_parse"}
+  ret(status)
+end
+fn native_linux_guid_parse_v1(captured:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(captured:readbuf,output:mutbuf)
+  layout:u64 = const() {"value":1}
+  status:u64 = call(captured,output,layout) {"function":"uuid_guid_v1_parse"}
+  ret(status)
+end
+fn uuid_guid_v1_parse(captured:readbuf,output:mutbuf,layout:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(captured:readbuf,output:mutbuf,layout:u64)
+  input_length:usize = buffer.len(captured)
+  output_length:usize = buffer.len(output)
+  input_minimum:usize = const() {"value":36}
+  output_minimum:usize = const() {"value":16}
+  maximum:usize = const() {"value":9223372036854775807}
+  input_short:bool = compare.lt(input_length,input_minimum)
+  input_long:bool = compare.gt(input_length,maximum)
+  output_short:bool = compare.lt(output_length,output_minimum)
+  output_long:bool = compare.gt(output_length,maximum)
+  input_bad:bool = bool.or(input_short,input_long)
+  output_bad:bool = bool.or(output_short,output_long)
+  shape_bad:bool = bool.or(input_bad,output_bad)
+  branch shape_bad bad_shape() admitted(captured,output,layout)
+block admitted(a_captured:readbuf,a_output:mutbuf,a_layout:u64)
+  a_valid:u64 = call(a_captured) {"function":"native_linux_uuid_is_valid_v1"}
+  a_one:u64 = const() {"value":1}
+  a_success:bool = compare.eq(a_valid,a_one)
+  branch a_success initialize(a_captured,a_output,a_layout) invalid()
+block initialize(i_captured:readbuf,i_output:mutbuf,i_layout:u64)
+  i_zero:usize = const() {"value":0}
+  jump decode(i_captured,i_output,i_layout,i_zero)
+block decode(d_captured:readbuf,d_output:mutbuf,d_layout:u64,d_index:usize)
+  d_limit:usize = const() {"value":16}
+  d_inside:bool = compare.lt(d_index,d_limit)
+  branch d_inside indexes(d_captured,d_output,d_layout,d_index) success()
+block indexes(t_captured:readbuf,t_output:mutbuf,t_layout:u64,t_index:usize)
+  t_raw:u64 = int.cast(t_index) {"mode":"wrap"}
+  t_eight:u64 = const() {"value":8}
+  t_seven:u64 = const() {"value":7}
+  t_low:bool = compare.lt(t_raw,t_eight)
+  t_lane:u64 = bit.and(t_raw,t_seven)
+  t_shift:u64 = int.mul.wrap(t_lane,t_eight)
+  t_source_low:u64 = const() {"value":1156874287664333312}
+  t_source_high:u64 = const() {"value":2458998502589994259}
+  t_guid_low:u64 = const() {"value":434320308585955843}
+  t_guid_high:u64 = const() {"value":1084818905618843912}
+  t_sources:u64 = select(t_low,t_source_low,t_source_high)
+  t_destinations:u64 = select(t_low,t_guid_low,t_guid_high)
+  jump pair(t_captured,t_output,t_layout,t_index,t_sources,t_destinations,t_shift)
+block pair(p_captured:readbuf,p_output:mutbuf,p_layout:u64,p_index:usize,p_sources:u64,p_destinations:u64,p_shift:u64)
+  p_source_shifted:u64 = int.shr.checked(p_sources,p_shift)
+  p_mask:u64 = const() {"value":255}
+  p_source_raw:u64 = bit.and(p_source_shifted,p_mask)
+  p_source:usize = int.cast(p_source_raw) {"mode":"wrap"}
+  p_one:usize = const() {"value":1}
+  p_source_next:usize = int.add.wrap(p_source,p_one)
+  p_high:u8 = buffer.load(p_captured,p_source)
+  p_low:u8 = buffer.load(p_captured,p_source_next)
+  p_high_raw:u64 = int.cast(p_high) {"mode":"wrap"}
+  p_low_raw:u64 = int.cast(p_low) {"mode":"wrap"}
+  p_high_value:u64 = call(p_high_raw) {"function":"uuid_guid_v1_hex"}
+  p_low_value:u64 = call(p_low_raw) {"function":"uuid_guid_v1_hex"}
+  p_four:u64 = const() {"value":4}
+  p_high_bits:u64 = int.shl.checked(p_high_value,p_four)
+  p_byte:u64 = bit.or(p_high_bits,p_low_value)
+  jump store(p_captured,p_output,p_layout,p_index,p_destinations,p_shift,p_byte)
+block store(s_captured:readbuf,s_output:mutbuf,s_layout:u64,s_index:usize,s_destinations:u64,s_shift:u64,s_byte:u64)
+  s_destination_shifted:u64 = int.shr.checked(s_destinations,s_shift)
+  s_mask:u64 = const() {"value":255}
+  s_destination_raw:u64 = bit.and(s_destination_shifted,s_mask)
+  s_mapped:usize = int.cast(s_destination_raw) {"mode":"wrap"}
+  s_zero:u64 = const() {"value":0}
+  s_guid:bool = compare.ne(s_layout,s_zero)
+  s_destination:usize = select(s_guid,s_mapped,s_index)
+  s_character:u8 = int.cast(s_byte) {"mode":"wrap"}
+  _ = buffer.store(s_output,s_destination,s_character)
+  s_one:usize = const() {"value":1}
+  s_next:usize = int.add.wrap(s_index,s_one)
+  jump decode(s_captured,s_output,s_layout,s_next)
+block success()
+  done:u64 = const() {"value":0}
+  ret(done)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block bad_shape()
+  refused:u64 = const() {"value":18446744073709551360}
+  ret(refused)
+end
+fn uuid_guid_v1_hex(raw_character:u64) -> (u64) effects() entry(start)
+block start(raw_character:u64)
+  character:u8 = int.cast(raw_character) {"mode":"wrap"}
+  mask:u8 = const() {"value":32}
+  zero:u8 = const() {"value":48}
+  nine:u8 = const() {"value":9}
+  a:u8 = const() {"value":97}
+  five:u8 = const() {"value":5}
+  ten:u8 = const() {"value":10}
+  jump classify(character,mask,zero,nine,a,five,ten)
+block classify(c_character:u8,c_mask:u8,c_zero:u8,c_nine:u8,c_a:u8,c_five:u8,c_ten:u8)
+  s_fold:u8 = bit.or(c_character,c_mask)
+  s_dec:u8 = int.sub.wrap(c_character,c_zero)
+  s_isdec:bool = compare.le(s_dec,c_nine)
+  s_alpha:u8 = int.sub.wrap(s_fold,c_a)
+  s_isalpha:bool = compare.le(s_alpha,c_five)
+  s_valid:bool = bool.or(s_isdec,s_isalpha)
+  s_alphav:u8 = int.add.wrap(s_alpha,c_ten)
+  s_value:u8 = select(s_isdec,s_dec,s_alphav)
+  number:u64 = int.cast(s_value) {"mode":"wrap"}
+  minus_one:u64 = const() {"value":18446744073709551615}
+  result:u64 = select(s_valid,number,minus_one)
+  ret(result)
+end

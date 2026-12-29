@@ -1,0 +1,183 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_hex_to_bin_v1,native_linux_hex2bin_v1,native_linux_bin2hex_v1)
+fn native_linux_hex_to_bin_v1(raw_character:u64) -> (u64) effects() entry(start)
+block start(raw_character:u64)
+  character:u8 = int.cast(raw_character) {"mode":"wrap"}
+  mask:u8 = const() {"value":32}
+  zero:u8 = const() {"value":48}
+  nine:u8 = const() {"value":9}
+  a:u8 = const() {"value":97}
+  five:u8 = const() {"value":5}
+  ten:u8 = const() {"value":10}
+  jump classify(character,mask,zero,nine,a,five,ten)
+block classify(c_character:u8,c_mask:u8,c_zero:u8,c_nine:u8,c_a:u8,c_five:u8,c_ten:u8)
+  s_fold:u8 = bit.or(c_character,c_mask)
+  s_dec:u8 = int.sub.wrap(c_character,c_zero)
+  s_isdec:bool = compare.le(s_dec,c_nine)
+  s_alpha:u8 = int.sub.wrap(s_fold,c_a)
+  s_isalpha:bool = compare.le(s_alpha,c_five)
+  s_valid:bool = bool.or(s_isdec,s_isalpha)
+  s_alphav:u8 = int.add.wrap(s_alpha,c_ten)
+  s_value:u8 = select(s_isdec,s_dec,s_alphav)
+  number:u64 = int.cast(s_value) {"mode":"wrap"}
+  minus_one:u64 = const() {"value":18446744073709551615}
+  result:u64 = select(s_valid,number,minus_one)
+  ret(result)
+end
+fn native_linux_hex2bin_v1(arena:mutbuf,destination:u64,source:u64,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(arena:mutbuf,destination:u64,source:u64,count:u64)
+  capture_length:usize = buffer.len(arena)
+  capture_cap:usize = const() {"value":8192}
+  capture_ok:bool = compare.le(capture_length,capture_cap)
+  branch capture_ok zero_check(arena,destination,source,count,capture_length) refused()
+block zero_check(zc_arena:mutbuf,zc_dst:u64,zc_src:u64,zc_count:u64,zc_length:usize)
+  zc_zero:u64 = const() {"value":0}
+  zc_empty:bool = compare.eq(zc_count,zc_zero)
+  branch zc_empty success() count_check(zc_arena,zc_dst,zc_src,zc_count,zc_length)
+block count_check(cc_arena:mutbuf,cc_dst:u64,cc_src:u64,cc_count:u64,cc_length:usize)
+  cc_cap:u64 = const() {"value":2048}
+  cc_ok:bool = compare.le(cc_count,cc_cap)
+  branch cc_ok offset_check(cc_arena,cc_dst,cc_src,cc_count,cc_length) refused()
+block offset_check(oc_arena:mutbuf,oc_dst:u64,oc_src:u64,oc_count:u64,oc_length:usize)
+  oc_size:u64 = int.cast(oc_length) {"mode":"wrap"}
+  oc_dst_ok:bool = compare.le(oc_dst,oc_size)
+  oc_src_ok:bool = compare.le(oc_src,oc_size)
+  oc_ok:bool = bool.and(oc_dst_ok,oc_src_ok)
+  branch oc_ok extent_check(oc_arena,oc_dst,oc_src,oc_count,oc_size) refused()
+block extent_check(ec_arena:mutbuf,ec_dst:u64,ec_src:u64,ec_count:u64,ec_length:u64)
+  ec_two:u64 = const() {"value":2}
+  ec_double:u64 = int.mul.wrap(ec_count,ec_two)
+  ec_dst_left:u64 = int.sub.wrap(ec_length,ec_dst)
+  ec_src_left:u64 = int.sub.wrap(ec_length,ec_src)
+  ec_dst_ok:bool = compare.le(ec_count,ec_dst_left)
+  ec_src_ok:bool = compare.le(ec_double,ec_src_left)
+  ec_ok:bool = bool.and(ec_dst_ok,ec_src_ok)
+  branch ec_ok initialize(ec_arena,ec_dst,ec_src,ec_count) refused()
+block initialize(in_arena:mutbuf,in_dst:u64,in_src:u64,in_count:u64)
+  in_d:usize = int.cast(in_dst) {"mode":"wrap"}
+  in_s:usize = int.cast(in_src) {"mode":"wrap"}
+  in_n:usize = int.cast(in_count) {"mode":"wrap"}
+  in_zero:usize = const() {"value":0}
+  in_one:usize = const() {"value":1}
+  in_two:usize = const() {"value":2}
+  in_mask:u8 = const() {"value":32}
+  in_ascii0:u8 = const() {"value":48}
+  in_nine:u8 = const() {"value":9}
+  in_asciia:u8 = const() {"value":97}
+  in_five:u8 = const() {"value":5}
+  in_ten:u8 = const() {"value":10}
+  in_sixteen:u8 = const() {"value":16}
+  jump high(in_arena,in_d,in_s,in_n,in_zero,in_one,in_two,in_mask,in_ascii0,in_nine,in_asciia,in_five,in_ten,in_sixteen)
+block high(h_arena:mutbuf,h_d:usize,h_s:usize,h_n:usize,h_zero:usize,h_one:usize,h_two:usize,h_mask:u8,h_ascii0:u8,h_nine:u8,h_asciia:u8,h_five:u8,h_ten:u8,h_sixteen:u8)
+  h_char:u8 = buffer.load(h_arena,h_s)
+  hv_fold:u8 = bit.or(h_char,h_mask)
+  hv_dec:u8 = int.sub.wrap(h_char,h_ascii0)
+  hv_isdec:bool = compare.le(hv_dec,h_nine)
+  hv_alpha:u8 = int.sub.wrap(hv_fold,h_asciia)
+  hv_isalpha:bool = compare.le(hv_alpha,h_five)
+  hv_valid:bool = bool.or(hv_isdec,hv_isalpha)
+  hv_alphav:u8 = int.add.wrap(hv_alpha,h_ten)
+  hv_value:u8 = select(hv_isdec,hv_dec,hv_alphav)
+  h_upper:u8 = int.mul.wrap(hv_value,h_sixteen)
+  branch hv_valid low(h_arena,h_d,h_s,h_n,h_zero,h_one,h_two,h_mask,h_ascii0,h_nine,h_asciia,h_five,h_ten,h_sixteen,h_upper) invalid_character()
+block low(l_arena:mutbuf,l_d:usize,l_s:usize,l_n:usize,l_zero:usize,l_one:usize,l_two:usize,l_mask:u8,l_ascii0:u8,l_nine:u8,l_asciia:u8,l_five:u8,l_ten:u8,l_sixteen:u8,l_upper:u8)
+  l_at:usize = int.add.wrap(l_s,l_one)
+  l_char:u8 = buffer.load(l_arena,l_at)
+  lv_fold:u8 = bit.or(l_char,l_mask)
+  lv_dec:u8 = int.sub.wrap(l_char,l_ascii0)
+  lv_isdec:bool = compare.le(lv_dec,l_nine)
+  lv_alpha:u8 = int.sub.wrap(lv_fold,l_asciia)
+  lv_isalpha:bool = compare.le(lv_alpha,l_five)
+  lv_valid:bool = bool.or(lv_isdec,lv_isalpha)
+  lv_alphav:u8 = int.add.wrap(lv_alpha,l_ten)
+  lv_value:u8 = select(lv_isdec,lv_dec,lv_alphav)
+  l_byte:u8 = bit.or(l_upper,lv_value)
+  branch lv_valid publish(l_arena,l_d,l_s,l_n,l_zero,l_one,l_two,l_mask,l_ascii0,l_nine,l_asciia,l_five,l_ten,l_sixteen,l_byte) invalid_character()
+block publish(p_arena:mutbuf,p_d:usize,p_s:usize,p_n:usize,p_zero:usize,p_one:usize,p_two:usize,p_mask:u8,p_ascii0:u8,p_nine:u8,p_asciia:u8,p_five:u8,p_ten:u8,p_sixteen:u8,p_byte:u8)
+  _ = buffer.store(p_arena,p_d,p_byte)
+  p_dn:usize = int.add.wrap(p_d,p_one)
+  p_sn:usize = int.add.wrap(p_s,p_two)
+  p_nn:usize = int.sub.wrap(p_n,p_one)
+  p_more:bool = compare.ne(p_nn,p_zero)
+  branch p_more high(p_arena,p_dn,p_sn,p_nn,p_zero,p_one,p_two,p_mask,p_ascii0,p_nine,p_asciia,p_five,p_ten,p_sixteen) success()
+block success()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block invalid_character()
+  invalid:u64 = const() {"value":18446744073709551594}
+  ret(invalid)
+block refused()
+  refusal:u64 = const() {"value":18446744073709551360}
+  ret(refusal)
+end
+fn native_linux_bin2hex_v1(arena:mutbuf,destination:u64,source:u64,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(arena:mutbuf,destination:u64,source:u64,count:u64)
+  capture_length:usize = buffer.len(arena)
+  capture_cap:usize = const() {"value":8192}
+  capture_ok:bool = compare.le(capture_length,capture_cap)
+  branch capture_ok zero_check(arena,destination,source,count,capture_length) refused()
+block zero_check(zc_arena:mutbuf,zc_dst:u64,zc_src:u64,zc_count:u64,zc_length:usize)
+  zc_zero:u64 = const() {"value":0}
+  zc_empty:bool = compare.eq(zc_count,zc_zero)
+  branch zc_empty zero_result(zc_dst) count_check(zc_arena,zc_dst,zc_src,zc_count,zc_length)
+block count_check(cc_arena:mutbuf,cc_dst:u64,cc_src:u64,cc_count:u64,cc_length:usize)
+  cc_cap:u64 = const() {"value":2048}
+  cc_ok:bool = compare.le(cc_count,cc_cap)
+  branch cc_ok offset_check(cc_arena,cc_dst,cc_src,cc_count,cc_length) refused()
+block offset_check(oc_arena:mutbuf,oc_dst:u64,oc_src:u64,oc_count:u64,oc_length:usize)
+  oc_size:u64 = int.cast(oc_length) {"mode":"wrap"}
+  oc_dst_ok:bool = compare.le(oc_dst,oc_size)
+  oc_src_ok:bool = compare.le(oc_src,oc_size)
+  oc_ok:bool = bool.and(oc_dst_ok,oc_src_ok)
+  branch oc_ok extent_check(oc_arena,oc_dst,oc_src,oc_count,oc_size) refused()
+block extent_check(ec_arena:mutbuf,ec_dst:u64,ec_src:u64,ec_count:u64,ec_length:u64)
+  ec_two:u64 = const() {"value":2}
+  ec_double:u64 = int.mul.wrap(ec_count,ec_two)
+  ec_dst_left:u64 = int.sub.wrap(ec_length,ec_dst)
+  ec_src_left:u64 = int.sub.wrap(ec_length,ec_src)
+  ec_dst_ok:bool = compare.le(ec_double,ec_dst_left)
+  ec_src_ok:bool = compare.le(ec_count,ec_src_left)
+  ec_ok:bool = bool.and(ec_dst_ok,ec_src_ok)
+  branch ec_ok initialize(ec_arena,ec_dst,ec_src,ec_count) refused()
+block initialize(in_arena:mutbuf,in_dst:u64,in_src:u64,in_count:u64)
+  in_d:usize = int.cast(in_dst) {"mode":"wrap"}
+  in_s:usize = int.cast(in_src) {"mode":"wrap"}
+  in_n:usize = int.cast(in_count) {"mode":"wrap"}
+  in_zero:usize = const() {"value":0}
+  in_one:usize = const() {"value":1}
+  in_two:usize = const() {"value":2}
+  in_four:u8 = const() {"value":4}
+  in_mask:u8 = const() {"value":15}
+  in_nine:u8 = const() {"value":9}
+  in_ascii0:u8 = const() {"value":48}
+  in_alphabase:u8 = const() {"value":87}
+  jump encode(in_arena,in_d,in_s,in_n,in_zero,in_one,in_two,in_four,in_mask,in_nine,in_ascii0,in_alphabase)
+block encode(e_arena:mutbuf,e_d:usize,e_s:usize,e_n:usize,e_zero:usize,e_one:usize,e_two:usize,e_four:u8,e_mask:u8,e_nine:u8,e_ascii0:u8,e_alphabase:u8)
+  e_byte:u8 = buffer.load(e_arena,e_s)
+  e_high:u8 = int.shr.checked(e_byte,e_four)
+  e_low:u8 = bit.and(e_byte,e_mask)
+  e_high_alpha:bool = compare.gt(e_high,e_nine)
+  e_high_base:u8 = select(e_high_alpha,e_alphabase,e_ascii0)
+  e_high_char:u8 = int.add.wrap(e_high,e_high_base)
+  e_low_alpha:bool = compare.gt(e_low,e_nine)
+  e_low_base:u8 = select(e_low_alpha,e_alphabase,e_ascii0)
+  e_low_char:u8 = int.add.wrap(e_low,e_low_base)
+  jump publish_encoded(e_arena,e_d,e_s,e_n,e_zero,e_one,e_two,e_four,e_mask,e_nine,e_ascii0,e_alphabase,e_high_char,e_low_char)
+block publish_encoded(w_arena:mutbuf,w_d:usize,w_s:usize,w_n:usize,w_zero:usize,w_one:usize,w_two:usize,w_four:u8,w_mask:u8,w_nine:u8,w_ascii0:u8,w_alphabase:u8,w_high_char:u8,w_low_char:u8)
+  e_low_at:usize = int.add.wrap(w_d,w_one)
+  _ = buffer.store(w_arena,w_d,w_high_char)
+  _ = buffer.store(w_arena,e_low_at,w_low_char)
+  e_dn:usize = int.add.wrap(w_d,w_two)
+  e_sn:usize = int.add.wrap(w_s,w_one)
+  e_nn:usize = int.sub.wrap(w_n,w_one)
+  e_more:bool = compare.ne(e_nn,w_zero)
+  branch e_more encode(w_arena,e_dn,e_sn,e_nn,w_zero,w_one,w_two,w_four,w_mask,w_nine,w_ascii0,w_alphabase) finished(e_dn)
+block finished(end_offset:usize)
+  end_result:u64 = int.cast(end_offset) {"mode":"wrap"}
+  ret(end_result)
+block zero_result(original_destination:u64)
+  ret(original_destination)
+block refused()
+  refusal:u64 = const() {"value":18446744073709551360}
+  ret(refusal)
+end
