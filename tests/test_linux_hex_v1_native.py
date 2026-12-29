@@ -31,6 +31,7 @@ EXPORTS = {
     "native_linux_bin2hex_v1": dict(parameters=[7, 1, 1, 1], effects=14),
 }
 CONTROL_NAMES = ("scalar-uppercase", "decode-high-scale", "decode-source-step", "encode-uppercase")
+ORACLE_EXPORTS = ("oracle_hex_to_bin", "oracle_hex2bin", "oracle_bin2hex")
 SCOPE = dict(guest_executions=0, default_runtime_integrated=False, full_linux_acceptance="HOLD",
              constant_time_qualified=False, native_memory_access_trace_observed=False,
              caller_profile="bounded-hex-caller-v1")
@@ -172,6 +173,7 @@ def build_oracle(output):
     stdout.write_bytes(result.stdout)
     stderr.write_bytes(result.stderr)
     native.require(result.returncode == 0 and not result.stderr, "Linux reference compilation failed")
+    native.inspect_oracle_library(library, ORACLE_EXPORTS)
     loaded = ctypes.CDLL(str(library))
     loaded.oracle_hex_to_bin.argtypes, loaded.oracle_hex_to_bin.restype = [ctypes.c_ubyte], ctypes.c_int
     loaded.oracle_hex2bin.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t]
@@ -338,6 +340,7 @@ def verify_oracle(receipt):
     same(receipt["upstream_commit"], commit, "Changed Linux commit")
     for key in ("source", "library", "compiler", "stdout", "stderr"):
         same(native.identity(receipt[key]["path"]), receipt[key], "Changed oracle artifact: " + key)
+    native.inspect_oracle_library(receipt["library"]["path"], ORACLE_EXPORTS)
     same(Path(receipt["source"]["path"]).read_text(), text, "Wrong exact C definitions")
     same(receipt["exit_code"], 0, "Oracle compilation failed")
     same(Path(receipt["stderr"]["path"]).read_text(), "", "Oracle compiler diagnostics")

@@ -5,6 +5,7 @@ import copy
 import gzip
 import json
 from pathlib import Path
+import struct
 import sys
 import tempfile
 import unittest
@@ -18,7 +19,17 @@ class HexNativeReplay(unittest.TestCase):
     report = None
 
     def setUp(self):
+        original_run = subject.subprocess.run
+        trusted = subject.native.trusted_decoder()
+
+        def decoder_only(command, *arguments, **keywords):
+            self.assertIsInstance(command, list)
+            self.assertEqual(subject.native.identity(command[0]), trusted, "Replay executed an untrusted tool")
+            self.assertEqual(command[1:7], ["-D", "-z", "-w", "-b", "binary", "-m"])
+            return original_run(command, *arguments, **keywords)
+
         for guard in (
+            patch.object(subject.subprocess, "run", side_effect=decoder_only),
             patch.object(subject.ctypes, "CDLL", side_effect=AssertionError("Replay loaded a library")),
             patch.object(subject.native, "build", side_effect=AssertionError("Replay compiled a subject")),
             patch.object(subject.native, "Loaded", side_effect=AssertionError("Replay entered a subject")),
@@ -152,6 +163,70 @@ class HexNativeReplay(unittest.TestCase):
             source = Path(directory) / "changed.c"
             source.write_text(Path(self.report["linux_reference"]["source"]["path"]).read_text() + "\n")
             self.reject(lambda report: report["linux_reference"].update(source=subject.native.identity(source)))
+
+    def changed_oracle_library(self, path):
+        def replace_library(report):
+            report["linux_reference"]["library"] = subject.native.identity(path)
+            report["linux_reference"]["argv"][-2] = str(Path(path).resolve())
+        self.reject(replace_library)
+
+    def test_non_elf_oracle_with_valid_identity(self):
+        self.changed_oracle_library(subject.SOURCE)
+
+    def test_oracle_without_dynamic_exports_with_valid_identity(self):
+        built = json.loads(Path(self.report["build_report"]["path"]).read_bytes())
+        self.changed_oracle_library(built["library"]["path"])
+
+    def changed_loader_metadata(self, role):
+        raw = bytearray(Path(self.report["linux_reference"]["library"]["path"]).read_bytes())
+        program_offset = struct.unpack_from("<Q", raw, 32)[0]
+        program_stride, program_count = struct.unpack_from("<HH", raw, 54)
+        changed = False
+        if role == "headers":
+            struct.pack_into("<H", raw, 56, 0)
+            changed = True
+        else:
+            for index in range(program_count):
+                position = program_offset + index * program_stride
+                kind, flags, offset, address, physical, size, memory, alignment = struct.unpack_from("<II6Q", raw, position)
+                if role == "executable" and kind == 1 and flags & 1:
+                    struct.pack_into("<I", raw, position + 4, flags & ~1)
+                    changed = True
+                if role == "symbols" and kind == 2:
+                    for dynamic_offset in range(offset, offset + size, 16):
+                        tag, value = struct.unpack_from("<qQ", raw, dynamic_offset)
+                        if tag == 6:
+                            struct.pack_into("<Q", raw, dynamic_offset + 8, 0)
+                            changed = True
+        self.assertTrue(changed)
+        with tempfile.TemporaryDirectory(prefix="hex-loader-replay-") as directory:
+            library = Path(directory) / "changed.so"
+            library.write_bytes(raw)
+            self.changed_oracle_library(library)
+
+    def test_oracle_without_program_headers_with_valid_identity(self):
+        self.changed_loader_metadata("headers")
+
+    def test_oracle_without_executable_mapping_with_valid_identity(self):
+        self.changed_loader_metadata("executable")
+
+    def test_oracle_with_disconnected_dynamic_symbols_with_valid_identity(self):
+        self.changed_loader_metadata("symbols")
+
+    def changed_decoder(self, field):
+        built = json.loads(Path(self.report["build_report"]["path"]).read_bytes())
+        built["decoder"] = subject.native.identity(built[field]["path"])
+        with tempfile.TemporaryDirectory(prefix="hex-decoder-replay-") as directory:
+            record = Path(directory) / "changed-build.json"
+            record.write_text(json.dumps(built))
+            with patch.object(subject.subprocess, "run", side_effect=AssertionError("Forged decoder executed")):
+                self.reject(lambda report: report.update(build_report=subject.native.identity(record)))
+
+    def test_subject_cannot_be_a_replay_decoder(self):
+        self.changed_decoder("library")
+
+    def test_compiler_cannot_be_a_replay_decoder(self):
+        self.changed_decoder("compiler")
 
 
 def main():

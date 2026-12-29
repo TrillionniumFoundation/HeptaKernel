@@ -16,8 +16,9 @@ compiler locks, and their original qualification statements remain unchanged.
 | Separate pinned Linux C calls | 91,840 |
 | Protected-memory and inaccessible-pointer shape calls | 59 |
 | Separately compiled incorrect HIA implementations detected | 4 |
-| Saved-observation control tests | 22 |
-| Existing independent ELF stack-control tests | 5 |
+| Saved-observation control tests | 29 |
+| Independent ELF stack-control tests | 8 |
+| Data-only oracle loader control tests | 31 |
 
 The Linux comparisons execute the exact selected definitions from the
 repository's pinned `lib/hexdump.c` and lowercase packing helper from
@@ -89,5 +90,15 @@ protected observation, and every compiled-control result. It checks exact
 source, compiler, ELF, oracle, stream, and command identities. Replay tests
 replace stream identities as well as modifying observations, so a new digest
 does not hide changed semantics. They prohibit native library loads and
-subject/oracle compilation during replay; ELF stack decoding remains a
-read-only subprocess. Historical reports are never rewritten.
+subject/oracle compilation during replay. ELF stack decoding admits only the
+host's independently resolved GNU objdump identity; changing a receipt to
+name a subject library or compiler is rejected before any subprocess starts.
+The saved C oracle must also be an x86-64 ELF shared library containing all
+three defined dynamic function exports in executable text. The inspector binds
+those sections to the actual file-backed load mappings, executable permissions,
+dynamic table and runtime GNU/System V symbol lookup. Missing program headers,
+non-executable mappings, disconnected dynamic tables, non-ELF files and libraries
+missing exports are rejected even with refreshed identities. The 31 loader
+tests admit three valid variants and refuse 92 malformed inputs without any
+subprocesses, compilation, native calls or library loads.
+Historical reports are never rewritten.

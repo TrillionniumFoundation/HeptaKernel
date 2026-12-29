@@ -34,6 +34,24 @@ class SavedStackTests(unittest.TestCase):
             native.verify_build(self.subject)
             self.assertEqual(decoder.call_count, 1)
 
+    def test_subject_cannot_replace_decoder_with_refreshed_identity(self):
+        self.subject["decoder"] = native.identity(self.subject["library"]["path"])
+        with patch.object(native.subprocess, "run", side_effect=AssertionError("Untrusted decoder executed")):
+            with self.assertRaisesRegex(ValueError, "Saved decoder differs from trusted GNU objdump"):
+                native.verify_build(self.subject)
+
+    def test_compiler_cannot_replace_decoder_with_refreshed_identity(self):
+        self.subject["decoder"] = native.identity(self.subject["compiler"]["path"])
+        with patch.object(native.subprocess, "run", side_effect=AssertionError("Untrusted decoder executed")):
+            with self.assertRaisesRegex(ValueError, "Saved decoder differs from trusted GNU objdump"):
+                native.verify_build(self.subject)
+
+    def test_direct_stack_reconstruction_refuses_subject_decoder(self):
+        linked = native.elf(Path(self.subject["library"]["path"]).read_bytes())
+        with patch.object(native.stack, "decode", side_effect=AssertionError("Untrusted decoder reached decoding")):
+            with self.assertRaisesRegex(ValueError, "Saved decoder differs from trusted GNU objdump"):
+                native.reconstruct_stack(linked, self.subject["exports"], self.subject["library"]["path"])
+
     def test_omitted_export_is_rejected(self):
         del self.subject["stack"][self.name]
         with self.assertRaisesRegex(ValueError, "Saved stack export set differs"):
