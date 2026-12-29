@@ -1,0 +1,218 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sort_u64_v1,native_linux_sort_i64_v1)
+fn native_linux_sort_u64_v1(root:mutbuf,offset:u64,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(root:mutbuf,offset:u64,count:u64)
+  v0:u64 = const() {"value":0}
+  v1:u64 = call(root,offset,count,v0) {"function":"sw_admit"}
+  ret(v1)
+end
+fn native_linux_sort_i64_v1(root:mutbuf,offset:u64,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(root:mutbuf,offset:u64,count:u64)
+  v0:u64 = const() {"value":9223372036854775808}
+  v1:u64 = call(root,offset,count,v0) {"function":"sw_admit"}
+  ret(v1)
+end
+fn sw_admit(root:mutbuf,offset:u64,count:u64,mask:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(root:mutbuf,offset:u64,count:u64,mask:u64)
+  v0:usize = buffer.len(root)
+  v1:u64 = int.cast(v0) {"mode":"wrap"}
+  v2:u64 = const() {"value":9223372036854775807}
+  v3:bool = compare.le(v1,v2)
+  v4:bool = compare.le(offset,v1)
+  v5:u64 = int.sub.wrap(v1,offset)
+  v6:u64 = const() {"value":3}
+  v7:u64 = int.shr.checked(v5,v6)
+  v8:bool = compare.le(count,v7)
+  v9:bool = bool.and(v3,v4)
+  v10:bool = bool.and(v9,v8)
+  branch v10 admitted(root,offset,count,mask) invalid()
+block admitted(ar:mutbuf,ao:u64,an:u64,am:u64)
+  v11:u64 = const() {"value":2}
+  v12:bool = compare.ge(an,v11)
+  branch v12 sort(ar,ao,an,am) success()
+block sort(sr:mutbuf,so:u64,sn:u64,sm:u64)
+  v13:u64 = call(sr,so,sn,sm) {"function":"sw_sort"}
+  ret(v13)
+block success()
+  v14:u64 = const() {"value":0}
+  ret(v14)
+block invalid()
+  v15:u64 = const() {"value":18446744073709551360}
+  ret(v15)
+end
+fn sw_sort(root:mutbuf,base:u64,count:u64,mask:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(root:mutbuf,base:u64,count:u64,mask:u64)
+  v0:u64 = const() {"value":1}
+  v1:u64 = int.shr.checked(count,v0)
+  v2:u64 = const() {"value":0}
+  jump next(root,base,v1,count,v2,mask)
+block next(nr:mutbuf,nb:u64,na:u64,nn:u64,ns:u64,nm:u64)
+  v3:u64 = const() {"value":0}
+  v4:bool = compare.ne(na,v3)
+  branch v4 build(nr,nb,na,nn,ns,nm) sorting(nr,nb,nn,nm)
+block build(br:mutbuf,bb:u64,ba:u64,bn:u64,bs:u64,bm:u64)
+  v5:u64 = const() {"value":1}
+  v6:u64 = int.shl.checked(v5,bs)
+  v7:u64 = int.sub.wrap(ba,v6)
+  v8:u64 = call(br,bb,v7,bn,bm) {"function":"sw_sift"}
+  jump next(br,bb,v7,bn,bs,bm)
+block sorting(tr:mutbuf,tb:u64,tn:u64,tm:u64)
+  v9:u64 = const() {"value":3}
+  v10:bool = compare.gt(tn,v9)
+  branch v10 extract(tr,tb,tn,tm) finish(tr,tb,tn,tm)
+block extract(er:mutbuf,eb:u64,en:u64,em:u64)
+  v11:u64 = const() {"value":1}
+  v12:u64 = const() {"value":0}
+  v13:u64 = const() {"value":2}
+  v14:u64 = int.sub.wrap(en,v11)
+  v15:u64 = call(er,eb,v12,v14) {"function":"sw_swap"}
+  v16:u64 = call(er,eb,v11,v13,em) {"function":"sw_compare"}
+  v17:bool = compare.le(v16,v11)
+  v18:u64 = select(v17,v11,v12)
+  v19:u64 = int.shl.checked(v11,v18)
+  v20:u64 = int.sub.wrap(v14,v11)
+  v21:u64 = call(er,eb,v19,v20) {"function":"sw_swap"}
+  v22:u64 = call(er,eb,v19,v20,em) {"function":"sw_sift"}
+  jump next(er,eb,v19,v20,v18,em)
+block finish(fr:mutbuf,fb:u64,fc:u64,fm:u64)
+  v23:u64 = const() {"value":1}
+  v24:u64 = const() {"value":0}
+  v25:u64 = const() {"value":2}
+  v26:u64 = int.sub.wrap(fc,v23)
+  v27:u64 = call(fr,fb,v24,v26) {"function":"sw_swap"}
+  v28:bool = compare.eq(v26,v25)
+  branch v28 last_compare(fr,fb,fm) done()
+block last_compare(lr:mutbuf,lb:u64,lm:u64)
+  v29:u64 = const() {"value":0}
+  v30:u64 = const() {"value":1}
+  v31:u64 = const() {"value":2}
+  v32:u64 = call(lr,lb,v29,v30,lm) {"function":"sw_compare"}
+  v33:bool = compare.eq(v32,v31)
+  branch v33 last_swap(lr,lb) done()
+block last_swap(xr:mutbuf,xb:u64)
+  v34:u64 = const() {"value":0}
+  v35:u64 = const() {"value":1}
+  v36:u64 = call(xr,xb,v34,v35) {"function":"sw_swap"}
+  jump done()
+block done()
+  v37:u64 = const() {"value":0}
+  ret(v37)
+end
+fn sw_sift(root:mutbuf,base:u64,a:u64,n:u64,mask:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(root:mutbuf,base:u64,a:u64,n:u64,mask:u64)
+  jump descend(root,base,a,n,mask,a)
+block descend(dr:mutbuf,db:u64,da:u64,dn:u64,dm:u64,di:u64)
+  v0:u64 = const() {"value":1}
+  v1:u64 = int.shl.checked(di,v0)
+  v2:u64 = int.add.wrap(v1,v0)
+  v3:u64 = int.add.wrap(v2,v0)
+  v4:bool = compare.lt(v3,dn)
+  branch v4 siblings(dr,db,da,dn,dm,v2,v3) leaf(dr,db,da,dn,dm,di,v2,v3)
+block siblings(sr:mutbuf,sb:u64,sa:u64,sn:u64,sm:u64,sl:u64,sd:u64)
+  v5:u64 = call(sr,sb,sl,sd,sm) {"function":"sw_compare"}
+  v6:u64 = const() {"value":2}
+  v7:bool = compare.eq(v5,v6)
+  v8:u64 = select(v7,sl,sd)
+  jump descend(sr,sb,sa,sn,sm,v8)
+block leaf(lr:mutbuf,lb:u64,la:u64,ln:u64,lm:u64,li:u64,ll:u64,ld:u64)
+  v9:bool = compare.eq(ld,ln)
+  v10:u64 = select(v9,ll,li)
+  jump backtrack(lr,lb,la,v10,lm)
+block backtrack(kr:mutbuf,kb:u64,ka:u64,ki:u64,km:u64)
+  v11:bool = compare.ne(ki,ka)
+  branch v11 test(kr,kb,ka,ki,km) place(kr,kb,ka,ki)
+block test(tr:mutbuf,tb:u64,ta:u64,ti:u64,tm:u64)
+  v12:u64 = call(tr,tb,ta,ti,tm) {"function":"sw_compare"}
+  v13:u64 = const() {"value":1}
+  v14:bool = compare.ge(v12,v13)
+  branch v14 parent(tr,tb,ta,ti,tm) place(tr,tb,ta,ti)
+block parent(pr:mutbuf,pb:u64,pa:u64,pi:u64,pm:u64)
+  v15:u64 = const() {"value":1}
+  v16:u64 = int.sub.wrap(pi,v15)
+  v17:u64 = int.shr.checked(v16,v15)
+  jump backtrack(pr,pb,pa,v17,pm)
+block place(vr:mutbuf,vb:u64,va:u64,vi:u64)
+  jump promote(vr,vb,va,vi,vi)
+block promote(ur:mutbuf,ub:u64,ua:u64,ui:u64,uc:u64)
+  v18:bool = compare.ne(ui,ua)
+  branch v18 move(ur,ub,ua,ui,uc) done()
+block move(mr:mutbuf,mb:u64,ma:u64,mi:u64,mc:u64)
+  v19:u64 = const() {"value":1}
+  v20:u64 = int.sub.wrap(mi,v19)
+  v21:u64 = int.shr.checked(v20,v19)
+  v22:u64 = call(mr,mb,v21,mc) {"function":"sw_swap"}
+  jump promote(mr,mb,ma,v21,mc)
+block done()
+  v23:u64 = const() {"value":0}
+  ret(v23)
+end
+fn sw_compare(root:mutbuf,base:u64,left:u64,right:u64,mask:u64) -> (u64) effects(read,trap) entry(start)
+block start(root:mutbuf,base:u64,left:u64,right:u64,mask:u64)
+  v0:u64 = call(root,base,left) {"function":"sw_load"}
+  v1:u64 = call(root,base,right) {"function":"sw_load"}
+  v2:u64 = bit.xor(v0,mask)
+  v3:u64 = bit.xor(v1,mask)
+  v4:bool = compare.lt(v2,v3)
+  v5:bool = compare.gt(v2,v3)
+  v6:u64 = const() {"value":0}
+  v7:u64 = const() {"value":1}
+  v8:u64 = const() {"value":2}
+  v9:u64 = select(v5,v8,v7)
+  v10:u64 = select(v4,v6,v9)
+  ret(v10)
+end
+fn sw_load(root:mutbuf,base:u64,index:u64) -> (u64) effects(read,trap) entry(start)
+block start(root:mutbuf,base:u64,index:u64)
+  v0:u64 = const() {"value":3}
+  v1:u64 = int.shl.checked(index,v0)
+  v2:u64 = int.add.wrap(base,v1)
+  v3:u64 = const() {"value":0}
+  jump loop(root,v2,v3,v3)
+block loop(lr:mutbuf,lb:u64,li:u64,la:u64)
+  v4:u64 = const() {"value":8}
+  v5:bool = compare.lt(li,v4)
+  branch v5 byte(lr,lb,li,la) done(la)
+block byte(br:mutbuf,bb:u64,bi:u64,ba:u64)
+  v6:u64 = int.add.wrap(bb,bi)
+  v7:usize = int.cast(v6) {"mode":"wrap"}
+  v8:u8 = buffer.load(br,v7)
+  v9:u64 = int.cast(v8) {"mode":"wrap"}
+  v10:u64 = const() {"value":3}
+  v11:u64 = int.shl.checked(bi,v10)
+  v12:u64 = int.shl.checked(v9,v11)
+  v13:u64 = bit.or(ba,v12)
+  v14:u64 = const() {"value":1}
+  v15:u64 = int.add.wrap(bi,v14)
+  jump loop(br,bb,v15,v13)
+block done(result:u64)
+  ret(result)
+end
+fn sw_swap(root:mutbuf,base:u64,left:u64,right:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(root:mutbuf,base:u64,left:u64,right:u64)
+  v0:u64 = const() {"value":3}
+  v1:u64 = int.shl.checked(left,v0)
+  v2:u64 = int.shl.checked(right,v0)
+  v3:u64 = int.add.wrap(base,v1)
+  v4:u64 = int.add.wrap(base,v2)
+  v5:u64 = const() {"value":8}
+  jump loop(root,v3,v4,v5)
+block loop(lr:mutbuf,ll:u64,ld:u64,ln:u64)
+  v6:u64 = const() {"value":0}
+  v7:bool = compare.ne(ln,v6)
+  branch v7 byte(lr,ll,ld,ln) done()
+block byte(br:mutbuf,bl:u64,bd:u64,bn:u64)
+  v8:u64 = const() {"value":1}
+  v9:u64 = int.sub.wrap(bn,v8)
+  v10:u64 = int.add.wrap(bl,v9)
+  v11:u64 = int.add.wrap(bd,v9)
+  v12:usize = int.cast(v10) {"mode":"wrap"}
+  v13:usize = int.cast(v11) {"mode":"wrap"}
+  v14:u8 = buffer.load(br,v12)
+  v15:u8 = buffer.load(br,v13)
+  _ = buffer.store(br,v12,v15)
+  _ = buffer.store(br,v13,v14)
+  jump loop(br,bl,bd,v9)
+block done()
+  v16:u64 = const() {"value":0}
+  ret(v16)
+end
