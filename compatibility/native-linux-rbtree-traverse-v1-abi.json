@@ -1,0 +1,128 @@
+{
+  "admission": {
+    "base": "base <= view.length",
+    "before_any_data_access": true,
+    "bytes": "24 * count <= view.length - base",
+    "maximum_nodes": 384307168202282325,
+    "maximum_view_bytes": 9223372036854775807
+  },
+  "arguments": [
+    "arena:readbuf",
+    "base:u64",
+    "count:u64",
+    "node:u64"
+  ],
+  "bounded_work": "Every descent and parent-climb loop has a count-visit budget; byte loads iterate eight times.",
+  "default_runtime_adopted": false,
+  "exports": {
+    "native_linux_rb_first_postorder_v1": {
+      "effects": 10,
+      "parameters": [
+        6,
+        1,
+        1,
+        1
+      ]
+    },
+    "native_linux_rb_first_v1": {
+      "effects": 10,
+      "parameters": [
+        6,
+        1,
+        1,
+        1
+      ]
+    },
+    "native_linux_rb_last_v1": {
+      "effects": 10,
+      "parameters": [
+        6,
+        1,
+        1,
+        1
+      ]
+    },
+    "native_linux_rb_next_postorder_v1": {
+      "effects": 10,
+      "parameters": [
+        6,
+        1,
+        1,
+        1
+      ]
+    },
+    "native_linux_rb_next_v1": {
+      "effects": 10,
+      "parameters": [
+        6,
+        1,
+        1,
+        1
+      ]
+    },
+    "native_linux_rb_prev_v1": {
+      "effects": 10,
+      "parameters": [
+        6,
+        1,
+        1,
+        1
+      ]
+    }
+  },
+  "external_imports": 0,
+  "full_linux_acceptance": "HOLD",
+  "guest_calls": 0,
+  "malformed_graph": "Bounds and budget checks apply only along the chosen traversal. Global tree validity, ordering, colors, acyclicity of unvisited edges and reciprocal links are caller preconditions, not validated claims.",
+  "mutation": "No stores. Every byte of the arena and guards remains unchanged.",
+  "null_start": "All six exports return zero without data access after successful shape admission. This extends next/prev beyond original C's non-null precondition.",
+  "postorder_empty_node": "No EMPTY_NODE shortcut. An isolated self-parent node with null children returns itself from next_postorder, matching the fixed original C.",
+  "preconditions": [
+    "Stable resident readonly arena with no concurrent writes or unmapping.",
+    "A valid tree or explicitly admitted standalone empty-node fixture for original-C equivalence."
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification_variants": [
+    "first-direction",
+    "ignore-empty",
+    "post-right-first"
+  ],
+  "reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "paths": [
+      "lib/rbtree.c",
+      "include/linux/rbtree.h",
+      "include/linux/rbtree_types.h",
+      "include/linux/rbtree_augmented.h"
+    ],
+    "repository": "gregkh/linux"
+  },
+  "register_words": 5,
+  "representation": {
+    "byte_order": "little",
+    "empty_node": "The parent/flag word equals node_id << 2 exactly; only next/prev apply this check.",
+    "fields": {
+      "0": "(parent_id << 2) | low_two_flag_bits",
+      "16": "left child ID",
+      "8": "right child ID"
+    },
+    "node_ids": "1 through count; 0 is null",
+    "original_layout": "Versioned bounded-ID representation; not the Linux pointer ABI.",
+    "stride_bytes": 24
+  },
+  "results": {
+    "found": "node ID",
+    "invalid_conditions": [
+      "Invalid view/base/count/start ID.",
+      "An actually followed child or parent ID exceeds count.",
+      "A descent or parent climb exhausts count node visits."
+    ],
+    "invalid_name": "HIA_BAD_SHAPE",
+    "invalid_u64": 18446744073709551360,
+    "null": 0
+  },
+  "schema": "heptakernel.native-linux-rbtree-traverse-abi.v1",
+  "scope": "Ordinary serial navigation only. Mutation, balance repair, cached/linked variants, augmentation, RCU and runtime adoption require separate qualification.",
+  "source": "src/linux_rbtree_traverse_v1.hepta",
+  "source_sha256": "9c286356c78b6702dc1010106b1e08d269761811b347eb14053ec829e9f8de72"
+}
