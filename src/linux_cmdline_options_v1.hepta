@@ -1,0 +1,481 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_get_options_v1)
+fn native_linux_get_options_v1(captured:readbuf,raw_nints:u64,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(captured:readbuf,raw_nints:u64,output:mutbuf)
+  v0:usize = buffer.len(captured)
+  v1:usize = buffer.len(output)
+  v2:usize = const() {"value":4096}
+  v3:usize = const() {"value":4}
+  v4:bool = compare.gt(v0,v2)
+  v5:bool = compare.lt(v1,v3)
+  v6:bool = compare.gt(v1,v2)
+  v7:bool = bool.or(v5,v6)
+  v8:bool = bool.or(v4,v7)
+  branch v8 bad_shape() capacity(captured,raw_nints,output,v1)
+block capacity(capacity_captured:readbuf,capacity_raw_nints:u64,capacity_output:mutbuf,capacity_output_length:usize)
+  v9:u64 = const() {"value":4294967295}
+  v10:u64 = bit.and(capacity_raw_nints,v9)
+  v11:usize = const() {"value":2}
+  v12:usize = int.shr.checked(capacity_output_length,v11)
+  v13:u64 = int.cast(v12) {"mode":"wrap"}
+  v14:u64 = const() {"value":2147483648}
+  v15:bool = compare.lt(v10,v14)
+  v16:bool = compare.gt(v10,v13)
+  v17:bool = bool.and(v15,v16)
+  branch v17 bad_shape() quick_check(capacity_captured,v10,capacity_output)
+block quick_check(quick_check_captured:readbuf,quick_check_nints:u64,quick_check_output:mutbuf)
+  v18:u64 = const() {"value":1}
+  v19:u64 = const() {"value":2147483648}
+  v20:bool = compare.ge(quick_check_nints,v19)
+  v21:bool = compare.eq(quick_check_nints,v18)
+  v22:bool = bool.or(v20,v21)
+  branch v22 quick(quick_check_output) scan(quick_check_captured,quick_check_nints,quick_check_output)
+block quick(quick_output:mutbuf)
+  v23:u64 = const() {"value":1}
+  v24:u64 = const() {"value":0}
+  jump finish(quick_output,v23,v24)
+block scan(scan_captured:readbuf,scan_nints:u64,scan_output:mutbuf)
+  v25:u64 = call(scan_captured) {"function":"cmdline_options_v1_first_nul"}
+  v26:u64 = const() {"value":18446744073709551615}
+  v27:bool = compare.eq(v25,v26)
+  branch v27 bad_shape() initialize(scan_captured,scan_nints,scan_output,v25)
+block initialize(initialize_captured:readbuf,initialize_nints:u64,initialize_output:mutbuf,initialize_nul:u64)
+  v28:u64 = const() {"value":1}
+  v29:u64 = const() {"value":0}
+  jump loop(initialize_captured,initialize_nints,initialize_output,initialize_nul,v28,v29)
+block loop(loop_captured:readbuf,loop_nints:u64,loop_output:mutbuf,loop_nul:u64,loop_i:u64,loop_cursor:u64)
+  v30:u64 = const() {"value":0}
+  v31:bool = compare.eq(loop_nints,v30)
+  v32:bool = compare.lt(loop_i,loop_nints)
+  v33:bool = bool.or(v31,v32)
+  branch v33 nonempty(loop_captured,loop_nints,loop_output,loop_nul,loop_i,loop_cursor) finish(loop_output,loop_i,loop_cursor)
+block nonempty(nonempty_captured:readbuf,nonempty_nints:u64,nonempty_output:mutbuf,nonempty_nul:u64,nonempty_i:u64,nonempty_cursor:u64)
+  v34:bool = compare.lt(nonempty_cursor,nonempty_nul)
+  branch v34 option_call(nonempty_captured,nonempty_nints,nonempty_output,nonempty_nul,nonempty_i,nonempty_cursor) finish(nonempty_output,nonempty_i,nonempty_cursor)
+block option_call(option_call_captured:readbuf,option_call_nints:u64,option_call_output:mutbuf,option_call_nul:u64,option_call_i:u64,option_call_cursor:u64)
+  v35:u64 = call(option_call_captured,option_call_cursor,option_call_nul) {"function":"cmdline_options_v1_option"}
+  jump unpack(option_call_captured,option_call_nints,option_call_output,option_call_nul,option_call_i,option_call_cursor,v35)
+block unpack(unpack_captured:readbuf,unpack_nints:u64,unpack_output:mutbuf,unpack_nul:u64,unpack_i:u64,unpack_cursor:u64,unpack_packed:u64)
+  v36:u64 = const() {"value":4294967295}
+  v37:u64 = bit.and(unpack_packed,v36)
+  v38:u64 = const() {"value":32}
+  v39:u64 = int.shr.checked(unpack_packed,v38)
+  v40:u64 = const() {"value":65535}
+  v41:u64 = bit.and(v39,v40)
+  v42:u64 = const() {"value":48}
+  v43:u64 = int.shr.checked(unpack_packed,v42)
+  v44:u64 = const() {"value":0}
+  v45:bool = compare.eq(unpack_nints,v44)
+  v46:u64 = select(v45,v44,unpack_i)
+  jump attempt(unpack_captured,unpack_nints,unpack_output,unpack_nul,unpack_i,v41,v46,v37,v43)
+block attempt(attempt_captured:readbuf,attempt_nints:u64,attempt_output:mutbuf,attempt_nul:u64,attempt_i:u64,attempt_cursor:u64,attempt_slot:u64,attempt_value:u64,attempt_status:u64)
+  v47:u64 = const() {"value":4}
+  v48:u64 = int.mul.wrap(attempt_slot,v47)
+  v49:usize = int.cast(v48) {"mode":"wrap"}
+  v50:usize = const() {"value":4}
+  v51:u64 = call(attempt_output,v49,attempt_value,v50) {"function":"cmdline_options_v1_store"}
+  v52:u64 = const() {"value":0}
+  v53:bool = compare.eq(attempt_status,v52)
+  branch v53 finish(attempt_output,attempt_i,attempt_cursor) range_check(attempt_captured,attempt_nints,attempt_output,attempt_nul,attempt_i,attempt_cursor,attempt_slot,attempt_value,attempt_status)
+block range_check(range_check_captured:readbuf,range_check_nints:u64,range_check_output:mutbuf,range_check_nul:u64,range_check_i:u64,range_check_cursor:u64,range_check_slot:u64,range_check_value:u64,range_check_status:u64)
+  v54:u64 = const() {"value":3}
+  v55:bool = compare.eq(range_check_status,v54)
+  branch v55 range_setup(range_check_captured,range_check_nints,range_check_output,range_check_nul,range_check_i,range_check_cursor,range_check_slot,range_check_value) advance(range_check_captured,range_check_nints,range_check_output,range_check_nul,range_check_i,range_check_cursor,range_check_status)
+block advance(advance_captured:readbuf,advance_nints:u64,advance_output:mutbuf,advance_nul:u64,advance_i:u64,advance_cursor:u64,advance_status:u64)
+  v56:u64 = const() {"value":1}
+  v57:u64 = int.add.wrap(advance_i,v56)
+  v58:u64 = const() {"value":4294967295}
+  v59:u64 = bit.and(v57,v58)
+  v60:bool = compare.eq(advance_status,v56)
+  branch v60 finish(advance_output,v59,advance_cursor) loop(advance_captured,advance_nints,advance_output,advance_nul,v59,advance_cursor)
+block range_setup(range_setup_captured:readbuf,range_setup_nints:u64,range_setup_output:mutbuf,range_setup_nul:u64,range_setup_i:u64,range_setup_cursor:u64,range_setup_slot:u64,range_setup_value:u64)
+  v61:u64 = const() {"value":0}
+  v62:bool = compare.eq(range_setup_nints,v61)
+  v63:u64 = int.sub.wrap(range_setup_nints,range_setup_i)
+  v64:u64 = select(v62,v61,v63)
+  v65:u64 = const() {"value":1}
+  v66:u64 = int.add.wrap(range_setup_cursor,v65)
+  v67:u64 = call(range_setup_captured,v66,range_setup_nul,range_setup_output,range_setup_slot,range_setup_value,v64) {"function":"cmdline_options_v1_get_range"}
+  jump range_result(range_setup_captured,range_setup_nints,range_setup_output,range_setup_nul,range_setup_i,v66,v64,v67)
+block range_result(range_result_captured:readbuf,range_result_nints:u64,range_result_output:mutbuf,range_result_nul:u64,range_result_i:u64,range_result_cursor:u64,range_result_remaining:u64,range_result_diff:u64)
+  v68:u64 = const() {"value":2147483648}
+  v69:bool = compare.ge(range_result_diff,v68)
+  branch v69 finish(range_result_output,range_result_i,range_result_cursor) range_capacity(range_result_captured,range_result_nints,range_result_output,range_result_nul,range_result_i,range_result_cursor,range_result_remaining,range_result_diff)
+block range_capacity(range_capacity_captured:readbuf,range_capacity_nints:u64,range_capacity_output:mutbuf,range_capacity_nul:u64,range_capacity_i:u64,range_capacity_cursor:u64,range_capacity_remaining:u64,range_capacity_diff:u64)
+  v70:u64 = const() {"value":0}
+  v71:bool = compare.ne(range_capacity_nints,v70)
+  v72:bool = compare.gt(range_capacity_diff,range_capacity_remaining)
+  v73:bool = bool.and(v71,v72)
+  branch v73 finish(range_capacity_output,range_capacity_nints,range_capacity_cursor) range_guard(range_capacity_captured,range_capacity_nints,range_capacity_output,range_capacity_nul,range_capacity_i,range_capacity_cursor,range_capacity_diff)
+block range_guard(range_guard_captured:readbuf,range_guard_nints:u64,range_guard_output:mutbuf,range_guard_nul:u64,range_guard_i:u64,range_guard_cursor:u64,range_guard_diff:u64)
+  v74:u64 = const() {"value":2147483647}
+  v75:u64 = int.sub.wrap(v74,range_guard_i)
+  v76:u64 = const() {"value":4294967295}
+  v77:u64 = bit.and(v75,v76)
+  v78:u64 = const() {"value":2147483648}
+  v79:bool = compare.ge(v77,v78)
+  v80:bool = compare.ge(range_guard_diff,v77)
+  v81:bool = bool.or(v79,v80)
+  branch v81 finish(range_guard_output,range_guard_i,range_guard_cursor) range_advance(range_guard_captured,range_guard_nints,range_guard_output,range_guard_nul,range_guard_i,range_guard_cursor,range_guard_diff)
+block range_advance(range_advance_captured:readbuf,range_advance_nints:u64,range_advance_output:mutbuf,range_advance_nul:u64,range_advance_i:u64,range_advance_cursor:u64,range_advance_diff:u64)
+  v82:u64 = const() {"value":1}
+  v83:u64 = int.sub.wrap(range_advance_diff,v82)
+  v84:u64 = int.add.wrap(range_advance_i,v83)
+  v85:u64 = const() {"value":4294967295}
+  v86:u64 = bit.and(v84,v85)
+  v87:u64 = int.add.wrap(v86,v82)
+  v88:u64 = bit.and(v87,v85)
+  jump loop(range_advance_captured,range_advance_nints,range_advance_output,range_advance_nul,v88,range_advance_cursor)
+block finish(finish_output:mutbuf,finish_i:u64,finish_cursor:u64)
+  v89:u64 = const() {"value":1}
+  v90:u64 = int.sub.wrap(finish_i,v89)
+  v91:u64 = const() {"value":4294967295}
+  v92:u64 = bit.and(v90,v91)
+  v93:usize = const() {"value":0}
+  v94:usize = const() {"value":4}
+  v95:u64 = call(finish_output,v93,v92,v94) {"function":"cmdline_options_v1_store"}
+  ret(finish_cursor)
+block bad_shape()
+  v96:u64 = const() {"value":18446744073709551360}
+  ret(v96)
+end
+fn cmdline_options_v1_option(captured:readbuf,index:u64,nul:u64) -> (u64) effects(read,trap) entry(start)
+block start(captured:readbuf,index:u64,nul:u64)
+  v0:u64 = call(captured,index,nul) {"function":"cmdline_options_v1_number"}
+  v1:u64 = const() {"value":4294967295}
+  v2:u64 = bit.and(v0,v1)
+  v3:u64 = const() {"value":32}
+  v4:u64 = int.shr.checked(v0,v3)
+  v5:u64 = const() {"value":65535}
+  v6:u64 = bit.and(v4,v5)
+  v7:u64 = const() {"value":48}
+  v8:u64 = int.shr.checked(v0,v7)
+  v9:u64 = const() {"value":0}
+  v10:bool = compare.ne(v8,v9)
+  branch v10 limit(captured,nul,v2,v6) pack(v2,v6,v9)
+block limit(limit_captured:readbuf,limit_nul:u64,limit_value:u64,limit_end:u64)
+  v11:bool = compare.lt(limit_end,limit_nul)
+  branch v11 delimiter(limit_captured,limit_value,limit_end) ordinary(limit_value,limit_end)
+block delimiter(delimiter_captured:readbuf,delimiter_value:u64,delimiter_end:u64)
+  v12:usize = int.cast(delimiter_end) {"mode":"wrap"}
+  v13:u8 = buffer.load(delimiter_captured,v12)
+  v14:u8 = const() {"value":44}
+  v15:bool = compare.eq(v13,v14)
+  branch v15 comma(delimiter_value,delimiter_end) hyphen(delimiter_value,delimiter_end,v13)
+block comma(comma_value:u64,comma_end:u64)
+  v16:u64 = const() {"value":1}
+  v17:u64 = int.add.wrap(comma_end,v16)
+  v18:u64 = const() {"value":2}
+  jump pack(comma_value,v17,v18)
+block hyphen(hyphen_value:u64,hyphen_end:u64,hyphen_character:u8)
+  v19:u8 = const() {"value":45}
+  v20:bool = compare.eq(hyphen_character,v19)
+  v21:u64 = const() {"value":3}
+  v22:u64 = const() {"value":1}
+  v23:u64 = select(v20,v21,v22)
+  jump pack(hyphen_value,hyphen_end,v23)
+block ordinary(ordinary_value:u64,ordinary_end:u64)
+  v24:u64 = const() {"value":1}
+  jump pack(ordinary_value,ordinary_end,v24)
+block pack(pack_value:u64,pack_end:u64,pack_status:u64)
+  v25:u64 = const() {"value":32}
+  v26:u64 = const() {"value":48}
+  v27:u64 = int.shl.checked(pack_end,v25)
+  v28:u64 = int.shl.checked(pack_status,v26)
+  v29:u64 = bit.or(pack_value,v27)
+  v30:u64 = bit.or(v29,v28)
+  ret(v30)
+end
+fn cmdline_options_v1_get_range(captured:readbuf,upper_start:u64,nul:u64,output:mutbuf,slot:u64,lower:u64,remaining:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(captured:readbuf,upper_start:u64,nul:u64,output:mutbuf,slot:u64,lower:u64,remaining:u64)
+  v0:u64 = call(captured,upper_start,nul) {"function":"cmdline_options_v1_number"}
+  v1:u64 = const() {"value":4294967295}
+  v2:u64 = bit.and(v0,v1)
+  v3:u64 = call(lower,v2) {"function":"cmdline_options_v1_range_diff"}
+  v4:u64 = const() {"value":2147483648}
+  v5:bool = compare.ge(v3,v4)
+  branch v5 finish(v3) capacity(output,slot,lower,remaining,v3)
+block capacity(capacity_output:mutbuf,capacity_slot:u64,capacity_value:u64,capacity_remaining:u64,capacity_diff:u64)
+  v6:bool = compare.lt(capacity_remaining,capacity_diff)
+  v7:u64 = select(v6,capacity_remaining,capacity_diff)
+  jump check(capacity_output,capacity_slot,capacity_value,v7,capacity_diff)
+block check(check_output:mutbuf,check_slot:u64,check_value:u64,check_remaining:u64,check_diff:u64)
+  v8:u64 = const() {"value":0}
+  v9:bool = compare.gt(check_remaining,v8)
+  branch v9 write(check_output,check_slot,check_value,check_remaining,check_diff) finish(check_diff)
+block write(write_output:mutbuf,write_slot:u64,write_value:u64,write_remaining:u64,write_diff:u64)
+  v10:u64 = const() {"value":4}
+  v11:u64 = int.mul.wrap(write_slot,v10)
+  v12:usize = int.cast(v11) {"mode":"wrap"}
+  v13:usize = const() {"value":4}
+  v14:u64 = call(write_output,v12,write_value,v13) {"function":"cmdline_options_v1_store"}
+  v15:u64 = const() {"value":1}
+  v16:u64 = int.add.wrap(write_slot,v15)
+  v17:u64 = int.add.wrap(write_value,v15)
+  v18:u64 = const() {"value":4294967295}
+  v19:u64 = bit.and(v17,v18)
+  v20:u64 = int.sub.wrap(write_remaining,v15)
+  jump check(write_output,v16,v19,v20,write_diff)
+block finish(finish_diff:u64)
+  ret(finish_diff)
+end
+fn cmdline_options_v1_number(captured:readbuf,start_index:u64,nul:u64) -> (u64) effects(read,trap) entry(start)
+block start(captured:readbuf,start_index:u64,nul:u64)
+  v0:bool = compare.lt(start_index,nul)
+  branch v0 sign(captured,start_index,nul) empty(start_index)
+block sign(sign_captured:readbuf,sign_start_index:u64,sign_nul:u64)
+  v1:usize = int.cast(sign_start_index) {"mode":"wrap"}
+  v2:u8 = buffer.load(sign_captured,v1)
+  v3:u8 = const() {"value":45}
+  v4:bool = compare.eq(v2,v3)
+  v5:u64 = const() {"value":1}
+  v6:u64 = int.add.wrap(sign_start_index,v5)
+  v7:u64 = select(v4,v6,sign_start_index)
+  v8:u64 = call(sign_captured,v7,sign_nul) {"function":"cmdline_options_v1_radix"}
+  jump digits(sign_captured,sign_nul,v7,v4,v8)
+block digits(digits_captured:readbuf,digits_nul:u64,digits_begin:u64,digits_negative:bool,digits_radix:u64)
+  v9:u64 = const() {"value":65535}
+  v10:u64 = bit.and(digits_radix,v9)
+  v11:u64 = const() {"value":16}
+  v12:u64 = int.shr.checked(digits_radix,v11)
+  v13:u64 = call(digits_captured,v10,v12,digits_nul) {"function":"cmdline_options_v1_integer_end"}
+  v14:u64 = call(digits_captured,v10,v13,v12) {"function":"cmdline_options_v1_integer_value"}
+  jump fold(digits_begin,digits_negative,v13,v14)
+block fold(fold_begin:u64,fold_negative:bool,fold_end:u64,fold_magnitude:u64)
+  v15:u64 = const() {"value":0}
+  v16:u64 = int.sub.wrap(v15,fold_magnitude)
+  v17:u64 = select(fold_negative,v16,fold_magnitude)
+  v18:u64 = const() {"value":4294967295}
+  v19:u64 = bit.and(v17,v18)
+  v20:bool = compare.ne(fold_end,fold_begin)
+  v21:u64 = const() {"value":1}
+  v22:u64 = select(v20,v21,v15)
+  jump pack(v19,fold_end,v22)
+block empty(empty_index:u64)
+  v23:u64 = const() {"value":0}
+  jump pack(v23,empty_index,v23)
+block pack(pack_value:u64,pack_end:u64,pack_found:u64)
+  v24:u64 = const() {"value":32}
+  v25:u64 = const() {"value":48}
+  v26:u64 = int.shl.checked(pack_end,v24)
+  v27:u64 = int.shl.checked(pack_found,v25)
+  v28:u64 = bit.or(pack_value,v26)
+  v29:u64 = bit.or(v28,v27)
+  ret(v29)
+end
+fn cmdline_options_v1_range_diff(lower:u64,upper:u64) -> (u64) effects() entry(start)
+block start(lower:u64,upper:u64)
+  v0:u64 = const() {"value":2147483648}
+  v1:u64 = const() {"value":4294967295}
+  v2:u64 = int.add.wrap(lower,v0)
+  v3:u64 = bit.and(v2,v1)
+  v4:u64 = int.add.wrap(upper,v0)
+  v5:u64 = bit.and(v4,v1)
+  v6:bool = compare.ge(v5,v3)
+  branch v6 ascending(v3,v5) descending(v3,v5)
+block ascending(ascending_lower_bias:u64,ascending_upper_bias:u64)
+  v7:u64 = int.sub.wrap(ascending_upper_bias,ascending_lower_bias)
+  v8:u64 = const() {"value":2147483647}
+  v9:bool = compare.gt(v7,v8)
+  v10:u64 = select(v9,v8,v7)
+  ret(v10)
+block descending(descending_lower_bias:u64,descending_upper_bias:u64)
+  v11:u64 = int.sub.wrap(descending_lower_bias,descending_upper_bias)
+  v12:u64 = const() {"value":2147483648}
+  v13:bool = compare.gt(v11,v12)
+  v14:u64 = const() {"value":0}
+  v15:u64 = int.sub.wrap(v14,v11)
+  v16:u64 = const() {"value":4294967295}
+  v17:u64 = bit.and(v15,v16)
+  v18:u64 = select(v13,v16,v17)
+  ret(v18)
+end
+fn cmdline_options_v1_first_nul(captured:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(captured:readbuf)
+  v0:usize = buffer.len(captured)
+  v1:usize = const() {"value":0}
+  jump check(captured,v0,v1)
+block check(check_captured:readbuf,check_length:usize,check_index:usize)
+  v2:bool = compare.lt(check_index,check_length)
+  branch v2 load(check_captured,check_length,check_index) absent()
+block load(load_captured:readbuf,load_length:usize,load_index:usize)
+  v3:u8 = buffer.load(load_captured,load_index)
+  v4:u8 = const() {"value":0}
+  v5:bool = compare.eq(v3,v4)
+  branch v5 found(load_index) advance(load_captured,load_length,load_index)
+block advance(advance_captured:readbuf,advance_length:usize,advance_index:usize)
+  v6:usize = const() {"value":1}
+  v7:usize = int.add.wrap(advance_index,v6)
+  jump check(advance_captured,advance_length,v7)
+block found(found_index:usize)
+  v8:u64 = int.cast(found_index) {"mode":"wrap"}
+  ret(v8)
+block absent()
+  v9:u64 = const() {"value":18446744073709551615}
+  ret(v9)
+end
+fn cmdline_options_v1_digit(character:u64) -> (u64) effects() entry(start)
+block start(character:u64)
+  v0:u64 = const() {"value":48}
+  v1:u64 = const() {"value":57}
+  v2:bool = compare.ge(character,v0)
+  v3:bool = compare.le(character,v1)
+  v4:bool = bool.and(v2,v3)
+  branch v4 decimal(character) alphabetic(character)
+block decimal(decimal_character:u64)
+  v5:u64 = const() {"value":48}
+  v6:u64 = int.sub.wrap(decimal_character,v5)
+  ret(v6)
+block alphabetic(alphabetic_character:u64)
+  v7:u64 = const() {"value":32}
+  v8:u64 = bit.or(alphabetic_character,v7)
+  v9:u64 = const() {"value":97}
+  v10:u64 = const() {"value":102}
+  v11:bool = compare.ge(v8,v9)
+  v12:bool = compare.le(v8,v10)
+  v13:bool = bool.and(v11,v12)
+  branch v13 hexadecimal(v8) invalid()
+block hexadecimal(hexadecimal_lower:u64)
+  v14:u64 = const() {"value":87}
+  v15:u64 = int.sub.wrap(hexadecimal_lower,v14)
+  ret(v15)
+block invalid()
+  v16:u64 = const() {"value":18446744073709551615}
+  ret(v16)
+end
+fn cmdline_options_v1_radix(captured:readbuf,begin:u64,nul:u64) -> (u64) effects(read,trap) entry(start)
+block start(captured:readbuf,begin:u64,nul:u64)
+  v0:bool = compare.lt(begin,nul)
+  branch v0 first(captured,begin,nul) decimal(begin)
+block first(first_captured:readbuf,first_begin:u64,first_nul:u64)
+  v1:usize = int.cast(first_begin) {"mode":"wrap"}
+  v2:u8 = buffer.load(first_captured,v1)
+  v3:u8 = const() {"value":48}
+  v4:bool = compare.eq(v2,v3)
+  branch v4 second_limit(first_captured,first_begin,first_nul) decimal(first_begin)
+block second_limit(second_limit_captured:readbuf,second_limit_begin:u64,second_limit_nul:u64)
+  v5:u64 = const() {"value":1}
+  v6:u64 = int.add.wrap(second_limit_begin,v5)
+  v7:bool = compare.lt(v6,second_limit_nul)
+  branch v7 second(second_limit_captured,second_limit_begin,second_limit_nul,v6) octal(second_limit_begin)
+block second(second_captured:readbuf,second_begin:u64,second_nul:u64,second_index:u64)
+  v8:usize = int.cast(second_index) {"mode":"wrap"}
+  v9:u8 = buffer.load(second_captured,v8)
+  v10:u64 = int.cast(v9) {"mode":"wrap"}
+  v11:u64 = const() {"value":32}
+  v12:u64 = bit.or(v10,v11)
+  v13:u64 = const() {"value":120}
+  v14:bool = compare.eq(v12,v13)
+  branch v14 digit_limit(second_captured,second_begin,second_nul) octal(second_begin)
+block digit_limit(digit_limit_captured:readbuf,digit_limit_begin:u64,digit_limit_nul:u64)
+  v15:u64 = const() {"value":2}
+  v16:u64 = int.add.wrap(digit_limit_begin,v15)
+  v17:bool = compare.lt(v16,digit_limit_nul)
+  branch v17 digit(digit_limit_captured,digit_limit_begin,v16) octal(digit_limit_begin)
+block digit(digit_captured:readbuf,digit_begin:u64,digit_index:u64)
+  v18:usize = int.cast(digit_index) {"mode":"wrap"}
+  v19:u8 = buffer.load(digit_captured,v18)
+  v20:u64 = int.cast(v19) {"mode":"wrap"}
+  v21:u64 = call(v20) {"function":"cmdline_options_v1_digit"}
+  v22:u64 = const() {"value":16}
+  v23:bool = compare.lt(v21,v22)
+  branch v23 hexadecimal(digit_index) octal(digit_begin)
+block decimal(decimal_begin:u64)
+  v24:u64 = const() {"value":655360}
+  v25:u64 = bit.or(decimal_begin,v24)
+  ret(v25)
+block octal(octal_begin:u64)
+  v26:u64 = const() {"value":524288}
+  v27:u64 = bit.or(octal_begin,v26)
+  ret(v27)
+block hexadecimal(hexadecimal_begin:u64)
+  v28:u64 = const() {"value":1048576}
+  v29:u64 = bit.or(hexadecimal_begin,v28)
+  ret(v29)
+end
+fn cmdline_options_v1_integer_end(captured:readbuf,begin:u64,base:u64,nul:u64) -> (u64) effects(read,trap) entry(start)
+block start(captured:readbuf,begin:u64,base:u64,nul:u64)
+  jump check(captured,begin,base,nul)
+block check(check_captured:readbuf,check_index:u64,check_base:u64,check_nul:u64)
+  v0:bool = compare.lt(check_index,check_nul)
+  branch v0 load(check_captured,check_index,check_base,check_nul) finish(check_index)
+block load(load_captured:readbuf,load_index:u64,load_base:u64,load_nul:u64)
+  v1:usize = int.cast(load_index) {"mode":"wrap"}
+  v2:u8 = buffer.load(load_captured,v1)
+  v3:u64 = int.cast(v2) {"mode":"wrap"}
+  v4:u64 = call(v3) {"function":"cmdline_options_v1_digit"}
+  v5:bool = compare.lt(v4,load_base)
+  branch v5 advance(load_captured,load_index,load_base,load_nul) finish(load_index)
+block advance(advance_captured:readbuf,advance_index:u64,advance_base:u64,advance_nul:u64)
+  v6:u64 = const() {"value":1}
+  v7:u64 = int.add.wrap(advance_index,v6)
+  jump check(advance_captured,v7,advance_base,advance_nul)
+block finish(finish_index:u64)
+  ret(finish_index)
+end
+fn cmdline_options_v1_integer_value(captured:readbuf,begin:u64,end:u64,base:u64) -> (u64) effects(read,trap) entry(start)
+block start(captured:readbuf,begin:u64,end:u64,base:u64)
+  v0:u64 = const() {"value":10}
+  v1:u64 = const() {"value":8}
+  v2:bool = compare.eq(base,v0)
+  v3:bool = compare.eq(base,v1)
+  v4:u64 = const() {"value":1844674407370955161}
+  v5:u64 = const() {"value":2305843009213693951}
+  v6:u64 = const() {"value":1152921504606846975}
+  v7:u64 = const() {"value":5}
+  v8:u64 = const() {"value":7}
+  v9:u64 = const() {"value":15}
+  v10:u64 = select(v3,v5,v6)
+  v11:u64 = select(v2,v4,v10)
+  v12:u64 = select(v3,v8,v9)
+  v13:u64 = select(v2,v7,v12)
+  v14:u64 = const() {"value":0}
+  jump check(captured,begin,end,base,v11,v13,v14)
+block check(check_captured:readbuf,check_index:u64,check_end:u64,check_base:u64,check_limit:u64,check_remainder:u64,check_accumulator:u64)
+  v15:bool = compare.lt(check_index,check_end)
+  branch v15 load(check_captured,check_index,check_end,check_base,check_limit,check_remainder,check_accumulator) finish(check_accumulator)
+block load(load_captured:readbuf,load_index:u64,load_end:u64,load_base:u64,load_limit:u64,load_remainder:u64,load_accumulator:u64)
+  v16:usize = int.cast(load_index) {"mode":"wrap"}
+  v17:u8 = buffer.load(load_captured,v16)
+  v18:u64 = int.cast(v17) {"mode":"wrap"}
+  v19:u64 = call(v18) {"function":"cmdline_options_v1_digit"}
+  v20:bool = compare.gt(load_accumulator,load_limit)
+  v21:bool = compare.eq(load_accumulator,load_limit)
+  v22:bool = compare.gt(v19,load_remainder)
+  v23:bool = bool.and(v21,v22)
+  v24:bool = bool.or(v20,v23)
+  branch v24 saturated() advance(load_captured,load_index,load_end,load_base,load_limit,load_remainder,load_accumulator,v19)
+block advance(advance_captured:readbuf,advance_index:u64,advance_end:u64,advance_base:u64,advance_limit:u64,advance_remainder:u64,advance_accumulator:u64,advance_digit:u64)
+  v25:u64 = int.mul.wrap(advance_accumulator,advance_base)
+  v26:u64 = int.add.wrap(v25,advance_digit)
+  v27:u64 = const() {"value":1}
+  v28:u64 = int.add.wrap(advance_index,v27)
+  jump check(advance_captured,v28,advance_end,advance_base,advance_limit,advance_remainder,v26)
+block finish(finish_accumulator:u64)
+  ret(finish_accumulator)
+block saturated()
+  v29:u64 = const() {"value":18446744073709551615}
+  ret(v29)
+end
+fn cmdline_options_v1_store(output:mutbuf,offset:usize,value:u64,count:usize) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:usize,value:u64,count:usize)
+  v0:usize = const() {"value":0}
+  jump check(output,offset,value,count,v0)
+block check(check_output:mutbuf,check_offset:usize,check_value:u64,check_count:usize,check_index:usize)
+  v1:bool = compare.lt(check_index,check_count)
+  branch v1 write(check_output,check_offset,check_value,check_count,check_index) finish()
+block write(write_output:mutbuf,write_offset:usize,write_value:u64,write_count:usize,write_index:usize)
+  v2:u64 = int.cast(write_index) {"mode":"wrap"}
+  v3:u64 = const() {"value":8}
+  v4:u64 = int.mul.wrap(v2,v3)
+  v5:u64 = int.shr.checked(write_value,v4)
+  v6:u8 = int.cast(v5) {"mode":"wrap"}
+  v7:usize = int.add.wrap(write_offset,write_index)
+  _ = buffer.store(write_output,v7,v6)
+  v8:usize = const() {"value":1}
+  v9:usize = int.add.wrap(write_index,v8)
+  jump check(write_output,write_offset,write_value,write_count,v9)
+block finish()
+  v10:u64 = const() {"value":0}
+  ret(v10)
+end

@@ -1,0 +1,131 @@
+{
+  "admission_order": [
+    "Check input0..4096 and output4..4096 without data access.",
+    "Project nints to signed32 and reject a positive value exceeding floor(output_length/4).",
+    "For negative nints or1 write only slot0 zero and return0 without any input load.",
+    "Otherwise scan the bounded first NUL; absence refuses without output access.",
+    "Perform original option attempts, range writes, directional difference clamp and signed32 counter/guard arithmetic in source order.",
+    "Write final count low32 to slot0 and return the exact stopping offset."
+  ],
+  "arguments": {
+    "native_linux_get_options_v1": [
+      "captured:readbuf",
+      "raw_nints:u64",
+      "output:mutbuf"
+    ]
+  },
+  "arithmetic": {
+    "counter": "Signed32 i, i+=(range_nums-1), i++, INT_MAX-i and final i-1 wrap; do not reject negative final counts.",
+    "radix": "Base0; valid0x hex prefix, leading0 octal, otherwise decimal; no whitespace or plus acceptance.",
+    "range_cursor": "Skip only the separator before lookahead upper parsing; the upper token is consumed by the next ordinary iteration.",
+    "range_diff": "Signed32 upper-lower checked in exact arithmetic; overflow => -1 descending or INT_MAX ascending.",
+    "unsigned_parser": "Saturate magnitude to UINT64_MAX; negative sign uses unsigned64 negation before low32."
+  },
+  "capture": {
+    "first_NUL_required": "Only when nints==0 or nints>=2 after shape and capacity admission.",
+    "ignored_suffix": "After the first NUL input suffix is never loaded; the entire input remains unchanged.",
+    "maximum": 4096,
+    "minimum": 0,
+    "missing_NUL": "On parsing paths return HIA_BAD_SHAPE after bounded readonly scan; output is untouched.",
+    "quick_paths": "nints<0 or nints==1 never load input and permit input0 or missingNUL."
+  },
+  "compiler_calls": 0,
+  "default_runtime_adopted": false,
+  "exports": {
+    "native_linux_get_options_v1": {
+      "effects": 14,
+      "parameters": [
+        6,
+        1,
+        7
+      ]
+    }
+  },
+  "external_imports": 0,
+  "full_linux_acceptance": "HOLD",
+  "guest_calls": 0,
+  "input_is_readonly": true,
+  "machine_stack_measured": false,
+  "native_calls": 0,
+  "original_C_calls": 0,
+  "output": {
+    "alignment": "Byte address; little-endian int32 slots",
+    "byte_store_atomicity_not_claimed": true,
+    "count_only": "Only bytes0..3 may change; final count is the original signed32 bit pattern.",
+    "materialized": "Slot0 is the final count. Preserve every actual attempted/range write, including values excluded from the count.",
+    "maximum": 4096,
+    "minimum": 4,
+    "multiple_of_four_required": false,
+    "no_output_data_loads": true,
+    "positive_nints_capacity": "nints<=floor(output_length/4)",
+    "quick_write": "Write exactly zero to bytes0..3 and return offset0.",
+    "retained": "Every byte not actually written, all unused complete slots and any trailing1..3 bytes retain their input value."
+  },
+  "preconditions": [
+    "Every supplied view's entire length is actually owned/resident.",
+    "Input remains stable across first-NUL, radix, digit-prefix and integer-value passes.",
+    "Output is exclusively mutable and physically disjoint from input.",
+    "No raw-pointer NULL parsing semantics, concurrent mutation, fault recovery, usercopy, physical-address access or ownership transfer is modeled."
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification_stage": "SOURCE_ONLY",
+  "qualification_variants": [
+    "range-diff-wrap",
+    "drop-attempt-write",
+    "unsigned-count-guard"
+  ],
+  "raw_nints": "Preserve the complete rawu64 in all observations. The C int argument is S32(raw_nints & 0xffffffff).",
+  "reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-cmdline-options-v1-linux-source-lock.json",
+    "repository": "gregkh/linux"
+  },
+  "register_words": {
+    "native_linux_get_options_v1": 5
+  },
+  "result": "u64",
+  "returns": {
+    "normal": "Relative stopping offset, not an errno; zero and partial results are normal.",
+    "normal_maximum": 4095,
+    "refusal": 18446744073709551360,
+    "refusal_collision": false
+  },
+  "schema": "heptakernel.native-linux-cmdline-options-abi.v1",
+  "source": "src/linux_cmdline_options_v1.hepta",
+  "source_binding": {
+    "all_instructions_and_CFG_edges_bound": true,
+    "complete_correct_template": true,
+    "complete_three_declared_variants": true,
+    "general_unrestricted_HIA_verifier": false,
+    "typed_CFG_and_calls": true
+  },
+  "source_bounds": {
+    "all_parsing_path_input_loads_at_or_before_first_NUL": true,
+    "checked_shifts": "2 for slot capacity,16 for radix,32/48 for packed scalar returns,0/8/16/24 for LE32 stores.",
+    "conservative_input_load_bound": 81952,
+    "conservative_output_byte_store_bound": 20484,
+    "maximum_call_depth": 5,
+    "maximum_first_NUL_scan_iterations": 4096,
+    "maximum_input_load_index": 4095,
+    "maximum_output_slots": 1024,
+    "maximum_output_store_index": 4095,
+    "maximum_total_range_values_stored": 1023,
+    "missing_NUL_output_stores": 0,
+    "quick_path_input_data_loads": 0,
+    "recursive_calls": 0,
+    "shape_refusal_data_loads": 0,
+    "shape_refusal_data_stores": 0
+  },
+  "source_counts": {
+    "assignment_operations": 304,
+    "blocks": 76,
+    "functions": 11,
+    "instructions": 381,
+    "loads": 8,
+    "stores": 1,
+    "terminators": 76
+  },
+  "source_sha256": "70415914baccacfbc9e1e0adc737ee33089df357b30f282b9d4e8304b0b5969f",
+  "stable_disjoint_views_required": true,
+  "unchanged_native_stack_budget": 65536
+}
