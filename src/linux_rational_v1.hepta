@@ -1,0 +1,196 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_rational_best_approximation64_v1)
+fn native_linux_rational_best_approximation64_v1(root:mutbuf,n:u64,d:u64,max_n:u64,max_d:u64) -> (u64) effects(write,trap) entry(start)
+block start(root:mutbuf,n:u64,d:u64,max_n:u64,max_d:u64)
+  root_length:usize = buffer.len(root)
+  minimum_extent:usize = const() {"value":16}
+  too_short:bool = compare.lt(root_length,minimum_extent)
+  branch too_short invalid() shape_upper(root,n,d,max_n,max_d,root_length)
+block shape_upper(upper_root:mutbuf,upper_n:u64,upper_d:u64,upper_max_n:u64,upper_max_d:u64,upper_length:usize)
+  maximum_extent:usize = const() {"value":9223372036854775807}
+  too_long:bool = compare.gt(upper_length,maximum_extent)
+  branch too_long invalid() initialize(upper_root,upper_n,upper_d,upper_max_n,upper_max_d)
+block initialize(initialize_root:mutbuf,initialize_n:u64,initialize_d:u64,initialize_max_n:u64,initialize_max_d:u64)
+  initial_zero:u64 = const() {"value":0}
+  initial_one:u64 = const() {"value":1}
+  jump loop(initialize_root,initialize_n,initialize_d,initialize_max_n,initialize_max_d,initial_zero,initial_one,initial_one,initial_zero)
+block loop(loop_root:mutbuf,loop_n:u64,loop_d:u64,loop_max_n:u64,loop_max_d:u64,loop_n0:u64,loop_d0:u64,loop_n1:u64,loop_d1:u64)
+  loop_zero:u64 = const() {"value":0}
+  loop_finished:bool = compare.eq(loop_d,loop_zero)
+  branch loop_finished publish(loop_root,loop_n1,loop_d1) step(loop_root,loop_n,loop_d,loop_max_n,loop_max_d,loop_n0,loop_d0,loop_n1,loop_d1)
+block step(step_root:mutbuf,step_n:u64,step_d:u64,step_max_n:u64,step_max_d:u64,step_n0:u64,step_d0:u64,step_n1:u64,step_d1:u64)
+  step_quotient:u64 = call(step_n,step_d) {"function":"rational64_div_u64_v1"}
+  step_whole:u64 = int.mul.wrap(step_quotient,step_d)
+  step_remainder:u64 = int.sub.wrap(step_n,step_whole)
+  step_n_product:u64 = int.mul.wrap(step_quotient,step_n1)
+  step_candidate_n:u64 = int.add.wrap(step_n0,step_n_product)
+  step_d_product:u64 = int.mul.wrap(step_quotient,step_d1)
+  step_candidate_d:u64 = int.add.wrap(step_d0,step_d_product)
+  numerator_exceeds:bool = compare.gt(step_candidate_n,step_max_n)
+  branch numerator_exceeds bounded(step_root,step_max_n,step_max_d,step_n0,step_d0,step_n1,step_d1,step_d,step_quotient,step_remainder) denominator(step_root,step_max_n,step_max_d,step_n0,step_d0,step_n1,step_d1,step_d,step_quotient,step_remainder,step_candidate_n,step_candidate_d)
+block denominator(denominator_root:mutbuf,denominator_max_n:u64,denominator_max_d:u64,denominator_n0:u64,denominator_d0:u64,denominator_n1:u64,denominator_d1:u64,denominator_dp:u64,denominator_a:u64,denominator_remainder:u64,denominator_candidate_n:u64,denominator_candidate_d:u64)
+  denominator_exceeds:bool = compare.gt(denominator_candidate_d,denominator_max_d)
+  branch denominator_exceeds bounded(denominator_root,denominator_max_n,denominator_max_d,denominator_n0,denominator_d0,denominator_n1,denominator_d1,denominator_dp,denominator_a,denominator_remainder) advance(denominator_root,denominator_max_n,denominator_max_d,denominator_n0,denominator_d0,denominator_n1,denominator_d1,denominator_dp,denominator_a,denominator_remainder,denominator_candidate_n,denominator_candidate_d)
+block advance(advance_root:mutbuf,advance_max_n:u64,advance_max_d:u64,advance_n0:u64,advance_d0:u64,advance_n1:u64,advance_d1:u64,advance_dp:u64,advance_a:u64,advance_remainder:u64,advance_candidate_n:u64,advance_candidate_d:u64)
+  jump loop(advance_root,advance_dp,advance_remainder,advance_max_n,advance_max_d,advance_n1,advance_d1,advance_candidate_n,advance_candidate_d)
+block bounded(bounded_root:mutbuf,bounded_max_n:u64,bounded_max_d:u64,bounded_n0:u64,bounded_d0:u64,bounded_n1:u64,bounded_d1:u64,bounded_dp:u64,bounded_a:u64,bounded_remainder:u64)
+  bounded_zero:u64 = const() {"value":0}
+  initial_limit:u64 = const() {"value":18446744073709551615}
+  denominator_is_zero:bool = compare.eq(bounded_d1,bounded_zero)
+  branch denominator_is_zero numerator_limit(bounded_root,bounded_max_n,bounded_max_d,bounded_n0,bounded_d0,bounded_n1,bounded_d1,bounded_dp,bounded_a,bounded_remainder,initial_limit) denominator_limit(bounded_root,bounded_max_n,bounded_max_d,bounded_n0,bounded_d0,bounded_n1,bounded_d1,bounded_dp,bounded_a,bounded_remainder)
+block denominator_limit(denominator_limit_root:mutbuf,denominator_limit_max_n:u64,denominator_limit_max_d:u64,denominator_limit_n0:u64,denominator_limit_d0:u64,denominator_limit_n1:u64,denominator_limit_d1:u64,denominator_limit_dp:u64,denominator_limit_a:u64,denominator_limit_remainder:u64)
+  denominator_room:u64 = int.sub.wrap(denominator_limit_max_d,denominator_limit_d0)
+  denominator_t:u64 = call(denominator_room,denominator_limit_d1) {"function":"rational64_div_u64_v1"}
+  jump numerator_limit(denominator_limit_root,denominator_limit_max_n,denominator_limit_max_d,denominator_limit_n0,denominator_limit_d0,denominator_limit_n1,denominator_limit_d1,denominator_limit_dp,denominator_limit_a,denominator_limit_remainder,denominator_t)
+block numerator_limit(numerator_limit_root:mutbuf,numerator_limit_max_n:u64,numerator_limit_max_d:u64,numerator_limit_n0:u64,numerator_limit_d0:u64,numerator_limit_n1:u64,numerator_limit_d1:u64,numerator_limit_dp:u64,numerator_limit_a:u64,numerator_limit_remainder:u64,numerator_limit_t:u64)
+  numerator_zero:u64 = const() {"value":0}
+  numerator_is_zero:bool = compare.eq(numerator_limit_n1,numerator_zero)
+  branch numerator_is_zero choose(numerator_limit_root,numerator_limit_n0,numerator_limit_d0,numerator_limit_n1,numerator_limit_d1,numerator_limit_dp,numerator_limit_a,numerator_limit_remainder,numerator_limit_t) numerator_divide(numerator_limit_root,numerator_limit_max_n,numerator_limit_max_d,numerator_limit_n0,numerator_limit_d0,numerator_limit_n1,numerator_limit_d1,numerator_limit_dp,numerator_limit_a,numerator_limit_remainder,numerator_limit_t)
+block numerator_divide(numerator_divide_root:mutbuf,numerator_divide_max_n:u64,numerator_divide_max_d:u64,numerator_divide_n0:u64,numerator_divide_d0:u64,numerator_divide_n1:u64,numerator_divide_d1:u64,numerator_divide_dp:u64,numerator_divide_a:u64,numerator_divide_remainder:u64,numerator_divide_t:u64)
+  numerator_room:u64 = int.sub.wrap(numerator_divide_max_n,numerator_divide_n0)
+  numerator_t:u64 = call(numerator_room,numerator_divide_n1) {"function":"rational64_div_u64_v1"}
+  numerator_smaller:bool = compare.lt(numerator_t,numerator_divide_t)
+  branch numerator_smaller choose(numerator_divide_root,numerator_divide_n0,numerator_divide_d0,numerator_divide_n1,numerator_divide_d1,numerator_divide_dp,numerator_divide_a,numerator_divide_remainder,numerator_t) keep_limit(numerator_divide_root,numerator_divide_n0,numerator_divide_d0,numerator_divide_n1,numerator_divide_d1,numerator_divide_dp,numerator_divide_a,numerator_divide_remainder,numerator_divide_t)
+block keep_limit(keep_limit_root:mutbuf,keep_limit_n0:u64,keep_limit_d0:u64,keep_limit_n1:u64,keep_limit_d1:u64,keep_limit_dp:u64,keep_limit_a:u64,keep_limit_remainder:u64,keep_limit_t:u64)
+  jump choose(keep_limit_root,keep_limit_n0,keep_limit_d0,keep_limit_n1,keep_limit_d1,keep_limit_dp,keep_limit_a,keep_limit_remainder,keep_limit_t)
+block choose(choose_root:mutbuf,choose_n0:u64,choose_d0:u64,choose_n1:u64,choose_d1:u64,choose_dp:u64,choose_a:u64,choose_remainder:u64,choose_t:u64)
+  first_zero:u64 = const() {"value":0}
+  is_first_semiconvergent:bool = compare.eq(choose_d1,first_zero)
+  branch is_first_semiconvergent semiconvergent(choose_root,choose_n0,choose_d0,choose_n1,choose_d1,choose_t) double_test(choose_root,choose_n0,choose_d0,choose_n1,choose_d1,choose_dp,choose_a,choose_remainder,choose_t)
+block double_test(double_test_root:mutbuf,double_test_n0:u64,double_test_d0:u64,double_test_n1:u64,double_test_d1:u64,double_test_dp:u64,double_test_a:u64,double_test_remainder:u64,double_test_t:u64)
+  double_two:u64 = const() {"value":2}
+  wrapped_twice_t:u64 = int.mul.wrap(double_test_t,double_two)
+  twice_greater:bool = compare.gt(wrapped_twice_t,double_test_a)
+  branch twice_greater semiconvergent(double_test_root,double_test_n0,double_test_d0,double_test_n1,double_test_d1,double_test_t) equal_test(double_test_root,double_test_n0,double_test_d0,double_test_n1,double_test_d1,double_test_dp,double_test_a,double_test_remainder,double_test_t,wrapped_twice_t)
+block equal_test(equal_test_root:mutbuf,equal_test_n0:u64,equal_test_d0:u64,equal_test_n1:u64,equal_test_d1:u64,equal_test_dp:u64,equal_test_a:u64,equal_test_remainder:u64,equal_test_t:u64,equal_test_twice:u64)
+  twice_equal:bool = compare.eq(equal_test_twice,equal_test_a)
+  branch twice_equal cross_product(equal_test_root,equal_test_n0,equal_test_d0,equal_test_n1,equal_test_d1,equal_test_dp,equal_test_remainder,equal_test_t) publish(equal_test_root,equal_test_n1,equal_test_d1)
+block cross_product(cross_product_root:mutbuf,cross_product_n0:u64,cross_product_d0:u64,cross_product_n1:u64,cross_product_d1:u64,cross_product_dp:u64,cross_product_remainder:u64,cross_product_t:u64)
+  left_cross_product:u64 = int.mul.wrap(cross_product_d0,cross_product_dp)
+  right_cross_product:u64 = int.mul.wrap(cross_product_d1,cross_product_remainder)
+  tie_prefers_semiconvergent:bool = compare.gt(left_cross_product,right_cross_product)
+  branch tie_prefers_semiconvergent semiconvergent(cross_product_root,cross_product_n0,cross_product_d0,cross_product_n1,cross_product_d1,cross_product_t) publish(cross_product_root,cross_product_n1,cross_product_d1)
+block semiconvergent(semiconvergent_root:mutbuf,semiconvergent_n0:u64,semiconvergent_d0:u64,semiconvergent_n1:u64,semiconvergent_d1:u64,semiconvergent_t:u64)
+  semi_n_product:u64 = int.mul.wrap(semiconvergent_t,semiconvergent_n1)
+  semi_numerator:u64 = int.add.wrap(semiconvergent_n0,semi_n_product)
+  semi_d_product:u64 = int.mul.wrap(semiconvergent_t,semiconvergent_d1)
+  semi_denominator:u64 = int.add.wrap(semiconvergent_d0,semi_d_product)
+  jump publish(semiconvergent_root,semi_numerator,semi_denominator)
+block publish(publish_root:mutbuf,publish_numerator:u64,publish_denominator:u64)
+  write_numerator_0_offset:usize = const() {"value":0}
+  write_numerator_0_shift:u64 = const() {"value":0}
+  write_numerator_0_shifted:u64 = int.shr.checked(publish_numerator,write_numerator_0_shift)
+  write_numerator_0_byte:u8 = int.cast(write_numerator_0_shifted) {"mode":"wrap"}
+  _ = buffer.store(publish_root,write_numerator_0_offset,write_numerator_0_byte)
+  write_numerator_1_offset:usize = const() {"value":1}
+  write_numerator_1_shift:u64 = const() {"value":8}
+  write_numerator_1_shifted:u64 = int.shr.checked(publish_numerator,write_numerator_1_shift)
+  write_numerator_1_byte:u8 = int.cast(write_numerator_1_shifted) {"mode":"wrap"}
+  _ = buffer.store(publish_root,write_numerator_1_offset,write_numerator_1_byte)
+  write_numerator_2_offset:usize = const() {"value":2}
+  write_numerator_2_shift:u64 = const() {"value":16}
+  write_numerator_2_shifted:u64 = int.shr.checked(publish_numerator,write_numerator_2_shift)
+  write_numerator_2_byte:u8 = int.cast(write_numerator_2_shifted) {"mode":"wrap"}
+  _ = buffer.store(publish_root,write_numerator_2_offset,write_numerator_2_byte)
+  write_numerator_3_offset:usize = const() {"value":3}
+  write_numerator_3_shift:u64 = const() {"value":24}
+  write_numerator_3_shifted:u64 = int.shr.checked(publish_numerator,write_numerator_3_shift)
+  write_numerator_3_byte:u8 = int.cast(write_numerator_3_shifted) {"mode":"wrap"}
+  _ = buffer.store(publish_root,write_numerator_3_offset,write_numerator_3_byte)
+  write_numerator_4_offset:usize = const() {"value":4}
+  write_numerator_4_shift:u64 = const() {"value":32}
+  write_numerator_4_shifted:u64 = int.shr.checked(publish_numerator,write_numerator_4_shift)
+  write_numerator_4_byte:u8 = int.cast(write_numerator_4_shifted) {"mode":"wrap"}
+  _ = buffer.store(publish_root,write_numerator_4_offset,write_numerator_4_byte)
+  write_numerator_5_offset:usize = const() {"value":5}
+  write_numerator_5_shift:u64 = const() {"value":40}
+  write_numerator_5_shifted:u64 = int.shr.checked(publish_numerator,write_numerator_5_shift)
+  write_numerator_5_byte:u8 = int.cast(write_numerator_5_shifted) {"mode":"wrap"}
+  _ = buffer.store(publish_root,write_numerator_5_offset,write_numerator_5_byte)
+  write_numerator_6_offset:usize = const() {"value":6}
+  write_numerator_6_shift:u64 = const() {"value":48}
+  write_numerator_6_shifted:u64 = int.shr.checked(publish_numerator,write_numerator_6_shift)
+  write_numerator_6_byte:u8 = int.cast(write_numerator_6_shifted) {"mode":"wrap"}
+  _ = buffer.store(publish_root,write_numerator_6_offset,write_numerator_6_byte)
+  write_numerator_7_offset:usize = const() {"value":7}
+  write_numerator_7_shift:u64 = const() {"value":56}
+  write_numerator_7_shifted:u64 = int.shr.checked(publish_numerator,write_numerator_7_shift)
+  write_numerator_7_byte:u8 = int.cast(write_numerator_7_shifted) {"mode":"wrap"}
+  _ = buffer.store(publish_root,write_numerator_7_offset,write_numerator_7_byte)
+  write_denominator_0_offset:usize = const() {"value":8}
+  write_denominator_0_shift:u64 = const() {"value":0}
+  write_denominator_0_shifted:u64 = int.shr.checked(publish_denominator,write_denominator_0_shift)
+  write_denominator_0_byte:u8 = int.cast(write_denominator_0_shifted) {"mode":"wrap"}
+  _ = buffer.store(publish_root,write_denominator_0_offset,write_denominator_0_byte)
+  write_denominator_1_offset:usize = const() {"value":9}
+  write_denominator_1_shift:u64 = const() {"value":8}
+  write_denominator_1_shifted:u64 = int.shr.checked(publish_denominator,write_denominator_1_shift)
+  write_denominator_1_byte:u8 = int.cast(write_denominator_1_shifted) {"mode":"wrap"}
+  _ = buffer.store(publish_root,write_denominator_1_offset,write_denominator_1_byte)
+  write_denominator_2_offset:usize = const() {"value":10}
+  write_denominator_2_shift:u64 = const() {"value":16}
+  write_denominator_2_shifted:u64 = int.shr.checked(publish_denominator,write_denominator_2_shift)
+  write_denominator_2_byte:u8 = int.cast(write_denominator_2_shifted) {"mode":"wrap"}
+  _ = buffer.store(publish_root,write_denominator_2_offset,write_denominator_2_byte)
+  write_denominator_3_offset:usize = const() {"value":11}
+  write_denominator_3_shift:u64 = const() {"value":24}
+  write_denominator_3_shifted:u64 = int.shr.checked(publish_denominator,write_denominator_3_shift)
+  write_denominator_3_byte:u8 = int.cast(write_denominator_3_shifted) {"mode":"wrap"}
+  _ = buffer.store(publish_root,write_denominator_3_offset,write_denominator_3_byte)
+  write_denominator_4_offset:usize = const() {"value":12}
+  write_denominator_4_shift:u64 = const() {"value":32}
+  write_denominator_4_shifted:u64 = int.shr.checked(publish_denominator,write_denominator_4_shift)
+  write_denominator_4_byte:u8 = int.cast(write_denominator_4_shifted) {"mode":"wrap"}
+  _ = buffer.store(publish_root,write_denominator_4_offset,write_denominator_4_byte)
+  write_denominator_5_offset:usize = const() {"value":13}
+  write_denominator_5_shift:u64 = const() {"value":40}
+  write_denominator_5_shifted:u64 = int.shr.checked(publish_denominator,write_denominator_5_shift)
+  write_denominator_5_byte:u8 = int.cast(write_denominator_5_shifted) {"mode":"wrap"}
+  _ = buffer.store(publish_root,write_denominator_5_offset,write_denominator_5_byte)
+  write_denominator_6_offset:usize = const() {"value":14}
+  write_denominator_6_shift:u64 = const() {"value":48}
+  write_denominator_6_shifted:u64 = int.shr.checked(publish_denominator,write_denominator_6_shift)
+  write_denominator_6_byte:u8 = int.cast(write_denominator_6_shifted) {"mode":"wrap"}
+  _ = buffer.store(publish_root,write_denominator_6_offset,write_denominator_6_byte)
+  write_denominator_7_offset:usize = const() {"value":15}
+  write_denominator_7_shift:u64 = const() {"value":56}
+  write_denominator_7_shifted:u64 = int.shr.checked(publish_denominator,write_denominator_7_shift)
+  write_denominator_7_byte:u8 = int.cast(write_denominator_7_shifted) {"mode":"wrap"}
+  _ = buffer.store(publish_root,write_denominator_7_offset,write_denominator_7_byte)
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  bad_shape:u64 = const() {"value":18446744073709551360}
+  ret(bad_shape)
+end
+fn rational64_div_u64_v1(value:u64,divisor:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,divisor:u64)
+  bit_count:u64 = const() {"value":64}
+  initial_quotient:u64 = const() {"value":0}
+  initial_remainder:u64 = const() {"value":0}
+  jump loop(value,bit_count,initial_quotient,initial_remainder,divisor)
+block loop(loop_value:u64,loop_index:u64,loop_quotient:u64,loop_remainder:u64,loop_divisor:u64)
+  zero:u64 = const() {"value":0}
+  more:bool = compare.gt(loop_index,zero)
+  branch more next_bit(loop_value,loop_index,loop_quotient,loop_remainder,loop_divisor) done(loop_quotient)
+block next_bit(bit_value:u64,bit_index:u64,bit_quotient:u64,bit_remainder:u64,bit_divisor:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  next_index:u64 = int.sub.wrap(bit_index,one)
+  shifted_value:u64 = int.shr.checked(bit_value,next_index)
+  digit:u64 = bit.and(shifted_value,one)
+  doubled_remainder:u64 = int.mul.wrap(bit_remainder,two)
+  remainder_candidate:u64 = int.add.wrap(doubled_remainder,digit)
+  doubled_quotient:u64 = int.mul.wrap(bit_quotient,two)
+  takes_one:bool = compare.ge(remainder_candidate,bit_divisor)
+  branch takes_one subtract(bit_value,next_index,doubled_quotient,remainder_candidate,bit_divisor) keep(bit_value,next_index,doubled_quotient,remainder_candidate,bit_divisor)
+block subtract(subtract_value:u64,subtract_index:u64,subtract_quotient:u64,subtract_remainder:u64,subtract_divisor:u64)
+  subtract_one:u64 = const() {"value":1}
+  advanced_quotient:u64 = int.add.wrap(subtract_quotient,subtract_one)
+  reduced_remainder:u64 = int.sub.wrap(subtract_remainder,subtract_divisor)
+  jump loop(subtract_value,subtract_index,advanced_quotient,reduced_remainder,subtract_divisor)
+block keep(keep_value:u64,keep_index:u64,keep_quotient:u64,keep_remainder:u64,keep_divisor:u64)
+  jump loop(keep_value,keep_index,keep_quotient,keep_remainder,keep_divisor)
+block done(done_quotient:u64)
+  ret(done_quotient)
+end

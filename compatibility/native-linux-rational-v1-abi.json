@@ -1,0 +1,168 @@
+{
+  "HIA_BAD_SHAPE": 18446744073709551360,
+  "arguments": [
+    "root:mutbuf",
+    "n:u64",
+    "d:u64",
+    "max_n:u64",
+    "max_d:u64"
+  ],
+  "arithmetic": "Every original unsigned-long expression retains u64 wrap semantics, including 2u*t. Quotient uses the unchanged positive-divisor 64-round helper; remainder is n-q*d with q*d<=n. The full input domain is not replaced by an ideal nearest-fraction optimizer.",
+  "borrowed_divider": {
+    "change": "Only the function declaration name changes; the complete remaining bytes are identical.",
+    "copied_function": "rational64_div_u64_v1",
+    "copied_function_bytes": 1957,
+    "copied_function_sha256": "40821fb4a6e0028e2052fc08b65f4b704393e3399eb7bb5b62f4707bcbf3582b",
+    "original_function": "lcm_div_u64_v1",
+    "original_function_bytes": 1950,
+    "original_function_sha256": "e13907012f03b3ed55ab1f82ed14df1f8c5f5c338f270dfefa90f84cdd8dac67",
+    "source": {
+      "bytes": 12355,
+      "commit": "36cf255956864e94c83a86ab95d6e43805e4794a",
+      "git_blob": "c7bc47060b5ddad3755ed037ff5b5e29271c920d",
+      "path": "src/linux_lcm_v1.hepta",
+      "repository": "TrillionniumFoundation/HeptaKernel",
+      "sha256": "46b1e6791a81e85a30b2735881e161ee9f37ff04c036c20a81b011949c940995"
+    }
+  },
+  "buffer_arguments": 1,
+  "compiler_calls": 0,
+  "default_runtime_adopted": false,
+  "executed_bounds": {
+    "conservative_total_block_bound": 27801,
+    "conservative_total_instruction_bound": 160798,
+    "division_rounds_per_call": 64,
+    "euclidean_updates": 128,
+    "formula": "129 complete entry-CFG instruction/block counts plus 130 complete positive-divisor helper executions; intentionally conservative.",
+    "maximum_call_depth": 2,
+    "maximum_divider_calls": 130,
+    "private_divider_block_bound": 195,
+    "private_divider_instruction_bound": 1096,
+    "termination_argument": "Without early exit d becomes n%d. Every two Euclidean updates reduce nonzero d by more than half, so a u64 d reaches zero within 128 updates."
+  },
+  "exports": {
+    "native_linux_rational_best_approximation64_v1": {
+      "effects": 12,
+      "parameters": [
+        7,
+        1,
+        1,
+        1,
+        1
+      ]
+    }
+  },
+  "external_imports": 0,
+  "full_linux_acceptance": "HOLD",
+  "guest_calls": 0,
+  "memory_contract_checks": {
+    "borrowed_divider_name_only_copy": true,
+    "invalid_shape_returns_without_target_access": true,
+    "positive_divisor_call_sites": [
+      "step",
+      "denominator_limit",
+      "numerator_divide"
+    ],
+    "shape_admission_dominates_stores": true,
+    "target_buffer_loads": 0,
+    "target_buffer_store_instructions": 16,
+    "target_store_offsets": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "view_length_operations": 1
+  },
+  "native_calls": 0,
+  "original_numeric_boundaries": {
+    "given_denominator_zero": [
+      1,
+      0
+    ],
+    "positive_given_denominator_and_zero_max_denominator": "(max_numerator,1)",
+    "wrap_witness_inputs": [
+      1,
+      18446744073709551615,
+      1,
+      9223372036854775808
+    ],
+    "wrap_witness_result": [
+      0,
+      1
+    ],
+    "zero_numerator_positive_denominator_and_positive_max_denominator": [
+      0,
+      1
+    ]
+  },
+  "output": {
+    "fields": [
+      {
+        "bytes": 8,
+        "encoding": "u64le",
+        "name": "numerator",
+        "offset": 0
+      },
+      {
+        "bytes": 8,
+        "encoding": "u64le",
+        "name": "denominator",
+        "offset": 8
+      }
+    ],
+    "prefix_bytes": 16,
+    "suffix_unchanged": true
+  },
+  "private_divider_prefix_invariant": "After k processed bits, prefix=q*divisor+r, 0<=r<divisor and r<2^k. Before each of 64 shifts k<64, so 2*r+digit fits u64 even for full-width divisors.",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification_stage": "source_only",
+  "qualification_variants": [
+    "omit-first-semiconvergent",
+    "tie-ge",
+    "ignore-denominator-cap"
+  ],
+  "reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-rational-v1-linux-source-lock.json",
+    "paths": [
+      "lib/math/rational.c",
+      "include/linux/rational.h"
+    ],
+    "repository": "gregkh/linux"
+  },
+  "register_words": 6,
+  "result": "u64 status; zero on a valid view and HIA_BAD_SHAPE on a rejected view",
+  "scalar_input_domain": "All four complete u64 words, including zeros and UINT64_MAX; no high-word projection.",
+  "schema": "heptakernel.native-linux-rational-abi.v1",
+  "scope": "Ordinary LP64 numeric result-pair ABI on an owned contiguous byte view. Arbitrary original output-pointer aliasing, native 32-bit unsigned-long behavior, kernel callers, device integration and complete Linux acceptance are not qualified by this source increment.",
+  "selected_unsigned_long_bits": 64,
+  "source": "src/linux_rational_v1.hepta",
+  "source_counts": {
+    "blocks": 25,
+    "functions": 2,
+    "instructions": 165
+  },
+  "source_sha256": "50469c3efe850d1ccdd343609040f68bfff09dba91f940e5a9d83e4bfeb4bfa6",
+  "success_status": 0,
+  "view_shape": {
+    "alignment": 1,
+    "invalid_view_root_unchanged": true,
+    "length_type": "usize",
+    "maximum_length": 9223372036854775807,
+    "minimum_length": 16,
+    "reject_before_target_access": true
+  }
+}
