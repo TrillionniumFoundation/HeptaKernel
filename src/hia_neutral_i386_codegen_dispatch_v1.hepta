@@ -1,0 +1,130 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_hia_neutral_i386_codegen_dispatch_v1)
+import native_hia_neutral_i386_chain_object_compact_v1(u64,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_hia_neutral_i386_branch_object_direct_v1(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_hia_neutral_i386_loop_object_v1(u64,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_hia_neutral_i386_scalar_object_v1(u64,u64,mutbuf) -> (u64) effects(write,trap)
+import native_hia_neutral_i386_binary_object_v1(u64,mutbuf) -> (u64) effects(write,trap)
+import native_hia_neutral_i386_call_object_v1(u64,mutbuf) -> (u64) effects(write,trap)
+import native_hia_neutral_i386_dataref_object_v1(mutbuf) -> (u64) effects(write,trap)
+import native_hia_neutral_rodata_elf32_object_v1(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_hia_neutral_i386_codegen_dispatch_v1(kind:u64,input:readbuf,out:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(kind:u64,input:readbuf,out:mutbuf)
+  z:u64 = const() {"value":0}
+  c0:bool = compare.eq(kind,z)
+  branch c0 chain(input,out) choose1(kind,input,out)
+block choose1(k1:u64,i1:readbuf,o1:mutbuf)
+  n1:u64 = const() {"value":1}
+  c1:bool = compare.eq(k1,n1)
+  branch c1 branch_codegen(i1,o1) choose2(k1,i1,o1)
+block choose2(k2:u64,i2:readbuf,o2:mutbuf)
+  n2:u64 = const() {"value":2}
+  c2:bool = compare.eq(k2,n2)
+  branch c2 loop_codegen(i2,o2) choose3(k2,i2,o2)
+block choose3(k3:u64,i3:readbuf,o3:mutbuf)
+  n3:u64 = const() {"value":3}
+  c3:bool = compare.eq(k3,n3)
+  branch c3 scalar_shape(i3,o3) choose4(k3,i3,o3)
+block choose4(k4:u64,i4:readbuf,o4:mutbuf)
+  n4:u64 = const() {"value":4}
+  c4:bool = compare.eq(k4,n4)
+  branch c4 binary_shape(i4,o4) choose5(k4,i4,o4)
+block choose5(k5:u64,i5:readbuf,o5:mutbuf)
+  n5:u64 = const() {"value":5}
+  c5:bool = compare.eq(k5,n5)
+  branch c5 call_shape(i5,o5) choose6(k5,i5,o5)
+block choose6(k6:u64,i6:readbuf,o6:mutbuf)
+  n6:u64 = const() {"value":6}
+  c6:bool = compare.eq(k6,n6)
+  branch c6 dataref_shape(i6,o6) choose7(k6,i6,o6)
+block choose7(k7:u64,i7:readbuf,o7:mutbuf)
+  n7:u64 = const() {"value":7}
+  c7:bool = compare.eq(k7,n7)
+  branch c7 data_codegen(i7,o7) bad()
+block chain(ci:readbuf,co:mutbuf)
+  clen0:usize = buffer.len(ci)
+  clen:u64 = int.cast(clen0) {"mode":"wrap"}
+  cfive:u64 = const() {"value":5}
+  count:u64 = int.div.checked(clen,cfive)
+  result:u64 = call(count,ci,co) {"function":"native_hia_neutral_i386_chain_object_compact_v1"}
+  ret(result)
+block branch_codegen(bi:readbuf,bo:mutbuf)
+  br:u64 = call(bi,bo) {"function":"native_hia_neutral_i386_branch_object_direct_v1"}
+  ret(br)
+block loop_codegen(li:readbuf,lo:mutbuf)
+  llen0:usize = buffer.len(li)
+  llen:u64 = int.cast(llen0) {"mode":"wrap"}
+  lfive:u64 = const() {"value":5}
+  lc:u64 = int.div.checked(llen,lfive)
+  lr:u64 = call(lc,li,lo) {"function":"native_hia_neutral_i386_loop_object_v1"}
+  ret(lr)
+block scalar_shape(si:readbuf,so:mutbuf)
+  slen:usize = buffer.len(si)
+  sfive:usize = const() {"value":5}
+  sok:bool = compare.eq(slen,sfive)
+  branch sok scalar(si,so) bad()
+block scalar(vi:readbuf,vo:mutbuf)
+  v0:usize = const() {"value":0}
+  v1:u64 = const() {"value":1}
+  vt:u8 = buffer.load(vi,v0)
+  vm:u64 = int.cast(vt) {"mode":"wrap"}
+  vv:u64 = call(vi,v1) {"function":"read4"}
+  vr:u64 = call(vm,vv,vo) {"function":"native_hia_neutral_i386_scalar_object_v1"}
+  ret(vr)
+block binary_shape(ni:readbuf,no:mutbuf)
+  len1:usize = buffer.len(ni)
+  none:usize = const() {"value":1}
+  ok1:bool = compare.eq(len1,none)
+  branch ok1 binary(ni,no) bad()
+block binary(ui:readbuf,uo:mutbuf)
+  u0:usize = const() {"value":0}
+  btag:u8 = buffer.load(ui,u0)
+  bmode:u64 = int.cast(btag) {"mode":"wrap"}
+  ur:u64 = call(bmode,uo) {"function":"native_hia_neutral_i386_binary_object_v1"}
+  ret(ur)
+block call_shape(ti:readbuf,to:mutbuf)
+  tlen:usize = buffer.len(ti)
+  tfour:usize = const() {"value":4}
+  tok:bool = compare.eq(tlen,tfour)
+  branch tok call_codegen(ti,to) bad()
+block call_codegen(ai:readbuf,ao:mutbuf)
+  a0:u64 = const() {"value":0}
+  av:u64 = call(ai,a0) {"function":"read4"}
+  ar:u64 = call(av,ao) {"function":"native_hia_neutral_i386_call_object_v1"}
+  ret(ar)
+block dataref_shape(ri:readbuf,ro:mutbuf)
+  rlen:usize = buffer.len(ri)
+  r0:usize = const() {"value":0}
+  rok:bool = compare.eq(rlen,r0)
+  branch rok dataref_codegen(ro) bad()
+block dataref_codegen(dro:mutbuf)
+  drr:u64 = call(dro) {"function":"native_hia_neutral_i386_dataref_object_v1"}
+  ret(drr)
+block data_codegen(di:readbuf,do:mutbuf)
+  dr:u64 = call(di,do) {"function":"native_hia_neutral_rodata_elf32_object_v1"}
+  ret(dr)
+block bad()
+  err:u64 = const() {"value":9223372036854775808}
+  ret(err)
+end
+fn read4(input:readbuf,at:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,at:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(input,at,zero,zero)
+block loop(li:readbuf,la:u64,lj:u64,lv:u64)
+  one:u64 = const() {"value":1}
+  four:u64 = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  pos:u64 = int.add.wrap(la,lj)
+  idx:usize = int.cast(pos) {"mode":"wrap"}
+  byte:u8 = buffer.load(li,idx)
+  wide:u64 = int.cast(byte) {"mode":"wrap"}
+  sh:u64 = int.mul.wrap(lj,eight)
+  raw:u64 = int.shl.checked(wide,sh)
+  val:u64 = bit.or(lv,raw)
+  next:u64 = int.add.wrap(lj,one)
+  more:bool = compare.lt(next,four)
+  branch more loop(li,la,next,val) done(val)
+block done(v:u64)
+  ret(v)
+end

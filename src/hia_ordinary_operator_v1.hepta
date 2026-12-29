@@ -1,0 +1,125 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_hia_ordinary_u8_arithmetic_v1,native_hia_ordinary_u8_compare_v1,native_hia_ordinary_u8_shiftdiv_v1,native_hia_ordinary_i64_wrap_compare_v1,native_hia_ordinary_i64_div_v1,native_hia_ordinary_u64_shift_v1)
+fn native_hia_ordinary_u8_arithmetic_v1(a:u64,b:u64) -> (u64) effects(trap) entry(start)
+block start(a:u64,b:u64)
+  a8:u8 = int.cast(a) {"mode":"wrap"}
+  b8:u8 = int.cast(b) {"mode":"wrap"}
+  add8:u8 = int.add.wrap(a8,b8)
+  sub8:u8 = int.sub.wrap(a8,b8)
+  mul8:u8 = int.mul.wrap(a8,b8)
+  and8:u8 = bit.and(a8,b8)
+  or8:u8 = bit.or(a8,b8)
+  xor8:u8 = bit.xor(a8,b8)
+  c8:u64 = const() {"value":8}
+  c16:u64 = const() {"value":16}
+  c24:u64 = const() {"value":24}
+  c32:u64 = const() {"value":32}
+  c40:u64 = const() {"value":40}
+  r0:u64 = int.cast(add8) {"mode":"wrap"}
+  r1:u64 = int.cast(sub8) {"mode":"wrap"}
+  r2:u64 = int.cast(mul8) {"mode":"wrap"}
+  r3:u64 = int.cast(and8) {"mode":"wrap"}
+  r4:u64 = int.cast(or8) {"mode":"wrap"}
+  r5:u64 = int.cast(xor8) {"mode":"wrap"}
+  p1:u64 = int.shl.checked(r1,c8)
+  p2:u64 = int.shl.checked(r2,c16)
+  p3:u64 = int.shl.checked(r3,c24)
+  p4:u64 = int.shl.checked(r4,c32)
+  p5:u64 = int.shl.checked(r5,c40)
+  q1:u64 = bit.or(r0,p1)
+  q2:u64 = bit.or(p2,p3)
+  q3:u64 = bit.or(p4,p5)
+  q4:u64 = bit.or(q1,q2)
+  result:u64 = bit.or(q4,q3)
+  ret(result)
+end
+fn native_hia_ordinary_u8_compare_v1(a:u64,b:u64) -> (u64) effects(trap) entry(start)
+block start(a:u64,b:u64)
+  u0:u64 = const() {"value":0}
+  u1:u64 = const() {"value":1}
+  u2:u64 = const() {"value":2}
+  u4:u64 = const() {"value":4}
+  u8c:u64 = const() {"value":8}
+  u16:u64 = const() {"value":16}
+  u32:u64 = const() {"value":32}
+  ua:u8 = int.cast(a) {"mode":"wrap"}
+  ub:u8 = int.cast(b) {"mode":"wrap"}
+  cmp_eq:bool = compare.eq(ua,ub)
+  cmp_ne:bool = compare.ne(ua,ub)
+  cmp_lt:bool = compare.lt(ua,ub)
+  cmp_le:bool = compare.le(ua,ub)
+  cmp_gt:bool = compare.gt(ua,ub)
+  cmp_ge:bool = compare.ge(ua,ub)
+  ue:u64 = select(cmp_eq,u1,u0)
+  un:u64 = select(cmp_ne,u2,u0)
+  ul:u64 = select(cmp_lt,u4,u0)
+  ule:u64 = select(cmp_le,u8c,u0)
+  ug:u64 = select(cmp_gt,u16,u0)
+  uge:u64 = select(cmp_ge,u32,u0)
+  u_e1:u64 = bit.or(ue,un)
+  u_e2:u64 = bit.or(ul,ule)
+  u_e3:u64 = bit.or(ug,uge)
+  u_e4:u64 = bit.or(u_e1,u_e2)
+  u_res:u64 = bit.or(u_e4,u_e3)
+  ret(u_res)
+end
+fn native_hia_ordinary_u8_shiftdiv_v1(a:u64,b:u64) -> (u64) effects(trap) entry(start)
+block start(a:u64,b:u64)
+  v0:u64 = const() {"value":0}
+  v7:u8 = const() {"value":7}
+  v255:u64 = const() {"value":255}
+  v16:u64 = const() {"value":16}
+  v8c:u64 = const() {"value":8}
+  v_a:u8 = int.cast(a) {"mode":"wrap"}
+  v_b:u8 = int.cast(b) {"mode":"wrap"}
+  v_count:u8 = bit.and(v_b,v7)
+  v_left:u8 = int.shl.checked(v_a,v_count)
+  v_right:u8 = int.shr.checked(v_a,v_count)
+  v_l:u64 = int.cast(v_left) {"mode":"wrap"}
+  v_r:u64 = int.cast(v_right) {"mode":"wrap"}
+  v_r8:u64 = int.shl.checked(v_r,v8c)
+  v_pair:u64 = bit.or(v_l,v_r8)
+  v_bzero:u8 = const() {"value":0}
+  v_empty:bool = compare.eq(v_b,v_bzero)
+  branch v_empty empty(v_pair) quotient(v_a,v_b,v_pair)
+block empty(ep:u64)
+  e_ff:u64 = const() {"value":16711680}
+  e_res:u64 = bit.or(ep,e_ff)
+  ret(e_res)
+block quotient(qa:u8,qb:u8,qp:u64)
+  q16:u64 = const() {"value":16}
+  qres:u8 = int.div.checked(qa,qb)
+  q64:u64 = int.cast(qres) {"mode":"wrap"}
+  qshift:u64 = int.shl.checked(q64,q16)
+  qout:u64 = bit.or(qp,qshift)
+  ret(qout)
+end
+fn native_hia_ordinary_i64_wrap_compare_v1(a:i64,b:i64) -> (u64) effects(trap) entry(start)
+block start(a:i64,b:i64)
+  s0:u64 = const() {"value":0}
+  s1:u64 = const() {"value":1}
+  s63:u64 = const() {"value":63}
+  ssum:i64 = int.add.wrap(a,b)
+  ssub:i64 = int.sub.wrap(a,b)
+  smul:i64 = int.mul.wrap(a,b)
+  su:u64 = int.cast(ssum) {"mode":"wrap"}
+  sv:u64 = int.cast(ssub) {"mode":"wrap"}
+  sw:u64 = int.cast(smul) {"mode":"wrap"}
+  s_lt:bool = compare.lt(a,b)
+  s_c:u64 = select(s_lt,s1,s0)
+  s_shift:u64 = int.shl.checked(s_c,s63)
+  s_mix:u64 = bit.xor(su,sv)
+  s_mix2:u64 = bit.xor(s_mix,sw)
+  s_result:u64 = bit.xor(s_mix2,s_shift)
+  ret(s_result)
+end
+fn native_hia_ordinary_i64_div_v1(a:i64,b:i64) -> (i64) effects(trap) entry(start)
+block start(a:i64,b:i64)
+  q:i64 = int.div.checked(a,b)
+  ret(q)
+end
+fn native_hia_ordinary_u64_shift_v1(a:u64,b:u64) -> (u64) effects(trap) entry(start)
+block start(a:u64,b:u64)
+  result:u64 = int.shl.checked(a,b)
+  ret(result)
+end

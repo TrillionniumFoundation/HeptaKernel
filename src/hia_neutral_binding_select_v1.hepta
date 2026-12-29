@@ -1,0 +1,61 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_hia_neutral_binding_select_v1)
+fn native_hia_neutral_binding_select_v1(rows:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(rows:readbuf)
+  sz:usize = buffer.len(rows)
+  max:usize = const() {"value":17}
+  z:usize = const() {"value":0}
+  nz:bool = compare.eq(sz,z)
+  fit:bool = compare.lt(sz,max)
+  branch nz empty() nonempty(rows,sz,fit)
+block nonempty(ni:readbuf,ns:usize,nf:bool)
+  n:u64 = int.cast(ns) {"mode":"wrap"}
+  nz64:u64 = const() {"value":0}
+  absent:u64 = const() {"value":16}
+  branch nf loop(ni,n,nz64,absent,absent,nz64) invalid()
+block loop(li:readbuf,ln:u64,lj:u64,lg:u64,lw:u64,ld:u64)
+  lindex:usize = int.cast(lj) {"mode":"wrap"}
+  v:u8 = buffer.load(li,lindex)
+  global:u8 = const() {"value":1}
+  weak:u8 = const() {"value":2}
+  ig:bool = compare.eq(v,global)
+  iw:bool = compare.eq(v,weak)
+  branch ig addglobal(li,ln,lj,lg,lw,ld) notglobal(li,ln,lj,lg,lw,ld,iw)
+block notglobal(wi:readbuf,wn:u64,wj:u64,wg:u64,ww:u64,wd:u64,isweak:bool)
+  branch isweak addweak(wi,wn,wj,wg,ww,wd) invalid()
+block addglobal(gi:readbuf,gn:u64,gj:u64,gg:u64,gw:u64,gd:u64)
+  ga:u64 = const() {"value":16}
+  ge:bool = compare.eq(gg,ga)
+  gone:u64 = const() {"value":1}
+  branch ge advance(gi,gn,gj,gj,gw,gd) advance(gi,gn,gj,gg,gw,gone)
+block addweak(ai:readbuf,an:u64,aj:u64,ag:u64,aw:u64,ad:u64)
+  aa:u64 = const() {"value":16}
+  ae:bool = compare.eq(aw,aa)
+  branch ae advance(ai,an,aj,ag,aj,ad) advance(ai,an,aj,ag,aw,ad)
+block advance(xi:readbuf,xn:u64,xj:u64,xg:u64,xw:u64,xd:u64)
+  xone:u64 = const() {"value":1}
+  xnext:u64 = int.add.wrap(xj,xone)
+  more:bool = compare.lt(xnext,xn)
+  branch more loop(xi,xn,xnext,xg,xw,xd) finish(xg,xw,xd)
+block finish(fg:u64,fw:u64,fd:u64)
+  one:u64 = const() {"value":1}
+  dup:bool = compare.eq(fd,one)
+  branch dup duplicate() select(fg,fw)
+block select(sg:u64,sw:u64)
+  sa:u64 = const() {"value":16}
+  no:bool = compare.eq(sg,sa)
+  branch no resultweak(sw) resultglobal(sg)
+block resultweak(rw:u64)
+  ret(rw)
+block resultglobal(rg:u64)
+  ret(rg)
+block invalid()
+  e1:u64 = const() {"value":9223372036854775809}
+  ret(e1)
+block duplicate()
+  e2:u64 = const() {"value":9223372036854775810}
+  ret(e2)
+block empty()
+  e3:u64 = const() {"value":9223372036854775811}
+  ret(e3)
+end

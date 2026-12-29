@@ -1,0 +1,102 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_hia_neutral_i386_layout_validate_v1)
+fn native_hia_neutral_i386_layout_validate_v1(layout:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(layout:readbuf)
+  len:usize = buffer.len(layout)
+  need:usize = const() {"value":12}
+  ok:bool = compare.eq(len,need)
+  branch ok validate(layout) bad()
+block validate(v:readbuf)
+  result:u64 = call(v) {"function":"validate_layout"}
+  ret(result)
+block bad()
+  err:u64 = const() {"value":9223372036854775808}
+  ret(err)
+end
+fn read4(input:readbuf,at:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,at:u64)
+  z:u64 = const() {"value":0}
+  jump loop(input,at,z,z)
+block loop(li:readbuf,la:u64,lj:u64,lv:u64)
+  one:u64 = const() {"value":1}
+  four:u64 = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  pos:u64 = int.add.wrap(la,lj)
+  idx:usize = int.cast(pos) {"mode":"wrap"}
+  b:u8 = buffer.load(li,idx)
+  wide:u64 = int.cast(b) {"mode":"wrap"}
+  sh:u64 = int.mul.wrap(lj,eight)
+  w:u64 = int.shl.checked(wide,sh)
+  val:u64 = bit.or(lv,w)
+  nxt:u64 = int.add.wrap(lj,one)
+  more:bool = compare.lt(nxt,four)
+  branch more loop(li,la,nxt,val) done(val)
+block done(v:u64)
+  ret(v)
+end
+fn validate_layout(input:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf)
+  zero:u64 = const() {"value":0}
+  four:u64 = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  c:u64 = call(input,zero) {"function":"read4"}
+  h:u64 = call(input,four) {"function":"read4"}
+  d:u64 = call(input,eight) {"function":"read4"}
+  low:u64 = const() {"value":192}
+  max:u64 = const() {"value":1025}
+  mask:u64 = const() {"value":15}
+  c21:u64 = const() {"value":21}
+  h85:u64 = const() {"value":85}
+  d26:u64 = const() {"value":26}
+  ce:u64 = int.add.wrap(c,c21)
+  he:u64 = int.add.wrap(h,h85)
+  de:u64 = int.add.wrap(d,d26)
+  cl:bool = compare.lt(c,low)
+  hl:bool = compare.lt(h,low)
+  dl:bool = compare.lt(d,low)
+  x1:bool = bool.or(cl,hl)
+  lowbad:bool = bool.or(x1,dl)
+  cf:bool = compare.lt(ce,max)
+  hf:bool = compare.lt(he,max)
+  df:bool = compare.lt(de,max)
+  x2:bool = bool.and(cf,hf)
+  fits:bool = bool.and(x2,df)
+  ca:u64 = bit.and(c,mask)
+  ha:u64 = bit.and(h,mask)
+  da:u64 = bit.and(d,mask)
+  aa:u64 = bit.or(ca,ha)
+  all:u64 = bit.or(aa,da)
+  aligned:bool = compare.eq(all,zero)
+  good:bool = bool.and(fits,aligned)
+  branch lowbad bad() check(c,h,d,ce,he,de,good)
+block check(cc:u64,ch:u64,cd:u64,cce:u64,che:u64,cde:u64,cgood:bool)
+  branch cgood disjoint(cc,ch,cd,cce,che,cde) bad()
+block disjoint(dc:u64,dh:u64,dd:u64,dce:u64,dhe:u64,dde:u64)
+  one:u64 = const() {"value":1}
+  cplus:u64 = int.add.wrap(dc,one)
+  hplus:u64 = int.add.wrap(dh,one)
+  dplus:u64 = int.add.wrap(dd,one)
+  ch1:bool = compare.lt(dce,hplus)
+  ch2:bool = compare.lt(dhe,cplus)
+  okch:bool = bool.or(ch1,ch2)
+  cd1:bool = compare.lt(dce,dplus)
+  cd2:bool = compare.lt(dde,cplus)
+  okcd:bool = bool.or(cd1,cd2)
+  hd1:bool = compare.lt(dhe,dplus)
+  hd2:bool = compare.lt(dde,hplus)
+  okhd:bool = bool.or(hd1,hd2)
+  first:bool = bool.and(okch,okcd)
+  valid:bool = bool.and(first,okhd)
+  branch valid pack(dc,dh,dd) bad()
+block pack(pc:u64,ph:u64,pd:u64)
+  s16:u64 = const() {"value":16}
+  s32:u64 = const() {"value":32}
+  hshift:u64 = int.shl.checked(ph,s16)
+  dshift:u64 = int.shl.checked(pd,s32)
+  onepart:u64 = bit.or(pc,hshift)
+  result:u64 = bit.or(onepart,dshift)
+  ret(result)
+block bad()
+  error:u64 = const() {"value":9223372036854775808}
+  ret(error)
+end

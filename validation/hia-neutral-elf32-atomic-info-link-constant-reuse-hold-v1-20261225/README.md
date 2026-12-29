@@ -1,0 +1,3 @@
+# Independent neutral atomic INFO_LINK constant reuse: HOLD
+
+This exact candidate reuses 19 same-block identical typed constants only. It was independently compiled twice to identical host-native objects and the unchanged qualified decoder evaluated the linked host object. The original conservative stack estimate was 17176 bytes; this candidate gives 16984, still 600 bytes above the unchanged 16384 limit. No candidate execution or new semantic qualification was attempted. The rejected candidate is preserved as a text-only experiment, not an active provider. The previously qualified independent three-stage readonly metadata sequence remains separate. No input target object link/execution, actual Linux kernel functionality or production claim.
