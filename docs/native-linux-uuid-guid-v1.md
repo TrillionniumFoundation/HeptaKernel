@@ -1,11 +1,9 @@
 # Deterministic UUID/GUID parsing in ordinary owned buffers
 
 This component implements the pinned Linux uuid_is_valid, uuid_parse and
-guid_parse semantics for a declared bounded caller profile. Its current
-qualification stage is **SOURCE_ONLY**. The source author and typed
-control-flow checks do not compile or execute HIA machine code. Machine
-stack measurement, original C differential calls, protected-memory calls
-and public saved-native replay remain separate qualification work.
+guid_parse semantics for a declared bounded caller profile. All three exports have now passed ordinary native differential
+qualification and two complete saved-result replays. Source interpretation,
+actual native calls and saved-only replay retain their separate evidence.
 
 The fixed Linux revision is
 gregkh/linux@7595a62d45ee1a2297eafa5f2ef5d0a45142d84d.
@@ -57,7 +55,7 @@ not counted as allocations or HIA calls on huge resident buffers.
 The three interpreted incorrect templates exhibited their declared wrong
 results: accepting a bad separator, omitting the GUID byte permutation,
 and altering output before returning a syntax error. Their results differ
-from the independent correct model. None was compiled or loaded.
+from the independent correct model. At that source stage, none was compiled or loaded.
 
 Actual process identities:
 
@@ -79,7 +77,7 @@ The public pure-source entry is:
 
 It refuses an existing output directory and prohibits target library,
 compiler, child-process and network execution during interpretation.
-Future native qualification must separately retain actual compiler/linker
+The later native qualification separately retains actual compiler/linker
 streams, loaded text, complete ordinary and protected-memory observations,
 the unchanged original C comparisons, meaningful compiled incorrect
 variants, and a saved-only reader under the existing 65,536-byte stack policy.
@@ -95,8 +93,7 @@ variants, and a saved-only reader under the existing 65,536-byte stack policy.
 All returns are unsigned 64 words. Parsing syntax failure is
 18446744073709551594 (-22 modulo 2^64); adapter shape refusal is
 18446744073709551360 (-256 modulo 2^64). The validator intentionally returns 0
-for both syntax failure and refused shape. A later reference wrapper must
-determine actual original algorithm entry from admission, rather than
+for both syntax failure and refused shape. The reference wrapper records actual original algorithm entry from admission, rather than
 deducing it from this overlapping return value.
 
 The captured input must have an actual, resident length from 36 through
@@ -186,8 +183,8 @@ The longest source call chain is public parse → common parse → public
 validate → private hexadecimal helper: **four active frames**. A successful
 validation loads 36 input bytes. A successful parse performs those 36 loads
 and then 32 conversion loads, for 68 input loads total. All input indices are
-at most 35. The successful parser performs16 stores, with every destination
-index in0..15. Shape refusal performs zero data loads and stores.
+at most 35. The successful parser performs 16 stores, with every destination
+index in 0..15. Shape refusal performs zero data loads and stores.
 
 The 16 source pair offsets and GUID destination offsets are encoded as four
 little-endian packed u64 constants. The author independently recomputes
@@ -200,8 +197,8 @@ The source checker counts executable statements as assignments plus stores
 plus terminators. It checks at most 16 statements per block, at most 16
 physical block-parameter words, complete typed branch/call signatures, and
 nonrecursive call depth. These source bounds are not a machine-code stack
-measurement. Future compilation must retain the existing 65,536-byte stack
-policy and reconstruct the actual linked path.
+measurement. Native compilation retains the existing 65,536-byte stack
+policy and reconstructs the actual linked path.
 
 ## Strict author and incorrect templates
 
@@ -271,5 +268,143 @@ originals and the donor. upstream-get-acquisition-r1.json retains actual
 GET requests/responses and the applicable-instruction read. Source author
 reports retain exact identities and actual structural-control outcomes.
 The completed source interpreter retains its actual results separately.
-Any future original-C/native campaign must retain its own actual results. A source-only result is not promoted to
-native qualification, guest execution or default-runtime adoption.
+The original-C/native campaign and both saved-result readers retain their
+own actual reports and process streams. This ordinary host qualification
+does not change guest execution or default-runtime adoption.
+
+
+## Actual ordinary native qualification
+
+The public Make correct build completed with two deterministic subject
+compiler invocations and one admission-gate compiler invocation. The native
+campaign reused this build and separately compiled three incorrect programs.
+The four builds therefore required eight subject and four gate compiler
+invocations. The original-C library was compiled once from nineteen actual,
+depfile-verified inputs: the wrapper, three complete original C files, three
+original headers and twelve explicit shims. The complete original ctype,
+hexdump and UUID C texts remain unchanged.
+
+| Actual native observation | Count |
+| --- | ---: |
+| Ordinary correct calls | 13,951 |
+| Alignment/geometry calls | 72 |
+| Calls reusing the same allocations | 9 |
+| Protected-page calls in isolated host children | 25 |
+| All correct implementation calls | 14,057 |
+| Compiled incorrect-control calls | 3 |
+| All HIA calls | 14,060 |
+| Original-C wrapper calls | 14,060 |
+| Immediately paired observation-getter calls | 14,060 |
+| Selected original API entries after shape admission | 13,909 |
+| HIA/wrapper/getter entries, summed | 42,180 |
+| Paired attempt/return records | 84,360 |
+| Separate between-call input-update records | 6 |
+| Independently owned allocations or mappings | 36,520 |
+| Bound source input files | 84 |
+| Bound native artifact files | 412 |
+
+The ordinary schedule contains 9,815 validator calls and 2,068 calls to each
+parser. Its classifications are 11,066 syntax failures, 113 refused input
+shapes, 22 refused output shapes, 1,579 parser successes and 1,171 validator
+successes. All eight validator input alignments and all sixty-four
+input/output alignment pairs for each parser are represented. Complete
+accessible allocations, guards and ignored suffixes are observed before
+and after calls.
+
+Each export's same-allocation sequence executes success, invalid syntax and
+recovery. Only input bytes are changed between calls; the actual previous
+output and guards persist. The six input updates and allocation addresses
+are separately recorded.
+
+All twenty-five protected children exited normally. Nine use admitted,
+fully resident owned views, including thirty-six input bytes ending at an
+inaccessible page boundary and sixteen output bytes. Sixteen separately
+labeled raw-ABI shape negatives require refusal while data pages are
+inaccessible. They do not claim huge resident allocations. Inaccessible
+guard bytes are not claimed observed. Accessible pages total 352,256 bytes
+before and the same amount after the protected calls. Admitted input pages
+are read-only. Parser output pages remain writable, including C error cases.
+
+The C parser initializes its aligned local output from the sixteen-byte
+caller prefix and unconditionally copies it back, including on an error.
+This exposes original-C error-path writes. The three compiled incorrect
+controls respectively accepted a slash as a hyphen, used UUID order for a
+GUID, and changed output byte zero before returning -EINVAL. Complete
+outputs detect the premature store even when return values agree.
+
+### Actual build and stack bounds
+
+The correct object has 6,022 text bytes and 992 metadata bytes; its ELF
+object is 7,872 bytes and its ordinary shared library is 18,384 bytes.
+Loaded text is compared with retained ELF bytes before and after the
+campaign and in protected children.
+
+| Export | Body path bytes | Entry-inclusive bytes | Policy requirement | Policy limit |
+| --- | ---: | ---: | ---: | ---: |
+| Validator | 2,440 | 2,448 | 11,440 | 65,536 |
+| UUID parser | 5,160 | 5,168 | 19,600 | 65,536 |
+| GUID parser | 5,160 | 5,168 | 19,600 | 65,536 |
+
+### Complete saved-result replays
+
+Both public Make replays read the actual native report and complete
+journals. Each rejected 154 malformed records, rechecked four builds and
+twelve export paths, bound four static decoder invocations to exact retained
+text and rejected four unapproved execution attempts. Each recorded 526
+input-file identities. Controls cover coherent output/counter changes,
+event omissions/order, allocation continuity, page protections, actual
+dependencies and source/build identities.
+
+Each reader made zero new HIA, original-C wrapper, getter, compiler or
+target-library calls. Its only child programs were four pinned static
+decoders; protected target children were not rerun. The getter's fixed-zero
+upper word is observed as such; it is not a kernel warning-request counter.
+
+| Actual process | Durable job | Complete terminal result |
+| --- | --- | --- |
+| Correct public Make build | 1a2c2b87a5b-49c7-182f5 | exit 0; stdout 659 bytes; stderr 0 |
+| Native public Make campaign | 1a2c2b9590c-49c7-18316 | exit 0; stdout 1,387 bytes; stderr 0 |
+| Root public Make replay | 1a2c2bbf40d-49c7-1836e | exit 0; stdout 1,484 bytes; stderr 0 |
+| Producer public Make replay | 1a2c2bd0e2d-49c7-1838e | exit 0; stdout 1,492 bytes; stderr 0 |
+
+Native report: 212,642 bytes, SHA-256
+`d4af2b0fe9c66aa06a03ebac053f7f87727a285230b632e1a8d81212ae246f09`.
+Root replay: 183,021 bytes, SHA-256
+`ea13771cbf247471370f7ff671cdfcb7961042597dc12af531015ccc88ad9b00`.
+Producer replay: 183,025 bytes, SHA-256
+`7298226c0b53e21b8fb0bd1824a58d17b29c236fd53d0deda4ea240c6524f128`.
+
+The main prose is outside the runtime source closure; the exact
+host-reference contract remains inside it. Historical working prose and
+source-publication prose remain retained unchanged.
+
+
+### Public native commands
+
+Run from the repository root with the existing qualified compiler paths
+and fresh output directories:
+
+```sh
+make -f tools/linux_uuid_guid_v1.mk build-native-linux-uuid-guid-v1 \
+  PYTHON=/usr/bin/python3.14 \
+  HIA_CORE_COMPILER=/qualified/core/native-compiler-rebuilt-2 \
+  HIA_DISJOINT_COMPILER_DIR=/qualified/disjoint \
+  UUID_GUID_BUILD_OUTPUT=/fresh/uuid-guid-build
+
+make -f tools/linux_uuid_guid_v1.mk native-linux-uuid-guid-v1 \
+  PYTHON=/usr/bin/python3.14 \
+  HIA_CORE_COMPILER=/qualified/core/native-compiler-rebuilt-2 \
+  HIA_DISJOINT_COMPILER_DIR=/qualified/disjoint \
+  UUID_GUID_BUILD_REPORT=/fresh/uuid-guid-build/report.json \
+  UUID_GUID_OUTPUT=/fresh/uuid-guid-native
+
+make -f tools/linux_uuid_guid_v1.mk verify-native-linux-uuid-guid-v1 \
+  PYTHON=/usr/bin/python3.14 \
+  UUID_GUID_SAVED_REPORT=/fresh/uuid-guid-native/report.json \
+  UUID_GUID_REPLAY_OUTPUT=/fresh/uuid-guid-replay
+```
+
+This qualification covers ordinary owned buffers and explicit raw-ABI
+shape negatives. Whole-kernel inventory, default runtime, filesystem
+consumer integration, guest behavior and full Linux acceptance retain
+their separate status.
