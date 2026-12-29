@@ -1,0 +1,288 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_skip_spaces_v1,native_linux_strim_v1,native_linux_sysfs_streq_v1,native_linux_strreplace_v1)
+fn native_linux_skip_spaces_v1(source:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(source:readbuf)
+  v0:usize = buffer.len(source)
+  v1:usize = const() {"value":1}
+  v2:usize = const() {"value":4096}
+  v3:bool = compare.lt(v0,v1)
+  v4:bool = compare.gt(v0,v2)
+  v5:bool = bool.or(v3,v4)
+  branch v5 bad_shape() admitted(source)
+block admitted(admitted_source:readbuf)
+  v6:u64 = call(admitted_source) {"function":"string_util_v1_first_nul_ro"}
+  v7:u64 = const() {"value":18446744073709551615}
+  v8:bool = compare.eq(v6,v7)
+  branch v8 bad_shape() scan(admitted_source,v6)
+block scan(scan_source:readbuf,scan_nul:u64)
+  v9:u64 = const() {"value":0}
+  v10:u64 = call(scan_source,v9,scan_nul) {"function":"string_util_v1_skip_ro"}
+  ret(v10)
+block bad_shape()
+  v11:u64 = const() {"value":18446744073709551360}
+  ret(v11)
+end
+fn native_linux_strim_v1(source:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(source:mutbuf)
+  v0:usize = buffer.len(source)
+  v1:usize = const() {"value":1}
+  v2:usize = const() {"value":4096}
+  v3:bool = compare.lt(v0,v1)
+  v4:bool = compare.gt(v0,v2)
+  v5:bool = bool.or(v3,v4)
+  branch v5 bad_shape() admitted(source)
+block admitted(admitted_source:mutbuf)
+  v6:u64 = call(admitted_source) {"function":"string_util_v1_first_nul_rw"}
+  v7:u64 = const() {"value":18446744073709551615}
+  v8:bool = compare.eq(v6,v7)
+  branch v8 bad_shape() nonempty(admitted_source,v6)
+block nonempty(nonempty_source:mutbuf,nonempty_nul:u64)
+  v9:u64 = const() {"value":0}
+  v10:bool = compare.eq(nonempty_nul,v9)
+  branch v10 empty() reverse(nonempty_source,nonempty_nul,nonempty_nul)
+block reverse(reverse_source:mutbuf,reverse_nul:u64,reverse_end:u64)
+  v11:u64 = const() {"value":0}
+  v12:bool = compare.gt(reverse_end,v11)
+  branch v12 last(reverse_source,reverse_nul,reverse_end) terminate(reverse_source,reverse_nul,reverse_end)
+block last(last_source:mutbuf,last_nul:u64,last_end:u64)
+  v13:u64 = const() {"value":1}
+  v14:u64 = int.sub.wrap(last_end,v13)
+  v15:usize = int.cast(v14) {"mode":"wrap"}
+  v16:u8 = buffer.load(last_source,v15)
+  v17:u64 = call(v16) {"function":"string_util_v1_is_space"}
+  v18:u64 = const() {"value":0}
+  v19:bool = compare.ne(v17,v18)
+  branch v19 reverse(last_source,last_nul,v14) terminate(last_source,last_nul,last_end)
+block terminate(terminate_source:mutbuf,terminate_nul:u64,terminate_end:u64)
+  v20:usize = int.cast(terminate_end) {"mode":"wrap"}
+  v21:u8 = const() {"value":0}
+  _ = buffer.store(terminate_source,v20,v21)
+  v22:u64 = const() {"value":0}
+  v23:u64 = call(terminate_source,v22,terminate_end) {"function":"string_util_v1_skip_rw"}
+  ret(v23)
+block empty()
+  v24:u64 = const() {"value":0}
+  ret(v24)
+block bad_shape()
+  v25:u64 = const() {"value":18446744073709551360}
+  ret(v25)
+end
+fn native_linux_sysfs_streq_v1(left:readbuf,right:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(left:readbuf,right:readbuf)
+  v0:usize = buffer.len(left)
+  v1:usize = buffer.len(right)
+  v2:usize = const() {"value":1}
+  v3:usize = const() {"value":4096}
+  v4:bool = compare.lt(v0,v2)
+  v5:bool = compare.gt(v0,v3)
+  v6:bool = compare.lt(v1,v2)
+  v7:bool = compare.gt(v1,v3)
+  v8:bool = bool.or(v4,v5)
+  v9:bool = bool.or(v6,v7)
+  v10:bool = bool.or(v8,v9)
+  branch v10 bad_shape() left_nul(left,right)
+block left_nul(left_nul_left:readbuf,left_nul_right:readbuf)
+  v11:u64 = call(left_nul_left) {"function":"string_util_v1_first_nul_ro"}
+  v12:u64 = const() {"value":18446744073709551615}
+  v13:bool = compare.eq(v11,v12)
+  branch v13 bad_shape() right_nul(left_nul_left,left_nul_right,v11)
+block right_nul(right_nul_left:readbuf,right_nul_right:readbuf,right_nul_left_length:u64)
+  v14:u64 = call(right_nul_right) {"function":"string_util_v1_first_nul_ro"}
+  v15:u64 = const() {"value":18446744073709551615}
+  v16:bool = compare.eq(v14,v15)
+  branch v16 bad_shape() initialize(right_nul_left,right_nul_right,right_nul_left_length,v14)
+block initialize(initialize_left:readbuf,initialize_right:readbuf,initialize_left_length:u64,initialize_right_length:u64)
+  v17:u64 = const() {"value":0}
+  jump check(initialize_left,initialize_right,initialize_left_length,initialize_right_length,v17)
+block check(check_left:readbuf,check_right:readbuf,check_left_length:u64,check_right_length:u64,check_index:u64)
+  v18:bool = compare.lt(check_index,check_left_length)
+  v19:bool = compare.lt(check_index,check_right_length)
+  v20:bool = bool.and(v18,v19)
+  branch v20 compare(check_left,check_right,check_left_length,check_right_length,check_index) lengths(check_left,check_right,check_left_length,check_right_length,check_index)
+block compare(compare_left:readbuf,compare_right:readbuf,compare_left_length:u64,compare_right_length:u64,compare_index:u64)
+  v21:usize = int.cast(compare_index) {"mode":"wrap"}
+  v22:u8 = buffer.load(compare_left,v21)
+  v23:u8 = buffer.load(compare_right,v21)
+  v24:bool = compare.eq(v22,v23)
+  v25:u64 = const() {"value":1}
+  v26:u64 = int.add.wrap(compare_index,v25)
+  branch v24 check(compare_left,compare_right,compare_left_length,compare_right_length,v26) false()
+block lengths(lengths_left:readbuf,lengths_right:readbuf,lengths_left_length:u64,lengths_right_length:u64,lengths_index:u64)
+  v27:bool = compare.eq(lengths_left_length,lengths_right_length)
+  branch v27 true() shorter(lengths_left,lengths_right,lengths_left_length,lengths_right_length,lengths_index)
+block shorter(shorter_left:readbuf,shorter_right:readbuf,shorter_left_length:u64,shorter_right_length:u64,shorter_index:u64)
+  v28:bool = compare.lt(shorter_left_length,shorter_right_length)
+  branch v28 right_tail(shorter_right,shorter_right_length,shorter_index) left_tail(shorter_left,shorter_left_length,shorter_index)
+block right_tail(right_tail_right:readbuf,right_tail_length:u64,right_tail_index:u64)
+  v29:u64 = const() {"value":1}
+  v30:u64 = int.add.wrap(right_tail_index,v29)
+  v31:bool = compare.eq(v30,right_tail_length)
+  branch v31 newline(right_tail_right,right_tail_index) false()
+block left_tail(left_tail_left:readbuf,left_tail_length:u64,left_tail_index:u64)
+  v32:u64 = const() {"value":1}
+  v33:u64 = int.add.wrap(left_tail_index,v32)
+  v34:bool = compare.eq(v33,left_tail_length)
+  branch v34 newline(left_tail_left,left_tail_index) false()
+block newline(newline_source:readbuf,newline_index:u64)
+  v35:usize = int.cast(newline_index) {"mode":"wrap"}
+  v36:u8 = buffer.load(newline_source,v35)
+  v37:u8 = const() {"value":10}
+  v38:bool = compare.eq(v36,v37)
+  branch v38 true() false()
+block true()
+  v39:u64 = const() {"value":1}
+  ret(v39)
+block false()
+  v40:u64 = const() {"value":0}
+  ret(v40)
+block bad_shape()
+  v41:u64 = const() {"value":18446744073709551360}
+  ret(v41)
+end
+fn native_linux_strreplace_v1(source:mutbuf,old:u64,new:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(source:mutbuf,old:u64,new:u64)
+  v0:usize = buffer.len(source)
+  v1:usize = const() {"value":1}
+  v2:usize = const() {"value":4096}
+  v3:bool = compare.lt(v0,v1)
+  v4:bool = compare.gt(v0,v2)
+  v5:bool = bool.or(v3,v4)
+  branch v5 bad_shape() admitted(source,old,new)
+block admitted(admitted_source:mutbuf,admitted_old:u64,admitted_new:u64)
+  v6:u64 = call(admitted_source) {"function":"string_util_v1_first_nul_rw"}
+  v7:u64 = const() {"value":18446744073709551615}
+  v8:bool = compare.eq(v6,v7)
+  branch v8 bad_shape() initialize(admitted_source,admitted_old,admitted_new,v6)
+block initialize(initialize_source:mutbuf,initialize_old:u64,initialize_new:u64,initialize_nul:u64)
+  v9:u8 = int.cast(initialize_old) {"mode":"wrap"}
+  v10:u8 = int.cast(initialize_new) {"mode":"wrap"}
+  v11:u64 = const() {"value":0}
+  jump check(initialize_source,v9,v10,initialize_nul,v11)
+block check(check_source:mutbuf,check_old:u8,check_new:u8,check_nul:u64,check_index:u64)
+  v12:bool = compare.lt(check_index,check_nul)
+  branch v12 load(check_source,check_old,check_new,check_nul,check_index) finish()
+block load(load_source:mutbuf,load_old:u8,load_new:u8,load_nul:u64,load_index:u64)
+  v13:usize = int.cast(load_index) {"mode":"wrap"}
+  v14:u8 = buffer.load(load_source,v13)
+  v15:bool = compare.eq(v14,load_old)
+  branch v15 replace(load_source,load_old,load_new,load_nul,load_index,v13) advance(load_source,load_old,load_new,load_nul,load_index)
+block replace(replace_source:mutbuf,replace_old:u8,replace_new:u8,replace_nul:u64,replace_index:u64,replace_offset:usize)
+  _ = buffer.store(replace_source,replace_offset,replace_new)
+  jump advance(replace_source,replace_old,replace_new,replace_nul,replace_index)
+block advance(advance_source:mutbuf,advance_old:u8,advance_new:u8,advance_nul:u64,advance_index:u64)
+  v16:u64 = const() {"value":1}
+  v17:u64 = int.add.wrap(advance_index,v16)
+  jump check(advance_source,advance_old,advance_new,advance_nul,v17)
+block finish()
+  v18:u64 = const() {"value":0}
+  ret(v18)
+block bad_shape()
+  v19:u64 = const() {"value":18446744073709551360}
+  ret(v19)
+end
+fn string_util_v1_first_nul_ro(captured:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(captured:readbuf)
+  v0:usize = buffer.len(captured)
+  v1:usize = const() {"value":0}
+  jump check(captured,v0,v1)
+block check(check_captured:readbuf,check_length:usize,check_index:usize)
+  v2:bool = compare.lt(check_index,check_length)
+  branch v2 load(check_captured,check_length,check_index) absent()
+block load(load_captured:readbuf,load_length:usize,load_index:usize)
+  v3:u8 = buffer.load(load_captured,load_index)
+  v4:u8 = const() {"value":0}
+  v5:bool = compare.eq(v3,v4)
+  branch v5 found(load_index) advance(load_captured,load_length,load_index)
+block advance(advance_captured:readbuf,advance_length:usize,advance_index:usize)
+  v6:usize = const() {"value":1}
+  v7:usize = int.add.wrap(advance_index,v6)
+  jump check(advance_captured,advance_length,v7)
+block found(found_index:usize)
+  v8:u64 = int.cast(found_index) {"mode":"wrap"}
+  ret(v8)
+block absent()
+  v9:u64 = const() {"value":18446744073709551615}
+  ret(v9)
+end
+fn string_util_v1_first_nul_rw(captured:mutbuf) -> (u64) effects(read,trap) entry(start)
+block start(captured:mutbuf)
+  v0:usize = buffer.len(captured)
+  v1:usize = const() {"value":0}
+  jump check(captured,v0,v1)
+block check(check_captured:mutbuf,check_length:usize,check_index:usize)
+  v2:bool = compare.lt(check_index,check_length)
+  branch v2 load(check_captured,check_length,check_index) absent()
+block load(load_captured:mutbuf,load_length:usize,load_index:usize)
+  v3:u8 = buffer.load(load_captured,load_index)
+  v4:u8 = const() {"value":0}
+  v5:bool = compare.eq(v3,v4)
+  branch v5 found(load_index) advance(load_captured,load_length,load_index)
+block advance(advance_captured:mutbuf,advance_length:usize,advance_index:usize)
+  v6:usize = const() {"value":1}
+  v7:usize = int.add.wrap(advance_index,v6)
+  jump check(advance_captured,advance_length,v7)
+block found(found_index:usize)
+  v8:u64 = int.cast(found_index) {"mode":"wrap"}
+  ret(v8)
+block absent()
+  v9:u64 = const() {"value":18446744073709551615}
+  ret(v9)
+end
+fn string_util_v1_is_space(character:u8) -> (u64) effects() entry(start)
+block start(character:u8)
+  v0:u8 = const() {"value":9}
+  v1:u8 = const() {"value":13}
+  v2:bool = compare.ge(character,v0)
+  v3:bool = compare.le(character,v1)
+  v4:bool = bool.and(v2,v3)
+  v5:u8 = const() {"value":32}
+  v6:bool = compare.eq(character,v5)
+  v7:u8 = const() {"value":160}
+  v8:bool = compare.eq(character,v7)
+  v9:bool = bool.or(v4,v6)
+  v10:bool = bool.or(v9,v8)
+  v11:u64 = const() {"value":0}
+  v12:u64 = const() {"value":1}
+  v13:u64 = select(v10,v12,v11)
+  ret(v13)
+end
+fn string_util_v1_skip_ro(arguments:readbuf,begin:u64,nul:u64) -> (u64) effects(read,trap) entry(start)
+block start(arguments:readbuf,begin:u64,nul:u64)
+  jump check(arguments,begin,nul)
+block check(check_arguments:readbuf,check_index:u64,check_nul:u64)
+  v0:bool = compare.lt(check_index,check_nul)
+  branch v0 load(check_arguments,check_index,check_nul) finish(check_index)
+block load(load_arguments:readbuf,load_index:u64,load_nul:u64)
+  v1:usize = int.cast(load_index) {"mode":"wrap"}
+  v2:u8 = buffer.load(load_arguments,v1)
+  v3:u64 = call(v2) {"function":"string_util_v1_is_space"}
+  v4:u64 = const() {"value":0}
+  v5:bool = compare.ne(v3,v4)
+  branch v5 advance(load_arguments,load_index,load_nul) finish(load_index)
+block advance(advance_arguments:readbuf,advance_index:u64,advance_nul:u64)
+  v6:u64 = const() {"value":1}
+  v7:u64 = int.add.wrap(advance_index,v6)
+  jump check(advance_arguments,v7,advance_nul)
+block finish(finish_index:u64)
+  ret(finish_index)
+end
+fn string_util_v1_skip_rw(arguments:mutbuf,begin:u64,nul:u64) -> (u64) effects(read,trap) entry(start)
+block start(arguments:mutbuf,begin:u64,nul:u64)
+  jump check(arguments,begin,nul)
+block check(check_arguments:mutbuf,check_index:u64,check_nul:u64)
+  v0:bool = compare.lt(check_index,check_nul)
+  branch v0 load(check_arguments,check_index,check_nul) finish(check_index)
+block load(load_arguments:mutbuf,load_index:u64,load_nul:u64)
+  v1:usize = int.cast(load_index) {"mode":"wrap"}
+  v2:u8 = buffer.load(load_arguments,v1)
+  v3:u64 = call(v2) {"function":"string_util_v1_is_space"}
+  v4:u64 = const() {"value":0}
+  v5:bool = compare.ne(v3,v4)
+  branch v5 advance(load_arguments,load_index,load_nul) finish(load_index)
+block advance(advance_arguments:mutbuf,advance_index:u64,advance_nul:u64)
+  v6:u64 = const() {"value":1}
+  v7:u64 = int.add.wrap(advance_index,v6)
+  jump check(advance_arguments,v7,advance_nul)
+block finish(finish_index:u64)
+  ret(finish_index)
+end
