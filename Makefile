@@ -3529,6 +3529,7 @@ include tools/task_wait4_mapped_copyout.mk
 include tools/linux_dirent64_batch.mk
 include tools/ext2_dir_snapshot.mk
 include tools/ext2_dir_linear.mk
+include tools/ext2_typed_openat_string_v1.mk
 include tools/ext2_dir_emit_batch.mk
 include tools/disk_init_wait4_nochild.mk
 include tools/ext2_dir_emit_guest.mk
