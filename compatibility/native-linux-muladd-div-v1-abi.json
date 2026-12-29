@@ -1,0 +1,169 @@
+{
+  "argument_projection": "Every argument retains all 64 bits; no low32/low8 projection.",
+  "arguments": {
+    "native_linux_mul_u64_add_u64_div_u64_v1": [
+      "a:u64",
+      "b:u64",
+      "c:u64",
+      "d:u64"
+    ],
+    "native_linux_mul_u64_u64_div_u64_roundup_v1": [
+      "a:u64",
+      "b:u64",
+      "d:u64"
+    ],
+    "native_linux_mul_u64_u64_div_u64_v1": [
+      "a:u64",
+      "b:u64",
+      "d:u64"
+    ]
+  },
+  "buffer_arguments": 0,
+  "compiler_calls": 0,
+  "contracts": {
+    "native_linux_mul_u64_add_u64_div_u64_v1": {
+      "accepted": "d>0",
+      "formula": "min(floor((a*b+c)/d),2^64-1) with exact non-wrapping 128-bit numerator"
+    },
+    "native_linux_mul_u64_u64_div_u64_roundup_v1": {
+      "accepted": "d>0",
+      "formula": "min(floor((a*b+d-1)/d),2^64-1)",
+      "macro_addend": "d-1 after d>0 admission"
+    },
+    "native_linux_mul_u64_u64_div_u64_v1": {
+      "accepted": "d>0",
+      "formula": "min(floor((a*b)/d),2^64-1)",
+      "macro_addend": 0
+    }
+  },
+  "default_runtime_adopted": false,
+  "division": {
+    "admission": "d>0 and numerator_high<d",
+    "high_remainder_bit": "Save r>>63 before wrapped doubling; subtract once when carry!=0 or candidate>=d.",
+    "invariant": "After k consumed low-word bits: high*2^k+prefix_k(low)=q*d+r; 0<=r<d and 0<=q<2^k.",
+    "rounds": 64,
+    "saturation": "numerator_high>=d returns U64MAX",
+    "shift_indices": "63 down to 0"
+  },
+  "exact_maximum_example": {
+    "arguments": [
+      18446744073709551615,
+      1,
+      0,
+      1
+    ],
+    "export": "native_linux_mul_u64_add_u64_div_u64_v1",
+    "result": 18446744073709551615
+  },
+  "exports": {
+    "native_linux_mul_u64_add_u64_div_u64_v1": {
+      "effects": 8,
+      "parameters": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "native_linux_mul_u64_u64_div_u64_roundup_v1": {
+      "effects": 8,
+      "parameters": [
+        1,
+        1,
+        1
+      ]
+    },
+    "native_linux_mul_u64_u64_div_u64_v1": {
+      "effects": 8,
+      "parameters": [
+        1,
+        1,
+        1
+      ]
+    }
+  },
+  "external_imports": 0,
+  "full_linux_acceptance": "HOLD",
+  "guest_calls": 0,
+  "invalid_result": 18446744073709551615,
+  "memory_reads": 0,
+  "memory_writes": 0,
+  "native_calls": 0,
+  "numerator": {
+    "exact_bits": 128,
+    "maximum": "2^128-2^64",
+    "method": "Four exact u32*u32 products, carry-combined high/low words, then an explicit low-word add carry."
+  },
+  "original_entry_count": "1 iff d>0, independently of the return value",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification_stage": "source_only",
+  "qualification_variants": [
+    "drop-add-carry",
+    "drop-remainder-carry",
+    "roundup-drop-addend"
+  ],
+  "reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-muladd-div-v1-linux-source-lock.json",
+    "paths": [
+      "lib/math/div64.c",
+      "include/linux/math64.h",
+      "include/vdso/math64.h",
+      "include/asm-generic/div64.h"
+    ],
+    "repository": "gregkh/linux"
+  },
+  "register_words": {
+    "native_linux_mul_u64_add_u64_div_u64_v1": 4,
+    "native_linux_mul_u64_u64_div_u64_roundup_v1": 3,
+    "native_linux_mul_u64_u64_div_u64_v1": 3
+  },
+  "rejected": "d==0",
+  "rejection_example": {
+    "arguments": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "export": "native_linux_mul_u64_add_u64_div_u64_v1",
+    "result": 18446744073709551615
+  },
+  "result": "u64",
+  "result_does_not_identify_admission": true,
+  "saturation_example": {
+    "arguments": [
+      18446744073709551615,
+      1,
+      1,
+      1
+    ],
+    "export": "native_linux_mul_u64_add_u64_div_u64_v1",
+    "result": 18446744073709551615
+  },
+  "schema": "heptakernel.native-linux-muladd-div-abi.v1",
+  "scope": "Ordinary generic LP64 scalar numeric adapters. d==0 is a versioned numeric refusal, not the original divide-by-zero effect. No architecture trap, BITS32, macro side-effect evaluation, buffer ABI or full-kernel claim.",
+  "sentinel_disjoint_from_every_valid_result": false,
+  "source": "src/linux_muladd_div_v1.hepta",
+  "source_binding": {
+    "all_instructions_and_CFG_edges_bound": true,
+    "complete_correct_template": true,
+    "complete_three_single_line_variants": true,
+    "general_unrestricted_HIA_verifier": false
+  },
+  "source_bounds": {
+    "division_rounds": 64,
+    "functions": 4,
+    "maximum_call_depth": 3,
+    "recursive_calls": 0,
+    "word_product_count": 4
+  },
+  "source_counts": {
+    "assignment_operations": 67,
+    "blocks": 19,
+    "functions": 4,
+    "instructions": 86,
+    "terminators": 19
+  },
+  "source_sha256": "62bb1d1f3d0ef673b6b970fc944d41e1377f65cc2a4c49ae6986a7f878d4069a"
+}
