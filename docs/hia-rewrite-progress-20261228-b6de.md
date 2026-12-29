@@ -1,6 +1,6 @@
 # Full-HIA rewrite progress: b6dee9659703
 
-Reviewed main: [7bf635d2f0cf70bbdac3853049dfb46809346b84](https://github.com/TrillionniumFoundation/HeptaKernel/commit/7bf635d2f0cf70bbdac3853049dfb46809346b84). Baseline: 4b3cdee511cf24e04bd450244f7e51a50b8aa7c0. This run has published 49 implementation and validation batches. Evidence-only publications do not add new native calls. Updates use an expected-parent check followed by independent branch, parent, tree and complete changed-file readback.
+Reviewed main: [5348be2ba7d9f8edcb1a3f2a5c5b63d87f9ecbde](https://github.com/TrillionniumFoundation/HeptaKernel/commit/5348be2ba7d9f8edcb1a3f2a5c5b63d87f9ecbde). Baseline: 4b3cdee511cf24e04bd450244f7e51a50b8aa7c0. This run has published 51 implementation and validation batches. Evidence-only publications do not add new native calls. Updates use an expected-parent check followed by independent branch, parent, tree and complete changed-file readback.
 
 Full Linux acceptance remains **HOLD**. The completion flags and scope have not been reduced.
 
@@ -177,9 +177,9 @@ Reciprocal saved readers each verify four builds and twelve export paths, reject
 
 Reciprocal has 22 source files and eight evidence files. Its 1,081,236-byte archive contains 355 logical files and 180 distinct payloads, with 12 complete original process bindings. The public archive verifier and independent root invocation read every member without extraction or target execution. Complete post-publication comparison read all 30 remote files and matched all 2,483,966 bytes. See the [component contract](native-linux-reciprocal-div-v1.md) and [retained evidence](../validation/native-linux-reciprocal-div-v1-20261228/README.md).
 
-## Multiply-add-divide source publication and current build
+## Multiply-add-divide source publication and native qualification
 
-The three full-u64 generic LP64 adapters are published as source in [7bf635d](https://github.com/TrillionniumFoundation/HeptaKernel/commit/7bf635d2f0cf70bbdac3853049dfb46809346b84). This batch adds 22 files: HIA, its exact-template author and ABI, original Linux C and headers, closed host shims, and independent integer cases. All 126,648 remote bytes matched the complete original texts. Native qualification is pending; this source batch is not counted as a native pass.
+The three full-u64 generic LP64 adapters are published as source in [7bf635d](https://github.com/TrillionniumFoundation/HeptaKernel/commit/7bf635d2f0cf70bbdac3853049dfb46809346b84). This batch adds 22 files: HIA, its exact-template author and ABI, original Linux C and headers, closed host shims, and independent integer cases. All 126,648 remote bytes matched the complete original texts. That original source-only batch remains distinct from the later actual native campaign and two passing saved replays. Complete evidence publication is now pending.
 
 For a positive divisor, the result is the exact 128-bit numerator divided by the u64 divisor, saturated at U64MAX. The three addends are c, zero and d-1. A zero divisor is refused before original entry. U64MAX also represents valid exact and saturated outputs, so admission is recorded from d>0 and the original C getter independently of the return value.
 
@@ -197,9 +197,33 @@ Build r2 passed with two subject compilations and one gate compilation. Its subj
 | native_linux_mul_u64_u64_div_u64_v1 | 3,736 | 15,328 | 65,536 |
 | native_linux_mul_u64_u64_div_u64_roundup_v1 | 3,768 | 15,424 | 65,536 |
 
-The native harness and saved reader are being reviewed around the unchanged successful r2 build. Actual compiler dependencies for the 15-file C closure, loaded code, numeric results and paired original-entry observations remain to be qualified. See the [source-stage contract](native-linux-muladd-div-v1.md).
+The actual native campaign reuses the unchanged successful r2 build. It records 9,813 correct HIA calls and three incorrect-implementation calls, 9,816 C-wrapper and 9,816 getter calls, 9,328 observed original-algorithm entries, and 58,896 attempt/return events. The exact actual C dependency set contains 15 files. The fixed zero upper getter word is not a WARN-request counter.
 
-Parallel work is preparing bounded kstrtoudec64/kstrtodec64 sources after reviewing the fixed upstream implementation. Existing integer and boolean components remain separate. The new decimal scope preserves all low32 scale values, fractional truncation, exact error precedence and unchanged output on failure; no compilation or native result is claimed for it.
+Both saved replays pass four static builds, twelve export paths, seventy malformed-record refusals and four execution-blocking probes, with zero new compiler or target calls. An original JSON set-comparison TypeError was corrected by one set/set-to-sorted/sorted line in a separately identified reader. The original 74 native input files, original native report, failed replay reports and old reader remain unchanged. The final staged canonical reader is the separately qualified corrected version.
+
+The package reader has verified all 457 retained logical files and 250 unique payloads, including 36 complete process bindings. Its 15,496,360-byte archive has SHA-256 c8c82f03a7b17da7cb2d87203fc413b9df749d52694f26ec73b1a5100f56588c. This is an actual completed retention result; Git publication remains pending. The earlier failed imports, missing-input observations, exact original-byte recoveries and failed archive packaging attempt remain retained.
+
+## Scaled decimal parsing
+
+The two bounded HIA exports are source-published in [dde81f2](https://github.com/TrillionniumFoundation/HeptaKernel/commit/dde81f22bb9c10720e69dcb4d22ce198226e72f2). All 22 files and 289,623 remote bytes were checked in full. This historical SOURCE_ONLY event remains separate from later native qualification.
+
+The complete 31,865-byte source preserves the low32 scale projection, fractional truncation, original error precedence, first-NUL input boundary and unchanged error output. The source interpreter passed 4,505 ordinary cases and three incorrect-source witnesses. Native execution then independently passed the same 4,505 ordinary cases and detected three separately compiled incorrect variants.
+
+The actual native result records 4,508 HIA calls, 4,508 C-wrapper calls and 4,508 getter calls; 4,436 original-algorithm entries; 13,524 aggregate entry calls; 27,048 events; and 18,032 independent guarded allocations. Its actual C dependency set has 31 files. All 64 input/output alignment pairs occur. All 3,774 ordinary error/refusal returns retain their complete outputs; 731 successes change the output.
+
+Both exports in all four actual builds have body/entry/policy stack values of 10,792 / 10,800 / 36,496 bytes under the unchanged 65,536-byte limit. The correct build was reused by the campaign. Across four builds there are eight subject compilations and four gate compilations; the original C reference is compiled once.
+
+Producer and independent saved replays each read 333 complete inputs, recompute four builds and eight export paths, reject 115 malformed records and pass four execution-blocking probes, with zero new compiler, target or library calls. The original native report SHA-256 is 8cfcae6cc632cf0d9bbc57d08ab98cbfb5e3817cb9aa45c0ae0c42987f011f3c. Complete evidence packaging and publication remain pending. Protected-page qualification, guest execution and default-runtime adoption are not established.
+
+## UUID/GUID validation and parsing
+
+[5348be2](https://github.com/TrillionniumFoundation/HeptaKernel/commit/5348be2ba7d9f8edcb1a3f2a5c5b63d87f9ecbde) publishes 32 complete source/fixture files, totaling 196,659 bytes, all independently read back and compared. The three HIA exports validate a 36-byte prefix, parse UUID wire order, or parse the GUID field permutation. Parser output covers the first sixteen bytes; errors and ignored suffixes preserve the complete output root.
+
+The 8,128-byte HIA source has five functions and 23 blocks. It composes the exact renamed body of the previously published hexadecimal helper. The author checks four complete templates and rejects 23 malformed sources. Independent models use whole-prefix syntax and grouped integers, with separate struct-layout checks and complete original ctype/KUnit data extraction.
+
+The actual source interpreter passes 13,951 ordinary cases and three incorrect-source witnesses: 9,815 validator, 2,068 UUID-parser and 2,068 GUID-parser ordinary interpretations. It retains sixteen complete inputs and four exact interpreted templates. The maximum observed source depth is four, with 68 input loads and sixteen output stores. These are source observations; no machine stack or native calls are claimed.
+
+The raw short KUnit C-string root is a shape refusal; a separately padded root preserving its original NUL is an admitted syntax failure. The C fixtures preserve that distinction and observe original final output on errors. Their planned dependency set has nineteen files and their compilation remains pending. Native harness/reader preparation is active; no UUID generation, EFI integration, guest execution or default-runtime adoption is claimed.
 
 ## Historical input restoration and replay
 
@@ -268,7 +292,10 @@ These are static-control results. Native owner calls, guest executions and defau
 | Native unsigned integer powers | Source and complete original-C qualification published; 3,145 correct calls, 3 incorrect calls, both guarded saved replays and full archive/readback pass | Kernel callers, default adoption and architecture ABI qualification remain open |
 | Native fixed-point logarithms | Both entries and complete original-C qualification published; 5,518 correct calls, exact loaded table and warning requests observed; both guarded replays pass | Actual kernel warnings, callers and default adoption remain open |
 | LP64 rational result pairs | Source and complete evidence published; 7,049 correct HIA calls plus three incorrect witnesses; 7,052 C wrapper/getter calls each and 6,858 observed original entries; both saved replays and complete remote file comparison pass | Kernel caller adoption and original two-output-pointer aliasing remain separate obligations |
-| Reciprocal value, divide and advanced value | Three HIA exports, 8,736 correct calls plus three incorrect witnesses, 66 actual builder-to-divide cases, and both saved replays pass; publication packaging in progress | Final archive and remote publication; kernel callers, actual WARN delivery and default adoption remain open |
+| Reciprocal value, divide and advanced value | Three exports and complete evidence published; 8,736 correct calls, three incorrect witnesses, 66 actual builder-to-divide cases and both saved replays pass | Kernel callers, actual WARN delivery and default adoption remain open |
+| Multiply-add-divide | Source published; 9,813 correct calls, three incorrect witnesses, both saved replays and complete package verification pass | Complete evidence publication, callers and default adoption remain open |
+| Scaled signed/unsigned decimal parsing | Source published; 4,505 correct native cases, three incorrect witnesses and both 115-control saved replays pass | Complete evidence packaging/publication and kernel caller adoption remain open |
+| UUID/GUID validation and parsing | 32 source/fixture files published; 13,951 ordinary and three incorrect-source interpretations pass | Native compilation, original-C execution, static stack and saved replay remain open |
 
 The capture adapter checks the current return before READY, binds the whole raw frame and captured window, and compares full 64-bit generation against an expected value independently obtained from the same actual owners snapshot at offset 272. Both high-32-bit generation mismatches are refused. A three-call same-allocation sequence records success, current-number refusal preserving an old READY packet, and recovery; the failed call cannot consume old READY.
 
@@ -361,6 +388,8 @@ Saved replay adds zero new native calls/guest boots. C transport success is not 
 | 47 | [ec8363e](https://github.com/TrillionniumFoundation/HeptaKernel/commit/ec8363e74c5832324e72faa7ca58e149f8bf653f) | Implement native HIA LP64 rational approximation with complete original-C and owned-view qualification |
 | 48 | [6a52408](https://github.com/TrillionniumFoundation/HeptaKernel/commit/6a524085989e5029d0ada56cccd2310ae106eebe) | Implement native HIA reciprocal construction and division with complete original-C and actual-pipeline qualification |
 | 49 | [7bf635d](https://github.com/TrillionniumFoundation/HeptaKernel/commit/7bf635d2f0cf70bbdac3853049dfb46809346b84) | Publish HIA multiply-add-divide sources and independent integer cases; native qualification pending |
+| 50 | [dde81f2](https://github.com/TrillionniumFoundation/HeptaKernel/commit/dde81f22bb9c10720e69dcb4d22ce198226e72f2) | Publish source-verified HIA scaled decimal parsers and independent original test vectors |
+| 51 | [5348be2](https://github.com/TrillionniumFoundation/HeptaKernel/commit/5348be2ba7d9f8edcb1a3f2a5c5b63d87f9ecbde) | Publish source-verified HIA UUID/GUID parsers, independent cases and fixed original-C fixtures |
 
 The [machine-readable record](../validation/hia-rewrite-progress-20261228-b6de.json) binds the source inventory, batch commits and scope of each result. Later completed batches require a new update. Evidence publication commits preserve their original call counts and add no new native execution.
 
