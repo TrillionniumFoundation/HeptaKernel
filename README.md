@@ -12,6 +12,10 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## HIA rewrite progress and remaining blockers
+
+The [current implementation and evidence record](docs/hia-rewrite-progress-20261228-b6de.md) lists exact commits, runtime graph identities, completed native and guest campaigns, and the remaining whole-Linux acceptance boundaries. The [machine-readable summary](validation/hia-rewrite-progress-20261228-b6de.json) keeps component qualification and default-runtime adoption separate.
+
 ## Current execution frontier — 2026-12-28
 
 The [bitmap word-fill integration](docs/native-linux-bitmap-bulk-word-fill-v1.md) connects all four bounded 32/64-bit zero/fill entries to the actual native HIA word-fill provider in a two-object graph. All 3,006 original cases run at eight alignments: 24,048 candidate calls and 24,048 frozen-owner calls, with 9,616 pinned Linux C comparisons. Both HIA graphs pass 522 protected/shape calls; four compiled incorrect graphs and 27 saved-replay tests pass. The complete linked call graph requires at most 13,936 / 65,536 stack bytes.
