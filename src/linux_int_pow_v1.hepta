@@ -1,0 +1,30 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_int_pow_v1)
+fn native_linux_int_pow_v1(base:u64,exponent:u64) -> (u64) effects(trap) entry(start)
+block start(base:u64,exponent:u64)
+  v0:u64 = const() {"value":4294967295}
+  v1:u64 = bit.and(exponent,v0)
+  v2:u64 = const() {"value":1}
+  jump loop(base,v1,v2)
+block loop(loop_base:u64,loop_exponent:u64,loop_result:u64)
+  v3:u64 = const() {"value":0}
+  v4:bool = compare.eq(loop_exponent,v3)
+  branch v4 done(loop_result) test(loop_base,loop_exponent,loop_result)
+block test(test_base:u64,test_exponent:u64,test_result:u64)
+  v5:u64 = const() {"value":1}
+  v6:u64 = bit.and(test_exponent,v5)
+  v7:bool = compare.eq(v6,v5)
+  branch v7 odd(test_base,test_exponent,test_result) even(test_base,test_exponent,test_result)
+block odd(odd_base:u64,odd_exponent:u64,odd_result:u64)
+  v8:u64 = int.mul.wrap(odd_result,odd_base)
+  jump advance(odd_base,odd_exponent,v8)
+block even(even_base:u64,even_exponent:u64,even_result:u64)
+  jump advance(even_base,even_exponent,even_result)
+block advance(advance_base:u64,advance_exponent:u64,advance_result:u64)
+  v9:u64 = int.mul.wrap(advance_base,advance_base)
+  v10:u64 = const() {"value":1}
+  v11:u64 = int.shr.checked(advance_exponent,v10)
+  jump loop(v9,v11,advance_result)
+block done(result:u64)
+  ret(result)
+end
