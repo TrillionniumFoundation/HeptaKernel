@@ -1,6 +1,6 @@
 # Full-HIA rewrite progress: b6dee9659703
 
-Reviewed main: [0ad9ddf074586cb72846cb86a25f6c1707444c7e](https://github.com/TrillionniumFoundation/HeptaKernel/commit/0ad9ddf074586cb72846cb86a25f6c1707444c7e). Baseline: 4b3cdee511cf24e04bd450244f7e51a50b8aa7c0. This run has published 25 implementation and validation batches. Updates use an expected-parent check followed by independent branch readback.
+Reviewed main: [1d133eee781d09370ab0eade9a65f7102d438b31](https://github.com/TrillionniumFoundation/HeptaKernel/commit/1d133eee781d09370ab0eade9a65f7102d438b31). Baseline: 4b3cdee511cf24e04bd450244f7e51a50b8aa7c0. This run has published 29 implementation and validation batches. Updates use an expected-parent check followed by independent branch readback.
 
 Full Linux acceptance remains **HOLD**. The completion flags and scope have not been reduced.
 
@@ -43,13 +43,13 @@ The consumer must first require the **current invocation's return value to equal
 
 A separate fresh campaign now records **13 actual calls on the same nine live allocations**: initial success, six length refusals, four syscall-number refusals, one admitted transport refusal, and recovery. Ten early refusals retained the complete old workspace; the admitted refusal cleared READY; recovery republished it. It retains complete before/after roots and guards, 19 C-transport trace entries, and all 234 dependency payloads. Independent saved replay and portable replay from 226 frozen source files passed eight semantic evidence controls.
 
-This new campaign tests the consumer predicate in Python. The ordinary HIA capture-to-private-preparation consumer is being implemented separately. See the [workspace reuse evidence](../validation/native-exec-capture-workspace-reuse-v1-20261228/README.md), [call contract](disk-init-production-exec-capture-v1-call-contract.md), [capture](disk-init-production-exec-capture-v1.md), and [preparation](disk-init-exec-commit-prepare-v1.md).
+This historical workspace campaign tests the consumer predicate in Python. A separate ordinary HIA capture-to-private-preparation consumer now passes native composition and independent root static/saved verification; its complete publication package is being assembled. See the [workspace reuse evidence](../validation/native-exec-capture-workspace-reuse-v1-20261228/README.md), [call contract](disk-init-production-exec-capture-v1-call-contract.md), [capture](disk-init-production-exec-capture-v1.md), and [preparation](disk-init-exec-commit-prepare-v1.md).
 
 ## uname, ext2 and retained native evidence
 
 The initial UTS owner/frame route retained 3,746 frame calls, seven owner calls and every one of 3,707 legal output offsets. A separate compatibility fixture passed 38 boots and 66 captures/returns. The 103-object owned-uname candidate has complete static text/relocation/metadata/stack bindings and 15 rejected controls, but no owned guest qualification or default adoption.
 
-Typed ext2 openat now uses bounded HIA string search. Candidate and retained original each ran 477 cases; 2,862 root observations and ten controls are retained. Its standalone stack is 64,288/65,536 bytes.
+Typed ext2 openat now uses bounded HIA string search. Candidate and retained original each ran 477 cases; 2,862 root observations and ten controls are retained. Its required standalone stack budget is 64,288/65,536 bytes under the unchanged policy.
 
 The separate opt-in close_range/exec fixture and the default101 close_range campaign retain separate image identities and counts. Their outcomes cannot be combined into default exec adoption.
 
@@ -73,15 +73,38 @@ The import parsing optimization is now published in [2c03751](https://github.com
 
 Three-round component medians were 394.99–436.90 ms originally, 390.26–416.28 ms with a cold cache, and 32.09–32.69 ms warm. Each warm call had 145 cache hits and no misses. The full build took 474.563 seconds and its separate verifier 112.314 seconds on this run. These are distinct measurements; the earlier instrumented 341-second profile is not an end-to-end baseline.
 
-The complete 8,180,904-byte qualification archive is published in [1410770](https://github.com/TrillionniumFoundation/HeptaKernel/commit/1410770d28500de8f5aeee8c27cb482d4b86e44f). Root saved replay passed all 23,061 original files / 755,740,939 bytes, and all 21 distributed source/evidence files matched their complete Git object identities. See the [full qualification package](../validation/verifier-import-cache-v1-20261228/README.md). Runtime102 build compatibility is being reviewed separately.
+The complete 8,180,904-byte qualification archive is published in [1410770](https://github.com/TrillionniumFoundation/HeptaKernel/commit/1410770d28500de8f5aeee8c27cb482d4b86e44f). Root saved replay passed all 23,061 original files / 755,740,939 bytes, and all 21 distributed source/evidence files matched their complete Git object identities. See the [full qualification package](../validation/verifier-import-cache-v1-20261228/README.md). Runtime102 compatibility is now published in [4ea6b6f](https://github.com/TrillionniumFoundation/HeptaKernel/commit/4ea6b6f763134446fd08b1aee4aa6b907555bd7f). The original builder and a separate original verifier exited zero, with all **102 complete objects and both complete ELF files byte-identical**. The source inventory changes from 571 to 572 through the same helper and seven reviewed Python changes. Build and verification times were 644.922 and 216.055 seconds; no matched uncached 102 timing was taken, so this result establishes compatibility without an overall 102 speedup claim.
 
-| Active work | Verified state | Remaining work |
+The first 102 attempt failed on original absolute-path binding to a configuration report from another root. That failure is retained. Running the original configuration producer in the optimized root supplied 246 production and seven incorrect-variant ordinary calls, with 16 HIA compilations and eight prelinks. Its 253 saved observations preserve 31,590,624 complete before/after bytes. The root archive reader checked all 1,600 logical files / 101,971,097 bytes and complete retained objects/images. This reader does not execute the original oracle or static proof CLI; the successful original CLI exits are retained separately. No guest run or default installation is counted. The shared primitive verifier is absent from the original 101, rebuilt 101, original 102, rebuilt 102 and configuration source inventories; this result cannot qualify unrelated changes to that file. See [runtime102 qualification](../validation/verifier-import-cache-runtime102-v1-20261228/README.md).
+
+## Current103 pathname controls
+
+The complete 103 static capsule is published in [96caca9](https://github.com/TrillionniumFoundation/HeptaKernel/commit/96caca9bdb36c147431946ec6ba626b8ae8c9e4c): it preserves the original 101 full object prefix and appends two ordinary HIA objects. Its 98 source/oracle tests, 29 transport bindings, 25 observer calls and four complete stack proofs passed. Root independently ran the original transport verifier and compared every archive member. See [static capsule](../validation/disk-init-path-stat-root-current103-native-static-20261228-r1/README.md).
+
+The typed boot argv wrapper repair is published in [9153427](https://github.com/TrillionniumFoundation/HeptaKernel/commit/91534275502ffaf9ee12638879c272a1ea46b98b). Each complete successful cohort retains five positives, 48 refusals and 42 GNU assembler invocations. The producer ran a build and full replay; root independently repeated the public Make replay. All original controls, exact source binding and complete canonical artifact comparisons remain. The earlier failed wrapper and its successful child are retained separately. See [boot controls](../validation/disk-init-path-stat-root-current-boot-v2-20261228-r1/README.md).
+
+The syscall/fault typed-array repair is published in [1d133ee](https://github.com/TrillionniumFoundation/HeptaKernel/commit/1d133eee781d09370ab0eade9a65f7102d438b31). It accepts strict patch arrays and program-header change arrays only at their original artifact names; ordinary reports remain object-only, and duplicate keys/nonfinite values remain errors. The complete original comparison function differs by one decoder call. Each producer build and full replay passed 57 syscall and 40 fault refusals: 97 unique cases and 194 successful observations. Root independently repeated both complete public Make cohorts, adding 97 observations. The original two failed parents and their 97 child PASS refusals remain separate. All 2,716 regular archive members / 1,886,772,912 bytes and all 16 publication blob identities passed independent root comparison. See [syscall/fault controls](../validation/disk-init-path-stat-root-current-stack-v2-20261228-r1/README.md).
+
+| Static path | Actual static peak bytes | Required policy budget | Reserved bytes |
+| --- | ---: | ---: | ---: |
+| boot | 20,272 | 64,912 | 65,536 |
+| syscall | 61,200 | 187,696 | 262,144 |
+| fault | 3,984 | 16,048 | 16,384 |
+
+The rule remains three times the static peak plus 4,096 bytes. The boot result leaves 624 bytes of policy-budget slack, allowing only 208 extra peak bytes. Source review identifies the critical path as ordinary exec start/fetch followed by **ext2 readonly pathname resolution and stat/read** in src/ext2_readonly.hepta. The earlier ELF-parser label was inaccurate; the numerical proof is unchanged. The path-stat helper itself is outside this boot path.
+
+These are static-control results. Native owner calls, guest executions and default-path adoption remain zero. Original gates bind absolute paths; the static and control capsules require the exact frozen 101, qualified 13-profile toolchains and current103 image/transport trees.
+
+## Work in progress
+
+| Work | Verified state | Next boundary |
 | --- | --- | --- |
-| Current103 root pathname metadata | Complete static image, 29 transport bindings, 25 observer calls, four stack proofs; independent saved verifier passed | Publish retained archive; repair the control wrapper's typed JSON handling; complete original control cohorts |
-| Import parsing cache | Source and complete evidence published; original101 build/verifier and complete object/ELF equivalence passed | Check original102 compatibility |
-| Capture to private preparation | Existing ordinary callers check provider status before consuming READY; fresh reuse campaign passed | Implement the ordinary HIA consumer with complete current-return/raw/window binding |
+| Capture to compact private preparation | 89 compact calls match every original observed byte; 25 actual captures feed 115 actual adapter calls; root full static verification and saved replay pass | Complete independent record review, retain all failures and observations, publish source and evidence |
+| Compact ext2 readonly entry | Frozen public entry and 18 helper bodies identified on the actual critical path | Build a separately named compact candidate, compare complete ordinary native outcomes, and measure the full original stack policy |
 
-The current103 boot path has a **20,272-byte static peak**. The original three-times-peak plus 4,096-byte reserve rule requires **64,912 / 65,536 bytes**, leaving 624 bytes of policy-budget slack and room for only 208 additional peak bytes. The critical path runs through ordinary exec start/fetch and ELF parser internals; the path-stat helper is outside that boot path. The syscall required budget is 187,696 / 262,144 bytes under the unchanged rule. Its original boot child completed five positives and 48 refusals, but the outer wrapper failed while reading an argv JSON array through an object-only reader. Both the real failure and child result are retained. A typed wrapper correction is in progress; the static result is separate.
+The new capture adapter checks the current capture return before using READY, binds the whole raw frame and captured window, and compares full 64-bit generation against an expected value obtained independently from the same actual owners snapshot at offset 272. Both single high 32-bit generation mismatches are refused. A three-call same-allocation sequence retains success, current-number refusal with an old READY packet, and recovery; the failed call cannot consume the old READY.
+
+The original preparation public entry exceeded the fixed stack budget when composed, so the separate compact candidate splits sequencing while preserving all 22 original helper bodies and all 11 downstream provider objects. The thirteen-object adapter-to-compact chain has a 20,168-byte export bound plus an eight-byte entry return, requiring 64,624/65,536 bytes and leaving room for 304 extra peak bytes. Root independently ran the original full static verifier. The 89 compact calls retain 91,514,784 complete before/after root and guard bytes identical to the original observations. The upstream 25 captures execute a separate three-HIA-object graph with one C transport double; they are followed by 115 adapter calls, including 84 binding mutations and six ordinary provider variants. The saved reader independently checked all 229 calls, 2,185 complete dependency files and 23 evidence alterations with target execution blocked. This composition proof covers the adapter export through compact ordinary preparation; the upstream capture is a separate host invocation, so a complete kernel owner/callback stack is still open.
 
 Automatic platform review rejected the owned-uname guest action and a separate privileged exec-terminal action. Those actions were not retried. Actual image publication and owned guest qualification remain open.
 
@@ -142,6 +165,11 @@ Saved replay adds zero new native calls/guest boots. C transport success is not 
 | 23 | [1694e0d](https://github.com/TrillionniumFoundation/HeptaKernel/commit/1694e0dd81b09d83c8c000ddf722a097bc486c5f) | test(mm): retain all 32580 ordinary zero-reader observations |
 | 24 | [2c03751](https://github.com/TrillionniumFoundation/HeptaKernel/commit/2c037518c65bdb6b97b160597ce753410b2550a0) | perf(build): cache immutable import parsing while rechecking source files |
 | 25 | [1410770](https://github.com/TrillionniumFoundation/HeptaKernel/commit/1410770d28500de8f5aeee8c27cb482d4b86e44f) | test(build): retain complete import-cache rebuild and byte-equivalence evidence |
+
+| 26 | [96caca9](https://github.com/TrillionniumFoundation/HeptaKernel/commit/96caca9bdb36c147431946ec6ba626b8ae8c9e4c) | test(vfs): retain current103 root pathname static image and complete bindings |
+| 27 | [9153427](https://github.com/TrillionniumFoundation/HeptaKernel/commit/91534275502ffaf9ee12638879c272a1ea46b98b) | fix(validation): decode current103 boot argv artifacts with complete replay |
+| 28 | [4ea6b6f](https://github.com/TrillionniumFoundation/HeptaKernel/commit/4ea6b6f763134446fd08b1aee4aa6b907555bd7f) | test(build): qualify unchanged runtime102 with the import parsing cache |
+| 29 | [1d133ee](https://github.com/TrillionniumFoundation/HeptaKernel/commit/1d133eee781d09370ab0eade9a65f7102d438b31) | fix(validation): retain complete current103 syscall and fault control replays |
 
 The [machine-readable record](../validation/hia-rewrite-progress-20261228-b6de.json) binds the source inventory, batch commits and scope of each result. Later completed batches require a new update.
 
