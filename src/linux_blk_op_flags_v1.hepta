@@ -1,0 +1,141 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_op_flags_v1)
+fn native_linux_blk_op_flags_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":8}
+  so:usize = const() {"value":64}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid parse(input,output) invalid()
+block parse(pi:readbuf,po:mutbuf)
+  z:u64 = const() {"value":0}
+  opf:u64 = call(pi,z) {"function":"of_read"}
+  max32:u64 = const() {"value":4294967295}
+  good:bool = compare.le(opf,max32)
+  branch good evaluate(po,opf) invalid()
+block evaluate(eo:mutbuf,ef:u64)
+  opmask:u64 = const() {"value":255}
+  op:u64 = bit.and(ef,opmask)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  writebit:u64 = bit.and(ef,one)
+  flushmask:u64 = const() {"value":393216}
+  flushbits:u64 = bit.and(ef,flushmask)
+  flush:bool = compare.ne(flushbits,zero)
+  flushval:u64 = call(flush,one,zero) {"function":"of_choose"}
+  syncmask:u64 = const() {"value":395264}
+  syncbits:u64 = bit.and(ef,syncmask)
+  isread:bool = compare.eq(op,zero)
+  syncbit:bool = compare.ne(syncbits,zero)
+  sync:bool = bool.or(isread,syncbit)
+  syncval:u64 = call(sync,one,zero) {"function":"of_choose"}
+  discard:u64 = const() {"value":3}
+  dis:bool = compare.eq(op,discard)
+  disval:u64 = call(dis,one,zero) {"function":"of_choose"}
+  mgmt:bool = call(op) {"function":"of_zone"}
+  mgmtval:u64 = call(mgmt,one,zero) {"function":"of_choose"}
+  stat_discard:u64 = const() {"value":2}
+  stat:u64 = call(dis,stat_discard,writebit) {"function":"of_choose"}
+  drv_in:u64 = const() {"value":34}
+  drv_out:u64 = const() {"value":35}
+  in0:bool = compare.eq(op,drv_in)
+  out0:bool = compare.eq(op,drv_out)
+  pass:bool = bool.or(in0,out0)
+  passval:u64 = call(pass,one,zero) {"function":"of_choose"}
+  o0:u64 = const() {"value":0}
+  o1:u64 = const() {"value":8}
+  o2:u64 = const() {"value":16}
+  o3:u64 = const() {"value":24}
+  o4:u64 = const() {"value":32}
+  o5:u64 = const() {"value":40}
+  o6:u64 = const() {"value":48}
+  o7:u64 = const() {"value":56}
+  w0:u32 = call(eo,o0,op) {"function":"of_write"}
+  w1:u32 = call(eo,o1,writebit) {"function":"of_write"}
+  w2:u32 = call(eo,o2,flushval) {"function":"of_write"}
+  w3:u32 = call(eo,o3,syncval) {"function":"of_write"}
+  w4:u32 = call(eo,o4,disval) {"function":"of_write"}
+  w5:u32 = call(eo,o5,mgmtval) {"function":"of_write"}
+  w6:u32 = call(eo,o6,stat) {"function":"of_write"}
+  w7:u32 = call(eo,o7,passval) {"function":"of_write"}
+  ret(o0)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn of_zone(op:u64) -> (bool) effects() entry(start)
+block start(op:u64)
+  zopen:u64 = const() {"value":11}
+  zclose:u64 = const() {"value":13}
+  zfinish:u64 = const() {"value":15}
+  zreset:u64 = const() {"value":17}
+  zall:u64 = const() {"value":19}
+  a:bool = compare.eq(op,zopen)
+  b:bool = compare.eq(op,zclose)
+  c:bool = compare.eq(op,zfinish)
+  d:bool = compare.eq(op,zreset)
+  e:bool = compare.eq(op,zall)
+  q0:bool = bool.or(a,b)
+  q1:bool = bool.or(c,d)
+  q2:bool = bool.or(q0,q1)
+  result:bool = bool.or(q2,e)
+  ret(result)
+end
+fn of_choose(condition:bool,a:u64,b:u64) -> (u64) effects() entry(start)
+block start(condition:bool,a:u64,b:u64)
+  branch condition yes(a) no(b)
+block yes(y:u64)
+  ret(y)
+block no(n:u64)
+  ret(n)
+end
+fn of_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn of_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end

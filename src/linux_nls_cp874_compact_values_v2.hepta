@@ -1,0 +1,299 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_nls_cp874_uni2char_v1,native_linux_nls_cp874_char2uni_v1,native_linux_nls_cp874_tolower_v1,native_linux_nls_cp874_toupper_v1,native_linux_nls_cp874_strnicmp_v1,native_linux_nls_cp874_nullsize_v1)
+import native_linux_put_unaligned_le16_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+fn native_linux_nls_cp874_uni2char_v1(output:mutbuf,raw_uni:u64,raw_bound:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,raw_uni:u64,raw_bound:u64)
+  mask:u64 = const() {"value":4294967295}
+  sign:u64 = const() {"value":2147483648}
+  zero:u64 = const() {"value":0}
+  n:u64 = bit.and(raw_bound,mask)
+  nonzero:bool = compare.ne(n,zero)
+  positive:bool = compare.lt(n,sign)
+  ok:bool = bool.and(nonzero,positive)
+  branch ok code(output,raw_uni) nametoolong()
+block code(c_output:mutbuf,c_raw:u64)
+  c_mask:u64 = const() {"value":65535}
+  c_zero:u64 = const() {"value":0}
+  c_uni:u64 = bit.and(c_raw,c_mask)
+  c_byte:u64 = call(c_uni) {"function":"lookup_uni"}
+  c_ok:bool = compare.ne(c_byte,c_zero)
+  branch c_ok fit(c_output,c_byte) einval()
+block fit(f_output:mutbuf,f_uni:u64)
+  f_raw:usize = buffer.len(f_output)
+  f_size:u64 = int.cast(f_raw) {"mode":"wrap"}
+  f_cap:u64 = const() {"value":65536}
+  f_one:u64 = const() {"value":1}
+  f_bounded:bool = compare.le(f_size,f_cap)
+  f_enough:bool = compare.ge(f_size,f_one)
+  f_ok:bool = bool.and(f_bounded,f_enough)
+  branch f_ok store(f_output,f_uni) invalid()
+block store(s_output:mutbuf,s_uni:u64)
+  s_zero:usize = const() {"value":0}
+  s_byte:u8 = int.cast(s_uni) {"mode":"wrap"}
+  _ = buffer.store(s_output,s_zero,s_byte)
+  s_one:u64 = const() {"value":1}
+  ret(s_one)
+block nametoolong()
+  long:u64 = const() {"value":18446744073709551580}
+  ret(long)
+block einval()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_nls_cp874_char2uni_v1(input:readbuf,output:mutbuf,raw_bound:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf,raw_bound:u64)
+  raw:usize = buffer.len(input)
+  size:u64 = int.cast(raw) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  one:u64 = const() {"value":1}
+  bounded:bool = compare.le(size,cap)
+  enough:bool = compare.ge(size,one)
+  ok:bool = bool.and(bounded,enough)
+  branch ok read(input,output) invalid()
+block read(r_input:readbuf,r_output:mutbuf)
+  r_zero:usize = const() {"value":0}
+  r_off:u64 = const() {"value":0}
+  r_one:u64 = const() {"value":1}
+  r_bad:u64 = const() {"value":18446744073709551594}
+  r_raw:u8 = buffer.load(r_input,r_zero)
+  r_index:u64 = int.cast(r_raw) {"mode":"wrap"}
+  r_value:u64 = call(r_index) {"function":"lookup_charset2uni"}
+  r_status:u64 = call(r_output,r_off,r_value) {"function":"native_linux_put_unaligned_le16_v1"}
+  r_statusok:bool = compare.eq(r_status,r_off)
+  r_nonzero:bool = compare.ne(r_value,r_off)
+  r_original:u64 = select(r_nonzero,r_one,r_bad)
+  r_result:u64 = select(r_statusok,r_original,r_status)
+  ret(r_result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_nls_cp874_tolower_v1(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  result:u64 = call(raw) {"function":"lower"}
+  ret(result)
+end
+fn native_linux_nls_cp874_toupper_v1(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  mask:u64 = const() {"value":255}
+  value:u64 = bit.and(raw,mask)
+  r0_lo:u64 = const() {"value":97}
+  r0_span:u64 = const() {"value":25}
+  r0_start:u64 = const() {"value":65}
+  r0_offset:u64 = int.sub.wrap(value,r0_lo)
+  r0_inside:bool = compare.le(r0_offset,r0_span)
+  r0_mapped:u64 = int.add.wrap(r0_offset,r0_start)
+  r0_res:u64 = select(r0_inside,r0_mapped,value)
+  ret(r0_res)
+end
+fn lower(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  mask:u64 = const() {"value":255}
+  value:u64 = bit.and(raw,mask)
+  r0_lo:u64 = const() {"value":65}
+  r0_span:u64 = const() {"value":25}
+  r0_start:u64 = const() {"value":97}
+  r0_offset:u64 = int.sub.wrap(value,r0_lo)
+  r0_inside:bool = compare.le(r0_offset,r0_span)
+  r0_mapped:u64 = int.add.wrap(r0_offset,r0_start)
+  r0_res:u64 = select(r0_inside,r0_mapped,value)
+  ret(r0_res)
+end
+fn native_linux_nls_cp874_strnicmp_v1(a:readbuf,b:readbuf,raw_count:u64) -> (u64) effects(read,trap) entry(start)
+block start(a:readbuf,b:readbuf,raw_count:u64)
+  mask:u64 = const() {"value":4294967295}
+  sign:u64 = const() {"value":2147483648}
+  zero:u64 = const() {"value":0}
+  count:u64 = bit.and(raw_count,mask)
+  valid:bool = compare.lt(count,sign)
+  empty:bool = compare.eq(count,zero)
+  branch valid check(a,b,count,empty) invalid()
+block check(c_a:readbuf,c_b:readbuf,c_count:u64,c_empty:bool)
+  branch c_empty equal() preflight(c_a,c_b,c_count)
+block preflight(p_a:readbuf,p_b:readbuf,p_count:u64)
+  p_a0:usize = buffer.len(p_a)
+  p_b0:usize = buffer.len(p_b)
+  p_x:u64 = int.cast(p_a0) {"mode":"wrap"}
+  p_y:u64 = int.cast(p_b0) {"mode":"wrap"}
+  p_cap:u64 = const() {"value":65536}
+  p_zero:u64 = const() {"value":0}
+  p_aok:bool = compare.le(p_x,p_cap)
+  p_bok:bool = compare.le(p_y,p_cap)
+  p_ok:bool = bool.and(p_aok,p_bok)
+  branch p_ok scan(p_a,p_b,p_count,p_x,p_y,p_zero) invalid()
+block scan(s_a:readbuf,s_b:readbuf,s_count:u64,s_x:u64,s_y:u64,s_i:u64)
+  s_more:bool = compare.lt(s_i,s_count)
+  branch s_more fit(s_a,s_b,s_count,s_x,s_y,s_i) equal()
+block fit(f_a:readbuf,f_b:readbuf,f_count:u64,f_x:u64,f_y:u64,f_i:u64)
+  f_aok:bool = compare.lt(f_i,f_x)
+  f_bok:bool = compare.lt(f_i,f_y)
+  f_ok:bool = bool.and(f_aok,f_bok)
+  branch f_ok compare_byte(f_a,f_b,f_count,f_x,f_y,f_i) invalid()
+block compare_byte(b_a:readbuf,b_b:readbuf,b_count:u64,b_x:u64,b_y:u64,b_i:u64)
+  b_one:u64 = const() {"value":1}
+  b_addr:usize = int.cast(b_i) {"mode":"wrap"}
+  b_rawa:u8 = buffer.load(b_a,b_addr)
+  b_rawb:u8 = buffer.load(b_b,b_addr)
+  b_a64:u64 = int.cast(b_rawa) {"mode":"wrap"}
+  b_b64:u64 = int.cast(b_rawb) {"mode":"wrap"}
+  b_lowera:u64 = call(b_a64) {"function":"lower"}
+  b_lowerb:u64 = call(b_b64) {"function":"lower"}
+  b_same:bool = compare.eq(b_lowera,b_lowerb)
+  b_next:u64 = int.add.wrap(b_i,b_one)
+  branch b_same scan(b_a,b_b,b_count,b_x,b_y,b_next) different()
+block equal()
+  eq_zero:u64 = const() {"value":0}
+  ret(eq_zero)
+block different()
+  d_one:u64 = const() {"value":1}
+  ret(d_one)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_nls_cp874_nullsize_v1() -> (u64) effects(trap) entry(start)
+block start()
+  one:u64 = const() {"value":1}
+  ret(one)
+end
+fn lookup_charset2uni(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  mask:u64 = const() {"value":255}
+  value:u64 = bit.and(raw,mask)
+  zero:u64 = const() {"value":0}
+  r0_lo:u64 = const() {"value":1}
+  r0_span:u64 = const() {"value":126}
+  r0_start:u64 = const() {"value":1}
+  r0_offset:u64 = int.sub.wrap(value,r0_lo)
+  r0_inside:bool = compare.le(r0_offset,r0_span)
+  r0_mapped:u64 = int.add.wrap(r0_offset,r0_start)
+  r0_res:u64 = select(r0_inside,r0_mapped,zero)
+  r1_lo:u64 = const() {"value":133}
+  r1_span:u64 = const() {"value":0}
+  r1_start:u64 = const() {"value":8230}
+  r1_offset:u64 = int.sub.wrap(value,r1_lo)
+  r1_inside:bool = compare.le(r1_offset,r1_span)
+  r1_mapped:u64 = int.add.wrap(r1_offset,r1_start)
+  r1_res:u64 = select(r1_inside,r1_mapped,r0_res)
+  r2_lo:u64 = const() {"value":145}
+  r2_span:u64 = const() {"value":1}
+  r2_start:u64 = const() {"value":8216}
+  r2_offset:u64 = int.sub.wrap(value,r2_lo)
+  r2_inside:bool = compare.le(r2_offset,r2_span)
+  r2_mapped:u64 = int.add.wrap(r2_offset,r2_start)
+  r2_res:u64 = select(r2_inside,r2_mapped,r1_res)
+  r3_lo:u64 = const() {"value":147}
+  r3_span:u64 = const() {"value":1}
+  r3_start:u64 = const() {"value":8220}
+  r3_offset:u64 = int.sub.wrap(value,r3_lo)
+  r3_inside:bool = compare.le(r3_offset,r3_span)
+  r3_mapped:u64 = int.add.wrap(r3_offset,r3_start)
+  r3_res:u64 = select(r3_inside,r3_mapped,r2_res)
+  r4_lo:u64 = const() {"value":149}
+  r4_span:u64 = const() {"value":0}
+  r4_start:u64 = const() {"value":8226}
+  r4_offset:u64 = int.sub.wrap(value,r4_lo)
+  r4_inside:bool = compare.le(r4_offset,r4_span)
+  r4_mapped:u64 = int.add.wrap(r4_offset,r4_start)
+  r4_res:u64 = select(r4_inside,r4_mapped,r3_res)
+  r5_lo:u64 = const() {"value":150}
+  r5_span:u64 = const() {"value":1}
+  r5_start:u64 = const() {"value":8211}
+  r5_offset:u64 = int.sub.wrap(value,r5_lo)
+  r5_inside:bool = compare.le(r5_offset,r5_span)
+  r5_mapped:u64 = int.add.wrap(r5_offset,r5_start)
+  r5_res:u64 = select(r5_inside,r5_mapped,r4_res)
+  r6_lo:u64 = const() {"value":160}
+  r6_span:u64 = const() {"value":0}
+  r6_start:u64 = const() {"value":160}
+  r6_offset:u64 = int.sub.wrap(value,r6_lo)
+  r6_inside:bool = compare.le(r6_offset,r6_span)
+  r6_mapped:u64 = int.add.wrap(r6_offset,r6_start)
+  r6_res:u64 = select(r6_inside,r6_mapped,r5_res)
+  r7_lo:u64 = const() {"value":161}
+  r7_span:u64 = const() {"value":57}
+  r7_start:u64 = const() {"value":3585}
+  r7_offset:u64 = int.sub.wrap(value,r7_lo)
+  r7_inside:bool = compare.le(r7_offset,r7_span)
+  r7_mapped:u64 = int.add.wrap(r7_offset,r7_start)
+  r7_res:u64 = select(r7_inside,r7_mapped,r6_res)
+  r8_lo:u64 = const() {"value":223}
+  r8_span:u64 = const() {"value":28}
+  r8_start:u64 = const() {"value":3647}
+  r8_offset:u64 = int.sub.wrap(value,r8_lo)
+  r8_inside:bool = compare.le(r8_offset,r8_span)
+  r8_mapped:u64 = int.add.wrap(r8_offset,r8_start)
+  r8_res:u64 = select(r8_inside,r8_mapped,r7_res)
+  ret(r8_res)
+end
+fn lookup_uni(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  zero:u64 = const() {"value":0}
+  r0_lo:u64 = const() {"value":1}
+  r0_span:u64 = const() {"value":126}
+  r0_start:u64 = const() {"value":1}
+  r0_offset:u64 = int.sub.wrap(raw,r0_lo)
+  r0_inside:bool = compare.le(r0_offset,r0_span)
+  r0_mapped:u64 = int.add.wrap(r0_offset,r0_start)
+  r0_res:u64 = select(r0_inside,r0_mapped,zero)
+  r1_lo:u64 = const() {"value":160}
+  r1_span:u64 = const() {"value":0}
+  r1_start:u64 = const() {"value":160}
+  r1_offset:u64 = int.sub.wrap(raw,r1_lo)
+  r1_inside:bool = compare.le(r1_offset,r1_span)
+  r1_mapped:u64 = int.add.wrap(r1_offset,r1_start)
+  r1_res:u64 = select(r1_inside,r1_mapped,r0_res)
+  r2_lo:u64 = const() {"value":3585}
+  r2_span:u64 = const() {"value":57}
+  r2_start:u64 = const() {"value":161}
+  r2_offset:u64 = int.sub.wrap(raw,r2_lo)
+  r2_inside:bool = compare.le(r2_offset,r2_span)
+  r2_mapped:u64 = int.add.wrap(r2_offset,r2_start)
+  r2_res:u64 = select(r2_inside,r2_mapped,r1_res)
+  r3_lo:u64 = const() {"value":3647}
+  r3_span:u64 = const() {"value":28}
+  r3_start:u64 = const() {"value":223}
+  r3_offset:u64 = int.sub.wrap(raw,r3_lo)
+  r3_inside:bool = compare.le(r3_offset,r3_span)
+  r3_mapped:u64 = int.add.wrap(r3_offset,r3_start)
+  r3_res:u64 = select(r3_inside,r3_mapped,r2_res)
+  r4_lo:u64 = const() {"value":8211}
+  r4_span:u64 = const() {"value":1}
+  r4_start:u64 = const() {"value":150}
+  r4_offset:u64 = int.sub.wrap(raw,r4_lo)
+  r4_inside:bool = compare.le(r4_offset,r4_span)
+  r4_mapped:u64 = int.add.wrap(r4_offset,r4_start)
+  r4_res:u64 = select(r4_inside,r4_mapped,r3_res)
+  r5_lo:u64 = const() {"value":8216}
+  r5_span:u64 = const() {"value":1}
+  r5_start:u64 = const() {"value":145}
+  r5_offset:u64 = int.sub.wrap(raw,r5_lo)
+  r5_inside:bool = compare.le(r5_offset,r5_span)
+  r5_mapped:u64 = int.add.wrap(r5_offset,r5_start)
+  r5_res:u64 = select(r5_inside,r5_mapped,r4_res)
+  r6_lo:u64 = const() {"value":8220}
+  r6_span:u64 = const() {"value":1}
+  r6_start:u64 = const() {"value":147}
+  r6_offset:u64 = int.sub.wrap(raw,r6_lo)
+  r6_inside:bool = compare.le(r6_offset,r6_span)
+  r6_mapped:u64 = int.add.wrap(r6_offset,r6_start)
+  r6_res:u64 = select(r6_inside,r6_mapped,r5_res)
+  r7_lo:u64 = const() {"value":8226}
+  r7_span:u64 = const() {"value":0}
+  r7_start:u64 = const() {"value":149}
+  r7_offset:u64 = int.sub.wrap(raw,r7_lo)
+  r7_inside:bool = compare.le(r7_offset,r7_span)
+  r7_mapped:u64 = int.add.wrap(r7_offset,r7_start)
+  r7_res:u64 = select(r7_inside,r7_mapped,r6_res)
+  r8_lo:u64 = const() {"value":8230}
+  r8_span:u64 = const() {"value":0}
+  r8_start:u64 = const() {"value":133}
+  r8_offset:u64 = int.sub.wrap(raw,r8_lo)
+  r8_inside:bool = compare.le(r8_offset,r8_span)
+  r8_mapped:u64 = int.add.wrap(r8_offset,r8_start)
+  r8_res:u64 = select(r8_inside,r8_mapped,r7_res)
+  ret(r8_res)
+end

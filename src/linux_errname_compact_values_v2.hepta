@@ -1,0 +1,2249 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_errname_v1)
+fn native_linux_errname_v1(raw:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(raw:u64,output:mutbuf)
+  mask:u64 = const() {"value":4294967295}
+  shift31:u64 = const() {"value":31}
+  zero:u64 = const() {"value":0}
+  code:u64 = bit.and(raw,mask)
+  sign:u64 = int.shr.checked(code,shift31)
+  negative:bool = compare.ne(sign,zero)
+  inverse:u64 = int.sub.wrap(zero,code)
+  magnitude0:u64 = select(negative,inverse,code)
+  magnitude:u64 = bit.and(magnitude0,mask)
+  size:u64 = call(magnitude) {"function":"lookup_0"}
+  known:bool = compare.ne(size,zero)
+  branch known words(output,magnitude,sign,size) missing()
+block words(w_output:mutbuf,w_code:u64,w_negative:u64,w_size:u64)
+  w_two:u64 = const() {"value":2}
+  w_meta0:u64 = int.mul.wrap(w_size,w_two)
+  w_meta:u64 = int.add.wrap(w_meta0,w_negative)
+  w_a:u64 = call(w_code) {"function":"lookup_1"}
+  w_b:u64 = call(w_code) {"function":"lookup_2"}
+  w_c:u64 = call(w_code) {"function":"lookup_3"}
+  w_res:u64 = call(w_output,w_meta,w_a,w_b,w_c) {"function":"emit_words"}
+  ret(w_res)
+block missing()
+  absent:u64 = const() {"value":18446744073709551615}
+  ret(absent)
+end
+fn emit_words(out:mutbuf,meta:u64,a:u64,b:u64,c:u64) -> (u64) effects(write,trap) entry(start)
+block start(out:mutbuf,meta:u64,a:u64,b:u64,c:u64)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  neg:u64 = bit.and(meta,one)
+  skip:u64 = int.sub.wrap(one,neg)
+  size:u64 = int.shr.checked(meta,one)
+  len:u64 = int.sub.wrap(size,skip)
+  need:u64 = int.add.wrap(len,one)
+  extent0:usize = buffer.len(out)
+  extent:u64 = int.cast(extent0) {"mode":"wrap"}
+  ok:bool = compare.ge(extent,need)
+  branch ok scan(out,skip,len,zero,a,b,c) invalid()
+block scan(s_output:mutbuf,s_skip:u64,s_len:u64,s_index:u64,s_a:u64,s_b:u64,s_c:u64)
+  s_more:bool = compare.le(s_index,s_len)
+  branch s_more emit(s_output,s_skip,s_len,s_index,s_a,s_b,s_c) done(s_len)
+block emit(e_output:mutbuf,e_skip:u64,e_len:u64,e_index:u64,e_a:u64,e_b:u64,e_c:u64)
+  e_8:u64 = const() {"value":8}
+  e_16:u64 = const() {"value":16}
+  e_7:u64 = const() {"value":7}
+  e_one:u64 = const() {"value":1}
+  e_pos:u64 = int.add.wrap(e_index,e_skip)
+  e_low:bool = compare.lt(e_pos,e_8)
+  e_mid:bool = compare.lt(e_pos,e_16)
+  e_bc:u64 = select(e_mid,e_b,e_c)
+  e_word:u64 = select(e_low,e_a,e_bc)
+  e_inword:u64 = bit.and(e_pos,e_7)
+  e_shift:u64 = int.mul.wrap(e_inword,e_8)
+  e_raw:u64 = int.shr.checked(e_word,e_shift)
+  e_byte:u8 = int.cast(e_raw) {"mode":"wrap"}
+  e_at:usize = int.cast(e_index) {"mode":"wrap"}
+  _ = buffer.store(e_output,e_at,e_byte)
+  e_next:u64 = int.add.wrap(e_index,e_one)
+  jump scan(e_output,e_skip,e_len,e_next,e_a,e_b,e_c)
+block done(d_len:u64)
+  ret(d_len)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn lookup_3(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":82752465289812}
+  b0_id:u64 = const() {"value":516}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  ret(b0_result)
+end
+fn lookup_2(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  t0_pivot:u64 = const() {"value":91}
+  t0_less:bool = compare.lt(code,t0_pivot)
+  branch t0_less c0(code) t1(code)
+block c0(c0_code:u64)
+  c0_result:u64 = call(c0_code) {"function":"lookup_split_60"}
+  ret(c0_result)
+block t1(t1_code:u64)
+  t1_pivot:u64 = const() {"value":104}
+  t1_less:bool = compare.lt(t1_code,t1_pivot)
+  branch t1_less c1(t1_code) t2(t1_code)
+block c1(c1_code:u64)
+  c1_result:u64 = call(c1_code) {"function":"lookup_split_61"}
+  ret(c1_result)
+block t2(t2_code:u64)
+  t2_pivot:u64 = const() {"value":124}
+  t2_less:bool = compare.lt(t2_code,t2_pivot)
+  branch t2_less c2(t2_code) t3(t2_code)
+block c2(c2_code:u64)
+  c2_result:u64 = call(c2_code) {"function":"lookup_split_62"}
+  ret(c2_result)
+block t3(t3_code:u64)
+  t3_pivot:u64 = const() {"value":517}
+  t3_less:bool = compare.lt(t3_code,t3_pivot)
+  branch t3_less c3(t3_code) t4(t3_code)
+block c3(c3_code:u64)
+  c3_result:u64 = call(c3_code) {"function":"lookup_split_63"}
+  ret(c3_result)
+block t4(t4_code:u64)
+  t4_result:u64 = call(t4_code) {"function":"lookup_split_64"}
+  ret(t4_result)
+end
+fn lookup_split_64(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  t0_pivot:u64 = const() {"value":524}
+  t0_less:bool = compare.lt(code,t0_pivot)
+  branch t0_less c0(code) t1(code)
+block c0(c0_code:u64)
+  c0_result:u64 = call(c0_code) {"function":"lookup_split_73"}
+  ret(c0_result)
+block t1(t1_code:u64)
+  t1_result:u64 = call(t1_code) {"function":"lookup_split_74"}
+  ret(t1_result)
+end
+fn lookup_split_74(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":80}
+  b0_id:u64 = const() {"value":524}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":19532}
+  b1_id:u64 = const() {"value":525}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":362057908550}
+  b2_id:u64 = const() {"value":526}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":69}
+  b3_id:u64 = const() {"value":527}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":88}
+  b4_id:u64 = const() {"value":528}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":1145394501}
+  b5_id:u64 = const() {"value":529}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  b6_val:u64 = const() {"value":6071777314571439939}
+  b6_id:u64 = const() {"value":530}
+  b6_ok:bool = compare.eq(code,b6_id)
+  b6_result:u64 = select(b6_ok,b6_val,b5_result)
+  ret(b6_result)
+end
+fn lookup_split_73(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":353349551428}
+  b0_id:u64 = const() {"value":517}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":4541505}
+  b1_id:u64 = const() {"value":518}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":77}
+  b2_id:u64 = const() {"value":519}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":4541508}
+  b3_id:u64 = const() {"value":521}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":67}
+  b4_id:u64 = const() {"value":522}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":4540747}
+  b5_id:u64 = const() {"value":523}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_63(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  t0_pivot:u64 = const() {"value":131}
+  t0_less:bool = compare.lt(code,t0_pivot)
+  branch t0_less c0(code) t1(code)
+block c0(c0_code:u64)
+  c0_result:u64 = call(c0_code) {"function":"lookup_split_71"}
+  ret(c0_result)
+block t1(t1_code:u64)
+  t1_result:u64 = call(t1_code) {"function":"lookup_split_72"}
+  ret(t1_result)
+end
+fn lookup_split_72(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":4993438935167620687}
+  b0_id:u64 = const() {"value":131}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":20047}
+  b1_id:u64 = const() {"value":133}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":1398362964}
+  b2_id:u64 = const() {"value":512}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":23173643304390228}
+  b3_id:u64 = const() {"value":513}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":19226340709322324}
+  b4_id:u64 = const() {"value":514}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":1145914188}
+  b5_id:u64 = const() {"value":515}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  b6_val:u64 = const() {"value":5927111301218328404}
+  b6_id:u64 = const() {"value":516}
+  b6_ok:bool = compare.eq(code,b6_id)
+  b6_result:u64 = select(b6_ok,b6_val,b5_result)
+  ret(b6_result)
+end
+fn lookup_split_71(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":1162893652}
+  b0_id:u64 = const() {"value":124}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":17477}
+  b1_id:u64 = const() {"value":125}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":1145393737}
+  b2_id:u64 = const() {"value":127}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":1145391951}
+  b3_id:u64 = const() {"value":128}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":293220926277}
+  b4_id:u64 = const() {"value":129}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":4473157}
+  b5_id:u64 = const() {"value":130}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_62(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  t0_pivot:u64 = const() {"value":112}
+  t0_less:bool = compare.lt(code,t0_pivot)
+  branch t0_less c0(code) t1(code)
+block c0(c0_code:u64)
+  c0_result:u64 = call(c0_code) {"function":"lookup_split_69"}
+  ret(c0_result)
+block t1(t1_code:u64)
+  t1_result:u64 = call(t1_code) {"function":"lookup_split_70"}
+  ret(t1_result)
+end
+fn lookup_split_70(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":20055}
+  b0_id:u64 = const() {"value":112}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":310365996370}
+  b1_id:u64 = const() {"value":113}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":89}
+  b2_id:u64 = const() {"value":114}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":1397966162}
+  b3_id:u64 = const() {"value":115}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":20297}
+  b4_id:u64 = const() {"value":121}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":19797}
+  b5_id:u64 = const() {"value":123}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_69(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":5522771}
+  b0_id:u64 = const() {"value":104}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":78}
+  b1_id:u64 = const() {"value":107}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":20055}
+  b2_id:u64 = const() {"value":108}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":357661233753}
+  b3_id:u64 = const() {"value":109}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":21589}
+  b4_id:u64 = const() {"value":110}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":293220865350}
+  b5_id:u64 = const() {"value":111}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_61(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  t0_pivot:u64 = const() {"value":97}
+  t0_less:bool = compare.lt(code,t0_pivot)
+  branch t0_less c0(code) t1(code)
+block c0(c0_code:u64)
+  c0_result:u64 = call(c0_code) {"function":"lookup_split_67"}
+  ret(c0_result)
+block t1(t1_code:u64)
+  t1_result:u64 = call(t1_code) {"function":"lookup_split_68"}
+  ret(t1_result)
+end
+fn lookup_split_68(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":362158182480}
+  b0_id:u64 = const() {"value":97}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":4543317}
+  b1_id:u64 = const() {"value":98}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":83877512495444}
+  b2_id:u64 = const() {"value":99}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":78}
+  b3_id:u64 = const() {"value":100}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":1212367173}
+  b4_id:u64 = const() {"value":101}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":21573}
+  b5_id:u64 = const() {"value":102}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  b6_val:u64 = const() {"value":293220930127}
+  b6_id:u64 = const() {"value":103}
+  b6_ok:bool = compare.eq(code,b6_id)
+  b6_result:u64 = select(b6_ok,b6_val,b5_result)
+  ret(b6_result)
+end
+fn lookup_split_67(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":4542553}
+  b0_id:u64 = const() {"value":91}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":1414549327}
+  b1_id:u64 = const() {"value":92}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":6076006053639967567}
+  b2_id:u64 = const() {"value":93}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_id:u64 = const() {"value":94}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b2_val,b2_result)
+  b4_val:u64 = const() {"value":5263445}
+  b4_id:u64 = const() {"value":95}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":362158182480}
+  b5_id:u64 = const() {"value":96}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_60(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  t0_pivot:u64 = const() {"value":83}
+  t0_less:bool = compare.lt(code,t0_pivot)
+  branch t0_less c0(code) t1(code)
+block c0(c0_code:u64)
+  c0_result:u64 = call(c0_code) {"function":"lookup_split_65"}
+  ret(c0_result)
+block t1(t1_code:u64)
+  t1_result:u64 = call(t1_code) {"function":"lookup_split_66"}
+  ret(t1_result)
+end
+fn lookup_split_66(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":67}
+  b0_id:u64 = const() {"value":83}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":84}
+  b1_id:u64 = const() {"value":85}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":69}
+  b2_id:u64 = const() {"value":86}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":75}
+  b3_id:u64 = const() {"value":88}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":349055373892}
+  b4_id:u64 = const() {"value":89}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_id:u64 = const() {"value":90}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b2_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_65(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":306256497743}
+  b0_id:u64 = const() {"value":36}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":22868}
+  b1_id:u64 = const() {"value":39}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":67}
+  b2_id:u64 = const() {"value":45}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":20559}
+  b3_id:u64 = const() {"value":72}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":22351}
+  b4_id:u64 = const() {"value":75}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":81}
+  b5_id:u64 = const() {"value":76}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_1(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  t0_pivot:u64 = const() {"value":30}
+  t0_less:bool = compare.lt(code,t0_pivot)
+  branch t0_less c0(code) t1(code)
+block c0(c0_code:u64)
+  c0_result:u64 = call(c0_code) {"function":"lookup_split_30"}
+  ret(c0_result)
+block t1(t1_code:u64)
+  t1_pivot:u64 = const() {"value":62}
+  t1_less:bool = compare.lt(t1_code,t1_pivot)
+  branch t1_less c1(t1_code) t2(t1_code)
+block c1(c1_code:u64)
+  c1_result:u64 = call(c1_code) {"function":"lookup_split_31"}
+  ret(c1_result)
+block t2(t2_code:u64)
+  t2_pivot:u64 = const() {"value":92}
+  t2_less:bool = compare.lt(t2_code,t2_pivot)
+  branch t2_less c2(t2_code) t3(t2_code)
+block c2(c2_code:u64)
+  c2_result:u64 = call(c2_code) {"function":"lookup_split_32"}
+  ret(c2_result)
+block t3(t3_code:u64)
+  t3_pivot:u64 = const() {"value":122}
+  t3_less:bool = compare.lt(t3_code,t3_pivot)
+  branch t3_less c3(t3_code) t4(t3_code)
+block c3(c3_code:u64)
+  c3_result:u64 = call(c3_code) {"function":"lookup_split_33"}
+  ret(c3_result)
+block t4(t4_code:u64)
+  t4_result:u64 = call(t4_code) {"function":"lookup_split_34"}
+  ret(t4_result)
+end
+fn lookup_split_34(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  t0_pivot:u64 = const() {"value":128}
+  t0_less:bool = compare.lt(code,t0_pivot)
+  branch t0_less c0(code) t1(code)
+block c0(c0_code:u64)
+  c0_result:u64 = call(c0_code) {"function":"lookup_split_55"}
+  ret(c0_result)
+block t1(t1_code:u64)
+  t1_pivot:u64 = const() {"value":512}
+  t1_less:bool = compare.lt(t1_code,t1_pivot)
+  branch t1_less c1(t1_code) t2(t1_code)
+block c1(c1_code:u64)
+  c1_result:u64 = call(c1_code) {"function":"lookup_split_56"}
+  ret(c1_result)
+block t2(t2_code:u64)
+  t2_pivot:u64 = const() {"value":518}
+  t2_less:bool = compare.lt(t2_code,t2_pivot)
+  branch t2_less c2(t2_code) t3(t2_code)
+block c2(c2_code:u64)
+  c2_result:u64 = call(c2_code) {"function":"lookup_split_57"}
+  ret(c2_result)
+block t3(t3_code:u64)
+  t3_pivot:u64 = const() {"value":525}
+  t3_less:bool = compare.lt(t3_code,t3_pivot)
+  branch t3_less c3(t3_code) t4(t3_code)
+block c3(c3_code:u64)
+  c3_result:u64 = call(c3_code) {"function":"lookup_split_58"}
+  ret(c3_result)
+block t4(t4_code:u64)
+  t4_result:u64 = call(t4_code) {"function":"lookup_split_59"}
+  ret(t4_result)
+end
+fn lookup_split_59(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":4705508785770480941}
+  b0_id:u64 = const() {"value":525}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":5928239395853518125}
+  b1_id:u64 = const() {"value":526}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":5789751448090854701}
+  b2_id:u64 = const() {"value":527}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":5711203467315004717}
+  b3_id:u64 = const() {"value":528}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":6147767823197881645}
+  b4_id:u64 = const() {"value":529}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":5497841002294166829}
+  b5_id:u64 = const() {"value":530}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_58(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":6076286381860013357}
+  b0_id:u64 = const() {"value":518}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":4706896373739308333}
+  b1_id:u64 = const() {"value":519}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":5638867666434409773}
+  b2_id:u64 = const() {"value":521}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":5645635229458515245}
+  b3_id:u64 = const() {"value":522}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":5714860412588148013}
+  b4_id:u64 = const() {"value":523}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":5788624517627528493}
+  b5_id:u64 = const() {"value":524}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_57(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":5927111301218321709}
+  b0_id:u64 = const() {"value":512}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_id:u64 = const() {"value":513}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b0_val,b0_result)
+  b2_id:u64 = const() {"value":514}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b0_val,b1_result)
+  b3_val:u64 = const() {"value":6071783898907297069}
+  b3_id:u64 = const() {"value":515}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_id:u64 = const() {"value":516}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b0_val,b3_result)
+  b5_val:u64 = const() {"value":6864966115447031085}
+  b5_id:u64 = const() {"value":517}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_56(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":6216465404022965549}
+  b0_id:u64 = const() {"value":128}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":5351774275567830317}
+  b1_id:u64 = const() {"value":129}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":4923073545443951917}
+  b2_id:u64 = const() {"value":130}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":4847371095995467053}
+  b3_id:u64 = const() {"value":131}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":5497849832763704621}
+  b4_id:u64 = const() {"value":132}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":6001415184928228653}
+  b5_id:u64 = const() {"value":133}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_55(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":23731125897938221}
+  b0_id:u64 = const() {"value":122}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":5279420861530391853}
+  b1_id:u64 = const() {"value":123}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":5572440671510152493}
+  b2_id:u64 = const() {"value":124}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":5495872923656996141}
+  b3_id:u64 = const() {"value":125}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":25127462682641709}
+  b4_id:u64 = const() {"value":126}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":5789453570701739309}
+  b5_id:u64 = const() {"value":127}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_33(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  t0_pivot:u64 = const() {"value":98}
+  t0_less:bool = compare.lt(code,t0_pivot)
+  branch t0_less c0(code) t1(code)
+block c0(c0_code:u64)
+  c0_result:u64 = call(c0_code) {"function":"lookup_split_50"}
+  ret(c0_result)
+block t1(t1_code:u64)
+  t1_pivot:u64 = const() {"value":104}
+  t1_less:bool = compare.lt(t1_code,t1_pivot)
+  branch t1_less c1(t1_code) t2(t1_code)
+block c1(c1_code:u64)
+  c1_result:u64 = call(c1_code) {"function":"lookup_split_51"}
+  ret(c1_result)
+block t2(t2_code:u64)
+  t2_pivot:u64 = const() {"value":110}
+  t2_less:bool = compare.lt(t2_code,t2_pivot)
+  branch t2_less c2(t2_code) t3(t2_code)
+block c2(c2_code:u64)
+  c2_result:u64 = call(c2_code) {"function":"lookup_split_52"}
+  ret(c2_result)
+block t3(t3_code:u64)
+  t3_pivot:u64 = const() {"value":116}
+  t3_less:bool = compare.lt(t3_code,t3_pivot)
+  branch t3_less c3(t3_code) t4(t3_code)
+block c3(c3_code:u64)
+  c3_result:u64 = call(c3_code) {"function":"lookup_split_53"}
+  ret(c3_result)
+block t4(t4_code:u64)
+  t4_result:u64 = call(t4_code) {"function":"lookup_split_54"}
+  ret(t4_result)
+end
+fn lookup_split_54(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":19505616864363821}
+  b0_id:u64 = const() {"value":116}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":5638864402294064429}
+  b1_id:u64 = const() {"value":117}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":5566816738421392685}
+  b2_id:u64 = const() {"value":118}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":5496996658901042477}
+  b3_id:u64 = const() {"value":119}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":21745377867285805}
+  b4_id:u64 = const() {"value":120}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":4995705079954818349}
+  b5_id:u64 = const() {"value":121}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_53(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":5711766425657689389}
+  b0_id:u64 = const() {"value":110}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":4995141034951525677}
+  b1_id:u64 = const() {"value":111}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":5711782944201786669}
+  b2_id:u64 = const() {"value":112}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":5644510424767939885}
+  b3_id:u64 = const() {"value":113}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":4918288487834273069}
+  b4_id:u64 = const() {"value":114}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":5138416204717311277}
+  b5_id:u64 = const() {"value":115}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_52(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":4995141034951525677}
+  b0_id:u64 = const() {"value":104}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":6000577296804496685}
+  b1_id:u64 = const() {"value":105}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":5642534533720524077}
+  b2_id:u64 = const() {"value":106}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":5642802887505364269}
+  b3_id:u64 = const() {"value":107}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":5711782952675001645}
+  b4_id:u64 = const() {"value":108}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":5638873211473249581}
+  b5_id:u64 = const() {"value":109}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_51(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":5641130461414638893}
+  b0_id:u64 = const() {"value":98}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":5714595430336120109}
+  b1_id:u64 = const() {"value":99}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":6291322333190571309}
+  b2_id:u64 = const() {"value":100}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":5930771579721893165}
+  b3_id:u64 = const() {"value":101}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":6000292600434541869}
+  b4_id:u64 = const() {"value":102}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":4774183178233660717}
+  b5_id:u64 = const() {"value":103}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_50(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":6075164927227479341}
+  b0_id:u64 = const() {"value":92}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":5642821557778662701}
+  b1_id:u64 = const() {"value":93}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":5644218985467823405}
+  b2_id:u64 = const() {"value":94}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":6004511400965129517}
+  b3_id:u64 = const() {"value":95}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":6148345113896568109}
+  b4_id:u64 = const() {"value":96}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":6148345113895585069}
+  b5_id:u64 = const() {"value":97}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_32(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  t0_pivot:u64 = const() {"value":68}
+  t0_less:bool = compare.lt(code,t0_pivot)
+  branch t0_less c0(code) t1(code)
+block c0(c0_code:u64)
+  c0_result:u64 = call(c0_code) {"function":"lookup_split_45"}
+  ret(c0_result)
+block t1(t1_code:u64)
+  t1_pivot:u64 = const() {"value":74}
+  t1_less:bool = compare.lt(t1_code,t1_pivot)
+  branch t1_less c1(t1_code) t2(t1_code)
+block c1(c1_code:u64)
+  c1_result:u64 = call(c1_code) {"function":"lookup_split_46"}
+  ret(c1_result)
+block t2(t2_code:u64)
+  t2_pivot:u64 = const() {"value":80}
+  t2_less:bool = compare.lt(t2_code,t2_pivot)
+  branch t2_less c2(t2_code) t3(t2_code)
+block c2(c2_code:u64)
+  c2_result:u64 = call(c2_code) {"function":"lookup_split_47"}
+  ret(c2_result)
+block t3(t3_code:u64)
+  t3_pivot:u64 = const() {"value":86}
+  t3_less:bool = compare.lt(t3_code,t3_pivot)
+  branch t3_less c3(t3_code) t4(t3_code)
+block c3(c3_code:u64)
+  c3_result:u64 = call(c3_code) {"function":"lookup_split_48"}
+  ret(c3_result)
+block t4(t4_code:u64)
+  t4_result:u64 = call(t4_code) {"function":"lookup_split_49"}
+  ret(t4_result)
+end
+fn lookup_split_49(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":5785243510866396461}
+  b0_id:u64 = const() {"value":86}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":23452880771302701}
+  b1_id:u64 = const() {"value":87}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":4850186945274201389}
+  b2_id:u64 = const() {"value":88}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":4918304984686413101}
+  b3_id:u64 = const() {"value":89}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":6505822702518748461}
+  b4_id:u64 = const() {"value":90}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":6075167122006230317}
+  b5_id:u64 = const() {"value":91}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_48(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":4918285120530302253}
+  b0_id:u64 = const() {"value":80}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":5639442702560675117}
+  b1_id:u64 = const() {"value":81}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":6359449095916766509}
+  b2_id:u64 = const() {"value":82}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":4996819937567458605}
+  b3_id:u64 = const() {"value":83}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":22875697178035501}
+  b4_id:u64 = const() {"value":84}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":5927111301218321709}
+  b5_id:u64 = const() {"value":85}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_47(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":5139536555307844909}
+  b0_id:u64 = const() {"value":74}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":5496170853006525741}
+  b1_id:u64 = const() {"value":75}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":5282253233548313901}
+  b2_id:u64 = const() {"value":76}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":19217557382907181}
+  b3_id:u64 = const() {"value":77}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":5136429374170613037}
+  b4_id:u64 = const() {"value":78}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":4846789376934167853}
+  b5_id:u64 = const() {"value":79}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_46(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":370512315693}
+  b0_id:u64 = const() {"value":68}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":23729992044332333}
+  b1_id:u64 = const() {"value":69}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":84994437629229}
+  b2_id:u64 = const() {"value":70}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":22329222820283693}
+  b3_id:u64 = const() {"value":71}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":5208787130856064301}
+  b4_id:u64 = const() {"value":72}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":6075149551243904301}
+  b5_id:u64 = const() {"value":73}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_45(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":76198245057837}
+  b0_id:u64 = const() {"value":62}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":90517766292781}
+  b1_id:u64 = const() {"value":63}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":23720100683990317}
+  b2_id:u64 = const() {"value":64}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":20067531646453037}
+  b3_id:u64 = const() {"value":65}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":4995705079954818349}
+  b4_id:u64 = const() {"value":66}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":5426355193124898093}
+  b5_id:u64 = const() {"value":67}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_31(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  t0_pivot:u64 = const() {"value":36}
+  t0_less:bool = compare.lt(code,t0_pivot)
+  branch t0_less c0(code) t1(code)
+block c0(c0_code:u64)
+  c0_result:u64 = call(c0_code) {"function":"lookup_split_40"}
+  ret(c0_result)
+block t1(t1_code:u64)
+  t1_pivot:u64 = const() {"value":43}
+  t1_less:bool = compare.lt(t1_code,t1_pivot)
+  branch t1_less c1(t1_code) t2(t1_code)
+block c1(c1_code:u64)
+  c1_result:u64 = call(c1_code) {"function":"lookup_split_41"}
+  ret(c1_result)
+block t2(t2_code:u64)
+  t2_pivot:u64 = const() {"value":49}
+  t2_less:bool = compare.lt(t2_code,t2_pivot)
+  branch t2_less c2(t2_code) t3(t2_code)
+block c2(c2_code:u64)
+  c2_result:u64 = call(c2_code) {"function":"lookup_split_42"}
+  ret(c2_result)
+block t3(t3_code:u64)
+  t3_pivot:u64 = const() {"value":55}
+  t3_less:bool = compare.lt(t3_code,t3_pivot)
+  branch t3_less c3(t3_code) t4(t3_code)
+block c3(c3_code:u64)
+  c3_result:u64 = call(c3_code) {"function":"lookup_split_43"}
+  ret(c3_result)
+block t4(t4_code:u64)
+  t4_result:u64 = call(t4_code) {"function":"lookup_split_44"}
+  ret(t4_result)
+end
+fn lookup_split_44(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":22322565570512173}
+  b0_id:u64 = const() {"value":55}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":4850748726760850733}
+  b1_id:u64 = const() {"value":56}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":6074321550033700141}
+  b2_id:u64 = const() {"value":57}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":23730000431826221}
+  b3_id:u64 = const() {"value":59}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":23173664879822125}
+  b4_id:u64 = const() {"value":60}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":4707459272153122093}
+  b5_id:u64 = const() {"value":61}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_43(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":5207098233634243885}
+  b0_id:u64 = const() {"value":49}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":20639221858321709}
+  b1_id:u64 = const() {"value":50}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":23727771008910637}
+  b2_id:u64 = const() {"value":51}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":76159454954797}
+  b3_id:u64 = const() {"value":52}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":90453106115885}
+  b4_id:u64 = const() {"value":53}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":21476027366130989}
+  b5_id:u64 = const() {"value":54}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_42(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":85015728309549}
+  b0_id:u64 = const() {"value":43}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":20070838653109549}
+  b1_id:u64 = const() {"value":44}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":5645635203202041133}
+  b2_id:u64 = const() {"value":45}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":23727771025687853}
+  b3_id:u64 = const() {"value":46}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":23735510556755245}
+  b4_id:u64 = const() {"value":47}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":20070838754362669}
+  b5_id:u64 = const() {"value":48}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_41(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":5716270025150448941}
+  b0_id:u64 = const() {"value":36}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":21184618280404269}
+  b1_id:u64 = const() {"value":37}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":23460637414671661}
+  b2_id:u64 = const() {"value":38}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":5786357324651054381}
+  b3_id:u64 = const() {"value":39}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":88301563036973}
+  b4_id:u64 = const() {"value":40}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":20076314854573357}
+  b5_id:u64 = const() {"value":42}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_40(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":91561443607853}
+  b0_id:u64 = const() {"value":30}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":21196699973010733}
+  b1_id:u64 = const() {"value":31}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":76211129697581}
+  b2_id:u64 = const() {"value":32}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":332042356013}
+  b3_id:u64 = const() {"value":33}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":19500174821967149}
+  b4_id:u64 = const() {"value":34}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":5425786698200270125}
+  b5_id:u64 = const() {"value":35}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_30(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  t0_pivot:u64 = const() {"value":6}
+  t0_less:bool = compare.lt(code,t0_pivot)
+  branch t0_less c0(code) t1(code)
+block c0(c0_code:u64)
+  c0_result:u64 = call(c0_code) {"function":"lookup_split_35"}
+  ret(c0_result)
+block t1(t1_code:u64)
+  t1_pivot:u64 = const() {"value":12}
+  t1_less:bool = compare.lt(t1_code,t1_pivot)
+  branch t1_less c1(t1_code) t2(t1_code)
+block c1(c1_code:u64)
+  c1_result:u64 = call(c1_code) {"function":"lookup_split_36"}
+  ret(c1_result)
+block t2(t2_code:u64)
+  t2_pivot:u64 = const() {"value":18}
+  t2_less:bool = compare.lt(t2_code,t2_pivot)
+  branch t2_less c2(t2_code) t3(t2_code)
+block c2(c2_code:u64)
+  c2_result:u64 = call(c2_code) {"function":"lookup_split_37"}
+  ret(c2_result)
+block t3(t3_code:u64)
+  t3_pivot:u64 = const() {"value":24}
+  t3_less:bool = compare.lt(t3_code,t3_pivot)
+  branch t3_less c3(t3_code) t4(t3_code)
+block c3(c3_code:u64)
+  c3_result:u64 = call(c3_code) {"function":"lookup_split_38"}
+  ret(c3_result)
+block t4(t4_code:u64)
+  t4_result:u64 = call(t4_code) {"function":"lookup_split_39"}
+  ret(t4_result)
+end
+fn lookup_split_39(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":19505650988827949}
+  b0_id:u64 = const() {"value":24}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":25143994011764013}
+  b1_id:u64 = const() {"value":25}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":6436561222469174573}
+  b2_id:u64 = const() {"value":26}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":78379970086189}
+  b3_id:u64 = const() {"value":27}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":18947142182651181}
+  b4_id:u64 = const() {"value":28}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":19510049203504429}
+  b5_id:u64 = const() {"value":29}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_38(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":94855499367725}
+  b0_id:u64 = const() {"value":18}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":24283007687738669}
+  b1_id:u64 = const() {"value":19}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":5929345513308439853}
+  b2_id:u64 = const() {"value":20}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":23161505894188333}
+  b3_id:u64 = const() {"value":21}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":21463937166427437}
+  b4_id:u64 = const() {"value":22}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":19505650988893485}
+  b5_id:u64 = const() {"value":23}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_37(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":21749771552048429}
+  b0_id:u64 = const() {"value":12}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":23438578260460845}
+  b1_id:u64 = const() {"value":13}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":23727827094750509}
+  b2_id:u64 = const() {"value":14}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":5425784580949820717}
+  b3_id:u64 = const() {"value":15}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":98214447564077}
+  b4_id:u64 = const() {"value":16}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":23735472522347821}
+  b5_id:u64 = const() {"value":17}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_36(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":87176432731437}
+  b0_id:u64 = const() {"value":6}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":78379968775469}
+  b1_id:u64 = const() {"value":7}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":4847377628640724269}
+  b2_id:u64 = const() {"value":8}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":77258966582573}
+  b3_id:u64 = const() {"value":9}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":19224176045016365}
+  b4_id:u64 = const() {"value":10}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":22035592900592941}
+  b5_id:u64 = const() {"value":11}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_35(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":85015745545517}
+  b0_id:u64 = const() {"value":1}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":23729957633934637}
+  b1_id:u64 = const() {"value":2}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":79453981197613}
+  b2_id:u64 = const() {"value":3}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":90522044155181}
+  b3_id:u64 = const() {"value":4}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":1330201901}
+  b4_id:u64 = const() {"value":5}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  ret(b4_result)
+end
+fn lookup_0(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  t0_pivot:u64 = const() {"value":30}
+  t0_less:bool = compare.lt(code,t0_pivot)
+  branch t0_less c0(code) t1(code)
+block c0(c0_code:u64)
+  c0_result:u64 = call(c0_code) {"function":"lookup_split_0"}
+  ret(c0_result)
+block t1(t1_code:u64)
+  t1_pivot:u64 = const() {"value":62}
+  t1_less:bool = compare.lt(t1_code,t1_pivot)
+  branch t1_less c1(t1_code) t2(t1_code)
+block c1(c1_code:u64)
+  c1_result:u64 = call(c1_code) {"function":"lookup_split_1"}
+  ret(c1_result)
+block t2(t2_code:u64)
+  t2_pivot:u64 = const() {"value":92}
+  t2_less:bool = compare.lt(t2_code,t2_pivot)
+  branch t2_less c2(t2_code) t3(t2_code)
+block c2(c2_code:u64)
+  c2_result:u64 = call(c2_code) {"function":"lookup_split_2"}
+  ret(c2_result)
+block t3(t3_code:u64)
+  t3_pivot:u64 = const() {"value":122}
+  t3_less:bool = compare.lt(t3_code,t3_pivot)
+  branch t3_less c3(t3_code) t4(t3_code)
+block c3(c3_code:u64)
+  c3_result:u64 = call(c3_code) {"function":"lookup_split_3"}
+  ret(c3_result)
+block t4(t4_code:u64)
+  t4_result:u64 = call(t4_code) {"function":"lookup_split_4"}
+  ret(t4_result)
+end
+fn lookup_split_4(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  t0_pivot:u64 = const() {"value":128}
+  t0_less:bool = compare.lt(code,t0_pivot)
+  branch t0_less c0(code) t1(code)
+block c0(c0_code:u64)
+  c0_result:u64 = call(c0_code) {"function":"lookup_split_25"}
+  ret(c0_result)
+block t1(t1_code:u64)
+  t1_pivot:u64 = const() {"value":512}
+  t1_less:bool = compare.lt(t1_code,t1_pivot)
+  branch t1_less c1(t1_code) t2(t1_code)
+block c1(c1_code:u64)
+  c1_result:u64 = call(c1_code) {"function":"lookup_split_26"}
+  ret(c1_result)
+block t2(t2_code:u64)
+  t2_pivot:u64 = const() {"value":518}
+  t2_less:bool = compare.lt(t2_code,t2_pivot)
+  branch t2_less c2(t2_code) t3(t2_code)
+block c2(c2_code:u64)
+  c2_result:u64 = call(c2_code) {"function":"lookup_split_27"}
+  ret(c2_result)
+block t3(t3_code:u64)
+  t3_pivot:u64 = const() {"value":525}
+  t3_less:bool = compare.lt(t3_code,t3_pivot)
+  branch t3_less c3(t3_code) t4(t3_code)
+block c3(c3_code:u64)
+  c3_result:u64 = call(c3_code) {"function":"lookup_split_28"}
+  ret(c3_result)
+block t4(t4_code:u64)
+  t4_result:u64 = call(t4_code) {"function":"lookup_split_29"}
+  ret(t4_result)
+end
+fn lookup_split_29(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":10}
+  b0_id:u64 = const() {"value":525}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":13}
+  b1_id:u64 = const() {"value":526}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":9}
+  b2_id:u64 = const() {"value":527}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_id:u64 = const() {"value":528}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b2_val,b2_result)
+  b4_val:u64 = const() {"value":12}
+  b4_id:u64 = const() {"value":529}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":16}
+  b5_id:u64 = const() {"value":530}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_28(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":11}
+  b0_id:u64 = const() {"value":518}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":9}
+  b1_id:u64 = const() {"value":519}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_id:u64 = const() {"value":521}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b0_val,b1_result)
+  b3_id:u64 = const() {"value":522}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b1_val,b2_result)
+  b4_id:u64 = const() {"value":523}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b0_val,b3_result)
+  b5_id:u64 = const() {"value":524}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b1_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_27(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":12}
+  b0_id:u64 = const() {"value":512}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":15}
+  b1_id:u64 = const() {"value":513}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_id:u64 = const() {"value":514}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b1_val,b1_result)
+  b3_id:u64 = const() {"value":515}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b0_val,b2_result)
+  b4_val:u64 = const() {"value":22}
+  b4_id:u64 = const() {"value":516}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":13}
+  b5_id:u64 = const() {"value":517}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_26(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":12}
+  b0_id:u64 = const() {"value":128}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":13}
+  b1_id:u64 = const() {"value":129}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":11}
+  b2_id:u64 = const() {"value":130}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":16}
+  b3_id:u64 = const() {"value":131}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":8}
+  b4_id:u64 = const() {"value":132}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":10}
+  b5_id:u64 = const() {"value":133}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_25(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":7}
+  b0_id:u64 = const() {"value":122}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":10}
+  b1_id:u64 = const() {"value":123}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":12}
+  b2_id:u64 = const() {"value":124}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_id:u64 = const() {"value":125}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b1_val,b2_result)
+  b4_id:u64 = const() {"value":126}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b0_val,b3_result)
+  b5_id:u64 = const() {"value":127}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b2_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_3(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  t0_pivot:u64 = const() {"value":98}
+  t0_less:bool = compare.lt(code,t0_pivot)
+  branch t0_less c0(code) t1(code)
+block c0(c0_code:u64)
+  c0_result:u64 = call(c0_code) {"function":"lookup_split_20"}
+  ret(c0_result)
+block t1(t1_code:u64)
+  t1_pivot:u64 = const() {"value":104}
+  t1_less:bool = compare.lt(t1_code,t1_pivot)
+  branch t1_less c1(t1_code) t2(t1_code)
+block c1(c1_code:u64)
+  c1_result:u64 = call(c1_code) {"function":"lookup_split_21"}
+  ret(c1_result)
+block t2(t2_code:u64)
+  t2_pivot:u64 = const() {"value":110}
+  t2_less:bool = compare.lt(t2_code,t2_pivot)
+  branch t2_less c2(t2_code) t3(t2_code)
+block c2(c2_code:u64)
+  c2_result:u64 = call(c2_code) {"function":"lookup_split_22"}
+  ret(c2_result)
+block t3(t3_code:u64)
+  t3_pivot:u64 = const() {"value":116}
+  t3_less:bool = compare.lt(t3_code,t3_pivot)
+  branch t3_less c3(t3_code) t4(t3_code)
+block c3(c3_code:u64)
+  c3_result:u64 = call(c3_code) {"function":"lookup_split_23"}
+  ret(c3_result)
+block t4(t4_code:u64)
+  t4_result:u64 = call(t4_code) {"function":"lookup_split_24"}
+  ret(t4_result)
+end
+fn lookup_split_24(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":7}
+  b0_id:u64 = const() {"value":116}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":8}
+  b1_id:u64 = const() {"value":117}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_id:u64 = const() {"value":118}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b1_val,b1_result)
+  b3_id:u64 = const() {"value":119}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b1_val,b2_result)
+  b4_id:u64 = const() {"value":120}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b0_val,b3_result)
+  b5_val:u64 = const() {"value":10}
+  b5_id:u64 = const() {"value":121}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_23(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":10}
+  b0_id:u64 = const() {"value":110}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":13}
+  b1_id:u64 = const() {"value":111}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_id:u64 = const() {"value":112}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b0_val,b1_result)
+  b3_id:u64 = const() {"value":113}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b1_val,b2_result)
+  b4_val:u64 = const() {"value":9}
+  b4_id:u64 = const() {"value":114}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":12}
+  b5_id:u64 = const() {"value":115}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_22(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":11}
+  b0_id:u64 = const() {"value":104}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":8}
+  b1_id:u64 = const() {"value":105}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_id:u64 = const() {"value":106}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b1_val,b1_result)
+  b3_val:u64 = const() {"value":9}
+  b3_id:u64 = const() {"value":107}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":10}
+  b4_id:u64 = const() {"value":108}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":13}
+  b5_id:u64 = const() {"value":109}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_21(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":11}
+  b0_id:u64 = const() {"value":98}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":14}
+  b1_id:u64 = const() {"value":99}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":9}
+  b2_id:u64 = const() {"value":100}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":12}
+  b3_id:u64 = const() {"value":101}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":10}
+  b4_id:u64 = const() {"value":102}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":13}
+  b5_id:u64 = const() {"value":103}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_20(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":12}
+  b0_id:u64 = const() {"value":92}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":16}
+  b1_id:u64 = const() {"value":93}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_id:u64 = const() {"value":94}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b1_val,b1_result)
+  b3_val:u64 = const() {"value":11}
+  b3_id:u64 = const() {"value":95}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":13}
+  b4_id:u64 = const() {"value":96}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_id:u64 = const() {"value":97}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b4_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_2(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  t0_pivot:u64 = const() {"value":68}
+  t0_less:bool = compare.lt(code,t0_pivot)
+  branch t0_less c0(code) t1(code)
+block c0(c0_code:u64)
+  c0_result:u64 = call(c0_code) {"function":"lookup_split_15"}
+  ret(c0_result)
+block t1(t1_code:u64)
+  t1_pivot:u64 = const() {"value":74}
+  t1_less:bool = compare.lt(t1_code,t1_pivot)
+  branch t1_less c1(t1_code) t2(t1_code)
+block c1(c1_code:u64)
+  c1_result:u64 = call(c1_code) {"function":"lookup_split_16"}
+  ret(c1_result)
+block t2(t2_code:u64)
+  t2_pivot:u64 = const() {"value":80}
+  t2_less:bool = compare.lt(t2_code,t2_pivot)
+  branch t2_less c2(t2_code) t3(t2_code)
+block c2(c2_code:u64)
+  c2_result:u64 = call(c2_code) {"function":"lookup_split_17"}
+  ret(c2_result)
+block t3(t3_code:u64)
+  t3_pivot:u64 = const() {"value":86}
+  t3_less:bool = compare.lt(t3_code,t3_pivot)
+  branch t3_less c3(t3_code) t4(t3_code)
+block c3(c3_code:u64)
+  c3_result:u64 = call(c3_code) {"function":"lookup_split_18"}
+  ret(c3_result)
+block t4(t4_code:u64)
+  t4_result:u64 = call(t4_code) {"function":"lookup_split_19"}
+  ret(t4_result)
+end
+fn lookup_split_19(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":9}
+  b0_id:u64 = const() {"value":86}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":7}
+  b1_id:u64 = const() {"value":87}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_id:u64 = const() {"value":88}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b0_val,b1_result)
+  b3_val:u64 = const() {"value":13}
+  b3_id:u64 = const() {"value":89}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_id:u64 = const() {"value":90}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b0_val,b3_result)
+  b5_val:u64 = const() {"value":11}
+  b5_id:u64 = const() {"value":91}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_18(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":8}
+  b0_id:u64 = const() {"value":80}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_id:u64 = const() {"value":81}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b0_val,b0_result)
+  b2_id:u64 = const() {"value":82}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b0_val,b1_result)
+  b3_val:u64 = const() {"value":9}
+  b3_id:u64 = const() {"value":83}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":7}
+  b4_id:u64 = const() {"value":84}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_id:u64 = const() {"value":85}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b3_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_17(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":8}
+  b0_id:u64 = const() {"value":74}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":10}
+  b1_id:u64 = const() {"value":75}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":9}
+  b2_id:u64 = const() {"value":76}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":7}
+  b3_id:u64 = const() {"value":77}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_id:u64 = const() {"value":78}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b0_val,b3_result)
+  b5_id:u64 = const() {"value":79}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b0_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_16(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":5}
+  b0_id:u64 = const() {"value":68}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":7}
+  b1_id:u64 = const() {"value":69}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":6}
+  b2_id:u64 = const() {"value":70}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_id:u64 = const() {"value":71}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b1_val,b2_result)
+  b4_val:u64 = const() {"value":10}
+  b4_id:u64 = const() {"value":72}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_val:u64 = const() {"value":8}
+  b5_id:u64 = const() {"value":73}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_15(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":6}
+  b0_id:u64 = const() {"value":62}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_id:u64 = const() {"value":63}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b0_val,b0_result)
+  b2_val:u64 = const() {"value":7}
+  b2_id:u64 = const() {"value":64}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_id:u64 = const() {"value":65}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b2_val,b2_result)
+  b4_val:u64 = const() {"value":8}
+  b4_id:u64 = const() {"value":66}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_id:u64 = const() {"value":67}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b4_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_1(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  t0_pivot:u64 = const() {"value":36}
+  t0_less:bool = compare.lt(code,t0_pivot)
+  branch t0_less c0(code) t1(code)
+block c0(c0_code:u64)
+  c0_result:u64 = call(c0_code) {"function":"lookup_split_10"}
+  ret(c0_result)
+block t1(t1_code:u64)
+  t1_pivot:u64 = const() {"value":43}
+  t1_less:bool = compare.lt(t1_code,t1_pivot)
+  branch t1_less c1(t1_code) t2(t1_code)
+block c1(c1_code:u64)
+  c1_result:u64 = call(c1_code) {"function":"lookup_split_11"}
+  ret(c1_result)
+block t2(t2_code:u64)
+  t2_pivot:u64 = const() {"value":49}
+  t2_less:bool = compare.lt(t2_code,t2_pivot)
+  branch t2_less c2(t2_code) t3(t2_code)
+block c2(c2_code:u64)
+  c2_result:u64 = call(c2_code) {"function":"lookup_split_12"}
+  ret(c2_result)
+block t3(t3_code:u64)
+  t3_pivot:u64 = const() {"value":55}
+  t3_less:bool = compare.lt(t3_code,t3_pivot)
+  branch t3_less c3(t3_code) t4(t3_code)
+block c3(c3_code:u64)
+  c3_result:u64 = call(c3_code) {"function":"lookup_split_13"}
+  ret(c3_result)
+block t4(t4_code:u64)
+  t4_result:u64 = call(t4_code) {"function":"lookup_split_14"}
+  ret(t4_result)
+end
+fn lookup_split_14(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":7}
+  b0_id:u64 = const() {"value":55}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":8}
+  b1_id:u64 = const() {"value":56}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_id:u64 = const() {"value":57}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b1_val,b1_result)
+  b3_id:u64 = const() {"value":59}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b0_val,b2_result)
+  b4_id:u64 = const() {"value":60}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b0_val,b3_result)
+  b5_id:u64 = const() {"value":61}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b1_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_13(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":8}
+  b0_id:u64 = const() {"value":49}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":7}
+  b1_id:u64 = const() {"value":50}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_id:u64 = const() {"value":51}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b1_val,b1_result)
+  b3_val:u64 = const() {"value":6}
+  b3_id:u64 = const() {"value":52}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_id:u64 = const() {"value":53}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b3_val,b3_result)
+  b5_id:u64 = const() {"value":54}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b1_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_12(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":6}
+  b0_id:u64 = const() {"value":43}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":7}
+  b1_id:u64 = const() {"value":44}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":9}
+  b2_id:u64 = const() {"value":45}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_id:u64 = const() {"value":46}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b1_val,b2_result)
+  b4_id:u64 = const() {"value":47}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b1_val,b3_result)
+  b5_id:u64 = const() {"value":48}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b1_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_11(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":13}
+  b0_id:u64 = const() {"value":36}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":7}
+  b1_id:u64 = const() {"value":37}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_id:u64 = const() {"value":38}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b1_val,b1_result)
+  b3_val:u64 = const() {"value":10}
+  b3_id:u64 = const() {"value":39}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":6}
+  b4_id:u64 = const() {"value":40}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_id:u64 = const() {"value":42}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b1_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_10(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":6}
+  b0_id:u64 = const() {"value":30}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":7}
+  b1_id:u64 = const() {"value":31}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_id:u64 = const() {"value":32}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b0_val,b1_result)
+  b3_val:u64 = const() {"value":5}
+  b3_id:u64 = const() {"value":33}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_id:u64 = const() {"value":34}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b1_val,b3_result)
+  b5_val:u64 = const() {"value":8}
+  b5_id:u64 = const() {"value":35}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b5_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_0(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  t0_pivot:u64 = const() {"value":6}
+  t0_less:bool = compare.lt(code,t0_pivot)
+  branch t0_less c0(code) t1(code)
+block c0(c0_code:u64)
+  c0_result:u64 = call(c0_code) {"function":"lookup_split_5"}
+  ret(c0_result)
+block t1(t1_code:u64)
+  t1_pivot:u64 = const() {"value":12}
+  t1_less:bool = compare.lt(t1_code,t1_pivot)
+  branch t1_less c1(t1_code) t2(t1_code)
+block c1(c1_code:u64)
+  c1_result:u64 = call(c1_code) {"function":"lookup_split_6"}
+  ret(c1_result)
+block t2(t2_code:u64)
+  t2_pivot:u64 = const() {"value":18}
+  t2_less:bool = compare.lt(t2_code,t2_pivot)
+  branch t2_less c2(t2_code) t3(t2_code)
+block c2(c2_code:u64)
+  c2_result:u64 = call(c2_code) {"function":"lookup_split_7"}
+  ret(c2_result)
+block t3(t3_code:u64)
+  t3_pivot:u64 = const() {"value":24}
+  t3_less:bool = compare.lt(t3_code,t3_pivot)
+  branch t3_less c3(t3_code) t4(t3_code)
+block c3(c3_code:u64)
+  c3_result:u64 = call(c3_code) {"function":"lookup_split_8"}
+  ret(c3_result)
+block t4(t4_code:u64)
+  t4_result:u64 = call(t4_code) {"function":"lookup_split_9"}
+  ret(t4_result)
+end
+fn lookup_split_9(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":7}
+  b0_id:u64 = const() {"value":24}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_id:u64 = const() {"value":25}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b0_val,b0_result)
+  b2_val:u64 = const() {"value":8}
+  b2_id:u64 = const() {"value":26}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_val:u64 = const() {"value":6}
+  b3_id:u64 = const() {"value":27}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_id:u64 = const() {"value":28}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b0_val,b3_result)
+  b5_id:u64 = const() {"value":29}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b0_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_8(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":6}
+  b0_id:u64 = const() {"value":18}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":7}
+  b1_id:u64 = const() {"value":19}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_val:u64 = const() {"value":8}
+  b2_id:u64 = const() {"value":20}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_id:u64 = const() {"value":21}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b1_val,b2_result)
+  b4_id:u64 = const() {"value":22}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b1_val,b3_result)
+  b5_id:u64 = const() {"value":23}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b1_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_7(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":7}
+  b0_id:u64 = const() {"value":12}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_id:u64 = const() {"value":13}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b0_val,b0_result)
+  b2_id:u64 = const() {"value":14}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b0_val,b1_result)
+  b3_val:u64 = const() {"value":8}
+  b3_id:u64 = const() {"value":15}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b3_val,b2_result)
+  b4_val:u64 = const() {"value":6}
+  b4_id:u64 = const() {"value":16}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_id:u64 = const() {"value":17}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b0_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_6(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":6}
+  b0_id:u64 = const() {"value":6}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_id:u64 = const() {"value":7}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b0_val,b0_result)
+  b2_val:u64 = const() {"value":8}
+  b2_id:u64 = const() {"value":8}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b2_val,b1_result)
+  b3_id:u64 = const() {"value":9}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b0_val,b2_result)
+  b4_val:u64 = const() {"value":7}
+  b4_id:u64 = const() {"value":10}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  b5_id:u64 = const() {"value":11}
+  b5_ok:bool = compare.eq(code,b5_id)
+  b5_result:u64 = select(b5_ok,b4_val,b4_result)
+  ret(b5_result)
+end
+fn lookup_split_5(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  absent:u64 = const() {"value":0}
+  b0_val:u64 = const() {"value":6}
+  b0_id:u64 = const() {"value":1}
+  b0_ok:bool = compare.eq(code,b0_id)
+  b0_result:u64 = select(b0_ok,b0_val,absent)
+  b1_val:u64 = const() {"value":7}
+  b1_id:u64 = const() {"value":2}
+  b1_ok:bool = compare.eq(code,b1_id)
+  b1_result:u64 = select(b1_ok,b1_val,b0_result)
+  b2_id:u64 = const() {"value":3}
+  b2_ok:bool = compare.eq(code,b2_id)
+  b2_result:u64 = select(b2_ok,b0_val,b1_result)
+  b3_id:u64 = const() {"value":4}
+  b3_ok:bool = compare.eq(code,b3_id)
+  b3_result:u64 = select(b3_ok,b0_val,b2_result)
+  b4_val:u64 = const() {"value":4}
+  b4_id:u64 = const() {"value":5}
+  b4_ok:bool = compare.eq(code,b4_id)
+  b4_result:u64 = select(b4_ok,b4_val,b3_result)
+  ret(b4_result)
+end

@@ -1,0 +1,98 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_efi_crc_v1)
+import native_linux_blk_crc32_le_byte_scalar_v1(u32,u8) -> (u32) effects(trap)
+fn native_linux_blk_efi_crc_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  lo:usize = const() {"value":8}
+  hi:usize = const() {"value":520}
+  so:usize = const() {"value":16}
+  a:bool = compare.le(lo,il)
+  b:bool = compare.le(il,hi)
+  c:bool = compare.eq(ol,so)
+  ab:bool = bool.and(a,b)
+  valid:bool = bool.and(ab,c)
+  branch valid parse(input,output,il) invalid()
+block parse(pi:readbuf,po:mutbuf,pl:usize)
+  zero:u64 = const() {"value":0}
+  seed:u64 = call(pi,zero) {"function":"th_read"}
+  max:u64 = const() {"value":4294967295}
+  good:bool = compare.le(seed,max)
+  branch good begin(pi,po,pl,seed) invalid()
+block begin(bi:readbuf,bo:mutbuf,bl:usize,bs:u64)
+  first:usize = const() {"value":8}
+  mask:u32 = const() {"value":4294967295}
+  raw:u32 = int.cast(bs) {"mode":"wrap"}
+  jump loop(bi,bo,bl,first,raw,mask)
+block loop(li:readbuf,lo2:mutbuf,ll:usize,idx:usize,lc:u32,le:u32)
+  more:bool = compare.lt(idx,ll)
+  branch more step(li,lo2,ll,idx,lc,le) done(lo2,lc,le)
+block step(si:readbuf,so2:mutbuf,sl:usize,sidx:usize,sc:u32,se:u32)
+  octet:u8 = buffer.load(si,sidx)
+  next_raw:u32 = call(sc,octet) {"function":"native_linux_blk_crc32_le_byte_scalar_v1"}
+  next_efi:u32 = call(se,octet) {"function":"native_linux_blk_crc32_le_byte_scalar_v1"}
+  one:usize = const() {"value":1}
+  next_idx:usize = int.add.wrap(sidx,one)
+  jump loop(si,so2,sl,next_idx,next_raw,next_efi)
+block done(do2:mutbuf,dc:u32,de:u32)
+  raw64:u64 = int.cast(dc) {"mode":"wrap"}
+  efi64:u64 = int.cast(de) {"mode":"wrap"}
+  max64:u64 = const() {"value":4294967295}
+  final:u64 = bit.xor(efi64,max64)
+  o0:u64 = const() {"value":0}
+  o8:u64 = const() {"value":8}
+  w0:u32 = call(do2,o0,raw64) {"function":"th_write"}
+  w1:u32 = call(do2,o8,final) {"function":"th_write"}
+  ret(o0)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn th_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn th_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end

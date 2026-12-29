@@ -1,0 +1,79 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_crc7_be_byte_value_v1,native_linux_crc8_msb_byte_value_v1,native_linux_crc8_lsb_byte_value_v1)
+fn native_linux_crc7_be_byte_value_v1(seed:u8,octet:u8) -> (u8) effects(trap) entry(start)
+block start(seed:u8,octet:u8)
+  s:u64 = int.cast(seed) {"mode":"wrap"}
+  b:u64 = int.cast(octet) {"mode":"wrap"}
+  x:u64 = bit.xor(s,b)
+  one:u64 = const() {"value":1}
+  four:u64 = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  x1:u64 = int.shl.checked(x,one)
+  x4:u64 = int.shl.checked(x,four)
+  a:u64 = bit.xor(x1,x4)
+  h:u64 = int.shr.checked(a,eight)
+  h1:u64 = int.shl.checked(h,one)
+  h4:u64 = int.shl.checked(h,four)
+  t:u64 = bit.xor(a,h1)
+  y:u64 = bit.xor(t,h4)
+  result:u8 = int.cast(y) {"mode":"wrap"}
+  ret(result)
+end
+fn native_linux_crc8_msb_byte_value_v1(seed:u8,octet:u8,polynomial:u8) -> (u8) effects(trap) entry(start)
+block start(seed:u8,octet:u8,polynomial:u8)
+  s:u64 = int.cast(seed) {"mode":"wrap"}
+  b:u64 = int.cast(octet) {"mode":"wrap"}
+  x:u64 = bit.xor(s,b)
+  p:u64 = int.cast(polynomial) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  jump loop(x,eight,p)
+block loop(v:u64,n:u64,lp:u64)
+  zero:u64 = const() {"value":0}
+  done:bool = compare.eq(n,zero)
+  branch done finish(v) step(v,n,lp)
+block step(sv:u64,sn:u64,sp:u64)
+  one:u64 = const() {"value":1}
+  z:u64 = const() {"value":0}
+  top:u64 = const() {"value":128}
+  mask:u64 = const() {"value":255}
+  bit:u64 = bit.and(sv,top)
+  set:bool = compare.ne(bit,z)
+  shifted:u64 = int.shl.checked(sv,one)
+  narrow:u64 = bit.and(shifted,mask)
+  changed:u64 = bit.xor(narrow,sp)
+  next:u64 = select(set,changed,narrow)
+  rem:u64 = int.sub.wrap(sn,one)
+  jump loop(next,rem,sp)
+block finish(fv:u64)
+  result:u8 = int.cast(fv) {"mode":"wrap"}
+  ret(result)
+end
+fn native_linux_crc8_lsb_byte_value_v1(seed:u8,octet:u8,polynomial:u8) -> (u8) effects(trap) entry(start)
+block start(seed:u8,octet:u8,polynomial:u8)
+  s:u64 = int.cast(seed) {"mode":"wrap"}
+  b:u64 = int.cast(octet) {"mode":"wrap"}
+  x:u64 = bit.xor(s,b)
+  p:u64 = int.cast(polynomial) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  jump loop(x,eight,p)
+block loop(v:u64,n:u64,lp:u64)
+  zero:u64 = const() {"value":0}
+  done:bool = compare.eq(n,zero)
+  branch done finish(v) step(v,n,lp)
+block step(sv:u64,sn:u64,sp:u64)
+  one:u64 = const() {"value":1}
+  z:u64 = const() {"value":0}
+  top:u64 = const() {"value":1}
+  mask:u64 = const() {"value":255}
+  bit:u64 = bit.and(sv,top)
+  set:bool = compare.ne(bit,z)
+  shifted:u64 = int.shr.checked(sv,one)
+  narrow:u64 = bit.and(shifted,mask)
+  changed:u64 = bit.xor(narrow,sp)
+  next:u64 = select(set,changed,narrow)
+  rem:u64 = int.sub.wrap(sn,one)
+  jump loop(next,rem,sp)
+block finish(fv:u64)
+  result:u8 = int.cast(fv) {"mode":"wrap"}
+  ret(result)
+end

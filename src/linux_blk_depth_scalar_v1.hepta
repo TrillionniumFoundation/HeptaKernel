@@ -1,0 +1,90 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_depth_scalar_v1)
+fn native_linux_blk_depth_scalar_v1(q:u32,d:u32,s:u32) -> (u64) effects(trap) entry(start)
+block start(q:u32,d:u32,s:u32)
+  q64:u64 = int.cast(q) {"mode":"wrap"}
+  d64:u64 = int.cast(d) {"mode":"wrap"}
+  s64:u64 = int.cast(s) {"mode":"wrap"}
+  jump classify(q64,d64,s64)
+block classify(cd:u64,cf:u64,cs:u64)
+  one:u64 = const() {"value":1}
+  q1:bool = compare.eq(cd,one)
+  sign:u64 = const() {"value":2147483648}
+  zero:u64 = const() {"value":0}
+  negative:bool = compare.le(sign,cs)
+  nz:bool = compare.ne(cs,zero)
+  nonneg:bool = compare.lt(cs,sign)
+  positive:bool = bool.and(nonneg,nz)
+  branch q1 single(positive) general(cd,cf,cs,negative,positive)
+block single(sp:bool)
+  s1:u64 = const() {"value":1}
+  s2:u64 = const() {"value":2}
+  sz:u64 = const() {"value":0}
+  number:u64 = call(sp,s1,s2) {"function":"th_choose"}
+  retflag:u64 = call(sp,sz,s1) {"function":"th_choose"}
+  jump write(number,retflag)
+block general(gd:u64,gf:u64,gs:u64,gn:bool,gp:bool)
+  smaller:bool = compare.le(gf,gd)
+  min:u64 = call(smaller,gf,gd) {"function":"th_choose"}
+  branch gp down(min,gs) nonpositive(gd,min,gs,gn)
+block down(dm:u64,ds:u64)
+  d31:u64 = const() {"value":31}
+  d1:u64 = const() {"value":1}
+  dmax:u64 = const() {"value":4294967295}
+  d0:u64 = const() {"value":0}
+  small:bool = compare.le(ds,d31)
+  amount:u64 = call(small,ds,d31) {"function":"th_choose"}
+  sub:u64 = int.sub.wrap(dm,d1)
+  narrow:u64 = bit.and(sub,dmax)
+  shift:u64 = int.shr.checked(narrow,amount)
+  numberd:u64 = int.add.wrap(shift,d1)
+  jump write(numberd,d0)
+block nonpositive(nd:u64,nm:u64,ns:u64,nn:bool)
+  branch nn upcheck(nd,nm,ns) unchanged(nm)
+block unchanged(um:u64)
+  uz:u64 = const() {"value":0}
+  jump write(um,uz)
+block upcheck(ud:u64,uf:u64,us:u64)
+  zero2:u64 = const() {"value":0}
+  mask:u64 = const() {"value":4294967295}
+  thirtyone:u64 = const() {"value":31}
+  neg:u64 = int.sub.wrap(zero2,us)
+  magnitude:u64 = bit.and(neg,mask)
+  safe:bool = compare.le(magnitude,thirtyone)
+  branch safe up(ud,uf,magnitude) invalid()
+block up(uq:u64,ub:u64,umag:u64)
+  uone:u64 = const() {"value":1}
+  uthree:u64 = const() {"value":3}
+  utwo:u64 = const() {"value":2}
+  umask:u64 = const() {"value":4294967295}
+  uzero:u64 = const() {"value":0}
+  base_sub:u64 = int.sub.wrap(ub,uone)
+  base_n:u64 = bit.and(base_sub,umask)
+  wide:u64 = int.shl.checked(base_n,umag)
+  shifted:u64 = bit.and(wide,umask)
+  plus:u64 = int.add.wrap(shifted,uone)
+  depth32:u64 = bit.and(plus,umask)
+  product:u64 = int.mul.wrap(uq,uthree)
+  product32:u64 = bit.and(product,umask)
+  maxdepth:u64 = int.shr.checked(product32,utwo)
+  over:bool = compare.lt(maxdepth,depth32)
+  picked:u64 = call(over,maxdepth,depth32) {"function":"th_choose"}
+  saturated:u64 = call(over,uone,uzero) {"function":"th_choose"}
+  jump write(picked,saturated)
+block write(wv:u64,wd:u64)
+  shift32:u64 = const() {"value":32}
+  flagbits:u64 = int.shl.checked(wd,shift32)
+  packed:u64 = bit.or(wv,flagbits)
+  ret(packed)
+block invalid()
+  err:u64 = const() {"value":18446744073709551615}
+  ret(err)
+end
+fn th_choose(condition:bool,a:u64,b:u64) -> (u64) effects() entry(start)
+block start(condition:bool,a:u64,b:u64)
+  branch condition yes(a) no(b)
+block yes(y:u64)
+  ret(y)
+block no(n:u64)
+  ret(n)
+end

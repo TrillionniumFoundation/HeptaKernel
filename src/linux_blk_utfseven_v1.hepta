@@ -1,0 +1,61 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_utfseven_v1)
+import native_linux_get_unaligned_le16_v1(readbuf,u64) -> (u64) effects(read,trap)
+import native_linux_isprint_v1(u64) -> (u64) effects(trap)
+fn native_linux_blk_utfseven_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  len:u64 = int.cast(il) {"mode":"wrap"}
+  out:u64 = int.cast(ol) {"mode":"wrap"}
+  max:u64 = const() {"value":128}
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  bound:bool = compare.le(len,max)
+  rem:u64 = bit.and(len,one)
+  even:bool = compare.eq(rem,zero)
+  count:u64 = int.shr.checked(len,one)
+  need:u64 = int.add.wrap(count,one)
+  shape:bool = compare.eq(need,out)
+  pair:bool = bool.and(bound,even)
+  valid:bool = bool.and(pair,shape)
+  branch valid begin(input,output,count) invalid()
+block begin(bi:readbuf,bo:mutbuf,bc:u64)
+  endpos:usize = int.cast(bc) {"mode":"wrap"}
+  z8:u8 = const() {"value":0}
+  _ = buffer.store(bo,endpos,z8)
+  z:u64 = const() {"value":0}
+  jump loop(bi,bo,bc,z)
+block loop(li:readbuf,lo:mutbuf,lc:u64,i:u64)
+  more:bool = compare.lt(i,lc)
+  branch more read_char(li,lo,lc,i) done()
+block read_char(ri:readbuf,ro:mutbuf,rc:u64,ridx:u64)
+  two:u64 = const() {"value":2}
+  off:u64 = int.mul.wrap(ridx,two)
+  unit:u64 = call(ri,off) {"function":"native_linux_get_unaligned_le16_v1"}
+  lowmask:u64 = const() {"value":127}
+  ascii:u64 = bit.and(unit,lowmask)
+  z0:u64 = const() {"value":0}
+  iszero:bool = compare.eq(ascii,z0)
+  branch iszero write_char(ri,ro,rc,ridx,ascii) print_check(ri,ro,rc,ridx,ascii)
+block print_check(pi:readbuf,po:mutbuf,pc:u64,pidx:u64,pascii:u64)
+  printed:u64 = call(pascii) {"function":"native_linux_isprint_v1"}
+  z1:u64 = const() {"value":0}
+  printable:bool = compare.ne(printed,z1)
+  exclamation:u64 = const() {"value":33}
+  selected:u64 = select(printable,pascii,exclamation)
+  jump write_char(pi,po,pc,pidx,selected)
+block write_char(wi:readbuf,wo:mutbuf,wc:u64,widx:u64,wv:u64)
+  pos:usize = int.cast(widx) {"mode":"wrap"}
+  c:u8 = int.cast(wv) {"mode":"wrap"}
+  _ = buffer.store(wo,pos,c)
+  inc:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(widx,inc)
+  jump loop(wi,wo,wc,next)
+block done()
+  zeroresult:u64 = const() {"value":0}
+  ret(zeroresult)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end

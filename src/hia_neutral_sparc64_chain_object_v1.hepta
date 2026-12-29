@@ -1,0 +1,319 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_hia_neutral_sparc64_chain_object_v1)
+fn native_hia_neutral_sparc64_chain_object_v1(input:readbuf,out:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,out:mutbuf)
+  ol:usize = buffer.len(out)
+  olen:usize = const() {"value":616}
+  outok:bool = compare.eq(ol,olen)
+  branch outok validate(input,out) invalid()
+block validate(vi:readbuf,vo:mutbuf)
+  vn:u64 = call(vi) {"function":"validate_input"}
+  v9:u64 = const() {"value":9}
+  vg:bool = compare.lt(vn,v9)
+  branch vg write(vi,vo,vn) invalid()
+block write(wi:readbuf,wo:mutbuf,wn:u64)
+  wc:u64 = call(wo) {"function":"clear_all"}
+  wh0:u64 = call(wo) {"function":"header0"}
+  wh1:u64 = call(wo) {"function":"header1"}
+  wh2:u64 = call(wo) {"function":"header2"}
+  we:u64 = call(wi,wo,wn) {"function":"emit_chain"}
+  result:u64 = const() {"value":616}
+  ret(result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn validate_input(input:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf)
+  il:usize = buffer.len(input)
+  one:usize = const() {"value":1}
+  empty:bool = compare.lt(il,one)
+  branch empty invalid() count(input,il)
+block count(ci:readbuf,cl:usize)
+  z:usize = const() {"value":0}
+  count8:u8 = buffer.load(ci,z)
+  n:u64 = int.cast(count8) {"mode":"wrap"}
+  nine:u64 = const() {"value":9}
+  three:u64 = const() {"value":3}
+  one64:u64 = const() {"value":1}
+  length0:u64 = int.mul.wrap(n,three)
+  length1:u64 = int.add.wrap(length0,one64)
+  length:usize = int.cast(length1) {"mode":"wrap"}
+  nf:bool = compare.lt(n,nine)
+  lf:bool = compare.eq(cl,length)
+  good:bool = bool.and(nf,lf)
+  branch good prevalidate(ci,n) invalid()
+block prevalidate(pi:readbuf,pn:u64)
+  pz:u64 = const() {"value":0}
+  pempty:bool = compare.eq(pn,pz)
+  branch pempty done(pn) validate(pi,pn,pz)
+block validate(vi:readbuf,vn:u64,vj:u64)
+  v3:u64 = const() {"value":3}
+  v1:u64 = const() {"value":1}
+  v4:u8 = const() {"value":4}
+  v32:u8 = const() {"value":32}
+  vbase:u64 = int.mul.wrap(vj,v3)
+  vop0:u64 = int.add.wrap(vbase,v1)
+  vhi0:u64 = int.add.wrap(vbase,v3)
+  vopidx:usize = int.cast(vop0) {"mode":"wrap"}
+  vhiidx:usize = int.cast(vhi0) {"mode":"wrap"}
+  vop:u8 = buffer.load(vi,vopidx)
+  vhi:u8 = buffer.load(vi,vhiidx)
+  vopok:bool = compare.lt(vop,v4)
+  vhiok:bool = compare.lt(vhi,v32)
+  vok:bool = bool.and(vopok,vhiok)
+  branch vok validated(vi,vn,vj) invalid()
+block validated(ai:readbuf,an:u64,aj:u64)
+  a1:u64 = const() {"value":1}
+  anew:u64 = int.add.wrap(aj,a1)
+  amore:bool = compare.lt(anew,an)
+  branch amore validate(ai,an,anew) done(an)
+block done(dn:u64)
+  ret(dn)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn clear_all(out:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(out:mutbuf)
+  z:u64 = const() {"value":0}
+  jump clear(out,z)
+block clear(co:mutbuf,cj:u64)
+  c0:u8 = const() {"value":0}
+  c1:u64 = const() {"value":1}
+  cmax:u64 = const() {"value":616}
+  cidx:usize = int.cast(cj) {"mode":"wrap"}
+  _ = buffer.store(co,cidx,c0)
+  cnext:u64 = int.add.wrap(cj,c1)
+  cmore:bool = compare.lt(cnext,cmax)
+  branch cmore clear(co,cnext) done()
+block done()
+  dz:u64 = const() {"value":0}
+  ret(dz)
+end
+fn emit_chain(input:readbuf,out:mutbuf,n:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,out:mutbuf,n:u64)
+  h4:u64 = const() {"value":4}
+  h8:u64 = const() {"value":8}
+  hcount:u64 = int.mul.wrap(n,h4)
+  hsize:u64 = int.add.wrap(hcount,h8)
+  hbyte:u8 = int.cast(hsize) {"mode":"wrap"}
+  hsym:usize = const() {"value":151}
+  hsec:usize = const() {"value":335}
+  _ = buffer.store(out,hsym,hbyte)
+  _ = buffer.store(out,hsec,hbyte)
+  hz:u64 = const() {"value":0}
+  hempty:bool = compare.eq(n,hz)
+  branch hempty finish(out,n) emit(input,out,n,hz)
+block emit(ei:readbuf,eo:mutbuf,en:u64,ej:u64)
+  e1:u64 = const() {"value":1}
+  e2:u64 = const() {"value":2}
+  e3:u64 = const() {"value":3}
+  e4:u64 = const() {"value":4}
+  e8:u64 = const() {"value":8}
+  e19:u64 = const() {"value":19}
+  e64:u64 = const() {"value":64}
+  ebase:u64 = const() {"value":2416058368}
+  eoff:u64 = int.mul.wrap(ej,e3)
+  eopoff:u64 = int.add.wrap(eoff,e1)
+  elowoff:u64 = int.add.wrap(eoff,e2)
+  ehioff:u64 = int.add.wrap(eoff,e3)
+  eopidx:usize = int.cast(eopoff) {"mode":"wrap"}
+  elowidx:usize = int.cast(elowoff) {"mode":"wrap"}
+  ehiidx:usize = int.cast(ehioff) {"mode":"wrap"}
+  eop8:u8 = buffer.load(ei,eopidx)
+  elo8:u8 = buffer.load(ei,elowidx)
+  ehi8:u8 = buffer.load(ei,ehiidx)
+  eop:u64 = int.cast(eop8) {"mode":"wrap"}
+  elo:u64 = int.cast(elo8) {"mode":"wrap"}
+  ehi:u64 = int.cast(ehi8) {"mode":"wrap"}
+  eopbits:u64 = int.shl.checked(eop,e19)
+  ehibits:u64 = int.shl.checked(ehi,e8)
+  eimm:u64 = bit.or(elo,ehibits)
+  eword0:u64 = bit.or(ebase,eopbits)
+  eword:u64 = bit.or(eword0,eimm)
+  epos0:u64 = int.mul.wrap(ej,e4)
+  epos:u64 = int.add.wrap(epos0,e64)
+  ew:u64 = call(eo,epos,eword) {"function":"write4be"}
+  enext:u64 = int.add.wrap(ej,e1)
+  emore:bool = compare.lt(enext,en)
+  branch emore emit(ei,eo,en,enext) finish(eo,en)
+block finish(fo:mutbuf,fn:u64)
+  f4:u64 = const() {"value":4}
+  f64:u64 = const() {"value":64}
+  fret:u64 = const() {"value":2177097736}
+  fnop:u64 = const() {"value":16777216}
+  fpos0:u64 = int.mul.wrap(fn,f4)
+  fpos:u64 = int.add.wrap(fpos0,f64)
+  fnpos:u64 = int.add.wrap(fpos,f4)
+  fw0:u64 = call(fo,fpos,fret) {"function":"write4be"}
+  fw1:u64 = call(fo,fnpos,fnop) {"function":"write4be"}
+  fresult:u64 = const() {"value":0}
+  ret(fresult)
+end
+fn header0(out:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(out:mutbuf)
+  offset0:u64 = const() {"value":0}
+  word0:u64 = const() {"value":283683769304447}
+  status0:u64 = call(out,offset0,word0) {"function":"write8"}
+  offset1:u64 = const() {"value":16}
+  word1:u64 = const() {"value":72057594759348480}
+  status1:u64 = call(out,offset1,word1) {"function":"write8"}
+  offset2:u64 = const() {"value":40}
+  word2:u64 = const() {"value":16717361816799281152}
+  status2:u64 = call(out,offset2,word2) {"function":"write8"}
+  offset3:u64 = const() {"value":48}
+  word3:u64 = const() {"value":70368777732096}
+  status3:u64 = call(out,offset3,word3) {"function":"write8"}
+  offset4:u64 = const() {"value":56}
+  word4:u64 = const() {"value":288236974295220224}
+  status4:u64 = call(out,offset4,word4) {"function":"write8"}
+  offset5:u64 = const() {"value":128}
+  word5:u64 = const() {"value":72057671364116480}
+  status5:u64 = call(out,offset5,word5) {"function":"write8"}
+  offset6:u64 = const() {"value":152}
+  word6:u64 = const() {"value":7956000659384262400}
+  status6:u64 = call(out,offset6,word6) {"function":"write8"}
+  offset7:u64 = const() {"value":160}
+  word7:u64 = const() {"value":8241992433890062945}
+  status7:u64 = call(out,offset7,word7) {"function":"write8"}
+  offset8:u64 = const() {"value":168}
+  word8:u64 = const() {"value":31078114522259299}
+  status8:u64 = call(out,offset8,word8) {"function":"write8"}
+  offset9:u64 = const() {"value":176}
+  word9:u64 = const() {"value":3314777386191695360}
+  status9:u64 = call(out,offset9,word9) {"function":"write8"}
+  offset10:u64 = const() {"value":184}
+  word10:u64 = const() {"value":3314757496449366387}
+  status10:u64 = call(out,offset10,word10) {"function":"write8"}
+  offset11:u64 = const() {"value":192}
+  word11:u64 = const() {"value":3314757496449692787}
+  status11:u64 = call(out,offset11,word11) {"function":"write8"}
+  z:u64 = const() {"value":0}
+  ret(z)
+end
+fn header1(out:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(out:mutbuf)
+  offset0:u64 = const() {"value":200}
+  word0:u64 = const() {"value":7089075323386685555}
+  status0:u64 = call(out,offset0,word0) {"function":"write8"}
+  offset1:u64 = const() {"value":208}
+  word1:u64 = const() {"value":5129148576381677056}
+  status1:u64 = call(out,offset1,word1) {"function":"write8"}
+  offset2:u64 = const() {"value":216}
+  word2:u64 = const() {"value":7738135737529095502}
+  status2:u64 = call(out,offset2,word2) {"function":"write8"}
+  offset3:u64 = const() {"value":296}
+  word3:u64 = const() {"value":72057594054705152}
+  status3:u64 = call(out,offset3,word3) {"function":"write8"}
+  offset4:u64 = const() {"value":304}
+  word4:u64 = const() {"value":432345564227567616}
+  status4:u64 = call(out,offset4,word4) {"function":"write8"}
+  offset5:u64 = const() {"value":320}
+  word5:u64 = const() {"value":4611686018427387904}
+  status5:u64 = call(out,offset5,word5) {"function":"write8"}
+  offset6:u64 = const() {"value":344}
+  word6:u64 = const() {"value":288230376151711744}
+  status6:u64 = call(out,offset6,word6) {"function":"write8"}
+  offset7:u64 = const() {"value":360}
+  word7:u64 = const() {"value":144115188193296384}
+  status7:u64 = call(out,offset7,word7) {"function":"write8"}
+  offset8:u64 = const() {"value":384}
+  word8:u64 = const() {"value":7493989779944505344}
+  status8:u64 = call(out,offset8,word8) {"function":"write8"}
+  offset9:u64 = const() {"value":392}
+  word9:u64 = const() {"value":3458764513820540928}
+  status9:u64 = call(out,offset9,word9) {"function":"write8"}
+  offset10:u64 = const() {"value":400}
+  word10:u64 = const() {"value":72057594088259584}
+  status10:u64 = call(out,offset10,word10) {"function":"write8"}
+  offset11:u64 = const() {"value":408}
+  word11:u64 = const() {"value":576460752303423488}
+  status11:u64 = call(out,offset11,word11) {"function":"write8"}
+  z:u64 = const() {"value":0}
+  ret(z)
+end
+fn header2(out:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(out:mutbuf)
+  offset0:u64 = const() {"value":416}
+  word0:u64 = const() {"value":1729382256910270464}
+  status0:u64 = call(out,offset0,word0) {"function":"write8"}
+  offset1:u64 = const() {"value":424}
+  word1:u64 = const() {"value":216172782365442048}
+  status1:u64 = call(out,offset1,word1) {"function":"write8"}
+  offset2:u64 = const() {"value":448}
+  word2:u64 = const() {"value":10952754293765046272}
+  status2:u64 = call(out,offset2,word2) {"function":"write8"}
+  offset3:u64 = const() {"value":456}
+  word3:u64 = const() {"value":1729382256910270464}
+  status3:u64 = call(out,offset3,word3) {"function":"write8"}
+  offset4:u64 = const() {"value":472}
+  word4:u64 = const() {"value":72057594037927936}
+  status4:u64 = call(out,offset4,word4) {"function":"write8"}
+  offset5:u64 = const() {"value":488}
+  word5:u64 = const() {"value":216172782499659776}
+  status5:u64 = call(out,offset5,word5) {"function":"write8"}
+  offset6:u64 = const() {"value":512}
+  word6:u64 = const() {"value":12682136550675316736}
+  status6:u64 = call(out,offset6,word6) {"function":"write8"}
+  offset7:u64 = const() {"value":520}
+  word7:u64 = const() {"value":3530822107858468864}
+  status7:u64 = call(out,offset7,word7) {"function":"write8"}
+  offset8:u64 = const() {"value":536}
+  word8:u64 = const() {"value":72057594037927936}
+  status8:u64 = call(out,offset8,word8) {"function":"write8"}
+  offset9:u64 = const() {"value":552}
+  word9:u64 = const() {"value":72057594591576064}
+  status9:u64 = call(out,offset9,word9) {"function":"write8"}
+  offset10:u64 = const() {"value":576}
+  word10:u64 = const() {"value":16212958658533785600}
+  status10:u64 = call(out,offset10,word10) {"function":"write8"}
+  offset11:u64 = const() {"value":600}
+  word11:u64 = const() {"value":72057594037927936}
+  status11:u64 = call(out,offset11,word11) {"function":"write8"}
+  z:u64 = const() {"value":0}
+  ret(z)
+end
+fn write8(out:mutbuf,at:u64,word:u64) -> (u64) effects(write,trap) entry(start)
+block start(out:mutbuf,at:u64,word:u64)
+  z0:u64 = const() {"value":0}
+  jump loop(out,at,word,z0)
+block loop(lo:mutbuf,la:u64,lw:u64,li:u64)
+  l1:u64 = const() {"value":1}
+  l8:u64 = const() {"value":8}
+  lshift:u64 = int.mul.wrap(li,l8)
+  lval:u64 = int.shr.checked(lw,lshift)
+  lb:u8 = int.cast(lval) {"mode":"wrap"}
+  lpos:u64 = int.add.wrap(la,li)
+  lidx:usize = int.cast(lpos) {"mode":"wrap"}
+  _ = buffer.store(lo,lidx,lb)
+  lnext:u64 = int.add.wrap(li,l1)
+  lmore:bool = compare.lt(lnext,l8)
+  branch lmore loop(lo,la,lw,lnext) done()
+block done()
+  zz:u64 = const() {"value":0}
+  ret(zz)
+end
+fn write4be(out:mutbuf,at:u64,word:u64) -> (u64) effects(write,trap) entry(start)
+block start(out:mutbuf,at:u64,word:u64)
+  z0:u64 = const() {"value":0}
+  jump loop(out,at,word,z0)
+block loop(lo:mutbuf,la:u64,lw:u64,li:u64)
+  l1:u64 = const() {"value":1}
+  l3:u64 = const() {"value":3}
+  l4:u64 = const() {"value":4}
+  l8:u64 = const() {"value":8}
+  lrev:u64 = int.sub.wrap(l3,li)
+  lshift:u64 = int.mul.wrap(lrev,l8)
+  lval:u64 = int.shr.checked(lw,lshift)
+  lb:u8 = int.cast(lval) {"mode":"wrap"}
+  lpos:u64 = int.add.wrap(la,li)
+  lidx:usize = int.cast(lpos) {"mode":"wrap"}
+  _ = buffer.store(lo,lidx,lb)
+  lnext:u64 = int.add.wrap(li,l1)
+  lmore:bool = compare.lt(lnext,l4)
+  branch lmore loop(lo,la,lw,lnext) done()
+block done()
+  zz:u64 = const() {"value":0}
+  ret(zz)
+end

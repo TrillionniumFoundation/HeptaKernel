@@ -1,0 +1,251 @@
+#!/usr/bin/env python3
+"""Fixed pure scalar return exclusion: overapproximate all call-avoiding machine paths."""
+import argparse,collections,ctypes as C,hashlib,json,math,os,pathlib as P,re,subprocess
+from dataclasses import dataclass
+p=argparse.ArgumentParser()
+for k in ('receipt-root','cfg-root','condition-root','condition-v2-root','condition-v3-root','build-stage','forward','reverse'):p.add_argument('--'+k,type=P.Path,required=True)
+a=p.parse_args();lock=json.loads((P.Path(__file__).resolve().parents[1]/'compatibility/native-linux-six-pr-selected-typed-edge-byteorder-conditioned-v1-lock.json').read_text())
+M=(1<<64)-1
+def ident(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest(),git_blob_sha1=hashlib.sha1(f'blob {len(b)}\0'.encode()+b).hexdigest())
+def check(b,pin):assert all(pin[k]==v for k,v in ident(b).items());return b
+def load(pin,root):
+ f=root/pin['path'];return f,json.loads(check(f.read_bytes(),pin))
+def resource():
+ s=os.statvfs(a.forward);assert s.f_bavail*s.f_frsize>=int(5.3*(1<<30)) and s.f_favail>=70000
+ return dict(available_bytes=s.f_bavail*s.f_frsize,available_inodes=s.f_favail)
+start=resource()
+pf,plan=load(lock['plan'],a.receipt_root);selected=sum([json.loads(check((pf.parent/n).read_bytes(),v)) for n,v in sorted(plan['shards'].items()) if n.startswith('selected_rows-')],[]);assert len(selected)==180
+af,actual=load(lock['actual'],a.receipt_root);act=actual['terminal_summary']
+cf,cfg_receipt=load(lock['cfg_receipt'],a.cfg_root);ledger=sum([json.loads(check((cf.parent/n).read_bytes(),v)) for n,v in sorted(cfg_receipt['shards'].items()) if n.startswith('edge_ledger-')],[])
+pre={(e['caller_object'],e['symbol'],e['provider_object']):e for e in ledger};assert len(pre)==316
+owners={n:r['object_sha256'] for r in selected for n in r['exports']};assert len(owners)==477
+byobj={r['object_sha256']:r for r in selected}
+def cmd(*args):return subprocess.check_output([str(z) for z in args],text=True)
+def text_section(path):
+ line=next(l for l in cmd('readelf','-WS',path).splitlines() if re.search(r'\] +\.text +PROGBITS',l))
+ return tuple(int(x,16) for x in line.split('PROGBITS',1)[1].split()[:3])
+def syms(path,dynamic):
+ args=['nm']+(['-D'] if dynamic else [])+['--defined-only',path]
+ return {l.split()[-1]:int(l.split()[0],16) for l in cmd(*args).splitlines() if len(l.split())==3 and l.split()[1] in ('T','t')}
+imgs=[]
+for i,path in enumerate((a.forward,a.reverse)):
+ b=path.read_bytes();assert hashlib.sha256(b).hexdigest()==act['ordered_link_images'][i]['sha256'];va,off,size=text_section(path);imgs.append((b,va,off,size,syms(path,True)))
+def finalbytes(img,pc,n):
+ b,va,off,size,_=img;assert va<=pc and pc+n<=va+size;return b[off+pc-va:off+pc-va+n]
+def instructions(path):
+ out={}
+ for l in cmd('objdump','-dw',path).splitlines():
+  m=re.match(r'^\s*([0-9a-f]+):\s*([0-9a-f]{2}(?: [0-9a-f]{2})*)\s+([^\s]+)(?:\s+(.*))?$',l)
+  if m:out[int(m[1],16)]=(bytes.fromhex(m[2]),m[3],m[4] or '')
+ return out
+def target(pc,b):assert len(b)==5 and b[0]==0xe8;return pc+5+int.from_bytes(b[1:],byteorder='little',signed=True)
+# Only an exact narrow x64 scalar abstract subset is admitted. Unknown values
+# are top. Pointer values are abstract stack identities, never dereferenced
+# addresses. No actual instructions or external calls are executed here.
+@dataclass(frozen=True)
+class Partial:
+ value:int
+ bits:int
+
+WIDTH={'bool':8,'u8':8,'u32':32,'i32':32,'u64':64,'i64':64}
+def normret(v,t):
+ w=WIDTH[t]
+ if isinstance(v,Partial):
+  if v.bits<w:return None
+  v=v.value
+ if not isinstance(v,int):return None
+ v&=(1<<w)-1
+ if t=='bool':return int(bool(v))
+ if t.startswith('i') and v>>(w-1):return (v-(1<<w))&M
+ return v
+regs64=('rax','rbx','rcx','rdx','rsi','rdi','rbp','rsp','r8','r9','r10','r11','r12','r13','r14','r15')
+aliases={x:(x,64) for x in regs64}
+for n in ('a','b','c','d'):
+ aliases['e'+n+'x']=('r'+n+'x',32);aliases[n+'x']=('r'+n+'x',16);aliases[n+'l']=('r'+n+'x',8)
+for n in ('si','di','bp','sp'):
+ aliases['e'+n]=('r'+n,32);aliases[n]=('r'+n,16);aliases[n+'l']=('r'+n,8)
+for i in range(8,16):
+ for s,w in [('d',32),('w',16),('b',8)]:aliases[f'r{i}{s}']=(f'r{i}',w)
+def ptradd(a,b):
+ if isinstance(a,tuple) and isinstance(b,int):return (a[0],a[1]+b)
+ if isinstance(a,int) and isinstance(b,int):return (a+b)&M
+ return None
+def memaddr(reg,op):
+ z=re.fullmatch(r'(-?0x[0-9a-f]+)?\(%([a-z0-9]+)\)',op)
+ if not z:raise ValueError('unmodeled memory syntax '+op)
+ d=int(z[1],16) if z[1] else 0;v=reg.get(z[2]);return ptradd(v,d)
+def read(reg,mem,op):
+ if op.startswith('$'):return int(op[1:],0)&M
+ if op.startswith('%'):
+  base,w=aliases[op[1:]];v=reg.get(base)
+  if w==64:return v
+  if isinstance(v,Partial):return (v.value&((1<<w)-1)) if v.bits>=w else v
+  return v&((1<<w)-1) if isinstance(v,int) else None
+ adr=memaddr(reg,op)
+ if adr is None:return None
+ if isinstance(adr,tuple) and adr[0]=='inner':assert adr[1]<=-8 and isinstance(reg.get('rsp'),tuple) and reg['rsp'][0]=='inner' and reg['rsp'][1]<=adr[1]
+ return mem.get(adr)
+def write(reg,mem,op,val,srcwidth=64):
+ if op.startswith('%'):
+  k,w=aliases[op[1:]]
+  if w==64:reg[k]=val
+  elif w==32:
+   if isinstance(val,Partial):reg[k]=val.value&0xffffffff if val.bits>=32 else val
+   else:reg[k]=val&0xffffffff if isinstance(val,int) else None
+  else:
+   old=reg.get(k);mask=(1<<w)-1
+   if isinstance(val,int):
+    if isinstance(old,int):reg[k]=(old&~mask)|(val&mask)
+    elif isinstance(old,Partial) and old.bits>=w:reg[k]=Partial((old.value&~mask)|(val&mask),old.bits)
+    else:reg[k]=Partial(val&mask,w)
+   elif isinstance(val,Partial):reg[k]=Partial(val.value&((1<<min(w,val.bits))-1),min(w,val.bits))
+   else:reg[k]=None
+  return
+ adr=memaddr(reg,op)
+ if not isinstance(adr,tuple) or srcwidth!=64:raise ValueError('unknown or partial memory store')
+ if adr[0]=='inner':assert adr[1]<=-8 and isinstance(reg.get('rsp'),tuple) and reg['rsp'][0]=='inner' and reg['rsp'][1]<=adr[1]
+ # Concrete modeled slots must not overlap; a store at unknown width/address
+ # cannot be silently skipped.
+ if any(k[0]==adr[0] and 0<abs(k[1]-adr[1])<8 for k in mem):raise ValueError('overlap')
+ mem[adr]=val
+def run_ins(reg,mem,op,oper):
+ args=oper.split(',') if oper else [];args=[x.strip() for x in args]
+ if op=='push' and args==['%rbp']:
+  reg['rsp']=ptradd(reg.get('rsp'),-8);write(reg,mem,'(%rsp)',reg.get('rbp'));return
+ if op in ('leave','ret','retq'):return
+ if op in ('mov','movabs','movq','movl'):
+  v=read(reg,mem,args[0]);w=aliases[args[0][1:]][1] if args[0].startswith('%') else 64 if op in ('mov','movabs','movq') else 32
+  write(reg,mem,args[1],v,w);return
+ if op.startswith(('movz','movs')):
+  # This narrow proof never relies on a sign-extension from an unknown.
+  v=read(reg,mem,args[0]) if args[0].startswith('%') else None
+  if isinstance(v,int) and op.startswith('movs'):
+   w=aliases[args[0][1:]][1];v=(v-(1<<w) if v>>(w-1) else v)&M
+  elif isinstance(v,Partial):v=None # not all extension source bits known
+  write(reg,mem,args[1],v);return
+ if op=='lea':
+  write(reg,mem,args[1],memaddr(reg,args[0]));return
+ if op.startswith('set'):
+  write(reg,mem,args[0],None);return
+ if op.startswith(('cmp','test','nop')):return
+ if op in ('and','or','xor','add','sub','imul','shl','shr','sar'):
+  if not args[1].startswith('%') or not (args[0].startswith('%') or args[0].startswith('$')):raise ValueError('unsupported arithmetic memory operand')
+  w=aliases[args[1][1:]][1];mm=(1<<w)-1
+  x=read(reg,mem,args[0]);y=read(reg,mem,args[1]);v=None
+  if op in ('add','sub') and isinstance(y,tuple) and isinstance(x,int):
+   if w!=64 or not 0<=x<=(1<<20):raise ValueError('unmodeled pointer arithmetic')
+   v=ptradd(y,x if op=='add' else -x)
+  elif isinstance(x,int) and isinstance(y,int):
+   x&=mm;y&=mm
+   if op=='and':v=x&y
+   elif op=='or':v=x|y
+   elif op=='xor':v=x^y
+   elif op=='add':v=(y+x)&mm
+   elif op=='sub':v=(y-x)&mm
+   elif op=='imul':v=(x*y)&mm
+   elif op=='shl':v=(y<<(x&(63 if w==64 else 31)))&mm
+   elif op=='shr':v=y>>(x&(63 if w==64 else 31))
+   elif op=='sar':v=((y-(1<<w) if y>>(w-1) else y)>>(x&(63 if w==64 else 31)))&mm
+  write(reg,mem,args[1],v);return
+ raise ValueError('unmodeled instruction '+op)
+def cfg(code,begin,end,rel):
+ # direct branches conservatively both paths, regardless of supplied flags;
+ # no abstract interpretation of actual condition flags required.
+ nodes={};rets=set();todo=[begin]
+ while todo:
+  pc=todo.pop()
+  if pc in nodes:continue
+  assert begin<=pc<end and pc in code
+  b,op,oper=code[pc];nxt=pc+len(b)
+  if op in ('ret','retq'):succ=[];rets.add(pc)
+  elif op=='ud2':succ=[]
+  elif op.startswith('j'):
+   m=re.match(r'^([0-9a-f]+)\s+<',oper);assert m
+   dst=int(m[1],16);succ=[dst] if op in ('jmp','jmpq') else [dst,nxt]
+  else:succ=[nxt]
+  nodes[pc]=succ;todo.extend(x for x in succ if x not in nodes)
+ return nodes,rets
+def no_call_return(code,root,end,blocked,reg,mem,outptr,result_type):
+ graph,rets=cfg(code,root,end,{});back=collections.defaultdict(set)
+ for v,su in graph.items():
+  if v in blocked:continue
+  for n in su:
+   if n not in blocked:back[n].add(v)
+ live=set();todo=[n for n in rets if n not in blocked]
+ while todo:
+  v=todo.pop()
+  if v in live:continue
+  live.add(v);todo.extend(back[v]-live)
+ assert root in live # nonvacuous: at least one call-avoiding normal return
+ outcomes=[];paths=[];todo=[(root,dict(reg),dict(mem),[])]
+ while todo:
+  pc,r,m,path=todo.pop()
+  if pc not in live:continue
+  assert pc not in path and len(path)<2048 # only finite acyclic admitted paths
+  ib,op,oper=code[pc];path=path+[pc]
+  if op in ('ret','retq'):
+   value=normret(m.get(outptr),result_type);assert isinstance(value,int);outcomes.append(value);paths.append(path);continue
+  assert not op.startswith('call') # unknown intervening call: proof HOLD
+  if op=='leave':assert code[pc+len(ib)][1] in ('ret','retq')
+  if not op.startswith('j'):run_ins(r,m,op,oper)
+  for v in graph[pc]:
+   if v in live:todo.append((v,dict(r),dict(m),path))
+ assert outcomes;return sorted(set(outcomes)),paths
+def wrapper(code,os,values,params,result_type):
+ regs={};mem={};regs['rsp']=('outer',0)
+ for k,v,t in zip(('rdi','rsi','rdx','rcx','r8','r9'),values,params):
+  w=WIDTH[t];assert isinstance(v,int)
+  if t=='bool':assert v in (0,1)
+  regs[k]=v&M if w==64 else Partial(v&((1<<w)-1),w)
+ pc=os;path=[]
+ while True:
+  ib,op,oper=code[pc];path.append(pc)
+  if op.startswith('call'):break
+  assert not op.startswith(('j','ret'));run_ins(regs,mem,op,oper);pc+=len(ib)
+ body=target(pc,ib);post=pc+len(ib);ip,optr=regs['rdi'],regs['rsi'];assert isinstance(ip,tuple) and isinstance(optr,tuple) and ip!=optr
+ assert ip[0]==optr[0]==regs['rsp'][0]=='outer' and regs['rsp'][1]<=ip[1]<0 and regs['rsp'][1]<=optr[1]<0
+ assert all(k[0]=='outer' and regs['rsp'][1]<=k[1]<0 for k in mem)
+ # Exact wrapper suffix must load the same output location into RAX and return.
+ ib1,op1,oper1=code[post];assert op1=='mov';src,dst=oper1.split(',');assert dst.strip()=='%rax' and memaddr(regs,src.strip())==optr
+ nxt=post+len(ib1);b2,op2,operand=code[nxt]
+ # Explicit ABI low-width suffix may alter high bits only.
+ if (op2,operand.replace(' ','')) in [('mov','%eax,%eax'),('movslq','%eax,%rax')] and WIDTH[result_type]<=32:nxt+=len(b2);b2,op2,operand=code[nxt]
+ elif (op2,operand.replace(' ','')) in [('movzbl','%al,%eax'),('movsbl','%al,%eax')] and WIDTH[result_type]<=8:nxt+=len(b2);b2,op2,operand=code[nxt]
+ assert op2=='leave';assert code[nxt+len(b2)][1] in ('ret','retq')
+ return body,dict(rdi=ip,rsi=optr,rsp=('inner',0)),mem,optr,path
+libs=[C.CDLL(str(x.resolve())) for x in (a.forward,a.reverse)]
+K={'u64':C.c_uint64,'u32':C.c_uint32,'i64':C.c_int64,'i32':C.c_int32,'u8':C.c_uint8,'bool':C.c_bool}
+def scalar(lib,n,params,args,result_type):
+ f=getattr(lib,n);f.argtypes=[K[x] for x in params];f.restype=K[result_type];return int(f(*args))&M
+oldproof={e for e,x in pre.items() if x['status']!='UNPROVEN_DYNAMIC_EDGE_HOLD'}
+for k,root,prefix in [('condition_receipt',a.condition_root,'conditioned-row-'),('condition_v2_receipt',a.condition_v2_root,'rows-'),('narrow_receipt',a.condition_v3_root,'rows-')]:
+ f,r=load(lock[k],root)
+ for n,v in sorted(r['shards'].items()):
+  if n.startswith(prefix):
+   for x in json.loads(check((f.parent/n).read_bytes(),v)):oldproof.add(tuple(x['edge']))
+assert len(oldproof)==76
+rows=[]
+for w,value in ((16,0x1234),(32,0x12345678)):
+ n=f'native_linux_copied_byteorder{w}_value_v1';sym=f'native_linux_swab{w}_value_v1';h=owners[n];edge=(h,sym,owners[sym]);assert edge not in oldproof and edge in pre
+ o=a.build_stage/'cold_0'/(h+'.o');raw=o.read_bytes();assert hashlib.sha256(raw).hexdigest()==h
+ va,off,sz=text_section(o);ob=raw[off:off+sz];assert va==0;osym=syms(o,False);code=instructions(o);rel={}
+ for l in cmd('readelf','-Wr',o).splitlines():
+  m=re.match(r'^([0-9a-f]+)\s+\w+\s+R_X86_64_PLT32\s+\w+\s+(\w+)\s+-\s+4$',l)
+  if m:rel[int(m[1],16)-1]=m[2]
+ for img in imgs:
+  bases={img[4][s]-osym[s] for s in byobj[h]['exports']};assert len(bases)==1;base=bases.pop();linked=bytearray(finalbytes(img,base,len(ob)))
+  for pos,s in rel.items():assert target(base+pos,linked[pos:pos+5])==img[4][s];linked[pos+1:pos+5]=b'\0'*4
+  assert bytes(linked)==ob
+ ends=set(osym.values())
+ for pc,(ib,op,oper) in code.items():
+  if op.startswith('call') and pc not in rel and len(ib)==5 and ib[0]==0xe8:ends.add(target(pc,ib))
+ args=(value,0,1,1);bypass=(value,0,0,1);want=int.from_bytes(value.to_bytes(w//8,'little'),'big');params=['u64']*4;ret='u64'
+ ba,reg,mem,outptr,wp=wrapper(code,osym[n],args,params,ret);end=min(z for z in ends if z>ba)
+ blocked={pos for pos,s in rel.items() if s==sym and ba<=pos<end};assert blocked
+ outcomes,paths=no_call_return(code,ba,end,blocked,reg,mem,outptr,ret);assert want not in outcomes
+ bb,br,bm,bo,bw=wrapper(code,osym[n],bypass,params,ret);assert bb==ba
+ breturn,bpaths=no_call_return(code,bb,end,blocked,br,bm,bo,ret);assert value in breturn
+ got=[(scalar(l,n,params,args,ret),scalar(l,n,params,bypass,ret),scalar(l,sym,['u64'],(value,),ret)) for l in libs]
+ assert got==[(want,value,want)]*2
+ rows.append(dict(edge=list(edge),export=n,defined_args=args,identity_bypass_args=bypass,expected_swap=want,expected_identity=value,observed_both_caller_identity_and_direct_provider=got,body_entry=ba,body_end=end,wrapper_path=wp,blocked_import_call_offsets=sorted(blocked),no_call_outcomes=outcomes,no_call_paths=paths,bypass_compatible_outcomes=breturn,bypass_paths=bpaths,all_conditional_paths_overapproximated=True))
+end=resource();print(json.dumps(dict(scope=lock['scope'],prior_mandatory_or_causal=76,new_proved_distinct_edges=2,cumulative_mandatory_or_causal=78,remaining_unproven_dynamic_edges=238,actual_new_native_calls=12,actual_new_builds=0,selected_objects=180,held_objects=103,actual_linux_replacements=0,whole_linux='HOLD',runtime_instruction_trace_claimed=False,rows=rows,resource_before=start,resource_after=end),sort_keys=True,indent=2))

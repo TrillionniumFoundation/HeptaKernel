@@ -1,0 +1,63 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_crc32_be_byte_value_v1,native_linux_crc32c_byte_value_v1)
+fn native_linux_crc32_be_byte_value_v1(seed:u32,octet:u8) -> (u32) effects(trap) entry(start)
+block start(seed:u32,octet:u8)
+  s:u64 = int.cast(seed) {"mode":"wrap"}
+  b:u64 = int.cast(octet) {"mode":"wrap"}
+  shiftbyte:u64 = const() {"value":24}
+  mapped:u64 = int.shl.checked(b,shiftbyte)
+  initial:u64 = bit.xor(s,mapped)
+  eight:u64 = const() {"value":8}
+  jump loop(initial,eight)
+block loop(v:u64,n:u64)
+  zero:u64 = const() {"value":0}
+  done:bool = compare.eq(n,zero)
+  branch done finish(v) step(v,n)
+block step(sv:u64,sn:u64)
+  one:u64 = const() {"value":1}
+  z:u64 = const() {"value":0}
+  top:u64 = const() {"value":2147483648}
+  poly:u64 = const() {"value":79764919}
+  mask:u64 = const() {"value":4294967295}
+  bit:u64 = bit.and(sv,top)
+  set:bool = compare.ne(bit,z)
+  shift:u64 = int.shl.checked(sv,one)
+  narrow:u64 = bit.and(shift,mask)
+  reduced:u64 = bit.xor(narrow,poly)
+  next:u64 = select(set,reduced,narrow)
+  rem:u64 = int.sub.wrap(sn,one)
+  jump loop(next,rem)
+block finish(fv:u64)
+  result:u32 = int.cast(fv) {"mode":"wrap"}
+  ret(result)
+end
+fn native_linux_crc32c_byte_value_v1(seed:u32,octet:u8) -> (u32) effects(trap) entry(start)
+block start(seed:u32,octet:u8)
+  s:u64 = int.cast(seed) {"mode":"wrap"}
+  b:u64 = int.cast(octet) {"mode":"wrap"}
+  mapped:u64 = bit.or(b,b)
+  initial:u64 = bit.xor(s,mapped)
+  eight:u64 = const() {"value":8}
+  jump loop(initial,eight)
+block loop(v:u64,n:u64)
+  zero:u64 = const() {"value":0}
+  done:bool = compare.eq(n,zero)
+  branch done finish(v) step(v,n)
+block step(sv:u64,sn:u64)
+  one:u64 = const() {"value":1}
+  z:u64 = const() {"value":0}
+  top:u64 = const() {"value":1}
+  poly:u64 = const() {"value":2197175160}
+  mask:u64 = const() {"value":4294967295}
+  bit:u64 = bit.and(sv,top)
+  set:bool = compare.ne(bit,z)
+  shift:u64 = int.shr.checked(sv,one)
+  narrow:u64 = bit.and(shift,mask)
+  reduced:u64 = bit.xor(narrow,poly)
+  next:u64 = select(set,reduced,narrow)
+  rem:u64 = int.sub.wrap(sn,one)
+  jump loop(next,rem)
+block finish(fv:u64)
+  result:u32 = int.cast(fv) {"mode":"wrap"}
+  ret(result)
+end
