@@ -3652,3 +3652,5 @@ include tools/linux_memset_words_v1.mk
 include tools/linux_string_copy_v1.mk
 
 include tools/linux_strlcat_v1.mk
+
+include tools/linux_bitmap_bulk_word_fill_v1.mk

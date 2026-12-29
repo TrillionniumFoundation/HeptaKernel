@@ -14,6 +14,8 @@ remain unfinished.
 
 ## Current execution frontier — 2026-12-28
 
+The [bitmap word-fill integration](docs/native-linux-bitmap-bulk-word-fill-v1.md) connects all four bounded 32/64-bit zero/fill entries to the actual native HIA word-fill provider in a two-object graph. All 3,006 original cases run at eight alignments: 24,048 candidate calls and 24,048 frozen-owner calls, with 9,616 pinned Linux C comparisons. Both HIA graphs pass 522 protected/shape calls; four compiled incorrect graphs and 27 saved-replay tests pass. The complete linked call graph requires at most 13,936 / 65,536 stack bytes.
+
 The [native truncating concatenation](docs/native-linux-strlcat-v1.md) adds HIA `strlcat`, preserving the complete requested-length return and final NUL under truncation. It passes 4,342 native calls, 2,440 exact Linux C comparisons, 146 protected-memory/shape calls, four compiled incorrect implementations and 17 strict saved-data replay tests. Maximum stack is 10,624 / 65,536 bytes; full roots and original execution artifacts are retained.
 
 The [native typed word fills](docs/native-linux-memset-words-v1.md) add HIA `memset16`, `memset32` and `memset64` with full-width element counts and complete pre-store bounds checks. The retained campaign passes 6,459 ordinary calls, 4,369 exact Linux C comparisons, 503 protected-memory/shape calls and four compiled incorrect implementations. Complete native/oracle replay and 13 changed-evidence controls pass; an independent peer adds 1,566 separate native calls. Maximum stack is 10,144 / 65,536 bytes. Default caller adoption remains separate.
