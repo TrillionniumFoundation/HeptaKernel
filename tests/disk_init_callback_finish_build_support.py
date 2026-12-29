@@ -8,6 +8,7 @@ if sys.flags.optimize or not __debug__:
     raise SystemExit('Callback-completion qualification requires assertions')
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
+from hia_python_imports import local_import_closure
 import disk_init_exec_start_build_support as prior
 from hia_link_views_support import abi_records
 disjoint,stack=prior.disjoint,prior.stack
@@ -25,21 +26,7 @@ def own_source_paths():
 
 def source_paths():
     paths=own_source_paths()|set(disjoint.input_paths())|set(unified.prelink_input_paths())
-    pending=[Path(__file__).resolve()];seen=set()
-    while pending:
-        path=pending.pop().resolve()
-        if path in seen:continue
-        assert path.is_relative_to(ROOT) and path.is_file()
-        seen.add(path)
-        for node in ast.walk(ast.parse(path.read_bytes())):
-            names=[]
-            if isinstance(node,ast.Import):names=[alias.name for alias in node.names]
-            elif isinstance(node,ast.ImportFrom) and node.module:
-                names=[node.module,*(node.module+'.'+alias.name for alias in node.names)]
-            for name in names:
-                suffix=Path(*name.split('.')).with_suffix('.py')
-                for candidate in (ROOT/suffix,ROOT/'tools'/suffix,ROOT/'tests'/suffix):
-                    if candidate.is_file():pending.append(candidate)
+    seen=local_import_closure(ROOT,[Path(__file__).resolve()])
     return sorted(paths|seen)
 
 def source_binding():
