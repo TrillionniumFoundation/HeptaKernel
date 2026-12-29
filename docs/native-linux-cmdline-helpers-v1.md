@@ -2,7 +2,7 @@
 
 ## Qualification status
 
-This component supplies two HIA implementations of the fixed Linux command-line helpers. Its current qualification is SOURCE_ONLY. The typed Python interpreter completed 5,280 calls against the independent byte model, preserving complete roots, ordered stores, every loaded value, and sequential reuse. No HIA compiler, original C, native library, guest, or production runtime was executed by this campaign. Full Linux acceptance remains HOLD; default adoption and machine-stack qualification remain pending.
+This component supplies two bounded HIA implementations of the fixed Linux command-line helpers. Ordinary native qualification is PASS: 5,448 correct HIA calls and three deliberately incorrect witnesses were paired with the fixed original-C wrappers and immediate observation getters. Two separate public saved-record replays passed. The typed source campaign remains independently retained as a historical source-only result. Default-runtime adoption and full Linux acceptance remain pending; this userspace component does not change those kernel gates.
 
 The implementation is src/linux_cmdline_helpers_v1.hepta. Its 19,338 bytes have SHA256 9ac0bcb2e484164bc3229511c7eaf9cf06e0a1d97ddd2546edb61c1dd2f8c328. The exact ABI is compatibility/native-linux-cmdline-helpers-v1-abi.json. The independently frozen source inventory binds the author, model, interpreter, literal vectors, complete original files, and framework donors.
 
@@ -111,7 +111,7 @@ The report is source-eval-r1/report.json, 21630 bytes, SHA256 31aa4fe73826bd2982
 
 Every call retains full before/after enclosing roots, declared u64 lengths, view offsets, actual Python object identities, return value, and ordered stores. Python object identities describe interpreter allocations, not native addresses. Each load trace encodes root id, two-byte relative index, and loaded byte in four bytes. Store records include the number of earlier loads, enabling exact load/store interleaving reconstruction and full-root comparison. The 5135 unique gzip load traces total 9553926 compressed bytes and have both compressed-file and uncompressed-wire identities. All seventeen source inputs remained byte-identical throughout the run.
 
-The call journal is source-calls.jsonl.gz (1996889 bytes, SHA256 476f273410c8806753f01b915f9896b22e26a1d607e9e185633e78811c7c7ddd). The event journal is source-events.jsonl.gz (2070484 bytes, SHA256 a8bc8c84d8504cf446097e031ee33db076de8fe34cb79f753a250cbe5411b532). These are retained local qualification artifacts; this source documentation does not claim that a complete evidence archive has already been published.
+The call journal is source-calls.jsonl.gz (1996889 bytes, SHA256 476f273410c8806753f01b915f9896b22e26a1d607e9e185633e78811c7c7ddd). The event journal is source-events.jsonl.gz (2070484 bytes, SHA256 a8bc8c84d8504cf446097e031ee33db076de8fe34cb79f753a250cbe5411b532). The original source-only documentation and these exact source journals are retained with the native evidence. Their source-only process result is not relabelled as a native result.
 
 ## Incorrect-source controls
 
@@ -135,4 +135,186 @@ Run the standalone source interpreter in an isolated Python process from a compl
 
 The evaluator performs its source preflight and emits the full journals and lossless load traces. Its preflight-only mode and exact arguments are documented by the script itself. Python integers preserve raw u64 lengths and sentinel values.
 
-Next qualification requires reviewed original-C observation wrappers, a native harness, actual compiler/proof gates, native differential calls and a public saved reader. The source results above do not count toward C/native or default-runtime adoption. Neither this component nor its evidence closes full Linux replacement.
+The source command above reproduces only the historical interpreter stage. The native and saved-output commands below reproduce the additional ordinary qualification. Runtime adoption and complete Linux replacement retain their separate acceptance gates.
+
+
+## Actual ordinary native qualification
+
+The main harness is tests/test_linux_cmdline_helpers_v1_native.py, with memory
+support in tests/linux_cmdline_helpers_v1_memory.py and a saved-record replay
+in tests/replay_linux_cmdline_helpers_v1.py. The correct build is explicitly
+supplied to the campaign and reused. Three incorrect templates receive one
+build and one actual distinguishing HIA call each; the correct-only ABI gate
+is not applied to a declared wrong source.
+
+| Actual stage | HIA calls | Original wrapper calls | Getter calls |
+| --- | ---: | ---: | ---: |
+| Ordinary catalog, original order and multiplicity | 5264 | 5264 | 5264 |
+| Root geometry and ABI alignment | 128 | 128 | 128 |
+| Same-allocation sequences | 13 | 13 | 13 |
+| Isolated protected-memory cases | 43 | 43 | 43 |
+| All correct cases | 5448 | 5448 | 5448 |
+| Deliberately incorrect witnesses | 3 | 3 | 3 |
+| Complete campaign | 5451 | 5451 | 5451 |
+
+The combined actual entry count is 16,353. The flushed journal records 32,706
+attempt/return events plus four separately identified caller updates.
+The wrapper counters observe 5,312 admissions to the unchanged original
+algorithms. Rejected shape/NUL cases still call the wrapper and getter, so
+the original-entry count is deliberately smaller than the wrapper count.
+The getter's upper word is fixed zero, with no WARN counter claimed.
+
+There are 21,772 independently guarded live allocations in the complete
+campaign. Each ordinary comparison owns distinct HIA/C pairs for both roots.
+Actual root addresses, declared raw-u64 view lengths, separate view offsets,
+alignment, complete prefixes/suffixes and guard bytes are retained. Final
+native memory bytes are observations; the model's ordered stores are not
+represented as a native per-store trace.
+
+The original three KUnit groups contribute seven next_arg calls, with actual
+cursor and literal checks at every transition. Two additional sequences
+contribute six calls and four explicit first-root updates. All five groups
+reuse their actual original HIA/C allocations. Later before-state equals
+the previous actual after-state except for those recorded caller updates.
+Result metadata and guards persist across each transition. The fixed
+KUnit literals are data; the upstream KUnit runner was not executed.
+
+The complete native report is 403,056 bytes, SHA256
+09b0e36f5c779b61fc6448da84b79a004bdc95c79b137eb59d4aed7467958472.
+Its 108 frozen source inputs and 609 artifact entries are retained without
+rewriting raw u64 fields. Its status is PASS, with full-Linux acceptance
+still HOLD and default_runtime_adopted false.
+
+## Original-C compilation and stack measurements
+
+The original-C wrapper receives real caller allocations. In particular,
+next_arg mutates the actual caller argument root before pointer results
+are converted to offsets and published into the first sixteen result
+bytes. A missing value uses all-ones u64; a present empty value retains
+its actual offset. Every result suffix byte remains intact.
+
+The C compilation consumes exactly thirty actual dependency files,
+verified from GCC's -MD output after canonicalization. They include three
+complete original units (cmdline.c, kstrtox.c and ctype.c), seven exact
+complete function regions, five complete original headers, fourteen
+minimal host headers and the wrapper. The original vsprintf, string and
+string_helpers translation units are retained as region parents, not
+compiled in their entirety. The linked library has exactly the two
+wrapper exports and the serial observation getter, with zero undefined
+imports. Compile flags, unsigned plain char, LP64 assumptions, full original
+parents and every included byte are bound by the fixed host-reference lock.
+
+The correct HIA build records two subject compiler invocations and one
+gate compiler invocation. Across the correct build and the three incorrect
+builds, there are eight HIA subject invocations and four gate invocations.
+The single C-reference compilation is recorded separately.
+
+| Correct HIA entry | Body stack | Entry-inclusive peak | Required policy budget |
+| --- | ---: | ---: | ---: |
+| native_linux_parse_option_str_v1 | 3272 B | 3280 B | 13936 B |
+| native_linux_next_arg_v1 | 5144 B | 5152 B | 19552 B |
+
+The unchanged stack limit is 65,536 bytes. These are ordinary module-entry
+measurements, separate from any full-kernel owner call chain. The correct
+object is 18,808 bytes; its shared library is 30,304 bytes. The saved build
+report is 8,131 bytes, SHA256
+dc5a809b1d1274ca0cbbc5b573602cb734acf915a285fbd5fb81bd3f9a204f4e.
+
+## Protected-memory observations
+
+Forty-three isolated child processes each perform one HIA/wrapper/getter
+triplet with inherited, previously verified target text. Their four
+three-page mappings retain inaccessible surrounding pages.
+
+| Case category | Calls |
+| --- | ---: |
+| Admitted resident parser; readonly roots | 8 |
+| Admitted resident next_arg; writable roots | 8 |
+| Invalid full-width shape; no data access permitted | 21 |
+| Missing first NUL; second view inaccessible | 4 |
+| Missing second NUL; resident roots | 2 |
+| Total | 43 |
+
+All 172 actual mappings, mmap/mprotect/munmap results, child identities,
+normal exits and accessible-page before/after bytes are checked. Each side
+of the observation contains 704,512 accessible-page bytes. Inaccessible
+guard bytes are not described as observed. These raw-ABI access-order
+probes supplement the resident-view contract; they do not supply kernel
+fault recovery, physical-memory or ownership-transfer semantics.
+
+## Two public saved-output replays
+
+The producer and independent-root public replay each passed against the
+same unchanged native report. Each read 747 exact inputs, recomputed four
+builds and eight exported paths, rejected 380 malformed-record controls,
+and executed four strictly bound static decoder commands with four paired
+posix_spawn events. The decoder input text bytes, SHA256 and address are
+bound to the saved ELF, and each allowed command includes its complete
+argument vector.
+
+Each replay also attempted and blocked four execution probes: target
+library loading, target subprocess execution, direct target spawn and
+altered decoder options. New HIA calls, C-wrapper calls, getter calls,
+compiler invocations, target-library loads and target child processes are
+all zero. The permitted decoder processes are explicitly counted.
+
+The identical malformed-control files are 16,199,595 bytes, SHA256
+06e7001b4f4cc02b769cbea336b48f8e9b0a7f6ee76ebba766b56b0c0f3cd1d6.
+The producer replay report is 268,639 bytes, SHA256
+18e29e4869523824456cfc4111ad8ec1ec20162088142341bdd28d8e1ee2092f.
+The independent-root replay report is 268,635 bytes; its complete identity
+is recorded in the retained publication manifest and original acquisition.
+
+| Durable process | Operation | Actual result |
+| --- | --- | --- |
+| 1a2c39f4250-49c7-1a06d | Correct HIA build | exit 0; complete 677-byte stdout; empty stderr |
+| 1a2c3adf79a-49c7-1a264 | Native differential campaign | exit 0; complete 1451-byte stdout; empty stderr |
+| 1a2c3b00e2f-49c7-1a2ab | Producer public saved replay | exit 0; complete 1569-byte stdout; empty stderr |
+| 1a2c3afe4e4-49c7-1a2a5 | Root public saved replay | exit 0; complete 1561-byte stdout; empty stderr |
+
+Original request/start/status/full-stream records preserve the actual
+process results. An earlier source-evaluation start recovered from the
+visible transcript stays labelled recovered. The source-review evidence
+writer's initial launch_unknown response is retained together with the
+later authoritative exit-zero/full-stream observation and the
+same-idempotency-key reconciliation. An unavailable original event, if any,
+must stay unavailable; output-file existence is never used to invent an
+unobserved exit or replace a failed observation.
+
+## Reproduce the native and saved-output stages
+
+Use a complete checkout and the already qualified core and disjoint
+compiler paths, with fresh output directories:
+
+~~~sh
+make -f tools/linux_cmdline_helpers_v1.mk build-native-linux-cmdline-helpers-v1 \
+  PYTHON=python3 \
+  HIA_CORE_COMPILER=/absolute/qualified/core-compiler \
+  HIA_DISJOINT_COMPILER_DIR=/absolute/qualified/disjoint \
+  CMDLINE_HELPERS_BUILD_OUTPUT=/absolute/new/helpers-build
+
+make -f tools/linux_cmdline_helpers_v1.mk native-linux-cmdline-helpers-v1 \
+  PYTHON=python3 \
+  HIA_CORE_COMPILER=/absolute/qualified/core-compiler \
+  HIA_DISJOINT_COMPILER_DIR=/absolute/qualified/disjoint \
+  CMDLINE_HELPERS_BUILD_REPORT=/absolute/new/helpers-build/report.json \
+  CMDLINE_HELPERS_OUTPUT=/absolute/new/helpers-native
+
+make -f tools/linux_cmdline_helpers_v1.mk verify-native-linux-cmdline-helpers-v1 \
+  PYTHON=python3 \
+  CMDLINE_HELPERS_SAVED_REPORT=/absolute/new/helpers-native/report.json \
+  CMDLINE_HELPERS_REPLAY_OUTPUT=/absolute/new/helpers-saved-replay
+~~~
+
+The saved replay requires every recorded source/toolchain/artifact byte at
+its retained path. Archive verification and later restoration must check
+the exact complete payload identities and path containment before writing.
+The publication manifest binds the final document, retainer, source
+snapshot, original-C references, native records, both saved replays,
+historical source records and independent reviews. The original source-only
+documents remain preserved as historical inputs.
+
+Kernel consumers, syscall integration, concurrent mutation, privileged
+execution, complete owner stacks and default-runtime adoption remain
+separate work. This component adds qualified ordinary HIA helpers; it does
+not change the repository's global full-rewrite or full-Linux acceptance.
