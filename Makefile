@@ -3646,3 +3646,5 @@ include tools/linux_string_search_v2.mk
 include tools/linux_strscpy_v1.mk
 
 include tools/linux_string_span_v1.mk
+
+include tools/linux_string_copy_v1.mk
