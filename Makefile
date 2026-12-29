@@ -3659,3 +3659,6 @@ include tools/linux_string_copy_v1.mk
 include tools/linux_strlcat_v1.mk
 
 include tools/linux_bitmap_bulk_word_fill_v1.mk
+
+# Ordinary private execution preparation and saved observation replay.
+include tools/disk_init_production_exec_v1.mk
