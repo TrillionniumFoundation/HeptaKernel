@@ -1,6 +1,6 @@
 # Full-HIA rewrite progress: b6dee9659703
 
-Reviewed main: [1410770d28500de8f5aeee8c27cb482d4b86e44f](https://github.com/TrillionniumFoundation/HeptaKernel/commit/1410770d28500de8f5aeee8c27cb482d4b86e44f). Baseline: 4b3cdee511cf24e04bd450244f7e51a50b8aa7c0. This run has published 25 implementation and validation batches. Updates use an expected-parent check followed by independent branch readback.
+Reviewed main: [0ad9ddf074586cb72846cb86a25f6c1707444c7e](https://github.com/TrillionniumFoundation/HeptaKernel/commit/0ad9ddf074586cb72846cb86a25f6c1707444c7e). Baseline: 4b3cdee511cf24e04bd450244f7e51a50b8aa7c0. This run has published 25 implementation and validation batches. Updates use an expected-parent check followed by independent branch readback.
 
 Full Linux acceptance remains **HOLD**. The completion flags and scope have not been reduced.
 
@@ -35,7 +35,7 @@ Default101/102 execve(59) and uname(63) still return ENOSYS. New exec components
 | Commit preparation | Twelve objects, 30 ABI records, 17 relocations | 89 | Complete callback stack and actual publication |
 | Owned argv/envp capture | Four HIA objects and three external relocations | 191 public calls | Privileged copy success, pathname/image selection and default adoption |
 
-Joint-plan standalone stack is 56,128/65,536 bytes; commit preparation is 64,432/65,536 bytes. Neither is a complete callback stack proof. Commit preparation preserves the actual raw160/context122880 roots and prepares FD/CLOEXEC, executable-pin, stack, return-frame and NONBLOCK changes only in private memory.
+The required standalone stack budgets are 56,128/65,536 bytes for the joint plan and 64,432/65,536 bytes for commit preparation. These are acceptance budgets, not measured running stack usage. Preparation has a static export bound of 20,104 bytes plus an eight-byte entry return address; the unchanged rule requires three times that total plus 4,096 reserve bytes. An additional composed caller may therefore increase this peak by at most 368 bytes under the same limit. Neither standalone result is a complete callback stack proof. Commit preparation preserves the actual raw160/context122880 roots and prepares FD/CLOEXEC, executable-pin, stack, return-frame and NONBLOCK changes only in private memory.
 
 Capture's 191 calls comprise 138 main captures, 34 real HIA vector consumers, five real-graph refusals, four protected children, two incorrect HIA implementations and eight planner-status controls. The consumers produced 31 successes and three E2BIG results. Positive main transport uses an explicit C double. Actual privileged-copy successes and guest boots are zero. Fifteen saved-evidence alterations are rejected.
 
@@ -81,7 +81,7 @@ The complete 8,180,904-byte qualification archive is published in [1410770](http
 | Import parsing cache | Source and complete evidence published; original101 build/verifier and complete object/ELF equivalence passed | Check original102 compatibility |
 | Capture to private preparation | Existing ordinary callers check provider status before consuming READY; fresh reuse campaign passed | Implement the ordinary HIA consumer with complete current-return/raw/window binding |
 
-The current103 boot stack is **64,912 / 65,536 bytes**, leaving 624 bytes; the syscall stack is 187,696 / 262,144 bytes under the unchanged rule. Its original boot child completed five positives and 48 refusals, but the outer wrapper failed while reading an argv JSON array through an object-only reader. Both the real failure and child result are retained. A typed wrapper correction is in progress; the static result is separate.
+The current103 boot path has a **20,272-byte static peak**. The original three-times-peak plus 4,096-byte reserve rule requires **64,912 / 65,536 bytes**, leaving 624 bytes of policy-budget slack and room for only 208 additional peak bytes. The critical path runs through ordinary exec start/fetch and ELF parser internals; the path-stat helper is outside that boot path. The syscall required budget is 187,696 / 262,144 bytes under the unchanged rule. Its original boot child completed five positives and 48 refusals, but the outer wrapper failed while reading an argv JSON array through an object-only reader. Both the real failure and child result are retained. A typed wrapper correction is in progress; the static result is separate.
 
 Automatic platform review rejected the owned-uname guest action and a separate privileged exec-terminal action. Those actions were not retried. Actual image publication and owned guest qualification remain open.
 
