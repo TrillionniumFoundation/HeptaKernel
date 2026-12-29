@@ -11,6 +11,13 @@ on:
       - src/linux_strscpy_v1.hepta
       - src/linux_string_span_v1.hepta
       - src/linux_substring_v1.hepta
+      - src/linux_hex_v1.hepta
+      - tests/*linux_hex_v1*
+      - tests/fixtures/linux_hex_v1/**
+      - tests/linux_reference/hex_locked/**
+      - compatibility/native-linux-hex-v1-*.json
+      - tools/linux_hex_v1_native.mk
+      - docs/native-linux-hex-v1-native.md
       - src/x86_vfs_path_stat_root_string_v1.hepta
       - src/x86_vfs_path_stat_root.hepta
       - compatibility/native-vfs-path-stat-root-string-v1-abi.json
@@ -118,6 +125,13 @@ on:
       - src/linux_strscpy_v1.hepta
       - src/linux_string_span_v1.hepta
       - src/linux_substring_v1.hepta
+      - src/linux_hex_v1.hepta
+      - tests/*linux_hex_v1*
+      - tests/fixtures/linux_hex_v1/**
+      - tests/linux_reference/hex_locked/**
+      - compatibility/native-linux-hex-v1-*.json
+      - tools/linux_hex_v1_native.mk
+      - docs/native-linux-hex-v1-native.md
       - src/x86_vfs_path_stat_root_string_v1.hepta
       - src/x86_vfs_path_stat_root.hepta
       - compatibility/native-vfs-path-stat-root-string-v1-abi.json
@@ -239,6 +253,8 @@ jobs:
             runner: tests/test_linux_string_span_v1_native.py
           - primitive: substring_v1
             runner: tests/test_linux_substring_v1_native.py
+          - primitive: hex_v1
+            runner: tests/test_linux_hex_v1_native.py
           - primitive: vfs_path_stat_root_string
             runner: tests/test_vfs_path_stat_root_string_v1.py
           - primitive: list
@@ -397,6 +413,14 @@ jobs:
           esac
           python3 -I -S -B "$replay" \
             --report "$evidence/native/report.json" 2>&1 | tee "$evidence/string-extension-controls.log"
+      - name: Reject corrupted native hex observations
+        if: matrix.primitive == 'hex_v1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/native-linux-primitives-v1/$HIA_PRIMITIVE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tests/test_linux_hex_v1_native_replay.py \
+            --report "$evidence/native/report.json" 2>&1 | tee "$evidence/hex-replay-controls.log"
       - name: Detect compiled incorrect string search implementations
         if: matrix.primitive == 'string_search_v2'
         shell: bash
