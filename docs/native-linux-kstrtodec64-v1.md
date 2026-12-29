@@ -1,18 +1,8 @@
-# Native Linux scaled decimal conversion v1 — source stage
+# Native Linux scaled decimal conversion v1
 
-This component defines ordinary HIA buffer adapters for the fixed Linux
-`kstrtoudec64` and `kstrtodec64` algorithms. The initial delivery is
-**SOURCE_ONLY**. The strict author has generated and checked the HIA, its ABI,
-the Linux source lock, all four complete source templates and fourteen
-malformed-source refusals. These checks do not establish machine-code
-qualification.
+This component implements the fixed Linux `kstrtoudec64` and `kstrtodec64` algorithms as ordinary HIA buffer adapters. The actual native campaign passes 4,505 correct cases and detects three separately compiled incorrect variants. Both saved replays pass 115 malformed-record controls and four execution-blocking probes.
 
-No compiler, target shared library, original C algorithm, guest, physical
-memory operation or default-runtime integration is executed by this source
-delivery. Native ABI/text verification, actual stack measurement, comparison
-with the unchanged C algorithms, resident-buffer guards, protected-page
-checks, actual incorrect-implementation observations and saved native replay
-remain separate work.
+The initial 22-file publication at `dde81f22bb9c10720e69dcb4d22ce198226e72f2` remains SOURCE_ONLY. This subsequent delivery adds the actual builds, native observations and saved replays. Full Linux acceptance remains HOLD; default-kernel adoption, guest execution and protected-page qualification are outside these observations.
 
 ## Interface and ownership
 
@@ -59,8 +49,8 @@ stores; this is not a hardware-atomic publication claim. There is no
 fault-recovery, live user-pointer access, concurrent writer or ownership
 transfer in this contract.
 
-A future C wrapper must count original-function entries from shape and
-first-NUL admission, not from a successful result. A syntactically invalid
+The actual C wrapper counts original-function entries from shape and
+first-NUL admission, independently of a successful result. A syntactically invalid
 or overflowing admitted string still enters the original C algorithm.
 A shape or missing-NUL refusal does not.
 
@@ -119,7 +109,8 @@ The source lock retains thirteen original files beneath
 the ctype implementation/header, args header, integer-power implementation,
 overflow header, errno headers, math header and types header. The lock
 records complete byte counts, SHA-256 and Git blob identities.
-It declares no original C compilation at this stage.
+The source lock records unchanged original bytes. A separate host-reference
+lock binds all 31 actual C compilation inputs.
 
 The two bounded input helpers derive from the complete public
 `src/linux_kstrtoull_v1.hepta` at HeptaKernel commit
@@ -137,8 +128,10 @@ converter and the two bounded input helpers. The source has 61 blocks,
 176 assignment operations, eight stores and 61 terminators: 245
 instructions under the definition “assignment, store or terminator.”
 There are two static input-load sites and no output-load site.
-The call graph has a source-level maximum depth of three; an actual
-machine stack bound has not been measured.
+The call graph has a source-level maximum depth of three. All four actual
+builds have a 10,792-byte body peak and a 10,800-byte entry-inclusive peak
+for both exports. The unchanged policy requires 36,496 bytes, below the
+65,536-byte limit.
 
 ## Strict author and pure checks
 
@@ -187,28 +180,11 @@ python3 -I -S -B tests/linux_kstrtodec64_v1_source_eval.py \
   --output /fresh/output/source-eval
 ```
 
-The original source-stage author check passed, and the first pure typed
-source campaign also passed: **4,505 ordinary source interpretations plus
-three incorrect-template witnesses**. The ordinary catalog comprised 2,263
-unsigned and 2,242 signed cases. Its interpreted statuses were 731 successes,
-1,109 range refusals and 2,665 invalid-input refusals. These are Python source
-interpretations compared with the independent model, not native or C calls.
-
-The observed maximum was 147,565 interpreted instructions, 8,195 input-byte
-loads, nineteen padding multiplications and call depth three. Every failure
-preserved the complete output, every success wrote offsets zero through
-seven exactly once, shape refusals performed no input loads, and no load
-went beyond the first NUL. The full source journal preserves each original
-case, raw scale, before/after roots, independent expectation, interpreted
-return, load bounds and all output stores.
-
-The actual process `1a2c256a820-49c7-174e4` exited zero with complete stdout
-(255 bytes) and empty stderr. Its retained `source-eval-r1/report.json`
-is 14,933 bytes, SHA-256
+The source-stage author check passed. The actual source interpreter passed
+4,505 ordinary cases and three incorrect-source witnesses, with complete
+load/store traces. Its report SHA-256 is
 `7339196db0030620e85f247fcb0e4323c1940073b48ceb8cac3f1365a503c241`.
-The 210,847-byte compressed journal has SHA-256
-`64983f28b01b2b9c3b61180ae479af67f3e649e2865a5197f9caaf4fd2bfe9ad`.
-This campaign ran no compiler, target library, original C function or guest.
+These source interpretations are separate from the later native calls.
 
 ## Deliberately incorrect source witnesses
 
@@ -218,15 +194,15 @@ This campaign ran no compiler, target library, original C function or guest.
 | `retain-scale-high32` | Keep full raw scale instead of low 32 bits | Unsigned `"1\\0"`, raw scale `2^32 + 1`: correct 10, incorrect range refusal |
 | `reject-int64-min` | Negative limit reduced by one | Signed `"-9223372036854775808\\0"`, scale 0: correct minimum signed value, incorrect range refusal |
 
-Their complete source bytes are structurally checked here. Native
-qualification must separately compile, admit, load and actually call
-each incorrect implementation. Source interpretation cannot substitute
-for those future incorrect-machine-code observations.
+All four complete sources were separately compiled and admitted. Each
+incorrect variant was actually loaded and called on its independent witness
+and produced the specified incorrect result. Complete source, object,
+library, loaded-text bytes, events and output roots are retained.
 
 ## Workspace and evidence boundary
 
 This work uses an explicitly documented independent fixed-input snapshot,
-not a Git clone. Its shared baseline has 41 verified public files from
+not a Git clone. Its initial shared baseline has 41 verified public files from
 HeptaKernel commit `e9b680f0c96466f6cf9bde09fb5b20ea61105da3`;
 the thirteen Linux originals have the separate upstream identity above.
 The helper parent is separately bound to its later public commit.
@@ -237,3 +213,117 @@ authoritative terminal state and complete stdout/stderr observations.
 The successful author report records zero compiler, library, native,
 original C and guest calls. Historical inputs remain unchanged.
 Full Linux acceptance and default-runtime adoption remain **HOLD**.
+
+## Actual native qualification
+
+Build preparation completed 50 fixed baseline inputs, including 27
+qualification inputs and seven prelink data inputs. The native campaign
+retains a complete 95-file source closure. All four builds pass the original
+ABI, loaded-text and stack checks.
+
+| Observation | Count |
+| --- | ---: |
+| Correct unsigned HIA cases | 2,263 |
+| Correct signed HIA cases | 2,242 |
+| Correct HIA calls | 4,505 |
+| Incorrect HIA calls | 3 |
+| All HIA calls | 4,508 |
+| C-wrapper calls | 4,508 |
+| C-getter calls | 4,508 |
+| Observed original-algorithm entries | 4,436 |
+| Aggregate HIA, wrapper and getter entries | 13,524 |
+| Complete attempt/return events | 27,048 |
+| Independent guarded allocations | 18,032 |
+
+The aggregate entry count includes three different call kinds. Correct
+cases contain 4,433 original C entries and 72 adapter refusals; the three
+incorrect-HIA witnesses add three original C entries.
+
+| Correct-case classification | Count |
+| --- | ---: |
+| Success | 731 |
+| Integer overflow | 351 |
+| Retained-fraction overflow | 256 |
+| Padding overflow | 366 |
+| Signed range overflow | 136 |
+| Missing decimal digit | 1,052 |
+| Invalid discarded tail | 1,541 |
+| Refused input shape | 6 |
+| Refused missing NUL | 6 |
+| Refused output shape | 60 |
+
+All 3,774 ordinary error/refusal returns preserve the complete output.
+Every case has separate HIA and C input/output allocations, complete
+before/after roots and at least 32 guard bytes on each side. All 64 pairs
+of input/output alignment offsets from zero through seven occur.
+
+The C wrapper initializes an aligned local value from the output root,
+calls the unchanged parser once after admission, and unconditionally copies
+the local value back. An original error-path output write would therefore
+remain visible. The getter's low word records entry admission. Its upper
+word is fixed at zero; it is not a WARN-request counter.
+
+The actual `-MD` inventory contains 31 inputs: three complete original C
+implementations, nine original headers, eighteen locked shims and the
+wrapper. The command, dependency file, complete ELF and loaded text are
+retained. There are 108 independently extracted original decimal test rows:
+76 success and 32 failure rows. Their original predicates are tested;
+the original kernel test module itself is not executed.
+
+The correct build contains 25,539 text bytes and 672 metadata bytes.
+Each of the four variants has two actual subject compilations and one gate
+compilation: eight subject and four gate compilations in total. The native
+campaign reuses the correct build and compiles the original C reference
+once. Both exports retain body/entry/policy/limit values
+10,792 / 10,800 / 36,496 / 65,536 bytes.
+
+## Saved replay and preparation history
+
+Both actual saved replays read 333 complete inputs, recompute four static
+builds and eight export paths, reject 115 malformed records, and pass four
+execution-blocking probes. Each admits only four pinned instruction-decoder
+processes and records zero new compiler, HIA, C-wrapper, C-getter or
+library-load calls.
+
+| Report | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Native | 132,962 | `8cfcae6cc632cf0d9bbc57d08ab98cbfb5e3817cb9aa45c0ae0c42987f011f3c` |
+| Producer replay | 124,517 | `0f579576a7f795379c2a5252b58c42413fcd231ed36ea792beca3b66412a3b28` |
+| Independent replay | 124,513 | `9c01730522bdc247b321244baa64d244a1bc44718884ba36218fb74219be3be5` |
+
+Before compilation, preparation corrected two pure-check defects: a set
+passed to JSON equality and an original-file list ordered differently from
+its lock. Earlier complete harnesses and the actual failed preparation
+remain retained. HIA, author, ABI, source lock and original C bytes did not
+change. The earlier wrapper that obscured possible error-path output writes
+is also retained; its replacement was frozen before compilation and native
+execution. The 50-input preflight retains its first count-reporting failure
+and its later passing report.
+
+## Public build and saved replay
+
+Supply qualified compiler paths and fresh output directories.
+
+```sh
+make -f tools/linux_kstrtodec64_v1.mk build-native-linux-kstrtodec64-v1 \
+  PYTHON=/usr/bin/python3.14 \
+  HIA_CORE_COMPILER="$CORE_COMPILER" \
+  HIA_DISJOINT_COMPILER_DIR="$DISJOINT_PROFILE" \
+  KSTRTODEC64_BUILD_OUTPUT="$FRESH_BUILD"
+
+make -f tools/linux_kstrtodec64_v1.mk native-linux-kstrtodec64-v1 \
+  PYTHON=/usr/bin/python3.14 \
+  HIA_CORE_COMPILER="$CORE_COMPILER" \
+  HIA_DISJOINT_COMPILER_DIR="$DISJOINT_PROFILE" \
+  KSTRTODEC64_BUILD_REPORT="$FRESH_BUILD/report.json" \
+  KSTRTODEC64_OUTPUT="$FRESH_NATIVE"
+
+make -f tools/linux_kstrtodec64_v1.mk verify-native-linux-kstrtodec64-v1 \
+  PYTHON=/usr/bin/python3.14 \
+  KSTRTODEC64_SAVED_REPORT="$FRESH_NATIVE/report.json" \
+  KSTRTODEC64_REPLAY_OUTPUT="$FRESH_REPLAY"
+```
+
+The saved reader binds the original full source and artifact paths. Guest
+execution, default-kernel integration and protected-page observations remain
+unqualified for this component.
