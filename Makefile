@@ -36,6 +36,9 @@ include tools/disk_init_path_stat_root_current_owned_open.mk
 include tools/disk_init_path_stat_root_current_pio.mk
 include tools/disk_init_path_stat_root_current_stack_controls.mk
 include tools/uname64.mk
+include tools/uname64_initial_v1.mk
+include tools/disk_init_uname_frame_v1.mk
+include tools/uname64_guest_v1.mk
 include tools/brk_components.mk
 include tools/vm_views.mk
 include tools/crypto.mk
