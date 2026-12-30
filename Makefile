@@ -3660,6 +3660,9 @@ include tools/linux_strlcat_v1.mk
 
 include tools/linux_bitmap_bulk_word_fill_v1.mk
 
+# Qualified word access, parsing and weights through their original native drivers.
+include tools/linux_bitmap_native_v2.mk
+
 include tools/linux_hex_v1_native.mk
 
 include tools/linux_string_casefold_v1.mk

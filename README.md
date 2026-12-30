@@ -49,6 +49,11 @@ whole-Linux acceptance ledger retain their separate requirements. Hosted CI
 results are established by the corresponding completed run, not by workflow
 publication.
 
+The [native bitmap Make entry points](docs/native-linux-bitmap-make-v2.md) expose
+the complete word-access, parser and weight campaigns. Their [entry and worker
+recovery evidence](validation/native-linux-bitmap-make-v2-20261230/README.md)
+includes actual saved replay after restoring the published original files.
+
 ## Retained execution frontier — 2026-12-28
 
 The [bitmap word-fill integration](docs/native-linux-bitmap-bulk-word-fill-v1.md) connects all four bounded 32/64-bit zero/fill entries to the actual native HIA word-fill provider in a two-object graph. All 3,006 original cases run at eight alignments: 24,048 candidate calls and 24,048 frozen-owner calls, with 9,616 pinned Linux C comparisons. Both HIA graphs pass 522 protected/shape calls; four compiled incorrect graphs and 27 saved-replay tests pass. The complete linked call graph requires at most 13,936 / 65,536 stack bytes.
