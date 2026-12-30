@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Check gcd Make routes and replay its complete original campaign."""
+from pathlib import Path
+import argparse,hashlib,json,os,re,shlex,subprocess,sys,time
+ROOT=Path('/tmp/heptakernel-0095-review')
+OUTPUT=Path(__file__).resolve().parent
+sys.path.insert(0,str(ROOT/'tools'))
+from runtime_build_processes import wait_without_reaping,stop_process_group
+
+def identity(path):
+    data=path.read_bytes()
+    return dict(path=str(path),bytes=len(data),sha256=hashlib.sha256(data).hexdigest())
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--original-report',type=Path,required=True)
+    parser.add_argument('--work',type=Path,required=True);args=parser.parse_args()
+    env=dict(os.environ,LC_ALL='C',LANG='C');routes=[]
+    root_make_before=identity(ROOT/'Makefile')
+    default_matches=re.findall(r'^all: (production-kernel(?:-v2)?)$',(ROOT/'Makefile').read_text(),re.M)
+    assert len(default_matches)==1
+    default_target=default_matches[0]; default_objects=104 if default_target.endswith('-v2') else 102
+    components=['gcd-v2']
+    for fragment in (False,True):
+        prefix=['make','--no-print-directory','-n']
+        if fragment:prefix+=['-f','tools/linux_scalar_native_v2.mk']
+        for component in components:
+            stem=component.replace('-','_');script='tests/test_linux_'+stem+'_native.py'
+            argv=prefix+['qualify-linux-'+component,'HIA_SCALAR_CORE_COMPILER=/qualified path/core',
+                         'HIA_SCALAR_DISJOINT_DIR=/qualified path/disjoint','HIA_SCALAR_NATIVE_WORK=/fresh path/work']
+            result=subprocess.run(argv,cwd=ROOT,env=env,capture_output=True,text=True,timeout=30,check=True)
+            assert result.stderr==''
+            lines=[shlex.split(line) for line in result.stdout.splitlines()]
+            assert len(lines)==8 and lines[:2]==[['mkdir','-p','/fresh path/work'],['mkdir','/fresh path/work/'+component]]
+            reference='tests/test_linux_'+stem+'_reference.py'
+            assert [line[4] for line in lines[2:]]==['tools/author_linux_'+stem+'.py',
+                'tests/test_linux_'+stem+'_cases.py',reference,script,script,script]
+            assert all(line[:4]==['/usr/bin/python3','-I','-S','-B'] for line in lines[2:])
+            for line in lines[2:]:assert (ROOT/line[4]).is_file()
+            assert lines[5][5:]==['--build','--core-compiler','/qualified path/core','--disjoint-compiler-dir',
+                '/qualified path/disjoint','--output','/fresh path/work/'+component+'/build']
+            assert lines[6][5:]==['--run','/fresh path/work/'+component+'/build/report.json','--output',
+                '/fresh path/work/'+component+'/native']
+            assert lines[7][5:]==['--replay','/fresh path/work/'+component+'/native/report.json','--output',
+                '/fresh path/work/'+component+'/replay']
+            routes.append(dict(fragment=fragment,target='qualify-linux-'+component,argv=argv,commands=lines))
+            argv=prefix+['replay-linux-'+component,'HIA_SCALAR_REPLAY_REPORT=/original path/native/report.json',
+                         'HIA_SCALAR_REPLAY_WORK=/fresh path/replay']
+            result=subprocess.run(argv,cwd=ROOT,env=env,capture_output=True,text=True,timeout=30,check=True)
+            assert result.stderr==''
+            lines=[shlex.split(line) for line in result.stdout.splitlines()]
+            assert lines==[['/usr/bin/python3','-I','-S','-B',script,'--replay',
+                '/original path/native/report.json','--output','/fresh path/replay/'+component]]
+            routes.append(dict(fragment=fragment,target='replay-linux-'+component,argv=argv,commands=lines))
+    combined_argv=['make','--no-print-directory','-n','qualify-linux-scalar-v2',
+        'HIA_SCALAR_CORE_COMPILER=/qualified path/core','HIA_SCALAR_DISJOINT_DIR=/qualified path/disjoint',
+        'HIA_SCALAR_NATIVE_WORK=/fresh path/work']
+    combined=subprocess.run(combined_argv,cwd=ROOT,env=env,capture_output=True,text=True,timeout=30,check=True)
+    assert combined.stderr==''
+    combined_commands=[shlex.split(line) for line in combined.stdout.splitlines()]
+    expected=[]
+    for component in ('reciprocal-scale-v2','int-sqrt-v2','hweight-v2','gcd-v2'):
+        stem=component.replace('-','_');base='/fresh path/work/'+component;script='tests/test_linux_'+stem+'_native.py'
+        expected.extend([['mkdir','-p','/fresh path/work'],['mkdir',base]])
+        expected.extend([['/usr/bin/python3','-I','-S','-B',path] for path in
+            ('tools/author_linux_'+stem+'.py','tests/test_linux_'+stem+'_cases.py','tests/test_linux_'+stem+'_reference.py')])
+        expected.extend([['/usr/bin/python3','-I','-S','-B',script,*args] for args in
+            (['--build','--core-compiler','/qualified path/core','--disjoint-compiler-dir','/qualified path/disjoint','--output',base+'/build'],
+             ['--run',base+'/build/report.json','--output',base+'/native'],
+             ['--replay',base+'/native/report.json','--output',base+'/replay'])])
+    assert combined_commands==expected
+    combined_route=dict(argv=combined_argv,commands=combined_commands,components=4)
+    original=args.original_report.resolve(strict=True);before=identity(original)
+    work=args.work.resolve();assert not work.exists() and not work.is_relative_to(ROOT);work.mkdir(parents=True)
+    argv=['make','--no-print-directory','replay-linux-gcd-v2',
+          'HIA_SCALAR_REPLAY_REPORT='+str(original),'HIA_SCALAR_REPLAY_WORK='+str(work/'replay')]
+    (OUTPUT/'make-replay.command.json').write_text(json.dumps(dict(argv=argv,cwd=str(ROOT),locale='C'),sort_keys=True,indent=2)+'\n')
+    process=None;started=time.monotonic();error=None
+    with (OUTPUT/'make-replay.stdout').open('wb') as stdout,(OUTPUT/'make-replay.stderr').open('wb') as stderr:
+        try:
+            process=subprocess.Popen(argv,cwd=ROOT,env=env,stdout=stdout,stderr=stderr,start_new_session=True)
+            wait_without_reaping(process,600)
+        except BaseException as exc:
+            error=repr(exc);raise
+        finally:
+            cleanup=stop_process_group(process)
+            record=dict(argv=argv,cwd=str(ROOT),seconds=time.monotonic()-started,error=error,
+                returncode=process.returncode if process else None,owned_process_group_cleaned=cleanup)
+            (OUTPUT/'make-replay.process.json').write_text(json.dumps(record,sort_keys=True,indent=2)+'\n')
+    assert process.returncode==0 and (OUTPUT/'make-replay.stderr').stat().st_size==0
+    assert identity(original)==before
+    report_path=work/'replay/gcd-v2/report.json';report=json.loads(report_path.read_text());audit=report['execution_audit']
+    assert report['status']=='PASS' and report['replayed_hia_calls']==14913 and report['replayed_original_c_calls']==14913
+    assert audit['rejected_attempts']==0 and len(audit['static_decoder_events'])==68
+    assert all(audit[k]==0 for k in ['new_ctypes_library_loads','new_subject_compiler_processes','new_subject_entry_calls'])
+    assert all(report[k]==0 for k in ['new_compilers','new_guests','new_library_loads','new_original_c_calls','new_subject_calls'])
+    for name in ('report.json','execution-audit.jsonl'):
+        source=report_path.parent/name;(OUTPUT/('make-replay-'+name)).write_bytes(source.read_bytes())
+    assert identity(ROOT/'Makefile')==root_make_before
+    result=dict(schema='heptakernel.gcd-make-route-review.v2',status='PASS',routes=routes,
+        actual_make_saved_replay=record,combined_qualification_route=combined_route,original_native_report=before,saved_report=identity(report_path),
+        new_subject_calls=0,new_compilers=0,new_library_loads=0,new_guests=0,static_decoder_processes=68,
+        default_target=default_target,default_runtime_objects=default_objects,full_linux_acceptance='HOLD',
+        source_files={str(path.relative_to(ROOT)):identity(path) for path in
+            [ROOT/'Makefile',ROOT/'tools/linux_scalar_native_v2.mk',ROOT/'docs/native-linux-scalar-make-v2.md',ROOT/'README.md',ROOT/'compatibility/coverage.json',Path(__file__).resolve()]})
+    (OUTPUT/'entry-review.json').write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
+    print(json.dumps(dict(status='PASS',actual_make_routes=len(routes),actual_saved_replay_seconds=record['seconds'],
+        static_decoders=68,new_subject_calls=0,new_compilers=0,new_guests=0),sort_keys=True))
+
+if __name__=='__main__':main()
