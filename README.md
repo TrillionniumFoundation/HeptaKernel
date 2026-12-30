@@ -45,6 +45,7 @@ evidence, saved semantic replay, and archive byte/mode readback:
 | [Bitmap region allocation and release](docs/native-linux-bitmap-region-v1.md) | 6,306 HIA calls and 4,368 original C calls, including 1,394 actual void returns, 110 raw no-access finds, ten exact scanned-prefix C cases and 1,393 unaligned specified-position C calls; 12 retained calls preserve continuous ownership. Seven compiled incorrect variants are detected; all 24 export stack proofs pass, maximum 21,040 bytes. | [Complete batch](validation/native-linux-bitmap-region-v1-20261230/README.md) |
 | [Captured bitmap remapping](docs/native-linux-bitmap-remap-v1.md) | 9,080 HIA calls and 6,122 original void C calls; 78 allocated protected cases, 2,486 raw cases and twelve retained calls with eleven transitions and seven caller assignments. The six-word public ABI retains readonly aliases. Seven compiled incorrect variants are detected; correct stack 62,752 bytes, maximum 62,944 / 65,536 bytes. | [Complete batch](validation/native-linux-bitmap-remap-v1-20261230/README.md) |
 | [Dynamic bitmap zero, fill and copy](docs/native-linux-bitmap-bulk-dynamic-v2.md) | 5,508 HIA calls and 4,274 original void C calls, including six actual 1 MiB operations per side; full u32 count arithmetic retains the original alignment wrap. The previous 4 KiB capture and 32,768-bit policy caps are removed. Twelve retained calls preserve eleven transitions and five caller assignments. Eight compiled incorrect variants are detected; all 27 export stack proofs pass, maximum 8,608 bytes. | [Complete batch](validation/native-linux-bitmap-bulk-dynamic-v2-20261230/README.md) |
+| [Dynamic bitmap AND, OR, XOR and ANDNOT](docs/native-linux-bitmap-binary-dynamic-v2.md) | 13,046 HIA calls and 5,516 original C calls, including 2,757 actual bool returns and 2,759 void returns. Eight actual 1 MiB operations per side, full u32 counts and u64 source offsets pass; AND/ANDNOT clear final-word padding while OR/XOR retain it. Readonly exact and partial aliases and fourteen retained calls preserve their recorded state. Eight compiled incorrect variants are detected; all 36 export stack proofs pass, maximum 14,032 bytes. | [Complete batch](validation/native-linux-bitmap-binary-dynamic-v2-20261230/README.md) |
 
 The call totals include the explicitly labeled incorrect-variant calls. Saved
 replay adds no target calls, library loads, HIA compilation or guests; its
@@ -66,6 +67,8 @@ The [region entry check](validation/native-linux-bitmap-region-entry-v1-20261230
 retains the corresponding complete root-Make replay for all three region operations.
 The [remap entry check](validation/native-linux-bitmap-remap-entry-v1-20261230/README.md)
 retains the complete root-Make replay of the revised six-word ABI campaign.
+The [dynamic binary entry check](validation/native-linux-bitmap-binary-dynamic-entry-v2-20261230/README.md)
+retains the root-Make replay of the full-count AND, OR, XOR and ANDNOT campaign.
 
 ## Retained execution frontier — 2026-12-28
 
