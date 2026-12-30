@@ -157,12 +157,12 @@ ownership of an address space, device or resource.
 
 ## Build the standalone disk-init runtime
 
-The default `make` target selects `disk-init-runtime`, a single-process image that reads its
+The explicit `make disk-init-runtime` target builds a single-process image that reads its
 initial ELF program from an ext2 disk. The build command does not generate a
 user program, create a disk, start QEMU or qualify runtime behavior. Its
 source-bound report has status `BUILT` and `runtime_qualified: false`.
 
-The default selects the fixed `disk-init-arena-v1` resource profile before
+This runtime selects the fixed `disk-init-arena-v1` resource profile before
 source derivation and compilation. Writable roots start at `0x400000` and
 the final kernel must end below `0x5df000`; DMA and the device context use
 separate guarded reservations at `0x5e0000` and `0x5f0000`. Shared builders

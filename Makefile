@@ -5,6 +5,16 @@ QEMU ?= qemu-system-x86_64
 PYTHON ?= python3
 COMPILER_SHA256 := 87c247e4d1c3c9a449d2947fd4227fdc186d519bffd203a04cafce7861a4ed54
 
+# Publish host ELF artifacts only after the complete producer succeeds. A failed
+# retry preserves the previous artifact and its timestamp, so make retries it.
+# The temporary output shares the destination filesystem for an atomic rename.
+define HIA_PUBLISH_OBJECT
+@set -eu; tmp=$$(mktemp "$(@D)/.$(@F).XXXXXX"); \
+trap 'rm -f "$$tmp"' EXIT; trap 'exit 1' HUP INT TERM; \
+$(1); test -s "$$tmp"; objdump -f -s "$$tmp" >/dev/null; \
+mv -f -- "$$tmp" "$@"
+endef
+
 include tools/hia_kernel_bootstrap.mk
 include tools/vfs_fcntl.mk
 include tools/virtio_blk_legacy.mk
@@ -62,8 +72,8 @@ build/kernel.o: src/kernel.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/kernel-host.so: build/kernel.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/kernel-host.so: build/kernel.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/boot-cases.bin: tests/boot-cases.json tools/pack_boot_cases.py | build
 	$(PYTHON) tools/pack_boot_cases.py "$<" "$@"
@@ -84,8 +94,8 @@ build/owner-binding.o: src/owner_binding.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/owner-binding.so: build/owner-binding.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/owner-binding.so: build/owner-binding.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/owner-boot.o: build/owner-binding.o
 	objcopy --redefine-sym f0=owner_f0 "$<" "$@"
@@ -100,8 +110,8 @@ build/x86-pt-commit.o: src/x86_pt_commit.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-pt-commit.so: build/x86-pt-commit.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-pt-commit.so: build/x86-pt-commit.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/pt-commit-boot.o: build/x86-pt-commit.o
 	objcopy --redefine-sym f0=pt_commit_f0 "$<" "$@"
@@ -117,8 +127,8 @@ build/x86-pf-gate.o: src/x86_pf_gate.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-pf-gate.so: build/x86-pf-gate.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-pf-gate.so: build/x86-pf-gate.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/pf-gate-boot.o: build/x86-pf-gate.o
 	objcopy --redefine-sym f0=pf_gate_f0 "$<" "$@"
@@ -135,8 +145,8 @@ build/x86-idt.o: src/x86_idt_gate.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-idt.so: build/x86-idt.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-idt.so: build/x86-idt.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/idt-gate-boot.o: build/x86-idt.o
 	objcopy --redefine-sym f0=idt_gate_f0 "$<" "$@"
@@ -152,8 +162,8 @@ build/x86-tss-gdt.o: src/x86_tss_gdt.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-tss-gdt.so: build/x86-tss-gdt.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-tss-gdt.so: build/x86-tss-gdt.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/tss-gdt-boot.o: build/x86-tss-gdt.o
 	objcopy --redefine-sym f0=tss_gdt_f0 "$<" "$@"
@@ -168,8 +178,8 @@ build/x86-user-gdt.o: src/x86_user_gdt.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-user-gdt.so: build/x86-user-gdt.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-user-gdt.so: build/x86-user-gdt.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/user-gdt-boot.o: build/x86-user-gdt.o
 	objcopy --redefine-sym f0=user_gdt_f0 "$<" "$@"
@@ -188,14 +198,14 @@ build/x86-tlb-plan.o: src/x86_tlb_plan.hepta | build check-compiler
 	if ! test -s "$$tmp"; then echo "native HIA tlb-plan emitted empty object" >&2; exit 1; fi; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-tlb-plan.so: build/x86-tlb-plan.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-tlb-plan.so: build/x86-tlb-plan.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
-build/x86-tlb-plan-unsafe.o: tests/negative/x86_tlb_plan_allow_all.hepta | build check-compiler
-	"$(HEPTA_COMPILER)" < "$<" > "$@"
+build/x86-tlb-plan-unsafe.o: tests/negative/x86_tlb_plan_allow_all.hepta Makefile | build check-compiler
+	$(call HIA_PUBLISH_OBJECT,"$(HEPTA_COMPILER)" < "$<" > "$$tmp")
 
-build/x86-tlb-plan-unsafe.so: build/x86-tlb-plan-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-tlb-plan-unsafe.so: build/x86-tlb-plan-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-x86-tlb-plan: build/x86-tlb-plan.so build/x86-tlb-plan-unsafe.so
 	@set -eu; tmp=$$(mktemp build/.tlb-byte-identity.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
@@ -210,8 +220,8 @@ build/x86-pde-2m.o: src/x86_pde_2m.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-pde-2m.so: build/x86-pde-2m.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-pde-2m.so: build/x86-pde-2m.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/pde-2m-boot.o: build/x86-pde-2m.o
 	objcopy --redefine-sym f0=pde_2m_f0 "$<" "$@"
@@ -227,8 +237,8 @@ build/x86-pdpt-1g.o: src/x86_pdpt_1g.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-pdpt-1g.so: build/x86-pdpt-1g.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-pdpt-1g.so: build/x86-pdpt-1g.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-x86-pdpt-1g: build/x86-pdpt-1g.so build/e820-allow-all.so
 	timeout 90 $(PYTHON) tests/test_x86_pdpt_1g.py build/x86-pdpt-1g.so
@@ -535,16 +545,16 @@ build/e820-region.o: src/e820_region.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/e820-region.so: build/e820-region.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/e820-region.so: build/e820-region.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/e820-allow-all.o: tests/negative/e820_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.e820-negative.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/e820-allow-all.so: build/e820-allow-all.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/e820-allow-all.so: build/e820-allow-all.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-memory-map: build/e820-region.so build/e820-allow-all.so
 	timeout 60 $(PYTHON) tests/test_e820_region.py build/e820-region.so
@@ -556,8 +566,8 @@ build/arena-router.o: src/arena_router.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/arena-router.so: build/arena-router.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/arena-router.so: build/arena-router.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-arenas: build/arena-router.so build/e820-allow-all.so
 	timeout 90 $(PYTHON) tests/test_arena_router.py build/arena-router.so
@@ -575,8 +585,8 @@ build/reservation-gate.o: src/reservation_gate.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/reservation-gate.so: build/reservation-gate.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/reservation-gate.so: build/reservation-gate.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-reservations: build/reservation-gate.so build/e820-allow-all.so
 	timeout 90 $(PYTHON) tests/test_reservation_gate.py build/reservation-gate.so
@@ -589,8 +599,8 @@ build/x86-tss-state.o: src/x86_tss_state.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-tss-state.so: build/x86-tss-state.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-tss-state.so: build/x86-tss-state.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/tss-state-boot.o: build/x86-tss-state.o
 	objcopy --redefine-sym f0=tss_state_f0 "$<" "$@"
@@ -605,8 +615,8 @@ build/x86-pte.o: src/x86_pte_leaf.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-pte.so: build/x86-pte.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-pte.so: build/x86-pte.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-x86-pte: build/x86-pte.so build/e820-allow-all.so
 	timeout 90 $(PYTHON) tests/test_x86_pte_leaf.py build/x86-pte.so
@@ -648,8 +658,8 @@ build/x86-upper-user.o: src/x86_upper_user_gate.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-upper-user.so: build/x86-upper-user.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-upper-user.so: build/x86-upper-user.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-x86-upper-user: build/x86-upper-user.so build/e820-allow-all.so
 	timeout 90 $(PYTHON) tests/test_x86_upper_user_gate.py build/x86-upper-user.so
@@ -673,14 +683,14 @@ build/page-copy.o: src/page_copy.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/page-copy.so: build/page-copy.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/page-copy.so: build/page-copy.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
-build/page-copy-unsafe.o: tests/negative/page_copy_noop.hepta | build check-compiler
-	"$(HEPTA_COMPILER)" < "$<" > "$@"
+build/page-copy-unsafe.o: tests/negative/page_copy_noop.hepta Makefile | build check-compiler
+	$(call HIA_PUBLISH_OBJECT,"$(HEPTA_COMPILER)" < "$<" > "$$tmp")
 
-build/page-copy-unsafe.so: build/page-copy-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/page-copy-unsafe.so: build/page-copy-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 .PHONY: test-page-copy
 test-page-copy: build/page-copy.so build/page-copy-unsafe.so
@@ -704,16 +714,16 @@ build/x86-cr3-gate.o: src/x86_cr3_gate.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-cr3-gate.so: build/x86-cr3-gate.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-cr3-gate.so: build/x86-cr3-gate.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/cr3-allow-all.o: tests/negative/cr3_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.cr3-allow-all.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/cr3-allow-all.so: build/cr3-allow-all.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/cr3-allow-all.so: build/cr3-allow-all.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-x86-cr3-gate: build/x86-cr3-gate.so build/cr3-allow-all.so
 	timeout 90 $(PYTHON) tests/test_x86_cr3_gate.py build/x86-cr3-gate.so --object build/x86-cr3-gate.o
@@ -754,16 +764,16 @@ build/x86-walk4.o: src/x86_walk4_entries.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-walk4.so: build/x86-walk4.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-walk4.so: build/x86-walk4.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/x86-walk4-unsafe.o: tests/negative/walk4_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-walk4-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-walk4-unsafe.so: build/x86-walk4-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-walk4-unsafe.so: build/x86-walk4-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 .PHONY: test-x86-walk4
 test-x86-walk4: build/x86-walk4.so build/x86-walk4-unsafe.so
@@ -777,16 +787,16 @@ build/x86-walk4-indexed.o: src/x86_walk4_indexed.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-walk4-indexed.so: build/x86-walk4-indexed.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-walk4-indexed.so: build/x86-walk4-indexed.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/x86-walk4-indexed-unsafe.o: tests/negative/walk4_indexed_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-walk4-indexed-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-walk4-indexed-unsafe.so: build/x86-walk4-indexed-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-walk4-indexed-unsafe.so: build/x86-walk4-indexed-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-x86-walk4-indexed: build/x86-walk4-indexed.so build/x86-walk4-indexed-unsafe.so
 	timeout 90 $(PYTHON) tests/test_x86_walk4_indexed.py build/x86-walk4-indexed.so --object build/x86-walk4-indexed.o
@@ -799,16 +809,16 @@ build/x86-walk4-huge.o: src/x86_walk4_huge.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-walk4-huge.so: build/x86-walk4-huge.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-walk4-huge.so: build/x86-walk4-huge.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/x86-walk4-huge-unsafe.o: tests/negative/walk4_huge_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-walk4-huge-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-walk4-huge-unsafe.so: build/x86-walk4-huge-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-walk4-huge-unsafe.so: build/x86-walk4-huge-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-x86-walk4-huge: build/x86-walk4-huge.so build/x86-walk4-huge-unsafe.so
 	timeout 90 $(PYTHON) tests/test_x86_walk4_huge.py build/x86-walk4-huge.so --object build/x86-walk4-huge.o
@@ -822,8 +832,8 @@ build/x86-walk4-physical.o: src/x86_walk4_physical.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-walk4-physical.so: build/x86-walk4-physical.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-walk4-physical.so: build/x86-walk4-physical.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-x86-walk4-physical: build/x86-walk4-physical.so build/x86-walk4-indexed-unsafe.so
 	timeout 90 $(PYTHON) tests/test_x86_walk4_physical.py build/x86-walk4-physical.so --object build/x86-walk4-physical.o
@@ -835,8 +845,8 @@ build/x86-walk4-auto.o: src/x86_walk4_auto.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-walk4-auto.so: build/x86-walk4-auto.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-walk4-auto.so: build/x86-walk4-auto.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-x86-walk4-auto: build/x86-walk4-auto.so build/x86-walk4-indexed-unsafe.so
 	timeout 90 $(PYTHON) tests/test_x86_walk4_auto.py build/x86-walk4-auto.so --object build/x86-walk4-auto.o
@@ -847,15 +857,15 @@ build/x86-access-gate.o: src/x86_access_gate.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-access-gate.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-access-gate.so: build/x86-access-gate.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-access-gate.so: build/x86-access-gate.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/x86-access-unsafe.o: tests/negative/x86_access_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-access-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-access-unsafe.so: build/x86-access-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-access-unsafe.so: build/x86-access-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-x86-access-gate: build/x86-access-gate.so build/x86-access-unsafe.so build/x86-walk4-physical.so
 	timeout 90 $(PYTHON) tests/test_x86_access_gate.py build/x86-access-gate.so --object build/x86-access-gate.o --walk-library build/x86-walk4-physical.so
@@ -921,16 +931,16 @@ build/x86-pt-revoke.o: src/x86_pt_revoke.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-pt-revoke.so: build/x86-pt-revoke.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-pt-revoke.so: build/x86-pt-revoke.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/x86-pt-revoke-unsafe.o: tests/negative/x86_pt_revoke_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-pt-revoke-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-pt-revoke-unsafe.so: build/x86-pt-revoke-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-pt-revoke-unsafe.so: build/x86-pt-revoke-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-x86-pt-revoke: build/x86-pt-revoke.so build/x86-pt-revoke-unsafe.so
 	timeout 90 $(PYTHON) tests/test_x86_pt_revoke.py build/x86-pt-revoke.so
@@ -942,16 +952,16 @@ build/x86-pt-write-protect.o: src/x86_pt_write_protect.hepta | build check-compi
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-pt-write-protect.so: build/x86-pt-write-protect.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-pt-write-protect.so: build/x86-pt-write-protect.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/x86-pt-write-protect-unsafe.o: tests/negative/x86_pt_write_protect_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-pt-write-protect-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-pt-write-protect-unsafe.so: build/x86-pt-write-protect-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-pt-write-protect-unsafe.so: build/x86-pt-write-protect-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-x86-pt-write-protect: build/x86-pt-write-protect.so build/x86-pt-write-protect-unsafe.so
 	timeout 90 $(PYTHON) tests/test_x86_pt_write_protect.py build/x86-pt-write-protect.so
@@ -989,16 +999,16 @@ build/x86-pt-nx-protect.o: src/x86_pt_nx_protect.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-pt-nx-protect.so: build/x86-pt-nx-protect.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-pt-nx-protect.so: build/x86-pt-nx-protect.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/x86-pt-nx-protect-unsafe.o: tests/negative/x86_pt_nx_protect_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-pt-nx-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-pt-nx-protect-unsafe.so: build/x86-pt-nx-protect-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-pt-nx-protect-unsafe.so: build/x86-pt-nx-protect-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-x86-pt-nx-protect: build/x86-pt-nx-protect.so build/x86-pt-nx-protect-unsafe.so
 	timeout 90 $(PYTHON) tests/test_x86_pt_nx_protect.py build/x86-pt-nx-protect.so
@@ -1011,16 +1021,16 @@ build/x86-pt-user-revoke.o: src/x86_pt_user_revoke.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-pt-user-revoke.so: build/x86-pt-user-revoke.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-pt-user-revoke.so: build/x86-pt-user-revoke.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/x86-pt-user-revoke-unsafe.o: tests/negative/x86_pt_user_revoke_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-pt-user-revoke-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-pt-user-revoke-unsafe.so: build/x86-pt-user-revoke-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-pt-user-revoke-unsafe.so: build/x86-pt-user-revoke-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-x86-pt-user-revoke: build/x86-pt-user-revoke.so build/x86-pt-user-revoke-unsafe.so
 	timeout 90 $(PYTHON) tests/test_x86_pt_user_revoke.py build/x86-pt-user-revoke.so
@@ -1033,16 +1043,16 @@ build/x86-cr3-root.o: src/x86_cr3_root.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-cr3-root.so: build/x86-cr3-root.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-cr3-root.so: build/x86-cr3-root.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/x86-cr3-root-unsafe.o: tests/negative/x86_cr3_root_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-cr3-root-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-cr3-root-unsafe.so: build/x86-cr3-root-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-cr3-root-unsafe.so: build/x86-cr3-root-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-x86-cr3-root: build/x86-cr3-root.so build/x86-cr3-root-unsafe.so
 	@set -eu; tmp=$$(mktemp build/.x86-cr3-root-byte-identity.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
@@ -1087,14 +1097,14 @@ build/page-zero.o: src/page_zero.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/page-zero.so: build/page-zero.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/page-zero.so: build/page-zero.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
-build/page-zero-unsafe.o: tests/negative/page_zero_allow_all.hepta | build check-compiler
-	"$(HEPTA_COMPILER)" < "$<" > "$@"
+build/page-zero-unsafe.o: tests/negative/page_zero_allow_all.hepta Makefile | build check-compiler
+	$(call HIA_PUBLISH_OBJECT,"$(HEPTA_COMPILER)" < "$<" > "$$tmp")
 
-build/page-zero-unsafe.so: build/page-zero-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/page-zero-unsafe.so: build/page-zero-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-page-zero: build/page-zero.so build/page-zero-unsafe.so
 	@set -eu; tmp=$$(mktemp build/.page-zero-identity.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
@@ -1234,14 +1244,14 @@ build/cow-refcount.o: src/cow_refcount.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/cow-refcount.so: build/cow-refcount.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/cow-refcount.so: build/cow-refcount.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
-build/cow-refcount-unsafe.o: tests/negative/cow_refcount_noop.hepta | build check-compiler
-	"$(HEPTA_COMPILER)" < "$<" > "$@"
+build/cow-refcount-unsafe.o: tests/negative/cow_refcount_noop.hepta Makefile | build check-compiler
+	$(call HIA_PUBLISH_OBJECT,"$(HEPTA_COMPILER)" < "$<" > "$$tmp")
 
-build/cow-refcount-unsafe.so: build/cow-refcount-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/cow-refcount-unsafe.so: build/cow-refcount-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 .PHONY: test-cow-refcount
 test-cow-refcount: build/cow-refcount.so build/cow-refcount-unsafe.so
@@ -1303,14 +1313,14 @@ build/cow-abort.o: src/cow_abort.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/cow-abort.so: build/cow-abort.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/cow-abort.so: build/cow-abort.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
-build/cow-abort-unsafe.o: tests/negative/cow_abort_noop.hepta | build check-compiler
-	"$(HEPTA_COMPILER)" < "$<" > "$@"
+build/cow-abort-unsafe.o: tests/negative/cow_abort_noop.hepta Makefile | build check-compiler
+	$(call HIA_PUBLISH_OBJECT,"$(HEPTA_COMPILER)" < "$<" > "$$tmp")
 
-build/cow-abort-unsafe.so: build/cow-abort-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/cow-abort-unsafe.so: build/cow-abort-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 .PHONY: test-cow-abort
 test-cow-abort: build/cow-abort.so build/cow-abort-unsafe.so build/cow-split.so
@@ -1325,14 +1335,14 @@ build/cow-split.o: src/cow_split.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/cow-split.so: build/cow-split.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/cow-split.so: build/cow-split.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
-build/cow-split-unsafe.o: tests/negative/cow_split_noop.hepta | build check-compiler
-	"$(HEPTA_COMPILER)" < "$<" > "$@"
+build/cow-split-unsafe.o: tests/negative/cow_split_noop.hepta Makefile | build check-compiler
+	$(call HIA_PUBLISH_OBJECT,"$(HEPTA_COMPILER)" < "$<" > "$$tmp")
 
-build/cow-split-unsafe.so: build/cow-split-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/cow-split-unsafe.so: build/cow-split-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 .PHONY: test-cow-split
 test-cow-split: build/cow-split.so build/cow-split-unsafe.so
@@ -1396,15 +1406,15 @@ build/cow-pte-swap.o: src/cow_pte_swap.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.cow-pte-swap.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/cow-pte-swap.so: build/cow-pte-swap.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/cow-pte-swap.so: build/cow-pte-swap.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/cow-pte-swap-unsafe.o: tests/negative/cow_pte_swap_noop.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.cow-pte-swap-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/cow-pte-swap-unsafe.so: build/cow-pte-swap-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/cow-pte-swap-unsafe.so: build/cow-pte-swap-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 .PHONY: test-cow-pte-swap
 test-cow-pte-swap: build/cow-pte-swap.so build/cow-pte-swap-unsafe.so
@@ -1566,14 +1576,14 @@ build/cow-abort-pte-guarded.o: src/cow_abort_pte_guarded.hepta | build check-com
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/cow-abort-pte-guarded.so: build/cow-abort-pte-guarded.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/cow-abort-pte-guarded.so: build/cow-abort-pte-guarded.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
-build/cow-abort-pte-guarded-noop.o: tests/negative/cow_abort_pte_guarded_noop.hepta | build check-compiler
-	"$(HEPTA_COMPILER)" < "$<" > "$@"
+build/cow-abort-pte-guarded-noop.o: tests/negative/cow_abort_pte_guarded_noop.hepta Makefile | build check-compiler
+	$(call HIA_PUBLISH_OBJECT,"$(HEPTA_COMPILER)" < "$<" > "$$tmp")
 
-build/cow-abort-pte-guarded-noop.so: build/cow-abort-pte-guarded-noop.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/cow-abort-pte-guarded-noop.so: build/cow-abort-pte-guarded-noop.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 .PHONY: test-cow-abort-pte-guarded
 test-cow-abort-pte-guarded: build/cow-abort-pte-guarded.so build/cow-abort-pte-guarded-noop.so build/cow-split.so
@@ -1590,16 +1600,16 @@ build/cow-frame-binding.o: src/cow_frame_binding.hepta | build check-compiler
 	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/cow-frame-binding.so: build/cow-frame-binding.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/cow-frame-binding.so: build/cow-frame-binding.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/cow-frame-binding-noop.o: tests/negative/cow_frame_binding_noop.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.cow-frame-binding-noop.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/cow-frame-binding-noop.so: build/cow-frame-binding-noop.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/cow-frame-binding-noop.so: build/cow-frame-binding-noop.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-cow-frame-binding: build/cow-frame-binding.so build/cow-frame-binding-noop.so
 	@set -eu; tmp=$$(mktemp build/.cow-frame-binding-byte.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
@@ -1659,16 +1669,16 @@ build/pmm-bitmap-integrity.o: src/pmm_bitmap_integrity.hepta | build check-compi
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/pmm-bitmap-integrity.so: build/pmm-bitmap-integrity.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/pmm-bitmap-integrity.so: build/pmm-bitmap-integrity.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/pmm-bitmap-unsafe.o: tests/negative/pmm_bitmap_noop.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.pmm-bitmap-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/pmm-bitmap-unsafe.so: build/pmm-bitmap-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/pmm-bitmap-unsafe.so: build/pmm-bitmap-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 .PHONY: test-pmm-bitmap-integrity
 test-pmm-bitmap-integrity: build/pmm-bitmap-integrity.so build/pmm-bitmap-unsafe.so
@@ -1742,16 +1752,16 @@ build/elf64-exec-admit.o: src/elf64_exec_admit.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/elf64-exec-admit.so: build/elf64-exec-admit.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/elf64-exec-admit.so: build/elf64-exec-admit.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/elf64-exec-unsafe.o: tests/negative/elf64_exec_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.elf64-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/elf64-exec-unsafe.so: build/elf64-exec-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/elf64-exec-unsafe.so: build/elf64-exec-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-elf64-exec-admit: build/elf64-exec-admit.so build/elf64-exec-unsafe.so
 	timeout 90 $(PYTHON) tests/test_elf64_exec_admit.py build/elf64-exec-admit.so --object build/elf64-exec-admit.o
@@ -1775,16 +1785,16 @@ build/elf64-load-segments.o: src/elf64_load_segments.hepta | build check-compile
 	env -i PATH='' "$$compiler" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/elf64-load-segments.so: build/elf64-load-segments.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/elf64-load-segments.so: build/elf64-load-segments.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/elf64-load-unsafe.o: tests/negative/elf64_load_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.elf64-load-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/elf64-load-unsafe.so: build/elf64-load-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/elf64-load-unsafe.so: build/elf64-load-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-elf64-load-segments: build/elf64-load-segments.so build/elf64-load-unsafe.so
 	timeout 90 $(PYTHON) tests/test_elf64_load_segments.py build/elf64-load-segments.so --object build/elf64-load-segments.o
@@ -1804,16 +1814,16 @@ build/elf64-page-plan.o: src/elf64_page_plan.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/elf64-page-plan.so: build/elf64-page-plan.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/elf64-page-plan.so: build/elf64-page-plan.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/elf64-page-plan-unsafe.o: tests/negative/elf64_page_plan_noop.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.elf64-plan-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/elf64-page-plan-unsafe.so: build/elf64-page-plan-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/elf64-page-plan-unsafe.so: build/elf64-page-plan-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-elf64-page-plan: build/elf64-page-plan.so build/elf64-page-plan-unsafe.so build/elf64-page-fill.so
 	timeout 90 $(PYTHON) tests/test_elf64_page_plan.py build/elf64-page-plan.so --object build/elf64-page-plan.o --fill build/elf64-page-fill.so
@@ -1832,16 +1842,16 @@ build/elf64-page-fill.o: src/elf64_page_fill.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/elf64-page-fill.so: build/elf64-page-fill.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/elf64-page-fill.so: build/elf64-page-fill.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/elf64-page-fill-unsafe.o: tests/negative/elf64_page_fill_noop.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.elf64-page-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/elf64-page-fill-unsafe.so: build/elf64-page-fill-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/elf64-page-fill-unsafe.so: build/elf64-page-fill-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-elf64-page-fill: build/elf64-page-fill.so build/elf64-page-fill-unsafe.so
 	timeout 90 $(PYTHON) tests/test_elf64_page_fill.py build/elf64-page-fill.so --object build/elf64-page-fill.o
@@ -1900,16 +1910,16 @@ build/elf64-snapshot.o: src/elf64_snapshot_equal.hepta | build check-compiler
 	env -i PATH='' "$$compiler" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/elf64-snapshot.so: build/elf64-snapshot.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/elf64-snapshot.so: build/elf64-snapshot.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/elf64-snapshot-unsafe.o: tests/negative/elf64_snapshot_always_equal.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.elf-snapshot-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/elf64-snapshot-unsafe.so: build/elf64-snapshot-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/elf64-snapshot-unsafe.so: build/elf64-snapshot-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-elf64-snapshot: build/elf64-snapshot.so build/elf64-snapshot-unsafe.so
 	timeout 90 $(PYTHON) tests/test_elf64_snapshot_equal.py build/elf64-snapshot.so --object build/elf64-snapshot.o
@@ -2029,16 +2039,16 @@ build/elf64-stage.o: src/elf64_snapshot_stage.hepta | build check-compiler
 	env -i PATH='' "$$compiler" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/elf64-stage.so: build/elf64-stage.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/elf64-stage.so: build/elf64-stage.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/elf64-stage-unsafe.o: tests/negative/elf64_snapshot_stage_noop.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.elf-stage-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/elf64-stage-unsafe.so: build/elf64-stage-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/elf64-stage-unsafe.so: build/elf64-stage-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-elf64-stage: build/elf64-stage.so build/elf64-stage-unsafe.so
 	timeout 90 $(PYTHON) tests/test_elf64_snapshot_stage.py build/elf64-stage.so --object build/elf64-stage.o
@@ -2060,16 +2070,16 @@ build/x86-syscall-msr-admit.o: src/x86_syscall_msr_admit.hepta | build check-com
 	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-syscall-msr-admit.so: build/x86-syscall-msr-admit.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-syscall-msr-admit.so: build/x86-syscall-msr-admit.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/x86-syscall-msr-unsafe.o: tests/negative/x86_syscall_msr_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.syscall-msr-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-syscall-msr-unsafe.so: build/x86-syscall-msr-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-syscall-msr-unsafe.so: build/x86-syscall-msr-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-x86-syscall-msr-admit: build/x86-syscall-msr-admit.so build/x86-syscall-msr-unsafe.so
 	@set -eu; a=$$(mktemp build/.syscall-msr-byte-a.XXXXXX); b=$$(mktemp build/.syscall-msr-byte-b.XXXXXX); trap 'rm -f "$$a" "$$b"' EXIT HUP INT TERM; \
@@ -2088,14 +2098,14 @@ build/x86-pt-pair.o: src/x86_pt_pair_commit.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-pt-pair.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
-build/x86-pt-pair.so: build/x86-pt-pair.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-pt-pair.so: build/x86-pt-pair.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 build/x86-pt-pair-unsafe.o: tests/negative/x86_pt_pair_noop.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-pt-pair-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
-build/x86-pt-pair-unsafe.so: build/x86-pt-pair-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-pt-pair-unsafe.so: build/x86-pt-pair-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 test-x86-pt-pair: build/x86-pt-pair.so build/x86-pt-pair-unsafe.so
 	timeout 90 $(PYTHON) tests/test_x86_pt_pair_commit.py build/x86-pt-pair.so --object build/x86-pt-pair.o
 	$(PYTHON) tests/test_x86_pt_pair_commit.py build/x86-pt-pair-unsafe.so --expect-unsafe
@@ -2140,14 +2150,14 @@ build/x86-pt-pair-shadow.o: src/x86_pt_pair_shadow.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-pt-pair-shadow.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
-build/x86-pt-pair-shadow.so: build/x86-pt-pair-shadow.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-pt-pair-shadow.so: build/x86-pt-pair-shadow.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 build/x86-pt-pair-shadow-unsafe.o: tests/negative/x86_pt_pair_shadow_noop.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-pt-pair-shadow-unsafe.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
-build/x86-pt-pair-shadow-unsafe.so: build/x86-pt-pair-shadow-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-pt-pair-shadow-unsafe.so: build/x86-pt-pair-shadow-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 test-x86-pt-pair-shadow: build/x86-pt-pair-shadow.so build/x86-pt-pair-shadow-unsafe.so
 	timeout 90 $(PYTHON) tests/test_x86_pt_pair_shadow.py build/x86-pt-pair-shadow.so --object build/x86-pt-pair-shadow.o
 	$(PYTHON) tests/test_x86_pt_pair_shadow.py build/x86-pt-pair-shadow-unsafe.so --expect-unsafe
@@ -2197,14 +2207,14 @@ build/x86-shadow-frame-admit.o: src/x86_shadow_frame_admit.hepta | build check-c
 	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; \
 	test -s "$$tmp"; nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-shadow-frame-admit.so: build/x86-shadow-frame-admit.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-shadow-frame-admit.so: build/x86-shadow-frame-admit.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
-build/x86-shadow-frame-admit-unsafe.o: tests/negative/x86_shadow_frame_admit_noop.hepta | build check-compiler
-	"$(HEPTA_COMPILER)" < "$<" > "$@"
+build/x86-shadow-frame-admit-unsafe.o: tests/negative/x86_shadow_frame_admit_noop.hepta Makefile | build check-compiler
+	$(call HIA_PUBLISH_OBJECT,"$(HEPTA_COMPILER)" < "$<" > "$$tmp")
 
-build/x86-shadow-frame-admit-unsafe.so: build/x86-shadow-frame-admit-unsafe.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-shadow-frame-admit-unsafe.so: build/x86-shadow-frame-admit-unsafe.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 .PHONY: test-x86-shadow-frame-admit
 test-x86-shadow-frame-admit: build/x86-shadow-frame-admit.so build/x86-shadow-frame-admit-unsafe.so
@@ -2278,16 +2288,16 @@ build/x86-sysret-admit.o: src/x86_sysret_admit.hepta | build check-compiler
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-sysret-admit.so: build/x86-sysret-admit.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-sysret-admit.so: build/x86-sysret-admit.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/x86-sysret-allow-all.o: tests/negative/x86_sysret_allow_all.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.x86-sysret-negative.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-sysret-allow-all.so: build/x86-sysret-allow-all.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-sysret-allow-all.so: build/x86-sysret-allow-all.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-x86-sysret-admit: build/x86-sysret-admit.so build/x86-sysret-allow-all.so
 	@set -eu; a=$$(mktemp build/.sysret-identity-a.XXXXXX); b=$$(mktemp build/.sysret-identity-b.XXXXXX); trap 'rm -f "$$a" "$$b"' EXIT HUP INT TERM; \
@@ -2304,15 +2314,15 @@ build/x86-sysret-gdt.o: src/x86_sysret_gdt.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.sysret-gdt.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-sysret-gdt.so: build/x86-sysret-gdt.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-sysret-gdt.so: build/x86-sysret-gdt.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/x86-sysret-gdt-noop.o: tests/negative/x86_sysret_gdt_noop.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.sysret-gdt-noop.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
 
-build/x86-sysret-gdt-noop.so: build/x86-sysret-gdt-noop.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-sysret-gdt-noop.so: build/x86-sysret-gdt-noop.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 test-x86-sysret-gdt: build/x86-sysret-gdt.so build/x86-sysret-gdt-noop.so
 	@set -eu; a=$$(mktemp build/.sysret-gdt-identity-a.XXXXXX); b=$$(mktemp build/.sysret-gdt-identity-b.XXXXXX); trap 'rm -f "$$a" "$$b"' EXIT HUP INT TERM; \
@@ -2385,12 +2395,12 @@ test-x86-syscall-hw: build/syscall-roundtrip-multiboot.elf build/syscall-msr-sta
 build/x86-syscall-stack-admit.o: src/x86_syscall_stack_admit.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.syscall-stack.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
-build/x86-syscall-stack-admit.so: build/x86-syscall-stack-admit.o
-	ld -shared -z noexecstack -o "$@" "$<"
-build/x86-syscall-stack-liar.o: tests/negative/x86_syscall_stack_allow_all.hepta | build check-compiler
-	"$(HEPTA_COMPILER)" < "$<" > "$@"
-build/x86-syscall-stack-liar.so: build/x86-syscall-stack-liar.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-syscall-stack-admit.so: build/x86-syscall-stack-admit.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
+build/x86-syscall-stack-liar.o: tests/negative/x86_syscall_stack_allow_all.hepta Makefile | build check-compiler
+	$(call HIA_PUBLISH_OBJECT,"$(HEPTA_COMPILER)" < "$<" > "$$tmp")
+build/x86-syscall-stack-liar.so: build/x86-syscall-stack-liar.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 test-x86-syscall-stack: build/x86-syscall-stack-admit.so build/x86-syscall-stack-liar.so
 	@set -eu; a=$$(mktemp build/.syscall-stack-a.XXXXXX); b=$$(mktemp build/.syscall-stack-b.XXXXXX); trap 'rm -f "$$a" "$$b"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < src/x86_syscall_stack_admit.hepta > "$$a"; \
@@ -2422,12 +2432,12 @@ test-x86-syscall-hw: build/syscall-stack-stale-multiboot.elf build/syscall-stack
 build/x86-syscall-return-frame.o: src/x86_syscall_return_frame.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.syscall-frame.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	"$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
-build/x86-syscall-return-frame.so: build/x86-syscall-return-frame.o
-	ld -shared -z noexecstack -o "$@" "$<"
-build/x86-syscall-return-frame-liar.o: tests/negative/x86_syscall_return_frame_allow_all.hepta | build check-compiler
-	"$(HEPTA_COMPILER)" < "$<" > "$@"
-build/x86-syscall-return-frame-liar.so: build/x86-syscall-return-frame-liar.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-syscall-return-frame.so: build/x86-syscall-return-frame.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
+build/x86-syscall-return-frame-liar.o: tests/negative/x86_syscall_return_frame_allow_all.hepta Makefile | build check-compiler
+	$(call HIA_PUBLISH_OBJECT,"$(HEPTA_COMPILER)" < "$<" > "$$tmp")
+build/x86-syscall-return-frame-liar.so: build/x86-syscall-return-frame-liar.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 test-x86-syscall-return-frame: build/x86-syscall-return-frame.so build/x86-syscall-return-frame-liar.so
 	@set -eu; a=$$(mktemp build/.frame-a.XXXXXX); b=$$(mktemp build/.frame-b.XXXXXX); trap 'rm -f "$$a" "$$b"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < src/x86_syscall_return_frame.hepta > "$$a"; \
@@ -2467,12 +2477,12 @@ build/x86-syscall-one-task.o: src/x86_syscall_one_task.hepta | build check-compi
 	@set -eu; tmp=$$(mktemp build/.syscall-one-task.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
-build/x86-syscall-one-task.so: build/x86-syscall-one-task.o
-	ld -shared -z noexecstack -o "$@" "$<"
-build/x86-syscall-one-task-liar.o: tests/negative/x86_syscall_one_task_always_pid.hepta | build check-compiler
-	"$(HEPTA_COMPILER)" < "$<" > "$@"
-build/x86-syscall-one-task-liar.so: build/x86-syscall-one-task-liar.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-syscall-one-task.so: build/x86-syscall-one-task.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
+build/x86-syscall-one-task-liar.o: tests/negative/x86_syscall_one_task_always_pid.hepta Makefile | build check-compiler
+	$(call HIA_PUBLISH_OBJECT,"$(HEPTA_COMPILER)" < "$<" > "$$tmp")
+build/x86-syscall-one-task-liar.so: build/x86-syscall-one-task-liar.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 test-x86-syscall-one-task: build/x86-syscall-one-task.so build/x86-syscall-one-task-liar.so
 	@set -eu; a=$$(mktemp build/.one-task-a.XXXXXX); b=$$(mktemp build/.one-task-b.XXXXXX); trap 'rm -f "$$a" "$$b"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < src/x86_syscall_one_task.hepta > "$$a"; \
@@ -2504,12 +2514,12 @@ build/x86-syscall-task-view.o: src/x86_syscall_task_view.hepta | build check-com
 	@set -eu; tmp=$$(mktemp build/.syscall-task-view.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
-build/x86-syscall-task-view.so: build/x86-syscall-task-view.o
-	ld -shared -z noexecstack -o "$@" "$<"
-build/x86-syscall-task-view-liar.o: tests/negative/x86_syscall_task_view_always_pid.hepta | build check-compiler
-	"$(HEPTA_COMPILER)" < "$<" > "$@"
-build/x86-syscall-task-view-liar.so: build/x86-syscall-task-view-liar.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-syscall-task-view.so: build/x86-syscall-task-view.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
+build/x86-syscall-task-view-liar.o: tests/negative/x86_syscall_task_view_always_pid.hepta Makefile | build check-compiler
+	$(call HIA_PUBLISH_OBJECT,"$(HEPTA_COMPILER)" < "$<" > "$$tmp")
+build/x86-syscall-task-view-liar.so: build/x86-syscall-task-view-liar.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 test-x86-syscall-task-view: build/x86-syscall-task-view.so build/x86-syscall-task-view-liar.so
 	@set -eu; a=$$(mktemp build/.task-view-a.XXXXXX); b=$$(mktemp build/.task-view-b.XXXXXX); trap 'rm -f "$$a" "$$b"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < src/x86_syscall_task_view.hepta > "$$a"; \
@@ -2549,12 +2559,12 @@ build/x86-task-lifecycle.o: src/x86_task_lifecycle.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.task-life.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
-build/x86-task-lifecycle.so: build/x86-task-lifecycle.o
-	ld -shared -z noexecstack -o "$@" "$<"
-build/x86-task-lifecycle-liar.o: tests/negative/x86_task_lifecycle_noop.hepta | build check-compiler
-	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$@"
-build/x86-task-lifecycle-liar.so: build/x86-task-lifecycle-liar.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-task-lifecycle.so: build/x86-task-lifecycle.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
+build/x86-task-lifecycle-liar.o: tests/negative/x86_task_lifecycle_noop.hepta Makefile | build check-compiler
+	$(call HIA_PUBLISH_OBJECT,env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp")
+build/x86-task-lifecycle-liar.so: build/x86-task-lifecycle-liar.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 test-x86-task-lifecycle: build/x86-task-lifecycle.so build/x86-task-lifecycle-liar.so build/x86-syscall-task-view.so
 	@set -eu; a=$$(mktemp build/.task-life-a.XXXXXX); b=$$(mktemp build/.task-life-b.XXXXXX); trap 'rm -f "$$a" "$$b"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < src/x86_task_lifecycle.hepta > "$$a"; \
@@ -2595,12 +2605,12 @@ build/elf64-start-stack.o: src/elf64_start_stack.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.elf-stack.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
-build/elf64-start-stack.so: build/elf64-start-stack.o
-	ld -shared -z noexecstack -o "$@" "$<"
-build/elf64-start-stack-liar.o: tests/negative/elf64_start_stack_noop.hepta | build check-compiler
-	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$@"
-build/elf64-start-stack-liar.so: build/elf64-start-stack-liar.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/elf64-start-stack.so: build/elf64-start-stack.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
+build/elf64-start-stack-liar.o: tests/negative/elf64_start_stack_noop.hepta Makefile | build check-compiler
+	$(call HIA_PUBLISH_OBJECT,env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp")
+build/elf64-start-stack-liar.so: build/elf64-start-stack-liar.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 test-elf64-start-stack: build/elf64-start-stack.so build/elf64-start-stack-liar.so
 	@set -eu; a=$$(mktemp build/.stack-a.XXXXXX); b=$$(mktemp build/.stack-b.XXXXXX); trap 'rm -f "$$a" "$$b"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < src/elf64_start_stack.hepta > "$$a"; \
@@ -2674,12 +2684,12 @@ build/x86-iret-user-admit.o: src/x86_iret_user_admit.hepta | build check-compile
 	@set -eu; tmp=$$(mktemp build/.iret-user.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
-build/x86-iret-user-admit.so: build/x86-iret-user-admit.o
-	ld -shared -z noexecstack -o "$@" "$<"
-build/x86-iret-user-admit-liar.o: tests/negative/x86_iret_user_allow_all.hepta | build check-compiler
-	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$@"
-build/x86-iret-user-admit-liar.so: build/x86-iret-user-admit-liar.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/x86-iret-user-admit.so: build/x86-iret-user-admit.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
+build/x86-iret-user-admit-liar.o: tests/negative/x86_iret_user_allow_all.hepta Makefile | build check-compiler
+	$(call HIA_PUBLISH_OBJECT,env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp")
+build/x86-iret-user-admit-liar.so: build/x86-iret-user-admit-liar.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 test-x86-iret-user: build/x86-iret-user-admit.so build/x86-iret-user-admit-liar.so
 	@set -eu; a=$$(mktemp build/.iret-user-a.XXXXXX); b=$$(mktemp build/.iret-user-b.XXXXXX); trap 'rm -f "$$a" "$$b"' EXIT HUP INT TERM; \
 	env -i PATH= "$(HEPTA_COMPILER)" < src/x86_iret_user_admit.hepta > "$$a"; \
@@ -2708,12 +2718,12 @@ build/pmm-dual-claim.o: src/pmm_dual_claim.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.pmm-dual.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	  env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	  nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
-build/pmm-dual-claim.so: build/pmm-dual-claim.o
-	ld -shared -z noexecstack -o "$@" "$<"
-build/pmm-dual-claim-liar.o: tests/negative/pmm_dual_claim_allow_all.hepta | build check-compiler
-	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$@"
-build/pmm-dual-claim-liar.so: build/pmm-dual-claim-liar.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/pmm-dual-claim.so: build/pmm-dual-claim.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
+build/pmm-dual-claim-liar.o: tests/negative/pmm_dual_claim_allow_all.hepta Makefile | build check-compiler
+	$(call HIA_PUBLISH_OBJECT,env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp")
+build/pmm-dual-claim-liar.so: build/pmm-dual-claim-liar.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 test-pmm-dual-claim: build/pmm-dual-claim.so build/pmm-dual-claim-liar.so
 	@set -eu; a=$$(mktemp build/.dual-a.XXXXXX); b=$$(mktemp build/.dual-b.XXXXXX); trap 'rm -f "$$a" "$$b"' EXIT HUP INT TERM; \
 	  env -i PATH= "$(HEPTA_COMPILER)" < src/pmm_dual_claim.hepta > "$$a"; \
@@ -2771,12 +2781,12 @@ build/pmm-scrub-release.o: src/pmm_scrub_release.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.scrub-release.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	  env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	  nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
-build/pmm-scrub-release.so: build/pmm-scrub-release.o
-	ld -shared -z noexecstack -o "$@" "$<"
-build/pmm-scrub-release-noop.o: tests/negative/pmm_scrub_release_noop.hepta | build check-compiler
-	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$@"
-build/pmm-scrub-release-noop.so: build/pmm-scrub-release-noop.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/pmm-scrub-release.so: build/pmm-scrub-release.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
+build/pmm-scrub-release-noop.o: tests/negative/pmm_scrub_release_noop.hepta Makefile | build check-compiler
+	$(call HIA_PUBLISH_OBJECT,env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$$tmp")
+build/pmm-scrub-release-noop.so: build/pmm-scrub-release-noop.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 test-pmm-scrub-release: build/pmm-scrub-release.so build/pmm-scrub-release-noop.so
 	@set -eu; a=$$(mktemp build/.scrub-release-a.XXXXXX); b=$$(mktemp build/.scrub-release-b.XXXXXX); \
 	  trap 'rm -f "$$a" "$$b"' EXIT HUP INT TERM; \
@@ -2809,14 +2819,14 @@ build/pmm-scrub-claim.o: src/pmm_scrub_claim.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.scrub-claim.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	  env -i PATH='' "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	  nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
-build/pmm-scrub-claim.so: build/pmm-scrub-claim.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/pmm-scrub-claim.so: build/pmm-scrub-claim.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 build/pmm-scrub-claim-noop.o: tests/negative/pmm_scrub_claim_noop.hepta | build check-compiler
 	@set -eu; tmp=$$(mktemp build/.scrub-claim-noop.XXXXXX); trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
 	  env -i PATH='' "$(HEPTA_COMPILER)" < "$<" > "$$tmp"; test -s "$$tmp"; \
 	  nm_undefined=$$(nm -u "$$tmp") && test -z "$$nm_undefined" || exit 1; mv "$$tmp" "$@"
-build/pmm-scrub-claim-noop.so: build/pmm-scrub-claim-noop.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/pmm-scrub-claim-noop.so: build/pmm-scrub-claim-noop.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 test-pmm-scrub-claim: build/pmm-scrub-claim.so build/pmm-scrub-claim-noop.so
 	@set -eu; a=$$(mktemp build/.claim-a.XXXXXX); b=$$(mktemp build/.claim-b.XXXXXX); \
 	  trap 'rm -f "$$a" "$$b"' EXIT HUP INT TERM; \
@@ -3066,8 +3076,8 @@ build/guest-pit-fd-admit.raw.o: src/x86_guest_read_admit.hepta | build check-com
 build/guest-pit-fd-admit.o: build/guest-pit-fd-admit.raw.o
 	objcopy --redefine-sym guest_read_admit=pit_fd_read_admit_f0 "$<" "$@"
 
-build/guest-pit-fd-admit.so: build/guest-pit-fd-admit.raw.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/guest-pit-fd-admit.so: build/guest-pit-fd-admit.raw.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/guest-pit-fd-native-admit-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc arch/x86_64/guest_pit_fd.inc build/boot-cases.bin
 	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_ADMIT=1 $(PIT_FD_FLAGS_$*) -o "$@" "$<"
@@ -3105,8 +3115,8 @@ build/guest-pit-fd-copy.raw.o: src/x86_guest_read_copy.hepta | build check-compi
 build/guest-pit-fd-copy.o: build/guest-pit-fd-copy.raw.o
 	objcopy --redefine-sym f0=pit_fd_read_copy_f0 "$<" "$@"
 
-build/guest-pit-fd-copy.so: build/guest-pit-fd-copy.raw.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/guest-pit-fd-copy.so: build/guest-pit-fd-copy.raw.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/guest-pit-fd-copy-mutant.hepta: src/x86_guest_read_copy.hepta | build
 	$(PYTHON) -c 'from pathlib import Path; s=Path("$<").read_text(); assert s.count("buffer.load(reply2,byte_offset)")==1; Path("$@").write_text(s.replace("buffer.load(reply2,byte_offset)","const() {\"value\":0}"))'
@@ -3119,8 +3129,8 @@ build/guest-pit-fd-copy-mutant.raw.o: build/guest-pit-fd-copy-mutant.hepta | che
 build/guest-pit-fd-copy-mutant.o: build/guest-pit-fd-copy-mutant.raw.o
 	objcopy --redefine-sym f0=pit_fd_read_copy_f0 "$<" "$@"
 
-build/guest-pit-fd-copy-mutant.so: build/guest-pit-fd-copy-mutant.raw.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/guest-pit-fd-copy-mutant.so: build/guest-pit-fd-copy-mutant.raw.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/guest-pit-fd-native-copy-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc arch/x86_64/guest_pit_fd.inc build/boot-cases.bin
 	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_ADMIT=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_COPY=1 $(PIT_FD_FLAGS_$*) -o "$@" "$<"
@@ -3153,8 +3163,8 @@ build/guest-pit-fd-checked-copy.raw.o: src/x86_guest_read_checked_copy.hepta | b
 build/guest-pit-fd-checked-copy.o: build/guest-pit-fd-checked-copy.raw.o
 	objcopy --redefine-sym f0=pit_fd_read_copy_f0 "$<" "$@"
 
-build/guest-pit-fd-checked-copy.so: build/guest-pit-fd-checked-copy.raw.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/guest-pit-fd-checked-copy.so: build/guest-pit-fd-checked-copy.raw.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/guest-pit-fd-checked-copy-mutant.hepta: src/x86_guest_read_checked_copy.hepta | build
 	$(PYTHON) -c 'from pathlib import Path; s=Path("$<").read_text(); assert s.count("compare.eq(hb_actual,hb_expected)")==1; Path("$@").write_text(s.replace("compare.eq(hb_actual,hb_expected)","compare.eq(hb_expected,hb_expected)"))'
@@ -3167,8 +3177,8 @@ build/guest-pit-fd-checked-copy-mutant.raw.o: build/guest-pit-fd-checked-copy-mu
 build/guest-pit-fd-checked-copy-mutant.o: build/guest-pit-fd-checked-copy-mutant.raw.o
 	objcopy --redefine-sym f0=pit_fd_read_copy_f0 "$<" "$@"
 
-build/guest-pit-fd-checked-copy-mutant.so: build/guest-pit-fd-checked-copy-mutant.raw.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/guest-pit-fd-checked-copy-mutant.so: build/guest-pit-fd-checked-copy-mutant.raw.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/guest-pit-fd-checked-copy-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc arch/x86_64/guest_pit_fd.inc build/boot-cases.bin
 	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_ADMIT=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_COPY=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_CHECKED_COPY=1 $(PIT_FD_FLAGS_$*) -o "$@" "$<"
@@ -3204,8 +3214,8 @@ build/guest-pit-fd-transition-copy.raw.o: src/x86_guest_read_transition_copy.hep
 build/guest-pit-fd-transition-copy.o: build/guest-pit-fd-transition-copy.raw.o
 	objcopy --redefine-sym f0=pit_fd_read_copy_f0 "$<" "$@"
 
-build/guest-pit-fd-transition-copy.so: build/guest-pit-fd-transition-copy.raw.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/guest-pit-fd-transition-copy.so: build/guest-pit-fd-transition-copy.raw.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/guest-pit-fd-transition-copy-mutant.hepta: src/x86_guest_read_transition_copy.hepta | build
 	$(PYTHON) -c 'from pathlib import Path; s=Path("$<").read_text(); assert s.count("bool.and(metadata_ok,transition_ok)")==1; Path("$@").write_text(s.replace("bool.and(metadata_ok,transition_ok)","compare.eq(old_pos,old_pos)"))'
@@ -3218,8 +3228,8 @@ build/guest-pit-fd-transition-copy-mutant.raw.o: build/guest-pit-fd-transition-c
 build/guest-pit-fd-transition-copy-mutant.o: build/guest-pit-fd-transition-copy-mutant.raw.o
 	objcopy --redefine-sym f0=pit_fd_read_copy_f0 "$<" "$@"
 
-build/guest-pit-fd-transition-copy-mutant.so: build/guest-pit-fd-transition-copy-mutant.raw.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/guest-pit-fd-transition-copy-mutant.so: build/guest-pit-fd-transition-copy-mutant.raw.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/guest-pit-fd-transition-copy-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc arch/x86_64/guest_pit_fd.inc build/boot-cases.bin
 	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_ADMIT=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_COPY=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_CHECKED_COPY=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_TRANSITION_COPY=1 $(PIT_FD_FLAGS_$*) -o "$@" "$<"
@@ -3245,8 +3255,8 @@ build/guest-pit-fd-transition-copy-payload-mutant.raw.o: build/guest-pit-fd-tran
 build/guest-pit-fd-transition-copy-payload-mutant.o: build/guest-pit-fd-transition-copy-payload-mutant.raw.o
 	objcopy --redefine-sym f0=pit_fd_read_copy_f0 "$<" "$@"
 
-build/guest-pit-fd-transition-copy-payload-mutant.so: build/guest-pit-fd-transition-copy-payload-mutant.raw.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/guest-pit-fd-transition-copy-payload-mutant.so: build/guest-pit-fd-transition-copy-payload-mutant.raw.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/guest-pit-fd-transition-copy-payload-bypass-multiboot.elf: build/guest-pit-fd-transition-copy-bad-payload-boot.o build/guest-pit-dispatch-ok-src.o $(PIT_CPL3_COMMON) build/cr3-boot.o build/guest-pit-fd-route.o build/guest-pit-fd-read.o build/syscall-return-frame-boot.o build/guest-pit-fd-admit.o build/guest-pit-fd-transition-copy-payload-mutant.o arch/x86_64/linker.ld
 	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "build/guest-pit-fd-transition-copy-payload-bypass.elf" $(filter %.o,$^)
@@ -3278,14 +3288,14 @@ build/guest-pit-fd-snapshot-mutant.raw.o: build/guest-pit-fd-snapshot-mutant.hep
 build/guest-pit-fd-snapshot.o: build/guest-pit-fd-snapshot.raw.o
 	objcopy --redefine-sym f0=pit_fd_read_snapshot_f0 "$<" "$@"
 
-build/guest-pit-fd-snapshot.so: build/guest-pit-fd-snapshot.raw.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/guest-pit-fd-snapshot.so: build/guest-pit-fd-snapshot.raw.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/guest-pit-fd-snapshot-mutant.o: build/guest-pit-fd-snapshot-mutant.raw.o
 	objcopy --redefine-sym f0=pit_fd_read_snapshot_f0 "$<" "$@"
 
-build/guest-pit-fd-snapshot-mutant.so: build/guest-pit-fd-snapshot-mutant.raw.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/guest-pit-fd-snapshot-mutant.so: build/guest-pit-fd-snapshot-mutant.raw.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 
 build/guest-pit-fd-snapshot-copy-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc arch/x86_64/guest_pit_fd.inc build/boot-cases.bin
 	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_ADMIT=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_COPY=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_CHECKED_COPY=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_TRANSITION_COPY=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_SNAPSHOT=1 $(PIT_FD_FLAGS_$*) -o "$@" "$<"
@@ -3323,16 +3333,16 @@ build/guest-pit-fd-post-snapshot.raw.o: src/x86_guest_read_post_snapshot.hepta |
 	mv "$@.tmp" "$@"
 build/guest-pit-fd-post-snapshot.o: build/guest-pit-fd-post-snapshot.raw.o
 	objcopy --redefine-sym f0=pit_fd_post_snapshot_f0 "$<" "$@"
-build/guest-pit-fd-post-snapshot.so: build/guest-pit-fd-post-snapshot.raw.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/guest-pit-fd-post-snapshot.so: build/guest-pit-fd-post-snapshot.raw.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 build/guest-pit-fd-post-snapshot-mutant.hepta: src/x86_guest_read_post_snapshot.hepta | build
 	$(PYTHON) -c 'from pathlib import Path; s=Path("$<").read_text(); assert s.count("call(si,p,pos)")==1; Path("$@").write_text(s.replace("call(si,p,pos)","call(si,p,size)"))'
 build/guest-pit-fd-post-snapshot-mutant.raw.o: build/guest-pit-fd-post-snapshot-mutant.hepta | check-compiler
 	env -i PATH= "$(HEPTA_COMPILER)" < "$<" > "$@.tmp"
 	test -s "$@.tmp" && test -z "$$(nm -u "$@.tmp")"
 	mv "$@.tmp" "$@"
-build/guest-pit-fd-post-snapshot-mutant.so: build/guest-pit-fd-post-snapshot-mutant.raw.o
-	ld -shared -z noexecstack -o "$@" "$<"
+build/guest-pit-fd-post-snapshot-mutant.so: build/guest-pit-fd-post-snapshot-mutant.raw.o Makefile
+	$(call HIA_PUBLISH_OBJECT,ld -shared -z noexecstack -o "$$tmp" "$<")
 build/guest-pit-fd-post-snapshot-copy-%-boot.o: arch/x86_64/boot.S arch/x86_64/guest_pit_cpl3.inc arch/x86_64/guest_pit_fd.inc build/boot-cases.bin
 	cc -c -m64 -nostdlib -fno-pie -DHEPTAKERNEL_TEST_RSP0_RING3=1 -DHEPTAKERNEL_TEST_PIT_CPL3=1 -DHEPTAKERNEL_TEST_PIT_CR3=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_SYSCALL=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_READ_ABI=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_ADMIT=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_COPY=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_CHECKED_COPY=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_TRANSITION_COPY=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_NATIVE_SNAPSHOT=1 -DHEPTAKERNEL_TEST_PIT_CR3_FD_POST_SNAPSHOT=1 $(PIT_FD_FLAGS_$*) -o "$@" "$<"
 
@@ -3671,3 +3681,8 @@ include tools/linux_find_combined_bit_v1.mk
 
 # Ordinary private execution preparation and saved observation replay.
 include tools/disk_init_production_exec_v1.mk
+
+.PHONY: test-host-link-publication
+test-host-link-publication:
+	$(PYTHON) -I -S -B tests/test_host_link_publication.py
+test: test-host-link-publication
