@@ -1,10 +1,10 @@
 # Full-HIA rewrite progress: b6dee9659703
 
-Reviewed main: [e1fd2230b2991158440abf503f570e5500ec84fd](https://github.com/TrillionniumFoundation/HeptaKernel/commit/e1fd2230b2991158440abf503f570e5500ec84fd). Baseline: 4b3cdee511cf24e04bd450244f7e51a50b8aa7c0. This run has published 83 implementation and validation batches. Evidence-only publications do not add new native calls. Updates use an expected-parent check followed by independent branch, parent, tree and complete changed-file readback.
+Reviewed main: [3692b088c7411d82bc1458a8b058ed7660e66503](https://github.com/TrillionniumFoundation/HeptaKernel/commit/3692b088c7411d82bc1458a8b058ed7660e66503). Baseline: 4b3cdee511cf24e04bd450244f7e51a50b8aa7c0. This run has published 84 implementation and validation batches. Evidence-only publications do not add new native calls. Updates use an expected-parent check followed by independent branch, parent, tree and complete changed-file readback.
 
 Full Linux acceptance remains **HOLD**. The completion flags and scope have not been reduced.
 
-## Current update through batch 83
+## Current update through batch 84
 
 | Component | Current verified state | Remaining work |
 | --- | --- | --- |
@@ -12,7 +12,8 @@ Full Linux acceptance remains **HOLD**. The completion flags and scope have not 
 | Bounded strnchrnul / strsep | Batch 77 publishes all 46 files and 5,377,395 bytes. The original campaign made 163 HIA calls, 163 C wrapper calls and 163 getter calls, with 110 observed original top-level C entries. The independent saved replay read 582 bound inputs and rejected 418 malformed records. | Kernel caller qualification and default runtime adoption |
 | Bounded in4_pton | Batch 83 publishes all 55 files and 6,524,575 bytes after complete remote readback. Native qualification and the independent saved replay passed: 1,201 HIA calls, 1,201 wrappers, 1,201 getters, 1,142 original C entries and 431 malformed-record refusals. | Kernel caller qualification and default runtime adoption |
 | Bounded legacy in_aton | Batches 78, 80 and 82 publish the harness, corrected source effects and updated source bindings. The R2 native campaign and independent saved replay passed: 1,200 HIA calls, 1,200 wrappers, 1,200 getters and 1,153 original C entries. | Complete original native evidence publication, then kernel caller qualification |
-| Bounded Base64 encoding and decoding | Batches 79 and 81 publish HIA source, source evaluation, the fixed original-C reference and independent source reviews. All 9,057 interpreted source calls and their 422,549 memory events were checked. | Complete native harness review, actual compiler/C/native qualification and independent saved replay |
+| Bounded Base64 encoding and decoding | Batches 79 and 81 publish HIA source, source evaluation, the fixed original-C reference and independent source reviews. All 9,057 interpreted source calls and their 422,549 memory events were checked. | Native harness independent review was platform-stopped; no new compiler/C/native calls and no review PASS |
+| Bounded glob_match | Batch 84 publishes 21 files and 478,651 bytes. All 758 interpreted source calls passed, including 25 exact required-read boundary cases; the author verified four templates and 11 structural refusals. | Fixed original-C reference source preparation and review |
 
 ### IPv4 complete evidence publication
 
@@ -34,7 +35,13 @@ The sole independent public saved replay read 515 bound inputs, rejected 159 mal
 
 The HIA module implements standard, URL-safe and IMAP alphabets with six physical argument words, complete u64 flag checks, explicit input/output extents and exact error-prefix behavior. It contains four functions, 80 blocks and 434 instructions. Source interpretation covered 9,006 ordinary cases, 40 metadata cases, eight same-allocation calls, three incorrect variants and three caller updates. The independent complete-journal review checked all 219,135 loads and 203,414 stores, including preserved prefixes on decode failure.
 
-The published C fixture retains the complete original Linux base64 implementation and the required original type declarations. Its pure source check binds 12 prospective compile inputs and 13 lexical include edges. GNU GCC's documented signed-shift behavior is an explicit reference contract; actual compiler identity, dependency closure, dynamic exports, native memory results and saved replay remain to be qualified. Native harness source preparation has resumed after the storage incident.
+The published C fixture retains the complete original Linux base64 implementation and the required original type declarations. Its pure source check binds 12 prospective compile inputs and 13 lexical include edges. GNU GCC's documented signed-shift behavior is an explicit reference contract; actual compiler identity, dependency closure, dynamic exports, native memory results and saved replay remain to be qualified. The native harness was prepared as frozen source. Its independent review was then stopped by the platform safety check for possible cybersecurity risk. The exact blocked action is unknown; the agent's last confirmed operation printed cached source text. The review is incomplete, has no PASS, and created no compiler, native or C execution. This workstream remains stopped and is not being retried.
+
+### glob_match source qualification
+
+Batch 84 adds the HIA `glob_match` adapter with two bounded read-only views. Its three functions preserve Linux's original string-before-pattern demand order, malformed-class fallback and latest-star retry behavior. The source does not impose a fixture-size limit on the ABI and does not prescan for NUL. The complete fixed originals and ATA consumer evidence are retained.
+
+Actual source evaluation completed 723 ordinary calls, 25 required-read boundary calls, three invalid-shape calls, four reused-buffer calls and three deliberately incorrect implementations: 758 total calls. It recorded 24,497 virtual loads, no stores and two caller updates. The fixed fixtures contain 64 original KUnit rows; those rows were interpreted through the HIA source harness, not executed as kernel KUnit tests. The independent source review and root full-file review passed. Source interpretation added no compiler, original-C, native, target-library or guest calls. All 21 publication files were read back completely before the branch update, and the final commit, parent and tree were independently checked.
 
 ### Storage recovery and unchanged acceptance scope
 
@@ -42,7 +49,7 @@ A new receipt write returned ENOSPC, and several new job launches could not be c
 
 Only one 75,790-byte redundant Git-download cache file was removed in this workstream after its bytes were matched to the already published commit. Original source files, native observations, logs and archives were preserved. The later available capacity is an observation, not a claim that this cleanup freed that amount.
 
-Source interpretation, synthetic preparation, native execution and data retention retain separate counts. Earlier preparation paragraphs below keep their historical observations. Default-runtime, coverage, execution-stop and whole-Linux acceptance fields remain unchanged.
+Source interpretation, synthetic preparation, native execution and data retention retain separate counts. Earlier preparation paragraphs below keep their historical observations. Default-runtime, coverage and whole-Linux acceptance fields remain unchanged. The four earlier execution stops remain in force, and the Base64 native-review stop is recorded as the fifth blocked workstream.
 
 ## Current coverage
 
@@ -545,6 +552,7 @@ Saved replay adds zero new native calls/guest boots. C transport success is not 
 | 81 | [23fefb9c](https://github.com/TrillionniumFoundation/HeptaKernel/commit/23fefb9cbd9b3b4fcdf377e8fe7a06a039489709) | Publish fixed original-C Base64 reference and independent source review |
 | 82 | [04670543](https://github.com/TrillionniumFoundation/HeptaKernel/commit/04670543f1cf2ab7b5317030ea6f7d5e587c75d8) | Bind in_aton native harness and C metadata to the checked-shift source revision |
 | 83 | [e1fd2230](https://github.com/TrillionniumFoundation/HeptaKernel/commit/e1fd2230b2991158440abf503f570e5500ec84fd) | Publish complete native IPv4 parsing qualification and retained original observations |
+| 84 | [3692b088](https://github.com/TrillionniumFoundation/HeptaKernel/commit/3692b088c7411d82bc1458a8b058ed7660e66503) | Add bounded Linux glob_match HIA source and 758-case source qualification |
 
 The [machine-readable record](../validation/hia-rewrite-progress-20261228-b6de.json) binds the source inventory, batch commits and scope of each result. Later completed batches require a new update. Evidence publication commits preserve their original call counts and add no new native execution.
 
