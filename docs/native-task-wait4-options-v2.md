@@ -116,6 +116,21 @@ completed oracle report; the receipt distinguishes those original Linux calls
 from the new HIA calls. `--repository` supports an isolated new-source checkout
 using the unchanged original support modules from another checkout.
 
+The root Makefile exposes the complete fresh campaign and then invokes the
+independent saved reader. The output path must be new:
+
+```sh
+make test-task-wait4-options-v2 \
+  HIA_WAIT4_OPTIONS_V2_CORE_COMPILER=/absolute/toolchains/core/native-compiler-rebuilt-2 \
+  HIA_WAIT4_OPTIONS_V2_DISJOINT_COMPILER_DIR=/absolute/toolchains/disjoint \
+  HIA_WAIT4_OPTIONS_V2_OUTPUT=/absolute/wait4-options-v2
+```
+
+`make replay-task-wait4-options-v2 HIA_WAIT4_OPTIONS_V2_OUTPUT=/absolute/wait4-options-v2`
+rereads that completed campaign without compiling or executing HIA or issuing
+new Linux waits. Both targets use `/usr/bin/python3` by default; override
+`HIA_WAIT4_OPTIONS_V2_PYTHON` when selecting another interpreter.
+
 This component performs ordinary planning. Default-runtime routing, actual
 task creation and reclamation, blocking/wakeup, user copyout, clone children,
 stopped/continued events, multiple parent threads and process-group selection

@@ -14,11 +14,13 @@ import shutil
 import struct
 import sys
 
+SOURCE_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(SOURCE_ROOT / 'tests'))
+
 from task_wait4_plan_v2_cases import (MASK, READY, SHAPES, cases, changed, ledger,
                                      predict, raw_request, word)
 import task_wait4_plan_v2_linux as linux
 
-SOURCE_ROOT = Path(__file__).resolve().parents[1]
 EXPORT = 'native_task_wait4_plan_v2'
 PROVIDER = 'native_task_wait_plan'
 SOURCE = SOURCE_ROOT / 'src/task_wait4_plan_v2.hepta'

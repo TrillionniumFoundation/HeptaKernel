@@ -10,6 +10,9 @@ import json
 from pathlib import Path
 import shutil
 import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 import task_wait4_plan_v2_cases as model
 
 

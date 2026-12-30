@@ -14,6 +14,8 @@ import signal
 import subprocess
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 from task_wait4_plan_v2_cases import MASK, OPTIONS, ledger, predict, raw_request, word
 
 ASSEMBLY = '''.text

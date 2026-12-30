@@ -3686,3 +3686,6 @@ include tools/disk_init_production_exec_v1.mk
 test-host-link-publication:
 	$(PYTHON) -I -S -B tests/test_host_link_publication.py
 test: test-host-link-publication
+
+# Complete normal-child wait4 option handling, native execution and saved replay.
+include tools/task_wait4_options_v2.mk
