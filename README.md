@@ -50,6 +50,7 @@ evidence, saved semantic replay, and archive byte/mode readback:
 | [Dynamic bitmap complement](docs/native-linux-bitmap-complement-dynamic-v2.md) | 7,367 HIA calls and 6,174 original void C calls preserve full-word inversion, including the final padding bits. Distinct buffers and one-owner in-place calls use full u32 counts and complete extent admission. Four actual 1 MiB operations per side and fourteen retained calls pass. All 41 protected C calls place every active required end at its guard boundary. Eight compiled incorrect variants are detected; all 18 export stack proofs pass, maximum 8,752 bytes. | [Complete batch](validation/native-linux-bitmap-complement-dynamic-v2-20261230/README.md) |
 | [Original-C reciprocal scale](docs/native-linux-reciprocal-scale-v2.md) | 8,105 HIA calls and 8,105 actual unsigned-int32 C calls preserve the existing 527-byte HIA implementation and all 8,097 labeled raw-u64 pairs. Eight compiled incorrect variants are detected, including the full 8,589,934,588 wrong shift31 result. All nine export stack proofs pass, maximum 6,736 bytes; forty saved-observation controls and eighteen audited static decodes pass. | [Complete batch](validation/native-linux-reciprocal-scale-v2-20261230/README.md) |
 | [Original-C integer square roots](docs/native-linux-int-sqrt-v2.md) | 15,370 HIA calls and 15,370 actual original C calls retain all 15,362 labeled raw-u64 inputs across the two exports. LP64 unsigned-long64 and original u32 C results are observed separately. Eight compiled incorrect variants are detected, including a complete 4,294,967,296 HIA result. All eighteen export stack proofs pass, maximum 7,792 bytes; fifty-five saved-observation controls and eighteen audited static decodes pass. | [Complete batch](validation/native-linux-int-sqrt-v2-20261230/README.md) |
+| [Original-C software population count](docs/native-linux-hweight-v2.md) | 79,725 HIA calls and 79,725 actual original C calls preserve all 79,700 labeled raw-u64 inputs and the complete selected 8/16-bit domains. Four exact C interfaces retain unused upper argument bits and full HIA returns. Twenty-five compiled incorrect variants are detected, including 4,294,967,296. All 104 export stack proofs pass, maximum 7,744 bytes; ninety-six saved-observation controls and fifty-two audited static decodes pass. | [Complete batch](validation/native-linux-hweight-v2-20261230/README.md) |
 
 The call totals include the explicitly labeled incorrect-variant calls. Saved
 replay adds no target calls, library loads, HIA compilation or guests; its
@@ -79,11 +80,13 @@ The [dynamic complement entry check](validation/native-linux-bitmap-complement-d
 retains the complete root-Make replay of distinct-buffer and in-place complement.
 
 The [original-C scalar Make entries](docs/native-linux-scalar-make-v2.md) expose
-the complete reciprocal-scale and integer-square-root campaigns and their audited saved replays. Their
+the complete reciprocal-scale, integer-square-root and software-population-count campaigns and their audited saved replays. Their
 [entry evidence](validation/native-linux-reciprocal-scale-entry-v2-20261230/README.md)
 retains root and fragment routes with paths containing spaces. The
 [integer-square-root entry evidence](validation/native-linux-int-sqrt-entry-v2-20261230/README.md)
 retains the corresponding complete saved replay for both scalar domains.
+The [software-population-count entry evidence](validation/native-linux-hweight-entry-v2-20261230/README.md)
+retains all four scalar exports and their exact original-C call boundaries.
 
 ## Retained execution frontier — 2026-12-28
 
