@@ -1,0 +1,83 @@
+{
+  "admission_order": [
+    "Reject source extent above INT64_MAX before data access.",
+    "Require each source byte before its load; an unavailable required byte returns bounded refusal.",
+    "Return after four groups, with no read beyond a fourth separator."
+  ],
+  "arguments": [
+    "source:readbuf"
+  ],
+  "caller_preconditions": [
+    "The complete admitted extent is resident and stable.",
+    "No concurrent mutation, MMIO or fault recovery is represented."
+  ],
+  "compiler_calls": 0,
+  "default_runtime_adopted": false,
+  "exports": {
+    "native_linux_in_aton_v1": {
+      "effects": 10,
+      "parameters": [
+        6
+      ]
+    }
+  },
+  "full_linux_acceptance": "HOLD",
+  "guest_calls": 0,
+  "machine_stack_measured": false,
+  "maximum_source_length": 9223372036854775807,
+  "native_calls": 0,
+  "original_C_calls": 0,
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification_stage": "source_only",
+  "qualification_variants": [
+    "newline-not-separator",
+    "truncate-group-to-octet",
+    "unsigned-plain-char"
+  ],
+  "register_words": {
+    "native_linux_in_aton_v1": 2
+  },
+  "result_type": "u64",
+  "returns": {
+    "admitted": "Zero-extended 32-bit in_aton value on the fixed little-endian target.",
+    "bounded_refusal": 18446744073709551360
+  },
+  "schema": "heptakernel.native-linux-in-aton-abi.v1",
+  "source": "src/linux_in_aton_v1.hepta",
+  "source_bounds": {
+    "byte_order_helper_iterations": 4,
+    "maximum_call_depth": 2,
+    "maximum_source_loads": "At most source_length + 3; a resident NUL may be inspected again while padding the remaining groups.",
+    "recursive_calls": 0,
+    "shape_refusal_loads": 0,
+    "source_stores": 0,
+    "termination": "Each non-NUL scan advances a checked position; each separator or NUL completes one of four groups."
+  },
+  "source_counts": {
+    "assignment_operations": 61,
+    "blocks": 14,
+    "functions": 2,
+    "instructions": 75,
+    "loads": 1,
+    "stores": 0,
+    "terminators": 14
+  },
+  "source_semantics": {
+    "NUL": "Terminates the current group and supplies zero remaining groups without advancing the cursor.",
+    "accumulator": "Each decimal multiply/add wraps modulo 2^32. Group values are ORed into the shifted word without truncation to an octet.",
+    "byte_arithmetic": "Signed plain-char promotion minus ASCII 48; every nonseparator non-NUL byte participates, including nondigits and high-bit bytes.",
+    "byte_order": "Explicit reversal of the final 32-bit word, equivalent to htonl for the fixed little-endian host contract.",
+    "empty_groups": "Consecutive separators and an initial separator contribute zero.",
+    "fourth_separator": "Ends the fourth group without requiring any further source byte.",
+    "groups": 4,
+    "overflow": "High bits of a group may overlap earlier octets; left shifts and final word are reduced modulo 2^32.",
+    "separators": [
+      "dot byte 46",
+      "newline byte 10"
+    ],
+    "unused_suffix": "Not scanned and need not contain NUL."
+  },
+  "source_sha256": "c08fa35d4b07002e675f96bd85f50c93abef4c159a85096ec9aaf8cab5aec35a",
+  "subject_library_loads": 0,
+  "unchanged_native_stack_budget": 65536
+}
