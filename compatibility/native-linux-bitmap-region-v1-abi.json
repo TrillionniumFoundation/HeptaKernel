@@ -1,0 +1,80 @@
+{
+  "admission_order": [
+    "Captured length <=4096",
+    "Normalize both low32 scalars",
+    "Order in 0..31",
+    "bits/pos <=32768",
+    "Accessed end <=32768",
+    "Complete words through accessed end"
+  ],
+  "all_refusals_precede_any_store": true,
+  "allocate_busy": "Return -EBUSY without changing any byte",
+  "allocate_release_accessed_end": "pos + (1 << order)",
+  "allocate_success": "Set the specified free region and return 0; pos need not be power-of-two aligned",
+  "atomic_or_concurrent_use_qualified": false,
+  "complete_copied_functions": {
+    "native_linux_bitmap_clear64_v1": {
+      "bytes": 5400,
+      "parent": "src/linux_bitmap_range_v1.hepta",
+      "sha256": "dce8ff07fb85ac53f21fda80e5656bd674cc59e4d0e4043f5ad02b4b21243089"
+    },
+    "native_linux_bitmap_set64_v1": {
+      "bytes": 5264,
+      "parent": "src/linux_bitmap_range_v1.hepta",
+      "sha256": "5b825b55ebe7e73d5bfced982412c827be2c2cc975120c04f67ecb061f909f40"
+    }
+  },
+  "default_runtime_integrated": false,
+  "error_u64": {
+    "EBUSY": 18446744073709551600,
+    "EINVAL": 18446744073709551594,
+    "ENOMEM": 18446744073709551604
+  },
+  "exclusive_access_required": true,
+  "exports": {
+    "native_linux_bitmap_allocate_region64_v1": {
+      "effects": 14,
+      "parameters": [
+        7,
+        1,
+        1
+      ]
+    },
+    "native_linux_bitmap_find_free_region64_v1": {
+      "effects": 14,
+      "parameters": [
+        7,
+        1,
+        1
+      ]
+    },
+    "native_linux_bitmap_release_region64_v1": {
+      "effects": 14,
+      "parameters": [
+        7,
+        1,
+        1
+      ]
+    }
+  },
+  "find_accessed_end": "floor(bits / (1 << order)) * (1 << order)",
+  "find_empty_prefix": "Return -ENOMEM before any bitmap access when bits < (1 << order)",
+  "find_success": "Set and return the first free complete power-of-two region aligned to its length",
+  "full_linux_acceptance": "HOLD",
+  "hia_byte_alignment": 1,
+  "linux_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "linux_source_lock": "compatibility/native-linux-bitmap-region-v1-linux-source-lock.json",
+  "mutable_capture_max": 4096,
+  "native_access_order_equivalence_claimed": false,
+  "normalized_argument_max": 32768,
+  "normalized_order_max": 31,
+  "normalized_order_min": 0,
+  "one_mutable_root": true,
+  "original_c_word_alignment": 8,
+  "profile": "LE64 unsigned long; low32 unsigned bits/pos and signed int order",
+  "release_success": "Clear the specified region, preserving every other bit; C returns void, HIA returns 0",
+  "required_extent": "8 * ceil(accessed_end / 64)",
+  "scalar_normalization": "Both u64 carriers independently narrow to low32; admitted order 0..31 gives a nonzero unsigned-int region length",
+  "schema": "heptakernel.native-linux-bitmap-region.v1",
+  "source": "src/linux_bitmap_region_v1.hepta"
+}
