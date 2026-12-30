@@ -6,6 +6,7 @@ qualification and saved-observation replay through the same recipes.
 | Component | Complete qualification | Saved replay |
 | --- | --- | --- |
 | [Reciprocal scale](native-linux-reciprocal-scale-v2.md) | `qualify-linux-reciprocal-scale-v2` | `replay-linux-reciprocal-scale-v2` |
+| [Integer square roots](native-linux-int-sqrt-v2.md) | `qualify-linux-int-sqrt-v2` | `replay-linux-int-sqrt-v2` |
 
 ## Complete qualification
 
@@ -34,6 +35,15 @@ u64 result. Eight compiled incorrect variants make 8,105 calls per side in
 total. The deliberately incorrect shift31 result retains all 8,589,934,588
 units of its u64 value; the original C result remains separately typed.
 
+The integer-square-root campaign preserves both original HIA exports and
+all 15,362 existing labeled inputs. Each HIA call receives one raw u64.
+The 32-bit selected domain uses an actual unsigned-int32 C argument and
+LP64 unsigned-long64 return; the full 64-bit domain uses the original
+u64 argument and u32 return. Eight compiled incorrect modules make
+15,370 calls per side in total, including a complete wrong HIA return
+of 4,294,967,296. Both exports in every module pass the unchanged stack
+policy, with a maximum requirement of 7,792 / 65,536 bytes.
+
 ## Saved observations
 
 Point replay at the original native report and a fresh replay directory:
@@ -53,6 +63,11 @@ complete native campaign and independent archive review are retained in the
 [component evidence](../validation/native-linux-reciprocal-scale-v2-20261230/README.md).
 The [Make entry evidence](../validation/native-linux-reciprocal-scale-entry-v2-20261230/README.md)
 retains all four root/fragment command routes and an actual root-Make saved replay.
+
+The [integer-square-root component evidence](../validation/native-linux-int-sqrt-v2-20261230/README.md)
+retains its complete original-C qualification and independent readers.
+Its [Make entry evidence](../validation/native-linux-int-sqrt-entry-v2-20261230/README.md) records the
+four root/fragment routes and an actual audited root-Make saved replay.
 
 These scalar entries qualify the named component. The production default,
 guest integration and whole-Linux acceptance retain their separate gates.
