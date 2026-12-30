@@ -13,8 +13,11 @@ Bare `make` selects the versioned [production entry](production-kernel-entry-v1.
 Give it a fresh destination outside the checkout:
 
 ```sh
-make PYTHON=python3 HIA_PRODUCTION_OUTPUT=/absolute/heptakernel-production
+LC_ALL=C LANG=C make PYTHON=/usr/bin/python3 HIA_PRODUCTION_OUTPUT=/absolute/heptakernel-production
 ```
+
+Use the system Python with Linux sealed-memfd support. The C locale preserves
+the original GNU-tool diagnostic format used by the admission checks.
 
 The entry restores thirteen admitted compiler profiles, builds the original
 101-object runtime, qualifies and independently replays anonymous

@@ -14,9 +14,38 @@ remain unfinished.
 
 ## HIA rewrite progress and remaining blockers
 
-The [current implementation and evidence record](docs/hia-rewrite-progress-20261228-b6de.md) lists exact commits, runtime graph identities, completed native and guest campaigns, and the remaining whole-Linux acceptance boundaries. The [machine-readable summary](validation/hia-rewrite-progress-20261228-b6de.json) keeps component qualification and default-runtime adoption separate.
+The [retained implementation and evidence record](docs/hia-rewrite-progress-20261228-b6de.md) lists exact commits, runtime graph identities, completed native and guest campaigns, and the remaining whole-Linux acceptance boundaries. The [machine-readable summary](validation/hia-rewrite-progress-20261228-b6de.json) keeps component qualification and default-runtime adoption separate.
 
-## Current execution frontier — 2026-12-28
+## Current execution frontier — 2026-12-30
+
+The default build still selects the 102-object [production entry](docs/production-kernel-entry-v1.md).
+An explicit [runtime104 entry](docs/production-kernel-entry-v2.md) now drives the
+original cold-paging and memory-publication builders. Its dedicated workflow
+retains the complete 24-case runtime104 production matrix. The
+[cold-memory pipeline](docs/hia-cold-memory-runtime-pipeline-v1.md) independently
+executes both complete runtime103 and runtime104 matrices and their saved
+aggregations. Default adoption requires successful guest evidence and exact
+image continuity through a fresh entry report.
+
+Completed component batches retain their complete original build and execution
+evidence, saved semantic replay, and archive byte/mode readback:
+
+| Component | Actual retained validation | Evidence |
+| --- | --- | --- |
+| [Typed descriptor status flags](docs/native-ext2-typed-status-flags-v1.md) | Nine HIA objects; 661 owner calls, including 162 calls across three retained flows; 140 separately recorded raw Linux comparisons. All 13 exports pass the existing stack limit, maximum 65,152 / 65,536 bytes. Shared resident OFDs carry `O_APPEND`; immutable ext2 status changes retain their declared refusal. | [Complete batch](validation/native-ext2-typed-status-flags-v1-20261230/README.md) |
+| [Six UCS-2 exports](docs/native-linux-ucs2-v1-native-qualification.md) | 5,402 HIA calls, 5,108 original C calls, 237 HIA readonly-alias calls and 34 protected calls. Six compiled incorrect modules are detected; all export stack proofs pass, maximum 21,280 bytes. | [Complete batch](validation/native-linux-ucs2-v1-20261230/README.md) |
+| [Bounded glob matching](docs/native-linux-glob-v1-native-qualification.md) | 2,280 HIA and bounded C-wrapper calls; 2,135 actual original glob entries and 145 bounded refusals. Includes 61 protected calls, 16 retained calls and three compiled incorrect variants; maximum stack 25,168 bytes. | [Complete batch](validation/native-linux-glob-v1-20261230/README.md) |
+| [Generic scalar bcmp](docs/native-linux-bcmp-v1.md) | 66,881 HIA calls and 66,264 original C calls, covering all 65,536 unsigned byte pairs, 467 HIA readonly-alias calls, ten retained calls and 111 protected calls. Four compiled incorrect variants are detected; maximum stack 10,192 bytes. | [Complete batch](validation/native-linux-bcmp-v1-20261230/README.md) |
+
+The call totals include the explicitly labeled incorrect-variant calls. Saved
+replay adds no target calls, library loads, HIA compilation or guests; its
+permitted original static decoders are recorded separately. These batches
+qualify their stated component contracts. Default-runtime integration and the
+whole-Linux acceptance ledger retain their separate requirements. Hosted CI
+results are established by the corresponding completed run, not by workflow
+publication.
+
+## Retained execution frontier — 2026-12-28
 
 The [bitmap word-fill integration](docs/native-linux-bitmap-bulk-word-fill-v1.md) connects all four bounded 32/64-bit zero/fill entries to the actual native HIA word-fill provider in a two-object graph. All 3,006 original cases run at eight alignments: 24,048 candidate calls and 24,048 frozen-owner calls, with 9,616 pinned Linux C comparisons. Both HIA graphs pass 522 protected/shape calls; four compiled incorrect graphs and 27 saved-replay tests pass. The complete linked call graph requires at most 13,936 / 65,536 stack bytes.
 
