@@ -48,6 +48,7 @@ evidence, saved semantic replay, and archive byte/mode readback:
 | [Dynamic bitmap AND, OR, XOR and ANDNOT](docs/native-linux-bitmap-binary-dynamic-v2.md) | 13,046 HIA calls and 5,516 original C calls, including 2,757 actual bool returns and 2,759 void returns. Eight actual 1 MiB operations per side, full u32 counts and u64 source offsets pass; AND/ANDNOT clear final-word padding while OR/XOR retain it. Readonly exact and partial aliases and fourteen retained calls preserve their recorded state. Eight compiled incorrect variants are detected; all 36 export stack proofs pass, maximum 14,032 bytes. | [Complete batch](validation/native-linux-bitmap-binary-dynamic-v2-20261230/README.md) |
 | [Dynamic bitmap relations](docs/native-linux-bitmap-relations-dynamic-v1.md) | 7,711 HIA calls and 4,297 original C bool calls, including 2,297 true and 2,000 false returns. Equal, intersects, subset and OR-equal use one readonly pool with full u32 counts and full u64 offsets. Eight actual 1 MiB operations per side and fourteen retained calls pass. Exact readonly aliases occur 287 HIA / 247 C times and partial aliases 180 / 26 times. Eight compiled incorrect variants are detected; all 36 export stack proofs pass, maximum 12,928 bytes. | [Complete batch](validation/native-linux-bitmap-relations-dynamic-v1-20261230/README.md) |
 | [Dynamic bitmap complement](docs/native-linux-bitmap-complement-dynamic-v2.md) | 7,367 HIA calls and 6,174 original void C calls preserve full-word inversion, including the final padding bits. Distinct buffers and one-owner in-place calls use full u32 counts and complete extent admission. Four actual 1 MiB operations per side and fourteen retained calls pass. All 41 protected C calls place every active required end at its guard boundary. Eight compiled incorrect variants are detected; all 18 export stack proofs pass, maximum 8,752 bytes. | [Complete batch](validation/native-linux-bitmap-complement-dynamic-v2-20261230/README.md) |
+| [Original-C reciprocal scale](docs/native-linux-reciprocal-scale-v2.md) | 8,105 HIA calls and 8,105 actual unsigned-int32 C calls preserve the existing 527-byte HIA implementation and all 8,097 labeled raw-u64 pairs. Eight compiled incorrect variants are detected, including the full 8,589,934,588 wrong shift31 result. All nine export stack proofs pass, maximum 6,736 bytes; forty saved-observation controls and eighteen audited static decodes pass. | [Complete batch](validation/native-linux-reciprocal-scale-v2-20261230/README.md) |
 
 The call totals include the explicitly labeled incorrect-variant calls. Saved
 replay adds no target calls, library loads, HIA compilation or guests; its
@@ -75,6 +76,11 @@ The [dynamic relations entry check](validation/native-linux-bitmap-relations-dyn
 retains the complete root-Make replay of all four readonly relation operations.
 The [dynamic complement entry check](validation/native-linux-bitmap-complement-dynamic-entry-v2-20261230/README.md)
 retains the complete root-Make replay of distinct-buffer and in-place complement.
+
+The [original-C scalar Make entries](docs/native-linux-scalar-make-v2.md) expose
+the complete reciprocal-scale campaign and its audited saved replay. Their
+[entry evidence](validation/native-linux-reciprocal-scale-entry-v2-20261230/README.md)
+retains root and fragment routes with paths containing spaces.
 
 ## Retained execution frontier — 2026-12-28
 
