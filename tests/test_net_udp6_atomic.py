@@ -43,9 +43,10 @@ def fragment(frame, *, identification=0, reserved=0, flags=0):
     return bytes(header) + extension + frame[54:]
 
 
-def packet(rng, index, length, *, padding=0, identification=None, reserved=0, flags=0):
-    assert 0 <= length <= MAX_PAYLOAD and 0 <= padding <= MAX_PAYLOAD - length
-    plain = udp6.packet(rng, index, length, padding=padding)
+def packet(rng, index, length, *, padding=0, trailing=0, identification=None, reserved=0, flags=0):
+    assert 0 <= length <= MAX_PAYLOAD and 0 <= trailing <= MAX_PAYLOAD - length
+    assert 0 <= padding <= MAX_PAYLOAD - length - trailing
+    plain = udp6.packet(rng, index, length, padding=padding, trailing=trailing)
     return fragment(plain, identification=index if identification is None else identification,
                     reserved=reserved, flags=flags)
 
@@ -98,6 +99,20 @@ def campaign(fn):
     # Put targeted witnesses first: every compiled control has a small witness.
     trial(baseline)
     trial(packet(rng, 2, 17, reserved=255, flags=6))
+    for length in (0, 1, 2, 3, 63, 511, MAX_PAYLOAD - 1):
+        for trailing in (1, 2, 7, 16, 257):
+            if length + trailing > MAX_PAYLOAD:
+                continue
+            frame = packet(rng, 93000 + length, length, trailing=trailing,
+                           reserved=255, flags=6)
+            size = 62 + length
+            trial(frame, size)
+            trial(frame, size - 1)
+            changed = bytearray(frame)
+            changed[70+length:] = b"\x3c" * trailing
+            trial(bytes(changed), size)
+            trial(frame[:-1], size)
+            trial(corrupt(frame, "wrong-pseudo-length"), size)
     for kind in BAD_KINDS:
         witness = (fragment(udp6.zero_checksum_packet(rng, 3)) if kind == "zero-checksum"
                    else baseline)
@@ -220,8 +235,10 @@ def traffic(rng, composed):
     delivered = tuple(k for k in BAD_KINDS if k != "target-mac")
     for i in range(PAIRS):
         length = lengths[i % len(lengths)]
+        trailing = min(MAX_PAYLOAD - length, i % 7)
         valid = packet(rng, i + 1, length, identification=i & 1, reserved=i * 3,
-                       flags=(i % 4) * 2, padding=min(i % 7, MAX_PAYLOAD - length))
+                       flags=(i % 4) * 2, trailing=trailing,
+                       padding=min(i % 5, MAX_PAYLOAD - length - trailing))
         kind = delivered[i % len(delivered)]
         if kind == "zero-checksum":
             valid = fragment(udp6.zero_checksum_packet(rng, i + 1), identification=i & 1)
@@ -283,12 +300,12 @@ def linux_fragment_probe():
         receiver.bind(("::1", 0))
         receiver.settimeout(0.25)
         port = receiver.getsockname()[1]
-        def send(data, ident, flags=0, reserved=0):
+        def send(data, ident, flags=0, reserved=0, trailing=b""):
             body = bytearray(struct.pack("!HHHH", 38001, port, 8 + len(data), 0) + data)
             value = checksum(address * 2 + struct.pack("!I3xB", len(body), 17) + body) or 65535
             struct.pack_into("!H", body, 6, value)
-            ip = struct.pack("!IHBB", 0x60000000, len(body) + 8, 44, 64) + address * 2
-            wire = ip + struct.pack("!BBHI", 17, reserved, flags, ident) + body
+            ip = struct.pack("!IHBB", 0x60000000, len(body) + 8 + len(trailing), 44, 64) + address * 2
+            wire = ip + struct.pack("!BBHI", 17, reserved, flags, ident) + body + trailing
             raw.sendto(wire, ("::1", 0))
             try:
                 observed = receiver.recv(4096)
@@ -300,6 +317,7 @@ def linux_fragment_probe():
         ident = int.from_bytes(os.urandom(4), "big")
         for i, length in enumerate((0, 1, 8, 16, 63)):
             send(bytes(range(length)), (ident + i) & 0xffffffff, (i % 4) * 2, 255)
+            send(bytes(range(length)), (ident + i + 5) & 0xffffffff, (i % 4) * 2, 255, b"\xa5" * 17)
         data = b"same-id-atomic-independent"
         for flags in (1, 8):
             send(data, ident, flags)
@@ -346,7 +364,8 @@ def main():
         for name, source in sources.items():
             fn, identity = udp6.load_subject(core, out / name, source)
             row = {"native": identity, "atomic_cases": campaign(fn),
-                   "protected_page_calls": protected_pages(fn)}
+                   "protected_page_calls": protected_pages(fn),
+                   "protected_trailing_calls": legacy.protected_trailing_bytes(fn, fragment)}
             row["legacy_cases"] = legacy.campaign(fn) if name == "udp6" else endpoint.campaign(fn)
             report["native_cases"][name] = row
         controls = mutations(sources["endpoint"])

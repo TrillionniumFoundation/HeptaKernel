@@ -22,16 +22,17 @@ def recalc(frame):
     struct.pack_into("!H", frame, 60, value)
 
 
-def packet(rng, index, length, *, padding=0):
-    assert 0 <= length <= MAX_PAYLOAD and 0 <= padding <= MAX_PAYLOAD - length
+def packet(rng, index, length, *, padding=0, trailing=0):
+    assert 0 <= length <= MAX_PAYLOAD and 0 <= trailing <= MAX_PAYLOAD - length
+    assert 0 <= padding <= MAX_PAYLOAD - length - trailing
     peer = b"\x02" + rng.randbytes(5)
     source = ipaddress.IPv6Address("fd00::").packed[:8] + (index + 3).to_bytes(8, "big")
     data = bytearray(rng.randbytes(length))
     if length >= 4: data[:4] = struct.pack("!I", index)
     udp = struct.pack("!HHHH", rng.randrange(1, 65536), 7, 8 + length, 0) + data
-    header = struct.pack("!IHBB", 0x60000000 | rng.randrange(1 << 28), len(udp), 17,
+    header = struct.pack("!IHBB", 0x60000000 | rng.randrange(1 << 28), len(udp) + trailing, 17,
                          rng.randrange(1, 256)) + source + IP
-    result = bytearray(MAC + peer + b"\x86\xdd" + header + udp + rng.randbytes(padding))
+    result = bytearray(MAC + peer + b"\x86\xdd" + header + udp + b"\xa5" * trailing + rng.randbytes(padding))
     recalc(result)
     return bytes(result)
 
@@ -60,16 +61,17 @@ def oracle(frame, capacity, unused=b""):
     carried = payload_length - (transport - 54)
     sport, dport, length, check = struct.unpack_from("!HHHH", frame, transport)
     end = 54 + payload_length
-    reply_end = 54 + carried
-    if carried < 8 or length != carried or end > len(frame) or reply_end > capacity:
+    transport_end = transport + length
+    reply_end = 54 + length
+    if carried < 8 or length < 8 or length > carried or end > len(frame) or reply_end > capacity:
         return BAD, None
     if not sport or dport != 7 or check == 0:
         return BAD, None
     pseudo = src + dst + struct.pack("!I3xB", length, 17)
-    if checksum(pseudo + frame[transport:end]):
+    if checksum(pseudo + frame[transport:transport_end]):
         return BAD, None
     header = struct.pack("!IHBB", version_flow, length, 17, 64) + IP + src
-    udp = bytearray(struct.pack("!HHHH", 7, sport, length, 0) + frame[transport + 8:end])
+    udp = bytearray(struct.pack("!HHHH", 7, sport, length, 0) + frame[transport + 8:transport_end])
     value = checksum(IP + src + struct.pack("!I3xB", length, 17) + bytes(udp)) or 65535
     struct.pack_into("!H", udp, 6, value)
     return reply_end, src_mac + MAC + b"\x86\xdd" + header + bytes(udp)
@@ -152,7 +154,11 @@ def mutations():
         "ignore-owned-ip": (b"compare.eq(d_d,d_want)", b"compare.eq(d_d,d_d)"),
         "ignore-checksum": (b"compare.eq(k_sum,k_mask)", b"compare.eq(k_sum,k_sum)"),
         "allow-zero-checksum": (b"compare.ne(l_ck,l_zero)", b"compare.eq(l_ck,l_ck)"),
-        "ignore-udp-length": (b"compare.eq(l_size,l_ulen)", b"compare.eq(l_size,l_size)"),
+        "ignore-udp-length": (b"compare.le(l_ulen,l_size)", b"compare.eq(l_size,l_size)"),
+        "require-equal-udp-length": (b"compare.le(l_ulen,l_size)", b"compare.eq(l_ulen,l_size)"),
+        "ignore-udp-minimum": (b"compare.le(l_min,l_ulen)", b"compare.eq(l_min,l_min)"),
+        "use-ip-checksum-length": (b"checksum(l_f,l_o,l_end,l_ulen,l_extra)", b"checksum(l_f,l_o,l_end,l_size,l_extra)"),
+        "include-ip-trailing-bytes": (b"int.add.wrap(l_header,l_ulen)", b"int.add.wrap(l_header,l_size)"),
         "omit-port-swap": (b"select(v_port1,v_plus2,v_d)", b"select(v_port1,v_i,v_d)"),
         "omit-ip-swap": (b"select(v_ip1,v_plus16,v_b)", b"select(v_ip1,v_i,v_b)"),
         "zero-transmitted-checksum": (b"select(f_iszero,f_mask,f_ck)", b"select(f_iszero,f_ck,f_ck)"),

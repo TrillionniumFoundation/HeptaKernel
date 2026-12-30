@@ -16,19 +16,24 @@ header followed by UDP, a positive Hop Limit, and a complete UDP datagram.
 Ethernet frames contain 62 through 1514 bytes. Direct UDP payloads can contain
 zero through 1452 bytes at the 1500-byte IP MTU; atomic-fragment payloads can
 contain zero through 1444 bytes. See [atomic fragment handling](net-udp6-atomic-native.md).
-Any trailing Ethernet padding is ignored and excluded from the reply.
+Trailing IPv6 payload bytes after the UDP datagram and trailing Ethernet
+padding are ignored and excluded from the reply.
 
 The destination MAC and IPv6 address must match the owned endpoint. The source
 MAC must be nonzero unicast; the IPv6 source must be unicast, nonzero, different
 from the owned address and different from loopback. Source port zero and
-destinations other than port 7 are refused. The UDP length must equal the IPv6
-payload length after subtracting the optional eight-byte Fragment header.
+destinations other than port 7 are refused. The UDP length must be at least
+eight and no greater than the IPv6 payload length after subtracting the
+optional eight-byte Fragment header.
 All declared input bytes must fit the captured frame, and the complete reply
 must fit the output capacity. Non-atomic fragments, other extension chains and
 jumbograms remain outside this endpoint profile.
 
 IPv6 UDP checksum zero is refused. The complete pseudo-header and UDP body,
 including an odd final data byte when present, are checked before any write.
+The pseudo-header length, checksum extent and reply length all use the UDP
+length. The [length trimming repair](ipv6-udp-length-trimming-v1.md) records
+the Linux source comparison and current shorter-datagram regressions.
 This follows [RFC 8200 section 8.1](https://www.rfc-editor.org/rfc/rfc8200.html#section-8.1).
 On acceptance, HIA exchanges both address pairs and the UDP ports, sets the
 reply Hop Limit to 64, retains the traffic-class/flow-label word and exact UDP
@@ -63,7 +68,7 @@ addresses, zero/incorrect checksums, inconsistent lengths, invalid protocols,
 and truncated frames. Protected pages exercise both ends of read-only input
 and exact output buffers, including rejection with inaccessible output.
 
-Seven compiled HIA defects independently test owned-address validation,
+The initial campaign's seven compiled HIA defects independently tested owned-address validation,
 checksum validation, mandatory nonzero checksum, the UDP length relation,
 address exchange, port exchange, and the transmitted-zero conversion. The
 length-relation input deliberately retains a checksum valid for the IPv6-carried

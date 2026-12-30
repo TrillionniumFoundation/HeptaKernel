@@ -24,9 +24,11 @@ an independently valid atomic packet is unaffected by an earlier rejected
 fragment with the same source, destination and Identification; duplicate
 atomic packets are processed separately.
 
-The UDP length must equal the IPv6 payload length minus eight. Checksum
+The UDP length must be at least eight and no greater than the IPv6 payload
+length minus eight. Checksum
 validation includes the IPv6 address pair, UDP upper-layer length and protocol
-17, then the UDP header and payload. It excludes the Fragment header. This
+17, then the exact UDP header and payload. It excludes the Fragment header
+and any IPv6 payload bytes after the UDP datagram. This
 follows [RFC 8200 section 8.1](https://www.rfc-editor.org/rfc/rfc8200.html#section-8.1).
 Both a zero UDP checksum and a mismatching checksum are refused. Header
 parsing, source checks, complete capture, checksum and output capacity all
@@ -37,6 +39,8 @@ traffic/flow word, sets Hop Limit 64 and Next Header 17, and recomputes the UDP
 checksum, including the required zero-to-`0xffff` conversion. Its IPv6 payload
 length excludes the removed Fragment header. The output may therefore be
 eight bytes smaller than the input even when no Ethernet padding is present.
+Any trimmed IPv6 suffix is also absent from the reply; its declared payload
+length is the UDP wire length.
 
 The endpoint rejects M=1, nonzero offsets, another Fragment header, other
 extension chains and other upper-layer protocols after the Fragment header.
@@ -65,7 +69,7 @@ input and inaccessible output guard pages test both ends of the buffers.
 Ten compiled source mutations independently break fragment admission,
 checksum geometry, header removal or composed dispatch; each must be detected.
 
-The actual host run currently passes 5414 accepted and 1602 refused atomic
+The original 2026-12-07 host run passed 5414 accepted and 1602 refused atomic
 cases for each of the standalone and composed entries, plus 82 guard calls
 per entry. It repeats the original direct-UDP6 and six-protocol host campaigns.
 The host kernel refused creation of an IPv6 raw socket with `EPERM`; this is
@@ -85,3 +89,7 @@ wire/serial observations are preserved in
 `validation/native-udp6-atomic-20261207/`. The existing initial UDP6 checkpoint
 remains historical evidence for its previous source; this directory binds the
 new source to the repeated native regressions and atomic-fragment device runs.
+
+The later [UDP length trimming repair](ipv6-udp-length-trimming-v1.md) updates
+both the standalone and composed source, including the atomic-fragment path.
+That repair keeps the original execution evidence attributed to its source.

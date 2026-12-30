@@ -10,12 +10,13 @@ import mmap
 import os
 from pathlib import Path
 import random
+import struct
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from net_udp6_support import (ROOT, SOURCE, BAD, CORE_SHA, MAC, IP, QUEUE, QUEUE_NAMES,
     BOOT, LINKER, MAX_PAYLOAD, sha, run, section, compile_subject, bind_text, validate_compiler,
-    packet, oracle, zero_checksum_packet, corrupt, BAD_KINDS, load_subject, mutations)
+    packet, oracle, zero_checksum_packet, corrupt, BAD_KINDS, load_subject, mutations, checksum)
 from test_net_ipv6_qemu import run_peer
 
 PAIRS = 48
@@ -42,6 +43,36 @@ def campaign(fn):
     def trial(frame, capacity=2048, unused=b""):
         counts["accepted" if check(fn, frame, capacity, unused) else "refused"] += 1
     rng = random.Random(0x6D20261207)
+    # Test length bounds independently from checksum refusal before the full corpus.
+    short = bytearray(packet(rng, 90000, 0))
+    struct.pack_into("!4H", short, 54, 0, 7, 7, 257)
+    pseudo = bytes(short[22:54]) + struct.pack("!I3xB", 7, 17)
+    sport = checksum(pseudo + short[54:61])
+    assert sport != 0
+    struct.pack_into("!H", short, 54, sport)
+    assert checksum(pseudo + short[54:61]) == 0
+    trial(bytes(short))
+    longer = bytearray(packet(rng, 90001, 17))
+    struct.pack_into("!H", longer, 18, 24)
+    trial(bytes(longer))
+    for length in (0, 1, 2, 3, 63, 511, MAX_PAYLOAD - 1):
+        for trailing in (1, 2, 7, 16, 257):
+            if length + trailing > MAX_PAYLOAD:
+                continue
+            frame = packet(rng, 91000 + length, length, trailing=trailing)
+            size = 62 + length
+            trial(frame, size)
+            trial(frame, size - 1)
+            changed = bytearray(frame)
+            changed[size:] = b"\x3c" * trailing
+            trial(bytes(changed), size)
+            trial(frame[:-1], size)
+            damaged = bytearray(frame)
+            damaged[60:62] = bytes(2)
+            pseudo = bytes(damaged[22:54]) + struct.pack("!I3xB", 8+length+trailing, 17)
+            struct.pack_into("!H", damaged, 60, checksum(pseudo+damaged[54:]) or 65535)
+            assert oracle(bytes(damaged), size)[0] == BAD
+            trial(bytes(damaged), size)
     for length in range(MAX_PAYLOAD + 1):
         frame = packet(rng, length, length)
         trial(frame, len(frame))
@@ -60,6 +91,47 @@ def campaign(fn):
     trial(edge, len(edge))
     trial(corrupt(edge, "zero-checksum"), len(edge))
     return counts
+
+
+def protected_trailing_bytes(fn, wrap=lambda frame: frame):
+    """Check exact UDP copying with an unreadable declared IPv6 suffix."""
+    pid = os.fork()
+    if pid == 0:
+        try:
+            page = mmap.PAGESIZE
+            libc = C.CDLL(None, use_errno=True)
+            libc.mprotect.argtypes = (C.c_void_p, C.c_size_t, C.c_int)
+            mappings = []
+            def region():
+                area = mmap.mmap(-1, 3 * page, prot=3)
+                address = C.addressof(C.c_char.from_buffer(area))
+                mappings.append(area)
+                assert libc.mprotect(address, page, 0) == 0
+                assert libc.mprotect(address + 2 * page, page, 0) == 0
+                return address + page, address + 2 * page
+            rng = random.Random(0x6D5031)
+            for length in (0, 1, 2, 3, 63, 511):
+                frame = wrap(packet(rng, 92000 + length, length, trailing=257))
+                used = len(frame) - 257
+                size, wanted = oracle(frame, 1514)
+                assert size == 62 + length
+                begin, end = region()
+                dest, dend = region()
+                src, target = end - used, dend - size
+                C.memmove(src, frame[:used], used)
+                C.memset(dest, 0xa5, page)
+                assert libc.mprotect(begin, page, 1) == 0
+                assert fn(src, len(frame), target, size, dend, 0) == size
+                assert C.string_at(src, used) == frame[:used]
+                assert C.string_at(dest, page) == b"\xa5" * (page - size) + wanted
+            os._exit(0)
+        except BaseException:
+            import traceback
+            traceback.print_exc()
+            os._exit(1)
+    _, status = os.waitpid(pid, 0)
+    assert os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0, ("protected-trailing", status)
+    return 6
 
 
 def protected_pages(fn):
@@ -114,8 +186,10 @@ def traffic(rng):
     delivered = tuple(k for k in BAD_KINDS if k != "target-mac")
     for i in range(PAIRS):
         length = lengths[i % len(lengths)]
+        trailing = min(MAX_PAYLOAD - length, i % 7)
         valid = (zero_checksum_packet(rng, i + 1) if i % 11 == 0 else
-                 packet(rng, i + 1, length, padding=min(MAX_PAYLOAD - length, i % 7)))
+                 packet(rng, i + 1, length, trailing=trailing,
+                        padding=min(MAX_PAYLOAD - length - trailing, i % 5)))
         kind = delivered[i % len(delivered)]
         request = zero_checksum_packet(rng, i + 100) if kind == "zero-checksum" else packet(rng, i + 100, max(length, 17))
         plan.extend(((kind, corrupt(request, kind)), ("valid", valid)))
@@ -159,6 +233,7 @@ def main():
         fn, report["native"] = load_subject(core, out / "native")
         report["host_cases"] = campaign(fn)
         report["protected_page_calls"] = protected_pages(fn)
+        report["protected_trailing_calls"] = protected_trailing_bytes(fn)
         sources = {"native": SOURCE.read_bytes(), **mutations()}
         report["mutants"] = {}
         for name, source in sources.items():

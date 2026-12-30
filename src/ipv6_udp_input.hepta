@@ -36,16 +36,19 @@ block size_check(s_pkt:readbuf,s_n:usize)
 block udp_length6(l_pkt:readbuf,l_size:u64)
   l_at:usize = const() {"value":44}
   l_wire:u64 = call(l_pkt,l_at) {"function":"network_u16"}
-  l_equal:bool = compare.eq(l_wire,l_size)
+  l_min:u64 = const() {"value":8}
+  l_enough:bool = compare.le(l_min,l_wire)
+  l_fits:bool = compare.le(l_wire,l_size)
+  l_bounds:bool = bool.and(l_enough,l_fits)
   l_ck_at:usize = const() {"value":46}
   l_ck:u64 = call(l_pkt,l_ck_at) {"function":"network_u16"}
   l_zero:u64 = const() {"value":0}
   l_present:bool = compare.ne(l_ck,l_zero)
-  l_valid:bool = bool.and(l_equal,l_present)
+  l_valid:bool = bool.and(l_bounds,l_present)
   l_proto:u64 = const() {"value":17}
-  l_sum:u64 = int.add.wrap(l_size,l_proto)
+  l_sum:u64 = int.add.wrap(l_wire,l_proto)
   l_first:u64 = const() {"value":8}
-  branch l_valid address_walk(l_pkt,l_size,l_first,l_sum) refuse()
+  branch l_valid address_walk(l_pkt,l_wire,l_first,l_sum) refuse()
 block address_walk(a_pkt:readbuf,a_size:u64,a_ix:u64,a_sum:u64)
   a_limit:u64 = const() {"value":40}
   a_more:bool = compare.lt(a_ix,a_limit)
