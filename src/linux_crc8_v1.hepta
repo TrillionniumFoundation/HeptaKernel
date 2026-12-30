@@ -1,0 +1,162 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_crc8_populate_msb_v1,native_linux_crc8_populate_lsb_v1,native_linux_crc8_v1)
+fn native_linux_crc8_populate_msb_v1(table:mutbuf,raw_polynomial:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(table:mutbuf,raw_polynomial:u64)
+  start_length:usize = buffer.len(table)
+  start_available:u64 = int.cast(start_length) {"mode":"wrap"}
+  start_required:u64 = const() {"value":256}
+  start_fits:bool = compare.ge(start_available,start_required)
+  branch start_fits initialize(table,raw_polynomial) invalid()
+block initialize(initialize_table:mutbuf,initialize_raw_polynomial:u64)
+  initialize_mask:u64 = const() {"value":255}
+  initialize_polynomial:u64 = bit.and(initialize_raw_polynomial,initialize_mask)
+  initialize_at_zero:usize = const() {"value":0}
+  initialize_zero_byte:u8 = const() {"value":0}
+  _ = buffer.store(initialize_table,initialize_at_zero,initialize_zero_byte)
+  initialize_first:usize = const() {"value":1}
+  initialize_initial_t:u64 = const() {"value":128}
+  jump outer(initialize_table,initialize_polynomial,initialize_first,initialize_initial_t)
+block outer(outer_table:mutbuf,outer_polynomial:u64,outer_i:usize,outer_t:u64)
+  outer_edge:u64 = const() {"value":128}
+  outer_zero:u64 = const() {"value":0}
+  outer_one:u64 = const() {"value":1}
+  outer_mask:u64 = const() {"value":255}
+  outer_bit:u64 = bit.and(outer_t,outer_edge)
+  outer_has_bit:bool = compare.ne(outer_bit,outer_zero)
+  outer_feedback:u64 = select(outer_has_bit,outer_polynomial,outer_zero)
+  outer_shifted:u64 = int.shl.checked(outer_t,outer_one)
+  outer_mixed:u64 = bit.xor(outer_shifted,outer_feedback)
+  outer_next_t:u64 = bit.and(outer_mixed,outer_mask)
+  outer_first_j:usize = const() {"value":0}
+  outer_step:usize = const() {"value":1}
+  jump inner(outer_table,outer_polynomial,outer_i,outer_next_t,outer_first_j,outer_i,outer_step)
+block inner(inner_table:mutbuf,inner_polynomial:u64,inner_i:usize,inner_t:u64,inner_j:usize,inner_limit:usize,inner_step:usize)
+  inner_old:u8 = buffer.load(inner_table,inner_j)
+  inner_old_wide:u64 = int.cast(inner_old) {"mode":"wrap"}
+  inner_mixed:u64 = bit.xor(inner_old_wide,inner_t)
+  inner_value:u8 = int.cast(inner_mixed) {"mode":"wrap"}
+  inner_destination:usize = int.add.wrap(inner_i,inner_j)
+  _ = buffer.store(inner_table,inner_destination,inner_value)
+  inner_next_j:usize = int.add.wrap(inner_j,inner_step)
+  inner_more:bool = compare.lt(inner_next_j,inner_limit)
+  branch inner_more inner(inner_table,inner_polynomial,inner_i,inner_t,inner_next_j,inner_limit,inner_step) advance(inner_table,inner_polynomial,inner_i,inner_t)
+block advance(advance_table:mutbuf,advance_polynomial:u64,advance_i:usize,advance_t:u64)
+  advance_two:usize = const() {"value":2}
+  advance_limit:usize = const() {"value":256}
+  advance_next_i:usize = int.mul.wrap(advance_i,advance_two)
+  advance_more:bool = compare.lt(advance_next_i,advance_limit)
+  branch advance_more outer(advance_table,advance_polynomial,advance_next_i,advance_t) success()
+block success()
+  success_status:u64 = const() {"value":0}
+  ret(success_status)
+block invalid()
+  invalid_status:u64 = const() {"value":18446744073709551594}
+  ret(invalid_status)
+end
+fn native_linux_crc8_populate_lsb_v1(table:mutbuf,raw_polynomial:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(table:mutbuf,raw_polynomial:u64)
+  start_length:usize = buffer.len(table)
+  start_available:u64 = int.cast(start_length) {"mode":"wrap"}
+  start_required:u64 = const() {"value":256}
+  start_fits:bool = compare.ge(start_available,start_required)
+  branch start_fits initialize(table,raw_polynomial) invalid()
+block initialize(initialize_table:mutbuf,initialize_raw_polynomial:u64)
+  initialize_mask:u64 = const() {"value":255}
+  initialize_polynomial:u64 = bit.and(initialize_raw_polynomial,initialize_mask)
+  initialize_at_zero:usize = const() {"value":0}
+  initialize_zero_byte:u8 = const() {"value":0}
+  _ = buffer.store(initialize_table,initialize_at_zero,initialize_zero_byte)
+  initialize_first:usize = const() {"value":128}
+  initialize_initial_t:u64 = const() {"value":1}
+  jump outer(initialize_table,initialize_polynomial,initialize_first,initialize_initial_t)
+block outer(outer_table:mutbuf,outer_polynomial:u64,outer_i:usize,outer_t:u64)
+  outer_edge:u64 = const() {"value":1}
+  outer_zero:u64 = const() {"value":0}
+  outer_one:u64 = const() {"value":1}
+  outer_mask:u64 = const() {"value":255}
+  outer_bit:u64 = bit.and(outer_t,outer_edge)
+  outer_has_bit:bool = compare.ne(outer_bit,outer_zero)
+  outer_feedback:u64 = select(outer_has_bit,outer_polynomial,outer_zero)
+  outer_shifted:u64 = int.shr.checked(outer_t,outer_one)
+  outer_mixed:u64 = bit.xor(outer_shifted,outer_feedback)
+  outer_next_t:u64 = bit.and(outer_mixed,outer_mask)
+  outer_first_j:usize = const() {"value":0}
+  outer_two:usize = const() {"value":2}
+  outer_limit:usize = const() {"value":256}
+  outer_step:usize = int.mul.wrap(outer_i,outer_two)
+  jump inner(outer_table,outer_polynomial,outer_i,outer_next_t,outer_first_j,outer_limit,outer_step)
+block inner(inner_table:mutbuf,inner_polynomial:u64,inner_i:usize,inner_t:u64,inner_j:usize,inner_limit:usize,inner_step:usize)
+  inner_old:u8 = buffer.load(inner_table,inner_j)
+  inner_old_wide:u64 = int.cast(inner_old) {"mode":"wrap"}
+  inner_mixed:u64 = bit.xor(inner_old_wide,inner_t)
+  inner_value:u8 = int.cast(inner_mixed) {"mode":"wrap"}
+  inner_destination:usize = int.add.wrap(inner_i,inner_j)
+  _ = buffer.store(inner_table,inner_destination,inner_value)
+  inner_next_j:usize = int.add.wrap(inner_j,inner_step)
+  inner_more:bool = compare.lt(inner_next_j,inner_limit)
+  branch inner_more inner(inner_table,inner_polynomial,inner_i,inner_t,inner_next_j,inner_limit,inner_step) advance(inner_table,inner_polynomial,inner_i,inner_t)
+block advance(advance_table:mutbuf,advance_polynomial:u64,advance_i:usize,advance_t:u64)
+  advance_one:usize = const() {"value":1}
+  advance_zero:usize = const() {"value":0}
+  advance_next_i:usize = int.shr.checked(advance_i,advance_one)
+  advance_more:bool = compare.ne(advance_next_i,advance_zero)
+  branch advance_more outer(advance_table,advance_polynomial,advance_next_i,advance_t) success()
+block success()
+  success_status:u64 = const() {"value":0}
+  ret(success_status)
+block invalid()
+  invalid_status:u64 = const() {"value":18446744073709551594}
+  ret(invalid_status)
+end
+fn native_linux_crc8_v1(pool:readbuf,table_offset:u64,data_offset:u64,nbytes:u64,raw_crc:u64) -> (u64) effects(read,trap) entry(start)
+block start(pool:readbuf,table_offset:u64,data_offset:u64,nbytes:u64,raw_crc:u64)
+  start_mask:u64 = const() {"value":255}
+  start_zero:u64 = const() {"value":0}
+  start_crc:u64 = bit.and(raw_crc,start_mask)
+  start_empty:bool = compare.eq(nbytes,start_zero)
+  branch start_empty result(start_crc) extent_size(pool,table_offset,data_offset,nbytes,start_crc)
+block extent_size(extent_size_pool:readbuf,extent_size_table_offset:u64,extent_size_data_offset:u64,extent_size_nbytes:u64,extent_size_crc:u64)
+  extent_size_length:usize = buffer.len(extent_size_pool)
+  extent_size_available:u64 = int.cast(extent_size_length) {"mode":"wrap"}
+  extent_size_required:u64 = const() {"value":256}
+  extent_size_fits:bool = compare.ge(extent_size_available,extent_size_required)
+  branch extent_size_fits extent_table(extent_size_pool,extent_size_table_offset,extent_size_data_offset,extent_size_nbytes,extent_size_crc,extent_size_available) invalid()
+block extent_table(extent_table_pool:readbuf,extent_table_table_offset:u64,extent_table_data_offset:u64,extent_table_nbytes:u64,extent_table_crc:u64,extent_table_available:u64)
+  extent_table_required:u64 = const() {"value":256}
+  extent_table_last_start:u64 = int.sub.wrap(extent_table_available,extent_table_required)
+  extent_table_fits:bool = compare.le(extent_table_table_offset,extent_table_last_start)
+  branch extent_table_fits extent_data(extent_table_pool,extent_table_table_offset,extent_table_data_offset,extent_table_nbytes,extent_table_crc,extent_table_available) invalid()
+block extent_data(extent_data_pool:readbuf,extent_data_table_offset:u64,extent_data_data_offset:u64,extent_data_nbytes:u64,extent_data_crc:u64,extent_data_available:u64)
+  extent_data_fits:bool = compare.le(extent_data_data_offset,extent_data_available)
+  branch extent_data_fits extent_count(extent_data_pool,extent_data_table_offset,extent_data_data_offset,extent_data_nbytes,extent_data_crc,extent_data_available) invalid()
+block extent_count(extent_count_pool:readbuf,extent_count_table_offset:u64,extent_count_data_offset:u64,extent_count_nbytes:u64,extent_count_crc:u64,extent_count_available:u64)
+  extent_count_remaining:u64 = int.sub.wrap(extent_count_available,extent_count_data_offset)
+  extent_count_fits:bool = compare.le(extent_count_nbytes,extent_count_remaining)
+  branch extent_count_fits initialize(extent_count_pool,extent_count_table_offset,extent_count_data_offset,extent_count_nbytes,extent_count_crc) invalid()
+block initialize(initialize_pool:readbuf,initialize_table_offset:u64,initialize_data_offset:u64,initialize_nbytes:u64,initialize_crc:u64)
+  initialize_table_at:usize = int.cast(initialize_table_offset) {"mode":"wrap"}
+  initialize_data_at:usize = int.cast(initialize_data_offset) {"mode":"wrap"}
+  jump read(initialize_pool,initialize_table_at,initialize_data_at,initialize_nbytes,initialize_crc)
+block read(read_pool:readbuf,read_table_at:usize,read_data_at:usize,read_remaining:u64,read_crc:u64)
+  read_byte:u8 = buffer.load(read_pool,read_data_at)
+  read_wide:u64 = int.cast(read_byte) {"mode":"wrap"}
+  read_mixed:u64 = bit.xor(read_crc,read_wide)
+  read_mask:u64 = const() {"value":255}
+  read_selected:u64 = bit.and(read_mixed,read_mask)
+  read_index:usize = int.cast(read_selected) {"mode":"wrap"}
+  read_lookup:usize = int.add.wrap(read_table_at,read_index)
+  read_next_byte:u8 = buffer.load(read_pool,read_lookup)
+  read_next_crc:u64 = int.cast(read_next_byte) {"mode":"wrap"}
+  read_step:usize = const() {"value":1}
+  read_one:u64 = const() {"value":1}
+  read_zero:u64 = const() {"value":0}
+  read_next_data:usize = int.add.wrap(read_data_at,read_step)
+  read_left:u64 = int.sub.wrap(read_remaining,read_one)
+  read_more:bool = compare.ne(read_left,read_zero)
+  branch read_more read(read_pool,read_table_at,read_next_data,read_left,read_next_crc) result(read_next_crc)
+block result(result_crc:u64)
+  ret(result_crc)
+block invalid()
+  invalid_status:u64 = const() {"value":18446744073709551594}
+  ret(invalid_status)
+end

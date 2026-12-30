@@ -1,0 +1,90 @@
+{
+  "HIA_calls": 0,
+  "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "compiler_calls": 0,
+  "complete_original_C_build_dependency_closure": false,
+  "definitions": [
+    {
+      "byte_offset": 1282,
+      "bytes": 30,
+      "first_line": 33,
+      "kind": "macro",
+      "name": "CRC8_TABLE_SIZE",
+      "parent_path": "tests/linux_reference/crc8_v1_locked/include/linux/crc8.h",
+      "sha256": "2707bd750079d179884815ac3279f3eba1cac983521978b1ceee86606d9348a6",
+      "text": "#define CRC8_TABLE_SIZE\t\t\t256\n",
+      "upstream_path": "include/linux/crc8.h"
+    },
+    {
+      "byte_offset": 1115,
+      "bytes": 285,
+      "first_line": 30,
+      "kind": "definition",
+      "name": "crc8_populate_msb",
+      "parent_path": "tests/linux_reference/crc8_v1_locked/lib/crc/crc8.c",
+      "sha256": "7f1e362c4707ddd3793eb3f377a1ae74bf1f69984826b7f496a816cd701622ee",
+      "text": "void crc8_populate_msb(u8 table[CRC8_TABLE_SIZE], u8 polynomial)\n{\n\tint i, j;\n\tconst u8 msbit = 0x80;\n\tu8 t = msbit;\n\n\ttable[0] = 0;\n\n\tfor (i = 1; i < CRC8_TABLE_SIZE; i *= 2) {\n\t\tt = (t << 1) ^ (t & msbit ? polynomial : 0);\n\t\tfor (j = 0; j < i; j++)\n\t\t\ttable[i+j] = table[j] ^ t;\n\t}\n}",
+      "upstream_path": "lib/crc/crc8.c"
+    },
+    {
+      "byte_offset": 1619,
+      "bytes": 276,
+      "first_line": 52,
+      "kind": "definition",
+      "name": "crc8_populate_lsb",
+      "parent_path": "tests/linux_reference/crc8_v1_locked/lib/crc/crc8.c",
+      "sha256": "0d7c586465a38abe50ac44201991aaae3aab26675999d9faf5369c42db584826",
+      "text": "void crc8_populate_lsb(u8 table[CRC8_TABLE_SIZE], u8 polynomial)\n{\n\tint i, j;\n\tu8 t = 1;\n\n\ttable[0] = 0;\n\n\tfor (i = (CRC8_TABLE_SIZE >> 1); i; i >>= 1) {\n\t\tt = (t >> 1) ^ (t & 1 ? polynomial : 0);\n\t\tfor (j = 0; j < CRC8_TABLE_SIZE; j += 2*i)\n\t\t\ttable[i+j] = table[j] ^ t;\n\t}\n}",
+      "upstream_path": "lib/crc/crc8.c"
+    },
+    {
+      "byte_offset": 2157,
+      "bytes": 193,
+      "first_line": 75,
+      "kind": "definition",
+      "name": "crc8",
+      "parent_path": "tests/linux_reference/crc8_v1_locked/lib/crc/crc8.c",
+      "sha256": "5bd6fd023764de0b63ffb27fb1d76414f8e3cde3f399125faa54043c37a21652",
+      "text": "u8 crc8(const u8 table[CRC8_TABLE_SIZE], const u8 *pdata, size_t nbytes, u8 crc)\n{\n\t/* loop over the buffer data */\n\twhile (nbytes-- > 0)\n\t\tcrc = table[(crc ^ *pdata++) & 0xff];\n\n\treturn crc;\n}",
+      "upstream_path": "lib/crc/crc8.c"
+    }
+  ],
+  "exact_region_bytes": 784,
+  "files": [
+    {
+      "bytes": 2504,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "329c52158c4557f99f2e8a5e3bd6cc648d9b9286",
+      "local_path": "tests/linux_reference/crc8_v1_locked/lib/crc/crc8.c",
+      "mode": 420,
+      "repository": "torvalds/linux",
+      "sha256": "c7b4e1b3996a6ec237431a9ab8f1504e6a140456583043f8add0d01964c3c5b7",
+      "upstream_path": "lib/crc/crc8.c"
+    },
+    {
+      "bytes": 3747,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "674045c59a044f0b9f4eb5bbe35ba49257527bf5",
+      "local_path": "tests/linux_reference/crc8_v1_locked/include/linux/crc8.h",
+      "mode": 420,
+      "repository": "torvalds/linux",
+      "sha256": "6f8af04b45a3cd30e140c307d7e6a5170be8818e7f3bf4438b51ecb4ea131b92",
+      "upstream_path": "include/linux/crc8.h"
+    }
+  ],
+  "original_C_calls": 0,
+  "original_source_modifications": false,
+  "profile": {
+    "size_t_bits": 64,
+    "table_bytes": 256,
+    "unsigned_char_bits": 8
+  },
+  "repository": "torvalds/linux",
+  "schema": "heptakernel.linux-crc8-source-lock.v1",
+  "scope_notes": [
+    "Two complete original files and all three function bodies retained.",
+    "The initial source/model batch has not compiled or executed original C.",
+    "The original C build dependency closure will be completed for native qualification."
+  ],
+  "source_only": true
+}
