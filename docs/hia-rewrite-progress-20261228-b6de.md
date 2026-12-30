@@ -1,19 +1,21 @@
 # Full-HIA rewrite progress: b6dee9659703
 
-Reviewed main: [3692b088c7411d82bc1458a8b058ed7660e66503](https://github.com/TrillionniumFoundation/HeptaKernel/commit/3692b088c7411d82bc1458a8b058ed7660e66503). Baseline: 4b3cdee511cf24e04bd450244f7e51a50b8aa7c0. This run has published 84 implementation and validation batches. Evidence-only publications do not add new native calls. Updates use an expected-parent check followed by independent branch, parent, tree and complete changed-file readback.
+Reviewed main: [c35d9920fbe4c76565c7806172b5b7860e1bb8ce](https://github.com/TrillionniumFoundation/HeptaKernel/commit/c35d9920fbe4c76565c7806172b5b7860e1bb8ce). Baseline: 4b3cdee511cf24e04bd450244f7e51a50b8aa7c0. This run has published 88 implementation and validation batches. Evidence-only publications do not add new native calls. Updates use an expected-parent check followed by independent branch, parent, tree and complete changed-file readback.
 
 Full Linux acceptance remains **HOLD**. The completion flags and scope have not been reduced.
 
-## Current update through batch 84
+## Current update through batch 88
 
 | Component | Current verified state | Remaining work |
 | --- | --- | --- |
 | Bounded string utilities | Complete 47-file source/native evidence published in batch 73. The original campaign made 4,177 HIA calls, including three deliberately incorrect variants; its independent saved replay rejected 494 malformed records. | Kernel callers and default runtime adoption |
 | Bounded strnchrnul / strsep | Batch 77 publishes all 46 files and 5,377,395 bytes. The original campaign made 163 HIA calls, 163 C wrapper calls and 163 getter calls, with 110 observed original top-level C entries. The independent saved replay read 582 bound inputs and rejected 418 malformed records. | Kernel caller qualification and default runtime adoption |
 | Bounded in4_pton | Batch 83 publishes all 55 files and 6,524,575 bytes after complete remote readback. Native qualification and the independent saved replay passed: 1,201 HIA calls, 1,201 wrappers, 1,201 getters, 1,142 original C entries and 431 malformed-record refusals. | Kernel caller qualification and default runtime adoption |
-| Bounded legacy in_aton | Batches 78, 80 and 82 publish the harness, corrected source effects and updated source bindings. The R2 native campaign and independent saved replay passed: 1,200 HIA calls, 1,200 wrappers, 1,200 getters and 1,153 original C entries. | Complete original native evidence publication, then kernel caller qualification |
+| Bounded legacy in_aton | Batch 88 publishes 52 files / 8,723,373 bytes. The original R2 campaign and sole saved replay passed: 1,200 HIA calls, 1,200 wrappers, 1,200 getters and 1,153 original C entries; all complete evidence is now published. | Kernel callers and default runtime adoption |
 | Bounded Base64 encoding and decoding | Batches 79 and 81 publish HIA source, source evaluation, the fixed original-C reference and independent source reviews. All 9,057 interpreted source calls and their 422,549 memory events were checked. | Native harness independent review was platform-stopped; no new compiler/C/native calls and no review PASS |
-| Bounded glob_match | Batch 84 publishes 21 files and 478,651 bytes. All 758 interpreted source calls passed, including 25 exact required-read boundary cases; the author verified four templates and 11 structural refusals. | Fixed original-C reference source preparation and review |
+| Bounded glob_match | Batch 84 publishes HIA source and all 758 interpreted source calls. Batch 85 adds 41 files / 243,671 bytes for the exact original-C reference and source checks. | Native qualification and kernel caller integration |
+| UCS-2 length and UTF-8 helpers | Batch 86 publishes five HIA exports and 20 files / 397,551 bytes. All 3,163 interpreted calls passed; the independent model checked 29 literals and all 65,535 nonzero code-unit widths. | strscpy diagnostics and native/kernel qualification remain |
+| UCS-2 comparison | Batch 87 publishes 18 files / 336,655 bytes. All 1,978 interpreted calls passed, including 16 actual shared-backend cases with independent logical bounds. | Original-C bridge, native qualification and kernel caller integration |
 
 ### IPv4 complete evidence publication
 
@@ -29,7 +31,7 @@ The R2 source campaign passed 1,112 interpreted calls: 1,102 ordinary cases, thr
 
 Actual compilation produced identical subject objects from two compiles. The correct entry requires 12,928 stack bytes under the unchanged 65,536-byte policy. The native campaign passed 1,197 correct calls and three deliberately incorrect calls, including 64 geometry cases, four same-allocation calls and 24 protected cases. It retained 7,200 call events, 2,394 guarded allocations, 88 source inputs and 397 artifacts. The original C reference compiled nine actual dependencies and exposes its observed entry through a volatile marker.
 
-The sole independent public saved replay read 515 bound inputs, rejected 159 malformed records and recomputed four static builds and export paths. Its four decoder processes and paired spawns are static data analysis. It made no new HIA, C, getter, compiler, target-library or target-child calls. Complete native evidence retention is the next publication step.
+The sole independent public saved replay read 515 bound inputs, rejected 159 malformed records and recomputed four static builds and export paths. Its four decoder processes and paired spawns are static data analysis. It made no new HIA, C, getter, compiler, target-library or target-child calls. Batch 88 publishes the complete evidence: 1,099 logical files, 472 unique payloads and 45,038,525 logical bytes. The 2,830,080-byte archive retains all original qualification inputs/artifacts, 51 original process documents, the frozen plan and 25 review additions. An independent data reader checked every one of the 473 USTAR members and all 1,805 recorded identity bindings. Root downloaded all 52 candidate files and independently checked their full byte lengths, SHA256 and Git identities. Direct original-byte comparisons covered 49 files on the host and the three large files in the transfer owners' controllers. Packaging added zero qualification calls; original failures, the explicit auxiliary stream gap and R4 UNKNOWN remain preserved.
 
 ### Base64 source and original-C reference
 
@@ -43,6 +45,16 @@ Batch 84 adds the HIA `glob_match` adapter with two bounded read-only views. Its
 
 Actual source evaluation completed 723 ordinary calls, 25 required-read boundary calls, three invalid-shape calls, four reused-buffer calls and three deliberately incorrect implementations: 758 total calls. It recorded 24,497 virtual loads, no stores and two caller updates. The fixed fixtures contain 64 original KUnit rows; those rows were interpreted through the HIA source harness, not executed as kernel KUnit tests. The independent source review and root full-file review passed. Source interpretation added no compiler, original-C, native, target-library or guest calls. All 21 publication files were read back completely before the branch update, and the final commit, parent and tree were independently checked.
 
+Batch 85 additionally publishes the fixed original-C reference preparation: 39 new source files, the source-check report and root review, totaling 41 publication files and 243,671 bytes. The source-only preflight checks 53 inputs, 29 prospective compiler dependencies and 34 lexical include edges. All 12 retained regions were compared with their full original parents. No compiler or original-C call was performed by that source preparation.
+
+### UCS-2 five-export source qualification
+
+Batch 86 publishes the fixed HIA implementations of ucs2_strnlen, ucs2_strlen, ucs2_strsize, ucs2_utf8size and ucs2_as_utf8. Actual author checks rejected 28 malformed-source changes, including 20 independent typed-parser refusals. The source campaign completed 3,152 ordinary calls, three exact wrong-template witnesses and eight calls on the same Python allocations, with two caller updates. Its 6,328 events and 1,138 lossless full-offset load traces retain complete roots and ordered byte changes. These source observations add no compiler, original-C, native, library or guest calls.
+
+The implementation retains the original byte-size/count distinctions, separate surrogate code units, whole-code-unit output and conditional NUL behavior. It explicitly preserves the original 32-bit conversion cursor; the huge-domain wrap example remains an unexecuted algebraic witness. All 20 candidate files were read back completely and matched before the expected-parent main update; the branch, parent and tree were independently confirmed afterwards.
+
+The original 14-file preparation and its controller-loss gaps remain historical. Root reread all files after the controller reset, and original report UTF-8 preserves full integer lexemes. The preparation author's literal rereview is identified as such, separate from root's full implementation review and actual source campaign.
+
 ### Storage recovery and unchanged acceptance scope
 
 A new receipt write returned ENOSPC, and several new job launches could not be confirmed. Those original requests and failures are retained as UNKNOWN where no authoritative terminal result exists. The original root inventory launch was fenced against future execution before a new diagnostic attempt. The later read-only inventory completed successfully and observed 91,972,132,864 available bytes.
@@ -50,6 +62,14 @@ A new receipt write returned ENOSPC, and several new job launches could not be c
 Only one 75,790-byte redundant Git-download cache file was removed in this workstream after its bytes were matched to the already published commit. Original source files, native observations, logs and archives were preserved. The later available capacity is an observation, not a claim that this cleanup freed that amount.
 
 Source interpretation, synthetic preparation, native execution and data retention retain separate counts. Earlier preparation paragraphs below keep their historical observations. Default-runtime, coverage and whole-Linux acceptance fields remain unchanged. The four earlier execution stops remain in force, and the Base64 native-review stop is recorded as the fifth blocked workstream.
+
+### UCS-2 readonly comparison
+
+Batch 87 publishes the fixed Linux ucs2_strncmp HIA source with exact -1/0/+1 returns, unsigned16 ordering and full-u64 count. The root review corrected an unnecessary readonly-disjointness restriction in the unexecuted R1 preparation. R2 keeps the HIA bytes unchanged and admits identical or overlapping readonly views. Its actual 1,978 source calls comprise 1,951 ordinary, three incorrect witnesses, eight same-allocation calls and 16 shared-backend calls; three caller updates are recorded separately. Every alias case uses one actual bytearray with independent per-view bounds and complete deduplicated before/after storage. The author rejected 28 malformed sources, including 20 typed refusals. Complete actual reports were published as original UTF-8. Compiler, native, original-C and guest counts are zero; default adoption remains false.
+
+### UCS-2 copy and warning contract
+
+The fixed ucs2_strscpy guard is count==0 or WARN_ON_ONCE(count>INT_MAX/sizeof(*dst)); in the selected LP64/int32/u16 representation, the last nonwarning positive count is 1,073,741,823. Zero count short-circuits the warning expression. Normal truncation preserves copied units and overwrites the final unit with NUL before returning -E2BIG. The oversized branch needs the selected kernel warning path, shared once-state lifetime, reset/concurrency, suppression and possible panic behavior. The read-only study retains 17 original Linux files and two profile files in its local source corpus, verifies four fixed driver calls, and creates no implementation or replacement warning system. The contract and pins are published under research/ucs2-strscpy-contract-20261228; fixed-callsite discovery is not claimed exhaustive.
 
 ## Current coverage
 
@@ -423,8 +443,13 @@ These are static-control results. Native owner calls, guest executions and defau
 | Command-line parse_option_str/next_arg | Complete source/native evidence published; 5,448 correct calls, three incorrect witnesses, both 380-control saved replays and all 74 complete publication readbacks pass | Kernel callers and default-runtime adoption remain open |
 | Bounded string utilities | Complete 47-file source/native evidence published in batch 73; 4,174 correct native calls, three incorrect witnesses, actual stack/dependency qualification, independent 494-control saved replay and complete remote readback pass | Kernel callers and default-runtime adoption remain open |
 | Bounded string-token search and cursor | Complete 46-file source/native evidence published in batch 77; actual 163-call campaign, sole independent 418-control replay, full archive and remote byte comparison pass | Kernel caller qualification and default runtime adoption |
-| Bounded IPv4 in4_pton | Source/C/harness published in batches 71, 72 and 75; actual 1,201-call native campaign and independent 431-control public replay pass | Final complete native evidence publication and kernel caller qualification |
-| Legacy IPv4 in_aton | Source/C fixture published in batches 74 and 76; 1,112 interpreted calls and independent trace review pass; native harness synthetic preparation passes | Complete native harness review, actual qualification and caller adoption |
+| Bounded IPv4 in4_pton | Complete 55-file source/native evidence published in batch 83; all 1,201 actual HIA calls, the independent 431-control public replay, full archive and complete remote readback are retained | Kernel caller qualification and default runtime adoption |
+| Legacy IPv4 in_aton | Complete corrected R2 source/native/replay evidence published in batch 88; all 52 candidate files fully read and byte-compared | Kernel callers and default runtime adoption |
+| Base64 encoding and decoding | HIA and original-C source published in batches 79 and 81; all 9,057 source calls and exact byte traces checked | Native-harness review was platform-stopped, remains incomplete and is not retried |
+| Bounded glob_match | HIA/source qualification and original-C reference preparation published in batches 84 and 85; 758 source calls passed | Native qualification, kernel callers and default runtime adoption |
+| UCS-2 length and UTF-8 helpers | Five HIA exports and all 3,163 source calls published in batch 86; 28 malformed sources rejected | strscpy warning semantics, native qualification and kernel integration |
+| UCS-2 comparison | Complete 1,978-call source qualification and 16 shared-backend cases published in batch 87 | Original-C bridge, native qualification and kernel integration |
+| UCS-2 strscpy | Fixed-source copy/diagnostic contract reviewed; no implementation or qualification | Exact bounded write-prefix policy, real configuration-specific warning state and caller integration |
 
 The capture adapter checks the current return before READY, binds the whole raw frame and captured window, and compares full 64-bit generation against an expected value independently obtained from the same actual owners snapshot at offset 272. Both high-32-bit generation mismatches are refused. A three-call same-allocation sequence records success, current-number refusal preserving an old READY packet, and recovery; the failed call cannot consume old READY.
 
@@ -535,7 +560,6 @@ Saved replay adds zero new native calls/guest boots. C transport success is not 
 | 65 | [66f0b7fc](https://github.com/TrillionniumFoundation/HeptaKernel/commit/66f0b7fcca2ecada6a00c9b4f8a12e1296c064d3) | Publish four string utility native and saved replay harnesses |
 | 66 | [98776faa](https://github.com/TrillionniumFoundation/HeptaKernel/commit/98776faa1fb29dcd3c721ca5412d4dde4eacd57b) | Separate sysfs view origins and qualify all four string utilities natively |
 | 67 | [c00d745a](https://github.com/TrillionniumFoundation/HeptaKernel/commit/c00d745a68155e8c52664f46c68f7bee31a76f3b) | Publish complete native command-line helper qualification and lossless retained archive |
-
 | 68 | [724cabd0](https://github.com/TrillionniumFoundation/HeptaKernel/commit/724cabd0fac82ddce130a59295d044612ff9389b) | Implement HIA strnchrnul and strsep with owned cursor state |
 | 69 | [51b04f24](https://github.com/TrillionniumFoundation/HeptaKernel/commit/51b04f24d8da90edb90ed55ae539ca96f93d503c) | Add fixed original-C string-token comparison |
 | 70 | [d79f8098](https://github.com/TrillionniumFoundation/HeptaKernel/commit/d79f80981b952ae78d32ad193e9abad26780ee59) | Add native string-token harness and saved-record reader |
@@ -553,6 +577,10 @@ Saved replay adds zero new native calls/guest boots. C transport success is not 
 | 82 | [04670543](https://github.com/TrillionniumFoundation/HeptaKernel/commit/04670543f1cf2ab7b5317030ea6f7d5e587c75d8) | Bind in_aton native harness and C metadata to the checked-shift source revision |
 | 83 | [e1fd2230](https://github.com/TrillionniumFoundation/HeptaKernel/commit/e1fd2230b2991158440abf503f570e5500ec84fd) | Publish complete native IPv4 parsing qualification and retained original observations |
 | 84 | [3692b088](https://github.com/TrillionniumFoundation/HeptaKernel/commit/3692b088c7411d82bc1458a8b058ed7660e66503) | Add bounded Linux glob_match HIA source and 758-case source qualification |
+| 85 | [ed7d1a9f](https://github.com/TrillionniumFoundation/HeptaKernel/commit/ed7d1a9f51fe63c6e2d94b644ffe74bee24b7c19) | Publish fixed original-C glob_match reference sources and source review |
+| 86 | [f356f306](https://github.com/TrillionniumFoundation/HeptaKernel/commit/f356f30633903ed7f98bbd7e66474065be6e7513) | Implement five fixed Linux UCS-2 helpers in HIA with source qualification |
+| 87 | [152f187d](https://github.com/TrillionniumFoundation/HeptaKernel/commit/152f187d2ad45dca87ad1327ae0f2d735d63d7f8) | Implement UCS-2 comparison with readonly sharing and 1,978-call source qualification |
+| 88 | [c35d9920](https://github.com/TrillionniumFoundation/HeptaKernel/commit/c35d9920fbe4c76565c7806172b5b7860e1bb8ce) | Publish complete in_aton R2 evidence, original process history and independent full-archive review |
 
 The [machine-readable record](../validation/hia-rewrite-progress-20261228-b6de.json) binds the source inventory, batch commits and scope of each result. Later completed batches require a new update. Evidence publication commits preserve their original call counts and add no new native execution.
 
