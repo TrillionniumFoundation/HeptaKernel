@@ -1,5 +1,22 @@
 # Bounded HIA Linux string utilities v1
 
+## Completed independent replay and retained evidence
+
+The following completion record is added only in the separate evidence stage. The historical source-stage record below was frozen for commit 98776faa1fb29dcd3c721ca5412d4dde4eacd57b before the independent saved replay finished; its original file remains preserved unchanged.
+
+The sole independent public saved replay finished successfully: job 1a2c3fac974-49c7-1ad22, exit 0, complete stdout 1,646 bytes and empty stderr. Its original report has 307,500 bytes and SHA-256 9e0792c6d2a5b585a5ce8ff1562c7a6164024db39be012cc0ec123993cd42608. It bound all 898 complete read inputs, recomputed four builds and 16 export paths, rejected 494 malformed records, and observed four blocked execution probes. Four actual static decoder subprocesses and four paired posix-spawn records are explicit. New target, C wrapper, getter, compiler, target-library load and protected-target-child counts were all zero. No additional producer replay was run.
+
+The retained native report is the original 456,838-byte file, SHA-256 78428669837bcc8faa54396c099ea65f6d8456054cc6da131501abd4f35c4a90. Its 84 input identities and 784 artifacts remain unchanged. There were 4,174 correct HIA calls and three incorrect-variant calls; HIA, C wrapper and getter counts were each 4,177. The original C entry counter was 3,906. The 25,062 attempt/return events are separate from six caller updates. The getter upper word is fixed zero and is not a WARN counter.
+
+The standalone tools/retain_linux_string_util_v1_evidence.py binds completed observations and original bytes. It preserves R1's failed first subject compilation, six actual diagnostic compiler calls, the exact eight-file R2 revision, and the original completed R2 phases. It imports no project module and repeats no interpreter, oracle, proof, decoder, compiler or target. A preflight freezes an exact input/identity plan; packaging requires the reviewed plan SHA-256.
+
+Original files keep their absolute paths as logical labels. Full equal payloads are stored once without changing any observation or integer lexeme. Process observations use lossless gzip with mtime zero from the first public package. The original XZ stream is divided into consecutive parts of at most 5 MiB, each with full length, SHA-256 and Git identity. The archive reader reads every member without extraction or execution. The final validation README and summary record actual packaging results when produced; this prose does not predeclare those checks successful.
+
+Default production adoption remains false and full Linux kernel acceptance remains HOLD. Ordinary host qualification does not establish kernel integration or guest execution.
+
+## Historical source-stage qualification record
+
+
 This component implements skip_spaces, strim, sysfs_streq and strreplace in
 [src/linux_string_util_v1.hepta](../src/linux_string_util_v1.hepta), tied to complete
 Linux originals at commit 7595a62d45ee1a2297eafa5f2ef5d0a45142d84d.
