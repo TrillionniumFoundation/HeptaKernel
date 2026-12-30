@@ -1,0 +1,331 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_bitmap_equal64_dynamic_v1,native_linux_bitmap_intersects64_dynamic_v1,native_linux_bitmap_subset64_dynamic_v1,native_linux_bitmap_or_equal64_dynamic_v1)
+fn native_linux_bitmap_equal64_dynamic_v1(pair:readbuf,raw_nbits:u64,raw_right_offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(pair:readbuf,raw_nbits:u64,raw_right_offset:u64)
+  start_u32_mask:u64 = const() {"value":4294967295}
+  start_zero:u64 = const() {"value":0}
+  start_nbits:u64 = bit.and(raw_nbits,start_u32_mask)
+  start_empty:bool = compare.eq(start_nbits,start_zero)
+  branch start_empty complete() extent(pair,start_nbits,raw_right_offset,start_zero)
+block extent(extent_pair:readbuf,extent_nbits:u64,extent_offset:u64,extent_third_offset:u64)
+  extent_padding:u64 = const() {"value":63}
+  extent_six:u64 = const() {"value":6}
+  extent_three:u64 = const() {"value":3}
+  extent_padded:u64 = int.add.wrap(extent_nbits,extent_padding)
+  extent_words:u64 = int.shr.checked(extent_padded,extent_six)
+  extent_required:u64 = int.shl.checked(extent_words,extent_three)
+  extent_length:usize = buffer.len(extent_pair)
+  extent_size:u64 = int.cast(extent_length) {"mode":"wrap"}
+  extent_left_complete:bool = compare.le(extent_required,extent_size)
+  branch extent_left_complete right_offset_gate(extent_pair,extent_nbits,extent_offset,extent_third_offset,extent_required,extent_size) invalid()
+block right_offset_gate(right_offset_gate_pair:readbuf,right_offset_gate_nbits:u64,right_offset_gate_offset:u64,right_offset_gate_third_offset:u64,right_offset_gate_required:u64,right_offset_gate_size:u64)
+  right_offset_gate_inside:bool = compare.le(right_offset_gate_offset,right_offset_gate_size)
+  branch right_offset_gate_inside right_extent_gate(right_offset_gate_pair,right_offset_gate_nbits,right_offset_gate_offset,right_offset_gate_third_offset,right_offset_gate_required,right_offset_gate_size) invalid()
+block right_extent_gate(right_extent_gate_pair:readbuf,right_extent_gate_nbits:u64,right_extent_gate_offset:u64,right_extent_gate_third_offset:u64,right_extent_gate_required:u64,right_extent_gate_size:u64)
+  right_extent_gate_available:u64 = int.sub.wrap(right_extent_gate_size,right_extent_gate_offset)
+  right_extent_gate_full:bool = compare.le(right_extent_gate_required,right_extent_gate_available)
+  branch right_extent_gate_full prepare(right_extent_gate_pair,right_extent_gate_nbits,right_extent_gate_offset,right_extent_gate_third_offset,right_extent_gate_required,right_extent_gate_size) invalid()
+block prepare(prepare_pair:readbuf,prepare_nbits:u64,prepare_offset:u64,prepare_third_offset:u64,prepare_required:u64,prepare_size:u64)
+  prepare_zero:usize = const() {"value":0}
+  prepare_one:usize = const() {"value":1}
+  prepare_three:u64 = const() {"value":3}
+  prepare_seven:u64 = const() {"value":7}
+  prepare_unit:u64 = const() {"value":1}
+  prepare_whole:u64 = int.shr.checked(prepare_nbits,prepare_three)
+  prepare_remainder:u64 = bit.and(prepare_nbits,prepare_seven)
+  prepare_upper:u64 = int.shl.checked(prepare_unit,prepare_remainder)
+  prepare_mask:u64 = int.sub.wrap(prepare_upper,prepare_unit)
+  prepare_stop:usize = int.cast(prepare_whole) {"mode":"wrap"}
+  prepare_right:usize = int.cast(prepare_offset) {"mode":"wrap"}
+  prepare_third:usize = int.cast(prepare_third_offset) {"mode":"wrap"}
+  jump full_check(prepare_pair,prepare_zero,prepare_stop,prepare_right,prepare_third,prepare_mask,prepare_one)
+block full_check(full_check_pair:readbuf,full_check_at:usize,full_check_stop:usize,full_check_right:usize,full_check_third:usize,full_check_mask:u64,full_check_one:usize)
+  full_check_more:bool = compare.lt(full_check_at,full_check_stop)
+  branch full_check_more full_byte(full_check_pair,full_check_at,full_check_stop,full_check_right,full_check_third,full_check_mask,full_check_one) partial_check(full_check_pair,full_check_at,full_check_stop,full_check_right,full_check_third,full_check_mask,full_check_one)
+block full_byte(full_byte_pair:readbuf,full_byte_at:usize,full_byte_stop:usize,full_byte_right:usize,full_byte_third:usize,full_byte_mask:u64,full_byte_one:usize)
+  full_byte_right_at:usize = int.add.wrap(full_byte_right,full_byte_at)
+  full_byte_left_byte:u8 = buffer.load(full_byte_pair,full_byte_at)
+  full_byte_right_byte:u8 = buffer.load(full_byte_pair,full_byte_right_at)
+  full_byte_left:u64 = int.cast(full_byte_left_byte) {"mode":"wrap"}
+  full_byte_right_value:u64 = int.cast(full_byte_right_byte) {"mode":"wrap"}
+  full_byte_observed:u64 = int.sub.wrap(full_byte_left,full_byte_right_value)
+  full_byte_zero:u64 = const() {"value":0}
+  full_byte_witness:bool = compare.ne(full_byte_observed,full_byte_zero)
+  full_byte_next:usize = int.add.wrap(full_byte_at,full_byte_one)
+  branch full_byte_witness witness() full_check(full_byte_pair,full_byte_next,full_byte_stop,full_byte_right,full_byte_third,full_byte_mask,full_byte_one)
+block partial_check(partial_check_pair:readbuf,partial_check_at:usize,partial_check_stop:usize,partial_check_right:usize,partial_check_third:usize,partial_check_mask:u64,partial_check_one:usize)
+  partial_check_zero:u64 = const() {"value":0}
+  partial_check_partial:bool = compare.ne(partial_check_mask,partial_check_zero)
+  branch partial_check_partial partial_byte(partial_check_pair,partial_check_at,partial_check_stop,partial_check_right,partial_check_third,partial_check_mask,partial_check_one) complete()
+block partial_byte(partial_byte_pair:readbuf,partial_byte_at:usize,partial_byte_stop:usize,partial_byte_right:usize,partial_byte_third:usize,partial_byte_mask:u64,partial_byte_one:usize)
+  partial_byte_right_at:usize = int.add.wrap(partial_byte_right,partial_byte_at)
+  partial_byte_left_byte:u8 = buffer.load(partial_byte_pair,partial_byte_at)
+  partial_byte_right_byte:u8 = buffer.load(partial_byte_pair,partial_byte_right_at)
+  partial_byte_left:u64 = int.cast(partial_byte_left_byte) {"mode":"wrap"}
+  partial_byte_right_value:u64 = int.cast(partial_byte_right_byte) {"mode":"wrap"}
+  partial_byte_observed:u64 = int.sub.wrap(partial_byte_left,partial_byte_right_value)
+  partial_byte_masked:u64 = bit.and(partial_byte_observed,partial_byte_mask)
+  partial_byte_zero:u64 = const() {"value":0}
+  partial_byte_witness:bool = compare.ne(partial_byte_masked,partial_byte_zero)
+  branch partial_byte_witness witness() complete()
+block witness()
+  witness_value:u64 = const() {"value":0}
+  ret(witness_value)
+block complete()
+  complete_value:u64 = const() {"value":1}
+  ret(complete_value)
+block invalid()
+  invalid_value:u64 = const() {"value":18446744073709551594}
+  ret(invalid_value)
+end
+fn native_linux_bitmap_intersects64_dynamic_v1(pair:readbuf,raw_nbits:u64,raw_right_offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(pair:readbuf,raw_nbits:u64,raw_right_offset:u64)
+  start_u32_mask:u64 = const() {"value":4294967295}
+  start_zero:u64 = const() {"value":0}
+  start_nbits:u64 = bit.and(raw_nbits,start_u32_mask)
+  start_empty:bool = compare.eq(start_nbits,start_zero)
+  branch start_empty complete() extent(pair,start_nbits,raw_right_offset,start_zero)
+block extent(extent_pair:readbuf,extent_nbits:u64,extent_offset:u64,extent_third_offset:u64)
+  extent_padding:u64 = const() {"value":63}
+  extent_six:u64 = const() {"value":6}
+  extent_three:u64 = const() {"value":3}
+  extent_padded:u64 = int.add.wrap(extent_nbits,extent_padding)
+  extent_words:u64 = int.shr.checked(extent_padded,extent_six)
+  extent_required:u64 = int.shl.checked(extent_words,extent_three)
+  extent_length:usize = buffer.len(extent_pair)
+  extent_size:u64 = int.cast(extent_length) {"mode":"wrap"}
+  extent_left_complete:bool = compare.le(extent_required,extent_size)
+  branch extent_left_complete right_offset_gate(extent_pair,extent_nbits,extent_offset,extent_third_offset,extent_required,extent_size) invalid()
+block right_offset_gate(right_offset_gate_pair:readbuf,right_offset_gate_nbits:u64,right_offset_gate_offset:u64,right_offset_gate_third_offset:u64,right_offset_gate_required:u64,right_offset_gate_size:u64)
+  right_offset_gate_inside:bool = compare.le(right_offset_gate_offset,right_offset_gate_size)
+  branch right_offset_gate_inside right_extent_gate(right_offset_gate_pair,right_offset_gate_nbits,right_offset_gate_offset,right_offset_gate_third_offset,right_offset_gate_required,right_offset_gate_size) invalid()
+block right_extent_gate(right_extent_gate_pair:readbuf,right_extent_gate_nbits:u64,right_extent_gate_offset:u64,right_extent_gate_third_offset:u64,right_extent_gate_required:u64,right_extent_gate_size:u64)
+  right_extent_gate_available:u64 = int.sub.wrap(right_extent_gate_size,right_extent_gate_offset)
+  right_extent_gate_full:bool = compare.le(right_extent_gate_required,right_extent_gate_available)
+  branch right_extent_gate_full prepare(right_extent_gate_pair,right_extent_gate_nbits,right_extent_gate_offset,right_extent_gate_third_offset,right_extent_gate_required,right_extent_gate_size) invalid()
+block prepare(prepare_pair:readbuf,prepare_nbits:u64,prepare_offset:u64,prepare_third_offset:u64,prepare_required:u64,prepare_size:u64)
+  prepare_zero:usize = const() {"value":0}
+  prepare_one:usize = const() {"value":1}
+  prepare_three:u64 = const() {"value":3}
+  prepare_seven:u64 = const() {"value":7}
+  prepare_unit:u64 = const() {"value":1}
+  prepare_whole:u64 = int.shr.checked(prepare_nbits,prepare_three)
+  prepare_remainder:u64 = bit.and(prepare_nbits,prepare_seven)
+  prepare_upper:u64 = int.shl.checked(prepare_unit,prepare_remainder)
+  prepare_mask:u64 = int.sub.wrap(prepare_upper,prepare_unit)
+  prepare_stop:usize = int.cast(prepare_whole) {"mode":"wrap"}
+  prepare_right:usize = int.cast(prepare_offset) {"mode":"wrap"}
+  prepare_third:usize = int.cast(prepare_third_offset) {"mode":"wrap"}
+  jump full_check(prepare_pair,prepare_zero,prepare_stop,prepare_right,prepare_third,prepare_mask,prepare_one)
+block full_check(full_check_pair:readbuf,full_check_at:usize,full_check_stop:usize,full_check_right:usize,full_check_third:usize,full_check_mask:u64,full_check_one:usize)
+  full_check_more:bool = compare.lt(full_check_at,full_check_stop)
+  branch full_check_more full_byte(full_check_pair,full_check_at,full_check_stop,full_check_right,full_check_third,full_check_mask,full_check_one) partial_check(full_check_pair,full_check_at,full_check_stop,full_check_right,full_check_third,full_check_mask,full_check_one)
+block full_byte(full_byte_pair:readbuf,full_byte_at:usize,full_byte_stop:usize,full_byte_right:usize,full_byte_third:usize,full_byte_mask:u64,full_byte_one:usize)
+  full_byte_right_at:usize = int.add.wrap(full_byte_right,full_byte_at)
+  full_byte_left_byte:u8 = buffer.load(full_byte_pair,full_byte_at)
+  full_byte_right_byte:u8 = buffer.load(full_byte_pair,full_byte_right_at)
+  full_byte_left:u64 = int.cast(full_byte_left_byte) {"mode":"wrap"}
+  full_byte_right_value:u64 = int.cast(full_byte_right_byte) {"mode":"wrap"}
+  full_byte_observed:u64 = bit.and(full_byte_left,full_byte_right_value)
+  full_byte_zero:u64 = const() {"value":0}
+  full_byte_witness:bool = compare.ne(full_byte_observed,full_byte_zero)
+  full_byte_next:usize = int.add.wrap(full_byte_at,full_byte_one)
+  branch full_byte_witness witness() full_check(full_byte_pair,full_byte_next,full_byte_stop,full_byte_right,full_byte_third,full_byte_mask,full_byte_one)
+block partial_check(partial_check_pair:readbuf,partial_check_at:usize,partial_check_stop:usize,partial_check_right:usize,partial_check_third:usize,partial_check_mask:u64,partial_check_one:usize)
+  partial_check_zero:u64 = const() {"value":0}
+  partial_check_partial:bool = compare.ne(partial_check_mask,partial_check_zero)
+  branch partial_check_partial partial_byte(partial_check_pair,partial_check_at,partial_check_stop,partial_check_right,partial_check_third,partial_check_mask,partial_check_one) complete()
+block partial_byte(partial_byte_pair:readbuf,partial_byte_at:usize,partial_byte_stop:usize,partial_byte_right:usize,partial_byte_third:usize,partial_byte_mask:u64,partial_byte_one:usize)
+  partial_byte_right_at:usize = int.add.wrap(partial_byte_right,partial_byte_at)
+  partial_byte_left_byte:u8 = buffer.load(partial_byte_pair,partial_byte_at)
+  partial_byte_right_byte:u8 = buffer.load(partial_byte_pair,partial_byte_right_at)
+  partial_byte_left:u64 = int.cast(partial_byte_left_byte) {"mode":"wrap"}
+  partial_byte_right_value:u64 = int.cast(partial_byte_right_byte) {"mode":"wrap"}
+  partial_byte_observed:u64 = bit.and(partial_byte_left,partial_byte_right_value)
+  partial_byte_masked:u64 = bit.and(partial_byte_observed,partial_byte_mask)
+  partial_byte_zero:u64 = const() {"value":0}
+  partial_byte_witness:bool = compare.ne(partial_byte_masked,partial_byte_zero)
+  branch partial_byte_witness witness() complete()
+block witness()
+  witness_value:u64 = const() {"value":1}
+  ret(witness_value)
+block complete()
+  complete_value:u64 = const() {"value":0}
+  ret(complete_value)
+block invalid()
+  invalid_value:u64 = const() {"value":18446744073709551594}
+  ret(invalid_value)
+end
+fn native_linux_bitmap_subset64_dynamic_v1(pair:readbuf,raw_nbits:u64,raw_right_offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(pair:readbuf,raw_nbits:u64,raw_right_offset:u64)
+  start_u32_mask:u64 = const() {"value":4294967295}
+  start_zero:u64 = const() {"value":0}
+  start_nbits:u64 = bit.and(raw_nbits,start_u32_mask)
+  start_empty:bool = compare.eq(start_nbits,start_zero)
+  branch start_empty complete() extent(pair,start_nbits,raw_right_offset,start_zero)
+block extent(extent_pair:readbuf,extent_nbits:u64,extent_offset:u64,extent_third_offset:u64)
+  extent_padding:u64 = const() {"value":63}
+  extent_six:u64 = const() {"value":6}
+  extent_three:u64 = const() {"value":3}
+  extent_padded:u64 = int.add.wrap(extent_nbits,extent_padding)
+  extent_words:u64 = int.shr.checked(extent_padded,extent_six)
+  extent_required:u64 = int.shl.checked(extent_words,extent_three)
+  extent_length:usize = buffer.len(extent_pair)
+  extent_size:u64 = int.cast(extent_length) {"mode":"wrap"}
+  extent_left_complete:bool = compare.le(extent_required,extent_size)
+  branch extent_left_complete right_offset_gate(extent_pair,extent_nbits,extent_offset,extent_third_offset,extent_required,extent_size) invalid()
+block right_offset_gate(right_offset_gate_pair:readbuf,right_offset_gate_nbits:u64,right_offset_gate_offset:u64,right_offset_gate_third_offset:u64,right_offset_gate_required:u64,right_offset_gate_size:u64)
+  right_offset_gate_inside:bool = compare.le(right_offset_gate_offset,right_offset_gate_size)
+  branch right_offset_gate_inside right_extent_gate(right_offset_gate_pair,right_offset_gate_nbits,right_offset_gate_offset,right_offset_gate_third_offset,right_offset_gate_required,right_offset_gate_size) invalid()
+block right_extent_gate(right_extent_gate_pair:readbuf,right_extent_gate_nbits:u64,right_extent_gate_offset:u64,right_extent_gate_third_offset:u64,right_extent_gate_required:u64,right_extent_gate_size:u64)
+  right_extent_gate_available:u64 = int.sub.wrap(right_extent_gate_size,right_extent_gate_offset)
+  right_extent_gate_full:bool = compare.le(right_extent_gate_required,right_extent_gate_available)
+  branch right_extent_gate_full prepare(right_extent_gate_pair,right_extent_gate_nbits,right_extent_gate_offset,right_extent_gate_third_offset,right_extent_gate_required,right_extent_gate_size) invalid()
+block prepare(prepare_pair:readbuf,prepare_nbits:u64,prepare_offset:u64,prepare_third_offset:u64,prepare_required:u64,prepare_size:u64)
+  prepare_zero:usize = const() {"value":0}
+  prepare_one:usize = const() {"value":1}
+  prepare_three:u64 = const() {"value":3}
+  prepare_seven:u64 = const() {"value":7}
+  prepare_unit:u64 = const() {"value":1}
+  prepare_whole:u64 = int.shr.checked(prepare_nbits,prepare_three)
+  prepare_remainder:u64 = bit.and(prepare_nbits,prepare_seven)
+  prepare_upper:u64 = int.shl.checked(prepare_unit,prepare_remainder)
+  prepare_mask:u64 = int.sub.wrap(prepare_upper,prepare_unit)
+  prepare_stop:usize = int.cast(prepare_whole) {"mode":"wrap"}
+  prepare_right:usize = int.cast(prepare_offset) {"mode":"wrap"}
+  prepare_third:usize = int.cast(prepare_third_offset) {"mode":"wrap"}
+  jump full_check(prepare_pair,prepare_zero,prepare_stop,prepare_right,prepare_third,prepare_mask,prepare_one)
+block full_check(full_check_pair:readbuf,full_check_at:usize,full_check_stop:usize,full_check_right:usize,full_check_third:usize,full_check_mask:u64,full_check_one:usize)
+  full_check_more:bool = compare.lt(full_check_at,full_check_stop)
+  branch full_check_more full_byte(full_check_pair,full_check_at,full_check_stop,full_check_right,full_check_third,full_check_mask,full_check_one) partial_check(full_check_pair,full_check_at,full_check_stop,full_check_right,full_check_third,full_check_mask,full_check_one)
+block full_byte(full_byte_pair:readbuf,full_byte_at:usize,full_byte_stop:usize,full_byte_right:usize,full_byte_third:usize,full_byte_mask:u64,full_byte_one:usize)
+  full_byte_right_at:usize = int.add.wrap(full_byte_right,full_byte_at)
+  full_byte_left_byte:u8 = buffer.load(full_byte_pair,full_byte_at)
+  full_byte_right_byte:u8 = buffer.load(full_byte_pair,full_byte_right_at)
+  full_byte_left:u64 = int.cast(full_byte_left_byte) {"mode":"wrap"}
+  full_byte_right_value:u64 = int.cast(full_byte_right_byte) {"mode":"wrap"}
+  full_byte_common:u64 = bit.and(full_byte_left,full_byte_right_value)
+  full_byte_observed:u64 = int.sub.wrap(full_byte_left,full_byte_common)
+  full_byte_zero:u64 = const() {"value":0}
+  full_byte_witness:bool = compare.ne(full_byte_observed,full_byte_zero)
+  full_byte_next:usize = int.add.wrap(full_byte_at,full_byte_one)
+  branch full_byte_witness witness() full_check(full_byte_pair,full_byte_next,full_byte_stop,full_byte_right,full_byte_third,full_byte_mask,full_byte_one)
+block partial_check(partial_check_pair:readbuf,partial_check_at:usize,partial_check_stop:usize,partial_check_right:usize,partial_check_third:usize,partial_check_mask:u64,partial_check_one:usize)
+  partial_check_zero:u64 = const() {"value":0}
+  partial_check_partial:bool = compare.ne(partial_check_mask,partial_check_zero)
+  branch partial_check_partial partial_byte(partial_check_pair,partial_check_at,partial_check_stop,partial_check_right,partial_check_third,partial_check_mask,partial_check_one) complete()
+block partial_byte(partial_byte_pair:readbuf,partial_byte_at:usize,partial_byte_stop:usize,partial_byte_right:usize,partial_byte_third:usize,partial_byte_mask:u64,partial_byte_one:usize)
+  partial_byte_right_at:usize = int.add.wrap(partial_byte_right,partial_byte_at)
+  partial_byte_left_byte:u8 = buffer.load(partial_byte_pair,partial_byte_at)
+  partial_byte_right_byte:u8 = buffer.load(partial_byte_pair,partial_byte_right_at)
+  partial_byte_left:u64 = int.cast(partial_byte_left_byte) {"mode":"wrap"}
+  partial_byte_right_value:u64 = int.cast(partial_byte_right_byte) {"mode":"wrap"}
+  partial_byte_common:u64 = bit.and(partial_byte_left,partial_byte_right_value)
+  partial_byte_observed:u64 = int.sub.wrap(partial_byte_left,partial_byte_common)
+  partial_byte_masked:u64 = bit.and(partial_byte_observed,partial_byte_mask)
+  partial_byte_zero:u64 = const() {"value":0}
+  partial_byte_witness:bool = compare.ne(partial_byte_masked,partial_byte_zero)
+  branch partial_byte_witness witness() complete()
+block witness()
+  witness_value:u64 = const() {"value":0}
+  ret(witness_value)
+block complete()
+  complete_value:u64 = const() {"value":1}
+  ret(complete_value)
+block invalid()
+  invalid_value:u64 = const() {"value":18446744073709551594}
+  ret(invalid_value)
+end
+fn native_linux_bitmap_or_equal64_dynamic_v1(pair:readbuf,raw_nbits:u64,raw_right_offset:u64,raw_third_offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(pair:readbuf,raw_nbits:u64,raw_right_offset:u64,raw_third_offset:u64)
+  start_u32_mask:u64 = const() {"value":4294967295}
+  start_zero:u64 = const() {"value":0}
+  start_nbits:u64 = bit.and(raw_nbits,start_u32_mask)
+  start_empty:bool = compare.eq(start_nbits,start_zero)
+  branch start_empty complete() extent(pair,start_nbits,raw_right_offset,raw_third_offset)
+block extent(extent_pair:readbuf,extent_nbits:u64,extent_offset:u64,extent_third_offset:u64)
+  extent_padding:u64 = const() {"value":63}
+  extent_six:u64 = const() {"value":6}
+  extent_three:u64 = const() {"value":3}
+  extent_padded:u64 = int.add.wrap(extent_nbits,extent_padding)
+  extent_words:u64 = int.shr.checked(extent_padded,extent_six)
+  extent_required:u64 = int.shl.checked(extent_words,extent_three)
+  extent_length:usize = buffer.len(extent_pair)
+  extent_size:u64 = int.cast(extent_length) {"mode":"wrap"}
+  extent_left_complete:bool = compare.le(extent_required,extent_size)
+  branch extent_left_complete right_offset_gate(extent_pair,extent_nbits,extent_offset,extent_third_offset,extent_required,extent_size) invalid()
+block right_offset_gate(right_offset_gate_pair:readbuf,right_offset_gate_nbits:u64,right_offset_gate_offset:u64,right_offset_gate_third_offset:u64,right_offset_gate_required:u64,right_offset_gate_size:u64)
+  right_offset_gate_inside:bool = compare.le(right_offset_gate_offset,right_offset_gate_size)
+  branch right_offset_gate_inside right_extent_gate(right_offset_gate_pair,right_offset_gate_nbits,right_offset_gate_offset,right_offset_gate_third_offset,right_offset_gate_required,right_offset_gate_size) invalid()
+block right_extent_gate(right_extent_gate_pair:readbuf,right_extent_gate_nbits:u64,right_extent_gate_offset:u64,right_extent_gate_third_offset:u64,right_extent_gate_required:u64,right_extent_gate_size:u64)
+  right_extent_gate_available:u64 = int.sub.wrap(right_extent_gate_size,right_extent_gate_offset)
+  right_extent_gate_full:bool = compare.le(right_extent_gate_required,right_extent_gate_available)
+  branch right_extent_gate_full third_offset_gate(right_extent_gate_pair,right_extent_gate_nbits,right_extent_gate_offset,right_extent_gate_third_offset,right_extent_gate_required,right_extent_gate_size) invalid()
+block third_offset_gate(third_offset_gate_pair:readbuf,third_offset_gate_nbits:u64,third_offset_gate_offset:u64,third_offset_gate_third_offset:u64,third_offset_gate_required:u64,third_offset_gate_size:u64)
+  third_offset_gate_inside:bool = compare.le(third_offset_gate_third_offset,third_offset_gate_size)
+  branch third_offset_gate_inside third_extent_gate(third_offset_gate_pair,third_offset_gate_nbits,third_offset_gate_offset,third_offset_gate_third_offset,third_offset_gate_required,third_offset_gate_size) invalid()
+block third_extent_gate(third_extent_gate_pair:readbuf,third_extent_gate_nbits:u64,third_extent_gate_offset:u64,third_extent_gate_third_offset:u64,third_extent_gate_required:u64,third_extent_gate_size:u64)
+  third_extent_gate_available:u64 = int.sub.wrap(third_extent_gate_size,third_extent_gate_third_offset)
+  third_extent_gate_full:bool = compare.le(third_extent_gate_required,third_extent_gate_available)
+  branch third_extent_gate_full prepare(third_extent_gate_pair,third_extent_gate_nbits,third_extent_gate_offset,third_extent_gate_third_offset,third_extent_gate_required,third_extent_gate_size) invalid()
+block prepare(prepare_pair:readbuf,prepare_nbits:u64,prepare_offset:u64,prepare_third_offset:u64,prepare_required:u64,prepare_size:u64)
+  prepare_zero:usize = const() {"value":0}
+  prepare_one:usize = const() {"value":1}
+  prepare_three:u64 = const() {"value":3}
+  prepare_seven:u64 = const() {"value":7}
+  prepare_unit:u64 = const() {"value":1}
+  prepare_whole:u64 = int.shr.checked(prepare_nbits,prepare_three)
+  prepare_remainder:u64 = bit.and(prepare_nbits,prepare_seven)
+  prepare_upper:u64 = int.shl.checked(prepare_unit,prepare_remainder)
+  prepare_mask:u64 = int.sub.wrap(prepare_upper,prepare_unit)
+  prepare_stop:usize = int.cast(prepare_whole) {"mode":"wrap"}
+  prepare_right:usize = int.cast(prepare_offset) {"mode":"wrap"}
+  prepare_third:usize = int.cast(prepare_third_offset) {"mode":"wrap"}
+  jump full_check(prepare_pair,prepare_zero,prepare_stop,prepare_right,prepare_third,prepare_mask,prepare_one)
+block full_check(full_check_pair:readbuf,full_check_at:usize,full_check_stop:usize,full_check_right:usize,full_check_third:usize,full_check_mask:u64,full_check_one:usize)
+  full_check_more:bool = compare.lt(full_check_at,full_check_stop)
+  branch full_check_more full_byte(full_check_pair,full_check_at,full_check_stop,full_check_right,full_check_third,full_check_mask,full_check_one) partial_check(full_check_pair,full_check_at,full_check_stop,full_check_right,full_check_third,full_check_mask,full_check_one)
+block full_byte(full_byte_pair:readbuf,full_byte_at:usize,full_byte_stop:usize,full_byte_right:usize,full_byte_third:usize,full_byte_mask:u64,full_byte_one:usize)
+  full_byte_right_at:usize = int.add.wrap(full_byte_right,full_byte_at)
+  full_byte_left_byte:u8 = buffer.load(full_byte_pair,full_byte_at)
+  full_byte_right_byte:u8 = buffer.load(full_byte_pair,full_byte_right_at)
+  full_byte_left:u64 = int.cast(full_byte_left_byte) {"mode":"wrap"}
+  full_byte_right_value:u64 = int.cast(full_byte_right_byte) {"mode":"wrap"}
+  full_byte_third_at:usize = int.add.wrap(full_byte_third,full_byte_at)
+  full_byte_third_byte:u8 = buffer.load(full_byte_pair,full_byte_third_at)
+  full_byte_third_value:u64 = int.cast(full_byte_third_byte) {"mode":"wrap"}
+  full_byte_merged:u64 = bit.or(full_byte_left,full_byte_right_value)
+  full_byte_observed:u64 = int.sub.wrap(full_byte_merged,full_byte_third_value)
+  full_byte_zero:u64 = const() {"value":0}
+  full_byte_witness:bool = compare.ne(full_byte_observed,full_byte_zero)
+  full_byte_next:usize = int.add.wrap(full_byte_at,full_byte_one)
+  branch full_byte_witness witness() full_check(full_byte_pair,full_byte_next,full_byte_stop,full_byte_right,full_byte_third,full_byte_mask,full_byte_one)
+block partial_check(partial_check_pair:readbuf,partial_check_at:usize,partial_check_stop:usize,partial_check_right:usize,partial_check_third:usize,partial_check_mask:u64,partial_check_one:usize)
+  partial_check_zero:u64 = const() {"value":0}
+  partial_check_partial:bool = compare.ne(partial_check_mask,partial_check_zero)
+  branch partial_check_partial partial_byte(partial_check_pair,partial_check_at,partial_check_stop,partial_check_right,partial_check_third,partial_check_mask,partial_check_one) complete()
+block partial_byte(partial_byte_pair:readbuf,partial_byte_at:usize,partial_byte_stop:usize,partial_byte_right:usize,partial_byte_third:usize,partial_byte_mask:u64,partial_byte_one:usize)
+  partial_byte_right_at:usize = int.add.wrap(partial_byte_right,partial_byte_at)
+  partial_byte_left_byte:u8 = buffer.load(partial_byte_pair,partial_byte_at)
+  partial_byte_right_byte:u8 = buffer.load(partial_byte_pair,partial_byte_right_at)
+  partial_byte_left:u64 = int.cast(partial_byte_left_byte) {"mode":"wrap"}
+  partial_byte_right_value:u64 = int.cast(partial_byte_right_byte) {"mode":"wrap"}
+  partial_byte_third_at:usize = int.add.wrap(partial_byte_third,partial_byte_at)
+  partial_byte_third_byte:u8 = buffer.load(partial_byte_pair,partial_byte_third_at)
+  partial_byte_third_value:u64 = int.cast(partial_byte_third_byte) {"mode":"wrap"}
+  partial_byte_merged:u64 = bit.or(partial_byte_left,partial_byte_right_value)
+  partial_byte_observed:u64 = int.sub.wrap(partial_byte_merged,partial_byte_third_value)
+  partial_byte_masked:u64 = bit.and(partial_byte_observed,partial_byte_mask)
+  partial_byte_zero:u64 = const() {"value":0}
+  partial_byte_witness:bool = compare.ne(partial_byte_masked,partial_byte_zero)
+  branch partial_byte_witness witness() complete()
+block witness()
+  witness_value:u64 = const() {"value":0}
+  ret(witness_value)
+block complete()
+  complete_value:u64 = const() {"value":1}
+  ret(complete_value)
+block invalid()
+  invalid_value:u64 = const() {"value":18446744073709551594}
+  ret(invalid_value)
+end
