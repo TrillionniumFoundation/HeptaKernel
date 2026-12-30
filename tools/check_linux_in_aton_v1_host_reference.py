@@ -10,9 +10,9 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
 LOCK=Path("compatibility/native-linux-in-aton-v1-host-reference-lock.json")
-EXPECTED_LOCK_SHA256="df6f1c559b02032087e932dc197a6602a976155bd575c78e5626e28bba758c05"
+EXPECTED_LOCK_SHA256="1e43078576c47e611b472c811cdb0d363557af8b008cbf5cd50bbbb1c7cc4485"
 EXPORTS=("reference_linux_in_aton_v1","reference_linux_in_aton_observations_v1")
-SOURCE_COMMIT="1ef759a5c5ca1184709bf79cd417bb8c37d4b401"
+SOURCE_COMMIT="16cbef94e89c1f9c881dfe96dee2b122e1c0610a"
 LINUX_COMMIT="7595a62d45ee1a2297eafa5f2ef5d0a45142d84d"
 C_FLAGS=("-std=gnu11","-O2","-fPIC","-shared","-ffreestanding","-fno-builtin",
          "-fno-stack-protector","-fno-inline","-fvisibility=hidden","-fsigned-char","-nostdinc",
@@ -54,7 +54,7 @@ def check(root=ROOT):
     require(lock["source_module"]["repository"]=="TrillionniumFoundation/HeptaKernel" and
             lock["source_module"]["commit"]==SOURCE_COMMIT,"Published source module")
     require(lock["source_module"]["qualification_stage"]=="source_only","Source stage")
-    require(len(lock["source_module"]["required_files"])==10,"Source-module functional closure")
+    require(len(lock["source_module"]["required_files"])==11,"Source-module functional closure")
     for item in lock["source_module"]["required_files"]:read(item["local_path"],item)
     source_lock=lock["source_lock"]
     raw_source_lock=read(source_lock["local_path"],source_lock)

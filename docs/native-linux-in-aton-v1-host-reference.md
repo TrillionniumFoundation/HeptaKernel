@@ -1,6 +1,8 @@
 # Original Linux C reference for bounded in_aton
 
-This fixture-preparation step reads and binds source bytes. It does not invoke a C compiler, load a subject library, run the original C function, or repeat the existing HIA source campaign. The HIA source module was published at commit 1ef759a5c5ca1184709bf79cd417bb8c37d4b401; the preparation workspace is an independent fixed-input snapshot, not a Git clone. Its eleven source-module files remain byte-identical to that published inventory.
+This independent native R2 preparation reads and binds exact source bytes. It does not invoke a C compiler, load a subject library, run the original C function, or repeat the HIA author or source campaign. The twelve HIA source-module files match the R2 inventory published at commit 16cbef94e89c1f9c881dfe96dee2b122e1c0610a. This is an independent fixed-input snapshot without a Git clone. The original R1 source, native-input snapshot and first failed compilation remain unchanged.
+
+The HIA revision adds the required trap declaration to the private byte-order function and binds the fixed compiler effect contract as an inert source fixture. The C host lock and source checker now bind that corrected source closure. The exact C wrapper, environment shim, seven original compiled regions and compiler flags remain byte-identical to the reference implementation published at a355ed2c0f7ae75e21f5149b9721c44bd1938729. The native report field C_source_commit refers to those unchanged C compilation inputs; it does not identify the revised host-lock/checker metadata.
 
 ## Reference interface
 
