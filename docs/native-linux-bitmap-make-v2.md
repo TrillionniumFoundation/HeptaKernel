@@ -1,6 +1,6 @@
 # Complete native bitmap Make entry points
 
-The root Makefile exposes the eleven qualified component campaigns below through
+The root Makefile exposes the twelve qualified component campaigns below through
 the same original native drivers as their dedicated workflows. Each qualification
 runs source reproduction, independent model tests and original-C provenance
 checks, then performs a fresh HIA build, the complete actual native campaign and
@@ -19,6 +19,7 @@ an audited replay of its saved observations.
 | Dynamic zero, fill and copy over the complete u32 count domain | `qualify-linux-bitmap-bulk-dynamic-v2` | `replay-linux-bitmap-bulk-dynamic-v2` |
 | Dynamic AND, OR, XOR and ANDNOT with full-width slice offsets | `qualify-linux-bitmap-binary-dynamic-v2` | `replay-linux-bitmap-binary-dynamic-v2` |
 | Dynamic equal, intersects, subset and OR-equal over one readonly pool | `qualify-linux-bitmap-relations-dynamic-v1` | `replay-linux-bitmap-relations-dynamic-v1` |
+| Dynamic complement over distinct buffers or one mutable owner | `qualify-linux-bitmap-complement-dynamic-v2` | `replay-linux-bitmap-complement-dynamic-v2` |
 
 ## Run a complete campaign
 
@@ -43,8 +44,8 @@ campaign has separate `build/report.json`, `native/report.json` and
 identities, subprocess records, original C libraries, actual call observations,
 protected-memory results and complete saved replay evidence.
 
-`make qualify-linux-bitmap-v2` runs all eleven complete campaigns. With `make -j`,
-the eleven component directories remain distinct. The supplied compiler directory
+`make qualify-linux-bitmap-v2` runs all twelve complete campaigns. With `make -j`,
+the twelve component directories remain distinct. The supplied compiler directory
 is read by the component builders; each component retains its own reports.
 
 The fragment is also directly callable as
