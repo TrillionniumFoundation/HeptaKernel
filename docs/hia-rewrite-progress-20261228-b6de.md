@@ -1,21 +1,25 @@
 # Full-HIA rewrite progress: b6dee9659703
 
-Reviewed main: [1ef759a5c5ca1184709bf79cd417bb8c37d4b401](https://github.com/TrillionniumFoundation/HeptaKernel/commit/1ef759a5c5ca1184709bf79cd417bb8c37d4b401). Baseline: 4b3cdee511cf24e04bd450244f7e51a50b8aa7c0. This run has published 74 implementation and validation batches. Evidence-only publications do not add new native calls. Updates use an expected-parent check followed by independent branch, parent, tree and complete changed-file readback.
+Reviewed main: [f952d4c3c8955a065c6c4cb73f5a5c81fdd6853a](https://github.com/TrillionniumFoundation/HeptaKernel/commit/f952d4c3c8955a065c6c4cb73f5a5c81fdd6853a). Baseline: 4b3cdee511cf24e04bd450244f7e51a50b8aa7c0. This run has published 77 implementation and validation batches. Evidence-only publications do not add new native calls. Updates use an expected-parent check followed by independent branch, parent, tree and complete changed-file readback.
 
 Full Linux acceptance remains **HOLD**. The completion flags and scope have not been reduced.
 
-## Current update through batch 74
-
-The following table records the current stage of the three active library components and the completed string-utility publication. Earlier preparation paragraphs below retain their historical stage and counts.
+## Current update through batch 77
 
 | Component | Current verified state | Remaining work |
 | --- | --- | --- |
-| Bounded string utilities | Batch 73 publishes all 47 source/evidence files, 24,612,690 bytes; all complete candidate files and the lossless process gzip were read back before the main update. The original 4,177 HIA calls include 4,174 correct and three deliberately incorrect calls. The sole independent saved replay rejected 494 malformed records. | Kernel callers and default runtime adoption |
-| Bounded strnchrnul / strsep | Source, original-C fixture and harness published in batches 68–70. The actual native campaign passed 163 HIA calls, 163 C wrappers and 163 getters, including three incorrect variants; 110 original top-level C entries were observed. The sole independent saved replay read 582 bound inputs and rejected 418 malformed records. | Final source/evidence archive review and publication; kernel adoption |
-| Bounded in4_pton | HIA source and fixed original-C fixture published in batches 71–72. The source interpreter completed 1,100 calls. The frozen native harness has passed pure synthetic preparation and independent memory/reader review. | Complete harness source publication, actual compilation/native qualification and independent saved replay |
-| Bounded legacy in_aton | Eleven source/model/fixed-original files published in batch 74. The source interpreter completed 1,112 calls and 9,552 virtual loads with no stores; independent review covered every saved trace. Signed-byte arithmetic, uint32 wrap, full group bitwise combination and the fourth-group stopping rule are preserved. | Original-C fixture publication, actual native qualification and saved replay |
+| Bounded string utilities | Complete 47-file source/native evidence published in batch 73. The original 4,177 HIA calls comprise 4,174 correct calls and three deliberately incorrect calls; the independent saved replay rejected 494 malformed records. | Kernel callers and default runtime adoption |
+| Bounded strnchrnul / strsep | Batch 77 publishes all 46 files, 5,377,395 bytes, following complete remote readback. The original campaign made 163 HIA calls, 163 C wrapper calls and 163 getter calls, with 110 observed original top-level C entries. The sole independent saved replay read 582 bound inputs and rejected 418 malformed records. | Kernel caller qualification and default runtime adoption |
+| Bounded in4_pton | HIA source, C fixture and native harness are published in batches 71, 72 and 75. The actual native campaign and sole independent public saved replay now pass: 1,201 HIA calls, 1,201 wrappers, 1,201 getters, 1,142 original C entries, and 431 malformed-record refusals. | Final complete native evidence publication, then kernel caller qualification |
+| Bounded legacy in_aton | HIA source and fixed original-C reference are published in batches 74 and 76. The C reference retains seven verbatim original regions and requires a volatile entry marker and disabled original-function inlining. The new native harness has passed its first pure synthetic preparation. | Complete harness source review/publication, actual compilation and native qualification, then independent saved replay |
 
-Source interpretation and synthetic predictions are counted separately from actual native calls. Evidence retention and HTTP readback add no target calls. The current library work has not changed any default-runtime or whole-Linux acceptance flag.
+The string-token archive preserves 987 logical files and 415 complete payloads, with 74,918,036 logical bytes. Its one 1,785,284-byte archive part passed the independent complete-member reader. The published process gzip expands to all 6,845,300 original bytes and was compared in full after remote download. Packaging and delivery added no target calls.
+
+The IPv4 campaign separately observed 1,076 ordinary calls, 17 raw-shape calls, 64 geometry calls, eight same-allocation calls, 33 protected-child calls, and three incorrect variants. It retained 7,206 attempt/return events, two real caller updates and 4,780 allocations. Twelve actual original-C dependencies and the original 65,536-byte stack gate passed. The public replay read 613 bound inputs and allowed exactly four static decoders with paired spawns; it made no new target, C, getter, compiler or target-library calls.
+
+The in_aton synthetic records comprise 1,102 frozen catalog entries, three explicit high-bit shape entries, 64 geometry entries, four reused-source entries with two caller updates, 24 protected specifications, and three incorrect variants. The 159 malformed-record refusals are synthetic validation results. No native in_aton campaign has run at this checkpoint.
+
+Source interpretation, synthetic preparation, native execution and data retention retain separate counts. Earlier preparation paragraphs below keep their historical observations. No default-runtime or whole-Linux acceptance flag has changed.
 
 ## Current coverage
 
@@ -388,9 +392,9 @@ These are static-control results. Native owner calls, guest executions and defau
 | Command-line integer lists and ranges | Complete source/native evidence published; 5,388 correct HIA calls, three incorrect witnesses, both 215-control saved replays and all 63 complete publication files verified | Kernel callers and default runtime adoption remain open |
 | Command-line parse_option_str/next_arg | Complete source/native evidence published; 5,448 correct calls, three incorrect witnesses, both 380-control saved replays and all 74 complete publication readbacks pass | Kernel callers and default-runtime adoption remain open |
 | Bounded string utilities | Complete 47-file source/native evidence published in batch 73; 4,174 correct native calls, three incorrect witnesses, actual stack/dependency qualification, independent 494-control saved replay and complete remote readback pass | Kernel callers and default-runtime adoption remain open |
-| Bounded string-token search and cursor | Source/C/harness published in batches 68–70; actual 163-call campaign and sole independent 418-control saved replay pass | Final complete archive publication and kernel adoption |
-| Bounded IPv4 in4_pton | Source/C fixture published in batches 71–72; 1,100 source calls and synthetic native-harness preparation pass | Actual native qualification, saved replay and caller adoption |
-| Legacy IPv4 in_aton | Source published in batch 74; 1,112 interpreted calls and complete independent trace review pass | Original-C fixture, actual native qualification and caller adoption |
+| Bounded string-token search and cursor | Complete 46-file source/native evidence published in batch 77; actual 163-call campaign, sole independent 418-control replay, full archive and remote byte comparison pass | Kernel caller qualification and default runtime adoption |
+| Bounded IPv4 in4_pton | Source/C/harness published in batches 71, 72 and 75; actual 1,201-call native campaign and independent 431-control public replay pass | Final complete native evidence publication and kernel caller qualification |
+| Legacy IPv4 in_aton | Source/C fixture published in batches 74 and 76; 1,112 interpreted calls and independent trace review pass; native harness synthetic preparation passes | Complete native harness review, actual qualification and caller adoption |
 
 The capture adapter checks the current return before READY, binds the whole raw frame and captured window, and compares full 64-bit generation against an expected value independently obtained from the same actual owners snapshot at offset 272. Both high-32-bit generation mismatches are refused. A three-call same-allocation sequence records success, current-number refusal preserving an old READY packet, and recovery; the failed call cannot consume old READY.
 
@@ -509,6 +513,10 @@ Saved replay adds zero new native calls/guest boots. C transport success is not 
 | 72 | [0ec2cdf1](https://github.com/TrillionniumFoundation/HeptaKernel/commit/0ec2cdf1f7d72ac3d4a94e7c4a69bf2789e0bb5a) | Add fixed original-C comparison for bounded IPv4 parsing |
 | 73 | [e4a7f553](https://github.com/TrillionniumFoundation/HeptaKernel/commit/e4a7f5530700eef8b8a389c997da32913ba0185e) | Retain complete native string-util qualification and lossless process evidence |
 | 74 | [1ef759a5](https://github.com/TrillionniumFoundation/HeptaKernel/commit/1ef759a5c5ca1184709bf79cd417bb8c37d4b401) | Implement bounded HIA legacy IPv4 conversion with exact signed-byte and wrap semantics |
+
+| 75 | [dad3b2c8](https://github.com/TrillionniumFoundation/HeptaKernel/commit/dad3b2c8c6bfe983e49cd64578aad9a82c3ceb4a) | Publish bounded IPv4 native harness and independent saved-record replay |
+| 76 | [a355ed2c](https://github.com/TrillionniumFoundation/HeptaKernel/commit/a355ed2c0f7ae75e21f5149b9721c44bd1938729) | Publish fixed original-C legacy IPv4 conversion reference with observable entry marker |
+| 77 | [f952d4c3](https://github.com/TrillionniumFoundation/HeptaKernel/commit/f952d4c3c8955a065c6c4cb73f5a5c81fdd6853a) | Publish complete native string-token qualification and lossless original observation archive |
 
 The [machine-readable record](../validation/hia-rewrite-progress-20261228-b6de.json) binds the source inventory, batch commits and scope of each result. Later completed batches require a new update. Evidence publication commits preserve their original call counts and add no new native execution.
 
