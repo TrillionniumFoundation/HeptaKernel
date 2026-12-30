@@ -1,0 +1,100 @@
+name: Native HIA Linux bitmap interval weight
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/native-linux-bitmap-weight-from-v1.yml'
+      - 'src/**'
+      - 'tools/**'
+      - 'tests/**'
+      - 'compatibility/**'
+      - 'docs/native-linux-bitmap-weight-from-v1.md'
+      - 'validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**'
+  pull_request:
+    paths:
+      - '.github/workflows/native-linux-bitmap-weight-from-v1.yml'
+      - 'src/**'
+      - 'tools/**'
+      - 'tests/**'
+      - 'compatibility/**'
+      - 'docs/native-linux-bitmap-weight-from-v1.md'
+      - 'validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-bitmap-weight-from-v1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-and-saved:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout exact source and original compiler capsule
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            arch
+            tools
+            tests
+            compatibility
+            docs
+            .github
+            validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3
+      - name: Prepare isolated output
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/linux-bitmap-weight-from-v1-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test ! -e "$task_root"
+          mkdir -m 700 "$task_root" "$task_root/temporary"
+          printf 'BITMAP_WEIGHT_FROM_NATIVE_WORK=%s\nTMPDIR=%s\n' "$task_root" "$task_root/temporary" >> "$GITHUB_ENV"
+          git rev-parse HEAD > "$task_root/source-commit.txt"
+          /usr/bin/python3 --version > "$task_root/python-version.txt"
+          uname -a > "$task_root/host-kernel.txt"
+      - name: Check frozen source and native/reference inputs
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -S -B tools/author_linux_bitmap_weight_from_v1.py | tee "$BITMAP_WEIGHT_FROM_NATIVE_WORK/author.log"
+          /usr/bin/python3 -I -S -B tests/test_linux_bitmap_weight_from_v1_cases.py 2>&1 | tee "$BITMAP_WEIGHT_FROM_NATIVE_WORK/model-tests.log"
+          /usr/bin/python3 -I -S -B tests/test_linux_bitmap_weight_from_v1_reference.py 2>&1 | tee "$BITMAP_WEIGHT_FROM_NATIVE_WORK/reference-tests.log"
+      - name: Restore qualified ordinary HIA compilers
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -S -B tools/run_ext2_dir_fd_stat_enumeration_v1_ci.py \
+            --restore-tools --output "$BITMAP_WEIGHT_FROM_NATIVE_WORK/tools" | tee "$BITMAP_WEIGHT_FROM_NATIVE_WORK/restore.log"
+      - name: Compile correct and six declared incorrect sources
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -S -B tests/test_linux_bitmap_weight_from_v1_native.py --build \
+            --core-compiler "$BITMAP_WEIGHT_FROM_NATIVE_WORK/tools/qualified-tools/core/native-compiler-rebuilt-2" \
+            --disjoint-compiler-dir "$BITMAP_WEIGHT_FROM_NATIVE_WORK/tools/qualified-tools/disjoint" \
+            --output "$BITMAP_WEIGHT_FROM_NATIVE_WORK/build" | tee "$BITMAP_WEIGHT_FROM_NATIVE_WORK/build.log"
+      - name: Execute interval weights, large empty results and protected boundaries
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -S -B tests/test_linux_bitmap_weight_from_v1_native.py \
+            --run "$BITMAP_WEIGHT_FROM_NATIVE_WORK/build/report.json" \
+            --output "$BITMAP_WEIGHT_FROM_NATIVE_WORK/native" | tee "$BITMAP_WEIGHT_FROM_NATIVE_WORK/native.log"
+      - name: Replay saved observations without subject calls
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -S -B tests/test_linux_bitmap_weight_from_v1_native.py \
+            --replay "$BITMAP_WEIGHT_FROM_NATIVE_WORK/native/report.json" \
+            --output "$BITMAP_WEIGHT_FROM_NATIVE_WORK/replay" | tee "$BITMAP_WEIGHT_FROM_NATIVE_WORK/replay.log"
+      - name: Retain complete success or failure evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: linux-bitmap-weight-from-v1-${{ github.sha }}
+          path: ${{ env.BITMAP_WEIGHT_FROM_NATIVE_WORK }}
+          if-no-files-found: error
+          retention-days: 30
