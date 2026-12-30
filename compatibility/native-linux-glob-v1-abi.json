@@ -1,0 +1,86 @@
+{
+  "admission_order": [
+    "Reject either view length above INT64_MAX before every data access.",
+    "At each outer step, require and load the current string byte before the pattern byte.",
+    "Require each additional pattern/class/escape byte only on the branch that actually needs it.",
+    "An unavailable required byte returns bounded refusal; no synthetic terminating NUL is supplied."
+  ],
+  "arbitrary_small_length_limit": null,
+  "arguments": [
+    "pattern:readbuf",
+    "string:readbuf"
+  ],
+  "caller_preconditions": [
+    "Both declared extents are resident and stable for the entire call.",
+    "Initial validation scope uses two independently owned, disjoint readonly buffers; aliasing is not qualified.",
+    "No concurrent mutation, MMIO, kernel pointer, page-fault recovery, guest or default-runtime integration is represented."
+  ],
+  "compiler_calls": 0,
+  "default_runtime_adopted": false,
+  "exports": {
+    "native_linux_glob_match_v1": {
+      "effects": 10,
+      "parameters": [
+        6,
+        6
+      ]
+    }
+  },
+  "full_linux_acceptance": "HOLD",
+  "guest_calls": 0,
+  "machine_stack_measured": false,
+  "maximum_view_length": 9223372036854775807,
+  "native_calls": 0,
+  "original_C_calls": 0,
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification_stage": "source_only",
+  "qualification_variants": [
+    "question-matches-nul",
+    "class-caret-negation",
+    "star-skip-byte"
+  ],
+  "register_words": {
+    "native_linux_glob_match_v1": 4
+  },
+  "result_type": "u64",
+  "returns": {
+    "bounded_refusal": 18446744073709551360,
+    "match": 1,
+    "no_match": 0
+  },
+  "schema": "heptakernel.native-linux-glob-abi.v1",
+  "source": "src/linux_glob_v1.hepta",
+  "source_bounds": {
+    "complexity": "Bounded nonrecursive matching with repeated pattern scans; no measured machine-time claim.",
+    "cursor_arithmetic": "Every read index is checked below its view length. Post-read cursors and class lookahead positions remain at most INT64_MAX + 1; unsigned arithmetic does not wrap.",
+    "data_stores": 0,
+    "maximum_call_depth": 2,
+    "recursive_calls": 0,
+    "shape_refusal_loads": 0,
+    "termination": "Without a star, pattern positions advance. Each retry strictly advances the most recent star's string checkpoint. Class scans advance and stop at a resident close/NUL or an unavailable required byte."
+  },
+  "source_counts": {
+    "assignment_operations": 135,
+    "blocks": 49,
+    "functions": 3,
+    "instructions": 184,
+    "loads": 7,
+    "stores": 0,
+    "terminators": 49
+  },
+  "source_semantics": {
+    "backslash": "Quotes exactly the following pattern byte, including NUL; a final backslash can therefore match an empty remaining string.",
+    "backtracking": "Retain the most recent star position and retry it one string byte later on mismatch.",
+    "bracket": "A leading ! complements a class. A leading ] is a member. Ranges compare unsigned bytes. Descending ranges add no members.",
+    "caret": "An ordinary class byte, never an inversion marker.",
+    "malformed_bracket": "A class scan reaching a resident NUL falls back to literal opening [. Its saved pattern position remains immediately after that opening bracket.",
+    "question": "Matches one non-NUL byte; NUL returns no-match immediately.",
+    "slash_dot_newline": "No pathname or leading-dot exception; wildcards can match slash, dot, newline, and all other nonzero bytes.",
+    "star": "Matches zero or more non-NUL bytes. A resident pattern NUL immediately after star returns match after the outer string-byte load.",
+    "suffix": "Bytes not reached by the original branch order are not required, scanned, or modified.",
+    "target": "glob_match, not glob_match_len"
+  },
+  "source_sha256": "b0621f3780f5315db6ea9476bd295276462fc37477ce6b61fb3eeb214aaf259e",
+  "subject_library_loads": 0,
+  "unchanged_native_stack_budget": 65536
+}
