@@ -1,0 +1,191 @@
+{
+  "admission_order": [
+    "Check complete source byte-view length<=INT64_MAX and evenness before any data access.",
+    "For as_utf8 also check destination length<=INT64_MAX and full raw_maxlength<=destination length before any data access.",
+    "Read only code units required by the original bounded scan or zero-terminated size operation; a missing required complete unit returns u64(-256).",
+    "For as_utf8 finish the complete original ucs2_strnlen(source,maxlength) pre-scan before the first destination store.",
+    "Only after successful pre-scan perform original whole-unit conversion, original u32 index wrap and conditional trailing NUL."
+  ],
+  "arguments": {
+    "native_linux_ucs2_as_utf8_v1": [
+      "source:readbuf",
+      "raw_maxlength:u64",
+      "destination:mutbuf"
+    ],
+    "native_linux_ucs2_strlen_v1": [
+      "source:readbuf"
+    ],
+    "native_linux_ucs2_strnlen_v1": [
+      "source:readbuf",
+      "raw_maxlength:u64"
+    ],
+    "native_linux_ucs2_strsize_v1": [
+      "source:readbuf",
+      "raw_maxlength:u64"
+    ],
+    "native_linux_ucs2_utf8size_v1": [
+      "source:readbuf"
+    ]
+  },
+  "compiler_calls": 0,
+  "default_runtime_adopted": false,
+  "destination_view": {
+    "complete_root_suffix_preserved": true,
+    "maximum_bytes_decimal": "9223372036854775807",
+    "maxlength_must_not_exceed_destination_length": true,
+    "minimum_bytes": 0,
+    "present_only_for": "native_linux_ucs2_as_utf8_v1"
+  },
+  "exports": {
+    "native_linux_ucs2_as_utf8_v1": {
+      "effects": 14,
+      "parameters": [
+        6,
+        1,
+        7
+      ]
+    },
+    "native_linux_ucs2_strlen_v1": {
+      "effects": 10,
+      "parameters": [
+        6
+      ]
+    },
+    "native_linux_ucs2_strnlen_v1": {
+      "effects": 10,
+      "parameters": [
+        6,
+        1
+      ]
+    },
+    "native_linux_ucs2_strsize_v1": {
+      "effects": 10,
+      "parameters": [
+        6,
+        1
+      ]
+    },
+    "native_linux_ucs2_utf8size_v1": {
+      "effects": 10,
+      "parameters": [
+        6
+      ]
+    }
+  },
+  "external_imports": 0,
+  "full_linux_acceptance": "HOLD",
+  "guest_calls": 0,
+  "integer_profile": {
+    "conversion_index": "Original unsigned int i wraps modulo2**32; explicitly masked after every successful unit emission.",
+    "original_target": "LP64 little-endian interpretation of unsigned16 source arrays.",
+    "other_cursors": "Unsigned64 with algebraic nonoverflow bounds derived from admitted views.",
+    "size_t_bits": 64,
+    "ucs2_char_t_bits": 16,
+    "unsigned_int_bits": 32,
+    "unsigned_long_bits": 64
+  },
+  "machine_stack_measured": false,
+  "maximum_refusal_is_distinct_from_valid_returns": true,
+  "native_calls": 0,
+  "operations": {
+    "as_utf8": "Return bytes emitted, despite the original comment saying characters. Emit only complete1/2/3-byte unit encodings. Write one trailing zero iff unspent output capacity remains; exact-fill writes no terminator. Isolated or paired surrogates are encoded independently, never combined/replaced/rejected.",
+    "strlen": "Equivalent to original ucs2_strnlen(source,ULONG_MAX), with bounded-view refusal if the required zero cannot be read.",
+    "strnlen": "Number of nonzero code units before the first zero, or raw_maxlength if that many units were read without zero.",
+    "strsize": "Twice ucs2_strnlen(source,floor(raw_maxlength/2)); excludes terminator.",
+    "utf8size": "Sum of weights1 for1..127,2 for128..2047,3 for2048..65535, stopping at first zero. Surrogates and noncharacters are ordinary unsigned16 values."
+  },
+  "original_C_calls": 0,
+  "preconditions": [
+    "Every metadata-admitted view is resident for its complete declared byte length.",
+    "The source root is stable and readonly. The destination is exclusive and physically disjoint from the source.",
+    "Whole enclosing roots remain allocated and stable for the call; byte offsets, including unaligned source views, refer to the declared owned roots.",
+    "No allocation, ownership transfer, concurrency, fault recovery, privileged operation, or UTF-16 surrogate-pair interpretation is included."
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification_stage": "SOURCE_ONLY_AWAITING_ROOT_REVIEW",
+  "qualification_variants": [
+    "strsize-unit-result",
+    "three-byte-boundary",
+    "final-NUL-one"
+  ],
+  "raw_maxlength": {
+    "as_utf8_units": "Output bytes, and independently the initial bounded scan's maximum code-unit count.",
+    "bits": 64,
+    "projection": "Identity; all u64 bits retained.",
+    "strnlen_units": "16-bit code units",
+    "strsize_units": "Bytes; floor(raw_maxlength/2) limits the code-unit scan."
+  },
+  "reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-ucs2-v1-linux-source-lock.json",
+    "repository": "gregkh/linux"
+  },
+  "refusal_preserves_destination": true,
+  "register_words": {
+    "native_linux_ucs2_as_utf8_v1": 5,
+    "native_linux_ucs2_strlen_v1": 2,
+    "native_linux_ucs2_strnlen_v1": 3,
+    "native_linux_ucs2_strsize_v1": 3,
+    "native_linux_ucs2_utf8size_v1": 2
+  },
+  "result": "u64",
+  "schema": "heptakernel.native-linux-ucs2-abi.v1",
+  "shape_refusal": 18446744073709551360,
+  "shape_refusal_decimal": "18446744073709551360",
+  "source": "src/linux_ucs2_v1.hepta",
+  "source_binding": {
+    "all_instructions_and_CFG_edges_bound": true,
+    "complete_correct_template": true,
+    "complete_three_declared_variants": true,
+    "general_unrestricted_HIA_verifier": false,
+    "typed_CFG_calls_and_view_origins": true
+  },
+  "source_bounds": {
+    "byte_index_proof": "0<=i<source_byte_length/2 implies2*i+1<source_byte_length<=INT64_MAX.",
+    "conversion_byte_load_upper_bound": "2*(U+M)",
+    "conversion_byte_store_upper_bound": "M",
+    "conversion_instruction_upper_bound": "128*(U+M+1)+512",
+    "conversion_nonoverflow_proof": "written+remaining=M<=INT64_MAX; each emitted width1..3 is checked before decrement/store; byte offsets remain below M.",
+    "maximum_access_offsets_separate_from_total_access_counts": true,
+    "maximum_call_depth": 3,
+    "metadata_refusal_instructions": 512,
+    "metadata_refusal_loads": 0,
+    "metadata_refusal_stores": 0,
+    "other_component_budgets_unchanged": true,
+    "per_block_instruction_limit": 16,
+    "per_block_parameter_word_limit": 16,
+    "read_only_byte_load_upper_bound": "2*U",
+    "read_only_instruction_upper_bound": "64*U+128",
+    "recursive_calls": 0,
+    "required_read_refusal_stores": 0,
+    "termination": "All scan cursors increase until the finite resident unit count, requested bound, or zero. Conversion remaining decreases by at least1 on each emitted unit; u32 cursor wrap does not remove this ranking function.",
+    "utf8size_nonoverflow_proof": "3*(source_byte_length/2)<3*2**62<2**64.",
+    "variables": {
+      "M": "raw_maxlength for admitted as_utf8; M<=destination_byte_length",
+      "U": "source_byte_length/2"
+    }
+  },
+  "source_counts": {
+    "assignment_operations": 183,
+    "blocks": 43,
+    "functions": 7,
+    "instructions": 233,
+    "loads": 2,
+    "stores": 7,
+    "terminators": 43
+  },
+  "source_sha256": "4f6b4cbaa26d48dcd82c91b82d68b6d478d47c50db97313ff5f4c6d97cbf6f51",
+  "source_view": {
+    "alignment_requirement_bytes": 1,
+    "encoding": "Little-endian unsigned16 code units, exactly two bytes per unit.",
+    "even_byte_length_required": true,
+    "ignored_suffix_preserved": true,
+    "largest_even_byte_length_decimal": "9223372036854775806",
+    "maximum_bytes_decimal": "9223372036854775807",
+    "minimum_bytes": 0
+  },
+  "subject_library_loads": 0,
+  "unchanged_native_stack_budget": 65536,
+  "view_length_bits": 64,
+  "zero_maxlength_no_data_access_after_shapes": true
+}
