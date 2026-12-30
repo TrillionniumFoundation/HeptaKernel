@@ -19,7 +19,7 @@ HIA components and the original, explicitly recorded boot transport.
 First build the existing default and restore its pinned emulator:
 
 ```sh
-make PYTHON=/usr/bin/python3 HIA_PRODUCTION_OUTPUT=/absolute/baseline
+LC_ALL=C LANG=C make PYTHON=/usr/bin/python3 HIA_PRODUCTION_OUTPUT=/absolute/baseline
 /usr/bin/python3 -I -S -B tools/restore_hia_qualified_qemu_v1.py \
   --output /absolute/qualified-qemu
 ```
@@ -67,6 +67,12 @@ stdout, stderr and cleanup outcome. It uses the existing process-group helper
 and never kills unrelated sessions. A failing stage stops the sequence and
 preserves its partial output; a retry requires a fresh directory.
 
+Every pipeline child receives `LC_ALL=C` and `LANG=C`; these overrides are
+recorded alongside its temporary directory. The original assembly gates expect
+the English GNU `objdump` file header. A localized host can otherwise produce a
+different header and fail that unchanged gate. The baseline command above and
+the workflow use the same locale, and the workflow records it in its context.
+
 Both actual ELF images pass the original binding controls and four unchanged
 stack proofs before guest execution. Synthetic data controls retain their
 separate model scope. The original guest observers read actual captured
@@ -79,6 +85,8 @@ duplicate JSON keys, changed images, missing/duplicate captured cases, stage
 failure diagnostics, exact argv and fresh-output rules. Their fixtures never
 stand in for native or guest qualification. The workflow records the hosted
 result separately; adding the workflow does not establish that it has passed.
+An actual child-process regression also checks that the C locale is applied and
+recorded even when the parent environment requests a localized GNU tool output.
 
 ## Existing implementation contracts
 

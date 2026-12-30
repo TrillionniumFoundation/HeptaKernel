@@ -91,12 +91,18 @@ def specification(stage, script, arguments, timeout=1800):
         timeout_seconds=timeout)
 
 
+def stage_environment(output):
+    # Original disassembly gates require GNU tool diagnostics in the C locale.
+    return dict(TMPDIR=str(Path(output) / "temporary"), LANG="C", LC_ALL="C")
+
+
 def execute(output, report, spec):
     """Retain exact invocations and clean only the process group owned here."""
     output = Path(output)
     stdout, stderr = (output / (spec["stage"] + "." + name) for name in ("stdout", "stderr"))
     assert not stdout.exists() and not stderr.exists()
     temporary = output / "temporary"
+    environment = stage_environment(output)
     assert stat.S_IMODE(temporary.stat().st_mode) == 0o700
     assert temporary.stat().st_uid == os.geteuid() and not temporary.is_symlink()
     print(json.dumps(dict(stage=spec["stage"], status="STARTED")), flush=True)
@@ -112,7 +118,7 @@ def execute(output, report, spec):
             with stdout.open("xb") as out, stderr.open("xb") as err:
                 try:
                     process = subprocess.Popen(spec["argv"], cwd=ROOT,
-                        env={**os.environ, "TMPDIR": str(temporary)},
+                        env={**os.environ, **environment},
                         stdout=out, stderr=err, start_new_session=True)
                     processes.wait_without_reaping(process, spec["timeout_seconds"])
                 except BaseException as error:
@@ -127,7 +133,7 @@ def execute(output, report, spec):
         except BaseException as error:
             if failure is None:
                 failure = error
-        row = dict(spec, cwd=str(ROOT), environment={"TMPDIR": str(temporary)},
+        row = dict(spec, cwd=str(ROOT), environment=environment,
             start_new_session=True, pid=None if process is None else process.pid,
             exit=None if process is None else process.returncode,
             process_group_stopped=stopped, cleanup_error=cleanup_error,
@@ -278,7 +284,7 @@ def check_commands(output, report):
     assert len(wanted) == len(report["commands"])
     for spec, row in zip(wanted, report["commands"], strict=True):
         assert all(row[key] == value for key, value in spec.items()), ("stage changed", spec["stage"])
-        assert row["cwd"] == str(ROOT) and row["environment"] == {"TMPDIR": str(output / "temporary")}
+        assert row["cwd"] == str(ROOT) and row["environment"] == stage_environment(output)
         assert row["exit"] == 0 and row["process_group_stopped"] is True
         assert row["start_new_session"] is True and type(row["pid"]) is int and row["pid"] > 0
         assert row["error"] is None and row["cleanup_error"] is None and row["timed_out"] is False

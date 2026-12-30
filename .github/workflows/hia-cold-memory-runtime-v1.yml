@@ -24,6 +24,9 @@ jobs:
     runs-on: ubuntu-24.04
     container: debian:trixie-slim
     timeout-minutes: 180
+    env:
+      LANG: C
+      LC_ALL: C
     defaults:
       run:
         shell: bash
@@ -71,6 +74,7 @@ jobs:
         result=dict(schema="heptakernel.cold-memory-ci-context.v1",
           source_commit=subprocess.check_output(["git","-c","safe.directory="+str(Path.cwd()),"rev-parse","HEAD"]).decode().strip(),
           os_release=Path("/etc/os-release").read_text(),python_version=sys.version,
+          locale={key:os.environ.get(key) for key in ("LANG","LC_ALL")},
           python=dict(path=str(executable),sha256=hashlib.sha256(executable.read_bytes()).hexdigest()),
           container_tag="debian:trixie-slim",
           github={key:os.environ.get(key) for key in ("GITHUB_SHA","GITHUB_EVENT_NAME","GITHUB_RUN_ID","GITHUB_RUN_ATTEMPT")})

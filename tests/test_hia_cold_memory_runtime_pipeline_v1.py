@@ -185,6 +185,22 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(command["exit"], 0)
         self.assertEqual(Path(command["stdout"]["path"]).read_text(), "argument with spaces\n")
 
+    def test_child_receives_and_records_c_locale_despite_localized_parent(self):
+        output = pipeline.fresh(self.base / "locale-stage")
+        script = self.root / "tests/stage.py"
+        script.write_text("import json, os\nprint(json.dumps({key: os.environ.get(key) "
+                          "for key in ('LANG', 'LC_ALL', 'TMPDIR')}))\n")
+        report = dict(commands=[])
+        with patch.dict(pipeline.os.environ, {"LANG": "zh_CN.UTF-8", "LC_ALL": "zh_CN.UTF-8"}):
+            command = pipeline.execute(output, report,
+                pipeline.specification("locale", "tests/stage.py", [], 5))
+            self.assertEqual(pipeline.os.environ["LC_ALL"], "zh_CN.UTF-8")
+        observed = pipeline.read(command["stdout"]["path"])
+        expected = dict(LANG="C", LC_ALL="C", TMPDIR=str(output / "temporary"))
+        self.assertEqual(observed, expected)
+        self.assertEqual(command["environment"], expected)
+        self.assertEqual(pipeline.read(output / "report.json")["commands"][0]["environment"], expected)
+
     def test_existing_and_in_checkout_outputs_are_refused(self):
         with self.assertRaises(AssertionError):
             pipeline.fresh(self.output)
