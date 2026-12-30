@@ -1,0 +1,99 @@
+{
+  "admission_order": [
+    "Check complete source/result shapes and both canonical integer arguments before data reads.",
+    "For every negative srclen, find the first resident source NUL before parsing, matching the original strlen step.",
+    "For nonnegative srclen, use a virtual NUL at that length; perform bounds checks before every earlier required source read.",
+    "Publish only after a complete Linux success/failure decision; a missing required read returns bounded refusal with all result bytes unchanged."
+  ],
+  "arguments": [
+    "source:readbuf",
+    "result:mutbuf",
+    "srclen:u64",
+    "delimiter:u64"
+  ],
+  "caller_preconditions": [
+    "All admitted extents are fully resident; source is stable and result is exclusive.",
+    "The source and result roots are physically disjoint.",
+    "Result publication is ordinary byte stores without concurrent observation, MMIO or fault recovery."
+  ],
+  "compiler_calls": 0,
+  "default_runtime_adopted": false,
+  "delimiter_semantics": [
+    "NUL and an exact signed-char-to-int delimiter match take precedence.",
+    "Colon terminates a nonempty fourth group even for a different requested delimiter.",
+    "Dot separates groups unless dot itself is the chosen delimiter.",
+    "ASCII hex letters are invalid IPv4 digits, including delimiter=-1.",
+    "Other unrecognized bytes terminate only for delimiter=-1."
+  ],
+  "exports": {
+    "native_linux_in4_pton_v1": {
+      "effects": 14,
+      "parameters": [
+        6,
+        7,
+        1,
+        1
+      ]
+    }
+  },
+  "full_linux_acceptance": "HOLD",
+  "guest_calls": 0,
+  "machine_stack_measured": false,
+  "maximum_source_length": 2147483647,
+  "native_calls": 0,
+  "original_C_calls": 0,
+  "planned_C_target": "LP64, 32-bit int, 8-bit signed plain char, defined wrapping signed arithmetic; native qualification remains pending.",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification_variants": [
+    "octet-limit-256",
+    "colon-not-terminator",
+    "skip-failed-end"
+  ],
+  "register_words": {
+    "native_linux_in4_pton_v1": 6
+  },
+  "result_layout": [
+    {
+      "bytes": 4,
+      "meaning": "IPv4 octets in network order; written only on Linux success.",
+      "offset": 0
+    },
+    {
+      "bytes": 8,
+      "meaning": "Little-endian source-relative end offset; written on Linux return 0 and return 1.",
+      "offset": 4
+    }
+  ],
+  "result_type": "u64",
+  "result_view_bytes": 12,
+  "returns": {
+    "Linux_parse_failure": 0,
+    "bounded_view_or_integer_refusal": 18446744073709551360,
+    "success": 1
+  },
+  "schema": "heptakernel.native-linux-in4-pton-abi.v1",
+  "signed_int_encoding": "srclen and delimiter are canonical sign extensions of signed 32-bit integers, represented as full u64. Other bit patterns are refused without data access.",
+  "source": "src/linux_in4_pton_v1.hepta",
+  "source_bounds": {
+    "bounded_refusal_stores": 0,
+    "maximum_call_depth": 2,
+    "maximum_result_stores_on_Linux_failure": 8,
+    "maximum_result_stores_on_success": 12,
+    "recursive_calls": 0,
+    "source_readonly": true,
+    "termination": "Source positions strictly increase under a <=INT32_MAX extent. Output byte loops have limits 4 and 8."
+  },
+  "source_counts": {
+    "assignment_operations": 139,
+    "blocks": 46,
+    "functions": 4,
+    "instructions": 187,
+    "loads": 2,
+    "stores": 2,
+    "terminators": 46
+  },
+  "source_sha256": "75723e12cf6d7bf98286890535b82915e4597f2be8f9a4a7291a67a077ad186b",
+  "source_stage": "source_only",
+  "subject_library_loads": 0,
+  "unchanged_native_stack_budget": 65536
+}
