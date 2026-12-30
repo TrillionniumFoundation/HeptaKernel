@@ -40,6 +40,7 @@ evidence, saved semantic replay, and archive byte/mode readback:
 | [Bounded bitmap parser](docs/native-linux-bitmap-parse-v1.md) | 6,782 HIA calls and 5,765 original C calls, including 1,392 C errors with actual partial writes; 103 allocated protected cases, 500 raw no-access cases and ten retained calls. Six compiled incorrect variants are detected; all seven export stacks are 24,496 bytes. | [Complete batch](validation/native-linux-bitmap-parse-v1-20261230/README.md) |
 | [LE64 bitmap weight from an offset](docs/native-linux-bitmap-weight-from-v1.md) | 25,612 HIA calls and 24,991 original C calls, including 12,891 empty-interval returns; 84 allocated protected cases, 248 raw no-access cases and ten retained calls. Six compiled incorrect variants are detected; maximum stack 8,992 bytes. | [Complete batch](validation/native-linux-bitmap-weight-from-v1-20261230/README.md) |
 | [Weighted bitmap OR/XOR](docs/native-linux-bitmap-weighted-binary-v1.md) | 134,375 HIA calls and 132,655 original C calls, including both full byte-pair domains and 1,078 / 426 actual HIA / C source aliases; 276 protected calls and ten retained calls. Five compiled incorrect variants are detected; maximum stack 13,360 bytes. | [Complete batch](validation/native-linux-bitmap-weighted-binary-v1-20261230/README.md) |
+| [Bitmap copy, tail clearing and extension](docs/native-linux-bitmap-copy-tail-v1.md) | 9,475 HIA calls and 6,670 original void C calls; 115 allocated protected cases, 1,360 raw cases and ten retained calls with three caller byte updates. Same-word count greater than size and zero-count extension retain their original behavior. Six compiled incorrect variants are detected; maximum stack 18,832 bytes. | [Complete batch](validation/native-linux-bitmap-copy-tail-v1-20261230/README.md) |
 
 The call totals include the explicitly labeled incorrect-variant calls. Saved
 replay adds no target calls, library loads, HIA compilation or guests; its
@@ -50,9 +51,11 @@ results are established by the corresponding completed run, not by workflow
 publication.
 
 The [native bitmap Make entry points](docs/native-linux-bitmap-make-v2.md) expose
-the complete word-access, parser and weight campaigns. Their [entry and worker
+the complete word-access, parser, weight and copy-tail campaigns. Their [entry and worker
 recovery evidence](validation/native-linux-bitmap-make-v2-20261230/README.md)
 includes actual saved replay after restoring the published original files.
+The [copy-tail entry check](validation/native-linux-bitmap-copy-tail-entry-v1-20261230/README.md)
+also retains an actual root-Make replay of its complete original campaign.
 
 ## Retained execution frontier — 2026-12-28
 
