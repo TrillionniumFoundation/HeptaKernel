@@ -1,0 +1,89 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_ucs2_strncmp_v1)
+fn native_linux_ucs2_strncmp_v1(left:readbuf,right:readbuf,raw_count:u64) -> (u64) effects(read,trap) entry(start)
+block start(left:readbuf,right:readbuf,raw_count:u64)
+  v0:usize = buffer.len(left)
+  v1:usize = buffer.len(right)
+  v2:u64 = int.cast(v0) {"mode":"wrap"}
+  v3:u64 = int.cast(v1) {"mode":"wrap"}
+  v4:u64 = const() {"value":9223372036854775807}
+  v5:bool = compare.gt(v2,v4)
+  v6:bool = compare.gt(v3,v4)
+  v7:bool = bool.or(v5,v6)
+  v8:u64 = const() {"value":1}
+  v9:u64 = bit.and(v2,v8)
+  v10:u64 = bit.and(v3,v8)
+  v11:u64 = bit.or(v9,v10)
+  v12:u64 = const() {"value":0}
+  v13:bool = compare.ne(v11,v12)
+  v14:bool = bool.or(v7,v13)
+  branch v14 bad_shape() admitted(left,right,raw_count,v2,v3)
+block admitted(admitted_left:readbuf,admitted_right:readbuf,admitted_count:u64,admitted_left_bytes:u64,admitted_right_bytes:u64)
+  v15:u64 = call(admitted_left,admitted_right,admitted_count,admitted_left_bytes,admitted_right_bytes) {"function":"ucs2_compare_v1_compare"}
+  ret(v15)
+block bad_shape()
+  v16:u64 = const() {"value":18446744073709551360}
+  ret(v16)
+end
+fn ucs2_compare_v1_compare(left:readbuf,right:readbuf,count:u64,left_bytes:u64,right_bytes:u64) -> (u64) effects(read,trap) entry(start)
+block start(left:readbuf,right:readbuf,count:u64,left_bytes:u64,right_bytes:u64)
+  v0:u64 = const() {"value":1}
+  v1:u64 = int.shr.checked(left_bytes,v0)
+  v2:u64 = int.shr.checked(right_bytes,v0)
+  v3:u64 = const() {"value":18446744073709551615}
+  v4:u64 = bit.and(count,v3)
+  v5:u64 = const() {"value":0}
+  jump check(left,right,v4,v1,v2,v5)
+block check(check_left:readbuf,check_right:readbuf,check_count:u64,check_left_units:u64,check_right_units:u64,check_index:u64)
+  v6:bool = compare.lt(check_index,check_count)
+  branch v6 resident(check_left,check_right,check_count,check_left_units,check_right_units,check_index) equal()
+block resident(resident_left:readbuf,resident_right:readbuf,resident_count:u64,resident_left_units:u64,resident_right_units:u64,resident_index:u64)
+  v7:bool = compare.lt(resident_index,resident_left_units)
+  v8:bool = compare.lt(resident_index,resident_right_units)
+  v9:bool = bool.and(v7,v8)
+  branch v9 load(resident_left,resident_right,resident_count,resident_left_units,resident_right_units,resident_index) bad_shape()
+block load(load_left:readbuf,load_right:readbuf,load_count:u64,load_left_units:u64,load_right_units:u64,load_index:u64)
+  v10:u64 = call(load_left,load_index) {"function":"ucs2_compare_v1_unit"}
+  v11:u64 = call(load_right,load_index) {"function":"ucs2_compare_v1_unit"}
+  v12:bool = compare.lt(v10,v11)
+  branch v12 less() greater_test(load_left,load_right,load_count,load_left_units,load_right_units,load_index,v10,v11)
+block greater_test(greater_test_left:readbuf,greater_test_right:readbuf,greater_test_count:u64,greater_test_left_units:u64,greater_test_right_units:u64,greater_test_index:u64,greater_test_a:u64,greater_test_b:u64)
+  v13:bool = compare.gt(greater_test_a,greater_test_b)
+  branch v13 greater() zero_test(greater_test_left,greater_test_right,greater_test_count,greater_test_left_units,greater_test_right_units,greater_test_index,greater_test_a)
+block zero_test(zero_test_left:readbuf,zero_test_right:readbuf,zero_test_count:u64,zero_test_left_units:u64,zero_test_right_units:u64,zero_test_index:u64,zero_test_a:u64)
+  v14:u64 = const() {"value":0}
+  v15:bool = compare.eq(zero_test_a,v14)
+  branch v15 equal() advance(zero_test_left,zero_test_right,zero_test_count,zero_test_left_units,zero_test_right_units,zero_test_index)
+block advance(advance_left:readbuf,advance_right:readbuf,advance_count:u64,advance_left_units:u64,advance_right_units:u64,advance_index:u64)
+  v16:u64 = const() {"value":1}
+  v17:u64 = int.add.wrap(advance_index,v16)
+  jump check(advance_left,advance_right,advance_count,advance_left_units,advance_right_units,v17)
+block less()
+  v18:u64 = const() {"value":18446744073709551615}
+  ret(v18)
+block greater()
+  v19:u64 = const() {"value":1}
+  ret(v19)
+block equal()
+  v20:u64 = const() {"value":0}
+  ret(v20)
+block bad_shape()
+  v21:u64 = const() {"value":18446744073709551360}
+  ret(v21)
+end
+fn ucs2_compare_v1_unit(source:readbuf,index:u64) -> (u64) effects(read,trap) entry(start)
+block start(source:readbuf,index:u64)
+  v0:u64 = const() {"value":1}
+  v1:u64 = int.shl.checked(index,v0)
+  v2:usize = int.cast(v1) {"mode":"wrap"}
+  v3:u8 = buffer.load(source,v2)
+  v4:u64 = int.add.wrap(v1,v0)
+  v5:usize = int.cast(v4) {"mode":"wrap"}
+  v6:u8 = buffer.load(source,v5)
+  v7:u64 = int.cast(v3) {"mode":"wrap"}
+  v8:u64 = int.cast(v6) {"mode":"wrap"}
+  v9:u64 = const() {"value":8}
+  v10:u64 = int.shl.checked(v8,v9)
+  v11:u64 = bit.or(v7,v10)
+  ret(v11)
+end

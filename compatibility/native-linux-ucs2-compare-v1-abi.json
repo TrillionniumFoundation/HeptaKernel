@@ -1,0 +1,152 @@
+{
+  "admission_order": [
+    "Check both complete byte-view lengths against INT64_MAX and evenness before any data load, including raw_count0.",
+    "When another pair is required, confirm both complete code units are resident before reading either unit at that index.",
+    "Read one left and one right LE16 unit; return-1 or+1 on the first unequal pair, return0 on equal zero, otherwise advance.",
+    "If count is exhausted, return0 before any next-pair check. If a required pair is incomplete, return u64(-256)."
+  ],
+  "arguments": {
+    "native_linux_ucs2_strncmp_v1": [
+      "left:readbuf",
+      "right:readbuf",
+      "raw_count:u64"
+    ]
+  },
+  "compiler_calls": 0,
+  "default_runtime_adopted": false,
+  "exports": {
+    "native_linux_ucs2_strncmp_v1": {
+      "effects": 10,
+      "parameters": [
+        6,
+        6,
+        1
+      ]
+    }
+  },
+  "external_imports": 0,
+  "full_linux_acceptance": "HOLD",
+  "guest_calls": 0,
+  "ignored_suffixes_not_loaded_by_HIA": true,
+  "integer_profile": {
+    "cursor": "u64 index bounded by the finite complete-unit count; it does not use the converter's unrelated u32 index.",
+    "int_bits": 32,
+    "integer_promotions": "Both unsigned16 operands fit in int32, so their promoted comparisons preserve the unsigned16 value order.",
+    "original_return_values": [
+      -1,
+      0,
+      1
+    ],
+    "original_target": "LP64 little-endian u16 arrays",
+    "size_t_bits": 64,
+    "ucs2_char_t_bits": 16
+  },
+  "machine_stack_measured": false,
+  "native_calls": 0,
+  "no_complete_count_times_two_requirement": true,
+  "no_source_prescan": true,
+  "original_C_calls": 0,
+  "original_read_observation_boundary": "The original C operand evaluation order is not fixed and its expressions may reread units. This ABI defines bounded pair admission and functional results over stable roots, not identical C/native read counts or order.",
+  "preconditions": [
+    "Both complete metadata-admitted views are genuinely resident, stable and readonly throughout the call.",
+    "The two readonly views may be identical or overlap within one caller-owned allocation; each retains its own byte length and enclosing storage remains allocated and stable.",
+    "Unaligned source byte views are admitted by HIA's explicit LE16 loads. A future original-C reference must provide a reviewed aligned bridge; no direct unaligned u16-pointer claim is made.",
+    "No allocation, ownership transfer, normalization, surrogate combination, concurrency or fault recovery is included."
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification_stage": "SOURCE_ONLY_AWAITING_ROOT_REVIEW",
+  "qualification_variants": [
+    "count-low32-only",
+    "unit-high-shift-zero",
+    "zero-test-inverted"
+  ],
+  "raw_count": {
+    "bits": 64,
+    "projection": "Identity; all u64 bits retained.",
+    "units": "Code-unit comparisons",
+    "zero_count": "After metadata shape checks, returns0 without data access."
+  },
+  "readonly_aliasing": {
+    "admitted": true,
+    "logical_view_boundaries_are_independent": true,
+    "profile_contract": "synchronous borrowed inputs; shared reads may alias; every mutable view is disjoint from all other live arguments; no returned or retained view",
+    "profile_document_git_blob": "2848703d2a02dd25efbdc20f676b396ce29385ce",
+    "profile_lock_git_blob": "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f",
+    "profile_reference_commit": "ed7d1a9f51fe63c6e2d94b644ffe74bee24b7c19",
+    "same_backend_and_overlapping_views": true,
+    "writes": 0
+  },
+  "reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-ucs2-compare-v1-linux-source-lock.json",
+    "repository": "gregkh/linux"
+  },
+  "register_words": {
+    "native_linux_ucs2_strncmp_v1": 5
+  },
+  "result": "u64",
+  "return_encoding": {
+    "adapter_refusal": "u64(-256); distinct from all three original results",
+    "comparison_result_is_signum_not_code_unit_difference": true,
+    "equal_or_exhausted": "0",
+    "negative_original_int": "Original -1 maps to u64 18446744073709551615, with no intervening u32 narrowing.",
+    "positive_original_int": "1"
+  },
+  "schema": "heptakernel.native-linux-ucs2-compare-abi.v1",
+  "shape_refusal": 18446744073709551360,
+  "shape_refusal_decimal": "18446744073709551360",
+  "source": "src/linux_ucs2_compare_v1.hepta",
+  "source_binding": {
+    "all_instructions_and_CFG_edges_bound": true,
+    "complete_correct_template": true,
+    "complete_three_declared_variants": true,
+    "general_unrestricted_HIA_verifier": false,
+    "typed_CFG_calls_and_view_origins": true
+  },
+  "source_bounds": {
+    "byte_index_proof": "i<L and i<R imply2*i+1 is below each admitted even byte length, and all indexing fits u64.",
+    "byte_load_upper_bound": "4*P",
+    "byte_store_upper_bound": 0,
+    "instruction_upper_bound": "64*(P+1)+128",
+    "maximum_access_offsets_separate_from_total_access_counts": true,
+    "maximum_call_depth": 3,
+    "metadata_refusal_instructions": 128,
+    "metadata_refusal_loads": 0,
+    "metadata_refusal_stores": 0,
+    "other_component_budgets_unchanged": true,
+    "per_block_instruction_limit": 16,
+    "per_block_parameter_word_limit": 16,
+    "per_logical_view_byte_load_upper_bound": "2*P",
+    "physical_backend_byte_load_upper_bound": "4*P when both views share storage; otherwise 2*P per backend",
+    "recursive_calls": 0,
+    "termination": "Each continuing pair is equal and nonzero; index increases by1 until count is exhausted, a first event occurs, or a required pair is missing. At mostP pairs are loaded and one further loop decision can reject.",
+    "variables": {
+      "L": "left_byte_length/2",
+      "P": "min(raw_count,L,R) after valid metadata",
+      "R": "right_byte_length/2"
+    }
+  },
+  "source_counts": {
+    "assignment_operations": 51,
+    "blocks": 15,
+    "functions": 3,
+    "instructions": 66,
+    "loads": 2,
+    "stores": 0,
+    "terminators": 15
+  },
+  "source_sha256": "072da33689161864801676b1165d415c7a425f690a847fb8bd2e93c7981ddbff",
+  "source_views": {
+    "alignment_requirement_bytes": 1,
+    "complete_enclosing_roots_preserved": true,
+    "count": 2,
+    "encoding": "Little-endian unsigned16, exactly two bytes per unit.",
+    "even_byte_lengths_required": true,
+    "largest_even_byte_length_decimal": "9223372036854775806",
+    "maximum_bytes_decimal": "9223372036854775807",
+    "minimum_bytes": 0,
+    "mutability": "readonly"
+  },
+  "subject_library_loads": 0,
+  "unchanged_native_stack_budget": 65536
+}
