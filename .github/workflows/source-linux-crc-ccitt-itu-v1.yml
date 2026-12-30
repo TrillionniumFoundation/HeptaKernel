@@ -1,0 +1,45 @@
+name: First CCITT and ITU-T HIA source campaign
+
+on:
+  push:
+    branches: ['hia/crc-ccitt-itu-source-v1-r1']
+    paths:
+      - '.github/workflows/source-linux-crc-ccitt-itu-v1.yml'
+      - 'tools/run_linux_crc_ccitt_itu_source_ci_v1.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crc-ccitt-itu-first-source-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  first-source-campaign:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout fixed candidate source and helper
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            .github
+            validation/kernel-continuation-g6-20261230
+      - name: Generate and test four HIA texts once
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -S -B tools/run_linux_crc_ccitt_itu_source_ci_v1.py \
+            --output "$RUNNER_TEMP/ccitt-itu-source-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+      - name: Preserve complete success or failure evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ccitt-itu-source-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ccitt-itu-source-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 30
