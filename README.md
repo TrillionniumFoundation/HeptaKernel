@@ -43,6 +43,7 @@ evidence, saved semantic replay, and archive byte/mode readback:
 | [Bitmap copy, tail clearing and extension](docs/native-linux-bitmap-copy-tail-v1.md) | 9,475 HIA calls and 6,670 original void C calls; 115 allocated protected cases, 1,360 raw cases and ten retained calls with three caller byte updates. Same-word count greater than size and zero-count extension retain their original behavior. Six compiled incorrect variants are detected; maximum stack 18,832 bytes. | [Complete batch](validation/native-linux-bitmap-copy-tail-v1-20261230/README.md) |
 | [Bitmap list parsing](docs/native-linux-bitmap-parselist-v1.md) | 3,280 HIA calls and 2,730 original signed-int C calls, including 2,089 error returns and 259 errors preserving a prior committed region; 154 allocated protected cases, 158 raw cases and ten retained calls with 46 caller byte updates. Seven compiled incorrect variants are detected; maximum stack 30,784 bytes. | [Complete batch](validation/native-linux-bitmap-parselist-v1-20261230/README.md) |
 | [Bitmap region allocation and release](docs/native-linux-bitmap-region-v1.md) | 6,306 HIA calls and 4,368 original C calls, including 1,394 actual void returns, 110 raw no-access finds, ten exact scanned-prefix C cases and 1,393 unaligned specified-position C calls; 12 retained calls preserve continuous ownership. Seven compiled incorrect variants are detected; all 24 export stack proofs pass, maximum 21,040 bytes. | [Complete batch](validation/native-linux-bitmap-region-v1-20261230/README.md) |
+| [Captured bitmap remapping](docs/native-linux-bitmap-remap-v1.md) | 9,080 HIA calls and 6,122 original void C calls; 78 allocated protected cases, 2,486 raw cases and twelve retained calls with eleven transitions and seven caller assignments. The six-word public ABI retains readonly aliases. Seven compiled incorrect variants are detected; correct stack 62,752 bytes, maximum 62,944 / 65,536 bytes. | [Complete batch](validation/native-linux-bitmap-remap-v1-20261230/README.md) |
 
 The call totals include the explicitly labeled incorrect-variant calls. Saved
 replay adds no target calls, library loads, HIA compilation or guests; its
@@ -53,7 +54,7 @@ results are established by the corresponding completed run, not by workflow
 publication.
 
 The [native bitmap Make entry points](docs/native-linux-bitmap-make-v2.md) expose
-the complete word-access, hexadecimal/list parser, weight, copy-tail and region campaigns. Their [entry and worker
+the complete word-access, hexadecimal/list parser, weight, copy-tail, region and remap campaigns. Their [entry and worker
 recovery evidence](validation/native-linux-bitmap-make-v2-20261230/README.md)
 includes actual saved replay after restoring the published original files.
 The [copy-tail entry check](validation/native-linux-bitmap-copy-tail-entry-v1-20261230/README.md)
@@ -62,6 +63,8 @@ The [list-parser entry check](validation/native-linux-bitmap-parselist-entry-v1-
 retains its separate actual root-Make replay and complete dependency bindings.
 The [region entry check](validation/native-linux-bitmap-region-entry-v1-20261230/README.md)
 retains the corresponding complete root-Make replay for all three region operations.
+The [remap entry check](validation/native-linux-bitmap-remap-entry-v1-20261230/README.md)
+retains the complete root-Make replay of the revised six-word ABI campaign.
 
 ## Retained execution frontier — 2026-12-28
 

@@ -7,7 +7,7 @@ HIA_BITMAP_DISJOINT_DIR ?=
 HIA_BITMAP_REPLAY_REPORT ?=
 HIA_BITMAP_REPLAY_WORK ?= $(HIA_BITMAP_NATIVE_WORK)/saved
 
-HIA_BITMAP_NATIVE_COMPONENTS := bitmap-word-access-v1 bitmap-parse-v1 bitmap-weight-from-v1 bitmap-weighted-binary-v1 bitmap-copy-tail-v1 bitmap-parselist-v1 bitmap-region-v1
+HIA_BITMAP_NATIVE_COMPONENTS := bitmap-word-access-v1 bitmap-parse-v1 bitmap-weight-from-v1 bitmap-weighted-binary-v1 bitmap-copy-tail-v1 bitmap-parselist-v1 bitmap-region-v1 bitmap-remap-v1
 HIA_BITMAP_QUALIFY_TARGETS := $(addprefix qualify-linux-,$(HIA_BITMAP_NATIVE_COMPONENTS))
 HIA_BITMAP_REPLAY_TARGETS := $(addprefix replay-linux-,$(HIA_BITMAP_NATIVE_COMPONENTS))
 
