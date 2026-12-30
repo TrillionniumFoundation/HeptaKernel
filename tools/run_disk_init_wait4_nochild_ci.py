@@ -30,11 +30,25 @@ SCHEMA = 'heptakernel.disk-init-wait4-nochild-cold-ci.v1'
 CLOSURE = ROOT / 'compatibility/disk-init-wait4-nochild-default101-source-closure.json'
 CLOSURE_SHA = 'aa96c6aa3f498bd7c658261ca3160e4ad5f33e49464332169f930eea6fcc2fc6'
 FROZEN_COMPILER_PROFILES = ('views', 'subviews', 'disjoint')
-# The current Make entrypoint can evolve independently of the exact original
-# runtime101 producer domain. This byte-identical retained input is still
-# checked against that unchanged 554-file closure, never a replacement pin.
+# Current Make and Python import-discovery helpers can evolve independently
+# of the original runtime101 producer domain. Each retained original is still
+# checked against the unchanged 554-file closure, never a replacement pin.
 FROZEN_SOURCE_FIXTURES = {
     'tools/disk_init_runtime.mk': 'tests/fixtures/disk_init_wait4_nochild_original_runtime.mk',
+    'tests/disk_init_callback_finish_build_support.py':
+        'tests/fixtures/disk_init_wait4_nochild_original_sources/disk_init_callback_finish_build_support.py.txt',
+    'tests/disk_init_callback_observe_build_support.py':
+        'tests/fixtures/disk_init_wait4_nochild_original_sources/disk_init_callback_observe_build_support.py.txt',
+    'tests/disk_init_device_prepare_build_support.py':
+        'tests/fixtures/disk_init_wait4_nochild_original_sources/disk_init_device_prepare_build_support.py.txt',
+    'tests/disk_init_exit_publish_build_support.py':
+        'tests/fixtures/disk_init_wait4_nochild_original_sources/disk_init_exit_publish_build_support.py.txt',
+    'tests/disk_init_fault_publish_build_support.py':
+        'tests/fixtures/disk_init_wait4_nochild_original_sources/disk_init_fault_publish_build_support.py.txt',
+    'tests/disk_init_import_prepare_build_support.py':
+        'tests/fixtures/disk_init_wait4_nochild_original_sources/disk_init_import_prepare_build_support.py.txt',
+    'tests/disk_init_paging_start_build_support.py':
+        'tests/fixtures/disk_init_wait4_nochild_original_sources/disk_init_paging_start_build_support.py.txt',
 }
 # The original observer resolves this stimulus relative to the frozen root.
 # It is an input to guest program authorship, not one of runtime101's 554

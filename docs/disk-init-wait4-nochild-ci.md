@@ -11,6 +11,17 @@ exact 554-file original source domain to a separate baseline directory, runs the
 unchanged runtime101 builder including both complete verifier calls, then appends
 the separately compiled wait4 object. All original objects remain in order.
 
+The baseline materializer uses eight explicit retained inputs: the original
+runtime Make fragment and seven complete Python build helpers from
+`0956416dfd9789696ed1ccac06ba23f29cd96f2f`. The helper
+[manifest](../tests/fixtures/disk_init_wait4_nochild_original_sources/manifest.json)
+binds each full original file to its Git blob, SHA256 and fixed source URL.
+Every retained input must still match the existing 554-file closure before any
+baseline file is copied. Current shared helpers can therefore use the newer
+import-discovery implementation while this candidate reproduces its exact
+original producer domain. The original closure digest and all qualification
+requirements remain unchanged.
+
 The nine stages after compiler reproduction are frame compilation, frame readback,
 original101 build, candidate102 linking, candidate readback, host execution, host
 readback, guest execution and guest readback. Each producer/verifier is an unchanged

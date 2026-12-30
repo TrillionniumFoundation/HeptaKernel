@@ -4,9 +4,11 @@
 from __future__ import annotations
 import ast
 import copy
+import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tarfile
@@ -160,10 +162,24 @@ print(json.dumps(dict(template=str(template), receipt=sources[str(template)],
         for relative, row in sources.items():
             self.assertEqual((baseline / relative).read_bytes(), Path(row['path']).read_bytes(), relative)
 
-    def test_original_make_fixture_is_the_only_remapped_producer_input(self):
+    def test_eight_original_fixtures_are_the_only_remapped_producer_inputs(self):
         closure = subject.read_json(subject.CLOSURE)['files']
         self.assertEqual(subject.FROZEN_SOURCE_FIXTURES, {
-            'tools/disk_init_runtime.mk': 'tests/fixtures/disk_init_wait4_nochild_original_runtime.mk'})
+            'tools/disk_init_runtime.mk': 'tests/fixtures/disk_init_wait4_nochild_original_runtime.mk',
+            'tests/disk_init_callback_finish_build_support.py':
+                'tests/fixtures/disk_init_wait4_nochild_original_sources/disk_init_callback_finish_build_support.py.txt',
+            'tests/disk_init_callback_observe_build_support.py':
+                'tests/fixtures/disk_init_wait4_nochild_original_sources/disk_init_callback_observe_build_support.py.txt',
+            'tests/disk_init_device_prepare_build_support.py':
+                'tests/fixtures/disk_init_wait4_nochild_original_sources/disk_init_device_prepare_build_support.py.txt',
+            'tests/disk_init_exit_publish_build_support.py':
+                'tests/fixtures/disk_init_wait4_nochild_original_sources/disk_init_exit_publish_build_support.py.txt',
+            'tests/disk_init_fault_publish_build_support.py':
+                'tests/fixtures/disk_init_wait4_nochild_original_sources/disk_init_fault_publish_build_support.py.txt',
+            'tests/disk_init_import_prepare_build_support.py':
+                'tests/fixtures/disk_init_wait4_nochild_original_sources/disk_init_import_prepare_build_support.py.txt',
+            'tests/disk_init_paging_start_build_support.py':
+                'tests/fixtures/disk_init_wait4_nochild_original_sources/disk_init_paging_start_build_support.py.txt'})
         for name, expected in closure.items():
             path = subject.frozen_source_path(name)
             self.assertEqual(path, ROOT / subject.FROZEN_SOURCE_FIXTURES.get(name, name))
@@ -173,17 +189,48 @@ print(json.dumps(dict(template=str(template), receipt=sources[str(template)],
             with self.assertRaisesRegex(ValueError, 'source path escaped'):
                 subject.frozen_source_path(escaped)
 
-    def test_changed_original_make_fixture_is_refused_before_any_copy(self):
+    def test_original_helper_fixture_provenance_matches_frozen_pins(self):
+        manifest = subject.read_json(ROOT / 'tests/fixtures/disk_init_wait4_nochild_original_sources/manifest.json')
+        closure = subject.read_json(subject.CLOSURE)['files']
+        self.assertEqual(manifest['schema'], 'heptakernel.wait4-frozen-helper-fixtures.v1')
+        self.assertEqual(manifest['repository'], 'TrillionniumFoundation/HeptaKernel')
+        self.assertEqual(manifest['source_commit'], '0956416dfd9789696ed1ccac06ba23f29cd96f2f')
+        self.assertEqual(manifest['original_runtime_source_count'], 554)
+        self.assertEqual(manifest['original_runtime_source_closure_sha256'], subject.CLOSURE_SHA)
+        self.assertEqual(set(manifest['files']), set(subject.FROZEN_SOURCE_FIXTURES) - {'tools/disk_init_runtime.mk'})
+        for name, pin in manifest['files'].items():
+            with self.subTest(source=name):
+                self.assertEqual(pin['fixture'], subject.FROZEN_SOURCE_FIXTURES[name])
+                raw = (ROOT / pin['fixture']).read_bytes()
+                self.assertEqual({'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}, closure[name])
+                self.assertEqual({key: pin[key] for key in ('bytes', 'sha256')}, closure[name])
+                self.assertEqual(hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest(),
+                                 pin['git_blob'])
+                self.assertEqual(pin['source_url'], 'https://github.com/TrillionniumFoundation/HeptaKernel/blob/' +
+                                 manifest['source_commit'] + '/' + name)
+
+    def test_each_changed_original_fixture_is_refused_before_any_copy(self):
         source_root = self.root / 'source'
         subject.frozen_baseline(source_root)
-        fixture = source_root / subject.FROZEN_SOURCE_FIXTURES['tools/disk_init_runtime.mk']
-        fixture.parent.mkdir(parents=True, exist_ok=True)
-        fixture.write_bytes((source_root / 'tools/disk_init_runtime.mk').read_bytes() + b'\nchanged fixture\n')
-        target = self.root / 'rejected-baseline'
-        with patch.object(subject, 'ROOT', source_root), \
-                self.assertRaisesRegex(ValueError, 'Baseline source changed: tools/disk_init_runtime.mk'):
-            subject.frozen_baseline(target)
-        self.assertFalse(target.exists())
+        for name, relative in subject.FROZEN_SOURCE_FIXTURES.items():
+            fixture = source_root / relative
+            fixture.parent.mkdir(parents=True, exist_ok=True)
+            fixture.write_bytes((source_root / name).read_bytes())
+        for index, (name, relative) in enumerate(subject.FROZEN_SOURCE_FIXTURES.items()):
+            with self.subTest(source=name):
+                fixture = source_root / relative
+                original = fixture.read_bytes()
+                position = len(original) // 2
+                # Keep the original length: the complete content pin must reject it.
+                fixture.write_bytes(original[:position] + bytes([original[position] ^ 1]) + original[position + 1:])
+                target = self.root / ('rejected-baseline-' + str(index))
+                try:
+                    with patch.object(subject, 'ROOT', source_root), \
+                            self.assertRaisesRegex(ValueError, 'Baseline source changed: ' + re.escape(name)):
+                        subject.frozen_baseline(target)
+                    self.assertFalse(target.exists())
+                finally:
+                    fixture.write_bytes(original)
 
     def test_changed_guest_fixture_is_rejected_before_materialization(self):
         baseline = self.root / 'baseline'; baseline.mkdir()
