@@ -1,0 +1,103 @@
+name: Native HIA typed file status flags
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/native-ext2-typed-status-flags-v1.yml'
+      - 'src/**'
+      - 'tools/**'
+      - 'tests/**'
+      - 'compatibility/**'
+      - 'docs/**'
+      - 'arch/**'
+      - 'validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**'
+  pull_request:
+    paths:
+      - '.github/workflows/native-ext2-typed-status-flags-v1.yml'
+      - 'src/**'
+      - 'tools/**'
+      - 'tests/**'
+      - 'compatibility/**'
+      - 'docs/**'
+      - 'arch/**'
+      - 'validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: typed-status-flags-v1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  complete-native-graph:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout source and original compiler capsule
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            arch
+            tools
+            tests
+            compatibility
+            docs
+            .github
+            validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3
+      - name: Prepare isolated task output
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/typed-status-flags-v1-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test ! -e "$root"
+          mkdir -m 700 "$root" "$root/temporary"
+          printf 'TYPED_STATUS_WORK=%s\nTMPDIR=%s\n' "$root" "$root/temporary" >> "$GITHUB_ENV"
+          git rev-parse HEAD > "$root/source-commit.txt"
+          /usr/bin/python3 --version > "$root/python-version.txt"
+          uname -a > "$root/host-kernel.txt"
+      - name: Check exact source derivation and independent semantics
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -S -B tools/author_ext2_typed_status_flags_v1.py --check | tee "$TYPED_STATUS_WORK/author.log"
+          /usr/bin/python3 -I -S -B tests/test_author_ext2_typed_status_flags_v1.py 2>&1 | tee "$TYPED_STATUS_WORK/source-tests.log"
+          /usr/bin/python3 -I -S -B tests/test_ext2_typed_status_flags_v1_model.py 2>&1 | tee "$TYPED_STATUS_WORK/model-tests.log"
+      - name: Restore all qualified ordinary compiler inputs
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -S -B tools/run_ext2_dir_fd_stat_enumeration_v1_ci.py --restore-tools --output "$TYPED_STATUS_WORK/tools" | tee "$TYPED_STATUS_WORK/restore.log"
+      - name: Compile all nine objects and check all thirteen stack bounds
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -S -B tests/ext2_typed_status_flags_v1_build_support.py \
+            --core-compiler "$TYPED_STATUS_WORK/tools/qualified-tools/core/native-compiler-rebuilt-2" \
+            --views-compiler-dir "$TYPED_STATUS_WORK/tools/qualified-tools/views" \
+            --disjoint-compiler-dir "$TYPED_STATUS_WORK/tools/qualified-tools/disjoint" \
+            --output "$TYPED_STATUS_WORK/graph" | tee "$TYPED_STATUS_WORK/build.log"
+      - name: Execute guarded native owner and raw Linux comparisons
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -S -B tests/test_ext2_typed_status_flags_v1_native.py \
+            --graph-report "$TYPED_STATUS_WORK/graph/report.json" \
+            --output "$TYPED_STATUS_WORK/native" | tee "$TYPED_STATUS_WORK/native.log"
+      - name: Replay exact saved calls without executing HIA
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -S -B tests/test_ext2_typed_status_flags_v1_native.py \
+            --verify-only "$TYPED_STATUS_WORK/native/report.json" \
+            --output "$TYPED_STATUS_WORK/replay" | tee "$TYPED_STATUS_WORK/replay.log"
+      - name: Retain complete success or failure evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: typed-status-flags-v1-${{ github.sha }}
+          path: ${{ env.TYPED_STATUS_WORK }}
+          if-no-files-found: error
+          retention-days: 30
+

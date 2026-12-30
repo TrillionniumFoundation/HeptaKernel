@@ -1,0 +1,1127 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_ext2_typed_status_flags_v1)
+fn native_ext2_typed_status_flags_v1(start_context:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(start_context:mutbuf)
+  start_size:usize = buffer.len(start_context)
+  start_expected:usize = const() {"value":1336192}
+  start_shape:bool = compare.eq(start_size,start_expected)
+  branch start_shape bound(start_context) invalid()
+block bound(bound_context:mutbuf)
+  bound_good:bool = call(bound_context) {"function":"sts1_dfo_bound"}
+  branch bound_good number(bound_context) bad()
+block number(number_context:mutbuf)
+  number_at:u64 = const() {"value":0}
+  number_value:u64 = call(number_context,number_at) {"function":"sts1_dfo_op_state_at"}
+  number_expected:u64 = const() {"value":72}
+  number_good:bool = compare.eq(number_value,number_expected)
+  branch number_good lookup(number_context) nosys()
+block lookup(lookup_context:mutbuf)
+  lookup_at:u64 = const() {"value":24}
+  lookup_fd:u64 = call(lookup_context,lookup_at) {"function":"sts1_dfo_op_state_at"}
+  lookup_index:u64 = call(lookup_context,lookup_fd) {"function":"sts1_dfo_lookup"}
+  lookup_limit:u64 = const() {"value":8}
+  lookup_live:bool = compare.lt(lookup_index,lookup_limit)
+  branch lookup_live command(lookup_context,lookup_index) badfd()
+block command(command_context:mutbuf,command_index:u64)
+  command_at:u64 = const() {"value":32}
+  command_raw:u64 = call(command_context,command_at) {"function":"sts1_dfo_op_state_at"}
+  command_mask:u64 = const() {"value":4294967295}
+  command_value:u64 = bit.and(command_raw,command_mask)
+  command_three:u64 = const() {"value":3}
+  command_four:u64 = const() {"value":4}
+  command_get:bool = compare.eq(command_value,command_three)
+  command_set:bool = compare.eq(command_value,command_four)
+  command_known:bool = bool.or(command_get,command_set)
+  branch command_known mode(command_context,command_index,command_get) unsupported()
+block mode(mode_context:mutbuf,mode_index:u64,mode_get:bool)
+  branch mode_get invoke(mode_context) kind(mode_context,mode_index)
+block kind(kind_context:mutbuf,kind_index:u64)
+  kind_width:u64 = const() {"value":64}
+  kind_delta:u64 = int.mul.wrap(kind_index,kind_width)
+  kind_base:u64 = const() {"value":192}
+  kind_at:u64 = int.add.wrap(kind_base,kind_delta)
+  kind_value:u64 = call(kind_context,kind_at) {"function":"sts1_dfo_op_state_at"}
+  kind_resident:u64 = const() {"value":1}
+  kind_mutable:bool = compare.eq(kind_value,kind_resident)
+  branch kind_mutable invoke(kind_context) immutable_flags(kind_context)
+block immutable_flags(immutable_context:mutbuf)
+  immutable_at:u64 = const() {"value":40}
+  immutable_raw:u64 = call(immutable_context,immutable_at) {"function":"sts1_dfo_op_state_at"}
+  immutable_append:u64 = const() {"value":1024}
+  immutable_requested:u64 = bit.and(immutable_raw,immutable_append)
+  immutable_zero:u64 = const() {"value":0}
+  immutable_allowed:bool = compare.eq(immutable_requested,immutable_zero)
+  branch immutable_allowed invoke(immutable_context) unsupported()
+block invoke(invoke_context:mutbuf)
+  invoke_request_at:usize = const() {"value":0}
+  invoke_request_size:usize = const() {"value":128}
+  invoke_request:readbuf = borrow.read_range(invoke_context,invoke_request_at,invoke_request_size)
+  invoke_reply_at:usize = const() {"value":18688}
+  invoke_reply_size:usize = const() {"value":96}
+  invoke_reply:mutbuf = borrow.mut_range(invoke_context,invoke_reply_at,invoke_reply_size)
+  invoke_state_at:usize = const() {"value":704}
+  invoke_state_size:usize = const() {"value":8992}
+  invoke_state:mutbuf = borrow.mut_range(invoke_context,invoke_state_at,invoke_state_size)
+  invoke_status:u32 = call(invoke_request,invoke_reply,invoke_state) {"function":"sts1_vfs_status_flags_syscalls"}
+  _ = loan.end(invoke_state)
+  _ = loan.end(invoke_reply)
+  _ = loan.end(invoke_request)
+  invoke_zero:u32 = const() {"value":0}
+  invoke_handled:bool = compare.eq(invoke_status,invoke_zero)
+  branch invoke_handled published(invoke_context) bad()
+block published(published_context:mutbuf)
+  published_refresh:u32 = call(published_context) {"function":"sts1_dfo_refresh"}
+  published_reply_at:u64 = const() {"value":18688}
+  published_result:u64 = call(published_context,published_reply_at) {"function":"sts1_dfo_op_state_at"}
+  ret(published_result)
+block invalid()
+  invalid_result:u64 = const() {"value":18446744073709551594}
+  ret(invalid_result)
+block bad()
+  bad_result:u64 = const() {"value":18446744073709551611}
+  ret(bad_result)
+block badfd()
+  badfd_result:u64 = const() {"value":18446744073709551607}
+  ret(badfd_result)
+block nosys()
+  nosys_result:u64 = const() {"value":18446744073709551578}
+  ret(nosys_result)
+block unsupported()
+  unsupported_result:u64 = const() {"value":18446744073709551521}
+  ret(unsupported_result)
+end
+fn sts1_dfo_bound(start_context:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(start_context:mutbuf)
+  v205:u64 = const() {"value":128}
+  v206:u64 = call(start_context,v205) {"function":"sts1_dfo_op_state_at"}
+  v207:u64 = const() {"value":3544407975509772612}
+  v208:bool = compare.eq(v206,v207)
+  v209:u64 = const() {"value":136}
+  v210:u64 = call(start_context,v209) {"function":"sts1_dfo_op_state_at"}
+  v211:u64 = const() {"value":1}
+  v212:bool = compare.eq(v210,v211)
+  v213:u64 = const() {"value":144}
+  v214:u64 = const() {"value":48}
+  v215:bool = call(start_context,v213,v214) {"function":"sts1_dfo_zero_span"}
+  v216:bool = bool.and(v208,v212)
+  v217:bool = bool.and(v216,v215)
+  branch v217 canonical(start_context) bad()
+block canonical(canonical_context:mutbuf)
+  v218:bool = call(canonical_context) {"function":"sts1_dfo_canonical_valid"}
+  branch v218 mirror(canonical_context) bad()
+block mirror(mirror_context:mutbuf)
+  v219:u64 = const() {"value":704}
+  v220:u64 = const() {"value":9696}
+  v221:u64 = const() {"value":8992}
+  v222:bool = call(mirror_context,v219,v220,v221) {"function":"sts1_dfo_equal_span"}
+  v223:u64 = const() {"value":0}
+  branch v222 rows(mirror_context,v223) bad()
+block rows(rows_context:mutbuf,rows_index:u64)
+  v224:u64 = const() {"value":8}
+  v225:bool = compare.lt(rows_index,v224)
+  branch v225 row(rows_context,rows_index) good()
+block row(row_context:mutbuf,row_index:u64)
+  v226:u64 = const() {"value":64}
+  v227:u64 = int.mul.wrap(row_index,v226)
+  v228:u64 = const() {"value":192}
+  v229:u64 = int.add.wrap(v227,v228)
+  v230:u64 = const() {"value":48}
+  v231:u64 = int.mul.wrap(row_index,v230)
+  v232:u64 = const() {"value":1088}
+  v233:u64 = int.add.wrap(v231,v232)
+  v234:u64 = const() {"value":8}
+  v235:u64 = int.add.wrap(v233,v234)
+  v236:u64 = call(row_context,v235) {"function":"sts1_dfo_op_state_at"}
+  v237:u64 = const() {"value":0}
+  v238:bool = compare.eq(v236,v237)
+  branch v238 free(row_context,row_index,v229) live(row_context,row_index,v229,v233,v236)
+block free(free_context:mutbuf,free_index:u64,free_row:u64)
+  v239:u64 = const() {"value":64}
+  v240:bool = call(free_context,free_row,v239) {"function":"sts1_dfo_zero_span"}
+  v241:u64 = const() {"value":1}
+  v242:u64 = int.add.wrap(free_index,v241)
+  branch v240 rows(free_context,v242) bad()
+block live(live_context:mutbuf,live_index:u64,live_row:u64,live_ofd:u64,live_inode:u64)
+  v243:u64 = call(live_context,live_row) {"function":"sts1_dfo_op_state_at"}
+  v244:u64 = const() {"value":8}
+  v245:u64 = int.add.wrap(live_row,v244)
+  v246:u64 = call(live_context,v245) {"function":"sts1_dfo_op_state_at"}
+  v247:u64 = call(live_context,live_ofd) {"function":"sts1_dfo_op_state_at"}
+  v248:bool = compare.eq(v246,v247)
+  v249:u64 = const() {"value":16}
+  v250:u64 = int.add.wrap(live_row,v249)
+  v251:u64 = call(live_context,v250) {"function":"sts1_dfo_op_state_at"}
+  v252:bool = compare.eq(v251,live_inode)
+  v253:u64 = const() {"value":40}
+  v254:u64 = int.add.wrap(live_row,v253)
+  v255:u64 = const() {"value":24}
+  v256:bool = call(live_context,v254,v255) {"function":"sts1_dfo_zero_span"}
+  v257:bool = bool.and(v248,v252)
+  v258:bool = bool.and(v257,v256)
+  branch v258 kind(live_context,live_index,live_row,live_ofd,live_inode,v243) bad()
+block kind(kind_context:mutbuf,kind_index:u64,kind_row:u64,kind_ofd:u64,kind_inode:u64,kind_kind:u64)
+  v259:u64 = const() {"value":1}
+  v260:bool = compare.eq(kind_kind,v259)
+  branch v260 regular(kind_context,kind_index,kind_row) directory_kind(kind_context,kind_index,kind_row,kind_ofd,kind_inode,kind_kind)
+block regular(regular_context:mutbuf,regular_index:u64,regular_row:u64)
+  v261:u64 = const() {"value":24}
+  v262:u64 = int.add.wrap(regular_row,v261)
+  v263:u64 = const() {"value":16}
+  v264:bool = call(regular_context,v262,v263) {"function":"sts1_dfo_zero_span"}
+  v265:u64 = const() {"value":1}
+  v266:u64 = int.add.wrap(regular_index,v265)
+  branch v264 rows(regular_context,v266) bad()
+block directory_kind(directory_kind_context:mutbuf,directory_kind_index:u64,directory_kind_row:u64,directory_kind_ofd:u64,directory_kind_inode:u64,directory_kind_kind:u64)
+  v267:u64 = const() {"value":2}
+  v268:bool = compare.eq(directory_kind_kind,v267)
+  branch v268 directory(directory_kind_context,directory_kind_index,directory_kind_row,directory_kind_ofd,directory_kind_inode) regular_ext2_kind(directory_kind_context,directory_kind_index,directory_kind_row,directory_kind_ofd,directory_kind_inode,directory_kind_kind)
+block regular_ext2_kind(regular_ext2_kind_context:mutbuf,regular_ext2_kind_index:u64,regular_ext2_kind_row:u64,regular_ext2_kind_ofd:u64,regular_ext2_kind_inode:u64,regular_ext2_kind_kind:u64)
+  regbind_three:u64 = const() {"value":3}
+  regbind_kind_ok:bool = compare.eq(regular_ext2_kind_kind,regbind_three)
+  branch regbind_kind_ok regular_ext2_row(regular_ext2_kind_context,regular_ext2_kind_index,regular_ext2_kind_row,regular_ext2_kind_ofd,regular_ext2_kind_inode) bad()
+block regular_ext2_row(regular_ext2_row_context:mutbuf,regular_ext2_row_index:u64,regular_ext2_row_row:u64,regular_ext2_row_ofd:u64,regular_ext2_row_inode:u64)
+  regbind_ok:bool = call(regular_ext2_row_context,regular_ext2_row_row,regular_ext2_row_ofd,regular_ext2_row_inode) {"function":"sts1_drf1_bound_regular"}
+  regbind_one:u64 = const() {"value":1}
+  regbind_next:u64 = int.add.wrap(regular_ext2_row_index,regbind_one)
+  branch regbind_ok rows(regular_ext2_row_context,regbind_next) bad()
+block directory(directory_context:mutbuf,directory_index:u64,directory_row:u64,directory_ofd:u64,directory_inode:u64)
+  v269:u64 = const() {"value":24}
+  v270:u64 = int.add.wrap(directory_row,v269)
+  v271:u64 = call(directory_context,v270) {"function":"sts1_dfo_op_state_at"}
+  v272:u64 = const() {"value":32}
+  v273:u64 = int.add.wrap(directory_row,v272)
+  v274:u64 = call(directory_context,v273) {"function":"sts1_dfo_op_state_at"}
+  v275:u64 = const() {"value":1}
+  v276:bool = compare.eq(directory_inode,v275)
+  v277:u64 = const() {"value":24}
+  v278:u64 = int.add.wrap(directory_ofd,v277)
+  v279:u64 = call(directory_context,v278) {"function":"sts1_dfo_op_state_at"}
+  v280:u64 = const() {"value":1}
+  v281:bool = compare.eq(v279,v280)
+  v282:u64 = const() {"value":32}
+  v283:u64 = int.add.wrap(directory_ofd,v282)
+  v284:u64 = call(directory_context,v283) {"function":"sts1_dfo_op_state_at"}
+  v285:u64 = const() {"value":0}
+  v286:bool = compare.eq(v284,v285)
+  v287:u64 = const() {"value":0}
+  v288:bool = compare.gt(v271,v287)
+  v289:u64 = const() {"value":4294967295}
+  v290:bool = compare.le(v271,v289)
+  v291:u64 = const() {"value":0}
+  v292:bool = compare.gt(v274,v291)
+  v293:u64 = const() {"value":1048576}
+  v294:bool = compare.le(v274,v293)
+  v295:u64 = const() {"value":1023}
+  v296:u64 = bit.and(v274,v295)
+  v297:u64 = const() {"value":0}
+  v298:bool = compare.eq(v296,v297)
+  v299:bool = bool.and(v276,v281)
+  v300:bool = bool.and(v299,v286)
+  v301:bool = bool.and(v300,v288)
+  v302:bool = bool.and(v301,v290)
+  v303:bool = bool.and(v302,v292)
+  v304:bool = bool.and(v303,v294)
+  v305:bool = bool.and(v304,v298)
+  v306:u64 = const() {"value":1}
+  v307:u64 = int.add.wrap(directory_index,v306)
+  branch v305 rows(directory_context,v307) bad()
+block good()
+  v308:bool = const() {"value":true}
+  ret(v308)
+block bad()
+  v309:bool = const() {"value":false}
+  ret(v309)
+end
+fn sts1_dfo_refresh(start_context:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(start_context:mutbuf)
+  v310:u64 = const() {"value":0}
+  jump rows(start_context,v310)
+block rows(rows_context:mutbuf,rows_index:u64)
+  v311:u64 = const() {"value":8}
+  v312:bool = compare.lt(rows_index,v311)
+  branch v312 row(rows_context,rows_index) mirror(rows_context)
+block row(row_context:mutbuf,row_index:u64)
+  v313:u64 = const() {"value":64}
+  v314:u64 = int.mul.wrap(row_index,v313)
+  v315:u64 = const() {"value":192}
+  v316:u64 = int.add.wrap(v314,v315)
+  v317:u64 = const() {"value":48}
+  v318:u64 = int.mul.wrap(row_index,v317)
+  v319:u64 = const() {"value":1088}
+  v320:u64 = int.add.wrap(v318,v319)
+  v321:u64 = const() {"value":8}
+  v322:u64 = int.add.wrap(v320,v321)
+  v323:u64 = call(row_context,v322) {"function":"sts1_dfo_op_state_at"}
+  v324:u64 = const() {"value":0}
+  v325:bool = compare.eq(v323,v324)
+  branch v325 free(row_context,row_index,v316) live(row_context,row_index,v316,v320,v323)
+block free(free_context:mutbuf,free_index:u64,free_row:u64)
+  v326:u64 = const() {"value":64}
+  v327:u32 = call(free_context,free_row,v326) {"function":"sts1_dfo_clear_span"}
+  v328:u64 = const() {"value":1}
+  v329:u64 = int.add.wrap(free_index,v328)
+  jump rows(free_context,v329)
+block live(live_context:mutbuf,live_index:u64,live_row:u64,live_ofd:u64,live_inode:u64)
+  v330:u64 = const() {"value":8}
+  v331:u64 = int.add.wrap(live_row,v330)
+  v332:u64 = call(live_context,live_ofd) {"function":"sts1_dfo_op_state_at"}
+  v333:u32 = call(live_context,v331,v332) {"function":"sts1_dfo_op_put"}
+  v334:u64 = const() {"value":16}
+  v335:u64 = int.add.wrap(live_row,v334)
+  v336:u32 = call(live_context,v335,live_inode) {"function":"sts1_dfo_op_put"}
+  v337:u64 = const() {"value":1}
+  v338:u64 = int.add.wrap(live_index,v337)
+  jump rows(live_context,v338)
+block mirror(mirror_context:mutbuf)
+  v339:u64 = const() {"value":704}
+  v340:u64 = const() {"value":9696}
+  v341:u64 = const() {"value":8992}
+  v342:u32 = call(mirror_context,v339,v340,v341) {"function":"sts1_dfo_copy_span"}
+  ret(v342)
+end
+fn sts1_dfo_canonical_valid(start_context:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(start_context:mutbuf)
+  v481:usize = const() {"value":704}
+  v482:usize = const() {"value":8992}
+  v483:mutbuf = borrow.mut_range(start_context,v481,v482)
+  v484:bool = call(v483) {"function":"sts1_dfo_op_state_valid"}
+  _ = loan.end(v483)
+  ret(v484)
+end
+fn sts1_dfo_lookup(start_context:mutbuf,start_rawfd:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_context:mutbuf,start_rawfd:u64)
+  v485:u64 = const() {"value":4294967295}
+  v486:u64 = bit.and(start_rawfd,v485)
+  v487:u64 = const() {"value":8}
+  v488:bool = compare.lt(v486,v487)
+  branch v488 slot(start_context,v486) bad()
+block slot(slot_context:mutbuf,slot_fd:u64)
+  v489:u64 = const() {"value":32}
+  v490:u64 = int.mul.wrap(slot_fd,v489)
+  v491:u64 = const() {"value":712}
+  v492:u64 = int.add.wrap(v490,v491)
+  v493:u64 = call(slot_context,v492) {"function":"sts1_dfo_op_state_at"}
+  v494:u64 = const() {"value":0}
+  v495:bool = compare.ne(v493,v494)
+  branch v495 live(v493) bad()
+block live(live_object:u64)
+  v496:u64 = const() {"value":1}
+  v497:u64 = int.sub.wrap(live_object,v496)
+  ret(v497)
+block bad()
+  v498:u64 = const() {"value":18446744073709551615}
+  ret(v498)
+end
+fn sts1_dfo_equal_span(start_context:mutbuf,start_left:u64,start_right:u64,start_length:u64) -> (bool) effects(read,trap) entry(start)
+block start(start_context:mutbuf,start_left:u64,start_right:u64,start_length:u64)
+  v499:u64 = const() {"value":0}
+  jump loop(start_context,start_left,start_right,start_length,v499)
+block loop(loop_context:mutbuf,loop_left:u64,loop_right:u64,loop_length:u64,loop_index:u64)
+  v500:bool = compare.lt(loop_index,loop_length)
+  branch v500 byte(loop_context,loop_left,loop_right,loop_length,loop_index) good()
+block byte(byte_context:mutbuf,byte_left:u64,byte_right:u64,byte_length:u64,byte_index:u64)
+  v501:u64 = int.add.wrap(byte_left,byte_index)
+  v502:usize = int.cast(v501) {"mode":"wrap"}
+  v503:u8 = buffer.load(byte_context,v502)
+  v504:u64 = int.add.wrap(byte_right,byte_index)
+  v505:usize = int.cast(v504) {"mode":"wrap"}
+  v506:u8 = buffer.load(byte_context,v505)
+  v507:bool = compare.eq(v503,v506)
+  v508:u64 = const() {"value":1}
+  v509:u64 = int.add.wrap(byte_index,v508)
+  branch v507 loop(byte_context,byte_left,byte_right,byte_length,v509) bad()
+block good()
+  v510:bool = const() {"value":true}
+  ret(v510)
+block bad()
+  v511:bool = const() {"value":false}
+  ret(v511)
+end
+fn sts1_dfo_zero_span(start_context:mutbuf,start_first:u64,start_length:u64) -> (bool) effects(read,trap) entry(start)
+block start(start_context:mutbuf,start_first:u64,start_length:u64)
+  v512:u64 = const() {"value":0}
+  jump loop(start_context,start_first,start_length,v512)
+block loop(loop_context:mutbuf,loop_first:u64,loop_length:u64,loop_index:u64)
+  v513:bool = compare.lt(loop_index,loop_length)
+  branch v513 byte(loop_context,loop_first,loop_length,loop_index) good()
+block byte(byte_context:mutbuf,byte_first:u64,byte_length:u64,byte_index:u64)
+  v514:u64 = int.add.wrap(byte_first,byte_index)
+  v515:usize = int.cast(v514) {"mode":"wrap"}
+  v516:u8 = buffer.load(byte_context,v515)
+  v517:u8 = const() {"value":0}
+  v518:bool = compare.eq(v516,v517)
+  v519:u64 = const() {"value":1}
+  v520:u64 = int.add.wrap(byte_index,v519)
+  branch v518 loop(byte_context,byte_first,byte_length,v520) bad()
+block good()
+  v521:bool = const() {"value":true}
+  ret(v521)
+block bad()
+  v522:bool = const() {"value":false}
+  ret(v522)
+end
+fn sts1_dfo_copy_span(start_context:mutbuf,start_source:u64,start_destination:u64,start_length:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(start_context:mutbuf,start_source:u64,start_destination:u64,start_length:u64)
+  v523:u64 = const() {"value":0}
+  jump loop(start_context,start_source,start_destination,start_length,v523)
+block loop(loop_context:mutbuf,loop_source:u64,loop_destination:u64,loop_length:u64,loop_index:u64)
+  v524:bool = compare.lt(loop_index,loop_length)
+  branch v524 byte(loop_context,loop_source,loop_destination,loop_length,loop_index) done()
+block byte(byte_context:mutbuf,byte_source:u64,byte_destination:u64,byte_length:u64,byte_index:u64)
+  v525:u64 = int.add.wrap(byte_source,byte_index)
+  v526:usize = int.cast(v525) {"mode":"wrap"}
+  v527:u8 = buffer.load(byte_context,v526)
+  v528:u64 = int.add.wrap(byte_destination,byte_index)
+  v529:usize = int.cast(v528) {"mode":"wrap"}
+  _ = buffer.store(byte_context,v529,v527)
+  v530:u64 = const() {"value":1}
+  v531:u64 = int.add.wrap(byte_index,v530)
+  jump loop(byte_context,byte_source,byte_destination,byte_length,v531)
+block done()
+  v532:u32 = const() {"value":0}
+  ret(v532)
+end
+fn sts1_dfo_clear_span(start_context:mutbuf,start_first:u64,start_length:u64) -> (u32) effects(write,trap) entry(start)
+block start(start_context:mutbuf,start_first:u64,start_length:u64)
+  v533:u64 = const() {"value":0}
+  jump loop(start_context,start_first,start_length,v533)
+block loop(loop_context:mutbuf,loop_first:u64,loop_length:u64,loop_index:u64)
+  v534:bool = compare.lt(loop_index,loop_length)
+  branch v534 byte(loop_context,loop_first,loop_length,loop_index) done()
+block byte(byte_context:mutbuf,byte_first:u64,byte_length:u64,byte_index:u64)
+  v535:u64 = int.add.wrap(byte_first,byte_index)
+  v536:usize = int.cast(v535) {"mode":"wrap"}
+  v537:u8 = const() {"value":0}
+  _ = buffer.store(byte_context,v536,v537)
+  v538:u64 = const() {"value":1}
+  v539:u64 = int.add.wrap(byte_index,v538)
+  jump loop(byte_context,byte_first,byte_length,v539)
+block done()
+  v540:u32 = const() {"value":0}
+  ret(v540)
+end
+fn sts1_dfo_op_state_valid(start_s:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(start_s:mutbuf)
+  start_zero:u64 = const() {"value":0}
+  jump fds(start_s,start_zero)
+block fds(fds_s:mutbuf,fds_i:u64)
+  fds_eight:u64 = const() {"value":8}
+  fds_more:bool = compare.lt(fds_i,fds_eight)
+  branch fds_more fd(fds_s,fds_i) begin_ofds(fds_s)
+block fd(fd_s:mutbuf,fd_i:u64)
+  fd_good:bool = call(fd_s,fd_i) {"function":"sts1_dfo_op_fd_valid"}
+  fd_one:u64 = const() {"value":1}
+  fd_next:u64 = int.add.wrap(fd_i,fd_one)
+  branch fd_good fds(fd_s,fd_next) bad()
+block begin_ofds(begin_ofds_s:mutbuf)
+  begin_ofds_zero:u64 = const() {"value":0}
+  jump ofds(begin_ofds_s,begin_ofds_zero)
+block ofds(ofds_s:mutbuf,ofds_i:u64)
+  ofds_eight:u64 = const() {"value":8}
+  ofds_more:bool = compare.lt(ofds_i,ofds_eight)
+  branch ofds_more ofd(ofds_s,ofds_i) inodes(ofds_s)
+block ofd(ofd_s:mutbuf,ofd_i:u64)
+  ofd_good:bool = call(ofd_s,ofd_i) {"function":"sts1_dfo_op_ofd_valid"}
+  ofd_one:u64 = const() {"value":1}
+  ofd_next:u64 = int.add.wrap(ofd_i,ofd_one)
+  branch ofd_good ofds(ofd_s,ofd_next) bad()
+block inodes(inodes_s:mutbuf)
+  inodes_ao:u64 = const() {"value":776}
+  inodes_bo:u64 = const() {"value":4888}
+  inodes_cap:u64 = const() {"value":4096}
+  inodes_a:u64 = call(inodes_s,inodes_ao) {"function":"sts1_dfo_op_state_at"}
+  inodes_b:u64 = call(inodes_s,inodes_bo) {"function":"sts1_dfo_op_state_at"}
+  inodes_ar:bool = compare.le(inodes_a,inodes_cap)
+  inodes_br:bool = compare.le(inodes_b,inodes_cap)
+  inodes_result:bool = bool.and(inodes_ar,inodes_br)
+  ret(inodes_result)
+block bad()
+  bad_no:bool = const() {"value":false}
+  ret(bad_no)
+end
+fn sts1_dfo_op_fd_valid(start_s:mutbuf,start_index:u64) -> (bool) effects(read,trap) entry(start)
+block start(start_s:mutbuf,start_index:u64)
+  start_w32:u64 = const() {"value":32}
+  start_w16:u64 = const() {"value":16}
+  start_sidebase:u64 = const() {"value":256}
+  start_base:u64 = int.mul.wrap(start_index,start_w32)
+  start_si:u64 = int.mul.wrap(start_index,start_w16)
+  start_side:u64 = int.add.wrap(start_sidebase,start_si)
+  start_zero:u64 = const() {"value":0}
+  start_eight:u64 = const() {"value":8}
+  start_sixteen:u64 = const() {"value":16}
+  start_twentyfour:u64 = const() {"value":24}
+  start_gen:u64 = call(start_s,start_base,start_zero) {"function":"sts1_dfo_op_field"}
+  start_obj:u64 = call(start_s,start_base,start_eight) {"function":"sts1_dfo_op_field"}
+  start_mode:u64 = call(start_s,start_base,start_sixteen) {"function":"sts1_dfo_op_field"}
+  start_reserved:u64 = call(start_s,start_base,start_twentyfour) {"function":"sts1_dfo_op_field"}
+  start_tag:u64 = call(start_s,start_side,start_zero) {"function":"sts1_dfo_op_field"}
+  start_flags:u64 = call(start_s,start_side,start_eight) {"function":"sts1_dfo_op_field"}
+  start_three:u64 = const() {"value":3}
+  start_one:u64 = const() {"value":1}
+  start_a:bool = compare.le(start_obj,start_eight)
+  start_b:bool = compare.le(start_mode,start_three)
+  start_c:bool = compare.eq(start_reserved,start_zero)
+  start_d:bool = compare.eq(start_tag,start_gen)
+  start_e:bool = compare.le(start_flags,start_one)
+  start_oz:bool = compare.eq(start_obj,start_zero)
+  start_mz:bool = compare.eq(start_mode,start_zero)
+  start_f:bool = compare.eq(start_oz,start_mz)
+  start_ab:bool = bool.and(start_a,start_b)
+  start_cd:bool = bool.and(start_c,start_d)
+  start_ef:bool = bool.and(start_e,start_f)
+  start_abcd:bool = bool.and(start_ab,start_cd)
+  start_okay:bool = bool.and(start_abcd,start_ef)
+  branch start_okay split(start_s,start_obj,start_mode,start_flags,start_oz) bad()
+block split(split_s:mutbuf,split_obj:u64,split_mode:u64,split_flags:u64,split_closed:bool)
+  branch split_closed free(split_flags) live(split_s,split_obj,split_mode)
+block free(free_flags:u64)
+  free_zero:u64 = const() {"value":0}
+  free_okay:bool = compare.eq(free_flags,free_zero)
+  ret(free_okay)
+block live(live_s:mutbuf,live_obj:u64,live_mode:u64)
+  live_base:u64 = call(live_obj) {"function":"sts1_dfo_op_ofd_base"}
+  live_o8:u64 = const() {"value":8}
+  live_o24:u64 = const() {"value":24}
+  live_o40:u64 = const() {"value":40}
+  live_zero:u64 = const() {"value":0}
+  live_inode:u64 = call(live_s,live_base,live_o8) {"function":"sts1_dfo_op_field"}
+  live_access:u64 = call(live_s,live_base,live_o24) {"function":"sts1_dfo_op_field"}
+  live_refs:u64 = call(live_s,live_base,live_o40) {"function":"sts1_dfo_op_field"}
+  live_a:bool = compare.ne(live_inode,live_zero)
+  live_b:bool = compare.eq(live_mode,live_access)
+  live_c:bool = compare.ne(live_refs,live_zero)
+  live_ab:bool = bool.and(live_a,live_b)
+  live_okay:bool = bool.and(live_ab,live_c)
+  ret(live_okay)
+block bad()
+  bad_no:bool = const() {"value":false}
+  ret(bad_no)
+end
+fn sts1_dfo_op_ofd_valid(start_s:mutbuf,start_index:u64) -> (bool) effects(read,trap) entry(start)
+block start(start_s:mutbuf,start_index:u64)
+  start_one:u64 = const() {"value":1}
+  start_obj:u64 = int.add.wrap(start_index,start_one)
+  start_base:u64 = call(start_obj) {"function":"sts1_dfo_op_ofd_base"}
+  start_z:u64 = const() {"value":0}
+  start_o8:u64 = const() {"value":8}
+  start_o16:u64 = const() {"value":16}
+  start_o24:u64 = const() {"value":24}
+  start_o32:u64 = const() {"value":32}
+  start_o40:u64 = const() {"value":40}
+  start_gen:u64 = call(start_s,start_base,start_z) {"function":"sts1_dfo_op_field"}
+  start_inode:u64 = call(start_s,start_base,start_o8) {"function":"sts1_dfo_op_field"}
+  start_cursor:u64 = call(start_s,start_base,start_o16) {"function":"sts1_dfo_op_field"}
+  start_access:u64 = call(start_s,start_base,start_o24) {"function":"sts1_dfo_op_field"}
+  start_flags:u64 = call(start_s,start_base,start_o32) {"function":"sts1_dfo_op_field"}
+  start_refs:u64 = call(start_s,start_base,start_o40) {"function":"sts1_dfo_op_field"}
+  start_actual:u64 = call(start_s,start_obj) {"function":"sts1_dfo_op_count_refs"}
+  start_same:bool = compare.eq(start_refs,start_actual)
+  start_closed:bool = compare.eq(start_inode,start_z)
+  branch start_same split(start_gen,start_inode,start_cursor,start_access,start_flags,start_refs,start_closed) bad()
+block split(split_g:u64,split_i:u64,split_c:u64,split_a:u64,split_f:u64,split_r:u64,split_closed:bool)
+  branch split_closed free(split_c,split_a,split_f,split_r) live(split_g,split_i,split_c,split_a,split_f,split_r)
+block free(free_c:u64,free_a:u64,free_f:u64,free_r:u64)
+  free_z:u64 = const() {"value":0}
+  free_x:bool = compare.eq(free_c,free_z)
+  free_y:bool = compare.eq(free_a,free_z)
+  free_v:bool = compare.eq(free_f,free_z)
+  free_w:bool = compare.eq(free_r,free_z)
+  free_xy:bool = bool.and(free_x,free_y)
+  free_vw:bool = bool.and(free_v,free_w)
+  free_okay:bool = bool.and(free_xy,free_vw)
+  ret(free_okay)
+block live(live_g:u64,live_i:u64,live_c:u64,live_a:u64,live_f:u64,live_r:u64)
+  live_z:u64 = const() {"value":0}
+  live_one:u64 = const() {"value":1}
+  live_two:u64 = const() {"value":2}
+  live_three:u64 = const() {"value":3}
+  live_cap:u64 = const() {"value":9223372036854775807}
+  live_app:u64 = const() {"value":1024}
+  live_x:bool = compare.gt(live_g,live_z)
+  live_y:bool = compare.le(live_i,live_two)
+  live_v:bool = compare.le(live_c,live_cap)
+  live_w:bool = compare.ge(live_a,live_one)
+  live_p:bool = compare.le(live_a,live_three)
+  live_fz:bool = compare.eq(live_f,live_z)
+  live_fa:bool = compare.eq(live_f,live_app)
+  live_fb:bool = bool.or(live_fz,live_fa)
+  live_rn:bool = compare.gt(live_r,live_z)
+  live_xy:bool = bool.and(live_x,live_y)
+  live_vw:bool = bool.and(live_v,live_w)
+  live_pf:bool = bool.and(live_p,live_fb)
+  live_xyr:bool = bool.and(live_xy,live_rn)
+  live_vwp:bool = bool.and(live_vw,live_pf)
+  live_okay:bool = bool.and(live_xyr,live_vwp)
+  ret(live_okay)
+block bad()
+  bad_no:bool = const() {"value":false}
+  ret(bad_no)
+end
+fn sts1_dfo_op_count_refs(start_s:mutbuf,start_obj:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_s:mutbuf,start_obj:u64)
+  start_z:u64 = const() {"value":0}
+  jump loop(start_s,start_obj,start_z,start_z)
+block loop(loop_s:mutbuf,loop_obj:u64,loop_i:u64,loop_n:u64)
+  loop_eight:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_i,loop_eight)
+  branch loop_more row(loop_s,loop_obj,loop_i,loop_n) done(loop_n)
+block row(row_s:mutbuf,row_obj:u64,row_i:u64,row_n:u64)
+  row_width:u64 = const() {"value":32}
+  row_o8:u64 = const() {"value":8}
+  row_base:u64 = int.mul.wrap(row_i,row_width)
+  row_value:u64 = call(row_s,row_base,row_o8) {"function":"sts1_dfo_op_field"}
+  row_equal:bool = compare.eq(row_value,row_obj)
+  row_zero:u64 = const() {"value":0}
+  row_one:u64 = const() {"value":1}
+  row_step:u64 = select(row_equal,row_one,row_zero)
+  row_count:u64 = int.add.wrap(row_n,row_step)
+  row_next:u64 = int.add.wrap(row_i,row_one)
+  jump loop(row_s,row_obj,row_next,row_count)
+block done(done_n:u64)
+  ret(done_n)
+end
+fn sts1_dfo_op_ofd_base(start_obj:u64) -> (u64) effects() entry(start)
+block start(start_obj:u64)
+  start_one:u64 = const() {"value":1}
+  start_width:u64 = const() {"value":48}
+  start_base:u64 = const() {"value":384}
+  start_index:u64 = int.sub.wrap(start_obj,start_one)
+  start_offset:u64 = int.mul.wrap(start_index,start_width)
+  start_result:u64 = int.add.wrap(start_base,start_offset)
+  ret(start_result)
+end
+fn sts1_dfo_op_state_at(start_s:mutbuf,start_at:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_s:mutbuf,start_at:u64)
+  start_offset:usize = int.cast(start_at) {"mode":"wrap"}
+  start_result:u64 = call(start_s,start_offset) {"function":"sts1_dfo_op_read_table_u64"}
+  ret(start_result)
+end
+fn sts1_dfo_op_field(start_s:mutbuf,start_base:u64,start_field:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_s:mutbuf,start_base:u64,start_field:u64)
+  start_at:u64 = int.add.wrap(start_base,start_field)
+  start_result:u64 = call(start_s,start_at) {"function":"sts1_dfo_op_state_at"}
+  ret(start_result)
+end
+fn sts1_dfo_op_put(start_s:mutbuf,start_at:u64,start_value:u64) -> (u32) effects(write,trap) entry(start)
+block start(start_s:mutbuf,start_at:u64,start_value:u64)
+  start_offset:usize = int.cast(start_at) {"mode":"wrap"}
+  start_result:u32 = call(start_s,start_offset,start_value) {"function":"sts1_dfo_op_write_u64"}
+  ret(start_result)
+end
+fn sts1_dfo_op_read_table_u64(start_bytes:mutbuf,start_offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(start_bytes:mutbuf,start_offset:usize)
+  start_first:u64 = const() {"value":0}
+  start_initial:u64 = const() {"value":0}
+  jump loop(start_bytes,start_offset,start_first,start_initial)
+block loop(loop_input:mutbuf,loop_base_offset:usize,loop_index:u64,loop_accumulator:u64)
+  loop_width:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_index,loop_width)
+  branch loop_more read_byte(loop_input,loop_base_offset,loop_index,loop_accumulator) done(loop_accumulator)
+block read_byte(read_byte_byte_input:mutbuf,read_byte_word_offset:usize,read_byte_byte_index:u64,read_byte_current:u64)
+  read_byte_index_usize:usize = int.cast(read_byte_byte_index) {"mode":"wrap"}
+  read_byte_address:usize = int.add.wrap(read_byte_word_offset,read_byte_index_usize)
+  read_byte_octet:u8 = buffer.load(read_byte_byte_input,read_byte_address)
+  read_byte_widened:u64 = int.cast(read_byte_octet) {"mode":"wrap"}
+  read_byte_eight:u64 = const() {"value":8}
+  read_byte_shift:u64 = int.mul.wrap(read_byte_byte_index,read_byte_eight)
+  read_byte_shifted:u64 = int.shl.checked(read_byte_widened,read_byte_shift)
+  read_byte_combined:u64 = bit.or(read_byte_current,read_byte_shifted)
+  read_byte_one:u64 = const() {"value":1}
+  read_byte_next:u64 = int.add.wrap(read_byte_byte_index,read_byte_one)
+  jump loop(read_byte_byte_input,read_byte_word_offset,read_byte_next,read_byte_combined)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn sts1_dfo_op_write_u64(start_bytes:mutbuf,start_offset:usize,start_value:u64) -> (u32) effects(write,trap) entry(start)
+block start(start_bytes:mutbuf,start_offset:usize,start_value:u64)
+  start_first:u64 = const() {"value":0}
+  jump loop(start_bytes,start_offset,start_value,start_first)
+block loop(loop_output:mutbuf,loop_base_offset:usize,loop_word:u64,loop_index:u64)
+  loop_width:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_index,loop_width)
+  branch loop_more write_byte(loop_output,loop_base_offset,loop_word,loop_index) done()
+block write_byte(write_byte_byte_output:mutbuf,write_byte_word_offset:usize,write_byte_source:u64,write_byte_byte_index:u64)
+  write_byte_index_usize:usize = int.cast(write_byte_byte_index) {"mode":"wrap"}
+  write_byte_address:usize = int.add.wrap(write_byte_word_offset,write_byte_index_usize)
+  write_byte_eight:u64 = const() {"value":8}
+  write_byte_shift:u64 = int.mul.wrap(write_byte_byte_index,write_byte_eight)
+  write_byte_shifted:u64 = int.shr.checked(write_byte_source,write_byte_shift)
+  write_byte_octet:u8 = int.cast(write_byte_shifted) {"mode":"wrap"}
+  _ = buffer.store(write_byte_byte_output,write_byte_address,write_byte_octet)
+  write_byte_one:u64 = const() {"value":1}
+  write_byte_next:u64 = int.add.wrap(write_byte_byte_index,write_byte_one)
+  jump loop(write_byte_byte_output,write_byte_word_offset,write_byte_source,write_byte_next)
+block done()
+  done_success:u32 = const() {"value":0}
+  ret(done_success)
+end
+fn sts1_drf1_bound_regular(start_context:mutbuf,start_row:u64,start_ofd:u64,start_carrier:u64) -> (bool) effects(read,trap) entry(start)
+block start(start_context:mutbuf,start_row:u64,start_ofd:u64,start_carrier:u64)
+  v0:u64 = const() {"value":24}
+  v1:u64 = int.add.wrap(start_row,v0)
+  v2:u64 = call(start_context,v1) {"function":"sts1_dfo_op_state_at"}
+  v3:u64 = const() {"value":32}
+  v4:u64 = int.add.wrap(start_row,v3)
+  v5:u64 = call(start_context,v4) {"function":"sts1_dfo_op_state_at"}
+  v6:u64 = const() {"value":1}
+  v7:bool = compare.eq(start_carrier,v6)
+  v8:u64 = const() {"value":24}
+  v9:u64 = int.add.wrap(start_ofd,v8)
+  v10:u64 = call(start_context,v9) {"function":"sts1_dfo_op_state_at"}
+  v11:u64 = const() {"value":1}
+  v12:bool = compare.eq(v10,v11)
+  v13:u64 = const() {"value":32}
+  v14:u64 = int.add.wrap(start_ofd,v13)
+  v15:u64 = call(start_context,v14) {"function":"sts1_dfo_op_state_at"}
+  v16:u64 = const() {"value":0}
+  v17:bool = compare.eq(v15,v16)
+  v18:u64 = const() {"value":0}
+  v19:bool = compare.gt(v2,v18)
+  v20:u64 = const() {"value":4294967295}
+  v21:bool = compare.le(v2,v20)
+  v22:u64 = const() {"value":9223372036854775807}
+  v23:bool = compare.le(v5,v22)
+  v24:bool = bool.and(v7,v12)
+  v25:bool = bool.and(v24,v17)
+  v26:bool = bool.and(v25,v19)
+  v27:bool = bool.and(v26,v21)
+  v28:bool = bool.and(v27,v23)
+  ret(v28)
+end
+fn sts1_vfs_status_flags_syscalls(q:readbuf,r:mutbuf,s:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(q:readbuf,r:mutbuf,s:mutbuf)
+  qlen:usize = buffer.len(q)
+  rlen:usize = buffer.len(r)
+  slen:usize = buffer.len(s)
+  qsize:usize = const() {"value":128}
+  rsize:usize = const() {"value":96}
+  ssize:usize = const() {"value":8992}
+  qgood:bool = compare.eq(qlen,qsize)
+  rgood:bool = compare.eq(rlen,rsize)
+  sgood:bool = compare.eq(slen,ssize)
+  qrgood:bool = bool.and(qgood,rgood)
+  allgood:bool = bool.and(qrgood,sgood)
+  branch allgood number(q,r,s) shape_error()
+block number(nq:readbuf,nr:mutbuf,ns:mutbuf)
+  number_at:u64 = const() {"value":0}
+  number_value:u64 = call(nq,number_at) {"function":"sts1_sf_request_at"}
+  number_fcntl:u64 = const() {"value":72}
+  number_known:bool = compare.eq(number_value,number_fcntl)
+  branch number_known command(nq,nr,ns) unknown(nr)
+block command(cq:readbuf,cr:mutbuf,cs:mutbuf)
+  command_at:u64 = const() {"value":32}
+  command_raw:u64 = call(cq,command_at) {"function":"sts1_sf_request_at"}
+  command_mask:u64 = const() {"value":4294967295}
+  command_value:u64 = bit.and(command_raw,command_mask)
+  command_three:u64 = const() {"value":3}
+  command_four:u64 = const() {"value":4}
+  command_get:bool = compare.eq(command_value,command_three)
+  command_set:bool = compare.eq(command_value,command_four)
+  command_known:bool = bool.or(command_get,command_set)
+  branch command_known descriptor(cq,cr,cs,command_get) unsupported(cr)
+block descriptor(dq:readbuf,dr:mutbuf,ds:mutbuf,dget:bool)
+  descriptor_at:u64 = const() {"value":24}
+  descriptor_raw:u64 = call(dq,descriptor_at) {"function":"sts1_sf_request_at"}
+  descriptor_mask:u64 = const() {"value":4294967295}
+  descriptor_fd:u64 = bit.and(descriptor_raw,descriptor_mask)
+  descriptor_limit:u64 = const() {"value":8}
+  descriptor_covered:bool = compare.lt(descriptor_fd,descriptor_limit)
+  branch descriptor_covered addressed(dq,dr,ds,dget,descriptor_fd) badfd(dr)
+block addressed(aq:readbuf,ar:mutbuf,as:mutbuf,aget:bool,afd:u64)
+  addressed_valid:bool = call(as,afd) {"function":"sts1_sf_fd_valid"}
+  branch addressed_valid live(aq,ar,as,aget,afd) internal(ar)
+block live(lq:readbuf,lr:mutbuf,ls:mutbuf,lget:bool,lfd:u64)
+  live_width:u64 = const() {"value":32}
+  live_base:u64 = int.mul.wrap(lfd,live_width)
+  live_object_at:u64 = const() {"value":8}
+  live_object:u64 = call(ls,live_base,live_object_at) {"function":"sts1_sf_field"}
+  live_zero:u64 = const() {"value":0}
+  live_present:bool = compare.ne(live_object,live_zero)
+  branch live_present graph(lq,lr,ls,lget,live_object) badfd(lr)
+block graph(gq:readbuf,gr:mutbuf,gs:mutbuf,gget:bool,gobj:u64)
+  graph_valid:bool = call(gs) {"function":"sts1_sf_state_valid"}
+  branch graph_valid selected(gq,gr,gs,gget,gobj) internal(gr)
+block selected(oq:readbuf,or:mutbuf,os:mutbuf,oget:bool,oobj:u64)
+  selected_base:u64 = call(oobj) {"function":"sts1_sf_ofd_base"}
+  selected_flags_at:u64 = const() {"value":32}
+  selected_flags:u64 = call(os,selected_base,selected_flags_at) {"function":"sts1_sf_field"}
+  branch oget getter(or,os,selected_base,selected_flags) setter(oq,or,os,selected_base,selected_flags)
+block getter(fr:mutbuf,fs:mutbuf,fbase:u64,fflags:u64)
+  getter_access_at:u64 = const() {"value":24}
+  getter_access:u64 = call(fs,fbase,getter_access_at) {"function":"sts1_sf_field"}
+  getter_one:u64 = const() {"value":1}
+  getter_mode:u64 = int.sub.wrap(getter_access,getter_one)
+  getter_largefile:u64 = const() {"value":32768}
+  getter_open:u64 = bit.or(getter_mode,getter_largefile)
+  getter_result:u64 = bit.or(getter_open,fflags)
+  getter_status:u32 = call(fr,getter_result) {"function":"sts1_sf_result"}
+  ret(getter_status)
+block setter(tq:readbuf,tr:mutbuf,ts:mutbuf,tbase:u64,told:u64)
+  setter_arg_at:u64 = const() {"value":40}
+  setter_raw:u64 = call(tq,setter_arg_at) {"function":"sts1_sf_request_at"}
+  setter_low32:u64 = const() {"value":4294967295}
+  setter_arg:u64 = bit.and(setter_raw,setter_low32)
+  setter_unrepresented:u64 = const() {"value":280576}
+  setter_other:u64 = bit.and(setter_arg,setter_unrepresented)
+  setter_zero:u64 = const() {"value":0}
+  setter_supported:bool = compare.eq(setter_other,setter_zero)
+  branch setter_supported change(tr,ts,tbase,told,setter_arg) unsupported(tr)
+block change(hr:mutbuf,hs:mutbuf,hbase:u64,hold:u64,harg:u64)
+  change_append:u64 = const() {"value":1024}
+  change_flags:u64 = bit.and(harg,change_append)
+  change_same:bool = compare.eq(change_flags,hold)
+  branch change_same success(hr) epoch(hr,hs,hbase,change_flags)
+block epoch(er:mutbuf,es:mutbuf,ebase:u64,eflags:u64)
+  epoch_generation:u64 = call(es,ebase) {"function":"sts1_sf_state_at"}
+  epoch_max:u64 = const() {"value":18446744073709551615}
+  epoch_room:bool = compare.lt(epoch_generation,epoch_max)
+  branch epoch_room publish(er,es,ebase,eflags,epoch_generation) exhausted(er)
+block publish(pr:mutbuf,ps:mutbuf,pbase:u64,pflags:u64,pgen:u64)
+  publish_flags_offset:u64 = const() {"value":32}
+  publish_flags_at:u64 = int.add.wrap(pbase,publish_flags_offset)
+  publish_one:u64 = const() {"value":1}
+  publish_generation:u64 = int.add.wrap(pgen,publish_one)
+  publish_flags:u32 = call(ps,publish_flags_at,pflags) {"function":"sts1_sf_put"}
+  publish_epoch:u32 = call(ps,pbase,publish_generation) {"function":"sts1_sf_put"}
+  jump success(pr)
+block success(sr:mutbuf)
+  success_value:u64 = const() {"value":0}
+  success_status:u32 = call(sr,success_value) {"function":"sts1_sf_result"}
+  ret(success_status)
+block badfd(br:mutbuf)
+  badfd_value:u64 = const() {"value":18446744073709551607}
+  badfd_status:u32 = call(br,badfd_value) {"function":"sts1_sf_result"}
+  ret(badfd_status)
+block internal(ir:mutbuf)
+  internal_value:u64 = const() {"value":18446744073709551611}
+  internal_status:u32 = call(ir,internal_value) {"function":"sts1_sf_result"}
+  ret(internal_status)
+block unsupported(ur:mutbuf)
+  unsupported_value:u64 = const() {"value":18446744073709551521}
+  unsupported_status:u32 = call(ur,unsupported_value) {"function":"sts1_sf_result"}
+  ret(unsupported_status)
+block unknown(unknown_reply:mutbuf)
+  unknown_value:u64 = const() {"value":18446744073709551578}
+  unknown_status:u32 = call(unknown_reply,unknown_value) {"function":"sts1_sf_result"}
+  ret(unknown_status)
+block exhausted(xr:mutbuf)
+  exhausted_value:u64 = const() {"value":18446744073709551541}
+  exhausted_status:u32 = call(xr,exhausted_value) {"function":"sts1_sf_result"}
+  ret(exhausted_status)
+block shape_error()
+  shape_status:u32 = const() {"value":1}
+  ret(shape_status)
+end
+fn sts1_sf_result(start__r:mutbuf,start__answer:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(start__r:mutbuf,start__answer:u64)
+  start__clear:u32 = call(start__r) {"function":"sts1_sf_clear_reply"}
+  start__zero:u64 = const() {"value":0}
+  start__written:u32 = call(start__r,start__zero,start__answer) {"function":"sts1_sf_put"}
+  start__result:u32 = const() {"value":0}
+  ret(start__result)
+end
+fn sts1_sf_state_valid(start_s:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(start_s:mutbuf)
+  start_zero:u64 = const() {"value":0}
+  jump fds(start_s,start_zero)
+block fds(fds_s:mutbuf,fds_i:u64)
+  fds_eight:u64 = const() {"value":8}
+  fds_more:bool = compare.lt(fds_i,fds_eight)
+  branch fds_more fd(fds_s,fds_i) begin_ofds(fds_s)
+block fd(fd_s:mutbuf,fd_i:u64)
+  fd_good:bool = call(fd_s,fd_i) {"function":"sts1_sf_fd_valid"}
+  fd_one:u64 = const() {"value":1}
+  fd_next:u64 = int.add.wrap(fd_i,fd_one)
+  branch fd_good fds(fd_s,fd_next) bad()
+block begin_ofds(begin_ofds_s:mutbuf)
+  begin_ofds_zero:u64 = const() {"value":0}
+  jump ofds(begin_ofds_s,begin_ofds_zero)
+block ofds(ofds_s:mutbuf,ofds_i:u64)
+  ofds_eight:u64 = const() {"value":8}
+  ofds_more:bool = compare.lt(ofds_i,ofds_eight)
+  branch ofds_more ofd(ofds_s,ofds_i) inodes(ofds_s)
+block ofd(ofd_s:mutbuf,ofd_i:u64)
+  ofd_good:bool = call(ofd_s,ofd_i) {"function":"sts1_sf_ofd_valid"}
+  ofd_one:u64 = const() {"value":1}
+  ofd_next:u64 = int.add.wrap(ofd_i,ofd_one)
+  branch ofd_good ofds(ofd_s,ofd_next) bad()
+block inodes(inodes_s:mutbuf)
+  inodes_ao:u64 = const() {"value":776}
+  inodes_bo:u64 = const() {"value":4888}
+  inodes_cap:u64 = const() {"value":4096}
+  inodes_a:u64 = call(inodes_s,inodes_ao) {"function":"sts1_sf_state_at"}
+  inodes_b:u64 = call(inodes_s,inodes_bo) {"function":"sts1_sf_state_at"}
+  inodes_ar:bool = compare.le(inodes_a,inodes_cap)
+  inodes_br:bool = compare.le(inodes_b,inodes_cap)
+  inodes_result:bool = bool.and(inodes_ar,inodes_br)
+  ret(inodes_result)
+block bad()
+  bad_no:bool = const() {"value":false}
+  ret(bad_no)
+end
+fn sts1_sf_fd_valid(start_s:mutbuf,start_index:u64) -> (bool) effects(read,trap) entry(start)
+block start(start_s:mutbuf,start_index:u64)
+  start_w32:u64 = const() {"value":32}
+  start_w16:u64 = const() {"value":16}
+  start_sidebase:u64 = const() {"value":256}
+  start_base:u64 = int.mul.wrap(start_index,start_w32)
+  start_si:u64 = int.mul.wrap(start_index,start_w16)
+  start_side:u64 = int.add.wrap(start_sidebase,start_si)
+  start_zero:u64 = const() {"value":0}
+  start_eight:u64 = const() {"value":8}
+  start_sixteen:u64 = const() {"value":16}
+  start_twentyfour:u64 = const() {"value":24}
+  start_gen:u64 = call(start_s,start_base,start_zero) {"function":"sts1_sf_field"}
+  start_obj:u64 = call(start_s,start_base,start_eight) {"function":"sts1_sf_field"}
+  start_mode:u64 = call(start_s,start_base,start_sixteen) {"function":"sts1_sf_field"}
+  start_reserved:u64 = call(start_s,start_base,start_twentyfour) {"function":"sts1_sf_field"}
+  start_tag:u64 = call(start_s,start_side,start_zero) {"function":"sts1_sf_field"}
+  start_flags:u64 = call(start_s,start_side,start_eight) {"function":"sts1_sf_field"}
+  start_three:u64 = const() {"value":3}
+  start_one:u64 = const() {"value":1}
+  start_a:bool = compare.le(start_obj,start_eight)
+  start_b:bool = compare.le(start_mode,start_three)
+  start_c:bool = compare.eq(start_reserved,start_zero)
+  start_d:bool = compare.eq(start_tag,start_gen)
+  start_e:bool = compare.le(start_flags,start_one)
+  start_oz:bool = compare.eq(start_obj,start_zero)
+  start_mz:bool = compare.eq(start_mode,start_zero)
+  start_f:bool = compare.eq(start_oz,start_mz)
+  start_ab:bool = bool.and(start_a,start_b)
+  start_cd:bool = bool.and(start_c,start_d)
+  start_ef:bool = bool.and(start_e,start_f)
+  start_abcd:bool = bool.and(start_ab,start_cd)
+  start_okay:bool = bool.and(start_abcd,start_ef)
+  branch start_okay split(start_s,start_obj,start_mode,start_flags,start_oz) bad()
+block split(split_s:mutbuf,split_obj:u64,split_mode:u64,split_flags:u64,split_closed:bool)
+  branch split_closed free(split_flags) live(split_s,split_obj,split_mode)
+block free(free_flags:u64)
+  free_zero:u64 = const() {"value":0}
+  free_okay:bool = compare.eq(free_flags,free_zero)
+  ret(free_okay)
+block live(live_s:mutbuf,live_obj:u64,live_mode:u64)
+  live_base:u64 = call(live_obj) {"function":"sts1_sf_ofd_base"}
+  live_o8:u64 = const() {"value":8}
+  live_o24:u64 = const() {"value":24}
+  live_o40:u64 = const() {"value":40}
+  live_zero:u64 = const() {"value":0}
+  live_inode:u64 = call(live_s,live_base,live_o8) {"function":"sts1_sf_field"}
+  live_access:u64 = call(live_s,live_base,live_o24) {"function":"sts1_sf_field"}
+  live_refs:u64 = call(live_s,live_base,live_o40) {"function":"sts1_sf_field"}
+  live_a:bool = compare.ne(live_inode,live_zero)
+  live_b:bool = compare.eq(live_mode,live_access)
+  live_c:bool = compare.ne(live_refs,live_zero)
+  live_ab:bool = bool.and(live_a,live_b)
+  live_okay:bool = bool.and(live_ab,live_c)
+  ret(live_okay)
+block bad()
+  bad_no:bool = const() {"value":false}
+  ret(bad_no)
+end
+fn sts1_sf_ofd_valid(start_s:mutbuf,start_index:u64) -> (bool) effects(read,trap) entry(start)
+block start(start_s:mutbuf,start_index:u64)
+  start_one:u64 = const() {"value":1}
+  start_obj:u64 = int.add.wrap(start_index,start_one)
+  start_base:u64 = call(start_obj) {"function":"sts1_sf_ofd_base"}
+  start_z:u64 = const() {"value":0}
+  start_o8:u64 = const() {"value":8}
+  start_o16:u64 = const() {"value":16}
+  start_o24:u64 = const() {"value":24}
+  start_o32:u64 = const() {"value":32}
+  start_o40:u64 = const() {"value":40}
+  start_gen:u64 = call(start_s,start_base,start_z) {"function":"sts1_sf_field"}
+  start_inode:u64 = call(start_s,start_base,start_o8) {"function":"sts1_sf_field"}
+  start_cursor:u64 = call(start_s,start_base,start_o16) {"function":"sts1_sf_field"}
+  start_access:u64 = call(start_s,start_base,start_o24) {"function":"sts1_sf_field"}
+  start_flags:u64 = call(start_s,start_base,start_o32) {"function":"sts1_sf_field"}
+  start_refs:u64 = call(start_s,start_base,start_o40) {"function":"sts1_sf_field"}
+  start_actual:u64 = call(start_s,start_obj) {"function":"sts1_sf_count_refs"}
+  start_same:bool = compare.eq(start_refs,start_actual)
+  start_closed:bool = compare.eq(start_inode,start_z)
+  branch start_same split(start_gen,start_inode,start_cursor,start_access,start_flags,start_refs,start_closed) bad()
+block split(split_g:u64,split_i:u64,split_c:u64,split_a:u64,split_f:u64,split_r:u64,split_closed:bool)
+  branch split_closed free(split_c,split_a,split_f,split_r) live(split_g,split_i,split_c,split_a,split_f,split_r)
+block free(free_c:u64,free_a:u64,free_f:u64,free_r:u64)
+  free_z:u64 = const() {"value":0}
+  free_x:bool = compare.eq(free_c,free_z)
+  free_y:bool = compare.eq(free_a,free_z)
+  free_v:bool = compare.eq(free_f,free_z)
+  free_w:bool = compare.eq(free_r,free_z)
+  free_xy:bool = bool.and(free_x,free_y)
+  free_vw:bool = bool.and(free_v,free_w)
+  free_okay:bool = bool.and(free_xy,free_vw)
+  ret(free_okay)
+block live(live_g:u64,live_i:u64,live_c:u64,live_a:u64,live_f:u64,live_r:u64)
+  live_z:u64 = const() {"value":0}
+  live_one:u64 = const() {"value":1}
+  live_two:u64 = const() {"value":2}
+  live_three:u64 = const() {"value":3}
+  live_cap:u64 = const() {"value":9223372036854775807}
+  live_app:u64 = const() {"value":1024}
+  live_x:bool = compare.gt(live_g,live_z)
+  live_y:bool = compare.le(live_i,live_two)
+  live_v:bool = compare.le(live_c,live_cap)
+  live_w:bool = compare.ge(live_a,live_one)
+  live_p:bool = compare.le(live_a,live_three)
+  live_fz:bool = compare.eq(live_f,live_z)
+  live_fa:bool = compare.eq(live_f,live_app)
+  live_fb:bool = bool.or(live_fz,live_fa)
+  live_rn:bool = compare.gt(live_r,live_z)
+  live_xy:bool = bool.and(live_x,live_y)
+  live_vw:bool = bool.and(live_v,live_w)
+  live_pf:bool = bool.and(live_p,live_fb)
+  live_xyr:bool = bool.and(live_xy,live_rn)
+  live_vwp:bool = bool.and(live_vw,live_pf)
+  live_okay:bool = bool.and(live_xyr,live_vwp)
+  ret(live_okay)
+block bad()
+  bad_no:bool = const() {"value":false}
+  ret(bad_no)
+end
+fn sts1_sf_count_refs(start_s:mutbuf,start_obj:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_s:mutbuf,start_obj:u64)
+  start_z:u64 = const() {"value":0}
+  jump loop(start_s,start_obj,start_z,start_z)
+block loop(loop_s:mutbuf,loop_obj:u64,loop_i:u64,loop_n:u64)
+  loop_eight:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_i,loop_eight)
+  branch loop_more row(loop_s,loop_obj,loop_i,loop_n) done(loop_n)
+block row(row_s:mutbuf,row_obj:u64,row_i:u64,row_n:u64)
+  row_width:u64 = const() {"value":32}
+  row_o8:u64 = const() {"value":8}
+  row_base:u64 = int.mul.wrap(row_i,row_width)
+  row_value:u64 = call(row_s,row_base,row_o8) {"function":"sts1_sf_field"}
+  row_equal:bool = compare.eq(row_value,row_obj)
+  row_zero:u64 = const() {"value":0}
+  row_one:u64 = const() {"value":1}
+  row_step:u64 = select(row_equal,row_one,row_zero)
+  row_count:u64 = int.add.wrap(row_n,row_step)
+  row_next:u64 = int.add.wrap(row_i,row_one)
+  jump loop(row_s,row_obj,row_next,row_count)
+block done(done_n:u64)
+  ret(done_n)
+end
+fn sts1_sf_clear_reply(start_r:mutbuf) -> (u32) effects(write,trap) entry(start)
+block start(start_r:mutbuf)
+  start_z:usize = const() {"value":0}
+  jump loop(start_r,start_z)
+block loop(loop_r:mutbuf,loop_i:usize)
+  loop_limit:usize = const() {"value":96}
+  loop_more:bool = compare.lt(loop_i,loop_limit)
+  branch loop_more byte(loop_r,loop_i) done()
+block byte(byte_r:mutbuf,byte_i:usize)
+  byte_zero:u8 = const() {"value":0}
+  _ = buffer.store(byte_r,byte_i,byte_zero)
+  byte_one:usize = const() {"value":1}
+  byte_next:usize = int.add.wrap(byte_i,byte_one)
+  jump loop(byte_r,byte_next)
+block done()
+  done_z:u32 = const() {"value":0}
+  ret(done_z)
+end
+fn sts1_sf_ofd_base(start_obj:u64) -> (u64) effects() entry(start)
+block start(start_obj:u64)
+  start_one:u64 = const() {"value":1}
+  start_width:u64 = const() {"value":48}
+  start_base:u64 = const() {"value":384}
+  start_index:u64 = int.sub.wrap(start_obj,start_one)
+  start_offset:u64 = int.mul.wrap(start_index,start_width)
+  start_result:u64 = int.add.wrap(start_base,start_offset)
+  ret(start_result)
+end
+fn sts1_sf_request_at(start_q:readbuf,start_at:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_q:readbuf,start_at:u64)
+  start_offset:usize = int.cast(start_at) {"mode":"wrap"}
+  start_result:u64 = call(start_q,start_offset) {"function":"sts1_sf_read_request_u64"}
+  ret(start_result)
+end
+fn sts1_sf_state_at(start_s:mutbuf,start_at:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_s:mutbuf,start_at:u64)
+  start_offset:usize = int.cast(start_at) {"mode":"wrap"}
+  start_result:u64 = call(start_s,start_offset) {"function":"sts1_sf_read_table_u64"}
+  ret(start_result)
+end
+fn sts1_sf_field(start_s:mutbuf,start_base:u64,start_field:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_s:mutbuf,start_base:u64,start_field:u64)
+  start_at:u64 = int.add.wrap(start_base,start_field)
+  start_result:u64 = call(start_s,start_at) {"function":"sts1_sf_state_at"}
+  ret(start_result)
+end
+fn sts1_sf_put(start_s:mutbuf,start_at:u64,start_value:u64) -> (u32) effects(write,trap) entry(start)
+block start(start_s:mutbuf,start_at:u64,start_value:u64)
+  start_offset:usize = int.cast(start_at) {"mode":"wrap"}
+  start_result:u32 = call(start_s,start_offset,start_value) {"function":"sts1_sf_write_u64"}
+  ret(start_result)
+end
+fn sts1_sf_read_request_u64(start_bytes:readbuf,start_offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(start_bytes:readbuf,start_offset:usize)
+  start_first:u64 = const() {"value":0}
+  start_initial:u64 = const() {"value":0}
+  jump loop(start_bytes,start_offset,start_first,start_initial)
+block loop(loop_input:readbuf,loop_base_offset:usize,loop_index:u64,loop_accumulator:u64)
+  loop_width:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_index,loop_width)
+  branch loop_more read_byte(loop_input,loop_base_offset,loop_index,loop_accumulator) done(loop_accumulator)
+block read_byte(read_byte_byte_input:readbuf,read_byte_word_offset:usize,read_byte_byte_index:u64,read_byte_current:u64)
+  read_byte_index_usize:usize = int.cast(read_byte_byte_index) {"mode":"wrap"}
+  read_byte_address:usize = int.add.wrap(read_byte_word_offset,read_byte_index_usize)
+  read_byte_octet:u8 = buffer.load(read_byte_byte_input,read_byte_address)
+  read_byte_widened:u64 = int.cast(read_byte_octet) {"mode":"wrap"}
+  read_byte_eight:u64 = const() {"value":8}
+  read_byte_shift:u64 = int.mul.wrap(read_byte_byte_index,read_byte_eight)
+  read_byte_shifted:u64 = int.shl.checked(read_byte_widened,read_byte_shift)
+  read_byte_combined:u64 = bit.or(read_byte_current,read_byte_shifted)
+  read_byte_one:u64 = const() {"value":1}
+  read_byte_next:u64 = int.add.wrap(read_byte_byte_index,read_byte_one)
+  jump loop(read_byte_byte_input,read_byte_word_offset,read_byte_next,read_byte_combined)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn sts1_sf_read_table_u64(start_bytes:mutbuf,start_offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(start_bytes:mutbuf,start_offset:usize)
+  start_first:u64 = const() {"value":0}
+  start_initial:u64 = const() {"value":0}
+  jump loop(start_bytes,start_offset,start_first,start_initial)
+block loop(loop_input:mutbuf,loop_base_offset:usize,loop_index:u64,loop_accumulator:u64)
+  loop_width:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_index,loop_width)
+  branch loop_more read_byte(loop_input,loop_base_offset,loop_index,loop_accumulator) done(loop_accumulator)
+block read_byte(read_byte_byte_input:mutbuf,read_byte_word_offset:usize,read_byte_byte_index:u64,read_byte_current:u64)
+  read_byte_index_usize:usize = int.cast(read_byte_byte_index) {"mode":"wrap"}
+  read_byte_address:usize = int.add.wrap(read_byte_word_offset,read_byte_index_usize)
+  read_byte_octet:u8 = buffer.load(read_byte_byte_input,read_byte_address)
+  read_byte_widened:u64 = int.cast(read_byte_octet) {"mode":"wrap"}
+  read_byte_eight:u64 = const() {"value":8}
+  read_byte_shift:u64 = int.mul.wrap(read_byte_byte_index,read_byte_eight)
+  read_byte_shifted:u64 = int.shl.checked(read_byte_widened,read_byte_shift)
+  read_byte_combined:u64 = bit.or(read_byte_current,read_byte_shifted)
+  read_byte_one:u64 = const() {"value":1}
+  read_byte_next:u64 = int.add.wrap(read_byte_byte_index,read_byte_one)
+  jump loop(read_byte_byte_input,read_byte_word_offset,read_byte_next,read_byte_combined)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn sts1_sf_write_u64(start_bytes:mutbuf,start_offset:usize,start_value:u64) -> (u32) effects(write,trap) entry(start)
+block start(start_bytes:mutbuf,start_offset:usize,start_value:u64)
+  start_first:u64 = const() {"value":0}
+  jump loop(start_bytes,start_offset,start_value,start_first)
+block loop(loop_output:mutbuf,loop_base_offset:usize,loop_word:u64,loop_index:u64)
+  loop_width:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_index,loop_width)
+  branch loop_more write_byte(loop_output,loop_base_offset,loop_word,loop_index) done()
+block write_byte(write_byte_byte_output:mutbuf,write_byte_word_offset:usize,write_byte_source:u64,write_byte_byte_index:u64)
+  write_byte_index_usize:usize = int.cast(write_byte_byte_index) {"mode":"wrap"}
+  write_byte_address:usize = int.add.wrap(write_byte_word_offset,write_byte_index_usize)
+  write_byte_eight:u64 = const() {"value":8}
+  write_byte_shift:u64 = int.mul.wrap(write_byte_byte_index,write_byte_eight)
+  write_byte_shifted:u64 = int.shr.checked(write_byte_source,write_byte_shift)
+  write_byte_octet:u8 = int.cast(write_byte_shifted) {"mode":"wrap"}
+  _ = buffer.store(write_byte_byte_output,write_byte_address,write_byte_octet)
+  write_byte_one:u64 = const() {"value":1}
+  write_byte_next:u64 = int.add.wrap(write_byte_byte_index,write_byte_one)
+  jump loop(write_byte_byte_output,write_byte_word_offset,write_byte_source,write_byte_next)
+block done()
+  done_success:u32 = const() {"value":0}
+  ret(done_success)
+end
