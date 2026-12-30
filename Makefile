@@ -3689,3 +3689,6 @@ test: test-host-link-publication
 
 # Complete normal-child wait4 option handling, native execution and saved replay.
 include tools/task_wait4_options_v2.mk
+
+# Real CPL3 two-task wait4 options, complete PC/Q35 campaign and saved replay.
+include tools/task_pair_wait4_options_v2.mk

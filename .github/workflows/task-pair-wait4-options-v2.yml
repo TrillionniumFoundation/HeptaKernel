@@ -1,0 +1,197 @@
+name: HIA CPL3 wait4 option matrix
+
+"on":
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - Makefile
+      - .github/workflows/task-pair-wait4-options-v2.yml
+      - src/task_pair*.hepta
+      - src/task_wait4*.hepta
+      - src/task_terminal_wait.hepta
+      - arch/**
+      - compatibility/task-*.json
+      - compatibility/hia-*.json
+      - tests/task_pair*.py
+      - tests/test_task_pair*.py
+      - tests/task_wait4*.py
+      - tests/test_task_wait4*.py
+      - tests/fixtures/task_pair*.S
+      - tools/check_task_pair*.py
+      - tools/task_pair*.mk
+      - tools/restore_hia_production_runtime_toolchains_v1.py
+      - tools/restore_hia_qualified_qemu_v1.py
+      - docs/native-task-pair-wait4-options-v2.md
+      - validation/production-runtime-toolchains-v1-20261228/**
+      - validation/qualified-kernel-vmviews-compilers-20261227/**
+      - validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**
+      - validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2/**
+  pull_request:
+    paths:
+      - Makefile
+      - .github/workflows/task-pair-wait4-options-v2.yml
+      - src/task_pair*.hepta
+      - src/task_wait4*.hepta
+      - src/task_terminal_wait.hepta
+      - arch/**
+      - compatibility/task-*.json
+      - compatibility/hia-*.json
+      - tests/task_pair*.py
+      - tests/test_task_pair*.py
+      - tests/task_wait4*.py
+      - tests/test_task_wait4*.py
+      - tests/fixtures/task_pair*.S
+      - tools/check_task_pair*.py
+      - tools/task_pair*.mk
+      - tools/restore_hia_production_runtime_toolchains_v1.py
+      - tools/restore_hia_qualified_qemu_v1.py
+      - docs/native-task-pair-wait4-options-v2.md
+      - validation/production-runtime-toolchains-v1-20261228/**
+      - validation/qualified-kernel-vmviews-compilers-20261227/**
+      - validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**
+      - validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: task-pair-wait4-options-v2-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  complete-cpl3-matrix:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 120
+    env:
+      LANG: C
+      LC_ALL: C
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install host build tools
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git python3 build-essential binutils
+      - name: Checkout sources and original compiler and emulator capsules
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: true
+          sparse-checkout: |
+            .github
+            arch
+            compatibility
+            docs
+            src
+            tests
+            tools
+            validation/production-runtime-toolchains-v1-20261228
+            validation/qualified-kernel-vmviews-compilers-20261227
+            validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3
+            validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2
+      - name: Allocate fresh campaign storage
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/task-pair-wait4-options-v2-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          test ! -e "$root"
+          mkdir -m 700 "$root"
+          printf 'HIA_TASK_PAIR_WAIT4_CI_ROOT=%s\n' "$root" >> "$GITHUB_ENV"
+          git -c "safe.directory=$PWD" rev-parse HEAD > "$root/source-commit.txt"
+      - name: Restore qualified compiler profiles and QEMU
+        run: |
+          set -euo pipefail
+          root="$HIA_TASK_PAIR_WAIT4_CI_ROOT"
+          python3 -I -S -B tools/restore_hia_production_runtime_toolchains_v1.py \
+            --output "$root/toolchains" > "$root/toolchains.stdout" 2> "$root/toolchains.stderr"
+          python3 -I -S -B tools/restore_hia_qualified_qemu_v1.py \
+            --output "$root/qemu" > "$root/qemu.stdout" 2> "$root/qemu.stderr"
+          python3 -I -S -B tools/restore_hia_qualified_qemu_v1.py \
+            --verify-only "$root/qemu" > "$root/qemu-before.json" 2> "$root/qemu-before.stderr"
+      - name: Execute all 72 images on PC and Q35 and verify saved observations
+        run: |
+          set -euo pipefail
+          root="$HIA_TASK_PAIR_WAIT4_CI_ROOT"
+          argv=(make test-task-pair-wait4-options-v2
+            "HIA_TASK_PAIR_WAIT4_V2_PYTHON=$(command -v python3)"
+            "HIA_TASK_PAIR_WAIT4_V2_CORE_COMPILER=$root/toolchains/profiles/core/native-compiler-rebuilt-2"
+            "HIA_TASK_PAIR_WAIT4_V2_DISJOINT_COMPILER_DIR=$root/toolchains/profiles/disjoint"
+            "HIA_TASK_PAIR_WAIT4_V2_OUTPUT=$root/campaign"
+            "QEMU=$root/qemu/runtime/run-qemu")
+          python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/campaign.argv.json"
+          status=0
+          "${argv[@]}" > "$root/campaign.stdout" 2> "$root/campaign.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/campaign.exitcode"
+          cat "$root/campaign.stdout" "$root/campaign.stderr"
+          exit "$status"
+      - name: Recheck the complete compiler and emulator closures
+        if: ${{ always() && env.HIA_TASK_PAIR_WAIT4_CI_ROOT != '' }}
+        run: |
+          set -euo pipefail
+          root="$HIA_TASK_PAIR_WAIT4_CI_ROOT"
+          python3 -I -S -B tools/restore_hia_production_runtime_toolchains_v1.py \
+            --verify-only "$root/toolchains" > "$root/toolchains-after.json" 2> "$root/toolchains-after.stderr"
+          python3 -I -S -B tools/restore_hia_qualified_qemu_v1.py \
+            --verify-only "$root/qemu" > "$root/qemu-after.json" 2> "$root/qemu-after.stderr"
+      - name: Retain complete bytes and modes
+        id: archive
+        if: ${{ always() && env.HIA_TASK_PAIR_WAIT4_CI_ROOT != '' }}
+        run: |
+          set -euo pipefail
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib,io,json,os,stat,tarfile
+          from pathlib import Path
+          root=Path(os.environ['HIA_TASK_PAIR_WAIT4_CI_ROOT']).resolve(strict=True)
+          archive=root.with_name(root.name+'.tar.xz')
+          inventory={}
+          with archive.open('xb') as sink,tarfile.open(fileobj=sink,mode='w:xz') as stream:
+              for path in sorted(root.rglob('*')):
+                  info=path.lstat()
+                  if stat.S_ISDIR(info.st_mode):continue
+                  assert stat.S_ISREG(info.st_mode) and info.st_nlink==1,path
+                  raw=path.read_bytes();name=path.relative_to(root).as_posix()
+                  member=tarfile.TarInfo(name);member.size=len(raw)
+                  member.mode=stat.S_IMODE(info.st_mode);member.mtime=0
+                  stream.addfile(member,io.BytesIO(raw))
+                  inventory[name]=dict(bytes=len(raw),mode=member.mode,sha256=hashlib.sha256(raw).hexdigest())
+          seen=set()
+          with tarfile.open(archive,'r:xz') as stream:
+              for member in stream:
+                  assert member.isfile() and member.name in inventory and member.name not in seen
+                  row=inventory[member.name];raw=stream.extractfile(member).read()
+                  assert member.size==row['bytes'] and member.mode==row['mode']
+                  assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']
+                  assert raw==(root/member.name).read_bytes()
+                  seen.add(member.name)
+          assert seen==set(inventory)
+          digest=hashlib.sha256()
+          with archive.open('rb') as stream:
+              while chunk:=stream.read(1048576):digest.update(chunk)
+          result=dict(status='ARCHIVE_READBACK_PASS',archive=archive.name,bytes=archive.stat().st_size,
+              sha256=digest.hexdigest(),files=inventory,
+              qualification='Original campaign and tool-closure results remain separate.')
+          archive.with_name(archive.name+'.index.json').write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
+          PYCODE
+      - name: Upload complete campaign archive
+        if: ${{ always() && steps.archive.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: task-pair-wait4-options-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.HIA_TASK_PAIR_WAIT4_CI_ROOT }}.tar.xz
+            ${{ env.HIA_TASK_PAIR_WAIT4_CI_ROOT }}.tar.xz.index.json
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - name: Preserve diagnostics if archive creation fails
+        if: ${{ always() && env.HIA_TASK_PAIR_WAIT4_CI_ROOT != '' && steps.archive.outcome != 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: task-pair-wait4-options-v2-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.HIA_TASK_PAIR_WAIT4_CI_ROOT }}
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
