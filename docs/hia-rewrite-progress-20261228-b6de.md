@@ -1,8 +1,21 @@
 # Full-HIA rewrite progress: b6dee9659703
 
-Reviewed main: [c00d745a68155e8c52664f46c68f7bee31a76f3b](https://github.com/TrillionniumFoundation/HeptaKernel/commit/c00d745a68155e8c52664f46c68f7bee31a76f3b). Baseline: 4b3cdee511cf24e04bd450244f7e51a50b8aa7c0. This run has published 67 implementation and validation batches. Evidence-only publications do not add new native calls. Updates use an expected-parent check followed by independent branch, parent, tree and complete changed-file readback.
+Reviewed main: [1ef759a5c5ca1184709bf79cd417bb8c37d4b401](https://github.com/TrillionniumFoundation/HeptaKernel/commit/1ef759a5c5ca1184709bf79cd417bb8c37d4b401). Baseline: 4b3cdee511cf24e04bd450244f7e51a50b8aa7c0. This run has published 74 implementation and validation batches. Evidence-only publications do not add new native calls. Updates use an expected-parent check followed by independent branch, parent, tree and complete changed-file readback.
 
 Full Linux acceptance remains **HOLD**. The completion flags and scope have not been reduced.
+
+## Current update through batch 74
+
+The following table records the current stage of the three active library components and the completed string-utility publication. Earlier preparation paragraphs below retain their historical stage and counts.
+
+| Component | Current verified state | Remaining work |
+| --- | --- | --- |
+| Bounded string utilities | Batch 73 publishes all 47 source/evidence files, 24,612,690 bytes; all complete candidate files and the lossless process gzip were read back before the main update. The original 4,177 HIA calls include 4,174 correct and three deliberately incorrect calls. The sole independent saved replay rejected 494 malformed records. | Kernel callers and default runtime adoption |
+| Bounded strnchrnul / strsep | Source, original-C fixture and harness published in batches 68–70. The actual native campaign passed 163 HIA calls, 163 C wrappers and 163 getters, including three incorrect variants; 110 original top-level C entries were observed. The sole independent saved replay read 582 bound inputs and rejected 418 malformed records. | Final source/evidence archive review and publication; kernel adoption |
+| Bounded in4_pton | HIA source and fixed original-C fixture published in batches 71–72. The source interpreter completed 1,100 calls. The frozen native harness has passed pure synthetic preparation and independent memory/reader review. | Complete harness source publication, actual compilation/native qualification and independent saved replay |
+| Bounded legacy in_aton | Eleven source/model/fixed-original files published in batch 74. The source interpreter completed 1,112 calls and 9,552 virtual loads with no stores; independent review covered every saved trace. Signed-byte arithmetic, uint32 wrap, full group bitwise combination and the fourth-group stopping rule are preserved. | Original-C fixture publication, actual native qualification and saved replay |
+
+Source interpretation and synthetic predictions are counted separately from actual native calls. Evidence retention and HTTP readback add no target calls. The current library work has not changed any default-runtime or whole-Linux acceptance flag.
 
 ## Current coverage
 
@@ -374,7 +387,10 @@ These are static-control results. Native owner calls, guest executions and defau
 | Command-line scalar parsing | Complete source/native evidence published; 6,524 correct native calls, three incorrect witnesses, both 180-control saved replays and all 58 publication files fully verified | Kernel callers and default runtime adoption remain open |
 | Command-line integer lists and ranges | Complete source/native evidence published; 5,388 correct HIA calls, three incorrect witnesses, both 215-control saved replays and all 63 complete publication files verified | Kernel callers and default runtime adoption remain open |
 | Command-line parse_option_str/next_arg | Complete source/native evidence published; 5,448 correct calls, three incorrect witnesses, both 380-control saved replays and all 74 complete publication readbacks pass | Kernel callers and default-runtime adoption remain open |
-| Bounded string utilities | R2 origin fix published; 4,174 correct native calls, three incorrect witnesses, actual stack/dependency qualification and independent 494-control saved replay pass | Complete archive publication, kernel callers and default-runtime adoption remain open |
+| Bounded string utilities | Complete 47-file source/native evidence published in batch 73; 4,174 correct native calls, three incorrect witnesses, actual stack/dependency qualification, independent 494-control saved replay and complete remote readback pass | Kernel callers and default-runtime adoption remain open |
+| Bounded string-token search and cursor | Source/C/harness published in batches 68–70; actual 163-call campaign and sole independent 418-control saved replay pass | Final complete archive publication and kernel adoption |
+| Bounded IPv4 in4_pton | Source/C fixture published in batches 71–72; 1,100 source calls and synthetic native-harness preparation pass | Actual native qualification, saved replay and caller adoption |
+| Legacy IPv4 in_aton | Source published in batch 74; 1,112 interpreted calls and complete independent trace review pass | Original-C fixture, actual native qualification and caller adoption |
 
 The capture adapter checks the current return before READY, binds the whole raw frame and captured window, and compares full 64-bit generation against an expected value independently obtained from the same actual owners snapshot at offset 272. Both high-32-bit generation mismatches are refused. A three-call same-allocation sequence records success, current-number refusal preserving an old READY packet, and recovery; the failed call cannot consume old READY.
 
@@ -485,6 +501,14 @@ Saved replay adds zero new native calls/guest boots. C transport success is not 
 | 65 | [66f0b7fc](https://github.com/TrillionniumFoundation/HeptaKernel/commit/66f0b7fcca2ecada6a00c9b4f8a12e1296c064d3) | Publish four string utility native and saved replay harnesses |
 | 66 | [98776faa](https://github.com/TrillionniumFoundation/HeptaKernel/commit/98776faa1fb29dcd3c721ca5412d4dde4eacd57b) | Separate sysfs view origins and qualify all four string utilities natively |
 | 67 | [c00d745a](https://github.com/TrillionniumFoundation/HeptaKernel/commit/c00d745a68155e8c52664f46c68f7bee31a76f3b) | Publish complete native command-line helper qualification and lossless retained archive |
+
+| 68 | [724cabd0](https://github.com/TrillionniumFoundation/HeptaKernel/commit/724cabd0fac82ddce130a59295d044612ff9389b) | Implement HIA strnchrnul and strsep with owned cursor state |
+| 69 | [51b04f24](https://github.com/TrillionniumFoundation/HeptaKernel/commit/51b04f24d8da90edb90ed55ae539ca96f93d503c) | Add fixed original-C string-token comparison |
+| 70 | [d79f8098](https://github.com/TrillionniumFoundation/HeptaKernel/commit/d79f80981b952ae78d32ad193e9abad26780ee59) | Add native string-token harness and saved-record reader |
+| 71 | [1eb1c678](https://github.com/TrillionniumFoundation/HeptaKernel/commit/1eb1c6783de4d11e9b36ad4ed654dc8b4b861f20) | Implement bounded HIA IPv4 parsing with exact failure end publication |
+| 72 | [0ec2cdf1](https://github.com/TrillionniumFoundation/HeptaKernel/commit/0ec2cdf1f7d72ac3d4a94e7c4a69bf2789e0bb5a) | Add fixed original-C comparison for bounded IPv4 parsing |
+| 73 | [e4a7f553](https://github.com/TrillionniumFoundation/HeptaKernel/commit/e4a7f5530700eef8b8a389c997da32913ba0185e) | Retain complete native string-util qualification and lossless process evidence |
+| 74 | [1ef759a5](https://github.com/TrillionniumFoundation/HeptaKernel/commit/1ef759a5c5ca1184709bf79cd417bb8c37d4b401) | Implement bounded HIA legacy IPv4 conversion with exact signed-byte and wrap semantics |
 
 The [machine-readable record](../validation/hia-rewrite-progress-20261228-b6de.json) binds the source inventory, batch commits and scope of each result. Later completed batches require a new update. Evidence publication commits preserve their original call counts and add no new native execution.
 
