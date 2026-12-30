@@ -55,3 +55,22 @@ Fixed original sources:
 
 - https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/net/core/utils.c
 - https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/linux/inet.h
+
+
+## R2 checked-shift effect declaration repair
+
+The first native-build attempt against the original 4,203-byte HIA source failed in the first disjoint subject compilation: the compiler exited with status 2 and empty stdout and stderr. No subject object, second subject compilation, core gate or target call completed in that attempt. Its original source, failed report and process receipts remain in the separate R1 workspace.
+
+Read-only inspection of the fixed compiler contract identified a missing declaration in the private `in_aton_v1_byteorder` function. Both `int.shl.checked` and `int.shr.checked` require the `trap` effect. The compiler checks that effect before inspecting the shift operands, so the constant shift count of eight does not exempt these instructions. The statically inferred internal refusal is `fail(..., 65)`; only exit status 2 and the empty streams were observed in the failed compilation.
+
+R2 changes that private function header from `effects()` to `effects(trap)`. The complete HIA is now 4,207 bytes, SHA256 `37ad5e8ae9f3232580e0bce4c0e7b748b010a0fcfc15f92239f04522d3f00704`. Every instruction, block, edge, numerical constant and memory access is unchanged. The public entry already declared `read,trap`, so its effect mask 10, readonly view argument, two physical words, return values and bounded-access behavior are unchanged. There are still two functions, fourteen blocks, sixty-one assignments and seventy-five instructions including terminators.
+
+The four retained typed-parser functions remain byte-identical to the frozen donor. The author adds a separate `verify_checked_shift_effects` pass before typed parsing. It checks both checked-shift opcodes against the containing function's declared effects. The full fixed `tools/hia_selfhost_effects.py` is retained as an inert text fixture from Hepta commit `f33d8da316de8fdf27b504371f1a5310997ff548`. Only its two literal effect tables are parsed with Python AST; the retained module is not imported or executed. The source lock binds all original bytes and their Git identity.
+
+A dedicated author refusal control removes the private `trap` declaration and verifies that the resulting complete HIA exactly reconstructs the original failed source SHA256 `c08fa35d4b07002e675f96bd85f50c93abef4c159a85096ec9aaf8cab5aec35a`. It invokes the new effect check directly and requires the specific missing-trap refusal at `in_aton_v1_byteorder/byte/v6/int.shl.checked`, instead of accepting a generic template mismatch as evidence. The three existing numerical wrong variants and their witnesses are unchanged apart from the same private effect-header correction.
+
+This R2 source-preparation stage performs byte comparisons, JSON identity updates and Python AST inspection only. It does not execute the author checks, independent model, HIA source interpreter, compiler, C reference or native targets. Those R2 qualifications remain pending separate review and actual execution; the previous source campaign and failed native build remain historical results for their original input identities. The default runtime and whole-Linux acceptance status remain unchanged.
+
+Fixed compiler effect source:
+
+- https://github.com/TrillionniumFoundation/Hepta/blob/f33d8da316de8fdf27b504371f1a5310997ff548/tools/hia_selfhost_effects.py
