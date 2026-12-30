@@ -2,8 +2,107 @@
   "HIA_calls": 0,
   "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
   "compiler_calls": 0,
-  "complete_original_C_build_dependency_closure": false,
+  "complete_original_C_build_dependency_closure": true,
   "definitions": [
+    {
+      "byte_offset": 128,
+      "bytes": 116,
+      "first_line": 5,
+      "kind": "configuration",
+      "name": "x86_LP64_BITS_PER_LONG",
+      "parent_path": "tests/linux_reference/hex_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "sha256": "38bd9ed8912aee6b1bd79c538477d31d1e2ee84e854b1f1261ec11fcb7a2a0b5",
+      "text": "#if defined(__x86_64__) && !defined(__ILP32__)\n# define __BITS_PER_LONG 64\n#else\n# define __BITS_PER_LONG 32\n#endif\n",
+      "upstream_path": "arch/x86/include/uapi/asm/bitsperlong.h"
+    },
+    {
+      "byte_offset": 0,
+      "bytes": 1107,
+      "first_line": 1,
+      "kind": "configuration",
+      "name": "generic_BITS_PER_LONG_header",
+      "parent_path": "tests/linux_reference/hex_locked/include/uapi/asm-generic/bitsperlong.h",
+      "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6",
+      "text": "/* SPDX-License-Identifier: GPL-2.0 WITH Linux-syscall-note */\n#ifndef _UAPI__ASM_GENERIC_BITS_PER_LONG\n#define _UAPI__ASM_GENERIC_BITS_PER_LONG\n\n#ifndef __BITS_PER_LONG\n/*\n * In order to keep safe and avoid regression, only unify uapi\n * bitsperlong.h for some archs which are using newer toolchains\n * that have the definitions of __CHAR_BIT__ and __SIZEOF_LONG__.\n * See the following link for more info:\n * https://lore.kernel.org/linux-arch/b9624545-2c80-49a1-ac3c-39264a591f7b@app.fastmail.com/\n */\n#if defined(__CHAR_BIT__) && defined(__SIZEOF_LONG__)\n#define __BITS_PER_LONG (__CHAR_BIT__ * __SIZEOF_LONG__)\n#else\n/*\n * There seems to be no way of detecting this automatically from user\n * space, so 64 bit architectures should override this in their\n * bitsperlong.h. In particular, an architecture that supports\n * both 32 and 64 bit user space must not rely on CONFIG_64BIT\n * to decide it, but rather check a compiler provided macro.\n */\n#define __BITS_PER_LONG 32\n#endif\n#endif\n\n#ifndef __BITS_PER_LONG_LONG\n#define __BITS_PER_LONG_LONG 64\n#endif\n\n#endif /* _UAPI__ASM_GENERIC_BITS_PER_LONG */\n",
+      "upstream_path": "include/uapi/asm-generic/bitsperlong.h"
+    },
+    {
+      "byte_offset": 416,
+      "bytes": 102,
+      "first_line": 14,
+      "kind": "typedef",
+      "name": "kernel_long_types",
+      "parent_path": "tests/linux_reference/hex_locked/include/uapi/asm-generic/posix_types.h",
+      "sha256": "c0d55b8dbf9434d078807e9068f753d0c8f1c93596f79b53f43618575a09c926",
+      "text": "#ifndef __kernel_long_t\ntypedef long\t\t__kernel_long_t;\ntypedef unsigned long\t__kernel_ulong_t;\n#endif\n",
+      "upstream_path": "include/uapi/asm-generic/posix_types.h"
+    },
+    {
+      "byte_offset": 1473,
+      "bytes": 300,
+      "first_line": 66,
+      "kind": "typedef",
+      "name": "kernel_size_types",
+      "parent_path": "tests/linux_reference/hex_locked/include/uapi/asm-generic/posix_types.h",
+      "sha256": "90510f84a59ae947ac52b4e5a69faa742f1e4257808e8c58f7fb16dbf439d652",
+      "text": "#ifndef __kernel_size_t\n#if __BITS_PER_LONG != 64\ntypedef unsigned int\t__kernel_size_t;\ntypedef int\t\t__kernel_ssize_t;\ntypedef int\t\t__kernel_ptrdiff_t;\n#else\ntypedef __kernel_ulong_t __kernel_size_t;\ntypedef __kernel_long_t\t__kernel_ssize_t;\ntypedef __kernel_long_t\t__kernel_ptrdiff_t;\n#endif\n#endif\n",
+      "upstream_path": "include/uapi/asm-generic/posix_types.h"
+    },
+    {
+      "byte_offset": 1396,
+      "bytes": 72,
+      "first_line": 59,
+      "kind": "typedef",
+      "name": "size_t",
+      "parent_path": "tests/linux_reference/hex_locked/include/linux/types.h",
+      "sha256": "3b40a9db59c8e5289f1ea1539e78842924ee8a3ddab345bab7e4055a5c04e8b9",
+      "text": "#ifndef _SIZE_T\n#define _SIZE_T\ntypedef __kernel_size_t\t\tsize_t;\n#endif\n",
+      "upstream_path": "include/linux/types.h"
+    },
+    {
+      "byte_offset": 460,
+      "bytes": 28,
+      "first_line": 21,
+      "kind": "typedef",
+      "name": "__u8",
+      "parent_path": "tests/linux_reference/hex_locked/include/uapi/asm-generic/int-ll64.h",
+      "sha256": "a698921382621dfad51c969b9d3cde7f1c6a96c23b4bb828e7a564ced7f2b45e",
+      "text": "typedef unsigned char __u8;\n",
+      "upstream_path": "include/uapi/asm-generic/int-ll64.h"
+    },
+    {
+      "byte_offset": 306,
+      "bytes": 18,
+      "first_line": 17,
+      "kind": "typedef",
+      "name": "u8",
+      "parent_path": "tests/linux_reference/hex_locked/include/asm-generic/int-ll64.h",
+      "sha256": "9dd4ce841f29c5ad0889b544bb014cb3c0bd814eef3cee07f1b67a827e4b4ec4",
+      "text": "typedef __u8  u8;\n",
+      "upstream_path": "include/asm-generic/int-ll64.h"
+    },
+    {
+      "byte_offset": 521,
+      "bytes": 30,
+      "first_line": 24,
+      "kind": "typedef",
+      "name": "__u16",
+      "parent_path": "tests/linux_reference/hex_locked/include/uapi/asm-generic/int-ll64.h",
+      "sha256": "c52abdd7b04e0d87b21c5c33f9a0cc166ced3b76699e39f861f485ab6648a55c",
+      "text": "typedef unsigned short __u16;\n",
+      "upstream_path": "include/uapi/asm-generic/int-ll64.h"
+    },
+    {
+      "byte_offset": 343,
+      "bytes": 19,
+      "first_line": 19,
+      "kind": "typedef",
+      "name": "u16",
+      "parent_path": "tests/linux_reference/hex_locked/include/asm-generic/int-ll64.h",
+      "sha256": "373be0138ded150c940f9acff06aa7f6d38fc9d6d17ee1f54e0b1d6b5b2451f7",
+      "text": "typedef __u16 u16;\n",
+      "upstream_path": "include/asm-generic/int-ll64.h"
+    },
     {
       "byte_offset": 437,
       "bytes": 2117,
@@ -145,8 +244,8 @@
       "text": "// SPDX-License-Identifier: GPL-2.0-only\n"
     }
   ],
-  "dependency_scope": "Four complete original Linux files and fourteen exact checksum/table/declaration/notice regions only. The original u8/u16/size_t type dependency closure is not yet added; no C translation unit is qualified by this initial lock.",
-  "exact_region_bytes": 5090,
+  "dependency_scope": "Closed isolated translation unit with nine exact original Linux type/configuration regions, all fourteen retained original checksum regions, and four ABI-only wrappers; no full-kernel preprocessing or executed-C claim.",
+  "exact_region_bytes": 6882,
   "files": [
     {
       "bytes": 2984,
@@ -187,61 +286,215 @@
       "repository": "torvalds/linux",
       "sha256": "52c39a25363812428ad3ec2e441690ea12b7bcb9e63874077919682b86f9b9d7",
       "upstream_path": "include/linux/crc-itu-t.h"
+    },
+    {
+      "bytes": 321,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+      "local_path": "tests/linux_reference/hex_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "mode": 420,
+      "repository": "gregkh/linux",
+      "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43",
+      "source_lock": "compatibility/native-linux-hex-v1-linux-source-lock.json",
+      "upstream_path": "arch/x86/include/uapi/asm/bitsperlong.h"
+    },
+    {
+      "bytes": 250,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "c661e95f0134dbedab539462c1d620e2071a8e5b",
+      "local_path": "tests/linux_reference/hex_locked/arch/x86/include/uapi/asm/posix_types.h",
+      "mode": 420,
+      "repository": "gregkh/linux",
+      "sha256": "c7273fd75b14e5e029619af15bf176f5c676bf3ac0cf71ec7de9e1b3586acd19",
+      "source_lock": "compatibility/native-linux-hex-v1-linux-source-lock.json",
+      "upstream_path": "arch/x86/include/uapi/asm/posix_types.h"
+    },
+    {
+      "bytes": 609,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "515afb8059ce359f9deef21dba95003fc11e2781",
+      "local_path": "tests/linux_reference/hex_locked/arch/x86/include/uapi/asm/posix_types_64.h",
+      "mode": 420,
+      "repository": "gregkh/linux",
+      "sha256": "5cdabc01dac0a3e9731ac16353210a615ca44e85b6ec9eafd2e79206e0b26c76",
+      "source_lock": "compatibility/native-linux-hex-v1-linux-source-lock.json",
+      "upstream_path": "arch/x86/include/uapi/asm/posix_types_64.h"
+    },
+    {
+      "bytes": 1466,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0",
+      "local_path": "tests/linux_reference/hex_locked/include/asm-generic/bitsperlong.h",
+      "mode": 420,
+      "repository": "gregkh/linux",
+      "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b",
+      "source_lock": "compatibility/native-linux-hex-v1-linux-source-lock.json",
+      "upstream_path": "include/asm-generic/bitsperlong.h"
+    },
+    {
+      "bytes": 863,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807",
+      "local_path": "tests/linux_reference/hex_locked/include/asm-generic/int-ll64.h",
+      "mode": 420,
+      "repository": "gregkh/linux",
+      "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a",
+      "source_lock": "compatibility/native-linux-hex-v1-linux-source-lock.json",
+      "upstream_path": "include/asm-generic/int-ll64.h"
+    },
+    {
+      "bytes": 7039,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+      "local_path": "tests/linux_reference/hex_locked/include/linux/types.h",
+      "mode": 420,
+      "repository": "gregkh/linux",
+      "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6",
+      "source_lock": "compatibility/native-linux-hex-v1-linux-source-lock.json",
+      "upstream_path": "include/linux/types.h"
+    },
+    {
+      "bytes": 1107,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11",
+      "local_path": "tests/linux_reference/hex_locked/include/uapi/asm-generic/bitsperlong.h",
+      "mode": 420,
+      "repository": "gregkh/linux",
+      "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6",
+      "source_lock": "compatibility/native-linux-hex-v1-linux-source-lock.json",
+      "upstream_path": "include/uapi/asm-generic/bitsperlong.h"
+    },
+    {
+      "bytes": 879,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232",
+      "local_path": "tests/linux_reference/hex_locked/include/uapi/asm-generic/int-ll64.h",
+      "mode": 420,
+      "repository": "gregkh/linux",
+      "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc",
+      "source_lock": "compatibility/native-linux-hex-v1-linux-source-lock.json",
+      "upstream_path": "include/uapi/asm-generic/int-ll64.h"
+    },
+    {
+      "bytes": 2446,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "0a90ad92dbf3a29df42901afeb643feeddbe87ae",
+      "local_path": "tests/linux_reference/hex_locked/include/uapi/asm-generic/posix_types.h",
+      "mode": 420,
+      "repository": "gregkh/linux",
+      "sha256": "7f53b56be32916547aca34f8cede9eb1018adea3d223b9f01ba30b1ff0e7ef3a",
+      "source_lock": "compatibility/native-linux-hex-v1-linux-source-lock.json",
+      "upstream_path": "include/uapi/asm-generic/posix_types.h"
+    },
+    {
+      "bytes": 248,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "7ad4dd01b8bf06ea32de159e04ab96bf2396dec0",
+      "local_path": "tests/linux_reference/hex_locked/include/uapi/asm-generic/types.h",
+      "mode": 420,
+      "repository": "gregkh/linux",
+      "sha256": "e768a8355242ccf2c18e629ff7cebd9cbeda19e7f6823e16f163efa02ce29d35",
+      "source_lock": "compatibility/native-linux-hex-v1-linux-source-lock.json",
+      "upstream_path": "include/uapi/asm-generic/types.h"
+    },
+    {
+      "bytes": 1098,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "9a7a740b35a2c97b178228c291edbe04af84a2a6",
+      "local_path": "tests/linux_reference/hex_locked/include/uapi/linux/posix_types.h",
+      "mode": 420,
+      "repository": "gregkh/linux",
+      "sha256": "bc68636a383418f235d3457e4b21cf27cefc7c7f3edea4c1f6706f1018db196f",
+      "source_lock": "compatibility/native-linux-hex-v1-linux-source-lock.json",
+      "upstream_path": "include/uapi/linux/posix_types.h"
+    },
+    {
+      "bytes": 2035,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797",
+      "local_path": "tests/linux_reference/hex_locked/include/uapi/linux/types.h",
+      "mode": 420,
+      "repository": "gregkh/linux",
+      "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd",
+      "source_lock": "compatibility/native-linux-hex-v1-linux-source-lock.json",
+      "upstream_path": "include/uapi/linux/types.h"
     }
   ],
   "full_original_kernel_translation_unit_compiled": false,
+  "initial_source_lock": {
+    "bytes": 14530,
+    "canonical_path_was_published": false,
+    "git_blob": "e016e4b240b5f62417d0ca9b1dbde6517d77881d",
+    "mode": 420,
+    "original_path": "compatibility/native-linux-crc-ccitt-itu-v1-linux-source-lock.json",
+    "previous_exact_lock_recovered": false,
+    "published_commit": "52cff6c3cc2d6df9901c4c788975e4ee0095e1fd",
+    "published_path": "validation/kernel-continuation-g6-20261230/ccitt-originals/reconstructed-initial-lock-candidate.json",
+    "sha256": "c2b1bfa072a196fc33656edd4c3319a32a5956d9d963a93f56a49a8428631313",
+    "status": "PUBLISHED_RECOVERY_CANDIDATE_NOT_THE_MISSING_ORIGINAL_LOCK",
+    "utf8": "{\n  \"HIA_calls\": 0,\n  \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n  \"compiler_calls\": 0,\n  \"complete_original_C_build_dependency_closure\": false,\n  \"definitions\": [\n    {\n      \"byte_offset\": 437,\n      \"bytes\": 2117,\n      \"first_line\": 14,\n      \"kind\": \"definition\",\n      \"name\": \"crc_ccitt_table\",\n      \"parent_path\": \"tests/linux_reference/crc_ccitt_itu_v1_locked/lib/crc/crc-ccitt.c\",\n      \"sha256\": \"99548bb742831fd1b482a1abc6f6c29e162b22af861fca53e9977bd63a5dedbf\",\n      \"text\": \"u16 const crc_ccitt_table[256] = {\\n\\t0x0000, 0x1189, 0x2312, 0x329b, 0x4624, 0x57ad, 0x6536, 0x74bf,\\n\\t0x8c48, 0x9dc1, 0xaf5a, 0xbed3, 0xca6c, 0xdbe5, 0xe97e, 0xf8f7,\\n\\t0x1081, 0x0108, 0x3393, 0x221a, 0x56a5, 0x472c, 0x75b7, 0x643e,\\n\\t0x9cc9, 0x8d40, 0xbfdb, 0xae52, 0xdaed, 0xcb64, 0xf9ff, 0xe876,\\n\\t0x2102, 0x308b, 0x0210, 0x1399, 0x6726, 0x76af, 0x4434, 0x55bd,\\n\\t0xad4a, 0xbcc3, 0x8e58, 0x9fd1, 0xeb6e, 0xfae7, 0xc87c, 0xd9f5,\\n\\t0x3183, 0x200a, 0x1291, 0x0318, 0x77a7, 0x662e, 0x54b5, 0x453c,\\n\\t0xbdcb, 0xac42, 0x9ed9, 0x8f50, 0xfbef, 0xea66, 0xd8fd, 0xc974,\\n\\t0x4204, 0x538d, 0x6116, 0x709f, 0x0420, 0x15a9, 0x2732, 0x36bb,\\n\\t0xce4c, 0xdfc5, 0xed5e, 0xfcd7, 0x8868, 0x99e1, 0xab7a, 0xbaf3,\\n\\t0x5285, 0x430c, 0x7197, 0x601e, 0x14a1, 0x0528, 0x37b3, 0x263a,\\n\\t0xdecd, 0xcf44, 0xfddf, 0xec56, 0x98e9, 0x8960, 0xbbfb, 0xaa72,\\n\\t0x6306, 0x728f, 0x4014, 0x519d, 0x2522, 0x34ab, 0x0630, 0x17b9,\\n\\t0xef4e, 0xfec7, 0xcc5c, 0xddd5, 0xa96a, 0xb8e3, 0x8a78, 0x9bf1,\\n\\t0x7387, 0x620e, 0x5095, 0x411c, 0x35a3, 0x242a, 0x16b1, 0x0738,\\n\\t0xffcf, 0xee46, 0xdcdd, 0xcd54, 0xb9eb, 0xa862, 0x9af9, 0x8b70,\\n\\t0x8408, 0x9581, 0xa71a, 0xb693, 0xc22c, 0xd3a5, 0xe13e, 0xf0b7,\\n\\t0x0840, 0x19c9, 0x2b52, 0x3adb, 0x4e64, 0x5fed, 0x6d76, 0x7cff,\\n\\t0x9489, 0x8500, 0xb79b, 0xa612, 0xd2ad, 0xc324, 0xf1bf, 0xe036,\\n\\t0x18c1, 0x0948, 0x3bd3, 0x2a5a, 0x5ee5, 0x4f6c, 0x7df7, 0x6c7e,\\n\\t0xa50a, 0xb483, 0x8618, 0x9791, 0xe32e, 0xf2a7, 0xc03c, 0xd1b5,\\n\\t0x2942, 0x38cb, 0x0a50, 0x1bd9, 0x6f66, 0x7eef, 0x4c74, 0x5dfd,\\n\\t0xb58b, 0xa402, 0x9699, 0x8710, 0xf3af, 0xe226, 0xd0bd, 0xc134,\\n\\t0x39c3, 0x284a, 0x1ad1, 0x0b58, 0x7fe7, 0x6e6e, 0x5cf5, 0x4d7c,\\n\\t0xc60c, 0xd785, 0xe51e, 0xf497, 0x8028, 0x91a1, 0xa33a, 0xb2b3,\\n\\t0x4a44, 0x5bcd, 0x6956, 0x78df, 0x0c60, 0x1de9, 0x2f72, 0x3efb,\\n\\t0xd68d, 0xc704, 0xf59f, 0xe416, 0x90a9, 0x8120, 0xb3bb, 0xa232,\\n\\t0x5ac5, 0x4b4c, 0x79d7, 0x685e, 0x1ce1, 0x0d68, 0x3ff3, 0x2e7a,\\n\\t0xe70e, 0xf687, 0xc41c, 0xd595, 0xa12a, 0xb0a3, 0x8238, 0x93b1,\\n\\t0x6b46, 0x7acf, 0x4854, 0x59dd, 0x2d62, 0x3ceb, 0x0e70, 0x1ff9,\\n\\t0xf78f, 0xe606, 0xd49d, 0xc514, 0xb1ab, 0xa022, 0x92b9, 0x8330,\\n\\t0x7bc7, 0x6a4e, 0x58d5, 0x495c, 0x3de3, 0x2c6a, 0x1ef1, 0x0f78\\n};\\n\"\n    },\n    {\n      \"byte_offset\": 120,\n      \"bytes\": 39,\n      \"first_line\": 7,\n      \"kind\": \"declaration\",\n      \"name\": \"crc_ccitt_table_declaration\",\n      \"parent_path\": \"tests/linux_reference/crc_ccitt_itu_v1_locked/include/linux/crc-ccitt.h\",\n      \"sha256\": \"1578fe72b2fb677689de306401ff77592d84c900770c26b6705e113848822db3\",\n      \"text\": \"extern u16 const crc_ccitt_table[256];\\n\"\n    },\n    {\n      \"byte_offset\": 160,\n      \"bytes\": 61,\n      \"first_line\": 9,\n      \"kind\": \"declaration\",\n      \"name\": \"crc_ccitt_prototype\",\n      \"parent_path\": \"tests/linux_reference/crc_ccitt_itu_v1_locked/include/linux/crc-ccitt.h\",\n      \"sha256\": \"8daa9f8c1bf423947f24076f5fc994fee3a1d0c935f72a61c8eea1bc0d365980\",\n      \"text\": \"extern u16 crc_ccitt(u16 crc, const u8 *buffer, size_t len);\\n\"\n    },\n    {\n      \"byte_offset\": 222,\n      \"bytes\": 114,\n      \"first_line\": 11,\n      \"kind\": \"definition\",\n      \"name\": \"crc_ccitt_byte\",\n      \"parent_path\": \"tests/linux_reference/crc_ccitt_itu_v1_locked/include/linux/crc-ccitt.h\",\n      \"sha256\": \"facc5779cec8586650d8298b9dcbe56b275b98bc1fd6f13d4bf10ee2dd6b11f2\",\n      \"text\": \"static inline u16 crc_ccitt_byte(u16 crc, const u8 c)\\n{\\n\\treturn (crc >> 8) ^ crc_ccitt_table[(crc ^ c) & 0xff];\\n}\\n\"\n    },\n    {\n      \"byte_offset\": 2763,\n      \"bytes\": 125,\n      \"first_line\": 57,\n      \"kind\": \"definition\",\n      \"name\": \"crc_ccitt\",\n      \"parent_path\": \"tests/linux_reference/crc_ccitt_itu_v1_locked/lib/crc/crc-ccitt.c\",\n      \"sha256\": \"e8477574de30892b47e625169e5c9a228fc18c71ebbdeadc924660fd289ee8e6\",\n      \"text\": \"u16 crc_ccitt(u16 crc, u8 const *buffer, size_t len)\\n{\\n\\twhile (len--)\\n\\t\\tcrc = crc_ccitt_byte(crc, *buffer++);\\n\\treturn crc;\\n}\\n\"\n    },\n    {\n      \"byte_offset\": 246,\n      \"bytes\": 2117,\n      \"first_line\": 12,\n      \"kind\": \"definition\",\n      \"name\": \"crc_itu_t_table\",\n      \"parent_path\": \"tests/linux_reference/crc_ccitt_itu_v1_locked/lib/crc/crc-itu-t.c\",\n      \"sha256\": \"46f5f26a15c3054895dbb3f9856fc56191d20ff4c1c71d36a66782eb8a90eaf6\",\n      \"text\": \"const u16 crc_itu_t_table[256] = {\\n\\t0x0000, 0x1021, 0x2042, 0x3063, 0x4084, 0x50a5, 0x60c6, 0x70e7,\\n\\t0x8108, 0x9129, 0xa14a, 0xb16b, 0xc18c, 0xd1ad, 0xe1ce, 0xf1ef,\\n\\t0x1231, 0x0210, 0x3273, 0x2252, 0x52b5, 0x4294, 0x72f7, 0x62d6,\\n\\t0x9339, 0x8318, 0xb37b, 0xa35a, 0xd3bd, 0xc39c, 0xf3ff, 0xe3de,\\n\\t0x2462, 0x3443, 0x0420, 0x1401, 0x64e6, 0x74c7, 0x44a4, 0x5485,\\n\\t0xa56a, 0xb54b, 0x8528, 0x9509, 0xe5ee, 0xf5cf, 0xc5ac, 0xd58d,\\n\\t0x3653, 0x2672, 0x1611, 0x0630, 0x76d7, 0x66f6, 0x5695, 0x46b4,\\n\\t0xb75b, 0xa77a, 0x9719, 0x8738, 0xf7df, 0xe7fe, 0xd79d, 0xc7bc,\\n\\t0x48c4, 0x58e5, 0x6886, 0x78a7, 0x0840, 0x1861, 0x2802, 0x3823,\\n\\t0xc9cc, 0xd9ed, 0xe98e, 0xf9af, 0x8948, 0x9969, 0xa90a, 0xb92b,\\n\\t0x5af5, 0x4ad4, 0x7ab7, 0x6a96, 0x1a71, 0x0a50, 0x3a33, 0x2a12,\\n\\t0xdbfd, 0xcbdc, 0xfbbf, 0xeb9e, 0x9b79, 0x8b58, 0xbb3b, 0xab1a,\\n\\t0x6ca6, 0x7c87, 0x4ce4, 0x5cc5, 0x2c22, 0x3c03, 0x0c60, 0x1c41,\\n\\t0xedae, 0xfd8f, 0xcdec, 0xddcd, 0xad2a, 0xbd0b, 0x8d68, 0x9d49,\\n\\t0x7e97, 0x6eb6, 0x5ed5, 0x4ef4, 0x3e13, 0x2e32, 0x1e51, 0x0e70,\\n\\t0xff9f, 0xefbe, 0xdfdd, 0xcffc, 0xbf1b, 0xaf3a, 0x9f59, 0x8f78,\\n\\t0x9188, 0x81a9, 0xb1ca, 0xa1eb, 0xd10c, 0xc12d, 0xf14e, 0xe16f,\\n\\t0x1080, 0x00a1, 0x30c2, 0x20e3, 0x5004, 0x4025, 0x7046, 0x6067,\\n\\t0x83b9, 0x9398, 0xa3fb, 0xb3da, 0xc33d, 0xd31c, 0xe37f, 0xf35e,\\n\\t0x02b1, 0x1290, 0x22f3, 0x32d2, 0x4235, 0x5214, 0x6277, 0x7256,\\n\\t0xb5ea, 0xa5cb, 0x95a8, 0x8589, 0xf56e, 0xe54f, 0xd52c, 0xc50d,\\n\\t0x34e2, 0x24c3, 0x14a0, 0x0481, 0x7466, 0x6447, 0x5424, 0x4405,\\n\\t0xa7db, 0xb7fa, 0x8799, 0x97b8, 0xe75f, 0xf77e, 0xc71d, 0xd73c,\\n\\t0x26d3, 0x36f2, 0x0691, 0x16b0, 0x6657, 0x7676, 0x4615, 0x5634,\\n\\t0xd94c, 0xc96d, 0xf90e, 0xe92f, 0x99c8, 0x89e9, 0xb98a, 0xa9ab,\\n\\t0x5844, 0x4865, 0x7806, 0x6827, 0x18c0, 0x08e1, 0x3882, 0x28a3,\\n\\t0xcb7d, 0xdb5c, 0xeb3f, 0xfb1e, 0x8bf9, 0x9bd8, 0xabbb, 0xbb9a,\\n\\t0x4a75, 0x5a54, 0x6a37, 0x7a16, 0x0af1, 0x1ad0, 0x2ab3, 0x3a92,\\n\\t0xfd2e, 0xed0f, 0xdd6c, 0xcd4d, 0xbdaa, 0xad8b, 0x9de8, 0x8dc9,\\n\\t0x7c26, 0x6c07, 0x5c64, 0x4c45, 0x3ca2, 0x2c83, 0x1ce0, 0x0cc1,\\n\\t0xef1f, 0xff3e, 0xcf5d, 0xdf7c, 0xaf9b, 0xbfba, 0x8fd9, 0x9ff8,\\n\\t0x6e17, 0x7e36, 0x4e55, 0x5e74, 0x2e93, 0x3eb2, 0x0ed1, 0x1ef0\\n};\\n\"\n    },\n    {\n      \"byte_offset\": 274,\n      \"bytes\": 39,\n      \"first_line\": 16,\n      \"kind\": \"declaration\",\n      \"name\": \"crc_itu_t_table_declaration\",\n      \"parent_path\": \"tests/linux_reference/crc_ccitt_itu_v1_locked/include/linux/crc-itu-t.h\",\n      \"sha256\": \"06bd80269b34cff730e37ce0b0180ad41a1e3d6d5545118a9a07c43a3dbcb00c\",\n      \"text\": \"extern u16 const crc_itu_t_table[256];\\n\"\n    },\n    {\n      \"byte_offset\": 314,\n      \"bytes\": 61,\n      \"first_line\": 18,\n      \"kind\": \"declaration\",\n      \"name\": \"crc_itu_t_prototype\",\n      \"parent_path\": \"tests/linux_reference/crc_ccitt_itu_v1_locked/include/linux/crc-itu-t.h\",\n      \"sha256\": \"9744af7e1be67483760dae62cbda02ff054f85484e442d7328a38c5afff96058\",\n      \"text\": \"extern u16 crc_itu_t(u16 crc, const u8 *buffer, size_t len);\\n\"\n    },\n    {\n      \"byte_offset\": 376,\n      \"bytes\": 127,\n      \"first_line\": 20,\n      \"kind\": \"definition\",\n      \"name\": \"crc_itu_t_byte\",\n      \"parent_path\": \"tests/linux_reference/crc_ccitt_itu_v1_locked/include/linux/crc-itu-t.h\",\n      \"sha256\": \"9eef30f9e0e83f30c5b16877f53c04788b8731ca6b64101e916830afa3748f5a\",\n      \"text\": \"static inline u16 crc_itu_t_byte(u16 crc, const u8 data)\\n{\\n\\treturn (crc << 8) ^ crc_itu_t_table[((crc >> 8) ^ data) & 0xff];\\n}\\n\"\n    },\n    {\n      \"byte_offset\": 2602,\n      \"bytes\": 125,\n      \"first_line\": 58,\n      \"kind\": \"definition\",\n      \"name\": \"crc_itu_t\",\n      \"parent_path\": \"tests/linux_reference/crc_ccitt_itu_v1_locked/lib/crc/crc-itu-t.c\",\n      \"sha256\": \"6b912c86761f0b0a76d1b75ea2ffa3386ec9864d0e4a6195ad362a336503cf4f\",\n      \"text\": \"u16 crc_itu_t(u16 crc, const u8 *buffer, size_t len)\\n{\\n\\twhile (len--)\\n\\t\\tcrc = crc_itu_t_byte(crc, *buffer++);\\n\\treturn crc;\\n}\\n\"\n    },\n    {\n      \"byte_offset\": 0,\n      \"bytes\": 39,\n      \"first_line\": 1,\n      \"kind\": \"license\",\n      \"name\": \"crc-ccitt.h_notice\",\n      \"parent_path\": \"tests/linux_reference/crc_ccitt_itu_v1_locked/include/linux/crc-ccitt.h\",\n      \"sha256\": \"8e13fa8ac739bab0e1d844831abf2fcdcf89db3618b121da1c313bc55e95d6ea\",\n      \"text\": \"/* SPDX-License-Identifier: GPL-2.0 */\\n\"\n    },\n    {\n      \"byte_offset\": 0,\n      \"bytes\": 44,\n      \"first_line\": 1,\n      \"kind\": \"license\",\n      \"name\": \"crc-itu-t.h_notice\",\n      \"parent_path\": \"tests/linux_reference/crc_ccitt_itu_v1_locked/include/linux/crc-itu-t.h\",\n      \"sha256\": \"9f0f7fc0a8752c836657ced6839b0b070a9be48d11062fcf85ccfd261f37881e\",\n      \"text\": \"/* SPDX-License-Identifier: GPL-2.0-only */\\n\"\n    },\n    {\n      \"byte_offset\": 0,\n      \"bytes\": 41,\n      \"first_line\": 1,\n      \"kind\": \"license\",\n      \"name\": \"crc-ccitt.c_notice\",\n      \"parent_path\": \"tests/linux_reference/crc_ccitt_itu_v1_locked/lib/crc/crc-ccitt.c\",\n      \"sha256\": \"fe10babeac78ae717f174ef4e76d65c6b777e6b28807238c1d982e33a2bdf698\",\n      \"text\": \"// SPDX-License-Identifier: GPL-2.0-only\\n\"\n    },\n    {\n      \"byte_offset\": 0,\n      \"bytes\": 41,\n      \"first_line\": 1,\n      \"kind\": \"license\",\n      \"name\": \"crc-itu-t.c_notice\",\n      \"parent_path\": \"tests/linux_reference/crc_ccitt_itu_v1_locked/lib/crc/crc-itu-t.c\",\n      \"sha256\": \"fe10babeac78ae717f174ef4e76d65c6b777e6b28807238c1d982e33a2bdf698\",\n      \"text\": \"// SPDX-License-Identifier: GPL-2.0-only\\n\"\n    }\n  ],\n  \"dependency_scope\": \"Four complete original Linux files and fourteen exact checksum/table/declaration/notice regions only. The original u8/u16/size_t type dependency closure is not yet added; no C translation unit is qualified by this initial lock.\",\n  \"exact_region_bytes\": 5090,\n  \"files\": [\n    {\n      \"bytes\": 2984,\n      \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n      \"git_blob\": \"f8692c3de101a65bf711bed9abe90c3fcfc25a1c\",\n      \"local_path\": \"tests/linux_reference/crc_ccitt_itu_v1_locked/lib/crc/crc-ccitt.c\",\n      \"mode\": 420,\n      \"repository\": \"torvalds/linux\",\n      \"sha256\": \"43f8a5343521c239c53635eb4d29d4514e0cb3836facb8515812087aed3b6d6d\",\n      \"upstream_path\": \"lib/crc/crc-ccitt.c\"\n    },\n    {\n      \"bytes\": 2829,\n      \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n      \"git_blob\": \"6e413a290f54f53c6ec327af86d6ae6f903cd108\",\n      \"local_path\": \"tests/linux_reference/crc_ccitt_itu_v1_locked/lib/crc/crc-itu-t.c\",\n      \"mode\": 420,\n      \"repository\": \"torvalds/linux\",\n      \"sha256\": \"7e49b43033e98b436c53273d528ffb89839a881da27386a8b0d0336048dbfa3e\",\n      \"upstream_path\": \"lib/crc/crc-itu-t.c\"\n    },\n    {\n      \"bytes\": 369,\n      \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n      \"git_blob\": \"cd4f420231bab97e8c90b5e2490edbe566fc04c9\",\n      \"local_path\": \"tests/linux_reference/crc_ccitt_itu_v1_locked/include/linux/crc-ccitt.h\",\n      \"mode\": 420,\n      \"repository\": \"torvalds/linux\",\n      \"sha256\": \"f35942e1409e4315e22f3664a9e4ada4b3a9c6762091279de9b0129dd500867f\",\n      \"upstream_path\": \"include/linux/crc-ccitt.h\"\n    },\n    {\n      \"bytes\": 530,\n      \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n      \"git_blob\": \"2f991a427aded803da2bf7365662e18eb76451a3\",\n      \"local_path\": \"tests/linux_reference/crc_ccitt_itu_v1_locked/include/linux/crc-itu-t.h\",\n      \"mode\": 420,\n      \"repository\": \"torvalds/linux\",\n      \"sha256\": \"52c39a25363812428ad3ec2e441690ea12b7bcb9e63874077919682b86f9b9d7\",\n      \"upstream_path\": \"include/linux/crc-itu-t.h\"\n    }\n  ],\n  \"full_original_kernel_translation_unit_compiled\": false,\n  \"original_C_calls\": 0,\n  \"original_source_modifications\": false,\n  \"profile\": {\n    \"algorithm_substitution\": false,\n    \"architecture\": \"x86_64\",\n    \"bulk_parameters\": [\n      \"unsigned-short16\",\n      \"const-void-pointer\",\n      \"unsigned-size_t64\"\n    ],\n    \"byte_entry_has_no_buffer_parameter\": true,\n    \"byte_parameters\": [\n      \"unsigned-short16\",\n      \"unsigned-char8\"\n    ],\n    \"bytes_per_table\": 512,\n    \"entries_per_table\": 256,\n    \"low16_initial_selected_at_call_boundary\": true,\n    \"low8_byte_selected_at_call_boundary\": true,\n    \"original_function_and_inline_bytes_unchanged\": true,\n    \"pointer_bits\": 64,\n    \"returns\": \"unsigned-short16\",\n    \"size_t_bits\": 64,\n    \"table_source_linkage\": \"external const, unchanged original declarations and definitions\",\n    \"tables\": 2,\n    \"unsigned_char_bits\": 8,\n    \"unsigned_short_bits\": 16,\n    \"zero_length_bulk_has_no_buffer_access\": true\n  },\n  \"recovery\": {\n    \"candidate_review_and_adoption_required\": true,\n    \"exact_original_files_and_regions_recovered\": true,\n    \"github_refs_moved\": 0,\n    \"original_installation_historical_terminal\": \"2b0061\",\n    \"previous_exact_lock_bytes_available_in_current_cache\": false,\n    \"previous_full_installer_text_available_in_current_context\": false,\n    \"previous_known_lock\": {\n      \"bytes\": 12296,\n      \"sha256\": \"473e608a9687b1ee0aa0ca5adcbc0f0014f9855a765ef497dd4ad1d3887240a7\"\n    },\n    \"status\": \"RECONSTRUCTED_CANDIDATE_NOT_PREVIOUS_EXACT_LOCK\"\n  },\n  \"repository\": \"torvalds/linux\",\n  \"schema\": \"heptakernel.linux-crc-ccitt-itu-source-lock.v1\",\n  \"scope_notes\": [\n    \"The two original table definitions retain their distinct u16 const and const u16 spellings and external linkage.\",\n    \"The CCITT header's GPL-2.0 notice and the three GPL-2.0-only notices remain byte-identical.\",\n    \"The ITU-T inline's original u16 return narrows the promoted left-shift expression after each byte.\",\n    \"This reconstructed candidate is not represented as the previously installed initial lock; its historical identity remains separate.\",\n    \"No compiler, target, source VM or native campaign was run to create this recovery candidate.\"\n  ],\n  \"source_VM_calls\": 0,\n  \"source_only\": true,\n  \"source_only_initial_lock\": true\n}\n"
+  },
+  "library_loads": 0,
   "original_C_calls": 0,
   "original_source_modifications": false,
   "profile": {
+    "BITS_PER_LONG": 64,
+    "ELF_table_byte_order": "little",
+    "actual_C_returns_never_fabricated": true,
+    "actual_ELF_symbol_binding_recorded_not_assumed_local": true,
     "algorithm_substitution": false,
     "architecture": "x86_64",
-    "bulk_parameters": [
-      "unsigned-short16",
-      "const-void-pointer",
-      "unsigned-size_t64"
-    ],
-    "byte_entry_has_no_buffer_parameter": true,
-    "byte_parameters": [
-      "unsigned-short16",
-      "unsigned-char8"
-    ],
-    "bytes_per_table": 512,
-    "entries_per_table": 256,
+    "byte_alignment": 1,
+    "byte_argument": "unsigned-char8",
+    "byte_order_affects_algorithm": false,
+    "byte_return": "unsigned-short16",
+    "checksum_initial": "unsigned-short16",
+    "checksum_length": "unsigned-size_t64",
+    "checksum_null_or_out_of_root_pointer_calls_qualified": false,
+    "checksum_return": "unsigned-short16",
+    "compiler_hidden_visibility_is_an_isolation_option_not_an_original_static_storage_qualifier": true,
+    "full_original_kernel_translation_unit_compiled": false,
+    "legacy_source_function_tables_headers_unchanged": true,
     "low16_initial_selected_at_call_boundary": true,
     "low8_byte_selected_at_call_boundary": true,
-    "original_function_and_inline_bytes_unchanged": true,
+    "no_target_entry_in_reference_build": true,
+    "original_const_spellings_preserved": true,
+    "original_table_bytes_each": 512,
+    "original_table_entries_each": 256,
+    "original_table_linkage": "external",
+    "original_table_source_bytes_each": 2117,
     "pointer_bits": 64,
-    "returns": "unsigned-short16",
+    "readonly_tables_ELF_gate_required": true,
     "size_t_bits": 64,
-    "table_source_linkage": "external const, unchanged original declarations and definitions",
-    "tables": 2,
+    "table_count": 2,
     "unsigned_char_bits": 8,
+    "unsigned_int_bits": 32,
+    "unsigned_long_bits": 64,
     "unsigned_short_bits": 16,
-    "zero_length_bulk_has_no_buffer_access": true
-  },
-  "recovery": {
-    "candidate_review_and_adoption_required": true,
-    "exact_original_files_and_regions_recovered": true,
-    "github_refs_moved": 0,
-    "original_installation_historical_terminal": "2b0061",
-    "previous_exact_lock_bytes_available_in_current_cache": false,
-    "previous_full_installer_text_available_in_current_context": false,
-    "previous_known_lock": {
-      "bytes": 12296,
-      "sha256": "473e608a9687b1ee0aa0ca5adcbc0f0014f9855a765ef497dd4ad1d3887240a7"
-    },
-    "status": "RECONSTRUCTED_CANDIDATE_NOT_PREVIOUS_EXACT_LOCK"
+    "zero_length_may_form_only_captured_pointers": true
   },
   "repository": "torvalds/linux",
   "schema": "heptakernel.linux-crc-ccitt-itu-source-lock.v1",
   "scope_notes": [
-    "The two original table definitions retain their distinct u16 const and const u16 spellings and external linkage.",
-    "The CCITT header's GPL-2.0 notice and the three GPL-2.0-only notices remain byte-identical.",
-    "The ITU-T inline's original u16 return narrows the promoted left-shift expression after each byte.",
-    "This reconstructed candidate is not represented as the previously installed initial lock; its historical identity remains separate.",
-    "No compiler, target, source VM or native campaign was run to create this recovery candidate."
+    "This is unexecuted source preparation. No compiler, original-C entry, HIA entry, library load or source VM was invoked while assembling this candidate.",
+    "The exact published recovery candidate is retained byte-for-byte with its actual snapshot path and commit. It is distinct from the missing 12296-byte initial lock; no false canonical-path publication or old-hash match is claimed.",
+    "Four complete checksum files retain torvalds/linux provenance. Twelve complete type files retain their existing gregkh/linux source-lock provenance at the same pinned commit.",
+    "Both original external const table definitions and both bulk and both inline function bodies remain unchanged. Hidden ELF visibility is selected only by compiler flags.",
+    "The distinct GPL-2.0 and GPL-2.0-only original notices are retained unchanged in the selected regions and in complete original file snapshots.",
+    "Only selected exact definitions are compiled by a future reference build. Unrelated module/export metadata and full headers remain retained but are not a full-kernel translation-unit claim.",
+    "A future successful build must retain two fresh complete C outputs, compiler and helper identities, actual dependency lists, exact dynamic export set, no undefined symbols or DT_NEEDED, and both original table bytes in read-only ELF file/VA mappings."
   ],
   "source_VM_calls": 0,
+  "source_locks": [
+    {
+      "bytes": 9421,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "mode": 420,
+      "path": "compatibility/native-linux-hex-v1-linux-source-lock.json",
+      "repository": "gregkh/linux",
+      "sha256": "fa3b72f171c9a52dec2963245a9cdedeb08f5a0571e2b77c3926ec5366e02b3a"
+    }
+  ],
   "source_only": true,
-  "source_only_initial_lock": true
+  "source_preparation_candidate": true
 }
