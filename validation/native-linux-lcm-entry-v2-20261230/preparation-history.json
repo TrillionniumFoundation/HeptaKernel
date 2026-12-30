@@ -1,0 +1,136 @@
+{
+  "schema": "heptakernel.lcm-make-entry-preparation-history.v1",
+  "initial_failure": "The external wrapper selected the frozen GCD entry checker, which rejected the newly extended five-component dry route before any actual saved replay.",
+  "original_GCD_checker_unchanged": true,
+  "prior_saved_replay_started": false,
+  "prior_compilers_or_target_calls": 0,
+  "corrected_fields": [
+    "entry checker path",
+    "external raw output directory"
+  ],
+  "history": {
+    "failed-wrapper/command.json": {
+      "bytes": 387,
+      "sha256": "2f9c3d86c783bafd57f5800a07a94c79b62e4100a64eb611af103b48ad77ccd9",
+      "text": "{\n  \"argv\": [\n    \"/usr/bin/python3\",\n    \"-I\",\n    \"-S\",\n    \"-B\",\n    \"/tmp/heptakernel-0095-review/validation/native-linux-gcd-entry-v2-20261230/check-entry.py\",\n    \"--original-report\",\n    \"/tmp/heptakernel-0095-native-work-5/lcm-v2-native-r1/report.json\",\n    \"--work\",\n    \"/tmp/heptakernel-0095-native-work-5/lcm-v2-make-replay-r1\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-review\"\n}\n"
+    },
+    "failed-wrapper/exact-fix.diff": {
+      "bytes": 485,
+      "sha256": "4c4b7f8790fc512e7c856ba2125a3573ebc1036ec26b44fd34f4d80cd4943ae1",
+      "text": "--- executed-wrapper-r1.py\n+++ wrapper-r2.py\n@@ -10,8 +10,8 @@\n \n ROOT = Path('/tmp/heptakernel-0095-review')\n WORK = Path('/tmp/heptakernel-0095-native-work-5')\n-ENTRY = ROOT / 'validation/native-linux-gcd-entry-v2-20261230'\n-OUT = WORK / 'lcm-v2-entry-execution-r1'\n+ENTRY = ROOT / 'validation/native-linux-lcm-entry-v2-20261230'\n+OUT = WORK / 'lcm-v2-entry-execution-r2'\n COMPONENTS = [('reciprocal-scale', 113), ('int-sqrt', 123), ('hweight', 119), ('gcd', 122), ('lcm', 129)]\n \n \n"
+    },
+    "failed-wrapper/executed-wrapper.py": {
+      "bytes": 7192,
+      "sha256": "5bd1365969517c4d09ee14f7c09cb1b5b4b26ac28ac7b6a878a5d944cec9ebc6",
+      "text": "#!/usr/bin/env python3\nimport copy\nimport hashlib\nimport json\nfrom pathlib import Path\nimport stat\nimport re\nimport subprocess\nimport time\n\nROOT = Path('/tmp/heptakernel-0095-review')\nWORK = Path('/tmp/heptakernel-0095-native-work-5')\nENTRY = ROOT / 'validation/native-linux-gcd-entry-v2-20261230'\nOUT = WORK / 'lcm-v2-entry-execution-r1'\nCOMPONENTS = [('reciprocal-scale', 113), ('int-sqrt', 123), ('hweight', 119), ('gcd', 122), ('lcm', 129)]\n\n\ndef identity(path):\n    raw = path.read_bytes()\n    return dict(path=str(path), bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n\n\ndef sources():\n    result = {}\n    for component, count in COMPONENTS:\n        prefix = ROOT / ('validation/native-linux-' + component + '-v2-20261230')\n        manifest = json.loads((prefix / 'manifest.json').read_bytes())\n        rows = {}\n        for name, expected in manifest['files'].items():\n            if not name.startswith('bound-source/'):\n                continue\n            rel = name[len('bound-source/'):]\n            path = ROOT / rel\n            got = identity(path)\n            assert got['bytes'] == expected['bytes'] and got['sha256'] == expected['sha256'], rel\n            assert stat.S_IMODE(path.stat().st_mode) == expected['mode'], rel\n            rows[rel] = got\n        assert len(rows) == count\n        result[component] = rows\n    return result\n\n\nOUT.mkdir(mode=0o700)\nbefore = sources()\nmake_before = identity(ROOT / 'Makefile')\ndefault_matches = re.findall(r'^all: (production-kernel(?:-v2)?)$', (ROOT / 'Makefile').read_text(), re.M)\nassert len(default_matches) == 1\ndefault_objects = 104 if default_matches[0].endswith('-v2') else 102\nparent = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()\nassert parent == '101219cca90618259d64a0108a58d122f90efa37'\noriginal_coverage = json.loads(subprocess.check_output(['git', 'show', parent + ':compatibility/coverage.json'], cwd=ROOT))\nargv = ['/usr/bin/python3', '-I', '-S', '-B', str(ENTRY / 'check-entry.py'),\n        '--original-report', str(WORK / 'lcm-v2-native-r1/report.json'),\n        '--work', str(WORK / 'lcm-v2-make-replay-r1')]\n(OUT / 'command.json').write_text(json.dumps(dict(argv=argv, cwd=str(ROOT)), indent=2) + '\\n')\nstart = time.monotonic()\nwith (OUT / 'stdout.txt').open('wb') as so, (OUT / 'stderr.txt').open('wb') as se:\n    process = subprocess.run(argv, cwd=ROOT, stdout=so, stderr=se, timeout=660)\nrecord = dict(argv=argv, cwd=str(ROOT), exit=process.returncode,\n              elapsed_seconds=time.monotonic() - start,\n              stdout=identity(OUT / 'stdout.txt'), stderr=identity(OUT / 'stderr.txt'))\n(OUT / 'process.json').write_text(json.dumps(record, indent=2) + '\\n')\nassert process.returncode == 0, (OUT / 'stderr.txt').read_text()\nassert (OUT / 'stderr.txt').stat().st_size == 0\nafter = sources()\nassert before == after and make_before == identity(ROOT / 'Makefile')\nreview = json.loads((ENTRY / 'entry-review.json').read_bytes())\nassert review['status'] == 'PASS' and review['default_runtime_objects'] == default_objects\nassert review['combined_qualification_route']['components'] == 5\nassert len(review['combined_qualification_route']['commands']) == 40\ncoverage = json.loads((ROOT / 'compatibility/coverage.json').read_bytes())\nassert len(original_coverage['progress_checkpoints']) == 286\nassert len(coverage['progress_checkpoints']) == 287\nassert coverage['progress_checkpoints'][:-1] == original_coverage['progress_checkpoints']\ninverse = copy.deepcopy(coverage)\ninverse['progress_checkpoints'] = inverse['progress_checkpoints'][:-1]\nrow = next(x for x in inverse['source_family_obligations']['lib'] if x['path'] == 'lib/math')\nassert row['status'] == 'IN_PROGRESS'\nassert row['implementation_paths'].pop() == 'src/linux_lcm_v1.hepta'\nassert row['evidence'].pop()['path'] == 'validation/native-linux-lcm-v2-20261230/receipt.json'\nassert inverse == original_coverage\nsource_review = dict(status='PASS', schema='heptakernel.lcm-make-source-review.v1',\n    component_commit=parent, source_manifests=after, unchanged_bound_file_instances=606,\n    component_source_counts={k: len(v) for k,v in after.items()},\n    root_makefile_before=make_before, root_makefile_after=identity(ROOT / 'Makefile'),\n    actual_entry_process=record, default_runtime_objects=default_objects, root_makefile_changed=False,\n    qualification_sources_changed=False, coverage_progress_checkpoints=287,\n    coverage_inverse_restores_complete_parent=True, source_family_changes=['lib/math'],\n    source_family_status='IN_PROGRESS', new_subject_calls=0, new_original_c_calls=0,\n    new_compilers=0, new_library_loads=0, new_guests=0,\n    retained_make_replay_static_decoders=88, full_linux_acceptance='HOLD')\n(ENTRY / 'source-review.json').write_text(json.dumps(source_review, sort_keys=True, indent=2) + '\\n')\nseconds = review['actual_make_saved_replay']['seconds']\nreadme = f'''# LCM v2 \u2014 Make entry integration\n\n**The root and standalone fragment routes and the actual root Make saved replay passed.**\nThe qualified component is commit `{parent}`. This entry adds\n`qualify-linux-lcm-v2` and `replay-linux-lcm-v2` to the scalar fragment.\nThe aggregate route includes reciprocal scale, integer square root, software\npopulation count, greatest common divisor and least common multiple.\n\nFour actual dry-run routes checked every argument array, including paths with\nspaces. The combined five-component route produced exactly 40 expected arrays.\nThese were route checks; the aggregate campaign was not executed.\n\nThe actual root Make replay completed in {seconds:.9f} seconds. It verified all\n29,803 saved HIA observations and 29,803 original Linux C observations and permitted\nexactly 88 static decoder processes. The complete original C returns remain in\nthose records, including 5,554 correct numeric32 rows requiring the defined\nlow-word comparison. No new subject or original-C entries, compilers, library\nloads or guests ran. Complete command, process, stdout, stderr, replay and audit\nrecords are retained here.\n\nAll 113 + 123 + 119 + 122 + 129 qualification input records remained byte-identical:\n606 bound file instances across five components. The root Makefile remained\nbyte-identical, and its default remains the {default_objects}-object production entry.\nThe README component table contains 21 entries.\n\nCoverage gains one evidence checkpoint, from 286 to 287. Only `lib/math` receives\nthe LCM HIA implementation and qualified receipt; it remains `IN_PROGRESS`.\nReversing these additions restores the complete parent coverage document.\nFull Linux acceptance remains `HOLD`.\n\n`check-entry.py` is the actual entry checker; `entry-review.json` binds the routes\nand complete saved replay. `source-review.json` binds qualification inputs,\nparent coverage and the outer process. These records complement the\n[component evidence](../native-linux-lcm-v2-20261230/README.md).\n'''\n(ENTRY / 'README.md').write_text(readme)\nprint(json.dumps(dict(status='PASS', actual_make_replay_seconds=seconds,\n    unchanged_bound_file_instances=606, actual_dry_routes=4,\n    combined_command_arrays=40, default_runtime_objects=default_objects,\n    coverage_progress_checkpoints=287), sort_keys=True))\n"
+    },
+    "failed-wrapper/process.json": {
+      "bytes": 851,
+      "sha256": "a0663487ab6aab4fafd8f04f2e0aed4139377c3b141776298dd2ed017f4c1cfc",
+      "text": "{\n  \"argv\": [\n    \"/usr/bin/python3\",\n    \"-I\",\n    \"-S\",\n    \"-B\",\n    \"/tmp/heptakernel-0095-review/validation/native-linux-gcd-entry-v2-20261230/check-entry.py\",\n    \"--original-report\",\n    \"/tmp/heptakernel-0095-native-work-5/lcm-v2-native-r1/report.json\",\n    \"--work\",\n    \"/tmp/heptakernel-0095-native-work-5/lcm-v2-make-replay-r1\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-review\",\n  \"exit\": 1,\n  \"elapsed_seconds\": 0.4261641100019915,\n  \"stdout\": {\n    \"path\": \"/tmp/heptakernel-0095-native-work-5/lcm-v2-entry-execution-r1/stdout.txt\",\n    \"bytes\": 0,\n    \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n  },\n  \"stderr\": {\n    \"path\": \"/tmp/heptakernel-0095-native-work-5/lcm-v2-entry-execution-r1/stderr.txt\",\n    \"bytes\": 437,\n    \"sha256\": \"3ea63754b75784fc4c9fe1d1e2f63c8f3b82da30bcff4581de0ea4ede96574fb\"\n  }\n}\n"
+    },
+    "failed-wrapper/stderr.txt": {
+      "bytes": 437,
+      "sha256": "3ea63754b75784fc4c9fe1d1e2f63c8f3b82da30bcff4581de0ea4ede96574fb",
+      "text": "Traceback (most recent call last):\n  File \"/tmp/heptakernel-0095-review/validation/native-linux-gcd-entry-v2-20261230/check-entry.py\", line 110, in <module>\n    if __name__=='__main__':main()\n                            ~~~~^^\n  File \"/tmp/heptakernel-0095-review/validation/native-linux-gcd-entry-v2-20261230/check-entry.py\", line 71, in main\n    assert combined_commands==expected\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+    },
+    "failed-wrapper/stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "text": ""
+    },
+    "launch/entry.command.json": {
+      "bytes": 222,
+      "sha256": "e7f7b49cb3247e2565f94658ba6d48990d156050dfae6058def3c8a9f30e820f",
+      "text": "{\n  \"argv\": [\n    \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3\",\n    \"/tmp/heptakernel-0095-native-work-5/lcm-v2-entry-preparation/run-entry.py\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-review\"\n}\n"
+    },
+    "launch/entry.process.json": {
+      "bytes": 235,
+      "sha256": "974fc19d8a0808f340943f2787bbf6daedee7ee90d3ad09c0b6cc8151d6aac9a",
+      "text": "{\n  \"argv\": [\n    \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3\",\n    \"/tmp/heptakernel-0095-native-work-5/lcm-v2-entry-preparation/run-entry.py\"\n  ],\n  \"exit\": 1,\n  \"elapsed_seconds\": 0.7410136200051056\n}\n"
+    },
+    "launch/entry.stderr": {
+      "bytes": 698,
+      "sha256": "7aa52c4732162dd352983857edeab679f96de333f92fd4fb935d0a06c3256bb1",
+      "text": "Traceback (most recent call last):\n  File \"/tmp/heptakernel-0095-native-work-5/lcm-v2-entry-preparation/run-entry.py\", line 63, in <module>\n    assert process.returncode == 0, (OUT / 'stderr.txt').read_text()\n           ^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Traceback (most recent call last):\n  File \"/tmp/heptakernel-0095-review/validation/native-linux-gcd-entry-v2-20261230/check-entry.py\", line 110, in <module>\n    if __name__=='__main__':main()\n                            ~~~~^^\n  File \"/tmp/heptakernel-0095-review/validation/native-linux-gcd-entry-v2-20261230/check-entry.py\", line 71, in main\n    assert combined_commands==expected\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n\n"
+    },
+    "launch/entry.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "text": ""
+    },
+    "launch/install.command.json": {
+      "bytes": 307,
+      "sha256": "f141ccb65962f157f38d75a847a180b5a6144abacac4ccab8af10a85abab2e19",
+      "text": "{\n  \"argv\": [\n    \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3\",\n    \"/tmp/heptakernel-0095-native-work-5/lcm-v2-entry-preparation/install-entry-source.py\",\n    \"--component-commit\",\n    \"101219cca90618259d64a0108a58d122f90efa37\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-review\"\n}\n"
+    },
+    "launch/install.process.json": {
+      "bytes": 320,
+      "sha256": "d13477a419840685e5a26436f61d75a552b9c2cfb0035cf57101c587af0a6f46",
+      "text": "{\n  \"argv\": [\n    \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3\",\n    \"/tmp/heptakernel-0095-native-work-5/lcm-v2-entry-preparation/install-entry-source.py\",\n    \"--component-commit\",\n    \"101219cca90618259d64a0108a58d122f90efa37\"\n  ],\n  \"exit\": 0,\n  \"elapsed_seconds\": 0.8044298510067165\n}\n"
+    },
+    "launch/install.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "text": ""
+    },
+    "launch/install.stdout": {
+      "bytes": 470,
+      "sha256": "4d6fbded713976f1fdaad6157d9b6922ab8c0407e947e26cb767a2d87e372867",
+      "text": "{\"commit\": \"101219cca90618259d64a0108a58d122f90efa37\", \"component_commit\": \"101219cca90618259d64a0108a58d122f90efa37\", \"coverage_progress_checkpoints\": 287, \"default_entry_unchanged\": true, \"new_compilers\": 0, \"new_target_calls\": 0, \"root_makefile\": {\"bytes\": 278468, \"path\": \"Makefile\", \"sha256\": \"ceadef12358935e3221c8b6c506e6f368663dd14a708559462b70a10ee2af4d7\"}, \"source_family_changes\": [\"lib/math\"], \"status\": \"ENTRY_SOURCE_INSTALLED_PENDING_ACTUAL_ENTRY_REPLAY\"}\n"
+    },
+    "external-creator-failure": {
+      "bytes": 452,
+      "sha256": "1b78dfe665a426d3f53325e76082f25a7617b125455c0f428d0895d0ae34a571",
+      "text": "{\n  \"status\": \"EXTERNAL_CREATOR_ASSERTION_BEFORE_ANY_WRITE\",\n  \"tool_chunk_id\": \"baa60a\",\n  \"exit\": 1,\n  \"assertion\": \"('gcd-v2', 7)\",\n  \"expected_occurrences\": 4,\n  \"actual_occurrences\": 7,\n  \"qualification_inputs_changed\": false,\n  \"new_target_calls\": 0,\n  \"new_make_calls\": 0,\n  \"failed_output\": \"Traceback (most recent call last):\\n  File \\\"<stdin>\\\", line 7, in <module>\\n  File \\\"<stdin>\\\", line 6, in replace\\nAssertionError: ('gcd-v2', 7)\\n\"\n}\n"
+    }
+  },
+  "successful_wrapper_and_launch": {
+    "lcm-v2-entry-preparation/run-entry.py": {
+      "bytes": 7192,
+      "sha256": "b12bbf2998feb35252b38ab6849487ae6b221a00765529aa8b32d6b17fc45cad",
+      "text": "#!/usr/bin/env python3\nimport copy\nimport hashlib\nimport json\nfrom pathlib import Path\nimport stat\nimport re\nimport subprocess\nimport time\n\nROOT = Path('/tmp/heptakernel-0095-review')\nWORK = Path('/tmp/heptakernel-0095-native-work-5')\nENTRY = ROOT / 'validation/native-linux-lcm-entry-v2-20261230'\nOUT = WORK / 'lcm-v2-entry-execution-r2'\nCOMPONENTS = [('reciprocal-scale', 113), ('int-sqrt', 123), ('hweight', 119), ('gcd', 122), ('lcm', 129)]\n\n\ndef identity(path):\n    raw = path.read_bytes()\n    return dict(path=str(path), bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n\n\ndef sources():\n    result = {}\n    for component, count in COMPONENTS:\n        prefix = ROOT / ('validation/native-linux-' + component + '-v2-20261230')\n        manifest = json.loads((prefix / 'manifest.json').read_bytes())\n        rows = {}\n        for name, expected in manifest['files'].items():\n            if not name.startswith('bound-source/'):\n                continue\n            rel = name[len('bound-source/'):]\n            path = ROOT / rel\n            got = identity(path)\n            assert got['bytes'] == expected['bytes'] and got['sha256'] == expected['sha256'], rel\n            assert stat.S_IMODE(path.stat().st_mode) == expected['mode'], rel\n            rows[rel] = got\n        assert len(rows) == count\n        result[component] = rows\n    return result\n\n\nOUT.mkdir(mode=0o700)\nbefore = sources()\nmake_before = identity(ROOT / 'Makefile')\ndefault_matches = re.findall(r'^all: (production-kernel(?:-v2)?)$', (ROOT / 'Makefile').read_text(), re.M)\nassert len(default_matches) == 1\ndefault_objects = 104 if default_matches[0].endswith('-v2') else 102\nparent = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()\nassert parent == '101219cca90618259d64a0108a58d122f90efa37'\noriginal_coverage = json.loads(subprocess.check_output(['git', 'show', parent + ':compatibility/coverage.json'], cwd=ROOT))\nargv = ['/usr/bin/python3', '-I', '-S', '-B', str(ENTRY / 'check-entry.py'),\n        '--original-report', str(WORK / 'lcm-v2-native-r1/report.json'),\n        '--work', str(WORK / 'lcm-v2-make-replay-r1')]\n(OUT / 'command.json').write_text(json.dumps(dict(argv=argv, cwd=str(ROOT)), indent=2) + '\\n')\nstart = time.monotonic()\nwith (OUT / 'stdout.txt').open('wb') as so, (OUT / 'stderr.txt').open('wb') as se:\n    process = subprocess.run(argv, cwd=ROOT, stdout=so, stderr=se, timeout=660)\nrecord = dict(argv=argv, cwd=str(ROOT), exit=process.returncode,\n              elapsed_seconds=time.monotonic() - start,\n              stdout=identity(OUT / 'stdout.txt'), stderr=identity(OUT / 'stderr.txt'))\n(OUT / 'process.json').write_text(json.dumps(record, indent=2) + '\\n')\nassert process.returncode == 0, (OUT / 'stderr.txt').read_text()\nassert (OUT / 'stderr.txt').stat().st_size == 0\nafter = sources()\nassert before == after and make_before == identity(ROOT / 'Makefile')\nreview = json.loads((ENTRY / 'entry-review.json').read_bytes())\nassert review['status'] == 'PASS' and review['default_runtime_objects'] == default_objects\nassert review['combined_qualification_route']['components'] == 5\nassert len(review['combined_qualification_route']['commands']) == 40\ncoverage = json.loads((ROOT / 'compatibility/coverage.json').read_bytes())\nassert len(original_coverage['progress_checkpoints']) == 286\nassert len(coverage['progress_checkpoints']) == 287\nassert coverage['progress_checkpoints'][:-1] == original_coverage['progress_checkpoints']\ninverse = copy.deepcopy(coverage)\ninverse['progress_checkpoints'] = inverse['progress_checkpoints'][:-1]\nrow = next(x for x in inverse['source_family_obligations']['lib'] if x['path'] == 'lib/math')\nassert row['status'] == 'IN_PROGRESS'\nassert row['implementation_paths'].pop() == 'src/linux_lcm_v1.hepta'\nassert row['evidence'].pop()['path'] == 'validation/native-linux-lcm-v2-20261230/receipt.json'\nassert inverse == original_coverage\nsource_review = dict(status='PASS', schema='heptakernel.lcm-make-source-review.v1',\n    component_commit=parent, source_manifests=after, unchanged_bound_file_instances=606,\n    component_source_counts={k: len(v) for k,v in after.items()},\n    root_makefile_before=make_before, root_makefile_after=identity(ROOT / 'Makefile'),\n    actual_entry_process=record, default_runtime_objects=default_objects, root_makefile_changed=False,\n    qualification_sources_changed=False, coverage_progress_checkpoints=287,\n    coverage_inverse_restores_complete_parent=True, source_family_changes=['lib/math'],\n    source_family_status='IN_PROGRESS', new_subject_calls=0, new_original_c_calls=0,\n    new_compilers=0, new_library_loads=0, new_guests=0,\n    retained_make_replay_static_decoders=88, full_linux_acceptance='HOLD')\n(ENTRY / 'source-review.json').write_text(json.dumps(source_review, sort_keys=True, indent=2) + '\\n')\nseconds = review['actual_make_saved_replay']['seconds']\nreadme = f'''# LCM v2 \u2014 Make entry integration\n\n**The root and standalone fragment routes and the actual root Make saved replay passed.**\nThe qualified component is commit `{parent}`. This entry adds\n`qualify-linux-lcm-v2` and `replay-linux-lcm-v2` to the scalar fragment.\nThe aggregate route includes reciprocal scale, integer square root, software\npopulation count, greatest common divisor and least common multiple.\n\nFour actual dry-run routes checked every argument array, including paths with\nspaces. The combined five-component route produced exactly 40 expected arrays.\nThese were route checks; the aggregate campaign was not executed.\n\nThe actual root Make replay completed in {seconds:.9f} seconds. It verified all\n29,803 saved HIA observations and 29,803 original Linux C observations and permitted\nexactly 88 static decoder processes. The complete original C returns remain in\nthose records, including 5,554 correct numeric32 rows requiring the defined\nlow-word comparison. No new subject or original-C entries, compilers, library\nloads or guests ran. Complete command, process, stdout, stderr, replay and audit\nrecords are retained here.\n\nAll 113 + 123 + 119 + 122 + 129 qualification input records remained byte-identical:\n606 bound file instances across five components. The root Makefile remained\nbyte-identical, and its default remains the {default_objects}-object production entry.\nThe README component table contains 21 entries.\n\nCoverage gains one evidence checkpoint, from 286 to 287. Only `lib/math` receives\nthe LCM HIA implementation and qualified receipt; it remains `IN_PROGRESS`.\nReversing these additions restores the complete parent coverage document.\nFull Linux acceptance remains `HOLD`.\n\n`check-entry.py` is the actual entry checker; `entry-review.json` binds the routes\nand complete saved replay. `source-review.json` binds qualification inputs,\nparent coverage and the outer process. These records complement the\n[component evidence](../native-linux-lcm-v2-20261230/README.md).\n'''\n(ENTRY / 'README.md').write_text(readme)\nprint(json.dumps(dict(status='PASS', actual_make_replay_seconds=seconds,\n    unchanged_bound_file_instances=606, actual_dry_routes=4,\n    combined_command_arrays=40, default_runtime_objects=default_objects,\n    coverage_progress_checkpoints=287), sort_keys=True))\n"
+    },
+    "lcm-v2-entry-execution-r2/process.json": {
+      "bytes": 850,
+      "sha256": "2db6a7f3d73eb23faa41088a0e374ce52738ac34f2d78f1fd122378de3c97d36",
+      "text": "{\n  \"argv\": [\n    \"/usr/bin/python3\",\n    \"-I\",\n    \"-S\",\n    \"-B\",\n    \"/tmp/heptakernel-0095-review/validation/native-linux-lcm-entry-v2-20261230/check-entry.py\",\n    \"--original-report\",\n    \"/tmp/heptakernel-0095-native-work-5/lcm-v2-native-r1/report.json\",\n    \"--work\",\n    \"/tmp/heptakernel-0095-native-work-5/lcm-v2-make-replay-r1\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-review\",\n  \"exit\": 0,\n  \"elapsed_seconds\": 35.42024903099809,\n  \"stdout\": {\n    \"path\": \"/tmp/heptakernel-0095-native-work-5/lcm-v2-entry-execution-r2/stdout.txt\",\n    \"bytes\": 177,\n    \"sha256\": \"a5aff2feca222c4bcec678262eb9b680417e82bde1b8d4f83b5e5c27f5758adc\"\n  },\n  \"stderr\": {\n    \"path\": \"/tmp/heptakernel-0095-native-work-5/lcm-v2-entry-execution-r2/stderr.txt\",\n    \"bytes\": 0,\n    \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n  }\n}\n"
+    },
+    "lcm-v2-entry-execution-r2/stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "text": ""
+    },
+    "lcm-v2-entry-execution-r2/stdout.txt": {
+      "bytes": 177,
+      "sha256": "a5aff2feca222c4bcec678262eb9b680417e82bde1b8d4f83b5e5c27f5758adc",
+      "text": "{\"actual_make_routes\": 4, \"actual_saved_replay_seconds\": 33.9331444670097, \"new_compilers\": 0, \"new_guests\": 0, \"new_subject_calls\": 0, \"static_decoders\": 88, \"status\": \"PASS\"}\n"
+    },
+    "lcm-v2-entry-execution-r2/command.json": {
+      "bytes": 387,
+      "sha256": "194084c76aec498d7f493e5594013971eecf6c1373deeef1514918126ebcef62",
+      "text": "{\n  \"argv\": [\n    \"/usr/bin/python3\",\n    \"-I\",\n    \"-S\",\n    \"-B\",\n    \"/tmp/heptakernel-0095-review/validation/native-linux-lcm-entry-v2-20261230/check-entry.py\",\n    \"--original-report\",\n    \"/tmp/heptakernel-0095-native-work-5/lcm-v2-native-r1/report.json\",\n    \"--work\",\n    \"/tmp/heptakernel-0095-native-work-5/lcm-v2-make-replay-r1\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-review\"\n}\n"
+    },
+    "lcm-v2-entry-launch-r1/entry-r2.process.json": {
+      "bytes": 235,
+      "sha256": "dc439baea24c1ef8459954189ebf0bcc531d0b756e6b7d7c3c295d3e413e159c",
+      "text": "{\n  \"argv\": [\n    \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3\",\n    \"/tmp/heptakernel-0095-native-work-5/lcm-v2-entry-preparation/run-entry.py\"\n  ],\n  \"exit\": 0,\n  \"elapsed_seconds\": 35.862697685995954\n}\n"
+    },
+    "lcm-v2-entry-launch-r1/entry-r2.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "text": ""
+    },
+    "lcm-v2-entry-launch-r1/entry-r2.stdout": {
+      "bytes": 231,
+      "sha256": "2d4e0501b5ed757406777c8652cbea8fa30b5b8e2e9db2f90630bf52be986248",
+      "text": "{\"actual_dry_routes\": 4, \"actual_make_replay_seconds\": 33.9331444670097, \"combined_command_arrays\": 40, \"coverage_progress_checkpoints\": 287, \"default_runtime_objects\": 102, \"status\": \"PASS\", \"unchanged_bound_file_instances\": 606}\n"
+    },
+    "lcm-v2-entry-launch-r1/entry-r2.command.json": {
+      "bytes": 222,
+      "sha256": "e7f7b49cb3247e2565f94658ba6d48990d156050dfae6058def3c8a9f30e820f",
+      "text": "{\n  \"argv\": [\n    \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3\",\n    \"/tmp/heptakernel-0095-native-work-5/lcm-v2-entry-preparation/run-entry.py\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-review\"\n}\n"
+    }
+  },
+  "successful_actual_saved_replay_runs": 1
+}

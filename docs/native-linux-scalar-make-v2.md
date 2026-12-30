@@ -9,6 +9,7 @@ qualification and saved-observation replay through the same recipes.
 | [Integer square roots](native-linux-int-sqrt-v2.md) | `qualify-linux-int-sqrt-v2` | `replay-linux-int-sqrt-v2` |
 | [Software population count](native-linux-hweight-v2.md) | `qualify-linux-hweight-v2` | `replay-linux-hweight-v2` |
 | [Greatest common divisor](native-linux-gcd-v2.md) | `qualify-linux-gcd-v2` | `replay-linux-gcd-v2` |
+| [Least common multiple](native-linux-lcm-v2.md) | `qualify-linux-lcm-v2` | `replay-linux-lcm-v2` |
 
 ## Complete qualification
 
@@ -64,6 +65,16 @@ including the full wrong HIA value 4,294,967,296. All 68 export stack proofs
 pass, maximum 10,000 / 65,536 bytes. The initial compiler rejection and
 its exact unreachable-block fixture adaptation remain in the evidence.
 
+The least-common-multiple campaign preserves the 12,355-byte HIA, four
+exports and all 29,760 labeled raw-u64 pairs. All four original C bridges
+take two unsigned-long64 values and retain full unsigned-long64 returns.
+Numeric32 inputs are selected before the C call, and the HIA result is
+checked against the low 32 bits of that complete C result. The 5,554
+correct numeric32 rows whose full C result differs remain explicit.
+Forty-three compiled incorrect subjects bring each side to 29,803 calls.
+Every full HIA return remains observable. All 176 export stack proofs
+pass, with a maximum of 15,232 / 65,536 bytes.
+
 ## Saved observations
 
 Point replay at the original native report and a fresh replay directory:
@@ -81,7 +92,8 @@ no subject and invokes no HIA or original-C target. It permits and records
 eighteen original static decoder subprocesses across nine modules for each
 reciprocal-scale or integer-square-root campaign, and fifty-two decodes
 across twenty-six modules for software population count. Greatest-common-divisor
-replay permits sixty-eight static decodes across thirty-four modules. The
+replay permits sixty-eight static decodes across thirty-four modules. Least-common-multiple
+replay permits eighty-eight static decodes across forty-four modules. The
 complete native campaign and independent archive review are retained in the
 [component evidence](../validation/native-linux-reciprocal-scale-v2-20261230/README.md).
 The [Make entry evidence](../validation/native-linux-reciprocal-scale-entry-v2-20261230/README.md)
@@ -101,6 +113,11 @@ The [greatest-common-divisor evidence](../validation/native-linux-gcd-v2-2026123
 the complete original-C campaign and its initial rejected fixture. The
 [Make entry evidence](../validation/native-linux-gcd-entry-v2-20261230/README.md) records root/fragment routes,
 the combined four-component route and the actual audited saved replay.
+
+The [least-common-multiple evidence](../validation/native-linux-lcm-v2-20261230/README.md) retains
+the complete original-C campaign and full-width observations. Its
+[Make entry evidence](../validation/native-linux-lcm-entry-v2-20261230/README.md) records four individual
+root/fragment routes, the combined five-component route and audited replay.
 
 These scalar entries qualify the named component. The production default,
 guest integration and whole-Linux acceptance retain their separate gates.
