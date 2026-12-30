@@ -24,6 +24,7 @@ import runtime_build_processes as build_processes
 SCHEMA = "heptakernel.production-kernel-entry.v1"
 PYTHON = Path(sys.executable).resolve()
 IDENTITY = baseline.identity
+COMPOSITION_TIMEOUT = 7200
 
 def temporary_path(output, *, create=False):
     path = Path(output).resolve() / "temporary"
@@ -103,7 +104,7 @@ def expected_commands(output, report):
             ["--baseline-report", output / "runtime101/report.json",
              "--config-report", output / "configuration/report.json",
              "--config-replay-report", output / "configuration-replay.json",
-             "--output", output / "runtime102"], 1800),
+             "--output", output / "runtime102"], COMPOSITION_TIMEOUT),
     ])
     return [dict(stage=stage, argv=[str(PYTHON), "-I", "-S", "-B",
         str(ROOT / script), *map(str, arguments)], timeout_seconds=timeout)
@@ -298,7 +299,7 @@ def ensure(args):
                 command(output, report, "compose-runtime102", "tools/build_disk_init_anon_config_runtime_v1.py",
                     ["--baseline-report", original_output / "report.json",
                      "--config-report", config_output / "report.json",
-                     "--config-replay-report", replay_path, "--output", composed_output], 1800)
+                     "--config-replay-report", replay_path, "--output", composed_output], COMPOSITION_TIMEOUT)
                 built_path = composed_output / "report.json"
             built_before = IDENTITY(built_path)
             built = composition.verify(built_path)

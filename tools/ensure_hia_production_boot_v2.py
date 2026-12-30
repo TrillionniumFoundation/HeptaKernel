@@ -22,6 +22,7 @@ SCHEMA = "heptakernel.production-kernel-entry.v2"
 BUILD_SCHEMA = "heptakernel.disk-init-memory-commit-runtime-build.v1"
 BUILDER = "tools/build_disk_init_memory_commit_runtime_v1.py"
 BASELINE_ENTRY = "tools/ensure_hia_production_boot_v1.py"
+BASELINE_BUILD_TIMEOUT = 14400
 OWN = ("Makefile", "tools/ensure_hia_production_boot_v2.py", "tools/hia_production_boot_v2.mk",
        "tests/test_hia_production_boot_v2.py", "docs/production-kernel-entry-v2.md",
        BASELINE_ENTRY, "tools/hia_production_boot_v1.mk", *pipeline.OWN)
@@ -54,7 +55,7 @@ def build_specifications(output, toolchain_report=None):
     args = ["--output", output / "baseline102"]
     if toolchain_report:
         args += ["--toolchain-report", toolchain_report]
-    yield pipeline.specification("build-baseline102", BASELINE_ENTRY, args, 7200)
+    yield pipeline.specification("build-baseline102", BASELINE_ENTRY, args, BASELINE_BUILD_TIMEOUT)
     sequence = []
     for spec in pipeline.plans(output / "composition", options(output, toolchain_report)):
         name = spec["stage"]
@@ -92,7 +93,7 @@ def expected_commands(output, report):
     if report["mode"] == "adopted":
         assert report["requested_toolchain_report"] is None
         return [pipeline.specification("verify-runtime104", BUILDER,
-                                       ["--verify-only", report["composition_report"]["path"]])]
+                                       ["--verify-only", report["composition_report"]["path"]], pipeline.DEEP_VERIFICATION_TIMEOUT)]
     assert report["mode"] == "fresh"
     row = report["requested_toolchain_report"]
     return list(build_specifications(output, None if row is None else checked(row)))
@@ -148,7 +149,7 @@ def verify(path, destination=None):
     save(destination / "report.json", receipt)
     try:
         spec = pipeline.specification("verify-runtime104", BUILDER,
-                                      ["--verify-only", checked(report["composition_report"])])
+                                      ["--verify-only", checked(report["composition_report"])], pipeline.DEEP_VERIFICATION_TIMEOUT)
         pipeline.execute(destination, receipt, spec)
         assert check_report(path) == report and identity(path) == original
         receipt.update(status="PASS", native_objects=104, kernel=report["kernel"])
@@ -191,7 +192,7 @@ def ensure(output, *, toolchain_report=None, adopt_build_report=None):
             selected = Path(adopt_build_report).resolve()
             verified_composition = identity(selected)
             pipeline.execute(output, report, pipeline.specification("verify-runtime104", BUILDER,
-                                                                   ["--verify-only", selected]))
+                                                                   ["--verify-only", selected], pipeline.DEEP_VERIFICATION_TIMEOUT))
             assert identity(selected) == verified_composition, "adopted composition changed during verification"
         else:
             for spec in build_specifications(output, toolchain_report):

@@ -40,6 +40,11 @@ only the original restoration; all subsequent build and native gates remain.
 The default build path needs no previously generated report at a machine-specific
 path. It uses the repository's pinned compiler capsules and original source.
 
+The fresh runtime102 ancestor entry receives a 14,400-second outer deadline;
+individual deep composition and recursive verification processes receive 7,200
+seconds. These limits govern the external orchestration. Original per-guest
+watchdogs, component checks and stack policies remain unchanged.
+
 Every command retains its exact argument array, script identity, selected
 temporary directory, locale, timeout, exit status, process-group cleanup and
 complete stdout/stderr. A failure retains the incomplete output; retry with a

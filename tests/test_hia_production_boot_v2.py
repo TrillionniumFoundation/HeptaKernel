@@ -74,6 +74,7 @@ class ProductionEntryTests(unittest.TestCase):
         self.assertEqual(result["kernel"], {k:self.built["executable"][k] for k in ("linked", "image")})
         self.assertEqual(len(result["commands"]), 1)
         self.assertEqual(result["commands"][0]["argv"][-2:], ["--verify-only", str(self.composition)])
+        self.assertEqual(result["commands"][0]["timeout_seconds"], 7200)
         self.assertFalse(result["runtime_qualified"])
         self.assertEqual(result["new_guest_executions"], 0)
         self.assertEqual(entry.check_report(Path(result["output"]) / "report.json"), result)
@@ -153,7 +154,7 @@ class ProductionEntryTests(unittest.TestCase):
         with patch.object(entry.pipeline, "plans", return_value=iter(self.fake_plans(names))):
             specs = list(entry.build_specifications(self.base / "fresh"))
         self.assertEqual([s["stage"] for s in specs], ["build-baseline102", *entry.BUILD_STAGES])
-        self.assertEqual(specs[0]["timeout_seconds"], 7200)
+        self.assertEqual(specs[0]["timeout_seconds"], 14400)
 
     def test_missing_reordered_or_unknown_original_stage_is_rejected(self):
         for names in (entry.BUILD_STAGES[:-1], tuple(reversed(entry.BUILD_STAGES)), (*entry.BUILD_STAGES, "unknown")):

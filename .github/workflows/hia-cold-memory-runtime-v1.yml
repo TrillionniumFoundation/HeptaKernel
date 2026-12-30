@@ -23,7 +23,7 @@ jobs:
   qualify:
     runs-on: ubuntu-24.04
     container: debian:trixie-slim
-    timeout-minutes: 180
+    timeout-minutes: 360
     env:
       LANG: C
       LC_ALL: C
@@ -90,7 +90,7 @@ jobs:
       run: |
         set -euo pipefail
         root="$HIA_COLD_MEMORY_CI_ROOT"
-        argv=(make "PYTHON=$(command -v python3)" "HIA_PRODUCTION_OUTPUT=$root/entry")
+        argv=(make production-kernel "PYTHON=$(command -v python3)" "HIA_PRODUCTION_OUTPUT=$root/entry")
         python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/build.argv.json"
         status=0
         "${argv[@]}" > "$root/build.stdout" 2> "$root/build.stderr" || status=$?

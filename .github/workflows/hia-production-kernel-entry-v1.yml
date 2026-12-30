@@ -44,7 +44,10 @@ jobs:
   build-and-qualify:
     runs-on: ubuntu-24.04
     container: debian:trixie-slim
-    timeout-minutes: 90
+    timeout-minutes: 360
+    env:
+      LANG: C
+      LC_ALL: C
     defaults:
       run:
         shell: bash
@@ -92,16 +95,17 @@ jobs:
           result=dict(schema="heptakernel.production-entry-ci-context.v1",
             source_commit=subprocess.check_output(["git","-c","safe.directory="+str(Path.cwd()),"rev-parse","HEAD"]).decode().strip(),
             os_release=Path("/etc/os-release").read_text(),python_version=sys.version,
+            locale={key:os.environ.get(key) for key in ("LANG","LC_ALL")},
             python=dict(path=str(executable),sha256=hashlib.sha256(executable.read_bytes()).hexdigest()),
             container_tag="debian:trixie-slim",
             github={key:os.environ.get(key) for key in ("GITHUB_SHA","GITHUB_EVENT_NAME","GITHUB_RUN_ID","GITHUB_RUN_ATTEMPT")})
           (root/"context.json").write_text(json.dumps(result,sort_keys=True,indent=2)+"\n")
           PYCODE
-      - name: Build through the default make target
+      - name: Build through the explicit runtime102 target
         run: |
           set -euo pipefail
           root="$HIA_PRODUCTION_CI_ROOT"
-          argv=(make "PYTHON=$(command -v python3)" "HIA_PRODUCTION_OUTPUT=$root/entry")
+          argv=(make production-kernel "PYTHON=$(command -v python3)" "HIA_PRODUCTION_OUTPUT=$root/entry")
           python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/build.argv.json"
           status=0
           "${argv[@]}" > "$root/build.stdout" 2> "$root/build.stderr" || status=$?

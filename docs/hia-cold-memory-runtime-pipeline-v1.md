@@ -19,7 +19,7 @@ HIA components and the original, explicitly recorded boot transport.
 First build the existing default and restore its pinned emulator:
 
 ```sh
-LC_ALL=C LANG=C make PYTHON=/usr/bin/python3 HIA_PRODUCTION_OUTPUT=/absolute/baseline
+LC_ALL=C LANG=C make production-kernel PYTHON=/usr/bin/python3 HIA_PRODUCTION_OUTPUT=/absolute/baseline
 /usr/bin/python3 -I -S -B tools/restore_hia_qualified_qemu_v1.py \
   --output /absolute/qualified-qemu
 ```
@@ -96,3 +96,12 @@ recorded even when the parent environment requests a localized GNU tool output.
 
 Default adoption, HIA target purity, generalized process lifetimes, SMP,
 platform coverage and the whole-Linux acceptance gates remain separate work.
+
+## Deep verification process deadlines
+
+Baseline verification, runtime103/104 composition, complete guest production
+and saved aggregation each receive a recorded 7,200-second outer deadline.
+Native component, static binding and saved component-reader deadlines retain
+their existing values. Original per-guest watchdogs, complete case matrices,
+semantic validators and stack limits are unchanged. A deadline failure remains
+failed with its logs; retry uses a fresh directory and retained completed inputs.

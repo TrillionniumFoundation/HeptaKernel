@@ -118,6 +118,19 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(sum(row["stage"].startswith("compose-runtime") for row in rows), 2)
         self.assertEqual(sum(row["stage"].startswith("execution") for row in rows), 2)
 
+    def test_deep_verification_deadlines_preserve_component_limits(self):
+        budgets = {row["stage"]:row["timeout_seconds"] for row in self.plans()}
+        for stage in ("verify-baseline102", "compose-runtime103", "compose-runtime104",
+                      "execution103", "execution104", "replay103", "replay104"):
+            self.assertEqual(budgets[stage], 7200)
+        self.assertEqual(budgets["verify-toolchains"], 600)
+        for kind in ("paging", "memory"):
+            self.assertEqual(budgets[kind+"-component"], 1800)
+            self.assertEqual(budgets[kind+"-component-replay"], 300)
+        for number in (103, 104):
+            self.assertEqual(budgets["binding-controls"+str(number)], 1800)
+            self.assertEqual(budgets["data-controls"+str(number)], 300)
+
     def test_half_adoption_is_refused(self):
         self.options["paging_component_report"] = "/unit-only/adopted.json"
         with self.assertRaises(AssertionError):

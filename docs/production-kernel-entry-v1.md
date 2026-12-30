@@ -9,10 +9,10 @@ The original explicit `disk-init-runtime` target and its makefile remain availab
 Choose a fresh output directory outside the checkout:
 
 ```sh
-make PYTHON=python3 HIA_PRODUCTION_OUTPUT=/absolute/heptakernel-production
+LC_ALL=C LANG=C make production-kernel PYTHON=/usr/bin/python3 HIA_PRODUCTION_OUTPUT=/absolute/heptakernel-production
 ```
 
-The entry uses the capsules committed in the repository. See [portable toolchain restoration](production-runtime-toolchain-restoration-v1.md) for the thirteen profiles and their historical admission boundaries.
+Use the system Python with Linux sealed-memfd support and retain the C locale for GNU diagnostic parsers. The entry uses the capsules committed in the repository. See [portable toolchain restoration](production-runtime-toolchain-restoration-v1.md) for the thirteen profiles and their historical admission boundaries.
 
 | Recorded stage | Result |
 | --- | --- |
@@ -29,7 +29,7 @@ The final kernel identities are under `kernel.linked` and `kernel.image` in `rep
 Repeating the build command against a completed output verifies it. The entry binds its Makefile and driver source identities, so a later change to those inputs invalidates that saved entry report. Retain the original evidence; use a fresh output or explicitly adopt the still-valid composition under the current entry sources. An incomplete or failed directory is retained and requires a fresh destination for a new attempt. Explicit cache verification is:
 
 ```sh
-make verify-production-kernel PYTHON=python3 \
+LC_ALL=C LANG=C make verify-production-kernel PYTHON=/usr/bin/python3 \
   HIA_PRODUCTION_OUTPUT=/absolute/heptakernel-production
 ```
 
@@ -42,6 +42,8 @@ To adopt a completed 102-object composition, instead add `HIA_PRODUCTION_ADOPT_B
 The entry owns `OUTPUT/temporary`, a directory belonging to the current user with mode 0700. It selects that directory through an explicit child `TMPDIR` and a scoped Python temporary-directory setting for parent verification. Prior process settings are restored afterwards. Only the selected temporary variable is recorded; unrelated environment values are not copied.
 
 Compiler assembly intermediates and semantic-reader outputs therefore use task storage, including when the shared `/tmp` is full. The entry does not change global system directories.
+
+The runtime102 composition process has a recorded 7,200-second outer deadline so its complete recursive verification can finish on slower hosts. Native component deadlines and all semantic, image and stack gates remain unchanged.
 
 Every stage starts in its own process group. The entry waits without reaping the leader, then terminates and reaps the owned group. It preserves stdout, stderr, exact arguments, working directory, timeout, duration, exit status, selected temporary directory, and cleanup result on success, timeout, interruption, and failure.
 
@@ -63,8 +65,8 @@ Use its report's wrapper as `QEMU` and its separately identified executable as `
 After building the production entry:
 
 ```sh
-TMPDIR=/absolute/heptakernel-production/temporary \
-make test-production-kernel PYTHON=python3 \
+LC_ALL=C LANG=C TMPDIR=/absolute/heptakernel-production/temporary \
+make test-production-kernel PYTHON=/usr/bin/python3 \
   HIA_PRODUCTION_OUTPUT=/absolute/heptakernel-production \
   QEMU=/absolute/qualified-qemu/runtime/run-qemu \
   QEMU_BINARY=/absolute/qualified-qemu/runtime/usr/bin/qemu-system-x86_64
@@ -79,8 +81,8 @@ Aggregation reads actual execution and semantic data, requires all 24 distinct c
 Replay existing execution without new guests:
 
 ```sh
-TMPDIR=/absolute/heptakernel-production/temporary \
-make replay-production-kernel PYTHON=python3 \
+LC_ALL=C LANG=C TMPDIR=/absolute/heptakernel-production/temporary \
+make replay-production-kernel PYTHON=/usr/bin/python3 \
   HIA_PRODUCTION_OUTPUT=/absolute/heptakernel-production \
   HIA_PRODUCTION_EXECUTION=/absolute/saved-execution \
   HIA_PRODUCTION_AGGREGATE=/absolute/new-aggregate
@@ -96,7 +98,7 @@ The build report records `runtime_qualified=false` and `full_linux_acceptance=HO
 
 ## GitHub Actions
 
-The versioned [production entry workflow](../.github/workflows/hia-production-kernel-entry-v1.yml) runs on relevant pushes to main and pull requests. It performs the bare default build, process and invocation controls, qualified QEMU restoration, and the complete production suite plus replay.
+The versioned [production entry workflow](../.github/workflows/hia-production-kernel-entry-v1.yml) runs on relevant pushes to main and pull requests. It explicitly selects `production-kernel`, then performs process and invocation controls, qualified QEMU restoration, and the complete production suite plus replay.
 
 Its sparse checkout includes the source closure, four compiler capsules, the captured QEMU capsule, and the eight pinned Linux-reference files used by the original production builder. Actions are selected by fixed commits. The Debian container remains a tag; each run records its OS and actual Python identity.
 

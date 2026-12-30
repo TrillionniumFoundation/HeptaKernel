@@ -26,6 +26,7 @@ import runtime_build_processes as processes
 
 SCHEMA = "heptakernel.cold-memory-runtime-pipeline.v1"
 PYTHON = Path(sys.executable).resolve()
+DEEP_VERIFICATION_TIMEOUT = 7200
 KINDS = {
     "paging": (103, "paging_config"),
     "memory": (104, "memory_commit"),
@@ -178,7 +179,7 @@ def plans(output, options):
     tools_path = Path(options["toolchain_report"])
     assert tools_path.name == "report.json", "the original restoration report is required"
     yield specification("verify-baseline102", "tools/ensure_hia_production_boot_v1.py",
-        ["--verify-only", entry_path])
+        ["--verify-only", entry_path], DEEP_VERIFICATION_TIMEOUT)
     entry = read(entry_path)
     assert entry["schema"] == "heptakernel.production-kernel-entry.v1"
     assert entry["status"] == "BUILT" and entry["native_objects"] == 102
@@ -218,7 +219,7 @@ def plans(output, options):
         else:
             args += ["--component-report", component["report"], "--component-replay-report", component["replay"]]
         yield specification("compose-runtime" + str(number),
-            "tools/build_disk_init_" + stem + "_runtime_v1.py", args)
+            "tools/build_disk_init_" + stem + "_runtime_v1.py", args, DEEP_VERIFICATION_TIMEOUT)
         built = read(runtime / "report.json")
         assert built["status"] == "BUILT" and built["native_linked_object_count"] == number
         image, linked = (checked(built["executable"][key]) for key in ("image", "linked"))
@@ -232,10 +233,10 @@ def plans(output, options):
         execution = output / ("execution" + str(number))
         yield specification("execution" + str(number), runner,
             ["--build-report", runtime / "report.json", "--qemu", options["qemu"],
-             "--qemu-binary", options["qemu_binary"], "--suite", "all", "--output", execution], 3600)
+             "--qemu-binary", options["qemu_binary"], "--suite", "all", "--output", execution], DEEP_VERIFICATION_TIMEOUT)
         yield specification("replay" + str(number), runner,
             ["--aggregate", "--build-report", runtime / "report.json",
-             "--execution", execution / "report.json", "--output", output / ("replay" + str(number))])
+             "--execution", execution / "report.json", "--output", output / ("replay" + str(number))], DEEP_VERIFICATION_TIMEOUT)
 
 
 def qualification(output, options):
@@ -365,7 +366,7 @@ def verify(path, destination):
             execute(destination, receipt, specification("replay" + str(number), script,
                 ["--aggregate", "--build-report", checked(candidate["build_report"]),
                  "--execution", checked(candidate["execution_report"]),
-                 "--output", destination / ("replay" + str(number))]))
+                 "--output", destination / ("replay" + str(number))], DEEP_VERIFICATION_TIMEOUT))
             replay = read(destination / ("replay" + str(number) + "/report.json"))
             assert replay["status"] == "PASS" and replay["counts"] == candidate["counts"]
             assert replay["complete_production_matrix_qualified"] is True and replay["new_guest_executions"] == 0
