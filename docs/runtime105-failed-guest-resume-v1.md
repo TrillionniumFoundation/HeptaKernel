@@ -69,11 +69,18 @@ commit using the original production workflow's sparse source/capsule scope.
 It compares all 617 original build sources with both their saved identities
 and copied bytes/modes. It requires that the consumer provider is absent from
 the original build closure, then installs the published provider repair and
-the new restored consumer, clock module, reversible author, diagnostic reader,
+the new restored consumer, clock module, reversible author, diagnostic readers,
 and regression. Each new path must be absent from both the original checkout
 and the original build closure. All 617 original inputs remain byte-identical.
 The old provider, new provider, new consumer sources, Git source identities and
 complete source-admission receipt are retained separately.
+
+The original checkout predates `restore_hia_runtime105_failed_diagnostic_v1.py`.
+Its unchanged published file is also installed as an explicit consumer dependency.
+The new reader reuses its existing `write_member` helper, which imports the
+strict checkpoint reader already present in the fixed checkout. This added
+dependency must be absent from all 617 original build inputs and is retained
+with the complete consumer source identities.
 
 The existing metadata regression uses both complete original report
 dictionaries from its fixed fixture. Its recursive composition stub is
