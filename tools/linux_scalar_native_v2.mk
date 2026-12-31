@@ -55,3 +55,6 @@ verify-linux-rational-archive-v1:
 
 # Explicit sampled-cycle timecounter build, acquisition and saved replay.
 include tools/linux_timecounter_v1_native.mk
+
+# Explicit Linux time64_to_tm build, acquisition and saved replay.
+include tools/linux_timeconv_v1_native.mk
