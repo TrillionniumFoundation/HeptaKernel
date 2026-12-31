@@ -95,3 +95,18 @@ The next useful increment is a **versioned current-MM and exact-owner consumer e
 4. Install the syscall59 route only after these contracts and static integration are complete, followed by separately authorized qualification. This checkpoint starts no new native/guest campaign.
 
 The new exec path remains **HOLD**. Old105 execution and external default105 adoption do not qualify the new modules.
+
+## Independent source-byte binding completed after the host disconnect
+
+A separate read-only check now binds all 19 saved source files (544,345 bytes) to their independently fetched immutable Git blobs. The 12 snapshots carrying original host size and SHA-256 fields also match those fields exactly. The complete 579,514-byte snapshot JSON is fixed at Git blob `c3b74821586ad8b1bdfd0a15c51430e6c00793ca`; the new check preserves its original execution-history flags.
+
+`check_source_bindings_v1.py`, `immutable-git-bindings.json`, `source-binding-readback.json` and `source-binding-execution.json` retain the exact inputs, implementation, actual zero-exit tool observation and complete result. The result is 8,774 bytes, SHA-256 `a3decfb692fd6493bf6472d4d15c8835dd580a7a48a583f52f4dbb39ab874376`.
+
+This completed check covers source bytes and Git identities. The original host freeze script remains unexecuted, and this check does not retrieve the missing complete host audit report or binary windows. It executes no source implementation, compiler, generated subject or guest.
+
+```sh
+python3 -I -S -B check_source_bindings_v1.py \
+  --snapshots selected-source-snapshots.json \
+  --bindings immutable-git-bindings.json \
+  --output /absolute/fresh-source-binding-readback.json
+```
