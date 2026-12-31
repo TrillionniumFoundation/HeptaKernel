@@ -1,0 +1,430 @@
+name: Native HIA Linux atomic64 conditional helpers
+'on':
+  push:
+    branches:
+    - main
+    paths:
+    - .github/workflows/native-linux-atomic64-unless-v1.yml
+    - .github/workflows/hia-production-kernel-entry-v3.yml
+    - src/linux_atomic64_unless_v1.hepta
+    - tests/test_linux_atomic64_unless_v1.py
+    - tests/linux_reference/atomic64_unless_v1_locked/**
+    - tools/build_linux_atomic64_unless_v1.py
+    - tools/linux_atomic64_unless_v1.mk
+    - src/linux_atomic64_signed_conditional_v1.hepta
+    - tests/test_linux_atomic64_signed_conditional_v1.py
+    - tools/build_linux_atomic64_signed_conditional_v1.py
+    - tools/linux_atomic64_signed_conditional_v1.mk
+    - src/linux_atomic_bitops_v1.hepta
+    - tools/author_linux_atomic_bitops_v1.py
+    - tools/build_linux_atomic_bitops_v1.py
+    - tools/linux_atomic_bitops_v1.mk
+    - tests/test_linux_atomic_bitops_v1.py
+    - tests/linux_atomic_bitops_native_transport_v1.c
+    - tests/linux_reference/atomic_bitops_v1_locked/**
+    - compatibility/linux-atomic-bitops-v1-abi.json
+    - tools/bootstrap_hia_kernel.py
+    - tools/restore_hia_selected_runtime_toolchains_v1.py
+    - tools/restore_hia_production_runtime_toolchains_v1.py
+    - compatibility/hia-kernel-toolchain-lock.json
+    - validation/production-runtime-toolchains-v1-20261228/**
+    - validation/qualified-kernel-vmviews-compilers-20261227/**
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: linux-atomic64-unless-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  native-reference:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 30
+    env:
+      LANG: C
+      LC_ALL: C
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - name: Install native build and reference tools
+      run: |
+        set -euo pipefail
+        apt-get update
+        apt-get install -y --no-install-recommends ca-certificates git python3 binutils gcc libc6-dev make xz-utils
+    - name: Checkout HIA source and original kernel compiler capsule
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+        sparse-checkout-cone-mode: true
+        sparse-checkout: |
+          .github/workflows
+          arch
+          compatibility
+          docs
+          src
+          tests
+          tools
+          validation/production-runtime-toolchains-v1-20261228
+          validation/qualified-kernel-vmviews-compilers-20261227
+    - name: Allocate controlled build and evidence storage
+      run: |
+        set -euo pipefail
+        root="$RUNNER_TEMP/linux-atomic64-unless-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+        test ! -e "$root"
+        mkdir -m 700 "$root" "$root/temporary"
+        printf '{"schema":"heptakernel.atomic64-unless-native-allocation.v1","status":"ALLOCATED"}\n' > "$root/allocation.json"
+        {
+          printf 'HIA_ATOMIC64_UNLESS_CI_ROOT=%s\n' "$root"
+          printf 'TMPDIR=%s\n' "$root/temporary"
+        } >> "$GITHUB_ENV"
+    - name: Freeze the unchanged complete evidence archiver
+      run: |
+        set -euo pipefail
+        python3 -I -S -B - "$HIA_ATOMIC64_UNLESS_CI_ROOT" <<'PYCODE'
+        import ast,hashlib,json,pathlib,sys
+        root=pathlib.Path(sys.argv[1]);workflow=pathlib.Path('.github/workflows/hia-production-kernel-entry-v3.yml')
+        lines=workflow.read_text().splitlines(keepends=True)
+        matches=[i for i,line in enumerate(lines) if 'cat > "$root/archive-evidence.py"' in line]
+        assert len(matches)==1
+        start=matches[0]+1;end=next(i for i in range(start,len(lines)) if lines[i].strip()=='PYCODE')
+        assert all(line.startswith('          ') for line in lines[start:end])
+        raw=''.join(line[10:] for line in lines[start:end]).encode()
+        assert len(raw)==2842 and hashlib.sha256(raw).hexdigest()=='15804a332281161c531e8d9f8fd9f286445b9456680f68c51e0766b35f4a0092'
+        compile(ast.parse(raw),'original-production-archiver','exec')
+        with (root/'archive-evidence.py').open('xb') as sink:sink.write(raw)
+        (root/'archive-evidence.identity.json').write_text(json.dumps(dict(bytes=len(raw),
+         sha256=hashlib.sha256(raw).hexdigest(),original_workflow=str(workflow),
+         original_archiver_unchanged=True),sort_keys=True,indent=2)+'\n')
+        PYCODE
+    - name: Freeze exact current checkout before provider imports
+      run: |
+        set -euo pipefail
+        python3 -I -S -B - "$HIA_ATOMIC64_UNLESS_CI_ROOT" <<'PYCODE'
+        import hashlib,json,os,pathlib,shutil,stat,subprocess,sys
+        root=pathlib.Path(sys.argv[1]);checkout=pathlib.Path.cwd().resolve()
+        def identity(path):
+         p=pathlib.Path(path).resolve(strict=True);raw=p.read_bytes()
+         return dict(path=str(p),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),mode=stat.S_IMODE(p.stat().st_mode))
+        context=dict(schema='heptakernel.atomic64-unless-native-ci.v1',status='FAIL',source_commit=None,
+         expected_commit=os.environ.get('GITHUB_SHA'),checkout=str(checkout),source_inputs={},commands=[],
+         github={key:os.environ.get(key) for key in ('GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_EVENT_NAME')},
+         compiler_calls_at_source_freeze=0,native_subject_calls_at_source_freeze=0,guest_executions_at_source_freeze=0,
+         default_stack_modified=False,default_runtime_adopted=False,runtime_qualified=False,full_linux_acceptance='HOLD')
+        def save():
+         rows=context['source_inputs'];context['source_files']=len(rows)
+         context['source_bytes']=sum(row['bytes'] for row in rows.values())
+         (root/'context.json').write_text(json.dumps(context,sort_keys=True,indent=2)+'\n')
+        save()
+        def checked_git(label,arguments):
+         argv=[str(pathlib.Path(shutil.which('git')).resolve()),'-c','safe.directory='+str(checkout),'-C',str(checkout),*arguments]
+         result=subprocess.run(argv,capture_output=True)
+         row=dict(label=label,argv=argv,exitcode=result.returncode)
+         for stream in ('stdout','stderr'):
+          path=root/('source-git-'+label+'.'+stream);path.write_bytes(getattr(result,stream));row[stream]=identity(path)
+         (root/('source-git-'+label+'.argv.json')).write_text(json.dumps(argv)+'\n')
+         (root/('source-git-'+label+'.exitcode')).write_text(str(result.returncode)+'\n')
+         context['commands'].append(row);save()
+         assert result.returncode==0,('Git source observation failed',label,result.returncode)
+         return result.stdout
+        try:
+         context.update(python=identity(sys.executable),python_version=sys.version,
+          tools={name:identity(shutil.which(name)) for name in ('git','ld','nm','objcopy','objdump')},
+          os_release=pathlib.Path('/etc/os-release').read_text(),kernel_release=os.uname().release)
+         head=checked_git('head',['rev-parse','HEAD']).decode().strip()
+         assert head==os.environ['GITHUB_SHA'];context['source_commit']=head
+         entries=checked_git('index',['ls-files','--stage','-z']).split(b'\0');rows=context['source_inputs']
+         for entry in entries:
+          if not entry:continue
+          meta,name=entry.split(b'\t',1);mode,blob,stage=meta.decode().split();name=name.decode()
+          p=checkout/name
+          if not p.exists():continue
+          assert stage=='0' and mode in ('100644','100755') and p==p.resolve(strict=True)
+          assert stat.S_ISREG(p.lstat().st_mode)
+          raw=p.read_bytes();digest=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+          assert digest==blob
+          row=identity(p);row.update(git_blob_sha1=blob,git_mode=mode)
+          target=root/'sources'/name;target.parent.mkdir(parents=True,exist_ok=True)
+          with target.open('xb') as sink:sink.write(raw)
+          target.chmod(row['mode']);assert target.read_bytes()==raw
+          rows[name]=row
+         required=['.github/workflows/native-linux-atomic64-unless-v1.yml', 'tools/build_linux_atomic64_unless_v1.py', 'tests/test_linux_atomic64_unless_v1.py', 'src/linux_atomic64_unless_v1.hepta', 'tests/linux_reference/atomic64_unless_v1_locked/atomic-arch-fallback.h', 'compatibility/hia-kernel-toolchain-lock.json', 'validation/production-runtime-toolchains-v1-20261228/capsules.json', 'src/linux_atomic64_signed_conditional_v1.hepta', 'tests/test_linux_atomic64_signed_conditional_v1.py', 'tools/build_linux_atomic64_signed_conditional_v1.py', 'tools/linux_atomic64_signed_conditional_v1.mk']
+         required += ["src/linux_atomic_bitops_v1.hepta","tools/author_linux_atomic_bitops_v1.py","tools/build_linux_atomic_bitops_v1.py","tools/linux_atomic_bitops_v1.mk","tests/test_linux_atomic_bitops_v1.py","tests/linux_atomic_bitops_native_transport_v1.c","tests/linux_reference/atomic_bitops_v1_locked/arch/x86/include/asm/bitops.h","tests/linux_reference/atomic_bitops_v1_locked/arch/x86/include/asm/rmwcc.h","tests/linux_reference/atomic_bitops_v1_locked/arch/x86/include/asm/asm.h","tests/linux_reference/atomic_bitops_v1_locked/include/linux/args.h","compatibility/linux-atomic-bitops-v1-abi.json"]
+         assert all(name in rows for name in required)
+         context['status']='SOURCE_FREEZE_PASS'
+        except BaseException as error:
+         context['error']=repr(error);raise
+        finally:save()
+        PYCODE
+    - name: Restore, compile and compare actual native atomic helpers
+      run: |
+        set -euo pipefail
+        root="$HIA_ATOMIC64_UNLESS_CI_ROOT"
+
+        label=source
+        argv=(python3 -I -S -B tests/test_linux_atomic64_unless_v1.py --source-only --output "$root/source-check")
+        python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/$label.argv.json"
+        status=0
+        "${argv[@]}" > "$root/$label.stdout" 2> "$root/$label.stderr" || status=$?
+        printf '%s\n' "$status" > "$root/$label.exitcode"
+        cat "$root/$label.stdout" "$root/$label.stderr"
+        test "$status" -eq 0
+
+        label=restore
+        argv=(python3 -I -S -B tools/restore_hia_selected_runtime_toolchains_v1.py --profile kernel --output "$root/toolchains")
+        python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/$label.argv.json"
+        status=0
+        "${argv[@]}" > "$root/$label.stdout" 2> "$root/$label.stderr" || status=$?
+        printf '%s\n' "$status" > "$root/$label.exitcode"
+        cat "$root/$label.stdout" "$root/$label.stderr"
+        test "$status" -eq 0
+
+        label=build
+        argv=(python3 -I -S -B tools/build_linux_atomic64_unless_v1.py --compiler-dir "$root/toolchains/profiles/kernel" --output "$root/build")
+        python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/$label.argv.json"
+        status=0
+        "${argv[@]}" > "$root/$label.stdout" 2> "$root/$label.stderr" || status=$?
+        printf '%s\n' "$status" > "$root/$label.exitcode"
+        cat "$root/$label.stdout" "$root/$label.stderr"
+        test "$status" -eq 0
+
+        label=native
+        argv=(python3 -I -S -B tests/test_linux_atomic64_unless_v1.py --library "$root/build/linux-atomic64-unless.so" --output "$root/native")
+        python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/$label.argv.json"
+        status=0
+        "${argv[@]}" > "$root/$label.stdout" 2> "$root/$label.stderr" || status=$?
+        printf '%s\n' "$status" > "$root/$label.exitcode"
+        cat "$root/$label.stdout" "$root/$label.stderr"
+        test "$status" -eq 0
+
+        python3 -I -S -B - "$root" <<'PYCODE'
+        import hashlib,json,pathlib,sys
+        root=pathlib.Path(sys.argv[1]);restored=json.loads((root/'toolchains/report.json').read_bytes())
+        assert restored['status']=='SELECTED_COMPILERS_ADMITTED' and restored['selected_profiles']==['kernel']
+        assert restored['compiler_invocations']==restored['subject_calls']==restored['guest_executions']==0
+        report=json.loads((root/'native/report.json').read_bytes())
+        assert report['status']==report['execution']['status']=='PASS'
+        for name in ('hia_library','original_c_library'):
+         row=report[name];raw=pathlib.Path(row['path']).read_bytes()
+         assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']
+        assert report['execution']['guest_executions']==0
+        assert report['execution']['default_runtime_adopted'] is False
+        PYCODE
+    - name: Compile and compare signed conditional atomic64 helpers
+      run: |
+        set -euo pipefail
+        root="$HIA_ATOMIC64_UNLESS_CI_ROOT"
+        for stage in source build native; do
+          label="signed-$stage"
+          case "$stage" in
+            source) argv=(python3 -I -S -B tests/test_linux_atomic64_signed_conditional_v1.py --source-only --output "$root/signed-source-check") ;;
+            build) argv=(python3 -I -S -B tools/build_linux_atomic64_signed_conditional_v1.py --compiler-dir "$root/toolchains/profiles/kernel" --output "$root/signed-build") ;;
+            native) argv=(python3 -I -S -B tests/test_linux_atomic64_signed_conditional_v1.py --library "$root/signed-build/linux-atomic64-signed-conditional.so" --output "$root/signed-native") ;;
+          esac
+          python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/$label.argv.json"
+          status=0
+          "${argv[@]}" > "$root/$label.stdout" 2> "$root/$label.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/$label.exitcode"
+          cat "$root/$label.stdout" "$root/$label.stderr"
+          test "$status" -eq 0
+        done
+        python3 -I -S -B - "$root" <<'PYCODE'
+        import hashlib,json,pathlib,shutil,subprocess,sys
+        root=pathlib.Path(sys.argv[1]);output=root/'signed-text-readback';output.mkdir()
+        def identity(path):
+         path=pathlib.Path(path).resolve(strict=True);raw=path.read_bytes()
+         return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+        build=json.loads((root/'signed-build/report.json').read_bytes())
+        native=json.loads((root/'signed-native/report.json').read_bytes())
+        assert build['status']=='PASS' and build['hia_compiler_calls']==2
+        assert build['locked_cmpxchg_sites']==6 and build['native_subject_calls']==0
+        assert native['status']==native['execution']['status']=='PASS'
+        assert native['native_subject_call_count_known'] is True
+        assert native['hia_library']==build['hia_library']
+        for key in ('hia_library','original_c_library'):
+         assert identity(native[key]['path'])==native[key]
+        execution=native['execution']
+        assert execution['sequential_hia_calls']==execution['sequential_original_c_calls']>0
+        assert execution['concurrent_hia_calls']==execution['concurrent_original_c_calls']>0
+        assert native['native_subject_calls']==sum(execution[key] for key in (
+         'sequential_hia_calls','sequential_original_c_calls','concurrent_hia_calls','concurrent_original_c_calls'))
+        assert execution['guest_executions']==0 and execution['default_runtime_adopted'] is False
+        assert execution['full_linux_acceptance']=='HOLD'
+        assert identity(build['object']['path'])==build['object']
+        tools={name:identity(shutil.which(name)) for name in ('nm','objcopy')}
+        commands=[]
+        def checked(label,argv):
+         result=subprocess.run(argv,capture_output=True,timeout=30)
+         row=dict(label=label,argv=argv,exitcode=result.returncode)
+         for stream in ('stdout','stderr'):
+          path=output/(label+'.'+stream);path.write_bytes(getattr(result,stream));row[stream]=identity(path)
+         commands.append(row)
+         (output/'commands.json').write_text(json.dumps(commands,sort_keys=True,indent=2)+'\n')
+         result.check_returncode();return result.stdout
+        exports=checked('exports',[tools['nm']['path'],'-g','--defined-only',build['object']['path']]).decode().splitlines()
+        assert sorted(line.split()[-2:] for line in exports)==[['T','f0'],['T','f1'],['T','f2']]
+        for label,key in (('object','object'),('library','hia_library')):
+         checked(label+'-text',[tools['objcopy']['path'],'--only-section=.text','-O','binary',build[key]['path'],str(output/(label+'.text'))])
+        original=(output/'object.text').read_bytes()
+        assert original and original==(output/'library.text').read_bytes()
+        for row in tools.values():assert identity(row['path'])==row
+        report=dict(schema='heptakernel.atomic64-signed-ci-text-readback.v1',status='PASS',
+         object=build['object'],library=build['hia_library'],text_bytes=len(original),
+         text_sha256=hashlib.sha256(original).hexdigest(),exports=['f0','f1','f2'],
+         tools=tools,commands=commands,new_hia_compiler_invocations=0,new_native_subject_calls=0,new_guest_executions=0)
+        (output/'report.json').write_text(json.dumps(report,sort_keys=True,indent=2)+'\n')
+        PYCODE
+
+    - name: Compile and compare native atomic bit operations
+      run: |
+        set -euo pipefail
+        root="$HIA_ATOMIC64_UNLESS_CI_ROOT"
+        bitops_make=(make -f tools/linux_atomic_bitops_v1.mk "HIA_ATOMIC_BITOPS_PYTHON=$(command -v python3)")
+        for stage in source build native; do
+          label="bitops-$stage"
+          case "$stage" in
+            source) argv=("${bitops_make[@]}" check-linux-atomic-bitops-v1-source) ;;
+            build) argv=("${bitops_make[@]}" build-linux-atomic-bitops-v1 "HIA_ATOMIC_BITOPS_COMPILER_DIR=$root/toolchains/profiles/kernel" "HIA_ATOMIC_BITOPS_QUALIFICATION_ROOT=$PWD" "HIA_ATOMIC_BITOPS_BUILD_OUTPUT=$root/bitops-build") ;;
+            native) argv=("${bitops_make[@]}" native-linux-atomic-bitops-v1 "HIA_ATOMIC_BITOPS_BUILD_REPORT=$root/bitops-build/report.json" "HIA_ATOMIC_BITOPS_LIBRARY=$root/bitops-build/linux-atomic-bitops.so" "HIA_ATOMIC_BITOPS_NATIVE_OUTPUT=$root/bitops-native") ;;
+          esac
+          python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/$label.argv.json"
+          status=0
+          "${argv[@]}" > "$root/$label.stdout" 2> "$root/$label.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/$label.exitcode"
+          cat "$root/$label.stdout" "$root/$label.stderr"
+          test "$status" -eq 0
+        done
+        cat > "$root/bitops-report-readback.py" <<'PYCODE'
+        import hashlib,json,pathlib,stat,sys
+        root=pathlib.Path(sys.argv[1]);checkout=pathlib.Path.cwd().resolve()
+        def identity(path):
+            path=pathlib.Path(path).resolve(strict=True);raw=path.read_bytes()
+            return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+        def checked(row):
+            assert identity(row['path'])==row
+        def pair_checked(pair):
+            for row in pair.values():checked(row)
+            assert all(pair['original'][key]==pair['retained'][key] for key in ('bytes','sha256'))
+        build_path=root/'bitops-build/report.json';native_path=root/'bitops-native/report.json'
+        build=json.loads(build_path.read_bytes());native=json.loads(native_path.read_bytes())
+        execution=native['execution']
+        assert build['schema']=='heptakernel.linux-atomic-bitops-build.v1' and build['status']=='PASS'
+        assert build['hia_compiler_invocations']==2
+        assert build['native_subject_calls']==build['guest_executions']==0
+        assert build['public_exports']==['f'+str(i) for i in range(8)] and build['locked_cmpxchg_sites']==6
+        assert native['schema']=='heptakernel.linux-atomic-bitops-native.v1'
+        assert execution['schema']=='heptakernel.linux-atomic-bitops-native-worker.v1'
+        assert native['status']==execution['status']=='PASS'
+        assert native['native_call_count_known'] is execution['native_call_count_known'] is True
+        assert native['behavioral_mismatch'] is execution['behavioral_mismatch'] is False
+        assert native['final_custody_readback_completed'] is True
+        assert native['hia_compiler_invocations']==native['guest_executions']==0
+        assert native['reference_c_compiler_invocations']==1
+        assert native['default_runtime_adopted'] is native['runtime_qualified'] is False
+        assert native['full_linux_acceptance']=='HOLD'
+        assert native['hardware_or_guest_kernel_claimed'] is native['weak_memory_model_proof_claimed'] is False
+        for key in ('native_subject_calls','native_reference_calls'):
+            assert native[key]==execution[key]>0
+        assert execution['sequential_cases']==2688 and execution['sequential_return_comparisons']==7392
+        assert execution['concurrent_trials']==48 and len(execution['concurrent_observations'])==48
+        assert execution['lock_pair_trials']==4 and len(execution['lock_pair_observations'])==4
+        assert build['source']==identity(checkout/'src/linux_atomic_bitops_v1.hepta')
+        assert native['subject_source']==build['source']
+        assert native['build_report']['original']==identity(build_path)
+        assert native['library_input']['original']==build['library']==identity(root/'bitops-build/linux-atomic-bitops.so')
+        assert native['subject_source_retained']['original']==build['source_input']['retained']
+        assert native['test_driver']['original']==identity(checkout/'tests/test_linux_atomic_bitops_v1.py')
+        assert native['transport_input']['original']==identity(checkout/'tests/linux_atomic_bitops_native_transport_v1.c')
+        for key in ('build_report','library_input','test_driver','transport_input','subject_source_retained'):
+            pair_checked(native[key])
+        for key in ('library','object','library_text','compiler_stdin'):checked(build[key])
+        assert native['reference_library']==identity(root/'bitops-native/linux-bitops-reference.so')
+        assert native['worker_result']==identity(root/'bitops-native/worker-result.json')
+        assert json.loads(pathlib.Path(native['worker_result']['path']).read_bytes())==execution
+        assert native['worker_configuration']==identity(root/'bitops-native/worker-config.json')
+        configuration=json.loads(pathlib.Path(native['worker_configuration']['path']).read_bytes())
+        assert configuration['test_driver']==native['test_driver']['original']
+        assert configuration['subject_library']==native['library_input']['retained']
+        assert configuration['reference_library']==native['reference_library']
+        checked(execution['case_stream'])
+        assert [row['label'] for row in native['commands']]==[
+            'compile-original-linux-reference','reference-exports','reference-disassembly','native-worker']
+        for command in native['commands']:
+            assert command['started'] is True and command['exit_code']==0
+            assert command['timed_out'] is False and command['process_group_stopped'] is True
+            for key in ('stdout','stderr'):checked(command[key])
+        headers=['arch/x86/include/asm/bitops.h','arch/x86/include/asm/rmwcc.h',
+                 'arch/x86/include/asm/asm.h','include/linux/args.h']
+        assert set(native['linux_original_headers'])==set(headers)
+        for name in headers:
+            pair=native['linux_original_headers'][name];pair_checked(pair)
+            assert pair['original']==identity(checkout/'tests/linux_reference/atomic_bitops_v1_locked'/name)
+        required=["src/linux_atomic_bitops_v1.hepta","tools/author_linux_atomic_bitops_v1.py","tools/build_linux_atomic_bitops_v1.py","tools/linux_atomic_bitops_v1.mk","tests/test_linux_atomic_bitops_v1.py","tests/linux_atomic_bitops_native_transport_v1.c","tests/linux_reference/atomic_bitops_v1_locked/arch/x86/include/asm/bitops.h","tests/linux_reference/atomic_bitops_v1_locked/arch/x86/include/asm/rmwcc.h","tests/linux_reference/atomic_bitops_v1_locked/arch/x86/include/asm/asm.h","tests/linux_reference/atomic_bitops_v1_locked/include/linux/args.h","compatibility/linux-atomic-bitops-v1-abi.json"]
+        context=json.loads((root/'context.json').read_bytes())
+        source_readback={}
+        for name in required:
+            expected=context['source_inputs'][name];actual=identity(checkout/name)
+            assert all(actual[key]==expected[key] for key in ('path','bytes','sha256'))
+            assert stat.S_IMODE((checkout/name).stat().st_mode)==expected['mode']
+            retained=root/'sources'/name
+            assert retained.read_bytes()==(checkout/name).read_bytes()
+            assert stat.S_IMODE(retained.stat().st_mode)==expected['mode']
+            source_readback[name]=expected
+        # Each side retains its actual lock retry count; scheduler-dependent totals need not match.
+        report=dict(schema='heptakernel.atomic-bitops-ci-readback.v1',status='PASS',
+            build_report=identity(build_path),native_report=identity(native_path),
+            worker_result=native['worker_result'],case_stream=execution['case_stream'],
+            source_inputs=source_readback,readback_script=identity(__file__),
+            subject_library=build['library'],reference_library=native['reference_library'],
+            observed_subject_calls=native['native_subject_calls'],
+            observed_reference_calls=native['native_reference_calls'],
+            admitted_build_hia_compiler_invocations=build['hia_compiler_invocations'],
+            admitted_native_reference_c_compiler_invocations=native['reference_c_compiler_invocations'],
+            new_hia_compiler_invocations=0,new_native_subject_calls=0,new_reference_c_calls=0,
+            new_guest_executions=0,full_linux_acceptance='HOLD')
+        (root/'bitops-readback-report.json').write_text(json.dumps(report,sort_keys=True,indent=2)+'\n')
+        print(json.dumps(dict(status=report['status'],observed_subject_calls=report['observed_subject_calls'],
+            observed_reference_calls=report['observed_reference_calls'],new_guest_executions=0),sort_keys=True))
+        PYCODE
+        label=bitops-readback
+        argv=(python3 -I -S -B "$root/bitops-report-readback.py" "$root")
+        python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/$label.argv.json"
+        status=0
+        "${argv[@]}" > "$root/$label.stdout" 2> "$root/$label.stderr" || status=$?
+        printf '%s\n' "$status" > "$root/$label.exitcode"
+        cat "$root/$label.stdout" "$root/$label.stderr"
+        test "$status" -eq 0
+
+    - name: Pack all original sources inputs outputs and modes
+      id: pack_evidence
+      if: ${{ always() && env.HIA_ATOMIC64_UNLESS_CI_ROOT != '' }}
+      run: |
+        set -euo pipefail
+        root="$HIA_ATOMIC64_UNLESS_CI_ROOT"
+        python3 -I -S -B - "$root" <<'PYCODE'
+        import hashlib,json,pathlib,sys
+        root=pathlib.Path(sys.argv[1]);row=json.loads((root/'archive-evidence.identity.json').read_bytes())
+        raw=(root/'archive-evidence.py').read_bytes()
+        assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']
+        PYCODE
+        HIA_PRODUCTION_V3_CI_ROOT="$root" python3 -I -S -B "$root/archive-evidence.py"
+    - name: Preserve complete mode-preserving native evidence
+      if: ${{ always() && steps.pack_evidence.outcome == 'success' }}
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: linux-atomic64-unless-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |
+          ${{ env.HIA_ATOMIC64_UNLESS_CI_ROOT }}.tar.xz
+          ${{ env.HIA_ATOMIC64_UNLESS_CI_ROOT }}.tar.xz.index.json
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 30
+    - name: Preserve available original diagnostics after packing failure
+      if: ${{ always() && env.HIA_ATOMIC64_UNLESS_CI_ROOT != '' && steps.pack_evidence.outcome != 'success' }}
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: linux-atomic64-unless-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ env.HIA_ATOMIC64_UNLESS_CI_ROOT }}
+        if-no-files-found: error
+        retention-days: 30
+        include-hidden-files: true
