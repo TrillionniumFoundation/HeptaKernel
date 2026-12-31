@@ -1,0 +1,604 @@
+{
+  "schema": "heptakernel.poll-zero-v1.default-runtime-syscall-stack-source-review.v1",
+  "status": "SOURCE_CALLER_STACK_CHAIN_MATCHED_NO_EXECUTABLE_QUALIFICATION",
+  "repository": "TrillionniumFoundation/HeptaKernel",
+  "baseline_commit": "cd6468f2163d72e508b97b7da4d1ee03dd59c200",
+  "current_main_not_used": true,
+  "reviewer": "/root/fd_independent/time_coverage",
+  "scope": "Ordinary immutable Git source and pure text/JSON comparison. Full file bytes were acquired and hashed; source reasoning is restricted to the listed default selection, caller, stack and checker regions. No project source was imported, parsed as an AST, tested, compiled, decoded or executed.",
+  "conclusion": {
+    "actual_source_allocation": "Runtime 104 reserves an exact 262144-byte syscall_stack in RW BSS, independently of boot 65536, fault 16384 and IRQ 262144.",
+    "actual_source_switch": "Context publication stores syscall_top in the bound GS descriptor+8; the existing syscall terminal exchanges RSP with GS:8 before its 160-byte capture and callback call.",
+    "actual_source_caller_chain": [
+      "native_syscall_capture",
+      "syscall_callback",
+      "native_disk_init_usercopy_frame",
+      "native_disk_init_vm_frame",
+      "native_vfs_frame_bridge",
+      "native_vfs_resident_bridge",
+      "native_linux_vfs_dispatch"
+    ],
+    "stack_scope": "The selected ordinary branch has direct calls and ordinary native frames, with no source-level stack handoff. The existing executable checker additionally requires no unmodeled handoff in the full reachable native graph.",
+    "source_match_is_not_image_proof": true,
+    "baseline_dispatcher": "The pinned baseline still contains original f353cd7c91e2a376de177b3787416d5c3fcfa7d2, not poll0 candidate 0995ecdad841107b4f1ab7f003ea6b360c37a9ac. This review does not claim candidate integration into default runtime 104."
+  },
+  "proof_alias_chain": {
+    "runtime104": "tools/build_disk_init_memory_commit_runtime_v1.py:609 calls original.callback_finish_stack.prove.",
+    "original_module": "tools/build_disk_init_runtime.py:16 explicitly imports check_disk_init_callback_dispatch_stack as callback_finish_stack.",
+    "actual_checker": "tools/check_disk_init_callback_dispatch_stack.py:114 calls prior.prove, with prior imported from check_disk_init_syscall_exit_stack.",
+    "old_name_is_not_a_dependency_inference": "The callback_finish_stack variable name alone must not be mistaken for a call to the older check_disk_init_callback_finish_stack.py module."
+  },
+  "inputs": [
+    {
+      "path": "Makefile",
+      "git_blob": "36a6dcc19b0fc41ca698e1e7fce8b282fc745d34",
+      "bytes": 278866,
+      "sha256": "c3b2ebabca143165fafed11abe8c81e84b9edca0ab936396f151049d82997ffb",
+      "commit": "cd6468f2163d72e508b97b7da4d1ee03dd59c200"
+    },
+    {
+      "path": "tools/hia_production_boot_v2.mk",
+      "git_blob": "5e440e6df9dfbc1469279c9ae09e5265eaeb5a54",
+      "bytes": 3433,
+      "sha256": "86101f8e6e796757cd01214508bac2ffe8b70fc8aae7dd4fb925cb2960a69f4a",
+      "commit": "cd6468f2163d72e508b97b7da4d1ee03dd59c200"
+    },
+    {
+      "path": "tools/ensure_hia_production_boot_v2.py",
+      "git_blob": "f96510118b95404c33d1409ba3162ef8afbd61de",
+      "bytes": 12597,
+      "sha256": "95a2781d2532704a80a1548310c24a6e1874cac422f81ca62c18bfd93d401640",
+      "commit": "cd6468f2163d72e508b97b7da4d1ee03dd59c200"
+    },
+    {
+      "path": "tools/author_disk_init_memory_commit_boot_v1.py",
+      "git_blob": "852b848fc396a67b4dc63f3bbe6a834a3203e0d4",
+      "bytes": 5999,
+      "sha256": "93dd9508070902cb34b5f71e50370928fa5ac405546872c73e9c547bbc66010f",
+      "commit": "cd6468f2163d72e508b97b7da4d1ee03dd59c200"
+    },
+    {
+      "path": "tools/build_disk_init_memory_commit_runtime_v1.py",
+      "git_blob": "69a340933ea9382066d200d854977458ab3954be",
+      "bytes": 46161,
+      "sha256": "29d81bfd6892addf20a8ade06dd226062ecd65a93bcc4ab5901754709af73493",
+      "commit": "cd6468f2163d72e508b97b7da4d1ee03dd59c200"
+    },
+    {
+      "path": "tools/build_disk_init_runtime.py",
+      "git_blob": "60ff73f3ea22f460d091731444e77a304bc76c57",
+      "bytes": 206483,
+      "sha256": "18ea8b8e8d25dc1995c7384ca0905bd8a5bc93b3a0f819f02e80a4409bc483e4",
+      "commit": "cd6468f2163d72e508b97b7da4d1ee03dd59c200"
+    },
+    {
+      "path": "arch/x86_64/disk_init_memory_commit_boot_v1.S",
+      "git_blob": "7ca56c9a298fac163bfc297a6bc24929872d02ae",
+      "bytes": 24065,
+      "sha256": "d42e08661eb40d68c593b87de1dad3d8d1c7da36a1c4b2c98d5c287e5957c485",
+      "commit": "cd6468f2163d72e508b97b7da4d1ee03dd59c200"
+    },
+    {
+      "path": "arch/x86_64/disk_init_boot.ld",
+      "git_blob": "8a90a4e4c3e85fb276b1ceeadb2f83df8425ab60",
+      "bytes": 1116,
+      "sha256": "3e985812a4df4983706843a5b4f21566025ba3ca3b77e3aa392eb26bb2aeccaf",
+      "commit": "cd6468f2163d72e508b97b7da4d1ee03dd59c200"
+    },
+    {
+      "path": "src/disk_init_context_start.hepta",
+      "git_blob": "8f7cba8d3a6d1f0301041acc056d7a5f0c64f0d7",
+      "bytes": 5360,
+      "sha256": "a6c42a597a325d8ea8a4a365c7fec35c2e50c3f49ca3b77282ecf838e3d53048",
+      "commit": "cd6468f2163d72e508b97b7da4d1ee03dd59c200"
+    },
+    {
+      "path": "src/disk_init_user_context.hepta",
+      "git_blob": "7f0989ec96c25358a83a5104fb25cdef1fbd599f",
+      "bytes": 16663,
+      "sha256": "6667fdca8812dfa71fdeeb2200d0aee1ddcf7cdd586d7ef84fc2cec9bf995bb3",
+      "commit": "cd6468f2163d72e508b97b7da4d1ee03dd59c200"
+    },
+    {
+      "path": "src/disk_init_syscall_start.hepta",
+      "git_blob": "83734a46373aa78711c88e16a716f3093f19b572",
+      "bytes": 9771,
+      "sha256": "bc0abb5d0368732de58f56659d5bb1e2b7c357857d243bca24366fada0785321",
+      "commit": "cd6468f2163d72e508b97b7da4d1ee03dd59c200"
+    },
+    {
+      "path": "src/x86_native_syscall_dispatch.hepta",
+      "git_blob": "a62a67bf9072f37bc14091be8f47615e89a0d97c",
+      "bytes": 192,
+      "sha256": "1d86f69c360e01992e40c207aa85255c8190736fb65f030b6109fd5b2b962ac6",
+      "commit": "cd6468f2163d72e508b97b7da4d1ee03dd59c200"
+    },
+    {
+      "path": "tools/hia_syscall_capture_overlay.py",
+      "git_blob": "01ca84cb1d785294e7f78d435027123f602ff846",
+      "bytes": 12790,
+      "sha256": "3780de59cb27b99124c6fcf11e2c033706db9e805e9dfb6a48d5dca34505af8b",
+      "commit": "cd6468f2163d72e508b97b7da4d1ee03dd59c200"
+    },
+    {
+      "path": "src/disk_init_usercopy_frame.hepta",
+      "git_blob": "65163288758ac3dd23f0c9714516d0688e9a75c1",
+      "bytes": 170186,
+      "sha256": "d337fb70fba459929177a57875348ac942e35961797d6044142676f8bfeb285e",
+      "commit": "cd6468f2163d72e508b97b7da4d1ee03dd59c200"
+    },
+    {
+      "path": "src/disk_init_vm_frame.hepta",
+      "git_blob": "824a8ca2161d7bf76bf7c36019674cada39736cd",
+      "bytes": 136204,
+      "sha256": "58cccecc2d6810245e03d35ef57f0a0850a5cf587df2bc7e5c47a8635dccd774",
+      "commit": "cd6468f2163d72e508b97b7da4d1ee03dd59c200"
+    },
+    {
+      "path": "src/x86_vfs_frame_bridge.hepta",
+      "git_blob": "c2827cd8dfcff0b870ec643ce83bca1928932549",
+      "bytes": 165429,
+      "sha256": "25ffda3eaa5a0b9c55ed7351c58161557cce8decdd1ca2d59026bae5a118bba6",
+      "commit": "cd6468f2163d72e508b97b7da4d1ee03dd59c200"
+    },
+    {
+      "path": "src/x86_linux_vfs_dispatch.hepta",
+      "git_blob": "f353cd7c91e2a376de177b3787416d5c3fcfa7d2",
+      "bytes": 24999,
+      "sha256": "0e071e8b6bd18c86141df76ac9543ce178fed96fb295acebb47f9581dc434bbc",
+      "commit": "cd6468f2163d72e508b97b7da4d1ee03dd59c200"
+    },
+    {
+      "path": "tools/check_disk_init_syscall_exit_stack.py",
+      "git_blob": "749de8ab93948655e10e5a84413920239ffdbf8d",
+      "bytes": 65877,
+      "sha256": "c1d33118b0a922c7e299c0aecef36da95d6faa8e5d4d7f81e7015ad435b5e764",
+      "commit": "cd6468f2163d72e508b97b7da4d1ee03dd59c200"
+    },
+    {
+      "path": "tools/check_disk_init_callback_dispatch_stack.py",
+      "git_blob": "5d9f408bce442d20fd365ef55ac99d5d61691eaf",
+      "bytes": 14663,
+      "sha256": "b72dac917a9a3bc9ac277d29a8237bd39b16d1f434ed20a21948827905418a1c",
+      "commit": "cd6468f2163d72e508b97b7da4d1ee03dd59c200"
+    },
+    {
+      "path": "compatibility/disk-init-boot-stack-abi.json",
+      "git_blob": "69d99ca24efd3b8eae23675a713657bfe5342869",
+      "bytes": 2251,
+      "sha256": "a56f11dccf46619b02291ae567058284c8d0a8d7bd6e8bf86cc1b863d1134972",
+      "commit": "cd6468f2163d72e508b97b7da4d1ee03dd59c200"
+    },
+    {
+      "path": "compatibility/disk-init-syscall-exit-stack-abi.json",
+      "git_blob": "ac2e478d764a890f7819ddeb0fea4247da84f36f",
+      "bytes": 4847,
+      "sha256": "016040970805096d1d1168999afd0610e3193a75969f95469bd7675a01eb4cba",
+      "commit": "cd6468f2163d72e508b97b7da4d1ee03dd59c200"
+    },
+    {
+      "path": "compatibility/disk-init-callback-dispatch-stack-abi.json",
+      "git_blob": "81e423d952768b0f2b915f8f6c65728c5e007a47",
+      "bytes": 1412,
+      "sha256": "6ee3636637caaaabec0f5bc209d0d0bce73f460f9282dbf6da43c1dd33162e9f",
+      "commit": "cd6468f2163d72e508b97b7da4d1ee03dd59c200"
+    }
+  ],
+  "evidence_regions": [
+    {
+      "id": "default-target",
+      "path": "Makefile",
+      "git_blob": "36a6dcc19b0fc41ca698e1e7fce8b282fc745d34",
+      "first_line": 1,
+      "last_line": 61,
+      "meaning": "Default goal all resolves to production-kernel-v 2; includes the v 2 make fragment.",
+      "bytes": 3023,
+      "sha256": "86e3b9d17b0249b03141515eee92788120da9c7d70e81eaf79ceb38f2676383d",
+      "source_text": "SHELL := /bin/sh\n.DEFAULT_GOAL := all\nHEPTA_COMPILER ?= hia-native-compiler\nQEMU ?= qemu-system-x86_64\nPYTHON ?= python3\nCOMPILER_SHA256 := 87c247e4d1c3c9a449d2947fd4227fdc186d519bffd203a04cafce7861a4ed54\n\n# Publish host ELF artifacts only after the complete producer succeeds. A failed\n# retry preserves the previous artifact and its timestamp, so make retries it.\n# The temporary output shares the destination filesystem for an atomic rename.\ndefine HIA_PUBLISH_OBJECT\n@set -eu; tmp=$$(mktemp \"$(@D)/.$(@F).XXXXXX\"); \\\ntrap 'rm -f \"$$tmp\"' EXIT; trap 'exit 1' HUP INT TERM; \\\n$(1); test -s \"$$tmp\"; objdump -f -s \"$$tmp\" >/dev/null; \\\nmv -f -- \"$$tmp\" \"$@\"\nendef\n\ninclude tools/hia_kernel_bootstrap.mk\ninclude tools/vfs_fcntl.mk\ninclude tools/virtio_blk_legacy.mk\ninclude tools/virtio_blk_flush.mk\ninclude tools/virtio_blk_access.mk\ninclude tools/ext2_readonly.mk\ninclude tools/ext2_virtio.mk\ninclude tools/ext2_exec.mk\ninclude tools/ext2_vfs.mk\ninclude tools/ext2_indirect.mk\ninclude tools/ext2_vfs_syscall.mk\ninclude tools/ext2_vfs_bridge.mk\ninclude tools/elf64_load_metadata.mk\ninclude tools/ext2_vfs_disk_exec.mk\ninclude tools/disk_boot_memory.mk\ninclude tools/disk_init_runtime.mk\ninclude tools/hia_production_boot_v1.mk\ninclude tools/hia_production_boot_v2.mk\ninclude tools/disk_init_getcwd_owned_current_runtime.mk\ninclude tools/disk_init_getcwd_owned_current_readonly.mk\ninclude tools/disk_init_getcwd_owned_current_fstat.mk\ninclude tools/disk_init_getcwd_owned_current_pio.mk\ninclude tools/disk_init_getcwd_owned_current_stat.mk\ninclude tools/vfs_path_stat_root.mk\ninclude tools/vfs_frame_path_stat_root.mk\ninclude tools/disk_init_path_stat_root_successor.mk\ninclude tools/disk_init_path_stat_root_current.mk\ninclude tools/disk_init_path_stat_root_current_boot_stack.mk\ninclude tools/disk_init_path_stat_root_current_owned_open.mk\ninclude tools/disk_init_path_stat_root_current_pio.mk\ninclude tools/disk_init_path_stat_root_current_stack_controls.mk\ninclude tools/uname64.mk\ninclude tools/uname64_initial_v1.mk\ninclude tools/disk_init_uname_frame_v1.mk\ninclude tools/disk_init_uname_owned_runtime_v1.mk\ninclude tools/uname64_guest_v1.mk\ninclude tools/brk_components.mk\ninclude tools/vm_views.mk\ninclude tools/crypto.mk\n\n.PHONY: test-page-zero test-cr3-root-hw test-x86-cr3-root test-x86-tlb-plan test-pt-downgrade-single-byte test-x86-pt-user-revoke test-pt-report-isolation test-x86-pt-nx-protect test-x86-pt-write-protect test-x86-pt-revoke test-x86-access-gate test-x86-walk4-physical test-x86-walk4-auto test-x86-walk4-huge test-x86-walk4-indexed test-x86-cr3-gate test-cr3-hw test-x86-upper-user all check-compiler test test-x86-pde-2m test-x86-pdpt-1g test-native test-boot test-guard-pages test-memory-map test-arenas test-owner-binding test-reservations test-x86-pte test-x86-pt-commit test-x86-pt-revoke test-x86-pf-gate test-x86-idt test-x86-user-gdt test-x86-tss-gdt test-x86-tss-state test-closure test-linux-inventory record-build full-acceptance clean\n\n.PHONY: foundation\nall: production-kernel-v2\n"
+    },
+    {
+      "id": "default-command",
+      "path": "tools/hia_production_boot_v2.mk",
+      "git_blob": "5e440e6df9dfbc1469279c9ae09e5265eaeb5a54",
+      "first_line": 13,
+      "last_line": 21,
+      "meaning": "Actual default production make target invokes ensure_hia_production_boot_v 2.",
+      "bytes": 598,
+      "sha256": "5ff5ce13b652502c4778b1a54c8efe5dde2148b5bf1520b7ce04079592147dc8",
+      "source_text": ".PHONY: production-kernel-v2 verify-production-kernel-v2 test-production-kernel-v2-driver\n.PHONY: production-kernel-v2-bindings execute-production-kernel-v2 replay-production-kernel-v2 test-production-kernel-v2\n\nproduction-kernel-v2:\n\t$(HIA_PRODUCTION_V2_PYTHON) -I -S -B tools/ensure_hia_production_boot_v2.py \\\n\t  --output \"$(HIA_PRODUCTION_V2_OUTPUT)\" \\\n\t  $(if $(strip $(HIA_PRODUCTION_V2_TOOLCHAIN_REPORT)),--toolchain-report \"$(HIA_PRODUCTION_V2_TOOLCHAIN_REPORT)\",) \\\n\t  $(if $(strip $(HIA_PRODUCTION_V2_ADOPT_BUILD_REPORT)),--adopt-build-report \"$(HIA_PRODUCTION_V2_ADOPT_BUILD_REPORT)\",)\n\n"
+    },
+    {
+      "id": "selected-runtime104",
+      "path": "tools/ensure_hia_production_boot_v2.py",
+      "git_blob": "f96510118b95404c33d1409ba3162ef8afbd61de",
+      "first_line": 71,
+      "last_line": 89,
+      "meaning": "Selection requires the original verified runtime 104 composition and 104 sealed native objects; it retains runtime_qualified/default_runtime_installed false.",
+      "bytes": 1159,
+      "sha256": "80ae2ca8c717233126ff62f1b3ff8246b725a462d292c47e8f8b1a66f63d42f9",
+      "source_text": "def selected_image(path):\n    \"\"\"Cross-bind selection metadata after the original recursive verifier ran.\"\"\"\n    before = identity(path)\n    built = read(path)\n    assert built[\"schema\"] == BUILD_SCHEMA and built[\"status\"] == \"BUILT\"\n    assert Path(built[\"output\"]) / \"report.json\" == Path(path)\n    assert built[\"native_linked_object_count\"] == 104\n    assert built[\"inventory_extension\"][\"current_native_objects\"] == 104\n    assert built[\"executable\"][\"sealed_inputs\"][\"objects\"] == 104\n    assert built[\"runtime_qualified\"] is False and built[\"default_runtime_installed\"] is False\n    assert built[\"guest_executions\"] == built[\"hia_compiler_invocations\"] == built[\"new_native_calls\"] == 0\n    assert built[\"full_linux_acceptance\"] == \"HOLD\"\n    kernel = {key: built[\"executable\"][key] for key in (\"linked\", \"image\")}\n    for row in kernel.values():\n        checked(row)\n    assert identity(path) == before\n    return dict(composition_report=before, kernel=kernel, native_objects=104,\n                baseline103_report=built[\"baseline_report\"], component_report=built[\"component_report\"],\n                component_replay=built[\"component_saved_replay\"])\n"
+    },
+    {
+      "id": "boot-source-selection",
+      "path": "tools/author_disk_init_memory_commit_boot_v1.py",
+      "git_blob": "852b848fc396a67b4dc63f3bbe6a834a3203e0d4",
+      "first_line": 16,
+      "last_line": 21,
+      "meaning": "The memory-commit author fixes the actual runtime 104 boot source pathname.",
+      "bytes": 359,
+      "sha256": "3910c625537c96ecacc4617726f669afda8678f4be7923708eba6ed7203d6420",
+      "source_text": "import author_disk_init_memory_commit_v1 as config\n\nORIGINAL = ROOT / \"arch/x86_64/disk_init_paging_config_boot_v1.S\"\nTARGET = ROOT / \"arch/x86_64/disk_init_memory_commit_boot_v1.S\"\nORIGINAL_SHA256 = \"9bf02b9926a4ba818371204ec6955b3bd8fc1f4032f56abdf10b78aec2ab383b\"\nPREVIOUS_AUTHOR_SHA256 = \"28957660a4fd8d6c2d1ae45626eacce6ff1082821ae5fe38c4965c4e605ee363\"\n"
+    },
+    {
+      "id": "runtime-proof-import-aliases",
+      "path": "tools/build_disk_init_runtime.py",
+      "git_blob": "60ff73f3ea22f460d091731444e77a304bc76c57",
+      "first_line": 9,
+      "last_line": 19,
+      "meaning": "The identifier callback_finish_stack is explicitly an alias for check_disk_init_callback_dispatch_stack, not a call to the older similarly named finish module.",
+      "bytes": 628,
+      "sha256": "4b45cc715fa1ff4de117d252271eac53b308e542abaa12fa183e5b261daec10b",
+      "source_text": "ROOT=Path(__file__).resolve().parents[1]\nsys.path.insert(0,str(ROOT/'tests'))\nimport disk_init_callback_dispatch_runtime_build_support as native\nimport author_disk_init_callback_dispatch_boot as boot_author\nimport check_disk_init_boot_stack as boot_stack\nimport check_disk_init_fault_stack as fault_stack\nimport check_disk_init_syscall_exit_stack as syscall_exit_stack\nimport check_disk_init_callback_dispatch_stack as callback_finish_stack\nimport disk_init_resource_layout as resource_layout\nfrom test_x86_virtio_blk_legacy import artifact_manifest,command,executable\nBOOT=ROOT/'arch/x86_64/disk_init_callback_dispatch_boot.S'\n"
+    },
+    {
+      "id": "runtime104-mandatory-proofs",
+      "path": "tools/build_disk_init_memory_commit_runtime_v1.py",
+      "git_blob": "69a340933ea9382066d200d854977458ab3954be",
+      "first_line": 560,
+      "last_line": 617,
+      "meaning": "Actual 104 composition calls physical binding and separate original boot, fault, syscall-exit and normal callback-return proofs.",
+      "bytes": 3825,
+      "sha256": "0bc1a0785110db84dd706bf3ed9496fd404ff0d0946505e37e8d334d3530fdf3",
+      "source_text": "def proofs(executable):\n    linked, image = (executable[key][\"path\"] for key in (\"linked\", \"image\"))\n    physical = original.physical_binding(linked)\n    symbols = physical[\"symbols\"]\n    memory = configuration.binding(linked, image, symbols)\n    assert memory[\"physical_binding\"] == physical\n    paging = memory[\"paging_configuration_binding\"]\n    config = memory[\"configuration_binding\"]\n    assert paging[\"schema\"] == configuration.PAGING_SCHEMA\n    assert config == paging[\"configuration_binding\"]\n    calls = memory[\"retained_native_call_binding\"]\n    assert calls == configuration.retained_call_binding(linked, image, symbols)\n    assert len(calls) == 25 and set(calls) == set(CALLS)\n    assert original.CALLS[\"memory\"] == PROVIDER and CALLS == configuration.CALLS\n    for name, target in CALLS.items():\n        assert calls[name][\"target_symbol\"] == target and calls[name][\"target\"] == symbols[target]\n    assert memory[\"assembly_calls_bound\"] == paging[\"assembly_calls_bound\"] == 27\n    assert memory[\"whole_text_pt_load_bytes_checked\"] is True\n    assert memory[\"phase2_publication_owned_by_hia\"] is True\n    assert memory[\"assembly_phase2_store_bytes\"] == 0\n    adapted = memory[\"retained_bindings\"]\n    assert adapted == paging[\"retained_bindings\"]\n    assert set(adapted) == {\"memory_start\", \"paging_start\", \"pmm\", \"user_memory_claim\",\n                            \"paging\", \"pages_start_alias\"}\n    retained = {}\n    for name in RETAINED_BINDINGS:\n        retained[name] = (adapted[name] if name in adapted else\n                          getattr(original, name + \"_binding\")(linked, image, symbols))\n    retained[\"memory_commit\"] = memory[\"memory_commit_binding\"]\n    retained[\"loader_alias_retire\"] = config[\"loader_alias_retire_binding\"]\n    retained[\"pages_start_alias\"] = adapted[\"pages_start_alias\"]\n    assert retained[\"pages_start_alias\"][\"loader_alias_retirement\"] == retained[\"loader_alias_retire\"]\n    assert config[\"original_anon_start_binding\"] == retained[\"anon_start\"]\n    assert retained[\"memory_start\"][\"memory_commit_binding\"] == retained[\"memory_commit\"]\n    assert retained[\"memory_start\"][\"phase_bytes_hex\"] == \"\"\n    derivation = configuration.source_derivation()\n    assert derivation == memory[\"source_derivation\"] == paging[\"source_derivation\"]\n    assert derivation[\"complete_function_inverses\"] is True\n    boot = original.boot_stack.prove(executable, symbols)\n    assert boot[\"native_regions\"] == 104 and boot[\"candidate_only\"] is False\n    assert boot[\"configured_stack_bytes\"] == 65536 and boot[\"required_stack_bytes\"] <= 65536\n    for export in (anon_build.EXPORT, retained_build.EXPORT, EXPORT, PROVIDER):\n        entries = [row for row in boot[\"functions\"] if row[\"name\"] == export]\n        assert len(entries) == 1, \"both configurations and the memory call chain must be reachable\"\n    fault = original.fault_stack.prove(executable, physical,\n        expected_capture_kind=\"hia-fault-publish-v1\")\n    syscall = original.syscall_exit_stack.prove(executable, physical,\n        expected_exit_kind=\"hia-exit-publish-v1\",\n        expected_callback_kind=\"hia-callback-observe-v1\", callback_kind=\"native-dispatch\")\n    callback = original.callback_finish_stack.prove(executable, physical)\n    assert all(row[\"native_regions\"] == 104 for row in (fault, syscall, callback))\n    return dict(physical_binding=physical, retained_native_call_binding=calls,\n        retained_transport_bindings=retained, configuration_binding=config,\n        paging_configuration_binding=paging, memory_commit_binding=memory,\n        retained_transport_source_derivation=derivation,\n        memory_commit_native_text_source_derivation=memory_commit_text_source_derivation(),\n        boot_stack_proof=boot, fault_stack_proof=fault,\n        syscall_exit_stack_proof=syscall, callback_finish_stack_proof=callback)\n"
+    },
+    {
+      "id": "linker-physical-reservations",
+      "path": "arch/x86_64/disk_init_boot.ld",
+      "git_blob": "8a90a4e4c3e85fb276b1ceeadb2f83df8425ab60",
+      "first_line": 1,
+      "last_line": 26,
+      "meaning": "RW PT_LOAD contains BSS, with exact independent boot/fault/syscall/IRQ extent assertions.",
+      "bytes": 1116,
+      "sha256": "3e985812a4df4983706843a5b4f21566025ba3ca3b77e3aa392eb26bb2aeccaf",
+      "source_text": "/* SPDX-License-Identifier: GPL-2.0-only */\nOUTPUT_FORMAT(elf64-x86-64)\nOUTPUT_ARCH(i386:x86-64)\nENTRY(_start)\nPHDRS { text PT_LOAD FLAGS(5); data PT_LOAD FLAGS(6); }\nSECTIONS {\n    . = 0x100000;\n    __kernel_start = .;\n    .multiboot ALIGN(4) : { KEEP(*(.multiboot)) } :text\n    .text ALIGN(16) : { *(.text.boot) *(.text .text.*) } :text\n    .rodata ALIGN(16) : { *(.rodata .rodata.*) } :text\n    . = MAX(ALIGN(4096), 0x400000);\n    __writable_start = .;\n    .data ALIGN(4096) : { *(.data .data.*) } :data\n    .bss ALIGN(4096) (NOLOAD) : {\n        *(.bss .bss.*) *(COMMON)\n        . = ALIGN(4096);\n        __kernel_end = .;\n    } :data\n    ASSERT(__writable_start >= 0x400000, \"active writable roots must exercise the expanded arena\")\n    ASSERT(__kernel_end <= 0x5df000, \"runtime image overlaps DMA reservation\")\n    ASSERT(boot_top - boot_stack == 65536, \"boot stack extent changed\")\n    ASSERT(fault_top - fault_stack == 16384, \"fault stack extent changed\")\n    ASSERT(syscall_top - syscall_stack == 262144, \"syscall stack extent changed\")\n    ASSERT(irq_top - irq_stack == 262144, \"IRQ stack extent changed\")\n}\n"
+    },
+    {
+      "id": "linker-retained-in104",
+      "path": "tools/build_disk_init_memory_commit_runtime_v1.py",
+      "git_blob": "69a340933ea9382066d200d854977458ab3954be",
+      "first_line": 320,
+      "last_line": 338,
+      "meaning": "104 linker generation only appends nonloaded ABI sections and verifies an exact inverse to the unchanged original linker.",
+      "bytes": 1115,
+      "sha256": "9be94375889f3da4da9a2739d132992d703a202ead49daecd6c693ea8258f235",
+      "source_text": "def linker_source(anonymous_descriptor, paging_descriptor, commit_descriptor):\n    descriptors = list(map(str, (anonymous_descriptor, paging_descriptor, commit_descriptor)))\n    assert len(set(descriptors)) == 3\n    for descriptor in descriptors:\n        assert re.fullmatch(r\"/proc/self/fd/[0-9]+\", descriptor)\n    original_bytes = original.LINKER.read_bytes()\n    text = original_bytes.decode(\"ascii\")\n    assert text.endswith(\"}\\n\") and \".hia.abi\" not in text\n    assert all(section not in text for section in (anon_build.SECTION, retained_build.SECTION, SECTION))\n    addition = (\n        \"    /* Preserve both configuration ABIs and the memory owner ABI. */\\n\"\n        '    .hia.anon_config 0 : { \"' + descriptors[0] + '\"(.hia.abi) } :NONE\\n'\n        '    .hia.paging_config 0 : { \"' + descriptors[1] + '\"(.hia.abi) } :NONE\\n'\n        '    .hia.memory_commit 0 : { \"' + descriptors[2] + '\"(.hia.abi) } :NONE\\n'\n        \"    .hia.abi 0 : { *(.hia.abi) } :NONE\\n\"\n    )\n    result = (text[:-2] + addition + \"}\\n\").encode(\"ascii\")\n    assert result.decode(\"ascii\").replace(addition, \"\") == text\n    return result\n"
+    },
+    {
+      "id": "runtime104-stack-storage",
+      "path": "arch/x86_64/disk_init_memory_commit_boot_v1.S",
+      "git_blob": "7ca56c9a298fac163bfc297a6bc24929872d02ae",
+      "first_line": 717,
+      "last_line": 755,
+      "meaning": "Actual BSS reservations: boot 65536, fault 16384, syscall 262144, irq 262144, then the separate user_context/GS descriptor.",
+      "bytes": 1120,
+      "sha256": "1a5542c9f4edfca8145dc7cc015a1a2b3ce6aba21ca199773471cfcfdaa47423",
+      "source_text": ".section .bss,\"aw\",@nobits\n.balign 4096\npml4: .skip 4096\npdpt: .skip 4096\nkernel_pd: .skip 4096\ncopy_pt: .skip 4096\nuser_pd: .skip 4096\nuser_pt: .skip 4096\nidt: .skip 4096\ntss: .skip 104\ndescriptor_state: .skip 16\ndescriptor_tables_observation_end:\n.if descriptor_state-idt != 4200\n.error \"descriptor observations must follow the original IDT/TSS root\"\n.endif\n.if descriptor_tables_observation_end-idt != 4216\n.error \"descriptor table and observation authority must remain 4216 bytes\"\n.endif\n.balign 4096\nuser_first: .skip 4096\nuser_second: .skip 4096\nboot_work: .skip 16384\n.balign 16\n.global boot_stack,boot_top,fault_stack,fault_top,syscall_stack,syscall_top,irq_stack,irq_top\n/* Exact linked-image proof is mandatory in build_disk_init_runtime.py.\n * The synchronous boot bound includes manual frames and return addresses;\n * fault, IRQ and syscall stacks retain their separate entry contracts. */\nboot_stack: .skip 65536\nboot_top:\nfault_stack: .skip 16384\nfault_top:\nsyscall_stack: .skip 262144\nsyscall_top:\nirq_stack: .skip 262144\nirq_top:\n.balign 16\nuser_context:\ngs_descriptor: .skip 32\ninitial_frame: .skip 160\n"
+    },
+    {
+      "id": "constructor-request",
+      "path": "arch/x86_64/disk_init_memory_commit_boot_v1.S",
+      "git_blob": "7ca56c9a298fac163bfc297a6bc24929872d02ae",
+      "first_line": 566,
+      "last_line": 571,
+      "meaning": "Read-only context request carries syscall_callback, syscall_stack and syscall_top.",
+      "bytes": 269,
+      "sha256": "0727fef644a0fbfaf61a09e34e30afbd8d139dc0920d1183d416a02eed9e1fa9",
+      "source_text": ".endr\n.noaltmacro\n.balign 8\nuser_context_request: .quad 2,__kernel_start,__kernel_end,syscall_callback,syscall_stack,syscall_top,user_context,0,native_disk_init_timer_irq,irq_state\nimport_request:\n    .quad import_first_end-import_first,import_second_end-import_second\n"
+    },
+    {
+      "id": "runtime-entry-setup",
+      "path": "arch/x86_64/disk_init_memory_commit_boot_v1.S",
+      "git_blob": "7ca56c9a298fac163bfc297a6bc24929872d02ae",
+      "first_line": 330,
+      "last_line": 354,
+      "meaning": "Actual assembly supplies the context request and then passes syscall_top/GS descriptor/callback/capture to native_disk_init_syscall_start.",
+      "bytes": 817,
+      "sha256": "f007ce5122cb757b4f38dedab797329525d1f26332b25c1e939a8e38ae1d2d31",
+      "source_text": "    /* HIA owns invocation count and status publication around the original\n     * context constructor. Its late aggregate starts after all active stacks. */\nuser_context_arguments_site:\n    leaq user_context_request(%rip),%rdi\n    movl $80,%esi\n    leaq user_context(%rip),%rdx\n    movl $1280,%ecx\nuser_context_call_site:\n    call native_disk_init_context_start\nuser_context_call_return:\n    testq %rax,%rax\n    jne fatal_status\nuser_context_guard_return:\nsyscall_start_arguments_site:\n    leaq gs_descriptor(%rip),%rdi\n    leaq syscall_callback(%rip),%rsi\n    leaq syscall_top(%rip),%rdx\n    leaq gdt(%rip),%rcx\n    leaq native_syscall_capture(%rip),%r8\nsyscall_start_call_site:\n    call native_disk_init_syscall_start\nsyscall_start_call_return:\n    testq %rax,%rax\n    jne fatal_status\nsyscall_start_guard_return:\n"
+    },
+    {
+      "id": "context-start-call",
+      "path": "src/disk_init_context_start.hepta",
+      "git_blob": "8f7cba8d3a6d1f0301041acc056d7a5f0c64f0d7",
+      "first_line": 21,
+      "last_line": 34,
+      "meaning": "Wrapper passes the first 192 bytes of its late region to the user-context constructor.",
+      "bytes": 728,
+      "sha256": "60cf7528da8f38dd64d3bd99c9635b64d6e10e05c395b2764beed284df4013e9",
+      "source_text": "block initialize(init_request:readbuf,init_late:mutbuf)\n  startup_at:usize = const() {\"value\":464}\n  startup_bytes:usize = const() {\"value\":88}\n  context_at:usize = const() {\"value\":0}\n  context_bytes:usize = const() {\"value\":192}\n  startup:readbuf = borrow.read_range(init_late,startup_at,startup_bytes)\n  context:mutbuf = borrow.mut_range(init_late,context_at,context_bytes)\n  status:u32 = call(init_request,startup,context) {\"function\":\"native_disk_init_user_context\"}\n  _ = loan.end(context)\n  _ = loan.end(startup)\n  full_status:u64 = int.cast(status) {\"mode\":\"wrap\"}\n  status_at:usize = const() {\"value\":1272}\n  stored:u32 = call(init_late,status_at,full_status) {\"function\":\"context_start_write_word\"}\n  ret(full_status)\n"
+    },
+    {
+      "id": "context-publish",
+      "path": "src/disk_init_user_context.hepta",
+      "git_blob": "7f0989ec96c25358a83a5104fb25cdef1fbd599f",
+      "first_line": 38,
+      "last_line": 77,
+      "meaning": "Constructor publishes callback at GS descriptor+0 and kernel top at+8; capture frame begins at+32.",
+      "bytes": 2041,
+      "sha256": "6daf674576338dc5491ddbb2376b05e323bddb375e0082c8a7f27e1a538ca842",
+      "source_text": "block publish(r3:readbuf,s3:readbuf,c3:mutbuf)\n  callback_at:usize = const() {\"value\":24}\n  top_at:usize = const() {\"value\":40}\n  irq_callback_at:usize = const() {\"value\":64}\n  irq_state_at:usize = const() {\"value\":72}\n  entry_at:usize = const() {\"value\":0}\n  rsp_at:usize = const() {\"value\":72}\n  callback:u64 = call(r3,callback_at) {\"function\":\"context_read\"}\n  top:u64 = call(r3,top_at) {\"function\":\"context_read\"}\n  irq_callback:u64 = call(r3,irq_callback_at) {\"function\":\"context_read\"}\n  irq_state:u64 = call(r3,irq_state_at) {\"function\":\"context_read\"}\n  entry:u64 = call(s3,entry_at) {\"function\":\"context_read\"}\n  rsp:u64 = call(s3,rsp_at) {\"function\":\"context_read\"}\n  first:usize = const() {\"value\":0}\n  bytes:usize = const() {\"value\":192}\n  zero:u8 = const() {\"value\":0}\n  _ = buffer.fill_range(c3,first,bytes,zero)\n  callback_out:usize = const() {\"value\":0}\n  callback_stored:u32 = call(c3,callback_out,callback) {\"function\":\"context_write\"}\n  top_out:usize = const() {\"value\":8}\n  top_stored:u32 = call(c3,top_out,top) {\"function\":\"context_write\"}\n  irq_callback_out:usize = const() {\"value\":16}\n  irq_callback_stored:u32 = call(c3,irq_callback_out,irq_callback) {\"function\":\"context_write\"}\n  irq_state_out:usize = const() {\"value\":24}\n  irq_state_stored:u32 = call(c3,irq_state_out,irq_state) {\"function\":\"context_write\"}\n  entry_out:usize = const() {\"value\":152}\n  entry_stored:u32 = call(c3,entry_out,entry) {\"function\":\"context_write\"}\n  cs_out:usize = const() {\"value\":160}\n  cs:u64 = const() {\"value\":67}\n  cs_stored:u32 = call(c3,cs_out,cs) {\"function\":\"context_write\"}\n  flags_out:usize = const() {\"value\":168}\n  flags:u64 = const() {\"value\":514}\n  flags_stored:u32 = call(c3,flags_out,flags) {\"function\":\"context_write\"}\n  rsp_out:usize = const() {\"value\":176}\n  rsp_stored:u32 = call(c3,rsp_out,rsp) {\"function\":\"context_write\"}\n  ss_out:usize = const() {\"value\":184}\n  ss:u64 = const() {\"value\":59}\n  ss_stored:u32 = call(c3,ss_out,ss) {\"function\":\"context_write\"}\n  success:u32 = const() {\"value\":0}\n  ret(success)\n"
+    },
+    {
+      "id": "constructor-stack-geometry",
+      "path": "src/disk_init_user_context.hepta",
+      "git_blob": "7f0989ec96c25358a83a5104fb25cdef1fbd599f",
+      "first_line": 152,
+      "last_line": 227,
+      "meaning": "Constructor admits only the exact 262144 aligned stack interval and disjoint descriptor/context.",
+      "bytes": 4082,
+      "sha256": "1e37b05479216a51479c4593b2eead742d5656137368adb920764d2f1e8769ac",
+      "source_text": "fn context_request_valid(request:readbuf) -> (bool) effects(read,trap) entry(start)\nblock start(request:readbuf)\n  version_at:usize = const() {\"value\":0}\n  version:u64 = call(request,version_at) {\"function\":\"context_read\"}\n  start_at:usize = const() {\"value\":8}\n  start:u64 = call(request,start_at) {\"function\":\"context_read\"}\n  end_at:usize = const() {\"value\":16}\n  end:u64 = call(request,end_at) {\"function\":\"context_read\"}\n  callback_at:usize = const() {\"value\":24}\n  callback:u64 = call(request,callback_at) {\"function\":\"context_read\"}\n  stack_base_at:usize = const() {\"value\":32}\n  stack_base:u64 = call(request,stack_base_at) {\"function\":\"context_read\"}\n  stack_top_at:usize = const() {\"value\":40}\n  stack_top:u64 = call(request,stack_top_at) {\"function\":\"context_read\"}\n  context_base_at:usize = const() {\"value\":48}\n  context_base:u64 = call(request,context_base_at) {\"function\":\"context_read\"}\n  reserved_at:usize = const() {\"value\":56}\n  reserved:u64 = call(request,reserved_at) {\"function\":\"context_read\"}\n  irq_callback_at:usize = const() {\"value\":64}\n  irq_callback:u64 = call(request,irq_callback_at) {\"function\":\"context_read\"}\n  irq_state_at:usize = const() {\"value\":72}\n  irq_state:u64 = call(request,irq_state_at) {\"function\":\"context_read\"}\n  required_version:u64 = const() {\"value\":2}\n  zero:u64 = const() {\"value\":0}\n  required_start:u64 = const() {\"value\":1048576}\n  maximum_end:u64 = const() {\"value\":6156288}\n  page_mask:u64 = const() {\"value\":4095}\n  align_mask:u64 = const() {\"value\":15}\n  stack_size:u64 = const() {\"value\":262144}\n  context_size:u64 = const() {\"value\":192}\n  irq_state_size:u64 = const() {\"value\":256}\n  end_low:u64 = bit.and(end,page_mask)\n  version_ok:bool = compare.eq(version,required_version)\n  reserved_ok:bool = compare.eq(reserved,zero)\n  start_ok:bool = compare.eq(start,required_start)\n  end_after:bool = compare.gt(end,start)\n  end_bounded:bool = compare.le(end,maximum_end)\n  end_aligned:bool = compare.eq(end_low,zero)\n  header0:bool = bool.and(version_ok,reserved_ok)\n  header1:bool = bool.and(header0,start_ok)\n  header2:bool = bool.and(header1,end_after)\n  header3:bool = bool.and(header2,end_bounded)\n  header_ok:bool = bool.and(header3,end_aligned)\n  callback_lower:bool = compare.ge(callback,start)\n  callback_upper:bool = compare.lt(callback,end)\n  callback_ok:bool = bool.and(callback_lower,callback_upper)\n  stack_lower:bool = compare.ge(stack_base,start)\n  stack_upper:bool = compare.le(stack_top,end)\n  stack_order:bool = compare.gt(stack_top,stack_base)\n  stack_extent:u64 = int.sub.wrap(stack_top,stack_base)\n  stack_extent_ok:bool = compare.eq(stack_extent,stack_size)\n  stack_base_low:u64 = bit.and(stack_base,align_mask)\n  stack_top_low:u64 = bit.and(stack_top,align_mask)\n  stack_base_aligned:bool = compare.eq(stack_base_low,zero)\n  stack_top_aligned:bool = compare.eq(stack_top_low,zero)\n  stack0:bool = bool.and(stack_lower,stack_upper)\n  stack1:bool = bool.and(stack0,stack_order)\n  stack2:bool = bool.and(stack1,stack_extent_ok)\n  stack3:bool = bool.and(stack2,stack_base_aligned)\n  stack_ok:bool = bool.and(stack3,stack_top_aligned)\n  context_lower:bool = compare.ge(context_base,start)\n  context_upper:bool = compare.lt(context_base,end)\n  context_available:u64 = int.sub.wrap(end,context_base)\n  context_fits:bool = compare.ge(context_available,context_size)\n  context_low:u64 = bit.and(context_base,align_mask)\n  context_aligned:bool = compare.eq(context_low,zero)\n  context_end:u64 = int.add.wrap(context_base,context_size)\n  context0:bool = bool.and(context_lower,context_upper)\n  context1:bool = bool.and(context0,context_fits)\n  context_ok:bool = bool.and(context1,context_aligned)\n  context_before_stack:bool = compare.le(context_end,stack_base)\n  stack_before_context:bool = compare.le(stack_top,context_base)\n  roots_disjoint:bool = bool.or(context_before_stack,stack_before_context)\n  callback_before_stack:bool = compare.lt(callback,stack_base)\n  callback_after_stack:bool = compare.ge(callback,stack_top)\n  callback_outside_stack:bool = bool.or(callback_before_stack,callback_after_stack)\n"
+    },
+    {
+      "id": "syscall-configure-target",
+      "path": "src/disk_init_syscall_start.hepta",
+      "git_blob": "83734a46373aa78711c88e16a716f3093f19b572",
+      "first_line": 3,
+      "last_line": 19,
+      "meaning": "Coordinator configures GS then LSTAR with the fixed high alias of the supplied capture address.",
+      "bytes": 852,
+      "sha256": "eb0cbeb90c92573d33073126fe449b67f4332cea069be0306e5341be96cf15d8",
+      "source_text": "fn f0(descriptor:u64,callback:u64,stack:u64,gdt:u64,capture:u64) -> (u64) effects(privilege,read,trap) entry(start)\nblock start(descriptor:u64,callback:u64,stack:u64,gdt:u64,capture:u64)\n  gs_status:u64 = call(descriptor,callback,stack) {\"function\":\"ss_gs\"}\n  zero:u64 = const() {\"value\":0}\n  gs_ok:bool = compare.eq(gs_status,zero)\n  branch gs_ok setup(gdt,capture) refused(gs_status)\nblock setup(setup_gdt:u64,setup_capture:u64)\n  alias:u64 = const() {\"value\":18446603336221196288}\n  target:u64 = int.add.wrap(setup_capture,alias)\n  old_star:u64 = const() {\"value\":0}\n  old_fmask:u64 = const() {\"value\":0}\n  old_lstar:u64 = const() {\"value\":0}\n  old_efer:u64 = const() {\"value\":3328}\n  setup_status:u64 = call(setup_gdt,target,old_star,old_fmask,old_lstar,old_efer) {\"function\":\"ss_setup\"}\n  ret(setup_status)\nblock refused(status:u64)\n  ret(status)\n"
+    },
+    {
+      "id": "gs-exact-word-binding",
+      "path": "src/disk_init_syscall_start.hepta",
+      "git_blob": "83734a46373aa78711c88e16a716f3093f19b572",
+      "first_line": 54,
+      "last_line": 86,
+      "meaning": "Before installing KERNEL_GS_BASE, it verifies descriptor callback and stack-top words against exact arguments.",
+      "bytes": 1395,
+      "sha256": "acb01c426e2626d5ea99e7f4e21db54cf142798429aada9cce95d163be7c70a1",
+      "source_text": "block separate(sd:u64,sc:u64,ss:u64)\n  stack_bytes:u64 = const() {\"value\":262144}\n  stack_low:u64 = int.sub.wrap(ss,stack_bytes)\n  extent:u64 = const() {\"value\":16}\n  descriptor_end:u64 = int.add.wrap(sd,extent)\n  below:bool = compare.le(descriptor_end,stack_low)\n  above:bool = compare.ge(sd,ss)\n  outside:bool = bool.or(below,above)\n  branch outside descriptor_words(sd,sc,ss) bad_argument()\nblock descriptor_words(wd:u64,wc:u64,ws:u64)\n  offset:u64 = const() {\"value\":8}\n  top_address:u64 = int.add.wrap(wd,offset)\n  target:u64 = call(wd) {\"function\":\"ss_word\"}\n  top:u64 = call(top_address) {\"function\":\"ss_word\"}\n  callback_equal:bool = compare.eq(target,wc)\n  stack_equal:bool = compare.eq(top,ws)\n  valid_words:bool = bool.and(callback_equal,stack_equal)\n  branch valid_words current(wd) bad_argument()\nblock current(cd:u64)\n  user_index:u32 = const() {\"value\":3221225729}\n  kernel_index:u32 = const() {\"value\":3221225730}\n  user:u64 = x86.msr.read(user_index)\n  kernel:u64 = x86.msr.read(kernel_index)\n  nothing:u64 = const() {\"value\":0}\n  user_empty:bool = compare.eq(user,nothing)\n  kernel_empty:bool = compare.eq(kernel,nothing)\n  initial:bool = bool.and(user_empty,kernel_empty)\n  branch initial install(cd) stale_snapshot()\nblock install(accepted:u64)\n  index:u32 = const() {\"value\":3221225730}\n  _ = x86.msr.write(index,accepted)\n  success:u64 = const() {\"value\":0}\n  ret(success)\n"
+    },
+    {
+      "id": "lstar-install",
+      "path": "src/disk_init_syscall_start.hepta",
+      "git_blob": "83734a46373aa78711c88e16a716f3093f19b572",
+      "first_line": 140,
+      "last_line": 176,
+      "meaning": "After descriptor/MSR snapshot checks, setup writes LSTAR to the admitted capture target.",
+      "bytes": 1638,
+      "sha256": "38356f8ad96289877789f78e7f37b3dd0cdb86feff01909b0ce8b20ca568543a",
+      "source_text": "  star_index:u32 = const() {\"value\":3221225601}\n  fmask_index:u32 = const() {\"value\":3221225604}\n  lstar_index:u32 = const() {\"value\":3221225602}\n  efer_index:u32 = const() {\"value\":3221225600}\n  star:u64 = x86.msr.read(star_index)\n  fmask:u64 = x86.msr.read(fmask_index)\n  lstar:u64 = x86.msr.read(lstar_index)\n  efer:u64 = x86.msr.read(efer_index)\n  star_match:bool = compare.eq(star,cs)\n  fmask_match:bool = compare.eq(fmask,cf)\n  lstar_match:bool = compare.eq(lstar,cl)\n  efer_match:bool = compare.eq(efer,ce)\n  pair_a:bool = bool.and(star_match,fmask_match)\n  pair_b:bool = bool.and(lstar_match,efer_match)\n  current:bool = bool.and(pair_a,pair_b)\n  branch current check_mode(ct,efer) stale_snapshot()\nblock check_mode(mt:u64,me:u64)\n  required_mask:u64 = const() {\"value\":3329}\n  required_mode:u64 = const() {\"value\":3328}\n  actual_mode:u64 = bit.and(me,required_mask)\n  mode_ok:bool = compare.eq(actual_mode,required_mode)\n  branch mode_ok activate(mt,me) invalid_argument()\nblock activate(accepted_target:u64,accepted_efer:u64)\n  write_star:u32 = const() {\"value\":3221225601}\n  write_fmask:u32 = const() {\"value\":3221225604}\n  write_lstar:u32 = const() {\"value\":3221225602}\n  write_efer:u32 = const() {\"value\":3221225600}\n  selectors:u64 = const() {\"value\":13510833241849856}\n  clear_flags:u64 = const() {\"value\":292608}\n  sce:u64 = const() {\"value\":1}\n  active_efer:u64 = bit.or(accepted_efer,sce)\n  _ = x86.msr.write(write_star,selectors)\n  _ = x86.msr.write(write_fmask,clear_flags)\n  _ = x86.msr.write(write_lstar,accepted_target)\n  _ = x86.msr.write(write_efer,active_efer)\n  success:u64 = const() {\"value\":0}\n  ret(success)\n"
+    },
+    {
+      "id": "terminal-source",
+      "path": "src/x86_native_syscall_dispatch.hepta",
+      "git_blob": "a62a67bf9072f37bc14091be8f47615e89a0d97c",
+      "first_line": 1,
+      "last_line": 7,
+      "meaning": "Source selects the existing syscall dispatch terminal; emitted native bytes must still be bound by the released capture checker.",
+      "bytes": 192,
+      "sha256": "1d86f69c360e01992e40c207aa85255c8190736fb65f030b6109fd5b2b962ac6",
+      "source_text": "hia-asm.v1 hepta.hia.program.syscall.v1 selfhost_elf\nexports(f0)\nfn f0() -> () effects(privilege,atomic,read,write,trap) entry(b0)\nblock b0()\n  _ = x86.syscall.dispatch_user()\n  trap user\nend\n"
+    },
+    {
+      "id": "actual-terminal-emitter",
+      "path": "tools/hia_syscall_capture_overlay.py",
+      "git_blob": "01ca84cb1d785294e7f78d435027123f602ff846",
+      "first_line": 179,
+      "last_line": 239,
+      "meaning": "Emitter spells SWAPGS, XCHG RSP with GS:8, five synthetic words plus fifteen GPRs, restores descriptor top, and calls its bound callback.",
+      "bytes": 2454,
+      "sha256": "631e9616cf5c5483f9261efff6c8d165c664e6dea5c01bc8e8b58275f8a417d7",
+      "source_text": "def syscall_capture_export(o:mutbuf, w:mutbuf, record:u64) -> u64:\n    put(w, record + 32, get(w, 56))\n    # No GPR or memory access precedes SWAPGS. Trusted GS comes from KGS_BASE.\n    syscall_capture_swapgs(o, w)\n    # XCHG memory is implicitly locked: this terminal declares atomic.\n    syscall_capture_gs_absolute(o, w, 0x87, 4, 8)\n    # SYSCALL supplies no hardware stack frame. Synthesize it before GPRs.\n    emit(o, w, 0x6a)\n    emit(o, w, 0x3b)\n    syscall_capture_gs_absolute(o, w, 0xff, 6, 8)\n    syscall_capture_stack_reg(o, w, 0x50, 11)\n    emit(o, w, 0x6a)\n    emit(o, w, 0x43)\n    syscall_capture_stack_reg(o, w, 0x50, 1)\n    syscall_capture_stack_reg(o, w, 0x50, 0)\n    syscall_capture_stack_reg(o, w, 0x50, 3)\n    syscall_capture_stack_reg(o, w, 0x50, 1)\n    syscall_capture_stack_reg(o, w, 0x50, 2)\n    syscall_capture_stack_reg(o, w, 0x50, 6)\n    syscall_capture_stack_reg(o, w, 0x50, 7)\n    syscall_capture_stack_reg(o, w, 0x50, 5)\n    reg = 8\n    while reg <= 15:\n        syscall_capture_stack_reg(o, w, 0x50, reg)\n        reg = reg + 1\n    # Saved user R11/DF are already in both their architectural frame slots.\n    emit(o, w, 0xfc)\n    syscall_capture_reg(o, w, 0x89, 4, 0)\n    syscall_capture_frame_check(o, w)\n    syscall_capture_reg(o, w, 0x89, 0, 7)\n    emit(o, w, 0xb9)\n    emit_bytes(o, w, 0xc0000101, 4)\n    emit(o, w, 0x0f)\n    emit(o, w, 0x32)\n    syscall_capture_imm(o, w, 0xc1, 4, 2, 32, 1)\n    syscall_capture_reg(o, w, 0x09, 2, 0)\n    syscall_capture_reg(o, w, 0x85, 0, 0)\n    syscall_capture_guard(o, w, 5)\n    syscall_capture_imm(o, w, 0xf7, 0, 0, 7, 4)\n    syscall_capture_guard(o, w, 4)\n    syscall_capture_reg(o, w, 0x89, 0, 2)\n    syscall_capture_imm(o, w, 0xc1, 5, 2, 47, 1)\n    syscall_capture_reg(o, w, 0x85, 2, 2)\n    syscall_capture_guard(o, w, 4)\n    mem(o, w, 0x8d, 2, 0, 15)\n    syscall_capture_imm(o, w, 0xc1, 5, 2, 47, 1)\n    syscall_capture_reg(o, w, 0x85, 2, 2)\n    syscall_capture_guard(o, w, 4)\n    # Restore the original kernel top before invoking the trusted callback.\n    mem(o, w, 0x8d, 2, 7, 160)\n    mem(o, w, 0x89, 2, 0, 8)\n    mem(o, w, 0x8b, 0, 0, 0)\n    syscall_capture_reg(o, w, 0x85, 0, 0)\n    syscall_capture_guard(o, w, 5)\n    syscall_capture_reg(o, w, 0x89, 0, 2)\n    syscall_capture_imm(o, w, 0xc1, 5, 2, 47, 1)\n    syscall_capture_reg(o, w, 0x85, 2, 2)\n    syscall_capture_guard(o, w, 4)\n    syscall_capture_imm(o, w, 0x83, 4, 4, 0xf0, 1)\n    emit(o, w, 0xff)\n    emit(o, w, 0xd0)\n"
+    },
+    {
+      "id": "callback-prefix-and-bridge",
+      "path": "arch/x86_64/disk_init_memory_commit_boot_v1.S",
+      "git_blob": "7ca56c9a298fac163bfc297a6bc24929872d02ae",
+      "first_line": 382,
+      "last_line": 417,
+      "meaning": "Callback saves six GPRs and 8 alignment bytes; calls observer and then the six-word usercopy bridge without a stack switch.",
+      "bytes": 1043,
+      "sha256": "96e867f842556f99ba7e56e2cbbc48bff4e707ca4cf527d11a1d0a196d561872",
+      "source_text": "/* One synchronous native frame bridge owns snapshot, VFS sequencing and\n * full-width result publication. Assembly supplies views and observations. */\nsyscall_callback:\n    pushq %rbx\n    pushq %rbp\n    pushq %r12\n    pushq %r13\n    pushq %r14\n    pushq %r15\n    subq $8,%rsp\n    cld\n    /* Preserve the incoming frame and current callback RSP before HIA\n     * publishes the captured slot, observations, wrapped count and phase. */\ncallback_observe_arguments_site:\n    movq %rdi,%r8\n    movq %rsp,%r9\n    leaq exec_fetch_context(%rip),%rdi\n    movl $512,%esi\n    leaq captured_frame(%rip),%rdx\n    movl $8,%ecx\ncallback_observe_call_site:\n    call native_disk_init_callback_observe\ncallback_observe_call_return:\n    testq %rax,%rax\n    jne fatal_status\ncallback_observe_guard_return:\nbridge_arguments_site:\n    movq captured_frame(%rip),%rdi\n    movl $160,%esi\n    movl $COPY_BASE,%edx\n    movl $4096,%ecx\n    leaq system_context(%rip),%r8\n    movl $122880,%r9d\nbridge_call_site:\n    call native_disk_init_usercopy_frame\nbridge_call_return:\n"
+    },
+    {
+      "id": "usercopy-to-vm",
+      "path": "src/disk_init_usercopy_frame.hepta",
+      "git_blob": "65163288758ac3dd23f0c9714516d0688e9a75c1",
+      "first_line": 351,
+      "last_line": 365,
+      "meaning": "Ordinary legacy branch borrows context[0:81920] and directly calls native_disk_init_vm_frame.",
+      "bytes": 1035,
+      "sha256": "46d32f74827dcc07b4dc63f05261304f189a7f9504ca58321a82ba717d7cb578",
+      "source_text": "block ioctl_select(ucb_ioctl_select_io_raw:mutbuf,ucb_ioctl_select_io_user:mutbuf,ucb_ioctl_select_io_context:mutbuf)\n  route_v90:usize = const() {\"value\":112}\n  route_v91:u64 = call(ucb_ioctl_select_io_raw,route_v90) {\"function\":\"uc_frame_read_frame\"}\n  route_v92:u64 = const() {\"value\":4294967295}\n  route_v93:u64 = bit.and(route_v91,route_v92)\n  route_v94:u64 = const() {\"value\":16}\n  route_v95:bool = compare.eq(route_v93,route_v94)\n  branch route_v95 ioctl_process(ucb_ioctl_select_io_raw,ucb_ioctl_select_io_user,ucb_ioctl_select_io_context) legacy(ucb_ioctl_select_io_raw,ucb_ioctl_select_io_user,ucb_ioctl_select_io_context)\nblock legacy(ucb_legacy_lraw:mutbuf,ucb_legacy_luser:mutbuf,ucb_legacy_lcontext:mutbuf)\n  route_v96:usize = const() {\"value\":0}\n  route_v97:usize = const() {\"value\":81920}\n  route_v98:mutbuf = borrow.mut_range(ucb_legacy_lcontext,route_v96,route_v97)\n  route_v99:u32 = call(ucb_legacy_lraw,ucb_legacy_luser,route_v98) {\"function\":\"native_disk_init_vm_frame\"}\n  _ = loan.end(route_v98)\n  ret(route_v99)\n"
+    },
+    {
+      "id": "vm-to-vfs-frame",
+      "path": "src/disk_init_vm_frame.hepta",
+      "git_blob": "824a8ca2161d7bf76bf7c36019674cada39736cd",
+      "first_line": 2057,
+      "last_line": 2091,
+      "meaning": "Non mmap/mprotect/munmap branch borrows context[65600:79312] and directly calls native_vfs_frame_bridge.",
+      "bytes": 1741,
+      "sha256": "19ad1a5d1c66e846c1225ef6bafc50ea9f5968117c4fb6464497e45a0777c277",
+      "source_text": "fn native_disk_init_vm_frame(raw:mutbuf,user:mutbuf,context:mutbuf) -> (u32) effects(privilege,read,write,trap) entry(start)\nblock start(raw:mutbuf,user:mutbuf,context:mutbuf)\n  route_v1:usize = buffer.len(raw)\n  route_v2:usize = const() {\"value\":160}\n  route_v3:bool = compare.eq(route_v1,route_v2)\n  route_v4:usize = buffer.len(user)\n  route_v5:usize = const() {\"value\":4096}\n  route_v6:bool = compare.eq(route_v4,route_v5)\n  route_v7:usize = buffer.len(context)\n  route_v8:usize = const() {\"value\":81920}\n  route_v9:bool = compare.eq(route_v7,route_v8)\n  route_v10:bool = bool.and(route_v3,route_v6)\n  route_v11:bool = bool.and(route_v10,route_v9)\n  branch route_v11 number(raw,user,context) invalid()\nblock number(nraw:mutbuf,nuser:mutbuf,ncontext:mutbuf)\n  route_v12:usize = const() {\"value\":112}\n  route_v13:u64 = call(nraw,route_v12) {\"function\":\"vf_read_frame\"}\n  route_v14:u64 = const() {\"value\":4294967295}\n  route_v15:u64 = bit.and(route_v13,route_v14)\n  route_v16:u64 = const() {\"value\":9}\n  route_v17:bool = compare.eq(route_v15,route_v16)\n  route_v18:u64 = const() {\"value\":10}\n  route_v19:bool = compare.eq(route_v15,route_v18)\n  route_v20:u64 = const() {\"value\":11}\n  route_v21:bool = compare.eq(route_v15,route_v20)\n  route_v22:bool = bool.or(route_v17,route_v19)\n  route_v23:bool = bool.or(route_v22,route_v21)\n  branch route_v23 process(nraw,ncontext) ordinary(nraw,nuser,ncontext)\nblock ordinary(oraw:mutbuf,ouser:mutbuf,ocontext:mutbuf)\n  route_v24:usize = const() {\"value\":65600}\n  route_v25:usize = const() {\"value\":13712}\n  route_v26:mutbuf = borrow.mut_range(ocontext,route_v24,route_v25)\n  route_v27:u32 = call(oraw,ouser,route_v26) {\"function\":\"native_vfs_frame_bridge\"}\n  _ = loan.end(route_v26)\n  ret(route_v27)\n"
+    },
+    {
+      "id": "frame-to-resident",
+      "path": "src/x86_vfs_frame_bridge.hepta",
+      "git_blob": "c2827cd8dfcff0b870ec643ce83bca1928932549",
+      "first_line": 530,
+      "last_line": 540,
+      "meaning": "Frame bridge borrows saved 128 and resident 13536 views and directly calls native_vfs_resident_bridge.",
+      "bytes": 679,
+      "sha256": "95078c891114ecbcdc9a25ce706f70d908f616948b2065e1d04ca52eb262043d",
+      "source_text": "block dispatch(dispatch_raw:mutbuf,dispatch_user:mutbuf,dispatch_context:mutbuf)\n  bridge_at:usize = const() {\"value\":0}\n  bridge_size:usize = const() {\"value\":13536}\n  dispatch_saved_at:usize = const() {\"value\":13536}\n  dispatch_saved_size:usize = const() {\"value\":128}\n  saved_view:readbuf = borrow.read_range(dispatch_context,dispatch_saved_at,dispatch_saved_size)\n  bridge_view:mutbuf = borrow.mut_range(dispatch_context,bridge_at,bridge_size)\n  syscall_result:u64 = call(saved_view,dispatch_user,bridge_view) {\"function\":\"native_vfs_resident_bridge\"}\n  _ = loan.end(bridge_view)\n  _ = loan.end(saved_view)\n  jump prepare_result(dispatch_raw,dispatch_context,syscall_result)\n"
+    },
+    {
+      "id": "resident-to-dispatcher",
+      "path": "src/x86_vfs_frame_bridge.hepta",
+      "git_blob": "c2827cd8dfcff0b870ec643ce83bca1928932549",
+      "first_line": 7,
+      "last_line": 79,
+      "meaning": "Resident bridge performs packet/stage-in, calls native_linux_vfs_dispatch with mutable 224/4192/9024 views, then stages out.",
+      "bytes": 3924,
+      "sha256": "65e236b3ca4e290ac28abef451204718fdeb2df85aa4c0a990da6e076257656e",
+      "source_text": "fn native_vfs_resident_bridge(saved:readbuf,user:mutbuf,context:mutbuf) -> (u64) effects(read,write,trap) entry(start)\nblock start(saved:readbuf,user:mutbuf,context:mutbuf)\n  saved_length:usize = buffer.len(saved)\n  user_length:usize = buffer.len(user)\n  context_length:usize = buffer.len(context)\n  saved_size:usize = const() {\"value\":128}\n  user_size:usize = const() {\"value\":4096}\n  context_size:usize = const() {\"value\":13536}\n  saved_exact:bool = compare.eq(saved_length,saved_size)\n  user_exact:bool = compare.eq(user_length,user_size)\n  context_exact:bool = compare.eq(context_length,context_size)\n  input_exact:bool = bool.and(saved_exact,user_exact)\n  shape_ok:bool = bool.and(input_exact,context_exact)\n  branch shape_ok packet(saved,user,context) invalid()\nblock packet(packet_saved:readbuf,packet_user:mutbuf,packet_context:mutbuf)\n  namespace_at:usize = const() {\"value\":0}\n  namespace_size:usize = const() {\"value\":96}\n  packet_at:usize = const() {\"value\":96}\n  packet_size:usize = const() {\"value\":224}\n  namespace:readbuf = borrow.read_range(packet_context,namespace_at,namespace_size)\n  packet_view:mutbuf = borrow.mut_range(packet_context,packet_at,packet_size)\n  packet_result:u32 = call(packet_saved,namespace,packet_view) {\"function\":\"native_vfs_open_packet\"}\n  _ = loan.end(packet_view)\n  _ = loan.end(namespace)\n  packet_zero:u32 = const() {\"value\":0}\n  packet_ok:bool = compare.eq(packet_result,packet_zero)\n  branch packet_ok stage_in(packet_user,packet_context) internal()\nblock stage_in(stage_user:mutbuf,stage_context:mutbuf)\n  stage_user_at:usize = const() {\"value\":0}\n  stage_user_size:usize = const() {\"value\":4096}\n  stage_arena_at:usize = const() {\"value\":320}\n  stage_arena_size:usize = const() {\"value\":4192}\n  stage_source:readbuf = borrow.read_range(stage_user,stage_user_at,stage_user_size)\n  stage_destination:mutbuf = borrow.mut_range(stage_context,stage_arena_at,stage_arena_size)\n  stage_result:u32 = call(stage_source,stage_destination) {\"function\":\"native_vfs_user_stage_in\"}\n  _ = loan.end(stage_destination)\n  _ = loan.end(stage_source)\n  stage_zero:u32 = const() {\"value\":0}\n  stage_ok:bool = compare.eq(stage_result,stage_zero)\n  branch stage_ok dispatch(stage_user,stage_context) internal()\nblock dispatch(dispatch_user:mutbuf,dispatch_context:mutbuf)\n  dispatch_packet_at:usize = const() {\"value\":96}\n  dispatch_packet_size:usize = const() {\"value\":224}\n  dispatch_arena_at:usize = const() {\"value\":320}\n  dispatch_arena_size:usize = const() {\"value\":4192}\n  dispatch_state_at:usize = const() {\"value\":4512}\n  dispatch_state_size:usize = const() {\"value\":9024}\n  dispatch_packet:mutbuf = borrow.mut_range(dispatch_context,dispatch_packet_at,dispatch_packet_size)\n  dispatch_arena:mutbuf = borrow.mut_range(dispatch_context,dispatch_arena_at,dispatch_arena_size)\n  dispatch_state:mutbuf = borrow.mut_range(dispatch_context,dispatch_state_at,dispatch_state_size)\n  dispatch_result:u64 = call(dispatch_packet,dispatch_arena,dispatch_state) {\"function\":\"native_linux_vfs_dispatch\"}\n  _ = loan.end(dispatch_state)\n  _ = loan.end(dispatch_arena)\n  _ = loan.end(dispatch_packet)\n  jump stage_out(dispatch_user,dispatch_context,dispatch_result)\nblock stage_out(out_user:mutbuf,out_context:mutbuf,out_result:u64)\n  out_arena_at:usize = const() {\"value\":320}\n  out_arena_size:usize = const() {\"value\":4192}\n  out_arena:readbuf = borrow.read_range(out_context,out_arena_at,out_arena_size)\n  out_code:u32 = call(out_arena,out_user) {\"function\":\"native_vfs_user_stage_out\"}\n  _ = loan.end(out_arena)\n  out_zero:u32 = const() {\"value\":0}\n  out_ok:bool = compare.eq(out_code,out_zero)\n  branch out_ok returned(out_result) internal()\nblock returned(return_value:u64)\n  ret(return_value)\nblock invalid()\n  invalid_value:u64 = const() {\"value\":18446744073709551594}\n  ret(invalid_value)\nblock internal()\n  internal_value:u64 = const() {\"value\":18446744073709551611}\n  ret(internal_value)\nend\n"
+    },
+    {
+      "id": "physical-loaded-roots",
+      "path": "tools/build_disk_init_runtime.py",
+      "git_blob": "60ff73f3ea22f460d091731444e77a304bc76c57",
+      "first_line": 725,
+      "last_line": 738,
+      "meaning": "Resident roots, including stacks, must be disjoint and wholly inside one appropriate PT_LOAD; GS descriptor equals user_context.",
+      "bytes": 1214,
+      "sha256": "fbaaf1d9df104b03e65042a1705c714073d2667c48e850a579c1336f3679a21b",
+      "source_text": "    roots=[dict(name=n,start=symbols[n],end=symbols[n]+b,bytes=b,kind=k) for n,b,k in ROOTS]\n    roots.append(dict(name='import_request',start=symbols['import_request'],end=symbols['import_request_end'],bytes=symbols['import_request_end']-symbols['import_request'],kind='readonly'))\n    roots.sort(key=lambda r:r['start']);assert all(a['end']<=b['start'] for a,b in zip(roots,roots[1:])),roots\n    for root in roots:\n        owners=[s for s in loads if s['physical']<=root['start'] and root['end']<=s['physical']+s['memory_bytes']]\n        assert len(owners)==1 and owners[0]['flags']==(5 if root['kind']=='readonly' else 6),(root,owners)\n    for n in ('pml4','pdpt','kernel_pd','copy_pt','user_pd','user_pt','idt','user_first','user_second','boot_work','pmm_work','pmm_metadata','system_context','anon_context','anon_pt_a','anon_pt_b'):\n        assert symbols[n]%4096==0,n\n    assert symbols['initial_frame']%16==0\n    assert symbols['saved']%16==0 and symbols['gs_descriptor']%16==0\n    assert symbols['idt_ptr']%16==0\n    assert symbols['user_context']==symbols['gs_descriptor']\n    assert symbols['initial_frame']==symbols['user_context']+32\n    assert symbols['user_context_end']==symbols['user_context']+192\n"
+    },
+    {
+      "id": "setup-byte-checker",
+      "path": "tools/build_disk_init_runtime.py",
+      "git_blob": "60ff73f3ea22f460d091731444e77a304bc76c57",
+      "first_line": 2031,
+      "last_line": 2066,
+      "meaning": "Builder binds actual assembly argument bytes/call/guard in both linked images, including syscall_top and native capture addresses.",
+      "bytes": 2733,
+      "sha256": "fc8f10373956517a9c48410dcfc179288389cd36873d59723dbea9aa36c43777",
+      "source_text": "def syscall_start_binding(linked,boot,symbols):\n    \"\"\"Bind five full machine arguments, the closed caller and its u64 guard.\"\"\"\n    forbidden={'gs_arguments_site','gs_call_site','gs_call_return','setup_call_site','setup_call_return'}\n    assert not forbidden & set(symbols)\n    site=symbols['syscall_start_arguments_site']\n    assert site==symbols['user_context_guard_return']\n    targets=['gs_descriptor','syscall_callback','syscall_top','gdt','native_syscall_capture']\n    opcodes=(b'\\x48\\x8d\\x3d',b'\\x48\\x8d\\x35',b'\\x48\\x8d\\x15',b'\\x48\\x8d\\x0d',b'\\x4c\\x8d\\x05')\n    arguments=bytearray()\n    for opcode,target in zip(opcodes,targets,strict=True):\n        arguments.extend(opcode+struct.pack('<i',symbols[target]-(site+len(arguments)+7)))\n    call_site=symbols['syscall_start_call_site'];returned=symbols['syscall_start_call_return']\n    assert len(arguments)==35 and site+len(arguments)==call_site and returned==call_site+5\n    call=b'\\xe8'+struct.pack('<i',symbols[native.EXPORTS['syscall_start']]-returned)\n    guard=b'\\x48\\x85\\xc0\\x0f\\x85'+struct.pack('<i',symbols['fatal_status']-(returned+9))\n    assert returned+len(guard)==symbols['syscall_start_guard_return']==symbols['timer_activate_arguments_site']\n    assert symbols['gs_descriptor']==symbols['user_context']\n    assert symbols['syscall_top']-symbols['syscall_stack']==262144\n    assert symbols['gs_descriptor']%16==symbols['syscall_top']%16==0\n    for path in (linked,boot):\n        parsed=elf(Path(path).read_bytes());section=parsed['sections']['.text']\n        for name in ('syscall_callback','native_syscall_capture',native.EXPORTS['syscall_start']):\n            assert section['address']<=symbols[name]<section['address']+section['size']\n        for address,wanted in ((site,bytes(arguments)),(call_site,call),(returned,guard)):\n            offset=address-section['address']\n            assert offset>=0 and section['data'][offset:offset+len(wanted)]==wanted,(path,address)\n    return dict(native_export=native.EXPORTS['syscall_start'],\n        provider_exports=[native.EXPORTS['gs'],native.EXPORTS['setup']],\n        argument_names=targets,argument_values=[symbols[name] for name in targets],\n        argument_bytes_hex=arguments.hex(),call_bytes_hex=call.hex(),status_guard_bytes_hex=guard.hex(),\n        argument_bytes=35,call_bytes=5,status_guard_bytes=9,status_bits=64,\n        descriptor_bytes=32,gdt_bytes=72,syscall_stack_bytes=262144,\n        capture_high_alias=0xffff800000000000,setup_snapshot=[0,0,0,0xd00],\n        gs_before_setup_owned_by_hia=True,setup_arguments_owned_by_hia=True,\n        original_provider_bodies_retained=True,one_coordinator_call_site=True,\n        assembly_direct_provider_calls=0,continuation_only_after_full64_success=True,\n"
+    },
+    {
+      "id": "capture-stack-debt-checker",
+      "path": "tools/check_disk_init_syscall_exit_stack.py",
+      "git_blob": "749de8ab93948655e10e5a84413920239ffdbf8d",
+      "first_line": 218,
+      "last_line": 262,
+      "meaning": "Checker consumes actual capture instructions and derives 160 frame bytes+8 callback return, not merely a policy field.",
+      "bytes": 3149,
+      "sha256": "9d7b5588b80c30cb742881e1f53f49eb8faf8eb44d7a86c44980b320edb0d989",
+      "source_text": "def capture_entry(instructions,symbols):\n    \"\"\"Exact legacy stack exchange, actual pushes, guard debt and callback call.\"\"\"\n    c=EntryCursor(instructions,symbols[CAPTURE_EXPORT],symbols['syscall_top']%16)\n    c.take('swapgs',raw=bytes.fromhex('0f 01 f8'),label='trusted_kernel_gs')\n    c.take('xchg',raw=bytes.fromhex('65 48 87 24 25 08 00 00 00'),label='kernel_stack_exchange')\n    synthetic=(('ss',bytes.fromhex('6a 3b')),('user_rsp',bytes.fromhex('65 ff 34 25 08 00 00 00')),\n        ('rflags',bytes.fromhex('41 53')),('cs',bytes.fromhex('6a 43')),('rip',bytes.fromhex('51')))\n    for name,raw in synthetic:\n        c.take('push',raw=raw,change=8,label='synthesized_'+name)\n    for register in GPRS:\n        index=stack.REG64.index(register)\n        raw=(b'\\x41' if index>=8 else b'')+bytes([0x50+index%8])\n        c.take('push',register,raw=raw,change=8,label='captured_'+register)\n    captured=c.debt\n    c.take('cld',raw=b'\\xfc')\n    c.take('mov','rax,rsp',raw=bytes.fromhex('48 89 e0'),label='captured_frame_pointer')\n    frame_guards(c)\n    c.take('mov','rdi,rax',raw=bytes.fromhex('48 89 c7'),label='callback_frame_argument')\n    c.take('mov','ecx,0xc0000101',raw=bytes.fromhex('b9 01 01 00 c0'))\n    c.take('rdmsr',raw=bytes.fromhex('0f 32'),label='active_gs_descriptor')\n    c.take('shl','rdx,0x20');c.take('or','rax,rdx')\n    c.take('test','rax,rax');c.guard('jne')\n    c.take('test','rax,0x7');c.guard('je')\n    c.take('mov','rdx,rax');c.take('shr','rdx,0x2f');c.take('test','rdx,rdx');c.guard('je')\n    c.take('lea','rdx,[rax+0xf]');c.take('shr','rdx,0x2f');c.take('test','rdx,rdx');c.guard('je')\n    c.take('lea','rdx,[rdi+0xa0]',label='restore_admitted_stack_top')\n    c.take('mov','QWORD PTR [rax+0x8],rdx',label='restore_descriptor_stack_slot')\n    c.take('mov','rax,QWORD PTR [rax]',label='load_only_callback_target')\n    c.take('test','rax,rax');c.guard('jne')\n    c.take('mov','rdx,rax');c.take('shr','rdx,0x2f');c.take('test','rdx,rdx');c.guard('je')\n    alignment=(c.top_modulo-c.debt)%16\n    c.take('and','rsp,0xfffffffffffffff0',raw=bytes.fromhex('48 83 e4 f0'),\n           change=alignment,label='callback_call_alignment')\n    call=c.take('call','rax',raw=bytes.fromhex('ff d0'),change=8,label='resolved_callback_call')\n    require(captured==8*(len(synthetic)+len(GPRS))==160 and alignment==0, 'capture extent/alignment changed')\n    require(len(c.guards)==21 and c.debt==captured+8, 'pre-callback capture stack or guards changed')\n    require(sum(row['label']=='guard_flags_scratch' for row in c.steps)==1, 'guard scratch push changed')\n    return dict(entry=symbols[CAPTURE_EXPORT],callback_call=call.address,\n        callback_return=call.following,hardware_stack_bytes=0,captured_frame_bytes=captured,\n        synthesized_frame_bytes=8*len(synthetic),gpr_bytes=8*len(GPRS),\n        temporary_guard_bytes=c.maximum-captured,alignment_bytes=alignment,\n        callback_call_return_bytes=8,callback_entry_debt=c.debt,\n        maximum_before_callback=c.maximum,guards=c.guards,steps=c.steps,\n        target=symbols['syscall_callback'],target_from_bound_gs_descriptor=True,\n        no_general_indirect_call_admission=True)\n"
+    },
+    {
+      "id": "syscall-physical-checker",
+      "path": "tools/check_disk_init_syscall_exit_stack.py",
+      "git_blob": "749de8ab93948655e10e5a84413920239ffdbf8d",
+      "first_line": 342,
+      "last_line": 386,
+      "meaning": "Checker binds syscall stack symbols, mapped physical roots, context-request bytes and descriptor/frame layout.",
+      "bytes": 3515,
+      "sha256": "953e336fb759f6c36c0879e84f933ea95ee9c3da1c5a8e54d44f7824d7474f8b",
+      "source_text": "def bind_physical(images,physical):\n    \"\"\"Reuse strict loaded-image checks and add the exact syscall roots.\"\"\"\n    all_roots=image_binding.bind_physical(images,physical)\n    s=physical['symbols'];roots={row['name']:row for row in physical['resident_roots']}\n    require(s['syscall_top']-s['syscall_stack']==262144 and\n            s['syscall_top']%16==s['syscall_stack']%16==0, 'syscall stack extent or alignment changed')\n    require(s['runtime_state']==s['exec_fetch_context'] and\n            s['exec_fetch_context_end']==s['runtime_state']+512, 'runtime root changed')\n    require(s['process_state']==s['frame_bridge_context']+13680==\n            s['system_context']+79280 and\n            s['frame_bridge_context_end']==s['process_state']+32 and\n            s['system_context_end']==s['system_context']+122880, 'process root moved')\n    require(roots['system_context']==dict(name='system_context',start=s['system_context'],\n            end=s['system_context']+122880,bytes=122880,kind='system-context'),\n            'process root lacks its original resident owner')\n    require(s['gs_descriptor']==s['user_context'] and\n            s['initial_frame']==s['user_context']+32 and\n            s['user_context_end']==s['user_context']+192, 'GS descriptor/frame layout changed')\n    require(roots['user_context']==dict(name='user_context',start=s['user_context'],\n            end=s['user_context']+192,bytes=192,kind='mutable'), 'GS root extent changed')\n    require(roots['user_context_request']==dict(name='user_context_request',start=s['user_context_request'],\n            end=s['user_context_request']+80,bytes=80,kind='readonly'), 'context request owner changed')\n    views=[dict(name='process',address=s['process_state'],bytes=32,readonly=True),\n           dict(name='runtime',address=s['runtime_state'],bytes=512,readonly=False),\n           dict(name='gs_descriptor',address=s['gs_descriptor'],bytes=32,readonly=False),\n           dict(name='captured_slot',address=s['captured_frame'],bytes=8,readonly=False)]\n    require(s['captured_frame']==s['user_context_end'] and\n            roots['captured_frame']==dict(name='captured_frame',start=s['captured_frame'],\n                end=s['captured_frame']+8,bytes=8,kind='mutable'), 'captured-frame slot root changed')\n    spans=sorted((row['address'],row['address']+row['bytes']) for row in views)\n    require(all(left[1]<=right[0] for left,right in zip(spans,spans[1:])), 'syscall roots overlap')\n    for stack_row in all_roots['stacks']:\n        require(all(end<=stack_row['address'] or stack_row['top']<=start for start,end in spans),\n                'entry/publication root aliases an active stack')\n    request=struct.pack('<10Q',2,s['__kernel_start'],s['__kernel_end'],\n        s['syscall_callback'],s['syscall_stack'],s['syscall_top'],s['user_context'],0,\n        s['native_disk_init_timer_irq'],s['irq_state'])\n    for image in images:\n        require(image_binding.section_bytes(image,s['user_context_request'],80,section='.rodata')==request,\n                'context constructor request or callback/stack target changed')\n    return dict(syscall_stack=dict(address=s['syscall_stack'],top=s['syscall_top'],bytes=262144),\n        views=views,all_resident_roots_checked=all_roots['provided_resident_roots_bound'],\n        context_request_bytes=80,context_request_sha256=sha(request),\n        original_context_constructor_required=True,all_four_stacks_excluded_from_views=True,\n        descriptor_and_stack_mapping_requires_successful_original_admission=True)\n"
+    },
+    {
+      "id": "callback-debt-checker",
+      "path": "tools/check_disk_init_syscall_exit_stack.py",
+      "git_blob": "749de8ab93948655e10e5a84413920239ffdbf8d",
+      "first_line": 686,
+      "last_line": 706,
+      "meaning": "Checked capture and callback bytes derive 224 bytes before native bridge call.",
+      "bytes": 1700,
+      "sha256": "513b63a25d496c86c2fd1f2aac95210f1cd99906c46d415047c5be04e52e0d11",
+      "source_text": "    require(s['boot_flow_end']==base<s['bridge_call_site']<s['bridge_call_return']<\n            s['process_exit']<s['process_halt']<s['trap_0'], 'callback/exit text ordering changed')\n    before_call=capture['callback_entry_debt']+derived\n    require(derived==8*len(SAVED)+8 and before_call%16==0, 'callback ABI stack alignment changed')\n    # 224 is a checked consequence of actual capture and callback bytes, not\n    # the starting assumption supplied to the native Analyzer.\n    require(before_call==224, 'derived current callback checkpoint changed')\n    result=dict(site=base,bytes=len(code),hex=code.hex(),parts=parts,\n        observation_kind=kind,observer_call=observer_call,\n        observer_scalar_frame=s['syscall_top']-capture['captured_frame_bytes'],\n        observer_scalar_rsp=s['syscall_top']-before_call,\n        capture_entry_debt=capture['callback_entry_debt'],callback_local_bytes=derived,\n        derived_before_native_call_bytes=before_call,bridge_call=s['bridge_call_site'],\n        bridge_return=s['bridge_call_return'],bridge_export=BRIDGE_EXPORT,\n        terminal_compare=dict(address=comparison.address,hex=comparison.raw.hex()),\n        terminal_branch=dict(address=exit_branch.address,hex=exit_branch.raw.hex(),target=s['process_exit']),\n        refusal_branch=dict(address=refusal.address,hex=refusal.raw.hex(),target=s['fatal_status']),\n        raw_frame=dict(address=s['syscall_top']-capture['captured_frame_bytes'],bytes=160,\n            upper_exclusive=s['syscall_top'],separate_from_callback_and_native_frames=True),\n        live_frame_root_is_intentionally_inside_owned_capture_prefix=True,\n        callback_return_address_and_callee_saves_outside_raw_frame=True)\n"
+    },
+    {
+      "id": "transitive-syscall-bound",
+      "path": "tools/check_disk_init_syscall_exit_stack.py",
+      "git_blob": "749de8ab93948655e10e5a84413920239ffdbf8d",
+      "first_line": 832,
+      "last_line": 876,
+      "meaning": "Full native bridge/reachable native calls are analyzed; unmodeled handoffs rejected; unchanged 3 x+4096 margin applies to 262144.",
+      "bytes": 2904,
+      "sha256": "a2b50a45408dfaafdf562a741f070f5a13252067eadaed11760df3ca8c3cb284",
+      "source_text": "    debt=callback['derived_before_native_call_bytes']\n    require(debt==policy['expected_derived_callback_debt'], 'callback debt differs from checked policy')\n    analyzer=stack.Analyzer(instructions,spans,s,-1,262144-debt)\n    observer=None\n    if callback['observer_call'] is not None:\n        observer=analyzer.function(s[OBSERVER_EXPORT])\n        require(observer['return_sites']>0, 'ordinary callback observer cannot return')\n    bridge=analyzer.function(s[BRIDGE_EXPORT])\n    require(bridge['return_sites']>0, 'current bridge has no normal return to the terminal selector')\n    dispatch=None\n    if expected_dispatch_kind==DISPATCH_KINDS[1]:\n        dispatch=analyze_dispatch(analyzer,s,critical)\n    publisher=None\n    if exit_binding['call'] is not None:\n        publisher=analyzer.function(s[PUBLISHER_EXPORT])\n        require(publisher['return_sites']>0, 'ordinary exit publisher cannot return')\n    # A publication refusal reaches fatal_status on this same syscall stack,\n    # without the hardware/stub/GPR debt of the separate IST1 fault path.\n    require(image_binding.section_bytes(images[0],s['fatal_status'],1)==b'\\xfa' and\n            image_binding.section_bytes(images[0],s['halt_forever'],4)==bytes.fromhex('fa f4 eb fc'),\n            'same-stack fail-stop envelope changed')\n    fatal=analyzer.function(s['fatal_status'],'boot')\n    require(fatal['return_sites']==0 and len(fatal['calls'])==1 and\n            fatal['calls'][0]['address']==s['stop_report_call_site'] and\n            fatal['calls'][0]['caller_debt']==16, 'same-stack stop-report envelope changed')\n    stop_target=fatal['calls'][0]['target']\n    require(names.get(stop_target) in ('native_disk_init_stop_report','native_disk_init_stop_start'),\n            'same-stack refusal calls an unqualified stop target')\n    reached=set();pending=[stop_target]\n    while pending:\n        address=pending.pop()\n        if address in reached:continue\n        reached.add(address)\n        pending.extend(call['target'] for call in analyzer.functions[(address,'native')]['calls'])\n    require(s['native_disk_init_stop_report'] in reached, 'same-stack refusal lost the original stop reporter')\n    require(not analyzer.handoff_sites, 'syscall-exit native path reaches an unmodeled stack handoff')\n    bounds=dict(capture_and_guard=capture['maximum_before_callback'],\n        callback_prefix=debt,callback_observation=debt+(8+observer['bytes'] if observer else 0),\n        bridge_call=debt+8+bridge['bytes'],\n        terminal_publication=debt+(8+publisher['bytes'] if publisher else 0),\n        same_stack_fail_stop=debt+fatal['bytes'])\n    if dispatch is not None:bounds['callback_dispatch']=debt+8+dispatch['bytes']\n    maximum=max(bounds.values())\n    required=maximum*policy['minimum_capacity_multiple']+policy['additional_reserve_bytes']\n    require(required<=262144, 'syscall stack lacks the unchanged transitive-bound margin')\n"
+    },
+    {
+      "id": "normal-callback-bound",
+      "path": "tools/check_disk_init_callback_dispatch_stack.py",
+      "git_blob": "5d9f408bce442d20fd365ef55ac99d5d61691eaf",
+      "first_line": 109,
+      "last_line": 181,
+      "meaning": "Normal callback RET proof reuses full syscall-exit proof, binds restore/RET bytes, and enforces the same bound; no ordinary user-return/runtime qualification claim.",
+      "bytes": 5631,
+      "sha256": "79dc1d8ba50808e29758ccd8132f751ff223903169f2bf082ecb08e678f99a0c",
+      "source_text": "def prove(executable,physical_binding):\n    before={str(path.relative_to(ROOT)):identity(path) for path in sorted(source_paths())}\n    policy,binding=load_policy()\n    input_hash=sha(json.dumps(dict(executable=executable,physical=physical_binding),\n                              sort_keys=True,separators=(',',':')).encode())\n    previous=prior.prove(executable,physical_binding,\n        expected_exit_kind=policy['required_exit_kind'],\n        expected_callback_kind=policy['required_observation_kind'],\n        callback_kind='native-dispatch')\n    require(previous['status']=='PASS' and\n            previous['dispatch_complete_original_provider_chain_bound'] is True and\n            previous['return_addresses_included'] is True,\n            'callback-dispatch predecessor lacks the complete native stack proof')\n    require(previous['initial_stack_bytes']==policy['expected_callback_debt'],\n            'derived callback-dispatch stack debt changed')\n    symbols=physical_binding['symbols']\n    images,raw_images,rows=image_binding.bind_images(executable,symbols)\n    transport=bind_restore(images,symbols,previous)\n    owners=prior.bind_dispatch_objects(previous['complete_raw_object_binding'],symbols)\n    caller,provider=owners[EXPORT],owners[PROVIDER]\n    provider_functions=[row for row in previous['functions'] if row['name']==PROVIDER]\n    require(len(provider_functions)==1 and provider_functions[0]['return_sites']>0,\n            'original finish provider lacks a bound ordinary return')\n    provider_call=previous['dispatch_provider_call']\n    require(provider_call['target']==symbols[PROVIDER] and\n            provider_call['bound']==provider_call['caller_debt']+8+provider_functions[0]['bytes'] and\n            provider_call['bound']<=previous['dispatch_transitive_bound_bytes'],\n            'dispatch finish-provider frame or return-address cost changed')\n    peak=previous['initial_stack_bytes']+8+previous['dispatch_transitive_bound_bytes']\n    require(peak==previous['dispatch_peak_stack_bytes'], 'dispatch transitive stack contribution changed')\n    bounds=dict(previous['component_bounds'],normal_callback_completion=peak)\n    maximum=max(bounds.values())\n    required=maximum*policy['minimum_capacity_multiple']+policy['additional_reserve_bytes']\n    require(required<=policy['syscall_stack_bytes'], 'callback-dispatch stack margin exhausted')\n    require(set(before)=={str(path.relative_to(ROOT)) for path in source_paths()},\n            'callback-dispatch source inventory changed')\n    for name,receipt in before.items():\n        require(identity(ROOT/name)==receipt, 'callback-dispatch source changed during proof: '+name)\n    for row in previous['complete_raw_object_binding']:\n        require(identity(row['object']['path'])==row['object'], 'callback-dispatch native input changed')\n    for receipt in (previous['decoder'],previous['interpreter']):\n        require(identity(receipt['path'])==receipt, 'callback-dispatch analysis tool changed')\n    for key,raw in zip(('linked','image'),raw_images,strict=True):\n        require(Path(executable[key]['path']).read_bytes()==raw, 'callback-dispatch image changed')\n    require(input_hash==sha(json.dumps(dict(executable=executable,physical=physical_binding),\n            sort_keys=True,separators=(',',':')).encode()), 'callback-dispatch proof input changed')\n    return dict(schema=SCHEMA,status='PASS',scope=policy['scope'],\n        callback_kind='native-dispatch',\n        baseline_runtime_verification_required=True,\n        terminal_exit_proof_sha256=sha(json.dumps(previous,sort_keys=True,separators=(',',':')).encode()),\n        callback_dispatch_transport_bound=True,original_finish_provider_shared=True,\n        captured_frame_return_restored=True,dispatch_transport=previous['callback']['dispatch_transport'],\n        transport=transport,source_binding=binding,complete_original_objects={EXPORT:caller,PROVIDER:provider},\n        configured_stack_bytes=policy['syscall_stack_bytes'],initial_stack_bytes=previous['initial_stack_bytes'],\n        dispatch_transitive_bound_bytes=previous['dispatch_transitive_bound_bytes'],\n        dispatch_peak_stack_bytes=peak,finish_transitive_bound_bytes=provider_functions[0]['bytes'],\n        finish_peak_stack_bytes=previous['initial_stack_bytes']+8+provider_call['bound'],\n        dispatch_provider_call=provider_call,return_addresses_included=True,\n        dispatch_call_return_bytes=8,finish_provider_call_return_bytes=8,\n        component_bounds=bounds,maximum_stack_bytes=maximum,required_stack_bytes=required,\n        minimum_capacity_multiple=policy['minimum_capacity_multiple'],\n        additional_reserve_bytes=policy['additional_reserve_bytes'],\n        remaining_stack_bytes=policy['syscall_stack_bytes']-maximum,\n        native_regions=previous['native_regions'],complete_native_text_binding=previous['complete_native_text_binding'],\n        native_reachable_instructions=previous['native_reachable_instructions'],\n        ordinary_callback_ret_bound=True,ordinary_user_return_qualified=False,\n        irq_or_nested_entry_qualified=False,runtime_qualified=False,guest_executions=0,\n        privileged_host_executions=0,changed_image_executions=0,full_linux_acceptance='HOLD',\n        terminal_exit_policy_unchanged=True,legacy_selector_mode_explicit=True,\n        unchanged_boot_and_fault_policies=True,all_inputs_reread=True,\n        preconditions=prior.load_policy()['preconditions'][:6]+[\n            'The captured-frame slot stays unchanged between observer, bridge, dispatch and reload.',\n            'The original bridge preserves caller-owned frame and runtime roots on its normal path.'],\n"
+    }
+  ],
+  "policy": {
+    "syscall_stack_bytes": 262144,
+    "boot_stack_bytes": 65536,
+    "fault_stack_bytes": 16384,
+    "irq_stack_bytes": 262144,
+    "capacity_multiple": 3,
+    "additional_reserve_bytes": 4096,
+    "captured_frame_bytes": 160,
+    "capture_call_return_bytes": 8,
+    "callback_saved_gpr_bytes": 48,
+    "callback_alignment_bytes": 8,
+    "derived_before_bridge_call_debt": 224,
+    "bridge_call_return_bytes": 8,
+    "formula": "required = 3 * maximum(all checked same-stack component peaks) + 4096 <= 262144",
+    "bridge_peak_formula": "224 + 8 + complete native_disk_init_usercopy_frame transitive bound",
+    "algebra_only": {
+      "maximum_peak_ceiling": 86016,
+      "full_bridge_body_ceiling": 85784,
+      "observed_bound": false
+    },
+    "requirement": "The full usercopy/vm/frame/resident/dispatcher/provider path and callback/terminal/fail-stop alternatives must be included. Comparing a bare dispatcher requirement to 262144 is insufficient.",
+    "remaining_credit_limits": [
+      "ordinary_user_return_qualified remains false",
+      "irq_or_nested_entry_qualified remains false",
+      "runtime_qualified remains false",
+      "guest_executions remains 0",
+      "full_linux_acceptance remains HOLD"
+    ]
+  },
+  "parent_reported_diagnostic": {
+    "blob": "5fb949f04f9d62847530354b7ae2ed340447a606",
+    "independently_fetched_by_this_reviewer": false,
+    "candidate_router": {
+      "body_bytes": 28840,
+      "primitive_required_bytes": 90640
+    },
+    "original_router": {
+      "body_bytes": 28568,
+      "primitive_required_bytes": 89824
+    },
+    "shared_preadv2": {
+      "body_bytes": 21944,
+      "primitive_required_bytes": 69952
+    },
+    "shared_preadv": {
+      "body_bytes": 20536,
+      "primitive_required_bytes": 65728
+    },
+    "deepest_reported_route": "old preadv2 to open_owner_rwf; not poll0",
+    "interpretation": "This explains why changing poll0 helpers is unsupported by the actual diagnostic. It does not itself establish the complete runtime 104 syscall bound."
+  },
+  "recommended_boundary": [
+    "Retain the original 65536 primitive/boot refusal and its complete diagnostics as evidence.",
+    "Bind any new caller-specific admission to these exact source identities and an explicit actual caller contract; do not silently substitute 262144 in the generic primitive gate.",
+    "For default runtime 104 integration, reuse the unchanged linked-image physical/capture/callback/full-bridge proof and its 3x+4096 formula on the final exact composition.",
+    "Until the corresponding executable proof and dispatcher fixtures complete, keep native/default-runtime/guest qualification claims separate."
+  ],
+  "preparation": {
+    "ordinary_git_utf8_reads_only": true,
+    "pure_js_text_and_json_only": true,
+    "ast": 0,
+    "project_imports": 0,
+    "tests": 0,
+    "source_vm": 0,
+    "compiler": 0,
+    "decoder": 0,
+    "library_loads": 0,
+    "target_calls": 0,
+    "ffi": 0,
+    "guest": 0,
+    "ref_writes": 0,
+    "shared_source_changes": 0
+  },
+  "stopped_streams": "All five stopped streams remain stopped. No .hepta-* access or process/job/session enumeration. No timecounter UNKNOWN upload restart."
+}
