@@ -1,0 +1,188 @@
+{
+  "schema": "heptakernel.legacy-dirent-native-byte-tools-source-delta.v1",
+  "status": "PREPARED_UNEXECUTED",
+  "providers": {
+    "pack": {
+      "bytes": 7116,
+      "sha256": "5ac4f8f4d93ec30958302649b0a0e5e2885e7e8efda8ecb5d3e7e39a6aac3eb0",
+      "git_blob": "13b9c4aa6094afe05fd433f15ef4ccac6a098133"
+    },
+    "restore": {
+      "bytes": 6063,
+      "sha256": "5281cabc84b8eacace18086b4bacdc8d583f493444f7c3b9376fd5460c4c9986",
+      "git_blob": "df94108e302140619e0863825ff663690f4f7507"
+    }
+  },
+  "candidates": {
+    "pack": {
+      "bytes": 17592,
+      "sha256": "04b2a65fd96636ea1ba710b42dbc68126bd75c9e50e7efc532ce3be419261b28",
+      "git_blob": "f01eb808977e65ffb3c529737a52a3f1ad53dd91"
+    },
+    "restore": {
+      "bytes": 9121,
+      "sha256": "81ae90dfdd3101b412e89aea6550f0525dab8577734d38c29e71e4d718b4ad77",
+      "git_blob": "0d815036ed83257b48e46103eeae1adb1e917176"
+    }
+  },
+  "changes": {
+    "pack": [
+      {
+        "label": "component documentation",
+        "before": "\"\"\"Package only the completed first standalone ppoll native bytes. Never execute inputs.\"\"\"",
+        "after": "\"\"\"Preserve the frozen standalone legacy-dirent bytes; never execute candidate inputs.\"\"\""
+      },
+      {
+        "label": "fixed spec and declared output validation",
+        "before": "from pathlib import Path, PurePosixPath\n",
+        "after": "from pathlib import Path, PurePosixPath\n\nROOT = Path(\"/tmp/heptakernel-0095-legacy-dirent-desktop-native-r1\")\nQUALIFIED = Path(\"/tmp/heptakernel-0095-poll0-desktop-tools-restored-r1/qualified-tools\")\nOUTPUT = Path(\"/tmp/heptakernel-0095-legacy-dirent-desktop-native-r1-byte-delivery-r1\")\nINPUT_MANIFEST_SHA256 = \"4131da5f36c877fd000500c770ae1ae3578af55b0520558a4f32b7d2fa61a35d\"\nREPORT_PATHS = {\n    \"hia_build\": \"hia-build-r1/report.json\",\n    \"native_run\": \"native-r1/report.json\",\n    \"ordinary\": \"native-r1/ordinary/report.json\",\n    \"protected\": \"native-r1/protected/observed/report.json\",\n    \"protected_process\": \"native-r1/protected/process.json\",\n    \"saved_replay\": \"saved-replay-r1/report.json\",\n}\n\ndef strict(raw):\n    def unique(pairs):\n        result = {}\n        for key, value in pairs:\n            if key in result:\n                raise ValueError(\"duplicate JSON key\")\n            result[key] = value\n        return result\n    def reject(value):\n        raise ValueError(\"noninteger JSON number: \" + value)\n    return json.loads(raw, object_pairs_hook=unique, parse_float=reject, parse_constant=reject)\n\ndef digest_text(value, length):\n    return (type(value) is str and len(value) == length and\n            all(c in \"0123456789abcdef\" for c in value))\n\ndef check_spec(spec):\n    keys = {\"schema\", \"output\", \"expected_host_roots\", \"members\", \"part_bytes\",\n            \"source_evidence_commit\", \"subject_build_status\", \"subject_campaign_status\",\n            \"saved_replay_status\", \"external_host_tools\", \"terminal_reports\"}\n    if type(spec) is not dict or set(spec) != keys:\n        raise ValueError(\"exact byte-preservation spec required\")\n    if (spec[\"schema\"] != \"heptakernel.legacy-dirent-native-byte-inputs.v1\" or\n        spec[\"output\"] != str(OUTPUT) or\n        spec[\"expected_host_roots\"] != [str(ROOT), str(QUALIFIED)] or\n        type(spec[\"part_bytes\"]) is not int or spec[\"part_bytes\"] != 8388480 or\n        not digest_text(spec[\"source_evidence_commit\"], 40)):\n        raise ValueError(\"fixed roots, part limit, or source commit differ\")\n    if type(spec[\"members\"]) is not list or not spec[\"members\"]:\n        raise ValueError(\"nonempty explicit file allowlist required\")\n    paths = set()\n    for row in spec[\"members\"]:\n        if type(row) is not dict or set(row) not in (\n            {\"archive_path\", \"path\", \"bytes\", \"sha256\", \"mode\"},\n            {\"archive_path\", \"path\", \"bytes\", \"sha256\", \"mode\", \"git_blob\"}):\n            raise ValueError(\"exact member identity row required\")\n        if (type(row[\"path\"]) is not str or str(Path(row[\"path\"])) != row[\"path\"] or\n            not Path(row[\"path\"]).is_absolute() or row[\"path\"] in paths or\n            type(row[\"archive_path\"]) is not str or\n            str(PurePosixPath(row[\"archive_path\"])) != row[\"archive_path\"] or\n            type(row[\"bytes\"]) is not int or row[\"bytes\"] < 0 or\n            type(row[\"mode\"]) is not int or row[\"mode\"] not in (0o600,0o644,0o660,0o700,0o755) or\n            not digest_text(row[\"sha256\"], 64) or\n            (\"git_blob\" in row and not digest_text(row[\"git_blob\"], 40))):\n            raise ValueError(\"member path/type/mode/digest differs\")\n        if row[\"path\"].startswith(str(ROOT) + \"/\"):\n            expected = \"campaign/\" + str(Path(row[\"path\"]).relative_to(ROOT))\n        elif row[\"path\"].startswith(str(QUALIFIED) + \"/\"):\n            expected = \"qualified-tools/\" + str(Path(row[\"path\"]).relative_to(QUALIFIED))\n        else:\n            raise ValueError(\"member outside the two fixed ordinary roots\")\n        if row[\"archive_path\"] != expected:\n            raise ValueError(\"archive/source mapping differs\")\n        paths.add(row[\"path\"])\n    if type(spec[\"terminal_reports\"]) is not list:\n        raise ValueError(\"terminal report pins required\")\n    if any(type(row) is not dict for row in spec[\"terminal_reports\"]):\n        raise ValueError(\"terminal pins must be objects\")\n    if [row.get(\"role\") for row in spec[\"terminal_reports\"]] != list(REPORT_PATHS):\n        raise ValueError(\"exact six terminal roles and order required\")\n    for row in spec[\"terminal_reports\"]:\n        if set(row) != {\"role\",\"path\",\"bytes\",\"sha256\",\"mode\"}:\n            raise ValueError(\"exact terminal pin shape required\")\n        if (row[\"path\"] != str(ROOT/REPORT_PATHS[row[\"role\"]]) or\n            type(row[\"bytes\"]) is not int or row[\"bytes\"] <= 0 or\n            type(row[\"mode\"]) is not int or row[\"mode\"] not in (0o600,0o644,0o660) or\n            not digest_text(row[\"sha256\"],64)):\n            raise ValueError(\"terminal report pin differs\")\n\ndef check_declared_scope(spec, data):\n    by_name = {name:(raw,mode) for name,raw,mode in data}\n    by_path = {row[\"path\"]:row for row in spec[\"members\"]}\n    manifest_raw, _ = by_name[\"campaign/input-manifest.json\"]\n    if sha(manifest_raw) != INPUT_MANIFEST_SHA256:\n        raise ValueError(\"actual input manifest differs\")\n    inputs = strict(manifest_raw)\n    if (len(inputs[\"source_files\"]) != 74 or\n        sum(row[\"bytes\"] for row in inputs[\"source_files\"]) != 1167297 or\n        len(inputs[\"qualified_files\"]) != 43 or\n        sum(row[\"bytes\"] for row in inputs[\"qualified_files\"]) != 10241934 or\n        inputs[\"external_tools\"] != spec[\"external_host_tools\"]):\n        raise ValueError(\"source/qualified/external inventory differs\")\n    def member_identity(path, expected):\n        if path not in by_path:\n            raise ValueError(\"declared file omitted from allowlist: \" + path)\n        row = by_path[path]\n        for key in (\"bytes\",\"sha256\",\"mode\",\"git_blob\"):\n            if key in expected and key in row:\n                if type(row[key]) is not type(expected[key]) or row[key] != expected[key]:\n                    raise ValueError(\"declared identity differs: \" + path + \":\" + key)\n        raw,mode = by_name[row[\"archive_path\"]]\n        if \"git_blob\" in expected:\n            actual = hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()\n            if actual != expected[\"git_blob\"]:\n                raise ValueError(\"declared Git identity differs\")\n        return raw,mode\n    source_paths = set()\n    for row in inputs[\"source_files\"]:\n        path = str(ROOT/\"worktree\"/row[\"path\"])\n        member_identity(path,row)\n        source_paths.add(path)\n    tool_paths = set()\n    for row in inputs[\"qualified_files\"]:\n        member_identity(row[\"path\"],row)\n        tool_paths.add(row[\"path\"])\n    if ({path for path in by_path if path.startswith(str(ROOT/\"worktree\")+\"/\")} != source_paths or\n        {path for path in by_path if path.startswith(str(QUALIFIED)+\"/\")} != tool_paths):\n        raise ValueError(\"extra or missing frozen source/tool\")\n    reports = {}\n    declared_inventories = []\n    for pin in spec[\"terminal_reports\"]:\n        raw,_ = member_identity(pin[\"path\"],pin)\n        report = strict(raw)\n        if type(report) is not dict or type(report.get(\"status\")) is not str:\n            raise ValueError(\"terminal report has no exact status\")\n        if report[\"status\"] not in (\"COMPILED\",\"PASS\",\"FAIL\"):\n            raise ValueError(\"running or unknown report cannot be sealed as terminal\")\n        reports[pin[\"role\"]] = report\n        inventory = report.get(\"output_files\")\n        if inventory is not None:\n            if type(inventory) is not dict:\n                raise ValueError(\"declared output inventory must be a mapping\")\n            report_root = Path(pin[\"path\"]).parent\n            for relative, identity in inventory.items():\n                if (type(relative) is not str or str(PurePosixPath(relative)) != relative or\n                    PurePosixPath(relative).is_absolute() or\n                    any(part.startswith(\".\") for part in PurePosixPath(relative).parts) or\n                    type(identity) is not dict):\n                    raise ValueError(\"unsafe declared output\")\n                path = str(report_root/relative)\n                if identity.get(\"path\") != path:\n                    raise ValueError(\"declared output path differs\")\n                member_identity(path,identity)\n            declared_inventories.append({\"role\":pin[\"role\"],\"files\":len(inventory)})\n        elif pin[\"role\"] in (\"hia_build\",\"native_run\",\"ordinary\",\"protected\") and report[\"status\"] != \"FAIL\":\n            raise ValueError(\"successful report omitted its complete output inventory\")\n        for key in (\"build_report\",\"ordinary_report\",\"protected_report\",\"protected_process\",\n                    \"observations\",\"events\",\"execution_audit_journal\",\"original_report\",\"stdout\",\"stderr\"):\n            reference = report.get(key)\n            if type(reference) is dict and \"path\" in reference:\n                member_identity(reference[\"path\"],reference)\n\n    for role,key in ((\"hia_build\",\"subject_build_status\"),(\"native_run\",\"subject_campaign_status\"),\n                     (\"saved_replay\",\"saved_replay_status\")):\n        if reports[role][\"status\"] != spec[key]:\n            raise ValueError(\"report/declared status differs\")\n    for phase in (\"preflight\",\"contracts\",\"plan\",\"build\",\"run\",\"replay\"):\n        for name in (\"report.json\",\"stdout\",\"stderr\"):\n            member_identity(str(ROOT/\"operations\"/(phase+\"-r1\")/name),{})\n        if phase in (\"preflight\",\"contracts\",\"plan\"):\n            for name in (\"report.json\",\"execution-audit.jsonl\"):\n                member_identity(str(ROOT/\"operations\"/(phase+\"-r1\")/\"worker\"/name),{})\n    for name in (\"phase-outer.py\",\"materialization-report.json\",\n                 \"preparation/native-source-manifest.json\",\"preparation/materialization-payload.json\"):\n        member_identity(str(ROOT/name),{})\n    return {\"source_files\":74,\"qualified_files\":43,\"external_tools\":4,\n            \"terminal_roles\":list(REPORT_PATHS),\"declared_output_inventories\":declared_inventories,\n            \"scope\":\"Only identities/inventories/status fields; no semantic qualification was repeated.\"}\n"
+      },
+      {
+        "label": "strict fixed stdin spec",
+        "before": "    spec = json.loads(raw)\n    out = Path(spec[\"output\"])\n",
+        "after": "    spec = strict(raw)\n    check_spec(spec)\n    out = OUTPUT\n    if not stat.S_ISDIR(os.lstat(out.parent).st_mode):\n        raise ValueError(\"output parent must be a real directory\")\n"
+      },
+      {
+        "label": "verify any provided Git identity",
+        "before": "        if expected.get(\"mode\") is not None and mode != expected[\"mode\"]:\n            raise ValueError(\"input mode mismatch: \" + str(p))\n",
+        "after": "        if expected.get(\"mode\") is not None and mode != expected[\"mode\"]:\n            raise ValueError(\"input mode mismatch: \" + str(p))\n        if \"git_blob\" in expected and hashlib.sha1(b\"blob \" + str(len(data)).encode() + b\"\\0\" + data).hexdigest() != expected[\"git_blob\"]:\n            raise ValueError(\"input Git identity mismatch: \" + str(p))\n"
+      },
+      {
+        "label": "validate cached files before archive",
+        "before": "    index.sort(key=lambda r: r[\"path\"])\n",
+        "after": "    index.sort(key=lambda r: r[\"path\"])\n    declared_scope = check_declared_scope(spec, data)\n"
+      },
+      {
+        "label": "component members schema",
+        "before": "heptakernel.ppoll-zero-native-r1-byte-members.v1",
+        "after": "heptakernel.legacy-dirent-native-r1-byte-members.v1"
+      },
+      {
+        "label": "component capsule schema",
+        "before": "heptakernel.ppoll-zero-native-r1-byte-capsule.v1",
+        "after": "heptakernel.legacy-dirent-native-r1-byte-capsule.v1"
+      },
+      {
+        "label": "members report provenance",
+        "before": "                \"input_spec_sha256\":sha(raw), \"external_host_tools\":spec[\"external_host_tools\"],\n",
+        "after": "                \"input_spec_sha256\":sha(raw), \"external_host_tools\":spec[\"external_host_tools\"],\n                \"terminal_reports\":spec[\"terminal_reports\"], \"declared_scope\":declared_scope,\n"
+      },
+      {
+        "label": "capsule report provenance",
+        "before": "              \"input_spec\":{\"bytes\":len(raw), \"sha256\":sha(raw)},\n",
+        "after": "              \"input_spec\":{\"bytes\":len(raw), \"sha256\":sha(raw)},\n              \"terminal_reports\":spec[\"terminal_reports\"], \"declared_scope\":declared_scope,\n"
+      },
+      {
+        "label": "part mode recorded",
+        "before": "parts.append({\"path\":name, \"offset\":offset, \"bytes\":len(b), \"sha256\":sha(b),\n",
+        "after": "parts.append({\"path\":name, \"offset\":offset, \"bytes\":len(b), \"sha256\":sha(b), \"mode\":0o644,\n"
+      },
+      {
+        "label": "custody decoder accounting",
+        "before": "\"new_compiler_calls\":0, \"new_target_calls\":0",
+        "after": "\"new_compiler_calls\":0, \"new_decoder_calls\":0, \"new_target_calls\":0",
+        "occurrences": 2
+      },
+      {
+        "label": "subject library scope",
+        "before": "\"new_library_loads\":0",
+        "after": "\"new_subject_library_loads\":0",
+        "occurrences": 2
+      }
+    ],
+    "restore": [
+      {
+        "label": "component documentation",
+        "before": "\"\"\"Restore the completed first standalone ppoll native bytes; no compiler or target execution.\"\"\"",
+        "after": "\"\"\"Restore frozen standalone legacy-dirent bytes; no qualification or target execution.\"\"\""
+      },
+      {
+        "label": "fixed delivery path",
+        "before": "/tmp/heptakernel-0095-ppoll0-desktop-native-r1-byte-delivery-r1",
+        "after": "/tmp/heptakernel-0095-legacy-dirent-desktop-native-r1-byte-delivery-r1"
+      },
+      {
+        "label": "fixed fresh restore path",
+        "before": "/tmp/heptakernel-0095-ppoll0-desktop-native-r1-byte-restored-r1",
+        "after": "/tmp/heptakernel-0095-legacy-dirent-desktop-native-r1-byte-restored-r1"
+      },
+      {
+        "label": "strict metadata validation",
+        "before": "def sha(b):\n",
+        "after": "\ndef strict(raw):\n    def unique(pairs):\n        result = {}\n        for key, value in pairs:\n            if key in result:\n                raise ValueError(\"duplicate JSON key\")\n            result[key] = value\n        return result\n    def reject(value):\n        raise ValueError(\"noninteger JSON number: \" + value)\n    return json.loads(raw, object_pairs_hook=unique, parse_float=reject, parse_constant=reject)\n\ndef check_metadata(capsule, manifest):\n    if (type(capsule) is not dict or type(manifest) is not dict or\n        capsule.get(\"schema\") != \"heptakernel.legacy-dirent-native-r1-byte-capsule.v1\" or\n        manifest.get(\"schema\") != \"heptakernel.legacy-dirent-native-r1-byte-members.v1\" or\n        capsule.get(\"status\") != \"PASS\" or capsule.get(\"archive_full_readback\") is not True):\n        raise ValueError(\"byte-custody schema or status differs\")\n    for obj in (capsule,manifest):\n        if (type(obj.get(\"files\")) is not int or obj[\"files\"] != EXPECTED_FILES or\n            type(obj.get(\"logical_bytes\")) is not int or obj[\"logical_bytes\"] != EXPECTED_BYTES):\n            raise ValueError(\"typed metadata counts differ\")\n    if (capsule[\"archive\"][\"sha256\"] != ARCHIVE_SHA256 or\n        capsule[\"members\"][\"sha256\"] != MEMBERS_SHA256 or\n        capsule[\"input_spec\"][\"sha256\"] != manifest[\"input_spec_sha256\"]):\n        raise ValueError(\"metadata identity cross-links differ\")\n    for key in (\"source_evidence_commit\",\"subject_build_status\",\"subject_campaign_status\",\n                \"saved_replay_status\",\"terminal_reports\",\"declared_scope\"):\n        if capsule[key] != manifest[key]:\n            raise ValueError(\"metadata provenance differs: \" + key)\n    if type(capsule[\"parts\"]) is not list or not capsule[\"parts\"]:\n        raise ValueError(\"ordered nonempty parts required\")\n    for index,part in enumerate(capsule[\"parts\"]):\n        if (type(part) is not dict or part.get(\"path\") != \"evidence.part-%04d.bin\" % index or\n            type(part.get(\"offset\")) is not int or part[\"offset\"] < 0 or\n            type(part.get(\"bytes\")) is not int or not 0 < part[\"bytes\"] <= 8388480 or\n            type(part.get(\"mode\")) is not int or part[\"mode\"] != 0o644):\n            raise ValueError(\"typed part identity differs\")\n\ndef sha(b):\n"
+      },
+      {
+        "label": "load strict identities",
+        "before": "    capsule, manifest = json.loads(capsule_b), json.loads(members_b)\n",
+        "after": "    capsule, manifest = strict(capsule_b), strict(members_b)\n    check_metadata(capsule,manifest)\n"
+      },
+      {
+        "label": "part actual mode and Git",
+        "before": "        b, _ = read(INPUT / part[\"path\"])\n        if len(b) != part[\"bytes\"] or sha(b) != part[\"sha256\"]:\n            raise ValueError(\"part digest\")\n",
+        "after": "        b, mode = read(INPUT / part[\"path\"])\n        actual_git = hashlib.sha1(b\"blob \" + str(len(b)).encode() + b\"\\0\" + b).hexdigest()\n        if len(b) != part[\"bytes\"] or sha(b) != part[\"sha256\"] or mode != part[\"mode\"] or actual_git != part[\"git_blob\"]:\n            raise ValueError(\"part bytes, mode or Git identity\")\n"
+      },
+      {
+        "label": "member exact integer and canonical types",
+        "before": "        name = row[\"path\"]\n        parts = PurePosixPath(name).parts\n",
+        "after": "        name = row[\"path\"]\n        if (type(name) is not str or str(PurePosixPath(name)) != name or\n            type(row[\"bytes\"]) is not int or row[\"bytes\"] < 0 or type(row[\"mode\"]) is not int):\n            raise ValueError(\"member identity types\")\n        parts = PurePosixPath(name).parts\n"
+      },
+      {
+        "label": "restored Git identity checked",
+        "before": "            if len(actual) != row[\"bytes\"] or sha(actual) != row[\"sha256\"] or mode != row[\"mode\"]:\n                raise ValueError(\"restored file mismatch\")\n",
+        "after": "            actual_git = hashlib.sha1(b\"blob \" + str(len(actual)).encode() + b\"\\0\" + actual).hexdigest()\n            if len(actual) != row[\"bytes\"] or sha(actual) != row[\"sha256\"] or mode != row[\"mode\"] or actual_git != row[\"git_blob\"]:\n                raise ValueError(\"restored file bytes, mode or Git mismatch\")\n"
+      },
+      {
+        "label": "restored index records actual Git",
+        "before": "restored.append({\"path\":info.name, \"bytes\":len(actual), \"sha256\":sha(actual), \"mode\":mode})",
+        "after": "restored.append({\"path\":info.name, \"bytes\":len(actual), \"sha256\":sha(actual), \"mode\":mode, \"git_blob\":actual_git})"
+      },
+      {
+        "label": "component restored index schema",
+        "before": "heptakernel.ppoll-zero-native-r1-byte-restore-index.v1",
+        "after": "heptakernel.legacy-dirent-native-r1-byte-restore-index.v1"
+      },
+      {
+        "label": "component restore schema",
+        "before": "heptakernel.ppoll-zero-native-r1-byte-restore.v1",
+        "after": "heptakernel.legacy-dirent-native-r1-byte-restore.v1"
+      },
+      {
+        "label": "preserve observed statuses instead of inherited PASS",
+        "before": "              \"subject_build_status\":\"COMPILED\",\n              \"subject_campaign_status\":\"PASS\", \"saved_replay_status\":\"PASS\",\n",
+        "after": "              \"subject_build_status\":capsule[\"subject_build_status\"],\n              \"subject_campaign_status\":capsule[\"subject_campaign_status\"], \"saved_replay_status\":capsule[\"saved_replay_status\"],\n              \"terminal_reports\":capsule[\"terminal_reports\"], \"declared_scope\":capsule[\"declared_scope\"],\n"
+      },
+      {
+        "label": "custody decoder and subject-library scope",
+        "before": "\"new_compilers\":0,\"new_target_calls\":0,\"new_library_loads\":0,\"new_guests\":0",
+        "after": "\"new_compilers\":0,\"new_decoders\":0,\"new_target_calls\":0,\"new_subject_library_loads\":0,\"new_guests\":0"
+      }
+    ]
+  },
+  "proof": {
+    "pack_forward_inverse_exact": true,
+    "restore_forward_inverse_exact": true,
+    "provider_and_candidate_full_utf8_git_reads": true
+  },
+  "scope": [
+    "Only explicit ordinary paths under the new campaign and the exact existing qualified-tools root may be read.",
+    "Input spec and six terminal pins remain unset until actual reports exist. No synthetic or predicted report sizes/hashes/counts were supplied.",
+    "All74 frozen source and43 qualified file identities are required. Four external executable identities are retained as metadata; external executables are not copied.",
+    "Complete output_files mappings and linked journals/reports must be present in the union allowlist; current source/tool paths may have no extras.",
+    "Six original phase outer reports/streams and three light worker reports/audits are required. Original host request/response captures and prior failure files must be explicitly supplied as additional ordinary members.",
+    "No root scan, private sidecar access, candidate import, semantic verifier, compiler, static decoder, target or guest."
+  ],
+  "execution": {
+    "host_jobs": 0,
+    "candidate_imports": 0,
+    "AST_parses": 0,
+    "models": 0,
+    "tests": 0,
+    "pack": 0,
+    "restore": 0,
+    "compiler": 0,
+    "decoder": 0,
+    "target": 0,
+    "guest": 0,
+    "ref_updates": 0
+  }
+}
