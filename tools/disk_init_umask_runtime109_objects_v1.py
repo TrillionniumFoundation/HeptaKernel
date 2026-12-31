@@ -154,7 +154,7 @@ def composition_binding(baseline,parts,linked,image):
             previous.previous.anon_build.configuration_text(anonymous,final),
             previous.previous.retained_build.configuration_text(paging,final),
             previous.previous.memory_commit_text(memory,final)]
-        bound=previous.component.native.text_binding(entry_graph['native']['path'],path)
+        bound=previous.image_text_binding(entry_graph['native']['path'],path)
         entry_object=native.object_elf(Path(entry_graph['native']['path']).read_bytes())
         meta=final['sections'][previous.SECTION]
         require(meta['data']==entry_object['sections']['.hia.abi']['data'],'Initial-entry ABI differs')
