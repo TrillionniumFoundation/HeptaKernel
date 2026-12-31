@@ -22,7 +22,8 @@ EXPORTS=original.EXPORTS
 FLAGS=(*original.REQUIRED_FLAGS,'-Wall','-Wextra','-Werror','-ffreestanding','-fno-ident',
        '-fno-inline','-fno-semantic-interposition',
        '-frandom-seed=heptakernel-timeconv-reference-v1','-Wl,-z,noexecstack',
-       '-Wl,-soname,libheptakernel-timeconv-reference-v1.so','-MD')
+       '-Wl,-soname,libheptakernel-timeconv-reference-v1.so','-MD',
+       '-Wl,-z,separate-code','-Wl,--rosegment')
 TOOL_ROLES=common.TOOL_ROLES
 SIGNALS=(signal.SIGINT,signal.SIGTERM)
 require=common.require

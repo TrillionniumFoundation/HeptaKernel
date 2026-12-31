@@ -34,6 +34,7 @@ ADDITIONAL_FLAGS = (
     "-Wall", "-Wextra", "-Werror", "-ffreestanding", "-fno-ident", "-fno-inline",
     "-fno-semantic-interposition", "-frandom-seed=heptakernel-timeconv-reference-v1",
     "-Wl,-z,noexecstack", "-Wl,-soname,libheptakernel-timeconv-reference-v1.so", "-MD",
+    "-Wl,-z,separate-code", "-Wl,--rosegment",
 )
 EXPECTED_EXPORTS = ("oracle_time64_to_tm",)
 EXPECTED_SIGNATURES = {
