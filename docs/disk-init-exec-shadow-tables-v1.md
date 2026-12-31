@@ -46,3 +46,7 @@ The scalar must be the actual current joint reserve result. Resident, stable, di
 The future caller must replay the original allocator and perform the joint handoff against current official metadata. The terminal must validate physical roots and live topology, materialize the pages, reconcile previous frames and process context, preserve CPU/DMA exclusion and implement the required TLB sequence. The joint binder consumes these private bytes under a separately qualified contract.
 
 Default runtime adoption, live page-table publication and full Linux acceptance remain HOLD. The module does not inherit another graph's static stack bounds.
+
+## Complete evidence capsule
+
+The complete source/data and compiler evidence is in validation/exec-shadow-tables-source-v1-20261231. Its 214104-byte archive (SHA-256 cfc4fd545c021b2c8ae70fa9e40522011e5be1b46f763cf9e57ed6d16442ef07) contains 626 regular files and 13666071 payload bytes. Complete XZ/tar ending checks and actual restoration through the unchanged original restorer verified every member byte and mode. The capsule retains all four authoritative host outcomes and complete logs, the full compiler, all source inputs, full roots and source controls. The separate one-case smoke is not added to the current 104-case count.
