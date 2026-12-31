@@ -1,6 +1,6 @@
 {
-  "schema": "heptakernel.context-first-execution-launch-state.v1",
-  "status": "LAUNCH_OUTCOME_UNKNOWN",
+  "schema": "heptakernel.context-first-execution-launch-state.v2",
+  "status": "OWNED_LAUNCH_OUTCOME_UNKNOWN",
   "original_request": {
     "host": "desktop",
     "executable": "/usr/bin/python3.12",
@@ -52,6 +52,16 @@
       "outcome": "tunnel_client_not_connected",
       "job_id_returned": false,
       "remote_error": "Tunnel-client did not poll after this request was enqueued."
+    },
+    {
+      "sequence": 3,
+      "operation": "h.process_start exact original-argument reconciliation after tunnel service responded",
+      "idempotency_key": "0095-poll0-dispatch-context-materialization-r1",
+      "outcome": "launch_unknown",
+      "job_id_returned": true,
+      "job_id": "1a2cc3a92f6-13a23-490b",
+      "reused": false,
+      "automatic_retry": false
     }
   ],
   "new_idempotency_key_created": false,
@@ -63,5 +73,32 @@
   "original_failed_build_repeated": false,
   "default_runtime_adopted": false,
   "full_linux_acceptance": false,
-  "next_action": "Restore the original desktop tunnel, reconcile the exact original request with the same key, then inspect only the returned owned job ID and exact ordinary output files before proceeding."
+  "next_action": "Use only process_status on the returned owned job ID and original host. Restore the desktop SSH proxy connection; preserve UNKNOWN until an authoritative terminal result. Do not restart, change the operation key, or run downstream phases while this launch remains unresolved.",
+  "owned_launch": {
+    "job_id": "1a2cc3a92f6-13a23-490b",
+    "host": "desktop",
+    "created_unix_ms": 1798722720502,
+    "idempotency_key": "0095-poll0-dispatch-context-materialization-r1",
+    "request_digest": "aaf2950733bdd19c3f95ed82c7ad5f765a3246214c8d20f428921a2ef962cf48",
+    "launch_state": "launch_unknown",
+    "launch_error": "Remote launch outcome unavailable",
+    "reconcile_via": "process_status",
+    "status_authoritative": false,
+    "automatic_retry": false
+  },
+  "status_observations": [
+    {
+      "sequence": 1,
+      "operation": "h.process_status",
+      "host": "desktop",
+      "job_id": "1a2cc3a92f6-13a23-490b",
+      "outcome": "SSH_PROXY_FAILURE",
+      "authoritative_terminal_result": false,
+      "tool_error_code": "INVALID_ARGUMENT",
+      "tool_error_text": "remote helper on desktop-ts failed with 255\nstdout:\n\nstderr:\nmm_receive_fd: recvmsg: expected received 1 got 0\r\nproxy dialer did not pass back a connection",
+      "ssh_transport_exit_code": 255,
+      "job_exit_code": null
+    }
+  ],
+  "no_further_process_start_after_launch_unknown": true
 }
