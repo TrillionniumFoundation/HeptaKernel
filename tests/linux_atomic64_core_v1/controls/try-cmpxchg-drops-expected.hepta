@@ -1,0 +1,206 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0,f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13,f14,f15,f16,f17,f18,f19,f20,f21,f22)
+fn f0(slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slot:u64)
+  zero:u64 = const() {"value":0}
+  observed:u64 = x86.atomic.cmpxchg64(slot,zero,zero)
+  ret(observed)
+end
+fn f1(slot:u64,value:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slot:u64,value:u64)
+  previous:u64 = call(slot,value) {"function":"f16"}
+  zero_result:u64 = const() {"value":0}
+  ret(zero_result)
+end
+fn f2(value:u64,slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(value:u64,slot:u64)
+  previous:u64 = call(value,slot) {"function":"f12"}
+  zero_result:u64 = const() {"value":0}
+  ret(zero_result)
+end
+fn f3(value:u64,slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(value:u64,slot:u64)
+  previous:u64 = call(value,slot) {"function":"f13"}
+  zero_result:u64 = const() {"value":0}
+  ret(zero_result)
+end
+fn f4(value:u64,slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(value:u64,slot:u64)
+  result:u64 = call(value,slot) {"function":"f11"}
+  zero:u64 = const() {"value":0}
+  is_zero:bool = compare.eq(result,zero)
+  branch is_zero yes() no()
+block yes()
+  true_result:u64 = const() {"value":1}
+  ret(true_result)
+block no()
+  false_result:u64 = const() {"value":0}
+  ret(false_result)
+end
+fn f5(slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slot:u64)
+  one:u64 = const() {"value":1}
+  ignored:u64 = call(one,slot) {"function":"f2"}
+  zero_result:u64 = const() {"value":0}
+  ret(zero_result)
+end
+fn f6(slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slot:u64)
+  one:u64 = const() {"value":1}
+  ignored:u64 = call(one,slot) {"function":"f3"}
+  zero_result:u64 = const() {"value":0}
+  ret(zero_result)
+end
+fn f7(slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slot:u64)
+  one:u64 = const() {"value":1}
+  result:u64 = call(one,slot) {"function":"f4"}
+  ret(result)
+end
+fn f8(slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slot:u64)
+  one:u64 = const() {"value":1}
+  result:u64 = call(one,slot) {"function":"f10"}
+  zero:u64 = const() {"value":0}
+  is_zero:bool = compare.eq(result,zero)
+  branch is_zero yes() no()
+block yes()
+  true_result:u64 = const() {"value":1}
+  ret(true_result)
+block no()
+  false_result:u64 = const() {"value":0}
+  ret(false_result)
+end
+fn f9(value:u64,slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(value:u64,slot:u64)
+  result:u64 = call(value,slot) {"function":"f10"}
+  sign_bit:u64 = const() {"value":9223372036854775808}
+  negative:bool = compare.ge(result,sign_bit)
+  branch negative yes() no()
+block yes()
+  true_result:u64 = const() {"value":1}
+  ret(true_result)
+block no()
+  false_result:u64 = const() {"value":0}
+  ret(false_result)
+end
+fn f10(value:u64,slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(value:u64,slot:u64)
+  previous:u64 = call(value,slot) {"function":"f12"}
+  result:u64 = int.add.wrap(previous,value)
+  ret(result)
+end
+fn f11(value:u64,slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(value:u64,slot:u64)
+  previous:u64 = call(value,slot) {"function":"f13"}
+  result:u64 = int.sub.wrap(previous,value)
+  ret(result)
+end
+fn f12(value:u64,slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(value:u64,slot:u64)
+  zero:u64 = const() {"value":0}
+  initial:u64 = x86.atomic.cmpxchg64(slot,zero,zero)
+  jump retry(slot,value,initial)
+block retry(address:u64,operand:u64,current:u64)
+  next:u64 = int.add.wrap(current,operand)
+  observed:u64 = x86.atomic.cmpxchg64(address,current,next)
+  matched:bool = compare.eq(observed,current)
+  branch matched done(current) retry(address,operand,observed)
+block done(previous:u64)
+  ret(previous)
+end
+fn f13(value:u64,slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(value:u64,slot:u64)
+  zero:u64 = const() {"value":0}
+  negative_value:u64 = int.sub.wrap(zero,value)
+  previous:u64 = call(negative_value,slot) {"function":"f12"}
+  ret(previous)
+end
+fn f14(slot:u64,expected:u64,replacement:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slot:u64,expected:u64,replacement:u64)
+  observed:u64 = x86.atomic.cmpxchg64(slot,expected,replacement)
+  ret(observed)
+end
+fn f15(slot:u64,expected_slot:u64,replacement:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slot:u64,expected_slot:u64,replacement:u64)
+  expected:u64 = call(expected_slot) {"function":"f0"}
+  observed:u64 = call(slot,expected,replacement) {"function":"f14"}
+  matched:bool = compare.eq(observed,expected)
+  branch matched yes() failed(expected_slot,observed)
+block yes()
+  true_result:u64 = const() {"value":1}
+  ret(true_result)
+block failed(old_slot:u64,actual:u64)
+  previous:u64 = const() {"value":0}
+  false_result:u64 = const() {"value":0}
+  ret(false_result)
+end
+fn f16(slot:u64,replacement:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slot:u64,replacement:u64)
+  zero:u64 = const() {"value":0}
+  initial:u64 = x86.atomic.cmpxchg64(slot,zero,zero)
+  jump retry(slot,replacement,initial)
+block retry(address:u64,value:u64,current:u64)
+  observed:u64 = x86.atomic.cmpxchg64(address,current,value)
+  matched:bool = compare.eq(observed,current)
+  branch matched done(current) retry(address,value,observed)
+block done(previous:u64)
+  ret(previous)
+end
+fn f17(value:u64,slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(value:u64,slot:u64)
+  previous:u64 = call(value,slot) {"function":"f18"}
+  zero_result:u64 = const() {"value":0}
+  ret(zero_result)
+end
+fn f18(value:u64,slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(value:u64,slot:u64)
+  zero:u64 = const() {"value":0}
+  initial:u64 = x86.atomic.cmpxchg64(slot,zero,zero)
+  jump retry(slot,value,initial)
+block retry(address:u64,operand:u64,current:u64)
+  next:u64 = bit.and(current,operand)
+  observed:u64 = x86.atomic.cmpxchg64(address,current,next)
+  matched:bool = compare.eq(observed,current)
+  branch matched done(current) retry(address,operand,observed)
+block done(previous:u64)
+  ret(previous)
+end
+fn f19(value:u64,slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(value:u64,slot:u64)
+  previous:u64 = call(value,slot) {"function":"f20"}
+  zero_result:u64 = const() {"value":0}
+  ret(zero_result)
+end
+fn f20(value:u64,slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(value:u64,slot:u64)
+  zero:u64 = const() {"value":0}
+  initial:u64 = x86.atomic.cmpxchg64(slot,zero,zero)
+  jump retry(slot,value,initial)
+block retry(address:u64,operand:u64,current:u64)
+  next:u64 = bit.or(current,operand)
+  observed:u64 = x86.atomic.cmpxchg64(address,current,next)
+  matched:bool = compare.eq(observed,current)
+  branch matched done(current) retry(address,operand,observed)
+block done(previous:u64)
+  ret(previous)
+end
+fn f21(value:u64,slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(value:u64,slot:u64)
+  previous:u64 = call(value,slot) {"function":"f22"}
+  zero_result:u64 = const() {"value":0}
+  ret(zero_result)
+end
+fn f22(value:u64,slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(value:u64,slot:u64)
+  zero:u64 = const() {"value":0}
+  initial:u64 = x86.atomic.cmpxchg64(slot,zero,zero)
+  jump retry(slot,value,initial)
+block retry(address:u64,operand:u64,current:u64)
+  next:u64 = bit.xor(current,operand)
+  observed:u64 = x86.atomic.cmpxchg64(address,current,next)
+  matched:bool = compare.eq(observed,current)
+  branch matched done(current) retry(address,operand,observed)
+block done(previous:u64)
+  ret(previous)
+end

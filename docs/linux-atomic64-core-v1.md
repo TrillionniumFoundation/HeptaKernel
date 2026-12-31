@@ -2,9 +2,13 @@
 
 The HIA component implements the 23 basic interfaces in the pinned Linux
 `arch/x86/include/asm/atomic64_64.h`. It complements the separately qualified
-conditional atomic64 helpers. This checkpoint has successful object builds
-for the correct source and two behavioral controls. Native comparison is
-pending; the checkpoint records zero subject or guest calls.
+conditional atomic64 helpers. The initial compiled checkpoint preserves
+successful builds for the correct source and two behavioral controls. A later
+local native campaign reported PASS and detected both incorrect libraries.
+Its original complete traces were lost when the execution environment reset;
+current durable records distinguish the observed result from the open complete
+evidence gate. The standalone native consumer and exact surviving streams are
+now available for an independent CI campaign.
 
 ## Original reference and ABI
 
@@ -116,7 +120,7 @@ ran no compiler, native subject or guest.
 Two incorrect sources were also compiled twice each: one returns the new
 value from fetch-add, and the other drops try-CAS's failed expected-value
 writeback. The six compiler invocations establish their actual objects;
-behavioral rejection remains pending. The build operation retains four
+that build checkpoint recorded no behavioral execution. The operation retains four
 original zero-exit commands: source check, correct build and two control
 builds. No C oracle was compiled in this checkpoint.
 
@@ -135,5 +139,16 @@ python3 -I -S -B tools/build_linux_atomic64_core_v1.py \
 The compiled-build records in `validation/linux-atomic64-core-build-v1/`
 preserve original commands, streams and identities independently from the
 subsequent native campaign. The Make file used by those recorded commands is
-retained in that evidence directory. The public native target will accompany
-the completed native driver.
+retained in that evidence directory. The standalone `tools/linux_atomic64_core_v1.mk` now provides source, build and
+native targets; the native target consumes an existing build and never
+implicitly recompiles the HIA subject.
+
+## Native consumer and observed local execution
+
+The native consumer adapts all 23 unchanged Linux C interfaces through owned aligned RAM. Its sequential matrix has 8,146 cases; concurrent checks cover 26 paired eight-pthread trials and 64 paired two-pthread set/RMW races. Complete before/after maps, scalar returns, private compare-exchange expected values and per-thread returned values are retained by the driver. Shared-library bytes are sealed in memfds and actual loaded text is checked before and after execution. An independent data reader recounts persisted records without calling either library.
+
+The [local observation handoff](../validation/linux-atomic64-core-native-local-observation-v1-20261231/README.md) preserves the final driver, exact two-line host UAPI fix and hash-matched surviving streams. The terminal output reported 61,384 HIA and 60,200 original C returns for the correct source; the fetch-add control was rejected after 1/1 returns and the try-CAS control after 2/2. The r1 environment compile failure preceded all library calls. Native-stage C compiler attempts totaled four, including that failure; this stage added zero HIA compiler or guest executions. Eight optimization entry checks were observed, including two checks after the small environment fix.
+
+The environment reset removed the original native reports, complete case streams, thread arrays and loaded-text evidence before their full archive was durably copied. The complete local archive gate remains `HOLD`; the surviving terminal stream is not a substitute for those records. The independent CI campaign must produce its own complete evidence and actual call counts. The frozen 8,135-byte ABI retains its original compilation metadata.
+
+The two exact control sources are available under `tests/linux_atomic64_core_v1/controls/`. Their source hashes match the earlier compiled-build archive. A negative control passes only when the native driver records the intended functional mismatch, positive actual return counts, complete data readback and final input custody. An arbitrary nonzero exit cannot pass a control. A failed native recipe returns Make exit 2 while preserving its original FAIL report.
