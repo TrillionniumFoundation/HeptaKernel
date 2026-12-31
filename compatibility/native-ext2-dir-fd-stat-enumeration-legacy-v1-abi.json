@@ -1,0 +1,319 @@
+{
+  "active_provider": {
+    "abi": "compatibility/native-ext2-dir-fd-stat-owner-legacy-v1-abi.json",
+    "abi_identity": {
+      "git_blob": "2c008f3b1e670330f496597ca67ce2dfbe4a5e07",
+      "bytes": 26803,
+      "sha256": "2c24aa73565d828d8d12e24586063a18848d33cc68d0c4fefde786d2589edc07"
+    },
+    "source": "src/ext2_dir_fd_stat_owner_legacy_v1.hepta",
+    "source_identity": {
+      "git_blob": "29fcd85631f4b7e71726f9e2a946dd1843f3f3ca",
+      "bytes": 223702,
+      "sha256": "b8b10673706b0123d3828beceb2904bf9aa06a1ef471aab61bc6e2463e93631d"
+    },
+    "symbol": "native_ext2_dir_fd_dispatch"
+  },
+  "authority": {
+    "complete_backup_and_restore": true,
+    "nonpositive": "The actual pinned legacy provider cursor and generation remain committed, including first-live advancement on a negative result and EOF advancement on zero.",
+    "owner_interval": [
+      128,
+      18560
+    ],
+    "positive": "Provisional whole owner transaction is restored before READY.",
+    "replay": "Only the pinned legacy owner commits the filesystem cursor. Complete authority is compared with its exact expected transition."
+  },
+  "compiler_lock": "compatibility/hia-link-disjoint-toolchain-lock.json",
+  "contract": 1,
+  "default_runtime_integrated": false,
+  "effects": 14,
+  "excluded": [
+    "Raw syscall capture or normalization",
+    "Actual usercopy or ordered field transfer",
+    "Final last-record d_off patch",
+    "Guest boot, physical workspace allocation, default routing",
+    "Signals, SMP, general Linux directory acceptance"
+  ],
+  "exports": [
+    "native_ext2_dir_owned_legacy_probe_v1",
+    "native_ext2_dir_owned_legacy_replay_v1"
+  ],
+  "fatal_reasons": {
+    "1": "Probe provider changed request",
+    "2": "Positive probe candidate/authority mismatch; authority restored",
+    "3": "Replay provider changed request",
+    "4": "Replay return or cursor mismatch",
+    "5": "Replay authoritative-state mismatch"
+  },
+  "full_linux_acceptance": "HOLD",
+  "imports": [
+    {
+      "contract": 1,
+      "effects": 14,
+      "name": "native_ext2_dir_fd_dispatch",
+      "parameters": [
+        6,
+        7,
+        7
+      ],
+      "register_words": 6,
+      "result": 1,
+      "source_call_sites": 1
+    }
+  ],
+  "original_contract": {
+    "bytes": 5123,
+    "git_blob": "e714932d693a2b675609419c81a4a9bb05a3683b",
+    "path": "compatibility/native-ext2-dir-owned-enumeration-abi.json",
+    "sha256": "bc8bf76e4529d5fe12da1dcb275e863c72615105034b271a74ecbe2ee891b49f"
+  },
+  "parameter_codes": [
+    6,
+    7,
+    7
+  ],
+  "parameters": [
+    "image:readbuf",
+    "owner:mutbuf",
+    "system:mutbuf"
+  ],
+  "preconditions": [
+    "Three valid disjoint resident roots under original borrowed-view contract.",
+    "Protected exclusive caller retains all roots, backup, protocol, staged bytes and immutable image across both phases.",
+    "Caller changes only completed_bytes/copy_fault while READY; no original owner lifecycle, observers, interrupts, unmap or concurrent writer is allowed.",
+    "Protocol state is not authentication and does not make a forged DONE or coordinated replacement of saved evidence safe."
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "protocol": {
+    "bytes": 416,
+    "caller_writable_ready_fields": [
+      "completed_bytes",
+      "copy_fault"
+    ],
+    "offset": 18784,
+    "phases": {
+      "DONE": 4,
+      "FATAL": 5,
+      "PROBING": 2,
+      "READY": 1,
+      "REPLAYING": 3
+    },
+    "request_snapshot": [
+      192,
+      128
+    ],
+    "sequence": "Fresh all-zero protocol starts at 1. Only DONE may start a subsequent nonwrapping sequence.",
+    "word_offsets": {
+      "0": "magic DIRENUM1",
+      "104": "replay_result",
+      "112": "replay_cursor",
+      "120": "linux_result",
+      "128": "fatal_reason",
+      "136": "image_bytes",
+      "144": "emitted_record_count",
+      "152": "first_live_cursor",
+      "16": "phase",
+      "160": "raw_original_count",
+      "24": "sequence",
+      "32": "candidate_result",
+      "40": "original_cursor",
+      "48": "candidate_cursor",
+      "56": "ofd_index",
+      "64": "original_generation",
+      "72": "candidate_generation",
+      "8": "version 1",
+      "80": "completed_bytes",
+      "88": "copy_fault",
+      "96": "expected_cursor"
+    },
+    "zero_reserved": [
+      [
+        168,
+        24
+      ],
+      [
+        320,
+        96
+      ]
+    ]
+  },
+  "register_words": 6,
+  "replay": {
+    "copy_fault": "copy_fault=1 and 0<=completed_bytes<candidate_result",
+    "final_d_off_patch_implemented": false,
+    "no_fault": "copy_fault=0 and completed_bytes=candidate_result",
+    "positive": "Require exact replay byte count, filesystem cursor and complete authoritative state.",
+    "prefix": "Must equal a complete emitted record boundary. The filesystem cursor is the corresponding snapshot cookie; prefix zero uses first live filesystem offset.",
+    "zero": "Call the pinned legacy owner at count zero, require EINVAL and exact first-live cursor; preserve copy fault as provisional EFAULT."
+  },
+  "request": {
+    "count": "Preserve complete raw u64. The pinned legacy owner consumes low32. Replay temporarily substitutes prefix bytes on a copy fault, then restores original raw count.",
+    "exact_bytes": 128,
+    "immutable_across_ready": true,
+    "number": "Exact canonical u64 78 is required; architectural low32 normalization belongs to a separate caller."
+  },
+  "result": 1,
+  "returns": {
+    "actions": {
+      "0": "DONE; linux_result is a provisional iterator result",
+      "1": "COPY_READY; usercopy is not performed"
+    },
+    "fatal": "-EIO and FATAL; never pretend that replay output or already committed state rolled back",
+    "protocol_refusals": {
+      "EBUSY": -16,
+      "EINVAL": -22,
+      "EIO": -5,
+      "EOVERFLOW": -75
+    }
+  },
+  "roots": {
+    "image": "Actual immutable image extent",
+    "owner_bytes": 1336192,
+    "system_bytes": 122880
+  },
+  "schema": "heptakernel.native-ext2-dir-fd-stat-enumeration-legacy-v1-abi.v1",
+  "source": "src/ext2_dir_fd_stat_enumeration_legacy_v1.hepta",
+  "stack_decomposition": {
+    "captures_before_provider": true,
+    "internal_prepare_success": 0,
+    "large_prepare_and_finish_frames_span_provider_call": false,
+    "new_protocol_fields": 0,
+    "original_exports_reconstructed": 2,
+    "original_other_functions_preserved": 19,
+    "original_provider_output_borrow": [
+      66016,
+      4096
+    ],
+    "post_provider_protocol_reloads_replace_live_scalars": false,
+    "private_functions": [
+      "doe_probe_prepare_v1",
+      "doe_probe_finish_v1",
+      "doe_replay_prepare_v1",
+      "doe_replay_observe_v1",
+      "doe_replay_finish_v1",
+      "doe_saved_replay_cursor_v1",
+      "doe_saved_completed_v1",
+      "doe_saved_raw_count_v1"
+    ],
+    "private_parameter_machine_words_max": 6,
+    "probe_capture": {
+      "offset": 18840,
+      "origin": "pre-provider just-written original ofd index"
+    },
+    "probe_live_across_provider": [
+      "original_selected_index",
+      "actual_provider_return"
+    ],
+    "replay_capture_offsets": {
+      "completed": 18864,
+      "original_raw_count": 18944,
+      "prefix_cursor": 18880
+    },
+    "replay_commit": "Only after observe success: original authority check and DONE/fatal5.",
+    "replay_live_across_provider": [
+      "original_prefix_cursor",
+      "completed_bytes",
+      "original_raw_count",
+      "actual_provider_return"
+    ],
+    "replay_observe": "Restore original raw count first, then record/check actual provider results.",
+    "replay_observe_success_test": {
+      "completed_inclusive_range": [
+        0,
+        4096
+      ],
+      "exactly_equivalent_to": "observed == 0 under unchanged prepare/observe contracts",
+      "expression": "observed <= original captured completed_bytes",
+      "observe_return_values": [
+        0,
+        18446744073709551611
+      ]
+    },
+    "saved_word_readers": {
+      "doe_saved_completed_v1": 18864,
+      "doe_saved_raw_count_v1": 18944,
+      "doe_saved_replay_cursor_v1": 18880
+    },
+    "source_revision": 3,
+    "stack_policy": {
+      "budget_bytes": 65536,
+      "call_chain_multiplier": 3,
+      "reserve_bytes": 4096,
+      "source_does_not_establish_compiled_bound": true
+    }
+  },
+  "system": {
+    "authority_backup": [
+      81920,
+      18560
+    ],
+    "provider_output": [
+      66016,
+      4096
+    ]
+  },
+  "source_identity": {
+    "bytes": 54382,
+    "sha256": "82f579448caa492b6d99da86f1667575b2b08d0c49e0963bd028879bbb35d407",
+    "git_blob": "c3b09c2cc611fc6e8761073ee9efb8588beb2aa5"
+  },
+  "author": "tools/author_ext2_dir_fd_stat_enumeration_legacy_v1.py",
+  "source_preparation_status": "PREPARED_UNEXECUTED",
+  "derived_from": {
+    "source": "src/ext2_dir_fd_stat_enumeration_stack_v1.hepta",
+    "source_identity": {
+      "bytes": 54270,
+      "sha256": "cf770c2f87a88054070428029be57845b9f9ad8f10916d58524e4e34009d219c",
+      "git_blob": "ecabf5fb1a335053f9c90ae4a5b3b54bb226ab4c"
+    },
+    "abi": "compatibility/native-ext2-dir-fd-stat-enumeration-stack-v1-abi.json",
+    "abi_identity": {
+      "bytes": 8223,
+      "sha256": "aa425df7dec0062ff21ec187f7b8bad311d4e580b15634547ce253941f7c0119",
+      "git_blob": "b22ccdf1c55de3d8992ef84e2d3cb7ff3ab10d1e"
+    },
+    "exact_hia_windows": 9,
+    "functions": 29,
+    "complete_original_functions_preserved": 23,
+    "public_functions_name_only": 2,
+    "changed_private_functions": [
+      "doe_probe_prepare_v1",
+      "doe_replay_prepare_v1",
+      "doe_name",
+      "doe_candidate"
+    ],
+    "full_inverse_required": true
+  },
+  "legacy_v1": {
+    "purpose": "Prepare and replay the resident LP64 legacy nr78 record stream under the existing exclusive retained-owner protocol.",
+    "linkage": "The new exported names are distinct. The sole owner import must resolve to the pinned dual nr78/nr217 owner; the old owner does not implement this legacy route. No link was executed.",
+    "format": {
+      "name_offset": 18,
+      "terminator": "18 + raw name_length",
+      "dtype": "record_length - 1",
+      "inode_offset": 0,
+      "cookie_offset": 8,
+      "record_length_offset": 16,
+      "record_length_bytes": 2,
+      "record_length_formula": "align8(name_length + 20); unchanged (name_length+27)&~7",
+      "padding": "Uninterpreted alignment padding is not tightened or rewritten by this protocol."
+    },
+    "dtype_address_bound": "Before record validation, 1<=name_length<=255 and used+reclen<=candidate_result<=4096. Thus19200+used+reclen-1 lies in the validated stage[19200,23296).",
+    "names": "doe_name compares every raw name byte with the corresponding frozen slot, rejects slash anywhere in the raw length and checks the trailing NUL. Embedded raw NUL bytes retain the existing source contract.",
+    "selectors": "Probe prepare, replay prepare and candidate validation each require the full-u64 number78. No low32 number alias and no nr217 fallback is added.",
+    "protocol": "Magic DIRENUM1,version1,phase values,sequence and all416 bytes of protocol layout remain unchanged. The full saved request and exact number78 separate this protocol from a pending nr217 request; caller exclusivity and immutability remain preconditions.",
+    "authority": "Original18560-byte backup/restore and complete expected transition check remain unchanged. Only a positive admitted provider transaction enters READY after restoring original authority; nonpositive provider results terminate with actual authority retained.",
+    "overflow": "A changed-position provider call at terminal generation cannot produce a positive READY candidate. Its actual EOVERFLOW is retained as provisional linux_result with DONE. MAX-1 may admit the protected provisional probe and the later replay of the restored original state; replay commits one generation transition.",
+    "replay": "doe_prefix retains the actual slot cookies and complete-record boundary arithmetic. Replay temporarily substitutes the completed byte prefix on copy fault, restores raw count, checks actual provider result/cursor, and verifies complete authority.",
+    "caller_copy": "This module validates caller-reported complete-record progress only. It performs no faultable usercopy, ordered user field stores or final user last-record d_off patch.",
+    "native_stack_status": {
+      "inherited_pass": false,
+      "compiled_bound_available": false,
+      "budget_bytes": 65536,
+      "call_chain_multiplier": 3,
+      "reserve_bytes": 4096
+    },
+    "source_review_scope": "Exact source adaptation and retained original protocol only. No model, source contract, compiler, native, guest or default-runtime execution has been performed for this increment."
+  }
+}
