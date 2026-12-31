@@ -113,6 +113,62 @@ def linker_source(descriptors):
     return base.replace(marker, addition + marker).encode()
 
 
+def retained_bootcall_aggregate(before, after):
+    """Preserve original contracts while admitting fully rebound text addresses.
+
+    Both aggregates must come from bootcall.bind_image on their respective
+    complete images. A larger boot observer can move every retained function;
+    text bases, exported addresses and resolved calls are image coordinates,
+    not immutable object identity. bind_image has already checked every byte
+    and relocation against the original objects in each image.
+    """
+    assert set(before) == set(after)
+    assert before["object_inventory_count"] == 104 and after["object_inventory_count"] == 105
+    changed = {"object_inventory_count", "input_sha256", "callers"}
+    for field in set(before) - changed:
+        assert before[field] == after[field], ("changed bootcall contract", field)
+    old_callers, new_callers = before["callers"], after["callers"]
+    assert len(old_callers) == len(new_callers) == before["contributing_objects"]
+    assert len({row["path"] for row in old_callers}) == len(old_callers)
+    image_fields = {"text_base", "exports", "relocations", "loaded_text_sha256"}
+    target_addresses = ({}, {})
+    moves, sites = [], 0
+    for old, new in zip(old_callers, new_callers, strict=True):
+        assert set(old) == set(new)
+        for field in set(old) - image_fields:
+            assert old[field] == new[field], ("changed bootcall object", old["path"], field)
+        assert set(old["exports"]) == set(new["exports"])
+        for name in old["exports"]:
+            offset = old["exports"][name] - old["text_base"]
+            assert 0 <= offset < old["text_bytes"]
+            assert new["exports"][name] - new["text_base"] == offset, ("moved export in object", name)
+        assert len(old["relocations"]) == len(new["relocations"])
+        for left, right in zip(old["relocations"], new["relocations"], strict=True):
+            assert set(left) == set(right) == {"offset", "target", "address", "displacement"}
+            assert (left["offset"], left["target"]) == (right["offset"], right["target"])
+            for side, caller, relocation in ((0, old, left), (1, new, right)):
+                at = relocation["offset"]
+                assert 1 <= at and at + 4 <= caller["text_bytes"]
+                assert relocation["displacement"] == relocation["address"] - caller["text_base"] - at - 4
+                assert -(1 << 31) <= relocation["displacement"] < (1 << 31)
+                target, address = relocation["target"], relocation["address"]
+                assert target_addresses[side].setdefault(target, address) == address
+            sites += 1
+        moves.append(dict(path=old["path"], object_sha256=old["object_sha256"],
+                          previous_text_base=old["text_base"], current_text_base=new["text_base"],
+                          address_delta=new["text_base"] - old["text_base"]))
+    assert sites == before["external_call_sites"]
+    assert set(target_addresses[0]) == set(target_addresses[1])
+    return dict(schema="heptakernel.disk-init-user-entry-retained-bootcall.v1", status="BOUND",
+                retained_callers=len(moves), retained_external_call_sites=sites,
+                complete_original_objects_and_metadata_preserved=True,
+                original_export_offsets_preserved=True, original_call_sites_and_targets_preserved=True,
+                both_images_fully_rebound=True, caller_addresses=moves,
+                provider_addresses={name: dict(previous=target_addresses[0][name],
+                                               current=target_addresses[1][name])
+                                    for name in sorted(target_addresses[0])})
+
+
 def composition_binding(baseline, graph, linked, image):
     base103 = read(checked(baseline["baseline_report"]))
     base101 = previous.retained_101(base103)
@@ -121,7 +177,7 @@ def composition_binding(baseline, graph, linked, image):
     retained = native.linked_binding(base101["native"], linked, image)
     extension = inventory(baseline, graph)
     obj = native.object_elf(Path(graph["native"]["path"]).read_bytes())
-    result_images, aggregates = [], []
+    result_images, aggregates, relocation_proofs = [], [], []
     for key, path, old in zip(("linked", "image"), (linked, image), retained["images"], strict=True):
         raw = Path(path).read_bytes(); final = native.image_elf(raw)
         earlier = native.image_elf(Path(checked(baseline["executable"][key])).read_bytes())
@@ -153,15 +209,17 @@ def composition_binding(baseline, graph, linked, image):
         assert all(a["text_base"] + a["text_bytes"] <= b["text_base"] for a, b in zip(ordered, ordered[1:]))
         aggregate = native.bootcall.bind_image(extension["bootcall_inputs"], final)
         assert aggregate["object_inventory_count"] == 105
-        for field, value in baseline["executable"]["executable_binding"]["bootcall_aggregate"].items():
-            if field not in ("object_inventory_count", "input_sha256"): assert aggregate[field] == value
+        relocation_proofs.append(retained_bootcall_aggregate(
+            baseline["executable"]["executable_binding"]["bootcall_aggregate"], aggregate))
         aggregates.append(aggregate)
         result_images.append(dict(old, native=regions))
         assert Path(path).read_bytes() == raw
     assert [row["bits"] for row in result_images] == [64, 32] and aggregates[0] == aggregates[1]
+    assert relocation_proofs[0] == relocation_proofs[1]
     assert result_images[0]["native"] == result_images[1]["native"]
     return dict(retained, images=result_images, base_native_object_count=104, new_native_object_count=1,
                 total_native_object_count=105, bootcall_aggregate=aggregates[0],
+                retained_bootcall_relocations=relocation_proofs[0],
                 original_native_objects_unchanged=104, complete_user_entry_text_and_metadata_bound=True)
 
 
