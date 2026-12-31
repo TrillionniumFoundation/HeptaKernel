@@ -1,5 +1,17 @@
 # Linux atomic32 derived interfaces v1
 
+## Actual first build
+
+The fixed source `5628cc8de56091fe0b61c2796bb2aa0e024fa4e7` now passes the independent CAS32-provider build through `tools/build_linux_atomic32_derived_v1.py` (`79628eb1952fb4f04bdd37bae8b50e2276663493`). Two HIA compiler invocations with an empty PATH produced byte-identical 3,152-byte objects. Seven build commands completed with exit zero. The linked library has six exports, six DWORD locked CAS sites, six following zero-extension instructions, and no undefined symbols. Both Python optimization-mode checks rejected before output creation.
+
+This build reused the restored, previously qualified CAS32 r2 provider. It copied and revalidated all 1,793 retained provider files and checked the inputs again after linking. It did not bootstrap or qualify a new provider. Original-C comparison, native component execution, and runtime adoption remain pending.
+
+The complete first-build evidence is under `validation/linux-atomic32-derived-first-build-v1/`. Its 16 archive parts reconstruct a 755,072-byte archive with 1,827 files and 88 directories; all bytes and modes were read back. The raw build report is preserved as 1,270,107 original bytes. Actual counts for this increment are 2 HIA compiles, 0 C compiles, 0 native subject calls, and 0 guest executions.
+
+## Historical source-only checkpoint
+
+The following records the source-only state published before the first build.
+
 This is a source-only addition of six ordinary-memory interfaces to the
 independent `hepta.hia.program.kcas32.v1` profile. HIA compilation, original-C
 comparison, native execution and runtime adoption remain pending.
