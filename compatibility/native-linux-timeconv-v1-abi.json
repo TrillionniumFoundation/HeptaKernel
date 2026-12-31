@@ -1,0 +1,163 @@
+{
+  "schema": "heptakernel.native-linux-timeconv-v1-abi.v1",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "source": "src/linux_timeconv_v1.hepta",
+  "source_identity": {
+    "path": "src/linux_timeconv_v1.hepta",
+    "bytes": 16878,
+    "sha256": "122986db3adb31c15e7b14cc464e6c5e451e26386f28d4e5181f3e9279cda9be",
+    "git_blob": "b99aa49005019bd34ffe2c57f9df9193e15fd8a5",
+    "mode": 420,
+    "functions": 9,
+    "blocks": 38,
+    "status": "SOURCE_WRITTEN_UNEXECUTED"
+  },
+  "author": "tools/author_linux_timeconv_v1.py",
+  "linux_reference": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-timeconv-v1-linux-source-lock.json",
+    "lock_sha256": "c1199d90c70179027dc3f71e300d488b86c775dfa03d3d6c378ed512713b1247",
+    "function": "time64_to_tm",
+    "prototype": "void time64_to_tm(time64_t totalsecs, int offset, struct tm *result)"
+  },
+  "compiler_lock": "compatibility/hia-link-disjoint-toolchain-lock.json",
+  "exports": [
+    {
+      "name": "native_linux_time64_to_tm_v1",
+      "parameters": [
+        "result:mutbuf",
+        "raw_seconds:u64",
+        "raw_offset:u64"
+      ],
+      "parameter_codes": [
+        7,
+        1,
+        1
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "metadata_contract": 1,
+      "effects": [
+        "write",
+        "trap"
+      ],
+      "effect_mask": 12,
+      "scalar_register_words": 4
+    }
+  ],
+  "imports": [],
+  "export_count": 1,
+  "import_count": 0,
+  "integer_contract": {
+    "seconds": "All raw u64 words denote the original two's-complement signed64 time64_t.",
+    "offset": "Select low32, interpret as the original signed int32; ignore all high32 bits.",
+    "normalization": "Preserve original truncating signed division and offset normalization. HIA computes normalized days before obtaining remainder by modular subtraction, so seconds+offset is never treated as a signed64 value.",
+    "internal_unsigned_operations": "Preserve the original u32/u16 reductions and u64 add/multiply/subtract semantics.",
+    "year": "Full LP64 signed long tm_year; no int32 truncation or saturation.",
+    "calendar": "Exact pinned Linux Gregorian computational-calendar formula, including negative and extreme time64_t values; no userspace timezone or leap-second table."
+  },
+  "output": {
+    "root_count": 1,
+    "exclusive": true,
+    "min_bytes": 40,
+    "max_capture_bytes": "9223372036854775807",
+    "shape_refusal_status_u64": "18446744073709551594",
+    "success_status_u64": 0,
+    "endianness": "little",
+    "layout": "Linux x86-64 LP64 struct tm",
+    "alignment_required_by_HIA": 1,
+    "alignment_required_by_original_C": 8,
+    "fields": [
+      [
+        "tm_sec",
+        0,
+        4,
+        "signed-int32"
+      ],
+      [
+        "tm_min",
+        4,
+        4,
+        "signed-int32"
+      ],
+      [
+        "tm_hour",
+        8,
+        4,
+        "signed-int32"
+      ],
+      [
+        "tm_mday",
+        12,
+        4,
+        "signed-int32"
+      ],
+      [
+        "tm_mon",
+        16,
+        4,
+        "signed-int32"
+      ],
+      [
+        "tm_year",
+        24,
+        8,
+        "signed-long64"
+      ],
+      [
+        "tm_wday",
+        32,
+        4,
+        "signed-int32"
+      ],
+      [
+        "tm_yday",
+        36,
+        4,
+        "signed-int32"
+      ]
+    ],
+    "preserved_padding": [
+      [
+        20,
+        24
+      ]
+    ],
+    "all_outside_bytes_unchanged": true,
+    "refusal": "Validate the complete output extent before every store; invalid raw NULL metadata has no dereference.",
+    "status_is_separate_from_calendar_data": true
+  },
+  "c_reference": {
+    "export": "oracle_time64_to_tm",
+    "parameters": [
+      "signed-long-long64",
+      "signed-int32",
+      "mutable-void-pointer"
+    ],
+    "result": "void",
+    "output_is_actual_original_struct": true,
+    "hidden_original_symbols_required": true,
+    "source_only": true
+  },
+  "authorship": {
+    "functions": 9,
+    "blocks": 38,
+    "buffer_reads": 0,
+    "small_divisor_helper": "Private 64-step unsigned restoring division, used only with fixed positive divisors at most 2939745; no imported arithmetic or compiler replacement.",
+    "published_source_untouched": true
+  },
+  "excluded": [
+    "hardware clock reads",
+    "RTC device access",
+    "timekeeper ownership",
+    "timer delivery",
+    "timezone and daylight-saving rule lookup",
+    "syscalls or usercopy",
+    "SMP and locking",
+    "default runtime adoption"
+  ],
+  "default_runtime_integrated": false,
+  "full_linux_acceptance": "HOLD",
+  "qualification": "SOURCE_PREPARED_UNEXECUTED"
+}
