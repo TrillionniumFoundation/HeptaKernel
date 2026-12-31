@@ -36,7 +36,7 @@ def variants(kind,raw):
             'confuse-filesz-with-bss':(b'{"value":152}',b'{"value":160}'),
             'finite-limit':(b'{"value":18446744073709551615}',b'{"value":65536}'),
             'ignore-dirty-owner':(b'branch empty admission(vacant_image,vacant_policy) busy_error()',
-                                  b'jump admission(vacant_image,vacant_policy)'),
+                                  b'control_dirty_zero:u64 = const() {"value":0}\n  control_dirty_allow:bool = compare.eq(control_dirty_zero,control_dirty_zero)\n  branch control_dirty_allow admission(vacant_image,vacant_policy) busy_error()'),
         }
     else:
         request=raw[raw.index(b'block request('):raw.index(b'block policy(')]
@@ -45,7 +45,7 @@ def variants(kind,raw):
         old=match[0];new=b'  '+match[1]+b':bool = compare.eq('+match[3]+b','+match[3]+b')'
         edits={
             'ignore-phase':(old,new),
-            'ignore-start-brk-binding':(b'branch bound publish(bound_context) stale_error()',b'jump publish(bound_context)'),
+            'ignore-start-brk-binding':(b'branch bound publish(bound_context) stale_error()',b'control_bound_zero:u64 = const() {"value":0}\n  control_bound_allow:bool = compare.eq(control_bound_zero,control_bound_zero)\n  branch control_bound_allow publish(bound_context) stale_error()'),
             'capture-other-argument':(b'{"value":400}',b'{"value":408}'),
             'drop-state-last-byte':(b'limit:usize = const() {"value":64}',b'limit:usize = const() {"value":63}'),
         }
