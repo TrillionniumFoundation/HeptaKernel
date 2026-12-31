@@ -1,0 +1,8 @@
+test -r "/absolute/uts-native/report.json" || { echo 'Set UNAME107_OWNER_REPORT to a completed native UTS report.' >&2; exit 2; }
+test -n "/absolute/runtime105/report.json" && test -r "/absolute/runtime105/report.json" || { echo 'Set UNAME107_BASELINE_REPORT to a verified runtime105 report.' >&2; exit 2; }
+test -r "/absolute/uname-caller/report.json" || { echo 'Set UNAME107_CANDIDATE_REPORT to the double-compiled uname caller report.' >&2; exit 2; }
+"/usr/bin/python3" -I -S -B tools/author_disk_init_uname_runtime107_v1.py --check
+"/usr/bin/python3" -I -S -B tools/build_disk_init_uname_runtime107_v1.py \
+  --baseline-report "/absolute/runtime105/report.json" \
+  --candidate-report "/absolute/uname-caller/report.json" \
+  --owner-report "/absolute/uts-native/report.json" --output "/absolute/fresh-runtime107"
