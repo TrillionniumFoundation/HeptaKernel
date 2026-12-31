@@ -186,3 +186,51 @@ execution, native ABI and complete decoded stack proof remain pending under
 the existing 65,536-byte primitive policy, multiplier 3 and reserve 4,096.
 Real current-task acquisition, faultable usercopy, syscall routing and
 default-kernel integration remain open work.
+
+## Supplied-value reference and concrete byte cases
+
+The core delivery was published at
+[700e28285ad3b3080711c2364e6330c3ae141ac1](https://github.com/TrillionniumFoundation/HeptaKernel/commit/700e28285ad3b3080711c2364e6330c3ae141ac1).
+The original 44-source manifest and complete preparation history are unchanged.
+
+The separate value increment adds:
+
+- [task_times_values_v1_reference.py](../tests/task_times_values_v1_reference.py):
+  8,091 bytes, four pure value functions and only the stdlib struct import.
+- [task_times_values_v1_boundary_cases.json](../tests/task_times_values_v1_boundary_cases.json):
+  181,017 bytes of complete concrete request, owner, prior-output and expected-output bytes.
+
+Its source cohort has **46 files / 624,675 bytes**, consisting of the unchanged
+44-file core plus these two files. This is a source inventory, not a native
+tool/build closure or an executed acceptance report.
+
+The **94 literal cases** contain 40 expected successes, 24 EINVAL, 5 ENOSYS,
+19 EIO and 6 EAGAIN expectations. Every observed_result is null and every case
+is marked UNEXECUTED. They cover null-owner bypass, exact shapes, full-width
+selector/presence/handles, low32 HZ normalization, CPU-time boundaries, the
+CLOCK64 wrap order, canonical owner fields, complete SELF/THREAD agreement
+and readable terminal revisions. The unreachable exact-TICK HZ>100 arm has
+an explicit empty reachable-case list and mathematical explanation.
+
+The independent reference uses integer division for the CPU values and retains
+the original wrap-before-divide CLOCK64 formulas. It does not call the HIA
+divider or import the old oracle. Complete private status is separate from
+the output clock word. Prior bytes are preserved on ordinary refusal, and
+the null selection preserves the complete tms prefix.
+
+Static independent review checked the reference source, all ten bound source
+identities, all 94 cases, literal arithmetic explanations, 157 declared input
+word edits and every complete output encoding. It did not import or run the
+reference, invoke a semantic JavaScript translation, or produce a model/test
+pass. None is an absent Python value, not a native NULL pointer; this material
+does not establish payload-access traces, physical aliasing or protections.
+
+The compact derivation, source manifest, separate independent reference/case
+reviews and publication provenance are retained under:
+
+    validation/native-task-times-values-v1-20261230/value-source-r1/
+
+A future controlled execution must compare real observations with these fixed
+literal expectations and retain failures. Current-task accounting, usercopy,
+architectural return handling, decoded stack and actual syscall100 adoption
+remain open integration work.
