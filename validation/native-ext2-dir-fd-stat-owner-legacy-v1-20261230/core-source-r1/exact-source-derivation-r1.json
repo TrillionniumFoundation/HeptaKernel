@@ -1,0 +1,2594 @@
+{
+  "schema": "heptakernel.ext2-dir-fd-stat-owner-legacy-v1.exact-source-derivation.v1",
+  "status": "PREPARED_UNEXECUTED",
+  "original": {
+    "path": "src/ext2_dir_fd_stat_owner_v1.hepta",
+    "git_blob": "968c6d28b15852cf169bfad3a0497854e354d4dd",
+    "bytes": 218788,
+    "sha256": "3dabfe16902d1d147d492ae5c05cd697fbd3c89892543a3e7e31c87c9301036b"
+  },
+  "candidate": {
+    "path": "src/ext2_dir_fd_stat_owner_legacy_v1.hepta",
+    "bytes": 223702,
+    "sha256": "b8b10673706b0123d3828beceb2904bf9aa06a1ef471aab61bc6e2463e93631d",
+    "git_blob": "29fcd85631f4b7e71726f9e2a946dd1843f3f3ca"
+  },
+  "proof": {
+    "windows": 4,
+    "forward_exact": true,
+    "inverse_exact": true,
+    "original_functions": 121,
+    "candidate_functions": 122,
+    "preserved_complete_functions": 120,
+    "changed_original_functions": [
+      "native_ext2_dir_fd_dispatch"
+    ],
+    "new_functions": [
+      "dfo_getdents_legacy_v1"
+    ],
+    "helper_lines": 58,
+    "helper_inverse_exact": true,
+    "original_217_helper_exact": true,
+    "dispatch_blocks": 35,
+    "dispatch_identifier_count": 206,
+    "dispatch_lexical_names_unique": true
+  },
+  "windows": [
+    {
+      "label": "one additional legacy coordinator import",
+      "before": "import native_ext2_dir_emit_batch(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)\n",
+      "after": "import native_ext2_dir_emit_batch(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)\nimport native_ext2_dir_legacy_emit_batch_v1(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)\n",
+      "occurrences": 1,
+      "before_bytes": 91,
+      "after_bytes": 192
+    },
+    {
+      "label": "known-number false edge and exact full-u64 nr78 gate",
+      "before": "  branch v146 lookup(fd_number_image,fd_number_context,fd_number_output,fd_number_number) nosys()\n",
+      "after": "  branch v146 lookup(fd_number_image,fd_number_context,fd_number_output,fd_number_number) legacy78_number(fd_number_image,fd_number_context,fd_number_output,fd_number_number)\nblock legacy78_number(legacy78_number_image:readbuf,legacy78_number_context:mutbuf,legacy78_number_output:mutbuf,legacy78_number_number:u64)\n  legacy78_nr:u64 = const() {\"value\":78}\n  legacy78_known:bool = compare.eq(legacy78_number_number,legacy78_nr)\n  branch legacy78_known lookup(legacy78_number_image,legacy78_number_context,legacy78_number_output,legacy78_number_number) nosys()\n",
+      "occurrences": 1,
+      "before_bytes": 98,
+      "after_bytes": 560
+    },
+    {
+      "label": "nr217 false edge and separate typed-directory nr78 call",
+      "before": "  branch v158 directory_number(kind_image,kind_context,kind_output,kind_index,v156) stat_v1_number(kind_image,kind_context,kind_output,kind_number,kind_index,v156)\n",
+      "after": "  branch v158 directory_number(kind_image,kind_context,kind_output,kind_index,v156) legacy78_kind(kind_image,kind_context,kind_output,kind_number,kind_index,v156)\nblock legacy78_kind(legacy78_kind_image:readbuf,legacy78_kind_context:mutbuf,legacy78_kind_output:mutbuf,legacy78_kind_number:u64,legacy78_kind_index:u64,legacy78_kind_kind:u64)\n  legacy78_selector:u64 = const() {\"value\":78}\n  legacy78_selected:bool = compare.eq(legacy78_kind_number,legacy78_selector)\n  branch legacy78_selected legacy78_directory(legacy78_kind_image,legacy78_kind_context,legacy78_kind_output,legacy78_kind_index,legacy78_kind_kind) stat_v1_number(legacy78_kind_image,legacy78_kind_context,legacy78_kind_output,legacy78_kind_number,legacy78_kind_index,legacy78_kind_kind)\nblock legacy78_directory(legacy78_directory_image:readbuf,legacy78_directory_context:mutbuf,legacy78_directory_output:mutbuf,legacy78_directory_index:u64,legacy78_directory_kind:u64)\n  legacy78_directory_tag:u64 = const() {\"value\":2}\n  legacy78_is_directory:bool = compare.eq(legacy78_directory_kind,legacy78_directory_tag)\n  branch legacy78_is_directory legacy78_getdents(legacy78_directory_image,legacy78_directory_context,legacy78_directory_output,legacy78_directory_index) notdir()\nblock legacy78_getdents(legacy78_getdents_image:readbuf,legacy78_getdents_context:mutbuf,legacy78_getdents_output:mutbuf,legacy78_getdents_index:u64)\n  legacy78_result:u64 = call(legacy78_getdents_image,legacy78_getdents_context,legacy78_getdents_output,legacy78_getdents_index) {\"function\":\"dfo_getdents_legacy_v1\"}\n  ret(legacy78_result)\n",
+      "occurrences": 1,
+      "before_bytes": 164,
+      "after_bytes": 1580
+    },
+    {
+      "label": "complete 58-line legacy helper copied from old nr217 helper",
+      "before": "fn dfo_shape(",
+      "after": "fn dfo_getdents_legacy_v1(start_image:readbuf,start_context:mutbuf,start_output:mutbuf,start_index:u64) -> (u64) effects(read,write,trap) entry(start)\nblock start(start_image:readbuf,start_context:mutbuf,start_output:mutbuf,start_index:u64)\n  v430:u64 = const() {\"value\":40}\n  v431:u64 = call(start_context,v430) {\"function\":\"dfo_op_state_at\"}\n  v432:u64 = const() {\"value\":4294967295}\n  v433:u64 = bit.and(v431,v432)\n  v434:u64 = const() {\"value\":4096}\n  v435:bool = compare.le(v433,v434)\n  branch v435 prepare(start_image,start_context,start_output,start_index,v433) invalid()\nblock prepare(prepare_image:readbuf,prepare_context:mutbuf,prepare_output:mutbuf,prepare_index:u64,prepare_capacity:u64)\n  v436:u64 = const() {\"value\":64}\n  v437:u64 = int.mul.wrap(prepare_index,v436)\n  v438:u64 = const() {\"value\":192}\n  v439:u64 = int.add.wrap(v437,v438)\n  v440:u64 = const() {\"value\":48}\n  v441:u64 = int.mul.wrap(prepare_index,v440)\n  v442:u64 = const() {\"value\":1088}\n  v443:u64 = int.add.wrap(v441,v442)\n  v444:u64 = const() {\"value\":24}\n  v445:u64 = int.add.wrap(v439,v444)\n  v446:u64 = call(prepare_context,v445) {\"function\":\"dfo_op_state_at\"}\n  v447:u64 = const() {\"value\":23296}\n  v448:u32 = call(prepare_context,v447,v446) {\"function\":\"dfo_op_put\"}\n  v449:u64 = const() {\"value\":16}\n  v450:u64 = int.add.wrap(v443,v449)\n  v451:u64 = call(prepare_context,v450) {\"function\":\"dfo_op_state_at\"}\n  v452:u64 = const() {\"value\":23304}\n  v453:u32 = call(prepare_context,v452,v451) {\"function\":\"dfo_op_put\"}\n  v454:u64 = const() {\"value\":23312}\n  v455:u32 = call(prepare_context,v454,prepare_capacity) {\"function\":\"dfo_op_put\"}\n  v456:u64 = const() {\"value\":0}\n  v457:u64 = const() {\"value\":23320}\n  v458:u32 = call(prepare_context,v457,v456) {\"function\":\"dfo_op_put\"}\n  v459:u32 = call(prepare_context,prepare_output) {\"function\":\"dfo_stage_output\"}\n  v460:usize = const() {\"value\":23296}\n  v461:usize = const() {\"value\":1312896}\n  v462:mutbuf = borrow.mut_range(prepare_context,v460,v461)\n  v463:usize = const() {\"value\":19200}\n  v464:usize = const() {\"value\":4096}\n  v465:mutbuf = borrow.mut_range(prepare_context,v463,v464)\n  v466:u64 = call(prepare_image,v462,v465) {\"function\":\"native_ext2_dir_legacy_emit_batch_v1\"}\n  _ = loan.end(v465)\n  _ = loan.end(v462)\n  v467:u64 = const() {\"value\":23304}\n  v468:u64 = call(prepare_context,v467) {\"function\":\"dfo_op_state_at\"}\n  v469:u64 = call(prepare_context,prepare_index,v468) {\"function\":\"dfo_commit_cursor\"}\n  v470:u64 = const() {\"value\":9223372036854775808}\n  v471:bool = compare.lt(v469,v470)\n  branch v471 output(prepare_context,prepare_output,v466) returned(v469)\nblock output(output_context:mutbuf,output_output:mutbuf,output_result:u64)\n  v472:u32 = call(output_context,output_output) {\"function\":\"dfo_commit_output\"}\n  ret(output_result)\nblock returned(returned_value:u64)\n  ret(returned_value)\nblock invalid()\n  v473:u64 = const() {\"value\":18446744073709551594}\n  ret(v473)\nend\nfn dfo_shape(",
+      "occurrences": 1,
+      "before_bytes": 13,
+      "after_bytes": 2948
+    }
+  ],
+  "function_maps": [
+    {
+      "name": "native_ext2_dir_fd_init",
+      "original": {
+        "first_line": 5,
+        "lines": 59,
+        "byte_offset": 318,
+        "bytes": 2440,
+        "sha256": "7f83821ecfe3678b270860c4909b9ceebf2cd718ded1d4251a3d91e8fdaf3d2c"
+      },
+      "candidate": {
+        "first_line": 6,
+        "lines": 59,
+        "byte_offset": 419,
+        "bytes": 2440,
+        "sha256": "7f83821ecfe3678b270860c4909b9ceebf2cd718ded1d4251a3d91e8fdaf3d2c"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "native_ext2_dir_fd_open",
+      "original": {
+        "first_line": 64,
+        "lines": 90,
+        "byte_offset": 2758,
+        "bytes": 4078,
+        "sha256": "a47a7ca7d872c5d350e54c9af04264fea50a4da59c4644ceea10b138d85c0c4f"
+      },
+      "candidate": {
+        "first_line": 65,
+        "lines": 90,
+        "byte_offset": 2859,
+        "bytes": 4078,
+        "sha256": "a47a7ca7d872c5d350e54c9af04264fea50a4da59c4644ceea10b138d85c0c4f"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "native_ext2_dir_fd_dispatch",
+      "original": {
+        "first_line": 154,
+        "lines": 173,
+        "byte_offset": 6836,
+        "bytes": 9357,
+        "sha256": "29a8a4562f11f293b9a1d589488afb0c22e9cbaad82d014bb44fc58c35484ffa"
+      },
+      "candidate": {
+        "first_line": 155,
+        "lines": 188,
+        "byte_offset": 6937,
+        "bytes": 11235,
+        "sha256": "312de270bd6c9e6ce451c6dbfd058469b46954b585d5c41e25a75a5dd00c7d88"
+      },
+      "complete_text_equal": false
+    },
+    {
+      "name": "dfo_bound",
+      "original": {
+        "first_line": 327,
+        "lines": 133,
+        "byte_offset": 16193,
+        "bytes": 6178,
+        "sha256": "f1af5db7a6dc33f9c78c5c164c1a89044e0e2f55b0cbc14bf3bccf591beb01d9"
+      },
+      "candidate": {
+        "first_line": 343,
+        "lines": 133,
+        "byte_offset": 18172,
+        "bytes": 6178,
+        "sha256": "f1af5db7a6dc33f9c78c5c164c1a89044e0e2f55b0cbc14bf3bccf591beb01d9"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_refresh",
+      "original": {
+        "first_line": 460,
+        "lines": 47,
+        "byte_offset": 22371,
+        "bytes": 2078,
+        "sha256": "89364f2254e50da096e103f1057a0a2f36ae998a84ca1805dfa5950907b8eb14"
+      },
+      "candidate": {
+        "first_line": 476,
+        "lines": 47,
+        "byte_offset": 24350,
+        "bytes": 2078,
+        "sha256": "89364f2254e50da096e103f1057a0a2f36ae998a84ca1805dfa5950907b8eb14"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_run_lifecycle",
+      "original": {
+        "first_line": 507,
+        "lines": 27,
+        "byte_offset": 24449,
+        "bytes": 1083,
+        "sha256": "c265a577555963319a7f957cc78aa44481975597ffb5fbd0b61681609d03f8c4"
+      },
+      "candidate": {
+        "first_line": 523,
+        "lines": 27,
+        "byte_offset": 26428,
+        "bytes": 1083,
+        "sha256": "c265a577555963319a7f957cc78aa44481975597ffb5fbd0b61681609d03f8c4"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_run_replace",
+      "original": {
+        "first_line": 534,
+        "lines": 27,
+        "byte_offset": 25532,
+        "bytes": 1079,
+        "sha256": "c4ae1b2a14882ce79b2ca8981fd45c91e5df9821744a94855909465ae9f45a68"
+      },
+      "candidate": {
+        "first_line": 550,
+        "lines": 27,
+        "byte_offset": 27511,
+        "bytes": 1079,
+        "sha256": "c4ae1b2a14882ce79b2ca8981fd45c91e5df9821744a94855909465ae9f45a68"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_run_seek",
+      "original": {
+        "first_line": 561,
+        "lines": 27,
+        "byte_offset": 26611,
+        "bytes": 1079,
+        "sha256": "d6efe3b4a61ed9a8dcf12596782e9088cf24ede3d959388f4eb55b2a0af8c2ab"
+      },
+      "candidate": {
+        "first_line": 577,
+        "lines": 27,
+        "byte_offset": 28590,
+        "bytes": 1079,
+        "sha256": "d6efe3b4a61ed9a8dcf12596782e9088cf24ede3d959388f4eb55b2a0af8c2ab"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_commit_cursor",
+      "original": {
+        "first_line": 588,
+        "lines": 31,
+        "byte_offset": 27690,
+        "bytes": 1609,
+        "sha256": "8c99cb7fd2c9ca88f90cd075d407efb11eab245bb3623255fca9eae02d6392d1"
+      },
+      "candidate": {
+        "first_line": 604,
+        "lines": 31,
+        "byte_offset": 29669,
+        "bytes": 1609,
+        "sha256": "8c99cb7fd2c9ca88f90cd075d407efb11eab245bb3623255fca9eae02d6392d1"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_directory_seek",
+      "original": {
+        "first_line": 619,
+        "lines": 34,
+        "byte_offset": 29299,
+        "bytes": 1589,
+        "sha256": "4fdc84cb03dff28face3200768b664ea41eb477bc27a4e6a4e838f5b0ca059ad"
+      },
+      "candidate": {
+        "first_line": 635,
+        "lines": 34,
+        "byte_offset": 31278,
+        "bytes": 1589,
+        "sha256": "4fdc84cb03dff28face3200768b664ea41eb477bc27a4e6a4e838f5b0ca059ad"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_getdents",
+      "original": {
+        "first_line": 653,
+        "lines": 58,
+        "byte_offset": 30888,
+        "bytes": 2915,
+        "sha256": "ff3819c6b0e01cb1f7a2fbc39b9f094cb2703e8be5b8293d7d3ebca1088a67d2"
+      },
+      "candidate": {
+        "first_line": 669,
+        "lines": 58,
+        "byte_offset": 32867,
+        "bytes": 2915,
+        "sha256": "ff3819c6b0e01cb1f7a2fbc39b9f094cb2703e8be5b8293d7d3ebca1088a67d2"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_shape",
+      "original": {
+        "first_line": 711,
+        "lines": 11,
+        "byte_offset": 33803,
+        "bytes": 433,
+        "sha256": "137bce0cc23e9414a7ea60443b4006d98dce77276eb7432c2d8ccfc9f40502ba"
+      },
+      "candidate": {
+        "first_line": 785,
+        "lines": 11,
+        "byte_offset": 38717,
+        "bytes": 433,
+        "sha256": "137bce0cc23e9414a7ea60443b4006d98dce77276eb7432c2d8ccfc9f40502ba"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_canonical_valid",
+      "original": {
+        "first_line": 722,
+        "lines": 9,
+        "byte_offset": 34236,
+        "bytes": 350,
+        "sha256": "aeff37b336dab16c0546d9a0307ef91dca3dcaa3ae31c1d28f1b7f97c1c95897"
+      },
+      "candidate": {
+        "first_line": 796,
+        "lines": 9,
+        "byte_offset": 39150,
+        "bytes": 350,
+        "sha256": "aeff37b336dab16c0546d9a0307ef91dca3dcaa3ae31c1d28f1b7f97c1c95897"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lookup",
+      "original": {
+        "first_line": 731,
+        "lines": 24,
+        "byte_offset": 34586,
+        "bytes": 893,
+        "sha256": "81a869fedf1493609fa3f54c5cb5b6857c8d72aca8fed8848000bf9a95ad85ce"
+      },
+      "candidate": {
+        "first_line": 805,
+        "lines": 24,
+        "byte_offset": 39500,
+        "bytes": 893,
+        "sha256": "81a869fedf1493609fa3f54c5cb5b6857c8d72aca8fed8848000bf9a95ad85ce"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_equal_span",
+      "original": {
+        "first_line": 755,
+        "lines": 25,
+        "byte_offset": 35479,
+        "bytes": 1222,
+        "sha256": "87cd7653b2c8cb3dd91340c073cc9d861d4d4c519d64f993e3880d891a9b2df6"
+      },
+      "candidate": {
+        "first_line": 829,
+        "lines": 25,
+        "byte_offset": 40393,
+        "bytes": 1222,
+        "sha256": "87cd7653b2c8cb3dd91340c073cc9d861d4d4c519d64f993e3880d891a9b2df6"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_zero_span",
+      "original": {
+        "first_line": 780,
+        "lines": 23,
+        "byte_offset": 36701,
+        "bytes": 1027,
+        "sha256": "536bfd51cf7d2252da335c2f89d7c7c010ba8c0cb5cc3cea898cae38a2a9a0bf"
+      },
+      "candidate": {
+        "first_line": 854,
+        "lines": 23,
+        "byte_offset": 41615,
+        "bytes": 1027,
+        "sha256": "536bfd51cf7d2252da335c2f89d7c7c010ba8c0cb5cc3cea898cae38a2a9a0bf"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_copy_span",
+      "original": {
+        "first_line": 803,
+        "lines": 21,
+        "byte_offset": 37728,
+        "bytes": 1175,
+        "sha256": "0f96af826bb8438d188726526d5299e8928e8c3e28549c79de2fb49e634238ce"
+      },
+      "candidate": {
+        "first_line": 877,
+        "lines": 21,
+        "byte_offset": 42642,
+        "bytes": 1175,
+        "sha256": "0f96af826bb8438d188726526d5299e8928e8c3e28549c79de2fb49e634238ce"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_clear_span",
+      "original": {
+        "first_line": 824,
+        "lines": 19,
+        "byte_offset": 38903,
+        "bytes": 913,
+        "sha256": "b2c2e3bbba1126005cd113cc820b13450e0e721d093b9af955f785ab83f0ea0a"
+      },
+      "candidate": {
+        "first_line": 898,
+        "lines": 19,
+        "byte_offset": 43817,
+        "bytes": 913,
+        "sha256": "b2c2e3bbba1126005cd113cc820b13450e0e721d093b9af955f785ab83f0ea0a"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_stage_output",
+      "original": {
+        "first_line": 843,
+        "lines": 20,
+        "byte_offset": 39816,
+        "bytes": 882,
+        "sha256": "41ffc62291ccbb1a06e164cd02f69d6d660f811741dd1d98807fc8f934a5742a"
+      },
+      "candidate": {
+        "first_line": 917,
+        "lines": 20,
+        "byte_offset": 44730,
+        "bytes": 882,
+        "sha256": "41ffc62291ccbb1a06e164cd02f69d6d660f811741dd1d98807fc8f934a5742a"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_commit_output",
+      "original": {
+        "first_line": 863,
+        "lines": 20,
+        "byte_offset": 40698,
+        "bytes": 883,
+        "sha256": "dfce7cdfb893e036159535a3729b9a4e63d209042af2665237ac277ce175a9f4"
+      },
+      "candidate": {
+        "first_line": 937,
+        "lines": 20,
+        "byte_offset": 45612,
+        "bytes": 883,
+        "sha256": "dfce7cdfb893e036159535a3729b9a4e63d209042af2665237ac277ce175a9f4"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_op_allocate",
+      "original": {
+        "first_line": 883,
+        "lines": 36,
+        "byte_offset": 41581,
+        "bytes": 1772,
+        "sha256": "e669296f48415032d885295ad3957bb666679822f9debaf4829991c17b306a9e"
+      },
+      "candidate": {
+        "first_line": 957,
+        "lines": 36,
+        "byte_offset": 46495,
+        "bytes": 1772,
+        "sha256": "e669296f48415032d885295ad3957bb666679822f9debaf4829991c17b306a9e"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_op_publish",
+      "original": {
+        "first_line": 919,
+        "lines": 52,
+        "byte_offset": 43353,
+        "bytes": 3432,
+        "sha256": "1bfd38c0877a607f74644c6b991fa6d6741eb0de7d0c4e7e35eb488130515f71"
+      },
+      "candidate": {
+        "first_line": 993,
+        "lines": 52,
+        "byte_offset": 48267,
+        "bytes": 3432,
+        "sha256": "1bfd38c0877a607f74644c6b991fa6d6741eb0de7d0c4e7e35eb488130515f71"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_op_zero_inode",
+      "original": {
+        "first_line": 971,
+        "lines": 34,
+        "byte_offset": 46785,
+        "bytes": 1777,
+        "sha256": "99316cff85b1ba21e99dfbc8f9a92288145cc1347478464552d24e3db67f99f7"
+      },
+      "candidate": {
+        "first_line": 1045,
+        "lines": 34,
+        "byte_offset": 51699,
+        "bytes": 1777,
+        "sha256": "99316cff85b1ba21e99dfbc8f9a92288145cc1347478464552d24e3db67f99f7"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_op_state_valid",
+      "original": {
+        "first_line": 1005,
+        "lines": 39,
+        "byte_offset": 48562,
+        "bytes": 1636,
+        "sha256": "6fa6e332c8932242bc6344aad0f4cd7cfef8238d63c16a14f5df1cd4937c0d26"
+      },
+      "candidate": {
+        "first_line": 1079,
+        "lines": 39,
+        "byte_offset": 53476,
+        "bytes": 1636,
+        "sha256": "6fa6e332c8932242bc6344aad0f4cd7cfef8238d63c16a14f5df1cd4937c0d26"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_op_fd_valid",
+      "original": {
+        "first_line": 1044,
+        "lines": 59,
+        "byte_offset": 50198,
+        "bytes": 3025,
+        "sha256": "c128f720caace5ced241aefd15ee4faa376f6fb9669530af585be4d059db0bb6"
+      },
+      "candidate": {
+        "first_line": 1118,
+        "lines": 59,
+        "byte_offset": 55112,
+        "bytes": 3025,
+        "sha256": "c128f720caace5ced241aefd15ee4faa376f6fb9669530af585be4d059db0bb6"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_op_ofd_valid",
+      "original": {
+        "first_line": 1103,
+        "lines": 60,
+        "byte_offset": 53223,
+        "bytes": 3004,
+        "sha256": "6cba252f005baa89e3484cd153588617438d0c97df3e5af52031e60dfa55514e"
+      },
+      "candidate": {
+        "first_line": 1177,
+        "lines": 60,
+        "byte_offset": 58137,
+        "bytes": 3004,
+        "sha256": "6cba252f005baa89e3484cd153588617438d0c97df3e5af52031e60dfa55514e"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_op_count_refs",
+      "original": {
+        "first_line": 1163,
+        "lines": 23,
+        "byte_offset": 56227,
+        "bytes": 1037,
+        "sha256": "fd53e9738b7f958b39d50b1ba8719f0c54f29294b6b8555d27851d46d8d2b5f9"
+      },
+      "candidate": {
+        "first_line": 1237,
+        "lines": 23,
+        "byte_offset": 61141,
+        "bytes": 1037,
+        "sha256": "fd53e9738b7f958b39d50b1ba8719f0c54f29294b6b8555d27851d46d8d2b5f9"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_op_find_free",
+      "original": {
+        "first_line": 1186,
+        "lines": 30,
+        "byte_offset": 57264,
+        "bytes": 1297,
+        "sha256": "e951b108b109138bb888757f9977352164a4509e2432ffd7cced6406a3588d0e"
+      },
+      "candidate": {
+        "first_line": 1260,
+        "lines": 30,
+        "byte_offset": 62178,
+        "bytes": 1297,
+        "sha256": "e951b108b109138bb888757f9977352164a4509e2432ffd7cced6406a3588d0e"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_op_put_ofd",
+      "original": {
+        "first_line": 1216,
+        "lines": 23,
+        "byte_offset": 58561,
+        "bytes": 1372,
+        "sha256": "1313a8574a201db45aab16980c2fef49c7e5eca52ad0e34bc222f0f7b58ff19c"
+      },
+      "candidate": {
+        "first_line": 1290,
+        "lines": 23,
+        "byte_offset": 63475,
+        "bytes": 1372,
+        "sha256": "1313a8574a201db45aab16980c2fef49c7e5eca52ad0e34bc222f0f7b58ff19c"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_op_ofd_base",
+      "original": {
+        "first_line": 1239,
+        "lines": 10,
+        "byte_offset": 59933,
+        "bytes": 409,
+        "sha256": "f5dc60c1786a0f1025c30fc18d6fa85d7d7da1304495dd2966f050dbc100b29f"
+      },
+      "candidate": {
+        "first_line": 1313,
+        "lines": 10,
+        "byte_offset": 64847,
+        "bytes": 409,
+        "sha256": "f5dc60c1786a0f1025c30fc18d6fa85d7d7da1304495dd2966f050dbc100b29f"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_op_inode_base",
+      "original": {
+        "first_line": 1249,
+        "lines": 10,
+        "byte_offset": 60342,
+        "bytes": 419,
+        "sha256": "9a71391e551e585e8c1b041b9de30928db26e5abbed0c2093747c0f85e188f10"
+      },
+      "candidate": {
+        "first_line": 1323,
+        "lines": 10,
+        "byte_offset": 65256,
+        "bytes": 419,
+        "sha256": "9a71391e551e585e8c1b041b9de30928db26e5abbed0c2093747c0f85e188f10"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_op_state_at",
+      "original": {
+        "first_line": 1259,
+        "lines": 6,
+        "byte_offset": 60761,
+        "bytes": 297,
+        "sha256": "58dc4e6b1238e3e82e7fa2ae3e5e622eb0e09b7c1846b80c8d4706e3ba54e72e"
+      },
+      "candidate": {
+        "first_line": 1333,
+        "lines": 6,
+        "byte_offset": 65675,
+        "bytes": 297,
+        "sha256": "58dc4e6b1238e3e82e7fa2ae3e5e622eb0e09b7c1846b80c8d4706e3ba54e72e"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_op_field",
+      "original": {
+        "first_line": 1265,
+        "lines": 6,
+        "byte_offset": 61058,
+        "bytes": 316,
+        "sha256": "bee4664bdc179f0f2ee129f5a887c91aab5e233f6ae4c978670b33ab9b957dd0"
+      },
+      "candidate": {
+        "first_line": 1339,
+        "lines": 6,
+        "byte_offset": 65972,
+        "bytes": 316,
+        "sha256": "bee4664bdc179f0f2ee129f5a887c91aab5e233f6ae4c978670b33ab9b957dd0"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_op_put",
+      "original": {
+        "first_line": 1271,
+        "lines": 6,
+        "byte_offset": 61374,
+        "bytes": 332,
+        "sha256": "da217b4eb53cd5f97cd014a966601e6b1fc8be555738a55dffa2d5d1fd6c4af5"
+      },
+      "candidate": {
+        "first_line": 1345,
+        "lines": 6,
+        "byte_offset": 66288,
+        "bytes": 332,
+        "sha256": "da217b4eb53cd5f97cd014a966601e6b1fc8be555738a55dffa2d5d1fd6c4af5"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_op_read_table_u64",
+      "original": {
+        "first_line": 1277,
+        "lines": 24,
+        "byte_offset": 61706,
+        "bytes": 1540,
+        "sha256": "084a20716b3d267adefcccef09df7c1a73bc0d9c4a2feb75a8a1be05b1548364"
+      },
+      "candidate": {
+        "first_line": 1351,
+        "lines": 24,
+        "byte_offset": 66620,
+        "bytes": 1540,
+        "sha256": "084a20716b3d267adefcccef09df7c1a73bc0d9c4a2feb75a8a1be05b1548364"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_op_write_u64",
+      "original": {
+        "first_line": 1301,
+        "lines": 23,
+        "byte_offset": 63246,
+        "bytes": 1483,
+        "sha256": "752bdf9f7f23dbd59e1c32f1a67b5741692f7328cb6f2861b4ba42b079877cd8"
+      },
+      "candidate": {
+        "first_line": 1375,
+        "lines": 23,
+        "byte_offset": 68160,
+        "bytes": 1483,
+        "sha256": "752bdf9f7f23dbd59e1c32f1a67b5741692f7328cb6f2861b4ba42b079877cd8"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vfs_lifecycle_syscalls",
+      "original": {
+        "first_line": 1324,
+        "lines": 61,
+        "byte_offset": 64729,
+        "bytes": 3415,
+        "sha256": "b41cef64d0f546e459a76a1289b057a262bd48f3aaa07417280faf617b8fde72"
+      },
+      "candidate": {
+        "first_line": 1398,
+        "lines": 61,
+        "byte_offset": 69643,
+        "bytes": 3415,
+        "sha256": "b41cef64d0f546e459a76a1289b057a262bd48f3aaa07417280faf617b8fde72"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_operation",
+      "original": {
+        "first_line": 1385,
+        "lines": 11,
+        "byte_offset": 68144,
+        "bytes": 472,
+        "sha256": "7d665f39e5d96b95ecce1877406d9c948860d26df0d394f932c9ac67184f5e6c"
+      },
+      "candidate": {
+        "first_line": 1459,
+        "lines": 11,
+        "byte_offset": 73058,
+        "bytes": 472,
+        "sha256": "7d665f39e5d96b95ecce1877406d9c948860d26df0d394f932c9ac67184f5e6c"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_result",
+      "original": {
+        "first_line": 1396,
+        "lines": 8,
+        "byte_offset": 68616,
+        "bytes": 399,
+        "sha256": "3d0a503637602fa2801541819515297198297a20ce3ce19b6018509e63222c49"
+      },
+      "candidate": {
+        "first_line": 1470,
+        "lines": 8,
+        "byte_offset": 73530,
+        "bytes": 399,
+        "sha256": "3d0a503637602fa2801541819515297198297a20ce3ce19b6018509e63222c49"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_state_valid",
+      "original": {
+        "first_line": 1404,
+        "lines": 39,
+        "byte_offset": 69015,
+        "bytes": 1636,
+        "sha256": "dba8f0bfc9b45062c2ff0dd9bf1c61957c4cbd73ccc1f42a2fd23717d3156789"
+      },
+      "candidate": {
+        "first_line": 1478,
+        "lines": 39,
+        "byte_offset": 73929,
+        "bytes": 1636,
+        "sha256": "dba8f0bfc9b45062c2ff0dd9bf1c61957c4cbd73ccc1f42a2fd23717d3156789"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_fd_valid",
+      "original": {
+        "first_line": 1443,
+        "lines": 59,
+        "byte_offset": 70651,
+        "bytes": 3025,
+        "sha256": "a220e180ea3d3226b08acb2d2d816990499f059a98d48a69dc5bbc942eab2d2c"
+      },
+      "candidate": {
+        "first_line": 1517,
+        "lines": 59,
+        "byte_offset": 75565,
+        "bytes": 3025,
+        "sha256": "a220e180ea3d3226b08acb2d2d816990499f059a98d48a69dc5bbc942eab2d2c"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_ofd_valid",
+      "original": {
+        "first_line": 1502,
+        "lines": 60,
+        "byte_offset": 73676,
+        "bytes": 3004,
+        "sha256": "3931b0afd8a9e143b6d798bfff22751c0ab011f049f9a58a20d392b49a750f85"
+      },
+      "candidate": {
+        "first_line": 1576,
+        "lines": 60,
+        "byte_offset": 78590,
+        "bytes": 3004,
+        "sha256": "3931b0afd8a9e143b6d798bfff22751c0ab011f049f9a58a20d392b49a750f85"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_count_refs",
+      "original": {
+        "first_line": 1562,
+        "lines": 23,
+        "byte_offset": 76680,
+        "bytes": 1037,
+        "sha256": "a3e49b98acf9c29c29056032aed4e2d11df4234a44a4c61c3fd054c7b7457455"
+      },
+      "candidate": {
+        "first_line": 1636,
+        "lines": 23,
+        "byte_offset": 81594,
+        "bytes": 1037,
+        "sha256": "a3e49b98acf9c29c29056032aed4e2d11df4234a44a4c61c3fd054c7b7457455"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_find_free",
+      "original": {
+        "first_line": 1585,
+        "lines": 30,
+        "byte_offset": 77717,
+        "bytes": 1297,
+        "sha256": "8795ba97049c78e0e1f5561e13f3495b11b2d210270a1bfb3771adafd3c64c11"
+      },
+      "candidate": {
+        "first_line": 1659,
+        "lines": 30,
+        "byte_offset": 82631,
+        "bytes": 1297,
+        "sha256": "8795ba97049c78e0e1f5561e13f3495b11b2d210270a1bfb3771adafd3c64c11"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_plan_existing",
+      "original": {
+        "first_line": 1615,
+        "lines": 81,
+        "byte_offset": 79014,
+        "bytes": 7147,
+        "sha256": "48ee1887960b95eab86a5d8c6fa6e4c8b4cbcef2f8ca69235e48f54863d2d4d3"
+      },
+      "candidate": {
+        "first_line": 1689,
+        "lines": 81,
+        "byte_offset": 83928,
+        "bytes": 7147,
+        "sha256": "48ee1887960b95eab86a5d8c6fa6e4c8b4cbcef2f8ca69235e48f54863d2d4d3"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_plan_io",
+      "original": {
+        "first_line": 1696,
+        "lines": 53,
+        "byte_offset": 86161,
+        "bytes": 4021,
+        "sha256": "b291fa39ba5497ede28c07e056499fa3432c9591a4b2d36811bba877bc8b9e5a"
+      },
+      "candidate": {
+        "first_line": 1770,
+        "lines": 53,
+        "byte_offset": 91075,
+        "bytes": 4021,
+        "sha256": "b291fa39ba5497ede28c07e056499fa3432c9591a4b2d36811bba877bc8b9e5a"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_store_plan",
+      "original": {
+        "first_line": 1749,
+        "lines": 25,
+        "byte_offset": 90182,
+        "bytes": 1615,
+        "sha256": "6015326843bea578c4449c0f86fb8edbf7f0a80fc11538925855b79c8ee8a9f9"
+      },
+      "candidate": {
+        "first_line": 1823,
+        "lines": 25,
+        "byte_offset": 95096,
+        "bytes": 1615,
+        "sha256": "6015326843bea578c4449c0f86fb8edbf7f0a80fc11538925855b79c8ee8a9f9"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_fill_work",
+      "original": {
+        "first_line": 1774,
+        "lines": 50,
+        "byte_offset": 91797,
+        "bytes": 2777,
+        "sha256": "a9a7a724060257bd5975d65ede6182f6ef1ebd5a01ddb02f46533613256de2de"
+      },
+      "candidate": {
+        "first_line": 1848,
+        "lines": 50,
+        "byte_offset": 96711,
+        "bytes": 2777,
+        "sha256": "a9a7a724060257bd5975d65ede6182f6ef1ebd5a01ddb02f46533613256de2de"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_publish_owner",
+      "original": {
+        "first_line": 1824,
+        "lines": 80,
+        "byte_offset": 94574,
+        "bytes": 4823,
+        "sha256": "c1af3022d24835d8bbe2f42f2d3a4a870d592aa13671986380b3134be7c62885"
+      },
+      "candidate": {
+        "first_line": 1898,
+        "lines": 80,
+        "byte_offset": 99488,
+        "bytes": 4823,
+        "sha256": "c1af3022d24835d8bbe2f42f2d3a4a870d592aa13671986380b3134be7c62885"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_put_ofd",
+      "original": {
+        "first_line": 1904,
+        "lines": 23,
+        "byte_offset": 99397,
+        "bytes": 1372,
+        "sha256": "a1afd27938fc7cf5afc087de3240e3ccd4f4ce07e2a65048d0ff3f2a7e7149fa"
+      },
+      "candidate": {
+        "first_line": 1978,
+        "lines": 23,
+        "byte_offset": 104311,
+        "bytes": 1372,
+        "sha256": "a1afd27938fc7cf5afc087de3240e3ccd4f4ce07e2a65048d0ff3f2a7e7149fa"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_clear_reply",
+      "original": {
+        "first_line": 1927,
+        "lines": 18,
+        "byte_offset": 100769,
+        "bytes": 656,
+        "sha256": "67b56a941026c2c59ee40021aca051d075e45c54e36735c11d3d477eab113c08"
+      },
+      "candidate": {
+        "first_line": 2001,
+        "lines": 18,
+        "byte_offset": 105683,
+        "bytes": 656,
+        "sha256": "67b56a941026c2c59ee40021aca051d075e45c54e36735c11d3d477eab113c08"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_reply_error",
+      "original": {
+        "first_line": 1945,
+        "lines": 10,
+        "byte_offset": 101425,
+        "bytes": 561,
+        "sha256": "a64f61982631e616ef419e626163645e43a35dce975d8df943961fe8167ad1a8"
+      },
+      "candidate": {
+        "first_line": 2019,
+        "lines": 10,
+        "byte_offset": 106339,
+        "bytes": 561,
+        "sha256": "a64f61982631e616ef419e626163645e43a35dce975d8df943961fe8167ad1a8"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_ofd_base",
+      "original": {
+        "first_line": 1955,
+        "lines": 10,
+        "byte_offset": 101986,
+        "bytes": 409,
+        "sha256": "b897cd6d47ad9294fa7cc85100660b4e8889a9bca4df94452b2fe6c23f75d98d"
+      },
+      "candidate": {
+        "first_line": 2029,
+        "lines": 10,
+        "byte_offset": 106900,
+        "bytes": 409,
+        "sha256": "b897cd6d47ad9294fa7cc85100660b4e8889a9bca4df94452b2fe6c23f75d98d"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_inode_base",
+      "original": {
+        "first_line": 1965,
+        "lines": 10,
+        "byte_offset": 102395,
+        "bytes": 419,
+        "sha256": "4a3f3b31c428e31bc0783f3720a808c8f46ab3e6b58609b400a975979bd8b7f4"
+      },
+      "candidate": {
+        "first_line": 2039,
+        "lines": 10,
+        "byte_offset": 107309,
+        "bytes": 419,
+        "sha256": "4a3f3b31c428e31bc0783f3720a808c8f46ab3e6b58609b400a975979bd8b7f4"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_request_at",
+      "original": {
+        "first_line": 1975,
+        "lines": 6,
+        "byte_offset": 102814,
+        "bytes": 303,
+        "sha256": "8f01f70f9c8dfae0588f5cf80edf5d238f63ddc8d2bcaf3ac3bc686d2ac1a681"
+      },
+      "candidate": {
+        "first_line": 2049,
+        "lines": 6,
+        "byte_offset": 107728,
+        "bytes": 303,
+        "sha256": "8f01f70f9c8dfae0588f5cf80edf5d238f63ddc8d2bcaf3ac3bc686d2ac1a681"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_state_at",
+      "original": {
+        "first_line": 1981,
+        "lines": 6,
+        "byte_offset": 103117,
+        "bytes": 297,
+        "sha256": "eecbfc90594f9a933e1f9fa1e3b16c57c0d63e355d1d37777e7ef366b7726bc3"
+      },
+      "candidate": {
+        "first_line": 2055,
+        "lines": 6,
+        "byte_offset": 108031,
+        "bytes": 297,
+        "sha256": "eecbfc90594f9a933e1f9fa1e3b16c57c0d63e355d1d37777e7ef366b7726bc3"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_field",
+      "original": {
+        "first_line": 1987,
+        "lines": 6,
+        "byte_offset": 103414,
+        "bytes": 316,
+        "sha256": "0af6ee906d141ec48474cce57bc95f772b7259e956149c90e8c9a2b8156d2ec0"
+      },
+      "candidate": {
+        "first_line": 2061,
+        "lines": 6,
+        "byte_offset": 108328,
+        "bytes": 316,
+        "sha256": "0af6ee906d141ec48474cce57bc95f772b7259e956149c90e8c9a2b8156d2ec0"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_put",
+      "original": {
+        "first_line": 1993,
+        "lines": 6,
+        "byte_offset": 103730,
+        "bytes": 332,
+        "sha256": "753d04cfe6ca3c5ecc377684c1bd092ca8d7ac96bb533f22b373bc783ca3bc00"
+      },
+      "candidate": {
+        "first_line": 2067,
+        "lines": 6,
+        "byte_offset": 108644,
+        "bytes": 332,
+        "sha256": "753d04cfe6ca3c5ecc377684c1bd092ca8d7ac96bb533f22b373bc783ca3bc00"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_io_writing",
+      "original": {
+        "first_line": 1999,
+        "lines": 9,
+        "byte_offset": 104062,
+        "bytes": 375,
+        "sha256": "6ecd62365b1bf291e1d7ee541ead89fa8ed0e7c9fff54f7611b991cd247297df"
+      },
+      "candidate": {
+        "first_line": 2073,
+        "lines": 9,
+        "byte_offset": 108976,
+        "bytes": 375,
+        "sha256": "6ecd62365b1bf291e1d7ee541ead89fa8ed0e7c9fff54f7611b991cd247297df"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_io_permission",
+      "original": {
+        "first_line": 2008,
+        "lines": 8,
+        "byte_offset": 104437,
+        "bytes": 326,
+        "sha256": "8ea61881f7023affc7db483cb663ab802364ae62f3081618a0f416c108badccf"
+      },
+      "candidate": {
+        "first_line": 2082,
+        "lines": 8,
+        "byte_offset": 109351,
+        "bytes": 326,
+        "sha256": "8ea61881f7023affc7db483cb663ab802364ae62f3081618a0f416c108badccf"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_read_request_u64",
+      "original": {
+        "first_line": 2016,
+        "lines": 24,
+        "byte_offset": 104763,
+        "bytes": 1546,
+        "sha256": "db9880e8fde9980208095c1328a76d8fabdd7dc70aa610cee30a49aefdc52287"
+      },
+      "candidate": {
+        "first_line": 2090,
+        "lines": 24,
+        "byte_offset": 109677,
+        "bytes": 1546,
+        "sha256": "db9880e8fde9980208095c1328a76d8fabdd7dc70aa610cee30a49aefdc52287"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_read_table_u64",
+      "original": {
+        "first_line": 2040,
+        "lines": 24,
+        "byte_offset": 106309,
+        "bytes": 1540,
+        "sha256": "5f66616dbee7672ba1afceaf548cb5d2254f151083697c2273f42b3583f6412e"
+      },
+      "candidate": {
+        "first_line": 2114,
+        "lines": 24,
+        "byte_offset": 111223,
+        "bytes": 1540,
+        "sha256": "5f66616dbee7672ba1afceaf548cb5d2254f151083697c2273f42b3583f6412e"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_lc_write_u64",
+      "original": {
+        "first_line": 2064,
+        "lines": 23,
+        "byte_offset": 107849,
+        "bytes": 1483,
+        "sha256": "d053834bfefb848e1b05c0f2741c68621339a3e049358ddf44f9912110e2af38"
+      },
+      "candidate": {
+        "first_line": 2138,
+        "lines": 23,
+        "byte_offset": 112763,
+        "bytes": 1483,
+        "sha256": "d053834bfefb848e1b05c0f2741c68621339a3e049358ddf44f9912110e2af38"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vfs_replace_syscalls",
+      "original": {
+        "first_line": 2087,
+        "lines": 89,
+        "byte_offset": 109332,
+        "bytes": 5121,
+        "sha256": "bec7da139c48bc76313afa3d47d73034db8cc7051fd0797ad33d885a50f1df4f"
+      },
+      "candidate": {
+        "first_line": 2161,
+        "lines": 89,
+        "byte_offset": 114246,
+        "bytes": 5121,
+        "sha256": "bec7da139c48bc76313afa3d47d73034db8cc7051fd0797ad33d885a50f1df4f"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_rp_request_at",
+      "original": {
+        "first_line": 2176,
+        "lines": 27,
+        "byte_offset": 114453,
+        "bytes": 1307,
+        "sha256": "6080130998f4e87fbdcc49d266f2c22e297cbd51be5143a1b95e8a6881ee0b12"
+      },
+      "candidate": {
+        "first_line": 2250,
+        "lines": 27,
+        "byte_offset": 119367,
+        "bytes": 1307,
+        "sha256": "6080130998f4e87fbdcc49d266f2c22e297cbd51be5143a1b95e8a6881ee0b12"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_rp_result",
+      "original": {
+        "first_line": 2203,
+        "lines": 8,
+        "byte_offset": 115760,
+        "bytes": 399,
+        "sha256": "ee69f97c3520ee54afbeddd4ca1c27445338086ad5506c27f2ea030eabb0ba9d"
+      },
+      "candidate": {
+        "first_line": 2277,
+        "lines": 8,
+        "byte_offset": 120674,
+        "bytes": 399,
+        "sha256": "ee69f97c3520ee54afbeddd4ca1c27445338086ad5506c27f2ea030eabb0ba9d"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_rp_publish_descriptor",
+      "original": {
+        "first_line": 2211,
+        "lines": 35,
+        "byte_offset": 116159,
+        "bytes": 2035,
+        "sha256": "1640baa02e38b4f76458ecc2ad5b1f5a313b33097f09cae6c0241b591705ed5b"
+      },
+      "candidate": {
+        "first_line": 2285,
+        "lines": 35,
+        "byte_offset": 121073,
+        "bytes": 2035,
+        "sha256": "1640baa02e38b4f76458ecc2ad5b1f5a313b33097f09cae6c0241b591705ed5b"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_rp_state_valid",
+      "original": {
+        "first_line": 2246,
+        "lines": 39,
+        "byte_offset": 118194,
+        "bytes": 1636,
+        "sha256": "a2c0e4f56e78d7e2096afc003ac11590060ed0a4d046ec6064522ef2ef971981"
+      },
+      "candidate": {
+        "first_line": 2320,
+        "lines": 39,
+        "byte_offset": 123108,
+        "bytes": 1636,
+        "sha256": "a2c0e4f56e78d7e2096afc003ac11590060ed0a4d046ec6064522ef2ef971981"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_rp_fd_valid",
+      "original": {
+        "first_line": 2285,
+        "lines": 59,
+        "byte_offset": 119830,
+        "bytes": 3025,
+        "sha256": "8dc087685df8e960418fd5f68a957bd4491fbfc9fa95c67730ba077c5b24789b"
+      },
+      "candidate": {
+        "first_line": 2359,
+        "lines": 59,
+        "byte_offset": 124744,
+        "bytes": 3025,
+        "sha256": "8dc087685df8e960418fd5f68a957bd4491fbfc9fa95c67730ba077c5b24789b"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_rp_ofd_valid",
+      "original": {
+        "first_line": 2344,
+        "lines": 60,
+        "byte_offset": 122855,
+        "bytes": 3004,
+        "sha256": "b1ddca6fad8c7ad66aa8445670e81f3047ddc8bf7ac45b143700642c61dc4a80"
+      },
+      "candidate": {
+        "first_line": 2418,
+        "lines": 60,
+        "byte_offset": 127769,
+        "bytes": 3004,
+        "sha256": "b1ddca6fad8c7ad66aa8445670e81f3047ddc8bf7ac45b143700642c61dc4a80"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_rp_count_refs",
+      "original": {
+        "first_line": 2404,
+        "lines": 23,
+        "byte_offset": 125859,
+        "bytes": 1037,
+        "sha256": "f97aaf765a33e84a69d1fd38c4d5f6d360026de30c5f28c9da99ce5ae3cfde19"
+      },
+      "candidate": {
+        "first_line": 2478,
+        "lines": 23,
+        "byte_offset": 130773,
+        "bytes": 1037,
+        "sha256": "f97aaf765a33e84a69d1fd38c4d5f6d360026de30c5f28c9da99ce5ae3cfde19"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_rp_store_plan",
+      "original": {
+        "first_line": 2427,
+        "lines": 25,
+        "byte_offset": 126896,
+        "bytes": 1615,
+        "sha256": "592d43347a6fe7f3ef1f3ef2fb8c82d5dd158ab1450640639e4c8240a0e66457"
+      },
+      "candidate": {
+        "first_line": 2501,
+        "lines": 25,
+        "byte_offset": 131810,
+        "bytes": 1615,
+        "sha256": "592d43347a6fe7f3ef1f3ef2fb8c82d5dd158ab1450640639e4c8240a0e66457"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_rp_put_ofd",
+      "original": {
+        "first_line": 2452,
+        "lines": 23,
+        "byte_offset": 128511,
+        "bytes": 1372,
+        "sha256": "51d0b18126a470158e4b7ee784c59ae206af9b81a15aea747f579aa5d5767eb1"
+      },
+      "candidate": {
+        "first_line": 2526,
+        "lines": 23,
+        "byte_offset": 133425,
+        "bytes": 1372,
+        "sha256": "51d0b18126a470158e4b7ee784c59ae206af9b81a15aea747f579aa5d5767eb1"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_rp_clear_reply",
+      "original": {
+        "first_line": 2475,
+        "lines": 18,
+        "byte_offset": 129883,
+        "bytes": 656,
+        "sha256": "8cce7ab53bd3ebdeddc54df6b56fd2aed052d3f836a08bc55c74e343942bbd6e"
+      },
+      "candidate": {
+        "first_line": 2549,
+        "lines": 18,
+        "byte_offset": 134797,
+        "bytes": 656,
+        "sha256": "8cce7ab53bd3ebdeddc54df6b56fd2aed052d3f836a08bc55c74e343942bbd6e"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_rp_reply_error",
+      "original": {
+        "first_line": 2493,
+        "lines": 10,
+        "byte_offset": 130539,
+        "bytes": 561,
+        "sha256": "1d8519a4d73d0053d3c1cffa692f18d473f241807bad01e3751caffb1a588702"
+      },
+      "candidate": {
+        "first_line": 2567,
+        "lines": 10,
+        "byte_offset": 135453,
+        "bytes": 561,
+        "sha256": "1d8519a4d73d0053d3c1cffa692f18d473f241807bad01e3751caffb1a588702"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_rp_ofd_base",
+      "original": {
+        "first_line": 2503,
+        "lines": 10,
+        "byte_offset": 131100,
+        "bytes": 409,
+        "sha256": "b66a168fb594f9003be85b040a6bf64183bef14bc379fd26fe71eab3eadbdd27"
+      },
+      "candidate": {
+        "first_line": 2577,
+        "lines": 10,
+        "byte_offset": 136014,
+        "bytes": 409,
+        "sha256": "b66a168fb594f9003be85b040a6bf64183bef14bc379fd26fe71eab3eadbdd27"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_rp_saved_at",
+      "original": {
+        "first_line": 2513,
+        "lines": 6,
+        "byte_offset": 131509,
+        "bytes": 301,
+        "sha256": "2bfcb505c1111ac59a0f83d6f72023ec2542ebaff56a1685e53a06f4d0a440d5"
+      },
+      "candidate": {
+        "first_line": 2587,
+        "lines": 6,
+        "byte_offset": 136423,
+        "bytes": 301,
+        "sha256": "2bfcb505c1111ac59a0f83d6f72023ec2542ebaff56a1685e53a06f4d0a440d5"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_rp_state_at",
+      "original": {
+        "first_line": 2519,
+        "lines": 6,
+        "byte_offset": 131810,
+        "bytes": 297,
+        "sha256": "23767ec005f90a2130c289721b3bad34330f3d8abc961710be8fc75242b623c2"
+      },
+      "candidate": {
+        "first_line": 2593,
+        "lines": 6,
+        "byte_offset": 136724,
+        "bytes": 297,
+        "sha256": "23767ec005f90a2130c289721b3bad34330f3d8abc961710be8fc75242b623c2"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_rp_field",
+      "original": {
+        "first_line": 2525,
+        "lines": 6,
+        "byte_offset": 132107,
+        "bytes": 316,
+        "sha256": "00df1994357c888a996c3b9034fd6a3a4d70e5e4b2260ea73cae3e28dc3affe3"
+      },
+      "candidate": {
+        "first_line": 2599,
+        "lines": 6,
+        "byte_offset": 137021,
+        "bytes": 316,
+        "sha256": "00df1994357c888a996c3b9034fd6a3a4d70e5e4b2260ea73cae3e28dc3affe3"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_rp_put",
+      "original": {
+        "first_line": 2531,
+        "lines": 6,
+        "byte_offset": 132423,
+        "bytes": 332,
+        "sha256": "ebf548019c51cfacea545fd04b6269c5bc1b4f192677dc11f45d38eede43b249"
+      },
+      "candidate": {
+        "first_line": 2605,
+        "lines": 6,
+        "byte_offset": 137337,
+        "bytes": 332,
+        "sha256": "ebf548019c51cfacea545fd04b6269c5bc1b4f192677dc11f45d38eede43b249"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_rp_read_request_u64",
+      "original": {
+        "first_line": 2537,
+        "lines": 24,
+        "byte_offset": 132755,
+        "bytes": 1546,
+        "sha256": "5e98460d734fef74a1a8788735568351957feb6e106ad403bd850f493660ee6d"
+      },
+      "candidate": {
+        "first_line": 2611,
+        "lines": 24,
+        "byte_offset": 137669,
+        "bytes": 1546,
+        "sha256": "5e98460d734fef74a1a8788735568351957feb6e106ad403bd850f493660ee6d"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_rp_read_table_u64",
+      "original": {
+        "first_line": 2561,
+        "lines": 24,
+        "byte_offset": 134301,
+        "bytes": 1540,
+        "sha256": "216216b9fcfcd442e280b093994c93739b9407d2638beab42456bb538f07a4cb"
+      },
+      "candidate": {
+        "first_line": 2635,
+        "lines": 24,
+        "byte_offset": 139215,
+        "bytes": 1540,
+        "sha256": "216216b9fcfcd442e280b093994c93739b9407d2638beab42456bb538f07a4cb"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_rp_write_u64",
+      "original": {
+        "first_line": 2585,
+        "lines": 23,
+        "byte_offset": 135841,
+        "bytes": 1483,
+        "sha256": "ad9ee05d3a5c928e92a58446d59db94b3b85cf3b39ca9619298efb1499baeebf"
+      },
+      "candidate": {
+        "first_line": 2659,
+        "lines": 23,
+        "byte_offset": 140755,
+        "bytes": 1483,
+        "sha256": "ad9ee05d3a5c928e92a58446d59db94b3b85cf3b39ca9619298efb1499baeebf"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_rp_plan_replace",
+      "original": {
+        "first_line": 2608,
+        "lines": 109,
+        "byte_offset": 137324,
+        "bytes": 7610,
+        "sha256": "45bb0fdf26284422dbc4438d18001a687d05d525f259f593bbf36b852749af54"
+      },
+      "candidate": {
+        "first_line": 2682,
+        "lines": 109,
+        "byte_offset": 142238,
+        "bytes": 7610,
+        "sha256": "45bb0fdf26284422dbc4438d18001a687d05d525f259f593bbf36b852749af54"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_rp_replace_object_version",
+      "original": {
+        "first_line": 2717,
+        "lines": 12,
+        "byte_offset": 144934,
+        "bytes": 588,
+        "sha256": "1dd2abff6ffb08ed99e43fd959c33dc8aaf18e69d025f416a164d193f162ef57"
+      },
+      "candidate": {
+        "first_line": 2791,
+        "lines": 12,
+        "byte_offset": 149848,
+        "bytes": 588,
+        "sha256": "1dd2abff6ffb08ed99e43fd959c33dc8aaf18e69d025f416a164d193f162ef57"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_rp_replace_publish",
+      "original": {
+        "first_line": 2729,
+        "lines": 36,
+        "byte_offset": 145522,
+        "bytes": 2225,
+        "sha256": "f4e3ca0242dfa43aae13fdfd82fbe5911935a029e213357b68d60c400d87d8b3"
+      },
+      "candidate": {
+        "first_line": 2803,
+        "lines": 36,
+        "byte_offset": 150436,
+        "bytes": 2225,
+        "sha256": "f4e3ca0242dfa43aae13fdfd82fbe5911935a029e213357b68d60c400d87d8b3"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_rp_replace_reference",
+      "original": {
+        "first_line": 2765,
+        "lines": 28,
+        "byte_offset": 147747,
+        "bytes": 1798,
+        "sha256": "ce2e598903bc477ad94820ed6c9c1645d6334865440518ec4036ecd5f4151906"
+      },
+      "candidate": {
+        "first_line": 2839,
+        "lines": 28,
+        "byte_offset": 152661,
+        "bytes": 1798,
+        "sha256": "ce2e598903bc477ad94820ed6c9c1645d6334865440518ec4036ecd5f4151906"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vfs_dense_seek_syscalls",
+      "original": {
+        "first_line": 2793,
+        "lines": 48,
+        "byte_offset": 149545,
+        "bytes": 2994,
+        "sha256": "c04fc6b1d4ab58f3000f19789ac5164d07205727c4dcda18a8588161df7fe93c"
+      },
+      "candidate": {
+        "first_line": 2867,
+        "lines": 48,
+        "byte_offset": 154459,
+        "bytes": 2994,
+        "sha256": "c04fc6b1d4ab58f3000f19789ac5164d07205727c4dcda18a8588161df7fe93c"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vs_finish",
+      "original": {
+        "first_line": 2841,
+        "lines": 16,
+        "byte_offset": 152539,
+        "bytes": 890,
+        "sha256": "f11a3e9003ee3e0b5fc06fcdb69fcfcb2eabd1024970c52cebe776b68011f86e"
+      },
+      "candidate": {
+        "first_line": 2915,
+        "lines": 16,
+        "byte_offset": 157453,
+        "bytes": 890,
+        "sha256": "f11a3e9003ee3e0b5fc06fcdb69fcfcb2eabd1024970c52cebe776b68011f86e"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vs_result",
+      "original": {
+        "first_line": 2857,
+        "lines": 8,
+        "byte_offset": 153429,
+        "bytes": 413,
+        "sha256": "104c2938d998447a66979852a361996dc8946f3ccb408957ec4f3f85773410e6"
+      },
+      "candidate": {
+        "first_line": 2931,
+        "lines": 8,
+        "byte_offset": 158343,
+        "bytes": 413,
+        "sha256": "104c2938d998447a66979852a361996dc8946f3ccb408957ec4f3f85773410e6"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vo_state_valid",
+      "original": {
+        "first_line": 2865,
+        "lines": 39,
+        "byte_offset": 153842,
+        "bytes": 1636,
+        "sha256": "858d485b4522924c2a285a421895a33459f48d5dd571bc8b0a9d356e821b7194"
+      },
+      "candidate": {
+        "first_line": 2939,
+        "lines": 39,
+        "byte_offset": 158756,
+        "bytes": 1636,
+        "sha256": "858d485b4522924c2a285a421895a33459f48d5dd571bc8b0a9d356e821b7194"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vo_fd_valid",
+      "original": {
+        "first_line": 2904,
+        "lines": 59,
+        "byte_offset": 155478,
+        "bytes": 3025,
+        "sha256": "7c824ed79bddaafa9f964310db6561600076d9f261548eafd409defcd8ac58f4"
+      },
+      "candidate": {
+        "first_line": 2978,
+        "lines": 59,
+        "byte_offset": 160392,
+        "bytes": 3025,
+        "sha256": "7c824ed79bddaafa9f964310db6561600076d9f261548eafd409defcd8ac58f4"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vo_ofd_valid",
+      "original": {
+        "first_line": 2963,
+        "lines": 60,
+        "byte_offset": 158503,
+        "bytes": 3004,
+        "sha256": "476ccf230ec2abef0bbee25fa843b3f16ace78e5cb5031e541554b445101bb38"
+      },
+      "candidate": {
+        "first_line": 3037,
+        "lines": 60,
+        "byte_offset": 163417,
+        "bytes": 3004,
+        "sha256": "476ccf230ec2abef0bbee25fa843b3f16ace78e5cb5031e541554b445101bb38"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vo_count_refs",
+      "original": {
+        "first_line": 3023,
+        "lines": 23,
+        "byte_offset": 161507,
+        "bytes": 1037,
+        "sha256": "9d28b831d13d99479964ef69f9251f385dec9fe01104ce160c0f04576c64b3b2"
+      },
+      "candidate": {
+        "first_line": 3097,
+        "lines": 23,
+        "byte_offset": 166421,
+        "bytes": 1037,
+        "sha256": "9d28b831d13d99479964ef69f9251f385dec9fe01104ce160c0f04576c64b3b2"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vo_clear_reply",
+      "original": {
+        "first_line": 3046,
+        "lines": 18,
+        "byte_offset": 162544,
+        "bytes": 656,
+        "sha256": "52ea7b9195da03e0394ca992fa7a9071f995f2778b4e267d6004b687d37de740"
+      },
+      "candidate": {
+        "first_line": 3120,
+        "lines": 18,
+        "byte_offset": 167458,
+        "bytes": 656,
+        "sha256": "52ea7b9195da03e0394ca992fa7a9071f995f2778b4e267d6004b687d37de740"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vo_reply_error",
+      "original": {
+        "first_line": 3064,
+        "lines": 10,
+        "byte_offset": 163200,
+        "bytes": 561,
+        "sha256": "b3ad0bc38e374fd25089b9a6e1af6f0998c1c5531a97a6db42178d90aad472ed"
+      },
+      "candidate": {
+        "first_line": 3138,
+        "lines": 10,
+        "byte_offset": 168114,
+        "bytes": 561,
+        "sha256": "b3ad0bc38e374fd25089b9a6e1af6f0998c1c5531a97a6db42178d90aad472ed"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vo_ofd_base",
+      "original": {
+        "first_line": 3074,
+        "lines": 10,
+        "byte_offset": 163761,
+        "bytes": 409,
+        "sha256": "489ce4e8b0bb9d0b4195ac2a96335fb570c783be669b18e41b29ff8d654e83ee"
+      },
+      "candidate": {
+        "first_line": 3148,
+        "lines": 10,
+        "byte_offset": 168675,
+        "bytes": 409,
+        "sha256": "489ce4e8b0bb9d0b4195ac2a96335fb570c783be669b18e41b29ff8d654e83ee"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vo_inode_base",
+      "original": {
+        "first_line": 3084,
+        "lines": 10,
+        "byte_offset": 164170,
+        "bytes": 419,
+        "sha256": "fa5433a463fab293d7bfeef986fcc728a505c8e3fb47f9238af0e898aadddd49"
+      },
+      "candidate": {
+        "first_line": 3158,
+        "lines": 10,
+        "byte_offset": 169084,
+        "bytes": 419,
+        "sha256": "fa5433a463fab293d7bfeef986fcc728a505c8e3fb47f9238af0e898aadddd49"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vo_request_at",
+      "original": {
+        "first_line": 3094,
+        "lines": 6,
+        "byte_offset": 164589,
+        "bytes": 303,
+        "sha256": "bce2e0142925b47e0aa22fc07c7c7c625f877745709ac84a443d90f4862cd4e0"
+      },
+      "candidate": {
+        "first_line": 3168,
+        "lines": 6,
+        "byte_offset": 169503,
+        "bytes": 303,
+        "sha256": "bce2e0142925b47e0aa22fc07c7c7c625f877745709ac84a443d90f4862cd4e0"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vo_state_at",
+      "original": {
+        "first_line": 3100,
+        "lines": 6,
+        "byte_offset": 164892,
+        "bytes": 297,
+        "sha256": "5b6623315e94ccbcc54b7b79bbcda5743db5896343aa593e3bf73cd95f313802"
+      },
+      "candidate": {
+        "first_line": 3174,
+        "lines": 6,
+        "byte_offset": 169806,
+        "bytes": 297,
+        "sha256": "5b6623315e94ccbcc54b7b79bbcda5743db5896343aa593e3bf73cd95f313802"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vo_field",
+      "original": {
+        "first_line": 3106,
+        "lines": 6,
+        "byte_offset": 165189,
+        "bytes": 316,
+        "sha256": "3be05c6750e919d6dc8851c7cad17a18d0019a0e2a2cc3e606d437659f4f7de7"
+      },
+      "candidate": {
+        "first_line": 3180,
+        "lines": 6,
+        "byte_offset": 170103,
+        "bytes": 316,
+        "sha256": "3be05c6750e919d6dc8851c7cad17a18d0019a0e2a2cc3e606d437659f4f7de7"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vo_put",
+      "original": {
+        "first_line": 3112,
+        "lines": 6,
+        "byte_offset": 165505,
+        "bytes": 332,
+        "sha256": "4a25c2114f0abcf3233892e5801e454c87471209887231d22feef17ccc0705ac"
+      },
+      "candidate": {
+        "first_line": 3186,
+        "lines": 6,
+        "byte_offset": 170419,
+        "bytes": 332,
+        "sha256": "4a25c2114f0abcf3233892e5801e454c87471209887231d22feef17ccc0705ac"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vo_read_request_u64",
+      "original": {
+        "first_line": 3118,
+        "lines": 24,
+        "byte_offset": 165837,
+        "bytes": 1546,
+        "sha256": "a231ced7b953ced4efc4016d191477f9c763665f0d56369cfa7515cea72b5847"
+      },
+      "candidate": {
+        "first_line": 3192,
+        "lines": 24,
+        "byte_offset": 170751,
+        "bytes": 1546,
+        "sha256": "a231ced7b953ced4efc4016d191477f9c763665f0d56369cfa7515cea72b5847"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vo_read_table_u64",
+      "original": {
+        "first_line": 3142,
+        "lines": 24,
+        "byte_offset": 167383,
+        "bytes": 1540,
+        "sha256": "7070327faf03225e4b778fad16d99d70125344aa3b3455d1f41f20235f3b9f47"
+      },
+      "candidate": {
+        "first_line": 3216,
+        "lines": 24,
+        "byte_offset": 172297,
+        "bytes": 1540,
+        "sha256": "7070327faf03225e4b778fad16d99d70125344aa3b3455d1f41f20235f3b9f47"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vo_write_u64",
+      "original": {
+        "first_line": 3166,
+        "lines": 23,
+        "byte_offset": 168923,
+        "bytes": 1483,
+        "sha256": "5a75c566862301436a7116d1c422356eea2ffab2322449d7c842d0758437c588"
+      },
+      "candidate": {
+        "first_line": 3240,
+        "lines": 23,
+        "byte_offset": 173837,
+        "bytes": 1483,
+        "sha256": "5a75c566862301436a7116d1c422356eea2ffab2322449d7c842d0758437c588"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vo_seek_owner",
+      "original": {
+        "first_line": 3189,
+        "lines": 147,
+        "byte_offset": 170406,
+        "bytes": 10299,
+        "sha256": "695853d2404ebc3c4dc1daf7e0104e4fe44bbc063b04beb73fb0c846f9b4485e"
+      },
+      "candidate": {
+        "first_line": 3263,
+        "lines": 147,
+        "byte_offset": 175320,
+        "bytes": 10299,
+        "sha256": "695853d2404ebc3c4dc1daf7e0104e4fe44bbc063b04beb73fb0c846f9b4485e"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vf_fd_flags",
+      "original": {
+        "first_line": 3336,
+        "lines": 122,
+        "byte_offset": 180705,
+        "bytes": 5496,
+        "sha256": "f889429e96db838bc7b35c004df7a34821e3321ef0b25fecab008c42afc476b8"
+      },
+      "candidate": {
+        "first_line": 3410,
+        "lines": 122,
+        "byte_offset": 185619,
+        "bytes": 5496,
+        "sha256": "f889429e96db838bc7b35c004df7a34821e3321ef0b25fecab008c42afc476b8"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vf_slot_shape",
+      "original": {
+        "first_line": 3458,
+        "lines": 13,
+        "byte_offset": 186201,
+        "bytes": 454,
+        "sha256": "19b9cc008f101e2d7274ffeb50a65a6598a74b4207f958db743cc4228dcb09e5"
+      },
+      "candidate": {
+        "first_line": 3532,
+        "lines": 13,
+        "byte_offset": 191115,
+        "bytes": 454,
+        "sha256": "19b9cc008f101e2d7274ffeb50a65a6598a74b4207f958db743cc4228dcb09e5"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vf_read_request_u64",
+      "original": {
+        "first_line": 3471,
+        "lines": 24,
+        "byte_offset": 186655,
+        "bytes": 1086,
+        "sha256": "e46968e04e70c3bc83472bf839ddd223e524ae8be9769af2090b5d30ac9105bc"
+      },
+      "candidate": {
+        "first_line": 3545,
+        "lines": 24,
+        "byte_offset": 191569,
+        "bytes": 1086,
+        "sha256": "e46968e04e70c3bc83472bf839ddd223e524ae8be9769af2090b5d30ac9105bc"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vf_read_table_u64",
+      "original": {
+        "first_line": 3495,
+        "lines": 24,
+        "byte_offset": 187741,
+        "bytes": 1080,
+        "sha256": "0a0a3f5eab4d90a33a587e5ad800f1aaec1fbcd2833bd84f85238f9cf3c96f8a"
+      },
+      "candidate": {
+        "first_line": 3569,
+        "lines": 24,
+        "byte_offset": 192655,
+        "bytes": 1080,
+        "sha256": "0a0a3f5eab4d90a33a587e5ad800f1aaec1fbcd2833bd84f85238f9cf3c96f8a"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vf_write_u64",
+      "original": {
+        "first_line": 3519,
+        "lines": 23,
+        "byte_offset": 188821,
+        "bytes": 1023,
+        "sha256": "f7e4fc68963d76f59475b6d5cea5b0d31e0c8db859418f6f6ce9de3793113482"
+      },
+      "candidate": {
+        "first_line": 3593,
+        "lines": 23,
+        "byte_offset": 193735,
+        "bytes": 1023,
+        "sha256": "f7e4fc68963d76f59475b6d5cea5b0d31e0c8db859418f6f6ce9de3793113482"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfo_vf_write_result",
+      "original": {
+        "first_line": 3542,
+        "lines": 11,
+        "byte_offset": 189844,
+        "bytes": 518,
+        "sha256": "35248c24e409d19c5648e5b83bdf9d0fb064f2d9527f9100f6883762f4a6ab03"
+      },
+      "candidate": {
+        "first_line": 3616,
+        "lines": 11,
+        "byte_offset": 194758,
+        "bytes": 518,
+        "sha256": "35248c24e409d19c5648e5b83bdf9d0fb064f2d9527f9100f6883762f4a6ab03"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfstat1_fstat",
+      "original": {
+        "first_line": 3553,
+        "lines": 168,
+        "byte_offset": 190362,
+        "bytes": 8169,
+        "sha256": "d5a29a0ccb8ea6ca7f318bd55b3e07f962acaeb615a365a4bc589b3873721685"
+      },
+      "candidate": {
+        "first_line": 3627,
+        "lines": 168,
+        "byte_offset": 195276,
+        "bytes": 8169,
+        "sha256": "d5a29a0ccb8ea6ca7f318bd55b3e07f962acaeb615a365a4bc589b3873721685"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfstat1_ext2_r16",
+      "original": {
+        "first_line": 3721,
+        "lines": 24,
+        "byte_offset": 198531,
+        "bytes": 897,
+        "sha256": "be388c7efd8564771425092059b10d3e6fdac0ce2c9d2475b1cbe1fac60be8ea"
+      },
+      "candidate": {
+        "first_line": 3795,
+        "lines": 24,
+        "byte_offset": 203445,
+        "bytes": 897,
+        "sha256": "be388c7efd8564771425092059b10d3e6fdac0ce2c9d2475b1cbe1fac60be8ea"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfstat1_ext2_r32",
+      "original": {
+        "first_line": 3745,
+        "lines": 24,
+        "byte_offset": 199428,
+        "bytes": 897,
+        "sha256": "613bf376b8c6805becff550c8da9ae4540358e68d10b42b43b69ba57cbdf0798"
+      },
+      "candidate": {
+        "first_line": 3819,
+        "lines": 24,
+        "byte_offset": 204342,
+        "bytes": 897,
+        "sha256": "613bf376b8c6805becff550c8da9ae4540358e68d10b42b43b69ba57cbdf0798"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfstat1_ext2_div32",
+      "original": {
+        "first_line": 3769,
+        "lines": 31,
+        "byte_offset": 200325,
+        "bytes": 1088,
+        "sha256": "b3206e124629904f580d9cb1f136634fffee849dad45a8cac4d7d1a6949c7c91"
+      },
+      "candidate": {
+        "first_line": 3843,
+        "lines": 31,
+        "byte_offset": 205239,
+        "bytes": 1088,
+        "sha256": "b3206e124629904f580d9cb1f136634fffee849dad45a8cac4d7d1a6949c7c91"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfstat1_ext2_block_size",
+      "original": {
+        "first_line": 3800,
+        "lines": 8,
+        "byte_offset": 201413,
+        "bytes": 275,
+        "sha256": "9ca4a9988ff1f8cb0b090ce11263d113818622702dd00daa5f82705db24c2ecd"
+      },
+      "candidate": {
+        "first_line": 3874,
+        "lines": 8,
+        "byte_offset": 206327,
+        "bytes": 275,
+        "sha256": "9ca4a9988ff1f8cb0b090ce11263d113818622702dd00daa5f82705db24c2ecd"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfstat1_ext2_inode_size",
+      "original": {
+        "first_line": 3808,
+        "lines": 12,
+        "byte_offset": 201688,
+        "bytes": 418,
+        "sha256": "072570aec013cfa5cd111bc66a7e7d5fd9c086838ea52166410ac76d19f961de"
+      },
+      "candidate": {
+        "first_line": 3882,
+        "lines": 12,
+        "byte_offset": 206602,
+        "bytes": 418,
+        "sha256": "072570aec013cfa5cd111bc66a7e7d5fd9c086838ea52166410ac76d19f961de"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfstat1_ext2_super_validate",
+      "original": {
+        "first_line": 3820,
+        "lines": 248,
+        "byte_offset": 202106,
+        "bytes": 10472,
+        "sha256": "1e251d3792b8e4c7320d9a09b4b0b61287539eb21e5e316ea99eea65e24ede26"
+      },
+      "candidate": {
+        "first_line": 3894,
+        "lines": 248,
+        "byte_offset": 207020,
+        "bytes": 10472,
+        "sha256": "1e251d3792b8e4c7320d9a09b4b0b61287539eb21e5e316ea99eea65e24ede26"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfstat1_ext2_inode_get",
+      "original": {
+        "first_line": 4068,
+        "lines": 133,
+        "byte_offset": 212578,
+        "bytes": 5495,
+        "sha256": "1d47522ff12ab3bec392233cf57f18db4aedf08053467f49b3367142b2c66a6f"
+      },
+      "candidate": {
+        "first_line": 4142,
+        "lines": 133,
+        "byte_offset": 217492,
+        "bytes": 5495,
+        "sha256": "1d47522ff12ab3bec392233cf57f18db4aedf08053467f49b3367142b2c66a6f"
+      },
+      "complete_text_equal": true
+    },
+    {
+      "name": "dfstat1_ext2_file_size",
+      "original": {
+        "first_line": 4201,
+        "lines": 20,
+        "byte_offset": 218073,
+        "bytes": 715,
+        "sha256": "b293b9c71ae476a5e42267d9ee2499184e355deec533b0f5db447021fa9c787a"
+      },
+      "candidate": {
+        "first_line": 4275,
+        "lines": 20,
+        "byte_offset": 222987,
+        "bytes": 715,
+        "sha256": "b293b9c71ae476a5e42267d9ee2499184e355deec533b0f5db447021fa9c787a"
+      },
+      "complete_text_equal": true
+    }
+  ],
+  "complete_original_functions": [
+    {
+      "name": "native_ext2_dir_fd_dispatch",
+      "first_line": 154,
+      "lines": 173,
+      "byte_offset": 6836,
+      "bytes": 9357,
+      "sha256": "29a8a4562f11f293b9a1d589488afb0c22e9cbaad82d014bb44fc58c35484ffa",
+      "verbatim_text": "fn native_ext2_dir_fd_dispatch(start_image:readbuf,start_context:mutbuf,start_output:mutbuf) -> (u64) effects(read,write,trap) entry(start)\nblock start(start_image:readbuf,start_context:mutbuf,start_output:mutbuf)\n  v101:bool = call(start_context,start_output) {\"function\":\"dfo_shape\"}\n  branch v101 bound(start_image,start_context,start_output) invalid()\nblock bound(bound_image:readbuf,bound_context:mutbuf,bound_output:mutbuf)\n  v102:bool = call(bound_context) {\"function\":\"dfo_bound\"}\n  branch v102 number(bound_image,bound_context,bound_output) bad()\nblock number(number_image:readbuf,number_context:mutbuf,number_output:mutbuf)\n  v103:u64 = const() {\"value\":0}\n  v104:u64 = call(number_context,v103) {\"function\":\"dfo_op_state_at\"}\n  v105:u64 = const() {\"value\":3}\n  v106:bool = compare.eq(v104,v105)\n  v107:u64 = const() {\"value\":32}\n  v108:bool = compare.eq(v104,v107)\n  v109:bool = bool.or(v106,v108)\n  branch v109 lifecycle(number_context) replace_number(number_image,number_context,number_output,v104)\nblock replace_number(replace_number_image:readbuf,replace_number_context:mutbuf,replace_number_output:mutbuf,replace_number_number:u64)\n  v110:u64 = const() {\"value\":33}\n  v111:bool = compare.eq(replace_number_number,v110)\n  v112:u64 = const() {\"value\":292}\n  v113:bool = compare.eq(replace_number_number,v112)\n  v114:bool = bool.or(v111,v113)\n  branch v114 replacement(replace_number_context) fd_number(replace_number_image,replace_number_context,replace_number_output,replace_number_number)\nblock fd_number(fd_number_image:readbuf,fd_number_context:mutbuf,fd_number_output:mutbuf,fd_number_number:u64)\n  v115:u64 = const() {\"value\":8}\n  v116:bool = compare.eq(fd_number_number,v115)\n  v117:u64 = const() {\"value\":217}\n  v118:bool = compare.eq(fd_number_number,v117)\n  v119:bool = bool.or(v116,v118)\n  v120:u64 = const() {\"value\":0}\n  v121:bool = compare.eq(fd_number_number,v120)\n  v122:bool = bool.or(v119,v121)\n  v123:u64 = const() {\"value\":1}\n  v124:bool = compare.eq(fd_number_number,v123)\n  v125:bool = bool.or(v122,v124)\n  v126:u64 = const() {\"value\":17}\n  v127:bool = compare.eq(fd_number_number,v126)\n  v128:bool = bool.or(v125,v127)\n  v129:u64 = const() {\"value\":18}\n  v130:bool = compare.eq(fd_number_number,v129)\n  v131:bool = bool.or(v128,v130)\n  v132:u64 = const() {\"value\":19}\n  v133:bool = compare.eq(fd_number_number,v132)\n  v134:bool = bool.or(v131,v133)\n  v135:u64 = const() {\"value\":20}\n  v136:bool = compare.eq(fd_number_number,v135)\n  v137:bool = bool.or(v134,v136)\n  v138:u64 = const() {\"value\":77}\n  v139:bool = compare.eq(fd_number_number,v138)\n  v140:bool = bool.or(v137,v139)\n  v141:u64 = const() {\"value\":5}\n  v142:bool = compare.eq(fd_number_number,v141)\n  v143:bool = bool.or(v140,v142)\n  v144:u64 = const() {\"value\":72}\n  v145:bool = compare.eq(fd_number_number,v144)\n  v146:bool = bool.or(v143,v145)\n  branch v146 lookup(fd_number_image,fd_number_context,fd_number_output,fd_number_number) nosys()\nblock lookup(lookup_image:readbuf,lookup_context:mutbuf,lookup_output:mutbuf,lookup_number:u64)\n  v147:u64 = const() {\"value\":24}\n  v148:u64 = call(lookup_context,v147) {\"function\":\"dfo_op_state_at\"}\n  v149:u64 = call(lookup_context,v148) {\"function\":\"dfo_lookup\"}\n  v150:u64 = const() {\"value\":8}\n  v151:bool = compare.lt(v149,v150)\n  branch v151 kind(lookup_image,lookup_context,lookup_output,lookup_number,v149) badfd()\nblock kind(kind_image:readbuf,kind_context:mutbuf,kind_output:mutbuf,kind_number:u64,kind_index:u64)\n  v152:u64 = const() {\"value\":64}\n  v153:u64 = int.mul.wrap(kind_index,v152)\n  v154:u64 = const() {\"value\":192}\n  v155:u64 = int.add.wrap(v153,v154)\n  v156:u64 = call(kind_context,v155) {\"function\":\"dfo_op_state_at\"}\n  v157:u64 = const() {\"value\":217}\n  v158:bool = compare.eq(kind_number,v157)\n  branch v158 directory_number(kind_image,kind_context,kind_output,kind_index,v156) stat_v1_number(kind_image,kind_context,kind_output,kind_number,kind_index,v156)\nblock directory_number(directory_number_image:readbuf,directory_number_context:mutbuf,directory_number_output:mutbuf,directory_number_index:u64,directory_number_kind:u64)\n  v159:u64 = const() {\"value\":2}\n  v160:bool = compare.eq(directory_number_kind,v159)\n  branch v160 getdents(directory_number_image,directory_number_context,directory_number_output,directory_number_index) notdir()\nblock getdents(getdents_image:readbuf,getdents_context:mutbuf,getdents_output:mutbuf,getdents_index:u64)\n  v161:u64 = call(getdents_image,getdents_context,getdents_output,getdents_index) {\"function\":\"dfo_getdents\"}\n  ret(v161)\nblock stat_v1_number(stat_v1_number_image:readbuf,stat_v1_number_context:mutbuf,stat_v1_number_output:mutbuf,stat_v1_number_number:u64,stat_v1_number_index:u64,stat_v1_number_kind:u64)\n  stat_v1_five:u64 = const() {\"value\":5}\n  stat_v1_match:bool = compare.eq(stat_v1_number_number,stat_v1_five)\n  branch stat_v1_match stat_v1_kind(stat_v1_number_image,stat_v1_number_context,stat_v1_number_output,stat_v1_number_index,stat_v1_number_kind) seek_number(stat_v1_number_context,stat_v1_number_number,stat_v1_number_index,stat_v1_number_kind)\nblock stat_v1_kind(stat_v1_kind_image:readbuf,stat_v1_kind_context:mutbuf,stat_v1_kind_output:mutbuf,stat_v1_kind_index:u64,stat_v1_kind_kind:u64)\n  stat_v1_directory:u64 = const() {\"value\":2}\n  stat_v1_is_directory:bool = compare.eq(stat_v1_kind_kind,stat_v1_directory)\n  branch stat_v1_is_directory stat_v1_call(stat_v1_kind_image,stat_v1_kind_context,stat_v1_kind_output,stat_v1_kind_index) unsupported()\nblock stat_v1_call(stat_v1_call_image:readbuf,stat_v1_call_context:mutbuf,stat_v1_call_output:mutbuf,stat_v1_call_index:u64)\n  stat_v1_result:u64 = call(stat_v1_call_image,stat_v1_call_context,stat_v1_call_output,stat_v1_call_index) {\"function\":\"dfstat1_fstat\"}\n  ret(stat_v1_result)\nblock seek_number(seek_number_context:mutbuf,seek_number_number:u64,seek_number_index:u64,seek_number_kind:u64)\n  v162:u64 = const() {\"value\":8}\n  v163:bool = compare.eq(seek_number_number,v162)\n  branch v163 seek_kind(seek_number_context,seek_number_index,seek_number_kind) fcntl_number(seek_number_context,seek_number_number,seek_number_kind)\nblock seek_kind(seek_kind_context:mutbuf,seek_kind_index:u64,seek_kind_kind:u64)\n  v164:u64 = const() {\"value\":2}\n  v165:bool = compare.eq(seek_kind_kind,v164)\n  branch v165 directory_seek(seek_kind_context,seek_kind_index) regular_seek(seek_kind_context)\nblock directory_seek(directory_seek_context:mutbuf,directory_seek_index:u64)\n  v166:u64 = call(directory_seek_context,directory_seek_index) {\"function\":\"dfo_directory_seek\"}\n  ret(v166)\nblock regular_seek(regular_seek_context:mutbuf)\n  v167:u64 = call(regular_seek_context) {\"function\":\"dfo_run_seek\"}\n  ret(v167)\nblock fcntl_number(fcntl_number_context:mutbuf,fcntl_number_number:u64,fcntl_number_kind:u64)\n  v168:u64 = const() {\"value\":72}\n  v169:bool = compare.eq(fcntl_number_number,v168)\n  branch v169 fcntl(fcntl_number_context) type_operation(fcntl_number_number,fcntl_number_kind)\nblock fcntl(fcntl_context:mutbuf)\n  v170:u64 = const() {\"value\":32}\n  v171:u64 = call(fcntl_context,v170) {\"function\":\"dfo_op_state_at\"}\n  v172:u64 = const() {\"value\":4294967295}\n  v173:u64 = bit.and(v171,v172)\n  v174:u64 = const() {\"value\":1}\n  v175:bool = compare.eq(v173,v174)\n  branch v175 regular_seek(fcntl_context) unsupported()\nblock type_operation(type_operation_number:u64,type_operation_kind:u64)\n  v176:u64 = const() {\"value\":2}\n  v177:bool = compare.eq(type_operation_kind,v176)\n  branch v177 directory_type(type_operation_number) unsupported()\nblock directory_type(directory_type_number:u64)\n  v178:u64 = const() {\"value\":0}\n  v179:bool = compare.eq(directory_type_number,v178)\n  v180:u64 = const() {\"value\":17}\n  v181:bool = compare.eq(directory_type_number,v180)\n  v182:bool = bool.or(v179,v181)\n  v183:u64 = const() {\"value\":19}\n  v184:bool = compare.eq(directory_type_number,v183)\n  v185:bool = bool.or(v182,v184)\n  branch v185 isdir() write_number(directory_type_number)\nblock write_number(write_number_number:u64)\n  v186:u64 = const() {\"value\":1}\n  v187:bool = compare.eq(write_number_number,v186)\n  v188:u64 = const() {\"value\":18}\n  v189:bool = compare.eq(write_number_number,v188)\n  v190:bool = bool.or(v187,v189)\n  v191:u64 = const() {\"value\":20}\n  v192:bool = compare.eq(write_number_number,v191)\n  v193:bool = bool.or(v190,v192)\n  branch v193 badfd() truncate_number(write_number_number)\nblock truncate_number(truncate_number_number:u64)\n  v194:u64 = const() {\"value\":77}\n  v195:bool = compare.eq(truncate_number_number,v194)\n  branch v195 invalid() unsupported()\nblock lifecycle(lifecycle_context:mutbuf)\n  v196:u64 = call(lifecycle_context) {\"function\":\"dfo_run_lifecycle\"}\n  ret(v196)\nblock replacement(replacement_context:mutbuf)\n  v197:u64 = call(replacement_context) {\"function\":\"dfo_run_replace\"}\n  ret(v197)\nblock invalid()\n  v198:u64 = const() {\"value\":18446744073709551594}\n  ret(v198)\nblock bad()\n  v199:u64 = const() {\"value\":18446744073709551611}\n  ret(v199)\nblock badfd()\n  v200:u64 = const() {\"value\":18446744073709551607}\n  ret(v200)\nblock notdir()\n  v201:u64 = const() {\"value\":18446744073709551596}\n  ret(v201)\nblock isdir()\n  v202:u64 = const() {\"value\":18446744073709551595}\n  ret(v202)\nblock nosys()\n  v203:u64 = const() {\"value\":18446744073709551578}\n  ret(v203)\nblock unsupported()\n  v204:u64 = const() {\"value\":18446744073709551521}\n  ret(v204)\nend\n"
+    },
+    {
+      "name": "dfo_bound",
+      "first_line": 327,
+      "lines": 133,
+      "byte_offset": 16193,
+      "bytes": 6178,
+      "sha256": "f1af5db7a6dc33f9c78c5c164c1a89044e0e2f55b0cbc14bf3bccf591beb01d9",
+      "verbatim_text": "fn dfo_bound(start_context:mutbuf) -> (bool) effects(read,trap) entry(start)\nblock start(start_context:mutbuf)\n  v205:u64 = const() {\"value\":128}\n  v206:u64 = call(start_context,v205) {\"function\":\"dfo_op_state_at\"}\n  v207:u64 = const() {\"value\":3544407975509772612}\n  v208:bool = compare.eq(v206,v207)\n  v209:u64 = const() {\"value\":136}\n  v210:u64 = call(start_context,v209) {\"function\":\"dfo_op_state_at\"}\n  v211:u64 = const() {\"value\":1}\n  v212:bool = compare.eq(v210,v211)\n  v213:u64 = const() {\"value\":144}\n  v214:u64 = const() {\"value\":48}\n  v215:bool = call(start_context,v213,v214) {\"function\":\"dfo_zero_span\"}\n  v216:bool = bool.and(v208,v212)\n  v217:bool = bool.and(v216,v215)\n  branch v217 canonical(start_context) bad()\nblock canonical(canonical_context:mutbuf)\n  v218:bool = call(canonical_context) {\"function\":\"dfo_canonical_valid\"}\n  branch v218 mirror(canonical_context) bad()\nblock mirror(mirror_context:mutbuf)\n  v219:u64 = const() {\"value\":704}\n  v220:u64 = const() {\"value\":9696}\n  v221:u64 = const() {\"value\":8992}\n  v222:bool = call(mirror_context,v219,v220,v221) {\"function\":\"dfo_equal_span\"}\n  v223:u64 = const() {\"value\":0}\n  branch v222 rows(mirror_context,v223) bad()\nblock rows(rows_context:mutbuf,rows_index:u64)\n  v224:u64 = const() {\"value\":8}\n  v225:bool = compare.lt(rows_index,v224)\n  branch v225 row(rows_context,rows_index) good()\nblock row(row_context:mutbuf,row_index:u64)\n  v226:u64 = const() {\"value\":64}\n  v227:u64 = int.mul.wrap(row_index,v226)\n  v228:u64 = const() {\"value\":192}\n  v229:u64 = int.add.wrap(v227,v228)\n  v230:u64 = const() {\"value\":48}\n  v231:u64 = int.mul.wrap(row_index,v230)\n  v232:u64 = const() {\"value\":1088}\n  v233:u64 = int.add.wrap(v231,v232)\n  v234:u64 = const() {\"value\":8}\n  v235:u64 = int.add.wrap(v233,v234)\n  v236:u64 = call(row_context,v235) {\"function\":\"dfo_op_state_at\"}\n  v237:u64 = const() {\"value\":0}\n  v238:bool = compare.eq(v236,v237)\n  branch v238 free(row_context,row_index,v229) live(row_context,row_index,v229,v233,v236)\nblock free(free_context:mutbuf,free_index:u64,free_row:u64)\n  v239:u64 = const() {\"value\":64}\n  v240:bool = call(free_context,free_row,v239) {\"function\":\"dfo_zero_span\"}\n  v241:u64 = const() {\"value\":1}\n  v242:u64 = int.add.wrap(free_index,v241)\n  branch v240 rows(free_context,v242) bad()\nblock live(live_context:mutbuf,live_index:u64,live_row:u64,live_ofd:u64,live_inode:u64)\n  v243:u64 = call(live_context,live_row) {\"function\":\"dfo_op_state_at\"}\n  v244:u64 = const() {\"value\":8}\n  v245:u64 = int.add.wrap(live_row,v244)\n  v246:u64 = call(live_context,v245) {\"function\":\"dfo_op_state_at\"}\n  v247:u64 = call(live_context,live_ofd) {\"function\":\"dfo_op_state_at\"}\n  v248:bool = compare.eq(v246,v247)\n  v249:u64 = const() {\"value\":16}\n  v250:u64 = int.add.wrap(live_row,v249)\n  v251:u64 = call(live_context,v250) {\"function\":\"dfo_op_state_at\"}\n  v252:bool = compare.eq(v251,live_inode)\n  v253:u64 = const() {\"value\":40}\n  v254:u64 = int.add.wrap(live_row,v253)\n  v255:u64 = const() {\"value\":24}\n  v256:bool = call(live_context,v254,v255) {\"function\":\"dfo_zero_span\"}\n  v257:bool = bool.and(v248,v252)\n  v258:bool = bool.and(v257,v256)\n  branch v258 kind(live_context,live_index,live_row,live_ofd,live_inode,v243) bad()\nblock kind(kind_context:mutbuf,kind_index:u64,kind_row:u64,kind_ofd:u64,kind_inode:u64,kind_kind:u64)\n  v259:u64 = const() {\"value\":1}\n  v260:bool = compare.eq(kind_kind,v259)\n  branch v260 regular(kind_context,kind_index,kind_row) directory_kind(kind_context,kind_index,kind_row,kind_ofd,kind_inode,kind_kind)\nblock regular(regular_context:mutbuf,regular_index:u64,regular_row:u64)\n  v261:u64 = const() {\"value\":24}\n  v262:u64 = int.add.wrap(regular_row,v261)\n  v263:u64 = const() {\"value\":16}\n  v264:bool = call(regular_context,v262,v263) {\"function\":\"dfo_zero_span\"}\n  v265:u64 = const() {\"value\":1}\n  v266:u64 = int.add.wrap(regular_index,v265)\n  branch v264 rows(regular_context,v266) bad()\nblock directory_kind(directory_kind_context:mutbuf,directory_kind_index:u64,directory_kind_row:u64,directory_kind_ofd:u64,directory_kind_inode:u64,directory_kind_kind:u64)\n  v267:u64 = const() {\"value\":2}\n  v268:bool = compare.eq(directory_kind_kind,v267)\n  branch v268 directory(directory_kind_context,directory_kind_index,directory_kind_row,directory_kind_ofd,directory_kind_inode) bad()\nblock directory(directory_context:mutbuf,directory_index:u64,directory_row:u64,directory_ofd:u64,directory_inode:u64)\n  v269:u64 = const() {\"value\":24}\n  v270:u64 = int.add.wrap(directory_row,v269)\n  v271:u64 = call(directory_context,v270) {\"function\":\"dfo_op_state_at\"}\n  v272:u64 = const() {\"value\":32}\n  v273:u64 = int.add.wrap(directory_row,v272)\n  v274:u64 = call(directory_context,v273) {\"function\":\"dfo_op_state_at\"}\n  v275:u64 = const() {\"value\":1}\n  v276:bool = compare.eq(directory_inode,v275)\n  v277:u64 = const() {\"value\":24}\n  v278:u64 = int.add.wrap(directory_ofd,v277)\n  v279:u64 = call(directory_context,v278) {\"function\":\"dfo_op_state_at\"}\n  v280:u64 = const() {\"value\":1}\n  v281:bool = compare.eq(v279,v280)\n  v282:u64 = const() {\"value\":32}\n  v283:u64 = int.add.wrap(directory_ofd,v282)\n  v284:u64 = call(directory_context,v283) {\"function\":\"dfo_op_state_at\"}\n  v285:u64 = const() {\"value\":0}\n  v286:bool = compare.eq(v284,v285)\n  v287:u64 = const() {\"value\":0}\n  v288:bool = compare.gt(v271,v287)\n  v289:u64 = const() {\"value\":4294967295}\n  v290:bool = compare.le(v271,v289)\n  v291:u64 = const() {\"value\":0}\n  v292:bool = compare.gt(v274,v291)\n  v293:u64 = const() {\"value\":1048576}\n  v294:bool = compare.le(v274,v293)\n  v295:u64 = const() {\"value\":1023}\n  v296:u64 = bit.and(v274,v295)\n  v297:u64 = const() {\"value\":0}\n  v298:bool = compare.eq(v296,v297)\n  v299:bool = bool.and(v276,v281)\n  v300:bool = bool.and(v299,v286)\n  v301:bool = bool.and(v300,v288)\n  v302:bool = bool.and(v301,v290)\n  v303:bool = bool.and(v302,v292)\n  v304:bool = bool.and(v303,v294)\n  v305:bool = bool.and(v304,v298)\n  v306:u64 = const() {\"value\":1}\n  v307:u64 = int.add.wrap(directory_index,v306)\n  branch v305 rows(directory_context,v307) bad()\nblock good()\n  v308:bool = const() {\"value\":true}\n  ret(v308)\nblock bad()\n  v309:bool = const() {\"value\":false}\n  ret(v309)\nend\n"
+    },
+    {
+      "name": "dfo_refresh",
+      "first_line": 460,
+      "lines": 47,
+      "byte_offset": 22371,
+      "bytes": 2078,
+      "sha256": "89364f2254e50da096e103f1057a0a2f36ae998a84ca1805dfa5950907b8eb14",
+      "verbatim_text": "fn dfo_refresh(start_context:mutbuf) -> (u32) effects(read,write,trap) entry(start)\nblock start(start_context:mutbuf)\n  v310:u64 = const() {\"value\":0}\n  jump rows(start_context,v310)\nblock rows(rows_context:mutbuf,rows_index:u64)\n  v311:u64 = const() {\"value\":8}\n  v312:bool = compare.lt(rows_index,v311)\n  branch v312 row(rows_context,rows_index) mirror(rows_context)\nblock row(row_context:mutbuf,row_index:u64)\n  v313:u64 = const() {\"value\":64}\n  v314:u64 = int.mul.wrap(row_index,v313)\n  v315:u64 = const() {\"value\":192}\n  v316:u64 = int.add.wrap(v314,v315)\n  v317:u64 = const() {\"value\":48}\n  v318:u64 = int.mul.wrap(row_index,v317)\n  v319:u64 = const() {\"value\":1088}\n  v320:u64 = int.add.wrap(v318,v319)\n  v321:u64 = const() {\"value\":8}\n  v322:u64 = int.add.wrap(v320,v321)\n  v323:u64 = call(row_context,v322) {\"function\":\"dfo_op_state_at\"}\n  v324:u64 = const() {\"value\":0}\n  v325:bool = compare.eq(v323,v324)\n  branch v325 free(row_context,row_index,v316) live(row_context,row_index,v316,v320,v323)\nblock free(free_context:mutbuf,free_index:u64,free_row:u64)\n  v326:u64 = const() {\"value\":64}\n  v327:u32 = call(free_context,free_row,v326) {\"function\":\"dfo_clear_span\"}\n  v328:u64 = const() {\"value\":1}\n  v329:u64 = int.add.wrap(free_index,v328)\n  jump rows(free_context,v329)\nblock live(live_context:mutbuf,live_index:u64,live_row:u64,live_ofd:u64,live_inode:u64)\n  v330:u64 = const() {\"value\":8}\n  v331:u64 = int.add.wrap(live_row,v330)\n  v332:u64 = call(live_context,live_ofd) {\"function\":\"dfo_op_state_at\"}\n  v333:u32 = call(live_context,v331,v332) {\"function\":\"dfo_op_put\"}\n  v334:u64 = const() {\"value\":16}\n  v335:u64 = int.add.wrap(live_row,v334)\n  v336:u32 = call(live_context,v335,live_inode) {\"function\":\"dfo_op_put\"}\n  v337:u64 = const() {\"value\":1}\n  v338:u64 = int.add.wrap(live_index,v337)\n  jump rows(live_context,v338)\nblock mirror(mirror_context:mutbuf)\n  v339:u64 = const() {\"value\":704}\n  v340:u64 = const() {\"value\":9696}\n  v341:u64 = const() {\"value\":8992}\n  v342:u32 = call(mirror_context,v339,v340,v341) {\"function\":\"dfo_copy_span\"}\n  ret(v342)\nend\n"
+    },
+    {
+      "name": "dfo_commit_cursor",
+      "first_line": 588,
+      "lines": 31,
+      "byte_offset": 27690,
+      "bytes": 1609,
+      "sha256": "8c99cb7fd2c9ca88f90cd075d407efb11eab245bb3623255fca9eae02d6392d1",
+      "verbatim_text": "fn dfo_commit_cursor(start_context:mutbuf,start_index:u64,start_position:u64) -> (u64) effects(read,write,trap) entry(start)\nblock start(start_context:mutbuf,start_index:u64,start_position:u64)\n  v391:u64 = const() {\"value\":48}\n  v392:u64 = int.mul.wrap(start_index,v391)\n  v393:u64 = const() {\"value\":1088}\n  v394:u64 = int.add.wrap(v392,v393)\n  v395:u64 = const() {\"value\":16}\n  v396:u64 = int.add.wrap(v394,v395)\n  v397:u64 = call(start_context,v396) {\"function\":\"dfo_op_state_at\"}\n  v398:bool = compare.eq(v397,start_position)\n  branch v398 unchanged(start_position) capacity(start_context,v394,start_position)\nblock capacity(capacity_context:mutbuf,capacity_ofd:u64,capacity_position:u64)\n  v399:u64 = call(capacity_context,capacity_ofd) {\"function\":\"dfo_op_state_at\"}\n  v400:u64 = const() {\"value\":18446744073709551615}\n  v401:bool = compare.lt(v399,v400)\n  branch v401 publish(capacity_context,capacity_ofd,v399,capacity_position) exhausted()\nblock publish(publish_context:mutbuf,publish_ofd:u64,publish_generation:u64,publish_position:u64)\n  v402:u64 = const() {\"value\":1}\n  v403:u64 = int.add.wrap(publish_generation,v402)\n  v404:u32 = call(publish_context,publish_ofd,v403) {\"function\":\"dfo_op_put\"}\n  v405:u64 = const() {\"value\":16}\n  v406:u64 = int.add.wrap(publish_ofd,v405)\n  v407:u32 = call(publish_context,v406,publish_position) {\"function\":\"dfo_op_put\"}\n  v408:u32 = call(publish_context) {\"function\":\"dfo_refresh\"}\n  ret(publish_position)\nblock unchanged(unchanged_position:u64)\n  ret(unchanged_position)\nblock exhausted()\n  v409:u64 = const() {\"value\":18446744073709551541}\n  ret(v409)\nend\n"
+    },
+    {
+      "name": "dfo_getdents",
+      "first_line": 653,
+      "lines": 58,
+      "byte_offset": 30888,
+      "bytes": 2915,
+      "sha256": "ff3819c6b0e01cb1f7a2fbc39b9f094cb2703e8be5b8293d7d3ebca1088a67d2",
+      "verbatim_text": "fn dfo_getdents(start_image:readbuf,start_context:mutbuf,start_output:mutbuf,start_index:u64) -> (u64) effects(read,write,trap) entry(start)\nblock start(start_image:readbuf,start_context:mutbuf,start_output:mutbuf,start_index:u64)\n  v430:u64 = const() {\"value\":40}\n  v431:u64 = call(start_context,v430) {\"function\":\"dfo_op_state_at\"}\n  v432:u64 = const() {\"value\":4294967295}\n  v433:u64 = bit.and(v431,v432)\n  v434:u64 = const() {\"value\":4096}\n  v435:bool = compare.le(v433,v434)\n  branch v435 prepare(start_image,start_context,start_output,start_index,v433) invalid()\nblock prepare(prepare_image:readbuf,prepare_context:mutbuf,prepare_output:mutbuf,prepare_index:u64,prepare_capacity:u64)\n  v436:u64 = const() {\"value\":64}\n  v437:u64 = int.mul.wrap(prepare_index,v436)\n  v438:u64 = const() {\"value\":192}\n  v439:u64 = int.add.wrap(v437,v438)\n  v440:u64 = const() {\"value\":48}\n  v441:u64 = int.mul.wrap(prepare_index,v440)\n  v442:u64 = const() {\"value\":1088}\n  v443:u64 = int.add.wrap(v441,v442)\n  v444:u64 = const() {\"value\":24}\n  v445:u64 = int.add.wrap(v439,v444)\n  v446:u64 = call(prepare_context,v445) {\"function\":\"dfo_op_state_at\"}\n  v447:u64 = const() {\"value\":23296}\n  v448:u32 = call(prepare_context,v447,v446) {\"function\":\"dfo_op_put\"}\n  v449:u64 = const() {\"value\":16}\n  v450:u64 = int.add.wrap(v443,v449)\n  v451:u64 = call(prepare_context,v450) {\"function\":\"dfo_op_state_at\"}\n  v452:u64 = const() {\"value\":23304}\n  v453:u32 = call(prepare_context,v452,v451) {\"function\":\"dfo_op_put\"}\n  v454:u64 = const() {\"value\":23312}\n  v455:u32 = call(prepare_context,v454,prepare_capacity) {\"function\":\"dfo_op_put\"}\n  v456:u64 = const() {\"value\":0}\n  v457:u64 = const() {\"value\":23320}\n  v458:u32 = call(prepare_context,v457,v456) {\"function\":\"dfo_op_put\"}\n  v459:u32 = call(prepare_context,prepare_output) {\"function\":\"dfo_stage_output\"}\n  v460:usize = const() {\"value\":23296}\n  v461:usize = const() {\"value\":1312896}\n  v462:mutbuf = borrow.mut_range(prepare_context,v460,v461)\n  v463:usize = const() {\"value\":19200}\n  v464:usize = const() {\"value\":4096}\n  v465:mutbuf = borrow.mut_range(prepare_context,v463,v464)\n  v466:u64 = call(prepare_image,v462,v465) {\"function\":\"native_ext2_dir_emit_batch\"}\n  _ = loan.end(v465)\n  _ = loan.end(v462)\n  v467:u64 = const() {\"value\":23304}\n  v468:u64 = call(prepare_context,v467) {\"function\":\"dfo_op_state_at\"}\n  v469:u64 = call(prepare_context,prepare_index,v468) {\"function\":\"dfo_commit_cursor\"}\n  v470:u64 = const() {\"value\":9223372036854775808}\n  v471:bool = compare.lt(v469,v470)\n  branch v471 output(prepare_context,prepare_output,v466) returned(v469)\nblock output(output_context:mutbuf,output_output:mutbuf,output_result:u64)\n  v472:u32 = call(output_context,output_output) {\"function\":\"dfo_commit_output\"}\n  ret(output_result)\nblock returned(returned_value:u64)\n  ret(returned_value)\nblock invalid()\n  v473:u64 = const() {\"value\":18446744073709551594}\n  ret(v473)\nend\n"
+    },
+    {
+      "name": "dfo_shape",
+      "first_line": 711,
+      "lines": 11,
+      "byte_offset": 33803,
+      "bytes": 433,
+      "sha256": "137bce0cc23e9414a7ea60443b4006d98dce77276eb7432c2d8ccfc9f40502ba",
+      "verbatim_text": "fn dfo_shape(start_context:mutbuf,start_output:mutbuf) -> (bool) effects(read,trap) entry(start)\nblock start(start_context:mutbuf,start_output:mutbuf)\n  v474:usize = buffer.len(start_context)\n  v475:usize = const() {\"value\":1336192}\n  v476:bool = compare.eq(v474,v475)\n  v477:usize = buffer.len(start_output)\n  v478:usize = const() {\"value\":4096}\n  v479:bool = compare.eq(v477,v478)\n  v480:bool = bool.and(v476,v479)\n  ret(v480)\nend\n"
+    },
+    {
+      "name": "dfo_canonical_valid",
+      "first_line": 722,
+      "lines": 9,
+      "byte_offset": 34236,
+      "bytes": 350,
+      "sha256": "aeff37b336dab16c0546d9a0307ef91dca3dcaa3ae31c1d28f1b7f97c1c95897",
+      "verbatim_text": "fn dfo_canonical_valid(start_context:mutbuf) -> (bool) effects(read,trap) entry(start)\nblock start(start_context:mutbuf)\n  v481:usize = const() {\"value\":704}\n  v482:usize = const() {\"value\":8992}\n  v483:mutbuf = borrow.mut_range(start_context,v481,v482)\n  v484:bool = call(v483) {\"function\":\"dfo_op_state_valid\"}\n  _ = loan.end(v483)\n  ret(v484)\nend\n"
+    },
+    {
+      "name": "dfo_lookup",
+      "first_line": 731,
+      "lines": 24,
+      "byte_offset": 34586,
+      "bytes": 893,
+      "sha256": "81a869fedf1493609fa3f54c5cb5b6857c8d72aca8fed8848000bf9a95ad85ce",
+      "verbatim_text": "fn dfo_lookup(start_context:mutbuf,start_rawfd:u64) -> (u64) effects(read,trap) entry(start)\nblock start(start_context:mutbuf,start_rawfd:u64)\n  v485:u64 = const() {\"value\":4294967295}\n  v486:u64 = bit.and(start_rawfd,v485)\n  v487:u64 = const() {\"value\":8}\n  v488:bool = compare.lt(v486,v487)\n  branch v488 slot(start_context,v486) bad()\nblock slot(slot_context:mutbuf,slot_fd:u64)\n  v489:u64 = const() {\"value\":32}\n  v490:u64 = int.mul.wrap(slot_fd,v489)\n  v491:u64 = const() {\"value\":712}\n  v492:u64 = int.add.wrap(v490,v491)\n  v493:u64 = call(slot_context,v492) {\"function\":\"dfo_op_state_at\"}\n  v494:u64 = const() {\"value\":0}\n  v495:bool = compare.ne(v493,v494)\n  branch v495 live(v493) bad()\nblock live(live_object:u64)\n  v496:u64 = const() {\"value\":1}\n  v497:u64 = int.sub.wrap(live_object,v496)\n  ret(v497)\nblock bad()\n  v498:u64 = const() {\"value\":18446744073709551615}\n  ret(v498)\nend\n"
+    },
+    {
+      "name": "dfo_stage_output",
+      "first_line": 843,
+      "lines": 20,
+      "byte_offset": 39816,
+      "bytes": 882,
+      "sha256": "41ffc62291ccbb1a06e164cd02f69d6d660f811741dd1d98807fc8f934a5742a",
+      "verbatim_text": "fn dfo_stage_output(start_context:mutbuf,start_output:mutbuf) -> (u32) effects(read,write,trap) entry(start)\nblock start(start_context:mutbuf,start_output:mutbuf)\n  v541:usize = const() {\"value\":0}\n  jump loop(start_context,start_output,v541)\nblock loop(loop_context:mutbuf,loop_output:mutbuf,loop_index:usize)\n  v542:usize = const() {\"value\":4096}\n  v543:bool = compare.lt(loop_index,v542)\n  branch v543 byte(loop_context,loop_output,loop_index) done()\nblock byte(byte_context:mutbuf,byte_output:mutbuf,byte_index:usize)\n  v544:usize = const() {\"value\":19200}\n  v545:usize = int.add.wrap(byte_index,v544)\n  v546:u8 = buffer.load(byte_output,byte_index)\n  _ = buffer.store(byte_context,v545,v546)\n  v547:usize = const() {\"value\":1}\n  v548:usize = int.add.wrap(byte_index,v547)\n  jump loop(byte_context,byte_output,v548)\nblock done()\n  v549:u32 = const() {\"value\":0}\n  ret(v549)\nend\n"
+    },
+    {
+      "name": "dfo_commit_output",
+      "first_line": 863,
+      "lines": 20,
+      "byte_offset": 40698,
+      "bytes": 883,
+      "sha256": "dfce7cdfb893e036159535a3729b9a4e63d209042af2665237ac277ce175a9f4",
+      "verbatim_text": "fn dfo_commit_output(start_context:mutbuf,start_output:mutbuf) -> (u32) effects(read,write,trap) entry(start)\nblock start(start_context:mutbuf,start_output:mutbuf)\n  v550:usize = const() {\"value\":0}\n  jump loop(start_context,start_output,v550)\nblock loop(loop_context:mutbuf,loop_output:mutbuf,loop_index:usize)\n  v551:usize = const() {\"value\":4096}\n  v552:bool = compare.lt(loop_index,v551)\n  branch v552 byte(loop_context,loop_output,loop_index) done()\nblock byte(byte_context:mutbuf,byte_output:mutbuf,byte_index:usize)\n  v553:usize = const() {\"value\":19200}\n  v554:usize = int.add.wrap(byte_index,v553)\n  v555:u8 = buffer.load(byte_context,v554)\n  _ = buffer.store(byte_output,byte_index,v555)\n  v556:usize = const() {\"value\":1}\n  v557:usize = int.add.wrap(byte_index,v556)\n  jump loop(byte_context,byte_output,v557)\nblock done()\n  v558:u32 = const() {\"value\":0}\n  ret(v558)\nend\n"
+    },
+    {
+      "name": "dfo_op_state_valid",
+      "first_line": 1005,
+      "lines": 39,
+      "byte_offset": 48562,
+      "bytes": 1636,
+      "sha256": "6fa6e332c8932242bc6344aad0f4cd7cfef8238d63c16a14f5df1cd4937c0d26",
+      "verbatim_text": "fn dfo_op_state_valid(start_s:mutbuf) -> (bool) effects(read,trap) entry(start)\nblock start(start_s:mutbuf)\n  start_zero:u64 = const() {\"value\":0}\n  jump fds(start_s,start_zero)\nblock fds(fds_s:mutbuf,fds_i:u64)\n  fds_eight:u64 = const() {\"value\":8}\n  fds_more:bool = compare.lt(fds_i,fds_eight)\n  branch fds_more fd(fds_s,fds_i) begin_ofds(fds_s)\nblock fd(fd_s:mutbuf,fd_i:u64)\n  fd_good:bool = call(fd_s,fd_i) {\"function\":\"dfo_op_fd_valid\"}\n  fd_one:u64 = const() {\"value\":1}\n  fd_next:u64 = int.add.wrap(fd_i,fd_one)\n  branch fd_good fds(fd_s,fd_next) bad()\nblock begin_ofds(begin_ofds_s:mutbuf)\n  begin_ofds_zero:u64 = const() {\"value\":0}\n  jump ofds(begin_ofds_s,begin_ofds_zero)\nblock ofds(ofds_s:mutbuf,ofds_i:u64)\n  ofds_eight:u64 = const() {\"value\":8}\n  ofds_more:bool = compare.lt(ofds_i,ofds_eight)\n  branch ofds_more ofd(ofds_s,ofds_i) inodes(ofds_s)\nblock ofd(ofd_s:mutbuf,ofd_i:u64)\n  ofd_good:bool = call(ofd_s,ofd_i) {\"function\":\"dfo_op_ofd_valid\"}\n  ofd_one:u64 = const() {\"value\":1}\n  ofd_next:u64 = int.add.wrap(ofd_i,ofd_one)\n  branch ofd_good ofds(ofd_s,ofd_next) bad()\nblock inodes(inodes_s:mutbuf)\n  inodes_ao:u64 = const() {\"value\":776}\n  inodes_bo:u64 = const() {\"value\":4888}\n  inodes_cap:u64 = const() {\"value\":4096}\n  inodes_a:u64 = call(inodes_s,inodes_ao) {\"function\":\"dfo_op_state_at\"}\n  inodes_b:u64 = call(inodes_s,inodes_bo) {\"function\":\"dfo_op_state_at\"}\n  inodes_ar:bool = compare.le(inodes_a,inodes_cap)\n  inodes_br:bool = compare.le(inodes_b,inodes_cap)\n  inodes_result:bool = bool.and(inodes_ar,inodes_br)\n  ret(inodes_result)\nblock bad()\n  bad_no:bool = const() {\"value\":false}\n  ret(bad_no)\nend\n"
+    },
+    {
+      "name": "dfo_op_fd_valid",
+      "first_line": 1044,
+      "lines": 59,
+      "byte_offset": 50198,
+      "bytes": 3025,
+      "sha256": "c128f720caace5ced241aefd15ee4faa376f6fb9669530af585be4d059db0bb6",
+      "verbatim_text": "fn dfo_op_fd_valid(start_s:mutbuf,start_index:u64) -> (bool) effects(read,trap) entry(start)\nblock start(start_s:mutbuf,start_index:u64)\n  start_w32:u64 = const() {\"value\":32}\n  start_w16:u64 = const() {\"value\":16}\n  start_sidebase:u64 = const() {\"value\":256}\n  start_base:u64 = int.mul.wrap(start_index,start_w32)\n  start_si:u64 = int.mul.wrap(start_index,start_w16)\n  start_side:u64 = int.add.wrap(start_sidebase,start_si)\n  start_zero:u64 = const() {\"value\":0}\n  start_eight:u64 = const() {\"value\":8}\n  start_sixteen:u64 = const() {\"value\":16}\n  start_twentyfour:u64 = const() {\"value\":24}\n  start_gen:u64 = call(start_s,start_base,start_zero) {\"function\":\"dfo_op_field\"}\n  start_obj:u64 = call(start_s,start_base,start_eight) {\"function\":\"dfo_op_field\"}\n  start_mode:u64 = call(start_s,start_base,start_sixteen) {\"function\":\"dfo_op_field\"}\n  start_reserved:u64 = call(start_s,start_base,start_twentyfour) {\"function\":\"dfo_op_field\"}\n  start_tag:u64 = call(start_s,start_side,start_zero) {\"function\":\"dfo_op_field\"}\n  start_flags:u64 = call(start_s,start_side,start_eight) {\"function\":\"dfo_op_field\"}\n  start_three:u64 = const() {\"value\":3}\n  start_one:u64 = const() {\"value\":1}\n  start_a:bool = compare.le(start_obj,start_eight)\n  start_b:bool = compare.le(start_mode,start_three)\n  start_c:bool = compare.eq(start_reserved,start_zero)\n  start_d:bool = compare.eq(start_tag,start_gen)\n  start_e:bool = compare.le(start_flags,start_one)\n  start_oz:bool = compare.eq(start_obj,start_zero)\n  start_mz:bool = compare.eq(start_mode,start_zero)\n  start_f:bool = compare.eq(start_oz,start_mz)\n  start_ab:bool = bool.and(start_a,start_b)\n  start_cd:bool = bool.and(start_c,start_d)\n  start_ef:bool = bool.and(start_e,start_f)\n  start_abcd:bool = bool.and(start_ab,start_cd)\n  start_okay:bool = bool.and(start_abcd,start_ef)\n  branch start_okay split(start_s,start_obj,start_mode,start_flags,start_oz) bad()\nblock split(split_s:mutbuf,split_obj:u64,split_mode:u64,split_flags:u64,split_closed:bool)\n  branch split_closed free(split_flags) live(split_s,split_obj,split_mode)\nblock free(free_flags:u64)\n  free_zero:u64 = const() {\"value\":0}\n  free_okay:bool = compare.eq(free_flags,free_zero)\n  ret(free_okay)\nblock live(live_s:mutbuf,live_obj:u64,live_mode:u64)\n  live_base:u64 = call(live_obj) {\"function\":\"dfo_op_ofd_base\"}\n  live_o8:u64 = const() {\"value\":8}\n  live_o24:u64 = const() {\"value\":24}\n  live_o40:u64 = const() {\"value\":40}\n  live_zero:u64 = const() {\"value\":0}\n  live_inode:u64 = call(live_s,live_base,live_o8) {\"function\":\"dfo_op_field\"}\n  live_access:u64 = call(live_s,live_base,live_o24) {\"function\":\"dfo_op_field\"}\n  live_refs:u64 = call(live_s,live_base,live_o40) {\"function\":\"dfo_op_field\"}\n  live_a:bool = compare.ne(live_inode,live_zero)\n  live_b:bool = compare.eq(live_mode,live_access)\n  live_c:bool = compare.ne(live_refs,live_zero)\n  live_ab:bool = bool.and(live_a,live_b)\n  live_okay:bool = bool.and(live_ab,live_c)\n  ret(live_okay)\nblock bad()\n  bad_no:bool = const() {\"value\":false}\n  ret(bad_no)\nend\n"
+    },
+    {
+      "name": "dfo_op_ofd_valid",
+      "first_line": 1103,
+      "lines": 60,
+      "byte_offset": 53223,
+      "bytes": 3004,
+      "sha256": "6cba252f005baa89e3484cd153588617438d0c97df3e5af52031e60dfa55514e",
+      "verbatim_text": "fn dfo_op_ofd_valid(start_s:mutbuf,start_index:u64) -> (bool) effects(read,trap) entry(start)\nblock start(start_s:mutbuf,start_index:u64)\n  start_one:u64 = const() {\"value\":1}\n  start_obj:u64 = int.add.wrap(start_index,start_one)\n  start_base:u64 = call(start_obj) {\"function\":\"dfo_op_ofd_base\"}\n  start_z:u64 = const() {\"value\":0}\n  start_o8:u64 = const() {\"value\":8}\n  start_o16:u64 = const() {\"value\":16}\n  start_o24:u64 = const() {\"value\":24}\n  start_o32:u64 = const() {\"value\":32}\n  start_o40:u64 = const() {\"value\":40}\n  start_gen:u64 = call(start_s,start_base,start_z) {\"function\":\"dfo_op_field\"}\n  start_inode:u64 = call(start_s,start_base,start_o8) {\"function\":\"dfo_op_field\"}\n  start_cursor:u64 = call(start_s,start_base,start_o16) {\"function\":\"dfo_op_field\"}\n  start_access:u64 = call(start_s,start_base,start_o24) {\"function\":\"dfo_op_field\"}\n  start_flags:u64 = call(start_s,start_base,start_o32) {\"function\":\"dfo_op_field\"}\n  start_refs:u64 = call(start_s,start_base,start_o40) {\"function\":\"dfo_op_field\"}\n  start_actual:u64 = call(start_s,start_obj) {\"function\":\"dfo_op_count_refs\"}\n  start_same:bool = compare.eq(start_refs,start_actual)\n  start_closed:bool = compare.eq(start_inode,start_z)\n  branch start_same split(start_gen,start_inode,start_cursor,start_access,start_flags,start_refs,start_closed) bad()\nblock split(split_g:u64,split_i:u64,split_c:u64,split_a:u64,split_f:u64,split_r:u64,split_closed:bool)\n  branch split_closed free(split_c,split_a,split_f,split_r) live(split_g,split_i,split_c,split_a,split_f,split_r)\nblock free(free_c:u64,free_a:u64,free_f:u64,free_r:u64)\n  free_z:u64 = const() {\"value\":0}\n  free_x:bool = compare.eq(free_c,free_z)\n  free_y:bool = compare.eq(free_a,free_z)\n  free_v:bool = compare.eq(free_f,free_z)\n  free_w:bool = compare.eq(free_r,free_z)\n  free_xy:bool = bool.and(free_x,free_y)\n  free_vw:bool = bool.and(free_v,free_w)\n  free_okay:bool = bool.and(free_xy,free_vw)\n  ret(free_okay)\nblock live(live_g:u64,live_i:u64,live_c:u64,live_a:u64,live_f:u64,live_r:u64)\n  live_z:u64 = const() {\"value\":0}\n  live_one:u64 = const() {\"value\":1}\n  live_two:u64 = const() {\"value\":2}\n  live_three:u64 = const() {\"value\":3}\n  live_cap:u64 = const() {\"value\":9223372036854775807}\n  live_app:u64 = const() {\"value\":1024}\n  live_x:bool = compare.gt(live_g,live_z)\n  live_y:bool = compare.le(live_i,live_two)\n  live_v:bool = compare.le(live_c,live_cap)\n  live_w:bool = compare.ge(live_a,live_one)\n  live_p:bool = compare.le(live_a,live_three)\n  live_fz:bool = compare.eq(live_f,live_z)\n  live_fa:bool = compare.eq(live_f,live_app)\n  live_fb:bool = bool.or(live_fz,live_fa)\n  live_rn:bool = compare.gt(live_r,live_z)\n  live_xy:bool = bool.and(live_x,live_y)\n  live_vw:bool = bool.and(live_v,live_w)\n  live_pf:bool = bool.and(live_p,live_fb)\n  live_xyr:bool = bool.and(live_xy,live_rn)\n  live_vwp:bool = bool.and(live_vw,live_pf)\n  live_okay:bool = bool.and(live_xyr,live_vwp)\n  ret(live_okay)\nblock bad()\n  bad_no:bool = const() {\"value\":false}\n  ret(bad_no)\nend\n"
+    }
+  ],
+  "complete_changed_dispatch": {
+    "first_line": 155,
+    "lines": 188,
+    "byte_offset": 6937,
+    "bytes": 11235,
+    "sha256": "312de270bd6c9e6ce451c6dbfd058469b46954b585d5c41e25a75a5dd00c7d88",
+    "verbatim_text": "fn native_ext2_dir_fd_dispatch(start_image:readbuf,start_context:mutbuf,start_output:mutbuf) -> (u64) effects(read,write,trap) entry(start)\nblock start(start_image:readbuf,start_context:mutbuf,start_output:mutbuf)\n  v101:bool = call(start_context,start_output) {\"function\":\"dfo_shape\"}\n  branch v101 bound(start_image,start_context,start_output) invalid()\nblock bound(bound_image:readbuf,bound_context:mutbuf,bound_output:mutbuf)\n  v102:bool = call(bound_context) {\"function\":\"dfo_bound\"}\n  branch v102 number(bound_image,bound_context,bound_output) bad()\nblock number(number_image:readbuf,number_context:mutbuf,number_output:mutbuf)\n  v103:u64 = const() {\"value\":0}\n  v104:u64 = call(number_context,v103) {\"function\":\"dfo_op_state_at\"}\n  v105:u64 = const() {\"value\":3}\n  v106:bool = compare.eq(v104,v105)\n  v107:u64 = const() {\"value\":32}\n  v108:bool = compare.eq(v104,v107)\n  v109:bool = bool.or(v106,v108)\n  branch v109 lifecycle(number_context) replace_number(number_image,number_context,number_output,v104)\nblock replace_number(replace_number_image:readbuf,replace_number_context:mutbuf,replace_number_output:mutbuf,replace_number_number:u64)\n  v110:u64 = const() {\"value\":33}\n  v111:bool = compare.eq(replace_number_number,v110)\n  v112:u64 = const() {\"value\":292}\n  v113:bool = compare.eq(replace_number_number,v112)\n  v114:bool = bool.or(v111,v113)\n  branch v114 replacement(replace_number_context) fd_number(replace_number_image,replace_number_context,replace_number_output,replace_number_number)\nblock fd_number(fd_number_image:readbuf,fd_number_context:mutbuf,fd_number_output:mutbuf,fd_number_number:u64)\n  v115:u64 = const() {\"value\":8}\n  v116:bool = compare.eq(fd_number_number,v115)\n  v117:u64 = const() {\"value\":217}\n  v118:bool = compare.eq(fd_number_number,v117)\n  v119:bool = bool.or(v116,v118)\n  v120:u64 = const() {\"value\":0}\n  v121:bool = compare.eq(fd_number_number,v120)\n  v122:bool = bool.or(v119,v121)\n  v123:u64 = const() {\"value\":1}\n  v124:bool = compare.eq(fd_number_number,v123)\n  v125:bool = bool.or(v122,v124)\n  v126:u64 = const() {\"value\":17}\n  v127:bool = compare.eq(fd_number_number,v126)\n  v128:bool = bool.or(v125,v127)\n  v129:u64 = const() {\"value\":18}\n  v130:bool = compare.eq(fd_number_number,v129)\n  v131:bool = bool.or(v128,v130)\n  v132:u64 = const() {\"value\":19}\n  v133:bool = compare.eq(fd_number_number,v132)\n  v134:bool = bool.or(v131,v133)\n  v135:u64 = const() {\"value\":20}\n  v136:bool = compare.eq(fd_number_number,v135)\n  v137:bool = bool.or(v134,v136)\n  v138:u64 = const() {\"value\":77}\n  v139:bool = compare.eq(fd_number_number,v138)\n  v140:bool = bool.or(v137,v139)\n  v141:u64 = const() {\"value\":5}\n  v142:bool = compare.eq(fd_number_number,v141)\n  v143:bool = bool.or(v140,v142)\n  v144:u64 = const() {\"value\":72}\n  v145:bool = compare.eq(fd_number_number,v144)\n  v146:bool = bool.or(v143,v145)\n  branch v146 lookup(fd_number_image,fd_number_context,fd_number_output,fd_number_number) legacy78_number(fd_number_image,fd_number_context,fd_number_output,fd_number_number)\nblock legacy78_number(legacy78_number_image:readbuf,legacy78_number_context:mutbuf,legacy78_number_output:mutbuf,legacy78_number_number:u64)\n  legacy78_nr:u64 = const() {\"value\":78}\n  legacy78_known:bool = compare.eq(legacy78_number_number,legacy78_nr)\n  branch legacy78_known lookup(legacy78_number_image,legacy78_number_context,legacy78_number_output,legacy78_number_number) nosys()\nblock lookup(lookup_image:readbuf,lookup_context:mutbuf,lookup_output:mutbuf,lookup_number:u64)\n  v147:u64 = const() {\"value\":24}\n  v148:u64 = call(lookup_context,v147) {\"function\":\"dfo_op_state_at\"}\n  v149:u64 = call(lookup_context,v148) {\"function\":\"dfo_lookup\"}\n  v150:u64 = const() {\"value\":8}\n  v151:bool = compare.lt(v149,v150)\n  branch v151 kind(lookup_image,lookup_context,lookup_output,lookup_number,v149) badfd()\nblock kind(kind_image:readbuf,kind_context:mutbuf,kind_output:mutbuf,kind_number:u64,kind_index:u64)\n  v152:u64 = const() {\"value\":64}\n  v153:u64 = int.mul.wrap(kind_index,v152)\n  v154:u64 = const() {\"value\":192}\n  v155:u64 = int.add.wrap(v153,v154)\n  v156:u64 = call(kind_context,v155) {\"function\":\"dfo_op_state_at\"}\n  v157:u64 = const() {\"value\":217}\n  v158:bool = compare.eq(kind_number,v157)\n  branch v158 directory_number(kind_image,kind_context,kind_output,kind_index,v156) legacy78_kind(kind_image,kind_context,kind_output,kind_number,kind_index,v156)\nblock legacy78_kind(legacy78_kind_image:readbuf,legacy78_kind_context:mutbuf,legacy78_kind_output:mutbuf,legacy78_kind_number:u64,legacy78_kind_index:u64,legacy78_kind_kind:u64)\n  legacy78_selector:u64 = const() {\"value\":78}\n  legacy78_selected:bool = compare.eq(legacy78_kind_number,legacy78_selector)\n  branch legacy78_selected legacy78_directory(legacy78_kind_image,legacy78_kind_context,legacy78_kind_output,legacy78_kind_index,legacy78_kind_kind) stat_v1_number(legacy78_kind_image,legacy78_kind_context,legacy78_kind_output,legacy78_kind_number,legacy78_kind_index,legacy78_kind_kind)\nblock legacy78_directory(legacy78_directory_image:readbuf,legacy78_directory_context:mutbuf,legacy78_directory_output:mutbuf,legacy78_directory_index:u64,legacy78_directory_kind:u64)\n  legacy78_directory_tag:u64 = const() {\"value\":2}\n  legacy78_is_directory:bool = compare.eq(legacy78_directory_kind,legacy78_directory_tag)\n  branch legacy78_is_directory legacy78_getdents(legacy78_directory_image,legacy78_directory_context,legacy78_directory_output,legacy78_directory_index) notdir()\nblock legacy78_getdents(legacy78_getdents_image:readbuf,legacy78_getdents_context:mutbuf,legacy78_getdents_output:mutbuf,legacy78_getdents_index:u64)\n  legacy78_result:u64 = call(legacy78_getdents_image,legacy78_getdents_context,legacy78_getdents_output,legacy78_getdents_index) {\"function\":\"dfo_getdents_legacy_v1\"}\n  ret(legacy78_result)\nblock directory_number(directory_number_image:readbuf,directory_number_context:mutbuf,directory_number_output:mutbuf,directory_number_index:u64,directory_number_kind:u64)\n  v159:u64 = const() {\"value\":2}\n  v160:bool = compare.eq(directory_number_kind,v159)\n  branch v160 getdents(directory_number_image,directory_number_context,directory_number_output,directory_number_index) notdir()\nblock getdents(getdents_image:readbuf,getdents_context:mutbuf,getdents_output:mutbuf,getdents_index:u64)\n  v161:u64 = call(getdents_image,getdents_context,getdents_output,getdents_index) {\"function\":\"dfo_getdents\"}\n  ret(v161)\nblock stat_v1_number(stat_v1_number_image:readbuf,stat_v1_number_context:mutbuf,stat_v1_number_output:mutbuf,stat_v1_number_number:u64,stat_v1_number_index:u64,stat_v1_number_kind:u64)\n  stat_v1_five:u64 = const() {\"value\":5}\n  stat_v1_match:bool = compare.eq(stat_v1_number_number,stat_v1_five)\n  branch stat_v1_match stat_v1_kind(stat_v1_number_image,stat_v1_number_context,stat_v1_number_output,stat_v1_number_index,stat_v1_number_kind) seek_number(stat_v1_number_context,stat_v1_number_number,stat_v1_number_index,stat_v1_number_kind)\nblock stat_v1_kind(stat_v1_kind_image:readbuf,stat_v1_kind_context:mutbuf,stat_v1_kind_output:mutbuf,stat_v1_kind_index:u64,stat_v1_kind_kind:u64)\n  stat_v1_directory:u64 = const() {\"value\":2}\n  stat_v1_is_directory:bool = compare.eq(stat_v1_kind_kind,stat_v1_directory)\n  branch stat_v1_is_directory stat_v1_call(stat_v1_kind_image,stat_v1_kind_context,stat_v1_kind_output,stat_v1_kind_index) unsupported()\nblock stat_v1_call(stat_v1_call_image:readbuf,stat_v1_call_context:mutbuf,stat_v1_call_output:mutbuf,stat_v1_call_index:u64)\n  stat_v1_result:u64 = call(stat_v1_call_image,stat_v1_call_context,stat_v1_call_output,stat_v1_call_index) {\"function\":\"dfstat1_fstat\"}\n  ret(stat_v1_result)\nblock seek_number(seek_number_context:mutbuf,seek_number_number:u64,seek_number_index:u64,seek_number_kind:u64)\n  v162:u64 = const() {\"value\":8}\n  v163:bool = compare.eq(seek_number_number,v162)\n  branch v163 seek_kind(seek_number_context,seek_number_index,seek_number_kind) fcntl_number(seek_number_context,seek_number_number,seek_number_kind)\nblock seek_kind(seek_kind_context:mutbuf,seek_kind_index:u64,seek_kind_kind:u64)\n  v164:u64 = const() {\"value\":2}\n  v165:bool = compare.eq(seek_kind_kind,v164)\n  branch v165 directory_seek(seek_kind_context,seek_kind_index) regular_seek(seek_kind_context)\nblock directory_seek(directory_seek_context:mutbuf,directory_seek_index:u64)\n  v166:u64 = call(directory_seek_context,directory_seek_index) {\"function\":\"dfo_directory_seek\"}\n  ret(v166)\nblock regular_seek(regular_seek_context:mutbuf)\n  v167:u64 = call(regular_seek_context) {\"function\":\"dfo_run_seek\"}\n  ret(v167)\nblock fcntl_number(fcntl_number_context:mutbuf,fcntl_number_number:u64,fcntl_number_kind:u64)\n  v168:u64 = const() {\"value\":72}\n  v169:bool = compare.eq(fcntl_number_number,v168)\n  branch v169 fcntl(fcntl_number_context) type_operation(fcntl_number_number,fcntl_number_kind)\nblock fcntl(fcntl_context:mutbuf)\n  v170:u64 = const() {\"value\":32}\n  v171:u64 = call(fcntl_context,v170) {\"function\":\"dfo_op_state_at\"}\n  v172:u64 = const() {\"value\":4294967295}\n  v173:u64 = bit.and(v171,v172)\n  v174:u64 = const() {\"value\":1}\n  v175:bool = compare.eq(v173,v174)\n  branch v175 regular_seek(fcntl_context) unsupported()\nblock type_operation(type_operation_number:u64,type_operation_kind:u64)\n  v176:u64 = const() {\"value\":2}\n  v177:bool = compare.eq(type_operation_kind,v176)\n  branch v177 directory_type(type_operation_number) unsupported()\nblock directory_type(directory_type_number:u64)\n  v178:u64 = const() {\"value\":0}\n  v179:bool = compare.eq(directory_type_number,v178)\n  v180:u64 = const() {\"value\":17}\n  v181:bool = compare.eq(directory_type_number,v180)\n  v182:bool = bool.or(v179,v181)\n  v183:u64 = const() {\"value\":19}\n  v184:bool = compare.eq(directory_type_number,v183)\n  v185:bool = bool.or(v182,v184)\n  branch v185 isdir() write_number(directory_type_number)\nblock write_number(write_number_number:u64)\n  v186:u64 = const() {\"value\":1}\n  v187:bool = compare.eq(write_number_number,v186)\n  v188:u64 = const() {\"value\":18}\n  v189:bool = compare.eq(write_number_number,v188)\n  v190:bool = bool.or(v187,v189)\n  v191:u64 = const() {\"value\":20}\n  v192:bool = compare.eq(write_number_number,v191)\n  v193:bool = bool.or(v190,v192)\n  branch v193 badfd() truncate_number(write_number_number)\nblock truncate_number(truncate_number_number:u64)\n  v194:u64 = const() {\"value\":77}\n  v195:bool = compare.eq(truncate_number_number,v194)\n  branch v195 invalid() unsupported()\nblock lifecycle(lifecycle_context:mutbuf)\n  v196:u64 = call(lifecycle_context) {\"function\":\"dfo_run_lifecycle\"}\n  ret(v196)\nblock replacement(replacement_context:mutbuf)\n  v197:u64 = call(replacement_context) {\"function\":\"dfo_run_replace\"}\n  ret(v197)\nblock invalid()\n  v198:u64 = const() {\"value\":18446744073709551594}\n  ret(v198)\nblock bad()\n  v199:u64 = const() {\"value\":18446744073709551611}\n  ret(v199)\nblock badfd()\n  v200:u64 = const() {\"value\":18446744073709551607}\n  ret(v200)\nblock notdir()\n  v201:u64 = const() {\"value\":18446744073709551596}\n  ret(v201)\nblock isdir()\n  v202:u64 = const() {\"value\":18446744073709551595}\n  ret(v202)\nblock nosys()\n  v203:u64 = const() {\"value\":18446744073709551578}\n  ret(v203)\nblock unsupported()\n  v204:u64 = const() {\"value\":18446744073709551521}\n  ret(v204)\nend\n"
+  },
+  "complete_new_helper": {
+    "first_line": 727,
+    "lines": 58,
+    "byte_offset": 35782,
+    "bytes": 2935,
+    "sha256": "87dae6d10723a438163a7bb0a3d6ff9b0a74e5fc74fb41a89019c8fc6898cc4d",
+    "verbatim_text": "fn dfo_getdents_legacy_v1(start_image:readbuf,start_context:mutbuf,start_output:mutbuf,start_index:u64) -> (u64) effects(read,write,trap) entry(start)\nblock start(start_image:readbuf,start_context:mutbuf,start_output:mutbuf,start_index:u64)\n  v430:u64 = const() {\"value\":40}\n  v431:u64 = call(start_context,v430) {\"function\":\"dfo_op_state_at\"}\n  v432:u64 = const() {\"value\":4294967295}\n  v433:u64 = bit.and(v431,v432)\n  v434:u64 = const() {\"value\":4096}\n  v435:bool = compare.le(v433,v434)\n  branch v435 prepare(start_image,start_context,start_output,start_index,v433) invalid()\nblock prepare(prepare_image:readbuf,prepare_context:mutbuf,prepare_output:mutbuf,prepare_index:u64,prepare_capacity:u64)\n  v436:u64 = const() {\"value\":64}\n  v437:u64 = int.mul.wrap(prepare_index,v436)\n  v438:u64 = const() {\"value\":192}\n  v439:u64 = int.add.wrap(v437,v438)\n  v440:u64 = const() {\"value\":48}\n  v441:u64 = int.mul.wrap(prepare_index,v440)\n  v442:u64 = const() {\"value\":1088}\n  v443:u64 = int.add.wrap(v441,v442)\n  v444:u64 = const() {\"value\":24}\n  v445:u64 = int.add.wrap(v439,v444)\n  v446:u64 = call(prepare_context,v445) {\"function\":\"dfo_op_state_at\"}\n  v447:u64 = const() {\"value\":23296}\n  v448:u32 = call(prepare_context,v447,v446) {\"function\":\"dfo_op_put\"}\n  v449:u64 = const() {\"value\":16}\n  v450:u64 = int.add.wrap(v443,v449)\n  v451:u64 = call(prepare_context,v450) {\"function\":\"dfo_op_state_at\"}\n  v452:u64 = const() {\"value\":23304}\n  v453:u32 = call(prepare_context,v452,v451) {\"function\":\"dfo_op_put\"}\n  v454:u64 = const() {\"value\":23312}\n  v455:u32 = call(prepare_context,v454,prepare_capacity) {\"function\":\"dfo_op_put\"}\n  v456:u64 = const() {\"value\":0}\n  v457:u64 = const() {\"value\":23320}\n  v458:u32 = call(prepare_context,v457,v456) {\"function\":\"dfo_op_put\"}\n  v459:u32 = call(prepare_context,prepare_output) {\"function\":\"dfo_stage_output\"}\n  v460:usize = const() {\"value\":23296}\n  v461:usize = const() {\"value\":1312896}\n  v462:mutbuf = borrow.mut_range(prepare_context,v460,v461)\n  v463:usize = const() {\"value\":19200}\n  v464:usize = const() {\"value\":4096}\n  v465:mutbuf = borrow.mut_range(prepare_context,v463,v464)\n  v466:u64 = call(prepare_image,v462,v465) {\"function\":\"native_ext2_dir_legacy_emit_batch_v1\"}\n  _ = loan.end(v465)\n  _ = loan.end(v462)\n  v467:u64 = const() {\"value\":23304}\n  v468:u64 = call(prepare_context,v467) {\"function\":\"dfo_op_state_at\"}\n  v469:u64 = call(prepare_context,prepare_index,v468) {\"function\":\"dfo_commit_cursor\"}\n  v470:u64 = const() {\"value\":9223372036854775808}\n  v471:bool = compare.lt(v469,v470)\n  branch v471 output(prepare_context,prepare_output,v466) returned(v469)\nblock output(output_context:mutbuf,output_output:mutbuf,output_result:u64)\n  v472:u32 = call(output_context,output_output) {\"function\":\"dfo_commit_output\"}\n  ret(output_result)\nblock returned(returned_value:u64)\n  ret(returned_value)\nblock invalid()\n  v473:u64 = const() {\"value\":18446744073709551594}\n  ret(v473)\nend\n"
+  },
+  "enumeration_boundary": {
+    "source": {
+      "path": "src/ext2_dir_fd_stat_enumeration_stack_v1.hepta",
+      "git_blob": "ecabf5fb1a335053f9c90ae4a5b3b54bb226ab4c",
+      "bytes": 54270,
+      "sha256": "cf770c2f87a88054070428029be57845b9f9ad8f10916d58524e4e34009d219c"
+    },
+    "complete_functions": [
+      {
+        "name": "doe_probe_prepare_v1",
+        "first_line": 40,
+        "lines": 83,
+        "byte_offset": 2832,
+        "bytes": 4133,
+        "sha256": "e1a5e66cf3e2505634c37b8422589f204d70728d18f561bd0f8b8afd674f98b6",
+        "verbatim_text": "fn doe_probe_prepare_v1(start_image:readbuf,start_owner:mutbuf,start_system:mutbuf) -> (u64) effects(read,write,trap) entry(start)\nblock start(start_image:readbuf,start_owner:mutbuf,start_system:mutbuf)\n  v0:bool = call(start_owner,start_system) {\"function\":\"doe_shape\"}\n  branch v0 protocol(start_image,start_owner,start_system) invalid()\nblock protocol(protocol_image:readbuf,protocol_owner:mutbuf,protocol_system:mutbuf)\n  v1:u64 = const() {\"value\":18784}\n  v2:u64 = const() {\"value\":416}\n  v3:bool = call(protocol_owner,v1,v2) {\"function\":\"doe_zero\"}\n  v4:u64 = const() {\"value\":0}\n  branch v3 request(protocol_image,protocol_owner,protocol_system,v4) header(protocol_image,protocol_owner,protocol_system)\nblock header(header_image:readbuf,header_owner:mutbuf,header_system:mutbuf)\n  v5:bool = call(header_owner) {\"function\":\"doe_protocol\"}\n  branch v5 phase(header_image,header_owner,header_system) invalid()\nblock phase(phase_image:readbuf,phase_owner:mutbuf,phase_system:mutbuf)\n  v6:u64 = const() {\"value\":18800}\n  v7:u64 = const() {\"value\":8}\n  v8:u64 = call(phase_owner,v6,v7) {\"function\":\"doe_read\"}\n  v9:u64 = const() {\"value\":4}\n  v10:bool = compare.eq(v8,v9)\n  branch v10 sequence(phase_image,phase_owner,phase_system) busy()\nblock sequence(sequence_image:readbuf,sequence_owner:mutbuf,sequence_system:mutbuf)\n  v11:u64 = const() {\"value\":18808}\n  v12:u64 = const() {\"value\":8}\n  v13:u64 = call(sequence_owner,v11,v12) {\"function\":\"doe_read\"}\n  v14:u64 = const() {\"value\":18446744073709551615}\n  v15:bool = compare.lt(v13,v14)\n  branch v15 request(sequence_image,sequence_owner,sequence_system,v13) overflow()\nblock request(request_image:readbuf,request_owner:mutbuf,request_system:mutbuf,request_sequence:u64)\n  v16:u64 = const() {\"value\":0}\n  v17:u64 = const() {\"value\":8}\n  v18:u64 = call(request_owner,v16,v17) {\"function\":\"doe_read\"}\n  v19:u64 = const() {\"value\":217}\n  v20:bool = compare.eq(v18,v19)\n  branch v20 admit(request_image,request_owner,request_system,request_sequence) invalid()\nblock admit(admit_image:readbuf,admit_owner:mutbuf,admit_system:mutbuf,admit_sequence:u64)\n  v21:u64 = call(admit_owner) {\"function\":\"doe_lookup\"}\n  v22:u64 = const() {\"value\":16}\n  v23:u64 = call(admit_owner,v21,v22) {\"function\":\"doe_ofd\"}\n  v24:u64 = const() {\"value\":0}\n  v25:u64 = call(admit_owner,v21,v24) {\"function\":\"doe_ofd\"}\n  v26:u64 = const() {\"value\":40}\n  v27:u64 = const() {\"value\":8}\n  v28:u64 = call(admit_owner,v26,v27) {\"function\":\"doe_read\"}\n  v29:u32 = call(admit_owner) {\"function\":\"doe_reset_protocol\"}\n  v30:u64 = const() {\"value\":3552589475724020036}\n  v31:u64 = const() {\"value\":1}\n  v32:u64 = const() {\"value\":2}\n  v33:u64 = const() {\"value\":1}\n  v34:u64 = int.add.wrap(admit_sequence,v33)\n  v35:usize = buffer.len(admit_image)\n  v36:u64 = int.cast(v35) {\"mode\":\"wrap\"}\n  v37:u64 = const() {\"value\":18784}\n  v38:u32 = call(admit_owner,v37,v30) {\"function\":\"doe_write\"}\n  v39:u64 = const() {\"value\":18792}\n  v40:u32 = call(admit_owner,v39,v31) {\"function\":\"doe_write\"}\n  v41:u64 = const() {\"value\":18800}\n  v42:u32 = call(admit_owner,v41,v32) {\"function\":\"doe_write\"}\n  v43:u64 = const() {\"value\":18808}\n  v44:u32 = call(admit_owner,v43,v34) {\"function\":\"doe_write\"}\n  v45:u64 = const() {\"value\":18824}\n  v46:u32 = call(admit_owner,v45,v23) {\"function\":\"doe_write\"}\n  v47:u64 = const() {\"value\":18840}\n  v48:u32 = call(admit_owner,v47,v21) {\"function\":\"doe_write\"}\n  v49:u64 = const() {\"value\":18848}\n  v50:u32 = call(admit_owner,v49,v25) {\"function\":\"doe_write\"}\n  v51:u64 = const() {\"value\":18944}\n  v52:u32 = call(admit_owner,v51,v28) {\"function\":\"doe_write\"}\n  v53:u64 = const() {\"value\":18920}\n  v54:u32 = call(admit_owner,v53,v36) {\"function\":\"doe_write\"}\n  v55:u32 = call(admit_owner) {\"function\":\"doe_save_request\"}\n  v56:u32 = call(admit_owner,admit_system) {\"function\":\"doe_backup\"}\n  prepared_zero:u64 = const() {\"value\":0}\n  ret(prepared_zero)\nblock invalid()\n  v127:u64 = const() {\"value\":18446744073709551594}\n  ret(v127)\nblock busy()\n  v128:u64 = const() {\"value\":18446744073709551600}\n  ret(v128)\nblock overflow()\n  v129:u64 = const() {\"value\":18446744073709551541}\n  ret(v129)\nend\n"
+      },
+      {
+        "name": "doe_replay_prepare_v1",
+        "first_line": 212,
+        "lines": 134,
+        "byte_offset": 11533,
+        "bytes": 6131,
+        "sha256": "fe8f845cae54706425283a112e8b8f086c0a8292b36edd67aba6628f14cad329",
+        "verbatim_text": "fn doe_replay_prepare_v1(start_image:readbuf,start_owner:mutbuf,start_system:mutbuf) -> (u64) effects(read,write,trap) entry(start)\nblock start(start_image:readbuf,start_owner:mutbuf,start_system:mutbuf)\n  v0:bool = call(start_owner,start_system) {\"function\":\"doe_shape\"}\n  branch v0 protocol(start_image,start_owner,start_system) invalid()\nblock protocol(protocol_image:readbuf,protocol_owner:mutbuf,protocol_system:mutbuf)\n  v1:bool = call(protocol_owner) {\"function\":\"doe_protocol\"}\n  branch v1 phase(protocol_image,protocol_owner,protocol_system) invalid()\nblock phase(phase_image:readbuf,phase_owner:mutbuf,phase_system:mutbuf)\n  v2:u64 = const() {\"value\":18800}\n  v3:u64 = const() {\"value\":8}\n  v4:u64 = call(phase_owner,v2,v3) {\"function\":\"doe_read\"}\n  v5:u64 = const() {\"value\":1}\n  v6:bool = compare.eq(v4,v5)\n  branch v6 request(phase_image,phase_owner,phase_system) busy()\nblock request(request_image:readbuf,request_owner:mutbuf,request_system:mutbuf)\n  v7:bool = call(request_owner) {\"function\":\"doe_request_same\"}\n  v8:u64 = const() {\"value\":0}\n  v9:u64 = const() {\"value\":8}\n  v10:u64 = call(request_owner,v8,v9) {\"function\":\"doe_read\"}\n  v11:u64 = const() {\"value\":217}\n  v12:bool = compare.eq(v10,v11)\n  v13:u64 = const() {\"value\":40}\n  v14:u64 = const() {\"value\":8}\n  v15:u64 = call(request_owner,v13,v14) {\"function\":\"doe_read\"}\n  v16:u64 = const() {\"value\":18944}\n  v17:u64 = const() {\"value\":8}\n  v18:u64 = call(request_owner,v16,v17) {\"function\":\"doe_read\"}\n  v19:bool = compare.eq(v15,v18)\n  v20:usize = buffer.len(request_image)\n  v21:u64 = int.cast(v20) {\"mode\":\"wrap\"}\n  v22:u64 = const() {\"value\":18920}\n  v23:u64 = const() {\"value\":8}\n  v24:u64 = call(request_owner,v22,v23) {\"function\":\"doe_read\"}\n  v25:bool = compare.eq(v21,v24)\n  v26:bool = bool.and(v7,v12)\n  v27:bool = bool.and(v26,v19)\n  v28:bool = bool.and(v27,v25)\n  branch v28 authority(request_image,request_owner,request_system) invalid()\nblock authority(authority_image:readbuf,authority_owner:mutbuf,authority_system:mutbuf)\n  v29:u64 = const() {\"value\":0}\n  v30:bool = const() {\"value\":false}\n  v31:bool = call(authority_owner,authority_system,v29,v30) {\"function\":\"doe_authority\"}\n  branch v31 original(authority_image,authority_owner,authority_system) drift()\nblock original(original_image:readbuf,original_owner:mutbuf,original_system:mutbuf)\n  v32:u64 = const() {\"value\":18840}\n  v33:u64 = const() {\"value\":8}\n  v34:u64 = call(original_owner,v32,v33) {\"function\":\"doe_read\"}\n  v35:u64 = call(original_owner) {\"function\":\"doe_lookup\"}\n  v36:bool = compare.eq(v35,v34)\n  v37:u64 = const() {\"value\":16}\n  v38:u64 = call(original_owner,v34,v37) {\"function\":\"doe_ofd\"}\n  v39:u64 = const() {\"value\":18824}\n  v40:u64 = const() {\"value\":8}\n  v41:u64 = call(original_owner,v39,v40) {\"function\":\"doe_read\"}\n  v42:bool = compare.eq(v38,v41)\n  v43:u64 = const() {\"value\":0}\n  v44:u64 = call(original_owner,v34,v43) {\"function\":\"doe_ofd\"}\n  v45:u64 = const() {\"value\":18848}\n  v46:u64 = const() {\"value\":8}\n  v47:u64 = call(original_owner,v45,v46) {\"function\":\"doe_read\"}\n  v48:bool = compare.eq(v44,v47)\n  v49:u64 = const() {\"value\":18880}\n  v50:u64 = const() {\"value\":8}\n  v51:u64 = call(original_owner,v49,v50) {\"function\":\"doe_read\"}\n  v52:u64 = const() {\"value\":0}\n  v53:bool = compare.eq(v51,v52)\n  v54:u64 = const() {\"value\":18888}\n  v55:u64 = const() {\"value\":8}\n  v56:u64 = call(original_owner,v54,v55) {\"function\":\"doe_read\"}\n  v57:u64 = const() {\"value\":0}\n  v58:bool = compare.eq(v56,v57)\n  v59:u64 = const() {\"value\":18896}\n  v60:u64 = const() {\"value\":8}\n  v61:u64 = call(original_owner,v59,v60) {\"function\":\"doe_read\"}\n  v62:u64 = const() {\"value\":0}\n  v63:bool = compare.eq(v61,v62)\n  v64:u64 = const() {\"value\":18904}\n  v65:u64 = const() {\"value\":8}\n  v66:u64 = call(original_owner,v64,v65) {\"function\":\"doe_read\"}\n  v67:u64 = const() {\"value\":0}\n  v68:bool = compare.eq(v66,v67)\n  v69:u64 = const() {\"value\":18912}\n  v70:u64 = const() {\"value\":8}\n  v71:u64 = call(original_owner,v69,v70) {\"function\":\"doe_read\"}\n  v72:u64 = const() {\"value\":0}\n  v73:bool = compare.eq(v71,v72)\n  v74:bool = bool.and(v36,v42)\n  v75:bool = bool.and(v74,v48)\n  v76:bool = bool.and(v75,v53)\n  v77:bool = bool.and(v76,v58)\n  v78:bool = bool.and(v77,v63)\n  v79:bool = bool.and(v78,v68)\n  v80:bool = bool.and(v79,v73)\n  branch v80 candidate(original_image,original_owner,original_system) invalid()\nblock candidate(candidate_image:readbuf,candidate_owner:mutbuf,candidate_system:mutbuf)\n  v81:bool = call(candidate_owner) {\"function\":\"doe_candidate\"}\n  branch v81 prefix(candidate_image,candidate_owner,candidate_system) invalid()\nblock prefix(prefix_image:readbuf,prefix_owner:mutbuf,prefix_system:mutbuf)\n  v82:u64 = call(prefix_owner) {\"function\":\"doe_prefix\"}\n  v83:u64 = const() {\"value\":18446744073709551615}\n  v84:bool = compare.ne(v82,v83)\n  branch v84 replay(prefix_image,prefix_owner,prefix_system,v82) invalid()\nblock replay(replay_image:readbuf,replay_owner:mutbuf,replay_system:mutbuf,replay_cursor:u64)\n  v85:u64 = const() {\"value\":18864}\n  v86:u64 = const() {\"value\":8}\n  v87:u64 = call(replay_owner,v85,v86) {\"function\":\"doe_read\"}\n  v88:u64 = const() {\"value\":18944}\n  v89:u64 = const() {\"value\":8}\n  v90:u64 = call(replay_owner,v88,v89) {\"function\":\"doe_read\"}\n  v91:u64 = const() {\"value\":18872}\n  v92:u64 = const() {\"value\":8}\n  v93:u64 = call(replay_owner,v91,v92) {\"function\":\"doe_read\"}\n  v94:u64 = const() {\"value\":0}\n  v95:bool = compare.eq(v93,v94)\n  v96:u64 = select(v95,v90,v87)\n  v97:u64 = const() {\"value\":18880}\n  v98:u32 = call(replay_owner,v97,replay_cursor) {\"function\":\"doe_write\"}\n  v99:u64 = const() {\"value\":3}\n  v100:u64 = const() {\"value\":18800}\n  v101:u32 = call(replay_owner,v100,v99) {\"function\":\"doe_write\"}\n  v102:u64 = const() {\"value\":40}\n  v103:u32 = call(replay_owner,v102,v96) {\"function\":\"doe_write\"}\n  prepared_zero:u64 = const() {\"value\":0}\n  ret(prepared_zero)\nblock invalid()\n  v142:u64 = const() {\"value\":18446744073709551594}\n  ret(v142)\nblock busy()\n  v143:u64 = const() {\"value\":18446744073709551600}\n  ret(v143)\nblock drift()\n  v144:u64 = const() {\"value\":18446744073709551611}\n  ret(v144)\nend\n"
+      },
+      {
+        "name": "doe_name",
+        "first_line": 663,
+        "lines": 46,
+        "byte_offset": 31491,
+        "bytes": 2038,
+        "sha256": "f92c05eaa62f9a774d19e8a65b448bda804d52d81dca520433c697d133105e85",
+        "verbatim_text": "fn doe_name(start_owner:mutbuf,start_stage:u64,start_slot:u64,start_length:u64) -> (bool) effects(read,trap) entry(start)\nblock start(start_owner:mutbuf,start_stage:u64,start_slot:u64,start_length:u64)\n  v0:u64 = const() {\"value\":0}\n  jump loop(start_owner,start_stage,start_slot,start_length,v0)\nblock loop(loop_owner:mutbuf,loop_stage:u64,loop_slot:u64,loop_length:u64,loop_index:u64)\n  v1:bool = compare.lt(loop_index,loop_length)\n  branch v1 byte(loop_owner,loop_stage,loop_slot,loop_length,loop_index) nul(loop_owner,loop_stage,loop_slot,loop_length)\nblock byte(byte_owner:mutbuf,byte_stage:u64,byte_slot:u64,byte_length:u64,byte_index:u64)\n  v2:u64 = const() {\"value\":19}\n  v3:u64 = int.add.wrap(byte_stage,v2)\n  v4:u64 = int.add.wrap(v3,byte_index)\n  v5:u64 = const() {\"value\":1}\n  v6:u64 = call(byte_owner,v4,v5) {\"function\":\"doe_read\"}\n  v7:u64 = const() {\"value\":32}\n  v8:u64 = int.add.wrap(byte_slot,v7)\n  v9:u64 = int.add.wrap(v8,byte_index)\n  v10:u64 = const() {\"value\":1}\n  v11:u64 = call(byte_owner,v9,v10) {\"function\":\"doe_read\"}\n  v12:bool = compare.eq(v6,v11)\n  v13:u64 = const() {\"value\":47}\n  v14:bool = compare.ne(v11,v13)\n  v15:bool = bool.and(v12,v14)\n  v16:u64 = const() {\"value\":1}\n  v17:u64 = int.add.wrap(byte_index,v16)\n  branch v15 loop(byte_owner,byte_stage,byte_slot,byte_length,v17) bad()\nblock nul(nul_owner:mutbuf,nul_stage:u64,nul_slot:u64,nul_length:u64)\n  v18:u64 = const() {\"value\":19}\n  v19:u64 = int.add.wrap(nul_stage,v18)\n  v20:u64 = int.add.wrap(v19,nul_length)\n  v21:u64 = const() {\"value\":1}\n  v22:u64 = call(nul_owner,v20,v21) {\"function\":\"doe_read\"}\n  v23:u64 = const() {\"value\":0}\n  v24:bool = compare.eq(v22,v23)\n  v25:u64 = const() {\"value\":32}\n  v26:u64 = int.add.wrap(nul_slot,v25)\n  v27:u64 = int.add.wrap(v26,nul_length)\n  v28:u64 = const() {\"value\":1}\n  v29:u64 = call(nul_owner,v27,v28) {\"function\":\"doe_read\"}\n  v30:u64 = const() {\"value\":0}\n  v31:bool = compare.eq(v29,v30)\n  v32:bool = bool.and(v24,v31)\n  ret(v32)\nblock bad()\n  v33:bool = const() {\"value\":false}\n  ret(v33)\nend\n"
+      },
+      {
+        "name": "doe_candidate",
+        "first_line": 709,
+        "lines": 250,
+        "byte_offset": 33529,
+        "bytes": 10962,
+        "sha256": "9aa50d4580ab82d5751701d1495fa72d282ee276f74dc7761166281bc9a4f2c3",
+        "verbatim_text": "fn doe_candidate(start_owner:mutbuf) -> (bool) effects(read,trap) entry(start)\nblock start(start_owner:mutbuf)\n  v0:u64 = const() {\"value\":18840}\n  v1:u64 = const() {\"value\":8}\n  v2:u64 = call(start_owner,v0,v1) {\"function\":\"doe_read\"}\n  v3:u64 = const() {\"value\":18816}\n  v4:u64 = const() {\"value\":8}\n  v5:u64 = call(start_owner,v3,v4) {\"function\":\"doe_read\"}\n  v6:u64 = const() {\"value\":18928}\n  v7:u64 = const() {\"value\":8}\n  v8:u64 = call(start_owner,v6,v7) {\"function\":\"doe_read\"}\n  v9:u64 = const() {\"value\":18936}\n  v10:u64 = const() {\"value\":8}\n  v11:u64 = call(start_owner,v9,v10) {\"function\":\"doe_read\"}\n  v12:u64 = const() {\"value\":8}\n  v13:bool = compare.lt(v2,v12)\n  v14:u64 = const() {\"value\":0}\n  v15:bool = compare.gt(v5,v14)\n  v16:u64 = const() {\"value\":4096}\n  v17:bool = compare.le(v5,v16)\n  v18:u64 = const() {\"value\":1}\n  v19:bool = compare.ge(v8,v18)\n  v20:u64 = const() {\"value\":64}\n  v21:bool = compare.le(v8,v20)\n  v22:bool = bool.and(v13,v15)\n  v23:bool = bool.and(v22,v17)\n  v24:bool = bool.and(v23,v19)\n  v25:bool = bool.and(v24,v21)\n  branch v25 owner(start_owner,v2,v5,v8,v11) bad()\nblock owner(owner_owner:mutbuf,owner_index:u64,owner_result:u64,owner_count:u64,owner_first:u64)\n  v26:u64 = const() {\"value\":64}\n  v27:u64 = int.mul.wrap(owner_index,v26)\n  v28:u64 = const() {\"value\":192}\n  v29:u64 = int.add.wrap(v27,v28)\n  v30:u64 = const() {\"value\":32}\n  v31:u64 = int.add.wrap(v29,v30)\n  v32:u64 = const() {\"value\":8}\n  v33:u64 = call(owner_owner,v31,v32) {\"function\":\"doe_read\"}\n  v34:u64 = const() {\"value\":18848}\n  v35:u64 = const() {\"value\":8}\n  v36:u64 = call(owner_owner,v34,v35) {\"function\":\"doe_read\"}\n  v37:u64 = const() {\"value\":18824}\n  v38:u64 = const() {\"value\":8}\n  v39:u64 = call(owner_owner,v37,v38) {\"function\":\"doe_read\"}\n  v40:u64 = const() {\"value\":18832}\n  v41:u64 = const() {\"value\":8}\n  v42:u64 = call(owner_owner,v40,v41) {\"function\":\"doe_read\"}\n  v43:bool = compare.ne(v39,v42)\n  v44:u64 = const() {\"value\":1}\n  v45:u64 = int.add.wrap(v36,v44)\n  v46:u64 = select(v43,v45,v36)\n  v47:u64 = const() {\"value\":8}\n  v48:u64 = call(owner_owner,v29,v47) {\"function\":\"doe_read\"}\n  v49:u64 = const() {\"value\":2}\n  v50:bool = compare.eq(v48,v49)\n  v51:u64 = const() {\"value\":1024}\n  v52:bool = compare.ge(v33,v51)\n  v53:u64 = const() {\"value\":1048576}\n  v54:bool = compare.le(v33,v53)\n  v55:u64 = const() {\"value\":1023}\n  v56:u64 = bit.and(v33,v55)\n  v57:u64 = const() {\"value\":0}\n  v58:bool = compare.eq(v56,v57)\n  v59:u64 = call(owner_owner) {\"function\":\"doe_lookup\"}\n  v60:bool = compare.eq(v59,owner_index)\n  v61:u64 = const() {\"value\":0}\n  v62:u64 = const() {\"value\":8}\n  v63:u64 = call(owner_owner,v61,v62) {\"function\":\"doe_read\"}\n  v64:u64 = const() {\"value\":217}\n  v65:bool = compare.eq(v63,v64)\n  v66:u64 = const() {\"value\":40}\n  v67:u64 = const() {\"value\":8}\n  v68:u64 = call(owner_owner,v66,v67) {\"function\":\"doe_read\"}\n  v69:u64 = const() {\"value\":18944}\n  v70:u64 = const() {\"value\":8}\n  v71:u64 = call(owner_owner,v69,v70) {\"function\":\"doe_read\"}\n  v72:bool = compare.eq(v68,v71)\n  v73:u64 = const() {\"value\":18944}\n  v74:u64 = const() {\"value\":8}\n  v75:u64 = call(owner_owner,v73,v74) {\"function\":\"doe_read\"}\n  v76:u64 = const() {\"value\":4294967295}\n  v77:u64 = bit.and(v75,v76)\n  v78:bool = compare.le(owner_result,v77)\n  v79:u64 = const() {\"value\":23392}\n  v80:u64 = const() {\"value\":8}\n  v81:u64 = call(owner_owner,v79,v80) {\"function\":\"doe_read\"}\n  v82:bool = compare.eq(owner_count,v81)\n  v83:u64 = const() {\"value\":23376}\n  v84:u64 = const() {\"value\":8}\n  v85:u64 = call(owner_owner,v83,v84) {\"function\":\"doe_read\"}\n  v86:bool = compare.le(owner_count,v85)\n  v87:u64 = const() {\"value\":23376}\n  v88:u64 = const() {\"value\":8}\n  v89:u64 = call(owner_owner,v87,v88) {\"function\":\"doe_read\"}\n  v90:u64 = const() {\"value\":64}\n  v91:bool = compare.le(v89,v90)\n  v92:u64 = const() {\"value\":18824}\n  v93:u64 = const() {\"value\":8}\n  v94:u64 = call(owner_owner,v92,v93) {\"function\":\"doe_read\"}\n  v95:bool = compare.lt(v94,v33)\n  v96:bool = compare.lt(owner_first,v33)\n  v97:u64 = const() {\"value\":18832}\n  v98:u64 = const() {\"value\":8}\n  v99:u64 = call(owner_owner,v97,v98) {\"function\":\"doe_read\"}\n  v100:u64 = const() {\"value\":23304}\n  v101:u64 = const() {\"value\":8}\n  v102:u64 = call(owner_owner,v100,v101) {\"function\":\"doe_read\"}\n  v103:bool = compare.eq(v99,v102)\n  v104:u64 = const() {\"value\":18832}\n  v105:u64 = const() {\"value\":8}\n  v106:u64 = call(owner_owner,v104,v105) {\"function\":\"doe_read\"}\n  v107:u64 = const() {\"value\":23400}\n  v108:u64 = const() {\"value\":8}\n  v109:u64 = call(owner_owner,v107,v108) {\"function\":\"doe_read\"}\n  v110:bool = compare.eq(v106,v109)\n  v111:u64 = const() {\"value\":18856}\n  v112:u64 = const() {\"value\":8}\n  v113:u64 = call(owner_owner,v111,v112) {\"function\":\"doe_read\"}\n  v114:bool = compare.eq(v113,v46)\n  v115:bool = bool.not(v43)\n  v116:u64 = const() {\"value\":18446744073709551615}\n  v117:bool = compare.lt(v36,v116)\n  v118:bool = bool.or(v115,v117)\n  v119:bool = bool.and(v50,v52)\n  v120:bool = bool.and(v119,v54)\n  v121:bool = bool.and(v120,v58)\n  v122:bool = bool.and(v121,v60)\n  v123:bool = bool.and(v122,v65)\n  v124:bool = bool.and(v123,v72)\n  v125:bool = bool.and(v124,v78)\n  v126:bool = bool.and(v125,v82)\n  v127:bool = bool.and(v126,v86)\n  v128:bool = bool.and(v127,v91)\n  v129:bool = bool.and(v128,v95)\n  v130:bool = bool.and(v129,v96)\n  v131:bool = bool.and(v130,v103)\n  v132:bool = bool.and(v131,v110)\n  v133:bool = bool.and(v132,v114)\n  v134:bool = bool.and(v133,v118)\n  branch v134 first(owner_owner,owner_result,owner_count,owner_first,v33) bad()\nblock first(first_owner:mutbuf,first_result:u64,first_count:u64,first_first:u64,first_size:u64)\n  v135:u64 = const() {\"value\":18824}\n  v136:u64 = const() {\"value\":8}\n  v137:u64 = call(first_owner,v135,v136) {\"function\":\"doe_read\"}\n  v138:u64 = call(first_owner,v137,first_size) {\"function\":\"doe_first_live\"}\n  v139:bool = compare.eq(v138,first_first)\n  v140:u64 = const() {\"value\":0}\n  v141:u64 = const() {\"value\":0}\n  branch v139 loop(first_owner,first_result,first_count,first_size,v140,v141,first_first) bad()\nblock loop(loop_owner:mutbuf,loop_result:u64,loop_count:u64,loop_size:u64,loop_index:u64,loop_used:u64,loop_previous:u64)\n  v142:bool = compare.lt(loop_index,loop_count)\n  branch v142 slot(loop_owner,loop_result,loop_count,loop_size,loop_index,loop_used,loop_previous) complete(loop_owner,loop_result,loop_used,loop_previous)\nblock slot(slot_owner:mutbuf,slot_result:u64,slot_count:u64,slot_size:u64,slot_index:u64,slot_used:u64,slot_previous:u64)\n  v143:u64 = const() {\"value\":4128}\n  v144:u64 = int.mul.wrap(slot_index,v143)\n  v145:u64 = const() {\"value\":1072000}\n  v146:u64 = int.add.wrap(v144,v145)\n  v147:u64 = const() {\"value\":16}\n  v148:u64 = int.add.wrap(v146,v147)\n  v149:u64 = const() {\"value\":4}\n  v150:u64 = call(slot_owner,v148,v149) {\"function\":\"doe_read\"}\n  v151:u64 = const() {\"value\":27}\n  v152:u64 = int.add.wrap(v150,v151)\n  v153:u64 = const() {\"value\":18446744073709551608}\n  v154:u64 = bit.and(v152,v153)\n  v155:u64 = int.add.wrap(slot_used,v154)\n  v156:u64 = const() {\"value\":8}\n  v157:u64 = int.add.wrap(v146,v156)\n  v158:u64 = const() {\"value\":8}\n  v159:u64 = call(slot_owner,v157,v158) {\"function\":\"doe_read\"}\n  v160:u64 = const() {\"value\":1}\n  v161:bool = compare.ge(v150,v160)\n  v162:u64 = const() {\"value\":255}\n  v163:bool = compare.le(v150,v162)\n  v164:bool = compare.le(v155,slot_result)\n  v165:bool = compare.gt(v159,slot_previous)\n  v166:bool = compare.le(v159,slot_size)\n  v167:u64 = const() {\"value\":24}\n  v168:u64 = int.add.wrap(v146,v167)\n  v169:u64 = const() {\"value\":8}\n  v170:u64 = call(slot_owner,v168,v169) {\"function\":\"doe_read\"}\n  v171:u64 = const() {\"value\":0}\n  v172:bool = compare.eq(v170,v171)\n  v173:bool = bool.and(v161,v163)\n  v174:bool = bool.and(v173,v164)\n  v175:bool = bool.and(v174,v165)\n  v176:bool = bool.and(v175,v166)\n  v177:bool = bool.and(v176,v172)\n  branch v177 record(slot_owner,slot_result,slot_count,slot_size,slot_index,slot_used,v146,v150,v154,v155,v159) bad()\nblock record(record_owner:mutbuf,record_result:u64,record_count:u64,record_size:u64,record_index:u64,record_used:u64,record_slot:u64,record_length:u64,record_reclen:u64,record_end:u64,record_cookie:u64)\n  v178:u64 = const() {\"value\":19200}\n  v179:u64 = int.add.wrap(record_used,v178)\n  v180:u64 = const() {\"value\":8}\n  v181:u64 = call(record_owner,record_slot,v180) {\"function\":\"doe_read\"}\n  v182:u64 = const() {\"value\":0}\n  v183:bool = compare.gt(v181,v182)\n  v184:u64 = const() {\"value\":4294967295}\n  v185:bool = compare.le(v181,v184)\n  v186:u64 = const() {\"value\":8}\n  v187:u64 = call(record_owner,v179,v186) {\"function\":\"doe_read\"}\n  v188:bool = compare.eq(v187,v181)\n  v189:u64 = const() {\"value\":8}\n  v190:u64 = int.add.wrap(v179,v189)\n  v191:u64 = const() {\"value\":8}\n  v192:u64 = call(record_owner,v190,v191) {\"function\":\"doe_read\"}\n  v193:bool = compare.eq(v192,record_cookie)\n  v194:u64 = const() {\"value\":16}\n  v195:u64 = int.add.wrap(v179,v194)\n  v196:u64 = const() {\"value\":2}\n  v197:u64 = call(record_owner,v195,v196) {\"function\":\"doe_read\"}\n  v198:bool = compare.eq(v197,record_reclen)\n  v199:u64 = const() {\"value\":20}\n  v200:u64 = int.add.wrap(record_slot,v199)\n  v201:u64 = const() {\"value\":4}\n  v202:u64 = call(record_owner,v200,v201) {\"function\":\"doe_read\"}\n  v203:u64 = const() {\"value\":15}\n  v204:bool = compare.le(v202,v203)\n  v205:u64 = const() {\"value\":18}\n  v206:u64 = int.add.wrap(v179,v205)\n  v207:u64 = const() {\"value\":1}\n  v208:u64 = call(record_owner,v206,v207) {\"function\":\"doe_read\"}\n  v209:u64 = const() {\"value\":20}\n  v210:u64 = int.add.wrap(record_slot,v209)\n  v211:u64 = const() {\"value\":4}\n  v212:u64 = call(record_owner,v210,v211) {\"function\":\"doe_read\"}\n  v213:bool = compare.eq(v208,v212)\n  v214:bool = bool.and(v183,v185)\n  v215:bool = bool.and(v214,v188)\n  v216:bool = bool.and(v215,v193)\n  v217:bool = bool.and(v216,v198)\n  v218:bool = bool.and(v217,v204)\n  v219:bool = bool.and(v218,v213)\n  branch v219 name(record_owner,record_result,record_count,record_size,record_index,v179,record_slot,record_length,record_end,record_cookie) bad()\nblock name(name_owner:mutbuf,name_result:u64,name_count:u64,name_size:u64,name_index:u64,name_stage:u64,name_slot:u64,name_length:u64,name_end:u64,name_cookie:u64)\n  v220:bool = call(name_owner,name_stage,name_slot,name_length) {\"function\":\"doe_name\"}\n  v221:u64 = const() {\"value\":1}\n  v222:u64 = int.add.wrap(name_index,v221)\n  branch v220 loop(name_owner,name_result,name_count,name_size,v222,name_end,name_cookie) bad()\nblock complete(complete_owner:mutbuf,complete_result:u64,complete_used:u64,complete_previous:u64)\n  v223:bool = compare.eq(complete_result,complete_used)\n  v224:u64 = const() {\"value\":18832}\n  v225:u64 = const() {\"value\":8}\n  v226:u64 = call(complete_owner,v224,v225) {\"function\":\"doe_read\"}\n  v227:bool = compare.eq(complete_previous,v226)\n  v228:bool = bool.and(v223,v227)\n  ret(v228)\nblock bad()\n  v229:bool = const() {\"value\":false}\n  ret(v229)\nend\n"
+      },
+      {
+        "name": "doe_authority",
+        "first_line": 523,
+        "lines": 76,
+        "byte_offset": 25167,
+        "bytes": 3456,
+        "sha256": "dfceb0031e0aafd1cdf2f6807df870d679e8cf9e0b648283ffe9c71386f09247",
+        "verbatim_text": "fn doe_authority(start_owner:mutbuf,start_system:mutbuf,start_cursor:u64,start_transition:bool) -> (bool) effects(read,trap) entry(start)\nblock start(start_owner:mutbuf,start_system:mutbuf,start_cursor:u64,start_transition:bool)\n  v0:u64 = const() {\"value\":18824}\n  v1:u64 = const() {\"value\":8}\n  v2:u64 = call(start_owner,v0,v1) {\"function\":\"doe_read\"}\n  v3:u64 = const() {\"value\":18848}\n  v4:u64 = const() {\"value\":8}\n  v5:u64 = call(start_owner,v3,v4) {\"function\":\"doe_read\"}\n  v6:bool = compare.ne(v2,start_cursor)\n  v7:bool = bool.and(start_transition,v6)\n  v8:bool = bool.not(v7)\n  v9:u64 = const() {\"value\":18446744073709551615}\n  v10:bool = compare.lt(v5,v9)\n  v11:bool = bool.or(v8,v10)\n  branch v11 prepare(start_owner,start_system,start_cursor,start_transition,v7,v5) bad()\nblock prepare(prepare_owner:mutbuf,prepare_system:mutbuf,prepare_cursor:u64,prepare_transition:bool,prepare_changed:bool,prepare_generation:u64)\n  v12:u64 = const() {\"value\":1}\n  v13:u64 = int.add.wrap(prepare_generation,v12)\n  v14:u64 = select(prepare_changed,v13,prepare_generation)\n  v15:u64 = const() {\"value\":18840}\n  v16:u64 = const() {\"value\":8}\n  v17:u64 = call(prepare_owner,v15,v16) {\"function\":\"doe_read\"}\n  v18:u64 = const() {\"value\":0}\n  jump loop(prepare_owner,prepare_system,prepare_cursor,prepare_transition,v14,v17,v18)\nblock loop(loop_owner:mutbuf,loop_system:mutbuf,loop_cursor:u64,loop_transition:bool,loop_generation:u64,loop_index:u64,loop_offset:u64)\n  v19:u64 = const() {\"value\":18560}\n  v20:bool = compare.lt(loop_offset,v19)\n  branch v20 word(loop_owner,loop_system,loop_cursor,loop_transition,loop_generation,loop_index,loop_offset) good()\nblock word(word_owner:mutbuf,word_system:mutbuf,word_cursor:u64,word_transition:bool,word_generation:u64,word_index:u64,word_offset:u64)\n  v21:u64 = const() {\"value\":128}\n  v22:u64 = int.add.wrap(word_offset,v21)\n  v23:u64 = const() {\"value\":48}\n  v24:u64 = int.mul.wrap(word_index,v23)\n  v25:u64 = const() {\"value\":1088}\n  v26:u64 = int.add.wrap(v24,v25)\n  v27:u64 = const() {\"value\":48}\n  v28:u64 = int.mul.wrap(word_index,v27)\n  v29:u64 = const() {\"value\":10080}\n  v30:u64 = int.add.wrap(v28,v29)\n  v31:u64 = const() {\"value\":64}\n  v32:u64 = int.mul.wrap(word_index,v31)\n  v33:u64 = const() {\"value\":200}\n  v34:u64 = int.add.wrap(v32,v33)\n  v35:bool = compare.eq(v22,v26)\n  v36:bool = compare.eq(v22,v30)\n  v37:bool = compare.eq(v22,v34)\n  v38:bool = bool.or(v35,v36)\n  v39:bool = bool.or(v38,v37)\n  v40:bool = bool.and(word_transition,v39)\n  v41:u64 = const() {\"value\":16}\n  v42:u64 = int.add.wrap(v26,v41)\n  v43:bool = compare.eq(v22,v42)\n  v44:u64 = const() {\"value\":16}\n  v45:u64 = int.add.wrap(v30,v44)\n  v46:bool = compare.eq(v22,v45)\n  v47:bool = bool.or(v43,v46)\n  v48:bool = bool.and(word_transition,v47)\n  v49:u64 = const() {\"value\":81920}\n  v50:u64 = int.add.wrap(word_offset,v49)\n  v51:u64 = const() {\"value\":8}\n  v52:u64 = call(word_system,v50,v51) {\"function\":\"doe_read\"}\n  v53:u64 = select(v40,word_generation,v52)\n  v54:u64 = select(v48,word_cursor,v53)\n  v55:u64 = const() {\"value\":8}\n  v56:u64 = call(word_owner,v22,v55) {\"function\":\"doe_read\"}\n  v57:bool = compare.eq(v56,v54)\n  v58:u64 = const() {\"value\":8}\n  v59:u64 = int.add.wrap(word_offset,v58)\n  branch v57 loop(word_owner,word_system,word_cursor,word_transition,word_generation,word_index,v59) bad()\nblock good()\n  v60:bool = const() {\"value\":true}\n  ret(v60)\nblock bad()\n  v61:bool = const() {\"value\":false}\n  ret(v61)\nend\n"
+      },
+      {
+        "name": "doe_provider",
+        "first_line": 599,
+        "lines": 9,
+        "byte_offset": 28623,
+        "bytes": 439,
+        "sha256": "03ebef87b583058c850133ce78e39de6c04d7efc64e803b3635fdd222fcf2406",
+        "verbatim_text": "fn doe_provider(start_image:readbuf,start_owner:mutbuf,start_system:mutbuf) -> (u64) effects(read,write,trap) entry(start)\nblock start(start_image:readbuf,start_owner:mutbuf,start_system:mutbuf)\n  v0:usize = const() {\"value\":66016}\n  v1:usize = const() {\"value\":4096}\n  v2:mutbuf = borrow.mut_range(start_system,v0,v1)\n  v3:u64 = call(start_image,start_owner,v2) {\"function\":\"native_ext2_dir_fd_dispatch\"}\n  _ = loan.end(v2)\n  ret(v3)\nend\n"
+      },
+      {
+        "name": "doe_prefix",
+        "first_line": 959,
+        "lines": 62,
+        "byte_offset": 44491,
+        "bytes": 2545,
+        "sha256": "5b15a2903b931d8effdee57289eb28fcbd50da659679ad75e05f965cb7eccc38",
+        "verbatim_text": "fn doe_prefix(start_owner:mutbuf) -> (u64) effects(read,trap) entry(start)\nblock start(start_owner:mutbuf)\n  v0:u64 = const() {\"value\":18864}\n  v1:u64 = const() {\"value\":8}\n  v2:u64 = call(start_owner,v0,v1) {\"function\":\"doe_read\"}\n  v3:u64 = const() {\"value\":18872}\n  v4:u64 = const() {\"value\":8}\n  v5:u64 = call(start_owner,v3,v4) {\"function\":\"doe_read\"}\n  v6:u64 = const() {\"value\":18816}\n  v7:u64 = const() {\"value\":8}\n  v8:u64 = call(start_owner,v6,v7) {\"function\":\"doe_read\"}\n  v9:u64 = const() {\"value\":0}\n  v10:bool = compare.eq(v5,v9)\n  v11:bool = compare.eq(v2,v8)\n  v12:bool = bool.and(v10,v11)\n  v13:u64 = const() {\"value\":1}\n  v14:bool = compare.eq(v5,v13)\n  v15:bool = compare.lt(v2,v8)\n  v16:bool = bool.and(v14,v15)\n  v17:bool = bool.or(v12,v16)\n  v18:u64 = const() {\"value\":0}\n  v19:u64 = const() {\"value\":0}\n  v20:u64 = const() {\"value\":18936}\n  v21:u64 = const() {\"value\":8}\n  v22:u64 = call(start_owner,v20,v21) {\"function\":\"doe_read\"}\n  branch v17 loop(start_owner,v2,v18,v19,v22) bad()\nblock loop(loop_owner:mutbuf,loop_wanted:u64,loop_index:u64,loop_used:u64,loop_cursor:u64)\n  v23:bool = compare.eq(loop_wanted,loop_used)\n  branch v23 found(loop_cursor) more(loop_owner,loop_wanted,loop_index,loop_used)\nblock more(more_owner:mutbuf,more_wanted:u64,more_index:u64,more_used:u64)\n  v24:u64 = const() {\"value\":18928}\n  v25:u64 = const() {\"value\":8}\n  v26:u64 = call(more_owner,v24,v25) {\"function\":\"doe_read\"}\n  v27:bool = compare.lt(more_index,v26)\n  branch v27 record(more_owner,more_wanted,more_index,more_used) bad()\nblock record(record_owner:mutbuf,record_wanted:u64,record_index:u64,record_used:u64)\n  v28:u64 = const() {\"value\":4128}\n  v29:u64 = int.mul.wrap(record_index,v28)\n  v30:u64 = const() {\"value\":1072000}\n  v31:u64 = int.add.wrap(v29,v30)\n  v32:u64 = const() {\"value\":16}\n  v33:u64 = int.add.wrap(v31,v32)\n  v34:u64 = const() {\"value\":4}\n  v35:u64 = call(record_owner,v33,v34) {\"function\":\"doe_read\"}\n  v36:u64 = const() {\"value\":27}\n  v37:u64 = int.add.wrap(v35,v36)\n  v38:u64 = const() {\"value\":18446744073709551608}\n  v39:u64 = bit.and(v37,v38)\n  v40:u64 = const() {\"value\":1}\n  v41:u64 = int.add.wrap(record_index,v40)\n  v42:u64 = int.add.wrap(record_used,v39)\n  v43:u64 = const() {\"value\":8}\n  v44:u64 = int.add.wrap(v31,v43)\n  v45:u64 = const() {\"value\":8}\n  v46:u64 = call(record_owner,v44,v45) {\"function\":\"doe_read\"}\n  jump loop(record_owner,record_wanted,v41,v42,v46)\nblock found(found_cursor:u64)\n  ret(found_cursor)\nblock bad()\n  v47:u64 = const() {\"value\":18446744073709551615}\n  ret(v47)\nend\n"
+      }
+    ],
+    "conclusion": "The retained probe/replay/candidate functions require exact nr217; name/NUL are at 19 and dtype at 18. No legacy eligibility or protocol change is inferred."
+  },
+  "source_stack_context": {
+    "original": {
+      "path": "src/ext2_dir_fd_stat_owner_stack_v1.hepta",
+      "git_blob": "5ad5d74e992ebcaa7dc0f1076f51d6c0e33cc1fb",
+      "bytes": 219006,
+      "sha256": "c724353c52799924d9778ce17f91dffe53b4be8b36f462e909a9c9a088f65cc0"
+    },
+    "complete_private_predicate": "fn dfo_fd_number_known_stack_v1(fd_number_number:u64) -> (bool) effects() entry(start)\nblock start(fd_number_number:u64)\n  v115:u64 = const() {\"value\":8}\n  v116:bool = compare.eq(fd_number_number,v115)\n  v117:u64 = const() {\"value\":217}\n  v118:bool = compare.eq(fd_number_number,v117)\n  v119:bool = bool.or(v116,v118)\n  v120:u64 = const() {\"value\":0}\n  v121:bool = compare.eq(fd_number_number,v120)\n  v122:bool = bool.or(v119,v121)\n  v123:u64 = const() {\"value\":1}\n  v124:bool = compare.eq(fd_number_number,v123)\n  v125:bool = bool.or(v122,v124)\n  v126:u64 = const() {\"value\":17}\n  v127:bool = compare.eq(fd_number_number,v126)\n  v128:bool = bool.or(v125,v127)\n  v129:u64 = const() {\"value\":18}\n  v130:bool = compare.eq(fd_number_number,v129)\n  v131:bool = bool.or(v128,v130)\n  v132:u64 = const() {\"value\":19}\n  v133:bool = compare.eq(fd_number_number,v132)\n  v134:bool = bool.or(v131,v133)\n  v135:u64 = const() {\"value\":20}\n  v136:bool = compare.eq(fd_number_number,v135)\n  v137:bool = bool.or(v134,v136)\n  v138:u64 = const() {\"value\":77}\n  v139:bool = compare.eq(fd_number_number,v138)\n  v140:bool = bool.or(v137,v139)\n  v141:u64 = const() {\"value\":5}\n  v142:bool = compare.eq(fd_number_number,v141)\n  v143:bool = bool.or(v140,v142)\n  v144:u64 = const() {\"value\":72}\n  v145:bool = compare.eq(fd_number_number,v144)\n  v146:bool = bool.or(v143,v145)\n  ret(v146)\nend\n",
+    "original_owner_other_functions_equal": 120,
+    "machine_or_stack_claim": false
+  },
+  "linux_original_regions": [
+    {
+      "path": "tests/linux_reference/dirent64_locked/fs/readdir.c",
+      "name": "iterate_dir",
+      "first_line": 87,
+      "last_line": 123,
+      "byte_offset": 2399,
+      "bytes": 784,
+      "sha256": "5eba7f7c9ad490f3b073949cf84051c183a36a087826dcf661e076df5edeef7c",
+      "purpose": "ctx.pos transfer to/from file.f_pos",
+      "verbatim_text": "int iterate_dir(struct file *file, struct dir_context *ctx)\n{\n\tstruct inode *inode = file_inode(file);\n\t/* never an entry, never removed: nothing for the lock to keep still */\n\tbool locked = !(file->f_op->fop_flags & FOP_IMMUTABLE);\n\tint res = -ENOTDIR;\n\n\tif (!file->f_op->iterate_shared)\n\t\tgoto out;\n\n\tres = security_file_permission(file, MAY_READ);\n\tif (res)\n\t\tgoto out;\n\n\tres = fsnotify_file_perm(file, MAY_READ);\n\tif (res)\n\t\tgoto out;\n\n\tif (locked) {\n\t\tres = down_read_killable(&inode->i_rwsem);\n\t\tif (res)\n\t\t\tgoto out;\n\t}\n\n\tres = -ENOENT;\n\tif (!IS_DEADDIR(inode)) {\n\t\tctx->pos = file->f_pos;\n\t\tres = file->f_op->iterate_shared(file, ctx);\n\t\tfile->f_pos = ctx->pos;\n\t\tfsnotify_access(file);\n\t\tfile_accessed(file);\n\t}\n\tif (locked)\n\t\tinode_unlock_shared(inode);\nout:\n\treturn res;\n}\n"
+    },
+    {
+      "path": "tests/linux_reference/dirent64_locked/fs/readdir.c",
+      "name": "verify_dirent_name",
+      "first_line": 155,
+      "last_line": 161,
+      "byte_offset": 4482,
+      "bytes": 163,
+      "sha256": "593f1c86a8be2f26c7f0cf916e6b53d10ed8bf41636a1326e5d7ebce9a023960",
+      "purpose": "full raw length and slash validation",
+      "verbatim_text": "static int verify_dirent_name(const char *name, int len)\n{\n\tif (len <= 0 || len >= PATH_MAX)\n\t\treturn -EIO;\n\tif (memchr(name, '/', len))\n\t\treturn -EIO;\n\treturn 0;\n"
+    },
+    {
+      "path": "tests/linux_reference/dirent64_locked/fs/readdir.c",
+      "name": "linux_dirent",
+      "first_line": 247,
+      "last_line": 252,
+      "byte_offset": 6687,
+      "bytes": 112,
+      "sha256": "c2fe57269186e9e997b477c968688b34494d11b570799923f93398bf350cb19e",
+      "purpose": "LP64 legacy field order",
+      "verbatim_text": "struct linux_dirent {\n\tunsigned long\td_ino;\n\tunsigned long\td_off;\n\tunsigned short\td_reclen;\n\tchar\t\td_name[];\n};\n"
+    },
+    {
+      "path": "tests/linux_reference/dirent64_locked/fs/readdir.c",
+      "name": "filldir",
+      "first_line": 261,
+      "last_line": 307,
+      "byte_offset": 6929,
+      "bytes": 1565,
+      "sha256": "9577e52f31f172d6894631e4d23f392efb8b3f42d85410972146ad0229c0524c",
+      "purpose": "legacy layout, capacity/name errors and completed prefix",
+      "verbatim_text": "static bool filldir(struct dir_context *ctx, const char *name, int namlen,\n\t\t   loff_t offset, u64 ino, unsigned int d_type)\n{\n\tstruct linux_dirent __user *dirent, *prev;\n\tstruct getdents_callback *buf =\n\t\tcontainer_of(ctx, struct getdents_callback, ctx);\n\tunsigned long d_ino;\n\tint reclen = ALIGN(dirent_size(dirent, namlen + 2), sizeof(long));\n\tint prev_reclen;\n\tunsigned int flags = d_type;\n\n\tBUILD_BUG_ON(FILLDIR_FLAG_NOINTR & S_DT_MASK);\n\td_type &= S_DT_MASK;\n\n\tbuf->error = verify_dirent_name(name, namlen);\n\tif (unlikely(buf->error))\n\t\treturn false;\n\tbuf->error = -EINVAL;\t/* only used if we fail.. */\n\tif (reclen > ctx->count)\n\t\treturn false;\n\td_ino = ino;\n\tif (sizeof(d_ino) < sizeof(ino) && d_ino != ino) {\n\t\tbuf->error = -EOVERFLOW;\n\t\treturn false;\n\t}\n\tprev_reclen = buf->prev_reclen;\n\tif (!(flags & FILLDIR_FLAG_NOINTR) && prev_reclen && signal_pending(current))\n\t\treturn false;\n\tdirent = buf->current_dir;\n\tprev = (void __user *) dirent - prev_reclen;\n\tscoped_user_write_access_size(prev, reclen + prev_reclen, efault) {\n\t\t/* This might be 'dirent->d_off', but if so it will get overwritten */\n\t\tunsafe_put_user(offset, &prev->d_off, efault);\n\t\tunsafe_put_user(d_ino, &dirent->d_ino, efault);\n\t\tunsafe_put_user(reclen, &dirent->d_reclen, efault);\n\t\tunsafe_put_user(d_type, (char __user *)dirent + reclen - 1, efault);\n\t\tunsafe_copy_dirent_name(dirent->d_name, name, namlen, efault);\n\t}\n\n\tbuf->current_dir = (void __user *)dirent + reclen;\n\tbuf->prev_reclen = reclen;\n\tctx->count -= reclen;\n\treturn true;\nefault:\n\tbuf->error = -EFAULT;\n\treturn false;\n}\n"
+    },
+    {
+      "path": "tests/linux_reference/dirent64_locked/fs/readdir.c",
+      "name": "getdents",
+      "first_line": 309,
+      "last_line": 337,
+      "byte_offset": 8495,
+      "bytes": 676,
+      "sha256": "aff448fc7a04751f13157476a0ebd06b21b6c91c55a9df82c36f2543fb49e9a0",
+      "purpose": "FD acquisition and final cookie/prefix return",
+      "verbatim_text": "SYSCALL_DEFINE3(getdents, unsigned int, fd,\n\t\tstruct linux_dirent __user *, dirent, unsigned int, count)\n{\n\tCLASS(fd_pos, f)(fd);\n\tstruct getdents_callback buf = {\n\t\t.ctx.actor = filldir,\n\t\t.ctx.count = count,\n\t\t.ctx.dt_flags_mask = FILLDIR_FLAG_NOINTR,\n\t\t.current_dir = dirent\n\t};\n\tint error;\n\n\tif (fd_empty(f))\n\t\treturn -EBADF;\n\n\terror = iterate_dir(fd_file(f), &buf.ctx);\n\tif (error >= 0)\n\t\terror = buf.error;\n\tif (buf.prev_reclen) {\n\t\tstruct linux_dirent __user * lastdirent;\n\t\tlastdirent = (void __user *)buf.current_dir - buf.prev_reclen;\n\n\t\tif (put_user(buf.ctx.pos, &lastdirent->d_off))\n\t\t\terror = -EFAULT;\n\t\telse\n\t\t\terror = count - buf.ctx.count;\n\t}\n\treturn error;\n}\n"
+    },
+    {
+      "path": "tests/linux_reference/ext2_dir_snapshot_locked/fs/ext2/dir.c",
+      "name": "ext2_readdir",
+      "first_line": 257,
+      "last_line": 324,
+      "byte_offset": 6357,
+      "bytes": 1865,
+      "sha256": "0fa184cabd2cc7f4426cf7cc10d982806da598b2bb97779b87667f3d1b6231a4",
+      "purpose": "tombstone traversal and refused live entry position",
+      "verbatim_text": "static int\next2_readdir(struct file *file, struct dir_context *ctx)\n{\n\tloff_t pos = ctx->pos;\n\tstruct inode *inode = file_inode(file);\n\tstruct super_block *sb = inode->i_sb;\n\tunsigned int offset = pos & ~PAGE_MASK;\n\tunsigned long n = pos >> PAGE_SHIFT;\n\tunsigned long npages = dir_pages(inode);\n\tunsigned chunk_mask = ~(ext2_chunk_size(inode)-1);\n\tbool need_revalidate = !inode_eq_iversion(inode, *(u64 *)file->private_data);\n\tbool has_filetype;\n\n\tif (pos > inode->i_size - EXT2_DIR_REC_LEN(1))\n\t\treturn 0;\n\n\thas_filetype =\n\t\tEXT2_HAS_INCOMPAT_FEATURE(sb, EXT2_FEATURE_INCOMPAT_FILETYPE);\n\n\tfor ( ; n < npages; n++, offset = 0) {\n\t\text2_dirent *de;\n\t\tstruct folio *folio;\n\t\tchar *kaddr = ext2_get_folio(inode, n, 0, &folio);\n\t\tchar *limit;\n\n\t\tif (IS_ERR(kaddr)) {\n\t\t\text2_error(sb, __func__,\n\t\t\t\t   \"bad page in #%llu\",\n\t\t\t\t   inode->i_ino);\n\t\t\tctx->pos += PAGE_SIZE - offset;\n\t\t\treturn PTR_ERR(kaddr);\n\t\t}\n\t\tif (unlikely(need_revalidate)) {\n\t\t\tif (offset) {\n\t\t\t\toffset = ext2_validate_entry(kaddr, offset, chunk_mask);\n\t\t\t\tctx->pos = (n<<PAGE_SHIFT) + offset;\n\t\t\t}\n\t\t\t*(u64 *)file->private_data = inode_query_iversion(inode);\n\t\t\tneed_revalidate = false;\n\t\t}\n\t\tde = (ext2_dirent *)(kaddr+offset);\n\t\tlimit = kaddr + ext2_last_byte(inode, n) - EXT2_DIR_REC_LEN(1);\n\t\tfor ( ;(char*)de <= limit; de = ext2_next_entry(de)) {\n\t\t\tif (de->rec_len == 0) {\n\t\t\t\text2_error(sb, __func__,\n\t\t\t\t\t\"zero-length directory entry\");\n\t\t\t\tfolio_release_kmap(folio, de);\n\t\t\t\treturn -EIO;\n\t\t\t}\n\t\t\tif (de->inode) {\n\t\t\t\tunsigned char d_type = DT_UNKNOWN;\n\n\t\t\t\tif (has_filetype)\n\t\t\t\t\td_type = fs_ftype_to_dtype(de->file_type);\n\n\t\t\t\tif (!dir_emit(ctx, de->name, de->name_len,\n\t\t\t\t\t\tle32_to_cpu(de->inode),\n\t\t\t\t\t\td_type)) {\n\t\t\t\t\tfolio_release_kmap(folio, de);\n\t\t\t\t\treturn 0;\n\t\t\t\t}\n\t\t\t}\n\t\t\tctx->pos += ext2_rec_len_from_disk(de->rec_len);\n\t\t}\n\t\tfolio_release_kmap(folio, kaddr);\n\t}\n\treturn 0;\n}\n"
+    }
+  ],
+  "linux_pin_boundary": {
+    "legacy_lock": {
+      "path": "compatibility/native-linux-dirent-batch-v1-linux-source-lock.json",
+      "git_blob": "c338a7ad2ebddbb2149fa593e5c2bf2936386cab",
+      "bytes": 13834,
+      "sha256": "74c854b03c26a373fe467cc8ed7623ef73b8481a98bd3328d00ff45db13abd10"
+    },
+    "legacy_commit": "ea5adf2e9e933a41805de530979d773340ee0cc0",
+    "legacy_repository": "gregkh/linux",
+    "legacy_tag": "v7.3.10",
+    "snapshot_lock": {
+      "path": "compatibility/native-ext2-dir-snapshot-linux-lock.json",
+      "git_blob": "f08cdc8483d5c5ac2ff2fd2af0a8b1026fb048b3",
+      "bytes": 1056,
+      "sha256": "c8a55e35a34c9cc35fe8eef0b8d88a32f52be9063291c716ef3464ed96b9ddd2"
+    },
+    "snapshot_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "snapshot_lock_repository": "torvalds/linux",
+    "version_boundary": "Two distinct retained pins. The original readdir layout/position and ext2 traversal source facts are used within this bounded resident domain; no full-version equivalence is claimed.",
+    "relevant_originals": [
+      {
+        "path": "tests/linux_reference/dirent64_locked/fs/readdir.c",
+        "git_blob": "f2288841337ad10eea121f64db86109aff1ca104",
+        "bytes": 15649,
+        "sha256": "6a0ecdcbd99e8ad8336ad73fa2f04d3d0b562eb929263e63131222343bea424f"
+      },
+      {
+        "path": "tests/linux_reference/ext2_dir_snapshot_locked/fs/ext2/dir.c",
+        "git_blob": "e17bbc7598c143b5562df91b4dfee7e845a6b096",
+        "bytes": 18918,
+        "sha256": "d7195316f38d2d7ad0c47f95bec609d097c12735fafc9d61302e1fc3dcd29144"
+      },
+      {
+        "path": "tests/linux_reference/dirent_batch_v1_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+        "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+        "bytes": 321,
+        "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43"
+      }
+    ],
+    "position_semantics": "iterate_dir publishes ctx.pos to file.f_pos after iteration. ext2 skips tombstones while advancing position and stops before advancing a refused live record. getdents publishes the last completed record's d_off and returns the completed byte prefix.",
+    "c_oracle": "No whole original-C syscall oracle, compilation or native comparison is supplied by this source package."
+  },
+  "source_preparation": {
+    "method": "Ordinary pinned source reads and pure JavaScript text/byte/JSON/hash comparisons only.",
+    "ast": 0,
+    "imports": 0,
+    "models": 0,
+    "tests": 0,
+    "compiler": 0,
+    "decoder": 0,
+    "target": 0,
+    "host": 0,
+    "guest": 0,
+    "ref_updates": 0,
+    "scope": "Author derivation receipt, not an independent review or compiled semantic proof. Root's separate reference/contracts are not included as completed results."
+  }
+}
