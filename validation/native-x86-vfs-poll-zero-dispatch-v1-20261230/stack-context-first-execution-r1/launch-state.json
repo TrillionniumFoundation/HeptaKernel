@@ -1,5 +1,5 @@
 {
-  "schema": "heptakernel.context-first-execution-launch-state.v2",
+  "schema": "heptakernel.context-first-execution-launch-state.v3",
   "status": "OWNED_LAUNCH_OUTCOME_UNKNOWN",
   "original_request": {
     "host": "desktop",
@@ -73,7 +73,7 @@
   "original_failed_build_repeated": false,
   "default_runtime_adopted": false,
   "full_linux_acceptance": false,
-  "next_action": "Use only process_status on the returned owned job ID and original host. Restore the desktop SSH proxy connection; preserve UNKNOWN until an authoritative terminal result. Do not restart, change the operation key, or run downstream phases while this launch remains unresolved.",
+  "next_action": "Reconcile the original owned job on the original desktop host through process_status. The SSH path now answers ordinary file reads, but the runtime reports the owned job record missing and the fixed output parent absent. Preserve UNKNOWN until an authoritative terminal outcome is available. Do not restart this operation, change its key/host, or launch dependent poll context phases.",
   "owned_launch": {
     "job_id": "1a2cc3a92f6-13a23-490b",
     "host": "desktop",
@@ -98,7 +98,78 @@
       "tool_error_text": "remote helper on desktop-ts failed with 255\nstdout:\n\nstderr:\nmm_receive_fd: recvmsg: expected received 1 got 0\r\nproxy dialer did not pass back a connection",
       "ssh_transport_exit_code": 255,
       "job_exit_code": null
+    },
+    {
+      "sequence": 2,
+      "operation": "h.process_status",
+      "host": "desktop",
+      "job_id": "1a2cc3a92f6-13a23-490b",
+      "outcome": "OWNED_JOB_RECORD_NOT_FOUND",
+      "authoritative_terminal_result": false,
+      "tool_error_code": "INVALID_ARGUMENT",
+      "tool_error_text": "remote helper on desktop-ts failed with 1\nstdout:\n\nstderr:\nTraceback (most recent call last):\n  File \"<string>\", line 405, in <module>\n  File \"<string>\", line 25, in private_job_directory\nFileNotFoundError: [Errno 2] No such file or directory: '1a2cc3a92f6-13a23-490b'",
+      "remote_helper_exit_code": 1,
+      "job_exit_code": null
     }
   ],
-  "no_further_process_start_after_launch_unknown": true
+  "no_further_process_start_after_launch_unknown": true,
+  "ordinary_file_observations": [
+    {
+      "label": "materialization_report",
+      "host": "desktop",
+      "path": "/tmp/heptakernel-0095-poll0-dispatch-context-r1/materialization-report.json",
+      "tool_result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "remote helper on desktop-ts failed with 1\nstdout:\n\nstderr:\nFileNotFoundError: [Errno 2] No such file or directory: 'heptakernel-0095-poll0-dispatch-context-r1'"
+          }
+        ],
+        "structuredContent": {
+          "error_code": "INVALID_ARGUMENT"
+        },
+        "isError": true
+      }
+    },
+    {
+      "label": "fixed_manifest",
+      "host": "desktop",
+      "path": "/tmp/heptakernel-0095-poll0-dispatch-context-r1/input-manifest.json",
+      "tool_result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "remote helper on desktop-ts failed with 1\nstdout:\n\nstderr:\nFileNotFoundError: [Errno 2] No such file or directory: 'heptakernel-0095-poll0-dispatch-context-r1'"
+          }
+        ],
+        "structuredContent": {
+          "error_code": "INVALID_ARGUMENT"
+        },
+        "isError": true
+      }
+    },
+    {
+      "label": "original_controller",
+      "host": "desktop",
+      "path": "/tmp/heptakernel-0095-poll0-dispatch-context-controller-r1/materialize.py",
+      "tool_result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"metadata\":{\"acl_sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"gid\":1000,\"link_count\":1,\"metadata_platform\":\"linux\",\"mode\":432,\"uid\":1000,\"xattr_names\":[],\"xattr_sha256\":{}},\"mode\":432,\"path\":\"/tmp/heptakernel-0095-poll0-dispatch-context-controller-r1/materialize.py\",\"sha256\":\"5bc41783a86435ef35ea5da0d4a281c4f08ecd61be0219f7f0432ac77767014f\",\"size\":6921,\"version\":\"2050:39987861:6921:1798721375787295055:1798721375800931594\"}"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      }
+    }
+  ],
+  "ordinary_file_findings": {
+    "original_controller_identity_matches": true,
+    "fixed_output_parent_reported_absent": true,
+    "materialization_report_observed": false,
+    "manifest_observed": false,
+    "absence_does_not_establish_terminal_job_state": true,
+    "runtime_private_paths_read_or_enumerated": false
+  }
 }
