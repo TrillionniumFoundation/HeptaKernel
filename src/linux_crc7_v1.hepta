@@ -1,0 +1,78 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_crc7_be_v1,native_linux_crc7_be_byte_v1)
+fn native_linux_crc7_be_v1(data:readbuf,nbytes:u64,raw_crc:u64) -> (u64) effects(read,trap) entry(start)
+block start(data:readbuf,nbytes:u64,raw_crc:u64)
+  start_mask:u64 = const() {"value":255}
+  start_zero:u64 = const() {"value":0}
+  start_crc:u64 = bit.and(raw_crc,start_mask)
+  start_empty:bool = compare.eq(nbytes,start_zero)
+  branch start_empty result(start_crc) extent(data,nbytes,start_crc)
+block extent(extent_data:readbuf,extent_nbytes:u64,extent_crc:u64)
+  extent_length:usize = buffer.len(extent_data)
+  extent_available:u64 = int.cast(extent_length) {"mode":"wrap"}
+  extent_fits:bool = compare.le(extent_nbytes,extent_available)
+  branch extent_fits initialize(extent_data,extent_nbytes,extent_crc) invalid()
+block initialize(initialize_data:readbuf,initialize_nbytes:u64,initialize_crc:u64)
+  initialize_at:usize = const() {"value":0}
+  jump read(initialize_data,initialize_at,initialize_nbytes,initialize_crc)
+block read(read_data:readbuf,read_at:usize,read_remaining:u64,read_crc:u64)
+  read_byte:u8 = buffer.load(read_data,read_at)
+  read_wide:u64 = int.cast(read_byte) {"mode":"wrap"}
+  read_mixed:u64 = bit.xor(read_crc,read_wide)
+  read_bits:u64 = const() {"value":8}
+  jump bit(read_data,read_at,read_remaining,read_mixed,read_bits)
+block bit(bit_data:readbuf,bit_at:usize,bit_remaining:u64,bit_crc:u64,bit_bits:u64)
+  bit_one:u64 = const() {"value":1}
+  bit_zero:u64 = const() {"value":0}
+  bit_polynomial:u64 = const() {"value":18}
+  bit_high:u64 = const() {"value":128}
+  bit_mask:u64 = const() {"value":255}
+  bit_top:u64 = bit.and(bit_crc,bit_high)
+  bit_feedback:bool = compare.ne(bit_top,bit_zero)
+  bit_term:u64 = select(bit_feedback,bit_polynomial,bit_zero)
+  bit_shifted:u64 = int.shl.checked(bit_crc,bit_one)
+  bit_combined:u64 = bit.xor(bit_shifted,bit_term)
+  bit_next_crc:u64 = bit.and(bit_combined,bit_mask)
+  bit_left_bits:u64 = int.sub.wrap(bit_bits,bit_one)
+  bit_more_bits:bool = compare.ne(bit_left_bits,bit_zero)
+  branch bit_more_bits bit(bit_data,bit_at,bit_remaining,bit_next_crc,bit_left_bits) advance(bit_data,bit_at,bit_remaining,bit_next_crc)
+block advance(advance_data:readbuf,advance_at:usize,advance_remaining:u64,advance_crc:u64)
+  advance_step:usize = const() {"value":1}
+  advance_one:u64 = const() {"value":1}
+  advance_zero:u64 = const() {"value":0}
+  advance_next_at:usize = int.add.wrap(advance_at,advance_step)
+  advance_left:u64 = int.sub.wrap(advance_remaining,advance_one)
+  advance_more:bool = compare.ne(advance_left,advance_zero)
+  branch advance_more read(advance_data,advance_next_at,advance_left,advance_crc) result(advance_crc)
+block result(result_crc:u64)
+  ret(result_crc)
+block invalid()
+  invalid_status:u64 = const() {"value":18446744073709551594}
+  ret(invalid_status)
+end
+fn native_linux_crc7_be_byte_v1(raw_crc:u64,raw_byte:u64) -> (u64) effects(trap) entry(start)
+block start(raw_crc:u64,raw_byte:u64)
+  start_mask:u64 = const() {"value":255}
+  start_crc:u64 = bit.and(raw_crc,start_mask)
+  start_byte:u64 = bit.and(raw_byte,start_mask)
+  start_mixed:u64 = bit.xor(start_crc,start_byte)
+  start_bits:u64 = const() {"value":8}
+  jump bit(start_mixed,start_bits)
+block bit(bit_crc:u64,bit_bits:u64)
+  bit_one:u64 = const() {"value":1}
+  bit_zero:u64 = const() {"value":0}
+  bit_polynomial:u64 = const() {"value":18}
+  bit_high:u64 = const() {"value":128}
+  bit_mask:u64 = const() {"value":255}
+  bit_top:u64 = bit.and(bit_crc,bit_high)
+  bit_feedback:bool = compare.ne(bit_top,bit_zero)
+  bit_term:u64 = select(bit_feedback,bit_polynomial,bit_zero)
+  bit_shifted:u64 = int.shl.checked(bit_crc,bit_one)
+  bit_combined:u64 = bit.xor(bit_shifted,bit_term)
+  bit_next_crc:u64 = bit.and(bit_combined,bit_mask)
+  bit_left_bits:u64 = int.sub.wrap(bit_bits,bit_one)
+  bit_more_bits:bool = compare.ne(bit_left_bits,bit_zero)
+  branch bit_more_bits bit(bit_next_crc,bit_left_bits) result(bit_next_crc)
+block result(result_crc:u64)
+  ret(result_crc)
+end
