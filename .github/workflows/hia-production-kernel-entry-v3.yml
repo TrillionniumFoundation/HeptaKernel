@@ -5,6 +5,10 @@ name: Independently build and qualify the runtime105 production entry
     branches: [main]
     paths:
       - ".github/workflows/hia-production-kernel-entry-v3.yml"
+      - "tools/prepare_hia_production_boot_v3_default.py"
+      - "tests/test_hia_production_boot_v3_default.py"
+      - "tools/build_disk_init_user_entry_runtime_v1.py"
+      - "tests/test_disk_init_user_entry_relocation_v1.py"
   workflow_dispatch: {}
 
 permissions:
@@ -162,6 +166,28 @@ jobs:
           print(json.dumps({key:value for key,value in result.items() if key!="files"},sort_keys=True))
           PYCODE
           python3 -I -S -B -c 'import hashlib,json,pathlib,sys; p=pathlib.Path(sys.argv[1]); raw=p.read_bytes(); print(json.dumps(dict(path=str(p),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()),sort_keys=True))' "$root/archive-evidence.py" > "$root/archive-evidence.identity.json"
+      - name: Check current and legacy default-adoption routes
+        run: |
+          set -euo pipefail
+          root="$HIA_PRODUCTION_V3_CI_ROOT"
+          argv=(python3 -I -S -B tests/test_hia_production_boot_v3_default.py)
+          python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/default-preparation-tests.argv.json"
+          status=0
+          "${argv[@]}" > "$root/default-preparation-tests.stdout" 2> "$root/default-preparation-tests.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/default-preparation-tests.exitcode"
+          cat "$root/default-preparation-tests.stdout" "$root/default-preparation-tests.stderr"
+          exit "$status"
+      - name: Check retained bootcall relocation contracts
+        run: |
+          set -euo pipefail
+          root="$HIA_PRODUCTION_V3_CI_ROOT"
+          argv=(python3 -I -S -B tests/test_disk_init_user_entry_relocation_v1.py)
+          python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/relocation-tests.argv.json"
+          status=0
+          "${argv[@]}" > "$root/relocation-tests.stdout" 2> "$root/relocation-tests.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/relocation-tests.exitcode"
+          cat "$root/relocation-tests.stdout" "$root/relocation-tests.stderr"
+          exit "$status"
       - name: Build the complete original runtime101 through runtime105 chain
         run: |
           set -euo pipefail
@@ -232,103 +258,10 @@ jobs:
         run: |
           set -euo pipefail
           root="$HIA_PRODUCTION_V3_CI_ROOT"
-          printf '%s\n' '["python3","-I","-S","-B","-"]' > "$root/default-prepare.argv.json"
+          argv=(python3 -I -S -B tools/prepare_hia_production_boot_v3_default.py --root "$root" --checkout "$PWD")
+          python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/default-prepare.argv.json"
           status=0
-          python3 -I -S -B - > "$root/default-prepare.stdout" 2> "$root/default-prepare.stderr" <<'PYCODE' || status=$?
-          import difflib,hashlib,json,os
-          from pathlib import Path
-          def identity(path):
-            path=Path(path).resolve(strict=True);assert path.is_file()
-            raw=path.read_bytes()
-            return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
-          def pairs(items):
-            result={}
-            for key,value in items:
-              assert key not in result,("duplicate JSON key",key)
-              result[key]=value
-            return result
-          def read(path):return json.loads(Path(path).read_bytes(),object_pairs_hook=pairs)
-          def checked(row):
-            assert identity(row["path"])==row,("changed identity",row["path"])
-            return Path(row["path"])
-          def save(path,value):Path(path).write_text(json.dumps(value,sort_keys=True,indent=2)+"\n")
-          def prepare(root,checkout):
-            root,checkout=Path(root).resolve(),Path(checkout).resolve()
-            original_root=root/"entry";entry=read(original_root/"report.json")
-            assert entry["schema"]=="heptakernel.production-kernel-entry.v3"
-            assert entry["status"]=="BUILT" and entry["native_objects"]==105 and entry["mode"]=="fresh"
-            assert entry["source_inputs"]["Makefile"]==identity(checkout/"Makefile")
-            selected=entry["composition_report"];current=checked(selected)
-            images=entry["kernel"]
-            assert set(images)=={"linked","image"}
-            for row in images.values():checked(row)
-            execution_path=original_root/"execution/report.json"
-            aggregate_path=original_root/"aggregate/report.json"
-            execution,aggregate=read(execution_path),read(aggregate_path)
-            schema="heptakernel.disk-init-user-entry-runtime-qualification.v1"
-            for value,wanted in ((execution,schema),(aggregate,schema+".aggregate")):
-              assert value["schema"]==wanted and value["status"]=="PASS"
-              assert value["build_report"]==selected and value["runtime_image"]==images["image"]
-              assert value["native_linked_object_count"]==105
-              assert value["runtime_qualified"] is True and value["complete_production_matrix_qualified"] is True
-              assert value["counts"]["boots"]==24 and value["counts"]["complete_24_case_matrix"] is True
-              assert len(value["results"])==len({(r["suite"],r["case"]["name"]) for r in value["results"]})==24
-              assert value["all_captured_cases_semantically_replayed"] is True
-              assert value["default_runtime_installed"] is False and value["full_linux_acceptance"]=="HOLD"
-            assert execution["new_guest_executions"]==24 and execution["development_filtered"] is False
-            assert execution["selected_suites"]==["runtime","anon","mprotect","usercopy"]
-            assert aggregate["new_guest_executions"]==0 and aggregate["qualified_observed_guest_boots"]==24
-            assert aggregate["execution_reports"]==[identity(execution_path)]
-            assert execution["counts"]==aggregate["counts"]
-            forbidden={"Makefile","README.md","docs/build.md"}
-            forbidden_paths={(checkout/name).resolve() for name in forbidden}
-            closures={}
-            for count,stem in ((105,"user-entry"),(104,"memory-commit"),(103,"paging-config"),(102,"anon-config")):
-              assert current.is_relative_to(original_root)
-              built=read(current)
-              assert built["schema"]=="heptakernel.disk-init-"+stem+"-runtime-build.v1"
-              assert built["status"]=="BUILT" and built["native_linked_object_count"]==count
-              if count==105:assert {key:built["executable"][key] for key in ("linked","image")}==images
-              sources=built["source_inputs"];assert type(sources) is dict and sources
-              for name,row in sources.items():
-                source=(checkout/name).resolve()
-                assert source.is_relative_to(checkout) and str(source.relative_to(checkout))==name
-                assert name not in forbidden and source not in forbidden_paths,("default file in original closure",count,name)
-                assert checked(row)==source
-              closures[str(count)]=dict(report=identity(current),source_inputs=sources)
-              if count!=102:current=checked(built["baseline_report"])
-            custody={str(p.relative_to(original_root)):identity(p) for p in sorted(original_root.rglob("report.json")) if p.is_file()}
-            makefile=checkout/"Makefile";before=makefile.read_bytes()
-            old_include=b"include tools/hia_production_boot_v1.mk\n"
-            new_include=b"include tools/hia_production_boot_v3.mk\n"
-            old_goal=b"all: production-kernel\n";new_goal=b"all: production-kernel-v3\n"
-            assert before.count(old_include)==before.count(old_goal)==1
-            assert before.count(new_include)==before.count(new_goal)==0
-            after=before.replace(old_include,old_include+new_include,1).replace(old_goal,new_goal,1)
-            output=root/"default-check";output.mkdir(mode=0o700)
-            (output/"Makefile.before").write_bytes(before);(output/"Makefile.after").write_bytes(after)
-            patch="".join(difflib.unified_diff(before.decode().splitlines(True),after.decode().splitlines(True),fromfile="a/Makefile",tofile="b/Makefile"))
-            (output/"Makefile.patch").write_text(patch)
-            report=dict(schema="heptakernel.runner-default105-adoption-control.v1",status="PREPARED",
-              original_entry=identity(original_root/"report.json"),original_root=str(original_root),
-              composition_report=selected,kernel=images,source_closures=closures,original_reports=custody,
-              execution=identity(execution_path),aggregate=identity(aggregate_path),
-              make_before=identity(makefile),make_before_copy=identity(output/"Makefile.before"),
-              make_after_copy=identity(output/"Makefile.after"),make_patch=identity(output/"Makefile.patch"),
-              unchanged_documentation_inputs={name:identity(checkout/name) for name in ("README.md","docs/build.md")},
-              workflow=identity(checkout/".github/workflows/hia-production-kernel-entry-v3.yml"),
-              root_make_changes=2,main_default_changed=False,default_runtime_installed=False,
-              new_guest_executions=0,full_linux_acceptance="HOLD")
-            save(output/"report.json",report)
-            assert makefile.read_bytes()==before
-            makefile.write_bytes(after);assert makefile.read_bytes()==after
-            report.update(status="READY_FOR_ADOPTION",make_after=identity(makefile))
-            save(output/"report.json",report)
-            return report
-          if __name__=="__main__":
-            result=prepare(os.environ["HIA_PRODUCTION_V3_CI_ROOT"],Path.cwd())
-            print(json.dumps({key:result[key] for key in ("schema","status","composition_report","make_before","make_after")},sort_keys=True))
-          PYCODE
+          "${argv[@]}" > "$root/default-prepare.stdout" 2> "$root/default-prepare.stderr" || status=$?
           printf '%s\n' "$status" > "$root/default-prepare.exitcode"
           cat "$root/default-prepare.stdout" "$root/default-prepare.stderr"
           exit "$status"
@@ -367,6 +300,7 @@ jobs:
             assert entry.identity(checkout/"Makefile")==report["make_after"]
             assert (checkout/"Makefile").read_bytes()==entry.checked(report["make_after_copy"]).read_bytes()
             entry.checked(report["workflow"])
+            entry.checked(report["preparation_tool"])
             for row in report["unchanged_documentation_inputs"].values():entry.checked(row)
             original_root=Path(report["original_root"])
             observed={str(p.relative_to(original_root)):entry.identity(p) for p in sorted(original_root.rglob("report.json")) if p.is_file()}
