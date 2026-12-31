@@ -53,3 +53,18 @@ python3 -I -S -B tools/author_linux_atomic32_core_v1.py --check
 That actual command returned `linux-atomic32-core-source-bytes=8297` with exit 0. The [source receipt](../validation/linux-atomic32-core-source-v1/source-check-observation.json) binds the exact source and author bytes. It records zero HIA compiler invocations, C compilations, native subject calls and guests.
 
 The next machine gate is the separate CAS32 compiler qualification, including its self-rebuilds, zero-extension and four-byte boundary checks, followed by a dedicated original-Linux-C differential campaign for these 23 interfaces. This source checkpoint grants no native or production-runtime qualification. Full Linux acceptance remains `HOLD`.
+
+## CAS32 build consumer
+
+The source builder `tools/build_linux_atomic32_core_v1.py` requires a PASS admission from `qualify_hia_kernel_cas32_v1.validate_compiler(directory)` with profile `hepta.hia.program.kcas32.v1`. It retains the entire provider directory, its qualification report and evidence index. Pure validation must return exactly the same admission for the original and retained directories before compilation and at final readback.
+
+The builder compiles the source twice with an empty PATH and requires identical ELF objects and empty compiler stderr. Disassembly must contain exactly 12 locked DWORD compare-exchanges, each followed by `mov eax,eax` zero extension. Linking requires exactly exports `f0` through `f22`, no unresolved symbols and a non-executable stack. All original and retained input bytes are rechecked before PASS.
+
+```sh
+python3 -I -S -B tools/build_linux_atomic32_core_v1.py \
+  --compiler-dir /absolute/path/to/qualified/cas32-provider \
+  --qualification-root /absolute/path/to/HeptaKernel \
+  --output /absolute/fresh/path/atomic32-core-build
+```
+
+The final builder passed Python parsing. The unchanged early `-O` and `-OO` refusal guard was exercised on its reviewed draft before a custody-only correction added final checking of retained copies. [Source evidence](../validation/linux-atomic32-core-builder-source-v1/source-review.json) binds both versions and the exact correction. The source check performed zero HIA/C compilations, library calls, provider admissions or guest executions. Actual CAS32 qualification, a successful component build and the original-Linux-C native campaign remain required.
