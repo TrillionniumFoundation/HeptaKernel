@@ -6,9 +6,11 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-import author_disk_init_usercopy_frame as base
+import sys
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'tools'))
+import author_disk_init_usercopy_frame as base
 SOURCE=ROOT/'src/disk_init_uname_frame_v1.hepta'
 ABI=ROOT/'compatibility/disk-init-uname-frame-v1-abi.json'
 EXPORT='native_disk_init_uname_frame_v1'
