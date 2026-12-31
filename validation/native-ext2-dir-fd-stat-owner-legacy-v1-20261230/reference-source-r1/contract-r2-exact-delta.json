@@ -1,0 +1,81 @@
+{
+  "schema": "heptakernel.ext2-dir-fd-stat-owner-legacy-v1.reference-contract-r2-delta.v1",
+  "status": "SOURCE_ONLY_UNEXECUTED",
+  "reason": "Root requested explicit deleted-only EOF at terminal generation, including changed, unchanged and MAX-1 transaction cases.",
+  "before": {
+    "path": "tests/test_ext2_dir_fd_stat_owner_legacy_v1_source.py",
+    "bytes": 31891,
+    "sha256": "67b1463ca5420c85905414f08076d4d9e69e5b1a6d74e05e26f0f162c33116dc",
+    "git_blob": "6994e47d4b7a845defa7dcaa0ef570b4219573df",
+    "mode": 420
+  },
+  "after": {
+    "path": "tests/test_ext2_dir_fd_stat_owner_legacy_v1_source.py",
+    "bytes": 33112,
+    "sha256": "b9a0b293622885732b41362daaabcb5320ff6c1aa91d9946d435138803c2a409",
+    "git_blob": "06ddc4537f703861e89149ea8ba9262fcb4b5252",
+    "mode": 420
+  },
+  "prior_review": {
+    "bytes": 17290,
+    "sha256": "43524a87ffa55d4cfeab05b865c589847161ed00bee8f65f1bcf564878f0558b",
+    "git_blob": "caa15dbec63e3cf16a9beab0fc1c8ffdfb580631"
+  },
+  "change_count": 1,
+  "byte_delta": 1221,
+  "edits": [
+    {
+      "label": "EOF-generation-cross-product",
+      "offset": 12621,
+      "before": "                self.outcome(row, 0, 1024, generation, FILL)\n\n    def test_07_bad_names_precede_capacity_and_preserve_first_live_cookie(self):",
+      "after": "                self.outcome(row, 0, 1024, generation, FILL)\n        # EOF must obey the same generation transaction as a positive prefix.\n        for cursor, start_generation, value, next_cursor, final_generation, stage in (\n            (0, MASK, -75, 0, MASK, \"generation-refusal\"),\n            (1024, MASK, 0, 1024, MASK, \"committed\"),\n            (0, MASK - 1, 0, 1024, MASK, \"committed\"),\n        ):\n            with self.subTest(eof_cursor=cursor, generation=start_generation):\n                row = self.make(\n                    \"deleted-eof-generation\", directory=directory, count=0,\n                    owner=subject.initial_owner(cursor=cursor, generation=start_generation))\n                actual = self.outcome(row, value, next_cursor, final_generation,\n                                      FILL, stage=stage)\n                self.assertEqual(actual[\"facts\"][\"provider_return_u64\"], 0)\n                self.assertEqual(actual[\"facts\"][\"provider_cursor\"], 1024)\n                if value == -75:\n                    self.assertEqual(actual[\"context_after\"][128:18688],\n                                     row[\"context\"][128:18688])\n                    self.assertNotEqual(actual[\"context_after\"][19200:],\n                                        row[\"context\"][19200:])\n\n    def test_07_bad_names_precede_capacity_and_preserve_first_live_cookie(self):"
+    }
+  ],
+  "full_forward_and_inverse_text_match": true,
+  "declared_method_count_before": 22,
+  "declared_method_count_after": 22,
+  "additional_literal_cases": [
+    {
+      "cursor": 0,
+      "generation": "18446744073709551615",
+      "count": 0,
+      "return_signed": -75,
+      "final_cursor": 0,
+      "final_generation": "18446744073709551615",
+      "authority": "unchanged",
+      "output": "complete A5*4096",
+      "scratch": "may change; changed provider scratch is checked"
+    },
+    {
+      "cursor": 1024,
+      "generation": "18446744073709551615",
+      "count": 0,
+      "return_signed": 0,
+      "final_cursor": 1024,
+      "final_generation": "18446744073709551615",
+      "authority": "unchanged",
+      "output": "complete A5*4096"
+    },
+    {
+      "cursor": 0,
+      "generation": "18446744073709551614",
+      "count": 0,
+      "return_signed": 0,
+      "final_cursor": 1024,
+      "final_generation": "18446744073709551615",
+      "authority": "only the five already specified generation/cursor cells",
+      "output": "complete A5*4096"
+    }
+  ],
+  "execution": {
+    "AST": 0,
+    "imports": 0,
+    "model": 0,
+    "test": 0,
+    "compiler": 0,
+    "decoder": 0,
+    "target": 0,
+    "host": 0,
+    "refs": 0
+  }
+}
