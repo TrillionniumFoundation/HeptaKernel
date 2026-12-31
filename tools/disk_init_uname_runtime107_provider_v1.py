@@ -67,7 +67,8 @@ def verify(path):
     paging = memory["paging_configuration_binding"]
     anonymous = memory["configuration_binding"]
     entry = proofs["user_entry_binding"]
-    assert memory["physical_binding"] == paging["physical_binding"] == anonymous["physical_binding"] == physical
+    assert memory["physical_binding"] == paging["physical_binding"] == physical
+    assert paging["configuration_binding"] == anonymous
     assert memory["schema"] == composition.cold_binding.SCHEMA
     assert memory["assembly_calls_bound"] == 27
     assert memory["changed_original_call_targets"] == ["memory", "bridge"]
