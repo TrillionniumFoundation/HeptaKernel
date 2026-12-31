@@ -6,10 +6,12 @@ mask from RDI, checks the selected owner identity and revision, and publishes
 the previous mask in RAX after a successful exchange. The owner implementation
 and original frame helpers remain byte-identical to their retained sources.
 
-The source generator and independent local value campaign pass 197 boundary
-and register-preservation cases, followed by seven operations on one retained
-owner/context. Actual compiled execution, native link admission and stack
-results are recorded by the separate native build and execution commands.
+The source generator, independent value campaign and actual compiled execution
+pass 197 boundary and register-preservation cases, followed by seven operations
+on one retained owner/context: 204 correct native calls. Three separately
+compiled incorrect adapters are detected in 55 additional calls. All four
+two-object modules pass native link admission and the unchanged stack policy;
+their maximum required standalone stack is 24,688 / 65,536 bytes.
 
 ## Interface and ownership
 
