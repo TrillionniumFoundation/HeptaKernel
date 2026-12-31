@@ -1,0 +1,236 @@
+name: Replay the complete original runtime105 images and stacks
+
+'on':
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hia-runtime105-static-diagnostic-v1.yml'
+      - 'tools/build_disk_init_user_entry_runtime_v1.py'
+      - 'tools/replay_disk_init_user_entry_image_static_v1.py'
+      - 'tools/restore_hia_runtime105_failed_diagnostic_v1.py'
+      - 'tools/restore_hia_runtime105_checkpoint_v1.py'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: runtime105-static-diagnostic-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  original-images-and-stacks:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 90
+    env:
+      LANG: C
+      LC_ALL: C
+    defaults:
+      run:
+        shell: bash
+        working-directory: /tmp
+    steps:
+      - name: Install the original diagnostic tool families
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git curl python3 build-essential binutils time
+      - name: Checkout only the selected current diagnostic sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          path: runtime105-static-candidate
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/hia-runtime105-static-diagnostic-v1.yml
+            /tools/build_disk_init_user_entry_runtime_v1.py
+            /tools/replay_disk_init_user_entry_image_static_v1.py
+            /tools/restore_hia_runtime105_failed_diagnostic_v1.py
+            /tools/restore_hia_runtime105_checkpoint_v1.py
+      - name: Move the candidate outside the original archived source root
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/runtime105-static-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          test ! -e "$root"
+          mkdir -m 700 "$root" "$root/evidence" "$root/download"
+          printf 'HIA_RUNTIME105_STATIC_ROOT=%s\n' "$root" >> "$GITHUB_ENV"
+          python3 -I -S -B - "$root" <<'PYCODE'
+          import hashlib,json,os,pathlib,shutil,stat,subprocess,sys
+          root=pathlib.Path(sys.argv[1]).resolve(strict=True)
+          workspace=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve(strict=True)
+          assert workspace==pathlib.Path('/__w/HeptaKernel/HeptaKernel')
+          checkout=workspace/'runtime105-static-candidate'
+          assert checkout==checkout.resolve(strict=True)
+          assert {p.name for p in workspace.iterdir()}=={checkout.name}, 'Original source root has unexpected members'
+          assert not root.is_relative_to(workspace) and not workspace.is_relative_to(root)
+          def identity(path):
+              path=path.resolve(strict=True);raw=path.read_bytes()
+              return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),mode=stat.S_IMODE(path.stat().st_mode))
+          commands=[]
+          def git_read(arguments):
+              argv=['git','-c','safe.directory='+str(checkout),'-C',str(checkout),*arguments]
+              result=subprocess.run(argv,capture_output=True)
+              number=len(commands);streams={}
+              for kind,data in (('stdout',result.stdout),('stderr',result.stderr)):
+                  target=root/'evidence'/('source-git-'+str(number)+'.'+kind);target.write_bytes(data)
+                  streams[kind]=identity(target)
+              commands.append(dict(argv=argv,exit=result.returncode,**streams))
+              (root/'evidence/source-git-commands.json').write_text(json.dumps(commands,sort_keys=True,indent=2)+'\n')
+              result.check_returncode()
+              return result.stdout
+          assert git_read(['rev-parse','HEAD']).decode().strip()==os.environ['GITHUB_SHA']
+          names=('.github/workflows/hia-runtime105-static-diagnostic-v1.yml',
+              'tools/build_disk_init_user_entry_runtime_v1.py','tools/replay_disk_init_user_entry_image_static_v1.py',
+              'tools/restore_hia_runtime105_failed_diagnostic_v1.py','tools/restore_hia_runtime105_checkpoint_v1.py')
+          sources={}
+          for name in names:
+              path=checkout/name;assert path==path.resolve(strict=True)
+              raw=path.read_bytes();assert raw==git_read(['cat-file','blob','HEAD:'+name])
+              target=root/'evidence/current-sources'/name;target.parent.mkdir(parents=True,exist_ok=True)
+              target.write_bytes(raw);target.chmod(stat.S_IMODE(path.stat().st_mode))
+              sources[name]=identity(target)
+          shutil.move(str(checkout),str(root/'candidate'))
+          assert not any(workspace.iterdir())
+          tools={name:identity(pathlib.Path(shutil.which(name))) for name in ('python3','nm','objdump','gcc','ld','objcopy','time')}
+          context=dict(schema='heptakernel.runtime105-static-diagnostic-ci.v1',source_commit=os.environ['GITHUB_SHA'],
+              run_id=os.environ['GITHUB_RUN_ID'],run_attempt=os.environ['GITHUB_RUN_ATTEMPT'],
+              current_sources=sources,tools=tools,original_source_root=str(workspace),candidate=str(root/'candidate'),
+              original_failed_run_id=52903257961,original_failed_artifact_id=18310076399,
+              original_failed_source_commit='8bd1e280a7b1a701ca1186ce79c20a4be2b29b24',
+              original_reports_rewritten=False,new_hia_compiler_invocations=0,new_native_subject_calls=0,
+              new_guest_executions=0,runtime_qualified=False,default_runtime_installed=False,full_linux_acceptance='HOLD')
+          (root/'evidence/context.json').write_text(json.dumps(context,sort_keys=True,indent=2)+'\n')
+          PYCODE
+      - name: Download the exact retained failed-run artifact
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          root="$HIA_RUNTIME105_STATIC_ROOT"
+          test "$GITHUB_REPOSITORY" = 'TrillionniumFoundation/HeptaKernel'
+          status=0
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            --connect-timeout 30 --max-time 300 \
+            -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github+json' \
+            -H 'X-GitHub-Api-Version: 2022-11-28' \
+            --output "$root/download/original.zip" \
+            'https://api.github.com/repos/TrillionniumFoundation/HeptaKernel/actions/artifacts/18310076399/zip' \
+            > "$root/evidence/download.stdout" 2> "$root/evidence/download.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/evidence/download.exitcode"
+          test "$status" -eq 0
+          python3 -I -S -B - "$root" <<'PYCODE'
+          import hashlib,json,pathlib,sys,zipfile
+          root=pathlib.Path(sys.argv[1]);packed=root/'download/original.zip'
+          digest=hashlib.sha256()
+          with packed.open('rb') as stream:
+              while block:=stream.read(1048576):digest.update(block)
+          assert packed.stat().st_size==69810111
+          assert digest.hexdigest()=='dd6a75ec3bc7d6dc025c99ad9f2ecf829f98d51d11a64890177bee037d7a87f0'
+          expected={
+              'production-kernel-entry-v3-52903257961-1.tar.xz':(53115668,'c400fa575aa699274792beaca8eae1600dea00cdb4b64b22a1cbd63b0de49ac3'),
+              'production-kernel-entry-v3-52903257961-1.tar.xz.index.json':(16694027,'da2273664f835284a455bba342f7bf23bd94cda8d0b9c45090a1651defb38f74')}
+          observed={}
+          with zipfile.ZipFile(packed) as archive:
+              members=archive.infolist();assert len(members)==2 and {m.filename for m in members}==set(expected)
+              for member in members:
+                  size,wanted=expected[member.filename];assert member.file_size==size and not member.is_dir()
+                  assert (member.external_attr>>16)&0o170000 in (0,0o100000)
+                  target=root/'download'/member.filename;count=0;digest=hashlib.sha256()
+                  with archive.open(member) as source,target.open('xb') as sink:
+                      while block:=source.read(1048576):count+=len(block);digest.update(block);sink.write(block)
+                  assert count==size and digest.hexdigest()==wanted
+                  observed[member.filename]=dict(bytes=count,sha256=digest.hexdigest())
+          (root/'evidence/download-verification.json').write_text(json.dumps(dict(status='PASS',
+              artifact_id=18310076399,zip_bytes=69810111,zip_sha256='dd6a75ec3bc7d6dc025c99ad9f2ecf829f98d51d11a64890177bee037d7a87f0',
+              members=observed),sort_keys=True,indent=2)+'\n')
+          PYCODE
+      - name: Record resources before complete restoration and replay
+        run: |
+          set -euo pipefail
+          python3 -I -S -B - "$HIA_RUNTIME105_STATIC_ROOT/evidence/resources-before.json" <<'PYCODE'
+          import json,os,pathlib,resource,sys
+          names=('/proc/meminfo','/proc/self/limits','/proc/self/cgroup','/sys/fs/cgroup/memory.events',
+              '/sys/fs/cgroup/memory.current','/sys/fs/cgroup/memory.max','/sys/fs/cgroup/memory.peak')
+          result={}
+          for name in names:
+              try:result[name]=dict(text=pathlib.Path(name).read_text())
+              except OSError as error:result[name]=dict(error=repr(error))
+          result['process_limits']={name:list(resource.getrlimit(getattr(resource,name)))
+              for name in ('RLIMIT_AS','RLIMIT_DATA','RLIMIT_CPU','RLIMIT_NOFILE','RLIMIT_STACK')}
+          result['kernel_release']=os.uname().release
+          pathlib.Path(sys.argv[1]).write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
+          PYCODE
+      - name: Restore every original archive member at its pinned path
+        run: |
+          set -euo pipefail
+          root="$HIA_RUNTIME105_STATIC_ROOT"
+          status=0
+          /usr/bin/time -v -o "$root/evidence/restoration.resources" \
+            python3 -I -S -B "$root/candidate/tools/restore_hia_runtime105_failed_diagnostic_v1.py" \
+            --archive "$root/download/production-kernel-entry-v3-52903257961-1.tar.xz" \
+            --index "$root/download/production-kernel-entry-v3-52903257961-1.tar.xz.index.json" \
+            --output "$root/evidence/restoration" \
+            > "$root/evidence/restoration.stdout" 2> "$root/evidence/restoration.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/evidence/restoration.exitcode"
+          cat "$root/evidence/restoration.stdout" "$root/evidence/restoration.stderr"
+          test "$status" -eq 0
+      - name: Replay complete ELF composition physical bindings and all four stack proofs
+        run: |
+          set -euo pipefail
+          root="$HIA_RUNTIME105_STATIC_ROOT"
+          status=0
+          /usr/bin/time -v -o "$root/evidence/replay.resources" \
+            python3 -I -S -B "$root/candidate/tools/replay_disk_init_user_entry_image_static_v1.py" \
+            --failed-report /__w/_temp/production-kernel-entry-v3-52903257961-1/entry/runtime105/report.json \
+            --builder "$root/candidate/tools/build_disk_init_user_entry_runtime_v1.py" \
+            --output "$root/evidence/replay" \
+            > "$root/evidence/replay.stdout" 2> "$root/evidence/replay.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/evidence/replay.exitcode"
+          cat "$root/evidence/replay.stdout" "$root/evidence/replay.stderr"
+          test "$status" -eq 0
+          python3 -I -S -B - "$root/evidence/replay/report.json" <<'PYCODE'
+          import json,pathlib,sys
+          report=json.loads(pathlib.Path(sys.argv[1]).read_bytes())
+          assert report['status']=='STATIC_REPLAY_PASS'
+          assert [p['name'] for p in report['phases']]==['composition_binding','four_stack_proofs_and_transport']
+          assert all(p['status']=='PASS' for p in report['phases'])
+          assert len(report['stack_proofs'])==4 and all(p['native_regions']==105 for p in report['stack_proofs'].values())
+          assert report['assembly_calls_bound']==29 and report['original_images_and_reports_unchanged'] is True
+          assert report['complete_elf64_and_elf32_composition_replayed'] is True
+          assert report['four_stack_proofs_replayed'] is True
+          assert report['hia_compiler_invocations']==report['new_native_subject_calls']==report['new_guest_executions']==0
+          assert report['original_failed_status']=='FAIL' and report['original_reports_rewritten'] is False
+          assert report['runtime_qualified'] is False and report['default_runtime_installed'] is False
+          assert report['full_linux_acceptance']=='HOLD' and not report['blocked_operations']
+          PYCODE
+      - name: Retain final resources and original failed report after any outcome
+        if: ${{ always() && env.HIA_RUNTIME105_STATIC_ROOT != '' }}
+        run: |
+          set -euo pipefail
+          python3 -I -S -B - "$HIA_RUNTIME105_STATIC_ROOT/evidence" <<'PYCODE'
+          import hashlib,json,pathlib,sys
+          output=pathlib.Path(sys.argv[1]);result={}
+          for name in ('/proc/meminfo','/proc/self/limits','/proc/self/cgroup','/sys/fs/cgroup/memory.events',
+              '/sys/fs/cgroup/memory.current','/sys/fs/cgroup/memory.max','/sys/fs/cgroup/memory.peak'):
+              try:result[name]=dict(text=pathlib.Path(name).read_text())
+              except OSError as error:result[name]=dict(error=repr(error))
+          (output/'resources-after.json').write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
+          failed=pathlib.Path('/__w/_temp/production-kernel-entry-v3-52903257961-1/entry/runtime105/report.json')
+          if failed.is_file():
+              raw=failed.read_bytes();(output/'original-failed-report.json').write_bytes(raw)
+              observed=dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),status=json.loads(raw)['status'])
+              (output/'original-failed-report-identity.json').write_text(json.dumps(observed,sort_keys=True,indent=2)+'\n')
+              assert observed['sha256']=='81edea85e80ff53891f0f9cd479b68cef2007784b3d78eb13b84f99aa3da8573'
+              assert observed['status']=='FAIL'
+          PYCODE
+      - name: Preserve complete diagnostic sources reports streams and resource observations
+        if: ${{ always() && env.HIA_RUNTIME105_STATIC_ROOT != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: runtime105-static-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.HIA_RUNTIME105_STATIC_ROOT }}/evidence
+          if-no-files-found: error
+          retention-days: 30
+          include-hidden-files: true
