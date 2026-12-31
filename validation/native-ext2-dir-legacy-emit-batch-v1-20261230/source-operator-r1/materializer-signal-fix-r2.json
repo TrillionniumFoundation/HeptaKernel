@@ -1,0 +1,119 @@
+{
+  "schema": "heptakernel.ext2-dir-legacy-emit-batch-v1.materializer-signal-fix.v1",
+  "status": "SOURCE_PREPARED_UNEXECUTED",
+  "old": {
+    "bytes": 17311,
+    "sha256": "8c5e4c1630b54b205e3686af08f9e086de6d413e7acdc37a1fa5622f4c019c95",
+    "git_blob": "75bc431b2afed46bd55fcacf0a5cecb81290dc89"
+  },
+  "candidate": {
+    "bytes": 17857,
+    "sha256": "96fddad13655d6ff048280f530d154564c8120c45c789320f49d345fa30ec4b7",
+    "git_blob": "ed78e5c65cd0875ddc48e289903ba197dc322620"
+  },
+  "finding": "The inherited throwing handler could receive the first signal in finally before SIG_BLOCK and escape terminal preservation.",
+  "correction": "Handlers only append actual signal/time records. Normal safe points raise explicit cancellation; finalization never depends on a throwing handler. Recorded and pending signals force FAIL.",
+  "edit_count": 12,
+  "edits": [
+    {
+      "label": "record-only-signal-handler",
+      "at": 3124,
+      "before": "SIGNALS = (signal.SIGINT, signal.SIGTERM)\n",
+      "after": "SIGNALS = (signal.SIGINT, signal.SIGTERM)\nSIGNAL_EVENTS = []\n"
+    },
+    {
+      "label": "explicit-cancellation-boundary",
+      "at": 6714,
+      "before": "def interrupt(number, frame):\n    raise InterruptedMaterialization(number)\n\ndef main():",
+      "after": "def interrupt(number, frame):\n    SIGNAL_EVENTS.append({\"signal\": number, \"monotonic_ns\": str(time.monotonic_ns())})\n\ndef boundary():\n    if SIGNAL_EVENTS:\n        raise InterruptedMaterialization(SIGNAL_EVENTS[0][\"signal\"])\n\ndef main():"
+    },
+    {
+      "label": "initial-event-list",
+      "at": 7416,
+      "before": "        signals=[], pending_signals_at_cutoff=[], terminal_signal_mask_blocked=False,",
+      "after": "        signals=[], signal_events=[], pending_signals_at_cutoff=[], terminal_signal_mask_blocked=False,"
+    },
+    {
+      "label": "cancel-before-validation",
+      "at": 7945,
+      "before": "        report[\"phase\"] = \"validate-payload-and-inputs\"\n",
+      "after": "        report[\"phase\"] = \"validate-payload-and-inputs\"\n        boundary()\n"
+    },
+    {
+      "label": "cancel-after-stdin",
+      "at": 8557,
+      "before": "        report[\"payload\"] = identity(raw_payload)\n",
+      "after": "        report[\"payload\"] = identity(raw_payload)\n        boundary()\n"
+    },
+    {
+      "label": "cancel-per-input",
+      "at": 9833,
+      "before": "        for supplied, pin in zip(payload[\"sources\"], manifest[\"files\"]):\n            need(type(supplied) is dict",
+      "after": "        for supplied, pin in zip(payload[\"sources\"], manifest[\"files\"]):\n            boundary()\n            need(type(supplied) is dict"
+    },
+    {
+      "label": "cancel-before-mkdir",
+      "at": 11218,
+      "before": "        report[\"phase\"] = \"create-fresh-root\"\n",
+      "after": "        report[\"phase\"] = \"create-fresh-root\"\n        boundary()\n"
+    },
+    {
+      "label": "cancel-after-owned-root",
+      "at": 11449,
+      "before": "            signal.pthread_sigmask(signal.SIG_SETMASK, creation_mask)\n        save_report(report)",
+      "after": "            signal.pthread_sigmask(signal.SIG_SETMASK, creation_mask)\n        boundary()\n        save_report(report)"
+    },
+    {
+      "label": "cancel-before-publication",
+      "at": 11617,
+      "before": "        for path, raw in writes:\n            report[\"active_destination\"]",
+      "after": "        for path, raw in writes:\n            boundary()\n            report[\"active_destination\"]"
+    },
+    {
+      "label": "cancel-after-publication",
+      "at": 11785,
+      "before": "            report[\"active_destination\"] = None\n            save_report(report)",
+      "after": "            report[\"active_destination\"] = None\n            save_report(report)\n            boundary()"
+    },
+    {
+      "label": "cancel-before-body-success",
+      "at": 12503,
+      "before": "        report[\"source_files\"] = 35\n",
+      "after": "        boundary()\n        report[\"source_files\"] = 35\n"
+    },
+    {
+      "label": "seal-recorded-signals",
+      "at": 14682,
+      "before": "        if report[\"signals\"] or report[\"pending_signals_at_cutoff\"] or report[\"finalization_errors\"]:\n            report[\"status\"] = \"FAIL\"",
+      "after": "        report[\"signal_events\"] = list(SIGNAL_EVENTS)\n        report[\"signals\"] = sorted(set(report[\"signals\"]) |\n                                   {event[\"signal\"] for event in SIGNAL_EVENTS})\n        if report[\"signals\"] or report[\"pending_signals_at_cutoff\"] or report[\"finalization_errors\"]:\n            report[\"status\"] = \"FAIL\""
+    }
+  ],
+  "complete_forward_equal": true,
+  "complete_inverse_equal": true,
+  "unchanged": {
+    "runner": {
+      "bytes": 48752,
+      "sha256": "01d06da9d0d0ef485952532a32ec17b0bc2d86f13b7628304f816cd7ef4abe88",
+      "git_blob": "7f029a81ea2c02ee6d10003d11ef3f1932932424"
+    },
+    "manifest": {
+      "bytes": 13972,
+      "sha256": "182e214887cd1224a0cdfe5aefb2eaf0c96e3bb6ecf0ad397f880927b491ae60",
+      "git_blob": "9d0aba95fa3595c5807a7d78b642f10723869d73"
+    },
+    "payload": {
+      "bytes": 629730,
+      "sha256": "04c0b8ba59c94905cf3ba3dc457222b788798ffb9dbc556af08eb50a1db22f3d",
+      "git_blob": "c5627693a60fea34c714992bab7049aaefe756e1"
+    },
+    "source_files": 35,
+    "source_bytes": 528732
+  },
+  "execution": {
+    "old_materializer": 0,
+    "new_materializer": 0,
+    "host": 0,
+    "candidate": 0,
+    "ref_changes": 0
+  }
+}
