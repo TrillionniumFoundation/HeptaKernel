@@ -1,0 +1,43 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn f0(start_raw:readbuf,start_request:mutbuf,start_unused:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(start_raw:readbuf,start_request:mutbuf,start_unused:mutbuf)
+  raw_length:usize = buffer.len(start_raw)
+  request_length:usize = buffer.len(start_request)
+  unused_length:usize = buffer.len(start_unused)
+  request_size:usize = const() {"value":128}
+  empty_size:usize = const() {"value":0}
+  raw_exact:bool = compare.eq(raw_length,request_size)
+  request_exact:bool = compare.eq(request_length,request_size)
+  unused_exact:bool = compare.eq(unused_length,empty_size)
+  buffers_exact:bool = bool.and(raw_exact,request_exact)
+  all_exact:bool = bool.and(buffers_exact,unused_exact)
+  branch all_exact copy(start_raw,start_request) invalid()
+block copy(copy_raw:readbuf,copy_request:mutbuf)
+  copy_count:usize = const() {"value":128}
+  _ = buffer.copy(copy_request,copy_raw,copy_count)
+  sign_at:usize = const() {"value":3}
+  sign_byte:u8 = buffer.load(copy_raw,sign_at)
+  sign_mask:u8 = const() {"value":128}
+  sign_bit:u8 = bit.and(sign_byte,sign_mask)
+  zero_byte:u8 = const() {"value":0}
+  negative:bool = compare.ne(sign_bit,zero_byte)
+  full_byte:u8 = const() {"value":255}
+  extension:u8 = select(negative,full_byte,zero_byte)
+  high_begin:usize = const() {"value":4}
+  jump high(copy_request,high_begin,extension)
+block high(high_request:mutbuf,high_index:usize,high_extension:u8)
+  high_end:usize = const() {"value":8}
+  high_more:bool = compare.lt(high_index,high_end)
+  branch high_more store(high_request,high_index,high_extension) success()
+block store(store_request:mutbuf,store_index:usize,store_extension:u8)
+  _ = buffer.store(store_request,store_index,store_extension)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(store_index,one)
+  jump high(store_request,next,store_extension)
+block success()
+  okay:u32 = const() {"value":0}
+  ret(okay)
+block invalid()
+  refused:u32 = const() {"value":1}
+  ret(refused)
+end

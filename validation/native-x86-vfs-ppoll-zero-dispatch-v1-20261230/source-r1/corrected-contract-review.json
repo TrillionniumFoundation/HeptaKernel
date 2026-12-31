@@ -1,0 +1,101 @@
+{
+  "schema": "heptakernel.ppoll-production-fixture-contract-independent-source-review.v1",
+  "status": "CLEAR_SOURCE_ONLY",
+  "reviewer": "/root/fd_independent/time_coverage",
+  "scope": "Independent read of root-authored new ppoll production fixture contract and literal catalog; prior poll catalog was authored by this reviewer and is only a fixed dependency, not independently recertified here.",
+  "inputs": [
+    {
+      "path": "tests/test_x86_vfs_ppoll_zero_v1_dispatch_cases.py",
+      "git_blob": "f5dea9284eab023a63442b7f45545f7006ecba4b",
+      "bytes": 13710,
+      "sha256": "9036a817b7a4c5474180797674f9a4694a0b53d2ec07a8d92c74f8b5e45e26f4"
+    },
+    {
+      "path": "tests/x86_vfs_ppoll_zero_v1_dispatch_cases.py",
+      "git_blob": "eab06afc05368f3db4820b875dc3ea9fee66707a",
+      "bytes": 18749,
+      "sha256": "09ded252210a1fc73df9068e2f1d8d9b5f9295d39bc4a112fa67356458394c50"
+    },
+    {
+      "path": "tests/x86_vfs_poll_zero_v1_dispatch_cases.py",
+      "git_blob": "b2220fda5f0434cc0d444c54c5433d86861d8243",
+      "bytes": 14170,
+      "sha256": "beedaba48fe4d50fd190be15dd0dbb87e21622c73b2fafb4383af171157f7b3e"
+    },
+    {
+      "path": "compatibility/native-x86-vfs-ppoll-zero-v1-abi.json",
+      "git_blob": "199680b7940618d7f470223ce68bb020aa434af8",
+      "bytes": 14781,
+      "sha256": "fa2fcf9de0ba168b1f335582cfa6e7f60a100e98db6466e5b3703de1196cf023"
+    },
+    {
+      "path": "src/x86_linux_syscall_request.hepta",
+      "git_blob": "7ea9bc9712370b4089b5093adc9b8df23d4a826f",
+      "bytes": 2012,
+      "sha256": "73b44c1cfcddfaef28729317ad451ff761adb9ff0cebe56ad377323bda85abed"
+    },
+    {
+      "path": "src/x86_linux_vfs_dispatch.hepta",
+      "git_blob": "8454196873c5ff8081a6eb5e80eb54250e58f681",
+      "bytes": 58201,
+      "sha256": "5e2696f81781dd0a9e4c9c6ad1f10844cad1b56661696ec45db63d7c293d3e8a"
+    },
+    {
+      "path": "arch/x86_64/vfs_guest_io.inc.S",
+      "git_blob": "9e25c0c05196480ac8e0979ee7549c8857fe8cae",
+      "bytes": 14096,
+      "sha256": "dcbb33825f4b803fa192ae4454794793680ca60ad7d500cddc865152fed267dd"
+    }
+  ],
+  "execution": "Source text/JSON and digest operations only. No project import, AST, case/model execution, test, VM, compiler, native decoder, target, FFI, guest or ref write.",
+  "blocking_findings": [],
+  "other_reviewed_findings": [
+    "Twenty source test methods; candidate plan85 preserved+30*4 matrix+6 outer shapes=211; one separate baseline control id211.",
+    "First85 complete recipes come from frozen predecessor; matrix categories112 ppoll-route+8 number-boundary; four original arena sizes224/{4192,33264,33272,33288}/9024.",
+    "Outer bad shapes leave every owner unchanged and return complete-u64 EIO; admitted shapes normalize request4..7 before any ppoll or unsupported result.",
+    "Six records have independent revents [0,32,325,0,32,4], count4; all12 original revents bytes change while descriptor/events and unrelated owners stay fixed.",
+    "Last8-byte pollfd and separate last16-byte timeout controls are valid; low32 nfds aliases retain full raw qword in inputs.",
+    "Timeout span and signed64 validity precede mask/count/state; NULL/nonzero timeout and nonNULL mask explicitly preserve ENOSYS domain refusal.",
+    "Capacity513 precedes bad fd pointer; actual pollfd span EFAULT precedes malformed owner; malformed graph EIO precedes negative-fd publication.",
+    "Negative fd and zero-event live fd produce0; closed/out-of-table fd produce32 and ready count1; readonly state, request tail and arena tail remain byte exact.",
+    "Neighbor numbers270/272 remainENOSYS; baseline0995 gets same positive271 input as candidate and differs by ENOSYS/no revents publication.",
+    "Fresh cases and exact bool plan flag are tested without importing a target/model/native transport."
+  ],
+  "limitations": [
+    "This review does not execute the20 methods or generate native observations.",
+    "No claim that211/212 cases have run, that production845419 is built/adopted, or that an external syscall/default104/guest is qualified.",
+    "Catalog is a bounded integration proposal, not exhaustive replacement of separately qualified standalone ppoll/alias/fullpage/protected semantics."
+  ],
+  "supersedes_review": {
+    "path": "validation/ppoll-production-fixture-contract-independent-source-review-r1.json",
+    "git_blob": "4d6897ed444846ba4943dfdb8c4c58bd62902f1a",
+    "bytes": 4983,
+    "sha256": "ad2118509cd75c52e3c2816f221017e2e6237fa0d26a47a0ac561e12de6ed133"
+  },
+  "closed_findings": [
+    {
+      "id": "SIGSETSIZE_CAPTURE_OFFSET",
+      "severity": "coverage-claim-blocker",
+      "catalog_occurrences": 36,
+      "contract_location": "test_10_null_mask_ignores_both_size_extremes, line128",
+      "observed": "All size literals are patched at byte72 and test10 reads byte72. Byte48 remains the initial 0xD3 owner fill.",
+      "actual": "Frozen ABI request_layout.sigsetsize fixes R8 at byte48; R10 mask is byte64. Original assembly 9e25c0c05196480ac8e0979ee7549c8857fe8cae line25 stores R8 at gio_saved+48; line28 stores R12 at+72. Request7ea9bc97 copies128 unchanged; production845419 ppolling borrows first128 unchanged.",
+      "effect": "Expected returns remain semantically valid for NULL mask because real size is ignored. The named zero/allbits size controls and test10 do not exercise actual size extremes.",
+      "minimum_fix": "Move the36 catalog (0,72,...) size patches to48 and test10 q(row,72) to48; retain old drafts. No HIA or expected-return changes needed.",
+      "status": "CLOSED_BY_EXACT_R2_OFFSET_CORRECTION",
+      "resolution": "All36 size patches now target actual R8 capture byte48. The single test10 read now uses48. Both complete forward and inverse text transforms equal the fetched original/new immutable sources; no other source byte differs."
+    }
+  ],
+  "r2_verification": {
+    "method": "Entire UTF-8 source equality under specified literal substitutions and exact inverse; no parsing/execution.",
+    "catalog_replacements": 36,
+    "contract_replacements": 1,
+    "catalog_bytes": 18749,
+    "contract_bytes": 13710,
+    "old_numeric_returns_and_output_patch_rules_unchanged": true,
+    "case_counts_unchanged": true,
+    "source_contract_methods": 20,
+    "tests_executed": 0
+  },
+  "conclusion": "No remaining source blocker in the fixed r2 contract/catalog for the declared bounded211-candidate+1-baseline plan. This is not an observed test/native/default-runtime PASS."
+}
