@@ -1,0 +1,188 @@
+# Supplied-value times(2) projection in HIA
+
+## Delivery and current qualification
+
+The new component implements the resident-buffer value projection for x86_64
+syscall 100. It consumes a caller-supplied accounting owner, full-width jiffies
+and HZ; it produces four tms words and a separate raw clock result.
+
+**SOURCE_ONLY_UNEXECUTED.** The final HIA and ABI, and the read-only source
+author, have independent static reviews. Candidate Python, HIA, tests, compiler,
+decoder and native execution have not run. Real current-task acquisition,
+faultable usercopy and syscall routing remain separate integration work.
+
+| New file | Bytes | Git blob |
+|---|---:|---|
+| src/task_times_values_v1.hepta | 17,974 | e74670af1fd8fb9848060e380ed2aa15657cfe5f |
+| compatibility/native-task-times-values-v1-abi.json | 9,009 | 5a4a660db14bf598e2dd3ee703354739ba36d504 |
+| tools/author_task_times_values_v1.py | 27,557 | 3311512512c60ef0d72e789ed9df10767e809493 |
+
+The frozen cohort has **44 source files / 435,567 bytes**. Its 41 fixed author
+inputs total 381,027 bytes, including the newly retained 278-byte Linux
+include/uapi/linux/times.h. The other three files are the new HIA, ABI and author.
+The 40 pre-existing inputs retain their exact bytes.
+
+The HIA contains nine functions, 45 blocks and 299 source instructions. One
+public function is new; seven complete accounting-owner helpers and one
+complete unsigned divider are retained under identifier changes only. Their
+original and derived bodies, and both HIA/ABI drafting revisions, are retained
+in the preparation history. These textual counts do not establish compiled
+stack or machine-instruction counts.
+
+## Resident ABI
+
+The public symbol is native_task_times_values_v1(request:readbuf,
+owner:readbuf, output:mutbuf) -> u64, with read/write/trap effects and six
+physical argument words. The output must be disjoint from both read roots;
+all consumed read roots must stay stable for the call.
+
+The request has exactly 64 bytes, containing eight little-endian u64 words:
+
+| Offset | Field | Meaning |
+|---:|---|---|
+| 0 | Version | Exactly 1 |
+| 8 | PID | Supplied accounting handle |
+| 16 | Incarnation | Supplied accounting handle |
+| 24 | Expected revision | Supplied accounting handle |
+| 32 | Syscall number | Exactly full-u64 100 |
+| 40 | Jiffies | Full u64 value for CLOCK64 |
+| 48 | HZ carrier | Provider normalizes low32, then requires 12 through 12287 |
+| 56 | tms requested | Exactly 0 or 1, normalized by the caller |
+
+The presence field is not a pointer. Its precise 0/1 domain prevents a
+noncanonical high-bit carrier from silently selecting a path. The full syscall
+number is compared without truncation.
+
+The output has exactly 40 bytes:
+
+| Offset | Result word |
+|---:|---|
+| 0 | tms_utime |
+| 8 | tms_stime |
+| 16 | tms_cutime |
+| 24 | tms_cstime |
+| 32 | Raw clock return data |
+
+The function result is a private status. The word at output offset 32 is raw
+return data and is not classified as an errno. For example, the fixed CLOCK64
+provider at HZ 100 preserves an all-one jiffies word as clock data while the
+private status is zero.
+
+Exact lengths are checked before payload access. Length checks alone do not
+make inaccessible pointers safe; these are resident-buffer contracts.
+
+## Null and non-null behavior
+
+With presence zero, the component does not inspect the owner length, owner
+payload or accounting handle. It only uses the supplied jiffies/HZ values to
+write the last eight output bytes on success. The first 32 bytes remain
+unchanged. Thus an unused accounting view is not made a prerequisite for the
+null-tbuf value path.
+
+With presence one, the owner must be exactly 328 bytes and satisfy the existing
+complete accounting-owner canonical-state rules. The inherited request-handle
+admission checks PID, incarnation and revision. The existing SELF and THREAD
+records must match. This retains the provider's private state domain; it does
+not establish that arbitrary real Linux thread-group state has been acquired
+or fits that domain.
+
+The four unsigned nanosecond values are taken from owner offsets 80, 88, 168
+and 176. Each is converted at USER_HZ 100 by:
+
+    clock_units = floor(unsigned_nanoseconds / 10000000)
+
+The complete 64-round divider is retained from the clock provider. It receives
+a positive divisor of 10,000,000, so its remainder stays below that divisor and
+the checked shifts stay within 0 through 63. The source review establishes
+the arithmetic relation for the supplied full-u64 values. It does not count
+as a target execution result.
+
+All four CPU-time conversions occur before the external CLOCK64 conversion.
+After CLOCK64 succeeds, four bounded word writers publish the tms fields.
+Every normal refusal leaves all 40 output bytes unchanged. No concurrent
+atomic publication is claimed; the caller must retain exclusive accounting
+serialization and output access. The owner itself is never modified, and a
+matching full UINT64_MAX revision is readable without being incremented.
+
+| Private status | Meaning |
+|---|---|
+| 0 | Supplied-value projection succeeded |
+| -22 in the full u64 carrier | Invalid shape, version, presence or normalized HZ |
+| -38 in the full u64 carrier | Unknown full-width syscall selector |
+| -5 in the full u64 carrier | Noncanonical owner |
+| -11 in the full u64 carrier | Stale accounting handle |
+
+These private contract errors are distinct from Linux usercopy EFAULT.
+
+## Clock conversion and source basis
+
+The only external HIA operation is
+native_linux_jiffies_64_to_clock_t_hz_v1 from the exact retained
+src/linux_jiffies_clock_hz_v1.hepta, blob
+b6f2cb722ae43451b29f73c9b4bd9fd2fecebeef. It is the CLOCK64 operation;
+the word-jiffies conversion is not substituted.
+
+For H = low32(raw_HZ), the provider retains the original configured-HZ
+conversion, with T = floor((1000000000 + floor(H/2))/H). Its multiplication
+wrap and division order remain fixed. General TICK behavior computes
+floor(((J*T) modulo 2^64)/10000000). Exact-TICK behavior follows the
+original HZ/USER_HZ branches. HZ 100 is the identity case. Within the admitted
+range, HZ greater than 100 makes 0 < T < 10000000, so the exact-TICK
+greater-than branch is unreachable; it is retained as part of the provider
+source and must not be assigned a fabricated reachable test.
+
+The locked upstream baseline is
+[gregkh/linux at 7595a62d45ee1a2297eafa5f2ef5d0a45142d84d](https://github.com/gregkh/linux/tree/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d).
+The full originals remain in the source history:
+
+- kernel/sys.c: do_sys_times and SYSCALL_DEFINE1(times), including null-tbuf
+  selection, the four conversions, copy_to_user, successful-syscall-return
+  handling and actual get_jiffies_64 sampling.
+- kernel/time/time.c: complete nsec_to_clock_t and jiffies_64_to_clock_t.
+- include/uapi/linux/times.h: original field order and license header.
+- arch/x86/entry/syscalls/syscall_64.tbl: syscall 100 maps to sys_times.
+- The retained clock source lock supplies its 29 original dependency files.
+  The pinned GCC implementation documentation and existing disjoint toolchain
+  lock remain passive inputs; no new standalone C or native closure is claimed.
+
+Actual Linux obtains adjusted thread-group CPU time and reaped-child counters
+from current, performs usercopy when requested, marks successful return state,
+then samples jiffies. This component receives values already supplied by its
+caller. A future integration must establish those acquisitions and their
+ordering, fault handling, configured HZ, architectural state and task identity.
+
+## Source author, review and remaining gates
+
+The source author is read-only: default and --check perform the same identity
+and derivation checks, while generate returns a string. It uses stdlib source
+reads and verifies the exact r2 HIA and ABI. No candidate source is imported
+or evaluated by the preparation process.
+
+The author declares 44 source paths. If run, check reads and hashes 41 fixed
+inputs plus the HIA and ABI: **43 payloads**. The author itself is the 44th
+path and must be fixed by an external manifest before importing it. The
+author's Path.read_bytes access does not replace an outer frozen-file,
+ownership, mode and before/after integrity check.
+
+The first HIA draft used discarded non-unit writer results. Static review
+requested evidence for that grammar. The final revision uses four distinct
+explicit u32 bindings, matching retained provider syntax. The four exact
+replacement windows add 80 bytes; the ABI changes only its source identity.
+No parser or compiler was run, so there is no observed compilation failure.
+
+Preparation evidence is stored under:
+
+    validation/native-task-times-values-v1-20261230/source-preparation-r1/
+
+It includes the 44-source manifest, complete source history, full function
+derivation, exact drafting delta, preparation record, independent HIA/ABI
+review, independent author review and publication provenance. The core
+review is 4a62075c1c15e95efd9e7424ed63348f308efa9b; the author review is
+7d6320a6a98df00a1dfdb17b17cc740b3d63611a.
+
+Finite reference and case material is a separate increment and does not
+silently enlarge this core cohort. Typed HIA verification, source-gate
+execution, native ABI and complete decoded stack proof remain pending under
+the existing 65,536-byte primitive policy, multiplier 3 and reserve 4,096.
+Real current-task acquisition, faultable usercopy, syscall routing and
+default-kernel integration remain open work.

@@ -1,0 +1,274 @@
+{
+  "schema": "heptakernel.native-task-times-values-v1-abi.v1",
+  "status": "PREPARED_UNEXECUTED",
+  "source": "src/task_times_values_v1.hepta",
+  "source_identity": {
+    "bytes": 17974,
+    "sha256": "99b5973bc1c28fdba5d92db051eec34870d63b5b3eb25c96d6395b06d369d1a9",
+    "git_blob": "e74670af1fd8fb9848060e380ed2aa15657cfe5f"
+  },
+  "profile": "hepta.hia.program.disjoint.v1",
+  "exports": [
+    {
+      "name": "native_task_times_values_v1",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "parameter_codes": [
+        6,
+        6,
+        7
+      ],
+      "register_words": 6,
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "root_contract": {
+        "request_bytes": 64,
+        "owner_bytes_when_tms_requested": 328,
+        "owner_when_tms_not_requested": "Completely unused; no length or payload read.",
+        "output_bytes": 40
+      }
+    }
+  ],
+  "imports": [
+    {
+      "name": "native_linux_jiffies_64_to_clock_t_hz_v1",
+      "parameters": [
+        "u64",
+        "u64",
+        "mutbuf"
+      ],
+      "register_words": 4,
+      "result": "u64",
+      "effects": [
+        "write",
+        "trap"
+      ],
+      "provider_source": {
+        "path": "src/linux_jiffies_clock_hz_v1.hepta",
+        "bytes": 19651,
+        "sha256": "f7be9608c30dd8e98764c47b40f02424d59005ffcf0b5fc739bd898e433886bd",
+        "git_blob": "b6f2cb722ae43451b29f73c9b4bd9fd2fecebeef"
+      },
+      "provider_ABI": {
+        "path": "compatibility/native-linux-jiffies-clock-hz-v1-abi.json",
+        "bytes": 4947,
+        "sha256": "9dabf6fe6d267b00e37c3c2fe353ed7dc309726aefc681a3ca8bf54e9301d678",
+        "git_blob": "c23576186d244f0e086aa3dcc79b30740203277c"
+      },
+      "selected_operation": "CLOCK64; do not substitute jiffies_to_clock_t"
+    }
+  ],
+  "request_words": [
+    {
+      "offset": 0,
+      "name": "version",
+      "value": 1
+    },
+    {
+      "offset": 8,
+      "name": "PID",
+      "scope": "Used only when tms_requested=1"
+    },
+    {
+      "offset": 16,
+      "name": "task_incarnation",
+      "scope": "Used only when tms_requested=1"
+    },
+    {
+      "offset": 24,
+      "name": "expected_accounting_revision",
+      "scope": "Used only when tms_requested=1"
+    },
+    {
+      "offset": 32,
+      "name": "syscall_number",
+      "value": 100,
+      "comparison": "Full u64 equality"
+    },
+    {
+      "offset": 40,
+      "name": "supplied_jiffies64",
+      "width": "Full raw u64"
+    },
+    {
+      "offset": 48,
+      "name": "supplied_kernel_HZ",
+      "normalization": "low32; admitted12..12287"
+    },
+    {
+      "offset": 56,
+      "name": "tms_requested",
+      "values": [
+        0,
+        1
+      ],
+      "meaning": "Caller-normalized nonnull tbuf selection; not a user pointer or access check."
+    }
+  ],
+  "accounting_owner": {
+    "source": {
+      "path": "src/task_accounting_owner.hepta",
+      "bytes": 18499,
+      "sha256": "0090b0b85d9d158923210bbfdc8dec128623842af3d08c015140b6af3d75561b",
+      "git_blob": "8fe367138cedbfe60a772aed37b493236f18ece1"
+    },
+    "abi": {
+      "path": "compatibility/task-accounting-owner-abi.json",
+      "bytes": 2732,
+      "sha256": "add9ebd181537900edb66fe17887a362344bd5f6b891074920a8e6b1c7a64f1d",
+      "git_blob": "41750aab04c3c7944f32d30315bc2da37740065d"
+    },
+    "owner_bytes": 328,
+    "single_thread_leader_only": true,
+    "SELF_equals_THREAD": true,
+    "full_canonical_validation": true,
+    "PID_incarnation_revision_exact": true,
+    "terminal_revision_read_allowed": true,
+    "owner_mutated": false,
+    "raw_input_offsets": {
+      "self_user_ns": 80,
+      "self_system_ns": 88,
+      "children_user_ns": 168,
+      "children_system_ns": 176
+    }
+  },
+  "output_fields": [
+    {
+      "offset": 0,
+      "bytes": 8,
+      "name": "tms_utime"
+    },
+    {
+      "offset": 8,
+      "bytes": 8,
+      "name": "tms_stime"
+    },
+    {
+      "offset": 16,
+      "bytes": 8,
+      "name": "tms_cutime"
+    },
+    {
+      "offset": 24,
+      "bytes": 8,
+      "name": "tms_cstime"
+    },
+    {
+      "offset": 32,
+      "bytes": 8,
+      "name": "raw_linux_return_clock"
+    }
+  ],
+  "output_semantics": {
+    "all_words": "Little-endian raw u64 carriers for the selected LP64 clock_t representation.",
+    "CPU_conversion": "Each supplied unsigned64 nanosecond counter is divided by10000000 with floor; no signed reinterpretation, wrap multiplication or zero replacement.",
+    "return_clock": "The distinct exact pinned jiffies_64_to_clock_t operation receives the full supplied jiffies64 and low32 HZ profile.",
+    "tms_not_requested": "Preserve all output bytes0..31; calculate and publish only output32..39. No accounting owner content, owner length or identity fields are read.",
+    "tms_requested": "Validate the entire canonical owner and supplied handle; calculate all four CPU fields before clock publication, then write the32-byte tms projection.",
+    "success_status": "Private status0 is separate from the clock output word, including errno-looking/all-one clock representations."
+  },
+  "admission_order": [
+    "Exact request64/output40 lengths",
+    "Request version1",
+    "Full syscall selector100",
+    "Exact tms_requested in{0,1} and low32 HZ profile",
+    "If tms requested: owner328 shape, complete canonical owner, full PID/incarnation/revision equality",
+    "CPU projections when requested",
+    "CLOCK64 conversion to the exact8-byte output tail",
+    "Four tms stores when requested"
+  ],
+  "statuses_signed": {
+    "success": 0,
+    "invalid_shape_version_flag_or_HZ": -22,
+    "unknown_selector": -38,
+    "noncanonical_owner": -5,
+    "stale_supplied_handle": -11
+  },
+  "normal_refusal": "Preserve the complete40-byte output. The pinned clock provider also preserves its output on refusal; no tms write occurs before its success.",
+  "ownership": {
+    "stable_fully_allocated_read_roots": true,
+    "output_disjoint_from_all_roots": true,
+    "exclusive_accounting_serialization_required": true,
+    "supplied_handle_is_scheduler_authentication": false,
+    "no_concurrent_owner_mutation": true,
+    "nonfaulting_ordinary_buffers_only": true
+  },
+  "source_provenance": {
+    "accounting_helpers": "Seven complete functions retained under the ttv1_ namespace, with only function/call names changed.",
+    "divider": "Complete64-round u64/u32 divider retained by a single name replacement; fixed CPU divisor10000000.",
+    "helper_functions": 8,
+    "total_functions": 9,
+    "blocks": 45
+  },
+  "stack_policy": {
+    "fixed_bytes": 65536,
+    "minimum_capacity_multiple": 3,
+    "additional_reserve_bytes": 4096,
+    "fresh_complete_linked_graph_required": true,
+    "compiled_bound_available": false
+  },
+  "integration_obligations": [
+    "Actual current task and configured HZ acquisition",
+    "Adjusted thread-group and reaped-child accounting",
+    "Actual post-copy jiffies sampling and scheduling order",
+    "Faultable copy_to_user and EFAULT behavior",
+    "force_successful_syscall_return architecture state",
+    "Global syscall routing, guest and default image"
+  ],
+  "execution": {
+    "source_author": 0,
+    "models": 0,
+    "tests": 0,
+    "compiler": 0,
+    "linker": 0,
+    "native": 0,
+    "guest": 0
+  },
+  "default_runtime_integrated": false,
+  "full_linux_acceptance": "HOLD",
+  "linux": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "syscall": "times100",
+    "USER_HZ": 100,
+    "target": "x86_64 LP64 little-endian",
+    "sys_times": {
+      "path": "tests/linux_reference/getrusage_values_locked/kernel/sys.c",
+      "bytes": 74599,
+      "sha256": "bfe454bcaac293a9ffc64947bde56916624b573caafe0e90f7ae45269c55122e",
+      "git_blob": "755bfa5ccd92c632298a84954e79e662cef0e442"
+    },
+    "conversions": {
+      "path": "tests/linux_reference/time64_locked/kernel/time/time.c",
+      "bytes": 27895,
+      "sha256": "ebeaf97b1314be4bcc8c9f8e1f6755e5992317e74139d5f7c14d94313ea41b3e",
+      "git_blob": "079ab34f61db66f9c71eb1ac59c7ee54f40d2839"
+    },
+    "tms_header": {
+      "path": "tests/linux_reference/task_times_values_v1_locked/include/uapi/linux/times.h",
+      "bytes": 278,
+      "sha256": "515f93bf266325f24361c4fdd54efdb139052c8c64445c16fa8158b295f84875",
+      "git_blob": "9c72df662f5f7a72be7305b46f135873b36248cb"
+    },
+    "clock_dependency_lock": {
+      "path": "compatibility/native-linux-jiffies-clock-hz-v1-linux-source-lock.json",
+      "bytes": 18958,
+      "sha256": "3b1f1e17ac4c71638e51a7caf037481d9ac4a7c349167a54c679a2f50fe38110",
+      "git_blob": "58e1e717301cf3fefc0771e589f6a103ff9c7bc9"
+    },
+    "source_table": {
+      "path": "tests/linux_reference/dirent64_locked/arch/x86/entry/syscalls/syscall_64.tbl",
+      "git_blob": "d5b6045b0090cce8f4fe91d113b53d6b814fde45",
+      "bytes": 15906,
+      "sha256": "37794e7f9eb8dde12f95257c9414b0255fb008a8767be010b77717379aaa37c2",
+      "role": "existing-unchanged-source-or-provenance"
+    }
+  }
+}

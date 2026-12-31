@@ -1,0 +1,328 @@
+{
+  "schema": "heptakernel.task-times-values-v1.source-derivation.v1",
+  "status": "SOURCE_ONLY_UNEXECUTED",
+  "source": {
+    "path": "src/task_times_values_v1.hepta",
+    "bytes": 17974,
+    "sha256": "99b5973bc1c28fdba5d92db051eec34870d63b5b3eb25c96d6395b06d369d1a9",
+    "git_blob": "e74670af1fd8fb9848060e380ed2aa15657cfe5f"
+  },
+  "abi": {
+    "path": "compatibility/native-task-times-values-v1-abi.json",
+    "bytes": 9009,
+    "sha256": "69dbd0da85d3d5fe25314ba6067e856b594a039d3a550c36632bae9bc2fd5942",
+    "git_blob": "5a4a660db14bf598e2dd3ee703354739ba36d504"
+  },
+  "author": {
+    "path": "tools/author_task_times_values_v1.py",
+    "bytes": 27557,
+    "sha256": "e589b527e6a3e230afd73281c03076a91a123893bd0667f17c26784143661dff",
+    "git_blob": "3311512512c60ef0d72e789ed9df10767e809493"
+  },
+  "public_source": {
+    "bytes": 7388,
+    "sha256": "83501ae5292a2f2be15a1d85792628fc1b0f1eb5b239f91cc25efffb9582cb53",
+    "git_blob": "6ed2821f26a7e7d995af7a94f5616de216d1d9d3",
+    "text": "hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports(native_task_times_values_v1)\nimport native_linux_jiffies_64_to_clock_t_hz_v1(u64,u64,mutbuf) -> (u64) effects(write,trap)\nfn native_task_times_values_v1(request:readbuf,owner:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)\nblock start(request:readbuf,owner:readbuf,output:mutbuf)\n  request_bytes:usize = buffer.len(request)\n  request_required:usize = const() {\"value\":64}\n  request_shape:bool = compare.eq(request_bytes,request_required)\n  output_bytes:usize = buffer.len(output)\n  output_required:usize = const() {\"value\":40}\n  output_shape:bool = compare.eq(output_bytes,output_required)\n  complete_shape:bool = bool.and(request_shape,output_shape)\n  branch complete_shape format(request,owner,output) invalid()\nblock format(format_request:readbuf,format_owner:readbuf,format_output:mutbuf)\n  version_offset:u64 = const() {\"value\":0}\n  version:u64 = call(format_request,version_offset) {\"function\":\"ttv1_ao_read64\"}\n  version_one:u64 = const() {\"value\":1}\n  version_valid:bool = compare.eq(version,version_one)\n  branch version_valid selector(format_request,format_owner,format_output) invalid()\nblock selector(selector_request:readbuf,selector_owner:readbuf,selector_output:mutbuf)\n  number_offset:u64 = const() {\"value\":32}\n  number:u64 = call(selector_request,number_offset) {\"function\":\"ttv1_ao_read64\"}\n  times_number:u64 = const() {\"value\":100}\n  number_valid:bool = compare.eq(number,times_number)\n  branch number_valid profile(selector_request,selector_owner,selector_output) unknown()\nblock profile(profile_request:readbuf,profile_owner:readbuf,profile_output:mutbuf)\n  present_offset:u64 = const() {\"value\":56}\n  present:u64 = call(profile_request,present_offset) {\"function\":\"ttv1_ao_read64\"}\n  present_limit:u64 = const() {\"value\":1}\n  present_valid:bool = compare.le(present,present_limit)\n  hz_offset:u64 = const() {\"value\":48}\n  raw_hz:u64 = call(profile_request,hz_offset) {\"function\":\"ttv1_ao_read64\"}\n  hz_low:u32 = int.cast(raw_hz) {\"mode\":\"wrap\"}\n  hz:u64 = int.cast(hz_low) {\"mode\":\"wrap\"}\n  hz_min:u64 = const() {\"value\":12}\n  hz_limit:u64 = const() {\"value\":12288}\n  hz_at_least_min:bool = compare.ge(hz,hz_min)\n  hz_below_limit:bool = compare.lt(hz,hz_limit)\n  hz_valid:bool = bool.and(hz_at_least_min,hz_below_limit)\n  profile_valid:bool = bool.and(present_valid,hz_valid)\n  branch profile_valid select_output(profile_request,profile_owner,profile_output,present,raw_hz) invalid()\nblock select_output(select_request:readbuf,select_owner:readbuf,select_result:mutbuf,select_present:u64,select_hz:u64)\n  no_tms:u64 = const() {\"value\":0}\n  skip_accounting:bool = compare.eq(select_present,no_tms)\n  branch skip_accounting clock_only(select_request,select_result,select_hz) owner_shape(select_request,select_owner,select_result,select_hz)\nblock clock_only(clock_request:readbuf,clock_output:mutbuf,clock_hz:u64)\n  clock_value_offset:u64 = const() {\"value\":40}\n  clock_value:u64 = call(clock_request,clock_value_offset) {\"function\":\"ttv1_ao_read64\"}\n  clock_result_offset:usize = const() {\"value\":32}\n  clock_result_bytes:usize = const() {\"value\":8}\n  clock_result:mutbuf = borrow.mut_range(clock_output,clock_result_offset,clock_result_bytes)\n  clock_status:u64 = call(clock_value,clock_hz,clock_result) {\"function\":\"native_linux_jiffies_64_to_clock_t_hz_v1\"}\n  _ = loan.end(clock_result)\n  ret(clock_status)\nblock owner_shape(shape_request:readbuf,shape_owner:readbuf,shape_output:mutbuf,shape_hz:u64)\n  owner_bytes:usize = buffer.len(shape_owner)\n  owner_required:usize = const() {\"value\":328}\n  owner_shape_ok:bool = compare.eq(owner_bytes,owner_required)\n  branch owner_shape_ok admit(shape_request,shape_owner,shape_output,shape_hz) invalid()\nblock admit(admit_request:readbuf,admit_owner:readbuf,admit_output:mutbuf,admit_hz:u64)\n  prefix_start:usize = const() {\"value\":0}\n  prefix_bytes:usize = const() {\"value\":32}\n  request_prefix:readbuf = borrow.read_range(admit_request,prefix_start,prefix_bytes)\n  admitted_status:u64 = call(request_prefix,admit_owner) {\"function\":\"ttv1_ao_admit\"}\n  _ = loan.end(request_prefix)\n  success_word:u64 = const() {\"value\":0}\n  admitted:bool = compare.eq(admitted_status,success_word)\n  branch admitted project(admit_request,admit_owner,admit_output,admit_hz) failure(admitted_status)\nblock project(project_request:readbuf,project_owner:readbuf,project_output:mutbuf,project_hz:u64)\n  own_user_offset:u64 = const() {\"value\":80}\n  own_user_ns:u64 = call(project_owner,own_user_offset) {\"function\":\"ttv1_ao_read64\"}\n  own_system_offset:u64 = const() {\"value\":88}\n  own_system_ns:u64 = call(project_owner,own_system_offset) {\"function\":\"ttv1_ao_read64\"}\n  child_user_offset:u64 = const() {\"value\":168}\n  child_user_ns:u64 = call(project_owner,child_user_offset) {\"function\":\"ttv1_ao_read64\"}\n  child_system_offset:u64 = const() {\"value\":176}\n  child_system_ns:u64 = call(project_owner,child_system_offset) {\"function\":\"ttv1_ao_read64\"}\n  nsec_per_user_tick:u64 = const() {\"value\":10000000}\n  own_user_ticks:u64 = call(own_user_ns,nsec_per_user_tick) {\"function\":\"ttv1_div_u64_u32\"}\n  own_system_ticks:u64 = call(own_system_ns,nsec_per_user_tick) {\"function\":\"ttv1_div_u64_u32\"}\n  child_user_ticks:u64 = call(child_user_ns,nsec_per_user_tick) {\"function\":\"ttv1_div_u64_u32\"}\n  child_system_ticks:u64 = call(child_system_ns,nsec_per_user_tick) {\"function\":\"ttv1_div_u64_u32\"}\n  supplied_jiffies_offset:u64 = const() {\"value\":40}\n  supplied_jiffies:u64 = call(project_request,supplied_jiffies_offset) {\"function\":\"ttv1_ao_read64\"}\n  projected_clock_offset:usize = const() {\"value\":32}\n  projected_clock_bytes:usize = const() {\"value\":8}\n  projected_clock:mutbuf = borrow.mut_range(project_output,projected_clock_offset,projected_clock_bytes)\n  projected_clock_status:u64 = call(supplied_jiffies,project_hz,projected_clock) {\"function\":\"native_linux_jiffies_64_to_clock_t_hz_v1\"}\n  _ = loan.end(projected_clock)\n  projected_success_word:u64 = const() {\"value\":0}\n  projected_clock_ok:bool = compare.eq(projected_clock_status,projected_success_word)\n  branch projected_clock_ok publish(project_output,own_user_ticks,own_system_ticks,child_user_ticks,child_system_ticks) failure(projected_clock_status)\nblock publish(publish_output:mutbuf,publish_own_user:u64,publish_own_system:u64,publish_child_user:u64,publish_child_system:u64)\n  own_user_result_offset:u64 = const() {\"value\":0}\n  stored_own_user:u32 = call(publish_output,own_user_result_offset,publish_own_user) {\"function\":\"ttv1_ao_write64\"}\n  own_system_result_offset:u64 = const() {\"value\":8}\n  stored_own_system:u32 = call(publish_output,own_system_result_offset,publish_own_system) {\"function\":\"ttv1_ao_write64\"}\n  child_user_result_offset:u64 = const() {\"value\":16}\n  stored_child_user:u32 = call(publish_output,child_user_result_offset,publish_child_user) {\"function\":\"ttv1_ao_write64\"}\n  child_system_result_offset:u64 = const() {\"value\":24}\n  stored_child_system:u32 = call(publish_output,child_system_result_offset,publish_child_system) {\"function\":\"ttv1_ao_write64\"}\n  completed:u64 = const() {\"value\":0}\n  ret(completed)\nblock failure(failure_status:u64)\n  ret(failure_status)\nblock invalid()\n  invalid_status:u64 = const() {\"value\":18446744073709551594}\n  ret(invalid_status)\nblock unknown()\n  unknown_status:u64 = const() {\"value\":18446744073709551578}\n  ret(unknown_status)\nend\n"
+  },
+  "complete_helper_derivations": [
+    {
+      "original_name": "ao_header_valid",
+      "candidate_name": "ttv1_ao_header_valid",
+      "original_content": "fn ao_header_valid(state:readbuf) -> (bool) effects(read,trap) entry(start)\nblock start(state:readbuf)\n  v1:u64 = const() {\"value\":0}\n  v2:u64 = call(state,v1) {\"function\":\"ao_read64\"}\n  v3:u64 = const() {\"value\":8}\n  v4:u64 = call(state,v3) {\"function\":\"ao_read64\"}\n  v5:u64 = const() {\"value\":16}\n  v6:u64 = call(state,v5) {\"function\":\"ao_read64\"}\n  v7:u64 = const() {\"value\":24}\n  v8:u64 = call(state,v7) {\"function\":\"ao_read64\"}\n  v9:u64 = const() {\"value\":32}\n  v10:u64 = call(state,v9) {\"function\":\"ao_read64\"}\n  v11:u64 = const() {\"value\":40}\n  v12:u64 = call(state,v11) {\"function\":\"ao_read64\"}\n  v13:u64 = const() {\"value\":48}\n  v14:u64 = call(state,v13) {\"function\":\"ao_read64\"}\n  v15:u64 = const() {\"value\":56}\n  v16:u64 = call(state,v15) {\"function\":\"ao_read64\"}\n  v17:u64 = const() {\"value\":3544420057016781128}\n  v18:bool = compare.eq(v2,v17)\n  v19:u64 = const() {\"value\":1}\n  v20:bool = compare.eq(v4,v19)\n  v21:u64 = const() {\"value\":1}\n  v22:bool = compare.ge(v6,v21)\n  v23:u64 = const() {\"value\":2147483647}\n  v24:bool = compare.le(v6,v23)\n  v25:u64 = const() {\"value\":1}\n  v26:bool = compare.ge(v8,v25)\n  v27:u64 = const() {\"value\":1}\n  v28:bool = compare.ge(v10,v27)\n  v29:u64 = const() {\"value\":10}\n  v30:bool = compare.le(v29,v12)\n  v31:u64 = const() {\"value\":64}\n  v32:bool = compare.lt(v12,v31)\n  v33:bool = const() {\"value\":true}\n  v34:bool = bool.and(v33,v30)\n  v35:bool = bool.and(v34,v32)\n  v36:u64 = const() {\"value\":0}\n  v37:bool = compare.eq(v14,v36)\n  v38:u64 = const() {\"value\":0}\n  v39:bool = compare.eq(v16,v38)\n  v40:bool = const() {\"value\":true}\n  v41:bool = bool.and(v40,v18)\n  v42:bool = bool.and(v41,v20)\n  v43:bool = bool.and(v42,v22)\n  v44:bool = bool.and(v43,v24)\n  v45:bool = bool.and(v44,v26)\n  v46:bool = bool.and(v45,v28)\n  v47:bool = bool.and(v46,v35)\n  v48:bool = bool.and(v47,v37)\n  v49:bool = bool.and(v48,v39)\n  ret(v49)\nend\n",
+      "candidate_content": "fn ttv1_ao_header_valid(state:readbuf) -> (bool) effects(read,trap) entry(start)\nblock start(state:readbuf)\n  v1:u64 = const() {\"value\":0}\n  v2:u64 = call(state,v1) {\"function\":\"ttv1_ao_read64\"}\n  v3:u64 = const() {\"value\":8}\n  v4:u64 = call(state,v3) {\"function\":\"ttv1_ao_read64\"}\n  v5:u64 = const() {\"value\":16}\n  v6:u64 = call(state,v5) {\"function\":\"ttv1_ao_read64\"}\n  v7:u64 = const() {\"value\":24}\n  v8:u64 = call(state,v7) {\"function\":\"ttv1_ao_read64\"}\n  v9:u64 = const() {\"value\":32}\n  v10:u64 = call(state,v9) {\"function\":\"ttv1_ao_read64\"}\n  v11:u64 = const() {\"value\":40}\n  v12:u64 = call(state,v11) {\"function\":\"ttv1_ao_read64\"}\n  v13:u64 = const() {\"value\":48}\n  v14:u64 = call(state,v13) {\"function\":\"ttv1_ao_read64\"}\n  v15:u64 = const() {\"value\":56}\n  v16:u64 = call(state,v15) {\"function\":\"ttv1_ao_read64\"}\n  v17:u64 = const() {\"value\":3544420057016781128}\n  v18:bool = compare.eq(v2,v17)\n  v19:u64 = const() {\"value\":1}\n  v20:bool = compare.eq(v4,v19)\n  v21:u64 = const() {\"value\":1}\n  v22:bool = compare.ge(v6,v21)\n  v23:u64 = const() {\"value\":2147483647}\n  v24:bool = compare.le(v6,v23)\n  v25:u64 = const() {\"value\":1}\n  v26:bool = compare.ge(v8,v25)\n  v27:u64 = const() {\"value\":1}\n  v28:bool = compare.ge(v10,v27)\n  v29:u64 = const() {\"value\":10}\n  v30:bool = compare.le(v29,v12)\n  v31:u64 = const() {\"value\":64}\n  v32:bool = compare.lt(v12,v31)\n  v33:bool = const() {\"value\":true}\n  v34:bool = bool.and(v33,v30)\n  v35:bool = bool.and(v34,v32)\n  v36:u64 = const() {\"value\":0}\n  v37:bool = compare.eq(v14,v36)\n  v38:u64 = const() {\"value\":0}\n  v39:bool = compare.eq(v16,v38)\n  v40:bool = const() {\"value\":true}\n  v41:bool = bool.and(v40,v18)\n  v42:bool = bool.and(v41,v20)\n  v43:bool = bool.and(v42,v22)\n  v44:bool = bool.and(v43,v24)\n  v45:bool = bool.and(v44,v26)\n  v46:bool = bool.and(v45,v28)\n  v47:bool = bool.and(v46,v35)\n  v48:bool = bool.and(v47,v37)\n  v49:bool = bool.and(v48,v39)\n  ret(v49)\nend\n",
+      "original_identity": {
+        "bytes": 1877,
+        "sha256": "a22fc76652f9020198d8e245631623c2a90f248271bf97908ea8bf9294136e20",
+        "git_blob": "fb2d3de7610bb54902c0502575eba414c96daeee"
+      },
+      "candidate_identity": {
+        "bytes": 1922,
+        "sha256": "d1d9a0b7ab72238c52ad034456017975dec477788ac2173ad78f4f383921908c",
+        "git_blob": "5e62b74ef1ab06eeff6465f2b6da5bba7e679620"
+      }
+    },
+    {
+      "original_name": "ao_raw_valid",
+      "candidate_name": "ttv1_ao_raw_valid",
+      "original_content": "fn ao_raw_valid(raw:readbuf,page:u64) -> (bool) effects(read,trap) entry(start)\nblock start(raw:readbuf,page:u64)\n  v1:u64 = const() {\"value\":0}\n  v2:u64 = call(raw,v1) {\"function\":\"ao_read64\"}\n  v3:u64 = const() {\"value\":1}\n  v4:bool = compare.eq(v2,v3)\n  v5:u64 = const() {\"value\":8}\n  v6:u64 = call(raw,v5) {\"function\":\"ao_read64\"}\n  v7:bool = compare.eq(v6,page)\n  v8:bool = const() {\"value\":true}\n  v9:bool = bool.and(v8,v4)\n  v10:bool = bool.and(v9,v7)\n  ret(v10)\nend\n",
+      "candidate_content": "fn ttv1_ao_raw_valid(raw:readbuf,page:u64) -> (bool) effects(read,trap) entry(start)\nblock start(raw:readbuf,page:u64)\n  v1:u64 = const() {\"value\":0}\n  v2:u64 = call(raw,v1) {\"function\":\"ttv1_ao_read64\"}\n  v3:u64 = const() {\"value\":1}\n  v4:bool = compare.eq(v2,v3)\n  v5:u64 = const() {\"value\":8}\n  v6:u64 = call(raw,v5) {\"function\":\"ttv1_ao_read64\"}\n  v7:bool = compare.eq(v6,page)\n  v8:bool = const() {\"value\":true}\n  v9:bool = bool.and(v8,v4)\n  v10:bool = bool.and(v9,v7)\n  ret(v10)\nend\n",
+      "original_identity": {
+        "bytes": 474,
+        "sha256": "d615a12778b6c63f9def023f0b41bb8a304db4fbe92ea3a941a2b2614215b866",
+        "git_blob": "94616a21df1ec6d6ddb60232a761d19b562ad2f0"
+      },
+      "candidate_identity": {
+        "bytes": 489,
+        "sha256": "7ade508c851217813d621f5a2dfe481f96677bba5c49dcee8530f17fbbafee81",
+        "git_blob": "573b463cfcaeb585bf90acb8f0b9294168d4f3cb"
+      }
+    },
+    {
+      "original_name": "ao_state_valid",
+      "candidate_name": "ttv1_ao_state_valid",
+      "original_content": "fn ao_state_valid(state:readbuf) -> (bool) effects(read,trap) entry(start)\nblock start(state:readbuf)\n  v1:bool = call(state) {\"function\":\"ao_header_valid\"}\n  branch v1 raws(state) bad()\nblock raws(raw_state:readbuf)\n  v2:u64 = const() {\"value\":40}\n  v3:u64 = call(raw_state,v2) {\"function\":\"ao_read64\"}\n  v4:usize = const() {\"value\":64}\n  v5:usize = const() {\"value\":88}\n  v6:readbuf = borrow.read_range(raw_state,v4,v5)\n  v7:bool = call(v6,v3) {\"function\":\"ao_raw_valid\"}\n  _ = loan.end(v6)\n  v8:usize = const() {\"value\":152}\n  v9:usize = const() {\"value\":88}\n  v10:readbuf = borrow.read_range(raw_state,v8,v9)\n  v11:bool = call(v10,v3) {\"function\":\"ao_raw_valid\"}\n  _ = loan.end(v10)\n  v12:usize = const() {\"value\":240}\n  v13:usize = const() {\"value\":88}\n  v14:readbuf = borrow.read_range(raw_state,v12,v13)\n  v15:bool = call(v14,v3) {\"function\":\"ao_raw_valid\"}\n  _ = loan.end(v14)\n  v16:usize = const() {\"value\":64}\n  v17:usize = const() {\"value\":88}\n  v18:readbuf = borrow.read_range(raw_state,v16,v17)\n  v19:usize = const() {\"value\":240}\n  v20:usize = const() {\"value\":88}\n  v21:readbuf = borrow.read_range(raw_state,v19,v20)\n  v22:bool = call(v18,v21) {\"function\":\"ao_equal\"}\n  _ = loan.end(v21)\n  _ = loan.end(v18)\n  v23:bool = const() {\"value\":true}\n  v24:bool = bool.and(v23,v7)\n  v25:bool = bool.and(v24,v11)\n  v26:bool = bool.and(v25,v15)\n  v27:bool = bool.and(v26,v22)\n  ret(v27)\nblock bad()\n  v28:bool = const() {\"value\":false}\n  ret(v28)\nend\n",
+      "candidate_content": "fn ttv1_ao_state_valid(state:readbuf) -> (bool) effects(read,trap) entry(start)\nblock start(state:readbuf)\n  v1:bool = call(state) {\"function\":\"ttv1_ao_header_valid\"}\n  branch v1 raws(state) bad()\nblock raws(raw_state:readbuf)\n  v2:u64 = const() {\"value\":40}\n  v3:u64 = call(raw_state,v2) {\"function\":\"ttv1_ao_read64\"}\n  v4:usize = const() {\"value\":64}\n  v5:usize = const() {\"value\":88}\n  v6:readbuf = borrow.read_range(raw_state,v4,v5)\n  v7:bool = call(v6,v3) {\"function\":\"ttv1_ao_raw_valid\"}\n  _ = loan.end(v6)\n  v8:usize = const() {\"value\":152}\n  v9:usize = const() {\"value\":88}\n  v10:readbuf = borrow.read_range(raw_state,v8,v9)\n  v11:bool = call(v10,v3) {\"function\":\"ttv1_ao_raw_valid\"}\n  _ = loan.end(v10)\n  v12:usize = const() {\"value\":240}\n  v13:usize = const() {\"value\":88}\n  v14:readbuf = borrow.read_range(raw_state,v12,v13)\n  v15:bool = call(v14,v3) {\"function\":\"ttv1_ao_raw_valid\"}\n  _ = loan.end(v14)\n  v16:usize = const() {\"value\":64}\n  v17:usize = const() {\"value\":88}\n  v18:readbuf = borrow.read_range(raw_state,v16,v17)\n  v19:usize = const() {\"value\":240}\n  v20:usize = const() {\"value\":88}\n  v21:readbuf = borrow.read_range(raw_state,v19,v20)\n  v22:bool = call(v18,v21) {\"function\":\"ttv1_ao_equal\"}\n  _ = loan.end(v21)\n  _ = loan.end(v18)\n  v23:bool = const() {\"value\":true}\n  v24:bool = bool.and(v23,v7)\n  v25:bool = bool.and(v24,v11)\n  v26:bool = bool.and(v25,v15)\n  v27:bool = bool.and(v26,v22)\n  ret(v27)\nblock bad()\n  v28:bool = const() {\"value\":false}\n  ret(v28)\nend\n",
+      "original_identity": {
+        "bytes": 1457,
+        "sha256": "59693248650cdad2713bf4fb0b8628b95d020be11d3e1f72b1f609470a31db2d",
+        "git_blob": "7a5e0cc74772091f49a52bf42405e4cece66d255"
+      },
+      "candidate_identity": {
+        "bytes": 1492,
+        "sha256": "c920cb0e2b9c266c125dc7f98372e13733dd330b436729c70611959c8421d301",
+        "git_blob": "2a6e828099ffebf7f4957b968397056cf63bb6f5"
+      }
+    },
+    {
+      "original_name": "ao_admit",
+      "candidate_name": "ttv1_ao_admit",
+      "original_content": "fn ao_admit(request:readbuf,state:readbuf) -> (u64) effects(read,trap) entry(start)\nblock start(request:readbuf,state:readbuf)\n  v1:u64 = const() {\"value\":0}\n  v2:u64 = call(request,v1) {\"function\":\"ao_read64\"}\n  v3:u64 = const() {\"value\":1}\n  v4:bool = compare.eq(v2,v3)\n  branch v4 owner(request,state) invalid()\nblock owner(owner_request:readbuf,owner_state:readbuf)\n  v5:bool = call(owner_state) {\"function\":\"ao_state_valid\"}\n  branch v5 handle(owner_request,owner_state) internal()\nblock handle(handle_request:readbuf,handle_state:readbuf)\n  v6:u64 = const() {\"value\":8}\n  v7:u64 = call(handle_request,v6) {\"function\":\"ao_read64\"}\n  v8:u64 = const() {\"value\":16}\n  v9:u64 = call(handle_state,v8) {\"function\":\"ao_read64\"}\n  v10:bool = compare.eq(v7,v9)\n  v11:u64 = const() {\"value\":16}\n  v12:u64 = call(handle_request,v11) {\"function\":\"ao_read64\"}\n  v13:u64 = const() {\"value\":24}\n  v14:u64 = call(handle_state,v13) {\"function\":\"ao_read64\"}\n  v15:bool = compare.eq(v12,v14)\n  v16:u64 = const() {\"value\":24}\n  v17:u64 = call(handle_request,v16) {\"function\":\"ao_read64\"}\n  v18:u64 = const() {\"value\":32}\n  v19:u64 = call(handle_state,v18) {\"function\":\"ao_read64\"}\n  v20:bool = compare.eq(v17,v19)\n  v21:bool = const() {\"value\":true}\n  v22:bool = bool.and(v21,v10)\n  v23:bool = bool.and(v22,v15)\n  v24:bool = bool.and(v23,v20)\n  branch v24 good() stale()\nblock good()\n  v25:u64 = const() {\"value\":0}\n  ret(v25)\nblock invalid()\n  v26:u64 = const() {\"value\":18446744073709551594}\n  ret(v26)\nblock internal()\n  v27:u64 = const() {\"value\":18446744073709551611}\n  ret(v27)\nblock stale()\n  v28:u64 = const() {\"value\":18446744073709551605}\n  ret(v28)\nend\n",
+      "candidate_content": "fn ttv1_ao_admit(request:readbuf,state:readbuf) -> (u64) effects(read,trap) entry(start)\nblock start(request:readbuf,state:readbuf)\n  v1:u64 = const() {\"value\":0}\n  v2:u64 = call(request,v1) {\"function\":\"ttv1_ao_read64\"}\n  v3:u64 = const() {\"value\":1}\n  v4:bool = compare.eq(v2,v3)\n  branch v4 owner(request,state) invalid()\nblock owner(owner_request:readbuf,owner_state:readbuf)\n  v5:bool = call(owner_state) {\"function\":\"ttv1_ao_state_valid\"}\n  branch v5 handle(owner_request,owner_state) internal()\nblock handle(handle_request:readbuf,handle_state:readbuf)\n  v6:u64 = const() {\"value\":8}\n  v7:u64 = call(handle_request,v6) {\"function\":\"ttv1_ao_read64\"}\n  v8:u64 = const() {\"value\":16}\n  v9:u64 = call(handle_state,v8) {\"function\":\"ttv1_ao_read64\"}\n  v10:bool = compare.eq(v7,v9)\n  v11:u64 = const() {\"value\":16}\n  v12:u64 = call(handle_request,v11) {\"function\":\"ttv1_ao_read64\"}\n  v13:u64 = const() {\"value\":24}\n  v14:u64 = call(handle_state,v13) {\"function\":\"ttv1_ao_read64\"}\n  v15:bool = compare.eq(v12,v14)\n  v16:u64 = const() {\"value\":24}\n  v17:u64 = call(handle_request,v16) {\"function\":\"ttv1_ao_read64\"}\n  v18:u64 = const() {\"value\":32}\n  v19:u64 = call(handle_state,v18) {\"function\":\"ttv1_ao_read64\"}\n  v20:bool = compare.eq(v17,v19)\n  v21:bool = const() {\"value\":true}\n  v22:bool = bool.and(v21,v10)\n  v23:bool = bool.and(v22,v15)\n  v24:bool = bool.and(v23,v20)\n  branch v24 good() stale()\nblock good()\n  v25:u64 = const() {\"value\":0}\n  ret(v25)\nblock invalid()\n  v26:u64 = const() {\"value\":18446744073709551594}\n  ret(v26)\nblock internal()\n  v27:u64 = const() {\"value\":18446744073709551611}\n  ret(v27)\nblock stale()\n  v28:u64 = const() {\"value\":18446744073709551605}\n  ret(v28)\nend\n",
+      "original_identity": {
+        "bytes": 1649,
+        "sha256": "027b93ed64464d4c76b5b005292f0879747ffcaeb2c7593b86b053e0a81a37f4",
+        "git_blob": "24fb1cd3d5342b6005739ae6deeac344481c6d0d"
+      },
+      "candidate_identity": {
+        "bytes": 1694,
+        "sha256": "94f9d59295266e149ce77dc90ea062518465349d8ccdb8e49b5d8482f9dc7827",
+        "git_blob": "6f897ddfbaa32d4aca215626734eed07cf8b6847"
+      }
+    },
+    {
+      "original_name": "ao_equal",
+      "candidate_name": "ttv1_ao_equal",
+      "original_content": "fn ao_equal(left:readbuf,right:readbuf) -> (bool) effects(read,trap) entry(start)\nblock start(left:readbuf,right:readbuf)\n  zero:usize = const() {\"value\":0}\n  jump loop(left,right,zero)\nblock loop(a:readbuf,b:readbuf,i:usize)\n  n:usize = buffer.len(a)\n  more:bool = compare.lt(i,n)\n  branch more byte(a,b,i) good()\nblock byte(a1:readbuf,b1:readbuf,i1:usize)\n  x:u8 = buffer.load(a1,i1)\n  y:u8 = buffer.load(b1,i1)\n  same:bool = compare.eq(x,y)\n  branch same next(a1,b1,i1) bad()\nblock next(a2:readbuf,b2:readbuf,i2:usize)\n  one:usize = const() {\"value\":1}\n  following:usize = int.add.wrap(i2,one)\n  jump loop(a2,b2,following)\nblock good()\n  yes:bool = const() {\"value\":true}\n  ret(yes)\nblock bad()\n  no:bool = const() {\"value\":false}\n  ret(no)\nend\n",
+      "candidate_content": "fn ttv1_ao_equal(left:readbuf,right:readbuf) -> (bool) effects(read,trap) entry(start)\nblock start(left:readbuf,right:readbuf)\n  zero:usize = const() {\"value\":0}\n  jump loop(left,right,zero)\nblock loop(a:readbuf,b:readbuf,i:usize)\n  n:usize = buffer.len(a)\n  more:bool = compare.lt(i,n)\n  branch more byte(a,b,i) good()\nblock byte(a1:readbuf,b1:readbuf,i1:usize)\n  x:u8 = buffer.load(a1,i1)\n  y:u8 = buffer.load(b1,i1)\n  same:bool = compare.eq(x,y)\n  branch same next(a1,b1,i1) bad()\nblock next(a2:readbuf,b2:readbuf,i2:usize)\n  one:usize = const() {\"value\":1}\n  following:usize = int.add.wrap(i2,one)\n  jump loop(a2,b2,following)\nblock good()\n  yes:bool = const() {\"value\":true}\n  ret(yes)\nblock bad()\n  no:bool = const() {\"value\":false}\n  ret(no)\nend\n",
+      "original_identity": {
+        "bytes": 748,
+        "sha256": "4254d5e64166f1246b8841c15061f903d0a994a1393e6bbed6437ca8b6fb522a",
+        "git_blob": "32506f9ca31e81c00ff52519ff60c6abd7f7685b"
+      },
+      "candidate_identity": {
+        "bytes": 753,
+        "sha256": "bf2abb9b9a681227e811a029d03b2d2bd9a1ef953cea6be280c5d7ed6f17afac",
+        "git_blob": "8bfaaffd9711c9975df53a0be52a0a194e6df380"
+      }
+    },
+    {
+      "original_name": "ao_read64",
+      "candidate_name": "ttv1_ao_read64",
+      "original_content": "fn ao_read64(start_bytes:readbuf,start_at:u64) -> (u64) effects(read,trap) entry(start)\nblock start(start_bytes:readbuf,start_at:u64)\n  start_zero:u64 = const() {\"value\":0}\n  jump loop(start_bytes,start_at,start_zero,start_zero)\nblock loop(loop_bytes:readbuf,loop_at:u64,loop_i:u64,loop_value:u64)\n  loop_eight:u64 = const() {\"value\":8}\n  loop_more:bool = compare.lt(loop_i,loop_eight)\n  branch loop_more byte(loop_bytes,loop_at,loop_i,loop_value) done(loop_value)\nblock byte(byte_bytes:readbuf,byte_at:u64,byte_i:u64,byte_value:u64)\n  byte_offset:u64 = int.add.wrap(byte_at,byte_i)\n  byte_index:usize = int.cast(byte_offset) {\"mode\":\"wrap\"}\n  byte_loaded:u8 = buffer.load(byte_bytes,byte_index)\n  byte_wide:u64 = int.cast(byte_loaded) {\"mode\":\"wrap\"}\n  byte_eight:u64 = const() {\"value\":8}\n  byte_shift:u64 = int.mul.wrap(byte_i,byte_eight)\n  byte_part:u64 = int.shl.checked(byte_wide,byte_shift)\n  byte_combined:u64 = bit.or(byte_value,byte_part)\n  byte_one:u64 = const() {\"value\":1}\n  byte_next:u64 = int.add.wrap(byte_i,byte_one)\n  jump loop(byte_bytes,byte_at,byte_next,byte_combined)\nblock done(done_value:u64)\n  ret(done_value)\nend\n",
+      "candidate_content": "fn ttv1_ao_read64(start_bytes:readbuf,start_at:u64) -> (u64) effects(read,trap) entry(start)\nblock start(start_bytes:readbuf,start_at:u64)\n  start_zero:u64 = const() {\"value\":0}\n  jump loop(start_bytes,start_at,start_zero,start_zero)\nblock loop(loop_bytes:readbuf,loop_at:u64,loop_i:u64,loop_value:u64)\n  loop_eight:u64 = const() {\"value\":8}\n  loop_more:bool = compare.lt(loop_i,loop_eight)\n  branch loop_more byte(loop_bytes,loop_at,loop_i,loop_value) done(loop_value)\nblock byte(byte_bytes:readbuf,byte_at:u64,byte_i:u64,byte_value:u64)\n  byte_offset:u64 = int.add.wrap(byte_at,byte_i)\n  byte_index:usize = int.cast(byte_offset) {\"mode\":\"wrap\"}\n  byte_loaded:u8 = buffer.load(byte_bytes,byte_index)\n  byte_wide:u64 = int.cast(byte_loaded) {\"mode\":\"wrap\"}\n  byte_eight:u64 = const() {\"value\":8}\n  byte_shift:u64 = int.mul.wrap(byte_i,byte_eight)\n  byte_part:u64 = int.shl.checked(byte_wide,byte_shift)\n  byte_combined:u64 = bit.or(byte_value,byte_part)\n  byte_one:u64 = const() {\"value\":1}\n  byte_next:u64 = int.add.wrap(byte_i,byte_one)\n  jump loop(byte_bytes,byte_at,byte_next,byte_combined)\nblock done(done_value:u64)\n  ret(done_value)\nend\n",
+      "original_identity": {
+        "bytes": 1139,
+        "sha256": "06b2824186c97db80a7592e3603c7828cc59ac655ed9626a492b77350514c390",
+        "git_blob": "d5dcc785e0e10e1908b15f46616979105970823e"
+      },
+      "candidate_identity": {
+        "bytes": 1144,
+        "sha256": "9a2a9fb9214e7b0b6ab70738fdb473940280c7bea346f7166aeb9822074bbb8e",
+        "git_blob": "1bb6f88cd2a97b82a5911ca125e0177e544ac5f2"
+      }
+    },
+    {
+      "original_name": "ao_write64",
+      "candidate_name": "ttv1_ao_write64",
+      "original_content": "fn ao_write64(start_bytes:mutbuf,start_at:u64,start_value:u64) -> (u32) effects(write,trap) entry(start)\nblock start(start_bytes:mutbuf,start_at:u64,start_value:u64)\n  start_zero:u64 = const() {\"value\":0}\n  jump loop(start_bytes,start_at,start_value,start_zero)\nblock loop(loop_bytes:mutbuf,loop_at:u64,loop_value:u64,loop_i:u64)\n  loop_eight:u64 = const() {\"value\":8}\n  loop_more:bool = compare.lt(loop_i,loop_eight)\n  branch loop_more byte(loop_bytes,loop_at,loop_value,loop_i) done()\nblock byte(byte_bytes:mutbuf,byte_at:u64,byte_value:u64,byte_i:u64)\n  byte_offset:u64 = int.add.wrap(byte_at,byte_i)\n  byte_index:usize = int.cast(byte_offset) {\"mode\":\"wrap\"}\n  byte_eight:u64 = const() {\"value\":8}\n  byte_shift:u64 = int.mul.wrap(byte_i,byte_eight)\n  byte_shifted:u64 = int.shr.checked(byte_value,byte_shift)\n  byte_narrow:u8 = int.cast(byte_shifted) {\"mode\":\"wrap\"}\n  _ = buffer.store(byte_bytes,byte_index,byte_narrow)\n  byte_one:u64 = const() {\"value\":1}\n  byte_next:u64 = int.add.wrap(byte_i,byte_one)\n  jump loop(byte_bytes,byte_at,byte_value,byte_next)\nblock done()\n  done_zero:u32 = const() {\"value\":0}\n  ret(done_zero)\nend\n",
+      "candidate_content": "fn ttv1_ao_write64(start_bytes:mutbuf,start_at:u64,start_value:u64) -> (u32) effects(write,trap) entry(start)\nblock start(start_bytes:mutbuf,start_at:u64,start_value:u64)\n  start_zero:u64 = const() {\"value\":0}\n  jump loop(start_bytes,start_at,start_value,start_zero)\nblock loop(loop_bytes:mutbuf,loop_at:u64,loop_value:u64,loop_i:u64)\n  loop_eight:u64 = const() {\"value\":8}\n  loop_more:bool = compare.lt(loop_i,loop_eight)\n  branch loop_more byte(loop_bytes,loop_at,loop_value,loop_i) done()\nblock byte(byte_bytes:mutbuf,byte_at:u64,byte_value:u64,byte_i:u64)\n  byte_offset:u64 = int.add.wrap(byte_at,byte_i)\n  byte_index:usize = int.cast(byte_offset) {\"mode\":\"wrap\"}\n  byte_eight:u64 = const() {\"value\":8}\n  byte_shift:u64 = int.mul.wrap(byte_i,byte_eight)\n  byte_shifted:u64 = int.shr.checked(byte_value,byte_shift)\n  byte_narrow:u8 = int.cast(byte_shifted) {\"mode\":\"wrap\"}\n  _ = buffer.store(byte_bytes,byte_index,byte_narrow)\n  byte_one:u64 = const() {\"value\":1}\n  byte_next:u64 = int.add.wrap(byte_i,byte_one)\n  jump loop(byte_bytes,byte_at,byte_value,byte_next)\nblock done()\n  done_zero:u32 = const() {\"value\":0}\n  ret(done_zero)\nend\n",
+      "original_identity": {
+        "bytes": 1135,
+        "sha256": "1b5a1463df6ae78557d2314ca4ef266f9004d897ad015091e905f0c8cd293884",
+        "git_blob": "4cfa1cefb15fe54b8638d4258f66aec23a794483"
+      },
+      "candidate_identity": {
+        "bytes": 1140,
+        "sha256": "727d2018639ffe4f11876f13f4cccd94c5c173d177c9b783fb270077478c1542",
+        "git_blob": "cd2194d298576c16845a2d4f8bae1865d30c273c"
+      }
+    },
+    {
+      "original_name": "jiffies_clock_div_u64_u32",
+      "candidate_name": "ttv1_div_u64_u32",
+      "original_content": "fn jiffies_clock_div_u64_u32(value:u64,divisor:u64) -> (u64) effects(trap) entry(start)\nblock start(value:u64,divisor:u64)\n  bit_count:u64 = const() {\"value\":64}\n  initial_quotient:u64 = const() {\"value\":0}\n  initial_remainder:u64 = const() {\"value\":0}\n  jump loop(value,divisor,bit_count,initial_quotient,initial_remainder)\nblock loop(loop_value:u64,loop_divisor:u64,loop_index:u64,loop_quotient:u64,loop_remainder:u64)\n  zero:u64 = const() {\"value\":0}\n  more:bool = compare.gt(loop_index,zero)\n  branch more next_bit(loop_value,loop_divisor,loop_index,loop_quotient,loop_remainder) done(loop_quotient)\nblock next_bit(bit_value:u64,bit_divisor:u64,bit_index:u64,bit_quotient:u64,bit_remainder:u64)\n  one:u64 = const() {\"value\":1}\n  two:u64 = const() {\"value\":2}\n  next_index:u64 = int.sub.wrap(bit_index,one)\n  shifted_value:u64 = int.shr.checked(bit_value,next_index)\n  digit:u64 = bit.and(shifted_value,one)\n  doubled_remainder:u64 = int.mul.wrap(bit_remainder,two)\n  remainder_candidate:u64 = int.add.wrap(doubled_remainder,digit)\n  doubled_quotient:u64 = int.mul.wrap(bit_quotient,two)\n  takes_one:bool = compare.ge(remainder_candidate,bit_divisor)\n  branch takes_one subtract(bit_value,bit_divisor,next_index,doubled_quotient,remainder_candidate) keep(bit_value,bit_divisor,next_index,doubled_quotient,remainder_candidate)\nblock subtract(subtract_value:u64,subtract_divisor:u64,subtract_index:u64,subtract_quotient:u64,subtract_remainder:u64)\n  subtract_one:u64 = const() {\"value\":1}\n  advanced_quotient:u64 = int.add.wrap(subtract_quotient,subtract_one)\n  reduced_remainder:u64 = int.sub.wrap(subtract_remainder,subtract_divisor)\n  jump loop(subtract_value,subtract_divisor,subtract_index,advanced_quotient,reduced_remainder)\nblock keep(keep_value:u64,keep_divisor:u64,keep_index:u64,keep_quotient:u64,keep_remainder:u64)\n  jump loop(keep_value,keep_divisor,keep_index,keep_quotient,keep_remainder)\nblock done(done_quotient:u64)\n  ret(done_quotient)\nend\n",
+      "candidate_content": "fn ttv1_div_u64_u32(value:u64,divisor:u64) -> (u64) effects(trap) entry(start)\nblock start(value:u64,divisor:u64)\n  bit_count:u64 = const() {\"value\":64}\n  initial_quotient:u64 = const() {\"value\":0}\n  initial_remainder:u64 = const() {\"value\":0}\n  jump loop(value,divisor,bit_count,initial_quotient,initial_remainder)\nblock loop(loop_value:u64,loop_divisor:u64,loop_index:u64,loop_quotient:u64,loop_remainder:u64)\n  zero:u64 = const() {\"value\":0}\n  more:bool = compare.gt(loop_index,zero)\n  branch more next_bit(loop_value,loop_divisor,loop_index,loop_quotient,loop_remainder) done(loop_quotient)\nblock next_bit(bit_value:u64,bit_divisor:u64,bit_index:u64,bit_quotient:u64,bit_remainder:u64)\n  one:u64 = const() {\"value\":1}\n  two:u64 = const() {\"value\":2}\n  next_index:u64 = int.sub.wrap(bit_index,one)\n  shifted_value:u64 = int.shr.checked(bit_value,next_index)\n  digit:u64 = bit.and(shifted_value,one)\n  doubled_remainder:u64 = int.mul.wrap(bit_remainder,two)\n  remainder_candidate:u64 = int.add.wrap(doubled_remainder,digit)\n  doubled_quotient:u64 = int.mul.wrap(bit_quotient,two)\n  takes_one:bool = compare.ge(remainder_candidate,bit_divisor)\n  branch takes_one subtract(bit_value,bit_divisor,next_index,doubled_quotient,remainder_candidate) keep(bit_value,bit_divisor,next_index,doubled_quotient,remainder_candidate)\nblock subtract(subtract_value:u64,subtract_divisor:u64,subtract_index:u64,subtract_quotient:u64,subtract_remainder:u64)\n  subtract_one:u64 = const() {\"value\":1}\n  advanced_quotient:u64 = int.add.wrap(subtract_quotient,subtract_one)\n  reduced_remainder:u64 = int.sub.wrap(subtract_remainder,subtract_divisor)\n  jump loop(subtract_value,subtract_divisor,subtract_index,advanced_quotient,reduced_remainder)\nblock keep(keep_value:u64,keep_divisor:u64,keep_index:u64,keep_quotient:u64,keep_remainder:u64)\n  jump loop(keep_value,keep_divisor,keep_index,keep_quotient,keep_remainder)\nblock done(done_quotient:u64)\n  ret(done_quotient)\nend\n",
+      "original_identity": {
+        "bytes": 1961,
+        "sha256": "748ea3447e9e419c7a5b68bb821f5e44d008a64613975ffbaa9a37daa6abc90b",
+        "git_blob": "3fbefe531a8b3a736a72af22892d66e3a0aaa902"
+      },
+      "candidate_identity": {
+        "bytes": 1952,
+        "sha256": "6bfa4fce2ff4d5984725e77c272bdbaca8877dd1ba90a5edefa01eafc3faf58e",
+        "git_blob": "b7309924de0f488fc9dfd2fe05a742d57cb2e8f9"
+      }
+    }
+  ],
+  "whole_source_reconstruction_exact": true,
+  "helper_inverse_exact": true,
+  "original_providers_unchanged": true,
+  "revision": {
+    "schema": "heptakernel.task-times-values-v1.explicit-write-result-revision.v1",
+    "status": "SOURCE_ONLY_UNEXECUTED",
+    "reason": "Independent reviewer requested evidence for discarding a nonunit call result. Use the established explicit u32 call-result syntax instead. No parser/compiler was run and no compile failure was observed.",
+    "HIA_before": {
+      "bytes": 17894,
+      "sha256": "5d322ce0b916fc8cf6925909eacc1d915172992a95f16d4c61fee0cb5110f4be",
+      "git_blob": "c9abce29ebcc6be257ff6d77fc83169965fbf757"
+    },
+    "HIA_after": {
+      "bytes": 17974,
+      "sha256": "99b5973bc1c28fdba5d92db051eec34870d63b5b3eb25c96d6395b06d369d1a9",
+      "git_blob": "e74670af1fd8fb9848060e380ed2aa15657cfe5f"
+    },
+    "ABI_before": {
+      "bytes": 9009,
+      "sha256": "b404054f13820923f8b010501d7c7ffd6487ade40f05cac10683f6fdffabe2b6",
+      "git_blob": "a222e7ce514cff6f05b37f41a652ffeb08295297"
+    },
+    "ABI_after": {
+      "bytes": 9009,
+      "sha256": "69dbd0da85d3d5fe25314ba6067e856b594a039d3a550c36632bae9bc2fd5942",
+      "git_blob": "5a4a660db14bf598e2dd3ee703354739ba36d504"
+    },
+    "windows": [
+      {
+        "before": "_ = call(publish_output,own_user_result_offset,publish_own_user)",
+        "after": "stored_own_user:u32 = call(publish_output,own_user_result_offset,publish_own_user)"
+      },
+      {
+        "before": "_ = call(publish_output,own_system_result_offset,publish_own_system)",
+        "after": "stored_own_system:u32 = call(publish_output,own_system_result_offset,publish_own_system)"
+      },
+      {
+        "before": "_ = call(publish_output,child_user_result_offset,publish_child_user)",
+        "after": "stored_child_user:u32 = call(publish_output,child_user_result_offset,publish_child_user)"
+      },
+      {
+        "before": "_ = call(publish_output,child_system_result_offset,publish_child_system)",
+        "after": "stored_child_system:u32 = call(publish_output,child_system_result_offset,publish_child_system)"
+      }
+    ],
+    "whole_HIA_forward_inverse_exact": true,
+    "ABI_only_source_identity_changed": true,
+    "helper_bodies_unchanged": true,
+    "execution": {
+      "AST": 0,
+      "imports": 0,
+      "compiler": 0,
+      "model": 0,
+      "tests": 0,
+      "native": 0,
+      "host": 0
+    }
+  },
+  "locked_Linux": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "regions": [
+      {
+        "path": "tests/linux_reference/getrusage_values_locked/kernel/sys.c",
+        "signature": "static void do_sys_times(struct tms *tms)",
+        "byte_offset": 24832,
+        "start_line": 1051,
+        "bytes": 393,
+        "sha256": "11bf1e793597c16fa5c369390511cbe1d3587ea918feee9e970f5108c18e30c1",
+        "git_blob": "5129e0e508a9f22440a9fc73cbb4f5f286d1124d",
+        "text": "static void do_sys_times(struct tms *tms)\n{\n\tu64 tgutime, tgstime, cutime, cstime;\n\n\tthread_group_cputime_adjusted(current, &tgutime, &tgstime);\n\tcutime = current->signal->cutime;\n\tcstime = current->signal->cstime;\n\ttms->tms_utime = nsec_to_clock_t(tgutime);\n\ttms->tms_stime = nsec_to_clock_t(tgstime);\n\ttms->tms_cutime = nsec_to_clock_t(cutime);\n\ttms->tms_cstime = nsec_to_clock_t(cstime);\n}\n"
+      },
+      {
+        "path": "tests/linux_reference/getrusage_values_locked/kernel/sys.c",
+        "signature": "SYSCALL_DEFINE1(times, struct tms __user *, tbuf)",
+        "byte_offset": 25226,
+        "start_line": 1064,
+        "bytes": 274,
+        "sha256": "a7f9a146021b93eb1afc0a393a7e8472c9fc5bbb69b8f4dab8396e336ae006de",
+        "git_blob": "ccae222ae01da69504db85bb7fdb6a4366fc3f72",
+        "text": "SYSCALL_DEFINE1(times, struct tms __user *, tbuf)\n{\n\tif (tbuf) {\n\t\tstruct tms tmp;\n\n\t\tdo_sys_times(&tmp);\n\t\tif (copy_to_user(tbuf, &tmp, sizeof(struct tms)))\n\t\t\treturn -EFAULT;\n\t}\n\tforce_successful_syscall_return();\n\treturn (long) jiffies_64_to_clock_t(get_jiffies_64());\n}\n"
+      },
+      {
+        "path": "tests/linux_reference/time64_locked/kernel/time/time.c",
+        "signature": "notrace u64 jiffies_64_to_clock_t(u64 x)",
+        "byte_offset": 18668,
+        "start_line": 717,
+        "bytes": 447,
+        "sha256": "98b23f7b3d54788dcef59692e16654b0ecdb165727257f791254e4e4b1dccd83",
+        "git_blob": "866813d7ca912dac697d77e833ed9c3303736414",
+        "text": "notrace u64 jiffies_64_to_clock_t(u64 x)\n{\n#if (TICK_NSEC % (NSEC_PER_SEC / USER_HZ)) == 0\n# if HZ < USER_HZ\n\tx = div_u64(x * USER_HZ, HZ);\n# elif HZ > USER_HZ\n\tx = div_u64(x, HZ / USER_HZ);\n# else\n\t/* Nothing to do */\n# endif\n#else\n\t/*\n\t * There are better ways that don't overflow early,\n\t * but even this doesn't overflow in hundreds of years\n\t * in 64 bits, so..\n\t */\n\tx = div_u64(x * TICK_NSEC, (NSEC_PER_SEC / USER_HZ));\n#endif\n\treturn x;\n}\n"
+      },
+      {
+        "path": "tests/linux_reference/time64_locked/kernel/time/time.c",
+        "signature": "u64 nsec_to_clock_t(u64 x)",
+        "byte_offset": 19303,
+        "start_line": 745,
+        "bytes": 477,
+        "sha256": "dcad3331c8c69d638ea060d0597b00a1023e784e4d6c5c723e26c5868150b193",
+        "git_blob": "0ce6cab0c3edb016af3e9049673467b8e9c98418",
+        "text": "u64 nsec_to_clock_t(u64 x)\n{\n#if (NSEC_PER_SEC % USER_HZ) == 0\n\treturn div_u64(x, NSEC_PER_SEC / USER_HZ);\n#elif (USER_HZ % 512) == 0\n\treturn div_u64(x * USER_HZ / 512, NSEC_PER_SEC / 512);\n#else\n\t/*\n         * max relative error 5.7e-8 (1.8s per year) for USER_HZ <= 1024,\n         * overflow after 64.99 years.\n         * exact for HZ=60, 72, 90, 120, 144, 180, 300, 600, 900, ...\n         */\n\treturn div_u64(x * 9, (9ull * NSEC_PER_SEC + (USER_HZ / 2)) / USER_HZ);\n#endif\n}\n"
+      }
+    ],
+    "tms_header": {
+      "path": "tests/linux_reference/task_times_values_v1_locked/include/uapi/linux/times.h",
+      "bytes": 278,
+      "sha256": "515f93bf266325f24361c4fdd54efdb139052c8c64445c16fa8158b295f84875",
+      "git_blob": "9c72df662f5f7a72be7305b46f135873b36248cb"
+    },
+    "syscall_table": {
+      "path": "tests/linux_reference/dirent64_locked/arch/x86/entry/syscalls/syscall_64.tbl",
+      "git_blob": "d5b6045b0090cce8f4fe91d113b53d6b814fde45",
+      "bytes": 15906,
+      "sha256": "37794e7f9eb8dde12f95257c9414b0255fb008a8767be010b77717379aaa37c2",
+      "role": "existing-unchanged-source-or-provenance",
+      "row": "100\tcommon\ttimes\t\t\tsys_times"
+    },
+    "retained_full_originals": "All41 input bodies, including these full originals and all29 inherited clock-source-lock files, are included in the complete source history."
+  },
+  "numeric_scope": {
+    "USER_HZ": 100,
+    "cpu": "Four full-u64 nanosecond counters are divided by10000000, without signed timeval projection.",
+    "clock": "Exact pinned CLOCK64 provider; retain low32-HZ normalization, configured12..12287 domain and original wrap-before-divide order.",
+    "private_status_separate_from_raw_clock": true
+  },
+  "new_contract": {
+    "request_bytes": 64,
+    "owner_bytes_when_nonnull": 328,
+    "output_bytes": 40,
+    "full_syscall_selector": "100",
+    "presence": "Exact0/1 flag supplied by caller, not a pointer",
+    "null": "No owner length, payload or handle validation; first32 output bytes preserved.",
+    "nonnull": "Complete inherited canonical owner and SELF==THREAD, request handle prefix, four unsigned counter divisions, CLOCK64 tail, then four tms words.",
+    "write_order": "All normal refusals precede writes. Clock tail succeeds before bounded tms writes.",
+    "caller": "Supplied stable views and already acquired adjusted counters/jiffies; real current, timing, usercopy and route remain unimplemented."
+  },
+  "independent_reviews": {
+    "core": {
+      "bytes": 20707,
+      "sha256": "f7abd9d818630f45461b263ba61fbe602698c8108f95e361698d6116f14966f2",
+      "git_blob": "4a62075c1c15e95efd9e7424ed63348f308efa9b"
+    },
+    "author": {
+      "bytes": 8840,
+      "sha256": "614e777bd85e68427800d040382c3cf3d5f16c1e45fade9bde0aa322a848a844",
+      "git_blob": "7d6320a6a98df00a1dfdb17b17cc740b3d63611a"
+    }
+  },
+  "verification": {
+    "input_files": 41,
+    "input_bytes": 381027,
+    "helper_inverse_exact": 8,
+    "final_source_reconstructed": true,
+    "r2_delta_exact": true,
+    "execution": 0
+  },
+  "execution": {
+    "Python": 0,
+    "AST": 0,
+    "imports": 0,
+    "author": 0,
+    "model": 0,
+    "tests": 0,
+    "HIA": 0,
+    "compiler": 0,
+    "decoder": 0,
+    "target": 0,
+    "host": 0,
+    "CI": 0
+  }
+}
