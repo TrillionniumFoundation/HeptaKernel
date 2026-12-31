@@ -1,0 +1,189 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_fs_umask_frame_v1)
+import native_fs_umask_owner_exchange_v1(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_fs_umask_frame_v1(raw:mutbuf,owner:mutbuf,context:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(raw:mutbuf,owner:mutbuf,context:mutbuf)
+  uf1:usize = buffer.len(raw)
+  uf2:usize = const() {"value":160}
+  uf3:bool = compare.eq(uf1,uf2)
+  uf4:usize = buffer.len(owner)
+  uf5:usize = const() {"value":64}
+  uf6:bool = compare.eq(uf4,uf5)
+  uf7:usize = buffer.len(context)
+  uf8:usize = const() {"value":112}
+  uf9:bool = compare.eq(uf7,uf8)
+  uf10:bool = bool.and(uf3,uf6)
+  uf11:bool = bool.and(uf10,uf9)
+  branch uf11 context_format(raw,owner,context) invalid()
+block context_format(format_raw:mutbuf,format_owner:mutbuf,format_context:mutbuf)
+  uf12:usize = const() {"value":0}
+  uf13:u64 = call(format_context,uf12) {"function":"umf_read"}
+  uf14:u64 = const() {"value":1}
+  uf15:bool = compare.eq(uf13,uf14)
+  branch uf15 frame_check(format_raw,format_owner,format_context) invalid()
+block frame_check(check_raw:mutbuf,check_owner:mutbuf,check_context:mutbuf)
+  uf16:bool = call(check_raw) {"function":"umf_valid_frame"}
+  branch uf16 number(check_raw,check_owner,check_context) invalid_frame()
+block number(number_raw:mutbuf,number_owner:mutbuf,number_context:mutbuf)
+  uf17:usize = const() {"value":112}
+  uf18:u64 = call(number_raw,uf17) {"function":"umf_read"}
+  uf19:u32 = int.cast(uf18) {"mode":"wrap"}
+  uf20:u32 = const() {"value":95}
+  uf21:bool = compare.eq(uf19,uf20)
+  branch uf21 prepare(number_raw,number_owner,number_context) unsupported()
+block prepare(prepare_raw:mutbuf,prepare_owner:mutbuf,prepare_context:mutbuf)
+  uf22:usize = const() {"value":8}
+  uf23:u64 = call(prepare_context,uf22) {"function":"umf_read"}
+  uf24:usize = const() {"value":16}
+  uf25:u64 = call(prepare_context,uf24) {"function":"umf_read"}
+  uf26:usize = const() {"value":24}
+  uf27:u64 = call(prepare_context,uf26) {"function":"umf_read"}
+  uf28:usize = const() {"value":72}
+  uf29:u64 = call(prepare_raw,uf28) {"function":"umf_read"}
+  uf30:u64 = const() {"value":1}
+  uf31:u64 = const() {"value":95}
+  uf32:u64 = const() {"value":0}
+  uf33:usize = const() {"value":32}
+  uf34:u32 = call(prepare_context,uf33,uf30) {"function":"umf_write"}
+  uf35:usize = const() {"value":40}
+  uf36:u32 = call(prepare_context,uf35,uf31) {"function":"umf_write"}
+  uf37:usize = const() {"value":48}
+  uf38:u32 = call(prepare_context,uf37,uf23) {"function":"umf_write"}
+  uf39:usize = const() {"value":56}
+  uf40:u32 = call(prepare_context,uf39,uf25) {"function":"umf_write"}
+  uf41:usize = const() {"value":64}
+  uf42:u32 = call(prepare_context,uf41,uf27) {"function":"umf_write"}
+  uf43:usize = const() {"value":72}
+  uf44:u32 = call(prepare_context,uf43,uf29) {"function":"umf_write"}
+  uf45:usize = const() {"value":80}
+  uf46:u32 = call(prepare_context,uf45,uf32) {"function":"umf_write"}
+  uf47:usize = const() {"value":88}
+  uf48:u32 = call(prepare_context,uf47,uf32) {"function":"umf_write"}
+  jump exchange(prepare_raw,prepare_owner,prepare_context)
+block exchange(exchange_raw:mutbuf,exchange_owner:mutbuf,exchange_context:mutbuf)
+  uf49:usize = const() {"value":32}
+  uf50:usize = const() {"value":64}
+  uf51:usize = const() {"value":96}
+  uf52:usize = const() {"value":16}
+  uf53:readbuf = borrow.read_range(exchange_context,uf49,uf50)
+  uf54:mutbuf = borrow.mut_range(exchange_context,uf51,uf52)
+  uf55:u64 = call(uf53,exchange_owner,uf54) {"function":"native_fs_umask_owner_exchange_v1"}
+  _ = loan.end(uf54)
+  _ = loan.end(uf53)
+  uf56:u64 = const() {"value":0}
+  uf57:bool = compare.eq(uf55,uf56)
+  branch uf57 publish(exchange_raw,exchange_context) refused(uf55)
+block publish(publish_raw:mutbuf,publish_context:mutbuf)
+  uf58:usize = const() {"value":96}
+  uf59:u64 = call(publish_context,uf58) {"function":"umf_read"}
+  uf60:usize = const() {"value":104}
+  uf61:u64 = call(publish_context,uf60) {"function":"umf_read"}
+  uf62:usize = const() {"value":24}
+  uf63:u32 = call(publish_context,uf62,uf61) {"function":"umf_write"}
+  uf64:usize = const() {"value":112}
+  uf65:u32 = call(publish_raw,uf64,uf59) {"function":"umf_write"}
+  uf66:u64 = const() {"value":0}
+  ret(uf66)
+block invalid()
+  uf67:u64 = const() {"value":18446744073709551594}
+  ret(uf67)
+block invalid_frame()
+  uf68:u64 = const() {"value":18446744073709551611}
+  ret(uf68)
+block unsupported()
+  uf69:u64 = const() {"value":18446744073709551578}
+  ret(uf69)
+block refused(provider_status:u64)
+  ret(provider_status)
+end
+fn umf_valid_frame(frame:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(frame:mutbuf)
+  uf70:usize = const() {"value":128}
+  uf71:u64 = call(frame,uf70) {"function":"umf_read"}
+  uf72:usize = const() {"value":152}
+  uf73:u64 = call(frame,uf72) {"function":"umf_read"}
+  uf74:usize = const() {"value":120}
+  uf75:u64 = call(frame,uf74) {"function":"umf_read"}
+  uf76:usize = const() {"value":144}
+  uf77:u64 = call(frame,uf76) {"function":"umf_read"}
+  uf78:usize = const() {"value":136}
+  uf79:u64 = call(frame,uf78) {"function":"umf_read"}
+  uf80:usize = const() {"value":96}
+  uf81:u64 = call(frame,uf80) {"function":"umf_read"}
+  uf82:usize = const() {"value":32}
+  uf83:u64 = call(frame,uf82) {"function":"umf_read"}
+  uf84:u64 = const() {"value":67}
+  uf85:u64 = const() {"value":59}
+  uf86:u64 = const() {"value":4096}
+  uf87:u64 = const() {"value":140737488355328}
+  uf88:bool = compare.eq(uf71,uf84)
+  uf89:bool = compare.eq(uf73,uf85)
+  uf90:bool = compare.ge(uf75,uf86)
+  uf91:bool = compare.lt(uf75,uf87)
+  uf92:bool = compare.ge(uf77,uf86)
+  uf93:bool = compare.lt(uf77,uf87)
+  uf94:u64 = const() {"value":2428887}
+  uf95:u64 = const() {"value":514}
+  uf96:u64 = bit.and(uf79,uf94)
+  uf97:u64 = bit.and(uf79,uf95)
+  uf98:bool = compare.eq(uf96,uf79)
+  uf99:bool = compare.eq(uf97,uf95)
+  uf100:bool = compare.eq(uf81,uf75)
+  uf101:bool = compare.eq(uf83,uf79)
+  uf102:bool = bool.and(uf88,uf89)
+  uf103:bool = bool.and(uf102,uf90)
+  uf104:bool = bool.and(uf103,uf91)
+  uf105:bool = bool.and(uf104,uf92)
+  uf106:bool = bool.and(uf105,uf93)
+  uf107:bool = bool.and(uf106,uf98)
+  uf108:bool = bool.and(uf107,uf99)
+  uf109:bool = bool.and(uf108,uf100)
+  uf110:bool = bool.and(uf109,uf101)
+  ret(uf110)
+end
+fn umf_read(read_frame__start__bytes:mutbuf,read_frame__start__base:usize) -> (u64) effects(read,trap) entry(start)
+block start(read_frame__start__bytes:mutbuf,read_frame__start__base:usize)
+  read_frame__start__z:u64 = const() {"value":0}
+  jump loop(read_frame__start__bytes,read_frame__start__base,read_frame__start__z,read_frame__start__z)
+block loop(read_frame__loop__bytes:mutbuf,read_frame__loop__base:usize,read_frame__loop__i:u64,read_frame__loop__value:u64)
+  read_frame__loop__eight:u64 = const() {"value":8}
+  read_frame__loop__more:bool = compare.lt(read_frame__loop__i,read_frame__loop__eight)
+  branch read_frame__loop__more byte(read_frame__loop__bytes,read_frame__loop__base,read_frame__loop__i,read_frame__loop__value) done(read_frame__loop__value)
+block byte(read_frame__byte__bytes:mutbuf,read_frame__byte__base:usize,read_frame__byte__i:u64,read_frame__byte__value:u64)
+  read_frame__byte__ix:usize = int.cast(read_frame__byte__i) {"mode":"wrap"}
+  read_frame__byte__at:usize = int.add.wrap(read_frame__byte__base,read_frame__byte__ix)
+  read_frame__byte__octet:u8 = buffer.load(read_frame__byte__bytes,read_frame__byte__at)
+  read_frame__byte__wide:u64 = int.cast(read_frame__byte__octet) {"mode":"wrap"}
+  read_frame__byte__eight:u64 = const() {"value":8}
+  read_frame__byte__shift:u64 = int.mul.wrap(read_frame__byte__i,read_frame__byte__eight)
+  read_frame__byte__part:u64 = int.shl.checked(read_frame__byte__wide,read_frame__byte__shift)
+  read_frame__byte__nextvalue:u64 = bit.or(read_frame__byte__value,read_frame__byte__part)
+  read_frame__byte__one:u64 = const() {"value":1}
+  read_frame__byte__next:u64 = int.add.wrap(read_frame__byte__i,read_frame__byte__one)
+  jump loop(read_frame__byte__bytes,read_frame__byte__base,read_frame__byte__next,read_frame__byte__nextvalue)
+block done(read_frame__done__value:u64)
+  ret(read_frame__done__value)
+end
+fn umf_write(write_word__start__bytes:mutbuf,write_word__start__base:usize,write_word__start__value:u64) -> (u32) effects(write,trap) entry(start)
+block start(write_word__start__bytes:mutbuf,write_word__start__base:usize,write_word__start__value:u64)
+  write_word__start__z:u64 = const() {"value":0}
+  jump loop(write_word__start__bytes,write_word__start__base,write_word__start__value,write_word__start__z)
+block loop(write_word__loop__bytes:mutbuf,write_word__loop__base:usize,write_word__loop__value:u64,write_word__loop__i:u64)
+  write_word__loop__eight:u64 = const() {"value":8}
+  write_word__loop__more:bool = compare.lt(write_word__loop__i,write_word__loop__eight)
+  branch write_word__loop__more byte(write_word__loop__bytes,write_word__loop__base,write_word__loop__value,write_word__loop__i) done()
+block byte(write_word__byte__bytes:mutbuf,write_word__byte__base:usize,write_word__byte__value:u64,write_word__byte__i:u64)
+  write_word__byte__ix:usize = int.cast(write_word__byte__i) {"mode":"wrap"}
+  write_word__byte__at:usize = int.add.wrap(write_word__byte__base,write_word__byte__ix)
+  write_word__byte__eight:u64 = const() {"value":8}
+  write_word__byte__shift:u64 = int.mul.wrap(write_word__byte__i,write_word__byte__eight)
+  write_word__byte__part:u64 = int.shr.checked(write_word__byte__value,write_word__byte__shift)
+  write_word__byte__octet:u8 = int.cast(write_word__byte__part) {"mode":"wrap"}
+  _ = buffer.store(write_word__byte__bytes,write_word__byte__at,write_word__byte__octet)
+  write_word__byte__one:u64 = const() {"value":1}
+  write_word__byte__next:u64 = int.add.wrap(write_word__byte__i,write_word__byte__one)
+  jump loop(write_word__byte__bytes,write_word__byte__base,write_word__byte__value,write_word__byte__next)
+block done()
+  write_word__done__z:u32 = const() {"value":0}
+  ret(write_word__done__z)
+end

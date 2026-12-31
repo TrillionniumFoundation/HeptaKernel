@@ -54,7 +54,7 @@ def source_paths():
 def inspect(role,row,source):
     path=Path(row["path"]);raw=path.read_bytes();obj=elf(raw)
     assert sha(raw)==row["object_sha256"] and path.with_suffix(".hepta").read_bytes()==source
-    assert (obj["bits"],obj["kind"],obj["machine"])==(64,1,62)
+    assert raw[:7]==b"\x7fELF\x02\x01\x01" and struct.unpack_from("<HH",raw,16)==(1,62)
     records=abi_records(path);found={r["name"]:r for r in records}
     assert len(found)==len(records)==len(RECORDS[role]) and set(found)==set(RECORDS[role])
     for name,(kind,parameters,effects,calls) in RECORDS[role].items():
@@ -68,6 +68,21 @@ def inspect(role,row,source):
     assert obj["sections"].get(".rela.text",{"size":0})["size"]==24*len(CALLS[role])
     assert row["empty_PATH_identical_compiles"]==2
     return obj,exports,records
+def executable_bytes(raw,address,size):
+    """Resolve a complete range through actual ELF64 executable load headers."""
+    assert len(raw)>=64 and raw[:7]==b"\x7fELF\x02\x01\x01"
+    offset=struct.unpack_from("<Q",raw,32)[0]
+    stride,count=struct.unpack_from("<HH",raw,54)
+    assert stride==56 and count>0 and offset+stride*count<=len(raw)
+    matches=[]
+    for index in range(count):
+        kind,flags,file_at,virtual,physical,file_size,memory_size,alignment=struct.unpack_from("<IIQQQQQQ",raw,offset+index*stride)
+        if kind!=1 or flags!=5:continue
+        assert file_size<=memory_size and file_at+file_size<=len(raw)
+        if virtual<=address and address+size<=virtual+file_size:
+            start=file_at+address-virtual;matches.append(raw[start:start+size])
+    assert len(matches)==1 and len(matches[0])==size
+    return matches[0]
 def text_bindings(rows,sources,library):
     raw=Path(library).read_bytes();final=elf(raw);text=final["sections"][".text"];result={};intervals=[]
     for role in ROLES:
@@ -86,9 +101,7 @@ def text_bindings(rows,sources,library):
             calls.append({"offset":offset,"target":target,"destination":destination,"displacement":delta})
         assert [r["target"] for r in calls]==CALLS[role]
         pos=base-text["address"];assert 0<=pos and text["data"][pos:pos+len(wanted)]==wanted
-        segments=[s for s in final["segments"] if s["type"]==1 and s["flags"]==5 and s["address"]<=base and base+len(wanted)<=s["address"]+s["file_bytes"]]
-        assert len(segments)==1;s=segments[0];off=s["offset"]+base-s["address"]
-        assert raw[off:off+len(wanted)]==wanted
+        assert executable_bytes(raw,base,len(wanted))==wanted
         intervals.append((base,base+len(wanted)))
         result[role]={"object_sha256":rows[role]["object_sha256"],"text_base":base,"text_bytes":len(wanted),
           "original_text_sha256":sha(section["data"]),"loaded_text_sha256":sha(wanted),"relocations":calls,"abi_records":records}
@@ -153,6 +166,7 @@ def verify(result):
     for name,row in result["source_inputs"].items():
         assert identity(ROOT/name)==row and sha((root/"inputs"/name).read_bytes())==row["sha256"]
     for row in (result["compiler"],result["core"],result["shared_library"]):assert identity(row["path"])==row
+    assert result["core"]["sha256"]==json.loads((ROOT/"compatibility/hia-toolchain-lock.json").read_bytes())["compiler_sha256"]
     assert result["compiler_qualification"]==prior.disjoint.validate_compiler(Path(result["compiler"]["path"]).parent)
     for role in ROLES:
         inspect(role,result["objects"][role],sources[role])
