@@ -1,0 +1,343 @@
+{
+  "schema": "heptakernel.x86-vfs-poll-zero-v1.native-abi.v1",
+  "status": "SOURCE_ONLY_UNEXECUTED",
+  "repository": "TrillionniumFoundation/HeptaKernel",
+  "baseline_commit": "2617e7c75b6ec1fa63b6563b733960f86d8a6350",
+  "component": "x86 resident-page VFS poll with zero timeout",
+  "source": "src/x86_vfs_poll_zero_v1.hepta",
+  "source_identity": {
+    "path": "src/x86_vfs_poll_zero_v1.hepta",
+    "bytes": 21073,
+    "sha256": "1c9bc77dc97f486a1c97e03880b75ec10fc0509cf2d50007a17765c4fc3bddee",
+    "git_blob": "3cbbb5e2773269608bf22c6080cfd82232e37a7e"
+  },
+  "link_profile": "hepta.hia.program.disjoint.v1",
+  "exports": [
+    {
+      "name": "native_vfs_poll_zero_v1",
+      "parameters": [
+        {
+          "name": "request",
+          "type": "readbuf",
+          "code": 6,
+          "physical": [
+            "const-void-pointer",
+            "unsigned-long-long64"
+          ]
+        },
+        {
+          "name": "user",
+          "type": "mutbuf",
+          "code": 7,
+          "physical": [
+            "mutable-void-pointer",
+            "unsigned-long-long64"
+          ]
+        },
+        {
+          "name": "state",
+          "type": "readbuf",
+          "code": 6,
+          "physical": [
+            "const-void-pointer",
+            "unsigned-long-long64"
+          ]
+        }
+      ],
+      "physical_words": 6,
+      "result": {
+        "type": "u64",
+        "code": 1,
+        "meaning": "Complete Linux-style signed-long return bit pattern; count 0..512 or full two's-complement errno. Never mask the observed HIA result."
+      },
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "effect_mask": 14
+    }
+  ],
+  "ownership": {
+    "mutable_user": "Exclusive captured view, disjoint from both read-only views.",
+    "readonly_roots": "Request and state are borrowed, not written or retained; shared read-only roots may alias if their capture contract is valid.",
+    "production": "The three parent dispatcher roots are mutually disjoint; block-local read/mutable/read subviews end in reverse order before return.",
+    "ordinary_readonly": "Read-only HIA types and byte invariance do not prove physically read-only host mappings.",
+    "null": "Invalid lengths can refuse before content reads. No accepted full-length NULL pointer or missing-owner safety is claimed."
+  },
+  "captures": {
+    "request": {
+      "bytes": 128,
+      "policy": "exact"
+    },
+    "user": {
+      "bytes": 4096,
+      "policy": "exact",
+      "virtual_begin": 6291456,
+      "virtual_end_exclusive": 6295552,
+      "alignment": "Byte access; no HIA alignment restriction."
+    },
+    "state": {
+      "bytes": 8992,
+      "policy": "exact",
+      "alignment": "Byte access; no HIA alignment restriction."
+    },
+    "shape_refusal": "Any unequal length returns -EIO before buffer.load/store, including high-bit or oversized length metadata."
+  },
+  "request_layout": {
+    "byte_order": "little",
+    "syscall_number": {
+      "offset": 0,
+      "bytes": 8,
+      "value": 7,
+      "production_normalization": "Existing dispatcher converts syscall low32 to signed64 first; standalone entry requires normalized 7."
+    },
+    "ufds": {
+      "offset": 24,
+      "bytes": 8,
+      "interpretation": "Full unsigned pointer, checked for nonzero count."
+    },
+    "nfds": {
+      "offset": 32,
+      "bytes": 8,
+      "interpretation": "Only low32 are the original unsigned-int count."
+    },
+    "timeout_msecs": {
+      "offset": 40,
+      "bytes": 8,
+      "interpretation": "Only low32 are the original int. Zero only; all other low32 values retain -ENOSYS."
+    },
+    "other_bytes": "Ignored and preserved by the standalone entry."
+  },
+  "pollfd": {
+    "bytes": 8,
+    "fd": {
+      "offset": 0,
+      "bytes": 4,
+      "type": "signed-int32"
+    },
+    "events": {
+      "offset": 4,
+      "bytes": 2,
+      "type": "original short bit pattern"
+    },
+    "revents": {
+      "offset": 6,
+      "bytes": 2,
+      "type": "original short bit pattern"
+    },
+    "default_regular_mask": 325,
+    "pollnval": 32,
+    "algorithm": [
+      "Negative signed fd: revents 0.",
+      "Nonnegative fd >= 8 or closed in-range FD: POLLNVAL independently of events.",
+      "Live FD to either validated regular-file inode: events_low16 & 0x145.",
+      "Count each nonzero entry, including duplicate FDs."
+    ],
+    "writes": "Only the two revents bytes of each admitted record. Preserve fd/events, unrelated user bytes, request and state.",
+    "access_mode": "No access-mode or EOF readiness filter; regular-file default poll readiness is independent of those."
+  },
+  "supported_domain": {
+    "timeout_low32": 0,
+    "nfds_low32_max": 512,
+    "count_bound_reason": "A complete array must fit the captured 4096-byte user page. This is not RLIMIT_NOFILE or the eight-slot FD table size.",
+    "linux_equivalence_preconditions": [
+      "The genuine process RLIMIT_NOFILE, if a future runtime supplies it, permits nfds; this runtime has no captured or enforced RLIMIT_NOFILE field.",
+      "The current FD/OFD/inode graph is valid.",
+      "Every live runtime inode has regular-file default readiness and no custom poll callback.",
+      "The array is resident and exclusively captured, without wait or concurrent mutation.",
+      "No pending signal or forced interruption, and no allocation failure in the original Linux comparison."
+    ],
+    "non_goals": [
+      "Nonzero or infinite timeout.",
+      "clock_gettime/clock_getres/ppoll, signal masks, queues, timer arming or scheduler sleep.",
+      "Devices, sockets, pipes, eventfd or custom file-operation poll callbacks.",
+      "Linux usercopy fault timing or native access-order equivalence."
+    ]
+  },
+  "ordering": [
+    "Validate exact lengths before content reads.",
+    "Read normalized syscall number; anything but 7 returns -ENOSYS.",
+    "Read low32 timeout; nonzero returns -ENOSYS.",
+    "Read low32 nfds; above 512 returns -ENOSYS.",
+    "Zero count returns 0 without reading ufds, user or state content.",
+    "Check full ufds pointer and complete count*8 span before user reads/writes; otherwise -EFAULT.",
+    "Validate the complete existing graph before writes; otherwise -EIO.",
+    "Scan and write only revents; return full entry count."
+  ],
+  "refusal": {
+    "bad_capture": {
+      "errno": "EIO",
+      "signed": -5,
+      "return_u64": "18446744073709551611"
+    },
+    "bad_state": {
+      "errno": "EIO",
+      "signed": -5,
+      "return_u64": "18446744073709551611"
+    },
+    "unsupported_number_timeout_or_capacity": {
+      "errno": "ENOSYS",
+      "signed": -38,
+      "return_u64": "18446744073709551578"
+    },
+    "bad_user_span": {
+      "errno": "EFAULT",
+      "signed": -14,
+      "return_u64": "18446744073709551602"
+    },
+    "writes_on_refusal": 0,
+    "linux_status_scope": "Shape/state/capacity failures are this bounded adapter's refusals, not claimed original Linux statuses outside the admitted domain."
+  },
+  "state_layout": {
+    "fd_count": 8,
+    "fd_stride": 32,
+    "fd_base": 0,
+    "fd_fields": {
+      "generation": 0,
+      "ofd_id": 8,
+      "access": 16,
+      "reserved": 24
+    },
+    "sidecar_base": 256,
+    "sidecar_stride": 16,
+    "ofd_count": 8,
+    "ofd_base": 384,
+    "ofd_stride": 48,
+    "ofd_fields": {
+      "generation": 0,
+      "inode": 8,
+      "cursor": 16,
+      "access": 24,
+      "status": 32,
+      "references": 40
+    },
+    "inode_record_bases": [
+      768,
+      4880
+    ],
+    "inode_record_bytes": 4112,
+    "source": "Eight complete FIONREAD validator/read helpers, changing only symbol prefix and mutable parameters to read-only."
+  },
+  "production_integration": {
+    "target": "src/x86_linux_vfs_dispatch.hepta",
+    "before": {
+      "path": "src/x86_linux_vfs_dispatch.hepta",
+      "mode": "100644",
+      "bytes": 24999,
+      "sha256": "0e071e8b6bd18c86141df76ac9543ce178fed96fb295acebb47f9581dc434bbc",
+      "git_blob": "f353cd7c91e2a376de177b3787416d5c3fcfa7d2"
+    },
+    "after": {
+      "path": "src/x86_linux_vfs_dispatch.hepta",
+      "mode": "100644",
+      "bytes": 46921,
+      "sha256": "8b247a552836f0e07d6b32617c8ca4d4cc746b0490ad9160bab18979d0b996f1",
+      "git_blob": "2441342933ecd455619a319831f5f28aec2525a2"
+    },
+    "patch": "compatibility/x86-vfs-poll-zero-v1-production.patch",
+    "source_delta": "compatibility/x86-vfs-poll-zero-v1-dispatcher-source-delta.json",
+    "public_export": "native_linux_vfs_dispatch",
+    "public_export_abi_changed": false,
+    "imports_changed": false,
+    "profile_changed": false,
+    "added_production_objects": 0,
+    "selected_image_required_objects": 104,
+    "subviews": {
+      "request": [
+        0,
+        128
+      ],
+      "arena": [
+        0,
+        4096
+      ],
+      "state": [
+        0,
+        8992
+      ]
+    },
+    "existing_shapes": {
+      "request": 224,
+      "arena": [
+        4192,
+        33264,
+        33272,
+        33288
+      ],
+      "state": 9024
+    },
+    "surrounding_bridge": "Existing frame/packet/staging code still performs its own copies and return writes. Entry write guarantees do not assert zero stores in the whole bridge.",
+    "execution_status": "Candidate only; no object, stack proof, default-image build or actual integration is asserted.",
+    "build_mapping": {
+      "path": "tools/build_hia_linux_vfs_dispatch.py",
+      "git_blob": "025249d1cdd989bc003f0fa8448582ae1d417fb6",
+      "bytes": 20145,
+      "role": "Existing builder compiles SOURCE into the one existing unified-router object. A new standalone provider is not added to production imports or object inventory.",
+      "before": {
+        "path": "tools/build_hia_linux_vfs_dispatch.py",
+        "mode": "100644",
+        "bytes": 20145,
+        "sha256": "5036a5bce30cf1f74511672dbdb462a2bdb9028622446f67ef02d2bd8abcf33f",
+        "git_blob": "025249d1cdd989bc003f0fa8448582ae1d417fb6"
+      },
+      "after": {
+        "path": "tools/build_hia_linux_vfs_dispatch.py",
+        "mode": "100644",
+        "bytes": 20347,
+        "sha256": "4c7b0727f88cef3c9919bf8dc41be5dccaa36d72f29551cac46b47bee6afc5d7",
+        "git_blob": "cca3b93588a95dae78a3adcd703f7a8b3b5d15db"
+      },
+      "metadata_changes": "Advertise syscall7 with explicit zero-time/snapshot/no-RLIMIT/object-count limitations; compiler and link gates unchanged."
+    }
+  },
+  "provenance": {
+    "linux_repository": "gregkh/linux",
+    "linux_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-x86-vfs-poll-zero-v1-linux-source-lock.json",
+    "original_linux_signature": "long sys_poll(struct pollfd __user *ufds, unsigned int nfds, int timeout_msecs)",
+    "comparison_scope": "Pinned x86 narrowing and zero-time readiness only. No complete original Linux syscall is compiled or called by this preparation."
+  },
+  "provider_inputs": [
+    {
+      "path": "src/x86_vfs_fionread_syscalls.hepta",
+      "bytes": 18363,
+      "sha256": "adfc320ef3fc5dd84c2b97081a35850802c4946bb8a04e02a0cb1738fce8094d",
+      "git_blob": "c060e825d8c6f66b72d4bdf9a56e18af564ffc86",
+      "mode": "100644"
+    },
+    {
+      "path": "src/x86_linux_vfs_dispatch.hepta",
+      "bytes": 24999,
+      "sha256": "0e071e8b6bd18c86141df76ac9543ce178fed96fb295acebb47f9581dc434bbc",
+      "git_blob": "f353cd7c91e2a376de177b3787416d5c3fcfa7d2",
+      "mode": "100644"
+    },
+    {
+      "path": "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "bytes": 4436,
+      "sha256": "c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04",
+      "git_blob": "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f",
+      "mode": "100644"
+    },
+    {
+      "path": "compatibility/hia-link-subviews-toolchain-lock.json",
+      "bytes": 3638,
+      "sha256": "77f9405a6238bd774037fe639ac547d7bee0a1431fca237148dd61cd095b86c1",
+      "git_blob": "69fe70f1f9cce616b0dbd088778d9f73a94cd493",
+      "mode": "100644"
+    }
+  ],
+  "execution": {
+    "author": 0,
+    "parser": 0,
+    "vm": 0,
+    "tests": 0,
+    "compilers": 0,
+    "native_hia_calls": 0,
+    "original_c_calls": 0,
+    "guest_boots": 0,
+    "make": 0,
+    "ref_updates": 0
+  }
+}
