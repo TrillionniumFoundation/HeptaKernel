@@ -1,0 +1,778 @@
+{
+  "schema": "heptakernel.timeconv-v1.prior-native-attempt.read-upload.v1",
+  "status": "ORIGINAL_BLOBS_CREATED_AND_REPORT_FULL_READBACK_PASS",
+  "scope": "Read and upload only: preserve the two already-created original files; no repacking, extraction, qualification or reference update.",
+  "repository_full_name": "TrillionniumFoundation/HeptaKernel",
+  "original_files": [
+    {
+      "bytes": 2713780,
+      "device": 39,
+      "git_blob": "8c9d57a63d96c65cedf102d9e05a01e6d44b51bd",
+      "inode": 7483,
+      "mode": 384,
+      "mtime_ns": 1798701753884421400,
+      "name": "archive.tar.gz",
+      "path": "/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz",
+      "sha256": "c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543"
+    },
+    {
+      "bytes": 183632,
+      "device": 39,
+      "git_blob": "a7dee7b34013071da625ab81cb8b7ce48d4d7bf0",
+      "inode": 7484,
+      "mode": 384,
+      "mtime_ns": 1798701754019350000,
+      "name": "report.json",
+      "path": "/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/report.json",
+      "sha256": "cf1415cbff1c8d37876e319bb9cee2db1dfe1d6bef0684606f128e757f2c086a"
+    }
+  ],
+  "original_preservation_report": {
+    "status": "PASS",
+    "schema": "heptakernel.timeconv-first-attempt-byte-preservation.v1",
+    "file_count": 657,
+    "file_bytes": 13412717,
+    "scope": "Preserve the actual failed first C attempt, completed HIA build, input sources and completed operator captures; no repeated qualification",
+    "note": "The packaging report PASS does not change or conceal the first native attempt failure."
+  },
+  "initial_file_identity_read": {
+    "command": {
+      "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport hashlib, json, pathlib, stat\nroot=pathlib.Path('/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1')\nrows=[]\nfor name in ('archive.tar.gz','report.json'):\n    path=root/name; before=path.lstat()\n    assert stat.S_ISREG(before.st_mode) and before.st_nlink==1\n    raw=path.read_bytes(); after=path.lstat()\n    assert all(getattr(before,k)==getattr(after,k) for k in ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns'))\n    row={'path':str(path),'name':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest(),'mode':stat.S_IMODE(before.st_mode),'mtime_ns':before.st_mtime_ns,'inode':before.st_ino,'device':before.st_dev}\n    if name=='archive.tar.gz':\n        assert row['bytes']==2713780 and row['sha256']=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543' and row['git_blob']=='8c9d57a63d96c65cedf102d9e05a01e6d44b51bd'\n    rows.append(row)\nprint(json.dumps({'scope':'two-known-original-files-read-only','files':rows},sort_keys=True))\nPY",
+      "workdir": "/tmp",
+      "shell": "/bin/bash",
+      "login": false,
+      "max_output_tokens": 2000,
+      "yield_time_ms": 10000
+    },
+    "result": {
+      "chunk_id": "1771a6",
+      "wall_time_seconds": 0.089832376,
+      "exit_code": 0,
+      "original_token_count": 192,
+      "output": "{\"files\": [{\"bytes\": 2713780, \"device\": 39, \"git_blob\": \"8c9d57a63d96c65cedf102d9e05a01e6d44b51bd\", \"inode\": 7483, \"mode\": 384, \"mtime_ns\": 1798701753884421336, \"name\": \"archive.tar.gz\", \"path\": \"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\", \"sha256\": \"c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543\"}, {\"bytes\": 183632, \"device\": 39, \"git_blob\": \"a7dee7b34013071da625ab81cb8b7ce48d4d7bf0\", \"inode\": 7484, \"mode\": 384, \"mtime_ns\": 1798701754019349992, \"name\": \"report.json\", \"path\": \"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/report.json\", \"sha256\": \"cf1415cbff1c8d37876e319bb9cee2db1dfe1d6bef0684606f128e757f2c086a\"}], \"scope\": \"two-known-original-files-read-only\"}\n"
+    }
+  },
+  "archive_transfer": {
+    "raw_chunk_bytes": 98304,
+    "chunks": [
+      {
+        "index": 0,
+        "offset": 0,
+        "bytes": 98304,
+        "sha256": "2d4470dde45c1ed064e7e903c5ce178c0fdfa4e1eba6af05b3981a0cce8a4b4d",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[0:98304]\nassert len(part)==98304\nprint(json.dumps({'index':0,'offset':0,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "9b63e5",
+          "wall_time_seconds": 0.661881555,
+          "exit_code": 0,
+          "original_token_count": 32802,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 1,
+        "offset": 98304,
+        "bytes": 98304,
+        "sha256": "6a487ee503a6054a37c1b170152a9083bb137009318dc70503863b543202e139",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[98304:196608]\nassert len(part)==98304\nprint(json.dumps({'index':1,'offset':98304,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "1ad60f",
+          "wall_time_seconds": 0.711932712,
+          "exit_code": 0,
+          "original_token_count": 32803,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 2,
+        "offset": 196608,
+        "bytes": 98304,
+        "sha256": "9f974d301896df1978351a17d5e2d9e05de41575c511da565fa33f216071fa5b",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[196608:294912]\nassert len(part)==98304\nprint(json.dumps({'index':2,'offset':196608,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "77e592",
+          "wall_time_seconds": 0.808291439,
+          "exit_code": 0,
+          "original_token_count": 32803,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 3,
+        "offset": 294912,
+        "bytes": 98304,
+        "sha256": "9f3d7256a1bf88fd6b779a8eb2a4da8a80b7874e5aea2f4c3d1f1f4c06114421",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[294912:393216]\nassert len(part)==98304\nprint(json.dumps({'index':3,'offset':294912,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "0e1c71",
+          "wall_time_seconds": 0.747882447,
+          "exit_code": 0,
+          "original_token_count": 32803,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 4,
+        "offset": 393216,
+        "bytes": 98304,
+        "sha256": "c55dcadf9bb9fba1bb7cc82bf9fa7eb757a99ae37833721d68bcb79ca44e6e7e",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[393216:491520]\nassert len(part)==98304\nprint(json.dumps({'index':4,'offset':393216,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "c9c263",
+          "wall_time_seconds": 0.650955617,
+          "exit_code": 0,
+          "original_token_count": 32803,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 5,
+        "offset": 491520,
+        "bytes": 98304,
+        "sha256": "07747efb2c8b3b6547e45a7c930bfe50e84922fb7f16020443e2181058a502a6",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[491520:589824]\nassert len(part)==98304\nprint(json.dumps({'index':5,'offset':491520,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "78b81a",
+          "wall_time_seconds": 0.652717345,
+          "exit_code": 0,
+          "original_token_count": 32803,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 6,
+        "offset": 589824,
+        "bytes": 98304,
+        "sha256": "81d14f1a555ab3f502c046770d2119b7008dd05b00634fa84c9b702e3596456a",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[589824:688128]\nassert len(part)==98304\nprint(json.dumps({'index':6,'offset':589824,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "a19641",
+          "wall_time_seconds": 0.650336975,
+          "exit_code": 0,
+          "original_token_count": 32803,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 7,
+        "offset": 688128,
+        "bytes": 98304,
+        "sha256": "7a9bc16fd471d98764bd4e34bd469001757b5fde6ab53ce8fdbd9a7b40d04397",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[688128:786432]\nassert len(part)==98304\nprint(json.dumps({'index':7,'offset':688128,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "b61873",
+          "wall_time_seconds": 0.655973694,
+          "exit_code": 0,
+          "original_token_count": 32803,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 8,
+        "offset": 786432,
+        "bytes": 98304,
+        "sha256": "ed1a83c9c18c9a83533f44c77f370c6a1434ba2d7b9391a8f7ac79c69cf49a7b",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[786432:884736]\nassert len(part)==98304\nprint(json.dumps({'index':8,'offset':786432,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "9d0b8a",
+          "wall_time_seconds": 0.111098418,
+          "exit_code": 0,
+          "original_token_count": 32803,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 9,
+        "offset": 884736,
+        "bytes": 98304,
+        "sha256": "98fe37d2f2f51f8e7cdc6df891412c775d5f0f42e0134548786b466188d80676",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[884736:983040]\nassert len(part)==98304\nprint(json.dumps({'index':9,'offset':884736,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "5519e3",
+          "wall_time_seconds": 0.181430526,
+          "exit_code": 0,
+          "original_token_count": 32803,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 10,
+        "offset": 983040,
+        "bytes": 98304,
+        "sha256": "f85f3887265a562b732d36a1b033afb1ea3a032289a7426477c23521c6591617",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[983040:1081344]\nassert len(part)==98304\nprint(json.dumps({'index':10,'offset':983040,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "e69e32",
+          "wall_time_seconds": 0.107046978,
+          "exit_code": 0,
+          "original_token_count": 32803,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 11,
+        "offset": 1081344,
+        "bytes": 98304,
+        "sha256": "d499b770562c70c0261cb88b39046f50b4e50d05e1f103bf893f6a26aa317105",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[1081344:1179648]\nassert len(part)==98304\nprint(json.dumps({'index':11,'offset':1081344,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "8c1991",
+          "wall_time_seconds": 0.081266921,
+          "exit_code": 0,
+          "original_token_count": 32804,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 12,
+        "offset": 1179648,
+        "bytes": 98304,
+        "sha256": "10c9a64a1c35d5f3e0c385779a805b29bfd4a84737d86e7e507c4e52748136ec",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[1179648:1277952]\nassert len(part)==98304\nprint(json.dumps({'index':12,'offset':1179648,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "e2bccd",
+          "wall_time_seconds": 0.222087922,
+          "exit_code": 0,
+          "original_token_count": 32804,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 13,
+        "offset": 1277952,
+        "bytes": 98304,
+        "sha256": "b95071d2846d809e9273cd0d27f0d0ff49a82c0e8f8220cc5d320d30e6385d9e",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[1277952:1376256]\nassert len(part)==98304\nprint(json.dumps({'index':13,'offset':1277952,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "3ef4fc",
+          "wall_time_seconds": 0.221190179,
+          "exit_code": 0,
+          "original_token_count": 32804,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 14,
+        "offset": 1376256,
+        "bytes": 98304,
+        "sha256": "9baaef084d44ea86e2865eb716682c8e1b72acb9fc66e85ce9a0aa493d239ef3",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[1376256:1474560]\nassert len(part)==98304\nprint(json.dumps({'index':14,'offset':1376256,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "e42fb9",
+          "wall_time_seconds": 0.305766897,
+          "exit_code": 0,
+          "original_token_count": 32804,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 15,
+        "offset": 1474560,
+        "bytes": 98304,
+        "sha256": "f546e9d492dfb48a085c6a147d8f6ba661edce6eba6f58b31889ec33a844b08d",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[1474560:1572864]\nassert len(part)==98304\nprint(json.dumps({'index':15,'offset':1474560,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "d98928",
+          "wall_time_seconds": 0.2193794,
+          "exit_code": 0,
+          "original_token_count": 32804,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 16,
+        "offset": 1572864,
+        "bytes": 98304,
+        "sha256": "1149f10225b65c84a960644823884c2e57d303fbe881078e0c497137c72942ab",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[1572864:1671168]\nassert len(part)==98304\nprint(json.dumps({'index':16,'offset':1572864,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "5c6192",
+          "wall_time_seconds": 0.372815527,
+          "exit_code": 0,
+          "original_token_count": 32804,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 17,
+        "offset": 1671168,
+        "bytes": 98304,
+        "sha256": "ff00df92cb0ee797e416d8c774a024efc20b0a9dc18874ded66172efd89b2789",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[1671168:1769472]\nassert len(part)==98304\nprint(json.dumps({'index':17,'offset':1671168,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "6bd48a",
+          "wall_time_seconds": 0.377743378,
+          "exit_code": 0,
+          "original_token_count": 32804,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 18,
+        "offset": 1769472,
+        "bytes": 98304,
+        "sha256": "c624e12712f2932125685667c784e76fa356d67e57c0b541f24518f70eb203ac",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[1769472:1867776]\nassert len(part)==98304\nprint(json.dumps({'index':18,'offset':1769472,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "db9824",
+          "wall_time_seconds": 0.448228941,
+          "exit_code": 0,
+          "original_token_count": 32804,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 19,
+        "offset": 1867776,
+        "bytes": 98304,
+        "sha256": "a38873dac223b64a3bd1dc21f5c92762c12391117749263ad244408eeca92173",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[1867776:1966080]\nassert len(part)==98304\nprint(json.dumps({'index':19,'offset':1867776,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "2eec05",
+          "wall_time_seconds": 0.363948731,
+          "exit_code": 0,
+          "original_token_count": 32804,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 20,
+        "offset": 1966080,
+        "bytes": 98304,
+        "sha256": "e3e4e8d9a2a3dc86832d0b60080a0a2f8e53091a13f30325f948e147cac7ff5b",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[1966080:2064384]\nassert len(part)==98304\nprint(json.dumps({'index':20,'offset':1966080,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "3ac382",
+          "wall_time_seconds": 0.672812009,
+          "exit_code": 0,
+          "original_token_count": 32804,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 21,
+        "offset": 2064384,
+        "bytes": 98304,
+        "sha256": "2c8c104bf511f6ec11a41f4a573fb22c21dd588fe6436faa1c61214b5c5f3179",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[2064384:2162688]\nassert len(part)==98304\nprint(json.dumps({'index':21,'offset':2064384,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "5aeb4d",
+          "wall_time_seconds": 1.104066466,
+          "exit_code": 0,
+          "original_token_count": 32804,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 22,
+        "offset": 2162688,
+        "bytes": 98304,
+        "sha256": "23cedd6ba847809e0e4b641122ba15ec85efeb0f28b1a84752c378aa69f70aa0",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[2162688:2260992]\nassert len(part)==98304\nprint(json.dumps({'index':22,'offset':2162688,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "066023",
+          "wall_time_seconds": 0.911794213,
+          "exit_code": 0,
+          "original_token_count": 32804,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 23,
+        "offset": 2260992,
+        "bytes": 98304,
+        "sha256": "afd4a83b56d22fc2f0e96b704f58deb827b9f5416bd5051f366dfba90af959ad",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[2260992:2359296]\nassert len(part)==98304\nprint(json.dumps({'index':23,'offset':2260992,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "8b11aa",
+          "wall_time_seconds": 1.075090703,
+          "exit_code": 0,
+          "original_token_count": 32804,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 24,
+        "offset": 2359296,
+        "bytes": 98304,
+        "sha256": "b57ad1ed1ebd5fc734ad0e983479b53c257021fbfe199ab9344cbccfe241124f",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[2359296:2457600]\nassert len(part)==98304\nprint(json.dumps({'index':24,'offset':2359296,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "d11e3d",
+          "wall_time_seconds": 0.425425625,
+          "exit_code": 0,
+          "original_token_count": 32804,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 25,
+        "offset": 2457600,
+        "bytes": 98304,
+        "sha256": "cd1d0845611eb12ee9af3890b306df363f9b602d012fca208de83c7ac6acb299",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[2457600:2555904]\nassert len(part)==98304\nprint(json.dumps({'index':25,'offset':2457600,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "e77180",
+          "wall_time_seconds": 0.385576441,
+          "exit_code": 0,
+          "original_token_count": 32804,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 26,
+        "offset": 2555904,
+        "bytes": 98304,
+        "sha256": "a4d55133171206aeff0038f0761eb4e6c718e4e773a5bb2a9aec0f7f26063691",
+        "base64_chars": 131072,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[2555904:2654208]\nassert len(part)==98304\nprint(json.dumps({'index':26,'offset':2555904,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "14dc5d",
+          "wall_time_seconds": 0.301239395,
+          "exit_code": 0,
+          "original_token_count": 32804,
+          "output": "[exact base64 payload retained separately]"
+        }
+      },
+      {
+        "index": 27,
+        "offset": 2654208,
+        "bytes": 59572,
+        "sha256": "2f559046f2acbc026f397afd9e03904b8aa8403dce89e272c45f4dfeb77233d9",
+        "base64_chars": 79432,
+        "read_command": {
+          "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport base64, hashlib, json, pathlib\nraw=pathlib.Path(\"/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/archive.tar.gz\").read_bytes()\nassert len(raw)==2713780 and hashlib.sha256(raw).hexdigest()=='c47b72aec7698532ed369a9b29698dd41524fbe9436a1c3621396d1759d5e543'\npart=raw[2654208:2713780]\nassert len(part)==59572\nprint(json.dumps({'index':27,'offset':2654208,'bytes':len(part),'sha256':hashlib.sha256(part).hexdigest(),'base64':base64.b64encode(part).decode('ascii')},sort_keys=True))\nPY",
+          "workdir": "/tmp",
+          "shell": "/bin/bash",
+          "login": false,
+          "max_output_tokens": 150000,
+          "yield_time_ms": 10000
+        },
+        "read_result": {
+          "chunk_id": "4f0259",
+          "wall_time_seconds": 0.299011983,
+          "exit_code": 0,
+          "original_token_count": 19894,
+          "output": "[exact base64 payload retained separately]"
+        }
+      }
+    ],
+    "base64_characters": 3618376,
+    "create_request": {
+      "encoding": "base64",
+      "content": "Exact concatenation of the 28 cached base64 chunks in index order; no intermediate padding."
+    },
+    "create_response": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "sha": "8c9d57a63d96c65cedf102d9e05a01e6d44b51bd"
+      },
+      "isError": false
+    },
+    "created_git_blob": "8c9d57a63d96c65cedf102d9e05a01e6d44b51bd",
+    "full_remote_binary_readback": "PENDING_PARENT_PATH_ANCHOR_AND_BASE64_FETCH",
+    "parent_owns_anchor_and_binary_readback": true
+  },
+  "report_transfer": {
+    "read_command": {
+      "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nimport hashlib,json,pathlib,stat\npath=pathlib.Path('/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/report.json')\nbefore=path.lstat()\nassert stat.S_ISREG(before.st_mode) and before.st_nlink==1\nraw=path.read_bytes(); after=path.lstat()\nassert all(getattr(before,k)==getattr(after,k) for k in ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns'))\nassert len(raw)==183632\nassert hashlib.sha256(raw).hexdigest()=='cf1415cbff1c8d37876e319bb9cee2db1dfe1d6bef0684606f128e757f2c086a'\nassert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()=='a7dee7b34013071da625ab81cb8b7ce48d4d7bf0'\nprint(json.dumps({'text':raw.decode('utf-8'),'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'git_blob':'a7dee7b34013071da625ab81cb8b7ce48d4d7bf0'},ensure_ascii=True))\nPY",
+      "workdir": "/tmp",
+      "shell": "/bin/bash",
+      "login": false,
+      "max_output_tokens": 120000,
+      "yield_time_ms": 10000
+    },
+    "read_result": {
+      "chunk_id": "5d84ac",
+      "wall_time_seconds": 0.720844528,
+      "exit_code": 0,
+      "original_token_count": 49752,
+      "output": "[exact UTF8 text retained separately]"
+    },
+    "create_request": {
+      "encoding": "utf-8",
+      "content_identity": {
+        "bytes": 183632,
+        "device": 39,
+        "git_blob": "a7dee7b34013071da625ab81cb8b7ce48d4d7bf0",
+        "inode": 7484,
+        "mode": 384,
+        "mtime_ns": 1798701754019350000,
+        "name": "report.json",
+        "path": "/tmp/heptakernel-0095-timeconv-cloud-r2/prior-native-attempt-preservation-r1/report.json",
+        "sha256": "cf1415cbff1c8d37876e319bb9cee2db1dfe1d6bef0684606f128e757f2c086a"
+      }
+    },
+    "create_response": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "sha": "a7dee7b34013071da625ab81cb8b7ce48d4d7bf0"
+      },
+      "isError": false
+    },
+    "full_remote_readback": {
+      "method": "github_fetch_blob",
+      "blob_sha": "a7dee7b34013071da625ab81cb8b7ce48d4d7bf0",
+      "entire_utf8_text_equal": true
+    }
+  },
+  "outcome_certainty": {
+    "archive_create_response_received": true,
+    "report_create_response_received": true,
+    "unknown_upload_outcomes": [],
+    "calls_pending": []
+  },
+  "operations": {
+    "archive_create_calls": 1,
+    "report_create_calls": 1,
+    "report_fetch_blob_calls": 1,
+    "original_identity_read_processes": 1,
+    "archive_chunk_read_processes": 28,
+    "report_read_processes": 1,
+    "repack": 0,
+    "extraction": 0,
+    "restoration": 0,
+    "tests": 0,
+    "compilations": 0,
+    "decoder_calls": 0,
+    "target_calls": 0,
+    "guest_calls": 0,
+    "ref_updates": 0
+  },
+  "interrupted_calls": [
+    {
+      "operation": "initial known-file read before context interruption",
+      "outcome": "aborted before dispatch; no process or upload"
+    },
+    {
+      "operation": "in-memory transferred hash check preparation",
+      "outcome": "aborted before dispatch; no process, upload or persisted result"
+    }
+  ],
+  "evidence_note": "Read commands and metadata are complete; large transferred base64 and report payloads are retained by the two exact immutable Git blobs instead of being duplicated here."
+}

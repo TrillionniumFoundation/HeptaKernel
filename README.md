@@ -18,6 +18,13 @@ The [retained implementation and evidence record](docs/hia-rewrite-progress-2026
 
 ## Current execution frontier — 2026-12-30
 
+The [native HIA calendar conversion qualification](validation/native-linux-timeconv-v1-20261231/native-profile-r2/README.md)
+now retains 10,957 actual HIA calls against 10,870 original Linux C calls,
+12 compiled modules, protected-buffer and retained-owner checks, and a complete
+saved replay. Its explicit Make entry points passed 11 rendering/error checks.
+The original failed linker-profile attempt remains preserved alongside the
+successful revision. Default-runtime integration remains a separate task.
+
 The default `make` target selects the 104-object [production entry](docs/production-kernel-entry-v2.md).
 The 102-object [legacy entry](docs/production-kernel-entry-v1.md) remains available
 through the explicit `make production-kernel` target. The runtime104 entry drives
