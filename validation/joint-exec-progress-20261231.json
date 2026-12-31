@@ -1,0 +1,263 @@
+{
+  "schema": "heptakernel.joint-private-exec-progress.v1",
+  "source_ref": "e545fd2dbf1dd3b6f7801a1e775a7ed5a0bcbfcb",
+  "coverage_input": {
+    "path": "compatibility/coverage.json",
+    "git_blob": "b63d6f541c6fbd46f25e62cdc99f64f8e2db526e",
+    "snapshot": "owned-exec-path-full-static-ci-progress-20261231",
+    "progress_checkpoints": 297
+  },
+  "scope": "entire pinned Linux source and behavior; first x86_64 tranche does not reduce this scope",
+  "full_rewrite_complete": false,
+  "inventory_complete": false,
+  "whole_goal": {
+    "gates": {
+      "total": 17,
+      "IN_PROGRESS": 13,
+      "NOT_IMPLEMENTED": 4
+    },
+    "syscall_rows": {
+      "total": 422,
+      "IN_PROGRESS": 42,
+      "NOT_IMPLEMENTED": 380
+    },
+    "source_family_obligations": {
+      "total": 659,
+      "IN_PROGRESS": 8,
+      "NOT_IMPLEMENTED": 651
+    },
+    "counts_are_not_completion_percentages": true
+  },
+  "gates": [
+    {
+      "id": "scope-source-inventory",
+      "title": "Pinned Linux source, configurations and ABI inventory",
+      "status": "IN_PROGRESS",
+      "acceptance": "Enumerate every tracked path, every arch ABI, Kconfig symbol, exported UAPI and driver ID at the fixed commit. Bind the inventory to a full tree digest; no truncated recursive tree accepted."
+    },
+    {
+      "id": "hia-target-purity",
+      "title": "All target kernel implementation in HIA",
+      "status": "IN_PROGRESS",
+      "acceptance": "Every executable target section has HIA provenance. No C/Rust/assembly implementation, generated raw-byte payload, hidden interpreter or foreign runtime in the kernel. Host tools are recorded separately."
+    },
+    {
+      "id": "hia-machine-semantics",
+      "title": "Kernel-capable HIA semantics and backend",
+      "status": "IN_PROGRESS",
+      "acceptance": "Verified privilege, exception entry/return, port I/O, MMIO, atomics, fences, SMP ordering, executable/data sections, static storage, address-space access, relocation and freestanding calling-convention support."
+    },
+    {
+      "id": "reproducible-build",
+      "title": "Reproducible whole-kernel builds",
+      "status": "IN_PROGRESS",
+      "acceptance": "Pin HIA/toolchain/linker inputs, source revision, config, architecture, host tools and artifact hashes. Independently rebuild the exact candidate without network/runtime downloads."
+    },
+    {
+      "id": "boot-platforms",
+      "title": "Boot across every baseline architecture and supported platform",
+      "status": "IN_PROGRESS",
+      "acceptance": "Firmware/boot protocol entry, mode transition, CPU setup, memory map, page tables, exception recovery and clock initialization verified on declared emulator and hardware matrices."
+    },
+    {
+      "id": "memory-management",
+      "title": "Complete physical and virtual memory behavior",
+      "status": "IN_PROGRESS",
+      "acceptance": "Reserved memory, ownership, allocation/free, page faults, copy-on-write, page cache, reclaim, swap, NUMA, hotplug, OOM, DMA/IOMMU mappings and permissions verified under faults and concurrency."
+    },
+    {
+      "id": "scheduler-processes",
+      "title": "Task, scheduling and process semantics",
+      "status": "IN_PROGRESS",
+      "acceptance": "Preemption, SMP, timers, context switches, FPU/SIMD state, clone/fork/exec/wait, signals, restart semantics, affinity, priorities and accounting verified."
+    },
+    {
+      "id": "linux-user-abi",
+      "title": "Linux user-facing ABI compatibility",
+      "status": "IN_PROGRESS",
+      "acceptance": "Every native and compat syscall entry, errno, structure layout, alignment, ioctl, netlink, procfs/sysfs interface and vDSO contract mapped to independent differential tests."
+    },
+    {
+      "id": "vfs-filesystems",
+      "title": "VFS and all baseline filesystems",
+      "status": "IN_PROGRESS",
+      "acceptance": "Path resolution, permissions, symlinks, rename/unlink, mount namespaces, caches and all filesystem families mapped; persistent filesystems pass crash/durability and corruption checks."
+    },
+    {
+      "id": "block-storage",
+      "title": "Block storage and device paths",
+      "status": "IN_PROGRESS",
+      "acceptance": "Discovery, I/O queues, partitions, flush/barrier, discard, hotplug, timeout and error recovery work with real or emulated devices."
+    },
+    {
+      "id": "networking",
+      "title": "All baseline networking families",
+      "status": "IN_PROGRESS",
+      "acceptance": "Sockets, protocol states, packet parsing, routing, netfilter, namespaces, congestion, checksums, timeouts and hostile-packet tests verified against an independent peer/oracle."
+    },
+    {
+      "id": "drivers-platforms",
+      "title": "All baseline drivers and platform services",
+      "status": "IN_PROGRESS",
+      "acceptance": "Driver inventory includes driver/config IDs and hardware IDs, initialization, I/O, shutdown, suspend/resume, DMA, IRQ and failure-recovery acceptance."
+    },
+    {
+      "id": "security-isolation",
+      "title": "Security and isolation",
+      "status": "IN_PROGRESS",
+      "acceptance": "Credentials, capabilities, LSM, seccomp, namespaces, cgroups, key management and user/kernel separation tested with negative unauthorized-access cases and resource exhaustion."
+    },
+    {
+      "id": "concurrency-ordering",
+      "title": "Concurrency correctness",
+      "status": "NOT_IMPLEMENTED",
+      "acceptance": "Interrupt/SMP races, preemption, lock ordering, RCU, atomics, barriers and device ordering checked using independent litmus/torture tests and documented HIA semantics."
+    },
+    {
+      "id": "upstream-test-compatibility",
+      "title": "Pinned upstream acceptance suites",
+      "status": "NOT_IMPLEMENTED",
+      "acceptance": "Run selected then complete applicable kselftest and LTP manifests and subsystem suites on reference Linux and HeptaKernel. Preserve all expected IDs, failures, skips, unsupported and timeouts separately."
+    },
+    {
+      "id": "whole-system-workloads",
+      "title": "Unmodified Linux workloads",
+      "status": "NOT_IMPLEMENTED",
+      "acceptance": "Boot a userspace distribution, run unmodified executables and development workloads, exercise persistence/networking/reboot and collect resource/performance/long-duration evidence."
+    },
+    {
+      "id": "full-hia-closure",
+      "title": "Complete rewrite closure",
+      "status": "NOT_IMPLEMENTED",
+      "acceptance": "All other gates accepted at the same candidate commit; no unresolved source/ABI/architecture/driver obligation; no placeholder/ENOSYS completion credit; independent review and evidence replay."
+    }
+  ],
+  "source_modules": [
+    {
+      "path": "src/disk_init_exec_joint_frames_v1.hepta",
+      "mode": "100644",
+      "git_blob": "077b684a433b73416460c4f4eb79ecac7ca15d56",
+      "bytes": 65227
+    },
+    {
+      "path": "src/disk_init_exec_shadow_tables_v1.hepta",
+      "mode": "100644",
+      "git_blob": "464f5fbeee578b2442aa7315f19690e83820bff1",
+      "bytes": 18540
+    },
+    {
+      "path": "src/disk_init_exec_joint_bind_v1.hepta",
+      "mode": "100644",
+      "git_blob": "5f986b738f406d197153f5e5e29e4598d24b5d75",
+      "bytes": 64132
+    },
+    {
+      "path": "src/disk_init_exec_joint_path_reserve_v1.hepta",
+      "mode": "100644",
+      "git_blob": "86bf5ee382e67013c9a6fbfef6cebd199110b30d",
+      "bytes": 68634
+    },
+    {
+      "path": "src/disk_init_exec_joint_live_context_v1.hepta",
+      "mode": "100644",
+      "git_blob": "a02b2fe1adefc60c7cdad22372ef569a00769394",
+      "bytes": 15383
+    },
+    {
+      "path": "src/disk_init_exec_joint_bound_context_v1.hepta",
+      "mode": "100644",
+      "git_blob": "6b5db2c680f65aec703894307adbb305f42d6fde",
+      "bytes": 66878
+    }
+  ],
+  "evidence": [
+    {
+      "bytes": 2772,
+      "path": "validation/exec-shadow-tables-source-v1-20261231/summary.json",
+      "sha256": "8fd4b47d0d5f9d5c71cce04422dc8ae4ca348452e1d272e924d5d4907bd21b77"
+    },
+    {
+      "bytes": 3139,
+      "path": "validation/exec-joint-path-reserve-v1-20261231/stream-checkpoint/summary.json",
+      "sha256": "08c22c14bb91b226e788fe458c24a0932b9f390683c3ef8ffb127220fe9a2383"
+    },
+    {
+      "bytes": 2523,
+      "path": "validation/exec-joint-path-reserve-static-v1-20261231/checkpoint/checkpoint.json",
+      "sha256": "7e5493a26ce7bcf55b860b07a3deff912aa485cfae0651d0f2aabca8976c55fb"
+    },
+    {
+      "bytes": 26938,
+      "path": "validation/exec-joint-context-checkpoint-20261231/observations.json",
+      "sha256": "bf2fb41882f68f4c79c2e26650686d96ce6204d230e203ffad05d1ce0d740dd8"
+    }
+  ],
+  "completed_source_data": {
+    "shadow_constructor": {
+      "fixed": 99,
+      "detected_controls": 5,
+      "full_capsule_restored": true
+    },
+    "joint_caller": {
+      "fixed": 48,
+      "detected_controls": 2,
+      "pmm_interpreted": 247,
+      "pmm_refusal_seams": 9,
+      "shadow_interpreted": 7,
+      "full_streams_retained": true,
+      "full_capsule_restored": false
+    },
+    "joint_current_context": {
+      "actual_compiler_calls": 4,
+      "positive_same_allocation_smoke_passed": true,
+      "live_bytes_read": 122880,
+      "instructions": 16277891,
+      "gate_pmm_calls": 0,
+      "writes": 0
+    }
+  },
+  "observed_static_graph": {
+    "objects": 22,
+    "compiler_calls": 44,
+    "external_rel32": 29,
+    "exports": 30,
+    "raw_maximum_bytes": 34384,
+    "policy_required_bytes": 107248,
+    "diagnostic_65536": "MARGIN_INSUFFICIENT",
+    "diagnostic_262144": "STATIC_STACK_PASS",
+    "underlying_full_archive_pending": true,
+    "controls_confirmed": 0,
+    "controls_launch_outcome": "UNKNOWN_MCP_TIMEOUT"
+  },
+  "unobserved_existing_work": {
+    "joint_context_full_suite": {
+      "job_id": "1a2cc217477-13a23-4820",
+      "planned_cases": 109,
+      "last_observed_state": "running",
+      "outcome": "UNOBSERVED",
+      "relaunched": false
+    },
+    "joint_graph_controls": {
+      "expected_cases": 17,
+      "outcome": "UNOBSERVED",
+      "relaunched": false
+    }
+  },
+  "remaining_exec_dependencies": [
+    "Bind the current caller return, exact roots and complete live/bound admission in one profile-correct caller.",
+    "Extend installed MM and ownership consumers to the eight-frame image and explicit new page-table location.",
+    "Materialize all six data frames and two table frames through admitted stable physical aliases.",
+    "Validate live topology, shared high aliases and relevant hardware/process state under continuous exclusion.",
+    "Perform the original handoff and own every post-handoff failure; publish permitted context and syscall-frame fields.",
+    "Sequence page-table publication and TLB changes, then retire old image and anonymous resources exactly once.",
+    "Qualify the complete installed call graph, asynchronous entry interactions and actual execve behavior."
+  ],
+  "new_subject_executions": 0,
+  "new_guest_executions": 0,
+  "new_hardware_publications": 0,
+  "new_exec_runtime_adopted": false,
+  "publication_policy": {
+    "same_candidate_full_acceptance_required": true,
+    "existing_statuses_unchanged": true
+  }
+}
