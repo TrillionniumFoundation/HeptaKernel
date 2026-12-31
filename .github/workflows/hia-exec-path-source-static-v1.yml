@@ -69,10 +69,23 @@ jobs:
           def identity(p):
            p=p.resolve(strict=True);raw=p.read_bytes()
            return dict(path=str(p),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),mode=stat.S_IMODE(p.stat().st_mode))
+          observations=[]
+          (root/'source-freeze-start.json').write_text(json.dumps(dict(status='RUNNING',source_commit=os.environ['GITHUB_SHA']))+'\n')
+          def git_read(arguments):
+           argv=['git','-c','safe.directory='+str(checkout),'-C',str(checkout),*arguments]
+           result=subprocess.run(argv,capture_output=True)
+           number=str(len(observations));streams={}
+           for kind,data in (('stdout',result.stdout),('stderr',result.stderr)):
+            target=root/('source-git-'+number+'.'+kind);target.write_bytes(data);streams[kind]=identity(target)
+           observations.append(dict(argv=argv,exit=result.returncode,**streams))
+           (root/'source-git-commands.json').write_text(json.dumps(observations,sort_keys=True,indent=2)+'\n')
+           result.check_returncode()
+           return result.stdout
+          assert git_read(['rev-parse','HEAD']).decode().strip()==os.environ['GITHUB_SHA']
           rows={}
           for name in files:
            p=checkout/name;assert p==p.resolve(strict=True) and p.is_file()
-           raw=p.read_bytes();expected=subprocess.run(['git','cat-file','blob','HEAD:'+name],check=True,capture_output=True).stdout
+           raw=p.read_bytes();expected=git_read(['cat-file','blob','HEAD:'+name])
            assert raw==expected
            row=identity(p);row['git_blob_sha1']=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
            dst=root/'sources'/name;dst.parent.mkdir(parents=True,exist_ok=True);dst.write_bytes(raw);dst.chmod(row['mode'])
