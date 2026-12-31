@@ -1,0 +1,131 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0,f1,f2,f3,f4,f5,f6,f7)
+fn f0(nr:u64,base:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(nr:u64,base:u64)
+  slot:u64 = call(nr,base) {"function":"f8"}
+  bit_mask:u64 = call(nr) {"function":"f9"}
+  initial_zero:u64 = const() {"value":0}
+  change_mask:u64 = bit.or(bit_mask,initial_zero)
+  initial:u64 = x86.atomic.cmpxchg64(slot,initial_zero,initial_zero)
+  jump retry(slot,bit_mask,change_mask,initial)
+block retry(address:u64,selected_bit:u64,mask:u64,current:u64)
+  replacement:u64 = bit.or(current,mask)
+  observed:u64 = x86.atomic.cmpxchg64(address,current,replacement)
+  matched:bool = compare.eq(observed,current)
+  branch matched result(current,selected_bit) retry(address,selected_bit,mask,observed)
+block result(previous:u64,selected:u64)
+  prior_bit:u64 = bit.and(previous,selected)
+  result_zero:u64 = const() {"value":0}
+  was_clear:bool = compare.eq(prior_bit,result_zero)
+  branch was_clear cleared() set()
+block cleared()
+  clear_result:u64 = const() {"value":0}
+  ret(clear_result)
+block set()
+  set_result:u64 = const() {"value":1}
+  ret(set_result)
+end
+fn f1(nr:u64,base:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(nr:u64,base:u64)
+  slot:u64 = call(nr,base) {"function":"f8"}
+  bit_mask:u64 = call(nr) {"function":"f9"}
+  initial_zero:u64 = const() {"value":0}
+  change_mask:u64 = bit.not(bit_mask)
+  initial:u64 = x86.atomic.cmpxchg64(slot,initial_zero,initial_zero)
+  jump retry(slot,bit_mask,change_mask,initial)
+block retry(address:u64,selected_bit:u64,mask:u64,current:u64)
+  replacement:u64 = bit.and(current,mask)
+  observed:u64 = x86.atomic.cmpxchg64(address,current,replacement)
+  matched:bool = compare.eq(observed,current)
+  branch matched result(current,selected_bit) retry(address,selected_bit,mask,observed)
+block result(previous:u64,selected:u64)
+  prior_bit:u64 = bit.and(previous,selected)
+  result_zero:u64 = const() {"value":0}
+  was_clear:bool = compare.eq(prior_bit,result_zero)
+  branch was_clear cleared() set()
+block cleared()
+  clear_result:u64 = const() {"value":0}
+  ret(clear_result)
+block set()
+  set_result:u64 = const() {"value":1}
+  ret(set_result)
+end
+fn f2(nr:u64,base:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(nr:u64,base:u64)
+  slot:u64 = call(nr,base) {"function":"f8"}
+  bit_mask:u64 = call(nr) {"function":"f9"}
+  initial_zero:u64 = const() {"value":0}
+  change_mask:u64 = bit.or(bit_mask,initial_zero)
+  initial:u64 = x86.atomic.cmpxchg64(slot,initial_zero,initial_zero)
+  jump retry(slot,bit_mask,change_mask,initial)
+block retry(address:u64,selected_bit:u64,mask:u64,current:u64)
+  replacement:u64 = bit.xor(current,mask)
+  observed:u64 = x86.atomic.cmpxchg64(address,current,replacement)
+  matched:bool = compare.eq(observed,current)
+  branch matched result(current,selected_bit) retry(address,selected_bit,mask,observed)
+block result(previous:u64,selected:u64)
+  prior_bit:u64 = bit.and(previous,selected)
+  result_zero:u64 = const() {"value":0}
+  was_clear:bool = compare.eq(prior_bit,result_zero)
+  branch was_clear cleared() set()
+block cleared()
+  clear_result:u64 = const() {"value":0}
+  ret(clear_result)
+block set()
+  set_result:u64 = const() {"value":1}
+  ret(set_result)
+end
+fn f3(nr:u64,base:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(nr:u64,base:u64)
+  previous:u64 = call(nr,base) {"function":"f0"}
+  ignored_result:u64 = const() {"value":0}
+  ret(ignored_result)
+end
+fn f4(nr:u64,base:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(nr:u64,base:u64)
+  previous:u64 = call(nr,base) {"function":"f1"}
+  ignored_result:u64 = const() {"value":0}
+  ret(ignored_result)
+end
+fn f5(nr:u64,base:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(nr:u64,base:u64)
+  previous:u64 = call(nr,base) {"function":"f2"}
+  ignored_result:u64 = const() {"value":0}
+  ret(ignored_result)
+end
+fn f6(nr:u64,base:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(nr:u64,base:u64)
+  previous:u64 = call(nr,base) {"function":"f0"}
+  ret(previous)
+end
+fn f7(nr:u64,base:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(nr:u64,base:u64)
+  previous:u64 = call(nr,base) {"function":"f1"}
+  ignored_result:u64 = const() {"value":0}
+  ret(ignored_result)
+end
+fn f8(nr:u64,base:u64) -> (u64) effects(trap) entry(start)
+block start(nr:u64,base:u64)
+  sign_bit:u64 = const() {"value":9223372036854775808}
+  word_shift:u64 = const() {"value":6}
+  unsigned_word:u64 = int.shr.checked(nr,word_shift)
+  signed_negative:bool = compare.ge(nr,sign_bit)
+  branch signed_negative negative(base,unsigned_word) address(base,unsigned_word)
+block negative(negative_base:u64,negative_word:u64)
+  sign_extension:u64 = const() {"value":18158513697557839872}
+  signed_word:u64 = bit.or(negative_word,sign_extension)
+  jump address(negative_base,signed_word)
+block address(base_address:u64,word_number:u64)
+  word_bytes:u64 = const() {"value":8}
+  displacement:u64 = int.mul.wrap(word_number,word_bytes)
+  destination:u64 = int.add.wrap(base_address,displacement)
+  ret(destination)
+end
+fn f9(nr:u64) -> (u64) effects(trap) entry(start)
+block start(nr:u64)
+  bit_index_mask:u64 = const() {"value":63}
+  bit_index:u64 = bit.and(nr,bit_index_mask)
+  one:u64 = const() {"value":1}
+  mask:u64 = int.shl.checked(one,bit_index)
+  ret(mask)
+end

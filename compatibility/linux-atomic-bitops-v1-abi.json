@@ -1,0 +1,97 @@
+{
+  "schema": "heptakernel.linux-atomic-bitops-abi.v1",
+  "architecture": "x86_64",
+  "platform": "LP64 ordinary coherent memory",
+  "calling_convention": "System V AMD64",
+  "source": "src/linux_atomic_bitops_v1.hepta",
+  "source_sha256": "49ed406637914a242d49d7c62ee88c7a3021686ec7470d12fc5d224c8ca888e9",
+  "hia_profile": "hepta.hia.program.kernel-tlb.v1",
+  "parameters": [
+    {
+      "name": "nr",
+      "type": "u64",
+      "meaning": "Complete two's-complement bit pattern of the original signed 64-bit long bit index"
+    },
+    {
+      "name": "base",
+      "type": "u64",
+      "meaning": "Address of an 8-byte-aligned unsigned-long bitmap origin kept alive by its caller"
+    }
+  ],
+  "result_type": "u64",
+  "exports": [
+    {
+      "symbol": "f0",
+      "linux": "arch_test_and_set_bit",
+      "result": "Exactly the previous bit, 0 or 1"
+    },
+    {
+      "symbol": "f1",
+      "linux": "arch_test_and_clear_bit",
+      "result": "Exactly the previous bit, 0 or 1"
+    },
+    {
+      "symbol": "f2",
+      "linux": "arch_test_and_change_bit",
+      "result": "Exactly the previous bit, 0 or 1"
+    },
+    {
+      "symbol": "f3",
+      "linux": "arch_set_bit",
+      "result": "Zero; original void result is adapted explicitly"
+    },
+    {
+      "symbol": "f4",
+      "linux": "arch_clear_bit",
+      "result": "Zero; original void result is adapted explicitly"
+    },
+    {
+      "symbol": "f5",
+      "linux": "arch_change_bit",
+      "result": "Zero; original void result is adapted explicitly"
+    },
+    {
+      "symbol": "f6",
+      "linux": "arch_test_and_set_bit_lock",
+      "result": "Exactly the previous bit, 0 or 1"
+    },
+    {
+      "symbol": "f7",
+      "linux": "arch_clear_bit_unlock",
+      "result": "Zero; original void result is adapted explicitly"
+    }
+  ],
+  "addressing": {
+    "word_bytes": 8,
+    "bits_per_word": 64,
+    "word_index": "Arithmetic signed nr >> 6",
+    "selected_bit": "nr & 63",
+    "effective_address": "base + 8 * word_index; caller provides the actual accessible word",
+    "negative_indices": "Supported when the owned allocation contains the addressed preceding word"
+  },
+  "ownership": {
+    "required": "The complete selected 8-byte word is aligned, readable, writable, coherent and remains allocated for the entire call; concurrent modifications follow an atomic protocol",
+    "runtime_pointer_validation": false,
+    "resource_ownership_inferred_from_geometry": false
+  },
+  "transition": {
+    "initial_observation": "Locked compare-and-exchange of zero with zero",
+    "linearization": "The successful locked compare-and-exchange",
+    "retry": "On failure, re-read semantics use the actual full word returned by cmpxchg, retaining unrelated concurrently changed bits",
+    "memory_order": "Locked x86 compare-and-exchange supplies full hardware ordering, including for the acquire/release wrappers",
+    "bounded_retry_claim": false
+  },
+  "linux_reference": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "path": "arch/x86/include/asm/bitops.h",
+    "sha256": "90f9020b5b66d4d042cee0ed601133d77b27878fb2c839e8fe79fc36e58d7008",
+    "retained_path": "tests/linux_reference/atomic_bitops_v1_locked/arch/x86/include/asm/bitops.h"
+  },
+  "scope": {
+    "native_component": true,
+    "production_kernel_integrated": false,
+    "guest_execution_qualified": false,
+    "full_linux_acceptance": "HOLD"
+  }
+}
