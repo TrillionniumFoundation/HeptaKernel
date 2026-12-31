@@ -11,6 +11,11 @@ UNAME107_COMPONENT_OUTPUT ?= $(abspath ../heptakernel-uname-runtime107-component
 UNAME107_CANDIDATE_REPORT ?= $(UNAME107_COMPONENT_OUTPUT)/caller/report.json
 UNAME107_OWNER_REPORT ?= $(UNAME107_COMPONENT_OUTPUT)/owner/report.json
 UNAME107_OUTPUT ?= $(abspath ../heptakernel-uname-runtime107)
+UNAME107_QEMU ?=
+UNAME107_QEMU_BINARY ?=
+UNAME107_QEMU_RESTORATION ?=
+UNAME107_GUEST_OUTPUT ?= $(abspath ../heptakernel-uname-runtime107-guests)
+UNAME107_AGGREGATE_OUTPUT ?= $(abspath ../heptakernel-uname-runtime107-aggregate)
 
 .PHONY: check-uname-runtime107-source compile-uname-runtime107-caller
 .PHONY: qualify-uname-runtime107-owner qualify-uname-runtime107-components
@@ -65,3 +70,28 @@ require-uname-runtime107-build-report:
 verify-uname-runtime107: require-uname-runtime107-build-report
 	"$(UNAME107_PYTHON)" -I -S -B tools/build_disk_init_uname_runtime107_v1.py \
 	  --verify-only "$(UNAME107_OUTPUT)/report.json"
+
+.PHONY: check-uname-runtime107-guest-sources qualify-uname-runtime107 aggregate-uname-runtime107
+.PHONY: require-uname-runtime107-qemu require-uname-runtime107-execution
+
+check-uname-runtime107-guest-sources:
+	"$(UNAME107_PYTHON)" -I -S -B tools/run_disk_init_uname_runtime107_v1.py --check-sources
+
+require-uname-runtime107-qemu:
+	@test -n "$(UNAME107_QEMU)" && test -x "$(UNAME107_QEMU)" || { echo 'Set UNAME107_QEMU to the pinned QEMU launcher.' >&2; exit 2; }
+	@test -n "$(UNAME107_QEMU_BINARY)" && test -x "$(UNAME107_QEMU_BINARY)" || { echo 'Set UNAME107_QEMU_BINARY to the pinned QEMU executable.' >&2; exit 2; }
+
+qualify-uname-runtime107: require-uname-runtime107-build-report require-uname-runtime107-qemu check-uname-runtime107-guest-sources
+	"$(UNAME107_PYTHON)" -I -S -B tools/run_disk_init_uname_runtime107_v1.py \
+	  --build-report "$(UNAME107_OUTPUT)/report.json" \
+	  --qemu "$(UNAME107_QEMU)" --qemu-binary "$(UNAME107_QEMU_BINARY)" \
+	  $(if $(UNAME107_QEMU_RESTORATION),--qemu-restoration "$(UNAME107_QEMU_RESTORATION)") \
+	  --output "$(UNAME107_GUEST_OUTPUT)"
+
+require-uname-runtime107-execution:
+	@test -r "$(UNAME107_GUEST_OUTPUT)/report.json" || { echo 'UNAME107_GUEST_OUTPUT must contain the complete 30-case execution report.' >&2; exit 2; }
+
+aggregate-uname-runtime107: require-uname-runtime107-build-report require-uname-runtime107-execution
+	"$(UNAME107_PYTHON)" -I -S -B tools/run_disk_init_uname_runtime107_v1.py \
+	  --build-report "$(UNAME107_OUTPUT)/report.json" --aggregate \
+	  --execution "$(UNAME107_GUEST_OUTPUT)/report.json" --output "$(UNAME107_AGGREGATE_OUTPUT)"
