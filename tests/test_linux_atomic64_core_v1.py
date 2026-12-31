@@ -900,6 +900,9 @@ def main():
                 report['reference_c_compiler_invocations'] += 1
             if label == 'native-worker':
                 report['native_call_count_known'] = False
+                report['native_subject_calls'] = None
+                report['native_reference_calls'] = None
+                report['native_execution_outcome'] = 'UNKNOWN_UNTIL_WORKER_TERMINAL_RECORD'
             snapshot()
             try:
                 stdout, stderr = process.communicate(timeout=timeout)
@@ -1032,9 +1035,16 @@ def main():
             execution = read(worker_path)
             report['execution'] = execution
             report['worker_result'] = identity(worker_path)
-            report['native_subject_calls'] = execution['native_subject_calls']
-            report['native_reference_calls'] = execution['native_reference_calls']
             report['native_call_count_known'] = execution['native_call_count_known']
+            if report['native_call_count_known'] is True:
+                report['native_subject_calls'] = execution['native_subject_calls']
+                report['native_reference_calls'] = execution['native_reference_calls']
+            else:
+                report['partial_completed_subject_returns'] = execution['native_subject_calls']
+                report['partial_completed_reference_returns'] = execution['native_reference_calls']
+                report['native_subject_calls'] = None
+                report['native_reference_calls'] = None
+            report['native_execution_outcome'] = execution['status']
             report['behavioral_mismatch'] = execution['behavioral_mismatch']
         if worker_path.exists():
             persisted = verify_execution(output, report['execution'], configuration)

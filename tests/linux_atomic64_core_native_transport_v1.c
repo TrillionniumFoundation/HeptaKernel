@@ -12,6 +12,7 @@
 #include <stdatomic.h>
 #include <string.h>
 #include <errno.h>
+#include <stdlib.h>
 #if !defined(__x86_64__) || !defined(__GCC_ASM_FLAG_OUTPUTS__)
 #error This transport requires x86-64 GCC condition-code outputs.
 #endif
@@ -277,7 +278,7 @@ static int launch(struct shared *shared)
     pthread_mutex_unlock(&shared->gate);
     for (unsigned i = 0; i < created; i++) {
         int joined = pthread_join(threads[i], NULL);
-        if (!code && joined) code = joined;
+        if (joined) _Exit(126);
     }
     pthread_cond_destroy(&shared->condition);
     pthread_mutex_destroy(&shared->gate);

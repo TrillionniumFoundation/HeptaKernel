@@ -1,0 +1,51 @@
+    def run(label, argv, timeout=60, c_compiler=False, check=True):
+        row = dict(label=label, argv=list(map(str, argv)), timeout_seconds=timeout,
+                   started=False, exit_code=None, timed_out=False, start_new_session=True,
+                   process_group_stopped=False, stdout_captured=False, stderr_captured=False)
+        report['commands'].append(row)
+        snapshot()
+        process = None
+        started = time.monotonic_ns()
+        try:
+            process = subprocess.Popen(row['argv'], stdin=subprocess.DEVNULL,
+                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                       start_new_session=True, cwd=ROOT)
+            row['started'] = True
+            if c_compiler:
+                report['reference_c_compiler_invocations'] += 1
+            if label == 'native-worker':
+                report['native_call_count_known'] = False
+            snapshot()
+            try:
+                stdout, stderr = process.communicate(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                row['timed_out'] = True
+                os.killpg(process.pid, signal.SIGKILL)
+                stdout, stderr = process.communicate()
+            row['exit_code'] = process.returncode
+            for name, raw in (('stdout', stdout), ('stderr', stderr)):
+                path = output / (label + '.' + name)
+                path.write_bytes(raw)
+                row[name] = identity(path)
+                row[name + '_captured'] = True
+        except OSError as error:
+            row['launch_error'] = repr(error)
+            raise
+        finally:
+            if process is not None:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                if process.poll() is None:
+                    process.wait(timeout=10)
+                try:
+                    os.killpg(process.pid, 0)
+                except ProcessLookupError:
+                    row['process_group_stopped'] = True
+            row['duration_monotonic_ns'] = time.monotonic_ns() - started
+            snapshot()
+        assert row['process_group_stopped'] and not row['timed_out'], row
+        if check:
+            assert row['exit_code'] == 0, row
+        return row
