@@ -1,0 +1,552 @@
+{
+  "schema": "heptakernel.exec21-ordinary-functional-schedule.v1",
+  "source_ref": "c6ad2952b821a5c1b864016d47519997b6cfd20b",
+  "stack_ref": "6a08ccae4713650ffeb83eb8c7bfa10e1ee21c3b",
+  "fixed_six_frame_graph": true,
+  "trajectory_count": 12,
+  "native_call_count": 66,
+  "shape_call_count": 7,
+  "trajectories": [
+    {
+      "name": "small-pool-owned-reuse",
+      "pmm_case": 15,
+      "fixture": {},
+      "steps": [
+        {
+          "kind": "native_call",
+          "operation": "prepare",
+          "name": "prepare"
+        },
+        {
+          "kind": "native_call",
+          "operation": "reserve",
+          "name": "reserve"
+        },
+        {
+          "kind": "native_call",
+          "operation": "bind",
+          "name": "bind"
+        },
+        {
+          "kind": "native_call",
+          "operation": "bind",
+          "name": "bind-same-private-lease"
+        },
+        {
+          "kind": "native_call",
+          "operation": "reserve",
+          "name": "occupied-reserve-refusal",
+          "expected_negative": 16
+        },
+        {
+          "kind": "native_call",
+          "operation": "abort",
+          "name": "abort"
+        },
+        {
+          "kind": "native_call",
+          "operation": "prepare",
+          "name": "prepare-reuse"
+        },
+        {
+          "kind": "native_call",
+          "operation": "reserve",
+          "name": "reserve-reuse"
+        },
+        {
+          "kind": "native_call",
+          "operation": "bind",
+          "name": "bind-reuse"
+        },
+        {
+          "kind": "native_call",
+          "operation": "abort",
+          "name": "abort-reuse"
+        }
+      ]
+    },
+    {
+      "name": "fragmented-two-candidate",
+      "pmm_case": 17,
+      "fixture": {
+        "candidate": 2,
+        "epoch": 4294967295,
+        "mask": 0,
+        "args": []
+      },
+      "steps": [
+        {
+          "kind": "native_call",
+          "operation": "prepare",
+          "name": "prepare"
+        },
+        {
+          "kind": "native_call",
+          "operation": "reserve",
+          "name": "reserve"
+        },
+        {
+          "kind": "native_call",
+          "operation": "bind",
+          "name": "bind"
+        },
+        {
+          "kind": "native_call",
+          "operation": "abort",
+          "name": "abort"
+        }
+      ]
+    },
+    {
+      "name": "high-end-physical-values",
+      "pmm_case": 19,
+      "fixture": {
+        "candidate": 1,
+        "epoch": 4294967296,
+        "mask": 255,
+        "args": [
+          "wide-epoch-program",
+          "owned-argument"
+        ]
+      },
+      "steps": [
+        {
+          "kind": "native_call",
+          "operation": "prepare",
+          "name": "prepare"
+        },
+        {
+          "kind": "native_call",
+          "operation": "reserve",
+          "name": "reserve"
+        },
+        {
+          "kind": "native_call",
+          "operation": "bind",
+          "name": "bind"
+        },
+        {
+          "kind": "native_call",
+          "operation": "abort",
+          "name": "abort"
+        }
+      ]
+    },
+    {
+      "name": "multi-arena-private-pages",
+      "pmm_case": 21,
+      "fixture": {
+        "candidate": 2,
+        "mask": 128,
+        "active": 2
+      },
+      "steps": [
+        {
+          "kind": "native_call",
+          "operation": "prepare",
+          "name": "prepare"
+        },
+        {
+          "kind": "native_call",
+          "operation": "reserve",
+          "name": "reserve"
+        },
+        {
+          "kind": "native_call",
+          "operation": "bind",
+          "name": "bind"
+        },
+        {
+          "kind": "native_call",
+          "operation": "abort",
+          "name": "abort"
+        }
+      ]
+    },
+    {
+      "name": "binding-ready-refusal-rollback",
+      "pmm_case": 15,
+      "fixture": {},
+      "steps": [
+        {
+          "kind": "native_call",
+          "operation": "prepare",
+          "name": "prepare"
+        },
+        {
+          "kind": "native_call",
+          "operation": "reserve",
+          "name": "reserve"
+        },
+        {
+          "kind": "data_control",
+          "root": "workspace",
+          "offset": 132096,
+          "mutation": "xor_byte",
+          "value": 1,
+          "name": "corrupt-current-packet-ready"
+        },
+        {
+          "kind": "native_call",
+          "operation": "bind",
+          "name": "refuse-corrupt-ready",
+          "expected_negative": 5
+        },
+        {
+          "kind": "native_call",
+          "operation": "abort",
+          "name": "rollback-after-bind-refusal"
+        }
+      ]
+    },
+    {
+      "name": "binding-provider-status-refusal-rollback",
+      "pmm_case": 17,
+      "fixture": {},
+      "steps": [
+        {
+          "kind": "native_call",
+          "operation": "prepare",
+          "name": "prepare"
+        },
+        {
+          "kind": "native_call",
+          "operation": "reserve",
+          "name": "reserve"
+        },
+        {
+          "kind": "data_control",
+          "root": "workspace",
+          "offset": 132200,
+          "mutation": "xor_byte",
+          "value": 1,
+          "name": "corrupt-current-packet-provider-status"
+        },
+        {
+          "kind": "native_call",
+          "operation": "bind",
+          "name": "refuse-corrupt-provider-status",
+          "expected_negative": 5
+        },
+        {
+          "kind": "native_call",
+          "operation": "abort",
+          "name": "rollback-after-bind-refusal"
+        }
+      ]
+    },
+    {
+      "name": "binding-page-refusal-rollback",
+      "pmm_case": 21,
+      "fixture": {},
+      "steps": [
+        {
+          "kind": "native_call",
+          "operation": "prepare",
+          "name": "prepare"
+        },
+        {
+          "kind": "native_call",
+          "operation": "reserve",
+          "name": "reserve"
+        },
+        {
+          "kind": "data_control",
+          "root": "workspace",
+          "offset": 181632,
+          "mutation": "xor_byte",
+          "value": 1,
+          "name": "corrupt-current-prepared-code-page"
+        },
+        {
+          "kind": "native_call",
+          "operation": "bind",
+          "name": "refuse-corrupt-private-page",
+          "expected_negative": 5
+        },
+        {
+          "kind": "native_call",
+          "operation": "abort",
+          "name": "rollback-after-bind-refusal"
+        }
+      ]
+    },
+    {
+      "name": "stale-official-retains-authority",
+      "pmm_case": 15,
+      "fixture": {},
+      "steps": [
+        {
+          "kind": "native_call",
+          "operation": "prepare",
+          "name": "prepare"
+        },
+        {
+          "kind": "native_call",
+          "operation": "reserve",
+          "name": "reserve"
+        },
+        {
+          "kind": "native_call",
+          "operation": "bind",
+          "name": "bind"
+        },
+        {
+          "kind": "data_control",
+          "root": "context",
+          "offset": 8191,
+          "mutation": "xor_byte",
+          "value": 1,
+          "name": "make-official-tail-stale"
+        },
+        {
+          "kind": "native_call",
+          "operation": "abort",
+          "name": "stale-abort-refusal",
+          "expected_negative": 16
+        },
+        {
+          "kind": "native_call",
+          "operation": "reserve",
+          "name": "still-occupied-reserve-refusal",
+          "expected_negative": 16
+        },
+        {
+          "kind": "data_control",
+          "root": "context",
+          "offset": 8191,
+          "mutation": "xor_byte",
+          "value": 1,
+          "name": "restore-owned-official-test-byte"
+        },
+        {
+          "kind": "native_call",
+          "operation": "abort",
+          "name": "abort-after-official-restored"
+        }
+      ]
+    },
+    {
+      "name": "phase-two-refuses-reclaim",
+      "pmm_case": 19,
+      "fixture": {},
+      "steps": [
+        {
+          "kind": "native_call",
+          "operation": "prepare",
+          "name": "prepare"
+        },
+        {
+          "kind": "native_call",
+          "operation": "reserve",
+          "name": "reserve"
+        },
+        {
+          "kind": "native_call",
+          "operation": "bind",
+          "name": "bind"
+        },
+        {
+          "kind": "native_call",
+          "operation": "handoff",
+          "name": "handoff"
+        },
+        {
+          "kind": "native_call",
+          "operation": "bind",
+          "name": "non-private-bind-refusal",
+          "expected_negative": 16
+        },
+        {
+          "kind": "native_call",
+          "operation": "abort",
+          "name": "terminal-owned-abort-refusal",
+          "expected_negative": 16
+        },
+        {
+          "kind": "native_call",
+          "operation": "reserve",
+          "name": "terminal-owned-reserve-refusal",
+          "expected_negative": 16
+        }
+      ]
+    },
+    {
+      "name": "prepare-refusal-recovery",
+      "pmm_case": 15,
+      "fixture": {},
+      "initial_mutations": [
+        {
+          "root": "raw",
+          "offset": 128,
+          "mutation": "set_u64",
+          "value": 35
+        }
+      ],
+      "steps": [
+        {
+          "kind": "native_call",
+          "operation": "prepare",
+          "name": "refuse-invalid-cs",
+          "expected_negative": 22
+        },
+        {
+          "kind": "data_control",
+          "root": "raw",
+          "offset": 128,
+          "mutation": "set_u64",
+          "value": 67,
+          "name": "restore-owned-cs-field"
+        },
+        {
+          "kind": "native_call",
+          "operation": "prepare",
+          "name": "prepare-recovery"
+        },
+        {
+          "kind": "native_call",
+          "operation": "reserve",
+          "name": "reserve"
+        },
+        {
+          "kind": "native_call",
+          "operation": "bind",
+          "name": "bind"
+        },
+        {
+          "kind": "native_call",
+          "operation": "abort",
+          "name": "abort"
+        }
+      ]
+    },
+    {
+      "name": "reserve-current-capacity-refusal",
+      "pmm_case": null,
+      "fixture": {},
+      "source_fixture": {
+        "occupied": 19,
+        "tail": 90
+      },
+      "steps": [
+        {
+          "kind": "native_call",
+          "operation": "prepare",
+          "name": "prepare"
+        },
+        {
+          "kind": "native_call",
+          "operation": "reserve",
+          "name": "five-free-frame-refusal",
+          "expected_negative": 12
+        },
+        {
+          "kind": "native_call",
+          "operation": "bind",
+          "name": "forward-current-reserve-refusal",
+          "expected_negative": 12
+        }
+      ]
+    },
+    {
+      "name": "shape-refusal-before-payload",
+      "pmm_case": 15,
+      "fixture": {},
+      "steps": [
+        {
+          "kind": "native_call",
+          "operation": "prepare",
+          "name": "prepare-raw-short",
+          "lengths": [
+            159,
+            122880,
+            390704
+          ],
+          "expected_negative": 22
+        },
+        {
+          "kind": "native_call",
+          "operation": "prepare",
+          "name": "prepare-context-long",
+          "lengths": [
+            160,
+            122881,
+            390704
+          ],
+          "expected_negative": 22
+        },
+        {
+          "kind": "native_call",
+          "operation": "prepare",
+          "name": "prepare-packet-high-word",
+          "lengths": [
+            160,
+            122880,
+            4295358000
+          ],
+          "expected_negative": 22
+        },
+        {
+          "kind": "native_call",
+          "operation": "bind",
+          "name": "bind-packet-short",
+          "lengths": [
+            390703,
+            57344
+          ],
+          "expected_negative": 22
+        },
+        {
+          "kind": "native_call",
+          "operation": "bind",
+          "name": "bind-bundle-long",
+          "lengths": [
+            390704,
+            57345
+          ],
+          "expected_negative": 22
+        },
+        {
+          "kind": "native_call",
+          "operation": "abort",
+          "name": "abort-context-short",
+          "lengths": [
+            122879,
+            522800
+          ],
+          "expected_negative": 22
+        },
+        {
+          "kind": "native_call",
+          "operation": "abort",
+          "name": "abort-workspace-high-word",
+          "lengths": [
+            122880,
+            4295490096
+          ],
+          "expected_negative": 22
+        },
+        {
+          "kind": "native_call",
+          "operation": "prepare",
+          "name": "prepare"
+        },
+        {
+          "kind": "native_call",
+          "operation": "reserve",
+          "name": "reserve"
+        },
+        {
+          "kind": "native_call",
+          "operation": "bind",
+          "name": "bind"
+        },
+        {
+          "kind": "native_call",
+          "operation": "abort",
+          "name": "abort"
+        }
+      ]
+    }
+  ]
+}
