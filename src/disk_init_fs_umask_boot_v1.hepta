@@ -1,0 +1,105 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_fs_umask_boot_v1)
+fn native_disk_init_fs_umask_boot_v1(owner:mutbuf,adapter:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(owner:mutbuf,adapter:mutbuf)
+  owner_size:usize = buffer.len(owner)
+  wanted_owner:usize = const() {"value":64}
+  owner_shape:bool = compare.eq(owner_size,wanted_owner)
+  adapter_size:usize = buffer.len(adapter)
+  wanted_adapter:usize = const() {"value":112}
+  adapter_shape:bool = compare.eq(adapter_size,wanted_adapter)
+  shapes:bool = bool.and(owner_shape,adapter_shape)
+  branch shapes owner_empty(owner,adapter) invalid()
+block owner_empty(empty_owner:mutbuf,pending_adapter:mutbuf)
+  owner_zero:bool = call(empty_owner) {"function":"fs_boot_all_zero"}
+  branch owner_zero adapter_empty(empty_owner,pending_adapter) busy()
+block adapter_empty(pending_owner:mutbuf,empty_adapter:mutbuf)
+  adapter_zero:bool = call(empty_adapter) {"function":"fs_boot_all_zero"}
+  branch adapter_zero publish(pending_owner,empty_adapter) busy()
+block publish(new_owner:mutbuf,new_adapter:mutbuf)
+  at_0:usize = const() {"value":8}
+  value_0:u64 = const() {"value":1}
+  stored_0:u32 = call(new_owner,at_0,value_0) {"function":"fs_boot_write"}
+  at_1:usize = const() {"value":16}
+  value_1:u64 = const() {"value":1}
+  stored_1:u32 = call(new_owner,at_1,value_1) {"function":"fs_boot_write"}
+  at_2:usize = const() {"value":24}
+  value_2:u64 = const() {"value":1}
+  stored_2:u32 = call(new_owner,at_2,value_2) {"function":"fs_boot_write"}
+  at_3:usize = const() {"value":32}
+  value_3:u64 = const() {"value":1}
+  stored_3:u32 = call(new_owner,at_3,value_3) {"function":"fs_boot_write"}
+  at_4:usize = const() {"value":40}
+  value_4:u64 = const() {"value":18}
+  stored_4:u32 = call(new_owner,at_4,value_4) {"function":"fs_boot_write"}
+  at_5:usize = const() {"value":0}
+  value_5:u64 = const() {"value":1}
+  stored_5:u32 = call(new_adapter,at_5,value_5) {"function":"fs_boot_write"}
+  at_6:usize = const() {"value":8}
+  value_6:u64 = const() {"value":1}
+  stored_6:u32 = call(new_adapter,at_6,value_6) {"function":"fs_boot_write"}
+  at_7:usize = const() {"value":16}
+  value_7:u64 = const() {"value":1}
+  stored_7:u32 = call(new_adapter,at_7,value_7) {"function":"fs_boot_write"}
+  at_8:usize = const() {"value":24}
+  value_8:u64 = const() {"value":1}
+  stored_8:u32 = call(new_adapter,at_8,value_8) {"function":"fs_boot_write"}
+  at_9:usize = const() {"value":0}
+  value_9:u64 = const() {"value":3544415702255487304}
+  stored_9:u32 = call(new_owner,at_9,value_9) {"function":"fs_boot_write"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  shape_error:u64 = const() {"value":18446744073709551594}
+  ret(shape_error)
+block busy()
+  initialized_or_dirty:u64 = const() {"value":18446744073709551600}
+  ret(initialized_or_dirty)
+end
+fn fs_boot_all_zero(bytes:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(bytes:mutbuf)
+  first:usize = const() {"value":0}
+  length:usize = buffer.len(bytes)
+  jump loop(bytes,first,length)
+block loop(loop_bytes:mutbuf,index:usize,limit:usize)
+  more:bool = compare.lt(index,limit)
+  branch more byte(loop_bytes,index,limit) yes()
+block byte(byte_bytes:mutbuf,at:usize,byte_limit:usize)
+  value:u8 = buffer.load(byte_bytes,at)
+  zero:u8 = const() {"value":0}
+  empty:bool = compare.eq(value,zero)
+  branch empty next(byte_bytes,at,byte_limit) no()
+block next(next_bytes:mutbuf,old_at:usize,next_limit:usize)
+  one:usize = const() {"value":1}
+  after:usize = int.add.wrap(old_at,one)
+  jump loop(next_bytes,after,next_limit)
+block yes()
+  all_empty:bool = const() {"value":true}
+  ret(all_empty)
+block no()
+  dirty:bool = const() {"value":false}
+  ret(dirty)
+end
+fn fs_boot_write(write_word__start__bytes:mutbuf,write_word__start__base:usize,write_word__start__value:u64) -> (u32) effects(write,trap) entry(start)
+block start(write_word__start__bytes:mutbuf,write_word__start__base:usize,write_word__start__value:u64)
+  write_word__start__z:u64 = const() {"value":0}
+  jump loop(write_word__start__bytes,write_word__start__base,write_word__start__value,write_word__start__z)
+block loop(write_word__loop__bytes:mutbuf,write_word__loop__base:usize,write_word__loop__value:u64,write_word__loop__i:u64)
+  write_word__loop__eight:u64 = const() {"value":8}
+  write_word__loop__more:bool = compare.lt(write_word__loop__i,write_word__loop__eight)
+  branch write_word__loop__more byte(write_word__loop__bytes,write_word__loop__base,write_word__loop__value,write_word__loop__i) done()
+block byte(write_word__byte__bytes:mutbuf,write_word__byte__base:usize,write_word__byte__value:u64,write_word__byte__i:u64)
+  write_word__byte__ix:usize = int.cast(write_word__byte__i) {"mode":"wrap"}
+  write_word__byte__at:usize = int.add.wrap(write_word__byte__base,write_word__byte__ix)
+  write_word__byte__eight:u64 = const() {"value":8}
+  write_word__byte__shift:u64 = int.mul.wrap(write_word__byte__i,write_word__byte__eight)
+  write_word__byte__part:u64 = int.shr.checked(write_word__byte__value,write_word__byte__shift)
+  write_word__byte__octet:u8 = int.cast(write_word__byte__part) {"mode":"wrap"}
+  _ = buffer.store(write_word__byte__bytes,write_word__byte__at,write_word__byte__octet)
+  write_word__byte__one:u64 = const() {"value":1}
+  write_word__byte__next:u64 = int.add.wrap(write_word__byte__i,write_word__byte__one)
+  jump loop(write_word__byte__bytes,write_word__byte__base,write_word__byte__value,write_word__byte__next)
+block done()
+  write_word__done__z:u32 = const() {"value":0}
+  ret(write_word__done__z)
+end
