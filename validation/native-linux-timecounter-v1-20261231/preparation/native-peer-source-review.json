@@ -1,0 +1,88 @@
+{
+  "schema": "heptakernel.timecounter-native-adapter-reference-independent-source-review.v1",
+  "status": "CLEAR_SOURCE",
+  "reviewer": "/root/memory_runtime/recover_default104_docs",
+  "adapter": {
+    "git_blob": "d36f474e16f53928336fe2a86afb005f481e1e9e",
+    "bytes": 24933,
+    "sha256": "9449fc903b3446955096ec71af793432d6c8d8d7a78911ab40e0f83090f68cbe"
+  },
+  "native_reference": {
+    "blob": "013fcabf4f1cee9a88abcebf77e44b08e31791bf",
+    "bytes": 17899,
+    "sha256": "1d5baa7f3b4aa1824cefc364a69a527dfcbbe0bc8323bfb362235ff1ecb640bc"
+  },
+  "author_test_candidates": [
+    {
+      "path": "tests/test_linux_timecounter_v1_native_contract.py",
+      "git_blob": "62694478eb0821184717b1b2dac4de32e1c295c1",
+      "bytes": 50650,
+      "sha256": "0c51fbfcad2d754cd12ea61437a530a61e9571f8117880cc2b5abb81c4fdd342",
+      "lines": 1027,
+      "test_declarations": 31,
+      "review_kind": "Reviewer authored this candidate; API alignment self-check only; independent review delegated to /root/fd_independent."
+    },
+    {
+      "path": "tests/test_linux_timecounter_v1_native_reference.py",
+      "git_blob": "6ecec905af360156a38af93a561742374d2ad237",
+      "bytes": 26277,
+      "sha256": "8224c7d0e73361b6108e35507c66db5fb25ce13c2ad5240582eb4f1d90739119",
+      "lines": 497,
+      "test_declarations": 21,
+      "review_kind": "Reviewer authored this candidate; source self-check only; independent review delegated to /root/fd_independent."
+    }
+  ],
+  "closed_findings": [
+    {
+      "id": "POPEN_SIGNAL_ASSIGNMENT_GAP",
+      "source": "native_reference command",
+      "fix": "r2's signal handler only records; cancellation is checked before launch and in the WNOWAIT wait loop after the actual Popen object is held. Cleanup retains the owned process handle and the original bounded group-stop routine."
+    },
+    {
+      "id": "PROCESS_HELPER_SOURCE_CLOSURE",
+      "source": "native_reference source_paths",
+      "fix": "runtime_build_processes.__file__ is explicitly included rather than depending on incidental common recursive coverage."
+    },
+    {
+      "id": "PREPOPEN_IO_ATTEMPT_OVERCOUNT",
+      "source": "native_reference command",
+      "fix": "r3 removes the two saves between attempt marking/counting and Popen. PREPARING remains durable, with actual PID/error/terminal persistence after the invocation boundary."
+    }
+  ],
+  "delta_proofs": {
+    "r1_to_r2": {
+      "reviewed_blocks": 2,
+      "exact_reconstruction": true
+    },
+    "r2_to_r3": {
+      "hunks": 1,
+      "exact_reconstruction": true,
+      "removed": "Two durable saves between attempt counters and actual Popen invocation",
+      "candidate_executions": 0
+    }
+  },
+  "checks": [
+    "Adapter matches the fixed root-address dictionary API, complete memory descriptions, seven-byte C alignment padding and independent sixteen-byte callback trace.",
+    "Signature maps retain 4/5 HIA words, three C arguments, true void init and full unsigned64 C read/query results; typed_return rejects bool/float/out-of-range values without narrowing.",
+    "Row verification binds exact stimulus, full argv and typed return, each complete before/after owner, actual trace, library bindings, protection, physical spans and cross-side disjointness.",
+    "C result owners stay unused by the C ABI; retained transition binds each side's actual preceding bytes plus only explicit updates and preserves the preceding C trace.",
+    "The reference builder retains required original and additive flags, two distinct compile outputs, seven expected compiler-driver commands, positive PID/terminal/capture receipts, original TU/source snapshots and full saved file inventory.",
+    "Saved reference verification is file-only and keeps original tool/dependency/ELF gates, strict integer counts, zero subject calls/loads/guest claims and full Linux acceptance HOLD.",
+    "The two new tests use explicitly synthetic records. They do not claim actual PIDs, compiled libraries, source provenance, target observations or original qualification."
+  ],
+  "blocking_findings": [],
+  "execution": {
+    "AST": 0,
+    "imports": 0,
+    "tests": 0,
+    "model_calls": 0,
+    "compilers": 0,
+    "C_calls": 0,
+    "HIA_calls": 0,
+    "decoders": 0,
+    "guests": 0,
+    "git_ref_writes": 0,
+    "existing_source_writes": 0
+  },
+  "limitation": "Source review and candidate authorship only. The author tests have not run; neither candidate compilation nor target/native/saved-replay qualification is claimed."
+}

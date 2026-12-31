@@ -1,0 +1,67 @@
+name: Timecounter native source contracts
+on:
+  workflow_dispatch:
+    inputs:
+      acknowledge_source_contracts_only:
+        description: Run only the new synthetic contracts and planned inventory
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: timecounter-source-contracts-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source-contracts:
+    if: inputs.acknowledge_source_contracts_only == true
+    runs-on: [self-hosted, linux, x64, heptakernel-qualified-desktop]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Capture new source-contract commands
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B - <<'PY'
+          import json, pathlib, subprocess, sys, time
+          root = pathlib.Path.cwd()
+          out = root / "timecounter-source-contract-captures"
+          out.mkdir(exist_ok=False)
+          phases = [
+              ("native-reference-contracts", [sys.executable, "-I", "-S", "-B", "tests/test_linux_timecounter_v1_native_reference.py"]),
+              ("synthetic-owner-contracts", [sys.executable, "-I", "-S", "-B", "tests/test_linux_timecounter_v1_native_contract.py"]),
+              ("planned-inventory", [sys.executable, "-I", "-S", "-B", "tests/test_linux_timecounter_v1_native.py", "--plan"]),
+          ]
+          for name, argv in phases:
+              item = out / name
+              item.mkdir()
+              record = {"argv": argv, "cwd": str(root), "scope": "source-contracts-only",
+                        "started": False, "pid": None, "exit": None, "status": "PREPARING"}
+              report = item / "process.json"
+              report.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
+              began = time.monotonic_ns()
+              with (item / "stdout").open("xb") as stdout, (item / "stderr").open("xb") as stderr:
+                  child = subprocess.Popen(argv, cwd=root, stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr)
+                  record.update(started=True, pid=child.pid, status="RUNNING")
+                  report.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
+                  try:
+                      code = child.wait(timeout=120)
+                  except BaseException as error:
+                      child.kill()
+                      child.wait(timeout=10)
+                      record.update(status="FAIL", error=repr(error), exit=child.returncode)
+                      report.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
+                      raise
+              record.update(exit=code, elapsed_ns=time.monotonic_ns()-began,
+                            status="PASS" if code == 0 else "FAIL")
+              report.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
+              if code:
+                  raise SystemExit(code)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: timecounter-new-source-contracts
+          path: timecounter-source-contract-captures
+          if-no-files-found: error
