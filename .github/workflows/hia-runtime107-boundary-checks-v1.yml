@@ -1,0 +1,138 @@
+name: Check runtime107 CI and saved-evidence boundaries
+
+'on':
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hia-runtime107-boundary-checks-v1.yml'
+      - '.github/workflows/hia-uname-runtime107-v1.yml'
+      - 'tools/*uname*runtime107*.py'
+      - 'tools/restore_hia_runtime105_checkpoint_v1.py'
+      - 'tests/*runtime107*.py'
+      - 'tests/test_hia_runtime105_checkpoint_v1.py'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runtime107-boundaries-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install the small test environment
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git python3 python3-yaml
+      - name: Checkout the exact candidate
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            arch
+            compatibility
+            docs
+            src
+            tests
+            tools
+      - name: Allocate separate boundary evidence storage
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/runtime107-boundaries-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          test ! -e "$root"
+          mkdir -m 700 "$root"
+          printf 'HIA_RUNTIME107_BOUNDARY_OUTPUT=%s\n' "$root" >> "$GITHUB_ENV"
+      - name: Freeze complete execution sources before any provider import
+        run: |
+          set -euo pipefail
+          root="$HIA_RUNTIME107_BOUNDARY_OUTPUT"
+          status=0
+          python3 -I -S -B tools/archive_uname_runtime107_ci_v1.py --freeze --root "$root" \
+            > "$root/source-freeze.stdout" 2> "$root/source-freeze.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/source-freeze.exitcode"
+          cat "$root/source-freeze.stdout" "$root/source-freeze.stderr"
+          exit "$status"
+      - name: Check Python YAML and actual Shell blocks
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PYCODE'
+          import ast,pathlib,subprocess,yaml
+          root=pathlib.Path.cwd()
+          scripts=('tools/restore_hia_runtime105_checkpoint_v1.py',
+            'tools/archive_uname_runtime107_ci_v1.py','tools/run_disk_init_uname_runtime107_ci_v1.py',
+            'tools/run_disk_init_uname_runtime107_v1.py','tools/disk_init_uname_runtime107_provider_v1.py',
+            'tools/probe_disk_init_uname_runtime107_clock_v1.py')
+          for name in scripts:ast.parse((root/name).read_bytes(),filename=name)
+          for name in ('hia-runtime107-boundary-checks-v1.yml','hia-uname-runtime107-v1.yml'):
+            data=yaml.safe_load((root/'.github/workflows'/name).read_bytes())
+            assert 'on' in data and data['permissions']['contents']=='read'
+            for job in data['jobs'].values():
+              for step in job['steps']:
+                if 'run' in step:
+                  observed=subprocess.run(['bash','-n'],input=step['run'],text=True,capture_output=True)
+                  assert observed.returncode==0,(name,step['name'],observed.stderr)
+          PYCODE
+      - name: Observe the complete provider import and real execution clock
+        run: |
+          set -euo pipefail
+          root="$HIA_RUNTIME107_BOUNDARY_OUTPUT"
+          status=0
+          python3 -I -S -B tools/probe_disk_init_uname_runtime107_clock_v1.py \
+            > "$root/clock-preflight.stdout" 2> "$root/clock-preflight.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/clock-preflight.exitcode"
+          cat "$root/clock-preflight.stdout" "$root/clock-preflight.stderr"
+          exit "$status"
+      - name: Execute the real archive and process boundary checks
+        run: |
+          set -euo pipefail
+          root="$HIA_RUNTIME107_BOUNDARY_OUTPUT"
+          python3 -I -S -B - "$root" <<'PYCODE'
+          import hashlib,json,os,pathlib,re,subprocess,sys,time
+          output=pathlib.Path(sys.argv[1]);checkout=pathlib.Path.cwd().resolve()
+          scripts=['tests/test_hia_runtime105_checkpoint_v1.py',
+            'tests/test_disk_init_uname_runtime107_ci_v1.py','tests/test_archive_uname_runtime107_ci_v1.py',
+            'tests/test_disk_init_uname_runtime107_qualification_v1.py','tests/test_disk_init_uname_runtime107_reader_v1.py',
+            'tests/test_disk_init_uname_runtime107_clock_v1.py']
+          identity=lambda p:dict(path=str(p.resolve()),bytes=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest())
+          report=dict(schema='heptakernel.runtime107-ci-boundary-checks.v1',status='RUNNING',
+            source_commit=os.environ['GITHUB_SHA'],python=identity(pathlib.Path(sys.executable)),
+            cwd=str(checkout),commands=[],new_guest_executions=0,new_hia_compiler_invocations=0,
+            whole_kernel_qualified=False,full_linux_acceptance='HOLD')
+          def save():
+            (output/'report.json').write_text(json.dumps(report,sort_keys=True,indent=2)+'\n')
+          save();failed=False
+          for number,name in enumerate(scripts):
+            source=checkout/name;before=identity(source);argv=[sys.executable,'-I','-S','-B',name]
+            began=time.monotonic_ns();result=subprocess.run(argv,cwd=checkout,capture_output=True,timeout=300)
+            streams={}
+            for suffix,raw in (('stdout',result.stdout),('stderr',result.stderr)):
+              path=output/(str(number)+'-'+source.stem+'.'+suffix);path.write_bytes(raw);streams[suffix]=identity(path)
+            assert identity(source)==before
+            match=re.search(rb'Ran (\d+) tests? in ',result.stderr)
+            report['commands'].append(dict(argv=argv,cwd=str(checkout),source=before,exit=result.returncode,
+              duration_monotonic_ns=time.monotonic_ns()-began,tests=None if match is None else int(match[1]),**streams))
+            failed=failed or result.returncode!=0;save()
+            print(name,result.returncode,flush=True)
+            print(result.stdout.decode(errors='replace'),end='')
+            print(result.stderr.decode(errors='replace'),end='',file=sys.stderr)
+          report['status']='FAIL' if failed else 'PASS';save()
+          raise SystemExit(1 if failed else 0)
+          PYCODE
+      - name: Preserve original test streams and outcomes
+        if: ${{ always() && env.HIA_RUNTIME107_BOUNDARY_OUTPUT != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: runtime107-boundaries-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.HIA_RUNTIME107_BOUNDARY_OUTPUT }}
+          if-no-files-found: error
+          retention-days: 30

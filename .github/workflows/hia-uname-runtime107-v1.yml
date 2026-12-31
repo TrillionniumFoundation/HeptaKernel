@@ -1,0 +1,195 @@
+name: Build and qualify runtime107 from the original runtime105 checkpoint
+'on':
+  workflow_run:
+    workflows:
+    - Independently build and qualify the runtime105 production entry
+    types:
+    - completed
+    branches:
+    - main
+  workflow_dispatch:
+    inputs:
+      baseline_run_id:
+        description: Successful original runtime105 workflow run ID
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: uname-runtime107-${{ github.event.workflow_run.id || inputs.baseline_run_id }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  build-and-qualify:
+    if: github.repository == 'TrillionniumFoundation/HeptaKernel' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion
+      == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name
+      == github.repository))
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 360
+    env:
+      LANG: C
+      LC_ALL: C
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - name: Install host build dependencies
+      run: |
+        set -euo pipefail
+        apt-get update
+        apt-get install -y --no-install-recommends ca-certificates git python3 build-essential binutils e2fsprogs time
+    - name: Checkout the exact runtime107 source commit
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+        sparse-checkout-cone-mode: true
+        sparse-checkout: |
+          .github/workflows
+          arch
+          compatibility
+          docs
+          src
+          tests
+          tools
+          validation/production-runtime-toolchains-v1-20261228
+          validation/qualified-kernel-vmviews-compilers-20261227
+          validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3
+          validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2
+          validation/native-vfs-write-commit-20261208/linux-reference
+        ref: ${{ github.sha }}
+    - name: Allocate separate runtime107 task storage
+      run: |
+        set -euo pipefail
+        root="$RUNNER_TEMP/uname-runtime107-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+        test ! -e "$root"
+        mkdir -m 700 "$root" "$root/temporary"
+        {
+          printf 'HIA_UNAME107_CI_ROOT=%s\n' "$root"
+          printf 'TMPDIR=%s\n' "$root/temporary"
+        } >> "$GITHUB_ENV"
+    - name: Freeze sources and the original complete evidence archiver
+      run: |
+        set -euo pipefail
+        root="$HIA_UNAME107_CI_ROOT"
+        status=0
+        python3 -I -S -B tools/archive_uname_runtime107_ci_v1.py --freeze --root "$root" \
+          > "$root/source-freeze.stdout" 2> "$root/source-freeze.stderr" || status=$?
+        printf '%s\n' "$status" > "$root/source-freeze.exitcode"
+        cat "$root/source-freeze.stdout" "$root/source-freeze.stderr"
+        exit "$status"
+    - name: Observe the complete provider import and real execution clock
+      run: |
+        set -euo pipefail
+        root="$HIA_UNAME107_CI_ROOT"
+        status=0
+        python3 -I -S -B tools/probe_disk_init_uname_runtime107_clock_v1.py \
+          > "$root/clock-preflight.stdout" 2> "$root/clock-preflight.stderr" || status=$?
+        printf '%s\n' "$status" > "$root/clock-preflight.exitcode"
+        cat "$root/clock-preflight.stdout" "$root/clock-preflight.stderr"
+        exit "$status"
+    - name: Validate checkpoint restoration and execution boundaries
+      run: |
+        set -euo pipefail
+        root="$HIA_UNAME107_CI_ROOT"
+        for test in test_hia_runtime105_checkpoint_v1 test_disk_init_uname_runtime107_ci_v1 test_archive_uname_runtime107_ci_v1; do
+          status=0
+          python3 -I -S -B "tests/$test.py" > "$root/$test.stdout" 2> "$root/$test.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/$test.exitcode"
+          cat "$root/$test.stdout" "$root/$test.stderr"
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
+        done
+    - name: Select the exact successful runtime105 checkpoint
+      id: baseline
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        BASELINE_RUN_ID: ${{ github.event.workflow_run.id || inputs.baseline_run_id }}
+      run: |
+        set -euo pipefail
+        python3 -I -S -B tools/restore_hia_runtime105_checkpoint_v1.py \
+          --select-run "$BASELINE_RUN_ID" --output "$HIA_UNAME107_CI_ROOT/selection"
+    - name: Download the selected original checkpoint artifact
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        artifact-ids: ${{ steps.baseline.outputs.artifact_id }}
+        run-id: ${{ steps.baseline.outputs.run_id }}
+        repository: TrillionniumFoundation/HeptaKernel
+        github-token: ${{ github.token }}
+        merge-multiple: true
+        path: ${{ env.HIA_UNAME107_CI_ROOT }}/download
+    - name: Restore every original file at its original absolute path
+      env:
+        ORIGINAL_ROOT_NAME: ${{ steps.baseline.outputs.original_root_name }}
+      run: |
+        set -euo pipefail
+        root="$HIA_UNAME107_CI_ROOT"
+        baseline="$RUNNER_TEMP/$ORIGINAL_ROOT_NAME"
+        status=0
+        /usr/bin/time -v -o "$root/restoration.resources.txt" \
+          python3 -I -S -B tools/restore_hia_runtime105_checkpoint_v1.py --restore \
+            --metadata "$root/selection" --download "$root/download" \
+            --destination "$baseline" --output "$root/restoration" \
+            > "$root/restoration.stdout" 2> "$root/restoration.stderr" || status=$?
+        printf '%s\n' "$status" > "$root/restoration.exitcode"
+        cat "$root/restoration.stdout" "$root/restoration.stderr"
+        if [ "$status" -ne 0 ]; then exit "$status"; fi
+        printf 'HIA_UNAME107_BASELINE_ROOT=%s\n' "$baseline" >> "$GITHUB_ENV"
+    - name: Execute native components composition verification and all thirty guests
+      run: |
+        set -euo pipefail
+        root="$HIA_UNAME107_CI_ROOT"
+        status=0
+        /usr/bin/time -v -o "$root/campaign.resources.txt" \
+          python3 -I -S -B tools/run_disk_init_uname_runtime107_ci_v1.py \
+            --baseline-root "$HIA_UNAME107_BASELINE_ROOT" --output "$root/campaign" \
+            > "$root/campaign.stdout" 2> "$root/campaign.stderr" || status=$?
+        printf '%s\n' "$status" > "$root/campaign.exitcode"
+        cat "$root/campaign.stdout" "$root/campaign.stderr"
+        exit "$status"
+    - name: Retain final host resource state
+      if: ${{ always() && env.HIA_UNAME107_CI_ROOT != '' }}
+      run: |
+        python3 -I -S -B - <<'PYCODE'
+        import json,os,subprocess
+        from pathlib import Path
+        root=Path(os.environ["HIA_UNAME107_CI_ROOT"])
+        paths=("/proc/meminfo","/proc/self/limits","/proc/self/cgroup",
+          "/sys/fs/cgroup/memory.events","/sys/fs/cgroup/memory.current",
+          "/sys/fs/cgroup/memory.max","/sys/fs/cgroup/memory.peak","/sys/fs/cgroup/memory.stat")
+        snapshots={}
+        for name in paths:
+          try:snapshots[name]=dict(text=Path(name).read_text())
+          except OSError as error:snapshots[name]=dict(error=repr(error))
+        disk=subprocess.run(["df","-h",str(root)],capture_output=True,text=True)
+        result=dict(schema="heptakernel.production-entry-ci-resources.v3",
+          observations=snapshots,disk=dict(argv=["df","-h",str(root)],exit=disk.returncode,
+            stdout=disk.stdout,stderr=disk.stderr),
+          note="Resource observations do not establish the cause of any terminated process.")
+        (root/"host-resources-final.json").write_text(json.dumps(result,sort_keys=True,indent=2)+"\n")
+        PYCODE
+    - name: Pack and reread complete runtime107 evidence
+      id: pack_evidence
+      if: ${{ always() && env.HIA_UNAME107_CI_ROOT != '' }}
+      run: |
+        set -euo pipefail
+        python3 -I -S -B tools/archive_uname_runtime107_ci_v1.py --root "$HIA_UNAME107_CI_ROOT"
+    - name: Preserve complete evidence and the original checkpoint
+      if: ${{ always() && steps.pack_evidence.outcome == 'success' }}
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: uname-runtime107-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |
+          ${{ env.HIA_UNAME107_CI_ROOT }}.tar.xz
+          ${{ env.HIA_UNAME107_CI_ROOT }}.tar.xz.index.json
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 30
+    - name: Preserve diagnostics if packing fails
+      if: ${{ always() && env.HIA_UNAME107_CI_ROOT != '' && steps.pack_evidence.outcome != 'success' }}
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: uname-runtime107-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ env.HIA_UNAME107_CI_ROOT }}
+        if-no-files-found: error
+        include-hidden-files: true
+        retention-days: 30
