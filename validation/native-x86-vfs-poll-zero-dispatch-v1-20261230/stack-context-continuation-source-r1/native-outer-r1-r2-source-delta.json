@@ -1,0 +1,42 @@
+{
+  "schema": "heptakernel.poll-zero-dispatch-context-native-outer-source-delta.v1",
+  "status": "SOURCE_ONLY_UNEXECUTED",
+  "before": {
+    "bytes": 31134,
+    "sha256": "343836b4013d3a575fc1324d96d3821c4b7ad3a9ae4a98c69dfb9e68b8f01a29",
+    "git_blob": "02da1dbf7e846fd3f816d240a7b11ee1c744947c"
+  },
+  "after": {
+    "bytes": 32318,
+    "sha256": "33f4ff3c470fc7ac3b8e0f7fa26b23f85ac77a25311d5ad97e29fa22f9eeb1df",
+    "git_blob": "08794a52d0664c2dfdbaab1a388ae0222a9033ba"
+  },
+  "edits": [
+    {
+      "old": "def verify_saved_outer(path,*,expected_mode,manifest_path,support):",
+      "new": "def canonical_argv(mode,support,manifest_path,roles,output):\n    argv=[str(support/SUPPORT_NAMES[-1]),\"--mode\",mode,\"--support-root\",str(support),\n          \"--source-manifest\",str(manifest_path)]\n    if mode in (\"run\",\"acquire\"):\n        argv.extend([\"--admission-report\",roles[\"admission_report\"][\"path\"],\n                     \"--host-preflight\",roles[\"host_preflight\"][\"path\"]])\n    elif mode==\"replay\":\n        argv.extend([\"--campaign-report\",roles[\"campaign_report\"][\"path\"]])\n    return argv+[\"--output\",str(output)]\n\ndef verify_saved_outer(path,*,expected_mode,manifest_path,support):"
+    },
+    {
+      "old": "    need(report[\"support_root\"]==str(support) and\n",
+      "new": "    need(equal({key:report[key] for key in (\"original_build_status\",\"new_kernel_image\",\n              \"default_runtime_adopted\",\"finalization_errors\")},\n         {\"original_build_status\":\"FAIL\",\"new_kernel_image\":False,\n          \"default_runtime_adopted\":False,\"finalization_errors\":[]}),\n         \"Outer original failure/execution scope differs\")\n    need(report[\"support_root\"]==str(support) and\n"
+    },
+    {
+      "old": "    need(set(report[\"operation_inputs\"])==expected_roles,\"Operation input inventory differs\")\n",
+      "new": "    need(set(report[\"operation_inputs\"])==expected_roles,\"Operation input inventory differs\")\n    need(equal(report[\"argv\"],canonical_argv(expected_mode,support,manifest_path,\n               report[\"operation_inputs\"],output)),\"Outer canonical argv differs\")\n"
+    },
+    {
+      "old": "    roles=selected_inputs(args)\n",
+      "new": "    roles=selected_inputs(args)\n    need(equal(sys.argv,canonical_argv(args.mode,support,manifest_path,roles,output)),\n         \"Use the exact manifest command argument order\")\n"
+    }
+  ],
+  "checks": {
+    "forward_bytes_equal": true,
+    "inverse_bytes_equal": true
+  },
+  "execution": {
+    "python": false,
+    "tests": false,
+    "targets": false,
+    "ref_changes": false
+  }
+}
