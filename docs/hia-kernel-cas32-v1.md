@@ -1,6 +1,6 @@
 # CAS32 kernel compiler profile
 
-The isolated `hepta.hia.program.kcas32.v1` profile adds a four-byte compare-exchange primitive for the Linux atomic32 component. The source authoring checkpoint has passed. Compiler self-rebuilds, execution of the CAS32 observer, and atomic32 component qualification are the next executable gates.
+The isolated `hepta.hia.program.kcas32.v1` profile adds a four-byte compare-exchange primitive for the Linux atomic32 component. Its complete native provider qualification has passed: three compiler generations reached fixed points, the correct generated primitive passed its native observer, and both erroneous-machine controls were detected. The atomic32 component is the next consumer qualification gate.
 
 ## Instruction and caller contract
 
@@ -86,4 +86,14 @@ The [first actual local attempt](../validation/kernel-cas32-local-attempt-r1-202
 
 The [repair](../validation/kernel-cas32-probe-disassembly-repair-v1-20261231/publication-manifest.json) binds the complete 197-byte one-operation probe and its contiguous disassembly. It checks the saved RSI return-buffer pointer, target-pointer load and later return-buffer reload before admitting the single result store. Additional target accesses, a changed saved pointer, a target reload disguised as a result pointer and inconsistent disassembly remain refused. This is a fixed-probe check, not a general register-liveness analysis.
 
-The revised qualifier is 73,353 bytes, SHA-256 `329e819606aae92354b3d179e79b813a7a50f0050f18219c190d893dda0f4a79`. Source outside this checker and its fixed probe bytes is unchanged. Pure saved-data checks accepted the original and relocated logs and rejected ten incorrect fixtures, both standalone and after integration. These checks executed no compiler or native subject; a fresh complete qualification run is still required.
+The revised qualifier is 73,353 bytes, SHA-256 `329e819606aae92354b3d179e79b813a7a50f0050f18219c190d893dda0f4a79`. Source outside this checker and its fixed probe bytes is unchanged. Pure saved-data checks accepted the original and relocated logs and rejected ten incorrect fixtures, both standalone and after integration. These repair checks executed no compiler or native subject. The subsequent complete native qualification is recorded below.
+
+## First qualified native provider
+
+The [complete r2 publication](../validation/kernel-cas32-qualified-local-r2-20261231/README.md) preserves the passing provider, all original inputs and the full command history. The corrected qualifier completed 42 actual HIA compiler processes, three C links and three native observer processes. The correct generated CAS32 primitive returned 8,528 times. The missing-zero-extension and missing-alignment-guard controls returned 6 and 337 times respectively before their recorded failures; both were independently read back as CONTROL_REJECTED_PASS. These are executed counts, distinct from the earlier synthetic reader fixtures.
+
+The qualified compiler is 875,055 bytes with SHA-256 `cf241525bbb6aee70e9ed0bd51efaed133abae8df6c412a2418b23ad1ff27c05`. Its fixed-point raw image has SHA-256 `4ff093b723846b8515dbe20029231b05d7ef87551b5a99cbdfd3532bf97e98fb`. The original kernel seed was admitted from retained evidence without a new bootstrap. The complete provider passed a fresh read-only `validate_compiler` admission with no new compilation or native execution.
+
+The archive retains 1,852 regular files and 90 directories, preserving every original byte and file mode. Its 25 checked parts reconstruct 1,222,560 bytes with SHA-256 `2130039eb9d0876d1e79fb5f41ddf7e50df97365c6dc3c30813b22839c805630`. It includes the generated compiler, raw images, original inputs, all linked observers, complete raw observations and process records. The earlier r1 failure remains unchanged.
+
+Provider qualification closes the isolated CAS32 compiler and primitive gate. The atomic32 component, refcount consumers, runtime adoption and guest execution remain separate gates. The existing default kernel lock is unchanged and full Linux acceptance remains HOLD.
