@@ -16,7 +16,7 @@ remain unfinished.
 
 The [retained implementation and evidence record](docs/hia-rewrite-progress-20261228-b6de.md) lists exact commits, runtime graph identities, completed native and guest campaigns, and the remaining whole-Linux acceptance boundaries. The [machine-readable summary](validation/hia-rewrite-progress-20261228-b6de.json) keeps component qualification and default-runtime adoption separate.
 
-## Current execution frontier — 2026-12-30
+## Current execution frontier — 2026-12-31
 
 The [native HIA calendar conversion qualification](validation/native-linux-timeconv-v1-20261231/native-profile-r2/README.md)
 now retains 10,957 actual HIA calls against 10,870 original Linux C calls,
@@ -25,16 +25,20 @@ saved replay. Its explicit Make entry points passed 11 rendering/error checks.
 The original failed linker-profile attempt remains preserved alongside the
 successful revision. Default-runtime integration remains a separate task.
 
-The default `make` target selects the 104-object [production entry](docs/production-kernel-entry-v2.md).
-The 102-object [legacy entry](docs/production-kernel-entry-v1.md) remains available
-through the explicit `make production-kernel` target. The runtime104 entry drives
-the original cold-paging and memory-publication builders; its dedicated workflow
-retains the complete 24-case production matrix. The
-[cold-memory pipeline](docs/hia-cold-memory-runtime-pipeline-v1.md) retains both
-complete runtime103 and runtime104 matrices and their saved aggregations.
-Default adoption requires a fresh entry report proving exact continuity with
-the qualified 104-object build and image. Changing the default target adds no
-guest execution credit to these retained campaigns.
+The default `make` target selects the 105-object [production entry](docs/production-kernel-entry-v3.md).
+The [restored runtime105 qualification and default adoption](docs/runtime105-restored-default-adoption-v1.md)
+retain the original build and both ELF images, a complete 24-case execution,
+and its independent saved semantic aggregation. The execution records 696
+syscall entries and 696 returns, with sixteen successful initial user entries
+and eight expected early refusals. The current default entry binds those same
+images to the current Makefile through the original recursive build verifier.
+
+The 104-object and 102-object entries remain available through
+`make production-kernel-v2` and `make production-kernel`. The
+[cold-memory pipeline](docs/hia-cold-memory-runtime-pipeline-v1.md) retains the
+original runtime103 and runtime104 matrices and their saved aggregations.
+Build-entry adoption creates a current source receipt; its execution count is
+zero. The separately retained runtime105 campaign supplies the guest evidence.
 
 Completed component batches retain their complete original build and execution
 evidence, saved semantic replay, and archive byte/mode readback:

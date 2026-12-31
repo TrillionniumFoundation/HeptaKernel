@@ -9,42 +9,50 @@ and test fixtures. Full Linux acceptance remains a separate HOLD gate.
 
 ## Default production kernel
 
-Bare `make` selects the 104-object [production entry](production-kernel-entry-v2.md).
+Bare `make` selects the 105-object [production entry](production-kernel-entry-v3.md).
 Give it a fresh destination outside the checkout:
 
 ```sh
-LC_ALL=C LANG=C make HIA_PRODUCTION_V2_PYTHON=/usr/bin/python3 HIA_PRODUCTION_V2_OUTPUT=/absolute/heptakernel-production-v2
+LC_ALL=C LANG=C make HIA_PRODUCTION_V3_PYTHON=/usr/bin/python3 HIA_PRODUCTION_V3_OUTPUT=/absolute/heptakernel-production-v3
 ```
 
 Use the system Python with Linux sealed-memfd support. The C locale preserves
 the original GNU-tool diagnostic format used by the admission checks.
 
 The entry retains the thirteen admitted compiler profiles and the original
-runtime101 and runtime102 ancestors. It then qualifies and replays cold paging
-configuration, composes runtime103, qualifies memory-success publication, and
-composes runtime104 through the unchanged builders and stack checks. Repeating
-a completed entry runs its original verification; changed entry sources require
-a fresh receipt. An existing runtime104 composition can be adopted by adding
-`HIA_PRODUCTION_V2_ADOPT_BUILD_REPORT=/absolute/composition/runtime104/report.json`.
-This invokes the original recursive verifier and binds the exact 104-object image
-to the current entry without compiling HIA or starting new guests.
+runtime101–104 builders. It qualifies the native initial-user-entry component,
+replays its saved observations and rejection controls, and composes runtime105
+through the original image and stack checks. Repeating a completed entry runs
+its original verification; changed entry sources require a fresh receipt.
 
-The legacy 102-object entry remains explicit:
+An existing runtime105 composition can be adopted by adding
+`HIA_PRODUCTION_V3_ADOPT_BUILD_REPORT=/absolute/composition/runtime105/report.json`.
+This invokes the original recursive verifier and binds both exact ELF images
+to the current entry without compiling HIA or starting new guests. Verify the
+new entry with `make verify-production-kernel-v3` and the same output variable.
+
+The earlier build entries remain explicit:
 
 ```sh
+LC_ALL=C LANG=C make production-kernel-v2 HIA_PRODUCTION_V2_PYTHON=/usr/bin/python3 HIA_PRODUCTION_V2_OUTPUT=/absolute/heptakernel-production-v2
 LC_ALL=C LANG=C make production-kernel PYTHON=/usr/bin/python3 HIA_PRODUCTION_OUTPUT=/absolute/heptakernel-production-v1
 ```
 
 The explicit `disk-init-runtime` target retains the original runtime101 path.
-Guest execution remains separate from all build entries. The
-[retained cold-memory qualification](../validation/native-disk-init-memory-commit-runtime-v1-20261230/qualified-full24-with-pipeline-replay-r1/README.md)
-contains the complete 24-case runtime103 and runtime104 matrices and their saved
-semantic readback. Each matrix captured 696 syscall entries and returns. A new
-default-entry receipt must preserve those reports and bind the same runtime104
-image; changing the selector adds no guest observations. The production guide
-documents `test-production-kernel-v2` and saved replay for separately requested
-campaigns. These matrices do not replace the 83-target fault controls or the
-whole-Linux acceptance gates.
+Guest execution has its own qualification records. The
+[complete runtime105 qualification and adoption](runtime105-restored-default-adoption-v1.md)
+retain all 24 original PC/Q35 cases: 696 syscall entries and returns, sixteen
+successful initial user entries and eight expected early refusals. An
+independent aggregation rechecks their captured semantic observations and
+executes no additional guests. The original fresh build and all archived
+inputs retain their original bytes and modes.
+
+For newly built runtime105 images, the production guide documents
+`test-production-kernel-v3` and saved replay. Restored images use the separately
+versioned [clock admission and execution consumer](runtime105-failed-guest-resume-v1.md).
+The [cold-memory qualification](../validation/native-disk-init-memory-commit-runtime-v1-20261230/qualified-full24-with-pipeline-replay-r1/README.md)
+retains the earlier runtime103 and runtime104 campaigns. The 83-target fault
+controls and whole-Linux acceptance gates remain separate requirements.
 
 ## Pinned inputs
 
