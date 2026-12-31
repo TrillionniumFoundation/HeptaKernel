@@ -17,6 +17,7 @@ from pathlib import Path
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 
 if sys.flags.optimize or not __debug__:
@@ -78,11 +79,24 @@ def safe_output(path, reports):
     return path
 
 
+def reader_environment(temporary):
+    temporary = Path(temporary)
+    require(temporary.is_absolute(), "Reader temporary directory must be absolute")
+    return dict(PATH=os.defpath, LC_ALL="C", LANG="C", TMPDIR=str(temporary))
+
+
 def reader(output, label, script, report_path, flag, journal, *, timeout=300):
     script, report_path = Path(script).resolve(), Path(report_path).resolve()
     before = dict(script=identity(script), report=identity(report_path), python=identity(sys.executable))
     command = [str(Path(sys.executable).resolve()), "-I", "-S", "-B", str(script), flag, str(report_path)]
-    environment = dict(PATH=os.defpath, LC_ALL="C", LANG="C")
+    require(isinstance(label, str) and label and
+            all(character in "abcdefghijklmnopqrstuvwxyz0123456789-_" for character in label),
+            "Invalid saved reader label")
+    temporary = Path(output).resolve() / "reader-temporary" / label
+    require(not temporary.parent.is_symlink() and temporary.resolve() == temporary,
+            "Reader scratch escaped output")
+    temporary.mkdir(parents=True, exist_ok=False)
+    environment = reader_environment(temporary)
     started = time.monotonic()
     try:
         process = subprocess.run(command, cwd=script.parent.parent, env=environment,
@@ -120,9 +134,14 @@ def baseline105(path, *, output=None, journal=None):
                 result["hia_compiler_invocations"] == result["guest_executions"] == 0,
                 "Runtime105 readback result differs")
     else:
-        process = subprocess.run([str(Path(sys.executable).resolve()), "-I", "-S", "-B",
-            row["path"], "--verify-only", str(path)], cwd=Path(row["path"]).parent.parent,
-            env=dict(PATH=os.defpath, LC_ALL="C", LANG="C"), capture_output=True, timeout=7200)
+        temporary_root = Path(os.environ.get("TMPDIR") or tempfile.gettempdir())
+        require(temporary_root.is_absolute() and temporary_root.is_dir(),
+                "No valid temporary directory for baseline readback")
+        with tempfile.TemporaryDirectory(prefix="hia-uname107-baseline105-",
+                                         dir=temporary_root) as directory:
+            process = subprocess.run([str(Path(sys.executable).resolve()), "-I", "-S", "-B",
+                row["path"], "--verify-only", str(path)], cwd=Path(row["path"]).parent.parent,
+                env=reader_environment(Path(directory)), capture_output=True, timeout=7200)
         require(process.returncode == 0 and not process.stderr.strip(), "Runtime105 saved verifier refused")
         result = json.loads(process.stdout)
         require(result["status"] == "BUILT" and result["native_linked_object_count"] == 105,
@@ -473,7 +492,8 @@ def verify_journals(report, baseline):
         target = report["inputs"][key]
         command = [str(Path(sys.executable).resolve()), "-I", "-S", "-B", str(script), flag, target["path"]]
         same((row["label"], row["command"], row["cwd"], row["environment"], row["timeout_seconds"]),
-             (label, command, str(script.parent.parent), dict(PATH=os.defpath, LC_ALL="C", LANG="C"), timeout),
+             (label, command, str(script.parent.parent),
+              reader_environment(output / "reader-temporary" / label), timeout),
              "Saved reader invocation differs")
         same(row["inputs"], dict(script=identity(script), report=target, python=identity(sys.executable)),
              "Saved reader input receipts differ")
