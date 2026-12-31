@@ -1,5 +1,13 @@
 # Resume runtime105 guests from the original completed build
 
+## Completed restored qualification
+
+The subsequently completed v3 restored execution and independent semantic replay both passed. Durable job `ai395/1a2cbb07187-13a23-38e9` recorded 24 guest boots, 696 actual syscalls and 696 completed returns, with 16 successful user-entry observations and 8 early user-entry refusals. It performed no new HIA kernel compilation; aggregation did not reissue clock admission.
+
+The original execution and aggregate reports, completion JSON, and full 95,460,968-byte archive are preserved in [the completed qualification capsule](../validation/runtime105-restored-guest-complete-20261231-a10c/README.md). The archive SHA-256 is `ca840073748bf7498adbe526173cb4b09c681ee72e80f7ddde1e6f0393f891ff`. All original archive members and all 617 build sources passed final readback. Default adoption remains a separate procedure.
+
+The historical failed workflow and original BUILT reports below remain unchanged; the successful restored qualification is a distinct recorded execution.
+
 ## Observed input and current consumer
 
 Production v3 run
