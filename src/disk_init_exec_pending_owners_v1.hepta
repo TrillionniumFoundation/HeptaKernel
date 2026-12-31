@@ -1,0 +1,73 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_exec_pending_owners_v1)
+import native_disk_init_exec_terminal_tables_v1(u64,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_disk_init_exec_pending_owners_v1(current:u64,context:readbuf,work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(current:u64,context:readbuf,work:mutbuf)
+  po_context_len:usize = buffer.len(context)
+  po_work_len:usize = buffer.len(work)
+  po_context_size:usize = const() {"value":122880}
+  po_work_size:usize = const() {"value":588400}
+  po_context_ok:bool = compare.eq(po_context_len,po_context_size)
+  po_work_ok:bool = compare.eq(po_work_len,po_work_size)
+  po_extents:bool = bool.and(po_context_ok,po_work_ok)
+  branch po_extents classify(current,context,work) invalid()
+block classify(class_status:u64,class_context:readbuf,class_work:mutbuf)
+  po_output_at:usize = const() {"value":522800}
+  po_output_size:usize = const() {"value":65600}
+  po_empty:u8 = const() {"value":0}
+  _ = buffer.fill_range(class_work,po_output_at,po_output_size,po_empty)
+  po_zero:u64 = const() {"value":0}
+  po_current_ok:bool = compare.eq(class_status,po_zero)
+  branch po_current_ok prepare(class_status,class_context,class_work) forward(class_status)
+block prepare(prepare_status:u64,prepare_context:readbuf,prepare_work:mutbuf)
+  po_prefix_at:usize = const() {"value":0}
+  po_prefix_size:usize = const() {"value":522800}
+  po_prefix:mutbuf = borrow.mut_range(prepare_work,po_prefix_at,po_prefix_size)
+  po_prepared:u64 = call(prepare_status,prepare_context,po_prefix) {"function":"native_disk_init_exec_terminal_tables_v1"}
+  _ = loan.end(po_prefix)
+  po_prepared_zero:u64 = const() {"value":0}
+  po_prepare_ok:bool = compare.eq(po_prepared,po_prepared_zero)
+  branch po_prepare_ok snapshot(prepare_context,prepare_work) forward(po_prepared)
+block snapshot(snapshot_context:readbuf,snapshot_work:mutbuf)
+  po_context_at:usize = const() {"value":0}
+  po_owners_size:usize = const() {"value":65600}
+  po_context_view:readbuf = borrow.read_range(snapshot_context,po_context_at,po_owners_size)
+  po_owners_at:usize = const() {"value":522800}
+  po_owners_out:mutbuf = borrow.mut_range(snapshot_work,po_owners_at,po_owners_size)
+  po_copy_context:u64 = call(po_context_view,po_owners_out) {"function":"powns_copy"}
+  _ = loan.end(po_owners_out)
+  _ = loan.end(po_context_view)
+  po_pending_at:usize = const() {"value":65600}
+  po_state_size:usize = const() {"value":8192}
+  po_pending_state:readbuf = borrow.read_range(snapshot_work,po_pending_at,po_state_size)
+  po_state_at:usize = const() {"value":526896}
+  po_state_out:mutbuf = borrow.mut_range(snapshot_work,po_state_at,po_state_size)
+  po_copy_pending:u64 = call(po_pending_state,po_state_out) {"function":"powns_copy"}
+  _ = loan.end(po_state_out)
+  _ = loan.end(po_pending_state)
+  po_success:u64 = const() {"value":0}
+  ret(po_success)
+block forward(forward_status:u64)
+  ret(forward_status)
+block invalid()
+  po_invalid:u64 = const() {"value":18446744073709551594}
+  ret(po_invalid)
+end
+fn powns_copy(source:readbuf,target:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(source:readbuf,target:mutbuf)
+  xj_copy__v1:usize = const() {"value":0}
+  jump loop(source,target,xj_copy__v1)
+block loop(ls:readbuf,lt:mutbuf,i:usize)
+  xj_copy__v2:usize = buffer.len(ls)
+  xj_copy__v3:bool = compare.lt(i,xj_copy__v2)
+  branch xj_copy__v3 octet(ls,lt,i) done()
+block octet(os:readbuf,ot:mutbuf,oi:usize)
+  xj_copy__v4:u8 = buffer.load(os,oi)
+  _ = buffer.store(ot,oi,xj_copy__v4)
+  xj_copy__v5:usize = const() {"value":1}
+  xj_copy__v6:usize = int.add.wrap(oi,xj_copy__v5)
+  jump loop(os,ot,xj_copy__v6)
+block done()
+  xj_copy__v7:u64 = const() {"value":0}
+  ret(xj_copy__v7)
+end
