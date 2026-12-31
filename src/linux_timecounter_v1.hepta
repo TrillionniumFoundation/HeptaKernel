@@ -1,0 +1,370 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_timecounter_init_v1,native_linux_timecounter_read_v1,native_linux_timecounter_cyc2time_v1)
+fn native_linux_timecounter_init_v1(request:readbuf,state:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(request:readbuf,state:mutbuf)
+  request_length:usize = buffer.len(request)
+  state_length:usize = buffer.len(state)
+  request_min:usize = const() {"value":40}
+  state_min:usize = const() {"value":64}
+  shape:bool = call(request_length,request_min,state_length,state_min) {"function":"timecounter_shapes"}
+  branch shape admit(request,state) invalid()
+block admit(input:readbuf,destination:mutbuf)
+  at_cycle_mask:usize = const() {"value":0}
+  cycle_mask:u64 = call(input,at_cycle_mask) {"function":"timecounter_read_le64"}
+  at_raw_mult:usize = const() {"value":8}
+  raw_mult:u64 = call(input,at_raw_mult) {"function":"timecounter_read_le64"}
+  at_raw_shift:usize = const() {"value":16}
+  raw_shift:u64 = call(input,at_raw_shift) {"function":"timecounter_read_le64"}
+  at_cycle_now:usize = const() {"value":24}
+  cycle_now:u64 = call(input,at_cycle_now) {"function":"timecounter_read_le64"}
+  at_start_nsec:usize = const() {"value":32}
+  start_nsec:u64 = call(input,at_start_nsec) {"function":"timecounter_read_le64"}
+  u32_mask:u64 = const() {"value":4294967295}
+  mult:u64 = bit.and(raw_mult,u32_mask)
+  shift:u64 = bit.and(raw_shift,u32_mask)
+  word_bits:u64 = const() {"value":64}
+  shift_valid:bool = compare.lt(shift,word_bits)
+  branch shift_valid publish(destination,cycle_mask,mult,shift,cycle_now,start_nsec) invalid()
+block publish(output:mutbuf,p_mask:u64,p_mult:u64,p_shift:u64,p_now:u64,p_nsec:u64)
+  version:u64 = const() {"value":1}
+  one:u64 = const() {"value":1}
+  scale:u64 = int.shl.checked(one,p_shift)
+  frac_mask:u64 = int.sub.wrap(scale,one)
+  frac:u64 = const() {"value":0}
+  to_version:usize = const() {"value":0}
+  _ = call(output,to_version,version) {"function":"timecounter_store_le64"}
+  to_p_mask:usize = const() {"value":8}
+  _ = call(output,to_p_mask,p_mask) {"function":"timecounter_store_le64"}
+  to_p_mult:usize = const() {"value":16}
+  _ = call(output,to_p_mult,p_mult) {"function":"timecounter_store_le64"}
+  to_p_shift:usize = const() {"value":24}
+  _ = call(output,to_p_shift,p_shift) {"function":"timecounter_store_le64"}
+  to_p_now:usize = const() {"value":32}
+  _ = call(output,to_p_now,p_now) {"function":"timecounter_store_le64"}
+  to_p_nsec:usize = const() {"value":40}
+  _ = call(output,to_p_nsec,p_nsec) {"function":"timecounter_store_le64"}
+  to_frac_mask:usize = const() {"value":48}
+  _ = call(output,to_frac_mask,frac_mask) {"function":"timecounter_store_le64"}
+  to_frac:usize = const() {"value":56}
+  _ = call(output,to_frac,frac) {"function":"timecounter_store_le64"}
+  okay:u64 = const() {"value":0}
+  ret(okay)
+block invalid()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+end
+fn native_linux_timecounter_read_v1(state:mutbuf,result:mutbuf,cycle_now:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(state:mutbuf,result:mutbuf,cycle_now:u64)
+  state_length:usize = buffer.len(state)
+  result_length:usize = buffer.len(result)
+  state_min:usize = const() {"value":64}
+  result_min:usize = const() {"value":8}
+  shape:bool = call(state_length,state_min,result_length,result_min) {"function":"timecounter_shapes"}
+  branch shape inspect(state,result,cycle_now) invalid()
+block inspect(owner:mutbuf,output:mutbuf,sample:u64)
+  at_version:usize = const() {"value":0}
+  version:u64 = call(owner,at_version) {"function":"timecounter_load_le64"}
+  at_cycle_mask:usize = const() {"value":8}
+  cycle_mask:u64 = call(owner,at_cycle_mask) {"function":"timecounter_load_le64"}
+  at_mult:usize = const() {"value":16}
+  mult:u64 = call(owner,at_mult) {"function":"timecounter_load_le64"}
+  at_shift:usize = const() {"value":24}
+  shift:u64 = call(owner,at_shift) {"function":"timecounter_load_le64"}
+  at_last:usize = const() {"value":32}
+  last:u64 = call(owner,at_last) {"function":"timecounter_load_le64"}
+  at_nsec:usize = const() {"value":40}
+  nsec:u64 = call(owner,at_nsec) {"function":"timecounter_load_le64"}
+  at_frac_mask:usize = const() {"value":48}
+  frac_mask:u64 = call(owner,at_frac_mask) {"function":"timecounter_load_le64"}
+  at_frac:usize = const() {"value":56}
+  frac:u64 = call(owner,at_frac) {"function":"timecounter_load_le64"}
+  valid:bool = call(version,mult,shift,frac_mask,frac) {"function":"timecounter_state_valid"}
+  branch valid advance(owner,output,sample,cycle_mask,mult,shift,last,nsec,frac_mask,frac) invalid()
+block advance(state_out:mutbuf,result_out:mutbuf,now:u64,mask:u64,multiplier:u64,shift_bits:u64,previous:u64,base_nsec:u64,fraction_mask:u64,fraction:u64)
+  raw_delta:u64 = int.sub.wrap(now,previous)
+  delta:u64 = bit.and(raw_delta,mask)
+  product:u64 = int.mul.wrap(delta,multiplier)
+  scaled:u64 = int.add.wrap(product,fraction)
+  new_fraction:u64 = bit.and(scaled,fraction_mask)
+  ns_offset:u64 = int.shr.checked(scaled,shift_bits)
+  new_nsec:u64 = int.add.wrap(base_nsec,ns_offset)
+  to_new_fraction:usize = const() {"value":56}
+  _ = call(state_out,to_new_fraction,new_fraction) {"function":"timecounter_store_le64"}
+  to_now:usize = const() {"value":32}
+  _ = call(state_out,to_now,now) {"function":"timecounter_store_le64"}
+  to_new_nsec:usize = const() {"value":40}
+  _ = call(state_out,to_new_nsec,new_nsec) {"function":"timecounter_store_le64"}
+  result_to_new_nsec:usize = const() {"value":0}
+  _ = call(result_out,result_to_new_nsec,new_nsec) {"function":"timecounter_store_le64"}
+  okay:u64 = const() {"value":0}
+  ret(okay)
+block invalid()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+end
+fn native_linux_timecounter_cyc2time_v1(state:readbuf,result:mutbuf,cycle_tstamp:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(state:readbuf,result:mutbuf,cycle_tstamp:u64)
+  state_length:usize = buffer.len(state)
+  result_length:usize = buffer.len(result)
+  state_min:usize = const() {"value":64}
+  result_min:usize = const() {"value":8}
+  shape:bool = call(state_length,state_min,result_length,result_min) {"function":"timecounter_shapes"}
+  branch shape inspect(state,result,cycle_tstamp) invalid()
+block inspect(snapshot:readbuf,output:mutbuf,stamp:u64)
+  at_version:usize = const() {"value":0}
+  version:u64 = call(snapshot,at_version) {"function":"timecounter_read_le64"}
+  at_cycle_mask:usize = const() {"value":8}
+  cycle_mask:u64 = call(snapshot,at_cycle_mask) {"function":"timecounter_read_le64"}
+  at_mult:usize = const() {"value":16}
+  mult:u64 = call(snapshot,at_mult) {"function":"timecounter_read_le64"}
+  at_shift:usize = const() {"value":24}
+  shift:u64 = call(snapshot,at_shift) {"function":"timecounter_read_le64"}
+  at_last:usize = const() {"value":32}
+  last:u64 = call(snapshot,at_last) {"function":"timecounter_read_le64"}
+  at_nsec:usize = const() {"value":40}
+  nsec:u64 = call(snapshot,at_nsec) {"function":"timecounter_read_le64"}
+  at_frac_mask:usize = const() {"value":48}
+  frac_mask:u64 = call(snapshot,at_frac_mask) {"function":"timecounter_read_le64"}
+  at_frac:usize = const() {"value":56}
+  frac:u64 = call(snapshot,at_frac) {"function":"timecounter_read_le64"}
+  valid:bool = call(version,mult,shift,frac_mask,frac) {"function":"timecounter_state_valid"}
+  branch valid direction(output,stamp,cycle_mask,mult,shift,last,nsec,frac) invalid()
+block direction(destination:mutbuf,sample:u64,mask:u64,multiplier:u64,shift_bits:u64,previous:u64,base_nsec:u64,fraction:u64)
+  raw_delta:u64 = int.sub.wrap(sample,previous)
+  delta:u64 = bit.and(raw_delta,mask)
+  one:u64 = const() {"value":1}
+  half:u64 = int.shr.checked(mask,one)
+  backwards:bool = compare.gt(delta,half)
+  branch backwards back(destination,sample,mask,multiplier,shift_bits,previous,base_nsec,fraction) forward(destination,delta,multiplier,shift_bits,base_nsec,fraction)
+block back(back_output:mutbuf,back_sample:u64,back_mask:u64,back_mult:u64,back_shift:u64,back_last:u64,back_nsec:u64,back_frac:u64)
+  raw_back_delta:u64 = int.sub.wrap(back_last,back_sample)
+  back_delta:u64 = bit.and(raw_back_delta,back_mask)
+  back_product:u64 = int.mul.wrap(back_delta,back_mult)
+  back_scaled:u64 = int.sub.wrap(back_product,back_frac)
+  back_offset:u64 = int.shr.checked(back_scaled,back_shift)
+  back_result:u64 = int.sub.wrap(back_nsec,back_offset)
+  jump publish(back_output,back_result)
+block forward(forward_output:mutbuf,forward_delta:u64,forward_mult:u64,forward_shift:u64,forward_nsec:u64,forward_frac:u64)
+  forward_product:u64 = int.mul.wrap(forward_delta,forward_mult)
+  forward_scaled:u64 = int.add.wrap(forward_product,forward_frac)
+  forward_offset:u64 = int.shr.checked(forward_scaled,forward_shift)
+  forward_result:u64 = int.add.wrap(forward_nsec,forward_offset)
+  jump publish(forward_output,forward_result)
+block publish(out:mutbuf,value:u64)
+  to_value:usize = const() {"value":0}
+  _ = call(out,to_value,value) {"function":"timecounter_store_le64"}
+  okay:u64 = const() {"value":0}
+  ret(okay)
+block invalid()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+end
+fn timecounter_shapes(first:usize,first_min:usize,second:usize,second_min:usize) -> (bool) effects() entry(start)
+block start(first:usize,first_min:usize,second:usize,second_min:usize)
+  maximum:usize = const() {"value":9223372036854775807}
+  first_low:bool = compare.ge(first,first_min)
+  first_high:bool = compare.le(first,maximum)
+  second_low:bool = compare.ge(second,second_min)
+  second_high:bool = compare.le(second,maximum)
+  first_ok:bool = bool.and(first_low,first_high)
+  second_ok:bool = bool.and(second_low,second_high)
+  okay:bool = bool.and(first_ok,second_ok)
+  ret(okay)
+end
+fn timecounter_state_valid(version:u64,mult:u64,shift:u64,mask:u64,frac:u64) -> (bool) effects(trap) entry(start)
+block start(version:u64,mult:u64,shift:u64,mask:u64,frac:u64)
+  one:u64 = const() {"value":1}
+  maximum_mult:u64 = const() {"value":4294967295}
+  bits:u64 = const() {"value":64}
+  version_ok:bool = compare.eq(version,one)
+  mult_ok:bool = compare.le(mult,maximum_mult)
+  shift_ok:bool = compare.lt(shift,bits)
+  first:bool = bool.and(version_ok,mult_ok)
+  admissible:bool = bool.and(first,shift_ok)
+  branch admissible fraction(shift,mask,frac) invalid()
+block fraction(f_shift:u64,f_mask:u64,f_frac:u64)
+  unit:u64 = const() {"value":1}
+  scale:u64 = int.shl.checked(unit,f_shift)
+  expected:u64 = int.sub.wrap(scale,unit)
+  mask_ok:bool = compare.eq(f_mask,expected)
+  frac_ok:bool = compare.le(f_frac,f_mask)
+  okay:bool = bool.and(mask_ok,frac_ok)
+  ret(okay)
+block invalid()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn timecounter_read_le64(view:readbuf,offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(view:readbuf,offset:usize)
+  zero:u64 = const() {"value":0}
+  delta_0:usize = const() {"value":0}
+  address_0:usize = int.add.wrap(offset,delta_0)
+  octet_0:u8 = buffer.load(view,address_0)
+  word_0:u64 = int.cast(octet_0) {"mode":"wrap"}
+  shift_0:u64 = const() {"value":0}
+  limb_0:u64 = int.shl.checked(word_0,shift_0)
+  value_0:u64 = bit.or(zero,limb_0)
+  delta_1:usize = const() {"value":1}
+  address_1:usize = int.add.wrap(offset,delta_1)
+  octet_1:u8 = buffer.load(view,address_1)
+  word_1:u64 = int.cast(octet_1) {"mode":"wrap"}
+  shift_1:u64 = const() {"value":8}
+  limb_1:u64 = int.shl.checked(word_1,shift_1)
+  value_1:u64 = bit.or(value_0,limb_1)
+  delta_2:usize = const() {"value":2}
+  address_2:usize = int.add.wrap(offset,delta_2)
+  octet_2:u8 = buffer.load(view,address_2)
+  word_2:u64 = int.cast(octet_2) {"mode":"wrap"}
+  shift_2:u64 = const() {"value":16}
+  limb_2:u64 = int.shl.checked(word_2,shift_2)
+  value_2:u64 = bit.or(value_1,limb_2)
+  delta_3:usize = const() {"value":3}
+  address_3:usize = int.add.wrap(offset,delta_3)
+  octet_3:u8 = buffer.load(view,address_3)
+  word_3:u64 = int.cast(octet_3) {"mode":"wrap"}
+  shift_3:u64 = const() {"value":24}
+  limb_3:u64 = int.shl.checked(word_3,shift_3)
+  value_3:u64 = bit.or(value_2,limb_3)
+  delta_4:usize = const() {"value":4}
+  address_4:usize = int.add.wrap(offset,delta_4)
+  octet_4:u8 = buffer.load(view,address_4)
+  word_4:u64 = int.cast(octet_4) {"mode":"wrap"}
+  shift_4:u64 = const() {"value":32}
+  limb_4:u64 = int.shl.checked(word_4,shift_4)
+  value_4:u64 = bit.or(value_3,limb_4)
+  delta_5:usize = const() {"value":5}
+  address_5:usize = int.add.wrap(offset,delta_5)
+  octet_5:u8 = buffer.load(view,address_5)
+  word_5:u64 = int.cast(octet_5) {"mode":"wrap"}
+  shift_5:u64 = const() {"value":40}
+  limb_5:u64 = int.shl.checked(word_5,shift_5)
+  value_5:u64 = bit.or(value_4,limb_5)
+  delta_6:usize = const() {"value":6}
+  address_6:usize = int.add.wrap(offset,delta_6)
+  octet_6:u8 = buffer.load(view,address_6)
+  word_6:u64 = int.cast(octet_6) {"mode":"wrap"}
+  shift_6:u64 = const() {"value":48}
+  limb_6:u64 = int.shl.checked(word_6,shift_6)
+  value_6:u64 = bit.or(value_5,limb_6)
+  delta_7:usize = const() {"value":7}
+  address_7:usize = int.add.wrap(offset,delta_7)
+  octet_7:u8 = buffer.load(view,address_7)
+  word_7:u64 = int.cast(octet_7) {"mode":"wrap"}
+  shift_7:u64 = const() {"value":56}
+  limb_7:u64 = int.shl.checked(word_7,shift_7)
+  value_7:u64 = bit.or(value_6,limb_7)
+  ret(value_7)
+end
+fn timecounter_load_le64(view:mutbuf,offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(view:mutbuf,offset:usize)
+  zero:u64 = const() {"value":0}
+  delta_0:usize = const() {"value":0}
+  address_0:usize = int.add.wrap(offset,delta_0)
+  octet_0:u8 = buffer.load(view,address_0)
+  word_0:u64 = int.cast(octet_0) {"mode":"wrap"}
+  shift_0:u64 = const() {"value":0}
+  limb_0:u64 = int.shl.checked(word_0,shift_0)
+  value_0:u64 = bit.or(zero,limb_0)
+  delta_1:usize = const() {"value":1}
+  address_1:usize = int.add.wrap(offset,delta_1)
+  octet_1:u8 = buffer.load(view,address_1)
+  word_1:u64 = int.cast(octet_1) {"mode":"wrap"}
+  shift_1:u64 = const() {"value":8}
+  limb_1:u64 = int.shl.checked(word_1,shift_1)
+  value_1:u64 = bit.or(value_0,limb_1)
+  delta_2:usize = const() {"value":2}
+  address_2:usize = int.add.wrap(offset,delta_2)
+  octet_2:u8 = buffer.load(view,address_2)
+  word_2:u64 = int.cast(octet_2) {"mode":"wrap"}
+  shift_2:u64 = const() {"value":16}
+  limb_2:u64 = int.shl.checked(word_2,shift_2)
+  value_2:u64 = bit.or(value_1,limb_2)
+  delta_3:usize = const() {"value":3}
+  address_3:usize = int.add.wrap(offset,delta_3)
+  octet_3:u8 = buffer.load(view,address_3)
+  word_3:u64 = int.cast(octet_3) {"mode":"wrap"}
+  shift_3:u64 = const() {"value":24}
+  limb_3:u64 = int.shl.checked(word_3,shift_3)
+  value_3:u64 = bit.or(value_2,limb_3)
+  delta_4:usize = const() {"value":4}
+  address_4:usize = int.add.wrap(offset,delta_4)
+  octet_4:u8 = buffer.load(view,address_4)
+  word_4:u64 = int.cast(octet_4) {"mode":"wrap"}
+  shift_4:u64 = const() {"value":32}
+  limb_4:u64 = int.shl.checked(word_4,shift_4)
+  value_4:u64 = bit.or(value_3,limb_4)
+  delta_5:usize = const() {"value":5}
+  address_5:usize = int.add.wrap(offset,delta_5)
+  octet_5:u8 = buffer.load(view,address_5)
+  word_5:u64 = int.cast(octet_5) {"mode":"wrap"}
+  shift_5:u64 = const() {"value":40}
+  limb_5:u64 = int.shl.checked(word_5,shift_5)
+  value_5:u64 = bit.or(value_4,limb_5)
+  delta_6:usize = const() {"value":6}
+  address_6:usize = int.add.wrap(offset,delta_6)
+  octet_6:u8 = buffer.load(view,address_6)
+  word_6:u64 = int.cast(octet_6) {"mode":"wrap"}
+  shift_6:u64 = const() {"value":48}
+  limb_6:u64 = int.shl.checked(word_6,shift_6)
+  value_6:u64 = bit.or(value_5,limb_6)
+  delta_7:usize = const() {"value":7}
+  address_7:usize = int.add.wrap(offset,delta_7)
+  octet_7:u8 = buffer.load(view,address_7)
+  word_7:u64 = int.cast(octet_7) {"mode":"wrap"}
+  shift_7:u64 = const() {"value":56}
+  limb_7:u64 = int.shl.checked(word_7,shift_7)
+  value_7:u64 = bit.or(value_6,limb_7)
+  ret(value_7)
+end
+fn timecounter_store_le64(view:mutbuf,offset:usize,value:u64) -> () effects(write,trap) entry(start)
+block start(view:mutbuf,offset:usize,value:u64)
+  delta_0:usize = const() {"value":0}
+  address_0:usize = int.add.wrap(offset,delta_0)
+  shift_0:u64 = const() {"value":0}
+  shifted_0:u64 = int.shr.checked(value,shift_0)
+  octet_0:u8 = int.cast(shifted_0) {"mode":"wrap"}
+  _ = buffer.store(view,address_0,octet_0)
+  delta_1:usize = const() {"value":1}
+  address_1:usize = int.add.wrap(offset,delta_1)
+  shift_1:u64 = const() {"value":8}
+  shifted_1:u64 = int.shr.checked(value,shift_1)
+  octet_1:u8 = int.cast(shifted_1) {"mode":"wrap"}
+  _ = buffer.store(view,address_1,octet_1)
+  delta_2:usize = const() {"value":2}
+  address_2:usize = int.add.wrap(offset,delta_2)
+  shift_2:u64 = const() {"value":16}
+  shifted_2:u64 = int.shr.checked(value,shift_2)
+  octet_2:u8 = int.cast(shifted_2) {"mode":"wrap"}
+  _ = buffer.store(view,address_2,octet_2)
+  delta_3:usize = const() {"value":3}
+  address_3:usize = int.add.wrap(offset,delta_3)
+  shift_3:u64 = const() {"value":24}
+  shifted_3:u64 = int.shr.checked(value,shift_3)
+  octet_3:u8 = int.cast(shifted_3) {"mode":"wrap"}
+  _ = buffer.store(view,address_3,octet_3)
+  delta_4:usize = const() {"value":4}
+  address_4:usize = int.add.wrap(offset,delta_4)
+  shift_4:u64 = const() {"value":32}
+  shifted_4:u64 = int.shr.checked(value,shift_4)
+  octet_4:u8 = int.cast(shifted_4) {"mode":"wrap"}
+  _ = buffer.store(view,address_4,octet_4)
+  delta_5:usize = const() {"value":5}
+  address_5:usize = int.add.wrap(offset,delta_5)
+  shift_5:u64 = const() {"value":40}
+  shifted_5:u64 = int.shr.checked(value,shift_5)
+  octet_5:u8 = int.cast(shifted_5) {"mode":"wrap"}
+  _ = buffer.store(view,address_5,octet_5)
+  delta_6:usize = const() {"value":6}
+  address_6:usize = int.add.wrap(offset,delta_6)
+  shift_6:u64 = const() {"value":48}
+  shifted_6:u64 = int.shr.checked(value,shift_6)
+  octet_6:u8 = int.cast(shifted_6) {"mode":"wrap"}
+  _ = buffer.store(view,address_6,octet_6)
+  delta_7:usize = const() {"value":7}
+  address_7:usize = int.add.wrap(offset,delta_7)
+  shift_7:u64 = const() {"value":56}
+  shifted_7:u64 = int.shr.checked(value,shift_7)
+  octet_7:u8 = int.cast(shifted_7) {"mode":"wrap"}
+  _ = buffer.store(view,address_7,octet_7)
+  ret()
+end

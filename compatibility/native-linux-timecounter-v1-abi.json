@@ -1,0 +1,192 @@
+{
+  "SMP_qualification": false,
+  "admission_order": [
+    "both complete view lengths satisfy their minima and are <=INT64_MAX before any byte load",
+    "init normalizes mult/shift to low32 then requires shift<64",
+    "read/query check the complete canonical state before any store",
+    "perform original unsigned64 arithmetic and publish only designated bytes"
+  ],
+  "c_reference_callback_observation": {
+    "cyc2time": 0,
+    "init": 1,
+    "read": 1,
+    "trace_words": [
+      "actual_callback_count",
+      "last_actual_callback_return"
+    ]
+  },
+  "caller_contract": [
+    "Both complete owners are resident, stable and physically disjoint for the entire call.",
+    "Init/read own the mutable state exclusively; query holds a stable readonly snapshot.",
+    "The caller supplies a real counter sample from its separately admitted machine reader.",
+    "Hardware initialization, counter calibration, locking and sampling before multiple wraps remain caller obligations."
+  ],
+  "capture_limits": {
+    "arbitrary_4096_cap": false,
+    "largest_view_extent": 9223372036854775807
+  },
+  "clock_gettime_syscall_integrated": false,
+  "default_runtime_integrated": false,
+  "disjoint_owner_pairs": {
+    "cyc2time": [
+      "state",
+      "result"
+    ],
+    "init": [
+      "request",
+      "state"
+    ],
+    "read": [
+      "state",
+      "result"
+    ]
+  },
+  "export_count": 3,
+  "exports": [
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_timecounter_init_v1",
+      "parameter_codes": [
+        6,
+        7
+      ],
+      "parameters": [
+        "request:readbuf",
+        "state:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 4
+    },
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_timecounter_read_v1",
+      "parameter_codes": [
+        7,
+        7,
+        1
+      ],
+      "parameters": [
+        "state:mutbuf",
+        "result:mutbuf",
+        "cycle_now:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 5
+    },
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_timecounter_cyc2time_v1",
+      "parameter_codes": [
+        6,
+        7,
+        1
+      ],
+      "parameters": [
+        "state:readbuf",
+        "result:mutbuf",
+        "cycle_tstamp:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 5
+    }
+  ],
+  "full_linux_acceptance": "HOLD",
+  "full_state_refusal_preservation": true,
+  "hardware_atomic_publication_claimed": false,
+  "import_count": 0,
+  "imports": [],
+  "linux_reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-timecounter-v1-linux-source-lock.json",
+    "repository": "gregkh/linux"
+  },
+  "linux_source_lock": "compatibility/native-linux-timecounter-v1-linux-source-lock.json",
+  "metadata_contract": 1,
+  "new_hia_hardware_counter_reads": 0,
+  "original_C_domain_distinction": "The HIA serialized owner additionally requires version 1, zero-extended u32 configuration and init-derived fraction mask/range. Some other original C struct states have defined arithmetic, but are outside this canonical owner contract. Invalid owner rows are HIA-only refusals and do not manufacture original-C calls.",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification": {
+    "new_C_calls": 0,
+    "new_C_compilations": 0,
+    "new_guest_boots": 0,
+    "new_hia_compilations": 0,
+    "new_native_calls": 0,
+    "stage": "source_preparation_only"
+  },
+  "request": {
+    "byte_order": "little",
+    "bytes": 40,
+    "minimum_extent": 40,
+    "words": [
+      "cycle_mask_u64",
+      "raw_mult_u64_to_u32",
+      "raw_shift_u64_to_u32",
+      "cycle_now_u64",
+      "start_nsec_u64"
+    ]
+  },
+  "result": {
+    "all_result_bit_patterns_supported": true,
+    "bits": 64,
+    "byte_order": "little",
+    "failure_return_u64": 18446744073709551594,
+    "minimum_extent": 8,
+    "success_status": 0
+  },
+  "schema": "heptakernel.native-linux-timecounter-v1-abi.v1",
+  "source": "src/linux_timecounter_v1.hepta",
+  "source_counts": {
+    "blocks": 22,
+    "functions": 8
+  },
+  "source_identity": {
+    "bytes": 18166,
+    "git_blob": "d0176bfde0839d8ecae96a3f23e837a043cc5a6c",
+    "sha256": "efff9add3ad615b92b21c26572c1bdba2c885876b4271451325fa8797de08e16"
+  },
+  "state": {
+    "byte_order": "little",
+    "bytes": 64,
+    "minimum_extent": 64,
+    "query_is_read_only": true,
+    "read_updates_in_order": [
+      56,
+      32,
+      40
+    ],
+    "valid": "version=1; mult<=UINT32_MAX; shift<64; fraction_mask=(1<<shift)-1; fraction<=fraction_mask",
+    "words": [
+      "version_1",
+      "cycle_mask_u64",
+      "mult_u32_zero_extended",
+      "shift_u32_zero_extended",
+      "cycle_last_u64",
+      "nsec_u64",
+      "fraction_mask_u64",
+      "fraction_u64"
+    ]
+  },
+  "timecounter_pointer_flattening": "C cc pointer becomes an immutable configuration snapshot inside the explicit state record",
+  "unused_root_tails_preserved": true
+}
