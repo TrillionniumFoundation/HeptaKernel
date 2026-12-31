@@ -1,0 +1,141 @@
+name: Timeconv native source contracts
+on:
+  workflow_dispatch:
+    inputs:
+      acknowledge_source_contracts_only:
+        description: Run only the new synthetic contracts and planned inventory
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: timeconv-source-contracts-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source-contracts:
+    if: inputs.acknowledge_source_contracts_only == true
+    runs-on: [self-hosted, linux, x64, heptakernel-qualified-desktop]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Capture new source-contract commands
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib, signal, subprocess, sys, time
+          root = pathlib.Path.cwd()
+          out = root / "timeconv-source-contract-captures"
+          out.mkdir(exist_ok=False)
+          phases = [
+              ("native-reference-contracts", [sys.executable, "-I", "-S", "-B", "tests/test_linux_timeconv_v1_native_reference.py"]),
+              ("synthetic-owner-contracts", [sys.executable, "-I", "-S", "-B", "tests/test_linux_timeconv_v1_native_contract.py"]),
+              ("planned-inventory", [sys.executable, "-I", "-S", "-B", "tests/test_linux_timeconv_v1_native.py", "--plan"]),
+          ]
+          signals = (signal.SIGINT, signal.SIGTERM)
+          def save(path, value):
+              path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
+          def identity(path):
+              if not path.is_file():
+                  return None
+              data = path.read_bytes()
+              return {"path": str(path), "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+          for name, argv in phases:
+              item = out / name
+              item.mkdir()
+              environment = {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C", "TMPDIR": str(item)}
+              record = {"argv": argv, "cwd": str(root), "environment": environment, "scope": "new-source-contracts-only",
+                        "Python": identity(pathlib.Path(sys.executable).resolve()),
+                        "GitHub": {key: os.environ.get(key) for key in ("GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT")},
+                        "timeout_seconds": 180, "start_new_session": True, "stdin": "DEVNULL",
+                        "popen_attempted": False, "started": False, "pid": None, "exit": None,
+                        "terminal_observed": False, "process_group_stopped": False,
+                        "status": "PREPARING", "error": None, "cleanup_errors": [],
+                        "signal_events": [], "pending_signals_at_cutoff": [],
+                        "stdout": None, "stderr": None}
+              report = item / "process.json"
+              save(report, record)
+              began = time.monotonic_ns()
+              child = None
+              failure = None
+              installed = {}
+              old_mask = None
+              phase = "preparation"
+              def interrupted(number, frame):
+                  record["signal_events"].append({"signal": number, "phase": phase,
+                                                  "monotonic_ns": time.monotonic_ns()})
+              try:
+                  for number in signals:
+                      installed[number] = signal.getsignal(number)
+                      signal.signal(number, interrupted)
+                  with (item / "stdout").open("xb") as stdout, (item / "stderr").open("xb") as stderr:
+                      if record["signal_events"]:
+                          raise InterruptedError("Cancelled before source-contract launch")
+                      record["popen_attempted"] = True
+                      child = subprocess.Popen(argv, cwd=root, env=environment, stdin=subprocess.DEVNULL,
+                                               stdout=stdout, stderr=stderr, start_new_session=True)
+                      record.update(started=True, pid=child.pid, status="RUNNING")
+                      save(report, record)
+                      phase = "wait"
+                      deadline = time.monotonic() + 180
+                      while True:
+                          if record["signal_events"]:
+                              raise InterruptedError("Source-contract cancellation requested")
+                          if os.waitid(os.P_PID, child.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is not None:
+                              break
+                          if time.monotonic() >= deadline:
+                              raise subprocess.TimeoutExpired(argv, 180)
+                          time.sleep(0.02)
+              except BaseException as error:
+                  failure = error
+              finally:
+                  phase = "cleanup"
+                  if child is not None:
+                      for cleanup_attempt in (1, 2):
+                          try:
+                              try:
+                                  os.killpg(child.pid, signal.SIGKILL)
+                              except ProcessLookupError:
+                                  pass
+                              child.wait(timeout=10)
+                              record["process_group_stopped"] = True
+                              break
+                          except BaseException as cleanup_error:
+                              record["cleanup_errors"].append({"attempt": cleanup_attempt,
+                                                               "error": repr(cleanup_error)})
+                              if failure is None:
+                                  failure = cleanup_error
+                              if child.returncode is not None:
+                                  break
+                  try:
+                      old_mask = signal.pthread_sigmask(signal.SIG_BLOCK, signals)
+                      record["pending_signals_at_cutoff"] = sorted(set(signal.sigpending()) & set(signals))
+                      if (record["signal_events"] or record["pending_signals_at_cutoff"]) and failure is None:
+                          failure = InterruptedError("Cancelled before source-contract terminal cutoff")
+                      record.update(exit=None if child is None else child.returncode,
+                                    terminal_observed=child is not None and type(child.returncode) is int,
+                                    elapsed_ns=time.monotonic_ns()-began,
+                                    error=None if failure is None else repr(failure),
+                                    stdout=identity(item / "stdout"), stderr=identity(item / "stderr"))
+                      record["status"] = "PASS" if (
+                          failure is None and record["started"] and type(record["pid"]) is int and
+                          record["pid"] > 0 and record["terminal_observed"] and
+                          record["exit"] == 0 and record["process_group_stopped"]) else "FAIL"
+                      save(report, record)
+                  finally:
+                      for number, handler in installed.items():
+                          signal.signal(number, handler)
+                      if old_mask is not None:
+                          signal.pthread_sigmask(signal.SIG_SETMASK, old_mask)
+              if failure is not None:
+                  raise failure
+              if record["status"] != "PASS":
+                  raise SystemExit(record["exit"] or 1)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: timeconv-new-source-contracts
+          path: timeconv-source-contract-captures
+          if-no-files-found: error

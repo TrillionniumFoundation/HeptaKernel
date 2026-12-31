@@ -1,0 +1,110 @@
+{
+  "schema": "heptakernel.timeconv-native-independent-source-review.v1",
+  "status": "CLEAR_SOURCE",
+  "reviewer": "/root/memory_runtime/recover_default104_docs",
+  "sources": {
+    "driver_final": {
+      "git_blob": "73424ae098da2f6731dc81af64ad396a59cb886a",
+      "bytes": 58392,
+      "sha256": "1f5973f16b030abc4dd5b877f814783229c6c843f6caf4f69ecffa041ccca02a",
+      "lines": 874
+    },
+    "driver_retained_initial": {
+      "git_blob": "735cb72b58a4a51e01af4d2e15e4321a7421bd5c",
+      "bytes": 58086,
+      "sha256": "7b5f834f1becaca15da5d0e56bfe4448145c9c441d360ff7473ba69f98d889c9",
+      "lines": 867
+    },
+    "adapter": {
+      "git_blob": "7699a8520b129af0020476ea07ac388fe6816cb9",
+      "bytes": 22354,
+      "sha256": "e5136b62efe132be2641f0f4cdc8491ef237590f17d7df1aac9dcecee46de8f1",
+      "lines": 410
+    },
+    "workflow": {
+      "git_blob": "793b160c4f48ad9438f2ab15810eb599e3b7e53e",
+      "bytes": 7809,
+      "sha256": "ade53276da14f78fbff4ad5c71c8d278f6f5542ad7b76b148c2da4aebd0382f8",
+      "lines": 142
+    },
+    "documentation": {
+      "git_blob": "79d8acc69ca189a940e059debecdef4405968266",
+      "bytes": 11406,
+      "sha256": "e9da0290a58821c26b35816efa5b613142b1a9b3a9dea1c7d1310354b2bbaa40",
+      "lines": 207
+    }
+  },
+  "review_scope": "Complete source reading of the initial driver, fixed adapter, manual workflow and qualification documentation; exact single-block incremental reading of the final driver. No candidate execution or qualification evidence was produced.",
+  "resolved_finding": {
+    "initial_lines": "run_part 415-437",
+    "finding": "Final verify_part was outside the protected persistence block; rejection could leave the part report PASS despite a failed final qualification process.",
+    "resolution_lines": "run_part 437-444 in final driver",
+    "resolution": "The only source change catches that final verification exception, records FAIL with original error/traceback and explicit final-saved-part-verification stage, refreshes the complete file inventory, saves the same report, then rethrows. Existing targets/calls/semantic gates are unchanged.",
+    "delta": {
+      "before": "    verify_part(output/'report.json'); return report",
+      "after": "    try:\n        verify_part(output/'report.json')\n    except BaseException as error:\n        report.update(status='FAIL',error=repr(error),traceback=traceback.format_exc(),\n                      failure_stage='final-saved-part-verification')\n        report['output_files']=artifacts(output); save(output/'report.json',report)\n        raise\n    return report",
+      "exact": true
+    }
+  },
+  "checks": [
+    {
+      "area": "ABI and actual calls",
+      "finding": "invoke verifies true ctypes signatures, records attempt and return events separately, keeps complete u64 HIA status and genuine original-C None, and passes signed64/signed32 C language values without invented upper register bits."
+    },
+    {
+      "area": "Owner boundaries",
+      "finding": "Adapter verifies full owner bytes, all guards, actual eight-byte C alignment, seven independent projection bytes, struct padding, type-exact descriptions, and complete HIA/C physical-span separation. Raw NULL metadata records no original-C observation or physical owner."
+    },
+    {
+      "area": "Retained history",
+      "finding": "The driver keeps one separate physical owner per side for all twelve persistent steps, applies explicit caller assignments to both actual owners, and records actual C before-roots. Saved verification derives each C next-before from its previous observed C after-root and validates the retained pointer, generation, field bytes and padding."
+    },
+    {
+      "area": "Protected scope and cleanup",
+      "finding": "The fixed source catalog contains 35 protected captures and 24 raw NULL refusals. The protected process uses exact isolated argv/environment, a real Popen attempt and PID, direct complete streams, a 900-second deadline, existing bounded process-group cleanup and terminal signal cutoff."
+    },
+    {
+      "area": "Saved reports and controls",
+      "finding": "Source/snapshot/build/C-library/part/report/output inventories, exact typed event order, actual return counts, and every complete row are cross-bound. Saved damage controls cover full-width year/status, C void, selected signed parameters, fake high register bits, pointer/alignment, guards/padding, retained updates and raw owner fabrication."
+    },
+    {
+      "area": "Replay boundary",
+      "finding": "ReplayAudit permits only the unchanged static decoder over the twelve bound HIA libraries. Three original complete build checks require 36 decoder attempts. No additional compiler, library load, allocation, target or guest is permitted in saved replay."
+    },
+    {
+      "area": "Workflow",
+      "finding": "The only trigger is explicit workflow_dispatch acknowledgement; repository permission is read-only. Only the two new synthetic suites and --plan are launched on the explicitly labelled self-hosted runner, with captured argv/PID/two streams and bounded cleanup. Pure author/catalog Python evaluated by --plan is not an author CLI, source VM, compiler or native run."
+    },
+    {
+      "area": "Documentation",
+      "finding": "Earlier source-gate statistics are distinguished from planned native counts. Full-width signed year and genuine C void are explicit, C padding is limited to the selected compiled observation, and no clock source, kernel default adoption or full-Linux closure is claimed."
+    }
+  ],
+  "author_review_separation": {
+    "synthetic_contract_test": {
+      "git_blob": "712110e63481d1c776c795414825a39fc0143beb",
+      "author": "this reviewer",
+      "independent_review_owner": "/root/fd_independent",
+      "independent_review_claimed_here": false
+    },
+    "native_reference_builder_and_tests": "Authored earlier by this reviewer, independently reviewed by /root/fd_independent; not independently re-certified here."
+  },
+  "limits": [
+    "Source CLEAR does not establish the future contract tests, tool compilation, native campaign or saved replay PASS.",
+    "No original published source gate or native observation was rerun.",
+    "The first r2 exact-delta text assertion omitted the author's added output_files refresh and failed before source caching; a second read exposed the actual block and the corrected exact comparison passed. This was a reviewer text expectation mismatch, not a source execution."
+  ],
+  "executions": {
+    "ast": 0,
+    "imports": 0,
+    "tests": 0,
+    "models": 0,
+    "vm": 0,
+    "compilers": 0,
+    "targets": 0,
+    "decoders": 0,
+    "guests": 0,
+    "workflows": 0,
+    "git_ref_updates": 0
+  }
+}
