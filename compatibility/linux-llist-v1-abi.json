@@ -1,0 +1,121 @@
+{
+  "schema": "heptakernel.linux-llist-abi.v1",
+  "status": "COMPILED_NATIVE_PENDING",
+  "source": "src/linux_llist_v1.hepta",
+  "source_sha256": "c83e22a83c4d69a0496a9d40cc4c021862d2240e79333c729ce2facdd7a422cc",
+  "target": "x86_64-little-endian-LP64",
+  "profile": "hepta.hia.program.kernel-tlb.v1",
+  "reference": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "files": [
+      {
+        "path": "include/linux/llist.h",
+        "sha256": "404f7c2131d420af2a88e00a47c0359b0582288d085c2598b27f403cb590d751"
+      },
+      {
+        "path": "lib/llist.c",
+        "sha256": "cc3f97772eedd15011596149757ba517655791bebf51c8143151d6d7a7317f20"
+      }
+    ]
+  },
+  "exports": [
+    {
+      "symbol": "f0",
+      "linux": "llist_add_batch",
+      "arguments": [
+        "new_first:u64",
+        "new_last:u64",
+        "head:u64"
+      ],
+      "result": "u64: 1 iff head was empty at successful publication, else 0"
+    },
+    {
+      "symbol": "f1",
+      "linux": "llist_add",
+      "arguments": [
+        "new_node:u64",
+        "head:u64"
+      ],
+      "result": "u64: 1 iff head was empty at successful publication, else 0"
+    },
+    {
+      "symbol": "f2",
+      "linux": "llist_del_all",
+      "arguments": [
+        "head:u64"
+      ],
+      "result": "u64: detached first node, or 0"
+    },
+    {
+      "symbol": "f3",
+      "linux": "llist_del_first",
+      "arguments": [
+        "head:u64"
+      ],
+      "result": "u64: removed first node, or 0"
+    },
+    {
+      "symbol": "f4",
+      "linux": "llist_del_first_this",
+      "arguments": [
+        "head:u64",
+        "this:u64"
+      ],
+      "result": "u64: 1 iff this nonnull node was removed, else 0"
+    },
+    {
+      "symbol": "f5",
+      "linux": "llist_reverse_order",
+      "arguments": [
+        "first:u64"
+      ],
+      "result": "u64: reversed detached chain first node, or 0"
+    },
+    {
+      "symbol": "f6",
+      "linux": "init_llist_node",
+      "arguments": [
+        "node:u64"
+      ],
+      "result": "u64: 0 adapting Linux void"
+    },
+    {
+      "symbol": "f7",
+      "linux": "llist_del_first_init",
+      "arguments": [
+        "head:u64"
+      ],
+      "result": "u64: removed first node with next reset to self, or 0"
+    }
+  ],
+  "layout": {
+    "head": "one 8-byte aligned writable pointer slot",
+    "node": "next is the first 8-byte aligned writable pointer slot; caller payload follows unchanged",
+    "null_pointer": 0
+  },
+  "caller_contract": [
+    "Every head and nonnull node address names an owned, live, 8-byte aligned, writable coherent RAM word for the complete operation; this interface does not validate pointer provenance or allocation lifetime.",
+    "A new single node or batch is exclusively owned and detached before publication. Batch first and last delimit one nonempty acyclic chain and the last node is its tail.",
+    "Multiple producers may add concurrently with multiple del_all consumers. A del_first or del_first_init consumer requires consumer exclusion from other removers, as in the original Linux llist contract.",
+    "Concurrent del_first_this callers provide distinct nonnull nodes and retain their lifetimes; this does not grant arbitrary mixing with other remover forms.",
+    "Only detached chains are traversed or reversed. Retained node lifetimes and safe reuse/reclamation are the caller's responsibility.",
+    "init_llist_node requires exclusive ownership of a detached node. Empty head initialization is external and precedes concurrent use."
+  ],
+  "implementation": {
+    "head_linearization": "successful 64-bit locked compare-and-exchange",
+    "loads": "non-changing locked CAS on writable slots",
+    "private_next_store": "locked CAS retry loop; detached chain nodes are exclusive",
+    "ordering": "The x86-64 implementation uses locked CAS at all pointer accesses. This component does not establish the general HIA memory model or an all-architecture LKMM proof.",
+    "locked_cmpxchg_sites": 13,
+    "public_symbols": 8
+  },
+  "qualification": {
+    "hia_compiler_invocations": 2,
+    "identical_objects": true,
+    "native_subject_calls": 0,
+    "guest_executions": 0,
+    "production_runtime_integrated": false,
+    "full_linux_acceptance": "HOLD"
+  }
+}
