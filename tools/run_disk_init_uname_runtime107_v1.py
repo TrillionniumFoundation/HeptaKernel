@@ -143,6 +143,12 @@ def runner_derivation():
         ('native_linked_object_count=105,', 'native_linked_object_count=107,', 1),
         ('complete 24-case user-entry migration matrix', 'complete 24-case runtime107 retained matrix', 2),
         ('def main():', 'def retained_main():', 1),
+        ("provider.verify(args.build_report)", "retained_execution_view(args, live=not args.aggregate)", 4),
+        ("view[\"image_frozen_monotonic_ns\"]", "provider.execution_freeze(view)", 2),
+        ("    parser.add_argument(\"--build-report\",type=Path)\n", "    parser.add_argument(\"--build-report\",type=Path)\n    parser.add_argument(\"--execution-clock\",type=Path)\n", 1),
+        ("assert not any((args.build_report,args.qemu,args.qemu_binary,args.output,args.aggregate,args.execution,args.smoke))", "assert not any((args.build_report,args.qemu,args.qemu_binary,args.output,args.aggregate,args.execution,args.smoke,args.execution_clock))", 1),
+        ("    assert args.build_report and args.output\n", "    assert args.build_report and args.output and args.execution_clock\n", 1),
+        ("    args.build_report=args.build_report.resolve();args.output=args.output.resolve()\n", "    args.build_report=args.build_report.resolve();args.output=args.output.resolve();args.execution_clock=args.execution_clock.resolve()\n", 1),
     ]
     for before, after, count in reversed(changes):
         assert restored.count(after) == count, ("inverse edit count", after[:80])
@@ -153,6 +159,7 @@ def runner_derivation():
         status="SOURCE_DERIVATION_PASS", original_runner=identity(original_path),
         complete_retained_runner_inverse=True, original_object_count=105, current_object_count=107,
         explicit_edit_groups=len(changes), original_case_matrix=24,
+        execution_clock_anchor_explicit=True, historical_image_timestamps_preserved=True,
         new_campaign_code_outside_retained_body=True, original_functions_replaced=False,
         original_module_globals_modified=False, guest_dump_bytes_modified=False,
         new_guest_executions=0, new_native_subject_calls=0, new_compiler_invocations=0,
@@ -453,7 +460,7 @@ def verify_machine(entry,result,view):
     assert all(machine[key]==value for key,value in launch.items() if key!="dumps")
     assert launch["dumps"]=={} and machine["returncode"]==0 and not machine.get("error")
     assert machine["image"]==view["executable"]["image"] and machine["readonly_media"] is False
-    assert view["image_frozen_monotonic_ns"]<result["program"]["created_monotonic_ns"]<machine["started_monotonic_ns"]
+    assert provider.execution_freeze(view)<result["program"]["created_monotonic_ns"]<machine["started_monotonic_ns"]
     assert machine["started_monotonic_ns"]<machine["stopped_monotonic_ns"]<machine["finished_monotonic_ns"]
     assert machine["timeout_seconds"]==(180 if entry["suite"]=="runtime" else 300)
     cpu=machine["cpu_registers_snapshot"];assert identity(cpu["path"])==cpu
@@ -499,7 +506,7 @@ def prepare_snapshot(output,report,args):
 
 def run(args):
     source=source_binding();original_functions=functions()
-    view=provider.verify(args.build_report)
+    view=retained_execution_view(args, live=not args.aggregate)
     output=args.output.resolve();output.mkdir(parents=True,exist_ok=False)
     report=initial_receipt(output,view,source)
     def persist():save(output/"report.json",report)
@@ -509,7 +516,7 @@ def run(args):
         (output/"source-runtime-report.json").write_bytes(Path(args.build_report).read_bytes())
         assert identity(args.build_report)==report["build_report"]
         prepare_snapshot(output,report,args)
-        frozen=time.monotonic_ns();assert frozen>view["image_frozen_monotonic_ns"]
+        frozen=time.monotonic_ns();assert frozen>provider.execution_freeze(view)
         report.update(all_inputs_frozen_monotonic_ns=frozen,development_filtered=args.smoke,
             selected_suites=list(MODULES) if args.suite=="all" else [args.suite])
         persist()
@@ -531,7 +538,7 @@ def run(args):
                 report["results"].append(entry)
                 report["new_guest_executions"]=len(report["results"])
                 persist()
-        assert provider.verify(args.build_report)==view
+        assert retained_execution_view(args, live=not args.aggregate)==view
         assert functions()==original_functions
         check_snapshot(report)
         report["new_provider_preflight_and_final_readback"]=True
@@ -578,7 +585,7 @@ def load_execution(path,view):
 
 def aggregate(args):
     source=source_binding();original_functions=functions()
-    view=provider.verify(args.build_report)
+    view=retained_execution_view(args, live=not args.aggregate)
     output=args.output.resolve();output.mkdir(parents=True,exist_ok=False)
     report=initial_receipt(output,view,source,aggregate=True)
     def persist():save(output/"report.json",report)
@@ -603,7 +610,7 @@ def aggregate(args):
             provider_view=identity(output/"provider-view.json"),results=entries,
             external_execution_artifacts_must_accompany_archive=True)
         persist()
-        assert provider.verify(args.build_report)==view and functions()==original_functions
+        assert retained_execution_view(args, live=not args.aggregate)==view and functions()==original_functions
         report["new_provider_preflight_and_final_readback"]=True
         check_snapshot(report);deny_subject_execution()
         replayed=[replay_case(row,view,output/"semantic-replay"/row["suite"]/row["case"]["name"])
@@ -630,6 +637,7 @@ def aggregate(args):
 def retained_main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build-report",type=Path)
+    parser.add_argument("--execution-clock",type=Path)
     parser.add_argument("--qemu",type=Path)
     parser.add_argument("--qemu-binary",type=Path)
     parser.add_argument("--output",type=Path)
@@ -640,11 +648,11 @@ def retained_main():
     parser.add_argument("--check-sources",action="store_true")
     args=parser.parse_args()
     if args.check_sources:
-        assert not any((args.build_report,args.qemu,args.qemu_binary,args.output,args.aggregate,args.execution,args.smoke))
+        assert not any((args.build_report,args.qemu,args.qemu_binary,args.output,args.aggregate,args.execution,args.smoke,args.execution_clock))
         result=source_binding()
         print(json.dumps(result,sort_keys=True));return
-    assert args.build_report and args.output
-    args.build_report=args.build_report.resolve();args.output=args.output.resolve()
+    assert args.build_report and args.output and args.execution_clock
+    args.build_report=args.build_report.resolve();args.output=args.output.resolve();args.execution_clock=args.execution_clock.resolve()
     if args.aggregate:
         assert args.execution and not any((args.qemu,args.qemu_binary,args.smoke)) and args.suite=="all"
         result=aggregate(args)
@@ -662,6 +670,11 @@ import subprocess
 CAMPAIGN_SCHEMA = "heptakernel.disk-init-uname-runtime107-qualification.v1"
 CAMPAIGN_AGGREGATE_SCHEMA = CAMPAIGN_SCHEMA + ".aggregate"
 UNAME = early.uname
+
+
+def retained_execution_view(args, *, live):
+    assert args.execution_clock is not None
+    return provider.execution_views(args.build_report, args.execution_clock, live=live)[0]
 
 
 
@@ -778,6 +791,7 @@ def campaign_journal_binding(report):
     assert json_loads((root / "retained-runner.json").read_bytes()) == row
     expected = [report["tools"]["python"]["path"], "-I", "-S", "-B", str(Path(__file__).resolve()),
         "--retained", "--build-report", report["build_report"]["path"],
+        "--execution-clock", report["execution_clock"]["path"],
         "--qemu", report["tools"]["qemu"]["path"], "--qemu-binary", report["tools"]["qemu_binary"]["path"],
         "--output", str(root / "retained"), "--suite", "all"]
     if report["development_filtered"]:
@@ -812,7 +826,7 @@ def verify_uname_machine(entry,result,view):
     assert all(machine[key]==value for key,value in launch.items() if key!="dumps")
     assert launch["dumps"]=={} and machine["returncode"]==0 and not machine.get("error")
     assert machine["image"]==view["executable"]["image"] and machine["readonly_media"] is True
-    assert view["image_frozen_monotonic_ns"]<result["program"]["created_monotonic_ns"]<machine["started_monotonic_ns"]
+    assert provider.execution_freeze(view)<result["program"]["created_monotonic_ns"]<machine["started_monotonic_ns"]
     assert machine["started_monotonic_ns"]<machine["stopped_monotonic_ns"]<machine["finished_monotonic_ns"]
     assert machine["timeout_seconds"]==(180 if entry["suite"]=="runtime" else 300)
     cpu=machine["cpu_registers_snapshot"];assert identity(cpu["path"])==cpu
@@ -892,6 +906,7 @@ def campaign_claims(report):
 def retained_process(args, output, journal, environment):
     command_line = [str(Path(sys.executable).resolve()), "-I", "-S", "-B", str(Path(__file__).resolve()),
                     "--retained", "--build-report", str(args.build_report),
+                    "--execution-clock", str(output / "execution-clock.json"),
                     "--qemu", str(args.qemu), "--qemu-binary", str(args.qemu_binary),
                     "--output", str(output / "retained"), "--suite", "all"]
     if args.smoke:
@@ -1006,6 +1021,7 @@ def campaign_replay_cases(report, view, baseline, output):
     saved, receipt = load_execution(report["retained_execution"]["report"]["path"], view)
     assert retained_summary(saved, receipt) == report["retained_execution"]
     assert saved["development_filtered"] == report["development_filtered"]
+    assert saved["all_inputs_frozen_monotonic_ns"] > report["all_inputs_frozen_monotonic_ns"]
     rows = [replay_case(row, view, output / "retained" / row["suite"] / row["case"]["name"])
             for row in saved["results"]]
     counts = totals(rows, complete=not report["development_filtered"])
@@ -1023,15 +1039,18 @@ def campaign_replay_cases(report, view, baseline, output):
 def campaign_run(args):
     source = source_binding()
     untouched = campaign_functions()
-    view = provider.verify(args.build_report)
-    baseline = provider.unconnected(view)
+    view, baseline, clock = provider.freeze_execution_bindings(args.build_report)
     output = campaign_safe_output(args.output, view, baseline)
     output.mkdir(parents=True, exist_ok=False)
+    clock_path = output / "execution-clock.json"
+    save(clock_path, clock)
+    view, baseline = provider.clock_views(clock_path, view, baseline, live=True)
     report = initial_receipt(output, view, source)
     report.update(schema=CAMPAIGN_SCHEMA, development_filtered=args.smoke,
         uname_results=[], unconnected_controls=[], bounded_owned_uname_qualified=False,
         unconnected_report=baseline["source_report"], unconnected_image=baseline["executable"]["image"],
-        retained_case_count=0, retained_processes=[])
+        retained_case_count=0, retained_processes=[], execution_clock=identity(clock_path),
+        current_execution_clock_bound=True, historical_timestamps_compared_across_clock_domains=False)
     def persist():
         save(output / "report.json", report)
     try:
@@ -1051,9 +1070,10 @@ def campaign_run(args):
         assert qualified["qemu_binary"] == report["tools"]["qemu_binary"]
         report["qemu_restoration_report"] = identity(restoration / "report.json")
         report["qemu_closure_before"] = qualified
+        completed = provider.require_live_execution(view)
+        assert provider.require_live_execution(baseline) == completed
         frozen = time.monotonic_ns()
-        assert frozen > view["image_frozen_monotonic_ns"]
-        assert frozen > baseline["image_frozen_monotonic_ns"]
+        assert frozen > completed
         report["all_inputs_frozen_monotonic_ns"] = frozen
         persist()
         retained_path = retained_process(args, output, report["retained_processes"], environment)
@@ -1074,7 +1094,7 @@ def campaign_run(args):
                 case, args, baseline, frozen, control=True))
             report["new_guest_executions"] += 1
             persist()
-        assert provider.verify(args.build_report) == view
+        assert provider.execution_views(args.build_report, clock_path, live=True) == (view, baseline)
         assert identity(baseline["source_report"]["path"]) == baseline["source_report"]
         report["qemu_closure_after"] = UNAME.qemu_readback(restoration, output, "qualified-qemu-after", report["commands"])
         assert report["qemu_closure_after"] == qualified
@@ -1120,6 +1140,12 @@ def load_campaign(path, view, baseline):
     assert report["runtime_image"] == view["executable"]["image"]
     assert report["unconnected_report"] == baseline["source_report"]
     assert report["unconnected_image"] == baseline["executable"]["image"]
+    assert report["execution_clock"] == view["execution_clock"]["receipt"] == baseline["execution_clock"]["receipt"]
+    assert report["execution_clock"]["path"] == str(path.parent / "execution-clock.json")
+    assert report["current_execution_clock_bound"] is True
+    assert report["historical_timestamps_compared_across_clock_domains"] is False
+    frozen = report["all_inputs_frozen_monotonic_ns"]
+    assert type(frozen) is int and frozen > provider.execution_freeze(view) == provider.execution_freeze(baseline)
     assert report["new_provider_preflight_and_final_readback"] is True
     assert report["all_captured_cases_semantically_replayed"] is True
     for key, wanted in (("provider_view", view), ("unconnected_provider_view", baseline)):
@@ -1141,8 +1167,8 @@ def load_campaign(path, view, baseline):
 
 
 def campaign_aggregate(args):
-    view = provider.verify(args.build_report)
-    baseline = provider.unconnected(view)
+    clock_path = args.execution[0].resolve().parent / "execution-clock.json"
+    view, baseline = provider.execution_views(args.build_report, clock_path, live=False)
     report, receipt = load_campaign(args.execution[0], view, baseline)
     assert report["development_filtered"] is False, "a development smoke is not qualification"
     output = campaign_safe_output(args.output, view, baseline, report, {"source_report": receipt})
@@ -1151,7 +1177,8 @@ def campaign_aggregate(args):
     result = dict(schema=CAMPAIGN_AGGREGATE_SCHEMA, status="FAIL", output=str(output),
         execution=receipt, build_report=view["source_report"], runtime_image=view["executable"]["image"],
         native_linked_object_count=107, unconnected_report=baseline["source_report"],
-        unconnected_image=baseline["executable"]["image"], new_guest_executions=0,
+        unconnected_image=baseline["executable"]["image"], execution_clock=report["execution_clock"],
+        saved_execution_clock_reused=True, new_guest_executions=0,
         new_native_subject_calls=0, new_hia_compiler_invocations=0,
         complete_production_matrix_qualified=False, runtime_qualified=False,
         default_runtime_installed=False, full_linux_acceptance="HOLD")

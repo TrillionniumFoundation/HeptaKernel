@@ -2,7 +2,11 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Expose the fully rebound runtime107 and its separate unconnected runtime105."""
 from __future__ import annotations
+import hashlib
 import json
+import os
+import re
+import time
 from pathlib import Path
 import sys
 if sys.flags.optimize or not __debug__:
@@ -134,6 +138,186 @@ def unconnected(view):
     assert composition.EXPORT not in baseline["physical_binding"]["symbols"]
     assert composition.OWNER not in baseline["physical_binding"]["symbols"]
     return baseline
+
+CLOCK_SCHEMA = "heptakernel.runtime107-execution-clock.v1"
+
+
+def clock_pairs(items):
+    result = {}
+    for name, value in items:
+        assert name not in result, ("duplicate clock JSON field", name)
+        result[name] = value
+    return result
+
+
+def clock_constant(raw):
+    raise ValueError("non-finite execution clock JSON: " + raw)
+
+
+def clock_json(raw):
+    return json.loads(raw, object_pairs_hook=clock_pairs, parse_constant=clock_constant)
+
+
+def canonical_clock_bytes(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+
+
+def validate_clock_domain(domain):
+    assert type(domain) is dict and set(domain) == {
+        "schema", "clock", "boot_id", "time_namespace", "time_namespace_offsets"}
+    assert domain["schema"] == CLOCK_SCHEMA + ".domain" and domain["clock"] == "CLOCK_MONOTONIC"
+    assert type(domain["boot_id"]) is str and re.fullmatch(
+        r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", domain["boot_id"])
+    namespace = domain["time_namespace"]
+    assert type(namespace) is dict and set(namespace) == {"device", "inode"}
+    assert type(namespace["device"]) is int and namespace["device"] >= 0
+    assert type(namespace["inode"]) is int and namespace["inode"] > 0
+    offsets = domain["time_namespace_offsets"]
+    assert type(offsets) is dict and set(offsets) == {"monotonic", "boottime"}
+    for value in offsets.values():
+        assert type(value) is list and len(value) == 2
+        assert all(type(number) is int for number in value)
+        assert 0 <= value[1] < 1000000000
+    return domain
+
+
+def clock_domain():
+    """Identify a Linux monotonic epoch, including time namespace offsets."""
+    info = time.get_clock_info("monotonic")
+    assert info.monotonic and not info.adjustable
+    assert info.implementation == "clock_gettime(CLOCK_MONOTONIC)"
+    namespace = os.stat("/proc/self/ns/time")
+    offsets = {}
+    for line in Path("/proc/self/timens_offsets").read_text().splitlines():
+        name, seconds, nanoseconds = line.split()
+        assert name not in offsets
+        offsets[name] = [int(seconds), int(nanoseconds)]
+    return validate_clock_domain(dict(schema=CLOCK_SCHEMA + ".domain",
+        clock="CLOCK_MONOTONIC", boot_id=Path("/proc/sys/kernel/random/boot_id").read_text().strip(),
+        time_namespace=dict(device=namespace.st_dev, inode=namespace.st_ino),
+        time_namespace_offsets=offsets))
+
+
+def clock_subject(view):
+    """Keep the historical timestamp as provenance, without comparing epochs."""
+    assert "execution_clock" not in view
+    count = view["native_linked_object_count"]
+    assert type(count) is int and count in (105, 107)
+    assert view["schema"] == (SCHEMA if count == 107 else predecessor.SCHEMA)
+    historical = view["image_frozen_monotonic_ns"]
+    assert type(historical) is int and historical > 0
+    return dict(provider_schema=view["schema"], native_linked_object_count=count,
+        source_report=view["source_report"], runtime_image=view["executable"]["image"],
+        linked_image=view["executable"]["linked"],
+        historical_image_frozen_monotonic_ns=historical,
+        complete_provider_view_sha256=hashlib.sha256(canonical_clock_bytes(view)).hexdigest())
+
+
+def validate_execution_clock_shape(record):
+    assert type(record) is dict and set(record) == {
+        "schema", "status", "clock_domain", "binding_started_monotonic_ns",
+        "binding_completed_monotonic_ns", "subjects", "producer",
+        "original_reports_rewritten", "historical_timestamps_compared_across_clock_domains",
+        "new_guest_executions"}
+    assert record["schema"] == CLOCK_SCHEMA and record["status"] == "BOUND"
+    validate_clock_domain(record["clock_domain"])
+    start, end = (record[name] for name in (
+        "binding_started_monotonic_ns", "binding_completed_monotonic_ns"))
+    assert type(start) is int and type(end) is int and 0 < start < end
+    assert record["original_reports_rewritten"] is False
+    assert record["historical_timestamps_compared_across_clock_domains"] is False
+    assert type(record["new_guest_executions"]) is int and record["new_guest_executions"] == 0
+    assert type(record["subjects"]) is dict and set(record["subjects"]) == {"runtime107", "unconnected105"}
+    assert type(record["producer"]) is dict and set(record["producer"]) == {"python", "provider"}
+    for receipt in record["producer"].values():
+        assert type(receipt) is dict and set(receipt) == {"path", "bytes", "sha256"}
+        assert type(receipt["path"]) is str and Path(receipt["path"]).is_absolute()
+        assert type(receipt["bytes"]) is int and receipt["bytes"] > 0
+        assert re.fullmatch("[0-9a-f]{64}", receipt["sha256"])
+    return record
+
+
+def validate_execution_clock(record, view, baseline):
+    validate_execution_clock_shape(record)
+    assert view["native_linked_object_count"] == 107 and baseline["native_linked_object_count"] == 105
+    assert record["subjects"] == dict(runtime107=clock_subject(view), unconnected105=clock_subject(baseline))
+    assert view["retained_baseline_report"] == baseline["source_report"]
+    assert view["executable"]["image"] != baseline["executable"]["image"]
+    return record
+
+
+def freeze_execution_bindings(build_report):
+    """Bind both original images in this process before recording its epoch."""
+    domain = clock_domain()
+    started = time.monotonic_ns()
+    view = verify(build_report)
+    baseline = unconnected(view)
+    for subject in (view, baseline):
+        for receipt in (subject["source_report"], subject["executable"]["linked"],
+                        subject["executable"]["image"]):
+            assert identity(receipt["path"]) == receipt
+    producer = dict(python=identity(Path(sys.executable).resolve()), provider=identity(Path(__file__).resolve()))
+    assert clock_domain() == domain
+    completed = time.monotonic_ns()
+    record = dict(schema=CLOCK_SCHEMA, status="BOUND", clock_domain=domain,
+        binding_started_monotonic_ns=started, binding_completed_monotonic_ns=completed,
+        subjects=dict(runtime107=clock_subject(view), unconnected105=clock_subject(baseline)),
+        producer=producer, original_reports_rewritten=False,
+        historical_timestamps_compared_across_clock_domains=False, new_guest_executions=0)
+    validate_execution_clock(record, view, baseline)
+    return view, baseline, record
+
+
+def read_execution_clock(path, view, baseline, *, live=False):
+    """Read one fixed receipt; saved aggregation never samples a new clock."""
+    assert type(live) is bool
+    path = Path(path).resolve()
+    before = identity(path)
+    assert before["bytes"] <= 1024 * 1024
+    record = clock_json(path.read_bytes())
+    validate_execution_clock(record, view, baseline)
+    expected_producer = dict(python=identity(Path(sys.executable).resolve()),
+                             provider=identity(Path(__file__).resolve()))
+    assert record["producer"] == expected_producer
+    if live:
+        assert record["clock_domain"] == clock_domain(), "execution clock belongs to another epoch"
+        assert time.monotonic_ns() > record["binding_completed_monotonic_ns"]
+    assert identity(path) == before
+    return record, before
+
+
+def clock_views(path, view, baseline, *, live=False):
+    record, receipt = read_execution_clock(path, view, baseline, live=live)
+    extension = dict(receipt=receipt, record=record)
+    return dict(view, execution_clock=extension), dict(baseline, execution_clock=extension)
+
+
+def execution_views(build_report, clock_path, *, live=False):
+    view = verify(build_report)
+    baseline = unconnected(view)
+    return clock_views(clock_path, view, baseline, live=live)
+
+
+def execution_freeze(view):
+    """Require a saved, image-bound local binding time; never replace history."""
+    extension = view["execution_clock"]
+    assert type(extension) is dict and set(extension) == {"receipt", "record"}
+    record, receipt = extension["record"], extension["receipt"]
+    validate_execution_clock_shape(record)
+    original = {name: value for name, value in view.items() if name != "execution_clock"}
+    role = "runtime107" if view["native_linked_object_count"] == 107 else "unconnected105"
+    assert record["subjects"][role] == clock_subject(original)
+    assert receipt["bytes"] <= 1024 * 1024 and identity(receipt["path"]) == receipt
+    assert clock_json(Path(receipt["path"]).read_bytes()) == record
+    assert identity(receipt["path"]) == receipt
+    return record["binding_completed_monotonic_ns"]
+
+
+def require_live_execution(view):
+    completed = execution_freeze(view)
+    assert clock_domain() == view["execution_clock"]["record"]["clock_domain"]
+    assert time.monotonic_ns() > completed
+    return completed
 
 
 if __name__ == "__main__":

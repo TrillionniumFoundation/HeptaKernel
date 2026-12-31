@@ -12,6 +12,7 @@ import ast
 import copy
 import hashlib
 import inspect
+import importlib.util
 import json
 import math
 import os
@@ -30,6 +31,10 @@ RUNNER = ROOT / "tools/run_disk_init_uname_runtime107_v1.py"
 OBSERVER = ROOT / "tests/disk_init_uname_runtime107_guest_observer_v1.py"
 ORIGINAL_OBSERVER = ROOT / "tests/disk_init_user_entry_runtime_observer_v1.py"
 UNAME = ROOT / "tests/test_disk_init_uname_owned_runtime_v1.py"
+CLOCK_TEST = ROOT / "tests/test_disk_init_uname_runtime107_clock_v1.py"
+clock_spec = importlib.util.spec_from_file_location("runtime107_clock_fixture_helpers", CLOCK_TEST)
+clock_helpers = importlib.util.module_from_spec(clock_spec)
+clock_spec.loader.exec_module(clock_helpers)
 
 
 def identity(path):
@@ -62,7 +67,7 @@ def capsule():
         ROOT=ROOT, Path=Path, ast=ast, inspect=inspect, math=math, os=os, sys=sys, json=json,
         identity=identity, sha=lambda raw: hashlib.sha256(raw).hexdigest(),
         SCHEMA=literal(RUNNER, "SCHEMA"), CAMPAIGN_SCHEMA=literal(RUNNER, "CAMPAIGN_SCHEMA"),
-        provider=SimpleNamespace(SCHEMA=provider_schema),
+        provider=clock_helpers.load_provider_clock(),
         UNAME=SimpleNamespace(cases=originals["cases"]),
         early=SimpleNamespace(unconnected_cases=extension["unconnected_cases"]),
         support=SimpleNamespace(cpu_registers=lambda text: dict(rip=int(text.strip().split("=")[1]), cpl=3)))
@@ -72,6 +77,7 @@ def capsule():
         "campaign_journal_binding", "verify_machine", "verify_uname_machine",
         "uname_transport_derivation", "runner_derivation", "retained_child_environment", "campaign_safe_output",
     ], scope)
+    assert scope["provider"].SCHEMA == provider_schema
     return SimpleNamespace(**scope)
 
 
@@ -302,6 +308,7 @@ class ChildJournal(unittest.TestCase):
         self.stderr.write_bytes(b"")
         self.report = dict(output=str(self.root), development_filtered=False,
             build_report=dict(path="/unit/build107.json"),
+            execution_clock=dict(path=str(self.root / "execution-clock.json")),
             tools=dict(python=dict(path=str(Path(sys.executable).resolve())),
                        qemu=dict(path="/unit/run-qemu"), qemu_binary=dict(path="/unit/qemu")),
             retained_execution=dict(report=identity(child / "report.json")))
@@ -311,7 +318,8 @@ class ChildJournal(unittest.TestCase):
         environment = C.retained_child_environment(self.root, self.report["tools"], {})
         self.report["retained_child_environment"] = environment
         row = dict(command=[self.report["tools"]["python"]["path"], "-I", "-S", "-B", str(RUNNER),
-            "--retained", "--build-report", "/unit/build107.json", "--qemu", "/unit/run-qemu",
+            "--retained", "--build-report", "/unit/build107.json",
+            "--execution-clock", str(self.root / "execution-clock.json"), "--qemu", "/unit/run-qemu",
             "--qemu-binary", "/unit/qemu", "--output", str(child), "--suite", "all"],
             cwd=str(ROOT), environment=environment,
             timeout_seconds=14400, exit_code=0, timed_out=False, elapsed_seconds=0.25,
@@ -374,8 +382,8 @@ class ActualInvocationShape(unittest.TestCase):
         self.qemu.write_bytes(b"not executable: identity fixture only\n")
         self.cpu = self.root / "cpu.txt"
         self.cpu.write_text("rip=123\n")
-        self.image = dict(path="/unit/runtime107.elf", bytes=107, sha256="7" * 64)
-        self.view = dict(executable=dict(image=self.image), image_frozen_monotonic_ns=10)
+        self.view, _ = clock_helpers.fixture_views(self.root, C.provider, completed=10)
+        self.image = self.view["executable"]["image"]
         self.case = dict(name="pc-a", board="pc", ram_mib=64)
         disk = str(self.root / "ext2.img")
         argv = [str(self.qemu), "-machine", "pc", "-accel", "tcg", "-cpu", "qemu64", "-smp", "1",
