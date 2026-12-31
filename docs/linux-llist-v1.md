@@ -196,3 +196,13 @@ python3 -I -S -B reassemble.py --output /absolute/fresh/path/llist-evidence.tar.
 ```
 
 This qualification covers the bounded x86-64 owned-memory component. Production runtime integration, guest execution, reclamation/reuse algorithms and general HIA/LKMM equivalence retain separate gates. Full Linux acceptance remains `HOLD`.
+
+## Independent CI qualification and complete recovery
+
+GitHub Actions [run 52976971449](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/52976971449), at source commit `700136703d8f484c28f867c338a041514bb59210`, completed successfully. Its own saved records yield **6,014 HIA returns and 6,043 original-C returns**. The matrix again covers 51 sequential calls per side, two private-data controls and four concurrent phases in the two llist modes, with 8,192 nodes per side. This run performed two HIA and two C compilations and one native driver invocation. The earlier local source-error and optimization controls keep their own evidence; this CI did not repeat those controls.
+
+The [complete CI capsule](../validation/linux-llist-ci-52976971449-v1/README.md) retains the original 38,151,657-byte artifact ZIP in 37 consecutive parts. Its SHA-256 is `18ed4fac8b506ae3f560460ee5744ac2e29fd67526bc0285e9178baa9dfbd1ac`. Every one of the 10,812 archive members was checked against the original index; the regular-file payload is 269,448,626 bytes, and 9,258 frozen source files match their Git identities. The original commands, reports, streams, loaded text, complete maps and node/return records remain unchanged.
+
+A separate saved-record reader invokes the pinned original data decoder and reproduces the original 6,014/6,043 result. The capsule restoration entry also passed after checking all 88 listed payload files, including the 37 ZIP parts. These preservation and recovery checks ran zero compilers, native subjects or guests. The lost first local archive-audit output is recorded as lost; the newly executed pure readback has its own original report.
+
+From the CI evidence directory, `python3 -I -S -B restore_capsule.py --capsule-dir . --output /absolute/fresh/path` restores and verifies the original evidence without rerunning the kernel component. [publication-manifest.json](../validation/linux-llist-ci-52976971449-v1/publication-manifest.json) binds the full capsule and the actual restoration proof. Runtime adoption, reclamation and whole-kernel memory-ordering qualification remain separate open obligations.
