@@ -1,0 +1,68 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0,f1,f2)
+fn f0(slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slot:u64)
+  initial_zero:u64 = const() {"value":0}
+  initial:u64 = x86.atomic.cmpxchg64(slot,initial_zero,initial_zero)
+  jump retry(slot,initial)
+block retry(address:u64,current:u64)
+  minus_one:u64 = const() {"value":18446744073709551615}
+  decrement:u64 = int.add.wrap(current,minus_one)
+  sign:u64 = const() {"value":9223372036854775808}
+  negative:bool = compare.ge(decrement,sign)
+  branch negative done(decrement) update(address,current,decrement)
+block update(destination:u64,previous:u64,replacement:u64)
+  observed:u64 = x86.atomic.cmpxchg64(destination,previous,replacement)
+  matched:bool = compare.eq(observed,previous)
+  branch matched done(replacement) retry(destination,observed)
+block done(result:u64)
+  ret(result)
+end
+fn f1(slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slot:u64)
+  initial_zero:u64 = const() {"value":0}
+  initial:u64 = x86.atomic.cmpxchg64(slot,initial_zero,initial_zero)
+  jump retry(slot,initial)
+block retry(address:u64,current:u64)
+  sign:u64 = const() {"value":9223372036854775808}
+  negative:bool = compare.ge(current,sign)
+  branch negative denied() update(address,current)
+block update(destination:u64,previous:u64)
+  step_one:u64 = const() {"value":1}
+  increment:u64 = int.add.wrap(previous,step_one)
+  observed:u64 = x86.atomic.cmpxchg64(destination,previous,increment)
+  matched:bool = compare.eq(observed,previous)
+  branch matched updated() retry(destination,observed)
+block updated()
+  updated_one:u64 = const() {"value":1}
+  ret(updated_one)
+block denied()
+  denied_zero:u64 = const() {"value":0}
+  ret(denied_zero)
+end
+fn f2(slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slot:u64)
+  initial_zero:u64 = const() {"value":0}
+  initial:u64 = x86.atomic.cmpxchg64(slot,initial_zero,initial_zero)
+  jump retry(slot,initial)
+block retry(address:u64,current:u64)
+  retry_zero:u64 = const() {"value":0}
+  is_zero:bool = compare.eq(current,retry_zero)
+  branch is_zero update(address,current) signed_test(address,current)
+block signed_test(checked_address:u64,checked_current:u64)
+  sign:u64 = const() {"value":9223372036854775808}
+  negative:bool = compare.ge(checked_current,sign)
+  branch negative update(checked_address,checked_current) denied()
+block update(destination:u64,previous:u64)
+  minus_one:u64 = const() {"value":18446744073709551615}
+  decrement:u64 = int.add.wrap(previous,minus_one)
+  observed:u64 = x86.atomic.cmpxchg64(destination,previous,decrement)
+  matched:bool = compare.eq(observed,previous)
+  branch matched updated() retry(destination,observed)
+block updated()
+  updated_one:u64 = const() {"value":1}
+  ret(updated_one)
+block denied()
+  denied_zero:u64 = const() {"value":0}
+  ret(denied_zero)
+end
