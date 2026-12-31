@@ -199,3 +199,24 @@ The earlier interrupted current-MM pending 35-case suite remains UNKNOWN and
 is not restarted by this module's source work. Its already observed smoke and
 lost-buffer limitations remain in
 `validation/current-mm-pending-v1-20261231/observed-data-checkpoint/`.
+
+## Subsequent original-compiler and ordinary-ABI checkpoint
+
+The unchanged 39,987-byte source was subsequently compiled twice by the same
+original selected disjoint compiler f890e615. Both actual invocations exited zero
+with empty stderr and identical 34,504-byte ELF output, SHA256
+`d268247326f3e139cb29ea7178a2b4ac600ef42c5c4139c0f546689829150866`.
+
+A separate readonly inspector accepted all five ordinary ABI records and four
+external rel32 bindings; four complete changed-object data controls were rejected.
+Its only imported reader code consisted of two complete pinned pure definitions.
+No produced object was executed, and no functional HIA data case was run by this
+checkpoint.
+
+Complete original input/output streams, objects, readers, controls, commands and
+drivers are in
+`validation/exec-old-mm-retire-apply-v1-20261231/compiler-abi-checkpoint/`.
+The 32-file capsule was fully restored and read back, including modes. Its original
+compiler bytes are referenced by the previously published immutable selected
+toolchain capsule, not duplicated. Full provider linking, combined stack,
+functional data qualification and live terminal admission remain separate.
