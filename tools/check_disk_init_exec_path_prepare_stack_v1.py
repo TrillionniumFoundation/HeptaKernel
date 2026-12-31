@@ -56,6 +56,16 @@ IMPORTS = {
  "native_disk_init_usercopy": ([6,6,7],1,30,1),
  "native_vfs_path_stat_root": ([6,7,6],1,14,1)}
 EXPORTS = {ENTRY: ([6,6,7],1,30,0)}
+# Exact side-effect-free linker NOP bytes observed in the first complete
+# eighteen-object image; do not infer padding from objdump text alone.
+LINKER_PADDING_BYTES = frozenset(bytes.fromhex(raw) for raw in (
+    "90","6690","0f1f00","0f1f4000","0f1f440000","660f1f440000",
+    "660f1f840000000000","662e0f1f840000000000"))
+BUILDER_PATH = "tools/build_disk_init_exec_path_prepare_static_v1.py"
+BUILDER_PINS = (
+    (19344,"82dc2fabc401a162016a7ad1dcec57cd6ab89fdd07b1ae8c5d324eeb112bf28d"),
+    (20980,"c260313333b6caa5937e6ed8fe3da00006c7efd2ac9b275083d5d93be0900d77"))
+
 STACK_NODES = (
  "ENTER_TAIL","CONDITIONAL","ORDINARY","READ_ONLY","SP_NAMES","BP_NAMES","R12_NAMES",
  "REG64","ProofError","require","Instruction","decode","direct_target",
@@ -95,6 +105,16 @@ def checked(path, pin):
     raw = Path(path).read_bytes()
     require(identity(path) == before, "File changed while reading")
     return raw,before
+
+
+def checked_builder(path):
+    """Admit only the two complete, independently reviewed builder editions."""
+    before = identity(path)
+    pin = (before["bytes"],before["sha256"])
+    require(pin in BUILDER_PINS,"Unreviewed complete static builder identity")
+    raw,after = checked(path,pin)
+    require(after==before,"Reviewed builder changed while reading")
+    return raw,after
 
 
 def json_bytes(value):
@@ -256,6 +276,18 @@ def compile_inputs(root,original,objects):
     return result
 
 
+def check_linker_padding(instruction,spans):
+    """Admit exact NOP bytes only when no byte overlaps a native object."""
+    require(all(instruction.following<=lo or instruction.address>=hi for lo,hi in spans),
+            "Padding instruction crosses an object boundary")
+    require(instruction.raw in LINKER_PADDING_BYTES,
+            "Non-padding instruction outside objects at "+hex(instruction.address)+
+            ": "+instruction.raw.hex()+" "+instruction.operation+" "+instruction.operands)
+    return dict(address=instruction.address,bytes=len(instruction.raw),
+                raw_hex=instruction.raw.hex(),operation=instruction.operation,
+                operands=instruction.operands)
+
+
 def prove(root,output,candidate):
     root,output = root.absolute(),output.absolute()
     require(root==root.resolve(strict=True) and root.is_dir(),"Canonical evidence root required")
@@ -278,7 +310,12 @@ def prove(root,output,candidate):
         sources = {}
         for namespace,base,pins in (("",ROOT,CHECKER_PINS),("original/",root/"inputs",READER_PINS)):
             for name,pin in pins.items():
-                raw,row = checked(base/name,pin)
+                if namespace=="original/" and name==BUILDER_PATH:
+                    raw,row = checked_builder(base/name)
+                    report["selected_builder_identity"] = row
+                    report["reviewed_builder_identities"] = [dict(bytes=n,sha256=h) for n,h in BUILDER_PINS]
+                else:
+                    raw,row = checked(base/name,pin)
                 sources[namespace+name] = row
                 target = output/"inputs"/(namespace+name)
                 target.parent.mkdir(parents=True,exist_ok=True)
@@ -384,13 +421,13 @@ def prove(root,output,candidate):
                               with_external_call_return_bytes=bound["bytes"]+8)
         inside = {a for a in instructions if any(lo<=a<hi for lo,hi in spans)}
         require(analyzer.decoded_reachable<=inside,"Analyzed instruction is outside bound native text")
+        padding = []
         for address,instruction in instructions.items():
             if address in inside:
                 require(any(lo<=address and instruction.following<=hi for lo,hi in spans),
                         "Instruction crosses an object boundary")
             else:
-                require(instruction.operation=="nop" or instruction.operation=="cs" and
-                        instruction.operands.startswith("nop "),"Non-padding instruction outside objects")
+                padding.append(check_linker_padding(instruction,spans))
         functions = []
         for (address,mode),row in sorted(analyzer.functions.items()):
             role = next(role for role,(lo,hi) in zip(ORDER,spans) if lo<=address<hi)
@@ -425,6 +462,7 @@ def prove(root,output,candidate):
             unreachable_native_instructions=sorted(inside-analyzer.decoded_reachable),
             other_export_bounds_added_to_entry=False,linked_text_bytes=len(text["data"]),
             linked_text_sha256=sha(text["data"]),linker_padding_instructions=len(instructions)-len(inside),
+            linker_padding=padding,linker_padding_is_byte_bound=True,
             synchronous_trap_sites=sorted(analyzer.trap_sites),entry_synchronous_trap_sites=sorted(entry_traps),
             indirect_calls=0,recursive_calls=0,
             unknown_reachable_instructions=0,unknown_stack_mutations=0,inconsistent_stack_merges=0,
