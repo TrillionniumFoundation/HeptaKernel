@@ -1,0 +1,75 @@
+--- a/tools/qualify_hia_kernel_cas32_v1.py
++++ b/tools/qualify_hia_kernel_cas32_v1.py
+@@ -333,6 +333,18 @@
+             "normalize_offset": start + len(operation), "text": identity(machine)}
+ 
+ 
++# Exact one-operation qualification probe; not a general register liveness analyzer.
++PROBE_TEXT = bytes.fromhex(
++    "554889e54881ec90020000488b04244889b5f8ffffff488b8700000000"
++    "488985e0ffffff488b8710000000488985d0ffffff488b8720000000"
++    "488985c0ffffff488b95e0fffffff6c20374020f0b488b85d0ffffff"
++    "488b8dc0fffffff00fb10a89c0488985b0ffffff488b85b0ffffff"
++    "488b95f8ffffff48898200000000c9c3554889e54881ec70000000"
++    "4889f848898590ffffff4889f0488985a0ffffff4889d0488985"
++    "b0ffffff488dbd90ffffff488db5c0ffffffe844ffffff488b85"
++    "c0ffffffc9c3"
++)
++
+ def disassembly_check(raw, machine):
+     text = raw.decode("ascii", "strict")
+     rows = []
+@@ -340,6 +352,28 @@
+         match = re.match(r"^\s*([0-9a-f]+):\s+((?:[0-9a-f]{2}\s+)+)\s*(.*?)\s*$", line)
+         if match:
+             rows.append((int(match[1], 16), bytes.fromhex(match[2]), match[3]))
++    cursor = 0
++    for pos, binary, instruction in rows:
++        require(pos == cursor and binary and instruction and
++                machine[pos:pos + len(binary)] == binary,
++                "complete disassembly/text instruction binding")
++        cursor += len(binary)
++    require(cursor == len(machine), "complete disassembly coverage")
++
++    # This one probe's typed result pointer is saved from RSI at 0x0f and
++    # reloaded into RDX at 0x70. Exact intervening and wrapper bytes exclude
++    # stack-slot overwrites, alias creation, changed control flow, and a
++    # target-pointer reload masquerading as the result pointer.
++    require(machine == PROBE_TEXT, "fixed probe target/result pointer layout")
++    by_offset = {pos: (binary, instruction) for pos, binary, instruction in rows}
++    for pos, binary, pattern in (
++        (0x0f, bytes.fromhex("4889b5f8ffffff"), r"mov\s+QWORD PTR \[rbp-0x8\],rsi"),
++        (0x40, bytes.fromhex("488b95e0ffffff"), r"mov\s+rdx,QWORD PTR \[rbp-0x20\]"),
++        (0x70, bytes.fromhex("488b95f8ffffff"), r"mov\s+rdx,QWORD PTR \[rbp-0x8\]"),
++    ):
++        require(pos in by_offset and by_offset[pos][0] == binary and
++                re.fullmatch(pattern, by_offset[pos][1]),
++                "fixed probe target/result pointer producer")
+     target = [i for i, row in enumerate(rows)
+               if row[1] == OPCODE and re.fullmatch(r"lock\s+cmpxchg\s+DWORD PTR \[rdx\],ecx", row[2])]
+     require(len(target) == 1, "disassembler does not report one DWORD cmpxchg through RDX")
+@@ -347,13 +381,20 @@
+     require(index + 1 < len(rows) and rows[index + 1][1] == NORMALIZE and
+             re.fullmatch(r"mov\s+eax,eax", rows[index + 1][2]), "normalization instruction boundary")
+     address = rows[index][0]
+-    require(machine[address:address + len(OPCODE)] == OPCODE, "disassembly/text address binding")
++    require(address == 0x5c, "fixed probe target instruction")
++    result_stores = 0
+     for pos, binary, instruction in rows:
+-        if "[rdx" in instruction:
+-            require(pos == address and binary == OPCODE, "additional target-register memory operation")
++        if "[rdx" not in instruction:
++            continue
++        if pos == address and binary == OPCODE:
++            continue
++        require(pos == 0x77 and binary == bytes.fromhex("48898200000000") and
++                re.fullmatch(r"mov\s+QWORD PTR \[rdx(?:\+0x0)?\],rax", instruction),
++                "additional target-register memory operation")
++        result_stores += 1
++    require(result_stores == 1, "fixed probe result-buffer writeback")
+     return {"dword_target_instructions": 1, "explicit_zero_extension": True,
+             "target_instruction_offset": address}
+-
+ 
+ class Recorder:
+     def __init__(self, root):

@@ -38,7 +38,7 @@ The [atomic32 component](linux-atomic32-core-v1.md) then uses this provider for 
 
 ## Frozen qualification entry and consumer API
 
-The separate qualification entry is now source complete. It retains the original kernel compiler, lock and helper as the seed; it does not select CAS32 as the default compiler. The final qualifier source is 71,211 bytes with SHA-256 `21df56b399a7dc7ff3d66c3cf49ef1932b3fe460973570545d851746e683bc7d`.
+The separate qualification entry is now source complete. It retains the original kernel compiler, lock and helper as the seed; it does not select CAS32 as the default compiler. The first source-complete qualifier was 71,211 bytes with SHA-256 `21df56b399a7dc7ff3d66c3cf49ef1932b3fe460973570545d851746e683bc7d`.
 
 Run the standalone entry from the repository root:
 
@@ -79,3 +79,11 @@ The [source checkpoint manifest](../validation/kernel-cas32-qualifier-source-202
 The final source passed three synthetic helper acceptances, 18 data/admission rejections and four optimization refusals. The acceptances cover both linked ELF kinds and the historical-to-relocated reader comparison. The rejections cover mismatched entry offsets/sizes, duplicate or changed subject bytes, writable load mapping, object/load-time text relocation, invalid/truncated ELF, changed reader counts/custody, and unqualified provider records. Both author and qualifier reject `-O` and `-OO` before creating a requested output directory. The standalone validator import and AST parse also passed.
 
 This is a new source/data verification run, with zero HIA compiler invocations, zero C compilations, zero CAS32 subject invocations and zero guest executions. Earlier local frontend records were lost with an executor reset; the new records are not represented as recovery of that earlier run. Native provider and atomic32 component results remain separate gates, and full Linux acceptance remains `HOLD`.
+
+## Fixed-probe disassembly correction
+
+The [first actual local attempt](../validation/kernel-cas32-local-attempt-r1-20261231/README.md) completed 42 HIA compiler processes and reached the independent encoding checks. Its original result remains FAIL, before any C link or native observer. The checker treated the ABI return-buffer store as another access to the atomic target because both instructions use RDX at different points in the function.
+
+The [repair](../validation/kernel-cas32-probe-disassembly-repair-v1-20261231/publication-manifest.json) binds the complete 197-byte one-operation probe and its contiguous disassembly. It checks the saved RSI return-buffer pointer, target-pointer load and later return-buffer reload before admitting the single result store. Additional target accesses, a changed saved pointer, a target reload disguised as a result pointer and inconsistent disassembly remain refused. This is a fixed-probe check, not a general register-liveness analysis.
+
+The revised qualifier is 73,353 bytes, SHA-256 `329e819606aae92354b3d179e79b813a7a50f0050f18219c190d893dda0f4a79`. Source outside this checker and its fixed probe bytes is unchanged. Pure saved-data checks accepted the original and relocated logs and rejected ten incorrect fixtures, both standalone and after integration. These checks executed no compiler or native subject; a fresh complete qualification run is still required.

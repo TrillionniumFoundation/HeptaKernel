@@ -1,0 +1,101 @@
+{
+  "schema": "heptakernel.linux-atomic64-derived-native-driver-independent-review.v1",
+  "status": "SOURCE_REVIEW_NO_BLOCKER_IN_REVIEWED_SCOPE",
+  "source_inputs": {
+    "driver": {
+      "git_blob_sha1": "12451a7880ce690af10e87219fdc21406a57e2f0",
+      "bytes": 58937,
+      "sha256": "f2980753afe8ee9e4ddd52120ff773c2afd856c38294351fa70287c56a04858b"
+    },
+    "transport": {
+      "git_blob_sha1": "9316c2e92a4bd79281f53014ec45998c1faf7999",
+      "bytes": 7392,
+      "sha256": "da7c98d18ec2a26ad877976088b3112c159a7dd7922fd90f24ddc945984dadb1"
+    },
+    "plan": {
+      "git_blob_sha1": "f10df61afd89fae7c803779384012f5524324c62",
+      "bytes": 5253,
+      "sha256": "15c3419815fe8cc1b5ee5477ce6292543959678ca599eae591b4ae5ddb25e575"
+    },
+    "hia": {
+      "git_blob_sha1": "dbba670c8cc40f59638e45fcd8d0315f23d56735",
+      "bytes": 2489,
+      "sha256": "31449d35ffb3ef7b12341ce88ddd836b607015018ea37e673843b6ca05f5df40"
+    },
+    "reference": {
+      "git_blob_sha1": "90b8956dc4ee1ade74875b5feb6adee7391cd46f",
+      "bytes": 4284,
+      "sha256": "7304481ebd60ba6ca941c83a02ae82ed2c5c6f8b07fee2a06c0d9214d339ca5b"
+    }
+  },
+  "prior_complete_source_review_git_blob": "ccefda86e15ae7a30ab30dd06a231f674415433b",
+  "reviewed_functions": [
+    "OwnedPage",
+    "effect",
+    "initial_page",
+    "changed_page",
+    "sequential_problem",
+    "parallel_problem",
+    "worker",
+    "verify_execution",
+    "main native-worker terminal/count handling"
+  ],
+  "findings": [
+    {
+      "topic": "complete pages",
+      "conclusion": "Initial full 4096-byte pages are reconstructed from pinned plan and case index. Both implementations' whole after-pages must equal the before-page with only the selected aligned 8-byte counter replaced. Sequential pages have exact 3-page records and no trailing bytes; parallel snapshots and return arrays have exact extents."
+    },
+    {
+      "topic": "full-width unary returns",
+      "conclusion": "f0/f1 new results and f2/f3 old results are normalized only with modulo 2^64 arithmetic. The return multiset must map to every ordinal exactly once, including sign-boundary and wrap trials. Per-thread ordinal order is also checked."
+    },
+    {
+      "topic": "andnot returns",
+      "conclusion": "f4's ABI void adaptation must return zero while the full counter result and all other bytes are checked. f5 fixed-mask trials require one initial old value and seven already-cleared values."
+    },
+    {
+      "topic": "distinct bit history",
+      "conclusion": "f5 distinct-bit trials reconstruct one unique full-u64 old-value chain across all 64 retained records. Each matched record must be its thread's next iteration and clear that thread/iteration's still-set bit; the final state must be zero."
+    },
+    {
+      "topic": "actual counts and lifetimes",
+      "conclusion": "C counters increment only after the actual function pointer returns; all calls remain inside bounded native pthread workers with owners, request and arguments alive through join. Python counts completed sequential return pairs and independently reads thread counts/arrays for parallel records. Internal HIA or C CAS retries are not counted as external helper returns."
+    },
+    {
+      "topic": "unknown outcomes",
+      "conclusion": "Once the worker starts, parent counts become None/unknown until a terminal worker record is available. Missing terminal records, join _Exit(126), and timeout cannot yield PASS. The worker pending flag keeps incomplete serialized trials unknown; available partial counts remain separately labelled."
+    },
+    {
+      "topic": "pure replay",
+      "conclusion": "verify_execution rebuilds expected pages and result multisets/chains, counts actual persisted records per export and implementation, rejects events after the first failure, and requires the complete pinned matrix for a PASS. It checks retained sealed-image identities, RX loaded text, and every bound function pointer; it performs no subject calls."
+    }
+  ],
+  "planned_complete_campaign": {
+    "sequential_pairs": 1170,
+    "parallel_trials": 20,
+    "threads_per_parallel_trial": 8,
+    "parallel_returns_per_side": 12464,
+    "total_returns_per_side": 13634,
+    "per_export_returns_per_side": [
+      3123,
+      3122,
+      3122,
+      3122,
+      572,
+      573
+    ],
+    "actual_native_results_claimed": false
+  },
+  "actual_review_execution": {
+    "new_hia_compiler_invocations": 0,
+    "new_c_compiler_invocations": 0,
+    "new_native_subject_calls": 0,
+    "new_guest_executions": 0,
+    "source_changed": false,
+    "refs_updated": false
+  },
+  "limitations": [
+    "Source review is not native qualification. Root review and separate authorized execution remain required.",
+    "The scope is x86-64 owned aligned coherent RAM and the retained finite plan; no LKMM, weak-architecture, whole-kernel, or live caller integration proof is claimed."
+  ]
+}
