@@ -233,7 +233,7 @@ jobs:
           (root/'build-readback.json').write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
           print(json.dumps(result,sort_keys=True))
           PYCODE
-      - name: Measure full combined graph against separate stack candidates
+      - name: Require complete byte-bound stack proof and admitted production capacity
         run: |
           set -euo pipefail
           root="$HIA_EXEC_PREPARE_STATIC_ROOT"
@@ -249,9 +249,30 @@ jobs:
           import json,pathlib,sys
           report=json.loads(pathlib.Path(sys.argv[1]).read_bytes());candidate=int(sys.argv[2]);code=int(sys.argv[3])
           assert report['schema']=='heptakernel.disk-init-exec-path-prepare-stack-proof.v1'
-          assert report['status'] in ('STATIC_STACK_PASS','MARGIN_INSUFFICIENT')
-          assert code==(0 if report['status']=='STATIC_STACK_PASS' else 1)
+          expected='MARGIN_INSUFFICIENT' if candidate==65536 else 'STATIC_STACK_PASS'
+          assert candidate in (65536,262144) and report['status']==expected
+          assert code==(1 if candidate==65536 else 0)
           assert report['candidate_bytes']==candidate and report['complete_input_readback'] is True
+          for field in ('complete_native_text_binding','complete_ordinary_abi_bound',
+           'complete_entry_reachable_instruction_coverage','complete_native_instruction_coverage',
+           'all_public_exports_analyzed','all_internal_return_addresses_included',
+           'linker_padding_is_byte_bound','original_static_build_unmodified'):
+           assert report[field] is True,field
+          assert len(report['public_exports'])==23
+          assert report['linker_padding_instructions']==len(report['linker_padding'])
+          assert report['all_export_reachable_instructions']+report['linker_padding_instructions']==report['decoded_instructions']
+          assert report['maximum_invocation_bytes']==report['entry_bound_bytes']+8
+          assert report['external_entry_return_bytes']==8
+          assert report['margin_policy']['minimum_capacity_multiple']==3
+          assert report['margin_policy']['additional_reserve_bytes']==4096
+          assert report['required_stack_bytes']==3*report['maximum_invocation_bytes']+4096
+          assert report['candidate_fits_raw_bound'] is (report['maximum_invocation_bytes']<=candidate)
+          assert report['candidate_meets_margin'] is (report['required_stack_bytes']<=candidate)
+          assert report['candidate_margin_deficit_bytes']==max(0,report['required_stack_bytes']-candidate)
+          for field in ('compiler_invocations','generated_library_loads','subject_calls',
+           'physical_copy_executions','guest_executions','indirect_calls','recursive_calls',
+           'unknown_reachable_instructions','unknown_stack_mutations','inconsistent_stack_merges'):
+           assert report[field]==0,field
           assert report['runtime_qualified'] is False and report['default_runtime_adopted'] is False
           PYCODE
           done
