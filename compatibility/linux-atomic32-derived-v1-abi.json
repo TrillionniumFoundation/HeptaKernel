@@ -1,0 +1,407 @@
+{
+  "caller_contract": [
+    "Every slot names exactly four live, owned, writable, 4-byte aligned ordinary coherent RAM bytes for the entire call and all concurrent users.",
+    "No provenance, allocation lifetime or region-verifier proof is supplied. Read-only mappings, MMIO and reclamation during calls are outside this domain.",
+    "The independently qualified kcas32 provider must issue genuine 4-byte cmpxchgl and reject slot%4!=0 before memory access. This source snapshot has not executed that provider or a trap case.",
+    "Alignment does not imply an eight-byte allocation. The adjacent four bytes must not be read or changed; a four-byte object at a protected-page boundary is an explicit pending native observation.",
+    "mask high 32 bits are ignored; complement is formed only within 0xffffffff. Add/sub operations and all return values normalize modulo 2^32.",
+    "Initial observation uses a non-changing locked CAS and therefore requires writable RAM even when the value remains equal.",
+    "A successful update CAS is the linearization point. Failed retries use the actually observed zero-extended old32 value. No retry bound, fairness or wait-free guarantee is supplied.",
+    "Returned zero retains its result meaning and is not an invalid-address error sentinel. f4 alone adapts the Linux void return to zero.",
+    "No IRQ/NMI, LKMM or all-architecture ordering equivalence, guest or production integration, or full Linux acceptance is claimed."
+  ],
+  "exports": [
+    {
+      "arguments": [
+        "slot:u64"
+      ],
+      "linux": "raw_atomic_inc_return",
+      "result": "u64: zero-extended low 32-bit new counter",
+      "symbol": "f0"
+    },
+    {
+      "arguments": [
+        "slot:u64"
+      ],
+      "linux": "raw_atomic_dec_return",
+      "result": "u64: zero-extended low 32-bit new counter",
+      "symbol": "f1"
+    },
+    {
+      "arguments": [
+        "slot:u64"
+      ],
+      "linux": "raw_atomic_fetch_inc",
+      "result": "u64: zero-extended low 32-bit observed old counter",
+      "symbol": "f2"
+    },
+    {
+      "arguments": [
+        "slot:u64"
+      ],
+      "linux": "raw_atomic_fetch_dec",
+      "result": "u64: zero-extended low 32-bit observed old counter",
+      "symbol": "f3"
+    },
+    {
+      "arguments": [
+        "mask:u64",
+        "slot:u64"
+      ],
+      "linux": "raw_atomic_andnot",
+      "result": "u64: 0 adapting Linux void",
+      "symbol": "f4"
+    },
+    {
+      "arguments": [
+        "mask:u64",
+        "slot:u64"
+      ],
+      "linux": "raw_atomic_fetch_andnot",
+      "result": "u64: zero-extended low 32-bit observed old counter",
+      "symbol": "f5"
+    }
+  ],
+  "finite_plan": {
+    "expanded_plan": {
+      "bytes": 669408,
+      "native_calls_executed": 0,
+      "parallel_cases": 20,
+      "planned_parallel_returns_per_side": 12400,
+      "sequential_cases": 3290,
+      "sha256": "b95dc3b33c938346ec1baa2d306017828bcfefe371d6ffb3b2ae0435d2832d3f"
+    },
+    "expected_memory_observations_are_pending": true,
+    "path": "tests/linux_atomic32_derived_v1/plan.py",
+    "source_identity": {
+      "bytes": 7239,
+      "git_blob_sha1": "fed3c14ab539b9dd3d6962632365bc53f95cc8ec",
+      "sha256": "f669bb1d60a80cd3a593a247196e93465f3eefa865ce60c85e29796bb17255d5"
+    }
+  },
+  "implementation": {
+    "alignment_guard": "Delegated to the kcas32.v1 cmpxchg32 primitive, not emulated with CAS64",
+    "all_integer_return_paths_explicitly_masked_to_32_bits": true,
+    "arithmetic": "modulo 2^32",
+    "complement": "(mask & 0xffffffff) XOR 0xffffffff",
+    "external_imports": 0,
+    "increment_decrement_desired_values_explicitly_normalized": true,
+    "internal_calls": {
+      "f0": "f2",
+      "f1": "f3",
+      "f4": "f5"
+    },
+    "mask_normalization": "mask & 0xffffffff",
+    "public_symbols": 6,
+    "source_cmpxchg32_sites": 6,
+    "source_cmpxchg64_sites": 0
+  },
+  "layout": {
+    "adjacent_4_byte_object_is_outside_access_extent": true,
+    "alignment_bytes": 4,
+    "counter_bytes": 4,
+    "counter_offset": 0,
+    "input_scalar_bits": 32,
+    "pointer_wire_bits": 64,
+    "result_bits": 32,
+    "result_upper_32_bits": 0
+  },
+  "machine_wire": "Pointers remain full u64 addresses. mask uses only low 32 bits. Arithmetic is modulo 2^32. Every integer result is zero extended to u64; f4 returns 0 for Linux void.",
+  "original_c_branch_contract": {
+    "branch_assertions_in_extraction": true,
+    "mask_wire_to_int": "Preserve the low uint32_t bit pattern as int; upper 32 input bits are ignored",
+    "original_c_preprocessing_or_execution_performed": false,
+    "required_compiler_semantics": "-fwrapv and 32-bit two-complement int on the pinned x86-64 LP64 target",
+    "required_defined": [
+      "arch_atomic_add_return",
+      "arch_atomic_sub_return",
+      "arch_atomic_fetch_add",
+      "arch_atomic_fetch_sub",
+      "arch_atomic_fetch_and"
+    ],
+    "required_undefined": [
+      "arch_atomic_inc_return",
+      "arch_atomic_inc_return_relaxed",
+      "arch_atomic_dec_return",
+      "arch_atomic_dec_return_relaxed",
+      "arch_atomic_fetch_inc",
+      "arch_atomic_fetch_inc_relaxed",
+      "arch_atomic_fetch_dec",
+      "arch_atomic_fetch_dec_relaxed",
+      "arch_atomic_andnot",
+      "arch_atomic_fetch_andnot",
+      "arch_atomic_fetch_andnot_relaxed"
+    ],
+    "result_to_wire": "Convert the original signed int return through uint32_t, then zero extend to uint64_t",
+    "static_header_macro_check": "PASS",
+    "void_to_wire": 0
+  },
+  "profile": "hepta.hia.program.kcas32.v1",
+  "qualification": {
+    "full_linux_acceptance": "HOLD",
+    "guest_executions": 0,
+    "hia_compiler_invocations": 0,
+    "native_subject_calls": 0,
+    "optimization_guards": 4,
+    "provider_validation_executed_for_this_component": false,
+    "reference_c_compiler_invocations": 0,
+    "runtime_integrated": false,
+    "source_author_check": "PASS",
+    "source_plan_check": "PASS"
+  },
+  "reference": {
+    "additional_original_header_requirements": [
+      {
+        "path": "arch/x86/include/asm/atomic64_64.h",
+        "sha256": "c7fb549ab4c2342114f9a4b097b175071c8a9926d1192da03f0e718928267757"
+      },
+      {
+        "path": "arch/x86/include/asm/cmpxchg.h",
+        "sha256": "70dc12e5c2f1bf7b3ff0fcc4f7bf908a9d2a79786ef86d8b3ba71c3e04d3ec9c"
+      },
+      {
+        "path": "arch/x86/include/asm/cmpxchg_64.h",
+        "sha256": "e390dafe7620dbd75eae8965f01916696f5bea936f1de85f5c32a64ca517a816"
+      },
+      {
+        "path": "arch/x86/include/asm/rmwcc.h",
+        "sha256": "648f796b6b047f14e3a7beb58d80793dd03b4e6d8c437ecbd5abcdfbd2f6a891"
+      },
+      {
+        "path": "include/linux/args.h",
+        "sha256": "7b9a0b517d98542fedb701fe867d1902db041c3d7c50f95cffabbf04a253d1fd"
+      }
+    ],
+    "body_text_unchanged": true,
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "exact_extracted_functions": [
+      {
+        "bytes": 379,
+        "git_blob_sha1": "1785ae1c8792d938baf952fca1549c2176d289c9",
+        "name": "raw_atomic_add_return",
+        "sha256": "7c94e8be09be457454a01c8c6296521a2453ef63028377f5628f8d366814a424"
+      },
+      {
+        "bytes": 379,
+        "git_blob_sha1": "a2589cae6ba2d4aacd2418131376b41bc900a90d",
+        "name": "raw_atomic_sub_return",
+        "sha256": "002488dc9f7d0c1d116f1a58736d848f47e120bb045f09ff4ceaae5c8cfbfca1"
+      },
+      {
+        "bytes": 373,
+        "git_blob_sha1": "f36e34d60576e8ebaa7c2e1a7899c3ca5ba023ff",
+        "name": "raw_atomic_fetch_add",
+        "sha256": "e3336c5428e517c887eca3e1505bbf8602e5afbfd4e77778cb8fa9fe26989aa4"
+      },
+      {
+        "bytes": 373,
+        "git_blob_sha1": "f39aa8bd1b087f7fc0c3e90b02ae9280ca3a7589",
+        "name": "raw_atomic_fetch_sub",
+        "sha256": "74d9e0c9f380b8485b76aade61b146c09a635a0dfd148d182ced73df670ecce5"
+      },
+      {
+        "bytes": 91,
+        "git_blob_sha1": "153f775f394d333c06db544080dc94d3475ad9f5",
+        "name": "raw_atomic_and",
+        "sha256": "b11432121365f55d28790b2a4e772616b894baea6ccea2cccefdd35ccd114884"
+      },
+      {
+        "bytes": 373,
+        "git_blob_sha1": "4b8b67b6ac6e5783835d6aa8a4a4b9a79d759bc7",
+        "name": "raw_atomic_fetch_and",
+        "sha256": "a23d69ded7e895d32961ed4f693deca6549cfa5f6af0d4c37e1630c22bd6d269"
+      },
+      {
+        "bytes": 355,
+        "git_blob_sha1": "27c180394ab32a0ccbc9534e5eea9eddb6f0dfda",
+        "name": "raw_atomic_inc_return",
+        "sha256": "89b21c00e2e814a1ef7757367f44d0495deb747210ddbe962dd51d933ba073a1"
+      },
+      {
+        "bytes": 355,
+        "git_blob_sha1": "198baf2a4782c8f71c624ba4f8242927e3915742",
+        "name": "raw_atomic_dec_return",
+        "sha256": "c1160269924eeeaca0221549e5bfb9495439ae39d94cd7cc211c67d13a7be11f"
+      },
+      {
+        "bytes": 349,
+        "git_blob_sha1": "84e112dac96153f765a29c3dcc43c3b10b27b6be",
+        "name": "raw_atomic_fetch_inc",
+        "sha256": "24cc014bcc0838053380f663d34ced81f4b1f30b27f505848adfb538cb065c98"
+      },
+      {
+        "bytes": 349,
+        "git_blob_sha1": "3a6e7e27c0bb4b801fac590b997954fab5f9fb2e",
+        "name": "raw_atomic_fetch_dec",
+        "sha256": "4238a5d77c453d70611f6f9d1d79b601327adb4b9f594f65ebfcc36a228bbc30"
+      },
+      {
+        "bytes": 166,
+        "git_blob_sha1": "844891ea78d5edb84bb7bcd3222986e6281c35ff",
+        "name": "raw_atomic_andnot",
+        "sha256": "040f65311c98bf38b5789ec4ea305e39a91767625922b947bad0d6248a742791"
+      },
+      {
+        "bytes": 378,
+        "git_blob_sha1": "f17705204e8bdccb312752dc192ca26b663b5e46",
+        "name": "raw_atomic_fetch_andnot",
+        "sha256": "6762704e676739f6aeaf2529f6920b076e2d1d6ce998fe49c2937eefbbaf36ba"
+      }
+    ],
+    "extraction": {
+      "bytes": 5129,
+      "git_blob_sha1": "189dc4e877771319e0569ab1a26577fa82f946cd",
+      "path": "tests/linux_atomic32_derived_v1/original-functions.inc",
+      "sha256": "f1a3c953e5fdfcbee38b976c1d0f21b2e829fb17387ff0d940b230cc37b6069e"
+    },
+    "files": [
+      {
+        "bytes": 129321,
+        "git_blob_sha1": "cdc25f8979f76c60c8e01c8a4696956793d713b2",
+        "path": "include/linux/atomic/atomic-arch-fallback.h",
+        "retained_path": "tests/linux_reference/atomic64_unless_v1_locked/atomic-arch-fallback.h",
+        "sha256": "df526d6b93b043fb2a25296d82b0c4e4187ef8ddeb4d6789897989f7ad7ed6d0"
+      },
+      {
+        "bytes": 4514,
+        "git_blob_sha1": "75743f1dfd4e484926884449b364773fbe5b7064",
+        "path": "arch/x86/include/asm/atomic.h",
+        "retained_path": "tests/linux_reference/atomic32_core_v1_locked/arch/x86/include/asm/atomic.h",
+        "sha256": "1ba1e1ef1403c9be2f00494c1ba22cff87044d442ef90a5da18a863877e88b18"
+      }
+    ],
+    "repository": "gregkh/linux",
+    "uses_raw_atomic32_not_raw_atomic64": true
+  },
+  "schema": "heptakernel.linux-atomic32-derived-abi.v1",
+  "selected_original_branches": [
+    {
+      "body_identity": {
+        "bytes": 355,
+        "git_blob_sha1": "27c180394ab32a0ccbc9534e5eea9eddb6f0dfda",
+        "name": "raw_atomic_inc_return",
+        "sha256": "89b21c00e2e814a1ef7757367f44d0495deb747210ddbe962dd51d933ba073a1"
+      },
+      "definition": "defined architecture macro",
+      "linux": "raw_atomic_inc_return",
+      "primitive_dependency": "arch_atomic_add_return",
+      "selected_derived_branch": "raw_atomic_add_return(1, v)"
+    },
+    {
+      "body_identity": {
+        "bytes": 355,
+        "git_blob_sha1": "198baf2a4782c8f71c624ba4f8242927e3915742",
+        "name": "raw_atomic_dec_return",
+        "sha256": "c1160269924eeeaca0221549e5bfb9495439ae39d94cd7cc211c67d13a7be11f"
+      },
+      "definition": "defined architecture macro",
+      "linux": "raw_atomic_dec_return",
+      "primitive_dependency": "arch_atomic_sub_return",
+      "selected_derived_branch": "raw_atomic_sub_return(1, v)"
+    },
+    {
+      "body_identity": {
+        "bytes": 349,
+        "git_blob_sha1": "84e112dac96153f765a29c3dcc43c3b10b27b6be",
+        "name": "raw_atomic_fetch_inc",
+        "sha256": "24cc014bcc0838053380f663d34ced81f4b1f30b27f505848adfb538cb065c98"
+      },
+      "definition": "defined architecture macro",
+      "linux": "raw_atomic_fetch_inc",
+      "primitive_dependency": "arch_atomic_fetch_add",
+      "selected_derived_branch": "raw_atomic_fetch_add(1, v)"
+    },
+    {
+      "body_identity": {
+        "bytes": 349,
+        "git_blob_sha1": "3a6e7e27c0bb4b801fac590b997954fab5f9fb2e",
+        "name": "raw_atomic_fetch_dec",
+        "sha256": "4238a5d77c453d70611f6f9d1d79b601327adb4b9f594f65ebfcc36a228bbc30"
+      },
+      "definition": "defined architecture macro",
+      "linux": "raw_atomic_fetch_dec",
+      "primitive_dependency": "arch_atomic_fetch_sub",
+      "selected_derived_branch": "raw_atomic_fetch_sub(1, v)"
+    },
+    {
+      "body_identity": {
+        "bytes": 166,
+        "git_blob_sha1": "844891ea78d5edb84bb7bcd3222986e6281c35ff",
+        "name": "raw_atomic_andnot",
+        "sha256": "040f65311c98bf38b5789ec4ea305e39a91767625922b947bad0d6248a742791"
+      },
+      "definition": "direct function",
+      "linux": "raw_atomic_andnot",
+      "primitive_dependency": "arch_atomic_and",
+      "selected_derived_branch": "raw_atomic_and(~i, v)"
+    },
+    {
+      "body_identity": {
+        "bytes": 378,
+        "git_blob_sha1": "f17705204e8bdccb312752dc192ca26b663b5e46",
+        "name": "raw_atomic_fetch_andnot",
+        "sha256": "6762704e676739f6aeaf2529f6920b076e2d1d6ce998fe49c2937eefbbaf36ba"
+      },
+      "definition": "defined architecture macro",
+      "linux": "raw_atomic_fetch_andnot",
+      "primitive_dependency": "arch_atomic_fetch_and",
+      "selected_derived_branch": "raw_atomic_fetch_and(~i, v)"
+    }
+  ],
+  "source": "src/linux_atomic32_derived_v1.hepta",
+  "source_basis": {
+    "atomic32_core_commit": "80a60cf87953ec993927bb1eada10b6db05ef83d",
+    "atomic64_structure_only_template_commit": "8e59029c0dfaadd01994b5d743aa60b33d955b0e",
+    "linux_function_bodies_extracted_directly_from_raw_atomic32": true
+  },
+  "source_git_blob_sha1": "5628cc8de56091fe0b61c2796bb2aa0e024fa4e7",
+  "source_inventory_partition": {
+    "conditional_source_still_absent": [
+      "raw_atomic_fetch_add_unless",
+      "raw_atomic_add_unless",
+      "raw_atomic_inc_not_zero",
+      "raw_atomic_dec_if_positive",
+      "raw_atomic_inc_unless_negative",
+      "raw_atomic_dec_unless_positive"
+    ],
+    "core_source_present": [
+      "raw_atomic_read",
+      "raw_atomic_set",
+      "raw_atomic_add",
+      "raw_atomic_sub",
+      "raw_atomic_sub_and_test",
+      "raw_atomic_inc",
+      "raw_atomic_dec",
+      "raw_atomic_dec_and_test",
+      "raw_atomic_inc_and_test",
+      "raw_atomic_add_negative",
+      "raw_atomic_add_return",
+      "raw_atomic_sub_return",
+      "raw_atomic_fetch_add",
+      "raw_atomic_fetch_sub",
+      "raw_atomic_cmpxchg",
+      "raw_atomic_try_cmpxchg",
+      "raw_atomic_xchg",
+      "raw_atomic_and",
+      "raw_atomic_fetch_and",
+      "raw_atomic_or",
+      "raw_atomic_fetch_or",
+      "raw_atomic_xor",
+      "raw_atomic_fetch_xor"
+    ],
+    "neither_existing_core_nor_new_derived_runtime_qualification_claimed": true,
+    "newly_authored_derived": [
+      "raw_atomic_inc_return",
+      "raw_atomic_dec_return",
+      "raw_atomic_fetch_inc",
+      "raw_atomic_fetch_dec",
+      "raw_atomic_andnot",
+      "raw_atomic_fetch_andnot"
+    ],
+    "scope": "35 unsuffixed raw_atomic functions in the pinned header, not all Linux atomics or an ordering proof",
+    "source_inventory_total": 35
+  },
+  "source_sha256": "5ea79238a142d8682b7ce036a7d27cb6eea2eb73d21e3e5f92e3ba55a4cdc349",
+  "status": "SOURCE_CHECK_PASS_COMPILER_AND_NATIVE_QUALIFICATION_PENDING",
+  "target": "x86_64-little-endian-LP64"
+}
