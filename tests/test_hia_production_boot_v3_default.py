@@ -27,12 +27,16 @@ class MakeRouteTests(unittest.TestCase):
         before_identity = prepare.identity(path)
         before = path.read_bytes()
         after, result = prepare.transform_makefile(before)
-        self.assertIn(result["previous_default_target"], ("production-kernel", "production-kernel-v2"))
+        self.assertIn(result["previous_default_target"], ("production-kernel", "production-kernel-v2", "production-kernel-v3"))
         self.assertEqual(result["selected_default_target"], "production-kernel-v3")
-        self.assertEqual(result["root_make_changes"], 2)
-        old_goal = ("all: " + result["previous_default_target"] + "\n").encode()
-        restored = after.replace(prepare.NEW_INCLUDE, b"", 1).replace(prepare.NEW_GOAL, old_goal, 1)
-        self.assertEqual(restored, before)
+        if result["previous_default_target"] == "production-kernel-v3":
+            self.assertEqual(result["root_make_changes"], 0)
+            self.assertEqual(after, before)
+        else:
+            self.assertEqual(result["root_make_changes"], 2)
+            old_goal = ("all: " + result["previous_default_target"] + "\n").encode()
+            restored = after.replace(prepare.NEW_INCLUDE, b"", 1).replace(prepare.NEW_GOAL, old_goal, 1)
+            self.assertEqual(restored, before)
         self.assertEqual(path.read_bytes(), before)
         self.assertEqual(prepare.identity(path), before_identity)
 
@@ -51,10 +55,8 @@ class MakeRouteTests(unittest.TestCase):
                 if before == V2:
                     self.assertIn(b"include tools/hia_production_boot_v2.mk\n" + prepare.NEW_INCLUDE, after)
 
-    def test_already_prepared_and_ambiguous_routes_are_rejected(self):
-        after, _ = prepare.transform_makefile(V2)
+    def test_ambiguous_ancestor_routes_are_rejected(self):
         variants = {
-            "already prepared": after,
             "duplicate all": V2 + b"all: production-kernel-v2\n",
             "two supported goals": V2 + b"all: production-kernel\n",
             "extra prerequisite": V2.replace(b"all: production-kernel-v2\n", b"all: production-kernel-v2 extra\n"),
@@ -79,6 +81,71 @@ class MakeRouteTests(unittest.TestCase):
         for name, before in variants.items():
             with self.subTest(name=name), self.assertRaises(AssertionError):
                 prepare.transform_makefile(before)
+
+
+    def test_repository_canonical_v3_route_is_an_exact_read_only_noop(self):
+        path = ROOT / "Makefile"
+        before = path.read_bytes()
+        selected, _ = prepare.transform_makefile(before)
+        repeated, result = prepare.transform_makefile(selected)
+        self.assertEqual(repeated, selected)
+        self.assertEqual(result["root_make_changes"], 0)
+        self.assertTrue(result["already_selected_default"])
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_both_canonical_already_v3_routes_are_exact_noops(self):
+        for ancestor in (V1, V2):
+            before, _ = prepare.transform_makefile(ancestor)
+            after, result = prepare.transform_makefile(before)
+            self.assertEqual(after, before)
+            self.assertEqual(result, dict(previous_default_target="production-kernel-v3",
+                selected_default_target="production-kernel-v3", root_make_changes=0,
+                complete_source_inverse=True, already_selected_default=True))
+
+    def test_already_v3_refuses_noncanonical_includes_targets_and_recipes(self):
+        before, _ = prepare.transform_makefile(V2)
+        variants = {
+            "duplicate v3": before + prepare.NEW_INCLUDE,
+            "optional v3": before.replace(prepare.NEW_INCLUDE, b"-" + prepare.NEW_INCLUDE),
+            "sinclude v3": before.replace(prepare.NEW_INCLUDE, b"s" + prepare.NEW_INCLUDE),
+            "different path": before.replace(prepare.NEW_INCLUDE, b"include ./tools/hia_production_boot_v3.mk\n"),
+            "additional include operand": before.replace(prepare.NEW_INCLUDE,
+                b"include tools/hia_production_boot_v3.mk unchecked.mk\n"),
+            "unknown production include": before + b"include tools/hia_production_boot_v4.mk\n",
+            "missing v1": before.replace(b"include tools/hia_production_boot_v1.mk\n", b""),
+            "missing v3": before.replace(prepare.NEW_INCLUDE, b""),
+            "detached v3": before.replace(prepare.NEW_INCLUDE, b"") + prepare.NEW_INCLUDE,
+            "duplicate all": before + prepare.NEW_GOAL,
+            "grouped all": before + b"all &: unchecked\n",
+            "multiple all": before + b"unchecked all: another\n",
+            "wrong default": before.replace(b".DEFAULT_GOAL := all\n", b".DEFAULT_GOAL := unrelated\n"),
+            "extra prerequisite": before.replace(prepare.NEW_GOAL, b"all: production-kernel-v3 unchecked\n"),
+            "inline recipe": before.replace(prepare.NEW_GOAL, b"all: production-kernel-v3 ; printf unchecked\n"),
+            "following recipe": before.replace(prepare.NEW_GOAL, prepare.NEW_GOAL + b"\tprintf unchecked\n"),
+            "blank-separated recipe": before.replace(prepare.NEW_GOAL, prepare.NEW_GOAL + b"\n# retained comment\n\tprintf unchecked\n"),
+            "assignment-separated recipe": before.replace(prepare.NEW_GOAL, prepare.NEW_GOAL + b"ROUTE_NOTE := value\n\tprintf unchecked\n"),
+            "colon-valued assignment before recipe": before.replace(prepare.NEW_GOAL, prepare.NEW_GOAL + b"ROUTE_NOTE = alpha:beta\n\tprintf unchecked\n"),
+            "custom recipe prefix": before + b".RECIPEPREFIX := >\n",
+            "defined recipe prefix": before + b"define .RECIPEPREFIX\n>\nendef\n",
+            "override recipe prefix": before + b"override .RECIPEPREFIX := >\n",
+            "root entry recipe": before + b"production-kernel-v3:\n\tprintf unchecked\n",
+            "root verifier recipe": before + b"verify-production-kernel-v3:\n\tprintf unchecked\n",
+            "root entry target-specific variable": before + b"production-kernel-v3: HIA_PRODUCTION_V3_PYTHON := unchecked\n",
+            "root verifier target-specific variable": before + b"verify-production-kernel-v3: HIA_PRODUCTION_V3_OUTPUT = unchecked\n",
+            "conditional all": before.replace(prepare.NEW_GOAL, b"ifdef UNQUALIFIED\n" + prepare.NEW_GOAL + b"endif\n"),
+            "conditional includes": before.replace(b"include tools/hia_production_boot_v2.mk\n" + prepare.NEW_INCLUDE,
+                b"ifdef UNQUALIFIED\ninclude tools/hia_production_boot_v2.mk\n" + prepare.NEW_INCLUDE + b"endif\n"),
+            "defined all": before.replace(prepare.NEW_GOAL, b"define UNQUALIFIED\n" + prepare.NEW_GOAL + b"endef\n"),
+        }
+        for name, changed in variants.items():
+            with self.subTest(name=name), self.assertRaises(AssertionError):
+                prepare.transform_makefile(changed)
+
+    def test_unrelated_recipe_text_is_not_mistaken_for_the_all_rule(self):
+        before, _ = prepare.transform_makefile(V2 + b"\tprintf 'all: text in unrelated recipe'\n")
+        after, result = prepare.transform_makefile(before)
+        self.assertEqual(after, before)
+        self.assertEqual(result["root_make_changes"], 0)
 
 
 class PreparationTests(unittest.TestCase):
@@ -256,6 +323,74 @@ class PreparationTests(unittest.TestCase):
         self.assertEqual(process.returncode, 0, process.stdout + process.stderr)
         self.assertEqual(process.stderr, "")
         self.assertEqual(prepare.read(self.root / "default-check/report.json")["status"], "READY_FOR_ADOPTION")
+
+
+    def select_v3_fixture(self):
+        selected, _ = prepare.transform_makefile(V2)
+        (self.checkout / "Makefile").write_bytes(selected)
+        self.entry["source_inputs"]["Makefile"] = prepare.identity(self.checkout / "Makefile")
+        prepare.save(self.entry_path, self.entry)
+
+    def test_already_v3_admission_records_zero_edits_and_never_rewrites_makefile(self):
+        self.select_v3_fixture()
+        path = self.checkout / "Makefile"
+        before = path.read_bytes()
+        before_stat = path.stat()
+        originals = {p: p.read_bytes() for p in self.original.rglob("*") if p.is_file()}
+        result = prepare.prepare(self.root, self.checkout)
+        self.assertEqual(result["status"], "READY_FOR_ADOPTION")
+        self.assertEqual(result["root_make_changes"], 0)
+        self.assertEqual(result["make_transformation"]["root_make_changes"], 0)
+        self.assertTrue(result["make_transformation"]["already_selected_default"])
+        self.assertEqual(result["make_transformation"]["previous_default_target"], "production-kernel-v3")
+        self.assertEqual(result["make_before"], result["make_after"])
+        self.assertEqual(path.read_bytes(), before)
+        self.assertEqual((path.stat().st_ino, path.stat().st_mtime_ns, path.stat().st_ctime_ns),
+                         (before_stat.st_ino, before_stat.st_mtime_ns, before_stat.st_ctime_ns))
+        self.assertEqual((self.root / "default-check/Makefile.before").read_bytes(), before)
+        self.assertEqual((self.root / "default-check/Makefile.after").read_bytes(), before)
+        self.assertEqual((self.root / "default-check/Makefile.patch").read_bytes(), b"")
+        self.assertEqual(set(result["source_closures"]), {"102", "103", "104", "105"})
+        for original, raw in originals.items():
+            self.assertEqual(original.read_bytes(), raw)
+        self.assertEqual(result["new_guest_executions"], 0)
+        self.assertFalse(result["main_default_changed"])
+        self.assertFalse(result["default_runtime_installed"])
+
+    def test_already_v3_still_requires_complete_guest_and_aggregate_admission(self):
+        self.select_v3_fixture()
+        self.test_guest_and_saved_aggregate_scope_cannot_be_downgraded()
+
+    def test_already_v3_still_requires_exact_execution_report_binding(self):
+        self.select_v3_fixture()
+        self.test_aggregate_must_bind_the_exact_execution_report()
+
+    def test_already_v3_still_requires_unchanged_images_and_ancestor_sources(self):
+        self.select_v3_fixture()
+        self.test_changed_images_are_rejected_before_any_make_change()
+        self.test_changed_ancestor_report_and_source_are_rejected()
+
+    def test_already_v3_rejects_noncanonical_route_even_when_build_binds_it(self):
+        self.select_v3_fixture()
+        path = self.checkout / "Makefile"
+        changed = path.read_bytes().replace(prepare.NEW_GOAL, prepare.NEW_GOAL + b"\tprintf unchecked\n")
+        path.write_bytes(changed)
+        self.entry["source_inputs"]["Makefile"] = prepare.identity(path)
+        prepare.save(self.entry_path, self.entry)
+        self.refuse()
+
+    def test_already_v3_preserves_an_existing_output_directory(self):
+        self.select_v3_fixture()
+        self.test_existing_output_is_preserved()
+
+    def test_already_v3_actual_cli_handles_paths_with_spaces(self):
+        self.select_v3_fixture()
+        before = prepare.identity(self.checkout / "Makefile")
+        self.test_actual_cli_handles_paths_with_spaces()
+        result = prepare.read(self.root / "default-check/report.json")
+        self.assertEqual(result["root_make_changes"], 0)
+        self.assertEqual(result["make_before"], before)
+        self.assertEqual(result["make_after"], before)
 
 
 if __name__ == "__main__":

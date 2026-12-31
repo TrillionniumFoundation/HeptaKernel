@@ -56,8 +56,82 @@ def save(path, value):
     Path(path).write_text(json.dumps(value, sort_keys=True, indent=2) + "\n")
 
 
+def canonical_v3_route(before, lines, goal):
+    """Recognize only the exact route emitted by an ancestor transformation.
+
+    This checks the production include declarations and the root all rule.
+    Source/image custody and complete guest admission remain mandatory in
+    prepare(); recognizing a route never substitutes for those checks.
+    """
+    includes = {version: f"include tools/hia_production_boot_v{version}.mk\n".encode()
+                for version in (1, 2, 3)}
+    mentions = [line for line in lines
+                if re.match(rb"^[ \t]*(?:-?include|sinclude)\b", line)
+                and b"hia_production_boot_" in line]
+    assert mentions.count(includes[1]) == mentions.count(includes[3]) == 1
+    assert mentions.count(includes[2]) in (0, 1)
+    assert all(line in includes.values() for line in mentions), "noncanonical production include"
+    for version, include in includes.items():
+        assert lines.count(include) == mentions.count(include), ("hidden production include", version)
+    added_at = lines.index(includes[3])
+    assert added_at > 0 and lines[added_at - 1] in (includes[1], includes[2]), \
+        "runtime105 include must immediately follow its canonical ancestor include"
+    anchor = 1 if lines[added_at - 1] == includes[1] else 2
+
+    # The canonical entry rule has no inline or following recipe. Reject an
+    # alternate recipe prefix and direct root redefinitions of included entry
+    # targets as well; their recipes belong to the admitted .mk files.
+    assert not any(re.match(rb"^[ \t]*(?:(?:override|export|private)\s+)*(?:(?:define|undefine)\s+)?[.]RECIPEPREFIX\b", line)
+                   for line in lines), "custom recipe prefix in default route"
+    direct_targets = {b"production-kernel", b"production-kernel-v2", b"production-kernel-v3",
+                      b"build-production-kernel-v3", b"verify-production-kernel-v3"}
+    in_all = False
+    conditional_depth = define_depth = 0
+    critical = {lines.index(goal)} | {i for i, line in enumerate(lines) if line in includes.values()}
+    for index, line in enumerate(lines):
+        if line.startswith(b"\t"):
+            assert not in_all, "root all rule acquired a recipe"
+            continue
+        code = line.split(b"#", 1)[0].strip()
+        if not code:
+            continue
+        if re.match(rb"(?:(?:override|export|private)\s+)*define\b", code):
+            define_depth += 1
+        elif code == b"endef":
+            define_depth -= 1
+            assert define_depth >= 0
+        elif not define_depth:
+            if re.match(rb"(?:ifeq|ifneq|ifdef|ifndef)\b", code):
+                conditional_depth += 1
+            elif code == b"endif":
+                conditional_depth -= 1
+                assert conditional_depth >= 0
+        if index in critical:
+            assert define_depth == conditional_depth == 0, "conditional or defined production route"
+        if define_depth:
+            continue
+        # A new target ends the preceding recipe region. Assignments and
+        # conditional directives do not license a recipe on the all rule.
+        if b":" in code:
+            colon = code.index(b":")
+            assignment = ((b"=" in code and code.index(b"=") < colon)
+                          or code[colon:].startswith((b":=", b"::=", b":::=")))
+            if not assignment:
+                targets = code[:colon].split()
+                assert not direct_targets.intersection(targets), "root redefines an included entry target"
+                in_all = b"all" in targets
+    assert define_depth == conditional_depth == 0, "unbalanced route directives"
+    old_goal = b"all: production-kernel\n" if anchor == 1 else b"all: production-kernel-v2\n"
+    restored = before.replace(NEW_INCLUDE, b"", 1).replace(NEW_GOAL, old_goal, 1)
+    reproduced, _ = transform_makefile(restored)
+    assert reproduced == before, "already-selected route lacks an exact canonical source inverse"
+    return before, dict(previous_default_target="production-kernel-v3",
+                        selected_default_target="production-kernel-v3", root_make_changes=0,
+                        complete_source_inverse=True, already_selected_default=True)
+
+
 def transform_makefile(before):
-    """Make two reversible edits to one unambiguous, supported default route."""
+    """Transform an ancestor route, or verify a canonical already-selected v3."""
     assert type(before) is bytes
     lines = before.splitlines(keepends=True)
     defaults = [line for line in lines if re.match(
@@ -70,7 +144,10 @@ def transform_makefile(before):
         code = line.split(b"#", 1)[0]
         if not line.startswith(b"\t") and b":" in code and b"all" in code.split(b":", 1)[0].split():
             goals.append(line)
-    assert len(goals) == 1 and goals[0] in DEFAULTS, "ambiguous or unsupported all target"
+    assert len(goals) == 1 and (goals[0] in DEFAULTS or goals[0] == NEW_GOAL), \
+        "ambiguous or unsupported all target"
+    if goals[0] == NEW_GOAL:
+        return canonical_v3_route(before, lines, goals[0])
     old_goal = goals[0]
     previous_target, old_include = DEFAULTS[old_goal]
     for version in (1, 2, 3):
@@ -163,12 +240,13 @@ def prepare(root, checkout):
                   make_after_copy=identity(output / "Makefile.after"), make_patch=identity(output / "Makefile.patch"),
                   unchanged_documentation_inputs={name: identity(checkout / name) for name in ("README.md", "docs/build.md")},
                   workflow=identity(checkout / WORKFLOW), preparation_tool=identity(__file__),
-                  make_transformation=transformation, root_make_changes=2,
+                  make_transformation=transformation, root_make_changes=transformation["root_make_changes"],
                   main_default_changed=False, default_runtime_installed=False,
                   new_guest_executions=0, full_linux_acceptance="HOLD")
     save(output / "report.json", report)
     assert makefile.read_bytes() == before
-    makefile.write_bytes(after)
+    if after != before:
+        makefile.write_bytes(after)
     assert makefile.read_bytes() == after
     report.update(status="READY_FOR_ADOPTION", make_after=identity(makefile))
     save(output / "report.json", report)
