@@ -1,6 +1,6 @@
 # Linux x86-64 atomic32 core
 
-The HIA source implements the 23 architecture atomic interfaces in pinned Linux `arch/x86/include/asm/atomic.h`, using the independent `hepta.hia.program.kcas32.v1` profile. This is a source checkpoint: the author consistency check has passed, while compiler-profile and component native qualification remain pending. The existing kernel compiler lock and production runtime stay unchanged.
+The HIA source implements the 23 architecture atomic interfaces in pinned Linux `arch/x86/include/asm/atomic.h`, using the independent `hepta.hia.program.kcas32.v1` profile. The component source, build consumer and native comparison harness are prepared. The author consistency check has passed, while compiler-profile and component native qualification remain pending. The existing kernel compiler lock and production runtime stay unchanged.
 
 ## Memory and wire representation
 
@@ -68,3 +68,23 @@ python3 -I -S -B tools/build_linux_atomic32_core_v1.py \
 ```
 
 The final builder passed Python parsing. The unchanged early `-O` and `-OO` refusal guard was exercised on its reviewed draft before a custody-only correction added final checking of retained copies. [Source evidence](../validation/linux-atomic32-core-builder-source-v1/source-review.json) binds both versions and the exact correction. The source check performed zero HIA/C compilations, library calls, provider admissions or guest executions. Actual CAS32 qualification, a successful component build and the original-Linux-C native campaign remain required.
+
+## Original-Linux-C native comparison harness
+
+`tests/test_linux_atomic32_core_v1.py` and `tests/linux_atomic32_core_native_transport_v1.c` provide a separate native campaign for these 23 interfaces. The driver consumes an already built library and build report; the native Make target does not implicitly compile HIA. Both parent and worker require pure admission of the complete CAS32 provider, including its frozen validator, reader, qualification and evidence inventory.
+
+The planned campaign contains 8,146 sequential cases, 26 eight-thread cases and 64 paired two-thread races. Scalar fixtures include tagged upper halves, 32-bit wraparound and sign-bit boundaries. Counter slots alternate between offsets 64 and 68 to exercise valid four-byte addresses with both eight-byte alignment classes. The expected word is private, four bytes wide and separate from the target. Full-page snapshots retain adjacent-byte canaries. The reference uses the pinned original Linux `atomic.h` with its unchanged compare-exchange and condition-code dependencies.
+
+Two retained source controls deliberately return the new value from fetch-add and drop the expected-value update on failed try-CAS. Their original failing reports must remain failures; an independent reader may recognize the intended failure without converting the source result into a pass.
+
+If `pthread_join` fails, the transport exits immediately with code 126 before releasing shared stack owners. Worker return totals start unknown and become known only when actual terminal records support them. A crashed or incomplete worker therefore contributes no fabricated zero count.
+
+```sh
+make -f tools/linux_atomic32_core_v1.mk native-linux-atomic32-core-v1 \
+  HIA_ATOMIC32_CORE_COMPILER_DIR=/absolute/path/to/qualified/cas32-provider \
+  HIA_ATOMIC32_CORE_BUILD_REPORT=/absolute/path/atomic32-core-build/report.json \
+  HIA_ATOMIC32_CORE_LIBRARY=/absolute/path/atomic32-core-build/linux-atomic32-core.so \
+  HIA_ATOMIC32_CORE_NATIVE_OUTPUT=/absolute/fresh/path/atomic32-core-native
+```
+
+The [native harness source manifest](../validation/linux-atomic32-core-native-source-v1-20261231/publication-manifest.json) retains the exact sources, source parse and pure case-generation result, two optimization-refusal observations, a Make dry run and the join correction. These actual checks performed zero HIA compilations, C compilations, provider admissions, native subject calls and guest executions. The case counts above describe the prepared campaign; its native result remains pending.
