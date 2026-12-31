@@ -152,3 +152,42 @@ Correct native report: 321,295 bytes, SHA-256 `0d9317e89c6a489d90895f999d83c367a
 Sealed native archive: 344,616 bytes, SHA-256 `dc5adeec79f80908c75d5d0379234d0c81082d4231e49fec8d2f8adc87386514`. Its index is 93,256 bytes, SHA-256 `1711081cd843ca3ceb2e7c4f34bcbd9947d27559e7d53fa83b94cea43ae237cd`. Complete readback verified 306 members, 228 files and 30,459,676 original bytes. The archive retains all three builds, C/native streams, failure snapshots, exact sources and headers, and the preparation-only /usr/bin/time failure. That failure had zero compiler/native calls; the executed recorder used os.wait4 resource observations.
 
 The source and native behavior are qualified for ordinary owned x86-64 RAM under the stated contract. Production allocator/scheduler adoption, SMP/interrupt integration, a general HIA/LKMM ordering proof and whole-Linux acceptance remain separate open obligations.
+
+## Reproduced by GitHub Actions
+
+[Run 52971067769](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/52971067769),
+attempt 1 at source `12fe2ba03f829c0857a6f43698311984eb72a057`,
+completed successfully. Job `164006904378` completed source freezing,
+compiler restoration, the existing atomic64 and signed-helper checks, the
+new bitops build/native/readback step, complete archiving and upload.
+
+The bitops portion compiled HIA twice and the original C reference once.
+Native execution records **453,080 HIA returns** and **455,481 C returns**:
+2,688 sequential fixtures, 7,392 return comparisons, 48 eight-thread trials
+and four lock-pair trials. Scheduling-dependent retries retain their own
+observed counts. This is distinct from the local qualification above. CI ran
+the correct library; source-error-control and optimization-refusal counts in
+this campaign are zero. The earlier two rejected controls and six
+optimization refusals retain their original local evidence.
+
+The [complete capsule](../validation/linux-atomic-bitops-ci-52971067769-v1/README.md)
+preserves artifact `18332409618`. Its original ZIP is 35,433,365 bytes,
+SHA-256 `146a122b0b5a1dfc61fc9a9154eb449cd2f1ba5e69ef2c1be117419ede1576be`.
+The tar/XZ is 33,263,456 bytes, SHA-256
+`d1673d8be5b022b81a95d4326df3258d092739dbddd3612d8cce94dbd43cf024`;
+its original index is 2,169,513 bytes, SHA-256
+`561351d4aec9dae655405132669020bf78586c35682a3bf1927e36d47a6c6749`.
+
+The [independent artifact audit](../validation/linux-atomic-bitops-ci-52971067769-v1/audit-v2-report.json)
+read all 10,458 members, 236,291,180 payload bytes and 9,205 frozen source files
+against their Git blob identities. It checked the four original bitops
+Make/readback exit codes, complete build/library bindings, worker configuration
+and observations, original C headers and unchanged sources. The
+[original native report](../validation/linux-atomic-bitops-ci-52971067769-v1/bitops-native-report.json)
+retains full-width data and worker counts.
+
+The fixed capsule lists 71 files, including 34 contiguous ZIP parts. Its recorded
+source-parts restoration recreated the exact ZIP and verified the complete
+archive as data. Acquisition, audit and restoration ran no compiler, native
+subject or guest. This CI increment executes no guests and makes no new
+production-runtime adoption or whole-Linux qualification claim.

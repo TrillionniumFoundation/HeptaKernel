@@ -1,0 +1,1365 @@
+﻿2026-12-31T13:23:10.2159709Z Current runner version: '2.338.2'
+2026-12-31T13:23:10.2178597Z ##[group]Runner Image Provisioner
+2026-12-31T13:23:10.2179259Z Hosted Compute Agent
+2026-12-31T13:23:10.2179722Z Version: 20261111.635
+2026-12-31T13:23:10.2180124Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-31T13:23:10.2180635Z Build Date: 2026-11-11T01:49:01Z
+2026-12-31T13:23:10.2181084Z Worker ID: {caaf84e9-8627-4a4c-bda1-fa5bf736c1f9}
+2026-12-31T13:23:10.2181528Z Region: centralus
+2026-12-31T13:23:10.2181913Z Cloud: Azure
+2026-12-31T13:23:10.2182531Z ##[endgroup]
+2026-12-31T13:23:10.2183462Z ##[group]Operating System
+2026-12-31T13:23:10.2183869Z Ubuntu
+2026-12-31T13:23:10.2184205Z 24.04.5
+2026-12-31T13:23:10.2184574Z LTS
+2026-12-31T13:23:10.2184909Z ##[endgroup]
+2026-12-31T13:23:10.2185283Z ##[group]Runner Image
+2026-12-31T13:23:10.2185721Z Image: ubuntu-24.04
+2026-12-31T13:23:10.2186099Z Version: 20261129.29.1
+2026-12-31T13:23:10.2186911Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-31T13:23:10.2187812Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-31T13:23:10.2188429Z ##[endgroup]
+2026-12-31T13:23:10.2189122Z ##[group]GITHUB_TOKEN Permissions
+2026-12-31T13:23:10.2190592Z Contents: read
+2026-12-31T13:23:10.2191032Z Metadata: read
+2026-12-31T13:23:10.2191438Z ##[endgroup]
+2026-12-31T13:23:10.2193031Z Secret source: Actions
+2026-12-31T13:23:10.2193631Z Cache mode: write
+2026-12-31T13:23:10.2194349Z Prepare workflow directory
+2026-12-31T13:23:10.2481760Z Prepare all required actions
+2026-12-31T13:23:10.2527308Z Getting action download info
+2026-12-31T13:23:10.6010298Z Download action repository 'actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803' (SHA:d23441a48e516b6c34aea4fa41551a30e30af803)
+2026-12-31T13:23:10.7295935Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-31T13:23:10.9246252Z Complete job name: native-reference
+2026-12-31T13:23:10.9635799Z ##[group]Checking docker version
+2026-12-31T13:23:10.9644476Z ##[command]/usr/bin/docker version --format '{{.Server.APIVersion}}'
+2026-12-31T13:23:11.0483497Z '1.48'
+2026-12-31T13:23:11.0494832Z Docker daemon API version: '1.48'
+2026-12-31T13:23:11.0495274Z ##[command]/usr/bin/docker version --format '{{.Client.APIVersion}}'
+2026-12-31T13:23:11.0648832Z '1.48'
+2026-12-31T13:23:11.0664047Z Docker client API version: '1.48'
+2026-12-31T13:23:11.0667239Z ##[endgroup]
+2026-12-31T13:23:11.0668480Z ##[group]Clean up resources from previous jobs
+2026-12-31T13:23:11.0671476Z ##[command]/usr/bin/docker ps --all --quiet --no-trunc --filter "label=5b0b2d"
+2026-12-31T13:23:11.0801033Z ##[command]/usr/bin/docker network prune --force --filter "label=5b0b2d"
+2026-12-31T13:23:11.0936266Z ##[endgroup]
+2026-12-31T13:23:11.0936587Z ##[group]Create local container network
+2026-12-31T13:23:11.0944558Z ##[command]/usr/bin/docker network create --label 5b0b2d github_network_3694be48673c47f48ebef31a5a424c73
+2026-12-31T13:23:11.1351167Z 39be7868373043ac83f92c7e9f7fe87dd4ab434dd2a0760f7596388ebaeff4f3
+2026-12-31T13:23:11.1368242Z ##[endgroup]
+2026-12-31T13:23:11.1387382Z ##[group]Starting job container
+2026-12-31T13:23:11.1403203Z ##[command]/usr/bin/docker pull debian:trixie-slim
+2026-12-31T13:23:11.7239469Z trixie-slim: Pulling from library/debian
+2026-12-31T13:23:11.9112781Z 95e67d9a68c4: Pulling fs layer
+2026-12-31T13:23:12.2067987Z 95e67d9a68c4: Verifying Checksum
+2026-12-31T13:23:12.2068391Z 95e67d9a68c4: Download complete
+2026-12-31T13:23:12.7912806Z 95e67d9a68c4: Pull complete
+2026-12-31T13:23:12.7947779Z Digest: sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
+2026-12-31T13:23:12.7959772Z Status: Downloaded newer image for debian:trixie-slim
+2026-12-31T13:23:12.7966691Z docker.io/library/debian:trixie-slim
+2026-12-31T13:23:12.8033507Z ##[command]/usr/bin/docker create --name b97eb87209524dd5b3ec228fe3cdba49_debiantrixieslim_060e5f --label 5b0b2d --workdir /__w/HeptaKernel/HeptaKernel --network github_network_3694be48673c47f48ebef31a5a424c73  -e "HOME=/github/home" -e GITHUB_ACTIONS=true -e CI=true -v "/var/run/docker.sock":"/var/run/docker.sock" -v "/home/runner/work":"/__w" -v "/home/runner/actions-runner/cached/2.338.2/externals":"/__e":ro -v "/home/runner/work/_temp":"/__w/_temp" -v "/home/runner/work/_actions":"/__w/_actions" -v "/opt/hostedtoolcache":"/__t" -v "/home/runner/work/_temp/_github_home":"/github/home" -v "/home/runner/work/_temp/_github_workflow":"/github/workflow" --entrypoint "tail" debian:trixie-slim "-f" "/dev/null"
+2026-12-31T13:23:13.3891637Z 3378d21ba4c5d9a50af3d34906335640c4cf02b93da2ce6e308b432f67b10638
+2026-12-31T13:23:13.3915884Z ##[command]/usr/bin/docker start 3378d21ba4c5d9a50af3d34906335640c4cf02b93da2ce6e308b432f67b10638
+2026-12-31T13:23:13.5435771Z 3378d21ba4c5d9a50af3d34906335640c4cf02b93da2ce6e308b432f67b10638
+2026-12-31T13:23:13.5455940Z ##[command]/usr/bin/docker ps --all --filter id=3378d21ba4c5d9a50af3d34906335640c4cf02b93da2ce6e308b432f67b10638 --filter status=running --no-trunc --format "{{.ID}} {{.Status}}"
+2026-12-31T13:23:13.5563362Z 3378d21ba4c5d9a50af3d34906335640c4cf02b93da2ce6e308b432f67b10638 Up Less than a second
+2026-12-31T13:23:13.5583384Z ##[command]/usr/bin/docker inspect --format "{{range .Config.Env}}{{println .}}{{end}}" 3378d21ba4c5d9a50af3d34906335640c4cf02b93da2ce6e308b432f67b10638
+2026-12-31T13:23:13.5698158Z HOME=/github/home
+2026-12-31T13:23:13.5698880Z GITHUB_ACTIONS=true
+2026-12-31T13:23:13.5699430Z CI=true
+2026-12-31T13:23:13.5699778Z PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+2026-12-31T13:23:13.5720165Z ##[endgroup]
+2026-12-31T13:23:13.5727504Z ##[group]Waiting for all services to be ready
+2026-12-31T13:23:13.5728693Z ##[endgroup]
+2026-12-31T13:23:13.5856794Z ##[group]Run set -euo pipefail
+2026-12-31T13:23:13.5857089Z [36;1mset -euo pipefail[0m
+2026-12-31T13:23:13.5857265Z [36;1mapt-get update[0m
+2026-12-31T13:23:13.5857597Z [36;1mapt-get install -y --no-install-recommends ca-certificates git python3 binutils gcc libc6-dev make xz-utils[0m
+2026-12-31T13:23:13.5860599Z shell: bash --noprofile --norc -e -o pipefail {0}
+2026-12-31T13:23:13.5860905Z env:
+2026-12-31T13:23:13.5861039Z   LANG: C
+2026-12-31T13:23:13.5861185Z   LC_ALL: C
+2026-12-31T13:23:13.5861356Z ##[endgroup]
+2026-12-31T13:23:13.6920523Z Hit:1 http://deb.debian.org/debian trixie InRelease
+2026-12-31T13:23:13.6924791Z Get:2 http://deb.debian.org/debian trixie-updates InRelease [47.3 kB]
+2026-12-31T13:23:13.7093728Z Get:3 http://deb.debian.org/debian-security trixie-security InRelease [43.4 kB]
+2026-12-31T13:23:13.7204684Z Get:4 http://deb.debian.org/debian trixie/main amd64 Packages [9679 kB]
+2026-12-31T13:23:13.7987542Z Get:5 http://deb.debian.org/debian trixie-updates/main amd64 Packages [1108 B]
+2026-12-31T13:23:13.8061667Z Get:6 http://deb.debian.org/debian-security trixie-security/main amd64 Packages [331 kB]
+2026-12-31T13:23:14.3115022Z Fetched 10.1 MB in 1s (15.2 MB/s)
+2026-12-31T13:23:14.6843998Z Reading package lists...
+2026-12-31T13:23:15.0597944Z Reading package lists...
+2026-12-31T13:23:15.1864593Z Building dependency tree...
+2026-12-31T13:23:15.1864925Z Reading state information...
+2026-12-31T13:23:15.3116605Z The following additional packages will be installed:
+2026-12-31T13:23:15.3117071Z   binutils-common binutils-x86-64-linux-gnu cpp cpp-14 cpp-14-x86-64-linux-gnu
+2026-12-31T13:23:15.3117404Z   cpp-x86-64-linux-gnu gcc-14 gcc-14-x86-64-linux-gnu gcc-x86-64-linux-gnu
+2026-12-31T13:23:15.3124215Z   git-man libasan8 libatomic1 libbinutils libbrotli1 libc-dev-bin libcc1-0
+2026-12-31T13:23:15.3124511Z   libcom-err2 libcrypt-dev libctf-nobfd0 libctf0 libcurl3t64-gnutls
+2026-12-31T13:23:15.3124959Z   liberror-perl libexpat1 libffi8 libgcc-14-dev libgdbm-compat4t64 libgdbm6t64
+2026-12-31T13:23:15.3125458Z   libgnutls30t64 libgomp1 libgprofng0 libgssapi-krb5-2 libhwasan0 libidn2-0
+2026-12-31T13:23:15.3125895Z   libisl23 libitm1 libjansson4 libk5crypto3 libkeyutils1 libkrb5-3
+2026-12-31T13:23:15.3126889Z   libkrb5support0 libldap2 liblsan0 libmpc3 libmpfr6 libncursesw6
+2026-12-31T13:23:15.3127346Z   libnghttp2-14 libnghttp3-9 libngtcp2-16 libngtcp2-crypto-gnutls8 libp11-kit0
+2026-12-31T13:23:15.3127655Z   libperl5.40 libpsl5t64 libpython3-stdlib libpython3.13-minimal
+2026-12-31T13:23:15.3127924Z   libpython3.13-stdlib libquadmath0 libreadline8t64 librtmp1 libsasl2-2
+2026-12-31T13:23:15.3128198Z   libsasl2-modules-db libsframe1 libssh2-1t64 libtasn1-6 libtsan2 libubsan1
+2026-12-31T13:23:15.3128470Z   libunistring5 linux-libc-dev media-types netbase openssl perl
+2026-12-31T13:23:15.3197543Z   perl-modules-5.40 python3-minimal python3.13 python3.13-minimal
+2026-12-31T13:23:15.3197918Z   readline-common rpcsvc-proto
+2026-12-31T13:23:15.3198148Z Suggested packages:
+2026-12-31T13:23:15.3198523Z   binutils-doc gprofng-gui binutils-gold cpp-doc gcc-14-locales cpp-14-doc
+2026-12-31T13:23:15.3198962Z   gcc-multilib manpages-dev autoconf automake libtool flex bison gdb gcc-doc
+2026-12-31T13:23:15.3199362Z   gcc-14-multilib gcc-14-doc gdb-x86-64-linux-gnu gettext-base git-doc
+2026-12-31T13:23:15.3199796Z   git-email git-gui gitk gitweb git-cvs git-mediawiki git-svn libc-devtools
+2026-12-31T13:23:15.3200281Z   glibc-doc gdbm-l10n gnutls-bin krb5-doc krb5-user sensible-utils make-doc
+2026-12-31T13:23:15.3200758Z   perl-doc libterm-readline-gnu-perl | libterm-readline-perl-perl
+2026-12-31T13:23:15.3201196Z   libtap-harness-archive-perl python3-doc python3-tk python3-venv
+2026-12-31T13:23:15.3201641Z   python3.13-venv python3.13-doc binfmt-support readline-doc
+2026-12-31T13:23:15.3201983Z Recommended packages:
+2026-12-31T13:23:15.3202405Z   patch less ssh-client manpages manpages-dev krb5-locales libldap-common
+2026-12-31T13:23:15.3202749Z   libgpm2 publicsuffix libsasl2-modules
+2026-12-31T13:23:15.5588086Z The following NEW packages will be installed:
+2026-12-31T13:23:15.5588447Z   binutils binutils-common binutils-x86-64-linux-gnu ca-certificates cpp
+2026-12-31T13:23:15.5588764Z   cpp-14 cpp-14-x86-64-linux-gnu cpp-x86-64-linux-gnu gcc gcc-14
+2026-12-31T13:23:15.5590352Z   gcc-14-x86-64-linux-gnu gcc-x86-64-linux-gnu git git-man libasan8 libatomic1
+2026-12-31T13:23:15.5590863Z   libbinutils libbrotli1 libc-dev-bin libc6-dev libcc1-0 libcom-err2
+2026-12-31T13:23:15.5591296Z   libcrypt-dev libctf-nobfd0 libctf0 libcurl3t64-gnutls liberror-perl
+2026-12-31T13:23:15.5591685Z   libexpat1 libffi8 libgcc-14-dev libgdbm-compat4t64 libgdbm6t64
+2026-12-31T13:23:15.5599748Z   libgnutls30t64 libgomp1 libgprofng0 libgssapi-krb5-2 libhwasan0 libidn2-0
+2026-12-31T13:23:15.5600545Z   libisl23 libitm1 libjansson4 libk5crypto3 libkeyutils1 libkrb5-3
+2026-12-31T13:23:15.5601295Z   libkrb5support0 libldap2 liblsan0 libmpc3 libmpfr6 libncursesw6
+2026-12-31T13:23:15.5601895Z   libnghttp2-14 libnghttp3-9 libngtcp2-16 libngtcp2-crypto-gnutls8 libp11-kit0
+2026-12-31T13:23:15.5602548Z   libperl5.40 libpsl5t64 libpython3-stdlib libpython3.13-minimal
+2026-12-31T13:23:15.5603119Z   libpython3.13-stdlib libquadmath0 libreadline8t64 librtmp1 libsasl2-2
+2026-12-31T13:23:15.5603692Z   libsasl2-modules-db libsframe1 libssh2-1t64 libtasn1-6 libtsan2 libubsan1
+2026-12-31T13:23:15.5604348Z   libunistring5 linux-libc-dev make media-types netbase openssl perl
+2026-12-31T13:23:15.5605003Z   perl-modules-5.40 python3 python3-minimal python3.13 python3.13-minimal
+2026-12-31T13:23:15.5605533Z   readline-common rpcsvc-proto xz-utils
+2026-12-31T13:23:15.6057493Z 0 upgraded, 85 newly installed, 0 to remove and 0 not upgraded.
+2026-12-31T13:23:15.6350193Z Need to get 90.2 MB of archives.
+2026-12-31T13:23:15.6350581Z After this operation, 367 MB of additional disk space will be used.
+2026-12-31T13:23:15.6351082Z Get:1 http://deb.debian.org/debian trixie/main amd64 libexpat1 amd64 2.9.0-1~deb13u1 [126 kB]
+2026-12-31T13:23:15.6351710Z Get:2 http://deb.debian.org/debian trixie/main amd64 libpython3.13-minimal amd64 3.13.5-2+deb13u5 [863 kB]
+2026-12-31T13:23:15.6622099Z Get:3 http://deb.debian.org/debian trixie/main amd64 python3.13-minimal amd64 3.13.5-2+deb13u5 [2225 kB]
+2026-12-31T13:23:15.6830092Z Get:4 http://deb.debian.org/debian trixie/main amd64 python3-minimal amd64 3.13.5-1 [27.2 kB]
+2026-12-31T13:23:15.6831882Z Get:5 http://deb.debian.org/debian trixie/main amd64 media-types all 13.0.0 [29.3 kB]
+2026-12-31T13:23:15.6841456Z Get:6 http://deb.debian.org/debian trixie/main amd64 netbase all 6.5 [12.4 kB]
+2026-12-31T13:23:15.6842470Z Get:7 http://deb.debian.org/debian trixie/main amd64 libffi8 amd64 3.4.8-2 [24.1 kB]
+2026-12-31T13:23:15.6843023Z Get:8 http://deb.debian.org/debian trixie/main amd64 libncursesw6 amd64 6.5+20250216-2 [135 kB]
+2026-12-31T13:23:15.6843565Z Get:9 http://deb.debian.org/debian trixie/main amd64 readline-common all 8.2-6 [69.4 kB]
+2026-12-31T13:23:15.6859327Z Get:10 http://deb.debian.org/debian trixie/main amd64 libreadline8t64 amd64 8.2-6 [169 kB]
+2026-12-31T13:23:15.6859996Z Get:11 http://deb.debian.org/debian trixie/main amd64 libpython3.13-stdlib amd64 3.13.5-2+deb13u5 [1959 kB]
+2026-12-31T13:23:15.6924964Z Get:12 http://deb.debian.org/debian trixie/main amd64 python3.13 amd64 3.13.5-2+deb13u5 [757 kB]
+2026-12-31T13:23:15.6948430Z Get:13 http://deb.debian.org/debian trixie/main amd64 libpython3-stdlib amd64 3.13.5-1 [10.2 kB]
+2026-12-31T13:23:15.7060344Z Get:14 http://deb.debian.org/debian trixie/main amd64 python3 amd64 3.13.5-1 [28.2 kB]
+2026-12-31T13:23:15.7065472Z Get:15 http://deb.debian.org/debian-security trixie-security/main amd64 openssl amd64 3.5.10-1~deb13u1 [1524 kB]
+2026-12-31T13:23:15.7084633Z Get:16 http://deb.debian.org/debian trixie/main amd64 ca-certificates all 20250419+deb13u1 [161 kB]
+2026-12-31T13:23:15.7090367Z Get:17 http://deb.debian.org/debian trixie/main amd64 perl-modules-5.40 all 5.40.1-6+deb13u1 [3014 kB]
+2026-12-31T13:23:15.7163682Z Get:18 http://deb.debian.org/debian trixie/main amd64 libgdbm6t64 amd64 1.24-2 [75.2 kB]
+2026-12-31T13:23:15.7166728Z Get:19 http://deb.debian.org/debian trixie/main amd64 libgdbm-compat4t64 amd64 1.24-2 [50.3 kB]
+2026-12-31T13:23:15.7173803Z Get:20 http://deb.debian.org/debian trixie/main amd64 libperl5.40 amd64 5.40.1-6+deb13u1 [4326 kB]
+2026-12-31T13:23:15.7273068Z Get:21 http://deb.debian.org/debian trixie/main amd64 perl amd64 5.40.1-6+deb13u1 [268 kB]
+2026-12-31T13:23:15.7280813Z Get:22 http://deb.debian.org/debian trixie/main amd64 xz-utils amd64 5.8.1-1+deb13u2 [660 kB]
+2026-12-31T13:23:15.7298402Z Get:23 http://deb.debian.org/debian trixie/main amd64 libsframe1 amd64 2.44-3 [78.4 kB]
+2026-12-31T13:23:15.7302708Z Get:24 http://deb.debian.org/debian trixie/main amd64 binutils-common amd64 2.44-3 [2509 kB]
+2026-12-31T13:23:15.7362759Z Get:25 http://deb.debian.org/debian trixie/main amd64 libbinutils amd64 2.44-3 [534 kB]
+2026-12-31T13:23:15.7376422Z Get:26 http://deb.debian.org/debian trixie/main amd64 libgprofng0 amd64 2.44-3 [808 kB]
+2026-12-31T13:23:15.7396213Z Get:27 http://deb.debian.org/debian trixie/main amd64 libctf-nobfd0 amd64 2.44-3 [156 kB]
+2026-12-31T13:23:15.7402839Z Get:28 http://deb.debian.org/debian trixie/main amd64 libctf0 amd64 2.44-3 [88.6 kB]
+2026-12-31T13:23:15.7406806Z Get:29 http://deb.debian.org/debian trixie/main amd64 libjansson4 amd64 2.14-2+b3 [39.8 kB]
+2026-12-31T13:23:15.7415012Z Get:30 http://deb.debian.org/debian trixie/main amd64 binutils-x86-64-linux-gnu amd64 2.44-3 [1014 kB]
+2026-12-31T13:23:15.7512959Z Get:31 http://deb.debian.org/debian trixie/main amd64 binutils amd64 2.44-3 [265 kB]
+2026-12-31T13:23:15.7522134Z Get:32 http://deb.debian.org/debian trixie/main amd64 libisl23 amd64 0.27-1 [659 kB]
+2026-12-31T13:23:15.7545770Z Get:33 http://deb.debian.org/debian trixie/main amd64 libmpfr6 amd64 4.2.2-1 [729 kB]
+2026-12-31T13:23:15.7565478Z Get:34 http://deb.debian.org/debian trixie/main amd64 libmpc3 amd64 1.3.1-1+b3 [52.2 kB]
+2026-12-31T13:23:15.7566172Z Get:35 http://deb.debian.org/debian trixie/main amd64 cpp-14-x86-64-linux-gnu amd64 14.2.0-19 [11.0 MB]
+2026-12-31T13:23:15.7817253Z Get:36 http://deb.debian.org/debian trixie/main amd64 cpp-14 amd64 14.2.0-19 [1280 B]
+2026-12-31T13:23:15.7817864Z Get:37 http://deb.debian.org/debian trixie/main amd64 cpp-x86-64-linux-gnu amd64 4:14.2.0-1 [4840 B]
+2026-12-31T13:23:15.7825934Z Get:38 http://deb.debian.org/debian trixie/main amd64 cpp amd64 4:14.2.0-1 [1568 B]
+2026-12-31T13:23:15.7826672Z Get:39 http://deb.debian.org/debian trixie/main amd64 libcc1-0 amd64 14.2.0-19 [42.8 kB]
+2026-12-31T13:23:15.7827728Z Get:40 http://deb.debian.org/debian trixie/main amd64 libgomp1 amd64 14.2.0-19 [137 kB]
+2026-12-31T13:23:15.7828378Z Get:41 http://deb.debian.org/debian trixie/main amd64 libitm1 amd64 14.2.0-19 [26.0 kB]
+2026-12-31T13:23:15.7830793Z Get:42 http://deb.debian.org/debian trixie/main amd64 libatomic1 amd64 14.2.0-19 [9308 B]
+2026-12-31T13:23:15.7832531Z Get:43 http://deb.debian.org/debian trixie/main amd64 libasan8 amd64 14.2.0-19 [2725 kB]
+2026-12-31T13:23:15.7893041Z Get:44 http://deb.debian.org/debian trixie/main amd64 liblsan0 amd64 14.2.0-19 [1204 kB]
+2026-12-31T13:23:15.7934553Z Get:45 http://deb.debian.org/debian trixie/main amd64 libtsan2 amd64 14.2.0-19 [2460 kB]
+2026-12-31T13:23:15.8717457Z Get:46 http://deb.debian.org/debian trixie/main amd64 libubsan1 amd64 14.2.0-19 [1074 kB]
+2026-12-31T13:23:15.8743307Z Get:47 http://deb.debian.org/debian trixie/main amd64 libhwasan0 amd64 14.2.0-19 [1488 kB]
+2026-12-31T13:23:15.8780555Z Get:48 http://deb.debian.org/debian trixie/main amd64 libquadmath0 amd64 14.2.0-19 [145 kB]
+2026-12-31T13:23:15.8785815Z Get:49 http://deb.debian.org/debian trixie/main amd64 libgcc-14-dev amd64 14.2.0-19 [2672 kB]
+2026-12-31T13:23:15.8859034Z Get:50 http://deb.debian.org/debian trixie/main amd64 gcc-14-x86-64-linux-gnu amd64 14.2.0-19 [21.4 MB]
+2026-12-31T13:23:15.9476082Z Get:51 http://deb.debian.org/debian trixie/main amd64 gcc-14 amd64 14.2.0-19 [540 kB]
+2026-12-31T13:23:15.9489501Z Get:52 http://deb.debian.org/debian trixie/main amd64 gcc-x86-64-linux-gnu amd64 4:14.2.0-1 [1436 B]
+2026-12-31T13:23:15.9490275Z Get:53 http://deb.debian.org/debian trixie/main amd64 gcc amd64 4:14.2.0-1 [5136 B]
+2026-12-31T13:23:15.9492515Z Get:54 http://deb.debian.org/debian trixie/main amd64 libbrotli1 amd64 1.1.0-2+deb13u1 [304 kB]
+2026-12-31T13:23:15.9501105Z Get:55 http://deb.debian.org/debian trixie/main amd64 libunistring5 amd64 1.3-2 [477 kB]
+2026-12-31T13:23:15.9514404Z Get:56 http://deb.debian.org/debian trixie/main amd64 libidn2-0 amd64 2.3.8-2 [109 kB]
+2026-12-31T13:23:15.9518911Z Get:57 http://deb.debian.org/debian trixie/main amd64 libp11-kit0 amd64 0.25.5-3 [425 kB]
+2026-12-31T13:23:15.9531124Z Get:58 http://deb.debian.org/debian trixie/main amd64 libtasn1-6 amd64 4.20.0-2+deb13u1 [50.1 kB]
+2026-12-31T13:23:15.9534253Z Get:59 http://deb.debian.org/debian trixie/main amd64 libgnutls30t64 amd64 3.8.9-3+deb13u4 [1469 kB]
+2026-12-31T13:23:16.0502978Z Get:60 http://deb.debian.org/debian-security trixie-security/main amd64 libkrb5support0 amd64 1.21.3-5+deb13u2 [34.0 kB]
+2026-12-31T13:23:16.0504284Z Get:61 http://deb.debian.org/debian trixie/main amd64 libcom-err2 amd64 1.47.2-3+b12 [25.0 kB]
+2026-12-31T13:23:16.0508517Z Get:62 http://deb.debian.org/debian-security trixie-security/main amd64 libk5crypto3 amd64 1.21.3-5+deb13u2 [82.0 kB]
+2026-12-31T13:23:16.0509150Z Get:63 http://deb.debian.org/debian trixie/main amd64 libkeyutils1 amd64 1.6.3-6 [9456 B]
+2026-12-31T13:23:16.0511569Z Get:64 http://deb.debian.org/debian-security trixie-security/main amd64 libkrb5-3 amd64 1.21.3-5+deb13u2 [328 kB]
+2026-12-31T13:23:16.0516811Z Get:65 http://deb.debian.org/debian-security trixie-security/main amd64 libgssapi-krb5-2 amd64 1.21.3-5+deb13u2 [139 kB]
+2026-12-31T13:23:16.0520047Z Get:66 http://deb.debian.org/debian trixie/main amd64 libsasl2-modules-db amd64 2.1.28+dfsg1-9 [19.8 kB]
+2026-12-31T13:23:16.0521630Z Get:67 http://deb.debian.org/debian trixie/main amd64 libsasl2-2 amd64 2.1.28+dfsg1-9 [57.5 kB]
+2026-12-31T13:23:16.0530635Z Get:68 http://deb.debian.org/debian trixie/main amd64 libldap2 amd64 2.6.10+dfsg-1 [194 kB]
+2026-12-31T13:23:16.0622751Z Get:69 http://deb.debian.org/debian trixie/main amd64 libnghttp2-14 amd64 1.64.0-1.1+deb13u2 [75.4 kB]
+2026-12-31T13:23:16.0736814Z Get:70 http://deb.debian.org/debian trixie/main amd64 libnghttp3-9 amd64 1.8.0-1 [67.7 kB]
+2026-12-31T13:23:16.0741335Z Get:71 http://deb.debian.org/debian trixie/main amd64 libngtcp2-16 amd64 1.11.0-1+deb13u1 [132 kB]
+2026-12-31T13:23:16.0757472Z Get:72 http://deb.debian.org/debian trixie/main amd64 libngtcp2-crypto-gnutls8 amd64 1.11.0-1+deb13u1 [29.5 kB]
+2026-12-31T13:23:16.0771857Z Get:73 http://deb.debian.org/debian trixie/main amd64 libpsl5t64 amd64 0.21.2-1.1+b1 [57.2 kB]
+2026-12-31T13:23:16.0774721Z Get:74 http://deb.debian.org/debian trixie/main amd64 librtmp1 amd64 2.4+20151223.gitfa8646d.1-2+b5 [58.8 kB]
+2026-12-31T13:23:16.0777617Z Get:75 http://deb.debian.org/debian trixie/main amd64 libssh2-1t64 amd64 1.11.1-1+deb13u2 [245 kB]
+2026-12-31T13:23:16.0784516Z Get:76 http://deb.debian.org/debian trixie/main amd64 libcurl3t64-gnutls amd64 8.14.1-2+deb13u7 [385 kB]
+2026-12-31T13:23:16.0794696Z Get:77 http://deb.debian.org/debian trixie/main amd64 liberror-perl all 0.17030-1 [26.9 kB]
+2026-12-31T13:23:16.0796885Z Get:78 http://deb.debian.org/debian trixie/main amd64 git-man all 1:2.47.3-0+deb13u1 [2205 kB]
+2026-12-31T13:23:16.0858716Z Get:79 http://deb.debian.org/debian trixie/main amd64 git amd64 1:2.47.3-0+deb13u1 [8862 kB]
+2026-12-31T13:23:16.1118311Z Get:80 http://deb.debian.org/debian-security trixie-security/main amd64 libc-dev-bin amd64 2.41-12+deb13u6 [61.0 kB]
+2026-12-31T13:23:16.1119470Z Get:81 http://deb.debian.org/debian-security trixie-security/main amd64 linux-libc-dev all 6.12.123-1 [3206 kB]
+2026-12-31T13:23:16.1158456Z Get:82 http://deb.debian.org/debian trixie/main amd64 libcrypt-dev amd64 1:4.4.38-1 [119 kB]
+2026-12-31T13:23:16.1162457Z Get:83 http://deb.debian.org/debian trixie/main amd64 rpcsvc-proto amd64 1.4.3-1 [63.3 kB]
+2026-12-31T13:23:16.1165726Z Get:84 http://deb.debian.org/debian-security trixie-security/main amd64 libc6-dev amd64 2.41-12+deb13u6 [1993 kB]
+2026-12-31T13:23:16.1190390Z Get:85 http://deb.debian.org/debian trixie/main amd64 make amd64 4.4.1-2 [463 kB]
+2026-12-31T13:23:16.2140551Z debconf: unable to initialize frontend: Dialog
+2026-12-31T13:23:16.2141108Z debconf: (TERM is not set, so the dialog frontend is not usable.)
+2026-12-31T13:23:16.2141542Z debconf: falling back to frontend: Readline
+2026-12-31T13:23:16.2142967Z debconf: unable to initialize frontend: Readline
+2026-12-31T13:23:16.2153865Z debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC entries checked: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.40.1 /usr/local/share/perl/5.40.1 /usr/lib/x86_64-linux-gnu/perl5/5.40 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.40 /usr/share/perl/5.40 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 8, <STDIN> line 85.)
+2026-12-31T13:23:16.2154815Z debconf: falling back to frontend: Teletype
+2026-12-31T13:23:16.2177753Z debconf: unable to initialize frontend: Teletype
+2026-12-31T13:23:16.2178124Z debconf: (This frontend requires a controlling tty.)
+2026-12-31T13:23:16.2178474Z debconf: falling back to frontend: Noninteractive
+2026-12-31T13:23:17.2594267Z Preconfiguring packages ...
+2026-12-31T13:23:17.3017877Z Fetched 90.2 MB in 1s (164 MB/s)
+2026-12-31T13:23:17.3127769Z Selecting previously unselected package libexpat1:amd64.
+2026-12-31T13:23:17.3136208Z (Reading database ... 
+2026-12-31T13:23:17.3136538Z (Reading database ... 5%
+2026-12-31T13:23:17.3136815Z (Reading database ... 10%
+2026-12-31T13:23:17.3137045Z (Reading database ... 15%
+2026-12-31T13:23:17.3137275Z (Reading database ... 20%
+2026-12-31T13:23:17.3137488Z (Reading database ... 25%
+2026-12-31T13:23:17.3137702Z (Reading database ... 30%
+2026-12-31T13:23:17.3137924Z (Reading database ... 35%
+2026-12-31T13:23:17.3138142Z (Reading database ... 40%
+2026-12-31T13:23:17.3138393Z (Reading database ... 45%
+2026-12-31T13:23:17.3138608Z (Reading database ... 50%
+2026-12-31T13:23:17.3138824Z (Reading database ... 55%
+2026-12-31T13:23:17.3139040Z (Reading database ... 60%
+2026-12-31T13:23:17.3139249Z (Reading database ... 65%
+2026-12-31T13:23:17.3156450Z (Reading database ... 70%
+2026-12-31T13:23:17.3159565Z (Reading database ... 75%
+2026-12-31T13:23:17.3161553Z (Reading database ... 80%
+2026-12-31T13:23:17.3164014Z (Reading database ... 85%
+2026-12-31T13:23:17.3165757Z (Reading database ... 90%
+2026-12-31T13:23:17.3170038Z (Reading database ... 95%
+2026-12-31T13:23:17.3170244Z (Reading database ... 100%
+2026-12-31T13:23:17.3170563Z (Reading database ... 4950 files and directories currently installed.)
+2026-12-31T13:23:17.3172824Z Preparing to unpack .../libexpat1_2.9.0-1~deb13u1_amd64.deb ...
+2026-12-31T13:23:17.3185599Z Unpacking libexpat1:amd64 (2.9.0-1~deb13u1) ...
+2026-12-31T13:23:17.3330040Z Selecting previously unselected package libpython3.13-minimal:amd64.
+2026-12-31T13:23:17.3334782Z Preparing to unpack .../libpython3.13-minimal_3.13.5-2+deb13u5_amd64.deb ...
+2026-12-31T13:23:17.3340374Z Unpacking libpython3.13-minimal:amd64 (3.13.5-2+deb13u5) ...
+2026-12-31T13:23:17.3857807Z Selecting previously unselected package python3.13-minimal.
+2026-12-31T13:23:17.3864929Z Preparing to unpack .../python3.13-minimal_3.13.5-2+deb13u5_amd64.deb ...
+2026-12-31T13:23:17.3894686Z Unpacking python3.13-minimal (3.13.5-2+deb13u5) ...
+2026-12-31T13:23:17.4748753Z Setting up libpython3.13-minimal:amd64 (3.13.5-2+deb13u5) ...
+2026-12-31T13:23:17.4779633Z Setting up libexpat1:amd64 (2.9.0-1~deb13u1) ...
+2026-12-31T13:23:17.4796421Z Setting up python3.13-minimal (3.13.5-2+deb13u5) ...
+2026-12-31T13:23:17.9058738Z Selecting previously unselected package python3-minimal.
+2026-12-31T13:23:17.9063963Z (Reading database ... 
+2026-12-31T13:23:17.9064322Z (Reading database ... 5%
+2026-12-31T13:23:17.9064555Z (Reading database ... 10%
+2026-12-31T13:23:17.9064757Z (Reading database ... 15%
+2026-12-31T13:23:17.9065205Z (Reading database ... 20%
+2026-12-31T13:23:17.9065394Z (Reading database ... 25%
+2026-12-31T13:23:17.9065577Z (Reading database ... 30%
+2026-12-31T13:23:17.9065762Z (Reading database ... 35%
+2026-12-31T13:23:17.9065948Z (Reading database ... 40%
+2026-12-31T13:23:17.9066146Z (Reading database ... 45%
+2026-12-31T13:23:17.9066331Z (Reading database ... 50%
+2026-12-31T13:23:17.9066515Z (Reading database ... 55%
+2026-12-31T13:23:17.9066703Z (Reading database ... 60%
+2026-12-31T13:23:17.9066886Z (Reading database ... 65%
+2026-12-31T13:23:17.9075068Z (Reading database ... 70%
+2026-12-31T13:23:17.9077671Z (Reading database ... 75%
+2026-12-31T13:23:17.9079944Z (Reading database ... 80%
+2026-12-31T13:23:17.9082170Z (Reading database ... 85%
+2026-12-31T13:23:17.9084179Z (Reading database ... 90%
+2026-12-31T13:23:17.9089028Z (Reading database ... 95%
+2026-12-31T13:23:17.9089296Z (Reading database ... 100%
+2026-12-31T13:23:17.9089530Z (Reading database ... 5284 files and directories currently installed.)
+2026-12-31T13:23:17.9092993Z Preparing to unpack .../0-python3-minimal_3.13.5-1_amd64.deb ...
+2026-12-31T13:23:17.9100139Z Unpacking python3-minimal (3.13.5-1) ...
+2026-12-31T13:23:17.9216202Z Selecting previously unselected package media-types.
+2026-12-31T13:23:17.9222559Z Preparing to unpack .../1-media-types_13.0.0_all.deb ...
+2026-12-31T13:23:17.9229051Z Unpacking media-types (13.0.0) ...
+2026-12-31T13:23:17.9337661Z Selecting previously unselected package netbase.
+2026-12-31T13:23:17.9343945Z Preparing to unpack .../2-netbase_6.5_all.deb ...
+2026-12-31T13:23:17.9350533Z Unpacking netbase (6.5) ...
+2026-12-31T13:23:17.9452536Z Selecting previously unselected package libffi8:amd64.
+2026-12-31T13:23:17.9458457Z Preparing to unpack .../3-libffi8_3.4.8-2_amd64.deb ...
+2026-12-31T13:23:17.9465088Z Unpacking libffi8:amd64 (3.4.8-2) ...
+2026-12-31T13:23:17.9623625Z Selecting previously unselected package libncursesw6:amd64.
+2026-12-31T13:23:17.9630498Z Preparing to unpack .../4-libncursesw6_6.5+20250216-2_amd64.deb ...
+2026-12-31T13:23:17.9637044Z Unpacking libncursesw6:amd64 (6.5+20250216-2) ...
+2026-12-31T13:23:17.9790584Z Selecting previously unselected package readline-common.
+2026-12-31T13:23:17.9797355Z Preparing to unpack .../5-readline-common_8.2-6_all.deb ...
+2026-12-31T13:23:17.9804150Z Unpacking readline-common (8.2-6) ...
+2026-12-31T13:23:17.9932882Z Selecting previously unselected package libreadline8t64:amd64.
+2026-12-31T13:23:17.9939196Z Preparing to unpack .../6-libreadline8t64_8.2-6_amd64.deb ...
+2026-12-31T13:23:17.9970625Z Adding 'diversion of /lib/x86_64-linux-gnu/libhistory.so.8 to /lib/x86_64-linux-gnu/libhistory.so.8.usr-is-merged by libreadline8t64'
+2026-12-31T13:23:17.9999143Z Adding 'diversion of /lib/x86_64-linux-gnu/libhistory.so.8.2 to /lib/x86_64-linux-gnu/libhistory.so.8.2.usr-is-merged by libreadline8t64'
+2026-12-31T13:23:18.0023423Z Adding 'diversion of /lib/x86_64-linux-gnu/libreadline.so.8 to /lib/x86_64-linux-gnu/libreadline.so.8.usr-is-merged by libreadline8t64'
+2026-12-31T13:23:18.0049270Z Adding 'diversion of /lib/x86_64-linux-gnu/libreadline.so.8.2 to /lib/x86_64-linux-gnu/libreadline.so.8.2.usr-is-merged by libreadline8t64'
+2026-12-31T13:23:18.0064785Z Unpacking libreadline8t64:amd64 (8.2-6) ...
+2026-12-31T13:23:18.0209029Z Selecting previously unselected package libpython3.13-stdlib:amd64.
+2026-12-31T13:23:18.0216365Z Preparing to unpack .../7-libpython3.13-stdlib_3.13.5-2+deb13u5_amd64.deb ...
+2026-12-31T13:23:18.0222485Z Unpacking libpython3.13-stdlib:amd64 (3.13.5-2+deb13u5) ...
+2026-12-31T13:23:18.1006794Z Selecting previously unselected package python3.13.
+2026-12-31T13:23:18.1014520Z Preparing to unpack .../8-python3.13_3.13.5-2+deb13u5_amd64.deb ...
+2026-12-31T13:23:18.1020982Z Unpacking python3.13 (3.13.5-2+deb13u5) ...
+2026-12-31T13:23:18.1152440Z Selecting previously unselected package libpython3-stdlib:amd64.
+2026-12-31T13:23:18.1159723Z Preparing to unpack .../9-libpython3-stdlib_3.13.5-1_amd64.deb ...
+2026-12-31T13:23:18.1166278Z Unpacking libpython3-stdlib:amd64 (3.13.5-1) ...
+2026-12-31T13:23:18.1326937Z Setting up python3-minimal (3.13.5-1) ...
+2026-12-31T13:23:18.2281288Z Selecting previously unselected package python3.
+2026-12-31T13:23:18.2287635Z (Reading database ... 
+2026-12-31T13:23:18.2287935Z (Reading database ... 5%
+2026-12-31T13:23:18.2288174Z (Reading database ... 10%
+2026-12-31T13:23:18.2288368Z (Reading database ... 15%
+2026-12-31T13:23:18.2288560Z (Reading database ... 20%
+2026-12-31T13:23:18.2288749Z (Reading database ... 25%
+2026-12-31T13:23:18.2288935Z (Reading database ... 30%
+2026-12-31T13:23:18.2289122Z (Reading database ... 35%
+2026-12-31T13:23:18.2289308Z (Reading database ... 40%
+2026-12-31T13:23:18.2289494Z (Reading database ... 45%
+2026-12-31T13:23:18.2289680Z (Reading database ... 50%
+2026-12-31T13:23:18.2289871Z (Reading database ... 55%
+2026-12-31T13:23:18.2290055Z (Reading database ... 60%
+2026-12-31T13:23:18.2290240Z (Reading database ... 65%
+2026-12-31T13:23:18.2298094Z (Reading database ... 70%
+2026-12-31T13:23:18.2300781Z (Reading database ... 75%
+2026-12-31T13:23:18.2303417Z (Reading database ... 80%
+2026-12-31T13:23:18.2305651Z (Reading database ... 85%
+2026-12-31T13:23:18.2309634Z (Reading database ... 90%
+2026-12-31T13:23:18.2313934Z (Reading database ... 95%
+2026-12-31T13:23:18.2314156Z (Reading database ... 100%
+2026-12-31T13:23:18.2314555Z (Reading database ... 5792 files and directories currently installed.)
+2026-12-31T13:23:18.2317113Z Preparing to unpack .../00-python3_3.13.5-1_amd64.deb ...
+2026-12-31T13:23:18.2344206Z Unpacking python3 (3.13.5-1) ...
+2026-12-31T13:23:18.2464393Z Selecting previously unselected package openssl.
+2026-12-31T13:23:18.2470835Z Preparing to unpack .../01-openssl_3.5.10-1~deb13u1_amd64.deb ...
+2026-12-31T13:23:18.2477719Z Unpacking openssl (3.5.10-1~deb13u1) ...
+2026-12-31T13:23:18.2901436Z Selecting previously unselected package ca-certificates.
+2026-12-31T13:23:18.2909313Z Preparing to unpack .../02-ca-certificates_20250419+deb13u1_all.deb ...
+2026-12-31T13:23:18.2916001Z Unpacking ca-certificates (20250419+deb13u1) ...
+2026-12-31T13:23:18.3162983Z Selecting previously unselected package perl-modules-5.40.
+2026-12-31T13:23:18.3170898Z Preparing to unpack .../03-perl-modules-5.40_5.40.1-6+deb13u1_all.deb ...
+2026-12-31T13:23:18.3176898Z Unpacking perl-modules-5.40 (5.40.1-6+deb13u1) ...
+2026-12-31T13:23:18.4931927Z Selecting previously unselected package libgdbm6t64:amd64.
+2026-12-31T13:23:18.4943039Z Preparing to unpack .../04-libgdbm6t64_1.24-2_amd64.deb ...
+2026-12-31T13:23:18.4949899Z Unpacking libgdbm6t64:amd64 (1.24-2) ...
+2026-12-31T13:23:18.5081270Z Selecting previously unselected package libgdbm-compat4t64:amd64.
+2026-12-31T13:23:18.5090532Z Preparing to unpack .../05-libgdbm-compat4t64_1.24-2_amd64.deb ...
+2026-12-31T13:23:18.5097717Z Unpacking libgdbm-compat4t64:amd64 (1.24-2) ...
+2026-12-31T13:23:18.5224521Z Selecting previously unselected package libperl5.40:amd64.
+2026-12-31T13:23:18.5233411Z Preparing to unpack .../06-libperl5.40_5.40.1-6+deb13u1_amd64.deb ...
+2026-12-31T13:23:18.5239991Z Unpacking libperl5.40:amd64 (5.40.1-6+deb13u1) ...
+2026-12-31T13:23:18.7061476Z Selecting previously unselected package perl.
+2026-12-31T13:23:18.7071185Z Preparing to unpack .../07-perl_5.40.1-6+deb13u1_amd64.deb ...
+2026-12-31T13:23:18.7079071Z Unpacking perl (5.40.1-6+deb13u1) ...
+2026-12-31T13:23:18.7277508Z Selecting previously unselected package xz-utils.
+2026-12-31T13:23:18.7288503Z Preparing to unpack .../08-xz-utils_5.8.1-1+deb13u2_amd64.deb ...
+2026-12-31T13:23:18.7295737Z Unpacking xz-utils (5.8.1-1+deb13u2) ...
+2026-12-31T13:23:18.7547696Z Selecting previously unselected package libsframe1:amd64.
+2026-12-31T13:23:18.7558218Z Preparing to unpack .../09-libsframe1_2.44-3_amd64.deb ...
+2026-12-31T13:23:18.7565397Z Unpacking libsframe1:amd64 (2.44-3) ...
+2026-12-31T13:23:18.7680672Z Selecting previously unselected package binutils-common:amd64.
+2026-12-31T13:23:18.7690626Z Preparing to unpack .../10-binutils-common_2.44-3_amd64.deb ...
+2026-12-31T13:23:18.7696860Z Unpacking binutils-common:amd64 (2.44-3) ...
+2026-12-31T13:23:18.8595246Z Selecting previously unselected package libbinutils:amd64.
+2026-12-31T13:23:18.8604998Z Preparing to unpack .../11-libbinutils_2.44-3_amd64.deb ...
+2026-12-31T13:23:18.8611470Z Unpacking libbinutils:amd64 (2.44-3) ...
+2026-12-31T13:23:18.8906497Z Selecting previously unselected package libgprofng0:amd64.
+2026-12-31T13:23:18.8916145Z Preparing to unpack .../12-libgprofng0_2.44-3_amd64.deb ...
+2026-12-31T13:23:18.8923053Z Unpacking libgprofng0:amd64 (2.44-3) ...
+2026-12-31T13:23:18.9324040Z Selecting previously unselected package libctf-nobfd0:amd64.
+2026-12-31T13:23:18.9334234Z Preparing to unpack .../13-libctf-nobfd0_2.44-3_amd64.deb ...
+2026-12-31T13:23:18.9341239Z Unpacking libctf-nobfd0:amd64 (2.44-3) ...
+2026-12-31T13:23:18.9499712Z Selecting previously unselected package libctf0:amd64.
+2026-12-31T13:23:18.9509242Z Preparing to unpack .../14-libctf0_2.44-3_amd64.deb ...
+2026-12-31T13:23:18.9516362Z Unpacking libctf0:amd64 (2.44-3) ...
+2026-12-31T13:23:18.9655529Z Selecting previously unselected package libjansson4:amd64.
+2026-12-31T13:23:18.9669511Z Preparing to unpack .../15-libjansson4_2.14-2+b3_amd64.deb ...
+2026-12-31T13:23:18.9678382Z Unpacking libjansson4:amd64 (2.14-2+b3) ...
+2026-12-31T13:23:18.9785475Z Selecting previously unselected package binutils-x86-64-linux-gnu.
+2026-12-31T13:23:18.9795366Z Preparing to unpack .../16-binutils-x86-64-linux-gnu_2.44-3_amd64.deb ...
+2026-12-31T13:23:18.9802462Z Unpacking binutils-x86-64-linux-gnu (2.44-3) ...
+2026-12-31T13:23:19.0398165Z Selecting previously unselected package binutils.
+2026-12-31T13:23:19.0408208Z Preparing to unpack .../17-binutils_2.44-3_amd64.deb ...
+2026-12-31T13:23:19.0425604Z Unpacking binutils (2.44-3) ...
+2026-12-31T13:23:19.0642924Z Selecting previously unselected package libisl23:amd64.
+2026-12-31T13:23:19.0652749Z Preparing to unpack .../18-libisl23_0.27-1_amd64.deb ...
+2026-12-31T13:23:19.0660411Z Unpacking libisl23:amd64 (0.27-1) ...
+2026-12-31T13:23:19.0979894Z Selecting previously unselected package libmpfr6:amd64.
+2026-12-31T13:23:19.0990547Z Preparing to unpack .../19-libmpfr6_4.2.2-1_amd64.deb ...
+2026-12-31T13:23:19.0997362Z Unpacking libmpfr6:amd64 (4.2.2-1) ...
+2026-12-31T13:23:19.1233792Z Selecting previously unselected package libmpc3:amd64.
+2026-12-31T13:23:19.1243007Z Preparing to unpack .../20-libmpc3_1.3.1-1+b3_amd64.deb ...
+2026-12-31T13:23:19.1251200Z Unpacking libmpc3:amd64 (1.3.1-1+b3) ...
+2026-12-31T13:23:19.1366589Z Selecting previously unselected package cpp-14-x86-64-linux-gnu.
+2026-12-31T13:23:19.1377095Z Preparing to unpack .../21-cpp-14-x86-64-linux-gnu_14.2.0-19_amd64.deb ...
+2026-12-31T13:23:19.1384598Z Unpacking cpp-14-x86-64-linux-gnu (14.2.0-19) ...
+2026-12-31T13:23:19.4395505Z Selecting previously unselected package cpp-14.
+2026-12-31T13:23:19.4405441Z Preparing to unpack .../22-cpp-14_14.2.0-19_amd64.deb ...
+2026-12-31T13:23:19.4412523Z Unpacking cpp-14 (14.2.0-19) ...
+2026-12-31T13:23:19.4512312Z Selecting previously unselected package cpp-x86-64-linux-gnu.
+2026-12-31T13:23:19.4522313Z Preparing to unpack .../23-cpp-x86-64-linux-gnu_4%3a14.2.0-1_amd64.deb ...
+2026-12-31T13:23:19.4529238Z Unpacking cpp-x86-64-linux-gnu (4:14.2.0-1) ...
+2026-12-31T13:23:19.4661221Z Selecting previously unselected package cpp.
+2026-12-31T13:23:19.4671658Z Preparing to unpack .../24-cpp_4%3a14.2.0-1_amd64.deb ...
+2026-12-31T13:23:19.4717728Z Unpacking cpp (4:14.2.0-1) ...
+2026-12-31T13:23:19.4829068Z Selecting previously unselected package libcc1-0:amd64.
+2026-12-31T13:23:19.4839014Z Preparing to unpack .../25-libcc1-0_14.2.0-19_amd64.deb ...
+2026-12-31T13:23:19.4846361Z Unpacking libcc1-0:amd64 (14.2.0-19) ...
+2026-12-31T13:23:19.4970176Z Selecting previously unselected package libgomp1:amd64.
+2026-12-31T13:23:19.4980290Z Preparing to unpack .../26-libgomp1_14.2.0-19_amd64.deb ...
+2026-12-31T13:23:19.4987274Z Unpacking libgomp1:amd64 (14.2.0-19) ...
+2026-12-31T13:23:19.5135539Z Selecting previously unselected package libitm1:amd64.
+2026-12-31T13:23:19.5144716Z Preparing to unpack .../27-libitm1_14.2.0-19_amd64.deb ...
+2026-12-31T13:23:19.5153685Z Unpacking libitm1:amd64 (14.2.0-19) ...
+2026-12-31T13:23:19.5270888Z Selecting previously unselected package libatomic1:amd64.
+2026-12-31T13:23:19.5281173Z Preparing to unpack .../28-libatomic1_14.2.0-19_amd64.deb ...
+2026-12-31T13:23:19.5288269Z Unpacking libatomic1:amd64 (14.2.0-19) ...
+2026-12-31T13:23:19.5402955Z Selecting previously unselected package libasan8:amd64.
+2026-12-31T13:23:19.5412942Z Preparing to unpack .../29-libasan8_14.2.0-19_amd64.deb ...
+2026-12-31T13:23:19.5420614Z Unpacking libasan8:amd64 (14.2.0-19) ...
+2026-12-31T13:23:19.6398920Z Selecting previously unselected package liblsan0:amd64.
+2026-12-31T13:23:19.6408385Z Preparing to unpack .../30-liblsan0_14.2.0-19_amd64.deb ...
+2026-12-31T13:23:19.6417116Z Unpacking liblsan0:amd64 (14.2.0-19) ...
+2026-12-31T13:23:19.6918974Z Selecting previously unselected package libtsan2:amd64.
+2026-12-31T13:23:19.6928187Z Preparing to unpack .../31-libtsan2_14.2.0-19_amd64.deb ...
+2026-12-31T13:23:19.6934883Z Unpacking libtsan2:amd64 (14.2.0-19) ...
+2026-12-31T13:23:19.7852797Z Selecting previously unselected package libubsan1:amd64.
+2026-12-31T13:23:19.7862035Z Preparing to unpack .../32-libubsan1_14.2.0-19_amd64.deb ...
+2026-12-31T13:23:19.7868912Z Unpacking libubsan1:amd64 (14.2.0-19) ...
+2026-12-31T13:23:19.8313016Z Selecting previously unselected package libhwasan0:amd64.
+2026-12-31T13:23:19.8323050Z Preparing to unpack .../33-libhwasan0_14.2.0-19_amd64.deb ...
+2026-12-31T13:23:19.8329412Z Unpacking libhwasan0:amd64 (14.2.0-19) ...
+2026-12-31T13:23:19.8909510Z Selecting previously unselected package libquadmath0:amd64.
+2026-12-31T13:23:19.8918725Z Preparing to unpack .../34-libquadmath0_14.2.0-19_amd64.deb ...
+2026-12-31T13:23:19.8925858Z Unpacking libquadmath0:amd64 (14.2.0-19) ...
+2026-12-31T13:23:19.9062778Z Selecting previously unselected package libgcc-14-dev:amd64.
+2026-12-31T13:23:19.9072939Z Preparing to unpack .../35-libgcc-14-dev_14.2.0-19_amd64.deb ...
+2026-12-31T13:23:19.9079704Z Unpacking libgcc-14-dev:amd64 (14.2.0-19) ...
+2026-12-31T13:23:20.0020932Z Selecting previously unselected package gcc-14-x86-64-linux-gnu.
+2026-12-31T13:23:20.0031867Z Preparing to unpack .../36-gcc-14-x86-64-linux-gnu_14.2.0-19_amd64.deb ...
+2026-12-31T13:23:20.0037961Z Unpacking gcc-14-x86-64-linux-gnu (14.2.0-19) ...
+2026-12-31T13:23:20.3957531Z Selecting previously unselected package gcc-14.
+2026-12-31T13:23:20.3967561Z Preparing to unpack .../37-gcc-14_14.2.0-19_amd64.deb ...
+2026-12-31T13:23:20.3974845Z Unpacking gcc-14 (14.2.0-19) ...
+2026-12-31T13:23:20.4134851Z Selecting previously unselected package gcc-x86-64-linux-gnu.
+2026-12-31T13:23:20.4144755Z Preparing to unpack .../38-gcc-x86-64-linux-gnu_4%3a14.2.0-1_amd64.deb ...
+2026-12-31T13:23:20.4152935Z Unpacking gcc-x86-64-linux-gnu (4:14.2.0-1) ...
+2026-12-31T13:23:20.4269727Z Selecting previously unselected package gcc.
+2026-12-31T13:23:20.4279825Z Preparing to unpack .../39-gcc_4%3a14.2.0-1_amd64.deb ...
+2026-12-31T13:23:20.4286870Z Unpacking gcc (4:14.2.0-1) ...
+2026-12-31T13:23:20.4416802Z Selecting previously unselected package libbrotli1:amd64.
+2026-12-31T13:23:20.4426171Z Preparing to unpack .../40-libbrotli1_1.1.0-2+deb13u1_amd64.deb ...
+2026-12-31T13:23:20.4435337Z Unpacking libbrotli1:amd64 (1.1.0-2+deb13u1) ...
+2026-12-31T13:23:20.4656894Z Selecting previously unselected package libunistring5:amd64.
+2026-12-31T13:23:20.4668217Z Preparing to unpack .../41-libunistring5_1.3-2_amd64.deb ...
+2026-12-31T13:23:20.4677946Z Unpacking libunistring5:amd64 (1.3-2) ...
+2026-12-31T13:23:20.4995929Z Selecting previously unselected package libidn2-0:amd64.
+2026-12-31T13:23:20.5006447Z Preparing to unpack .../42-libidn2-0_2.3.8-2_amd64.deb ...
+2026-12-31T13:23:20.5014803Z Unpacking libidn2-0:amd64 (2.3.8-2) ...
+2026-12-31T13:23:20.5189578Z Selecting previously unselected package libp11-kit0:amd64.
+2026-12-31T13:23:20.5199457Z Preparing to unpack .../43-libp11-kit0_0.25.5-3_amd64.deb ...
+2026-12-31T13:23:20.5206960Z Unpacking libp11-kit0:amd64 (0.25.5-3) ...
+2026-12-31T13:23:20.5450636Z Selecting previously unselected package libtasn1-6:amd64.
+2026-12-31T13:23:20.5460956Z Preparing to unpack .../44-libtasn1-6_4.20.0-2+deb13u1_amd64.deb ...
+2026-12-31T13:23:20.5467642Z Unpacking libtasn1-6:amd64 (4.20.0-2+deb13u1) ...
+2026-12-31T13:23:20.5599567Z Selecting previously unselected package libgnutls30t64:amd64.
+2026-12-31T13:23:20.5610277Z Preparing to unpack .../45-libgnutls30t64_3.8.9-3+deb13u4_amd64.deb ...
+2026-12-31T13:23:20.5617327Z Unpacking libgnutls30t64:amd64 (3.8.9-3+deb13u4) ...
+2026-12-31T13:23:20.6077648Z Selecting previously unselected package libkrb5support0:amd64.
+2026-12-31T13:23:20.6088068Z Preparing to unpack .../46-libkrb5support0_1.21.3-5+deb13u2_amd64.deb ...
+2026-12-31T13:23:20.6095181Z Unpacking libkrb5support0:amd64 (1.21.3-5+deb13u2) ...
+2026-12-31T13:23:20.6224701Z Selecting previously unselected package libcom-err2:amd64.
+2026-12-31T13:23:20.6235705Z Preparing to unpack .../47-libcom-err2_1.47.2-3+b12_amd64.deb ...
+2026-12-31T13:23:20.6242939Z Unpacking libcom-err2:amd64 (1.47.2-3+b12) ...
+2026-12-31T13:23:20.6366410Z Selecting previously unselected package libk5crypto3:amd64.
+2026-12-31T13:23:20.6376936Z Preparing to unpack .../48-libk5crypto3_1.21.3-5+deb13u2_amd64.deb ...
+2026-12-31T13:23:20.6384515Z Unpacking libk5crypto3:amd64 (1.21.3-5+deb13u2) ...
+2026-12-31T13:23:20.6537819Z Selecting previously unselected package libkeyutils1:amd64.
+2026-12-31T13:23:20.6548233Z Preparing to unpack .../49-libkeyutils1_1.6.3-6_amd64.deb ...
+2026-12-31T13:23:20.6556752Z Unpacking libkeyutils1:amd64 (1.6.3-6) ...
+2026-12-31T13:23:20.6710484Z Selecting previously unselected package libkrb5-3:amd64.
+2026-12-31T13:23:20.6721735Z Preparing to unpack .../50-libkrb5-3_1.21.3-5+deb13u2_amd64.deb ...
+2026-12-31T13:23:20.6730307Z Unpacking libkrb5-3:amd64 (1.21.3-5+deb13u2) ...
+2026-12-31T13:23:20.6978328Z Selecting previously unselected package libgssapi-krb5-2:amd64.
+2026-12-31T13:23:20.6990103Z Preparing to unpack .../51-libgssapi-krb5-2_1.21.3-5+deb13u2_amd64.deb ...
+2026-12-31T13:23:20.6997694Z Unpacking libgssapi-krb5-2:amd64 (1.21.3-5+deb13u2) ...
+2026-12-31T13:23:20.7160040Z Selecting previously unselected package libsasl2-modules-db:amd64.
+2026-12-31T13:23:20.7172151Z Preparing to unpack .../52-libsasl2-modules-db_2.1.28+dfsg1-9_amd64.deb ...
+2026-12-31T13:23:20.7180123Z Unpacking libsasl2-modules-db:amd64 (2.1.28+dfsg1-9) ...
+2026-12-31T13:23:20.7310857Z Selecting previously unselected package libsasl2-2:amd64.
+2026-12-31T13:23:20.7322472Z Preparing to unpack .../53-libsasl2-2_2.1.28+dfsg1-9_amd64.deb ...
+2026-12-31T13:23:20.7330536Z Unpacking libsasl2-2:amd64 (2.1.28+dfsg1-9) ...
+2026-12-31T13:23:20.7474114Z Selecting previously unselected package libldap2:amd64.
+2026-12-31T13:23:20.7503552Z Preparing to unpack .../54-libldap2_2.6.10+dfsg-1_amd64.deb ...
+2026-12-31T13:23:20.7504341Z Unpacking libldap2:amd64 (2.6.10+dfsg-1) ...
+2026-12-31T13:23:20.7684067Z Selecting previously unselected package libnghttp2-14:amd64.
+2026-12-31T13:23:20.7694362Z Preparing to unpack .../55-libnghttp2-14_1.64.0-1.1+deb13u2_amd64.deb ...
+2026-12-31T13:23:20.7701722Z Unpacking libnghttp2-14:amd64 (1.64.0-1.1+deb13u2) ...
+2026-12-31T13:23:20.7851845Z Selecting previously unselected package libnghttp3-9:amd64.
+2026-12-31T13:23:20.7862802Z Preparing to unpack .../56-libnghttp3-9_1.8.0-1_amd64.deb ...
+2026-12-31T13:23:20.7870258Z Unpacking libnghttp3-9:amd64 (1.8.0-1) ...
+2026-12-31T13:23:20.8019568Z Selecting previously unselected package libngtcp2-16:amd64.
+2026-12-31T13:23:20.8031079Z Preparing to unpack .../57-libngtcp2-16_1.11.0-1+deb13u1_amd64.deb ...
+2026-12-31T13:23:20.8039321Z Unpacking libngtcp2-16:amd64 (1.11.0-1+deb13u1) ...
+2026-12-31T13:23:20.8201560Z Selecting previously unselected package libngtcp2-crypto-gnutls8:amd64.
+2026-12-31T13:23:20.8211803Z Preparing to unpack .../58-libngtcp2-crypto-gnutls8_1.11.0-1+deb13u1_amd64.deb ...
+2026-12-31T13:23:20.8218749Z Unpacking libngtcp2-crypto-gnutls8:amd64 (1.11.0-1+deb13u1) ...
+2026-12-31T13:23:20.8335721Z Selecting previously unselected package libpsl5t64:amd64.
+2026-12-31T13:23:20.8346408Z Preparing to unpack .../59-libpsl5t64_0.21.2-1.1+b1_amd64.deb ...
+2026-12-31T13:23:20.8353633Z Unpacking libpsl5t64:amd64 (0.21.2-1.1+b1) ...
+2026-12-31T13:23:20.8480239Z Selecting previously unselected package librtmp1:amd64.
+2026-12-31T13:23:20.8491147Z Preparing to unpack .../60-librtmp1_2.4+20151223.gitfa8646d.1-2+b5_amd64.deb ...
+2026-12-31T13:23:20.8498181Z Unpacking librtmp1:amd64 (2.4+20151223.gitfa8646d.1-2+b5) ...
+2026-12-31T13:23:20.8631786Z Selecting previously unselected package libssh2-1t64:amd64.
+2026-12-31T13:23:20.8642069Z Preparing to unpack .../61-libssh2-1t64_1.11.1-1+deb13u2_amd64.deb ...
+2026-12-31T13:23:20.8649545Z Unpacking libssh2-1t64:amd64 (1.11.1-1+deb13u2) ...
+2026-12-31T13:23:20.8814783Z Selecting previously unselected package libcurl3t64-gnutls:amd64.
+2026-12-31T13:23:20.8824575Z Preparing to unpack .../62-libcurl3t64-gnutls_8.14.1-2+deb13u7_amd64.deb ...
+2026-12-31T13:23:20.8832736Z Unpacking libcurl3t64-gnutls:amd64 (8.14.1-2+deb13u7) ...
+2026-12-31T13:23:20.9058033Z Selecting previously unselected package liberror-perl.
+2026-12-31T13:23:20.9067773Z Preparing to unpack .../63-liberror-perl_0.17030-1_all.deb ...
+2026-12-31T13:23:20.9075327Z Unpacking liberror-perl (0.17030-1) ...
+2026-12-31T13:23:20.9184253Z Selecting previously unselected package git-man.
+2026-12-31T13:23:20.9194485Z Preparing to unpack .../64-git-man_1%3a2.47.3-0+deb13u1_all.deb ...
+2026-12-31T13:23:20.9200956Z Unpacking git-man (1:2.47.3-0+deb13u1) ...
+2026-12-31T13:23:20.9589918Z Selecting previously unselected package git.
+2026-12-31T13:23:20.9600632Z Preparing to unpack .../65-git_1%3a2.47.3-0+deb13u1_amd64.deb ...
+2026-12-31T13:23:20.9640558Z Unpacking git (1:2.47.3-0+deb13u1) ...
+2026-12-31T13:23:21.1672521Z Selecting previously unselected package libc-dev-bin.
+2026-12-31T13:23:21.1684753Z Preparing to unpack .../66-libc-dev-bin_2.41-12+deb13u6_amd64.deb ...
+2026-12-31T13:23:21.1693028Z Unpacking libc-dev-bin (2.41-12+deb13u6) ...
+2026-12-31T13:23:21.1809650Z Selecting previously unselected package linux-libc-dev.
+2026-12-31T13:23:21.1820867Z Preparing to unpack .../67-linux-libc-dev_6.12.123-1_all.deb ...
+2026-12-31T13:23:21.1827904Z Unpacking linux-libc-dev (6.12.123-1) ...
+2026-12-31T13:23:21.4231888Z Selecting previously unselected package libcrypt-dev:amd64.
+2026-12-31T13:23:21.4248243Z Preparing to unpack .../68-libcrypt-dev_1%3a4.4.38-1_amd64.deb ...
+2026-12-31T13:23:21.4292605Z Unpacking libcrypt-dev:amd64 (1:4.4.38-1) ...
+2026-12-31T13:23:21.4442746Z Selecting previously unselected package rpcsvc-proto.
+2026-12-31T13:23:21.4455993Z Preparing to unpack .../69-rpcsvc-proto_1.4.3-1_amd64.deb ...
+2026-12-31T13:23:21.4467193Z Unpacking rpcsvc-proto (1.4.3-1) ...
+2026-12-31T13:23:21.4621699Z Selecting previously unselected package libc6-dev:amd64.
+2026-12-31T13:23:21.4635011Z Preparing to unpack .../70-libc6-dev_2.41-12+deb13u6_amd64.deb ...
+2026-12-31T13:23:21.4642385Z Unpacking libc6-dev:amd64 (2.41-12+deb13u6) ...
+2026-12-31T13:23:21.5578546Z Selecting previously unselected package make.
+2026-12-31T13:23:21.5592630Z Preparing to unpack .../71-make_4.4.1-2_amd64.deb ...
+2026-12-31T13:23:21.5599650Z Unpacking make (4.4.1-2) ...
+2026-12-31T13:23:21.6177938Z Setting up media-types (13.0.0) ...
+2026-12-31T13:23:21.6203284Z Setting up libkeyutils1:amd64 (1.6.3-6) ...
+2026-12-31T13:23:21.6218341Z Setting up libgdbm6t64:amd64 (1.24-2) ...
+2026-12-31T13:23:21.6235552Z Setting up libgdbm-compat4t64:amd64 (1.24-2) ...
+2026-12-31T13:23:21.6251138Z Setting up libbrotli1:amd64 (1.1.0-2+deb13u1) ...
+2026-12-31T13:23:21.6266591Z Setting up binutils-common:amd64 (2.44-3) ...
+2026-12-31T13:23:21.6281458Z Setting up libnghttp2-14:amd64 (1.64.0-1.1+deb13u2) ...
+2026-12-31T13:23:21.6298062Z Setting up linux-libc-dev (6.12.123-1) ...
+2026-12-31T13:23:21.6314343Z Setting up libctf-nobfd0:amd64 (2.44-3) ...
+2026-12-31T13:23:21.6332799Z Setting up libcom-err2:amd64 (1.47.2-3+b12) ...
+2026-12-31T13:23:21.6348717Z Setting up libgomp1:amd64 (14.2.0-19) ...
+2026-12-31T13:23:21.6364717Z Setting up libsframe1:amd64 (2.44-3) ...
+2026-12-31T13:23:21.6389895Z Setting up libjansson4:amd64 (2.14-2+b3) ...
+2026-12-31T13:23:21.6405645Z Setting up libkrb5support0:amd64 (1.21.3-5+deb13u2) ...
+2026-12-31T13:23:21.6420878Z Setting up libsasl2-modules-db:amd64 (2.1.28+dfsg1-9) ...
+2026-12-31T13:23:21.6435929Z Setting up rpcsvc-proto (1.4.3-1) ...
+2026-12-31T13:23:21.6453835Z Setting up make (4.4.1-2) ...
+2026-12-31T13:23:21.6468946Z Setting up libmpfr6:amd64 (4.2.2-1) ...
+2026-12-31T13:23:21.6486851Z Setting up xz-utils (5.8.1-1+deb13u2) ...
+2026-12-31T13:23:21.6516559Z update-alternatives: using /usr/bin/xz to provide /usr/bin/lzma (lzma) in auto mode
+2026-12-31T13:23:21.6518662Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzma.1.gz because associated file /usr/share/man/man1/xz.1.gz (of link group lzma) doesn't exist
+2026-12-31T13:23:21.6524175Z update-alternatives: warning: skip creation of /usr/share/man/man1/unlzma.1.gz because associated file /usr/share/man/man1/unxz.1.gz (of link group lzma) doesn't exist
+2026-12-31T13:23:21.6525204Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzcat.1.gz because associated file /usr/share/man/man1/xzcat.1.gz (of link group lzma) doesn't exist
+2026-12-31T13:23:21.6526495Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzmore.1.gz because associated file /usr/share/man/man1/xzmore.1.gz (of link group lzma) doesn't exist
+2026-12-31T13:23:21.6527930Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzless.1.gz because associated file /usr/share/man/man1/xzless.1.gz (of link group lzma) doesn't exist
+2026-12-31T13:23:21.6528760Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzdiff.1.gz because associated file /usr/share/man/man1/xzdiff.1.gz (of link group lzma) doesn't exist
+2026-12-31T13:23:21.6529521Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzcmp.1.gz because associated file /usr/share/man/man1/xzcmp.1.gz (of link group lzma) doesn't exist
+2026-12-31T13:23:21.6530335Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzgrep.1.gz because associated file /usr/share/man/man1/xzgrep.1.gz (of link group lzma) doesn't exist
+2026-12-31T13:23:21.6531226Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzegrep.1.gz because associated file /usr/share/man/man1/xzegrep.1.gz (of link group lzma) doesn't exist
+2026-12-31T13:23:21.6532385Z update-alternatives: warning: skip creation of /usr/share/man/man1/lzfgrep.1.gz because associated file /usr/share/man/man1/xzfgrep.1.gz (of link group lzma) doesn't exist
+2026-12-31T13:23:21.6549680Z Setting up libquadmath0:amd64 (14.2.0-19) ...
+2026-12-31T13:23:21.6567973Z Setting up libunistring5:amd64 (1.3-2) ...
+2026-12-31T13:23:21.6582951Z Setting up libmpc3:amd64 (1.3.1-1+b3) ...
+2026-12-31T13:23:21.6599917Z Setting up libatomic1:amd64 (14.2.0-19) ...
+2026-12-31T13:23:21.6614766Z Setting up libncursesw6:amd64 (6.5+20250216-2) ...
+2026-12-31T13:23:21.6630704Z Setting up libk5crypto3:amd64 (1.21.3-5+deb13u2) ...
+2026-12-31T13:23:21.6646969Z Setting up libsasl2-2:amd64 (2.1.28+dfsg1-9) ...
+2026-12-31T13:23:21.6665170Z Setting up libnghttp3-9:amd64 (1.8.0-1) ...
+2026-12-31T13:23:21.6683716Z Setting up libubsan1:amd64 (14.2.0-19) ...
+2026-12-31T13:23:21.6698842Z Setting up libffi8:amd64 (3.4.8-2) ...
+2026-12-31T13:23:21.6714813Z Setting up perl-modules-5.40 (5.40.1-6+deb13u1) ...
+2026-12-31T13:23:21.6730748Z Setting up libhwasan0:amd64 (14.2.0-19) ...
+2026-12-31T13:23:21.6749442Z Setting up libcrypt-dev:amd64 (1:4.4.38-1) ...
+2026-12-31T13:23:21.6804914Z Setting up libasan8:amd64 (14.2.0-19) ...
+2026-12-31T13:23:21.6864290Z Setting up libtasn1-6:amd64 (4.20.0-2+deb13u1) ...
+2026-12-31T13:23:21.6879956Z Setting up git-man (1:2.47.3-0+deb13u1) ...
+2026-12-31T13:23:21.6896397Z Setting up netbase (6.5) ...
+2026-12-31T13:23:21.6951964Z Setting up libngtcp2-16:amd64 (1.11.0-1+deb13u1) ...
+2026-12-31T13:23:21.6969729Z Setting up libkrb5-3:amd64 (1.21.3-5+deb13u2) ...
+2026-12-31T13:23:21.6985042Z Setting up libssh2-1t64:amd64 (1.11.1-1+deb13u2) ...
+2026-12-31T13:23:21.7001542Z Setting up libtsan2:amd64 (14.2.0-19) ...
+2026-12-31T13:23:21.7021654Z Setting up libbinutils:amd64 (2.44-3) ...
+2026-12-31T13:23:21.7037273Z Setting up libisl23:amd64 (0.27-1) ...
+2026-12-31T13:23:21.7052498Z Setting up libc-dev-bin (2.41-12+deb13u6) ...
+2026-12-31T13:23:21.7067618Z Setting up openssl (3.5.10-1~deb13u1) ...
+2026-12-31T13:23:21.7099932Z Setting up readline-common (8.2-6) ...
+2026-12-31T13:23:21.7134535Z Setting up libcc1-0:amd64 (14.2.0-19) ...
+2026-12-31T13:23:21.7154689Z Setting up libldap2:amd64 (2.6.10+dfsg-1) ...
+2026-12-31T13:23:21.7170220Z Setting up liblsan0:amd64 (14.2.0-19) ...
+2026-12-31T13:23:21.7185451Z Setting up libitm1:amd64 (14.2.0-19) ...
+2026-12-31T13:23:21.7208221Z Setting up libctf0:amd64 (2.44-3) ...
+2026-12-31T13:23:21.7227051Z Setting up libidn2-0:amd64 (2.3.8-2) ...
+2026-12-31T13:23:21.7242792Z Setting up libperl5.40:amd64 (5.40.1-6+deb13u1) ...
+2026-12-31T13:23:21.7463987Z Setting up ca-certificates (20250419+deb13u1) ...
+2026-12-31T13:23:21.7881942Z debconf: unable to initialize frontend: Dialog
+2026-12-31T13:23:21.7882491Z debconf: (TERM is not set, so the dialog frontend is not usable.)
+2026-12-31T13:23:21.7882829Z debconf: falling back to frontend: Readline
+2026-12-31T13:23:21.7929538Z debconf: unable to initialize frontend: Readline
+2026-12-31T13:23:21.7929894Z debconf: (This frontend requires a controlling tty.)
+2026-12-31T13:23:21.7930192Z debconf: falling back to frontend: Teletype
+2026-12-31T13:23:21.7962108Z debconf: unable to initialize frontend: Teletype
+2026-12-31T13:23:21.7962569Z debconf: (This frontend requires a controlling tty.)
+2026-12-31T13:23:21.7962873Z debconf: falling back to frontend: Noninteractive
+2026-12-31T13:23:22.1056359Z Updating certificates in /etc/ssl/certs...
+2026-12-31T13:23:22.5414961Z 148 added, 0 removed; done.
+2026-12-31T13:23:22.5525532Z Setting up perl (5.40.1-6+deb13u1) ...
+2026-12-31T13:23:22.5567720Z Setting up libgprofng0:amd64 (2.44-3) ...
+2026-12-31T13:23:22.5585758Z Setting up libp11-kit0:amd64 (0.25.5-3) ...
+2026-12-31T13:23:22.5602344Z Setting up libgssapi-krb5-2:amd64 (1.21.3-5+deb13u2) ...
+2026-12-31T13:23:22.5626585Z Setting up cpp-14-x86-64-linux-gnu (14.2.0-19) ...
+2026-12-31T13:23:22.5645192Z Setting up cpp-14 (14.2.0-19) ...
+2026-12-31T13:23:22.5662386Z Setting up libreadline8t64:amd64 (8.2-6) ...
+2026-12-31T13:23:22.5713974Z Setting up libc6-dev:amd64 (2.41-12+deb13u6) ...
+2026-12-31T13:23:22.5730338Z Setting up libgcc-14-dev:amd64 (14.2.0-19) ...
+2026-12-31T13:23:22.5746114Z Setting up libpython3.13-stdlib:amd64 (3.13.5-2+deb13u5) ...
+2026-12-31T13:23:22.5761179Z Setting up libpython3-stdlib:amd64 (3.13.5-1) ...
+2026-12-31T13:23:22.5776998Z Setting up binutils-x86-64-linux-gnu (2.44-3) ...
+2026-12-31T13:23:22.5793482Z Setting up cpp-x86-64-linux-gnu (4:14.2.0-1) ...
+2026-12-31T13:23:22.5812950Z Setting up libgnutls30t64:amd64 (3.8.9-3+deb13u4) ...
+2026-12-31T13:23:22.5829311Z Setting up python3.13 (3.13.5-2+deb13u5) ...
+2026-12-31T13:23:23.0788532Z Setting up libpsl5t64:amd64 (0.21.2-1.1+b1) ...
+2026-12-31T13:23:23.0807518Z Setting up python3 (3.13.5-1) ...
+2026-12-31T13:23:23.0851578Z running python rtupdate hooks for python3.13...
+2026-12-31T13:23:23.0852020Z running python post-rtupdate hooks for python3.13...
+2026-12-31T13:23:23.1406678Z Setting up binutils (2.44-3) ...
+2026-12-31T13:23:23.1427339Z Setting up liberror-perl (0.17030-1) ...
+2026-12-31T13:23:23.1443284Z Setting up librtmp1:amd64 (2.4+20151223.gitfa8646d.1-2+b5) ...
+2026-12-31T13:23:23.1461197Z Setting up cpp (4:14.2.0-1) ...
+2026-12-31T13:23:23.1526453Z Setting up gcc-14-x86-64-linux-gnu (14.2.0-19) ...
+2026-12-31T13:23:23.1585818Z Setting up libngtcp2-crypto-gnutls8:amd64 (1.11.0-1+deb13u1) ...
+2026-12-31T13:23:23.1600999Z Setting up gcc-x86-64-linux-gnu (4:14.2.0-1) ...
+2026-12-31T13:23:23.1618698Z Setting up libcurl3t64-gnutls:amd64 (8.14.1-2+deb13u7) ...
+2026-12-31T13:23:23.1635691Z Setting up gcc-14 (14.2.0-19) ...
+2026-12-31T13:23:23.1652707Z Setting up git (1:2.47.3-0+deb13u1) ...
+2026-12-31T13:23:23.1712094Z Setting up gcc (4:14.2.0-1) ...
+2026-12-31T13:23:23.2119934Z Processing triggers for libc-bin (2.41-12+deb13u6) ...
+2026-12-31T13:23:23.2216485Z Processing triggers for ca-certificates (20250419+deb13u1) ...
+2026-12-31T13:23:23.2246314Z Updating certificates in /etc/ssl/certs...
+2026-12-31T13:23:23.5716076Z 0 added, 0 removed; done.
+2026-12-31T13:23:23.5716333Z Running hooks in /etc/ca-certificates/update.d...
+2026-12-31T13:23:23.5722781Z done.
+2026-12-31T13:23:23.6330932Z ##[group]Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+2026-12-31T13:23:23.6331152Z with:
+2026-12-31T13:23:23.6331279Z   persist-credentials: false
+2026-12-31T13:23:23.6331435Z   sparse-checkout-cone-mode: true
+2026-12-31T13:23:23.6331872Z   sparse-checkout: .github/workflows
+arch
+compatibility
+docs
+src
+tests
+tools
+validation/production-runtime-toolchains-v1-20261228
+validation/qualified-kernel-vmviews-compilers-20261227
+
+2026-12-31T13:23:23.6332461Z   repository: TrillionniumFoundation/HeptaKernel
+2026-12-31T13:23:23.6333842Z   token: ***
+2026-12-31T13:23:23.6333964Z   ssh-strict: true
+2026-12-31T13:23:23.6334085Z   ssh-user: git
+2026-12-31T13:23:23.6334197Z   clean: true
+2026-12-31T13:23:23.6334308Z   fetch-depth: 1
+2026-12-31T13:23:23.6334441Z   fetch-tags: false
+2026-12-31T13:23:23.6334567Z   show-progress: true
+2026-12-31T13:23:23.6334689Z   lfs: false
+2026-12-31T13:23:23.6334800Z   submodules: false
+2026-12-31T13:23:23.6334921Z   set-safe-directory: true
+2026-12-31T13:23:23.6335088Z   allow-unsafe-pr-checkout: false
+2026-12-31T13:23:23.6335238Z env:
+2026-12-31T13:23:23.6335345Z   LANG: C
+2026-12-31T13:23:23.6335450Z   LC_ALL: C
+2026-12-31T13:23:23.6335559Z ##[endgroup]
+2026-12-31T13:23:23.6367226Z ##[command]/usr/bin/docker exec  3378d21ba4c5d9a50af3d34906335640c4cf02b93da2ce6e308b432f67b10638 sh -c "cat /etc/*release | grep ^ID"
+2026-12-31T13:23:23.9308851Z Syncing repository: TrillionniumFoundation/HeptaKernel
+2026-12-31T13:23:23.9309806Z ##[group]Getting Git version info
+2026-12-31T13:23:23.9310109Z Working directory is '/__w/HeptaKernel/HeptaKernel'
+2026-12-31T13:23:23.9310554Z [command]/usr/bin/git version
+2026-12-31T13:23:23.9310764Z git version 2.47.3
+2026-12-31T13:23:23.9318837Z ##[endgroup]
+2026-12-31T13:23:23.9329918Z Temporarily overriding HOME='/__w/_temp/0acb9bd2-cad9-4630-af6b-47138e9a954e' before making global git config changes
+2026-12-31T13:23:23.9330808Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-31T13:23:23.9334131Z [command]/usr/bin/git config --global --add safe.directory /__w/HeptaKernel/HeptaKernel
+2026-12-31T13:23:23.9369723Z Deleting the contents of '/__w/HeptaKernel/HeptaKernel'
+2026-12-31T13:23:23.9373436Z ##[group]Determining repository object format
+2026-12-31T13:23:23.9375764Z ##[endgroup]
+2026-12-31T13:23:23.9376252Z ##[group]Initializing the repository
+2026-12-31T13:23:23.9379168Z [command]/usr/bin/git init /__w/HeptaKernel/HeptaKernel
+2026-12-31T13:23:23.9435657Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-31T13:23:23.9436360Z hint: is subject to change. To configure the initial branch name to use in all
+2026-12-31T13:23:23.9437116Z hint: of your new repositories, which will suppress this warning, call:
+2026-12-31T13:23:23.9437471Z hint:
+2026-12-31T13:23:23.9437784Z hint: 	git config --global init.defaultBranch <name>
+2026-12-31T13:23:23.9438053Z hint:
+2026-12-31T13:23:23.9438327Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-31T13:23:23.9438745Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-31T13:23:23.9439060Z hint:
+2026-12-31T13:23:23.9439221Z hint: 	git branch -m <name>
+2026-12-31T13:23:23.9439514Z Initialized empty Git repository in /__w/HeptaKernel/HeptaKernel/.git/
+2026-12-31T13:23:23.9445589Z [command]/usr/bin/git remote add origin https://github.com/TrillionniumFoundation/HeptaKernel
+2026-12-31T13:23:23.9473840Z ##[endgroup]
+2026-12-31T13:23:23.9474405Z ##[group]Disabling automatic garbage collection
+2026-12-31T13:23:23.9476416Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-31T13:23:23.9508706Z ##[endgroup]
+2026-12-31T13:23:23.9509032Z ##[group]Setting up auth
+2026-12-31T13:23:23.9509266Z Removing SSH command configuration
+2026-12-31T13:23:23.9511937Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-31T13:23:23.9541421Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-31T13:23:23.9764708Z Removing HTTP extra header
+2026-12-31T13:23:23.9769585Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-31T13:23:23.9801369Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-31T13:23:24.0045345Z Removing includeIf entries pointing to credentials config files
+2026-12-31T13:23:24.0045892Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-31T13:23:24.0087958Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-31T13:23:24.0306233Z [command]/usr/bin/git config --file /__w/_temp/git-credentials-5891ec63-e397-4f25-81fd-4cd275716360.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-31T13:23:24.0356847Z [command]/usr/bin/git config --local includeIf.gitdir:/__w/HeptaKernel/HeptaKernel/.git.path /__w/_temp/git-credentials-5891ec63-e397-4f25-81fd-4cd275716360.config
+2026-12-31T13:23:24.0399788Z [command]/usr/bin/git config --local includeIf.gitdir:/__w/HeptaKernel/HeptaKernel/.git/worktrees/*.path /__w/_temp/git-credentials-5891ec63-e397-4f25-81fd-4cd275716360.config
+2026-12-31T13:23:24.0438723Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-5891ec63-e397-4f25-81fd-4cd275716360.config
+2026-12-31T13:23:24.0476941Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-5891ec63-e397-4f25-81fd-4cd275716360.config
+2026-12-31T13:23:24.0646277Z ##[endgroup]
+2026-12-31T13:23:24.0646517Z ##[group]Fetching the repository
+2026-12-31T13:23:24.0653951Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --filter=blob:none --depth=1 origin +12fe2ba03f829c0857a6f43698311984eb72a057:refs/remotes/origin/main
+2026-12-31T13:23:24.5694519Z From https://github.com/TrillionniumFoundation/HeptaKernel
+2026-12-31T13:23:24.5695074Z  * [new ref]         12fe2ba03f829c0857a6f43698311984eb72a057 -> origin/main
+2026-12-31T13:23:24.5718311Z [command]/usr/bin/git branch --list --remote origin/main
+2026-12-31T13:23:24.5748512Z   origin/main
+2026-12-31T13:23:24.5755433Z [command]/usr/bin/git rev-parse refs/remotes/origin/main
+2026-12-31T13:23:24.5783202Z 12fe2ba03f829c0857a6f43698311984eb72a057
+2026-12-31T13:23:24.5786172Z ##[endgroup]
+2026-12-31T13:23:24.5786540Z ##[group]Determining the checkout info
+2026-12-31T13:23:24.5787220Z ##[endgroup]
+2026-12-31T13:23:24.5787814Z ##[group]Setting up sparse checkout
+2026-12-31T13:23:24.5790908Z [command]/usr/bin/git sparse-checkout set .github/workflows arch compatibility docs src tests tools validation/production-runtime-toolchains-v1-20261228 validation/qualified-kernel-vmviews-compilers-20261227
+2026-12-31T13:23:24.5826951Z ##[endgroup]
+2026-12-31T13:23:24.5827202Z ##[group]Checking out the ref
+2026-12-31T13:23:24.5841140Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-31T13:23:32.8612010Z Updating files:   0% (2/9205)
+2026-12-31T13:23:32.8668807Z Updating files:   1% (93/9205)
+2026-12-31T13:23:32.8716235Z Updating files:   2% (185/9205)
+2026-12-31T13:23:32.8748907Z Updating files:   3% (277/9205)
+2026-12-31T13:23:32.8808270Z Updating files:   4% (369/9205)
+2026-12-31T13:23:32.8905594Z Updating files:   5% (461/9205)
+2026-12-31T13:23:32.8950959Z Updating files:   6% (553/9205)
+2026-12-31T13:23:32.9137682Z Updating files:   7% (645/9205)
+2026-12-31T13:23:32.9205717Z Updating files:   8% (737/9205)
+2026-12-31T13:23:32.9274287Z Updating files:   9% (829/9205)
+2026-12-31T13:23:32.9313958Z Updating files:  10% (921/9205)
+2026-12-31T13:23:32.9398717Z Updating files:  11% (1013/9205)
+2026-12-31T13:23:32.9454785Z Updating files:  12% (1105/9205)
+2026-12-31T13:23:32.9504392Z Updating files:  13% (1197/9205)
+2026-12-31T13:23:32.9573796Z Updating files:  14% (1289/9205)
+2026-12-31T13:23:32.9628812Z Updating files:  15% (1381/9205)
+2026-12-31T13:23:32.9693059Z Updating files:  16% (1473/9205)
+2026-12-31T13:23:32.9749967Z Updating files:  17% (1565/9205)
+2026-12-31T13:23:32.9805937Z Updating files:  18% (1657/9205)
+2026-12-31T13:23:32.9865291Z Updating files:  19% (1749/9205)
+2026-12-31T13:23:32.9920186Z Updating files:  20% (1841/9205)
+2026-12-31T13:23:32.9977068Z Updating files:  21% (1934/9205)
+2026-12-31T13:23:33.0036429Z Updating files:  22% (2026/9205)
+2026-12-31T13:23:33.0089445Z Updating files:  23% (2118/9205)
+2026-12-31T13:23:33.0128168Z Updating files:  24% (2210/9205)
+2026-12-31T13:23:33.0164152Z Updating files:  25% (2302/9205)
+2026-12-31T13:23:33.0248836Z Updating files:  26% (2394/9205)
+2026-12-31T13:23:33.0347729Z Updating files:  27% (2486/9205)
+2026-12-31T13:23:33.0459650Z Updating files:  28% (2578/9205)
+2026-12-31T13:23:33.0516919Z Updating files:  29% (2670/9205)
+2026-12-31T13:23:33.0606235Z Updating files:  30% (2762/9205)
+2026-12-31T13:23:33.0665327Z Updating files:  31% (2854/9205)
+2026-12-31T13:23:33.0709266Z Updating files:  32% (2946/9205)
+2026-12-31T13:23:33.0764665Z Updating files:  33% (3038/9205)
+2026-12-31T13:23:33.0833290Z Updating files:  34% (3130/9205)
+2026-12-31T13:23:33.0912473Z Updating files:  35% (3222/9205)
+2026-12-31T13:23:33.0981041Z Updating files:  36% (3314/9205)
+2026-12-31T13:23:33.1049269Z Updating files:  37% (3406/9205)
+2026-12-31T13:23:33.1124025Z Updating files:  38% (3498/9205)
+2026-12-31T13:23:33.1224305Z Updating files:  39% (3590/9205)
+2026-12-31T13:23:33.1331497Z Updating files:  40% (3682/9205)
+2026-12-31T13:23:33.1419564Z Updating files:  41% (3775/9205)
+2026-12-31T13:23:33.1537075Z Updating files:  42% (3867/9205)
+2026-12-31T13:23:33.1659861Z Updating files:  43% (3959/9205)
+2026-12-31T13:23:33.1804511Z Updating files:  44% (4051/9205)
+2026-12-31T13:23:33.1942647Z Updating files:  45% (4143/9205)
+2026-12-31T13:23:33.2025365Z Updating files:  46% (4235/9205)
+2026-12-31T13:23:33.2162004Z Updating files:  47% (4327/9205)
+2026-12-31T13:23:33.2207820Z Updating files:  48% (4419/9205)
+2026-12-31T13:23:33.2297486Z Updating files:  49% (4511/9205)
+2026-12-31T13:23:33.2350842Z Updating files:  50% (4603/9205)
+2026-12-31T13:23:33.2403409Z Updating files:  51% (4695/9205)
+2026-12-31T13:23:33.2452013Z Updating files:  52% (4787/9205)
+2026-12-31T13:23:33.2518984Z Updating files:  53% (4879/9205)
+2026-12-31T13:23:33.2572134Z Updating files:  54% (4971/9205)
+2026-12-31T13:23:33.2621661Z Updating files:  55% (5063/9205)
+2026-12-31T13:23:33.2672373Z Updating files:  56% (5155/9205)
+2026-12-31T13:23:33.2725158Z Updating files:  57% (5247/9205)
+2026-12-31T13:23:33.2782861Z Updating files:  58% (5339/9205)
+2026-12-31T13:23:33.2844155Z Updating files:  59% (5431/9205)
+2026-12-31T13:23:33.2906037Z Updating files:  60% (5523/9205)
+2026-12-31T13:23:33.2977170Z Updating files:  61% (5616/9205)
+2026-12-31T13:23:33.3025289Z Updating files:  62% (5708/9205)
+2026-12-31T13:23:33.3078172Z Updating files:  63% (5800/9205)
+2026-12-31T13:23:33.3136349Z Updating files:  64% (5892/9205)
+2026-12-31T13:23:33.3207394Z Updating files:  65% (5984/9205)
+2026-12-31T13:23:33.3277980Z Updating files:  66% (6076/9205)
+2026-12-31T13:23:33.3340575Z Updating files:  67% (6168/9205)
+2026-12-31T13:23:33.3380826Z Updating files:  68% (6260/9205)
+2026-12-31T13:23:33.3480453Z Updating files:  69% (6352/9205)
+2026-12-31T13:23:33.3549281Z Updating files:  70% (6444/9205)
+2026-12-31T13:23:33.3634937Z Updating files:  71% (6536/9205)
+2026-12-31T13:23:33.3699952Z Updating files:  72% (6628/9205)
+2026-12-31T13:23:33.3772062Z Updating files:  73% (6720/9205)
+2026-12-31T13:23:33.3850748Z Updating files:  74% (6812/9205)
+2026-12-31T13:23:33.3930109Z Updating files:  75% (6904/9205)
+2026-12-31T13:23:33.4012431Z Updating files:  76% (6996/9205)
+2026-12-31T13:23:33.4088229Z Updating files:  77% (7088/9205)
+2026-12-31T13:23:33.4172663Z Updating files:  78% (7180/9205)
+2026-12-31T13:23:33.4253512Z Updating files:  79% (7272/9205)
+2026-12-31T13:23:33.4352034Z Updating files:  80% (7364/9205)
+2026-12-31T13:23:33.4418470Z Updating files:  81% (7457/9205)
+2026-12-31T13:23:33.4482647Z Updating files:  82% (7549/9205)
+2026-12-31T13:23:33.4529834Z Updating files:  83% (7641/9205)
+2026-12-31T13:23:33.4591724Z Updating files:  84% (7733/9205)
+2026-12-31T13:23:33.4662356Z Updating files:  85% (7825/9205)
+2026-12-31T13:23:33.4722437Z Updating files:  86% (7917/9205)
+2026-12-31T13:23:33.4788822Z Updating files:  87% (8009/9205)
+2026-12-31T13:23:33.4870178Z Updating files:  88% (8101/9205)
+2026-12-31T13:23:33.4932189Z Updating files:  89% (8193/9205)
+2026-12-31T13:23:33.5013304Z Updating files:  90% (8285/9205)
+2026-12-31T13:23:33.5089493Z Updating files:  91% (8377/9205)
+2026-12-31T13:23:33.5144274Z Updating files:  92% (8469/9205)
+2026-12-31T13:23:33.5184656Z Updating files:  93% (8561/9205)
+2026-12-31T13:23:33.5219465Z Updating files:  94% (8653/9205)
+2026-12-31T13:23:33.5263334Z Updating files:  95% (8745/9205)
+2026-12-31T13:23:33.5371320Z Updating files:  96% (8837/9205)
+2026-12-31T13:23:33.5406923Z Updating files:  97% (8929/9205)
+2026-12-31T13:23:33.5454826Z Updating files:  98% (9021/9205)
+2026-12-31T13:23:33.5640868Z Updating files:  99% (9113/9205)
+2026-12-31T13:23:33.5641202Z Updating files: 100% (9205/9205)
+2026-12-31T13:23:33.5641396Z Updating files: 100% (9205/9205), done.
+2026-12-31T13:23:33.5831529Z Switched to a new branch 'main'
+2026-12-31T13:23:33.5833892Z branch 'main' set up to track 'origin/main'.
+2026-12-31T13:23:33.5907891Z ##[endgroup]
+2026-12-31T13:23:33.5956461Z [command]/usr/bin/git log -1 --format=%H
+2026-12-31T13:23:33.5989318Z 12fe2ba03f829c0857a6f43698311984eb72a057
+2026-12-31T13:23:33.5997406Z ##[group]Removing auth
+2026-12-31T13:23:33.5997667Z Removing SSH command configuration
+2026-12-31T13:23:33.6000002Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-31T13:23:33.6033948Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-31T13:23:33.6291728Z Removing HTTP extra header
+2026-12-31T13:23:33.6294127Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-31T13:23:33.6330943Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-31T13:23:33.6570091Z Removing includeIf entries pointing to credentials config files
+2026-12-31T13:23:33.6571394Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-31T13:23:33.6606581Z includeif.gitdir:/__w/HeptaKernel/HeptaKernel/.git.path
+2026-12-31T13:23:33.6607302Z includeif.gitdir:/__w/HeptaKernel/HeptaKernel/.git/worktrees/*.path
+2026-12-31T13:23:33.6607963Z includeif.gitdir:/github/workspace/.git.path
+2026-12-31T13:23:33.6608476Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-31T13:23:33.6617420Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/__w/HeptaKernel/HeptaKernel/.git.path
+2026-12-31T13:23:33.6649810Z /__w/_temp/git-credentials-5891ec63-e397-4f25-81fd-4cd275716360.config
+2026-12-31T13:23:33.6659048Z [command]/usr/bin/git config --local --unset includeif.gitdir:/__w/HeptaKernel/HeptaKernel/.git.path /__w/_temp/git-credentials-5891ec63-e397-4f25-81fd-4cd275716360.config
+2026-12-31T13:23:33.6700659Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/__w/HeptaKernel/HeptaKernel/.git/worktrees/*.path
+2026-12-31T13:23:33.6738144Z /__w/_temp/git-credentials-5891ec63-e397-4f25-81fd-4cd275716360.config
+2026-12-31T13:23:33.6740139Z [command]/usr/bin/git config --local --unset includeif.gitdir:/__w/HeptaKernel/HeptaKernel/.git/worktrees/*.path /__w/_temp/git-credentials-5891ec63-e397-4f25-81fd-4cd275716360.config
+2026-12-31T13:23:33.6788199Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-31T13:23:33.6817932Z /github/runner_temp/git-credentials-5891ec63-e397-4f25-81fd-4cd275716360.config
+2026-12-31T13:23:33.6824297Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-5891ec63-e397-4f25-81fd-4cd275716360.config
+2026-12-31T13:23:33.6865176Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-31T13:23:33.6893466Z /github/runner_temp/git-credentials-5891ec63-e397-4f25-81fd-4cd275716360.config
+2026-12-31T13:23:33.6899265Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-5891ec63-e397-4f25-81fd-4cd275716360.config
+2026-12-31T13:23:33.6938782Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-31T13:23:33.7170598Z Removing credentials config '/__w/_temp/git-credentials-5891ec63-e397-4f25-81fd-4cd275716360.config'
+2026-12-31T13:23:33.7178374Z ##[endgroup]
+2026-12-31T13:23:33.7348094Z ##[group]Run set -euo pipefail
+2026-12-31T13:23:33.7348294Z [36;1mset -euo pipefail[0m
+2026-12-31T13:23:33.7348527Z [36;1mroot="$RUNNER_TEMP/linux-atomic64-unless-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"[0m
+2026-12-31T13:23:33.7348772Z [36;1mtest ! -e "$root"[0m
+2026-12-31T13:23:33.7348955Z [36;1mmkdir -m 700 "$root" "$root/temporary"[0m
+2026-12-31T13:23:33.7349319Z [36;1mprintf '{"schema":"heptakernel.atomic64-unless-native-allocation.v1","status":"ALLOCATED"}\n' > "$root/allocation.json"[0m
+2026-12-31T13:23:33.7349626Z [36;1m{[0m
+2026-12-31T13:23:33.7349921Z [36;1m  printf 'HIA_ATOMIC64_UNLESS_CI_ROOT=%s\n' "$root"[0m
+2026-12-31T13:23:33.7350116Z [36;1m  printf 'TMPDIR=%s\n' "$root/temporary"[0m
+2026-12-31T13:23:33.7350284Z [36;1m} >> "$GITHUB_ENV"[0m
+2026-12-31T13:23:33.7350677Z shell: bash --noprofile --norc -e -o pipefail {0}
+2026-12-31T13:23:33.7350840Z env:
+2026-12-31T13:23:33.7350953Z   LANG: C
+2026-12-31T13:23:33.7351055Z   LC_ALL: C
+2026-12-31T13:23:33.7351190Z ##[endgroup]
+2026-12-31T13:23:33.7834535Z ##[group]Run set -euo pipefail
+2026-12-31T13:23:33.7834731Z [36;1mset -euo pipefail[0m
+2026-12-31T13:23:33.7834927Z [36;1mpython3 -I -S -B - "$HIA_ATOMIC64_UNLESS_CI_ROOT" <<'PYCODE'[0m
+2026-12-31T13:23:33.7835151Z [36;1mimport ast,hashlib,json,pathlib,sys[0m
+2026-12-31T13:23:33.7835471Z [36;1mroot=pathlib.Path(sys.argv[1]);workflow=pathlib.Path('.github/workflows/hia-production-kernel-entry-v3.yml')[0m
+2026-12-31T13:23:33.7835805Z [36;1mlines=workflow.read_text().splitlines(keepends=True)[0m
+2026-12-31T13:23:33.7836111Z [36;1mmatches=[i for i,line in enumerate(lines) if 'cat > "$root/archive-evidence.py"' in line][0m
+2026-12-31T13:23:33.7836362Z [36;1massert len(matches)==1[0m
+2026-12-31T13:23:33.7836604Z [36;1mstart=matches[0]+1;end=next(i for i in range(start,len(lines)) if lines[i].strip()=='PYCODE')[0m
+2026-12-31T13:23:33.7836912Z [36;1massert all(line.startswith('          ') for line in lines[start:end])[0m
+2026-12-31T13:23:33.7837192Z [36;1mraw=''.join(line[10:] for line in lines[start:end]).encode()[0m
+2026-12-31T13:23:33.7837536Z [36;1massert len(raw)==2842 and hashlib.sha256(raw).hexdigest()=='15804a332281161c531e8d9f8fd9f286445b9456680f68c51e0766b35f4a0092'[0m
+2026-12-31T13:23:33.7837890Z [36;1mcompile(ast.parse(raw),'original-production-archiver','exec')[0m
+2026-12-31T13:23:33.7838160Z [36;1mwith (root/'archive-evidence.py').open('xb') as sink:sink.write(raw)[0m
+2026-12-31T13:23:33.7838465Z [36;1m(root/'archive-evidence.identity.json').write_text(json.dumps(dict(bytes=len(raw),[0m
+2026-12-31T13:23:33.7838777Z [36;1m sha256=hashlib.sha256(raw).hexdigest(),original_workflow=str(workflow),[0m
+2026-12-31T13:23:33.7839043Z [36;1m original_archiver_unchanged=True),sort_keys=True,indent=2)+'\n')[0m
+2026-12-31T13:23:33.7839244Z [36;1mPYCODE[0m
+2026-12-31T13:23:33.7839519Z shell: bash --noprofile --norc -e -o pipefail {0}
+2026-12-31T13:23:33.7839684Z env:
+2026-12-31T13:23:33.7839795Z   LANG: C
+2026-12-31T13:23:33.7839897Z   LC_ALL: C
+2026-12-31T13:23:33.7840076Z   HIA_ATOMIC64_UNLESS_CI_ROOT: /__w/_temp/linux-atomic64-unless-52971067769-1
+2026-12-31T13:23:33.7840339Z   TMPDIR: /__w/_temp/linux-atomic64-unless-52971067769-1/temporary
+2026-12-31T13:23:33.7840532Z ##[endgroup]
+2026-12-31T13:23:33.8577596Z ##[group]Run set -euo pipefail
+2026-12-31T13:23:33.8629008Z [36;1mset -euo pipefail[0m
+2026-12-31T13:23:33.8629360Z [36;1mpython3 -I -S -B - "$HIA_ATOMIC64_UNLESS_CI_ROOT" <<'PYCODE'[0m
+2026-12-31T13:23:33.8629743Z [36;1mimport hashlib,json,os,pathlib,shutil,stat,subprocess,sys[0m
+2026-12-31T13:23:33.8630167Z [36;1mroot=pathlib.Path(sys.argv[1]);checkout=pathlib.Path.cwd().resolve()[0m
+2026-12-31T13:23:33.8630481Z [36;1mdef identity(path):[0m
+2026-12-31T13:23:33.8630759Z [36;1m p=pathlib.Path(path).resolve(strict=True);raw=p.read_bytes()[0m
+2026-12-31T13:23:33.8631244Z [36;1m return dict(path=str(p),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),mode=stat.S_IMODE(p.stat().st_mode))[0m
+2026-12-31T13:23:33.8631836Z [36;1mcontext=dict(schema='heptakernel.atomic64-unless-native-ci.v1',status='FAIL',source_commit=None,[0m
+2026-12-31T13:23:33.8632519Z [36;1m expected_commit=os.environ.get('GITHUB_SHA'),checkout=str(checkout),source_inputs={},commands=[],[0m
+2026-12-31T13:23:33.8633107Z [36;1m github={key:os.environ.get(key) for key in ('GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_EVENT_NAME')},[0m
+2026-12-31T13:23:33.8633691Z [36;1m compiler_calls_at_source_freeze=0,native_subject_calls_at_source_freeze=0,guest_executions_at_source_freeze=0,[0m
+2026-12-31T13:23:33.8634349Z [36;1m default_stack_modified=False,default_runtime_adopted=False,runtime_qualified=False,full_linux_acceptance='HOLD')[0m
+2026-12-31T13:23:33.8635054Z [36;1mdef save():[0m
+2026-12-31T13:23:33.8635333Z [36;1m rows=context['source_inputs'];context['source_files']=len(rows)[0m
+2026-12-31T13:23:33.8635744Z [36;1m context['source_bytes']=sum(row['bytes'] for row in rows.values())[0m
+2026-12-31T13:23:33.8636209Z [36;1m (root/'context.json').write_text(json.dumps(context,sort_keys=True,indent=2)+'\n')[0m
+2026-12-31T13:23:33.8636579Z [36;1msave()[0m
+2026-12-31T13:23:33.8636775Z [36;1mdef checked_git(label,arguments):[0m
+2026-12-31T13:23:33.8637257Z [36;1m argv=[str(pathlib.Path(shutil.which('git')).resolve()),'-c','safe.directory='+str(checkout),'-C',str(checkout),*arguments][0m
+2026-12-31T13:23:33.8637716Z [36;1m result=subprocess.run(argv,capture_output=True)[0m
+2026-12-31T13:23:33.8637943Z [36;1m row=dict(label=label,argv=argv,exitcode=result.returncode)[0m
+2026-12-31T13:23:33.8638151Z [36;1m for stream in ('stdout','stderr'):[0m
+2026-12-31T13:23:33.8638454Z [36;1m  path=root/('source-git-'+label+'.'+stream);path.write_bytes(getattr(result,stream));row[stream]=identity(path)[0m
+2026-12-31T13:23:33.8638807Z [36;1m (root/('source-git-'+label+'.argv.json')).write_text(json.dumps(argv)+'\n')[0m
+2026-12-31T13:23:33.8639126Z [36;1m (root/('source-git-'+label+'.exitcode')).write_text(str(result.returncode)+'\n')[0m
+2026-12-31T13:23:33.8639426Z [36;1m context['commands'].append(row);save()[0m
+2026-12-31T13:23:33.8639688Z [36;1m assert result.returncode==0,('Git source observation failed',label,result.returncode)[0m
+2026-12-31T13:23:33.8639930Z [36;1m return result.stdout[0m
+2026-12-31T13:23:33.8640068Z [36;1mtry:[0m
+2026-12-31T13:23:33.8640256Z [36;1m context.update(python=identity(sys.executable),python_version=sys.version,[0m
+2026-12-31T13:23:33.8640574Z [36;1m  tools={name:identity(shutil.which(name)) for name in ('git','ld','nm','objcopy','objdump')},[0m
+2026-12-31T13:23:33.8640911Z [36;1m  os_release=pathlib.Path('/etc/os-release').read_text(),kernel_release=os.uname().release)[0m
+2026-12-31T13:23:33.8641205Z [36;1m head=checked_git('head',['rev-parse','HEAD']).decode().strip()[0m
+2026-12-31T13:23:33.8641460Z [36;1m assert head==os.environ['GITHUB_SHA'];context['source_commit']=head[0m
+2026-12-31T13:23:33.8641761Z [36;1m entries=checked_git('index',['ls-files','--stage','-z']).split(b'\0');rows=context['source_inputs'][0m
+2026-12-31T13:23:33.8642012Z [36;1m for entry in entries:[0m
+2026-12-31T13:23:33.8642156Z [36;1m  if not entry:continue[0m
+2026-12-31T13:23:33.8642760Z [36;1m  meta,name=entry.split(b'\t',1);mode,blob,stage=meta.decode().split();name=name.decode()[0m
+2026-12-31T13:23:33.8643002Z [36;1m  p=checkout/name[0m
+2026-12-31T13:23:33.8643155Z [36;1m  if not p.exists():continue[0m
+2026-12-31T13:23:33.8643373Z [36;1m  assert stage=='0' and mode in ('100644','100755') and p==p.resolve(strict=True)[0m
+2026-12-31T13:23:33.8643614Z [36;1m  assert stat.S_ISREG(p.lstat().st_mode)[0m
+2026-12-31T13:23:33.8643878Z [36;1m  raw=p.read_bytes();digest=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()[0m
+2026-12-31T13:23:33.8644121Z [36;1m  assert digest==blob[0m
+2026-12-31T13:23:33.8644310Z [36;1m  row=identity(p);row.update(git_blob_sha1=blob,git_mode=mode)[0m
+2026-12-31T13:23:33.8644578Z [36;1m  target=root/'sources'/name;target.parent.mkdir(parents=True,exist_ok=True)[0m
+2026-12-31T13:23:33.8644826Z [36;1m  with target.open('xb') as sink:sink.write(raw)[0m
+2026-12-31T13:23:33.8645039Z [36;1m  target.chmod(row['mode']);assert target.read_bytes()==raw[0m
+2026-12-31T13:23:33.8645227Z [36;1m  rows[name]=row[0m
+2026-12-31T13:23:33.8646324Z [36;1m required=['.github/workflows/native-linux-atomic64-unless-v1.yml', 'tools/build_linux_atomic64_unless_v1.py', 'tests/test_linux_atomic64_unless_v1.py', 'src/linux_atomic64_unless_v1.hepta', 'tests/linux_reference/atomic64_unless_v1_locked/atomic-arch-fallback.h', 'compatibility/hia-kernel-toolchain-lock.json', 'validation/production-runtime-toolchains-v1-20261228/capsules.json', 'src/linux_atomic64_signed_conditional_v1.hepta', 'tests/test_linux_atomic64_signed_conditional_v1.py', 'tools/build_linux_atomic64_signed_conditional_v1.py', 'tools/linux_atomic64_signed_conditional_v1.mk'][0m
+2026-12-31T13:23:33.8648469Z [36;1m required += ["src/linux_atomic_bitops_v1.hepta","tools/author_linux_atomic_bitops_v1.py","tools/build_linux_atomic_bitops_v1.py","tools/linux_atomic_bitops_v1.mk","tests/test_linux_atomic_bitops_v1.py","tests/linux_atomic_bitops_native_transport_v1.c","tests/linux_reference/atomic_bitops_v1_locked/arch/x86/include/asm/bitops.h","tests/linux_reference/atomic_bitops_v1_locked/arch/x86/include/asm/rmwcc.h","tests/linux_reference/atomic_bitops_v1_locked/arch/x86/include/asm/asm.h","tests/linux_reference/atomic_bitops_v1_locked/include/linux/args.h","compatibility/linux-atomic-bitops-v1-abi.json"][0m
+2026-12-31T13:23:33.8649557Z [36;1m assert all(name in rows for name in required)[0m
+2026-12-31T13:23:33.8649747Z [36;1m context['status']='SOURCE_FREEZE_PASS'[0m
+2026-12-31T13:23:33.8649919Z [36;1mexcept BaseException as error:[0m
+2026-12-31T13:23:33.8650082Z [36;1m context['error']=repr(error);raise[0m
+2026-12-31T13:23:33.8650237Z [36;1mfinally:save()[0m
+2026-12-31T13:23:33.8650361Z [36;1mPYCODE[0m
+2026-12-31T13:23:33.8650706Z shell: bash --noprofile --norc -e -o pipefail {0}
+2026-12-31T13:23:33.8650876Z env:
+2026-12-31T13:23:33.8650987Z   LANG: C
+2026-12-31T13:23:33.8651090Z   LC_ALL: C
+2026-12-31T13:23:33.8651267Z   HIA_ATOMIC64_UNLESS_CI_ROOT: /__w/_temp/linux-atomic64-unless-52971067769-1
+2026-12-31T13:23:33.8651528Z   TMPDIR: /__w/_temp/linux-atomic64-unless-52971067769-1/temporary
+2026-12-31T13:23:33.8652057Z ##[endgroup]
+2026-12-31T13:23:35.7197326Z ##[group]Run set -euo pipefail
+2026-12-31T13:23:35.7197556Z [36;1mset -euo pipefail[0m
+2026-12-31T13:23:35.7197708Z [36;1mroot="$HIA_ATOMIC64_UNLESS_CI_ROOT"[0m
+2026-12-31T13:23:35.7197864Z [36;1m[0m
+2026-12-31T13:23:35.7197971Z [36;1mlabel=source[0m
+2026-12-31T13:23:35.7198248Z [36;1margv=(python3 -I -S -B tests/test_linux_atomic64_unless_v1.py --source-only --output "$root/source-check")[0m
+2026-12-31T13:23:35.7198640Z [36;1mpython3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/$label.argv.json"[0m
+2026-12-31T13:23:35.7198901Z [36;1mstatus=0[0m
+2026-12-31T13:23:35.7199078Z [36;1m"${argv[@]}" > "$root/$label.stdout" 2> "$root/$label.stderr" || status=$?[0m
+2026-12-31T13:23:35.7199313Z [36;1mprintf '%s\n' "$status" > "$root/$label.exitcode"[0m
+2026-12-31T13:23:35.7199518Z [36;1mcat "$root/$label.stdout" "$root/$label.stderr"[0m
+2026-12-31T13:23:35.7199692Z [36;1mtest "$status" -eq 0[0m
+2026-12-31T13:23:35.7199850Z [36;1m[0m
+2026-12-31T13:23:35.7199959Z [36;1mlabel=restore[0m
+2026-12-31T13:23:35.7200237Z [36;1margv=(python3 -I -S -B tools/restore_hia_selected_runtime_toolchains_v1.py --profile kernel --output "$root/toolchains")[0m
+2026-12-31T13:23:35.7200646Z [36;1mpython3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/$label.argv.json"[0m
+2026-12-31T13:23:35.7200906Z [36;1mstatus=0[0m
+2026-12-31T13:23:35.7201068Z [36;1m"${argv[@]}" > "$root/$label.stdout" 2> "$root/$label.stderr" || status=$?[0m
+2026-12-31T13:23:35.7201298Z [36;1mprintf '%s\n' "$status" > "$root/$label.exitcode"[0m
+2026-12-31T13:23:35.7201494Z [36;1mcat "$root/$label.stdout" "$root/$label.stderr"[0m
+2026-12-31T13:23:35.7201667Z [36;1mtest "$status" -eq 0[0m
+2026-12-31T13:23:35.7201795Z [36;1m[0m
+2026-12-31T13:23:35.7201897Z [36;1mlabel=build[0m
+2026-12-31T13:23:35.7202373Z [36;1margv=(python3 -I -S -B tools/build_linux_atomic64_unless_v1.py --compiler-dir "$root/toolchains/profiles/kernel" --output "$root/build")[0m
+2026-12-31T13:23:35.7202815Z [36;1mpython3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/$label.argv.json"[0m
+2026-12-31T13:23:35.7203071Z [36;1mstatus=0[0m
+2026-12-31T13:23:35.7203234Z [36;1m"${argv[@]}" > "$root/$label.stdout" 2> "$root/$label.stderr" || status=$?[0m
+2026-12-31T13:23:35.7203595Z [36;1mprintf '%s\n' "$status" > "$root/$label.exitcode"[0m
+2026-12-31T13:23:35.7203792Z [36;1mcat "$root/$label.stdout" "$root/$label.stderr"[0m
+2026-12-31T13:23:35.7203960Z [36;1mtest "$status" -eq 0[0m
+2026-12-31T13:23:35.7204086Z [36;1m[0m
+2026-12-31T13:23:35.7204190Z [36;1mlabel=native[0m
+2026-12-31T13:23:35.7204488Z [36;1margv=(python3 -I -S -B tests/test_linux_atomic64_unless_v1.py --library "$root/build/linux-atomic64-unless.so" --output "$root/native")[0m
+2026-12-31T13:23:35.7204918Z [36;1mpython3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/$label.argv.json"[0m
+2026-12-31T13:23:35.7205175Z [36;1mstatus=0[0m
+2026-12-31T13:23:35.7205340Z [36;1m"${argv[@]}" > "$root/$label.stdout" 2> "$root/$label.stderr" || status=$?[0m
+2026-12-31T13:23:35.7205565Z [36;1mprintf '%s\n' "$status" > "$root/$label.exitcode"[0m
+2026-12-31T13:23:35.7205757Z [36;1mcat "$root/$label.stdout" "$root/$label.stderr"[0m
+2026-12-31T13:23:35.7205927Z [36;1mtest "$status" -eq 0[0m
+2026-12-31T13:23:35.7206052Z [36;1m[0m
+2026-12-31T13:23:35.7206173Z [36;1mpython3 -I -S -B - "$root" <<'PYCODE'[0m
+2026-12-31T13:23:35.7206346Z [36;1mimport hashlib,json,pathlib,sys[0m
+2026-12-31T13:23:35.7206609Z [36;1mroot=pathlib.Path(sys.argv[1]);restored=json.loads((root/'toolchains/report.json').read_bytes())[0m
+2026-12-31T13:23:35.7206980Z [36;1massert restored['status']=='SELECTED_COMPILERS_ADMITTED' and restored['selected_profiles']==['kernel'][0m
+2026-12-31T13:23:35.7207360Z [36;1massert restored['compiler_invocations']==restored['subject_calls']==restored['guest_executions']==0[0m
+2026-12-31T13:23:35.7207800Z [36;1mreport=json.loads((root/'native/report.json').read_bytes())[0m
+2026-12-31T13:23:35.7208049Z [36;1massert report['status']==report['execution']['status']=='PASS'[0m
+2026-12-31T13:23:35.7208280Z [36;1mfor name in ('hia_library','original_c_library'):[0m
+2026-12-31T13:23:35.7208504Z [36;1m row=report[name];raw=pathlib.Path(row['path']).read_bytes()[0m
+2026-12-31T13:23:35.7208773Z [36;1m assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256'][0m
+2026-12-31T13:23:35.7209032Z [36;1massert report['execution']['guest_executions']==0[0m
+2026-12-31T13:23:35.7209257Z [36;1massert report['execution']['default_runtime_adopted'] is False[0m
+2026-12-31T13:23:35.7209453Z [36;1mPYCODE[0m
+2026-12-31T13:23:35.7209757Z shell: bash --noprofile --norc -e -o pipefail {0}
+2026-12-31T13:23:35.7209921Z env:
+2026-12-31T13:23:35.7210029Z   LANG: C
+2026-12-31T13:23:35.7210129Z   LC_ALL: C
+2026-12-31T13:23:35.7210302Z   HIA_ATOMIC64_UNLESS_CI_ROOT: /__w/_temp/linux-atomic64-unless-52971067769-1
+2026-12-31T13:23:35.7210560Z   TMPDIR: /__w/_temp/linux-atomic64-unless-52971067769-1/temporary
+2026-12-31T13:23:35.7210751Z ##[endgroup]
+2026-12-31T13:23:35.8058370Z {"compiler_calls": 0, "native_calls": 0, "reference_translation_unit": {"bytes": 2076, "path": "/__w/_temp/linux-atomic64-unless-52971067769-1/source-check/original-linux-atomic64-unless.c", "sha256": "c255ed2aa0b57e7e66d5c6a26829e638d2fe377f1580f3b181513d014038ef04"}, "source_check": {"compiler_calls": 0, "hia_source": {"bytes": 1489, "path": "/__w/HeptaKernel/HeptaKernel/src/linux_atomic64_unless_v1.hepta", "sha256": "f156ca25281901d275b9a1abfed762eaa63e9c1762b72fba34498097a5bc8264"}, "linux_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d", "native_calls": 0, "original_functions": {"raw_atomic64_add_unless": [232, "54b5707e0c7655dd99d57c0c797446fdeb5bac1ceafa66209bdba2d27df64aa5"], "raw_atomic64_fetch_add_unless": [332, "d6cc95161d4e3edced48017e4236c620566ecf039ae9b7d3d936513c2f8dd34d"], "raw_atomic64_inc_not_zero": [207, "2006e839342f6167308f6221a50258c44f02c1a359df4bd2f3ef801007c150a4"]}, "original_linux": {"bytes": 129321, "path": "/__w/HeptaKernel/HeptaKernel/tests/linux_reference/atomic64_unless_v1_locked/atomic-arch-fallback.h", "sha256": "df526d6b93b043fb2a25296d82b0c4e4187ef8ddeb4d6789897989f7ad7ed6d0"}, "source_check_only": true}, "status": "SOURCE_CHECK_PASS", "test_driver": {"bytes": 17618, "path": "/__w/HeptaKernel/HeptaKernel/tests/test_linux_atomic64_unless_v1.py", "sha256": "01a186b985d098970ddcee68487e17bde56f32101b1ba30c0dc9a1c3d92ac9f1"}}
+2026-12-31T13:23:36.3045310Z {"compiler_invocations": 0, "compilers": {"kernel": {"bytes": 870835, "classification": "release-admitted closure", "directory": "/__w/_temp/linux-atomic64-unless-52971067769-1/toolchains/profiles/kernel", "mode": 493, "path": "/__w/_temp/linux-atomic64-unless-52971067769-1/toolchains/profiles/kernel/compiler-rebuilt-2", "sha256": "b19fe9a9388a8f1fee38dda4549a7728ec88265d6cc51a571737afeb7e190a78"}}, "full_linux_acceptance": "HOLD", "guest_executions": 0, "restored_payload_bytes": 5858365, "restored_payload_files": 8, "runtime_qualified": false, "schema": "heptakernel.selected-runtime-toolchain-restoration.v1", "selected_profiles": ["kernel"], "status": "SELECTED_COMPILERS_ADMITTED", "subject_calls": 0}
+2026-12-31T13:23:36.3721665Z {"hia_compiler_calls": 2, "native_subject_calls": 0, "report": "/__w/_temp/linux-atomic64-unless-52971067769-1/build/report.json", "status": "PASS"}
+2026-12-31T13:23:36.6683052Z {"c_compile_argv": ["/usr/bin/x86_64-linux-gnu-gcc-14", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-fwrapv", "-fPIC", "-shared", "-Wl,-z,noexecstack", "/__w/_temp/linux-atomic64-unless-52971067769-1/native/original-linux-atomic64-unless.c", "-o", "/__w/_temp/linux-atomic64-unless-52971067769-1/native/original-linux-atomic64-unless.so"], "c_compile_exit_code": 0, "c_compiler": {"bytes": 1162264, "path": "/usr/bin/x86_64-linux-gnu-gcc-14", "sha256": "a23ecab8ff08f09ad8c80602c2c5df7f49e09c25905cb8975902e101bf72635f"}, "c_compiler_calls": 1, "execution": {"concurrent_campaigns": [{"calls": 512, "final": 64, "operation": "fetch-cap", "round": 0, "side": "hia", "successful_updates": 64}, {"calls": 512, "final": 64, "operation": "add-cap", "round": 0, "side": "hia", "successful_updates": 64}, {"calls": 2048, "final": 2049, "operation": "inc-live", "round": 0, "side": "hia", "successful_updates": 2048}, {"calls": 512, "final": 0, "operation": "inc-zero", "round": 0, "side": "hia", "successful_updates": 0}, {"calls": 512, "final": 64, "operation": "fetch-cap", "round": 1, "side": "hia", "successful_updates": 64}, {"calls": 512, "final": 64, "operation": "add-cap", "round": 1, "side": "hia", "successful_updates": 64}, {"calls": 2048, "final": 2049, "operation": "inc-live", "round": 1, "side": "hia", "successful_updates": 2048}, {"calls": 512, "final": 0, "operation": "inc-zero", "round": 1, "side": "hia", "successful_updates": 0}, {"calls": 512, "final": 64, "operation": "fetch-cap", "round": 2, "side": "hia", "successful_updates": 64}, {"calls": 512, "final": 64, "operation": "add-cap", "round": 2, "side": "hia", "successful_updates": 64}, {"calls": 2048, "final": 2049, "operation": "inc-live", "round": 2, "side": "hia", "successful_updates": 2048}, {"calls": 512, "final": 0, "operation": "inc-zero", "round": 2, "side": "hia", "successful_updates": 0}, {"calls": 512, "final": 64, "operation": "fetch-cap", "round": 3, "side": "hia", "successful_updates": 64}, {"calls": 512, "final": 64, "operation": "add-cap", "round": 3, "side": "hia", "successful_updates": 64}, {"calls": 2048, "final": 2049, "operation": "inc-live", "round": 3, "side": "hia", "successful_updates": 2048}, {"calls": 512, "final": 0, "operation": "inc-zero", "round": 3, "side": "hia", "successful_updates": 0}, {"acquire_wins": 64, "calls": 256, "operation": "last-release-versus-acquire", "release_wins": 64, "rounds": 128, "side": "hia", "thread_start_order": "alternating per round", "zero_resurrections": 0}, {"calls": 512, "final": 64, "operation": "fetch-cap", "round": 0, "side": "original_c", "successful_updates": 64}, {"calls": 512, "final": 64, "operation": "add-cap", "round": 0, "side": "original_c", "successful_updates": 64}, {"calls": 2048, "final": 2049, "operation": "inc-live", "round": 0, "side": "original_c", "successful_updates": 2048}, {"calls": 512, "final": 0, "operation": "inc-zero", "round": 0, "side": "original_c", "successful_updates": 0}, {"calls": 512, "final": 64, "operation": "fetch-cap", "round": 1, "side": "original_c", "successful_updates": 64}, {"calls": 512, "final": 64, "operation": "add-cap", "round": 1, "side": "original_c", "successful_updates": 64}, {"calls": 2048, "final": 2049, "operation": "inc-live", "round": 1, "side": "original_c", "successful_updates": 2048}, {"calls": 512, "final": 0, "operation": "inc-zero", "round": 1, "side": "original_c", "successful_updates": 0}, {"calls": 512, "final": 64, "operation": "fetch-cap", "round": 2, "side": "original_c", "successful_updates": 64}, {"calls": 512, "final": 64, "operation": "add-cap", "round": 2, "side": "original_c", "successful_updates": 64}, {"calls": 2048, "final": 2049, "operation": "inc-live", "round": 2, "side": "original_c", "successful_updates": 2048}, {"calls": 512, "final": 0, "operation": "inc-zero", "round": 2, "side": "original_c", "successful_updates": 0}, {"calls": 512, "final": 64, "operation": "fetch-cap", "round": 3, "side": "original_c", "successful_updates": 64}, {"calls": 512, "final": 64, "operation": "add-cap", "round": 3, "side": "original_c", "successful_updates": 64}, {"calls": 2048, "final": 2049, "operation": "inc-live", "round": 3, "side": "original_c", "successful_updates": 2048}, {"calls": 512, "final": 0, "operation": "inc-zero", "round": 3, "side": "original_c", "successful_updates": 0}, {"acquire_wins": 64, "calls": 256, "operation": "last-release-versus-acquire", "release_wins": 64, "rounds": 128, "side": "original_c", "thread_start_order": "alternating per round", "zero_resurrections": 0}], "concurrent_hia_calls": 14592, "concurrent_original_c_calls": 14592, "default_runtime_adopted": false, "full_linux_acceptance": "HOLD", "guest_executions": 0, "hia_fetch_returns_above_u32": 2296, "native_retry_count_observed": false, "negative_original_c_fetch_returns": 1465, "per_export_sequential": [3478, 3477, 737], "pointers": "owned aligned writable ordinary RAM only", "precise_memory_order_litmus_executed": false, "retained_owner_calls": 256, "sequential_hia_calls": 7692, "sequential_original_c_calls": 7692, "status": "PASS", "zero_add_reports_updated": 150}, "hia_compiler_calls": 0, "hia_library": {"bytes": 13152, "path": "/__w/_temp/linux-atomic64-unless-52971067769-1/build/linux-atomic64-unless.so", "sha256": "521e0b1a17e0c32ff6c4bc80e027fa83c1602a36b13ec97b48cd55e645949b41"}, "original_c_library": {"bytes": 15112, "path": "/__w/_temp/linux-atomic64-unless-52971067769-1/native/original-linux-atomic64-unless.so", "sha256": "7200d03d260651185d0b2a71f4fb2ac45a2da9746251999281b257d22532951b"}, "reference_translation_unit": {"bytes": 2076, "path": "/__w/_temp/linux-atomic64-unless-52971067769-1/native/original-linux-atomic64-unless.c", "sha256": "c255ed2aa0b57e7e66d5c6a26829e638d2fe377f1580f3b181513d014038ef04"}, "source_check": {"compiler_calls": 0, "hia_source": {"bytes": 1489, "path": "/__w/HeptaKernel/HeptaKernel/src/linux_atomic64_unless_v1.hepta", "sha256": "f156ca25281901d275b9a1abfed762eaa63e9c1762b72fba34498097a5bc8264"}, "linux_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d", "native_calls": 0, "original_functions": {"raw_atomic64_add_unless": [232, "54b5707e0c7655dd99d57c0c797446fdeb5bac1ceafa66209bdba2d27df64aa5"], "raw_atomic64_fetch_add_unless": [332, "d6cc95161d4e3edced48017e4236c620566ecf039ae9b7d3d936513c2f8dd34d"], "raw_atomic64_inc_not_zero": [207, "2006e839342f6167308f6221a50258c44f02c1a359df4bd2f3ef801007c150a4"]}, "original_linux": {"bytes": 129321, "path": "/__w/HeptaKernel/HeptaKernel/tests/linux_reference/atomic64_unless_v1_locked/atomic-arch-fallback.h", "sha256": "df526d6b93b043fb2a25296d82b0c4e4187ef8ddeb4d6789897989f7ad7ed6d0"}, "source_check_only": true}, "status": "PASS", "test_driver": {"bytes": 17618, "path": "/__w/HeptaKernel/HeptaKernel/tests/test_linux_atomic64_unless_v1.py", "sha256": "01a186b985d098970ddcee68487e17bde56f32101b1ba30c0dc9a1c3d92ac9f1"}, "worker_argv": ["/usr/bin/python3", "-I", "-S", "-B", "/__w/HeptaKernel/HeptaKernel/tests/test_linux_atomic64_unless_v1.py", "--worker", "/__w/_temp/linux-atomic64-unless-52971067769-1/build/linux-atomic64-unless.so", "/__w/_temp/linux-atomic64-unless-52971067769-1/native/original-linux-atomic64-unless.so"], "worker_exit_code": 0}
+2026-12-31T13:23:36.6929387Z ##[group]Run set -euo pipefail
+2026-12-31T13:23:36.6929736Z [36;1mset -euo pipefail[0m
+2026-12-31T13:23:36.6929979Z [36;1mroot="$HIA_ATOMIC64_UNLESS_CI_ROOT"[0m
+2026-12-31T13:23:36.6930182Z [36;1mfor stage in source build native; do[0m
+2026-12-31T13:23:36.6930361Z [36;1m  label="signed-$stage"[0m
+2026-12-31T13:23:36.6930522Z [36;1m  case "$stage" in[0m
+2026-12-31T13:23:36.6930971Z [36;1m    source) argv=(python3 -I -S -B tests/test_linux_atomic64_signed_conditional_v1.py --source-only --output "$root/signed-source-check") ;;[0m
+2026-12-31T13:23:36.6931676Z [36;1m    build) argv=(python3 -I -S -B tools/build_linux_atomic64_signed_conditional_v1.py --compiler-dir "$root/toolchains/profiles/kernel" --output "$root/signed-build") ;;[0m
+2026-12-31T13:23:36.6932952Z [36;1m    native) argv=(python3 -I -S -B tests/test_linux_atomic64_signed_conditional_v1.py --library "$root/signed-build/linux-atomic64-signed-conditional.so" --output "$root/signed-native") ;;[0m
+2026-12-31T13:23:36.6933446Z [36;1m  esac[0m
+2026-12-31T13:23:36.6933714Z [36;1m  python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/$label.argv.json"[0m
+2026-12-31T13:23:36.6934014Z [36;1m  status=0[0m
+2026-12-31T13:23:36.6934212Z [36;1m  "${argv[@]}" > "$root/$label.stdout" 2> "$root/$label.stderr" || status=$?[0m
+2026-12-31T13:23:36.6934527Z [36;1m  printf '%s\n' "$status" > "$root/$label.exitcode"[0m
+2026-12-31T13:23:36.6934762Z [36;1m  cat "$root/$label.stdout" "$root/$label.stderr"[0m
+2026-12-31T13:23:36.6934955Z [36;1m  test "$status" -eq 0[0m
+2026-12-31T13:23:36.6935101Z [36;1mdone[0m
+2026-12-31T13:23:36.6935239Z [36;1mpython3 -I -S -B - "$root" <<'PYCODE'[0m
+2026-12-31T13:23:36.6935451Z [36;1mimport hashlib,json,pathlib,shutil,subprocess,sys[0m
+2026-12-31T13:23:36.6935750Z [36;1mroot=pathlib.Path(sys.argv[1]);output=root/'signed-text-readback';output.mkdir()[0m
+2026-12-31T13:23:36.6935994Z [36;1mdef identity(path):[0m
+2026-12-31T13:23:36.6936208Z [36;1m path=pathlib.Path(path).resolve(strict=True);raw=path.read_bytes()[0m
+2026-12-31T13:23:36.6936529Z [36;1m return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())[0m
+2026-12-31T13:23:36.6936873Z [36;1mbuild=json.loads((root/'signed-build/report.json').read_bytes())[0m
+2026-12-31T13:23:36.6937167Z [36;1mnative=json.loads((root/'signed-native/report.json').read_bytes())[0m
+2026-12-31T13:23:36.6937451Z [36;1massert build['status']=='PASS' and build['hia_compiler_calls']==2[0m
+2026-12-31T13:23:36.6937744Z [36;1massert build['locked_cmpxchg_sites']==6 and build['native_subject_calls']==0[0m
+2026-12-31T13:23:36.6938026Z [36;1massert native['status']==native['execution']['status']=='PASS'[0m
+2026-12-31T13:23:36.6938277Z [36;1massert native['native_subject_call_count_known'] is True[0m
+2026-12-31T13:23:36.6938525Z [36;1massert native['hia_library']==build['hia_library'][0m
+2026-12-31T13:23:36.6938744Z [36;1mfor key in ('hia_library','original_c_library'):[0m
+2026-12-31T13:23:36.6938963Z [36;1m assert identity(native[key]['path'])==native[key][0m
+2026-12-31T13:23:36.6939162Z [36;1mexecution=native['execution'][0m
+2026-12-31T13:23:36.6939422Z [36;1massert execution['sequential_hia_calls']==execution['sequential_original_c_calls']>0[0m
+2026-12-31T13:23:36.6939763Z [36;1massert execution['concurrent_hia_calls']==execution['concurrent_original_c_calls']>0[0m
+2026-12-31T13:23:36.6940095Z [36;1massert native['native_subject_calls']==sum(execution[key] for key in ([0m
+2026-12-31T13:23:36.6940471Z [36;1m 'sequential_hia_calls','sequential_original_c_calls','concurrent_hia_calls','concurrent_original_c_calls'))[0m
+2026-12-31T13:23:36.6940880Z [36;1massert execution['guest_executions']==0 and execution['default_runtime_adopted'] is False[0m
+2026-12-31T13:23:36.6941394Z [36;1massert execution['full_linux_acceptance']=='HOLD'[0m
+2026-12-31T13:23:36.6941615Z [36;1massert identity(build['object']['path'])==build['object'][0m
+2026-12-31T13:23:36.6942059Z [36;1mtools={name:identity(shutil.which(name)) for name in ('nm','objcopy')}[0m
+2026-12-31T13:23:36.6942422Z [36;1mcommands=[][0m
+2026-12-31T13:23:36.6942569Z [36;1mdef checked(label,argv):[0m
+2026-12-31T13:23:36.6942779Z [36;1m result=subprocess.run(argv,capture_output=True,timeout=30)[0m
+2026-12-31T13:23:36.6943016Z [36;1m row=dict(label=label,argv=argv,exitcode=result.returncode)[0m
+2026-12-31T13:23:36.6943219Z [36;1m for stream in ('stdout','stderr'):[0m
+2026-12-31T13:23:36.6943507Z [36;1m  path=output/(label+'.'+stream);path.write_bytes(getattr(result,stream));row[stream]=identity(path)[0m
+2026-12-31T13:23:36.6943786Z [36;1m commands.append(row)[0m
+2026-12-31T13:23:36.6944043Z [36;1m (output/'commands.json').write_text(json.dumps(commands,sort_keys=True,indent=2)+'\n')[0m
+2026-12-31T13:23:36.6944363Z [36;1m result.check_returncode();return result.stdout[0m
+2026-12-31T13:23:36.6944704Z [36;1mexports=checked('exports',[tools['nm']['path'],'-g','--defined-only',build['object']['path']]).decode().splitlines()[0m
+2026-12-31T13:23:36.6945105Z [36;1massert sorted(line.split()[-2:] for line in exports)==[['T','f0'],['T','f1'],['T','f2']][0m
+2026-12-31T13:23:36.6945391Z [36;1mfor label,key in (('object','object'),('library','hia_library')):[0m
+2026-12-31T13:23:36.6945763Z [36;1m checked(label+'-text',[tools['objcopy']['path'],'--only-section=.text','-O','binary',build[key]['path'],str(output/(label+'.text'))])[0m
+2026-12-31T13:23:36.6946101Z [36;1moriginal=(output/'object.text').read_bytes()[0m
+2026-12-31T13:23:36.6946330Z [36;1massert original and original==(output/'library.text').read_bytes()[0m
+2026-12-31T13:23:36.6946593Z [36;1mfor row in tools.values():assert identity(row['path'])==row[0m
+2026-12-31T13:23:36.6946892Z [36;1mreport=dict(schema='heptakernel.atomic64-signed-ci-text-readback.v1',status='PASS',[0m
+2026-12-31T13:23:36.6947233Z [36;1m object=build['object'],library=build['hia_library'],text_bytes=len(original),[0m
+2026-12-31T13:23:36.6947576Z [36;1m text_sha256=hashlib.sha256(original).hexdigest(),exports=['f0','f1','f2'],[0m
+2026-12-31T13:23:36.6947937Z [36;1m tools=tools,commands=commands,new_hia_compiler_invocations=0,new_native_subject_calls=0,new_guest_executions=0)[0m
+2026-12-31T13:23:36.6948312Z [36;1m(output/'report.json').write_text(json.dumps(report,sort_keys=True,indent=2)+'\n')[0m
+2026-12-31T13:23:36.6948544Z [36;1mPYCODE[0m
+2026-12-31T13:23:36.6948822Z shell: bash --noprofile --norc -e -o pipefail {0}
+2026-12-31T13:23:36.6948988Z env:
+2026-12-31T13:23:36.6949096Z   LANG: C
+2026-12-31T13:23:36.6949197Z   LC_ALL: C
+2026-12-31T13:23:36.6949372Z   HIA_ATOMIC64_UNLESS_CI_ROOT: /__w/_temp/linux-atomic64-unless-52971067769-1
+2026-12-31T13:23:36.6949634Z   TMPDIR: /__w/_temp/linux-atomic64-unless-52971067769-1/temporary
+2026-12-31T13:23:36.6949837Z ##[endgroup]
+2026-12-31T13:23:36.7896320Z {"native_subject_calls": 0, "report": "/__w/_temp/linux-atomic64-unless-52971067769-1/signed-source-check/report.json", "status": "SOURCE_CHECK_PASS"}
+2026-12-31T13:23:36.8603557Z {"hia_compiler_calls": 2, "native_subject_calls": 0, "report": "/__w/_temp/linux-atomic64-unless-52971067769-1/signed-build/report.json", "status": "PASS"}
+2026-12-31T13:23:37.0273566Z {"native_subject_calls": 10464, "report": "/__w/_temp/linux-atomic64-unless-52971067769-1/signed-native/report.json", "status": "PASS"}
+2026-12-31T13:23:37.0624485Z ##[group]Run set -euo pipefail
+2026-12-31T13:23:37.0624743Z [36;1mset -euo pipefail[0m
+2026-12-31T13:23:37.0624889Z [36;1mroot="$HIA_ATOMIC64_UNLESS_CI_ROOT"[0m
+2026-12-31T13:23:37.0625166Z [36;1mbitops_make=(make -f tools/linux_atomic_bitops_v1.mk "HIA_ATOMIC_BITOPS_PYTHON=$(command -v python3)")[0m
+2026-12-31T13:23:37.0625444Z [36;1mfor stage in source build native; do[0m
+2026-12-31T13:23:37.0625611Z [36;1m  label="bitops-$stage"[0m
+2026-12-31T13:23:37.0625893Z [36;1m  case "$stage" in[0m
+2026-12-31T13:23:37.0626092Z [36;1m    source) argv=("${bitops_make[@]}" check-linux-atomic-bitops-v1-source) ;;[0m
+2026-12-31T13:23:37.0626638Z [36;1m    build) argv=("${bitops_make[@]}" build-linux-atomic-bitops-v1 "HIA_ATOMIC_BITOPS_COMPILER_DIR=$root/toolchains/profiles/kernel" "HIA_ATOMIC_BITOPS_QUALIFICATION_ROOT=$PWD" "HIA_ATOMIC_BITOPS_BUILD_OUTPUT=$root/bitops-build") ;;[0m
+2026-12-31T13:23:37.0627511Z [36;1m    native) argv=("${bitops_make[@]}" native-linux-atomic-bitops-v1 "HIA_ATOMIC_BITOPS_BUILD_REPORT=$root/bitops-build/report.json" "HIA_ATOMIC_BITOPS_LIBRARY=$root/bitops-build/linux-atomic-bitops.so" "HIA_ATOMIC_BITOPS_NATIVE_OUTPUT=$root/bitops-native") ;;[0m
+2026-12-31T13:23:37.0628014Z [36;1m  esac[0m
+2026-12-31T13:23:37.0628265Z [36;1m  python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/$label.argv.json"[0m
+2026-12-31T13:23:37.0628562Z [36;1m  status=0[0m
+2026-12-31T13:23:37.0628747Z [36;1m  "${argv[@]}" > "$root/$label.stdout" 2> "$root/$label.stderr" || status=$?[0m
+2026-12-31T13:23:37.0628975Z [36;1m  printf '%s\n' "$status" > "$root/$label.exitcode"[0m
+2026-12-31T13:23:37.0629175Z [36;1m  cat "$root/$label.stdout" "$root/$label.stderr"[0m
+2026-12-31T13:23:37.0629351Z [36;1m  test "$status" -eq 0[0m
+2026-12-31T13:23:37.0629486Z [36;1mdone[0m
+2026-12-31T13:23:37.0629629Z [36;1mcat > "$root/bitops-report-readback.py" <<'PYCODE'[0m
+2026-12-31T13:23:37.0629821Z [36;1mimport hashlib,json,pathlib,stat,sys[0m
+2026-12-31T13:23:37.0630039Z [36;1mroot=pathlib.Path(sys.argv[1]);checkout=pathlib.Path.cwd().resolve()[0m
+2026-12-31T13:23:37.0630246Z [36;1mdef identity(path):[0m
+2026-12-31T13:23:37.0630436Z [36;1m    path=pathlib.Path(path).resolve(strict=True);raw=path.read_bytes()[0m
+2026-12-31T13:23:37.0630717Z [36;1m    return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())[0m
+2026-12-31T13:23:37.0630941Z [36;1mdef checked(row):[0m
+2026-12-31T13:23:37.0631109Z [36;1m    assert identity(row['path'])==row[0m
+2026-12-31T13:23:37.0631264Z [36;1mdef pair_checked(pair):[0m
+2026-12-31T13:23:37.0631419Z [36;1m    for row in pair.values():checked(row)[0m
+2026-12-31T13:23:37.0631657Z [36;1m    assert all(pair['original'][key]==pair['retained'][key] for key in ('bytes','sha256'))[0m
+2026-12-31T13:23:37.0631975Z [36;1mbuild_path=root/'bitops-build/report.json';native_path=root/'bitops-native/report.json'[0m
+2026-12-31T13:23:37.0632435Z [36;1mbuild=json.loads(build_path.read_bytes());native=json.loads(native_path.read_bytes())[0m
+2026-12-31T13:23:37.0632667Z [36;1mexecution=native['execution'][0m
+2026-12-31T13:23:37.0632926Z [36;1massert build['schema']=='heptakernel.linux-atomic-bitops-build.v1' and build['status']=='PASS'[0m
+2026-12-31T13:23:37.0633219Z [36;1massert build['hia_compiler_invocations']==2[0m
+2026-12-31T13:23:37.0633439Z [36;1massert build['native_subject_calls']==build['guest_executions']==0[0m
+2026-12-31T13:23:37.0633734Z [36;1massert build['public_exports']==['f'+str(i) for i in range(8)] and build['locked_cmpxchg_sites']==6[0m
+2026-12-31T13:23:37.0634036Z [36;1massert native['schema']=='heptakernel.linux-atomic-bitops-native.v1'[0m
+2026-12-31T13:23:37.0634345Z [36;1massert execution['schema']=='heptakernel.linux-atomic-bitops-native-worker.v1'[0m
+2026-12-31T13:23:37.0634628Z [36;1massert native['status']==execution['status']=='PASS'[0m
+2026-12-31T13:23:37.0635055Z [36;1massert native['native_call_count_known'] is execution['native_call_count_known'] is True[0m
+2026-12-31T13:23:37.0635392Z [36;1massert native['behavioral_mismatch'] is execution['behavioral_mismatch'] is False[0m
+2026-12-31T13:23:37.0635656Z [36;1massert native['final_custody_readback_completed'] is True[0m
+2026-12-31T13:23:37.0635908Z [36;1massert native['hia_compiler_invocations']==native['guest_executions']==0[0m
+2026-12-31T13:23:37.0636159Z [36;1massert native['reference_c_compiler_invocations']==1[0m
+2026-12-31T13:23:37.0636538Z [36;1massert native['default_runtime_adopted'] is native['runtime_qualified'] is False[0m
+2026-12-31T13:23:37.0636806Z [36;1massert native['full_linux_acceptance']=='HOLD'[0m
+2026-12-31T13:23:37.0637097Z [36;1massert native['hardware_or_guest_kernel_claimed'] is native['weak_memory_model_proof_claimed'] is False[0m
+2026-12-31T13:23:37.0637446Z [36;1mfor key in ('native_subject_calls','native_reference_calls'):[0m
+2026-12-31T13:23:37.0637675Z [36;1m    assert native[key]==execution[key]>0[0m
+2026-12-31T13:23:37.0637975Z [36;1massert execution['sequential_cases']==2688 and execution['sequential_return_comparisons']==7392[0m
+2026-12-31T13:23:37.0638382Z [36;1massert execution['concurrent_trials']==48 and len(execution['concurrent_observations'])==48[0m
+2026-12-31T13:23:37.0638729Z [36;1massert execution['lock_pair_trials']==4 and len(execution['lock_pair_observations'])==4[0m
+2026-12-31T13:23:37.0639113Z [36;1massert build['source']==identity(checkout/'src/linux_atomic_bitops_v1.hepta')[0m
+2026-12-31T13:23:37.0639443Z [36;1massert native['subject_source']==build['source'][0m
+2026-12-31T13:23:37.0639710Z [36;1massert native['build_report']['original']==identity(build_path)[0m
+2026-12-31T13:23:37.0640106Z [36;1massert native['library_input']['original']==build['library']==identity(root/'bitops-build/linux-atomic-bitops.so')[0m
+2026-12-31T13:23:37.0640533Z [36;1massert native['subject_source_retained']['original']==build['source_input']['retained'][0m
+2026-12-31T13:23:37.0640910Z [36;1massert native['test_driver']['original']==identity(checkout/'tests/test_linux_atomic_bitops_v1.py')[0m
+2026-12-31T13:23:37.0641304Z [36;1massert native['transport_input']['original']==identity(checkout/'tests/linux_atomic_bitops_native_transport_v1.c')[0m
+2026-12-31T13:23:37.0641695Z [36;1mfor key in ('build_report','library_input','test_driver','transport_input','subject_source_retained'):[0m
+2026-12-31T13:23:37.0641955Z [36;1m    pair_checked(native[key])[0m
+2026-12-31T13:23:37.0642173Z [36;1mfor key in ('library','object','library_text','compiler_stdin'):checked(build[key])[0m
+2026-12-31T13:23:37.0642916Z [36;1massert native['reference_library']==identity(root/'bitops-native/linux-bitops-reference.so')[0m
+2026-12-31T13:23:37.0643240Z [36;1massert native['worker_result']==identity(root/'bitops-native/worker-result.json')[0m
+2026-12-31T13:23:37.0643550Z [36;1massert json.loads(pathlib.Path(native['worker_result']['path']).read_bytes())==execution[0m
+2026-12-31T13:23:37.0643872Z [36;1massert native['worker_configuration']==identity(root/'bitops-native/worker-config.json')[0m
+2026-12-31T13:23:37.0644199Z [36;1mconfiguration=json.loads(pathlib.Path(native['worker_configuration']['path']).read_bytes())[0m
+2026-12-31T13:23:37.0644528Z [36;1massert configuration['test_driver']==native['test_driver']['original'][0m
+2026-12-31T13:23:37.0644801Z [36;1massert configuration['subject_library']==native['library_input']['retained'][0m
+2026-12-31T13:23:37.0645074Z [36;1massert configuration['reference_library']==native['reference_library'][0m
+2026-12-31T13:23:37.0645291Z [36;1mchecked(execution['case_stream'])[0m
+2026-12-31T13:23:37.0645473Z [36;1massert [row['label'] for row in native['commands']]==[[0m
+2026-12-31T13:23:37.0645773Z [36;1m    'compile-original-linux-reference','reference-exports','reference-disassembly','native-worker'][0m
+2026-12-31T13:23:37.0646054Z [36;1mfor command in native['commands']:[0m
+2026-12-31T13:23:37.0646254Z [36;1m    assert command['started'] is True and command['exit_code']==0[0m
+2026-12-31T13:23:37.0646648Z [36;1m    assert command['timed_out'] is False and command['process_group_stopped'] is True[0m
+2026-12-31T13:23:37.0646910Z [36;1m    for key in ('stdout','stderr'):checked(command[key])[0m
+2026-12-31T13:23:37.0647152Z [36;1mheaders=['arch/x86/include/asm/bitops.h','arch/x86/include/asm/rmwcc.h',[0m
+2026-12-31T13:23:37.0647398Z [36;1m         'arch/x86/include/asm/asm.h','include/linux/args.h'][0m
+2026-12-31T13:23:37.0647634Z [36;1massert set(native['linux_original_headers'])==set(headers)[0m
+2026-12-31T13:23:37.0647909Z [36;1mfor name in headers:[0m
+2026-12-31T13:23:37.0648089Z [36;1m    pair=native['linux_original_headers'][name];pair_checked(pair)[0m
+2026-12-31T13:23:37.0648382Z [36;1m    assert pair['original']==identity(checkout/'tests/linux_reference/atomic_bitops_v1_locked'/name)[0m
+2026-12-31T13:23:37.0649542Z [36;1mrequired=["src/linux_atomic_bitops_v1.hepta","tools/author_linux_atomic_bitops_v1.py","tools/build_linux_atomic_bitops_v1.py","tools/linux_atomic_bitops_v1.mk","tests/test_linux_atomic_bitops_v1.py","tests/linux_atomic_bitops_native_transport_v1.c","tests/linux_reference/atomic_bitops_v1_locked/arch/x86/include/asm/bitops.h","tests/linux_reference/atomic_bitops_v1_locked/arch/x86/include/asm/rmwcc.h","tests/linux_reference/atomic_bitops_v1_locked/arch/x86/include/asm/asm.h","tests/linux_reference/atomic_bitops_v1_locked/include/linux/args.h","compatibility/linux-atomic-bitops-v1-abi.json"][0m
+2026-12-31T13:23:37.0650621Z [36;1mcontext=json.loads((root/'context.json').read_bytes())[0m
+2026-12-31T13:23:37.0650803Z [36;1msource_readback={}[0m
+2026-12-31T13:23:37.0650937Z [36;1mfor name in required:[0m
+2026-12-31T13:23:37.0651136Z [36;1m    expected=context['source_inputs'][name];actual=identity(checkout/name)[0m
+2026-12-31T13:23:37.0651411Z [36;1m    assert all(actual[key]==expected[key] for key in ('path','bytes','sha256'))[0m
+2026-12-31T13:23:37.0651677Z [36;1m    assert stat.S_IMODE((checkout/name).stat().st_mode)==expected['mode'][0m
+2026-12-31T13:23:37.0651886Z [36;1m    retained=root/'sources'/name[0m
+2026-12-31T13:23:37.0652594Z [36;1m    assert retained.read_bytes()==(checkout/name).read_bytes()[0m
+2026-12-31T13:23:37.0652825Z [36;1m    assert stat.S_IMODE(retained.stat().st_mode)==expected['mode'][0m
+2026-12-31T13:23:37.0653023Z [36;1m    source_readback[name]=expected[0m
+2026-12-31T13:23:37.0653273Z [36;1m# Each side retains its actual lock retry count; scheduler-dependent totals need not match.[0m
+2026-12-31T13:23:37.0653589Z [36;1mreport=dict(schema='heptakernel.atomic-bitops-ci-readback.v1',status='PASS',[0m
+2026-12-31T13:23:37.0653875Z [36;1m    build_report=identity(build_path),native_report=identity(native_path),[0m
+2026-12-31T13:23:37.0654146Z [36;1m    worker_result=native['worker_result'],case_stream=execution['case_stream'],[0m
+2026-12-31T13:23:37.0654424Z [36;1m    source_inputs=source_readback,readback_script=identity(__file__),[0m
+2026-12-31T13:23:37.0654714Z [36;1m    subject_library=build['library'],reference_library=native['reference_library'],[0m
+2026-12-31T13:23:37.0654969Z [36;1m    observed_subject_calls=native['native_subject_calls'],[0m
+2026-12-31T13:23:37.0655194Z [36;1m    observed_reference_calls=native['native_reference_calls'],[0m
+2026-12-31T13:23:37.0655449Z [36;1m    admitted_build_hia_compiler_invocations=build['hia_compiler_invocations'],[0m
+2026-12-31T13:23:37.0655763Z [36;1m    admitted_native_reference_c_compiler_invocations=native['reference_c_compiler_invocations'],[0m
+2026-12-31T13:23:37.0656087Z [36;1m    new_hia_compiler_invocations=0,new_native_subject_calls=0,new_reference_c_calls=0,[0m
+2026-12-31T13:23:37.0656345Z [36;1m    new_guest_executions=0,full_linux_acceptance='HOLD')[0m
+2026-12-31T13:23:37.0656627Z [36;1m(root/'bitops-readback-report.json').write_text(json.dumps(report,sort_keys=True,indent=2)+'\n')[0m
+2026-12-31T13:23:37.0656987Z [36;1mprint(json.dumps(dict(status=report['status'],observed_subject_calls=report['observed_subject_calls'],[0m
+2026-12-31T13:23:37.0657454Z [36;1m    observed_reference_calls=report['observed_reference_calls'],new_guest_executions=0),sort_keys=True))[0m
+2026-12-31T13:23:37.0657706Z [36;1mPYCODE[0m
+2026-12-31T13:23:37.0657824Z [36;1mlabel=bitops-readback[0m
+2026-12-31T13:23:37.0658015Z [36;1margv=(python3 -I -S -B "$root/bitops-report-readback.py" "$root")[0m
+2026-12-31T13:23:37.0658320Z [36;1mpython3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/$label.argv.json"[0m
+2026-12-31T13:23:37.0658660Z [36;1mstatus=0[0m
+2026-12-31T13:23:37.0658826Z [36;1m"${argv[@]}" > "$root/$label.stdout" 2> "$root/$label.stderr" || status=$?[0m
+2026-12-31T13:23:37.0659056Z [36;1mprintf '%s\n' "$status" > "$root/$label.exitcode"[0m
+2026-12-31T13:23:37.0659255Z [36;1mcat "$root/$label.stdout" "$root/$label.stderr"[0m
+2026-12-31T13:23:37.0659423Z [36;1mtest "$status" -eq 0[0m
+2026-12-31T13:23:37.0659755Z shell: bash --noprofile --norc -e -o pipefail {0}
+2026-12-31T13:23:37.0659912Z env:
+2026-12-31T13:23:37.0660017Z   LANG: C
+2026-12-31T13:23:37.0660117Z   LC_ALL: C
+2026-12-31T13:23:37.0660285Z   HIA_ATOMIC64_UNLESS_CI_ROOT: /__w/_temp/linux-atomic64-unless-52971067769-1
+2026-12-31T13:23:37.0660529Z   TMPDIR: /__w/_temp/linux-atomic64-unless-52971067769-1/temporary
+2026-12-31T13:23:37.0660715Z ##[endgroup]
+2026-12-31T13:23:37.1425048Z /usr/bin/python3 -I -S -B tools/author_linux_atomic_bitops_v1.py --check
+2026-12-31T13:23:37.1425673Z atomic-bitops-source-bytes=5501
+2026-12-31T13:23:37.2457809Z /usr/bin/python3 -I -S -B tools/build_linux_atomic_bitops_v1.py \
+2026-12-31T13:23:37.2458563Z   --compiler-dir "/__w/_temp/linux-atomic64-unless-52971067769-1/toolchains/profiles/kernel" \
+2026-12-31T13:23:37.2459075Z   --qualification-root "/__w/HeptaKernel/HeptaKernel" \
+2026-12-31T13:23:37.2459423Z   --output "/__w/_temp/linux-atomic64-unless-52971067769-1/bitops-build"
+2026-12-31T13:23:37.2459881Z {"guest_executions": 0, "hia_compiler_invocations": 2, "native_subject_calls": 0, "status": "PASS"}
+2026-12-31T13:23:41.7701776Z /usr/bin/python3 -I -S -B tests/test_linux_atomic_bitops_v1.py \
+2026-12-31T13:23:41.7702174Z   --build-report "/__w/_temp/linux-atomic64-unless-52971067769-1/bitops-build/report.json" \
+2026-12-31T13:23:41.7716566Z   --library "/__w/_temp/linux-atomic64-unless-52971067769-1/bitops-build/linux-atomic-bitops.so" \
+2026-12-31T13:23:41.7717040Z   --output "/__w/_temp/linux-atomic64-unless-52971067769-1/bitops-native"
+2026-12-31T13:23:41.7717604Z {"guest_executions": 0, "hia_compiler_invocations": 0, "native_call_count_known": true, "native_reference_calls": 455481, "native_subject_calls": 453080, "reference_c_compiler_invocations": 1, "status": "PASS"}
+2026-12-31T13:23:41.8364338Z {"new_guest_executions": 0, "observed_reference_calls": 455481, "observed_subject_calls": 453080, "status": "PASS"}
+2026-12-31T13:23:41.8441437Z ##[group]Run set -euo pipefail
+2026-12-31T13:23:41.8441664Z [36;1mset -euo pipefail[0m
+2026-12-31T13:23:41.8441829Z [36;1mroot="$HIA_ATOMIC64_UNLESS_CI_ROOT"[0m
+2026-12-31T13:23:41.8442032Z [36;1mpython3 -I -S -B - "$root" <<'PYCODE'[0m
+2026-12-31T13:23:41.8442450Z [36;1mimport hashlib,json,pathlib,sys[0m
+2026-12-31T13:23:41.8442786Z [36;1mroot=pathlib.Path(sys.argv[1]);row=json.loads((root/'archive-evidence.identity.json').read_bytes())[0m
+2026-12-31T13:23:41.8443146Z [36;1mraw=(root/'archive-evidence.py').read_bytes()[0m
+2026-12-31T13:23:41.8443432Z [36;1massert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256'][0m
+2026-12-31T13:23:41.8443684Z [36;1mPYCODE[0m
+2026-12-31T13:23:41.8443892Z [36;1mHIA_PRODUCTION_V3_CI_ROOT="$root" python3 -I -S -B "$root/archive-evidence.py"[0m
+2026-12-31T13:23:41.8444309Z shell: bash --noprofile --norc -e -o pipefail {0}
+2026-12-31T13:23:41.8444477Z env:
+2026-12-31T13:23:41.8444599Z   LANG: C
+2026-12-31T13:23:41.8444734Z   LC_ALL: C
+2026-12-31T13:23:41.8444916Z   HIA_ATOMIC64_UNLESS_CI_ROOT: /__w/_temp/linux-atomic64-unless-52971067769-1
+2026-12-31T13:23:41.8445192Z   TMPDIR: /__w/_temp/linux-atomic64-unless-52971067769-1/temporary
+2026-12-31T13:23:41.8445396Z ##[endgroup]
+2026-12-31T13:24:34.2846884Z {"archive": "linux-atomic64-unless-52971067769-1.tar.xz", "archive_phase": "final", "bytes": 33263456, "members": 10458, "note": "Archive readback describes transport; build and execution step conclusions remain separate.", "root_mode": 448, "schema": "heptakernel.production-entry-ci-archive.v3", "sha256": "d1673d8be5b022b81a95d4326df3258d092739dbddd3612d8cce94dbd43cf024", "status": "ARCHIVE_READBACK_PASS"}
+2026-12-31T13:24:34.3063619Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-31T13:24:34.3063855Z with:
+2026-12-31T13:24:34.3063987Z   name: linux-atomic64-unless-52971067769-1
+2026-12-31T13:24:34.3064314Z   path: /__w/_temp/linux-atomic64-unless-52971067769-1.tar.xz
+/__w/_temp/linux-atomic64-unless-52971067769-1.tar.xz.index.json
+
+2026-12-31T13:24:34.3064626Z   if-no-files-found: error
+2026-12-31T13:24:34.3064760Z   compression-level: 0
+2026-12-31T13:24:34.3064884Z   retention-days: 30
+2026-12-31T13:24:34.3065008Z   overwrite: false
+2026-12-31T13:24:34.3065130Z   include-hidden-files: false
+2026-12-31T13:24:34.3065263Z env:
+2026-12-31T13:24:34.3065364Z   LANG: C
+2026-12-31T13:24:34.3065466Z   LC_ALL: C
+2026-12-31T13:24:34.3065633Z   HIA_ATOMIC64_UNLESS_CI_ROOT: /__w/_temp/linux-atomic64-unless-52971067769-1
+2026-12-31T13:24:34.3065890Z   TMPDIR: /__w/_temp/linux-atomic64-unless-52971067769-1/temporary
+2026-12-31T13:24:34.3066077Z ##[endgroup]
+2026-12-31T13:24:34.3068705Z ##[command]/usr/bin/docker exec  3378d21ba4c5d9a50af3d34906335640c4cf02b93da2ce6e308b432f67b10638 sh -c "cat /etc/*release | grep ^ID"
+2026-12-31T13:24:34.4858375Z (node:6042) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-31T13:24:34.4859025Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-31T13:24:34.4897722Z Multiple search paths detected. Calculating the least common ancestor of all paths
+2026-12-31T13:24:34.4900847Z The least common ancestor is /__w/_temp. This will be the root directory of the artifact
+2026-12-31T13:24:34.4901440Z With the provided path, there will be 2 files uploaded
+2026-12-31T13:24:34.4903266Z Artifact name is valid!
+2026-12-31T13:24:34.4905266Z Root directory input is valid!
+2026-12-31T13:24:34.7720937Z Beginning upload of artifact content to blob storage
+2026-12-31T13:24:34.8091873Z (node:6042) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-31T13:24:35.2553128Z Uploaded bytes 8388608
+2026-12-31T13:24:35.2700877Z Uploaded bytes 16777216
+2026-12-31T13:24:35.2747396Z Uploaded bytes 25165824
+2026-12-31T13:24:35.3884127Z Uploaded bytes 33554432
+2026-12-31T13:24:35.4545496Z Uploaded bytes 35433365
+2026-12-31T13:24:35.4941809Z Finished uploading artifact content to blob storage!
+2026-12-31T13:24:35.4942401Z SHA256 digest of uploaded artifact zip is 146a122b0b5a1dfc61fc9a9154eb449cd2f1ba5e69ef2c1be117419ede1576be
+2026-12-31T13:24:35.4943519Z Finalizing artifact upload
+2026-12-31T13:24:35.8404174Z Artifact linux-atomic64-unless-52971067769-1.zip successfully finalized. Artifact ID 18332409618
+2026-12-31T13:24:35.8404663Z Artifact linux-atomic64-unless-52971067769-1 has been successfully uploaded! Final size is 35433365 bytes. Artifact ID is 18332409618
+2026-12-31T13:24:35.8409209Z Artifact download URL: https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/52971067769/artifacts/18332409618
+2026-12-31T13:24:35.8659877Z Post job cleanup.
+2026-12-31T13:24:35.8664659Z ##[command]/usr/bin/docker exec  3378d21ba4c5d9a50af3d34906335640c4cf02b93da2ce6e308b432f67b10638 sh -c "cat /etc/*release | grep ^ID"
+2026-12-31T13:24:35.9914656Z [command]/usr/bin/git version
+2026-12-31T13:24:35.9949510Z git version 2.47.3
+2026-12-31T13:24:35.9978649Z Temporarily overriding HOME='/__w/_temp/fb97e14a-60d5-4a3a-bdc5-254490a677cf' before making global git config changes
+2026-12-31T13:24:35.9979263Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-31T13:24:35.9983148Z [command]/usr/bin/git config --global --add safe.directory /__w/HeptaKernel/HeptaKernel
+2026-12-31T13:24:36.0011255Z Removing SSH command configuration
+2026-12-31T13:24:36.0011783Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-31T13:24:36.0041337Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-31T13:24:36.0291662Z Removing HTTP extra header
+2026-12-31T13:24:36.0296457Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-31T13:24:36.0325605Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-31T13:24:36.0567172Z Removing includeIf entries pointing to credentials config files
+2026-12-31T13:24:36.0572375Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-31T13:24:36.0616307Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-31T13:24:36.0994882Z Stop and remove container: b97eb87209524dd5b3ec228fe3cdba49_debiantrixieslim_060e5f
+2026-12-31T13:24:36.0997626Z ##[command]/usr/bin/docker rm --force 3378d21ba4c5d9a50af3d34906335640c4cf02b93da2ce6e308b432f67b10638
+2026-12-31T13:24:37.1592647Z 3378d21ba4c5d9a50af3d34906335640c4cf02b93da2ce6e308b432f67b10638
+2026-12-31T13:24:37.1619061Z Remove container network: github_network_3694be48673c47f48ebef31a5a424c73
+2026-12-31T13:24:37.1621426Z ##[command]/usr/bin/docker network rm github_network_3694be48673c47f48ebef31a5a424c73
+2026-12-31T13:24:37.2349467Z github_network_3694be48673c47f48ebef31a5a424c73
+2026-12-31T13:24:37.2407075Z Cleaning up orphan processes
+2026-12-31T13:24:37.2649259Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
