@@ -1,0 +1,371 @@
+{
+  "schema": "heptakernel.native-ext2-dir-legacy-emit-batch-v1-abi.v1",
+  "export": "native_ext2_dir_legacy_emit_batch_v1",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "compiler_lock": "compatibility/hia-link-disjoint-toolchain-lock.json",
+  "parameters": [
+    "image:readbuf",
+    "context:mutbuf",
+    "output:mutbuf"
+  ],
+  "scalar_register_words": 6,
+  "effect_mask": 14,
+  "metadata_contract": 1,
+  "imports": [
+    {
+      "name": "native_ext2_dir_linear",
+      "parameters": [
+        6,
+        6,
+        7
+      ],
+      "result": "u64",
+      "effects": 14,
+      "register_words": 6,
+      "contract": 1,
+      "source": {
+        "path": "src/ext2_dir_linear.hepta",
+        "git_blob": "944812fc213e6f9d1a2787fd6802076cffc55139",
+        "bytes": 37782,
+        "sha256": "28b6e511b40ce7302802f0cb29d1269bcc110111592f139adc7cbb72de8a1b9d"
+      },
+      "abi": {
+        "path": "compatibility/native-ext2-dir-linear-abi.json",
+        "git_blob": "485de00bf09a55d4d3450069897cf42fda2d83ab",
+        "bytes": 2708,
+        "sha256": "28d943ef24efb11c4c42b1c074b7e38a65c0f73154dc46011f2b13d79d1c87ab"
+      }
+    },
+    {
+      "name": "native_ext2_dir_snapshot",
+      "parameters": [
+        6,
+        7,
+        7
+      ],
+      "result": "u64",
+      "effects": 14,
+      "register_words": 6,
+      "contract": 1,
+      "source": {
+        "path": "src/ext2_dir_snapshot.hepta",
+        "git_blob": "b25099026f3b228809f4d1bdd7e35fb5d0032184",
+        "bytes": 21858,
+        "sha256": "25572e22b489d3b1459099ff4496d39e84c308068a057f3c62c1b0f492f87566"
+      },
+      "abi": {
+        "path": "compatibility/native-ext2-dir-snapshot-abi.json",
+        "git_blob": "22854274bf1310ea7f11cca9c05ae9ac192cb7aa",
+        "bytes": 4586,
+        "sha256": "b9b751e0dd3869c44e866497f4d53dbdc0552c5b663116ff589499ef7bea8f90"
+      }
+    },
+    {
+      "name": "native_linux_dirent_batch_v1",
+      "parameters": [
+        6,
+        7,
+        7
+      ],
+      "result": "u64",
+      "effects": 14,
+      "register_words": 6,
+      "contract": 1,
+      "source": {
+        "path": "src/linux_dirent_batch_v1.hepta",
+        "git_blob": "69c1b10148a538135c0caf4e2d0c80e302393250",
+        "bytes": 15466,
+        "sha256": "67d281f7a23eff927330fae9ca05c0f4b77852daca5870258ba66e75ae0ef731"
+      },
+      "abi": {
+        "path": "compatibility/native-linux-dirent-batch-v1-abi.json",
+        "git_blob": "8ef6970a23d6647375975b1a7b703beeb82c5cf5",
+        "bytes": 6336,
+        "sha256": "18854a3bb2ed14de4df1dd814bbe500fbf94a600a903c446f63601c37696195b"
+      }
+    }
+  ],
+  "result": "u64 byte count or two's-complement Linux errno",
+  "batch_limit": 64,
+  "context": {
+    "exact_bytes": 1312896,
+    "control": {
+      "inode": [
+        0,
+        8
+      ],
+      "cursor": [
+        8,
+        8
+      ],
+      "capacity": [
+        16,
+        8
+      ],
+      "reserved": [
+        24,
+        8
+      ]
+    },
+    "scratch": {
+      "linear_request": [
+        32,
+        8
+      ],
+      "snapshot_request": [
+        40,
+        48
+      ],
+      "emitter_request": [
+        88,
+        32
+      ],
+      "unused_padding": [
+        120,
+        8
+      ],
+      "linear_directory": [
+        128,
+        1048576
+      ],
+      "snapshot_slots": [
+        1048704,
+        264192
+      ]
+    }
+  },
+  "capacity": "0..2147483647, at most the output view length",
+  "directory": "Original linearizer profile: complete immutable supported ext2 image, allocated directory inode, nonempty aligned payload at most 1 MiB and declared volume.",
+  "order": [
+    "Exact context shape; wrong shape is EINVAL before any payload reads",
+    "Read full u64 inode, cursor and capacity; reject capacity greater than INT_MAX or the output view length",
+    "Original complete image/inode/block-map preflight and directory copy",
+    "Metadata derived from the validated same immutable image",
+    "Original full directory record preflight and bounded snapshot",
+    "Locate first live record after initial tombstones",
+    "Pinned LP64 Linux legacy dirent batch emission",
+    "Unconditionally copy the actual emitter cookie, or copy snapshot EOF cursor when no live entries exist"
+  ],
+  "cursor": {
+    "mapping_or_structure_error": "Authoritative context[8:16] unchanged; scratch may already differ.",
+    "positive": "Actual next_cookie of the last emitted complete record, not the end of the full snapshot.",
+    "eof": "Snapshot EOF cursor, including trailing deleted entries; no legacy emitter call.",
+    "first_name_or_capacity_error": "First live record offset after skipped leading deleted entries, even though the return is negative.",
+    "capacity_shortfall_after_prefix": "Positive complete byte prefix; cursor names the next actual unreturned live record.",
+    "capacity_zero": "Still perform original validation and snapshot. Live remainder returns EINVAL at first_live; empty remainder returns zero at EOF."
+  },
+  "mutation": {
+    "image": "Unchanged.",
+    "authoritative_control": "Only context[8:16] may change. Inode, capacity and reserved word stay byte-exact.",
+    "scratch": "Linear request, snapshot request, emitter request and working regions may change before a later refusal. No complete-context rollback is promised.",
+    "output": "Positive return writes only complete legacy records' fields/name/NUL/tail dtype; padding and suffix preserved. Zero and negative returns preserve all output.",
+    "reserved_and_padding": "context[24:32] and context[120:128] unchanged.",
+    "retained_owners": "Caller retains the actual previous complete context/output and immutable image if composing multiple calls. Only explicitly recorded caller changes become the next input; no re-created model owner may replace actual returned bytes."
+  },
+  "ownership": [
+    "Exactly three externally disjoint resident views. Image is stable and immutable for the complete call.",
+    "Context and output are exclusively owned and mutable; no concurrent writer, observer, unmap or alias is admitted.",
+    "Public borrowed-view ABI does not itself perform a runtime cross-root alias check; caller transport must enforce the precondition.",
+    "Only literal-constant sibling intervals are borrowed together. Private adapters trim dynamic extents on already admitted disjoint roots.",
+    "No borrowed view is retained or returned.",
+    "This coordinator has no FD table, OFD generation field, state lock or generation transaction. It does not establish resident nr217 or nr78 integration."
+  ],
+  "excluded": [
+    "FD/OFD resolution, ownership, generation transaction and state locking",
+    "Existing canonical nr217 routing and owned probe/replay/enumeration protocol",
+    "New nr78/default-runtime/syscall routing or kernel boot adoption",
+    "Faultable user-memory copy and EFAULT",
+    "Linux per-page partial-success behavior on later directory corruption",
+    "Signals, SMP, namespace mutation and inode-version/lseek revalidation",
+    "More than64 records in one call",
+    "Compiler, decoder, target, native, host or guest qualification by source preparation",
+    "Transfer of an old native PASS or stack bound to this new source graph"
+  ],
+  "default_runtime_integrated": false,
+  "full_linux_acceptance": "HOLD",
+  "source": "src/ext2_dir_legacy_emit_batch_v1.hepta",
+  "source_identity": {
+    "git_blob": "9ba84bafcded1a8f1b52012e73873b9e322e8305",
+    "bytes": 13549,
+    "sha256": "c1ed8147b35a61da134a88288598e7eeb1c7d1f61aeb53a60394fcd7d92b6225"
+  },
+  "parameter_codes": [
+    6,
+    7,
+    7
+  ],
+  "compiler_lock_identity": {
+    "path": "compatibility/hia-link-disjoint-toolchain-lock.json",
+    "git_blob": "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f",
+    "bytes": 4436,
+    "sha256": "c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04"
+  },
+  "provider_compiler_lock": {
+    "path": "compatibility/hia-link-views-toolchain-lock.json",
+    "git_blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e",
+    "bytes": 2823,
+    "sha256": "2ad5f551648c35e6f4c9fe7ef926a6e578a8be93f0b04eea00db4052523cff67"
+  },
+  "output_format": {
+    "kind": "LP64 legacy linux_dirent",
+    "inode": {
+      "offset": 0,
+      "bytes": 8
+    },
+    "cookie": {
+      "offset": 8,
+      "bytes": 8
+    },
+    "record_length": {
+      "offset": 16,
+      "bytes": 2,
+      "formula": "align8(name_length + 20)"
+    },
+    "name": {
+      "offset": 18,
+      "encoding": "exact raw bytes; embedded NUL retained; any slash across the raw length is rejected"
+    },
+    "terminator": "one NUL byte at 18 + name_length",
+    "dtype": {
+      "offset": "record_length - 1",
+      "bytes": 1,
+      "mask": 15
+    },
+    "preserved": "All alignment padding not named above and the complete output suffix.",
+    "compatibility_boundary": "Equal record lengths do not imply dirent64 byte compatibility. Existing nr217/owned-enumeration name19/type18 contracts are not changed."
+  },
+  "snapshot_slot": {
+    "bytes": 4128,
+    "count_max": 64,
+    "inode": [
+      0,
+      8
+    ],
+    "next_cookie": "Next actual live record offset across deleted entries, including beyond slot64; directory EOF if none.",
+    "name_length": [
+      16,
+      4
+    ],
+    "dtype_flags": [
+      20,
+      4
+    ],
+    "reserved": [
+      24,
+      8
+    ],
+    "name_storage": [
+      32,
+      4096
+    ],
+    "producer_name_length": "Ext2 raw one-byte name length 0..255. Zero/slash names are passed to the legacy emitter's existing validation.",
+    "reserved_policy": "Snapshot producer writes zero. Legacy emitter does not depend on these bytes."
+  },
+  "finite_width_domain": [
+    "Supported complete ext2 image and original linearizer profile are unchanged; directory payload is nonempty, aligned and at most1048576 bytes.",
+    "The original image validator constrains log_block_size before the coordinator's checked1024 shift; no new unchecked geometry is introduced.",
+    "Successful snapshot count is at most64; count*4128 is at most264192 and the dynamic view is exactly that actual populated prefix.",
+    "Full record preflight admits only a real record boundary cursor <= directory length and positive rec_len advances. The first-live scan inherits that preflight.",
+    "Ext2-produced raw names are 0..255 bytes. Successful legacy record length is at most280; at most64 records return at most17920 bytes in this composition.",
+    "Inode and cookie slots remain u64; ext2 inode originates from zero-extended u32. No new narrowing to32 bits occurs in the coordinator.",
+    "Capacity is an API full-u64 value bounded by INT_MAX and output length; it is not a low32 syscall-argument adapter.",
+    "Import errors are returned as the original complete u64 errno. Values >=2^63 are treated as errors at the original provider boundaries."
+  ],
+  "derived_from": {
+    "source": {
+      "path": "src/ext2_dir_emit_batch.hepta",
+      "git_blob": "05dd93deb65db593b0135cf53e41dc2eb0f28ba3",
+      "bytes": 13463,
+      "sha256": "07954e852ac56d9d86a7c5fadd9908d2a01f3b5a716a5629bb8942de74222e0c"
+    },
+    "author": {
+      "path": "tools/author_ext2_dir_emit_batch.py",
+      "git_blob": "b674ae048adf9bc5d4b0191cac30e1176c411221",
+      "bytes": 9317,
+      "sha256": "77c0f75358ac6b42b58844de6916de7c5dfa1f5694e2b3fd1d051180aefc621e"
+    },
+    "abi": {
+      "path": "compatibility/native-ext2-dir-emit-batch-abi.json",
+      "git_blob": "4b3c145e34954312131359b772433a5a53a8e470",
+      "bytes": 3901,
+      "sha256": "664fa817b0e3f4c864a5f112c2aec06e6cacd735e2cdcc8c03dd357a8a4ee981"
+    },
+    "replacements": [
+      {
+        "before": "native_ext2_dir_emit_batch",
+        "after": "native_ext2_dir_legacy_emit_batch_v1",
+        "occurrences": 2
+      },
+      {
+        "before": "edc_",
+        "after": "eldc1_",
+        "occurrences": 32
+      },
+      {
+        "before": "native_linux_dirent64_batch",
+        "after": "native_linux_dirent_batch_v1",
+        "occurrences": 2
+      }
+    ],
+    "changed_lines": 36,
+    "exact_inverse_required": true,
+    "unchanged": "All263 lines keep their order and all bytes except the listed symbol strings. Constants, SSA names, block labels, instructions, loan intervals and ordering are unchanged.",
+    "old_emitter_source": {
+      "path": "src/linux_dirent64_batch.hepta",
+      "git_blob": "7766cedb71ca87e49752e8d6c36b0c55ddcb9731",
+      "bytes": 15405,
+      "sha256": "6130a8300cb12471f7a41de08829cfde702ccca58af4175c8c43d90b41f2634c"
+    },
+    "original_word_helper_provider": {
+      "path": "src/ext2_dir_snapshot.hepta",
+      "git_blob": "b25099026f3b228809f4d1bdd7e35fb5d0032184",
+      "bytes": 21858,
+      "sha256": "25572e22b489d3b1459099ff4496d39e84c308068a057f3c62c1b0f492f87566"
+    },
+    "new_source_author": "tools/author_ext2_dir_legacy_emit_batch_v1.py"
+  },
+  "linux_originals": {
+    "legacy_lock": {
+      "path": "compatibility/native-linux-dirent-batch-v1-linux-source-lock.json",
+      "git_blob": "c338a7ad2ebddbb2149fa593e5c2bf2936386cab",
+      "bytes": 13834,
+      "sha256": "74c854b03c26a373fe467cc8ed7623ef73b8481a98bd3328d00ff45db13abd10"
+    },
+    "legacy_commit": "ea5adf2e9e933a41805de530979d773340ee0cc0",
+    "legacy_repository": "gregkh/linux",
+    "legacy_tag": "v7.3.10",
+    "snapshot_lock": {
+      "path": "compatibility/native-ext2-dir-snapshot-linux-lock.json",
+      "git_blob": "f08cdc8483d5c5ac2ff2fd2af0a8b1026fb048b3",
+      "bytes": 1056,
+      "sha256": "c8a55e35a34c9cc35fe8eef0b8d88a32f52be9063291c716ef3464ed96b9ddd2"
+    },
+    "snapshot_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "snapshot_lock_repository": "torvalds/linux",
+    "version_boundary": "Two distinct retained pins. The original readdir layout/position and ext2 traversal source facts are used within this bounded resident domain; no full-version equivalence is claimed.",
+    "relevant_originals": [
+      {
+        "path": "tests/linux_reference/dirent64_locked/fs/readdir.c",
+        "git_blob": "f2288841337ad10eea121f64db86109aff1ca104",
+        "bytes": 15649,
+        "sha256": "6a0ecdcbd99e8ad8336ad73fa2f04d3d0b562eb929263e63131222343bea424f"
+      },
+      {
+        "path": "tests/linux_reference/ext2_dir_snapshot_locked/fs/ext2/dir.c",
+        "git_blob": "e17bbc7598c143b5562df91b4dfee7e845a6b096",
+        "bytes": 18918,
+        "sha256": "d7195316f38d2d7ad0c47f95bec609d097c12735fafc9d61302e1fc3dcd29144"
+      },
+      {
+        "path": "tests/linux_reference/dirent_batch_v1_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+        "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+        "bytes": 321,
+        "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43"
+      }
+    ],
+    "position_semantics": "iterate_dir publishes ctx.pos to file.f_pos after iteration. ext2 skips tombstones while advancing position and stops before advancing a refused live record. getdents publishes the last completed record's d_off and returns the completed byte prefix.",
+    "c_oracle": "No whole original-C syscall oracle, compilation or native comparison is supplied by this source package."
+  },
+  "source_preparation_status": "PREPARED_UNEXECUTED",
+  "license": "GPL-2.0-only; derived from the exact existing coordinator and pinned GPL Linux-facing provider sources"
+}
