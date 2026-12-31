@@ -1,0 +1,95 @@
+{
+  "schema": "heptakernel.linux-llist-native-qualification.v1",
+  "status": "NATIVE_COMPONENT_QUALIFIED",
+  "scope": "x86-64 Linux host; eight original Linux llist operations over owned writable coherent RAM",
+  "source": {
+    "path": "src/linux_llist_v1.hepta",
+    "git_blob_sha1": "2631ea7697b3c3cdc1f853e8e8ed3a21a8ae493b",
+    "sha256": "c83e22a83c4d69a0496a9d40cc4c021862d2240e79333c729ce2facdd7a422cc"
+  },
+  "caller_contract": {
+    "path": "compatibility/linux-llist-v1-abi.json",
+    "git_blob_sha1": "bb4ee714315d215bc63108fe3ccf39b0d95be76d",
+    "sha256": "3164a8d596cf3d3b10bc7470ec9a66611ab97d1303299964554d90aaf5a96faa",
+    "bytes": 4856,
+    "qualification_fields_are_original_compilation_snapshot": true
+  },
+  "runtime_integrated": false,
+  "guest_qualified": false,
+  "full_linux_acceptance": "HOLD",
+  "reference": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "original_c_bodies_unmodified": true,
+    "environment": "Explicit GNU atomic shim retained with source"
+  },
+  "campaign": {
+    "correct": {
+      "native_qualified": true,
+      "candidate_native_calls_returned": 6008,
+      "reference_c_calls_returned": 6000,
+      "sequential_calls_per_side": 51,
+      "private_data_controls": 2,
+      "concurrency_phases": 4,
+      "nodes_per_side_per_mode": 4096,
+      "modes": [
+        "4 producers / 1 del_first consumer",
+        "4 producers / 4 del_all consumers"
+      ],
+      "node_reuse": false,
+      "release_after_all_threads_join": true,
+      "full_maps_payload_canaries_and_trace_readback": "PASS"
+    },
+    "controls": [
+      {
+        "variant": "dropped-tail-link",
+        "status": "CONTROL_REJECTED_PASS",
+        "native_qualified": false,
+        "candidate_native_calls_returned": 8,
+        "reference_c_calls_returned": 8,
+        "first_counterexample": {
+          "case_name": "add-into-nonempty",
+          "kind": "COMPLETE_MEMORY_MISMATCH",
+          "operation": 1,
+          "program_step": 7
+        }
+      },
+      {
+        "variant": "inverted-empty",
+        "status": "CONTROL_REJECTED_PASS",
+        "native_qualified": false,
+        "candidate_native_calls_returned": 7,
+        "reference_c_calls_returned": 7,
+        "first_counterexample": {
+          "case_name": "add-into-empty",
+          "kind": "SCALAR_MISMATCH",
+          "operation": 1,
+          "program_step": 6
+        }
+      }
+    ],
+    "total_candidate_native_calls_returned": 6023,
+    "total_reference_c_calls_returned": 6015,
+    "local_hia_compiler_invocations": 6,
+    "local_c_compiler_invocations": 6,
+    "native_driver_invocations": 3,
+    "optimization_guard_refusals": 6,
+    "prior_remote_compilation_invocations": 6,
+    "prior_remote_compilation_native_calls": 0,
+    "guest_executions": 0,
+    "additional_native_calls_during_preservation": 0
+  },
+  "evidence": {
+    "prefix": "validation/linux-llist-native-v1-20261231-a10c/",
+    "publication_manifest_git_blob_sha1": "7db52a131fd70b97496523d7dc895edf7330b6b0",
+    "completion_git_blob_sha1": "3d25372e09b592233ac1240a9b27a1c67a98d294",
+    "correct_native_report_git_blob_sha1": "4431ab35bb82826b5acc6b42bde92efbdc55fdef",
+    "archive_part_git_blob_sha1": "561e19a2597a35c34bdd8628c1f598ce3aac9fa9",
+    "archive_bytes": 4259252,
+    "archive_sha256": "28bd785782dfc7a78dcce1dc7d49867a899066322207db9366e570851f500a43",
+    "archive_original_files": 519,
+    "archive_original_file_bytes": 77970552,
+    "all_original_file_bytes_hashes_modes_read_back": true,
+    "reassembly_verified_source": "Exact source-split uploaded bytes; not a Git download"
+  }
+}

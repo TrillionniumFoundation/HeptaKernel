@@ -92,15 +92,18 @@
   "layout": {
     "head": "one 8-byte aligned writable pointer slot",
     "node": "next is the first 8-byte aligned writable pointer slot; caller payload follows unchanged",
-    "null_pointer": 0
+    "null_pointer": 0,
+    "disjoint_slots": "The head slot is distinct from every node next slot; live nodes have distinct next slots."
   },
   "caller_contract": [
     "Every head and nonnull node address names an owned, live, 8-byte aligned, writable coherent RAM word for the complete operation; this interface does not validate pointer provenance or allocation lifetime.",
-    "A new single node or batch is exclusively owned and detached before publication. Batch first and last delimit one nonempty acyclic chain and the last node is its tail.",
+    "A new single node or batch is exclusively owned and detached before publication. Batch first and last delimit a nonempty path of distinct nodes, stopping at last. The old last.next value is ignored and overwritten; it need not be null and may be the self marker written by init_llist_node.",
     "Multiple producers may add concurrently with multiple del_all consumers. A del_first or del_first_init consumer requires consumer exclusion from other removers, as in the original Linux llist contract.",
+    "Every del_first_this call supplies a live nonnull this node, including calls against an empty head. Null this is outside the interface domain.",
     "Concurrent del_first_this callers provide distinct nonnull nodes and retain their lifetimes; this does not grant arbitrary mixing with other remover forms.",
     "Only detached chains are traversed or reversed. Retained node lifetimes and safe reuse/reclamation are the caller's responsibility.",
-    "init_llist_node requires exclusive ownership of a detached node. Empty head initialization is external and precedes concurrent use."
+    "init_llist_node requires exclusive ownership of a detached node. Empty head initialization is external and precedes concurrent use.",
+    "These functions have no invalid-input error code. Zero denotes the original Linux empty, mismatch, nonempty-add result, or the void-to-u64 adaptation; invalid addresses are not admitted negative tests."
   ],
   "implementation": {
     "head_linearization": "successful 64-bit locked compare-and-exchange",
