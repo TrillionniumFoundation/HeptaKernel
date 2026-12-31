@@ -6,8 +6,12 @@ import argparse
 import hashlib
 import json
 import re
+import sys
 from pathlib import Path
 
+if sys.flags.optimize or not __debug__:
+    raise SystemExit('memory-policy source checks require assertions')
+sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 BOOT = Path('src/disk_init_brk_policy_boot_v1.hepta')
 CAPTURE = Path('src/disk_init_brk_prepare_capture_v1.hepta')
