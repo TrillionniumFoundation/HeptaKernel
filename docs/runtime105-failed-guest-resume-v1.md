@@ -8,6 +8,19 @@ The original execution and aggregate reports, completion JSON, and full 95,460,9
 
 The historical failed workflow and original BUILT reports below remain unchanged; the successful restored qualification is a distinct recorded execution.
 
+
+## Successful restored CI and preserved artifact
+
+[CI run 52949703838](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/52949703838), attempt 1, completed successfully at source `b8dd79cc6c2f91ff1b46644b204bcc1362bc8723`; job `163936039057` completed every step. Its restored runtime105 execution records 24 guest boots, 696 syscalls and 696 completed returns, with 16 successful entries and eight early entry refusals. This is a distinct CI campaign from the completed ai395 campaign above. Both original results retain their own identities.
+
+The [complete successful CI capsule](../validation/runtime105-restored-guest-ci52949703838-20261231/README.md) preserves the original artifact ZIP, ID `18326623437`, as 93 contiguous parts plus 26 original sidecars. The ZIP has 96,962,344 bytes and SHA-256 `a4c1efabca570808741cfa5cda6029078857287a9171a8930d2483329be32948`. Its original tar is 95,785,944 bytes, SHA-256 `a43860e71d7d68545dbac6b5ffe27cdb739c66a5460d575ff5292b28bf4a1f32`.
+
+The unchanged strict reader verified all 5,697 members and 633,719,842 raw file bytes, including sizes, modes, the complete XZ stream and tar end. A separate source-parts reconstruction recreated the exact ZIP and reverified every member. Those two readbacks ran no compiler, native subject or guest. The retained restore script verifies the fixed parts and archive as data.
+
+After the H tunnel disconnected during Git transfer, one recovery download from the same authorized GitHub artifact supplied the missing last nine parts. The complete downloaded ZIP and each missing part matched the original fixed identities. The prior 84 parts and 26 sidecars were unchanged. [recovery-download.json](../validation/runtime105-restored-guest-ci52949703838-20261231/recovery-download.json) records that one new download; the older frozen reports retain their historical `new_downloads=0` values. No signed download URL was retained, and the member reader, reconstruction, compiler and guest campaigns were not repeated for this recovery.
+
+The original failed run and BUILT reports below remain historical failures. Main-default adoption is recorded separately in [the runtime105 adoption guide](runtime105-restored-default-adoption-v1.md); preserving this successful CI artifact creates no additional adoption or whole-Linux qualification.
+
 ## Observed input and current consumer
 
 Production v3 run

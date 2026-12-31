@@ -1,0 +1,443 @@
+name: Resume the original runtime105 guest qualification
+
+'on':
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hia-runtime105-failed-guest-resume-v1.yml'
+      - 'tools/restore_hia_runtime105_failed_guest_diagnostic_v1.py'
+      - 'tools/disk_init_user_entry_restored_clock_v1.py'
+      - 'tools/author_disk_init_user_entry_restored_runner_v1.py'
+      - 'tools/run_disk_init_user_entry_restored_runtime_v1.py'
+      - 'tests/test_disk_init_user_entry_restored_clock_v1.py'
+      - 'tools/disk_init_user_entry_runtime_provider_v1.py'
+      - 'tests/test_disk_init_user_entry_provider_metadata_v1.py'
+      - 'tests/fixtures/runtime105-provider-preflight-v1.json'
+      - 'tests/fixtures/runtime105-provider-preflight-v1.tar.xz'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: runtime105-failed-guest-resume-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  original-build-and-complete-guest-matrix:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 360
+    env:
+      LANG: C
+      LC_ALL: C
+    defaults:
+      run:
+        shell: bash
+        working-directory: /tmp
+    steps:
+      - name: Install the original verification and guest fixture tool families
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git curl python3 build-essential binutils e2fsprogs time
+      - name: Checkout the current consumer repair and diagnostic readers
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          path: runtime105-guest-candidate
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/hia-runtime105-failed-guest-resume-v1.yml
+            /tools/restore_hia_runtime105_failed_guest_diagnostic_v1.py
+            /tools/disk_init_user_entry_restored_clock_v1.py
+            /tools/author_disk_init_user_entry_restored_runner_v1.py
+            /tools/run_disk_init_user_entry_restored_runtime_v1.py
+            /tests/test_disk_init_user_entry_restored_clock_v1.py
+            /tools/restore_hia_runtime105_failed_diagnostic_v1.py
+            /tools/restore_hia_runtime105_checkpoint_v1.py
+            /tools/disk_init_user_entry_runtime_provider_v1.py
+            /tests/test_disk_init_user_entry_provider_metadata_v1.py
+            /tests/fixtures/runtime105-provider-preflight-v1.json
+            /tests/fixtures/runtime105-provider-preflight-v1.tar.xz
+      - name: Retain current sources outside the original archived source root
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/runtime105-guest-resume-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          test ! -e "$root"
+          mkdir -m 700 "$root" "$root/evidence" "$root/download"
+          printf 'HIA_RUNTIME105_GUEST_RESUME_ROOT=%s\n' "$root" >> "$GITHUB_ENV"
+          python3 -I -S -B - "$root" <<'PYCODE'
+          import hashlib,json,os,pathlib,shutil,stat,subprocess,sys
+          root=pathlib.Path(sys.argv[1]).resolve(strict=True)
+          workspace=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve(strict=True)
+          assert workspace==pathlib.Path('/__w/HeptaKernel/HeptaKernel')
+          checkout=workspace/'runtime105-guest-candidate'
+          assert checkout==checkout.resolve(strict=True)
+          assert {p.name for p in workspace.iterdir()}=={checkout.name}
+          assert not root.is_relative_to(workspace) and not workspace.is_relative_to(root)
+          def identity(path):
+              path=path.resolve(strict=True);raw=path.read_bytes()
+              return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),mode=stat.S_IMODE(path.stat().st_mode))
+          commands=[]
+          def git_read(arguments):
+              argv=['git','-c','safe.directory='+str(checkout),'-C',str(checkout),*arguments]
+              result=subprocess.run(argv,capture_output=True)
+              number=len(commands);streams={}
+              for kind,data in (('stdout',result.stdout),('stderr',result.stderr)):
+                  target=root/'evidence'/('source-git-'+str(number)+'.'+kind);target.write_bytes(data)
+                  streams[kind]=identity(target)
+              commands.append(dict(argv=argv,exit=result.returncode,**streams))
+              (root/'evidence/source-git-commands.json').write_text(json.dumps(commands,sort_keys=True,indent=2)+'\n')
+              result.check_returncode();return result.stdout
+          assert git_read(['rev-parse','HEAD']).decode().strip()==os.environ['GITHUB_SHA']
+          names=('.github/workflows/hia-runtime105-failed-guest-resume-v1.yml',
+              'tools/restore_hia_runtime105_failed_guest_diagnostic_v1.py',
+              'tools/disk_init_user_entry_restored_clock_v1.py','tools/author_disk_init_user_entry_restored_runner_v1.py',
+              'tools/run_disk_init_user_entry_restored_runtime_v1.py','tests/test_disk_init_user_entry_restored_clock_v1.py',
+              'tools/restore_hia_runtime105_failed_diagnostic_v1.py','tools/restore_hia_runtime105_checkpoint_v1.py',
+              'tools/disk_init_user_entry_runtime_provider_v1.py','tests/test_disk_init_user_entry_provider_metadata_v1.py',
+              'tests/fixtures/runtime105-provider-preflight-v1.json','tests/fixtures/runtime105-provider-preflight-v1.tar.xz')
+          sources={}
+          for name in names:
+              path=checkout/name;assert path==path.resolve(strict=True)
+              raw=path.read_bytes();assert raw==git_read(['cat-file','blob','HEAD:'+name])
+              target=root/'evidence/current-sources'/name;target.parent.mkdir(parents=True,exist_ok=True)
+              target.write_bytes(raw);target.chmod(stat.S_IMODE(path.stat().st_mode));sources[name]=identity(target)
+          shutil.move(str(checkout),str(root/'candidate'))
+          assert not any(workspace.iterdir())
+          context=dict(schema='heptakernel.runtime105-failed-guest-resume-ci.v1',source_commit=os.environ['GITHUB_SHA'],
+              run_id=os.environ['GITHUB_RUN_ID'],run_attempt=os.environ['GITHUB_RUN_ATTEMPT'],current_sources=sources,
+              original_source_root=str(workspace),candidate=str(root/'candidate'),original_run_id=52919358826,
+              original_artifact_id=18319201391,original_run_conclusion='failure',
+              original_source_commit='3f3b5eccbcb210ed7e6414c212cddbf54201c3e3',
+              unrelated_remote_download=dict(host='ai395',job_id='1a2cb6d5f1c-13a23-3026',state='retired_unobserved',
+                  historical_execution_outcome='unknown',future_original_launch_fenced=True,
+                  fence_sha256='b587a9b77003b65e8d4f3d645d7302b09a5496f9bf02f3895fc6e36b91e8f935',
+                  original_request_replayed=False),
+              original_reports_rewritten=False,successful_checkpoint_selected=False,
+              new_hia_compiler_invocations=0,default_runtime_installed=False,full_linux_acceptance='HOLD')
+          (root/'evidence/context.json').write_text(json.dumps(context,sort_keys=True,indent=2)+'\n')
+          PYCODE
+      - name: Checkout the exact original sources and qualified QEMU capsule
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 3f3b5eccbcb210ed7e6414c212cddbf54201c3e3
+          persist-credentials: false
+          sparse-checkout-cone-mode: true
+          sparse-checkout: |
+            .github/workflows
+            arch
+            compatibility
+            docs
+            src
+            tests
+            tools
+            validation/production-runtime-toolchains-v1-20261228
+            validation/qualified-kernel-vmviews-compilers-20261227
+            validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3
+            validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2
+            validation/native-vfs-write-commit-20261208/linux-reference
+      - name: Download the immutable failed-run artifact and original API metadata
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          root="$HIA_RUNTIME105_GUEST_RESUME_ROOT"
+          test "$GITHUB_REPOSITORY" = 'TrillionniumFoundation/HeptaKernel'
+          for kind in run artifact zip; do
+            case "$kind" in
+              run) suffix='actions/runs/52919358826'; file='run.json' ;;
+              artifact) suffix='actions/artifacts/18319201391'; file='artifact.json' ;;
+              zip) suffix='actions/artifacts/18319201391/zip'; file='original.zip' ;;
+            esac
+            status=0
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+              --connect-timeout 30 --max-time 300 \
+              -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github+json' \
+              -H 'X-GitHub-Api-Version: 2022-11-28' \
+              --output "$root/download/$file" \
+              "https://api.github.com/repos/TrillionniumFoundation/HeptaKernel/$suffix" \
+              > "$root/evidence/download-$kind.stdout" 2> "$root/evidence/download-$kind.stderr" || status=$?
+            printf '%s\n' "$status" > "$root/evidence/download-$kind.exitcode"
+            test "$status" -eq 0
+          done
+          cp "$root/download/run.json" "$root/download/artifact.json" "$root/evidence/"
+      - name: Record resources before complete restoration and guest execution
+        run: |
+          set -euo pipefail
+          python3 -I -S -B - "$HIA_RUNTIME105_GUEST_RESUME_ROOT/evidence/resources-before.json" <<'PYCODE'
+          import json,os,pathlib,resource,shutil,sys,time
+          result={}
+          for name in ('/proc/meminfo','/proc/self/limits','/proc/self/cgroup','/sys/fs/cgroup/memory.events',
+              '/sys/fs/cgroup/memory.current','/sys/fs/cgroup/memory.max','/sys/fs/cgroup/memory.peak'):
+              try:result[name]=dict(text=pathlib.Path(name).read_text())
+              except OSError as error:result[name]=dict(error=repr(error))
+          result['process_limits']={name:list(resource.getrlimit(getattr(resource,name)))
+              for name in ('RLIMIT_AS','RLIMIT_DATA','RLIMIT_CPU','RLIMIT_NOFILE','RLIMIT_STACK')}
+          result.update(kernel_release=os.uname().release,monotonic_ns=time.monotonic_ns(),disk_usage=shutil.disk_usage('/__w')._asdict())
+          pathlib.Path(sys.argv[1]).write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
+          PYCODE
+      - name: Restore and read back the complete original failed-run archive
+        run: |
+          set -euo pipefail
+          root="$HIA_RUNTIME105_GUEST_RESUME_ROOT"
+          status=0
+          /usr/bin/time -v -o "$root/evidence/restoration.resources" \
+            python3 -I -S -B "$root/candidate/tools/restore_hia_runtime105_failed_guest_diagnostic_v1.py" \
+            --zip "$root/download/original.zip" --run "$root/evidence/run.json" \
+            --artifact "$root/evidence/artifact.json" --output "$root/evidence/restoration" \
+            > "$root/evidence/restoration.stdout" 2> "$root/evidence/restoration.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/evidence/restoration.exitcode"
+          cat "$root/evidence/restoration.stdout" "$root/evidence/restoration.stderr"
+          test "$status" -eq 0
+      - name: Verify every original source and install the explicit restored execution consumer
+        run: |
+          set -euo pipefail
+          root="$HIA_RUNTIME105_GUEST_RESUME_ROOT"
+          status=0
+          python3 -I -S -B - "$root" > "$root/evidence/source-admission.stdout" 2> "$root/evidence/source-admission.stderr" <<'PYCODE' || status=$?
+          import hashlib,json,os,pathlib,stat,subprocess,sys,time
+          root=pathlib.Path(sys.argv[1]);checkout=pathlib.Path('/__w/HeptaKernel/HeptaKernel')
+          original=pathlib.Path('/__w/_temp/production-kernel-entry-v3-52919358826-1')
+          candidate=root/'candidate';evidence=root/'evidence'
+          def identity(path):
+              path=path.resolve(strict=True);raw=path.read_bytes()
+              return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          argv=['git','-c','safe.directory='+str(checkout),'-C',str(checkout),'rev-parse','HEAD']
+          process=subprocess.run(argv,capture_output=True)
+          (evidence/'original-head.stdout').write_bytes(process.stdout);(evidence/'original-head.stderr').write_bytes(process.stderr)
+          process.check_returncode();assert process.stdout.decode().strip()=='3f3b5eccbcb210ed7e6414c212cddbf54201c3e3'
+          built=json.loads((original/'entry/runtime105/report.json').read_bytes())
+          provider='tools/disk_init_user_entry_runtime_provider_v1.py'
+          assert len(built['source_inputs'])==617 and provider not in built['source_inputs']
+          for name,row in built['source_inputs'].items():
+              path=checkout/name;assert path==path.resolve(strict=True) and identity(path)==row
+              saved=original/'entry/runtime105/inputs'/name
+              assert saved.read_bytes()==path.read_bytes()
+              assert stat.S_IMODE(saved.stat().st_mode)==stat.S_IMODE(path.stat().st_mode)
+          old=checkout/provider;old_raw=old.read_bytes();old_identity=identity(old)
+          assert hashlib.sha1(b'blob '+str(len(old_raw)).encode()+b'\0'+old_raw).hexdigest()=='b172d399a7371fb3c580e91ea24adc3342936e99'
+          (evidence/'original-provider.py').write_bytes(old_raw)
+          selected=candidate/provider;selected_identity=identity(selected);new_raw=selected.read_bytes()
+          assert selected_identity['sha256']=='013ae621e9e20b685fff220f4e5f16a1e1ad7548a27cb55a9f0e0192bb6408cc'
+          assert old_raw!=new_raw
+          old.write_bytes(new_raw);assert old.read_bytes()==new_raw
+          additions=('tools/restore_hia_runtime105_failed_guest_diagnostic_v1.py',
+              'tools/restore_hia_runtime105_failed_diagnostic_v1.py',
+              'tools/disk_init_user_entry_restored_clock_v1.py','tools/author_disk_init_user_entry_restored_runner_v1.py',
+              'tools/run_disk_init_user_entry_restored_runtime_v1.py','tests/test_disk_init_user_entry_restored_clock_v1.py')
+          installed={}
+          for name in additions:
+              assert name not in built['source_inputs'] and not os.path.lexists(checkout/name)
+              source=candidate/name;target=checkout/name;raw=source.read_bytes()
+              with target.open('xb') as stream:stream.write(raw)
+              target.chmod(stat.S_IMODE(source.stat().st_mode));assert target.read_bytes()==raw
+              installed[name]=dict(selected=identity(source),installed=identity(target))
+          for name,row in built['source_inputs'].items():assert identity(checkout/name)==row
+          result=dict(status='ORIGINAL_BUILD_SOURCES_AND_CONSUMER_ADMITTED',original_source_commit='3f3b5eccbcb210ed7e6414c212cddbf54201c3e3',
+              original_source_files=617,all_original_source_bytes_and_modes_reverified=True,
+              original_provider=old_identity,selected_provider=selected_identity,installed_provider=identity(old),
+              changed_source_paths=[provider],new_consumer_sources=installed,
+              provider_and_new_consumer_sources_absent_from_original_build_source_closure=True,
+              original_build_report=identity(original/'entry/runtime105/report.json'),
+              original_image_frozen_monotonic_ns=built['executable']['image_frozen_monotonic_ns'],
+              consumer_monotonic_ns=time.monotonic_ns(),original_reports_rewritten=False,
+              new_hia_compiler_invocations=0,new_guest_executions=0,runtime_qualified=False,full_linux_acceptance='HOLD')
+          (evidence/'source-admission.json').write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
+          print(json.dumps(result,sort_keys=True))
+          PYCODE
+          printf '%s\n' "$status" > "$root/evidence/source-admission.exitcode"
+          cat "$root/evidence/source-admission.stdout" "$root/evidence/source-admission.stderr"
+          test "$status" -eq 0
+      - name: Verify the complete consumer inverse and clock rejection boundaries
+        run: |
+          set -euo pipefail
+          root="$HIA_RUNTIME105_GUEST_RESUME_ROOT"
+          status=0
+          /usr/bin/time -v -o "$root/evidence/clock-controls.resources" \
+            python3 -I -S -B /__w/HeptaKernel/HeptaKernel/tests/test_disk_init_user_entry_restored_clock_v1.py \
+            --output "$root/evidence/clock-controls.json" \
+            > "$root/evidence/clock-controls.stdout" 2> "$root/evidence/clock-controls.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/evidence/clock-controls.exitcode"
+          cat "$root/evidence/clock-controls.stdout" "$root/evidence/clock-controls.stderr"
+          test "$status" -eq 0
+      - name: Reproduce the original KeyError and exercise the original complete metadata fixture
+        run: |
+          set -euo pipefail
+          root="$HIA_RUNTIME105_GUEST_RESUME_ROOT"
+          status=0
+          /usr/bin/time -v -o "$root/evidence/provider-controls.resources" \
+            python3 -I -S -B "$root/candidate/tests/test_disk_init_user_entry_provider_metadata_v1.py" \
+            --fixture "$root/candidate/tests/fixtures/runtime105-provider-preflight-v1.tar.xz" \
+            --provider /__w/HeptaKernel/HeptaKernel/tools/disk_init_user_entry_runtime_provider_v1.py \
+            --output "$root/evidence/provider-controls" \
+            > "$root/evidence/provider-controls.stdout" 2> "$root/evidence/provider-controls.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/evidence/provider-controls.exitcode"
+          cat "$root/evidence/provider-controls.stdout" "$root/evidence/provider-controls.stderr"
+          test "$status" -eq 0
+          cmp "$root/evidence/provider-controls/fixture-originals/runtime105-report.json" \
+            /__w/_temp/production-kernel-entry-v3-52919358826-1/entry/runtime105/report.json
+          cmp "$root/evidence/provider-controls/fixture-originals/runtime104-report.json" \
+            /__w/_temp/production-kernel-entry-v3-52919358826-1/entry/baseline104/composition/runtime104/report.json
+      - name: Reverify the complete original qualified QEMU runtime
+        run: |
+          set -euo pipefail
+          root="$HIA_RUNTIME105_GUEST_RESUME_ROOT"
+          status=0
+          /usr/bin/time -v -o "$root/evidence/qemu-readback.resources" \
+            python3 -I -S -B /__w/HeptaKernel/HeptaKernel/tools/restore_hia_qualified_qemu_v1.py \
+            --verify-only /__w/_temp/production-kernel-entry-v3-52919358826-1/qemu \
+            > "$root/evidence/qemu-readback.stdout" 2> "$root/evidence/qemu-readback.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/evidence/qemu-readback.exitcode"
+          cat "$root/evidence/qemu-readback.stdout" "$root/evidence/qemu-readback.stderr"
+          test "$status" -eq 0
+      - name: Admit the restored images into this clock domain and execute every original guest case
+        run: |
+          set -euo pipefail
+          root="$HIA_RUNTIME105_GUEST_RESUME_ROOT"
+          original='/__w/_temp/production-kernel-entry-v3-52919358826-1'
+          argv=(python3 -I -S -B /__w/HeptaKernel/HeptaKernel/tools/run_disk_init_user_entry_restored_runtime_v1.py
+            --build-report "$original/entry/runtime105/report.json"
+            --restoration-receipt "$root/evidence/restoration/report.json"
+            --qemu "$original/qemu/runtime/run-qemu" --qemu-binary "$original/qemu/runtime/usr/bin/qemu-system-x86_64"
+            --suite all --output "$root/evidence/execution")
+          python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/evidence/execution.argv.json"
+          status=0
+          /usr/bin/time -v -o "$root/evidence/execution.resources" "${argv[@]}" \
+            > "$root/evidence/execution.stdout" 2> "$root/evidence/execution.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/evidence/execution.exitcode"
+          cat "$root/evidence/execution.stdout" "$root/evidence/execution.stderr"
+          test "$status" -eq 0
+      - name: Independently aggregate and semantically replay all twenty-four captured cases
+        run: |
+          set -euo pipefail
+          root="$HIA_RUNTIME105_GUEST_RESUME_ROOT"
+          argv=(python3 -I -S -B /__w/HeptaKernel/HeptaKernel/tools/run_disk_init_user_entry_restored_runtime_v1.py
+            --aggregate --build-report /__w/_temp/production-kernel-entry-v3-52919358826-1/entry/runtime105/report.json
+            --restoration-receipt "$root/evidence/restoration/report.json"
+            --execution "$root/evidence/execution/report.json" --output "$root/evidence/aggregate")
+          python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/evidence/aggregate.argv.json"
+          status=0
+          /usr/bin/time -v -o "$root/evidence/aggregate.resources" "${argv[@]}" \
+            > "$root/evidence/aggregate.stdout" 2> "$root/evidence/aggregate.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/evidence/aggregate.exitcode"
+          cat "$root/evidence/aggregate.stdout" "$root/evidence/aggregate.stderr"
+          test "$status" -eq 0
+          python3 -I -S -B - "$root/evidence" <<'PYCODE'
+          import json,pathlib,sys
+          root=pathlib.Path(sys.argv[1]);execution=json.loads((root/'execution/report.json').read_bytes())
+          aggregate=json.loads((root/'aggregate/report.json').read_bytes())
+          schema='heptakernel.disk-init-user-entry-restored-runtime-qualification.v1'
+          for report,expected_schema in ((execution,schema),(aggregate,schema+'.aggregate')):
+              assert report['schema']==expected_schema
+              assert report['status']=='PASS' and report['runtime_qualified'] is True
+              assert report['complete_production_matrix_qualified'] is True
+              assert report['all_captured_cases_semantically_replayed'] is True and report['original_functions_unchanged'] is True
+              counts=report['counts'];assert counts['boots']==24 and counts['complete_24_case_matrix'] is True
+              assert {name:row['boots'] for name,row in counts['suites'].items()}==dict(runtime=12,anon=4,mprotect=4,usercopy=4)
+              assert counts['successful_user_entry_observations']==16 and counts['early_user_entry_refusals']==8
+              assert counts['internal_user_entry_calls_directly_traced'] is False and counts['unexpected_return_guest_path_qualified'] is False
+              assert report['default_runtime_installed'] is False and report['full_linux_acceptance']=='HOLD'
+          assert execution['new_guest_executions']==24 and aggregate['new_guest_executions']==0
+          assert aggregate['qualified_observed_guest_boots']==24 and execution['counts']==aggregate['counts']
+          for key in ('restored_clock_admission','restoration_receipt','execution_clock_domain','original_image_frozen_monotonic_ns'):
+              assert execution[key]==aggregate[key]
+          admission=json.loads(pathlib.Path(execution['restored_clock_admission']['path']).read_bytes())
+          assert admission['original_image_frozen_monotonic_ns']==5291179067774
+          assert admission['original_reports_rewritten'] is False and admission['original_images_rewritten'] is False
+          (root/'completion.json').write_text(json.dumps(dict(status='COMPLETE_24_CASE_GUEST_AND_REPLAY_PASS',
+              new_guest_executions=24,original_run_conclusion='failure',original_build_status='BUILT',
+              original_reports_rewritten=False,successful_checkpoint_selected=False,
+              new_hia_compiler_invocations=0,counts=aggregate['counts'],runtime_qualified=True,
+              restored_clock_admission=execution['restored_clock_admission'],
+              restoration_receipt=execution['restoration_receipt'],execution_clock_domain=execution['execution_clock_domain'],
+              original_image_frozen_monotonic_ns=execution['original_image_frozen_monotonic_ns'],
+              local_image_frozen_monotonic_ns=admission['local_image_frozen_monotonic_ns'],
+              foreign_monotonic_values_compared=False,aggregate_reissued_clock_admission=False,
+              qualified_scope='complete original runtime105 24-case matrix',default_runtime_installed=False,
+              full_linux_acceptance='HOLD'),sort_keys=True,indent=2)+'\n')
+          PYCODE
+      - name: Retain final resources and recheck every original archived byte after any outcome
+        if: ${{ always() && env.HIA_RUNTIME105_GUEST_RESUME_ROOT != '' }}
+        run: |
+          set -euo pipefail
+          python3 -I -S -B - "$HIA_RUNTIME105_GUEST_RESUME_ROOT" <<'PYCODE'
+          import importlib.util,json,pathlib,shutil,sys,time
+          root=pathlib.Path(sys.argv[1]);evidence=root/'evidence';result={}
+          for name in ('/proc/meminfo','/proc/self/limits','/proc/self/cgroup','/sys/fs/cgroup/memory.events',
+              '/sys/fs/cgroup/memory.current','/sys/fs/cgroup/memory.max','/sys/fs/cgroup/memory.peak'):
+              try:result[name]=dict(text=pathlib.Path(name).read_text())
+              except OSError as error:result[name]=dict(error=repr(error))
+          result.update(monotonic_ns=time.monotonic_ns(),disk_usage=shutil.disk_usage('/__w')._asdict())
+          (evidence/'resources-after.json').write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
+          receipt=evidence/'restoration/report.json'
+          if receipt.is_file():
+              spec=importlib.util.spec_from_file_location('strict_readback',root/'candidate/tools/restore_hia_runtime105_checkpoint_v1.py')
+              strict=importlib.util.module_from_spec(spec);spec.loader.exec_module(strict)
+              original=pathlib.Path('/__w/_temp/production-kernel-entry-v3-52919358826-1')
+              index=evidence/'restoration/archive-members/production-kernel-entry-v3-52919358826-1.tar.xz.index.json'
+              rows=strict.read_json(index)[0]['files'];strict.tree_snapshot(original,rows)
+              report=strict.read_json(original/'entry/runtime105/report.json')[0]
+              assert report['status']=='BUILT' and report['runtime_qualified'] is False
+              for name,row in report['source_inputs'].items():
+                  actual=strict.regular(pathlib.Path('/__w/HeptaKernel/HeptaKernel')/name)
+                  assert {key:actual[key] for key in ('path','bytes','sha256')}==row
+              strict.save(evidence/'original-readback.json',dict(status='PASS',all_original_archive_bytes_and_modes_unchanged=True,
+                  all_original_build_sources_unchanged=True,source_run_conclusion='failure',source_build_status='BUILT',
+                  original_reports_rewritten=False,new_guest_executions=0))
+          PYCODE
+      - name: Pack and independently read back all diagnostic and new execution evidence
+        id: pack_evidence
+        if: ${{ always() && env.HIA_RUNTIME105_GUEST_RESUME_ROOT != '' }}
+        run: |
+          set -euo pipefail
+          python3 -I -S -B - "$HIA_RUNTIME105_GUEST_RESUME_ROOT" <<'PYCODE'
+          import hashlib,importlib.util,json,pathlib,stat,sys,tarfile
+          root=pathlib.Path(sys.argv[1]);evidence=root/'evidence'
+          spec=importlib.util.spec_from_file_location('strict_pack_reader',root/'candidate/tools/restore_hia_runtime105_checkpoint_v1.py')
+          strict=importlib.util.module_from_spec(spec);spec.loader.exec_module(strict)
+          rows={}
+          for path in sorted(evidence.rglob('*')):
+              info=path.lstat();name=path.relative_to(evidence).as_posix()
+              if stat.S_ISDIR(info.st_mode):rows[name]=dict(kind='directory',mode=stat.S_IMODE(info.st_mode))
+              else:
+                  actual=strict.regular(path);rows[name]=dict(kind='file',**{key:actual[key] for key in ('bytes','sha256','mode')})
+          packed=root/(root.name+'.tar.xz')
+          with tarfile.open(packed,'x:xz',preset=3) as archive:
+              for name,row in rows.items():
+                  info=tarfile.TarInfo(name);info.mode=row['mode'];info.mtime=0;info.uid=info.gid=0
+                  if row['kind']=='directory':info.type=tarfile.DIRTYPE;archive.addfile(info)
+                  else:
+                      info.type=tarfile.REGTYPE;info.size=row['bytes']
+                      with (evidence/name).open('rb') as stream:archive.addfile(info,stream)
+          readback=strict.visit_archive(packed,rows);strict.tree_snapshot(evidence,rows)
+          receipt=dict(schema='heptakernel.runtime105-failed-guest-resume-archive.v1',status='ARCHIVE_READBACK_PASS',
+              archive=strict.regular(packed),root_mode=stat.S_IMODE(evidence.stat().st_mode),payload=readback,files=rows,
+              original_artifact_id=18319201391,original_run_conclusion='failure',qualification_report='completion.json',
+              note='Archive readback is transport only; completion.json exists only after the full guest matrix and replay pass.')
+          strict.save(packed.with_name(packed.name+'.index.json'),receipt)
+          print(json.dumps({key:value for key,value in receipt.items() if key!='files'},sort_keys=True))
+          PYCODE
+      - name: Preserve the complete mode-preserving evidence archive on success or failure
+        if: ${{ always() && env.HIA_RUNTIME105_GUEST_RESUME_ROOT != '' && steps.pack_evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: runtime105-failed-guest-resume-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.HIA_RUNTIME105_GUEST_RESUME_ROOT }}/*.tar.xz
+            ${{ env.HIA_RUNTIME105_GUEST_RESUME_ROOT }}/*.tar.xz.index.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+          include-hidden-files: true
+      - name: Preserve available diagnostics if the mode-preserving archive fails
+        if: ${{ always() && env.HIA_RUNTIME105_GUEST_RESUME_ROOT != '' && steps.pack_evidence.outcome != 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: runtime105-failed-guest-resume-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.HIA_RUNTIME105_GUEST_RESUME_ROOT }}/evidence
+          if-no-files-found: error
+          retention-days: 30
+          include-hidden-files: true
