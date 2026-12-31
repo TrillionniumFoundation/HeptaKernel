@@ -169,6 +169,32 @@ def retained_bootcall_aggregate(before, after):
                                     for name in sorted(target_addresses[0])})
 
 
+def image_text_binding(obj, image):
+    """Bind the unchanged ELF64 object in either supported runtime image class.
+
+    The component's shared-library reader intentionally accepts ELF64 only.
+    Runtime composition also emits an ELF32 container for the same native
+    code, so only the destination uses the existing runtime image parser.
+    """
+    original = component.native.elf(Path(obj).read_bytes())
+    linked = native.image_elf(Path(image).read_bytes())
+    assert linked["bits"] in (64, 32)
+    section = original["sections"][".text"]
+    exports = {name: row for name, row in original["symbols"].items()
+               if row["info"] == 18 and row["section"] == section["index"]}
+    assert set(exports) == {EXPORT}
+    assert all(row["size"] == 0 for row in original["sections"].values() if row["type"] in (4, 9))
+    address = linked["symbols"][EXPORT]["value"] - exports[EXPORT]["value"]
+    destination = linked["sections"][".text"]
+    offset = address - destination["address"]
+    assert 0 <= offset and offset + section["size"] <= destination["size"]
+    actual = destination["data"][offset:offset + section["size"]]
+    assert actual == section["data"]
+    return dict(export=EXPORT, object=identity(obj), library=identity(image),
+                text_base=address, text_bytes=len(actual), text_sha256=sha(actual),
+                external_relocations=0, complete_original_text_preserved=True)
+
+
 def composition_binding(baseline, graph, linked, image):
     base103 = read(checked(baseline["baseline_report"]))
     base101 = previous.retained_101(base103)
@@ -194,7 +220,7 @@ def composition_binding(baseline, graph, linked, image):
         assert len(reference["native"]) == 104
         assert sorted(range(104), key=lambda i: reference["native"][i]["text_base"]) == sorted(
             range(104), key=lambda i: old_native[i]["text_base"])
-        bound = component.native.text_binding(graph["native"]["path"], path)
+        bound = image_text_binding(graph["native"]["path"], path)
         metadata = final["sections"][SECTION]
         assert metadata["type"] == 1 and metadata["flags"] == 0 and metadata["alignment"] == 8
         assert metadata["data"] == obj["sections"][".hia.abi"]["data"]

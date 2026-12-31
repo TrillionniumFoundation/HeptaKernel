@@ -1,0 +1,29 @@
+{
+  "actual_run_block": "set -euo pipefail\nroot=\"$HIA_RUNTIME107_BOUNDARY_OUTPUT\"\npython3 -I -S -B - \"$root\" <<'PYCODE'\nimport hashlib,json,pathlib,sys,tarfile\nevidence=pathlib.Path('docs/evidence/runtime105-image-text-v1')\narchive=evidence/'original-inputs.tar.xz'\nraw=archive.read_bytes()\nassert len(raw)==239004\nassert hashlib.sha256(raw).hexdigest()=='52dc72ae0f1cf25f47c7f986e6d4b8acf427faae79751cfa95de26e039c804e8'\nindex=json.loads((evidence/'original-inputs.index.json').read_bytes())\nassert index['schema']=='heptakernel.runtime105-original-image-inputs.v1'\nassert index['archive']==dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\nassert index['source_run']==52903257961 and index['original_failed_report_unchanged'] is True\ndestination=pathlib.Path(sys.argv[1])/'original-runtime105-images'\ndestination.mkdir(mode=0o700,exist_ok=False)\nobserved=set()\nwith tarfile.open(archive,'r:xz') as packed:\n  for member in packed:\n    name=member.name;path=pathlib.PurePosixPath(name)\n    assert str(path)==name and not path.is_absolute() and '..' not in path.parts\n    assert name not in observed and name in index['files']\n    row=index['files'][name]\n    assert member.type==tarfile.REGTYPE and not member.linkname and not member.issparse()\n    assert member.size==row['bytes'] and member.mode==row['mode']\n    data=packed.extractfile(member).read()\n    assert len(data)==row['bytes'] and hashlib.sha256(data).hexdigest()==row['sha256']\n    target=destination/path;target.parent.mkdir(parents=True,exist_ok=True)\n    with target.open('xb') as sink:sink.write(data)\n    target.chmod(row['mode'])\n    assert target.read_bytes()==data\n    observed.add(name)\nassert observed==set(index['files']) and len(observed)==10\nPYCODE\nstatus=0\npython3 -I -S -B tests/test_disk_init_user_entry_image_text_v1.py \\\n  --inputs \"$root/original-runtime105-images/diagnostic-inputs\" \\\n  --failure \"$root/original-runtime105-images/failure\" \\\n  --output \"$root/runtime105-image-regression\" \\\n  > \"$root/runtime105-image-regression.stdout\" 2> \"$root/runtime105-image-regression.stderr\" || status=$?\nprintf '%s\\n' \"$status\" > \"$root/runtime105-image-regression.exitcode\"\ncat \"$root/runtime105-image-regression.stdout\" \"$root/runtime105-image-regression.stderr\"\nexit \"$status\"\n",
+  "elapsed_ns": 2221919328,
+  "environment": {
+    "HIA_RUNTIME107_BOUNDARY_OUTPUT": "/tmp/HeptaKernel-runtime105-portable-regression-532aafcf-r1",
+    "LANG": "C",
+    "LC_ALL": "C",
+    "PATH": "/usr/bin:/bin"
+  },
+  "exit": 0,
+  "new_guest_executions": 0,
+  "new_hia_compiler_invocations": 0,
+  "new_native_subject_calls": 0,
+  "schema": "heptakernel.runtime105-portable-regression-invocation.v1",
+  "stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stdout": {
+    "bytes": 283,
+    "sha256": "e3b9d386a2f21a6373b3b327f987fb2690b468da413540c095a5ffa8150dca2f"
+  },
+  "syntax_blocks_checked": 7,
+  "workflow": {
+    "bytes": 9825,
+    "path": "/tmp/HeptaKernel-532aafcf81d1/.github/workflows/hia-runtime107-boundary-checks-v1.yml",
+    "sha256": "a4672600f0aab104bb86e21c3008c872af34cd174c538bba5ae2edf3c19ba671"
+  }
+}

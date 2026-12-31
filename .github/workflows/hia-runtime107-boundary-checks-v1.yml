@@ -10,6 +10,9 @@ name: Check runtime107 CI and saved-evidence boundaries
       - 'tools/restore_hia_runtime105_checkpoint_v1.py'
       - 'tests/*runtime107*.py'
       - 'tests/test_hia_runtime105_checkpoint_v1.py'
+      - 'tools/build_disk_init_user_entry_runtime_v1.py'
+      - 'tests/test_disk_init_user_entry_image_text_v1.py'
+      - 'docs/evidence/runtime105-image-text-v1/original-inputs.*'
   workflow_dispatch: {}
 
 permissions:
@@ -92,6 +95,50 @@ jobs:
           printf '%s\n' "$status" > "$root/clock-preflight.exitcode"
           cat "$root/clock-preflight.stdout" "$root/clock-preflight.stderr"
           exit "$status"
+      - name: Recheck the original runtime105 image formats
+        run: |
+          set -euo pipefail
+          root="$HIA_RUNTIME107_BOUNDARY_OUTPUT"
+          python3 -I -S -B - "$root" <<'PYCODE'
+          import hashlib,json,pathlib,sys,tarfile
+          evidence=pathlib.Path('docs/evidence/runtime105-image-text-v1')
+          archive=evidence/'original-inputs.tar.xz'
+          raw=archive.read_bytes()
+          assert len(raw)==239004
+          assert hashlib.sha256(raw).hexdigest()=='52dc72ae0f1cf25f47c7f986e6d4b8acf427faae79751cfa95de26e039c804e8'
+          index=json.loads((evidence/'original-inputs.index.json').read_bytes())
+          assert index['schema']=='heptakernel.runtime105-original-image-inputs.v1'
+          assert index['archive']==dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          assert index['source_run']==52903257961 and index['original_failed_report_unchanged'] is True
+          destination=pathlib.Path(sys.argv[1])/'original-runtime105-images'
+          destination.mkdir(mode=0o700,exist_ok=False)
+          observed=set()
+          with tarfile.open(archive,'r:xz') as packed:
+            for member in packed:
+              name=member.name;path=pathlib.PurePosixPath(name)
+              assert str(path)==name and not path.is_absolute() and '..' not in path.parts
+              assert name not in observed and name in index['files']
+              row=index['files'][name]
+              assert member.type==tarfile.REGTYPE and not member.linkname and not member.issparse()
+              assert member.size==row['bytes'] and member.mode==row['mode']
+              data=packed.extractfile(member).read()
+              assert len(data)==row['bytes'] and hashlib.sha256(data).hexdigest()==row['sha256']
+              target=destination/path;target.parent.mkdir(parents=True,exist_ok=True)
+              with target.open('xb') as sink:sink.write(data)
+              target.chmod(row['mode'])
+              assert target.read_bytes()==data
+              observed.add(name)
+          assert observed==set(index['files']) and len(observed)==10
+          PYCODE
+          status=0
+          python3 -I -S -B tests/test_disk_init_user_entry_image_text_v1.py \
+            --inputs "$root/original-runtime105-images/diagnostic-inputs" \
+            --failure "$root/original-runtime105-images/failure" \
+            --output "$root/runtime105-image-regression" \
+            > "$root/runtime105-image-regression.stdout" 2> "$root/runtime105-image-regression.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/runtime105-image-regression.exitcode"
+          cat "$root/runtime105-image-regression.stdout" "$root/runtime105-image-regression.stderr"
+          exit "$status"
       - name: Execute the real archive and process boundary checks
         run: |
           set -euo pipefail
@@ -136,3 +183,4 @@ jobs:
           path: ${{ env.HIA_RUNTIME107_BOUNDARY_OUTPUT }}
           if-no-files-found: error
           retention-days: 30
+          include-hidden-files: true
