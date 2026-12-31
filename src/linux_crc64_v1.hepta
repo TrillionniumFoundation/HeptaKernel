@@ -1,0 +1,206 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_crc64_be_v1,native_linux_crc64_nvme_v1)
+fn native_linux_crc64_be_v1(data:readbuf,result:mutbuf,nbytes:u64,seed:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(data:readbuf,result:mutbuf,nbytes:u64,seed:u64)
+  start_eight:usize = const() {"value":8}
+  start_length:usize = buffer.len(result)
+  start_shape:bool = compare.eq(start_length,start_eight)
+  branch start_shape extent(data,result,nbytes,seed) invalid()
+block extent(extent_data:readbuf,extent_result:mutbuf,extent_nbytes:u64,extent_seed:u64)
+  extent_length:usize = buffer.len(extent_data)
+  extent_available:u64 = int.cast(extent_length) {"mode":"wrap"}
+  extent_fits:bool = compare.le(extent_nbytes,extent_available)
+  branch extent_fits empty(extent_data,extent_result,extent_nbytes,extent_seed) invalid()
+block empty(empty_data:readbuf,empty_result:mutbuf,empty_nbytes:u64,empty_seed:u64)
+  empty_zero:u64 = const() {"value":0}
+  empty_empty:bool = compare.eq(empty_nbytes,empty_zero)
+  branch empty_empty publish(empty_result,empty_seed) initialize(empty_data,empty_result,empty_nbytes,empty_seed)
+block initialize(initialize_data:readbuf,initialize_result:mutbuf,initialize_nbytes:u64,initialize_seed:u64)
+  initialize_at:usize = const() {"value":0}
+  initialize_initial_xor:u64 = const() {"value":0}
+  initialize_crc:u64 = bit.xor(initialize_seed,initialize_initial_xor)
+  jump read(initialize_data,initialize_result,initialize_at,initialize_nbytes,initialize_crc)
+block read(read_data:readbuf,read_result:mutbuf,read_at:usize,read_remaining:u64,read_crc:u64)
+  read_byte:u8 = buffer.load(read_data,read_at)
+  read_wide:u64 = int.cast(read_byte) {"mode":"wrap"}
+  read_byte_shift:u64 = const() {"value":56}
+  read_aligned:u64 = int.shl.checked(read_wide,read_byte_shift)
+  read_mixed:u64 = bit.xor(read_crc,read_aligned)
+  read_bits:u64 = const() {"value":8}
+  jump bit(read_data,read_result,read_at,read_remaining,read_mixed,read_bits)
+block bit(bit_data:readbuf,bit_result:mutbuf,bit_at:usize,bit_remaining:u64,bit_crc:u64,bit_bits:u64)
+  bit_one:u64 = const() {"value":1}
+  bit_zero:u64 = const() {"value":0}
+  bit_polynomial:u64 = const() {"value":4823603603198064275}
+  bit_feedback_mask:u64 = const() {"value":9223372036854775808}
+  bit_feedback_bit:u64 = bit.and(bit_crc,bit_feedback_mask)
+  bit_feedback:bool = compare.ne(bit_feedback_bit,bit_zero)
+  bit_term:u64 = select(bit_feedback,bit_polynomial,bit_zero)
+  bit_shift_mask:u64 = const() {"value":9223372036854775807}
+  bit_shift_input:u64 = bit.and(bit_crc,bit_shift_mask)
+  bit_shifted:u64 = int.shl.checked(bit_shift_input,bit_one)
+  bit_next_crc:u64 = bit.xor(bit_shifted,bit_term)
+  bit_left_bits:u64 = int.sub.wrap(bit_bits,bit_one)
+  bit_more_bits:bool = compare.ne(bit_left_bits,bit_zero)
+  branch bit_more_bits bit(bit_data,bit_result,bit_at,bit_remaining,bit_next_crc,bit_left_bits) advance(bit_data,bit_result,bit_at,bit_remaining,bit_next_crc)
+block advance(advance_data:readbuf,advance_result:mutbuf,advance_at:usize,advance_remaining:u64,advance_crc:u64)
+  advance_step:usize = const() {"value":1}
+  advance_one:u64 = const() {"value":1}
+  advance_zero:u64 = const() {"value":0}
+  advance_next_at:usize = int.add.wrap(advance_at,advance_step)
+  advance_left:u64 = int.sub.wrap(advance_remaining,advance_one)
+  advance_more:bool = compare.ne(advance_left,advance_zero)
+  branch advance_more read(advance_data,advance_result,advance_next_at,advance_left,advance_crc) finalize(advance_result,advance_crc)
+block finalize(finalize_result:mutbuf,finalize_crc:u64)
+  finalize_final_xor:u64 = const() {"value":0}
+  finalize_value:u64 = bit.xor(finalize_crc,finalize_final_xor)
+  jump publish(finalize_result,finalize_value)
+block publish(publish_result:mutbuf,publish_value:u64)
+  publish_at_0:usize = const() {"value":0}
+  publish_shift_0:u64 = const() {"value":0}
+  publish_wide_0:u64 = int.shr.checked(publish_value,publish_shift_0)
+  publish_byte_0:u8 = int.cast(publish_wide_0) {"mode":"wrap"}
+  _ = buffer.store(publish_result,publish_at_0,publish_byte_0)
+  publish_at_1:usize = const() {"value":1}
+  publish_shift_1:u64 = const() {"value":8}
+  publish_wide_1:u64 = int.shr.checked(publish_value,publish_shift_1)
+  publish_byte_1:u8 = int.cast(publish_wide_1) {"mode":"wrap"}
+  _ = buffer.store(publish_result,publish_at_1,publish_byte_1)
+  publish_at_2:usize = const() {"value":2}
+  publish_shift_2:u64 = const() {"value":16}
+  publish_wide_2:u64 = int.shr.checked(publish_value,publish_shift_2)
+  publish_byte_2:u8 = int.cast(publish_wide_2) {"mode":"wrap"}
+  _ = buffer.store(publish_result,publish_at_2,publish_byte_2)
+  publish_at_3:usize = const() {"value":3}
+  publish_shift_3:u64 = const() {"value":24}
+  publish_wide_3:u64 = int.shr.checked(publish_value,publish_shift_3)
+  publish_byte_3:u8 = int.cast(publish_wide_3) {"mode":"wrap"}
+  _ = buffer.store(publish_result,publish_at_3,publish_byte_3)
+  publish_at_4:usize = const() {"value":4}
+  publish_shift_4:u64 = const() {"value":32}
+  publish_wide_4:u64 = int.shr.checked(publish_value,publish_shift_4)
+  publish_byte_4:u8 = int.cast(publish_wide_4) {"mode":"wrap"}
+  _ = buffer.store(publish_result,publish_at_4,publish_byte_4)
+  publish_at_5:usize = const() {"value":5}
+  publish_shift_5:u64 = const() {"value":40}
+  publish_wide_5:u64 = int.shr.checked(publish_value,publish_shift_5)
+  publish_byte_5:u8 = int.cast(publish_wide_5) {"mode":"wrap"}
+  _ = buffer.store(publish_result,publish_at_5,publish_byte_5)
+  publish_at_6:usize = const() {"value":6}
+  publish_shift_6:u64 = const() {"value":48}
+  publish_wide_6:u64 = int.shr.checked(publish_value,publish_shift_6)
+  publish_byte_6:u8 = int.cast(publish_wide_6) {"mode":"wrap"}
+  _ = buffer.store(publish_result,publish_at_6,publish_byte_6)
+  publish_at_7:usize = const() {"value":7}
+  publish_shift_7:u64 = const() {"value":56}
+  publish_wide_7:u64 = int.shr.checked(publish_value,publish_shift_7)
+  publish_byte_7:u8 = int.cast(publish_wide_7) {"mode":"wrap"}
+  _ = buffer.store(publish_result,publish_at_7,publish_byte_7)
+  publish_status:u64 = const() {"value":0}
+  ret(publish_status)
+block invalid()
+  invalid_status:u64 = const() {"value":18446744073709551594}
+  ret(invalid_status)
+end
+fn native_linux_crc64_nvme_v1(data:readbuf,result:mutbuf,nbytes:u64,seed:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(data:readbuf,result:mutbuf,nbytes:u64,seed:u64)
+  start_eight:usize = const() {"value":8}
+  start_length:usize = buffer.len(result)
+  start_shape:bool = compare.eq(start_length,start_eight)
+  branch start_shape extent(data,result,nbytes,seed) invalid()
+block extent(extent_data:readbuf,extent_result:mutbuf,extent_nbytes:u64,extent_seed:u64)
+  extent_length:usize = buffer.len(extent_data)
+  extent_available:u64 = int.cast(extent_length) {"mode":"wrap"}
+  extent_fits:bool = compare.le(extent_nbytes,extent_available)
+  branch extent_fits empty(extent_data,extent_result,extent_nbytes,extent_seed) invalid()
+block empty(empty_data:readbuf,empty_result:mutbuf,empty_nbytes:u64,empty_seed:u64)
+  empty_zero:u64 = const() {"value":0}
+  empty_empty:bool = compare.eq(empty_nbytes,empty_zero)
+  branch empty_empty publish(empty_result,empty_seed) initialize(empty_data,empty_result,empty_nbytes,empty_seed)
+block initialize(initialize_data:readbuf,initialize_result:mutbuf,initialize_nbytes:u64,initialize_seed:u64)
+  initialize_at:usize = const() {"value":0}
+  initialize_initial_xor:u64 = const() {"value":18446744073709551615}
+  initialize_crc:u64 = bit.xor(initialize_seed,initialize_initial_xor)
+  jump read(initialize_data,initialize_result,initialize_at,initialize_nbytes,initialize_crc)
+block read(read_data:readbuf,read_result:mutbuf,read_at:usize,read_remaining:u64,read_crc:u64)
+  read_byte:u8 = buffer.load(read_data,read_at)
+  read_wide:u64 = int.cast(read_byte) {"mode":"wrap"}
+  read_byte_shift:u64 = const() {"value":0}
+  read_aligned:u64 = int.shl.checked(read_wide,read_byte_shift)
+  read_mixed:u64 = bit.xor(read_crc,read_aligned)
+  read_bits:u64 = const() {"value":8}
+  jump bit(read_data,read_result,read_at,read_remaining,read_mixed,read_bits)
+block bit(bit_data:readbuf,bit_result:mutbuf,bit_at:usize,bit_remaining:u64,bit_crc:u64,bit_bits:u64)
+  bit_one:u64 = const() {"value":1}
+  bit_zero:u64 = const() {"value":0}
+  bit_polynomial:u64 = const() {"value":11127430586519243189}
+  bit_feedback_mask:u64 = const() {"value":1}
+  bit_feedback_bit:u64 = bit.and(bit_crc,bit_feedback_mask)
+  bit_feedback:bool = compare.ne(bit_feedback_bit,bit_zero)
+  bit_term:u64 = select(bit_feedback,bit_polynomial,bit_zero)
+  bit_shift_mask:u64 = const() {"value":18446744073709551615}
+  bit_shift_input:u64 = bit.and(bit_crc,bit_shift_mask)
+  bit_shifted:u64 = int.shr.checked(bit_shift_input,bit_one)
+  bit_next_crc:u64 = bit.xor(bit_shifted,bit_term)
+  bit_left_bits:u64 = int.sub.wrap(bit_bits,bit_one)
+  bit_more_bits:bool = compare.ne(bit_left_bits,bit_zero)
+  branch bit_more_bits bit(bit_data,bit_result,bit_at,bit_remaining,bit_next_crc,bit_left_bits) advance(bit_data,bit_result,bit_at,bit_remaining,bit_next_crc)
+block advance(advance_data:readbuf,advance_result:mutbuf,advance_at:usize,advance_remaining:u64,advance_crc:u64)
+  advance_step:usize = const() {"value":1}
+  advance_one:u64 = const() {"value":1}
+  advance_zero:u64 = const() {"value":0}
+  advance_next_at:usize = int.add.wrap(advance_at,advance_step)
+  advance_left:u64 = int.sub.wrap(advance_remaining,advance_one)
+  advance_more:bool = compare.ne(advance_left,advance_zero)
+  branch advance_more read(advance_data,advance_result,advance_next_at,advance_left,advance_crc) finalize(advance_result,advance_crc)
+block finalize(finalize_result:mutbuf,finalize_crc:u64)
+  finalize_final_xor:u64 = const() {"value":18446744073709551615}
+  finalize_value:u64 = bit.xor(finalize_crc,finalize_final_xor)
+  jump publish(finalize_result,finalize_value)
+block publish(publish_result:mutbuf,publish_value:u64)
+  publish_at_0:usize = const() {"value":0}
+  publish_shift_0:u64 = const() {"value":0}
+  publish_wide_0:u64 = int.shr.checked(publish_value,publish_shift_0)
+  publish_byte_0:u8 = int.cast(publish_wide_0) {"mode":"wrap"}
+  _ = buffer.store(publish_result,publish_at_0,publish_byte_0)
+  publish_at_1:usize = const() {"value":1}
+  publish_shift_1:u64 = const() {"value":8}
+  publish_wide_1:u64 = int.shr.checked(publish_value,publish_shift_1)
+  publish_byte_1:u8 = int.cast(publish_wide_1) {"mode":"wrap"}
+  _ = buffer.store(publish_result,publish_at_1,publish_byte_1)
+  publish_at_2:usize = const() {"value":2}
+  publish_shift_2:u64 = const() {"value":16}
+  publish_wide_2:u64 = int.shr.checked(publish_value,publish_shift_2)
+  publish_byte_2:u8 = int.cast(publish_wide_2) {"mode":"wrap"}
+  _ = buffer.store(publish_result,publish_at_2,publish_byte_2)
+  publish_at_3:usize = const() {"value":3}
+  publish_shift_3:u64 = const() {"value":24}
+  publish_wide_3:u64 = int.shr.checked(publish_value,publish_shift_3)
+  publish_byte_3:u8 = int.cast(publish_wide_3) {"mode":"wrap"}
+  _ = buffer.store(publish_result,publish_at_3,publish_byte_3)
+  publish_at_4:usize = const() {"value":4}
+  publish_shift_4:u64 = const() {"value":32}
+  publish_wide_4:u64 = int.shr.checked(publish_value,publish_shift_4)
+  publish_byte_4:u8 = int.cast(publish_wide_4) {"mode":"wrap"}
+  _ = buffer.store(publish_result,publish_at_4,publish_byte_4)
+  publish_at_5:usize = const() {"value":5}
+  publish_shift_5:u64 = const() {"value":40}
+  publish_wide_5:u64 = int.shr.checked(publish_value,publish_shift_5)
+  publish_byte_5:u8 = int.cast(publish_wide_5) {"mode":"wrap"}
+  _ = buffer.store(publish_result,publish_at_5,publish_byte_5)
+  publish_at_6:usize = const() {"value":6}
+  publish_shift_6:u64 = const() {"value":48}
+  publish_wide_6:u64 = int.shr.checked(publish_value,publish_shift_6)
+  publish_byte_6:u8 = int.cast(publish_wide_6) {"mode":"wrap"}
+  _ = buffer.store(publish_result,publish_at_6,publish_byte_6)
+  publish_at_7:usize = const() {"value":7}
+  publish_shift_7:u64 = const() {"value":56}
+  publish_wide_7:u64 = int.shr.checked(publish_value,publish_shift_7)
+  publish_byte_7:u8 = int.cast(publish_wide_7) {"mode":"wrap"}
+  _ = buffer.store(publish_result,publish_at_7,publish_byte_7)
+  publish_status:u64 = const() {"value":0}
+  ret(publish_status)
+block invalid()
+  invalid_status:u64 = const() {"value":18446744073709551594}
+  ret(invalid_status)
+end
