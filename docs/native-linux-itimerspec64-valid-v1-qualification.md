@@ -1,5 +1,7 @@
 # Native Linux itimerspec64 validity qualification
 
+The first actual native campaign and saved replay passed. See the [observed result and evidence index](../validation/native-linux-itimerspec64-valid-v1-20261231/native-r2/RESULTS.md). The frozen campaign retains the original document bytes; this link was added after execution.
+
 This document defines the additive native campaign for
 `native_linux_itimerspec64_valid_v1`. Its HIA implementation, ABI, exact
 original-C translation unit, source lock and source fixtures were published
