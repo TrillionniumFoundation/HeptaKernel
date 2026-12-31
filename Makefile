@@ -3702,3 +3702,6 @@ include tools/linux_atomic64_unless_v1.mk
 
 # Native signed conditional atomic64 helpers.
 include tools/linux_atomic64_signed_conditional_v1.mk
+
+# Native errno and private-ready exec continuation.
+include tools/disk_init_exec_prepare_continue_v1.mk

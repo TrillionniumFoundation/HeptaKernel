@@ -1,0 +1,142 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_exec_prepare_continue_v1)
+fn native_disk_init_exec_prepare_continue_v1(status:u64,raw:mutbuf,workspace:readbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(status:u64,raw:mutbuf,workspace:readbuf)
+  raw_size:usize = buffer.len(raw)
+  raw_wanted:usize = const() {"value":160}
+  raw_shape:bool = compare.eq(raw_size,raw_wanted)
+  work_size:usize = buffer.len(workspace)
+  work_wanted:usize = const() {"value":522800}
+  work_shape:bool = compare.eq(work_size,work_wanted)
+  shapes:bool = bool.and(raw_shape,work_shape)
+  branch shapes number(status,raw,workspace) invalid()
+block number(number_status:u64,number_raw:mutbuf,number_work:readbuf)
+  raw_view:readbuf = borrow.read(number_raw)
+  rax_at:u64 = const() {"value":112}
+  syscall_number:u64 = call(raw_view,rax_at) {"function":"epcontinue_read"}
+  _ = loan.end(raw_view)
+  low_mask:u64 = const() {"value":4294967295}
+  low_number:u64 = bit.and(syscall_number,low_mask)
+  exec_number:u64 = const() {"value":59}
+  is_exec:bool = compare.eq(low_number,exec_number)
+  branch is_exec classify(number_status,number_raw,number_work) protocol()
+block classify(classify_status:u64,classify_raw:mutbuf,classify_work:readbuf)
+  sign:u64 = const() {"value":9223372036854775808}
+  is_negative:bool = compare.ge(classify_status,sign)
+  branch is_negative errno(classify_status,classify_raw) zero(classify_status,classify_raw,classify_work)
+block errno(errno_status:u64,errno_raw:mutbuf)
+  written:u32 = call(errno_raw,errno_status) {"function":"epcontinue_errno"}
+  finished:u64 = const() {"value":0}
+  ret(finished)
+block zero(zero_status:u64,zero_raw:mutbuf,zero_work:readbuf)
+  expected_zero:u64 = const() {"value":0}
+  is_zero:bool = compare.eq(zero_status,expected_zero)
+  branch is_zero ready(zero_raw,zero_work) protocol()
+block ready(ready_raw:mutbuf,ready_work:readbuf)
+  vector_at:u64 = const() {"value":123040}
+  vector_word:u64 = call(ready_work,vector_at) {"function":"epcontinue_read"}
+  vector_magic:u64 = const() {"value":3544385972157827912}
+  vector_ready:bool = compare.eq(vector_word,vector_magic)
+  path_at:u64 = const() {"value":131912}
+  path_word:u64 = call(ready_work,path_at) {"function":"epcontinue_read"}
+  path_magic:u64 = const() {"value":3544385972409486152}
+  path_ready:bool = compare.eq(path_word,path_magic)
+  packet_at:u64 = const() {"value":132096}
+  packet_word:u64 = call(ready_work,packet_at) {"function":"epcontinue_read"}
+  packet_magic:u64 = const() {"value":3544421156914547528}
+  packet_ready:bool = compare.eq(packet_word,packet_magic)
+  two_ready:bool = bool.and(vector_ready,path_ready)
+  all_ready:bool = bool.and(two_ready,packet_ready)
+  branch all_ready snapshots(ready_raw,ready_work) protocol()
+block snapshots(snapshot_raw:mutbuf,snapshot_work:readbuf)
+  snapshot_view:readbuf = borrow.read(snapshot_raw)
+  capture_at:u64 = const() {"value":0}
+  capture_equal:bool = call(snapshot_view,snapshot_work,capture_at) {"function":"epcontinue_equal"}
+  before_raw_at:u64 = const() {"value":522176}
+  before_equal:bool = call(snapshot_view,snapshot_work,before_raw_at) {"function":"epcontinue_equal"}
+  _ = loan.end(snapshot_view)
+  same_raw:bool = bool.and(capture_equal,before_equal)
+  branch same_raw prepared() protocol()
+block prepared()
+  prepared_only:u64 = const() {"value":32}
+  ret(prepared_only)
+block invalid()
+  invalid_status:u64 = const() {"value":18446744073709551594}
+  ret(invalid_status)
+block protocol()
+  protocol_status:u64 = const() {"value":18446744073709551545}
+  ret(protocol_status)
+end
+fn epcontinue_read(bytes:readbuf,at:u64) -> (u64) effects(read,trap) entry(start)
+block start(bytes:readbuf,at:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(bytes,at,first,empty)
+block loop(loop_bytes:readbuf,loop_at:u64,loop_index:u64,loop_word:u64)
+  width:u64 = const() {"value":8}
+  remains:bool = compare.lt(loop_index,width)
+  branch remains byte(loop_bytes,loop_at,loop_index,loop_word) done(loop_word)
+block byte(byte_bytes:readbuf,byte_at:u64,byte_index:u64,byte_word:u64)
+  offset:u64 = int.add.wrap(byte_at,byte_index)
+  index:usize = int.cast(offset) {"mode":"wrap"}
+  value:u8 = buffer.load(byte_bytes,index)
+  widened:u64 = int.cast(value) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(byte_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  merged:u64 = bit.or(byte_word,shifted)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_bytes,byte_at,next,merged)
+block done(done_word:u64)
+  ret(done_word)
+end
+fn epcontinue_errno(raw:mutbuf,status:u64) -> (u32) effects(write,trap) entry(start)
+block start(raw:mutbuf,status:u64)
+  first:u64 = const() {"value":0}
+  jump loop(raw,status,first)
+block loop(loop_raw:mutbuf,loop_status:u64,loop_index:u64)
+  width:u64 = const() {"value":8}
+  remains:bool = compare.lt(loop_index,width)
+  branch remains byte(loop_raw,loop_status,loop_index) done()
+block byte(byte_raw:mutbuf,byte_status:u64,byte_index:u64)
+  base:u64 = const() {"value":112}
+  offset:u64 = int.add.wrap(base,byte_index)
+  index:usize = int.cast(offset) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(byte_index,bits)
+  shifted:u64 = int.shr.checked(byte_status,shift)
+  value:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(byte_raw,index,value)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_raw,byte_status,next)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end
+fn epcontinue_equal(raw:readbuf,workspace:readbuf,at:u64) -> (bool) effects(read,trap) entry(start)
+block start(raw:readbuf,workspace:readbuf,at:u64)
+  first:u64 = const() {"value":0}
+  jump loop(raw,workspace,at,first)
+block loop(loop_raw:readbuf,loop_work:readbuf,loop_at:u64,loop_index:u64)
+  size:u64 = const() {"value":160}
+  remains:bool = compare.lt(loop_index,size)
+  branch remains byte(loop_raw,loop_work,loop_at,loop_index) equal()
+block byte(byte_raw:readbuf,byte_work:readbuf,byte_at:u64,byte_index:u64)
+  raw_index:usize = int.cast(byte_index) {"mode":"wrap"}
+  offset:u64 = int.add.wrap(byte_at,byte_index)
+  work_index:usize = int.cast(offset) {"mode":"wrap"}
+  raw_byte:u8 = buffer.load(byte_raw,raw_index)
+  work_byte:u8 = buffer.load(byte_work,work_index)
+  same:bool = compare.eq(raw_byte,work_byte)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(byte_index,one)
+  branch same loop(byte_raw,byte_work,byte_at,next) different()
+block equal()
+  equal_result:bool = const() {"value":true}
+  ret(equal_result)
+block different()
+  different_result:bool = const() {"value":false}
+  ret(different_result)
+end
