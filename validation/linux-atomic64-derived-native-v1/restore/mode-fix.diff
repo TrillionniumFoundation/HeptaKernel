@@ -1,0 +1,12 @@
+--- a/replay_native_capsule_v1.py
++++ b/replay_native_capsule_v1.py
+@@ -60,7 +60,8 @@
+         name = PurePosixPath(row['path'])
+         assert not name.is_absolute() and str(name) == row['path']
+         assert all(part not in ('', '.', '..') for part in name.parts)
+-        assert row['kind'] in ('file', 'directory') and row['mode'] in (0o644, 0o755)
++        assert row['kind'] in ('file', 'directory') and row['mode'] in (0o600, 0o644, 0o755)
++    assert {mode: sum(r['mode'] == mode for r in rows) for mode in (0o600, 0o644, 0o755)} == {0o600: 15, 0o644: 376, 0o755: 123}
+     output.mkdir(parents=True, exist_ok=False)
+     retained = output / 'retained'
+     retained.mkdir()

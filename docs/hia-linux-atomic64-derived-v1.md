@@ -33,3 +33,21 @@ The [native source freeze](../validation/linux-atomic64-derived-native-v1/source
 The consumer compiles the retained original Linux wrappers and records actual returns and complete memory pages. Its eight-thread cases check modular return ranges, per-thread order and the distinct-bit old-value chain. The data reader binds all six called functions to retained libraries, with complete sealed images and loaded read-execute text checked before and after execution. Missing worker terminal records leave return counts unknown.
 
 The source check, Make dry run and six optimization refusals passed. The two incorrect sources change only the increment return from new to old, and the AND-NOT mask from complement to identity. Both require actual behavioral rejection; this source checkpoint contains no new C compilation or native call. Executed campaigns retain original failures and observed counts separately.
+
+## Executed native qualification
+
+The [native qualification](../validation/linux-atomic64-derived-native-v1/qualification.json) now records a passing host execution of all six interfaces. The correct HIA library and the pinned original Linux C functions each completed 13,634 calls: 1,170 sequential pairs and 20 trials with eight native threads. The saved-return reader checked complete memory pages, modular return ranges, per-thread order, and distinct-bit old-value chains, together with complete sealed libraries and loaded executable text.
+
+| Variant | Original result | HIA returns | Original-C returns |
+| --- | --- | ---: | ---: |
+| Correct source | PASS | 13,634 | 13,634 |
+| Increment returns old value | FAIL, expected control | 1 | 1 |
+| AND-NOT omits complement | FAIL, expected control | 2 | 2 |
+
+The incorrect sources retain their original FAIL reports. Their observed failures were independently read back as the required return mismatch and complete-page mismatch. The successful campaign therefore records 13,637 calls per side, four new HIA compiler invocations for the two control builds, and three C compilations. Including the reused correct build and the first environment attempt, the complete recorded history is six HIA compilations and four C compilations.
+
+The first attempt failed before loading either native library because its Python fcntl module lacked F_SEAL_SEAL. Its C compilation and zero-call worker report remain in the complete archive. The successful attempt selected /usr/bin/python3 explicitly and retained the same frozen driver.
+
+The [complete capsule](../validation/linux-atomic64-derived-native-v1/README.md) contains 407 regular files and 107 directories, including original inputs, all three builds, raw sequential pages, concurrent returns, loaded-image records and both environment attempts. Its pure restoration interface reproduces all three saved outcomes with process launch, library loading and memfd creation disabled. A second independent restoration checked all 514 members and reproduced the same 13,637 returns per side without new native execution.
+
+This closes the finite host differential qualification of these six helpers. Guest executions remain zero, runtime integration remains pending, and full Linux acceptance remains HOLD.

@@ -1,0 +1,79 @@
+--- a/run_native_campaign_v1.py
++++ b/run_native_campaign_v1.py
+@@ -54,7 +54,9 @@
+     OUT.mkdir(exist_ok=False)
+     report = dict(schema='heptakernel.linux-atomic64-derived-native-campaign.v1',
+         status='FAIL', commands=[], variants=[], new_hia_compiler_invocations=0,
+-        new_reference_c_compiler_invocations=0, native_call_count_known=True,
++        new_hia_compiler_invocations_known=True, recorded_hia_compiler_invocations=0,
++        new_reference_c_compiler_invocations=0, new_reference_c_compiler_invocations_known=True,
++        recorded_reference_c_compiler_invocations=0, native_call_count_known=True,
+         native_subject_calls=0, native_reference_calls=0, guest_executions=0,
+         correct_hia_build_reused_without_recompile=True,
+         retained_original_failure_reports=True, full_linux_acceptance='HOLD')
+@@ -77,7 +79,12 @@
+             process = subprocess.Popen(row['argv'], cwd=ROOT, stdin=subprocess.DEVNULL,
+                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
+             row['started'] = True
++            if label.startswith('build-'):
++                report['new_hia_compiler_invocations'] = None
++                report['new_hia_compiler_invocations_known'] = False
+             if label.startswith('native-'):
++                report['new_reference_c_compiler_invocations'] = None
++                report['new_reference_c_compiler_invocations_known'] = False
+                 report['native_call_count_known'] = False
+                 report['native_subject_calls'] = None
+                 report['native_reference_calls'] = None
+@@ -121,7 +128,12 @@
+                     '--compiler-dir', COMPILER, '--qualification-root', QUALIFICATION,
+                     '--source', source, '--output', build])
+                 built = read(build / 'report.json')
+-                report['new_hia_compiler_invocations'] += built['hia_compiler_invocations']
++                actual_compiles = built['hia_compiler_invocations']
++                assert type(actual_compiles) is int and actual_compiles >= 0
++                report['recorded_hia_compiler_invocations'] += actual_compiles
++                report['new_hia_compiler_invocations'] = report['recorded_hia_compiler_invocations']
++                report['new_hia_compiler_invocations_known'] = True
++                snapshot()
+                 assert command['exit_code'] == 0 and built['status'] == 'PASS'
+                 assert built['hia_compiler_invocations'] == 2
+             else:
+@@ -135,6 +147,12 @@
+                 'HIA_ATOMIC64_DERIVED_LIBRARY=' + str(build / 'linux-atomic64-derived.so'),
+                 'HIA_ATOMIC64_DERIVED_NATIVE_OUTPUT=' + str(native)])
+             actual = read(native / 'report.json')
++            actual_compiles = actual['reference_c_compiler_invocations']
++            assert type(actual_compiles) is int and actual_compiles >= 0
++            report['recorded_reference_c_compiler_invocations'] += actual_compiles
++            report['new_reference_c_compiler_invocations'] = report['recorded_reference_c_compiler_invocations']
++            report['new_reference_c_compiler_invocations_known'] = True
++            snapshot()
+             execution, configuration = read(native / 'worker-result.json'), read(native / 'worker-config.json')
+             readback = read(native / 'readback.json')
+             assert actual['schema'] == 'heptakernel.linux-atomic64-derived-native.v1'
+@@ -186,12 +204,14 @@
+                 reference_c_compiler_invocations=actual['reference_c_compiler_invocations'],
+                 first_failure=execution['first_failure'],
+                 additional_readback_native_calls=0))
+-            report['new_reference_c_compiler_invocations'] = sum(
++            assert report['new_reference_c_compiler_invocations'] == sum(
+                 row['reference_c_compiler_invocations'] for row in report['variants'])
+             report['native_subject_calls'] = sum(row['native_subject_calls'] for row in report['variants'])
+             report['native_reference_calls'] = sum(row['native_reference_calls'] for row in report['variants'])
+             report['native_call_count_known'] = True
+             snapshot()
++        assert report['new_hia_compiler_invocations_known'] is True
++        assert report['new_reference_c_compiler_invocations_known'] is True
+         assert report['new_hia_compiler_invocations'] == 4
+         assert report['new_reference_c_compiler_invocations'] == 3
+         for row in frozen:
+@@ -212,7 +232,8 @@
+     print(json.dumps({key: report[key] for key in (
+         'status', 'native_call_count_known', 'native_subject_calls',
+         'native_reference_calls', 'new_hia_compiler_invocations',
+-        'new_reference_c_compiler_invocations', 'guest_executions')}, sort_keys=True))
++        'new_hia_compiler_invocations_known', 'new_reference_c_compiler_invocations',
++        'new_reference_c_compiler_invocations_known', 'guest_executions')}, sort_keys=True))
+     return 0 if report['status'] == 'PASS' else 1
+ 
+ if __name__ == '__main__':
