@@ -2,9 +2,22 @@
 
 ## Qualification state
 
-`tools/check_disk_init_exec_path_prepare_stack_v1.py` is a separate read-only analyzer for the actual eighteen-object graph produced by `tools/build_disk_init_exec_path_prepare_static_v1.py`. This source publication does not contain a successful eighteen-object ELF run or a numerical stack result. The existing five-object capture result is not an input to this proof.
+The actual eighteen-object graph was compiled and linked in [CI run 52937462963](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/52937462963), at source head `d603d4ef82362035030e9e1e0c90d8851acbb446`. Its original stack step failed because the decoder spells the exact two-byte NOP `66 90` as `xchg ax,ax`. The original failure report remains preserved.
 
-The checker has passed Python parsing and compilation without executing a target. A separate CLI invocation supplied the original five-object report and observed `FAIL`, `ValueError('Original static build required')`, and zero decoder invocations. The complete command, standard streams and failure report are retained under `validation/exec-path-prepare-stack-source-v1-20261231/`. That refusal establishes graph separation only; it is not positive eighteen-object qualification.
+The corrected read-only checker replayed the unchanged complete build: 390 source inputs, 526 artifacts, eighteen objects, twenty-three external rel32 calls and twenty-three public exports. The 564,744-byte linked image remains SHA256 `4f45aadb43b677bf22b0e4b962c07d9ed2382fc3f484b190a516a093907562a2`. No compiler, generated library, native subject, physical copy or guest was executed during these replays.
+
+| Quantity | Actual static result |
+| --- | ---: |
+| Joined-entry depth after the external CALL | 31,976 bytes |
+| External CALL return address | 8 bytes |
+| Complete invocation upper bound | 31,984 bytes |
+| Existing policy: three times invocation plus 4,096 | 100,048 bytes |
+| 65,536-byte candidate | `MARGIN_INSUFFICIENT`; deficit 34,512 bytes |
+| 262,144-byte candidate | `STATIC_STACK_PASS`; capacity above requirement 162,096 bytes |
+
+Both candidate reports have complete input readback. The entry reaches 316 functions, 82,288 instructions and 1,718 direct call sites. The independent union of all twenty-three exports covers 324 functions, all 83,738 native instructions and 1,750 direct call sites. The full decode covers 83,756 instructions and 540,139 text bytes; the remaining eighteen instructions are 99 bytes of exact linker padding. No native instruction remains outside the export union. Complete reports, the original failure, actual streams and reproducible static controls are retained under `validation/exec-path-prepare-stack-v1-20261231/`.
+
+This remains a standalone synchronous entry proof. The eventual syscall caller, callback transport, interrupt nesting and fault handling are not part of this graph. No runtime stack allocation or default was changed; runtime qualification remains false.
 
 ## Portable command
 
@@ -34,6 +47,8 @@ The report schema is `heptakernel.disk-init-exec-path-prepare-stack-proof.v1`.
 | Any | `FAIL`, missing report, or another status | No completed stack qualification. This must fail the CI diagnostic. |
 
 A diagnostic accepting either of the first two outcomes must also require the exact schema and requested `candidate_bytes`, `complete_input_readback == true`, `runtime_qualified == false`, and `default_runtime_adopted == false`. An exception can also exit 1, so exit code 1 by itself is never an expected margin failure. Keep the 65,536-byte and 262,144-byte reports separate.
+
+The current repository workflow imposes a stricter capacity gate: the retained 65,536-byte control must report `MARGIN_INSUFFICIENT`, and the 262,144-byte candidate must report `STATIC_STACK_PASS`. It also requires all twenty-three exports, complete native instruction coverage, byte-bound padding, exact margin arithmetic and unchanged build inputs. A deficient 262,144-byte candidate fails the workflow. The original gate's insufficient-capacity acceptance and the corrected gate's actual-report controls are retained in `docs/evidence/exec-path-prepare-capacity-ci-v1/`.
 
 ## Complete binding before stack analysis
 
@@ -71,9 +86,44 @@ The reviewed builder source is 19,344 bytes, SHA256 `82dc2fabc401a162016a7ad1dce
 
 The joining owner uses the user-views profile; transfer uses kernel; capture ownership/root-stat plus ordinary metadata/layout/fill use views; all remaining objects use disjoint. The ordinary thirteen-object ABI contains thirty-two records, eighteen exports and eighteen external rel32 calls. The joining owner adds four calls and the existing usercopy planner adds one ownership call, for twenty-three external rel32 calls. The ld request is exactly eight fixed arguments plus eighteen sealed object inputs, twenty-six argv entries in total.
 
-The subsequent timeout-diagnostic builder revision is 20,980 bytes, SHA256 `c260313333b6caa5937e6ed8fe3da00006c7efd2ac9b275083d5d93be0900d77` (Git blob `c952ae2f36e99418f5bf9273924edf24f3289bba`). It retains available binary stdout/stderr when an original build tool times out and still raises the original exception. Its source, compilation, ordinary ABI binding, complete link binding and execution-observer function definitions are unchanged. The current checker pins this exact revision. Earlier runs, including head `d603d4ef82362035030e9e1e0c90d8851acbb446`, retain their original checker and builder identities and must be replayed at that source revision; no earlier numerical result is changed by this pin update.
+The subsequent timeout-diagnostic builder revision is 20,980 bytes, SHA256 `c260313333b6caa5937e6ed8fe3da00006c7efd2ac9b275083d5d93be0900d77` (Git blob `c952ae2f36e99418f5bf9273924edf24f3289bba`). It retains available binary stdout/stderr when an original build tool times out and still raises the original exception. Its source, compilation, ordinary ABI binding, complete link binding and execution-observer function definitions are unchanged. The checker admits exactly these two complete reviewed builder identities and records the actual selected identity. The original d603 build and failed report remain unchanged. An unreviewed third whole-file version is rejected, as is a same-sized change to the successful link-validation path, even when a copied input manifest is updated consistently.
 
 This is a bounded source review. Actual compile reproducibility, tool invocation observations, link binding and numeric stack results remain properties of an actual completed build and checker report, not conclusions of source inspection.
+
+## Exact padding regression and controls
+
+The only originally rejected padding is at `0x5981e`: bytes `66 90`, rendered `xchg ax,ax`. It occupies the last two bytes of the gap before the descriptor-plan object, whose text begins at `0x59820`. The preceding ten-byte NOP was already accepted. The fix recognizes only eight exact side-effect-free NOP encodings present in the complete image and verifies that every padding byte lies outside all object intervals. Decoder text alone does not admit padding.
+
+The regression test invokes the published CLI against three independently copied inputs. An unreviewed builder edition and a same-length change from the successful object-count check of eighteen to seventeen both fail before the decoder starts. Replacing the actual two-byte gap with `31 c0` (`xor eax,eax`) and updating the copied library identities consistently reaches the padding check and fails at `0x5981e`. Seven additional direct controls reject real register/stack/return operations and NOP bytes crossing or lying inside an object boundary. All original 526 artifacts are reread afterward and remain unchanged. These are static controls; the modified ELF is never loaded or executed.
+
+```sh
+python3 -I -S -B tests/test_disk_init_exec_path_prepare_stack_padding_v1.py \
+  --evidence-root /absolute/restored/static-build \
+  --output /absolute/fresh/boundary-controls
+```
+
+## Measured longest chain
+
+The fourteen native entries below contribute 31,976 bytes. Each nonterminal contribution includes the outgoing CALL's eight-byte return address; the external CALL adds eight bytes separately. Native object offsets identify entries directly; source-level attribution is a separate obligation.
+
+| Object | Native offset | Contribution, bytes |
+| --- | ---: | ---: |
+| Joining caller export | 39,929 | 128 |
+| Joining caller body | 0 | 1,376 |
+| Caller capture body | 1,979 | 1,536 |
+| Caller helper | 16,937 | 1,344 |
+| Caller helper | 21,499 | 1,840 |
+| Caller helper | 29,537 | 2,944 |
+| Caller helper | 24,851 | 2,480 |
+| Usercopy plan export | 49,885 | 128 |
+| Usercopy plan body | 0 | 2,944 |
+| Usercopy plan helper | 5,409 | 2,368 |
+| Ownership export | 87,836 | 128 |
+| Ownership body | 0 | 4,208 |
+| Ownership helper | 22,337 | 9,488 |
+| Ownership leaf | 13,897 | 1,064 |
+
+The dominant chain contains 11,648 bytes in the joining caller, 5,440 in usercopy planning and 14,888 in ownership validation. Other public-export bounds are never added to this chain. The entry has 542 modeled UD2 terminals and the complete export union has 544. Exception-stack execution after those terminals is outside this calculation.
 
 ## Scope limits
 
