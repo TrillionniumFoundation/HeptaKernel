@@ -1,0 +1,121 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_brk_prepare_v1)
+import native_disk_init_brk_data_rlimit_admit_v1(readbuf,readbuf,u64) -> (u64) effects(read,trap)
+import native_disk_init_brk_plan(readbuf,mutbuf,u64) -> (u64) effects(read,write,trap)
+fn native_disk_init_brk_prepare_v1(request:readbuf,state:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(request:readbuf,state:readbuf,output:mutbuf)
+  request_length:usize = buffer.len(request)
+  state_length:usize = buffer.len(state)
+  output_length:usize = buffer.len(output)
+  request_bytes:usize = const() {"value":168}
+  state_bytes:usize = const() {"value":64}
+  output_bytes:usize = const() {"value":160}
+  request_shape:bool = compare.eq(request_length,request_bytes)
+  state_shape:bool = compare.eq(state_length,state_bytes)
+  output_shape:bool = compare.eq(output_length,output_bytes)
+  first_shapes:bool = bool.and(request_shape,state_shape)
+  all_shapes:bool = bool.and(first_shapes,output_shape)
+  branch all_shapes admission(request,state,output) input_error()
+block admission(admission_request:readbuf,admission_state:readbuf,admission_output:mutbuf)
+  requested_at:usize = const() {"value":160}
+  requested_value:u64 = call(admission_request,requested_at) {"function":"brk_prepare_read_u64"}
+  capture_at:usize = const() {"value":0}
+  capture_bytes:usize = const() {"value":160}
+  capture_view:readbuf = borrow.read_range(admission_request,capture_at,capture_bytes)
+  admission_status:u64 = call(admission_state,capture_view,requested_value) {"function":"native_disk_init_brk_data_rlimit_admit_v1"}
+  _ = loan.end(capture_view)
+  allowed_status:u64 = const() {"value":0}
+  allowed:bool = compare.eq(admission_status,allowed_status)
+  branch allowed plan(admission_state,admission_output,requested_value) refusal(admission_state,admission_output,requested_value,admission_status)
+block refusal(refusal_state:readbuf,refusal_output:mutbuf,refusal_requested:u64,refusal_status:u64)
+  minimum_status:u64 = const() {"value":1}
+  data_status:u64 = const() {"value":2}
+  is_minimum:bool = compare.eq(refusal_status,minimum_status)
+  is_data:bool = compare.eq(refusal_status,data_status)
+  ordinary_refusal:bool = bool.or(is_minimum,is_data)
+  branch ordinary_refusal complete_refusal(refusal_state,refusal_output,refusal_requested,refusal_status) private_error(refusal_status)
+block complete_refusal(complete_state:readbuf,complete_output:mutbuf,complete_requested:u64,complete_disposition:u64)
+  complete_status:u64 = call(complete_state,complete_output,complete_requested,complete_disposition) {"function":"brk_prepare_write_header"}
+  ret(complete_status)
+block plan(plan_state:readbuf,plan_output:mutbuf,plan_requested:u64)
+  plan_at:usize = const() {"value":32}
+  plan_bytes:usize = const() {"value":128}
+  plan_view:mutbuf = borrow.mut_range(plan_output,plan_at,plan_bytes)
+  planner_status:u64 = call(plan_state,plan_view,plan_requested) {"function":"native_disk_init_brk_plan"}
+  _ = loan.end(plan_view)
+  planner_success:u64 = const() {"value":0}
+  planner_ok:bool = compare.eq(planner_status,planner_success)
+  branch planner_ok ready(plan_state,plan_output,plan_requested) private_error(planner_status)
+block ready(ready_state:readbuf,ready_output:mutbuf,ready_requested:u64)
+  ready_disposition:u64 = const() {"value":0}
+  ready_status:u64 = call(ready_state,ready_output,ready_requested,ready_disposition) {"function":"brk_prepare_write_header"}
+  ret(ready_status)
+block private_error(error_status:u64)
+  ret(error_status)
+block input_error()
+  shape_status:u64 = const() {"value":18446744073709551594}
+  ret(shape_status)
+end
+fn brk_prepare_write_header(state:readbuf,output:mutbuf,requested:u64,disposition:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(state:readbuf,output:mutbuf,requested:u64,disposition:u64)
+  old_break_at:usize = const() {"value":32}
+  old_break:u64 = call(state,old_break_at) {"function":"brk_prepare_read_u64"}
+  disposition_at:usize = const() {"value":8}
+  header_old_break_at:usize = const() {"value":16}
+  header_requested_at:usize = const() {"value":24}
+  header_magic_at:usize = const() {"value":0}
+  header_magic:u64 = const() {"value":3544422320481323336}
+  disposition_store:u32 = call(output,disposition_at,disposition) {"function":"brk_prepare_write_u64"}
+  old_break_store:u32 = call(output,header_old_break_at,old_break) {"function":"brk_prepare_write_u64"}
+  requested_store:u32 = call(output,header_requested_at,requested) {"function":"brk_prepare_write_u64"}
+  magic_store:u32 = call(output,header_magic_at,header_magic) {"function":"brk_prepare_write_u64"}
+  success:u64 = const() {"value":0}
+  ret(success)
+end
+fn brk_prepare_read_u64(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,at:usize)
+  read_first:usize = const() {"value":0}
+  read_zero:u64 = const() {"value":0}
+  jump loop(buffer,at,read_first,read_zero)
+block loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)
+  read_bytes:usize = const() {"value":8}
+  read_more:bool = compare.lt(loop_index,read_bytes)
+  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)
+block byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)
+  read_pos:usize = int.add.wrap(byte_at,byte_index)
+  read_byte_bits:usize = const() {"value":8}
+  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)
+  read_shift:u64 = int.cast(read_shift_size) {"mode":"wrap"}
+  read_byte:u8 = buffer.load(byte_buffer,read_pos)
+  read_wide:u64 = int.cast(read_byte) {"mode":"wrap"}
+  read_moved:u64 = int.shl.checked(read_wide,read_shift)
+  read_value:u64 = bit.or(byte_value,read_moved)
+  read_one:usize = const() {"value":1}
+  read_next:usize = int.add.wrap(byte_index,read_one)
+  jump loop(byte_buffer,byte_at,read_next,read_value)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn brk_prepare_write_u64(buffer:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(buffer:mutbuf,at:usize,value:u64)
+  write_first:usize = const() {"value":0}
+  jump loop(buffer,at,value,write_first)
+block loop(loop_buffer:mutbuf,loop_at:usize,loop_value:u64,loop_index:usize)
+  write_bytes:usize = const() {"value":8}
+  write_more:bool = compare.lt(loop_index,write_bytes)
+  branch write_more byte(loop_buffer,loop_at,loop_value,loop_index) done()
+block byte(byte_buffer:mutbuf,byte_at:usize,byte_value:u64,byte_index:usize)
+  write_pos:usize = int.add.wrap(byte_at,byte_index)
+  write_byte_bits:usize = const() {"value":8}
+  write_shift_size:usize = int.mul.wrap(byte_index,write_byte_bits)
+  write_shift:u64 = int.cast(write_shift_size) {"mode":"wrap"}
+  write_moved:u64 = int.shr.checked(byte_value,write_shift)
+  write_byte:u8 = int.cast(write_moved) {"mode":"wrap"}
+  _ = buffer.store(byte_buffer,write_pos,write_byte)
+  write_one:usize = const() {"value":1}
+  write_next:usize = int.add.wrap(byte_index,write_one)
+  jump loop(byte_buffer,byte_at,byte_value,write_next)
+block done()
+  write_success:u32 = const() {"value":0}
+  ret(write_success)
+end
