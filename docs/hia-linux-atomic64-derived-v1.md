@@ -1,0 +1,21 @@
+# Linux atomic64 derived helpers in HIA
+
+The component adds `inc_return`, `dec_return`, `fetch_inc`, `fetch_dec`, `andnot` and `fetch_andnot` to the existing atomic64 core and conditional helpers. The [ABI](../compatibility/linux-atomic64-derived-v1-abi.json) partitions the 35 unsuffixed `raw_atomic64` functions in the pinned Linux fallback header into the existing 23 core functions, six conditional functions and these six additions.
+
+## Implementation
+
+The HIA source exports `f0` through `f5` and uses the existing qualified `hepta.hia.program.kernel-tlb.v1` compiler profile. Increment and decrement arithmetic wraps modulo 2^64. The fetch operations return the actual old value; `inc_return` and `dec_return` return the updated value. Both AND-NOT operations use all 64 bits of the complement mask, with the void operation adapted to a zero result.
+
+The compare-and-exchange loops retry from the observed value after a failed update. Each call requires a live, owned, aligned eight-byte writable word in coherent RAM; concurrent users must preserve its lifetime. The component uses six locked CAS sites across its three loops. It introduces no imported function or alternate compiler lock.
+
+The C reference retains twelve complete original Linux function bodies from commit `7595a62d45ee1a2297eafa5f2ef5d0a45142d84d`: six selected helpers and six dependencies. The reference transport includes the pinned x86 headers, rejects an unexpected architecture branch and uses eight actual pthread workers. Each thread increments its count only after the selected function has returned. A failed join ends the observer process before stack-owned thread state can expire.
+
+## Verification status
+
+The [source freeze](../validation/linux-atomic64-derived-source-v1-20261231/source-freeze.json) records all seven initial source identities. Source author byte comparison and Python AST checks passed. The [independent source review](../validation/linux-atomic64-derived-source-v1-20261231/independent-review.json) checked HIA return semantics, wrap arithmetic, retained original C bodies, selected preprocessor branches and thread lifetime handling. It also identified a missing retained-copy recheck in the builder; the published builder verifies both the original inputs and their retained copies at completion.
+
+The finite plan contains 1,170 sequential cases and 20 cases with eight threads. It specifies 12,464 parallel returns per implementation. These are planned counts: this source checkpoint has zero HIA compiler invocations, zero C compilations, zero native calls and zero guest executions. The native comparison driver and its executed results are separate increments.
+
+The builder preserves the original qualified compiler and raw images, compiles the same source twice with an empty PATH, requires identical object bytes, checks all six public exports and six locked CAS sites, and retains the linked library and executable text. It does not load or call the resulting library.
+
+Full Linux acceptance remains `HOLD`. The 35-function partition is a bounded inventory of this pinned header; it does not establish all Linux atomic APIs, an LKMM proof, guest integration or full-kernel completion.
