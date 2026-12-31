@@ -72,3 +72,7 @@ runtime qualification remain pending. No compiler, generated subject, guest,
 physical read/write, allocation, release or default adoption occurred here.
 Subsequent data tests must retain the original per-entry20M counter across every
 nested provider; a limit failure cannot be replaced by resetting helper budgets.
+
+## Original compiler observation and interrupted artifact recovery
+
+The original source was compiled twice with f890e615, each exit 0 and empty stderr, producing identical 4,232-byte objects (`9f77bf63668004ff3ed916e7b03c9b1d58ed8fe1fea62d1be425f4089b6d1e0c`). Original pure ELF/ABI readers observed two ordinary five-word records and one terminal-provider rel32 call. The executor reset before original binary/capsule retrieval; the retained report and precise loss state are in `validation/exec-pending-owners-source-20261231/compiler-observed-attempt-01/`. The full original compiler payload is not recovered, and archive restoration was not dispatched. Source-data validation remains separate work.
