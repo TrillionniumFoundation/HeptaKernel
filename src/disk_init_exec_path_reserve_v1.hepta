@@ -1,0 +1,1272 @@
+hia-asm.v1 hepta.hia.program.userviews.v1 selfhost_elf
+exports(native_disk_init_exec_path_reserve_v1,native_disk_init_exec_path_reserve_abort_v1)
+import native_disk_init_usercopy_plan(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_disk_init_usercopy(readbuf,readbuf,mutbuf) -> (u64) effects(privilege,read,write,trap)
+import native_vfs_path_stat_root(readbuf,mutbuf,readbuf) -> (u64) effects(read,write,trap)
+import native_disk_init_exec_capture_prepare_v1(u64,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_disk_init_exec_frame_reserve_v1(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_disk_init_exec_frame_abort_v1(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_disk_init_exec_frame_bind_v1(u64,u64,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_disk_init_exec_path_reserve_v1(raw:readbuf,context:mutbuf,workspace:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(raw:readbuf,context:mutbuf,workspace:mutbuf)
+  ers_v1:usize = buffer.len(raw)
+  ers_v2:usize = const() {"value":160}
+  ers_v3:bool = compare.eq(ers_v1,ers_v2)
+  ers_v4:usize = buffer.len(context)
+  ers_v5:usize = const() {"value":122880}
+  ers_v6:bool = compare.eq(ers_v4,ers_v5)
+  ers_v7:usize = buffer.len(workspace)
+  ers_v8:usize = const() {"value":522800}
+  ers_v9:bool = compare.eq(ers_v7,ers_v8)
+  ers_v10:bool = const() {"value":true}
+  ers_v11:bool = bool.and(ers_v10,ers_v3)
+  ers_v12:bool = bool.and(ers_v11,ers_v6)
+  ers_v13:bool = bool.and(ers_v12,ers_v9)
+  branch ers_v13 state(raw,context,workspace) invalid()
+block state(r:readbuf,c:mutbuf,w:mutbuf)
+  ers_v14:usize = const() {"value":0}
+  ers_v15:usize = const() {"value":256}
+  ers_v16:readbuf = borrow.read_range(w,ers_v14,ers_v15)
+  ers_v17:bool = call(ers_v16) {"function":"ers_empty"}
+  _ = loan.end(ers_v16)
+  branch ers_v17 prepare(r,c,w) busy()
+block prepare(pr:readbuf,pc:mutbuf,pw:mutbuf)
+  ers_v18:readbuf = borrow.read(pc)
+  ers_v19:u64 = call(pr,ers_v18,pw) {"function":"ers_native_disk_init_exec_path_prepare_v1"}
+  _ = loan.end(ers_v18)
+  ers_v20:u64 = const() {"value":0}
+  ers_v21:u64 = const() {"value":123040}
+  ers_v22:u32 = call(pw,ers_v21,ers_v20) {"function":"ers_epp_epc_owned_put"}
+  ers_v23:u64 = const() {"value":0}
+  ers_v24:u64 = const() {"value":131912}
+  ers_v25:u32 = call(pw,ers_v24,ers_v23) {"function":"ers_epp_epc_owned_put"}
+  ers_v26:usize = const() {"value":0}
+  ers_v27:usize = const() {"value":57344}
+  ers_v28:u8 = const() {"value":0}
+  _ = buffer.fill_range(pw,ers_v26,ers_v27,ers_v28)
+  ers_v29:u32 = call(pw) {"function":"ers_report_reset"}
+  ers_v30:u64 = const() {"value":1}
+  ers_v31:u64 = const() {"value":57360}
+  ers_v32:u32 = call(pw,ers_v31,ers_v30) {"function":"ers_epp_epc_owned_put"}
+  ers_v33:u64 = const() {"value":57368}
+  ers_v34:u32 = call(pw,ers_v33,ers_v19) {"function":"ers_epp_epc_owned_put"}
+  ers_v35:u64 = const() {"value":0}
+  ers_v36:bool = compare.eq(ers_v19,ers_v35)
+  branch ers_v36 reserve(pc,pw,ers_v19) refuse(pw,ers_v19)
+block reserve(rc:mutbuf,rw:mutbuf,rps:u64)
+  ers_v37:usize = const() {"value":40960}
+  ers_v38:usize = const() {"value":12288}
+  ers_v39:readbuf = borrow.read_range(rc,ers_v37,ers_v38)
+  ers_v40:usize = const() {"value":4096}
+  ers_v41:usize = const() {"value":4096}
+  ers_v42:mutbuf = borrow.mut_range(rc,ers_v40,ers_v41)
+  ers_v43:usize = const() {"value":0}
+  ers_v44:usize = const() {"value":20480}
+  ers_v45:mutbuf = borrow.mut_range(rw,ers_v43,ers_v44)
+  ers_v46:u64 = call(ers_v39,ers_v42,ers_v45) {"function":"native_disk_init_exec_frame_reserve_v1"}
+  _ = loan.end(ers_v45)
+  _ = loan.end(ers_v42)
+  _ = loan.end(ers_v39)
+  ers_v47:u64 = const() {"value":3}
+  ers_v48:u64 = const() {"value":57360}
+  ers_v49:u32 = call(rw,ers_v48,ers_v47) {"function":"ers_epp_epc_owned_put"}
+  ers_v50:u64 = const() {"value":57376}
+  ers_v51:u32 = call(rw,ers_v50,ers_v46) {"function":"ers_epp_epc_owned_put"}
+  ers_v52:u64 = const() {"value":0}
+  ers_v53:bool = compare.eq(ers_v46,ers_v52)
+  branch ers_v53 bind(rc,rw,rps,ers_v46) refuse(rw,ers_v46)
+block bind(bc:mutbuf,bw:mutbuf,bps:u64,brs:u64)
+  ers_v54:usize = const() {"value":132096}
+  ers_v55:usize = const() {"value":390704}
+  ers_v56:readbuf = borrow.read_range(bw,ers_v54,ers_v55)
+  ers_v57:usize = const() {"value":0}
+  ers_v58:usize = const() {"value":57344}
+  ers_v59:mutbuf = borrow.mut_range(bw,ers_v57,ers_v58)
+  ers_v60:u64 = call(bps,brs,ers_v56,ers_v59) {"function":"native_disk_init_exec_frame_bind_v1"}
+  _ = loan.end(ers_v59)
+  _ = loan.end(ers_v56)
+  ers_v61:u64 = const() {"value":7}
+  ers_v62:u64 = const() {"value":57360}
+  ers_v63:u32 = call(bw,ers_v62,ers_v61) {"function":"ers_epp_epc_owned_put"}
+  ers_v64:u64 = const() {"value":57384}
+  ers_v65:u32 = call(bw,ers_v64,ers_v60) {"function":"ers_epp_epc_owned_put"}
+  ers_v66:u64 = const() {"value":0}
+  ers_v67:bool = compare.eq(ers_v60,ers_v66)
+  branch ers_v67 done(bw) rollback(bc,bw,ers_v60)
+block rollback(ac:mutbuf,aw:mutbuf,failed:u64)
+  ers_v68:usize = const() {"value":40960}
+  ers_v69:usize = const() {"value":12288}
+  ers_v70:readbuf = borrow.read_range(ac,ers_v68,ers_v69)
+  ers_v71:usize = const() {"value":4096}
+  ers_v72:usize = const() {"value":4096}
+  ers_v73:mutbuf = borrow.mut_range(ac,ers_v71,ers_v72)
+  ers_v74:usize = const() {"value":0}
+  ers_v75:usize = const() {"value":20480}
+  ers_v76:mutbuf = borrow.mut_range(aw,ers_v74,ers_v75)
+  ers_v77:u64 = call(ers_v70,ers_v73,ers_v76) {"function":"native_disk_init_exec_frame_abort_v1"}
+  _ = loan.end(ers_v76)
+  _ = loan.end(ers_v73)
+  _ = loan.end(ers_v70)
+  ers_v78:u64 = const() {"value":15}
+  ers_v79:u64 = const() {"value":57360}
+  ers_v80:u32 = call(aw,ers_v79,ers_v78) {"function":"ers_epp_epc_owned_put"}
+  ers_v81:u64 = const() {"value":57392}
+  ers_v82:u32 = call(aw,ers_v81,ers_v77) {"function":"ers_epp_epc_owned_put"}
+  ers_v83:u64 = const() {"value":0}
+  ers_v84:bool = compare.eq(ers_v77,ers_v83)
+  ers_v85:u64 = select(ers_v84,failed,ers_v77)
+  jump refuse(aw,ers_v85)
+block refuse(fw:mutbuf,fs:u64)
+  ers_v86:u64 = call(fw,fs) {"function":"ers_refuse"}
+  ret(ers_v86)
+block done(dw:mutbuf)
+  ers_v87:u64 = const() {"value":0}
+  ers_v88:u64 = call(dw,ers_v87) {"function":"ers_finish"}
+  ret(ers_v88)
+block invalid()
+  ers_v89:u64 = const() {"value":18446744073709551594}
+  ret(ers_v89)
+block busy()
+  ers_v90:u64 = const() {"value":18446744073709551600}
+  ret(ers_v90)
+end
+fn native_disk_init_exec_path_reserve_abort_v1(context:mutbuf,workspace:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(context:mutbuf,workspace:mutbuf)
+  ers_v1:usize = buffer.len(context)
+  ers_v2:usize = const() {"value":122880}
+  ers_v3:bool = compare.eq(ers_v1,ers_v2)
+  ers_v4:usize = buffer.len(workspace)
+  ers_v5:usize = const() {"value":522800}
+  ers_v6:bool = compare.eq(ers_v4,ers_v5)
+  ers_v7:bool = const() {"value":true}
+  ers_v8:bool = bool.and(ers_v7,ers_v3)
+  ers_v9:bool = bool.and(ers_v8,ers_v6)
+  branch ers_v9 abort(context,workspace) invalid()
+block abort(ac:mutbuf,aw:mutbuf)
+  ers_v10:usize = const() {"value":40960}
+  ers_v11:usize = const() {"value":12288}
+  ers_v12:readbuf = borrow.read_range(ac,ers_v10,ers_v11)
+  ers_v13:usize = const() {"value":4096}
+  ers_v14:usize = const() {"value":4096}
+  ers_v15:mutbuf = borrow.mut_range(ac,ers_v13,ers_v14)
+  ers_v16:usize = const() {"value":0}
+  ers_v17:usize = const() {"value":20480}
+  ers_v18:mutbuf = borrow.mut_range(aw,ers_v16,ers_v17)
+  ers_v19:u64 = call(ers_v12,ers_v15,ers_v18) {"function":"native_disk_init_exec_frame_abort_v1"}
+  _ = loan.end(ers_v18)
+  _ = loan.end(ers_v15)
+  _ = loan.end(ers_v12)
+  ers_v20:u64 = const() {"value":0}
+  ers_v21:bool = compare.eq(ers_v19,ers_v20)
+  branch ers_v21 revoked(aw) refused(ers_v19)
+block revoked(rw:mutbuf)
+  ers_v22:u64 = const() {"value":0}
+  ers_v23:u64 = const() {"value":123040}
+  ers_v24:u32 = call(rw,ers_v23,ers_v22) {"function":"ers_epp_epc_owned_put"}
+  ers_v25:u64 = const() {"value":0}
+  ers_v26:u64 = const() {"value":131912}
+  ers_v27:u32 = call(rw,ers_v26,ers_v25) {"function":"ers_epp_epc_owned_put"}
+  ers_v28:u64 = const() {"value":0}
+  ers_v29:u64 = const() {"value":20480}
+  ers_v30:u32 = call(rw,ers_v29,ers_v28) {"function":"ers_epp_epc_owned_put"}
+  ers_v31:u64 = const() {"value":0}
+  ers_v32:u64 = const() {"value":132096}
+  ers_v33:u32 = call(rw,ers_v32,ers_v31) {"function":"ers_epp_epc_owned_put"}
+  ers_v34:u32 = call(rw) {"function":"ers_report_reset"}
+  ers_v35:u64 = const() {"value":8}
+  ers_v36:u64 = const() {"value":57360}
+  ers_v37:u32 = call(rw,ers_v36,ers_v35) {"function":"ers_epp_epc_owned_put"}
+  ers_v38:u64 = const() {"value":0}
+  ers_v39:u64 = const() {"value":57392}
+  ers_v40:u32 = call(rw,ers_v39,ers_v38) {"function":"ers_epp_epc_owned_put"}
+  ers_v41:u64 = const() {"value":0}
+  ers_v42:u64 = call(rw,ers_v41) {"function":"ers_finish"}
+  ret(ers_v42)
+block refused(code:u64)
+  ers_v43:u64 = call(code) {"function":"ers_status"}
+  ret(ers_v43)
+block invalid()
+  ers_v44:u64 = const() {"value":18446744073709551594}
+  ret(ers_v44)
+end
+fn ers_empty(bytes:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(bytes:readbuf)
+  ers_v1:usize = const() {"value":0}
+  jump loop(bytes,ers_v1)
+block loop(lb:readbuf,li:usize)
+  ers_v2:usize = buffer.len(lb)
+  ers_v3:bool = compare.lt(li,ers_v2)
+  branch ers_v3 byte(lb,li) yes()
+block byte(bb:readbuf,bi:usize)
+  ers_v4:u8 = buffer.load(bb,bi)
+  ers_v5:u8 = const() {"value":0}
+  ers_v6:bool = compare.eq(ers_v4,ers_v5)
+  ers_v7:usize = const() {"value":1}
+  ers_v8:usize = int.add.wrap(bi,ers_v7)
+  branch ers_v6 loop(bb,ers_v8) no()
+block yes()
+  ers_v9:bool = const() {"value":true}
+  ret(ers_v9)
+block no()
+  ers_v10:bool = const() {"value":false}
+  ret(ers_v10)
+end
+fn ers_report_reset(work:mutbuf) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf)
+  ers_v1:usize = const() {"value":57344}
+  ers_v2:usize = const() {"value":64}
+  ers_v3:u8 = const() {"value":0}
+  _ = buffer.fill_range(work,ers_v1,ers_v2,ers_v3)
+  ers_v4:u64 = const() {"value":1}
+  ers_v5:u64 = const() {"value":57352}
+  ers_v6:u32 = call(work,ers_v5,ers_v4) {"function":"ers_epp_epc_owned_put"}
+  ers_v7:u64 = const() {"value":18446744073709551615}
+  ers_v8:u64 = const() {"value":57368}
+  ers_v9:u32 = call(work,ers_v8,ers_v7) {"function":"ers_epp_epc_owned_put"}
+  ers_v10:u64 = const() {"value":18446744073709551615}
+  ers_v11:u64 = const() {"value":57376}
+  ers_v12:u32 = call(work,ers_v11,ers_v10) {"function":"ers_epp_epc_owned_put"}
+  ers_v13:u64 = const() {"value":18446744073709551615}
+  ers_v14:u64 = const() {"value":57384}
+  ers_v15:u32 = call(work,ers_v14,ers_v13) {"function":"ers_epp_epc_owned_put"}
+  ers_v16:u64 = const() {"value":18446744073709551615}
+  ers_v17:u64 = const() {"value":57392}
+  ers_v18:u32 = call(work,ers_v17,ers_v16) {"function":"ers_epp_epc_owned_put"}
+  ers_v19:u32 = const() {"value":0}
+  ret(ers_v19)
+end
+fn ers_status(status:u64) -> (u64) effects(read,trap) entry(start)
+block start(status:u64)
+  ers_v1:u64 = const() {"value":0}
+  ers_v2:bool = compare.eq(status,ers_v1)
+  ers_v3:u64 = const() {"value":9223372036854775808}
+  ers_v4:bool = compare.ge(status,ers_v3)
+  ers_v5:bool = bool.or(ers_v2,ers_v4)
+  ers_v6:u64 = const() {"value":18446744073709551611}
+  ers_v7:u64 = select(ers_v5,status,ers_v6)
+  ret(ers_v7)
+end
+fn ers_finish(work:mutbuf,status:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(work:mutbuf,status:u64)
+  ers_v1:u64 = call(status) {"function":"ers_status"}
+  ers_v2:u64 = const() {"value":57400}
+  ers_v3:u32 = call(work,ers_v2,ers_v1) {"function":"ers_epp_epc_owned_put"}
+  ers_v4:u64 = const() {"value":3544385972476595016}
+  ers_v5:u64 = const() {"value":57344}
+  ers_v6:u32 = call(work,ers_v5,ers_v4) {"function":"ers_epp_epc_owned_put"}
+  ret(ers_v1)
+end
+fn ers_refuse(work:mutbuf,status:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(work:mutbuf,status:u64)
+  ers_v1:u64 = const() {"value":0}
+  ers_v2:u64 = const() {"value":123040}
+  ers_v3:u32 = call(work,ers_v2,ers_v1) {"function":"ers_epp_epc_owned_put"}
+  ers_v4:u64 = const() {"value":0}
+  ers_v5:u64 = const() {"value":131912}
+  ers_v6:u32 = call(work,ers_v5,ers_v4) {"function":"ers_epp_epc_owned_put"}
+  ers_v7:u64 = const() {"value":0}
+  ers_v8:u64 = const() {"value":20480}
+  ers_v9:u32 = call(work,ers_v8,ers_v7) {"function":"ers_epp_epc_owned_put"}
+  ers_v10:u64 = const() {"value":0}
+  ers_v11:u64 = const() {"value":132096}
+  ers_v12:u32 = call(work,ers_v11,ers_v10) {"function":"ers_epp_epc_owned_put"}
+  ers_v13:u64 = call(work,status) {"function":"ers_finish"}
+  ret(ers_v13)
+end
+fn ers_native_disk_init_exec_path_prepare_v1(raw:readbuf,context:readbuf,workspace:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(raw:readbuf,context:readbuf,workspace:mutbuf)
+  epp_v1:usize = buffer.len(workspace)
+  epp_v2:usize = const() {"value":522800}
+  epp_v3:bool = compare.eq(epp_v1,epp_v2)
+  branch epp_v3 admitted(raw,context,workspace) invalid()
+block admitted(a_raw:readbuf,a_context:readbuf,a_work:mutbuf)
+  epp_v4:u64 = const() {"value":123040}
+  epp_v5:u64 = const() {"value":0}
+  epp_v6:u32 = call(a_work,epp_v4,epp_v5) {"function":"ers_epp_epc_owned_put"}
+  epp_v7:u64 = const() {"value":131912}
+  epp_v8:u64 = const() {"value":0}
+  epp_v9:u32 = call(a_work,epp_v7,epp_v8) {"function":"ers_epp_epc_owned_put"}
+  epp_v10:u64 = const() {"value":132096}
+  epp_v11:u64 = const() {"value":0}
+  epp_v12:u32 = call(a_work,epp_v10,epp_v11) {"function":"ers_epp_epc_owned_put"}
+  epp_v13:usize = const() {"value":0}
+  epp_v14:usize = const() {"value":132096}
+  epp_v15:mutbuf = borrow.mut_range(a_work,epp_v13,epp_v14)
+  epp_v16:u64 = call(a_raw,a_context,epp_v15) {"function":"ers_epp_native_disk_init_exec_path_capture_v1"}
+  _ = loan.end(epp_v15)
+  epp_v17:usize = const() {"value":0}
+  epp_v18:usize = const() {"value":131848}
+  epp_v19:readbuf = borrow.read_range(a_work,epp_v17,epp_v18)
+  epp_v20:usize = const() {"value":132096}
+  epp_v21:usize = const() {"value":390704}
+  epp_v22:mutbuf = borrow.mut_range(a_work,epp_v20,epp_v21)
+  epp_v23:u64 = call(epp_v16,epp_v19,epp_v22) {"function":"native_disk_init_exec_capture_prepare_v1"}
+  _ = loan.end(epp_v22)
+  _ = loan.end(epp_v19)
+  epp_v24:u64 = const() {"value":0}
+  epp_v25:bool = compare.eq(epp_v23,epp_v24)
+  branch epp_v25 done() refused(a_work,epp_v23)
+block refused(r_work:mutbuf,r_status:u64)
+  epp_v26:u64 = const() {"value":123040}
+  epp_v27:u64 = const() {"value":0}
+  epp_v28:u32 = call(r_work,epp_v26,epp_v27) {"function":"ers_epp_epc_owned_put"}
+  epp_v29:u64 = const() {"value":131912}
+  epp_v30:u64 = const() {"value":0}
+  epp_v31:u32 = call(r_work,epp_v29,epp_v30) {"function":"ers_epp_epc_owned_put"}
+  epp_v32:u64 = const() {"value":132096}
+  epp_v33:u64 = const() {"value":0}
+  epp_v34:u32 = call(r_work,epp_v32,epp_v33) {"function":"ers_epp_epc_owned_put"}
+  epp_v35:u64 = const() {"value":9223372036854775808}
+  epp_v36:bool = compare.ge(r_status,epp_v35)
+  epp_v37:u64 = const() {"value":18446744073709551611}
+  epp_v38:u64 = select(epp_v36,r_status,epp_v37)
+  ret(epp_v38)
+block done()
+  epp_v39:u64 = const() {"value":0}
+  ret(epp_v39)
+block invalid()
+  epp_v40:u64 = const() {"value":18446744073709551594}
+  ret(epp_v40)
+end
+fn ers_epp_native_disk_init_exec_path_capture_v1(raw:readbuf,context:readbuf,work:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(raw:readbuf,context:readbuf,work:mutbuf)
+  route_v1:usize = buffer.len(work)
+  route_v2:usize = const() {"value":132096}
+  route_v3:bool = compare.eq(route_v1,route_v2)
+  branch route_v3 invalidate(raw,context,work) invalid()
+block invalidate(ucb_invalidate_raw:readbuf,ucb_invalidate_context:readbuf,ucb_invalidate_work:mutbuf)
+  route_v4:u32 = call(ucb_invalidate_work) {"function":"ers_epp_epc_invalidate"}
+  route_v5:usize = buffer.len(ucb_invalidate_raw)
+  route_v6:usize = const() {"value":160}
+  route_v7:bool = compare.eq(route_v5,route_v6)
+  route_v8:usize = buffer.len(ucb_invalidate_context)
+  route_v9:usize = const() {"value":122880}
+  route_v10:bool = compare.eq(route_v8,route_v9)
+  route_v11:bool = bool.and(route_v7,route_v10)
+  branch route_v11 number(ucb_invalidate_raw,ucb_invalidate_context,ucb_invalidate_work) invalid()
+block number(ucb_number_raw:readbuf,ucb_number_context:readbuf,ucb_number_work:mutbuf)
+  route_v12:u64 = const() {"value":112}
+  route_v13:u64 = call(ucb_number_raw,route_v12) {"function":"ers_epp_epc_owned_read"}
+  route_v14:u64 = const() {"value":4294967295}
+  route_v15:u64 = bit.and(route_v13,route_v14)
+  route_v16:u64 = const() {"value":59}
+  route_v17:bool = compare.eq(route_v15,route_v16)
+  branch route_v17 initialize(ucb_number_raw,ucb_number_context,ucb_number_work) invalid()
+block initialize(ucb_initialize_raw:readbuf,ucb_initialize_context:readbuf,ucb_initialize_work:mutbuf)
+  route_v18:u32 = call(ucb_initialize_raw,ucb_initialize_context,ucb_initialize_work) {"function":"ers_epp_epc_initialize"}
+  route_v19:u64 = call(ucb_initialize_context,ucb_initialize_work) {"function":"ers_epp_epc_path"}
+  route_v20:u64 = const() {"value":0}
+  route_v21:bool = compare.eq(route_v19,route_v20)
+  branch route_v21 vectors(ucb_initialize_raw,ucb_initialize_context,ucb_initialize_work) refused(ucb_initialize_work,route_v19)
+block vectors(ucb_vectors_raw:readbuf,ucb_vectors_context:readbuf,ucb_vectors_work:mutbuf)
+  route_v22:u64 = call(ucb_vectors_raw,ucb_vectors_context,ucb_vectors_work) {"function":"ers_epp_epc_vectors"}
+  route_v23:u64 = const() {"value":0}
+  route_v24:bool = compare.eq(route_v22,route_v23)
+  branch route_v24 publish(ucb_vectors_work) refused(ucb_vectors_work,route_v22)
+block publish(ucb_publish_work:mutbuf)
+  route_v25:u64 = const() {"value":5}
+  route_v26:u64 = const() {"value":132032}
+  route_v27:u32 = call(ucb_publish_work,route_v26,route_v25) {"function":"ers_epp_epc_owned_put"}
+  route_v28:u64 = const() {"value":7}
+  route_v29:u64 = const() {"value":132072}
+  route_v30:u32 = call(ucb_publish_work,route_v29,route_v28) {"function":"ers_epp_epc_owned_put"}
+  route_v31:u64 = const() {"value":3544385972409486152}
+  route_v32:u64 = const() {"value":131912}
+  route_v33:u32 = call(ucb_publish_work,route_v32,route_v31) {"function":"ers_epp_epc_owned_put"}
+  route_v34:u64 = const() {"value":0}
+  ret(route_v34)
+block refused(ucb_refused_work:mutbuf,ucb_refused_status:u64)
+  route_v35:u32 = call(ucb_refused_work) {"function":"ers_epp_epc_invalidate"}
+  route_v36:u64 = const() {"value":9223372036854775808}
+  route_v37:bool = compare.ge(ucb_refused_status,route_v36)
+  route_v38:u64 = const() {"value":18446744073709551611}
+  route_v39:u64 = select(route_v37,ucb_refused_status,route_v38)
+  ret(route_v39)
+block invalid()
+  route_v40:u64 = const() {"value":18446744073709551594}
+  ret(route_v40)
+end
+fn ers_epp_epc_invalidate(work:mutbuf) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf)
+  route_v1:u64 = const() {"value":0}
+  route_v2:u64 = const() {"value":123040}
+  route_v3:u32 = call(work,route_v2,route_v1) {"function":"ers_epp_epc_owned_put"}
+  route_v4:u64 = const() {"value":0}
+  route_v5:u64 = const() {"value":131912}
+  route_v6:u32 = call(work,route_v5,route_v4) {"function":"ers_epp_epc_owned_put"}
+  route_v7:u32 = const() {"value":0}
+  ret(route_v7)
+end
+fn ers_epp_epc_initialize(raw:readbuf,context:readbuf,work:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(raw:readbuf,context:readbuf,work:mutbuf)
+  route_v1:usize = const() {"value":0}
+  route_v2:usize = const() {"value":132096}
+  route_v3:u8 = const() {"value":0}
+  _ = buffer.fill_range(work,route_v1,route_v2,route_v3)
+  route_v4:usize = const() {"value":0}
+  route_v5:usize = const() {"value":0}
+  route_v6:usize = const() {"value":160}
+  route_v7:u32 = call(raw,work,route_v4,route_v5,route_v6) {"function":"ers_epp_epc_input_copy"}
+  route_v8:usize = const() {"value":0}
+  route_v9:usize = const() {"value":160}
+  route_v10:usize = const() {"value":122880}
+  route_v11:u32 = call(context,work,route_v8,route_v9,route_v10) {"function":"ers_epp_epc_input_copy"}
+  route_v12:u64 = const() {"value":1}
+  route_v13:u64 = const() {"value":131920}
+  route_v14:u32 = call(work,route_v13,route_v12) {"function":"ers_epp_epc_owned_put"}
+  route_v15:u64 = const() {"value":132096}
+  route_v16:u64 = const() {"value":131928}
+  route_v17:u32 = call(work,route_v16,route_v15) {"function":"ers_epp_epc_owned_put"}
+  route_v18:u64 = const() {"value":131848}
+  route_v19:u64 = const() {"value":131936}
+  route_v20:u32 = call(work,route_v19,route_v18) {"function":"ers_epp_epc_owned_put"}
+  route_v21:u64 = const() {"value":64}
+  route_v22:u64 = const() {"value":131952}
+  route_v23:u32 = call(work,route_v22,route_v21) {"function":"ers_epp_epc_owned_put"}
+  route_v24:u64 = const() {"value":160}
+  route_v25:u64 = const() {"value":132048}
+  route_v26:u32 = call(work,route_v25,route_v24) {"function":"ers_epp_epc_owned_put"}
+  route_v27:u64 = const() {"value":122880}
+  route_v28:u64 = const() {"value":132056}
+  route_v29:u32 = call(work,route_v28,route_v27) {"function":"ers_epp_epc_owned_put"}
+  route_v30:u64 = const() {"value":64}
+  route_v31:u64 = const() {"value":132064}
+  route_v32:u32 = call(work,route_v31,route_v30) {"function":"ers_epp_epc_owned_put"}
+  route_v33:u64 = const() {"value":72}
+  route_v34:u64 = call(raw,route_v33) {"function":"ers_epp_epc_owned_read"}
+  route_v35:u64 = const() {"value":131944}
+  route_v36:u32 = call(work,route_v35,route_v34) {"function":"ers_epp_epc_owned_put"}
+  route_v37:u64 = const() {"value":272}
+  route_v38:u64 = call(context,route_v37) {"function":"ers_epp_epc_owned_read"}
+  route_v39:u64 = const() {"value":131976}
+  route_v40:u32 = call(work,route_v39,route_v38) {"function":"ers_epp_epc_owned_put"}
+  route_v41:u64 = const() {"value":131840}
+  route_v42:u32 = call(work,route_v41,route_v38) {"function":"ers_epp_epc_owned_put"}
+  route_v43:u64 = const() {"value":123152}
+  route_v44:u32 = call(work,route_v43,route_v38) {"function":"ers_epp_epc_owned_put"}
+  route_v45:u32 = const() {"value":0}
+  ret(route_v45)
+end
+fn ers_epp_epc_path(context:readbuf,work:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(context:readbuf,work:mutbuf)
+  route_v1:u64 = const() {"value":131944}
+  route_v2:u64 = call(work,route_v1) {"function":"ers_epp_epc_owned_word"}
+  route_v3:usize = const() {"value":0}
+  route_v4:usize = const() {"value":65600}
+  route_v5:readbuf = borrow.read_range(context,route_v3,route_v4)
+  route_v6:usize = const() {"value":123040}
+  route_v7:usize = const() {"value":8768}
+  route_v8:mutbuf = borrow.mut_range(work,route_v6,route_v7)
+  route_v9:u64 = const() {"value":64}
+  route_v10:u64 = call(route_v5,route_v8,route_v2,route_v9) {"function":"ers_epp_epc_owned_copy"}
+  _ = loan.end(route_v8)
+  _ = loan.end(route_v5)
+  route_v11:u64 = const() {"value":132008}
+  route_v12:u32 = call(work,route_v11,route_v10) {"function":"ers_epp_epc_owned_put"}
+  route_v13:u64 = const() {"value":123144}
+  route_v14:u64 = call(work,route_v13) {"function":"ers_epp_epc_owned_word"}
+  route_v15:u64 = const() {"value":132040}
+  route_v16:u32 = call(work,route_v15,route_v14) {"function":"ers_epp_epc_owned_put"}
+  route_v17:usize = const() {"value":127712}
+  route_v18:usize = const() {"value":131848}
+  route_v19:usize = const() {"value":64}
+  route_v20:u32 = call(work,route_v17,route_v18,route_v19) {"function":"ers_epp_epc_inside_copy"}
+  route_v21:u64 = const() {"value":1}
+  route_v22:u64 = const() {"value":132032}
+  route_v23:u32 = call(work,route_v22,route_v21) {"function":"ers_epp_epc_owned_put"}
+  route_v24:u64 = const() {"value":9223372036854775808}
+  route_v25:bool = compare.ge(route_v10,route_v24)
+  branch route_v25 copy_error(context,work,route_v10) copied(context,work,route_v10)
+block copy_error(ucb_copy_error_context:readbuf,ucb_copy_error_work:mutbuf,ucb_copy_error_status:u64)
+  route_v26:u64 = const() {"value":18446744073709551602}
+  route_v27:bool = compare.eq(ucb_copy_error_status,route_v26)
+  route_v28:u64 = const() {"value":0}
+  branch route_v27 route(ucb_copy_error_context,ucb_copy_error_work,route_v28) broken()
+block copied(ucb_copied_context:readbuf,ucb_copied_work:mutbuf,ucb_copied_count:u64)
+  route_v29:u64 = const() {"value":64}
+  route_v30:bool = compare.le(ucb_copied_count,route_v29)
+  branch route_v30 scan(ucb_copied_context,ucb_copied_work,ucb_copied_count) broken()
+block scan(ucb_scan_context:readbuf,ucb_scan_work:mutbuf,ucb_scan_count:u64)
+  route_v31:u64 = const() {"value":131960}
+  route_v32:u32 = call(ucb_scan_work,route_v31,ucb_scan_count) {"function":"ers_epp_epc_owned_put"}
+  route_v33:usize = const() {"value":123040}
+  route_v34:usize = const() {"value":8768}
+  route_v35:mutbuf = borrow.mut_range(ucb_scan_work,route_v33,route_v34)
+  route_v36:u64 = call(route_v35,ucb_scan_count) {"function":"ers_epp_epc_owned_string_size"}
+  _ = loan.end(route_v35)
+  route_v37:u64 = const() {"value":131968}
+  route_v38:u32 = call(ucb_scan_work,route_v37,route_v36) {"function":"ers_epp_epc_owned_put"}
+  route_v39:u64 = const() {"value":64}
+  route_v40:bool = compare.eq(ucb_scan_count,route_v39)
+  route_v41:u64 = const() {"value":0}
+  route_v42:bool = compare.ne(route_v36,route_v41)
+  route_v43:bool = bool.or(route_v40,route_v42)
+  route_v44:u64 = const() {"value":6291456}
+  route_v45:u64 = const() {"value":0}
+  route_v46:u64 = select(route_v43,route_v44,route_v45)
+  jump route(ucb_scan_context,ucb_scan_work,route_v46)
+block route(ucb_route_context:readbuf,ucb_route_work:mutbuf,ucb_route_pointer:u64)
+  route_v47:u64 = call(ucb_route_context,ucb_route_work,ucb_route_pointer) {"function":"ers_epp_epc_stat"}
+  ret(route_v47)
+block broken()
+  route_v48:u64 = const() {"value":18446744073709551611}
+  ret(route_v48)
+end
+fn ers_epp_epc_stat(context:readbuf,work:mutbuf,pointer:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(context:readbuf,work:mutbuf,pointer:u64)
+  route_v1:usize = const() {"value":123040}
+  route_v2:usize = const() {"value":224}
+  route_v3:u8 = const() {"value":0}
+  _ = buffer.fill_range(work,route_v1,route_v2,route_v3)
+  route_v4:u64 = const() {"value":4}
+  route_v5:u64 = const() {"value":6291584}
+  route_v6:u64 = const() {"value":123040}
+  route_v7:u32 = call(work,route_v6,route_v4) {"function":"ers_epp_epc_owned_put"}
+  route_v8:u64 = const() {"value":123064}
+  route_v9:u32 = call(work,route_v8,pointer) {"function":"ers_epp_epc_owned_put"}
+  route_v10:u64 = const() {"value":123072}
+  route_v11:u32 = call(work,route_v10,route_v5) {"function":"ers_epp_epc_owned_put"}
+  route_v12:usize = const() {"value":65600}
+  route_v13:usize = const() {"value":123168}
+  route_v14:usize = const() {"value":96}
+  route_v15:u32 = call(context,work,route_v12,route_v13,route_v14) {"function":"ers_epp_epc_input_copy"}
+  route_v16:usize = const() {"value":123040}
+  route_v17:usize = const() {"value":224}
+  route_v18:readbuf = borrow.read_range(work,route_v16,route_v17)
+  route_v19:usize = const() {"value":127712}
+  route_v20:usize = const() {"value":4096}
+  route_v21:mutbuf = borrow.mut_range(work,route_v19,route_v20)
+  route_v22:usize = const() {"value":70112}
+  route_v23:usize = const() {"value":9024}
+  route_v24:readbuf = borrow.read_range(context,route_v22,route_v23)
+  route_v25:u64 = call(route_v18,route_v21,route_v24) {"function":"native_vfs_path_stat_root"}
+  _ = loan.end(route_v24)
+  _ = loan.end(route_v21)
+  _ = loan.end(route_v18)
+  route_v26:u64 = const() {"value":132016}
+  route_v27:u32 = call(work,route_v26,route_v25) {"function":"ers_epp_epc_owned_put"}
+  route_v28:u64 = const() {"value":2}
+  route_v29:u64 = const() {"value":132032}
+  route_v30:u32 = call(work,route_v29,route_v28) {"function":"ers_epp_epc_owned_put"}
+  route_v31:u64 = const() {"value":0}
+  route_v32:bool = compare.eq(route_v25,route_v31)
+  branch route_v32 selected(context,work) failed(route_v25)
+block selected(ucb_selected_context:readbuf,ucb_selected_work:mutbuf)
+  route_v33:u64 = call(ucb_selected_context,ucb_selected_work) {"function":"ers_epp_epc_select"}
+  ret(route_v33)
+block failed(ucb_failed_status:u64)
+  route_v34:u64 = const() {"value":9223372036854775808}
+  route_v35:bool = compare.ge(ucb_failed_status,route_v34)
+  route_v36:u64 = const() {"value":18446744073709551611}
+  route_v37:u64 = select(route_v35,ucb_failed_status,route_v36)
+  ret(route_v37)
+end
+fn ers_epp_epc_select(context:readbuf,work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(context:readbuf,work:mutbuf)
+  route_v1:u64 = const() {"value":127848}
+  route_v2:u64 = call(work,route_v1) {"function":"ers_epp_epc_owned_word"}
+  route_v3:u64 = const() {"value":3}
+  route_v4:bool = compare.eq(route_v2,route_v3)
+  branch route_v4 directory() regular(context,work,route_v2)
+block regular(ucb_regular_context:readbuf,ucb_regular_work:mutbuf,ucb_regular_inode:u64)
+  route_v5:u64 = const() {"value":1}
+  route_v6:bool = compare.eq(ucb_regular_inode,route_v5)
+  route_v7:u64 = const() {"value":2}
+  route_v8:bool = compare.eq(ucb_regular_inode,route_v7)
+  route_v9:bool = bool.or(route_v6,route_v8)
+  route_v10:u64 = const() {"value":768}
+  route_v11:u64 = const() {"value":4880}
+  route_v12:u64 = select(route_v6,route_v10,route_v11)
+  branch route_v9 metadata(ucb_regular_context,ucb_regular_work,ucb_regular_inode,route_v12) broken()
+block metadata(ucb_metadata_context:readbuf,ucb_metadata_work:mutbuf,ucb_metadata_inode:u64,ucb_metadata_base:u64)
+  route_v13:u64 = const() {"value":70120}
+  route_v14:u64 = int.add.wrap(ucb_metadata_base,route_v13)
+  route_v15:u64 = call(ucb_metadata_context,route_v14) {"function":"ers_epp_epc_owned_read"}
+  route_v16:u64 = const() {"value":1}
+  route_v17:u64 = const() {"value":1}
+  route_v18:u64 = const() {"value":33152}
+  route_v19:u64 = const() {"value":4096}
+  route_v20:u64 = const() {"value":8}
+  route_v21:u64 = const() {"value":127840}
+  route_v22:u64 = call(ucb_metadata_work,route_v21) {"function":"ers_epp_epc_owned_word"}
+  route_v23:bool = compare.eq(route_v22,route_v16)
+  route_v24:u64 = const() {"value":127848}
+  route_v25:u64 = call(ucb_metadata_work,route_v24) {"function":"ers_epp_epc_owned_word"}
+  route_v26:bool = compare.eq(route_v25,ucb_metadata_inode)
+  route_v27:u64 = const() {"value":127856}
+  route_v28:u64 = call(ucb_metadata_work,route_v27) {"function":"ers_epp_epc_owned_word"}
+  route_v29:bool = compare.eq(route_v28,route_v17)
+  route_v30:u64 = const() {"value":127864}
+  route_v31:u64 = call(ucb_metadata_work,route_v30) {"function":"ers_epp_epc_owned_word"}
+  route_v32:bool = compare.eq(route_v31,route_v18)
+  route_v33:u64 = const() {"value":127872}
+  route_v34:u64 = call(ucb_metadata_work,route_v33) {"function":"ers_epp_epc_owned_word"}
+  route_v35:u64 = const() {"value":0}
+  route_v36:bool = compare.eq(route_v34,route_v35)
+  route_v37:u64 = const() {"value":127880}
+  route_v38:u64 = call(ucb_metadata_work,route_v37) {"function":"ers_epp_epc_owned_word"}
+  route_v39:u64 = const() {"value":0}
+  route_v40:bool = compare.eq(route_v38,route_v39)
+  route_v41:u64 = const() {"value":127888}
+  route_v42:u64 = call(ucb_metadata_work,route_v41) {"function":"ers_epp_epc_owned_word"}
+  route_v43:bool = compare.eq(route_v42,route_v15)
+  route_v44:u64 = const() {"value":127896}
+  route_v45:u64 = call(ucb_metadata_work,route_v44) {"function":"ers_epp_epc_owned_word"}
+  route_v46:bool = compare.eq(route_v45,route_v19)
+  route_v47:u64 = const() {"value":127904}
+  route_v48:u64 = call(ucb_metadata_work,route_v47) {"function":"ers_epp_epc_owned_word"}
+  route_v49:bool = compare.eq(route_v48,route_v20)
+  route_v50:u64 = const() {"value":127912}
+  route_v51:u64 = call(ucb_metadata_work,route_v50) {"function":"ers_epp_epc_owned_word"}
+  route_v52:u64 = const() {"value":0}
+  route_v53:bool = compare.eq(route_v51,route_v52)
+  route_v54:u64 = const() {"value":127920}
+  route_v55:u64 = call(ucb_metadata_work,route_v54) {"function":"ers_epp_epc_owned_word"}
+  route_v56:u64 = const() {"value":0}
+  route_v57:bool = compare.eq(route_v55,route_v56)
+  route_v58:u64 = const() {"value":127928}
+  route_v59:u64 = call(ucb_metadata_work,route_v58) {"function":"ers_epp_epc_owned_word"}
+  route_v60:u64 = const() {"value":0}
+  route_v61:bool = compare.eq(route_v59,route_v60)
+  route_v62:u64 = const() {"value":127936}
+  route_v63:u64 = call(ucb_metadata_work,route_v62) {"function":"ers_epp_epc_owned_word"}
+  route_v64:u64 = const() {"value":0}
+  route_v65:bool = compare.eq(route_v63,route_v64)
+  route_v66:u64 = const() {"value":127944}
+  route_v67:u64 = call(ucb_metadata_work,route_v66) {"function":"ers_epp_epc_owned_word"}
+  route_v68:u64 = const() {"value":0}
+  route_v69:bool = compare.eq(route_v67,route_v68)
+  route_v70:u64 = const() {"value":127952}
+  route_v71:u64 = call(ucb_metadata_work,route_v70) {"function":"ers_epp_epc_owned_word"}
+  route_v72:u64 = const() {"value":0}
+  route_v73:bool = compare.eq(route_v71,route_v72)
+  route_v74:u64 = const() {"value":127960}
+  route_v75:u64 = call(ucb_metadata_work,route_v74) {"function":"ers_epp_epc_owned_word"}
+  route_v76:u64 = const() {"value":0}
+  route_v77:bool = compare.eq(route_v75,route_v76)
+  route_v78:u64 = const() {"value":127968}
+  route_v79:u64 = call(ucb_metadata_work,route_v78) {"function":"ers_epp_epc_owned_word"}
+  route_v80:u64 = const() {"value":0}
+  route_v81:bool = compare.eq(route_v79,route_v80)
+  route_v82:u64 = const() {"value":127976}
+  route_v83:u64 = call(ucb_metadata_work,route_v82) {"function":"ers_epp_epc_owned_word"}
+  route_v84:u64 = const() {"value":0}
+  route_v85:bool = compare.eq(route_v83,route_v84)
+  route_v86:bool = bool.and(route_v23,route_v26)
+  route_v87:bool = bool.and(route_v86,route_v29)
+  route_v88:bool = bool.and(route_v87,route_v32)
+  route_v89:bool = bool.and(route_v88,route_v36)
+  route_v90:bool = bool.and(route_v89,route_v40)
+  route_v91:bool = bool.and(route_v90,route_v43)
+  route_v92:bool = bool.and(route_v91,route_v46)
+  route_v93:bool = bool.and(route_v92,route_v49)
+  route_v94:bool = bool.and(route_v93,route_v53)
+  route_v95:bool = bool.and(route_v94,route_v57)
+  route_v96:bool = bool.and(route_v95,route_v61)
+  route_v97:bool = bool.and(route_v96,route_v65)
+  route_v98:bool = bool.and(route_v97,route_v69)
+  route_v99:bool = bool.and(route_v98,route_v73)
+  route_v100:bool = bool.and(route_v99,route_v77)
+  route_v101:bool = bool.and(route_v100,route_v81)
+  route_v102:bool = bool.and(route_v101,route_v85)
+  branch route_v102 identity(ucb_metadata_context,ucb_metadata_work,ucb_metadata_inode,ucb_metadata_base) broken()
+block identity(ucb_identity_context:readbuf,ucb_identity_work:mutbuf,ucb_identity_inode:u64,ucb_identity_base:u64)
+  route_v103:u64 = const() {"value":70112}
+  route_v104:u64 = int.add.wrap(ucb_identity_base,route_v103)
+  route_v105:u64 = call(ucb_identity_context,route_v104) {"function":"ers_epp_epc_owned_read"}
+  route_v106:u64 = const() {"value":79112}
+  route_v107:u64 = call(ucb_identity_context,route_v106) {"function":"ers_epp_epc_owned_read"}
+  route_v108:u64 = const() {"value":0}
+  route_v109:u64 = const() {"value":131808}
+  route_v110:u32 = call(ucb_identity_work,route_v109,route_v107) {"function":"ers_epp_epc_owned_put"}
+  route_v111:u64 = const() {"value":131816}
+  route_v112:u32 = call(ucb_identity_work,route_v111,ucb_identity_inode) {"function":"ers_epp_epc_owned_put"}
+  route_v113:u64 = const() {"value":131824}
+  route_v114:u32 = call(ucb_identity_work,route_v113,route_v105) {"function":"ers_epp_epc_owned_put"}
+  route_v115:u64 = const() {"value":131832}
+  route_v116:u32 = call(ucb_identity_work,route_v115,route_v108) {"function":"ers_epp_epc_owned_put"}
+  route_v117:u64 = const() {"value":131984}
+  route_v118:u32 = call(ucb_identity_work,route_v117,route_v107) {"function":"ers_epp_epc_owned_put"}
+  route_v119:u64 = const() {"value":131992}
+  route_v120:u32 = call(ucb_identity_work,route_v119,ucb_identity_inode) {"function":"ers_epp_epc_owned_put"}
+  route_v121:u64 = const() {"value":132000}
+  route_v122:u32 = call(ucb_identity_work,route_v121,route_v105) {"function":"ers_epp_epc_owned_put"}
+  route_v123:u64 = const() {"value":3}
+  route_v124:u64 = const() {"value":132032}
+  route_v125:u32 = call(ucb_identity_work,route_v124,route_v123) {"function":"ers_epp_epc_owned_put"}
+  route_v126:u64 = const() {"value":0}
+  ret(route_v126)
+block directory()
+  route_v127:u64 = const() {"value":18446744073709551603}
+  ret(route_v127)
+block broken()
+  route_v128:u64 = const() {"value":18446744073709551611}
+  ret(route_v128)
+end
+fn ers_epp_epc_vectors(raw:readbuf,context:readbuf,work:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(raw:readbuf,context:readbuf,work:mutbuf)
+  route_v1:usize = const() {"value":0}
+  route_v2:usize = const() {"value":65600}
+  route_v3:readbuf = borrow.read_range(context,route_v1,route_v2)
+  route_v4:usize = const() {"value":123040}
+  route_v5:usize = const() {"value":8768}
+  route_v6:mutbuf = borrow.mut_range(work,route_v4,route_v5)
+  route_v7:u64 = call(raw,route_v3,route_v6) {"function":"ers_epp_epc_owned_capture"}
+  _ = loan.end(route_v6)
+  _ = loan.end(route_v3)
+  route_v8:u64 = const() {"value":132024}
+  route_v9:u32 = call(work,route_v8,route_v7) {"function":"ers_epp_epc_owned_put"}
+  route_v10:u64 = const() {"value":4}
+  route_v11:u64 = const() {"value":132032}
+  route_v12:u32 = call(work,route_v11,route_v10) {"function":"ers_epp_epc_owned_put"}
+  route_v13:u64 = const() {"value":0}
+  route_v14:bool = compare.eq(route_v7,route_v13)
+  branch route_v14 binding(context,work) failed(route_v7)
+block binding(ucb_binding_context:readbuf,ucb_binding_work:mutbuf)
+  route_v15:u64 = const() {"value":131976}
+  route_v16:u64 = call(ucb_binding_work,route_v15) {"function":"ers_epp_epc_owned_word"}
+  route_v17:u64 = const() {"value":123040}
+  route_v18:u64 = call(ucb_binding_work,route_v17) {"function":"ers_epp_epc_owned_word"}
+  route_v19:u64 = const() {"value":3544385972157827912}
+  route_v20:bool = compare.eq(route_v18,route_v19)
+  route_v21:u64 = const() {"value":123152}
+  route_v22:u64 = call(ucb_binding_work,route_v21) {"function":"ers_epp_epc_owned_word"}
+  route_v23:bool = compare.eq(route_v22,route_v16)
+  route_v24:u64 = const() {"value":272}
+  route_v25:u64 = call(ucb_binding_context,route_v24) {"function":"ers_epp_epc_owned_read"}
+  route_v26:bool = compare.eq(route_v25,route_v16)
+  route_v27:u64 = const() {"value":131840}
+  route_v28:u64 = call(ucb_binding_work,route_v27) {"function":"ers_epp_epc_owned_word"}
+  route_v29:bool = compare.eq(route_v28,route_v16)
+  route_v30:bool = call(ucb_binding_work) {"function":"ers_epp_epc_raw_equal"}
+  route_v31:bool = bool.and(route_v20,route_v23)
+  route_v32:bool = bool.and(route_v31,route_v26)
+  route_v33:bool = bool.and(route_v32,route_v29)
+  route_v34:bool = bool.and(route_v33,route_v30)
+  branch route_v34 done() broken()
+block failed(ucb_failed_status:u64)
+  route_v35:u64 = const() {"value":9223372036854775808}
+  route_v36:bool = compare.ge(ucb_failed_status,route_v35)
+  route_v37:u64 = const() {"value":18446744073709551611}
+  route_v38:u64 = select(route_v36,ucb_failed_status,route_v37)
+  ret(route_v38)
+block done()
+  route_v39:u64 = const() {"value":0}
+  ret(route_v39)
+block broken()
+  route_v40:u64 = const() {"value":18446744073709551611}
+  ret(route_v40)
+end
+fn ers_epp_epc_input_copy(source:readbuf,target:mutbuf,source_at:usize,target_at:usize,count:usize) -> (u32) effects(read,write,trap) entry(start)
+block start(source:readbuf,target:mutbuf,source_at:usize,target_at:usize,count:usize)
+  route_v1:usize = const() {"value":0}
+  jump loop(source,target,source_at,target_at,count,route_v1)
+block loop(ucb_loop_source:readbuf,ucb_loop_target:mutbuf,ucb_loop_source_at:usize,ucb_loop_target_at:usize,ucb_loop_count:usize,ucb_loop_index:usize)
+  route_v2:bool = compare.lt(ucb_loop_index,ucb_loop_count)
+  branch route_v2 byte(ucb_loop_source,ucb_loop_target,ucb_loop_source_at,ucb_loop_target_at,ucb_loop_count,ucb_loop_index) done()
+block byte(ucb_byte_source:readbuf,ucb_byte_target:mutbuf,ucb_byte_source_at:usize,ucb_byte_target_at:usize,ucb_byte_count:usize,ucb_byte_index:usize)
+  route_v3:usize = int.add.wrap(ucb_byte_source_at,ucb_byte_index)
+  route_v4:usize = int.add.wrap(ucb_byte_target_at,ucb_byte_index)
+  route_v5:u8 = buffer.load(ucb_byte_source,route_v3)
+  _ = buffer.store(ucb_byte_target,route_v4,route_v5)
+  route_v6:usize = const() {"value":1}
+  route_v7:usize = int.add.wrap(ucb_byte_index,route_v6)
+  jump loop(ucb_byte_source,ucb_byte_target,ucb_byte_source_at,ucb_byte_target_at,ucb_byte_count,route_v7)
+block done()
+  route_v8:u32 = const() {"value":0}
+  ret(route_v8)
+end
+fn ers_epp_epc_inside_copy(work:mutbuf,source_at:usize,target_at:usize,count:usize) -> (u32) effects(read,write,trap) entry(start)
+block start(work:mutbuf,source_at:usize,target_at:usize,count:usize)
+  route_v1:usize = const() {"value":0}
+  jump loop(work,source_at,target_at,count,route_v1)
+block loop(ucb_loop_work:mutbuf,ucb_loop_source_at:usize,ucb_loop_target_at:usize,ucb_loop_count:usize,ucb_loop_index:usize)
+  route_v2:bool = compare.lt(ucb_loop_index,ucb_loop_count)
+  branch route_v2 byte(ucb_loop_work,ucb_loop_source_at,ucb_loop_target_at,ucb_loop_count,ucb_loop_index) done()
+block byte(ucb_byte_work:mutbuf,ucb_byte_source_at:usize,ucb_byte_target_at:usize,ucb_byte_count:usize,ucb_byte_index:usize)
+  route_v3:usize = int.add.wrap(ucb_byte_source_at,ucb_byte_index)
+  route_v4:usize = int.add.wrap(ucb_byte_target_at,ucb_byte_index)
+  route_v5:u8 = buffer.load(ucb_byte_work,route_v3)
+  _ = buffer.store(ucb_byte_work,route_v4,route_v5)
+  route_v6:usize = const() {"value":1}
+  route_v7:usize = int.add.wrap(ucb_byte_index,route_v6)
+  jump loop(ucb_byte_work,ucb_byte_source_at,ucb_byte_target_at,ucb_byte_count,route_v7)
+block done()
+  route_v8:u32 = const() {"value":0}
+  ret(route_v8)
+end
+fn ers_epp_epc_raw_equal(work:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(work:mutbuf)
+  route_v1:usize = const() {"value":0}
+  jump loop(work,route_v1)
+block loop(ucb_loop_work:mutbuf,ucb_loop_index:usize)
+  route_v2:usize = const() {"value":160}
+  route_v3:bool = compare.lt(ucb_loop_index,route_v2)
+  branch route_v3 byte(ucb_loop_work,ucb_loop_index) yes()
+block byte(ucb_byte_work:mutbuf,ucb_byte_index:usize)
+  route_v4:u8 = buffer.load(ucb_byte_work,ucb_byte_index)
+  route_v5:usize = const() {"value":123168}
+  route_v6:usize = int.add.wrap(ucb_byte_index,route_v5)
+  route_v7:u8 = buffer.load(ucb_byte_work,route_v6)
+  route_v8:bool = compare.eq(route_v4,route_v7)
+  route_v9:usize = const() {"value":1}
+  route_v10:usize = int.add.wrap(ucb_byte_index,route_v9)
+  branch route_v8 loop(ucb_byte_work,route_v10) no()
+block yes()
+  route_v11:bool = const() {"value":true}
+  ret(route_v11)
+block no()
+  route_v12:bool = const() {"value":false}
+  ret(route_v12)
+end
+fn ers_epp_epc_owned_capture(raw:readbuf,owners:readbuf,work:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(raw:readbuf,owners:readbuf,work:mutbuf)
+  route_v1:usize = buffer.len(raw)
+  route_v2:usize = const() {"value":160}
+  route_v3:bool = compare.eq(route_v1,route_v2)
+  route_v4:usize = buffer.len(owners)
+  route_v5:usize = const() {"value":65600}
+  route_v6:bool = compare.eq(route_v4,route_v5)
+  route_v7:usize = buffer.len(work)
+  route_v8:usize = const() {"value":8768}
+  route_v9:bool = compare.eq(route_v7,route_v8)
+  route_v10:bool = bool.and(route_v3,route_v6)
+  route_v11:bool = bool.and(route_v10,route_v9)
+  branch route_v11 number(raw,owners,work) invalid()
+block number(ucb_number_raw:readbuf,ucb_number_owners:readbuf,ucb_number_work:mutbuf)
+  route_v12:u64 = const() {"value":112}
+  route_v13:u64 = call(ucb_number_raw,route_v12) {"function":"ers_epp_epc_owned_read"}
+  route_v14:u64 = const() {"value":4294967295}
+  route_v15:u64 = bit.and(route_v13,route_v14)
+  route_v16:u64 = const() {"value":59}
+  route_v17:bool = compare.eq(route_v15,route_v16)
+  branch route_v17 initialize(ucb_number_raw,ucb_number_owners,ucb_number_work) invalid()
+block initialize(ucb_initialize_raw:readbuf,ucb_initialize_owners:readbuf,ucb_initialize_work:mutbuf)
+  route_v18:usize = const() {"value":0}
+  route_v19:usize = const() {"value":8768}
+  route_v20:u8 = const() {"value":0}
+  _ = buffer.fill_range(ucb_initialize_work,route_v18,route_v19,route_v20)
+  route_v21:u32 = call(ucb_initialize_raw,ucb_initialize_work) {"function":"ers_epp_epc_owned_snapshot"}
+  route_v22:u64 = const() {"value":4096}
+  route_v23:u64 = const() {"value":80}
+  route_v24:u32 = call(ucb_initialize_work,route_v23,route_v22) {"function":"ers_epp_epc_owned_put"}
+  route_v25:u64 = const() {"value":272}
+  route_v26:u64 = call(ucb_initialize_owners,route_v25) {"function":"ers_epp_epc_owned_read"}
+  route_v27:u64 = const() {"value":112}
+  route_v28:u32 = call(ucb_initialize_work,route_v27,route_v26) {"function":"ers_epp_epc_owned_put"}
+  route_v29:u64 = const() {"value":0}
+  route_v30:u64 = call(ucb_initialize_owners,ucb_initialize_work,route_v29,route_v29) {"function":"ers_epp_epc_owned_copy"}
+  route_v31:bool = compare.eq(route_v30,route_v29)
+  branch route_v31 arguments(ucb_initialize_owners,ucb_initialize_work) failed(route_v30)
+block arguments(ucb_arguments_owners:readbuf,ucb_arguments_work:mutbuf)
+  route_v32:u64 = const() {"value":0}
+  route_v33:u64 = call(ucb_arguments_owners,ucb_arguments_work,route_v32) {"function":"ers_epp_epc_owned_vector"}
+  route_v34:u64 = const() {"value":0}
+  route_v35:bool = compare.eq(route_v33,route_v34)
+  branch route_v35 environment(ucb_arguments_owners,ucb_arguments_work) failed(route_v33)
+block environment(ucb_environment_owners:readbuf,ucb_environment_work:mutbuf)
+  route_v36:u64 = const() {"value":1}
+  route_v37:u64 = call(ucb_environment_owners,ucb_environment_work,route_v36) {"function":"ers_epp_epc_owned_vector"}
+  route_v38:u64 = const() {"value":0}
+  route_v39:bool = compare.eq(route_v37,route_v38)
+  branch route_v39 publish(ucb_environment_work) failed(route_v37)
+block publish(ucb_publish_work:mutbuf)
+  route_v40:u64 = const() {"value":1}
+  route_v41:u64 = const() {"value":8}
+  route_v42:u32 = call(ucb_publish_work,route_v41,route_v40) {"function":"ers_epp_epc_owned_put"}
+  route_v43:u64 = const() {"value":160}
+  route_v44:u64 = const() {"value":16}
+  route_v45:u32 = call(ucb_publish_work,route_v44,route_v43) {"function":"ers_epp_epc_owned_put"}
+  route_v46:u64 = const() {"value":8768}
+  route_v47:u64 = const() {"value":24}
+  route_v48:u32 = call(ucb_publish_work,route_v47,route_v46) {"function":"ers_epp_epc_owned_put"}
+  route_v49:u64 = const() {"value":59}
+  route_v50:u64 = const() {"value":88}
+  route_v51:u32 = call(ucb_publish_work,route_v50,route_v49) {"function":"ers_epp_epc_owned_put"}
+  route_v52:u64 = const() {"value":320}
+  route_v53:u64 = const() {"value":96}
+  route_v54:u32 = call(ucb_publish_work,route_v53,route_v52) {"function":"ers_epp_epc_owned_put"}
+  route_v55:u64 = const() {"value":3}
+  route_v56:u64 = const() {"value":120}
+  route_v57:u32 = call(ucb_publish_work,route_v56,route_v55) {"function":"ers_epp_epc_owned_put"}
+  route_v58:u64 = const() {"value":3544385972157827912}
+  route_v59:u64 = const() {"value":0}
+  route_v60:u32 = call(ucb_publish_work,route_v59,route_v58) {"function":"ers_epp_epc_owned_put"}
+  route_v61:u64 = const() {"value":0}
+  ret(route_v61)
+block failed(ucb_failed_result:u64)
+  ret(ucb_failed_result)
+block invalid()
+  route_v62:u64 = const() {"value":18446744073709551594}
+  ret(route_v62)
+end
+fn ers_epp_epc_owned_copy(owners:readbuf,work:mutbuf,address:u64,count:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(owners:readbuf,work:mutbuf,address:u64,count:u64)
+  route_v1:u64 = const() {"value":3544386032320727880}
+  route_v2:u64 = const() {"value":4416}
+  route_v3:u32 = call(work,route_v2,route_v1) {"function":"ers_epp_epc_owned_put"}
+  route_v4:u64 = const() {"value":1}
+  route_v5:u64 = const() {"value":4424}
+  route_v6:u32 = call(work,route_v5,route_v4) {"function":"ers_epp_epc_owned_put"}
+  route_v7:u64 = const() {"value":0}
+  route_v8:u64 = const() {"value":4432}
+  route_v9:u32 = call(work,route_v8,route_v7) {"function":"ers_epp_epc_owned_put"}
+  route_v10:u64 = const() {"value":4440}
+  route_v11:u32 = call(work,route_v10,address) {"function":"ers_epp_epc_owned_put"}
+  route_v12:u64 = const() {"value":4448}
+  route_v13:u32 = call(work,route_v12,count) {"function":"ers_epp_epc_owned_put"}
+  route_v14:u64 = const() {"value":0}
+  route_v15:u64 = const() {"value":4456}
+  route_v16:u32 = call(work,route_v15,route_v14) {"function":"ers_epp_epc_owned_put"}
+  route_v17:u64 = const() {"value":0}
+  route_v18:u64 = const() {"value":4464}
+  route_v19:u32 = call(work,route_v18,route_v17) {"function":"ers_epp_epc_owned_put"}
+  route_v20:u64 = const() {"value":0}
+  route_v21:u64 = const() {"value":4472}
+  route_v22:u32 = call(work,route_v21,route_v20) {"function":"ers_epp_epc_owned_put"}
+  route_v23:usize = const() {"value":4416}
+  route_v24:usize = const() {"value":64}
+  route_v25:readbuf = borrow.read_range(work,route_v23,route_v24)
+  route_v26:usize = const() {"value":4480}
+  route_v27:usize = const() {"value":192}
+  route_v28:mutbuf = borrow.mut_range(work,route_v26,route_v27)
+  route_v29:u64 = call(route_v25,owners,route_v28) {"function":"native_disk_init_usercopy_plan"}
+  _ = loan.end(route_v28)
+  _ = loan.end(route_v25)
+  route_v30:u64 = const() {"value":0}
+  route_v31:bool = compare.eq(route_v29,route_v30)
+  branch route_v31 planned(owners,work,address,count) plan_failed(route_v29)
+block planned(ucb_planned_owners:readbuf,ucb_planned_work:mutbuf,ucb_planned_address:u64,ucb_planned_count:u64)
+  route_v32:u64 = const() {"value":4520}
+  route_v33:u64 = call(ucb_planned_work,route_v32) {"function":"ers_epp_epc_owned_word"}
+  route_v34:u64 = const() {"value":3544386028025760584}
+  route_v35:u64 = const() {"value":4480}
+  route_v36:u64 = call(ucb_planned_work,route_v35) {"function":"ers_epp_epc_owned_word"}
+  route_v37:bool = compare.eq(route_v36,route_v34)
+  route_v38:u64 = const() {"value":1}
+  route_v39:u64 = const() {"value":4488}
+  route_v40:u64 = call(ucb_planned_work,route_v39) {"function":"ers_epp_epc_owned_word"}
+  route_v41:bool = compare.eq(route_v40,route_v38)
+  route_v42:u64 = const() {"value":0}
+  route_v43:u64 = const() {"value":4496}
+  route_v44:u64 = call(ucb_planned_work,route_v43) {"function":"ers_epp_epc_owned_word"}
+  route_v45:bool = compare.eq(route_v44,route_v42)
+  route_v46:u64 = const() {"value":4504}
+  route_v47:u64 = call(ucb_planned_work,route_v46) {"function":"ers_epp_epc_owned_word"}
+  route_v48:bool = compare.eq(route_v47,ucb_planned_address)
+  route_v49:u64 = const() {"value":4512}
+  route_v50:u64 = call(ucb_planned_work,route_v49) {"function":"ers_epp_epc_owned_word"}
+  route_v51:bool = compare.eq(route_v50,ucb_planned_count)
+  route_v52:bool = compare.le(route_v33,ucb_planned_count)
+  route_v53:u64 = const() {"value":4528}
+  route_v54:u64 = call(ucb_planned_work,route_v53) {"function":"ers_epp_epc_owned_word"}
+  route_v55:u64 = const() {"value":2}
+  route_v56:bool = compare.le(route_v54,route_v55)
+  route_v57:u64 = const() {"value":4536}
+  route_v58:u64 = call(ucb_planned_work,route_v57) {"function":"ers_epp_epc_owned_word"}
+  route_v59:u64 = const() {"value":112}
+  route_v60:u64 = call(ucb_planned_work,route_v59) {"function":"ers_epp_epc_owned_word"}
+  route_v61:bool = compare.eq(route_v58,route_v60)
+  route_v62:u64 = const() {"value":272}
+  route_v63:u64 = call(ucb_planned_owners,route_v62) {"function":"ers_epp_epc_owned_read"}
+  route_v64:u64 = const() {"value":112}
+  route_v65:u64 = call(ucb_planned_work,route_v64) {"function":"ers_epp_epc_owned_word"}
+  route_v66:bool = compare.eq(route_v63,route_v65)
+  route_v67:bool = bool.and(route_v37,route_v41)
+  route_v68:bool = bool.and(route_v67,route_v45)
+  route_v69:bool = bool.and(route_v68,route_v48)
+  route_v70:bool = bool.and(route_v69,route_v51)
+  route_v71:bool = bool.and(route_v70,route_v52)
+  route_v72:bool = bool.and(route_v71,route_v56)
+  route_v73:bool = bool.and(route_v72,route_v61)
+  route_v74:bool = bool.and(route_v73,route_v66)
+  branch route_v74 transfer(ucb_planned_owners,ucb_planned_work,route_v33) broken()
+block transfer(ucb_transfer_owners:readbuf,ucb_transfer_work:mutbuf,ucb_transfer_prefix:u64)
+  route_v75:u64 = const() {"value":104}
+  route_v76:u64 = call(ucb_transfer_work,route_v75) {"function":"ers_epp_epc_owned_word"}
+  route_v77:u64 = const() {"value":1}
+  route_v78:u64 = int.add.wrap(route_v76,route_v77)
+  route_v79:u64 = const() {"value":104}
+  route_v80:u32 = call(ucb_transfer_work,route_v79,route_v78) {"function":"ers_epp_epc_owned_put"}
+  route_v81:usize = const() {"value":4480}
+  route_v82:usize = const() {"value":192}
+  route_v83:readbuf = borrow.read_range(ucb_transfer_work,route_v81,route_v82)
+  route_v84:usize = const() {"value":4672}
+  route_v85:usize = const() {"value":4096}
+  route_v86:mutbuf = borrow.mut_range(ucb_transfer_work,route_v84,route_v85)
+  route_v87:u64 = call(route_v83,ucb_transfer_owners,route_v86) {"function":"native_disk_init_usercopy"}
+  _ = loan.end(route_v86)
+  _ = loan.end(route_v83)
+  route_v88:u64 = const() {"value":9223372036854775808}
+  route_v89:bool = compare.ge(route_v87,route_v88)
+  branch route_v89 failed(route_v87) copied(ucb_transfer_owners,ucb_transfer_work,ucb_transfer_prefix,route_v87)
+block copied(ucb_copied_owners:readbuf,ucb_copied_work:mutbuf,ucb_copied_prefix:u64,ucb_copied_copied:u64)
+  route_v90:bool = compare.eq(ucb_copied_prefix,ucb_copied_copied)
+  route_v91:u64 = const() {"value":272}
+  route_v92:u64 = call(ucb_copied_owners,route_v91) {"function":"ers_epp_epc_owned_read"}
+  route_v93:u64 = const() {"value":112}
+  route_v94:u64 = call(ucb_copied_work,route_v93) {"function":"ers_epp_epc_owned_word"}
+  route_v95:bool = compare.eq(route_v92,route_v94)
+  route_v96:bool = bool.and(route_v90,route_v95)
+  branch route_v96 done(ucb_copied_copied) broken()
+block done(ucb_done_result:u64)
+  ret(ucb_done_result)
+block plan_failed(ucb_plan_failed_result:u64)
+  route_v97:u64 = const() {"value":9223372036854775808}
+  route_v98:bool = compare.ge(ucb_plan_failed_result,route_v97)
+  branch route_v98 failed(ucb_plan_failed_result) broken()
+block failed(ucb_failed_result:u64)
+  ret(ucb_failed_result)
+block broken()
+  route_v99:u64 = const() {"value":18446744073709551611}
+  ret(route_v99)
+end
+fn ers_epp_epc_owned_vector(owners:readbuf,work:mutbuf,which:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(owners:readbuf,work:mutbuf,which:u64)
+  route_v1:u64 = const() {"value":8}
+  route_v2:u64 = int.mul.wrap(which,route_v1)
+  route_v3:u64 = const() {"value":208}
+  route_v4:u64 = int.add.wrap(route_v3,route_v2)
+  route_v5:u64 = call(work,route_v4) {"function":"ers_epp_epc_owned_word"}
+  route_v6:u64 = const() {"value":0}
+  route_v7:bool = compare.eq(route_v5,route_v6)
+  branch route_v7 done() begin(owners,work,which,route_v5)
+block begin(ucb_begin_owners:readbuf,ucb_begin_work:mutbuf,ucb_begin_which:u64,ucb_begin_pointer:u64)
+  route_v8:u64 = const() {"value":72}
+  route_v9:u64 = call(ucb_begin_work,route_v8) {"function":"ers_epp_epc_owned_word"}
+  route_v10:u64 = const() {"value":32}
+  route_v11:u64 = const() {"value":8}
+  route_v12:u64 = int.mul.wrap(ucb_begin_which,route_v11)
+  route_v13:u64 = int.add.wrap(route_v10,route_v12)
+  route_v14:u64 = const() {"value":6291456}
+  route_v15:u64 = int.add.wrap(route_v14,route_v9)
+  route_v16:u32 = call(ucb_begin_work,route_v13,route_v15) {"function":"ers_epp_epc_owned_put"}
+  jump loop(ucb_begin_owners,ucb_begin_work,ucb_begin_which,ucb_begin_pointer)
+block loop(ucb_loop_owners:readbuf,ucb_loop_work:mutbuf,ucb_loop_which:u64,ucb_loop_pointer:u64)
+  route_v17:u64 = const() {"value":8}
+  route_v18:u64 = call(ucb_loop_owners,ucb_loop_work,ucb_loop_pointer,route_v17) {"function":"ers_epp_epc_owned_copy"}
+  route_v19:u64 = const() {"value":9223372036854775808}
+  route_v20:bool = compare.ge(route_v18,route_v19)
+  branch route_v20 failed(route_v18) word(ucb_loop_owners,ucb_loop_work,ucb_loop_which,ucb_loop_pointer,route_v18)
+block word(ucb_word_owners:readbuf,ucb_word_work:mutbuf,ucb_word_which:u64,ucb_word_pointer:u64,ucb_word_copied:u64)
+  route_v21:u64 = const() {"value":8}
+  route_v22:bool = compare.eq(ucb_word_copied,route_v21)
+  branch route_v22 value(ucb_word_owners,ucb_word_work,ucb_word_which,ucb_word_pointer) fault()
+block value(ucb_value_owners:readbuf,ucb_value_work:mutbuf,ucb_value_which:u64,ucb_value_pointer:u64)
+  route_v23:u64 = const() {"value":4672}
+  route_v24:u64 = call(ucb_value_work,route_v23) {"function":"ers_epp_epc_owned_word"}
+  route_v25:u64 = const() {"value":72}
+  route_v26:u64 = call(ucb_value_work,route_v25) {"function":"ers_epp_epc_owned_word"}
+  route_v27:u64 = const() {"value":80}
+  route_v28:u64 = call(ucb_value_work,route_v27) {"function":"ers_epp_epc_owned_word"}
+  route_v29:u64 = const() {"value":8}
+  route_v30:u64 = int.add.wrap(route_v26,route_v29)
+  route_v31:bool = compare.le(route_v30,route_v28)
+  branch route_v31 classify(ucb_value_owners,ucb_value_work,ucb_value_which,ucb_value_pointer,route_v24) large()
+block classify(ucb_classify_owners:readbuf,ucb_classify_work:mutbuf,ucb_classify_which:u64,ucb_classify_pointer:u64,ucb_classify_address:u64)
+  route_v32:u64 = const() {"value":0}
+  route_v33:bool = compare.eq(ucb_classify_address,route_v32)
+  branch route_v33 terminate(ucb_classify_work) capacity(ucb_classify_owners,ucb_classify_work,ucb_classify_which,ucb_classify_pointer,ucb_classify_address)
+block terminate(ucb_terminate_work:mutbuf)
+  route_v34:u64 = const() {"value":72}
+  route_v35:u64 = call(ucb_terminate_work,route_v34) {"function":"ers_epp_epc_owned_word"}
+  route_v36:u64 = const() {"value":320}
+  route_v37:u64 = int.add.wrap(route_v36,route_v35)
+  route_v38:u64 = const() {"value":0}
+  route_v39:u32 = call(ucb_terminate_work,route_v37,route_v38) {"function":"ers_epp_epc_owned_put"}
+  route_v40:u64 = const() {"value":8}
+  route_v41:u64 = int.add.wrap(route_v35,route_v40)
+  route_v42:u64 = const() {"value":72}
+  route_v43:u32 = call(ucb_terminate_work,route_v42,route_v41) {"function":"ers_epp_epc_owned_put"}
+  route_v44:u64 = const() {"value":0}
+  ret(route_v44)
+block capacity(ucb_capacity_owners:readbuf,ucb_capacity_work:mutbuf,ucb_capacity_which:u64,ucb_capacity_pointer:u64,ucb_capacity_address:u64)
+  route_v45:u64 = const() {"value":72}
+  route_v46:u64 = call(ucb_capacity_work,route_v45) {"function":"ers_epp_epc_owned_word"}
+  route_v47:u64 = const() {"value":80}
+  route_v48:u64 = call(ucb_capacity_work,route_v47) {"function":"ers_epp_epc_owned_word"}
+  route_v49:u64 = const() {"value":16}
+  route_v50:u64 = int.add.wrap(route_v46,route_v49)
+  route_v51:bool = compare.lt(route_v50,route_v48)
+  route_v52:u64 = int.sub.wrap(route_v48,route_v50)
+  branch route_v51 string(ucb_capacity_owners,ucb_capacity_work,ucb_capacity_which,ucb_capacity_pointer,ucb_capacity_address,route_v52) large()
+block string(ucb_string_owners:readbuf,ucb_string_work:mutbuf,ucb_string_which:u64,ucb_string_pointer:u64,ucb_string_address:u64,ucb_string_capacity:u64)
+  route_v53:u64 = call(ucb_string_owners,ucb_string_work,ucb_string_address,ucb_string_capacity) {"function":"ers_epp_epc_owned_copy"}
+  route_v54:u64 = const() {"value":9223372036854775808}
+  route_v55:bool = compare.ge(route_v53,route_v54)
+  branch route_v55 failed(route_v53) scanned(ucb_string_owners,ucb_string_work,ucb_string_which,ucb_string_pointer,ucb_string_capacity,route_v53)
+block scanned(ucb_scanned_owners:readbuf,ucb_scanned_work:mutbuf,ucb_scanned_which:u64,ucb_scanned_pointer:u64,ucb_scanned_capacity:u64,ucb_scanned_copied:u64)
+  route_v56:u64 = call(ucb_scanned_work,ucb_scanned_copied) {"function":"ers_epp_epc_owned_string_size"}
+  route_v57:u64 = const() {"value":0}
+  route_v58:bool = compare.ne(route_v56,route_v57)
+  branch route_v58 save(ucb_scanned_owners,ucb_scanned_work,ucb_scanned_which,ucb_scanned_pointer,route_v56) unterminated(ucb_scanned_capacity,ucb_scanned_copied)
+block unterminated(ucb_unterminated_capacity:u64,ucb_unterminated_copied:u64)
+  route_v59:bool = compare.lt(ucb_unterminated_copied,ucb_unterminated_capacity)
+  branch route_v59 fault() large()
+block save(ucb_save_owners:readbuf,ucb_save_work:mutbuf,ucb_save_which:u64,ucb_save_pointer:u64,ucb_save_size:u64)
+  route_v60:u64 = const() {"value":72}
+  route_v61:u64 = call(ucb_save_work,route_v60) {"function":"ers_epp_epc_owned_word"}
+  route_v62:u64 = const() {"value":80}
+  route_v63:u64 = call(ucb_save_work,route_v62) {"function":"ers_epp_epc_owned_word"}
+  route_v64:u64 = int.sub.wrap(route_v63,ucb_save_size)
+  route_v65:u32 = call(ucb_save_work,route_v64,ucb_save_size) {"function":"ers_epp_epc_owned_save_string"}
+  route_v66:u64 = const() {"value":320}
+  route_v67:u64 = int.add.wrap(route_v66,route_v61)
+  route_v68:u64 = const() {"value":6291456}
+  route_v69:u64 = int.add.wrap(route_v68,route_v64)
+  route_v70:u32 = call(ucb_save_work,route_v67,route_v69) {"function":"ers_epp_epc_owned_put"}
+  route_v71:u64 = const() {"value":8}
+  route_v72:u64 = int.add.wrap(route_v61,route_v71)
+  route_v73:u64 = const() {"value":72}
+  route_v74:u32 = call(ucb_save_work,route_v73,route_v72) {"function":"ers_epp_epc_owned_put"}
+  route_v75:u64 = const() {"value":80}
+  route_v76:u32 = call(ucb_save_work,route_v75,route_v64) {"function":"ers_epp_epc_owned_put"}
+  route_v77:u64 = const() {"value":64}
+  route_v78:u64 = call(ucb_save_work,route_v77) {"function":"ers_epp_epc_owned_word"}
+  route_v79:u64 = int.add.wrap(route_v78,ucb_save_size)
+  route_v80:u64 = const() {"value":64}
+  route_v81:u32 = call(ucb_save_work,route_v80,route_v79) {"function":"ers_epp_epc_owned_put"}
+  route_v82:u64 = const() {"value":48}
+  route_v83:u64 = const() {"value":8}
+  route_v84:u64 = int.mul.wrap(ucb_save_which,route_v83)
+  route_v85:u64 = int.add.wrap(route_v82,route_v84)
+  route_v86:u64 = call(ucb_save_work,route_v85) {"function":"ers_epp_epc_owned_word"}
+  route_v87:u64 = const() {"value":1}
+  route_v88:u64 = int.add.wrap(route_v86,route_v87)
+  route_v89:u32 = call(ucb_save_work,route_v85,route_v88) {"function":"ers_epp_epc_owned_put"}
+  route_v90:u64 = const() {"value":8}
+  route_v91:u64 = int.add.wrap(ucb_save_pointer,route_v90)
+  route_v92:bool = compare.gt(route_v91,ucb_save_pointer)
+  branch route_v92 loop(ucb_save_owners,ucb_save_work,ucb_save_which,route_v91) fault()
+block done()
+  route_v93:u64 = const() {"value":0}
+  ret(route_v93)
+block failed(ucb_failed_result:u64)
+  ret(ucb_failed_result)
+block fault()
+  route_v94:u64 = const() {"value":18446744073709551602}
+  ret(route_v94)
+block large()
+  route_v95:u64 = const() {"value":18446744073709551609}
+  ret(route_v95)
+end
+fn ers_epp_epc_owned_read(q:readbuf,at:u64) -> (u64) effects(read,trap) entry(start)
+block start(q:readbuf,at:u64)
+  route_v1:u64 = const() {"value":0}
+  jump loop(q,at,route_v1,route_v1)
+block loop(ucb_loop_q:readbuf,ucb_loop_at:u64,ucb_loop_index:u64,ucb_loop_word:u64)
+  route_v2:u64 = const() {"value":8}
+  route_v3:bool = compare.lt(ucb_loop_index,route_v2)
+  branch route_v3 byte(ucb_loop_q,ucb_loop_at,ucb_loop_index,ucb_loop_word) done(ucb_loop_word)
+block byte(ucb_byte_q:readbuf,ucb_byte_at:u64,ucb_byte_index:u64,ucb_byte_word:u64)
+  route_v4:u64 = int.add.wrap(ucb_byte_at,ucb_byte_index)
+  route_v5:usize = int.cast(route_v4) {"mode":"wrap"}
+  route_v6:u8 = buffer.load(ucb_byte_q,route_v5)
+  route_v7:u64 = int.cast(route_v6) {"mode":"wrap"}
+  route_v8:u64 = const() {"value":8}
+  route_v9:u64 = int.mul.wrap(ucb_byte_index,route_v8)
+  route_v10:u64 = int.shl.checked(route_v7,route_v9)
+  route_v11:u64 = bit.or(ucb_byte_word,route_v10)
+  route_v12:u64 = const() {"value":1}
+  route_v13:u64 = int.add.wrap(ucb_byte_index,route_v12)
+  jump loop(ucb_byte_q,ucb_byte_at,route_v13,route_v11)
+block done(ucb_done_word:u64)
+  ret(ucb_done_word)
+end
+fn ers_epp_epc_owned_word(q:mutbuf,at:u64) -> (u64) effects(read,trap) entry(start)
+block start(q:mutbuf,at:u64)
+  route_v14:readbuf = borrow.read(q)
+  route_v15:u64 = call(route_v14,at) {"function":"ers_epp_epc_owned_read"}
+  _ = loan.end(route_v14)
+  ret(route_v15)
+end
+fn ers_epp_epc_owned_put(q:mutbuf,at:u64,word:u64) -> (u32) effects(write,trap) entry(start)
+block start(q:mutbuf,at:u64,word:u64)
+  route_v16:u64 = const() {"value":0}
+  jump loop(q,at,word,route_v16)
+block loop(ucb_loop_q:mutbuf,ucb_loop_at:u64,ucb_loop_word:u64,ucb_loop_index:u64)
+  route_v17:u64 = const() {"value":8}
+  route_v18:bool = compare.lt(ucb_loop_index,route_v17)
+  branch route_v18 byte(ucb_loop_q,ucb_loop_at,ucb_loop_word,ucb_loop_index) done()
+block byte(ucb_byte_q:mutbuf,ucb_byte_at:u64,ucb_byte_word:u64,ucb_byte_index:u64)
+  route_v19:u64 = int.add.wrap(ucb_byte_at,ucb_byte_index)
+  route_v20:usize = int.cast(route_v19) {"mode":"wrap"}
+  route_v21:u64 = const() {"value":8}
+  route_v22:u64 = int.mul.wrap(ucb_byte_index,route_v21)
+  route_v23:u64 = int.shr.checked(ucb_byte_word,route_v22)
+  route_v24:u8 = int.cast(route_v23) {"mode":"wrap"}
+  _ = buffer.store(ucb_byte_q,route_v20,route_v24)
+  route_v25:u64 = const() {"value":1}
+  route_v26:u64 = int.add.wrap(ucb_byte_index,route_v25)
+  jump loop(ucb_byte_q,ucb_byte_at,ucb_byte_word,route_v26)
+block done()
+  route_v27:u32 = const() {"value":0}
+  ret(route_v27)
+end
+fn ers_epp_epc_owned_snapshot(raw:readbuf,work:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(raw:readbuf,work:mutbuf)
+  route_v28:usize = const() {"value":0}
+  jump loop(raw,work,route_v28)
+block loop(ucb_loop_raw:readbuf,ucb_loop_work:mutbuf,ucb_loop_index:usize)
+  route_v29:usize = const() {"value":160}
+  route_v30:bool = compare.lt(ucb_loop_index,route_v29)
+  branch route_v30 byte(ucb_loop_raw,ucb_loop_work,ucb_loop_index) done()
+block byte(ucb_byte_raw:readbuf,ucb_byte_work:mutbuf,ucb_byte_index:usize)
+  route_v31:u8 = buffer.load(ucb_byte_raw,ucb_byte_index)
+  route_v32:usize = const() {"value":128}
+  route_v33:usize = int.add.wrap(ucb_byte_index,route_v32)
+  _ = buffer.store(ucb_byte_work,route_v33,route_v31)
+  route_v34:usize = const() {"value":1}
+  route_v35:usize = int.add.wrap(ucb_byte_index,route_v34)
+  jump loop(ucb_byte_raw,ucb_byte_work,route_v35)
+block done()
+  route_v36:u32 = const() {"value":0}
+  ret(route_v36)
+end
+fn ers_epp_epc_owned_string_size(work:mutbuf,count:u64) -> (u64) effects(read,trap) entry(start)
+block start(work:mutbuf,count:u64)
+  route_v37:u64 = const() {"value":0}
+  jump loop(work,count,route_v37)
+block loop(ucb_loop_work:mutbuf,ucb_loop_count:u64,ucb_loop_index:u64)
+  route_v38:bool = compare.lt(ucb_loop_index,ucb_loop_count)
+  branch route_v38 byte(ucb_loop_work,ucb_loop_count,ucb_loop_index) missing()
+block byte(ucb_byte_work:mutbuf,ucb_byte_count:u64,ucb_byte_index:u64)
+  route_v39:u64 = const() {"value":4672}
+  route_v40:u64 = int.add.wrap(route_v39,ucb_byte_index)
+  route_v41:usize = int.cast(route_v40) {"mode":"wrap"}
+  route_v42:u8 = buffer.load(ucb_byte_work,route_v41)
+  route_v43:u8 = const() {"value":0}
+  route_v44:bool = compare.eq(route_v42,route_v43)
+  route_v45:u64 = const() {"value":1}
+  route_v46:u64 = int.add.wrap(ucb_byte_index,route_v45)
+  branch route_v44 done(route_v46) loop(ucb_byte_work,ucb_byte_count,route_v46)
+block done(ucb_done_size:u64)
+  ret(ucb_done_size)
+block missing()
+  route_v47:u64 = const() {"value":0}
+  ret(route_v47)
+end
+fn ers_epp_epc_owned_save_string(work:mutbuf,begin:u64,count:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(work:mutbuf,begin:u64,count:u64)
+  route_v48:u64 = const() {"value":0}
+  jump loop(work,begin,count,route_v48)
+block loop(ucb_loop_work:mutbuf,ucb_loop_begin:u64,ucb_loop_count:u64,ucb_loop_index:u64)
+  route_v49:bool = compare.lt(ucb_loop_index,ucb_loop_count)
+  branch route_v49 byte(ucb_loop_work,ucb_loop_begin,ucb_loop_count,ucb_loop_index) done()
+block byte(ucb_byte_work:mutbuf,ucb_byte_begin:u64,ucb_byte_count:u64,ucb_byte_index:u64)
+  route_v50:u64 = const() {"value":4672}
+  route_v51:u64 = int.add.wrap(route_v50,ucb_byte_index)
+  route_v52:u64 = const() {"value":320}
+  route_v53:u64 = int.add.wrap(ucb_byte_begin,ucb_byte_index)
+  route_v54:u64 = int.add.wrap(route_v52,route_v53)
+  route_v55:usize = int.cast(route_v51) {"mode":"wrap"}
+  route_v56:usize = int.cast(route_v54) {"mode":"wrap"}
+  route_v57:u8 = buffer.load(ucb_byte_work,route_v55)
+  _ = buffer.store(ucb_byte_work,route_v56,route_v57)
+  route_v58:u64 = const() {"value":1}
+  route_v59:u64 = int.add.wrap(ucb_byte_index,route_v58)
+  jump loop(ucb_byte_work,ucb_byte_begin,ucb_byte_count,route_v59)
+block done()
+  route_v60:u32 = const() {"value":0}
+  ret(route_v60)
+end
