@@ -54,6 +54,7 @@ evidence, saved semantic replay, and archive byte/mode readback:
 | [Original-C greatest common divisor](docs/native-linux-gcd-v2.md) | 14,913 HIA calls and 14,913 actual LP64 original C calls preserve all 14,880 labeled raw-u64 pairs and 166 repeated stimuli. Thirty-three compiled incorrect subjects are detected, including the full 4,294,967,296 HIA return. All 68 export stack proofs pass, maximum 10,000 bytes; 113 saved-observation controls and 68 audited static decodes pass. The initial compiler rejection and exact fixture adaptation remain in the evidence. | [Complete batch](validation/native-linux-gcd-v2-20261230/README.md) |
 | [Original-C least common multiple](docs/native-linux-lcm-v2.md) | 29,803 HIA calls and 29,803 actual LP64 original C calls preserve all 29,760 labeled raw-u64 pairs and 332 repeated stimuli. Four exact C interfaces retain complete 64-bit results; the numeric32 HIA profiles compare their defined low-word projections, with 5,554 correct full-C differences retained. Forty-three compiled incorrect subjects are detected. All 176 export stack proofs pass, maximum 15,232 bytes; 88 audited replay decodes pass. | [Complete batch](validation/native-linux-lcm-v2-20261230/README.md) |
 | [CRC8 byte tables and checksums](docs/native-linux-crc8-v1-qualification.md) | 5,414 native HIA calls and 5,152 original C calls preserve complete byte owners, real void/unsigned-char returns, readonly table/data aliases, full-width metadata and independent retained checksum carries. All nine incorrect native subjects are detected; 30 export stack proofs pass, maximum 9,904 bytes. Audited saved replay passes. | [Complete batch](validation/native-linux-crc8-v1-20261230/README.md) |
+| [CRC16 readonly checksums](docs/native-linux-crc16-v1-qualification.md) | 4,915 native HIA calls and 4,534 original C calls preserve one readonly byte owner, real unsigned-short returns, full-width metadata and separately carried actual checksum results. All nine incorrect native subjects are detected; 10 export stack proofs pass, maximum 8,896 bytes. Audited saved replay passes. | [Complete batch](validation/native-linux-crc16-v1-20261230/README.md) |
 
 The call totals include the explicitly labeled incorrect-variant calls. Saved
 replay adds no target calls, library loads, HIA compilation or guests; its
@@ -96,9 +97,11 @@ The [least-common-multiple entry evidence](validation/native-linux-lcm-entry-v2-
 retains all four paired profiles and their full original-C results.
 
 The [CRC Make entry](docs/native-linux-crc-make-v1.md) exposes the complete
-`qualify-linux-crc8-v1` and `replay-linux-crc8-v1` commands. The
-[entry evidence](validation/native-linux-crc8-entry-v1-20261230/README.md) records root/fragment routes and
-actual saved replay of the original CRC8 byte-owner campaign.
+`qualify-linux-crc8-v1` and `qualify-linux-crc16-v1` campaigns, plus
+`replay-linux-crc8-v1` and `replay-linux-crc16-v1` for saved observations.
+The [CRC8](validation/native-linux-crc8-entry-v1-20261230/README.md) and
+[CRC16](validation/native-linux-crc16-entry-v1-20261230/README.md) entry evidence records root/fragment routes
+and actual saved replay of each original campaign.
 
 ## Retained execution frontier — 2026-12-28
 
