@@ -9,6 +9,9 @@ name: Independently build and qualify the runtime105 production entry
       - "tests/test_hia_production_boot_v3_default.py"
       - "tools/build_disk_init_user_entry_runtime_v1.py"
       - "tests/test_disk_init_user_entry_relocation_v1.py"
+      - "tools/disk_init_user_entry_runtime_provider_v1.py"
+      - "tests/test_disk_init_user_entry_provider_metadata_v1.py"
+      - "tests/fixtures/runtime105-provider-preflight-v1.tar.xz"
   workflow_dispatch: {}
 
 permissions:
@@ -177,7 +180,7 @@ jobs:
           printf '%s\n' "$status" > "$root/default-preparation-tests.exitcode"
           cat "$root/default-preparation-tests.stdout" "$root/default-preparation-tests.stderr"
           exit "$status"
-      - name: Check retained bootcall relocation contracts
+      - name: Check retained bootcall relocation and provider metadata contracts
         run: |
           set -euo pipefail
           root="$HIA_PRODUCTION_V3_CI_ROOT"
@@ -187,6 +190,13 @@ jobs:
           "${argv[@]}" > "$root/relocation-tests.stdout" 2> "$root/relocation-tests.stderr" || status=$?
           printf '%s\n' "$status" > "$root/relocation-tests.exitcode"
           cat "$root/relocation-tests.stdout" "$root/relocation-tests.stderr"
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
+          argv=(python3 -I -S -B tests/test_disk_init_user_entry_provider_metadata_v1.py --output "$root/provider-metadata-tests")
+          python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/provider-metadata-tests.argv.json"
+          status=0
+          "${argv[@]}" > "$root/provider-metadata-tests.stdout" 2> "$root/provider-metadata-tests.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/provider-metadata-tests.exitcode"
+          cat "$root/provider-metadata-tests.stdout" "$root/provider-metadata-tests.stderr"
           exit "$status"
       - name: Build the complete original runtime101 through runtime105 chain
         run: |
