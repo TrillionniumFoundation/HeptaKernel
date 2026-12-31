@@ -1,0 +1,205 @@
+{
+  "schema": "heptakernel.disk-init-brk-data-rlimit-admission-v1.verification-plan.v1",
+  "status": "PREPARED_NOT_EXECUTED",
+  "subject": {
+    "path": "src/disk_init_brk_data_rlimit_admission_v1.hepta",
+    "bytes": 12297,
+    "sha256": "f85c8c44da43e41945c082d056f97389c3d21b731ab11e61c36216cf9a5a6c6d",
+    "git_blob": "9af188602afce267a7dfb9418dcb4cc89de6ef26"
+  },
+  "read_only_author": {
+    "path": "tools/author_disk_init_brk_data_rlimit_admission_v1.py",
+    "bytes": 20312,
+    "sha256": "e00779857d379027946f74cafcb210abd97a4599641bb144c7d169f62486bb01",
+    "git_blob": "53745b7a0955dc0409670bc195ac9b7554723018"
+  },
+  "source_gate": {
+    "argv": [
+      "/usr/bin/python3.12",
+      "-I",
+      "-S",
+      "-B",
+      "tools/author_disk_init_brk_data_rlimit_admission_v1.py",
+      "--check"
+    ],
+    "root": "An independently frozen new seven-file worktree selected by root; no original worktree mutation.",
+    "expected_only": "SOURCE_BOUND textual derivation and file identity; not typed VM/native execution",
+    "already_run": false
+  },
+  "ordinary_fixture": {
+    "state_u64_words": [
+      "3544415723411556680",
+      "1",
+      "7",
+      "2097152",
+      "2099200",
+      "2359296",
+      "2097152",
+      "2359296"
+    ],
+    "state_fields": [
+      "magic",
+      "version",
+      "epoch",
+      "minimum",
+      "current",
+      "absolute_ceiling",
+      "arena_start",
+      "arena_end"
+    ],
+    "capture_header_u64_words": [
+      "3544408001328793928",
+      "1",
+      "71",
+      "9",
+      "17",
+      "71",
+      "9",
+      "17",
+      "526336",
+      "2097152",
+      "1572864",
+      "1048576"
+    ],
+    "capture_tail": "Exact complete64-byte state image",
+    "numbers": "Decimal strings preserve complete u64 without JSON floating-point conversion",
+    "caller_status": "Synthetic supplied task/limit records; no live current/MM/task authority"
+  },
+  "focused_cases": [
+    {
+      "id": "query-below-minimum",
+      "requested": "0",
+      "expected_admission": "1",
+      "scalar_call_sites_on_path": 0
+    },
+    {
+      "id": "minimum-minus-one",
+      "requested": "2097151",
+      "expected_admission": "1"
+    },
+    {
+      "id": "exact-minimum",
+      "requested": "2097152",
+      "expected_admission": "0"
+    },
+    {
+      "id": "limit-equality",
+      "requested": "2099200",
+      "expected_admission": "0"
+    },
+    {
+      "id": "limit-plus-one-within-same-page",
+      "requested": "2099201",
+      "expected_admission": "2",
+      "purpose": "Original limit check before same-page optimization"
+    },
+    {
+      "id": "limit-minus-one",
+      "requested": "2099199",
+      "expected_admission": "0"
+    },
+    {
+      "id": "decreased-limit-shrink-still-checked",
+      "state_current": "2105344",
+      "rlim_cur": "524288",
+      "requested": "2097153",
+      "expected_admission": "2",
+      "purpose": "Check occurs before old planner shrink decision; captured tail must match changed state"
+    },
+    {
+      "id": "infinity",
+      "rlim_cur": "18446744073709551615",
+      "requested": "18446744073709551615",
+      "expected_admission": "0",
+      "remaining": "Unmodified planner independently refuses high address; proceed is not syscall success"
+    },
+    {
+      "id": "beyond-old-ceiling",
+      "rlim_cur": "18446744073709551615",
+      "requested": "2359297",
+      "expected_admission": "0",
+      "remaining": "Original planner must still refuse its bounded ceiling"
+    },
+    {
+      "id": "full-width-generation-readable",
+      "captured_and_expected_generation": "18446744073709551615",
+      "expected_admission": "0",
+      "purpose": "No generation increment/consume"
+    },
+    {
+      "id": "wrong-captured-pid-zero",
+      "captured_pid": "0",
+      "expected_admission": "18446744073709551594"
+    },
+    {
+      "id": "wrong-captured-pid-above-intmax",
+      "captured_pid": "2147483648",
+      "expected_admission": "18446744073709551594"
+    },
+    {
+      "id": "identity-or-generation-mismatch",
+      "mutation": "Change one expected pid/incarnation/generation while captured remains canonical",
+      "expected_admission": "18446744073709551605"
+    },
+    {
+      "id": "any-state-byte-mismatch",
+      "mutation": "Independently change each of64 capture tail bytes; keep real state canonical",
+      "expected_admission": "18446744073709551605"
+    },
+    {
+      "id": "invalid-existing-state",
+      "mutation": "Corrupt state magic/version/epoch/range; capture tail identical",
+      "expected_admission": "18446744073709551611"
+    },
+    {
+      "id": "capture-magic-or-version",
+      "mutation": "Wrong header; existing state remains canonical",
+      "expected_admission": "18446744073709551594"
+    },
+    {
+      "id": "exact-shape-no-access",
+      "lengths": [
+        "0",
+        "1",
+        "63",
+        "65",
+        "159",
+        "161",
+        "9223372036854775808",
+        "18446744073709551615"
+      ],
+      "expected_admission": "18446744073709551594",
+      "restriction": "Use deliberately inaccessible roots only when at least one full shape is invalid; exact valid lengths with NULL are not safe"
+    },
+    {
+      "id": "readonly-alias",
+      "layout": "state points at capture+96 in one stable read-only owner",
+      "expected_admission": "0",
+      "observation": "Complete owner+guards unchanged; no mutable root"
+    }
+  ],
+  "future_native_gates": {
+    "status": "NOT_STARTED_NOT_SCHEDULED_BY_THIS_AGENT",
+    "frozen_inputs": "Complete future actual native tool/source closure must be independently prepared; seven-source author inventory is not that closure.",
+    "parameter_abi": "[readbuf,readbuf,u64] -> u64, five physical words, effect10",
+    "independent_original_numeric_reference": "Only original check_data_rlimit LP64 relation is an original Linux C function. Private capture/state protocol needs its own independent model; do not label it original Linux brk execution.",
+    "linked_objects": "New source plus exact existing scalar, expected3 ABI records/1 direct import/2 exports; actual decoded stack required for every export",
+    "original_stack_policy": "No override of65536, multiplier3 or reserve4096",
+    "returns": "Observe complete u64 before classification, never mask high32",
+    "readonly_observation": "Record full real roots/guards; physically read-only mappings only if actually installed",
+    "stale_sequences": "Derive each subsequent capture from each side's actual previous owner or declared caller update; do not rewrite observations from a model",
+    "invalid_provider_control": "Unexpected full-u64 scalar result must yield private integrity error; cannot substitute a fake pass or bypass source/ELF identity",
+    "no_reuse_claim": "Existing planner/source-only scalar status is not a native result for this new composition",
+    "forbidden_activity": "No stopped stream, UNKNOWN task restart, compiler/bootstrap replacement, whole-kernel/image/guest rerun or ref update"
+  },
+  "execution_observed_by_this_preparation": {
+    "source_author": 0,
+    "model": 0,
+    "tests": 0,
+    "compiler": 0,
+    "decoder": 0,
+    "library_load": 0,
+    "target": 0,
+    "host": 0
+  }
+}

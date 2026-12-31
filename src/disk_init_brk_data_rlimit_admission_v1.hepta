@@ -1,0 +1,214 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_brk_data_rlimit_admit_v1)
+import native_linux_check_data_rlimit(u64,u64,u64,u64,u64) -> (u64) effects()
+fn native_disk_init_brk_data_rlimit_admit_v1(state:readbuf,capture:readbuf,requested:u64) -> (u64) effects(read,trap) entry(start)
+block start(state:readbuf,capture:readbuf,requested:u64)
+  state_length:usize = buffer.len(state)
+  capture_length:usize = buffer.len(capture)
+  required_state:usize = const() {"value":64}
+  required_capture:usize = const() {"value":160}
+  state_shape:bool = compare.eq(state_length,required_state)
+  capture_shape:bool = compare.eq(capture_length,required_capture)
+  shape:bool = bool.and(state_shape,capture_shape)
+  branch shape state_check(state,capture,requested) input_refused()
+block state_check(checked_state:readbuf,checked_capture:readbuf,checked_requested:u64)
+  canonical_state:bool = call(checked_state) {"function":"rlimit_brk_state_valid"}
+  branch canonical_state capture_check(checked_state,checked_capture,checked_requested) integrity_refused()
+block capture_check(formatted_state:readbuf,formatted_capture:readbuf,formatted_requested:u64)
+  canonical_capture:bool = call(formatted_capture) {"function":"rlimit_capture_valid"}
+  branch canonical_capture binding_check(formatted_state,formatted_capture,formatted_requested) input_refused()
+block binding_check(bound_state:readbuf,bound_capture:readbuf,bound_requested:u64)
+  exact_binding:bool = call(bound_state,bound_capture) {"function":"rlimit_bindings_match"}
+  branch exact_binding minimum_check(bound_state,bound_capture,bound_requested) stale_refused()
+block minimum_check(minimum_state:readbuf,minimum_capture:readbuf,minimum_requested:u64)
+  minimum_at:usize = const() {"value":24}
+  minimum_value:u64 = call(minimum_state,minimum_at) {"function":"rlimit_read_u64"}
+  below_minimum:bool = compare.lt(minimum_requested,minimum_value)
+  branch below_minimum minimum_refused() limit_check(minimum_capture,minimum_requested)
+block limit_check(limited_capture:readbuf,limited_requested:u64)
+  limit_at:usize = const() {"value":64}
+  limit_value:u64 = call(limited_capture,limit_at) {"function":"rlimit_read_u64"}
+  start_brk_at:usize = const() {"value":72}
+  start_brk_value:u64 = call(limited_capture,start_brk_at) {"function":"rlimit_read_u64"}
+  end_data_at:usize = const() {"value":80}
+  end_data_value:u64 = call(limited_capture,end_data_at) {"function":"rlimit_read_u64"}
+  start_data_at:usize = const() {"value":88}
+  start_data_value:u64 = call(limited_capture,start_data_at) {"function":"rlimit_read_u64"}
+  scalar_status:u64 = call(limit_value,limited_requested,start_brk_value,end_data_value,start_data_value) {"function":"native_linux_check_data_rlimit"}
+  scalar_zero:u64 = const() {"value":0}
+  scalar_allowed:bool = compare.eq(scalar_status,scalar_zero)
+  branch scalar_allowed proceed() scalar_refusal(scalar_status)
+block scalar_refusal(refused_scalar_status:u64)
+  scalar_enospc:u64 = const() {"value":18446744073709551588}
+  scalar_is_enospc:bool = compare.eq(refused_scalar_status,scalar_enospc)
+  branch scalar_is_enospc data_refused() integrity_refused()
+block proceed()
+  proceed_status:u64 = const() {"value":0}
+  ret(proceed_status)
+block minimum_refused()
+  minimum_status:u64 = const() {"value":1}
+  ret(minimum_status)
+block data_refused()
+  data_status:u64 = const() {"value":2}
+  ret(data_status)
+block input_refused()
+  input_status:u64 = const() {"value":18446744073709551594}
+  ret(input_status)
+block integrity_refused()
+  integrity_status:u64 = const() {"value":18446744073709551611}
+  ret(integrity_status)
+block stale_refused()
+  stale_status:u64 = const() {"value":18446744073709551605}
+  ret(stale_status)
+end
+fn rlimit_capture_valid(capture:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(capture:readbuf)
+  magic_at:usize = const() {"value":0}
+  magic_value:u64 = call(capture,magic_at) {"function":"rlimit_read_u64"}
+  version_at:usize = const() {"value":8}
+  version_value:u64 = call(capture,version_at) {"function":"rlimit_read_u64"}
+  pid_at:usize = const() {"value":16}
+  pid_value:u64 = call(capture,pid_at) {"function":"rlimit_read_u64"}
+  incarnation_at:usize = const() {"value":24}
+  incarnation_value:u64 = call(capture,incarnation_at) {"function":"rlimit_read_u64"}
+  generation_at:usize = const() {"value":32}
+  generation_value:u64 = call(capture,generation_at) {"function":"rlimit_read_u64"}
+  expected_magic:u64 = const() {"value":3544408001328793928}
+  expected_version:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  maximum_pid:u64 = const() {"value":2147483647}
+  magic_ok:bool = compare.eq(magic_value,expected_magic)
+  version_ok:bool = compare.eq(version_value,expected_version)
+  pid_nonzero:bool = compare.ne(pid_value,zero)
+  pid_bounded:bool = compare.le(pid_value,maximum_pid)
+  incarnation_nonzero:bool = compare.ne(incarnation_value,zero)
+  generation_nonzero:bool = compare.ne(generation_value,zero)
+  valid_0:bool = bool.and(magic_ok,version_ok)
+  valid_1:bool = bool.and(valid_0,pid_nonzero)
+  valid_2:bool = bool.and(valid_1,pid_bounded)
+  valid_3:bool = bool.and(valid_2,incarnation_nonzero)
+  valid_4:bool = bool.and(valid_3,generation_nonzero)
+  ret(valid_4)
+end
+fn rlimit_bindings_match(state:readbuf,capture:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(state:readbuf,capture:readbuf)
+  captured_pid_at:usize = const() {"value":16}
+  captured_pid:u64 = call(capture,captured_pid_at) {"function":"rlimit_read_u64"}
+  expected_pid_at:usize = const() {"value":40}
+  expected_pid:u64 = call(capture,expected_pid_at) {"function":"rlimit_read_u64"}
+  captured_incarnation_at:usize = const() {"value":24}
+  captured_incarnation:u64 = call(capture,captured_incarnation_at) {"function":"rlimit_read_u64"}
+  expected_incarnation_at:usize = const() {"value":48}
+  expected_incarnation:u64 = call(capture,expected_incarnation_at) {"function":"rlimit_read_u64"}
+  captured_generation_at:usize = const() {"value":32}
+  captured_generation:u64 = call(capture,captured_generation_at) {"function":"rlimit_read_u64"}
+  expected_generation_at:usize = const() {"value":56}
+  expected_generation:u64 = call(capture,expected_generation_at) {"function":"rlimit_read_u64"}
+  pid_match:bool = compare.eq(captured_pid,expected_pid)
+  incarnation_match:bool = compare.eq(captured_incarnation,expected_incarnation)
+  generation_match:bool = compare.eq(captured_generation,expected_generation)
+  identity_match:bool = bool.and(pid_match,incarnation_match)
+  binding_match:bool = bool.and(identity_match,generation_match)
+  first:usize = const() {"value":0}
+  branch binding_match loop(state,capture,first) bad()
+block loop(loop_state:readbuf,loop_capture:readbuf,loop_index:usize)
+  state_bytes:usize = const() {"value":64}
+  more:bool = compare.lt(loop_index,state_bytes)
+  branch more byte(loop_state,loop_capture,loop_index) good()
+block byte(byte_state:readbuf,byte_capture:readbuf,byte_index:usize)
+  capture_state_at:usize = const() {"value":96}
+  capture_byte_at:usize = int.add.wrap(capture_state_at,byte_index)
+  state_byte:u8 = buffer.load(byte_state,byte_index)
+  captured_byte:u8 = buffer.load(byte_capture,capture_byte_at)
+  equal_byte:bool = compare.eq(state_byte,captured_byte)
+  branch equal_byte next(byte_state,byte_capture,byte_index) bad()
+block next(next_state:readbuf,next_capture:readbuf,next_index:usize)
+  one:usize = const() {"value":1}
+  following:usize = int.add.wrap(next_index,one)
+  jump loop(next_state,next_capture,following)
+block good()
+  yes:bool = const() {"value":true}
+  ret(yes)
+block bad()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn rlimit_brk_state_valid(state:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(state:readbuf)
+  state_magic_at:usize = const() {"value":0}
+  state_magic:u64 = call(state,state_magic_at) {"function":"rlimit_read_u64"}
+  state_version_at:usize = const() {"value":8}
+  state_version:u64 = call(state,state_version_at) {"function":"rlimit_read_u64"}
+  state_epoch_at:usize = const() {"value":16}
+  state_epoch:u64 = call(state,state_epoch_at) {"function":"rlimit_read_u64"}
+  state_minimum_at:usize = const() {"value":24}
+  state_minimum:u64 = call(state,state_minimum_at) {"function":"rlimit_read_u64"}
+  state_current_at:usize = const() {"value":32}
+  state_current:u64 = call(state,state_current_at) {"function":"rlimit_read_u64"}
+  state_limit_at:usize = const() {"value":40}
+  state_limit:u64 = call(state,state_limit_at) {"function":"rlimit_read_u64"}
+  state_arena_start_at:usize = const() {"value":48}
+  state_arena_start:u64 = call(state,state_arena_start_at) {"function":"rlimit_read_u64"}
+  state_arena_end_at:usize = const() {"value":56}
+  state_arena_end:u64 = call(state,state_arena_end_at) {"function":"rlimit_read_u64"}
+  expected_state_magic:u64 = const() {"value":3544415723411556680}
+  expected_state_version:u64 = const() {"value":1}
+  state_zero:u64 = const() {"value":0}
+  state_page_bytes:u64 = const() {"value":4096}
+  state_page_mask:u64 = const() {"value":4095}
+  state_task_limit:u64 = const() {"value":140737488351232}
+  state_arena_capacity:u64 = const() {"value":262144}
+  state_start_bits:u64 = bit.and(state_arena_start,state_page_mask)
+  state_end_bits:u64 = bit.and(state_arena_end,state_page_mask)
+  state_span:u64 = int.sub.wrap(state_arena_end,state_arena_start)
+  valid_magic:bool = compare.eq(state_magic,expected_state_magic)
+  valid_version:bool = compare.eq(state_version,expected_state_version)
+  valid_epoch:bool = compare.ne(state_epoch,state_zero)
+  valid_start_alignment:bool = compare.eq(state_start_bits,state_zero)
+  valid_end_alignment:bool = compare.eq(state_end_bits,state_zero)
+  valid_low_page:bool = compare.ge(state_arena_start,state_page_bytes)
+  valid_arena_order:bool = compare.gt(state_arena_end,state_arena_start)
+  valid_task_end:bool = compare.le(state_arena_end,state_task_limit)
+  valid_arena_capacity:bool = compare.le(state_span,state_arena_capacity)
+  valid_minimum_in_arena:bool = compare.ge(state_minimum,state_arena_start)
+  valid_current_minimum:bool = compare.ge(state_current,state_minimum)
+  valid_current_limit:bool = compare.le(state_current,state_limit)
+  valid_limit_in_arena:bool = compare.le(state_limit,state_arena_end)
+  state_valid:bool = bool.and(valid_magic,valid_version)
+  state_valid_1:bool = bool.and(state_valid,valid_epoch)
+  state_valid_2:bool = bool.and(state_valid_1,valid_start_alignment)
+  state_valid_3:bool = bool.and(state_valid_2,valid_end_alignment)
+  state_valid_4:bool = bool.and(state_valid_3,valid_low_page)
+  state_valid_5:bool = bool.and(state_valid_4,valid_arena_order)
+  state_valid_6:bool = bool.and(state_valid_5,valid_task_end)
+  state_valid_7:bool = bool.and(state_valid_6,valid_arena_capacity)
+  state_valid_8:bool = bool.and(state_valid_7,valid_minimum_in_arena)
+  state_valid_9:bool = bool.and(state_valid_8,valid_current_minimum)
+  state_valid_10:bool = bool.and(state_valid_9,valid_current_limit)
+  state_valid_11:bool = bool.and(state_valid_10,valid_limit_in_arena)
+  ret(state_valid_11)
+end
+fn rlimit_read_u64(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,at:usize)
+  read_first:usize = const() {"value":0}
+  read_zero:u64 = const() {"value":0}
+  jump loop(buffer,at,read_first,read_zero)
+block loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)
+  read_bytes:usize = const() {"value":8}
+  read_more:bool = compare.lt(loop_index,read_bytes)
+  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)
+block byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)
+  read_pos:usize = int.add.wrap(byte_at,byte_index)
+  read_byte_bits:usize = const() {"value":8}
+  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)
+  read_shift:u64 = int.cast(read_shift_size) {"mode":"wrap"}
+  read_byte:u8 = buffer.load(byte_buffer,read_pos)
+  read_wide:u64 = int.cast(read_byte) {"mode":"wrap"}
+  read_moved:u64 = int.shl.checked(read_wide,read_shift)
+  read_value:u64 = bit.or(byte_value,read_moved)
+  read_one:usize = const() {"value":1}
+  read_next:usize = int.add.wrap(byte_index,read_one)
+  jump loop(byte_buffer,byte_at,read_next,read_value)
+block done(done_value:u64)
+  ret(done_value)
+end
