@@ -1,0 +1,150 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_cpumask_next_wrap_nr64_v1,native_linux_cpumask_next_wrap_nr65_v1)
+fn native_linux_cpumask_next_wrap_nr64_v1(captured:readbuf,raw_n:u64) -> (u64) effects(read,trap) entry(start)
+block start(captured:readbuf,raw_n:u64)
+  start_length:usize = buffer.len(captured)
+  start_available:u64 = int.cast(start_length) {"mode":"wrap"}
+  start_required:u64 = const() {"value":8}
+  start_complete:bool = compare.le(start_required,start_available)
+  branch start_complete extent_high(captured,raw_n,start_available) bad_view()
+block extent_high(extent_high_captured:readbuf,extent_high_raw_n:u64,extent_high_available:u64)
+  extent_high_maximum:u64 = const() {"value":9223372036854775807}
+  extent_high_bounded:bool = compare.le(extent_high_available,extent_high_maximum)
+  branch extent_high_bounded cursor(extent_high_captured,extent_high_raw_n) bad_view()
+block cursor(cursor_captured:readbuf,cursor_raw_n:u64)
+  cursor_u32_mask:u64 = const() {"value":4294967295}
+  cursor_low:u64 = bit.and(cursor_raw_n,cursor_u32_mask)
+  cursor_int_max:u64 = const() {"value":2147483647}
+  cursor_overflow:bool = compare.eq(cursor_low,cursor_int_max)
+  branch cursor_overflow c_int_overflow() normalize(cursor_captured,cursor_low)
+block normalize(normalize_captured:readbuf,normalize_low:u64)
+  normalize_sign:u64 = const() {"value":2147483648}
+  normalize_upper_ones:u64 = const() {"value":18446744069414584320}
+  normalize_one:u64 = const() {"value":1}
+  normalize_zero:u64 = const() {"value":0}
+  normalize_capacity:u64 = const() {"value":64}
+  normalize_negative:bool = compare.ge(normalize_low,normalize_sign)
+  normalize_extended:u64 = bit.or(normalize_low,normalize_upper_ones)
+  normalize_signed_n:u64 = select(normalize_negative,normalize_extended,normalize_low)
+  normalize_offset:u64 = int.add.wrap(normalize_signed_n,normalize_one)
+  jump scan(normalize_captured,normalize_offset,normalize_offset,normalize_capacity,normalize_zero)
+block scan(scan_captured:readbuf,scan_offset:u64,scan_position:u64,scan_limit:u64,scan_phase:u64)
+  scan_more:bool = compare.lt(scan_position,scan_limit)
+  branch scan_more physical_extent(scan_captured,scan_offset,scan_position,scan_limit,scan_phase) scan_finished(scan_captured,scan_offset,scan_position,scan_limit,scan_phase)
+block physical_extent(physical_extent_captured:readbuf,physical_extent_offset:u64,physical_extent_position:u64,physical_extent_limit:u64,physical_extent_phase:u64)
+  physical_extent_physical_bits:u64 = const() {"value":64}
+  physical_extent_within:bool = compare.lt(physical_extent_position,physical_extent_physical_bits)
+  branch physical_extent_within read_bit(physical_extent_captured,physical_extent_offset,physical_extent_position,physical_extent_limit,physical_extent_phase) mask_exhausted()
+block read_bit(read_bit_captured:readbuf,read_bit_offset:u64,read_bit_position:u64,read_bit_limit:u64,read_bit_phase:u64)
+  read_bit_byte_shift:u64 = const() {"value":3}
+  read_bit_bit_mask:u64 = const() {"value":7}
+  read_bit_one:u64 = const() {"value":1}
+  read_bit_zero:u64 = const() {"value":0}
+  read_bit_byte_number:u64 = int.shr.checked(read_bit_position,read_bit_byte_shift)
+  read_bit_at:usize = int.cast(read_bit_byte_number) {"mode":"wrap"}
+  read_bit_byte:u8 = buffer.load(read_bit_captured,read_bit_at)
+  read_bit_wide:u64 = int.cast(read_bit_byte) {"mode":"wrap"}
+  read_bit_bit_number:u64 = bit.and(read_bit_position,read_bit_bit_mask)
+  read_bit_mask:u64 = int.shl.checked(read_bit_one,read_bit_bit_number)
+  read_bit_present:u64 = bit.and(read_bit_wide,read_bit_mask)
+  read_bit_set:bool = compare.ne(read_bit_present,read_bit_zero)
+  branch read_bit_set found(read_bit_position) advance(read_bit_captured,read_bit_offset,read_bit_position,read_bit_limit,read_bit_phase)
+block advance(advance_captured:readbuf,advance_offset:u64,advance_position:u64,advance_limit:u64,advance_phase:u64)
+  advance_one:u64 = const() {"value":1}
+  advance_next:u64 = int.add.wrap(advance_position,advance_one)
+  jump scan(advance_captured,advance_offset,advance_next,advance_limit,advance_phase)
+block scan_finished(scan_finished_captured:readbuf,scan_finished_offset:u64,scan_finished_position:u64,scan_finished_limit:u64,scan_finished_phase:u64)
+  scan_finished_zero:u64 = const() {"value":0}
+  scan_finished_first:bool = compare.eq(scan_finished_phase,scan_finished_zero)
+  branch scan_finished_first after_first(scan_finished_captured,scan_finished_offset) not_found()
+block after_first(after_first_captured:readbuf,after_first_offset:u64)
+  jump not_found()
+block found(found_value:u64)
+  ret(found_value)
+block not_found()
+  not_found_capacity:u64 = const() {"value":64}
+  ret(not_found_capacity)
+block bad_view()
+  bad_view_value:u64 = const() {"value":18446744073709551360}
+  ret(bad_view_value)
+block c_int_overflow()
+  c_int_overflow_value:u64 = const() {"value":18446744073709551359}
+  ret(c_int_overflow_value)
+block mask_exhausted()
+  mask_exhausted_value:u64 = const() {"value":18446744073709551358}
+  ret(mask_exhausted_value)
+end
+fn native_linux_cpumask_next_wrap_nr65_v1(captured:readbuf,raw_n:u64) -> (u64) effects(read,trap) entry(start)
+block start(captured:readbuf,raw_n:u64)
+  start_length:usize = buffer.len(captured)
+  start_available:u64 = int.cast(start_length) {"mode":"wrap"}
+  start_required:u64 = const() {"value":16}
+  start_complete:bool = compare.le(start_required,start_available)
+  branch start_complete extent_high(captured,raw_n,start_available) bad_view()
+block extent_high(extent_high_captured:readbuf,extent_high_raw_n:u64,extent_high_available:u64)
+  extent_high_maximum:u64 = const() {"value":9223372036854775807}
+  extent_high_bounded:bool = compare.le(extent_high_available,extent_high_maximum)
+  branch extent_high_bounded cursor(extent_high_captured,extent_high_raw_n) bad_view()
+block cursor(cursor_captured:readbuf,cursor_raw_n:u64)
+  cursor_u32_mask:u64 = const() {"value":4294967295}
+  cursor_low:u64 = bit.and(cursor_raw_n,cursor_u32_mask)
+  cursor_int_max:u64 = const() {"value":2147483647}
+  cursor_overflow:bool = compare.eq(cursor_low,cursor_int_max)
+  branch cursor_overflow c_int_overflow() normalize(cursor_captured,cursor_low)
+block normalize(normalize_captured:readbuf,normalize_low:u64)
+  normalize_sign:u64 = const() {"value":2147483648}
+  normalize_upper_ones:u64 = const() {"value":18446744069414584320}
+  normalize_one:u64 = const() {"value":1}
+  normalize_zero:u64 = const() {"value":0}
+  normalize_capacity:u64 = const() {"value":65}
+  normalize_negative:bool = compare.ge(normalize_low,normalize_sign)
+  normalize_extended:u64 = bit.or(normalize_low,normalize_upper_ones)
+  normalize_signed_n:u64 = select(normalize_negative,normalize_extended,normalize_low)
+  normalize_offset:u64 = int.add.wrap(normalize_signed_n,normalize_one)
+  jump scan(normalize_captured,normalize_offset,normalize_offset,normalize_capacity,normalize_zero)
+block scan(scan_captured:readbuf,scan_offset:u64,scan_position:u64,scan_limit:u64,scan_phase:u64)
+  scan_more:bool = compare.lt(scan_position,scan_limit)
+  branch scan_more physical_extent(scan_captured,scan_offset,scan_position,scan_limit,scan_phase) scan_finished(scan_captured,scan_offset,scan_position,scan_limit,scan_phase)
+block physical_extent(physical_extent_captured:readbuf,physical_extent_offset:u64,physical_extent_position:u64,physical_extent_limit:u64,physical_extent_phase:u64)
+  physical_extent_physical_bits:u64 = const() {"value":128}
+  physical_extent_within:bool = compare.lt(physical_extent_position,physical_extent_physical_bits)
+  branch physical_extent_within read_bit(physical_extent_captured,physical_extent_offset,physical_extent_position,physical_extent_limit,physical_extent_phase) mask_exhausted()
+block read_bit(read_bit_captured:readbuf,read_bit_offset:u64,read_bit_position:u64,read_bit_limit:u64,read_bit_phase:u64)
+  read_bit_byte_shift:u64 = const() {"value":3}
+  read_bit_bit_mask:u64 = const() {"value":7}
+  read_bit_one:u64 = const() {"value":1}
+  read_bit_zero:u64 = const() {"value":0}
+  read_bit_byte_number:u64 = int.shr.checked(read_bit_position,read_bit_byte_shift)
+  read_bit_at:usize = int.cast(read_bit_byte_number) {"mode":"wrap"}
+  read_bit_byte:u8 = buffer.load(read_bit_captured,read_bit_at)
+  read_bit_wide:u64 = int.cast(read_bit_byte) {"mode":"wrap"}
+  read_bit_bit_number:u64 = bit.and(read_bit_position,read_bit_bit_mask)
+  read_bit_mask:u64 = int.shl.checked(read_bit_one,read_bit_bit_number)
+  read_bit_present:u64 = bit.and(read_bit_wide,read_bit_mask)
+  read_bit_set:bool = compare.ne(read_bit_present,read_bit_zero)
+  branch read_bit_set found(read_bit_position) advance(read_bit_captured,read_bit_offset,read_bit_position,read_bit_limit,read_bit_phase)
+block advance(advance_captured:readbuf,advance_offset:u64,advance_position:u64,advance_limit:u64,advance_phase:u64)
+  advance_one:u64 = const() {"value":1}
+  advance_next:u64 = int.add.wrap(advance_position,advance_one)
+  jump scan(advance_captured,advance_offset,advance_next,advance_limit,advance_phase)
+block scan_finished(scan_finished_captured:readbuf,scan_finished_offset:u64,scan_finished_position:u64,scan_finished_limit:u64,scan_finished_phase:u64)
+  scan_finished_zero:u64 = const() {"value":0}
+  scan_finished_first:bool = compare.eq(scan_finished_phase,scan_finished_zero)
+  branch scan_finished_first after_first(scan_finished_captured,scan_finished_offset) not_found()
+block after_first(after_first_captured:readbuf,after_first_offset:u64)
+  jump not_found()
+block found(found_value:u64)
+  ret(found_value)
+block not_found()
+  not_found_capacity:u64 = const() {"value":65}
+  ret(not_found_capacity)
+block bad_view()
+  bad_view_value:u64 = const() {"value":18446744073709551360}
+  ret(bad_view_value)
+block c_int_overflow()
+  c_int_overflow_value:u64 = const() {"value":18446744073709551359}
+  ret(c_int_overflow_value)
+block mask_exhausted()
+  mask_exhausted_value:u64 = const() {"value":18446744073709551358}
+  ret(mask_exhausted_value)
+end

@@ -1,0 +1,1036 @@
+{
+  "schema": "heptakernel.independent-source-review.cpumask-next-wrap.v1",
+  "status": "CLEAR_SOURCE",
+  "reviewer": "/root/memory_runtime/recover_default104_docs",
+  "scope": [
+    "author CFG",
+    "generated correct HIA and ABI",
+    "complete pinned originals",
+    "original-region C translation unit",
+    "source lock",
+    "C configuration and public C signatures"
+  ],
+  "inputs": {
+    "author": {
+      "path": "tools/author_linux_cpumask_next_wrap_v1.py",
+      "bytes": 15425,
+      "sha256": "69f3dbcff12884e1d850b1a55a27e310479d1193d818b7cbc5de6a39a0ed2ec1"
+    },
+    "hia": {
+      "path": "src/linux_cpumask_next_wrap_v1.hepta",
+      "bytes": 10767,
+      "sha256": "d9d2c9d3dbff808f09d5fef3e62d424fc5a5f84ee643e2c2457ec0c99bab6dde"
+    },
+    "abi": {
+      "path": "compatibility/native-linux-cpumask-next-wrap-v1-abi.json",
+      "bytes": 3343,
+      "sha256": "d24d29f4b1d825b7ed785604624858c8942a5cc2005460a59bef32731994597a"
+    },
+    "translation_unit": {
+      "path": "tests/linux_reference/cpumask_next_wrap_v1_translation_unit.c",
+      "bytes": 18843,
+      "sha256": "7be7065c33e7c2ab82a50ee9b7c3bf5d5cbdb824827be97445f5f9e54a5ff109"
+    },
+    "source_lock": {
+      "path": "compatibility/native-linux-cpumask-next-wrap-v1-linux-source-lock.json",
+      "bytes": 30880,
+      "sha256": "dbe0fc617ca66e007f879cc6bd4eeb1587c905b96d4b446e43da1c9db5f0ca36"
+    }
+  },
+  "semantic_checks": [
+    {
+      "source_lines": [
+        90,
+        99
+      ],
+      "result": "Complete 8/16-byte minimum and maximum declared owner bounds precede buffer.load."
+    },
+    {
+      "source_lines": [
+        101,
+        108
+      ],
+      "result": "Full raw u64 is reduced to low32; INT_MAX routes to dedicated refusal before load."
+    },
+    {
+      "source_lines": [
+        122,
+        138
+      ],
+      "result": "Low32 int32 sign extension followed by u64 +1 matches LP64 conversion of defined n+1."
+    },
+    {
+      "source_lines": [
+        139,
+        163
+      ],
+      "result": "Position first compares to limit, then physical 64/128-bit boundary before any data read."
+    },
+    {
+      "source_lines": [
+        164,
+        182
+      ],
+      "result": "First scan is bounded by N; offset==0 ends without fallback; fallback limit is original offset."
+    },
+    {
+      "source_lines": [
+        183,
+        197
+      ],
+      "result": "Found index retained as full u64; no wrapping/modulo/capping to N or C return width."
+    }
+  ],
+  "static_boundary_examples": [
+    {
+      "N": 65,
+      "n": -1,
+      "set_bits": [
+        70
+      ],
+      "result": 65,
+      "C_invocable": true,
+      "reason": "offset 0 stops after logical first scan"
+    },
+    {
+      "N": 65,
+      "n": 70,
+      "set_bits": [
+        70
+      ],
+      "result": 70,
+      "C_invocable": true,
+      "reason": "fallback offset 71 includes physical padding"
+    },
+    {
+      "N": 65,
+      "n": 126,
+      "set_bits": [
+        127
+      ],
+      "result": 65,
+      "C_invocable": true,
+      "reason": "word scan clamps first hit 127 to offset 127; wrap returns N"
+    },
+    {
+      "N": 65,
+      "n": 127,
+      "set_bits": [
+        127
+      ],
+      "result": 127,
+      "C_invocable": true,
+      "reason": "offset 128 includes last physical bit"
+    },
+    {
+      "N": 65,
+      "n": 127,
+      "set_bits": [],
+      "result": 65,
+      "C_invocable": true,
+      "reason": "exact physical boundary exhausted without next word load"
+    },
+    {
+      "N": 65,
+      "n": 128,
+      "set_bits": [],
+      "result": "MASK_EXHAUSTED",
+      "C_invocable": false,
+      "reason": "offset 129 would require reading third original word"
+    },
+    {
+      "N": 64,
+      "n": -2,
+      "set_bits": [
+        63
+      ],
+      "result": 63,
+      "C_invocable": true,
+      "reason": "negative int32 converts to huge offset but fallback early hits original word"
+    },
+    {
+      "N": 64,
+      "n": -2,
+      "set_bits": [],
+      "result": "MASK_EXHAUSTED",
+      "C_invocable": false,
+      "reason": "all-zero first word with huge offset would read beyond original struct"
+    },
+    {
+      "N": 64,
+      "n": 2147483647,
+      "set_bits": [
+        0
+      ],
+      "result": "C_INT_OVERFLOW",
+      "C_invocable": false,
+      "reason": "signed n+1 overflows before find_next_bit_wrap"
+    }
+  ],
+  "original_identity_and_region_check": {
+    "status": "SOURCE_LOCK_AND_TU_REGIONS_MATCH",
+    "original_files": 20,
+    "original_bytes": 225155,
+    "unique_regions": 61,
+    "unique_region_bytes": 8213,
+    "tu_occurrences": 69,
+    "tu_region_bytes": 9400,
+    "common_occurrences": 53,
+    "profile_occurrences": 16,
+    "fileChecks": [
+      {
+        "path": "include/linux/cpumask.h",
+        "bytes": 41066,
+        "sha256": "8cd3a731ac294cc140f922420180cbd553b1f5a77b8cd0fba5004e6d2cbc19ce",
+        "git_blob": "4c8bb6953107d195916eaaa9c6b975298ffb51f2"
+      },
+      {
+        "path": "include/linux/cpumask_types.h",
+        "bytes": 2232,
+        "sha256": "18fed6ff401fc75c739b468ff7ffdbb5342178051e14796b58d6a0c4efbcc636",
+        "git_blob": "461ed1b6bcdbdc67cc91341464ce48339219f86f"
+      },
+      {
+        "path": "include/linux/threads.h",
+        "bytes": 1338,
+        "sha256": "ac7161de729d183418eee161e1d0bbc2253839139d20e1d8a278510b6108d130",
+        "git_blob": "1674a471b0b4c266d069c79c435ef2ca50a9407f"
+      },
+      {
+        "path": "include/linux/find.h",
+        "bytes": 21149,
+        "sha256": "2cca3fbff1a9ab1492690f8b986f05e4f1209f40b0264c1894cbba35425e2571",
+        "git_blob": "a129f8205fb6c6698db29195b841f353462b73d3"
+      },
+      {
+        "path": "lib/find_bit.c",
+        "bytes": 8363,
+        "sha256": "791aa0c57790c6b75032b27fa6086080a3e85d80c2a1da01fbd45b5f45035da5",
+        "git_blob": "5ac52dfce73006660710a6fea5c761745b41ca49"
+      },
+      {
+        "path": "include/asm-generic/bitops/__ffs.h",
+        "bytes": 895,
+        "sha256": "1e7c8db53caf177033f9832966fd2eac8c9a834cc46ac717646359d6140b7939",
+        "git_blob": "3a899c626fdc35d98a0aa3026a5196e87fdef6f6"
+      },
+      {
+        "path": "include/linux/bits.h",
+        "bytes": 2901,
+        "sha256": "6a9733a90bf9287535cbe4b5da6362d7107c1fc505bf2b24186ac3c7f514a77c",
+        "git_blob": "b7509f15718e620d5508040e84c456c9ce96618f"
+      },
+      {
+        "path": "include/linux/minmax.h",
+        "bytes": 10206,
+        "sha256": "1bf125042d9ef0c1892a99d1db8daf85171dd21e2afbe7f99f60a2df97488aa9",
+        "git_blob": "a0158db54a04117d2ce8a72f22dafc4df8299c3a"
+      },
+      {
+        "path": "include/linux/bitops.h",
+        "bytes": 10494,
+        "sha256": "fdee528a2e2a17a568d305dd40cfa6f1bea510e155a0ed32df53bfda47a45209",
+        "git_blob": "657eab2725ceff50516fd807458620c5ea5a1b86"
+      },
+      {
+        "path": "include/linux/bitmap.h",
+        "bytes": 31839,
+        "sha256": "394f0003abc46eae306b4eaacf1467aaa5afed74618b2585945a5848f822d38f",
+        "git_blob": "7df1573a409c3c4959d119c337672965e27d5102"
+      },
+      {
+        "path": "include/linux/types.h",
+        "bytes": 7039,
+        "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6",
+        "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2"
+      },
+      {
+        "path": "include/asm-generic/bitsperlong.h",
+        "bytes": 1466,
+        "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b",
+        "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0"
+      },
+      {
+        "path": "include/linux/compiler.h",
+        "bytes": 13352,
+        "sha256": "7eeaa0a6fcc1839428b69ffb78b87d9580a5d2b2c81f0ee6b0797054b2ca72b7",
+        "git_blob": "cb2f6050bdf7dcada93e394d3c5a06f3f666126c"
+      },
+      {
+        "path": "include/linux/compiler_types.h",
+        "bytes": 24182,
+        "sha256": "879a8d3fe36bcf8b7b4a6de88c17f8297599d9aea5cd9d9336bb87dd4902e535",
+        "git_blob": "c5921f13900791fe4e4a5967dad70d252e6b1492"
+      },
+      {
+        "path": "include/linux/compiler_attributes.h",
+        "bytes": 16883,
+        "sha256": "04eed061289a2cd0c88591e581238276443ab31420c6a83471af7e59db3612d0",
+        "git_blob": "476c4c560d1743724638ac328bf6d3b3a08b23cf"
+      },
+      {
+        "path": "include/linux/build_bug.h",
+        "bytes": 3184,
+        "sha256": "b07d5766598af42aa57e398e9ceb89ee8f73da6efac2b81192426ebf43f46ec9",
+        "git_blob": "d3dc5dc5f916ff4ecc2db640b253d2e6cdccb373"
+      },
+      {
+        "path": "include/linux/overflow.h",
+        "bytes": 20051,
+        "sha256": "2fe83917dd2718dec8a52c5eb0bb20b4e4bf6e2b2588c9e1a4d36c8a7d97dd3d",
+        "git_blob": "a8cb6319b4fb7cffea42067464e4de817f8c3761"
+      },
+      {
+        "path": "include/uapi/linux/const.h",
+        "bytes": 2185,
+        "sha256": "806c87c44e0a1a267b996c669ef36faeec94fee46bc4513f0d332d2169718855",
+        "git_blob": "565f309b9df8b158b8c5f91ccec25b55e957480d"
+      },
+      {
+        "path": "include/linux/stddef.h",
+        "bytes": 6009,
+        "sha256": "be64ec13fdb2d724c1830ebcd04854612ccab9593e2d829011c8352f73a378b2",
+        "git_blob": "e1851c50c89b521437492c28b18c966e23fd08d6"
+      },
+      {
+        "path": "arch/x86/include/uapi/asm/bitsperlong.h",
+        "bytes": 321,
+        "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43",
+        "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6"
+      }
+    ],
+    "regions": [
+      {
+        "name": "paste-inner",
+        "path": "include/linux/compiler_types.h",
+        "offset": 398,
+        "bytes": 28,
+        "sha256": "33e471d7e283c8bf00c0ad1c70f2997494c3f16ee0e4bf6d97f9070467d0f035",
+        "tu_offset": 1689
+      },
+      {
+        "name": "paste-outer",
+        "path": "include/linux/compiler_types.h",
+        "offset": 426,
+        "bytes": 37,
+        "sha256": "c29ae4df35cf31538a75217bd3d762f3982101a569ae4f4928d6f27729f6cdf8",
+        "tu_offset": 1793
+      },
+      {
+        "name": "auto-fallback",
+        "path": "include/linux/compiler_types.h",
+        "offset": 845,
+        "bytes": 64,
+        "sha256": "d79ad2b036573d64c5aa6b31f6e8110152ffa4c0561c11c6d3efb8821556d3f1",
+        "tu_offset": 1908
+      },
+      {
+        "name": "force-nonchecker",
+        "path": "include/linux/compiler_types.h",
+        "offset": 2534,
+        "bytes": 17,
+        "sha256": "e1a69ceab141ec35b37fea4609c91975614e3a26dc2f8c3b1c18ffc3385b8575",
+        "tu_offset": 2055
+      },
+      {
+        "name": "always-inline",
+        "path": "include/linux/compiler_attributes.h",
+        "offset": 2655,
+        "bytes": 82,
+        "sha256": "9733e8e53c10d9b820a50cd77cbdf77501c0ca4800fff248be9f8ce4e3b1c848",
+        "tu_offset": 2157
+      },
+      {
+        "name": "attribute-const",
+        "path": "include/linux/compiler_attributes.h",
+        "offset": 3848,
+        "bytes": 67,
+        "sha256": "b8572d2371a085203db5b881440532f3718a4f1e3d693b46cc1f58b69fff0b0e",
+        "tu_offset": 2326
+      },
+      {
+        "name": "noreturn",
+        "path": "include/linux/compiler_attributes.h",
+        "offset": 10606,
+        "bytes": 70,
+        "sha256": "6e4b5c62d3f67be1633f1ea6271719e4a00f9f2a46f2a9fe117c82702abdbe2f",
+        "tu_offset": 2475
+      },
+      {
+        "name": "compiletime-error",
+        "path": "include/linux/compiler_attributes.h",
+        "offset": 5783,
+        "bytes": 150,
+        "sha256": "624e5c60f25a4fe74b78e0d392477cbdafec1c0bd900ee5665ee2ce72944aa85",
+        "tu_offset": 2634
+      },
+      {
+        "name": "compiletime-assert-impl",
+        "path": "include/linux/compiler_types.h",
+        "offset": 21876,
+        "bytes": 800,
+        "sha256": "35b51dc895cefc3c5d350cdc929e936b5efbc02f49a5529df0c22f4bb29329ee",
+        "tu_offset": 2876
+      },
+      {
+        "name": "compiletime-assert-forward",
+        "path": "include/linux/compiler_types.h",
+        "offset": 22677,
+        "bytes": 116,
+        "sha256": "921d967322e2c5cbdf0ff7b3c6e7d3304f04a7c110923ddfbe795b8cd92d50a1",
+        "tu_offset": 3771
+      },
+      {
+        "name": "compiletime-assert",
+        "path": "include/linux/compiler_types.h",
+        "offset": 23172,
+        "bytes": 118,
+        "sha256": "7867b0a6546b1658c1d51f4572b4434ea55bd5c152490cd7f5a95e86f843c3a8",
+        "tu_offset": 3974
+      },
+      {
+        "name": "unlikely-nontrace",
+        "path": "include/linux/compiler.h",
+        "offset": 2138,
+        "bytes": 48,
+        "sha256": "e9aa5f408bfffcbfc2b180e7bb60b77e31a85cd899809a9fed8640fada507241",
+        "tu_offset": 4170
+      },
+      {
+        "name": "unique-id",
+        "path": "include/linux/compiler.h",
+        "offset": 5217,
+        "bytes": 110,
+        "sha256": "ff1581d1ef0f4698a62faf55dfb51797e554651922fc1dbe95515282c5c3ea95",
+        "tu_offset": 4288
+      },
+      {
+        "name": "build-bug-zero-nonchecker",
+        "path": "include/linux/compiler.h",
+        "offset": 6626,
+        "bytes": 96,
+        "sha256": "15a08bfdb9668dbfc3fad9a51c720f310dceaee963e3796eb8b6fa6f0d34941e",
+        "tu_offset": 4484
+      },
+      {
+        "name": "is-constexpr",
+        "path": "include/linux/compiler.h",
+        "offset": 11691,
+        "bytes": 99,
+        "sha256": "66e662f74a29ce89a884026eaee7d8a45f1c69469ee1d5d9e91ab739fb107784",
+        "tu_offset": 4655
+      },
+      {
+        "name": "is-signed-type",
+        "path": "include/linux/compiler.h",
+        "offset": 11909,
+        "bytes": 62,
+        "sha256": "9beeb6a7a02faa4bf6e2e9a1a2fdf5a62c759689ed2ef2a39bca542fa98139af",
+        "tu_offset": 4831
+      },
+      {
+        "name": "statically-true",
+        "path": "include/linux/compiler.h",
+        "offset": 12287,
+        "bytes": 60,
+        "sha256": "5244addaf545e1ae17cdb6ea8a6eff71102ebc21a24c0c8beb808b2ef82650bd",
+        "tu_offset": 4971
+      },
+      {
+        "name": "const-true",
+        "path": "include/linux/compiler.h",
+        "offset": 13035,
+        "bytes": 73,
+        "sha256": "1883683ac895d0e7979d744b2845b378e85d8080f7ca7f19650c062c25291a7d",
+        "tu_offset": 5104
+      },
+      {
+        "name": "bool-values",
+        "path": "include/linux/stddef.h",
+        "offset": 158,
+        "bytes": 32,
+        "sha256": "fc7564fdae63a2e870bd01a714d56f49d1a5cfe709931b648e1b93ff5f941f38",
+        "tu_offset": 5245
+      },
+      {
+        "name": "build-bug-zero",
+        "path": "include/linux/build_bug.h",
+        "offset": 494,
+        "bytes": 94,
+        "sha256": "451ac877e588d3d972a8a8cbff2741317cb51a4d3df4e6f115f46d75675bb7ac",
+        "tu_offset": 5351
+      },
+      {
+        "name": "build-bug-message",
+        "path": "include/linux/build_bug.h",
+        "offset": 1340,
+        "bytes": 69,
+        "sha256": "db1e70c5ffb3e9e329acb8251b339bd76dc36031ce6296a8d2df486f1f475c84",
+        "tu_offset": 5524
+      },
+      {
+        "name": "type-half-max",
+        "path": "include/linux/overflow.h",
+        "offset": 1272,
+        "bytes": 87,
+        "sha256": "374870c3158be32ab2bef7efc16306ecdd98e4bd4cffe9fa1a1202015614d4a5",
+        "tu_offset": 5667
+      },
+      {
+        "name": "type-max-impl",
+        "path": "include/linux/overflow.h",
+        "offset": 1359,
+        "bytes": 75,
+        "sha256": "ddbc8b863c8670c1d3fd9b804187897a1ec3f0f921cd2ce399508a8cfe37c299",
+        "tu_offset": 5828
+      },
+      {
+        "name": "type-max",
+        "path": "include/linux/overflow.h",
+        "offset": 1434,
+        "bytes": 42,
+        "sha256": "7674ca28eab1555cc55f36523e9fc74370890cc85229d25bc5b378f39419de13",
+        "tu_offset": 5972
+      },
+      {
+        "name": "bits-per-byte",
+        "path": "include/linux/bits.h",
+        "offset": 358,
+        "bytes": 25,
+        "sha256": "3b3f26306e090cd3488befd944b5c961e1ca589ca5d66f39b3358622b3115c08",
+        "tu_offset": 6082
+      },
+      {
+        "name": "bits-per-type",
+        "path": "include/linux/bits.h",
+        "offset": 383,
+        "bytes": 59,
+        "sha256": "4a173e1089abfc4ae6036a168201d3c078275a074b5fd1c0910b4be2de261e3f",
+        "tu_offset": 6175
+      },
+      {
+        "name": "genmask-check",
+        "path": "include/linux/bits.h",
+        "offset": 1006,
+        "bytes": 75,
+        "sha256": "03cb77ad57b4d44d1a43612785cbcbbae580dc7f70443b4e418743925ef21c73",
+        "tu_offset": 6304
+      },
+      {
+        "name": "genmask-type",
+        "path": "include/linux/bits.h",
+        "offset": 1502,
+        "bytes": 161,
+        "sha256": "fd92bc8c5c10b19184dbea7a29f6c6e86a4723a54b4055a953f32d847941beca",
+        "tu_offset": 6448
+      },
+      {
+        "name": "genmask",
+        "path": "include/linux/bits.h",
+        "offset": 1664,
+        "bytes": 57,
+        "sha256": "cdb147e910e9d7b1dcd3576015915854e439b10b5f1dfd69f984aa080d6f8516",
+        "tu_offset": 6673
+      },
+      {
+        "name": "x86-word-size",
+        "path": "arch/x86/include/uapi/asm/bitsperlong.h",
+        "offset": 128,
+        "bytes": 116,
+        "sha256": "38bd9ed8912aee6b1bd79c538477d31d1e2ee84e854b1f1261ec11fcb7a2a0b5",
+        "tu_offset": 6817
+      },
+      {
+        "name": "word-size",
+        "path": "include/asm-generic/bitsperlong.h",
+        "offset": 156,
+        "bytes": 102,
+        "sha256": "97832b73ba41d6a6cfa3a3a570fab328b208f695801d6e216312ea6b1f3d98d6",
+        "tu_offset": 7010
+      },
+      {
+        "name": "small-const-nbits",
+        "path": "include/asm-generic/bitsperlong.h",
+        "offset": 1315,
+        "bytes": 109,
+        "sha256": "7a46d7baeb5b5baa6d6f24dc3ef2785c4514a609e71a95e1884b3c5a002b23ed",
+        "tu_offset": 7199
+      },
+      {
+        "name": "div-round-up",
+        "path": "include/uapi/linux/const.h",
+        "offset": 1495,
+        "bytes": 60,
+        "sha256": "c0ee4615033348a7a630fdbeb9be51e18a7b5567c69a427eaca7f7b6e8df0b1e",
+        "tu_offset": 7383
+      },
+      {
+        "name": "bits-to-longs",
+        "path": "include/linux/bitops.h",
+        "offset": 197,
+        "bytes": 73,
+        "sha256": "1ea243f410bc0597ec692f54b3554c7da69153ce373fe8d70c7902502ae9c16d",
+        "tu_offset": 7513
+      },
+      {
+        "name": "declare-bitmap",
+        "path": "include/linux/types.h",
+        "offset": 139,
+        "bytes": 77,
+        "sha256": "41ac7a0b70877b9754aaafe7fdb89b430462c0b0a80cebc3093e47962ddfdc20",
+        "tu_offset": 7656
+      },
+      {
+        "name": "first-word-mask",
+        "path": "include/linux/bitmap.h",
+        "offset": 11140,
+        "bytes": 80,
+        "sha256": "70ebf760ac3162e08a07a29e1609a5e744ca34d9adcd4a1ab64522a096748f30",
+        "tu_offset": 7809
+      },
+      {
+        "name": "sign-use",
+        "path": "include/linux/minmax.h",
+        "offset": 1831,
+        "bytes": 108,
+        "sha256": "4ef75fcab2d3943b979e4c67d678dce40823265bf6958f7b9f40b0c48d0f72cb",
+        "tu_offset": 7956
+      },
+      {
+        "name": "is-nonnegative",
+        "path": "include/linux/minmax.h",
+        "offset": 2638,
+        "bytes": 233,
+        "sha256": "3df5573bdb60e40c969aab1c5c14170b52b1ef0f095e65c2a69f755b7c0c4709",
+        "tu_offset": 8137
+      },
+      {
+        "name": "types-ok",
+        "path": "include/linux/minmax.h",
+        "offset": 2872,
+        "bytes": 64,
+        "sha256": "087e5e1c732c4d9bad942e23744cc9331f03571facf6d9f8b48ab5ffcc50aa0f",
+        "tu_offset": 8437
+      },
+      {
+        "name": "compare-min-op",
+        "path": "include/linux/minmax.h",
+        "offset": 3024,
+        "bytes": 23,
+        "sha256": "7b453abc7d48cec5702b6bfbec22109a56e46e61df31f8b4a656400ee41d537d",
+        "tu_offset": 8574
+      },
+      {
+        "name": "compare",
+        "path": "include/linux/minmax.h",
+        "offset": 3071,
+        "bytes": 60,
+        "sha256": "83ad2bfd1c433fd2e005f02ec748189433cbf98652ca15194400868d2ed8bd2e",
+        "tu_offset": 8663
+      },
+      {
+        "name": "careful-compare-once",
+        "path": "include/linux/minmax.h",
+        "offset": 3348,
+        "bytes": 192,
+        "sha256": "28698c6c56fe26714a5027aa6f96c207fadfa800bf8922a63efaccf04e2d3568",
+        "tu_offset": 8802
+      },
+      {
+        "name": "careful-compare",
+        "path": "include/linux/minmax.h",
+        "offset": 3541,
+        "bytes": 98,
+        "sha256": "cd2e04ca1e9aeaac5158e3d591d7b9371890573f0dc37b8b87a2224b4375d18e",
+        "tu_offset": 9068
+      },
+      {
+        "name": "minimum",
+        "path": "include/linux/minmax.h",
+        "offset": 3757,
+        "bytes": 43,
+        "sha256": "69eafc4d4717c9bdf08e4dc609f4822022ffb8d93cf62fb2be52b9b60bfb899f",
+        "tu_offset": 9232
+      },
+      {
+        "name": "generic-ffs",
+        "path": "include/asm-generic/bitops/__ffs.h",
+        "offset": 290,
+        "bytes": 488,
+        "sha256": "8fb0dab445c69dfe20e9d1b02cf55cb1bf8bbb4ee6aa1e7640b0524941aa5016",
+        "tu_offset": 9355
+      },
+      {
+        "name": "ffs-alias",
+        "path": "include/asm-generic/bitops/__ffs.h",
+        "offset": 779,
+        "bytes": 73,
+        "sha256": "6be92b27c991ad5c84262abc00d3ec93e6b42eb1167758310eb55124c3eabaa0",
+        "tu_offset": 9921
+      },
+      {
+        "name": "find-first-macro",
+        "path": "lib/find_bit.c",
+        "offset": 903,
+        "bytes": 353,
+        "sha256": "793b837e44eef933ffd8962652c4f22449736b2ecb5aad4f3b902c9f9a8afe4b",
+        "tu_offset": 10060
+      },
+      {
+        "name": "find-next-macro",
+        "path": "lib/find_bit.c",
+        "offset": 1567,
+        "bytes": 575,
+        "sha256": "192204150195681e11ffc3ccd182c7bba3b39bf0ab2878054bfe56f4e57f1546",
+        "tu_offset": 10479
+      },
+      {
+        "name": "find-first-body",
+        "path": "lib/find_bit.c",
+        "offset": 2827,
+        "bytes": 133,
+        "sha256": "eaf0f0c906afc3a62127c3d3d2149435caa922ee564f79a27af2e50d60935561",
+        "tu_offset": 11120
+      },
+      {
+        "name": "find-next-body",
+        "path": "lib/find_bit.c",
+        "offset": 4272,
+        "bytes": 161,
+        "sha256": "40b21e13c6753978c058bc9440278bd200837fca28781a5e34eba2dcc06988f8",
+        "tu_offset": 11318
+      },
+      {
+        "name": "find-first-inline",
+        "path": "include/linux/find.h",
+        "offset": 6381,
+        "bytes": 263,
+        "sha256": "3c034708af86aa0c20bccfc4deb3bd48cca45f9ccbc4abfe3207b785d0789f99",
+        "tu_offset": 11553
+      },
+      {
+        "name": "find-next-inline",
+        "path": "include/linux/find.h",
+        "offset": 2598,
+        "bytes": 359,
+        "sha256": "5389353a467c0b6ad4f0d99413d5fdb19f4fddfa9d55b010e1821fd42f0a3b24",
+        "tu_offset": 11889
+      },
+      {
+        "name": "find-next-wrap",
+        "path": "include/linux/find.h",
+        "offset": 13308,
+        "bytes": 310,
+        "sha256": "6a0a1115a12dde3f76de5b7f10dceff22d51b7b7a0c05cd089cf895c2e31b800",
+        "tu_offset": 12321
+      },
+      {
+        "name": "nr-cpus",
+        "path": "include/linux/threads.h",
+        "offset": 509,
+        "bytes": 32,
+        "sha256": "4ff59d405170932978e8c88098ce6a0631af1437d208ff95e0affc3ba19134ad",
+        "tu_offset": 12971
+      },
+      {
+        "name": "cpumask-type",
+        "path": "include/linux/cpumask_types.h",
+        "offset": 215,
+        "bytes": 69,
+        "sha256": "540e07b2e1ff5350a244571bb96b16d2e3f31651932b57afacc7ecbdb13ff98d",
+        "tu_offset": 13079
+      },
+      {
+        "name": "cpumask-bits",
+        "path": "include/linux/cpumask_types.h",
+        "offset": 481,
+        "bytes": 44,
+        "sha256": "7e187b5a9cc581a966c0a0982a3d12164cf032576af396fb9c9c0964c2f34931",
+        "tu_offset": 13224
+      },
+      {
+        "name": "nr-cpu-ids",
+        "path": "include/linux/cpumask.h",
+        "offset": 780,
+        "bytes": 140,
+        "sha256": "e62f88972a497395b0861e1ce28f06b5f8e1b5cf32836f422277357beaa1be2e",
+        "tu_offset": 13336
+      },
+      {
+        "name": "small-cpumask-bits",
+        "path": "include/linux/cpumask.h",
+        "offset": 2243,
+        "bytes": 354,
+        "sha256": "87f5c79dda590461d3ed31534842990a4cfac15cc3cb0dfc5f4226969bc74983",
+        "tu_offset": 13554
+      },
+      {
+        "name": "cpu-max-bits-warn",
+        "path": "include/linux/cpumask.h",
+        "offset": 5214,
+        "bytes": 187,
+        "sha256": "0463b4db3972f70b13d8a726d933077f52a5c6994cd39a9347aefcf712e34cf8",
+        "tu_offset": 13985
+      },
+      {
+        "name": "cpumask-check",
+        "path": "include/linux/cpumask.h",
+        "offset": 5451,
+        "bytes": 130,
+        "sha256": "c80e42ca60879acfa5ad9ede59ef30fad9f974dac672e8d4287656698c9701a4",
+        "tu_offset": 14245
+      },
+      {
+        "name": "cpumask-next-wrap",
+        "path": "include/linux/cpumask.h",
+        "offset": 11558,
+        "bytes": 231,
+        "sha256": "9d402697851173ea0f0cbf7fec0b18e92630783fb3abf1eab2061519ddaa5d29",
+        "tu_offset": 14454
+      },
+      {
+        "name": "nr-cpus",
+        "path": "include/linux/threads.h",
+        "offset": 509,
+        "bytes": 32,
+        "sha256": "4ff59d405170932978e8c88098ce6a0631af1437d208ff95e0affc3ba19134ad",
+        "tu_offset": 16076
+      },
+      {
+        "name": "cpumask-type",
+        "path": "include/linux/cpumask_types.h",
+        "offset": 215,
+        "bytes": 69,
+        "sha256": "540e07b2e1ff5350a244571bb96b16d2e3f31651932b57afacc7ecbdb13ff98d",
+        "tu_offset": 16184
+      },
+      {
+        "name": "cpumask-bits",
+        "path": "include/linux/cpumask_types.h",
+        "offset": 481,
+        "bytes": 44,
+        "sha256": "7e187b5a9cc581a966c0a0982a3d12164cf032576af396fb9c9c0964c2f34931",
+        "tu_offset": 16329
+      },
+      {
+        "name": "nr-cpu-ids",
+        "path": "include/linux/cpumask.h",
+        "offset": 780,
+        "bytes": 140,
+        "sha256": "e62f88972a497395b0861e1ce28f06b5f8e1b5cf32836f422277357beaa1be2e",
+        "tu_offset": 16441
+      },
+      {
+        "name": "small-cpumask-bits",
+        "path": "include/linux/cpumask.h",
+        "offset": 2243,
+        "bytes": 354,
+        "sha256": "87f5c79dda590461d3ed31534842990a4cfac15cc3cb0dfc5f4226969bc74983",
+        "tu_offset": 16659
+      },
+      {
+        "name": "cpu-max-bits-warn",
+        "path": "include/linux/cpumask.h",
+        "offset": 5214,
+        "bytes": 187,
+        "sha256": "0463b4db3972f70b13d8a726d933077f52a5c6994cd39a9347aefcf712e34cf8",
+        "tu_offset": 17090
+      },
+      {
+        "name": "cpumask-check",
+        "path": "include/linux/cpumask.h",
+        "offset": 5451,
+        "bytes": 130,
+        "sha256": "c80e42ca60879acfa5ad9ede59ef30fad9f974dac672e8d4287656698c9701a4",
+        "tu_offset": 17350
+      },
+      {
+        "name": "cpumask-next-wrap",
+        "path": "include/linux/cpumask.h",
+        "offset": 11558,
+        "bytes": 231,
+        "sha256": "9d402697851173ea0f0cbf7fec0b18e92630783fb3abf1eab2061519ddaa5d29",
+        "tu_offset": 17559
+      }
+    ],
+    "cpp_runs": 0,
+    "C_compilers": 0,
+    "C_calls": 0
+  },
+  "source_identity_check": {
+    "status": "SOURCE_IDENTITY_MATCH",
+    "originals": 20,
+    "function_builder": 1,
+    "rows": [
+      {
+        "path": "tests/linux_reference/cpumask_next_wrap_v1_locked/include/linux/cpumask.h",
+        "bytes": 41066,
+        "sha256": "8cd3a731ac294cc140f922420180cbd553b1f5a77b8cd0fba5004e6d2cbc19ce",
+        "match": true
+      },
+      {
+        "path": "tests/linux_reference/cpumask_next_wrap_v1_locked/include/linux/cpumask_types.h",
+        "bytes": 2232,
+        "sha256": "18fed6ff401fc75c739b468ff7ffdbb5342178051e14796b58d6a0c4efbcc636",
+        "match": true
+      },
+      {
+        "path": "tests/linux_reference/cpumask_next_wrap_v1_locked/include/linux/threads.h",
+        "bytes": 1338,
+        "sha256": "ac7161de729d183418eee161e1d0bbc2253839139d20e1d8a278510b6108d130",
+        "match": true
+      },
+      {
+        "path": "tests/linux_reference/cpumask_next_wrap_v1_locked/include/linux/find.h",
+        "bytes": 21149,
+        "sha256": "2cca3fbff1a9ab1492690f8b986f05e4f1209f40b0264c1894cbba35425e2571",
+        "match": true
+      },
+      {
+        "path": "tests/linux_reference/cpumask_next_wrap_v1_locked/lib/find_bit.c",
+        "bytes": 8363,
+        "sha256": "791aa0c57790c6b75032b27fa6086080a3e85d80c2a1da01fbd45b5f45035da5",
+        "match": true
+      },
+      {
+        "path": "tests/linux_reference/cpumask_next_wrap_v1_locked/include/asm-generic/bitops/__ffs.h",
+        "bytes": 895,
+        "sha256": "1e7c8db53caf177033f9832966fd2eac8c9a834cc46ac717646359d6140b7939",
+        "match": true
+      },
+      {
+        "path": "tests/linux_reference/cpumask_next_wrap_v1_locked/include/linux/bits.h",
+        "bytes": 2901,
+        "sha256": "6a9733a90bf9287535cbe4b5da6362d7107c1fc505bf2b24186ac3c7f514a77c",
+        "match": true
+      },
+      {
+        "path": "tests/linux_reference/cpumask_next_wrap_v1_locked/include/linux/minmax.h",
+        "bytes": 10206,
+        "sha256": "1bf125042d9ef0c1892a99d1db8daf85171dd21e2afbe7f99f60a2df97488aa9",
+        "match": true
+      },
+      {
+        "path": "tests/linux_reference/cpumask_next_wrap_v1_locked/include/linux/bitops.h",
+        "bytes": 10494,
+        "sha256": "fdee528a2e2a17a568d305dd40cfa6f1bea510e155a0ed32df53bfda47a45209",
+        "match": true
+      },
+      {
+        "path": "tests/linux_reference/cpumask_next_wrap_v1_locked/include/linux/bitmap.h",
+        "bytes": 31839,
+        "sha256": "394f0003abc46eae306b4eaacf1467aaa5afed74618b2585945a5848f822d38f",
+        "match": true
+      },
+      {
+        "path": "tests/linux_reference/cpumask_next_wrap_v1_locked/include/linux/types.h",
+        "bytes": 7039,
+        "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6",
+        "match": true
+      },
+      {
+        "path": "tests/linux_reference/cpumask_next_wrap_v1_locked/include/asm-generic/bitsperlong.h",
+        "bytes": 1466,
+        "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b",
+        "match": true
+      },
+      {
+        "path": "tests/linux_reference/cpumask_next_wrap_v1_locked/include/linux/compiler.h",
+        "bytes": 13352,
+        "sha256": "7eeaa0a6fcc1839428b69ffb78b87d9580a5d2b2c81f0ee6b0797054b2ca72b7",
+        "match": true
+      },
+      {
+        "path": "tests/linux_reference/cpumask_next_wrap_v1_locked/include/linux/compiler_types.h",
+        "bytes": 24182,
+        "sha256": "879a8d3fe36bcf8b7b4a6de88c17f8297599d9aea5cd9d9336bb87dd4902e535",
+        "match": true
+      },
+      {
+        "path": "tests/linux_reference/cpumask_next_wrap_v1_locked/include/linux/compiler_attributes.h",
+        "bytes": 16883,
+        "sha256": "04eed061289a2cd0c88591e581238276443ab31420c6a83471af7e59db3612d0",
+        "match": true
+      },
+      {
+        "path": "tests/linux_reference/cpumask_next_wrap_v1_locked/include/linux/build_bug.h",
+        "bytes": 3184,
+        "sha256": "b07d5766598af42aa57e398e9ceb89ee8f73da6efac2b81192426ebf43f46ec9",
+        "match": true
+      },
+      {
+        "path": "tests/linux_reference/cpumask_next_wrap_v1_locked/include/linux/overflow.h",
+        "bytes": 20051,
+        "sha256": "2fe83917dd2718dec8a52c5eb0bb20b4e4bf6e2b2588c9e1a4d36c8a7d97dd3d",
+        "match": true
+      },
+      {
+        "path": "tests/linux_reference/cpumask_next_wrap_v1_locked/include/uapi/linux/const.h",
+        "bytes": 2185,
+        "sha256": "806c87c44e0a1a267b996c669ef36faeec94fee46bc4513f0d332d2169718855",
+        "match": true
+      },
+      {
+        "path": "tests/linux_reference/cpumask_next_wrap_v1_locked/include/linux/stddef.h",
+        "bytes": 6009,
+        "sha256": "be64ec13fdb2d724c1830ebcd04854612ccab9593e2d829011c8352f73a378b2",
+        "match": true
+      },
+      {
+        "path": "tests/linux_reference/cpumask_next_wrap_v1_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+        "bytes": 321,
+        "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43",
+        "match": true
+      },
+      {
+        "path": "tools/author_linux_bitmap_complement_dynamic_v2.py",
+        "bytes": 9113,
+        "sha256": "a81c0ce7b21fede4eca21899282ce9e46b59d965eb976139ed13159fd143507b",
+        "match": true
+      }
+    ],
+    "execution_counts": {
+      "candidate_author": 0,
+      "ast": 0,
+      "tests": 0,
+      "compiler": 0,
+      "native": 0,
+      "decoder": 0,
+      "make": 0,
+      "guest": 0
+    }
+  },
+  "findings": [],
+  "source_conclusions": [
+    "Full low32 signed int interpretation and defined LP64 conversion preserved; INT_MAX dedicated refusal precedes buffer.load.",
+    "First phase limit N, zero-offset immediate termination and original-offset fallback preserved.",
+    "C's nonzero-word clamp is equivalent to HIA bit scan within the original complete physical struct; C would overread only after exhausting all physical words when offset exceeds physical capacity.",
+    "NR65 padding bits 65..127 may be returned by sufficiently large fallback offset; no blanket logical-tail mask.",
+    "C fragments are unchanged and preserve the original unsigned int return and signed int argument; two profile struct types are renamed only by bridge macros.",
+    "All source owner data is read-only in HIA; full owner readability and stability remain caller preconditions and execution-level owner comparisons remain pending."
+  ],
+  "pending_execution_gates": [
+    "C reference builder and callable observer are not included in this source review.",
+    "Never invoke C on low32 INT_MAX or original physical-array exhaustion.",
+    "Native observer must retain full HIA u64 and exact C unsigned int return.",
+    "Complete owner and suffix pre/post comparison, negative controls, native compilation, actual differential calls and saved replay have not been executed by this reviewer."
+  ],
+  "execution_counts": {
+    "candidate_author": 0,
+    "ast": 0,
+    "model": 0,
+    "vm": 0,
+    "C_preprocessor": 0,
+    "C_compiler": 0,
+    "C_target": 0,
+    "HIA_compiler": 0,
+    "HIA_target": 0,
+    "decoder": 0,
+    "make": 0,
+    "guest": 0
+  },
+  "files_changed": 0,
+  "refs_changed": 0,
+  "default_runtime_integrated": false,
+  "full_linux_acceptance": "HOLD"
+}
