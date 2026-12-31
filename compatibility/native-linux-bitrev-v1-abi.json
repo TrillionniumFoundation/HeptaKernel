@@ -1,0 +1,65 @@
+{
+  "algorithm": "Fixed pair, nibble, byte and halfword exchanges with checked constant shifts",
+  "arguments": [
+    "raw_value:u64"
+  ],
+  "buffer_arguments": 0,
+  "default_runtime_adopted": false,
+  "exports": {
+    "native_linux_bitrev16_v1": {
+      "effects": 8,
+      "parameters": [
+        1
+      ]
+    },
+    "native_linux_bitrev32_v1": {
+      "effects": 8,
+      "parameters": [
+        1
+      ]
+    },
+    "native_linux_bitrev8_v1": {
+      "effects": 8,
+      "parameters": [
+        1
+      ]
+    },
+    "native_linux_bitrev8x4_v1": {
+      "effects": 8,
+      "parameters": [
+        1
+      ]
+    }
+  },
+  "external_imports": 0,
+  "full_linux_acceptance": "HOLD",
+  "input_widths": {
+    "native_linux_bitrev16_v1": 16,
+    "native_linux_bitrev32_v1": 32,
+    "native_linux_bitrev8_v1": 8,
+    "native_linux_bitrev8x4_v1": 32
+  },
+  "memory_effects": [],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification_variants": [
+    "bitrev8-skip-pairs",
+    "bitrev16-high-return",
+    "bitrev32-skip-halfwords",
+    "bitrev8x4-reverse-bytes"
+  ],
+  "reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "configuration": "CONFIG_HAVE_ARCH_BITREVERSE unset; generic table and constant macro paths",
+    "paths": [
+      "include/linux/bitrev.h",
+      "include/asm-generic/bitops/__bitrev.h",
+      "lib/bitrev.c"
+    ],
+    "repository": "gregkh/linux"
+  },
+  "result": "Zero-extended reversal of the low 8/16/32 input bits; bitrev8x4 reverses bits within each low32 byte without reordering byte lanes.",
+  "schema": "heptakernel.native-linux-bitrev-abi.v1",
+  "source": "src/linux_bitrev_v1.hepta",
+  "source_sha256": "1a57632f6d0e007410e260bd4a4c85c79eb523136b57be637c22a8d5c9298a02",
+  "upstream_narrowing": "The upstream public macros assign their argument to u8, u16 or u32 before reversal; the HIA u64 ABI masks the corresponding input bits."
+}
