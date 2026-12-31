@@ -1,0 +1,349 @@
+{
+  "schema": "heptakernel.task-accounting-reap-v1-abi.v1",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "delivery_status": "SOURCE_ONLY_UNEXECUTED",
+  "source": {
+    "path": "src/task_accounting_reap_v1.hepta",
+    "git_blob": "92ce3609a6b63b45005c1231e7f11dafc160abe0",
+    "bytes": 13528
+  },
+  "source_lock": {
+    "path": "compatibility/task-accounting-reap-v1-source-lock.json",
+    "git_blob": "5e6f86b3a83771699ad879d111cc5938854150ab",
+    "bytes": 4709
+  },
+  "exports": [
+    {
+      "name": "native_task_accounting_reap_v1",
+      "parameters": [
+        "readbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        64,
+        576,
+        2368
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "machine_argument_words": 6
+    }
+  ],
+  "imports": [
+    {
+      "name": "native_task_wait4_rusage_step",
+      "parameters": [
+        "readbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        64,
+        336,
+        1224
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "source": "src/task_wait4_rusage_step.hepta",
+      "complete_source_git_blob": "9f882040a48e6cfa439cc9a018561fb6c2579d2a",
+      "abi_git_blob": "324d0fc1048117c549e8b03e80995ec010a77a8b"
+    },
+    {
+      "name": "native_task_accounting_publish",
+      "parameters": [
+        "readbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        208,
+        328
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "source": "src/task_accounting_owner.hepta",
+      "complete_source_git_blob": "8fe367138cedbfe60a772aed37b493236f18ece1",
+      "abi_git_blob": "41750aab04c3c7944f32d30315bc2da37740065d"
+    }
+  ],
+  "complete_provider_source_closure": [
+    "src/task_wait4_rusage_step.hepta",
+    "src/task_accounting_owner.hepta",
+    "src/task_wait4_plan.hepta",
+    "src/task_terminal_wait.hepta",
+    "src/task_rusage_values.hepta"
+  ],
+  "changed_original_provider_bytes": 0,
+  "raw": {
+    "bytes": 64,
+    "format": "Exactly the existing native_task_wait4_rusage_step raw64 request; no pointer arguments or new identity request.",
+    "words": [
+      "version_1",
+      "expected_registry_epoch",
+      "parent_pid",
+      "parent_incarnation",
+      "raw_wait4_pid_argument",
+      "raw_wait4_options_argument",
+      "reserved_0",
+      "reserved_0"
+    ]
+  },
+  "live": {
+    "bytes": 576,
+    "regions": [
+      {
+        "name": "accounting_owner",
+        "offset": 0,
+        "bytes": 328,
+        "original_format": "HIAACO01"
+      },
+      {
+        "name": "terminal_ledger",
+        "offset": 328,
+        "bytes": 128,
+        "original_format": "task-terminal-wait-v1"
+      },
+      {
+        "name": "child_event_binding",
+        "offset": 456,
+        "bytes": 32,
+        "words": [
+          "version_1",
+          "child_pid",
+          "child_incarnation",
+          "normal_event_epoch"
+        ]
+      },
+      {
+        "name": "child_terminal_total",
+        "offset": 488,
+        "bytes": 88,
+        "original_format": "task-rusage raw88"
+      }
+    ],
+    "authoritative_parent_children": {
+      "root": "accounting_owner",
+      "offset": 152,
+      "bytes": 88
+    },
+    "separate_persistent_parent_total": false,
+    "parent_binding": {
+      "accounting_owner_pid": 16,
+      "accounting_owner_incarnation": 24,
+      "ledger_parent_pid": 24,
+      "ledger_parent_incarnation": 32,
+      "comparison": "full u64 equality after a successful normal-child step only"
+    },
+    "lifecycle": "Caller composes existing initialized owners and supplies exclusive serialized lifetime. This component creates no task, PID, ledger event or accounting owner."
+  },
+  "work": {
+    "bytes": 2368,
+    "public_bytes": 272,
+    "private_bytes": 2096,
+    "regions": [
+      {
+        "name": "public_original_wait4_result",
+        "offset": 0,
+        "bytes": 272
+      },
+      {
+        "name": "private_original_step_live",
+        "offset": 272,
+        "bytes": 336
+      },
+      {
+        "name": "private_original_step_work",
+        "offset": 608,
+        "bytes": 1224
+      },
+      {
+        "name": "private_accounting_owner",
+        "offset": 1832,
+        "bytes": 328
+      },
+      {
+        "name": "private_publication_request",
+        "offset": 2160,
+        "bytes": 208
+      }
+    ],
+    "nested_step_live": {
+      "ledger": [
+        272,
+        128
+      ],
+      "parent_children_total": [
+        400,
+        88
+      ],
+      "child_event_binding": [
+        488,
+        32
+      ],
+      "child_terminal_total": [
+        520,
+        88
+      ]
+    },
+    "publication_request": {
+      "version": [
+        2160,
+        8
+      ],
+      "pid_incarnation_revision": [
+        2168,
+        24
+      ],
+      "unchanged_own": [
+        2192,
+        88
+      ],
+      "merged_children": [
+        2280,
+        88
+      ]
+    }
+  },
+  "check_and_call_order": [
+    "Exact raw64/live576/work2368 shapes before any payload access.",
+    "Stage legacy live336 from original ledger128, owner CHILDREN88, child binding32 and child terminal total88.",
+    "Call complete native_task_wait4_rusage_step on two private disjoint work regions.",
+    "End both loans, then require the actual full-u64 step status to equal zero.",
+    "Read the original public disposition at private-step-result offset24.",
+    "If disposition is not normal_child_result3, skip every owner-header, identity, canonical-state and revision check and skip accounting_publish.",
+    "For normal_child_result3 only, compare accounting-owner PID/incarnation with the validated private ledger's parent PID/incarnation.",
+    "Copy the entire owner328 privately. Construct original publication request208 from constant version1, current owner PID/incarnation/revision, original SELF88 and the step's merged parent88.",
+    "Call complete native_task_accounting_publish on private request208/private owner328.",
+    "End both loans, then require the actual full-u64 publication status to equal zero.",
+    "Only after both private providers succeeded, copy complete new owner328 and ledger128 back to live; retain binding32 and child total88.",
+    "Copy the original result body264 into public offsets8..271; write the original READY word at offset0 last."
+  ],
+  "public_result": {
+    "format": "Unchanged original HIAW4R01 272-byte result. A normal child's rusage remains its terminal total before merging.",
+    "ready_ascii": "HIAW4R01",
+    "ready_u64": "3544423291496253768",
+    "rusage": [
+      128,
+      144
+    ],
+    "words": [
+      "READY",
+      "version_1",
+      "result_bytes_272",
+      "disposition",
+      "return_result_present",
+      "planned_linux_result_u64",
+      "wait_status_present",
+      "normal_wait_status",
+      "child_pid_or_zero",
+      "consumed_normal_event",
+      "registry_epoch_after",
+      "event_epoch_or_zero",
+      "rusage_present",
+      "child_incarnation_or_zero",
+      "parent_total_updated",
+      "reserved_zero"
+    ],
+    "component_status_is_not_linux_result": true,
+    "old_ready_after_refusal": "A previously valid READY result is preserved, but authorizes no new operation after a nonzero current component return."
+  },
+  "behavior": {
+    "normal_child": "Existing original step performs its single event consumption and eight wrapping sums plus unsigned RSS maximum privately. Existing original publisher validates the complete canonical owner, equal SELF/THREAD and page units, then increases its revision once. Zero-valued child counters still consume one event and advance revision once.",
+    "non_child": "PENDING, WNOHANG-with-no-event and ECHILD preserve the entire live576. The accounting owner is not validated, its header/revision is not read, and accounting_publish is not called. Unused owner or child-record corruption does not add a new refusal to an otherwise admitted original non-child step.",
+    "revision_max": "Non-child outcomes remain admitted at accounting revision UINT64_MAX. A normal-child publication refusal at UINT64_MAX leaves the external ledger unconsumed and the entire external owner unchanged.",
+    "replay": "A successful normal-child commit retains the original CONSUMED ledger and advances its original registry epoch. The old raw expected epoch becomes stale; an appropriate refreshed request yields the original no-child result without another owner publication.",
+    "unchanged_on_normal_child": [
+      "complete SELF raw88",
+      "complete THREAD raw88",
+      "immutable owner header except revision",
+      "child event binding32",
+      "child terminal raw88"
+    ],
+    "parent_rss": "CHILDREN uses only prior children and child terminal RSS maximum; parent's SELF RSS is never merged into CHILDREN.",
+    "byte_units": "Original raw88 has nanosecond CPU words and per-contributor normalized 512-byte block counters. No second byte-to-block conversion or early time projection is added.",
+    "concurrent_atomic_commit": false,
+    "arbitrary_fault_rollback": false
+  },
+  "refusal": {
+    "shape_u64": "18446744073709551594",
+    "normal_child_parent_mismatch_u64": "18446744073709551605",
+    "provider_status": "Forward each complete original provider's actual full-u64 nonzero result without narrowing.",
+    "all_normal_nonzero_preserve": {
+      "live": [
+        0,
+        576
+      ],
+      "public": [
+        0,
+        272
+      ]
+    },
+    "shape_refusal_preserves_entire_work": true,
+    "scratch_may_change_on_nonshape_refusal": true,
+    "revision_exhaustion_is_private_contract_status": true,
+    "priority": "Original raw/step validation comes first. Only after zero step status and normal-child disposition is full-width parent PID/incarnation equality checked. A mismatch returns private -11 before canonical-owner checks. A matching owner is then checked in the unchanged accounting publisher's request/canonical-state/revision/payload order."
+  },
+  "caller_obligations": [
+    "All three roots are fully allocated ordinary live buffers and pairwise disjoint for the complete call.",
+    "Hold the same exclusive serialization across every live owner/ledger reader and writer for the complete call.",
+    "Supply the already authenticated terminal ledger and coherent child terminal total including previously reaped descendants; matching bytes do not authenticate current, child termination or cleanup.",
+    "Use the original single-thread-leader normal-terminal-event scope. No task authority, PID reuse, rearm, thread-group acquisition or scheduler state is constructed.",
+    "Bind actual accounting configuration and page units; preserve owner, ledger and previous accounting lifetimes.",
+    "Separate private contract status, original wait disposition, planned Linux result and any later user-copy result."
+  ],
+  "provenance": {
+    "new_functions": [
+      "native_task_accounting_reap_v1",
+      "acrp_parent_matches"
+    ],
+    "preserved_complete_helpers": [
+      "acrp_read64",
+      "acrp_write64",
+      "acrp_copy"
+    ],
+    "complete_helper_source": "src/task_wait4_rusage_step.hepta",
+    "helper_changes": "Only wrs_read64/wrs_write64/wrs_copy names become acrp_read64/acrp_write64/acrp_copy. Exact literal inverse restores all original helper bytes.",
+    "new_prefix_bytes": 10152,
+    "renamed_helper_bytes": 3376
+  },
+  "qualification": {
+    "source_authored": true,
+    "source_author_executed": false,
+    "ast_parsed": false,
+    "model_executed": false,
+    "test_executed": false,
+    "hia_compiled": false,
+    "hia_executed": false,
+    "native_executed": false,
+    "host_command_executed": false,
+    "guest_executed": false,
+    "ci_executed": false,
+    "real_accounting_sample_acquisition": false,
+    "authenticated_current": false,
+    "locks_integrated": false,
+    "default_syscall_route": false,
+    "physical_usercopy": false,
+    "full_linux_acceptance": "HOLD",
+    "static_provider_call_sites": 2,
+    "observed_provider_calls": 0
+  },
+  "stack_policy": {
+    "fixed_bytes": 65536,
+    "minimum_capacity_multiple": 3,
+    "additional_reserve_bytes": 4096,
+    "complete_fresh_graph_measurement_required": true,
+    "new_stack_bound_claimed": false
+  }
+}

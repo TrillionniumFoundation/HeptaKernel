@@ -1,0 +1,160 @@
+{
+  "schema": "heptakernel.task-accounting-reap-v1-source-lock.v1",
+  "base": {
+    "repository": "TrillionniumFoundation/HeptaKernel",
+    "commit": "0ef1a8a602591eee7308ceb19c982ec72cc16434"
+  },
+  "providers": [
+    {
+      "role": "ordinary wait/reap event processor",
+      "source": {
+        "path": "src/task_wait4_rusage_step.hepta",
+        "git_blob": "9f882040a48e6cfa439cc9a018561fb6c2579d2a",
+        "bytes": 14942
+      },
+      "abi": {
+        "path": "compatibility/task-wait4-rusage-step-abi.json",
+        "git_blob": "324d0fc1048117c549e8b03e80995ec010a77a8b",
+        "bytes": 7571
+      },
+      "complete_source_read": true,
+      "complete_abi_read": true,
+      "changed_provider_bytes": 0
+    },
+    {
+      "role": "canonical accounting publication",
+      "source": {
+        "path": "src/task_accounting_owner.hepta",
+        "git_blob": "8fe367138cedbfe60a772aed37b493236f18ece1",
+        "bytes": 18499
+      },
+      "abi": {
+        "path": "compatibility/task-accounting-owner-abi.json",
+        "git_blob": "41750aab04c3c7944f32d30315bc2da37740065d",
+        "bytes": 2732
+      },
+      "complete_source_read": true,
+      "complete_abi_read": true,
+      "changed_provider_bytes": 0
+    },
+    {
+      "role": "unchanged complete transitive provider",
+      "source": {
+        "path": "src/task_wait4_plan.hepta",
+        "git_blob": "9ed33e60cc977e8c151d05674f1fb60c7a7b84f4",
+        "bytes": 9609
+      },
+      "abi": {
+        "path": "compatibility/task-wait4-plan-abi.json",
+        "git_blob": "a0f5657abe239416d12aa60a71b665428f65a3ea",
+        "bytes": 7755
+      },
+      "complete_source_read": true,
+      "complete_abi_read": true,
+      "changed_provider_bytes": 0
+    },
+    {
+      "role": "unchanged complete transitive provider",
+      "source": {
+        "path": "src/task_terminal_wait.hepta",
+        "git_blob": "4e3b888353dc359f717af19304c7177f189d80a3",
+        "bytes": 37192
+      },
+      "abi": {
+        "path": "compatibility/task-terminal-wait-abi.json",
+        "git_blob": "8f58387d296d8013efe3cdc8336e96a2c5e209c8",
+        "bytes": 7285
+      },
+      "complete_source_read": true,
+      "complete_abi_read": true,
+      "changed_provider_bytes": 0
+    },
+    {
+      "role": "unchanged complete transitive provider",
+      "source": {
+        "path": "src/task_rusage_values.hepta",
+        "git_blob": "7a2894abf2e442e0c97c69596260bd6586f5494b",
+        "bytes": 17056
+      },
+      "abi": {
+        "path": "compatibility/task-rusage-values-abi.json",
+        "git_blob": "7801f513d7709c6ea9c340582b54f4b48264b52b",
+        "bytes": 19056
+      },
+      "complete_source_read": true,
+      "complete_abi_read": true,
+      "changed_provider_bytes": 0
+    }
+  ],
+  "helper_origin": {
+    "source": "src/task_wait4_rusage_step.hepta",
+    "git_blob": "9f882040a48e6cfa439cc9a018561fb6c2579d2a",
+    "complete_functions": [
+      "wrs_read64",
+      "wrs_write64",
+      "wrs_copy"
+    ],
+    "literal_start": "fn wrs_read64(",
+    "literal_stop": "fn wrs_clear(",
+    "renames": {
+      "wrs_read64": "acrp_read64",
+      "wrs_write64": "acrp_write64",
+      "wrs_copy": "acrp_copy"
+    },
+    "other_source_changes": 0
+  },
+  "linux": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "files": [
+      {
+        "path": "kernel/exit.c",
+        "git_blob": "25a68e1a960529dbeb2dd3f966d81a21f8fe1399",
+        "bytes": 51385,
+        "functions": [
+          {
+            "name": "wait_task_zombie",
+            "first_line": 1185,
+            "last_line": 1309
+          }
+        ]
+      },
+      {
+        "path": "kernel/sys.c",
+        "git_blob": "755bfa5ccd92c632298a84954e79e662cef0e442",
+        "bytes": 74599,
+        "functions": [
+          {
+            "name": "getrusage",
+            "first_line": 1849,
+            "last_line": 1935
+          }
+        ]
+      }
+    ]
+  },
+  "linux_scope": "The complete pinned functions were read. This component covers only the existing ordinary single-parent, single-child, normal-terminal-event accounting profile. It is not a complete wait_task_zombie or getrusage implementation.",
+  "delivery_status": "SOURCE_ONLY_UNEXECUTED",
+  "prohibited_claims": [
+    "real scheduler accounting acquisition",
+    "authenticated current/task provenance",
+    "physical atomic publication",
+    "fault rollback",
+    "concurrent shared-owner safety",
+    "syscall routing",
+    "user copyout",
+    "native or guest execution qualification"
+  ],
+  "execution": {
+    "python": 0,
+    "ast": 0,
+    "imports": 0,
+    "models": 0,
+    "tests": 0,
+    "compilers": 0,
+    "hia": 0,
+    "host_commands": 0,
+    "guest": 0,
+    "ci": 0
+  }
+}
