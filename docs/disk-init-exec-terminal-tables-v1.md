@@ -93,3 +93,9 @@ The existing owner/planner/transfer, old shadow, default, profiles, pins and
 allowlists remain unchanged. Source ABI remains SOURCE_ONLY; separate evidence
 may establish only its actual source-data or compiler scope. Full graph stack,
 runtime adoption, hardware publication and full Linux acceptance remain HOLD.
+
+## Fixed disjoint-borrow compilation
+
+The first observed original-compiler invocation rejected the initial source with exit 2 and empty output. Its exact source and failure remain in the separate static evidence. The correction is confined to `xtt_old_mm`: the unchanged history helper receives a third, literal `context[0:12288]` read-only loan alongside the nonoverlapping pool and claim loans, and active index 0/1 selects two literal table ranges. The parent is never passed while its child loans are live. The original helper bodies and their complete inverse assertions remain unchanged.
+
+The corrected 46,647-byte source was compiled twice by the fixed original disjoint compiler, with identical 31,208-byte ELF64 objects. Its only ordinary import is the existing pending constructor. This closes the observed frontend refusal; it does not establish a linked graph, whole-graph stack proof, runtime qualification, hardware publication, or new Linux compatibility. Source-data execution is recorded separately when actually completed. The earlier reset attempt retains UNKNOWN status.

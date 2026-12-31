@@ -109,20 +109,28 @@ def old_mm(t):
     base=t.read("old_context",64)
     pool=t.borrow("readbuf","old_context",40960,12288)
     claim=t.borrow("readbuf","old_context",53312,12288)
-    state=t.call("bool","ttc_state",pool,claim,"old_context")
-    t.end(claim);t.end(pool)
+    # The pinned history helper reads only header/book bytes below 12288.
+    # Use a disjoint prefix loan; never pass a frozen parent alongside children.
+    prefix=t.borrow("readbuf","old_context",0,12288)
+    state=t.call("bool","ttc_state",pool,claim,prefix)
+    t.end(prefix);t.end(claim);t.end(pool)
     okay=t.all([config,state,
         t.eq(t.read("old_context",128),t.op("u64","int.add.wrap",base,t.c(40960))),
         t.eq(t.read("old_context",144),t.op("u64","int.add.wrap",base,t.c(53312)))])
     t.line("  branch "+okay+" active_table(table_context) old_no()".replace("table_context","old_context"))
     t.line("block active_table(active_context:readbuf)")
     active=t.read("active_context",280)
-    offset=t.op("u64","int.add.wrap",t.c(32768),t.op("u64","int.mul.wrap",active,t.c(4096)))
-    book=t.borrow("readbuf","active_context",8192,544)
-    table=t.borrow("readbuf","active_context",offset,4096)
-    okay=t.call("bool","ttc_table_matches",book,table)
-    t.end(table);t.end(book)
-    t.line("  ret("+okay+")")
+    # The unchanged state helper already proved active in {0,1}. Each branch
+    # uses literal sibling ranges, as required by the original disjoint compiler.
+    t.line("  branch "+t.eq(active,0)+" active_a(active_context) active_b(active_context)")
+    for label,root,offset in (("active_a","table_a_context",32768),
+                              ("active_b","table_b_context",36864)):
+        t.line("block "+label+"("+root+":readbuf)")
+        book=t.borrow("readbuf",root,8192,544)
+        table=t.borrow("readbuf",root,offset,4096)
+        okay=t.call("bool","ttc_table_matches",book,table)
+        t.end(table);t.end(book)
+        t.line("  ret("+okay+")")
     t.line("block old_no()")
     t.line("  ret("+t.c(False,"bool")+")")
     t.line("end")
