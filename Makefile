@@ -3696,3 +3696,6 @@ include tools/task_wait4_options_v2.mk
 
 # Real CPL3 two-task wait4 options, complete PC/Q35 campaign and saved replay.
 include tools/task_pair_wait4_options_v2.mk
+
+# Native atomic64 conditional addition and live-counter acquisition.
+include tools/linux_atomic64_unless_v1.mk
