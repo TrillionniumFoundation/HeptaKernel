@@ -1,0 +1,239 @@
+{
+  "schema": "heptakernel.fs-umask-owner-v1.reference-independent-review.v1",
+  "status": "CLEAR_SOURCE_ONLY_UNEXECUTED",
+  "reviewer": "/root/fd_independent/nr78_edge_review",
+  "baseline_commit": "02d82e08964ed3e5f360d0e83ec38cae33bf1171",
+  "inputs": {
+    "reference": {
+      "label": "Independent supplied-value reference for fs_umask_owner_v1",
+      "bytes": 7776,
+      "sha256": "1bd6d725b7322e25b0868c2531d7b4eaa4337e0c58735227096a4554b4f35f40",
+      "git_blob": "ad43857b5b12c137b68673ce1819e4fb112947d4",
+      "full_source_read": true
+    },
+    "hia": {
+      "path": "src/fs_umask_owner_v1.hepta",
+      "bytes": 11849,
+      "sha256": "83f8d07f01ca7375e8f4c59212ee5f25c011aba2630741c3fe8497c4e2356c0c",
+      "git_blob": "72a0fd15cc5be4ab14171f6f58e8f049c00bd81a",
+      "full_source_read": true
+    },
+    "abi": {
+      "path": "compatibility/native-fs-umask-owner-v1-abi.json",
+      "bytes": 21535,
+      "sha256": "73eb0fcba626075b1f91eecbd2efe8443cb276d127d101f22a4fc2bb9ffd0aef",
+      "git_blob": "5d3d75e88a6380465d9a164f4a730fdfd370b07c",
+      "full_source_read": true
+    },
+    "doc": {
+      "path": "docs/native-fs-umask-owner-v1.md",
+      "bytes": 13232,
+      "sha256": "69b5dc83f3fbfede4b396590d05196e1fa95fe3efb8fa2c8f3983e503f1fa6a3",
+      "git_blob": "219468099d1feda809eb9c9ab69da6196181f4eb",
+      "full_source_read": true
+    }
+  },
+  "original_value_basis": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "path": "kernel/sys.c",
+    "bytes": 74599,
+    "sha256": "bfe454bcaac293a9ffc64947bde56916624b573caafe0e90f7ae45269c55122e",
+    "git_blob": "755bfa5ccd92c632298a84954e79e662cef0e442",
+    "read_scope": "Previously fully read fixed source retained in this review session; its complete105-byte SYSCALL_DEFINE1(umask,int,mask) body was re-read and matched the ABI's exact region."
+  },
+  "scope": "Complete7776-byte reference; complete published HIA, ABI and documentation from the fixed commit. Review covers ordinary supplied-value behavior, representation/domain refusal distinctions, normal-return snapshots, mask/revision/binding semantics and declared qualifications. It does not re-audit the original source author or all provider/history provenance.",
+  "method": "Manual whole-source control-flow and value-contract comparison, supported only by JavaScript text/JSON inventories and complete UTF-8 SHA-256/Git blob identity checks. No Python parser, AST, import, reference/model/test execution or JavaScript translation of the semantic reference.",
+  "lexical_inventory": {
+    "functions": [
+      "_u64",
+      "_snapshot",
+      "_needed",
+      "_word",
+      "linux_normalized_mask",
+      "_result",
+      "reference"
+    ],
+    "function_count": 7,
+    "exception_classes": [
+      "ModelDomainError"
+    ],
+    "imports_in_source": 0,
+    "CLI_or_launcher": false
+  },
+  "concrete_semantic_mismatches": [],
+  "observations": [
+    {
+      "topic": "Declared lengths and Python value domain",
+      "source_functions": [
+        "_u64",
+        "_snapshot",
+        "reference"
+      ],
+      "source_blocks": [
+        "start"
+      ],
+      "finding": "lengths is an exact3-tuple of exact Python ints in0..UINT64_MAX. Bool/subclass/non-int/out-of-range lengths are ModelDomainError representation failures. Only afterward is the full-width tuple compared with(64,64,16); no low32 narrowing. Snapshots are exact immutable bytes or None. Those type-domain guards are not target private-status decisions."
+    },
+    {
+      "topic": "Shape refusal without payload interpretation",
+      "source_functions": [
+        "reference",
+        "_result"
+      ],
+      "source_blocks": [
+        "start",
+        "input_refused"
+      ],
+      "finding": "A validly represented but nonmatching declared shape returns privateEINVAL before _needed or word decoding. Supplied byte snapshots may have lengths different from the invalid declared extents and are returned unchanged. None is preserved as an omitted mathematical payload, not validated or observed native memory."
+    },
+    {
+      "topic": "Needed snapshots and ModelDomainError",
+      "source_functions": [
+        "_needed",
+        "reference"
+      ],
+      "finding": "With correct declared shapes, the reference requires a complete64-byte request before request decoding, a complete64-byte owner only after accepted request format/number, and a complete16-byte output only on success. Missing/incomplete needed bytes raise ModelDomainError rather than inventing a target errno. Requiring a complete initial output even when it is wholly overwritten is explicitly documented as a stricter ordinary-value API boundary."
+    },
+    {
+      "topic": "Protocol refusal precedence",
+      "source_functions": [
+        "reference"
+      ],
+      "source_blocks": [
+        "request_format",
+        "number_check",
+        "owner_check",
+        "binding_check",
+        "normalize_mask",
+        "revision_check"
+      ],
+      "finding": "Within the admitted Python representation domain, shapes precede request version/zero flags/reserved, full-u64 nr95, owner canonicality, full context/incarnation/revision equality, normalization, unchanged comparison and changed-mask terminal-revision refusal. Owner/output payloads may remain omitted on an earlier decision. This is decision precedence, not a claim of identical individual native loads."
+    },
+    {
+      "topic": "Canonical owner and complete binding",
+      "source_functions": [
+        "_word",
+        "reference"
+      ],
+      "source_blocks": [
+        "fs_umask_valid_owner",
+        "binding_check"
+      ],
+      "finding": "Owner magic3544415702255487304, version1, nonzero full-u64 context/incarnation/revision and old_mask<=511 match the HIA. Complete little-endian-u64 decoding makes explicit lower/upper integer checks unnecessary for decoded words. Request identity fields compare at full width. Zero context/incarnation/revision and noncanonical old-mask carriers are rejected rather than normalized; mask0 itself is valid. Context/incarnation/revision MAX values remain admitted."
+    },
+    {
+      "topic": "C int32 normalization",
+      "source_functions": [
+        "linux_normalized_mask"
+      ],
+      "source_blocks": [
+        "normalize_mask"
+      ],
+      "finding": "The new mask alone is narrowed by raw%2^32, interpreted as signed int32, then AND0777. For this positive nine-bit mask, subtracting2^32 to represent a negative int32 cannot alter the retained nine bits. It matches the HIA u64->u32->u64 wrap casts and AND511 and the pinned Linux mask&S_IRWXUGO value expression."
+    },
+    {
+      "topic": "Terminal revision",
+      "source_functions": [
+        "reference"
+      ],
+      "source_blocks": [
+        "same_mask",
+        "revision_check",
+        "overflow_refused"
+      ],
+      "finding": "Normalized equality is tested before revisionMAX. An unchanged mask at MAX succeeds, preserves the complete owner and publishes old_mask/MAX. A changed mask at MAX returns privateEOVERFLOW before requiring output payload, preserving supplied request/owner/output snapshots, including None for an omitted output. EOVERFLOW is private protocol behavior, not a claimed Linux umask failure."
+    },
+    {
+      "topic": "Changed success and opaque preservation",
+      "source_functions": [
+        "reference"
+      ],
+      "source_blocks": [
+        "publish"
+      ],
+      "finding": "Below MAX, next_revision=revision+1 remains representable. The resulting owner keeps[0:32] and[48:64] exactly and changes only revision[32:40] and mask[40:48]. The opaque16-byte suffix is not decoded or constrained. Output is exactly old_mask then resulting_revision as two LE64 words. Python reconstruction describes the final bytes, not the target's mask-before-revision store trace."
+    },
+    {
+      "topic": "Normal refusals and private result",
+      "source_functions": [
+        "_result",
+        "reference"
+      ],
+      "source_blocks": [
+        "input_refused",
+        "unsupported_refused",
+        "integrity_refused",
+        "stale_refused",
+        "overflow_refused"
+      ],
+      "finding": "Every normal refusal passes the original snapshots directly to _result. All ordinary immutable bytes, including opaque tails and any unneeded incomplete snapshot, retain identical contents. _result labels private_status_u64 separately from linux_old_mask_u64 and output_after. Success returns private0; the original Linux value is the published old-mask field, not that private status."
+    },
+    {
+      "topic": "Immutable inputs and scope",
+      "source_functions": [
+        "reference",
+        "_result"
+      ],
+      "finding": "No input bytes are modified. Successful changed/unchanged results use new byte strings as needed. ModelDomainError is an exception about Python representation/preconditions, not a normal protocol return or a rollback claim. No current->fs acquisition, actual pointer validity, access trace, atomic xchg, concurrency, fs->seq sufficiency, alias relation, native acceptance or actual syscall95 route is asserted."
+    }
+  ],
+  "refusal_codes": [
+    {
+      "private_status_u64": "18446744073709551594",
+      "meaning": "EINVAL",
+      "decisions": [
+        "shape",
+        "format"
+      ]
+    },
+    {
+      "private_status_u64": "18446744073709551578",
+      "meaning": "ENOSYS",
+      "decisions": [
+        "number"
+      ]
+    },
+    {
+      "private_status_u64": "18446744073709551611",
+      "meaning": "EIO",
+      "decisions": [
+        "owner"
+      ]
+    },
+    {
+      "private_status_u64": "18446744073709551605",
+      "meaning": "EAGAIN",
+      "decisions": [
+        "binding"
+      ]
+    },
+    {
+      "private_status_u64": "18446744073709551541",
+      "meaning": "EOVERFLOW",
+      "decisions": [
+        "revision-exhausted"
+      ]
+    }
+  ],
+  "qualification": "No material source-contract mismatch found in the declared finite ordinary-value domain. This is an unexecuted independent source review, not syntax/type/compiler acceptance, a model/test pass, native memory observation or complete Linux equivalence.",
+  "execution": {
+    "Python": 0,
+    "AST": 0,
+    "imports": 0,
+    "reference": 0,
+    "semantic_JavaScript_model": 0,
+    "model": 0,
+    "tests": 0,
+    "HIA": 0,
+    "compiler": 0,
+    "decoder": 0,
+    "target": 0,
+    "native": 0,
+    "guest": 0,
+    "host_processes": 0,
+    "CI": 0
+  },
+  "refs_changed": false,
+  "new_history_created": false
+}
