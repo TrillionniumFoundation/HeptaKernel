@@ -1,0 +1,178 @@
+{
+  "schema": "heptakernel.legacy-dirent-native.operator-preexecution-repair.v1",
+  "status": "SOURCE_ONLY_UNEXECUTED",
+  "findings": [
+    {
+      "reviewer": "/root/fd_independent",
+      "subject": "phase outer r1",
+      "finding": "CPython SourceFileLoader probes the project __pycache__ path before reading .py; -B only disables writing. The original audit rejected this unlisted read with RuntimeError, which is not the OSError cache-miss path.",
+      "upstream_python": {
+        "version": "v3.12.3",
+        "path": "Lib/importlib/_bootstrap_external.py",
+        "git_blob": "61dafc0f4cb953396958d92791440006771ea02c",
+        "bytes": 69175
+      },
+      "remedy": "Enumerate only cache_from_source paths for frozen project .py files. Refuse each read before open with FileNotFoundError and a separate expected-cache-miss event. Every unexpected path/write still fails."
+    },
+    {
+      "reviewer": "/root/fd_independent",
+      "subject": "materializer r1",
+      "finding": "The full no-root error JSON was printed before finish populated handled signals, pending cutoff and finalization fields. The later compact summary omitted handled signal number/time.",
+      "remedy": "Emit the full no-path receipt after terminal signal sealing and remove the earlier emission. Refresh the handled-signal list after blocking signals and the final pending check; preserve blocked mask through exit. Both controllers keep the same shared finish implementation."
+    }
+  ],
+  "originals": {
+    "outer": {
+      "bytes": 42471,
+      "sha256": "89040e34db2451e13b0a6f0e170144197494599c5ed448e3ba9d5518d07ccf6c",
+      "git_blob": "d4f63171325bf80b3a2fee35ed8e90e4447f700a"
+    },
+    "materializer": {
+      "bytes": 22692,
+      "sha256": "40e1e1ab30cda71fa7a4e2c2307fc84f876001eeaf58525427edac54c47f1021",
+      "git_blob": "abacbd022f316072a45097b6d0e7bbd72faf2a6b"
+    },
+    "payload": {
+      "bytes": 331776,
+      "sha256": "6e519c76fa95206ba8824e78d60b631be8cd526bee2bea29f3b4e0ac340ee457",
+      "git_blob": "72f2d1133f8acd4c7d39f948480f7ad7fbd5ce5f"
+    },
+    "manifest": {
+      "bytes": 34693,
+      "sha256": "4131da5f36c877fd000500c770ae1ae3578af55b0520558a4f32b7d2fa61a35d",
+      "git_blob": "b815b7427c9507ac7a8eafe47ded6f0287f20a55"
+    }
+  },
+  "revised": {
+    "outer": {
+      "bytes": 44430,
+      "sha256": "7ffaec6e24af5faa617afe0da63c349264a7c76f5e80c0d19303f3c8f99b4274",
+      "git_blob": "84c2c75a29d0d3a6ded8774e08d350c7e17a48ad"
+    },
+    "materializer": {
+      "bytes": 22865,
+      "sha256": "f8b169c78d7eacc769bec4f8529025176db23a9069b69aa63110dc8f48917b8a",
+      "git_blob": "e37c35781f9907353d10e50919b2e3797f2aab5c"
+    },
+    "payload": {
+      "bytes": 333795,
+      "sha256": "3c4231bb1ca4207e3533c7c8ae3f840783d1d692b35f2d44c30bc10b1947e632",
+      "git_blob": "5ca52adf08ba04eb2f91a49ac39d0a3303924b13"
+    },
+    "manifest": {
+      "bytes": 34693,
+      "sha256": "4131da5f36c877fd000500c770ae1ae3578af55b0520558a4f32b7d2fa61a35d",
+      "git_blob": "b815b7427c9507ac7a8eafe47ded6f0287f20a55"
+    }
+  },
+  "outer_edits": [
+    {
+      "label": "refresh handled signals after blocking and pending cutoff",
+      "before": "    report[\"pending_signals_at_cutoff\"] = sorted(pending)\n",
+      "after": "    report[\"pending_signals_at_cutoff\"] = sorted(pending)\n    report[\"signals\"] = list(SEEN_SIGNALS)\n"
+    },
+    {
+      "label": "emit complete no-path terminal receipt after signal sealing",
+      "before": "    # Keep SIGINT/SIGTERM blocked through one-shot process exit.\n",
+      "after": "    if report_path is None:\n        try:\n            # Preserve the complete sealed receipt when no output root was created.\n            print(json.dumps(report,sort_keys=True,indent=2,allow_nan=False),file=sys.stderr,flush=True)\n        except BaseException as error:\n            report[\"status\"] = \"FAIL\"\n            report[\"finalization_errors\"].append(dict(phase=\"emit_no_path_terminal\", error=repr(error)))\n    # Keep SIGINT/SIGTERM blocked through one-shot process exit.\n"
+    },
+    {
+      "label": "separate expected cache-probe counter",
+      "before": "        self.none_loads = 0\n",
+      "after": "        self.none_loads = 0\n        self.cache_probe_refusals = 0\n"
+    },
+    {
+      "label": "derive only exact frozen project cache paths",
+      "before": "        self.all_files = {str(WORK/row[\"path\"]) for row in manifest[\"source_files\"]}\n",
+      "after": "        self.all_files = {str(WORK/row[\"path\"]) for row in manifest[\"source_files\"]}\n        import importlib.util\n        need(sys.pycache_prefix is None, \"No alternate project bytecode cache root\")\n        self.cache_probes = {importlib.util.cache_from_source(path):path for path in self.allowed}\n"
+    },
+    {
+      "label": "cache miss before any bytecode read",
+      "before": "                if not allowed or writing:\n                    self.record(event, True, path=name)\n",
+      "after": "                if name in self.cache_probes and not writing:\n                    self.cache_probe_refusals += 1\n                    self.record(\"project-bytecode-cache-probe\", False, path=name,\n                                source=self.cache_probes[name], expected_refusal=True,\n                                action=\"FileNotFoundError_before_open\")\n                    # SourceLoader catches OSError and reads the frozen .py next.\n                    # Never open or read cached .pyc bytes, even when present.\n                    raise FileNotFoundError(2, \"Frozen project bytecode cache is deliberately unavailable\", name)\n                if not allowed or writing:\n                    self.record(event, True, path=name)\n"
+    },
+    {
+      "label": "receipt separates expected cache misses",
+      "before": "                    startup_process_image_loads=self.none_loads, journal=read(self.path)[1],\n",
+      "after": "                    startup_process_image_loads=self.none_loads, journal=read(self.path)[1],\n                    project_cache_probe_refusals=self.cache_probe_refusals, project_bytecode_reads=0,\n                    rejected_attempt_scope=\"Unexpected audit failures; expected source-cache misses counted separately\",\n"
+    },
+    {
+      "label": "validate typed cache-read receipt",
+      "before": "             type(audit[\"rejected_attempts\"]) is int and audit[\"rejected_attempts\"] == 0, \"Light audit incomplete\")\n",
+      "after": "             type(audit[\"rejected_attempts\"]) is int and audit[\"rejected_attempts\"] == 0, \"Light audit incomplete\")\n        need(type(audit[\"project_cache_probe_refusals\"]) is int and audit[\"project_cache_probe_refusals\"] >= 0 and\n             type(audit[\"project_bytecode_reads\"]) is int and audit[\"project_bytecode_reads\"] == 0 and\n             audit[\"rejected_attempt_scope\"] == \"Unexpected audit failures; expected source-cache misses counted separately\",\n             \"Project bytecode cache boundary differs\")\n"
+    }
+  ],
+  "materializer_edits": [
+    {
+      "label": "refresh handled signals after blocking and pending cutoff",
+      "before": "    report[\"pending_signals_at_cutoff\"] = sorted(pending)\n",
+      "after": "    report[\"pending_signals_at_cutoff\"] = sorted(pending)\n    report[\"signals\"] = list(SEEN_SIGNALS)\n"
+    },
+    {
+      "label": "emit complete no-path terminal receipt after signal sealing",
+      "before": "    # Keep SIGINT/SIGTERM blocked through one-shot process exit.\n",
+      "after": "    if report_path is None:\n        try:\n            # Preserve the complete sealed receipt when no output root was created.\n            print(json.dumps(report,sort_keys=True,indent=2,allow_nan=False),file=sys.stderr,flush=True)\n        except BaseException as error:\n            report[\"status\"] = \"FAIL\"\n            report[\"finalization_errors\"].append(dict(phase=\"emit_no_path_terminal\", error=repr(error)))\n    # Keep SIGINT/SIGTERM blocked through one-shot process exit.\n"
+    },
+    {
+      "label": "pin the reviewed revised phase outer",
+      "before": "PHASE_OUTER_PIN = {\"bytes\":42471,\"sha256\":\"89040e34db2451e13b0a6f0e170144197494599c5ed448e3ba9d5518d07ccf6c\",\"git_blob\":\"d4f63171325bf80b3a2fee35ed8e90e4447f700a\"}\n",
+      "after": "PHASE_OUTER_PIN = {\"bytes\":44430,\"sha256\":\"7ffaec6e24af5faa617afe0da63c349264a7c76f5e80c0d19303f3c8f99b4274\",\"git_blob\":\"84c2c75a29d0d3a6ded8774e08d350c7e17a48ad\"}\n"
+    },
+    {
+      "label": "remove the premature no-root receipt",
+      "before": "    if report_path is None:\n        # A pre-creation failure leaves the requested root absent; retain its\n        # complete in-memory failure receipt in the operator's raw stderr.\n        print(json.dumps(report,sort_keys=True,indent=2,allow_nan=False),file=sys.stderr,flush=True)\n    return finish(report,report_path,old)\n",
+      "after": "    return finish(report,report_path,old)\n"
+    }
+  ],
+  "payload_change": {
+    "field": "phase_outer_raw",
+    "other_three_fields_unchanged": true,
+    "exact_inverse_utf8_equal": true
+  },
+  "proof": {
+    "outer_forward_inverse_equal": true,
+    "materializer_forward_inverse_equal": true,
+    "shared_prefix_utf8_bytes": 15732,
+    "source74_and_qualified43_and_external4_unchanged": true,
+    "all_four_source_and_payload_objects_full_git_readback": true
+  },
+  "preparation_diagnostic": {
+    "status": "CORRECTED_BEFORE_MANIFEST_OR_EXECUTION",
+    "reason": "JS helper requires Uint8Array; initial caller passed UTF-8 string. Blob itself was uploaded as exact UTF-8 and read back unchanged.",
+    "initial_incorrect": {
+      "bytes": 44430,
+      "sha256": "4a5cd5556b85b77fee0c0b1f380f9c1ca668f61f71c8b330cd2acb238a02c6bd",
+      "git_blob": "b167dcb47012e75d94521d822643f714a7c4a7ba"
+    },
+    "actual": {
+      "bytes": 44430,
+      "sha256": "7ffaec6e24af5faa617afe0da63c349264a7c76f5e80c0d19303f3c8f99b4274",
+      "git_blob": "84c2c75a29d0d3a6ded8774e08d350c7e17a48ad"
+    },
+    "created_blob": "84c2c75a29d0d3a6ded8774e08d350c7e17a48ad",
+    "old_provider_crosscheck": {
+      "bytes": 42471,
+      "sha256": "89040e34db2451e13b0a6f0e170144197494599c5ed448e3ba9d5518d07ccf6c",
+      "git_blob": "d4f63171325bf80b3a2fee35ed8e90e4447f700a"
+    },
+    "host_execution": false
+  },
+  "execution": {
+    "host_jobs": 0,
+    "candidate_imports": 0,
+    "AST_parses": 0,
+    "tests": 0,
+    "source_VM_calls": 0,
+    "HIA_compilers": 0,
+    "C_compilers": 0,
+    "decoders": 0,
+    "subject_calls": 0,
+    "guest_boots": 0,
+    "ref_updates": 0
+  },
+  "limits": [
+    "This is source correction and byte comparison, not runtime qualification.",
+    "The two original drafts and review findings remain retained.",
+    "Unknown poll and timecounter operations are outside this source-only task."
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "schema": "heptakernel.legacy-dirent-native.operations-independent-source-review.v1",
+  "status": "HOLD_SOURCE_UNEXECUTED",
+  "reviewer": "/root/fd_independent",
+  "author": "/root/memory_runtime",
+  "subjects": {
+    "phase_outer": {
+      "bytes": 42471,
+      "sha256": "89040e34db2451e13b0a6f0e170144197494599c5ed448e3ba9d5518d07ccf6c",
+      "git_blob": "d4f63171325bf80b3a2fee35ed8e90e4447f700a"
+    },
+    "materializer": {
+      "bytes": 22692,
+      "sha256": "40e1e1ab30cda71fa7a4e2c2307fc84f876001eeaf58525427edac54c47f1021",
+      "git_blob": "abacbd022f316072a45097b6d0e7bbd72faf2a6b"
+    },
+    "operation_input_manifest": {
+      "bytes": 34693,
+      "sha256": "4131da5f36c877fd000500c770ae1ae3578af55b0520558a4f32b7d2fa61a35d",
+      "git_blob": "b815b7427c9507ac7a8eafe47ded6f0287f20a55"
+    },
+    "canonical_source_manifest": {
+      "bytes": 62888,
+      "sha256": "78e7895b72defd652ac25c96d6bd9f1d72c70935e47e88b29a6e88c8d82d4f3f",
+      "git_blob": "5898d93a3510784b8080b9d8a3526c5fcf8278b4"
+    }
+  },
+  "method": "Full read of 722 outer and 372 materializer lines, exact shared-block comparison, pure-JavaScript normalized inventory fingerprints, exact frozen driver API inspection and primary CPython source read; no candidate execution.",
+  "findings": [
+    {
+      "id": "project-bytecode-cache-probe",
+      "scope": "phase outer",
+      "source_lines": [
+        256,
+        262,
+        326,
+        335
+      ],
+      "status": "BLOCKING_BEFORE_FIRST_LIGHT_IMPORT",
+      "finding": "SourceFileLoader probes a project __pycache__ path before reading source even under -B. The audit hook raises RuntimeError for this unlisted read; get_code catches only OSError, so the normal import cannot reach its source fallback.",
+      "primary_source": {
+        "repository": "python/cpython",
+        "ref": "v3.12.3",
+        "path": "Lib/importlib/_bootstrap_external.py",
+        "url": "https://raw.githubusercontent.com/python/cpython/v3.12.3/Lib/importlib/_bootstrap_external.py",
+        "bytes": 69175,
+        "sha256": "949e115a77dd6b25280195c30b6f5146a303212816b3221430ad82467d4f3133",
+        "git_blob": "61dafc0f4cb953396958d92791440006771ea02c",
+        "relevant_lines": [
+          1062,
+          1088,
+          1127,
+          1145,
+          1183,
+          1190
+        ]
+      },
+      "required_boundary": "Never allow unpinned bytecode. Use a bound source-only loader or deliberately refuse only exact frozen-source read-only cache probes as OSError cache misses, without opening any .pyc. Unknown paths and writes remain denied.",
+      "actual_runtime_failure_observed": false
+    },
+    {
+      "id": "precreation-failure-signal-receipt",
+      "scope": "materializer/common finish",
+      "source_lines": [
+        202,
+        237,
+        364,
+        368
+      ],
+      "status": "FAILURE_RECORD_GAP",
+      "finding": "The no-report-path branch prints the full report before finish adds recorded signals, pending cutoff and finalization fields. The later small summary omits recorded signals, so a handled pre-creation signal has no retained full signal receipt.",
+      "required_boundary": "Emit the full no-report-path report after terminal signal sealing, retaining the primary error and summary. Keep cancellation signals blocked through one-shot exit.",
+      "actual_runtime_failure_observed": false
+    }
+  ],
+  "checked_without_new_blocker": [
+    "All74 normalized source rows and43 qualified rows exactly match the published freeze; both fixed fingerprints independently recomputed.",
+    "Current four external pins match the root's actual desktop read; all19 original component source modes are644 in its published source-gate report.",
+    "Ordinary single-link nonsymlink files, canonical parents, before/after stat endpoint, full bytes/SHA256/Git/mode checks and fresh output constrain all source/tool copies.",
+    "All69 source origins and43+4 tools are read before ROOT creation; the materializer only creates74 copied/new sources plus fixed auxiliary metadata, then rechecks origins and tools.",
+    "Parent records one exact child command, raw exclusive stdout/stderr, true Popen/PID state, unreaped leader identity and bounded TERM/KILL/reap; signal handler records during creation/cleanup.",
+    "Predecessors require terminalPASS and manifest/controller bindings. Native modes invoke unchanged driverCLI with no extra verifier.",
+    "Plan/result schemas and success counters match the frozen driver. Build12/acquisition32/replay12 decoder plans are not described as complete parent grandchild observations.",
+    "Light audit precedes project import, allows only one explicitly recorded startup ctypes process-image None handle, and collects exact33 unittest methods; uncounted model totals remain null.",
+    "Post-phase source/tool/self/manifest/prior-report identities are checked; failure-prefix counts remain explicitly unverified original fields rather than invented zeros."
+  ],
+  "normalized_manifest": {
+    "source_rows_exact": true,
+    "source_count": 74,
+    "source_bytes": 1167297
+  },
+  "fingerprints": {
+    "source": "0f281df76a0b7800400976b27801de242fdfe3bf8e0c7eaab661da79d03b9306",
+    "qualified": "96c1ada3eb762f0c8f0b16c1cdfffa01db0ea4af1b60cd837665b7b2c0de9c5e",
+    "sourceCount": 74,
+    "qualifiedCount": 43
+  },
+  "shared_common_block": {
+    "outer_common_chars": 14974,
+    "materializer_contains_exact_common": true
+  },
+  "frozen_unchanged": {
+    "canonical_sources": 74,
+    "baseline_sources": 69,
+    "qualified_tools": 43
+  },
+  "next_review": "Inspect the exact fixes plus updated materializer outer pin/payload; preserve all r1 originals and do not execute them.",
+  "execution": {
+    "python_ast": 0,
+    "python_import": 0,
+    "tests": 0,
+    "model": 0,
+    "compiler": 0,
+    "decoder": 0,
+    "subject_calls": 0,
+    "host": 0,
+    "guest": 0,
+    "ref_writes": 0
+  }
+}
