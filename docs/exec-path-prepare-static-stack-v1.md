@@ -19,6 +19,21 @@ Both candidate reports have complete input readback. The entry reaches 316 funct
 
 This remains a standalone synchronous entry proof. The eventual syscall caller, callback transport, interrupt nesting and fault handling are not part of this graph. No runtime stack allocation or default was changed; runtime qualification remains false.
 
+## Independent ai395 compilation and current-main replay
+
+An independent build on ai395 used the original source baseline `d4afbf9225c4c2f9cb23eec065ff97c74901083b` and the reviewed 19,344-byte builder. The five selected compiler profiles were restored and admitted with the original validators: 551 files and 38,272,016 payload bytes. Thirty-six actual HIA compiler invocations produced eighteen reproducible objects. The resulting linked library has the same size and SHA256 as the CI image above.
+
+The original evidence retains the initial missing-document refusal, the completed build, both original padding refusals, the first exact-encoding correction and its six focused regression groups. A separate replay then used the unchanged main checker from `9d9bec4b72c54823e6e3a892962a7ec3beaad86a`: 36,080 bytes, SHA256 `692ae7402d40f6af182b50658fbc562115bc64e5148a2639d6c7f0c555b6bec2`, Git blob `43693eb80fb7f50f9fcecc22e9de38db0b50dffd`. The pinned original frame analyzer and margin policy were retained.
+
+This current-main replay independently reproduced the 31,984-byte invocation bound and 100,048-byte policy requirement. The 64 KiB control failed its margin by 34,512 bytes; the 256 KiB candidate passed. Both reports have complete entry and native instruction coverage, all twenty-three exports, 83,738 export-reachable instructions and eighteen byte-bound padding instructions, accounting for the full 83,756-instruction decode. All 534 original inputs, earlier reports and original publication files matched their pre-run hashes after the replay. This replay performed zero HIA compilations, native subject calls or guest executions.
+
+| Retained package | Archive bytes | Files / uncompressed bytes | Archive SHA256 |
+| --- | ---: | ---: | --- |
+| [Original restoration, build and correction](../validation/exec-path-prepare-static-20261231-a10c/) | 10,422,912 | 1,226 / 93,306,218 | `a55cab856b9bc7436db9bf9b31a1a18a248b3b99c04bad1279c176a3337e38e2` |
+| [Current-main checker replay](../validation/exec-path-prepare-main-stack-20261231-a10c/) | 1,002,068 | 52 / 17,718,382 | `2c98e2bd982924190de63766a7d9f4b0e4afc8df589493ad3d53e4b89fa9d68b` |
+
+Each package includes a complete manifest and publication record. Every archive member was read back and checked for byte length, SHA256 and mode. The historical reports keep their original paths, source identities and failure states; the newer replay is an additional observation of the same unchanged machine code.
+
 ## Portable command
 
 Run from a checkout containing the pinned original stack analyzer and margin policy:
