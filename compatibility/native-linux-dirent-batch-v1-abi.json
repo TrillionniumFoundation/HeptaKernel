@@ -1,0 +1,194 @@
+{
+  "commit": {
+    "atomicity": "logical commit under exclusive, fault-free residency; not hardware-atomic publication",
+    "cookie": "last emitted row's next_cookie",
+    "cursor": "advance by complete emitted records only",
+    "nonpositive_result": "request and output unchanged",
+    "not_filesystem_f_pos": "next_entry/position_cookie describe only emitted snapshot records. A Linux filesystem may advance f_pos before emitting any record, including on EINVAL; that iterator behavior is outside this component.",
+    "positive_result": "Only emitted record headers, names, NUL terminators, final type bytes and request[8:24] may change."
+  },
+  "default_runtime_integrated": false,
+  "effect_mask": 14,
+  "effects": [
+    "read",
+    "write",
+    "trap"
+  ],
+  "excluded": [
+    "fd lookup and lifetime",
+    "filesystem enumeration/namespace mutation",
+    "user-pointer copyout/partial EFAULT",
+    "pending signals/FILLDIR_FLAG_NOINTR scheduling",
+    "getdents64, old_readdir, compat and x32 record layouts",
+    "syscall dispatch/default boot",
+    "unbounded directory snapshots",
+    "SMP locking"
+  ],
+  "export": "native_linux_dirent_batch_v1",
+  "full_linux_acceptance": "HOLD",
+  "linux_reference": {
+    "commit": "ea5adf2e9e933a41805de530979d773340ee0cc0",
+    "tag": "v7.3.10",
+    "lock": "compatibility/native-linux-dirent-batch-v1-linux-source-lock.json",
+    "primary_path": "fs/readdir.c",
+    "primary_git_blob": "f2288841337ad10eea121f64db86109aff1ca104",
+    "functions": [
+      "verify_dirent_name",
+      "filldir",
+      "getdents"
+    ]
+  },
+  "metadata_contract": 1,
+  "output": {
+    "alignment_padding": "Bytes after the appended NUL and before the final d_type byte are not written.",
+    "alignment_requirement": "none beyond valid mapped byte views",
+    "cookie_bits": 64,
+    "cookie_semantics": "Opaque next position supplied by the directory iterator; no arithmetic, generation or monotonicity assumption.",
+    "d_type": "type_flags & 15",
+    "inode_bits": 64,
+    "name": "exact specified bytes followed by NUL",
+    "offsets": {
+      "d_ino": 0,
+      "d_name": 18,
+      "d_off": 8,
+      "d_reclen": 16,
+      "d_type": "record_length - 1"
+    },
+    "reclen": "round_up(18 + name_length + 2, 8)",
+    "unwritten_suffix": "not written"
+  },
+  "parameters": [
+    "snapshot:readbuf",
+    "request:mutbuf",
+    "output:mutbuf"
+  ],
+  "preconditions": [
+    "Three disjoint views under the unchanged borrowed-view ABI.",
+    "Resident mappings and stable immutable entries throughout the call.",
+    "Caller serializes request/output access; no concurrent mutation, unmap or observers.",
+    "Snapshot cookies come from a real directory iterator.",
+    "Explicit x86-64 LP64: unsigned long is64 bits; pointer/usize and wire words are64 bits; no x32/ILP32.",
+    "No pending-signal or user-copy-fault behavior is modeled. All three mappings remain valid throughout the call."
+  ],
+  "profile": "hepta.hia.program.link-views.v1",
+  "request": {
+    "capacity_must_fit_output_view": true,
+    "capacity_range": [
+      0,
+      2147483647
+    ],
+    "entry_count_range": [
+      0,
+      64
+    ],
+    "exact_bytes": 32,
+    "fields": {
+      "capacity": [
+        24,
+        8
+      ],
+      "entry_count": [
+        0,
+        8
+      ],
+      "next_entry": [
+        8,
+        8
+      ],
+      "position_cookie": [
+        16,
+        8
+      ]
+    },
+    "next_entry_range": "0..entry_count"
+  },
+  "result": "u64: nonnegative byte count or two's-complement Linux errno",
+  "returns": {
+    "after_complete_prefix": "positive sum of emitted reclen values, even if a later record is invalid or does not fit",
+    "eof_without_emission": 0,
+    "first_record_bad_name": -5,
+    "first_record_does_not_fit": -22,
+    "shape_error": -22
+  },
+  "scalar_register_words": 6,
+  "schema": "heptakernel.native-linux-dirent-batch-v1-abi.v1",
+  "scope": "Native x86-64 LP64 legacy-getdents record emission for a bounded immutable caller-owned directory snapshot. Not a complete getdents syscall.",
+  "snapshot": {
+    "byte_order": "little",
+    "exact_length": "entry_count * 4128",
+    "fields": {
+      "inode": [
+        0,
+        8
+      ],
+      "name_length": [
+        16,
+        4
+      ],
+      "name_storage": [
+        32,
+        4096
+      ],
+      "next_cookie": [
+        8,
+        8
+      ],
+      "reserved": [
+        24,
+        8
+      ],
+      "type_flags": [
+        20,
+        4
+      ]
+    },
+    "max_entries": 64,
+    "name_length_valid": [
+      1,
+      4095
+    ],
+    "name_validation": "EIO for length zero, length >= PATH_MAX=4096 or '/' in the specified bytes. Embedded NUL is preserved, matching Linux verify_dirent_name.",
+    "slot_bytes": 4128
+  },
+  "qualification": {
+    "status": "SOURCE_ONLY_UNEXECUTED",
+    "new_execution_performed": false,
+    "default_routing": false,
+    "original_c_oracle": false
+  },
+  "derivation": {
+    "provider": {
+      "path": "src/linux_dirent64_batch.hepta",
+      "git_blob": "7766cedb71ca87e49752e8d6c36b0c55ddcb9731",
+      "bytes": 15405,
+      "sha256": "6130a8300cb12471f7a41de08829cfde702ccca58af4175c8c43d90b41f2634c"
+    },
+    "provider_abi": {
+      "path": "compatibility/native-linux-dirent64-batch-abi.json",
+      "git_blob": "1ad6b02a70bd3a158856ff5f3f6178e29e1fb677"
+    },
+    "new_hia": {
+      "path": "src/linux_dirent_batch_v1.hepta",
+      "git_blob": "69c1b10148a538135c0caf4e2d0c80e302393250",
+      "bytes": 15466,
+      "sha256": "67d281f7a23eff927330fae9ca05c0f4b77852daca5870258ba66e75ae0ef731"
+    },
+    "changes": [
+      "public export and private helper namespace",
+      "name offset19 to18",
+      "dtype offset18 to record_length-1"
+    ],
+    "all_other_hia_bytes": "Exact inverse to the complete pinned provider."
+  },
+  "finite_width": {
+    "max_snapshot_bytes": 264192,
+    "min_record_bytes": 24,
+    "max_record_bytes": 4120,
+    "max_emitted_bytes": 263680,
+    "max_request_capacity": 2147483647,
+    "reclen_bits": 16,
+    "inode_cookie_bits": 64,
+    "no_lp64_inode_overflow": "Under LP64 unsigned long and u64 have the same width; Linux filldir's narrower-inode EOVERFLOW branch is unreachable.",
+    "arithmetic": "Count<=64 before count*4128; name1..4095 before name+27; written<=capacity before capacity-written. All additions/subtractions remain in range."
+  }
+}
