@@ -1,0 +1,144 @@
+{
+  "commit": {
+    "atomicity": "logical commit under exclusive, fault-free residency; not hardware-atomic publication",
+    "cookie": "last emitted row's next_cookie",
+    "cursor": "advance by complete emitted records only",
+    "nonpositive_result": "request and output unchanged",
+    "not_filesystem_f_pos": "next_entry/position_cookie describe only emitted snapshot records. A Linux filesystem may advance f_pos before emitting any record, including on EINVAL; that iterator behavior is outside this component.",
+    "positive_result": "only emitted record fields/name terminators and request[8:24] may change"
+  },
+  "default_runtime_integrated": false,
+  "effect_mask": 14,
+  "effects": [
+    "read",
+    "write",
+    "trap"
+  ],
+  "excluded": [
+    "fd lookup and lifetime",
+    "filesystem enumeration/namespace mutation",
+    "user-pointer copyout/partial EFAULT",
+    "pending signals/FILLDIR_FLAG_NOINTR scheduling",
+    "compat/x32/legacy getdents layouts",
+    "syscall dispatch/default boot",
+    "unbounded directory snapshots",
+    "SMP locking"
+  ],
+  "export": "native_linux_dirent64_batch",
+  "full_linux_acceptance": "HOLD",
+  "linux_reference": {
+    "commit": "ea5adf2e9e933a41805de530979d773340ee0cc0",
+    "lock": "compatibility/native-linux-dirent64-batch-linux-source-lock.json",
+    "tag": "v7.3.10"
+  },
+  "metadata_contract": 1,
+  "output": {
+    "alignment_padding": "not written",
+    "alignment_requirement": "none beyond valid mapped byte views",
+    "cookie_bits": 64,
+    "cookie_semantics": "Opaque next position supplied by the directory iterator; no arithmetic, generation or monotonicity assumption.",
+    "d_type": "type_flags & 15",
+    "inode_bits": 64,
+    "name": "exact specified bytes followed by NUL",
+    "offsets": {
+      "d_ino": 0,
+      "d_name": 19,
+      "d_off": 8,
+      "d_reclen": 16,
+      "d_type": 18
+    },
+    "reclen": "round_up(19 + name_length + 1, 8)",
+    "unwritten_suffix": "not written"
+  },
+  "parameters": [
+    "snapshot:readbuf",
+    "request:mutbuf",
+    "output:mutbuf"
+  ],
+  "preconditions": [
+    "Three disjoint views under the unchanged borrowed-view ABI.",
+    "Resident mappings and stable immutable entries throughout the call.",
+    "Caller serializes request/output access; no concurrent mutation, unmap or observers.",
+    "Snapshot cookies come from a real directory iterator."
+  ],
+  "profile": "hepta.hia.program.link-views.v1",
+  "request": {
+    "capacity_must_fit_output_view": true,
+    "capacity_range": [
+      0,
+      2147483647
+    ],
+    "entry_count_range": [
+      0,
+      64
+    ],
+    "exact_bytes": 32,
+    "fields": {
+      "capacity": [
+        24,
+        8
+      ],
+      "entry_count": [
+        0,
+        8
+      ],
+      "next_entry": [
+        8,
+        8
+      ],
+      "position_cookie": [
+        16,
+        8
+      ]
+    },
+    "next_entry_range": "0..entry_count"
+  },
+  "result": "u64: nonnegative byte count or two's-complement Linux errno",
+  "returns": {
+    "after_complete_prefix": "positive sum of emitted reclen values, even if a later record is invalid or does not fit",
+    "eof_without_emission": 0,
+    "first_record_bad_name": -5,
+    "first_record_does_not_fit": -22,
+    "shape_error": -22
+  },
+  "scalar_register_words": 6,
+  "schema": "heptakernel.native-linux-dirent64-batch-abi.v1",
+  "scope": "Complete resident record-emission sub-boundary for an immutable caller-owned directory batch; not a complete getdents64 syscall.",
+  "snapshot": {
+    "byte_order": "little",
+    "exact_length": "entry_count * 4128",
+    "fields": {
+      "inode": [
+        0,
+        8
+      ],
+      "name_length": [
+        16,
+        4
+      ],
+      "name_storage": [
+        32,
+        4096
+      ],
+      "next_cookie": [
+        8,
+        8
+      ],
+      "reserved": [
+        24,
+        8
+      ],
+      "type_flags": [
+        20,
+        4
+      ]
+    },
+    "max_entries": 64,
+    "name_length_valid": [
+      1,
+      4095
+    ],
+    "name_validation": "EIO for length zero, length >= PATH_MAX=4096 or '/' in the specified bytes. Embedded NUL is preserved, matching Linux verify_dirent_name.",
+    "slot_bytes": 4128
+  }
+}

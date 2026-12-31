@@ -1,6 +1,23 @@
 # LP64 legacy getdents: pure source-contract runner
 
-**SOURCE_ONLY_UNEXECUTED.** Root owns first materialization, execution and publication. No host job, candidate import, Python AST, model/test, compiler, decoder, FFI, target, guest or Git ref operation occurred during preparation.
+**SOURCE_CONTRACT_PASS.** The first authorized desktop source-contract run completed all 24 fixed methods with exit 0. The materializer and test runner each ran once under their original owned job IDs. This result covers source/text/integer-model contracts; native HIA qualification and default-kernel integration remain pending.
+
+## First actual desktop result
+
+| Observation | Actual result |
+| --- | --- |
+| Source materialization | PASS; 19 source files / 290276 bytes; 21 data files published |
+| Source contracts | 24 PASS; 0 errors, failures, skips or expected failures |
+| Test journal | 127 events: 24 starts, 24 outcomes, 24 stops and 55 passing subtests |
+| Execution audit | 89 allowed events; 0 rejected, process, ctypes or extra-project-import attempts |
+| Frozen inputs | All 22 inputs unchanged before/after, including 19 sources, runner, manifest and Python |
+| Complete retained outputs | 25 files / 398500 bytes, independently read in 26 version-pinned chunks |
+| New HIA/C, compiler, decoder, source-VM or guest calls | 0 |
+| Model invocation count | Uncounted; `actual_model_calls=null` |
+
+The exact [execution report](../validation/native-linux-dirent-batch-v1-20261230/source-contract-execution-r1/report.json), [operator verification](../validation/native-linux-dirent-batch-v1-20261230/source-contract-execution-r1/operator-verification.json) and [complete evidence index](../validation/native-linux-dirent-batch-v1-20261230/source-contract-execution-r1/index.json) retain the successful run, all original outputs and the earlier transport read errors. No test was rerun to resolve those read errors.
+
+Report SHA256: `8f3c713c752be26be5932e6fbed007329974f2fef69c4aef462e6076fd6e65f9`; report Git blob: `22405813d65865d2e7010ef15d5703045cbe855e`.
 
 ## Immutable source package
 
@@ -23,7 +40,7 @@ The new manifest binds source freeze `995c672471bb50f196cf873656bd03c6139cc97b`:
 
 The fixed interpreter is /usr/bin/python3.12, 8014048 bytes, mode 0755, SHA256 `665275d9e92ca17f6d04903b20c235ff1071d121c0a920ce1e08b6f234c7091a`. Its actual bytes are checked; no compiler discovery or qualified-tool restoration is required.
 
-## New paths and exact command
+## Recorded first command
 
 Source root: `/tmp/heptakernel-0095-dirent-legacy-source-r1/worktree`.
 
@@ -60,7 +77,7 @@ The exact 24 method IDs and their order are fixed before execution. Each start, 
 
 48 ordinary hand fixtures plus 5 retained steps are 53 distinct prepared fixtures, not an actual call count. The runner deliberately records `actual_model_calls=null` and `model_call_count_status="NOT_COUNTED_BY_THIS_RUNNER"`. Do not report 53 actual model calls from this gate.
 
-An actual PASS would establish source/text/integer-model contracts only. It supplies no new HIA/C execution, native qualification, syscall 78 routing, kernel image, default adoption or guest evidence.
+This actual PASS establishes source/text/integer-model contracts only. It supplies no new HIA/C execution, native qualification, syscall 78 routing, kernel image, default adoption or guest evidence.
 
 ## Retention and first failures
 
@@ -68,4 +85,4 @@ A complete run declares 25 ordinary files plus report.json: 19 source copies; in
 
 The inherited INT/TERM protocol preserves the first exception separately from finalization errors, blocks terminal signals while sealing, records a final pending-signal cutoff and holds the mask until exit. Partial outcomes and raw failures remain evidence. External operator captures are still required.
 
-No original poll context, UNKNOWN job, timecounter uploader, private sidecar or old native campaign is accessed. No branch or tag moved. Two guide-writing tool attempts were explicitly aborted before dispatch and produced no file/object; this is the first retained guide version.
+The source-contract run did not access the original poll context, UNKNOWN job, timecounter uploader, private sidecars or old native campaigns. The original unexecuted preparation guide remains in source commit f69b3b6d5b85cfb793f18c1618b4a4d9d7e92568 and the complete source history. Its two earlier aborted guide-writing attempts produced no file/object. This current guide records the first actual source-contract result and its publication.
