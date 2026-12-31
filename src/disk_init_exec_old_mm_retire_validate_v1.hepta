@@ -1,0 +1,65 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_exec_old_mm_retire_validate_v1)
+import native_disk_init_exec_old_mm_retire_plan_v1(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_disk_init_exec_old_mm_retire_validate_v1(owners:readbuf,plan:readbuf,scratch:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(owners:readbuf,plan:readbuf,scratch:mutbuf)
+  v_ol:usize = buffer.len(owners)
+  v_pl:usize = buffer.len(plan)
+  v_sl:usize = buffer.len(scratch)
+  v_os:usize = const() {"value":65600}
+  v_ps:usize = const() {"value":36864}
+  v_oc:bool = compare.eq(v_ol,v_os)
+  v_pc:bool = compare.eq(v_pl,v_ps)
+  v_sc:bool = compare.eq(v_sl,v_ps)
+  v_c1:bool = bool.and(v_oc,v_pc)
+  v_c2:bool = bool.and(v_c1,v_sc)
+  branch v_c2 invoke(owners,plan,scratch) invalid()
+block invoke(i_owners:readbuf,i_plan:readbuf,i_scratch:mutbuf)
+  v_status:u64 = call(i_owners,i_scratch) {"function":"native_disk_init_exec_old_mm_retire_plan_v1"}
+  v_zero:u64 = const() {"value":0}
+  v_good:bool = compare.eq(v_status,v_zero)
+  branch v_good compare(i_plan,i_scratch) refused(i_scratch,v_status)
+block compare(c_plan:readbuf,c_scratch:mutbuf)
+  v_view:readbuf = borrow.read(c_scratch)
+  v_equal:u64 = call(c_plan,v_view) {"function":"retire_validate_equal"}
+  _ = loan.end(v_view)
+  v_ok:u64 = const() {"value":0}
+  v_is_equal:bool = compare.eq(v_equal,v_ok)
+  branch v_is_equal valid() refused(c_scratch,v_equal)
+block refused(f_scratch:mutbuf,f_status:u64)
+  v_begin:usize = const() {"value":0}
+  v_extent:usize = const() {"value":36864}
+  v_clear:u8 = const() {"value":0}
+  _ = buffer.fill_range(f_scratch,v_begin,v_extent,v_clear)
+  ret(f_status)
+block valid()
+  v_success:u64 = const() {"value":0}
+  ret(v_success)
+block invalid()
+  v_invalid:u64 = const() {"value":18446744073709551594}
+  ret(v_invalid)
+end
+fn retire_validate_equal(a:readbuf,b:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(a:readbuf,b:readbuf)
+  e_zero:usize = const() {"value":0}
+  jump loop(a,b,e_zero)
+block loop(l_a:readbuf,l_b:readbuf,l_at:usize)
+  e_limit:usize = const() {"value":36864}
+  e_more:bool = compare.lt(l_at,e_limit)
+  branch e_more read(l_a,l_b,l_at) equal()
+block read(r_a:readbuf,r_b:readbuf,r_at:usize)
+  e_left:u8 = buffer.load(r_a,r_at)
+  e_right:u8 = buffer.load(r_b,r_at)
+  e_same:bool = compare.eq(e_left,e_right)
+  branch e_same next(r_a,r_b,r_at) unequal()
+block next(n_a:readbuf,n_b:readbuf,n_at:usize)
+  e_one:usize = const() {"value":1}
+  e_next:usize = int.add.wrap(n_at,e_one)
+  jump loop(n_a,n_b,e_next)
+block unequal()
+  e_bad:u64 = const() {"value":18446744073709551611}
+  ret(e_bad)
+block equal()
+  e_good:u64 = const() {"value":0}
+  ret(e_good)
+end

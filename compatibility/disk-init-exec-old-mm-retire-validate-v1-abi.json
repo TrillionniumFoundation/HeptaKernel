@@ -1,0 +1,56 @@
+{
+  "authority": "Validation binds data to one stable snapshot; it grants no allocation lease, revocation, terminal authority or permission to free.",
+  "default_runtime_adopted": false,
+  "export": "native_disk_init_exec_old_mm_retire_validate_v1",
+  "invariants": [
+    "All three exact extents precede any payload access.",
+    "The complete original producer runs once on the same ownership root and scratch.",
+    "Every nonzero producer result is forwarded as a complete u64; scratch is fully cleared.",
+    "Plan bytes are read only after the original producer succeeds.",
+    "A read loan covers the complete scratch during exact 36864-byte comparison and ends before any clear.",
+    "Mismatch returns -5 and clears the complete scratch; success retains the canonical plan.",
+    "Ownership and plan roots remain read-only; no PMM, physical free or hardware operation occurs."
+  ],
+  "preconditions": [
+    "Resident disjoint roots remain stable throughout the complete call.",
+    "The caller retains continuous exclusive ownership across validation and any later terminal consumption."
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "provider": {
+    "actual_calls_on_valid_extents": 1,
+    "name": "native_disk_init_exec_old_mm_retire_plan_v1",
+    "register_words": 4,
+    "source": "src/disk_init_exec_old_mm_retire_plan_v1.hepta",
+    "source_sha256": "5bbed635c8393b307b17c8386e942f4f2b610cd57b82b575fa7a85cfbaa2b7d9"
+  },
+  "register_words": 6,
+  "roots": [
+    {
+      "access": "read",
+      "bytes": 65600,
+      "name": "owners"
+    },
+    {
+      "access": "read",
+      "bytes": 36864,
+      "name": "plan"
+    },
+    {
+      "access": "write",
+      "bytes": 36864,
+      "name": "scratch"
+    }
+  ],
+  "runtime_qualified": false,
+  "schema": "heptakernel.exec-old-mm-retire-validate.v1",
+  "source_bytes": 2712,
+  "source_sha256": "58824f6498bf60f1bfc5acd8d8da6702a1ce2f729e044658ec402da462e856ab",
+  "status": "SOURCE_ONLY",
+  "statuses": {
+    "-22": "An exact root extent is invalid; no payload access.",
+    "-5": "Complete canonical bytes differ; scratch is cleared.",
+    "0": "Complete canonical bytes match.",
+    "other": "Full nonzero producer result; scratch is cleared."
+  },
+  "transitive_owner_sha256": "04cd3191ffa2ac8c6e9bbe85c392faf7736ebef4d32df45ed87d5efd85c1e0fb"
+}
