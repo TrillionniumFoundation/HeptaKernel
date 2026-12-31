@@ -1,0 +1,45 @@
+{
+  "schema": "heptakernel.x86-vfs-poll-zero-dispatch-native-source-delta.v2",
+  "status": "EXACT_TEXT_DELTA_UNEXECUTED",
+  "before": {
+    "bytes": 86920,
+    "sha256": "4348d3bf41a0471f057c7074d3236a14641a2bd8dd2b74f28709a7bee25747b2",
+    "git_blob": "5869213146487fe455e2819540844688ed61287b"
+  },
+  "after": {
+    "bytes": 87647,
+    "sha256": "0e12d19b00ef8bf02846fef5cce15a25b5935686ae393963aa03b88301c16603",
+    "git_blob": "a1234a2471a07ee2a304748f4e88e3078c4aaa7b"
+  },
+  "edits": [
+    {
+      "old": "def source_paths():\n",
+      "new": "# Original provider binding() functions read these immutable helper bodies as\n# data. Only their existing ordinary VFS adaptations enter compilation; none\n# of their separate privilege/exec-image campaigns or author programs is run.\nPASSIVE_PROVIDER_SOURCES = (\n    \"src/vfs_open_owner.hepta\", \"src/vfs_open_existing_path.hepta\",\n    \"src/vfs_exec_image.hepta\", \"src/vfs_fd_flags_sidecar.hepta\",\n    \"src/vfs_fd_route.hepta\", \"src/x86_vfs_scalar_syscalls.hepta\",\n    \"src/x86_vfs_fcntl_syscalls.hepta\", \"src/x86_vfs_lifecycle_syscalls.hepta\",\n    \"src/x86_vfs_io_syscalls.hepta\", \"src/x86_guest_io_admit.hepta\",\n    \"src/x86_guest_pio_admit.hepta\")\n\ndef source_paths():\n"
+    },
+    {
+      "old": "        *ROOT.glob(\"compatibility/*toolchain-lock.json\")}\n",
+      "new": "        *(ROOT / name for name in PASSIVE_PROVIDER_SOURCES),\n        *ROOT.glob(\"compatibility/*toolchain-lock.json\")}\n"
+    },
+    {
+      "old": "row[\"exports\"], report[\"decoder\"])",
+      "new": "row[\"exports\"], report[\"decoder\"][\"path\"])",
+      "count": 2,
+      "independent_finding": "memory_runtime: native.reconstruct_stack third parameter is a path; identity remains checked separately"
+    }
+  ],
+  "forward_complete_bytes_equal": true,
+  "inverse_complete_bytes_equal": true,
+  "reason": [
+    "Explicit immutable passive HIA dependencies used by original provider source bindings",
+    "Pass native.reconstruct_stack its existing decoder path API while retaining full decoder identity validation"
+  ],
+  "execution": {
+    "AST": 0,
+    "imports": 0,
+    "tests": 0,
+    "compilers": 0,
+    "targets": 0,
+    "decoders": 0,
+    "ref_writes": 0
+  }
+}
