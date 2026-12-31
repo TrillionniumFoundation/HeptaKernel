@@ -15,6 +15,14 @@ name: Native HIA Linux atomic64 conditional helpers
     - tests/test_linux_atomic64_signed_conditional_v1.py
     - tools/build_linux_atomic64_signed_conditional_v1.py
     - tools/linux_atomic64_signed_conditional_v1.mk
+    - src/linux_atomic_bitops_v1.hepta
+    - tools/author_linux_atomic_bitops_v1.py
+    - tools/build_linux_atomic_bitops_v1.py
+    - tools/linux_atomic_bitops_v1.mk
+    - tests/test_linux_atomic_bitops_v1.py
+    - tests/linux_atomic_bitops_native_transport_v1.c
+    - tests/linux_reference/atomic_bitops_v1_locked/**
+    - compatibility/linux-atomic-bitops-v1-abi.json
     - tools/bootstrap_hia_kernel.py
     - tools/restore_hia_selected_runtime_toolchains_v1.py
     - tools/restore_hia_production_runtime_toolchains_v1.py
@@ -141,6 +149,7 @@ jobs:
           target.chmod(row['mode']);assert target.read_bytes()==raw
           rows[name]=row
          required=['.github/workflows/native-linux-atomic64-unless-v1.yml', 'tools/build_linux_atomic64_unless_v1.py', 'tests/test_linux_atomic64_unless_v1.py', 'src/linux_atomic64_unless_v1.hepta', 'tests/linux_reference/atomic64_unless_v1_locked/atomic-arch-fallback.h', 'compatibility/hia-kernel-toolchain-lock.json', 'validation/production-runtime-toolchains-v1-20261228/capsules.json', 'src/linux_atomic64_signed_conditional_v1.hepta', 'tests/test_linux_atomic64_signed_conditional_v1.py', 'tools/build_linux_atomic64_signed_conditional_v1.py', 'tools/linux_atomic64_signed_conditional_v1.mk']
+         required += ["src/linux_atomic_bitops_v1.hepta","tools/author_linux_atomic_bitops_v1.py","tools/build_linux_atomic_bitops_v1.py","tools/linux_atomic_bitops_v1.mk","tests/test_linux_atomic_bitops_v1.py","tests/linux_atomic_bitops_native_transport_v1.c","tests/linux_reference/atomic_bitops_v1_locked/arch/x86/include/asm/bitops.h","tests/linux_reference/atomic_bitops_v1_locked/arch/x86/include/asm/rmwcc.h","tests/linux_reference/atomic_bitops_v1_locked/arch/x86/include/asm/asm.h","tests/linux_reference/atomic_bitops_v1_locked/include/linux/args.h","compatibility/linux-atomic-bitops-v1-abi.json"]
          assert all(name in rows for name in required)
          context['status']='SOURCE_FREEZE_PASS'
         except BaseException as error:
@@ -265,6 +274,126 @@ jobs:
          tools=tools,commands=commands,new_hia_compiler_invocations=0,new_native_subject_calls=0,new_guest_executions=0)
         (output/'report.json').write_text(json.dumps(report,sort_keys=True,indent=2)+'\n')
         PYCODE
+
+    - name: Compile and compare native atomic bit operations
+      run: |
+        set -euo pipefail
+        root="$HIA_ATOMIC64_UNLESS_CI_ROOT"
+        bitops_make=(make -f tools/linux_atomic_bitops_v1.mk "HIA_ATOMIC_BITOPS_PYTHON=$(command -v python3)")
+        for stage in source build native; do
+          label="bitops-$stage"
+          case "$stage" in
+            source) argv=("${bitops_make[@]}" check-linux-atomic-bitops-v1-source) ;;
+            build) argv=("${bitops_make[@]}" build-linux-atomic-bitops-v1 "HIA_ATOMIC_BITOPS_COMPILER_DIR=$root/toolchains/profiles/kernel" "HIA_ATOMIC_BITOPS_QUALIFICATION_ROOT=$PWD" "HIA_ATOMIC_BITOPS_BUILD_OUTPUT=$root/bitops-build") ;;
+            native) argv=("${bitops_make[@]}" native-linux-atomic-bitops-v1 "HIA_ATOMIC_BITOPS_BUILD_REPORT=$root/bitops-build/report.json" "HIA_ATOMIC_BITOPS_LIBRARY=$root/bitops-build/linux-atomic-bitops.so" "HIA_ATOMIC_BITOPS_NATIVE_OUTPUT=$root/bitops-native") ;;
+          esac
+          python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/$label.argv.json"
+          status=0
+          "${argv[@]}" > "$root/$label.stdout" 2> "$root/$label.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/$label.exitcode"
+          cat "$root/$label.stdout" "$root/$label.stderr"
+          test "$status" -eq 0
+        done
+        cat > "$root/bitops-report-readback.py" <<'PYCODE'
+        import hashlib,json,pathlib,stat,sys
+        root=pathlib.Path(sys.argv[1]);checkout=pathlib.Path.cwd().resolve()
+        def identity(path):
+            path=pathlib.Path(path).resolve(strict=True);raw=path.read_bytes()
+            return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+        def checked(row):
+            assert identity(row['path'])==row
+        def pair_checked(pair):
+            for row in pair.values():checked(row)
+            assert all(pair['original'][key]==pair['retained'][key] for key in ('bytes','sha256'))
+        build_path=root/'bitops-build/report.json';native_path=root/'bitops-native/report.json'
+        build=json.loads(build_path.read_bytes());native=json.loads(native_path.read_bytes())
+        execution=native['execution']
+        assert build['schema']=='heptakernel.linux-atomic-bitops-build.v1' and build['status']=='PASS'
+        assert build['hia_compiler_invocations']==2
+        assert build['native_subject_calls']==build['guest_executions']==0
+        assert build['public_exports']==['f'+str(i) for i in range(8)] and build['locked_cmpxchg_sites']==6
+        assert native['schema']=='heptakernel.linux-atomic-bitops-native.v1'
+        assert execution['schema']=='heptakernel.linux-atomic-bitops-native-worker.v1'
+        assert native['status']==execution['status']=='PASS'
+        assert native['native_call_count_known'] is execution['native_call_count_known'] is True
+        assert native['behavioral_mismatch'] is execution['behavioral_mismatch'] is False
+        assert native['final_custody_readback_completed'] is True
+        assert native['hia_compiler_invocations']==native['guest_executions']==0
+        assert native['reference_c_compiler_invocations']==1
+        assert native['default_runtime_adopted'] is native['runtime_qualified'] is False
+        assert native['full_linux_acceptance']=='HOLD'
+        assert native['hardware_or_guest_kernel_claimed'] is native['weak_memory_model_proof_claimed'] is False
+        for key in ('native_subject_calls','native_reference_calls'):
+            assert native[key]==execution[key]>0
+        assert execution['sequential_cases']==2688 and execution['sequential_return_comparisons']==7392
+        assert execution['concurrent_trials']==48 and len(execution['concurrent_observations'])==48
+        assert execution['lock_pair_trials']==4 and len(execution['lock_pair_observations'])==4
+        assert build['source']==identity(checkout/'src/linux_atomic_bitops_v1.hepta')
+        assert native['subject_source']==build['source']
+        assert native['build_report']['original']==identity(build_path)
+        assert native['library_input']['original']==build['library']==identity(root/'bitops-build/linux-atomic-bitops.so')
+        assert native['subject_source_retained']['original']==build['source_input']['retained']
+        assert native['test_driver']['original']==identity(checkout/'tests/test_linux_atomic_bitops_v1.py')
+        assert native['transport_input']['original']==identity(checkout/'tests/linux_atomic_bitops_native_transport_v1.c')
+        for key in ('build_report','library_input','test_driver','transport_input','subject_source_retained'):
+            pair_checked(native[key])
+        for key in ('library','object','library_text','compiler_stdin'):checked(build[key])
+        assert native['reference_library']==identity(root/'bitops-native/linux-bitops-reference.so')
+        assert native['worker_result']==identity(root/'bitops-native/worker-result.json')
+        assert json.loads(pathlib.Path(native['worker_result']['path']).read_bytes())==execution
+        assert native['worker_configuration']==identity(root/'bitops-native/worker-config.json')
+        configuration=json.loads(pathlib.Path(native['worker_configuration']['path']).read_bytes())
+        assert configuration['test_driver']==native['test_driver']['original']
+        assert configuration['subject_library']==native['library_input']['retained']
+        assert configuration['reference_library']==native['reference_library']
+        checked(execution['case_stream'])
+        assert [row['label'] for row in native['commands']]==[
+            'compile-original-linux-reference','reference-exports','reference-disassembly','native-worker']
+        for command in native['commands']:
+            assert command['started'] is True and command['exit_code']==0
+            assert command['timed_out'] is False and command['process_group_stopped'] is True
+            for key in ('stdout','stderr'):checked(command[key])
+        headers=['arch/x86/include/asm/bitops.h','arch/x86/include/asm/rmwcc.h',
+                 'arch/x86/include/asm/asm.h','include/linux/args.h']
+        assert set(native['linux_original_headers'])==set(headers)
+        for name in headers:
+            pair=native['linux_original_headers'][name];pair_checked(pair)
+            assert pair['original']==identity(checkout/'tests/linux_reference/atomic_bitops_v1_locked'/name)
+        required=["src/linux_atomic_bitops_v1.hepta","tools/author_linux_atomic_bitops_v1.py","tools/build_linux_atomic_bitops_v1.py","tools/linux_atomic_bitops_v1.mk","tests/test_linux_atomic_bitops_v1.py","tests/linux_atomic_bitops_native_transport_v1.c","tests/linux_reference/atomic_bitops_v1_locked/arch/x86/include/asm/bitops.h","tests/linux_reference/atomic_bitops_v1_locked/arch/x86/include/asm/rmwcc.h","tests/linux_reference/atomic_bitops_v1_locked/arch/x86/include/asm/asm.h","tests/linux_reference/atomic_bitops_v1_locked/include/linux/args.h","compatibility/linux-atomic-bitops-v1-abi.json"]
+        context=json.loads((root/'context.json').read_bytes())
+        source_readback={}
+        for name in required:
+            expected=context['source_inputs'][name];actual=identity(checkout/name)
+            assert all(actual[key]==expected[key] for key in ('path','bytes','sha256'))
+            assert stat.S_IMODE((checkout/name).stat().st_mode)==expected['mode']
+            retained=root/'sources'/name
+            assert retained.read_bytes()==(checkout/name).read_bytes()
+            assert stat.S_IMODE(retained.stat().st_mode)==expected['mode']
+            source_readback[name]=expected
+        # Each side retains its actual lock retry count; scheduler-dependent totals need not match.
+        report=dict(schema='heptakernel.atomic-bitops-ci-readback.v1',status='PASS',
+            build_report=identity(build_path),native_report=identity(native_path),
+            worker_result=native['worker_result'],case_stream=execution['case_stream'],
+            source_inputs=source_readback,readback_script=identity(__file__),
+            subject_library=build['library'],reference_library=native['reference_library'],
+            observed_subject_calls=native['native_subject_calls'],
+            observed_reference_calls=native['native_reference_calls'],
+            admitted_build_hia_compiler_invocations=build['hia_compiler_invocations'],
+            admitted_native_reference_c_compiler_invocations=native['reference_c_compiler_invocations'],
+            new_hia_compiler_invocations=0,new_native_subject_calls=0,new_reference_c_calls=0,
+            new_guest_executions=0,full_linux_acceptance='HOLD')
+        (root/'bitops-readback-report.json').write_text(json.dumps(report,sort_keys=True,indent=2)+'\n')
+        print(json.dumps(dict(status=report['status'],observed_subject_calls=report['observed_subject_calls'],
+            observed_reference_calls=report['observed_reference_calls'],new_guest_executions=0),sort_keys=True))
+        PYCODE
+        label=bitops-readback
+        argv=(python3 -I -S -B "$root/bitops-report-readback.py" "$root")
+        python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/$label.argv.json"
+        status=0
+        "${argv[@]}" > "$root/$label.stdout" 2> "$root/$label.stderr" || status=$?
+        printf '%s\n' "$status" > "$root/$label.exitcode"
+        cat "$root/$label.stdout" "$root/$label.stderr"
+        test "$status" -eq 0
 
     - name: Pack all original sources inputs outputs and modes
       id: pack_evidence
