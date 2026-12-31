@@ -1,0 +1,1841 @@
+{
+  "schema": "heptakernel.disk-init-brk-data-rlimit-admission-v1.cases.v1",
+  "status": "PREPARED_LITERAL_CASES_UNEXECUTED",
+  "base_commit": "3c1d34995b1bcf0d58a73fdf477e51e6ed2bdee6",
+  "reference": {
+    "path": "tests/disk_init_brk_data_rlimit_admission_v1_reference.py",
+    "bytes": 14294,
+    "sha256": "786cdb38080c9c86f7fb76ce536796c8eed8d159a0937ac0cf2a1a41dd9e30fc",
+    "git_blob": "0a071e0369bc69445a8e963f9d9f3477e4268078"
+  },
+  "subject": {
+    "path": "src/disk_init_brk_data_rlimit_admission_v1.hepta",
+    "bytes": 12297,
+    "sha256": "f85c8c44da43e41945c082d056f97389c3d21b731ab11e61c36216cf9a5a6c6d",
+    "git_blob": "9af188602afce267a7dfb9418dcb4cc89de6ef26"
+  },
+  "abi": {
+    "path": "compatibility/native-disk-init-brk-data-rlimit-admission-v1-abi.json",
+    "bytes": 13709,
+    "sha256": "cd292668df8270d37129411cd00b5b73d994e23565d6acd48c87cc3034262122",
+    "git_blob": "58232df858fb88be82ed8dacc09f451a57bde34c"
+  },
+  "original_plan": {
+    "bytes": 7172,
+    "sha256": "95b973eaa623cf153c1b9b8ff989c511f1da819720b6ffcc04f5caf068242983",
+    "git_blob": "0d7e59f210092eab0b44bb70c1330aff69302b48"
+  },
+  "construction": {
+    "base": "Exactly the original plan's eight state words and twelve capture-header words; all u64 values are decimal strings.",
+    "state_word_edits": "Replace an indexed word of the eight-word state. Capture tail initially copies the resulting entire state.",
+    "capture_word_edits": "Replace an indexed word of the twelve-word capture header; no narrowing.",
+    "capture_tail_xor": "Apply explicit byte-index/xor-mask pairs only after copying the complete state into the tail.",
+    "unavailable_payloads": "None markers are value-model domain descriptions, not pointers, mappings, or native no-access evidence.",
+    "expected_results": "Handwritten mathematical expectations. No reference, source, VM, target or translated JavaScript model was run to obtain them.",
+    "layout": "Metadata for a future controlled native fixture only. Python values do not prove aliasing or physical permissions.",
+    "comparison": "Compare the literal normalized return/decision/stage/scalar fields; separately compare state_after/capture_after to the exact supplied inputs when views_preserved is true."
+  },
+  "base": {
+    "state_words": [
+      "3544415723411556680",
+      "1",
+      "7",
+      "2097152",
+      "2099200",
+      "2359296",
+      "2097152",
+      "2359296"
+    ],
+    "capture_header_words": [
+      "3544408001328793928",
+      "1",
+      "71",
+      "9",
+      "17",
+      "71",
+      "9",
+      "17",
+      "526336",
+      "2097152",
+      "1572864",
+      "1048576"
+    ],
+    "requested": "2099200",
+    "state_length": "64",
+    "capture_length": "160"
+  },
+  "family_count": 18,
+  "vector_count": 144,
+  "modeled_domain_refusal_vector_count": 2,
+  "families": [
+    {
+      "plan_id": "query-below-minimum",
+      "expected": {
+        "kind": "admission",
+        "return_u64": "1",
+        "decision": "MINIMUM_REFUSED",
+        "stage": "minimum",
+        "modeled_scalar_calls": 0,
+        "scalar_return_u64": null,
+        "views_preserved": true
+      },
+      "rationale": "The canonical minimum is 2097152, above requested zero. Binding is valid and the numeric provider must remain uncalled.",
+      "vectors": [
+        {
+          "id": "zero",
+          "requested": "0"
+        },
+        {
+          "id": "zero-with-zero-finite-limit",
+          "requested": "0",
+          "capture_word_edits": [
+            [
+              8,
+              "0"
+            ]
+          ],
+          "notes": [
+            "Minimum refusal precedes a finite-limit computation that would otherwise refuse."
+          ]
+        }
+      ]
+    },
+    {
+      "plan_id": "minimum-minus-one",
+      "expected": {
+        "kind": "admission",
+        "return_u64": "1",
+        "decision": "MINIMUM_REFUSED",
+        "stage": "minimum",
+        "modeled_scalar_calls": 0,
+        "scalar_return_u64": null,
+        "views_preserved": true
+      },
+      "rationale": "2097151 is below the private minimum 2097152 independently of the finite limit.",
+      "vectors": [
+        {
+          "id": "ordinary",
+          "requested": "2097151"
+        },
+        {
+          "id": "zero-limit-still-minimum",
+          "requested": "2097151",
+          "capture_word_edits": [
+            [
+              8,
+              "0"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "plan_id": "exact-minimum",
+      "expected": {
+        "kind": "admission",
+        "return_u64": "0",
+        "decision": "PROCEED_TO_EXISTING_PLANNER",
+        "stage": "scalar",
+        "modeled_scalar_calls": 1,
+        "scalar_return_u64": "0",
+        "views_preserved": true
+      },
+      "rationale": "At requested 2097152 the baseline usage is 524288, below limit 526336. The two additional numeric-domain witnesses use (-1)+1 and 1+(-1), each zero modulo 2^64.",
+      "vectors": [
+        {
+          "id": "ordinary",
+          "requested": "2097152"
+        },
+        {
+          "id": "wrapped-first-subtraction",
+          "requested": "2097152",
+          "capture_word_edits": [
+            [
+              8,
+              "0"
+            ],
+            [
+              9,
+              "2097153"
+            ],
+            [
+              10,
+              "1048577"
+            ]
+          ],
+          "notes": [
+            "Supplied arithmetic witness only; no assertion that this geometry came from a live mm."
+          ]
+        },
+        {
+          "id": "wrapped-second-subtraction",
+          "requested": "2097152",
+          "capture_word_edits": [
+            [
+              8,
+              "0"
+            ],
+            [
+              9,
+              "2097151"
+            ],
+            [
+              10,
+              "1048575"
+            ]
+          ],
+          "notes": [
+            "Supplied arithmetic witness only; both original unsigned subtractions are preserved."
+          ]
+        }
+      ]
+    },
+    {
+      "plan_id": "limit-equality",
+      "expected": {
+        "kind": "admission",
+        "return_u64": "0",
+        "decision": "PROCEED_TO_EXISTING_PLANNER",
+        "stage": "scalar",
+        "modeled_scalar_calls": 1,
+        "scalar_return_u64": "0",
+        "views_preserved": true
+      },
+      "rationale": "Baseline usage is 2048+524288=526336. The wide equality uses 2048+(4296540160-1048576)=4295493632. Equality is permitted, including exact zero.",
+      "vectors": [
+        {
+          "id": "ordinary",
+          "requested": "2099200"
+        },
+        {
+          "id": "high32-finite-equality",
+          "capture_word_edits": [
+            [
+              8,
+              "4295493632"
+            ],
+            [
+              10,
+              "4296540160"
+            ]
+          ]
+        },
+        {
+          "id": "zero-usage-zero-limit",
+          "requested": "2097152",
+          "capture_word_edits": [
+            [
+              8,
+              "0"
+            ],
+            [
+              10,
+              "1048576"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "plan_id": "limit-plus-one-within-same-page",
+      "expected": {
+        "kind": "admission",
+        "return_u64": "2",
+        "decision": "DATA_LIMIT_REFUSED",
+        "stage": "scalar",
+        "modeled_scalar_calls": 1,
+        "scalar_return_u64": "18446744073709551588",
+        "views_preserved": true
+      },
+      "rationale": "2099201 produces usage 526337, one over 526336. Current 2099200 and requested 2099201 are both within [2097152,2101248), so a same-page shortcut must not bypass the limit. Additional literal cases preserve high32 and the finite MAX-1 boundary.",
+      "vectors": [
+        {
+          "id": "ordinary",
+          "requested": "2099201"
+        },
+        {
+          "id": "high32-finite-one-over",
+          "capture_word_edits": [
+            [
+              8,
+              "4295493631"
+            ],
+            [
+              10,
+              "4296540160"
+            ]
+          ],
+          "notes": [
+            "Usage is 4295493632; no low32 comparison is allowed."
+          ]
+        },
+        {
+          "id": "max-usage-finite-limit",
+          "requested": "18446744073709551615",
+          "capture_word_edits": [
+            [
+              8,
+              "18446744073709551614"
+            ],
+            [
+              9,
+              "0"
+            ],
+            [
+              10,
+              "0"
+            ],
+            [
+              11,
+              "0"
+            ]
+          ],
+          "notes": [
+            "Supplied numeric-domain witness: usage UINT64_MAX exceeds finite UINT64_MAX-1."
+          ]
+        }
+      ]
+    },
+    {
+      "plan_id": "limit-minus-one",
+      "expected": {
+        "kind": "admission",
+        "return_u64": "0",
+        "decision": "PROCEED_TO_EXISTING_PLANNER",
+        "stage": "scalar",
+        "modeled_scalar_calls": 1,
+        "scalar_return_u64": "0",
+        "views_preserved": true
+      },
+      "rationale": "2099199 gives usage 526335. The second finite witness gives (UINT64_MAX-0)+(1-0)=0 modulo 2^64, equal to a zero limit.",
+      "vectors": [
+        {
+          "id": "ordinary",
+          "requested": "2099199"
+        },
+        {
+          "id": "full-width-addition-wrap",
+          "requested": "18446744073709551615",
+          "capture_word_edits": [
+            [
+              8,
+              "0"
+            ],
+            [
+              9,
+              "0"
+            ],
+            [
+              10,
+              "1"
+            ],
+            [
+              11,
+              "0"
+            ]
+          ],
+          "notes": [
+            "Admission of this raw value does not override the old planner's independent address refusal."
+          ]
+        }
+      ]
+    },
+    {
+      "plan_id": "decreased-limit-shrink-still-checked",
+      "expected": {
+        "kind": "admission",
+        "return_u64": "2",
+        "decision": "DATA_LIMIT_REFUSED",
+        "stage": "scalar",
+        "modeled_scalar_calls": 1,
+        "scalar_return_u64": "18446744073709551588",
+        "views_preserved": true
+      },
+      "rationale": "The captured current is 2105344. Requested 2097153 is a shrink but usage 524289 exceeds the new limit 524288; the original check precedes shrink handling. Tail is regenerated from the changed state before any explicit tail edit.",
+      "vectors": [
+        {
+          "id": "ordinary",
+          "state_word_edits": [
+            [
+              4,
+              "2105344"
+            ]
+          ],
+          "requested": "2097153",
+          "capture_word_edits": [
+            [
+              8,
+              "524288"
+            ]
+          ]
+        },
+        {
+          "id": "minimum-after-further-limit-decrease",
+          "state_word_edits": [
+            [
+              4,
+              "2105344"
+            ]
+          ],
+          "requested": "2097152",
+          "capture_word_edits": [
+            [
+              8,
+              "524287"
+            ]
+          ],
+          "notes": [
+            "Usage is 524288, one over the lowered limit, despite the request being the exact minimum."
+          ]
+        }
+      ]
+    },
+    {
+      "plan_id": "infinity",
+      "expected": {
+        "kind": "admission",
+        "return_u64": "0",
+        "decision": "PROCEED_TO_EXISTING_PLANNER",
+        "stage": "scalar",
+        "modeled_scalar_calls": 1,
+        "scalar_return_u64": "0",
+        "views_preserved": true
+      },
+      "rationale": "The original finite predicate is false for UINT64_MAX. Geometry is not normalized by this private boundary; the old planner remains separate.",
+      "vectors": [
+        {
+          "id": "maximum-request",
+          "requested": "18446744073709551615",
+          "capture_word_edits": [
+            [
+              8,
+              "18446744073709551615"
+            ]
+          ]
+        },
+        {
+          "id": "maximum-geometry-words",
+          "requested": "2097152",
+          "capture_word_edits": [
+            [
+              8,
+              "18446744073709551615"
+            ],
+            [
+              9,
+              "18446744073709551615"
+            ],
+            [
+              10,
+              "18446744073709551615"
+            ],
+            [
+              11,
+              "18446744073709551615"
+            ]
+          ],
+          "notes": [
+            "Synthetic full-u64 supplied values, not a claim about actual mm geometry."
+          ]
+        }
+      ]
+    },
+    {
+      "plan_id": "beyond-old-ceiling",
+      "expected": {
+        "kind": "admission",
+        "return_u64": "0",
+        "decision": "PROCEED_TO_EXISTING_PLANNER",
+        "stage": "scalar",
+        "modeled_scalar_calls": 1,
+        "scalar_return_u64": "0",
+        "views_preserved": true
+      },
+      "rationale": "The infinite data limit admits requested 2359297, while the unchanged private planner's absolute ceiling remains 2359296. Private zero is only permission to ask that planner.",
+      "vectors": [
+        {
+          "id": "ceiling-plus-one",
+          "requested": "2359297",
+          "capture_word_edits": [
+            [
+              8,
+              "18446744073709551615"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "plan_id": "full-width-generation-readable",
+      "expected": {
+        "kind": "admission",
+        "return_u64": "0",
+        "decision": "PROCEED_TO_EXISTING_PLANNER",
+        "stage": "scalar",
+        "modeled_scalar_calls": 1,
+        "scalar_return_u64": "0",
+        "views_preserved": true
+      },
+      "rationale": "Read-only validity requires nonzero incarnation/generation/epoch, without increment or consumption. UINT64_MAX is therefore not an exhaustion refusal here. The maximum positive signed31 captured PID also belongs to the declared format.",
+      "vectors": [
+        {
+          "id": "generation-max",
+          "capture_word_edits": [
+            [
+              4,
+              "18446744073709551615"
+            ],
+            [
+              7,
+              "18446744073709551615"
+            ]
+          ]
+        },
+        {
+          "id": "incarnation-max",
+          "capture_word_edits": [
+            [
+              3,
+              "18446744073709551615"
+            ],
+            [
+              6,
+              "18446744073709551615"
+            ]
+          ]
+        },
+        {
+          "id": "state-epoch-max",
+          "state_word_edits": [
+            [
+              2,
+              "18446744073709551615"
+            ]
+          ]
+        },
+        {
+          "id": "all-three-terminal-counters",
+          "state_word_edits": [
+            [
+              2,
+              "18446744073709551615"
+            ]
+          ],
+          "capture_word_edits": [
+            [
+              3,
+              "18446744073709551615"
+            ],
+            [
+              4,
+              "18446744073709551615"
+            ],
+            [
+              6,
+              "18446744073709551615"
+            ],
+            [
+              7,
+              "18446744073709551615"
+            ]
+          ]
+        },
+        {
+          "id": "pid-intmax",
+          "capture_word_edits": [
+            [
+              2,
+              "2147483647"
+            ],
+            [
+              5,
+              "2147483647"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "plan_id": "wrong-captured-pid-zero",
+      "expected": {
+        "kind": "admission",
+        "return_u64": "18446744073709551594",
+        "decision": "CAPTURE_SHAPE_OR_FORMAT_ERROR",
+        "stage": "capture",
+        "modeled_scalar_calls": 0,
+        "scalar_return_u64": null,
+        "views_preserved": true
+      },
+      "rationale": "Captured PID is required to be nonzero before comparing expected fields, even if both PID words contain zero.",
+      "vectors": [
+        {
+          "id": "captured-only-zero",
+          "capture_word_edits": [
+            [
+              2,
+              "0"
+            ]
+          ]
+        },
+        {
+          "id": "both-zero",
+          "capture_word_edits": [
+            [
+              2,
+              "0"
+            ],
+            [
+              5,
+              "0"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "plan_id": "wrong-captured-pid-above-intmax",
+      "expected": {
+        "kind": "admission",
+        "return_u64": "18446744073709551594",
+        "decision": "CAPTURE_SHAPE_OR_FORMAT_ERROR",
+        "stage": "capture",
+        "modeled_scalar_calls": 0,
+        "scalar_return_u64": null,
+        "views_preserved": true
+      },
+      "rationale": "Only captured PID is format-constrained to 1..2147483647. Complete u64 values must not be narrowed to an apparent valid low32 PID.",
+      "vectors": [
+        {
+          "id": "first-invalid",
+          "capture_word_edits": [
+            [
+              2,
+              "2147483648"
+            ],
+            [
+              5,
+              "2147483648"
+            ]
+          ]
+        },
+        {
+          "id": "low32-would-be-71",
+          "capture_word_edits": [
+            [
+              2,
+              "4294967367"
+            ],
+            [
+              5,
+              "4294967367"
+            ]
+          ]
+        },
+        {
+          "id": "maximum-u64",
+          "capture_word_edits": [
+            [
+              2,
+              "18446744073709551615"
+            ],
+            [
+              5,
+              "18446744073709551615"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "plan_id": "identity-or-generation-mismatch",
+      "expected": {
+        "kind": "admission",
+        "return_u64": "18446744073709551605",
+        "decision": "STALE_BINDING",
+        "stage": "binding",
+        "modeled_scalar_calls": 0,
+        "scalar_return_u64": null,
+        "views_preserved": true
+      },
+      "rationale": "The captured format remains valid. Each expected-field mismatch refuses as a stale binding before minimum/limit, including high32-only differences and zero expected counters.",
+      "vectors": [
+        {
+          "id": "pid-differs",
+          "capture_word_edits": [
+            [
+              5,
+              "72"
+            ]
+          ]
+        },
+        {
+          "id": "incarnation-differs",
+          "capture_word_edits": [
+            [
+              6,
+              "10"
+            ]
+          ]
+        },
+        {
+          "id": "generation-differs",
+          "capture_word_edits": [
+            [
+              7,
+              "18"
+            ]
+          ]
+        },
+        {
+          "id": "expected-pid-high32",
+          "capture_word_edits": [
+            [
+              5,
+              "4294967367"
+            ]
+          ]
+        },
+        {
+          "id": "expected-incarnation-high32",
+          "capture_word_edits": [
+            [
+              6,
+              "4294967305"
+            ]
+          ]
+        },
+        {
+          "id": "expected-generation-high32",
+          "capture_word_edits": [
+            [
+              7,
+              "4294967313"
+            ]
+          ]
+        },
+        {
+          "id": "expected-incarnation-zero",
+          "capture_word_edits": [
+            [
+              6,
+              "0"
+            ]
+          ]
+        },
+        {
+          "id": "expected-generation-zero",
+          "capture_word_edits": [
+            [
+              7,
+              "0"
+            ]
+          ]
+        },
+        {
+          "id": "binding-before-query",
+          "requested": "0",
+          "capture_word_edits": [
+            [
+              7,
+              "18"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "plan_id": "any-state-byte-mismatch",
+      "expected": {
+        "kind": "admission",
+        "return_u64": "18446744073709551605",
+        "decision": "STALE_BINDING",
+        "stage": "binding",
+        "modeled_scalar_calls": 0,
+        "scalar_return_u64": null,
+        "views_preserved": true
+      },
+      "rationale": "For each literal byte index 0..63, the separate canonical state is unchanged and exactly that captured-tail byte is XORed with 1. All indices must participate in the binding; these are static input mutations, not computed model outcomes.",
+      "vectors": [
+        {
+          "id": "tail-byte-00",
+          "capture_tail_xor": [
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-01",
+          "capture_tail_xor": [
+            [
+              1,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-02",
+          "capture_tail_xor": [
+            [
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-03",
+          "capture_tail_xor": [
+            [
+              3,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-04",
+          "capture_tail_xor": [
+            [
+              4,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-05",
+          "capture_tail_xor": [
+            [
+              5,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-06",
+          "capture_tail_xor": [
+            [
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-07",
+          "capture_tail_xor": [
+            [
+              7,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-08",
+          "capture_tail_xor": [
+            [
+              8,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-09",
+          "capture_tail_xor": [
+            [
+              9,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-10",
+          "capture_tail_xor": [
+            [
+              10,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-11",
+          "capture_tail_xor": [
+            [
+              11,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-12",
+          "capture_tail_xor": [
+            [
+              12,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-13",
+          "capture_tail_xor": [
+            [
+              13,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-14",
+          "capture_tail_xor": [
+            [
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-15",
+          "capture_tail_xor": [
+            [
+              15,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-16",
+          "capture_tail_xor": [
+            [
+              16,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-17",
+          "capture_tail_xor": [
+            [
+              17,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-18",
+          "capture_tail_xor": [
+            [
+              18,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-19",
+          "capture_tail_xor": [
+            [
+              19,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-20",
+          "capture_tail_xor": [
+            [
+              20,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-21",
+          "capture_tail_xor": [
+            [
+              21,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-22",
+          "capture_tail_xor": [
+            [
+              22,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-23",
+          "capture_tail_xor": [
+            [
+              23,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-24",
+          "capture_tail_xor": [
+            [
+              24,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-25",
+          "capture_tail_xor": [
+            [
+              25,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-26",
+          "capture_tail_xor": [
+            [
+              26,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-27",
+          "capture_tail_xor": [
+            [
+              27,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-28",
+          "capture_tail_xor": [
+            [
+              28,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-29",
+          "capture_tail_xor": [
+            [
+              29,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-30",
+          "capture_tail_xor": [
+            [
+              30,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-31",
+          "capture_tail_xor": [
+            [
+              31,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-32",
+          "capture_tail_xor": [
+            [
+              32,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-33",
+          "capture_tail_xor": [
+            [
+              33,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-34",
+          "capture_tail_xor": [
+            [
+              34,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-35",
+          "capture_tail_xor": [
+            [
+              35,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-36",
+          "capture_tail_xor": [
+            [
+              36,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-37",
+          "capture_tail_xor": [
+            [
+              37,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-38",
+          "capture_tail_xor": [
+            [
+              38,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-39",
+          "capture_tail_xor": [
+            [
+              39,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-40",
+          "capture_tail_xor": [
+            [
+              40,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-41",
+          "capture_tail_xor": [
+            [
+              41,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-42",
+          "capture_tail_xor": [
+            [
+              42,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-43",
+          "capture_tail_xor": [
+            [
+              43,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-44",
+          "capture_tail_xor": [
+            [
+              44,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-45",
+          "capture_tail_xor": [
+            [
+              45,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-46",
+          "capture_tail_xor": [
+            [
+              46,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-47",
+          "capture_tail_xor": [
+            [
+              47,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-48",
+          "capture_tail_xor": [
+            [
+              48,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-49",
+          "capture_tail_xor": [
+            [
+              49,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-50",
+          "capture_tail_xor": [
+            [
+              50,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-51",
+          "capture_tail_xor": [
+            [
+              51,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-52",
+          "capture_tail_xor": [
+            [
+              52,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-53",
+          "capture_tail_xor": [
+            [
+              53,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-54",
+          "capture_tail_xor": [
+            [
+              54,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-55",
+          "capture_tail_xor": [
+            [
+              55,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-56",
+          "capture_tail_xor": [
+            [
+              56,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-57",
+          "capture_tail_xor": [
+            [
+              57,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-58",
+          "capture_tail_xor": [
+            [
+              58,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-59",
+          "capture_tail_xor": [
+            [
+              59,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-60",
+          "capture_tail_xor": [
+            [
+              60,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-61",
+          "capture_tail_xor": [
+            [
+              61,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-62",
+          "capture_tail_xor": [
+            [
+              62,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "tail-byte-63",
+          "capture_tail_xor": [
+            [
+              63,
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "plan_id": "invalid-existing-state",
+      "expected": {
+        "kind": "admission",
+        "return_u64": "18446744073709551611",
+        "decision": "INTEGRITY_ERROR",
+        "stage": "state",
+        "modeled_scalar_calls": 0,
+        "scalar_return_u64": null,
+        "views_preserved": true
+      },
+      "rationale": "Each case violates an explicit inherited canonical-state predicate. The captured tail follows the supplied state, so a state-format failure cannot be misreported as stale. State validation precedes capture format and minimum.",
+      "vectors": [
+        {
+          "id": "magic",
+          "state_word_edits": [
+            [
+              0,
+              "0"
+            ]
+          ]
+        },
+        {
+          "id": "version",
+          "state_word_edits": [
+            [
+              1,
+              "2"
+            ]
+          ]
+        },
+        {
+          "id": "epoch-zero",
+          "state_word_edits": [
+            [
+              2,
+              "0"
+            ]
+          ]
+        },
+        {
+          "id": "start-alignment",
+          "state_word_edits": [
+            [
+              3,
+              "2097153"
+            ],
+            [
+              6,
+              "2097153"
+            ]
+          ]
+        },
+        {
+          "id": "end-alignment",
+          "state_word_edits": [
+            [
+              5,
+              "2359295"
+            ],
+            [
+              7,
+              "2359295"
+            ]
+          ]
+        },
+        {
+          "id": "start-below-one-page",
+          "state_word_edits": [
+            [
+              3,
+              "0"
+            ],
+            [
+              4,
+              "0"
+            ],
+            [
+              5,
+              "4096"
+            ],
+            [
+              6,
+              "0"
+            ],
+            [
+              7,
+              "4096"
+            ]
+          ]
+        },
+        {
+          "id": "empty-arena",
+          "state_word_edits": [
+            [
+              3,
+              "2097152"
+            ],
+            [
+              4,
+              "2097152"
+            ],
+            [
+              5,
+              "2097152"
+            ],
+            [
+              7,
+              "2097152"
+            ]
+          ]
+        },
+        {
+          "id": "arena-capacity",
+          "state_word_edits": [
+            [
+              7,
+              "2363392"
+            ]
+          ]
+        },
+        {
+          "id": "task-end-bound",
+          "state_word_edits": [
+            [
+              3,
+              "140737488347136"
+            ],
+            [
+              4,
+              "140737488347136"
+            ],
+            [
+              5,
+              "140737488355328"
+            ],
+            [
+              6,
+              "140737488347136"
+            ],
+            [
+              7,
+              "140737488355328"
+            ]
+          ]
+        },
+        {
+          "id": "minimum-before-start",
+          "state_word_edits": [
+            [
+              3,
+              "2097151"
+            ]
+          ]
+        },
+        {
+          "id": "current-before-minimum",
+          "state_word_edits": [
+            [
+              4,
+              "2097151"
+            ]
+          ]
+        },
+        {
+          "id": "current-above-ceiling",
+          "state_word_edits": [
+            [
+              4,
+              "2359297"
+            ]
+          ]
+        },
+        {
+          "id": "ceiling-above-end",
+          "state_word_edits": [
+            [
+              5,
+              "2359297"
+            ]
+          ]
+        },
+        {
+          "id": "state-before-capture-and-minimum",
+          "requested": "0",
+          "state_word_edits": [
+            [
+              0,
+              "0"
+            ]
+          ],
+          "capture_word_edits": [
+            [
+              0,
+              "0"
+            ],
+            [
+              7,
+              "18"
+            ]
+          ]
+        },
+        {
+          "id": "invalid-state-needs-no-capture-payload",
+          "state_word_edits": [
+            [
+              0,
+              "0"
+            ]
+          ],
+          "capture_unavailable": true,
+          "notes": [
+            "Unavailable payload is only a value-model marker; this is not a real inaccessible mapping observation."
+          ]
+        }
+      ]
+    },
+    {
+      "plan_id": "capture-magic-or-version",
+      "expected": {
+        "kind": "admission",
+        "return_u64": "18446744073709551594",
+        "decision": "CAPTURE_SHAPE_OR_FORMAT_ERROR",
+        "stage": "capture",
+        "modeled_scalar_calls": 0,
+        "scalar_return_u64": null,
+        "views_preserved": true
+      },
+      "rationale": "Header validity includes magic, version and nonzero captured incarnation/generation. A format failure precedes identity binding and minimum.",
+      "vectors": [
+        {
+          "id": "magic-zero",
+          "capture_word_edits": [
+            [
+              0,
+              "0"
+            ]
+          ]
+        },
+        {
+          "id": "version-zero",
+          "capture_word_edits": [
+            [
+              1,
+              "0"
+            ]
+          ]
+        },
+        {
+          "id": "version-two",
+          "capture_word_edits": [
+            [
+              1,
+              "2"
+            ]
+          ]
+        },
+        {
+          "id": "captured-incarnation-zero",
+          "capture_word_edits": [
+            [
+              3,
+              "0"
+            ],
+            [
+              6,
+              "0"
+            ]
+          ]
+        },
+        {
+          "id": "captured-generation-zero",
+          "capture_word_edits": [
+            [
+              4,
+              "0"
+            ],
+            [
+              7,
+              "0"
+            ]
+          ]
+        },
+        {
+          "id": "format-before-stale-and-query",
+          "requested": "0",
+          "capture_word_edits": [
+            [
+              0,
+              "0"
+            ],
+            [
+              7,
+              "18"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "plan_id": "exact-shape-no-access",
+      "expected": {
+        "kind": "admission",
+        "return_u64": "18446744073709551594",
+        "decision": "CAPTURE_SHAPE_OR_FORMAT_ERROR",
+        "stage": "shape",
+        "modeled_scalar_calls": 0,
+        "scalar_return_u64": null,
+        "views_preserved": true
+      },
+      "rationale": "At least one complete declared length differs from 64/160. Payloads may be unavailable markers because no payload value is needed. Both length predicates precede even state validity. Exact shapes plus unavailable required payloads instead leave the value model domain; no target errno or NULL safety is fabricated.",
+      "vectors": [
+        {
+          "id": "state-length-0",
+          "state_length": "0",
+          "state_unavailable": true,
+          "capture_unavailable": true
+        },
+        {
+          "id": "state-length-1",
+          "state_length": "1",
+          "state_unavailable": true,
+          "capture_unavailable": true
+        },
+        {
+          "id": "state-length-63",
+          "state_length": "63",
+          "state_unavailable": true,
+          "capture_unavailable": true
+        },
+        {
+          "id": "state-length-65",
+          "state_length": "65",
+          "state_unavailable": true,
+          "capture_unavailable": true
+        },
+        {
+          "id": "state-length-159",
+          "state_length": "159",
+          "state_unavailable": true,
+          "capture_unavailable": true
+        },
+        {
+          "id": "state-length-161",
+          "state_length": "161",
+          "state_unavailable": true,
+          "capture_unavailable": true
+        },
+        {
+          "id": "state-length-9223372036854775808",
+          "state_length": "9223372036854775808",
+          "state_unavailable": true,
+          "capture_unavailable": true
+        },
+        {
+          "id": "state-length-18446744073709551615",
+          "state_length": "18446744073709551615",
+          "state_unavailable": true,
+          "capture_unavailable": true
+        },
+        {
+          "id": "capture-length-0",
+          "capture_length": "0",
+          "state_unavailable": true,
+          "capture_unavailable": true
+        },
+        {
+          "id": "capture-length-1",
+          "capture_length": "1",
+          "state_unavailable": true,
+          "capture_unavailable": true
+        },
+        {
+          "id": "capture-length-63",
+          "capture_length": "63",
+          "state_unavailable": true,
+          "capture_unavailable": true
+        },
+        {
+          "id": "capture-length-65",
+          "capture_length": "65",
+          "state_unavailable": true,
+          "capture_unavailable": true
+        },
+        {
+          "id": "capture-length-159",
+          "capture_length": "159",
+          "state_unavailable": true,
+          "capture_unavailable": true
+        },
+        {
+          "id": "capture-length-161",
+          "capture_length": "161",
+          "state_unavailable": true,
+          "capture_unavailable": true
+        },
+        {
+          "id": "capture-length-9223372036854775808",
+          "capture_length": "9223372036854775808",
+          "state_unavailable": true,
+          "capture_unavailable": true
+        },
+        {
+          "id": "capture-length-18446744073709551615",
+          "capture_length": "18446744073709551615",
+          "state_unavailable": true,
+          "capture_unavailable": true
+        },
+        {
+          "id": "shape-before-both-formats",
+          "state_length": "63",
+          "state_word_edits": [
+            [
+              0,
+              "0"
+            ]
+          ],
+          "capture_word_edits": [
+            [
+              0,
+              "0"
+            ]
+          ]
+        },
+        {
+          "id": "valid-shapes-state-unavailable",
+          "state_unavailable": true,
+          "capture_unavailable": true,
+          "expected": {
+            "kind": "model-domain-error",
+            "error": "ModelDomainError"
+          },
+          "notes": [
+            "ModelDomainError only; never run a full-length NULL target from this description."
+          ]
+        },
+        {
+          "id": "valid-shapes-capture-unavailable",
+          "capture_unavailable": true,
+          "expected": {
+            "kind": "model-domain-error",
+            "error": "ModelDomainError"
+          },
+          "notes": [
+            "ModelDomainError after the valid state value; no native access assertion."
+          ]
+        }
+      ]
+    },
+    {
+      "plan_id": "readonly-alias",
+      "expected": {
+        "kind": "admission",
+        "return_u64": "0",
+        "decision": "PROCEED_TO_EXISTING_PLANNER",
+        "stage": "scalar",
+        "modeled_scalar_calls": 1,
+        "scalar_return_u64": "0",
+        "views_preserved": true
+      },
+      "rationale": "The values are unchanged when a future stable read-only state view selects capture[96:160]. iter_cases creates immutable byte values, not real shared-address roots. Native alias/guard/permission evidence is expressly absent.",
+      "vectors": [
+        {
+          "id": "state-is-capture-tail",
+          "layout": {
+            "kind": "FUTURE_READONLY_SHARED_OWNER_DECLARATION",
+            "owner_role": "capture",
+            "owner_bytes": 160,
+            "state_offset": 96,
+            "state_length": 64,
+            "capture_offset": 0,
+            "capture_length": 160,
+            "physical_alias_observed": false,
+            "physical_readonly_observed": false
+          }
+        }
+      ]
+    }
+  ],
+  "execution": {
+    "python_parser": 0,
+    "project_import": 0,
+    "reference": 0,
+    "case_expander": 0,
+    "model": 0,
+    "test": 0,
+    "author": 0,
+    "hia_vm": 0,
+    "compiler": 0,
+    "decoder": 0,
+    "target": 0,
+    "host": 0,
+    "ref": 0,
+    "ci": 0
+  },
+  "not_covered_by_value_data": [
+    "real current task and lock acquisition",
+    "real address aliasing or inaccessible mappings",
+    "native payload-access order",
+    "compiled arithmetic or ABI acceptance",
+    "original planner or finish execution",
+    "original-C brk execution",
+    "runtime stack or default adoption"
+  ]
+}

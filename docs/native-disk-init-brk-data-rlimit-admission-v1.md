@@ -348,3 +348,49 @@ This directory listing is a delivery proposal, not a claim that a ref
 has been updated. The existing history does not embed itself or this
 later Markdown document. Publishing the document separately preserves
 all seven-source and 20-member record identities.
+
+## Supplied-value reference and literal-case increment
+
+The core above was published at
+[3c1d34995b1bcf0d58a73fdf477e51e6ed2bdee6](https://github.com/TrillionniumFoundation/HeptaKernel/commit/3c1d34995b1bcf0d58a73fdf477e51e6ed2bdee6).
+Its full publication readback is retained in source-preparation-r1/publication-readback.json.
+The original seven-source manifest remains byte-for-byte unchanged.
+
+Two later files provide finite value semantics and concrete literal expectations:
+
+- [disk_init_brk_data_rlimit_admission_v1_reference.py](../tests/disk_init_brk_data_rlimit_admission_v1_reference.py)
+- [disk_init_brk_data_rlimit_admission_v1_cases.json](../tests/disk_init_brk_data_rlimit_admission_v1_cases.json)
+
+The separate value-source-r1 manifest fixes **9 files / 141,149 bytes**:
+the unchanged seven-file core plus 14,294 bytes of reference source and
+43,053 bytes of case data. It is not a native build closure.
+
+The pure Python reference has no imports, I/O, CLI or launcher. It expresses
+the original unsigned relation using integer arithmetic and modulo 2^64,
+and separately models the private shape/state/capture/binding/minimum order.
+Its case decoder only constructs immutable value inputs and reads literal
+expectations; it does not execute the reference.
+
+The data has **18 plan families and 144 unique subcases**: 142 literal
+admission expectations and two explicit ModelDomainError expectations for
+unavailable required values. Coverage includes equality and one-byte excess,
+high32 finite limits, both subtraction wraps and addition wrap, same-page
+and lowered-limit shrink ordering, full terminal counters, all 64 captured
+state bytes, every state predicate, refusal precedence and a future overlap
+layout declaration.
+
+All these entries remain **UNEXECUTED**. Static independent review checked
+the source correspondence, literal arithmetic explanations, input metadata,
+complete identities and case inventory. It did not import or run the reference,
+expand cases, execute HIA, observe real input access, or establish a stack bound.
+None and equal immutable bytes are value-model descriptions; they are not
+native NULL, protection or alias evidence.
+
+The separate source manifest, derivation, independent reference/case reviews
+and publication provenance are under:
+
+    validation/native-disk-init-brk-data-rlimit-admission-v1-20261230/value-source-r1/
+
+The author-time PENDING_ROOT_REVIEW fields are retained as historical preparation
+metadata. Independent root review is recorded separately, without changing the
+frozen source or claiming an executed acceptance gate.
