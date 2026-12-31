@@ -1,4 +1,4 @@
-# Runtime104 production build entry
+# Default runtime104 production build entry
 
 The versioned `production-kernel-v2` entry constructs the 104-object HIA kernel
 with native anonymous-header initialization, cold paging configuration and
@@ -6,11 +6,12 @@ memory-success publication. It preserves the original component producers,
 saved semantic readers, composition builders, image bindings and stack limits.
 Every original producer runs in a separate process under `LC_ALL=C` and `LANG=C`.
 
-The root Makefile controls the default selection. This versioned entry is also
-available explicitly through `tools/hia_production_boot_v2.mk`. A default change
-requires the complete runtime104 guest campaign, independent saved aggregation,
-and exact image continuity through a fresh entry receipt. Original reports keep
-their original selection and qualification fields.
+The root `all` target selects `production-kernel-v2`, so bare `make` uses this
+entry. It also remains available explicitly through `tools/hia_production_boot_v2.mk`.
+The legacy `make production-kernel` target continues to select runtime102.
+Default adoption requires the complete runtime104 guest campaign, independent
+saved aggregation, and exact image continuity through a fresh current-entry
+receipt. Original reports keep their original selection and qualification fields.
 
 ## Fresh build
 
@@ -18,7 +19,7 @@ Use the system Python with Linux sealed-memfd support and a fresh output outside
 the source checkout:
 
 ```sh
-make -f tools/hia_production_boot_v2.mk production-kernel-v2 \
+make \
   HIA_PRODUCTION_V2_OUTPUT=/absolute/production-v2
 ```
 
@@ -56,7 +57,7 @@ An already composed runtime104 can be adopted through the original recursive
 runtime104 verifier:
 
 ```sh
-make -f tools/hia_production_boot_v2.mk production-kernel-v2 \
+make \
   HIA_PRODUCTION_V2_OUTPUT=/absolute/current-entry \
   HIA_PRODUCTION_V2_ADOPT_BUILD_REPORT=/absolute/composition/runtime104/report.json
 ```
@@ -110,7 +111,25 @@ Use fresh `HIA_PRODUCTION_V2_EXECUTION`, `HIA_PRODUCTION_V2_AGGREGATE`,
 `HIA_PRODUCTION_V2_BINDINGS` and `HIA_PRODUCTION_V2_DATA` paths when repeating a
 campaign. `replay-production-kernel-v2` rechecks existing guest observations.
 
-The eleven separate driver tests use small metadata fixtures and a Make dry run. They
+The thirteen separate driver tests use small metadata fixtures and Make dry runs. They
 check exact adoption, replacement during verification, changed sources/images, altered commands, failure
-retention, build-stage order and the complete guest target. They perform no
+retention, build-stage order, bare-default and explicit-legacy routing, and the complete guest target. They perform no
 HIA compilation, original component execution or guest qualification.
+
+## Retained qualification and default-entry continuity
+
+The [runtime104 delivery](../validation/native-disk-init-memory-commit-runtime-v1-20261230/qualified-full24-with-pipeline-replay-r1/README.md)
+preserves the runtime103 ancestor and runtime104 successor: 24 observed PC/Q35
+boots and 696 syscall entries and returns per image. The original pipeline's
+48 boots and its saved semantic verification remain immutable. Runtime104
+retains the 65,536-byte boot stack and its original maximum requirement of
+64,912 bytes.
+
+A default-entry adoption runs the original runtime104 `--verify-only` CLI once
+in a fresh output and binds the same linked and boot-image bytes. This is a new
+entry receipt with zero new guest executions; it does not turn historical
+`default_runtime_installed=false` fields into different observations. Whole-Linux
+acceptance remains HOLD. The runtime104 Actions workflow builds through bare
+`make`; the runtime102 workflow keeps its explicit legacy target. Each retains
+its separate full guest campaign and saved aggregation for future requested CI
+runs, whose success must be established by their own actual receipts.

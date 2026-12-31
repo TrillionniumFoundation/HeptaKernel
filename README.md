@@ -18,14 +18,16 @@ The [retained implementation and evidence record](docs/hia-rewrite-progress-2026
 
 ## Current execution frontier — 2026-12-30
 
-The default build still selects the 102-object [production entry](docs/production-kernel-entry-v1.md).
-An explicit [runtime104 entry](docs/production-kernel-entry-v2.md) now drives the
-original cold-paging and memory-publication builders. Its dedicated workflow
-retains the complete 24-case runtime104 production matrix. The
-[cold-memory pipeline](docs/hia-cold-memory-runtime-pipeline-v1.md) independently
-executes both complete runtime103 and runtime104 matrices and their saved
-aggregations. Default adoption requires successful guest evidence and exact
-image continuity through a fresh entry report.
+The default `make` target selects the 104-object [production entry](docs/production-kernel-entry-v2.md).
+The 102-object [legacy entry](docs/production-kernel-entry-v1.md) remains available
+through the explicit `make production-kernel` target. The runtime104 entry drives
+the original cold-paging and memory-publication builders; its dedicated workflow
+retains the complete 24-case production matrix. The
+[cold-memory pipeline](docs/hia-cold-memory-runtime-pipeline-v1.md) retains both
+complete runtime103 and runtime104 matrices and their saved aggregations.
+Default adoption requires a fresh entry report proving exact continuity with
+the qualified 104-object build and image. Changing the default target adds no
+guest execution credit to these retained campaigns.
 
 Completed component batches retain their complete original build and execution
 evidence, saved semantic replay, and archive byte/mode readback:

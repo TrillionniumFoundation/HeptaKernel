@@ -2,7 +2,7 @@
 
 The versioned entry `tools/qualify_hia_cold_memory_runtime_v1.py` connects the
 existing production build to both cold-state migrations and their complete
-guest campaigns. It uses the unchanged 102-object default as input, qualifies
+guest campaigns. It uses the explicit 102-object ancestor as input, qualifies
 the paging initializer and composes runtime103, then qualifies the memory
 success-publication wrapper and composes runtime104. Each candidate runs its
 own complete 24-case PC/Q35 matrix and independent saved-data aggregation.
@@ -16,7 +16,7 @@ HIA components and the original, explicitly recorded boot transport.
 
 ## Reproduction
 
-First build the existing default and restore its pinned emulator:
+First build the explicit legacy ancestor and restore its pinned emulator:
 
 ```sh
 LC_ALL=C LANG=C make production-kernel PYTHON=/usr/bin/python3 HIA_PRODUCTION_OUTPUT=/absolute/baseline
@@ -90,12 +90,17 @@ recorded even when the parent environment requests a localized GNU tool output.
 
 ## Existing implementation contracts
 
-- [Default production entry](production-kernel-entry-v1.md)
+- [Default runtime104 entry](production-kernel-entry-v2.md)
+- [Explicit runtime102 ancestor entry](production-kernel-entry-v1.md)
 - [Cold paging configuration and runtime103](native-disk-init-paging-config-runtime-v1.md)
 - [Cold memory success publication and runtime104](native-disk-init-memory-commit-runtime-v1.md)
 
-Default adoption, HIA target purity, generalized process lifetimes, SMP,
-platform coverage and the whole-Linux acceptance gates remain separate work.
+The [retained complete qualification](../validation/native-disk-init-memory-commit-runtime-v1-20261230/qualified-full24-with-pipeline-replay-r1/README.md)
+contains both original matrices and their saved semantic readback. Default
+adoption binds the same runtime104 image through a fresh current-entry receipt;
+it does not rerun or relabel the retained 48 boots. HIA target purity, generalized
+process lifetimes, SMP, platform coverage and whole-Linux acceptance remain
+separate obligations.
 
 ## Deep verification process deadlines
 

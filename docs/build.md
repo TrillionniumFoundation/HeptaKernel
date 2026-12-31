@@ -9,29 +9,42 @@ and test fixtures. Full Linux acceptance remains a separate HOLD gate.
 
 ## Default production kernel
 
-Bare `make` selects the versioned [production entry](production-kernel-entry-v1.md).
+Bare `make` selects the 104-object [production entry](production-kernel-entry-v2.md).
 Give it a fresh destination outside the checkout:
 
 ```sh
-LC_ALL=C LANG=C make PYTHON=/usr/bin/python3 HIA_PRODUCTION_OUTPUT=/absolute/heptakernel-production
+LC_ALL=C LANG=C make HIA_PRODUCTION_V2_PYTHON=/usr/bin/python3 HIA_PRODUCTION_V2_OUTPUT=/absolute/heptakernel-production-v2
 ```
 
 Use the system Python with Linux sealed-memfd support. The C locale preserves
 the original GNU-tool diagnostic format used by the admission checks.
 
-The entry restores thirteen admitted compiler profiles, builds the original
-101-object runtime, qualifies and independently replays anonymous
-configuration, and composes the 102-object kernel. A repeated invocation
-verifies completed output; a changed entry Makefile or driver requires a new
-entry report. The explicit `disk-init-runtime` target retains the original
-101-object path.
+The entry retains the thirteen admitted compiler profiles and the original
+runtime101 and runtime102 ancestors. It then qualifies and replays cold paging
+configuration, composes runtime103, qualifies memory-success publication, and
+composes runtime104 through the unchanged builders and stack checks. Repeating
+a completed entry runs its original verification; changed entry sources require
+a fresh receipt. An existing runtime104 composition can be adopted by adding
+`HIA_PRODUCTION_V2_ADOPT_BUILD_REPORT=/absolute/composition/runtime104/report.json`.
+This invokes the original recursive verifier and binds the exact 104-object image
+to the current entry without compiling HIA or starting new guests.
 
-Guest execution is separate. The production-entry guide documents restoration
-of the pinned QEMU runtime, `test-production-kernel`, and saved replay. The
-24-case anonymous-configuration suite passes 696 syscall entries and returns
-on the retained images. Its complete fresh default build, cache readback and
-final-Makefile adoption are linked from the guide. The 24 cases do not replace
-the separate 83-target fault-controls workflow or the whole-Linux gates.
+The legacy 102-object entry remains explicit:
+
+```sh
+LC_ALL=C LANG=C make production-kernel PYTHON=/usr/bin/python3 HIA_PRODUCTION_OUTPUT=/absolute/heptakernel-production-v1
+```
+
+The explicit `disk-init-runtime` target retains the original runtime101 path.
+Guest execution remains separate from all build entries. The
+[retained cold-memory qualification](../validation/native-disk-init-memory-commit-runtime-v1-20261230/qualified-full24-with-pipeline-replay-r1/README.md)
+contains the complete 24-case runtime103 and runtime104 matrices and their saved
+semantic readback. Each matrix captured 696 syscall entries and returns. A new
+default-entry receipt must preserve those reports and bind the same runtime104
+image; changing the selector adds no guest observations. The production guide
+documents `test-production-kernel-v2` and saved replay for separately requested
+campaigns. These matrices do not replace the 83-target fault controls or the
+whole-Linux acceptance gates.
 
 ## Pinned inputs
 
@@ -184,7 +197,7 @@ stores the complete proof and rereads it by recomputation. Run
 `make test-disk-init-boot-stack` for independent analyzer controls and
 `make test-disk-init-runtime-cache` for stable-cache and proof-readback checks.
 
-The current default uses the [runtime101 callback-dispatch composition](native-disk-init-callback-dispatch-runtime.md):
+The preserved runtime101 ancestor uses the [runtime101 callback-dispatch composition](native-disk-init-callback-dispatch-runtime.md):
 **101 native objects, 25 assembly CALL sites, and 13 qualified compiler profiles**.
 The new ordinary HIA dispatcher extends the exact 100-object predecessor and
 reuses the original callback-finish provider at object index 90. Its normal and
@@ -202,7 +215,7 @@ retain their own source and image bindings.
 ### Retained 79-object ELF-preparation checkpoint
 
 The following composition and campaign counts describe their named predecessor
-checkpoints. Their nested preservation checks remain mandatory when the current
+checkpoints. Their nested preservation checks remain mandatory when the original
 101-object report authenticates those layers.
 
 The 79-object ELF-preparation checkpoint bound a 64-object base

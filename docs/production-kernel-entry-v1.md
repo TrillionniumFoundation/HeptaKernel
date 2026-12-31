@@ -1,6 +1,6 @@
-# Default production HIA kernel entry
+# Legacy runtime102 production HIA kernel entry
 
-The default `all` target selects `production-kernel`. This entry restores thirteen admitted compiler profiles, builds the original 101-object production runtime, qualifies and replays the HIA anonymous configuration component, and composes the 102-object kernel. A successful report binds the actual ELF64 and ELF32 images to their complete source and qualification inputs.
+The explicit `production-kernel` target selects this legacy 102-object entry. Bare `make` selects the [runtime104 entry](production-kernel-entry-v2.md). This entry restores thirteen admitted compiler profiles, builds the original 101-object production runtime, qualifies and replays the HIA anonymous configuration component, and composes the 102-object kernel. A successful report binds the actual ELF64 and ELF32 images to their complete source and qualification inputs.
 
 The original explicit `disk-init-runtime` target and its makefile remain available. The new entry retains the original baseline report and every original object identity.
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import json
 import os
+import shlex
 from pathlib import Path
 import subprocess
 import sys
@@ -172,6 +173,40 @@ class ProductionEntryTests(unittest.TestCase):
             specs = list(entry.build_specifications(self.base / "fresh", relative))
         self.assertEqual(specs[0]["argv"][-2:], ["--toolchain-report", str(self.composition)])
         self.assertEqual(captured[0]["toolchain_report"], str(self.composition))
+
+    def root_make_dry_run(self, goals, variables):
+        environment = dict(os.environ)
+        for key in ("MAKEFLAGS", "MFLAGS", "MAKEFILES", "GNUMAKEFLAGS"):
+            environment.pop(key, None)
+        result = subprocess.run(["make", "--no-print-directory", "-n", *goals, *variables],
+                                cwd=ROOT, env=environment, capture_output=True,
+                                text=True, check=True)
+        self.assertEqual(result.stderr, "")
+        return shlex.split(result.stdout.replace("\\\n", " "))
+
+    def test_root_bare_make_selects_exact_runtime104_adoption(self):
+        destination = self.base / "default104-dry-run"
+        arguments = self.root_make_dry_run([], [
+            "HIA_PRODUCTION_V2_PYTHON=/usr/bin/python3",
+            "HIA_PRODUCTION_V2_OUTPUT=" + str(destination),
+            "HIA_PRODUCTION_V2_TOOLCHAIN_REPORT=",
+            "HIA_PRODUCTION_V2_ADOPT_BUILD_REPORT=" + str(self.composition)])
+        self.assertEqual(arguments, ["/usr/bin/python3", "-I", "-S", "-B",
+            "tools/ensure_hia_production_boot_v2.py", "--output", str(destination),
+            "--adopt-build-report", str(self.composition)])
+        self.assertFalse(destination.exists())
+
+    def test_explicit_legacy_make_still_selects_exact_runtime102_entry(self):
+        destination = self.base / "legacy102-dry-run"
+        composition = self.base / "original102" / "report.json"
+        arguments = self.root_make_dry_run(["production-kernel"], [
+            "PYTHON=/usr/bin/python3", "HIA_PRODUCTION_OUTPUT=" + str(destination),
+            "HIA_PRODUCTION_TOOLCHAIN_REPORT=",
+            "HIA_PRODUCTION_ADOPT_BUILD_REPORT=" + str(composition)])
+        self.assertEqual(arguments, ["/usr/bin/python3", "-I", "-S", "-B",
+            "tools/ensure_hia_production_boot_v1.py", "--output", str(destination),
+            "--adopt-build-report", str(composition)])
+        self.assertFalse(destination.exists())
 
     def test_make_guest_target_keeps_complete_matrix_and_original_aggregator(self):
         result = subprocess.run(["make", "-n", "-f", "tools/hia_production_boot_v2.mk", "test-production-kernel-v2"],
