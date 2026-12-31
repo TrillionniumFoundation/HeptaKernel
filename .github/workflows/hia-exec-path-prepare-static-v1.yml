@@ -1,0 +1,287 @@
+name: Build complete owned exec private preparation graph
+
+'on':
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hia-exec-path-prepare-static-v1.yml'
+      - 'tools/build_disk_init_exec_path_prepare_static_v1.py'
+      - 'tools/author_disk_init_exec_path_prepare_v1.py'
+      - 'tools/check_disk_init_exec_path_prepare_stack_v1.py'
+      - 'tools/check_disk_init_boot_stack.py'
+      - 'tools/build_disk_init_exec_path_static_v1.py'
+      - 'tools/restore_hia_selected_runtime_toolchains_v1.py'
+      - 'tools/restore_hia_production_runtime_toolchains_v1.py'
+      - 'tests/test_disk_init_exec_path_prepare_source_v1.py'
+      - 'tests/disk_init_exec_capture_prepare_v1_build_support.py'
+      - 'tests/disk_init_exec_commit_prepare_compact_v1_build_support.py'
+      - 'src/disk_init_exec_path_prepare_v1.hepta'
+      - 'src/disk_init_exec_path_capture_v1.hepta'
+      - 'src/disk_init_exec_capture_prepare_v1.hepta'
+      - 'src/disk_init_exec_commit_prepare_compact_v1.hepta'
+      - 'compatibility/disk-init-exec-path-prepare-v1-abi.json'
+      - 'compatibility/disk-init-exec-path-capture-v1-abi.json'
+      - 'compatibility/disk-init-exec-capture-prepare-v1-abi.json'
+      - 'compatibility/disk-init-exec-commit-prepare-compact-v1-abi.json'
+      - 'compatibility/disk-init-boot-stack-abi.json'
+      - 'validation/production-runtime-toolchains-v1-20261228/**'
+      - 'validation/production-runtime-toolchains-v2-20261228/**'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: owned-exec-prepare-static-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-measure:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 180
+    env:
+      LANG: C
+      LC_ALL: C
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install original static build tools
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git python3 binutils time
+      - name: Checkout sources and original admitted compiler capsules
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: true
+          sparse-checkout: |
+            .github/workflows
+            arch
+            compatibility
+            docs
+            src
+            tests
+            tools
+            validation/production-runtime-toolchains-v1-20261228
+            validation/production-runtime-toolchains-v2-20261228
+            validation/qualified-kernel-vmviews-compilers-20261227
+            validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3
+            validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2
+            validation/native-vfs-write-commit-20261208/linux-reference
+      - name: Allocate controlled build and evidence storage
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/owned-exec-prepare-static-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          test ! -e "$root"
+          mkdir -m 700 "$root" "$root/temporary"
+          printf '{"schema":"heptakernel.exec-path-prepare-static-allocation.v1","status":"ALLOCATED"}\n' > "$root/allocation.json"
+          {
+            printf 'HIA_EXEC_PREPARE_STATIC_ROOT=%s\n' "$root"
+            printf 'TMPDIR=%s\n' "$root/temporary"
+          } >> "$GITHUB_ENV"
+      - name: Freeze the unchanged complete evidence archiver
+        run: |
+          set -euo pipefail
+          python3 -I -S -B - "$HIA_EXEC_PREPARE_STATIC_ROOT" <<'PYCODE'
+          import ast,hashlib,json,pathlib,sys
+          root=pathlib.Path(sys.argv[1]);workflow=pathlib.Path('.github/workflows/hia-production-kernel-entry-v3.yml')
+          lines=workflow.read_text().splitlines(keepends=True)
+          matches=[i for i,line in enumerate(lines) if 'cat > "$root/archive-evidence.py"' in line]
+          assert len(matches)==1
+          start=matches[0]+1;end=next(i for i in range(start,len(lines)) if lines[i].strip()=='PYCODE')
+          assert all(line.startswith('          ') for line in lines[start:end])
+          raw=''.join(line[10:] for line in lines[start:end]).encode()
+          assert len(raw)==2842 and hashlib.sha256(raw).hexdigest()=='15804a332281161c531e8d9f8fd9f286445b9456680f68c51e0766b35f4a0092'
+          compile(ast.parse(raw),'original-production-archiver','exec')
+          with (root/'archive-evidence.py').open('xb') as sink:sink.write(raw)
+          (root/'archive-evidence.identity.json').write_text(json.dumps(dict(bytes=len(raw),
+           sha256=hashlib.sha256(raw).hexdigest(),original_workflow=str(workflow),
+           original_archiver_unchanged=True),sort_keys=True,indent=2)+'\n')
+          PYCODE
+      - name: Freeze exact current checkout before provider imports
+        run: |
+          set -euo pipefail
+          python3 -I -S -B - "$HIA_EXEC_PREPARE_STATIC_ROOT" <<'PYCODE'
+          import hashlib,json,os,pathlib,shutil,stat,subprocess,sys
+          root=pathlib.Path(sys.argv[1]);checkout=pathlib.Path.cwd().resolve()
+          def identity(path):
+           p=pathlib.Path(path).resolve(strict=True);raw=p.read_bytes()
+           return dict(path=str(p),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),mode=stat.S_IMODE(p.stat().st_mode))
+          context=dict(schema='heptakernel.exec-path-prepare-static-ci.v1',status='FAIL',source_commit=None,
+           expected_commit=os.environ.get('GITHUB_SHA'),checkout=str(checkout),source_inputs={},commands=[],
+           github={key:os.environ.get(key) for key in ('GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_EVENT_NAME')},
+           compiler_calls_at_source_freeze=0,native_subject_calls=0,guest_executions=0,
+           default_stack_modified=False,default_runtime_adopted=False,runtime_qualified=False,full_linux_acceptance='HOLD')
+          def save():
+           rows=context['source_inputs'];context['source_files']=len(rows)
+           context['source_bytes']=sum(row['bytes'] for row in rows.values())
+           (root/'context.json').write_text(json.dumps(context,sort_keys=True,indent=2)+'\n')
+          save()
+          def checked_git(label,arguments):
+           argv=[str(pathlib.Path(shutil.which('git')).resolve()),'-c','safe.directory='+str(checkout),'-C',str(checkout),*arguments]
+           result=subprocess.run(argv,capture_output=True)
+           row=dict(label=label,argv=argv,exitcode=result.returncode)
+           for stream in ('stdout','stderr'):
+            path=root/('source-git-'+label+'.'+stream);path.write_bytes(getattr(result,stream));row[stream]=identity(path)
+           (root/('source-git-'+label+'.argv.json')).write_text(json.dumps(argv)+'\n')
+           (root/('source-git-'+label+'.exitcode')).write_text(str(result.returncode)+'\n')
+           context['commands'].append(row);save()
+           assert result.returncode==0,('Git source observation failed',label,result.returncode)
+           return result.stdout
+          try:
+           context.update(python=identity(sys.executable),python_version=sys.version,
+            tools={name:identity(shutil.which(name)) for name in ('git','ld','nm','objcopy','objdump')},
+            os_release=pathlib.Path('/etc/os-release').read_text(),kernel_release=os.uname().release)
+           head=checked_git('head',['rev-parse','HEAD']).decode().strip()
+           assert head==os.environ['GITHUB_SHA'];context['source_commit']=head
+           entries=checked_git('index',['ls-files','--stage','-z']).split(b'\0');rows=context['source_inputs']
+           for entry in entries:
+            if not entry:continue
+            meta,name=entry.split(b'\t',1);mode,blob,stage=meta.decode().split();name=name.decode()
+            p=checkout/name
+            if not p.exists():continue
+            assert stage=='0' and mode in ('100644','100755') and p==p.resolve(strict=True)
+            assert stat.S_ISREG(p.lstat().st_mode)
+            raw=p.read_bytes();digest=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+            assert digest==blob
+            row=identity(p);row.update(git_blob_sha1=blob,git_mode=mode)
+            target=root/'sources'/name;target.parent.mkdir(parents=True,exist_ok=True)
+            with target.open('xb') as sink:sink.write(raw)
+            target.chmod(row['mode']);assert target.read_bytes()==raw
+            rows[name]=row
+           required=['.github/workflows/hia-exec-path-prepare-static-v1.yml',
+            'tools/build_disk_init_exec_path_prepare_static_v1.py','tools/check_disk_init_exec_path_prepare_stack_v1.py',
+            'src/disk_init_exec_path_prepare_v1.hepta','validation/production-runtime-toolchains-v1-20261228/capsules.json',
+            'validation/production-runtime-toolchains-v2-20261228/capsules.json']
+           assert all(name in rows for name in required)
+           context['status']='SOURCE_FREEZE_PASS'
+          except BaseException as error:
+           context['error']=repr(error);raise
+          finally:save()
+          PYCODE
+      - name: Check original HIA owner and same-call source behavior
+        run: |
+          set -euo pipefail
+          root="$HIA_EXEC_PREPARE_STATIC_ROOT"
+          for stage in author handoff; do
+            argv=(python3 -I -S -B tools/author_disk_init_exec_path_prepare_v1.py)
+            if [ "$stage" = handoff ]; then
+              argv=(python3 -I -S -B tests/test_disk_init_exec_path_prepare_source_v1.py --output "$root/source-handoff.json")
+            fi
+            python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/source-$stage.argv.json"
+            status=0
+            "${argv[@]}" > "$root/source-$stage.stdout" 2> "$root/source-$stage.stderr" || status=$?
+            printf '%s\n' "$status" > "$root/source-$stage.exitcode"
+            cat "$root/source-$stage.stdout" "$root/source-$stage.stderr"
+            test "$status" -eq 0
+          done
+      - name: Restore and requalify the five original compiler profiles
+        run: |
+          set -euo pipefail
+          root="$HIA_EXEC_PREPARE_STATIC_ROOT"
+          argv=(python3 -I -S -B tools/restore_hia_selected_runtime_toolchains_v1.py
+            --profile core --profile kernel --profile views --profile disjoint --profile user-views
+            --output "$root/toolchains")
+          python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/toolchains.argv.json"
+          status=0
+          /usr/bin/time -v -o "$root/toolchains.resources.txt" "${argv[@]}" > "$root/toolchains.stdout" 2> "$root/toolchains.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/toolchains.exitcode"
+          cat "$root/toolchains.stdout" "$root/toolchains.stderr"
+          test "$status" -eq 0
+      - name: Compile and bind the complete eighteen-object graph
+        id: compile_graph
+        timeout-minutes: 150
+        run: |
+          set -euo pipefail
+          root="$HIA_EXEC_PREPARE_STATIC_ROOT"
+          argv=(python3 -I -S -B tools/build_disk_init_exec_path_prepare_static_v1.py
+            --toolchain-root "$root/toolchains" --output "$root/build")
+          python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/build.argv.json"
+          status=0
+          /usr/bin/time -v -o "$root/build.resources.txt" "${argv[@]}" > "$root/build.stdout" 2> "$root/build.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/build.exitcode"
+          cat "$root/build.stdout" "$root/build.stderr"
+          test "$status" -eq 0
+      - name: Bind actual build inputs and counts to frozen checkout
+        run: |
+          set -euo pipefail
+          python3 -I -S -B - "$HIA_EXEC_PREPARE_STATIC_ROOT" <<'PYCODE'
+          import hashlib,json,pathlib,sys
+          root=pathlib.Path(sys.argv[1]);report=json.loads((root/'build/report.json').read_bytes())
+          context=json.loads((root/'context.json').read_bytes())
+          assert report['schema']=='heptakernel.disk-init-exec-path-prepare-static-link.v1' and report['status']=='STATIC_LINKED'
+          assert len(report['objects'])==18 and report['compiler_invocations']==36
+          assert sum(len(row['rel32']) for row in report['graph']['linked_text_and_metadata']['objects'])==23
+          assert report['subject_calls']==report['generated_library_loads']==report['guest_executions']==0
+          assert report['physical_copy_executions']==report['native_admission_gate_executions']==0
+          assert report['runtime_qualified'] is False and report['default_runtime_adopted'] is False
+          assert report['combined_graph_stack_bound']=='NOT_EXECUTED'
+          for name,row in report['source_inputs'].items():
+           original=context['source_inputs'][name];raw=(root/'sources'/name).read_bytes()
+           assert len(raw)==row['bytes']==original['bytes']
+           assert hashlib.sha256(raw).hexdigest()==row['sha256']==original['sha256']
+           assert pathlib.Path(row['path']).read_bytes()==raw
+          result=dict(status='BUILD_SOURCE_READBACK_PASS',source_inputs=len(report['source_inputs']),
+           objects=18,actual_compiler_invocations=36,rel32=23,subject_calls=0,guest_executions=0,
+           runtime_qualified=False,full_linux_acceptance='HOLD')
+          (root/'build-readback.json').write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
+          print(json.dumps(result,sort_keys=True))
+          PYCODE
+      - name: Measure full combined graph against separate stack candidates
+        run: |
+          set -euo pipefail
+          root="$HIA_EXEC_PREPARE_STATIC_ROOT"
+          for candidate in 65536 262144; do
+            argv=(python3 -I -S -B tools/check_disk_init_exec_path_prepare_stack_v1.py
+              --evidence-root "$root/build" --output "$root/stack-$candidate" --candidate-bytes "$candidate")
+            python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/stack-$candidate.argv.json"
+            status=0
+            "${argv[@]}" > "$root/stack-$candidate.stdout" 2> "$root/stack-$candidate.stderr" || status=$?
+            printf '%s\n' "$status" > "$root/stack-$candidate.exitcode"
+            cat "$root/stack-$candidate.stdout" "$root/stack-$candidate.stderr"
+            python3 -I -S -B - "$root/stack-$candidate/report.json" "$candidate" "$status" <<'PYCODE'
+          import json,pathlib,sys
+          report=json.loads(pathlib.Path(sys.argv[1]).read_bytes());candidate=int(sys.argv[2]);code=int(sys.argv[3])
+          assert report['schema']=='heptakernel.disk-init-exec-path-prepare-stack-proof.v1'
+          assert report['status'] in ('STATIC_STACK_PASS','MARGIN_INSUFFICIENT')
+          assert code==(0 if report['status']=='STATIC_STACK_PASS' else 1)
+          assert report['candidate_bytes']==candidate and report['complete_input_readback'] is True
+          assert report['runtime_qualified'] is False and report['default_runtime_adopted'] is False
+          PYCODE
+          done
+      - name: Pack all original sources inputs outputs and modes
+        id: pack_evidence
+        if: ${{ always() && env.HIA_EXEC_PREPARE_STATIC_ROOT != '' }}
+        run: |
+          set -euo pipefail
+          root="$HIA_EXEC_PREPARE_STATIC_ROOT"
+          python3 -I -S -B - "$root" <<'PYCODE'
+          import hashlib,json,pathlib,sys
+          root=pathlib.Path(sys.argv[1]);row=json.loads((root/'archive-evidence.identity.json').read_bytes())
+          raw=(root/'archive-evidence.py').read_bytes()
+          assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']
+          PYCODE
+          HIA_PRODUCTION_V3_CI_ROOT="$root" python3 -I -S -B "$root/archive-evidence.py"
+      - name: Preserve complete mode-preserving static evidence
+        if: ${{ always() && steps.pack_evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: owned-exec-prepare-static-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.HIA_EXEC_PREPARE_STATIC_ROOT }}.tar.xz
+            ${{ env.HIA_EXEC_PREPARE_STATIC_ROOT }}.tar.xz.index.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve available original diagnostics after packing failure
+        if: ${{ always() && env.HIA_EXEC_PREPARE_STATIC_ROOT != '' && steps.pack_evidence.outcome != 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: owned-exec-prepare-static-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.HIA_EXEC_PREPARE_STATIC_ROOT }}
+          if-no-files-found: error
+          retention-days: 30
+          include-hidden-files: true
