@@ -1,0 +1,169 @@
+{
+  "name": "Qualify runtime109 singleton umask after a fresh original105 baseline",
+  "on": {
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        ".github/workflows/hia-umask-runtime109-v1.yml",
+        "tools/*umask_runtime109*",
+        "tests/*umask_runtime109*",
+        "arch/x86_64/disk_init_umask_runtime109_v1_*",
+        "src/disk_init_fs_umask_boot_v1.hepta",
+        "src/disk_init_umask_frame_v1.hepta",
+        "src/fs_umask_frame_v1.hepta",
+        "src/fs_umask_owner_v1.hepta",
+        "tests/disk_init_fs_umask_boot_v1_build_support.py",
+        "tests/test_disk_init_fs_umask_boot_v1.py",
+        "tests/disk_init_umask_frame_v1_build.py",
+        "tests/fs_umask_frame_v1_build_support.py",
+        "tests/test_fs_umask_frame_v1.py",
+        "compatibility/disk-init-fs-umask-boot-v1-abi.json",
+        "compatibility/disk-init-umask-frame-v1-abi.json",
+        "compatibility/native-fs-umask-frame-v1-abi.json",
+        "compatibility/native-fs-umask-owner-v1-abi.json"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "umask-runtime109-${{ github.sha }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "original105-and-runtime109": {
+      "if": "github.repository == 'TrillionniumFoundation/HeptaKernel'",
+      "runs-on": "ubuntu-24.04",
+      "container": "debian@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979",
+      "timeout-minutes": 360,
+      "env": {
+        "LANG": "C",
+        "LC_ALL": "C"
+      },
+      "defaults": {
+        "run": {
+          "shell": "bash",
+          "working-directory": "/tmp"
+        }
+      },
+      "steps": [
+        {
+          "name": "Install the original version-pinned verification tools",
+          "run": "set -euo pipefail\napt-get update\napt-get install -y --no-install-recommends \\\n  ca-certificates=20250419+deb13u1 git=1:2.47.3-0+deb13u1 \\\n  python3=3.13.5-1 python3-minimal=3.13.5-1 libpython3-stdlib=3.13.5-1 \\\n  python3.13=3.13.5-2+deb13u5 python3.13-minimal=3.13.5-2+deb13u5 \\\n  libpython3.13-minimal=3.13.5-2+deb13u5 libpython3.13-stdlib=3.13.5-2+deb13u5 \\\n  build-essential=12.12 gcc=4:14.2.0-1 gcc-x86-64-linux-gnu=4:14.2.0-1 \\\n  gcc-14=14.2.0-19 gcc-14-x86-64-linux-gnu=14.2.0-19 \\\n  binutils=2.44-3 binutils-common=2.44-3 binutils-x86-64-linux-gnu=2.44-3 \\\n  e2fsprogs=1.47.2-3+b12 make=4.4.1-2 time=1.9-0.2\npython3 -I -S -B - <<'PYCODE'\nimport hashlib,pathlib,sys\np=pathlib.Path(sys.executable).resolve();b=p.read_bytes()\nassert str(p)=='/usr/bin/python3.13' and len(b)==6832784\nassert hashlib.sha256(b).hexdigest()=='889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9'\nPYCODE\n"
+        },
+        {
+          "name": "Checkout the exact current runtime109 candidate",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "ref": "${{ github.sha }}",
+            "persist-credentials": false,
+            "sparse-checkout-cone-mode": true,
+            "sparse-checkout": ".github/workflows\narch\ncompatibility\ndocs\nsrc\ntests\ntools\nvalidation/production-runtime-toolchains-v1-20261228\nvalidation/qualified-kernel-vmviews-compilers-20261227\nvalidation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3\nvalidation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2\nvalidation/native-vfs-write-commit-20261208/linux-reference\n",
+            "path": "umask109-candidate"
+          }
+        },
+        {
+          "name": "Allocate disjoint source and evidence roots",
+          "run": "set -euo pipefail\nroot=\"$RUNNER_TEMP/umask-runtime109-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nsource=\"$RUNNER_TEMP/umask-runtime109-source-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\ntest ! -e \"$root\"\ntest ! -e \"$source\"\nmkdir -m 700 \"$root\" \"$root/evidence\" \"$root/download\" \"$root/temporary\"\npython3 -I -S -B - \"$root\" \"$source\" <<'PYCODE'\nimport os,pathlib,shutil,sys\nroot,source=map(pathlib.Path,sys.argv[1:])\nworkspace=pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve(strict=True)\nassert workspace==pathlib.Path('/__w/HeptaKernel/HeptaKernel')\ncandidate=workspace/'umask109-candidate'\nassert candidate==candidate.resolve(strict=True) and {p.name for p in workspace.iterdir()}=={candidate.name}\nassert root.parent==source.parent and root!=source and not root.is_relative_to(workspace)\nshutil.move(str(candidate),str(source));assert not any(workspace.iterdir())\nPYCODE\n{\n  printf 'HIA_UMASK109_CI_ROOT=%s\\n' \"$root\"\n  printf 'HIA_UMASK109_SOURCE=%s\\n' \"$source\"\n  printf 'TMPDIR=%s\\n' \"$root/temporary\"\n} >> \"$GITHUB_ENV\"\ndpkg-query -W > \"$root/evidence/installed-packages.tsv\"\n"
+        },
+        {
+          "name": "Freeze all current source bytes and the unchanged complete archiver",
+          "run": "set -euo pipefail\nroot=\"$HIA_UMASK109_CI_ROOT\"\nstatus=0\npython3 -I -S -B \"$HIA_UMASK109_SOURCE/tools/archive_umask_runtime109_ci_v1.py\" --freeze --root \"$root\" \\\n  > \"$root/source-freeze.stdout\" 2> \"$root/source-freeze.stderr\" || status=$?\nprintf '%s\\n' \"$status\" > \"$root/source-freeze.exitcode\"\ncat \"$root/source-freeze.stdout\" \"$root/source-freeze.stderr\"\nexit \"$status\"\n"
+        },
+        {
+          "name": "Checkout the exact original sources and qualified QEMU capsule",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "ref": "3f3b5eccbcb210ed7e6414c212cddbf54201c3e3",
+            "persist-credentials": false,
+            "sparse-checkout-cone-mode": true,
+            "sparse-checkout": ".github/workflows\narch\ncompatibility\ndocs\nsrc\ntests\ntools\nvalidation/production-runtime-toolchains-v1-20261228\nvalidation/qualified-kernel-vmviews-compilers-20261227\nvalidation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3\nvalidation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2\nvalidation/native-vfs-write-commit-20261208/linux-reference\n"
+          }
+        },
+        {
+          "name": "Download and pin the failed-run archive without selecting a successful checkpoint",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\npython3 -I -S -B - \"$HIA_UMASK109_CI_ROOT\" <<'PYCODE'\nimport hashlib,json,os,pathlib,shutil,sys,time,urllib.parse,urllib.request\nroot=pathlib.Path(sys.argv[1]);assert os.environ['GITHUB_REPOSITORY']=='TrillionniumFoundation/HeptaKernel'\nclass Redirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self,req,fp,code,msg,headers,newurl):\n        assert urllib.parse.urlsplit(newurl).scheme=='https'\n        result=super().redirect_request(req,fp,code,msg,headers,newurl)\n        if result is not None:result.remove_header('Authorization')\n        return result\nopener=urllib.request.build_opener(Redirect())\nspecs=(('run','actions/runs/52919358826','run.json',2*1024**2),\n       ('artifact','actions/artifacts/18319201391','artifact.json',2*1024**2),\n       ('zip','actions/artifacts/18319201391/zip','original.zip',88518744))\nreceipts=[]\ntry:\n    for kind,suffix,name,limit in specs:\n        url='https://api.github.com/repos/TrillionniumFoundation/HeptaKernel/'+suffix\n        request=urllib.request.Request(url,headers={'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})\n        request.add_unredirected_header('Authorization','Bearer '+os.environ['GITHUB_TOKEN'])\n        target=root/'download'/name;digest=hashlib.sha256();count=0;started=time.monotonic()\n        with opener.open(request,timeout=30) as response,target.open('xb') as output:\n            while chunk:=response.read(1024**2):\n                count+=len(chunk);assert count<=limit and time.monotonic()-started<300\n                digest.update(chunk);output.write(chunk)\n        receipt=dict(kind=kind,path=str(target),bytes=count,sha256=digest.hexdigest());receipts.append(receipt)\n        (root/'evidence'/('download-'+kind+'.json')).write_text(json.dumps(receipt,sort_keys=True)+'\\n')\n        if kind=='zip':assert count==88518744 and digest.hexdigest()=='4ad92a66db99d0a34cfd59f5b163e9ebbcb86afeeb8cf2e1dc5d0cf2d7401b3e'\n    for name in ('run.json','artifact.json'):shutil.copyfile(root/'download'/name,root/'evidence'/name)\nexcept BaseException as error:\n    failure=dict(error_type=type(error).__name__,http_status=getattr(error,'code',None),completed=receipts)\n    (root/'evidence/download-failure.json').write_text(json.dumps(failure,sort_keys=True)+'\\n')\n    raise SystemExit('Original artifact download failed; see bounded failure receipt') from None\nprint(json.dumps(receipts,sort_keys=True))\nPYCODE\n"
+        },
+        {
+          "name": "Record resources before complete restoration and guest execution",
+          "run": "set -euo pipefail\npython3 -I -S -B - \"$HIA_UMASK109_CI_ROOT/evidence/resources-before.json\" <<'PYCODE'\nimport json,os,pathlib,resource,shutil,sys,time\nresult={}\nfor name in ('/proc/meminfo','/proc/self/limits','/proc/self/cgroup','/sys/fs/cgroup/memory.events',\n    '/sys/fs/cgroup/memory.current','/sys/fs/cgroup/memory.max','/sys/fs/cgroup/memory.peak'):\n    try:result[name]=dict(text=pathlib.Path(name).read_text())\n    except OSError as error:result[name]=dict(error=repr(error))\nresult['process_limits']={name:list(resource.getrlimit(getattr(resource,name)))\n    for name in ('RLIMIT_AS','RLIMIT_DATA','RLIMIT_CPU','RLIMIT_NOFILE','RLIMIT_STACK')}\nresult.update(kernel_release=os.uname().release,monotonic_ns=time.monotonic_ns(),disk_usage=shutil.disk_usage('/__w')._asdict())\npathlib.Path(sys.argv[1]).write_text(json.dumps(result,sort_keys=True,indent=2)+'\\n')\nPYCODE\n"
+        },
+        {
+          "name": "Restore and read back the complete original failed-run archive",
+          "run": "set -euo pipefail\nroot=\"$HIA_UMASK109_CI_ROOT\"\nstatus=0\n/usr/bin/time -v -o \"$root/evidence/restoration.resources\" \\\n  python3 -I -S -B \"$HIA_UMASK109_SOURCE/tools/restore_hia_runtime105_failed_guest_diagnostic_v1.py\" \\\n  --zip \"$root/download/original.zip\" --run \"$root/evidence/run.json\" \\\n  --artifact \"$root/evidence/artifact.json\" --output \"$root/evidence/restoration\" \\\n  > \"$root/evidence/restoration.stdout\" 2> \"$root/evidence/restoration.stderr\" || status=$?\nprintf '%s\\n' \"$status\" > \"$root/evidence/restoration.exitcode\"\ncat \"$root/evidence/restoration.stdout\" \"$root/evidence/restoration.stderr\"\ntest \"$status\" -eq 0\n"
+        },
+        {
+          "name": "Verify every original source and install the explicit restored execution consumer",
+          "run": "set -euo pipefail\nroot=\"$HIA_UMASK109_CI_ROOT\"\nstatus=0\npython3 -I -S -B - \"$root\" > \"$root/evidence/source-admission.stdout\" 2> \"$root/evidence/source-admission.stderr\" <<'PYCODE' || status=$?\nimport hashlib,json,os,pathlib,stat,subprocess,sys,time\nroot=pathlib.Path(sys.argv[1]);checkout=pathlib.Path('/__w/HeptaKernel/HeptaKernel')\noriginal=pathlib.Path('/__w/_temp/production-kernel-entry-v3-52919358826-1')\ncandidate=pathlib.Path(os.environ['HIA_UMASK109_SOURCE']);evidence=root/'evidence'\ndef identity(path):\n    path=path.resolve(strict=True);raw=path.read_bytes()\n    return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\nargv=['git','-c','safe.directory='+str(checkout),'-C',str(checkout),'rev-parse','HEAD']\nprocess=subprocess.run(argv,capture_output=True)\n(evidence/'original-head.stdout').write_bytes(process.stdout);(evidence/'original-head.stderr').write_bytes(process.stderr)\nprocess.check_returncode();assert process.stdout.decode().strip()=='3f3b5eccbcb210ed7e6414c212cddbf54201c3e3'\nbuilt=json.loads((original/'entry/runtime105/report.json').read_bytes())\nprovider='tools/disk_init_user_entry_runtime_provider_v1.py'\nassert len(built['source_inputs'])==617 and provider not in built['source_inputs']\nfor name,row in built['source_inputs'].items():\n    path=checkout/name;assert path==path.resolve(strict=True) and identity(path)==row\n    saved=original/'entry/runtime105/inputs'/name\n    assert saved.read_bytes()==path.read_bytes()\n    assert stat.S_IMODE(saved.stat().st_mode)==stat.S_IMODE(path.stat().st_mode)\nold=checkout/provider;old_raw=old.read_bytes();old_identity=identity(old)\nassert hashlib.sha1(b'blob '+str(len(old_raw)).encode()+b'\\0'+old_raw).hexdigest()=='b172d399a7371fb3c580e91ea24adc3342936e99'\n(evidence/'original-provider.py').write_bytes(old_raw)\nselected=candidate/provider;selected_identity=identity(selected);new_raw=selected.read_bytes()\nassert selected_identity['sha256']=='013ae621e9e20b685fff220f4e5f16a1e1ad7548a27cb55a9f0e0192bb6408cc'\nassert old_raw!=new_raw\nold.write_bytes(new_raw);assert old.read_bytes()==new_raw\nadditions=('tools/restore_hia_runtime105_failed_guest_diagnostic_v1.py',\n    'tools/restore_hia_runtime105_failed_diagnostic_v1.py',\n    'tools/disk_init_user_entry_restored_clock_v1.py','tools/author_disk_init_user_entry_restored_runner_v1.py',\n    'tools/run_disk_init_user_entry_restored_runtime_v1.py','tests/test_disk_init_user_entry_restored_clock_v1.py')\ninstalled={}\nfor name in additions:\n    assert name not in built['source_inputs'] and not os.path.lexists(checkout/name)\n    source=candidate/name;target=checkout/name;raw=source.read_bytes()\n    with target.open('xb') as stream:stream.write(raw)\n    target.chmod(stat.S_IMODE(source.stat().st_mode));assert target.read_bytes()==raw\n    installed[name]=dict(selected=identity(source),installed=identity(target))\nfor name,row in built['source_inputs'].items():assert identity(checkout/name)==row\nresult=dict(status='ORIGINAL_BUILD_SOURCES_AND_CONSUMER_ADMITTED',original_source_commit='3f3b5eccbcb210ed7e6414c212cddbf54201c3e3',\n    original_source_files=617,all_original_source_bytes_and_modes_reverified=True,\n    original_provider=old_identity,selected_provider=selected_identity,installed_provider=identity(old),\n    changed_source_paths=[provider],new_consumer_sources=installed,\n    provider_and_new_consumer_sources_absent_from_original_build_source_closure=True,\n    original_build_report=identity(original/'entry/runtime105/report.json'),\n    original_image_frozen_monotonic_ns=built['executable']['image_frozen_monotonic_ns'],\n    consumer_monotonic_ns=time.monotonic_ns(),original_reports_rewritten=False,\n    new_hia_compiler_invocations=0,new_guest_executions=0,runtime_qualified=False,full_linux_acceptance='HOLD')\n(evidence/'source-admission.json').write_text(json.dumps(result,sort_keys=True,indent=2)+'\\n')\nprint(json.dumps(result,sort_keys=True))\nPYCODE\nprintf '%s\\n' \"$status\" > \"$root/evidence/source-admission.exitcode\"\ncat \"$root/evidence/source-admission.stdout\" \"$root/evidence/source-admission.stderr\"\ntest \"$status\" -eq 0\n"
+        },
+        {
+          "name": "Verify the complete consumer inverse and clock rejection boundaries",
+          "run": "set -euo pipefail\nroot=\"$HIA_UMASK109_CI_ROOT\"\nstatus=0\n/usr/bin/time -v -o \"$root/evidence/clock-controls.resources\" \\\n  python3 -I -S -B /__w/HeptaKernel/HeptaKernel/tests/test_disk_init_user_entry_restored_clock_v1.py \\\n  --output \"$root/evidence/clock-controls.json\" \\\n  > \"$root/evidence/clock-controls.stdout\" 2> \"$root/evidence/clock-controls.stderr\" || status=$?\nprintf '%s\\n' \"$status\" > \"$root/evidence/clock-controls.exitcode\"\ncat \"$root/evidence/clock-controls.stdout\" \"$root/evidence/clock-controls.stderr\"\ntest \"$status\" -eq 0\n"
+        },
+        {
+          "name": "Reproduce the original KeyError and exercise the original complete metadata fixture",
+          "run": "set -euo pipefail\nroot=\"$HIA_UMASK109_CI_ROOT\"\nstatus=0\n/usr/bin/time -v -o \"$root/evidence/provider-controls.resources\" \\\n  python3 -I -S -B \"$HIA_UMASK109_SOURCE/tests/test_disk_init_user_entry_provider_metadata_v1.py\" \\\n  --fixture \"$HIA_UMASK109_SOURCE/tests/fixtures/runtime105-provider-preflight-v1.tar.xz\" \\\n  --provider /__w/HeptaKernel/HeptaKernel/tools/disk_init_user_entry_runtime_provider_v1.py \\\n  --output \"$root/evidence/provider-controls\" \\\n  > \"$root/evidence/provider-controls.stdout\" 2> \"$root/evidence/provider-controls.stderr\" || status=$?\nprintf '%s\\n' \"$status\" > \"$root/evidence/provider-controls.exitcode\"\ncat \"$root/evidence/provider-controls.stdout\" \"$root/evidence/provider-controls.stderr\"\ntest \"$status\" -eq 0\ncmp \"$root/evidence/provider-controls/fixture-originals/runtime105-report.json\" \\\n  /__w/_temp/production-kernel-entry-v3-52919358826-1/entry/runtime105/report.json\ncmp \"$root/evidence/provider-controls/fixture-originals/runtime104-report.json\" \\\n  /__w/_temp/production-kernel-entry-v3-52919358826-1/entry/baseline104/composition/runtime104/report.json\n"
+        },
+        {
+          "name": "Reverify the complete original qualified QEMU runtime",
+          "run": "set -euo pipefail\nroot=\"$HIA_UMASK109_CI_ROOT\"\nstatus=0\n/usr/bin/time -v -o \"$root/evidence/qemu-readback.resources\" \\\n  python3 -I -S -B /__w/HeptaKernel/HeptaKernel/tools/restore_hia_qualified_qemu_v1.py \\\n  --verify-only /__w/_temp/production-kernel-entry-v3-52919358826-1/qemu \\\n  > \"$root/evidence/qemu-readback.stdout\" 2> \"$root/evidence/qemu-readback.stderr\" || status=$?\nprintf '%s\\n' \"$status\" > \"$root/evidence/qemu-readback.exitcode\"\ncat \"$root/evidence/qemu-readback.stdout\" \"$root/evidence/qemu-readback.stderr\"\ntest \"$status\" -eq 0\n"
+        },
+        {
+          "name": "Admit the restored images into this clock domain and execute every original guest case",
+          "run": "set -euo pipefail\nroot=\"$HIA_UMASK109_CI_ROOT\"\noriginal='/__w/_temp/production-kernel-entry-v3-52919358826-1'\nargv=(python3 -I -S -B /__w/HeptaKernel/HeptaKernel/tools/run_disk_init_user_entry_restored_runtime_v1.py\n  --build-report \"$original/entry/runtime105/report.json\"\n  --restoration-receipt \"$root/evidence/restoration/report.json\"\n  --qemu \"$original/qemu/runtime/run-qemu\" --qemu-binary \"$original/qemu/runtime/usr/bin/qemu-system-x86_64\"\n  --suite all --output \"$root/evidence/execution\")\npython3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' \"${argv[@]}\" > \"$root/evidence/execution.argv.json\"\nstatus=0\n/usr/bin/time -v -o \"$root/evidence/execution.resources\" \"${argv[@]}\" \\\n  > \"$root/evidence/execution.stdout\" 2> \"$root/evidence/execution.stderr\" || status=$?\nprintf '%s\\n' \"$status\" > \"$root/evidence/execution.exitcode\"\ncat \"$root/evidence/execution.stdout\" \"$root/evidence/execution.stderr\"\ntest \"$status\" -eq 0\n"
+        },
+        {
+          "name": "Independently aggregate and semantically replay all twenty-four captured cases",
+          "run": "set -euo pipefail\nroot=\"$HIA_UMASK109_CI_ROOT\"\nargv=(python3 -I -S -B /__w/HeptaKernel/HeptaKernel/tools/run_disk_init_user_entry_restored_runtime_v1.py\n  --aggregate --build-report /__w/_temp/production-kernel-entry-v3-52919358826-1/entry/runtime105/report.json\n  --restoration-receipt \"$root/evidence/restoration/report.json\"\n  --execution \"$root/evidence/execution/report.json\" --output \"$root/evidence/aggregate\")\npython3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' \"${argv[@]}\" > \"$root/evidence/aggregate.argv.json\"\nstatus=0\n/usr/bin/time -v -o \"$root/evidence/aggregate.resources\" \"${argv[@]}\" \\\n  > \"$root/evidence/aggregate.stdout\" 2> \"$root/evidence/aggregate.stderr\" || status=$?\nprintf '%s\\n' \"$status\" > \"$root/evidence/aggregate.exitcode\"\ncat \"$root/evidence/aggregate.stdout\" \"$root/evidence/aggregate.stderr\"\ntest \"$status\" -eq 0\npython3 -I -S -B - \"$root/evidence\" <<'PYCODE'\nimport json,pathlib,sys\nroot=pathlib.Path(sys.argv[1]);execution=json.loads((root/'execution/report.json').read_bytes())\naggregate=json.loads((root/'aggregate/report.json').read_bytes())\nschema='heptakernel.disk-init-user-entry-restored-runtime-qualification.v1'\nfor report,expected_schema in ((execution,schema),(aggregate,schema+'.aggregate')):\n    assert report['schema']==expected_schema\n    assert report['status']=='PASS' and report['runtime_qualified'] is True\n    assert report['complete_production_matrix_qualified'] is True\n    assert report['all_captured_cases_semantically_replayed'] is True and report['original_functions_unchanged'] is True\n    counts=report['counts'];assert counts['boots']==24 and counts['complete_24_case_matrix'] is True\n    assert {name:row['boots'] for name,row in counts['suites'].items()}==dict(runtime=12,anon=4,mprotect=4,usercopy=4)\n    assert counts['successful_user_entry_observations']==16 and counts['early_user_entry_refusals']==8\n    assert counts['internal_user_entry_calls_directly_traced'] is False and counts['unexpected_return_guest_path_qualified'] is False\n    assert report['default_runtime_installed'] is False and report['full_linux_acceptance']=='HOLD'\nassert execution['new_guest_executions']==24 and aggregate['new_guest_executions']==0\nassert aggregate['qualified_observed_guest_boots']==24 and execution['counts']==aggregate['counts']\nfor key in ('restored_clock_admission','restoration_receipt','execution_clock_domain','original_image_frozen_monotonic_ns'):\n    assert execution[key]==aggregate[key]\nadmission=json.loads(pathlib.Path(execution['restored_clock_admission']['path']).read_bytes())\nassert admission['original_image_frozen_monotonic_ns']==5291179067774\nassert admission['original_reports_rewritten'] is False and admission['original_images_rewritten'] is False\n(root/'completion.json').write_text(json.dumps(dict(status='COMPLETE_24_CASE_GUEST_AND_REPLAY_PASS',\n    new_guest_executions=24,original_run_conclusion='failure',original_build_status='BUILT',\n    original_reports_rewritten=False,successful_checkpoint_selected=False,\n    new_hia_compiler_invocations=0,counts=aggregate['counts'],runtime_qualified=True,\n    restored_clock_admission=execution['restored_clock_admission'],\n    restoration_receipt=execution['restoration_receipt'],execution_clock_domain=execution['execution_clock_domain'],\n    original_image_frozen_monotonic_ns=execution['original_image_frozen_monotonic_ns'],\n    local_image_frozen_monotonic_ns=admission['local_image_frozen_monotonic_ns'],\n    foreign_monotonic_values_compared=False,aggregate_reissued_clock_admission=False,\n    qualified_scope='complete original runtime105 24-case matrix',default_runtime_installed=False,\n    full_linux_acceptance='HOLD'),sort_keys=True,indent=2)+'\\n')\nPYCODE\n"
+        },
+        {
+          "name": "Compile components, bind109 objects and qualify all45 runtime109 guests",
+          "run": "set -euo pipefail\nroot=\"$HIA_UMASK109_CI_ROOT\"\nstatus=0\n/usr/bin/time -v -o \"$root/campaign.resources\" \\\n  python3 -I -S -B \"$HIA_UMASK109_SOURCE/tools/execute_disk_init_umask_runtime109_ci_v1.py\" --root \"$root\" \\\n  > \"$root/campaign.stdout\" 2> \"$root/campaign.stderr\" || status=$?\nprintf '%s\\n' \"$status\" > \"$root/campaign.exitcode\"\ncat \"$root/campaign.stdout\" \"$root/campaign.stderr\"\nexit \"$status\"\n"
+        },
+        {
+          "name": "Retain final resources and recheck every original archived byte after any outcome",
+          "run": "set -euo pipefail\npython3 -I -S -B - \"$HIA_UMASK109_CI_ROOT\" <<'PYCODE'\nimport importlib.util,json,os,pathlib,shutil,sys,time\nroot=pathlib.Path(sys.argv[1]);evidence=root/'evidence';result={}\nfor name in ('/proc/meminfo','/proc/self/limits','/proc/self/cgroup','/sys/fs/cgroup/memory.events',\n    '/sys/fs/cgroup/memory.current','/sys/fs/cgroup/memory.max','/sys/fs/cgroup/memory.peak'):\n    try:result[name]=dict(text=pathlib.Path(name).read_text())\n    except OSError as error:result[name]=dict(error=repr(error))\nresult.update(monotonic_ns=time.monotonic_ns(),disk_usage=shutil.disk_usage('/__w')._asdict())\n(evidence/'resources-after.json').write_text(json.dumps(result,sort_keys=True,indent=2)+'\\n')\nreceipt=evidence/'restoration/report.json'\nif receipt.is_file():\n    spec=importlib.util.spec_from_file_location('strict_readback',pathlib.Path(os.environ['HIA_UMASK109_SOURCE'])/'tools/restore_hia_runtime105_checkpoint_v1.py')\n    strict=importlib.util.module_from_spec(spec);spec.loader.exec_module(strict)\n    original=pathlib.Path('/__w/_temp/production-kernel-entry-v3-52919358826-1')\n    index=evidence/'restoration/archive-members/production-kernel-entry-v3-52919358826-1.tar.xz.index.json'\n    rows=strict.read_json(index)[0]['files'];strict.tree_snapshot(original,rows)\n    report=strict.read_json(original/'entry/runtime105/report.json')[0]\n    assert report['status']=='BUILT' and report['runtime_qualified'] is False\n    for name,row in report['source_inputs'].items():\n        actual=strict.regular(pathlib.Path('/__w/HeptaKernel/HeptaKernel')/name)\n        assert {key:actual[key] for key in ('path','bytes','sha256')}==row\n    strict.save(evidence/'original-readback.json',dict(status='PASS',all_original_archive_bytes_and_modes_unchanged=True,\n        all_original_build_sources_unchanged=True,source_run_conclusion='failure',source_build_status='BUILT',\n        original_reports_rewritten=False,new_guest_executions=0))\nPYCODE\n",
+          "if": "${{ always() && env.HIA_UMASK109_CI_ROOT != '' }}"
+        },
+        {
+          "name": "Pack and reread complete source, original archive, failures and both guest matrices",
+          "id": "pack_evidence",
+          "if": "${{ always() && env.HIA_UMASK109_CI_ROOT != '' }}",
+          "run": "set -euo pipefail\npython3 -I -S -B \"$HIA_UMASK109_SOURCE/tools/archive_umask_runtime109_ci_v1.py\" --root \"$HIA_UMASK109_CI_ROOT\"\n"
+        },
+        {
+          "name": "Preserve complete mode-preserving evidence",
+          "if": "${{ always() && steps.pack_evidence.outcome == 'success' }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "umask-runtime109-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ env.HIA_UMASK109_CI_ROOT }}.tar.xz\n${{ env.HIA_UMASK109_CI_ROOT }}.tar.xz.index.json\n",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve available diagnostics if packing fails",
+          "if": "${{ always() && env.HIA_UMASK109_CI_ROOT != '' && steps.pack_evidence.outcome != 'success' }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "umask-runtime109-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ env.HIA_UMASK109_CI_ROOT }}",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}
