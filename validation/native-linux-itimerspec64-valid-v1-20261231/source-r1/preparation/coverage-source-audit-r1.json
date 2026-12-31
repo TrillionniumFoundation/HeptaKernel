@@ -1,0 +1,99 @@
+{
+  "schema": "heptakernel.kernel-time-next-primitive-source-audit.v1",
+  "status": "READ_ONLY_SOURCE_AUDIT_COMPLETE",
+  "project_commit": "299987ce2b1041457f2795e6cbe4440a37fe54c5",
+  "upstream": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "version": "Linux 7.3.4"
+  },
+  "existing_coverage": [
+    [
+      "src/linux_calendar64_values_v1.hepta",
+      "a898ee81e1a565f33975da21918dce4190035048",
+      "mktime64 already qualified"
+    ],
+    [
+      "src/linux_time64_arithmetic_v1.hepta",
+      "e997fb82231cd5d0abbf3d8671b57f2378ff821b",
+      "normalization and checked add/sub already qualified"
+    ],
+    [
+      "src/linux_time64_values_v1.hepta",
+      "e47232fcc904c97aa5c8feffaf68f7e855a2cfc0",
+      "ns/timespec conversions, validity, comparison and safe add already qualified"
+    ]
+  ],
+  "origins": [
+    {
+      "path": "include/linux/time.h",
+      "git_blob": "16cf4522d6f338176f1fa753360e8bdec2c7bc8d",
+      "characters": 3216
+    },
+    {
+      "path": "include/linux/time64.h",
+      "git_blob": "9934331c7b86b7fb981c7aec0494ac2f5e72977e",
+      "characters": 4793
+    },
+    {
+      "path": "include/vdso/time64.h",
+      "git_blob": "b40cfa2aa33c8dea1aa431cdf7af97ab45b7f9fb",
+      "characters": 426
+    },
+    {
+      "path": "include/linux/types.h",
+      "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+      "characters": 7039
+    },
+    {
+      "path": "include/linux/stddef.h",
+      "git_blob": "e1851c50c89b521437492c28b18c966e23fd08d6",
+      "characters": 6009
+    },
+    {
+      "path": "include/uapi/asm-generic/int-ll64.h",
+      "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232",
+      "characters": 879
+    }
+  ],
+  "recommendation": {
+    "function": "itimerspec64_valid",
+    "export": "native_linux_itimerspec64_valid_v1",
+    "hia": "one readbuf / 2 physical words -> full u64",
+    "shape": "exact32 bytes; every other length, including oversized/sign-bit lengths, returns u64(-22) before reads",
+    "fields": {
+      "interval_seconds": [
+        0,
+        8
+      ],
+      "interval_nsec": [
+        8,
+        8
+      ],
+      "value_seconds": [
+        16,
+        8
+      ],
+      "value_nsec": [
+        24,
+        8
+      ]
+    },
+    "predicate": "both seconds raw<2^63 and both nanoseconds raw<1000000000; ordinary normal validity, not strict or settod",
+    "result": "C true bool8 versus HIA u64 0/1; invalid shape has no C call",
+    "memory": "readonly resident capture, no writes; C LP64 align8, HIA byte loads may be unaligned; valid32 NULL is not admitted as safe",
+    "limits": "No clock access, timer arming, usercopy, syscall/SMP/default integration claim"
+  },
+  "deferred_add_ns": "Real gap, but original __iter_div_u64_rem returns u32, input sum wraps u64, signed seconds need selected kernel flags and large inputs imply billions of C iterations; not mathematical floor-add.",
+  "coverage_search": "Independent child read path inventories and 26 time/calendar/clock/jiffies export headers; parent directly read calendar/arithmetic/predicate HIA and calendar/arithmetic/values ABI. Existing published native summaries were read, not re-executed.",
+  "next": "Root chose itimerspec64_valid source/ABI/provenance/model/author preparation; first execution remains root-owned.",
+  "executed": {
+    "candidate": 0,
+    "tests": 0,
+    "compiler": 0,
+    "target": 0,
+    "guest": 0,
+    "make": 0,
+    "ref": 0
+  }
+}
