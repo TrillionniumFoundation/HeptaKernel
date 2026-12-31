@@ -193,7 +193,7 @@ def main():
     identity = validate_compiler(kernel_dir)
     qemu_identity = {str(qemu): sha(qemu.read_bytes())}
     if args.qemu_binary:
-        binary = args.qemu_binary.resolve()
+        binary = Path(shutil.which(str(args.qemu_binary)) or args.qemu_binary).resolve()
         assert sha(binary.read_bytes()) == QEMU_SHA256
         qemu_identity[str(binary)] = QEMU_SHA256
     report = dict(schema="heptakernel.file-exec-paging-mode.v1", status="FAIL",
