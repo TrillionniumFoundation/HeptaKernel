@@ -38,7 +38,9 @@ Each reproducible author was run and then checked against its complete emitted s
 
 The joint live source contains seven functions and no imports. The complete joint bound source contains fourteen functions, eleven retained read-only helpers and one ordinary import. Source blocks are reachable and every non-import call resolves inside its own module.
 
-This checkpoint establishes reproducible source and actual compilation. The same-allocation joint caller source/data campaign and independent joint graph linkage/stack evidence follow separately. The older six-frame two-object and 21-object results do not qualify these new graphs.
+The same-allocation source/data smoke also completed: 16277891 interpreted HIA instructions, one canonical-provider call, all 122880 live-context bytes read, zero writes, zero gate PMM calls and all loans ended. Its producer used the actual joint caller, owner, original PMM, binder and shadow constructor source, with only the privileged preparation boundary modelled.
+
+The complete 109-case suite was launched once. Its last successful host observation reported running; the final outcome is unobserved after the host query interface timed out. The [source/data checkpoint](../validation/exec-joint-context-checkpoint-20261231/README.md) preserves the actual complete host logs, summaries and exact earlier producer fixture. Full roots, object streams and archive restoration are separate pending evidence. Independent joint graph linkage and stack results follow separately; older six-frame two-object and 21-object results do not qualify these graphs.
 
 ## Caller and terminal contract
 
