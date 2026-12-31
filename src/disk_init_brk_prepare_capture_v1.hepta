@@ -1,0 +1,318 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_brk_prepare_capture_v1)
+fn native_disk_init_brk_prepare_capture_v1(context:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(context:mutbuf)
+  context_length:usize = buffer.len(context)
+  required:usize = const() {"value":40960}
+  shape:bool = compare.eq(context_length,required)
+  branch shape request(context) shape_error()
+block request(request_context:mutbuf)
+  request_view:readbuf = borrow.read(request_context)
+  v_1:usize = const() {"value":384}
+  v_2:u64 = call(request_view,v_1) {"function":"policy_read"}
+  v_3:u64 = const() {"value":0}
+  v_4:bool = compare.eq(v_2,v_3)
+  v_5:usize = const() {"value":392}
+  v_6:u64 = call(request_view,v_5) {"function":"policy_read"}
+  v_7:u64 = const() {"value":12}
+  v_8:bool = compare.eq(v_6,v_7)
+  v_9:bool = bool.and(v_4,v_8)
+  _ = loan.end(request_view)
+  branch v_9 policy(request_context) shape_error()
+block policy(policy_context:mutbuf)
+  policy_view:readbuf = borrow.read(policy_context)
+  canonical_policy:bool = call(policy_view) {"function":"policy_capture_valid"}
+  v_10:usize = const() {"value":1328}
+  v_11:u64 = call(policy_view,v_10) {"function":"policy_read"}
+  _ = loan.end(policy_view)
+  branch canonical_policy state(policy_context,v_11) integrity_error()
+block state(state_context:mutbuf,policy_start:u64)
+  state_at:usize = const() {"value":752}
+  state_size:usize = const() {"value":64}
+  state_view:readbuf = borrow.read_range(state_context,state_at,state_size)
+  canonical_state:bool = call(state_view) {"function":"policy_state_valid"}
+  v_12:usize = const() {"value":24}
+  v_13:u64 = call(state_view,v_12) {"function":"policy_read"}
+  v_14:bool = compare.eq(v_13,policy_start)
+  _ = loan.end(state_view)
+  branch canonical_state binding(state_context,v_14) integrity_error()
+block binding(bound_context:mutbuf,bound:bool)
+  branch bound publish(bound_context) stale_error()
+block publish(publish_context:mutbuf)
+  publish_view:readbuf = borrow.read(publish_context)
+  v_15:usize = const() {"value":1296}
+  v_16:u64 = call(publish_view,v_15) {"function":"policy_read"}
+  v_17:usize = const() {"value":1304}
+  v_18:u64 = call(publish_view,v_17) {"function":"policy_read"}
+  v_19:usize = const() {"value":1312}
+  v_20:u64 = call(publish_view,v_19) {"function":"policy_read"}
+  v_21:usize = const() {"value":1320}
+  v_22:u64 = call(publish_view,v_21) {"function":"policy_read"}
+  v_23:usize = const() {"value":1328}
+  v_24:u64 = call(publish_view,v_23) {"function":"policy_read"}
+  v_25:usize = const() {"value":1336}
+  v_26:u64 = call(publish_view,v_25) {"function":"policy_read"}
+  v_27:usize = const() {"value":1344}
+  v_28:u64 = call(publish_view,v_27) {"function":"policy_read"}
+  v_29:usize = const() {"value":400}
+  v_30:u64 = call(publish_view,v_29) {"function":"policy_read"}
+  _ = loan.end(publish_view)
+  v_31:u64 = const() {"value":1}
+  v_32:usize = const() {"value":1416}
+  v_33:u32 = call(publish_context,v_32,v_31) {"function":"policy_write"}
+  v_34:usize = const() {"value":1424}
+  v_35:u32 = call(publish_context,v_34,v_16) {"function":"policy_write"}
+  v_36:usize = const() {"value":1432}
+  v_37:u32 = call(publish_context,v_36,v_18) {"function":"policy_write"}
+  v_38:usize = const() {"value":1440}
+  v_39:u32 = call(publish_context,v_38,v_20) {"function":"policy_write"}
+  v_40:usize = const() {"value":1448}
+  v_41:u32 = call(publish_context,v_40,v_16) {"function":"policy_write"}
+  v_42:usize = const() {"value":1456}
+  v_43:u32 = call(publish_context,v_42,v_18) {"function":"policy_write"}
+  v_44:usize = const() {"value":1464}
+  v_45:u32 = call(publish_context,v_44,v_20) {"function":"policy_write"}
+  v_46:usize = const() {"value":1472}
+  v_47:u32 = call(publish_context,v_46,v_22) {"function":"policy_write"}
+  v_48:usize = const() {"value":1480}
+  v_49:u32 = call(publish_context,v_48,v_24) {"function":"policy_write"}
+  v_50:usize = const() {"value":1488}
+  v_51:u32 = call(publish_context,v_50,v_26) {"function":"policy_write"}
+  v_52:usize = const() {"value":1496}
+  v_53:u32 = call(publish_context,v_52,v_28) {"function":"policy_write"}
+  v_54:usize = const() {"value":1568}
+  v_55:u32 = call(publish_context,v_54,v_30) {"function":"policy_write"}
+  copied:u64 = call(publish_context) {"function":"policy_capture_snapshot"}
+  v_56:u64 = const() {"value":3544408001328793928}
+  v_57:usize = const() {"value":1408}
+  v_58:u32 = call(publish_context,v_57,v_56) {"function":"policy_write"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block shape_error()
+  bad_shape_or_request:u64 = const() {"value":18446744073709551594}
+  ret(bad_shape_or_request)
+block integrity_error()
+  bad_policy_or_state:u64 = const() {"value":18446744073709551611}
+  ret(bad_policy_or_state)
+block stale_error()
+  mismatched_start_brk:u64 = const() {"value":18446744073709551605}
+  ret(mismatched_start_brk)
+end
+fn policy_capture_valid(context:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(context:readbuf)
+  v_59:usize = const() {"value":1280}
+  v_60:u64 = call(context,v_59) {"function":"policy_read"}
+  v_61:u64 = const() {"value":3544421199679408456}
+  v_62:bool = compare.eq(v_60,v_61)
+  v_63:usize = const() {"value":1288}
+  v_64:u64 = call(context,v_63) {"function":"policy_read"}
+  v_65:u64 = const() {"value":1}
+  v_66:bool = compare.eq(v_64,v_65)
+  v_67:usize = const() {"value":1296}
+  v_68:u64 = call(context,v_67) {"function":"policy_read"}
+  v_69:u64 = const() {"value":1}
+  v_70:bool = compare.eq(v_68,v_69)
+  v_71:usize = const() {"value":1304}
+  v_72:u64 = call(context,v_71) {"function":"policy_read"}
+  v_73:u64 = const() {"value":1}
+  v_74:bool = compare.eq(v_72,v_73)
+  v_75:usize = const() {"value":1312}
+  v_76:u64 = call(context,v_75) {"function":"policy_read"}
+  v_77:u64 = const() {"value":1}
+  v_78:bool = compare.eq(v_76,v_77)
+  v_79:usize = const() {"value":1320}
+  v_80:u64 = call(context,v_79) {"function":"policy_read"}
+  v_81:u64 = const() {"value":18446744073709551615}
+  v_82:bool = compare.eq(v_80,v_81)
+  v_83:usize = const() {"value":1328}
+  v_84:u64 = call(context,v_83) {"function":"policy_read"}
+  v_85:u64 = const() {"value":1073774592}
+  v_86:bool = compare.eq(v_84,v_85)
+  v_87:usize = const() {"value":1344}
+  v_88:u64 = call(context,v_87) {"function":"policy_read"}
+  v_89:u64 = const() {"value":1073758208}
+  v_90:bool = compare.eq(v_88,v_89)
+  v_91:usize = const() {"value":1368}
+  v_92:u64 = call(context,v_91) {"function":"policy_read"}
+  v_93:u64 = const() {"value":16384}
+  v_94:bool = compare.eq(v_92,v_93)
+  v_95:usize = const() {"value":1376}
+  v_96:u64 = call(context,v_95) {"function":"policy_read"}
+  v_97:u64 = const() {"value":4096}
+  v_98:bool = compare.eq(v_96,v_97)
+  v_99:usize = const() {"value":1392}
+  v_100:u64 = call(context,v_99) {"function":"policy_read"}
+  v_101:u64 = const() {"value":0}
+  v_102:bool = compare.eq(v_100,v_101)
+  v_103:usize = const() {"value":1400}
+  v_104:u64 = call(context,v_103) {"function":"policy_read"}
+  v_105:u64 = const() {"value":0}
+  v_106:bool = compare.eq(v_104,v_105)
+  v_107:usize = const() {"value":1352}
+  v_108:u64 = call(context,v_107) {"function":"policy_read"}
+  v_109:usize = const() {"value":1360}
+  v_110:u64 = call(context,v_109) {"function":"policy_read"}
+  v_111:usize = const() {"value":1336}
+  v_112:u64 = call(context,v_111) {"function":"policy_read"}
+  v_113:usize = const() {"value":1384}
+  v_114:u64 = call(context,v_113) {"function":"policy_read"}
+  v_115:u64 = const() {"value":4096}
+  v_116:u64 = int.sub.wrap(v_108,v_115)
+  v_117:u64 = const() {"value":1073758208}
+  v_118:u64 = int.add.wrap(v_117,v_110)
+  v_119:u64 = const() {"value":4096}
+  v_120:bool = compare.ge(v_108,v_119)
+  v_121:u64 = const() {"value":65536}
+  v_122:bool = compare.le(v_108,v_121)
+  v_123:u64 = const() {"value":16384}
+  v_124:bool = compare.le(v_110,v_123)
+  v_125:bool = compare.le(v_110,v_116)
+  v_126:bool = compare.eq(v_112,v_118)
+  v_127:u64 = const() {"value":1073741824}
+  v_128:bool = compare.ge(v_114,v_127)
+  v_129:u64 = const() {"value":1073745920}
+  v_130:bool = compare.lt(v_114,v_129)
+  v_131:bool = bool.and(v_62,v_66)
+  v_132:bool = bool.and(v_131,v_70)
+  v_133:bool = bool.and(v_132,v_74)
+  v_134:bool = bool.and(v_133,v_78)
+  v_135:bool = bool.and(v_134,v_82)
+  v_136:bool = bool.and(v_135,v_86)
+  v_137:bool = bool.and(v_136,v_90)
+  v_138:bool = bool.and(v_137,v_94)
+  v_139:bool = bool.and(v_138,v_98)
+  v_140:bool = bool.and(v_139,v_102)
+  v_141:bool = bool.and(v_140,v_106)
+  v_142:bool = bool.and(v_141,v_120)
+  v_143:bool = bool.and(v_142,v_122)
+  v_144:bool = bool.and(v_143,v_124)
+  v_145:bool = bool.and(v_144,v_125)
+  v_146:bool = bool.and(v_145,v_126)
+  v_147:bool = bool.and(v_146,v_128)
+  v_148:bool = bool.and(v_147,v_130)
+  ret(v_148)
+end
+fn policy_capture_snapshot(context:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(context:mutbuf)
+  first:usize = const() {"value":0}
+  jump loop(context,first)
+block loop(loop_context:mutbuf,index:usize)
+  limit:usize = const() {"value":64}
+  more:bool = compare.lt(index,limit)
+  branch more byte(loop_context,index) done()
+block byte(byte_context:mutbuf,byte_index:usize)
+  source:usize = const() {"value":752}
+  target:usize = const() {"value":1504}
+  source_at:usize = int.add.wrap(source,byte_index)
+  target_at:usize = int.add.wrap(target,byte_index)
+  value:u8 = buffer.load(byte_context,source_at)
+  _ = buffer.store(byte_context,target_at,value)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(byte_index,one)
+  jump loop(byte_context,next)
+block done()
+  success:u64 = const() {"value":0}
+  ret(success)
+end
+fn policy_state_valid(state:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(state:readbuf)
+  state_magic_at:usize = const() {"value":0}
+  state_magic:u64 = call(state,state_magic_at) {"function":"policy_read"}
+  state_version_at:usize = const() {"value":8}
+  state_version:u64 = call(state,state_version_at) {"function":"policy_read"}
+  state_epoch_at:usize = const() {"value":16}
+  state_epoch:u64 = call(state,state_epoch_at) {"function":"policy_read"}
+  state_minimum_at:usize = const() {"value":24}
+  state_minimum:u64 = call(state,state_minimum_at) {"function":"policy_read"}
+  state_current_at:usize = const() {"value":32}
+  state_current:u64 = call(state,state_current_at) {"function":"policy_read"}
+  state_limit_at:usize = const() {"value":40}
+  state_limit:u64 = call(state,state_limit_at) {"function":"policy_read"}
+  state_arena_start_at:usize = const() {"value":48}
+  state_arena_start:u64 = call(state,state_arena_start_at) {"function":"policy_read"}
+  state_arena_end_at:usize = const() {"value":56}
+  state_arena_end:u64 = call(state,state_arena_end_at) {"function":"policy_read"}
+  expected_state_magic:u64 = const() {"value":3544415723411556680}
+  expected_state_version:u64 = const() {"value":1}
+  state_zero:u64 = const() {"value":0}
+  state_page_bytes:u64 = const() {"value":4096}
+  state_page_mask:u64 = const() {"value":4095}
+  state_task_limit:u64 = const() {"value":140737488351232}
+  state_arena_capacity:u64 = const() {"value":262144}
+  state_start_bits:u64 = bit.and(state_arena_start,state_page_mask)
+  state_end_bits:u64 = bit.and(state_arena_end,state_page_mask)
+  state_span:u64 = int.sub.wrap(state_arena_end,state_arena_start)
+  valid_magic:bool = compare.eq(state_magic,expected_state_magic)
+  valid_version:bool = compare.eq(state_version,expected_state_version)
+  valid_epoch:bool = compare.ne(state_epoch,state_zero)
+  valid_start_alignment:bool = compare.eq(state_start_bits,state_zero)
+  valid_end_alignment:bool = compare.eq(state_end_bits,state_zero)
+  valid_low_page:bool = compare.ge(state_arena_start,state_page_bytes)
+  valid_arena_order:bool = compare.gt(state_arena_end,state_arena_start)
+  valid_task_end:bool = compare.le(state_arena_end,state_task_limit)
+  valid_arena_capacity:bool = compare.le(state_span,state_arena_capacity)
+  valid_minimum_in_arena:bool = compare.ge(state_minimum,state_arena_start)
+  valid_current_minimum:bool = compare.ge(state_current,state_minimum)
+  valid_current_limit:bool = compare.le(state_current,state_limit)
+  valid_limit_in_arena:bool = compare.le(state_limit,state_arena_end)
+  state_valid:bool = bool.and(valid_magic,valid_version)
+  state_valid_1:bool = bool.and(state_valid,valid_epoch)
+  state_valid_2:bool = bool.and(state_valid_1,valid_start_alignment)
+  state_valid_3:bool = bool.and(state_valid_2,valid_end_alignment)
+  state_valid_4:bool = bool.and(state_valid_3,valid_low_page)
+  state_valid_5:bool = bool.and(state_valid_4,valid_arena_order)
+  state_valid_6:bool = bool.and(state_valid_5,valid_task_end)
+  state_valid_7:bool = bool.and(state_valid_6,valid_arena_capacity)
+  state_valid_8:bool = bool.and(state_valid_7,valid_minimum_in_arena)
+  state_valid_9:bool = bool.and(state_valid_8,valid_current_minimum)
+  state_valid_10:bool = bool.and(state_valid_9,valid_current_limit)
+  state_valid_11:bool = bool.and(state_valid_10,valid_limit_in_arena)
+  ret(state_valid_11)
+end
+fn policy_read(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,at:usize)
+  read_first:usize = const() {"value":0}
+  read_zero:u64 = const() {"value":0}
+  jump loop(buffer,at,read_first,read_zero)
+block loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)
+  read_bytes:usize = const() {"value":8}
+  read_more:bool = compare.lt(loop_index,read_bytes)
+  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)
+block byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)
+  read_pos:usize = int.add.wrap(byte_at,byte_index)
+  read_byte_bits:usize = const() {"value":8}
+  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)
+  read_shift:u64 = int.cast(read_shift_size) {"mode":"wrap"}
+  read_byte:u8 = buffer.load(byte_buffer,read_pos)
+  read_wide:u64 = int.cast(read_byte) {"mode":"wrap"}
+  read_moved:u64 = int.shl.checked(read_wide,read_shift)
+  read_value:u64 = bit.or(byte_value,read_moved)
+  read_one:usize = const() {"value":1}
+  read_next:usize = int.add.wrap(byte_index,read_one)
+  jump loop(byte_buffer,byte_at,read_next,read_value)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn policy_write(bytes:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(bytes:mutbuf,at:usize,value:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(bytes,at,value,zero)
+block loop(loop_bytes:mutbuf,loop_at:usize,loop_value:u64,index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(index,width)
+  branch more octet(loop_bytes,loop_at,loop_value,index) done()
+block octet(octet_bytes:mutbuf,octet_at:usize,octet_value:u64,octet_index:u64)
+  index_size:usize = int.cast(octet_index) {"mode":"wrap"}
+  position:usize = int.add.wrap(octet_at,index_size)
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(octet_index,eight)
+  shifted:u64 = int.shr.checked(octet_value,shift)
+  byte:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(octet_bytes,position,byte)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(octet_index,one)
+  jump loop(octet_bytes,octet_at,octet_value,next)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end

@@ -1,0 +1,227 @@
+{
+  "caller_contract": [
+    "The runtime owns one protected system_context allocation and one active boot process. The caller binds this allocation to that sole live process; in-band PID/incarnation equality is not authentication.",
+    "The initializer receives the exact immutable image held by the accepted boot loading chain. Revalidation of bytes does not establish image provenance or custody.",
+    "The protected policy is published once into fresh zero storage after ELF admission and before user execution. No user alias, policy setter, exec replacement, fork or process reuse is admitted by this singleton contract.",
+    "The caller serializes capture, admission, planning and subsequent commit with the live request and canonical state. No asynchronous reader or writer observes byte-store intermediates.",
+    "All supplied roots are resident allocations of their complete declared lengths, disjoint from active native frames; boot image and policy roots are pairwise disjoint."
+  ],
+  "contract": 1,
+  "effect_bits": 14,
+  "effects": [
+    "read",
+    "write",
+    "trap"
+  ],
+  "exact_root_bytes": [
+    40960
+  ],
+  "export": "native_disk_init_brk_prepare_capture_v1",
+  "machine_argument_words": 2,
+  "original_inputs": {
+    "compatibility/disk-init-shared-vm-coordinator-contract.json": {
+      "bytes": 10785,
+      "sha256": "3831852810f8e696d43fb1ec937eb69246c083a8dade11164b434df28ae65e3c"
+    },
+    "src/disk_init_brk_init.hepta": {
+      "bytes": 7902,
+      "sha256": "0fea32fde69df97b44509bba692397e95bf6c92c6e89bde75d73655cbfb89a82"
+    },
+    "src/disk_init_brk_plan.hepta": {
+      "bytes": 23253,
+      "sha256": "009f332cf3273ea6ae41663b3caef1a9cba2972f56dce538539b0ff078631c29"
+    },
+    "src/disk_init_elf_layout.hepta": {
+      "bytes": 10647,
+      "sha256": "8b666a7ac0ae2d0421f2fd175fa4dfd5053a40b8b4145c3adc923ee65d5794a6"
+    },
+    "src/disk_init_vm_frame.hepta": {
+      "bytes": 136204,
+      "sha256": "58cccecc2d6810245e03d35ef57f0a0850a5cf587df2bc7e5c47a8635dccd774"
+    },
+    "src/elf64_load_segments.hepta": {
+      "bytes": 20058,
+      "sha256": "0e553469db062e70bda7b11e3e9a758c3c111fbff8b881260bce4a5ceca63a6a"
+    }
+  },
+  "parameter_codes": [
+    7
+  ],
+  "parameters": [
+    "mutbuf"
+  ],
+  "policy": {
+    "bytes": 128,
+    "data_file_offset": 4096,
+    "data_memsz": 16384,
+    "encoding": "little-endian-u64",
+    "end_data_expression": "image.u64[136] + image.u64[152]",
+    "fields": {
+      "accepted_entry": 104,
+      "accepted_image_bytes": 72,
+      "data_file_offset": 96,
+      "data_filesz": 80,
+      "data_memsz": 88,
+      "end_data": 56,
+      "incarnation": 24,
+      "limit_generation": 32,
+      "magic": 0,
+      "pid": 16,
+      "reserved0": 112,
+      "reserved1": 120,
+      "rlim_cur": 40,
+      "start_brk": 48,
+      "start_data": 64,
+      "version": 8
+    },
+    "file_size_and_bss_memory_size_distinct": true,
+    "finite_rlimit_mutation_supported": false,
+    "initial_incarnation": 1,
+    "initial_limit_generation": 1,
+    "initial_pid": 1,
+    "magic": "3544421199679408456",
+    "magic_bytes": "HIAMMP01",
+    "reserved_words_zero": [
+      112,
+      120
+    ],
+    "rlim_cur": "18446744073709551615",
+    "start_brk": 1073774592,
+    "start_brk_expression": "image.u64[136] + image.u64[160]",
+    "start_data": 1073758208,
+    "version": 1
+  },
+  "preparation": {
+    "admission_prefix_bytes": 160,
+    "bytes": 168,
+    "fields": {
+      "captured_brk_state": 96,
+      "captured_incarnation": 24,
+      "captured_limit_generation": 32,
+      "captured_pid": 16,
+      "expected_incarnation": 48,
+      "expected_limit_generation": 56,
+      "expected_pid": 40,
+      "magic": 0,
+      "mm_end_data": 80,
+      "mm_start_brk": 72,
+      "mm_start_data": 88,
+      "requested": 160,
+      "rlim_cur": 64,
+      "version": 8
+    },
+    "magic": "3544408001328793928",
+    "magic_written_last": true,
+    "provider": "compatibility/disk-init-brk-prepare-v1-abi.json",
+    "requested_source": 400,
+    "requested_width": 64,
+    "state_snapshot": {
+      "all_bytes_copied": true,
+      "destination": [
+        1504,
+        64
+      ],
+      "source": [
+        752,
+        64
+      ]
+    },
+    "version": 1
+  },
+  "preservation": {
+    "backend_receipt_unchanged": true,
+    "canonical_state_unchanged": true,
+    "consumer_output_unchanged": true,
+    "existing_plan_unchanged": true,
+    "on_refusal": "All40960 input bytes preserved.",
+    "on_success": "Only [1408,1576) may change; all168 bytes are overwritten.",
+    "policy_unchanged": true
+  },
+  "private_status_not_linux_errno": true,
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification": {
+    "native_compilation": false,
+    "native_execution": false,
+    "runtime_adoption": false,
+    "status": "SOURCE_ONLY_PENDING_NATIVE_EVIDENCE"
+  },
+  "result": "u64",
+  "returns": {
+    "0": "CAPTURED",
+    "18446744073709551594": "SHAPE_OR_PHASE_OR_SYSCALL_ERROR",
+    "18446744073709551605": "START_BRK_BINDING_ERROR",
+    "18446744073709551611": "POLICY_OR_CURRENT_STATE_INTEGRITY_ERROR"
+  },
+  "runtime_regions": {
+    "absolute_consumer_output_interval": [
+      1584,
+      1744
+    ],
+    "absolute_policy_interval": [
+      1280,
+      1408
+    ],
+    "absolute_prepare_interval": [
+      1408,
+      1576
+    ],
+    "binding": "route_v94=0 and route_v95=40960 select the shared coordinator subview of system_context.",
+    "binding_source": "src/disk_init_vm_frame.hepta",
+    "canonical_brk_state": [
+      752,
+      64
+    ],
+    "existing_plan": [
+      816,
+      128
+    ],
+    "first_existing_metadata": 4096,
+    "fs_tail": [
+      119040,
+      176
+    ],
+    "live_normalized_request": [
+      384,
+      64
+    ],
+    "output_reserved_for_consumer": [
+      1584,
+      160
+    ],
+    "policy": [
+      1280,
+      128
+    ],
+    "prepare": [
+      1408,
+      168
+    ],
+    "runtime_physical_nonoverlap_proof_provided": false,
+    "shared_context_base": 0,
+    "shared_context_bytes": 40960,
+    "system_context_bytes": 122880
+  },
+  "schema": "heptakernel.disk-init-brk-prepare-capture-abi.v1",
+  "scope": {
+    "actual_runtime_custody_qualified": false,
+    "finite_rlimit_syscalls": false,
+    "full_linux_acceptance": "HOLD",
+    "guest_execution": false,
+    "ordinary_allocated_buffers_only": true,
+    "physical_commit_qualified": false,
+    "physical_ownership_qualified": false,
+    "privileged_operations": false,
+    "scheduler_or_multitask_support": false
+  },
+  "source": "src/disk_init_brk_prepare_capture_v1.hepta",
+  "source_bytes": 15235,
+  "source_sha256": "ebcf9db1e017c0b351f994b81641715ff38235b81d0c82d8aa19422c71a9e72f",
+  "validation_order": [
+    "Exact context40960 before payload access.",
+    "Live normalized phase384==0 and syscall number392==12.",
+    "Protected immutable singleton policy format, identity, generation, infinity limit and geometry.",
+    "Exact original brk_valid_state logic over current state752/64.",
+    "Current state.minimum24 equals protected policy.start_brk48; state.ceiling40 is independent.",
+    "Publish fresh168-byte preparation from protected policy, all64 current state bytes, and raw requested400."
+  ]
+}
