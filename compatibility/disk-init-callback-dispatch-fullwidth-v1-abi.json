@@ -1,0 +1,127 @@
+{
+  "bridge_control_is_not_user_rax": true,
+  "callers": [
+    "The scalar is the actual bridge/terminal control result, not a saved status.",
+    "Zero requires prior actual normal-return or completed error-frame delivery. Private exec admission zero is insufficient.",
+    "Exact16 retains only the original process-exit control meaning; this entry does not reinterpret arbitrary positive admission statuses.",
+    "User errno must already be delivered separately to raw.RAX before a normal bridge zero.",
+    "The caller compares returned action16 with full64 equality and sends other nonzero diagnostics to its defined refusal path.",
+    "On zero, restore the actual captured frame address to architectural RAX; component status is not a frame pointer.",
+    "Original stable disjoint roots, exclusive nonreentrant ownership and finish preconditions remain required."
+  ],
+  "classification_bits": 64,
+  "closed_graph_qualified": false,
+  "compiler_qualified": false,
+  "completed_exec_or_error_delivery_inferred_from_admission_zero": false,
+  "default_runtime_adopted": false,
+  "effects": [
+    "read",
+    "write",
+    "trap"
+  ],
+  "errno_written_to_raw_frame": false,
+  "exit_action": 16,
+  "exit_bridge": 16,
+  "export": "native_disk_init_callback_dispatch_fullwidth_v1",
+  "frame_address_provenance_established": false,
+  "frame_not_modified": true,
+  "frame_scalar_opaque": true,
+  "full_linux_acceptance": "HOLD",
+  "full_width_nonzero_never_calls_finish": true,
+  "generated_subject_executions": 0,
+  "guest_executions": 0,
+  "hardware_publications": 0,
+  "nonzero_paths_payload_accesses": 0,
+  "normal_bridge": 0,
+  "normal_provider_root_bytes": [
+    160,
+    512
+  ],
+  "ordering": [
+    "Only exact full-u64 16 selects the retained exit action; it never calls finish.",
+    "Only exact full-u64 zero calls the original finish provider once.",
+    "Every other nonzero bridge result is returned unchanged without root access.",
+    "Original provider exact16 is mapped to original -EPROTO to avoid exit collision.",
+    "Every other provider result and every provider effect are preserved."
+  ],
+  "original": {
+    "complete_source_inverse_equal": true,
+    "edits": [
+      {
+        "after": "exports(native_disk_init_callback_dispatch_fullwidth_v1)",
+        "before": "exports(native_disk_init_callback_dispatch)"
+      },
+      {
+        "after": "fn native_disk_init_callback_dispatch_fullwidth_v1(",
+        "before": "fn native_disk_init_callback_dispatch("
+      },
+      {
+        "after": "",
+        "before": "  bridge_low:u32 = int.cast(bridge_status) {\"mode\":\"wrap\"}\n"
+      },
+      {
+        "after": "terminal_full:u64",
+        "before": "terminal_low:u32"
+      },
+      {
+        "after": "compare.eq(bridge_status,terminal_full)",
+        "before": "compare.eq(bridge_low,terminal_low)"
+      },
+      {
+        "after": "classify(frame,runtime,frame_address,bridge_status)",
+        "before": "classify(frame,runtime,frame_address,bridge_status,bridge_low)"
+      },
+      {
+        "after": "classify_status:u64",
+        "before": "classify_status:u64,classify_low:u32"
+      },
+      {
+        "after": "zero:u64",
+        "before": "zero:u32"
+      },
+      {
+        "after": "compare.eq(classify_status,zero)",
+        "before": "compare.eq(classify_low,zero)"
+      }
+    ],
+    "source": "src/disk_init_callback_dispatch.hepta",
+    "source_sha256": "f854552c4cd42f543e643f0c79fbd2f0aafcab26ebab8975e434d19aa0bd35f1"
+  },
+  "parameters": [
+    "readbuf",
+    "mutbuf",
+    "u64",
+    "u64"
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "provider": {
+    "effects": [
+      "read",
+      "write",
+      "trap"
+    ],
+    "exact_call_sites": 1,
+    "name": "native_disk_init_callback_finish",
+    "original_body_unchanged": true,
+    "parameters": [
+      "readbuf",
+      "mutbuf",
+      "u64"
+    ],
+    "register_words": 5,
+    "result": "u64",
+    "source": "src/disk_init_callback_finish.hepta",
+    "source_sha256": "ae67bf920330d8a1dca46ad774cacd2f74caf999d649c0e327ce40afb0558330"
+  },
+  "provider_collision": 16,
+  "provider_collision_refusal": -71,
+  "public_register_words": 6,
+  "result": "u64",
+  "root_checks_delegated_to_original_provider": true,
+  "runtime_qualified": false,
+  "schema": "heptakernel.disk-init-callback-dispatch-fullwidth.v1",
+  "source": "src/disk_init_callback_dispatch_fullwidth_v1.hepta",
+  "source_bytes": 1510,
+  "source_only": true,
+  "source_sha256": "0aefe0bb23d8f0ada3f2922f302bedc1e940c4c016f9af869928e384ca702bc8"
+}
