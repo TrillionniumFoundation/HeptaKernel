@@ -1,0 +1,60 @@
+{
+  "schema": "heptakernel.legacy-dirent-native-review-correction.v1",
+  "status": "SOURCE_ONLY_UNEXECUTED",
+  "finding": "Top-level native_prelink_calls counted completed modules but did not label that scope; a failed module may already have run its gate.",
+  "resolution": "Added a fixed completed-module scope field and exact verifier gate; original failed module reports remain the source of partial gate observations.",
+  "driver": {
+    "before": {
+      "path": "tests/test_linux_dirent_batch_v1_native.py",
+      "bytes": 66848,
+      "sha256": "b2d16ef2193fa9697ac7bfc8385be6a44cf67f19d6d48aa7e8ca4c4d6d07c6db",
+      "git_blob": "56b44ec53440b5406f4123dbe4b35673f3a7c61f"
+    },
+    "after": {
+      "path": "tests/test_linux_dirent_batch_v1_native.py",
+      "bytes": 67219,
+      "sha256": "fe3d651f1e3fd8a82f2d47c70c24b04e755ce7db644e247f3ff336ba35fe657b",
+      "git_blob": "7f776ac2bdb05111b255be29213704f71071d009"
+    },
+    "edits": [
+      {
+        "at": 7849,
+        "before": "                  hia_compiler_processes_scope=\"Successfully completed modules only; attempted processes are recorded separately\",\n",
+        "after": "                  hia_compiler_processes_scope=\"Successfully completed modules only; attempted processes are recorded separately\",\n                  native_prelink_calls_scope=\"Successfully completed modules only; partial-module gate observations remain in each original module report\",\n"
+      },
+      {
+        "at": 11563,
+        "before": "    require(report[\"hia_compiler_processes_scope\"]==\"Successfully completed modules only; attempted processes are recorded separately\",\n            \"Compiler completion count scope changed\")\n",
+        "after": "    require(report[\"hia_compiler_processes_scope\"]==\"Successfully completed modules only; attempted processes are recorded separately\",\n            \"Compiler completion count scope changed\")\n    require(report[\"native_prelink_calls_scope\"]==\"Successfully completed modules only; partial-module gate observations remain in each original module report\",\n            \"Prelink completion count scope changed\")\n"
+      }
+    ]
+  },
+  "doc": {
+    "before": {
+      "path": "docs/native-linux-dirent-batch-v1-qualification.md",
+      "bytes": 13073,
+      "sha256": "d540034125d9070fd347a8dec6f43d8aa54410108a39bd0ae01c5414e8d8fe0c",
+      "git_blob": "5d565f9a0e679f53af3ded2987d9041fdd60ac1b"
+    },
+    "after": {
+      "path": "docs/native-linux-dirent-batch-v1-qualification.md",
+      "bytes": 13799,
+      "sha256": "6213df79bde572ee295ff4b37eb83a63ad5b7112f0bf9bae8447c05dd6332762",
+      "git_blob": "7e1a1bf586183a3815135de2c35681d8416fc20a"
+    },
+    "edits": [
+      {
+        "at": 6812,
+        "before": "Actual compiler attempts are journaled for the fixed qualified paths.\nCompleted-module and attempted-process counts remain separate. A failed\nprefix retains reports, raw streams, snapshots and attempts as failure.",
+        "after": "Actual compiler attempts are journaled for the fixed qualified paths.\nBoth top-level compiler completions and prelink calls count successfully\ncompleted modules only. A failed module may already have called its prelink\ngate before a later stack rejection; its original module report retains that\nactual observation. Never infer total gate calls before failure from the\ncompleted-module counter. Attempted processes stay separate. All failed\nprefix reports, raw streams, snapshots and journals are retained as failure.\n\nStatic source accounting predicts twelve decoder invocations in build, then\nthirty-two in acquisition (eight four-module verify_build calls), separately\nfrom twelve in the explicit saved replay. These are per-phase plans until\nactual event records establish completion. Build also uses the original\nlinker/nm commands; acquisition has one protected child and sixty subject\ncalls. No decoder count is a target-call count."
+      }
+    ]
+  },
+  "adapter_edit_count_correction": {
+    "earlier_chat_label": 25,
+    "actual_fixed_delta_edits": 22,
+    "fixed_delta_git_blob": "016f0fe9b2d63f64374fcc712756b1c9f5b5fba9",
+    "source_or_delta_changed": false
+  },
+  "new_candidate_execution": 0
+}

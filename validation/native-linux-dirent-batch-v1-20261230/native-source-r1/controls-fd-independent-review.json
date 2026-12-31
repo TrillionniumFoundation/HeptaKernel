@@ -1,0 +1,138 @@
+{
+  "schema": "heptakernel.legacy-dirent-native-controls-independent-source-review.v1",
+  "status": "CLEAR_SOURCE_UNEXECUTED",
+  "reviewer": "fd_independent",
+  "author": "fd_independent/time_coverage",
+  "subject": {
+    "path": "tests/linux_dirent_batch_v1_native_cases.py",
+    "bytes": 19450,
+    "sha256": "98e7b4ab283c21f5f1bd3b50a311c1e43b2d34ee6d2931265ddb98b28e841fb8",
+    "git_blob": "53e42231e7acb1213a2bcb71b1744da909660a1f"
+  },
+  "component_manifest": {
+    "git_blob": "995c672471bb50f196cf873656bd03c6139cc97b"
+  },
+  "adapter": {
+    "path": "tests/linux_dirent_batch_v1_native_adapter.py",
+    "bytes": 21540,
+    "sha256": "834c9bbda6d9a870bb3dbcf79bbc78173d73a7d12c1b4987c30346bffe9a28b3",
+    "git_blob": "d799081578e84cd99e5fedbcc19bacda62428b3d"
+  },
+  "method": "Full source reading, exact text/identity comparison and bounded-address reasoning; no Python AST/import/model/HIA/target.",
+  "scope_proofs": [
+    {
+      "name": "name-offset19",
+      "target": "ldent_v1_emit_record",
+      "anchor_occurrences": 1,
+      "wrong_return_u64": 24,
+      "manual_output24_hex": "010000000000000009000000000000001800a56100a5a508",
+      "changed_source": {
+        "bytes": 15466,
+        "sha256": "93b3ec0962e5d1a39ccc9f1a0416e5b86d2b6739f8fcb0d6126361970ee2a6cd",
+        "git_blob": "496cfa9fed703937b9ab285581630549ed349561"
+      },
+      "exact_inverse": true,
+      "complete_other_functions_unchanged": [
+        "native_linux_dirent_batch_v1",
+        "ldent_v1_snapshot_word",
+        "ldent_v1_request_word",
+        "ldent_v1_name_check",
+        "ldent_v1_write_word"
+      ],
+      "scope": "Text transformation and hand outcome reasoning only; not HIA/model execution"
+    },
+    {
+      "name": "dtype-fixed18",
+      "target": "ldent_v1_emit_record",
+      "anchor_occurrences": 1,
+      "wrong_return_u64": 24,
+      "manual_output24_hex": "0100000000000000090000000000000018006100a5a5a5a5",
+      "changed_source": {
+        "bytes": 15444,
+        "sha256": "3dbc9156a7c36c4778cb0479297fc8317b6b2cb2b8d73ad18ce127e52d66b066",
+        "git_blob": "63e4f0b350f1653c9c7e91aafd28dc2e92e03649"
+      },
+      "exact_inverse": true,
+      "complete_other_functions_unchanged": [
+        "native_linux_dirent_batch_v1",
+        "ldent_v1_snapshot_word",
+        "ldent_v1_request_word",
+        "ldent_v1_name_check",
+        "ldent_v1_write_word"
+      ],
+      "scope": "Text transformation and hand outcome reasoning only; not HIA/model execution"
+    },
+    {
+      "name": "publish-return-plus-u32-range",
+      "target": "native_linux_dirent_batch_v1",
+      "anchor_occurrences": 1,
+      "wrong_return_u64": 4294967320,
+      "manual_output24_hex": "0100000000000000090000000000000018006100a5a5a508",
+      "changed_source": {
+        "bytes": 15605,
+        "sha256": "70335054fe342c6afa23c56d9447da0553110cea34e2d2d504fd95f52c27b593",
+        "git_blob": "eb41aad67c2a9f57aaaf2ec3a499ca21cd33fde9"
+      },
+      "exact_inverse": true,
+      "complete_other_functions_unchanged": [
+        "ldent_v1_snapshot_word",
+        "ldent_v1_request_word",
+        "ldent_v1_name_check",
+        "ldent_v1_write_word",
+        "ldent_v1_emit_record"
+      ],
+      "scope": "Text transformation and hand outcome reasoning only; not HIA/model execution"
+    }
+  ],
+  "findings": [
+    {
+      "topic": "three returning controls",
+      "result": "All use complete independent single-a owners. Their wrong expectations do not call catalog.model. All writes stay within the admitted 24-byte record/output32; request32 and snapshot4128 are unchanged in extent."
+    },
+    {
+      "topic": "dtype store ordering",
+      "result": "Original ldent_v1_emit_record stores dtype before copying name. Fixed offset18 is overwritten by name61, leaving original A5 at23; this is owner-only mismatch, not a trap."
+    },
+    {
+      "topic": "name offset",
+      "result": "Offset19 produces name61 at19 and NUL00 at20; byte18 remains A5. Header0..17 and dtype23 remain in-bounds."
+    },
+    {
+      "topic": "full return",
+      "result": "Only publish return adds2^32 to24; 4294967320 is preserved as u64. All owner outcomes remain correct."
+    },
+    {
+      "topic": "four protected rows",
+      "result": "Exact3-owner captures offset/tail0. Lengths [4128,32,24], [4128,32,4120], [4128,31,24], [4128,32,24]. No-access lists [],[],[0,1,2],[0,2]."
+    },
+    {
+      "topic": "permissions",
+      "result": "Only explicit protection_contract list drives temporary denial; logical expected_no_payload_read_views does not. Snapshot normally physically RO, request/output RW."
+    },
+    {
+      "topic": "ordinary witness identity",
+      "result": "Explicit before request hex, inode1/cookie9/name61/type08, enclosing bytes and expected patches match the frozen source single-a declaration by direct source inspection."
+    },
+    {
+      "topic": "dependency boundary",
+      "result": "Controls import only hashlib/pathlib plus existing catalog; source_paths adds no new shared provider beyond the fixed69 baseline."
+    }
+  ],
+  "unexecuted_counts": {
+    "python_ast": 0,
+    "python_import": 0,
+    "model": 0,
+    "tests": 0,
+    "hia_vm": 0,
+    "compiler": 0,
+    "decoder": 0,
+    "library_load": 0,
+    "target": 0,
+    "host": 0,
+    "ref_write": 0
+  },
+  "limitations": [
+    "This review does not prove native compiler acceptance, runtime stack, actual protection or target outcomes.",
+    "Final synthetic contract and driver have separate reviews; no current native PASS is asserted."
+  ]
+}

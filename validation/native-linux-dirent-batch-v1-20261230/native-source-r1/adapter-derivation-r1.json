@@ -1,0 +1,134 @@
+{
+  "schema": "heptakernel.legacy-dirent-native-adapter-text-delta.v1",
+  "status": "SOURCE_ONLY_UNEXECUTED",
+  "provider": {
+    "path": "tests/x86_vfs_poll_zero_v1_native_adapter.py",
+    "git_blob": "8b487796bc530f288232184bcb0e51083b56c16b",
+    "bytes": 20936,
+    "sha256": "814fc57cf36f8459710ebc25f69ec5a33fd00977dd0cc4e2a7a50570238ccda6"
+  },
+  "candidate": {
+    "path": "tests/linux_dirent_batch_v1_native_adapter.py",
+    "bytes": 21540,
+    "sha256": "834c9bbda6d9a870bb3dbcf79bbc78173d73a7d12c1b4987c30346bffe9a28b3",
+    "git_blob": "d799081578e84cd99e5fedbcc19bacda62428b3d"
+  },
+  "edits": [
+    {
+      "at": 40,
+      "before": "\"\"\"Three-owner poll0 transport and independent saved observations; no target at import.\"\"\"",
+      "after": "\"\"\"Three-owner legacy-dirent transport; exact saved observations, no target at import.\"\"\""
+    },
+    {
+      "at": 357,
+      "before": "import x86_vfs_poll_zero_v1_cases as catalog",
+      "after": "import linux_dirent_batch_v1_cases as catalog"
+    },
+    {
+      "at": 403,
+      "before": "import x86_vfs_poll_zero_v1_native_cases as controls",
+      "after": "import linux_dirent_batch_v1_native_cases as controls"
+    },
+    {
+      "at": 569,
+      "before": "ROLES = (\"request\", \"user\", \"state\")",
+      "after": "ROLES = (\"snapshot\", \"request\", \"output\")"
+    },
+    {
+      "at": 690,
+      "before": "              \"unsigned-u64\", \"readonly-void-pointer\", \"unsigned-u64\"]",
+      "after": "              \"unsigned-u64\", \"mutable-void-pointer\", \"unsigned-u64\"]"
+    },
+    {
+      "at": 1585,
+      "before": "\"parameters\": [6, 7, 6]",
+      "after": "\"parameters\": [6, 7, 7]"
+    },
+    {
+      "at": 1922,
+      "before": "def argument_words(case, addresses, *, raw=False):\n    require(type(raw) is bool and case[\"entry\"] == catalog.ENTRY, \"wrong transport request\")\n    if raw:\n        catalog.raw_result(case[\"lengths\"])\n        require(same(case[\"raw_pointers\"], [0, 0, 0]), \"raw pointers must be NULL\")\n        return [value for length in case[\"lengths\"] for value in (0, word(length))]\n    require(type(addresses) is dict and set(addresses) == {0, 1, 2} and\n            all(type(key) is int for key in addresses), \"three actual owner addresses required\")\n    require(len(case[\"views\"]) == 3, \"three views required\")\n    result = []\n    for index, view in enumerate(case[\"views\"]):\n        require(type(view[\"root\"]) is int and view[\"root\"] == index, \"fixed independent owner order\")\n        base, offset, length = word(addresses[index]), word(view[\"offset\"]), word(view[\"length\"])\n        require(base > 0 and offset <= U64 - base, \"view address overflow\")\n        result += [base + offset, length]\n    return result\n\n",
+      "after": "def argument_words(case, addresses, *, raw=False):\n    require(raw is False and case[\"entry\"] == catalog.ENTRY, \"resident-view transport required\")\n    require(type(addresses) is dict and set(addresses) == {0, 1, 2} and\n            all(type(key) is int for key in addresses), \"three actual owner addresses required\")\n    require(type(case[\"views\"]) is list and len(case[\"views\"]) == 3, \"three views required\")\n    result = []\n    for index, view in enumerate(case[\"views\"]):\n        require(type(view[\"root\"]) is int and view[\"root\"] == index, \"fixed independent owner order\")\n        base, offset, length = word(addresses[index]), word(view[\"offset\"]), word(view[\"length\"])\n        require(base > 0 and offset <= U64 - base, \"view address overflow\")\n        result += [base + offset, length]\n    require(same(case[\"lengths\"], result[1::2]), \"declared and physical view lengths differ\")\n    return result\n\n"
+    },
+    {
+      "at": 2828,
+      "before": "def updated_roots(roots, updates):\n    require(type(roots) is list and len(roots) == 3 and type(updates) is list,\n            \"complete three-owner update required\")\n    values = [bytearray(raw_bytes(value)) for value in roots]\n    for change in updates:\n        require(type(change) is dict and set(change) == {\"root\", \"offset\", \"data_hex\"},\n                \"explicit caller assignment shape\")\n        role, offset = word(change[\"root\"]), word(change[\"offset\"])\n        data = raw_bytes(change[\"data_hex\"])\n        require(role < 3 and offset <= len(values[role]) and len(data) <= len(values[role]) - offset,\n                \"caller assignment outside owner\")\n        values[role][offset:offset + len(data)] = data\n    return [value.hex() for value in values]\n\n",
+      "after": "def updated_roots(roots, updates, *, request_offset):\n    require(type(roots) is list and len(roots) == 3 and type(updates) is list and len(updates) <= 1,\n            \"complete three-owner state and at most one capacity update required\")\n    capacity_offset = word(request_offset) + 24\n    values = [bytearray(raw_bytes(value)) for value in roots]\n    for change in updates:\n        require(type(change) is dict and set(change) == {\"root\", \"offset\", \"data_hex\"},\n                \"explicit caller assignment shape\")\n        role, offset = word(change[\"root\"]), word(change[\"offset\"])\n        data = raw_bytes(change[\"data_hex\"])\n        require(role == 1 and offset == capacity_offset and len(data) == 8 and\n                offset <= len(values[role]) and len(data) <= len(values[role]) - offset,\n                \"only the captured request capacity word accepts caller assignment\")\n        values[role][offset:offset + len(data)] = data\n    return [value.hex() for value in values]\n\n"
+    },
+    {
+      "at": 3810,
+      "before": "def plan(source, *, protected=False):\n    require(type(protected) is bool, \"exact protected flag\")\n    if protected:\n        for row in [*catalog.protected_cases(), *controls.protected_positive_cases()]:\n            yield {\"group\": \"protected\", \"variant\": \"correct\", \"case\": row}\n        for row in catalog.raw_pointer_cases():\n            yield {\"group\": \"raw-pointer\", \"variant\": \"correct\", \"case\": row}\n        return\n    for row in catalog.cases():\n        yield {\"group\": \"ordinary\", \"variant\": \"correct\", \"case\": row}\n    for session in catalog.persistent_cases():\n        for step, row in enumerate(session[\"steps\"]):\n            yield {\"group\": \"retained\", \"variant\": \"correct\", \"case\": row,\n                   \"session\": session[\"label\"], \"step\": step, \"steps\": len(session[\"steps\"])}\n    for name, _, row in controls.variants(source):\n        yield {\"group\": \"incorrect\", \"variant\": name, \"case\": row}\n\n",
+      "after": "def plan(source, *, protected=False):\n    require(type(protected) is bool, \"exact protected flag\")\n    if protected:\n        for row in controls.protected_cases():\n            yield {\"group\": \"protected\", \"variant\": \"correct\", \"case\": row}\n        return\n    for row in catalog.cases():\n        yield {\"group\": \"ordinary\", \"variant\": \"correct\", \"case\": row}\n    for session in catalog.persistent_cases():\n        for step, row in enumerate(session[\"steps\"]):\n            yield {\"group\": \"retained\", \"variant\": \"correct\", \"case\": row,\n                   \"session\": session[\"id\"], \"step\": step, \"steps\": len(session[\"steps\"])}\n    for name, _, row in controls.variants(source):\n        yield {\"group\": \"incorrect\", \"variant\": name, \"case\": row}\n\n"
+    },
+    {
+      "at": 4617,
+      "before": "    if spec[\"group\"] == \"raw-pointer\":\n        expected = catalog.raw_result(case[\"lengths\"])\n        return expected, expected\n",
+      "after": "    require(spec[\"group\"] in (\"ordinary\", \"retained\", \"incorrect\", \"protected\"),\n            \"unsupported observation group\")\n"
+    },
+    {
+      "at": 5684,
+      "before": "        audit.deny_subject_execution(\"poll-zero-owner-allocation\")",
+      "after": "        audit.deny_subject_execution(\"legacy-dirent-owner-allocation\")"
+    },
+    {
+      "at": 5885,
+      "before": "        self.protected, self.raw = protected, spec[\"group\"] == \"raw-pointer\"\n        self.roots, self.denied, self.permission_events = {}, [], []\n        if self.raw:\n            require(protected, \"raw inaccessible pointers only belong in the protected child\")\n            catalog.raw_result(spec[\"case\"][\"lengths\"])\n            return\n",
+      "after": "        require(spec[\"group\"] in (\"ordinary\", \"retained\", \"incorrect\", \"protected\"),\n                \"resident-owner observation group required\")\n        self.protected, self.raw = protected, False\n        self.roots, self.denied, self.permission_events = {}, [], []\n"
+    },
+    {
+      "at": 6443,
+      "before": "                    data, self.index, role, protected=protected, readonly=role != 1)",
+      "after": "                    data, self.index, role, protected=protected, readonly=role == 0)"
+    },
+    {
+      "at": 6995,
+      "before": "        if self.raw:\n            return argument_words(self.spec[\"case\"], {}, raw=True)\n",
+      "after": ""
+    },
+    {
+      "at": 8705,
+      "before": "    def deny_expected_payloads(self):\n        require(not self.denied, \"nested denial\")\n        if self.raw:\n            return\n        names = self.spec[\"case\"].get(\"expected_no_payload_read_views\", [])\n        require(type(names) is list and len(names) == len(set(names)) and\n                all(name in ROLES for name in names), \"unknown no-access role\")\n        if not self.protected:\n            require(not self.spec[\"case\"].get(\"protection_contract\"), \"protected spec in ordinary worker\")\n            return\n        declared = self.spec[\"case\"].get(\"protection_contract\")\n        if declared is not None:\n            require(same(declared[\"views_with_inaccessible_payload\"], names),\n                    \"no-access contract differs\")\n        for role in range(3):\n            if ROLES[role] in names:\n                self._permission(role, 0, \"deny\")\n                self.denied.append(role)\n\n",
+      "after": "    def deny_expected_payloads(self):\n        require(not self.denied, \"nested denial\")\n        declared = self.spec[\"case\"].get(\"protection_contract\")\n        if not self.protected:\n            require(declared is None, \"protected spec in ordinary worker\")\n            return\n        require(type(declared) is dict, \"explicit protected-case contract required\")\n        roles = declared[\"views_with_inaccessible_payload\"]\n        require(type(roles) is list and all(type(role) is int and role in range(3) for role in roles) and\n                roles == sorted(set(roles)), \"exact distinct no-access owner roles required\")\n        # expected_no_payload_read_views describes the model, not mapping permissions.\n        # In particular, output may be written without being read.\n        for role in roles:\n            self._permission(role, 0, \"deny\")\n            self.denied.append(role)\n\n"
+    },
+    {
+      "at": 9711,
+      "before": "                mask = mmap.PROT_READ if role != 1 else mmap.PROT_READ | mmap.PROT_WRITE",
+      "after": "                mask = mmap.PROT_READ if role == 0 else mmap.PROT_READ | mmap.PROT_WRITE"
+    },
+    {
+      "at": 10141,
+      "before": "    def apply_updates(self, spec):\n        require(not self.raw and not self.protected and not self.denied,\n                \"only ordinary retained allocations accept caller updates\")\n        require(same(self.spec[\"case\"][\"views\"], spec[\"case\"][\"views\"]),\n                \"retained views changed\")\n        values = updated_roots(self.logical_roots(), spec[\"case\"][\"caller_updates\"])\n        for role, value in enumerate(values):\n            self.roots[role].update(raw_bytes(value))\n        require(same(self.logical_roots(), values), \"actual caller update readback differs\")\n        self.spec = copy.deepcopy(spec)\n        self.permission_events = []\n\n",
+      "after": "    def apply_updates(self, spec):\n        audit.deny_subject_execution(\"legacy-dirent-caller-update\")\n        require(not self.raw and not self.protected and not self.denied,\n                \"only ordinary retained allocations accept caller updates\")\n        require(self.spec[\"group\"] == spec[\"group\"] == \"retained\" and\n                self.spec[\"session\"] == spec[\"session\"] and\n                word(spec[\"step\"]) == word(self.spec[\"step\"]) + 1 and\n                same(self.spec[\"case\"][\"views\"], spec[\"case\"][\"views\"]),\n                \"retained session, step or views changed\")\n        actual = self.logical_roots()\n        updates = spec[\"case\"][\"caller_updates\"]\n        values = updated_roots(actual, updates, request_offset=spec[\"case\"][\"views\"][1][\"offset\"])\n        for change in updates:\n            data = raw_bytes(change[\"data_hex\"])\n            owned = self.roots[change[\"root\"]]\n            C.memmove(owned.address + change[\"offset\"], data, len(data))\n        require(same(self.logical_roots(), values), \"actual capacity assignment readback differs\")\n        self.spec = copy.deepcopy(spec)\n        self.permission_events = []\n\n"
+    },
+    {
+      "at": 12257,
+      "before": "    if raw:\n        require(memory[\"roots\"] == [] and memory[\"views\"] == [] and logical_roots == [],\n                \"raw call must not fabricate allocated owners\")\n        return {}\n",
+      "after": "    require(raw is False, \"raw pointers are outside this resident-owner protocol\")\n"
+    },
+    {
+      "at": 13677,
+      "before": "                d[\"readonly_mapping\"] is (protected and role != 1), \"physical mapping flags\")",
+      "after": "                d[\"readonly_mapping\"] is (protected and role == 0), \"physical mapping flags\")"
+    },
+    {
+      "at": 15580,
+      "before": "def verify_permissions(events, spec, memory, *, protected):\n    require(type(events) is list, \"permission event list required\")\n    expected = []\n    if protected and spec[\"group\"] != \"raw-pointer\":\n        names = spec[\"case\"].get(\"expected_no_payload_read_views\", [])\n        roles = [role for role in range(3) if ROLES[role] in names]\n        for phase, selected in ((\"deny\", roles), (\"restore\", list(reversed(roles)))):\n            for role in selected:\n                d = memory[\"roots\"][role][\"description\"]\n                expected.append({\"index\": len(expected), \"phase\": phase, \"root\": role,\n                                 \"address\": d[\"base\"], \"bytes\": d[\"bytes\"],\n                                 \"protection\": 0 if phase == \"deny\" else (1 if role != 1 else 3),\n                                 \"return\": 0})\n    require(same(events, expected), \"actual mprotect scope/order/return differs\")\n\n",
+      "after": "def verify_permissions(events, spec, memory, *, protected):\n    require(type(events) is list, \"permission event list required\")\n    expected = []\n    declared = spec[\"case\"].get(\"protection_contract\")\n    if protected:\n        require(type(declared) is dict, \"explicit protected-case contract required\")\n        roles = declared[\"views_with_inaccessible_payload\"]\n        require(type(roles) is list and all(type(role) is int and role in range(3) for role in roles) and\n                roles == sorted(set(roles)), \"exact distinct no-access owner roles required\")\n        for phase, selected in ((\"deny\", roles), (\"restore\", list(reversed(roles)))):\n            for role in selected:\n                d = memory[\"roots\"][role][\"description\"]\n                expected.append({\"index\": len(expected), \"phase\": phase, \"root\": role,\n                                 \"address\": d[\"base\"], \"bytes\": d[\"bytes\"],\n                                 \"protection\": 0 if phase == \"deny\" else (1 if role == 0 else 3),\n                                 \"return\": 0})\n    else:\n        require(declared is None, \"protected spec in ordinary worker\")\n    require(same(events, expected), \"actual mprotect scope/order/return differs\")\n\n"
+    },
+    {
+      "at": 17885,
+      "before": "    raw = spec[\"group\"] == \"raw-pointer\"\n    require(not raw or protected, \"raw observation outside protected child\")",
+      "after": "    require(spec[\"group\"] in (\"ordinary\", \"retained\", \"incorrect\", \"protected\"),\n            \"unsupported observation group\")\n    raw = False"
+    },
+    {
+      "at": 21026,
+      "before": "    expected = updated_roots(logical_roots(old), row[\"spec\"][\"case\"][\"caller_updates\"])",
+      "after": "    expected = updated_roots(logical_roots(old), row[\"spec\"][\"case\"][\"caller_updates\"],\n                             request_offset=row[\"spec\"][\"case\"][\"views\"][1][\"offset\"])"
+    }
+  ],
+  "comparison": {
+    "status": "EXACT_TEXT_FORWARD_AND_INVERSE",
+    "edits": 22,
+    "python_execution": 0
+  },
+  "actual_python_or_target_execution": 0
+}
