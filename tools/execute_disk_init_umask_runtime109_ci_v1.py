@@ -116,11 +116,12 @@ def execute(root):
     save(output/'report.json',report)
     profiles=ORIGINAL/'entry/baseline104/baseline102/toolchains/profiles'
     core,disjoint=profiles/'core/native-compiler-rebuilt-2',profiles/'disjoint'
-    qemu=ORIGINAL/'qemu';built=output/'build/report.json'
+    qemu=output/'qemu';built=output/'build/report.json'
     try:
         specs=[
           ('compositor-help',['tools/build_disk_init_umask_runtime109_v1.py','--help'],120),
           ('guest-source-check',['tools/run_disk_init_umask_runtime109_v1.py','--check-sources'],300),
+          ('qualified-qemu-restore',['tools/restore_hia_qualified_qemu_v1.py','--output',qemu],900),
           ('initializer-build',['tests/disk_init_fs_umask_boot_v1_build_support.py','--core-compiler',core,
              '--disjoint-compiler-dir',disjoint,'--output',output/'initializer/build'],600),
           ('initializer-native',['tests/test_disk_init_fs_umask_boot_v1.py','--build-report',

@@ -40,8 +40,13 @@ def original_archiver():
 
 SOURCE_DIRECTORIES = ("arch", "compatibility", "src", "tests", "tools")
 WORKFLOWS = (*FILES[:2], ".github/workflows/hia-runtime105-failed-guest-resume-v1.yml")
-SCOPES = (*SOURCE_DIRECTORIES, *WORKFLOWS)
-REQUIRED = frozenset((*FILES, *WORKFLOWS,
+QEMU_CAPSULE_ROOT = "validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2"
+QEMU_CAPSULE_FILES = tuple(QEMU_CAPSULE_ROOT + "/" + name for name in (
+    "manifest.json", "raw-evidence.tar.xz.part-00",
+    "raw-evidence.tar.xz.part-01", "raw-evidence.tar.xz.part-02"))
+SCOPES = (*SOURCE_DIRECTORIES, *WORKFLOWS, *QEMU_CAPSULE_FILES)
+REQUIRED = frozenset((*FILES, *WORKFLOWS, *QEMU_CAPSULE_FILES,
+    "tools/restore_hia_qualified_qemu_v1.py",
     "tools/build_disk_init_umask_runtime109_v1.py",
     "tools/run_disk_init_umask_runtime109_v1.py",
     "tools/disk_init_umask_runtime109_provider_v1.py",
@@ -81,7 +86,8 @@ def safe_name(name):
     assert not path.is_absolute() and str(path) == name
     assert all(part not in ("", ".", "..") for part in path.parts)
     assert len(name.encode()) <= 4096 and all(len(part.encode()) <= 255 for part in path.parts)
-    assert path.parts[0] in SOURCE_DIRECTORIES or name in WORKFLOWS
+    assert (path.parts[0] in SOURCE_DIRECTORIES or name in WORKFLOWS
+            or name in QEMU_CAPSULE_FILES)
     return path
 
 
@@ -205,7 +211,9 @@ def policy():
         selected_git_tracked_files_complete=True, exact_head_blobs_required=True,
         index_membership_rechecked=True, untracked_including_ignored_files_refused=True,
         regular_non_symlink_single_link_files_only=True, source_file_modes_preserved=True,
-        root_validation_and_toolchains_directories_excluded=True)
+        qualified_qemu_capsule_files=list(QEMU_CAPSULE_FILES),
+        root_validation_directory_excluded_except_explicit_capsule_files=True,
+        root_toolchains_directory_excluded=True)
 
 
 def reread_sources(root):
