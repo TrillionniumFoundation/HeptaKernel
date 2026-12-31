@@ -1,0 +1,67 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+exports(native_disk_init_exec_prepare_geometry_v1)
+fn native_disk_init_exec_prepare_geometry_v1(raw:u64,context:u64,workspace:u64,stack_top:u64,callback_rsp:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64,context:u64,workspace:u64,stack_top:u64,callback_rsp:u64)
+  floor:u64 = const() {"value":4194304}
+  limit:u64 = const() {"value":6156288}
+  context_last:u64 = const() {"value":6033408}
+  workspace_last:u64 = const() {"value":5633488}
+  stack_first_top:u64 = const() {"value":4456448}
+  mask:u64 = const() {"value":15}
+  zero:u64 = const() {"value":0}
+  context_low:bool = compare.ge(context,floor)
+  context_high:bool = compare.le(context,context_last)
+  context_range:bool = bool.and(context_low,context_high)
+  workspace_low:bool = compare.ge(workspace,floor)
+  workspace_high:bool = compare.le(workspace,workspace_last)
+  workspace_range:bool = bool.and(workspace_low,workspace_high)
+  stack_low:bool = compare.ge(stack_top,stack_first_top)
+  stack_high:bool = compare.le(stack_top,limit)
+  stack_range:bool = bool.and(stack_low,stack_high)
+  context_bits:u64 = bit.and(context,mask)
+  workspace_bits:u64 = bit.and(workspace,mask)
+  stack_bits:u64 = bit.and(stack_top,mask)
+  context_aligned:bool = compare.eq(context_bits,zero)
+  workspace_aligned:bool = compare.eq(workspace_bits,zero)
+  stack_aligned:bool = compare.eq(stack_bits,zero)
+  context_ok:bool = bool.and(context_range,context_aligned)
+  workspace_ok:bool = bool.and(workspace_range,workspace_aligned)
+  stack_ok:bool = bool.and(stack_range,stack_aligned)
+  external_ok:bool = bool.and(context_ok,workspace_ok)
+  address_ok:bool = bool.and(external_ok,stack_ok)
+  branch address_ok frames(raw,context,workspace,stack_top,callback_rsp) invalid()
+block frames(frame:u64,frame_context:u64,frame_workspace:u64,frame_top:u64,frame_rsp:u64)
+  raw_bytes:u64 = const() {"value":160}
+  callback_debt:u64 = const() {"value":224}
+  expected_frame:u64 = int.sub.wrap(frame_top,raw_bytes)
+  expected_rsp:u64 = int.sub.wrap(frame_top,callback_debt)
+  frame_ok:bool = compare.eq(frame,expected_frame)
+  rsp_ok:bool = compare.eq(frame_rsp,expected_rsp)
+  frames_ok:bool = bool.and(frame_ok,rsp_ok)
+  branch frames_ok separate(frame_context,frame_workspace,frame_top) invalid()
+block separate(owner_context:u64,owner_workspace:u64,owner_top:u64)
+  stack_bytes:u64 = const() {"value":262144}
+  context_bytes:u64 = const() {"value":122880}
+  workspace_bytes:u64 = const() {"value":522800}
+  stack_start:u64 = int.sub.wrap(owner_top,stack_bytes)
+  context_end:u64 = int.add.wrap(owner_context,context_bytes)
+  workspace_end:u64 = int.add.wrap(owner_workspace,workspace_bytes)
+  context_below_stack:bool = compare.le(context_end,stack_start)
+  context_above_stack:bool = compare.ge(owner_context,owner_top)
+  context_outside_stack:bool = bool.or(context_below_stack,context_above_stack)
+  workspace_below_stack:bool = compare.le(workspace_end,stack_start)
+  workspace_above_stack:bool = compare.ge(owner_workspace,owner_top)
+  workspace_outside_stack:bool = bool.or(workspace_below_stack,workspace_above_stack)
+  context_below_workspace:bool = compare.le(context_end,owner_workspace)
+  workspace_below_context:bool = compare.le(workspace_end,owner_context)
+  external_separate:bool = bool.or(context_below_workspace,workspace_below_context)
+  stack_separate:bool = bool.and(context_outside_stack,workspace_outside_stack)
+  disjoint:bool = bool.and(external_separate,stack_separate)
+  branch disjoint good() invalid()
+block good()
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  invalid_geometry:u64 = const() {"value":18446744073709551594}
+  ret(invalid_geometry)
+end
