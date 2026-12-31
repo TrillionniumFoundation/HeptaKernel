@@ -1,0 +1,9 @@
+# Pending-owners same-allocation test source
+
+This source checkpoint updates the author and ABI dependency identities to the terminal-table borrowing fix at `3063f5017fde05a9abca0bfb7d4e052df959072f`. Both actual author and author-check operations passed. The HIA source remains exactly 3,767 bytes with SHA-256 `1c902c7777194cda576b10241657b694fb40d4f66055d89794856f057a387281`; the ABI now pins the 46,647-byte corrected provider.
+
+The new test source parses successfully as Python. Its semantic cases were NOT_STARTED at this checkpoint. It uses the original pending/admission/PMM interpreter and a final 588,400-byte allocation created before admission. The existing admission receives its original 522,800-byte prefix descriptor; the outer snapshot later lends that prefix to the actual terminal provider. The interpreter's original View bounds, lifetime and overlap implementation is unchanged. The additional outer prefix ancestor is checked explicitly at the complete bound and owner boundaries, while actual provider HIA bodies execute under one unchanged 20M counter for the complete snapshot entry.
+
+The test retains full before/after arrays, provider-boundary arrays, exact loan ancestry, source inputs, phase boundaries, current scalar results and ordered writes. Its independent oracle builds the full pending state, all 16,384 terminal-table bytes and all 65,600 owner bytes, and replays every write. Positive cases use their original admission VM/current result/allocation; copied refusal/control cases are explicitly independent comparison data. New source-weakening controls are separate from every historical UNKNOWN run.
+
+No compiler, generated object, guest, physical frame or hardware publication is executed by this test. The original privileged prepare boundary remains its explicitly pinned data model. This checkpoint grants no semantic or runtime PASS before actual results are returned.

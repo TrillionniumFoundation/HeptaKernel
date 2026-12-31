@@ -16,14 +16,14 @@ PINS={
     "git_blob": "ed1d1223f3d770d13807b252e5c2b56a90368354"
   },
   "src/disk_init_exec_terminal_tables_v1.hepta": {
-    "bytes": 45972,
-    "sha256": "cd200328ae3b9e3ba7975f6a8a1ad62aa539af7926ecac568c1669245ebc28fd",
-    "git_blob": "03bf62d4354abc5f4897d9a9ae6f5cf04f7c63b7"
+    "bytes": 46647,
+    "sha256": "a1b1dc085e4bf6a89f6cb5ca12cecef3afd32998e9542cabee8074b2aa611df2",
+    "git_blob": "0dec225871d9a94533e0cf56c4d9d3174e2dd9c4"
   },
   "compatibility/disk-init-exec-terminal-tables-v1-abi.json": {
     "bytes": 11519,
-    "sha256": "2914ab1a2847223acdbe5c4c48f0de1669cc90cec807ac2c6258c6891c81fd71",
-    "git_blob": "0372f3031d49b5c52b274e47bacd903e2f6156f2"
+    "sha256": "114eae4916f63aa261a2cdaa239a6090b1963303f1db782e2a88e2446fb0cede",
+    "git_blob": "b30e87efb9b9bba8529669bc31b194b68797203f"
   }
 }
 MAIN=r'''hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
