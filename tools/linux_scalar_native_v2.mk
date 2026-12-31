@@ -52,3 +52,6 @@ replay-linux-rational-v1:
 
 verify-linux-rational-archive-v1:
 	"$(HIA_SCALAR_NATIVE_PYTHON)" -I -S -B tools/retain_linux_rational_v1_evidence.py --verify-archive "$(HIA_RATIONAL_ARCHIVE)" --expected-sha256 8f30863199995dbb6df17f4accacf029ea98a5ca7e1c419de74e2f24cb5ae627
+
+# Explicit sampled-cycle timecounter build, acquisition and saved replay.
+include tools/linux_timecounter_v1_native.mk
