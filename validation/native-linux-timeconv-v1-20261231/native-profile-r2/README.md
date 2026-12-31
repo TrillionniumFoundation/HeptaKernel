@@ -42,7 +42,7 @@ There were two distinct HIA build generations, each with 36 compiler processes, 
 - [Complete source history](preparation/source-history.json)
 - [Public Make entry qualification](../public-make/report.json)
 
-The individual terminal reports, exact preparation sources, and full outer process captures are published here. Preservation of all original output bytes is a separate delivery step and must be assessed from its own pack and restoration reports.
+The individual terminal reports, exact preparation sources, and full outer process captures are published here. The [complete byte capsule](delivery/README.md) was packed successfully and restored into a fresh sibling directory: all 971 regular files, totaling 90,594,095 bytes, matched their recorded bytes and modes. Four ordered archive parts retain the complete source, qualified-tool, native-output and preparation evidence. Preservation made no new qualification calls. Its pack, restore, transfer and subsequent remote-readback records are separate from the original native reports.
 
 ## Integration status
 

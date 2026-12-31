@@ -1,0 +1,100 @@
+{
+  "schema": "heptakernel.timeconv-native-byte-capsule.source-review.v1",
+  "status": "NO_SOURCE_BLOCKER_FOUND_RUNTIME_UNOBSERVED",
+  "reviewer": "/root/memory_runtime/preservation_review",
+  "repository": "TrillionniumFoundation/HeptaKernel",
+  "scope": "Independent source-only review of byte preservation and manual byte restoration. This is not a native qualification, replay, execution result, or actual capsule verification.",
+  "reviewed_sources": {
+    "packer": {
+      "git_blob": "0c9d0d8a5c5b336d80b8e7497d057952fdae9557",
+      "bytes": 34959
+    },
+    "reader": {
+      "git_blob": "26bb79fcb1e483c4260a01b1fdd4ee23000415a7",
+      "bytes": 41509
+    },
+    "seven_report_scope": {
+      "git_blob": "d9e299b59c6625a38cf7dceb1de1c7ccce602a4a",
+      "bytes": 6838
+    },
+    "native_driver_contract": {
+      "git_blob": "73424ae098da2f6731dc81af64ad396a59cb886a",
+      "bytes": 58392
+    },
+    "original_C_reference_contract": {
+      "git_blob": "0f686b3b181d593223a12e6029034abdd32e4b98",
+      "bytes": 18330
+    }
+  },
+  "revision_check": {
+    "previous_packer": "a860c28f08c74c677ec8178e4438f36a6bb9ce40",
+    "previous_reader": "61592510346735acf855935cb8521f9466a5e85b",
+    "added_bytes_each": 81,
+    "exact_change": "The extras kind requirement now also requires prior-failure-archive and prior-failure-report. Its error message was updated. All other source bytes are unchanged.",
+    "shared_prefix": "Latest packer and reader lines 1-539 are text-identical.",
+    "fingerprint_basis": "Exact Git blob reads, full text inspection/comparison, and ASCII byte lengths. No local execution or independent SHA256 recomputation was performed."
+  },
+  "findings": [],
+  "checked": [
+    {
+      "area": "Strict JSON and POSIX file metadata",
+      "source": "Both sources, lines 49-133 and 154-187",
+      "finding": "UTF-8 decoding is strict; duplicate object keys and NaN/Infinity constants are rejected. Decimal parsing avoids accepting a floating JSON number as an integer. Byte counts and modes require exact int types, excluding bool; original regular-file mode bits are bounded to 0..0777. Native driver lines 74-86 confirm that its source/output inventories use integer POSIX permission bits."
+    },
+    {
+      "area": "Closed metadata-derived inventory",
+      "source": "Both sources, lines 289-486",
+      "finding": "The seal shape is closed. The plan binds 157 staged source identities, 43 qualified identities totaling 10,241,934 bytes, all seven actual external-tool roles, the frozen 114-input native map, seven exact terminal roles/paths/statuses/schemas, complete original build/run output_files, equal nested C/ordinary/protected inventories, source snapshots, original report cross-links, protected captures, and the separately saved replay journal. The original-C source count is derived from the actual original-C map. No campaign-root walk appears."
+    },
+    {
+      "area": "Explicit additional retention",
+      "source": "Both sources, lines 487-508",
+      "finding": "Every extra requires path, byte count, SHA256, Git blob and integer mode, and an explicit preparation/ or captures/ archive path. Four kinds are now mandatory: operator-receipts, source-history, prior-failure-archive and prior-failure-report. Extras cannot alias the frozen worktree, qualified-tools, or three native output trees. The two old failure artifacts are treated as opaque bytes; no old archive extraction, old tree enumeration, or old verifier is introduced."
+    },
+    {
+      "area": "Input and restore path safety",
+      "source": "Both sources, lines 89-106, 139-233; reader lines 578-624",
+      "finding": "Canonical ASCII POSIX path validation rejects traversal, separators with alternate spelling, control characters, .git, and .hepta-* components. Input reads walk each parent through directory descriptors with O_NOFOLLOW, reject nonregular leaves and special permission bits, and check file metadata before/after reading. Restore creates only ancestors of listed members, uses descriptor-relative O_NOFOLLOW directory opens, and creates each regular file with O_EXCL. Outputs must be new siblings of the original campaign; delivery and restore directories cannot overlap."
+    },
+    {
+      "area": "Archive production",
+      "source": "Packer lines 540-691",
+      "finding": "The producer orders the explicit member list, copies only named regular files, retains original bytes and mode, uses explicit PAX regular-file metadata with zero owner/time fields, emits one gzip stream with mtime zero, splits at 8,388,480 bytes, and records per-part and complete compressed/uncompressed stream identities. It rereads all original allowlisted inputs after archive generation. A pack receipt alone is not a completed restore result."
+    },
+    {
+      "area": "Complete manual byte restoration",
+      "source": "Reader lines 540-794",
+      "finding": "The reader pins capsule, member manifest, seal and each part; verifies contiguous ordered part names/lengths and the complete compressed digest; enforces exact regular-member order and metadata; manually writes and hashes each member; drains the remaining decompressed stream; and checks the full tar digest/length. It rereads every restored member including mode, reconstructs the complete allowlist from archived metadata only, compares categories and metadata, and rereads delivered metadata and parts before BYTE_RESTORE_PASS."
+    },
+    {
+      "area": "File-only execution boundary",
+      "source": "Both complete reviewed sources",
+      "finding": "Imports are from the Python standard library. There is no candidate import, dynamic source evaluation, subprocess creation, compilation, target/library invocation, decoder execution, AST evaluation, guest, source VM, test, or saved-verifier invocation in the reviewed code paths. The installed audit hook rejects process creation, ctypes loads/symbols and sockets. Original reports and the old failure archive remain data."
+    }
+  ],
+  "operational_limits": [
+    "This review did not inspect the actual final preservation seal, actual terminal report bytes, or produced capsule. The root must supply and pin the actual complete seal and terminal identities after the first run/replay completes. No positive runtime status or terminal count is inferred here.",
+    "The expected 1,871,220 source bytes are bound through the actual sealed preflight source_stage_bytes and exact source identity maps; that total is not separately hardcoded in the tools. The caller must pin the intended preflight/seal.",
+    "The source enforces the four extra-file kinds and every provided identity, but cannot establish that the human-supplied extras list includes every required outer launch receipt, complete stream, restoration receipt, preparation/history file and original failed-attempt artifact. Completeness of that explicit list remains a root seal review responsibility.",
+    "This conclusion assumes the new output directory and its ancestors are not concurrently replaced by another actor. SplitWriter opens part paths and report_file replaces receipt paths by pathname inside the fresh private directory; those two operations do not hold a permanent output-root descriptor. The code is not certified here against hostile same-user directory-renaming races.",
+    "Bytes, original absolute path metadata and ordinary file modes are preserved. Owner, timestamps, ACLs, extended attributes, hard-link topology, empty directories, process state and runtime sidecars are outside this capsule claim. The reader does not independently repeat all module/audit semantic checks from original qualification.",
+    "Actual byte-preservation completion requires the reviewed packer and reviewed reader to run successfully against the pinned final inputs, with the resulting BYTE_RESTORE_PASS receipt examined. Neither tool was executed in this review."
+  ],
+  "activity": {
+    "exact_github_blob_reads": 7,
+    "local_filesystem_access": 0,
+    "scripts_executed": 0,
+    "candidate_imports": 0,
+    "compilers": 0,
+    "target_calls": 0,
+    "target_library_loads": 0,
+    "decoders": 0,
+    "source_VM_calls": 0,
+    "guests": 0,
+    "tests": 0,
+    "saved_verifier_calls": 0,
+    "AST_calls": 0,
+    "host_or_h_calls": 0,
+    "reference_changes": 0
+  }
+}
