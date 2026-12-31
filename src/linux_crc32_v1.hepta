@@ -1,0 +1,158 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_crc32_le_v1,native_linux_crc32_be_v1,native_linux_crc32c_v1)
+fn native_linux_crc32_le_v1(data:readbuf,nbytes:u64,raw_seed:u64) -> (u64) effects(read,trap) entry(start)
+block start(data:readbuf,nbytes:u64,raw_seed:u64)
+  start_mask:u64 = const() {"value":4294967295}
+  start_crc:u64 = bit.and(raw_seed,start_mask)
+  start_length:usize = buffer.len(data)
+  start_available:u64 = int.cast(start_length) {"mode":"wrap"}
+  start_fits:bool = compare.le(nbytes,start_available)
+  branch start_fits empty(data,nbytes,start_crc) invalid()
+block empty(empty_data:readbuf,empty_nbytes:u64,empty_crc:u64)
+  empty_zero:u64 = const() {"value":0}
+  empty_empty:bool = compare.eq(empty_nbytes,empty_zero)
+  branch empty_empty result(empty_crc) initialize(empty_data,empty_nbytes,empty_crc)
+block initialize(initialize_data:readbuf,initialize_nbytes:u64,initialize_crc:u64)
+  initialize_at:usize = const() {"value":0}
+  jump read(initialize_data,initialize_at,initialize_nbytes,initialize_crc)
+block read(read_data:readbuf,read_at:usize,read_remaining:u64,read_crc:u64)
+  read_byte:u8 = buffer.load(read_data,read_at)
+  read_wide:u64 = int.cast(read_byte) {"mode":"wrap"}
+  read_byte_shift:u64 = const() {"value":0}
+  read_aligned:u64 = int.shl.checked(read_wide,read_byte_shift)
+  read_mixed:u64 = bit.xor(read_crc,read_aligned)
+  read_bits:u64 = const() {"value":8}
+  jump bit(read_data,read_at,read_remaining,read_mixed,read_bits)
+block bit(bit_data:readbuf,bit_at:usize,bit_remaining:u64,bit_crc:u64,bit_bits:u64)
+  bit_one:u64 = const() {"value":1}
+  bit_zero:u64 = const() {"value":0}
+  bit_polynomial:u64 = const() {"value":3988292384}
+  bit_mask:u64 = const() {"value":4294967295}
+  bit_feedback_mask:u64 = const() {"value":1}
+  bit_feedback_bit:u64 = bit.and(bit_crc,bit_feedback_mask)
+  bit_feedback:bool = compare.ne(bit_feedback_bit,bit_zero)
+  bit_term:u64 = select(bit_feedback,bit_polynomial,bit_zero)
+  bit_shifted:u64 = int.shr.checked(bit_crc,bit_one)
+  bit_combined:u64 = bit.xor(bit_shifted,bit_term)
+  bit_next_crc:u64 = bit.and(bit_combined,bit_mask)
+  bit_left_bits:u64 = int.sub.wrap(bit_bits,bit_one)
+  bit_more_bits:bool = compare.ne(bit_left_bits,bit_zero)
+  branch bit_more_bits bit(bit_data,bit_at,bit_remaining,bit_next_crc,bit_left_bits) advance(bit_data,bit_at,bit_remaining,bit_next_crc)
+block advance(advance_data:readbuf,advance_at:usize,advance_remaining:u64,advance_crc:u64)
+  advance_step:usize = const() {"value":1}
+  advance_one:u64 = const() {"value":1}
+  advance_zero:u64 = const() {"value":0}
+  advance_next_at:usize = int.add.wrap(advance_at,advance_step)
+  advance_left:u64 = int.sub.wrap(advance_remaining,advance_one)
+  advance_more:bool = compare.ne(advance_left,advance_zero)
+  branch advance_more read(advance_data,advance_next_at,advance_left,advance_crc) result(advance_crc)
+block result(result_crc:u64)
+  ret(result_crc)
+block invalid()
+  invalid_status:u64 = const() {"value":18446744073709551594}
+  ret(invalid_status)
+end
+fn native_linux_crc32_be_v1(data:readbuf,nbytes:u64,raw_seed:u64) -> (u64) effects(read,trap) entry(start)
+block start(data:readbuf,nbytes:u64,raw_seed:u64)
+  start_mask:u64 = const() {"value":4294967295}
+  start_crc:u64 = bit.and(raw_seed,start_mask)
+  start_length:usize = buffer.len(data)
+  start_available:u64 = int.cast(start_length) {"mode":"wrap"}
+  start_fits:bool = compare.le(nbytes,start_available)
+  branch start_fits empty(data,nbytes,start_crc) invalid()
+block empty(empty_data:readbuf,empty_nbytes:u64,empty_crc:u64)
+  empty_zero:u64 = const() {"value":0}
+  empty_empty:bool = compare.eq(empty_nbytes,empty_zero)
+  branch empty_empty result(empty_crc) initialize(empty_data,empty_nbytes,empty_crc)
+block initialize(initialize_data:readbuf,initialize_nbytes:u64,initialize_crc:u64)
+  initialize_at:usize = const() {"value":0}
+  jump read(initialize_data,initialize_at,initialize_nbytes,initialize_crc)
+block read(read_data:readbuf,read_at:usize,read_remaining:u64,read_crc:u64)
+  read_byte:u8 = buffer.load(read_data,read_at)
+  read_wide:u64 = int.cast(read_byte) {"mode":"wrap"}
+  read_byte_shift:u64 = const() {"value":24}
+  read_aligned:u64 = int.shl.checked(read_wide,read_byte_shift)
+  read_mixed:u64 = bit.xor(read_crc,read_aligned)
+  read_bits:u64 = const() {"value":8}
+  jump bit(read_data,read_at,read_remaining,read_mixed,read_bits)
+block bit(bit_data:readbuf,bit_at:usize,bit_remaining:u64,bit_crc:u64,bit_bits:u64)
+  bit_one:u64 = const() {"value":1}
+  bit_zero:u64 = const() {"value":0}
+  bit_polynomial:u64 = const() {"value":79764919}
+  bit_mask:u64 = const() {"value":4294967295}
+  bit_feedback_mask:u64 = const() {"value":2147483648}
+  bit_feedback_bit:u64 = bit.and(bit_crc,bit_feedback_mask)
+  bit_feedback:bool = compare.ne(bit_feedback_bit,bit_zero)
+  bit_term:u64 = select(bit_feedback,bit_polynomial,bit_zero)
+  bit_shifted:u64 = int.shl.checked(bit_crc,bit_one)
+  bit_combined:u64 = bit.xor(bit_shifted,bit_term)
+  bit_next_crc:u64 = bit.and(bit_combined,bit_mask)
+  bit_left_bits:u64 = int.sub.wrap(bit_bits,bit_one)
+  bit_more_bits:bool = compare.ne(bit_left_bits,bit_zero)
+  branch bit_more_bits bit(bit_data,bit_at,bit_remaining,bit_next_crc,bit_left_bits) advance(bit_data,bit_at,bit_remaining,bit_next_crc)
+block advance(advance_data:readbuf,advance_at:usize,advance_remaining:u64,advance_crc:u64)
+  advance_step:usize = const() {"value":1}
+  advance_one:u64 = const() {"value":1}
+  advance_zero:u64 = const() {"value":0}
+  advance_next_at:usize = int.add.wrap(advance_at,advance_step)
+  advance_left:u64 = int.sub.wrap(advance_remaining,advance_one)
+  advance_more:bool = compare.ne(advance_left,advance_zero)
+  branch advance_more read(advance_data,advance_next_at,advance_left,advance_crc) result(advance_crc)
+block result(result_crc:u64)
+  ret(result_crc)
+block invalid()
+  invalid_status:u64 = const() {"value":18446744073709551594}
+  ret(invalid_status)
+end
+fn native_linux_crc32c_v1(data:readbuf,nbytes:u64,raw_seed:u64) -> (u64) effects(read,trap) entry(start)
+block start(data:readbuf,nbytes:u64,raw_seed:u64)
+  start_mask:u64 = const() {"value":4294967295}
+  start_crc:u64 = bit.and(raw_seed,start_mask)
+  start_length:usize = buffer.len(data)
+  start_available:u64 = int.cast(start_length) {"mode":"wrap"}
+  start_fits:bool = compare.le(nbytes,start_available)
+  branch start_fits empty(data,nbytes,start_crc) invalid()
+block empty(empty_data:readbuf,empty_nbytes:u64,empty_crc:u64)
+  empty_zero:u64 = const() {"value":0}
+  empty_empty:bool = compare.eq(empty_nbytes,empty_zero)
+  branch empty_empty result(empty_crc) initialize(empty_data,empty_nbytes,empty_crc)
+block initialize(initialize_data:readbuf,initialize_nbytes:u64,initialize_crc:u64)
+  initialize_at:usize = const() {"value":0}
+  jump read(initialize_data,initialize_at,initialize_nbytes,initialize_crc)
+block read(read_data:readbuf,read_at:usize,read_remaining:u64,read_crc:u64)
+  read_byte:u8 = buffer.load(read_data,read_at)
+  read_wide:u64 = int.cast(read_byte) {"mode":"wrap"}
+  read_byte_shift:u64 = const() {"value":0}
+  read_aligned:u64 = int.shl.checked(read_wide,read_byte_shift)
+  read_mixed:u64 = bit.xor(read_crc,read_aligned)
+  read_bits:u64 = const() {"value":8}
+  jump bit(read_data,read_at,read_remaining,read_mixed,read_bits)
+block bit(bit_data:readbuf,bit_at:usize,bit_remaining:u64,bit_crc:u64,bit_bits:u64)
+  bit_one:u64 = const() {"value":1}
+  bit_zero:u64 = const() {"value":0}
+  bit_polynomial:u64 = const() {"value":2197175160}
+  bit_mask:u64 = const() {"value":4294967295}
+  bit_feedback_mask:u64 = const() {"value":1}
+  bit_feedback_bit:u64 = bit.and(bit_crc,bit_feedback_mask)
+  bit_feedback:bool = compare.ne(bit_feedback_bit,bit_zero)
+  bit_term:u64 = select(bit_feedback,bit_polynomial,bit_zero)
+  bit_shifted:u64 = int.shr.checked(bit_crc,bit_one)
+  bit_combined:u64 = bit.xor(bit_shifted,bit_term)
+  bit_next_crc:u64 = bit.and(bit_combined,bit_mask)
+  bit_left_bits:u64 = int.sub.wrap(bit_bits,bit_one)
+  bit_more_bits:bool = compare.ne(bit_left_bits,bit_zero)
+  branch bit_more_bits bit(bit_data,bit_at,bit_remaining,bit_next_crc,bit_left_bits) advance(bit_data,bit_at,bit_remaining,bit_next_crc)
+block advance(advance_data:readbuf,advance_at:usize,advance_remaining:u64,advance_crc:u64)
+  advance_step:usize = const() {"value":1}
+  advance_one:u64 = const() {"value":1}
+  advance_zero:u64 = const() {"value":0}
+  advance_next_at:usize = int.add.wrap(advance_at,advance_step)
+  advance_left:u64 = int.sub.wrap(advance_remaining,advance_one)
+  advance_more:bool = compare.ne(advance_left,advance_zero)
+  branch advance_more read(advance_data,advance_next_at,advance_left,advance_crc) result(advance_crc)
+block result(result_crc:u64)
+  ret(result_crc)
+block invalid()
+  invalid_status:u64 = const() {"value":18446744073709551594}
+  ret(invalid_status)
+end
