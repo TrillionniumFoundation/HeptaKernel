@@ -1,6 +1,16 @@
 # Linux x86-64 atomic32 core
 
-The HIA source implements the 23 architecture atomic interfaces in pinned Linux `arch/x86/include/asm/atomic.h`, using the independent `hepta.hia.program.kcas32.v1` profile. The component source, build consumer and native comparison harness are prepared. The author consistency check has passed, while compiler-profile and component native qualification remain pending. The existing kernel compiler lock and production runtime stay unchanged.
+The HIA source implements the 23 architecture atomic interfaces in pinned Linux `arch/x86/include/asm/atomic.h`, using the independent `hepta.hia.program.kcas32.v1` profile. The completed local native campaign passes the original-Linux-C comparison for the stated owned-memory cases and detects both intentionally incorrect sources. The existing kernel compiler lock and production runtime remain unchanged.
+
+## Completed local native qualification
+
+The local campaign used the exact frozen source, builder, reference transport and native driver. It completed all 13 component commands, including expected refusals and failing controls, and its outer entry returned exit 0. The correct implementation returned **64,547 HIA calls and 61,423 original Linux C calls**, covering 8,146 sequential cases, 26 eight-thread trials and 64 two-thread mixed set/RMW trials. External CAS retry loops produce independent HIA and C call totals; those totals count actual returned calls.
+
+Both behavioral controls were detected. The fetch-add-returning-new source failed after one returned call per implementation. The try-CAS source that omits the expected-slot update failed after two returned calls per implementation. Their original reports retain FAIL; the separate independent reader records CONTROL_REJECTED_PASS and verifies the complete original failure pages. Including controls, actual return totals are 64,550 HIA and 61,426 C.
+
+This campaign performed 6 HIA compiles, 3 C compiles and 6 optimization-mode refusals. It reused the previously qualified CAS32 provider through pure read-only admission, with zero new provider bootstrap/qualification campaigns and zero guest executions.
+
+The [complete evidence capsule](../validation/linux-atomic32-core-local-native-r1-20261231/README.md) retains all original reports, raw return streams, pages, frozen inputs, provider copies, compiled objects and libraries. Six ordered parts reconstruct the 5,812,904-byte archive; its complete index covers 12,908 files and 675 directories, with every byte and mode checked. The portable data reader verifies the archive without executing retained programs. This result establishes the finite x86-64 component campaign; kernel integration and full Linux acceptance remain pending.
 
 ## Memory and wire representation
 
@@ -52,7 +62,7 @@ python3 -I -S -B tools/author_linux_atomic32_core_v1.py --check
 
 That actual command returned `linux-atomic32-core-source-bytes=8297` with exit 0. The [source receipt](../validation/linux-atomic32-core-source-v1/source-check-observation.json) binds the exact source and author bytes. It records zero HIA compiler invocations, C compilations, native subject calls and guests.
 
-The next machine gate is the separate CAS32 compiler qualification, including its self-rebuilds, zero-extension and four-byte boundary checks, followed by a dedicated original-Linux-C differential campaign for these 23 interfaces. This source checkpoint grants no native or production-runtime qualification. Full Linux acceptance remains `HOLD`.
+The original source checkpoint preceded the separate CAS32 compiler qualification and component differential campaign. Those later results are now retained in the completed local qualification above. The original source-only receipt remains historical evidence; full Linux acceptance remains `HOLD`.
 
 ## CAS32 build consumer
 
@@ -67,7 +77,7 @@ python3 -I -S -B tools/build_linux_atomic32_core_v1.py \
   --output /absolute/fresh/path/atomic32-core-build
 ```
 
-The final builder passed Python parsing. The unchanged early `-O` and `-OO` refusal guard was exercised on its reviewed draft before a custody-only correction added final checking of retained copies. [Source evidence](../validation/linux-atomic32-core-builder-source-v1/source-review.json) binds both versions and the exact correction. The source check performed zero HIA/C compilations, library calls, provider admissions or guest executions. Actual CAS32 qualification, a successful component build and the original-Linux-C native campaign remain required.
+The final builder passed Python parsing. The unchanged early `-O` and `-OO` refusal guard was exercised on its reviewed draft before a custody-only correction added final checking of retained copies. [Source evidence](../validation/linux-atomic32-core-builder-source-v1/source-review.json) binds both versions and the exact correction. The source check performed zero HIA/C compilations, library calls, provider admissions or guest executions. The subsequent CAS32 qualification and successful component build/native campaign are recorded above.
 
 ## Original-Linux-C native comparison harness
 
@@ -87,4 +97,4 @@ make -f tools/linux_atomic32_core_v1.mk native-linux-atomic32-core-v1 \
   HIA_ATOMIC32_CORE_NATIVE_OUTPUT=/absolute/fresh/path/atomic32-core-native
 ```
 
-The [native harness source manifest](../validation/linux-atomic32-core-native-source-v1-20261231/publication-manifest.json) retains the exact sources, source parse and pure case-generation result, two optimization-refusal observations, a Make dry run and the join correction. These actual checks performed zero HIA compilations, C compilations, provider admissions, native subject calls and guest executions. The case counts above describe the prepared campaign; its native result remains pending.
+The [native harness source manifest](../validation/linux-atomic32-core-native-source-v1-20261231/publication-manifest.json) retains the exact sources, source parse and pure case-generation result, two optimization-refusal observations, a Make dry run and the join correction. These actual checks performed zero HIA compilations, C compilations, provider admissions, native subject calls and guest executions. That source manifest describes the prepared campaign; the completed local native result and full retained evidence are recorded above.
