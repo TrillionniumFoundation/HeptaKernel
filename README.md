@@ -55,6 +55,7 @@ evidence, saved semantic replay, and archive byte/mode readback:
 | [Original-C software population count](docs/native-linux-hweight-v2.md) | 79,725 HIA calls and 79,725 actual original C calls preserve all 79,700 labeled raw-u64 inputs and the complete selected 8/16-bit domains. Four exact C interfaces retain unused upper argument bits and full HIA returns. Twenty-five compiled incorrect variants are detected, including 4,294,967,296. All 104 export stack proofs pass, maximum 7,744 bytes; ninety-six saved-observation controls and fifty-two audited static decodes pass. | [Complete batch](validation/native-linux-hweight-v2-20261230/README.md) |
 | [Original-C greatest common divisor](docs/native-linux-gcd-v2.md) | 14,913 HIA calls and 14,913 actual LP64 original C calls preserve all 14,880 labeled raw-u64 pairs and 166 repeated stimuli. Thirty-three compiled incorrect subjects are detected, including the full 4,294,967,296 HIA return. All 68 export stack proofs pass, maximum 10,000 bytes; 113 saved-observation controls and 68 audited static decodes pass. The initial compiler rejection and exact fixture adaptation remain in the evidence. | [Complete batch](validation/native-linux-gcd-v2-20261230/README.md) |
 | [Original-C least common multiple](docs/native-linux-lcm-v2.md) | 29,803 HIA calls and 29,803 actual LP64 original C calls preserve all 29,760 labeled raw-u64 pairs and 332 repeated stimuli. Four exact C interfaces retain complete 64-bit results; the numeric32 HIA profiles compare their defined low-word projections, with 5,554 correct full-C differences retained. Forty-three compiled incorrect subjects are detected. All 176 export stack proofs pass, maximum 15,232 bytes; 88 audited replay decodes pass. | [Complete batch](validation/native-linux-lcm-v2-20261230/README.md) |
+| [LP64 rational approximation](docs/native-linux-rational-v1.md) | The retained December 28 campaign has 7,049 correct HIA calls and three separately compiled incorrect subjects, for 7,052 total HIA calls. Original-C wrapper and getter calls are each 7,052; 6,858 entries reach the unchanged original algorithm. Two saved replays each check all four builds with zero new target calls. The entry-inclusive peak is 6,192 bytes, requiring 22,672 / 65,536 bytes under the unchanged stack policy. | [Complete batch](validation/native-linux-rational-v1-20261228/README.md) |
 | [CRC8 byte tables and checksums](docs/native-linux-crc8-v1-qualification.md) | 5,414 native HIA calls and 5,152 original C calls preserve complete byte owners, real void/unsigned-char returns, readonly table/data aliases, full-width metadata and independent retained checksum carries. All nine incorrect native subjects are detected; 30 export stack proofs pass, maximum 9,904 bytes. Audited saved replay passes. | [Complete batch](validation/native-linux-crc8-v1-20261230/README.md) |
 | [CRC16 readonly checksums](docs/native-linux-crc16-v1-qualification.md) | 4,915 native HIA calls and 4,534 original C calls preserve one readonly byte owner, real unsigned-short returns, full-width metadata and separately carried actual checksum results. All nine incorrect native subjects are detected; 10 export stack proofs pass, maximum 8,896 bytes. Audited saved replay passes. | [Complete batch](validation/native-linux-crc16-v1-20261230/README.md) |
 
@@ -97,6 +98,26 @@ The [greatest-common-divisor entry evidence](validation/native-linux-gcd-entry-v
 retains both paired scalar profiles and their complete audited saved replay.
 The [least-common-multiple entry evidence](validation/native-linux-lcm-entry-v2-20261230/README.md)
 retains all four paired profiles and their full original-C results.
+
+The scalar fragment also provides `qualify-linux-rational-v1`,
+`replay-linux-rational-v1`, and `verify-linux-rational-archive-v1`.
+The first uses the published author, native acquisition and saved-replay drivers
+with a fresh `HIA_SCALAR_NATIVE_WORK/rational-v1` directory; it is also part of
+`qualify-linux-scalar-v2`. The replay target requires
+`HIA_SCALAR_REPLAY_REPORT` and the report's exact source, tool and output paths;
+`HIA_SCALAR_REPLAY_WORK/rational-v1` must be fresh. The December 28 replay
+remains bound to its frozen old author. Its repaired published author generates
+identical HIA and ABI bytes, but is a different source identity, so the old
+report is not replayed against this current checkout.
+`make verify-linux-rational-archive-v1` instead reads the complete published
+archive without extraction, compilation, static decoding, library loading or
+target calls. `HIA_RATIONAL_ARCHIVE` may relocate those same bytes; the fixed
+SHA-256 is mandatory. The public entry does not qualify kernel clock callers,
+output-pointer aliasing, native 32-bit unsigned-long behavior, guests or default
+runtime adoption.
+
+The [public rational entry verification](validation/native-linux-rational-entry-v1-20261230/README.md)
+retains the complete first ten-process Make dry-route review.
 
 The [CRC Make entry](docs/native-linux-crc-make-v1.md) exposes the complete
 `qualify-linux-crc8-v1` and `qualify-linux-crc16-v1` campaigns, plus

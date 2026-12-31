@@ -1,0 +1,166 @@
+--- a/tools/linux_scalar_native_v2.mk
++++ b/tools/linux_scalar_native_v2.mk
+@@ -7,7 +7,7 @@
+ HIA_SCALAR_REPLAY_REPORT ?=
+ HIA_SCALAR_REPLAY_WORK ?= $(HIA_SCALAR_NATIVE_WORK)/saved
+ 
+-HIA_SCALAR_NATIVE_COMPONENTS := reciprocal-scale-v2 int-sqrt-v2 hweight-v2 gcd-v2 lcm-v2
++HIA_SCALAR_NATIVE_COMPONENTS := reciprocal-scale-v2 int-sqrt-v2 hweight-v2 gcd-v2 lcm-v2 rational-v1
+ HIA_SCALAR_QUALIFY_TARGETS := $(addprefix qualify-linux-,$(HIA_SCALAR_NATIVE_COMPONENTS))
+ HIA_SCALAR_REPLAY_TARGETS := $(addprefix replay-linux-,$(HIA_SCALAR_NATIVE_COMPONENTS))
+ 
+@@ -15,7 +15,7 @@
+ 
+ qualify-linux-scalar-v2: $(HIA_SCALAR_QUALIFY_TARGETS)
+ 
+-$(HIA_SCALAR_QUALIFY_TARGETS): qualify-linux-%:
++$(filter-out qualify-linux-rational-v1,$(HIA_SCALAR_QUALIFY_TARGETS)): qualify-linux-%:
+ 	$(if $(strip $(HIA_SCALAR_CORE_COMPILER)),,$(error Set HIA_SCALAR_CORE_COMPILER to the qualified Core compiler))
+ 	$(if $(strip $(HIA_SCALAR_DISJOINT_DIR)),,$(error Set HIA_SCALAR_DISJOINT_DIR to the qualified disjoint tool directory))
+ 	mkdir -p "$(HIA_SCALAR_NATIVE_WORK)"
+@@ -27,6 +27,28 @@
+ 	"$(HIA_SCALAR_NATIVE_PYTHON)" -I -S -B tests/test_linux_$(subst -,_,$*)_native.py --run "$(HIA_SCALAR_NATIVE_WORK)/$*/build/report.json" --output "$(HIA_SCALAR_NATIVE_WORK)/$*/native"
+ 	"$(HIA_SCALAR_NATIVE_PYTHON)" -I -S -B tests/test_linux_$(subst -,_,$*)_native.py --replay "$(HIA_SCALAR_NATIVE_WORK)/$*/native/report.json" --output "$(HIA_SCALAR_NATIVE_WORK)/$*/replay"
+ 
+-$(HIA_SCALAR_REPLAY_TARGETS): replay-linux-%:
++$(filter-out replay-linux-rational-v1,$(HIA_SCALAR_REPLAY_TARGETS)): replay-linux-%:
+ 	$(if $(strip $(HIA_SCALAR_REPLAY_REPORT)),,$(error Set HIA_SCALAR_REPLAY_REPORT to the original native report))
+ 	"$(HIA_SCALAR_NATIVE_PYTHON)" -I -S -B tests/test_linux_$(subst -,_,$*)_native.py --replay "$(HIA_SCALAR_REPLAY_REPORT)" --output "$(HIA_SCALAR_REPLAY_WORK)/$*"
++
++# The rational v1 driver has its own complete acquisition/replay CLI.
++# Its historical replay remains bound to the original source and tool paths.
++HIA_RATIONAL_ARCHIVE ?= $(abspath validation/native-linux-rational-v1-20261228/evidence.tar.xz)
++
++.PHONY: verify-linux-rational-archive-v1
++
++qualify-linux-rational-v1:
++	$(if $(strip $(HIA_SCALAR_CORE_COMPILER)),,$(error Set HIA_SCALAR_CORE_COMPILER to the qualified Core compiler))
++	$(if $(strip $(HIA_SCALAR_DISJOINT_DIR)),,$(error Set HIA_SCALAR_DISJOINT_DIR to the qualified disjoint tool directory))
++	mkdir -p "$(HIA_SCALAR_NATIVE_WORK)"
++	mkdir "$(HIA_SCALAR_NATIVE_WORK)/rational-v1"
++	"$(HIA_SCALAR_NATIVE_PYTHON)" -I -S -B tools/author_linux_rational_v1.py --check --report "$(HIA_SCALAR_NATIVE_WORK)/rational-v1/author.json"
++	"$(HIA_SCALAR_NATIVE_PYTHON)" -I -S -B tests/test_linux_rational_v1_native.py --core-compiler "$(HIA_SCALAR_CORE_COMPILER)" --disjoint-compiler-dir "$(HIA_SCALAR_DISJOINT_DIR)" --output "$(HIA_SCALAR_NATIVE_WORK)/rational-v1/native"
++	"$(HIA_SCALAR_NATIVE_PYTHON)" -I -S -B tests/replay_linux_rational_v1.py --report "$(HIA_SCALAR_NATIVE_WORK)/rational-v1/native/report.json" --output "$(HIA_SCALAR_NATIVE_WORK)/rational-v1/replay"
++
++replay-linux-rational-v1:
++	$(if $(strip $(HIA_SCALAR_REPLAY_REPORT)),,$(error Set HIA_SCALAR_REPLAY_REPORT to the original native report with its exact bound source and tool paths))
++	"$(HIA_SCALAR_NATIVE_PYTHON)" -I -S -B tests/replay_linux_rational_v1.py --report "$(HIA_SCALAR_REPLAY_REPORT)" --output "$(HIA_SCALAR_REPLAY_WORK)/rational-v1"
++
++verify-linux-rational-archive-v1:
++	"$(HIA_SCALAR_NATIVE_PYTHON)" -I -S -B tools/retain_linux_rational_v1_evidence.py --verify-archive "$(HIA_RATIONAL_ARCHIVE)" --expected-sha256 8f30863199995dbb6df17f4accacf029ea98a5ca7e1c419de74e2f24cb5ae627
+--- a/README.md
++++ b/README.md
+@@ -53,6 +53,7 @@
+ | [Original-C software population count](docs/native-linux-hweight-v2.md) | 79,725 HIA calls and 79,725 actual original C calls preserve all 79,700 labeled raw-u64 inputs and the complete selected 8/16-bit domains. Four exact C interfaces retain unused upper argument bits and full HIA returns. Twenty-five compiled incorrect variants are detected, including 4,294,967,296. All 104 export stack proofs pass, maximum 7,744 bytes; ninety-six saved-observation controls and fifty-two audited static decodes pass. | [Complete batch](validation/native-linux-hweight-v2-20261230/README.md) |
+ | [Original-C greatest common divisor](docs/native-linux-gcd-v2.md) | 14,913 HIA calls and 14,913 actual LP64 original C calls preserve all 14,880 labeled raw-u64 pairs and 166 repeated stimuli. Thirty-three compiled incorrect subjects are detected, including the full 4,294,967,296 HIA return. All 68 export stack proofs pass, maximum 10,000 bytes; 113 saved-observation controls and 68 audited static decodes pass. The initial compiler rejection and exact fixture adaptation remain in the evidence. | [Complete batch](validation/native-linux-gcd-v2-20261230/README.md) |
+ | [Original-C least common multiple](docs/native-linux-lcm-v2.md) | 29,803 HIA calls and 29,803 actual LP64 original C calls preserve all 29,760 labeled raw-u64 pairs and 332 repeated stimuli. Four exact C interfaces retain complete 64-bit results; the numeric32 HIA profiles compare their defined low-word projections, with 5,554 correct full-C differences retained. Forty-three compiled incorrect subjects are detected. All 176 export stack proofs pass, maximum 15,232 bytes; 88 audited replay decodes pass. | [Complete batch](validation/native-linux-lcm-v2-20261230/README.md) |
++| [LP64 rational approximation](docs/native-linux-rational-v1.md) | The retained December 28 campaign has 7,049 correct HIA calls and three separately compiled incorrect subjects, for 7,052 total HIA calls. Original-C wrapper and getter calls are each 7,052; 6,858 entries reach the unchanged original algorithm. Two saved replays each check all four builds with zero new target calls. The entry-inclusive peak is 6,192 bytes, requiring 22,672 / 65,536 bytes under the unchanged stack policy. | [Complete batch](validation/native-linux-rational-v1-20261228/README.md) |
+ | [CRC8 byte tables and checksums](docs/native-linux-crc8-v1-qualification.md) | 5,414 native HIA calls and 5,152 original C calls preserve complete byte owners, real void/unsigned-char returns, readonly table/data aliases, full-width metadata and independent retained checksum carries. All nine incorrect native subjects are detected; 30 export stack proofs pass, maximum 9,904 bytes. Audited saved replay passes. | [Complete batch](validation/native-linux-crc8-v1-20261230/README.md) |
+ | [CRC16 readonly checksums](docs/native-linux-crc16-v1-qualification.md) | 4,915 native HIA calls and 4,534 original C calls preserve one readonly byte owner, real unsigned-short returns, full-width metadata and separately carried actual checksum results. All nine incorrect native subjects are detected; 10 export stack proofs pass, maximum 8,896 bytes. Audited saved replay passes. | [Complete batch](validation/native-linux-crc16-v1-20261230/README.md) |
+ 
+@@ -95,6 +96,23 @@
+ retains both paired scalar profiles and their complete audited saved replay.
+ The [least-common-multiple entry evidence](validation/native-linux-lcm-entry-v2-20261230/README.md)
+ retains all four paired profiles and their full original-C results.
++
++The scalar fragment also provides `qualify-linux-rational-v1`,
++`replay-linux-rational-v1`, and `verify-linux-rational-archive-v1`.
++The first uses the published author, native acquisition and saved-replay drivers
++with a fresh `HIA_SCALAR_NATIVE_WORK/rational-v1` directory; it is also part of
++`qualify-linux-scalar-v2`. The replay target requires
++`HIA_SCALAR_REPLAY_REPORT` and the report's exact source, tool and output paths;
++`HIA_SCALAR_REPLAY_WORK/rational-v1` must be fresh. The December 28 replay
++remains bound to its frozen old author. Its repaired published author generates
++identical HIA and ABI bytes, but is a different source identity, so the old
++report is not replayed against this current checkout.
++`make verify-linux-rational-archive-v1` instead reads the complete published
++archive without extraction, compilation, static decoding, library loading or
++target calls. `HIA_RATIONAL_ARCHIVE` may relocate those same bytes; the fixed
++SHA-256 is mandatory. The public entry does not qualify kernel clock callers,
++output-pointer aliasing, native 32-bit unsigned-long behavior, guests or default
++runtime adoption.
+ 
+ The [CRC Make entry](docs/native-linux-crc-make-v1.md) exposes the complete
+ `qualify-linux-crc8-v1` and `qualify-linux-crc16-v1` campaigns, plus
+--- a/compatibility/coverage.json
++++ b/compatibility/coverage.json
+@@ -6592,6 +6592,23 @@
+         }
+       ],
+       "scope": "4,915 native HIA calls and 4,534 original C calls preserve one readonly byte owner, real unsigned-short returns, full-width metadata and separately carried actual checksum results. All nine incorrect native subjects are detected; 10 export stack proofs pass, maximum 8,896 bytes. Audited saved replay passes. This qualifies the selected crc16 function and readonly byte-view contract. Other lib/crc leaves, kernel caller integration and whole-Linux acceptance remain open."
++    },
++    {
++      "evidence": [
++        {
++          "path": "validation/native-linux-rational-v1-20261228/summary.json",
++          "sha256": "a5be39be205f7ee95c3d22d0859bb44e82deb53c7d373ea7be2ec0e6c2afe2d7"
++        },
++        {
++          "path": "validation/native-linux-rational-v1-20261228/native-report.json",
++          "sha256": "c1a73b180c30f20144a47ad22b70980931f4bf357981d692d122c2d5f23cbef5"
++        },
++        {
++          "path": "validation/native-linux-rational-v1-20261228/saved-replay-report.json",
++          "sha256": "e0f2292ee23328598fd33046eddaaf7aa98b7346f51197c0e2ee18ce7cf8bcfb"
++        }
++      ],
++      "scope": "Maps the already published December 28 LP64 rational_best_approximation component and its original-C/native/saved evidence into the public scalar Make entry and the lib/math and include/linux source-family rows. The retained campaign has 7,049 correct HIA calls plus three separately compiled incorrect subjects, 7,052 C wrapper calls, 7,052 separately observed getter calls and 6,858 original algorithm entries. Producer and independent root saved replays each verify four builds and exports, 62 malformed-record refusals and four execution-blocking probes with zero new target, compiler or library-load calls. All four HIA bodies and ABI contracts remain byte identical across the separately retained author guard repair; historical replay stays bound to the frozen old author rather than the changed public author. The public scalar aggregate now has an explicit rational acquisition/replay route, plus fixed-digest archive verification without extraction or execution. This entry increment performs zero new compiler, decoder, HIA/C target, library-load or guest operations. Kernel callers, original output-pointer alias behavior, native 32-bit unsigned-long behavior and default-runtime adoption remain open. All 659 source-family statuses, 422 syscall rows, 17 whole-system gate states and both completeness flags remain unchanged."
+     }
+   ],
+   "schema": "heptakernel.linux-coverage.v1",
+@@ -9666,6 +9683,18 @@
+           {
+             "path": "validation/native-linux-int-sqrt-v2-20261230/receipt.json",
+             "sha256": "3780e21cc90b7716599843822e1122fab787c9568a55778e7340ed010bb044ff"
++          },
++          {
++            "path": "validation/native-linux-rational-v1-20261228/summary.json",
++            "sha256": "a5be39be205f7ee95c3d22d0859bb44e82deb53c7d373ea7be2ec0e6c2afe2d7"
++          },
++          {
++            "path": "validation/native-linux-rational-v1-20261228/native-report.json",
++            "sha256": "c1a73b180c30f20144a47ad22b70980931f4bf357981d692d122c2d5f23cbef5"
++          },
++          {
++            "path": "validation/native-linux-rational-v1-20261228/saved-replay-report.json",
++            "sha256": "e0f2292ee23328598fd33046eddaaf7aa98b7346f51197c0e2ee18ce7cf8bcfb"
+           }
+         ],
+         "implementation_paths": [
+@@ -9680,7 +9709,8 @@
+           "src/linux_bitmap_relations_dynamic_v1.hepta",
+           "src/linux_bitmap_complement_dynamic_v2.hepta",
+           "src/linux_reciprocal_scale_v1.hepta",
+-          "src/linux_int_sqrt_v1.hepta"
++          "src/linux_int_sqrt_v1.hepta",
++          "src/linux_rational_v1.hepta"
+         ],
+         "leaf_identity_sha256": "7011c6122b7c70ebc21f7b5b7f446d8d7733dc82c000dae9ac917660bc15861d",
+         "path": "include/linux",
+@@ -10401,12 +10431,25 @@
+           {
+             "path": "validation/native-linux-lcm-v2-20261230/receipt.json",
+             "sha256": "8a91773573b645ae69a84fc4262bc2e46b9588a7ae9ffce6ff54d0be40e98d6e"
++          },
++          {
++            "path": "validation/native-linux-rational-v1-20261228/summary.json",
++            "sha256": "a5be39be205f7ee95c3d22d0859bb44e82deb53c7d373ea7be2ec0e6c2afe2d7"
++          },
++          {
++            "path": "validation/native-linux-rational-v1-20261228/native-report.json",
++            "sha256": "c1a73b180c30f20144a47ad22b70980931f4bf357981d692d122c2d5f23cbef5"
++          },
++          {
++            "path": "validation/native-linux-rational-v1-20261228/saved-replay-report.json",
++            "sha256": "e0f2292ee23328598fd33046eddaaf7aa98b7346f51197c0e2ee18ce7cf8bcfb"
+           }
+         ],
+         "implementation_paths": [
+           "src/linux_int_sqrt_v1.hepta",
+           "src/linux_gcd_v1.hepta",
+-          "src/linux_lcm_v1.hepta"
++          "src/linux_lcm_v1.hepta",
++          "src/linux_rational_v1.hepta"
+         ],
+         "leaf_identity_sha256": "2a352e675d3788750b5df58aca8ad6fd9e8cf4ccf93db97be8c9a0e9dcb006cd",
+         "path": "lib/math",
