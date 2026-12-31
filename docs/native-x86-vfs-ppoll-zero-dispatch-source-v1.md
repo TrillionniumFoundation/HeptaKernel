@@ -1,8 +1,10 @@
 # ppoll production fixture source runner
 
-## Source-only state
+## Pinned source and first file-only execution
 
-The controller and manifest are prepared, not executed. This package requests no host job, does not reconcile the original UNKNOWN poll-context materialization, and does not retry that request. The only intended first execution is the new pure-file fixture contract stage owned by the root operator.
+The reviewed controller and manifest were published at `b51532526bf3b2ca629edc5375f11472ed515c51`. Their first independent desktop execution completed all 20 pure-file contract methods with exit code 0, no skipped or expected-failure credit, and no process, ctypes, target-library or HIA calls in the audited scope. The exact reports, ten ordinary output files, both outer process streams and operator checks are retained in [the execution index](../validation/native-x86-vfs-ppoll-zero-dispatch-v1-20261230/fixture-contract-execution-r1/execution-index.json).
+
+The first contract launch RPC timed out. Reconciliation with the exact original operation key returned the same completed job with `reused: true` and `retried_launch: false`; no replacement key or second execution was used. The separate original poll-context job remains UNKNOWN and was not restarted by this package.
 
 Controller: `tools/run_x86_vfs_ppoll_zero_dispatch_source_v1.py`
 
@@ -39,7 +41,7 @@ Use a fresh sibling output named `fixture-contracts-*`. Existing paths, includin
 
 ## Exact operator command
 
-After independent source review and the root's successful materialization, the sole first invocation is:
+The command used for that first execution is recorded below. Its output directory now exists and must be preserved:
 
 ```sh
 /usr/bin/python3.12 -I -S -B \
