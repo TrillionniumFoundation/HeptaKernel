@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""Read back and retain completed source/data and fixed-compiler evidence only."""
+from pathlib import Path
+import difflib,hashlib,io,json,shutil,stat,subprocess,sys,tarfile
+BASE=Path('/home/qq/HeptaKernel-work-532aafcf-20261231/exec-joint-path-reserve-v1')
+ROOT=BASE/'source'
+STAGE=BASE/'capsule-inputs-v1'
+OUT=ROOT/'validation/exec-joint-path-reserve-v1-20261231'
+RESTORER=BASE.parent/'exec-frame-reserve-v1-recovery/tools/restore_disk_init_exec_frame_reserve_source_evidence_v1.py'
+STAGE.mkdir(exist_ok=False)
+OUT.mkdir(parents=True,exist_ok=False)
+sha=lambda raw:hashlib.sha256(raw).hexdigest()
+blob=lambda raw:hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+def write(path,obj):
+    path.write_text(json.dumps(obj,indent=2,sort_keys=True)+'\n')
+    path.chmod(0o600)
+mode_rows=[]
+def retain_file(source,name):
+    metadata=source.lstat();assert stat.S_ISREG(metadata.st_mode),source
+    raw=source.read_bytes()
+    target=STAGE/name;target.parent.mkdir(parents=True,exist_ok=True)
+    with target.open('xb') as handle:handle.write(raw)
+    target.chmod(0o600)
+    assert source.read_bytes()==raw and target.read_bytes()==raw
+    mode_rows.append(dict(path=name,original_path=str(source),original_mode=stat.S_IMODE(metadata.st_mode),
+                         captured_mode=0o600,bytes=len(raw),sha256=sha(raw)))
+def retain_tree(source,name):
+    assert source.is_dir(),source
+    for path in sorted(source.rglob('*')):
+        if path.is_dir():assert not path.is_symlink(),path;continue
+        retain_file(path,(Path(name)/path.relative_to(source)).as_posix())
+SOURCE=(ROOT/'src/disk_init_exec_joint_path_reserve_v1.hepta').read_bytes()
+assert len(SOURCE)==68634 and sha(SOURCE)=='17ac4ff12b5f777e99bebc96393ddd28e9e3c8ca7f8d399b7ad0985b6733315e'
+U64=(1<<64)-1
+def check_data(directory,want_cases,want_boundary,want_pmm,want_shadow,failed=False):
+    summary_path=directory/'summary.json'
+    if failed:
+        assert not summary_path.exists()
+        report=None;rows={}
+    else:
+        report=json.loads(summary_path.read_bytes())
+        assert report['status']=='PASS' and report['cases']==want_cases
+        assert report['source_sha256']==sha(SOURCE) and report['input_files_unchanged']
+        assert report['provider_boundary_calls']==want_boundary
+        assert report['original_pmm_interpreted_calls']==want_pmm
+        assert report['original_shadow_interpreted_calls']==want_shadow
+        rows={row['label']:row for row in report['cases_summary']}
+        assert len(rows)==want_cases
+        for row in report['inputs']:
+            raw=(directory/'inputs'/row['path']).read_bytes()
+            assert len(raw)==row['bytes'] and sha(raw)==row['sha256']
+    traces=sorted(directory.glob('*/trace.json'));assert len(traces)==want_cases
+    boundary=pmm=shadow=controls=failures=injected=0
+    verified=[]
+    for trace in traces:
+        record=json.loads(trace.read_bytes());path=trace.parent
+        assert record['label']==path.name and record['native_subject_executions']==record['guest_executions']==0
+        selected=path/'source-control.hepta'
+        raw=selected.read_bytes() if selected.exists() else SOURCE
+        assert sha(raw)==record['source_sha256']
+        assert selected.exists()==record['source_control']
+        root_rows={r['name']:r for r in record['roots']}
+        assert set(root_rows)=={'raw','context','workspace'}
+        all_stamps=set()
+        for name,row in root_rows.items():
+            before=(path/(name+'.before')).read_bytes();after=(path/(name+'.after')).read_bytes()
+            assert len(before)==len(after)==row['bytes'] and row['remaining_loans']==0
+            replay=bytearray(before);clock=0
+            for at,count,payload_hex,stamp in row['ordered_writes']:
+                payload=bytes.fromhex(payload_hex)
+                assert 0<=at<=len(before) and 0<=count<=len(before)-at and len(payload)==count
+                assert stamp>clock and stamp not in all_stamps
+                clock=stamp;all_stamps.add(stamp)
+                if name=='raw':raise AssertionError('raw write')
+                if name=='context':assert 4096<=at and at+count<=8192
+                replay[at:at+count]=payload
+            assert replay==after,(path.name,name,'ordered writes differ')
+            if name=='raw':assert before==after and not row['ordered_writes']
+            if name=='context':assert before[:4096]==after[:4096] and before[8192:]==after[8192:]
+            if record['check']=='shape':assert before==after and not row['ordered_writes'] and row['reads']==0
+        context=(path/'context.before').read_bytes()
+        pool=context[40960:53248]
+        used=int.from_bytes(pool[32:40],'little');arenas=int.from_bytes(pool[40:48],'little')
+        calls=record['pmm_provider_calls']
+        actual=sum(call['original_pmm_interpreted'] for call in calls)
+        assert actual==record['original_pmm_interpretations']
+        for call in calls:
+            state=bytes.fromhex(call['before']);after=bytes.fromhex(call['after'])
+            assert 105<=used<=4096 and 1<=arenas<=32
+            assert len(state)==len(after)==used
+            assert int.from_bytes(state[16:24],'little')==arenas
+            assert int.from_bytes(state[24+8*arenas:32+8*arenas],'little')==used
+            assert sha(state)==call['before_sha256'] and sha(after)==call['after_sha256']
+            assert len(bytes.fromhex(call['request']))==32 and len(bytes.fromhex(call['reply']))==24
+            assert len(bytes.fromhex(call['reply_before']))==24
+            assert call['request']==call['request_after']
+            assert int.from_bytes(bytes.fromhex(call['request'])[:4],'little')==call['operation']
+            if call['original_pmm_interpreted']:assert call['injected_boundary_fault'] is None
+            else:
+                assert call['injected_boundary_fault']=='refuse' and call['status']==5
+                assert state==after and int.from_bytes(bytes.fromhex(call['reply'])[:8],'little')==5
+                injected+=1
+        for call in record['shadow_provider_calls']:
+            assert call['original_source_interpreted'] and call['actual_status']==call['current_status']==0
+            assert call['source_sha256']=='42d61be842b00af33fb213cb59cfde2962cd11d7609db81461be8b888c28606f'
+            assert call['lease_before']==call['lease_after'] and len(bytes.fromhex(call['lease_before']))==20480
+            assert bytes.fromhex(call['tables_before'])==bytes(8192) and len(bytes.fromhex(call['tables_after']))==8192
+            assert call['lease_start']==0 and call['table_start']==49152
+            if call['injected_status'] is None:assert call['returned_status']==0
+            else:assert call['returned_status']==call['injected_status']==1<<32
+            if call['injected_offset'] is not None:assert call['injected_offset']==8191
+            shadow+=1
+        if record['source_control']:
+            assert record['control_detected']
+            assert record['verification_error'] in ('current return mismatch','missing original abort')
+            assert (path/'verification-error.txt').read_text()==record['verification_error']+'\n'
+            controls+=1
+        elif record['verification_error'] is not None:
+            assert failed and path.name=='reserve-partial-refusal-2'
+            assert record['status']==U64-11 and record['expected']==U64-4
+            assert record['verification_error']=='current return mismatch'
+            failures+=1
+        else:assert record['status']==record['expected']
+        if report:
+            row=rows[path.name]
+            for key in ('label','status','expected','instructions','source_control','control_detected'):
+                assert row[key]==record[key]
+            assert row['provider_boundary_calls']==len(calls)
+            assert row['original_pmm_interpreted_calls']==actual
+            assert row['original_shadow_interpreted_calls']==len(record['shadow_provider_calls'])
+        boundary+=len(calls);pmm+=actual
+        verified.append(dict(label=path.name,trace_sha256=sha(trace.read_bytes()),complete_root_write_replay=True,
+            boundary_calls=len(calls),original_pmm_interpretations=actual,shadow_calls=len(record['shadow_provider_calls']),
+            verification_error=record['verification_error'],source_control=record['source_control']))
+    assert (boundary,pmm,shadow)==(want_boundary,want_pmm,want_shadow),(boundary,pmm,shadow)
+    assert failures==(1 if failed else 0)
+    return dict(path=directory.name,status='ORIGINAL_TEST_FAILURE_PRESERVED' if failed else 'PASS',
+        cases=want_cases,provider_boundary_calls=boundary,original_pmm_interpretations=pmm,
+        modeled_refusals=injected,original_shadow_interpretations=shadow,source_controls=controls,
+        verification_failures=failures,complete_root_trace_provider_and_ordered_write_readback=True,verified=verified)

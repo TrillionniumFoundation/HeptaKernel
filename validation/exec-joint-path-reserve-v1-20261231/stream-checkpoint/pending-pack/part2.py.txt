@@ -1,0 +1,128 @@
+data=[check_data(BASE/'attempt-01-smoke',1,10,10,1),
+      check_data(BASE/'attempt-02-data',28,43,42,2,failed=True),
+      check_data(BASE/'attempt-03-data',50,256,247,7)]
+assert data[2]['source_controls']==2 and data[2]['modeled_refusals']==9
+old_path=BASE/'history/test-joint-path-v1-wrong-refusal-expectation.py'
+old_test=old_path.read_bytes()
+new_test=(ROOT/'tests/test_disk_init_exec_joint_path_reserve_source_v1.py').read_bytes()
+assert len(old_test)==29058 and sha(old_test)=='db20d26acb5dbda139c7d9a966a9be782db85f54d3ca5d0072c860a93ca4b1f5'
+assert len(new_test)==29060 and sha(new_test)=='23ca42a09b3f1b23aaf8f765adc077ed659850c46eaf50a11cdbd7776597c8d5'
+repaired=old_test
+repairs=[(b'assert_report(work,3,status,(0,NEG(5),U64,U64))',b'assert_report(work,3,status,(0,NEG(12),U64,U64))'),
+         (b'run_case(out,"reserve-partial-refusal-"+str(failure_call),expected=NEG(5),',
+          b'run_case(out,"reserve-partial-refusal-"+str(failure_call),expected=NEG(12),')]
+for old,new in repairs:
+    assert repaired.count(old)==1;repaired=repaired.replace(old,new,1)
+assert repaired==new_test
+input_readback=[]
+for name in ('attempt-01-smoke','attempt-02-data','attempt-03-data'):
+    inputs=BASE/name/'inputs'
+    for file in sorted(inputs.rglob('*')):
+        if not file.is_file():continue
+        rel=file.relative_to(inputs).as_posix()
+        expected=new_test if name=='attempt-03-data' else old_test
+        wanted=expected if rel=='tests/test_disk_init_exec_joint_path_reserve_source_v1.py' else (ROOT/rel).read_bytes()
+        assert file.read_bytes()==wanted,(name,rel)
+        input_readback.append(dict(attempt=name,path=rel,bytes=len(wanted),sha256=sha(wanted)))
+repair_proof=dict(status='PASS',reason='Original owner maps original PMM u32 status 5 to -ENOMEM.',
+    changed_expectation_lines=2,old_test_sha256=sha(old_test),new_test_sha256=sha(new_test),
+    full_replacement_equals_final=True,source_unchanged=True,abi_unchanged=True,
+    original_test_failure_preserved=True,original_failed_case='reserve-partial-refusal-2',
+    actual_current_return=U64-11,incorrect_old_expected_return=U64-4,source_inputs=input_readback)
+write(STAGE/'test-expectation-repair.json',repair_proof)
+diff=''.join(difflib.unified_diff(old_test.decode().splitlines(True),new_test.decode().splitlines(True),
+    fromfile='original-test-v1.py',tofile='corrected-test-v2.py'))
+(STAGE/'test-expectation-repair.diff').write_text(diff);(STAGE/'test-expectation-repair.diff').chmod(0o600)
+compile_root=BASE/'attempt-01-compile'
+compiled=json.loads((compile_root/'report.json').read_bytes())
+assert compiled['status']=='COMPILED_IDENTICAL' and compiled['compiler_invocations']==2
+assert compiled['source']['sha256']==sha(SOURCE)
+obj=(compile_root/'joint-path-reserve.o').read_bytes()
+assert len(obj)==54104 and sha(obj)=='9ab7fcfde30b86644779a9ef4871c55a34abd2db52e673e9256032012b75202f'
+assert compiled['compiler']['sha256']=='8451ca285c6eba5f79db672b3ed110d23ccec55d3ebf9807545d555f08397d5a'
+compiler=Path(compiled['compiler']['path'])
+assert len(compiler.read_bytes())==885245 and sha(compiler.read_bytes())==compiled['compiler']['sha256']
+for index in range(2):
+    prefix=f'joint-path-reserve.compile-{index}'
+    command=json.loads((compile_root/(prefix+'.command.json')).read_bytes())
+    assert command==compiled['runs'][index] and command['returncode']==0 and command['status']=='COMPLETED'
+    assert command['env']=={'PATH':''} and command['timeout_seconds']==60
+    assert (compile_root/(prefix+'.stdin')).read_bytes()==SOURCE
+    assert (compile_root/(prefix+'.stdout')).read_bytes()==obj
+    assert (compile_root/(prefix+'.stderr')).read_bytes()==b''
+    assert sha(b'')==command['stderr_sha256']
+for row in compiled['artifacts']:
+    raw=Path(row['path']).read_bytes();assert len(raw)==row['bytes'] and sha(raw)==row['sha256']
+generation=json.loads((BASE/'generation-report.json').read_bytes())
+assert generation['status']=='SOURCE_BOUND' and generation['complete_parent_inverse'] and generation['complete_prepare_inverse']
+for row in generation['files']:
+    raw=(ROOT/row['path']).read_bytes()
+    assert len(raw)==row['bytes'] and sha(raw)==row['sha256'] and blob(raw)==row['git_blob']
+for directory in ('attempt-01-smoke','attempt-02-data','attempt-03-data','attempt-01-compile','history'):
+    retain_tree(BASE/directory,directory)
+for path in sorted(ROOT.rglob('*')):
+    if path.is_file() and 'validation' not in path.relative_to(ROOT).parts:
+        retain_file(path,'inputs/'+path.relative_to(ROOT).as_posix())
+for name in ('setup_generate_v1.py','source-inputs.json','source-input-manifest.json',
+             'generation-report.json','compile_smoke_v1.py','author-draft-v1.py'):
+    retain_file(BASE/name,name)
+assert sha(RESTORER.read_bytes())=='ffc367d75e216ee307088838dd4e5ac3d7aa726950f16c003d174a9aad8fb4d0'
+retain_file(RESTORER,'tools/'+RESTORER.name)
+retain_file(Path(__file__),'packaging/pack_complete.py')
+retain_file(compiler,'selected-compiler/user-views/compiler-rebuilt-2')
+jobs=[('setup','1a2cc1ad18c-13a23-472e',0),
+      ('compile','1a2cc1b84f5-13a23-4740',0),
+      ('data-smoke','1a2cc1df974-13a23-4799',0),
+      ('original-test-expectation-failure','1a2cc1ebf33-13a23-47b6',1),
+      ('refusal-diagnostic','1a2cc1fe817-13a23-47e6',0),
+      ('data-final','1a2cc207b2a-13a23-47fb',0),
+      ('evidence-inspection','1a2cc263cc0-13a23-48bd',0)]
+job_readback=[]
+for label,job,expected in jobs:
+    directory=Path('/home/qq/.local/state/hepta-runtime-mac-worker/jobs')/job
+    status=json.loads((directory/'exit.json').read_bytes())
+    assert status['exit_code']==expected,(label,status)
+    assert not status['timed_out'] and status['output_complete'] and status['output_durable']
+    retain_tree(directory,'jobs/'+label+'-'+job)
+    job_readback.append(dict(label=label,job_id=job,exit_code=expected,complete_original_process_directory=True))
+write(STAGE/'file-mode-provenance.json',dict(schema='heptakernel.evidence-copy-mode-provenance.v1',
+    scope='Separate 0600 evidence copies; original source, test and process files unchanged.',members=mode_rows))
+readback=dict(schema='heptakernel.disk-init-exec-joint-path-reserve-evidence-readback.v1',status='PASS',
+    data=data,compiler_invocations=2,all_compiler_inputs_outputs_exits_read_back=True,
+    test_repair=repair_proof,generation=generation,jobs=job_readback,
+    complete_input_scope='All bounded project files consumed by author, tests and compiler smoke; no complete OS-image claim.',
+    native_subject_executions=0,guest_executions=0)
+write(STAGE/'complete-evidence-readback.json',readback)
+members=[]
+for path in sorted(STAGE.rglob('*')):
+    if path.is_dir():continue
+    raw=path.read_bytes();mode=stat.S_IMODE(path.lstat().st_mode);assert mode==0o600
+    members.append(dict(path=path.relative_to(STAGE).as_posix(),kind='file',bytes=len(raw),sha256=sha(raw),mode=mode))
+archive=OUT/'evidence.tar.xz'
+with tarfile.open(archive,'w:xz',format=tarfile.GNU_FORMAT,preset=6) as tar:
+    for row in members:
+        raw=(STAGE/row['path']).read_bytes();assert len(raw)==row['bytes'] and sha(raw)==row['sha256']
+        entry=tarfile.TarInfo(row['path']);entry.mode=row['mode'];entry.size=len(raw)
+        entry.mtime=0;entry.uid=entry.gid=0;entry.uname=entry.gname=''
+        tar.addfile(entry,io.BytesIO(raw))
+packed=archive.read_bytes()
+manifest=dict(schema='heptakernel.disk-init-exec-frame-reserve-source-capsule.v1',
+    scope='Joint caller source/data with actual original owner/PMM/binder/shadow interpretation, original failed test and two selected-compiler outputs. No generated subject execution.',
+    archive=dict(path='evidence.tar.xz',bytes=len(packed),sha256=sha(packed)),
+    member_count=len(members),uncompressed_file_bytes=sum(r['bytes'] for r in members),
+    members=members,new_subject_executions=0,new_guest_executions=0)
+write(OUT/'manifest.json',manifest)
+summary=dict(schema='heptakernel.disk-init-exec-joint-path-reserve-evidence.v1',status='PASS',
+    source_sha256=sha(SOURCE),source_bytes=len(SOURCE),
+    data=[{k:v for k,v in entry.items() if k!='verified'} for entry in data],
+    final_source_cases=50,fixed_source_cases=48,expected_weakening_controls=2,
+    final_provider_boundary_calls=256,final_original_pmm_interpretations=247,final_modeled_refusals=9,
+    final_original_shadow_interpretations=7,compiler=compiled['compiler'],object=compiled['object'],
+    compiler_invocations=2,complete_compiler_stdin_stdout_stderr_exit=True,complete_evidence_readback=True,
+    complete_parent_inverse=True,complete_prepare_inverse=True,
+    test_expectation_repair={k:v for k,v in repair_proof.items() if k!='source_inputs'},
+    archive=manifest['archive'],member_count=len(members),uncompressed_file_bytes=manifest['uncompressed_file_bytes'],
+    stack_proof='SEPARATE_NOT_EXECUTED_HERE',runtime_qualified=False,default_runtime_adopted=False,
+    actual_privileged_prepare='NOT_EXECUTED_CURRENT_ROOT_BOUNDARY_MODEL',
+    native_subject_executions=0,guest_executions=0,physical_frame_accesses=0,hardware_publications=0)
+write(OUT/'summary.json',summary)
