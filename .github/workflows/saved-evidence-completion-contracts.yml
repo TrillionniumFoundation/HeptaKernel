@@ -10,6 +10,20 @@ on:
       - tests/test_disk_init_owned_path_evidence_completion.py
       - tools/complete_disk_init_ioctl_cloexec_evidence.py
       - tests/test_disk_init_ioctl_cloexec_evidence_completion.py
+      - tools/recover_disk_init_runtime_v1.py
+      - tools/disk_init_runtime_recovery_worker_v1.py
+      - tests/test_disk_init_runtime_recovery_v1.py
+      - tools/build_disk_init_runtime.py
+      - tools/build_disk_init_user_entry_runtime_v1.py
+      - tests/test_disk_init_user_entry_artifact_manifest_v1.py
+      - tools/qualify_disk_init_memory_commit_runtime_v1.py
+      - tests/test_disk_init_memory_commit_runtime_campaign_v1.py
+      - tools/ensure_hia_production_boot_v3.py
+      - tools/hia_production_boot_v3.mk
+      - tests/test_hia_production_boot_v3.py
+      - tools/ensure_hia_production_boot_v2.py
+      - tools/qualify_hia_cold_memory_runtime_v1.py
+      - tools/runtime_build_processes.py
   pull_request:
     paths:
       - .github/workflows/saved-evidence-completion-contracts.yml
@@ -17,6 +31,20 @@ on:
       - tests/test_disk_init_owned_path_evidence_completion.py
       - tools/complete_disk_init_ioctl_cloexec_evidence.py
       - tests/test_disk_init_ioctl_cloexec_evidence_completion.py
+      - tools/recover_disk_init_runtime_v1.py
+      - tools/disk_init_runtime_recovery_worker_v1.py
+      - tests/test_disk_init_runtime_recovery_v1.py
+      - tools/build_disk_init_runtime.py
+      - tools/build_disk_init_user_entry_runtime_v1.py
+      - tests/test_disk_init_user_entry_artifact_manifest_v1.py
+      - tools/qualify_disk_init_memory_commit_runtime_v1.py
+      - tests/test_disk_init_memory_commit_runtime_campaign_v1.py
+      - tools/ensure_hia_production_boot_v3.py
+      - tools/hia_production_boot_v3.mk
+      - tests/test_hia_production_boot_v3.py
+      - tools/ensure_hia_production_boot_v2.py
+      - tools/qualify_hia_cold_memory_runtime_v1.py
+      - tools/runtime_build_processes.py
 
 permissions:
   contents: read
@@ -37,3 +65,54 @@ jobs:
         run: python3 -I -S -B tests/test_disk_init_owned_path_evidence_completion.py
       - name: Check the exact shared helper binding for CLOEXEC replay
         run: python3 -I -S -B -c 'import runpy; runpy.run_path("tools/complete_disk_init_ioctl_cloexec_evidence.py")["load_helpers"]()'
+      - name: Check recovery, runtime104, runtime105 artifacts and production-v3 protocols
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib,json,os,subprocess,sys
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"])/("hia-entry-protocols-"+os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"])
+          root.mkdir(mode=0o700)
+          with open(os.environ["GITHUB_ENV"],"a") as stream:
+            stream.write("HIA_PROTOCOL_CI_ROOT="+str(root)+"\n")
+          def identity(path):
+            path=Path(path).resolve();raw=path.read_bytes()
+            return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          cases=(("runtime101-recovery","tests/test_disk_init_runtime_recovery_v1.py"),
+                 ("runtime104-campaign","tests/test_disk_init_memory_commit_runtime_campaign_v1.py"),
+                 ("runtime105-artifacts","tests/test_disk_init_user_entry_artifact_manifest_v1.py"),
+                 ("production-v3-entry","tests/test_hia_production_boot_v3.py"))
+          sources=(".github/workflows/saved-evidence-completion-contracts.yml",
+            "tools/recover_disk_init_runtime_v1.py","tools/disk_init_runtime_recovery_worker_v1.py",
+            "tools/build_disk_init_runtime.py","tools/qualify_disk_init_memory_commit_runtime_v1.py",
+            "tools/build_disk_init_user_entry_runtime_v1.py",
+            "tools/ensure_hia_production_boot_v3.py","tools/hia_production_boot_v3.mk",
+            "tools/ensure_hia_production_boot_v2.py","tools/qualify_hia_cold_memory_runtime_v1.py",
+            "tools/runtime_build_processes.py",*(script for _,script in cases))
+          before={name:identity(name) for name in sources}
+          report=dict(schema="heptakernel.entry-protocol-ci.v1",status="RUNNING",
+            source_commit=os.environ["GITHUB_SHA"],source_inputs=before,python=identity(sys.executable),
+            metadata_fixtures_only=True,new_hia_compiler_invocations=0,new_native_kernel_executions=0,
+            new_guest_executions=0,commands=[])
+          def save():
+            (root/"report.json").write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")
+          save()
+          for label,script in cases:
+            argv=[sys.executable,"-I","-S","-B",script,"-v"]
+            stdout,stderr=(root/(label+"."+name) for name in ("stdout","stderr"))
+            with stdout.open("xb") as out,stderr.open("xb") as err:
+              result=subprocess.run(argv,stdout=out,stderr=err)
+            report["commands"].append(dict(stage=label,argv=argv,exit=result.returncode,
+              stdout=identity(stdout),stderr=identity(stderr)))
+            save();print(stdout.read_text(),end="");print(stderr.read_text(),end="")
+          assert {name:identity(name) for name in sources}==before
+          report["status"]="PASS" if all(row["exit"]==0 for row in report["commands"]) else "FAIL"
+          save();raise SystemExit(report["status"]!="PASS")
+          PYCODE
+      - name: Preserve original protocol logs and source identities
+        if: ${{ always() && env.HIA_PROTOCOL_CI_ROOT != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-entry-protocols-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.HIA_PROTOCOL_CI_ROOT }}
+          if-no-files-found: error
+          retention-days: 30

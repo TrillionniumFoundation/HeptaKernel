@@ -1,0 +1,455 @@
+name: Independently build and qualify the runtime105 production entry
+
+"on":
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/hia-production-kernel-entry-v3.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-kernel-entry-v3-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-qualify:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 360
+    env:
+      LANG: C
+      LC_ALL: C
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install host build dependencies
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git python3 build-essential binutils e2fsprogs time
+      - name: Checkout production sources and admitted capsules
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: true
+          sparse-checkout: |
+            .github/workflows
+            arch
+            compatibility
+            docs
+            src
+            tests
+            tools
+            validation/production-runtime-toolchains-v1-20261228
+            validation/qualified-kernel-vmviews-compilers-20261227
+            validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3
+            validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2
+            validation/native-vfs-write-commit-20261208/linux-reference
+      - name: Allocate task storage
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/production-kernel-entry-v3-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          test ! -e "$root"
+          mkdir -m 700 "$root" "$root/temporary"
+          {
+            printf 'HIA_PRODUCTION_V3_CI_ROOT=%s\n' "$root"
+            printf 'TMPDIR=%s\n' "$root/temporary"
+          } >> "$GITHUB_ENV"
+      - name: Record source and host context
+        run: |
+          set -euo pipefail
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib,json,os,resource,shutil,subprocess,sys
+          from pathlib import Path
+          root=Path(os.environ["HIA_PRODUCTION_V3_CI_ROOT"])
+          executable=Path(sys.executable).resolve()
+          def identity(path):
+            path=Path(path).resolve();raw=path.read_bytes()
+            return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          fixture_tools={name:identity(shutil.which(name)) for name in ("mke2fs","debugfs","e2fsck")}
+          version=subprocess.run([fixture_tools["mke2fs"]["path"],"-V"],capture_output=True)
+          (root/"mke2fs-version.stdout").write_bytes(version.stdout)
+          (root/"mke2fs-version.stderr").write_bytes(version.stderr)
+          assert version.returncode==0
+          source_commit=subprocess.check_output(["git","-c","safe.directory="+str(Path.cwd()),"rev-parse","HEAD"]).decode().strip()
+          assert source_commit==os.environ["GITHUB_SHA"]
+          workflow=Path(".github/workflows/hia-production-kernel-entry-v3.yml")
+          (root/"workflow-source.yml").write_bytes(workflow.read_bytes())
+          resource_paths=("/proc/meminfo","/proc/self/limits","/proc/self/cgroup",
+            "/sys/fs/cgroup/memory.events","/sys/fs/cgroup/memory.current",
+            "/sys/fs/cgroup/memory.max","/sys/fs/cgroup/memory.peak")
+          resources={}
+          for name in resource_paths:
+            try:resources[name]=dict(text=Path(name).read_text())
+            except OSError as error:resources[name]=dict(error=repr(error))
+          result=dict(schema="heptakernel.production-entry-ci-context.v3",
+            source_commit=source_commit,workflow=identity(workflow),initial_resources=resources,
+            os_release=Path("/etc/os-release").read_text(),python_version=sys.version,
+            locale={key:os.environ.get(key) for key in ("LANG","LC_ALL")},
+            python=dict(path=str(executable),sha256=hashlib.sha256(executable.read_bytes()).hexdigest()),
+            container_tag="debian:trixie-slim",fixture_tools=fixture_tools,
+            mke2fs_version_exit=version.returncode,
+            mke2fs_version_stdout=identity(root/"mke2fs-version.stdout"),
+            mke2fs_version_stderr=identity(root/"mke2fs-version.stderr"),
+            process_limits={name:resource.getrlimit(getattr(resource,name))
+              for name in ("RLIMIT_AS","RLIMIT_DATA","RLIMIT_CPU","RLIMIT_NOFILE","RLIMIT_STACK")},
+            sealed_memfd_api=hasattr(os,"memfd_create"),
+            memfd_exec_flag=getattr(os,"MFD_EXEC",None),
+            kernel_release=os.uname().release,
+            github={key:os.environ.get(key) for key in ("GITHUB_SHA","GITHUB_EVENT_NAME","GITHUB_RUN_ID","GITHUB_RUN_ATTEMPT")})
+          (root/"context.json").write_text(json.dumps(result,sort_keys=True,indent=2)+"\n")
+          PYCODE
+      - name: Freeze the complete evidence archiver
+        run: |
+          set -euo pipefail
+          root="$HIA_PRODUCTION_V3_CI_ROOT"
+          test ! -e "$root/archive-evidence.py"
+          cat > "$root/archive-evidence.py" <<'PYCODE'
+          import hashlib,io,json,os,stat,tarfile
+          from pathlib import Path
+          root=Path(os.environ["HIA_PRODUCTION_V3_CI_ROOT"]).resolve(strict=True)
+          suffix=os.environ.get("HIA_EVIDENCE_ARCHIVE_SUFFIX","")
+          assert suffix in ("", ".qualified-checkpoint")
+          archive_path=root.with_name(root.name+suffix+".tar.xz")
+          inventory={}
+          with archive_path.open("xb") as sink:
+            with tarfile.open(fileobj=sink,mode="w:xz",format=tarfile.PAX_FORMAT) as archive:
+              for path in sorted(root.rglob("*")):
+                info=path.lstat()
+                name=path.relative_to(root).as_posix()
+                if stat.S_ISDIR(info.st_mode):
+                  member=tarfile.TarInfo(name);member.type=tarfile.DIRTYPE
+                  member.mode=stat.S_IMODE(info.st_mode);member.mtime=0
+                  archive.addfile(member)
+                  inventory[name]=dict(kind="directory",mode=member.mode)
+                  continue
+                assert stat.S_ISREG(info.st_mode) and info.st_nlink==1,path
+                raw=path.read_bytes()
+                member=tarfile.TarInfo(name);member.size=len(raw)
+                member.mode=stat.S_IMODE(info.st_mode);member.mtime=0
+                archive.addfile(member,io.BytesIO(raw))
+                inventory[name]=dict(kind="file",bytes=len(raw),mode=member.mode,sha256=hashlib.sha256(raw).hexdigest())
+          observed=set()
+          with tarfile.open(archive_path,"r:xz") as archive:
+            for member in archive:
+              assert member.name in inventory and member.name not in observed
+              row=inventory[member.name]
+              assert member.mode==row["mode"] and not member.issparse() and not member.linkname
+              if row["kind"]=="directory":
+                assert member.type==tarfile.DIRTYPE and (root/member.name).is_dir()
+                assert stat.S_IMODE((root/member.name).stat().st_mode)==row["mode"]
+                observed.add(member.name);continue
+              assert member.type==tarfile.REGTYPE and member.size==row["bytes"]
+              assert stat.S_IMODE((root/member.name).stat().st_mode)==row["mode"]
+              raw=archive.extractfile(member).read(member.size+1)
+              assert len(raw)==row["bytes"] and hashlib.sha256(raw).hexdigest()==row["sha256"]
+              assert raw==(root/member.name).read_bytes()
+              observed.add(member.name)
+          assert observed==set(inventory)
+          digest=hashlib.sha256()
+          with archive_path.open("rb") as stream:
+            while chunk:=stream.read(1048576):digest.update(chunk)
+          result=dict(schema="heptakernel.production-entry-ci-archive.v3",status="ARCHIVE_READBACK_PASS",
+            archive=archive_path.name,bytes=archive_path.stat().st_size,sha256=digest.hexdigest(),
+            members=len(inventory),archive_phase="qualified-checkpoint" if suffix else "final",
+            root_mode=stat.S_IMODE(root.stat().st_mode),files=inventory,
+            note="Archive readback describes transport; build and execution step conclusions remain separate.")
+          archive_path.with_name(archive_path.name+".index.json").write_text(json.dumps(result,sort_keys=True,indent=2)+"\n")
+          print(json.dumps({key:value for key,value in result.items() if key!="files"},sort_keys=True))
+          PYCODE
+          python3 -I -S -B -c 'import hashlib,json,pathlib,sys; p=pathlib.Path(sys.argv[1]); raw=p.read_bytes(); print(json.dumps(dict(path=str(p),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()),sort_keys=True))' "$root/archive-evidence.py" > "$root/archive-evidence.identity.json"
+      - name: Build the complete original runtime101 through runtime105 chain
+        run: |
+          set -euo pipefail
+          root="$HIA_PRODUCTION_V3_CI_ROOT"
+          argv=(make -f tools/hia_production_boot_v3.mk production-kernel-v3 "HIA_PRODUCTION_V3_PYTHON=$(command -v python3)" "HIA_PRODUCTION_V3_OUTPUT=$root/entry")
+          python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/build.argv.json"
+          status=0
+          /usr/bin/time -v -o "$root/build.resources.txt" "${argv[@]}" > "$root/build.stdout" 2> "$root/build.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/build.exitcode"
+          cat "$root/build.stdout" "$root/build.stderr"
+          exit "$status"
+      - name: Check process cleanup and exact pipeline invocations
+        run: |
+          set -euo pipefail
+          root="$HIA_PRODUCTION_V3_CI_ROOT"
+          argv=(python3 -I -S -B tests/test_hia_production_boot_entry_v1.py
+            --pipeline-report "$root/entry/baseline104/baseline102/report.json" --output "$root/entry-controls")
+          python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/entry-controls.argv.json"
+          status=0
+          /usr/bin/time -v -o "$root/entry-controls.resources.txt" "${argv[@]}" > "$root/entry-controls.stdout" 2> "$root/entry-controls.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/entry-controls.exitcode"
+          cat "$root/entry-controls.stdout" "$root/entry-controls.stderr"
+          exit "$status"
+      - name: Restore the original qualified QEMU runtime
+        run: |
+          set -euo pipefail
+          root="$HIA_PRODUCTION_V3_CI_ROOT"
+          argv=(python3 -I -S -B tools/restore_hia_qualified_qemu_v1.py --output "$root/qemu")
+          python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/qemu.argv.json"
+          status=0
+          /usr/bin/time -v -o "$root/qemu.resources.txt" "${argv[@]}" > "$root/qemu.stdout" 2> "$root/qemu.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/qemu.exitcode"
+          cat "$root/qemu.stdout" "$root/qemu.stderr"
+          exit "$status"
+      - name: Execute and independently replay all twenty-four runtime105 cases
+        run: |
+          set -euo pipefail
+          root="$HIA_PRODUCTION_V3_CI_ROOT"
+          argv=(make -f tools/hia_production_boot_v3.mk test-production-kernel-v3 "HIA_PRODUCTION_V3_PYTHON=$(command -v python3)"
+            "HIA_PRODUCTION_V3_OUTPUT=$root/entry"
+            "QEMU=$root/qemu/runtime/run-qemu"
+            "QEMU_BINARY=$root/qemu/runtime/usr/bin/qemu-system-x86_64")
+          python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/execution.argv.json"
+          status=0
+          /usr/bin/time -v -o "$root/execution.resources.txt" "${argv[@]}" > "$root/execution.stdout" 2> "$root/execution.stderr" || status=$?
+          printf '%s\n' "$status" > "$root/execution.exitcode"
+          cat "$root/execution.stdout" "$root/execution.stderr"
+          exit "$status"
+      - name: Freeze completed guest qualification before default adoption
+        env:
+          HIA_EVIDENCE_ARCHIVE_SUFFIX: .qualified-checkpoint
+        run: |
+          set -euo pipefail
+          root="$HIA_PRODUCTION_V3_CI_ROOT"
+          python3 -I -S -B -c 'import hashlib,json,pathlib,sys; r=json.load(open(sys.argv[1])); b=pathlib.Path(r["path"]).read_bytes(); assert len(b)==r["bytes"] and hashlib.sha256(b).hexdigest()==r["sha256"]' "$root/archive-evidence.identity.json"
+          python3 -I -S -B "$root/archive-evidence.py"
+      - name: Preserve the complete qualified checkpoint
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: production-kernel-entry-v3-qualified-checkpoint-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.HIA_PRODUCTION_V3_CI_ROOT }}.qualified-checkpoint.tar.xz
+            ${{ env.HIA_PRODUCTION_V3_CI_ROOT }}.qualified-checkpoint.tar.xz.index.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Admit complete guest evidence and prepare the runner-only default candidate
+        run: |
+          set -euo pipefail
+          root="$HIA_PRODUCTION_V3_CI_ROOT"
+          printf '%s\n' '["python3","-I","-S","-B","-"]' > "$root/default-prepare.argv.json"
+          status=0
+          python3 -I -S -B - > "$root/default-prepare.stdout" 2> "$root/default-prepare.stderr" <<'PYCODE' || status=$?
+          import difflib,hashlib,json,os
+          from pathlib import Path
+          def identity(path):
+            path=Path(path).resolve(strict=True);assert path.is_file()
+            raw=path.read_bytes()
+            return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          def pairs(items):
+            result={}
+            for key,value in items:
+              assert key not in result,("duplicate JSON key",key)
+              result[key]=value
+            return result
+          def read(path):return json.loads(Path(path).read_bytes(),object_pairs_hook=pairs)
+          def checked(row):
+            assert identity(row["path"])==row,("changed identity",row["path"])
+            return Path(row["path"])
+          def save(path,value):Path(path).write_text(json.dumps(value,sort_keys=True,indent=2)+"\n")
+          def prepare(root,checkout):
+            root,checkout=Path(root).resolve(),Path(checkout).resolve()
+            original_root=root/"entry";entry=read(original_root/"report.json")
+            assert entry["schema"]=="heptakernel.production-kernel-entry.v3"
+            assert entry["status"]=="BUILT" and entry["native_objects"]==105 and entry["mode"]=="fresh"
+            assert entry["source_inputs"]["Makefile"]==identity(checkout/"Makefile")
+            selected=entry["composition_report"];current=checked(selected)
+            images=entry["kernel"]
+            assert set(images)=={"linked","image"}
+            for row in images.values():checked(row)
+            execution_path=original_root/"execution/report.json"
+            aggregate_path=original_root/"aggregate/report.json"
+            execution,aggregate=read(execution_path),read(aggregate_path)
+            schema="heptakernel.disk-init-user-entry-runtime-qualification.v1"
+            for value,wanted in ((execution,schema),(aggregate,schema+".aggregate")):
+              assert value["schema"]==wanted and value["status"]=="PASS"
+              assert value["build_report"]==selected and value["runtime_image"]==images["image"]
+              assert value["native_linked_object_count"]==105
+              assert value["runtime_qualified"] is True and value["complete_production_matrix_qualified"] is True
+              assert value["counts"]["boots"]==24 and value["counts"]["complete_24_case_matrix"] is True
+              assert len(value["results"])==len({(r["suite"],r["case"]["name"]) for r in value["results"]})==24
+              assert value["all_captured_cases_semantically_replayed"] is True
+              assert value["default_runtime_installed"] is False and value["full_linux_acceptance"]=="HOLD"
+            assert execution["new_guest_executions"]==24 and execution["development_filtered"] is False
+            assert execution["selected_suites"]==["runtime","anon","mprotect","usercopy"]
+            assert aggregate["new_guest_executions"]==0 and aggregate["qualified_observed_guest_boots"]==24
+            assert aggregate["execution_reports"]==[identity(execution_path)]
+            assert execution["counts"]==aggregate["counts"]
+            forbidden={"Makefile","README.md","docs/build.md"}
+            forbidden_paths={(checkout/name).resolve() for name in forbidden}
+            closures={}
+            for count,stem in ((105,"user-entry"),(104,"memory-commit"),(103,"paging-config"),(102,"anon-config")):
+              assert current.is_relative_to(original_root)
+              built=read(current)
+              assert built["schema"]=="heptakernel.disk-init-"+stem+"-runtime-build.v1"
+              assert built["status"]=="BUILT" and built["native_linked_object_count"]==count
+              if count==105:assert {key:built["executable"][key] for key in ("linked","image")}==images
+              sources=built["source_inputs"];assert type(sources) is dict and sources
+              for name,row in sources.items():
+                source=(checkout/name).resolve()
+                assert source.is_relative_to(checkout) and str(source.relative_to(checkout))==name
+                assert name not in forbidden and source not in forbidden_paths,("default file in original closure",count,name)
+                assert checked(row)==source
+              closures[str(count)]=dict(report=identity(current),source_inputs=sources)
+              if count!=102:current=checked(built["baseline_report"])
+            custody={str(p.relative_to(original_root)):identity(p) for p in sorted(original_root.rglob("report.json")) if p.is_file()}
+            makefile=checkout/"Makefile";before=makefile.read_bytes()
+            old_include=b"include tools/hia_production_boot_v1.mk\n"
+            new_include=b"include tools/hia_production_boot_v3.mk\n"
+            old_goal=b"all: production-kernel\n";new_goal=b"all: production-kernel-v3\n"
+            assert before.count(old_include)==before.count(old_goal)==1
+            assert before.count(new_include)==before.count(new_goal)==0
+            after=before.replace(old_include,old_include+new_include,1).replace(old_goal,new_goal,1)
+            output=root/"default-check";output.mkdir(mode=0o700)
+            (output/"Makefile.before").write_bytes(before);(output/"Makefile.after").write_bytes(after)
+            patch="".join(difflib.unified_diff(before.decode().splitlines(True),after.decode().splitlines(True),fromfile="a/Makefile",tofile="b/Makefile"))
+            (output/"Makefile.patch").write_text(patch)
+            report=dict(schema="heptakernel.runner-default105-adoption-control.v1",status="PREPARED",
+              original_entry=identity(original_root/"report.json"),original_root=str(original_root),
+              composition_report=selected,kernel=images,source_closures=closures,original_reports=custody,
+              execution=identity(execution_path),aggregate=identity(aggregate_path),
+              make_before=identity(makefile),make_before_copy=identity(output/"Makefile.before"),
+              make_after_copy=identity(output/"Makefile.after"),make_patch=identity(output/"Makefile.patch"),
+              unchanged_documentation_inputs={name:identity(checkout/name) for name in ("README.md","docs/build.md")},
+              workflow=identity(checkout/".github/workflows/hia-production-kernel-entry-v3.yml"),
+              root_make_changes=2,main_default_changed=False,default_runtime_installed=False,
+              new_guest_executions=0,full_linux_acceptance="HOLD")
+            save(output/"report.json",report)
+            assert makefile.read_bytes()==before
+            makefile.write_bytes(after);assert makefile.read_bytes()==after
+            report.update(status="READY_FOR_ADOPTION",make_after=identity(makefile))
+            save(output/"report.json",report)
+            return report
+          if __name__=="__main__":
+            result=prepare(os.environ["HIA_PRODUCTION_V3_CI_ROOT"],Path.cwd())
+            print(json.dumps({key:result[key] for key in ("schema","status","composition_report","make_before","make_after")},sort_keys=True))
+          PYCODE
+          printf '%s\n' "$status" > "$root/default-prepare.exitcode"
+          cat "$root/default-prepare.stdout" "$root/default-prepare.stderr"
+          exit "$status"
+      - name: Exercise actual bare Make adoption and the original runtime105 verifier
+        run: |
+          set -euo pipefail
+          root="$HIA_PRODUCTION_V3_CI_ROOT"
+          report=$(python3 -I -S -B -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["status"]=="READY_FOR_ADOPTION"; print(r["composition_report"]["path"])' "$root/default-check/report.json")
+          for stage in adopt verify; do
+            argv=(make --no-print-directory)
+            if [ "$stage" = verify ]; then argv+=(verify-production-kernel-v3); fi
+            argv+=("HIA_PRODUCTION_V3_PYTHON=$(command -v python3)" "HIA_PRODUCTION_V3_OUTPUT=$root/default-entry")
+            if [ "$stage" = adopt ]; then argv+=("HIA_PRODUCTION_V3_ADOPT_BUILD_REPORT=$report"); fi
+            python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/default-$stage.argv.json"
+            status=0
+            /usr/bin/time -v -o "$root/default-$stage.resources.txt" "${argv[@]}" > "$root/default-$stage.stdout" 2> "$root/default-$stage.stderr" || status=$?
+            printf '%s\n' "$status" > "$root/default-$stage.exitcode"
+            cat "$root/default-$stage.stdout" "$root/default-$stage.stderr"
+            if [ "$status" -ne 0 ]; then exit "$status"; fi
+          done
+      - name: Bind the candidate default to unchanged original reports and images
+        run: |
+          set -euo pipefail
+          root="$HIA_PRODUCTION_V3_CI_ROOT"
+          printf '%s\n' '["python3","-I","-S","-B","-"]' > "$root/default-readback.argv.json"
+          status=0
+          python3 -I -S -B - > "$root/default-readback.stdout" 2> "$root/default-readback.stderr" <<'PYCODE' || status=$?
+          import json,os,sys
+          from pathlib import Path
+          checkout=Path.cwd().resolve();sys.path.insert(0,str(checkout/"tools"))
+          import ensure_hia_production_boot_v3 as entry
+          root=Path(os.environ["HIA_PRODUCTION_V3_CI_ROOT"])
+          path=root/"default-check/report.json";report=entry.read(path)
+          assert report["status"]=="READY_FOR_ADOPTION"
+          try:
+            assert entry.identity(checkout/"Makefile")==report["make_after"]
+            assert (checkout/"Makefile").read_bytes()==entry.checked(report["make_after_copy"]).read_bytes()
+            entry.checked(report["workflow"])
+            for row in report["unchanged_documentation_inputs"].values():entry.checked(row)
+            original_root=Path(report["original_root"])
+            observed={str(p.relative_to(original_root)):entry.identity(p) for p in sorted(original_root.rglob("report.json")) if p.is_file()}
+            assert observed==report["original_reports"],"an original report changed during default adoption"
+            entry.checked(report["original_entry"]);entry.checked(report["composition_report"])
+            for row in report["kernel"].values():entry.checked(row)
+            adopted_path=root/"default-entry/report.json"
+            adopted=entry.check_report(adopted_path)
+            assert adopted["mode"]=="adopted" and adopted["status"]=="BUILT"
+            assert adopted["composition_report"]==report["composition_report"]
+            assert adopted["kernel"]==report["kernel"]
+            assert adopted["source_inputs"]["Makefile"]==report["make_after"]
+            assert adopted["new_guest_executions"]==0 and adopted["runtime_qualified"] is False
+            readbacks=list((root/"default-entry/readbacks").glob("*/report.json"));assert len(readbacks)==1
+            readback=entry.read(readbacks[0])
+            assert readback["schema"]==entry.SCHEMA+".verification" and readback["status"]=="PASS"
+            assert readback["source_report"]==entry.identity(adopted_path)
+            assert readback["native_objects"]==105 and readback["kernel"]==report["kernel"]
+            expected=[str(entry.pipeline.PYTHON),"-I","-S","-B",str(checkout/entry.BUILDER),"--verify-only",report["composition_report"]["path"]]
+            for value in (adopted,readback):
+              assert len(value["commands"])==1
+              row=value["commands"][0]
+              assert row["argv"]==expected and row["exit"]==0 and row["process_group_stopped"] is True
+              assert row["error"] is None and row["cleanup_error"] is None and row["timed_out"] is False
+              for stream in ("stdout","stderr"):entry.checked(row[stream])
+            report.update(status="PASS",default_entry=entry.identity(adopted_path),
+              default_entry_verification=entry.identity(readbacks[0]),original_reports_unchanged=True,
+              original_images_unchanged=True,original_full105_verifier_executions=2,
+              old_entry_makefile_binding_reused=False,runner_default_selection_verified=True)
+          except BaseException as error:
+            report.update(status="FAIL",error=repr(error));raise
+          finally:entry.save(path,report)
+          print(json.dumps({key:report[key] for key in ("schema","status","make_after","default_entry","default_entry_verification")},sort_keys=True))
+          PYCODE
+          printf '%s\n' "$status" > "$root/default-readback.exitcode"
+          cat "$root/default-readback.stdout" "$root/default-readback.stderr"
+          exit "$status"
+      - name: Retain final host resource state after success or failure
+        if: ${{ always() && env.HIA_PRODUCTION_V3_CI_ROOT != '' }}
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import json,os,subprocess
+          from pathlib import Path
+          root=Path(os.environ["HIA_PRODUCTION_V3_CI_ROOT"])
+          paths=("/proc/meminfo","/proc/self/limits","/proc/self/cgroup",
+            "/sys/fs/cgroup/memory.events","/sys/fs/cgroup/memory.current",
+            "/sys/fs/cgroup/memory.max","/sys/fs/cgroup/memory.peak","/sys/fs/cgroup/memory.stat")
+          snapshots={}
+          for name in paths:
+            try:snapshots[name]=dict(text=Path(name).read_text())
+            except OSError as error:snapshots[name]=dict(error=repr(error))
+          disk=subprocess.run(["df","-h",str(root)],capture_output=True,text=True)
+          result=dict(schema="heptakernel.production-entry-ci-resources.v3",
+            observations=snapshots,disk=dict(argv=["df","-h",str(root)],exit=disk.returncode,
+              stdout=disk.stdout,stderr=disk.stderr),
+            note="Resource observations do not establish the cause of any terminated process.")
+          (root/"host-resources-final.json").write_text(json.dumps(result,sort_keys=True,indent=2)+"\n")
+          PYCODE
+      - name: Pack complete evidence and read it back
+        id: pack_evidence
+        if: ${{ always() && env.HIA_PRODUCTION_V3_CI_ROOT != '' }}
+        run: |
+          set -euo pipefail
+          root="$HIA_PRODUCTION_V3_CI_ROOT"
+          python3 -I -S -B -c 'import hashlib,json,pathlib,sys; r=json.load(open(sys.argv[1])); b=pathlib.Path(r["path"]).read_bytes(); assert len(b)==r["bytes"] and hashlib.sha256(b).hexdigest()==r["sha256"]' "$root/archive-evidence.identity.json"
+          python3 -I -S -B "$root/archive-evidence.py"
+      - name: Preserve complete mode-preserving evidence
+        if: ${{ always() && steps.pack_evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: production-kernel-entry-v3-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.HIA_PRODUCTION_V3_CI_ROOT }}.tar.xz
+            ${{ env.HIA_PRODUCTION_V3_CI_ROOT }}.tar.xz.index.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve available diagnostics after a packing failure
+        if: ${{ always() && env.HIA_PRODUCTION_V3_CI_ROOT != '' && steps.pack_evidence.outcome != 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: production-kernel-entry-v3-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.HIA_PRODUCTION_V3_CI_ROOT }}
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
