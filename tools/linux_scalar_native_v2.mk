@@ -58,3 +58,6 @@ include tools/linux_timecounter_v1_native.mk
 
 # Explicit Linux time64_to_tm build, acquisition and saved replay.
 include tools/linux_timeconv_v1_native.mk
+
+# Explicit Linux itimerspec64_valid build, acquisition and saved replay.
+include tools/linux_itimerspec64_valid_v1_native.mk

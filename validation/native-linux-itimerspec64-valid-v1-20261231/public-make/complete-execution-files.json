@@ -1,0 +1,1141 @@
+{
+  "member_bytes": 86921,
+  "member_count": 71,
+  "members": [
+    {
+      "bytes": 5273,
+      "content_utf8": "#!/usr/bin/env python3\n\"\"\"Capture one explicitly requested new qualification command and its terminal process state.\"\"\"\nimport hashlib,json,os,signal,stat,subprocess,sys,time,traceback\nfrom pathlib import Path\ndef identity(path):\n    path=Path(path)\n    if not path.is_file():return None\n    raw=path.read_bytes()\n    return {\"path\":str(path),\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest(),\"mode\":stat.S_IMODE(path.stat().st_mode)}\ndef save(path,value):\n    raw=(json.dumps(value,sort_keys=True,indent=2)+\"\\n\").encode()\n    with path.open(\"wb\") as output:\n        output.write(raw);output.flush();os.fsync(output.fileno())\n    path.chmod(0o600)\nif len(sys.argv)!=2:raise SystemExit(\"Usage: capture-command.py REQUEST.json\")\nrequest_path=Path(sys.argv[1]).resolve(strict=True)\nrequest=json.loads(request_path.read_text())\ncapture=Path(request[\"capture\"])\ncapture.mkdir(parents=True,exist_ok=False)\n(capture/\"tmp\").mkdir()\nenvironment={\"PATH\":\"/usr/bin:/bin\",\"LANG\":\"C\",\"LC_ALL\":\"C\",\"TMPDIR\":str(capture/\"tmp\")}\nrecord={\"schema\":\"heptakernel.explicit-command-capture.v1\",\"scope\":request[\"scope\"],\"request\":identity(request_path),\"controller\":identity(__file__),\"argv\":request[\"argv\"],\"cwd\":request[\"cwd\"],\"environment\":environment,\"timeout_seconds\":request[\"timeout_seconds\"],\"stdin\":\"DEVNULL\",\"start_new_session\":True,\"interpreter\":identity(Path(sys.executable).resolve()),\"popen_attempted\":False,\"started\":False,\"pid\":None,\"exit\":None,\"terminal_observed\":False,\"process_group_stopped\":False,\"status\":\"PREPARING\",\"error\":None,\"traceback\":None,\"cleanup_events\":[],\"signal_events\":[],\"pending_signals_at_cutoff\":[],\"stdout\":None,\"stderr\":None}\nsave(capture/\"request.json\",request)\nsave(capture/\"process.json\",record)\nbegan=time.monotonic_ns();child=None;failure=None;installed={};old_mask=None;phase=\"preparation\"\nsignals=(signal.SIGINT,signal.SIGTERM)\ndef interrupted(number,frame):\n    record[\"signal_events\"].append({\"signal\":number,\"phase\":phase,\"monotonic_ns\":time.monotonic_ns()})\ntry:\n    for number in signals:\n        installed[number]=signal.getsignal(number);signal.signal(number,interrupted)\n    with (capture/\"stdout\").open(\"xb\") as stdout,(capture/\"stderr\").open(\"xb\") as stderr:\n        if record[\"signal_events\"]:raise InterruptedError(\"Cancelled before launch\")\n        record[\"popen_attempted\"]=True\n        child=subprocess.Popen(request[\"argv\"],cwd=request[\"cwd\"],env=environment,stdin=subprocess.DEVNULL,stdout=stdout,stderr=stderr,start_new_session=True)\n        record.update(started=True,pid=child.pid,status=\"RUNNING\")\n        save(capture/\"process.json\",record);phase=\"wait\"\n        deadline=time.monotonic()+request[\"timeout_seconds\"]\n        while True:\n            if record[\"signal_events\"]:raise InterruptedError(\"Cancellation requested\")\n            if os.waitid(os.P_PID,child.pid,os.WEXITED|os.WNOHANG|os.WNOWAIT) is not None:break\n            if time.monotonic()>=deadline:raise subprocess.TimeoutExpired(request[\"argv\"],request[\"timeout_seconds\"])\n            time.sleep(0.02)\nexcept BaseException as error:\n    failure=error;record[\"traceback\"]=traceback.format_exc()\nfinally:\n    phase=\"cleanup\"\n    if child is not None:\n        for attempt in (1,2):\n            try:\n                try:os.killpg(child.pid,signal.SIGKILL)\n                except ProcessLookupError:pass\n                child.wait(timeout=10)\n                record[\"process_group_stopped\"]=True\n                record[\"cleanup_events\"].append({\"attempt\":attempt,\"stopped\":True,\"error\":None})\n                break\n            except BaseException as error:\n                record[\"cleanup_events\"].append({\"attempt\":attempt,\"stopped\":False,\"error\":repr(error)})\n                if failure is None:failure=error\n                if child.returncode is not None:break\n    try:\n        old_mask=signal.pthread_sigmask(signal.SIG_BLOCK,signals)\n        record[\"pending_signals_at_cutoff\"]=sorted(set(signal.sigpending())&set(signals))\n        if (record[\"signal_events\"] or record[\"pending_signals_at_cutoff\"]) and failure is None:failure=InterruptedError(\"Cancelled before terminal cutoff\")\n        record.update(exit=None if child is None else child.returncode,terminal_observed=child is not None and type(child.returncode) is int,elapsed_ns=time.monotonic_ns()-began,error=None if failure is None else repr(failure),stdout=identity(capture/\"stdout\"),stderr=identity(capture/\"stderr\"))\n        record[\"status\"]=\"PASS\" if failure is None and record[\"started\"] and type(record[\"pid\"]) is int and record[\"pid\"]>0 and record[\"terminal_observed\"] and record[\"exit\"]==0 and record[\"process_group_stopped\"] else \"FAIL\"\n        save(capture/\"process.json\",record)\n    finally:\n        for number,handler in installed.items():signal.signal(number,handler)\n        if old_mask is not None:signal.pthread_sigmask(signal.SIG_SETMASK,old_mask)\nprint(json.dumps({\"capture\":str(capture),\"status\":record[\"status\"],\"pid\":record[\"pid\"],\"exit\":record[\"exit\"],\"elapsed_ns\":record[\"elapsed_ns\"],\"stdout\":record[\"stdout\"],\"stderr\":record[\"stderr\"],\"error\":record[\"error\"]},sort_keys=True),flush=True)\nif failure is not None:raise failure\nif record[\"status\"]!=\"PASS\":raise SystemExit(record[\"exit\"] or 1)\n",
+      "git_blob": "0afed1dadaf0fade7bffe9ce0e602c200b5863e6",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/capture-command.py",
+      "relative_path": "capture-command.py",
+      "sha256": "e1186b4782b5d421cc782197f82c59dcec8eed3cd5c6be6038b9651bdbfa9909"
+    },
+    {
+      "bytes": 13643,
+      "content_utf8": "{\n  \"schema\": \"heptakernel.itimerspec64-valid.public-Make-render-plan.v1\",\n  \"source_files\": [\n    {\n      \"path\": \"tools/linux_itimerspec64_valid_v1_native.mk\",\n      \"bytes\": 4991,\n      \"sha256\": \"73b3808e8f3db378736183368ede3e34fc6a803dfbcea73c25bc6b113864cf86\",\n      \"mode\": 420,\n      \"git_blob\": \"fb7a54a1e8a90b1fcf6423566a39f9fd3983072a\"\n    },\n    {\n      \"path\": \"tools/linux_scalar_native_v2.mk\",\n      \"bytes\": 4559,\n      \"sha256\": \"716ca6b4d01ee722af4e135b845e88c77db47055ac0d64ea081180c8b678f595\",\n      \"mode\": 420,\n      \"git_blob\": \"34e97edabc559c2c32eec0fa678a45cdcc89c8e7\"\n    }\n  ],\n  \"scope\": \"STANDALONE_FRAGMENT_ONLY_NO_ROOT_MAKEFILE_OR_RECIPES\",\n  \"specs\": [\n    {\n      \"name\": \"build-specific\",\n      \"target\": \"build-linux-itimerspec64-valid-v1\",\n      \"variables\": {\n        \"HIA_ITIMERSPEC64_VALID_CORE_COMPILER\": \"/review/qualified/core\",\n        \"HIA_ITIMERSPEC64_VALID_DISJOINT_DIR\": \"/review/qualified/disjoint\",\n        \"HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT\": \"/review/fresh-build\"\n      },\n      \"wanted_exit\": 0,\n      \"mode\": \"--build\",\n      \"python\": \"/usr/bin/python3\",\n      \"driver_args\": [\n        \"--build\",\n        \"--core-compiler\",\n        \"/review/qualified/core\",\n        \"--disjoint-compiler-dir\",\n        \"/review/qualified/disjoint\",\n        \"--output\",\n        \"/review/fresh-build\"\n      ],\n      \"recipe_lines\": 4,\n      \"argv\": [\n        \"/usr/bin/make\",\n        \"--no-print-directory\",\n        \"--no-builtin-rules\",\n        \"--no-builtin-variables\",\n        \"--just-print\",\n        \"-f\",\n        \"tools/linux_itimerspec64_valid_v1_native.mk\",\n        \"build-linux-itimerspec64-valid-v1\",\n        \"HIA_ITIMERSPEC64_VALID_CORE_COMPILER=/review/qualified/core\",\n        \"HIA_ITIMERSPEC64_VALID_DISJOINT_DIR=/review/qualified/disjoint\",\n        \"HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT=/review/fresh-build\"\n      ],\n      \"request_identity\": {\n        \"bytes\": 729,\n        \"git_blob\": \"4bd8be32bf9897d6e542c796891e306bbfa7b73b\",\n        \"sha256\": \"3ad66b6f55e545d03e81359e83e77b1ebd650a26e574d63a2e4984daf6f3f5da\",\n        \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests/build-specific.json\",\n        \"mode\": 420\n      }\n    },\n    {\n      \"name\": \"build-fallback\",\n      \"target\": \"build-linux-itimerspec64-valid-v1\",\n      \"variables\": {\n        \"HIA_SCALAR_NATIVE_PYTHON\": \"/review/qualified python\",\n        \"HIA_SCALAR_CORE_COMPILER\": \"/review/core compiler\",\n        \"HIA_SCALAR_DISJOINT_DIR\": \"/review/disjoint tools\",\n        \"HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT\": \"/review/fresh build\"\n      },\n      \"wanted_exit\": 0,\n      \"mode\": \"--build\",\n      \"python\": \"/review/qualified python\",\n      \"driver_args\": [\n        \"--build\",\n        \"--core-compiler\",\n        \"/review/core compiler\",\n        \"--disjoint-compiler-dir\",\n        \"/review/disjoint tools\",\n        \"--output\",\n        \"/review/fresh build\"\n      ],\n      \"recipe_lines\": 4,\n      \"argv\": [\n        \"/usr/bin/make\",\n        \"--no-print-directory\",\n        \"--no-builtin-rules\",\n        \"--no-builtin-variables\",\n        \"--just-print\",\n        \"-f\",\n        \"tools/linux_itimerspec64_valid_v1_native.mk\",\n        \"build-linux-itimerspec64-valid-v1\",\n        \"HIA_SCALAR_NATIVE_PYTHON=/review/qualified python\",\n        \"HIA_SCALAR_CORE_COMPILER=/review/core compiler\",\n        \"HIA_SCALAR_DISJOINT_DIR=/review/disjoint tools\",\n        \"HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT=/review/fresh build\"\n      ],\n      \"request_identity\": {\n        \"bytes\": 757,\n        \"git_blob\": \"1175dd57c1df58b39f5cead0a4c74bfccb2ab5cb\",\n        \"sha256\": \"014eec275e7e92b77bda36fde0fe5bf16307a6056d394569c7234f0c2aad4ad4\",\n        \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests/build-fallback.json\",\n        \"mode\": 420\n      }\n    },\n    {\n      \"name\": \"run-specific\",\n      \"target\": \"run-linux-itimerspec64-valid-v1\",\n      \"variables\": {\n        \"HIA_ITIMERSPEC64_VALID_BUILD_REPORT\": \"/review/build/report.json\",\n        \"HIA_ITIMERSPEC64_VALID_RUN_OUTPUT\": \"/review/fresh-run\"\n      },\n      \"wanted_exit\": 0,\n      \"mode\": \"--run\",\n      \"python\": \"/usr/bin/python3\",\n      \"driver_args\": [\n        \"--run\",\n        \"/review/build/report.json\",\n        \"--output\",\n        \"/review/fresh-run\"\n      ],\n      \"recipe_lines\": 3,\n      \"argv\": [\n        \"/usr/bin/make\",\n        \"--no-print-directory\",\n        \"--no-builtin-rules\",\n        \"--no-builtin-variables\",\n        \"--just-print\",\n        \"-f\",\n        \"tools/linux_itimerspec64_valid_v1_native.mk\",\n        \"run-linux-itimerspec64-valid-v1\",\n        \"HIA_ITIMERSPEC64_VALID_BUILD_REPORT=/review/build/report.json\",\n        \"HIA_ITIMERSPEC64_VALID_RUN_OUTPUT=/review/fresh-run\"\n      ],\n      \"request_identity\": {\n        \"bytes\": 653,\n        \"git_blob\": \"0e9fe2899fba8e82328ead30fce4f542051ebe83\",\n        \"sha256\": \"9b2cb71f3d232b15e225c573fa352056d62d5945ecc675ceefcc9fdf1dd9521f\",\n        \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests/run-specific.json\",\n        \"mode\": 420\n      }\n    },\n    {\n      \"name\": \"replay-specific\",\n      \"target\": \"replay-linux-itimerspec64-valid-v1\",\n      \"variables\": {\n        \"HIA_ITIMERSPEC64_VALID_CAMPAIGN_REPORT\": \"/review/run/report.json\",\n        \"HIA_ITIMERSPEC64_VALID_REPLAY_OUTPUT\": \"/review/fresh-replay\"\n      },\n      \"wanted_exit\": 0,\n      \"mode\": \"--replay\",\n      \"python\": \"/usr/bin/python3\",\n      \"driver_args\": [\n        \"--replay\",\n        \"/review/run/report.json\",\n        \"--output\",\n        \"/review/fresh-replay\"\n      ],\n      \"recipe_lines\": 3,\n      \"argv\": [\n        \"/usr/bin/make\",\n        \"--no-print-directory\",\n        \"--no-builtin-rules\",\n        \"--no-builtin-variables\",\n        \"--just-print\",\n        \"-f\",\n        \"tools/linux_itimerspec64_valid_v1_native.mk\",\n        \"replay-linux-itimerspec64-valid-v1\",\n        \"HIA_ITIMERSPEC64_VALID_CAMPAIGN_REPORT=/review/run/report.json\",\n        \"HIA_ITIMERSPEC64_VALID_REPLAY_OUTPUT=/review/fresh-replay\"\n      ],\n      \"request_identity\": {\n        \"bytes\": 666,\n        \"git_blob\": \"f197426691c88a3ffbefc67092bb90179fc1d18e\",\n        \"sha256\": \"65c2437e8b56a3c16e3e569628f503f85a60abe5c739dc08ad7b38a2e80a8f72\",\n        \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests/replay-specific.json\",\n        \"mode\": 420\n      }\n    },\n    {\n      \"name\": \"build-missing-core\",\n      \"target\": \"build-linux-itimerspec64-valid-v1\",\n      \"variables\": {\n        \"HIA_ITIMERSPEC64_VALID_DISJOINT_DIR\": \"/review/qualified/disjoint\",\n        \"HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT\": \"/review/fresh-build\"\n      },\n      \"wanted_exit\": 2,\n      \"missing\": \"HIA_ITIMERSPEC64_VALID_CORE_COMPILER\",\n      \"argv\": [\n        \"/usr/bin/make\",\n        \"--no-print-directory\",\n        \"--no-builtin-rules\",\n        \"--no-builtin-variables\",\n        \"--just-print\",\n        \"-f\",\n        \"tools/linux_itimerspec64_valid_v1_native.mk\",\n        \"build-linux-itimerspec64-valid-v1\",\n        \"HIA_ITIMERSPEC64_VALID_DISJOINT_DIR=/review/qualified/disjoint\",\n        \"HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT=/review/fresh-build\"\n      ],\n      \"request_identity\": {\n        \"bytes\": 666,\n        \"git_blob\": \"36d7e3bf49f81ab152ab4c6da7ff843896ce46a1\",\n        \"sha256\": \"2175f38f94b40e2c202422264209737bf67815d643c2f101e0fc601f39d4a32c\",\n        \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests/build-missing-core.json\",\n        \"mode\": 420\n      }\n    },\n    {\n      \"name\": \"build-missing-disjoint\",\n      \"target\": \"build-linux-itimerspec64-valid-v1\",\n      \"variables\": {\n        \"HIA_ITIMERSPEC64_VALID_CORE_COMPILER\": \"/review/qualified/core\",\n        \"HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT\": \"/review/fresh-build\"\n      },\n      \"wanted_exit\": 2,\n      \"missing\": \"HIA_ITIMERSPEC64_VALID_DISJOINT_DIR\",\n      \"argv\": [\n        \"/usr/bin/make\",\n        \"--no-print-directory\",\n        \"--no-builtin-rules\",\n        \"--no-builtin-variables\",\n        \"--just-print\",\n        \"-f\",\n        \"tools/linux_itimerspec64_valid_v1_native.mk\",\n        \"build-linux-itimerspec64-valid-v1\",\n        \"HIA_ITIMERSPEC64_VALID_CORE_COMPILER=/review/qualified/core\",\n        \"HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT=/review/fresh-build\"\n      ],\n      \"request_identity\": {\n        \"bytes\": 667,\n        \"git_blob\": \"f74f2c15b6821cb04ea127481bb5aafe8e7a1123\",\n        \"sha256\": \"22be52ea30bb3b6ec7249074e1c6b0a74789cacf0adaa630a4bc91f5dfe13874\",\n        \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests/build-missing-disjoint.json\",\n        \"mode\": 420\n      }\n    },\n    {\n      \"name\": \"build-missing-output\",\n      \"target\": \"build-linux-itimerspec64-valid-v1\",\n      \"variables\": {\n        \"HIA_ITIMERSPEC64_VALID_CORE_COMPILER\": \"/review/qualified/core\",\n        \"HIA_ITIMERSPEC64_VALID_DISJOINT_DIR\": \"/review/qualified/disjoint\"\n      },\n      \"wanted_exit\": 2,\n      \"missing\": \"HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT\",\n      \"argv\": [\n        \"/usr/bin/make\",\n        \"--no-print-directory\",\n        \"--no-builtin-rules\",\n        \"--no-builtin-variables\",\n        \"--just-print\",\n        \"-f\",\n        \"tools/linux_itimerspec64_valid_v1_native.mk\",\n        \"build-linux-itimerspec64-valid-v1\",\n        \"HIA_ITIMERSPEC64_VALID_CORE_COMPILER=/review/qualified/core\",\n        \"HIA_ITIMERSPEC64_VALID_DISJOINT_DIR=/review/qualified/disjoint\"\n      ],\n      \"request_identity\": {\n        \"bytes\": 672,\n        \"git_blob\": \"45de7bda53b9c941d1821e6357cb02dba57cf458\",\n        \"sha256\": \"236b901d1a04a3e1f42a5b7f282849fdc0fb74b9c89e30c0b9024889fe753f23\",\n        \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests/build-missing-output.json\",\n        \"mode\": 420\n      }\n    },\n    {\n      \"name\": \"run-missing-report\",\n      \"target\": \"run-linux-itimerspec64-valid-v1\",\n      \"variables\": {\n        \"HIA_ITIMERSPEC64_VALID_RUN_OUTPUT\": \"/review/fresh-run\"\n      },\n      \"wanted_exit\": 2,\n      \"missing\": \"HIA_ITIMERSPEC64_VALID_BUILD_REPORT\",\n      \"argv\": [\n        \"/usr/bin/make\",\n        \"--no-print-directory\",\n        \"--no-builtin-rules\",\n        \"--no-builtin-variables\",\n        \"--just-print\",\n        \"-f\",\n        \"tools/linux_itimerspec64_valid_v1_native.mk\",\n        \"run-linux-itimerspec64-valid-v1\",\n        \"HIA_ITIMERSPEC64_VALID_RUN_OUTPUT=/review/fresh-run\"\n      ],\n      \"request_identity\": {\n        \"bytes\": 590,\n        \"git_blob\": \"598a49f7a4a97e0f6e4f846537cd1b0875d2bccd\",\n        \"sha256\": \"344ce103e534b44e4702fd5882320bc265f31208372cc3aace1a6cc30376f5b4\",\n        \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests/run-missing-report.json\",\n        \"mode\": 420\n      }\n    },\n    {\n      \"name\": \"run-missing-output\",\n      \"target\": \"run-linux-itimerspec64-valid-v1\",\n      \"variables\": {\n        \"HIA_ITIMERSPEC64_VALID_BUILD_REPORT\": \"/review/build/report.json\"\n      },\n      \"wanted_exit\": 2,\n      \"missing\": \"HIA_ITIMERSPEC64_VALID_RUN_OUTPUT\",\n      \"argv\": [\n        \"/usr/bin/make\",\n        \"--no-print-directory\",\n        \"--no-builtin-rules\",\n        \"--no-builtin-variables\",\n        \"--just-print\",\n        \"-f\",\n        \"tools/linux_itimerspec64_valid_v1_native.mk\",\n        \"run-linux-itimerspec64-valid-v1\",\n        \"HIA_ITIMERSPEC64_VALID_BUILD_REPORT=/review/build/report.json\"\n      ],\n      \"request_identity\": {\n        \"bytes\": 600,\n        \"git_blob\": \"da3b7078e238d09a3499704fc2d6c9533959355a\",\n        \"sha256\": \"15d8f8429c1c0e25573088aaf4ce50ee3503bcbc1a78718d937c574f91d3737a\",\n        \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests/run-missing-output.json\",\n        \"mode\": 420\n      }\n    },\n    {\n      \"name\": \"replay-missing-report\",\n      \"target\": \"replay-linux-itimerspec64-valid-v1\",\n      \"variables\": {\n        \"HIA_ITIMERSPEC64_VALID_REPLAY_OUTPUT\": \"/review/fresh-replay\"\n      },\n      \"wanted_exit\": 2,\n      \"missing\": \"HIA_ITIMERSPEC64_VALID_CAMPAIGN_REPORT\",\n      \"argv\": [\n        \"/usr/bin/make\",\n        \"--no-print-directory\",\n        \"--no-builtin-rules\",\n        \"--no-builtin-variables\",\n        \"--just-print\",\n        \"-f\",\n        \"tools/linux_itimerspec64_valid_v1_native.mk\",\n        \"replay-linux-itimerspec64-valid-v1\",\n        \"HIA_ITIMERSPEC64_VALID_REPLAY_OUTPUT=/review/fresh-replay\"\n      ],\n      \"request_identity\": {\n        \"bytes\": 602,\n        \"git_blob\": \"6afb2c1e4d3d0eedb767d0b5fb9f3c8006d6befb\",\n        \"sha256\": \"0d12898cd767d00d87d00c33329333e89e6b0a8204171300862f552819a2b96d\",\n        \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests/replay-missing-report.json\",\n        \"mode\": 420\n      }\n    },\n    {\n      \"name\": \"replay-missing-output\",\n      \"target\": \"replay-linux-itimerspec64-valid-v1\",\n      \"variables\": {\n        \"HIA_ITIMERSPEC64_VALID_CAMPAIGN_REPORT\": \"/review/run/report.json\"\n      },\n      \"wanted_exit\": 2,\n      \"missing\": \"HIA_ITIMERSPEC64_VALID_REPLAY_OUTPUT\",\n      \"argv\": [\n        \"/usr/bin/make\",\n        \"--no-print-directory\",\n        \"--no-builtin-rules\",\n        \"--no-builtin-variables\",\n        \"--just-print\",\n        \"-f\",\n        \"tools/linux_itimerspec64_valid_v1_native.mk\",\n        \"replay-linux-itimerspec64-valid-v1\",\n        \"HIA_ITIMERSPEC64_VALID_CAMPAIGN_REPORT=/review/run/report.json\"\n      ],\n      \"request_identity\": {\n        \"bytes\": 607,\n        \"git_blob\": \"60a3e6f1fef1ee880707cce92309c38f64d77835\",\n        \"sha256\": \"1350d72ffdd9ae4fe345bd58c6488c6d3dde3bdaca01ce06a6c9b6e653af716b\",\n        \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests/replay-missing-output.json\",\n        \"mode\": 420\n      }\n    }\n  ]\n}\n",
+      "git_blob": "3ef9f4377db8e57691f854b731a074ef34973396",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/preparation/frozen-render-plan.json",
+      "relative_path": "preparation/frozen-render-plan.json",
+      "sha256": "5ad851d8a7eb7abdea104dbf5a4c6983e5a650b6e362067a0acea880f5e7bf18"
+    },
+    {
+      "bytes": 2913,
+      "content_utf8": "{\n  \"schema\": \"heptakernel.local-input-unavailability.v1\",\n  \"observed_paths_read\": {\n    \"chunk_id\": \"e57dfc\",\n    \"wall_time_seconds\": 0.409845504,\n    \"exit_code\": 0,\n    \"original_token_count\": 176,\n    \"output\": \"{\\\"python\\\": \\\"/usr/bin/python3.13\\\", \\\"sha256\\\": \\\"889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9\\\", \\\"paths\\\": [{\\\"path\\\": \\\"/workspace/scratch/0095a5ad5451\\\", \\\"exists\\\": false}, {\\\"path\\\": \\\"/tmp/heptakernel-0095-timeconv-native-profile-r2\\\", \\\"exists\\\": false}, {\\\"path\\\": \\\"/tmp/heptakernel-0095-timeconv-native-profile-r2-delivery-r2\\\", \\\"exists\\\": false}, {\\\"path\\\": \\\"/tmp/heptakernel-0095-timeconv-native-profile-r2-restored-r1\\\", \\\"exists\\\": false}, {\\\"path\\\": \\\"/tmp/heptakernel-0095-itimerspec64-valid-v1-source-r1\\\", \\\"exists\\\": false}, {\\\"path\\\": \\\"/tmp/heptakernel-0095-itimerspec64-valid-v1-native-r1\\\", \\\"exists\\\": false}, {\\\"path\\\": \\\"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1\\\", \\\"exists\\\": true}]}\\n\"\n  },\n  \"failed_outer_launches\": [\n    {\n      \"name\": \"build-specific\",\n      \"tool_result\": {\n        \"chunk_id\": \"1556e9\",\n        \"wall_time_seconds\": 0.289642587,\n        \"exit_code\": 2,\n        \"original_token_count\": 37,\n        \"output\": \"/usr/bin/python3: can't open file '/tmp/heptakernel-0095-itimerspec64-valid-v1-native-r1/capture-command.py': [Errno 2] No such file or directory\\n\"\n      }\n    },\n    {\n      \"name\": \"build-fallback\",\n      \"tool_result\": {\n        \"chunk_id\": \"bf3dd2\",\n        \"wall_time_seconds\": 0.352784523,\n        \"exit_code\": 2,\n        \"original_token_count\": 37,\n        \"output\": \"/usr/bin/python3: can't open file '/tmp/heptakernel-0095-itimerspec64-valid-v1-native-r1/capture-command.py': [Errno 2] No such file or directory\\n\"\n      }\n    },\n    {\n      \"name\": \"run-specific\",\n      \"tool_result\": {\n        \"chunk_id\": \"4a9a5f\",\n        \"wall_time_seconds\": 0.326400115,\n        \"exit_code\": 2,\n        \"original_token_count\": 37,\n        \"output\": \"/usr/bin/python3: can't open file '/tmp/heptakernel-0095-itimerspec64-valid-v1-native-r1/capture-command.py': [Errno 2] No such file or directory\\n\"\n      }\n    },\n    {\n      \"name\": \"replay-specific\",\n      \"tool_result\": {\n        \"chunk_id\": \"45f381\",\n        \"wall_time_seconds\": 0.625719633,\n        \"exit_code\": 2,\n        \"original_token_count\": 37,\n        \"output\": \"/usr/bin/python3: can't open file '/tmp/heptakernel-0095-itimerspec64-valid-v1-native-r1/capture-command.py': [Errno 2] No such file or directory\\n\"\n      }\n    }\n  ],\n  \"actual_Make_processes_in_failed_launches\": 0,\n  \"reason\": \"Python could not open the missing capture-command.py; no controller or Make process was started.\",\n  \"completed_source_and_reference_checks_not_reexecuted\": true,\n  \"recovery\": \"Use the exact Git-pinned capture controller in the new public-Make directory. Full qualified bytes are recoverable from the previously completed capsule.\"\n}\n",
+      "git_blob": "10532b5baf3ac8703f355762170fd42732468109",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/preparation/local-input-unavailability.json",
+      "relative_path": "preparation/local-input-unavailability.json",
+      "sha256": "a47ec3e7f245042f27fa50a99769c1e3562230b4a5f2b37727d51fe6ed4dad61"
+    },
+    {
+      "bytes": 4991,
+      "content_utf8": "# SPDX-License-Identifier: GPL-2.0-only\n# Explicit Linux itimerspec64_valid routes. Run from the repository root.\n# Each route starts exactly its named foreground driver mode. Every output\n# path must be supplied and must be fresh; the driver records and verifies it.\n# No author, old source suite, tool restoration or unrelated campaign runs here.\nHIA_ITIMERSPEC64_VALID_NATIVE_PYTHON ?= $(or $(strip $(HIA_SCALAR_NATIVE_PYTHON)),/usr/bin/python3)\nHIA_ITIMERSPEC64_VALID_CORE_COMPILER ?= $(HIA_SCALAR_CORE_COMPILER)\nHIA_ITIMERSPEC64_VALID_DISJOINT_DIR ?= $(HIA_SCALAR_DISJOINT_DIR)\nHIA_ITIMERSPEC64_VALID_BUILD_OUTPUT ?=\nHIA_ITIMERSPEC64_VALID_BUILD_REPORT ?=\nHIA_ITIMERSPEC64_VALID_RUN_OUTPUT ?=\nHIA_ITIMERSPEC64_VALID_CAMPAIGN_REPORT ?=\nHIA_ITIMERSPEC64_VALID_REPLAY_OUTPUT ?=\n\n.PHONY: build-linux-itimerspec64-valid-v1 run-linux-itimerspec64-valid-v1 replay-linux-itimerspec64-valid-v1\n\n# Build only; use the existing qualified Core and disjoint tool directories.\nbuild-linux-itimerspec64-valid-v1:\n\t$(if $(strip $(HIA_ITIMERSPEC64_VALID_NATIVE_PYTHON)),,$(error Set HIA_ITIMERSPEC64_VALID_NATIVE_PYTHON to the qualified Python executable))\n\t$(if $(strip $(HIA_ITIMERSPEC64_VALID_CORE_COMPILER)),,$(error Set HIA_ITIMERSPEC64_VALID_CORE_COMPILER or HIA_SCALAR_CORE_COMPILER to the qualified Core compiler))\n\t$(if $(strip $(HIA_ITIMERSPEC64_VALID_DISJOINT_DIR)),,$(error Set HIA_ITIMERSPEC64_VALID_DISJOINT_DIR or HIA_SCALAR_DISJOINT_DIR to the qualified disjoint tool directory))\n\t$(if $(strip $(HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT)),,$(error Set HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT to a fresh explicit build directory))\n\t@test -f \"$(HIA_ITIMERSPEC64_VALID_CORE_COMPILER)\" && test -x \"$(HIA_ITIMERSPEC64_VALID_CORE_COMPILER)\" || { printf '%s\\n' 'The qualified Core compiler must already exist and be executable.' >&2; exit 2; }\n\t@test -d \"$(HIA_ITIMERSPEC64_VALID_DISJOINT_DIR)\" || { printf '%s\\n' 'The qualified disjoint tool directory must already exist.' >&2; exit 2; }\n\t@test ! -e \"$(HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT)\" && test ! -L \"$(HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT)\" || { printf '%s\\n' 'HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT must not exist, including as a dangling symlink.' >&2; exit 2; }\n\t\"$(HIA_ITIMERSPEC64_VALID_NATIVE_PYTHON)\" -I -S -B tests/test_linux_itimerspec64_valid_v1_native.py --build --core-compiler \"$(HIA_ITIMERSPEC64_VALID_CORE_COMPILER)\" --disjoint-compiler-dir \"$(HIA_ITIMERSPEC64_VALID_DISJOINT_DIR)\" --output \"$(HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT)\"\n\n# Acquire only from an already completed, fully verified HIA build report.\n# This mode includes its own two fresh original-C compilations and actual calls.\nrun-linux-itimerspec64-valid-v1:\n\t$(if $(strip $(HIA_ITIMERSPEC64_VALID_NATIVE_PYTHON)),,$(error Set HIA_ITIMERSPEC64_VALID_NATIVE_PYTHON to the qualified Python executable))\n\t$(if $(strip $(HIA_ITIMERSPEC64_VALID_BUILD_REPORT)),,$(error Set HIA_ITIMERSPEC64_VALID_BUILD_REPORT to the existing HIA build report))\n\t$(if $(strip $(HIA_ITIMERSPEC64_VALID_RUN_OUTPUT)),,$(error Set HIA_ITIMERSPEC64_VALID_RUN_OUTPUT to a fresh explicit acquisition directory))\n\t@test -f \"$(HIA_ITIMERSPEC64_VALID_BUILD_REPORT)\" && test -r \"$(HIA_ITIMERSPEC64_VALID_BUILD_REPORT)\" || { printf '%s\\n' 'The existing HIA build report must be a readable file.' >&2; exit 2; }\n\t@test ! -e \"$(HIA_ITIMERSPEC64_VALID_RUN_OUTPUT)\" && test ! -L \"$(HIA_ITIMERSPEC64_VALID_RUN_OUTPUT)\" || { printf '%s\\n' 'HIA_ITIMERSPEC64_VALID_RUN_OUTPUT must not exist, including as a dangling symlink.' >&2; exit 2; }\n\t\"$(HIA_ITIMERSPEC64_VALID_NATIVE_PYTHON)\" -I -S -B tests/test_linux_itimerspec64_valid_v1_native.py --run \"$(HIA_ITIMERSPEC64_VALID_BUILD_REPORT)\" --output \"$(HIA_ITIMERSPEC64_VALID_RUN_OUTPUT)\"\n\n# Saved replay only; the original decoder audit and all frozen evidence gates\n# remain in the driver. This route does not depend on the build or run targets.\nreplay-linux-itimerspec64-valid-v1:\n\t$(if $(strip $(HIA_ITIMERSPEC64_VALID_NATIVE_PYTHON)),,$(error Set HIA_ITIMERSPEC64_VALID_NATIVE_PYTHON to the qualified Python executable))\n\t$(if $(strip $(HIA_ITIMERSPEC64_VALID_CAMPAIGN_REPORT)),,$(error Set HIA_ITIMERSPEC64_VALID_CAMPAIGN_REPORT to the existing native campaign report))\n\t$(if $(strip $(HIA_ITIMERSPEC64_VALID_REPLAY_OUTPUT)),,$(error Set HIA_ITIMERSPEC64_VALID_REPLAY_OUTPUT to a fresh explicit saved-replay directory))\n\t@test -f \"$(HIA_ITIMERSPEC64_VALID_CAMPAIGN_REPORT)\" && test -r \"$(HIA_ITIMERSPEC64_VALID_CAMPAIGN_REPORT)\" || { printf '%s\\n' 'The existing native campaign report must be a readable file.' >&2; exit 2; }\n\t@test ! -e \"$(HIA_ITIMERSPEC64_VALID_REPLAY_OUTPUT)\" && test ! -L \"$(HIA_ITIMERSPEC64_VALID_REPLAY_OUTPUT)\" || { printf '%s\\n' 'HIA_ITIMERSPEC64_VALID_REPLAY_OUTPUT must not exist, including as a dangling symlink.' >&2; exit 2; }\n\t\"$(HIA_ITIMERSPEC64_VALID_NATIVE_PYTHON)\" -I -S -B tests/test_linux_itimerspec64_valid_v1_native.py --replay \"$(HIA_ITIMERSPEC64_VALID_CAMPAIGN_REPORT)\" --output \"$(HIA_ITIMERSPEC64_VALID_REPLAY_OUTPUT)\"\n",
+      "git_blob": "fb7a54a1e8a90b1fcf6423566a39f9fd3983072a",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree/tools/linux_itimerspec64_valid_v1_native.mk",
+      "relative_path": "worktree/tools/linux_itimerspec64_valid_v1_native.mk",
+      "sha256": "73b3808e8f3db378736183368ede3e34fc6a803dfbcea73c25bc6b113864cf86"
+    },
+    {
+      "bytes": 4559,
+      "content_utf8": "# SPDX-License-Identifier: GPL-2.0-only\n# Complete scalar original-C campaigns and saved-evidence replay.\nHIA_SCALAR_NATIVE_PYTHON ?= /usr/bin/python3\nHIA_SCALAR_NATIVE_WORK ?= $(abspath build/linux-scalar-native-v2)\nHIA_SCALAR_CORE_COMPILER ?=\nHIA_SCALAR_DISJOINT_DIR ?=\nHIA_SCALAR_REPLAY_REPORT ?=\nHIA_SCALAR_REPLAY_WORK ?= $(HIA_SCALAR_NATIVE_WORK)/saved\n\nHIA_SCALAR_NATIVE_COMPONENTS := reciprocal-scale-v2 int-sqrt-v2 hweight-v2 gcd-v2 lcm-v2 rational-v1\nHIA_SCALAR_QUALIFY_TARGETS := $(addprefix qualify-linux-,$(HIA_SCALAR_NATIVE_COMPONENTS))\nHIA_SCALAR_REPLAY_TARGETS := $(addprefix replay-linux-,$(HIA_SCALAR_NATIVE_COMPONENTS))\n\n.PHONY: qualify-linux-scalar-v2 $(HIA_SCALAR_QUALIFY_TARGETS) $(HIA_SCALAR_REPLAY_TARGETS)\n\nqualify-linux-scalar-v2: $(HIA_SCALAR_QUALIFY_TARGETS)\n\n$(filter-out qualify-linux-rational-v1,$(HIA_SCALAR_QUALIFY_TARGETS)): qualify-linux-%:\n\t$(if $(strip $(HIA_SCALAR_CORE_COMPILER)),,$(error Set HIA_SCALAR_CORE_COMPILER to the qualified Core compiler))\n\t$(if $(strip $(HIA_SCALAR_DISJOINT_DIR)),,$(error Set HIA_SCALAR_DISJOINT_DIR to the qualified disjoint tool directory))\n\tmkdir -p \"$(HIA_SCALAR_NATIVE_WORK)\"\n\tmkdir \"$(HIA_SCALAR_NATIVE_WORK)/$*\"\n\t\"$(HIA_SCALAR_NATIVE_PYTHON)\" -I -S -B tools/author_linux_$(subst -,_,$*).py\n\t\"$(HIA_SCALAR_NATIVE_PYTHON)\" -I -S -B tests/test_linux_$(subst -,_,$*)_cases.py\n\t\"$(HIA_SCALAR_NATIVE_PYTHON)\" -I -S -B tests/test_linux_$(subst -,_,$*)_reference.py\n\t\"$(HIA_SCALAR_NATIVE_PYTHON)\" -I -S -B tests/test_linux_$(subst -,_,$*)_native.py --build --core-compiler \"$(HIA_SCALAR_CORE_COMPILER)\" --disjoint-compiler-dir \"$(HIA_SCALAR_DISJOINT_DIR)\" --output \"$(HIA_SCALAR_NATIVE_WORK)/$*/build\"\n\t\"$(HIA_SCALAR_NATIVE_PYTHON)\" -I -S -B tests/test_linux_$(subst -,_,$*)_native.py --run \"$(HIA_SCALAR_NATIVE_WORK)/$*/build/report.json\" --output \"$(HIA_SCALAR_NATIVE_WORK)/$*/native\"\n\t\"$(HIA_SCALAR_NATIVE_PYTHON)\" -I -S -B tests/test_linux_$(subst -,_,$*)_native.py --replay \"$(HIA_SCALAR_NATIVE_WORK)/$*/native/report.json\" --output \"$(HIA_SCALAR_NATIVE_WORK)/$*/replay\"\n\n$(filter-out replay-linux-rational-v1,$(HIA_SCALAR_REPLAY_TARGETS)): replay-linux-%:\n\t$(if $(strip $(HIA_SCALAR_REPLAY_REPORT)),,$(error Set HIA_SCALAR_REPLAY_REPORT to the original native report))\n\t\"$(HIA_SCALAR_NATIVE_PYTHON)\" -I -S -B tests/test_linux_$(subst -,_,$*)_native.py --replay \"$(HIA_SCALAR_REPLAY_REPORT)\" --output \"$(HIA_SCALAR_REPLAY_WORK)/$*\"\n\n# The rational v1 driver has its own complete acquisition/replay CLI.\n# Its historical replay remains bound to the original source and tool paths.\nHIA_RATIONAL_ARCHIVE ?= $(abspath validation/native-linux-rational-v1-20261228/evidence.tar.xz)\n\n.PHONY: verify-linux-rational-archive-v1\n\nqualify-linux-rational-v1:\n\t$(if $(strip $(HIA_SCALAR_CORE_COMPILER)),,$(error Set HIA_SCALAR_CORE_COMPILER to the qualified Core compiler))\n\t$(if $(strip $(HIA_SCALAR_DISJOINT_DIR)),,$(error Set HIA_SCALAR_DISJOINT_DIR to the qualified disjoint tool directory))\n\tmkdir -p \"$(HIA_SCALAR_NATIVE_WORK)\"\n\tmkdir \"$(HIA_SCALAR_NATIVE_WORK)/rational-v1\"\n\t\"$(HIA_SCALAR_NATIVE_PYTHON)\" -I -S -B tools/author_linux_rational_v1.py --check --report \"$(HIA_SCALAR_NATIVE_WORK)/rational-v1/author.json\"\n\t\"$(HIA_SCALAR_NATIVE_PYTHON)\" -I -S -B tests/test_linux_rational_v1_native.py --core-compiler \"$(HIA_SCALAR_CORE_COMPILER)\" --disjoint-compiler-dir \"$(HIA_SCALAR_DISJOINT_DIR)\" --output \"$(HIA_SCALAR_NATIVE_WORK)/rational-v1/native\"\n\t\"$(HIA_SCALAR_NATIVE_PYTHON)\" -I -S -B tests/replay_linux_rational_v1.py --report \"$(HIA_SCALAR_NATIVE_WORK)/rational-v1/native/report.json\" --output \"$(HIA_SCALAR_NATIVE_WORK)/rational-v1/replay\"\n\nreplay-linux-rational-v1:\n\t$(if $(strip $(HIA_SCALAR_REPLAY_REPORT)),,$(error Set HIA_SCALAR_REPLAY_REPORT to the original native report with its exact bound source and tool paths))\n\t\"$(HIA_SCALAR_NATIVE_PYTHON)\" -I -S -B tests/replay_linux_rational_v1.py --report \"$(HIA_SCALAR_REPLAY_REPORT)\" --output \"$(HIA_SCALAR_REPLAY_WORK)/rational-v1\"\n\nverify-linux-rational-archive-v1:\n\t\"$(HIA_SCALAR_NATIVE_PYTHON)\" -I -S -B tools/retain_linux_rational_v1_evidence.py --verify-archive \"$(HIA_RATIONAL_ARCHIVE)\" --expected-sha256 8f30863199995dbb6df17f4accacf029ea98a5ca7e1c419de74e2f24cb5ae627\n\n# Explicit sampled-cycle timecounter build, acquisition and saved replay.\ninclude tools/linux_timecounter_v1_native.mk\n\n# Explicit Linux time64_to_tm build, acquisition and saved replay.\ninclude tools/linux_timeconv_v1_native.mk\n\n# Explicit Linux itimerspec64_valid build, acquisition and saved replay.\ninclude tools/linux_itimerspec64_valid_v1_native.mk\n",
+      "git_blob": "34e97edabc559c2c32eec0fa678a45cdcc89c8e7",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree/tools/linux_scalar_native_v2.mk",
+      "relative_path": "worktree/tools/linux_scalar_native_v2.mk",
+      "sha256": "716ca6b4d01ee722af4e135b845e88c77db47055ac0d64ea081180c8b678f595"
+    },
+    {
+      "bytes": 760,
+      "content_utf8": "{\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"build-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_CORE_COMPILER=/review/qualified/core\",\n    \"HIA_ITIMERSPEC64_VALID_DISJOINT_DIR=/review/qualified/disjoint\",\n    \"HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT=/review/fresh-build\"\n  ],\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-specific\",\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "879a68cc41efc4d4928351f4665aba9841a95cf5",
+      "mode": 384,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-specific/request.json",
+      "relative_path": "captures-r2/build-specific/request.json",
+      "sha256": "18670bff27623a91f841a15458647e421ec3bdb9420a3c044a924bfbfc4e1af5"
+    },
+    {
+      "bytes": 2774,
+      "content_utf8": "{\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"build-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_CORE_COMPILER=/review/qualified/core\",\n    \"HIA_ITIMERSPEC64_VALID_DISJOINT_DIR=/review/qualified/disjoint\",\n    \"HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT=/review/fresh-build\"\n  ],\n  \"cleanup_events\": [\n    {\n      \"attempt\": 1,\n      \"error\": null,\n      \"stopped\": true\n    }\n  ],\n  \"controller\": {\n    \"bytes\": 5273,\n    \"git_blob\": \"0afed1dadaf0fade7bffe9ce0e602c200b5863e6\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/capture-command.py\",\n    \"sha256\": \"e1186b4782b5d421cc782197f82c59dcec8eed3cd5c6be6038b9651bdbfa9909\"\n  },\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"elapsed_ns\": 23060551,\n  \"environment\": {\n    \"LANG\": \"C\",\n    \"LC_ALL\": \"C\",\n    \"PATH\": \"/usr/bin:/bin\",\n    \"TMPDIR\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-specific/tmp\"\n  },\n  \"error\": null,\n  \"exit\": 0,\n  \"interpreter\": {\n    \"bytes\": 6832784,\n    \"git_blob\": \"ee8afb83ea219b70c13b3ac69c4df11498b05fea\",\n    \"mode\": 493,\n    \"path\": \"/usr/bin/python3.13\",\n    \"sha256\": \"889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9\"\n  },\n  \"pending_signals_at_cutoff\": [],\n  \"pid\": 3,\n  \"popen_attempted\": true,\n  \"process_group_stopped\": true,\n  \"request\": {\n    \"bytes\": 760,\n    \"git_blob\": \"3355a58b7b296c02815f0d275b579f8d52c38913\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests-r2/build-specific.json\",\n    \"sha256\": \"4f577aae1614ea5664095f6fded2a8c32cf991b2cce730c64071edf00ddd33ca\"\n  },\n  \"schema\": \"heptakernel.explicit-command-capture.v1\",\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"signal_events\": [],\n  \"start_new_session\": true,\n  \"started\": true,\n  \"status\": \"PASS\",\n  \"stderr\": {\n    \"bytes\": 0,\n    \"git_blob\": \"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-specific/stderr\",\n    \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n  },\n  \"stdin\": \"DEVNULL\",\n  \"stdout\": {\n    \"bytes\": 700,\n    \"git_blob\": \"3d7de3641d99d7b8bf5d6979cad49e8bfd64e0cb\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-specific/stdout\",\n    \"sha256\": \"9a895ee5b1eef0b79866a7ecaa255213caf77952ccd69e032d33d5efe3dea368\"\n  },\n  \"terminal_observed\": true,\n  \"timeout_seconds\": 30,\n  \"traceback\": null\n}\n",
+      "git_blob": "90eb3ad8755d6ff041306eedf120062276abe71d",
+      "mode": 384,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-specific/process.json",
+      "relative_path": "captures-r2/build-specific/process.json",
+      "sha256": "23a658d1203ff0c41fb276952edd1eb8eaf29db0e62ebe72e65219745c09226d"
+    },
+    {
+      "bytes": 700,
+      "content_utf8": "test -f \"/review/qualified/core\" && test -x \"/review/qualified/core\" || { printf '%s\\n' 'The qualified Core compiler must already exist and be executable.' >&2; exit 2; }\ntest -d \"/review/qualified/disjoint\" || { printf '%s\\n' 'The qualified disjoint tool directory must already exist.' >&2; exit 2; }\ntest ! -e \"/review/fresh-build\" && test ! -L \"/review/fresh-build\" || { printf '%s\\n' 'HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT must not exist, including as a dangling symlink.' >&2; exit 2; }\n\"/usr/bin/python3\" -I -S -B tests/test_linux_itimerspec64_valid_v1_native.py --build --core-compiler \"/review/qualified/core\" --disjoint-compiler-dir \"/review/qualified/disjoint\" --output \"/review/fresh-build\"\n",
+      "git_blob": "3d7de3641d99d7b8bf5d6979cad49e8bfd64e0cb",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-specific/stdout",
+      "relative_path": "captures-r2/build-specific/stdout",
+      "sha256": "9a895ee5b1eef0b79866a7ecaa255213caf77952ccd69e032d33d5efe3dea368"
+    },
+    {
+      "bytes": 0,
+      "content_utf8": "",
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-specific/stderr",
+      "relative_path": "captures-r2/build-specific/stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 729,
+      "content_utf8": "{\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_no_recipe_execution\",\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"build-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_CORE_COMPILER=/review/qualified/core\",\n    \"HIA_ITIMERSPEC64_VALID_DISJOINT_DIR=/review/qualified/disjoint\",\n    \"HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT=/review/fresh-build\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures/build-specific\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "4bd8be32bf9897d6e542c796891e306bbfa7b73b",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests/build-specific.json",
+      "relative_path": "requests/build-specific.json",
+      "sha256": "3ad66b6f55e545d03e81359e83e77b1ebd650a26e574d63a2e4984daf6f3f5da"
+    },
+    {
+      "bytes": 760,
+      "content_utf8": "{\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"build-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_CORE_COMPILER=/review/qualified/core\",\n    \"HIA_ITIMERSPEC64_VALID_DISJOINT_DIR=/review/qualified/disjoint\",\n    \"HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT=/review/fresh-build\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-specific\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "3355a58b7b296c02815f0d275b579f8d52c38913",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests-r2/build-specific.json",
+      "relative_path": "requests-r2/build-specific.json",
+      "sha256": "4f577aae1614ea5664095f6fded2a8c32cf991b2cce730c64071edf00ddd33ca"
+    },
+    {
+      "bytes": 788,
+      "content_utf8": "{\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"build-linux-itimerspec64-valid-v1\",\n    \"HIA_SCALAR_NATIVE_PYTHON=/review/qualified python\",\n    \"HIA_SCALAR_CORE_COMPILER=/review/core compiler\",\n    \"HIA_SCALAR_DISJOINT_DIR=/review/disjoint tools\",\n    \"HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT=/review/fresh build\"\n  ],\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-fallback\",\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "1d504299af7ac68d8f866d38b9e2082257647e1e",
+      "mode": 384,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-fallback/request.json",
+      "relative_path": "captures-r2/build-fallback/request.json",
+      "sha256": "ebec85029379d2affb9fe017bfd1adf93f5e15801817d74b5484853a2ddab39e"
+    },
+    {
+      "bytes": 2802,
+      "content_utf8": "{\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"build-linux-itimerspec64-valid-v1\",\n    \"HIA_SCALAR_NATIVE_PYTHON=/review/qualified python\",\n    \"HIA_SCALAR_CORE_COMPILER=/review/core compiler\",\n    \"HIA_SCALAR_DISJOINT_DIR=/review/disjoint tools\",\n    \"HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT=/review/fresh build\"\n  ],\n  \"cleanup_events\": [\n    {\n      \"attempt\": 1,\n      \"error\": null,\n      \"stopped\": true\n    }\n  ],\n  \"controller\": {\n    \"bytes\": 5273,\n    \"git_blob\": \"0afed1dadaf0fade7bffe9ce0e602c200b5863e6\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/capture-command.py\",\n    \"sha256\": \"e1186b4782b5d421cc782197f82c59dcec8eed3cd5c6be6038b9651bdbfa9909\"\n  },\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"elapsed_ns\": 21946234,\n  \"environment\": {\n    \"LANG\": \"C\",\n    \"LC_ALL\": \"C\",\n    \"PATH\": \"/usr/bin:/bin\",\n    \"TMPDIR\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-fallback/tmp\"\n  },\n  \"error\": null,\n  \"exit\": 0,\n  \"interpreter\": {\n    \"bytes\": 6832784,\n    \"git_blob\": \"ee8afb83ea219b70c13b3ac69c4df11498b05fea\",\n    \"mode\": 493,\n    \"path\": \"/usr/bin/python3.13\",\n    \"sha256\": \"889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9\"\n  },\n  \"pending_signals_at_cutoff\": [],\n  \"pid\": 3,\n  \"popen_attempted\": true,\n  \"process_group_stopped\": true,\n  \"request\": {\n    \"bytes\": 788,\n    \"git_blob\": \"93408f64ba711f348a58c6d6ad87899bc34a0b5b\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests-r2/build-fallback.json\",\n    \"sha256\": \"62c968ed84dbfc752c70019af6d6f25a049d0d83acb81fc32d17972284e1b73c\"\n  },\n  \"schema\": \"heptakernel.explicit-command-capture.v1\",\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"signal_events\": [],\n  \"start_new_session\": true,\n  \"started\": true,\n  \"status\": \"PASS\",\n  \"stderr\": {\n    \"bytes\": 0,\n    \"git_blob\": \"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-fallback/stderr\",\n    \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n  },\n  \"stdin\": \"DEVNULL\",\n  \"stdout\": {\n    \"bytes\": 697,\n    \"git_blob\": \"4d109491ef84089df0eefb92e0be90b1ababb72d\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-fallback/stdout\",\n    \"sha256\": \"4fd1d17e5f089b5e1d8b58a986634f245bb39811d1c1d267ea1549e65df82a5c\"\n  },\n  \"terminal_observed\": true,\n  \"timeout_seconds\": 30,\n  \"traceback\": null\n}\n",
+      "git_blob": "8234ad6abd3d60c4cc71dcdcedb4775f7e54e7bb",
+      "mode": 384,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-fallback/process.json",
+      "relative_path": "captures-r2/build-fallback/process.json",
+      "sha256": "84472dd11b82b991f4b2ae12df327a7db993766c20166929f96a388666c9469f"
+    },
+    {
+      "bytes": 697,
+      "content_utf8": "test -f \"/review/core compiler\" && test -x \"/review/core compiler\" || { printf '%s\\n' 'The qualified Core compiler must already exist and be executable.' >&2; exit 2; }\ntest -d \"/review/disjoint tools\" || { printf '%s\\n' 'The qualified disjoint tool directory must already exist.' >&2; exit 2; }\ntest ! -e \"/review/fresh build\" && test ! -L \"/review/fresh build\" || { printf '%s\\n' 'HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT must not exist, including as a dangling symlink.' >&2; exit 2; }\n\"/review/qualified python\" -I -S -B tests/test_linux_itimerspec64_valid_v1_native.py --build --core-compiler \"/review/core compiler\" --disjoint-compiler-dir \"/review/disjoint tools\" --output \"/review/fresh build\"\n",
+      "git_blob": "4d109491ef84089df0eefb92e0be90b1ababb72d",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-fallback/stdout",
+      "relative_path": "captures-r2/build-fallback/stdout",
+      "sha256": "4fd1d17e5f089b5e1d8b58a986634f245bb39811d1c1d267ea1549e65df82a5c"
+    },
+    {
+      "bytes": 0,
+      "content_utf8": "",
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-fallback/stderr",
+      "relative_path": "captures-r2/build-fallback/stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 757,
+      "content_utf8": "{\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_no_recipe_execution\",\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"build-linux-itimerspec64-valid-v1\",\n    \"HIA_SCALAR_NATIVE_PYTHON=/review/qualified python\",\n    \"HIA_SCALAR_CORE_COMPILER=/review/core compiler\",\n    \"HIA_SCALAR_DISJOINT_DIR=/review/disjoint tools\",\n    \"HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT=/review/fresh build\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures/build-fallback\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "1175dd57c1df58b39f5cead0a4c74bfccb2ab5cb",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests/build-fallback.json",
+      "relative_path": "requests/build-fallback.json",
+      "sha256": "014eec275e7e92b77bda36fde0fe5bf16307a6056d394569c7234f0c2aad4ad4"
+    },
+    {
+      "bytes": 788,
+      "content_utf8": "{\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"build-linux-itimerspec64-valid-v1\",\n    \"HIA_SCALAR_NATIVE_PYTHON=/review/qualified python\",\n    \"HIA_SCALAR_CORE_COMPILER=/review/core compiler\",\n    \"HIA_SCALAR_DISJOINT_DIR=/review/disjoint tools\",\n    \"HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT=/review/fresh build\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-fallback\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "93408f64ba711f348a58c6d6ad87899bc34a0b5b",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests-r2/build-fallback.json",
+      "relative_path": "requests-r2/build-fallback.json",
+      "sha256": "62c968ed84dbfc752c70019af6d6f25a049d0d83acb81fc32d17972284e1b73c"
+    },
+    {
+      "bytes": 684,
+      "content_utf8": "{\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"run-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_BUILD_REPORT=/review/build/report.json\",\n    \"HIA_ITIMERSPEC64_VALID_RUN_OUTPUT=/review/fresh-run\"\n  ],\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-specific\",\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "e38d9314c672b6d4a1bf90bedec8941d1ba2f972",
+      "mode": 384,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-specific/request.json",
+      "relative_path": "captures-r2/run-specific/request.json",
+      "sha256": "5a0874b103270c8fa800032257ac33c152023e1dd5f71cefcef6efeec412531b"
+    },
+    {
+      "bytes": 2693,
+      "content_utf8": "{\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"run-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_BUILD_REPORT=/review/build/report.json\",\n    \"HIA_ITIMERSPEC64_VALID_RUN_OUTPUT=/review/fresh-run\"\n  ],\n  \"cleanup_events\": [\n    {\n      \"attempt\": 1,\n      \"error\": null,\n      \"stopped\": true\n    }\n  ],\n  \"controller\": {\n    \"bytes\": 5273,\n    \"git_blob\": \"0afed1dadaf0fade7bffe9ce0e602c200b5863e6\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/capture-command.py\",\n    \"sha256\": \"e1186b4782b5d421cc782197f82c59dcec8eed3cd5c6be6038b9651bdbfa9909\"\n  },\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"elapsed_ns\": 122286187,\n  \"environment\": {\n    \"LANG\": \"C\",\n    \"LC_ALL\": \"C\",\n    \"PATH\": \"/usr/bin:/bin\",\n    \"TMPDIR\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-specific/tmp\"\n  },\n  \"error\": null,\n  \"exit\": 0,\n  \"interpreter\": {\n    \"bytes\": 6832784,\n    \"git_blob\": \"ee8afb83ea219b70c13b3ac69c4df11498b05fea\",\n    \"mode\": 493,\n    \"path\": \"/usr/bin/python3.13\",\n    \"sha256\": \"889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9\"\n  },\n  \"pending_signals_at_cutoff\": [],\n  \"pid\": 3,\n  \"popen_attempted\": true,\n  \"process_group_stopped\": true,\n  \"request\": {\n    \"bytes\": 684,\n    \"git_blob\": \"7a2ba3ae30b2c9060bf39f45aa68ab04f4a81771\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests-r2/run-specific.json\",\n    \"sha256\": \"5704a4486da1141becf83dfd9bb97364b6f4b6d4418106e224ad929281b65523\"\n  },\n  \"schema\": \"heptakernel.explicit-command-capture.v1\",\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"signal_events\": [],\n  \"start_new_session\": true,\n  \"started\": true,\n  \"status\": \"PASS\",\n  \"stderr\": {\n    \"bytes\": 0,\n    \"git_blob\": \"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-specific/stderr\",\n    \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n  },\n  \"stdin\": \"DEVNULL\",\n  \"stdout\": {\n    \"bytes\": 488,\n    \"git_blob\": \"b493b7f2ea61f92fc88fef95d5ede26c3572ecdc\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-specific/stdout\",\n    \"sha256\": \"9fa5f70f3689cbd837479c59903d374761131257da6ddcf2a4ce20e9de0e8c4d\"\n  },\n  \"terminal_observed\": true,\n  \"timeout_seconds\": 30,\n  \"traceback\": null\n}\n",
+      "git_blob": "6dc44c0f506a8ac717a6efbbc34b76a7f7f1c05e",
+      "mode": 384,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-specific/process.json",
+      "relative_path": "captures-r2/run-specific/process.json",
+      "sha256": "77886895afb6b161752c42f4ca13c60f9b5e49c6f3778d982e79d639b64267cf"
+    },
+    {
+      "bytes": 488,
+      "content_utf8": "test -f \"/review/build/report.json\" && test -r \"/review/build/report.json\" || { printf '%s\\n' 'The existing HIA build report must be a readable file.' >&2; exit 2; }\ntest ! -e \"/review/fresh-run\" && test ! -L \"/review/fresh-run\" || { printf '%s\\n' 'HIA_ITIMERSPEC64_VALID_RUN_OUTPUT must not exist, including as a dangling symlink.' >&2; exit 2; }\n\"/usr/bin/python3\" -I -S -B tests/test_linux_itimerspec64_valid_v1_native.py --run \"/review/build/report.json\" --output \"/review/fresh-run\"\n",
+      "git_blob": "b493b7f2ea61f92fc88fef95d5ede26c3572ecdc",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-specific/stdout",
+      "relative_path": "captures-r2/run-specific/stdout",
+      "sha256": "9fa5f70f3689cbd837479c59903d374761131257da6ddcf2a4ce20e9de0e8c4d"
+    },
+    {
+      "bytes": 0,
+      "content_utf8": "",
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-specific/stderr",
+      "relative_path": "captures-r2/run-specific/stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 653,
+      "content_utf8": "{\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_no_recipe_execution\",\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"run-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_BUILD_REPORT=/review/build/report.json\",\n    \"HIA_ITIMERSPEC64_VALID_RUN_OUTPUT=/review/fresh-run\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures/run-specific\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "0e9fe2899fba8e82328ead30fce4f542051ebe83",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests/run-specific.json",
+      "relative_path": "requests/run-specific.json",
+      "sha256": "9b2cb71f3d232b15e225c573fa352056d62d5945ecc675ceefcc9fdf1dd9521f"
+    },
+    {
+      "bytes": 684,
+      "content_utf8": "{\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"run-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_BUILD_REPORT=/review/build/report.json\",\n    \"HIA_ITIMERSPEC64_VALID_RUN_OUTPUT=/review/fresh-run\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-specific\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "7a2ba3ae30b2c9060bf39f45aa68ab04f4a81771",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests-r2/run-specific.json",
+      "relative_path": "requests-r2/run-specific.json",
+      "sha256": "5704a4486da1141becf83dfd9bb97364b6f4b6d4418106e224ad929281b65523"
+    },
+    {
+      "bytes": 697,
+      "content_utf8": "{\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"replay-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_CAMPAIGN_REPORT=/review/run/report.json\",\n    \"HIA_ITIMERSPEC64_VALID_REPLAY_OUTPUT=/review/fresh-replay\"\n  ],\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-specific\",\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "34720936b2a32eb855edfa6e7ac8a9f56e144621",
+      "mode": 384,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-specific/request.json",
+      "relative_path": "captures-r2/replay-specific/request.json",
+      "sha256": "a7fdc85045253b4fe478f3a891abb6a9a642b018cbd1629384ea450c6d29ba13"
+    },
+    {
+      "bytes": 2714,
+      "content_utf8": "{\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"replay-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_CAMPAIGN_REPORT=/review/run/report.json\",\n    \"HIA_ITIMERSPEC64_VALID_REPLAY_OUTPUT=/review/fresh-replay\"\n  ],\n  \"cleanup_events\": [\n    {\n      \"attempt\": 1,\n      \"error\": null,\n      \"stopped\": true\n    }\n  ],\n  \"controller\": {\n    \"bytes\": 5273,\n    \"git_blob\": \"0afed1dadaf0fade7bffe9ce0e602c200b5863e6\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/capture-command.py\",\n    \"sha256\": \"e1186b4782b5d421cc782197f82c59dcec8eed3cd5c6be6038b9651bdbfa9909\"\n  },\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"elapsed_ns\": 22262708,\n  \"environment\": {\n    \"LANG\": \"C\",\n    \"LC_ALL\": \"C\",\n    \"PATH\": \"/usr/bin:/bin\",\n    \"TMPDIR\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-specific/tmp\"\n  },\n  \"error\": null,\n  \"exit\": 0,\n  \"interpreter\": {\n    \"bytes\": 6832784,\n    \"git_blob\": \"ee8afb83ea219b70c13b3ac69c4df11498b05fea\",\n    \"mode\": 493,\n    \"path\": \"/usr/bin/python3.13\",\n    \"sha256\": \"889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9\"\n  },\n  \"pending_signals_at_cutoff\": [],\n  \"pid\": 3,\n  \"popen_attempted\": true,\n  \"process_group_stopped\": true,\n  \"request\": {\n    \"bytes\": 697,\n    \"git_blob\": \"7906367b9e5cc40ea605caff0b38d8cb1bab82e6\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests-r2/replay-specific.json\",\n    \"sha256\": \"1a2755c1230149ed01872d97cdfa969fe625df2eeb4b49e3728a43d1f61826de\"\n  },\n  \"schema\": \"heptakernel.explicit-command-capture.v1\",\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"signal_events\": [],\n  \"start_new_session\": true,\n  \"started\": true,\n  \"status\": \"PASS\",\n  \"stderr\": {\n    \"bytes\": 0,\n    \"git_blob\": \"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-specific/stderr\",\n    \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n  },\n  \"stdin\": \"DEVNULL\",\n  \"stdout\": {\n    \"bytes\": 503,\n    \"git_blob\": \"4a2b4ccd9dd512ad112fb2c7b89211f214bab2b6\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-specific/stdout\",\n    \"sha256\": \"a3824b1184bddadf3dd1adb9c04254e9f12a50fc49d861ecf96e72a0b8e1fccf\"\n  },\n  \"terminal_observed\": true,\n  \"timeout_seconds\": 30,\n  \"traceback\": null\n}\n",
+      "git_blob": "f51640bf934645b06874ce966a26364dbe2963b5",
+      "mode": 384,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-specific/process.json",
+      "relative_path": "captures-r2/replay-specific/process.json",
+      "sha256": "687e2f70f8abbe370e3d9c3e57b27e113eb86719287c585ad1ddfe6f29599fb9"
+    },
+    {
+      "bytes": 503,
+      "content_utf8": "test -f \"/review/run/report.json\" && test -r \"/review/run/report.json\" || { printf '%s\\n' 'The existing native campaign report must be a readable file.' >&2; exit 2; }\ntest ! -e \"/review/fresh-replay\" && test ! -L \"/review/fresh-replay\" || { printf '%s\\n' 'HIA_ITIMERSPEC64_VALID_REPLAY_OUTPUT must not exist, including as a dangling symlink.' >&2; exit 2; }\n\"/usr/bin/python3\" -I -S -B tests/test_linux_itimerspec64_valid_v1_native.py --replay \"/review/run/report.json\" --output \"/review/fresh-replay\"\n",
+      "git_blob": "4a2b4ccd9dd512ad112fb2c7b89211f214bab2b6",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-specific/stdout",
+      "relative_path": "captures-r2/replay-specific/stdout",
+      "sha256": "a3824b1184bddadf3dd1adb9c04254e9f12a50fc49d861ecf96e72a0b8e1fccf"
+    },
+    {
+      "bytes": 0,
+      "content_utf8": "",
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-specific/stderr",
+      "relative_path": "captures-r2/replay-specific/stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 666,
+      "content_utf8": "{\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_no_recipe_execution\",\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"replay-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_CAMPAIGN_REPORT=/review/run/report.json\",\n    \"HIA_ITIMERSPEC64_VALID_REPLAY_OUTPUT=/review/fresh-replay\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures/replay-specific\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "f197426691c88a3ffbefc67092bb90179fc1d18e",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests/replay-specific.json",
+      "relative_path": "requests/replay-specific.json",
+      "sha256": "65c2437e8b56a3c16e3e569628f503f85a60abe5c739dc08ad7b38a2e80a8f72"
+    },
+    {
+      "bytes": 697,
+      "content_utf8": "{\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"replay-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_CAMPAIGN_REPORT=/review/run/report.json\",\n    \"HIA_ITIMERSPEC64_VALID_REPLAY_OUTPUT=/review/fresh-replay\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-specific\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "7906367b9e5cc40ea605caff0b38d8cb1bab82e6",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests-r2/replay-specific.json",
+      "relative_path": "requests-r2/replay-specific.json",
+      "sha256": "1a2755c1230149ed01872d97cdfa969fe625df2eeb4b49e3728a43d1f61826de"
+    },
+    {
+      "bytes": 697,
+      "content_utf8": "{\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"build-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_DISJOINT_DIR=/review/qualified/disjoint\",\n    \"HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT=/review/fresh-build\"\n  ],\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-core\",\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "12461857a625ccd8f2fa708ec674968fe0c04e75",
+      "mode": 384,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-core/request.json",
+      "relative_path": "captures-r2/build-missing-core/request.json",
+      "sha256": "6f9d4678a474bc58c38ec0089ebaf0d3f6227c60c49f25e26618ea19338e9fb7"
+    },
+    {
+      "bytes": 2723,
+      "content_utf8": "{\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"build-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_DISJOINT_DIR=/review/qualified/disjoint\",\n    \"HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT=/review/fresh-build\"\n  ],\n  \"cleanup_events\": [\n    {\n      \"attempt\": 1,\n      \"error\": null,\n      \"stopped\": true\n    }\n  ],\n  \"controller\": {\n    \"bytes\": 5273,\n    \"git_blob\": \"0afed1dadaf0fade7bffe9ce0e602c200b5863e6\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/capture-command.py\",\n    \"sha256\": \"e1186b4782b5d421cc782197f82c59dcec8eed3cd5c6be6038b9651bdbfa9909\"\n  },\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"elapsed_ns\": 20817853,\n  \"environment\": {\n    \"LANG\": \"C\",\n    \"LC_ALL\": \"C\",\n    \"PATH\": \"/usr/bin:/bin\",\n    \"TMPDIR\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-core/tmp\"\n  },\n  \"error\": null,\n  \"exit\": 2,\n  \"interpreter\": {\n    \"bytes\": 6832784,\n    \"git_blob\": \"ee8afb83ea219b70c13b3ac69c4df11498b05fea\",\n    \"mode\": 493,\n    \"path\": \"/usr/bin/python3.13\",\n    \"sha256\": \"889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9\"\n  },\n  \"pending_signals_at_cutoff\": [],\n  \"pid\": 3,\n  \"popen_attempted\": true,\n  \"process_group_stopped\": true,\n  \"request\": {\n    \"bytes\": 697,\n    \"git_blob\": \"75e0b2e6250e6a0b249fdfc9e009cd38ceadbc8e\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests-r2/build-missing-core.json\",\n    \"sha256\": \"6a4d37f9df117f74022c73d4cf65d302cad070c3f4dad18269b893f71621fa16\"\n  },\n  \"schema\": \"heptakernel.explicit-command-capture.v1\",\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"signal_events\": [],\n  \"start_new_session\": true,\n  \"started\": true,\n  \"status\": \"FAIL\",\n  \"stderr\": {\n    \"bytes\": 160,\n    \"git_blob\": \"cca41e93f0d4984be3234a23ce5c189d488d75a8\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-core/stderr\",\n    \"sha256\": \"cb01a5eccf814b4b1e07d2c2e6e52f55f890124c654d2b1da80e6b41b51dc791\"\n  },\n  \"stdin\": \"DEVNULL\",\n  \"stdout\": {\n    \"bytes\": 0,\n    \"git_blob\": \"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-core/stdout\",\n    \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n  },\n  \"terminal_observed\": true,\n  \"timeout_seconds\": 30,\n  \"traceback\": null\n}\n",
+      "git_blob": "e9298711418433224a76e80dd160ad4e3b74c0b0",
+      "mode": 384,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-core/process.json",
+      "relative_path": "captures-r2/build-missing-core/process.json",
+      "sha256": "bdbfb7847e3a3a2ab438c1845b73ea9f4839d0df4a63c3f4808baaeb1534c1c5"
+    },
+    {
+      "bytes": 0,
+      "content_utf8": "",
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-core/stdout",
+      "relative_path": "captures-r2/build-missing-core/stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 160,
+      "content_utf8": "tools/linux_itimerspec64_valid_v1_native.mk:20: *** Set HIA_ITIMERSPEC64_VALID_CORE_COMPILER or HIA_SCALAR_CORE_COMPILER to the qualified Core compiler.  Stop.\n",
+      "git_blob": "cca41e93f0d4984be3234a23ce5c189d488d75a8",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-core/stderr",
+      "relative_path": "captures-r2/build-missing-core/stderr",
+      "sha256": "cb01a5eccf814b4b1e07d2c2e6e52f55f890124c654d2b1da80e6b41b51dc791"
+    },
+    {
+      "bytes": 666,
+      "content_utf8": "{\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_no_recipe_execution\",\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"build-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_DISJOINT_DIR=/review/qualified/disjoint\",\n    \"HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT=/review/fresh-build\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures/build-missing-core\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "36d7e3bf49f81ab152ab4c6da7ff843896ce46a1",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests/build-missing-core.json",
+      "relative_path": "requests/build-missing-core.json",
+      "sha256": "2175f38f94b40e2c202422264209737bf67815d643c2f101e0fc601f39d4a32c"
+    },
+    {
+      "bytes": 697,
+      "content_utf8": "{\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"build-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_DISJOINT_DIR=/review/qualified/disjoint\",\n    \"HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT=/review/fresh-build\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-core\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "75e0b2e6250e6a0b249fdfc9e009cd38ceadbc8e",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests-r2/build-missing-core.json",
+      "relative_path": "requests-r2/build-missing-core.json",
+      "sha256": "6a4d37f9df117f74022c73d4cf65d302cad070c3f4dad18269b893f71621fa16"
+    },
+    {
+      "bytes": 698,
+      "content_utf8": "{\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"build-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_CORE_COMPILER=/review/qualified/core\",\n    \"HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT=/review/fresh-build\"\n  ],\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-disjoint\",\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "c5d519b4001e552c5a01051816dc196b462803de",
+      "mode": 384,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-disjoint/request.json",
+      "relative_path": "captures-r2/build-missing-disjoint/request.json",
+      "sha256": "9b38de0bec31ff6114aeb3f8181d37d01d333d7f8821b0a4ccc4953a6598bb39"
+    },
+    {
+      "bytes": 2736,
+      "content_utf8": "{\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"build-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_CORE_COMPILER=/review/qualified/core\",\n    \"HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT=/review/fresh-build\"\n  ],\n  \"cleanup_events\": [\n    {\n      \"attempt\": 1,\n      \"error\": null,\n      \"stopped\": true\n    }\n  ],\n  \"controller\": {\n    \"bytes\": 5273,\n    \"git_blob\": \"0afed1dadaf0fade7bffe9ce0e602c200b5863e6\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/capture-command.py\",\n    \"sha256\": \"e1186b4782b5d421cc782197f82c59dcec8eed3cd5c6be6038b9651bdbfa9909\"\n  },\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"elapsed_ns\": 20790993,\n  \"environment\": {\n    \"LANG\": \"C\",\n    \"LC_ALL\": \"C\",\n    \"PATH\": \"/usr/bin:/bin\",\n    \"TMPDIR\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-disjoint/tmp\"\n  },\n  \"error\": null,\n  \"exit\": 2,\n  \"interpreter\": {\n    \"bytes\": 6832784,\n    \"git_blob\": \"ee8afb83ea219b70c13b3ac69c4df11498b05fea\",\n    \"mode\": 493,\n    \"path\": \"/usr/bin/python3.13\",\n    \"sha256\": \"889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9\"\n  },\n  \"pending_signals_at_cutoff\": [],\n  \"pid\": 3,\n  \"popen_attempted\": true,\n  \"process_group_stopped\": true,\n  \"request\": {\n    \"bytes\": 698,\n    \"git_blob\": \"1fb737e8f275a479ef426753a88457b4ea5ad76a\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests-r2/build-missing-disjoint.json\",\n    \"sha256\": \"fab5b14023dd3959420d5a5bea353ed1bb85a09eb3a64baa10add271b742b768\"\n  },\n  \"schema\": \"heptakernel.explicit-command-capture.v1\",\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"signal_events\": [],\n  \"start_new_session\": true,\n  \"started\": true,\n  \"status\": \"FAIL\",\n  \"stderr\": {\n    \"bytes\": 168,\n    \"git_blob\": \"004eb060e6d3db73dff464e56b078b3ca2ff4b72\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-disjoint/stderr\",\n    \"sha256\": \"009b38553b9a8452fadb7783b918c92469dbb23f7fdf7f30781ec827334d6d82\"\n  },\n  \"stdin\": \"DEVNULL\",\n  \"stdout\": {\n    \"bytes\": 0,\n    \"git_blob\": \"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-disjoint/stdout\",\n    \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n  },\n  \"terminal_observed\": true,\n  \"timeout_seconds\": 30,\n  \"traceback\": null\n}\n",
+      "git_blob": "1cfa3f8067a53ff10e47cde05bc914eced614421",
+      "mode": 384,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-disjoint/process.json",
+      "relative_path": "captures-r2/build-missing-disjoint/process.json",
+      "sha256": "f1e5134a55185c4260a8b72a1a8a015ca426caa88dc64a1500d0d7f71569d031"
+    },
+    {
+      "bytes": 0,
+      "content_utf8": "",
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-disjoint/stdout",
+      "relative_path": "captures-r2/build-missing-disjoint/stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 168,
+      "content_utf8": "tools/linux_itimerspec64_valid_v1_native.mk:21: *** Set HIA_ITIMERSPEC64_VALID_DISJOINT_DIR or HIA_SCALAR_DISJOINT_DIR to the qualified disjoint tool directory.  Stop.\n",
+      "git_blob": "004eb060e6d3db73dff464e56b078b3ca2ff4b72",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-disjoint/stderr",
+      "relative_path": "captures-r2/build-missing-disjoint/stderr",
+      "sha256": "009b38553b9a8452fadb7783b918c92469dbb23f7fdf7f30781ec827334d6d82"
+    },
+    {
+      "bytes": 667,
+      "content_utf8": "{\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_no_recipe_execution\",\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"build-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_CORE_COMPILER=/review/qualified/core\",\n    \"HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT=/review/fresh-build\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures/build-missing-disjoint\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "f74f2c15b6821cb04ea127481bb5aafe8e7a1123",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests/build-missing-disjoint.json",
+      "relative_path": "requests/build-missing-disjoint.json",
+      "sha256": "22be52ea30bb3b6ec7249074e1c6b0a74789cacf0adaa630a4bc91f5dfe13874"
+    },
+    {
+      "bytes": 698,
+      "content_utf8": "{\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"build-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_CORE_COMPILER=/review/qualified/core\",\n    \"HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT=/review/fresh-build\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-disjoint\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "1fb737e8f275a479ef426753a88457b4ea5ad76a",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests-r2/build-missing-disjoint.json",
+      "relative_path": "requests-r2/build-missing-disjoint.json",
+      "sha256": "fab5b14023dd3959420d5a5bea353ed1bb85a09eb3a64baa10add271b742b768"
+    },
+    {
+      "bytes": 703,
+      "content_utf8": "{\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"build-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_CORE_COMPILER=/review/qualified/core\",\n    \"HIA_ITIMERSPEC64_VALID_DISJOINT_DIR=/review/qualified/disjoint\"\n  ],\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-output\",\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "618d18229efb21b9ae87ccedd3cb07b252cc5e9d",
+      "mode": 384,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-output/request.json",
+      "relative_path": "captures-r2/build-missing-output/request.json",
+      "sha256": "2030f5d10e4c2c6f77c18a03d98e8095be20f73e19b42e89ad3075942db06dd0"
+    },
+    {
+      "bytes": 2735,
+      "content_utf8": "{\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"build-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_CORE_COMPILER=/review/qualified/core\",\n    \"HIA_ITIMERSPEC64_VALID_DISJOINT_DIR=/review/qualified/disjoint\"\n  ],\n  \"cleanup_events\": [\n    {\n      \"attempt\": 1,\n      \"error\": null,\n      \"stopped\": true\n    }\n  ],\n  \"controller\": {\n    \"bytes\": 5273,\n    \"git_blob\": \"0afed1dadaf0fade7bffe9ce0e602c200b5863e6\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/capture-command.py\",\n    \"sha256\": \"e1186b4782b5d421cc782197f82c59dcec8eed3cd5c6be6038b9651bdbfa9909\"\n  },\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"elapsed_ns\": 21061242,\n  \"environment\": {\n    \"LANG\": \"C\",\n    \"LC_ALL\": \"C\",\n    \"PATH\": \"/usr/bin:/bin\",\n    \"TMPDIR\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-output/tmp\"\n  },\n  \"error\": null,\n  \"exit\": 2,\n  \"interpreter\": {\n    \"bytes\": 6832784,\n    \"git_blob\": \"ee8afb83ea219b70c13b3ac69c4df11498b05fea\",\n    \"mode\": 493,\n    \"path\": \"/usr/bin/python3.13\",\n    \"sha256\": \"889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9\"\n  },\n  \"pending_signals_at_cutoff\": [],\n  \"pid\": 3,\n  \"popen_attempted\": true,\n  \"process_group_stopped\": true,\n  \"request\": {\n    \"bytes\": 703,\n    \"git_blob\": \"89df1cad0338a05bfd8cd68c2909bc79adde5426\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests-r2/build-missing-output.json\",\n    \"sha256\": \"42d76f86f043073bc99a017f9c321fae9efb9a39a1bba57f1c6407a981bbcb71\"\n  },\n  \"schema\": \"heptakernel.explicit-command-capture.v1\",\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"signal_events\": [],\n  \"start_new_session\": true,\n  \"started\": true,\n  \"status\": \"FAIL\",\n  \"stderr\": {\n    \"bytes\": 136,\n    \"git_blob\": \"b883d19d6b1c99aeb38cb474d3c02f82240fb3ff\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-output/stderr\",\n    \"sha256\": \"c5edb21d6314e7135e967f3bb48a4141d7f1aceeea320b78f55823bbefa209dd\"\n  },\n  \"stdin\": \"DEVNULL\",\n  \"stdout\": {\n    \"bytes\": 0,\n    \"git_blob\": \"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-output/stdout\",\n    \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n  },\n  \"terminal_observed\": true,\n  \"timeout_seconds\": 30,\n  \"traceback\": null\n}\n",
+      "git_blob": "507973fad3646dd09ef23a60992a5488eda0505b",
+      "mode": 384,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-output/process.json",
+      "relative_path": "captures-r2/build-missing-output/process.json",
+      "sha256": "6cb6f989223417796793296114bd26bb142b5bb480110ae9777a89fe79de99a3"
+    },
+    {
+      "bytes": 0,
+      "content_utf8": "",
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-output/stdout",
+      "relative_path": "captures-r2/build-missing-output/stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 136,
+      "content_utf8": "tools/linux_itimerspec64_valid_v1_native.mk:22: *** Set HIA_ITIMERSPEC64_VALID_BUILD_OUTPUT to a fresh explicit build directory.  Stop.\n",
+      "git_blob": "b883d19d6b1c99aeb38cb474d3c02f82240fb3ff",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-output/stderr",
+      "relative_path": "captures-r2/build-missing-output/stderr",
+      "sha256": "c5edb21d6314e7135e967f3bb48a4141d7f1aceeea320b78f55823bbefa209dd"
+    },
+    {
+      "bytes": 672,
+      "content_utf8": "{\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_no_recipe_execution\",\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"build-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_CORE_COMPILER=/review/qualified/core\",\n    \"HIA_ITIMERSPEC64_VALID_DISJOINT_DIR=/review/qualified/disjoint\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures/build-missing-output\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "45de7bda53b9c941d1821e6357cb02dba57cf458",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests/build-missing-output.json",
+      "relative_path": "requests/build-missing-output.json",
+      "sha256": "236b901d1a04a3e1f42a5b7f282849fdc0fb74b9c89e30c0b9024889fe753f23"
+    },
+    {
+      "bytes": 703,
+      "content_utf8": "{\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"build-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_CORE_COMPILER=/review/qualified/core\",\n    \"HIA_ITIMERSPEC64_VALID_DISJOINT_DIR=/review/qualified/disjoint\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-output\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "89df1cad0338a05bfd8cd68c2909bc79adde5426",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests-r2/build-missing-output.json",
+      "relative_path": "requests-r2/build-missing-output.json",
+      "sha256": "42d76f86f043073bc99a017f9c321fae9efb9a39a1bba57f1c6407a981bbcb71"
+    },
+    {
+      "bytes": 621,
+      "content_utf8": "{\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"run-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_RUN_OUTPUT=/review/fresh-run\"\n  ],\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-report\",\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "b47c077842282c22a729c4da25e31fae17ac9f37",
+      "mode": 384,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-report/request.json",
+      "relative_path": "captures-r2/run-missing-report/request.json",
+      "sha256": "a0879d53837a8f39f8a10a315f1cee99bc4e52e93074cb2332c3c39e44293570"
+    },
+    {
+      "bytes": 2647,
+      "content_utf8": "{\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"run-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_RUN_OUTPUT=/review/fresh-run\"\n  ],\n  \"cleanup_events\": [\n    {\n      \"attempt\": 1,\n      \"error\": null,\n      \"stopped\": true\n    }\n  ],\n  \"controller\": {\n    \"bytes\": 5273,\n    \"git_blob\": \"0afed1dadaf0fade7bffe9ce0e602c200b5863e6\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/capture-command.py\",\n    \"sha256\": \"e1186b4782b5d421cc782197f82c59dcec8eed3cd5c6be6038b9651bdbfa9909\"\n  },\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"elapsed_ns\": 24443214,\n  \"environment\": {\n    \"LANG\": \"C\",\n    \"LC_ALL\": \"C\",\n    \"PATH\": \"/usr/bin:/bin\",\n    \"TMPDIR\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-report/tmp\"\n  },\n  \"error\": null,\n  \"exit\": 2,\n  \"interpreter\": {\n    \"bytes\": 6832784,\n    \"git_blob\": \"ee8afb83ea219b70c13b3ac69c4df11498b05fea\",\n    \"mode\": 493,\n    \"path\": \"/usr/bin/python3.13\",\n    \"sha256\": \"889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9\"\n  },\n  \"pending_signals_at_cutoff\": [],\n  \"pid\": 3,\n  \"popen_attempted\": true,\n  \"process_group_stopped\": true,\n  \"request\": {\n    \"bytes\": 621,\n    \"git_blob\": \"163c0773ae35495e38fa973e8b34dfb5150395c8\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests-r2/run-missing-report.json\",\n    \"sha256\": \"6017afd57c97cd63f8f59e86251f13150c2bea490a5c02c81e6784ae5c03932f\"\n  },\n  \"schema\": \"heptakernel.explicit-command-capture.v1\",\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"signal_events\": [],\n  \"start_new_session\": true,\n  \"started\": true,\n  \"status\": \"FAIL\",\n  \"stderr\": {\n    \"bytes\": 133,\n    \"git_blob\": \"b4f6d05863c2ef48761117bcce7e0d1af6851dc1\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-report/stderr\",\n    \"sha256\": \"81547880df700b76162012d4be8b05ba0762c491adcbd659a86c9ad4bb9621d7\"\n  },\n  \"stdin\": \"DEVNULL\",\n  \"stdout\": {\n    \"bytes\": 0,\n    \"git_blob\": \"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-report/stdout\",\n    \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n  },\n  \"terminal_observed\": true,\n  \"timeout_seconds\": 30,\n  \"traceback\": null\n}\n",
+      "git_blob": "ce9a68879b6bd3fcbe8bc9fe0a5ddb594cfb226c",
+      "mode": 384,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-report/process.json",
+      "relative_path": "captures-r2/run-missing-report/process.json",
+      "sha256": "803729dfcc1a7c312dd0e97e712d7e894237acab3f6384bc031a567355cafaa2"
+    },
+    {
+      "bytes": 0,
+      "content_utf8": "",
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-report/stdout",
+      "relative_path": "captures-r2/run-missing-report/stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 133,
+      "content_utf8": "tools/linux_itimerspec64_valid_v1_native.mk:32: *** Set HIA_ITIMERSPEC64_VALID_BUILD_REPORT to the existing HIA build report.  Stop.\n",
+      "git_blob": "b4f6d05863c2ef48761117bcce7e0d1af6851dc1",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-report/stderr",
+      "relative_path": "captures-r2/run-missing-report/stderr",
+      "sha256": "81547880df700b76162012d4be8b05ba0762c491adcbd659a86c9ad4bb9621d7"
+    },
+    {
+      "bytes": 590,
+      "content_utf8": "{\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_no_recipe_execution\",\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"run-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_RUN_OUTPUT=/review/fresh-run\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures/run-missing-report\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "598a49f7a4a97e0f6e4f846537cd1b0875d2bccd",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests/run-missing-report.json",
+      "relative_path": "requests/run-missing-report.json",
+      "sha256": "344ce103e534b44e4702fd5882320bc265f31208372cc3aace1a6cc30376f5b4"
+    },
+    {
+      "bytes": 621,
+      "content_utf8": "{\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"run-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_RUN_OUTPUT=/review/fresh-run\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-report\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "163c0773ae35495e38fa973e8b34dfb5150395c8",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests-r2/run-missing-report.json",
+      "relative_path": "requests-r2/run-missing-report.json",
+      "sha256": "6017afd57c97cd63f8f59e86251f13150c2bea490a5c02c81e6784ae5c03932f"
+    },
+    {
+      "bytes": 631,
+      "content_utf8": "{\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"run-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_BUILD_REPORT=/review/build/report.json\"\n  ],\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-output\",\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "7dd6ccfc145025cc123e700764b471bbe29799e9",
+      "mode": 384,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-output/request.json",
+      "relative_path": "captures-r2/run-missing-output/request.json",
+      "sha256": "9328c3aff6c9ee62a2c849cdb045e02d6fc33530e3bf47c941ab83ff3e4d8f02"
+    },
+    {
+      "bytes": 2657,
+      "content_utf8": "{\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"run-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_BUILD_REPORT=/review/build/report.json\"\n  ],\n  \"cleanup_events\": [\n    {\n      \"attempt\": 1,\n      \"error\": null,\n      \"stopped\": true\n    }\n  ],\n  \"controller\": {\n    \"bytes\": 5273,\n    \"git_blob\": \"0afed1dadaf0fade7bffe9ce0e602c200b5863e6\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/capture-command.py\",\n    \"sha256\": \"e1186b4782b5d421cc782197f82c59dcec8eed3cd5c6be6038b9651bdbfa9909\"\n  },\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"elapsed_ns\": 29225308,\n  \"environment\": {\n    \"LANG\": \"C\",\n    \"LC_ALL\": \"C\",\n    \"PATH\": \"/usr/bin:/bin\",\n    \"TMPDIR\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-output/tmp\"\n  },\n  \"error\": null,\n  \"exit\": 2,\n  \"interpreter\": {\n    \"bytes\": 6832784,\n    \"git_blob\": \"ee8afb83ea219b70c13b3ac69c4df11498b05fea\",\n    \"mode\": 493,\n    \"path\": \"/usr/bin/python3.13\",\n    \"sha256\": \"889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9\"\n  },\n  \"pending_signals_at_cutoff\": [],\n  \"pid\": 3,\n  \"popen_attempted\": true,\n  \"process_group_stopped\": true,\n  \"request\": {\n    \"bytes\": 631,\n    \"git_blob\": \"0b453fc67f9a2e47672f491d2d362595143cd4a8\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests-r2/run-missing-output.json\",\n    \"sha256\": \"0ea2f0c776870f6ca287cac8bae1d987cec79784c4f07932c369834eb7f839c4\"\n  },\n  \"schema\": \"heptakernel.explicit-command-capture.v1\",\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"signal_events\": [],\n  \"start_new_session\": true,\n  \"started\": true,\n  \"status\": \"FAIL\",\n  \"stderr\": {\n    \"bytes\": 140,\n    \"git_blob\": \"90a48123e172cc0bdac12a5d2d5db65cfff7b5e0\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-output/stderr\",\n    \"sha256\": \"bf3c157fb078a9666ffa43fbd05c1f8d31dd7d9efa478795de619d0e272874b8\"\n  },\n  \"stdin\": \"DEVNULL\",\n  \"stdout\": {\n    \"bytes\": 0,\n    \"git_blob\": \"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-output/stdout\",\n    \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n  },\n  \"terminal_observed\": true,\n  \"timeout_seconds\": 30,\n  \"traceback\": null\n}\n",
+      "git_blob": "085e5b9ec917556dc8e548457983a6b65071133b",
+      "mode": 384,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-output/process.json",
+      "relative_path": "captures-r2/run-missing-output/process.json",
+      "sha256": "87433dd2338982fcb66bcdfeacfd42d313d6f492c34a93ed7757444408356b0a"
+    },
+    {
+      "bytes": 0,
+      "content_utf8": "",
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-output/stdout",
+      "relative_path": "captures-r2/run-missing-output/stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 140,
+      "content_utf8": "tools/linux_itimerspec64_valid_v1_native.mk:33: *** Set HIA_ITIMERSPEC64_VALID_RUN_OUTPUT to a fresh explicit acquisition directory.  Stop.\n",
+      "git_blob": "90a48123e172cc0bdac12a5d2d5db65cfff7b5e0",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-output/stderr",
+      "relative_path": "captures-r2/run-missing-output/stderr",
+      "sha256": "bf3c157fb078a9666ffa43fbd05c1f8d31dd7d9efa478795de619d0e272874b8"
+    },
+    {
+      "bytes": 600,
+      "content_utf8": "{\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_no_recipe_execution\",\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"run-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_BUILD_REPORT=/review/build/report.json\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures/run-missing-output\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "da3b7078e238d09a3499704fc2d6c9533959355a",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests/run-missing-output.json",
+      "relative_path": "requests/run-missing-output.json",
+      "sha256": "15d8f8429c1c0e25573088aaf4ce50ee3503bcbc1a78718d937c574f91d3737a"
+    },
+    {
+      "bytes": 631,
+      "content_utf8": "{\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"run-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_BUILD_REPORT=/review/build/report.json\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-output\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "0b453fc67f9a2e47672f491d2d362595143cd4a8",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests-r2/run-missing-output.json",
+      "relative_path": "requests-r2/run-missing-output.json",
+      "sha256": "0ea2f0c776870f6ca287cac8bae1d987cec79784c4f07932c369834eb7f839c4"
+    },
+    {
+      "bytes": 633,
+      "content_utf8": "{\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"replay-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_REPLAY_OUTPUT=/review/fresh-replay\"\n  ],\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-report\",\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "1221ad28835c4de303768652a288e9dbbc71ef70",
+      "mode": 384,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-report/request.json",
+      "relative_path": "captures-r2/replay-missing-report/request.json",
+      "sha256": "120f9048062ea99f6621012b064796aef88e87893112b36073e301517239f257"
+    },
+    {
+      "bytes": 2668,
+      "content_utf8": "{\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"replay-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_REPLAY_OUTPUT=/review/fresh-replay\"\n  ],\n  \"cleanup_events\": [\n    {\n      \"attempt\": 1,\n      \"error\": null,\n      \"stopped\": true\n    }\n  ],\n  \"controller\": {\n    \"bytes\": 5273,\n    \"git_blob\": \"0afed1dadaf0fade7bffe9ce0e602c200b5863e6\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/capture-command.py\",\n    \"sha256\": \"e1186b4782b5d421cc782197f82c59dcec8eed3cd5c6be6038b9651bdbfa9909\"\n  },\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"elapsed_ns\": 25764668,\n  \"environment\": {\n    \"LANG\": \"C\",\n    \"LC_ALL\": \"C\",\n    \"PATH\": \"/usr/bin:/bin\",\n    \"TMPDIR\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-report/tmp\"\n  },\n  \"error\": null,\n  \"exit\": 2,\n  \"interpreter\": {\n    \"bytes\": 6832784,\n    \"git_blob\": \"ee8afb83ea219b70c13b3ac69c4df11498b05fea\",\n    \"mode\": 493,\n    \"path\": \"/usr/bin/python3.13\",\n    \"sha256\": \"889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9\"\n  },\n  \"pending_signals_at_cutoff\": [],\n  \"pid\": 3,\n  \"popen_attempted\": true,\n  \"process_group_stopped\": true,\n  \"request\": {\n    \"bytes\": 633,\n    \"git_blob\": \"f203063cf651d1e29555166d57000a79ab9154ac\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests-r2/replay-missing-report.json\",\n    \"sha256\": \"bb35ffea4fac330df17c9a4fa9b8aa69c1c7d123cb543b3cd05a44415e7466a5\"\n  },\n  \"schema\": \"heptakernel.explicit-command-capture.v1\",\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"signal_events\": [],\n  \"start_new_session\": true,\n  \"started\": true,\n  \"status\": \"FAIL\",\n  \"stderr\": {\n    \"bytes\": 142,\n    \"git_blob\": \"5f33a742bc465532f82ed63259bcf39879d8f95d\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-report/stderr\",\n    \"sha256\": \"2abcf266403347b68953fd22927ed75890139d9f58cbad279aa0897957705092\"\n  },\n  \"stdin\": \"DEVNULL\",\n  \"stdout\": {\n    \"bytes\": 0,\n    \"git_blob\": \"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-report/stdout\",\n    \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n  },\n  \"terminal_observed\": true,\n  \"timeout_seconds\": 30,\n  \"traceback\": null\n}\n",
+      "git_blob": "b1ea49c390944ae2a14dee1cefbca0e7aebfe2bf",
+      "mode": 384,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-report/process.json",
+      "relative_path": "captures-r2/replay-missing-report/process.json",
+      "sha256": "96027ecea16d4cdde8ca066930f6aedf49bbc6715386f1686d07f43b659ed686"
+    },
+    {
+      "bytes": 0,
+      "content_utf8": "",
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-report/stdout",
+      "relative_path": "captures-r2/replay-missing-report/stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 142,
+      "content_utf8": "tools/linux_itimerspec64_valid_v1_native.mk:42: *** Set HIA_ITIMERSPEC64_VALID_CAMPAIGN_REPORT to the existing native campaign report.  Stop.\n",
+      "git_blob": "5f33a742bc465532f82ed63259bcf39879d8f95d",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-report/stderr",
+      "relative_path": "captures-r2/replay-missing-report/stderr",
+      "sha256": "2abcf266403347b68953fd22927ed75890139d9f58cbad279aa0897957705092"
+    },
+    {
+      "bytes": 602,
+      "content_utf8": "{\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_no_recipe_execution\",\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"replay-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_REPLAY_OUTPUT=/review/fresh-replay\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures/replay-missing-report\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "6afb2c1e4d3d0eedb767d0b5fb9f3c8006d6befb",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests/replay-missing-report.json",
+      "relative_path": "requests/replay-missing-report.json",
+      "sha256": "0d12898cd767d00d87d00c33329333e89e6b0a8204171300862f552819a2b96d"
+    },
+    {
+      "bytes": 633,
+      "content_utf8": "{\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"replay-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_REPLAY_OUTPUT=/review/fresh-replay\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-report\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "f203063cf651d1e29555166d57000a79ab9154ac",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests-r2/replay-missing-report.json",
+      "relative_path": "requests-r2/replay-missing-report.json",
+      "sha256": "bb35ffea4fac330df17c9a4fa9b8aa69c1c7d123cb543b3cd05a44415e7466a5"
+    },
+    {
+      "bytes": 638,
+      "content_utf8": "{\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"replay-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_CAMPAIGN_REPORT=/review/run/report.json\"\n  ],\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-output\",\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "1432e642df7e8292afd0c758726a9653a6d604fa",
+      "mode": 384,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-output/request.json",
+      "relative_path": "captures-r2/replay-missing-output/request.json",
+      "sha256": "0b7fdedea22392afff7fa1733d1214763bcd15c8497da0ee10e711305c3d2537"
+    },
+    {
+      "bytes": 2673,
+      "content_utf8": "{\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"replay-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_CAMPAIGN_REPORT=/review/run/report.json\"\n  ],\n  \"cleanup_events\": [\n    {\n      \"attempt\": 1,\n      \"error\": null,\n      \"stopped\": true\n    }\n  ],\n  \"controller\": {\n    \"bytes\": 5273,\n    \"git_blob\": \"0afed1dadaf0fade7bffe9ce0e602c200b5863e6\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/capture-command.py\",\n    \"sha256\": \"e1186b4782b5d421cc782197f82c59dcec8eed3cd5c6be6038b9651bdbfa9909\"\n  },\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"elapsed_ns\": 33768594,\n  \"environment\": {\n    \"LANG\": \"C\",\n    \"LC_ALL\": \"C\",\n    \"PATH\": \"/usr/bin:/bin\",\n    \"TMPDIR\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-output/tmp\"\n  },\n  \"error\": null,\n  \"exit\": 2,\n  \"interpreter\": {\n    \"bytes\": 6832784,\n    \"git_blob\": \"ee8afb83ea219b70c13b3ac69c4df11498b05fea\",\n    \"mode\": 493,\n    \"path\": \"/usr/bin/python3.13\",\n    \"sha256\": \"889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9\"\n  },\n  \"pending_signals_at_cutoff\": [],\n  \"pid\": 3,\n  \"popen_attempted\": true,\n  \"process_group_stopped\": true,\n  \"request\": {\n    \"bytes\": 638,\n    \"git_blob\": \"5393ac0e09988889e6ef5fb9d27ac8b082831995\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests-r2/replay-missing-output.json\",\n    \"sha256\": \"71ced5937fd4075dc0b5f763a4a6b3e93ee8f8fc5fc353b8bb76ea8a7d6dcfbc\"\n  },\n  \"schema\": \"heptakernel.explicit-command-capture.v1\",\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"signal_events\": [],\n  \"start_new_session\": true,\n  \"started\": true,\n  \"status\": \"FAIL\",\n  \"stderr\": {\n    \"bytes\": 144,\n    \"git_blob\": \"a16152af689de54b1620901c85f8eb0fa0fcfe45\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-output/stderr\",\n    \"sha256\": \"37e2e8cd8225a95f15aa28a2028e4df263174a460c4ef8337a619a5243310e81\"\n  },\n  \"stdin\": \"DEVNULL\",\n  \"stdout\": {\n    \"bytes\": 0,\n    \"git_blob\": \"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\n    \"mode\": 420,\n    \"path\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-output/stdout\",\n    \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n  },\n  \"terminal_observed\": true,\n  \"timeout_seconds\": 30,\n  \"traceback\": null\n}\n",
+      "git_blob": "239c728a29a54f4f9a29f4f86d99874326e4cf99",
+      "mode": 384,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-output/process.json",
+      "relative_path": "captures-r2/replay-missing-output/process.json",
+      "sha256": "ba3495e2e65eb88afd20dbf9f6d6f44ee36e71a7713ec48080f96c378360da54"
+    },
+    {
+      "bytes": 0,
+      "content_utf8": "",
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-output/stdout",
+      "relative_path": "captures-r2/replay-missing-output/stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 144,
+      "content_utf8": "tools/linux_itimerspec64_valid_v1_native.mk:43: *** Set HIA_ITIMERSPEC64_VALID_REPLAY_OUTPUT to a fresh explicit saved-replay directory.  Stop.\n",
+      "git_blob": "a16152af689de54b1620901c85f8eb0fa0fcfe45",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-output/stderr",
+      "relative_path": "captures-r2/replay-missing-output/stderr",
+      "sha256": "37e2e8cd8225a95f15aa28a2028e4df263174a460c4ef8337a619a5243310e81"
+    },
+    {
+      "bytes": 607,
+      "content_utf8": "{\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_no_recipe_execution\",\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"replay-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_CAMPAIGN_REPORT=/review/run/report.json\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures/replay-missing-output\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "60a3e6f1fef1ee880707cce92309c38f64d77835",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests/replay-missing-output.json",
+      "relative_path": "requests/replay-missing-output.json",
+      "sha256": "1350d72ffdd9ae4fe345bd58c6488c6d3dde3bdaca01ce06a6c9b6e653af716b"
+    },
+    {
+      "bytes": 638,
+      "content_utf8": "{\n  \"scope\": \"Make_dry_render_or_required_argument_refusal_after_exact_runner_recovery_no_recipe_execution\",\n  \"argv\": [\n    \"/usr/bin/make\",\n    \"--no-print-directory\",\n    \"--no-builtin-rules\",\n    \"--no-builtin-variables\",\n    \"--just-print\",\n    \"-f\",\n    \"tools/linux_itimerspec64_valid_v1_native.mk\",\n    \"replay-linux-itimerspec64-valid-v1\",\n    \"HIA_ITIMERSPEC64_VALID_CAMPAIGN_REPORT=/review/run/report.json\"\n  ],\n  \"cwd\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/worktree\",\n  \"capture\": \"/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-output\",\n  \"timeout_seconds\": 30\n}\n",
+      "git_blob": "5393ac0e09988889e6ef5fb9d27ac8b082831995",
+      "mode": 420,
+      "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/requests-r2/replay-missing-output.json",
+      "relative_path": "requests-r2/replay-missing-output.json",
+      "sha256": "71ced5937fd4075dc0b5f763a4a6b3e93ee8f8fc5fc353b8bb76ea8a7d6dcfbc"
+    }
+  ],
+  "report": {
+    "Make_commands": 11,
+    "commands": [
+      {
+        "driver_argv": [
+          "/usr/bin/python3",
+          "-I",
+          "-S",
+          "-B",
+          "tests/test_linux_itimerspec64_valid_v1_native.py",
+          "--build",
+          "--core-compiler",
+          "/review/qualified/core",
+          "--disjoint-compiler-dir",
+          "/review/qualified/disjoint",
+          "--output",
+          "/review/fresh-build"
+        ],
+        "elapsed_ns": 23060551,
+        "expected_exit": 0,
+        "name": "build-specific",
+        "observed_exit": 0,
+        "pid": 3,
+        "process": {
+          "bytes": 2774,
+          "git_blob": "90eb3ad8755d6ff041306eedf120062276abe71d",
+          "mode": 384,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-specific/process.json",
+          "sha256": "23a658d1203ff0c41fb276952edd1eb8eaf29db0e62ebe72e65219745c09226d"
+        },
+        "recipe_lines": 4,
+        "request": {
+          "bytes": 760,
+          "git_blob": "879a68cc41efc4d4928351f4665aba9841a95cf5",
+          "mode": 384,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-specific/request.json",
+          "sha256": "18670bff27623a91f841a15458647e421ec3bdb9420a3c044a924bfbfc4e1af5"
+        },
+        "stderr": {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "mode": 420,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-specific/stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 700,
+          "git_blob": "3d7de3641d99d7b8bf5d6979cad49e8bfd64e0cb",
+          "mode": 420,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-specific/stdout",
+          "sha256": "9a895ee5b1eef0b79866a7ecaa255213caf77952ccd69e032d33d5efe3dea368"
+        }
+      },
+      {
+        "driver_argv": [
+          "/review/qualified python",
+          "-I",
+          "-S",
+          "-B",
+          "tests/test_linux_itimerspec64_valid_v1_native.py",
+          "--build",
+          "--core-compiler",
+          "/review/core compiler",
+          "--disjoint-compiler-dir",
+          "/review/disjoint tools",
+          "--output",
+          "/review/fresh build"
+        ],
+        "elapsed_ns": 21946234,
+        "expected_exit": 0,
+        "name": "build-fallback",
+        "observed_exit": 0,
+        "pid": 3,
+        "process": {
+          "bytes": 2802,
+          "git_blob": "8234ad6abd3d60c4cc71dcdcedb4775f7e54e7bb",
+          "mode": 384,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-fallback/process.json",
+          "sha256": "84472dd11b82b991f4b2ae12df327a7db993766c20166929f96a388666c9469f"
+        },
+        "recipe_lines": 4,
+        "request": {
+          "bytes": 788,
+          "git_blob": "1d504299af7ac68d8f866d38b9e2082257647e1e",
+          "mode": 384,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-fallback/request.json",
+          "sha256": "ebec85029379d2affb9fe017bfd1adf93f5e15801817d74b5484853a2ddab39e"
+        },
+        "stderr": {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "mode": 420,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-fallback/stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 697,
+          "git_blob": "4d109491ef84089df0eefb92e0be90b1ababb72d",
+          "mode": 420,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-fallback/stdout",
+          "sha256": "4fd1d17e5f089b5e1d8b58a986634f245bb39811d1c1d267ea1549e65df82a5c"
+        }
+      },
+      {
+        "driver_argv": [
+          "/usr/bin/python3",
+          "-I",
+          "-S",
+          "-B",
+          "tests/test_linux_itimerspec64_valid_v1_native.py",
+          "--run",
+          "/review/build/report.json",
+          "--output",
+          "/review/fresh-run"
+        ],
+        "elapsed_ns": 122286187,
+        "expected_exit": 0,
+        "name": "run-specific",
+        "observed_exit": 0,
+        "pid": 3,
+        "process": {
+          "bytes": 2693,
+          "git_blob": "6dc44c0f506a8ac717a6efbbc34b76a7f7f1c05e",
+          "mode": 384,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-specific/process.json",
+          "sha256": "77886895afb6b161752c42f4ca13c60f9b5e49c6f3778d982e79d639b64267cf"
+        },
+        "recipe_lines": 3,
+        "request": {
+          "bytes": 684,
+          "git_blob": "e38d9314c672b6d4a1bf90bedec8941d1ba2f972",
+          "mode": 384,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-specific/request.json",
+          "sha256": "5a0874b103270c8fa800032257ac33c152023e1dd5f71cefcef6efeec412531b"
+        },
+        "stderr": {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "mode": 420,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-specific/stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 488,
+          "git_blob": "b493b7f2ea61f92fc88fef95d5ede26c3572ecdc",
+          "mode": 420,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-specific/stdout",
+          "sha256": "9fa5f70f3689cbd837479c59903d374761131257da6ddcf2a4ce20e9de0e8c4d"
+        }
+      },
+      {
+        "driver_argv": [
+          "/usr/bin/python3",
+          "-I",
+          "-S",
+          "-B",
+          "tests/test_linux_itimerspec64_valid_v1_native.py",
+          "--replay",
+          "/review/run/report.json",
+          "--output",
+          "/review/fresh-replay"
+        ],
+        "elapsed_ns": 22262708,
+        "expected_exit": 0,
+        "name": "replay-specific",
+        "observed_exit": 0,
+        "pid": 3,
+        "process": {
+          "bytes": 2714,
+          "git_blob": "f51640bf934645b06874ce966a26364dbe2963b5",
+          "mode": 384,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-specific/process.json",
+          "sha256": "687e2f70f8abbe370e3d9c3e57b27e113eb86719287c585ad1ddfe6f29599fb9"
+        },
+        "recipe_lines": 3,
+        "request": {
+          "bytes": 697,
+          "git_blob": "34720936b2a32eb855edfa6e7ac8a9f56e144621",
+          "mode": 384,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-specific/request.json",
+          "sha256": "a7fdc85045253b4fe478f3a891abb6a9a642b018cbd1629384ea450c6d29ba13"
+        },
+        "stderr": {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "mode": 420,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-specific/stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 503,
+          "git_blob": "4a2b4ccd9dd512ad112fb2c7b89211f214bab2b6",
+          "mode": 420,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-specific/stdout",
+          "sha256": "a3824b1184bddadf3dd1adb9c04254e9f12a50fc49d861ecf96e72a0b8e1fccf"
+        }
+      },
+      {
+        "driver_argv": null,
+        "elapsed_ns": 20817853,
+        "expected_exit": 2,
+        "name": "build-missing-core",
+        "observed_exit": 2,
+        "pid": 3,
+        "process": {
+          "bytes": 2723,
+          "git_blob": "e9298711418433224a76e80dd160ad4e3b74c0b0",
+          "mode": 384,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-core/process.json",
+          "sha256": "bdbfb7847e3a3a2ab438c1845b73ea9f4839d0df4a63c3f4808baaeb1534c1c5"
+        },
+        "recipe_lines": 0,
+        "request": {
+          "bytes": 697,
+          "git_blob": "12461857a625ccd8f2fa708ec674968fe0c04e75",
+          "mode": 384,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-core/request.json",
+          "sha256": "6f9d4678a474bc58c38ec0089ebaf0d3f6227c60c49f25e26618ea19338e9fb7"
+        },
+        "stderr": {
+          "bytes": 160,
+          "git_blob": "cca41e93f0d4984be3234a23ce5c189d488d75a8",
+          "mode": 420,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-core/stderr",
+          "sha256": "cb01a5eccf814b4b1e07d2c2e6e52f55f890124c654d2b1da80e6b41b51dc791"
+        },
+        "stdout": {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "mode": 420,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-core/stdout",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "driver_argv": null,
+        "elapsed_ns": 20790993,
+        "expected_exit": 2,
+        "name": "build-missing-disjoint",
+        "observed_exit": 2,
+        "pid": 3,
+        "process": {
+          "bytes": 2736,
+          "git_blob": "1cfa3f8067a53ff10e47cde05bc914eced614421",
+          "mode": 384,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-disjoint/process.json",
+          "sha256": "f1e5134a55185c4260a8b72a1a8a015ca426caa88dc64a1500d0d7f71569d031"
+        },
+        "recipe_lines": 0,
+        "request": {
+          "bytes": 698,
+          "git_blob": "c5d519b4001e552c5a01051816dc196b462803de",
+          "mode": 384,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-disjoint/request.json",
+          "sha256": "9b38de0bec31ff6114aeb3f8181d37d01d333d7f8821b0a4ccc4953a6598bb39"
+        },
+        "stderr": {
+          "bytes": 168,
+          "git_blob": "004eb060e6d3db73dff464e56b078b3ca2ff4b72",
+          "mode": 420,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-disjoint/stderr",
+          "sha256": "009b38553b9a8452fadb7783b918c92469dbb23f7fdf7f30781ec827334d6d82"
+        },
+        "stdout": {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "mode": 420,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-disjoint/stdout",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "driver_argv": null,
+        "elapsed_ns": 21061242,
+        "expected_exit": 2,
+        "name": "build-missing-output",
+        "observed_exit": 2,
+        "pid": 3,
+        "process": {
+          "bytes": 2735,
+          "git_blob": "507973fad3646dd09ef23a60992a5488eda0505b",
+          "mode": 384,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-output/process.json",
+          "sha256": "6cb6f989223417796793296114bd26bb142b5bb480110ae9777a89fe79de99a3"
+        },
+        "recipe_lines": 0,
+        "request": {
+          "bytes": 703,
+          "git_blob": "618d18229efb21b9ae87ccedd3cb07b252cc5e9d",
+          "mode": 384,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-output/request.json",
+          "sha256": "2030f5d10e4c2c6f77c18a03d98e8095be20f73e19b42e89ad3075942db06dd0"
+        },
+        "stderr": {
+          "bytes": 136,
+          "git_blob": "b883d19d6b1c99aeb38cb474d3c02f82240fb3ff",
+          "mode": 420,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-output/stderr",
+          "sha256": "c5edb21d6314e7135e967f3bb48a4141d7f1aceeea320b78f55823bbefa209dd"
+        },
+        "stdout": {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "mode": 420,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/build-missing-output/stdout",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "driver_argv": null,
+        "elapsed_ns": 24443214,
+        "expected_exit": 2,
+        "name": "run-missing-report",
+        "observed_exit": 2,
+        "pid": 3,
+        "process": {
+          "bytes": 2647,
+          "git_blob": "ce9a68879b6bd3fcbe8bc9fe0a5ddb594cfb226c",
+          "mode": 384,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-report/process.json",
+          "sha256": "803729dfcc1a7c312dd0e97e712d7e894237acab3f6384bc031a567355cafaa2"
+        },
+        "recipe_lines": 0,
+        "request": {
+          "bytes": 621,
+          "git_blob": "b47c077842282c22a729c4da25e31fae17ac9f37",
+          "mode": 384,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-report/request.json",
+          "sha256": "a0879d53837a8f39f8a10a315f1cee99bc4e52e93074cb2332c3c39e44293570"
+        },
+        "stderr": {
+          "bytes": 133,
+          "git_blob": "b4f6d05863c2ef48761117bcce7e0d1af6851dc1",
+          "mode": 420,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-report/stderr",
+          "sha256": "81547880df700b76162012d4be8b05ba0762c491adcbd659a86c9ad4bb9621d7"
+        },
+        "stdout": {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "mode": 420,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-report/stdout",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "driver_argv": null,
+        "elapsed_ns": 29225308,
+        "expected_exit": 2,
+        "name": "run-missing-output",
+        "observed_exit": 2,
+        "pid": 3,
+        "process": {
+          "bytes": 2657,
+          "git_blob": "085e5b9ec917556dc8e548457983a6b65071133b",
+          "mode": 384,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-output/process.json",
+          "sha256": "87433dd2338982fcb66bcdfeacfd42d313d6f492c34a93ed7757444408356b0a"
+        },
+        "recipe_lines": 0,
+        "request": {
+          "bytes": 631,
+          "git_blob": "7dd6ccfc145025cc123e700764b471bbe29799e9",
+          "mode": 384,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-output/request.json",
+          "sha256": "9328c3aff6c9ee62a2c849cdb045e02d6fc33530e3bf47c941ab83ff3e4d8f02"
+        },
+        "stderr": {
+          "bytes": 140,
+          "git_blob": "90a48123e172cc0bdac12a5d2d5db65cfff7b5e0",
+          "mode": 420,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-output/stderr",
+          "sha256": "bf3c157fb078a9666ffa43fbd05c1f8d31dd7d9efa478795de619d0e272874b8"
+        },
+        "stdout": {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "mode": 420,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/run-missing-output/stdout",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "driver_argv": null,
+        "elapsed_ns": 25764668,
+        "expected_exit": 2,
+        "name": "replay-missing-report",
+        "observed_exit": 2,
+        "pid": 3,
+        "process": {
+          "bytes": 2668,
+          "git_blob": "b1ea49c390944ae2a14dee1cefbca0e7aebfe2bf",
+          "mode": 384,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-report/process.json",
+          "sha256": "96027ecea16d4cdde8ca066930f6aedf49bbc6715386f1686d07f43b659ed686"
+        },
+        "recipe_lines": 0,
+        "request": {
+          "bytes": 633,
+          "git_blob": "1221ad28835c4de303768652a288e9dbbc71ef70",
+          "mode": 384,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-report/request.json",
+          "sha256": "120f9048062ea99f6621012b064796aef88e87893112b36073e301517239f257"
+        },
+        "stderr": {
+          "bytes": 142,
+          "git_blob": "5f33a742bc465532f82ed63259bcf39879d8f95d",
+          "mode": 420,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-report/stderr",
+          "sha256": "2abcf266403347b68953fd22927ed75890139d9f58cbad279aa0897957705092"
+        },
+        "stdout": {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "mode": 420,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-report/stdout",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "driver_argv": null,
+        "elapsed_ns": 33768594,
+        "expected_exit": 2,
+        "name": "replay-missing-output",
+        "observed_exit": 2,
+        "pid": 3,
+        "process": {
+          "bytes": 2673,
+          "git_blob": "239c728a29a54f4f9a29f4f86d99874326e4cf99",
+          "mode": 384,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-output/process.json",
+          "sha256": "ba3495e2e65eb88afd20dbf9f6d6f44ee36e71a7713ec48080f96c378360da54"
+        },
+        "recipe_lines": 0,
+        "request": {
+          "bytes": 638,
+          "git_blob": "1432e642df7e8292afd0c758726a9653a6d604fa",
+          "mode": 384,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-output/request.json",
+          "sha256": "0b7fdedea22392afff7fa1733d1214763bcd15c8497da0ee10e711305c3d2537"
+        },
+        "stderr": {
+          "bytes": 144,
+          "git_blob": "a16152af689de54b1620901c85f8eb0fa0fcfe45",
+          "mode": 420,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-output/stderr",
+          "sha256": "37e2e8cd8225a95f15aa28a2028e4df263174a460c4ef8337a619a5243310e81"
+        },
+        "stdout": {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "mode": 420,
+          "path": "/tmp/heptakernel-0095-itimerspec64-valid-v1-public-make-r1/captures-r2/replay-missing-output/stdout",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    ],
+    "compilers": 0,
+    "decoders": 0,
+    "earlier_failed_Python_launches_before_Make": 4,
+    "expected_missing_argument_refusals": 7,
+    "full_linux_acceptance": "HOLD",
+    "guests": 0,
+    "make_executable": {
+      "bytes": 278448,
+      "git_blob": "01f9a02f178d5c322576bbeb14f27d1ac7e978aa",
+      "mode": 493,
+      "path": "/usr/bin/make",
+      "sha256": "8a229baf64671988cfb5af43ba3070c6ce7214cf32bcf96155115559d1466fa7"
+    },
+    "native_calls": 0,
+    "recipe_execution": 0,
+    "rendered_recipe_lines": 14,
+    "root_Makefile_parsed": false,
+    "schema": "heptakernel.itimerspec64-valid.public-Make-checks.v1",
+    "source_files": [
+      {
+        "bytes": 4991,
+        "git_blob": "fb7a54a1e8a90b1fcf6423566a39f9fd3983072a",
+        "mode": 420,
+        "path": "tools/linux_itimerspec64_valid_v1_native.mk",
+        "sha256": "73b3808e8f3db378736183368ede3e34fc6a803dfbcea73c25bc6b113864cf86"
+      },
+      {
+        "bytes": 4559,
+        "git_blob": "34e97edabc559c2c32eec0fa678a45cdcc89c8e7",
+        "mode": 420,
+        "path": "tools/linux_scalar_native_v2.mk",
+        "sha256": "716ca6b4d01ee722af4e135b845e88c77db47055ac0d64ea081180c8b678f595"
+      }
+    ],
+    "status": "PASS",
+    "successful_renderings": 4
+  },
+  "schema": "heptakernel.itimerspec64-valid.public-Make-complete-files.v1",
+  "status": "PASS"
+}
