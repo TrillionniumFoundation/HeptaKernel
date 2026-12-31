@@ -10,14 +10,14 @@ diff --git a/src/x86_linux_vfs_dispatch.hepta b/src/x86_linux_vfs_dispatch.hepta
 +  poll_number:u64 = const() {"value":7}
 +  poll_selected:bool = compare.eq(poll_nr,poll_number)
 +  branch poll_selected polling(poll_q,poll_a,poll_s) unsupported()
-+block polling(poll_q:mutbuf,poll_a:mutbuf,poll_s:mutbuf)
++block polling(polling_q:mutbuf,polling_a:mutbuf,polling_s:mutbuf)
 +  poll_zero:usize = const() {"value":0}
 +  poll_request_size:usize = const() {"value":128}
 +  poll_user_size:usize = const() {"value":4096}
 +  poll_state_size:usize = const() {"value":8992}
-+  poll_request:readbuf = borrow.read_range(poll_q,poll_zero,poll_request_size)
-+  poll_user:mutbuf = borrow.mut_range(poll_a,poll_zero,poll_user_size)
-+  poll_state:readbuf = borrow.read_range(poll_s,poll_zero,poll_state_size)
++  poll_request:readbuf = borrow.read_range(polling_q,poll_zero,poll_request_size)
++  poll_user:mutbuf = borrow.mut_range(polling_a,poll_zero,poll_user_size)
++  poll_state:readbuf = borrow.read_range(polling_s,poll_zero,poll_state_size)
 +  poll_result:u64 = call(poll_request,poll_user,poll_state) {"function":"native_vfs_poll_zero_v1"}
 +  _ = loan.end(poll_state)
 +  _ = loan.end(poll_user)
@@ -129,8 +129,8 @@ diff --git a/src/x86_linux_vfs_dispatch.hepta b/src/x86_linux_vfs_dispatch.hepta
 +  _ = call(write_user,revents_at,write_events) {"function":"poll0_write_revents"}
 +  ready_zero:u64 = const() {"value":0}
 +  ready_one:u64 = const() {"value":1}
-+  record_ready:bool = compare.ne(write_events,ready_zero)
-+  ready_step:u64 = select(record_ready,ready_one,ready_zero)
++  write_record_ready:bool = compare.ne(write_events,ready_zero)
++  ready_step:u64 = select(write_record_ready,ready_one,ready_zero)
 +  next_ready:u64 = int.add.wrap(write_ready,ready_step)
 +  next_index:u64 = int.add.wrap(write_index,ready_one)
 +  jump scan(write_user,write_state,write_count,write_offset,next_index,next_ready)

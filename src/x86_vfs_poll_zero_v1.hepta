@@ -101,8 +101,8 @@ block publish(write_user:mutbuf,write_state:readbuf,write_count:u64,write_offset
   _ = call(write_user,revents_at,write_events) {"function":"poll0_write_revents"}
   ready_zero:u64 = const() {"value":0}
   ready_one:u64 = const() {"value":1}
-  record_ready:bool = compare.ne(write_events,ready_zero)
-  ready_step:u64 = select(record_ready,ready_one,ready_zero)
+  write_record_ready:bool = compare.ne(write_events,ready_zero)
+  ready_step:u64 = select(write_record_ready,ready_one,ready_zero)
   next_ready:u64 = int.add.wrap(write_ready,ready_step)
   next_index:u64 = int.add.wrap(write_index,ready_one)
   jump scan(write_user,write_state,write_count,write_offset,next_index,next_ready)

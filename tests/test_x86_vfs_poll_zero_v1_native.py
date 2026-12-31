@@ -26,15 +26,15 @@ QUALIFIED_SUPPORT = {
  "tests/linux_ucs2_v1_native_support.py": (16440, "bd02b751f6378379246545e6675d5fa88f8d8dcb341ec72fd8a8c9f02704f2c3"),
  "tests/linux_ucs2_v1_replay_audit.py": (9850, "e9fa76d264d670dc12acb219aa12f16d45e6ffa86beab62a2cecfb64160eac3c")}
 SIGNALS = (signal.SIGINT, signal.SIGTERM)
-SOURCE_SHA = "1c9bc77dc97f486a1c97e03880b75ec10fc0509cf2d50007a17765c4fc3bddee"
-ABI_SHA = "7f7408010d819124fd20da0c9c69e40c271f054e4df5091246308c4c2e805272"
+SOURCE_SHA = "6345678a7c021d350c8d10f487fece603eb3d2196e47888cd224a5f8fceeb2b7"
+ABI_SHA = "31d75a02ad94072a57e864d223f330caa907d445a5abb7a6479855aefd6e994c"
 
 def exact(a, b):
     return adapter.same(a, b)
 
 def published_source():
     raw = (ROOT / author.SOURCE).read_bytes()
-    require(len(raw) == 21073 and sha(raw) == SOURCE_SHA, "Frozen poll source changed")
+    require(len(raw) == 21085 and sha(raw) == SOURCE_SHA, "Frozen poll source changed")
     return raw.decode("utf-8")
 
 def check_source():

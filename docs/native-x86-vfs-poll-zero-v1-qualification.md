@@ -51,9 +51,9 @@ order or absence of all stores in the enclosing bridge.
 ## Frozen sources and additive native files
 
 The leaf remains 21,073 bytes with SHA256
-`1c9bc77dc97f486a1c97e03880b75ec10fc0509cf2d50007a17765c4fc3bddee`.
+`6345678a7c021d350c8d10f487fece603eb3d2196e47888cd224a5f8fceeb2b7`.
 The ABI remains 12,108 bytes with SHA256
-`7f7408010d819124fd20da0c9c69e40c271f054e4df5091246308c4c2e805272`.
+`31d75a02ad94072a57e864d223f330caa907d445a5abb7a6479855aefd6e994c`.
 The base case catalog, 13 complete upstream Linux files and 21 source regions
 remain unchanged.
 

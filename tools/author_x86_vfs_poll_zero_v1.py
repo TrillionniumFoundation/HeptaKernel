@@ -23,7 +23,7 @@ DISPATCHER = "src/x86_linux_vfs_dispatch.hepta"
 BUILDER = "tools/build_hia_linux_vfs_dispatch.py"
 PROVIDER = "src/x86_vfs_fionread_syscalls.hepta"
 HEADER = "hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports(native_vfs_poll_zero_v1)\n"
-PINS = json.loads("{\"provider_pins\":[{\"path\":\"src/x86_vfs_fionread_syscalls.hepta\",\"bytes\":18363,\"sha256\":\"adfc320ef3fc5dd84c2b97081a35850802c4946bb8a04e02a0cb1738fce8094d\",\"git_blob\":\"c060e825d8c6f66b72d4bdf9a56e18af564ffc86\",\"mode\":\"100644\"},{\"path\":\"compatibility/hia-link-disjoint-toolchain-lock.json\",\"bytes\":4436,\"sha256\":\"c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04\",\"git_blob\":\"a4b8a2a59ba99c11187cd93c8b0ca402088cd28f\",\"mode\":\"100644\"},{\"path\":\"compatibility/hia-link-subviews-toolchain-lock.json\",\"bytes\":3638,\"sha256\":\"77f9405a6238bd774037fe639ac547d7bee0a1431fca237148dd61cd095b86c1\",\"git_blob\":\"69fe70f1f9cce616b0dbd088778d9f73a94cd493\",\"mode\":\"100644\"}],\"helper_rows\":[{\"original\":\"fr_state_valid\",\"derived\":\"poll0_core_state_valid\",\"bytes\":1616,\"sha256\":\"0af3ae5d60cd0004ba5e69592a7413ede31944cc4b4dbe67dfa652af4fdd2f61\"},{\"original\":\"fr_fd_valid\",\"derived\":\"poll0_core_fd_valid\",\"bytes\":2981,\"sha256\":\"fdfb0bbab2c6a29ce1fd9f46afa163abc797d30d5056ebca9d27348711625934\"},{\"original\":\"fr_ofd_valid\",\"derived\":\"poll0_core_ofd_valid\",\"bytes\":2968,\"sha256\":\"34554eeeb9a6ea956b16f811bd10ab4889770010b37c6e17bb99435579dc977e\"},{\"original\":\"fr_count_refs\",\"derived\":\"poll0_core_count_refs\",\"bytes\":1029,\"sha256\":\"4acc8f25874c7d57443f7c506b1b5c8b5a7abaf650715d0351f29f1c1ca0535c\"},{\"original\":\"fr_ofd_base\",\"derived\":\"poll0_core_ofd_base\",\"bytes\":405,\"sha256\":\"bb159697e55c72d9d59e2dbb36e8e1479b4b8e8bd5188c5e0f656cbddebead2c\"},{\"original\":\"fr_state_at\",\"derived\":\"poll0_core_state_at\",\"bytes\":289,\"sha256\":\"8ba9960d1cf89a2191b65b7ac48e67ec9fe215d531ebf16a6568d2ef769c6a4e\"},{\"original\":\"fr_field\",\"derived\":\"poll0_core_field\",\"bytes\":308,\"sha256\":\"0f7c77196426fac1c24cb47a5fade21695541af8c8765696b6eab00c5a571886\"},{\"original\":\"fr_read_table_u64\",\"derived\":\"poll0_core_read_table_u64\",\"bytes\":1536,\"sha256\":\"6527ae225d0076b859ce6f95f9d37df909b6acc724385689a2efdef773dc261c\"}],\"standalone\":{\"path\":\"src/x86_vfs_poll_zero_v1.hepta\",\"bytes\":21073,\"sha256\":\"1c9bc77dc97f486a1c97e03880b75ec10fc0509cf2d50007a17765c4fc3bddee\",\"git_blob\":\"3cbbb5e2773269608bf22c6080cfd82232e37a7e\"},\"dispatcher_before\":{\"path\":\"src/x86_linux_vfs_dispatch.hepta\",\"mode\":\"100644\",\"bytes\":24999,\"sha256\":\"0e071e8b6bd18c86141df76ac9543ce178fed96fb295acebb47f9581dc434bbc\",\"git_blob\":\"f353cd7c91e2a376de177b3787416d5c3fcfa7d2\"},\"dispatcher_after\":{\"path\":\"src/x86_linux_vfs_dispatch.hepta\",\"mode\":\"100644\",\"bytes\":46921,\"sha256\":\"8b247a552836f0e07d6b32617c8ca4d4cc746b0490ad9160bab18979d0b996f1\",\"git_blob\":\"2441342933ecd455619a319831f5f28aec2525a2\"},\"builder_before\":{\"path\":\"tools/build_hia_linux_vfs_dispatch.py\",\"mode\":\"100644\",\"bytes\":20145,\"sha256\":\"5036a5bce30cf1f74511672dbdb462a2bdb9028622446f67ef02d2bd8abcf33f\",\"git_blob\":\"025249d1cdd989bc003f0fa8448582ae1d417fb6\"},\"builder_after\":{\"path\":\"tools/build_hia_linux_vfs_dispatch.py\",\"mode\":\"100644\",\"bytes\":20347,\"sha256\":\"4c7b0727f88cef3c9919bf8dc41be5dccaa36d72f29551cac46b47bee6afc5d7\",\"git_blob\":\"cca3b93588a95dae78a3adcd703f7a8b3b5d15db\"}}")
+PINS = json.loads("{\"provider_pins\":[{\"path\":\"src/x86_vfs_fionread_syscalls.hepta\",\"bytes\":18363,\"sha256\":\"adfc320ef3fc5dd84c2b97081a35850802c4946bb8a04e02a0cb1738fce8094d\",\"git_blob\":\"c060e825d8c6f66b72d4bdf9a56e18af564ffc86\",\"mode\":\"100644\"},{\"path\":\"compatibility/hia-link-disjoint-toolchain-lock.json\",\"bytes\":4436,\"sha256\":\"c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04\",\"git_blob\":\"a4b8a2a59ba99c11187cd93c8b0ca402088cd28f\",\"mode\":\"100644\"},{\"path\":\"compatibility/hia-link-subviews-toolchain-lock.json\",\"bytes\":3638,\"sha256\":\"77f9405a6238bd774037fe639ac547d7bee0a1431fca237148dd61cd095b86c1\",\"git_blob\":\"69fe70f1f9cce616b0dbd088778d9f73a94cd493\",\"mode\":\"100644\"}],\"helper_rows\":[{\"original\":\"fr_state_valid\",\"derived\":\"poll0_core_state_valid\",\"bytes\":1616,\"sha256\":\"0af3ae5d60cd0004ba5e69592a7413ede31944cc4b4dbe67dfa652af4fdd2f61\"},{\"original\":\"fr_fd_valid\",\"derived\":\"poll0_core_fd_valid\",\"bytes\":2981,\"sha256\":\"fdfb0bbab2c6a29ce1fd9f46afa163abc797d30d5056ebca9d27348711625934\"},{\"original\":\"fr_ofd_valid\",\"derived\":\"poll0_core_ofd_valid\",\"bytes\":2968,\"sha256\":\"34554eeeb9a6ea956b16f811bd10ab4889770010b37c6e17bb99435579dc977e\"},{\"original\":\"fr_count_refs\",\"derived\":\"poll0_core_count_refs\",\"bytes\":1029,\"sha256\":\"4acc8f25874c7d57443f7c506b1b5c8b5a7abaf650715d0351f29f1c1ca0535c\"},{\"original\":\"fr_ofd_base\",\"derived\":\"poll0_core_ofd_base\",\"bytes\":405,\"sha256\":\"bb159697e55c72d9d59e2dbb36e8e1479b4b8e8bd5188c5e0f656cbddebead2c\"},{\"original\":\"fr_state_at\",\"derived\":\"poll0_core_state_at\",\"bytes\":289,\"sha256\":\"8ba9960d1cf89a2191b65b7ac48e67ec9fe215d531ebf16a6568d2ef769c6a4e\"},{\"original\":\"fr_field\",\"derived\":\"poll0_core_field\",\"bytes\":308,\"sha256\":\"0f7c77196426fac1c24cb47a5fade21695541af8c8765696b6eab00c5a571886\"},{\"original\":\"fr_read_table_u64\",\"derived\":\"poll0_core_read_table_u64\",\"bytes\":1536,\"sha256\":\"6527ae225d0076b859ce6f95f9d37df909b6acc724385689a2efdef773dc261c\"}],\"standalone\":{\"path\":\"src/x86_vfs_poll_zero_v1.hepta\",\"bytes\":21085,\"sha256\":\"6345678a7c021d350c8d10f487fece603eb3d2196e47888cd224a5f8fceeb2b7\",\"git_blob\":\"9c74b5a73fc0c469ebbbf7163dc05375d34fe812\"},\"dispatcher_before\":{\"path\":\"src/x86_linux_vfs_dispatch.hepta\",\"mode\":\"100644\",\"bytes\":24999,\"sha256\":\"0e071e8b6bd18c86141df76ac9543ce178fed96fb295acebb47f9581dc434bbc\",\"git_blob\":\"f353cd7c91e2a376de177b3787416d5c3fcfa7d2\"},\"dispatcher_after\":{\"path\":\"src/x86_linux_vfs_dispatch.hepta\",\"mode\":\"100644\",\"bytes\":46951,\"sha256\":\"20cdbd86c1fad38ff01b334cf6677acdfe33b1900e46e8886f0052414a580d98\",\"git_blob\":\"0995ecdad841107b4f1ab7f003ea6b360c37a9ac\"},\"builder_before\":{\"path\":\"tools/build_hia_linux_vfs_dispatch.py\",\"mode\":\"100644\",\"bytes\":20145,\"sha256\":\"5036a5bce30cf1f74511672dbdb462a2bdb9028622446f67ef02d2bd8abcf33f\",\"git_blob\":\"025249d1cdd989bc003f0fa8448582ae1d417fb6\"},\"builder_after\":{\"path\":\"tools/build_hia_linux_vfs_dispatch.py\",\"mode\":\"100644\",\"bytes\":20347,\"sha256\":\"4c7b0727f88cef3c9919bf8dc41be5dccaa36d72f29551cac46b47bee6afc5d7\",\"git_blob\":\"cca3b93588a95dae78a3adcd703f7a8b3b5d15db\"}}")
 
 def require(condition, message):
     if not condition:
@@ -51,6 +51,25 @@ def original_function(source, name):
     matches = re.findall(r"^fn " + re.escape(name) + r"\([^\n]*\n.*?^end\n", source, re.M | re.S)
     require(len(matches) == 1, "helper must occur exactly once: " + name)
     return matches[0]
+
+def require_unique_values(source):
+    """Reject repeated SSA definitions across blocks of the same function.
+
+    Function-signature parameters repeat the entry-block declaration by syntax;
+    only block parameters and instruction results are value definitions here.
+    This text gate supplements, and does not replace, the qualified compiler.
+    """
+    functions = re.findall(r"^fn ([A-Za-z0-9_]+)\([^\n]*\n(.*?)^end\n",
+                           source, re.M | re.S)
+    require(bool(functions), "missing complete functions for SSA name check")
+    for function, body in functions:
+        names = re.findall(r"^  ([A-Za-z0-9_]+):[A-Za-z0-9_]+ = ", body, re.M)
+        for parameters in re.findall(r"^block [A-Za-z0-9_]+\(([^\n]*)\)\n", body, re.M):
+            names.extend(item.split(":", 1)[0].strip()
+                         for item in parameters.split(",") if item.strip())
+        duplicates = sorted({name for name in names if names.count(name) > 1})
+        require(not duplicates, "repeated SSA definitions in " + function +
+                ": " + ", ".join(duplicates))
 
 BODY = r"""fn native_vfs_poll_zero_v1(request:readbuf,user:mutbuf,state:readbuf) -> (u64) effects(read,write,trap) entry(start)
 block start(request:readbuf,user:mutbuf,state:readbuf)
@@ -153,8 +172,8 @@ block publish(write_user:mutbuf,write_state:readbuf,write_count:u64,write_offset
   _ = call(write_user,revents_at,write_events) {"function":"poll0_write_revents"}
   ready_zero:u64 = const() {"value":0}
   ready_one:u64 = const() {"value":1}
-  record_ready:bool = compare.ne(write_events,ready_zero)
-  ready_step:u64 = select(record_ready,ready_one,ready_zero)
+  write_record_ready:bool = compare.ne(write_events,ready_zero)
+  ready_step:u64 = select(write_record_ready,ready_one,ready_zero)
   next_ready:u64 = int.add.wrap(write_ready,ready_step)
   next_index:u64 = int.add.wrap(write_index,ready_one)
   jump scan(write_user,write_state,write_count,write_offset,next_index,next_ready)
@@ -215,14 +234,14 @@ ROUTE_BLOCKS = r"""block poll_number(poll_q:mutbuf,poll_a:mutbuf,poll_s:mutbuf,p
   poll_number:u64 = const() {"value":7}
   poll_selected:bool = compare.eq(poll_nr,poll_number)
   branch poll_selected polling(poll_q,poll_a,poll_s) unsupported()
-block polling(poll_q:mutbuf,poll_a:mutbuf,poll_s:mutbuf)
+block polling(polling_q:mutbuf,polling_a:mutbuf,polling_s:mutbuf)
   poll_zero:usize = const() {"value":0}
   poll_request_size:usize = const() {"value":128}
   poll_user_size:usize = const() {"value":4096}
   poll_state_size:usize = const() {"value":8992}
-  poll_request:readbuf = borrow.read_range(poll_q,poll_zero,poll_request_size)
-  poll_user:mutbuf = borrow.mut_range(poll_a,poll_zero,poll_user_size)
-  poll_state:readbuf = borrow.read_range(poll_s,poll_zero,poll_state_size)
+  poll_request:readbuf = borrow.read_range(polling_q,poll_zero,poll_request_size)
+  poll_user:mutbuf = borrow.mut_range(polling_a,poll_zero,poll_user_size)
+  poll_state:readbuf = borrow.read_range(polling_s,poll_zero,poll_state_size)
   poll_result:u64 = call(poll_request,poll_user,poll_state) {"function":"native_vfs_poll_zero_v1"}
   _ = loan.end(poll_state)
   _ = loan.end(poll_user)
@@ -250,6 +269,7 @@ def generate(root=ROOT):
                 "helper inverse mismatch")
         helpers.append(derived)
     result = HEADER + BODY + "".join(helpers)
+    require_unique_values(result)
     require(match(result.encode(), PINS["standalone"]), "standalone author identity mismatch")
     return result
 
@@ -279,6 +299,7 @@ def production_candidates(root=ROOT):
     dispatcher_after = replace_once(dispatcher_after, ROUTE_ANCHOR,
                                     ROUTE_BLOCKS + ROUTE_ANCHOR, "route block")
     dispatcher_after += body
+    require_unique_values(dispatcher_after)
     require(match(dispatcher_after.encode(), PINS["dispatcher_after"]),
             "dispatcher candidate identity mismatch")
     builder_current = read(root, BUILDER)
@@ -295,8 +316,8 @@ def production_candidates(root=ROOT):
     require(match(builder_after.encode(), PINS["builder_after"]), "builder candidate mismatch")
     return {DISPATCHER: dispatcher_after.encode(), BUILDER: builder_after.encode()}
 
-EXPECTED_ABI = json.loads("{\"path\":\"compatibility/native-x86-vfs-poll-zero-v1-abi.json\",\"bytes\":12108,\"sha256\":\"7f7408010d819124fd20da0c9c69e40c271f054e4df5091246308c4c2e805272\",\"git_blob\":\"4634f20ef77cb63dcdae27583c3271c37c7c7533\",\"mode\":\"100644\"}")
-EXPECTED_PATCH = json.loads("{\"bytes\":23803,\"sha256\":\"23441e1692913ecdff5c5c5ccaed29cef63d341a5247546acedda08ecb06d3d9\"}")
+EXPECTED_ABI = json.loads("{\"path\":\"compatibility/native-x86-vfs-poll-zero-v1-abi.json\",\"bytes\":12108,\"sha256\":\"31d75a02ad94072a57e864d223f330caa907d445a5abb7a6479855aefd6e994c\",\"git_blob\":\"18ec6e2c9460e82c3515c3b6b1125aaf56e88676\",\"mode\":\"100644\"}")
+EXPECTED_PATCH = json.loads("{\"bytes\":23833,\"sha256\":\"8028990bb1a051d75a0829fb2559b45e5ab8cd7fc471419e15d343f7dc65a9bc\"}")
 
 def render_patch(root=ROOT):
     candidates = production_candidates(root)
@@ -377,6 +398,7 @@ def check(root=ROOT, *, require_integrated=False):
                               for path in source_paths(root)},
             "candidate_modifications": {path: identity(data) for path, data in candidates.items()},
             "standalone_functions": leaf_functions, "production_functions": merged_functions,
+            "function_scope_ssa_names_unique": True,
             "added_production_objects": 0, "selected_image_required_objects": 104,
             "original_provider_helpers": PINS["helper_rows"],
             "compilers": 0, "library_loads": 0, "target_calls": 0,

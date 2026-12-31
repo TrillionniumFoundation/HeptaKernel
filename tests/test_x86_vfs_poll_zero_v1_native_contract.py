@@ -257,11 +257,11 @@ class InterfaceContract(ContractBase):
             ("tests/x86_vfs_poll_zero_v1_native_adapter.py", 20936,
              "814fc57cf36f8459710ebc25f69ec5a33fd00977dd0cc4e2a7a50570238ccda6"),
             ("tests/x86_vfs_poll_zero_v1_cases.py", 33031,
-             "71013c5773d83c42aa58e2e897b9ca3dd1ac30e7d75761acc66f20ecff699ce7"),
+             "fd567e1c64e6e3087fd554b36ecba92e28299e969aa86383a9bda74d5bc1deac"),
             ("tests/x86_vfs_poll_zero_v1_native_cases.py", 17221,
-             "361b99bad146c2359da76c1ad28a5c137c680fd58037c6e68018aa101ea8d6c0"),
-            ("src/x86_vfs_poll_zero_v1.hepta", 21073,
-             "1c9bc77dc97f486a1c97e03880b75ec10fc0509cf2d50007a17765c4fc3bddee"),
+             "cde5d4029bec74b04d71ecc1c1b04fcd704a68f575d1ddf696358964ba3b9986"),
+            ("src/x86_vfs_poll_zero_v1.hepta", 21085,
+             "6345678a7c021d350c8d10f487fece603eb3d2196e47888cd224a5f8fceeb2b7"),
         )
         for name, size, digest in expected:
             with self.subTest(source=name):
