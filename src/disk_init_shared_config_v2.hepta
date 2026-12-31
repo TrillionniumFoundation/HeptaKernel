@@ -1,0 +1,71 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_shared_config_v2)
+import native_disk_init_anon_config(mutbuf,readbuf,readbuf) -> (u64) effects(read,write,trap)
+fn native_disk_init_shared_config_v2(state:mutbuf,phase:readbuf,request:readbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(state:mutbuf,phase:readbuf,request:readbuf)
+  original_status:u64 = call(state,phase,request) {"function":"native_disk_init_anon_config"}
+  zero:u64 = const() {"value":0}
+  original_ok:bool = compare.eq(original_status,zero)
+  branch original_ok publish(state) refused(original_status)
+block publish(published_state:mutbuf)
+  update_0_at:usize = const() {"value":184}
+  update_0_value:u64 = const() {"value":752}
+  update_0_written:u32 = call(published_state,update_0_at,update_0_value) {"function":"shared_config_v2_write"}
+  update_1_at:usize = const() {"value":192}
+  update_1_value:u64 = const() {"value":8736}
+  update_1_written:u32 = call(published_state,update_1_at,update_1_value) {"function":"shared_config_v2_write"}
+  update_2_at:usize = const() {"value":200}
+  update_2_value:u64 = const() {"value":16928}
+  update_2_written:u32 = call(published_state,update_2_at,update_2_value) {"function":"shared_config_v2_write"}
+  update_3_at:usize = const() {"value":208}
+  update_3_value:u64 = const() {"value":2048}
+  update_3_written:u32 = call(published_state,update_3_at,update_3_value) {"function":"shared_config_v2_write"}
+  update_4_at:usize = const() {"value":216}
+  update_4_value:u64 = const() {"value":24576}
+  update_4_written:u32 = call(published_state,update_4_at,update_4_value) {"function":"shared_config_v2_write"}
+  update_5_at:usize = const() {"value":224}
+  update_5_value:u64 = const() {"value":1073774592}
+  update_5_written:u32 = call(published_state,update_5_at,update_5_value) {"function":"shared_config_v2_write"}
+  update_6_at:usize = const() {"value":232}
+  update_6_value:u64 = const() {"value":1074036736}
+  update_6_written:u32 = call(published_state,update_6_at,update_6_value) {"function":"shared_config_v2_write"}
+  update_7_at:usize = const() {"value":240}
+  update_7_value:u64 = const() {"value":5184}
+  update_7_written:u32 = call(published_state,update_7_at,update_7_value) {"function":"shared_config_v2_write"}
+  update_8_at:usize = const() {"value":248}
+  update_8_value:u64 = const() {"value":0}
+  update_8_written:u32 = call(published_state,update_8_at,update_8_value) {"function":"shared_config_v2_write"}
+  update_9_at:usize = const() {"value":8}
+  update_9_value:u64 = const() {"value":2}
+  update_9_written:u32 = call(published_state,update_9_at,update_9_value) {"function":"shared_config_v2_write"}
+  update_10_at:usize = const() {"value":0}
+  update_10_value:u64 = const() {"value":3616443566396951368}
+  update_10_written:u32 = call(published_state,update_10_at,update_10_value) {"function":"shared_config_v2_write"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block refused(refusal:u64)
+  ret(refusal)
+end
+fn shared_config_v2_write(state:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(state:mutbuf,at:usize,value:u64)
+  zero:usize = const() {"value":0}
+  jump loop(state,at,value,zero)
+block loop(ls:mutbuf,la:usize,lv:u64,li:usize)
+  width:usize = const() {"value":8}
+  more:bool = compare.lt(li,width)
+  branch more byte(ls,la,lv,li) done()
+block byte(bs:mutbuf,ba:usize,bv:u64,bi:usize)
+  address:usize = int.add.wrap(ba,bi)
+  eight:usize = const() {"value":8}
+  shift_index:usize = int.mul.wrap(bi,eight)
+  shift:u64 = int.cast(shift_index) {"mode":"wrap"}
+  shifted:u64 = int.shr.checked(bv,shift)
+  value_byte:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(bs,address,value_byte)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(bi,one)
+  jump loop(bs,ba,bv,next)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end
