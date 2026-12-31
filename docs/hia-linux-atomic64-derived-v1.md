@@ -19,3 +19,9 @@ The finite plan contains 1,170 sequential cases and 20 cases with eight threads.
 The builder preserves the original qualified compiler and raw images, compiles the same source twice with an empty PATH, requires identical object bytes, checks all six public exports and six locked CAS sites, and retains the linked library and executable text. It does not load or call the resulting library.
 
 Full Linux acceptance remains `HOLD`. The 35-function partition is a bounded inventory of this pinned header; it does not establish all Linux atomic APIs, an LKMM proof, guest integration or full-kernel completion.
+
+## First executed build
+
+The [first build publication](../validation/linux-atomic64-derived-build-v1/publication-manifest.json) retains the complete actual build and all command streams. Two invocations of the original qualified kernel compiler, each with an empty PATH, produced the same 2,832-byte object (SHA-256 `1a318f28ff8a2b6dd08d7dafc05d473133b0c325f38c58d49ecee10fe882e7f3`). The object has six locked CAS sites and no undefined symbol. The linked library exports exactly `f0` through `f5`; its executable text is 2,047 bytes.
+
+All seven build commands completed successfully. The archive preserves 31 regular files, including the original validator, lock, qualification report, compiler artifacts, source, stdin and raw streams. Original and retained inputs passed the final identity checks. This closes the component build step; native comparisons and guest integration remain pending. Actual counts are two HIA compilations, zero reference C compilations, zero native calls and zero guest executions.
