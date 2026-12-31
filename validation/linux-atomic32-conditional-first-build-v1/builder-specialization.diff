@@ -1,0 +1,75 @@
+--- a/tools/build_linux_atomic32_core_v1.py
++++ b/tools/build_linux_atomic32_conditional_v1.py
+@@ -1,6 +1,6 @@
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+-"""Build the atomic32 core component using an independently qualified CAS32 provider.
++"""Build the atomic32 conditional component using an independently qualified CAS32 provider.
+ 
+ The produced library is not executed here. Its separate native comparison
+ retains the original Linux atomic32 bodies and ordinary owned buffers.
+@@ -19,9 +19,9 @@
+ import sys
+ 
+ if sys.flags.optimize or not __debug__:
+-    raise SystemExit('Atomic32 core qualification requires assertions')
++    raise SystemExit('Atomic32 conditional qualification requires assertions')
+ ROOT = Path(__file__).resolve().parents[1]
+-PUBLIC = tuple('f' + str(index) for index in range(23))
++PUBLIC = tuple('f' + str(index) for index in range(6))
+ PROFILE = 'hepta.hia.program.kcas32.v1'
+ 
+ 
+@@ -35,13 +35,13 @@
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument('--compiler-dir', type=Path, required=True)
+     parser.add_argument('--qualification-root', type=Path, default=ROOT)
+-    parser.add_argument('--source', type=Path, default=ROOT / 'src/linux_atomic32_core_v1.hepta')
++    parser.add_argument('--source', type=Path, default=ROOT / 'src/linux_atomic32_conditional_v1.hepta')
+     parser.add_argument('--output', type=Path, required=True)
+     args = parser.parse_args()
+     output = args.output.resolve()
+     assert not output.exists() and not output.is_relative_to(ROOT)
+     output.mkdir(parents=True, mode=0o700, exist_ok=False)
+-    report = dict(schema='heptakernel.linux-atomic32-core-build.v1', status='FAIL',
++    report = dict(schema='heptakernel.linux-atomic32-conditional-build.v1', status='FAIL',
+                   commands=[], hia_compiler_invocations=0, native_subject_calls=0,
+                   guest_executions=0, default_runtime_adopted=False, full_linux_acceptance='HOLD')
+     frozen = {}
+@@ -153,8 +153,8 @@
+             assert original_row['sha256'] == admission_row['sha256']
+         assert validator.validate_compiler(provider_copy) == qualification
+         report['retained_provider_admission_equal'] = True
+-        report['source_input'] = freeze(args.source, 'source/linux_atomic32_core_v1.hepta')
+-        report['builder_input'] = freeze(__file__, 'source/build_linux_atomic32_core_v1.py')
++        report['source_input'] = freeze(args.source, 'source/linux_atomic32_conditional_v1.hepta')
++        report['builder_input'] = freeze(__file__, 'source/build_linux_atomic32_conditional_v1.py')
+         report['source'] = report['source_input']['original']
+         compiler = compiler_dir / qualification['compiler']['path']
+         report['compiler'] = identity(compiler)
+@@ -170,7 +170,7 @@
+         assert objects[0] == objects[1] and objects[0].startswith(b'\x7fELF')
+         assert (output / 'compile-0.stderr').read_bytes() == b''
+         assert (output / 'compile-1.stderr').read_bytes() == b''
+-        obj = output / 'linux-atomic32-core.o'
++        obj = output / 'linux-atomic32-conditional.o'
+         obj.write_bytes(objects[0])
+         report['object'] = identity(obj)
+         tools = {name: identity(shutil.which(name)) for name in ('nm', 'objdump', 'ld', 'objcopy')}
+@@ -184,14 +184,14 @@
+                 instructions.append(re.sub(r'\s+', ' ', match.group(1).strip()))
+         sites = [index for index, instruction in enumerate(instructions)
+                  if re.match(r'lock cmpxchg\b', instruction)]
+-        assert len(sites) == 12, ('Expected twelve locked compare-and-exchange sites', sites)
++        assert len(sites) == 8, ('Expected eight locked compare-and-exchange sites', sites)
+         assert all(instructions[index] == 'lock cmpxchg DWORD PTR [rdx],ecx' for index in sites)
+         assert all(index + 1 < len(instructions) and instructions[index + 1] == 'mov eax,eax'
+                    for index in sites), 'Every CAS32 return must explicitly zero extend'
+         report['locked_cmpxchg_sites'] = len(sites)
+         report['locked_cmpxchg_operand_bits'] = 32
+         report['cas_return_normalization_sites'] = len(sites)
+-        library = output / 'linux-atomic32-core.so'
++        library = output / 'linux-atomic32-conditional.so'
+         run('link', [tools['ld']['path'], '-shared', '-Bsymbolic', '--no-undefined',
+                      '-z', 'noexecstack', '-o', library, obj])
+         report['library'] = identity(library)

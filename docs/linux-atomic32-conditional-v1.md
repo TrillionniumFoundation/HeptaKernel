@@ -1,5 +1,17 @@
 # Atomic32 conditional helpers v1
 
+## Actual first build
+
+The fixed source `45cf5e05bc496d200a909273ba5e737fd6c2d441` now passes the independent CAS32-provider build. The specialized builder `tools/build_linux_atomic32_conditional_v1.py` is `0643b85b1e76d7ec80068c1f6fcc7f50438eb44d`. Two HIA compiler calls with an empty PATH produced identical 4,440-byte objects. The linked library exports all six helpers and contains eight DWORD locked compare-and-exchange sites, each immediately followed by `mov eax,eax`. All seven build commands completed with exit zero, with no undefined object symbols.
+
+Both optimization-mode entry controls rejected before creating output. The previously qualified and recovered CAS32 provider was reused; all 1,793 provider files and 79 directories were retained, and original/copy admission and final input readback passed. This increment performed 2 HIA compiles, 0 C compiles, 0 native subject/reference calls, 0 guest runs, and 0 new provider qualification campaigns. Native component comparison and runtime adoption remain pending.
+
+Complete evidence is in `validation/linux-atomic32-conditional-first-build-v1/`: original raw reports and command streams, the full builder diff, and 34 ordered archive parts. The 5,996,422-byte archive retains 1,830 files and 89 directories with every member's bytes and mode checked. The original build report is preserved as 1,293,918 bytes without JSON reserialization.
+
+## Historical source checkpoint
+
+The following records the source-only state published before this first build.
+
 This checkpoint supplies six HIA interfaces for the pinned Linux conditional atomic operations. Source checks and finite input generation have passed. This component has not been compiled or executed; it does not yet have native qualification.
 
 | Export | Original Linux helper | Wire arguments | Result |
