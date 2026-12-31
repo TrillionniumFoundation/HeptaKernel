@@ -1,0 +1,39 @@
+{
+  "schema": "heptakernel.ppoll-fixture-materializer-source-delta.v1",
+  "before": {
+    "bytes": 10645,
+    "sha256": "70d1a1e3b40a7e256063d0aeb7cfc0a438d9d6a3ab15a31dea8ee81afaafdaa2",
+    "git_blob": "cb6e0c2972f0bd8c9de8b1d9c7400a2e4e5a41ca"
+  },
+  "after": {
+    "bytes": 12293,
+    "sha256": "d1e417e221d0ed014180527156dff383b4ef0642258fe555a5ac26e3e24bc44c",
+    "git_blob": "c4aa23fa14151b88477ed7595a7ca64c40bc4e32"
+  },
+  "changes": [
+    {
+      "before": "import sys\nfrom pathlib",
+      "after": "import sys\nimport time\nfrom pathlib"
+    },
+    {
+      "before": "finalization_errors=[], signals=[], source_tests_started=False,",
+      "after": "finalization_errors=[], signals=[], pending_signals_at_cutoff=[],\n        terminal_signal_mask_blocked=False, source_tests_started=False,"
+    },
+    {
+      "before": "    finally:\n        for number, handler in old_signals.items():\n            try:\n                signal.signal(number, handler)\n            except BaseException as error:\n                report[\"status\"] = \"FAIL\"\n                report[\"finalization_errors\"].append(\n                    dict(phase=\"restore_signal\", type=type(error).__name__, message=str(error)))\n        try:\n            save_report(report)\n        except BaseException as error:\n            report[\"status\"] = \"FAIL\"\n            report[\"finalization_errors\"].append(\n                dict(phase=\"save_report\", type=type(error).__name__, message=str(error)))\n",
+      "after": "    finally:\n        try:\n            signal.pthread_sigmask(signal.SIG_BLOCK, SIGNALS)\n            report[\"terminal_signal_mask_blocked\"] = True\n        except BaseException as error:\n            report[\"status\"] = \"FAIL\"\n            report[\"finalization_errors\"].append(\n                dict(phase=\"block_terminal_signals\", type=type(error).__name__, message=str(error)))\n        try:\n            report[\"pending_signals_at_cutoff\"] = sorted(set(signal.sigpending()) & set(SIGNALS))\n        except BaseException as error:\n            report[\"status\"] = \"FAIL\"\n            report[\"finalization_errors\"].append(\n                dict(phase=\"pending_terminal_signals\", type=type(error).__name__, message=str(error)))\n        for number, handler in old_signals.items():\n            try:\n                signal.signal(number, handler)\n            except BaseException as error:\n                report[\"status\"] = \"FAIL\"\n                report[\"finalization_errors\"].append(\n                    dict(phase=\"restore_signal\", type=type(error).__name__, message=str(error)))\n        try:\n            report[\"pending_signals_at_cutoff\"] = sorted(\n                set(report[\"pending_signals_at_cutoff\"]) | (set(signal.sigpending()) & set(SIGNALS)))\n            report[\"terminal_signal_cutoff_monotonic_ns\"] = str(time.monotonic_ns())\n        except BaseException as error:\n            report[\"status\"] = \"FAIL\"\n            report[\"finalization_errors\"].append(\n                dict(phase=\"terminal_signal_cutoff\", type=type(error).__name__, message=str(error)))\n        if report[\"signals\"] or report[\"pending_signals_at_cutoff\"]:\n            report[\"status\"] = \"FAIL\"\n        # This one-shot process retains the terminal signal mask through exit.\n        try:\n            save_report(report)\n        except BaseException as error:\n            report[\"status\"] = \"FAIL\"\n            report[\"finalization_errors\"].append(\n                dict(phase=\"save_report\", type=type(error).__name__, message=str(error)))\n"
+    },
+    {
+      "before": "        primary_error=report[\"primary_error\"], finalization_errors=report[\"finalization_errors\"]),",
+      "after": "        primary_error=report[\"primary_error\"], finalization_errors=report[\"finalization_errors\"],\n        pending_signals_at_cutoff=report[\"pending_signals_at_cutoff\"],\n        terminal_signal_mask_blocked=report[\"terminal_signal_mask_blocked\"]),"
+    },
+    {
+      "before": "    if report[\"finalization_errors\"]:\n        raise RuntimeError(\"Materialization finalization failed\")",
+      "after": "    if report[\"finalization_errors\"] or report[\"status\"] != \"PASS\":\n        raise RuntimeError(\"Materialization did not complete successfully\")"
+    }
+  ],
+  "forward_exact": true,
+  "reverse_exact": true,
+  "scope": "terminal signal finalization source correction; no execution",
+  "executed": false
+}

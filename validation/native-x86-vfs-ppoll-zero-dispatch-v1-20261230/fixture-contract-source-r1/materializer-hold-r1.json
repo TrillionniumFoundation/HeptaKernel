@@ -1,0 +1,56 @@
+{
+  "schema": "heptakernel.ppoll-fixture-materializer-independent-source-review.v1",
+  "status": "HOLD_SOURCE_ONLY_UNEXECUTED",
+  "reviewer": "/root/memory_runtime",
+  "reviewed": {
+    "bytes": 10645,
+    "sha256": "70d1a1e3b40a7e256063d0aeb7cfc0a438d9d6a3ab15a31dea8ee81afaafdaa2",
+    "git_blob": "cb6e0c2972f0bd8c9de8b1d9c7400a2e4e5a41ca"
+  },
+  "runner": {
+    "bytes": 33947,
+    "sha256": "863405a1bd0f4e4a370bbbf8dcb6f7dd9ac515bfb21e9ca4da1eeff2bf020673",
+    "git_blob": "735f402ffcfdc876dfc17b87f3748a2c9f67a3e0"
+  },
+  "manifest": {
+    "bytes": 3966,
+    "sha256": "dda265efcde269cc024af929c1c98251958bfb157b14a87421cf5fbcbdf5c292",
+    "git_blob": "dc944477830fd30a79917fd62de40d949494adcc"
+  },
+  "scope": "Complete 245-line source review only; no materialization, import, AST, test or host action.",
+  "blockers": [
+    {
+      "id": "terminal-signal-cutoff",
+      "location": "main finally: old signal handlers restored before final save_report and process exit",
+      "finding": "The original handlers are restored without retaining a blocked INT/TERM mask. A signal after the final PASS file write but before process exit can terminate the process with the default action while a PASS file remains.",
+      "required_change": "Block INT/TERM during finalization; preserve observed and pending signals and a terminal cutoff; make pre-cutoff cancellation fail; restore handlers only while the signals remain blocked, and keep them blocked until exit. Preserve this first source version."
+    }
+  ],
+  "clear_within_scope": [
+    "Only standard-library modules are imported; no source module, subprocess, ctypes, compiler, decoder or target API appears in the materialization flow.",
+    "The controller path and complete isolated interpreter argv are fixed. Stdin is bounded to 262144 bytes and requires exactly manifest_text, runner_text and sources.",
+    "Exact manifest and runner byte/SHA256/Git pins match the independently read source handoff. The four source rows match SELECTED and are fully verified before creating the new BASE.",
+    "All six destinations are built from the new fixed BASE and whitelisted relative source rows. The old poll-context source/output is not read or written.",
+    "Canonical ordinary parents and endpoint regular-file/no-follow checks are present. Every source destination is create-exclusive and mode0644 is set explicitly, then exact bytes and mode are read back.",
+    "Original interpreter and controller are read before materialization and compared after it; existing BASE refuses before any write.",
+    "Actual published rows and active_destination are retained. Primary error and finalization errors remain distinct, partial output is not deleted, and no retry exists.",
+    "The initial PASS assignment is not accepted by this review until the terminal signal-cutoff defect is corrected."
+  ],
+  "limitations": [
+    "The complete 96608-byte operator stdin payload was not separately supplied to this review; its bound manifest/runner/four-source contract was inspected from code.",
+    "Validation failure before creation intentionally leaves the new BASE absent; the operator must retain the original launch and complete raw terminal streams.",
+    "No runtime PASS or host availability is claimed."
+  ],
+  "execution": {
+    "python": 0,
+    "ast": 0,
+    "imports": 0,
+    "tests": 0,
+    "compiler": 0,
+    "decoder": 0,
+    "target": 0,
+    "guest": 0,
+    "host_jobs": 0,
+    "ref_updates": 0
+  }
+}
