@@ -1,0 +1,302 @@
+{
+  "caller_preconditions": [
+    "The admitted pool and current official metadata have actual caller-authenticated provenance.",
+    "All three descriptors are stable resident disjoint kernel allocations.",
+    "The work root is the only authoritative lease in one exclusive nonreentrant BSP interval, from reserve through abort or terminal completion; no PMM consumer, DMA or asynchronous mutator may intervene.",
+    "Copies of receipt or before/after bytes are comparison data only and must never be consumed as additional leases. Stage 2 does not globally revoke copied phase-1 bytes.",
+    "Reserve starts with all 256 receipt bytes zero and allocates all eight frames from current official metadata. It does not extend or consume an existing six-frame lease.",
+    "Before abort, no live CPU or DMA mapping may use any of the eight frames, including shadow table walk use; all private materialization aliases must be retired.",
+    "Handoff transfers both data and shadow frames and the only authoritative lease to the terminal. After handoff this layer cannot release any of them.",
+    "The terminal must own pre-publication failure cleanup and post-publication data/table lifetime. A handoff is not a hardware commit or exec success.",
+    "Any future table builder/terminal must validate actual current topology and physical root provenance; construct complete new PD/PT pages; cover the shared high aliases and CPU/DMA/async exclusion; and provide required TLB sequencing.",
+    "The terminal must separately reconcile old initial data ownership, anonymous/heap books and frames, current context and syscall frame. This owner neither frees old resources nor publishes replacement context.",
+    "The original six-frame binder and path caller reject this different magic/count/purpose; a separately qualified joint consumer is required."
+  ],
+  "complete_graph_stack": "UNQUALIFIED",
+  "default_runtime_adopted": false,
+  "effects": [
+    "read",
+    "write",
+    "trap"
+  ],
+  "exact_root_bytes": [
+    12288,
+    4096,
+    20480
+  ],
+  "export_arguments": [
+    [
+      "readbuf",
+      "mutbuf",
+      "mutbuf"
+    ],
+    [
+      "readbuf",
+      "mutbuf",
+      "mutbuf"
+    ],
+    [
+      "readbuf",
+      "readbuf",
+      "mutbuf"
+    ]
+  ],
+  "exports": [
+    "native_disk_init_exec_joint_reserve_v1",
+    "native_disk_init_exec_joint_abort_v1",
+    "native_disk_init_exec_joint_handoff_v1"
+  ],
+  "full_linux_acceptance": "HOLD",
+  "guest_executions": 0,
+  "live_page_table_publication": false,
+  "machine_argument_words": 6,
+  "native_subject_executions": 0,
+  "ordinary_import": "native_disk_init_pmm_pages",
+  "original_allocator": {
+    "sha256": "d54243169f450fcec9ebb4dc374a20a8c2ff31cdff49ec654c249786dbf7625c",
+    "source": "src/pmm_multi_arena.hepta"
+  },
+  "ownership": {
+    "all_eight_frames_transfer_together": true,
+    "copied_receipts_are_authority": false,
+    "data_shadow_role_overlap": false,
+    "every_new_frame_distinct": true,
+    "global_copy_revocation": false,
+    "independent_six_plus_two_leases_supported": false,
+    "old_anon_heap_frames_released": false,
+    "old_initial_frames_released": false,
+    "old_six_lease_compatible": false,
+    "single_authoritative_receipt": true,
+    "single_before_after_transition": true
+  },
+  "physical_frame_access": false,
+  "planned_paging_geometry": {
+    "all_other_new_entries_zero": true,
+    "future_parent": "current PDPT[1]",
+    "inherited_active_anon_or_heap_mapping": false,
+    "parent_virtual_span": [
+      1073741824,
+      2147483648
+    ],
+    "shadow_user_pd": {
+      "lease_page_index": 6,
+      "nonzero_slots": [
+        0
+      ],
+      "slot0": "lease.page[7] | 7"
+    },
+    "shadow_user_pt": {
+      "code": {
+        "flags": 5,
+        "lease_page_index": 1,
+        "slot": 0
+      },
+      "data": {
+        "flags": 9223372036854775815,
+        "lease_page_indices": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "slots": [
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "lease_page_index": 7,
+      "nonzero_slots": [
+        0,
+        2,
+        4,
+        5,
+        6,
+        7
+      ],
+      "stack": {
+        "flags": 9223372036854775815,
+        "lease_page_index": 0,
+        "slot": 2
+      }
+    },
+    "supervisor_high_alias_span": [
+      18446603337294938112,
+      18446603338368679936
+    ],
+    "table_bytes_constructed_by_this_owner": false
+  },
+  "profile": "hepta.hia.program.disjoint.v1",
+  "publication": {
+    "abort_revokes_ready_before_official_restore": true,
+    "all_abort_handoff_refusals_preserve_authoritative_receipt_before_after": true,
+    "all_refusals_preserve_official_metadata": true,
+    "allocation_calls_per_stage": 8,
+    "concurrent_or_fault_atomic": false,
+    "count_calls_per_stage": 2,
+    "each_allocation_exact_transition": true,
+    "full_before_after_bytes": 4096,
+    "handoff_only_authoritative_write": "receipt.stage=TERMINAL_OWNED",
+    "invalid_shape_zero_payload_reads_and_writes": true,
+    "private_replay_scratch_may_change_on_late_refusal": true,
+    "ready_last": true,
+    "reserve_partial_failures_publish_no_official_allocation": true,
+    "rollback_replays_original_allocator_before_any_official_write": true,
+    "rollback_requires_complete_live_after_equality": true
+  },
+  "receipt": {
+    "arena_indices_offset": 192,
+    "data_frame_count": 6,
+    "magic": 3544386041028299592,
+    "magic_ascii": "HKXJS001",
+    "page_count": 8,
+    "page_order": [
+      "stack",
+      "code",
+      "data0",
+      "data1",
+      "data2",
+      "data3",
+      "shadow_user_pd",
+      "shadow_user_pt"
+    ],
+    "physical_pages_offset": 128,
+    "purpose": 4,
+    "reserved_zero_offsets": [
+      104,
+      112,
+      120
+    ],
+    "shadow_frame_count": 2,
+    "stage_offset": 96,
+    "stages": {
+      "EMPTY": 0,
+      "PRIVATE_READY": 1,
+      "TERMINAL_OWNED": 2
+    },
+    "version": 1
+  },
+  "regions": {
+    "after": [
+      16384,
+      4096
+    ],
+    "before": [
+      12288,
+      4096
+    ],
+    "current": [
+      320,
+      4096
+    ],
+    "previous": [
+      4416,
+      4096
+    ],
+    "receipt": [
+      0,
+      256
+    ],
+    "reply": [
+      288,
+      24
+    ],
+    "request": [
+      256,
+      32
+    ],
+    "staged_receipt": [
+      8512,
+      256
+    ]
+  },
+  "result": "u64",
+  "runtime_qualified": false,
+  "schema": "heptakernel.disk-init-exec-joint-frames-abi.v1",
+  "source": "src/disk_init_exec_joint_frames_v1.hepta",
+  "source_derivation": {
+    "claim_helper_inverse_sha256": {
+      "um_allocation_valid": "9b4e24df203fdd660413fe3cde3c26dedd14f57544233155fb725ad5a7f4758b",
+      "um_call": "91364589b216a71ee88b7f1983d0833892ef6e23a20af27075620fc8f9caad47",
+      "um_copy": "0555e73e05ef01d8a3b62efa8bdc8b0d932401760a6f5d368625e3e98615dfe4",
+      "um_copy_prefix": "edea8e6ed65f9dde2ba2bf2ab4acfb9f672b8e4c8b2f56e013e6cb4a1459b164",
+      "um_distinct": "c73487702f73089fce04770e8d8f3e79a4fbd7d5e89358c66ae3a39f2ba84924",
+      "um_empty": "e2950c362cae415ff9310959be7652ef2700351c93d495dadc044a5b1943be0a",
+      "um_invoke": "8570e200ae1b86f037d9e21e8add7d92b0225851ffe3e543ae86749d2232673e",
+      "um_other_bytes": "1b7e26bf1aa53ed11910cde46fbf9909783b3f3b070a499f7a33a59985d32f93",
+      "um_pool_valid": "f94279ad645c0625b05f1c3537f614e7feb1d20885a8e94e15773b44c3aca090",
+      "um_read": "fd6b63b01bba9ea8e9d74334bc9c9286e405335a68bfb82c21915972a6545ef7",
+      "um_request": "57a21f49bbc02c766eb2c8d2c97fdff2e82ea53d0aa12316e92b5992a127bd05",
+      "um_snapshot": "29b845166144a2055bb3449434f9392ea1d6b30c045f007d56d0fb1eb0e72efc",
+      "um_work_read": "babf0330f032844199465c73b8f2064adcdacb0403bb849d9bd6dbf29de80bfb",
+      "um_write": "20e3b8743e961dd68328e77aeb0e06fc73c0109f8e0b20234bd1903b61cbb9b7"
+    },
+    "complete_inverse_equal": true,
+    "complete_inverse_sha256": "d87037126a07480dcf421fa51503a9de2ff29073f4180a66058d2e0cde2a6b80",
+    "exact_stage_constant_changes": [
+      {
+        "after": 8,
+        "before": 6,
+        "function": "xr_stage",
+        "reason": "capacity requires all eight frames",
+        "ssa": "xr_v43"
+      },
+      {
+        "after": 8,
+        "before": 6,
+        "function": "xr_stage",
+        "reason": "allocate exactly eight frames",
+        "ssa": "xr_v49"
+      },
+      {
+        "after": 8704,
+        "before": 8688,
+        "function": "xr_stage",
+        "reason": "eight arena indices follow eight PAs",
+        "ssa": "xr_v73"
+      },
+      {
+        "after": 8,
+        "before": 6,
+        "function": "xr_stage",
+        "reason": "final count decreases by eight",
+        "ssa": "xr_v90"
+      },
+      {
+        "after": 8,
+        "before": 6,
+        "function": "xr_stage",
+        "reason": "receipt page count",
+        "ssa": "xr_v124"
+      },
+      {
+        "after": 4,
+        "before": 3,
+        "function": "xr_stage",
+        "reason": "distinct joint data/shadow receipt purpose",
+        "ssa": "xr_v133"
+      }
+    ],
+    "export_renames": {
+      "native_disk_init_exec_frame_abort_v1": "native_disk_init_exec_joint_abort_v1",
+      "native_disk_init_exec_frame_handoff_v1": "native_disk_init_exec_joint_handoff_v1",
+      "native_disk_init_exec_frame_reserve_v1": "native_disk_init_exec_joint_reserve_v1"
+    },
+    "magic_replacements": 4,
+    "paging_git_blob": "db550a7dc99d54b260ebb0a2ec1ed0500c80b4e2",
+    "paging_sha256": "22efab6661f476b02b8b217e8c2de32f528c8ad42cf5844b7531b8d5b8097a9a",
+    "paging_source": "src/disk_init_user_paging.hepta",
+    "parent_sha256": "d87037126a07480dcf421fa51503a9de2ff29073f4180a66058d2e0cde2a6b80",
+    "parent_source": "src/disk_init_exec_frame_reserve_v1.hepta",
+    "private_prefix_rename": "xr_ to xj_"
+  },
+  "source_sha256": "eee53c1a9b5bb70fcc3e67628fe1c98135a6cf85366200c0017a1a9c835b69f5",
+  "status": {
+    "busy_or_stale": -16,
+    "invalid_shape_or_pool": -22,
+    "reserve_insufficient_pages": -12,
+    "success": 0,
+    "unexpected_provider_or_lease_corruption": -5
+  }
+}
