@@ -1,0 +1,116 @@
+hia-asm.v1 hepta.hia.program.kcas32.v1 selfhost_elf
+exports(f0,f1,f2,f3,f4,f5)
+fn f0(slot:u64,addend:u64,unless_value:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slot:u64,addend:u64,unless_value:u64)
+  word_mask:u64 = const() {"value":4294967295}
+  operand:u64 = bit.and(addend,word_mask)
+  excluded:u64 = bit.and(unless_value,word_mask)
+  zero:u64 = const() {"value":0}
+  initial:u64 = x86.atomic.cmpxchg32(slot,zero,zero)
+  jump retry(slot,operand,excluded,initial)
+block retry(address:u64,amount:u64,unless:u64,current:u64)
+  blocked:bool = compare.eq(current,unless)
+  branch blocked done(current) attempt(address,amount,unless,current)
+block attempt(destination:u64,increment:u64,sentinel:u64,previous:u64)
+  wide_next:u64 = int.add.wrap(previous,increment)
+  update_mask:u64 = const() {"value":4294967295}
+  next:u64 = bit.and(wide_next,update_mask)
+  observed:u64 = x86.atomic.cmpxchg32(destination,previous,next)
+  matched:bool = compare.eq(observed,previous)
+  branch matched done(previous) retry(destination,increment,sentinel,observed)
+block done(original:u64)
+  ret(original)
+end
+fn f1(slot:u64,addend:u64,unless_value:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slot:u64,addend:u64,unless_value:u64)
+  previous:u64 = call(slot,addend,unless_value) {"function":"f0"}
+  word_mask:u64 = const() {"value":4294967295}
+  excluded:u64 = bit.and(unless_value,word_mask)
+  blocked:bool = compare.eq(previous,excluded)
+  branch blocked no() yes()
+block yes()
+  true_result:u64 = const() {"value":1}
+  ret(true_result)
+block no()
+  false_result:u64 = const() {"value":0}
+  ret(false_result)
+end
+fn f2(slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slot:u64)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  result:u64 = call(slot,one,zero) {"function":"f1"}
+  ret(result)
+end
+fn f3(slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slot:u64)
+  zero:u64 = const() {"value":0}
+  initial:u64 = x86.atomic.cmpxchg32(slot,zero,zero)
+  jump retry(slot,initial)
+block retry(address:u64,current:u64)
+  one:u64 = const() {"value":1}
+  wide_next:u64 = int.sub.wrap(current,one)
+  word_mask:u64 = const() {"value":4294967295}
+  next:u64 = bit.and(wide_next,word_mask)
+  sign_bit:u64 = const() {"value":2147483648}
+  negative:bool = compare.ge(next,sign_bit)
+  branch negative done(next) attempt(address,current,next)
+block attempt(destination:u64,previous:u64,candidate:u64)
+  observed:u64 = x86.atomic.cmpxchg32(destination,previous,candidate)
+  matched:bool = compare.eq(observed,previous)
+  branch matched done(candidate) retry(destination,observed)
+block done(decremented:u64)
+  ret(decremented)
+end
+fn f4(slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slot:u64)
+  zero:u64 = const() {"value":0}
+  initial:u64 = x86.atomic.cmpxchg32(slot,zero,zero)
+  jump retry(slot,initial)
+block retry(address:u64,current:u64)
+  sign_bit:u64 = const() {"value":2147483648}
+  negative:bool = compare.ge(current,sign_bit)
+  branch negative no() attempt(address,current)
+block attempt(destination:u64,previous:u64)
+  one:u64 = const() {"value":1}
+  wide_next:u64 = int.add.wrap(previous,one)
+  word_mask:u64 = const() {"value":4294967295}
+  next:u64 = bit.and(wide_next,word_mask)
+  observed:u64 = x86.atomic.cmpxchg32(destination,previous,next)
+  matched:bool = compare.eq(observed,previous)
+  branch matched yes() retry(destination,observed)
+block yes()
+  true_result:u64 = const() {"value":1}
+  ret(true_result)
+block no()
+  false_result:u64 = const() {"value":0}
+  ret(false_result)
+end
+fn f5(slot:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slot:u64)
+  zero:u64 = const() {"value":0}
+  initial:u64 = x86.atomic.cmpxchg32(slot,zero,zero)
+  jump retry(slot,initial)
+block retry(address:u64,current:u64)
+  sign_bit:u64 = const() {"value":2147483648}
+  negative:bool = compare.ge(current,sign_bit)
+  branch negative attempt(address,current) check_zero(address,current)
+block check_zero(zero_address:u64,zero_current:u64)
+  zero_value:u64 = const() {"value":0}
+  is_zero:bool = compare.eq(zero_current,zero_value)
+  branch is_zero attempt(zero_address,zero_current) no()
+block attempt(destination:u64,previous:u64)
+  one:u64 = const() {"value":1}
+  wide_next:u64 = int.sub.wrap(previous,one)
+  word_mask:u64 = const() {"value":4294967295}
+  next:u64 = bit.and(wide_next,word_mask)
+  observed:u64 = x86.atomic.cmpxchg32(destination,previous,next)
+  matched:bool = compare.eq(observed,previous)
+  branch matched yes() retry(destination,observed)
+block yes()
+  true_result:u64 = const() {"value":1}
+  ret(true_result)
+block no()
+  false_result:u64 = const() {"value":0}
+  ret(false_result)
+end

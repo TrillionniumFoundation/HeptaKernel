@@ -1,0 +1,240 @@
+{
+  "schema": "heptakernel.linux-atomic32-conditional-abi.v1",
+  "status": "SOURCE_AUTHORED_COMPILATION_AND_NATIVE_PENDING",
+  "source": "src/linux_atomic32_conditional_v1.hepta",
+  "source_sha256": "28205f14415e71bae81994286df3eb08a9b1282ee25b86dc936c29795a62041a",
+  "target": "x86_64-little-endian-LP64",
+  "profile": "hepta.hia.program.kcas32.v1",
+  "reference": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "full_fallback": {
+      "path": "include/linux/atomic/atomic-arch-fallback.h",
+      "retained_path": "tests/linux_reference/atomic64_unless_v1_locked/atomic-arch-fallback.h",
+      "bytes": 129321,
+      "sha256": "df526d6b93b043fb2a25296d82b0c4e4187ef8ddeb4d6789897989f7ad7ed6d0",
+      "git_sha1": "cdc25f8979f76c60c8e01c8a4696956793d713b2"
+    },
+    "architecture_header": {
+      "path": "arch/x86/include/asm/atomic.h",
+      "retained_path": "tests/linux_reference/atomic32_core_v1_locked/arch/x86/include/asm/atomic.h",
+      "bytes": 4514,
+      "sha256": "1ba1e1ef1403c9be2f00494c1ba22cff87044d442ef90a5da18a863877e88b18",
+      "git_sha1": "75743f1dfd4e484926884449b364773fbe5b7064"
+    },
+    "exact_functions": [
+      {
+        "name": "raw_atomic_read",
+        "bytes": 95,
+        "sha256": "a1659f9245608c00c6bd1ad405988c07ee789fb8f87ac309536fd4f33eb3e502"
+      },
+      {
+        "name": "raw_atomic_cmpxchg",
+        "bytes": 385,
+        "sha256": "803705689f509951a25d140e4f4620debfa63c04cde9520da24f4c616633ad7a"
+      },
+      {
+        "name": "raw_atomic_try_cmpxchg",
+        "bytes": 477,
+        "sha256": "f6cf3df9074f1376ce4f67fba45e921d25fa8f5687226ff410b5d32910856efc"
+      },
+      {
+        "name": "raw_atomic_fetch_add_unless",
+        "bytes": 320,
+        "sha256": "3007afdf052f363ca76d7f81505b082b05db11a2ab024d9677cfff489af21b64"
+      },
+      {
+        "name": "raw_atomic_add_unless",
+        "bytes": 222,
+        "sha256": "e9b965ed280e9b92b0c6028385ddf6058d2fd7cc5342ffc2a407854e9af1d934"
+      },
+      {
+        "name": "raw_atomic_inc_not_zero",
+        "bytes": 197,
+        "sha256": "6b8d2e701b813e128a5de2ae2edf4d8394ad0a9fe7e26d0cf6536f439a28d61c"
+      },
+      {
+        "name": "raw_atomic_dec_if_positive",
+        "bytes": 318,
+        "sha256": "8245722472c15be528774a0ff577e4623fa00d1c64a5be6cd136042633f22bcf"
+      },
+      {
+        "name": "raw_atomic_inc_unless_negative",
+        "bytes": 319,
+        "sha256": "09c2c6c6293fbadaa3fd6919148344db0140c389521662121883b3cb5448844a"
+      },
+      {
+        "name": "raw_atomic_dec_unless_positive",
+        "bytes": 319,
+        "sha256": "5eda32c5c334295914a720b0532705d970981e094a30deedb560b5000f15baf5"
+      }
+    ],
+    "extraction": {
+      "path": "tests/linux_atomic32_conditional_v1/original-functions.inc",
+      "bytes": 3287,
+      "sha256": "28af02b161564174fbb9e50eddf97730d8900d6cc9402476ba327bac0cfb1828",
+      "git_sha1": "afdf8f88f2a1b680ff78ed8c1c07423089712221"
+    },
+    "selected_branches": {
+      "six_helpers": "All six arch_atomic_* conditional helper macros are absent in the pinned x86 header, selecting the exact generic fallback bodies.",
+      "raw_atomic_read": "arch_atomic_read(v)",
+      "raw_atomic_cmpxchg": "arch_atomic_cmpxchg(v, old, new)",
+      "raw_atomic_try_cmpxchg": "arch_atomic_try_cmpxchg(v, old, new)",
+      "fetch_add_unless": "read; exclude equal low32; retry original try_cmpxchg with c + a; return observed c",
+      "add_unless": "raw_atomic_fetch_add_unless(v, a, u) != u",
+      "inc_not_zero": "raw_atomic_add_unless(v, 1, 0)",
+      "dec_if_positive": "dec = c - 1 under -fwrapv; reject a negative dec, else retry; return dec",
+      "inc_unless_negative": "reject c < 0, else retry c + 1 and return true",
+      "dec_unless_positive": "reject c > 0, else retry c - 1 and return true"
+    },
+    "compile_time_branch_guards": {
+      "required_macros": [
+        "arch_atomic_cmpxchg",
+        "arch_atomic_try_cmpxchg"
+      ],
+      "forbidden_macros": [
+        "arch_atomic_fetch_add_unless",
+        "arch_atomic_add_unless",
+        "arch_atomic_inc_not_zero",
+        "arch_atomic_dec_if_positive",
+        "arch_atomic_inc_unless_negative",
+        "arch_atomic_dec_unless_positive"
+      ],
+      "original_function_bodies_unchanged": true
+    }
+  },
+  "exports": [
+    {
+      "symbol": "f0",
+      "linux": "raw_atomic_fetch_add_unless",
+      "arguments": [
+        "slot:u64",
+        "addend:u64",
+        "unless_value:u64"
+      ],
+      "result": "u64: zero-extended low32 representation of the observed old int counter"
+    },
+    {
+      "symbol": "f1",
+      "linux": "raw_atomic_add_unless",
+      "arguments": [
+        "slot:u64",
+        "addend:u64",
+        "unless_value:u64"
+      ],
+      "result": "u64: bool normalized to exactly 0 or 1"
+    },
+    {
+      "symbol": "f2",
+      "linux": "raw_atomic_inc_not_zero",
+      "arguments": [
+        "slot:u64"
+      ],
+      "result": "u64: bool normalized to exactly 0 or 1"
+    },
+    {
+      "symbol": "f3",
+      "linux": "raw_atomic_dec_if_positive",
+      "arguments": [
+        "slot:u64"
+      ],
+      "result": "u64: zero-extended low32 representation of computed int decrement, including negative rejected decrements"
+    },
+    {
+      "symbol": "f4",
+      "linux": "raw_atomic_inc_unless_negative",
+      "arguments": [
+        "slot:u64"
+      ],
+      "result": "u64: bool normalized to exactly 0 or 1"
+    },
+    {
+      "symbol": "f5",
+      "linux": "raw_atomic_dec_unless_positive",
+      "arguments": [
+        "slot:u64"
+      ],
+      "result": "u64: bool normalized to exactly 0 or 1"
+    }
+  ],
+  "layout": {
+    "counter": "Four live bytes at a 4-byte aligned writable owned coherent-RAM address; address modulo 8 may be 0 or 4.",
+    "wire": "Pointers use u64. Scalar addend and unless inputs use only low32. Every int result carries its uint32_t representation zero extended to u64."
+  },
+  "implementation": {
+    "source_cmpxchg32_sites": 8,
+    "public_symbols": 6,
+    "source_imports": 0,
+    "initial_observation": "Non-changing cmpxchg32(slot, 0, 0), which still requires writable coherent RAM.",
+    "retry": "Carry each failed CAS's zero-extended observed low32 into the next predicate/update attempt.",
+    "arithmetic": "Each update is explicitly masked to 32 bits. Signed predicates inspect bit31 of the masked value.",
+    "exclusion": "Both addend and unless are masked before the fetch_add_unless loop; add_unless compares against the same masked unless.",
+    "machine_code_verified": false
+  },
+  "signed_boundary_examples": [
+    {
+      "helper": "dec_if_positive",
+      "initial": "0x00000000",
+      "returned": "0xffffffff",
+      "after": "0x00000000",
+      "note": "The rejected decrement is returned; it is not a bool."
+    },
+    {
+      "helper": "dec_if_positive",
+      "initial": "0x80000000",
+      "returned": "0x7fffffff",
+      "after": "0x7fffffff",
+      "note": "Original int subtraction under -fwrapv wraps; the computed decrement is nonnegative."
+    },
+    {
+      "helper": "inc_unless_negative",
+      "initial": "0x7fffffff",
+      "returned": "1",
+      "after": "0x80000000"
+    },
+    {
+      "helper": "dec_unless_positive",
+      "initial": "0x80000000",
+      "returned": "1",
+      "after": "0x7fffffff"
+    },
+    {
+      "helper": "add_unless",
+      "initial": "0x00000001",
+      "addend": "0",
+      "unless": "0",
+      "returned": "1",
+      "after": "0x00000001",
+      "note": "Allowed update is true even when the resulting bits are unchanged."
+    }
+  ],
+  "caller_contract": [
+    "Each counter denotes a live, owned, 4-byte aligned ordinary coherent writable RAM word throughout every call and all concurrent users.",
+    "Only low32 scalar inputs participate. Signed predicates interpret bit31; original C must use int32 layout and -fwrapv.",
+    "Successful updates linearize at a successful 32-bit locked CAS. Failed-CAS observations are rechecked against the exclusion or signed predicate.",
+    "Pointer provenance, allocation lifetime and concurrent reclamation are caller responsibilities. No invalid-pointer error sentinel or progress/fairness bound is promised.",
+    "The initial non-changing CAS requires writable RAM. Read-only mappings and MMIO are outside this component's contract.",
+    "No general HIA/LKMM memory-ordering equivalence, IRQ/NMI safety, guest integration or full Linux acceptance is claimed."
+  ],
+  "validation_plan": {
+    "path": "tests/linux_atomic32_conditional_v1/plan.py",
+    "bytes": 7342,
+    "sha256": "4a50c168d4ef2cc771a06b3054a3852d643b9bf023bd910a498276e6a386a9d5",
+    "git_sha1": "cddd691cace22301497b7a965c4be51da473d0ea",
+    "planned_sequential_pairs": 4424,
+    "planned_eight_thread_trials": 16,
+    "planned_returns_per_side": 8520,
+    "executed_native_calls": 0
+  },
+  "qualification": {
+    "hia_compiler_invocations": 0,
+    "c_compiler_invocations": 0,
+    "native_subject_calls": 0,
+    "native_reference_calls": 0,
+    "guest_executions": 0,
+    "component_compiled": false,
+    "component_native_qualified": false,
+    "runtime_integrated": false,
+    "full_linux_acceptance": "HOLD"
+  }
+}
