@@ -26,7 +26,7 @@ Place these four files in the same directory as `capsule.json`, `members.json`, 
 | [complete-evidence.tar.gz.part0002](complete-evidence.tar.gz.part0002) | 8388480 | `307a60ca1645ff0d4ae19eb51c15367778192ecc6d0d71ff39e1517a0ccd5560` |
 | [complete-evidence.tar.gz.part0003](complete-evidence.tar.gz.part0003) | 3950842 | `fdb2db1c33d17c99ad9c16e51adb730ce1b38ea90a6f67944c9adc9861cf43a4` |
 
-The complete gzip stream SHA-256 is `4f431e8c1b8971384e8c1f49c1342c84c68969c48c7490a8aaf89d96bd4bbb1a`; the complete tar stream SHA-256 is `e7ea627b4eba62ebe981874fea8c0f31b7f1e325f8cb44139d42659fad7cbf2e`. Each part also has its Git blob identity in [capsule.json](capsule.json). The [upload receipt](upload-receipt.json) contains the completed responses for all four uploads. Full readback from the anchored repository paths is a subsequent separately recorded check.
+The complete gzip stream SHA-256 is `4f431e8c1b8971384e8c1f49c1342c84c68969c48c7490a8aaf89d96bd4bbb1a`; the complete tar stream SHA-256 is `e7ea627b4eba62ebe981874fea8c0f31b7f1e325f8cb44139d42659fad7cbf2e`. Each part also has its Git blob identity in [capsule.json](capsule.json). The [upload receipt](upload-receipt.json) contains the completed responses for all four uploads. [Full remote byte readback](remote-byte-readback.json) passed for all four parts at commit `565451c15aa2497c57cc9163e019a4a7bfdd5d5a`: 83 complete transport ranges, 29,116,282 decoded bytes, and all four SHA-256 and Git blob identities matched. The complete stream identity is bound by these identical ordered parts; this readback did not independently rehash their concatenation.
 
 ## Reproduce the byte restoration
 
