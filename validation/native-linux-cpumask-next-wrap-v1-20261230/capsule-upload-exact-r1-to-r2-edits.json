@@ -1,0 +1,15 @@
+{
+  "schema": "heptakernel.cpumask-three-blob-uploader-exact-edits.v1",
+  "from_blob": "300a7036366d733ba428574929c7c346648ca95e",
+  "to_blob": "9b32037b8f940fbf3201a07c28170bdcb35094a3",
+  "edits": [
+    {
+      "before": "    raw, out_id = read_file(stdout)\n    _, err_id = read_file(stderr,1048576)\n    rec.update(duration_monotonic_ns=time.monotonic_ns()-started,stdout=out_id,stderr=err_id,\n               signals=list(SIGNALS),error=None if original_error is None else repr(original_error))\n    rec[\"status\"] = \"PASS\" if original_error is None and rec.get(\"exit_code\")==0 and not rec[\"cleanup_errors\"] and not SIGNALS else \"FAIL\"",
+      "after": "    raw = out_id = err_id = None\n    capture_errors = []\n    try:\n        raw,out_id = read_file(stdout)\n    except BaseException as capture:\n        capture_errors.append(dict(stream=\"stdout\",error=repr(capture)))\n    try:\n        _,err_id = read_file(stderr,1048576)\n    except BaseException as capture:\n        capture_errors.append(dict(stream=\"stderr\",error=repr(capture)))\n    rec.update(duration_monotonic_ns=time.monotonic_ns()-started,stdout=out_id,stderr=err_id,\n               stdout_path=str(stdout),stderr_path=str(stderr),capture_errors=capture_errors,\n               signals=list(SIGNALS),error=None if original_error is None else repr(original_error))\n    rec[\"status\"] = \"PASS\" if original_error is None and rec.get(\"exit_code\")==0 and not rec[\"cleanup_errors\"] and not capture_errors and not SIGNALS else \"FAIL\""
+    },
+    {
+      "before": "    report.update(signals_seen_at_report=list(SIGNALS),\n        direct_gh_api_processes=sum(c[\"pid\"] is not None for c in COMMANDS),\n        confirmed_creations=len(report[\"blobs\"]),\n        confirmed_complete_remote_readbacks=sum(b[\"complete_remote_readback\"] for b in report[\"blobs\"]))\n    if SIGNALS:\n        report[\"status\"]=\"FAIL\"",
+      "after": "    # All HTTP work and owned-process cleanup are finished before this seal.\n    blocked = {signal.SIGINT,signal.SIGTERM}\n    signal.pthread_sigmask(signal.SIG_BLOCK,blocked)\n    sealed = dict(received=list(SIGNALS),pending=sorted(signal.sigpending() & blocked))\n    report.update(signals_seen_at_report=sealed[\"received\"],terminal_signal_seal=sealed,\n        direct_gh_api_processes=sum(c[\"pid\"] is not None for c in COMMANDS),\n        confirmed_creations=len(report[\"blobs\"]),\n        confirmed_complete_remote_readbacks=sum(b[\"complete_remote_readback\"] for b in report[\"blobs\"]))\n    if sealed[\"received\"] or sealed[\"pending\"]:\n        report[\"status\"]=\"FAIL\""
+    }
+  ]
+}

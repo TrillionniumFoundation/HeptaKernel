@@ -1,0 +1,42 @@
+{
+  "schema": "heptakernel.cpumask-three-blob-uploader-source-review.v1",
+  "status": "CHANGES_REQUIRED",
+  "reviewer": "/root/memory_runtime/recover_default104_docs",
+  "source": {
+    "git_blob": "300a7036366d733ba428574929c7c346648ca95e",
+    "bytes": 12936,
+    "sha256": "db390614eaa6403d0ee6aa64214e58c39109a6c038a24f8d14053ea197776008"
+  },
+  "checked": [
+    "Fixed repository endpoint: POST only git/blobs; GET restricted to three fixed OIDs.",
+    "Fixed manifest/readback/Python/gh identities; fresh fixed sibling output.",
+    "Complete decoded GET bytes equal the original part.",
+    "One Popen per command, direct two-stream capture, WNOWAIT before group TERM/KILL, bounded leader reap.",
+    "No ref endpoint or original qualification invocation."
+  ],
+  "findings": [
+    {
+      "id": "UNSEALED_FINAL_SIGNAL_SNAPSHOT",
+      "location": "main lines 239-249; stop_signal lines 67-68",
+      "detail": "A signal after the final SIGNALS check can append during report writing/printing. The script can persist PASS with an earlier empty signal snapshot and return zero despite the new cancellation.",
+      "required_change": "Seal cancellation collection after command work; derive final status and signal fields from one sealed snapshot."
+    },
+    {
+      "id": "CAPTURE_READ_FAILURE_LEAVES_RUNNING_COMMAND",
+      "location": "api lines 146-151",
+      "detail": "An oversized or changed stdout/stderr capture can make read_file raise before the final command record. The process is already reaped, but durable command JSON can remain RUNNING without terminal capture-error evidence.",
+      "required_change": "Persist capture errors together with known exit/cleanup outcome in a FAIL command record; retain raw logs and propagate failure without losing the original process error."
+    }
+  ],
+  "execution": {
+    "candidate_execution": 0,
+    "part_uploads": 0,
+    "tests": 0,
+    "AST": 0,
+    "imports": 0,
+    "new_targets": 0,
+    "new_decoders": 0,
+    "git_ref_writes": 0
+  },
+  "scope": "Static source review only; no runtime experiment is requested."
+}

@@ -1,6 +1,6 @@
-# Native HIA cpumask next-wrap: source and primary reports
+# Native HIA cpumask next-wrap: complete qualification evidence
 
-The first original-desktop build, native campaign and saved replay passed for the pinned Linux NR64 and NR65 LP64 profiles. This increment publishes all 42 component source files and the exact primary reports. The complete raw-evidence archive is being retained in a separate publication step; its original observations, binaries, compiler records and decoder evidence remain on the original desktop. No acquisition is repeated to produce that archive.
+The first original-desktop build, native campaign and saved replay passed for the pinned Linux NR64 and NR65 LP64 profiles. The published component has 42 source files, untouched primary reports, and a complete raw-evidence capsule. The sole packing run and sole independent fresh-root recovery both passed without repeating qualification.
 
 ## Completed first execution
 
@@ -22,6 +22,12 @@ The first original-desktop build, native campaign and saved replay passed for th
 The campaign retains full raw cursors and complete HIA u64 returns, actual original-C int/unsigned-int signatures, separate non-overlapping owners, every before/after byte, all eight ordinary address residues, 124 carry steps per side across eight independent streams, and the original physical mask boundary. The five compiled incorrect implementations are distinguished by their actual observed returns. The protected child also tests ten NULL-pointer metadata refusals.
 
 The correct NR64 and NR65 exports each have a recorded body stack bound of 2,072 bytes and required stack allocation of 10,336 bytes under the unchanged policy. These values come from the retained correct build report; this publication runs no additional decoder or target.
+
+## Complete retained evidence
+
+[The capsule guide](capsule/README.md) describes the exact ordered three-part archive and file-only recovery command. The archive retains 792 files, 215 explicit directories and 70,624,689 file bytes, including both C attempts, both source trees, all compiler/binary/observation/protected/replay files, original operator records, 43 qualified HIA tool files and seven external tool identities and files. The compressed archive is 25,018,961 bytes; no part exceeds 8,388,480 bytes.
+
+The [pack receipt](capsule-preservation-report.json) preserves the status at packing completion. The later [independent readback report](capsule-readback-report.json) records PASS for the complete part/member bytes, original source snapshots and all restored bytes and modes. [Original preservation operator responses](capsule-operator-receipts.json) retain the sole pack job `1a2ca5429aa-13a23-104a` and sole restore/readback job `1a2ca54cc00-13a23-1060`. This preservation added zero compilers, targets, decoders or guests. The source/report publication receipt and its original manifest remain retained.
 
 ## Source continuity and reports
 

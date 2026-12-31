@@ -1,0 +1,156 @@
+{
+  "schema": "heptakernel.cpumask-next-wrap-packer-independent-source-review.v1",
+  "status": "CLEAR_SOURCE",
+  "review_date": "2026-12-30",
+  "reviewer": "/root/memory_runtime/recover_default104_docs",
+  "reviewed_author": "/root/memory_runtime",
+  "artifact": "pack_cpumask_next_wrap_v1_r2.py",
+  "review_kind": "Independent static source review; no candidate execution",
+  "repository": "TrillionniumFoundation/HeptaKernel",
+  "reviewed_source": {
+    "blob": "9b46c408f397938cfcf787cb89dc0048e5990d55",
+    "bytes": 33719,
+    "sha256": "fbc19218260343a1f08817aac8936009b544a9ed12b8af9b451a43180da095cc"
+  },
+  "preserved_prior_source": {
+    "blob": "5092b4b57ba50906da7a1d01b7849700bb4e713d",
+    "bytes": 32909,
+    "sha256": "a8944296b7db27717fe23fa3cc65e1b3ecd18756985e9a70e2a4e1ccb2a2d040"
+  },
+  "scope": {
+    "complete_r1_source_review": true,
+    "complete_r2_delta_review": true,
+    "exact_delta": {
+      "before": {
+        "blob": "5092b4b57ba50906da7a1d01b7849700bb4e713d",
+        "bytes": 32909,
+        "sha256": "a8944296b7db27717fe23fa3cc65e1b3ecd18756985e9a70e2a4e1ccb2a2d040"
+      },
+      "after": {
+        "blob": "9b46c408f397938cfcf787cb89dc0048e5990d55",
+        "bytes": 33719,
+        "sha256": "fbc19218260343a1f08817aac8936009b544a9ed12b8af9b451a43180da095cc"
+      },
+      "hunks": 7,
+      "old_and_new_reconstructed_exactly": true,
+      "candidate_code_executions": 0
+    },
+    "reviewed_candidate_is_unreferenced_blob": true,
+    "references_mutated": false,
+    "source_inputs_modified": 0,
+    "frozen_native_source_inputs": 119,
+    "complete_campaign_result_reexecuted": false,
+    "independent_reader": {
+      "git_blob": "16b05355c4ef7d36bc0b02697ded649c2730cce3",
+      "bytes": 55608,
+      "sha256": "3e0f3a1d6012a2126d8602be050fc0de18e6df3b8974ac8bedd396e4cb58ec3b",
+      "reviewer_authorship": "The current reviewer authored the reader. Its independent review belongs to /root/memory_runtime, not this packer review.",
+      "parent_review_git_blob": "86973e17eaf191990f7e5faba4394e87233e062d",
+      "parent_reported_status": "CLEAR_SOURCE"
+    }
+  },
+  "findings": [
+    {
+      "id": "PIN-RAW-MEMBER-IDENTITY",
+      "prior_defect": "r1 read pinned report bytes and then independently recomputed the identity; its semantic-contract loop also omitted the opaque operator receipt from the collected-member equality check.",
+      "status": "CLOSED_IN_SOURCE",
+      "reviewed_fix": "small_record derives raw bytes, byte count, SHA256, Git blob identity and mode from one no-follow regular-file descriptor, verifies the descriptor/path identity after the read and applies the pin to those same bytes. load_reports retains that same identity. make_scope compares every terminal identity, including operator_receipts, with the actual collected member before composing required_files.",
+      "functions": [
+        "small_record",
+        "load_reports",
+        "make_scope"
+      ],
+      "runtime_confirmation": "Not executed in this review."
+    },
+    {
+      "id": "BUNDLED-SCRIPT-ARCHIVE-BINDING",
+      "prior_defect": "r1 copied two external script payloads after the archive tree postflight but compared them only to the then-current mutable source, so they were not explicitly tied to the archived script identity.",
+      "status": "CLOSED_IN_SOURCE",
+      "reviewed_fix": "copy_small receives the frozen archived member row, derives same-read source bytes and metadata, compares bytes/SHA256/Git/mode to that row, writes exclusively using its mode, flushes/fsyncs and verifies the complete output identity. main selects the exact transfer/memory-preparation-r1 script member for each payload.",
+      "functions": [
+        "copy_small",
+        "main"
+      ],
+      "runtime_confirmation": "Not executed in this review."
+    },
+    {
+      "id": "FIFO-OPEN-BLOCKING",
+      "prior_defect": "r1 opened a source using a blocking read-only descriptor before checking that it was a regular file.",
+      "status": "CLOSED_IN_SOURCE",
+      "reviewed_fix": "opened now includes O_NONBLOCK while preserving O_NOFOLLOW, canonical path admission, regular-file and special-mode rejection, and descriptor/path stability checks.",
+      "functions": [
+        "opened"
+      ],
+      "runtime_confirmation": "Not executed in this review."
+    }
+  ],
+  "checks": [
+    {
+      "name": "input_scope_and_output_ownership",
+      "conclusion": "CLEAR_SOURCE",
+      "detail": "Only the dedicated campaign and transfer trees plus seven explicitly bound external tools enter the archive. The output is the fixed fresh sibling delivery directory, created exclusively. The source trees are inventoried before and after packing and compared in full; links, unsupported kinds and special permission bits are rejected."
+    },
+    {
+      "name": "terminal_pins_and_opaque_history",
+      "conclusion": "CLEAR_SOURCE",
+      "detail": "The six fixed terminal pins and the three run-bound part/process report identities form exactly nine required roles. All nine match archived member rows. Eight typed report contracts are parsed with duplicate-key and numeric restrictions; the operator history remains opaque and is bound by its original bytes and hashes."
+    },
+    {
+      "name": "source_and_snapshot_metadata",
+      "conclusion": "CLEAR_SOURCE",
+      "detail": "The fixed 70/70/119 C-r1/C-r2/HIA source maps are cross-bound to archived current source files and their retained inputs/source-inputs copies. The 70 old/new reference source files preserve mode and bytes, with only the declared single reference-compiler warning flag insertion. No model, native verifier or observation semantics are executed."
+    },
+    {
+      "name": "external_tools",
+      "conclusion": "CLEAR_SOURCE",
+      "detail": "The seven external tools have fixed roles c-compiler/c-as/c-cc1/c-collect2/c-ld/python/objdump and original paths under the explicit /usr files root. Their identities are derived from the original reports. The campaign qualified-tools subtree must contain exactly 43 regular files."
+    },
+    {
+      "name": "preparation_history",
+      "conclusion": "CLEAR_SOURCE",
+      "detail": "The caller-pinned preparation manifest binds exactly the required 34 historical and source-review files, including both scripts and both independent source reviews. These are additional file records and are not represented as repeated native qualification."
+    },
+    {
+      "name": "tar_gzip_and_parts",
+      "conclusion": "CLEAR_SOURCE",
+      "detail": "The packer requests USTAR and emits only explicit regular files and directories in the sorted member order, with deterministic zero ownership/time fields. The raw tar stream is counted and hashed through the gzip writer; one gzip member is counted and hashed in full, then split into ordered exclusive parts no larger than 8,388,480 bytes. Each part receives its complete bytes/SHA256/Git/mode identity. Source and compressed size bounds remain enforced."
+    },
+    {
+      "name": "reader_contract_compatibility",
+      "conclusion": "CLEAR_SOURCE",
+      "detail": "Manifest, scope, members, roots, required roles, tool roles, file-only counts, source identities, report subset contracts and the reference-fix shape match the reviewed independent reader interface. The packer keeps the opaque operator record outside integer-only JSON interpretation. The reader independently checks transport framing and the complete archive data, rather than trusting a packer PASS label."
+    },
+    {
+      "name": "file_only_boundary",
+      "conclusion": "CLEAR_SOURCE",
+      "detail": "The source imports no project verifier, calls no target or decoder, and installs process/library audit restrictions. This source review likewise performs only text and byte-identity analysis."
+    },
+    {
+      "name": "terminal_and_publication_meaning",
+      "conclusion": "CLEAR_SOURCE",
+      "detail": "Packing success leaves independent readback pending. A real successful process terminal result and the independent reader's actual complete readback/restore outcome remain required before publication. This source review does not assert that a capsule, part set, compressed size or restored tree already exists."
+    }
+  ],
+  "remaining_source_blockers": [],
+  "execution": {
+    "candidate_ast_parses": 0,
+    "candidate_imports": 0,
+    "packer_runs": 0,
+    "reader_runs": 0,
+    "archive_creation": 0,
+    "archive_restore": 0,
+    "new_compilers": 0,
+    "new_targets": 0,
+    "new_decoders": 0,
+    "new_guests": 0,
+    "original_semantic_gate_runs": 0,
+    "git_ref_writes": 0,
+    "source_mutations": 0
+  },
+  "limits": [
+    "This is a source-level assessment of the exact listed objects, not runtime proof of the prepared scripts.",
+    "The original qualification counts and terminal pins are checked as source contracts here; they are not new executions by this reviewer.",
+    "No permissions are inferred to overwrite any campaign, transfer, tool, native source or existing output file.",
+    "If any script, manifest pin, preparation file or source report changes, its new identity must be explicitly reviewed or bound before the first authorized file-only run."
+  ]
+}
