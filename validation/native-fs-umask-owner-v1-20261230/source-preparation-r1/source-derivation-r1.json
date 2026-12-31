@@ -1,0 +1,295 @@
+{
+  "schema": "heptakernel.fs-umask-owner-v1.source-derivation.v1",
+  "status": "AUTHOR_SOURCE_PREPARATION_UNEXECUTED",
+  "new_files": [
+    {
+      "path": "src/fs_umask_owner_v1.hepta",
+      "bytes": 11849,
+      "sha256": "83f8d07f01ca7375e8f4c59212ee5f25c011aba2630741c3fe8497c4e2356c0c",
+      "git_blob": "72a0fd15cc5be4ab14171f6f58e8f049c00bd81a"
+    },
+    {
+      "path": "compatibility/native-fs-umask-owner-v1-abi.json",
+      "bytes": 21535,
+      "sha256": "73eb0fcba626075b1f91eecbd2efe8443cb276d127d101f22a4fc2bb9ffd0aef",
+      "git_blob": "5d3d75e88a6380465d9a164f4a730fdfd370b07c"
+    },
+    {
+      "path": "docs/native-fs-umask-owner-v1.md",
+      "bytes": 13232,
+      "sha256": "69b5dc83f3fbfede4b396590d05196e1fa95fe3efb8fa2c8f3983e503f1fa6a3",
+      "git_blob": "219468099d1feda809eb9c9ab69da6196181f4eb"
+    },
+    {
+      "path": "tools/author_fs_umask_owner_v1.py",
+      "bytes": 24527,
+      "sha256": "61f3f8c95fbc64db0bd38010db665acb611119e2d0a675a54e536a9ce53f60c6",
+      "git_blob": "c3efb6965831aa8c43f844d060af02a60c83cd2d"
+    }
+  ],
+  "original_hia_provider": {
+    "path": "src/disk_init_brk_plan.hepta",
+    "bytes": 23253,
+    "sha256": "009f332cf3273ea6ae41663b3caef1a9cba2972f56dce538539b0ff078631c29",
+    "git_blob": "8e21f07008993d3a0522e86b69d9a23bc49e0f21",
+    "mode": "100644",
+    "role": "UNCHANGED_PROVIDER_SOURCE"
+  },
+  "original_abi_provider": {
+    "path": "compatibility/disk-init-brk-plan-abi.json",
+    "bytes": 8553,
+    "sha256": "22d3d9d764f6d14896134ffb40d11598c00f5b0935dd41f510655a38e5aa30b1",
+    "git_blob": "98488b3cd8f1dc1740e8c037fdeac8f939b8187e",
+    "mode": "100644",
+    "role": "UNCHANGED_PROVIDER_SOURCE"
+  },
+  "original_readonly_author": {
+    "path": "tools/author_disk_init_brk_data_rlimit_admission_v1.py",
+    "bytes": 20312,
+    "sha256": "e00779857d379027946f74cafcb210abd97a4599641bb144c7d169f62486bb01",
+    "git_blob": "53745b7a0955dc0409670bc195ac9b7554723018"
+  },
+  "hia_helpers": [
+    {
+      "before_name": "brk_read_word",
+      "after_name": "fs_umask_read_u64",
+      "before": {
+        "byte_offset": 20866,
+        "bytes": 1208,
+        "sha256": "9522ad08f431ca46741a01b39e15e2485671b94eb7c28de262f8ab960c3ceacf",
+        "git_blob": "1d62d48f69acade34aa69b79bcdc9381f2f75e85",
+        "text": "fn brk_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)\nblock start(buffer:readbuf,at:usize)\n  read_first:usize = const() {\"value\":0}\n  read_zero:u64 = const() {\"value\":0}\n  jump loop(buffer,at,read_first,read_zero)\nblock loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)\n  read_bytes:usize = const() {\"value\":8}\n  read_more:bool = compare.lt(loop_index,read_bytes)\n  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)\nblock byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)\n  read_pos:usize = int.add.wrap(byte_at,byte_index)\n  read_byte_bits:usize = const() {\"value\":8}\n  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)\n  read_shift:u64 = int.cast(read_shift_size) {\"mode\":\"wrap\"}\n  read_byte:u8 = buffer.load(byte_buffer,read_pos)\n  read_wide:u64 = int.cast(read_byte) {\"mode\":\"wrap\"}\n  read_moved:u64 = int.shl.checked(read_wide,read_shift)\n  read_value:u64 = bit.or(byte_value,read_moved)\n  read_one:usize = const() {\"value\":1}\n  read_next:usize = int.add.wrap(byte_index,read_one)\n  jump loop(byte_buffer,byte_at,read_next,read_value)\nblock done(done_value:u64)\n  ret(done_value)\nend\n"
+      },
+      "after": {
+        "byte_offset": 9454,
+        "bytes": 1212,
+        "sha256": "6613ff9ba9845870612bd9bde4cb3de642297810a84ae7335f4ff7fc28d5e645",
+        "git_blob": "fbc9c5041734bc5ac0ba951805f19fc2e1c1470a",
+        "text": "fn fs_umask_read_u64(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)\nblock start(buffer:readbuf,at:usize)\n  read_first:usize = const() {\"value\":0}\n  read_zero:u64 = const() {\"value\":0}\n  jump loop(buffer,at,read_first,read_zero)\nblock loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)\n  read_bytes:usize = const() {\"value\":8}\n  read_more:bool = compare.lt(loop_index,read_bytes)\n  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)\nblock byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)\n  read_pos:usize = int.add.wrap(byte_at,byte_index)\n  read_byte_bits:usize = const() {\"value\":8}\n  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)\n  read_shift:u64 = int.cast(read_shift_size) {\"mode\":\"wrap\"}\n  read_byte:u8 = buffer.load(byte_buffer,read_pos)\n  read_wide:u64 = int.cast(read_byte) {\"mode\":\"wrap\"}\n  read_moved:u64 = int.shl.checked(read_wide,read_shift)\n  read_value:u64 = bit.or(byte_value,read_moved)\n  read_one:usize = const() {\"value\":1}\n  read_next:usize = int.add.wrap(byte_index,read_one)\n  jump loop(byte_buffer,byte_at,read_next,read_value)\nblock done(done_value:u64)\n  ret(done_value)\nend\n"
+      },
+      "only_declaration_name_replaced": true,
+      "reverse_exact": true
+    },
+    {
+      "before_name": "brk_write_word",
+      "after_name": "fs_umask_write_u64",
+      "before": {
+        "byte_offset": 22074,
+        "bytes": 1179,
+        "sha256": "a9e3f0237cdc2e0e4b3773544550240de27963d9f1d0199378d671d43f55c2c0",
+        "git_blob": "7f3842334cbc4e16c3819320a9ab33d2c1c81e78",
+        "text": "fn brk_write_word(buffer:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)\nblock start(buffer:mutbuf,at:usize,value:u64)\n  write_first:usize = const() {\"value\":0}\n  jump loop(buffer,at,value,write_first)\nblock loop(loop_buffer:mutbuf,loop_at:usize,loop_value:u64,loop_index:usize)\n  write_bytes:usize = const() {\"value\":8}\n  write_more:bool = compare.lt(loop_index,write_bytes)\n  branch write_more byte(loop_buffer,loop_at,loop_value,loop_index) done()\nblock byte(byte_buffer:mutbuf,byte_at:usize,byte_value:u64,byte_index:usize)\n  write_pos:usize = int.add.wrap(byte_at,byte_index)\n  write_byte_bits:usize = const() {\"value\":8}\n  write_shift_size:usize = int.mul.wrap(byte_index,write_byte_bits)\n  write_shift:u64 = int.cast(write_shift_size) {\"mode\":\"wrap\"}\n  write_moved:u64 = int.shr.checked(byte_value,write_shift)\n  write_byte:u8 = int.cast(write_moved) {\"mode\":\"wrap\"}\n  _ = buffer.store(byte_buffer,write_pos,write_byte)\n  write_one:usize = const() {\"value\":1}\n  write_next:usize = int.add.wrap(byte_index,write_one)\n  jump loop(byte_buffer,byte_at,byte_value,write_next)\nblock done()\n  write_success:u32 = const() {\"value\":0}\n  ret(write_success)\nend\n"
+      },
+      "after": {
+        "byte_offset": 10666,
+        "bytes": 1183,
+        "sha256": "fe935729e14f248d3c281411047ffefe1d58bce2adeec5a388d8b95e57c52fd8",
+        "git_blob": "8157ad99be825bc395bbdf1d34fbcb99e4221f59",
+        "text": "fn fs_umask_write_u64(buffer:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)\nblock start(buffer:mutbuf,at:usize,value:u64)\n  write_first:usize = const() {\"value\":0}\n  jump loop(buffer,at,value,write_first)\nblock loop(loop_buffer:mutbuf,loop_at:usize,loop_value:u64,loop_index:usize)\n  write_bytes:usize = const() {\"value\":8}\n  write_more:bool = compare.lt(loop_index,write_bytes)\n  branch write_more byte(loop_buffer,loop_at,loop_value,loop_index) done()\nblock byte(byte_buffer:mutbuf,byte_at:usize,byte_value:u64,byte_index:usize)\n  write_pos:usize = int.add.wrap(byte_at,byte_index)\n  write_byte_bits:usize = const() {\"value\":8}\n  write_shift_size:usize = int.mul.wrap(byte_index,write_byte_bits)\n  write_shift:u64 = int.cast(write_shift_size) {\"mode\":\"wrap\"}\n  write_moved:u64 = int.shr.checked(byte_value,write_shift)\n  write_byte:u8 = int.cast(write_moved) {\"mode\":\"wrap\"}\n  _ = buffer.store(byte_buffer,write_pos,write_byte)\n  write_one:usize = const() {\"value\":1}\n  write_next:usize = int.add.wrap(byte_index,write_one)\n  jump loop(byte_buffer,byte_at,byte_value,write_next)\nblock done()\n  write_success:u32 = const() {\"value\":0}\n  ret(write_success)\nend\n"
+      },
+      "only_declaration_name_replaced": true,
+      "reverse_exact": true
+    }
+  ],
+  "readonly_python_helpers": [
+    {
+      "name": "source_paths",
+      "bytes": 125,
+      "sha256": "a8b563b1461af4f0b168a0ae840c3b9c0233b8461f5f70b34f9af168a33b5c25",
+      "git_blob": "1adb945fe5de65e448a888dc7f008322152b738d",
+      "before_byte_offset": 10167,
+      "after_byte_offset": 11967,
+      "text": "def source_paths(root=ROOT):\n    root = Path(root)\n    return tuple(root / row[\"path\"] for row in PINNED) + (root / AUTHOR,)\n",
+      "scope": "Complete function body through its final statement newline; inter-function separator blank lines are excluded."
+    },
+    {
+      "name": "identity",
+      "bytes": 245,
+      "sha256": "0095d482e797678a05bc4f7c85d3aa003e7e09873247d72160b467af379af36b",
+      "git_blob": "971f997a04c30cf4d44ef5b5938fe88965c6a91f",
+      "before_byte_offset": 10294,
+      "after_byte_offset": 12094,
+      "text": "def identity(data):\n    return {\n        \"bytes\": len(data),\n        \"sha256\": hashlib.sha256(data).hexdigest(),\n        \"git_blob\": hashlib.sha1(\n            b\"blob \" + str(len(data)).encode(\"ascii\") + b\"\\0\" + data\n        ).hexdigest(),\n    }\n",
+      "scope": "Complete function body through its final statement newline; inter-function separator blank lines are excluded."
+    },
+    {
+      "name": "_stat_key",
+      "bytes": 169,
+      "sha256": "d73831831963611a080108f7c853be7a92aa4c6bdfebbe31bde3ab49027a7aac",
+      "git_blob": "1869c8849f1fc2b758936cc7724d86d4351f42d9",
+      "before_byte_offset": 10541,
+      "after_byte_offset": 12341,
+      "text": "def _stat_key(value):\n    return (\n        value.st_dev, value.st_ino, value.st_mode, value.st_nlink,\n        value.st_size, value.st_mtime_ns, value.st_ctime_ns,\n    )\n",
+      "scope": "Complete function body through its final statement newline; inter-function separator blank lines are excluded."
+    },
+    {
+      "name": "read_source",
+      "bytes": 1117,
+      "sha256": "1fc4aefdfeb2d46e0e5d6f7a1daf61a604248d8b086dcdc231618a23374ee6a8",
+      "git_blob": "35daf880ce0a7da0b3160ce18e0d4872c24aa4fc",
+      "before_byte_offset": 10712,
+      "after_byte_offset": 12512,
+      "text": "def read_source(root, relative):\n    root = Path(root).resolve(strict=True)\n    path = root / relative\n    if Path(relative).is_absolute() or \"..\" in Path(relative).parts:\n        raise ValueError(\"source path is not a relative fixed member\")\n    path.resolve(strict=True).relative_to(root)\n    before = path.lstat()\n    if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1:\n        raise ValueError(\"source must be one ordinary single-link file\")\n    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)\n    try:\n        opened = os.fstat(fd)\n        if _stat_key(opened) != _stat_key(before):\n            raise ValueError(\"source changed before open\")\n        with os.fdopen(fd, \"rb\", closefd=False) as stream:\n            data = stream.read()\n        after_fd = os.fstat(fd)\n    finally:\n        os.close(fd)\n    after = path.lstat()\n    if _stat_key(after_fd) != _stat_key(before) or _stat_key(after) != _stat_key(before):\n        raise ValueError(\"source changed during read\")\n    if len(data) != before.st_size:\n        raise ValueError(\"incomplete source read\")\n    return data, stat.S_IMODE(before.st_mode)\n",
+      "scope": "Complete function body through its final statement newline; inter-function separator blank lines are excluded."
+    },
+    {
+      "name": "function_text",
+      "bytes": 389,
+      "sha256": "16986a3636a7ad00d94d32ee0c5c2d4c846da574ff15d5eb8d985cbfdce5a557",
+      "git_blob": "95fb1637f88f2580ebf1fe08dacb95978b4042bd",
+      "before_byte_offset": 11831,
+      "after_byte_offset": 13631,
+      "text": "def function_text(source, name):\n    needle = \"fn \" + name + \"(\"\n    if source.count(needle) != 1:\n        raise ValueError(\"provider function is not unique: \" + name)\n    begin = source.index(needle)\n    finish = source.find(\"\\nend\\n\", begin)\n    if finish < begin:\n        raise ValueError(\"provider function has no complete terminator\")\n    return source[begin:finish + len(\"\\nend\\n\")]\n",
+      "scope": "Complete function body through its final statement newline; inter-function separator blank lines are excluded."
+    }
+  ],
+  "new_prefix": {
+    "bytes": 9454,
+    "sha256": "8c4db7b0ee9ecd5f81606a028ecf19aef0500ff75ef967b42c034f1752f65232",
+    "git_blob": "614201f3906120cdcc260e0aacdaf1cc4cf13eab",
+    "source": "Exact NEW_PREFIX literal in the fixed readonly author; contains the new public protocol and private owner predicate.",
+    "new_function_count": 2
+  },
+  "whole_hia_reconstruction": {
+    "expected": {
+      "path": "src/fs_umask_owner_v1.hepta",
+      "bytes": 11849,
+      "sha256": "83f8d07f01ca7375e8f4c59212ee5f25c011aba2630741c3fe8497c4e2356c0c",
+      "git_blob": "72a0fd15cc5be4ab14171f6f58e8f049c00bd81a"
+    },
+    "exact": true,
+    "scope": "Pure text concatenation/equality and hashes only; no candidate parser or execution."
+  },
+  "source_text_inventory": {
+    "scope": "Author's pure text inventory/SSA-name/call-name and complete helper inverse checks; no typed parser or execution.",
+    "functions": [
+      "native_fs_umask_owner_exchange_v1",
+      "fs_umask_valid_owner",
+      "fs_umask_read_u64",
+      "fs_umask_write_u64"
+    ],
+    "blocks": 23,
+    "instructions": 158,
+    "duplicate_names": [],
+    "helper_inverse_exact": true,
+    "declared_targets_only": true
+  },
+  "author_inputs": {
+    "fixed_payloads": [
+      {
+        "path": "src/disk_init_brk_plan.hepta",
+        "bytes": 23253,
+        "sha256": "009f332cf3273ea6ae41663b3caef1a9cba2972f56dce538539b0ff078631c29",
+        "git_blob": "8e21f07008993d3a0522e86b69d9a23bc49e0f21"
+      },
+      {
+        "path": "compatibility/disk-init-brk-plan-abi.json",
+        "bytes": 8553,
+        "sha256": "22d3d9d764f6d14896134ffb40d11598c00f5b0935dd41f510655a38e5aa30b1",
+        "git_blob": "98488b3cd8f1dc1740e8c037fdeac8f939b8187e"
+      },
+      {
+        "path": "src/fs_umask_owner_v1.hepta",
+        "bytes": 11849,
+        "sha256": "83f8d07f01ca7375e8f4c59212ee5f25c011aba2630741c3fe8497c4e2356c0c",
+        "git_blob": "72a0fd15cc5be4ab14171f6f58e8f049c00bd81a"
+      },
+      {
+        "path": "compatibility/native-fs-umask-owner-v1-abi.json",
+        "bytes": 21535,
+        "sha256": "73eb0fcba626075b1f91eecbd2efe8443cb276d127d101f22a4fc2bb9ffd0aef",
+        "git_blob": "5d3d75e88a6380465d9a164f4a730fdfd370b07c"
+      },
+      {
+        "path": "docs/native-fs-umask-owner-v1.md",
+        "bytes": 13232,
+        "sha256": "69b5dc83f3fbfede4b396590d05196e1fa95fe3efb8fa2c8f3983e503f1fa6a3",
+        "git_blob": "219468099d1feda809eb9c9ab69da6196181f4eb"
+      }
+    ],
+    "author_self_observation": "Sixth path; an external freeze must bind the author's own exact source before import or execution.",
+    "source_paths": 6,
+    "prepared_argv": [
+      "/usr/bin/python3.12",
+      "-I",
+      "-S",
+      "-B",
+      "tools/author_fs_umask_owner_v1.py",
+      "--check"
+    ],
+    "already_executed": false,
+    "output_writes": "Only the future check report to stdout; no source file writes."
+  },
+  "linux_source_basis": {
+    "identity": {
+      "bytes": 125506,
+      "sha256": "507f9186e60c7a2b8b09857ec73da0b96e94e8b2e9be7b2539ba002c3d8267df",
+      "git_blob": "6bef0d55abfda3fa092aa5ea1ee5f5d4145e8872"
+    },
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "whole_file_count": 6,
+    "whole_file_bytes": 108626,
+    "exact_regions": 7,
+    "original_bytes_retained_once": true,
+    "standalone_c_preprocessing_or_execution_closure": false
+  },
+  "protocol_decisions": {
+    "public": "native_fs_umask_owner_exchange_v1",
+    "roots": [
+      "readbuf64 request",
+      "mutbuf64 private owner",
+      "mutbuf16 private output"
+    ],
+    "physical_words": 6,
+    "context_identity": "Nonzero full-u64 fs-context id/incarnation; shared tasks use the same coherent owner, not per-PID copies.",
+    "normalization": "Raw u64 to u32 to u64, then AND511; exact original int32/S_IRWXUGO retained bits.",
+    "revision": "Private logical mask-change counter. Same mask atMAX succeeds without owner stores; changed mask atMAX privately refuses before writes.",
+    "opaque_words": "Offsets48/56 are arbitrary full-u64 bytes, not read or constrained and always preserved on a normal return.",
+    "private_result": "Status is separate from output old mask/revision. EOVERFLOW is a private-protocol refusal, not an original Linux umask result.",
+    "write_order": "End the sole owner read loan; after all normal-refusal decisions, publish changed mask/revision and private output as sequential bytes.",
+    "refusal_scope": "Normal return refusals under valid resident/disjoint/stable/exclusive roots; no hardware-fault or concurrency rollback guarantee.",
+    "no_init": "Caller provides the existing canonical owner and authenticates its real fs association. No implicit upstream0022 initialization.",
+    "synchronization": "Caller synchronization covers all private-owner accesses. Linux fs->seq alone is not asserted sufficient for original xchg/current_umask/copy reads.",
+    "live_context": "No actual current->fs or real_fs acquisition, temporary override resolution, lifetime/reference-count handling or shared-context operation is implemented.",
+    "atomicity": "Not an atomic xchg implementation, linearizability proof or multiword atomic publication.",
+    "unchanged_sources": "Existing brk source/ABI and all routes/core inputs remain unchanged."
+  },
+  "focused_future_domains": [
+    "All three exact shapes, oversized/high-bit lengths and before-read refusal.",
+    "Request version/flags/reserved, exact full-u64 nr95, each canonical owner field.",
+    "Full-width stale id/incarnation/revision; context id and incarnationMAX remain valid.",
+    "Mask0/0777/01000/UINT32_MAX/INT32_MIN/UINT64_MAX and high32-only differences.",
+    "Changed/unchanged mask at revision1,MAX-1,MAX, with complete request/owner/output preservation checks.",
+    "Arbitrary opaque words and actual retained owner continuity for shared-context callers.",
+    "Future real ABI/object/stack proof under unchanged65536 primitive policy; no measured native claim now."
+  ],
+  "static_review_scope": "These are author text/provenance checks. Root has separately reported no source-level blocker in HIA/ABI/doc/author and is completing its independent exact reconstruction. No independent execution claim is made here.",
+  "preparation_events": [
+    {
+      "kind": "BEFORE_DISPATCH_WITHDRAWAL",
+      "items": [
+        "static source metadata command",
+        "initial ABI preparation command",
+        "initial derivation preparation command"
+      ],
+      "effect": "No request was dispatched by those attempts. Subsequent candidate blobs were created once and fully read back; no unknown upload remains."
+    }
+  ],
+  "execution": {
+    "python_parser": 0,
+    "project_import": 0,
+    "author": 0,
+    "model": 0,
+    "test": 0,
+    "hia_vm": 0,
+    "compiler": 0,
+    "decoder": 0,
+    "target": 0,
+    "host": 0,
+    "guest": 0,
+    "ref": 0,
+    "ci": 0
+  },
+  "stopped_scope": "All prior stopped streams, including the blocked legacy enumeration reference, remain untouched."
+}

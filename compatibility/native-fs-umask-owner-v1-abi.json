@@ -1,0 +1,566 @@
+{
+  "schema": "heptakernel.fs-umask-owner-v1.abi.v1",
+  "source": "src/fs_umask_owner_v1.hepta",
+  "source_bytes": 11849,
+  "source_sha256": "83f8d07f01ca7375e8f4c59212ee5f25c011aba2630741c3fe8497c4e2356c0c",
+  "source_git_blob": "72a0fd15cc5be4ab14171f6f58e8f049c00bd81a",
+  "author": "tools/author_fs_umask_owner_v1.py",
+  "documentation": "docs/native-fs-umask-owner-v1.md",
+  "status": "SOURCE_ONLY_UNEXECUTED",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "target": "ELF64 little-endian x86_64 LP64",
+  "exports": [
+    {
+      "name": "native_fs_umask_owner_exchange_v1",
+      "parameters": [
+        "readbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "parameter_codes": [
+        6,
+        7,
+        7
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "effect_bits": 14,
+      "contract": 1,
+      "machine_argument_words": 6
+    }
+  ],
+  "machine_argv": [
+    "request_pointer",
+    "request_length_u64",
+    "owner_pointer",
+    "owner_length_u64",
+    "output_pointer",
+    "output_length_u64"
+  ],
+  "result_register": "rax",
+  "request": {
+    "bytes": 64,
+    "mode": "borrowed read-only",
+    "fields": [
+      {
+        "name": "version",
+        "offset": 0,
+        "bytes": 8,
+        "encoding": "little-endian-u64",
+        "domain": "1"
+      },
+      {
+        "name": "syscall_number",
+        "offset": 8,
+        "bytes": 8,
+        "encoding": "little-endian-u64",
+        "domain": "exact full-u64 95"
+      },
+      {
+        "name": "expected_context_id",
+        "offset": 16,
+        "bytes": 8,
+        "encoding": "little-endian-u64",
+        "domain": "exact full-u64 equality with owner.context_id"
+      },
+      {
+        "name": "expected_incarnation",
+        "offset": 24,
+        "bytes": 8,
+        "encoding": "little-endian-u64",
+        "domain": "exact full-u64 equality with owner.incarnation"
+      },
+      {
+        "name": "expected_revision",
+        "offset": 32,
+        "bytes": 8,
+        "encoding": "little-endian-u64",
+        "domain": "exact full-u64 equality with owner.revision"
+      },
+      {
+        "name": "raw_mask",
+        "offset": 40,
+        "bytes": 8,
+        "encoding": "little-endian-u64",
+        "domain": "any raw u64"
+      },
+      {
+        "name": "flags",
+        "offset": 48,
+        "bytes": 8,
+        "encoding": "little-endian-u64",
+        "domain": "0"
+      },
+      {
+        "name": "reserved",
+        "offset": 56,
+        "bytes": 8,
+        "encoding": "little-endian-u64",
+        "domain": "0"
+      }
+    ],
+    "all_bytes_preserved": true
+  },
+  "owner": {
+    "bytes": 64,
+    "mode": "borrowed exclusive mutable",
+    "private_record": true,
+    "is_linux_fs_struct_layout": false,
+    "initialized_by": "Caller; this component has no init export or context-creation authority.",
+    "upstream_default_0022_is_not_applied": true,
+    "identity_kind": "Shared fs-context identity, not PID or a per-task copy.",
+    "fields": [
+      {
+        "name": "magic",
+        "offset": 0,
+        "bytes": 8,
+        "encoding": "little-endian-u64",
+        "domain": "3544415702255487304",
+        "ascii": "HIAUMK01"
+      },
+      {
+        "name": "version",
+        "offset": 8,
+        "bytes": 8,
+        "encoding": "little-endian-u64",
+        "domain": "1"
+      },
+      {
+        "name": "context_id",
+        "offset": 16,
+        "bytes": 8,
+        "encoding": "little-endian-u64",
+        "domain": "1..UINT64_MAX"
+      },
+      {
+        "name": "incarnation",
+        "offset": 24,
+        "bytes": 8,
+        "encoding": "little-endian-u64",
+        "domain": "1..UINT64_MAX"
+      },
+      {
+        "name": "revision",
+        "offset": 32,
+        "bytes": 8,
+        "encoding": "little-endian-u64",
+        "domain": "1..UINT64_MAX"
+      },
+      {
+        "name": "canonical_mask",
+        "offset": 40,
+        "bytes": 8,
+        "encoding": "little-endian-u64",
+        "domain": "0..511"
+      },
+      {
+        "name": "opaque0",
+        "offset": 48,
+        "bytes": 8,
+        "encoding": "uninterpreted full-u64 bytes",
+        "domain": "any raw u64; not read, constrained, normalized or changed"
+      },
+      {
+        "name": "opaque1",
+        "offset": 56,
+        "bytes": 8,
+        "encoding": "uninterpreted full-u64 bytes",
+        "domain": "any raw u64; not read, constrained, normalized or changed"
+      }
+    ],
+    "successful_changed_writes": [
+      {
+        "offset": 40,
+        "bytes": 8,
+        "value": "normalized_mask"
+      },
+      {
+        "offset": 32,
+        "bytes": 8,
+        "value": "old_revision+1"
+      }
+    ],
+    "successful_changed_preserved_ranges": [
+      [
+        0,
+        32
+      ],
+      [
+        48,
+        16
+      ]
+    ],
+    "unchanged_mask_owner_bytes_preserved": 64,
+    "any_defined_refusal_owner_bytes_preserved": 64,
+    "opaque_bytes_preserved_on_every_return": true
+  },
+  "output": {
+    "bytes": 16,
+    "mode": "borrowed exclusive mutable",
+    "private_layout": true,
+    "is_linux_umask_return_layout": false,
+    "fields": [
+      {
+        "name": "old_canonical_mask",
+        "offset": 0,
+        "bytes": 8,
+        "encoding": "little-endian-u64",
+        "domain": "0..511"
+      },
+      {
+        "name": "resulting_private_revision",
+        "offset": 8,
+        "bytes": 8,
+        "encoding": "little-endian-u64",
+        "domain": "1..UINT64_MAX"
+      }
+    ],
+    "success_writes": [
+      [
+        0,
+        8
+      ],
+      [
+        8,
+        8
+      ]
+    ],
+    "any_defined_refusal_bytes_preserved": 16,
+    "actual_linux_value_location": "The successful old mask is output[0:8]. The u64 function return is a separate private protocol status."
+  },
+  "shapes": {
+    "exact_lengths": [
+      64,
+      64,
+      16
+    ],
+    "complete_unsigned_lengths": true,
+    "all_shapes_checked_before_payload_reads": true,
+    "oversized_or_high_bit_lengths_refused": true,
+    "alignment": "Byte helpers require no8-byte alignment of ordinary views.",
+    "pointer_domain": "All admitted views must be stable resident allocations. A valid length does not validate NULL or inaccessible pointers.",
+    "disjoint": "The request, mutable owner and mutable output roots must be pairwise disjoint from each other and active native frames. This is a caller/prelink contract, not a runtime pointer comparison.",
+    "readonly_alias_allowed": false
+  },
+  "normalization": {
+    "original_c_formal_parameter": "SYSCALL_DEFINE1(umask, int, mask); C int32 at the selected x86_64 LP64 boundary.",
+    "source_operations": [
+      "raw u64 -> u32 using wrap cast",
+      "u32 -> u64 using wrap cast",
+      "bit.and with511"
+    ],
+    "relation": "normalized_mask = (raw_mask mod2^32) &0777",
+    "signed_low32_equivalence": "Interpreting low32 as the original signed int32, then AND with the positive0777 permission mask, has the same low9 result. No signed extension affects that result.",
+    "high32_ignored_for_mask_only": true,
+    "old_mask_must_be_canonical": true,
+    "owner_identity_and_revision_never_narrowed": true
+  },
+  "decision_order": [
+    "Check all three exact shapes before any payload access.",
+    "Check request version1 and zero flags/reserved; otherwise privateEINVAL.",
+    "Check exact raw syscall number95; otherwise privateENOSYS.",
+    "Borrow the full owner read-only, validate its declared canonical fields, and read identity/revision/old mask. End that read loan before any later write.",
+    "Reject noncanonical owner as privateEIO; then compare all three full-u64 expected binding fields.",
+    "Reject binding mismatch as privateEAGAIN; only then normalize raw mask.",
+    "If mask is unchanged, preserve all64 owner bytes and write old mask/current revision to private output.",
+    "If mask changes and revision==UINT64_MAX, return privateEOVERFLOW with both owner and output fully preserved.",
+    "Otherwise write normalized mask, then next revision, then private old-mask/revision output; return private success0."
+  ],
+  "revision": {
+    "identity_namespace": "Caller-defined shared fs-context namespace.",
+    "kind": "Private logical mask-change revision; not a Linux fs_struct field and not an atomic-exchange operation counter.",
+    "nonzero": true,
+    "wrap": false,
+    "unchanged_mask_at_max": {
+      "status": "0",
+      "owner": "all64 bytes unchanged",
+      "output": [
+        "old canonical mask",
+        "UINT64_MAX"
+      ]
+    },
+    "changed_mask_at_max": {
+      "status": "18446744073709551541",
+      "owner": "all64 bytes unchanged",
+      "output": "all16 bytes unchanged"
+    },
+    "changed_mask_below_max": {
+      "status": "0",
+      "revision": "old+1",
+      "original_context_and_incarnation_preserved": true
+    },
+    "incarnation_max_allowed": true,
+    "context_id_max_allowed": true
+  },
+  "returns": [
+    {
+      "u64": "0",
+      "name": "PRIVATE_SUCCESS",
+      "meaning": "Read the old canonical mask and resulting private revision from the16-byte output. No syscall route or actual current->fs update is established."
+    },
+    {
+      "u64": "18446744073709551594",
+      "signed": -22,
+      "name": "PRIVATE_EINVAL",
+      "meaning": "Wrong exact shape or request version/flags/reserved; all writable inputs preserved."
+    },
+    {
+      "u64": "18446744073709551578",
+      "signed": -38,
+      "name": "PRIVATE_ENOSYS",
+      "meaning": "Request is not exact full-u64 nr95; no route dispatch is installed."
+    },
+    {
+      "u64": "18446744073709551611",
+      "signed": -5,
+      "name": "PRIVATE_EIO",
+      "meaning": "Owner is noncanonical; all writable inputs preserved."
+    },
+    {
+      "u64": "18446744073709551605",
+      "signed": -11,
+      "name": "PRIVATE_EAGAIN",
+      "meaning": "Context/incarnation/revision binding mismatch; all writable inputs preserved."
+    },
+    {
+      "u64": "18446744073709551541",
+      "signed": -75,
+      "name": "PRIVATE_EOVERFLOW",
+      "meaning": "A changed mask would exhaust the private revision. This is not a Linux umask return or claimed Linux failure mode."
+    }
+  ],
+  "caller_contract": [
+    "Caller constructs/authenticates the existing owner fields and associates the owner with the real shared fs context. This component performs no initialization or acquisition.",
+    "Multiple tasks sharing one fs context must use the same context identity and coherent owner, not independent records derived from each PID.",
+    "Caller truly holds exclusive synchronization across validation, byte writes and observation; that synchronization must cover every access to the private owner by every user and observer.",
+    "The equality checks do not acquire a lock, authenticate an arbitrary owner or prevent concurrent use on their own.",
+    "Holding Linux fs->seq alone is not asserted sufficient: the pinned sys_umask uses xchg without taking fs->seq, current_umask performs an ordinary read, and copy_fs_struct copies umask. Coordination with those real accesses is a separate obligation.",
+    "The future caller must resolve the actual current->fs at the relevant point, including temporary overrides and its distinction from real_fs. The component observes neither pointer.",
+    "Context lifetime/reference counts/copy/unshare and task-to-fs association remain the caller's responsibility and are not qualified here.",
+    "All roots remain resident, stable and disjoint throughout the call. No asynchronous writer or observer is admitted during sequential byte stores.",
+    "Successful ordinary-buffer mutation is not an atomic xchg implementation, not a linearizability proof, and not actual current->fs modification.",
+    "The output16 bytes are a private protocol record. Any later real Linux return projection must use its old-mask field and handle private errors separately.",
+    "No real file-creation mode/ACL/default permission calculation is performed."
+  ],
+  "failure_atomicity": {
+    "defined_return_refusals_before_first_write": true,
+    "read_loan_ended_before_write": true,
+    "physical_fault_or_concurrency_rollback": false,
+    "whole_owner_atomic_visibility": false,
+    "atomic_xchg_qualified": false,
+    "explanation": "The preservation contract is for declared refusal returns under valid resident/exclusive caller preconditions; out-of-domain faults or concurrent access are not a transaction guarantee."
+  },
+  "source_helpers": {
+    "provider_source": {
+      "path": "src/disk_init_brk_plan.hepta",
+      "bytes": 23253,
+      "sha256": "009f332cf3273ea6ae41663b3caef1a9cba2972f56dce538539b0ff078631c29",
+      "git_blob": "8e21f07008993d3a0522e86b69d9a23bc49e0f21",
+      "mode": "100644",
+      "role": "UNCHANGED_PROVIDER_SOURCE"
+    },
+    "provider_abi": {
+      "path": "compatibility/disk-init-brk-plan-abi.json",
+      "bytes": 8553,
+      "sha256": "22d3d9d764f6d14896134ffb40d11598c00f5b0935dd41f510655a38e5aa30b1",
+      "git_blob": "98488b3cd8f1dc1740e8c037fdeac8f939b8187e",
+      "mode": "100644",
+      "role": "UNCHANGED_PROVIDER_SOURCE"
+    },
+    "complete_functions_renamed_only": [
+      [
+        "brk_read_word",
+        "fs_umask_read_u64"
+      ],
+      [
+        "brk_write_word",
+        "fs_umask_write_u64"
+      ]
+    ],
+    "provider_files_modified": false,
+    "provider_public_functions_called": false,
+    "borrow_pattern": "Existing native_disk_init_brk_finish/brk_commit borrow.read_range then loan.end before writing; this new source has one explicit owner read loan."
+  },
+  "linux_basis": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "preservation": {
+      "bytes": 125506,
+      "sha256": "507f9186e60c7a2b8b09857ec73da0b96e94e8b2e9be7b2539ba002c3d8267df",
+      "git_blob": "6bef0d55abfda3fa092aa5ea1ee5f5d4145e8872"
+    },
+    "whole_files": [
+      {
+        "path": "kernel/sys.c",
+        "bytes": 74599,
+        "sha256": "bfe454bcaac293a9ffc64947bde56916624b573caafe0e90f7ae45269c55122e",
+        "git_blob": "755bfa5ccd92c632298a84954e79e662cef0e442"
+      },
+      {
+        "path": "include/linux/fs_struct.h",
+        "bytes": 2063,
+        "sha256": "cbe8c0ed9be20beb8ffd2fce5f8de67b86b59cd54e66a212de6362850d6a53ab",
+        "git_blob": "97eef8d3863dd3227c11d624768cd06229eaa269"
+      },
+      {
+        "path": "include/linux/stat.h",
+        "bytes": 1971,
+        "sha256": "8d2d1df91ca1f6dd80cc6753b8fd35eacd6735f226a1faa39143ab5d761adb24",
+        "git_blob": "9c570913286224dcc5f9424b989f347671567889"
+      },
+      {
+        "path": "include/uapi/linux/stat.h",
+        "bytes": 7879,
+        "sha256": "c900a05e031d999074db5ac3567f651ce2cf2f9f9e0a686810d6453c9f8b9526",
+        "git_blob": "1686861aae20a6e4f3aec35a301016deaecae870"
+      },
+      {
+        "path": "arch/x86/entry/syscalls/syscall_64.tbl",
+        "bytes": 15906,
+        "sha256": "37794e7f9eb8dde12f95257c9414b0255fb008a8767be010b77717379aaa37c2",
+        "git_blob": "d5b6045b0090cce8f4fe91d113b53d6b814fde45"
+      },
+      {
+        "path": "fs/fs_struct.c",
+        "bytes": 6208,
+        "sha256": "317fc88640b9a07401079f5c466a698afa0adad2b918e90c66c7feb875c85395",
+        "git_blob": "34699f3b6f8819e5a11d1efbbb0a85e38101fc43"
+      }
+    ],
+    "exact_regions": [
+      {
+        "path": "kernel/sys.c",
+        "start_line": 1963,
+        "end_line": 1967,
+        "byte_offset": 46615,
+        "bytes": 105,
+        "sha256": "37d1a2d59a894db2ea261995a72e43182cb23e2554e1242dfe6e83cabbbe74d6",
+        "git_blob": "0cf42b4abf56912cb84f914be4261fc9e579d105",
+        "purpose": "Complete original SYSCALL_DEFINE1(umask,int,mask) body, including atomic xchg as an explicitly unimplemented integration obligation.",
+        "text": "SYSCALL_DEFINE1(umask, int, mask)\n{\n\tmask = xchg(&current->fs->umask, mask & S_IRWXUGO);\n\treturn mask;\n}\n"
+      },
+      {
+        "path": "include/linux/fs_struct.h",
+        "start_line": 11,
+        "end_line": 17,
+        "byte_offset": 227,
+        "bytes": 119,
+        "sha256": "a3eaf59c1eb634dfb6ad46141d380e416d7f6ef468e3e3eca4884be37ebb9fc2",
+        "git_blob": "720b616e65741e5aea328ba5e5df5c12dc7f2f95",
+        "purpose": "Original fs_struct declaration; the new64-byte private owner is not this layout.",
+        "text": "struct fs_struct {\n\tint users;\n\tseqlock_t seq;\n\tint umask;\n\tint in_exec;\n\tstruct path root, pwd;\n} __randomize_layout;\n"
+      },
+      {
+        "path": "include/linux/stat.h",
+        "start_line": 9,
+        "end_line": 9,
+        "byte_offset": 137,
+        "bytes": 44,
+        "sha256": "0cb2b5a666cb1b05b95f1d68cff05c605a2f122b0082eb8440d1d1518cab2120",
+        "git_blob": "9f1cc246615d7a8debe5c47c8f2230562874b1d0",
+        "purpose": "S_IRWXUGO composition.",
+        "text": "#define S_IRWXUGO\t(S_IRWXU|S_IRWXG|S_IRWXO)\n"
+      },
+      {
+        "path": "include/uapi/linux/stat.h",
+        "start_line": 29,
+        "end_line": 42,
+        "byte_offset": 820,
+        "bytes": 266,
+        "sha256": "155a6d0e12c71dce5f7eed30bba9d1b9f77656296a93a3d5c90b6971ced1acc4",
+        "git_blob": "757da83bd5de616658038f250f3b54746f089f7f",
+        "purpose": "Exact octal user/group/other permission constants.",
+        "text": "#define S_IRWXU 00700\n#define S_IRUSR 00400\n#define S_IWUSR 00200\n#define S_IXUSR 00100\n\n#define S_IRWXG 00070\n#define S_IRGRP 00040\n#define S_IWGRP 00020\n#define S_IXGRP 00010\n\n#define S_IRWXO 00007\n#define S_IROTH 00004\n#define S_IWOTH 00002\n#define S_IXOTH 00001\n"
+      },
+      {
+        "path": "arch/x86/entry/syscalls/syscall_64.tbl",
+        "start_line": 107,
+        "end_line": 107,
+        "byte_offset": 3192,
+        "bytes": 28,
+        "sha256": "d75809ebb47985fb15fdd9ce9fb82eaf4c5e7d8220d6af8a932b067615db8b8b",
+        "git_blob": "45246270ab0500e341459f9bb96f7173b22f9cfe",
+        "purpose": "Exact x86_64 common syscall95 mapping.",
+        "text": "95\tcommon\tumask\t\t\tsys_umask\n"
+      },
+      {
+        "path": "fs/fs_struct.c",
+        "start_line": 94,
+        "end_line": 110,
+        "byte_offset": 1977,
+        "bytes": 308,
+        "sha256": "7a244ef08b6f9919751fc3cf404785944c2c7b272df436a6f2c389467c7e475f",
+        "git_blob": "3d6071e2d42b35441534fa61a82a6424b7965d23",
+        "purpose": "Original fs users decrement/lifetime handling; not implemented by the private owner.",
+        "text": "void exit_fs(struct task_struct *tsk)\n{\n\tstruct fs_struct *fs = tsk->real_fs;\n\n\tif (fs) {\n\t\tint kill;\n\t\ttask_lock(tsk);\n\t\tread_seqlock_excl(&fs->seq);\n\t\ttsk->real_fs = NULL;\n\t\ttsk->fs = NULL;\n\t\tkill = !--fs->users;\n\t\tread_sequnlock_excl(&fs->seq);\n\t\ttask_unlock(tsk);\n\t\tif (kill)\n\t\t\tfree_fs_struct(fs);\n\t}\n}\n"
+      },
+      {
+        "path": "fs/fs_struct.c",
+        "start_line": 112,
+        "end_line": 130,
+        "byte_offset": 2286,
+        "bytes": 445,
+        "sha256": "5988ff2ff212ecacece3da756842b6ebc761821e58f697e9d4e7ff71ea672bc8",
+        "git_blob": "be07185a7e0920ae1b22f3dfd7f16b0e099a2ea3",
+        "purpose": "Original context copying and inherited umask; not implemented by the private owner.",
+        "text": "struct fs_struct *copy_fs_struct(struct fs_struct *old)\n{\n\tstruct fs_struct *fs = kmem_cache_alloc(fs_cachep, GFP_KERNEL);\n\t/* We don't need to lock fs - think why ;-) */\n\tif (fs) {\n\t\tfs->users = 1;\n\t\tfs->in_exec = 0;\n\t\tseqlock_init(&fs->seq);\n\t\tfs->umask = old->umask;\n\n\t\tread_seqlock_excl(&old->seq);\n\t\tfs->root = old->root;\n\t\tpath_get(&fs->root);\n\t\tfs->pwd = old->pwd;\n\t\tpath_get(&fs->pwd);\n\t\tread_sequnlock_excl(&old->seq);\n\t}\n\treturn fs;\n}\n"
+      }
+    ],
+    "original_syscall": "SYSCALL_DEFINE1(umask,int,mask) uses xchg(&current->fs->umask,mask&S_IRWXUGO) and returns its prior int value.",
+    "included_semantics": "Masked new value and canonical old-mask result, conditional on caller-held exclusive serialization.",
+    "actual_xchg_and_current_fs": false,
+    "standalone_c_preprocessing_closure": false,
+    "original_c_reference_execution": false
+  },
+  "source_structure": {
+    "function_count": 4,
+    "blocks": 23,
+    "instructions": 158,
+    "function_names": [
+      "native_fs_umask_owner_exchange_v1",
+      "fs_umask_valid_owner",
+      "fs_umask_read_u64",
+      "fs_umask_write_u64"
+    ],
+    "public_functions": 1,
+    "imports": 0,
+    "explicit_owner_read_loans": 1
+  },
+  "future_native_scope": {
+    "status": "NOT_PREPARED_NOT_EXECUTED",
+    "planned_source_objects": 1,
+    "planned_abi_records": 1,
+    "planned_public_exports": 1,
+    "cross_object_source_call_sites": 0,
+    "machine_calls_or_relocations_measured": false,
+    "original_65536_primitive_stack_policy_unchanged": true,
+    "every_real_export_and_internal_callgraph_must_be_decoded": true,
+    "source_tool_closure_and_native_observer_not_yet_prepared": true
+  },
+  "excluded": [
+    "public init or new real fs context creation",
+    "PID-based owner duplication",
+    "current->fs acquisition",
+    "reference counts and shared lifetime",
+    "locks/atomic xchg/concurrent linearizability",
+    "Linux syscall95 route or architectural return",
+    "file creation mode/ACL application",
+    "native/guest/default-runtime or whole-kernel adoption"
+  ],
+  "qualification": {
+    "source_only": true,
+    "author_executed": false,
+    "independent_review": "PENDING_ROOT_REVIEW",
+    "typed_hia_or_native": false,
+    "compiler": false,
+    "decoder": false,
+    "host": false,
+    "ref": false,
+    "ci": false
+  }
+}

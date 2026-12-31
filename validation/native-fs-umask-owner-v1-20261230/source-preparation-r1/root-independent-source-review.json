@@ -1,0 +1,173 @@
+{
+  "schema": "heptakernel.fs-umask-owner-v1.independent-source-review.v1",
+  "status": "STATIC_SOURCE_REVIEW_COMPLETE_UNEXECUTED",
+  "reviewer": "root",
+  "sources": [
+    {
+      "path": "src/fs_umask_owner_v1.hepta",
+      "bytes": 11849,
+      "sha256": "83f8d07f01ca7375e8f4c59212ee5f25c011aba2630741c3fe8497c4e2356c0c",
+      "git_blob": "72a0fd15cc5be4ab14171f6f58e8f049c00bd81a"
+    },
+    {
+      "path": "compatibility/native-fs-umask-owner-v1-abi.json",
+      "bytes": 21535,
+      "sha256": "73eb0fcba626075b1f91eecbd2efe8443cb276d127d101f22a4fc2bb9ffd0aef",
+      "git_blob": "5d3d75e88a6380465d9a164f4a730fdfd370b07c"
+    },
+    {
+      "path": "tools/author_fs_umask_owner_v1.py",
+      "bytes": 24527,
+      "sha256": "61f3f8c95fbc64db0bd38010db665acb611119e2d0a675a54e536a9ce53f60c6",
+      "git_blob": "c3efb6965831aa8c43f844d060af02a60c83cd2d"
+    },
+    {
+      "path": "docs/native-fs-umask-owner-v1.md",
+      "bytes": 13232,
+      "sha256": "69b5dc83f3fbfede4b396590d05196e1fa95fe3efb8fa2c8f3983e503f1fa6a3",
+      "git_blob": "219468099d1feda809eb9c9ab69da6196181f4eb"
+    }
+  ],
+  "source_basis": {
+    "bytes": 125506,
+    "sha256": "507f9186e60c7a2b8b09857ec73da0b96e94e8b2e9be7b2539ba002c3d8267df",
+    "git_blob": "6bef0d55abfda3fa092aa5ea1ee5f5d4145e8872"
+  },
+  "review_scope": [
+    "All four HIA functions, all ABI fields, the complete author and document were read.",
+    "Six full upstream files and seven exact retained regions were independently compared with the fixed gregkh/linux revision.",
+    "Only static text inspection, complete helper equality, JSON/literal decoding and content identity calculations were performed."
+  ],
+  "source_structure": [
+    {
+      "name": "native_fs_umask_owner_exchange_v1",
+      "blocks": 14,
+      "instructions": 95
+    },
+    {
+      "name": "fs_umask_valid_owner",
+      "blocks": 1,
+      "instructions": 28
+    },
+    {
+      "name": "fs_umask_read_u64",
+      "blocks": 4,
+      "instructions": 18
+    },
+    {
+      "name": "fs_umask_write_u64",
+      "blocks": 4,
+      "instructions": 17
+    }
+  ],
+  "source_checks": {
+    "function_count": 4,
+    "blocks": 23,
+    "instructions": 158,
+    "exports": 1,
+    "imports": 0,
+    "signature": "readbuf64, mutbuf64, mutbuf16 -> private u64 status; six physical argument words",
+    "order": "All exact lengths, request format, full-u64 nr95, canonical owner, full-u64 context/incarnation/revision binding, mask normalization, same-mask branch or revision headroom, then writes.",
+    "raw_mask": "u64->u32 wrap->u64 then bit.and511 preserves the selected original int32 masked value.",
+    "identity": "Context identity denotes a shared filesystem context; no PID substitution or TLS FS-base reinterpretation.",
+    "owner_canonical": "Magic/version, nonzero full-u64 context/incarnation/revision and old mask0..511; opaque words at48/56 are not read or constrained.",
+    "loans": "The single full-owner read loan ends before all mutable writes.",
+    "unchanged": "All64 owner bytes preserved, including terminal revision; output receives old mask and unchanged revision.",
+    "changed": "Only mask40..47 and revision32..39 change. Header0..31 and opaque48..63 are preserved; output receives old mask and incremented revision.",
+    "terminal": "Changed mask at UINT64_MAX returns private EOVERFLOW before any write. No revision wrap.",
+    "refusal": "Every declared refusal occurs before the first owner/output write. This statement assumes valid stable resident exclusive disjoint buffers.",
+    "status": "Private status remains separate from output old-mask value; private EOVERFLOW is not asserted to be a Linux umask errno."
+  },
+  "source_helper_inverse": {
+    "complete_helpers": 2,
+    "name_only": true
+  },
+  "author_static_review": {
+    "all_text_read": true,
+    "pinned_payloads": 5,
+    "outer_self_pin_required": true,
+    "author_cohort": 6,
+    "new_prefix_matches_source_exact": true,
+    "common_functions": [
+      {
+        "name": "source_paths",
+        "complete_body_equal": true
+      },
+      {
+        "name": "identity",
+        "complete_body_equal": true
+      },
+      {
+        "name": "_stat_key",
+        "complete_body_equal": true
+      },
+      {
+        "name": "read_source",
+        "complete_body_equal": true
+      },
+      {
+        "name": "function_text",
+        "complete_body_equal": true
+      },
+      {
+        "name": "derive",
+        "complete_body_equal": false
+      },
+      {
+        "name": "source_summary",
+        "complete_body_equal": false
+      },
+      {
+        "name": "check",
+        "complete_body_equal": false
+      },
+      {
+        "name": "main",
+        "complete_body_equal": false
+      }
+    ],
+    "readonly_cli_reviewed": true,
+    "source_check_execution": 0,
+    "scope": "Static full-text review and literal text equality only."
+  },
+  "upstream_static_review": {
+    "whole_files": 6,
+    "whole_bytes": 108626,
+    "regions": 7,
+    "all_full_bodies_independently_exact": true,
+    "execution": 0
+  },
+  "original_semantics": {
+    "source_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "original": "SYSCALL_DEFINE1(umask,int,mask): mask=xchg(&current->fs->umask,mask&S_IRWXUGO); return mask;",
+    "realized_value_subset": "Masked new value and canonical old-mask result under caller-held exclusive synchronization.",
+    "original_struct_layout": false,
+    "real_current_fs": false,
+    "atomic_xchg": false,
+    "integration_obligations": [
+      "Authenticate and resolve the actual current->fs, including temporary overrides and real_fs distinction.",
+      "Shared context identity, copying/unsharing/reference counts and lifetime; no initialization export is present.",
+      "A real synchronization relation across all accesses; holding Linux fs->seq alone has not been shown sufficient.",
+      "Atomic exchange/linearizability and physical fault behavior; ordinary byte stores do not establish these.",
+      "Actual nr95 dispatch, architectural old-mask return, file creation permissions/ACL application and default runtime."
+    ]
+  },
+  "conclusion": "No source-level inconsistency was identified in the reviewed private sequential contract. This is not a typed-HIA, compiler, native, synchronization or syscall qualification.",
+  "execution": {
+    "python": false,
+    "ast": false,
+    "imports": false,
+    "author": false,
+    "value_model": false,
+    "tests": false,
+    "compiler": false,
+    "decoder": false,
+    "target": false,
+    "host": false,
+    "ci": false
+  },
+  "unchanged_policy": {
+    "primitive_stack_bytes": 65536,
+    "stopped_scopes_untouched": true
+  }
+}

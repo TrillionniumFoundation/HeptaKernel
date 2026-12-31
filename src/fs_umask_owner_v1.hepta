@@ -1,0 +1,191 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_fs_umask_owner_exchange_v1)
+fn native_fs_umask_owner_exchange_v1(request:readbuf,owner:mutbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(request:readbuf,owner:mutbuf,output:mutbuf)
+  request_length:usize = buffer.len(request)
+  owner_length:usize = buffer.len(owner)
+  output_length:usize = buffer.len(output)
+  record_bytes:usize = const() {"value":64}
+  output_bytes:usize = const() {"value":16}
+  request_shape:bool = compare.eq(request_length,record_bytes)
+  owner_shape:bool = compare.eq(owner_length,record_bytes)
+  output_shape:bool = compare.eq(output_length,output_bytes)
+  input_shapes:bool = bool.and(request_shape,owner_shape)
+  complete_shape:bool = bool.and(input_shapes,output_shape)
+  branch complete_shape request_format(request,owner,output) input_refused()
+block request_format(format_request:readbuf,format_owner:mutbuf,format_output:mutbuf)
+  request_version_at:usize = const() {"value":0}
+  request_version:u64 = call(format_request,request_version_at) {"function":"fs_umask_read_u64"}
+  request_flags_at:usize = const() {"value":48}
+  request_flags:u64 = call(format_request,request_flags_at) {"function":"fs_umask_read_u64"}
+  request_reserved_at:usize = const() {"value":56}
+  request_reserved:u64 = call(format_request,request_reserved_at) {"function":"fs_umask_read_u64"}
+  version_one:u64 = const() {"value":1}
+  reserved_zero:u64 = const() {"value":0}
+  request_version_ok:bool = compare.eq(request_version,version_one)
+  request_flags_ok:bool = compare.eq(request_flags,reserved_zero)
+  request_reserved_ok:bool = compare.eq(request_reserved,reserved_zero)
+  request_format_0:bool = bool.and(request_version_ok,request_flags_ok)
+  request_format_ok:bool = bool.and(request_format_0,request_reserved_ok)
+  branch request_format_ok number_check(format_request,format_owner,format_output) input_refused()
+block number_check(number_request:readbuf,number_owner:mutbuf,number_output:mutbuf)
+  syscall_number_at:usize = const() {"value":8}
+  syscall_number:u64 = call(number_request,syscall_number_at) {"function":"fs_umask_read_u64"}
+  umask_number:u64 = const() {"value":95}
+  syscall_matches:bool = compare.eq(syscall_number,umask_number)
+  branch syscall_matches owner_check(number_request,number_owner,number_output) unsupported_refused()
+block owner_check(check_request:readbuf,check_owner:mutbuf,check_output:mutbuf)
+  owner_zero:usize = const() {"value":0}
+  owner_extent:usize = const() {"value":64}
+  owner_view:readbuf = borrow.read_range(check_owner,owner_zero,owner_extent)
+  owner_valid:bool = call(owner_view) {"function":"fs_umask_valid_owner"}
+  owner_context_at:usize = const() {"value":16}
+  observed_context:u64 = call(owner_view,owner_context_at) {"function":"fs_umask_read_u64"}
+  owner_incarnation_at:usize = const() {"value":24}
+  observed_incarnation:u64 = call(owner_view,owner_incarnation_at) {"function":"fs_umask_read_u64"}
+  owner_revision_at:usize = const() {"value":32}
+  observed_revision:u64 = call(owner_view,owner_revision_at) {"function":"fs_umask_read_u64"}
+  owner_mask_at:usize = const() {"value":40}
+  observed_mask:u64 = call(owner_view,owner_mask_at) {"function":"fs_umask_read_u64"}
+  _ = loan.end(owner_view)
+  branch owner_valid binding_check(check_request,check_owner,check_output,observed_context,observed_incarnation,observed_revision,observed_mask) integrity_refused()
+block binding_check(binding_request:readbuf,binding_owner:mutbuf,binding_output:mutbuf,binding_context:u64,binding_incarnation:u64,binding_revision:u64,binding_mask:u64)
+  expected_context_at:usize = const() {"value":16}
+  expected_context:u64 = call(binding_request,expected_context_at) {"function":"fs_umask_read_u64"}
+  expected_incarnation_at:usize = const() {"value":24}
+  expected_incarnation:u64 = call(binding_request,expected_incarnation_at) {"function":"fs_umask_read_u64"}
+  expected_revision_at:usize = const() {"value":32}
+  expected_revision:u64 = call(binding_request,expected_revision_at) {"function":"fs_umask_read_u64"}
+  context_matches:bool = compare.eq(binding_context,expected_context)
+  incarnation_matches:bool = compare.eq(binding_incarnation,expected_incarnation)
+  revision_matches:bool = compare.eq(binding_revision,expected_revision)
+  identity_matches:bool = bool.and(context_matches,incarnation_matches)
+  complete_binding:bool = bool.and(identity_matches,revision_matches)
+  branch complete_binding normalize_mask(binding_request,binding_owner,binding_output,binding_mask,binding_revision) stale_refused()
+block normalize_mask(mask_request:readbuf,mask_owner:mutbuf,mask_output:mutbuf,mask_old:u64,mask_revision:u64)
+  raw_mask_at:usize = const() {"value":40}
+  raw_mask:u64 = call(mask_request,raw_mask_at) {"function":"fs_umask_read_u64"}
+  low_mask:u32 = int.cast(raw_mask) {"mode":"wrap"}
+  extended_mask:u64 = int.cast(low_mask) {"mode":"wrap"}
+  permission_bits:u64 = const() {"value":511}
+  normalized_mask:u64 = bit.and(extended_mask,permission_bits)
+  unchanged_mask:bool = compare.eq(normalized_mask,mask_old)
+  branch unchanged_mask same_mask(mask_owner,mask_output,mask_old,mask_revision) revision_check(mask_owner,mask_output,mask_old,normalized_mask,mask_revision)
+block same_mask(keep_owner:mutbuf,keep_output:mutbuf,keep_old:u64,keep_revision:u64)
+  keep_old_at:usize = const() {"value":0}
+  keep_revision_at:usize = const() {"value":8}
+  kept_old_store:u32 = call(keep_output,keep_old_at,keep_old) {"function":"fs_umask_write_u64"}
+  kept_revision_store:u32 = call(keep_output,keep_revision_at,keep_revision) {"function":"fs_umask_write_u64"}
+  unchanged_status:u64 = const() {"value":0}
+  ret(unchanged_status)
+block revision_check(change_owner:mutbuf,change_output:mutbuf,change_old:u64,change_mask:u64,change_revision:u64)
+  maximum_revision:u64 = const() {"value":18446744073709551615}
+  revision_exhausted:bool = compare.eq(change_revision,maximum_revision)
+  branch revision_exhausted overflow_refused() publish(change_owner,change_output,change_old,change_mask,change_revision)
+block publish(publish_owner:mutbuf,publish_output:mutbuf,publish_old:u64,publish_mask:u64,publish_revision:u64)
+  revision_one:u64 = const() {"value":1}
+  next_revision:u64 = int.add.wrap(publish_revision,revision_one)
+  publish_mask_at:usize = const() {"value":40}
+  publish_revision_at:usize = const() {"value":32}
+  publish_old_at:usize = const() {"value":0}
+  publish_result_revision_at:usize = const() {"value":8}
+  mask_store:u32 = call(publish_owner,publish_mask_at,publish_mask) {"function":"fs_umask_write_u64"}
+  revision_store:u32 = call(publish_owner,publish_revision_at,next_revision) {"function":"fs_umask_write_u64"}
+  old_result_store:u32 = call(publish_output,publish_old_at,publish_old) {"function":"fs_umask_write_u64"}
+  revision_result_store:u32 = call(publish_output,publish_result_revision_at,next_revision) {"function":"fs_umask_write_u64"}
+  changed_status:u64 = const() {"value":0}
+  ret(changed_status)
+block input_refused()
+  input_error:u64 = const() {"value":18446744073709551594}
+  ret(input_error)
+block unsupported_refused()
+  unsupported_error:u64 = const() {"value":18446744073709551578}
+  ret(unsupported_error)
+block integrity_refused()
+  integrity_error:u64 = const() {"value":18446744073709551611}
+  ret(integrity_error)
+block stale_refused()
+  stale_error:u64 = const() {"value":18446744073709551605}
+  ret(stale_error)
+block overflow_refused()
+  overflow_error:u64 = const() {"value":18446744073709551541}
+  ret(overflow_error)
+end
+fn fs_umask_valid_owner(buffer:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(buffer:readbuf)
+  valid_magic_at:usize = const() {"value":0}
+  valid_magic_value:u64 = call(buffer,valid_magic_at) {"function":"fs_umask_read_u64"}
+  valid_version_at:usize = const() {"value":8}
+  valid_version_value:u64 = call(buffer,valid_version_at) {"function":"fs_umask_read_u64"}
+  valid_context_at:usize = const() {"value":16}
+  valid_context_value:u64 = call(buffer,valid_context_at) {"function":"fs_umask_read_u64"}
+  valid_incarnation_at:usize = const() {"value":24}
+  valid_incarnation_value:u64 = call(buffer,valid_incarnation_at) {"function":"fs_umask_read_u64"}
+  valid_revision_at:usize = const() {"value":32}
+  valid_revision_value:u64 = call(buffer,valid_revision_at) {"function":"fs_umask_read_u64"}
+  valid_mask_at:usize = const() {"value":40}
+  valid_mask_value:u64 = call(buffer,valid_mask_at) {"function":"fs_umask_read_u64"}
+  valid_magic_expected:u64 = const() {"value":3544415702255487304}
+  valid_version_expected:u64 = const() {"value":1}
+  valid_zero:u64 = const() {"value":0}
+  valid_mask_max:u64 = const() {"value":511}
+  magic_ok:bool = compare.eq(valid_magic_value,valid_magic_expected)
+  version_ok:bool = compare.eq(valid_version_value,valid_version_expected)
+  context_nonzero:bool = compare.ne(valid_context_value,valid_zero)
+  incarnation_nonzero:bool = compare.ne(valid_incarnation_value,valid_zero)
+  revision_nonzero:bool = compare.ne(valid_revision_value,valid_zero)
+  mask_canonical:bool = compare.le(valid_mask_value,valid_mask_max)
+  owner_valid_0:bool = bool.and(magic_ok,version_ok)
+  owner_valid_1:bool = bool.and(owner_valid_0,context_nonzero)
+  owner_valid_2:bool = bool.and(owner_valid_1,incarnation_nonzero)
+  owner_valid_3:bool = bool.and(owner_valid_2,revision_nonzero)
+  owner_valid_4:bool = bool.and(owner_valid_3,mask_canonical)
+  ret(owner_valid_4)
+end
+fn fs_umask_read_u64(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,at:usize)
+  read_first:usize = const() {"value":0}
+  read_zero:u64 = const() {"value":0}
+  jump loop(buffer,at,read_first,read_zero)
+block loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)
+  read_bytes:usize = const() {"value":8}
+  read_more:bool = compare.lt(loop_index,read_bytes)
+  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)
+block byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)
+  read_pos:usize = int.add.wrap(byte_at,byte_index)
+  read_byte_bits:usize = const() {"value":8}
+  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)
+  read_shift:u64 = int.cast(read_shift_size) {"mode":"wrap"}
+  read_byte:u8 = buffer.load(byte_buffer,read_pos)
+  read_wide:u64 = int.cast(read_byte) {"mode":"wrap"}
+  read_moved:u64 = int.shl.checked(read_wide,read_shift)
+  read_value:u64 = bit.or(byte_value,read_moved)
+  read_one:usize = const() {"value":1}
+  read_next:usize = int.add.wrap(byte_index,read_one)
+  jump loop(byte_buffer,byte_at,read_next,read_value)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn fs_umask_write_u64(buffer:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(buffer:mutbuf,at:usize,value:u64)
+  write_first:usize = const() {"value":0}
+  jump loop(buffer,at,value,write_first)
+block loop(loop_buffer:mutbuf,loop_at:usize,loop_value:u64,loop_index:usize)
+  write_bytes:usize = const() {"value":8}
+  write_more:bool = compare.lt(loop_index,write_bytes)
+  branch write_more byte(loop_buffer,loop_at,loop_value,loop_index) done()
+block byte(byte_buffer:mutbuf,byte_at:usize,byte_value:u64,byte_index:usize)
+  write_pos:usize = int.add.wrap(byte_at,byte_index)
+  write_byte_bits:usize = const() {"value":8}
+  write_shift_size:usize = int.mul.wrap(byte_index,write_byte_bits)
+  write_shift:u64 = int.cast(write_shift_size) {"mode":"wrap"}
+  write_moved:u64 = int.shr.checked(byte_value,write_shift)
+  write_byte:u8 = int.cast(write_moved) {"mode":"wrap"}
+  _ = buffer.store(byte_buffer,write_pos,write_byte)
+  write_one:usize = const() {"value":1}
+  write_next:usize = int.add.wrap(byte_index,write_one)
+  jump loop(byte_buffer,byte_at,byte_value,write_next)
+block done()
+  write_success:u32 = const() {"value":0}
+  ret(write_success)
+end
