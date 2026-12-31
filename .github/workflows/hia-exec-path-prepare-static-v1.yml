@@ -13,6 +13,7 @@ name: Build complete owned exec private preparation graph
       - 'tools/restore_hia_selected_runtime_toolchains_v1.py'
       - 'tools/restore_hia_production_runtime_toolchains_v1.py'
       - 'tests/test_disk_init_exec_path_prepare_source_v1.py'
+      - 'tests/test_disk_init_exec_path_prepare_static_failure_v1.py'
       - 'tests/disk_init_exec_capture_prepare_v1_build_support.py'
       - 'tests/disk_init_exec_commit_prepare_compact_v1_build_support.py'
       - 'src/disk_init_exec_path_prepare_v1.hepta'
@@ -162,14 +163,16 @@ jobs:
            context['error']=repr(error);raise
           finally:save()
           PYCODE
-      - name: Check original HIA owner and same-call source behavior
+      - name: Check owner source behavior and failure evidence retention
         run: |
           set -euo pipefail
           root="$HIA_EXEC_PREPARE_STATIC_ROOT"
-          for stage in author handoff; do
+          for stage in author handoff timeout-regression; do
             argv=(python3 -I -S -B tools/author_disk_init_exec_path_prepare_v1.py)
             if [ "$stage" = handoff ]; then
               argv=(python3 -I -S -B tests/test_disk_init_exec_path_prepare_source_v1.py --output "$root/source-handoff.json")
+            elif [ "$stage" = timeout-regression ]; then
+              argv=(python3 -I -S -B tests/test_disk_init_exec_path_prepare_static_failure_v1.py --output "$root/source-timeout-regression")
             fi
             python3 -I -S -B -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${argv[@]}" > "$root/source-$stage.argv.json"
             status=0

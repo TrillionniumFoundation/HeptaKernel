@@ -71,6 +71,8 @@ The reviewed builder source is 19,344 bytes, SHA256 `82dc2fabc401a162016a7ad1dce
 
 The joining owner uses the user-views profile; transfer uses kernel; capture ownership/root-stat plus ordinary metadata/layout/fill use views; all remaining objects use disjoint. The ordinary thirteen-object ABI contains thirty-two records, eighteen exports and eighteen external rel32 calls. The joining owner adds four calls and the existing usercopy planner adds one ownership call, for twenty-three external rel32 calls. The ld request is exactly eight fixed arguments plus eighteen sealed object inputs, twenty-six argv entries in total.
 
+The subsequent timeout-diagnostic builder revision is 20,980 bytes, SHA256 `c260313333b6caa5937e6ed8fe3da00006c7efd2ac9b275083d5d93be0900d77` (Git blob `c952ae2f36e99418f5bf9273924edf24f3289bba`). It retains available binary stdout/stderr when an original build tool times out and still raises the original exception. Its source, compilation, ordinary ABI binding, complete link binding and execution-observer function definitions are unchanged. The current checker pins this exact revision. Earlier runs, including head `d603d4ef82362035030e9e1e0c90d8851acbb446`, retain their original checker and builder identities and must be replayed at that source revision; no earlier numerical result is changed by this pin update.
+
 This is a bounded source review. Actual compile reproducibility, tool invocation observations, link binding and numeric stack results remain properties of an actual completed build and checker report, not conclusions of source inspection.
 
 ## Scope limits

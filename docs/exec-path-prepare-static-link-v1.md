@@ -59,6 +59,24 @@ it retains actual tool invocation observations, blocked operations, completed
 compiler streams, source snapshots, object metadata, and every available output
 file identity. Earlier evidence and original source files are not rewritten.
 
+The original ordinary compiler helper writes its stdout and stderr after
+`subprocess.run(..., timeout=60)` returns. If that call raises `TimeoutExpired`,
+its already-captured bytes would otherwise be lost from the builder's report.
+The combined builder retains those exact bytes as `process-timeout.stdout` and
+`process-timeout.stderr`, together with the command argument vector and timeout
+in `process-timeout.json`. A stream that was unavailable (`None`) stays distinct
+from an observed empty byte stream. These are partial diagnostics; no exit code
+is invented and they do not count as completed compiler outputs. The original
+exception still propagates and the report remains `FAIL`. The original timeout,
+compiler command admission, source contracts, and successful build checks are
+unchanged.
+
+`tests/test_disk_init_exec_path_prepare_static_failure_v1.py` exercises the real
+builder exception and finalization path with inert Python exception data. It
+checks binary, empty, and unavailable streams, the original exception identity,
+failure status, and a non-timeout control. This regression does not execute a
+compiler or generated subject and does not claim an observed compiler timeout.
+
 The process observer admits only the five fixed compiler identities and the
 specific inspection, symbol-adaptation, and 18-object linker commands. It
 refuses generated-library loads and subject execution. The original native

@@ -15,6 +15,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 from types import SimpleNamespace
 
@@ -233,6 +234,31 @@ def execution_observer(compilers, tools, output):
     return observations, blocked
 
 
+def retain_timed_out_process(output, error):
+    """Keep captured diagnostic bytes before re-raising an unfinished command.
+
+    Original helpers write their streams only after subprocess.run returns.
+    TimeoutExpired instead carries the available bytes on the exception. These
+    files are partial diagnostics and must never count as completed compiles.
+    """
+    require(isinstance(error, subprocess.TimeoutExpired), 'Timeout evidence requires the original exception')
+    require(isinstance(error.cmd, (list, tuple)), 'Static tool command must retain its argument vector')
+    row = dict(schema='heptakernel.static-build-timeout-evidence.v1',
+        argv=[os.fspath(argument) for argument in error.cmd], timeout_seconds=error.timeout,
+        returncode=None, command_completed=False, available_captured_output_only=True)
+    for stream, raw in (('stdout', error.output), ('stderr', error.stderr)):
+        if raw is None:
+            row[stream] = dict(captured=False)
+            continue
+        require(isinstance(raw, bytes), 'Static commands capture binary streams')
+        path = output / ('process-timeout.' + stream)
+        with path.open('xb') as sink:
+            sink.write(raw)
+        row[stream] = dict(captured=True, **identity(path))
+    write_json(output / 'process-timeout.json', row)
+    return row
+
+
 def build(output, toolchain_root):
     output = output.absolute()
     require(output == output.resolve() and not output.exists() and not output.is_relative_to(ROOT),
@@ -305,6 +331,11 @@ def build(output, toolchain_root):
             mixed_profile_native_admission_pass_claimed=False)
     except BaseException as error:
         report['error'] = repr(error)
+        if isinstance(error, subprocess.TimeoutExpired):
+            try:
+                report['timed_out_process'] = retain_timed_out_process(output, error)
+            except BaseException as retention_error:
+                report['timeout_evidence_error'] = repr(retention_error)
         raise
     finally:
         report['build_tool_invocations'] = observations
