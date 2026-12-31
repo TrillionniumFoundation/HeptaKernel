@@ -1,0 +1,193 @@
+--- a/src/x86_linux_vfs_dispatch.hepta
++++ b/src/x86_linux_vfs_dispatch.hepta
+@@ -154,1 +154,18 @@
+-  branch poll_selected polling(poll_q,poll_a,poll_s) unsupported()
++  branch poll_selected polling(poll_q,poll_a,poll_s) ppoll_number(poll_q,poll_a,poll_s,poll_nr)
++block ppoll_number(ppoll_q:mutbuf,ppoll_a:mutbuf,ppoll_s:mutbuf,ppoll_nr:u64)
++  ppoll_number:u64 = const() {"value":271}
++  ppoll_selected:bool = compare.eq(ppoll_nr,ppoll_number)
++  branch ppoll_selected ppolling(ppoll_q,ppoll_a,ppoll_s) unsupported()
++block ppolling(ppolling_q:mutbuf,ppolling_a:mutbuf,ppolling_s:mutbuf)
++  ppoll_zero:usize = const() {"value":0}
++  ppoll_request_size:usize = const() {"value":128}
++  ppoll_user_size:usize = const() {"value":4096}
++  ppoll_state_size:usize = const() {"value":8992}
++  ppoll_request:readbuf = borrow.read_range(ppolling_q,ppoll_zero,ppoll_request_size)
++  ppoll_user:mutbuf = borrow.mut_range(ppolling_a,ppoll_zero,ppoll_user_size)
++  ppoll_state:readbuf = borrow.read_range(ppolling_s,ppoll_zero,ppoll_state_size)
++  ppoll_result:u64 = call(ppoll_request,ppoll_user,ppoll_state) {"function":"native_vfs_ppoll_zero_v1"}
++  _ = loan.end(ppoll_state)
++  _ = loan.end(ppoll_user)
++  _ = loan.end(ppoll_request)
++  ret(ppoll_result)
+@@ -810,0 +828,155 @@
++fn native_vfs_ppoll_zero_v1(request:readbuf,user:mutbuf,state:readbuf) -> (u64) effects(read,write,trap) entry(start)
++block start(request:readbuf,user:mutbuf,state:readbuf)
++  request_length:usize = buffer.len(request)
++  user_length:usize = buffer.len(user)
++  state_length:usize = buffer.len(state)
++  request_bytes:usize = const() {"value":128}
++  user_bytes:usize = const() {"value":4096}
++  state_bytes:usize = const() {"value":8992}
++  request_exact:bool = compare.eq(request_length,request_bytes)
++  user_exact:bool = compare.eq(user_length,user_bytes)
++  state_exact:bool = compare.eq(state_length,state_bytes)
++  request_user_exact:bool = bool.and(request_exact,user_exact)
++  all_exact:bool = bool.and(request_user_exact,state_exact)
++  branch all_exact number(request,user,state) internal()
++block number(number_request:readbuf,number_user:mutbuf,number_state:readbuf)
++  number_at:usize = const() {"value":0}
++  syscall_number:u64 = call(number_request,number_at) {"function":"poll0_core_read_table_u64"}
++  ppoll_number:u64 = const() {"value":271}
++  number_valid:bool = compare.eq(syscall_number,ppoll_number)
++  branch number_valid timeout(number_request,number_user,number_state) unsupported()
++block timeout(timeout_request:readbuf,timeout_user:mutbuf,timeout_state:readbuf)
++  timeout_at:usize = const() {"value":40}
++  timeout_pointer:u64 = call(timeout_request,timeout_at) {"function":"poll0_core_read_table_u64"}
++  timeout_null:u64 = const() {"value":0}
++  timeout_present:bool = compare.ne(timeout_pointer,timeout_null)
++  branch timeout_present timeout_address(timeout_request,timeout_user,timeout_state,timeout_pointer) unsupported()
++block timeout_address(ta_request:readbuf,ta_user:mutbuf,ta_state:readbuf,ta_pointer:u64)
++  ta_begin:u64 = const() {"value":6291456}
++  ta_end:u64 = const() {"value":6295552}
++  ta_low:bool = compare.ge(ta_pointer,ta_begin)
++  ta_high:bool = compare.le(ta_pointer,ta_end)
++  ta_within:bool = bool.and(ta_low,ta_high)
++  branch ta_within timeout_span(ta_request,ta_user,ta_state,ta_pointer,ta_begin,ta_end) fault()
++block timeout_span(ts_request:readbuf,ts_user:mutbuf,ts_state:readbuf,ts_pointer:u64,ts_begin:u64,ts_end:u64)
++  ts_width:u64 = const() {"value":16}
++  ts_available:u64 = int.sub.wrap(ts_end,ts_pointer)
++  ts_fits:bool = compare.le(ts_width,ts_available)
++  ts_offset:u64 = int.sub.wrap(ts_pointer,ts_begin)
++  branch ts_fits timeout_values(ts_request,ts_user,ts_state,ts_offset) fault()
++block timeout_values(tv_request:readbuf,tv_user:mutbuf,tv_state:readbuf,tv_offset:u64)
++  tv_width:u64 = const() {"value":8}
++  tv_seconds:u64 = call(tv_user,tv_offset,tv_width) {"function":"poll0_user_word"}
++  tv_nsec_at:u64 = int.add.wrap(tv_offset,tv_width)
++  tv_nanoseconds:u64 = call(tv_user,tv_nsec_at,tv_width) {"function":"poll0_user_word"}
++  tv_max_seconds:u64 = const() {"value":9223372036854775807}
++  tv_second_ns:u64 = const() {"value":1000000000}
++  tv_seconds_valid:bool = compare.le(tv_seconds,tv_max_seconds)
++  tv_ns_valid:bool = compare.lt(tv_nanoseconds,tv_second_ns)
++  tv_valid:bool = bool.and(tv_seconds_valid,tv_ns_valid)
++  branch tv_valid timeout_zero(tv_request,tv_user,tv_state,tv_seconds,tv_nanoseconds) invalid_timeout()
++block timeout_zero(tz_request:readbuf,tz_user:mutbuf,tz_state:readbuf,tz_seconds:u64,tz_nanoseconds:u64)
++  tz_zero:u64 = const() {"value":0}
++  tz_seconds_zero:bool = compare.eq(tz_seconds,tz_zero)
++  tz_ns_zero:bool = compare.eq(tz_nanoseconds,tz_zero)
++  tz_immediate:bool = bool.and(tz_seconds_zero,tz_ns_zero)
++  branch tz_immediate signal_mask(tz_request,tz_user,tz_state) unsupported()
++block signal_mask(sm_request:readbuf,sm_user:mutbuf,sm_state:readbuf)
++  sm_at:usize = const() {"value":64}
++  sm_pointer:u64 = call(sm_request,sm_at) {"function":"poll0_core_read_table_u64"}
++  sm_null:u64 = const() {"value":0}
++  sm_absent:bool = compare.eq(sm_pointer,sm_null)
++  branch sm_absent count(sm_request,sm_user,sm_state) unsupported()
++block count(count_request:readbuf,count_user:mutbuf,count_state:readbuf)
++  count_at:usize = const() {"value":32}
++  count_raw:u64 = call(count_request,count_at) {"function":"poll0_core_read_table_u64"}
++  count_mask:u64 = const() {"value":4294967295}
++  count_low:u64 = bit.and(count_raw,count_mask)
++  page_capacity:u64 = const() {"value":512}
++  count_supported:bool = compare.le(count_low,page_capacity)
++  branch count_supported empty(count_request,count_user,count_state,count_low) unsupported()
++block empty(empty_request:readbuf,empty_user:mutbuf,empty_state:readbuf,empty_count:u64)
++  empty_zero:u64 = const() {"value":0}
++  count_empty:bool = compare.eq(empty_count,empty_zero)
++  branch count_empty success(empty_zero) address(empty_request,empty_user,empty_state,empty_count)
++block address(address_request:readbuf,address_user:mutbuf,address_state:readbuf,address_count:u64)
++  pointer_at:usize = const() {"value":24}
++  pointer_value:u64 = call(address_request,pointer_at) {"function":"poll0_core_read_table_u64"}
++  user_begin:u64 = const() {"value":6291456}
++  user_end:u64 = const() {"value":6295552}
++  pointer_low:bool = compare.ge(pointer_value,user_begin)
++  pointer_high:bool = compare.le(pointer_value,user_end)
++  pointer_within:bool = bool.and(pointer_low,pointer_high)
++  branch pointer_within span(address_user,address_state,address_count,pointer_value,user_begin,user_end) fault()
++block span(span_user:mutbuf,span_state:readbuf,span_count:u64,span_pointer:u64,span_begin:u64,span_end:u64)
++  record_bytes:u64 = const() {"value":8}
++  required_bytes:u64 = int.mul.wrap(span_count,record_bytes)
++  available_bytes:u64 = int.sub.wrap(span_end,span_pointer)
++  span_fits:bool = compare.le(required_bytes,available_bytes)
++  user_offset:u64 = int.sub.wrap(span_pointer,span_begin)
++  branch span_fits graph(span_user,span_state,span_count,user_offset) fault()
++block graph(graph_user:mutbuf,graph_state:readbuf,graph_count:u64,graph_offset:u64)
++  graph_valid:bool = call(graph_state) {"function":"poll0_core_state_valid"}
++  graph_zero:u64 = const() {"value":0}
++  branch graph_valid scan(graph_user,graph_state,graph_count,graph_offset,graph_zero,graph_zero) internal()
++block scan(scan_user:mutbuf,scan_state:readbuf,scan_count:u64,scan_offset:u64,scan_index:u64,scan_ready:u64)
++  scan_more:bool = compare.lt(scan_index,scan_count)
++  branch scan_more record(scan_user,scan_state,scan_count,scan_offset,scan_index,scan_ready) success(scan_ready)
++block record(record_user:mutbuf,record_state:readbuf,record_count:u64,record_offset:u64,record_index:u64,record_ready:u64)
++  record_width:u64 = const() {"value":8}
++  record_delta:u64 = int.mul.wrap(record_index,record_width)
++  record_at:u64 = int.add.wrap(record_offset,record_delta)
++  descriptor_width:u64 = const() {"value":4}
++  descriptor_raw:u64 = call(record_user,record_at,descriptor_width) {"function":"poll0_user_word"}
++  descriptor_sign:u64 = const() {"value":2147483648}
++  descriptor_negative:bool = compare.ge(descriptor_raw,descriptor_sign)
++  record_zero:u64 = const() {"value":0}
++  branch descriptor_negative publish(record_user,record_state,record_count,record_offset,record_index,record_ready,record_at,record_zero) descriptor(record_user,record_state,record_count,record_offset,record_index,record_ready,record_at,descriptor_raw)
++block descriptor(fd_user:mutbuf,fd_state:readbuf,fd_count:u64,fd_offset:u64,fd_index:u64,fd_ready:u64,fd_at:u64,fd_value:u64)
++  descriptor_limit:u64 = const() {"value":8}
++  descriptor_in_table:bool = compare.lt(fd_value,descriptor_limit)
++  invalid_descriptor:u64 = const() {"value":32}
++  branch descriptor_in_table lookup(fd_user,fd_state,fd_count,fd_offset,fd_index,fd_ready,fd_at,fd_value) publish(fd_user,fd_state,fd_count,fd_offset,fd_index,fd_ready,fd_at,invalid_descriptor)
++block lookup(lookup_user:mutbuf,lookup_state:readbuf,lookup_count:u64,lookup_offset:u64,lookup_index:u64,lookup_ready:u64,lookup_at:u64,lookup_fd:u64)
++  fd_stride:u64 = const() {"value":32}
++  fd_base:u64 = int.mul.wrap(lookup_fd,fd_stride)
++  object_field:u64 = const() {"value":8}
++  object_id:u64 = call(lookup_state,fd_base,object_field) {"function":"poll0_core_field"}
++  object_zero:u64 = const() {"value":0}
++  object_live:bool = compare.ne(object_id,object_zero)
++  closed_descriptor:u64 = const() {"value":32}
++  branch object_live events(lookup_user,lookup_state,lookup_count,lookup_offset,lookup_index,lookup_ready,lookup_at) publish(lookup_user,lookup_state,lookup_count,lookup_offset,lookup_index,lookup_ready,lookup_at,closed_descriptor)
++block events(events_user:mutbuf,events_state:readbuf,events_count:u64,events_offset:u64,events_index:u64,events_ready:u64,events_at:u64)
++  events_field:u64 = const() {"value":4}
++  events_address:u64 = int.add.wrap(events_at,events_field)
++  events_width:u64 = const() {"value":2}
++  requested_events:u64 = call(events_user,events_address,events_width) {"function":"poll0_user_word"}
++  regular_file_ready:u64 = const() {"value":325}
++  selected_events:u64 = bit.and(requested_events,regular_file_ready)
++  jump publish(events_user,events_state,events_count,events_offset,events_index,events_ready,events_at,selected_events)
++block publish(write_user:mutbuf,write_state:readbuf,write_count:u64,write_offset:u64,write_index:u64,write_ready:u64,write_at:u64,write_events:u64)
++  revents_field:u64 = const() {"value":6}
++  revents_at:u64 = int.add.wrap(write_at,revents_field)
++  _ = call(write_user,revents_at,write_events) {"function":"poll0_write_revents"}
++  ready_zero:u64 = const() {"value":0}
++  ready_one:u64 = const() {"value":1}
++  write_record_ready:bool = compare.ne(write_events,ready_zero)
++  ready_step:u64 = select(write_record_ready,ready_one,ready_zero)
++  next_ready:u64 = int.add.wrap(write_ready,ready_step)
++  next_index:u64 = int.add.wrap(write_index,ready_one)
++  jump scan(write_user,write_state,write_count,write_offset,next_index,next_ready)
++block success(success_count:u64)
++  ret(success_count)
++block internal()
++  internal_status:u64 = const() {"value":18446744073709551611}
++  ret(internal_status)
++block unsupported()
++  unsupported_status:u64 = const() {"value":18446744073709551578}
++  ret(unsupported_status)
++block invalid_timeout()
++  invalid_timeout_status:u64 = const() {"value":18446744073709551594}
++  ret(invalid_timeout_status)
++block fault()
++  fault_status:u64 = const() {"value":18446744073709551602}
++  ret(fault_status)
++end
+--- a/tools/build_hia_linux_vfs_dispatch.py
++++ b/tools/build_hia_linux_vfs_dispatch.py
+@@ -145,4 +145,8 @@
+-                  supported_syscalls=[0, 1, 2, 3, 7, 8, 16, 17, 18, 19, 20, 32, 33, 72, 77, 257, 292, 295, 296, 327, 328, 436],
+-                  poll_zero_timeout_only=True, poll_max_user_records=512,
+-                  poll_capacity_errno=-38, poll_linux_rlimit_enforced=False,
+-                  poll_added_runtime_objects=0,
++                  supported_syscalls=[0, 1, 2, 3, 7, 8, 16, 17, 18, 19, 20, 32, 33, 72, 77, 257, 271, 292, 295, 296, 327, 328, 436],
++                  poll_zero_timeout_only=True, poll_max_user_records=512,
++                  poll_capacity_errno=-38, poll_linux_rlimit_enforced=False,
++                  poll_added_runtime_objects=0,
++                  ppoll_zero_timespec_only=True, ppoll_null_sigmask_only=True,
++                  ppoll_null_sigmask_ignores_sigsetsize=True,
++                  ppoll_max_user_records=512, ppoll_capacity_errno=-38,
++                  ppoll_linux_rlimit_enforced=False, ppoll_added_runtime_objects=0,

@@ -1,0 +1,420 @@
+{
+  "schema": "heptakernel.x86-vfs-ppoll-zero-v1.native-abi.v1",
+  "status": "SOURCE_ONLY_UNEXECUTED",
+  "repository": "TrillionniumFoundation/HeptaKernel",
+  "baseline_commit": "0dea86b53cc54d9827ccad09a6e79514a98be7e2",
+  "source_repair_provider": {
+    "git_blob": "9c74b5a73fc0c469ebbbf7163dc05375d34fe812",
+    "bytes": 21085,
+    "sha256": "6345678a7c021d350c8d10f487fece603eb3d2196e47888cd224a5f8fceeb2b7"
+  },
+  "component": "x86 resident-page VFS ppoll with zero timespec and NULL signal mask",
+  "source": "src/x86_vfs_ppoll_zero_v1.hepta",
+  "source_identity": {
+    "path": "src/x86_vfs_ppoll_zero_v1.hepta",
+    "mode": "100644",
+    "bytes": 23455,
+    "sha256": "cfc920aecd863e3b1606f55bf453e5536e95cc91b269e804a06d85b511d01044",
+    "git_blob": "f342712a6d1b67f8285f48bbf17809b6d6ff59da"
+  },
+  "link_profile": "hepta.hia.program.disjoint.v1",
+  "exports": [
+    {
+      "name": "native_vfs_ppoll_zero_v1",
+      "parameters": [
+        {
+          "name": "request",
+          "type": "readbuf",
+          "code": 6,
+          "physical": [
+            "const-void-pointer",
+            "unsigned-long-long64"
+          ]
+        },
+        {
+          "name": "user",
+          "type": "mutbuf",
+          "code": 7,
+          "physical": [
+            "mutable-void-pointer",
+            "unsigned-long-long64"
+          ]
+        },
+        {
+          "name": "state",
+          "type": "readbuf",
+          "code": 6,
+          "physical": [
+            "const-void-pointer",
+            "unsigned-long-long64"
+          ]
+        }
+      ],
+      "physical_words": 6,
+      "result": {
+        "type": "u64",
+        "code": 1,
+        "meaning": "Complete Linux-style signed-long return bit pattern; count 0..512 or full two's-complement errno. Never mask the observed HIA result."
+      },
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "effect_mask": 14
+    }
+  ],
+  "ownership": {
+    "mutable_user": "Exclusive captured view, disjoint from both read-only views.",
+    "readonly_roots": "Request and state are borrowed, not written or retained; shared read-only roots may alias if their capture contract is valid.",
+    "production": "The three parent dispatcher roots are mutually disjoint; block-local read/mutable/read subviews end in reverse order before return.",
+    "ordinary_readonly": "Read-only HIA types and byte invariance do not prove physically read-only host mappings.",
+    "null": "Invalid lengths can refuse before content reads. No accepted full-length NULL pointer or missing-owner safety is claimed."
+  },
+  "captures": {
+    "request": {
+      "bytes": 128,
+      "policy": "exact"
+    },
+    "user": {
+      "bytes": 4096,
+      "policy": "exact",
+      "virtual_begin": 6291456,
+      "virtual_end_exclusive": 6295552,
+      "alignment": "Byte access; no HIA alignment restriction."
+    },
+    "state": {
+      "bytes": 8992,
+      "policy": "exact",
+      "alignment": "Byte access; no HIA alignment restriction."
+    },
+    "shape_refusal": "Any unequal length returns -EIO before buffer.load/store, including high-bit or oversized length metadata."
+  },
+  "pollfd": {
+    "bytes": 8,
+    "fd": {
+      "offset": 0,
+      "bytes": 4,
+      "type": "signed-int32"
+    },
+    "events": {
+      "offset": 4,
+      "bytes": 2,
+      "type": "original short bit pattern"
+    },
+    "revents": {
+      "offset": 6,
+      "bytes": 2,
+      "type": "original short bit pattern"
+    },
+    "default_regular_mask": 325,
+    "pollnval": 32,
+    "algorithm": [
+      "Negative signed fd: revents 0.",
+      "Nonnegative fd >= 8 or closed in-range FD: POLLNVAL independently of events.",
+      "Live FD to either validated regular-file inode: events_low16 & 0x145.",
+      "Count each nonzero entry, including duplicate FDs."
+    ],
+    "writes": "Only the two revents bytes of each admitted record. Preserve fd/events, unrelated user bytes, request and state.",
+    "access_mode": "No access-mode or EOF readiness filter; regular-file default poll readiness is independent of those."
+  },
+  "state_layout": {
+    "fd_count": 8,
+    "fd_stride": 32,
+    "fd_base": 0,
+    "fd_fields": {
+      "generation": 0,
+      "ofd_id": 8,
+      "access": 16,
+      "reserved": 24
+    },
+    "sidecar_base": 256,
+    "sidecar_stride": 16,
+    "ofd_count": 8,
+    "ofd_base": 384,
+    "ofd_stride": 48,
+    "ofd_fields": {
+      "generation": 0,
+      "inode": 8,
+      "cursor": 16,
+      "access": 24,
+      "status": 32,
+      "references": 40
+    },
+    "inode_record_bases": [
+      768,
+      4880
+    ],
+    "inode_record_bytes": 4112,
+    "source": "Eight complete FIONREAD validator/read helpers, changing only symbol prefix and mutable parameters to read-only."
+  },
+  "request_layout": {
+    "byte_order": "little",
+    "syscall_number": {
+      "offset": 0,
+      "bytes": 8,
+      "value": 271,
+      "normalization": "Existing boundary sign-extends low32; standalone leaf requires normalized271."
+    },
+    "ufds": {
+      "register": "RDI",
+      "offset": 24,
+      "bytes": 8,
+      "interpretation": "Full64 pointer, consumed only for positive admitted nfds."
+    },
+    "nfds": {
+      "register": "RSI",
+      "offset": 32,
+      "bytes": 8,
+      "interpretation": "Original unsigned-int ABI uses only low32."
+    },
+    "tsp": {
+      "register": "RDX",
+      "offset": 40,
+      "bytes": 8,
+      "interpretation": "Full64 pointer. NULL means unsupported infinite wait; non-NULL must admit all16 bytes."
+    },
+    "sigmask": {
+      "register": "R10",
+      "offset": 64,
+      "bytes": 8,
+      "interpretation": "Full64 pointer; only NULL supported, checked after timespec."
+    },
+    "sigsetsize": {
+      "register": "R8",
+      "offset": 48,
+      "bytes": 8,
+      "interpretation": "Original size_t64 is completely ignored for supported NULL mask."
+    },
+    "ignored_r9": {
+      "offset": 56,
+      "bytes": 8
+    },
+    "other_bytes": "Ignored and preserved. Saved capture order is not syscall argument order."
+  },
+  "timespec": {
+    "user_bytes": 16,
+    "seconds": {
+      "offset": 0,
+      "bytes": 8,
+      "type": "signed-long-long64"
+    },
+    "nanoseconds": {
+      "offset": 8,
+      "bytes": 8,
+      "type": "signed-long-long64"
+    },
+    "kernel_projection": "Native x86-64 time64_t/long are signed64; not the compat/x32 path.",
+    "validity": "seconds>=0 and unsigned64 nanoseconds<1000000000; no low32 mask or strict-ktime maximum.",
+    "supported_value": [
+      0,
+      0
+    ],
+    "writeback": "No timeout writeback for zero time. Overlapping pollfd.revents may change shared timespec bytes; those writes are not reset."
+  },
+  "ordering": [
+    "Exact128/4096/8992 lengths before any contents; otherwise EIO",
+    "Normalized syscall271; otherwise ENOSYS",
+    "Full64 tsp at40: NULL -> ENOSYS without user/state contents",
+    "Admit complete16-byte timespec span in[0x600000,0x601000); outside -> EFAULT before either field",
+    "Read both signed64 fields; invalid -> EINVAL before mask/count",
+    "Valid nonzero time -> ENOSYS; no clock/scheduler call",
+    "Require full64 R10/request64 mask NULL; non-NULL -> ENOSYS without mask access; ignore R8/request48 size",
+    "Narrow nfds low32; above512 -> ENOSYS",
+    "nfds0 ->0 without ufds/state contents; timespec was still read",
+    "Positive nfds: whole8*nfds span, complete owner graph, then only revents writes"
+  ],
+  "supported_domain": {
+    "nfds_low32_max": 512,
+    "timeout_pointer": "non-NULL admitted16-byte extent",
+    "timeout_seconds": 0,
+    "timeout_nanoseconds": 0,
+    "signal_mask_pointer": "NULL",
+    "signal_size": "any64-bit word, ignored",
+    "pointer_window": [
+      6291456,
+      6295552
+    ],
+    "linux_equivalence_preconditions": [
+      "The genuine process RLIMIT_NOFILE, if a future runtime supplies it, permits nfds; this runtime has no captured or enforced RLIMIT_NOFILE field.",
+      "The current FD/OFD/inode graph is valid.",
+      "Every live runtime inode has regular-file default readiness and no custom poll callback.",
+      "The array is resident and exclusively captured, without wait or concurrent mutation.",
+      "No pending signal or forced interruption, and no allocation failure in the original Linux comparison.",
+      "native x86-64 LP64, not x32/compat",
+      "no preexisting signal-restore flag requiring task-state restoration",
+      "tsp/pollfd may overlap in the captured page; time is read before publication"
+    ],
+    "non_goals": [
+      "Nonzero/NULL timeouts, monotonic clock acquisition or scheduler waiting",
+      "Non-NULL signal masks and atomic task-mask transitions/delivery/restoration",
+      "RLIMIT_NOFILE enforcement, allocation-failure paths or faultable/concurrent usercopy",
+      "Custom poll callbacks for sockets/pipes/devices",
+      "Default kernel, syscall-frame routing or complete Linux ppoll"
+    ]
+  },
+  "refusal": {
+    "bad_capture_or_owner": {
+      "errno": "EIO",
+      "signed": -5,
+      "return_u64": "18446744073709551611"
+    },
+    "unsupported_selector_timeout_mask_or_capacity": {
+      "errno": "ENOSYS",
+      "signed": -38,
+      "return_u64": "18446744073709551578"
+    },
+    "outside_captured_timespec_or_pollfd_span": {
+      "errno": "EFAULT",
+      "signed": -14,
+      "return_u64": "18446744073709551602"
+    },
+    "invalid_timespec": {
+      "errno": "EINVAL",
+      "signed": -22,
+      "return_u64": "18446744073709551594"
+    },
+    "writes_on_refusal": 0,
+    "scope": "Shape/state/capacity and unsupported-feature refusals are bounded adapter behavior, not Linux equivalence outside the supported domain."
+  },
+  "provenance": {
+    "linux_repository": "gregkh/linux",
+    "linux_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": {
+      "path": "compatibility/native-x86-vfs-ppoll-zero-v1-linux-source-lock.json",
+      "mode": "100644",
+      "bytes": 27586,
+      "sha256": "37fe0d800bbb670f5515890563468fcfb349f29ffdcd5809dbab90a0bda4df13",
+      "git_blob": "25a095e4e8b3c94293a51625a475251045d2ff35"
+    },
+    "original_linux_signature": "long sys_ppoll(struct pollfd __user *, unsigned int, struct __kernel_timespec __user *, const sigset_t __user *, size_t)",
+    "original_c_oracle": "None. Retained whole originals are semantic provenance, not a complete C syscall TU or executed oracle.",
+    "request_layout_originals": [
+      {
+        "path": "src/x86_vfs_syscall_frame.hepta",
+        "mode": "100644",
+        "git_blob": "030c61c7833f28cad523b5553d194ebebcb4d127",
+        "bytes": 16242,
+        "sha256": "4200da03b659909e884e78c4fb2ce05ec30275a18670cdf96efbb5454c704326",
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "commit": "0dea86b53cc54d9827ccad09a6e79514a98be7e2"
+      },
+      {
+        "path": "src/x86_linux_syscall_request.hepta",
+        "mode": "100644",
+        "git_blob": "7ea9bc9712370b4089b5093adc9b8df23d4a826f",
+        "bytes": 2012,
+        "sha256": "73b44c1cfcddfaef28729317ad451ff761adb9ff0cebe56ad377323bda85abed",
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "commit": "0dea86b53cc54d9827ccad09a6e79514a98be7e2"
+      },
+      {
+        "path": "arch/x86_64/vfs_guest_io.inc.S",
+        "mode": "100644",
+        "git_blob": "9e25c0c05196480ac8e0979ee7549c8857fe8cae",
+        "bytes": 14096,
+        "sha256": "dcbb33825f4b803fa192ae4454794793680ca60ad7d500cddc865152fed267dd",
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "commit": "0dea86b53cc54d9827ccad09a6e79514a98be7e2"
+      }
+    ],
+    "source_license": "New Python/docs/derived HIA GPL-2.0-only; retained Linux SPDX/licenses unchanged."
+  },
+  "production_integration": {
+    "target": "src/x86_linux_vfs_dispatch.hepta",
+    "mode": "add271 branch in the same existing unified-router object",
+    "prerequisite": "Exact separately repaired poll0 candidate; never replace its standalone source or evidence.",
+    "before": {
+      "git_blob": "0995ecdad841107b4f1ab7f003ea6b360c37a9ac",
+      "bytes": 46951,
+      "sha256": "20cdbd86c1fad38ff01b334cf6677acdfe33b1900e46e8886f0052414a580d98",
+      "path": "src/x86_linux_vfs_dispatch.hepta",
+      "mode": "100644"
+    },
+    "after": {
+      "path": "src/x86_linux_vfs_dispatch.hepta",
+      "mode": "100644",
+      "bytes": 58201,
+      "sha256": "5e2696f81781dd0a9e4c9c6ad1f10844cad1b56661696ec45db63d7c293d3e8a",
+      "git_blob": "8454196873c5ff8081a6eb5e80eb54250e58f681"
+    },
+    "builder_before": {
+      "path": "tools/build_hia_linux_vfs_dispatch.py",
+      "mode": "100644",
+      "bytes": 20347,
+      "sha256": "4c7b0727f88cef3c9919bf8dc41be5dccaa36d72f29551cac46b47bee6afc5d7",
+      "git_blob": "cca3b93588a95dae78a3adcd703f7a8b3b5d15db"
+    },
+    "builder_after": {
+      "path": "tools/build_hia_linux_vfs_dispatch.py",
+      "mode": "100644",
+      "bytes": 20649,
+      "sha256": "ef0d42bf7f12b4e2a474cdb79b0b84669e59759a32a254fe8000aaba811bfade",
+      "git_blob": "f734049295ac5c9009c27df86f09e6935e243fe8"
+    },
+    "patch": {
+      "path": "compatibility/x86-vfs-ppoll-zero-v1-production.patch",
+      "mode": "100644",
+      "bytes": 12755,
+      "sha256": "1b3ffc6fe1bf5909ef9900f4b2b180ba80a0964a261e6de17fd0d6a368ab6978",
+      "git_blob": "61cb204b1309ea71102bd5fc940aa25a65f13181"
+    },
+    "source_delta": {
+      "path": "compatibility/x86-vfs-ppoll-zero-v1-production-source-delta.json",
+      "mode": "100644",
+      "bytes": 15904,
+      "sha256": "0e5587f71e1ca5bbebce9bfb370d36b887696e696c369bd3d1033595e343fb8a",
+      "git_blob": "834e1c05b2d6b523ed1c54aed553566a4459f990"
+    },
+    "public_export": "native_linux_vfs_dispatch",
+    "public_export_abi_changed": false,
+    "imports_changed": false,
+    "profile_changed": false,
+    "added_production_objects": 0,
+    "helpers": "Appended ppoll entry remaps ppoll0_ helper references to the byte-identical existing poll0_ helpers; old poll leaf/helper bodies are unchanged.",
+    "standalone_functions": 11,
+    "merged_dispatcher_functions": 15,
+    "subviews": {
+      "request": [
+        0,
+        128
+      ],
+      "arena": [
+        0,
+        4096
+      ],
+      "state": [
+        0,
+        8992
+      ]
+    },
+    "existing_shapes": {
+      "request": 224,
+      "arena": [
+        4192,
+        33264,
+        33272,
+        33288
+      ],
+      "state": 9024
+    },
+    "route_to_leaf_only": true,
+    "frame_or_default_routing_proven": false,
+    "execution_status": "Source candidate only; no build, stack, native, link, default, guest or regression result."
+  },
+  "execution": {
+    "author": 0,
+    "ast": 0,
+    "imports": 0,
+    "models": 0,
+    "tests": 0,
+    "vm": 0,
+    "compilers": 0,
+    "targets": 0,
+    "original_c_calls": 0,
+    "decoder": 0,
+    "make": 0,
+    "guests": 0,
+    "refs": 0
+  }
+}

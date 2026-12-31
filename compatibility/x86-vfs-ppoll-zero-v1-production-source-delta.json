@@ -1,0 +1,96 @@
+{
+  "schema": "heptakernel.x86-vfs-ppoll-zero-v1.production-source-delta.v1",
+  "status": "SOURCE_ONLY_NOT_APPLIED",
+  "baseline_commit": "0dea86b53cc54d9827ccad09a6e79514a98be7e2",
+  "precondition": "Apply only after the separately frozen poll0 dispatcher/builder candidates. This patch never installs or changes their standalone sources or evidence.",
+  "branch_before": "  branch poll_selected polling(poll_q,poll_a,poll_s) unsupported()\n",
+  "branch_after": "  branch poll_selected polling(poll_q,poll_a,poll_s) ppoll_number(poll_q,poll_a,poll_s,poll_nr)\nblock ppoll_number(ppoll_q:mutbuf,ppoll_a:mutbuf,ppoll_s:mutbuf,ppoll_nr:u64)\n  ppoll_number:u64 = const() {\"value\":271}\n  ppoll_selected:bool = compare.eq(ppoll_nr,ppoll_number)\n  branch ppoll_selected ppolling(ppoll_q,ppoll_a,ppoll_s) unsupported()\nblock ppolling(ppolling_q:mutbuf,ppolling_a:mutbuf,ppolling_s:mutbuf)\n  ppoll_zero:usize = const() {\"value\":0}\n  ppoll_request_size:usize = const() {\"value\":128}\n  ppoll_user_size:usize = const() {\"value\":4096}\n  ppoll_state_size:usize = const() {\"value\":8992}\n  ppoll_request:readbuf = borrow.read_range(ppolling_q,ppoll_zero,ppoll_request_size)\n  ppoll_user:mutbuf = borrow.mut_range(ppolling_a,ppoll_zero,ppoll_user_size)\n  ppoll_state:readbuf = borrow.read_range(ppolling_s,ppoll_zero,ppoll_state_size)\n  ppoll_result:u64 = call(ppoll_request,ppoll_user,ppoll_state) {\"function\":\"native_vfs_ppoll_zero_v1\"}\n  _ = loan.end(ppoll_state)\n  _ = loan.end(ppoll_user)\n  _ = loan.end(ppoll_request)\n  ret(ppoll_result)\n",
+  "appended_entry": "fn native_vfs_ppoll_zero_v1(request:readbuf,user:mutbuf,state:readbuf) -> (u64) effects(read,write,trap) entry(start)\nblock start(request:readbuf,user:mutbuf,state:readbuf)\n  request_length:usize = buffer.len(request)\n  user_length:usize = buffer.len(user)\n  state_length:usize = buffer.len(state)\n  request_bytes:usize = const() {\"value\":128}\n  user_bytes:usize = const() {\"value\":4096}\n  state_bytes:usize = const() {\"value\":8992}\n  request_exact:bool = compare.eq(request_length,request_bytes)\n  user_exact:bool = compare.eq(user_length,user_bytes)\n  state_exact:bool = compare.eq(state_length,state_bytes)\n  request_user_exact:bool = bool.and(request_exact,user_exact)\n  all_exact:bool = bool.and(request_user_exact,state_exact)\n  branch all_exact number(request,user,state) internal()\nblock number(number_request:readbuf,number_user:mutbuf,number_state:readbuf)\n  number_at:usize = const() {\"value\":0}\n  syscall_number:u64 = call(number_request,number_at) {\"function\":\"poll0_core_read_table_u64\"}\n  ppoll_number:u64 = const() {\"value\":271}\n  number_valid:bool = compare.eq(syscall_number,ppoll_number)\n  branch number_valid timeout(number_request,number_user,number_state) unsupported()\nblock timeout(timeout_request:readbuf,timeout_user:mutbuf,timeout_state:readbuf)\n  timeout_at:usize = const() {\"value\":40}\n  timeout_pointer:u64 = call(timeout_request,timeout_at) {\"function\":\"poll0_core_read_table_u64\"}\n  timeout_null:u64 = const() {\"value\":0}\n  timeout_present:bool = compare.ne(timeout_pointer,timeout_null)\n  branch timeout_present timeout_address(timeout_request,timeout_user,timeout_state,timeout_pointer) unsupported()\nblock timeout_address(ta_request:readbuf,ta_user:mutbuf,ta_state:readbuf,ta_pointer:u64)\n  ta_begin:u64 = const() {\"value\":6291456}\n  ta_end:u64 = const() {\"value\":6295552}\n  ta_low:bool = compare.ge(ta_pointer,ta_begin)\n  ta_high:bool = compare.le(ta_pointer,ta_end)\n  ta_within:bool = bool.and(ta_low,ta_high)\n  branch ta_within timeout_span(ta_request,ta_user,ta_state,ta_pointer,ta_begin,ta_end) fault()\nblock timeout_span(ts_request:readbuf,ts_user:mutbuf,ts_state:readbuf,ts_pointer:u64,ts_begin:u64,ts_end:u64)\n  ts_width:u64 = const() {\"value\":16}\n  ts_available:u64 = int.sub.wrap(ts_end,ts_pointer)\n  ts_fits:bool = compare.le(ts_width,ts_available)\n  ts_offset:u64 = int.sub.wrap(ts_pointer,ts_begin)\n  branch ts_fits timeout_values(ts_request,ts_user,ts_state,ts_offset) fault()\nblock timeout_values(tv_request:readbuf,tv_user:mutbuf,tv_state:readbuf,tv_offset:u64)\n  tv_width:u64 = const() {\"value\":8}\n  tv_seconds:u64 = call(tv_user,tv_offset,tv_width) {\"function\":\"poll0_user_word\"}\n  tv_nsec_at:u64 = int.add.wrap(tv_offset,tv_width)\n  tv_nanoseconds:u64 = call(tv_user,tv_nsec_at,tv_width) {\"function\":\"poll0_user_word\"}\n  tv_max_seconds:u64 = const() {\"value\":9223372036854775807}\n  tv_second_ns:u64 = const() {\"value\":1000000000}\n  tv_seconds_valid:bool = compare.le(tv_seconds,tv_max_seconds)\n  tv_ns_valid:bool = compare.lt(tv_nanoseconds,tv_second_ns)\n  tv_valid:bool = bool.and(tv_seconds_valid,tv_ns_valid)\n  branch tv_valid timeout_zero(tv_request,tv_user,tv_state,tv_seconds,tv_nanoseconds) invalid_timeout()\nblock timeout_zero(tz_request:readbuf,tz_user:mutbuf,tz_state:readbuf,tz_seconds:u64,tz_nanoseconds:u64)\n  tz_zero:u64 = const() {\"value\":0}\n  tz_seconds_zero:bool = compare.eq(tz_seconds,tz_zero)\n  tz_ns_zero:bool = compare.eq(tz_nanoseconds,tz_zero)\n  tz_immediate:bool = bool.and(tz_seconds_zero,tz_ns_zero)\n  branch tz_immediate signal_mask(tz_request,tz_user,tz_state) unsupported()\nblock signal_mask(sm_request:readbuf,sm_user:mutbuf,sm_state:readbuf)\n  sm_at:usize = const() {\"value\":64}\n  sm_pointer:u64 = call(sm_request,sm_at) {\"function\":\"poll0_core_read_table_u64\"}\n  sm_null:u64 = const() {\"value\":0}\n  sm_absent:bool = compare.eq(sm_pointer,sm_null)\n  branch sm_absent count(sm_request,sm_user,sm_state) unsupported()\nblock count(count_request:readbuf,count_user:mutbuf,count_state:readbuf)\n  count_at:usize = const() {\"value\":32}\n  count_raw:u64 = call(count_request,count_at) {\"function\":\"poll0_core_read_table_u64\"}\n  count_mask:u64 = const() {\"value\":4294967295}\n  count_low:u64 = bit.and(count_raw,count_mask)\n  page_capacity:u64 = const() {\"value\":512}\n  count_supported:bool = compare.le(count_low,page_capacity)\n  branch count_supported empty(count_request,count_user,count_state,count_low) unsupported()\nblock empty(empty_request:readbuf,empty_user:mutbuf,empty_state:readbuf,empty_count:u64)\n  empty_zero:u64 = const() {\"value\":0}\n  count_empty:bool = compare.eq(empty_count,empty_zero)\n  branch count_empty success(empty_zero) address(empty_request,empty_user,empty_state,empty_count)\nblock address(address_request:readbuf,address_user:mutbuf,address_state:readbuf,address_count:u64)\n  pointer_at:usize = const() {\"value\":24}\n  pointer_value:u64 = call(address_request,pointer_at) {\"function\":\"poll0_core_read_table_u64\"}\n  user_begin:u64 = const() {\"value\":6291456}\n  user_end:u64 = const() {\"value\":6295552}\n  pointer_low:bool = compare.ge(pointer_value,user_begin)\n  pointer_high:bool = compare.le(pointer_value,user_end)\n  pointer_within:bool = bool.and(pointer_low,pointer_high)\n  branch pointer_within span(address_user,address_state,address_count,pointer_value,user_begin,user_end) fault()\nblock span(span_user:mutbuf,span_state:readbuf,span_count:u64,span_pointer:u64,span_begin:u64,span_end:u64)\n  record_bytes:u64 = const() {\"value\":8}\n  required_bytes:u64 = int.mul.wrap(span_count,record_bytes)\n  available_bytes:u64 = int.sub.wrap(span_end,span_pointer)\n  span_fits:bool = compare.le(required_bytes,available_bytes)\n  user_offset:u64 = int.sub.wrap(span_pointer,span_begin)\n  branch span_fits graph(span_user,span_state,span_count,user_offset) fault()\nblock graph(graph_user:mutbuf,graph_state:readbuf,graph_count:u64,graph_offset:u64)\n  graph_valid:bool = call(graph_state) {\"function\":\"poll0_core_state_valid\"}\n  graph_zero:u64 = const() {\"value\":0}\n  branch graph_valid scan(graph_user,graph_state,graph_count,graph_offset,graph_zero,graph_zero) internal()\nblock scan(scan_user:mutbuf,scan_state:readbuf,scan_count:u64,scan_offset:u64,scan_index:u64,scan_ready:u64)\n  scan_more:bool = compare.lt(scan_index,scan_count)\n  branch scan_more record(scan_user,scan_state,scan_count,scan_offset,scan_index,scan_ready) success(scan_ready)\nblock record(record_user:mutbuf,record_state:readbuf,record_count:u64,record_offset:u64,record_index:u64,record_ready:u64)\n  record_width:u64 = const() {\"value\":8}\n  record_delta:u64 = int.mul.wrap(record_index,record_width)\n  record_at:u64 = int.add.wrap(record_offset,record_delta)\n  descriptor_width:u64 = const() {\"value\":4}\n  descriptor_raw:u64 = call(record_user,record_at,descriptor_width) {\"function\":\"poll0_user_word\"}\n  descriptor_sign:u64 = const() {\"value\":2147483648}\n  descriptor_negative:bool = compare.ge(descriptor_raw,descriptor_sign)\n  record_zero:u64 = const() {\"value\":0}\n  branch descriptor_negative publish(record_user,record_state,record_count,record_offset,record_index,record_ready,record_at,record_zero) descriptor(record_user,record_state,record_count,record_offset,record_index,record_ready,record_at,descriptor_raw)\nblock descriptor(fd_user:mutbuf,fd_state:readbuf,fd_count:u64,fd_offset:u64,fd_index:u64,fd_ready:u64,fd_at:u64,fd_value:u64)\n  descriptor_limit:u64 = const() {\"value\":8}\n  descriptor_in_table:bool = compare.lt(fd_value,descriptor_limit)\n  invalid_descriptor:u64 = const() {\"value\":32}\n  branch descriptor_in_table lookup(fd_user,fd_state,fd_count,fd_offset,fd_index,fd_ready,fd_at,fd_value) publish(fd_user,fd_state,fd_count,fd_offset,fd_index,fd_ready,fd_at,invalid_descriptor)\nblock lookup(lookup_user:mutbuf,lookup_state:readbuf,lookup_count:u64,lookup_offset:u64,lookup_index:u64,lookup_ready:u64,lookup_at:u64,lookup_fd:u64)\n  fd_stride:u64 = const() {\"value\":32}\n  fd_base:u64 = int.mul.wrap(lookup_fd,fd_stride)\n  object_field:u64 = const() {\"value\":8}\n  object_id:u64 = call(lookup_state,fd_base,object_field) {\"function\":\"poll0_core_field\"}\n  object_zero:u64 = const() {\"value\":0}\n  object_live:bool = compare.ne(object_id,object_zero)\n  closed_descriptor:u64 = const() {\"value\":32}\n  branch object_live events(lookup_user,lookup_state,lookup_count,lookup_offset,lookup_index,lookup_ready,lookup_at) publish(lookup_user,lookup_state,lookup_count,lookup_offset,lookup_index,lookup_ready,lookup_at,closed_descriptor)\nblock events(events_user:mutbuf,events_state:readbuf,events_count:u64,events_offset:u64,events_index:u64,events_ready:u64,events_at:u64)\n  events_field:u64 = const() {\"value\":4}\n  events_address:u64 = int.add.wrap(events_at,events_field)\n  events_width:u64 = const() {\"value\":2}\n  requested_events:u64 = call(events_user,events_address,events_width) {\"function\":\"poll0_user_word\"}\n  regular_file_ready:u64 = const() {\"value\":325}\n  selected_events:u64 = bit.and(requested_events,regular_file_ready)\n  jump publish(events_user,events_state,events_count,events_offset,events_index,events_ready,events_at,selected_events)\nblock publish(write_user:mutbuf,write_state:readbuf,write_count:u64,write_offset:u64,write_index:u64,write_ready:u64,write_at:u64,write_events:u64)\n  revents_field:u64 = const() {\"value\":6}\n  revents_at:u64 = int.add.wrap(write_at,revents_field)\n  _ = call(write_user,revents_at,write_events) {\"function\":\"poll0_write_revents\"}\n  ready_zero:u64 = const() {\"value\":0}\n  ready_one:u64 = const() {\"value\":1}\n  write_record_ready:bool = compare.ne(write_events,ready_zero)\n  ready_step:u64 = select(write_record_ready,ready_one,ready_zero)\n  next_ready:u64 = int.add.wrap(write_ready,ready_step)\n  next_index:u64 = int.add.wrap(write_index,ready_one)\n  jump scan(write_user,write_state,write_count,write_offset,next_index,next_ready)\nblock success(success_count:u64)\n  ret(success_count)\nblock internal()\n  internal_status:u64 = const() {\"value\":18446744073709551611}\n  ret(internal_status)\nblock unsupported()\n  unsupported_status:u64 = const() {\"value\":18446744073709551578}\n  ret(unsupported_status)\nblock invalid_timeout()\n  invalid_timeout_status:u64 = const() {\"value\":18446744073709551594}\n  ret(invalid_timeout_status)\nblock fault()\n  fault_status:u64 = const() {\"value\":18446744073709551602}\n  ret(fault_status)\nend\n",
+  "builder_before": "                  supported_syscalls=[0, 1, 2, 3, 7, 8, 16, 17, 18, 19, 20, 32, 33, 72, 77, 257, 292, 295, 296, 327, 328, 436],\n                  poll_zero_timeout_only=True, poll_max_user_records=512,\n                  poll_capacity_errno=-38, poll_linux_rlimit_enforced=False,\n                  poll_added_runtime_objects=0,\n",
+  "builder_after": "                  supported_syscalls=[0, 1, 2, 3, 7, 8, 16, 17, 18, 19, 20, 32, 33, 72, 77, 257, 271, 292, 295, 296, 327, 328, 436],\n                  poll_zero_timeout_only=True, poll_max_user_records=512,\n                  poll_capacity_errno=-38, poll_linux_rlimit_enforced=False,\n                  poll_added_runtime_objects=0,\n                  ppoll_zero_timespec_only=True, ppoll_null_sigmask_only=True,\n                  ppoll_null_sigmask_ignores_sigsetsize=True,\n                  ppoll_max_user_records=512, ppoll_capacity_errno=-38,\n                  ppoll_linux_rlimit_enforced=False, ppoll_added_runtime_objects=0,\n",
+  "identities": {
+    "dispatcher_before": {
+      "git_blob": "0995ecdad841107b4f1ab7f003ea6b360c37a9ac",
+      "bytes": 46951,
+      "sha256": "20cdbd86c1fad38ff01b334cf6677acdfe33b1900e46e8886f0052414a580d98",
+      "path": "src/x86_linux_vfs_dispatch.hepta",
+      "mode": "100644"
+    },
+    "dispatcher_after": {
+      "path": "src/x86_linux_vfs_dispatch.hepta",
+      "mode": "100644",
+      "bytes": 58201,
+      "sha256": "5e2696f81781dd0a9e4c9c6ad1f10844cad1b56661696ec45db63d7c293d3e8a",
+      "git_blob": "8454196873c5ff8081a6eb5e80eb54250e58f681"
+    },
+    "builder_before": {
+      "path": "tools/build_hia_linux_vfs_dispatch.py",
+      "mode": "100644",
+      "bytes": 20347,
+      "sha256": "4c7b0727f88cef3c9919bf8dc41be5dccaa36d72f29551cac46b47bee6afc5d7",
+      "git_blob": "cca3b93588a95dae78a3adcd703f7a8b3b5d15db"
+    },
+    "builder_after": {
+      "path": "tools/build_hia_linux_vfs_dispatch.py",
+      "mode": "100644",
+      "bytes": 20649,
+      "sha256": "ef0d42bf7f12b4e2a474cdb79b0b84669e59759a32a254fe8000aaba811bfade",
+      "git_blob": "f734049295ac5c9009c27df86f09e6935e243fe8"
+    }
+  },
+  "entry_helper_remap": [
+    "ppoll0_",
+    "poll0_"
+  ],
+  "patch": {
+    "path": "compatibility/x86-vfs-ppoll-zero-v1-production.patch",
+    "mode": "100644",
+    "bytes": 12755,
+    "sha256": "1b3ffc6fe1bf5909ef9900f4b2b180ba80a0964a261e6de17fd0d6a368ab6978",
+    "git_blob": "61cb204b1309ea71102bd5fc940aa25a65f13181"
+  },
+  "standalone_entry": {
+    "path": "src/x86_vfs_ppoll_zero_v1.hepta",
+    "mode": "100644",
+    "bytes": 23455,
+    "sha256": "cfc920aecd863e3b1606f55bf453e5536e95cc91b269e804a06d85b511d01044",
+    "git_blob": "f342712a6d1b67f8285f48bbf17809b6d6ff59da"
+  },
+  "preserved": {
+    "profile_header": true,
+    "public_export": true,
+    "public_abi": true,
+    "imports": true,
+    "existing_poll0_helper_bytes": true,
+    "existing_poll0_entry_bytes": true,
+    "added_objects": 0
+  },
+  "execution": {
+    "source_transformation_text_only": true,
+    "patch_applied": 0,
+    "compilers": 0,
+    "linkers": 0,
+    "targets": 0,
+    "decoders": 0,
+    "guests": 0,
+    "refs": 0
+  },
+  "ssa_repair_baseline": {
+    "leaf": {
+      "git_blob": "9c74b5a73fc0c469ebbbf7163dc05375d34fe812",
+      "bytes": 21085,
+      "sha256": "6345678a7c021d350c8d10f487fece603eb3d2196e47888cd224a5f8fceeb2b7"
+    },
+    "dispatcher": {
+      "git_blob": "0995ecdad841107b4f1ab7f003ea6b360c37a9ac",
+      "bytes": 46951,
+      "sha256": "20cdbd86c1fad38ff01b334cf6677acdfe33b1900e46e8886f0052414a580d98"
+    },
+    "review": {
+      "bytes": 5879,
+      "sha256": "267e6320dfb49c0f7daad76098c31ce3530375461acde9fc44ac7868207dd97c",
+      "mode": 420,
+      "git_blob": "f2b800ef165509e7125917c062f94a78ae04305b"
+    }
+  }
+}

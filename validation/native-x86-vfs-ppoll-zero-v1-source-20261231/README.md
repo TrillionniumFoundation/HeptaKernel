@@ -1,0 +1,11 @@
+# HIA ppoll-zero source and model gates
+
+This change adds a native-x86-64 HIA leaf for syscall 271 in the admitted zero-timespec / NULL-mask domain. The 28 new project files include the HIA source, ABI, independent hand-vector model, source author, Linux source lock with 19 complete originals and 30 exact region maps, documentation, and an unapplied same-object production patch.
+
+Forty exact input files totaling 733,541 bytes were materialized in an isolated ordinary source directory. The first author execution returned SOURCE_BOUND; its complete input snapshot matched the external frozen manifest, including the author and documentation. The first independent model execution passed 110 ordinary, 18 raw-pointer metadata, and 9 retained-state observations (137 total). Sixty-four protected cases are definitions for the following native qualification, not executed results. These source/model gates ran zero HIA compilers, native subjects, original C subjects, library loaders, decoders, or guests.
+
+The implementation reads and validates the complete 16-byte native timespec before signal-mask/count handling. It uses RDX byte 40 for the timespec pointer, R10 byte 64 for the mask, and R8 byte 48 for sigsetsize. With a NULL mask every sigsetsize bit is ignored. Valid zero time can overlap pollfd storage and is consumed before revents writes; there is no separate timeout writeback. The whole request/user/state shape, array range, and FD/OFD invariant remain explicit gates.
+
+The isolated source directory contains the repaired poll-zero prerequisite dispatcher and builder so that the exact additional ppoll patch can be checked. This commit changes neither shared production file. It does not qualify blocking waits, signal handling/restoration, task RLIMITs, the external request bridge, the default image, or full Linux behavior. Native qualification and full production regression remain the next work.
+
+`source-history.json` preserves all 59 source/history members, including earlier drafts, exact prerequisites, both optional production candidates, and complete forward/inverse patch material. The two independent source reviews and actual terminal logs are retained separately. All source and model claims in `actual/summary.json` refer to the first captured executions above.

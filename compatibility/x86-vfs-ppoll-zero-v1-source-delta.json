@@ -1,0 +1,29 @@
+{
+  "schema": "heptakernel.ppoll-zero.source-derivation.v1",
+  "provider": {
+    "git_blob": "9c74b5a73fc0c469ebbbf7163dc05375d34fe812",
+    "bytes": 21085,
+    "sha256": "6345678a7c021d350c8d10f487fece603eb3d2196e47888cd224a5f8fceeb2b7",
+    "path": "src/x86_vfs_poll_zero_v1.hepta",
+    "mode": "100644"
+  },
+  "renames": [
+    [
+      "native_vfs_poll_zero_v1",
+      "native_vfs_ppoll_zero_v1"
+    ],
+    [
+      "poll0_",
+      "ppoll0_"
+    ]
+  ],
+  "timeout_before": "block timeout(timeout_request:readbuf,timeout_user:mutbuf,timeout_state:readbuf)\n  timeout_at:usize = const() {\"value\":40}\n  timeout_raw:u64 = call(timeout_request,timeout_at) {\"function\":\"poll0_core_read_table_u64\"}\n  timeout_mask:u64 = const() {\"value\":4294967295}\n  timeout_low:u64 = bit.and(timeout_raw,timeout_mask)\n  timeout_zero:u64 = const() {\"value\":0}\n  timeout_immediate:bool = compare.eq(timeout_low,timeout_zero)\n  branch timeout_immediate count(timeout_request,timeout_user,timeout_state) unsupported()\n",
+  "timeout_after": "block timeout(timeout_request:readbuf,timeout_user:mutbuf,timeout_state:readbuf)\n  timeout_at:usize = const() {\"value\":40}\n  timeout_pointer:u64 = call(timeout_request,timeout_at) {\"function\":\"ppoll0_core_read_table_u64\"}\n  timeout_null:u64 = const() {\"value\":0}\n  timeout_present:bool = compare.ne(timeout_pointer,timeout_null)\n  branch timeout_present timeout_address(timeout_request,timeout_user,timeout_state,timeout_pointer) unsupported()\nblock timeout_address(ta_request:readbuf,ta_user:mutbuf,ta_state:readbuf,ta_pointer:u64)\n  ta_begin:u64 = const() {\"value\":6291456}\n  ta_end:u64 = const() {\"value\":6295552}\n  ta_low:bool = compare.ge(ta_pointer,ta_begin)\n  ta_high:bool = compare.le(ta_pointer,ta_end)\n  ta_within:bool = bool.and(ta_low,ta_high)\n  branch ta_within timeout_span(ta_request,ta_user,ta_state,ta_pointer,ta_begin,ta_end) fault()\nblock timeout_span(ts_request:readbuf,ts_user:mutbuf,ts_state:readbuf,ts_pointer:u64,ts_begin:u64,ts_end:u64)\n  ts_width:u64 = const() {\"value\":16}\n  ts_available:u64 = int.sub.wrap(ts_end,ts_pointer)\n  ts_fits:bool = compare.le(ts_width,ts_available)\n  ts_offset:u64 = int.sub.wrap(ts_pointer,ts_begin)\n  branch ts_fits timeout_values(ts_request,ts_user,ts_state,ts_offset) fault()\nblock timeout_values(tv_request:readbuf,tv_user:mutbuf,tv_state:readbuf,tv_offset:u64)\n  tv_width:u64 = const() {\"value\":8}\n  tv_seconds:u64 = call(tv_user,tv_offset,tv_width) {\"function\":\"ppoll0_user_word\"}\n  tv_nsec_at:u64 = int.add.wrap(tv_offset,tv_width)\n  tv_nanoseconds:u64 = call(tv_user,tv_nsec_at,tv_width) {\"function\":\"ppoll0_user_word\"}\n  tv_max_seconds:u64 = const() {\"value\":9223372036854775807}\n  tv_second_ns:u64 = const() {\"value\":1000000000}\n  tv_seconds_valid:bool = compare.le(tv_seconds,tv_max_seconds)\n  tv_ns_valid:bool = compare.lt(tv_nanoseconds,tv_second_ns)\n  tv_valid:bool = bool.and(tv_seconds_valid,tv_ns_valid)\n  branch tv_valid timeout_zero(tv_request,tv_user,tv_state,tv_seconds,tv_nanoseconds) invalid_timeout()\nblock timeout_zero(tz_request:readbuf,tz_user:mutbuf,tz_state:readbuf,tz_seconds:u64,tz_nanoseconds:u64)\n  tz_zero:u64 = const() {\"value\":0}\n  tz_seconds_zero:bool = compare.eq(tz_seconds,tz_zero)\n  tz_ns_zero:bool = compare.eq(tz_nanoseconds,tz_zero)\n  tz_immediate:bool = bool.and(tz_seconds_zero,tz_ns_zero)\n  branch tz_immediate signal_mask(tz_request,tz_user,tz_state) unsupported()\nblock signal_mask(sm_request:readbuf,sm_user:mutbuf,sm_state:readbuf)\n  sm_at:usize = const() {\"value\":64}\n  sm_pointer:u64 = call(sm_request,sm_at) {\"function\":\"ppoll0_core_read_table_u64\"}\n  sm_null:u64 = const() {\"value\":0}\n  sm_absent:bool = compare.eq(sm_pointer,sm_null)\n  branch sm_absent count(sm_request,sm_user,sm_state) unsupported()\n",
+  "number_before": "  poll_number:u64 = const() {\"value\":7}\n",
+  "number_after": "  ppoll_number:u64 = const() {\"value\":271}\n",
+  "number_operand_before": "compare.eq(syscall_number,poll_number)",
+  "number_operand_after": "compare.eq(syscall_number,ppoll_number)",
+  "invalid_timeout_insertion": "block invalid_timeout()\n  invalid_timeout_status:u64 = const() {\"value\":18446744073709551594}\n  ret(invalid_timeout_status)\n",
+  "insert_before": "block fault()\n",
+  "unchanged_regions": "Every provider byte except the recorded renames, syscall constant/operand, timeout replacement and added EINVAL return is retained."
+}
