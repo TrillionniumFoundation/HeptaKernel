@@ -14,7 +14,8 @@ make qualify-linux-crc16-v1 \
 ```
 
 Replace `crc16-v1` with `crc8-v1` for CRC8. The aggregate
-`qualify-linux-crc-v1` selects both components, CRC8 followed by CRC16. The
+`qualify-linux-crc-v1` selects CRC8, CRC16 and then CCITT/ITU-T. Parallel Make may schedule
+independent components concurrently. The
 standalone fragment accepts the same targets and variables:
 
 ```sh
@@ -58,3 +59,41 @@ new CRC16 saved-replay route.
 The root Makefile's existing default production target is preserved. Kernel
 caller integration, the remaining `lib/crc` functions and whole-Linux
 acceptance retain their separate obligations in the coverage ledger.
+
+## CCITT and ITU-T
+
+`qualify-linux-crc-ccitt-itu-v1` uses the same qualified Core, disjoint and
+fresh work variables. It invokes the unchanged four-export native campaign.
+That driver creates its output directory, checks its author, builds HIA and
+original C, executes its complete observations and four deliberately incorrect
+subjects, and verifies the retained result. The standalone original fragment
+remains available as `tools/linux_crc_ccitt_itu_v1_native.mk`.
+
+```sh
+make replay-linux-crc-ccitt-itu-v1 \
+  HIA_CRC_REPLAY_REPORT=/workspace/scratch/cf5004cdb9a7/hk-ccitt-native-campaign-r2/report.json \
+  HIA_CRC_REPLAY_WORK=/fresh/ccitt-review
+```
+
+This public replay selects the independent saved auditor for the existing
+published CCITT/ITU-T batch. Its report, summary and member inventory have
+fixed byte-count and SHA256 pins. `HIA_CRC_CCITT_SUMMARY` and
+`HIA_CRC_CCITT_MEMBERS` may point to another location containing the same
+original bytes. They cannot select another campaign or a new qualification
+result. The original report and its path-bound build, source and tool inputs
+must remain at their recorded paths. A missing or changed input is refused;
+the reader never rebuilds a subject. Its output directory must be fresh.
+
+The reader completed once directly, with 398,710 typed observation records,
+398,742 historical HIA returns, 398,688 historical C calls, 300 retained
+members and 105 sources. It used five static decoders, with zero new subjects,
+compilers, target-library loads or guests. Its sixteen synthetic contracts
+reported success. Eight subsequent Make dry runs checked root and standalone
+argv, aggregate composition, paths with spaces and missing-argument refusal.
+No second actual reader execution was performed through Make.
+
+The [auditor documentation](native-linux-crc-ccitt-itu-v1-saved-audit.md)
+defines its complete boundaries. The
+[code-recovery delivery](../validation/native-linux-crc-ccitt-itu-v1-code-recovery-20261230/README.md)
+distinguishes the recovered, hash-matched source from original cloud execution
+files that were unavailable when this code was published.

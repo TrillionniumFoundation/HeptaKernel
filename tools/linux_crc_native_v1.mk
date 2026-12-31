@@ -30,3 +30,19 @@ $(HIA_CRC_QUALIFY_TARGETS): qualify-linux-%:
 $(HIA_CRC_REPLAY_TARGETS): replay-linux-%:
 	$(if $(strip $(HIA_CRC_REPLAY_REPORT)),,$(error Set HIA_CRC_REPLAY_REPORT to the original native report))
 	"$(HIA_CRC_NATIVE_PYTHON)" -I -S -B tests/test_linux_$(subst -,_,$*)_native.py --replay "$(HIA_CRC_REPLAY_REPORT)" --output "$(HIA_CRC_REPLAY_WORK)/$*"
+
+# CCITT/ITU-T retains its original four-export campaign and independent reader.
+HIA_CRC_CCITT_SUMMARY ?= validation/native-linux-crc-ccitt-itu-v1-20261230/summary.json
+HIA_CRC_CCITT_MEMBERS ?= validation/native-linux-crc-ccitt-itu-v1-20261230/archive-members.json
+
+.PHONY: qualify-linux-crc-ccitt-itu-v1 replay-linux-crc-ccitt-itu-v1
+qualify-linux-crc-v1: qualify-linux-crc-ccitt-itu-v1
+
+qualify-linux-crc-ccitt-itu-v1:
+	$(if $(strip $(HIA_CRC_CORE_COMPILER)),,$(error Set HIA_CRC_CORE_COMPILER to the qualified Core compiler))
+	$(if $(strip $(HIA_CRC_DISJOINT_DIR)),,$(error Set HIA_CRC_DISJOINT_DIR to the qualified disjoint tool directory))
+	"$(HIA_CRC_NATIVE_PYTHON)" -I -S -B tests/test_linux_crc_ccitt_itu_v1_native.py --core-compiler "$(HIA_CRC_CORE_COMPILER)" --disjoint-compiler-dir "$(HIA_CRC_DISJOINT_DIR)" --output "$(HIA_CRC_NATIVE_WORK)/crc-ccitt-itu-v1"
+
+replay-linux-crc-ccitt-itu-v1:
+	$(if $(strip $(HIA_CRC_REPLAY_REPORT)),,$(error Set HIA_CRC_REPLAY_REPORT to the original native report))
+	"$(HIA_CRC_NATIVE_PYTHON)" -I -S -B tests/audit_linux_crc_ccitt_itu_v1_saved.py --report "$(HIA_CRC_REPLAY_REPORT)" --summary "$(HIA_CRC_CCITT_SUMMARY)" --members "$(HIA_CRC_CCITT_MEMBERS)" --output "$(HIA_CRC_REPLAY_WORK)/crc-ccitt-itu-v1"
