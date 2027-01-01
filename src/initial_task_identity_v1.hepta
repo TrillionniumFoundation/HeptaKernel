@@ -1,0 +1,590 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_initial_task_identity_boot_v1,native_initial_task_identity_current_v1,native_initial_task_identity_select_v1,native_initial_task_identity_frame_v1)
+fn native_initial_task_identity_boot_v1(runtime:readbuf,process:readbuf,owner:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(runtime:readbuf,process:readbuf,owner:mutbuf)
+  runtime_size:usize = buffer.len(runtime)
+  process_size:usize = buffer.len(process)
+  owner_size:usize = buffer.len(owner)
+  runtime_wanted:usize = const() {"value":512}
+  process_wanted:usize = const() {"value":32}
+  owner_wanted:usize = const() {"value":256}
+  runtime_shape:bool = compare.eq(runtime_size,runtime_wanted)
+  process_shape:bool = compare.eq(process_size,process_wanted)
+  owner_shape:bool = compare.eq(owner_size,owner_wanted)
+  input_shapes:bool = bool.and(runtime_shape,process_shape)
+  shapes:bool = bool.and(input_shapes,owner_shape)
+  branch shapes phase(runtime,process,owner) invalid()
+block phase(phase_runtime:readbuf,phase_process:readbuf,phase_owner:mutbuf)
+  ready:bool = call(phase_runtime) {"function":"iid_boot_ready"}
+  branch ready active(phase_process,phase_owner) invalid()
+block active(active_process:readbuf,active_owner:mutbuf)
+  zero_at:usize = const() {"value":0}
+  process_end:usize = const() {"value":32}
+  process_clear:bool = call(active_process,zero_at,process_end) {"function":"iid_zero"}
+  branch process_clear empty(active_owner) inactive()
+block empty(empty_owner:mutbuf)
+  owner_at:usize = const() {"value":0}
+  owner_end:usize = const() {"value":256}
+  initial_owner:readbuf = borrow.read_range(empty_owner,owner_at,owner_end)
+  owner_clear:bool = call(initial_owner,owner_at,owner_end) {"function":"iid_zero"}
+  _ = loan.end(initial_owner)
+  branch owner_clear publish(empty_owner) busy()
+block publish(new_owner:mutbuf)
+  identity0_at:usize = const() {"value":8}
+  identity0_value:u64 = const() {"value":1}
+  identity0_written:u32 = call(new_owner,identity0_at,identity0_value) {"function":"write_word"}
+  identity1_at:usize = const() {"value":16}
+  identity1_value:u64 = const() {"value":1}
+  identity1_written:u32 = call(new_owner,identity1_at,identity1_value) {"function":"write_word"}
+  identity2_at:usize = const() {"value":24}
+  identity2_value:u64 = const() {"value":1}
+  identity2_written:u32 = call(new_owner,identity2_at,identity2_value) {"function":"write_word"}
+  identity3_at:usize = const() {"value":32}
+  identity3_value:u64 = const() {"value":0}
+  identity3_written:u32 = call(new_owner,identity3_at,identity3_value) {"function":"write_word"}
+  identity4_at:usize = const() {"value":40}
+  identity4_value:u64 = const() {"value":1}
+  identity4_written:u32 = call(new_owner,identity4_at,identity4_value) {"function":"write_word"}
+  identity5_at:usize = const() {"value":48}
+  identity5_value:u64 = const() {"value":1}
+  identity5_written:u32 = call(new_owner,identity5_at,identity5_value) {"function":"write_word"}
+  identity6_at:usize = const() {"value":56}
+  identity6_value:u64 = const() {"value":0}
+  identity6_written:u32 = call(new_owner,identity6_at,identity6_value) {"function":"write_word"}
+  identity7_at:usize = const() {"value":0}
+  identity7_value:u64 = const() {"value":3544385976585505096}
+  identity7_written:u32 = call(new_owner,identity7_at,identity7_value) {"function":"write_word"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  invalid_status:u64 = const() {"value":18446744073709551594}
+  ret(invalid_status)
+block inactive()
+  inactive_status:u64 = const() {"value":17}
+  ret(inactive_status)
+block busy()
+  busy_status:u64 = const() {"value":18446744073709551600}
+  ret(busy_status)
+end
+fn native_initial_task_identity_current_v1(owner:readbuf,process:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(owner:readbuf,process:readbuf,output:mutbuf)
+  owner_size:usize = buffer.len(owner)
+  process_size:usize = buffer.len(process)
+  output_size:usize = buffer.len(output)
+  owner_wanted:usize = const() {"value":256}
+  process_wanted:usize = const() {"value":32}
+  output_wanted:usize = const() {"value":32}
+  owner_shape:bool = compare.eq(owner_size,owner_wanted)
+  process_shape:bool = compare.eq(process_size,process_wanted)
+  output_shape:bool = compare.eq(output_size,output_wanted)
+  input_shapes:bool = bool.and(owner_shape,process_shape)
+  shapes:bool = bool.and(input_shapes,output_shape)
+  branch shapes active(owner,process,output) invalid()
+block active(active_owner:readbuf,active_process:readbuf,active_output:mutbuf)
+  zero_at:usize = const() {"value":0}
+  process_end:usize = const() {"value":32}
+  process_clear:bool = call(active_process,zero_at,process_end) {"function":"iid_zero"}
+  branch process_clear admitted(active_owner,active_output) inactive()
+block admitted(admitted_owner:readbuf,admitted_output:mutbuf)
+  owner_valid:bool = call(admitted_owner) {"function":"iid_owner_valid"}
+  branch owner_valid publish(admitted_owner,admitted_output) invalid()
+block publish(current_owner:readbuf,current_output:mutbuf)
+  source_0:usize = const() {"value":16}
+  value_0:u64 = call(current_owner,source_0) {"function":"read_req"}
+  destination_0:usize = const() {"value":0}
+  written_0:u32 = call(current_output,destination_0,value_0) {"function":"write_word"}
+  source_1:usize = const() {"value":24}
+  value_1:u64 = call(current_owner,source_1) {"function":"read_req"}
+  destination_1:usize = const() {"value":8}
+  written_1:u32 = call(current_output,destination_1,value_1) {"function":"write_word"}
+  source_2:usize = const() {"value":32}
+  value_2:u64 = call(current_owner,source_2) {"function":"read_req"}
+  destination_2:usize = const() {"value":16}
+  written_2:u32 = call(current_output,destination_2,value_2) {"function":"write_word"}
+  source_3:usize = const() {"value":40}
+  value_3:u64 = call(current_owner,source_3) {"function":"read_req"}
+  destination_3:usize = const() {"value":24}
+  written_3:u32 = call(current_output,destination_3,value_3) {"function":"write_word"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  invalid_status:u64 = const() {"value":18446744073709551594}
+  ret(invalid_status)
+block inactive()
+  inactive_status:u64 = const() {"value":17}
+  ret(inactive_status)
+end
+fn native_initial_task_identity_select_v1(raw:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(raw:readbuf)
+  raw_size:usize = buffer.len(raw)
+  raw_wanted:usize = const() {"value":160}
+  shape:bool = compare.eq(raw_size,raw_wanted)
+  branch shape select(raw) invalid()
+block select(selected_raw:readbuf)
+  number_at:usize = const() {"value":112}
+  full_number:u64 = call(selected_raw,number_at) {"function":"read_req"}
+  mask:u64 = const() {"value":4294967295}
+  number:u64 = bit.and(full_number,mask)
+  getpid:u64 = const() {"value":39}
+  gettid:u64 = const() {"value":186}
+  getppid:u64 = const() {"value":110}
+  pid:bool = compare.eq(number,getpid)
+  tid:bool = compare.eq(number,gettid)
+  ppid:bool = compare.eq(number,getppid)
+  own:bool = bool.or(pid,tid)
+  selected:bool = bool.or(own,ppid)
+  branch selected identity() legacy()
+block identity()
+  selected_identity:u64 = const() {"value":1}
+  ret(selected_identity)
+block legacy()
+  selected_legacy:u64 = const() {"value":0}
+  ret(selected_legacy)
+block invalid()
+  invalid_status:u64 = const() {"value":18446744073709551594}
+  ret(invalid_status)
+end
+fn native_initial_task_identity_frame_v1(raw:mutbuf,process:readbuf,owner:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(raw:mutbuf,process:readbuf,owner:mutbuf)
+  raw_size:usize = buffer.len(raw)
+  process_size:usize = buffer.len(process)
+  owner_size:usize = buffer.len(owner)
+  raw_wanted:usize = const() {"value":160}
+  process_wanted:usize = const() {"value":32}
+  owner_wanted:usize = const() {"value":256}
+  raw_shape:bool = compare.eq(raw_size,raw_wanted)
+  process_shape:bool = compare.eq(process_size,process_wanted)
+  owner_shape:bool = compare.eq(owner_size,owner_wanted)
+  input_shapes:bool = bool.and(raw_shape,process_shape)
+  shapes:bool = bool.and(input_shapes,owner_shape)
+  branch shapes active(raw,process,owner) invalid()
+block active(active_raw:mutbuf,active_process:readbuf,active_owner:mutbuf)
+  zero_at:usize = const() {"value":0}
+  process_end:usize = const() {"value":32}
+  process_clear:bool = call(active_process,zero_at,process_end) {"function":"iid_zero"}
+  branch process_clear admitted(active_raw,active_owner) inactive()
+block admitted(admitted_raw:mutbuf,admitted_owner:mutbuf)
+  owner_at:usize = const() {"value":0}
+  owner_end:usize = const() {"value":256}
+  owner_view:readbuf = borrow.read_range(admitted_owner,owner_at,owner_end)
+  owner_valid:bool = call(owner_view) {"function":"iid_owner_valid"}
+  _ = loan.end(owner_view)
+  branch owner_valid prepare(admitted_raw,admitted_owner) invalid()
+block prepare(prepare_raw:mutbuf,prepare_owner:mutbuf)
+  operation_at:usize = const() {"value":64}
+  result_at:usize = const() {"value":72}
+  capture_operation:u64 = const() {"value":0}
+  operation_written:u32 = call(prepare_owner,operation_at,capture_operation) {"function":"write_word"}
+  result_written:u32 = call(prepare_owner,result_at,capture_operation) {"function":"write_word"}
+  jump capture(prepare_raw,prepare_owner)
+block capture(capture_raw:mutbuf,capture_owner:mutbuf)
+  request_at:usize = const() {"value":64}
+  request_size:usize = const() {"value":16}
+  saved_at:usize = const() {"value":80}
+  saved_size:usize = const() {"value":128}
+  capture_request:readbuf = borrow.read_range(capture_owner,request_at,request_size)
+  capture_saved:mutbuf = borrow.mut_range(capture_owner,saved_at,saved_size)
+  capture_status:u32 = call(capture_request,capture_saved,capture_raw) {"function":"iid_adapter"}
+  _ = loan.end(capture_saved)
+  _ = loan.end(capture_request)
+  zero:u32 = const() {"value":0}
+  captured:bool = compare.eq(capture_status,zero)
+  branch captured number(capture_raw,capture_owner) adapter_refusal(capture_status)
+block number(number_raw:mutbuf,number_owner:mutbuf)
+  number_at:usize = const() {"value":80}
+  full_number:u64 = call(number_owner,number_at) {"function":"read_frame"}
+  mask:u64 = const() {"value":4294967295}
+  syscall:u64 = bit.and(full_number,mask)
+  getpid:u64 = const() {"value":39}
+  is_pid:bool = compare.eq(syscall,getpid)
+  branch is_pid pid(number_raw,number_owner) tid_number(number_raw,number_owner,syscall)
+block pid(pid_raw:mutbuf,pid_owner:mutbuf)
+  tgid_at:usize = const() {"value":24}
+  jump value(pid_raw,pid_owner,tgid_at)
+block tid_number(tid_raw:mutbuf,tid_owner:mutbuf,tid_syscall:u64)
+  gettid:u64 = const() {"value":186}
+  is_tid:bool = compare.eq(tid_syscall,gettid)
+  branch is_tid tid(tid_raw,tid_owner) ppid_number(tid_raw,tid_owner,tid_syscall)
+block tid(tid_tid_raw:mutbuf,tid_tid_owner:mutbuf)
+  tid_at:usize = const() {"value":16}
+  jump value(tid_tid_raw,tid_tid_owner,tid_at)
+block ppid_number(ppid_raw:mutbuf,ppid_owner:mutbuf,ppid_syscall:u64)
+  getppid:u64 = const() {"value":110}
+  is_ppid:bool = compare.eq(ppid_syscall,getppid)
+  branch is_ppid ppid(ppid_raw,ppid_owner) unselected()
+block ppid(ppid_ppid_raw:mutbuf,ppid_ppid_owner:mutbuf)
+  ppid_at:usize = const() {"value":32}
+  jump value(ppid_ppid_raw,ppid_ppid_owner,ppid_at)
+block value(value_raw:mutbuf,value_owner:mutbuf,identity_at:usize)
+  identity_value:u64 = call(value_owner,identity_at) {"function":"read_frame"}
+  value_operation_at:usize = const() {"value":64}
+  value_result_at:usize = const() {"value":72}
+  publish_operation:u64 = const() {"value":1}
+  value_operation_written:u32 = call(value_owner,value_operation_at,publish_operation) {"function":"write_word"}
+  value_result_written:u32 = call(value_owner,value_result_at,identity_value) {"function":"write_word"}
+  jump publish(value_raw,value_owner)
+block publish(publish_raw:mutbuf,publish_owner:mutbuf)
+  publish_request_at:usize = const() {"value":64}
+  publish_request_size:usize = const() {"value":16}
+  publish_saved_at:usize = const() {"value":80}
+  publish_saved_size:usize = const() {"value":128}
+  publish_request:readbuf = borrow.read_range(publish_owner,publish_request_at,publish_request_size)
+  publish_saved:mutbuf = borrow.mut_range(publish_owner,publish_saved_at,publish_saved_size)
+  publish_status:u32 = call(publish_request,publish_saved,publish_raw) {"function":"iid_adapter"}
+  _ = loan.end(publish_saved)
+  _ = loan.end(publish_request)
+  jump adapter_refusal(publish_status)
+block adapter_refusal(adapter_status:u32)
+  full_status:u64 = int.cast(adapter_status) {"mode":"wrap"}
+  ret(full_status)
+block invalid()
+  invalid_status:u64 = const() {"value":18446744073709551594}
+  ret(invalid_status)
+block inactive()
+  inactive_status:u64 = const() {"value":17}
+  ret(inactive_status)
+block unselected()
+  unselected_status:u64 = const() {"value":18446744073709551578}
+  ret(unselected_status)
+end
+fn iid_boot_ready(runtime:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(runtime:readbuf)
+  runtime0_at:usize = const() {"value":0}
+  runtime0_value:u64 = call(runtime,runtime0_at) {"function":"read_req"}
+  runtime0_wanted:u64 = const() {"value":3554546606488110152}
+  runtime0_ok:bool = compare.eq(runtime0_value,runtime0_wanted)
+  runtime1_at:usize = const() {"value":8}
+  runtime1_value:u64 = call(runtime,runtime1_at) {"function":"read_req"}
+  runtime1_wanted:u64 = const() {"value":1}
+  runtime1_ok:bool = compare.eq(runtime1_value,runtime1_wanted)
+  runtime1_all:bool = bool.and(runtime0_ok,runtime1_ok)
+  runtime2_at:usize = const() {"value":16}
+  runtime2_value:u64 = call(runtime,runtime2_at) {"function":"read_req"}
+  runtime2_wanted:u64 = const() {"value":11}
+  runtime2_ok:bool = compare.eq(runtime2_value,runtime2_wanted)
+  runtime2_all:bool = bool.and(runtime1_all,runtime2_ok)
+  runtime3_at:usize = const() {"value":32}
+  runtime3_value:u64 = call(runtime,runtime3_at) {"function":"read_req"}
+  runtime3_wanted:u64 = const() {"value":0}
+  runtime3_ok:bool = compare.eq(runtime3_value,runtime3_wanted)
+  runtime3_all:bool = bool.and(runtime2_all,runtime3_ok)
+  runtime4_at:usize = const() {"value":104}
+  runtime4_value:u64 = call(runtime,runtime4_at) {"function":"read_req"}
+  runtime4_wanted:u64 = const() {"value":1}
+  runtime4_ok:bool = compare.eq(runtime4_value,runtime4_wanted)
+  runtime4_all:bool = bool.and(runtime3_all,runtime4_ok)
+  jump done(runtime4_all)
+block done(result:bool)
+  ret(result)
+end
+fn iid_owner_words(owner:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(owner:readbuf)
+  owner0_at:usize = const() {"value":0}
+  owner0_value:u64 = call(owner,owner0_at) {"function":"read_req"}
+  owner0_wanted:u64 = const() {"value":3544385976585505096}
+  owner0_ok:bool = compare.eq(owner0_value,owner0_wanted)
+  owner1_at:usize = const() {"value":8}
+  owner1_value:u64 = call(owner,owner1_at) {"function":"read_req"}
+  owner1_wanted:u64 = const() {"value":1}
+  owner1_ok:bool = compare.eq(owner1_value,owner1_wanted)
+  owner1_all:bool = bool.and(owner0_ok,owner1_ok)
+  owner2_at:usize = const() {"value":16}
+  owner2_value:u64 = call(owner,owner2_at) {"function":"read_req"}
+  owner2_wanted:u64 = const() {"value":1}
+  owner2_ok:bool = compare.eq(owner2_value,owner2_wanted)
+  owner2_all:bool = bool.and(owner1_all,owner2_ok)
+  owner3_at:usize = const() {"value":24}
+  owner3_value:u64 = call(owner,owner3_at) {"function":"read_req"}
+  owner3_wanted:u64 = const() {"value":1}
+  owner3_ok:bool = compare.eq(owner3_value,owner3_wanted)
+  owner3_all:bool = bool.and(owner2_all,owner3_ok)
+  owner4_at:usize = const() {"value":32}
+  owner4_value:u64 = call(owner,owner4_at) {"function":"read_req"}
+  owner4_wanted:u64 = const() {"value":0}
+  owner4_ok:bool = compare.eq(owner4_value,owner4_wanted)
+  owner4_all:bool = bool.and(owner3_all,owner4_ok)
+  owner5_at:usize = const() {"value":40}
+  owner5_value:u64 = call(owner,owner5_at) {"function":"read_req"}
+  owner5_wanted:u64 = const() {"value":1}
+  owner5_ok:bool = compare.eq(owner5_value,owner5_wanted)
+  owner5_all:bool = bool.and(owner4_all,owner5_ok)
+  owner6_at:usize = const() {"value":48}
+  owner6_value:u64 = call(owner,owner6_at) {"function":"read_req"}
+  owner6_wanted:u64 = const() {"value":1}
+  owner6_ok:bool = compare.eq(owner6_value,owner6_wanted)
+  owner6_all:bool = bool.and(owner5_all,owner6_ok)
+  owner7_at:usize = const() {"value":56}
+  owner7_value:u64 = call(owner,owner7_at) {"function":"read_req"}
+  owner7_wanted:u64 = const() {"value":0}
+  owner7_ok:bool = compare.eq(owner7_value,owner7_wanted)
+  owner7_all:bool = bool.and(owner6_all,owner7_ok)
+  jump done(owner7_all)
+block done(result:bool)
+  ret(result)
+end
+fn iid_owner_valid(owner:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(owner:readbuf)
+  prefix_ok:bool = call(owner) {"function":"iid_owner_words"}
+  branch prefix_ok reserved(owner) invalid()
+block reserved(reserved_owner:readbuf)
+  first:usize = const() {"value":208}
+  end:usize = const() {"value":256}
+  clear:bool = call(reserved_owner,first,end) {"function":"iid_zero"}
+  ret(clear)
+block invalid()
+  malformed:bool = const() {"value":false}
+  ret(malformed)
+end
+fn iid_zero(bytes:readbuf,first:usize,end:usize) -> (bool) effects(read,trap) entry(start)
+block start(bytes:readbuf,first:usize,end:usize)
+  jump loop(bytes,first,end)
+block loop(loop_bytes:readbuf,index:usize,limit:usize)
+  more:bool = compare.lt(index,limit)
+  branch more byte(loop_bytes,index,limit) yes()
+block byte(byte_bytes:readbuf,at:usize,byte_limit:usize)
+  value:u8 = buffer.load(byte_bytes,at)
+  zero:u8 = const() {"value":0}
+  empty:bool = compare.eq(value,zero)
+  branch empty next(byte_bytes,at,byte_limit) no()
+block next(next_bytes:readbuf,old_at:usize,next_limit:usize)
+  one:usize = const() {"value":1}
+  after:usize = int.add.wrap(old_at,one)
+  jump loop(next_bytes,after,next_limit)
+block yes()
+  all_empty:bool = const() {"value":true}
+  ret(all_empty)
+block no()
+  dirty:bool = const() {"value":false}
+  ret(dirty)
+end
+fn iid_adapter(start__q:readbuf,start__s:mutbuf,start__f:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(start__q:readbuf,start__s:mutbuf,start__f:mutbuf)
+  start__qn:usize = buffer.len(start__q)
+  start__sn:usize = buffer.len(start__s)
+  start__fn:usize = buffer.len(start__f)
+  start__qw:usize = const() {"value":16}
+  start__sw:usize = const() {"value":128}
+  start__fw:usize = const() {"value":160}
+  start__qok:bool = compare.eq(start__qn,start__qw)
+  start__sok:bool = compare.eq(start__sn,start__sw)
+  start__fok:bool = compare.eq(start__fn,start__fw)
+  start__a:bool = bool.and(start__qok,start__sok)
+  start__okay:bool = bool.and(start__a,start__fok)
+  branch start__okay operation(start__q,start__s,start__f) bad_size()
+block operation(operation__oq:readbuf,operation__os:mutbuf,operation__of:mutbuf)
+  operation__at:usize = const() {"value":0}
+  operation__op:u64 = call(operation__oq,operation__at) {"function":"read_req"}
+  operation__one:u64 = const() {"value":1}
+  operation__supported:bool = compare.le(operation__op,operation__one)
+  branch operation__supported selectors(operation__oq,operation__os,operation__of,operation__op) bad_operation()
+block selectors(selectors__cq:readbuf,selectors__csaved:mutbuf,selectors__cf:mutbuf,selectors__cop:u64)
+  selectors__cat:usize = const() {"value":128}
+  selectors__sat:usize = const() {"value":152}
+  selectors__cs:u64 = call(selectors__cf,selectors__cat) {"function":"read_frame"}
+  selectors__ss:u64 = call(selectors__cf,selectors__sat) {"function":"read_frame"}
+  selectors__cwant:u64 = const() {"value":67}
+  selectors__swant:u64 = const() {"value":59}
+  selectors__cok:bool = compare.eq(selectors__cs,selectors__cwant)
+  selectors__sok:bool = compare.eq(selectors__ss,selectors__swant)
+  selectors__ok:bool = bool.and(selectors__cok,selectors__sok)
+  branch selectors__ok geometry(selectors__cq,selectors__csaved,selectors__cf,selectors__cop) bad_selectors()
+block geometry(geometry__gq:readbuf,geometry__gs:mutbuf,geometry__gf:mutbuf,geometry__gop:u64)
+  geometry__rat:usize = const() {"value":120}
+  geometry__sat:usize = const() {"value":144}
+  geometry__rip:u64 = call(geometry__gf,geometry__rat) {"function":"read_frame"}
+  geometry__rsp:u64 = call(geometry__gf,geometry__sat) {"function":"read_frame"}
+  geometry__low:u64 = const() {"value":4096}
+  geometry__high:u64 = const() {"value":140737488355328}
+  geometry__rlo:bool = compare.ge(geometry__rip,geometry__low)
+  geometry__rhi:bool = compare.lt(geometry__rip,geometry__high)
+  geometry__slo:bool = compare.ge(geometry__rsp,geometry__low)
+  geometry__shi:bool = compare.lt(geometry__rsp,geometry__high)
+  geometry__rok:bool = bool.and(geometry__rlo,geometry__rhi)
+  geometry__sok:bool = bool.and(geometry__slo,geometry__shi)
+  geometry__okay:bool = bool.and(geometry__rok,geometry__sok)
+  branch geometry__okay flags(geometry__gq,geometry__gs,geometry__gf,geometry__gop,geometry__rip) bad_geometry()
+block flags(flags__fq:readbuf,flags__fs:mutbuf,flags__ff:mutbuf,flags__fop:u64,flags__frip:u64)
+  flags__fat:usize = const() {"value":136}
+  flags__flags:u64 = call(flags__ff,flags__fat) {"function":"read_frame"}
+  flags__allowed:u64 = const() {"value":2428887}
+  flags__required:u64 = const() {"value":514}
+  flags__present:u64 = bit.and(flags__flags,flags__required)
+  flags__permitted:u64 = bit.and(flags__flags,flags__allowed)
+  flags__required_ok:bool = compare.eq(flags__present,flags__required)
+  flags__allowed_ok:bool = compare.eq(flags__permitted,flags__flags)
+  flags__okay:bool = bool.and(flags__required_ok,flags__allowed_ok)
+  branch flags__okay binding(flags__fq,flags__fs,flags__ff,flags__fop,flags__frip,flags__flags) bad_flags()
+block binding(binding__bq:readbuf,binding__bs:mutbuf,binding__bf:mutbuf,binding__bop:u64,binding__brip:u64,binding__bflags:u64)
+  binding__rcx_at:usize = const() {"value":96}
+  binding__r11_at:usize = const() {"value":32}
+  binding__rcx:u64 = call(binding__bf,binding__rcx_at) {"function":"read_frame"}
+  binding__r11:u64 = call(binding__bf,binding__r11_at) {"function":"read_frame"}
+  binding__cxok:bool = compare.eq(binding__rcx,binding__brip)
+  binding__f11ok:bool = compare.eq(binding__r11,binding__bflags)
+  binding__okay:bool = bool.and(binding__cxok,binding__f11ok)
+  branch binding__okay choose(binding__bq,binding__bs,binding__bf,binding__bop) bad_binding()
+block choose(choose__hq:readbuf,choose__hs:mutbuf,choose__hf:mutbuf,choose__hop:u64)
+  choose__zero:u64 = const() {"value":0}
+  choose__capture:bool = compare.eq(choose__hop,choose__zero)
+  branch choose__capture capture(choose__hs,choose__hf) result(choose__hq,choose__hf)
+block capture(capture__saved:mutbuf,capture__frame:mutbuf)
+  capture__source_0:usize = const() {"value":112}
+  capture__value_0:u64 = call(capture__frame,capture__source_0) {"function":"read_frame"}
+  capture__destination_0:usize = const() {"value":0}
+  capture__written_0:u32 = call(capture__saved,capture__destination_0,capture__value_0) {"function":"write_word"}
+  capture__source_1:usize = const() {"value":104}
+  capture__value_1:u64 = call(capture__frame,capture__source_1) {"function":"read_frame"}
+  capture__destination_1:usize = const() {"value":8}
+  capture__written_1:u32 = call(capture__saved,capture__destination_1,capture__value_1) {"function":"write_word"}
+  capture__source_2:usize = const() {"value":64}
+  capture__value_2:u64 = call(capture__frame,capture__source_2) {"function":"read_frame"}
+  capture__destination_2:usize = const() {"value":16}
+  capture__written_2:u32 = call(capture__saved,capture__destination_2,capture__value_2) {"function":"write_word"}
+  capture__source_3:usize = const() {"value":72}
+  capture__value_3:u64 = call(capture__frame,capture__source_3) {"function":"read_frame"}
+  capture__destination_3:usize = const() {"value":24}
+  capture__written_3:u32 = call(capture__saved,capture__destination_3,capture__value_3) {"function":"write_word"}
+  capture__source_4:usize = const() {"value":80}
+  capture__value_4:u64 = call(capture__frame,capture__source_4) {"function":"read_frame"}
+  capture__destination_4:usize = const() {"value":32}
+  capture__written_4:u32 = call(capture__saved,capture__destination_4,capture__value_4) {"function":"write_word"}
+  capture__source_5:usize = const() {"value":88}
+  capture__value_5:u64 = call(capture__frame,capture__source_5) {"function":"read_frame"}
+  capture__destination_5:usize = const() {"value":40}
+  capture__written_5:u32 = call(capture__saved,capture__destination_5,capture__value_5) {"function":"write_word"}
+  capture__source_6:usize = const() {"value":56}
+  capture__value_6:u64 = call(capture__frame,capture__source_6) {"function":"read_frame"}
+  capture__destination_6:usize = const() {"value":48}
+  capture__written_6:u32 = call(capture__saved,capture__destination_6,capture__value_6) {"function":"write_word"}
+  capture__source_7:usize = const() {"value":48}
+  capture__value_7:u64 = call(capture__frame,capture__source_7) {"function":"read_frame"}
+  capture__destination_7:usize = const() {"value":56}
+  capture__written_7:u32 = call(capture__saved,capture__destination_7,capture__value_7) {"function":"write_word"}
+  capture__source_8:usize = const() {"value":40}
+  capture__value_8:u64 = call(capture__frame,capture__source_8) {"function":"read_frame"}
+  capture__destination_8:usize = const() {"value":64}
+  capture__written_8:u32 = call(capture__saved,capture__destination_8,capture__value_8) {"function":"write_word"}
+  capture__source_9:usize = const() {"value":24}
+  capture__value_9:u64 = call(capture__frame,capture__source_9) {"function":"read_frame"}
+  capture__destination_9:usize = const() {"value":72}
+  capture__written_9:u32 = call(capture__saved,capture__destination_9,capture__value_9) {"function":"write_word"}
+  capture__source_10:usize = const() {"value":16}
+  capture__value_10:u64 = call(capture__frame,capture__source_10) {"function":"read_frame"}
+  capture__destination_10:usize = const() {"value":80}
+  capture__written_10:u32 = call(capture__saved,capture__destination_10,capture__value_10) {"function":"write_word"}
+  capture__source_11:usize = const() {"value":8}
+  capture__value_11:u64 = call(capture__frame,capture__source_11) {"function":"read_frame"}
+  capture__destination_11:usize = const() {"value":88}
+  capture__written_11:u32 = call(capture__saved,capture__destination_11,capture__value_11) {"function":"write_word"}
+  capture__source_12:usize = const() {"value":0}
+  capture__value_12:u64 = call(capture__frame,capture__source_12) {"function":"read_frame"}
+  capture__destination_12:usize = const() {"value":96}
+  capture__written_12:u32 = call(capture__saved,capture__destination_12,capture__value_12) {"function":"write_word"}
+  capture__source_13:usize = const() {"value":96}
+  capture__value_13:u64 = call(capture__frame,capture__source_13) {"function":"read_frame"}
+  capture__destination_13:usize = const() {"value":104}
+  capture__written_13:u32 = call(capture__saved,capture__destination_13,capture__value_13) {"function":"write_word"}
+  capture__source_14:usize = const() {"value":32}
+  capture__value_14:u64 = call(capture__frame,capture__source_14) {"function":"read_frame"}
+  capture__destination_14:usize = const() {"value":112}
+  capture__written_14:u32 = call(capture__saved,capture__destination_14,capture__value_14) {"function":"write_word"}
+  capture__source_15:usize = const() {"value":144}
+  capture__value_15:u64 = call(capture__frame,capture__source_15) {"function":"read_frame"}
+  capture__destination_15:usize = const() {"value":120}
+  capture__written_15:u32 = call(capture__saved,capture__destination_15,capture__value_15) {"function":"write_word"}
+  capture__success:u32 = const() {"value":0}
+  ret(capture__success)
+block result(result__rq:readbuf,result__rf:mutbuf)
+  result__source:usize = const() {"value":8}
+  result__value:u64 = call(result__rq,result__source) {"function":"read_req"}
+  result__target:usize = const() {"value":112}
+  result__written:u32 = call(result__rf,result__target,result__value) {"function":"write_word"}
+  ret(result__written)
+block bad_size()
+  bad_size__error_size:u32 = const() {"value":1}
+  ret(bad_size__error_size)
+block bad_operation()
+  bad_operation__error_operation:u32 = const() {"value":2}
+  ret(bad_operation__error_operation)
+block bad_selectors()
+  bad_selectors__error_selectors:u32 = const() {"value":3}
+  ret(bad_selectors__error_selectors)
+block bad_geometry()
+  bad_geometry__error_geometry:u32 = const() {"value":4}
+  ret(bad_geometry__error_geometry)
+block bad_flags()
+  bad_flags__error_flags:u32 = const() {"value":5}
+  ret(bad_flags__error_flags)
+block bad_binding()
+  bad_binding__error_binding:u32 = const() {"value":6}
+  ret(bad_binding__error_binding)
+end
+fn read_req(read_req__start__bytes:readbuf,read_req__start__base:usize) -> (u64) effects(read,trap) entry(start)
+block start(read_req__start__bytes:readbuf,read_req__start__base:usize)
+  read_req__start__z:u64 = const() {"value":0}
+  jump loop(read_req__start__bytes,read_req__start__base,read_req__start__z,read_req__start__z)
+block loop(read_req__loop__bytes:readbuf,read_req__loop__base:usize,read_req__loop__i:u64,read_req__loop__value:u64)
+  read_req__loop__eight:u64 = const() {"value":8}
+  read_req__loop__more:bool = compare.lt(read_req__loop__i,read_req__loop__eight)
+  branch read_req__loop__more byte(read_req__loop__bytes,read_req__loop__base,read_req__loop__i,read_req__loop__value) done(read_req__loop__value)
+block byte(read_req__byte__bytes:readbuf,read_req__byte__base:usize,read_req__byte__i:u64,read_req__byte__value:u64)
+  read_req__byte__ix:usize = int.cast(read_req__byte__i) {"mode":"wrap"}
+  read_req__byte__at:usize = int.add.wrap(read_req__byte__base,read_req__byte__ix)
+  read_req__byte__octet:u8 = buffer.load(read_req__byte__bytes,read_req__byte__at)
+  read_req__byte__wide:u64 = int.cast(read_req__byte__octet) {"mode":"wrap"}
+  read_req__byte__eight:u64 = const() {"value":8}
+  read_req__byte__shift:u64 = int.mul.wrap(read_req__byte__i,read_req__byte__eight)
+  read_req__byte__part:u64 = int.shl.checked(read_req__byte__wide,read_req__byte__shift)
+  read_req__byte__nextvalue:u64 = bit.or(read_req__byte__value,read_req__byte__part)
+  read_req__byte__one:u64 = const() {"value":1}
+  read_req__byte__next:u64 = int.add.wrap(read_req__byte__i,read_req__byte__one)
+  jump loop(read_req__byte__bytes,read_req__byte__base,read_req__byte__next,read_req__byte__nextvalue)
+block done(read_req__done__value:u64)
+  ret(read_req__done__value)
+end
+fn read_frame(read_frame__start__bytes:mutbuf,read_frame__start__base:usize) -> (u64) effects(read,trap) entry(start)
+block start(read_frame__start__bytes:mutbuf,read_frame__start__base:usize)
+  read_frame__start__z:u64 = const() {"value":0}
+  jump loop(read_frame__start__bytes,read_frame__start__base,read_frame__start__z,read_frame__start__z)
+block loop(read_frame__loop__bytes:mutbuf,read_frame__loop__base:usize,read_frame__loop__i:u64,read_frame__loop__value:u64)
+  read_frame__loop__eight:u64 = const() {"value":8}
+  read_frame__loop__more:bool = compare.lt(read_frame__loop__i,read_frame__loop__eight)
+  branch read_frame__loop__more byte(read_frame__loop__bytes,read_frame__loop__base,read_frame__loop__i,read_frame__loop__value) done(read_frame__loop__value)
+block byte(read_frame__byte__bytes:mutbuf,read_frame__byte__base:usize,read_frame__byte__i:u64,read_frame__byte__value:u64)
+  read_frame__byte__ix:usize = int.cast(read_frame__byte__i) {"mode":"wrap"}
+  read_frame__byte__at:usize = int.add.wrap(read_frame__byte__base,read_frame__byte__ix)
+  read_frame__byte__octet:u8 = buffer.load(read_frame__byte__bytes,read_frame__byte__at)
+  read_frame__byte__wide:u64 = int.cast(read_frame__byte__octet) {"mode":"wrap"}
+  read_frame__byte__eight:u64 = const() {"value":8}
+  read_frame__byte__shift:u64 = int.mul.wrap(read_frame__byte__i,read_frame__byte__eight)
+  read_frame__byte__part:u64 = int.shl.checked(read_frame__byte__wide,read_frame__byte__shift)
+  read_frame__byte__nextvalue:u64 = bit.or(read_frame__byte__value,read_frame__byte__part)
+  read_frame__byte__one:u64 = const() {"value":1}
+  read_frame__byte__next:u64 = int.add.wrap(read_frame__byte__i,read_frame__byte__one)
+  jump loop(read_frame__byte__bytes,read_frame__byte__base,read_frame__byte__next,read_frame__byte__nextvalue)
+block done(read_frame__done__value:u64)
+  ret(read_frame__done__value)
+end
+fn write_word(write_word__start__bytes:mutbuf,write_word__start__base:usize,write_word__start__value:u64) -> (u32) effects(write,trap) entry(start)
+block start(write_word__start__bytes:mutbuf,write_word__start__base:usize,write_word__start__value:u64)
+  write_word__start__z:u64 = const() {"value":0}
+  jump loop(write_word__start__bytes,write_word__start__base,write_word__start__value,write_word__start__z)
+block loop(write_word__loop__bytes:mutbuf,write_word__loop__base:usize,write_word__loop__value:u64,write_word__loop__i:u64)
+  write_word__loop__eight:u64 = const() {"value":8}
+  write_word__loop__more:bool = compare.lt(write_word__loop__i,write_word__loop__eight)
+  branch write_word__loop__more byte(write_word__loop__bytes,write_word__loop__base,write_word__loop__value,write_word__loop__i) done()
+block byte(write_word__byte__bytes:mutbuf,write_word__byte__base:usize,write_word__byte__value:u64,write_word__byte__i:u64)
+  write_word__byte__ix:usize = int.cast(write_word__byte__i) {"mode":"wrap"}
+  write_word__byte__at:usize = int.add.wrap(write_word__byte__base,write_word__byte__ix)
+  write_word__byte__eight:u64 = const() {"value":8}
+  write_word__byte__shift:u64 = int.mul.wrap(write_word__byte__i,write_word__byte__eight)
+  write_word__byte__part:u64 = int.shr.checked(write_word__byte__value,write_word__byte__shift)
+  write_word__byte__octet:u8 = int.cast(write_word__byte__part) {"mode":"wrap"}
+  _ = buffer.store(write_word__byte__bytes,write_word__byte__at,write_word__byte__octet)
+  write_word__byte__one:u64 = const() {"value":1}
+  write_word__byte__next:u64 = int.add.wrap(write_word__byte__i,write_word__byte__one)
+  jump loop(write_word__byte__bytes,write_word__byte__base,write_word__byte__value,write_word__byte__next)
+block done()
+  write_word__done__z:u32 = const() {"value":0}
+  ret(write_word__done__z)
+end
