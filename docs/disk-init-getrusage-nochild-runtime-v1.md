@@ -113,22 +113,25 @@ and nine refusal controls exercise this extension.
 
 ## Execution evidence and limits
 
-Candidate publication status: the complete original 24-case matrix has
-**PASS** status, including final strict binding and saved-data semantic replay:
-24 real guest boots, 696 actual SYSCALL instructions, and 696 user returns.
-The four new production cases and three control cases are not yet qualified.
-Their first observations exposed consumer-oracle ABI mistakes described below;
-the kernel objects, formal build, and execution clock remain unchanged.
+Qualification status: the complete **24 + 4 + 3 execution matrix is PASS**.
+The retained 24-case campaign records 696 actual syscalls and 696 returns.
+Four new production guests record 34 syscalls, 34 returns, and two actual CPL3
+workspace protection faults. Three separate control guests record 15 syscalls,
+12 returns, and three required full-width failure stops. The kernel objects,
+formal build, and execution clock are unchanged by the consumer corrections.
+Both new campaigns also pass fresh-process saved replay with zero new guest,
+native-target, or compiler execution. Earlier failed attempts retain FAIL status.
 
-| Evidence | Actual state at candidate publication |
+| Evidence | Actual qualified state |
 | --- | --- |
 | Three native source pairs and compiler gate | Compiled and read back |
 | Complete runtime108 production image | BUILT |
 | Strict production/original-image execution clock | BOUND |
 | Three complete full-width control images | CONTROL_BUILT; six HIA compiler invocations |
 | Original 24-case retained matrix | PASS; 24 boots, 696 syscalls and returns, complete saved replay |
-| Four new production guest cases | Initial actual PC case: 17 syscalls / 17 returns; oracle diagnostic failure; full campaign pending |
-| Three controlled guest cases | Initial handler-high-zero case: five syscalls / four returns; oracle diagnostic failure; full campaign pending |
+| Four new production guest cases | PASS; 34 syscalls / 34 returns, two actual user protection faults, eight creation refusals |
+| Three controlled guest cases | PASS; 15 syscalls / 12 returns, three full-width failure stops |
+| Fresh-process saved replay of both new campaigns | PASS; all original inputs read-only; zero new guest, native-target or compiler execution |
 
 The formal runtime-r2 build completed with status BUILT, 108 objects, and no
 guest credit. It took 1140.4047 seconds, including strict baseline readback,
@@ -172,9 +175,33 @@ Its report and process originals are published under
 `independent-readback.json`. The independent publication reader also checked
 all 4679 members, totaling 480090433 bytes.
 
-This retained-matrix PASS is specific to those 24 cases. BUILT and capability
-BOUND do not imply that the separate new syscall-98 and protection campaigns
-have completed. Their actual completion reports are required.
+The successful fresh new-production campaign completed in 1123.254356937
+seconds; its 733649-byte report has SHA-256
+`e48d76a3f2d3af0fdaa11205f6599721e188fc0361023d3d3ee2e468a5fde72c`.
+The successful three-control campaign completed in 924.341311549 seconds;
+its 697613-byte report has SHA-256
+`004cb9cc60f4d36d9c17432ab90482032edcf781346fa8dcedd892b0723dc431`.
+Both durable processes exited zero with empty stderr. Separate saved readers
+then passed in 11.089021135 and 3.970435938 seconds with all original inputs
+mounted read-only. The production reader retained all eleven saved-data
+consistency checks.
+
+Complete new-guest and fresh-replay originals are published under
+`validation/runtime108-getrusage-nochild-qualified-20270101/`. The
+7430564-byte `qualified-new-guests-and-replays.tar.xz` has SHA-256
+`4a5f650f46eebce0536637f1d29b1051c008d700ba634935cd1863da1238ba2e`.
+Its 2407 members contain 197788286 original bytes; independent readers on
+the execution and publication hosts checked every member's bytes, mode and
+digest. `matrix-summary.json` binds the retained and new campaigns to the
+same production image and records the three separate control images.
+
+The earlier failed guests and diagnosis attempts are also preserved in full:
+`original-failed-guests-and-diagnostics.tar.xz` in the consumer-correction
+evidence directory contains 1621 members and 83442224 original bytes. Its
+3939528-byte archive has SHA-256
+`39cf83eac09233d1a957fa56e749024358c786a131a6a1cc613ba7d7031fa395`.
+Both original failed campaign reports keep their original status. The seven
+successful fresh guests are recorded separately and do not rewrite history.
 
 ### Initial consumer ABI failures
 
