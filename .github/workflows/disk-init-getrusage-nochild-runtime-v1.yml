@@ -9,6 +9,7 @@ name: Native HIA runtime108 child resource usage
     - tools/*getrusage_nochild*
     - tools/*getrusage_div*
     - tools/restore_hia_runtime105_published_build_v1.py
+    - tools/disk_init_user_entry_runtime_provider_v1.py
     - tests/*getrusage_nochild*
     - tests/test_disk_init_getrusage_div_stack_v1.py
     - src/disk_init_getrusage_nochild_frame_v1.hepta
@@ -84,6 +85,8 @@ jobs:
             ".github/workflows/disk-init-getrusage-nochild-runtime-v1.yml",
             "tools/restore_hia_runtime105_published_build_v1.py",
             "tools/stage_disk_init_getrusage_nochild_sources_v1.py",
+            "tools/stage_disk_init_getrusage_nochild_consumers_v1.py",
+            "compatibility/disk-init-getrusage-nochild-v1-consumers.json",
             "tools/disk_init_getrusage_nochild_v1.mk",
             "compatibility/disk-init-getrusage-nochild-v1-overlay.json"):
             source=root/"candidate"/name
@@ -143,6 +146,15 @@ jobs:
           --baseline-report /__w/_temp/production-kernel-entry-v3-52919358826-1/entry/runtime105/report.json \
           --output "$root/evidence/source-overlay" \
           2>&1 | tee "$root/evidence/source-overlay.log"
+    - name: Bind all 17 qualified consumer inputs without changing the original 699
+      run: |
+        set -euo pipefail
+        root="$HIA_GETRUSAGE_ROOT"
+        python3 -I -S -B "$root/candidate/tools/stage_disk_init_getrusage_nochild_consumers_v1.py" \
+          --candidate "$root/candidate" \
+          --overlay-report "$root/evidence/source-overlay/report.json" \
+          --output "$root/evidence/consumer-overlay" \
+          2>&1 | tee "$root/evidence/consumer-overlay.log"
     - name: Restore the released Core, disjoint and privileged user-view compilers
       run: |
         set -euo pipefail
@@ -178,6 +190,13 @@ jobs:
             2>&1 | tee "$root/evidence/source-final.log"
         else
           printf '%s\n' 'NO_COMPLETE_SOURCE_OVERLAY_RECEIPT' > "$root/evidence/source-final.log"
+        fi
+        if test -f "$root/evidence/consumer-overlay/report.json"; then
+          python3 -I -S -B "$root/candidate/tools/stage_disk_init_getrusage_nochild_consumers_v1.py" \
+            --verify-only "$root/evidence/consumer-overlay/report.json" \
+            2>&1 | tee "$root/evidence/consumer-final.log"
+        else
+          printf '%s\n' 'NO_COMPLETE_CONSUMER_OVERLAY_RECEIPT' > "$root/evidence/consumer-final.log"
         fi
     - name: Preserve complete evidence and file modes
       if: always() && env.HIA_GETRUSAGE_ROOT != ''
