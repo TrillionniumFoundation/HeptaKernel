@@ -1,0 +1,181 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_task_cpu_accounting_publish_v1)
+import native_task_cpu_intervals_snapshot_v1(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_task_accounting_publish(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_task_cpu_accounting_publish_v1(request:readbuf,cpu_owner:readbuf,workspace:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(request:readbuf,cpu_owner:readbuf,workspace:mutbuf)
+  v0:usize = buffer.len(request)
+  v1:usize = const() {"value":48}
+  v2:bool = compare.eq(v0,v1)
+  v3:usize = buffer.len(cpu_owner)
+  v4:usize = const() {"value":128}
+  v5:bool = compare.eq(v3,v4)
+  v6:usize = buffer.len(workspace)
+  v7:usize = const() {"value":928}
+  v8:bool = compare.eq(v6,v7)
+  v9:bool = bool.and(v2,v5)
+  v10:bool = bool.and(v9,v8)
+  branch v10 snapshot(request,cpu_owner,workspace) bad_shape()
+block snapshot(snapshot_request:readbuf,snapshot_cpu:readbuf,snapshot_workspace:mutbuf)
+  v11:usize = const() {"value":0}
+  v12:usize = const() {"value":40}
+  v13:readbuf = borrow.read_range(snapshot_request,v11,v12)
+  v14:usize = const() {"value":328}
+  v15:usize = const() {"value":64}
+  v16:mutbuf = borrow.mut_range(snapshot_workspace,v14,v15)
+  v17:u64 = call(v13,snapshot_cpu,v16) {"function":"native_task_cpu_intervals_snapshot_v1"}
+  _ = loan.end(v16)
+  _ = loan.end(v13)
+  v18:u64 = const() {"value":0}
+  v19:bool = compare.eq(v17,v18)
+  branch v19 stage(snapshot_request,snapshot_workspace) refused(v17)
+block stage(stage_request:readbuf,stage_workspace:mutbuf)
+  v20:usize = const() {"value":0}
+  v21:usize = const() {"value":328}
+  v22:readbuf = borrow.read_range(stage_workspace,v20,v21)
+  v23:usize = const() {"value":600}
+  v24:usize = const() {"value":328}
+  v25:mutbuf = borrow.mut_range(stage_workspace,v23,v24)
+  v26:u32 = call(v22,v25) {"function":"cpap_copy"}
+  _ = loan.end(v25)
+  _ = loan.end(v22)
+  v27:usize = const() {"value":664}
+  v28:usize = const() {"value":88}
+  v29:readbuf = borrow.read_range(stage_workspace,v27,v28)
+  v30:usize = const() {"value":424}
+  v31:usize = const() {"value":88}
+  v32:mutbuf = borrow.mut_range(stage_workspace,v30,v31)
+  v33:u32 = call(v29,v32) {"function":"cpap_copy"}
+  _ = loan.end(v32)
+  _ = loan.end(v29)
+  v34:usize = const() {"value":752}
+  v35:usize = const() {"value":88}
+  v36:readbuf = borrow.read_range(stage_workspace,v34,v35)
+  v37:usize = const() {"value":512}
+  v38:usize = const() {"value":88}
+  v39:mutbuf = borrow.mut_range(stage_workspace,v37,v38)
+  v40:u32 = call(v36,v39) {"function":"cpap_copy"}
+  _ = loan.end(v39)
+  _ = loan.end(v36)
+  v41:usize = const() {"value":0}
+  v42:u64 = call(stage_request,v41) {"function":"cpap_read"}
+  v43:usize = const() {"value":392}
+  v44:u32 = call(stage_workspace,v43,v42) {"function":"cpap_write"}
+  v45:usize = const() {"value":8}
+  v46:u64 = call(stage_request,v45) {"function":"cpap_read"}
+  v47:usize = const() {"value":400}
+  v48:u32 = call(stage_workspace,v47,v46) {"function":"cpap_write"}
+  v49:usize = const() {"value":16}
+  v50:u64 = call(stage_request,v49) {"function":"cpap_read"}
+  v51:usize = const() {"value":408}
+  v52:u32 = call(stage_workspace,v51,v50) {"function":"cpap_write"}
+  v53:usize = const() {"value":40}
+  v54:u64 = call(stage_request,v53) {"function":"cpap_read"}
+  v55:usize = const() {"value":416}
+  v56:u32 = call(stage_workspace,v55,v54) {"function":"cpap_write"}
+  v57:usize = const() {"value":328}
+  v58:usize = const() {"value":64}
+  v59:readbuf = borrow.read_range(stage_workspace,v57,v58)
+  v60:usize = const() {"value":0}
+  v61:u64 = call(v59,v60) {"function":"cpap_read"}
+  v62:usize = const() {"value":8}
+  v63:u64 = call(v59,v62) {"function":"cpap_read"}
+  _ = loan.end(v59)
+  v64:usize = const() {"value":440}
+  v65:u32 = call(stage_workspace,v64,v61) {"function":"cpap_write"}
+  v66:usize = const() {"value":448}
+  v67:u32 = call(stage_workspace,v66,v63) {"function":"cpap_write"}
+  v68:usize = const() {"value":392}
+  v69:usize = const() {"value":208}
+  v70:readbuf = borrow.read_range(stage_workspace,v68,v69)
+  v71:usize = const() {"value":600}
+  v72:usize = const() {"value":328}
+  v73:mutbuf = borrow.mut_range(stage_workspace,v71,v72)
+  v74:u64 = call(v70,v73) {"function":"native_task_accounting_publish"}
+  _ = loan.end(v73)
+  _ = loan.end(v70)
+  v75:u64 = const() {"value":0}
+  v76:bool = compare.eq(v74,v75)
+  branch v76 commit(stage_workspace) refused(v74)
+block commit(commit_workspace:mutbuf)
+  v77:usize = const() {"value":600}
+  v78:usize = const() {"value":328}
+  v79:readbuf = borrow.read_range(commit_workspace,v77,v78)
+  v80:usize = const() {"value":0}
+  v81:usize = const() {"value":328}
+  v82:mutbuf = borrow.mut_range(commit_workspace,v80,v81)
+  v83:u32 = call(v79,v82) {"function":"cpap_copy"}
+  _ = loan.end(v82)
+  _ = loan.end(v79)
+  v84:u64 = const() {"value":0}
+  ret(v84)
+block refused(refused_status:u64)
+  ret(refused_status)
+block bad_shape()
+  v85:u64 = const() {"value":1}
+  ret(v85)
+end
+fn cpap_copy(source:readbuf,destination:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(source:readbuf,destination:mutbuf)
+  zero:usize = const() {"value":0}
+  jump loop(source,destination,zero)
+block loop(s:readbuf,d:mutbuf,i:usize)
+  n:usize = buffer.len(s)
+  more:bool = compare.lt(i,n)
+  branch more byte(s,d,i) done()
+block byte(s1:readbuf,d1:mutbuf,i1:usize)
+  b:u8 = buffer.load(s1,i1)
+  _ = buffer.store(d1,i1,b)
+  one:usize = const() {"value":1}
+  following:usize = int.add.wrap(i1,one)
+  jump loop(s1,d1,following)
+block done()
+  status:u32 = const() {"value":0}
+  ret(status)
+end
+fn cpap_read(bytes:readbuf,base:usize) -> (u64) effects(read,trap) entry(start)
+block start(bytes:readbuf,base:usize)
+  initial:u64 = const() {"value":0}
+  jump loop(bytes,base,initial,initial)
+block loop(loop_bytes:readbuf,loop_base:usize,index:u64,accumulator:u64)
+  limit:u64 = const() {"value":8}
+  more:bool = compare.lt(index,limit)
+  branch more byte(loop_bytes,loop_base,index,accumulator) done(accumulator)
+block byte(byte_bytes:readbuf,byte_base:usize,byte_index:u64,byte_accumulator:u64)
+  offset:usize = int.cast(byte_index) {"mode":"wrap"}
+  address:usize = int.add.wrap(byte_base,offset)
+  octet:u8 = buffer.load(byte_bytes,address)
+  wide:u64 = int.cast(octet) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(byte_index,eight)
+  part:u64 = int.shl.checked(wide,shift)
+  combined:u64 = bit.or(byte_accumulator,part)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_bytes,byte_base,next,combined)
+block done(result:u64)
+  ret(result)
+end
+fn cpap_write(bytes:mutbuf,base:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(bytes:mutbuf,base:usize,value:u64)
+  initial:u64 = const() {"value":0}
+  jump loop(bytes,base,value,initial)
+block loop(loop_bytes:mutbuf,loop_base:usize,loop_value:u64,index:u64)
+  limit:u64 = const() {"value":8}
+  more:bool = compare.lt(index,limit)
+  branch more byte(loop_bytes,loop_base,loop_value,index) done()
+block byte(byte_bytes:mutbuf,byte_base:usize,byte_value:u64,byte_index:u64)
+  offset:usize = int.cast(byte_index) {"mode":"wrap"}
+  address:usize = int.add.wrap(byte_base,offset)
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(byte_index,eight)
+  part:u64 = int.shr.checked(byte_value,shift)
+  octet:u8 = int.cast(part) {"mode":"wrap"}
+  _ = buffer.store(byte_bytes,address,octet)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_bytes,byte_base,byte_value,next)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end

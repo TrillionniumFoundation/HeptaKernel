@@ -1,0 +1,26 @@
+{
+  "argv": [
+    "/usr/bin/python3.12",
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import ctypes,hashlib,json,runpy,sys\nfrom pathlib import Path\naudit=[]\nallowed=Path('/usr/bin/objdump').resolve()\nassert hashlib.sha256(allowed.read_bytes()).hexdigest()=='667a7e87b556cd4e1cff3a1cc96f5ded6c5ca83206bbf6c96132d5d49bf48223'\ndef check(event,args):\n if event=='subprocess.Popen':\n  executable=Path(args[0]).resolve()\n  assert executable==allowed,('unexpected saved-reader subprocess',args[0])\n  audit.append(dict(event=event,executable=str(executable),argv=list(args[1])))\n elif event in ('ctypes.dlopen','ctypes.dlsym','os.system','os.exec','os.posix_spawn','os.spawn','os.fork','os.forkpty'):\n  raise AssertionError('root saved replay denies '+event)\nsys.addaudithook(check)\naudit_path=Path(sys.argv[1]);target=sys.argv[2];report=sys.argv[3]\nsys.argv=[target,'--verify-only',report]\nrunpy.run_path(target,run_name='__main__')\naudit_path.write_text(json.dumps(dict(status='PASS',permitted_decoder_calls=audit,new_target_library_loads=0,new_native_subject_calls=0,new_hia_compiler_calls=0),indent=2)+'\\n')\n",
+    "/home/qian-qi/heptakernel-fdf862-cpu-publish-root-readback-r1/saved-audit.json",
+    "/home/qian-qi/heptakernel-fdf862-cpu-accounting-publish-source/tests/test_task_cpu_accounting_publish_v1.py",
+    "/home/qian-qi/heptakernel-fdf862-cpu-accounting-publish-native-r1/report.json"
+  ],
+  "cwd": "/home/qian-qi/heptakernel-fdf862-cpu-accounting-publish-source",
+  "returncode": 0,
+  "seconds": 6.313468931999523,
+  "stdout": {
+    "bytes": 750,
+    "mode": 384,
+    "sha256": "fb7dacf32d0331fbf70e99707aee7bd07c077f1cbf50705c8ab2ccf3f477049a"
+  },
+  "stderr": {
+    "bytes": 0,
+    "mode": 384,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
