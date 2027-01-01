@@ -1,0 +1,121 @@
+{
+  "admission_order": [
+    "both_exact_lengths",
+    "request_version_and_reserved",
+    "period_range",
+    "cycles_not_before_epoch",
+    "whole_product_capacity",
+    "final_addition_capacity",
+    "all_output_stores"
+  ],
+  "arithmetic": {
+    "addition_guard": "whole+floor(r*period_fs/1000000) must not wrap",
+    "approximate_multiplier_shift": false,
+    "bounded_fraction_product_max": 99999900000000,
+    "denominator": 1000000,
+    "ns": "floor((cycles-epoch_cycles)*period_fs/1000000)",
+    "remainder": "((cycles-epoch_cycles)*period_fs) modulo 1000000",
+    "repeated_per_interval_floor": false,
+    "split": "delta=q*1000000+r",
+    "whole_guard": "q <= UINT64_MAX/period_fs"
+  },
+  "caller_contract": [
+    "Supply live disjoint ordinary allocations and serialize mutable output access.",
+    "The same device period and epoch must be bound by a future protected clock-domain producer across samples.",
+    "This stateless converter rejects cycles below the supplied epoch, not cycles below a previous request.",
+    "No MMIO, hardware clock reads, device qualification or counter-wrap reconstruction occurs here.",
+    "No identity is authenticated and no clock_incarnation is issued; boot-owned authority is a separate interface.",
+    "All output stores are bytewise and not an atomic publication.",
+    "The three request values can be selected from a qualified HPET sample, but that transport is not implemented here."
+  ],
+  "complete_objects": 1,
+  "effects": {
+    "all_checks_before_first_store": true,
+    "entire_output_preserved_on_any_refusal": true,
+    "ordinary_disjoint_caller_memory": true,
+    "read_root_unchanged": true
+  },
+  "exact_identity": "(cycles-epoch_cycles)*period_fs = now_ns*1000000 + subnanosecond_remainder_fs",
+  "existing_converters": {
+    "reason": "Existing Linux cyc2ns intentionally normalizes mult/shift to u32 and wraps multiplication; elapsed additionally masks/clamps deltas. These released semantics do not implement exact bounded femtosecond division.",
+    "unchanged": {
+      "compatibility/native-linux-clocksource-cyc2ns-v1-abi.json": "bed9b165a1c7ca5e3105d56f7239d6a3ddb829426d9e7e2d09b589cdce4a4150",
+      "compatibility/native-linux-clocksource-elapsed-v1-abi.json": "c824f89035e8575dd1ebd8ea351e720e61212500418d30840caee11f02e670fb",
+      "src/linux_clocksource_cyc2ns_v1.hepta": "9bf22d6e01e0fc6b70f6c8f1b9ef84989212a9b5bf7f1dcdcce7cd652bfdaec6",
+      "src/linux_clocksource_elapsed_v1.hepta": "dfaef9422151c2193930d23e1fcb576e7174eb65b783ade2e8190591fe35a715"
+    }
+  },
+  "exports": [
+    {
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "name": "native_hpet_epoch_ns_values_v1",
+      "parameters": [
+        "readbuf",
+        "mutbuf"
+      ],
+      "register_words": 4,
+      "result": "u64",
+      "root_bytes": [
+        40,
+        32
+      ]
+    }
+  ],
+  "external_relocations": 0,
+  "imports": [],
+  "input": {
+    "bytes": 40,
+    "cycles_full_u64": true,
+    "encoding": "five little-endian u64",
+    "epoch_full_u64": true,
+    "fields": [
+      "version_1",
+      "cycles",
+      "epoch_cycles",
+      "period_fs",
+      "reserved_zero"
+    ],
+    "period_max": 100000000,
+    "period_min": 1
+  },
+  "ordinary_abi_records": 1,
+  "output": {
+    "bytes": 32,
+    "encoding": "four little-endian u64",
+    "fields": [
+      "now_ns",
+      "subnanosecond_remainder_fs",
+      "delta_cycles",
+      "period_fs"
+    ],
+    "maximum_ns": 18446744073709551615,
+    "remainder_max": 999999,
+    "remainder_min": 0
+  },
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification": {
+    "actual_current_authority_authenticated": false,
+    "clock_incarnation_issued": false,
+    "default_runtime_integrated": false,
+    "full_linux_acceptance": "HOLD",
+    "guest_executed": false,
+    "hardware_clock_connected": false,
+    "native_executed": false,
+    "source_candidate": true
+  },
+  "schema": "heptakernel.hpet-epoch-ns-values-abi.v1",
+  "source": "src/hpet_epoch_ns_values_v1.hepta",
+  "source_sha256": "feae3576b891fa724a2da0c28c48fcecc9e9638348effcf846b005391d33cdf0",
+  "status_codes": {
+    "BAD_PERIOD": 3,
+    "BAD_REQUEST": 2,
+    "BAD_SHAPE": 1,
+    "CYCLES_BEFORE_EPOCH": 4,
+    "NS_OVERFLOW": 5,
+    "OK": 0
+  }
+}

@@ -64,3 +64,6 @@ verify-initial-task-identity-saved-v1:
 
 # Supplied-clock numerical CPU intervals use the same released ordinary compilers.
 include tools/task_cpu_intervals_v1.mk
+
+# Exact fixed-epoch cycle conversion shares the released ordinary compilers.
+include tools/hpet_epoch_ns_values_v1.mk
