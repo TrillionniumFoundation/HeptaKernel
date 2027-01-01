@@ -5,7 +5,40 @@ allocator milestone closes only its stated component tests. Work proceeds in
 dependency order, preserving the exact baseline and every unmet obligation in
 `compatibility/coverage.json`.
 
-## Current integration queue
+## Current execution order — 2027-01-01
+
+The default entry is [runtime105](runtime105-restored-default-adoption-v1.md).
+The current manifest retains 17 whole-system gates, 422 syscall-table rows and
+659 source-family obligations, with none complete. The implementation inventory
+and retained image selection are summarized in [implementation status](implementation-status.md).
+
+1. Restore the complete original runtime105 evidence with its original readers
+   and pinned Python/binutils identities. Build the actual
+   [runtime109 umask graph](native-disk-init-fs-umask-runtime109-v1.md), then run
+   its full 45-boot campaign and saved verification. Record an observed link
+   result only after the image exists and passes the whole-image gates.
+2. Compose the accepted immutable ELF, qualified
+   [shared configuration v2](native-disk-init-shared-config-v2-qualification.md),
+   original memory policy, load ranges and heap ceiling with the prepared
+   shared VM caller. Preserve the configured cold-owner order, full-width
+   statuses, physical custody and all original whole-stack limits.
+3. Complete actual native original-Linux-C qualification for the six
+   [atomic32 derived](hia-linux-atomic32-derived-v1.md) and six
+   [conditional](linux-atomic32-conditional-v1.md) interfaces using the already
+   qualified CAS32 provider. Preserve their independent production-adoption
+   boundary after component qualification.
+4. Connect directory enumeration to real syscall217 capture/return and its
+   exclusive FD/OFD, immutable-image, stable-user-mapping and live 327-page
+   workspace owners. Connect paired process lifetime to real reserved memory,
+   loader retirement, callback/TLS execution, wait/reap and selected-frame return.
+5. Expand the complete Linux source/configuration/UAPI, architecture, driver,
+   filesystem, socket and SMP obligations in the acceptance manifest. Qualify
+   each new production route in its complete image before moving its status.
+
+The sections below retain the concrete integration requirements and historical
+component evidence supporting this order.
+
+## Retained integration requirements
 
 The [owned-directory copyout coordinator](native-ext2-dir-owned-copyout.md) is
 implemented and has two identical native compilations plus strict saved
@@ -157,8 +190,8 @@ The next default-process integration must:
    fork/clone, resource reclamation, concurrency and the remaining Linux scope.
 
 The new retained-pair evidence closes these specific IRQ/TLS and pending-wait
-boundaries; it does not change runtime101 selection or the syscall coverage
-ledger.
+boundaries. Those checkpoints retained their then-current runtime101 selection;
+the current default is runtime105. The syscall coverage ledger remains separate.
 
 The [directory FD/OFD device guest](native-ext2-dir-fd-owner-guest.md) now passes
 the unified 97-input source domain in twelve PC/Q35 boots: 332 owner calls,
@@ -238,7 +271,7 @@ lifecycle, shared cursor ownership, faultable usercopy and default syscall 217
 remain the next integration work; the current syscall ledger is 41 in progress
 and 381 not implemented. The [isolated directory guest campaign](native-ext2-dir-emit-guest.md) now completes eight PC/Q35 boots, 84 coordinator calls and 106,500 native sector reads, with complete loaded-code and memory observations. Its [raw evidence and root review](../validation/native-ext2-dir-emit-guest-20261222/README.md) retain the failed first linker cohort, successful fresh execution and separate saved verification. The maximum-directory guest covers selected mapping boundaries and tail continuation; the complete maximum walk remains in the host campaign.
 
-The published default is [runtime101](../validation/native-disk-init-callback-dispatch-runtime-20261221/README.md):
+The historical December 21 default was [runtime101](../validation/native-disk-init-callback-dispatch-runtime-20261221/README.md):
 101 native objects, 25 assembly CALL sites and 13 qualified compiler profiles.
 Native callback dispatch is integrated. The original finish-provider object,
 six full-width argument words, terminal exit publication and captured-frame

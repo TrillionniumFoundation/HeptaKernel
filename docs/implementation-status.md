@@ -6,9 +6,44 @@ gates, 422 x86 syscall-table rows and 659 source-family obligations remain
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
-## Current native integration and scope — 2026-12-25
+## Current default and acceptance inventory — 2027-01-01
 
-The current coverage manifest has 13 `IN_PROGRESS` and four `NOT_IMPLEMENTED`
+The default `make` entry is `production-kernel-v3`, selecting the qualified
+105-object image. The [runtime105 adoption record](runtime105-restored-default-adoption-v1.md)
+binds its original 24-case guest campaign, 696 syscall entries and 696 returns.
+The later runtime109 umask graph retains a separate build and 45-boot
+qualification requirement; planned object and boot counts are not completed
+execution counts.
+
+The current [acceptance manifest](../compatibility/coverage.json), snapshot
+`atomic-llist-component-progress-20261231`, contains:
+
+| Obligation | In progress | Not implemented | Complete |
+| --- | ---: | ---: | ---: |
+| Whole-system gates | 14 | 3 | 0 |
+| x86-64 syscall-table rows | 46 | 376 | 0 |
+| Source families | 9 | 650 | 0 |
+
+Both inventory completeness and full rewrite completion remain false. The
+dated sections below preserve their historical inventories and image choices.
+
+The [shared configuration v2 native campaign](native-disk-init-shared-config-v2-qualification.md)
+now closes its ordinary two-object compilation and call gate: 24 actual HIA
+compiles, 246 correct calls and five detected incorrect-graph calls. Every one
+of the 251 attempts has a known return and complete observation. Independent
+saved replay checks the original journals, complete roots and stack proofs.
+Cold accepted-image custody, policy initialization, privileged VM activation
+and the final runtime remain separate composition requirements.
+
+The [CAS32 provider](hia-kernel-cas32-v1.md) and
+[23-interface atomic32 core](linux-atomic32-core-v1.md) already have complete
+native component records. Their six derived and six conditional interfaces
+have separate build and native gates. Use those component records when
+selecting work; older source-only progress notes do not supersede them.
+
+## Historical native integration and scope — 2026-12-25
+
+The coverage manifest at this checkpoint had 13 `IN_PROGRESS` and four `NOT_IMPLEMENTED`
 whole-system gates, 42 `IN_PROGRESS` and 380 `NOT_IMPLEMENTED` syscall rows,
 and five `IN_PROGRESS` and 654 `NOT_IMPLEMENTED` source-family rows.
 `inventory_complete` and `full_rewrite_complete` remain false. Older dated
@@ -47,7 +82,7 @@ returns on one 2,530,632-byte image. All four positive stack proofs and six
 real ELF rejection controls pass. Its independent original saved readback
 passes all 34 cases. Strict postqualification, stack mutation cohorts, managed
 cache and complete target coverage retain separate qualification records.
-The default runtime selection remains 101 objects.
+The default runtime selection at this checkpoint remained 101 objects.
 
 ## Qualified local QEMU runtime restored — 2026-12-23
 
