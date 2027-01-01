@@ -53,6 +53,32 @@ native component records. Their six derived and six conditional interfaces
 have separate build and native gates. Use those component records when
 selecting work; older source-only progress notes do not supersede them.
 
+### Completed accounting components and original QEMU routes
+
+The ordinary source-only stage for the following accounting components is
+closed. Use these final native and saved records when selecting new work;
+older source-only notes below retain their historical scope.
+
+| Completed component gate | Final observed result |
+| --- | --- |
+| [times values v1](native-task-times-values-v1.md) | 497 calls: 491 correct calls, including 34 protected-page calls, and six incorrect-graph calls; saved replay passes. |
+| [Accounting/reap v1](native-task-accounting-reap-v1.md) | 292 actual calls through the complete six-object graph; saved replay passes. |
+| [Wait4 options/accounting v2](native-task-accounting-reap-options-v2.md) | 4,160 actual calls, all 64 legal option subsets, retained consume-once histories and nine rejected saved-evidence controls. |
+| [Isolated QEMU, original file-exec routes](qualified-qemu-module-isolation-v1.md#complete-original-workflow-routes-on-desktop) | 1,685 native exec-image checks and 56 actual PC/Q35 QEMU runs; the separate Linux oracles pass 23 execve-prefix and 89 O_TRUNC raw calls. |
+
+[GitHub Actions run 53128018819](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53128018819)
+independently passes both v1 accounting campaigns and their zero-call saved
+replays at `41365ce734e54723e4518e0286ec06efaa8aad6f`. Its
+[original artifact ZIP](../validation/native-task-accounting-values-ci-v1-20270101/hosted-41365ce7-original.zip)
+and [complete readback](../validation/native-task-accounting-values-ci-v1-20270101/hosted-41365ce7-readback.json)
+are retained with the successful job results. The v2 final batch and earlier
+qualification attempts keep separate counts in their own evidence.
+
+These close component and emulator regression stages. Real current-task
+ownership, accounting producers and faultable usercopy remain production
+integration dependencies. The default stays at runtime105; complete counts
+remain zero for all 17 system gates, 422 syscall rows and 659 source families.
+
 ## Historical native integration and scope — 2026-12-25
 
 The coverage manifest at this checkpoint had 13 `IN_PROGRESS` and four `NOT_IMPLEMENTED`

@@ -2,29 +2,17 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Reject independently altered saved accounting/reap observations."""
 from __future__ import annotations
-import argparse, copy, json, sys, shutil
+import argparse, copy, json, sys
 from pathlib import Path
 if sys.flags.optimize or not __debug__:raise SystemExit("Assertions required")
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"tests"))
 import test_task_accounting_reap_v2 as consumer
+import task_accounting_reap_replay_guard_v2 as replay_guard
 native=consumer.native
 
 def forbid_execution():
-    """Replay may statically decode bytes; no library load or compiler run."""
-    decoder = Path(shutil.which("objdump")).resolve()
-    expected = native.identity(decoder)
-    def audit(event, args):
-        if event == "ctypes.dlopen":
-            raise RuntimeError("Saved replay cannot load a library")
-        if event in ("os.system", "os.posix_spawn", "os.exec", "os.fork"):
-            raise RuntimeError("Saved replay cannot start target execution")
-        if event == "subprocess.Popen":
-            executable = Path(args[0]).resolve()
-            if executable != decoder or native.identity(executable) != expected:
-                raise RuntimeError("Saved replay may execute only the identified static objdump decoder")
-    sys.addaudithook(audit)
-    return expected
+    return replay_guard.install_guard()
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -32,6 +20,7 @@ def main():
     parser.add_argument("--output",type=Path,required=True)
     args=parser.parse_args();output=args.output.resolve();output.mkdir(parents=True,exist_ok=False)
     original=args.report.resolve();source=original.read_bytes();base=json.loads(source)
+    execution_guard=replay_guard.run_controls(output/"audit-guard")
     decoder=forbid_execution()
     baseline=consumer.verify(original)
     journal_path=Path(base["observations"]["path"]);journal_bytes=journal_path.read_bytes()
@@ -74,6 +63,10 @@ def main():
     result=dict(schema="heptakernel.task-accounting-reap-saved-controls.v2",status="PASS",baseline=baseline,
         controls=receipts,control_count=len(receipts),subject_entry_calls=0,compiler_executions=0,
         runtime_execution_forbidden=True,static_decoder=decoder,
+        execution_guard_controls=native.identity(output/"audit-guard/report.json"),
+        execution_guard_fresh_children=execution_guard["fresh_children"],
+        execution_guard_static_decoders=execution_guard["static_decoder_processes"],
+        execution_guard_rejected_controls=execution_guard["rejected_controls"],
         library_loads=0,guest_executions=0,source_consumer=native.identity(Path(consumer.__file__)),
         control_driver=native.identity(Path(__file__)),original_report=native.identity(original))
     native.write_json(output/"report.json",result)

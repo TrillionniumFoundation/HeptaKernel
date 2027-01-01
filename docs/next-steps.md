@@ -41,6 +41,34 @@ and retained image selection are summarized in [implementation status](implement
 The sections below retain the concrete integration requirements and historical
 component evidence supporting this order.
 
+### Accounting production dependencies within this order
+
+The [times v1](native-task-times-values-v1.md),
+[accounting/reap v1](native-task-accounting-reap-v1.md) and
+[wait4 options v2](native-task-accounting-reap-options-v2.md) native and saved
+component stages are complete. Their source-only notes are historical; the
+next work is their actual production ownership and syscall composition.
+
+First connect real syscall98 `RUSAGE_CHILDREN` to a kernel-owned current-task
+identity, its persistent CHILDREN accounting record and the real owned
+usercopy path. Establish from the implemented process-creation capabilities
+and actual syscall dispatch that this bounded runtime cannot create a child
+before relying on an initially zero CHILDREN record. A supplied PID or a
+fixture owner is not current-task authority.
+
+Preserve every fixed runtime105 physical address and original owner/workspace
+boundary. Allocate new scratch independently after the original resources,
+and check the complete u64 provider status before legacy callback
+classification; high-word refusals must not become success or process exit.
+Qualify the composed image with the complete original guest matrix, including
+its expected refusals, and saved replay before considering a default change.
+
+`RUSAGE_SELF`, `RUSAGE_THREAD` and times100 additionally require real owner,
+CPU-accounting and configured clock producers with the required sampling
+order. IRQ counts are not CPU time and cannot substitute for those producers.
+The existing runtime109 and prepared shared-VM branches continue under the
+current execution order above.
+
 ## Retained integration requirements
 
 The [owned-directory copyout coordinator](native-ext2-dir-owned-copyout.md) is
