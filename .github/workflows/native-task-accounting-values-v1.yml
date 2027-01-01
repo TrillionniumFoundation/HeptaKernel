@@ -1,0 +1,125 @@
+name: Native HIA reap accounting and times values
+'on':
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/native-task-accounting-values-v1.yml
+      - tools/task_accounting_values_v1.mk
+      - src/task_accounting_*.hepta
+      - src/task_times_values_v1.hepta
+      - src/task_wait4_*.hepta
+      - src/task_terminal_wait.hepta
+      - src/task_rusage_values.hepta
+      - src/linux_jiffies_clock_hz_v1.hepta
+      - tests/*task_accounting*
+      - tests/*task_times*
+      - tests/*task_wait4*
+      - tests/*task_terminal_wait*
+      - tests/*task_rusage*
+      - tests/linux_reference/task_times_values_v1_locked/**
+      - tests/linux_reference/getrusage_values_locked/**
+      - tools/author_task_accounting_*.py
+      - tools/author_task_times_values_v1.py
+      - compatibility/task-accounting-*.json
+      - compatibility/native-task-times-values-v1-abi.json
+      - compatibility/hia-toolchain-lock.json
+      - compatibility/hia-link-disjoint-toolchain-lock.json
+      - tools/restore_hia_selected_runtime_toolchains_v1.py
+      - tools/restore_hia_production_runtime_toolchains_v1.py
+      - docs/native-task-accounting-reap-v1.md
+      - docs/native-task-times-values-v1.md
+permissions:
+  contents: read
+concurrency:
+  group: native-task-accounting-values-v1-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  native-components:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 60
+    env:
+      LANG: C
+      LC_ALL: C
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install native build tools
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git python3 binutils gcc libc6-dev make xz-utils
+      - name: Checkout complete source and released ordinary compilers
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: true
+          sparse-checkout: |
+            .github/workflows
+            arch
+            compatibility
+            docs
+            src
+            tests
+            tools
+            validation/production-runtime-toolchains-v1-20261228
+            validation/production-runtime-toolchains-v2-20261228
+            validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3
+      - name: Allocate fresh evidence and bind the source commit
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/task-accounting-values-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          test ! -e "$evidence"
+          mkdir -m 700 "$evidence" "$evidence/temporary"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git rev-parse HEAD > "$evidence/source-commit.txt"
+          test "$(cat "$evidence/source-commit.txt")" = "$GITHUB_SHA"
+          git diff --exit-code
+          {
+            printf 'HIA_ACCOUNTING_VALUES_EVIDENCE=%s\n' "$evidence"
+            printf 'TMPDIR=%s\n' "$evidence/temporary"
+          } >> "$GITHUB_ENV"
+      - name: Restore the original Core and disjoint compiler closures
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/restore_hia_selected_runtime_toolchains_v1.py \
+            --profile core --profile disjoint \
+            --output "$HIA_ACCOUNTING_VALUES_EVIDENCE/toolchains" \
+            2>&1 | tee "$HIA_ACCOUNTING_VALUES_EVIDENCE/restore.log"
+      - name: Compile complete object graphs and execute native campaigns
+        run: |
+          set -euo pipefail
+          make qualify-task-accounting-values-v1 \
+            TASK_ACCOUNTING_VALUES_CORE_COMPILER="$HIA_ACCOUNTING_VALUES_EVIDENCE/toolchains/profiles/core/native-compiler-rebuilt-2" \
+            TASK_ACCOUNTING_VALUES_DISJOINT_COMPILER_DIR="$HIA_ACCOUNTING_VALUES_EVIDENCE/toolchains/profiles/disjoint" \
+            TASK_ACCOUNTING_REAP_V1_OUTPUT="$HIA_ACCOUNTING_VALUES_EVIDENCE/reap" \
+            TASK_TIMES_VALUES_V1_OUTPUT="$HIA_ACCOUNTING_VALUES_EVIDENCE/times" \
+            2>&1 | tee "$HIA_ACCOUNTING_VALUES_EVIDENCE/qualify.log"
+      - name: Replay saved observations and verify unchanged sources
+        run: |
+          set -euo pipefail
+          make replay-task-accounting-values-v1 \
+            TASK_ACCOUNTING_REAP_V1_REPORT="$HIA_ACCOUNTING_VALUES_EVIDENCE/reap/report.json" \
+            TASK_TIMES_VALUES_V1_REPORT="$HIA_ACCOUNTING_VALUES_EVIDENCE/times/report.json" \
+            2>&1 | tee "$HIA_ACCOUNTING_VALUES_EVIDENCE/replay.log"
+          git diff --exit-code
+          git status --porcelain --untracked-files=all > "$HIA_ACCOUNTING_VALUES_EVIDENCE/source-state.txt"
+          test ! -s "$HIA_ACCOUNTING_VALUES_EVIDENCE/source-state.txt"
+      - name: Preserve original files and modes, including failed attempts
+        if: always() && env.HIA_ACCOUNTING_VALUES_EVIDENCE != ''
+        run: |
+          set -euo pipefail
+          tar -C "$HIA_ACCOUNTING_VALUES_EVIDENCE" -cJf "$HIA_ACCOUNTING_VALUES_EVIDENCE.tar.xz" .
+          sha256sum "$HIA_ACCOUNTING_VALUES_EVIDENCE.tar.xz" > "$HIA_ACCOUNTING_VALUES_EVIDENCE.tar.xz.sha256"
+      - name: Retain native evidence
+        if: always() && env.HIA_ACCOUNTING_VALUES_EVIDENCE != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: task-accounting-values-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.HIA_ACCOUNTING_VALUES_EVIDENCE }}.tar.xz
+            ${{ env.HIA_ACCOUNTING_VALUES_EVIDENCE }}.tar.xz.sha256
+          if-no-files-found: error
+          retention-days: 30

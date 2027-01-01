@@ -3706,3 +3706,6 @@ include tools/linux_atomic64_signed_conditional_v1.mk
 
 # Native errno and private-ready exec continuation.
 include tools/disk_init_exec_prepare_continue_v1.mk
+
+# Native normal-child accounting commits and supplied times(2) values.
+include tools/task_accounting_values_v1.mk
