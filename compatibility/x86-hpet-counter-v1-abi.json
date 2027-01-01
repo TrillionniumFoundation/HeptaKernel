@@ -1,0 +1,144 @@
+{
+  "complete_exports": [
+    {
+      "parameters": [
+        "state:u64",
+        "state_bytes:u64",
+        "owner:u64",
+        "base:u64"
+      ],
+      "result": "u64",
+      "role": "initialize",
+      "symbol": "f0"
+    },
+    {
+      "parameters": [
+        "state:u64",
+        "state_bytes:u64",
+        "owner:u64",
+        "output:u64",
+        "output_bytes:u64"
+      ],
+      "result": "u64",
+      "role": "sample",
+      "symbol": "f1"
+    }
+  ],
+  "effects": [
+    "privilege",
+    "atomic",
+    "read",
+    "write",
+    "trap"
+  ],
+  "hpet": {
+    "base": 4275044352,
+    "bounded_high_low_high_attempts": 8,
+    "capabilities": 0,
+    "configuration": 16,
+    "counter": 240,
+    "counter_reset_by_subject": false,
+    "interrupt_status": 32,
+    "mapped_bytes": 4096,
+    "only_device_write": "configuration low32 OR 1",
+    "period_max": 100000000,
+    "period_min": 1,
+    "period_unit": "femtoseconds",
+    "required_counter_bits": 64,
+    "timer_config_base": 256,
+    "timer_stride": 32
+  },
+  "imports": [],
+  "padding_zero": [
+    384,
+    512
+  ],
+  "preconditions": [
+    "One BSP; CPL0 long mode; IF and DF clear; no nested NMI or concurrent writer.",
+    "Fixed trusted supervisor uncacheable HPET mapping; generic ACPI discovery is not implemented.",
+    "State and output are resident exclusive real allocations without physical aliases; numeric range checks do not prove authority.",
+    "Caller must fail-stop on status128 or a trap after the device-write boundary; no hardware rollback is claimed.",
+    "Only the bound owner may operate this hardware instance; owner is an equality handle, not authentication."
+  ],
+  "profile": "hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf",
+  "publication": {
+    "all_software_validation_before_software_writes": true,
+    "atomic_multiword_publication": false,
+    "hardware_enable_before_state_publish": true,
+    "hardware_failure_rollback": false,
+    "initialization_magic_last": true
+  },
+  "root_geometry": {
+    "alignment": 8,
+    "output_bytes": 64,
+    "output_state_disjoint": true,
+    "resident_end": 1073741824,
+    "resident_low": 1048576,
+    "state_bytes": 512
+  },
+  "sample_words": [
+    "cycles",
+    "period_fs",
+    "epoch_cycles",
+    "elapsed_cycles",
+    "sample_number",
+    "owner",
+    "capabilities",
+    "enabled_configuration"
+  ],
+  "schema": "heptakernel.x86-hpet-counter.v1",
+  "scope": {
+    "continuous_counter_source": true,
+    "cpu_accounting_connected": false,
+    "full_linux_acceptance": "HOLD",
+    "host_privileged_execution": false,
+    "nanosecond_conversion": false,
+    "production_runtime_integrated": false,
+    "real_hardware_requires_guest_qualification": true,
+    "smp": false,
+    "suspend_resume": false
+  },
+  "source": "src/x86_hpet_counter_v1.hepta",
+  "source_sha256": "ee4d34d9c9e71fcec942180d6c61127e4cbcb6a12f0a53c9feafdfb6646c0869",
+  "state_words": {
+    "capabilities": 40,
+    "enabled_configuration": 48,
+    "epoch_cycles": 64,
+    "hpet_base": 32,
+    "last_cycles": 72,
+    "magic": 0,
+    "original_configuration": 104,
+    "owner": 16,
+    "page_root": 96,
+    "period_fs": 56,
+    "reserved_zero": [
+      112,
+      120
+    ],
+    "sample_count": 80,
+    "self": 24,
+    "timer_count": 88,
+    "version": 8
+  },
+  "statuses": {
+    "already_active_or_legacy": 5,
+    "bad_capabilities": 4,
+    "bad_execution_context": 2,
+    "bad_shape": 1,
+    "counter_backwards_or_wrapped": 11,
+    "counter_unstable": 7,
+    "hardware_binding_changed": 8,
+    "hardware_changed_after_enable_fail_stop": 128,
+    "invalid_state_or_owner": 9,
+    "ok": 0,
+    "sample_count_overflow": 10,
+    "state_not_empty": 3,
+    "timer_interrupts_active": 6
+  },
+  "timer_binding": {
+    "offset": 128,
+    "slots": 32,
+    "stride": 8,
+    "unused_zero": true
+  }
+}
