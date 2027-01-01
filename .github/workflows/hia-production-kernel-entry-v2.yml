@@ -1,4 +1,4 @@
-name: Build and qualify the default runtime104 production entry
+name: Build and qualify the explicit runtime104 production entry
 
 "on":
   push:
@@ -106,8 +106,11 @@ jobs:
       - name: Test production entry orchestration
         run: |
           set -euo pipefail
-          python3 -I -S -B tests/test_hia_production_boot_v2.py > "$HIA_PRODUCTION_V2_CI_ROOT/entry-tests.log" 2>&1
+          status=0
+          python3 -I -S -B tests/test_hia_production_boot_v2.py > "$HIA_PRODUCTION_V2_CI_ROOT/entry-tests.log" 2>&1 || status=$?
+          printf '%s\n' "$status" > "$HIA_PRODUCTION_V2_CI_ROOT/entry-tests.exitcode"
           cat "$HIA_PRODUCTION_V2_CI_ROOT/entry-tests.log"
+          exit "$status"
       - name: Build through the explicit runtime104 entry
         run: |
           set -euo pipefail

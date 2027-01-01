@@ -184,9 +184,9 @@ class ProductionEntryTests(unittest.TestCase):
         self.assertEqual(result.stderr, "")
         return shlex.split(result.stdout.replace("\\\n", " "))
 
-    def test_root_bare_make_selects_exact_runtime104_adoption(self):
+    def test_explicit_runtime104_make_selects_exact_adoption(self):
         destination = self.base / "default104-dry-run"
-        arguments = self.root_make_dry_run([], [
+        arguments = self.root_make_dry_run(["production-kernel-v2"], [
             "HIA_PRODUCTION_V2_PYTHON=/usr/bin/python3",
             "HIA_PRODUCTION_V2_OUTPUT=" + str(destination),
             "HIA_PRODUCTION_V2_TOOLCHAIN_REPORT=",
