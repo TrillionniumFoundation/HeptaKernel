@@ -1,0 +1,248 @@
+name: Native HIA boot-owned initial task identity109
+'on':
+  workflow_dispatch: {}
+  push:
+    branches:
+    - main
+    paths:
+    - .github/workflows/disk-init-initial-task-identity-runtime-v1.yml
+    - tools/*initial_task_identity*
+    - tests/*initial_task_identity*
+    - tools/stage_disk_init_getrusage_nochild_sources_v1.py
+    - tools/stage_disk_init_getrusage_nochild_consumers_v1.py
+    - tools/restore_hia_runtime105_published_build_v1.py
+    - tools/disk_init_user_entry_runtime_provider_v1.py
+    - src/initial_task_identity_v1.hepta
+    - arch/x86_64/disk_init_initial_task_identity_v1_boot.*
+    - compatibility/disk-init-initial-task-identity*.json
+    - compatibility/initial-task-identity-v1-abi.json
+    - compatibility/disk-init-getrusage-nochild-v1-consumers.json
+    - docs/runtime-initial-task-identity-v1.md
+permissions:
+  contents: read
+concurrency:
+  group: disk-init-initial-task-identity-runtime-v1-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  initial-task-identity109:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 360
+    env:
+      LANG: C
+      LC_ALL: C
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - name: Install the original native tool families
+      run: |
+        set -euo pipefail
+        apt-get update
+        apt-get install -y --no-install-recommends ca-certificates git python3 build-essential binutils e2fsprogs make xz-utils time
+    - name: Checkout current sources and the permanently published runtime105 inputs
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        path: identity109-candidate
+        persist-credentials: false
+        sparse-checkout-cone-mode: true
+        sparse-checkout: |
+          .github/workflows
+          arch
+          compatibility
+          docs
+          src
+          tests
+          tools
+          validation/production-runtime-toolchains-v1-20261228
+          validation/production-runtime-toolchains-v2-20261228
+          validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3
+          validation/runtime105-restored-guest-complete-20261231-a10c
+          validation/runtime109-initial-task-identity-static-20270101
+    - name: Preserve current sources outside the original source path
+      run: |
+        set -euo pipefail
+        root="$RUNNER_TEMP/identity109-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+        test ! -e "$root"
+        mkdir -m 700 "$root" "$root/evidence" "$root/download" "$root/temporary"
+        python3 -I -S -B - "$root" <<'PYCODE'
+        import json,os,pathlib,shutil,subprocess,sys
+        root=pathlib.Path(sys.argv[1]).resolve(strict=True)
+        workspace=pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
+        assert workspace==pathlib.Path("/__w/HeptaKernel/HeptaKernel")
+        checkout=workspace/"identity109-candidate"
+        assert {p.name for p in workspace.iterdir()}=={checkout.name}
+        command=["git","-c","safe.directory="+str(checkout),"-C",str(checkout),"rev-parse","HEAD"]
+        head=subprocess.check_output(command,text=True).strip()
+        assert head==os.environ["GITHUB_SHA"]
+        subprocess.run(["git","-c","safe.directory="+str(checkout),"-C",str(checkout),"diff","--exit-code"],check=True)
+        shutil.move(str(checkout),str(root/"candidate"))
+        assert not any(workspace.iterdir())
+        context=dict(schema="heptakernel.initial-task-identity-runtime109-hosted.v1",source_commit=head,
+                     run_id=os.environ["GITHUB_RUN_ID"],run_attempt=os.environ["GITHUB_RUN_ATTEMPT"],
+                     original_source_commit="3f3b5eccbcb210ed7e6414c212cddbf54201c3e3",
+                     original_source_root=str(workspace),candidate=str(root/"candidate"),
+                     default_runtime_installed=False,full_linux_acceptance="HOLD")
+        (root/"evidence/context.json").write_text(json.dumps(context,sort_keys=True,indent=2)+"\n")
+        for name in (
+            ".github/workflows/disk-init-getrusage-nochild-runtime-v1.yml",
+            ".github/workflows/disk-init-initial-task-identity-runtime-v1.yml",
+            "tools/stage_disk_init_initial_task_identity_sources_v1.py",
+            "compatibility/disk-init-initial-task-identity-v1-overlay.json",
+            "tools/freeze_disk_init_initial_task_identity_execution_v1.py",
+            "tools/verify_disk_init_initial_task_identity_retained_v1.py",
+            "tools/disk_init_initial_task_identity_v1.mk",
+            "validation/runtime109-initial-task-identity-static-20270101/ci-source-closure.json",
+            "tools/restore_hia_runtime105_published_build_v1.py",
+            "tools/stage_disk_init_getrusage_nochild_sources_v1.py",
+            "tools/stage_disk_init_getrusage_nochild_consumers_v1.py",
+            "compatibility/disk-init-getrusage-nochild-v1-consumers.json",
+            "tools/disk_init_getrusage_nochild_v1.mk",
+            "compatibility/disk-init-getrusage-nochild-v1-overlay.json"):
+            source=root/"candidate"/name
+            assert source==source.resolve(strict=True)
+            saved=root/"evidence/entry-sources"/name
+            saved.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(source,saved)
+            saved.chmod(source.stat().st_mode&0o777)
+            assert saved.read_bytes()==source.read_bytes()
+        PYCODE
+        {
+          printf 'HIA_IDENTITY_ROOT=%s\n' "$root"
+          printf 'TMPDIR=%s\n' "$root/temporary"
+        } >> "$GITHUB_ENV"
+    - name: Checkout the exact original runtime105 sources
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        ref: 3f3b5eccbcb210ed7e6414c212cddbf54201c3e3
+        persist-credentials: false
+        sparse-checkout-cone-mode: true
+        sparse-checkout: |
+          .github/workflows
+          arch
+          compatibility
+          docs
+          src
+          tests
+          tools
+          validation/production-runtime-toolchains-v1-20261228
+          validation/qualified-kernel-vmviews-compilers-20261227
+          validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3
+          validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2
+          validation/native-vfs-write-commit-20261208/linux-reference
+    - name: Reassemble the permanently published archive
+      run: |
+        set -euo pipefail
+        root="$HIA_IDENTITY_ROOT"
+        capsule="$root/candidate/validation/runtime105-restored-guest-complete-20261231-a10c"
+        python3 -I -S -B "$capsule/reassembly/reassemble-from-publication-manifest.py" \
+          "$root/candidate" "$root/download/published-work.tar.xz" \
+          2>&1 | tee "$root/evidence/reassembly.log"
+    - name: Restore every original build member and original tool binding
+      run: |
+        set -euo pipefail
+        root="$HIA_IDENTITY_ROOT"
+        python3 -I -S -B "$root/candidate/tools/restore_hia_runtime105_published_build_v1.py" \
+          --archive "$root/download/published-work.tar.xz" \
+          --index "$root/candidate/validation/runtime105-restored-guest-complete-20261231-a10c/work.tar.xz.index.json" \
+          --output "$root/evidence/baseline-restoration" \
+          2>&1 | tee "$root/evidence/baseline-restoration.log"
+    - name: Install exactly 82 new source inputs and preserve all original 617
+      run: |
+        set -euo pipefail
+        root="$HIA_IDENTITY_ROOT"
+        python3 -I -S -B "$root/candidate/tools/stage_disk_init_getrusage_nochild_sources_v1.py" \
+          --candidate "$root/candidate" \
+          --baseline-report /__w/_temp/production-kernel-entry-v3-52919358826-1/entry/runtime105/report.json \
+          --output "$root/evidence/source-overlay" \
+          2>&1 | tee "$root/evidence/source-overlay.log"
+    - name: Bind all 17 qualified consumer inputs without changing the original 699
+      run: |
+        set -euo pipefail
+        root="$HIA_IDENTITY_ROOT"
+        python3 -I -S -B "$root/candidate/tools/stage_disk_init_getrusage_nochild_consumers_v1.py" \
+          --candidate "$root/candidate" \
+          --overlay-report "$root/evidence/source-overlay/report.json" \
+          --output "$root/evidence/consumer-overlay" \
+          2>&1 | tee "$root/evidence/consumer-overlay.log"
+    - name: Install the 34 identity inputs and three independent entrypoints
+      run: |
+        set -euo pipefail
+        root="$HIA_IDENTITY_ROOT"
+        python3 -I -S -B "$root/candidate/tools/stage_disk_init_initial_task_identity_sources_v1.py" \
+          --candidate "$root/candidate" \
+          --consumer-report "$root/evidence/consumer-overlay/report.json" \
+          --output "$root/evidence/identity-source-overlay" \
+          2>&1 | tee "$root/evidence/identity-source-overlay.log"
+    - name: Restore the released Core, disjoint and privileged user-view compilers
+      run: |
+        set -euo pipefail
+        root="$HIA_IDENTITY_ROOT"
+        python3 -I -S -B "$root/candidate/tools/restore_hia_selected_runtime_toolchains_v1.py" \
+          --profile core --profile disjoint --profile user-views \
+          --output "$root/evidence/toolchains" \
+          2>&1 | tee "$root/evidence/toolchain-restoration.log"
+    - name: Build both graphs and execute the complete identity109 guest matrices
+      run: |
+        set -euo pipefail
+        root="$HIA_IDENTITY_ROOT"
+        original=/__w/_temp/production-kernel-entry-v3-52919358826-1
+        /usr/bin/time -v -o "$root/evidence/campaign.resources" \
+          make -j1 -f tools/disk_init_initial_task_identity_v1.mk qualify-disk-init-initial-task-identity-v1 \
+          INITIAL_TASK_IDENTITY_CORE_COMPILER="$root/evidence/toolchains/profiles/core/native-compiler-rebuilt-2" \
+          INITIAL_TASK_IDENTITY_DISJOINT_COMPILER_DIR="$root/evidence/toolchains/profiles/disjoint" \
+          INITIAL_TASK_IDENTITY_USER_VIEWS_COMPILER_DIR="$root/evidence/toolchains/profiles/user-views" \
+          INITIAL_TASK_IDENTITY_BASELINE_REPORT="$original/entry/runtime105/report.json" \
+          INITIAL_TASK_IDENTITY_QEMU="$original/qemu/runtime/run-qemu" \
+          INITIAL_TASK_IDENTITY_QEMU_BINARY="$original/qemu/runtime/usr/bin/qemu-system-x86_64" \
+          INITIAL_TASK_IDENTITY_OUTPUT="$root/evidence/campaign" \
+          INITIAL_TASK_IDENTITY_REPLAY_OUTPUT="$root/evidence/replay" \
+          2>&1 | tee "$root/evidence/campaign.log"
+    - name: Recheck every original and installed source after any outcome
+      if: always() && env.HIA_IDENTITY_ROOT != ''
+      run: |
+        set -euo pipefail
+        root="$HIA_IDENTITY_ROOT"
+        if test -f "$root/evidence/source-overlay/report.json"; then
+          python3 -I -S -B "$root/candidate/tools/stage_disk_init_getrusage_nochild_sources_v1.py" \
+            --verify-only "$root/evidence/source-overlay/report.json" \
+            2>&1 | tee "$root/evidence/source-final.log"
+        else
+          printf '%s\n' 'NO_COMPLETE_SOURCE_OVERLAY_RECEIPT' > "$root/evidence/source-final.log"
+        fi
+        if test -f "$root/evidence/consumer-overlay/report.json"; then
+          python3 -I -S -B "$root/candidate/tools/stage_disk_init_getrusage_nochild_consumers_v1.py" \
+            --verify-only "$root/evidence/consumer-overlay/report.json" \
+            2>&1 | tee "$root/evidence/consumer-final.log"
+        else
+          printf '%s\n' 'NO_COMPLETE_CONSUMER_OVERLAY_RECEIPT' > "$root/evidence/consumer-final.log"
+        fi
+    - name: Recheck all retained and added identity sources after any outcome
+      if: always() && env.HIA_IDENTITY_ROOT != ''
+      run: |
+        set -euo pipefail
+        root="$HIA_IDENTITY_ROOT"
+        if test -f "$root/evidence/identity-source-overlay/report.json"; then
+          python3 -I -S -B "$root/candidate/tools/stage_disk_init_initial_task_identity_sources_v1.py" \
+            --verify-only "$root/evidence/identity-source-overlay/report.json" \
+            2>&1 | tee "$root/evidence/identity-source-final.log"
+        else
+          printf '%s\n' 'NO_COMPLETE_IDENTITY_SOURCE_OVERLAY_RECEIPT' > "$root/evidence/identity-source-final.log"
+        fi
+    - name: Preserve complete evidence and file modes
+      if: always() && env.HIA_IDENTITY_ROOT != ''
+      run: |
+        set -euo pipefail
+        root="$HIA_IDENTITY_ROOT"
+        tar -C "$root/evidence" -cJf "$root/evidence.tar.xz" .
+        sha256sum "$root/evidence.tar.xz" > "$root/evidence.tar.xz.sha256"
+    - name: Retain the complete identity109 evidence
+      if: always() && env.HIA_IDENTITY_ROOT != ''
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: disk-init-initial-task-identity-runtime109-${{ github.sha }}-${{ github.run_attempt }}
+        path: |
+          ${{ env.HIA_IDENTITY_ROOT }}/evidence.tar.xz
+          ${{ env.HIA_IDENTITY_ROOT }}/evidence.tar.xz.sha256
+        if-no-files-found: error
+        retention-days: 30
