@@ -12,6 +12,7 @@ on:
       - 'tools/vfs_guest_file_exec.mk'
       - 'tools/vfs_exec_paging_mode.mk'
       - 'tools/restore_hia_qualified_qemu_v1.py'
+      - 'tools/prepare_hia_qualified_qemu_isolation_v1.py'
       - 'validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2/**'
       - 'compatibility/hia*-toolchain-lock.json'
       - 'Makefile'
@@ -26,6 +27,7 @@ on:
       - 'tools/vfs_guest_file_exec.mk'
       - 'tools/vfs_exec_paging_mode.mk'
       - 'tools/restore_hia_qualified_qemu_v1.py'
+      - 'tools/prepare_hia_qualified_qemu_isolation_v1.py'
       - 'validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2/**'
       - 'compatibility/hia*-toolchain-lock.json'
       - 'Makefile'
@@ -59,7 +61,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
-      - run: sudo apt-get update && sudo apt-get install -y gcc binutils qemu-system-x86
+      - run: sudo apt-get update && sudo apt-get install -y gcc binutils qemu-system-x86 bubblewrap
       - name: Reproduce both unchanged native compiler locks
         run: |
           python -B tools/bootstrap_hia.py --root .upstream/hepta-core --output "$RUNNER_TEMP/core-compiler"
@@ -67,10 +69,12 @@ jobs:
       - name: Restore the pinned emulator used by the paging-mode gate
         run: |
           python -I -S -B tools/restore_hia_qualified_qemu_v1.py --output "$RUNNER_TEMP/file-exec-qemu"
+          python -I -S -B tools/prepare_hia_qualified_qemu_isolation_v1.py --runtime "$RUNNER_TEMP/file-exec-qemu/runtime" --output "$RUNNER_TEMP/file-exec-qemu-isolated"
+          python -I -S -B tests/test_hia_qualified_qemu_isolation_v1.py --runtime "$RUNNER_TEMP/file-exec-qemu/runtime" --isolated-dir "$RUNNER_TEMP/file-exec-qemu-isolated" --output "$RUNNER_TEMP/file-exec-qemu-isolation-smoke"
       - name: Execute native transaction, actual launch and paging-mode refusal/retry
         run: |
-          make -f Makefile -f tools/vfs_exec_paging_mode.mk HEPTA_COMPILER="$RUNNER_TEMP/core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$RUNNER_TEMP/kernel-compiler" QEMU="$RUNNER_TEMP/file-exec-qemu/runtime/run-qemu" QEMU_BINARY="$RUNNER_TEMP/file-exec-qemu/runtime/usr/bin/qemu-system-x86_64" test-vfs-exec-image-native test-guest-file-exec-paging-mode
-          make HEPTA_COMPILER="$RUNNER_TEMP/core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$RUNNER_TEMP/kernel-compiler" QEMU="$RUNNER_TEMP/file-exec-qemu/runtime/run-qemu" QEMU_BINARY="$RUNNER_TEMP/file-exec-qemu/runtime/usr/bin/qemu-system-x86_64" test-guest-open-otrunc-native-entry
+          make -f Makefile -f tools/vfs_exec_paging_mode.mk HEPTA_COMPILER="$RUNNER_TEMP/core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$RUNNER_TEMP/kernel-compiler" QEMU="$RUNNER_TEMP/file-exec-qemu-isolated/run-qemu" QEMU_BINARY="$RUNNER_TEMP/file-exec-qemu/runtime/usr/bin/qemu-system-x86_64" test-vfs-exec-image-native test-guest-file-exec-paging-mode
+          make HEPTA_COMPILER="$RUNNER_TEMP/core-compiler/native-compiler" HEPTA_KERNEL_COMPILER_DIR="$RUNNER_TEMP/kernel-compiler" QEMU="$RUNNER_TEMP/file-exec-qemu-isolated/run-qemu" QEMU_BINARY="$RUNNER_TEMP/file-exec-qemu/runtime/usr/bin/qemu-system-x86_64" test-guest-open-otrunc-native-entry
           git rev-parse HEAD > build/guest-file-exec-commit.txt
       - uses: actions/upload-artifact@v4
         if: always()
@@ -90,5 +94,7 @@ jobs:
             ${{ runner.temp }}/kernel-compiler/kernel-bootstrap-report.json
             ${{ runner.temp }}/kernel-compiler/report.json
             ${{ runner.temp }}/file-exec-qemu/report.json
+            ${{ runner.temp }}/file-exec-qemu-isolated/
+            ${{ runner.temp }}/file-exec-qemu-isolation-smoke/
           if-no-files-found: error
           retention-days: 7
