@@ -70,3 +70,6 @@ include tools/hpet_epoch_ns_values_v1.mk
 
 # Ordinary clock-domain composition shares the released ordinary compilers.
 include tools/hpet_clock_domain_v1.mk
+
+# CPU accounting publication shares the released ordinary compilers.
+include tools/task_cpu_accounting_publish_v1.mk
