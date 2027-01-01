@@ -6,10 +6,20 @@ The new component implements the resident-buffer value projection for x86_64
 syscall 100. It consumes a caller-supplied accounting owner, full-width jiffies
 and HZ; it produces four tms words and a separate raw clock result.
 
-**SOURCE_ONLY_UNEXECUTED.** The final HIA and ABI, and the read-only source
-author, have independent static reviews. Candidate Python, HIA, tests, compiler,
-decoder and native execution have not run. Real current-task acquisition,
-faultable usercopy and syscall routing remain separate integration work.
+**Native component qualification completed — 2027-01-01.** The complete
+unchanged HIA times caller and CLOCK64 provider compile, pass native object
+admission, link and execute as one ordinary-buffer graph. The retained final
+campaign contains 491 correct-subject calls and six calls across five separately
+compiled incorrect graphs. All five complete exports pass the existing stack
+policy: the correct graph requires at most 31,984 of 65,536 bytes; the largest
+incorrect graph requires 32,080 bytes.
+
+[Complete native evidence](../validation/native-task-times-values-v1-20270101/README.md)
+retains original builds, complete byte observations, guard-page calls, failed
+preliminary attempts and audited saved replay. Real current-task acquisition,
+faultable usercopy and syscall routing remain separate integration work. The
+December 30 source/ABI/reference and fixed literal files keep their original
+preparation identities and historical status fields.
 
 | New file | Bytes | Git blob |
 |---|---:|---|
@@ -158,7 +168,7 @@ and derivation checks, while generate returns a string. It uses stdlib source
 reads and verifies the exact r2 HIA and ABI. No candidate source is imported
 or evaluated by the preparation process.
 
-The author declares 44 source paths. If run, check reads and hashes 41 fixed
+The author declares 44 source paths. Its check reads and hashes 41 fixed
 inputs plus the HIA and ABI: **43 payloads**. The author itself is the 44th
 path and must be fixed by an external manifest before importing it. The
 author's Path.read_bytes access does not replace an outer frozen-file,
@@ -168,7 +178,7 @@ The first HIA draft used discarded non-unit writer results. Static review
 requested evidence for that grammar. The final revision uses four distinct
 explicit u32 bindings, matching retained provider syntax. The four exact
 replacement windows add 80 bytes; the ABI changes only its source identity.
-No parser or compiler was run, so there is no observed compilation failure.
+No parser or compiler ran during that source preparation. The subsequent native campaign retains its actual compiler outputs.
 
 Preparation evidence is stored under:
 
@@ -180,12 +190,12 @@ review, independent author review and publication provenance. The core
 review is 4a62075c1c15e95efd9e7424ed63348f308efa9b; the author review is
 7d6320a6a98df00a1dfdb17b17cc740b3d63611a.
 
-Finite reference and case material is a separate increment and does not
-silently enlarge this core cohort. Typed HIA verification, source-gate
-execution, native ABI and complete decoded stack proof remain pending under
-the existing 65,536-byte primitive policy, multiplier 3 and reserve 4,096.
-Real current-task acquisition, faultable usercopy, syscall routing and
-default-kernel integration remain open work.
+Finite reference and case material remains a separate increment. The native
+campaign now checks the unchanged source author, typed native objects, the
+six-record/two-relocation ABI graph and complete decoded stack bounds under
+the existing 65,536-byte policy, multiplier 3 and reserve 4,096. Real current-task
+acquisition, faultable usercopy, syscall routing and default-kernel integration
+remain open work.
 
 ## Supplied-value reference and concrete byte cases
 
@@ -205,8 +215,8 @@ Its source cohort has **46 files / 624,675 bytes**, consisting of the unchanged
 tool/build closure or an executed acceptance report.
 
 The **94 literal cases** contain 40 expected successes, 24 EINVAL, 5 ENOSYS,
-19 EIO and 6 EAGAIN expectations. Every observed_result is null and every case
-is marked UNEXECUTED. They cover null-owner bypass, exact shapes, full-width
+19 EIO and 6 EAGAIN expectations. The fixed preparation JSON retains null observed_result values and its
+historical UNEXECUTED labels; the separate native journal records all 94 actual results. They cover null-owner bypass, exact shapes, full-width
 selector/presence/handles, low32 HZ normalization, CPU-time boundaries, the
 CLOCK64 wrap order, canonical owner fields, complete SELF/THREAD agreement
 and readable terminal revisions. The unreachable exact-TICK HZ>100 arm has
@@ -230,7 +240,77 @@ reviews and publication provenance are retained under:
 
     validation/native-task-times-values-v1-20261230/value-source-r1/
 
-A future controlled execution must compare real observations with these fixed
-literal expectations and retain failures. Current-task accounting, usercopy,
-architectural return handling, decoded stack and actual syscall100 adoption
-remain open integration work.
+The native campaign compares real observations with all these fixed literal
+expectations and retains its failures. Current-task accounting, usercopy,
+architectural return handling and actual syscall100 adoption remain open
+integration work.
+
+
+## Native execution and saved replay
+
+The final campaign compiles each complete object twice with the locked
+disjoint compiler and an empty PATH. Each of the six graphs passes the
+existing native 24-object admission gate using the same sealed object bytes
+subsequently supplied to the linker. Full linked text, both caller relocation
+sites, all six ABI records and all five exports are checked. The CLOCK64
+provider retains its other three complete public operations.
+
+| Actual final-campaign calls | Count |
+| --- | ---: |
+| Fixed literal byte cases | 94 |
+| Full-width value/HZ profile grid | 91 |
+| Seeded independent integer/byte comparisons | 256 |
+| Calls retaining the same request, owner and output allocations | 16 |
+| Real read-only, guard-page and inaccessible-pointer calls | 34 |
+| Calls to compiled incorrect graphs | 6 |
+| Total component calls | 497 |
+
+Ordinary calls retain complete actual before/after byte envelopes for all
+three roots, including both guards. Saved replay checks every read-only byte,
+every output byte and every guard byte. Protected calls also retain their actual
+read-only payloads and test both active boundary orientations. They include an
+inaccessible accounting owner with the nominal 328-byte extent, a literal
+null owner pointer with an all-one extent on the null-tms path, and shape
+refusals before inaccessible payload access. These are resident-buffer
+admission checks. They do not supply Linux faultable-usercopy semantics.
+
+The incorrect graphs change the CPU divisor, child-field selection, full-width
+syscall comparison, null-tms branch and provider return status. Each has an
+independently specified wrong-result expectation. The last provider returns
+exactly 4,294,967,296 without stores; both caller paths preserve that complete
+status and every output byte. The final caller and provider sources, their
+authors, ABI files, mathematical reference and 94 literal fixtures are unchanged.
+
+The 24 component compiler invocations cover six complete two-object graphs.
+The admission gate has its own six builds and calls; these are excluded from
+the 497 component-call total. Complete call-graph stack analysis covers every
+export in every graph. These component bounds must be recomputed when the
+graph is integrated into a larger runtime.
+
+Run a fresh campaign with the repository's already qualified compiler paths:
+
+```sh
+LC_ALL=C LANG=C python3 -B tests/test_task_times_values_v1_native.py \
+  --core-compiler /absolute/core/native-compiler-rebuilt-2 \
+  --disjoint-compiler-dir /absolute/disjoint \
+  --output /absolute/new-times-campaign
+```
+
+The saved verifier performs no compilation, library loading or target calls:
+
+```sh
+LC_ALL=C LANG=C python3 -B tests/test_task_times_values_v1_native.py \
+  --replay /absolute/new-times-campaign/report.json
+LC_ALL=C LANG=C python3 -B tests/test_task_times_values_v1_saved.py \
+  --report /absolute/new-times-campaign/report.json \
+  --output /absolute/new-times-saved-check
+```
+
+The second command blocks loaders and target/compile entry points and audits
+every allowed static objdump process. Eight saved-data corruption controls
+recompute their changed sidecar hashes before checking semantic rejection:
+full-width status, clock bytes, the raw read-only envelope, missing calls,
+retained-state continuity, protected-boundary identity, truncated provider status
+and a failed admission code. All eight are rejected.
+The original source and evidence paths remain required by the saved report.
+The complete archive maps each original path to its retained member.
