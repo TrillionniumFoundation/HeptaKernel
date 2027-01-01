@@ -11,9 +11,12 @@ syscall obligation has been marked verified.
 The default `make` entry is `production-kernel-v3`, selecting the qualified
 105-object image. The [runtime105 adoption record](runtime105-restored-default-adoption-v1.md)
 binds its original 24-case guest campaign, 696 syscall entries and 696 returns.
-The later runtime109 umask graph retains a separate build and 45-boot
-qualification requirement; planned object and boot counts are not completed
-execution counts.
+The separately qualified [runtime108 no-child accounting route](disk-init-getrusage-nochild-runtime-v1.md)
+and [runtime109 initial-task identity route](runtime-initial-task-identity-v1.md)
+retain their original composed images and guest campaigns. The runtime109
+umask graph is a different candidate with a separate build and 45-boot
+qualification requirement. Matching object counts do not identify the same
+runtime graph.
 
 The current [acceptance manifest](../compatibility/coverage.json), snapshot
 `atomic-llist-component-progress-20261231`, contains:
@@ -49,9 +52,16 @@ profiles, instruction limits and the ordinary prelink gate remain unchanged.
 
 The [CAS32 provider](hia-kernel-cas32-v1.md) and
 [23-interface atomic32 core](linux-atomic32-core-v1.md) already have complete
-native component records. Their six derived and six conditional interfaces
-have separate build and native gates. Use those component records when
-selecting work; older source-only progress notes do not supersede them.
+native component records. Their [six derived and six conditional interfaces](native-linux-atomic32-extensions-v1.md)
+now also have complete native original-C qualification. The retained r2
+campaign records 24,239 HIA returns, including five incorrect-control returns,
+24,234 original-C returns and 36 separate expected misalignment terminations.
+Its 23 saved-record controls pass. All 20 pre-existing source inputs match
+the current main source; the four delivered source files match the executed
+r2 closure. The original r1 and r2 records, 24,003 archived files and complete
+byte/mode checks remain intact. Current-source rebinding and saved replay add
+zero new target calls. Production data-structure adoption remains open; the
+older first-build and source-only notes retain their historical scope.
 
 ### Completed accounting components and original QEMU routes
 

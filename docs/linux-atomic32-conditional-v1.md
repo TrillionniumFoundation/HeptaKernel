@@ -1,5 +1,15 @@
 # Atomic32 conditional helpers v1
 
+## Completed native qualification — 2027-01-01
+
+The [derived and conditional native campaign](native-linux-atomic32-extensions-v1.md)
+qualifies this exact source against unchanged original Linux C. The retained
+conditional r2 records contain 8,532 correct HIA returns, 8,532 C returns, three
+detected incorrect-control returns, 18 separate expected misalignment
+terminations and eleven saved-data rejection controls. Current-source binding
+matches all original published inputs. Production adoption remains separate.
+The first-build and source-only sections below retain their earlier counts.
+
 ## Actual first build
 
 The fixed source `45cf5e05bc496d200a909273ba5e737fd6c2d441` now passes the independent CAS32-provider build. The specialized builder `tools/build_linux_atomic32_conditional_v1.py` is `0643b85b1e76d7ec80068c1f6fcc7f50438eb44d`. Two HIA compiler calls with an empty PATH produced identical 4,440-byte objects. The linked library exports all six helpers and contains eight DWORD locked compare-and-exchange sites, each immediately followed by `mov eax,eax`. All seven build commands completed with exit zero, with no undefined object symbols.

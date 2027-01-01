@@ -1,5 +1,15 @@
 # Linux atomic32 derived interfaces v1
 
+## Completed native qualification — 2027-01-01
+
+The [derived and conditional native campaign](native-linux-atomic32-extensions-v1.md)
+qualifies this exact source against unchanged original Linux C. The retained
+derived r2 records contain 15,702 correct HIA returns, 15,702 C returns, two
+detected incorrect-control returns, 18 separate expected misalignment
+terminations and twelve saved-data rejection controls. Current-source binding
+matches all original published inputs. Production adoption remains separate.
+The first-build and source-only sections below retain their earlier counts.
+
 ## Actual first build
 
 The fixed source `5628cc8de56091fe0b61c2796bb2aa0e024fa4e7` now passes the independent CAS32-provider build through `tools/build_linux_atomic32_derived_v1.py` (`79628eb1952fb4f04bdd37bae8b50e2276663493`). Two HIA compiler invocations with an empty PATH produced byte-identical 3,152-byte objects. Seven build commands completed with exit zero. The linked library has six exports, six DWORD locked CAS sites, six following zero-extension instructions, and no undefined symbols. Both Python optimization-mode checks rejected before output creation.

@@ -25,11 +25,13 @@ and retained image selection are summarized in [implementation status](implement
    full-width statuses, physical custody and all original whole-stack limits.
    Ordinary metadata qualification and exact terminal admission are complete;
    final-image text/ownership binding and the actual guest path remain open.
-3. Complete actual native original-Linux-C qualification for the six
-   [atomic32 derived](hia-linux-atomic32-derived-v1.md) and six
-   [conditional](linux-atomic32-conditional-v1.md) interfaces using the already
-   qualified CAS32 provider. Preserve their independent production-adoption
-   boundary after component qualification.
+3. Select real production consumers of the twelve [qualified atomic32
+   derived and conditional interfaces](native-linux-atomic32-extensions-v1.md).
+   Their original-C native comparison, concurrent retained returns,
+   misalignment observations and saved-data controls are complete and bound
+   to the current sources. The remaining work is allocation lifetime,
+   coherent-memory ownership and the consumer's complete concurrency contract
+   in a composed image.
 4. Connect directory enumeration to real syscall217 capture/return and its
    exclusive FD/OFD, immutable-image, stable-user-mapping and live 327-page
    workspace owners. Connect paired process lifetime to real reserved memory,
@@ -49,12 +51,13 @@ The [times v1](native-task-times-values-v1.md),
 component stages are complete. Their source-only notes are historical; the
 next work is their actual production ownership and syscall composition.
 
-First connect real syscall98 `RUSAGE_CHILDREN` to a kernel-owned current-task
-identity, its persistent CHILDREN accounting record and the real owned
-usercopy path. Establish from the implemented process-creation capabilities
-and actual syscall dispatch that this bounded runtime cannot create a child
-before relying on an initially zero CHILDREN record. A supplied PID or a
-fixture owner is not current-task authority.
+The qualified [runtime108 no-child route](disk-init-getrusage-nochild-runtime-v1.md)
+already connects syscall98 `RUSAGE_CHILDREN` in its closed initial-task
+profile. The [runtime109 initial-task identity graph](runtime-initial-task-identity-v1.md)
+adds separately qualified boot-owned identity. Preserve those exact images,
+source closures and retained workloads; their object counts must not be
+confused with the independently planned umask graph. General child creation,
+reaping and CHILDREN accumulation still require real process-lifetime producers.
 
 Preserve every fixed runtime105 physical address and original owner/workspace
 boundary. Allocate new scratch independently after the original resources,
@@ -65,7 +68,12 @@ its expected refusals, and saved replay before considering a default change.
 
 `RUSAGE_SELF`, `RUSAGE_THREAD` and times100 additionally require real owner,
 CPU-accounting and configured clock producers with the required sampling
-order. IRQ counts are not CPU time and cannot substitute for those producers.
+order. The HPET counter, immutable clock-domain conversion, CPU interval
+owner and CPU-to-accounting publication now have separate native component
+records. Connect their protected sample transport and real mode boundaries,
+bind a boot-lifetime clock incarnation and current identity, reserve physical
+workspace and the supervisor uncacheable HPET mapping, and prove the complete
+composed stack. IRQ counts cannot substitute for those CPU-time producers.
 The existing runtime109 and prepared shared-VM branches continue under the
 current execution order above.
 

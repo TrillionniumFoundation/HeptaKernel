@@ -1,0 +1,73 @@
+name: Check retained atomic32 extension qualification
+'on':
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/atomic32-extensions-retained-v1.yml
+      - tools/check_atomic32_extensions_current_source_v1.py
+      - tools/build_linux_atomic32_conditional_v1.py
+      - tools/build_linux_atomic32_derived_v1.py
+      - tools/qualify_hia_kernel_cas32_v1.py
+      - src/linux_atomic32_conditional_v1.hepta
+      - src/linux_atomic32_derived_v1.hepta
+      - compatibility/linux-atomic32-conditional-v1-abi.json
+      - compatibility/linux-atomic32-derived-v1-abi.json
+      - docs/native-linux-atomic32-extensions-v1.md
+      - tests/linux_atomic32_conditional_v1/**
+      - tests/linux_atomic32_derived_v1/**
+      - tests/linux_atomic32_extensions_native_transport_v1.c
+      - tests/test_linux_atomic32_extensions_v1.py
+      - tests/test_linux_atomic32_extensions_saved_v1.py
+      - tests/test_linux_atomic32_core_v1.py
+      - tests/read_kernel_cas32_native_v1.py
+      - tests/linux_reference/atomic32_core_v1_locked/**
+      - tests/linux_reference/atomic64_core_v1_locked/**
+      - tests/linux_reference/atomic64_unless_v1_locked/**
+      - tests/linux_reference/atomic_bitops_v1_locked/**
+      - validation/native-linux-atomic32-extensions-v1-20270101/**
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: atomic32-extensions-retained-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  retained-qualification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout current sources and complete retained capsule
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: true
+          sparse-checkout: |
+            .github/workflows
+            compatibility
+            docs
+            src
+            tests
+            tools
+            validation/native-linux-atomic32-extensions-v1-20270101
+      - name: Bind current sources and verify every original archive member
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/atomic32-extensions-retained-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          test ! -e "$root"
+          mkdir -m 700 "$root"
+          printf 'ATOMIC32_RETAINED_RESULT=%s\n' "$root" >> "$GITHUB_ENV"
+          status=0
+          python3 -I -S -B tools/check_atomic32_extensions_current_source_v1.py \
+            --verify-archive --output "$root/report.json" \
+            > "$root/stdout.log" 2> "$root/stderr.log" || status=$?
+          cat "$root/stdout.log"
+          cat "$root/stderr.log" >&2
+          exit "$status"
+      - name: Preserve current-source and original-archive diagnostics
+        if: ${{ always() && env.ATOMIC32_RETAINED_RESULT != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: atomic32-extensions-retained-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.ATOMIC32_RETAINED_RESULT }}
+          if-no-files-found: error
+          retention-days: 30
