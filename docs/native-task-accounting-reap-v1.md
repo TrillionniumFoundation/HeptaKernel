@@ -1,8 +1,85 @@
 # Reap events committed into the accounting owner
 
-## Delivery status
+## Native qualification — 2027-01-01
 
-This additive ordinary-buffer component is SOURCE_ONLY_UNEXECUTED. Its HIA,
+The complete ordinary-buffer composition now compiles and executes as native
+HIA. The final reviewed campaign, **r2**, retains all six complete objects:
+the reap caller, wait4/rusage step, wait4 planner, terminal/wait owner, numeric
+rusage provider and accounting owner. The original HIA and ABI remain byte
+identical to their source-only publication.
+
+| Final campaign evidence | Observed result |
+| --- | ---: |
+| Complete objects / typed ABI records / external relocations | 6 / 20 / 7 |
+| Complete exported functions checked | 13 |
+| Correct-object calls with complete three-root observations | 272 |
+| Calls into separately compiled high-status providers | 8 |
+| Calls with three inaccessible PROT_NONE pages | 12 |
+| Total actual HIA entry calls | **292** |
+| Retained root uses after initial allocation | 26 |
+| Production graph required stack / fixed capacity | 49,744 / 65,536 bytes |
+| Maximum required stack across the three compiled graphs | 49,888 / 65,536 bytes |
+| Rejected saved-evidence alterations | 6 |
+
+The byte oracle covers all four wait dispositions; parent identity and
+canonical-owner admission; child-event binding; full-width raw requests;
+modulo-64 additive counters; unsigned child RSS maxima; signed rusage time
+projection; and retained consume-once histories. It checks every byte of
+all three allocations and their leading and trailing canaries. Each retained
+flow uses the same actual owner/work allocations without resetting them to
+model outputs.
+
+An owner revision of UINT64_MAX refuses a normal-child publication after
+private wait consumption while preserving the complete external owner,
+unconsumed external ledger and previous public result. Non-child dispositions
+accept the same maximum revision and skip malformed accounting-owner data.
+Two separately compiled provider variants return the full value 2^32;
+the caller preserves that nonzero status and publishes no external commit.
+All twelve protected-memory calls reject an incorrect root length before
+accessing any of their inaccessible pages.
+
+The builder verifies every parameter, effect, physical register-word count
+and call marker in all twenty ABI records. It binds all original object text
+into the final library, permits only the seven declared relative-call
+relocations, and checks every export under the existing three-times-peak
+plus 4,096-byte reserve policy. Fresh replay verifies the retained raw
+observations without loading a native library, compiling HIA or making new
+target calls. Static stack decoders remain explicit replay inputs.
+
+The complete [native evidence package](../validation/native-task-accounting-reap-v1-20270101/README.md)
+retains both the initial r1 campaign and the final r2 campaign, their original
+source closures, objects, compiler outputs, native observations, replay
+results and qualified compiler inputs. The r1 and r2 counts are separate
+campaigns; the table above reports only r2. Saved controls reject status
+truncation, a changed public-result byte, a changed retained allocation
+address, a missing return observation, an incorrect entry count and an
+incorrect object hash.
+
+### Reproduce
+
+Use the locked Core and disjoint compiler profiles with a fresh output directory:
+
+~~~sh
+python3 -I -S -B tests/test_task_accounting_reap_v1.py \
+  --core-compiler /absolute/core/native-compiler-rebuilt-2 \
+  --disjoint-compiler-dir /absolute/disjoint \
+  --output /absolute/fresh-accounting-reap
+
+python3 -I -S -B tests/test_task_accounting_reap_v1.py \
+  --verify-only /absolute/fresh-accounting-reap/report.json
+
+python3 -I -S -B tests/test_task_accounting_reap_saved_v1.py \
+  --report /absolute/fresh-accounting-reap/report.json \
+  --output /absolute/fresh-accounting-reap-saved-controls
+~~~
+
+This qualification covers the serialized resident-buffer contract below.
+Default-runtime current-task acquisition, faultable usercopy and the
+architectural syscall/guest connection retain their integration requirements.
+
+## Initial source-only publication
+
+At its initial publication, this ordinary-buffer component was SOURCE_ONLY_UNEXECUTED. Its HIA,
 ABI, read-only source author and compact source lock were authored as text,
 stored as GitHub blobs and read back completely. No Python author, AST,
 model, test, compiler, HIA subject, native subject, host command, guest or
@@ -182,11 +259,11 @@ no HIA/AST/model, starts no subprocess and uses no network. Fixed Linux
 references are recorded identities; this author does not claim to reread
 remote Linux bytes.
 
-The author itself has not run. Current-source compile, behavior and complete
-caller-stack qualifications are absent. The unchanged policy is 65536 bytes
-with 3 * (bound + 8) + 4096 capacity. No new measured stack bound is claimed.
+The read-only author passes its complete-text check. The r2 campaign above
+compiles and executes the complete caller/provider graph and measures every
+export under the unchanged 65,536-byte policy, with the required capacity
+3 * (bound + 8) + 4,096. The maximum observed requirement is 49,888 bytes.
 
-Real samples, current/task provenance, locks, lifetime, default syscall route
-and faultable usercopy remain separate. No stopped privileged exec-terminal,
-capture/image publication, task authority, aggregate planner, rearm or PID
-reuse work is changed or resumed. Full Linux acceptance remains HOLD.
+Default-runtime integration requires real samples, current-task provenance,
+exclusive lifetime and the faultable usercopy/syscall path. These retain their
+separate entries in the whole-Linux acceptance ledger.
