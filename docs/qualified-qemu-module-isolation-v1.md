@@ -133,3 +133,20 @@ python3 -I -S -B validation/qualified-qemu-module-isolation-v1-20270101/verify.p
 The final command reads the complete saved archive and rechecks the original
 process streams, guest images, exact return matrix, module-mismatch controls,
 runtime pins and helper dependencies. It executes no QEMU, compiler or guest.
+
+## Successful hosted original regression routes
+
+The complete [hosted run 53133331372](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53133331372)
+at `1fb71dcf49d93d1da717f2313a36358a14680580` passes on Ubuntu 24.04 and
+Python 3.14.10: 1,685 native checks, the original 56 file-exec/paging/O_TRUNC
+guest runs, four additional isolation smoke guests, and the independent
+23-call execve-prefix and 89-call O_TRUNC Linux comparisons. The workflow
+loads Ubuntu's packaged Bubblewrap profile with its child capability
+denial; every observed global restriction retains its original value.
+
+[Original hosted artifacts and complete readback](../validation/qualified-qemu-file-exec-hosted-20270101/README.md)
+retain both unsuccessful startup attempts separately from the successful
+campaign. Earlier desktop counts and immutable preparation reports keep
+their original meaning. This closes the observed hosted namespace and
+module-compatibility blockers for these original routes; the reports still
+record remaining assembly and whole-Linux acceptance `HOLD`.
