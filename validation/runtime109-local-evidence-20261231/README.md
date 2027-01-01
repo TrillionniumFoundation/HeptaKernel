@@ -1,0 +1,11 @@
+# Local component and restored-baseline record
+
+The ordinary umask components and the prepared VM caller were executed before the selected executor disconnected. `prepared-vm-stages.stdout` is the captured compile/readback stage output. `component-observations.json` contains the subsequently read initializer, frame and route report summaries. `capsule-generation-observation.json` records the actual complete archive construction and all-member reread.
+
+Observed: initializer 579 correct and 257 incorrect calls; frame 204 correct and 55 incorrect calls; route two identical compiles; prepared caller two identical compiles with one object, fourteen metadata records and nineteen relocations. Prepared caller entry, privileged and guest calls were zero. Its object SHA-256 was `f7d1a12dcd66d9aaa8fb15ca7407ad1c60719debeed6609db2352a143e158baf` (131,384 bytes).
+
+The full capsule contained 2,652 members and 99,912,716 unpacked bytes. It was 2,701,068 bytes with SHA-256 `7685d1fc6071e4e612788ec4ff49d74a8d150cd366e851c8a74314a811b5ea00`. Transfer stopped when the executor disconnected. **Complete capsule delivery is pending.** Only its actual first 1,572,864 bytes were durably retained as loose Git blob `c7155fb9cd70368093aab2681d76d628b85a2752`; that prefix is incomplete and cannot substitute for the full capsule. The files in this directory retain observed results and failures, not a replacement archive assembled from summaries.
+
+`clock-blocker.json` preserves the unchanged restored-clock gate failure: `/proc/self/ns/time` and all inspected real alternatives were absent. No guest started. `reader-sigkill.json` preserves the subsequent original105-to-original104 saved reader failure: its inner104 process ended with signal9 and empty stdout/stderr after the outer reader had run about113 seconds. `historical-resource-reference.json` contains earlier full-pipeline resource measurements, not an isolated104 minimum. Current memory pressure was observed; OOM was not established.
+
+Runtime109 did not reach linking. Its failed older report prefilled `native_linked_object_count=109`; that planned value is not an observation of a linked image. The complete original baseline reader and whole-image byte/stack gates remain required. No report, source identity, time-namespace witness or success selector was weakened. Full Linux acceptance remains HOLD.
