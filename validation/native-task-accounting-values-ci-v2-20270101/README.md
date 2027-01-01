@@ -23,4 +23,25 @@ execution refusal. Its final local source closure passes the unchanged
 4,160-call native campaign and all nine evidence controls. The new launch
 controls run in ten fresh children: two actual static decodes and eight
 rejections, with no target entry calls, compiler runs or dynamic loads.
-The hosted rerun is recorded separately when it finishes.
+The completed hosted rerun is recorded below.
+
+## Successful independent Python 3.13 reproduction
+
+[Run 53131648711](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53131648711)
+at `a5c80a32971d82c60e8b7697a1fe23df39c660bc` completed every workflow
+step successfully. Its three native campaigns make 4,949 calls in total
+(292 + 497 + 4,160), then its three saved replays make no new target calls.
+All nine saved-evidence controls and all ten launch controls pass; the latter
+contain two actual static decodes and eight execution refusals. The final
+source-worktree check is clean.
+
+`hosted-a5c80a32-original.zip` preserves unmodified GitHub artifact 18398962027,
+89,278,132 bytes, SHA-256
+`ced2a0d96bd812790752b02260ac6c32340dbc2a7f093ba0080594915786918e`.
+The independent readback consumes all 1,883 inner files and 822,443,281
+payload bytes, verifies the archive checksum and commit, and checks each
+native count, saved-replay result, guard count and clean-source result.
+It executes no target, compiler or dynamic library. This hosted result is
+separate from the original failure and the desktop r3/saved-r4 campaign;
+repeating a campaign does not add new semantic coverage or qualify a
+production syscall route.

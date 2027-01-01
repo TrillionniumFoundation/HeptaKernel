@@ -74,6 +74,14 @@ and [complete readback](../validation/native-task-accounting-values-ci-v1-202701
 are retained with the successful job results. The v2 final batch and earlier
 qualification attempts keep separate counts in their own evidence.
 
+The Python 3.13 [hosted v2 run 53131648711](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53131648711)
+at `a5c80a32971d82c60e8b7697a1fe23df39c660bc` also passes every step:
+4,949 native calls across the three campaigns, three zero-call replays,
+nine evidence controls and ten fresh-process launch controls. Its
+[original artifact and independent readback](../validation/native-task-accounting-values-ci-v2-20270101/README.md)
+retain the earlier Python 3.13 failure separately. The static decoder now
+passes the same binary and argument checks through both process-launch APIs.
+
 These close component and emulator regression stages. Real current-task
 ownership, accounting producers and faultable usercopy remain production
 integration dependencies. The default stays at runtime105; complete counts
