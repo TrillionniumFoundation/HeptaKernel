@@ -82,6 +82,41 @@ subject calls. These results do not establish file-exec kernel qualification
 or full Linux acceptance. The full unchanged hosted file-exec campaign must
 run on the new commit.
 
+## Complete original workflow routes on desktop
+
+A separate [desktop campaign](../validation/qualified-qemu-file-exec-desktop-20270101/README.md)
+ran the unchanged original Make routes from
+`f566310237b33cd01d6ddc125eb9d18bac403430` in a clean independent worktree.
+Both commands exited 0: the combined `test-vfs-exec-image-native` and
+`test-guest-file-exec-paging-mode` route, followed by
+`test-guest-open-otrunc-native-entry`.
+
+| Executed route | Recorded result |
+| --- | --- |
+| Native exec-image components | 1,685 checks |
+| Ordinary file-exec regression | 18 QEMU runs, including eight expected semantic-control rejections |
+| Current/historical paging-mode matrix | 16 QEMU runs; four historical wrong-mode publications and four current refusal/retry runs |
+| O_TRUNC native entry | 22 QEMU runs, including twenty expected semantic-control rejections |
+
+These are 56 actual PC/Q35 QEMU runs through the qualified isolated launcher.
+The Linux oracles also entered the identical 3,089-byte ELF with actual
+`execve` and matched 23/23 raw prefix calls, and matched 89/89 O_TRUNC raw
+syscall calls. The original kernel compiler admission checked the complete
+candidate, three compiler generations, B1/B2/B3 images and qualification
+report against the unchanged lock.
+
+The desktop interpreter was Python 3.12.3; the GitHub workflow requests
+Python 3.14. This result does not claim execution of the hosted workflow and
+does not replace the earlier evidence's hosted `UNEXECUTED` label.
+The original reports retain `all_target_code_hia: false` and
+`full_linux_acceptance: HOLD`.
+
+The new archive retains all 887 build files, including compiled objects,
+guest images, complete reports, original process streams and traces, together
+with the captured source/support files and compiler qualification artifacts.
+Its saved readback checks every archived byte and mode and reconciles the
+recorded matrices without executing another compiler or guest.
+
 ## Commands
 
 ```sh
