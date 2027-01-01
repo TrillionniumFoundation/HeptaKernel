@@ -1,5 +1,26 @@
 # Ordinary shared-v2 configuration qualification
 
+The actual native campaign completed on 2027-01-01 using the published,
+unchanged Core and Disjoint compiler profiles. All six graphs compiled:
+the correct two-object configuration graph and five separately compiled
+incorrect controls. The 24 subject-object compiler invocations produced
+identical pairs. Complete object text, ABI, relocation, executable-segment
+and transitive stack checks passed. The correct graph requires 22,672 bytes;
+the largest control requires 22,768 bytes under the existing 65,536-byte
+ordinary-call capacity.
+
+The campaign returned from all 251 native calls: 246 correct calls and five
+incorrect controls, with every incorrect implementation detected. The durable
+journals contain 251 attempts, 251 known returns and 251 complete observations,
+with no unknown outcome or unfinished observation. Before-and-after static
+bindings and a separate saved-data replay passed. The replay launches only
+the recorded static decoder; it loads no subject library and adds no subject,
+compiler or guest calls. The [complete original evidence](../validation/native-disk-init-shared-config-v2-20270101/README.md)
+retains the build, all journals, compressed observations, compiler closures,
+source snapshots and archive readback.
+
+## Earlier source and harness checks
+
 The revised Python harness passed syntax parsing and 21 isolated failure-boundary
 probes using exact AST-extracted helpers and explicit Python callbacks. Those
 checks loaded no HIA subject library, invoked no HIA compiler, and made no HIA
@@ -8,8 +29,8 @@ module or qualify its real two-object graph.
 
 The unchanged eight-input source-model report remains separate actual evidence:
 all 80 cases passed, and the guarded author reproduced the exact published HIA
-and ABI bytes. Real native compilation and subject execution for the configuration
-graph remain pending. Full Linux acceptance remains HOLD.
+and ABI bytes. Those earlier checks add no native calls to the new campaign.
+Default-runtime integration and full Linux acceptance remain open.
 
 ## Subject and bindings
 
@@ -66,7 +87,7 @@ produces FAIL without asserting a total native-call count.
 
 ## Native observations
 
-The host campaign is designed to make 246 calls to the correct graph and five
+The completed host campaign made 246 calls to the correct graph and five
 calls to compiler-built incorrect graphs:
 
 | Section | Correct native calls | Evidence |
