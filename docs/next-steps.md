@@ -70,7 +70,18 @@ its expected refusals, and saved replay before considering a default change.
 CPU-accounting and configured clock producers with the required sampling
 order. The HPET counter, immutable clock-domain conversion, CPU interval
 owner and CPU-to-accounting publication now have separate native component
-records. Connect their protected sample transport and real mode boundaries,
+records. The [clock-to-CPU transaction](native-task-cpu-clock-step-v1.md)
+now composes complete clock, converter and interval objects, with an explicit
+[portable native entry](task-cpu-clock-step-entry-v1.md). That entry binds the
+85 archived inputs and eleven additional actual provider dependencies,
+rejects new unbound toolchain locks and excludes repository bytecode caches.
+The [coupled clock/CPU/accounting transaction](native-task-cpu-clock-account-v1.md)
+also closes the numerical two-owner commit boundary: accounting refusal
+preserves both public records after private CPU work. Its complete seven-object
+native and saved stages pass with 109 bound inputs. The next device campaign
+must connect real successful HPET samples and original initializers to this
+graph, retaining actual status gates, memory ownership and all complete stacks.
+Connect the protected hardware sample transport and real mode boundaries,
 bind a boot-lifetime clock incarnation and current identity, reserve physical
 workspace and the supervisor uncacheable HPET mapping, and prove the complete
 composed stack. IRQ counts cannot substitute for those CPU-time producers.

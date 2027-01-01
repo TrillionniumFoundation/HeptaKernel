@@ -65,6 +65,34 @@ older first-build and source-only notes retain their historical scope.
 
 ### Completed accounting components and original QEMU routes
 
+The new [clock-to-CPU transaction](native-task-cpu-clock-step-v1.md) passes
+452 native calls through four complete objects, including four separately
+compiled full-u64 refusal controls. Its complete export stack requirement is
+32,416 bytes within the unchanged 65,536-byte component policy. The explicit
+[portable Make and CI entry](task-cpu-clock-step-entry-v1.md) restores eight
+original compiler files and has completed a separate 452-call current-input
+campaign, original saved replay and fifteen saved-record controls. Its final
+eleven entry tests pass. The current entry binds 96 inputs: 85 historical
+snapshot files and eleven dependencies found by observing actual provider
+reads. The original records remain unchanged; the correction and both entry
+source revisions are retained separately. These are numerical component and
+reproducibility results; physical HPET, current identity and phase hooks
+remain the next production boundary.
+
+The [coupled clock/CPU/accounting transaction](native-task-cpu-clock-account-v1.md)
+now qualifies seven complete objects and twelve exports. It stages both
+public owners and commits them only after complete-u64 success from the
+clock step and original accounting publisher. The corrected campaign passes
+653 actual calls: 646 bridge calls and seven original initializer/publication
+support calls. Its retained history initializes real subviews in one backing
+allocation; four post-store high-word refusal controls preserve both public
+owners. All twelve export stack graphs fit, with a maximum requirement of
+39,328/65,536 bytes. Native and independent replay bind 109 source files;
+twenty-six saved-record controls and ten actual source-read controls reject.
+The initial 100-file campaign remains separate historical evidence. This
+transaction still needs the real protected HPET sample, current-task owner
+and phase-boundary transport before it supplies production CPU time.
+
 The ordinary source-only stage for the following accounting components is
 closed. Use these final native and saved records when selecting new work;
 older source-only notes below retain their historical scope.
