@@ -32,8 +32,20 @@ now closes its ordinary two-object compilation and call gate: 24 actual HIA
 compiles, 246 correct calls and five detected incorrect-graph calls. Every one
 of the 251 attempts has a known return and complete observation. Independent
 saved replay checks the original journals, complete roots and stack proofs.
-Cold accepted-image custody, policy initialization, privileged VM activation
-and the final runtime remain separate composition requirements.
+The [cold brk metadata producer](native-disk-init-brk-boot-prepare-v1.md)
+now composes the original policy with ELF memory ranges and the heap ceiling:
+28 actual HIA compiles and 821 attempted/returned/fully observed native calls
+pass, with the original and repaired qualification revisions both retained.
+Cold accepted-image custody, privileged VM activation and the final runtime
+remain separate composition requirements.
+
+The isolated [prepared anonymous-init caller profile](native-hia-panoncall.md)
+has also reproduced its exact released lock. Its full 45-byte privileged
+name is checked as two bounded chunks; candidate and released runs each pass
+141 source refusals, 16 capacity-boundary compilations, 33 structural controls
+and six byte-identical old-profile objects. Its 16 arithmetic transport calls
+per run are distinct from real initializer or guest execution. Existing
+profiles, instruction limits and the ordinary prelink gate remain unchanged.
 
 The [CAS32 provider](hia-kernel-cas32-v1.md) and
 [23-interface atomic32 core](linux-atomic32-core-v1.md) already have complete

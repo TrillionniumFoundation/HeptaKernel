@@ -19,9 +19,12 @@ and retained image selection are summarized in [implementation status](implement
    result only after the image exists and passes the whole-image gates.
 2. Compose the accepted immutable ELF, qualified
    [shared configuration v2](native-disk-init-shared-config-v2-qualification.md),
-   original memory policy, load ranges and heap ceiling with the prepared
-   shared VM caller. Preserve the configured cold-owner order, full-width
-   statuses, physical custody and all original whole-stack limits.
+   [qualified cold brk metadata producer](native-disk-init-brk-boot-prepare-v1.md)
+   and released [prepared caller profile](native-hia-panoncall.md) with the
+   prepared shared VM caller. Preserve the configured cold-owner order,
+   full-width statuses, physical custody and all original whole-stack limits.
+   Ordinary metadata qualification and exact terminal admission are complete;
+   final-image text/ownership binding and the actual guest path remain open.
 3. Complete actual native original-Linux-C qualification for the six
    [atomic32 derived](hia-linux-atomic32-derived-v1.md) and six
    [conditional](linux-atomic32-conditional-v1.md) interfaces using the already
