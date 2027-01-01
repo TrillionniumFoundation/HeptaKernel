@@ -1,0 +1,101 @@
+hia-asm.v1 hepta.hia.program.panoncall.v1 selfhost_elf
+exports(native_disk_init_prepared_anon_start_v1)
+import native_disk_init_brk_boot_prepare_v1(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_disk_init_prepared_shared_anon_init_v1(readbuf,readbuf,mutbuf) -> (u64) effects(privilege,read,write,trap)
+fn native_disk_init_prepared_anon_start_v1(image:readbuf,system:mutbuf,observation:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(image:readbuf,system:mutbuf,observation:mutbuf)
+  image_bytes:usize = buffer.len(image)
+  image_minimum:usize = const() {"value":176}
+  image_maximum:usize = const() {"value":65536}
+  image_large:bool = compare.ge(image_bytes,image_minimum)
+  image_small:bool = compare.le(image_bytes,image_maximum)
+  image_ok:bool = bool.and(image_large,image_small)
+  system_bytes:usize = buffer.len(system)
+  system_wanted:usize = const() {"value":65600}
+  system_ok:bool = compare.eq(system_bytes,system_wanted)
+  observation_bytes:usize = buffer.len(observation)
+  observation_wanted:usize = const() {"value":16}
+  observation_ok:bool = compare.eq(observation_bytes,observation_wanted)
+  owner_shapes:bool = bool.and(system_ok,observation_ok)
+  all_shapes:bool = bool.and(image_ok,owner_shapes)
+  branch all_shapes begin(image,system,observation) invalid()
+block begin(begin_image:readbuf,begin_system:mutbuf,begin_observation:mutbuf)
+  count_at:usize = const() {"value":0}
+  count:u64 = call(begin_observation,count_at) {"function":"prepared_start_read_word"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(count,one)
+  counted:u32 = call(begin_observation,count_at,next) {"function":"prepared_start_write_word"}
+  prepare_status:u64 = call(begin_image,begin_system) {"function":"native_disk_init_brk_boot_prepare_v1"}
+  zero:u64 = const() {"value":0}
+  prepared:bool = compare.eq(prepare_status,zero)
+  branch prepared initialize(begin_system,begin_observation) finished(begin_observation,prepare_status)
+block initialize(init_system:mutbuf,init_observation:mutbuf)
+  pool_at:usize = const() {"value":40960}
+  pool_bytes:usize = const() {"value":12288}
+  claim_at:usize = const() {"value":53312}
+  claim_bytes:usize = const() {"value":12288}
+  context_at:usize = const() {"value":0}
+  context_bytes:usize = const() {"value":40960}
+  pool:readbuf = borrow.read_range(init_system,pool_at,pool_bytes)
+  claim:readbuf = borrow.read_range(init_system,claim_at,claim_bytes)
+  context:mutbuf = borrow.mut_range(init_system,context_at,context_bytes)
+  init_status:u64 = call(pool,claim,context) {"function":"native_disk_init_prepared_shared_anon_init_v1"}
+  _ = loan.end(context)
+  _ = loan.end(claim)
+  _ = loan.end(pool)
+  jump finished(init_observation,init_status)
+block finished(finished_observation:mutbuf,finished_status:u64)
+  status_at:usize = const() {"value":8}
+  stored:u32 = call(finished_observation,status_at,finished_status) {"function":"prepared_start_write_word"}
+  ret(finished_status)
+block invalid()
+  shape_error:u64 = const() {"value":18446744073709551594}
+  ret(shape_error)
+end
+fn prepared_start_read_word(work:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:mutbuf,at:usize)
+  prepared_start_v147:usize = const() {"value":0}
+  prepared_start_v148:u64 = const() {"value":0}
+  jump loop(work,at,prepared_start_v147,prepared_start_v148)
+block loop(prepared_start_loop_work:mutbuf,prepared_start_loop_at:usize,prepared_start_loop_index:usize,prepared_start_loop_word:u64)
+  prepared_start_v149:usize = const() {"value":8}
+  prepared_start_v150:bool = compare.lt(prepared_start_loop_index,prepared_start_v149)
+  branch prepared_start_v150 byte(prepared_start_loop_work,prepared_start_loop_at,prepared_start_loop_index,prepared_start_loop_word) done(prepared_start_loop_word)
+block byte(prepared_start_byte_work:mutbuf,prepared_start_byte_at:usize,prepared_start_byte_index:usize,prepared_start_byte_word:u64)
+  prepared_start_v151:usize = int.add.wrap(prepared_start_byte_at,prepared_start_byte_index)
+  prepared_start_v152:usize = const() {"value":8}
+  prepared_start_v153:usize = int.mul.wrap(prepared_start_byte_index,prepared_start_v152)
+  prepared_start_v154:u64 = int.cast(prepared_start_v153) {"mode":"wrap"}
+  prepared_start_v155:u8 = buffer.load(prepared_start_byte_work,prepared_start_v151)
+  prepared_start_v156:u64 = int.cast(prepared_start_v155) {"mode":"wrap"}
+  prepared_start_v157:u64 = int.shl.checked(prepared_start_v156,prepared_start_v154)
+  prepared_start_v158:u64 = bit.or(prepared_start_byte_word,prepared_start_v157)
+  prepared_start_v159:usize = const() {"value":1}
+  prepared_start_v160:usize = int.add.wrap(prepared_start_byte_index,prepared_start_v159)
+  jump loop(prepared_start_byte_work,prepared_start_byte_at,prepared_start_v160,prepared_start_v158)
+block done(prepared_start_done_word:u64)
+  ret(prepared_start_done_word)
+end
+fn prepared_start_write_word(work:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,value:u64)
+  prepared_start_v161:usize = const() {"value":0}
+  jump loop(work,at,prepared_start_v161,value)
+block loop(prepared_start_loop_work:mutbuf,prepared_start_loop_at:usize,prepared_start_loop_index:usize,prepared_start_loop_word:u64)
+  prepared_start_v162:usize = const() {"value":8}
+  prepared_start_v163:bool = compare.lt(prepared_start_loop_index,prepared_start_v162)
+  branch prepared_start_v163 byte(prepared_start_loop_work,prepared_start_loop_at,prepared_start_loop_index,prepared_start_loop_word) done(prepared_start_loop_word)
+block byte(prepared_start_byte_work:mutbuf,prepared_start_byte_at:usize,prepared_start_byte_index:usize,prepared_start_byte_word:u64)
+  prepared_start_v164:usize = int.add.wrap(prepared_start_byte_at,prepared_start_byte_index)
+  prepared_start_v165:usize = const() {"value":8}
+  prepared_start_v166:usize = int.mul.wrap(prepared_start_byte_index,prepared_start_v165)
+  prepared_start_v167:u64 = int.cast(prepared_start_v166) {"mode":"wrap"}
+  prepared_start_v168:u64 = int.shr.checked(prepared_start_byte_word,prepared_start_v167)
+  prepared_start_v169:u8 = int.cast(prepared_start_v168) {"mode":"wrap"}
+  _ = buffer.store(prepared_start_byte_work,prepared_start_v164,prepared_start_v169)
+  prepared_start_v170:usize = const() {"value":1}
+  prepared_start_v171:usize = int.add.wrap(prepared_start_byte_index,prepared_start_v170)
+  jump loop(prepared_start_byte_work,prepared_start_byte_at,prepared_start_v171,prepared_start_byte_word)
+block done(prepared_start_done_word:u64)
+  prepared_start_v172:u32 = const() {"value":0}
+  ret(prepared_start_v172)
+end
