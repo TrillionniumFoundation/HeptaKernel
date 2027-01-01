@@ -79,6 +79,13 @@ source revisions are retained separately. These are numerical component and
 reproducibility results; physical HPET, current identity and phase hooks
 remain the next production boundary.
 
+The [hosted clock-step run53189455466](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53189455466)
+subsequently completed every step successfully at `ee6301d7`. Its independent
+452-call execution and fifteen saved-data controls are retained in the
+[original artifact and readback](../validation/task-cpu-clock-step-hosted-53189455466/).
+Local artifact readback checks all 280 ZIP members, 85 source payloads and
+96 restoration source identities without adding target execution.
+
 The [coupled clock/CPU/accounting transaction](native-task-cpu-clock-account-v1.md)
 now qualifies seven complete objects and twelve exports. It stages both
 public owners and commits them only after complete-u64 success from the
@@ -92,6 +99,10 @@ twenty-six saved-record controls and ten actual source-read controls reject.
 The initial 100-file campaign remains separate historical evidence. This
 transaction still needs the real protected HPET sample, current-task owner
 and phase-boundary transport before it supplies production CPU time.
+The separate [portable accounting entry](task-cpu-clock-account-entry-v1.md)
+has also completed all 653 native calls and twenty-six saved-data checks after
+restoring its compilers to new paths. Its hosted result remains separately
+observable through the dedicated workflow.
 
 The ordinary source-only stage for the following accounting components is
 closed. Use these final native and saved records when selecting new work;
