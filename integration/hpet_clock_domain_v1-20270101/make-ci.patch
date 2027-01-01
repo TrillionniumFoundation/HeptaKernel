@@ -1,0 +1,67 @@
+diff --git a/tools/task_accounting_values_v1.mk b/tools/task_accounting_values_v1.mk
+--- a/tools/task_accounting_values_v1.mk
++++ b/tools/task_accounting_values_v1.mk
+@@ -67,3 +67,6 @@
+ 
+ # Exact fixed-epoch cycle conversion shares the released ordinary compilers.
+ include tools/hpet_epoch_ns_values_v1.mk
++
++# Ordinary clock-domain composition shares the released ordinary compilers.
++include tools/hpet_clock_domain_v1.mk
+diff --git a/tools/hpet_clock_domain_v1.mk b/tools/hpet_clock_domain_v1.mk
+new file mode 100644
+--- /dev/null
++++ b/tools/hpet_clock_domain_v1.mk
+@@ -0,0 +1,17 @@
++# Ordinary immutable clock-domain and sample bridge qualification.
++# Hardware authority, boot generation issuance and runtime transport are separate.
++HPET_CLOCK_DOMAIN_V1_OUTPUT ?= build/hpet-clock-domain-v1
++HPET_CLOCK_DOMAIN_V1_REPORT ?= $(HPET_CLOCK_DOMAIN_V1_OUTPUT)/report.json
++HPET_CLOCK_DOMAIN_V1_SAVED_OUTPUT ?= $(HPET_CLOCK_DOMAIN_V1_OUTPUT)-saved
++
++.PHONY: qualify-hpet-clock-domain-v1 replay-hpet-clock-domain-v1 verify-hpet-clock-domain-saved-v1
++
++qualify-hpet-clock-domain-v1:
++	"$(TASK_ACCOUNTING_VALUES_PYTHON)" -I -S -B tests/test_hpet_clock_domain_v1.py --core-compiler "$(TASK_ACCOUNTING_VALUES_CORE_COMPILER)" --disjoint-compiler-dir "$(TASK_ACCOUNTING_VALUES_DISJOINT_COMPILER_DIR)" --output "$(HPET_CLOCK_DOMAIN_V1_OUTPUT)"
++
++# Saved targets have no qualification prerequisite.
++replay-hpet-clock-domain-v1:
++	"$(TASK_ACCOUNTING_VALUES_PYTHON)" -I -S -B tests/test_hpet_clock_domain_v1.py --verify-only "$(HPET_CLOCK_DOMAIN_V1_REPORT)"
++
++verify-hpet-clock-domain-saved-v1:
++	"$(TASK_ACCOUNTING_VALUES_PYTHON)" -I -S -B tests/test_hpet_clock_domain_v1.py --saved-checks "$(HPET_CLOCK_DOMAIN_V1_REPORT)" --output "$(HPET_CLOCK_DOMAIN_V1_SAVED_OUTPUT)"
+diff --git a/.github/workflows/native-task-accounting-values-v1.yml b/.github/workflows/native-task-accounting-values-v1.yml
+--- a/.github/workflows/native-task-accounting-values-v1.yml
++++ b/.github/workflows/native-task-accounting-values-v1.yml
+@@ -51,6 +51,12 @@
+       - src/linux_clocksource_elapsed_v1.hepta
+       - compatibility/native-linux-clocksource-cyc2ns-v1-abi.json
+       - compatibility/native-linux-clocksource-elapsed-v1-abi.json
++      - tools/hpet_clock_domain_v1.mk
++      - src/hpet_clock_domain_v1.hepta
++      - tests/*hpet_clock_domain_v1*
++      - tools/author_hpet_clock_domain_v1.py
++      - compatibility/hpet-clock-domain-v1-abi.json
++      - docs/native-hpet-clock-domain-v1.md
+ permissions:
+   contents: read
+ concurrency:
+@@ -155,6 +161,18 @@
+             HPET_EPOCH_NS_VALUES_V1_REPORT="$HIA_ACCOUNTING_VALUES_EVIDENCE/hpet-epoch-ns/report.json" \
+             HPET_EPOCH_NS_VALUES_V1_SAVED_OUTPUT="$HIA_ACCOUNTING_VALUES_EVIDENCE/hpet-epoch-ns-saved" \
+             2>&1 | tee "$HIA_ACCOUNTING_VALUES_EVIDENCE/hpet-epoch-ns-saved.log"
++      - name: Qualify ordinary clock domain and verify saved records
++        run: |
++          set -euo pipefail
++          make qualify-hpet-clock-domain-v1 \
++            TASK_ACCOUNTING_VALUES_CORE_COMPILER="$HIA_ACCOUNTING_VALUES_EVIDENCE/toolchains/profiles/core/native-compiler-rebuilt-2" \
++            TASK_ACCOUNTING_VALUES_DISJOINT_COMPILER_DIR="$HIA_ACCOUNTING_VALUES_EVIDENCE/toolchains/profiles/disjoint" \
++            HPET_CLOCK_DOMAIN_V1_OUTPUT="$HIA_ACCOUNTING_VALUES_EVIDENCE/hpet-clock-domain" \
++            2>&1 | tee "$HIA_ACCOUNTING_VALUES_EVIDENCE/hpet-clock-domain-qualify.log"
++          make verify-hpet-clock-domain-saved-v1 \
++            HPET_CLOCK_DOMAIN_V1_REPORT="$HIA_ACCOUNTING_VALUES_EVIDENCE/hpet-clock-domain/report.json" \
++            HPET_CLOCK_DOMAIN_V1_SAVED_OUTPUT="$HIA_ACCOUNTING_VALUES_EVIDENCE/hpet-clock-domain-saved" \
++            2>&1 | tee "$HIA_ACCOUNTING_VALUES_EVIDENCE/hpet-clock-domain-saved.log"
+       - name: Replay saved observations and verify unchanged sources
+         run: |
+           set -euo pipefail

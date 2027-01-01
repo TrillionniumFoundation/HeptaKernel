@@ -1,0 +1,202 @@
+{
+  "complete_graph": {
+    "ABI_records": 4,
+    "complete_original_converter": true,
+    "exports": 3,
+    "external_relocations": 1,
+    "objects": 2
+  },
+  "config": {
+    "bytes": 16,
+    "fields": [
+      "version_1",
+      "clock_incarnation_nonzero"
+    ]
+  },
+  "domain": {
+    "bytes": 64,
+    "complete_zero_before_init": true,
+    "fields": [
+      "magic_HIACLK01",
+      "version_1",
+      "clock_incarnation",
+      "provider_owner",
+      "period_fs",
+      "epoch_cycles",
+      "capabilities",
+      "enabled_configuration"
+    ],
+    "first_successful_sample_number": 1,
+    "immutable_after_initialization": true,
+    "magic_written_last": true
+  },
+  "exports": [
+    {
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "name": "native_hpet_clock_domain_init_v1",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "register_words": 6,
+      "result": "u64",
+      "root_bytes": [
+        16,
+        64,
+        64
+      ]
+    },
+    {
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "name": "native_hpet_clock_domain_sample_v1",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "register_words": 6,
+      "result": "u64",
+      "root_bytes": [
+        64,
+        64,
+        128
+      ]
+    }
+  ],
+  "external_status": {
+    "accepted": 0,
+    "all_nonzero_mapped_to": 7,
+    "bits": 64
+  },
+  "imports": [
+    {
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "name": "native_hpet_epoch_ns_values_v1",
+      "parameters": [
+        "readbuf",
+        "mutbuf"
+      ],
+      "register_words": 4,
+      "result": "u64"
+    }
+  ],
+  "limitations": [
+    "Ordinary values only: supplied incarnation is not issued or authenticated here.",
+    "Kernel boot transport must bind the actual protected HPET state/output/domain roots and prohibit incarnation reuse while an old consumer exists.",
+    "The two read-only roots are always unchanged; init refusals preserve the entire domain.",
+    "The private workspace prefix is staging, not published state and not promised unchanged on conversion refusal.",
+    "No inter-sample ordering or freshness is inferred from these immutable ordinary values; the protected provider enforces its own counter and sample sequence.",
+    "No privileged imports, MMIO access, hardware rollback, concurrent publication, SMP or nested IRQ support.",
+    "No production CPU hooks, syscall accounting or integrated guest claim."
+  ],
+  "priority": {
+    "init": [
+      "all_shapes",
+      "whole_domain_zero",
+      "config_version_and_nonzero_incarnation",
+      "complete_sample_and_number_one",
+      "publish_magic_last"
+    ],
+    "sample": [
+      "all_shapes",
+      "complete_domain",
+      "complete_sample",
+      "five_full_width_bindings",
+      "stage_request40",
+      "complete_u64_converter_zero",
+      "publish_clock32"
+    ]
+  },
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification": {
+    "actual_current_authority_authenticated": false,
+    "clock_incarnation_issued": false,
+    "default_runtime_integrated": false,
+    "full_linux_acceptance": "HOLD",
+    "guest_executed": false,
+    "hardware_clock_connected": false,
+    "native_executed": false,
+    "source_candidate": true
+  },
+  "sample": {
+    "all_fields_validated": true,
+    "bytes": 64,
+    "elapsed_equals_cycles_minus_epoch": true,
+    "fields": [
+      "cycles",
+      "period_fs",
+      "epoch_cycles",
+      "elapsed_cycles",
+      "sample_number",
+      "provider_owner",
+      "capabilities",
+      "enabled_configuration"
+    ],
+    "full_u64": true,
+    "period_equals_capability_high32": true
+  },
+  "schema": "heptakernel.hpet-clock-domain-abi.v1",
+  "source": "src/hpet_clock_domain_v1.hepta",
+  "source_sha256": "9007507041c06d79539f1daa5a06bbc69fd120a48fee7f1d1523ab6ebc2fedaf",
+  "status_codes": {
+    "BAD_BOOT_CONFIG": 3,
+    "BAD_DOMAIN": 4,
+    "BAD_SAMPLE": 5,
+    "BAD_SHAPE": 1,
+    "CONVERSION_REFUSED": 7,
+    "OK": 0,
+    "SAMPLE_BINDING_MISMATCH": 6,
+    "STATE_NOT_EMPTY": 2
+  },
+  "untouched_converter": {
+    "compatibility/hpet-epoch-ns-values-v1-abi.json": "4d7a4c1f597c21b6100ba0103874c3f778b46334cb20bab33e9dcb4657360202",
+    "docs/native-hpet-epoch-ns-values-v1.md": "60cdb83ddc93ff60bdbc0b33a769d37dcd87fbb924eed612940b65c0c5e75cdf",
+    "src/hpet_epoch_ns_values_v1.hepta": "feae3576b891fa724a2da0c28c48fcecc9e9638348effcf846b005391d33cdf0",
+    "tests/hpet_epoch_ns_values_v1_build_support.py": "80ffffa72f6adaab9494e5e79d077a73ff0c7e30cb22b5958a1569d77c4058fe",
+    "tests/hpet_epoch_ns_values_v1_oracle.py": "54c2a84dee0d7eb83362fccc0a4191d3b8fe01ad8f8cc62a1180c75e4e1ccfe4",
+    "tests/test_hpet_epoch_ns_values_v1.py": "9eb6b1175708f51ee2c94e0e57b84dbc26869c1c0f72fe3af51c472e44e94e2c",
+    "tools/author_hpet_epoch_ns_values_v1.py": "fca5eacd0d128c8bb68b36c849569ecfb05bcb7697b5cc78eafb2c545ac6b209"
+  },
+  "workspace": {
+    "bytes": 128,
+    "conversion_refusal_may_change_private_scratch": true,
+    "early_refusal_preserves_whole_workspace": true,
+    "every_refusal_preserves_published_and_tail": true,
+    "private_conversion": [
+      40,
+      72
+    ],
+    "private_request": [
+      0,
+      40
+    ],
+    "published": [
+      72,
+      104
+    ],
+    "published_fields": [
+      "clock_incarnation",
+      "now_ns",
+      "remainder_fs",
+      "sample_number"
+    ],
+    "success_preserves_tail": true,
+    "untouched_tail": [
+      104,
+      128
+    ]
+  }
+}

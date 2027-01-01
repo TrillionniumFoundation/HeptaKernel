@@ -1,0 +1,401 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_hpet_clock_domain_init_v1,native_hpet_clock_domain_sample_v1)
+import native_hpet_epoch_ns_values_v1(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_hpet_clock_domain_init_v1(config:readbuf,sample:readbuf,domain:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(config:readbuf,sample:readbuf,domain:mutbuf)
+  v0:usize = buffer.len(config)
+  v1:usize = const() {"value":16}
+  v2:bool = compare.eq(v0,v1)
+  v3:usize = buffer.len(sample)
+  v4:usize = const() {"value":64}
+  v5:bool = compare.eq(v3,v4)
+  v6:usize = buffer.len(domain)
+  v7:usize = const() {"value":64}
+  v8:bool = compare.eq(v6,v7)
+  v9:bool = bool.and(v2,v5)
+  v10:bool = bool.and(v9,v8)
+  branch v10 empty(config,sample,domain) bad_shape()
+block empty(empty_config:readbuf,empty_sample:readbuf,empty_domain:mutbuf)
+  v11:usize = const() {"value":0}
+  v12:usize = const() {"value":64}
+  v13:readbuf = borrow.read_range(empty_domain,v11,v12)
+  v14:bool = call(v13) {"function":"clock_zero"}
+  _ = loan.end(v13)
+  branch v14 config_fields(empty_config,empty_sample,empty_domain) not_empty()
+block config_fields(fields_config:readbuf,fields_sample:readbuf,fields_domain:mutbuf)
+  v15:usize = const() {"value":0}
+  v16:u64 = call(fields_config,v15) {"function":"clock_read"}
+  v17:usize = const() {"value":8}
+  v18:u64 = call(fields_config,v17) {"function":"clock_read"}
+  v19:u64 = const() {"value":1}
+  v20:bool = compare.eq(v16,v19)
+  v21:u64 = const() {"value":0}
+  v22:bool = compare.lt(v21,v18)
+  v23:bool = bool.and(v20,v22)
+  branch v23 first_sample(fields_sample,fields_domain,v18) bad_config()
+block first_sample(first_sample:readbuf,first_domain:mutbuf,first_incarnation:u64)
+  v24:bool = call(first_sample) {"function":"clock_sample_valid"}
+  v25:usize = const() {"value":32}
+  v26:u64 = call(first_sample,v25) {"function":"clock_read"}
+  v27:u64 = const() {"value":1}
+  v28:bool = compare.eq(v26,v27)
+  v29:bool = bool.and(v24,v28)
+  branch v29 publish(first_sample,first_domain,first_incarnation) bad_sample()
+block publish(publish_sample:readbuf,publish_domain:mutbuf,publish_incarnation:u64)
+  v30:usize = const() {"value":40}
+  v31:u64 = call(publish_sample,v30) {"function":"clock_read"}
+  v32:usize = const() {"value":8}
+  v33:u64 = call(publish_sample,v32) {"function":"clock_read"}
+  v34:usize = const() {"value":16}
+  v35:u64 = call(publish_sample,v34) {"function":"clock_read"}
+  v36:usize = const() {"value":48}
+  v37:u64 = call(publish_sample,v36) {"function":"clock_read"}
+  v38:usize = const() {"value":56}
+  v39:u64 = call(publish_sample,v38) {"function":"clock_read"}
+  v40:u64 = const() {"value":1}
+  v41:usize = const() {"value":8}
+  v42:u32 = call(publish_domain,v41,v40) {"function":"clock_write"}
+  v43:usize = const() {"value":16}
+  v44:u32 = call(publish_domain,v43,publish_incarnation) {"function":"clock_write"}
+  v45:usize = const() {"value":24}
+  v46:u32 = call(publish_domain,v45,v31) {"function":"clock_write"}
+  v47:usize = const() {"value":32}
+  v48:u32 = call(publish_domain,v47,v33) {"function":"clock_write"}
+  v49:usize = const() {"value":40}
+  v50:u32 = call(publish_domain,v49,v35) {"function":"clock_write"}
+  v51:usize = const() {"value":48}
+  v52:u32 = call(publish_domain,v51,v37) {"function":"clock_write"}
+  v53:usize = const() {"value":56}
+  v54:u32 = call(publish_domain,v53,v39) {"function":"clock_write"}
+  v55:u64 = const() {"value":3544415697658530120}
+  v56:usize = const() {"value":0}
+  v57:u32 = call(publish_domain,v56,v55) {"function":"clock_write"}
+  v58:u64 = const() {"value":0}
+  ret(v58)
+block bad_shape()
+  v59:u64 = const() {"value":1}
+  ret(v59)
+block not_empty()
+  v60:u64 = const() {"value":2}
+  ret(v60)
+block bad_config()
+  v61:u64 = const() {"value":3}
+  ret(v61)
+block bad_sample()
+  v62:u64 = const() {"value":5}
+  ret(v62)
+end
+fn native_hpet_clock_domain_sample_v1(domain:readbuf,sample:readbuf,workspace:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(domain:readbuf,sample:readbuf,workspace:mutbuf)
+  v0:usize = buffer.len(domain)
+  v1:usize = const() {"value":64}
+  v2:bool = compare.eq(v0,v1)
+  v3:usize = buffer.len(sample)
+  v4:usize = const() {"value":64}
+  v5:bool = compare.eq(v3,v4)
+  v6:usize = buffer.len(workspace)
+  v7:usize = const() {"value":128}
+  v8:bool = compare.eq(v6,v7)
+  v9:bool = bool.and(v2,v5)
+  v10:bool = bool.and(v9,v8)
+  branch v10 domain_fields(domain,sample,workspace) bad_shape()
+block domain_fields(checked_domain:readbuf,checked_sample:readbuf,checked_workspace:mutbuf)
+  v11:bool = call(checked_domain) {"function":"clock_domain_valid"}
+  branch v11 sample_fields(checked_domain,checked_sample,checked_workspace) bad_domain()
+block sample_fields(valid_domain:readbuf,valid_sample:readbuf,valid_workspace:mutbuf)
+  v12:bool = call(valid_sample) {"function":"clock_sample_valid"}
+  branch v12 binding(valid_domain,valid_sample,valid_workspace) bad_sample()
+block binding(bound_domain:readbuf,bound_sample:readbuf,bound_workspace:mutbuf)
+  v13:usize = const() {"value":24}
+  v14:u64 = call(bound_domain,v13) {"function":"clock_read"}
+  v15:usize = const() {"value":40}
+  v16:u64 = call(bound_sample,v15) {"function":"clock_read"}
+  v17:bool = compare.eq(v14,v16)
+  v18:usize = const() {"value":32}
+  v19:u64 = call(bound_domain,v18) {"function":"clock_read"}
+  v20:usize = const() {"value":8}
+  v21:u64 = call(bound_sample,v20) {"function":"clock_read"}
+  v22:bool = compare.eq(v19,v21)
+  v23:usize = const() {"value":40}
+  v24:u64 = call(bound_domain,v23) {"function":"clock_read"}
+  v25:usize = const() {"value":16}
+  v26:u64 = call(bound_sample,v25) {"function":"clock_read"}
+  v27:bool = compare.eq(v24,v26)
+  v28:usize = const() {"value":48}
+  v29:u64 = call(bound_domain,v28) {"function":"clock_read"}
+  v30:usize = const() {"value":48}
+  v31:u64 = call(bound_sample,v30) {"function":"clock_read"}
+  v32:bool = compare.eq(v29,v31)
+  v33:usize = const() {"value":56}
+  v34:u64 = call(bound_domain,v33) {"function":"clock_read"}
+  v35:usize = const() {"value":56}
+  v36:u64 = call(bound_sample,v35) {"function":"clock_read"}
+  v37:bool = compare.eq(v34,v36)
+  v38:bool = bool.and(v17,v22)
+  v39:bool = bool.and(v38,v27)
+  v40:bool = bool.and(v39,v32)
+  v41:bool = bool.and(v40,v37)
+  branch v41 stage(bound_domain,bound_sample,bound_workspace) mismatch()
+block stage(stage_domain:readbuf,stage_sample:readbuf,stage_workspace:mutbuf)
+  v42:usize = const() {"value":16}
+  v43:u64 = call(stage_domain,v42) {"function":"clock_read"}
+  v44:usize = const() {"value":0}
+  v45:u64 = call(stage_sample,v44) {"function":"clock_read"}
+  v46:usize = const() {"value":8}
+  v47:u64 = call(stage_sample,v46) {"function":"clock_read"}
+  v48:usize = const() {"value":16}
+  v49:u64 = call(stage_sample,v48) {"function":"clock_read"}
+  v50:usize = const() {"value":32}
+  v51:u64 = call(stage_sample,v50) {"function":"clock_read"}
+  v52:u64 = const() {"value":1}
+  v53:u64 = const() {"value":0}
+  v54:usize = const() {"value":0}
+  v55:u32 = call(stage_workspace,v54,v52) {"function":"clock_write"}
+  v56:usize = const() {"value":8}
+  v57:u32 = call(stage_workspace,v56,v45) {"function":"clock_write"}
+  v58:usize = const() {"value":16}
+  v59:u32 = call(stage_workspace,v58,v49) {"function":"clock_write"}
+  v60:usize = const() {"value":24}
+  v61:u32 = call(stage_workspace,v60,v47) {"function":"clock_write"}
+  v62:usize = const() {"value":32}
+  v63:u32 = call(stage_workspace,v62,v53) {"function":"clock_write"}
+  v64:usize = const() {"value":0}
+  v65:usize = const() {"value":40}
+  v66:readbuf = borrow.read_range(stage_workspace,v64,v65)
+  v67:usize = const() {"value":40}
+  v68:usize = const() {"value":32}
+  v69:mutbuf = borrow.mut_range(stage_workspace,v67,v68)
+  v70:u64 = call(v66,v69) {"function":"native_hpet_epoch_ns_values_v1"}
+  _ = loan.end(v69)
+  _ = loan.end(v66)
+  v71:u64 = const() {"value":0}
+  v72:bool = compare.eq(v70,v71)
+  branch v72 converted(stage_workspace,v43,v51) conversion_refused()
+block converted(converted_workspace:mutbuf,converted_incarnation:u64,converted_count:u64)
+  v73:usize = const() {"value":40}
+  v74:usize = const() {"value":32}
+  v75:readbuf = borrow.read_range(converted_workspace,v73,v74)
+  v76:usize = const() {"value":0}
+  v77:u64 = call(v75,v76) {"function":"clock_read"}
+  v78:usize = const() {"value":8}
+  v79:u64 = call(v75,v78) {"function":"clock_read"}
+  _ = loan.end(v75)
+  v80:usize = const() {"value":72}
+  v81:u32 = call(converted_workspace,v80,converted_incarnation) {"function":"clock_write"}
+  v82:usize = const() {"value":80}
+  v83:u32 = call(converted_workspace,v82,v77) {"function":"clock_write"}
+  v84:usize = const() {"value":88}
+  v85:u32 = call(converted_workspace,v84,v79) {"function":"clock_write"}
+  v86:usize = const() {"value":96}
+  v87:u32 = call(converted_workspace,v86,converted_count) {"function":"clock_write"}
+  v88:u64 = const() {"value":0}
+  ret(v88)
+block bad_shape()
+  v89:u64 = const() {"value":1}
+  ret(v89)
+block bad_domain()
+  v90:u64 = const() {"value":4}
+  ret(v90)
+block bad_sample()
+  v91:u64 = const() {"value":5}
+  ret(v91)
+block mismatch()
+  v92:u64 = const() {"value":6}
+  ret(v92)
+block conversion_refused()
+  v93:u64 = const() {"value":7}
+  ret(v93)
+end
+fn clock_zero(domain:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(domain:readbuf)
+  v0:u64 = const() {"value":0}
+  v1:usize = const() {"value":0}
+  v2:u64 = call(domain,v1) {"function":"clock_read"}
+  v3:bool = compare.eq(v2,v0)
+  v4:usize = const() {"value":8}
+  v5:u64 = call(domain,v4) {"function":"clock_read"}
+  v6:bool = compare.eq(v5,v0)
+  v7:usize = const() {"value":16}
+  v8:u64 = call(domain,v7) {"function":"clock_read"}
+  v9:bool = compare.eq(v8,v0)
+  v10:usize = const() {"value":24}
+  v11:u64 = call(domain,v10) {"function":"clock_read"}
+  v12:bool = compare.eq(v11,v0)
+  v13:usize = const() {"value":32}
+  v14:u64 = call(domain,v13) {"function":"clock_read"}
+  v15:bool = compare.eq(v14,v0)
+  v16:usize = const() {"value":40}
+  v17:u64 = call(domain,v16) {"function":"clock_read"}
+  v18:bool = compare.eq(v17,v0)
+  v19:usize = const() {"value":48}
+  v20:u64 = call(domain,v19) {"function":"clock_read"}
+  v21:bool = compare.eq(v20,v0)
+  v22:usize = const() {"value":56}
+  v23:u64 = call(domain,v22) {"function":"clock_read"}
+  v24:bool = compare.eq(v23,v0)
+  v25:bool = bool.and(v3,v6)
+  v26:bool = bool.and(v25,v9)
+  v27:bool = bool.and(v26,v12)
+  v28:bool = bool.and(v27,v15)
+  v29:bool = bool.and(v28,v18)
+  v30:bool = bool.and(v29,v21)
+  v31:bool = bool.and(v30,v24)
+  ret(v31)
+end
+fn clock_sample_valid(sample:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(sample:readbuf)
+  v0:usize = const() {"value":0}
+  v1:u64 = call(sample,v0) {"function":"clock_read"}
+  v2:usize = const() {"value":8}
+  v3:u64 = call(sample,v2) {"function":"clock_read"}
+  v4:usize = const() {"value":16}
+  v5:u64 = call(sample,v4) {"function":"clock_read"}
+  v6:usize = const() {"value":24}
+  v7:u64 = call(sample,v6) {"function":"clock_read"}
+  v8:usize = const() {"value":32}
+  v9:u64 = call(sample,v8) {"function":"clock_read"}
+  v10:usize = const() {"value":40}
+  v11:u64 = call(sample,v10) {"function":"clock_read"}
+  v12:usize = const() {"value":48}
+  v13:u64 = call(sample,v12) {"function":"clock_read"}
+  v14:usize = const() {"value":56}
+  v15:u64 = call(sample,v14) {"function":"clock_read"}
+  v16:u64 = const() {"value":32}
+  v17:u64 = int.shr.checked(v13,v16)
+  v18:u64 = const() {"value":8192}
+  v19:u64 = bit.and(v13,v18)
+  v20:u64 = const() {"value":255}
+  v21:u64 = bit.and(v13,v20)
+  v22:u64 = const() {"value":3}
+  v23:u64 = bit.and(v15,v22)
+  v24:u64 = const() {"value":0}
+  v25:bool = compare.lt(v24,v11)
+  v26:u64 = const() {"value":0}
+  v27:bool = compare.lt(v26,v3)
+  v28:u64 = const() {"value":100000001}
+  v29:bool = compare.lt(v3,v28)
+  v30:bool = compare.eq(v3,v17)
+  v31:u64 = const() {"value":8192}
+  v32:bool = compare.eq(v19,v31)
+  v33:u64 = const() {"value":0}
+  v34:bool = compare.lt(v33,v21)
+  v35:u64 = const() {"value":1}
+  v36:bool = compare.eq(v23,v35)
+  v37:bool = bool.and(v25,v27)
+  v38:bool = bool.and(v37,v29)
+  v39:bool = bool.and(v38,v30)
+  v40:bool = bool.and(v39,v32)
+  v41:bool = bool.and(v40,v34)
+  v42:bool = bool.and(v41,v36)
+  v43:bool = compare.ge(v1,v5)
+  v44:u64 = int.sub.wrap(v1,v5)
+  v45:bool = compare.eq(v44,v7)
+  v46:u64 = const() {"value":0}
+  v47:bool = compare.lt(v46,v9)
+  v48:bool = bool.and(v42,v43)
+  v49:bool = bool.and(v48,v45)
+  v50:bool = bool.and(v49,v47)
+  ret(v50)
+end
+fn clock_domain_valid(domain:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(domain:readbuf)
+  v0:usize = const() {"value":0}
+  v1:u64 = call(domain,v0) {"function":"clock_read"}
+  v2:usize = const() {"value":8}
+  v3:u64 = call(domain,v2) {"function":"clock_read"}
+  v4:usize = const() {"value":16}
+  v5:u64 = call(domain,v4) {"function":"clock_read"}
+  v6:usize = const() {"value":24}
+  v7:u64 = call(domain,v6) {"function":"clock_read"}
+  v8:usize = const() {"value":32}
+  v9:u64 = call(domain,v8) {"function":"clock_read"}
+  v10:usize = const() {"value":40}
+  v11:u64 = call(domain,v10) {"function":"clock_read"}
+  v12:usize = const() {"value":48}
+  v13:u64 = call(domain,v12) {"function":"clock_read"}
+  v14:usize = const() {"value":56}
+  v15:u64 = call(domain,v14) {"function":"clock_read"}
+  v16:u64 = const() {"value":32}
+  v17:u64 = int.shr.checked(v13,v16)
+  v18:u64 = const() {"value":8192}
+  v19:u64 = bit.and(v13,v18)
+  v20:u64 = const() {"value":255}
+  v21:u64 = bit.and(v13,v20)
+  v22:u64 = const() {"value":3}
+  v23:u64 = bit.and(v15,v22)
+  v24:u64 = const() {"value":0}
+  v25:bool = compare.lt(v24,v7)
+  v26:u64 = const() {"value":0}
+  v27:bool = compare.lt(v26,v9)
+  v28:u64 = const() {"value":100000001}
+  v29:bool = compare.lt(v9,v28)
+  v30:bool = compare.eq(v9,v17)
+  v31:u64 = const() {"value":8192}
+  v32:bool = compare.eq(v19,v31)
+  v33:u64 = const() {"value":0}
+  v34:bool = compare.lt(v33,v21)
+  v35:u64 = const() {"value":1}
+  v36:bool = compare.eq(v23,v35)
+  v37:bool = bool.and(v25,v27)
+  v38:bool = bool.and(v37,v29)
+  v39:bool = bool.and(v38,v30)
+  v40:bool = bool.and(v39,v32)
+  v41:bool = bool.and(v40,v34)
+  v42:bool = bool.and(v41,v36)
+  v43:u64 = const() {"value":3544415697658530120}
+  v44:bool = compare.eq(v1,v43)
+  v45:u64 = const() {"value":1}
+  v46:bool = compare.eq(v3,v45)
+  v47:u64 = const() {"value":0}
+  v48:bool = compare.lt(v47,v5)
+  v49:bool = bool.and(v44,v46)
+  v50:bool = bool.and(v49,v48)
+  v51:bool = bool.and(v50,v42)
+  ret(v51)
+end
+fn clock_read(bytes:readbuf,base:usize) -> (u64) effects(read,trap) entry(start)
+block start(bytes:readbuf,base:usize)
+  initial:u64 = const() {"value":0}
+  jump loop(bytes,base,initial,initial)
+block loop(loop_bytes:readbuf,loop_base:usize,index:u64,accumulator:u64)
+  limit:u64 = const() {"value":8}
+  more:bool = compare.lt(index,limit)
+  branch more byte(loop_bytes,loop_base,index,accumulator) done(accumulator)
+block byte(byte_bytes:readbuf,byte_base:usize,byte_index:u64,byte_accumulator:u64)
+  offset:usize = int.cast(byte_index) {"mode":"wrap"}
+  address:usize = int.add.wrap(byte_base,offset)
+  octet:u8 = buffer.load(byte_bytes,address)
+  wide:u64 = int.cast(octet) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(byte_index,eight)
+  part:u64 = int.shl.checked(wide,shift)
+  combined:u64 = bit.or(byte_accumulator,part)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_bytes,byte_base,next,combined)
+block done(result:u64)
+  ret(result)
+end
+fn clock_write(bytes:mutbuf,base:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(bytes:mutbuf,base:usize,value:u64)
+  initial:u64 = const() {"value":0}
+  jump loop(bytes,base,value,initial)
+block loop(loop_bytes:mutbuf,loop_base:usize,loop_value:u64,index:u64)
+  limit:u64 = const() {"value":8}
+  more:bool = compare.lt(index,limit)
+  branch more byte(loop_bytes,loop_base,loop_value,index) done()
+block byte(byte_bytes:mutbuf,byte_base:usize,byte_value:u64,byte_index:u64)
+  offset:usize = int.cast(byte_index) {"mode":"wrap"}
+  address:usize = int.add.wrap(byte_base,offset)
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(byte_index,eight)
+  part:u64 = int.shr.checked(byte_value,shift)
+  octet:u8 = int.cast(part) {"mode":"wrap"}
+  _ = buffer.store(byte_bytes,address,octet)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_bytes,byte_base,byte_value,next)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end

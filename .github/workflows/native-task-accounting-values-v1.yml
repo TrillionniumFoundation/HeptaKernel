@@ -51,6 +51,12 @@ name: Native HIA reap accounting and times values
       - src/linux_clocksource_elapsed_v1.hepta
       - compatibility/native-linux-clocksource-cyc2ns-v1-abi.json
       - compatibility/native-linux-clocksource-elapsed-v1-abi.json
+      - tools/hpet_clock_domain_v1.mk
+      - src/hpet_clock_domain_v1.hepta
+      - tests/*hpet_clock_domain_v1*
+      - tools/author_hpet_clock_domain_v1.py
+      - compatibility/hpet-clock-domain-v1-abi.json
+      - docs/native-hpet-clock-domain-v1.md
 permissions:
   contents: read
 concurrency:
@@ -155,6 +161,18 @@ jobs:
             HPET_EPOCH_NS_VALUES_V1_REPORT="$HIA_ACCOUNTING_VALUES_EVIDENCE/hpet-epoch-ns/report.json" \
             HPET_EPOCH_NS_VALUES_V1_SAVED_OUTPUT="$HIA_ACCOUNTING_VALUES_EVIDENCE/hpet-epoch-ns-saved" \
             2>&1 | tee "$HIA_ACCOUNTING_VALUES_EVIDENCE/hpet-epoch-ns-saved.log"
+      - name: Qualify ordinary clock domain and verify saved records
+        run: |
+          set -euo pipefail
+          make qualify-hpet-clock-domain-v1 \
+            TASK_ACCOUNTING_VALUES_CORE_COMPILER="$HIA_ACCOUNTING_VALUES_EVIDENCE/toolchains/profiles/core/native-compiler-rebuilt-2" \
+            TASK_ACCOUNTING_VALUES_DISJOINT_COMPILER_DIR="$HIA_ACCOUNTING_VALUES_EVIDENCE/toolchains/profiles/disjoint" \
+            HPET_CLOCK_DOMAIN_V1_OUTPUT="$HIA_ACCOUNTING_VALUES_EVIDENCE/hpet-clock-domain" \
+            2>&1 | tee "$HIA_ACCOUNTING_VALUES_EVIDENCE/hpet-clock-domain-qualify.log"
+          make verify-hpet-clock-domain-saved-v1 \
+            HPET_CLOCK_DOMAIN_V1_REPORT="$HIA_ACCOUNTING_VALUES_EVIDENCE/hpet-clock-domain/report.json" \
+            HPET_CLOCK_DOMAIN_V1_SAVED_OUTPUT="$HIA_ACCOUNTING_VALUES_EVIDENCE/hpet-clock-domain-saved" \
+            2>&1 | tee "$HIA_ACCOUNTING_VALUES_EVIDENCE/hpet-clock-domain-saved.log"
       - name: Replay saved observations and verify unchanged sources
         run: |
           set -euo pipefail
