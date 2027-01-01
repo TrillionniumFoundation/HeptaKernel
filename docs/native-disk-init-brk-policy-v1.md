@@ -52,6 +52,6 @@ Every model report and native output directory must be fresh. Source checking co
 
 ## Evidence status
 
-The source producer ran before the executor outage, and the published source/ABI bytes matched its output. The qualification programs and peer-review corrections have been authored and reviewed; their Python execution, native compilation and subject calls remain pending.
+The r4 ordinary-provider campaign passed: nine modules completed 18 identical-pair compiles; correct providers made 529 boot calls and 281 capture calls; seven incorrect modules made 487 calls and every control was detected. Correct standalone stack requirements were 41,872 bytes for boot and 19,360 bytes for capture, within 65,536 bytes. Both command groups completed without live members. The [complete evidence capsule](../validation/native-disk-init-brk-policy-v1-20261231/README.md) retains all 179 source inputs, compiler profiles, object/library bindings, observations and logs; all 521 archive members were reread.
 
 This host campaign uses ordinary allocations and records caller-simulated state changes. It does not qualify physical allocation/zeroing, page-table changes, syscall routing or the final runtime stack. The default runtime remains unchanged, syscall 12 is uninstalled by this package, and full Linux acceptance remains **HOLD**.
