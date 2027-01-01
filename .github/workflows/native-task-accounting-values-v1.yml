@@ -35,6 +35,12 @@ name: Native HIA reap accounting and times values
       - tools/author_initial_task_identity_v1.py
       - compatibility/initial-task-identity-v1-abi.json
       - docs/native-initial-task-identity-v1.md
+      - tools/task_cpu_intervals_v1.mk
+      - src/task_cpu_intervals_v1.hepta
+      - tests/*task_cpu_intervals_v1*
+      - tools/author_task_cpu_intervals_v1.py
+      - compatibility/task-cpu-intervals-v1-abi.json
+      - docs/native-task-cpu-intervals-v1.md
 permissions:
   contents: read
 concurrency:
@@ -115,6 +121,18 @@ jobs:
           make verify-initial-task-identity-saved-v1 \
             INITIAL_TASK_IDENTITY_V1_REPORT="$HIA_ACCOUNTING_VALUES_EVIDENCE/identity/report.json" \
             2>&1 | tee "$HIA_ACCOUNTING_VALUES_EVIDENCE/identity-saved.log"
+      - name: Qualify numerical CPU intervals and verify saved records
+        run: |
+          set -euo pipefail
+          make qualify-task-cpu-intervals-v1 \
+            TASK_ACCOUNTING_VALUES_CORE_COMPILER="$HIA_ACCOUNTING_VALUES_EVIDENCE/toolchains/profiles/core/native-compiler-rebuilt-2" \
+            TASK_ACCOUNTING_VALUES_DISJOINT_COMPILER_DIR="$HIA_ACCOUNTING_VALUES_EVIDENCE/toolchains/profiles/disjoint" \
+            TASK_CPU_INTERVALS_V1_OUTPUT="$HIA_ACCOUNTING_VALUES_EVIDENCE/cpu-intervals" \
+            2>&1 | tee "$HIA_ACCOUNTING_VALUES_EVIDENCE/cpu-intervals-qualify.log"
+          make verify-task-cpu-intervals-saved-v1 \
+            TASK_CPU_INTERVALS_V1_REPORT="$HIA_ACCOUNTING_VALUES_EVIDENCE/cpu-intervals/report.json" \
+            TASK_CPU_INTERVALS_V1_SAVED_OUTPUT="$HIA_ACCOUNTING_VALUES_EVIDENCE/cpu-intervals-saved" \
+            2>&1 | tee "$HIA_ACCOUNTING_VALUES_EVIDENCE/cpu-intervals-saved.log"
       - name: Replay saved observations and verify unchanged sources
         run: |
           set -euo pipefail

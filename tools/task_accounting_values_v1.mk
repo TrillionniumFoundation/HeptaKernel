@@ -61,3 +61,6 @@ replay-initial-task-identity-v1:
 
 verify-initial-task-identity-saved-v1:
 	"$(TASK_ACCOUNTING_VALUES_PYTHON)" -I -S -B tests/test_initial_task_identity_v1.py --verify-only "$(INITIAL_TASK_IDENTITY_V1_REPORT)" --negative-controls
+
+# Supplied-clock numerical CPU intervals use the same released ordinary compilers.
+include tools/task_cpu_intervals_v1.mk
