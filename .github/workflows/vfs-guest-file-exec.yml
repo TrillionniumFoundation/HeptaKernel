@@ -61,7 +61,46 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
-      - run: sudo apt-get update && sudo apt-get install -y gcc binutils qemu-system-x86 bubblewrap
+      - run: sudo apt-get update && sudo apt-get install -y gcc binutils qemu-system-x86 bubblewrap apparmor-profiles
+      - name: Load the packaged Bubblewrap namespace policy
+        run: |
+          python -I -S -B - <<'PY_POLICY'
+          import hashlib, json, os, pathlib, shutil, subprocess
+          output = pathlib.Path(os.environ["RUNNER_TEMP"]) / "file-exec-bwrap-policy"
+          output.mkdir()
+          profile = pathlib.Path("/usr/share/apparmor/extra-profiles/bwrap-userns-restrict")
+          raw = profile.read_bytes()
+          (output / "bwrap-userns-restrict").write_bytes(raw)
+          restrictions = sorted(pathlib.Path("/proc/sys/kernel").glob("apparmor_restrict*"))
+          before = {str(path): path.read_text().strip() for path in restrictions}
+          assert before["/proc/sys/kernel/apparmor_restrict_unprivileged_userns"] == "1"
+          versions = subprocess.run(["dpkg-query", "-W", "apparmor", "apparmor-profiles", "bubblewrap"],
+                                    capture_output=True, text=True, check=True).stdout
+          parser = subprocess.run(["sudo", "apparmor_parser", "-r", str(profile)],
+                                  capture_output=True, text=True)
+          (output / "parser.stdout").write_text(parser.stdout)
+          (output / "parser.stderr").write_text(parser.stderr)
+          parser.check_returncode()
+          loaded = subprocess.run(["sudo", "cat", "/sys/kernel/security/apparmor/profiles"],
+                                  capture_output=True, text=True, check=True).stdout.splitlines()
+          selected = sorted(line for line in loaded if "bwrap" in line)
+          assert "bwrap (enforce)" in selected and "unpriv_bwrap (enforce)" in selected
+          probe = subprocess.run([shutil.which("bwrap"), "--ro-bind", "/", "/", "--", "/usr/bin/true"],
+                                 capture_output=True, text=True)
+          (output / "probe.stdout").write_text(probe.stdout)
+          (output / "probe.stderr").write_text(probe.stderr)
+          probe.check_returncode()
+          after = {str(path): path.read_text().strip() for path in restrictions}
+          assert before == after
+          report = dict(status="PASS", package_versions=versions, profile_path=str(profile),
+                        profile_sha256=hashlib.sha256(raw).hexdigest(), profile_bytes=len(raw),
+                        loaded_profiles=selected, restrictions_before=before, restrictions_after=after,
+                        global_restrictions_changed=False, policy_source="Ubuntu apparmor-profiles",
+                        policy_bytes_modified=False, namespace_probe_returncode=probe.returncode,
+                        parser_returncode=parser.returncode, guest_executions=0)
+          (output / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+          print(json.dumps(report, sort_keys=True))
+          PY_POLICY
       - name: Reproduce both unchanged native compiler locks
         run: |
           python -B tools/bootstrap_hia.py --root .upstream/hepta-core --output "$RUNNER_TEMP/core-compiler"
@@ -93,6 +132,7 @@ jobs:
             ${{ runner.temp }}/core-compiler/bootstrap-report.json
             ${{ runner.temp }}/kernel-compiler/kernel-bootstrap-report.json
             ${{ runner.temp }}/kernel-compiler/report.json
+            ${{ runner.temp }}/file-exec-bwrap-policy/
             ${{ runner.temp }}/file-exec-qemu/report.json
             ${{ runner.temp }}/file-exec-qemu-isolated/
             ${{ runner.temp }}/file-exec-qemu-isolation-smoke/
