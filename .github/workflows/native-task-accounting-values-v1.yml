@@ -30,6 +30,11 @@ name: Native HIA reap accounting and times values
       - docs/native-task-accounting-reap-v1.md
       - docs/native-task-accounting-reap-options-v2.md
       - docs/native-task-times-values-v1.md
+      - src/initial_task_identity_v1.hepta
+      - tests/*initial_task_identity_v1*
+      - tools/author_initial_task_identity_v1.py
+      - compatibility/initial-task-identity-v1-abi.json
+      - docs/native-initial-task-identity-v1.md
 permissions:
   contents: read
 concurrency:
@@ -99,6 +104,17 @@ jobs:
             TASK_ACCOUNTING_REAP_V2_OUTPUT="$HIA_ACCOUNTING_VALUES_EVIDENCE/reap-options-v2" \
             TASK_TIMES_VALUES_V1_OUTPUT="$HIA_ACCOUNTING_VALUES_EVIDENCE/times" \
             2>&1 | tee "$HIA_ACCOUNTING_VALUES_EVIDENCE/qualify.log"
+      - name: Qualify boot-owned initial-task identity and replay all saved controls
+        run: |
+          set -euo pipefail
+          make qualify-initial-task-identity-v1 \
+            TASK_ACCOUNTING_VALUES_CORE_COMPILER="$HIA_ACCOUNTING_VALUES_EVIDENCE/toolchains/profiles/core/native-compiler-rebuilt-2" \
+            TASK_ACCOUNTING_VALUES_DISJOINT_COMPILER_DIR="$HIA_ACCOUNTING_VALUES_EVIDENCE/toolchains/profiles/disjoint" \
+            INITIAL_TASK_IDENTITY_V1_OUTPUT="$HIA_ACCOUNTING_VALUES_EVIDENCE/identity" \
+            2>&1 | tee "$HIA_ACCOUNTING_VALUES_EVIDENCE/identity-qualify.log"
+          make verify-initial-task-identity-saved-v1 \
+            INITIAL_TASK_IDENTITY_V1_REPORT="$HIA_ACCOUNTING_VALUES_EVIDENCE/identity/report.json" \
+            2>&1 | tee "$HIA_ACCOUNTING_VALUES_EVIDENCE/identity-saved.log"
       - name: Replay saved observations and verify unchanged sources
         run: |
           set -euo pipefail

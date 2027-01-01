@@ -46,3 +46,18 @@ replay-task-accounting-reap-v2:
 
 verify-task-accounting-reap-v2-saved:
 	"$(TASK_ACCOUNTING_VALUES_PYTHON)" -I -S -B tests/test_task_accounting_reap_saved_v2.py --report "$(TASK_ACCOUNTING_REAP_V2_REPORT)" --output "$(TASK_ACCOUNTING_REAP_V2_SAVED_OUTPUT)"
+
+# Persistent initial-task identity shares the released ordinary compiler pair.
+INITIAL_TASK_IDENTITY_V1_OUTPUT ?= build/initial-task-identity-v1
+INITIAL_TASK_IDENTITY_V1_REPORT ?= $(INITIAL_TASK_IDENTITY_V1_OUTPUT)/report.json
+
+.PHONY: qualify-initial-task-identity-v1 replay-initial-task-identity-v1 verify-initial-task-identity-saved-v1
+
+qualify-initial-task-identity-v1:
+	"$(TASK_ACCOUNTING_VALUES_PYTHON)" -I -S -B tests/test_initial_task_identity_v1.py --core-compiler "$(TASK_ACCOUNTING_VALUES_CORE_COMPILER)" --disjoint-compiler-dir "$(TASK_ACCOUNTING_VALUES_DISJOINT_COMPILER_DIR)" --output "$(INITIAL_TASK_IDENTITY_V1_OUTPUT)"
+
+replay-initial-task-identity-v1:
+	"$(TASK_ACCOUNTING_VALUES_PYTHON)" -I -S -B tests/test_initial_task_identity_v1.py --verify-only "$(INITIAL_TASK_IDENTITY_V1_REPORT)"
+
+verify-initial-task-identity-saved-v1:
+	"$(TASK_ACCOUNTING_VALUES_PYTHON)" -I -S -B tests/test_initial_task_identity_v1.py --verify-only "$(INITIAL_TASK_IDENTITY_V1_REPORT)" --negative-controls
