@@ -28,6 +28,7 @@ name: Native HIA reap accounting and times values
       - tools/restore_hia_selected_runtime_toolchains_v1.py
       - tools/restore_hia_production_runtime_toolchains_v1.py
       - docs/native-task-accounting-reap-v1.md
+      - docs/native-task-accounting-reap-options-v2.md
       - docs/native-task-times-values-v1.md
 permissions:
   contents: read
@@ -91,19 +92,25 @@ jobs:
       - name: Compile complete object graphs and execute native campaigns
         run: |
           set -euo pipefail
-          make qualify-task-accounting-values-v1 \
+          make qualify-task-accounting-values-v2 \
             TASK_ACCOUNTING_VALUES_CORE_COMPILER="$HIA_ACCOUNTING_VALUES_EVIDENCE/toolchains/profiles/core/native-compiler-rebuilt-2" \
             TASK_ACCOUNTING_VALUES_DISJOINT_COMPILER_DIR="$HIA_ACCOUNTING_VALUES_EVIDENCE/toolchains/profiles/disjoint" \
             TASK_ACCOUNTING_REAP_V1_OUTPUT="$HIA_ACCOUNTING_VALUES_EVIDENCE/reap" \
+            TASK_ACCOUNTING_REAP_V2_OUTPUT="$HIA_ACCOUNTING_VALUES_EVIDENCE/reap-options-v2" \
             TASK_TIMES_VALUES_V1_OUTPUT="$HIA_ACCOUNTING_VALUES_EVIDENCE/times" \
             2>&1 | tee "$HIA_ACCOUNTING_VALUES_EVIDENCE/qualify.log"
       - name: Replay saved observations and verify unchanged sources
         run: |
           set -euo pipefail
-          make replay-task-accounting-values-v1 \
+          make replay-task-accounting-values-v2 \
             TASK_ACCOUNTING_REAP_V1_REPORT="$HIA_ACCOUNTING_VALUES_EVIDENCE/reap/report.json" \
+            TASK_ACCOUNTING_REAP_V2_REPORT="$HIA_ACCOUNTING_VALUES_EVIDENCE/reap-options-v2/report.json" \
             TASK_TIMES_VALUES_V1_REPORT="$HIA_ACCOUNTING_VALUES_EVIDENCE/times/report.json" \
             2>&1 | tee "$HIA_ACCOUNTING_VALUES_EVIDENCE/replay.log"
+          make verify-task-accounting-reap-v2-saved \
+            TASK_ACCOUNTING_REAP_V2_REPORT="$HIA_ACCOUNTING_VALUES_EVIDENCE/reap-options-v2/report.json" \
+            TASK_ACCOUNTING_REAP_V2_SAVED_OUTPUT="$HIA_ACCOUNTING_VALUES_EVIDENCE/reap-options-v2-saved" \
+            2>&1 | tee "$HIA_ACCOUNTING_VALUES_EVIDENCE/reap-options-v2-saved.log"
           git diff --exit-code
           git status --porcelain --untracked-files=all > "$HIA_ACCOUNTING_VALUES_EVIDENCE/source-state.txt"
           test ! -s "$HIA_ACCOUNTING_VALUES_EVIDENCE/source-state.txt"

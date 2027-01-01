@@ -1,0 +1,178 @@
+{
+  "base_commit": "3b588d19af66c48e1cb041f41afbed40c9f04fcd",
+  "complete_derived_sources": [
+    {
+      "bytes": 14954,
+      "git_blob": "bfac5451ea99b559daee22d2208f87add5f47f1e",
+      "path": "src/task_wait4_rusage_step_v2.hepta",
+      "sha256": "14030640f53a22c17f400f9a5e5dcff1984a53eff5c6feedbb1120136498c38c"
+    },
+    {
+      "bytes": 13534,
+      "git_blob": "90b7d213d29f74c9c4cb19e5ae624433251f0469",
+      "path": "src/task_accounting_reap_v2.hepta",
+      "sha256": "3162fbeedd61faa6cc62f70d206fe946b647f89ccd98edd421a298a27c68318c"
+    }
+  ],
+  "complete_original_providers": [
+    {
+      "bytes": 10171,
+      "git_blob": "cc89c7b906e14df80ccb2a7982a88fce7873dc86",
+      "path": "src/task_wait4_plan_v2.hepta",
+      "sha256": "6677bbdcdd32bb6c94156d894e87b6953f27f2a1aca781e60d6c9e389cd7dc0a"
+    },
+    {
+      "bytes": 37192,
+      "git_blob": "4e3b888353dc359f717af19304c7177f189d80a3",
+      "path": "src/task_terminal_wait.hepta",
+      "sha256": "04ad76ec065938789e4a57807cb30103e8e941d71ba31ab42022610dae3c6669"
+    },
+    {
+      "bytes": 17056,
+      "git_blob": "7a2894abf2e442e0c97c69596260bd6586f5494b",
+      "path": "src/task_rusage_values.hepta",
+      "sha256": "037eba66890910ecf296688865dc14f69cbcdb2330ae73d28189d72e11ebf27f"
+    },
+    {
+      "bytes": 18499,
+      "git_blob": "8fe367138cedbfe60a772aed37b493236f18ece1",
+      "path": "src/task_accounting_owner.hepta",
+      "sha256": "0090b0b85d9d158923210bbfdc8dec128623842af3d08c015140b6af3d75561b"
+    }
+  ],
+  "exports": [
+    {
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "machine_argument_words": 6,
+      "name": "native_task_wait4_rusage_step_v2",
+      "parameters": [
+        "readbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "root_bytes": [
+        64,
+        336,
+        1224
+      ],
+      "source": "src/task_wait4_rusage_step_v2.hepta"
+    },
+    {
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "machine_argument_words": 6,
+      "name": "native_task_accounting_reap_v2",
+      "parameters": [
+        "readbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "root_bytes": [
+        64,
+        576,
+        2368
+      ],
+      "source": "src/task_accounting_reap_v2.hepta"
+    }
+  ],
+  "graph": {
+    "abi_records": 20,
+    "complete_original_provider_exports_required": true,
+    "exports": 13,
+    "external_relocations": 7,
+    "objects": 6
+  },
+  "integration_requirements": [
+    "authenticated current task and exclusive owner lifetime",
+    "actual terminal event acquisition and process lifecycle",
+    "faultable user copyout and production syscall routing",
+    "stopped, continued, clone and multithreaded process-table state",
+    "process-group selection"
+  ],
+  "option_policy": {
+    "canonical_owner_options": "LOW32(raw_options) & WNOHANG",
+    "legal_low32_mask": "0xe000000b",
+    "normal_child_combinations": 64,
+    "ordinary_child_excluded_when": "__WCLONE is set and __WALL is clear",
+    "original_provider_calls_preserved": true,
+    "process_group_selection": "Original -EOPNOTSUPP for zero or pid_t below -1, except INT_MIN returns -ESRCH.",
+    "raw_argument_normalization": "Only raw PID and options use their Linux low32 argument domains. Parent identity, registry epoch, status, revision and counters remain full u64."
+  },
+  "profile": "hepta.hia.program.disjoint.v1",
+  "schema": "heptakernel.task-accounting-reap-options-abi.v2",
+  "source_derivation": [
+    {
+      "complete_inverse_equal": true,
+      "derived": {
+        "bytes": 14954,
+        "path": "src/task_wait4_rusage_step_v2.hepta",
+        "sha256": "14030640f53a22c17f400f9a5e5dcff1984a53eff5c6feedbb1120136498c38c"
+      },
+      "original": {
+        "bytes": 14942,
+        "path": "src/task_wait4_rusage_step.hepta",
+        "sha256": "fb9f3ac5fb38824113e23ade3a8acd3363a23afac84970e8b04c208bfe080b31"
+      },
+      "replacements": [
+        {
+          "after": "native_task_wait4_rusage_step_v2",
+          "before": "native_task_wait4_rusage_step",
+          "occurrences": 2
+        },
+        {
+          "after": "native_task_wait4_plan_v2",
+          "before": "native_task_wait4_plan",
+          "occurrences": 2
+        }
+      ]
+    },
+    {
+      "complete_inverse_equal": true,
+      "derived": {
+        "bytes": 13534,
+        "path": "src/task_accounting_reap_v2.hepta",
+        "sha256": "3162fbeedd61faa6cc62f70d206fe946b647f89ccd98edd421a298a27c68318c"
+      },
+      "original": {
+        "bytes": 13528,
+        "path": "src/task_accounting_reap_v1.hepta",
+        "sha256": "2c69d7dc017c0035ccc8d9ce437d3157e167be28d4b1b639e14375990e08a3f3"
+      },
+      "replacements": [
+        {
+          "after": "native_task_accounting_reap_v2",
+          "before": "native_task_accounting_reap_v1",
+          "occurrences": 2
+        },
+        {
+          "after": "native_task_wait4_rusage_step_v2",
+          "before": "native_task_wait4_rusage_step",
+          "occurrences": 2
+        }
+      ]
+    }
+  ],
+  "stack_policy": {
+    "additional_reserve_bytes": 4096,
+    "all_complete_export_graphs_required": true,
+    "fixed_stack_bytes": 65536,
+    "minimum_capacity_multiple": 3
+  },
+  "state_policy": {
+    "all_owner_counters": "eight additions modulo 2^64; unsigned max RSS with equal page shift",
+    "commit_only_after_both_providers_succeed": true,
+    "nonchild_keeps_entire_live576": true,
+    "nonzero_return_preserves_entire_live576_and_public272": true,
+    "normal_child_revision_increment": 1,
+    "ready_last": "ordinary serialized publication; no physical atomicity claim"
+  }
+}
