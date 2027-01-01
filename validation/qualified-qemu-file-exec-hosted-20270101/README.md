@@ -26,3 +26,16 @@ that campaign; preparing this workflow grants no guest execution credit.
 Ubuntu's [24.04 release notes](https://documentation.ubuntu.com/release-notes/24.04/#unprivileged-user-namespace-restrictions)
 describe application-specific profiles for these namespace restrictions.
 No system-wide restriction is disabled by this workflow.
+
+## Root-readable restriction values
+
+[Run 53131965093](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53131965093)
+at `91476cb6d21cf2535a5788826ebd8a478b2dce61` copied the distribution
+profile but stopped before loading it because the runner exposes the
+`apparmor_restrict_unprivileged_io_uring` value to root only. The original
+908-byte artifact and exact failure excerpt are retained separately.
+The workflow now reads the restriction values with read-only `sudo cat`
+calls. It retains the complete before/after equality check and keeps the
+namespace restriction at one. The extracted inline reader was executed
+against all five available desktop restriction values and passed; the
+hosted profile load and full guest outcome remain independently required.
