@@ -111,7 +111,21 @@ diagnostics retained if archive verification fails.
 The complete workflow passed static Bash/Python checks and its final data
 checks passed against the actual local reports. The static review is retained
 in [ci-static-review.json](../validation/prepared-runtime120-umask-r1-20270102/ci-static-review.json).
-Hosted execution is a separate result and is pending at this publication.
+Independent clean hosted run
+[53315989199](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53315989199)
+passed at source commit 13fd7cc36ed492eaa622753085b3ba03de4ea64d.
+It performed all 368 HIA compiler invocations and eight original native gates,
+all 19 fresh guests, 184 returns and 104 umask calls, and the complete
+22-control saved replay. The 73 default/umask pure checks and separate
+48 planning plus 59 admission checks also passed.
+
+The hosted archive independently read back all 12,040 members before upload.
+Artifact 18473668993 contains 140,899,602 bytes; its GitHub digest is
+224856aa5d534585d465c37eec9cc636045ff60a803ef23b17fe2d143917e5c2.
+The complete job log and GitHub run, job and artifact records are retained.
+The binary hosted artifact has not been downloaded and reverified locally.
+The published [hosted receipt](../validation/prepared-runtime120-umask-hosted-20270102/passed-53315989199.json)
+distinguishes those records from the complete local archive above.
 
 ## Production integration
 
