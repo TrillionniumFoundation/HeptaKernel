@@ -11,6 +11,7 @@ on:
       - tests/**
       - tools/**
       - docs/native-disk-init-shared-usercopy-plan.md
+      - docs/native-disk-init-shared-usercopy-plan-service-v1.md
   pull_request:
     paths:
       - .github/workflows/native-hia-shared-usercopy-plan.yml
@@ -20,6 +21,7 @@ on:
       - tests/**
       - tools/**
       - docs/native-disk-init-shared-usercopy-plan.md
+      - docs/native-disk-init-shared-usercopy-plan-service-v1.md
 permissions:
   contents: read
 concurrency:
@@ -119,6 +121,20 @@ jobs:
             HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler
       - name: Independently replay all saved ordinary roots and bind source
         run: python3 -I -S -B tests/record_shared_usercopy_plan_ci.py
+      - name: Compile the matching shared physical transfer for static binding
+        run: |
+          python3 -I -S -B tests/disk_init_shared_usercopy_transfer_build_support.py \
+            --kernel-compiler-dir build/kernel-compiler \
+            --output build/shared-usercopy-transfer
+      - name: Build and execute the public shared planner service
+        run: |
+          make build-native-disk-init-shared-usercopy-service
+          make test-native-disk-init-shared-usercopy-service
+      - name: Replay public service observations and reject forged scope
+        run: |
+          python3 -I -S -B tests/test_disk_init_shared_usercopy_plan_service_v1_saved.py \
+            --report build/shared-usercopy-service-host/report.json \
+            --controls --output build/shared-usercopy-service-saved.json
       - name: Preserve exact native graph and complete saved-root observations
         if: always()
         uses: actions/upload-artifact@v4
@@ -132,6 +148,10 @@ jobs:
             build/link-disjoint-compiler
             build/shared-usercopy-host
             build/shared-usercopy-ci
+            build/shared-usercopy-transfer
+            build/shared-usercopy-service
+            build/shared-usercopy-service-host
+            build/shared-usercopy-service-saved.json
             .github/workflows/native-hia-shared-usercopy-plan.yml
             tools/shared_usercopy.mk
             tools/author_disk_init_shared_usercopy_plan.py
