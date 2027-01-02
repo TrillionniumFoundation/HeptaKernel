@@ -1,0 +1,105 @@
+{
+  "name": "HIA private old-MM retirement application functional semantics",
+  "on": {
+    "workflow_dispatch": {},
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        ".github/workflows/native-disk-init-exec-old-mm-retire-apply-source-v1.yml",
+        "tools/author_disk_init_exec_old_mm_retire_apply_v1.py",
+        "tests/test_disk_init_exec_old_mm_retire_plan_source_v1.py",
+        "tests/test_disk_init_current_mm_source_v1.py",
+        "tests/test_disk_init_exec_joint_frames_source_v1.py",
+        "src/disk_init_exec_old_mm_retire_apply_v1.hepta",
+        "src/disk_init_exec_old_mm_retire_validate_v1.hepta",
+        "src/disk_init_exec_old_mm_retire_plan_v1.hepta",
+        "src/disk_init_current_mm_ownership_v1.hepta",
+        "src/disk_init_current_mm_usercopy_plan_v1.hepta",
+        "src/disk_init_anon_ownership.hepta",
+        "src/pmm_multi_arena.hepta",
+        "src/disk_init_exec_joint_frames_v1.hepta",
+        "tools/author_disk_init_exec_old_mm_retire_plan_v1.py",
+        "tools/author_disk_init_current_mm_ownership_v1.py",
+        "tools/author_disk_init_current_mm_usercopy_plan_v1.py",
+        "tools/author_disk_init_exec_joint_frames_v1.py",
+        "tools/author_disk_init_usercopy_plan.py",
+        "tools/disk_init_resource_layout.py",
+        "tests/exec_old_mm_retire_apply_v1_support.py",
+        "tests/test_disk_init_exec_old_mm_retire_apply_source_v1.py",
+        "tools/ext2_dir_whole_call_dispatch_v1_cpl3_ci.py"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "retire-apply-source-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "retire-apply-source": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 60,
+      "steps": [
+        {
+          "name": "Checkout exact HIA source and ordinary interpreter closure",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "sparse-checkout-cone-mode": true,
+            "sparse-checkout": ".github/workflows\nsrc\ntests\ntools\ncompatibility\n"
+          }
+        },
+        {
+          "name": "Check exact workflow shell and Python sources",
+          "run": "set -euo pipefail\nretire_evidence=\"$RUNNER_TEMP/retire-apply-source-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\ntest ! -e \"$retire_evidence\"\nmkdir -m 700 \"$retire_evidence\"\nprintf 'RETIRE_APPLY_EVIDENCE=%s\\n' \"$retire_evidence\" >> \"$GITHUB_ENV\"\nexport RETIRE_APPLY_EVIDENCE=\"$retire_evidence\"\n/usr/bin/python3 -I -S -B - <<'PY_STATIC'\nimport ast, hashlib, json, os, re, subprocess, sys\nfrom pathlib import Path\nout = Path(os.environ['RETIRE_APPLY_EVIDENCE'])\nworkflow = Path('.github/workflows/native-disk-init-exec-old-mm-retire-apply-source-v1.yml')\nraw = workflow.read_bytes()\ndata = json.loads(raw)\nassert data['permissions'] == {'contents':'read'}\nassert data['on']['push']['branches'] == ['main']\nassert all('*' not in p for p in data['on']['push']['paths'])\nchecked = 0\nfor i, step in enumerate(data['jobs']['retire-apply-source']['steps']):\n    if 'run' in step:\n        script = step['run']\n        (out / ('workflow-step-%02d.sh' % i)).write_text(script)\n        subprocess.run(['/usr/bin/bash','-n'], input=script, text=True, check=True)\n        for match in re.finditer(r\"<<'(?P<tag>PY_[A-Z0-9_]+)'[^\\n]*\\n(?P<body>.*?)\\n(?P=tag)(?:\\n|$)\", script, re.S):\n            ast.parse(match['body'])\n        checked += 1\ntest = Path('tests/test_disk_init_exec_old_mm_retire_apply_source_v1.py')\ntest_raw = test.read_bytes()\nast.parse(test_raw)\nfor name in ('tests/exec_old_mm_retire_apply_v1_support.py',\n             'tools/ext2_dir_whole_call_dispatch_v1_cpl3_ci.py'):\n    candidate = Path(name).read_bytes()\n    ast.parse(candidate)\n    target = out / 'workflow-inputs' / name\n    target.parent.mkdir(parents=True, exist_ok=True)\n    target.write_bytes(candidate)\ncommit = subprocess.run(['git','rev-parse','HEAD'], capture_output=True, text=True, check=True).stdout.strip()\nassert commit == os.environ['GITHUB_SHA']\nassert subprocess.run(['git','diff','--exit-code','HEAD'], check=True).returncode == 0\nreport = dict(status='STATIC_PASS', commit=commit, workflow_sha256=hashlib.sha256(raw).hexdigest(),\n              test_sha256=hashlib.sha256(test_raw).hexdigest(), python=sys.version,\n              executable=str(Path(sys.executable).resolve()), shell_scripts=checked,\n              new_native_subject_executions=0, new_guest_executions=0)\n(out / 'workflow-source.json').write_bytes(raw)\n(out / 'static-report.json').write_text(json.dumps(report, indent=2, sort_keys=True)+'\\n')\nprint(json.dumps(report, sort_keys=True))\nPY_STATIC\n"
+        },
+        {
+          "name": "Execute all source functional cases and weakening controls",
+          "timeout-minutes": 42,
+          "run": "set -euo pipefail\nstatus=0\n/usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tests/test_disk_init_exec_old_mm_retire_apply_source_v1.py\" --output \"$RETIRE_APPLY_EVIDENCE/campaign\" > \"$RETIRE_APPLY_EVIDENCE/campaign.stdout\" 2> \"$RETIRE_APPLY_EVIDENCE/campaign.stderr\" || status=$?\nprintf '%s\\n' \"$status\" > \"$RETIRE_APPLY_EVIDENCE/campaign.exitcode\"\ncat \"$RETIRE_APPLY_EVIDENCE/campaign.stdout\"\ncat \"$RETIRE_APPLY_EVIDENCE/campaign.stderr\" >&2\nexit \"$status\"\n"
+        },
+        {
+          "name": "Require the complete matrix and inspect each saved case",
+          "run": "set -euo pipefail\n/usr/bin/python3 -I -S -B - <<'PY_CHECK'\nimport hashlib, json, os\nfrom pathlib import Path\nout = Path(os.environ['RETIRE_APPLY_EVIDENCE'])\nroot = out / 'campaign'\nreport = json.loads((root/'report.json').read_bytes())\nassert report['status'] == 'PASS' and report['complete_campaign'] is True\nassert report['cases'] == 48 and report['fixed_source_cases'] == 41\nassert report['source_weakening_controls'] == 7\nassert report['original_shared_instruction_limit'] == 20000000\nassert report['instruction_budget_reset'] is False\nassert report['maximum_pmm_calls'] == 71\nassert report['metadata_comparison_bytes'] == 4096\nassert report['candidate_comparison_bytes'] == 114688\nassert report['generated_subject_executions'] == report['guest_executions'] == 0\nassert report['physical_frame_releases'] == report['live_context_writes'] == 0\nassert report['runtime_qualified'] is False and report['full_linux_acceptance'] == 'HOLD'\nassert len({r['label'] for r in report['cases_summary']}) == 48\nfor row in report['cases_summary']:\n    trace = json.loads((root/row['label']/'trace.json').read_bytes())\n    assert trace['instructions'] < 20000000\n    assert trace['instruction_budget_reset'] is False\n    if row['source_control']:\n        assert trace['control_detected'] and trace['verification_error']\n    else:\n        assert trace['verification_error'] is None\n        assert trace['status'] == trace['expected_status'] == row['status']\n        assert all(r['remaining_loans'] == 0 for r in trace['roots'])\n    for call in trace['pmm_calls']:\n        assert call['original_pmm_interpreted'] is True\n        assert call['complete_metadata_bytes'] == 4096\n        assert len(bytes.fromhex(call['expected'])) == 4096\n        assert call['actual_before_fault'] == call['expected']\n        assert call['actual_reply'] == call['expected_reply']\n        assert 0 < call['used_prefix_bytes'] < 4096\nfor identity in report['inputs']:\n    raw = (root/'inputs'/identity['path']).read_bytes()\n    assert len(raw) == identity['bytes']\n    assert hashlib.sha256(raw).hexdigest() == identity['sha256']\n    assert Path(identity['path']).read_bytes() == raw\nsummary = dict(status='RETIRE_APPLY_SOURCE_CI_PASS', cases=48, fixed_cases=41,\n    rejected_source_controls=7, maximum_retirements=70, maximum_pmm_calls=71,\n    maximum_instructions=report['maximum_instructions'],\n    original_shared_instruction_limit=20000000, helper_counter_resets=0,\n    native_subject_executions=0, guest_executions=0, physical_frame_releases=0,\n    default_runtime_integrated=False, full_linux_acceptance='HOLD',\n    report_sha256=hashlib.sha256((root/'report.json').read_bytes()).hexdigest())\n(out/'ci-summary.json').write_text(json.dumps(summary, sort_keys=True, indent=2)+'\\n')\nprint(json.dumps(summary, sort_keys=True))\nPY_CHECK\n"
+        },
+        {
+          "name": "Archive all raw inputs cases writes and command streams",
+          "id": "archive",
+          "if": "${{ always() && env.RETIRE_APPLY_EVIDENCE != '' }}",
+          "timeout-minutes": 8,
+          "run": "set -euo pipefail\n/usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/ext2_dir_whole_call_dispatch_v1_cpl3_ci.py\" --archive --output \"$RETIRE_APPLY_EVIDENCE\"\n"
+        },
+        {
+          "name": "Retain complete mode-preserving archive and member readback",
+          "if": "${{ always() && steps.archive.outcome == 'success' }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "timeout-minutes": 8,
+          "with": {
+            "name": "retire-apply-source-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ env.RETIRE_APPLY_EVIDENCE }}.tar.gz\n${{ env.RETIRE_APPLY_EVIDENCE }}.tar.gz.index.json",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Retain partial raw results if archive verification fails",
+          "if": "${{ always() && env.RETIRE_APPLY_EVIDENCE != '' && steps.archive.outcome != 'success' }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "timeout-minutes": 8,
+          "with": {
+            "name": "retire-apply-source-partial-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ env.RETIRE_APPLY_EVIDENCE }}",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}
