@@ -11,7 +11,8 @@ The r3 local campaign is **PASS** for the complete ten-case, twenty-guest
 device-produced-snapshot matrix and its saved replay. Every linked case
 passes the unchanged strong stack analyzer. The earlier r1 and r2 failures
 remain recorded below. Complete local archive recovery passes for all 4079
-members. An independent v3 hosted run remains **PENDING** at this revision. Default runtime adoption is
+members. Independent v3 hosted run **53306580470 passed** at commit
+`ed3ecbbdb9dba7c8ae6afa61daa56a1610dbbe21`. Default runtime adoption is
 false and full Linux acceptance remains **HOLD**.
 
 | Evidence | Recorded result |
@@ -28,7 +29,7 @@ false and full Linux acceptance remains **HOLD**.
 | Original four-phase stack proof | PASS in all ten fresh and saved cases |
 | Complete PC/Q35 device matrix | 20 guests PASS |
 | Saved native-gate and guest-evidence verification | PASS; 1 Core compile, 2 native gates, 0 guests |
-| V3 archive readback / hosted workflow | 4079-member local archive PASS / hosted PENDING |
+| V3 archive readback / hosted workflow | 4079-member local archive PASS / hosted 8112-member archive PASS, run 53306580470 |
 
 The current source-only report is
 `directory-cpl3-device-v3-pure-r3/report.json`, 169263 bytes, SHA256
@@ -618,7 +619,8 @@ failed native run preserves its FAIL status.
 
 The thirteen r3 sources are frozen with complete local guest and saved
 qualification. Complete recovery of the successful r3 campaign archive now
-passes; the independent v3 hosted run remains pending. The preserved r2 failure
+passes; the independent v3 hosted run also passes with a clean runner and
+its own complete original guest and saved qualification. The preserved r2 failure
 archive is a separate historical artifact and does not satisfy that
 successful-campaign recovery requirement.
 
@@ -651,3 +653,33 @@ of the ten linked cases, 140 load-projection controls, 25 device controls,
 compiles, native gate calls or guest executions. The [local qualification
 receipt](../validation/directory-cpl3-device-v3-r3-20270102/local-qualification.json)
 binds these records to the actual fresh and saved execution counts.
+
+## Independent hosted R3 qualification
+
+[GitHub Actions run 53306580470](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53306580470)
+completed successfully on 2027-01-02 at the immutable source commit
+`ed3ecbbdb9dba7c8ae6afa61daa56a1610dbbe21`.
+The clean runner restored the complete pinned toolchains and QEMU, compiled
+the prerequisite graphs, preserved the original lease and incorrect-implementation
+checks, then ran all ten directory cases on both PC and Q35.
+
+The device campaign completed 20 guests, 106,532 native sector reads,
+1,928 public HIA returns, 62 normal user returns, 1,008 complete trace records,
+102 capture entries and 160 terminal refusals. Its 180 snapshot returns and
+20 E820 returns remain separate from the original 1,728 directory/lease
+returns. Saved readback rechecked the same complete evidence with zero new
+guest executions. Its one Core gate compilation and two native gate calls
+are explicitly retained in the receipt.
+
+All 8,112 hosted archive members passed complete mode-preserving readback.
+The uploaded artifact is `directory327-cpl3-device-53306580470-1`,
+ID `18471474541`, 118,986,282 bytes, with SHA-256
+`11551f00bd52a08c015dd815ad1e7d6c7273bcf11eddde64907e9fa19da320f8`.
+These identities come from the complete job log and GitHub artifact metadata;
+the receipt distinguishes hosted archive verification from a separate local
+download. The local complete R3 archive above remains independently available.
+
+The [hosted qualification receipt](../validation/directory-cpl3-device-v3-hosted-20270102/passed-53306580470.json)
+retains the exact fresh/saved invocation counts, original pure and mutant
+checks, all job outcomes and artifact metadata. Production routing and the
+remaining device/lifetime obligations retain their original scope.
