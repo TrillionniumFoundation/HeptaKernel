@@ -22,7 +22,9 @@
         "compatibility/disk-init-fs-umask-boot-v1-abi.json",
         "compatibility/disk-init-umask-frame-v1-abi.json",
         "compatibility/native-fs-umask-frame-v1-abi.json",
-        "compatibility/native-fs-umask-owner-v1-abi.json"
+        "compatibility/native-fs-umask-owner-v1-abi.json",
+        "tools/disk_init_original_native_binding_v1.py",
+        "tests/test_original_native_binding_v1.py"
       ]
     },
     "workflow_dispatch": {}
@@ -74,6 +76,11 @@
         {
           "name": "Freeze all current source bytes and the unchanged complete archiver",
           "run": "set -euo pipefail\nroot=\"$HIA_UMASK109_CI_ROOT\"\nstatus=0\npython3 -I -S -B \"$HIA_UMASK109_SOURCE/tools/archive_umask_runtime109_ci_v1.py\" --freeze --root \"$root\" \\\n  > \"$root/source-freeze.stdout\" 2> \"$root/source-freeze.stderr\" || status=$?\nprintf '%s\\n' \"$status\" > \"$root/source-freeze.exitcode\"\ncat \"$root/source-freeze.stdout\" \"$root/source-freeze.stderr\"\nexit \"$status\"\n"
+        },
+        {
+          "name": "Reproduce the cross-root refusal and verify unchanged original binding",
+          "id": "retained_native_reader",
+          "run": "set -euo pipefail\nroot=\"$HIA_UMASK109_CI_ROOT\"\nargv=(python3 -I -S -B \"$HIA_UMASK109_SOURCE/tests/test_original_native_binding_v1.py\" -v)\nstatus=0\n/usr/bin/time -v -o \"$root/retained-native-reader.resources.txt\" \"${argv[@]}\" > \"$root/retained-native-reader.stdout\" 2> \"$root/retained-native-reader.stderr\" || status=$?\nprintf '%s\\n' \"$status\" > \"$root/retained-native-reader.exitcode\"\ncat \"$root/retained-native-reader.stdout\" \"$root/retained-native-reader.stderr\"\nexit \"$status\"\n"
         },
         {
           "name": "Checkout the exact original sources and qualified QEMU capsule",

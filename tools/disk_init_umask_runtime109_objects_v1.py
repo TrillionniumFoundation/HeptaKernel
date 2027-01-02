@@ -10,6 +10,7 @@ import build_disk_init_uname_runtime107_v1 as base
 import author_disk_init_umask_runtime109_v1 as author
 import disk_init_umask_runtime109_bootcall_v1 as bootcall_retention
 import disk_init_umask_frame_v1_build as route_build
+import disk_init_original_native_binding_v1 as original_binding
 from hia_link_views_support import abi_records
 
 native,previous,uname=base.native,base.previous,base.uname
@@ -145,7 +146,9 @@ def composition_binding(baseline,parts,linked,image):
     memory=base.read(previous.checked(base104['component_report']))
     entry=base.read(previous.checked(baseline['component_report']))
     entry_graph=base.read(previous.checked(entry['build_report']))
-    selected=inventory(baseline,parts);first101=native.linked_binding(base101['native'],linked,image)
+    selected=inventory(baseline,parts)
+    first101,original_reader=original_binding.linked_binding(
+        baseline,base101['native'],linked,image,native.__file__)
     images=[];metadata=[];aggregates=[];retention=[]
     for key,path,retained in zip(('linked','image'),(linked,image),first101['images'],strict=True):
         raw=Path(path).read_bytes();final=native.image_elf(raw)
@@ -190,4 +193,5 @@ def composition_binding(baseline,parts,linked,image):
         complete_metadata=metadata[0],retained_bootcall_aggregate=retention[0],
         complete_added_umask_text_and_metadata_bound=True,full_native_placement_reverified=True,
         inventory_order_preserved=True,original_physical_order_preserved=False,
-        object_internal_offsets_preserved=True,mixed_profile_prelink_claimed=False)
+        object_internal_offsets_preserved=True,mixed_profile_prelink_claimed=False,
+        retained_native_binding_reader=original_reader)
