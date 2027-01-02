@@ -1,0 +1,127 @@
+{
+  "name": "Resume retained runtime109 full45 guests and saved replay",
+  "on": {
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        ".github/workflows/hia-runtime109-retained-guest-resume-v1.yml",
+        "tools/restore_hia_runtime109_guest_resume_v1.py",
+        "tools/run_hia_runtime109_guest_resume_v1.py",
+        "tests/test_hia_runtime109_guest_resume_v1.py",
+        "tools/disk_init_original_runtime_provider_v1.py",
+        "tools/disk_init_umask_runtime109_provider_v1.py",
+        "tests/test_disk_init_original_runtime_provider_v1.py",
+        "tools/restore_hia_runtime105_checkpoint_v1.py",
+        "tools/restore_hia_runtime105_failed_diagnostic_v1.py",
+        "tools/run_disk_init_uname_runtime107_ci_v1.py"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "${{ github.workflow }}-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "retained-runtime109": {
+      "runs-on": "ubuntu-24.04",
+      "container": "debian@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979",
+      "timeout-minutes": 360,
+      "env": {
+        "LANG": "C",
+        "LC_ALL": "C"
+      },
+      "defaults": {
+        "run": {
+          "shell": "bash",
+          "working-directory": "/tmp"
+        }
+      },
+      "steps": [
+        {
+          "name": "Install the exact original Debian verification tools",
+          "run": "set -euo pipefail\napt-get update\napt-get install -y --no-install-recommends \\\n  ca-certificates=20250419+deb13u1 git=1:2.47.3-0+deb13u1 \\\n  python3=3.13.5-1 python3-minimal=3.13.5-1 libpython3-stdlib=3.13.5-1 \\\n  python3.13=3.13.5-2+deb13u5 python3.13-minimal=3.13.5-2+deb13u5 \\\n  libpython3.13-minimal=3.13.5-2+deb13u5 libpython3.13-stdlib=3.13.5-2+deb13u5 \\\n  build-essential=12.12 gcc=4:14.2.0-1 gcc-x86-64-linux-gnu=4:14.2.0-1 \\\n  gcc-14=14.2.0-19 gcc-14-x86-64-linux-gnu=14.2.0-19 \\\n  binutils=2.44-3 binutils-common=2.44-3 binutils-x86-64-linux-gnu=2.44-3 \\\n  e2fsprogs=1.47.2-3+b12 make=4.4.1-2 time=1.9-0.2\npython3 -I -S -B - <<'PYCODE'\nimport hashlib,pathlib,sys\np=pathlib.Path(sys.executable).resolve();b=p.read_bytes()\nassert str(p)=='/usr/bin/python3.13' and len(b)==6832784\nassert hashlib.sha256(b).hexdigest()=='889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9'\nPYCODE\n"
+        },
+        {
+          "name": "Checkout the new consumer separately from the retained sources",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "ref": "${{ github.sha }}",
+            "persist-credentials": false,
+            "path": "runtime109-resume-consumer",
+            "sparse-checkout-cone-mode": true,
+            "sparse-checkout": ".github/workflows\ntools\ntests\n"
+          }
+        },
+        {
+          "name": "Allocate isolated roots and freeze the new consumer",
+          "run": "set -euo pipefail\nroot=\"$RUNNER_TEMP/runtime109-retained-resume-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nsource=\"$RUNNER_TEMP/runtime109-retained-consumer-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\ntest ! -e \"$root\"\ntest ! -e \"$source\"\nmkdir -m 700 \"$root\" \"$root/download\" \"$root/temporary\"\npython3 -I -S -B - \"$root\" \"$source\" <<'PYCODE'\nimport json,os,pathlib,shutil,sys\nroot,source=map(pathlib.Path,sys.argv[1:])\nworkspace=pathlib.Path(os.environ[\"GITHUB_WORKSPACE\"])\nassert workspace==pathlib.Path(\"/__w/HeptaKernel/HeptaKernel\")\nassert workspace==workspace.resolve(strict=True)\nassert root.parent==source.parent==pathlib.Path(\"/__w/_temp\")\ncandidate=workspace/\"runtime109-resume-consumer\"\nassert {p.name for p in workspace.iterdir()}=={candidate.name}\nassert candidate==candidate.resolve(strict=True)\nshutil.move(str(candidate),str(source))\nworkspace.rmdir()\nsys.path.insert(0,str(source/\"tools\"))\nimport restore_hia_runtime109_guest_resume_v1 as restore\nrestore.originals_absent()\ncontrol=restore.freeze_control(root)\nrestore.strict.save(root/\"consumer-inputs.json\",control)\nrestore.strict.save(root/\"consumer-github.json\",{name:os.environ.get(name) for name in\n    (\"GITHUB_REPOSITORY\",\"GITHUB_SHA\",\"GITHUB_RUN_ID\",\"GITHUB_RUN_ATTEMPT\",\"GITHUB_EVENT_NAME\")})\nPYCODE\n{\n  printf 'HIA_RETAINED109_ROOT=%s\\n' \"$root\"\n  printf 'HIA_RETAINED109_SOURCE=%s\\n' \"$source\"\n  printf 'TMPDIR=%s\\n' \"$root/temporary\"\n} >> \"$GITHUB_ENV\"\ndpkg-query -W > \"$root/installed-packages.tsv\"\n"
+        },
+        {
+          "name": "Exercise strict transport and original-provider refusal tests",
+          "run": "set -euo pipefail\nroot=\"$HIA_RETAINED109_ROOT\"\npython3 -I -S -B \"$HIA_RETAINED109_SOURCE/tests/test_hia_runtime109_guest_resume_v1.py\" -v \\\n  > \"$root/resume-tests.stdout\" 2> \"$root/resume-tests.stderr\"\ncat \"$root/resume-tests.stdout\" \"$root/resume-tests.stderr\"\npython3 -I -S -B \"$HIA_RETAINED109_SOURCE/tests/test_disk_init_original_runtime_provider_v1.py\" -v \\\n  > \"$root/provider-tests.stdout\" 2> \"$root/provider-tests.stderr\"\ncat \"$root/provider-tests.stdout\" \"$root/provider-tests.stderr\"\n"
+        },
+        {
+          "name": "Download only the pinned failed109 artifact and metadata",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\npython3 -I -S -B - \"$HIA_RETAINED109_ROOT\" <<'PYCODE'\nimport hashlib,json,os,pathlib,sys,time,urllib.parse,urllib.request\nroot=pathlib.Path(sys.argv[1])\nassert os.environ[\"GITHUB_REPOSITORY\"]==\"TrillionniumFoundation/HeptaKernel\"\nclass Redirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self,req,fp,code,msg,headers,newurl):\n        assert urllib.parse.urlsplit(newurl).scheme==\"https\"\n        result=super().redirect_request(req,fp,code,msg,headers,newurl)\n        if result is not None:result.remove_header(\"Authorization\")\n        return result\nopener=urllib.request.build_opener(Redirect())\nspecs=((\"run\",\"actions/runs/53261834093\",\"run.json\",2*1024**2),\n       (\"artifact\",\"actions/artifacts/18457110826\",\"artifact.json\",2*1024**2),\n       (\"zip\",\"actions/artifacts/18457110826/zip\",\"original.zip\",232954794))\nreceipts=[]\ntry:\n    for kind,suffix,name,limit in specs:\n        url=\"https://api.github.com/repos/TrillionniumFoundation/HeptaKernel/\"+suffix\n        request=urllib.request.Request(url,headers={\"Accept\":\"application/vnd.github+json\",\"X-GitHub-Api-Version\":\"2022-11-28\"})\n        request.add_unredirected_header(\"Authorization\",\"Bearer \"+os.environ[\"GITHUB_TOKEN\"])\n        target=root/\"download\"/name;digest=hashlib.sha256();count=0;started=time.monotonic()\n        with opener.open(request,timeout=30) as response,target.open(\"xb\") as output:\n            while chunk:=response.read(1024**2):\n                count+=len(chunk)\n                assert count<=limit and time.monotonic()-started<600\n                digest.update(chunk);output.write(chunk)\n        receipt=dict(kind=kind,path=str(target),bytes=count,sha256=digest.hexdigest())\n        receipts.append(receipt)\n        (root/(\"download-\"+kind+\".json\")).write_text(json.dumps(receipt,sort_keys=True)+\"\\n\")\n        if kind==\"zip\":\n            assert count==232954794\n            assert digest.hexdigest()==\"e9503f1e5024ebd02e6d0b775513064be7b0ea95d00ba316de3fb9734adbb232\"\nexcept BaseException as error:\n    (root/\"download-failure.json\").write_text(json.dumps(dict(error_type=type(error).__name__,\n        http_status=getattr(error,\"code\",None),completed=receipts),sort_keys=True)+\"\\n\")\n    raise SystemExit(\"Pinned retained109 artifact download failed; see bounded diagnostic\") from None\nprint(json.dumps(receipts,sort_keys=True))\nPYCODE\n"
+        },
+        {
+          "name": "Restore every original byte and source root without rewriting reports",
+          "run": "set -euo pipefail\nroot=\"$HIA_RETAINED109_ROOT\"\nstatus=0\npython3 -I -S -B \"$HIA_RETAINED109_SOURCE/tools/restore_hia_runtime109_guest_resume_v1.py\" \\\n  --zip \"$root/download/original.zip\" --run \"$root/download/run.json\" \\\n  --artifact \"$root/download/artifact.json\" --output \"$root/restoration\" \\\n  > \"$root/restoration.stdout\" 2> \"$root/restoration.stderr\" || status=$?\nprintf '%s\\n' \"$status\" > \"$root/restoration.exitcode\"\ncat \"$root/restoration.stdout\" \"$root/restoration.stderr\"\nexit \"$status\"\n"
+        },
+        {
+          "name": "Run all45 original cases and the complete saved replay",
+          "run": "set -euo pipefail\nroot=\"$HIA_RETAINED109_ROOT\"\nstatus=0\npython3 -I -S -B \"$HIA_RETAINED109_SOURCE/tools/run_hia_runtime109_guest_resume_v1.py\" \\\n  --restoration \"$root/restoration/report.json\" --output \"$root/campaign\" \\\n  > \"$root/campaign.stdout\" 2> \"$root/campaign.stderr\" || status=$?\nprintf '%s\\n' \"$status\" > \"$root/campaign.exitcode\"\ncat \"$root/campaign.stdout\" \"$root/campaign.stderr\"\nexit \"$status\"\n"
+        },
+        {
+          "name": "Reread all new evidence and the unchanged retained inputs",
+          "run": "set -euo pipefail\nroot=\"$HIA_RETAINED109_ROOT\"\npython3 -I -S -B \"$HIA_RETAINED109_SOURCE/tools/run_hia_runtime109_guest_resume_v1.py\" \\\n  --verify-only \"$root/campaign/report.json\" \\\n  > \"$root/campaign-readback.stdout\" 2> \"$root/campaign-readback.stderr\"\ncat \"$root/campaign-readback.stdout\" \"$root/campaign-readback.stderr\"\n"
+        },
+        {
+          "name": "Recheck original archive and source custody after any outcome",
+          "if": "${{ always() && env.HIA_RETAINED109_ROOT != '' }}",
+          "run": "set -euo pipefail\nroot=\"$HIA_RETAINED109_ROOT\"\nif test -f \"$root/restoration/report.json\"; then\n  status=0\n  python3 -I -S -B \"$HIA_RETAINED109_SOURCE/tools/restore_hia_runtime109_guest_resume_v1.py\" \\\n    --verify-only \"$root/restoration/report.json\" \\\n    > \"$root/restoration-final.stdout\" 2> \"$root/restoration-final.stderr\" || status=$?\n  printf '%s\\n' \"$status\" > \"$root/restoration-final.exitcode\"\n  cat \"$root/restoration-final.stdout\" \"$root/restoration-final.stderr\"\n  exit \"$status\"\nfi\n"
+        },
+        {
+          "name": "Archive full inputs and results and reread all modes and payloads",
+          "id": "pack",
+          "if": "${{ always() && env.HIA_RETAINED109_ROOT != '' }}",
+          "run": "set -euo pipefail\npython3 -I -S -B \"$HIA_RETAINED109_SOURCE/tools/run_hia_runtime109_guest_resume_v1.py\" \\\n  --archive \"$HIA_RETAINED109_ROOT\"\n"
+        },
+        {
+          "name": "Upload the complete mode-preserving archive",
+          "if": "${{ always() && steps.pack.outcome == 'success' }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "runtime109-retained-resume-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ env.HIA_RETAINED109_ROOT }}.tar.xz\n${{ env.HIA_RETAINED109_ROOT }}.tar.xz.index.json\n",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve raw diagnostics if complete packing fails",
+          "if": "${{ always() && env.HIA_RETAINED109_ROOT != '' && steps.pack.outcome != 'success' }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "runtime109-retained-resume-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ env.HIA_RETAINED109_ROOT }}",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}
