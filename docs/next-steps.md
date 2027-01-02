@@ -90,8 +90,12 @@ and retained image selection are summarized in [implementation status](implement
    The [34-case heap/scalar campaign](prepared-runtime120-heap-fresh-v1.md) and
    [35-case shared-VM campaign](prepared-runtime120-shared-vm-fresh-v1.md) already
    have independent local and hosted qualification. Bind all three complete
-   reports to the same fresh120 build and independently executed admission;
-   re-enter each original saved checker in a separate isolated interpreter.
+   reports to the same fresh120 build and independently executed admission.
+   [Production entry v4](production-kernel-v4.md) now passes actual adoption and
+   independent readback, each re-entering all three original saved checkers in
+   separate isolated interpreters: 93 cases, 1,240 retained returns and 71 controls.
+   All 23,326 archive members pass complete readback. Extend this exact entry
+   binding with the additional completed umask report before default selection.
    Independent default workflow 53308778571 now passes all 24 guests, 696 returns,
    36 controls and the complete 13,556-member archive. The additional
    [fresh120 umask workload](prepared-runtime120-umask-fresh-v1.md) now passes
