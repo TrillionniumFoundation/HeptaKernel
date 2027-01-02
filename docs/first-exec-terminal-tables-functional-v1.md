@@ -58,3 +58,22 @@ physical transition and default-runtime adoption retain their separate gates.
 All 405 archive members were read back before upload. [Artifact 18446414715](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53253061664/artifacts/18446414715) is 3,257,786 bytes with ZIP digest eac234849d0b4ff66cd10a8dc40944831eaf5de70754fd01c9474e490f4c5b2d. The first raw result remains unchanged.
 
 The four invalid-extent checks enforced -22 and zero payload accesses, but the first traces' separate expected field retained its default zero. The follow-up records -22 and requires every fixed case's report and trace status/expectation to agree. HIA source and functional refusal checks are unchanged; the next run will retain corrected report metadata.
+
+
+## Complete rerun with exact expected-return metadata
+
+The corrected suite ran on commit 0cbecb5303f7c71fa753899608c1aaa88aac26b2:
+[run 53254273382](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53254273382),
+job 164918432861, completed SUCCESS. All 18 fixed cases and five weakening
+controls passed, including exact agreement between each fixed report/trace
+status and expected status. Three positive cases retain actual same-interpreter
+current admission; the full original per-entry bound and no-reset rule remain.
+
+The final report SHA256 is
+`6b3a26acd50e147c93280303852080323a2c6b345a2c77e214f30c1714828419`.
+The mode-preserving archive passed all 405 member readbacks.
+[Artifact 18448760223](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53254273382/artifacts/18448760223)
+is 3257826 bytes, ZIP SHA256
+`57c51ed119b5a4c8296f6771ec355f17792a0f7082b5fcae8ffe3c67716bf1d1`.
+It retains the corrected raw cases without replacing the original earlier
+artifact. Native-subject executions, guests and hardware publications are zero.
