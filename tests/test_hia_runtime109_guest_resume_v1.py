@@ -49,11 +49,12 @@ def fixture_source_plan():
     common = file_row(b"retained source fixture\n")
     outer, nested, original_sources, build_sources, catalog = {}, {}, {}, {}, {}
     for n in range(617):
-        name = "arch/original-%03d.py" % n
-        row = dict(path=str(restore.SOURCE105 / name), bytes=common["bytes"], sha256=common["sha256"])
+        name = list(restore.PROOF_SUPPLEMENT_PINS)[n] if n < 2 else "arch/original-%03d.py" % n
+        pin = restore.PROOF_SUPPLEMENT_PINS.get(name, (common["bytes"], common["sha256"]))
+        row = dict(path=str(restore.SOURCE105 / name), bytes=pin[0], sha256=pin[1])
         original_sources[name] = row
         build_sources[row["path"]] = row
-        nested["entry/runtime105/inputs/" + name] = copy.deepcopy(common)
+        nested["entry/runtime105/inputs/" + name] = dict(kind="file", mode=0o644, bytes=pin[0], sha256=pin[1])
     candidates = ["arch/candidate-%03d.py" % n for n in range(33)]
     candidates += ["docs/native-fs-umask-owner-v1.md"]
     candidates += ["tools/build-%03d.py" % n for n in range(320)]
@@ -75,7 +76,17 @@ def fixture_source_plan():
         catalog[name] = dict(path=str(restore.SOURCE109 / name), bytes=common["bytes"],
             sha256=common["sha256"], mode=0o644, git_mode="100644", git_blob_sha1="a" * 40)
         outer["ci-sources/" + name] = copy.deepcopy(common)
-    report = dict(source_inputs=build_sources)
+    proof_rows = [dict(path=str(restore.SOURCE109 / name), bytes=pin[0], sha256=pin[1])
+                  for name, pin in restore.PROOF_SUPPLEMENT_PINS.items()]
+    proof_rows += [{key: row[key] for key in ("path", "bytes", "sha256")}
+                   for name, row in sorted(catalog.items()) if name.startswith("arch/") or name.startswith("tools/build-")][:213]
+    proofs = {}
+    for name, count in restore.PROOF_SOURCE_COUNTS.items():
+        rows = proof_rows[:count]
+        proofs[name] = dict(source_inputs={
+            restore.original_relative(row["path"], restore.SOURCE109) if name == "fault_stack_proof" else row["path"]: row
+            for row in rows})
+    report = dict(source_inputs=build_sources, proofs=proofs)
     for n, (_, row) in enumerate(sorted(build_sources.items())):
         outer["runtime109-campaign/build/inputs/%d.source" % n] = dict(kind="file", mode=0o644,
             bytes=row["bytes"], sha256=row["sha256"])
@@ -225,6 +236,63 @@ class ArchiveCustody(unittest.TestCase):
             restore.strict.tree_snapshot(output, index["files"])
 
 class OriginalSourceBoundary(unittest.TestCase):
+    def test_nested_proof_documents_use_identical_original_archive_payloads(self):
+        plan = restore.source_plan(*fixture_source_plan())
+        self.assertEqual(set(plan["proof_dependency_supplements"]), set(restore.PROOF_SUPPLEMENT_PINS))
+        self.assertEqual(plan["proof_source_counts"], restore.PROOF_SOURCE_COUNTS)
+        for name, pin in restore.PROOF_SUPPLEMENT_PINS.items():
+            row = plan["source109"][name]
+            self.assertEqual(restore.content(row["row"]), pin)
+            self.assertEqual(row["origin"], str(restore.ORIGINAL105 / "entry/runtime105/inputs" / name))
+            self.assertEqual(row["row"]["mode"], 0o644)
+            self.assertNotIn(str(restore.SOURCE109 / name), plan["build_sources"])
+
+    def test_missing_proof_document_never_falls_back_to_current_checkout(self):
+        for name in restore.PROOF_SUPPLEMENT_PINS:
+            values = fixture_source_plan()
+            del values[4]["entry/runtime105/inputs/" + name]
+            with self.subTest(name=name), self.assertRaises(KeyError):
+                restore.source_plan(*values)
+
+    def test_proof_document_payload_and_mode_are_bound(self):
+        for name in restore.PROOF_SUPPLEMENT_PINS:
+            for key, wrong in (("sha256", "0" * 64), ("bytes", 1), ("mode", 0o755)):
+                values = fixture_source_plan()
+                values[4]["entry/runtime105/inputs/" + name][key] = wrong
+                with self.subTest(name=name, key=key), self.assertRaises(AssertionError):
+                    restore.source_plan(*values)
+
+    def test_all_nested_proof_dependencies_are_complete_and_consistent(self):
+        for name in restore.PROOF_SOURCE_COUNTS:
+            values = fixture_source_plan()
+            values[0]["proofs"][name]["source_inputs"].popitem()
+            with self.subTest(name=name), self.assertRaises(AssertionError):
+                restore.source_plan(*values)
+        for key, wrong in (("sha256", "0" * 64), ("bytes", True), ("path", "/tmp/current/docs/fault.md")):
+            values = fixture_source_plan()
+            section = values[0]["proofs"]["fault_stack_proof"]["source_inputs"]
+            first = next(iter(section))
+            section[first] = dict(section[first], **{key: wrong})
+            with self.subTest(key=key), self.assertRaises(AssertionError):
+                restore.source_plan(*values)
+
+    def test_existing_proof_input_cannot_drift_outside_top_level_build_inputs(self):
+        values = fixture_source_plan()
+        rows = values[0]["proofs"]["callback_stack_proof"]["source_inputs"]
+        old = next(k for k in rows if k.endswith("tools/build-000.py"))
+        rows[old] = dict(rows[old], sha256="0" * 64)
+        with self.assertRaises(AssertionError):
+            restore.source_plan(*values)
+
+    def test_unarchived_extra_proof_dependency_is_refused(self):
+        values = fixture_source_plan()
+        rows = values[0]["proofs"]["callback_stack_proof"]["source_inputs"]
+        _, row = rows.popitem()
+        path = str(restore.SOURCE109 / "docs/unrecorded.md")
+        rows[path] = dict(row, path=path)
+        with self.assertRaises(AssertionError):
+            restore.source_plan(*values)
+
     def test_971_paths_are_original_and_only_two_consumers_change(self):
         values = fixture_source_plan()
         plan = restore.source_plan(*values)

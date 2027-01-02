@@ -58,6 +58,12 @@ FIX_PINS = {
 }
 FIX_TEST = "tests/test_disk_init_original_runtime_provider_v1.py"
 FIX_TEST_PIN = (20116, "14b97048a70da63f5693be9af71103d3a39128ab20e6bfd91985e52c51c98645")
+PROOF_SOURCE_COUNTS = {"fault_stack_proof": 14, "syscall_stack_proof": 212,
+                       "callback_stack_proof": 215}
+PROOF_SUPPLEMENT_PINS = {
+    "docs/native-disk-init-fault-stack.md": (11965, "900a324d19076a4cfcc560d8ff3932bbe7fb7c2913b5122f1ad9a7dd48e59ee5"),
+    "docs/native-disk-init-syscall-exit-stack.md": (10538, "10d188430ab51759cdf076a3d72a5c54971bde84c744b698ccf6bcc54cb2c81f"),
+}
 CONTROL_FILES = (
     "tools/restore_hia_runtime109_guest_resume_v1.py",
     "tools/run_hia_runtime109_guest_resume_v1.py",
@@ -241,6 +247,25 @@ def file_plan(row, origin):
     assert row["kind"] == "file"
     return dict(row=indexed(row), origin=str(origin))
 
+def proof_sources(report):
+    """Read the nested proof dependencies that the top-level build list omits."""
+    records = {}
+    for name, count in PROOF_SOURCE_COUNTS.items():
+        rows = report["proofs"][name]["source_inputs"]
+        assert type(rows) is dict and len(rows) == count
+        for key, row in sorted(rows.items()):
+            assert type(row) is dict and set(row) == {"path", "bytes", "sha256"}
+            relative = original_relative(row["path"], SOURCE109)
+            assert key == (relative if name == "fault_stack_proof" else row["path"])
+            assert type(row["bytes"]) is int and 0 <= row["bytes"] <= strict.MAX_PAYLOAD_BYTES
+            assert type(row["sha256"]) is str and re.fullmatch("[0-9a-f]{64}", row["sha256"])
+            previous = records.setdefault(relative, dict(identity=row, proofs=[]))
+            assert previous["identity"] == row, ("conflicting original proof dependency", relative)
+            previous["proofs"].append(name)
+    for name, pin in PROOF_SUPPLEMENT_PINS.items():
+        require_pin(records[name]["identity"], pin)
+    return records
+
 def source_plan(report, original, context, outer, nested):
     """Construct paths from immutable receipts, never from the current checkout."""
     assert len(report["source_inputs"]) == 971 and len(original["source_inputs"]) == 617
@@ -299,7 +324,24 @@ def source_plan(report, original, context, outer, nested):
         build_sources[path] = dict(identity=row, mode_source=source_mode, frozen_member=frozen_member)
     assert counts == [617, 354] and fallback == ["docs/native-fs-umask-owner-v1.md"]
     assert set(original_tree) == set(original["source_inputs"])
-    protected = set(build_sources)
+    dependencies, supplements = proof_sources(report), {}
+    for name, dependency in sorted(dependencies.items()):
+        row = dependency["identity"]
+        if name not in candidate:
+            assert name in PROOF_SUPPLEMENT_PINS, ("unarchived proof dependency", name)
+            member = "entry/runtime105/inputs/" + name
+            archived = nested[member]
+            require_pin(archived, PROOF_SUPPLEMENT_PINS[name])
+            assert archived["kind"] == "file" and archived["mode"] == 0o644
+            assert original["source_inputs"][name] == dict(row, path=str(SOURCE105 / name))
+            candidate[name] = file_plan(archived, ORIGINAL105 / member)
+            supplements[name] = dict(identity=row, archive="runtime105", member=member,
+                mode=archived["mode"], mode_provenance="identical-original105-build-input",
+                proof_dependencies=dependency["proofs"])
+        assert candidate[name]["row"]["kind"] == "file"
+        assert content(candidate[name]["row"]) == content(row), ("proof input bytes differ", name)
+    assert set(supplements) == set(PROOF_SUPPLEMENT_PINS)
+    protected = set(build_sources) | {row["identity"]["path"] for row in dependencies.values()}
     assert str(SOURCE105 / PROVIDER105) not in protected
     provider105 = outer["ci-sources/" + PROVIDER105]
     require_pin(provider105, PROVIDER105_PIN)
@@ -313,6 +355,8 @@ def source_plan(report, original, context, outer, nested):
     add_directories(original_tree)
     add_directories(candidate)
     return dict(build_sources=build_sources, source105=original_tree, source109=candidate,
+        proof_sources=dependencies, proof_source_counts=PROOF_SOURCE_COUNTS,
+        proof_dependency_supplements=supplements,
         original_provider109=preserved, provider105_admission=file_plan(provider105,
             ORIGINAL109 / "ci-sources" / PROVIDER105),
         provider_fix_commit=FIX_COMMIT, build_source_counts=counts,
@@ -439,6 +483,8 @@ def check_sources(plan):
     for path, row in plan["build_sources"].items():
         actual = identity(Path(path))
         assert bare(actual) == row["identity"] and actual["mode"] == row["mode_source"]["mode"]
+    for name, row in plan["proof_sources"].items():
+        assert bare(identity(SOURCE109 / name)) == row["identity"]
     for name, pin in FIX_PINS.items():
         require_pin(identity(SOURCE109 / name), pin)
     require_pin(identity(SOURCE109 / RUNNER), RUNNER_PIN)
@@ -512,6 +558,8 @@ def restore(packed, run_path, artifact_path, output, *, inspect_only=False):
         source_run_conclusion="failure", provider_fix_commit=FIX_COMMIT,
         original_roots=list(map(str, ORIGINAL_ROOTS)),
         build_source_files=971, original105_build_source_files=617, original109_build_source_files=354,
+        proof_source_files=len(values["plan"]["proof_sources"]),
+        additional_original_proof_files=len(values["plan"]["proof_dependency_supplements"]),
         consumer_sources=control, source_plan=identity(output / "source-plan.json"),
         original_build_status="BUILT", retained_build_readback_status="PASS",
         source_roots_installed=False, original_tool_identities_checked=False,
@@ -597,6 +645,8 @@ def verify_restoration(path):
     plan = validate_reports(report, original, context, campaign, outer, nested)
     saved_plan, plan_identity = strict.read_json(output / "source-plan.json")
     assert saved_plan == plan and plan_identity == receipt["source_plan"]
+    assert receipt["proof_source_files"] == len(plan["proof_sources"])
+    assert receipt["additional_original_proof_files"] == len(plan["proof_dependency_supplements"]) == 2
     check_sources(plan)
     old = receipt["superseded_provider109"]
     assert old["original_install_path"] == str(SOURCE109 / PROVIDER109)

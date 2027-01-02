@@ -202,7 +202,7 @@ binds 618 exact input/trigger paths, restores all thirteen original profiles
 and the released PanonCall compiler, and runs fresh build plus independent
 admission and data-only readback. Its completed-stage contract is 368 HIA
 compilations, eight ordinary native gates and zero runtime subject/guest
-calls. Hosted execution remains separately observed. Its archive includes
+calls. The first hosted execution passed as recorded below. Its archive includes
 the complete external restored profile trees and execution directories.
 
 ~~~bash
@@ -217,3 +217,27 @@ The exact record is
 [archive-readback.json](../validation/prepared-runtime120-fresh-v1-20270102/archive-readback.json).
 This local archive contains the build directory; the external compiler
 trees retain their separate identities and are not included in that archive.
+
+## Hosted fresh build and independent admission: PASS
+
+Workflow [53288965153](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53288965153),
+job 165028791767, completed successfully at commit
+`f368d1fa6f5b06cb9714fd7e93d13c0fac243be2`.
+The observed job log confirms 48 source-plan checks and 59 saved-reader
+checks, all thirteen original restored profiles, the separately restored
+PanonCall compiler, the fresh 120-object build, complete independent admission,
+and the final data-only readback.
+
+The complete workflow executes 368 HIA compilations and eight ordinary native
+gates. Runtime subject calls and guest executions remain zero. Its fresh
+report is 7063715 bytes, SHA256
+`d9046e6c08eeac9ede3dd2c185097123a478af6f8f784484fedb35dd403738b5`.
+The independently admitted report is 949837 bytes, SHA256
+`75683e2eb84e9260e88f26e69b2160ab31acfab411e6dcf8d9d54c4241464dd6`.
+
+Hosted complete archive readback passed for 7291 members. The uploaded artifact
+18463785873 is 53287636 bytes, SHA256
+`53c555c2ad8d7d433df67784e945d46ab0d3035e178348c1bfeb999bf580f565`.
+These are the observed hosted log and artifact-metadata results; they do not
+claim a separate local download of that archive. Runtime qualification,
+default adoption and complete Linux replacement remain open.

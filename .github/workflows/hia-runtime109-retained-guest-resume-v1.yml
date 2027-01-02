@@ -80,7 +80,7 @@
         },
         {
           "name": "Run all45 original cases and the complete saved replay",
-          "run": "set -euo pipefail\nroot=\"$HIA_RETAINED109_ROOT\"\nstatus=0\npython3 -I -S -B \"$HIA_RETAINED109_SOURCE/tools/run_hia_runtime109_guest_resume_v1.py\" \\\n  --restoration \"$root/restoration/report.json\" --output \"$root/campaign\" \\\n  > \"$root/campaign.stdout\" 2> \"$root/campaign.stderr\" || status=$?\nprintf '%s\\n' \"$status\" > \"$root/campaign.exitcode\"\ncat \"$root/campaign.stdout\" \"$root/campaign.stderr\"\nexit \"$status\"\n"
+          "run": "set -euo pipefail\nroot=\"$HIA_RETAINED109_ROOT\"\nstatus=0\npython3 -I -S -B \"$HIA_RETAINED109_SOURCE/tools/run_hia_runtime109_guest_resume_v1.py\" \\\n  --restoration \"$root/restoration/report.json\" --output \"$root/campaign\" \\\n  > \"$root/campaign.stdout\" 2> \"$root/campaign.stderr\" || status=$?\nprintf '%s\\n' \"$status\" > \"$root/campaign.exitcode\"\ncat \"$root/campaign.stdout\" \"$root/campaign.stderr\"\nfor stage in source-check guest109 guest109-replay; do\n  if test -f \"$root/campaign/stages/$stage.stderr\"; then\n    printf '\\nOriginal stage diagnostic: %s\\n' \"$stage\"\n    tail -c 65536 \"$root/campaign/stages/$stage.stderr\"\n  fi\ndone\nexit \"$status\"\n"
         },
         {
           "name": "Reread all new evidence and the unchanged retained inputs",
@@ -120,6 +120,11 @@
             "include-hidden-files": true,
             "retention-days": 30
           }
+        },
+        {
+          "name": "Release workspace traversal only after final custody and artifact upload",
+          "if": "${{ always() && env.HIA_RETAINED109_ROOT != '' }}",
+          "run": "set -euo pipefail\npython3 -I -S -B - <<'PYCODE'\nimport json,os,pathlib,stat\nworkspace=pathlib.Path(os.environ[\"GITHUB_WORKSPACE\"])\nassert workspace==pathlib.Path(\"/__w/HeptaKernel/HeptaKernel\")\nif os.path.lexists(workspace):\n    observed=workspace.lstat()\n    assert stat.S_ISDIR(observed.st_mode) and workspace==workspace.resolve(strict=True)\n    mode=stat.S_IMODE(observed.st_mode)\n    assert mode in (0o700,0o755)\n    workspace.chmod(0o755,follow_symlinks=False)\n    assert stat.S_IMODE(workspace.lstat().st_mode)==0o755\n    print(json.dumps(dict(operation=\"post-evidence-workspace-traversal\",old_mode=mode,\n        new_mode=0o755,source_file_bytes_changed=False,archived_results_changed=False,\n        restoration_custody_already_finished=True),sort_keys=True))\nPYCODE\n"
         }
       ]
     }
