@@ -1,0 +1,117 @@
+{
+  "name": "HIA first-exec terminal table functional semantics",
+  "on": {
+    "workflow_dispatch": {},
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        ".github/workflows/native-disk-init-exec-terminal-tables-source-v1.yml",
+        "tests/test_disk_init_exec_terminal_tables_source_v1.py",
+        "tools/author_disk_init_exec_terminal_tables_v1.py",
+        "src/disk_init_exec_terminal_tables_v1.hepta",
+        "compatibility/disk-init-exec-terminal-tables-v1-abi.json",
+        "src/disk_init_usercopy_plan.hepta",
+        "tests/test_disk_init_current_mm_pending_source_v1.py",
+        "tools/author_disk_init_current_mm_pending_v1.py",
+        "src/disk_init_current_mm_pending_v1.hepta",
+        "compatibility/disk-init-current-mm-pending-v1-abi.json",
+        "src/disk_init_current_mm_ownership_v1.hepta",
+        "tests/test_disk_init_current_mm_source_v1.py",
+        "tests/fixtures/runtime105-current-mm-owned-bytes-v1.json",
+        "tests/fixtures/runtime105-current-mm-owned-bytes-v1.bin.xz",
+        "tests/test_disk_init_exec_joint_path_admit_source_v1.py",
+        "tools/author_disk_init_exec_joint_path_admit_v1.py",
+        "src/disk_init_exec_joint_path_admit_v1.hepta",
+        "compatibility/disk-init-exec-joint-path-admit-v1-abi.json",
+        "tests/test_disk_init_exec_joint_path_reserve_source_v1.py",
+        "tools/author_disk_init_exec_joint_path_reserve_v1.py",
+        "src/disk_init_exec_joint_path_reserve_v1.hepta",
+        "compatibility/disk-init-exec-joint-path-reserve-v1-abi.json",
+        "tests/test_disk_init_exec_joint_frames_source_v1.py",
+        "tools/author_disk_init_exec_joint_frames_v1.py",
+        "src/disk_init_exec_joint_frames_v1.hepta",
+        "tools/author_disk_init_exec_joint_bind_v1.py",
+        "src/disk_init_exec_joint_bind_v1.hepta",
+        "src/disk_init_exec_shadow_tables_v1.hepta",
+        "src/disk_init_exec_joint_bound_context_v1.hepta",
+        "compatibility/disk-init-exec-joint-bound-context-v1-abi.json",
+        "src/disk_init_exec_joint_live_context_v1.hepta",
+        "compatibility/disk-init-exec-joint-live-context-v1-abi.json",
+        "src/pmm_multi_arena.hepta",
+        "tools/ext2_dir_whole_call_dispatch_v1_cpl3_ci.py"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "terminal-tables-source-${{ github.ref }}-${{ github.sha }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "terminal-tables-source": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 60,
+      "steps": [
+        {
+          "name": "Checkout exact HIA source and ordinary interpreter closure",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "sparse-checkout-cone-mode": true,
+            "sparse-checkout": ".github/workflows\nsrc\ntests\ntools\ncompatibility\n"
+          }
+        },
+        {
+          "name": "Check exact workflow shell and Python sources",
+          "run": "set -euo pipefail\nterminal_evidence=\"$RUNNER_TEMP/terminal-tables-source-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\ntest ! -e \"$terminal_evidence\"\nmkdir -m 700 \"$terminal_evidence\"\nprintf 'TERMINAL_SOURCE_EVIDENCE=%s\\n' \"$terminal_evidence\" >> \"$GITHUB_ENV\"\nexport TERMINAL_SOURCE_EVIDENCE=\"$terminal_evidence\"\n/usr/bin/python3 -I -S -B - <<'PY_STATIC'\nimport ast, hashlib, json, os, re, subprocess, sys\nfrom pathlib import Path\nout = Path(os.environ['TERMINAL_SOURCE_EVIDENCE'])\nworkflow = Path('.github/workflows/native-disk-init-exec-terminal-tables-source-v1.yml')\nraw = workflow.read_bytes()\ndata = json.loads(raw)\nassert data['permissions'] == {'contents':'read'}\nassert data['on']['push']['branches'] == ['main']\nassert all('*' not in p for p in data['on']['push']['paths'])\nchecked = 0\nfor i, step in enumerate(data['jobs']['terminal-tables-source']['steps']):\n    if 'run' in step:\n        script = step['run']\n        (out / ('workflow-step-%02d.sh' % i)).write_text(script)\n        subprocess.run(['/usr/bin/bash','-n'], input=script, text=True, check=True)\n        for match in re.finditer(r\"<<'(?P<tag>PY_[A-Z0-9_]+)'[^\\n]*\\n(?P<body>.*?)\\n(?P=tag)(?:\\n|$)\", script, re.S):\n            ast.parse(match['body'])\n        checked += 1\ntest = Path('tests/test_disk_init_exec_terminal_tables_source_v1.py')\ntest_raw = test.read_bytes()\nast.parse(test_raw)\ncommit = subprocess.run(['git','rev-parse','HEAD'], capture_output=True, text=True, check=True).stdout.strip()\nassert commit == os.environ['GITHUB_SHA']\nassert subprocess.run(['git','diff','--exit-code','HEAD'], check=True).returncode == 0\nreport = dict(status='STATIC_PASS', commit=commit, workflow_sha256=hashlib.sha256(raw).hexdigest(),\n              test_sha256=hashlib.sha256(test_raw).hexdigest(), python=sys.version,\n              executable=str(Path(sys.executable).resolve()), shell_scripts=checked,\n              new_native_subject_executions=0, new_guest_executions=0)\n(out / 'workflow-source.json').write_bytes(raw)\n(out / 'static-report.json').write_text(json.dumps(report, indent=2, sort_keys=True)+'\\n')\nprint(json.dumps(report, sort_keys=True))\nPY_STATIC\n"
+        },
+        {
+          "name": "Execute all source functional cases and weakening controls",
+          "timeout-minutes": 42,
+          "run": "set -euo pipefail\nstatus=0\n/usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tests/test_disk_init_exec_terminal_tables_source_v1.py\" --output \"$TERMINAL_SOURCE_EVIDENCE/campaign\" > \"$TERMINAL_SOURCE_EVIDENCE/campaign.stdout\" 2> \"$TERMINAL_SOURCE_EVIDENCE/campaign.stderr\" || status=$?\nprintf '%s\\n' \"$status\" > \"$TERMINAL_SOURCE_EVIDENCE/campaign.exitcode\"\ncat \"$TERMINAL_SOURCE_EVIDENCE/campaign.stdout\"\ncat \"$TERMINAL_SOURCE_EVIDENCE/campaign.stderr\" >&2\nexit \"$status\"\n"
+        },
+        {
+          "name": "Require the complete matrix and inspect each saved case",
+          "run": "set -euo pipefail\n/usr/bin/python3 -I -S -B - <<'PY_CHECK'\nimport hashlib, json, os\nfrom pathlib import Path\nout = Path(os.environ['TERMINAL_SOURCE_EVIDENCE'])\nroot = out / 'campaign'\nreport = json.loads((root/'report.json').read_bytes())\nassert report['status'] == 'PASS' and report['smoke'] is False\nassert report['case_count'] == 23 and report['fixed_cases'] == 18\nassert report['rejected_source_controls'] == 5 and report['same_vm_positive_cases'] == 3\nassert report['source_input_count'] == 32 and report['complete_input_readback'] is True\nassert report['original_instruction_limit'] == 20000000\nassert report['helper_or_provider_counter_resets'] == 0\nassert report['new_native_subject_executions'] == report['new_guest_executions'] == report['hardware_publications'] == 0\nassert report['default_runtime_integrated'] is False and report['full_linux_acceptance'] == 'HOLD'\nassert len({r['label'] for r in report['cases']}) == 23\nfor row in report['cases']:\n    trace = json.loads((root/row['label']/'trace.json').read_bytes())\n    assert trace['entry_instructions'] < 20000000 and trace['helper_counter_resets'] == 0\n    assert trace['new_pmm_calls'] == 0\n    assert all(r['remaining_loans'] == 0 for r in trace['roots'])\n    if row['source_control'] is None:\n        assert trace['assertion'] is None\n    else:\n        assert trace['control_detected'] is True and trace['assertion'] == row['source_control']\nfor label in ('saved','two-arenas','anonymous'):\n    trace = json.loads((root/('same-allocation-'+label)/'trace.json').read_bytes())\n    assert trace['same_vm_current_admission_return'] == 0 and trace['status'] == 0\n    assert len(trace['pending_source_calls']) == 2\n    assert all(r['actual_status'] == r['returned_status'] == 0 for r in trace['pending_source_calls'])\nsource = Path('src/disk_init_exec_terminal_tables_v1.hepta').read_bytes()\nassert hashlib.sha256(source).hexdigest() == report['source_sha256']\nsummary = dict(status='TERMINAL_TABLES_SOURCE_CI_PASS', cases=23, same_allocation_positive_cases=3,\n               fixed_cases=18, rejected_source_controls=5, native_subject_executions=0,\n               guest_executions=0, hardware_publications=0, default_runtime_integrated=False,\n               full_linux_acceptance='HOLD', report_sha256=hashlib.sha256((root/'report.json').read_bytes()).hexdigest())\n(out/'ci-summary.json').write_text(json.dumps(summary, sort_keys=True, indent=2)+'\\n')\nprint(json.dumps(summary, sort_keys=True))\nPY_CHECK\n"
+        },
+        {
+          "name": "Archive all raw inputs cases writes and command streams",
+          "id": "archive",
+          "if": "${{ always() && env.TERMINAL_SOURCE_EVIDENCE != '' }}",
+          "timeout-minutes": 8,
+          "run": "set -euo pipefail\n/usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/ext2_dir_whole_call_dispatch_v1_cpl3_ci.py\" --archive --output \"$TERMINAL_SOURCE_EVIDENCE\"\n"
+        },
+        {
+          "name": "Retain complete mode-preserving archive and member readback",
+          "if": "${{ always() && steps.archive.outcome == 'success' }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "timeout-minutes": 8,
+          "with": {
+            "name": "terminal-tables-source-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ env.TERMINAL_SOURCE_EVIDENCE }}.tar.gz\n${{ env.TERMINAL_SOURCE_EVIDENCE }}.tar.gz.index.json",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Retain partial raw results if archive verification fails",
+          "if": "${{ always() && env.TERMINAL_SOURCE_EVIDENCE != '' && steps.archive.outcome != 'success' }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "timeout-minutes": 8,
+          "with": {
+            "name": "terminal-tables-source-partial-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ env.TERMINAL_SOURCE_EVIDENCE }}",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}
