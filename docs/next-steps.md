@@ -21,16 +21,22 @@ The [327-page lease and directory FD composition](directory-workspace327-fd-gues
 now passes both actual guests and saved replay: 138 public HIA calls, including
 14 directory calls across two real CR3 owners. Preserve that complete ordinary
 seam. The [new CPL3 composition](directory-workspace327-fd-cpl3-guest-v1.md)
-now joins the same physical owners and leases in two actual guests: 180 public
-HIA returns, complete memory and raw transport replay, fourteen trace controls
-and thirteen transport controls pass.
+now joins the same physical owners and leases. Its [complete v2 matrix](directory-workspace327-fd-cpl3-guest-v2.md)
+passes all 20 PC/Q35 guests, 1,728 public HIA returns and 1,008 full-state trace
+events, complete saved replay and full archive readback. The next device
+composition must produce the 8 MiB snapshot through actual virtio reads and
+preserve exclusive DMA/context lifetime through the complete guest.
 
 The [prepared heap campaign](prepared-heap-cpl3-usercopy-v1.md) now qualifies
 34 actual guests and 172 returns on the retained runtime120 image, including
 real CPL3 zero/load/store checks, release/reuse and heap-backed scalar I/O.
 Complete saved replay and sixteen corruption/refusal controls pass. The new
-621-file isolated restoration makes this exact campaign reproducible from the
-published source and runtime capsules.
+621-file isolated restoration makes that retained campaign reproducible.
+The [new fresh120 heap consumer](prepared-runtime120-heap-fresh-v1.md) now
+independently passes the same complete 34 guests on newly compiled and admitted
+images, all 172 returns, complete heap bytes, all 16 saved controls and the
+full fresh/saved archives. Its 679-file source-only controller closure and
+48 distinct import/cold-entry tests pass.
 
 The default entry is [runtime105](runtime105-restored-default-adoption-v1.md).
 The current manifest retains 17 whole-system gates, 422 syscall-table rows and
@@ -40,22 +46,26 @@ and retained image selection are summarized in [implementation status](implement
 1. Finish the [retained runtime109 resume](runtime109-retained-guest-resume-v1.md)
    on the actual already-built [umask graph](native-disk-init-fs-umask-runtime109-v1.md),
    preserving its four original roots, 971 source inputs and pinned tools.
-   The provider and restoration/accounting regressions pass; all 45 original
-   guests and complete saved replay are now executing on the hosted runner.
+   The 27 provider and 32 restoration/accounting regressions pass. The first
+   retained run exposed two missing original proof documents before its guest
+   loop; their exact old payloads now complete all 215 proof sources. Corrected
+   run 53293406825 has passed restoration and is executing all 45 original
+   guests and complete saved replay.
    Also continue the independent fresh runtime105-to109 chain under its
    corrected execution budget, retaining each route's original evidence.
-2. Carry the [qualified 34-guest heap campaign](prepared-heap-cpl3-usercopy-v1.md)
-   into the [newly source-built runtime120](prepared-runtime120-fresh-build-v1.md).
-   The actual builder and independent admission have passed 244 + 124 HIA
-   compilations, eight native gates and the four unchanged strong stack
-   analyses, followed by complete data-only readback. Qualify this new image
-   with its own full guest evidence. Preserve the accepted immutable ELF,
-   [shared configuration v2](native-disk-init-shared-config-v2-qualification.md),
+2. Carry the separate original 35-case prepared shared-VM matrix onto the
+   [newly source-built runtime120](prepared-runtime120-fresh-build-v1.md).
+   Fresh build and independent admission pass locally and on the hosted runner;
+   the [complete 34-case heap/scalar migration](prepared-runtime120-heap-fresh-v1.md)
+   now also passes with its own actual guest and saved evidence. Preserve the
+   accepted immutable ELF, [shared configuration v2](native-disk-init-shared-config-v2-qualification.md),
    [cold brk metadata producer](native-disk-init-brk-boot-prepare-v1.md),
    [prepared caller profile](native-hia-panoncall.md), configured cold-owner
    order, full-width statuses, physical custody and all original whole-stack
-   limits. Extend the real heap-backed route to the remaining vector and
-   descriptor consumers, then qualify the complete default guest matrix.
+   limits. Extend the real heap-backed route to remaining vector and descriptor
+   consumers, then qualify every workload in the complete default guest matrix.
+   Neither the 34-case nor 35-case prepared matrix substitutes for the original
+   runtime105 default campaign.
 3. Select real production consumers of the twelve [qualified atomic32
    derived and conditional interfaces](native-linux-atomic32-extensions-v1.md).
    Their original-C native comparison, concurrent retained returns,
@@ -63,11 +73,13 @@ and retained image selection are summarized in [implementation status](implement
    to the current sources. The remaining work is allocation lifetime,
    coherent-memory ownership and the consumer's complete concurrency contract
    in a composed image.
-4. Extend the original complete whole-call regression matrix to the
-   [qualified CPL3 owner-v2 and 327-page lease composition](directory-workspace327-fd-cpl3-guest-v1.md).
-   Its real planner, protected transfer terminal, syscall capture, copyout and
-   return now pass together. Connect device-produced directory snapshots,
-   pathname resolution and the production syscall route. Retain one exclusive FD/OFD, immutable image and stable user mapping
+4. Connect device-produced directory snapshots to the
+   [complete CPL3 owner-v2 and 327-page lease matrix](directory-workspace327-fd-cpl3-guest-v2.md).
+   All ten original cases already pass on both boards through the real planner,
+   protected transfer terminal, syscall capture, copyout and return. The next
+   31-object composition must bind the actual virtio producer, whole native
+   stack, E820 reservations, complete ELF projection and retained DMA/context
+   ownership before adding pathname resolution and the production syscall route. Retain one exclusive FD/OFD, immutable image and stable user mapping
    through syscall217 capture, complete enumeration, copyout and return.
    Connect paired process lifetime to real reserved memory, loader retirement,
    callback/TLS execution, wait/reap and selected-frame return.
