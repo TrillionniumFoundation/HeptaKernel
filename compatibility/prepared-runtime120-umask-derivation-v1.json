@@ -1,0 +1,252 @@
+{
+  "schema": "heptakernel.prepared-runtime120-umask-derivation.v1",
+  "derivations": {
+    "observer": {
+      "base": "tests/test_disk_init_umask_runtime109_v1.py",
+      "function": "observe",
+      "prefix": "#!/usr/bin/env python3\n# SPDX-License-Identifier: GPL-2.0-only\n\"\"\"Complete inverse-derived original umask observer with prepared-owner checks.\"\"\"\nfrom __future__ import annotations\nimport re,struct,sys\nfrom pathlib import Path\nROOT=Path(__file__).resolve().parents[1]\nsys.path[:0]=[str(ROOT/\"tests\"),str(ROOT/\"tools\")]\nif sys.flags.optimize or not __debug__:raise SystemExit(\"Prepared umask observations require assertions\")\nimport disk_init_runtime_support as support\nimport disk_init_umask_runtime109_guest_support_v1 as oracle\nimport disk_init_prepared_runtime120_default_observer_v1 as prepared_observer\nimport disk_init_prepared_runtime120_umask_observer_helpers_v1 as helpers\nfrom test_disk_init_umask_runtime109_v1 import memory_reader,fs_observation\nsha,words,identity=support.sha,support.words,support.identity\nSCHEMA=\"heptakernel.prepared-runtime120-umask-observation.v1\"\n\n",
+      "patches": [
+        {
+          "old": "def observe(",
+          "new": "def observe_umask(",
+          "count": 1
+        },
+        {
+          "old": "assert built['native_linked_object_count'] == (105 if control else 109)",
+          "new": "assert control is False and built['native_linked_object_count'] == 120",
+          "count": 1
+        },
+        {
+          "old": "    expected = oracle.expected(fixture, connected=not control)\n    rows, last = expected['rows'], expected['rows'][-1]\n    program = fixture['program']; compare = support.compare\n    low = Path(machine['dumps']['low-memory']['file']['path']).read_bytes()\n    extra = Path(machine['dumps']['extra-metadata']['file']['path']).read_bytes()\n    pmm = pmm_observer.observe_pmm(get, symbols, low, extra, True)",
+          "new": "    program = fixture['program']; compare = support.compare\n    low = Path(machine['dumps']['low-memory']['file']['path']).read_bytes()\n    extra = Path(machine['dumps']['extra-metadata']['file']['path']).read_bytes()\n    prepared = helpers.expectation(symbols,fixture,get,low,extra)\n    expected = prepared\n    rows, last = expected['rows'], expected['rows'][-1]\n    pmm = prepared_observer.observe_pmm(get,symbols,low,extra,True,prepared)",
+          "count": 1
+        },
+        {
+          "old": "    mapping, paging = support.observe_paging(get, symbols, built['physical_binding'], True, machine['cpu'],\n        physical_pages=pmm['physical_pages'], claim_receipt=bytes.fromhex(pmm['claim_receipt_hex']),\n        loader_alias_retired=True, anonymous_initialized=True)",
+          "new": "    mapping, paging = prepared_observer.observe_paging(get,symbols,built['physical_binding'],True,machine['cpu'],\n        physical_pages=pmm['physical_pages'],claim_receipt=bytes.fromhex(pmm['claim_receipt_hex']),\n        loader_alias_retired=True,prepared=prepared)",
+          "count": 1
+        },
+        {
+          "old": "    compare(at(symbols['system_context']+tail_start,oracle.OWNER_OFFSET-tail_start),\n            bytes(oracle.OWNER_OFFSET-tail_start),'unused context between saved request and fs owner')",
+          "new": "    prepared_state=helpers.extended_observation(at,get,symbols,prepared,True,True,pmm)\n    prepared_state['owner']=helpers.owner_observation(get,symbols,prepared)\n    prepared_state['dynamic_frames']=helpers.observe_dynamic_frames(machine,prepared)",
+          "count": 1
+        },
+        {
+          "old": "complete_unused_context_bytes_compared=oracle.OWNER_OFFSET-tail_start,",
+          "new": "complete_unused_context_bytes_compared=prepared_state['unused_context_bytes_compared'],\n        complete_prepared_state=prepared_state,complete_prepared_owner_bytes_compared=65600,",
+          "count": 1
+        }
+      ],
+      "output": "tests/disk_init_prepared_runtime120_umask_observer_v1.py"
+    },
+    "controller": {
+      "base": "tools/run_disk_init_prepared_runtime120_default_guest_v1.py",
+      "function": null,
+      "prefix": "",
+      "patches": [
+        {
+          "old": "\"\"\"Qualify the unchanged complete 24 default workloads on admitted fresh120.\"\"\"",
+          "new": "\"\"\"Qualify all 19 original umask workloads on the independently admitted fresh120.\"\"\"",
+          "count": 1
+        },
+        {
+          "old": "import disk_init_prepared_runtime120_default_observer_v1 as observer",
+          "new": "import disk_init_prepared_runtime120_umask_observer_v1 as observer",
+          "count": 1
+        },
+        {
+          "old": "import disk_init_prepared_runtime120_default_observer_helpers_v1 as helpers",
+          "new": "import disk_init_prepared_runtime120_umask_observer_helpers_v1 as helpers",
+          "count": 1
+        },
+        {
+          "old": "import disk_init_prepared_runtime120_default_reference_v1 as oracle",
+          "new": "import disk_init_prepared_runtime120_umask_reference_v1 as oracle",
+          "count": 1
+        },
+        {
+          "old": "import author_disk_init_prepared_runtime120_default_observer_v1 as author",
+          "new": "import author_disk_init_prepared_runtime120_umask_v1 as author\nimport test_disk_init_umask_runtime109_v1 as original_umask",
+          "count": 1
+        },
+        {
+          "old": "SCHEMA = \"heptakernel.prepared-runtime120-default-matrix.v1\"",
+          "new": "SCHEMA = \"heptakernel.prepared-runtime120-umask-matrix.v1\"",
+          "count": 1
+        },
+        {
+          "old": "ORIGINAL_PINS = dict(retained.PINS)",
+          "new": "SOURCE_FILES += tuple(ROOT / name for name in [\"tests/disk_init_prepared_runtime120_umask_reference_v1.py\",\"tests/disk_init_prepared_runtime120_umask_expected_v1.py\",\"tests/disk_init_prepared_runtime120_umask_observer_helpers_v1.py\",\"tests/disk_init_prepared_runtime120_umask_observer_v1.py\",\"tests/test_disk_init_prepared_runtime120_umask_v1.py\",\"tools/author_disk_init_prepared_runtime120_umask_v1.py\",\"tools/run_disk_init_prepared_runtime120_umask_guest_v1.py\",\"tools/check_saved_disk_init_prepared_runtime120_umask_v1.py\",\"compatibility/prepared-runtime120-umask-derivation-v1.json\",\"tests/test_disk_init_umask_runtime109_v1.py\",\"tests/disk_init_umask_runtime109_guest_support_v1.py\"])\nORIGINAL_PINS = dict(retained.PINS) | author.PINS",
+          "count": 1
+        },
+        {
+          "old": "retained.usercopy.oracle.expected)",
+          "new": "retained.usercopy.oracle.expected) + (original_umask.cases, original_umask.observe,\n    original_umask.oracle.plan, original_umask.oracle.user_program, original_umask.oracle.expected)",
+          "count": 2
+        },
+        {
+          "old": "SUITES = (\"runtime\", \"anon\", \"mprotect\", \"usercopy\")",
+          "new": "SUITES = (\"umask\",)",
+          "count": 1
+        },
+        {
+          "old": "observer_derivation=author.check(),",
+          "new": "observer_derivation=author.check(),\n        original_umask_schedule_source=identity(Path(original_umask.__file__),mode=True),",
+          "count": 1
+        },
+        {
+          "old": "def cases():\n    rows = [dict(suite=suite, **case) for suite in SUITES for case in retained.cases(suite)]\n    assert len(rows) == 24\n    assert len({(row[\"suite\"], row[\"name\"]) for row in rows}) == 24\n    assert {suite:sum(row[\"suite\"] == suite for row in rows) for suite in SUITES} == {\n        \"runtime\":12, \"anon\":4, \"mprotect\":4, \"usercopy\":4}\n    assert sum(row[\"kind\"] == \"positive\" for row in rows) == 16\n    assert sum(row[\"kind\"] != \"positive\" for row in rows) == 8\n    return rows\n",
+          "new": "def cases():\n    rows=[dict(suite=\"umask\",**case) for case in original_umask.cases()]\n    assert len(rows)==19 and len({row[\"name\"] for row in rows})==19\n    assert sum(row[\"prefix_observation\"] for row in rows)==15\n    assert all(row[\"kind\"]==\"positive\" for row in rows)\n    return rows\n",
+          "count": 1
+        },
+        {
+          "old": "def observe_case(output, view, fixture, machine, case, module):\n    function = getattr(observer, \"observe_\" + case[\"suite\"])\n    if case[\"suite\"] == \"runtime\":\n        return function(output, view, fixture, machine, case[\"kind\"], module)\n    return function(output, view, fixture, machine, module)\n",
+          "new": "def observe_case(output,view,fixture,machine,case,module):\n    assert case in cases()\n    return observer.observe_umask(output,view,fixture,machine,module,control=False)\n",
+          "count": 1
+        },
+        {
+          "old": "def original_program(output, case, frozen):\n    if case[\"suite\"] == \"runtime\":\n        return original.support.user_program(output, frozen, case[\"variant\"],\n            bad_magic=case[\"kind\"] == \"bad-elf\", elf_kind=3 if case[\"kind\"] == \"bad-layout\" else 2)\n    module = retained.MODULES[case[\"suite\"]]\n    function = module.oracle.user_program if case[\"suite\"] == \"usercopy\" else module.user_program\n    return function(output, frozen, case[\"variant\"])\n",
+          "new": "def original_program(output,case,frozen):\n    assert case in cases()\n    return original_umask.oracle.user_program(output,frozen,case[\"variant\"],case[\"prefix\"])\n",
+          "count": 1
+        },
+        {
+          "old": "def program_plan(case):\n    if case[\"suite\"] == \"runtime\":\n        return original.support.stimulus(case[\"variant\"])\n    module = retained.MODULES[case[\"suite\"]]\n    return (module.oracle if case[\"suite\"] == \"usercopy\" else module).plan(case[\"variant\"])\n",
+          "new": "def program_plan(case):\n    assert case in cases()\n    return original_umask.oracle.plan(case[\"variant\"],case[\"prefix\"])\n",
+          "count": 1
+        },
+        {
+          "old": "def program_plan_bytes(case, rows):\n    if case[\"suite\"] == \"runtime\":\n        return original.support.syscall_plan_bytes(rows)\n    fields = (\"nr\", \"rdi\", \"rsi\", \"rdx\", \"r10\", \"r8\", \"r9\", \"action\")\n    return b\"\".join(original.support.words(*(row[name] for name in fields)) for row in rows)\n",
+          "new": "def program_plan_bytes(case,rows):\n    assert rows==program_plan(case)\n    return original.support.syscall_plan_bytes(rows)\n",
+          "count": 1
+        },
+        {
+          "old": "def expected_returns(case):\n    if case[\"kind\"] != \"positive\":\n        return 0\n    if case[\"suite\"] == \"runtime\":\n        return 66 if case[\"variant\"] == \"a\" else 88\n    return len(program_plan(case))\n",
+          "new": "def expected_returns(case):\n    assert case in cases()\n    return len(program_plan(case))\n",
+          "count": 1
+        },
+        {
+          "old": "def totals(results):\n    assert canonical_json([row[\"case\"] for row in results]) == canonical_json(cases())\n    counts = dict(guest_executions=24, positive_guests=16, refusal_guests=8, completed_returns=0)\n    suites = {}\n    for row in results:\n        assert row[\"status\"] == \"PASS\" and type(row[\"guest_executions\"]) is int and row[\"guest_executions\"] == 1\n        observed, case = row[\"observations\"], row[\"case\"]\n        returned = observed[\"completed_returns\"]\n        assert type(returned) is int and returned == expected_returns(case)\n        assert observed[\"actual_syscalls\"] == returned\n        counts[\"completed_returns\"] += returned\n        suite = suites.setdefault(case[\"suite\"], dict(guests=0, completed_returns=0))\n        suite[\"guests\"] += 1\n        suite[\"completed_returns\"] += returned\n    assert suites == {\"runtime\":{\"guests\":12,\"completed_returns\":308},\n        \"anon\":{\"guests\":4,\"completed_returns\":132}, \"mprotect\":{\"guests\":4,\"completed_returns\":140},\n        \"usercopy\":{\"guests\":4,\"completed_returns\":116}}\n    assert counts[\"completed_returns\"] == 696\n    return counts\n",
+          "new": "def totals(results):\n    assert canonical_json([row[\"case\"] for row in results])==canonical_json(cases())\n    counts=dict(guest_executions=19,positive_guests=19,refusal_guests=0,completed_returns=0,umask_calls=0)\n    for row in results:\n        assert row[\"status\"]==\"PASS\" and type(row[\"guest_executions\"]) is int and row[\"guest_executions\"]==1\n        observed,case=row[\"observations\"],row[\"case\"]\n        returned=observed[\"completed_returns\"]\n        assert type(returned) is int and returned==expected_returns(case)\n        assert observed[\"actual_syscalls\"]==returned\n        wanted=sum((x[\"nr\"]&0xffffffff)==95 for x in program_plan(case))\n        assert type(observed[\"umask_calls\"]) is int and observed[\"umask_calls\"]==wanted\n        assert observed[\"successful_umask_calls\"]==wanted\n        counts[\"completed_returns\"]+=returned\n        counts[\"umask_calls\"]+=wanted\n    assert counts[\"completed_returns\"]==184 and counts[\"umask_calls\"]==104\n    return counts\n",
+          "count": 1
+        },
+        {
+          "old": "assert len(guest_commands) == 24",
+          "new": "assert len(guest_commands) == 19",
+          "count": 1
+        },
+        {
+          "old": "fresh_prepared_default_matrix_qualified",
+          "new": "fresh_prepared_umask_matrix_qualified",
+          "count": 5
+        },
+        {
+          "old": "inverse_checked_complete_default_observers_used",
+          "new": "inverse_checked_complete_umask_observers_used",
+          "count": 3
+        },
+        {
+          "old": "fresh120 unchanged complete 24-case runtime, anonymous, mprotect and usercopy matrix",
+          "new": "fresh120 complete original 19-case umask sequences and directly observed fresh prefixes",
+          "count": 1
+        },
+        {
+          "old": "report[\"completed_guest_observations\"] == 24",
+          "new": "report[\"completed_guest_observations\"] == 19",
+          "count": 1
+        },
+        {
+          "old": "for row in observations) == 696",
+          "new": "for row in observations) == 184",
+          "count": 1
+        },
+        {
+          "old": "replayed_guests=24, positive_guests=16, refusal_guests=8, completed_returns=696,",
+          "new": "replayed_guests=19, positive_guests=19, refusal_guests=0, completed_returns=184,umask_calls=104,",
+          "count": 1
+        }
+      ],
+      "output": "tools/run_disk_init_prepared_runtime120_umask_guest_v1.py"
+    },
+    "saved": {
+      "base": "tools/check_saved_disk_init_prepared_runtime120_default_v1.py",
+      "function": null,
+      "prefix": "",
+      "patches": [
+        {
+          "old": "\"\"\"Replay every fresh120 default guest and exact whole-byte semantic controls.\"\"\"",
+          "new": "\"\"\"Replay all 19 fresh120 umask guests and complete-byte semantic controls.\"\"\"",
+          "count": 1
+        },
+        {
+          "old": "import run_disk_init_prepared_runtime120_default_guest_v1 as campaign",
+          "new": "import run_disk_init_prepared_runtime120_umask_guest_v1 as campaign",
+          "count": 1
+        },
+        {
+          "old": "SCHEMA = \"heptakernel.prepared-runtime120-default-saved.v1\"",
+          "new": "SCHEMA = \"heptakernel.prepared-runtime120-umask-saved.v1\"",
+          "count": 1
+        },
+        {
+          "old": "def control_specs(report):\n    symbols = report[\"view\"][\"physical_binding\"][\"symbols\"]\n    base = symbols[\"__kernel_start\"]\n    def kernel(name, offset=0):\n        return symbols[name]-base+offset\n    specs = []\n    for suite in campaign.SUITES:\n        for name, offset in ((\"owner-header\",0), (\"owner-state\",256),\n                (\"private-capture\",1408), (\"staged-ledger\",12288),\n                (\"table-final-entry\",32768+511*8)):\n            specs.append(dict(name=suite+\"-\"+name, case=suite+\"/pc-a\", dump=\"kernel-memory\",\n                offset=kernel(\"anon_context\",offset), width=1, mask=1, accepted=False))\n    extras = (\n        (\"full-context-tail\",\"runtime/pc-a\",\"kernel-memory\",kernel(\"system_context\",122879),1,1,False),\n        (\"usercopy-shared-plan-header\",\"usercopy/pc-a\",\"kernel-memory\",kernel(\"system_context\",79512),1,1,False),\n        (\"usercopy-shared-plan-tail\",\"usercopy/pc-a\",\"kernel-memory\",kernel(\"system_context\",79703),1,1,False),\n        (\"usercopy-private-request\",\"usercopy/pc-a\",\"kernel-memory\",kernel(\"system_context\",79440),1,1,False),\n        (\"usercopy-planner-request\",\"usercopy/pc-a\",\"kernel-memory\",kernel(\"system_context\",79504),1,1,False),\n        (\"anonymous-released-frame\",\"anon/pc-a\",\"dynamic\",17,1,1,False),\n        (\"protected-released-frame\",\"mprotect/pc-a\",\"dynamic\",17,1,1,False),\n        (\"usercopy-physical-frame\",\"usercopy/pc-a\",\"dynamic\",17,1,1,False),\n        (\"runtime-returned-register\",\"runtime/pc-a\",\"allocated-user-data0\",624,1,1,False),\n        (\"usercopy-returned-register\",\"usercopy/pc-a\",\"allocated-user-data0\",624,1,1,False),\n        (\"file-state\",\"runtime/pc-a\",\"kernel-memory\",kernel(\"state\",48),1,1,False),\n        (\"device-DMA\",\"runtime/pc-a\",\"dma-reservation\",4096,1,1,False),\n        (\"immutable-native-code\",\"runtime/pc-a\",\"kernel-memory\",kernel(\"native_disk_init_anon_publish\",3),1,1,False),\n        (\"nonleaf-dirty-forbidden\",\"runtime/pc-a\",\"kernel-memory\",kernel(\"kernel_pd\",24),8,64,False),\n        (\"allowed-nonleaf-access\",\"runtime/pc-a\",\"kernel-memory\",kernel(\"kernel_pd\",24),8,32,True),\n        (\"early-refusal-private-owner\",\"runtime/pc-low-ram\",\"kernel-memory\",kernel(\"anon_context\",1280),1,1,False))\n    for name,case,dump,offset,width,mask,accepted in extras:\n        specs.append(dict(name=name,case=case,dump=dump,offset=offset,width=width,mask=mask,accepted=accepted))\n    by_name = {campaign.case_key(row[\"case\"]):row for row in report[\"results\"]}\n    for spec in specs:\n        result = by_name[spec[\"case\"]]\n        if spec[\"dump\"] == \"dynamic\":\n            candidates = sorted(name for name in result[\"machine\"][\"dumps\"]\n                if name.startswith((\"prepared-default-frame-\",\"usercopy-anonymous-\")))\n            assert candidates, (\"independently predicted dynamic capture missing\",spec[\"case\"])\n            spec[\"dump\"] = candidates[0]\n        row = result[\"machine\"][\"dumps\"][spec[\"dump\"]]\n        assert 0 <= spec[\"offset\"] and spec[\"offset\"] + spec[\"width\"] <= row[\"bytes\"]\n    assert len(specs) == 36 and len({row[\"name\"] for row in specs}) == 36\n    assert sum(row[\"accepted\"] for row in specs) == 1\n    return specs\n",
+          "new": "def control_specs(report):\n    symbols=report[\"view\"][\"physical_binding\"][\"symbols\"];base=symbols[\"__kernel_start\"]\n    def kernel(name,offset=0):return symbols[name]-base+offset\n    specs=[]\n    def add(name,offset,case=\"umask/pc-a\",dump=\"kernel-memory\"):\n        specs.append(dict(name=name,case=case,dump=dump,offset=offset,width=1,mask=1,accepted=False))\n    for name,offset in ((\"fs-magic\",119040),(\"fs-identity\",119056),(\"fs-revision\",119072),\n                        (\"fs-mask-high-word\",119084),(\"adapter-revision\",119128),\n                        (\"adapter-raw-mask\",119176),(\"adapter-reply\",119200),(\"fs-opaque-tail\",119096)):\n        add(name,kernel(\"system_context\",offset))\n    for name,case,offset in ((\"prefix01-revision\",\"pc-a-prefix-01\",119072),\n                            (\"prefix04-mask\",\"pc-a-prefix-04\",119080),\n                            (\"prefix07-revision\",\"pc-a-prefix-07\",119072),\n                            (\"prefix12-raw-mask\",\"pc-a-prefix-12\",119176)):\n        add(name,kernel(\"system_context\",offset),\"umask/\"+case)\n    for name,offset in ((\"prepared-owner-header\",0),(\"prepared-staged-ledger\",12288),(\"prepared-table-tail\",32768+511*8)):\n        add(name,kernel(\"anon_context\",offset))\n    for name,offset in ((\"retained-private-capture\",79312+127),(\"copy-request-tail\",79448+63),\n                        (\"copy-plan-tail\",79512+191),(\"system-context-tail\",122879)):\n        add(name,kernel(\"system_context\",offset))\n    add(\"complete-returned-register\",624,dump=\"allocated-user-data0\")\n    add(\"canonical-file-state\",kernel(\"state\",48))\n    add(\"immutable-kernel-text\",kernel(\"__kernel_start\",256))\n    by_name={campaign.case_key(row[\"case\"]):row for row in report[\"results\"]}\n    assert len(specs)==22 and len({row[\"name\"] for row in specs})==22\n    for spec in specs:\n        row=by_name[spec[\"case\"]][\"machine\"][\"dumps\"][spec[\"dump\"]]\n        assert 0<=spec[\"offset\"] and spec[\"offset\"]+spec[\"width\"]<=row[\"bytes\"]\n    return specs\n",
+          "count": 1
+        },
+        {
+          "old": "semantic_controls=36",
+          "new": "semantic_controls=22",
+          "count": 2
+        },
+        {
+          "old": "rejected_controls=35",
+          "new": "rejected_controls=22",
+          "count": 2
+        },
+        {
+          "old": "accepted_hardware_ad_controls=1",
+          "new": "accepted_hardware_ad_controls=0",
+          "count": 2
+        },
+        {
+          "old": "fresh_prepared_default_matrix_qualified",
+          "new": "fresh_prepared_umask_matrix_qualified",
+          "count": 2
+        },
+        {
+          "old": "inverse_checked_complete_default_observers_used",
+          "new": "inverse_checked_complete_umask_observers_used",
+          "count": 1
+        },
+        {
+          "old": "replayed_guests=24,positive_guests=16,refusal_guests=8",
+          "new": "replayed_guests=19,positive_guests=19,refusal_guests=0",
+          "count": 1
+        },
+        {
+          "old": "completed_returns=696",
+          "new": "completed_returns=184,umask_calls=104",
+          "count": 1
+        }
+      ],
+      "output": "tools/check_saved_disk_init_prepared_runtime120_umask_v1.py"
+    },
+    "expected": {
+      "base": "tests/disk_init_umask_runtime109_guest_support_v1.py",
+      "function": "expected",
+      "prefix": "#!/usr/bin/env python3\n# SPDX-License-Identifier: GPL-2.0-only\n\"\"\"Full original umask oracle with the prepared frame's explicit PID route.\"\"\"\nfrom __future__ import annotations\nfrom pathlib import Path\nimport struct,sys\nROOT=Path(__file__).resolve().parents[1]\nsys.path[:0]=[str(ROOT/\"tests\"),str(ROOT/\"tools\")]\nfrom disk_init_umask_runtime109_guest_support_v1 import support,plan,words,sha,MASK,fs_sequence\n\n",
+      "patches": [
+        {
+          "old": "    program = fixture['program']",
+          "new": "    assert connected is True\n    program = fixture['program']",
+          "count": 1
+        },
+        {
+          "old": "        else:\n            value, packet, arena, state = support.unified.model_result(",
+          "new": "        elif (call['nr'] & 0xffffffff) == 39:\n            value = 1\n            adapter_request = words(1, value)\n        else:\n            value, packet, arena, state = support.unified.model_result(",
+          "count": 1
+        }
+      ],
+      "output": "tests/disk_init_prepared_runtime120_umask_expected_v1.py"
+    }
+  }
+}

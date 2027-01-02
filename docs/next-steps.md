@@ -93,8 +93,11 @@ and retained image selection are summarized in [implementation status](implement
    reports to the same fresh120 build and independently executed admission;
    re-enter each original saved checker in a separate isolated interpreter.
    Independent default workflow 53308778571 now passes all 24 guests, 696 returns,
-   36 controls and the complete 13,556-member archive. Qualify the additional
-   fresh120 umask workloads and exact production source closure. Preserve accepted images,
+   36 controls and the complete 13,556-member archive. The additional
+   [fresh120 umask workload](prepared-runtime120-umask-fresh-v1.md) now passes
+   all 19 guests, 184 returns, 104 umask calls, 12 pure checks and 22 semantic
+   refusals, with the complete 7,107-member archive verified. Bind its exact
+   build/admission identities and complete production source closure. Preserve accepted images,
    configured cold-owner order, full-width statuses, complete physical custody
    and all original strong stack limits. Extend remaining real heap-backed
    vector and descriptor consumers. Keep runtime105 selected until the new
