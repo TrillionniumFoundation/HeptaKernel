@@ -175,6 +175,27 @@ R2/R3 reports retain FAIL. The archive step performed no new guest, HIA compiler
 native admission or native subject execution.
 
 The local report and archive receipt are published under
-`validation/prepared-runtime120-default-r4-20270102/`. Hosted reproduction is
-recorded separately after its workflow executes; this local result supplies no
-inherited hosted credit.
+`validation/prepared-runtime120-default-r4-20270102/`. The separate hosted result is recorded below.
+
+
+## Independent hosted result — 2027-01-02
+
+[Run 53308778571](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53308778571)
+completed successfully at source commit
+3a3954ec2cfdca69a669847c4a69cf0894db6e15. The complete job log independently
+records all 24 fresh guest cases and 696 returns, followed by all 24 saved
+replays, 35 rejected changes and one accepted hardware accessed-bit control.
+The workflow separately rebuilds and admits the image, retains the complete
+734-file consumer closure, and passes the 61 independent reference and campaign
+checks. Its archive readback verifies all 13,556 members.
+
+GitHub artifact 18470896921 contains 160,227,153 bytes. GitHub reports SHA-256
+5185f1f99bc565931ad6edf5b3571cc28563518733250cf5a4bd4294b31f78bc.
+The qualification receipt records the successful job, complete-log observations
+and artifact metadata; it does not claim a separate local download or local
+verification of that hosted archive.
+
+The exact receipt is
+[passed-53308778571.json](../validation/prepared-runtime120-default-hosted-20270102/passed-53308778571.json).
+The additional fresh120 umask sequence and production entry remain separate
+integration obligations.

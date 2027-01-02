@@ -92,7 +92,9 @@ and retained image selection are summarized in [implementation status](implement
    have independent local and hosted qualification. Bind all three complete
    reports to the same fresh120 build and independently executed admission;
    re-enter each original saved checker in a separate isolated interpreter.
-   Independently execute the new default workflow. Preserve accepted images,
+   Independent default workflow 53308778571 now passes all 24 guests, 696 returns,
+   36 controls and the complete 13,556-member archive. Qualify the additional
+   fresh120 umask workloads and exact production source closure. Preserve accepted images,
    configured cold-owner order, full-width statuses, complete physical custody
    and all original strong stack limits. Extend remaining real heap-backed
    vector and descriptor consumers. Keep runtime105 selected until the new
