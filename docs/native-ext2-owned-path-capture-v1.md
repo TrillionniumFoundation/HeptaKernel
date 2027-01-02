@@ -34,7 +34,7 @@ The standalone cases cover empty and short readable spans, NUL at length 4,095, 
 
 The remaining 231 calls retain the original three 77-step flows for 1,024-, 2,048- and 4,096-byte ext2 blocks. Every original result, request patch, complete image/context/output state, and FD/OFD row is compared. Actual image, workspace and output allocations persist throughout each flow. Each open receives a distinct readonly source mapping; the caller never prepopulates the private capture destination.
 
-Source mappings have actual readonly data pages and inaccessible guard pages. Their complete readable bytes, mapping permissions and lifetime through return are recorded and checked. The memory helper opens only the already mapped libc with `RTLD_NOLOAD` and binds `mprotect`; its requests and all protection changes are separate from subject-library loading.
+All 117 source roots are completely readable and backed by actual readonly data pages. Inaccessible guard pages lie outside each declared readable root. End cases place the NUL in the final readable byte and verify that capture does not cross the root boundary. Complete readable bytes, mapping permissions and lifetime through return are recorded and checked. The memory helper opens only the already mapped libc with `RTLD_NOLOAD` and binds `mprotect`; its requests and all protection changes are separate from subject-library loading.
 
 ## Compilation, stack and replay
 
@@ -55,3 +55,11 @@ This campaign performs no guest or physical-page operations. Default runtime ado
 ## Evidence
 
 The [R4 execution record and source manifest](../validation/native-ext2-owned-path-capture-r4-20270102/README.md) contain the exact successful driver, all 20 semantic-control results, the ten added source identities and the immutable identities of the complete build/native/saved originals retained on ROG. The original durable job completed with exit code zero and empty stderr. Independent hosted execution and the complete archive delivery are recorded separately when completed.
+
+## Independent hosted workflow
+
+The workflow `.github/workflows/native-ext2-owned-path-capture-v1.yml` runs the same complete ordinary-buffer graph on an Ubuntu 24.04 runner with Python 3.12. Before execution it freezes all **411** execution and restoration inputs, including their complete bytes, modes, immutable copies and interpreter identity. Its **412** watch paths additionally include this component document. Before-and-after checks cover the entire **404-file** native/saved execution union and the remaining validation and restoration dependencies.
+
+The workflow runs the 29 pure contract tests, 13 original Core restoration controls, exact Core/profile restoration, 25 HIA compiler processes, one native admission gate, all 279 native calls, saved replay of all 279 observations, and the 20 semantic corruption controls. It retains the complete already mapped libc image used for memory protection. The workflow archives complete originals with an indexed file-by-file verification; if archive creation fails, the raw evidence tree and any partial archive/index are uploaded separately.
+
+The R3 workflow static check passed all **8** Bash blocks, **4** Python blocks and YAML parsing with the frozen source set unchanged. This static check performs no HIA compilation, native subject execution or guest execution. The [original static result](../validation/native-ext2-owned-path-capture-r4-20270102/hosted-workflow-static-r3.json) is preserved alongside the local R4 campaign. Hosted execution results will be recorded from the actual workflow run.
