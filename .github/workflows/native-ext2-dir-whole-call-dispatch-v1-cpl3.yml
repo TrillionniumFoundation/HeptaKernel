@@ -1,0 +1,139 @@
+{
+  "name": "Native single-call HIA directory dispatcher through CPL3",
+  "on": {
+    "workflow_dispatch": {},
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        ".github/workflows/native-ext2-dir-whole-call-dispatch-v1-cpl3.yml",
+        "tools/ext2_dir_whole_call_dispatch_v1_cpl3_ci.py",
+        "tools/author_ext2_dir_whole_call_dispatch_v1_cpl3.py",
+        "tests/ext2_dir_whole_call_dispatch_v1_cpl3_build.py",
+        "tests/ext2_dir_whole_call_dispatch_v1_cpl3_observer.py",
+        "tests/ext2_dir_whole_call_dispatch_v1_cpl3_stack.py",
+        "tests/ext2_dir_whole_call_dispatch_v1_cpl3_cases.py",
+        "tests/test_ext2_dir_whole_call_dispatch_v1_cpl3.py",
+        "tests/test_ext2_dir_whole_call_dispatch_v1_cpl3_controls.py",
+        "tests/fixtures/ext2_dir_whole_call_dispatch_v1_cpl3.S",
+        "tests/fixtures/ext2_dir_whole_call_dispatch_v1_cpl3.ld",
+        "src/ext2_dir_whole_call_dispatch_v1.hepta",
+        "compatibility/native-ext2-dir-whole-call-dispatch-v1-abi.json",
+        "tools/author_ext2_dir_whole_call_dispatch_v1.py",
+        "tests/ext2_dir_whole_call_dispatch_v1_build_support.py",
+        "tests/ext2_dir_whole_call_dispatch_v1_native_support.py",
+        "tools/prepare_ext2_dir_owned_count_budget_cpl3.py",
+        "tools/restore_hia_production_runtime_toolchains_v1.py",
+        "tools/restore_hia_qualified_qemu_v1.py",
+        "validation/production-runtime-toolchains-v1-20261228/capsules.json"
+      ]
+    },
+    "pull_request": {
+      "paths": [
+        ".github/workflows/native-ext2-dir-whole-call-dispatch-v1-cpl3.yml",
+        "tools/ext2_dir_whole_call_dispatch_v1_cpl3_ci.py",
+        "tools/author_ext2_dir_whole_call_dispatch_v1_cpl3.py",
+        "tests/ext2_dir_whole_call_dispatch_v1_cpl3_build.py",
+        "tests/ext2_dir_whole_call_dispatch_v1_cpl3_observer.py",
+        "tests/ext2_dir_whole_call_dispatch_v1_cpl3_stack.py",
+        "tests/ext2_dir_whole_call_dispatch_v1_cpl3_cases.py",
+        "tests/test_ext2_dir_whole_call_dispatch_v1_cpl3.py",
+        "tests/test_ext2_dir_whole_call_dispatch_v1_cpl3_controls.py",
+        "tests/fixtures/ext2_dir_whole_call_dispatch_v1_cpl3.S",
+        "tests/fixtures/ext2_dir_whole_call_dispatch_v1_cpl3.ld",
+        "src/ext2_dir_whole_call_dispatch_v1.hepta",
+        "compatibility/native-ext2-dir-whole-call-dispatch-v1-abi.json",
+        "tools/author_ext2_dir_whole_call_dispatch_v1.py",
+        "tests/ext2_dir_whole_call_dispatch_v1_build_support.py",
+        "tests/ext2_dir_whole_call_dispatch_v1_native_support.py",
+        "tools/prepare_ext2_dir_owned_count_budget_cpl3.py",
+        "tools/restore_hia_production_runtime_toolchains_v1.py",
+        "tools/restore_hia_qualified_qemu_v1.py",
+        "validation/production-runtime-toolchains-v1-20261228/capsules.json"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "directory-dispatch-cpl3-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "directory-dispatch-cpl3": {
+      "runs-on": "ubuntu-24.04",
+      "container": "debian@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979",
+      "timeout-minutes": 240,
+      "env": {
+        "LANG": "C",
+        "LC_ALL": "C"
+      },
+      "defaults": {
+        "run": {
+          "shell": "bash",
+          "working-directory": "/tmp"
+        }
+      },
+      "steps": [
+        {
+          "name": "Install the existing pinned native verification tool family",
+          "run": "set -euo pipefail\napt-get update\napt-get install -y --no-install-recommends \\\n  ca-certificates=20250419+deb13u1 git=1:2.47.3-0+deb13u1 \\\n  python3=3.13.5-1 python3-minimal=3.13.5-1 libpython3-stdlib=3.13.5-1 \\\n  python3.13=3.13.5-2+deb13u5 python3.13-minimal=3.13.5-2+deb13u5 \\\n  libpython3.13-minimal=3.13.5-2+deb13u5 libpython3.13-stdlib=3.13.5-2+deb13u5 \\\n  build-essential=12.12 gcc=4:14.2.0-1 gcc-x86-64-linux-gnu=4:14.2.0-1 \\\n  gcc-14=14.2.0-19 gcc-14-x86-64-linux-gnu=14.2.0-19 \\\n  binutils=2.44-3 binutils-common=2.44-3 binutils-x86-64-linux-gnu=2.44-3 \\\n  e2fsprogs=1.47.2-3+b12 make=4.4.1-2 time=1.9-0.2\npython3 -I -S -B - <<'PYCODE'\nimport hashlib,pathlib,sys\np=pathlib.Path(sys.executable).resolve();b=p.read_bytes()\nassert str(p)=='/usr/bin/python3.13' and len(b)==6832784\nassert hashlib.sha256(b).hexdigest()=='889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9'\nPYCODE\n"
+        },
+        {
+          "name": "Check out the exact candidate and released runtime capsules",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "ref": "${{ github.sha }}",
+            "persist-credentials": false,
+            "sparse-checkout-cone-mode": true,
+            "sparse-checkout": ".github\narch\ncompatibility\ndocs\nsrc\ntests\ntools\ntoolchains\nvalidation/production-runtime-toolchains-v1-20261228\nvalidation/qualified-kernel-vmviews-compilers-20261227\nvalidation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3\nvalidation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2\nvalidation/native-vfs-write-commit-20261208/linux-reference\n"
+          }
+        },
+        {
+          "name": "Allocate separate evidence and temporary roots",
+          "run": "set -euo pipefail\nhia_dir_output=\"$RUNNER_TEMP/directory-dispatch-cpl3-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\ntest ! -e \"$hia_dir_output\"\nmkdir -m 700 \"$hia_dir_output\" \"$hia_dir_output/temporary\"\nprintf 'HIA_DIRECTORY_CI_ROOT=%s\\n' \"$hia_dir_output\" >> \"$GITHUB_ENV\"\nprintf 'TMPDIR=%s\\n' \"$hia_dir_output/temporary\" >> \"$GITHUB_ENV\"\ndpkg-query -W > \"$hia_dir_output/installed-packages.tsv\"\n"
+        },
+        {
+          "name": "Check the exact workflow and source-only rejection controls",
+          "run": "set -euo pipefail\nstatus=0\n/usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/ext2_dir_whole_call_dispatch_v1_cpl3_ci.py\" --check --output \"$HIA_DIRECTORY_CI_ROOT\" > \"$HIA_DIRECTORY_CI_ROOT/check.stdout\" 2> \"$HIA_DIRECTORY_CI_ROOT/check.stderr\" || status=$?\nprintf '%s\\n' \"$status\" > \"$HIA_DIRECTORY_CI_ROOT/check.exitcode\"\ncat \"$HIA_DIRECTORY_CI_ROOT/check.stdout\" \"$HIA_DIRECTORY_CI_ROOT/check.stderr\"\nexit \"$status\"\n"
+        },
+        {
+          "name": "Restore thirteen profiles then execute full CPL3 matrix saved replay and controls in order",
+          "run": "set -euo pipefail\nstatus=0\n/usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/ext2_dir_whole_call_dispatch_v1_cpl3_ci.py\" --run --output \"$HIA_DIRECTORY_CI_ROOT\" > \"$HIA_DIRECTORY_CI_ROOT/campaign.stdout\" 2> \"$HIA_DIRECTORY_CI_ROOT/campaign.stderr\" || status=$?\nprintf '%s\\n' \"$status\" > \"$HIA_DIRECTORY_CI_ROOT/campaign.exitcode\"\ncat \"$HIA_DIRECTORY_CI_ROOT/campaign.stdout\" \"$HIA_DIRECTORY_CI_ROOT/campaign.stderr\"\nexit \"$status\"\n"
+        },
+        {
+          "name": "Archive and reread every available raw source command and guest byte",
+          "id": "archive",
+          "if": "${{ always() && env.HIA_DIRECTORY_CI_ROOT != '' }}",
+          "run": "set -euo pipefail\n/usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/ext2_dir_whole_call_dispatch_v1_cpl3_ci.py\" --archive --output \"$HIA_DIRECTORY_CI_ROOT\"\n"
+        },
+        {
+          "name": "Retain the complete archive and independent member readback",
+          "if": "${{ always() && steps.archive.outcome == 'success' }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "directory-dispatch-cpl3-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ env.HIA_DIRECTORY_CI_ROOT }}.tar.gz\n${{ env.HIA_DIRECTORY_CI_ROOT }}.tar.gz.index.json\n",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Retain raw partial evidence whenever archive readback fails",
+          "if": "${{ always() && env.HIA_DIRECTORY_CI_ROOT != '' && steps.archive.outcome != 'success' }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "directory-dispatch-cpl3-partial-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ env.HIA_DIRECTORY_CI_ROOT }}",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}
