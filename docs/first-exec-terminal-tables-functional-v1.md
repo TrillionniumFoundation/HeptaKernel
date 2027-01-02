@@ -50,3 +50,11 @@ The functional scope is interpreted HIA semantics. Native subject executions,
 guest executions and hardware publications remain zero for this campaign.
 The original compiled terminal-table evidence, complete mixed graph/stack,
 physical transition and default-runtime adoption retain their separate gates.
+
+## Completed hosted campaign
+
+[Run 53253061664](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53253061664) at commit 1d6901c9cefddc806582341930763c5abbb756bb passed all 18 fixed cases, five source weakening controls and the independent per-case aggregation. The three same-allocation entry counts were 18,019,271, 16,869,145 and 16,846,813. The report SHA256 is effd91350868bcede200fbfcc7e66f09b60f6632aba0b950ca71547fecc72c1f.
+
+All 405 archive members were read back before upload. [Artifact 18446414715](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53253061664/artifacts/18446414715) is 3,257,786 bytes with ZIP digest eac234849d0b4ff66cd10a8dc40944831eaf5de70754fd01c9474e490f4c5b2d. The first raw result remains unchanged.
+
+The four invalid-extent checks enforced -22 and zero payload accesses, but the first traces' separate expected field retained its default zero. The follow-up records -22 and requires every fixed case's report and trace status/expectation to agree. HIA source and functional refusal checks are unchanged; the next run will retain corrected report metadata.

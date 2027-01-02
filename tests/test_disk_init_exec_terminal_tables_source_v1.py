@@ -114,6 +114,8 @@ def copies(snapshot, context_delta=0, work_delta=0):
 def check_case(output, label, buffers, vm=None, current=0, expected=0,
                source=SOURCE, shape=False, geometry_refusal=False, control=None,
                pending_gate_status=None, pending_owner_status=None):
+    if shape:
+        expected = NEG(22)
     same_vm = vm is not None
     if vm is None:
         model.WRITE_CLOCK = 0

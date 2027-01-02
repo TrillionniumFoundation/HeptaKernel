@@ -211,5 +211,74 @@ returned an explicit transport error. The observed eight-guest and fifteen-contr
 results above describe that completed local execution. They do not assert that
 its raw memory and protocol captures are available from this commit. The source
 changes were separately preserved as Git objects. A fresh hosted execution with
-retained raw artifacts is required for a durable independently replayable capsule;
-missing raw observations must never be reconstructed from this summary.
+retained raw artifacts was required for a durable independently replayable capsule.
+The hosted run below now supplies that separate evidence; the missing local raw
+observations were not reconstructed from this summary.
+
+## Complete hosted campaign and mode-preserving checkpoint
+
+[Run 53253762569](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53253762569)
+at commit `281ade94d63396980712690ef9f21fe09e7c0272` completed successfully on
+the Ubuntu 24.04 runner. It restored and qualified all thirteen original compiler
+profiles and the original QEMU runtime, loaded the distribution's unchanged
+Bubblewrap AppArmor policy, and retained the original HPET binding gate. Both
+required policy profiles remained in enforce mode and all five observed global
+restriction values were unchanged, including the enabled unprivileged-userns
+restriction.
+
+The original isolation preparation binds 171 complete runtime files. The
+unchanged HPET transport reports the 169 files declared inside the runtime
+manifest; adding the manifest itself and the original launcher gives the same
+complete 171-file inventory. This campaign compares every resulting file
+identity with the original isolation report, while retaining the original
+fourteen-dependency check. It does not modify the producer, transport, runtime,
+compiler hashes, or namespace rules.
+
+| Fresh hosted observation | Result |
+| --- | --- |
+| Complete original/new HIA objects, freshly compiled and linked | 9 |
+| Ordinary host-native hook calls | 45 |
+| Actual PC/Q35 guests | 8 |
+| Outer native export returns | 126 |
+| Saved semantic mutation controls rejected | 15 |
+| Saved replay fresh guest/native/process calls | 0 / 0 / 0 |
+| Maximum stack requirement with the original threefold margin and reserve | 44,848 bytes |
+
+The final report records `HPET_CPU_ACCOUNTING_CI_PASS`, the guest campaign
+records `QUALIFIED_HARDWARE_ACCOUNTING`, and the separate no-execution replay
+and saved controls pass. These are fixed CPL0/BSP hardware-producer results:
+`user_or_irq_cpu_time_exercised=false`, `default_runtime_integrated=false`,
+and whole-Linux acceptance remains `HOLD`.
+
+The complete raw artifact is
+[18448590273](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53253762569/artifacts/18448590273),
+named `native-hpet-cpu-account-53253762569-1`, with 104,239,126 ZIP bytes and
+SHA-256 `fbc834b005ff7da02e8fcf0465f028e23ef38c243cb6ae1f51a64e4dda57a005`.
+It includes all restored profiles/runtime files, source snapshots, compiler and
+tool identities, complete objects/images, command journals, host calls, guest
+memory and QMP/device captures, saved replay, all controls, and every command
+receipt from this hosted attempt. This GitHub artifact has a thirty-day retention setting;
+the link is not a claim of permanent storage.
+
+Because loose files uploaded by `upload-artifact` lose executable modes, the
+same artifact also contains `checkpoint.tar`, its complete member manifest,
+a readback receipt, and restoration instructions. The tar is 292,392,960 bytes
+with SHA-256 `2a9b43a4c61f31a6eaba8ba4684f7f52781216d235c27e584068b4718d7ed7c4`.
+All 4,595 members, including 4,416 files and 99 executable files, were read back
+and checked for exact payload hashes, inventory, type, mode, owner/group IDs,
+and stored timestamps. A second source inventory confirmed that the payload
+had not changed while archiving. The loose raw directory remains a fallback.
+Restoring modes does not relocate absolute report paths or qualify different
+external host tools.
+
+The preceding [run 53252379577](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53252379577)
+at `457995d5e7d738837dab94831f6469a52bb7b642` stopped after the unchanged
+HPET gate passed, because the workflow incorrectly expected the transport's
+169 manifest payloads to total 171. It ran zero guests. That failed attempt
+and its successful mode-preserving archive were retained independently as
+[artifact 18447431825](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53252379577/artifacts/18447431825):
+99,330,033 ZIP bytes, SHA-256
+`620dd9780e4519571bbf3cb81cffdc395696a71ebb82003ab4c21289a67650a9`.
+The subsequent workflow change corrects the inventory accounting and adds
+explicit full-inventory readback; it does not weaken a gate or turn the
+failed attempt into a guest success.

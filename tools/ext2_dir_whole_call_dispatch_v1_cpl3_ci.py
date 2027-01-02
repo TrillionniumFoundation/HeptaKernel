@@ -28,7 +28,7 @@ if not __debug__ or sys.flags.optimize:
     raise SystemExit('Directory CI qualification requires assertions')
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / '.github/workflows/native-ext2-dir-whole-call-dispatch-v1-cpl3.yml'
-WORKFLOW_BLOB = "c8436c0df7f4fbdab5b17d7c5165ac0df8b11e63"
+WORKFLOW_BLOB = "60ea86c9a7e7560f4ab2a191807550edf8f519dc"
 
 SCHEMA = 'heptakernel.directory-whole-dispatch-cpl3-ci.v1'
 CONTAINER = 'debian@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979'
@@ -101,11 +101,11 @@ def commands(output):
     def command(name, timeout, script, *args):
         return dict(name=name, timeout_seconds=timeout,
             argv=[*py, str(ROOT / script), *map(str, args)])
-    profiles = output / 'toolchains/profiles'
-    core = profiles / 'core/native-compiler-rebuilt-2'
+    profiles = output / 'toolchains/runtime-v1/profiles'
+    core = output / 'toolchains/core/native-compiler-rebuilt-2'
     entry, graph, native = (output / name for name in ('entry', 'graph', 'native'))
     runner = 'tests/test_ext2_dir_whole_call_dispatch_v1_cpl3.py'
-    toolchains = 'tools/restore_hia_production_runtime_toolchains_v1.py'
+    toolchains = 'tools/restore_hia_production_runtime_toolchains_v2.py'
     qemu = 'tools/restore_hia_qualified_qemu_v1.py'
     return [
         command('toolchains', 900, toolchains, '--output', output / 'toolchains'),
@@ -142,6 +142,17 @@ def check_commands(rows):
         assert '--candidate' not in argv and '--qualification-only' not in argv
     by_name = {row['name']:row['argv'] for row in rows}
     native, saved = by_name['native'], by_name['saved']
+    restorer = str(ROOT / 'tools/restore_hia_production_runtime_toolchains_v2.py')
+    assert all(by_name[name][4] == restorer for name in
+        ('toolchains', 'toolchains-readback', 'toolchains-final'))
+    output = Path(by_name['toolchains'][by_name['toolchains'].index('--output')+1]).parent
+    core = str(output / 'toolchains/core/native-compiler-rebuilt-2')
+    for name in ('graph', 'native'):
+        argv = by_name[name]
+        assert argv[argv.index('--core-compiler')+1] == core, 'original Core bootstrap receipt path required'
+    graph = by_name['graph']
+    for name in ('views', 'kernel', 'disjoint', 'user-views'):
+        assert graph[graph.index('--'+name+'-compiler-dir')+1] == str(output / 'toolchains/runtime-v1/profiles' / name)
     assert '--cases' not in native and native[native.index('--boards')+1:native.index('--boards')+3] == ['pc', 'q35']
     assert '--graph-report' in native and '--verify-only' not in native
     assert '--verify-only' in saved and '--graph-report' not in saved
@@ -154,15 +165,18 @@ def source_paths():
     import test_ext2_dir_whole_call_dispatch_v1_cpl3 as subject
     import author_ext2_dir_whole_call_dispatch_v1_cpl3 as author
     import prepare_ext2_dir_owned_count_budget_cpl3 as preparation
-    import restore_hia_production_runtime_toolchains_v1 as toolchains
+    import restore_hia_production_runtime_toolchains_v2 as toolchains
     import restore_hia_qualified_qemu_v1 as qemu
+    base = toolchains.base
     paths = set(subject.source_paths()) | set(author.source_paths())
     paths |= {Path(__file__).resolve(), WORKFLOW, Path(preparation.__file__).resolve(),
-        Path(toolchains.__file__).resolve(), Path(qemu.__file__).resolve(), toolchains.CATALOG}
+        Path(toolchains.__file__).resolve(), Path(base.__file__).resolve(),
+        Path(qemu.__file__).resolve(), toolchains.CATALOG, base.CATALOG}
     catalog, _ = toolchains.load_catalog()
-    toolchains.check_validator_inputs(catalog)
-    paths |= {ROOT / name for name in catalog['validator_inputs']}
-    for row in catalog['capsules'].values():
+    original = toolchains.check_sources(catalog)
+    paths |= {ROOT / name for name in catalog['consumer_inputs']}
+    paths |= {ROOT / name for name in original['validator_inputs']}
+    for row in original['capsules'].values():
         paths |= {ROOT / row[field]['path'] for field in ('archive', 'manifest')}
     paths.add(qemu.CAPSULE / 'manifest.json')
     paths |= {qemu.CAPSULE / ('raw-evidence.tar.xz.part-%02d' % index) for index in range(3)}
@@ -240,6 +254,9 @@ def check(output):
         ('missing-q35', lambda rows: rows[6]['argv'].remove('q35')),
         ('selected-case-only', lambda rows: rows[6]['argv'].extend(['--cases', 'whole-129-records'])),
         ('saved-replaced-by-graph', lambda rows: rows[7]['argv'].__setitem__(5, '--graph-report')),
+        ('core-without-original-bootstrap', lambda rows: rows[5]['argv'].__setitem__(
+            rows[5]['argv'].index('--core-compiler')+1,
+            str(output / 'toolchains/runtime-v1/profiles/core/native-compiler-rebuilt-2'))),
     ]
     for name, alter in changes:
         copied = json.loads(json.dumps(planned))
