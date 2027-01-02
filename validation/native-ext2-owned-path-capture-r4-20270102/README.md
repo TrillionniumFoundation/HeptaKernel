@@ -17,7 +17,7 @@ The complete originals remain under `/home/qian-qi/heptakernel-945ef59a0b3c/ext2
 - Bytes: **1206475**
 - SHA256: `655e31c9979886b67508ff53861535ada116efd9b370e5ce9a8b1cd2872ceb8a`
 
-The repository records above provide exact execution receipts. They are not substitutes for the complete local artifact trees. The complete archive and independent hosted run are published as separate follow-ups.
+The repository records above provide exact execution receipts. They are not substitutes for the complete local artifact trees. The complete local archive and its independent readback are recorded below. The independent hosted run is tracked separately.
 
 ## Observed counts
 
@@ -60,3 +60,20 @@ python3.12 -I -S -B tests/test_ext2_owned_path_capture_v1.py \
 ```
 
 The final two commands consume the complete saved originals and perform no new subject calls. The retained old host execution guard and ordinary compiler/gate contracts are unchanged.
+
+## Complete archive and independent file readback
+
+The original [final-receipt.json](final-receipt.json) records the complete 29-export strong-stack table, exact source and tool identities, all four execution phases and the retained earlier failures. The archive contains **2,491** members: **2,348** regular files and **143** directories.
+
+| Retained artifact | Bytes | SHA256 |
+| --- | ---: | --- |
+| Complete raw archive | 21653832 | `7de25ca62bcca25f806438af6f896d47200ebb1660bd2c6bae3752dd7dfe86f3` |
+| Full member index | 593156 | `d272f84a9e69b204f74fbf3d7a86526d6cd2bc961bdb985e0c3ff6b0a5277df0` |
+| Original final receipt | 25242 | `4be2fbd2382f2d8eda96062970b7b679dbb7f98aa8315ab7ee565fc50ffad0e6` |
+| Independent readback | 2681 | `a2efe87462dfdf4557ef1bc510a0115195b14e7c1600c92833454496e0cb251c` |
+
+All complete originals remain under `/home/qian-qi/heptakernel-945ef59a0b3c/ext2-owned-path-delivery-r4/` on ROG. The [independent readback](independent-archive-readback-r2.json) compared every archived member's bytes and mode to its index and original file, with every original unchanged. Its durable job `1a2d78144d3-2493-2c54` completed with exit code **0**; the [authoritative job record](independent-archive-readback-job.json) is retained.
+
+The original archive subprocess exited zero, but its supervisor reported exit **125** and an incomplete output-drain terminal state. The first independent reader then timed out with exit **124** and produced no final receipt. Both facts remain in the successful readback record. The subsequent independent reader verified the existing archive without rewriting it or rerunning compilation, admission, native subjects, memory protection or guests.
+
+The new combined pathname entry requires **64,336** bytes under the unchanged strong-stack policy, leaving **1,200** bytes. The whole graph maximum remains **65,104**, leaving **432** bytes within the 65,536-byte limit.
