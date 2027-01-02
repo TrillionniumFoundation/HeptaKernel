@@ -1,0 +1,144 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_task_hpet_cpu_account_hook_v1)
+import native_task_cpu_clock_account_v1(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_task_hpet_cpu_account_hook_v1(sample:readbuf,control:readbuf,state:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(sample:readbuf,control:readbuf,state:mutbuf)
+  v0:usize = buffer.len(sample)
+  v1:usize = const() {"value":64}
+  v2:bool = compare.eq(v0,v1)
+  v3:usize = buffer.len(control)
+  v4:usize = const() {"value":16}
+  v5:bool = compare.eq(v3,v4)
+  v6:usize = buffer.len(state)
+  v7:usize = const() {"value":2064}
+  v8:bool = compare.eq(v6,v7)
+  v9:bool = bool.and(v2,v5)
+  v10:bool = bool.and(v9,v8)
+  branch v10 control_check(sample,control,state) bad_shape()
+block control_check(check_sample:readbuf,check_control:readbuf,check_state:mutbuf)
+  v11:usize = const() {"value":0}
+  v12:u64 = call(check_control,v11) {"function":"hca_read"}
+  v13:u64 = const() {"value":1}
+  v14:bool = compare.eq(v12,v13)
+  branch v14 packet(check_sample,check_control,check_state) bad_control()
+block packet(packet_sample:readbuf,packet_control:readbuf,packet_state:mutbuf)
+  v15:usize = const() {"value":1944}
+  v16:usize = const() {"value":64}
+  v17:mutbuf = borrow.mut_range(packet_state,v15,v16)
+  v18:u32 = call(packet_sample,v17) {"function":"hca_copy"}
+  _ = loan.end(v17)
+  v19:usize = const() {"value":64}
+  v20:usize = const() {"value":456}
+  v21:readbuf = borrow.read_range(packet_state,v19,v20)
+  v22:u64 = const() {"value":1}
+  v23:usize = const() {"value":16}
+  v24:u64 = call(v21,v23) {"function":"hca_read"}
+  v25:usize = const() {"value":24}
+  v26:u64 = call(v21,v25) {"function":"hca_read"}
+  v27:usize = const() {"value":32}
+  v28:u64 = call(v21,v27) {"function":"hca_read"}
+  v29:usize = const() {"value":8}
+  v30:u64 = call(packet_control,v29) {"function":"hca_read"}
+  v31:u64 = const() {"value":0}
+  v32:usize = const() {"value":160}
+  v33:u64 = call(v21,v32) {"function":"hca_read"}
+  _ = loan.end(v21)
+  v34:usize = const() {"value":2008}
+  v35:u32 = call(packet_state,v34,v22) {"function":"hca_write"}
+  v36:usize = const() {"value":2016}
+  v37:u32 = call(packet_state,v36,v24) {"function":"hca_write"}
+  v38:usize = const() {"value":2024}
+  v39:u32 = call(packet_state,v38,v26) {"function":"hca_write"}
+  v40:usize = const() {"value":2032}
+  v41:u32 = call(packet_state,v40,v28) {"function":"hca_write"}
+  v42:usize = const() {"value":2040}
+  v43:u32 = call(packet_state,v42,v30) {"function":"hca_write"}
+  v44:usize = const() {"value":2048}
+  v45:u32 = call(packet_state,v44,v31) {"function":"hca_write"}
+  v46:usize = const() {"value":2056}
+  v47:u32 = call(packet_state,v46,v33) {"function":"hca_write"}
+  v48:usize = const() {"value":0}
+  v49:usize = const() {"value":64}
+  v50:readbuf = borrow.read_range(packet_state,v48,v49)
+  v51:usize = const() {"value":1944}
+  v52:usize = const() {"value":120}
+  v53:readbuf = borrow.read_range(packet_state,v51,v52)
+  v54:usize = const() {"value":64}
+  v55:usize = const() {"value":1880}
+  v56:mutbuf = borrow.mut_range(packet_state,v54,v55)
+  v57:u64 = call(v50,v53,v56) {"function":"native_task_cpu_clock_account_v1"}
+  _ = loan.end(v56)
+  _ = loan.end(v53)
+  _ = loan.end(v50)
+  ret(v57)
+block bad_shape()
+  v58:u64 = const() {"value":1}
+  ret(v58)
+block bad_control()
+  v59:u64 = const() {"value":2}
+  ret(v59)
+end
+fn hca_copy(source:readbuf,destination:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(source:readbuf,destination:mutbuf)
+  zero:usize = const() {"value":0}
+  jump loop(source,destination,zero)
+block loop(s:readbuf,d:mutbuf,i:usize)
+  n:usize = buffer.len(s)
+  more:bool = compare.lt(i,n)
+  branch more byte(s,d,i) done()
+block byte(s1:readbuf,d1:mutbuf,i1:usize)
+  b:u8 = buffer.load(s1,i1)
+  _ = buffer.store(d1,i1,b)
+  one:usize = const() {"value":1}
+  following:usize = int.add.wrap(i1,one)
+  jump loop(s1,d1,following)
+block done()
+  status:u32 = const() {"value":0}
+  ret(status)
+end
+fn hca_read(bytes:readbuf,base:usize) -> (u64) effects(read,trap) entry(start)
+block start(bytes:readbuf,base:usize)
+  initial:u64 = const() {"value":0}
+  jump loop(bytes,base,initial,initial)
+block loop(loop_bytes:readbuf,loop_base:usize,index:u64,accumulator:u64)
+  limit:u64 = const() {"value":8}
+  more:bool = compare.lt(index,limit)
+  branch more byte(loop_bytes,loop_base,index,accumulator) done(accumulator)
+block byte(byte_bytes:readbuf,byte_base:usize,byte_index:u64,byte_accumulator:u64)
+  offset:usize = int.cast(byte_index) {"mode":"wrap"}
+  address:usize = int.add.wrap(byte_base,offset)
+  octet:u8 = buffer.load(byte_bytes,address)
+  wide:u64 = int.cast(octet) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(byte_index,eight)
+  part:u64 = int.shl.checked(wide,shift)
+  combined:u64 = bit.or(byte_accumulator,part)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_bytes,byte_base,next,combined)
+block done(result:u64)
+  ret(result)
+end
+fn hca_write(bytes:mutbuf,base:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(bytes:mutbuf,base:usize,value:u64)
+  initial:u64 = const() {"value":0}
+  jump loop(bytes,base,value,initial)
+block loop(loop_bytes:mutbuf,loop_base:usize,loop_value:u64,index:u64)
+  limit:u64 = const() {"value":8}
+  more:bool = compare.lt(index,limit)
+  branch more byte(loop_bytes,loop_base,loop_value,index) done()
+block byte(byte_bytes:mutbuf,byte_base:usize,byte_value:u64,byte_index:u64)
+  offset:usize = int.cast(byte_index) {"mode":"wrap"}
+  address:usize = int.add.wrap(byte_base,offset)
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(byte_index,eight)
+  part:u64 = int.shr.checked(byte_value,shift)
+  octet:u8 = int.cast(part) {"mode":"wrap"}
+  _ = buffer.store(byte_bytes,address,octet)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_bytes,byte_base,byte_value,next)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end
