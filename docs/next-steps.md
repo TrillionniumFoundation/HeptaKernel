@@ -36,7 +36,15 @@ The [new fresh120 heap consumer](prepared-runtime120-heap-fresh-v1.md) now
 independently passes the same complete 34 guests on newly compiled and admitted
 images, all 172 returns, complete heap bytes, all 16 saved controls and the
 full fresh/saved archives. Its 679-file source-only controller closure and
-48 distinct import/cold-entry tests pass.
+48 distinct import/cold-entry tests pass. Hosted run
+[53295862721](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53295862721)
+now passes fresh build/admission, all 34 guests, saved controls, final custody
+and the complete 15,452-member archive.
+
+The [separate fresh120 shared-VM migration](prepared-runtime120-shared-vm-fresh-v1.md)
+now also passes all 35 original cases, 372 returns, 17 saved refusals and two
+allowed hardware A/D variations. Thirty tests pass against its actual raw
+captures; complete 6,556/454-member fresh/saved archive readback is successful.
 
 The default entry is [runtime105](runtime105-restored-default-adoption-v1.md).
 The current manifest retains 17 whole-system gates, 422 syscall-table rows and
@@ -53,11 +61,14 @@ and retained image selection are summarized in [implementation status](implement
    guests and complete saved replay.
    Also continue the independent fresh runtime105-to109 chain under its
    corrected execution budget, retaining each route's original evidence.
-2. Carry the separate original 35-case prepared shared-VM matrix onto the
-   [newly source-built runtime120](prepared-runtime120-fresh-build-v1.md).
-   Fresh build and independent admission pass locally and on the hosted runner;
-   the [complete 34-case heap/scalar migration](prepared-runtime120-heap-fresh-v1.md)
-   now also passes with its own actual guest and saved evidence. Preserve the
+2. Qualify every unchanged original workload in the 24-case default campaign
+   against [newly source-built runtime120](prepared-runtime120-fresh-build-v1.md).
+   Both the [34-case heap/scalar migration](prepared-runtime120-heap-fresh-v1.md)
+   and [35-case shared-VM migration](prepared-runtime120-shared-vm-fresh-v1.md)
+   now pass with independent actual guest and saved evidence. The new default
+   observer must retain the complete original workload behavior while checking
+   the full prepared owner, both VM ledgers, epochs, private staging and physical
+   contents through successful mmap/mprotect and usercopy transactions. Preserve the
    accepted immutable ELF, [shared configuration v2](native-disk-init-shared-config-v2-qualification.md),
    [cold brk metadata producer](native-disk-init-brk-boot-prepare-v1.md),
    [prepared caller profile](native-hia-panoncall.md), configured cold-owner
