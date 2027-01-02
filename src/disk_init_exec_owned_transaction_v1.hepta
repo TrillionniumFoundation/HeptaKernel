@@ -1,0 +1,401 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_exec_owned_prepare_v1,native_disk_init_exec_owned_abort_v1)
+import native_disk_init_exec_commit_prepare_compact_v1(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_disk_init_exec_joint_reserve_v1(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_disk_init_exec_joint_abort_v1(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_disk_init_exec_joint_bind_v1(u64,u64,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_disk_init_exec_owned_prepare_v1(raw:readbuf,context:mutbuf,workspace:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(raw:readbuf,context:mutbuf,workspace:mutbuf)
+  eot_v1:u64 = call(raw,context,workspace) {"function":"eot_preflight"}
+  eot_v2:u64 = const() {"value":0}
+  eot_v3:bool = compare.eq(eot_v1,eot_v2)
+  branch eot_v3 execute(raw,context,workspace) forward(eot_v1)
+block execute(pr:readbuf,pc:mutbuf,pw:mutbuf)
+  eot_v4:readbuf = borrow.read(pc)
+  eot_v5:usize = const() {"value":132096}
+  eot_v6:usize = const() {"value":390704}
+  eot_v7:mutbuf = borrow.mut_range(pw,eot_v5,eot_v6)
+  eot_v8:u64 = call(pr,eot_v4,eot_v7) {"function":"native_disk_init_exec_commit_prepare_compact_v1"}
+  _ = loan.end(eot_v7)
+  _ = loan.end(eot_v4)
+  eot_v9:u32 = call(pw,eot_v8) {"function":"eot_retire_prepare"}
+  eot_v10:u64 = call(eot_v8,pc,pw) {"function":"eot_reserve_observe"}
+  eot_v11:u64 = call(eot_v8,eot_v10,pc,pw) {"function":"eot_bind_observe"}
+  eot_v12:u64 = call(eot_v8,eot_v10,eot_v11,pc,pw) {"function":"eot_rollback_observe"}
+  eot_v13:u64 = call(eot_v12,pw) {"function":"eot_complete"}
+  ret(eot_v13)
+block forward(status:u64)
+  ret(status)
+end
+fn eot_preflight(raw:readbuf,context:mutbuf,workspace:mutbuf) -> (u64) effects(read,trap) entry(start)
+block start(raw:readbuf,context:mutbuf,workspace:mutbuf)
+  eot_v1:usize = buffer.len(raw)
+  eot_v2:usize = const() {"value":160}
+  eot_v3:bool = compare.eq(eot_v1,eot_v2)
+  eot_v4:usize = buffer.len(context)
+  eot_v5:usize = const() {"value":122880}
+  eot_v6:bool = compare.eq(eot_v4,eot_v5)
+  eot_v7:usize = buffer.len(workspace)
+  eot_v8:usize = const() {"value":522800}
+  eot_v9:bool = compare.eq(eot_v7,eot_v8)
+  eot_v10:bool = const() {"value":true}
+  eot_v11:bool = bool.and(eot_v10,eot_v3)
+  eot_v12:bool = bool.and(eot_v11,eot_v6)
+  eot_v13:bool = bool.and(eot_v12,eot_v9)
+  branch eot_v13 receipt(workspace) invalid()
+block receipt(checked:mutbuf)
+  eot_v14:usize = const() {"value":0}
+  eot_v15:usize = const() {"value":256}
+  eot_v16:readbuf = borrow.read_range(checked,eot_v14,eot_v15)
+  eot_v17:bool = call(eot_v16) {"function":"eot_empty"}
+  _ = loan.end(eot_v16)
+  branch eot_v17 yes() busy()
+block yes()
+  eot_v18:u64 = const() {"value":0}
+  ret(eot_v18)
+block invalid()
+  eot_v19:u64 = const() {"value":18446744073709551594}
+  ret(eot_v19)
+block busy()
+  eot_v20:u64 = const() {"value":18446744073709551600}
+  ret(eot_v20)
+end
+fn eot_retire_prepare(work:mutbuf,status:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,status:u64)
+  eot_v1:u64 = const() {"value":0}
+  eot_v2:u64 = const() {"value":123040}
+  eot_v3:u32 = call(work,eot_v2,eot_v1) {"function":"eot_owned_put"}
+  eot_v4:u64 = const() {"value":0}
+  eot_v5:u64 = const() {"value":131912}
+  eot_v6:u32 = call(work,eot_v5,eot_v4) {"function":"eot_owned_put"}
+  eot_v7:usize = const() {"value":0}
+  eot_v8:usize = const() {"value":65536}
+  eot_v9:u8 = const() {"value":0}
+  _ = buffer.fill_range(work,eot_v7,eot_v8,eot_v9)
+  eot_v10:u32 = call(work) {"function":"eot_report_reset"}
+  eot_v11:u64 = const() {"value":1}
+  eot_v12:u64 = const() {"value":65552}
+  eot_v13:u32 = call(work,eot_v12,eot_v11) {"function":"eot_owned_put"}
+  eot_v14:u64 = const() {"value":65560}
+  eot_v15:u32 = call(work,eot_v14,status) {"function":"eot_owned_put"}
+  eot_v16:u32 = const() {"value":0}
+  ret(eot_v16)
+end
+fn eot_reserve_observe(prepare_status:u64,context:mutbuf,work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(prepare_status:u64,context:mutbuf,work:mutbuf)
+  eot_v1:u64 = const() {"value":0}
+  eot_v2:bool = compare.eq(prepare_status,eot_v1)
+  branch eot_v2 reserve(context,work) forward(prepare_status)
+block reserve(rc:mutbuf,rw:mutbuf)
+  eot_v3:usize = const() {"value":40960}
+  eot_v4:usize = const() {"value":12288}
+  eot_v5:readbuf = borrow.read_range(rc,eot_v3,eot_v4)
+  eot_v6:usize = const() {"value":4096}
+  eot_v7:usize = const() {"value":4096}
+  eot_v8:mutbuf = borrow.mut_range(rc,eot_v6,eot_v7)
+  eot_v9:usize = const() {"value":0}
+  eot_v10:usize = const() {"value":20480}
+  eot_v11:mutbuf = borrow.mut_range(rw,eot_v9,eot_v10)
+  eot_v12:u64 = call(eot_v5,eot_v8,eot_v11) {"function":"native_disk_init_exec_joint_reserve_v1"}
+  _ = loan.end(eot_v11)
+  _ = loan.end(eot_v8)
+  _ = loan.end(eot_v5)
+  eot_v13:u64 = const() {"value":3}
+  eot_v14:u64 = const() {"value":65552}
+  eot_v15:u32 = call(rw,eot_v14,eot_v13) {"function":"eot_owned_put"}
+  eot_v16:u64 = const() {"value":65568}
+  eot_v17:u32 = call(rw,eot_v16,eot_v12) {"function":"eot_owned_put"}
+  ret(eot_v12)
+block forward(status:u64)
+  ret(status)
+end
+fn eot_bind_observe(prepare_status:u64,reserve_status:u64,context:mutbuf,work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(prepare_status:u64,reserve_status:u64,context:mutbuf,work:mutbuf)
+  eot_v1:u64 = const() {"value":0}
+  eot_v2:bool = compare.eq(prepare_status,eot_v1)
+  eot_v3:bool = compare.eq(reserve_status,eot_v1)
+  eot_v4:bool = bool.and(eot_v2,eot_v3)
+  eot_v5:u64 = select(eot_v2,reserve_status,prepare_status)
+  branch eot_v4 bind(prepare_status,reserve_status,context,work) forward(eot_v5)
+block bind(ps:u64,rs:u64,bc:mutbuf,bw:mutbuf)
+  eot_v6:usize = const() {"value":132096}
+  eot_v7:usize = const() {"value":390704}
+  eot_v8:readbuf = borrow.read_range(bw,eot_v6,eot_v7)
+  eot_v9:usize = const() {"value":0}
+  eot_v10:usize = const() {"value":65536}
+  eot_v11:mutbuf = borrow.mut_range(bw,eot_v9,eot_v10)
+  eot_v12:u64 = call(ps,rs,eot_v8,eot_v11) {"function":"native_disk_init_exec_joint_bind_v1"}
+  _ = loan.end(eot_v11)
+  _ = loan.end(eot_v8)
+  eot_v13:u64 = const() {"value":7}
+  eot_v14:u64 = const() {"value":65552}
+  eot_v15:u32 = call(bw,eot_v14,eot_v13) {"function":"eot_owned_put"}
+  eot_v16:u64 = const() {"value":65576}
+  eot_v17:u32 = call(bw,eot_v16,eot_v12) {"function":"eot_owned_put"}
+  ret(eot_v12)
+block forward(status:u64)
+  ret(status)
+end
+fn eot_rollback_observe(prepare_status:u64,reserve_status:u64,bind_status:u64,context:mutbuf,work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(prepare_status:u64,reserve_status:u64,bind_status:u64,context:mutbuf,work:mutbuf)
+  eot_v1:u64 = const() {"value":0}
+  eot_v2:bool = compare.eq(prepare_status,eot_v1)
+  eot_v3:bool = compare.eq(reserve_status,eot_v1)
+  eot_v4:bool = compare.ne(bind_status,eot_v1)
+  eot_v5:bool = bool.and(eot_v2,eot_v3)
+  eot_v6:bool = bool.and(eot_v5,eot_v4)
+  eot_v7:u64 = select(eot_v2,reserve_status,prepare_status)
+  eot_v8:u64 = select(eot_v5,bind_status,eot_v7)
+  branch eot_v6 rollback(context,work,bind_status) forward(eot_v8)
+block rollback(rc:mutbuf,rw:mutbuf,failed:u64)
+  eot_v9:usize = const() {"value":40960}
+  eot_v10:usize = const() {"value":12288}
+  eot_v11:readbuf = borrow.read_range(rc,eot_v9,eot_v10)
+  eot_v12:usize = const() {"value":4096}
+  eot_v13:mutbuf = borrow.mut_range(rc,eot_v12,eot_v12)
+  eot_v14:usize = const() {"value":0}
+  eot_v15:usize = const() {"value":20480}
+  eot_v16:mutbuf = borrow.mut_range(rw,eot_v14,eot_v15)
+  eot_v17:u64 = call(eot_v11,eot_v13,eot_v16) {"function":"native_disk_init_exec_joint_abort_v1"}
+  _ = loan.end(eot_v16)
+  _ = loan.end(eot_v13)
+  _ = loan.end(eot_v11)
+  eot_v18:u32 = call(rw,eot_v17) {"function":"eot_retire_rollback"}
+  eot_v19:u64 = const() {"value":0}
+  eot_v20:bool = compare.eq(eot_v17,eot_v19)
+  eot_v21:u64 = select(eot_v20,failed,eot_v17)
+  ret(eot_v21)
+block forward(status:u64)
+  ret(status)
+end
+fn eot_retire_rollback(work:mutbuf,status:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,status:u64)
+  eot_v1:u64 = const() {"value":15}
+  eot_v2:u64 = const() {"value":65552}
+  eot_v3:u32 = call(work,eot_v2,eot_v1) {"function":"eot_owned_put"}
+  eot_v4:u64 = const() {"value":65584}
+  eot_v5:u32 = call(work,eot_v4,status) {"function":"eot_owned_put"}
+  eot_v6:u32 = const() {"value":0}
+  ret(eot_v6)
+end
+fn eot_complete(status:u64,work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(status:u64,work:mutbuf)
+  eot_v1:u64 = const() {"value":0}
+  eot_v2:bool = compare.eq(status,eot_v1)
+  branch eot_v2 success(work) refuse(work,status)
+block success(sw:mutbuf)
+  eot_v3:u64 = const() {"value":0}
+  eot_v4:u64 = call(sw,eot_v3) {"function":"eot_finish"}
+  ret(eot_v4)
+block refuse(fw:mutbuf,fs:u64)
+  eot_v5:u64 = call(fw,fs) {"function":"eot_refuse"}
+  ret(eot_v5)
+end
+fn native_disk_init_exec_owned_abort_v1(context:mutbuf,workspace:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(context:mutbuf,workspace:mutbuf)
+  eot_v1:usize = buffer.len(context)
+  eot_v2:usize = const() {"value":122880}
+  eot_v3:bool = compare.eq(eot_v1,eot_v2)
+  eot_v4:usize = buffer.len(workspace)
+  eot_v5:usize = const() {"value":522800}
+  eot_v6:bool = compare.eq(eot_v4,eot_v5)
+  eot_v7:bool = const() {"value":true}
+  eot_v8:bool = bool.and(eot_v7,eot_v3)
+  eot_v9:bool = bool.and(eot_v8,eot_v6)
+  branch eot_v9 abort(context,workspace) invalid()
+block abort(ac:mutbuf,aw:mutbuf)
+  eot_v10:usize = const() {"value":40960}
+  eot_v11:usize = const() {"value":12288}
+  eot_v12:readbuf = borrow.read_range(ac,eot_v10,eot_v11)
+  eot_v13:usize = const() {"value":4096}
+  eot_v14:usize = const() {"value":4096}
+  eot_v15:mutbuf = borrow.mut_range(ac,eot_v13,eot_v14)
+  eot_v16:usize = const() {"value":0}
+  eot_v17:usize = const() {"value":20480}
+  eot_v18:mutbuf = borrow.mut_range(aw,eot_v16,eot_v17)
+  eot_v19:u64 = call(eot_v12,eot_v15,eot_v18) {"function":"native_disk_init_exec_joint_abort_v1"}
+  _ = loan.end(eot_v18)
+  _ = loan.end(eot_v15)
+  _ = loan.end(eot_v12)
+  eot_v20:u64 = const() {"value":0}
+  eot_v21:bool = compare.eq(eot_v19,eot_v20)
+  branch eot_v21 revoked(aw) refused(eot_v19)
+block revoked(rw:mutbuf)
+  eot_v22:u64 = const() {"value":0}
+  eot_v23:u64 = const() {"value":123040}
+  eot_v24:u32 = call(rw,eot_v23,eot_v22) {"function":"eot_owned_put"}
+  eot_v25:u64 = const() {"value":0}
+  eot_v26:u64 = const() {"value":131912}
+  eot_v27:u32 = call(rw,eot_v26,eot_v25) {"function":"eot_owned_put"}
+  eot_v28:u64 = const() {"value":0}
+  eot_v29:u64 = const() {"value":20480}
+  eot_v30:u32 = call(rw,eot_v29,eot_v28) {"function":"eot_owned_put"}
+  eot_v31:u64 = const() {"value":0}
+  eot_v32:u64 = const() {"value":132096}
+  eot_v33:u32 = call(rw,eot_v32,eot_v31) {"function":"eot_owned_put"}
+  owned_retire_at:usize = const() {"value":65600}
+  owned_retire_bytes:usize = const() {"value":32768}
+  owned_retire_zero:u8 = const() {"value":0}
+  _ = buffer.fill_range(rw,owned_retire_at,owned_retire_bytes,owned_retire_zero)
+  eot_v34:u32 = call(rw) {"function":"eot_report_reset"}
+  eot_v35:u64 = const() {"value":8}
+  eot_v36:u64 = const() {"value":65552}
+  eot_v37:u32 = call(rw,eot_v36,eot_v35) {"function":"eot_owned_put"}
+  eot_v38:u64 = const() {"value":0}
+  eot_v39:u64 = const() {"value":65584}
+  eot_v40:u32 = call(rw,eot_v39,eot_v38) {"function":"eot_owned_put"}
+  eot_v41:u64 = const() {"value":0}
+  eot_v42:u64 = call(rw,eot_v41) {"function":"eot_finish"}
+  ret(eot_v42)
+block refused(code:u64)
+  eot_v43:u64 = call(code) {"function":"eot_status"}
+  ret(eot_v43)
+block invalid()
+  eot_v44:u64 = const() {"value":18446744073709551594}
+  ret(eot_v44)
+end
+fn eot_empty(bytes:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(bytes:readbuf)
+  eot_v1:usize = const() {"value":0}
+  jump loop(bytes,eot_v1)
+block loop(lb:readbuf,li:usize)
+  eot_v2:usize = buffer.len(lb)
+  eot_v3:bool = compare.lt(li,eot_v2)
+  branch eot_v3 byte(lb,li) yes()
+block byte(bb:readbuf,bi:usize)
+  eot_v4:u8 = buffer.load(bb,bi)
+  eot_v5:u8 = const() {"value":0}
+  eot_v6:bool = compare.eq(eot_v4,eot_v5)
+  eot_v7:usize = const() {"value":1}
+  eot_v8:usize = int.add.wrap(bi,eot_v7)
+  branch eot_v6 loop(bb,eot_v8) no()
+block yes()
+  eot_v9:bool = const() {"value":true}
+  ret(eot_v9)
+block no()
+  eot_v10:bool = const() {"value":false}
+  ret(eot_v10)
+end
+fn eot_report_reset(work:mutbuf) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf)
+  eot_v1:usize = const() {"value":65536}
+  eot_v2:usize = const() {"value":64}
+  eot_v3:u8 = const() {"value":0}
+  _ = buffer.fill_range(work,eot_v1,eot_v2,eot_v3)
+  eot_v4:u64 = const() {"value":1}
+  eot_v5:u64 = const() {"value":65544}
+  eot_v6:u32 = call(work,eot_v5,eot_v4) {"function":"eot_owned_put"}
+  eot_v7:u64 = const() {"value":18446744073709551615}
+  eot_v8:u64 = const() {"value":65560}
+  eot_v9:u32 = call(work,eot_v8,eot_v7) {"function":"eot_owned_put"}
+  eot_v10:u64 = const() {"value":18446744073709551615}
+  eot_v11:u64 = const() {"value":65568}
+  eot_v12:u32 = call(work,eot_v11,eot_v10) {"function":"eot_owned_put"}
+  eot_v13:u64 = const() {"value":18446744073709551615}
+  eot_v14:u64 = const() {"value":65576}
+  eot_v15:u32 = call(work,eot_v14,eot_v13) {"function":"eot_owned_put"}
+  eot_v16:u64 = const() {"value":18446744073709551615}
+  eot_v17:u64 = const() {"value":65584}
+  eot_v18:u32 = call(work,eot_v17,eot_v16) {"function":"eot_owned_put"}
+  eot_v19:u32 = const() {"value":0}
+  ret(eot_v19)
+end
+fn eot_status(status:u64) -> (u64) effects(read,trap) entry(start)
+block start(status:u64)
+  eot_v1:u64 = const() {"value":0}
+  eot_v2:bool = compare.eq(status,eot_v1)
+  eot_v3:u64 = const() {"value":9223372036854775808}
+  eot_v4:bool = compare.ge(status,eot_v3)
+  eot_v5:bool = bool.or(eot_v2,eot_v4)
+  eot_v6:u64 = const() {"value":18446744073709551611}
+  eot_v7:u64 = select(eot_v5,status,eot_v6)
+  ret(eot_v7)
+end
+fn eot_finish(work:mutbuf,status:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(work:mutbuf,status:u64)
+  eot_v1:u64 = call(status) {"function":"eot_status"}
+  eot_v2:u64 = const() {"value":65592}
+  eot_v3:u32 = call(work,eot_v2,eot_v1) {"function":"eot_owned_put"}
+  eot_v4:u64 = const() {"value":3544385972476595016}
+  eot_v5:u64 = const() {"value":65536}
+  eot_v6:u32 = call(work,eot_v5,eot_v4) {"function":"eot_owned_put"}
+  ret(eot_v1)
+end
+fn eot_refuse(work:mutbuf,status:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(work:mutbuf,status:u64)
+  eot_v1:u64 = const() {"value":0}
+  eot_v2:u64 = const() {"value":123040}
+  eot_v3:u32 = call(work,eot_v2,eot_v1) {"function":"eot_owned_put"}
+  eot_v4:u64 = const() {"value":0}
+  eot_v5:u64 = const() {"value":131912}
+  eot_v6:u32 = call(work,eot_v5,eot_v4) {"function":"eot_owned_put"}
+  eot_v7:u64 = const() {"value":0}
+  eot_v8:u64 = const() {"value":20480}
+  eot_v9:u32 = call(work,eot_v8,eot_v7) {"function":"eot_owned_put"}
+  eot_v10:u64 = const() {"value":0}
+  eot_v11:u64 = const() {"value":132096}
+  eot_v12:u32 = call(work,eot_v11,eot_v10) {"function":"eot_owned_put"}
+  eot_v13:u64 = call(work,status) {"function":"eot_finish"}
+  ret(eot_v13)
+end
+fn eot_owned_put(work:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,offset:u64,value:u64)
+  op_shift_0:u64 = const() {"value":0}
+  op_shifted_0:u64 = int.shr.checked(value,op_shift_0)
+  op_byte_0:u8 = int.cast(op_shifted_0) {"mode":"wrap"}
+  op_delta_0:u64 = const() {"value":0}
+  op_at_0:u64 = int.add.wrap(offset,op_delta_0)
+  op_index_0:usize = int.cast(op_at_0) {"mode":"wrap"}
+  _ = buffer.store(work,op_index_0,op_byte_0)
+  op_shift_1:u64 = const() {"value":8}
+  op_shifted_1:u64 = int.shr.checked(value,op_shift_1)
+  op_byte_1:u8 = int.cast(op_shifted_1) {"mode":"wrap"}
+  op_delta_1:u64 = const() {"value":1}
+  op_at_1:u64 = int.add.wrap(offset,op_delta_1)
+  op_index_1:usize = int.cast(op_at_1) {"mode":"wrap"}
+  _ = buffer.store(work,op_index_1,op_byte_1)
+  op_shift_2:u64 = const() {"value":16}
+  op_shifted_2:u64 = int.shr.checked(value,op_shift_2)
+  op_byte_2:u8 = int.cast(op_shifted_2) {"mode":"wrap"}
+  op_delta_2:u64 = const() {"value":2}
+  op_at_2:u64 = int.add.wrap(offset,op_delta_2)
+  op_index_2:usize = int.cast(op_at_2) {"mode":"wrap"}
+  _ = buffer.store(work,op_index_2,op_byte_2)
+  op_shift_3:u64 = const() {"value":24}
+  op_shifted_3:u64 = int.shr.checked(value,op_shift_3)
+  op_byte_3:u8 = int.cast(op_shifted_3) {"mode":"wrap"}
+  op_delta_3:u64 = const() {"value":3}
+  op_at_3:u64 = int.add.wrap(offset,op_delta_3)
+  op_index_3:usize = int.cast(op_at_3) {"mode":"wrap"}
+  _ = buffer.store(work,op_index_3,op_byte_3)
+  op_shift_4:u64 = const() {"value":32}
+  op_shifted_4:u64 = int.shr.checked(value,op_shift_4)
+  op_byte_4:u8 = int.cast(op_shifted_4) {"mode":"wrap"}
+  op_delta_4:u64 = const() {"value":4}
+  op_at_4:u64 = int.add.wrap(offset,op_delta_4)
+  op_index_4:usize = int.cast(op_at_4) {"mode":"wrap"}
+  _ = buffer.store(work,op_index_4,op_byte_4)
+  op_shift_5:u64 = const() {"value":40}
+  op_shifted_5:u64 = int.shr.checked(value,op_shift_5)
+  op_byte_5:u8 = int.cast(op_shifted_5) {"mode":"wrap"}
+  op_delta_5:u64 = const() {"value":5}
+  op_at_5:u64 = int.add.wrap(offset,op_delta_5)
+  op_index_5:usize = int.cast(op_at_5) {"mode":"wrap"}
+  _ = buffer.store(work,op_index_5,op_byte_5)
+  op_shift_6:u64 = const() {"value":48}
+  op_shifted_6:u64 = int.shr.checked(value,op_shift_6)
+  op_byte_6:u8 = int.cast(op_shifted_6) {"mode":"wrap"}
+  op_delta_6:u64 = const() {"value":6}
+  op_at_6:u64 = int.add.wrap(offset,op_delta_6)
+  op_index_6:usize = int.cast(op_at_6) {"mode":"wrap"}
+  _ = buffer.store(work,op_index_6,op_byte_6)
+  op_shift_7:u64 = const() {"value":56}
+  op_shifted_7:u64 = int.shr.checked(value,op_shift_7)
+  op_byte_7:u8 = int.cast(op_shifted_7) {"mode":"wrap"}
+  op_delta_7:u64 = const() {"value":7}
+  op_at_7:u64 = int.add.wrap(offset,op_delta_7)
+  op_index_7:usize = int.cast(op_at_7) {"mode":"wrap"}
+  _ = buffer.store(work,op_index_7,op_byte_7)
+  op_done:u32 = const() {"value":0}
+  ret(op_done)
+end

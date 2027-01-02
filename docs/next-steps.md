@@ -13,9 +13,14 @@ ordinary refusals and eight precisely recognized compiled defects. Independent
 saved replay rechecks every full input and memory dump without new guest calls.
 The [joint frame owner and PMM](exec-joint-frames-native-v1.md) also pass
 373 actual host-native calls and independent saved verification with nine
-semantic controls. Compose these qualified components with the real physical
-frame provider/caller sequence, terminal mapping publication and retirement
-of the old address space.
+semantic controls. The [ordinary owned-input exec transaction](exec-owned-transaction-native-v1.md)
+now also passes 55 actual calls across 21 scenarios, all 65 pure checks and
+12 semantic saved controls. The complete preparation, reservation, binding,
+terminal-table and allocation-handoff sequence preserves full-width returns;
+all three graphs pass the unchanged strong stack gate at 65,200/65,536 bytes.
+Its complete 1,164-member evidence archive passes byte/mode readback. Continue
+from this actual composed boundary through production pointer capture, the
+real physical materializer, terminal publication and old-address-space retirement.
 
 The [327-page lease and directory FD composition](directory-workspace327-fd-guest-v1.md)
 now passes both actual guests and saved replay: 138 public HIA calls, including
@@ -47,6 +52,9 @@ The [separate fresh120 shared-VM migration](prepared-runtime120-shared-vm-fresh-
 now also passes all 35 original cases, 372 returns, 17 saved refusals and two
 allowed hardware A/D variations. Thirty tests pass against its actual raw
 captures; complete 6,556/454-member fresh/saved archive readback is successful.
+Independent hosted run [53299909335](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53299909335)
+now also passes the complete fresh build/admission, all 35 guests, all saved
+controls, final custody and its complete 14,634-member archive.
 
 The default entry is [runtime105](runtime105-restored-default-adoption-v1.md).
 The current manifest retains 17 whole-system gates, 422 syscall-table rows and
