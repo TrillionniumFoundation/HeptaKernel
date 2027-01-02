@@ -113,7 +113,7 @@ full-width result, actual lease token, retained directory cursor, final tail
 byte, emitted dirent byte, or trace length. These controls validate rejection of
 changed saved bytes; they are not new native fault-injection executions.
 
-The dedicated GitHub workflow additionally runs the untouched standalone lease
+The dedicated GitHub workflow additionally runs the original standalone lease
 guest and its incorrect-implementation controls, then runs this composition,
 saved replay and final compiler/QEMU readback. It packages the complete evidence
 with the existing mode-preserving archiver and uploads the `.tar.gz` plus its
@@ -122,6 +122,38 @@ retains every original file's size, SHA-256 and mode, including executable
 compiler, QEMU and native-gate files. Original stage outcomes remain authoritative.
 If archive verification fails, a separately named raw diagnostics artifact
 preserves available failure evidence; it does not claim restorable original modes.
+
+## Hosted integration follow-up — 2027-01-02
+
+The first combined hosted run,
+[53267086633](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53267086633),
+completed the original sixteen-object build and then stopped before its first
+guest at the strict transport prologue check. The standalone lease driver had
+left the freestanding C transport's CET option to the host compiler. Its
+reproduced failing ELF starts with `endbr64`; the original stack model requires
+the explicit `push rbp; mov rbp,rsp` entry. The driver now supplies
+`-fcf-protection=none`, as the FD composition already does. The HIA sources,
+native stack analyzer, call alignment, frame model and capacity policy remain
+the same.
+
+The independently triggered standalone workflow,
+[53267085165](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53267085165),
+stopped earlier because its sparse checkout omitted a required original
+workflow source. Adding `.github` covers all 264 required adoption source paths.
+No source-preservation check was skipped. The standalone workflow now also uses
+the existing complete mode-preserving archiver, with the readback index and a
+separately named diagnostic fallback.
+
+The local correction was executed in directory-original-ci-repro-r2 and
+directory-ci-integration-r7. Both original PC/Q35 guests, their saved replay,
+four actual guests running two incorrect HIA implementations, and ten changed
+capture controls passed their respective acceptance or rejection conditions.
+The FD composition was then rebuilt and executed on both boards with the final
+source bytes: 138 public HIA calls, 14 directory calls, nine saved-trace
+rejection controls, and independent saved replay passed. The complete original
+and FD archives passed all-member mode, size and hash readback for 757 and 549
+members respectively. The two failed hosted runs remain part of the observed
+history; these local results do not relabel them as successful hosted runs.
 
 ## Reproduction
 

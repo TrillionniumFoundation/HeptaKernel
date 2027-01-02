@@ -31,6 +31,7 @@ jobs:
       with:
         persist-credentials: false
         sparse-checkout: |-
+          .github
           arch
           compatibility
           docs
@@ -69,11 +70,32 @@ jobs:
         set -euo pipefail
         evidence="$RUNNER_TEMP/directory327-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
         python3 -I -S -B tests/test_directory_workspace327_lease_guest_v1_controls.py --report "$evidence/guests/report.json" --output "$evidence/controls" | tee "$evidence/controls.log"
-    - name: Retain all original build and guest observations
+    - name: Archive and read back complete mode-preserving evidence
+      id: archive
       if: always()
+      shell: bash
+      timeout-minutes: 12
+      run: |
+        set -euo pipefail
+        evidence="$RUNNER_TEMP/directory327-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+        python3 -I -S -B tools/ext2_dir_whole_call_dispatch_v1_cpl3_ci.py --archive --output "$evidence"
+    - name: Retain complete verified archive and readback index
+      if: ${{ always() && steps.archive.outcome == 'success' }}
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: directory327-lease-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |
+          ${{ runner.temp }}/directory327-${{ github.run_id }}-${{ github.run_attempt }}.tar.gz
+          ${{ runner.temp }}/directory327-${{ github.run_id }}-${{ github.run_attempt }}.tar.gz.index.json
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 30
+    - name: Retain partial raw diagnostics if archive verification fails
+      if: ${{ always() && steps.archive.outcome != 'success' }}
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: directory327-lease-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
         path: ${{ runner.temp }}/directory327-${{ github.run_id }}-${{ github.run_attempt }}
         if-no-files-found: error
-        retention-days: 7
+        include-hidden-files: true
+        retention-days: 30

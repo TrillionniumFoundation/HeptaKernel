@@ -117,7 +117,7 @@ def build(args):
         tools={n:r['path'] for n,r in result['tools'].items()};result['qemu']=identity(args.qemu)
         command=lambda label,argv:adoption.command(result,out,label,argv)
         objects=[]
-        for name,source,flags in [('boot',OWN[0],[]),('caller',OWN[1],['-std=c11','-O0','-fno-omit-frame-pointer','-fno-ipa-stack-alignment','-fno-optimize-sibling-calls','-fno-builtin','-mno-red-zone','-mno-sse','-mno-mmx','-msoft-float'])]:
+        for name,source,flags in [('boot',OWN[0],[]),('caller',OWN[1],['-std=c11','-O0','-fno-omit-frame-pointer','-fno-ipa-stack-alignment','-fno-optimize-sibling-calls','-fno-builtin','-fcf-protection=none','-mno-red-zone','-mno-sse','-mno-mmx','-msoft-float'])]:
             pair=[]
             for index in range(2):
                 p=out/f'{name}-{index}.o'
