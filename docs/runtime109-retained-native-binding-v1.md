@@ -67,8 +67,11 @@ Both existing runtime109 workflows run this regression before their expensive
 qualification stages and retain its complete output, exit code and resource
 record. The existing pipeline tests also check the workflow command structure.
 
-Actual closure still requires the complete runtime109 build, its independent
-build readback, all 45 guest boots and saved semantic replay. The original105
+The subsequent hosted run 53261834093 now passes the complete runtime109
+build and independent build readback. Its guest preflight exposes a separate
+[original-root provider call](runtime109-retained-provider-v1.md), whose new
+boundary passes 27 regressions and the production source-only check. All 45
+guest boots and saved semantic replay remain the actual qualification gate. The original105
 workflow additionally retains its separate fresh 24-boot original baseline.
 Default runtime adoption and whole-Linux acceptance remain separate from this
 composition repair.

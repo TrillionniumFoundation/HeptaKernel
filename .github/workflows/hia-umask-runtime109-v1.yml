@@ -24,7 +24,9 @@
         "compatibility/native-fs-umask-frame-v1-abi.json",
         "compatibility/native-fs-umask-owner-v1-abi.json",
         "tools/disk_init_original_native_binding_v1.py",
-        "tests/test_original_native_binding_v1.py"
+        "tests/test_original_native_binding_v1.py",
+        "tools/disk_init_original_runtime_provider_v1.py",
+        "tests/test_disk_init_original_runtime_provider_v1.py"
       ]
     },
     "workflow_dispatch": {}
@@ -81,6 +83,11 @@
           "name": "Reproduce the cross-root refusal and verify unchanged original binding",
           "id": "retained_native_reader",
           "run": "set -euo pipefail\nroot=\"$HIA_UMASK109_CI_ROOT\"\nargv=(python3 -I -S -B \"$HIA_UMASK109_SOURCE/tests/test_original_native_binding_v1.py\" -v)\nstatus=0\n/usr/bin/time -v -o \"$root/retained-native-reader.resources.txt\" \"${argv[@]}\" > \"$root/retained-native-reader.stdout\" 2> \"$root/retained-native-reader.stderr\" || status=$?\nprintf '%s\\n' \"$status\" > \"$root/retained-native-reader.exitcode\"\ncat \"$root/retained-native-reader.stdout\" \"$root/retained-native-reader.stderr\"\nexit \"$status\"\n"
+        },
+        {
+          "name": "Verify original runtime105 provider and retained clock boundaries",
+          "id": "retained_provider_reader",
+          "run": "set -euo pipefail\nroot=\"$HIA_UMASK109_CI_ROOT\"\nargv=(python3 -I -S -B \"$HIA_UMASK109_SOURCE/tests/test_disk_init_original_runtime_provider_v1.py\" -v)\nstatus=0\n/usr/bin/time -v -o \"$root/retained-provider-reader.resources.txt\" \"${argv[@]}\" > \"$root/retained-provider-reader.stdout\" 2> \"$root/retained-provider-reader.stderr\" || status=$?\nprintf '%s\\n' \"$status\" > \"$root/retained-provider-reader.exitcode\"\ncat \"$root/retained-provider-reader.stdout\" \"$root/retained-provider-reader.stderr\"\nexit \"$status\"\n"
         },
         {
           "name": "Checkout the exact original sources and qualified QEMU capsule",

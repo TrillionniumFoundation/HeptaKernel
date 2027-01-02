@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'tools'),str(ROOT/'tests')]
 import build_disk_init_umask_runtime109_v1 as composition
 import disk_init_user_entry_runtime_provider_v1 as predecessor
+import disk_init_original_runtime_provider_v1 as original_provider
 
 SCHEMA = 'heptakernel.disk-init-umask-runtime109-provider.v1'
 PROVIDER = 'singleton-fs-umask-runtime109'
@@ -126,7 +127,7 @@ def execution_view(path, before, built, extension, exports, rows, physical,
 def unconnected(view):
     assert view['schema'] == SCHEMA and view['native_linked_object_count'] == 109
     original = view['retained_baseline_report']; assert identity(original['path']) == original
-    baseline = predecessor.verify(original['path'])
+    baseline, readback = original_provider.provider_view(original['path'], predecessor.__file__)
     assert baseline['source_report'] == original
     assert baseline['schema'] == predecessor.SCHEMA and baseline['native_linked_object_count'] == 105
     assert baseline['executable']['image'] != view['executable']['image']
@@ -135,7 +136,7 @@ def unconnected(view):
     for name in (composition.author.EXPORT,composition.author.BOOT_EXPORT,
                  composition.author.FRAME_EXPORT,composition.author.OWNER_EXPORT):
         assert name not in baseline['physical_binding']['symbols']
-    return baseline
+    return dict(baseline, original_provider_readback=readback)
 
 
 # BEGIN RETAINED EXECUTION CLOCK
