@@ -204,6 +204,9 @@ def evaluate(plan,source,output=None,control=None):
     row=dict(name=plan['name'],control=control,status=status,expected=plan['expected'],failure=failure,
         entry_instructions=vm.instructions,helper_counter_resets=0,modeled_payload_reads=len(vm.reads),
         modeled_word_stores=len(vm.writes),native_calls=0,guest_executions=0,
+        arguments=list(plan['args']),modeled_registers=dict(vm.registers),
+        modeled_region_layout=[dict(name=n,base=b,bytes=len(raw)) for n,b,raw in regions],
+        modeled_privileged_reads=list(vm.hardware_operations),expected_no_payload=plan['no_payload'],
         source_sha256=sha(source),table_status_provenance='controlled fixture only',
         actual_provider_composition_qualified=False)
     if output:

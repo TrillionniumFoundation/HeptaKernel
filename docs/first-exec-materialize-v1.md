@@ -84,3 +84,11 @@ precise current-MM/FD/pin fragments and finally install the actual return frame.
 Those stages, repeated exec, a complete linked callback stack, default-runtime
 adoption and full Linux acceptance remain open. Existing profiles, allowlists,
 owners, planners and runtime consumers are unchanged.
+
+## Complete modeled-array CI retention
+
+`tools/exec_materialize_v1_ci.py` and the dedicated `native-disk-init-exec-materialize-v1.yml` workflow freeze 130 exact source, capsule, lock and validator inputs from the current checkout. The workflow restores the unchanged 13 compiler profiles, invokes the original Kernel compiler twice on the complete materializer, runs all 51 fixed cases and four weakening controls, and repeats the original full toolchain verification. Every compiler command retains its exact stdin, stdout, stderr, exit status and arguments. The generated Kernel ELF is not executed by this workflow.
+
+The source traces now retain each entry argument, modeled register value, region address/extent and privileged read operation. A separate saved-array reader replays every modeled write against the retained before bytes, checks each modeled read against its unchanged input array, compares all resulting arrays, and requires all 47 ordinary refusals to have zero stores. It also checks all 32,768 copied bytes in each of the four positive cases and rejects all four source weakening controls. A fresh local complete campaign and this independent reader passed with source-model report SHA256 `8a851a9da4460f1483dfb33c370cc45c57266ad69a7186d61b6c1baf58fe4012`.
+
+The hosted workflow archives the original restored tools, frozen inputs, both compiler streams, all before/after arrays and all read/write traces using the unchanged mode-preserving archive helper and full member readback. Successful hosted completion and its artifact identity are recorded separately after the run; adding the workflow is not itself execution evidence. Actual table-provider/caller provenance, guest stores, page-table publication, old-owner retirement and default runtime integration remain separate work.
