@@ -5,6 +5,21 @@ allocator milestone closes only its stated component tests. Work proceeds in
 dependency order, preserving the exact baseline and every unmet obligation in
 `compatibility/coverage.json`.
 
+## String pathname lifecycle integration — 2027-01-02
+
+The [ordinary string-openat lifecycle](native-ext2-typed-openat-string-v1-lifecycle.md)
+now completes the original 105 calls and 126 additional parent-aware operations
+in the same live descriptor state, with complete saved replay. Its independent
+workflow covers the full 394-source union within 402 exact frozen inputs.
+
+The next connection is an explicit filesystem pathname capture interface:
+preserve complete source bounds, NUL termination, error ordering, disjoint
+mutable capture storage and the existing provider ABI. A capture wrapper
+requiring 1,340,288 bytes needs 328 whole pages; it cannot inherit the existing
+327-page workspace qualification. Ordinary captured-buffer testing, kernel
+address-space access and production caller routing each retain their own
+execution and lifetime requirements.
+
 ## Current execution order — 2027-01-02
 
 The [privileged exec materializer campaign](exec-materialize-guest-v1.md)

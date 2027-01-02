@@ -6,6 +6,31 @@ gates, 422 x86 syscall-table rows and 659 source-family obligations remain
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## Ordinary parent-aware string paths and descriptor lifetimes — 2027-01-02
+
+The [string-openat lifecycle composition](native-ext2-typed-openat-string-v1-lifecycle.md)
+passes 231 actual ordinary calls across three block-size fixtures, retaining
+four live allocations throughout each flow: 105 original prefix calls and
+126 added parent/alias/lifetime calls.
+The complete nine-object graph has 18 exports, 27 ABI records and nine rel32
+bindings. All 18 exports pass the unchanged 65,536-byte strong-stack policy;
+the maximum requirement is 65,104 bytes. Fresh graph construction records
+19 HIA compiler processes and one native admission gate.
+
+Saved checking replays all 231 complete original observations with no new
+HIA compiler, gate, subject call or subject-library load. All 38 lifecycle and
+actual-receipt controls and 13 exact Core restoration controls pass. The original
+394-file source union is preserved. The new independent CI binds 402 exact inputs
+before and after execution and retains full archive or raw failure evidence.
+Original failed model, missing-bootstrap-receipt and Python 3.14 process-audit
+attempts remain preserved with the successful Python 3.12 execution.
+
+[Original and independent receipts](../validation/native-ext2-string-lifecycle-r1-20270102/)
+bind the complete 2,366-member archive. This qualifies ordinary caller-owned
+buffers and the continuous pathname/FD/OFD composition. Production user-pointer
+capture, device-backed caller routing, real workspace lease integration and
+default adoption remain separate work.
+
 ## Current default and acceptance inventory — 2027-01-02
 
 The current native integration checkpoints are:
