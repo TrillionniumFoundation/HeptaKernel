@@ -1,0 +1,107 @@
+name: Native HIA directory calls under real 327-page leases
+'on':
+  workflow_dispatch: null
+  push:
+    branches: [main]
+    paths: &directory_paths
+      - .github/workflows/directory-workspace327-fd-guest-v1.yml
+      - arch/x86_64/directory_workspace327_lease_guest_v1.S
+      - src/*directory_workspace327*.hepta
+      - src/ext2_dir*.hepta
+      - src/linux_dirent64_batch.hepta
+      - tests/*directory_workspace327*
+      - tests/ext2_dir_fd_owner*
+      - tools/restore_hia_production_runtime_toolchains_v1.py
+      - tools/restore_hia_qualified_qemu_v1.py
+      - tools/ext2_dir_whole_call_dispatch_v1_cpl3_ci.py
+  pull_request:
+    paths: *directory_paths
+permissions:
+  contents: read
+concurrency:
+  group: directory327-fd-guest-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  actual-guests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            arch
+            compatibility
+            docs
+            src
+            tests
+            tools
+            toolchains
+            third_party
+            validation/production-runtime-toolchains-v1-20261228
+            validation/qualified-kernel-vmviews-compilers-20261227
+            validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3
+            validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2
+      - name: Restore and read back pinned toolchains and QEMU
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/directory327-fd-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -m 700 "$evidence"
+          python3 -I -S -B tools/restore_hia_production_runtime_toolchains_v1.py --output "$evidence/tools" | tee "$evidence/tools.log"
+          python3 -I -S -B tools/restore_hia_production_runtime_toolchains_v1.py --verify-only "$evidence/tools" | tee "$evidence/tools-readback.log"
+          python3 -I -S -B tools/restore_hia_qualified_qemu_v1.py --output "$evidence/qemu" | tee "$evidence/qemu.log"
+          python3 -I -S -B tools/restore_hia_qualified_qemu_v1.py --verify-only "$evidence/qemu" | tee "$evidence/qemu-readback.log"
+      - name: Build the unchanged original sixteen-object graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/directory327-fd-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tests/directory_workspace327_owner_v2_adoption_build.py --core-compiler "$evidence/tools/profiles/core/native-compiler-rebuilt-2" --views-compiler-dir "$evidence/tools/profiles/views" --disjoint-compiler-dir "$evidence/tools/profiles/disjoint" --kernel-compiler-dir "$evidence/tools/profiles/kernel" --output "$evidence/adoption" | tee "$evidence/adoption.log"
+      - name: Preserve original lease guest and incorrect-implementation gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/directory327-fd-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tests/test_directory_workspace327_lease_guest_v1.py --build-report "$evidence/adoption/report.json" --qemu "$evidence/qemu/runtime/run-qemu" --output "$evidence/original-guests" | tee "$evidence/original-guests.log"
+          python3 -I -S -B tests/test_directory_workspace327_lease_guest_v1.py --verify-report "$evidence/original-guests/report.json" | tee "$evidence/original-saved.log"
+          python3 -I -S -B tests/test_directory_workspace327_lease_guest_v1_controls.py --report "$evidence/original-guests/report.json" --output "$evidence/original-controls" | tee "$evidence/original-controls.log"
+      - name: Execute and independently replay directory calls under real leases
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/directory327-fd-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tests/test_directory_workspace327_fd_guest_v1.py --build-report "$evidence/adoption/report.json" --qemu "$evidence/qemu/runtime/run-qemu" --output "$evidence/guests" | tee "$evidence/guests.log"
+          python3 -I -S -B tests/test_directory_workspace327_fd_guest_v1.py --verify-report "$evidence/guests/report.json" | tee "$evidence/saved.log"
+          python3 -I -S -B tools/restore_hia_production_runtime_toolchains_v1.py --verify-only "$evidence/tools" | tee "$evidence/tools-final.log"
+          python3 -I -S -B tools/restore_hia_qualified_qemu_v1.py --verify-only "$evidence/qemu" | tee "$evidence/qemu-final.log"
+      - name: Archive and read back complete mode-preserving evidence
+        id: archive
+        if: always()
+        shell: bash
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/directory327-fd-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tools/ext2_dir_whole_call_dispatch_v1_cpl3_ci.py --archive --output "$evidence"
+      - name: Retain complete verified archive and readback index
+        if: ${{ always() && steps.archive.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: directory327-fd-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/directory327-fd-${{ github.run_id }}-${{ github.run_attempt }}.tar.gz
+            ${{ runner.temp }}/directory327-fd-${{ github.run_id }}-${{ github.run_attempt }}.tar.gz.index.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Retain partial raw diagnostics if archive verification fails
+        if: ${{ always() && steps.archive.outcome != 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: directory327-fd-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/directory327-fd-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30

@@ -6,7 +6,20 @@ gates, 422 x86 syscall-table rows and 659 source-family obligations remain
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
-## Current default and acceptance inventory — 2027-01-01
+## Current default and acceptance inventory — 2027-01-02
+
+Two additional native integration checkpoints are now qualified:
+
+| Integration | Actual execution and independent verification | Remaining production boundary |
+| --- | --- | --- |
+| [First-exec eight-page materialization](exec-materialize-guest-v1.md) | 110 PC/Q35 guests, 110 attempts, 108 returns, ten complete copies, 92 refusals and eight exact compiled-defect rejections; 27 saved-memory regressions and complete zero-new-guest replay. | Real provider/caller composition, terminal publication and old-address-space retirement. |
+| [Directory FD operations under real 327-page leases](directory-workspace327-fd-guest-v1.md) | Two PC/Q35 guests, 138 public HIA calls, 14 directory calls and 32 retained hardware-fault checks; complete traces and nine saved-data controls replay successfully. | Compose the real CPL3 whole-call dispatcher with these same live owners and leases, then qualify default routing. |
+
+The [runtime109 retained-source binding correction](runtime109-retained-native-binding-v1.md)
+keeps the original recursive native reader in its recorded source root and
+passes eleven cross-root regression/refusal cases. This fixes the concrete
+source-root mismatch; the complete runtime109 umask build and 45-boot campaign
+remain the runtime qualification gate.
 
 The default `make` entry is `production-kernel-v3`, selecting the qualified
 105-object image. The [runtime105 adoption record](runtime105-restored-default-adoption-v1.md)

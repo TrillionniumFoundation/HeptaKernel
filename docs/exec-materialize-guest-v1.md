@@ -29,6 +29,14 @@ The complete saved replay also passed all 110 cases with zero new guest
 executions, subject compilations or native calls; `saved-replay.json` has SHA-256
 `0168a80bc99357b7be5758be97e10b801411983a9dd6a6aad8891d8451d775e0`.
 
+An independent [GitHub Actions campaign](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53265524405)
+at commit `a4fdd6f89d65f0dce6204b6c063629704eea51c2` completed every step
+successfully. It independently ran the same 110-guest matrix and six subject
+compilations, passed all 27 oracle tests and zero-new-guest saved replay, and
+read back all 4,206 CI archive members and 5,489 guest archive members.
+Its [complete artifact](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53265524405/artifacts/18451958273)
+keeps this hosted execution separate from the local checkpoint above.
+
 The original source remains
 `b8cbd6cefdfe22b1ae2ed115a341f0b91ed77392817ba84ee94a4c5b9850e7b8`.
 The original compiler object is 41,704 bytes with SHA-256

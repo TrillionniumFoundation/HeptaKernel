@@ -45,17 +45,39 @@ The mutation controls reread the PC trace, including six normal native returns,
 without new native or guest execution. They test the saved semantic observer;
 they are not native provider fault-injection results.
 
-The subsequent complete campaign stopped in a proof subprocess with exit -9
-and empty diagnostic output. It did not produce a complete matrix result.
-Full-campaign qualification remains pending.
+The subsequent local complete campaign stopped in a proof subprocess with exit
+-9 and empty diagnostic output. It did not produce a complete matrix result.
+The later hosted campaign below supersedes that pending local campaign status.
 
 ## Evidence persistence and completion
 
 The local executor disconnected again before these raw outputs could be saved
 outside temporary storage. Exact source blobs were separately preserved.
-A fresh hosted full campaign, independent saved replay and retained raw
-artifacts are required for a durable complete result. Missing raw traces must
-not be synthesized from the counts above.
+The local outputs are not reconstructed. A later hosted campaign supplied new
+execution and retained evidence, as recorded below.
 
-These component and fixture results do not install the dispatcher into the
-default production runtime. Full Linux acceptance remains **HOLD**.
+## Later hosted full campaign
+
+[GitHub Actions run 53254274511](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53254274511)
+succeeded at commit `0cbecb5303f7c71fa753899608c1aaa88aac26b2`.
+The earlier run `53252304667` had failed at the graph stage because the restored
+Core compiler lacked its original bootstrap receipt. The follow-up commit
+restored that receipt; it did not disable the source or graph validator.
+
+The successful job `164918436804` passed the toolchain restore/readback, QEMU
+restore/readback, entry, graph, native, saved replay, mutation controls and final
+readback stages. Its complete PC/Q35 matrix ran 20 actual guests, observed 144
+normal outer native returns, and rejected all 30 saved-trace mutation controls.
+The archive readback checked 6,073 retained members.
+
+The retained artifact is `directory-dispatch-cpl3-53254274511-1`, GitHub artifact
+ID `18448891320`, 137,939,917 bytes, SHA-256
+`2c6c09d48a058c10e02a7b1d5dc882f1b8d641ff683f40827a56ba6184890cea`.
+Its advertised retention expires on 2027-02-01. These are fresh hosted results;
+the earlier lost local outputs remain unavailable.
+
+This closes the standalone full-matrix qualification described above. The image
+still uses the fixture's original directory ownership arrangement. It does not
+combine the separate 327-page owner-v2 admission and lease with real CPL3 calls,
+and it does not install the dispatcher into the default production runtime.
+Full Linux acceptance remains **HOLD**.

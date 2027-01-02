@@ -5,7 +5,20 @@ allocator milestone closes only its stated component tests. Work proceeds in
 dependency order, preserving the exact baseline and every unmet obligation in
 `compatibility/coverage.json`.
 
-## Current execution order — 2027-01-01
+## Current execution order — 2027-01-02
+
+The [privileged exec materializer campaign](exec-materialize-guest-v1.md)
+now passes 110 actual PC/Q35 guests: ten complete eight-page copies, 92
+ordinary refusals and eight precisely recognized compiled defects. Independent
+saved replay rechecks every full input and memory dump without new guest calls.
+The next exec boundary is the real provider/caller sequence, terminal mapping
+publication and retirement of the old address space.
+
+The [327-page lease and directory FD composition](directory-workspace327-fd-guest-v1.md)
+now passes both actual guests and saved replay: 138 public HIA calls, including
+14 directory calls across two real CR3 owners. Preserve that complete ordinary
+seam while connecting the independently qualified CPL3 whole-call entry to
+those same physical workspace owners and leases.
 
 The default entry is [runtime105](runtime105-restored-default-adoption-v1.md).
 The current manifest retains 17 whole-system gates, 422 syscall-table rows and
@@ -32,10 +45,14 @@ and retained image selection are summarized in [implementation status](implement
    to the current sources. The remaining work is allocation lifetime,
    coherent-memory ownership and the consumer's complete concurrency contract
    in a composed image.
-4. Connect directory enumeration to real syscall217 capture/return and its
-   exclusive FD/OFD, immutable-image, stable-user-mapping and live 327-page
-   workspace owners. Connect paired process lifetime to real reserved memory,
-   loader retirement, callback/TLS execution, wait/reap and selected-frame return.
+4. Compose the [qualified real CPL3 whole-call dispatcher](native-ext2-dir-whole-call-dispatch-cpl3-v1.md)
+   with the two actual owner-v2 domains and the qualified 327-page FD lease
+   seam. Use explicit owner-v2 usercopy planner and terminal interfaces: the
+   existing CPL3 graph's legacy pool/claim layout cannot stand in for a live
+   owner-v2 domain. Retain one exclusive FD/OFD, immutable image and stable user mapping
+   through syscall217 capture, complete enumeration, copyout and return.
+   Connect paired process lifetime to real reserved memory, loader retirement,
+   callback/TLS execution, wait/reap and selected-frame return.
 5. Expand the complete Linux source/configuration/UAPI, architecture, driver,
    filesystem, socket and SMP obligations in the acceptance manifest. Qualify
    each new production route in its complete image before moving its status.
