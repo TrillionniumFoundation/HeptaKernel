@@ -10,8 +10,9 @@ analyses passed against the actual ELF images with their existing capacities,
 three-times multiplier and 4096-byte reserve.
 
 This closes the source-to-object build gap for this new route. Independent
-saved-build admission and complete guest qualification remain separate
-steps. The default boot runtime remains unchanged; this result keeps
+saved-build admission has also passed with 120 freshly recompiled subjects,
+four freshly compiled Core gates and complete data-only readback. Complete
+guest qualification remains a separate step. The default boot runtime remains unchanged; this result keeps
 `runtime_qualified=false`, `default_runtime_adopted=false` and
 `full_linux_acceptance=HOLD`.
 
@@ -154,6 +155,65 @@ retain their evidence and are not promoted to `BUILT`.
 
 The actual execution root is
 `/home/qian-qi/heptakernel-945ef59a0b3c/prepared-runtime120-fresh-r1`.
-The next acceptance step independently reopens this evidence and recompiles
-the source graph before the existing full heap/scalar guest matrix can
-consume the newly built image.
+Independent saved admission now reopens this evidence and recompiles the
+source graph. The full heap/scalar matrix consumes this new admission and
+image under its own source and execution records.
+
+## Independent saved admission: actual r2 result
+
+The [independent reader](../tools/check_saved_disk_init_prepared_runtime120_v1.py)
+verifies all 542 sources, 4099 profile inputs, 1697 original artifacts and
+284 original command receipts. Full admission recompiles all 120 subjects,
+compares complete object bytes, compiles four Core gates, runs four original
+ordinary gates and repeats all four original strong stack analyses.
+All original inputs are checked again after execution.
+
+The actual full admission passed in 136.799481745 seconds. Its separate
+data-only readback passed in 7.677729282 seconds. The original stage records
+are preserved in
+[saved-admission-execution.json](../validation/prepared-runtime120-fresh-v1-20270102/saved-admission-execution.json).
+Both stderr files are empty. Original build and source identities remained
+unchanged. The saved report has 414 artifacts and 947128 bytes, SHA256
+`b6a7912e9dbeeffb85575c25bd035c55a05e46209fd60b20f60828b45f07e77f`.
+
+| Operation | Full saved admission | Later data-only readback |
+| --- | ---: | ---: |
+| Subject HIA compilations | 120 | 0 |
+| Core gate compilations | 4 | 0 |
+| Ordinary native gates | 4 | 0 |
+| Runtime subject calls | 0 | 0 |
+| Guest boots | 0 | 0 |
+
+Data-only readback launches one exact isolated Python metadata worker.
+Its guard rejects further execution, native loading and writes; that
+Python launch is separate from the zero HIA/native/guest counts.
+
+The audit retains all 18 dynamic-library requests in order: eight file
+DSOs and ten current-process requests. Before loading, each request must
+match the original source identity, AST call contract, line and qualified
+function. Unknown, missing, extra or reordered requests are rejected.
+The first r1 admission remains a FAIL record: its accounting attempted to
+compare current-process `None` requests with file paths. The original r1
+sources and evidence were preserved separately before this r2 correction.
+The saved-reader suite passes 59 pure Python tests.
+
+The [dedicated CI](../.github/workflows/prepared-runtime120-fresh-v1.yml)
+binds 618 exact input/trigger paths, restores all thirteen original profiles
+and the released PanonCall compiler, and runs fresh build plus independent
+admission and data-only readback. Its completed-stage contract is 368 HIA
+compilations, eight ordinary native gates and zero runtime subject/guest
+calls. Hosted execution remains separately observed. Its archive includes
+the complete external restored profile trees and execution directories.
+
+~~~bash
+python3 -I -S -B tools/check_saved_disk_init_prepared_runtime120_v1.py --report /absolute/evidence/prepared-runtime120-fresh/report.json --output /absolute/evidence/prepared-runtime120-saved
+python3 -I -S -B tools/check_saved_disk_init_prepared_runtime120_v1.py --verify-only /absolute/evidence/prepared-runtime120-saved/report.json
+~~~
+
+The original fresh-build tree also passed complete archival readback of
+1852 members. Its 7871359-byte tar.gz has SHA256
+`d1c2ae57cb31b77ae8f4712b363f546894622c2ddd19082136c36702e5d70459`.
+The exact record is
+[archive-readback.json](../validation/prepared-runtime120-fresh-v1-20270102/archive-readback.json).
+This local archive contains the build directory; the external compiler
+trees retain their separate identities and are not included in that archive.
