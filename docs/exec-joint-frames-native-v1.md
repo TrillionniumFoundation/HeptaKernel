@@ -134,9 +134,8 @@ python3 -I -S -B tools/restore_hia_production_runtime_toolchains_v1.py \
 The [dedicated workflow](../.github/workflows/exec-joint-frames-native-v1.yml)
 runs these stages, preserves the original evidence modes in an archive, and
 reads back every archive member before upload. Its sparse checkout covers all
-172 observed source inputs and the three original restoration catalogs. The
-hosted run must be observed separately; this publication records the completed
-ROG execution and saved replay.
+172 observed source inputs and the three original restoration catalogs. The original ROG execution and saved replay are retained below; the independent
+hosted reproduction has its own completed job and artifact.
 
 ## Original retained records
 
@@ -171,6 +170,25 @@ qualification remains relevant on failure: the driver's successful-call count
 is incremented after semantic checks, so attempted and returned counts in an
 interrupted or failing run must be read from the individual case receipts.
 This completed run has all 373 attempted calls returned and verified.
+
+## Independent hosted reproduction
+
+[Hosted run 53277891830](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53277891830)
+at commit `89414d6ec38a046629caa839331b9007b96b6812` completes successfully.
+Job `164993581773` restores all thirteen compiler profiles, passes both pure
+suites, freshly compiles and runs the 373-call original graph, then independently
+replays all 373 calls and rejects all nine semantic controls. The saved reader
+adds zero compiler, subject-native or guest execution. Final toolchain readback
+and complete mode-preserving archive verification also pass.
+
+The hosted archiver reads back 8,372 members. Its
+[original artifact](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53277891830/artifacts/18457922842)
+is `exec-joint-frames-53277891830-1`, ID `18457922842`, 32,148,921 bytes,
+with uploaded ZIP SHA-256
+`8f32a156dda0939486526f58872d9179a10bcb6c9a68e463dcf8d3821995a532`.
+These observations come from the completed job steps, original job log and
+artifact metadata; no additional local download is claimed. This independent
+execution repeats the original scenario coverage.
 
 ## Next integration
 

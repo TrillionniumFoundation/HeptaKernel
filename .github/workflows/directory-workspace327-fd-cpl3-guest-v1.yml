@@ -1,0 +1,142 @@
+{
+  "name": "Native HIA CPL3 directory calls under real 327-page leases",
+  "on": {
+    "workflow_dispatch": null,
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        ".github/**",
+        "arch/**",
+        "compatibility/**",
+        "docs/**",
+        "src/**",
+        "tests/**",
+        "tools/**",
+        "toolchains/**",
+        "third_party/**",
+        "validation/production-runtime-toolchains-v1-20261228/**",
+        "validation/qualified-kernel-vmviews-compilers-20261227/**",
+        "validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**",
+        "validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2/**"
+      ]
+    },
+    "pull_request": {
+      "paths": [
+        ".github/**",
+        "arch/**",
+        "compatibility/**",
+        "docs/**",
+        "src/**",
+        "tests/**",
+        "tools/**",
+        "toolchains/**",
+        "third_party/**",
+        "validation/production-runtime-toolchains-v1-20261228/**",
+        "validation/qualified-kernel-vmviews-compilers-20261227/**",
+        "validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**",
+        "validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2/**"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "directory327-fd-cpl3-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "actual-guests": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 120,
+      "steps": [
+        {
+          "uses": "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "with": {
+            "persist-credentials": false,
+            "sparse-checkout": ".github\narch\ncompatibility\ndocs\nsrc\ntests\ntools\ntoolchains\nthird_party\nvalidation/production-runtime-toolchains-v1-20261228\nvalidation/qualified-kernel-vmviews-compilers-20261227\nvalidation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3\nvalidation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2\n"
+          }
+        },
+        {
+          "name": "Restore and read back all thirteen pinned profiles and QEMU",
+          "shell": "bash",
+          "run": "set -euo pipefail\nevidence=\"$RUNNER_TEMP/directory327-fd-cpl3-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\nmkdir -m 700 \"$evidence\"\nmkdir -m 700 \"$evidence/tmp\"\nexport TMPDIR=\"$evidence/tmp\"\nprintf 'TMPDIR=%s\\n' \"$TMPDIR\" >> \"$GITHUB_ENV\"\npython3 -I -S -B - \"$evidence\" <<'PY'\nimport hashlib, json, os, stat, sys\nfrom pathlib import Path\noutput, root = Path(sys.argv[1]), Path.cwd()\nrows = {}\nfor name in ('.github/workflows/directory-workspace327-fd-cpl3-guest-v1.yml',\n             'docs/directory-workspace327-fd-cpl3-guest-v1.md'):\n    source = root / name\n    raw, mode = source.read_bytes(), stat.S_IMODE(source.stat().st_mode)\n    target = output / 'workflow-inputs' / name\n    target.parent.mkdir(parents=True, exist_ok=True)\n    target.write_bytes(raw)\n    target.chmod(mode)\n    assert target.read_bytes() == source.read_bytes() == raw\n    rows[name] = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(), mode=mode)\n(output / 'workflow-inputs.json').write_text(json.dumps(dict(\n    schema='heptakernel.directory327-fd-cpl3-workflow-inputs.v1',\n    source_commit=os.environ['GITHUB_SHA'], files=rows,\n    functional_qualification_claimed=False), sort_keys=True, indent=2) + '\\n')\nPY\npython3 -I -S -B tools/restore_hia_production_runtime_toolchains_v1.py --output \"$evidence/tools\" 2>&1 | tee \"$evidence/tools.log\"\npython3 -I -S -B tools/restore_hia_production_runtime_toolchains_v1.py --verify-only \"$evidence/tools\" 2>&1 | tee \"$evidence/tools-readback.log\"\npython3 -I -S -B tools/restore_hia_qualified_qemu_v1.py --output \"$evidence/qemu\" 2>&1 | tee \"$evidence/qemu.log\"\npython3 -I -S -B tools/restore_hia_qualified_qemu_v1.py --verify-only \"$evidence/qemu\" 2>&1 | tee \"$evidence/qemu-readback.log\"\n"
+        },
+        {
+          "name": "Check transport source contracts without native execution",
+          "shell": "bash",
+          "run": "set -euo pipefail\nevidence=\"$RUNNER_TEMP/directory327-fd-cpl3-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\npython3 -I -S -B tests/test_directory_workspace327_fd_cpl3_transport_v1.py 2>&1 | tee \"$evidence/transport-python.log\"\n"
+        },
+        {
+          "name": "Prepare fresh Kernel, Capture and initial IRET entries",
+          "shell": "bash",
+          "run": "set -euo pipefail\nevidence=\"$RUNNER_TEMP/directory327-fd-cpl3-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\npython3 -I -S -B tools/prepare_ext2_dir_owned_count_budget_cpl3.py --kernel-compiler-dir \"$evidence/tools/profiles/kernel\" --capture-compiler-dir \"$evidence/tools/profiles/capture\" --output \"$evidence/entry\" 2>&1 | tee \"$evidence/entry.log\"\n"
+        },
+        {
+          "name": "Build and admit the unchanged owner-v2 planner graph",
+          "shell": "bash",
+          "run": "set -euo pipefail\nevidence=\"$RUNNER_TEMP/directory327-fd-cpl3-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\npython3 -I -S -B tests/default_task_domain_usercopy_plan_v1_build_support.py --core-compiler \"$evidence/tools/profiles/core/native-compiler-rebuilt-2\" --disjoint-compiler-dir \"$evidence/tools/profiles/disjoint\" --output \"$evidence/plan\" 2>&1 | tee \"$evidence/plan.log\"\n"
+        },
+        {
+          "name": "Build and admit the original sixteen-object adoption graph",
+          "shell": "bash",
+          "run": "set -euo pipefail\nevidence=\"$RUNNER_TEMP/directory327-fd-cpl3-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\npython3 -I -S -B tests/directory_workspace327_owner_v2_adoption_build.py --core-compiler \"$evidence/tools/profiles/core/native-compiler-rebuilt-2\" --views-compiler-dir \"$evidence/tools/profiles/views\" --disjoint-compiler-dir \"$evidence/tools/profiles/disjoint\" --kernel-compiler-dir \"$evidence/tools/profiles/kernel\" --output \"$evidence/adoption\" 2>&1 | tee \"$evidence/adoption.log\"\n"
+        },
+        {
+          "name": "Preserve original lease guests, saved replay and incorrect implementations",
+          "shell": "bash",
+          "run": "set -euo pipefail\nevidence=\"$RUNNER_TEMP/directory327-fd-cpl3-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\npython3 -I -S -B tests/test_directory_workspace327_lease_guest_v1.py --build-report \"$evidence/adoption/report.json\" --qemu \"$evidence/qemu/runtime/run-qemu\" --output \"$evidence/original-guests\" 2>&1 | tee \"$evidence/original-guests.log\"\npython3 -I -S -B tests/test_directory_workspace327_lease_guest_v1.py --verify-report \"$evidence/original-guests/report.json\" 2>&1 | tee \"$evidence/original-saved.log\"\npython3 -I -S -B tests/test_directory_workspace327_lease_guest_v1_controls.py --report \"$evidence/original-guests/report.json\" --output \"$evidence/original-controls\" 2>&1 | tee \"$evidence/original-controls.log\"\n"
+        },
+        {
+          "name": "Execute real CPL3 whole calls and terminal refusals on PC and Q35",
+          "shell": "bash",
+          "run": "set -euo pipefail\nevidence=\"$RUNNER_TEMP/directory327-fd-cpl3-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\npython3 -I -S -B tests/test_directory_workspace327_fd_cpl3_guest_v1.py --build-report \"$evidence/adoption/report.json\" --plan-report \"$evidence/plan/report.json\" --entry-report \"$evidence/entry/report.json\" --profiles \"$evidence/tools/profiles\" --qemu \"$evidence/qemu/runtime/run-qemu\" --output \"$evidence/cpl3-guests\" 2>&1 | tee \"$evidence/cpl3-guests.log\"\n"
+        },
+        {
+          "name": "Replay saved bytes, transport custody and all corruption controls",
+          "shell": "bash",
+          "run": "set -euo pipefail\nevidence=\"$RUNNER_TEMP/directory327-fd-cpl3-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\npython3 -I -S -B tests/test_directory_workspace327_fd_cpl3_guest_v1.py --verify-report \"$evidence/cpl3-guests/report.json\" 2>&1 | tee \"$evidence/cpl3-saved.log\"\n"
+        },
+        {
+          "name": "Read back complete compiler and QEMU trees after execution",
+          "shell": "bash",
+          "run": "set -euo pipefail\nevidence=\"$RUNNER_TEMP/directory327-fd-cpl3-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\npython3 -I -S -B tools/restore_hia_production_runtime_toolchains_v1.py --verify-only \"$evidence/tools\" 2>&1 | tee \"$evidence/tools-final.log\"\npython3 -I -S -B tools/restore_hia_qualified_qemu_v1.py --verify-only \"$evidence/qemu\" 2>&1 | tee \"$evidence/qemu-final.log\"\n"
+        },
+        {
+          "name": "Archive and read back complete mode-preserving evidence",
+          "id": "archive",
+          "if": "always()",
+          "shell": "bash",
+          "timeout-minutes": 15,
+          "run": "set -euo pipefail\nevidence=\"$RUNNER_TEMP/directory327-fd-cpl3-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\npython3 -I -S -B tools/ext2_dir_whole_call_dispatch_v1_cpl3_ci.py --archive --output \"$evidence\"\n"
+        },
+        {
+          "name": "Retain the complete verified archive and index",
+          "if": "${{ always() && steps.archive.outcome == 'success' }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "directory327-fd-cpl3-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/directory327-fd-cpl3-${{ github.run_id }}-${{ github.run_attempt }}.tar.gz\n${{ runner.temp }}/directory327-fd-cpl3-${{ github.run_id }}-${{ github.run_attempt }}.tar.gz.index.json\n",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Retain partial raw diagnostics if archive verification fails",
+          "if": "${{ always() && steps.archive.outcome != 'success' }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "directory327-fd-cpl3-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/directory327-fd-cpl3-${{ github.run_id }}-${{ github.run_attempt }}",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}

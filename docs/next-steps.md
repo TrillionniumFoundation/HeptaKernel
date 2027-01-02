@@ -20,8 +20,10 @@ of the old address space.
 The [327-page lease and directory FD composition](directory-workspace327-fd-guest-v1.md)
 now passes both actual guests and saved replay: 138 public HIA calls, including
 14 directory calls across two real CR3 owners. Preserve that complete ordinary
-seam while connecting the independently qualified CPL3 whole-call entry to
-those same physical workspace owners and leases.
+seam. The [new CPL3 composition](directory-workspace327-fd-cpl3-guest-v1.md)
+now joins the same physical owners and leases in two actual guests: 180 public
+HIA returns, complete memory and raw transport replay, fourteen trace controls
+and thirteen transport controls pass.
 
 The [prepared heap campaign](prepared-heap-cpl3-usercopy-v1.md) now qualifies
 34 actual guests and 172 returns on the retained runtime120 image, including
@@ -56,11 +58,11 @@ and retained image selection are summarized in [implementation status](implement
    to the current sources. The remaining work is allocation lifetime,
    coherent-memory ownership and the consumer's complete concurrency contract
    in a composed image.
-4. Compose the [qualified real CPL3 whole-call dispatcher](native-ext2-dir-whole-call-dispatch-cpl3-v1.md)
-   with the two actual owner-v2 domains and the qualified 327-page FD lease
-   seam. Use explicit owner-v2 usercopy planner and terminal interfaces: the
-   existing CPL3 graph's legacy pool/claim layout cannot stand in for a live
-   owner-v2 domain. Retain one exclusive FD/OFD, immutable image and stable user mapping
+4. Extend the original complete whole-call regression matrix to the
+   [qualified CPL3 owner-v2 and 327-page lease composition](directory-workspace327-fd-cpl3-guest-v1.md).
+   Its real planner, protected transfer terminal, syscall capture, copyout and
+   return now pass together. Connect device-produced directory snapshots,
+   pathname resolution and the production syscall route. Retain one exclusive FD/OFD, immutable image and stable user mapping
    through syscall217 capture, complete enumeration, copyout and return.
    Connect paired process lifetime to real reserved memory, loader retirement,
    callback/TLS execution, wait/reap and selected-frame return.
