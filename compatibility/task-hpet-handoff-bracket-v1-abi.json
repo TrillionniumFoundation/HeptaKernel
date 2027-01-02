@@ -1,0 +1,223 @@
+{
+  "schema": "heptakernel.task-hpet-handoff-bracket-abi.v1",
+  "source": "src/task_hpet_handoff_bracket_v1.hepta",
+  "source_sha256": "07a5870cc3e47e8075060f83e5f0c0c32f1233c45cc0d183e5b4b0f25e47ef0e",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "exports": [
+    {
+      "name": "native_task_hpet_handoff_bracket_init_v1",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        24,
+        128,
+        512
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "register_words": 6
+    },
+    {
+      "name": "native_task_hpet_handoff_bracket_pair_v1",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        64,
+        160,
+        512
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "register_words": 6
+    }
+  ],
+  "imports": [
+    {
+      "name": "native_hpet_clock_domain_sample_v1",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "register_words": 6,
+      "call_sites": 3
+    }
+  ],
+  "complete_ordinary_graph": {
+    "objects": 3,
+    "abi_records": 7,
+    "external_relocations": 4,
+    "original_domain_and_converter_complete": true
+  },
+  "owner": {
+    "bytes": 128,
+    "encoding": "16 little-endian u64 words",
+    "magic_ascii": "HIABND01",
+    "version": 1,
+    "fields": [
+      "magic",
+      "version",
+      "tid",
+      "task_incarnation",
+      "revision",
+      "clock_incarnation",
+      "bracket_count",
+      "last_start_sample_number",
+      "last_end_sample_number",
+      "last_start_cycles",
+      "last_end_cycles",
+      "last_start_ns",
+      "last_end_ns",
+      "last_width_ns",
+      "total_bracket_ns",
+      "reserved_zero"
+    ],
+    "tid_min": 1,
+    "tid_max": 2147483647,
+    "initial_revision": 1,
+    "revision_equals_bracket_count_plus_one": true,
+    "initial_sample_number": 1
+  },
+  "workspace": {
+    "bytes": 512,
+    "canonical_owner": [
+      0,
+      128
+    ],
+    "complete_private_owner_trial": [
+      128,
+      256
+    ],
+    "first_original_clock_workspace": [
+      256,
+      384
+    ],
+    "second_original_clock_workspace": [
+      384,
+      512
+    ],
+    "every_nonzero_preserves_all_canonical_owner_bytes": true,
+    "scratch_may_change_on_refusal": true,
+    "shape_refusal_preserves_entire_workspace": true,
+    "full_trial_copied_before_first_pair_conversion": true,
+    "only_after_both_conversions_and_capacity_checks_is_trial_published": true
+  },
+  "init": {
+    "config_bytes": 24,
+    "config_fields": [
+      "version1",
+      "tid",
+      "task_incarnation"
+    ],
+    "seed_bytes": 128,
+    "seed_parts": {
+      "domain": [
+        0,
+        64
+      ],
+      "first_hpet_sample": [
+        64,
+        128
+      ]
+    },
+    "canonical_owner_completely_zero_before_init": true,
+    "original_domain_and_sample_validation": true
+  },
+  "pair": {
+    "domain_bytes": 64,
+    "immutable_domain": true,
+    "packet_bytes": 160,
+    "packet_parts": {
+      "control": [
+        0,
+        32
+      ],
+      "start_sample": [
+        32,
+        96
+      ],
+      "end_sample": [
+        96,
+        160
+      ]
+    },
+    "control_fields": [
+      "version1",
+      "tid",
+      "task_incarnation",
+      "expected_revision"
+    ],
+    "complete_original_clock_conversion_for_each_sample": true,
+    "sequence": "start_sample_number > previous_end_sample_number; end_sample_number > start_sample_number",
+    "cycles": "start_cycles >= previous_end_cycles; end_cycles >= start_cycles",
+    "nanoseconds": "start_ns >= previous_end_ns; end_ns >= start_ns",
+    "sample_gaps_allowed": true,
+    "zero_width_allowed": true,
+    "publish_count_per_success": 1,
+    "revision_increment_per_success": 1
+  },
+  "status": {
+    "success": 0,
+    "bad_shape": 256,
+    "bad_config": 257,
+    "owner_not_empty": 258,
+    "bad_owner": 259,
+    "identity_or_revision_mismatch": 260,
+    "chronology_or_sequence_refused": 261,
+    "revision_or_total_overflow": 262,
+    "noninitial_seed": 264,
+    "original_clock_nonzero_status_forwarded_full_u64": true,
+    "each_original_clock_call_requires_full_u64_zero": true
+  },
+  "measurement": {
+    "name": "handoff_bracket_ns",
+    "formula": "floor_ns(end_sample - domain_epoch) - floor_ns(start_sample - domain_epoch)",
+    "includes_boundary_transport_overhead": true,
+    "legacy_cpu_user_ns_modified": false,
+    "legacy_cpu_system_ns_modified": false,
+    "strict_hardware_cpl3_residence": false
+  },
+  "ownership": {
+    "exclusive_single_caller": true,
+    "resident_disjoint_roots": true,
+    "raw_pointer_authentication": false,
+    "incarnation_issuance_in_caller": true,
+    "observers_excluded_during_final_copy": true,
+    "hardware_atomic_publication": false,
+    "arbitrary_memory_fault_rollback": false,
+    "hardware_provider_rollback": false
+  },
+  "untouched_sources": {
+    "src/hpet_clock_domain_v1.hepta": "9007507041c06d79539f1daa5a06bbc69fd120a48fee7f1d1523ab6ebc2fedaf",
+    "src/hpet_epoch_ns_values_v1.hepta": "feae3576b891fa724a2da0c28c48fcecc9e9638348effcf846b005391d33cdf0"
+  },
+  "qualification": {
+    "source_candidate": true,
+    "native_executed": false,
+    "guest_executed": false,
+    "actual_boundary_wiring_qualified": false,
+    "default_runtime_integrated": false,
+    "irq_nmi_smp_qualified": false,
+    "full_linux_acceptance": "HOLD"
+  }
+}
