@@ -3880,13 +3880,15 @@ block length(l_f:readbuf,l_o:mutbuf,l_n:usize,l_c:usize,l_extra:usize)
   l_min:u64 = const() {"value":8}
   l_echo:u64 = const() {"value":7}
   l_zero:u64 = const() {"value":0}
-  l_total:u64 = int.add.wrap(l_header,l_size)
+  l_total:u64 = int.add.wrap(l_header,l_ulen)
   l_input_end:u64 = int.add.wrap(l_header,l_ip_size)
   l_ip_min:u64 = int.add.wrap(l_min,l_extra64)
   l_n64:u64 = int.cast(l_n) {"mode":"wrap"}
   l_c64:u64 = int.cast(l_c) {"mode":"wrap"}
   l_a:bool = compare.ge(l_ip_size,l_ip_min)
-  l_b:bool = compare.eq(l_size,l_ulen)
+  l_upper:bool = compare.le(l_ulen,l_size)
+  l_lower:bool = compare.le(l_min,l_ulen)
+  l_b:bool = bool.and(l_lower,l_upper)
   l_d:bool = compare.le(l_input_end,l_n64)
   l_e:bool = compare.le(l_total,l_c64)
   l_g:bool = compare.ne(l_sport,l_zero)
@@ -3899,7 +3901,7 @@ block length(l_f:readbuf,l_o:mutbuf,l_n:usize,l_c:usize,l_extra:usize)
   l_ghj:bool = bool.and(l_gh,l_j)
   l_ok:bool = bool.and(l_abde,l_ghj)
   l_end:usize = int.cast(l_total) {"mode":"wrap"}
-  branch l_ok checksum(l_f,l_o,l_end,l_size,l_extra) reject()
+  branch l_ok checksum(l_f,l_o,l_end,l_ulen,l_extra) reject()
 block checksum(k_f:readbuf,k_o:mutbuf,k_end:usize,k_size:u64,k_extra:usize)
   k_first:usize = const() {"value":22}
   k_addresses:usize = const() {"value":54}

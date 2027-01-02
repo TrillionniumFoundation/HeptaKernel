@@ -66,8 +66,9 @@ def stateless_frames(rng, index):
         ("icmp4", legacy.icmp4.packet(rng, index, 17)),
         ("icmp6", legacy.ipv6.packet(rng, index, 17)),
         ("ndp", legacy.ndp.packet(rng, index, dad=dad, slla=not dad)),
-        ("udp6", legacy.udp6.packet(rng, index, 17)),
-        ("udp6-atomic", atomic.packet(rng, index, 17, reserved=255, flags=6))]
+        ("udp6", legacy.udp6.packet(rng, index, 17, trailing=1 + index % 7)),
+        ("udp6-atomic", atomic.packet(rng, index, 17, reserved=255, flags=6,
+                                     trailing=1 + index % 7))]
     result = []
     for name, frame in frames:
         assert legacy.oracle(frame, 2048)[0] != BAD
