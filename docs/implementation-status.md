@@ -8,12 +8,13 @@ syscall obligation has been marked verified.
 
 ## Current default and acceptance inventory — 2027-01-02
 
-Two additional native integration checkpoints are now qualified:
+Three additional native integration checkpoints are now qualified:
 
 | Integration | Actual execution and independent verification | Remaining production boundary |
 | --- | --- | --- |
 | [First-exec eight-page materialization](exec-materialize-guest-v1.md) | 110 PC/Q35 guests, 110 attempts, 108 returns, ten complete copies, 92 refusals and eight exact compiled-defect rejections; 27 saved-memory regressions and complete zero-new-guest replay. | Real provider/caller composition, terminal publication and old-address-space retirement. |
 | [Directory FD operations under real 327-page leases](directory-workspace327-fd-guest-v1.md) | Two PC/Q35 guests, 138 public HIA calls, 14 directory calls and 32 retained hardware-fault checks; complete traces and nine saved-data controls replay successfully. | Compose the real CPL3 whole-call dispatcher with these same live owners and leases, then qualify default routing. |
+| [Prepared runtime120 heap and scalar usercopy](prepared-heap-cpl3-usercopy-v1.md) | 34 new PC/Q35 guests, 172 returns and 196,608 complete heap-frame bytes; real CPL3 load/store, release/reuse and thirty scalar-copy guests; complete saved replay and sixteen rejected controls. | Fresh whole-runtime reconstruction, remaining heap-backed consumers and production default integration. |
 
 The [runtime109 retained-source binding correction](runtime109-retained-native-binding-v1.md)
 keeps the original recursive native reader in its recorded source root and

@@ -20,6 +20,13 @@ now passes both actual guests and saved replay: 138 public HIA calls, including
 seam while connecting the independently qualified CPL3 whole-call entry to
 those same physical workspace owners and leases.
 
+The [prepared heap campaign](prepared-heap-cpl3-usercopy-v1.md) now qualifies
+34 actual guests and 172 returns on the retained runtime120 image, including
+real CPL3 zero/load/store checks, release/reuse and heap-backed scalar I/O.
+Complete saved replay and sixteen corruption/refusal controls pass. The new
+621-file isolated restoration makes this exact campaign reproducible from the
+published source and runtime capsules.
+
 The default entry is [runtime105](runtime105-restored-default-adoption-v1.md).
 The current manifest retains 17 whole-system gates, 422 syscall-table rows and
 659 source-family obligations, with none complete. The implementation inventory
@@ -30,14 +37,15 @@ and retained image selection are summarized in [implementation status](implement
    [runtime109 umask graph](native-disk-init-fs-umask-runtime109-v1.md), then run
    its full 45-boot campaign and saved verification. Record an observed link
    result only after the image exists and passes the whole-image gates.
-2. Compose the accepted immutable ELF, qualified
+2. Complete fresh production reconstruction of the prepared shared-VM/heap
+   image and carry the [qualified 34-guest heap campaign](prepared-heap-cpl3-usercopy-v1.md)
+   into that new image. Preserve the accepted immutable ELF,
    [shared configuration v2](native-disk-init-shared-config-v2-qualification.md),
-   [qualified cold brk metadata producer](native-disk-init-brk-boot-prepare-v1.md)
-   and released [prepared caller profile](native-hia-panoncall.md) with the
-   prepared shared VM caller. Preserve the configured cold-owner order,
-   full-width statuses, physical custody and all original whole-stack limits.
-   Ordinary metadata qualification and exact terminal admission are complete;
-   final-image text/ownership binding and the actual guest path remain open.
+   [cold brk metadata producer](native-disk-init-brk-boot-prepare-v1.md),
+   [prepared caller profile](native-hia-panoncall.md), configured cold-owner
+   order, full-width statuses, physical custody and all original whole-stack
+   limits. Extend the real heap-backed route to the remaining vector and
+   descriptor consumers, then qualify the complete default guest matrix.
 3. Select real production consumers of the twelve [qualified atomic32
    derived and conditional interfaces](native-linux-atomic32-extensions-v1.md).
    Their original-C native comparison, concurrent retained returns,

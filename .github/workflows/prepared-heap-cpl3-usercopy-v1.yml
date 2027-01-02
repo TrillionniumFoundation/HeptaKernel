@@ -1,0 +1,102 @@
+name: Actual HIA prepared heap and scalar usercopy
+'on':
+  workflow_dispatch: null
+  push:
+    branches: [main]
+    paths: &heap_paths
+      - .github/workflows/prepared-heap-cpl3-usercopy-v1.yml
+      - compatibility/disk-init-prepared-heap-inputs-v1.json
+      - tests/disk_init_prepared_heap_*.py
+      - tests/test_disk_init_prepared_heap_*.py
+      - tests/test_restore_disk_init_prepared_heap_inputs_v1.py
+      - tools/*disk_init_prepared_heap*.py
+      - tools/restore_hia_qualified_qemu_v1.py
+      - tools/ext2_dir_whole_call_dispatch_v1_cpl3_ci.py
+      - validation/prepared-heap-source-v1-20270102/**
+      - validation/prepared-runtime-stack-recovery-v2-20270101/**
+  pull_request:
+    paths: *heap_paths
+permissions:
+  contents: read
+concurrency:
+  group: prepared-heap-cpl3-usercopy-v1-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  actual-guests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            arch
+            compatibility
+            docs
+            src
+            tests
+            tools
+            validation/prepared-heap-source-v1-20270102
+            validation/prepared-runtime-stack-recovery-v2-20270101
+            validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2
+      - name: Verify archive restoration and ordinary replay contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tests/test_restore_disk_init_prepared_heap_inputs_v1.py -v
+          evidence="$RUNNER_TEMP/prepared-heap-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -m 700 "$evidence"
+          python3 -I -S -B tools/restore_disk_init_prepared_heap_inputs_v1.py --output "$evidence/prepared" | tee "$evidence/prepared-restore.log"
+          python3 -I -S -B tools/restore_disk_init_prepared_heap_inputs_v1.py --verify-only "$evidence/prepared" | tee "$evidence/prepared-readback.log"
+          python3 -I -S -B tools/restore_hia_qualified_qemu_v1.py --output "$evidence/qemu" | tee "$evidence/qemu-restore.log"
+          python3 -I -S -B tools/restore_hia_qualified_qemu_v1.py --verify-only "$evidence/qemu" | tee "$evidence/qemu-readback.log"
+          cd "$evidence/prepared/source"
+          python3 -I -S -B tests/test_disk_init_prepared_heap_reference_v1.py -v
+          python3 -I -S -B tests/test_disk_init_prepared_heap_replay_contract_v1.py -v
+      - name: Run all 34 actual CPL3 heap and scalar copy guests
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/prepared-heap-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          cd "$evidence/prepared/source"
+          python3 -I -S -B tools/run_disk_init_prepared_heap_guest_v1.py --mode full --build-report "$evidence/prepared/inputs/build-report.json" --linked "$evidence/prepared/inputs/guest.elf" --image "$evidence/prepared/inputs/guest32.elf" --qemu-runtime "$evidence/qemu/runtime" --output "$evidence/full" | tee "$evidence/full.log"
+      - name: Independently replay every observation and all 16 corruption controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/prepared-heap-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          cd "$evidence/prepared/source"
+          python3 -I -S -B tools/check_disk_init_prepared_heap_saved_v1.py --report "$evidence/full/report.json" --output "$evidence/saved" | tee "$evidence/saved.log"
+          cd "$GITHUB_WORKSPACE"
+          python3 -I -S -B tools/restore_disk_init_prepared_heap_inputs_v1.py --verify-only "$evidence/prepared" | tee "$evidence/prepared-final.log"
+          python3 -I -S -B tools/restore_hia_qualified_qemu_v1.py --verify-only "$evidence/qemu" | tee "$evidence/qemu-final.log"
+      - name: Archive and read back complete mode-preserving evidence
+        id: archive
+        if: always()
+        shell: bash
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/prepared-heap-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tools/ext2_dir_whole_call_dispatch_v1_cpl3_ci.py --archive --output "$evidence"
+      - name: Retain the verified archive and complete readback index
+        if: ${{ always() && steps.archive.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: prepared-heap-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/prepared-heap-${{ github.run_id }}-${{ github.run_attempt }}.tar.gz
+            ${{ runner.temp }}/prepared-heap-${{ github.run_id }}-${{ github.run_attempt }}.tar.gz.index.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Retain raw diagnostics if archive verification fails
+        if: ${{ always() && steps.archive.outcome != 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: prepared-heap-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/prepared-heap-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
