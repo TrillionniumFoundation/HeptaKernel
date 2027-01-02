@@ -633,6 +633,156 @@ CURRENT_GUEST_CONSUMERS = (
 )
 
 
+class CampaignCountInventoryTests(unittest.TestCase):
+    """Check synthetic receipt counts, without claiming native or guest calls."""
+
+    SCOPES = ('descriptor-start', 'device-prepare', 'import-prepare')
+
+    def manifest(self, scope):
+        return json.loads((ROOT / 'compatibility' /
+            f'disk-init-{scope}-ci-counts.json').read_bytes())
+
+    def built(self, count):
+        schema = LOADER_SCHEMA if count == 100 else DISPATCH_SCHEMA
+        return dict(status='BUILT', native_linked_object_count=count,
+            native_call_binding={str(index): {} for index in range(25)},
+            native=dict(status='COMPILED', schema=schema, linked_object_count=count,
+                object_paths=[f'object-{index}' for index in range(count)],
+                object_sha256=[f'{index:064x}' for index in range(count)]))
+
+    def reports(self, expected, count):
+        reports = {name: dict(report=copy.deepcopy(fields))
+                   for name, fields in expected['campaigns'].items()}
+        reports['binding']['report']['current_runtime_native_object_count'] = count
+        return reports
+
+    def test_published_manifests_preserve_component_and_execution_counts(self):
+        # Values from the original three campaigns do not grow when the
+        # containing runtime adds its callback dispatcher object.
+        fixed = {
+            'descriptor-start': (95, 94, 119, 902, 384),
+            'device-prepare': (96, 95, 18, 429, 256),
+            'import-prepare': (97, 96, 18, 616, 128),
+        }
+        for scope, values in fixed.items():
+            with self.subTest(scope=scope):
+                expected = self.manifest(scope)
+                self.assertEqual(expected['schema'], f'heptakernel.{scope}-ci-counts.v2')
+                campaigns = expected['campaigns']
+                binding = campaigns['binding']
+                self.assertEqual((binding['native_object_count'],
+                    binding['preserved_predecessor_objects'], binding['rejected_controls'],
+                    campaigns['host']['total_native_coordinator_calls'],
+                    campaigns['transport']['native_entries']), values)
+                self.assertEqual(binding['current_runtime_native_object_count'],
+                    {LOADER_SCHEMA: 100, DISPATCH_SCHEMA: 101})
+
+    def test_all_three_campaigns_accept_each_exact_containing_runtime(self):
+        for scope in self.SCOPES:
+            for count in (100, 101):
+                with self.subTest(scope=scope, count=count):
+                    expected = self.manifest(scope)
+                    consumer.check_count_inventory(expected, self.reports(expected, count),
+                        scope=scope, built=self.built(count))
+
+    def test_current101_no_longer_inherits_the_runtime100_count(self):
+        for scope in self.SCOPES:
+            expected = self.manifest(scope)
+            for built_count, report_count in ((101, 100), (100, 101), (101, 102)):
+                with self.subTest(scope=scope, built=built_count, report=report_count):
+                    with self.assertRaises(AssertionError):
+                        consumer.check_count_inventory(expected,
+                            self.reports(expected, report_count), scope=scope,
+                            built=self.built(built_count))
+
+    def test_version2_requires_a_build_and_a_complete_exact_schema_mapping(self):
+        expected = self.manifest('descriptor-start')
+        reports = self.reports(expected, 101)
+        with self.assertRaises(AssertionError):
+            consumer.check_count_inventory(expected, reports)
+        invalid = (100, 101, [100, 101], {DISPATCH_SCHEMA: 101},
+            {LOADER_SCHEMA: 101, DISPATCH_SCHEMA: 100},
+            {LOADER_SCHEMA: 100, DISPATCH_SCHEMA: 101.0},
+            {LOADER_SCHEMA: 100, DISPATCH_SCHEMA: 101, 'unknown': 102})
+        for counts in invalid:
+            with self.subTest(counts=counts):
+                changed = copy.deepcopy(expected)
+                changed['campaigns']['binding']['current_runtime_native_object_count'] = counts
+                with self.assertRaises(AssertionError):
+                    consumer.check_count_inventory(changed, reports, built=self.built(101))
+
+    def test_build_schema_status_inventory_lengths_and_counts_are_bound(self):
+        expected = self.manifest('descriptor-start')
+        reports = self.reports(expected, 101)
+        mutations = (
+            (('status',), 'PASS'), (('native', 'status'), 'BUILT'),
+            (('native', 'schema'), LOADER_SCHEMA),
+            (('native', 'schema'), 'unknown'),
+            (('native_linked_object_count',), 100),
+            (('native_linked_object_count',), 101.0),
+            (('native', 'linked_object_count'), 100),
+            (('native', 'linked_object_count'), 101.0),
+            (('native', 'object_paths'), ['object'] * 100),
+            (('native', 'object_sha256'), ['0' * 64] * 100),
+            (('native_call_binding',), {str(index): {} for index in range(24)}),
+        )
+        for path, value in mutations:
+            with self.subTest(path=path, value=value):
+                built = self.built(101)
+                set_field(built, path, value)
+                with self.assertRaises((AssertionError, KeyError)):
+                    consumer.check_count_inventory(expected, reports, built=built)
+
+    def test_each_fixed_count_remains_mandatory(self):
+        for scope in self.SCOPES:
+            expected = self.manifest(scope)
+            for name, fields in expected['campaigns'].items():
+                for key, value in fields.items():
+                    if isinstance(value, dict):
+                        continue
+                    with self.subTest(scope=scope, campaign=name, field=key):
+                        reports = self.reports(expected, 101)
+                        reports[name]['report'][key] = value + 1
+                        with self.assertRaises(AssertionError):
+                            consumer.check_count_inventory(expected, reports,
+                                scope=scope, built=self.built(101))
+
+    def test_reported_counts_require_integers_including_zero(self):
+        expected = self.manifest('descriptor-start')
+        for key, value in (('guest_executions', False),
+                ('current_runtime_native_object_count', 101.0)):
+            with self.subTest(key=key, value=value):
+                reports = self.reports(expected, 101)
+                reports['binding']['report'][key] = value
+                with self.assertRaises(AssertionError):
+                    consumer.check_count_inventory(expected, reports, built=self.built(101))
+
+    def test_legacy_version1_keeps_its_exact_runtime100_boundary(self):
+        for scope in self.SCOPES:
+            with self.subTest(scope=scope):
+                expected = self.manifest(scope)
+                expected['schema'] = f'heptakernel.{scope}-ci-counts.v1'
+                expected['campaigns']['binding']['current_runtime_native_object_count'] = 100
+                consumer.check_count_inventory(expected, self.reports(expected, 100), scope=scope)
+                consumer.check_count_inventory(expected, self.reports(expected, 100),
+                    scope=scope, built=self.built(100))
+                for report_count in (100, 101):
+                    with self.assertRaises(AssertionError):
+                        consumer.check_count_inventory(expected, self.reports(expected, report_count),
+                            scope=scope, built=self.built(101))
+
+    def test_unknown_or_cross_campaign_manifest_schema_is_rejected(self):
+        expected = self.manifest('descriptor-start')
+        for schema in ('heptakernel.descriptor-start-ci-counts.v3',
+                'heptakernel.device-prepare-ci-counts.v2'):
+            with self.subTest(schema=schema):
+                changed = copy.deepcopy(expected)
+                changed['schema'] = schema
+                with self.assertRaises(AssertionError):
+                    consumer.check_count_inventory(changed, self.reports(expected, 101),
+                        built=self.built(101))
+
+
 class GuestOutputBoundary(Exception):
     """The real main reached output creation; no guest work has started."""
     def __init__(self, local_values):

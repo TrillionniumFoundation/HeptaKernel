@@ -35,7 +35,8 @@ def running(pid):
     path = Path('/proc') / str(pid) / 'stat'
     try:
         return path.read_text().split(') ', 1)[1].split()[0] != 'Z'
-    except FileNotFoundError:
+    except (FileNotFoundError, ProcessLookupError):
+        # procfs can lose the task before open (ENOENT) or before read (ESRCH).
         return False
 
 
@@ -67,22 +68,64 @@ class RuntimeProcesses(unittest.TestCase):
             time.sleep(0.01)
         self.assertTrue(path.exists(), 'process fixture did not become ready')
 
+    def timeout_after_ready(self, ready):
+        original = cache.wait_without_reaping
+
+        def wait(process, timeout):
+            # Starting two interpreters can exceed the intentionally short
+            # timeout on a busy runner. Start that clock only once the fixture
+            # has published its PID and installed its SIGTERM handler.
+            self.wait_file(ready)
+            return original(process, timeout)
+
+        return patch.object(cache, 'wait_without_reaping', wait)
+
     def assert_dead(self, pid):
         deadline = time.monotonic() + 3
         while running(pid) and time.monotonic() < deadline:
             time.sleep(0.01)
         self.assertFalse(running(pid), 'abandoned process is still runnable')
 
+    def test_process_exiting_after_stat_open_is_not_runnable(self):
+        process = self.child('import time;time.sleep(30)')
+        stat = Path('/proc') / str(process.pid) / 'stat'
+        open_original = Path.open
+
+        def open_then_exit(path, *args, **kwargs):
+            stream = open_original(path, *args, **kwargs)
+            if path == stat:
+                # Leave a real procfs handle open across exit and reap. Linux
+                # then reports ESRCH at read(), rather than ENOENT at open().
+                process.kill()
+                process.wait(timeout=5)
+            return stream
+
+        with patch.object(Path, 'open', open_then_exit):
+            self.assertFalse(running(process.pid))
+
+    def test_process_stat_observer_preserves_unrelated_errors(self):
+        for error in (PermissionError('unreadable stat'), OSError('I/O failure')):
+            with self.subTest(error=type(error).__name__):
+                with patch.object(Path, 'read_text', side_effect=error):
+                    with self.assertRaises(type(error)):
+                        running(os.getpid())
+
     def family(self, *, exited_leader=False, detached=False, exit_code=0):
         ready = self.base / 'descendant.json'
         finished = self.base / 'detached-finished'
-        duration = 1.2 if detached else 30
+        release = self.base / 'detached-release'
+        lifetime = (
+            f'release=pathlib.Path({str(release)!r});deadline=time.monotonic()+30\n'
+            'while not release.exists() and time.monotonic()<deadline: time.sleep(0.01)\n'
+            if detached else 'time.sleep(30)\n')
         descendant = (
             'import json,os,pathlib,signal,time;'
             'signal.signal(signal.SIGTERM,signal.SIG_IGN);'
-            f'pathlib.Path({str(ready)!r}).write_text(json.dumps(dict('
+            f'ready=pathlib.Path({str(ready)!r});pending=ready.with_suffix(".tmp");'
+            'pending.write_text(json.dumps(dict('
             'pid=os.getpid(),sid=os.getsid(0),pgid=os.getpgrp())));'
-            f'time.sleep({duration});'
+            'pending.replace(ready)\n'
+            + lifetime +
             f'pathlib.Path({str(finished)!r}).write_text("done")')
         parent = (
             'import subprocess,sys,time,os,pathlib;'
@@ -150,7 +193,8 @@ class RuntimeProcesses(unittest.TestCase):
 
     def test_timeout_kills_descendant_ignoring_sigterm(self):
         source, ready, _ = self.family()
-        self.assertEqual(cache.run_logged(argv(source), self.base, 'run', timeout=0.8), 124)
+        with self.timeout_after_ready(ready):
+            self.assertEqual(cache.run_logged(argv(source), self.base, 'run', timeout=0.8), 124)
         self.wait_file(ready)
         row = json.loads(ready.read_bytes())
         self.assertNotEqual(row['pgid'], os.getpgrp())
@@ -214,14 +258,19 @@ class RuntimeProcesses(unittest.TestCase):
 
     def test_detached_descendant_is_outside_cleanup_scope(self):
         source, ready, finished = self.family(detached=True)
-        self.assertEqual(cache.run_logged(argv(source), self.base, 'run', timeout=0.4), 124)
-        self.wait_file(ready)
-        row = json.loads(ready.read_bytes())
-        self.assertEqual(row['sid'], row['pid'])
-        self.assertEqual(row['pgid'], row['pid'])
-        self.assertTrue(running(row['pid']))
-        # This bounded fixture exits by itself. The wrapper intentionally does
-        # not cross sessions or chase all descendants through the host tree.
+        try:
+            with self.timeout_after_ready(ready):
+                self.assertEqual(cache.run_logged(argv(source), self.base, 'run', timeout=0.4), 124)
+            self.wait_file(ready)
+            row = json.loads(ready.read_bytes())
+            self.assertEqual(row['sid'], row['pid'])
+            self.assertEqual(row['pgid'], row['pid'])
+            self.assertTrue(running(row['pid']))
+        finally:
+            # Release only after observing survival. The wrapper must leave
+            # this separate session alone; fixture exit is explicitly owned
+            # by the test and has a bounded fallback if the test is interrupted.
+            (self.base / 'detached-release').touch()
         self.wait_file(finished)
         self.assert_dead(row['pid'])
 
@@ -232,8 +281,9 @@ class RuntimeProcesses(unittest.TestCase):
 
     def test_saved_verifier_timeout_cleans_group_without_cache_writes(self):
         source, ready, _ = self.family()
-        with self.assertRaises(subprocess.TimeoutExpired):
-            cache.run_saved_verifier(argv(source), timeout=0.8)
+        with self.timeout_after_ready(ready):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                cache.run_saved_verifier(argv(source), timeout=0.8)
         self.wait_file(ready)
         self.assert_dead(json.loads(ready.read_bytes())['pid'])
         self.assertEqual([path.name for path in self.base.iterdir()], [ready.name])

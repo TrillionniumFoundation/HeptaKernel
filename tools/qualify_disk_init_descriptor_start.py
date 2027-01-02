@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Bind descriptor, device, or import preparation campaigns to one unchanged runtime100."""
+"""Bind descriptor, device, or import campaigns to one exact runtime100/101."""
 from __future__ import annotations
 import argparse
 import hashlib
@@ -19,6 +19,10 @@ NAMES = ('host', 'transport', 'binding', 'paging-activate-binding',
          'cr3-refusal', 'boot-stack', 'fault-stack', 'exit-stack', 'callback-stack',
          'stop-paths', 'normal', 'process', 'readonly', 'timer', 'provider',
          'aggregate-controls', 'activation-observer')
+RUNTIME_NATIVE_OBJECT_COUNTS = {
+    'heptakernel.disk-init-loader-alias-start-runtime-native-build.v1': 100,
+    'heptakernel.disk-init-callback-dispatch-runtime-native-build.v1': 101,
+}
 
 
 def identity(path):
@@ -44,11 +48,7 @@ def authenticated(receipt):
 
 def runtime_object_count(built):
     native = built['native']
-    counts = {
-        'heptakernel.disk-init-loader-alias-start-runtime-native-build.v1': 100,
-        'heptakernel.disk-init-callback-dispatch-runtime-native-build.v1': 101,
-    }
-    count = counts[native['schema']]
+    count = RUNTIME_NATIVE_OBJECT_COUNTS[native['schema']]
     assert built['status'] == 'BUILT' and native['status'] == 'COMPILED'
     assert type(built['native_linked_object_count']) is int
     assert type(native['linked_object_count']) is int
@@ -58,14 +58,31 @@ def runtime_object_count(built):
     return count
 
 
-def check_count_inventory(expected, reports, scope='descriptor-start'):
-    assert expected['schema'] == 'heptakernel.' + scope + '-ci-counts.v1'
+def check_count_inventory(expected, reports, scope='descriptor-start', *, built=None):
+    schema = 'heptakernel.' + scope + '-ci-counts.'
+    assert expected['schema'] in (schema + 'v1', schema + 'v2')
     assert set(expected['campaigns']) == {'host', 'transport', 'binding'}
+    runtime_count = None
+    if expected['schema'] == schema + 'v2':
+        # Component and execution counts stay fixed. Only the containing runtime
+        # has two qualified shapes, selected by the verified build schema rather
+        # than by a self-reported count or a range of acceptable integers.
+        counts = expected['campaigns']['binding']['current_runtime_native_object_count']
+        assert isinstance(counts, dict) and counts == RUNTIME_NATIVE_OBJECT_COUNTS
+        assert all(type(value) is int for value in counts.values())
+        assert built is not None, 'version 2 count inventory requires the runtime build'
+        runtime_count = runtime_object_count(built)
+        assert counts[built['native']['schema']] == runtime_count
+    elif built is not None:
+        assert expected['campaigns']['binding']['current_runtime_native_object_count'] == runtime_object_count(built)
     for name, fields in expected['campaigns'].items():
         assert isinstance(fields, dict) and fields, name
         for key, count in fields.items():
+            if runtime_count is not None and (name, key) == ('binding', 'current_runtime_native_object_count'):
+                count = runtime_count
             assert isinstance(count, int) and not isinstance(count, bool) and count >= 0
-            assert reports[name]['report'][key] == count, (name, key, count)
+            actual = reports[name]['report'][key]
+            assert type(actual) is int and actual == count, (name, key, count, actual)
     assert any(value > 0 for value in expected['campaigns']['host'].values())
     assert any(value > 0 for value in expected['campaigns']['transport'].values())
     assert expected['campaigns']['binding']['rejected_controls'] > 0
@@ -1619,16 +1636,16 @@ def main(*, device_prepare=False, import_prepare=False):
     if extended_prepare:
         descriptor_counts_identity = identity(ROOT / 'compatibility/disk-init-descriptor-start-ci-counts.json')
         descriptor_counts = authenticated(descriptor_counts_identity)
-        check_count_inventory(descriptor_counts, reports)
+        check_count_inventory(descriptor_counts, reports, built=built)
         device_counts_identity = identity(ROOT / 'compatibility/disk-init-device-prepare-ci-counts.json') if import_prepare else counts_identity
         device_counts = authenticated(device_counts_identity)
-        check_count_inventory(device_counts, device_reports, scope='device-prepare')
+        check_count_inventory(device_counts, device_reports, scope='device-prepare', built=built)
         device_transport_readback = check_device_reports(built, device_component, device_reports, runtime_identity)
     else:
         descriptor_counts_identity = counts_identity
-        check_count_inventory(expected_counts, reports)
+        check_count_inventory(expected_counts, reports, built=built)
     if import_prepare:
-        check_count_inventory(expected_counts, import_reports, scope='import-prepare')
+        check_count_inventory(expected_counts, import_reports, scope='import-prepare', built=built)
         check_import_host_and_binding(built, import_component, import_reports, runtime_identity)
         import_transport_readback = check_import_transport_reports(built, import_component, import_reports)
     transport = reports['transport']['report']
