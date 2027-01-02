@@ -97,7 +97,21 @@ its full workload runs in a new output directory.
 
 Published execution, pure-check and archive receipts are in
 [validation/prepared-runtime120-umask-r1-20270102](../validation/prepared-runtime120-umask-r1-20270102/).
-Independent hosted reproduction is a subsequent qualification.
+The independent hosted workflow is
+[prepared-runtime120-umask-fresh-v1.yml](../.github/workflows/prepared-runtime120-umask-fresh-v1.yml).
+It freezes 817 explicit repository inputs and covers every one of the 744
+campaign source inputs. A clean hosted job restores the released toolchains
+and QEMU runtime, performs the original 368 compiler invocations and eight
+native gates, then executes all 19 guests and the complete 22-control saved
+replay. The original 61 default contracts remain, with 12 additional umask
+derivation checks; the separate 48 planning and 59 admission checks also
+remain. Complete evidence is independently archived before upload, with raw
+diagnostics retained if archive verification fails.
+
+The complete workflow passed static Bash/Python checks and its final data
+checks passed against the actual local reports. The static review is retained
+in [ci-static-review.json](../validation/prepared-runtime120-umask-r1-20270102/ci-static-review.json).
+Hosted execution is a separate result and is pending at this publication.
 
 ## Production integration
 
