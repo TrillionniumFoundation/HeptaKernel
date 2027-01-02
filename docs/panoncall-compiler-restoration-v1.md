@@ -103,8 +103,20 @@ archive consumer. It preserves current consumer and original capsule bytes,
 the complete restored tree, logs, and an archive with independent member,
 mode and content readback.
 
-Hosted execution is recorded separately once observed. Runtime120 consumes
-this compiler through its original profile validator, then must complete
-actual compilation of all objects, linked-text and relocation binding,
-the four original stack gates and its guest matrix. Default runtime selection
-remains separate; whole-Linux acceptance remains **HOLD**.
+Hosted run [53283213180](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53283213180)
+at commit `8445d1665ccafd4fc638dcc654dfc89dd8a90336` completed successfully.
+Its complete job log records 29 tests, all 4263 capsule members, 677 restored
+files, independent saved and final verification, and a complete 799-member
+archive readback. Restoration still performs zero HIA/native/guest execution.
+
+Artifact `panoncall-restoration-53283213180-1`, ID `18460767183`,
+contains 9936588 bytes. Its GitHub-reported ZIP SHA256 is
+`6d1e0eca30f3d06987adb6c59785ad38b812b8e05b9b0e916561b0b81608c655`.
+The identity comes from hosted artifact metadata; a separate local download
+of that hosted ZIP is not claimed.
+
+The [fresh runtime120 route](prepared-runtime120-fresh-build-v1.md) now
+passes actual source compilation, complete image binding, all four original
+stack gates and independent saved-build admission using this compiler.
+Guest qualification and default selection remain separate.
+Whole-Linux acceptance remains **HOLD**.

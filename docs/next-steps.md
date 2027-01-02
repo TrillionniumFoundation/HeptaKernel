@@ -37,14 +37,19 @@ The current manifest retains 17 whole-system gates, 422 syscall-table rows and
 659 source-family obligations, with none complete. The implementation inventory
 and retained image selection are summarized in [implementation status](implementation-status.md).
 
-1. Restore the complete original runtime105 evidence with its original readers
-   and pinned Python/binutils identities. Build the actual
-   [runtime109 umask graph](native-disk-init-fs-umask-runtime109-v1.md), then run
-   its full 45-boot campaign and saved verification. Record an observed link
-   result only after the image exists and passes the whole-image gates.
-2. Complete fresh production reconstruction of the prepared shared-VM/heap
-   image and carry the [qualified 34-guest heap campaign](prepared-heap-cpl3-usercopy-v1.md)
-   into that new image. Preserve the accepted immutable ELF,
+1. Finish the [retained runtime109 resume](runtime109-retained-guest-resume-v1.md)
+   on the actual already-built [umask graph](native-disk-init-fs-umask-runtime109-v1.md),
+   preserving its four original roots, 971 source inputs and pinned tools.
+   The provider and restoration/accounting regressions pass; all 45 original
+   guests and complete saved replay are now executing on the hosted runner.
+   Also continue the independent fresh runtime105-to109 chain under its
+   corrected execution budget, retaining each route's original evidence.
+2. Carry the [qualified 34-guest heap campaign](prepared-heap-cpl3-usercopy-v1.md)
+   into the [newly source-built runtime120](prepared-runtime120-fresh-build-v1.md).
+   The actual builder and independent admission have passed 244 + 124 HIA
+   compilations, eight native gates and the four unchanged strong stack
+   analyses, followed by complete data-only readback. Qualify this new image
+   with its own full guest evidence. Preserve the accepted immutable ELF,
    [shared configuration v2](native-disk-init-shared-config-v2-qualification.md),
    [cold brk metadata producer](native-disk-init-brk-boot-prepare-v1.md),
    [prepared caller profile](native-hia-panoncall.md), configured cold-owner

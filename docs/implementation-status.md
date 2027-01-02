@@ -16,15 +16,31 @@ Five additional native integration checkpoints are now qualified:
 | [First-exec eight-page materialization](exec-materialize-guest-v1.md) | 110 PC/Q35 guests, 110 attempts, 108 returns, ten complete copies, 92 refusals and eight exact compiled-defect rejections; 27 saved-memory regressions and complete zero-new-guest replay. | Real provider/caller composition, terminal publication and old-address-space retirement. |
 | [Directory FD operations under real 327-page leases](directory-workspace327-fd-guest-v1.md) | Two PC/Q35 guests, 138 public HIA calls, 14 directory calls and 32 retained hardware-fault checks; complete traces and nine saved-data controls replay successfully. | The CPL3 composition below now joins these live owners; complete regression migration and production routing remain. |
 | [Real CPL3 directory calls with owner-v2 leases](directory-workspace327-fd-cpl3-guest-v1.md) | Two PC/Q35 guests and 180 public HIA returns through 30 complete objects; 55 full-state events per board, fourteen trace controls and thirteen raw-protocol controls; fresh and saved verification pass. | Extend the complete original whole-call matrix to this composition, connect device-produced snapshots and qualify default routing. |
-| [Prepared runtime120 heap and scalar usercopy](prepared-heap-cpl3-usercopy-v1.md) | 34 new PC/Q35 guests, 172 returns and 196,608 complete heap-frame bytes; real CPL3 load/store, release/reuse and thirty scalar-copy guests; complete saved replay and sixteen rejected controls. | Fresh whole-runtime reconstruction, remaining heap-backed consumers and production default integration. |
+| [Prepared runtime120 heap and scalar usercopy](prepared-heap-cpl3-usercopy-v1.md) | 34 new PC/Q35 guests, 172 returns and 196,608 complete heap-frame bytes; real CPL3 load/store, release/reuse and thirty scalar-copy guests; complete saved replay and sixteen rejected controls. | Requalify the original full matrix on the new source-built and independently admitted runtime120, then remaining heap-backed consumers and default integration. |
+
+The [fresh runtime120 builder and independent admission](prepared-runtime120-fresh-build-v1.md)
+now pass 244 + 124 actual HIA compiler invocations, eight ordinary native
+gates, complete loaded-byte/relocation bindings and the four original
+strong stack analyses. The builder binds 542 source files and 4099 profile
+inputs; the 48 source-plan and 59 saved-reader tests pass. A subsequent
+data-only readback adds no HIA/native/guest execution. The new image's full
+guest campaigns must supply their own observations; no retained guest credit
+is inherited. The 1852-member local archive contains the full build tree.
 
 The [runtime109 retained-source binding correction](runtime109-retained-native-binding-v1.md)
 keeps the original recursive native reader in its recorded source root and
 passes eleven cross-root regression/refusal cases. This fixes the concrete native-reader
 source-root mismatch. Hosted run 53261834093 builds and rereads the 109-object
 image successfully, then exposes a separate wrong-root call in the guest's
-preflight provider. Original runtime105's 24 guests and saved verification pass;
-the runtime109 provider correction and complete 45-boot campaign remain open.
+preflight provider. Original runtime105's 24 guests and saved verification pass.
+The provider correction now passes 27 original-root regressions. The
+[retained runtime109 resume](runtime109-retained-guest-resume-v1.md) passes
+26 restoration/accounting checks and preserves all four original roots,
+971 source inputs and pinned verification tools. Hosted run 53285799301
+has passed complete restoration and is executing the original 45-boot
+campaign and saved replay. The independent fresh chain retains its
+[corrected execution budget](runtime109-fresh-ci-execution-budget-v1.md).
+Full guest acceptance remains open until the original complete gates pass.
 
 The default `make` entry is `production-kernel-v3`, selecting the qualified
 105-object image. The [runtime105 adoption record](runtime105-restored-default-adoption-v1.md)
