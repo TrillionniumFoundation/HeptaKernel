@@ -14,6 +14,15 @@ on:
       - tests/disk_init_brk_publish_build_support.py
       - tests/record_brk_publish_build_ci.py
       - docs/native-disk-init-brk-publish.md
+      - tools/author_disk_init_prepared_brk_publish_v1.py
+      - src/disk_init_prepared_brk_publish_v1.hepta
+      - src/disk_init_loader_alias_retire.hepta
+      - compatibility/disk-init-prepared-brk-publish-v1-abi.json
+      - tests/disk_init_prepared_brk_publish_v1_build_support.py
+      - tests/test_disk_init_prepared_brk_publish_v1.py
+      - tests/disk_init_prepared_brk_copy_geometry_reference_v1.py
+      - tests/test_disk_init_prepared_brk_copy_geometry_reference_v1.py
+      - docs/native-disk-init-prepared-brk-publish-v1.md
   pull_request:
     paths:
       - .github/workflows/native-hia-brk-publish-build.yml
@@ -26,6 +35,15 @@ on:
       - tests/disk_init_brk_publish_build_support.py
       - tests/record_brk_publish_build_ci.py
       - docs/native-disk-init-brk-publish.md
+      - tools/author_disk_init_prepared_brk_publish_v1.py
+      - src/disk_init_prepared_brk_publish_v1.hepta
+      - src/disk_init_loader_alias_retire.hepta
+      - compatibility/disk-init-prepared-brk-publish-v1-abi.json
+      - tests/disk_init_prepared_brk_publish_v1_build_support.py
+      - tests/test_disk_init_prepared_brk_publish_v1.py
+      - tests/disk_init_prepared_brk_copy_geometry_reference_v1.py
+      - tests/test_disk_init_prepared_brk_copy_geometry_reference_v1.py
+      - docs/native-disk-init-prepared-brk-publish-v1.md
 permissions:
   contents: read
 concurrency:
@@ -110,6 +128,21 @@ jobs:
             --output build/brk-publish-native
       - name: Bind native compilation and standalone stack to exact source
         run: python3 -I -S -B tests/record_brk_publish_build_ci.py
+      - name: Check prepared publisher against the retired production copy window
+        run: |
+          python3 -I -S -B tools/author_disk_init_prepared_brk_publish_v1.py
+          python3 -I -S -B tests/test_disk_init_prepared_brk_publish_v1.py
+          python3 -I -S -B tests/test_disk_init_prepared_brk_copy_geometry_reference_v1.py \
+            --output build/prepared-brk-copy-geometry.json
+      - name: Compile the prepared publisher with the original pinned producer
+        run: |
+          python3 -I -S -B tests/disk_init_prepared_brk_publish_v1_build_support.py \
+            --kernel-compiler-dir build/kernel-compiler \
+            --output build/prepared-brk-publish-native
+      - name: Reread complete prepared publisher bytes and standalone stack
+        run: |
+          python3 -I -S -B tests/disk_init_prepared_brk_publish_v1_build_support.py \
+            --verify-report build/prepared-brk-publish-native/report.json
       - name: Preserve exact inactive native object, sources and static observations
         if: always()
         uses: actions/upload-artifact@v4
@@ -120,6 +153,8 @@ jobs:
             build/kernel-compiler
             build/brk-publish-native
             build/brk-publish-ci
+            build/prepared-brk-publish-native
+            build/prepared-brk-copy-geometry.json
             .github/workflows/native-hia-brk-publish-build.yml
             tests/record_brk_publish_build_ci.py
           include-hidden-files: true

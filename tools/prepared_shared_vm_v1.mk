@@ -42,3 +42,22 @@ PREPARED_SHARED_VM_HOST_REPORT ?= build/prepared-shared-vm-frame-host/report.jso
 verify-prepared-shared-vm-frame-host:
 	$(PYTHON) -I -S -B tests/test_disk_init_prepared_shared_vm_frame_v1_native.py \
 	  --verify-report "$(PREPARED_SHARED_VM_HOST_REPORT)"
+
+# A new publisher artifact for the production split copy window.
+PREPARED_BRK_PUBLISH_NATIVE_OUTPUT ?= build/prepared-brk-publish-native
+PREPARED_BRK_COPY_GEOMETRY_REPORT ?= build/prepared-brk-copy-geometry.json
+.PHONY: test-prepared-brk-publish-source build-prepared-brk-publish verify-prepared-brk-publish
+test-prepared-brk-publish-source:
+	$(PYTHON) -I -S -B tools/author_disk_init_prepared_brk_publish_v1.py
+	$(PYTHON) -I -S -B tests/test_disk_init_prepared_brk_publish_v1.py
+	$(PYTHON) -I -S -B tests/test_disk_init_prepared_brk_copy_geometry_reference_v1.py \
+	  --output "$(PREPARED_BRK_COPY_GEOMETRY_REPORT)"
+
+build-prepared-brk-publish:
+	$(PYTHON) -I -S -B tests/disk_init_prepared_brk_publish_v1_build_support.py \
+	  --kernel-compiler-dir "$(HEPTA_KERNEL_COMPILER_DIR)" \
+	  --output "$(PREPARED_BRK_PUBLISH_NATIVE_OUTPUT)"
+
+verify-prepared-brk-publish:
+	$(PYTHON) -I -S -B tests/disk_init_prepared_brk_publish_v1_build_support.py \
+	  --verify-report "$(PREPARED_BRK_PUBLISH_NATIVE_OUTPUT)/report.json"
