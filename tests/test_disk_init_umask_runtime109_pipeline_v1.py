@@ -135,8 +135,13 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(row["argv"][1:4], ["-I", "-S", "-B"])
             self.assertNotIn("--smoke", row["argv"])
             self.assertNotIn("--suite", row["argv"])
-            self.assertNotIn("/__w/", " ".join(row["argv"]))
+            self.assertEqual(row["argv"][4], row["script_identity"]["path"])
+            self.assertTrue(Path(row["argv"][4]).is_relative_to(self.root))
+            for argument in row["argv"][5:]:
+                if Path(argument).is_absolute():
+                    self.assertTrue(Path(argument).is_relative_to(self.base), argument)
         compose = next(r for r in rows if r["stage"] == "build109")["argv"]
+        self.assertEqual(compose[compose.index("--baseline-report") + 1], str(self.baseline_path))
         for name, path in pipeline.component_paths(self.output, self.options).items():
             self.assertEqual(compose[compose.index("--" + name.replace("_", "-") + "-report") + 1], str(path))
         self.assertIn("--qemu-restoration", rows[-2]["argv"])
