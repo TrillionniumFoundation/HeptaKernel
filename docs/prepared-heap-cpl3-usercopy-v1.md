@@ -156,6 +156,30 @@ The fixed-source replay contract has twelve passing pure Python regressions;
 the independent heap reference has eight. All original source and earlier
 report identities were checked again after the separate source-r2 repair.
 
+## Independent fresh-restoration reproductions
+
+The published capsule was independently restored into a fresh ROG directory and
+executed again by durable job `1a2d5a71a44-2493-e02`. All 34 guests and 172
+returns pass, all sixteen saved controls are rejected, and the final input
+restoration check passes unchanged. The full, saved and final-input stages
+return exit code zero. This reproduces the same scenario coverage on a second
+host; it does not add new distinct scenarios.
+
+[Hosted run 53273776957](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53273776957)
+at commit `c20ae234e87c439abf7dcfac4016986f2f3ffe33` also completes successfully.
+Job `164980317559` passes archive restoration, the pure contracts, every one
+of the 34 actual guests, all 172 returns, all sixteen saved controls, final
+input/QEMU readback and complete evidence archive readback. Its archive reader
+verifies 7,261 members.
+
+The [original hosted artifact](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/53273776957/artifacts/18457375548)
+is `prepared-heap-53273776957-1`, artifact ID `18457375548`, 88,615,356 bytes,
+with uploaded ZIP SHA-256
+`924737e7ebb6864f583eaef0b13203543ac941e86751e1635c13f35847a79623`.
+These results were read from the completed job steps, original job log and
+artifact metadata. The 7,261-member readback was performed by the hosted job;
+no additional local download of this artifact is claimed here.
+
 ## Next integration boundary
 
 Carry these heap observations into a freshly rebuilt production image while

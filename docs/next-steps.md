@@ -11,8 +11,11 @@ The [privileged exec materializer campaign](exec-materialize-guest-v1.md)
 now passes 110 actual PC/Q35 guests: ten complete eight-page copies, 92
 ordinary refusals and eight precisely recognized compiled defects. Independent
 saved replay rechecks every full input and memory dump without new guest calls.
-The next exec boundary is the real provider/caller sequence, terminal mapping
-publication and retirement of the old address space.
+The [joint frame owner and PMM](exec-joint-frames-native-v1.md) also pass
+373 actual host-native calls and independent saved verification with nine
+semantic controls. Compose these qualified components with the real physical
+frame provider/caller sequence, terminal mapping publication and retirement
+of the old address space.
 
 The [327-page lease and directory FD composition](directory-workspace327-fd-guest-v1.md)
 now passes both actual guests and saved replay: 138 public HIA calls, including

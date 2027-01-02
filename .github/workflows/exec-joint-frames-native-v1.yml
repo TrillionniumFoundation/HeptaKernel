@@ -1,0 +1,106 @@
+name: Native HIA exec joint frame owner and PMM
+'on':
+  workflow_dispatch: null
+  push:
+    branches: [main]
+    paths: &joint_paths
+      - .github/workflows/exec-joint-frames-native-v1.yml
+      - src/disk_init_exec_joint_frames_v1.hepta
+      - src/pmm_multi_arena.hepta
+      - src/disk_init_exec_frame_reserve_v1.hepta
+      - src/disk_init_user_memory_claim.hepta
+      - src/disk_init_user_paging.hepta
+      - compatibility/disk-init-exec-joint-frames-v1-abi.json
+      - tests/disk_init_pmm_build_support.py
+      - tools/ext2_dir_whole_call_dispatch_v1_cpl3_ci.py
+      - tools/build_hia_linux_vfs_dispatch.py
+      - tests/hia_link_*.py
+      - tests/test_hia_link_scalar.py
+      - tools/*disk_init_exec_joint_frames*.py
+      - tests/*disk_init_exec_joint_frames_native*.py
+      - tools/restore_hia_production_runtime_toolchains_v1.py
+  pull_request:
+    paths: *joint_paths
+permissions:
+  contents: read
+concurrency:
+  group: exec-joint-frames-native-v1-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-component:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            arch
+            compatibility
+            docs
+            src
+            tests
+            tools
+            toolchains
+            third_party
+            validation/production-runtime-toolchains-v1-20261228
+            validation/qualified-kernel-vmviews-compilers-20261227
+            validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3
+      - name: Restore and recheck all qualified compiler profiles
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/exec-joint-frames-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -m 700 "$evidence"
+          python3 -I -S -B tools/restore_hia_production_runtime_toolchains_v1.py --output "$evidence/toolchains" | tee "$evidence/toolchains.log"
+          python3 -I -S -B tools/restore_hia_production_runtime_toolchains_v1.py --verify-only "$evidence/toolchains" | tee "$evidence/toolchains-readback.log"
+      - name: Verify independent reference and saved reader contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/exec-joint-frames-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tests/test_disk_init_exec_joint_frames_native_reference_v1.py --output "$evidence/reference-tests"
+          python3 -I -S -B tests/test_saved_disk_init_exec_joint_frames_native_v1.py --output "$evidence/saved-python-tests"
+      - name: Compile and execute the original two-object graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/exec-joint-frames-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tools/run_disk_init_exec_joint_frames_native_v1.py --toolchain-report "$evidence/toolchains/report.json" --output "$evidence/native" | tee "$evidence/native.log"
+      - name: Independently replay full state and semantic corruption controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/exec-joint-frames-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tools/check_saved_disk_init_exec_joint_frames_native_v1.py --native-report "$evidence/native/report.json" --output "$evidence/saved" | tee "$evidence/saved.log"
+          python3 -I -S -B tools/restore_hia_production_runtime_toolchains_v1.py --verify-only "$evidence/toolchains" | tee "$evidence/toolchains-final.log"
+      - name: Archive and read back complete mode-preserving evidence
+        id: archive
+        if: always()
+        shell: bash
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/exec-joint-frames-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tools/ext2_dir_whole_call_dispatch_v1_cpl3_ci.py --archive --output "$evidence"
+      - name: Retain the verified archive and complete readback index
+        if: ${{ always() && steps.archive.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exec-joint-frames-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/exec-joint-frames-${{ github.run_id }}-${{ github.run_attempt }}.tar.gz
+            ${{ runner.temp }}/exec-joint-frames-${{ github.run_id }}-${{ github.run_attempt }}.tar.gz.index.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Retain raw diagnostics if archive verification fails
+        if: ${{ always() && steps.archive.outcome != 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exec-joint-frames-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/exec-joint-frames-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
