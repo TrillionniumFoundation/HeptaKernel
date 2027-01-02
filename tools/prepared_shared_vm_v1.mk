@@ -35,3 +35,10 @@ check-prepared-shared-vm-component:
 verify-prepared-shared-vm-component:
 	$(PYTHON) -I -S -B tools/check_disk_init_prepared_shared_vm_frame_stack_v1.py \
 	  --verify-report "$(PREPARED_SHARED_VM_COMPONENT_OUTPUT)/report.json"
+
+# Read and validate an existing completed host campaign without loading its ELF.
+PREPARED_SHARED_VM_HOST_REPORT ?= build/prepared-shared-vm-frame-host/report.json
+.PHONY: verify-prepared-shared-vm-frame-host
+verify-prepared-shared-vm-frame-host:
+	$(PYTHON) -I -S -B tests/test_disk_init_prepared_shared_vm_frame_v1_native.py \
+	  --verify-report "$(PREPARED_SHARED_VM_HOST_REPORT)"
